@@ -311,7 +311,7 @@ _Avoid_: Tier, class
 **Layer**:
 Effect's `Layer`, the value that builds a service over its dependencies, always in code font or
 a `layer…` name (`<Service>.layer`, `layerChatTest`). A module's folders `domain/`, `services/`,
-`queues/` and `adapters/` are *a module's layers*, always with the module named
+`infra/queues/` and `infra/adapters/` are *a module's layers*, always with the module named
 ([dependencies-point-one-way](../../.claude/rules/principles/imports.md#dependencies-point-one-way));
 the data layer is a ring.
 _Avoid_: Tier, level
@@ -480,15 +480,15 @@ _Avoid_: Helper, lib, common, shared
 A contract the domain declares for what it needs from outside the process, in the domain's
 words, with no layer of its own, for a need with several implementations or a rule group
 that reaches out; a table's or the bucket's repository is the data layer's, and a service in
-`adapters/` with one implementation (the assistant) is its own contract, so neither is a port. Not
-a TCP port, which the code names by its library (`Config.Port`, `url.port`) and prose calls *a
-TCP port*.
+`infra/adapters/` with one implementation (the assistant) is its own contract, so neither is a
+port. Not a TCP port, which the code names by its library (`Config.Port`, `url.port`) and prose
+calls *a TCP port*.
 _Avoid_: Interface, client, gateway, driver, store
 
 **Adapter**:
-An implementation of a port over a client: in a module's `adapters/`, where none stands today,
+An implementation of a port over a client: in a module's `infra/adapters/`, where none stands today,
 as the assistant is a service of its own (`ChatAssistant`); the SQS layer of `packages/aws/queue`
-for a module's queues' classes (`queues/`).
+for a module's queues' classes (`infra/queues/`).
 _Avoid_: Implementation, provider, store, DAO (a repository)
 
 **Combining group**: A rule group whose statics apply policies and call factories, named in

@@ -859,20 +859,20 @@ row, the first three below.
   (`LlmClient.recordRequests`). Way out: record every failure after a 2xx.
 - A `compaction` answer (`BetaStopReason`), billed, dies in the meter with no row, as
   `LlmUsage.outcome` lacks it (`application/supporting/usage/domain/llm-usage/llm-usage.model.ts:34-43`,
-  decoded at `services/facade/user-llm-usage-meter.service.ts:42`). Way out:
+  decoded at `services/user-llm-usage-meter.ts:42`). Way out:
   `Schema.decodeEffect` in place of `decodeUnknownEffect`, so tsc refuses an unknown stop reason
   (Design, shown).
 - A price read that fails inside the meter loses an answered reply's row and fails the Run: the
   fallback to the code's price catches `LlmPriceNotFoundError` alone, so a failed read still
   dies (Design of L1's recut, shown) —
-  `application/supporting/usage/services/facade/user-llm-usage-meter.service.ts:68-76`.
+  `application/supporting/usage/services/user-llm-usage-meter.ts:68-76`.
 - A 200 whose body is cut mid-read surfaces as `InvalidOutputError`, which `LlmCall.ask`
   retries: each billed send is resent up to three times and none is reported (Hunt probe:
   `sends=3 reports=[]`); the first line covers only the missing row —
   `kernel/llm/llm-call.ts:37-42` (`isWorthRetrying`), `llm.client.ts:98-106`.
 - A usage insert that dies after a title was answered dies the title's handler, so the queue
   delivers it again: up to 3 billed requests, no row, no title; the reply's Run fails once and
-  stops (Hunt, shown) — `user-llm-usage-meter.service.ts:83`,
+  stops (Hunt, shown) — `user-llm-usage-meter.ts:83`,
   `apps/queues/chat/chat-initialized.handler.ts:11-25`. On a transport error the cause holds two
   defects, the raw `AiError` one of them, so `LlmCall.failAsLlmError`
   (`kernel/llm/llm-call.ts:66`) maps nothing, the reply's handler skips its `LlmError` branch
@@ -883,7 +883,7 @@ row, the first three below.
 - A recorder that blocks inside the client's `onExit` (an insert that never returns) holds the
   answered reply and an interrupt, so the workers' stop waits on Postgres (Hunt of the recut,
   shown: the interrupt not back after 2 s) — `kernel/llm/llm.client.ts:84`,
-  `user-llm-usage-meter.service.ts:34`. Way out: a timeout in the record, a choice the Intent
+  `user-llm-usage-meter.ts:34`. Way out: a timeout in the record, a choice the Intent
   does not name.
 - A lower bound for an interrupted call needs the raw stream's events — `kernel/llm`.
 - `StructuredOutputError.usage` filled upstream, so no telemetry hook is needed — upstream.
@@ -898,7 +898,7 @@ row, the first three below.
 - `LlmRequestUsage.stopReason` carries the wire's `null` into code; an `Option` per
   `absence-spelled-by-its-kind` (judgement) — `kernel/llm/llm-request-usage.ts:17`.
 - The fallback to the code's price as a unit of its own, not a `catchTag` inside the meter's
-  `billTo` (L2's review) — `user-llm-usage-meter.service.ts:68-76`.
+  `billTo` (L2's review) — `user-llm-usage-meter.ts:68-76`.
 
 Prices:
 
@@ -917,7 +917,7 @@ Prices:
   `runtime/templates/aurora-database.template.ts:102`.
 - A cell of `$0 / MTok` passes the page's pattern and stores a free model, which no limit would
   ever stop; refusing a zero price is a rule the Intent does not name (Rules of L3's draft) —
-  `application/supporting/usage/adapters/llm-price-page.client.ts:26`.
+  `application/supporting/usage/infra/adapters/llm-price-page.client.ts:26`.
 - The page's columns are read by position: a page that adds or moves a column stores another
   column's price without an error — `llm-price-page.client.ts:19-24`.
 - A model's first row wins: a page listing Haiku's "over 100,000 tokens" row first would store its
@@ -944,7 +944,7 @@ Limits:
 - Cache writes split 5 m / 1 h on the wire.
 - Rows are summed by `createdAt` but stamped by `periodStartedAt`: a usage whose period was read
   before `endsAt` and inserted after counts in no period (Design, Hunt, claimed) —
-  `application/supporting/usage/services/facade/user-llm-usage-calculator/user-llm-usage-calculator.service.ts:28-32`;
+  `application/supporting/usage/services/user-llm-usage-calculator.ts:26-30`;
   the one method that returns the period and its totals for the check and the route, which the
   line asked of L7, is L6's `UserLlmUsageCalculator.getCurrent`.
 - One usage check for chat: a facade `ensureWithinLimits` in usage that runs the user's spend and
@@ -952,7 +952,7 @@ Limits:
   (`application/core/chat/services/run-limiter.ts:37-39`; the
   owner, 2026-12-16).
 - The global budget's own brand: `LlmUsageGlobalBudget` holds the user's `LlmUsageLimit`
-  (`application/supporting/usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget.ts:11-14`),
+  (`application/supporting/usage/infra/settings/llm-usage-global-budget.ts:11-14`),
   so a budget and a user's limit pass for each other (the owner, 2026-12-16).
 - The limits changed at runtime without a deploy: a flag service (AWS AppConfig, LaunchDarkly,
   OpenFeature) or an own admin page, raised by the owner 2026-12-13. Research of 2026-12-13: when
@@ -1014,7 +1014,7 @@ Tests:
   (`effect-test-is-an-effect`) — `kernel/llm/__tests__/llm.client.test.ts:103,117,154`.
 - The meter's test asserts the literal costs the cost test owns; expect `LlmUsageCost.build(…)`
   (`rule-tested-once-at-its-lowest-unit`, judgement) —
-  `application/supporting/usage/__tests__/services/facade/user-llm-usage-meter.service.test.ts:212-257`.
+  `application/supporting/usage/__tests__/services/user-llm-usage-meter.test.ts:209-254`.
 - `LlmPricePageClient.read` is tested for a page it refuses alone, not for its URL or a non-200
   dying — `llm-price-page.client.ts:137-142`.
 - `NanousdFromUsd` has no test of its own: its decode is tested through `LlmUsageLimitFromUsd`
@@ -1104,8 +1104,8 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
   `application/core/chat/__tests__/testing/chat.test-layer.ts:31` — open
 - L12: helpers of two e2e files that read a table back for their cases (`seedUsers`,
   `readUsages`, `readPrices`), and the read-back in 'of $name stores it whole', left as the Shape's
-  Assumed (e) decided — `application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts`,
-  `application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts:40` — open
+  Assumed (e) decided — `application/supporting/usage/__e2e__/infra/data/llm-usage.repository.e2e.ts`,
+  `application/supporting/usage/__e2e__/infra/data/llm-price.repository.e2e.ts:40` — open
 - L9: `PgDrizzle.DefaultServices` looks like a layer that never acts, the `EffectLogger` layer
   beside it replacing it; the Shape's claim, not run — `packages/db/db.client.ts:14` — open
 - L6: the anchored `paths:` (`/Makefile`, `/package.json`, `/*.ts`) were probed in the main tree

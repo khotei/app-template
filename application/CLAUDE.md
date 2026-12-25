@@ -14,20 +14,17 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
   the folder naming the kind), `infra/` (`data/` the repositories of the tables it writes,
   `queues/` with `<module>.events.ts`, `<module>.queues.ts` and the entry `/queues`,
   `adapters/`, `settings/`) and its entry `index.ts`.
-- `user` and `usage` hold `domain/`, `data/` (the repositories) and `services/facade/` (what the
-  root `index.ts` exports), user also `use-cases/`, which that `index.ts` exports too, usage also
-  `services/<model>/` and `adapters/`. Their services are `.service`; a file added to one follows its
-  module's layout, and a queue of any module sits in its `infra/queues/`.
+- `user` holds `domain/`, `data/` (the repository), `services/facade/` (its reader, a `.service`)
+  and `use-cases/`; a file added to it follows that layout, and a queue of any module sits in its
+  `infra/queues/`.
   `__tests__/` mirrors a module, its support entry `/testing`. Only an entry is an `index.ts`,
   and every module's root one imports no workspace and no `@effect/*` package.
 - Inside chat's layout, `domain/` imports none of its other folders; `infra/` imports its
   `domain/`; `services/` import `domain/`, `infra/data/` and `infra/settings/`, and
   `infra/queues/` or `infra/adapters/` only in a role service a process provides one for;
   `use-cases/` import those and `services/`; `controllers/` import those and `use-cases/`.
-- Inside user's and usage's layout, `domain/` imports none of its other folders;
-  `data/` and `adapters/` import its `domain/`, never `services/`; `services/` and `use-cases/`
-  import `domain/` and `data/`; `services/` import `adapters/` only in a role service a process
-  provides one for.
+- Inside user's layout, `domain/` imports none of its other folders; `data/` imports its
+  `domain/`, never `services/`; `services/` and `use-cases/` import `domain/` and `data/`.
 - Only a module's `data/` or `infra/data/` imports `drizzle-orm`; of the workspaces it imports only
   `@app-template/kernel/data` and `@app-template/packages/{db,schema}`, and no `@effect/*`
   package. `services/`, `use-cases/` and `controllers/` import no `@effect/*` package,
@@ -74,9 +71,8 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
 - Aggregates: chat's `Chat` with `Message` and `Run`, each command's writes in its use case and a
   plain act in its controller; usage appends each row alone. User's `User`, its credential a row
   of the same kind of record, is written by `RegisterUserUseCase`.
-- A per-stage setting sits in chat's `infra/settings/`, and in usage beside the unit that reads it;
-  its layer `layerFromConfig`, left open by every service layer and provided by the process's
-  composition root.
+- A per-stage setting sits in `infra/settings/`; its layer `layerFromConfig`, left open by every
+  service layer and provided by the process's composition root.
 
 ## Writes and messages
 
