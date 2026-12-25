@@ -4552,3 +4552,27 @@ Sent on 2026-12-25 at about 16:35, after the third decision showed the object
 > EntityOrder.latest
 >
 > Or something like this. I remember there was already. Review things like that.
+
+## Part 454 — the owner proposes the orders' names (verbatim)
+
+Sent on 2026-12-25 at about 16:50, after he was told the class is `EntityOrder` with `newestFirst`
+and `inCreationOrder`:
+
+> Maybe give them better names like this  EntityOrder.latest
+
+## Part 455 — the owner says yes to the names and to the shared values (verbatim)
+
+Sent on 2026-12-25 at about 17:00, under the three decisions put to him after the review of part
+453 ("1. Второе имя — `EntityOrder.earliest`. Беру?"; "2. Десять строк таблицы, кроме первой,
+свести одним небольшим шагом после L14. Поведение не меняется. Делаю?"; "3. `Model.FieldExcept` —
+отдельно, потому что это правка правила … Делаю с именем `insertOnly`?"):
+
+> yes
+
+## Part 456 — the owner has the three modules' departures built now (verbatim)
+
+Sent on 2026-12-25 at about 17:20, to the question asked since part 444's reply, whether the 20
+departures of `usage`, `user` and `identity` from the chat are the lab's last step or the
+roadmap's:
+
+> usage, user, identity now

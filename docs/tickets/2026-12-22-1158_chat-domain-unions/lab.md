@@ -363,6 +363,8 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L12 | The modules `usage`, `user` and `identity` moved into the chat's folders (`infra/`, `use-cases/`, `controllers/`, `services/` with no `.service` suffix), L1's twin for three modules, behaviour kept and one class renamed, `LlmPriceRefresher` to `RefreshLlmPriceUseCase` (part 414); ordered by part 410, which strikes L4's Decision 11 and L6's Decision 12 · visible: `make check` green with the same count of cases; `git diff -M --stat` shows renames; a `git grep` of each old path finds nothing | build | in progress: built, reviewed, merged (#176); its close open |
 | L13 | The six instruction diffs the steps drew and never landed, applied as they are: the rules and `CLAUDE.md` lines say the design the code has (L11's, L4's and L6's) and L9's three; ordered by part 414, before L12, L9 and the fixes, whose own instruction lines are drawn over it · visible: `make doc-lint` and `make check` green; `make review-rules` on a repository and a domain file lists the new text | build | in progress: built, reviewed, merged (#174); its close and the question on the replays open |
 | L14 | What the lab built for cases that are very unlikely, taken out on the owner's word (part 445) after the audit of parts 442 and 443: the price refresh's guard on `updatedAt`, the re-checks of a worktree's removal, the ask's and the retry's record made twice, the poll's delete past a failed hide and the settings writer's interrupted write, and the cases and doc sentences that only stage or tell such a race; then, on part 451, a message read with its active Run (`L11.9`) and the interruptible limits' check too, every remove-candidate of the audit; its keeps, the trunk's own handling among them, stay · visible: `make check`; `git diff --stat` of the step against the audit's lines | minimal | build | in progress: at its Shape |
+| L15 | Values written out in several places given one shared name each, from the review of part 453 ([research/shared-values/inline-shared-values.md](research/shared-values/inline-shared-values.md)), on the owner's yes of part 455: the three limits of an ask as one type and one list of the contract; the path of the stack's env file and its advice; the e2e's wait; the destroying command's predicate of the worktree's tests; the queues' receive count; the Postgres version; the default mode; floci's endpoint; the limiters' doubles of the chat's tests; the test clock's start; and `SchemaField.insertOnly` for a column only the insert sets, with the sentence of `.claude/rules/data/models.md` that asks for the inline form; behaviour kept; after L14 · visible: `make check`; `git grep` of each value finds its one name | minimal | build | to do: its Shape after L14 is built |
+| L16 | The 20 departures of `usage`, `user` and `identity` from the chat that the audit of the three modules left standing ([research/base/README.md](research/base/README.md), "20 departures stand"), each decided at its Shape and built, on the owner's word of part 456 ("now"): the names, the docs, the tests' form and the two that break the template with no recorded reason; behaviour kept; in a tree of its own beside L14 · visible: `make check`; the audit's table, each row ended | minimal | build | in progress: at its Shape |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
@@ -379,9 +381,16 @@ of its own). Where it stands:
    `implementer`, a review, a PR into the lab's branch. What stays: every keep of
    [research/rare-cases/](research/rare-cases/), the trunk's own handling among them.
 2. **`L11.16` to `L11.20`** are merged (#181) and merged forward into this tree.
-3. Asked and not answered (part 444's reply): whether the three modules' 20 departures
-   of the audit ([research/base/README.md](research/base/README.md)) are the lab's last
-   step or the roadmap's. Nothing of it starts before his word.
+3. **L16**, the three modules' 20 departures of the audit
+   ([research/base/README.md](research/base/README.md)), on part 456 ("now"): in the tree
+   `.claude/worktrees/chat-domain-unions-L16-modules`, `refactor/chat-domain-unions-L16`,
+   cut from the lab's branch with #181; its Shape, a plan check, one `implementer`, a
+   review, a PR. Whichever of L14 and L16 merges second takes the lab's branch forward
+   first.
+4. **L15**, the shared values of part 455, after L14 is built: its Shape then.
+Asked and not answered: A4 of L14 (the dead git entry whose name a link takes), put to
+him again with its third end and a changed recommendation, to keep it; its removal is
+drawn as the step's last commit and built only on his word.
 At the close: the Intent's sentences of L10's Decision 7 as its review's I2 corrects
 them, PR #173's description, `Later`'s triage, the replays (part 437), the questions
 kept for him. Written at `L14.2`. Reread `.claude/skills/lab/SKILL.md` first, then
@@ -6443,6 +6452,18 @@ it" (part 430); a write that changes no row, "this is die" (part 432); "с ка�
   The cases and doc sentences that only stage or tell a race: C3, C4, C5, C11, D2, D3, D4,
   M4, P5, P6, P7, A12. Staying: C2, D1, and each keep.
 
+## L16 — The three modules' 20 departures from the chat
+
+Opened on the owner's word of part 456, from the audit of the three modules kept in
+[research/base/README.md](research/base/README.md) (47 claimed, 8 refuted, 19 already
+decided, 20 standing), which he asked for in part 400 ("в остальных аппликейшенах в принципе
+те же структуры") and whose folders L12 moved (part 410). Notes are written in L14's tree.
+
+### Notes
+
+- [N:ai] The audit's paths are older than L12: each of the 20 is found again in the tree
+  as it stands before it is drawn.
+
 ## Knowledge
 
 - [D] 2026-12-22 (owner, `request.md` parts 7, 10, 11): the variants are `Model.Class`; the Run a
@@ -9448,9 +9469,31 @@ it" (part 430); a write that changes no row, "this is die" (part 432); "с ка�
   `effect-write-to-its-follow-up-uninterruptible` on a step before the first write
   (`.claude/rules/effect/errors.md`), as the diffs shown to him; "newest first" goes back
   to the trunk's object, one form still.
+- [D] 2026-12-25, parts 453 and 454 ("for things like this you could also create class or
+  something like reusable. EntityOrder.latest"; "Maybe give them better names like this
+  EntityOrder.latest") and part 455 ("yes"): the two orders of `EntityOrder` are named
+  `latest` (newest first) and `earliest` (in creation order); the rename lands in L14,
+  in the commit that brings the object back.
+- [D] 2026-12-25, part 455 ("yes"): the values the review of part 453 found written out in
+  several places get one shared name each, as step L15 after L14, behaviour kept: the
+  ten of the table put to him, and with them `SchemaField.insertOnly` for
+  `Model.FieldExcept(['update', 'jsonUpdate'])`, 18 places, with the edit of the strict
+  rule that asks for the inline form (`.claude/rules/data/models.md`), which is his
+  word for that edit. The review's ten unsure places and the 22 its second readers
+  named go to `Later`.
+- [D] 2026-12-25, part 456 ("usage, user, identity now"): the 20 standing departures of the
+  three modules from the chat are built in this lab, as step L16, now, beside L14.
 
 ## Later
 
+- From the review of values written out in several places
+  ([research/shared-values/inline-shared-values.md](research/shared-values/inline-shared-values.md)),
+  what step L15 does not take: its ten unsure places (the body of a repository's insert,
+  six alike, A4 with K6; the dispatch of an update over one record or a list, A5; the
+  pattern against U+0000 and the reply's strip, A8; an event's ids copied into the log
+  annotations, A9 with P8; the 45 s a connection waits against the api's 60 s deadline,
+  K5; the e2e's database URL helper, P7; a Lambda's 256 MB, P10) and the 22 places its
+  second readers named as not listed.
 - From L10's build review ([research/l10/apps-build-review.md](research/l10/apps-build-review.md)),
   what it leaves. D1, `packages/aws/queue/queues.ts:227`: a queue added to `AppQueues`
   with no `.handle` is refused by the type checker in `apps/workers` and `apps/e2e`, not
