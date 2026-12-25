@@ -8,7 +8,7 @@ paths:
   - "scripts/**/*.ts"
 ---
 
-# Effect: invariants in the schema, absence by its kind, annotations
+# Effect: invariants in the schema, absence by its kind, secrets, annotations
 
 ### invariant-lives-in-the-schema
 - **Subject:** a constraint on one value: a format, a range, a closed set and its subsets, a brand
@@ -77,6 +77,21 @@ paths:
 - **Tier:** strict: never `{ key: undefined }` on an object of the codebase's own type, never a
   cast or `!` that drops an absence the type checker sees, and a value always present is
   required; form: the `Option`, absent-key and `UndefinedOr.map` spellings.
+
+### secret-is-redacted
+- **Subject:** a value that must never be printed: the operator's secret, a password, an address
+  that carries one, a caller's credential.
+- **Requirement:** it is a `Redacted` from the decode or the generation that gives it
+  (`Schema.Redacted(Schema.String)`, `Redacted.make(…)`), and `Redacted.value` unwraps it only in
+  the expression that needs the plain text (a client's option, a hash, a file of secrets), never
+  into a constant kept for later; a value built from it is wrapped again.
+- **Applicability:** not a file's text before its decode, a hash stored in its place, nor a value
+  handed to another process over a channel that carries plain data alone (a test runner's provided
+  context). An output made to show a development secret, as its doc says, unwraps it there.
+- **Purpose:** a `Redacted` prints `<redacted>` in a log, an error's text and `JSON.stringify`,
+  where a plain string prints itself; a schema's JSON encoding writes it plain unless
+  `disallowJsonEncode` is set.
+- **Tier:** strict.
 
 ### json-schema-annotation-on-the-encoded-side
 - **Subject:** an annotation that a generated JSON Schema or API document must carry.
