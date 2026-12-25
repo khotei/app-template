@@ -77,7 +77,8 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
   `decodeMany`, `decodeUnknownOne`, `decodeUnknownMany`, `encodeInsert`, `makeUpdate`, which renews
   `updatedAt`); `SchemaCodec` is never called at a repository or a service.
 - A union of `Model.Class`es is tagged by `SchemaUnion.toTagged(<tag>)`, a column a variant never
-  fills is `SchemaField.Never`; a new record's id and times are `SchemaModel.generateMinted`'s.
+  fills is `SchemaField.Never`, one the insert alone sets is piped through
+  `SchemaField.InsertOnly`; a new record's id and times are `SchemaModel.generateMinted`'s.
 - Every queue message is an event with a queue of its own, carrying ids only; another module's
   listener runs inside that event's one handler; no command message and no outbox until the owner
   says so, so a send lost to a crash after the commit is the accepted gap.

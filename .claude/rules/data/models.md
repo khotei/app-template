@@ -66,8 +66,9 @@ paths:
   each field is declared by the variant helper for its kind:
   - an id the insert generates: `Model.UuidV7Insert(OrderId)`;
   - the times: `Model.DateTimeInsertFromDate` (created), `Model.DateTimeUpdateFromDate` (updated);
-  - a field the insert alone sets: `CustomerId.pipe(InsertOnly)`, by one shared modifier,
-    `InsertOnly = Model.FieldExcept(['update', 'jsonUpdate'])`, never by the call at the field;
+  - a field the insert alone sets: `CustomerId.pipe(InsertOnly)`, by the one shared modifier the
+    project's instructions name, `InsertOnly = Model.FieldExcept(['update', 'jsonUpdate'])`, never
+    by the call at the field;
   - a field the API may not serve, a secret included: `Model.Sensitive`;
   - a record of another table a read fills: `Model.FieldOnly(['select'])`.
 
