@@ -56,7 +56,8 @@ export class ChatHttp extends HttpApiGroup.make('chats').add(
     ],
     params: chatPath,
     payload: Schema.Struct({
-      text: UserMessage.fields.text.check(Schema.isMaxLength(20_000)),
+      // In code points, as the published `maxLength` counts, not in UTF-16 units.
+      text: UserMessage.fields.text.check(Schema.isMaxCodePoints(20_000)),
     }),
     success: ApiMessage.pipe(HttpApiSchema.status(202)),
   }),

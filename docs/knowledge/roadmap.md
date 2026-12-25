@@ -678,6 +678,11 @@ moves it into its own `Later` and deletes it here.
   `maxLength`, so the web's generated client accepts a blank text the api responds to with
   400 `RequestInvalidError`. Ways out to weigh: a check the JSON Schema expresses
   (a pattern with a non-whitespace character), or accept the round trip.
+- (2026-12-25) The rename's published `title` carries no `maxLength` or `minLength`: its payload is
+  trimmed before the title's checks read it (`rename` in `apps/rest-api/chat/chat.http.ts`), so the
+  web's generated client accepts a blank title and one of any length, and the api answers one that
+  is blank or over 120 UTF-16 units (61 emoji, 121 letters) with 400 `RequestInvalidError`. Ways
+  out to weigh: the limits published on the untrimmed text, or accept the round trip.
 - (2026-11-21) The reply's start (`ReplyToMessageUseCase`'s `withRun`, by the domain's rule in
   `application/core/chat/domain/run/`) cannot tell a Run left `started`
   by a dead worker from one a live worker still answers, so it fails every Run it finds started: a

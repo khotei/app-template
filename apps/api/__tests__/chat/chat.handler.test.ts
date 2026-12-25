@@ -40,6 +40,8 @@ const asOwner = (mocks: ApiServiceMocks = {}) =>
 
 const hello = { text: 'Hello' }
 
+const askPath = `/chats/${chat.id}/messages`
+
 const asked = new UserMessage({ ...firstMessage, text: 'Hello' })
 
 /** The keys every Run serves on the wire, whatever its status. */
@@ -81,13 +83,13 @@ describe('chats', () => {
   it.effect.each([
     { name: 'a text not a string', text: 1 },
     { name: 'a blank text', text: '  ' },
+    { name: 'a text of 20,001 letters', text: 'a'.repeat(20_001) },
+    { name: 'a text of 20,001 emoji', text: '😀'.repeat(20_001) },
   ])('a payload with $name is 400 RequestInvalidError naming the field', ({ text }) =>
     Effect.gen(function* () {
       const http = yield* HttpClient.HttpClient
 
-      const response = yield* http.post(`/chats/${chat.id}/messages`, {
-        body: HttpBody.jsonUnsafe({ text }),
-      })
+      const response = yield* http.post(askPath, { body: HttpBody.jsonUnsafe({ text }) })
       const error = yield* response.json.pipe(
         Effect.flatMap((body) => Schema.decodeUnknownEffect(RequestInvalidError)(body)),
       )
@@ -129,6 +131,28 @@ describe('chats', () => {
     },
   )
 
+  it.effect('a text of 20,000 emoji, the most the contract takes, is asked whole', () => {
+    const calls: Array<unknown> = []
+    const text = '😀'.repeat(20_000)
+    return Effect.gen(function* () {
+      const http = yield* HttpClient.HttpClient
+
+      const response = yield* http.post(askPath, { body: HttpBody.jsonUnsafe({ text }) })
+
+      assert.strictEqual(response.status, 202)
+      assert.deepStrictEqual(calls, [text])
+    }).pipe(
+      Effect.provide(
+        asOwner({
+          userChats: {
+            askMessage: (_, text) =>
+              Effect.sync(() => void calls.push(text)).pipe(Effect.as(asked)),
+          },
+        }),
+      ),
+    )
+  })
+
   it.effect(
     "POST /chats/:chatId/runs retries the user's chat, and is 202 with the Run its retry queues",
     () => {
@@ -164,7 +188,7 @@ describe('chats', () => {
       } satisfies ApiServiceMocks,
       name: 'an ask of a busy chat is 409 RunActiveError',
       options: { body: HttpBody.jsonUnsafe(hello) },
-      path: `/chats/${chat.id}/messages`,
+      path: askPath,
       status: 409,
       wire: { _tag: 'RunActiveError', id: queuedRun.id },
     },
@@ -194,7 +218,7 @@ describe('chats', () => {
       } satisfies ApiServiceMocks,
       name: 'an ask past the limit is 429 LlmUsageLimitReachedError',
       options: { body: HttpBody.jsonUnsafe(hello) },
-      path: `/chats/${chat.id}/messages`,
+      path: askPath,
       status: 429,
       wire: { _tag: 'LlmUsageLimitReachedError', renewsAt: limitRenewsAt },
     },
@@ -214,7 +238,7 @@ describe('chats', () => {
       } satisfies ApiServiceMocks,
       name: 'an ask past the global budget is 429 LlmUsageGlobalBudgetReachedError',
       options: { body: HttpBody.jsonUnsafe(hello) },
-      path: `/chats/${chat.id}/messages`,
+      path: askPath,
       status: 429,
       wire: { _tag: 'LlmUsageGlobalBudgetReachedError', renewsAt: budgetRenewsAt },
     },
@@ -234,7 +258,7 @@ describe('chats', () => {
       } satisfies ApiServiceMocks,
       name: 'an ask past the active Runs limit is 429 RunLimitReachedError',
       options: { body: HttpBody.jsonUnsafe(hello) },
-      path: `/chats/${chat.id}/messages`,
+      path: askPath,
       status: 429,
       wire: { _tag: 'RunLimitReachedError', userId: owner },
     },
