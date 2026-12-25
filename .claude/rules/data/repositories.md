@@ -28,8 +28,9 @@ paths:
     less the relations a read alone fills, and requires each such field;
   - an insert and an update take one record or a list by overloads, whether or not a caller hands a
     list yet, and answer in kind, an empty list writing nothing;
-  - every read returns the model, decoded: a related record is a field the same query fills,
-    one level deep, and a related record picked from several rows states its order in the read;
+  - every read returns the model, decoded: a related record of its aggregate is a field the same
+    query fills, one level deep, and a related record picked from several rows states its order in
+    the read;
   - the storage answers the question whole: no filter runs in code after the read.
 - **Applicability:**
   - an order or a limit is an option of a read and never changes its return type;
