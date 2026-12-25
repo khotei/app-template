@@ -72,13 +72,12 @@ export class LlmPriceRepository extends Context.Service<
 
     return {
       getOne: Effect.fn('LlmPriceRepository.getOne')(function* (where) {
-        const rows = yield* DbQuery.orDie(
-          db
-            .select()
-            .from(llmPrices)
-            .where(DbFilter.encode(llmPrices, Where.encode(where)))
-            .limit(1),
-        )
+        const rows = yield* db
+          .select()
+          .from(llmPrices)
+          .where(DbFilter.encode(llmPrices, Where.encode(where)))
+          .limit(1)
+          .pipe(DbQuery.orDie)
         const found = yield* SchemaRowCodec.decodeOne(LlmPrice)(Arr.head(rows))
         return yield* Effect.fromOption(
           found,
@@ -93,7 +92,7 @@ export class LlmPriceRepository extends Context.Service<
         )
 
         if (Arr.isReadonlyArrayNonEmpty(rows)) {
-          yield* DbQuery.orDie(db.insert(llmPrices).values(rows))
+          yield* db.insert(llmPrices).values(rows).pipe(DbQuery.orDie)
         }
         return given
       }),

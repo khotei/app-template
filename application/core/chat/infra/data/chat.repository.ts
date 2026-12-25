@@ -138,7 +138,7 @@ export class ChatRepository extends Context.Service<
         )
 
         if (Arr.isReadonlyArrayNonEmpty(rows)) {
-          yield* DbQuery.orDie(db.insert(chats).values(rows))
+          yield* db.insert(chats).values(rows).pipe(DbQuery.orDie)
         }
         return given
       }),
