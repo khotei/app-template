@@ -4316,3 +4316,15 @@ kernel+runtime Shape · since 8:41 AM", boxed in red, and "shaper — Shape of t
 three fixes".
 
 > Is it ok?
+
+## Part 427 — the owner asks for the rules review's result (verbatim)
+
+Sent on 2026-12-25 at about 10:10, while L9's PR #177 was opened.
+
+> what about rules review? What was result of it?
+
+## Part 428 — the owner asks for a summary of the runs on `fable` (verbatim)
+
+Sent on 2026-12-25, after the answer on the rules review.
+
+> like write me summry of what review of base found, everyting which was run base on fabel
