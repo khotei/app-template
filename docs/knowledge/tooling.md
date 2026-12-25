@@ -108,7 +108,7 @@ Which suite runs where:
 | boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an adapter's suite in `application/<type>/<module>/__tests__/adapters/` | the e2e run's floci; the assistant over a recording client |
 | tools | `kernel/<part>/__tests__/`, `packages/<package>/__tests__/` | memory only |
 | apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutesLayer`), served by `BunHttpServer.layerTest`, and the queue handlers (directly, `apps/queues/__tests__/<module>/`), over `Layer.mock` of the service each reads; no unit suite builds a service's `layer`, which the assembled suites do |
-| task layer | `scripts/__tests__/` | each command through `Command.runWith`, over a fake spawner that records each argv after the variables it sets and prints what a case gives it (`recordSpawner`), a file system that holds the tree's `.env` or a temporary folder of worktrees, and a terminal pressing a case's keys (`layerTerminalTest`) |
+| task layer | `scripts/__tests__/` | each command through `Command.runWith`, over a fake spawner that records each argv after the variables it sets and answers it as a case says, by a text or an exit code, one for every call or a script of them (`recordSpawner`), a file system that holds the tree's `.env` or a temporary folder of worktrees, and a terminal pressing a case's keys (`layerTerminalTest`) |
 | assembled | `apps/e2e/api/`: the journey and the races and rollbacks of a service's or use case's transaction, each a request to the api | both app layers in one runtime (`StandTest`) |
 
 - **The data layer's suites.** A repository's `.repository.e2e.ts` and an entity's `.entity.e2e.ts`
@@ -172,7 +172,7 @@ Which suite runs where:
 
 - **One command, three modes.** `make app-start` runs the scripts' `start-app` on the tree's
   stage: it deploys the app stack into floci and watches, the resources the same in each mode, the
-  apps as `MODE` says (`APP_MODE`, which the scripts hand Alchemy's `drift` and `dev` alike):
+  apps as `MODE` says (`APP_MODE`, which the scripts hand Alchemy's `dev`):
 
   | `MODE` | api and worker | web | `.alchemy/app.env` | who starts the apps |
   |---|---|---|---|---|
@@ -240,8 +240,8 @@ Which suite runs where:
   ```sh
   make app-start MODE=local
   # → bun scripts/main.ts start-app --mode local         (-s <stage> when STAGE= is on make's line)
-  # → APP_MODE=local bun --bun runtime/node_modules/.bin/alchemy drift --repair -c
-  runtime/app.stack.ts --stage=<stage>
+  # → bun --bun runtime/node_modules/.bin/alchemy drift --repair -c runtime/app.stack.ts
+  --stage=<stage>
   # → APP_MODE=local bun --bun runtime/node_modules/.bin/alchemy dev -c runtime/app.stack.ts
   --stage=<stage>
   #   (MODE=stack first removes .alchemy/app.env)
@@ -281,8 +281,8 @@ Which suite runs where:
   ```
 
   Why each step is there: the `drift --repair` before `dev` recreates what a restart of floci lost,
-  which `alchemy dev` does not (alchemy-run/alchemy#2822, #4090), and plans in the same
-  `APP_MODE`, or it would plan another shape than the run deploys; `--stage=<stage>` is one token,
+  which `alchemy dev` does not (alchemy-run/alchemy#2822, #4090), from the props the state holds,
+  so it runs no stack's program and takes no `APP_MODE`; `--stage=<stage>` is one token,
   so a stage that reads as a flag is still checked as a name; a `stack` start removes the env file
   first, for one an earlier form of the stack wrote that its state does not hold; each process
   names the root `.env` by `--env-file`, as `bunfig.toml`'s `env = false` loads none by itself
@@ -353,23 +353,31 @@ the worktree's branch `wt/<name>`; with `KEEP=1` the branch keeps its name, for 
 which stands on its ticket branch so accepted code needs no moving
 ([`/lab`](../../.claude/skills/lab/SKILL.md)).
 It installs the tree's dependencies first, links `<name>` beside its folder unless the folder bears
-that name or a link already holds it, wherever it points, and refuses the main tree, and before
-any change a name that makes no stage Alchemy takes (a `.`, a `/`), a main tree with no `.env`
-and a file or folder already named `<name>`; without `NAME` it asks on a terminal, and fails
-without one. Every step is safe to repeat, so a rerun finishes a run that stopped midway.
+that name or a link already holds it, wherever it points, and refuses the main tree, and before any
+change a name that makes no stage Alchemy takes (a `.`, a `/`), a main tree with no `.env` and a
+file or folder already named `<name>`; its first change is the branch's rename, so a name another
+branch has, or a detached HEAD, which git refuses there, leaves nothing behind; without `NAME` it
+asks on a terminal, and fails without one. Every step is safe to repeat, so a rerun finishes a run
+that stopped midway.
+This target and the next read `git worktree list --porcelain -z`, which needs git 2.36 or newer.
 `make worktree-remove DIR=<path>` removes one, run from another tree whose `Makefile` has the
 target: the main tree, or, while the main tree is on a commit before the target (it stops with
 `No rule to make target 'worktree-remove'`), any other worktree. It asks, runs the
 worktree's `make reset`, so its stage does not outlive it in floci, `git worktree remove` and
-deletes the symlink naming it; the branch stays, for `git branch -D`. `YES=1` on make's command
-line confirms without asking, as an agent or CI must (one from the shell's environment does not),
-and without `DIR` it offers a pick of `git worktree list`; both prompts need a terminal, and
-without one the command fails instead. Before the reset it refuses a tree `git worktree remove`
-would keep (the main tree, uncommitted work), the tree it runs in and a tree that holds another
-worktree, which the removal would take with it, stops where git fails, and refuses a worktree whose
-floci image, its installed Alchemy's default, differs from the running `alchemy-floci`'s, as its
-reset would recreate the shared container and empty every tree's stage; a worktree with no
-Alchemy installed has no image to compare.
+deletes the symlink naming it; the branch stays, for `git branch -D`, and of a tree on none the
+report names the commit. `YES=1` on make's command line confirms without asking, as an agent or CI
+must (one from the shell's environment does not), and without `DIR` it offers a pick of
+`git worktree list`; both prompts need a terminal, and without one the command fails instead. Before
+the reset it refuses a tree `git worktree remove` would keep (the main tree, a locked one,
+uncommitted work, a folder git does not list), the tree it runs in and a tree that holds another
+worktree, which the removal would take with it, and stops where git fails. A tree with an
+initialised submodule is no such refusal: it is reset, then git keeps it. All of it is checked again
+once the prompt is answered, and once more after the reset, when a tree it refuses stays with its
+stage gone. The reset is of the stage in the tree's `.env`, whatever `STAGE` make's
+command line sets, and runs on the floci that serves (Alchemy's `ALCHEMY_FLOCI_EXTERNAL=1`); it
+neither starts nor recreates the container, which would empty every tree's stage: with floci down, a
+tree whose stage still holds resources stays until floci serves again (`docker start alchemy-floci`,
+or a `make app-start`).
 
 ## Environment
 

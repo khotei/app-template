@@ -490,7 +490,7 @@ graph LR
   | `drift --repair` before `dev` and before the e2e | `scripts/stage/stage-command.ts` (`StageCommand.buildStart`, `buildRepairE2e`) | A10 [#2724](https://github.com/alchemy-run/alchemy/issues/2724) (PR [#2822](https://github.com/alchemy-run/alchemy/pull/2822)); A8 [#4080](https://github.com/alchemy-run/alchemy/issues/4080) (PR [#4090](https://github.com/alchemy-run/alchemy/pull/4090)) | `dev` alone; `buildRepairE2e` goes |
   | The api's routes run as a request root (`runAsRequestRoot`), so the identity's cookie reaches a Function URL's response | `runtime/apps/api.app.ts` (`runAsRequestRoot`) | A2 [#4079](https://github.com/alchemy-run/alchemy/issues/4079) (PR [#4092](https://github.com/alchemy-run/alchemy/pull/4092)) | `runAsRequestRoot` goes |
   | The e2e's database connection verifies no certificate | `runtime/__tests__/testing/e2e/e2e.test-setup.ts` (`onDatabase`) | A17's fix may reach the test run's own process; not checked | `rejectUnauthorized: false` goes |
-  | A guard on floci's image, its pin read out of Alchemy's source by a regex | `scripts/worktree/worktree-policy.ts` (`ensureFlociImage`); `scripts/worktree/worktree-state.ts` (`buildFlociImage`) | A9 and A22, none filed (PR [#3916](https://github.com/alchemy-run/alchemy/pull/3916) holds A22's env part) | the guard and the regex go |
+  | A removal's reset run with `ALCHEMY_FLOCI_EXTERNAL=1`, so it recreates no floci | `scripts/worktree/worktree.service.ts` (`remove`) | A9 and A22, none filed (PR [#3916](https://github.com/alchemy-run/alchemy/pull/3916) holds A22's env part) | the variable goes |
   | `reloadOnServerSave`: effect/ui's Vite plugin reloads no page on a server-only save | `apps/web/vite.config.ts` (`reloadOnServerSave`) | M5, Effect, none filed | the plugin goes |
   | `prerender = []`, exported only to end Rolldown's `IMPORT_IS_UNDEFINED` warnings: the plugin's server entry reads `entry.prerender` off a namespace import, though it takes a missing one as `[]` (`effect@4.2.0`, `src/ui/html/HtmlServerVite.ts:324`, `:338`) | `apps/web/server/main.ts` (`prerender`) | Effect, none filed | the export goes, unless `/` is prerendered |
 
@@ -913,10 +913,8 @@ Prices:
   request there logs `usage priced by defaults` (Design of L2's Shape, shown). Way out (the owner,
   2026-12-15): the command takes the stage, as `deploy-app` does (`StagePolicy.ensureKind`), and
   reads that stage's database address and secret from its Alchemy state, the way the deploy's
-  `direct` migrations reach Aurora, never from GitHub's environment — `scripts/llm-price/refresh-llm-price.command.ts:24`,
+  `direct` migrations reach Aurora, never from GitHub's environment — `scripts/llm-price/refresh-llm-price.command.ts`,
   `runtime/templates/aurora-database.template.ts:102`.
-- Without `.alchemy/app.env` the command fails with the platform's NotFound, not a message that
-  says to run `make app-start` — `scripts/llm-price/refresh-llm-price.command.ts:24`.
 - A cell of `$0 / MTok` passes the page's pattern and stores a free model, which no limit would
   ever stop; refusing a zero price is a rule the Intent does not name (Rules of L3's draft) —
   `application/supporting/usage/adapters/llm-price-page.client.ts:26`.
@@ -1085,7 +1083,7 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
 - The writer provided once at the scripts' root, so a test stands in a recording writer
   (`layerTest`) where the cases now read a temporary folder; the Rules pass objects that the root
   provide writes the main tree's `.env` ((S-c)) —
-  `scripts/worktree/worktree.service.ts:167`, `scripts/main.ts` — Worth exploring
+  `scripts/worktree/worktree.service.ts`, `scripts/main.ts` — Worth exploring
 - Whether a record `Output` keeps a `Redacted` value encrypted in state; claimed, not run —
   `runtime/common/app-env.ts` — open
 - `.env.example` copies key names in another language and no test compares them; it also lists
@@ -1127,19 +1125,19 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
   `apps/api/__tests__/chat/chat.handler.test.ts` — open
 - L14: whether a native method of an array (`.map`) is a "hand-written equivalent" under
   `effect-module-for-the-shape`, whose clause names global functions, an append and a spread
-  (the Shape's Assumed L14-h kept them) — `scripts/__tests__/testing/spawner.test-fake.ts:22` —
+  (the Shape's Assumed L14-h kept them) — `scripts/__tests__/testing/spawner.test-fake.ts` —
   open
 - `Effect.all(workerFunctions)` runs `Effect.all` over a list mapped to effects in another file,
   where its two neighbours read `Effect.forEach` since L13 and L14
   (`effect-module-for-the-shape`); whether the `Output`-typed results allow it was not checked
-  (the close's Intent pass) — `runtime/app.stack.ts:129`, `runtime/apps/workers.app.ts:30` — open
+  (the close's Intent pass) — `runtime/app.stack.ts`, `runtime/apps/workers.app.ts:30` — open
 - Both callers of `ConfigWriter` repeat the same six lines (yield the writer, `write`, provide its
   layer for a path known only at the call): one static `writeFile(options, entries)` would hold
   them, and no test provides another writer (the close's Design pass, Worth exploring) —
-  `runtime/common/app-env.ts:69-75`, `scripts/worktree/worktree.service.ts:181-187` — open
+  `runtime/common/app-env.ts:69-75`, `scripts/worktree/worktree.service.ts` — open
 - The three decodes of the stack's optional addresses spell
   `Schema.decodeUnknownEffect(X)(x).pipe(Effect.orDie)` each; a `SchemaCodec.decodeUnknown` would
-  hold the defect once (the close's Design pass, Speculative) — `runtime/app.stack.ts:134`,
+  hold the defect once (the close's Design pass, Speculative) — `runtime/app.stack.ts`,
   `runtime/templates/aurora-database.template.ts:142,147` — open
 - For `lab-team-harness`, from the close's Outside pass run once with a base alone, claimed, no
   line read against them: the lab skill's Outside pass hands `code-review` a base where the skill

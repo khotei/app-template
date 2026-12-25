@@ -2,30 +2,71 @@ import { assert, describe, it } from '@effect/vitest'
 import { Option } from 'effect'
 
 import { WorktreeState } from '#scripts/worktree/worktree-state'
+import { Worktree } from '#scripts/worktree/worktree.model'
+import { printWorktrees } from '#testing/git.test-util'
 
-describe('WorktreeState', () => {
-  it.each([
-    { dirs: ['/repo/.git/worktrees/a', '/repo/.git'], linked: true, tree: 'a linked worktree' },
-    { dirs: ['/repo/.git', '/repo/.git'], linked: false, tree: 'the main tree' },
-  ])('tells $tree by its git dirs', ({ dirs, linked }) => {
-    assert.strictEqual(WorktreeState.isLinked(dirs), linked)
-  })
-
-  it("builds the linked worktrees' paths of git's list, the main tree left out", () => {
-    const printed =
-      'worktree /repo\nbranch refs/heads/main\n\nworktree /trees/a\nbranch refs/heads/wt/a\n\nworktree /trees/b\ndetached\n'
-
-    assert.deepStrictEqual(WorktreeState.buildLinkedPaths(printed), ['/trees/a', '/trees/b'])
-  })
-
+describe('WorktreeState.buildGitDirs', () => {
   it.each([
     {
-      image: Option.some('ghcr.io/alchemy-run/floci:2.4.0-alchemy.3'),
-      source: 'a pin',
-      text: 'export const DEFAULT_FLOCI_IMAGE = "ghcr.io/alchemy-run/floci:2.4.0-alchemy.3";\n',
+      dirs: Option.some({ commonDir: '/repo/.git', gitDir: '/repo/.git/worktrees/a' }),
+      lines: 'both lines',
+      printed: '/repo/.git/worktrees/a\n/repo/.git',
     },
-    { image: Option.none(), source: 'no pin', text: 'export const other = "x";\n' },
-  ])("builds the floci image a tree's Alchemy pins, given $source", ({ text, image }) => {
-    assert.deepStrictEqual(WorktreeState.buildFlociImage(text), image)
+    { dirs: Option.none(), lines: 'one line', printed: '/repo/.git' },
+  ])('builds the git dirs of $lines', ({ printed, dirs }) => {
+    assert.deepStrictEqual(WorktreeState.buildGitDirs(printed), dirs)
+  })
+})
+
+describe('WorktreeState.isLinked', () => {
+  it.each([
+    { gitDir: '/repo/.git/worktrees/a', linked: true, tree: 'a linked worktree' },
+    { gitDir: '/repo/.git', linked: false, tree: 'the main tree' },
+  ])('tells $tree by its git dirs', ({ gitDir, linked }) => {
+    assert.strictEqual(WorktreeState.isLinked({ commonDir: '/repo/.git', gitDir }), linked)
+  })
+})
+
+describe('WorktreeState.buildLinked', () => {
+  it.each([
+    {
+      lines: ['branch refs/heads/wt/a'],
+      name: 'a tree on a branch',
+      worktree: { branch: Option.some('wt/a'), lock: Option.none() },
+    },
+    {
+      lines: ['detached'],
+      name: 'a detached tree',
+      worktree: { branch: Option.none(), lock: Option.none() },
+    },
+    {
+      lines: ['detached', 'locked an agent\nworks here'],
+      name: 'a tree locked for a reason of two lines',
+      worktree: {
+        branch: Option.none(),
+        lock: Option.some({ reason: Option.some('an agent\nworks here') }),
+      },
+    },
+    {
+      lines: ['detached', 'locked'],
+      name: 'a tree locked for none',
+      worktree: { branch: Option.none(), lock: Option.some({ reason: Option.none() }) },
+    },
+  ])("builds $name of git's list, the main tree left out", ({ lines, worktree }) => {
+    const printed = printWorktrees([['worktree /trees/a', 'HEAD 1a2b', ...lines]])
+
+    assert.deepStrictEqual(
+      WorktreeState.buildLinked(printed),
+      Option.some([new Worktree({ ...worktree, head: '1a2b', tree: '/trees/a' })]),
+    )
+  })
+
+  it.each([
+    { entry: ['HEAD 1a2b', 'detached'], lacked: 'path' },
+    { entry: ['worktree /trees/b', 'detached'], lacked: 'commit' },
+  ])('builds nothing of a list with an entry that lacks its $lacked', ({ entry }) => {
+    const printed = printWorktrees([['worktree /trees/a', 'HEAD 1a2b', 'detached'], entry])
+
+    assert.deepStrictEqual(WorktreeState.buildLinked(printed), Option.none())
   })
 })

@@ -27,10 +27,6 @@ const stateByKind = {
 /** How the stack runs the apps: a tree's stage by its `APP_MODE`, a deploy's as a deploy. */
 type AppShape = AppMode | 'deploy'
 
-/**
- * The shape by the stage's kind, not by dev mode: `drift`, which the scripts run before `dev`,
- * plans a floci stage outside it, and must plan the shape `dev` runs.
- */
 const shapeByKind = {
   deploy: Config.succeed('deploy' as const),
   dev: AlchemyStage.config.APP_MODE,

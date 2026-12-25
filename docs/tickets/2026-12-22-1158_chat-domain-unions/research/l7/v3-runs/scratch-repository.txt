@@ -1,0 +1,82 @@
+The draft's scripts (all 11 commits), run from a scratch repository of their own, whose make reset only prints; paths shortened to <s>. Exit codes as printed.
+
+$ remove-worktree --dir ../wt-locked --yes
+ERROR
+  <s>/wt-locked is locked (an agent works here), which git worktree remove keeps: git worktree unlock <s>/wt-locked first.
+exit 1
+
+$ remove-worktree --dir ../nope --yes
+ERROR
+  ../nope is no folder git lists as a linked worktree: check git worktree list; git worktree prune drops an entry whose folder is gone, git worktree repair <path> finds one moved by hand.
+exit 1
+
+$ remove-worktree --dir ../wt-gone --yes
+ERROR
+  ../wt-gone is no folder git lists as a linked worktree: check git worktree list; git worktree prune drops an entry whose folder is gone, git worktree repair <path> finds one moved by hand.
+exit 1
+
+$ remove-worktree --dir ../wt-moved2 --yes
+ERROR
+  <s>/wt-moved2 is no folder git lists as a linked worktree: check git worktree list; git worktree prune drops an entry whose folder is gone, git worktree repair <path> finds one moved by hand.
+exit 1
+
+$ remove-worktree --dir <s>/other-wt --yes
+ERROR
+  <s>/other-wt is no folder git lists as a linked worktree: check git worktree list; git worktree prune drops an entry whose folder is gone, git worktree repair <path> finds one moved by hand.
+exit 1
+
+$ remove-worktree --dir ../wt-sub/inner --yes
+ERROR
+  <s>/wt-sub/inner is no folder git lists as a linked worktree: check git worktree list; git worktree prune drops an entry whose folder is gone, git worktree repair <path> finds one moved by hand.
+exit 1
+
+$ remove-worktree --dir ../wt-hidden --yes
+ERROR
+  <s>/wt-hidden has uncommitted work, which git worktree remove keeps: commit or drop it first.
+exit 1
+
+$ remove-worktree --dir . --yes
+ERROR
+  <s>/main is the main tree, not a linked worktree: git worktree list names those.
+exit 1
+
+$ remove-worktree --dir ../wt-failing --yes
+RESET of <s>/wt-failing STAGE=[] origin=undefined floci=1
+make: *** [reset] Error 1
+exit 2
+
+$ remove-worktree --dir ../wt-detached --yes
+RESET of <s>/wt-detached STAGE=[] origin=undefined floci=1
+Removed <s>/wt-detached, which stood on no branch, at 1715a1c15ad0163a946b5ab3089ce4578082561b: git branch <name> 1715a1c15ad0163a946b5ab3089ce4578082561b keeps its commits.
+exit 0
+
+$ MAKEFLAGS='i -- STAGE=other' remove-worktree --dir ../wt-failing --yes
+RESET of <s>/wt-failing STAGE=[] origin=undefined floci=1
+make[1]: *** [reset] Error 1
+exit 2
+
+$ MAKEFLAGS=' -- STAGE=other' remove-worktree --dir ../wt-a --yes
+RESET of <s>/wt-a STAGE=[] origin=undefined floci=1
+Removed <s>/wt-a; its branch b-a stays: git branch -D b-a deletes it.
+exit 0
+
+$ git worktree list
+<s>/main       1715a1c [main]
+<s>/wt-failing 1d79322 [b-failing]
+<s>/wt-gone    1715a1c [b-gone] prunable
+<s>/wt-hidden  1715a1c [b-hidden]
+<s>/wt-locked  1715a1c [b-locked] locked
+<s>/wt-moved   1715a1c [b-moved] prunable
+<s>/wt-sub     b2763b6 [b-sub]
+
+$ create-worktree --app app --name x (wt/x is another branch)
+fatal: a branch named 'wt/x' already exists
+exit 128
+in the parent folder: no x; in the tree: no .env
+
+$ create-worktree --app app --name y
+exit 0
+y -> wt-new, branch wt/y
+
+$ create-worktree --app app --name y, again
+exit 0

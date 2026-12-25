@@ -3,6 +3,7 @@ import { assert, layer } from '@effect/vitest'
 import { Array as Arr, Effect, FileSystem, Layer, Path } from 'effect'
 import { Command } from 'effect/cli'
 
+import { ChildExitError } from '#scripts/scripts-program.service'
 import { createWorktree } from '#scripts/worktree/create-worktree.command'
 import {
   StageInvalidError,
@@ -13,14 +14,9 @@ import {
 } from '#scripts/worktree/worktree.model'
 import { WorktreeService } from '#scripts/worktree/worktree.service'
 import { layerCliTest } from '#testing/cli.test-layer'
+import { printWorktrees } from '#testing/git.test-util'
 import { recordSpawner } from '#testing/spawner.test-fake'
 import { layerTerminalTest } from '#testing/terminal.test-fake'
-
-/** Runs `createWorktree` with `argv` over the real services, each over the leaves a case provides. */
-const runCli = (argv: ReadonlyArray<string>) =>
-  Command.runWith(createWorktree, { version: '0.0.0' })(argv).pipe(
-    Effect.provide(WorktreeService.layer),
-  )
 
 /**
  * The main tree `repo`, whose `.env` holds a secret beside the key a worktree copies, and a
@@ -47,6 +43,12 @@ const makeWorktree = Effect.gen(function* () {
   }
   return { folder, main, stdout, tree }
 })
+
+/** Runs `createWorktree` with `argv` over the real services, each over the leaves a case provides. */
+const runCli = (argv: ReadonlyArray<string>) =>
+  Command.runWith(createWorktree, { version: '0.0.0' })(argv).pipe(
+    Effect.provide(WorktreeService.layer),
+  )
 
 layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktree', (it) => {
   it.effect(
@@ -89,6 +91,30 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
     }),
   )
 
+  // By a symlink, as a Linux disk opens no folder by a second letter case.
+  it.effect.each([
+    { listed: ['alias/agent-1'], name: 'the tree by another path' },
+    { listed: ['x', 'agent-1'], name: 'a tree gone from the disk whose name the tree now takes' },
+  ])("keeps the tree's port base on a second run where git lists $name", ({ listed }) =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const { folder, tree, stdout } = yield* makeWorktree
+      yield* fs.symlink(folder, `${folder}/alias`)
+      const spawner = yield* recordSpawner(0, {
+        ...stdout,
+        'git worktree list --porcelain -z': printWorktrees(
+          listed.map((path) => [`worktree ${folder}/${path}`, 'HEAD 1a2b', 'detached']),
+        ),
+      })
+      const create = runCli(['--app', 'app', '--name', 'x']).pipe(Effect.provide(spawner.layer))
+      yield* create
+
+      yield* create
+
+      assert.include(yield* fs.readFileString(`${tree}/.env`), 'PORT_BASE=3010')
+    }),
+  )
+
   it.effect("leaves the tree's .env readable and writable by its owner alone", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem
@@ -128,13 +154,16 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
   it.effect("gives the tree a port base no other linked tree's .env holds", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem
-      const { folder, main, tree, stdout } = yield* makeWorktree
+      const { folder, tree, stdout } = yield* makeWorktree
       const other = `${folder}/agent-2`
       yield* fs.makeDirectory(other)
       yield* fs.writeFileString(`${other}/.env`, 'STAGE="app_y"\nPORT_BASE=3010\n')
       const spawner = yield* recordSpawner(0, {
         ...stdout,
-        'git worktree list --porcelain': `worktree ${main}\nbranch refs/heads/main\n\nworktree ${other}\nbranch refs/heads/wt/y\n\nworktree ${tree}\nbranch refs/heads/agent-1\n`,
+        'git worktree list --porcelain -z': printWorktrees([
+          [`worktree ${other}`, 'HEAD 1a2b', 'branch refs/heads/wt/y'],
+          [`worktree ${tree}`, 'HEAD 1a2b', 'branch refs/heads/agent-1'],
+        ]),
       })
 
       yield* runCli(['--app', 'app', '--name', 'x']).pipe(Effect.provide(spawner.layer))
@@ -209,13 +238,16 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
     () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem
-        const { folder, main, tree, stdout } = yield* makeWorktree
+        const { folder, tree, stdout } = yield* makeWorktree
         const other = `${folder}/agent-2`
         yield* fs.makeDirectory(other)
         yield* fs.writeFileString(`${other}/.env`, 'STAGE="app_y"\nPORT_BASE=abc\n')
         const spawner = yield* recordSpawner(0, {
           ...stdout,
-          'git worktree list --porcelain': `worktree ${main}\nbranch refs/heads/main\n\nworktree ${other}\nbranch refs/heads/wt/y\n\nworktree ${tree}\nbranch refs/heads/agent-1\n`,
+          'git worktree list --porcelain -z': printWorktrees([
+            [`worktree ${other}`, 'HEAD 1a2b', 'branch refs/heads/wt/y'],
+            [`worktree ${tree}`, 'HEAD 1a2b', 'branch refs/heads/agent-1'],
+          ]),
         })
 
         const failure = yield* runCli(['--app', 'app', '--name', 'x']).pipe(
@@ -359,6 +391,48 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
         [],
       )
       assert.deepStrictEqual(yield* fs.readDirectory(`${folder}/x`), [])
+    }),
+  )
+
+  it.effect("leaves no link and no .env where git refuses the branch's rename", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const { folder, tree, stdout } = yield* makeWorktree
+      const spawner = yield* recordSpawner(0, {
+        ...stdout,
+        'git branch -m wt/x': { exitCode: 128 },
+      })
+
+      const failure = yield* runCli(['--app', 'app', '--name', 'x']).pipe(
+        Effect.provide(spawner.layer),
+        Effect.flip,
+      )
+
+      assert.instanceOf(failure, ChildExitError)
+      assert.strictEqual(failure.code, 128)
+      assert.sameMembers(yield* fs.readDirectory(folder), ['repo', 'agent-1'])
+      assert.isFalse(yield* fs.exists(`${tree}/.env`))
+    }),
+  )
+
+  it.effect('refuses a file that takes the name while git renames the branch', () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const { folder, stdout } = yield* makeWorktree
+      const spawner = yield* recordSpawner(0, stdout)
+      const LateFileTest = Layer.succeed(FileSystem.FileSystem, {
+        ...fs,
+        symlink: (from, to) =>
+          fs.writeFileString(to, 'late').pipe(Effect.andThen(fs.symlink(from, to))),
+      })
+
+      const failure = yield* runCli(['--app', 'app', '--name', 'x']).pipe(
+        Effect.provide([spawner.layer, LateFileTest]),
+        Effect.flip,
+      )
+
+      assert.instanceOf(failure, WorktreeNameTakenError)
+      assert.strictEqual(failure.path, `${folder}/x`)
     }),
   )
 

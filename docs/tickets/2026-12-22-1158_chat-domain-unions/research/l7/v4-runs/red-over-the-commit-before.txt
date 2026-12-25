@@ -1,0 +1,96 @@
+== commit 1's tests over commit 0's source
+   1       Tests  2 failed | 89 passed (91)
+   1  FAIL  |unit| scripts/__tests__/worktree/remove-worktree.command.test.ts > remove-worktree > removes the worktree picked from git worktree list and confirmed on a terminal
+   1  FAIL  |unit| scripts/__tests__/worktree/remove-worktree.command.test.ts > remove-worktree > resets its stage on the floci that serves, removes the tree and the symlink naming it, and keeps its b
+   1  Test Files  1 failed | 10 passed (11)
+== commit 2's tests over commit 1's source
+   1       Tests  93 passed (93)
+   1  Test Files  11 passed (11)
+== commit 3's tests over commit 2's source
+   1       Tests  32 failed | 66 passed (98)
+   1  FAIL  |unit| scripts/__tests__/stage/stage-policy.test.ts > StagePolicy.ensureKind > passes app-template_main to a dev command
+   1  FAIL  |unit| scripts/__tests__/stage/stage-policy.test.ts > StagePolicy.ensureKind > passes pr-12 to a deploy command
+   1  FAIL  |unit| scripts/__tests__/stage/stage-policy.test.ts > StagePolicy.ensureKind > passes prod to a deploy command
+   1  FAIL  |unit| scripts/__tests__/stage/stage-policy.test.ts > StagePolicy.ensureKind > refuses app-template_main to a deploy command
+   1  FAIL  |unit| scripts/__tests__/stage/stage-policy.test.ts > StagePolicy.ensureKind > refuses pr-12 to a dev command
+   1  FAIL  |unit| scripts/__tests__/stage/stage-policy.test.ts > StagePolicy.ensureKind > refuses prod to a dev command
+   1  FAIL  |unit| scripts/__tests__/worktree/create-worktree.command.test.ts > create-worktree > gives the tree a port base no other linked tree's .env holds
+   1  FAIL  |unit| scripts/__tests__/worktree/create-worktree.command.test.ts > create-worktree > refuses another tree's .env whose port base is no port, before it changes anything
+   1  FAIL  |unit| scripts/__tests__/worktree/remove-worktree.command.test.ts > remove-worktree > refuses a tree that holds another worktree before its reset, given --yes
+   1  FAIL  |unit| scripts/__tests__/worktree/remove-worktree.command.test.ts > remove-worktree > removes the worktree picked from git worktree list and confirmed on a terminal
+   1  FAIL  |unit| scripts/__tests__/worktree/worktree-policy.test.ts > WorktreePolicy.ensureClean > passes a tree whose status is empty
+   1  FAIL  |unit| scripts/__tests__/worktree/worktree-policy.test.ts > WorktreePolicy.ensureClean > refuses a tree with uncommitted work
+   1  FAIL  |unit| scripts/__tests__/worktree/worktree-policy.test.ts > WorktreePolicy.ensureHoldsNone > passes a tree that holds no other worktree, beside one sharing its prefix
+   1  FAIL  |unit| scripts/__tests__/worktree/worktree-policy.test.ts > WorktreePolicy.ensureHoldsNone > refuses a tree that holds another worktree
+   1  FAIL  |unit| scripts/__tests__/worktree/worktree-policy.test.ts > WorktreePolicy.ensureLinked > passes a linked worktree
+   1  FAIL  |unit| scripts/__tests__/worktree/worktree-policy.test.ts > WorktreePolicy.ensureLinked > refuses the main tree
+   1  FAIL  |unit| scripts/__tests__/worktree/worktree-policy.test.ts > WorktreePolicy.ensureOutside > passes a tree the command runs outside
+   1  FAIL  |unit| scripts/__tests__/worktree/worktree-policy.test.ts > WorktreePolicy.ensureOutside > refuses the tree the command runs in
+   1  FAIL  |unit| scripts/__tests__/worktree/worktree-policy.test.ts > WorktreePolicy.ensureStage > passes the stage app_x
+   1  FAIL  |unit| scripts/__tests__/worktree/worktree-policy.test.ts > WorktreePolicy.ensureStage > passes the stage app-template_feature-1
+   1  FAIL  |unit| scripts/__tests__/worktree/worktree-policy.test.ts > WorktreePolicy.ensureStage > refuses the stage _x, which Alchemy takes as no name
+   1  FAIL  |unit| scripts/__tests__/worktree/worktree-policy.test.ts > WorktreePolicy.ensureStage > refuses the stage app x, which Alchemy takes as no name
+   1  FAIL  |unit| scripts/__tests__/worktree/worktree-policy.test.ts > WorktreePolicy.ensureStage > refuses the stage app_my.feature, which Alchemy takes as no name
+   1  FAIL  |unit| scripts/__tests__/worktree/worktree-state.test.ts > WorktreeState.buildGitDirs > builds the git dirs of both lines
+   1  FAIL  |unit| scripts/__tests__/worktree/worktree-state.test.ts > WorktreeState.buildGitDirs > builds the git dirs of one line
+   1  FAIL  |unit| scripts/__tests__/worktree/worktree-state.test.ts > WorktreeState.buildLinked > builds a detached tree of git's list, the main tree left out
+   1  FAIL  |unit| scripts/__tests__/worktree/worktree-state.test.ts > WorktreeState.buildLinked > builds a tree locked for a reason of two lines of git's list, the main tree left out
+   1  FAIL  |unit| scripts/__tests__/worktree/worktree-state.test.ts > WorktreeState.buildLinked > builds a tree locked for none of git's list, the main tree left out
+   1  FAIL  |unit| scripts/__tests__/worktree/worktree-state.test.ts > WorktreeState.buildLinked > builds a tree on a branch of git's list, the main tree left out
+   1  FAIL  |unit| scripts/__tests__/worktree/worktree-state.test.ts > WorktreeState.buildLinked > builds nothing of a list with an entry that lacks its path
+   1  FAIL  |unit| scripts/__tests__/worktree/worktree-state.test.ts > WorktreeState.isLinked > tells a linked worktree by its git dirs
+   1  FAIL  |unit| scripts/__tests__/worktree/worktree-state.test.ts > WorktreeState.isLinked > tells the main tree by its git dirs
+   1  Test Files  5 failed | 6 passed (11)
+   1 [01:11:15.947] ERROR (#121): Error [TypeError]: undefined is not an object (evaluating 'selected.disabled')
+   1 TypeError: {} is not iterable
+   1 TypeError: undefined is not an object (evaluating 'selected.disabled')
+   1 TypeError: WorktreeState.buildGitDirs is not a function. (In 'WorktreeState.buildGitDirs(printed)', 'WorktreeState.buildGitDirs' is undefined)
+   2 TypeError: WorktreeState.buildLinked is not a function. (In 'WorktreeState.buildLinked(printed)', 'WorktreeState.buildLinked' is undefined)
+== commit 4's tests over commit 3's source
+   1       Tests  2 failed | 98 passed (100)
+   1  FAIL  |unit| scripts/__tests__/worktree/create-worktree.command.test.ts > create-worktree > keeps the tree's port base on a second run where git lists the tree by another path
+   1  FAIL  |unit| scripts/__tests__/worktree/remove-worktree.command.test.ts > remove-worktree > refuses a tree that holds a worktree git lists by another path, before its reset
+   1  Test Files  2 failed | 9 passed (11)
+== commit 5's tests over commit 4's source
+   1       Tests  76 passed (76)
+   1  FAIL  |unit| scripts/__tests__/worktree/remove-worktree.command.test.ts [ scripts/__tests__/worktree/remove-worktree.command.test.ts ]
+   1  FAIL  |unit| scripts/__tests__/worktree/worktree-policy.test.ts [ scripts/__tests__/worktree/worktree-policy.test.ts ]
+   1  Test Files  2 failed | 9 passed (11)
+   2 SyntaxError: Export named 'WorktreeLockedError' not found in module '<work>/scripts/worktree/worktree.model.ts'.
+== commit 6's tests over commit 5's source
+   1       Tests  1 failed | 108 passed (109)
+   1  FAIL  |unit| scripts/__tests__/worktree/remove-worktree.command.test.ts > remove-worktree > refuses a tree with a file git does not track, … before its reset, given --yes
+   1  Test Files  1 failed | 10 passed (11)
+== commit 7's tests over commit 6's source
+   1       Tests  2 failed | 109 passed (111)
+   1  FAIL  |unit| scripts/__tests__/worktree/remove-worktree.command.test.ts > remove-worktree > names the branch the tree stood on when it was removed, not when it was asked
+   1  FAIL  |unit| scripts/__tests__/worktree/remove-worktree.command.test.ts > remove-worktree > refuses a tree given work while its prompt waited, before its reset
+   1  Test Files  1 failed | 10 passed (11)
+== commit 8's tests over commit 7's source
+   1       Tests  4 failed | 107 passed (111)
+   1  FAIL  |unit| scripts/__tests__/worktree/remove-worktree.command.test.ts > remove-worktree > keeps a tree whose reset fails, as it does with no floci serving
+   1  FAIL  |unit| scripts/__tests__/worktree/remove-worktree.command.test.ts > remove-worktree > removes a tree git lists by another path
+   1  FAIL  |unit| scripts/__tests__/worktree/remove-worktree.command.test.ts > remove-worktree > removes the worktree picked from git worktree list and confirmed on a terminal
+   1  FAIL  |unit| scripts/__tests__/worktree/remove-worktree.command.test.ts > remove-worktree > resets its own stage on the floci that serves, removes the tree and the symlink naming it, and keeps i
+   1  Test Files  1 failed | 10 passed (11)
+== commit 9's tests over commit 8's source
+   1       Tests  1 failed | 112 passed (113)
+   1  FAIL  |unit| scripts/__tests__/worktree/create-worktree.command.test.ts > create-worktree > leaves no link and no .env where git refuses the branch's rename
+   1  Test Files  1 failed | 10 passed (11)
+== commit 10's tests over commit 9's source
+   1       Tests  1 failed | 113 passed (114)
+   1  FAIL  |unit| scripts/__tests__/stage/test-e2e.command.test.ts > test-e2e > refuses a stage of a deploy before it runs anything, naming make app-deploy
+   1  Test Files  1 failed | 10 passed (11)
+== commit 11's tests over commit 10's source
+   1       Tests  5 failed | 109 passed (114)
+   1  FAIL  |unit| scripts/__tests__/stage/stage-command.test.ts > StageCommand.buildStart > repairs the app stack's drift on the stage, then runs dev on it in the mode
+   1  FAIL  |unit| scripts/__tests__/stage/start-app.command.test.ts > start-app > ends with a child's exit code and spawns nothing after it
+   1  FAIL  |unit| scripts/__tests__/stage/start-app.command.test.ts > start-app > takes the .env's STAGE without a flag and runs dev in --mode local
+   1  FAIL  |unit| scripts/__tests__/stage/start-app.command.test.ts > start-app > takes the .env's STAGE without a flag and runs dev in --mode stack
+   1  FAIL  |unit| scripts/__tests__/stage/start-app.command.test.ts > start-app > takes the flag over the .env and runs the stage as drift then dev, in dev mode
+   1  Test Files  2 failed | 9 passed (11)
+== commit 12's tests over commit 11's source
+   1       Tests  114 passed (114)
+   1  FAIL  |unit| scripts/__tests__/llm-price/refresh-llm-price.command.test.ts [ scripts/__tests__/llm-price/refresh-llm-price.command.test.ts ]
+   1  Test Files  1 failed | 11 passed (12)
+   1 SyntaxError: Export named 'AppEnvMissingError' not found in module '<work>/scripts/scripts-app-env.ts'.

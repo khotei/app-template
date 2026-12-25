@@ -1,0 +1,150 @@
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index 9dd932f4..e54d1ea4 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -353,10 +353,12 @@ the worktree's branch `wt/<name>`; with `KEEP=1` the branch keeps its name, for
+ which stands on its ticket branch so accepted code needs no moving
+ ([`/lab`](../../.claude/skills/lab/SKILL.md)).
+ It installs the tree's dependencies first, links `<name>` beside its folder unless the folder bears
+-that name or a link already holds it, wherever it points, and refuses the main tree, and before
+-any change a name that makes no stage Alchemy takes (a `.`, a `/`), a main tree with no `.env`
+-and a file or folder already named `<name>`; without `NAME` it asks on a terminal, and fails
+-without one. Every step is safe to repeat, so a rerun finishes a run that stopped midway.
++that name or a link already holds it, wherever it points, and refuses the main tree, and before any
++change a name that makes no stage Alchemy takes (a `.`, a `/`), a main tree with no `.env` and a
++file or folder already named `<name>`; its first change is the branch's rename, so a name another
++branch has, or a detached HEAD, which git refuses there, leaves nothing behind; without `NAME` it
++asks on a terminal, and fails without one. Every step is safe to repeat, so a rerun finishes a run
++that stopped midway.
+ `make worktree-remove DIR=<path>` removes one, run from another tree whose `Makefile` has the
+ target: the main tree, or, while the main tree is on a commit before the target (it stops with
+ `No rule to make target 'worktree-remove'`), any other worktree. It asks, runs the
+diff --git a/scripts/__tests__/worktree/create-worktree.command.test.ts b/scripts/__tests__/worktree/create-worktree.command.test.ts
+index e5d2496e..4c56c126 100644
+--- a/scripts/__tests__/worktree/create-worktree.command.test.ts
++++ b/scripts/__tests__/worktree/create-worktree.command.test.ts
+@@ -3,6 +3,7 @@ import { assert, layer } from '@effect/vitest'
+ import { Array as Arr, Effect, FileSystem, Layer, Path } from 'effect'
+ import { Command } from 'effect/cli'
+ 
++import { ChildExitError } from '#scripts/scripts-program.service'
+ import { createWorktree } from '#scripts/worktree/create-worktree.command'
+ import {
+   StageInvalidError,
+@@ -369,6 +370,48 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
+     }),
+   )
+ 
++  it.effect("leaves no link and no .env where git refuses the branch's rename", () =>
++    Effect.gen(function* () {
++      const fs = yield* FileSystem.FileSystem
++      const { folder, tree, stdout } = yield* makeWorktree
++      const spawner = yield* recordSpawner(0, {
++        ...stdout,
++        'git branch -m wt/x': { exitCode: 128 },
++      })
++
++      const failure = yield* runCli(['--app', 'app', '--name', 'x']).pipe(
++        Effect.provide(spawner.layer),
++        Effect.flip,
++      )
++
++      assert.instanceOf(failure, ChildExitError)
++      assert.strictEqual(failure.code, 128)
++      assert.sameMembers(yield* fs.readDirectory(folder), ['repo', 'agent-1'])
++      assert.isFalse(yield* fs.exists(`${tree}/.env`))
++    }),
++  )
++
++  it.effect('refuses a file that takes the name while git renames the branch', () =>
++    Effect.gen(function* () {
++      const fs = yield* FileSystem.FileSystem
++      const { folder, stdout } = yield* makeWorktree
++      const spawner = yield* recordSpawner(0, stdout)
++      const LateFileTest = Layer.succeed(FileSystem.FileSystem, {
++        ...fs,
++        symlink: (from, to) =>
++          fs.writeFileString(to, 'late').pipe(Effect.andThen(fs.symlink(from, to))),
++      })
++
++      const failure = yield* runCli(['--app', 'app', '--name', 'x']).pipe(
++        Effect.provide([spawner.layer, LateFileTest]),
++        Effect.flip,
++      )
++
++      assert.instanceOf(failure, WorktreeNameTakenError)
++      assert.strictEqual(failure.path, `${folder}/x`)
++    }),
++  )
++
+   it.effect('refuses a main tree with no .env, before it changes anything', () =>
+     Effect.gen(function* () {
+       const fs = yield* FileSystem.FileSystem
+diff --git a/scripts/worktree/worktree.service.ts b/scripts/worktree/worktree.service.ts
+index 7af9d167..e03cc4b7 100644
+--- a/scripts/worktree/worktree.service.ts
++++ b/scripts/worktree/worktree.service.ts
+@@ -67,7 +67,8 @@ export class WorktreeService extends Context.Service<
+      * Sets up the linked worktree git runs in: its branch renamed `wt/<name>` unless `keep`, a
+      * symlink `<name>` beside it unless its folder has the name, and its `.env`, the main tree's
+      * key, its stage `<app>_<name>` and the first port base past the main tree's whose ports no
+-     * other tree's `.env` base overlaps; every check comes before the first change.
++     * other tree's `.env` base overlaps; every check comes before the first change, the branch's
++     * rename, which git itself may refuse.
+      */
+     readonly setUp: (
+       options: SetUpOptions,
+@@ -129,6 +130,20 @@ export class WorktreeService extends Context.Service<
+       ),
+     )
+ 
++    /**
++     * Refuses a file or a folder at `link`, the symlink a worktree's name takes; a link already
++     * there is kept, wherever it points.
++     */
++    const ensureNameFree = (link: string) =>
++      fs.lstat(link).pipe(
++        Effect.filterOrFail(
++          (info) => isLink(info),
++          () => new WorktreeNameTakenError({ path: link }),
++        ),
++        Effect.catchReason('PlatformError', 'NotFound', () => Effect.void),
++        Effect.asVoid,
++      )
++
+     const setUp = Effect.fn('WorktreeService.setUp')(function* ({ app, name, keep }: SetUpOptions) {
+       const stage = WorktreeSetup.buildStage(app, { name })
+       yield* Effect.fromResult(WorktreePolicy.ensureStage(stage))
+@@ -169,22 +184,20 @@ export class WorktreeService extends Context.Service<
+       })
+       yield* ConfigWriter.ensureWritable(entries)
+ 
+-      const here = path.basename(tree)
++      const treeName = path.basename(tree)
+       const link = path.join(path.dirname(tree), name)
+-      if (here !== name)
+-        yield* fs.symlink(here, link).pipe(
+-          Effect.catchReason('PlatformError', 'AlreadyExists', () =>
+-            fs.lstat(link).pipe(
+-              Effect.filterOrFail(
+-                (info) => isLink(info),
+-                () => new WorktreeNameTakenError({ path: link }),
+-              ),
+-            ),
+-          ),
+-        )
++      const isLinkNeeded = treeName !== name
++      if (isLinkNeeded) yield* ensureNameFree(link)
+ 
++      // Git refuses a name another branch has, and a detached HEAD: nothing is written before it.
+       if (!keep) yield* programs.run('git', ['branch', '-m', WorktreeSetup.buildBranch(name)])
+ 
++      if (isLinkNeeded) {
++        yield* fs
++          .symlink(treeName, link)
++          .pipe(Effect.catchReason('PlatformError', 'AlreadyExists', () => ensureNameFree(link)))
++      }
++
+       yield* Effect.gen(function* () {
+         const writer = yield* ConfigWriter
+         yield* writer.write(entries)

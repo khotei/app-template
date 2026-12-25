@@ -1,70 +1,67 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, type FileSystem, Layer, Runtime } from 'effect'
+import { Effect, Runtime } from 'effect'
 import { CliError, Command } from 'effect/cli'
-import type { ChildProcessSpawner } from 'effect/process'
 
 import { ChildExitError } from '#scripts/scripts-program.service'
 import { StageKindError, StageMissingError } from '#scripts/stage/stage.model'
-import { StageService } from '#scripts/stage/stage.service'
 import { startApp } from '#scripts/stage/start-app.command'
+import { alchemy } from '#testing/alchemy.test-util'
 import {
-  layerCliTest,
   layerDotEnvTest,
+  layerStageCliTest,
   NoDotEnvTest,
   recordRemovals,
 } from '#testing/cli.test-layer'
 import { recordSpawner } from '#testing/spawner.test-fake'
 
-/** Runs `start-app` with `argv` over the real services, each over the leaves a case provides. */
-const runCli = (argv: ReadonlyArray<string>) =>
-  Command.runWith(startApp, { version: '0.0.0' })(argv).pipe(Effect.provide(StageService.layer))
-
-/** Runs `start-app` with `argv` in `tree`, spawning through `spawner`. */
-const runIn = (
-  spawner: { layer: Layer.Layer<ChildProcessSpawner.ChildProcessSpawner> },
-  argv: ReadonlyArray<string>,
-  tree: Layer.Layer<FileSystem.FileSystem>,
-) => runCli(argv).pipe(Effect.provide(Layer.merge(spawner.layer, layerCliTest(tree))))
-
-const alchemy = ['bun', '--bun', 'runtime/node_modules/.bin/alchemy']
 const stack = ['-c', 'runtime/app.stack.ts']
 const dotEnv = 'ANTHROPIC_API_KEY=""\nSTAGE="app-template_main"\n'
 const treeDotEnv = layerDotEnvTest(dotEnv)
 
-/** The argv the spawner records for Alchemy's `command`, run in `mode` on `stage`. */
-const buildRun = (command: ReadonlyArray<string>, mode: string, stage: string) => [
-  `APP_MODE=${mode}`,
+const buildRepair = (stage: string) => [
   ...alchemy,
-  ...command,
+  'drift',
+  '--repair',
   ...stack,
   `--stage=${stage}`,
 ]
+const buildDev = (stage: string, { mode }: { readonly mode: string }) => [
+  `APP_MODE=${mode}`,
+  ...alchemy,
+  'dev',
+  ...stack,
+  `--stage=${stage}`,
+]
+
+const runCli = Command.runWith(startApp, { version: '0.0.0' })
 
 describe('start-app', () => {
   it.effect('takes the flag over the .env and runs the stage as drift then dev, in dev mode', () =>
     Effect.gen(function* () {
       const spawner = yield* recordSpawner()
 
-      yield* runIn(spawner, ['-s', 'app-template_flag'], treeDotEnv)
+      yield* runCli(['-s', 'app-template_flag']).pipe(
+        Effect.provide(layerStageCliTest(spawner, treeDotEnv)),
+      )
 
       assert.deepStrictEqual(yield* spawner.calls, [
-        buildRun(['drift', '--repair'], 'dev', 'app-template_flag'),
-        buildRun(['dev'], 'dev', 'app-template_flag'),
+        buildRepair('app-template_flag'),
+        buildDev('app-template_flag', { mode: 'dev' }),
       ])
     }),
   )
 
   it.effect.each([{ mode: 'local' }, { mode: 'stack' }])(
-    "takes the .env's STAGE without a flag and runs both in --mode $mode",
+    "takes the .env's STAGE without a flag and runs dev in --mode $mode",
     ({ mode }) =>
       Effect.gen(function* () {
         const spawner = yield* recordSpawner()
 
-        yield* runIn(spawner, ['--mode', mode], treeDotEnv)
+        yield* runCli(['--mode', mode]).pipe(Effect.provide(layerStageCliTest(spawner, treeDotEnv)))
 
         assert.deepStrictEqual(yield* spawner.calls, [
-          buildRun(['drift', '--repair'], mode, 'app-template_main'),
-          buildRun(['dev'], mode, 'app-template_main'),
+          buildRepair('app-template_main'),
+          buildDev('app-template_main', { mode }),
         ])
       }),
   )
@@ -77,24 +74,26 @@ describe('start-app', () => {
       const spawner = yield* recordSpawner()
       const tree = recordRemovals(dotEnv)
 
-      yield* runIn(spawner, ['--mode', mode], tree.layer)
+      yield* runCli(['--mode', mode]).pipe(Effect.provide(layerStageCliTest(spawner, tree.layer)))
 
       assert.deepStrictEqual(yield* tree.removed, removed)
     }),
   )
 
-  it.effect.each([{ stage: 'prod' }, { stage: 'pr-12' }])(
-    'refuses $stage, naming make app-deploy, and runs nothing',
-    ({ stage }) =>
-      Effect.gen(function* () {
-        const spawner = yield* recordSpawner()
+  it.effect('refuses a stage of a deploy before it runs anything, naming make app-deploy', () =>
+    Effect.gen(function* () {
+      const spawner = yield* recordSpawner()
 
-        const error = yield* runIn(spawner, ['-s', stage], NoDotEnvTest).pipe(Effect.flip)
+      const error = yield* runCli(['-s', 'prod']).pipe(
+        Effect.provide(layerStageCliTest(spawner, NoDotEnvTest)),
+        Effect.flip,
+      )
 
-        assert.instanceOf(error, StageKindError)
-        assert.include(CliError.getUserMessage(error), 'make app-deploy')
-        assert.deepStrictEqual(yield* spawner.calls, [])
-      }),
+      assert.instanceOf(error, StageKindError)
+      assert.include(CliError.getUserMessage(error), 'deploys to AWS')
+      assert.include(CliError.getUserMessage(error), 'make app-deploy')
+      assert.deepStrictEqual(yield* spawner.calls, [])
+    }),
   )
 
   it.effect.each([
@@ -104,7 +103,10 @@ describe('start-app', () => {
     Effect.gen(function* () {
       const spawner = yield* recordSpawner()
 
-      const error = yield* runIn(spawner, [], tree).pipe(Effect.flip)
+      const error = yield* runCli([]).pipe(
+        Effect.provide(layerStageCliTest(spawner, tree)),
+        Effect.flip,
+      )
 
       assert.instanceOf(error, StageMissingError)
       assert.include(CliError.getUserMessage(error), '-s <stage>')
@@ -117,13 +119,14 @@ describe('start-app', () => {
     Effect.gen(function* () {
       const spawner = yield* recordSpawner(3)
 
-      const error = yield* runIn(spawner, [], treeDotEnv).pipe(Effect.flip)
+      const error = yield* runCli([]).pipe(
+        Effect.provide(layerStageCliTest(spawner, treeDotEnv)),
+        Effect.flip,
+      )
 
       assert.instanceOf(error, ChildExitError)
       assert.strictEqual(Runtime.getErrorExitCode(error), 3)
-      assert.deepStrictEqual(yield* spawner.calls, [
-        buildRun(['drift', '--repair'], 'dev', 'app-template_main'),
-      ])
+      assert.deepStrictEqual(yield* spawner.calls, [buildRepair('app-template_main')])
     }),
   )
 })

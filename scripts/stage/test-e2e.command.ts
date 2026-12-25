@@ -11,4 +11,8 @@ export const testE2e = Command.make('test-e2e', { stage }, (flags) =>
     const name = yield* stages.resolve(flags.stage)
     yield* stages.testE2e(name)
   }),
-).pipe(Command.withDescription("Repair the stage's e2e stack, then run the e2e tests on it"))
+).pipe(
+  Command.withDescription(
+    "Repair a tree's stage's e2e stack, then run the e2e tests on it; prod and pr-<n> refused",
+  ),
+)

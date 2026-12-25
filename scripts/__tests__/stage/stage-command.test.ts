@@ -8,19 +8,15 @@ const e2eStack = ['-c', 'runtime/app.e2e.stack.ts'] as const
 const stage = 'app-template_main'
 
 describe('StageCommand.buildStart', () => {
-  it.effect(
-    "repairs the app stack's drift on the stage, then runs dev on it, both in the mode",
-    () =>
-      Effect.gen(function* () {
-        const env = { APP_MODE: 'local' }
+  it.effect("repairs the app stack's drift on the stage, then runs dev on it in the mode", () =>
+    Effect.gen(function* () {
+      const commands = yield* StageCommand.buildStart(stage, 'local')
 
-        const commands = yield* StageCommand.buildStart(stage, 'local')
-
-        assert.deepStrictEqual(commands, [
-          { args: ['drift', '--repair', ...appStack], env, stage },
-          { args: ['dev', ...appStack], env, stage },
-        ])
-      }),
+      assert.deepStrictEqual(commands, [
+        { args: ['drift', '--repair', ...appStack], stage },
+        { args: ['dev', ...appStack], env: { APP_MODE: 'local' }, stage },
+      ])
+    }),
   )
 })
 

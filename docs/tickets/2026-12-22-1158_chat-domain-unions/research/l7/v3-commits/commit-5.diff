@@ -1,0 +1,54 @@
+diff --git a/scripts/__tests__/worktree/remove-worktree.command.test.ts b/scripts/__tests__/worktree/remove-worktree.command.test.ts
+index 0be8c7dd..0d3c0421 100644
+--- a/scripts/__tests__/worktree/remove-worktree.command.test.ts
++++ b/scripts/__tests__/worktree/remove-worktree.command.test.ts
+@@ -61,7 +61,7 @@ const makeWorktrees = Effect.gen(function* () {
+ 
+   const stdout = {
+     [`git -C ${a} rev-parse --path-format=absolute --git-dir --git-common-dir`]: `/repo/.git/worktrees/a\n/repo/.git\n`,
+-    [`git -C ${a} status --porcelain`]: '',
++    [`git -C ${a} status --porcelain --untracked-files=normal`]: '',
+     'git rev-parse --show-toplevel': '/repo\n',
+     'git worktree list --porcelain -z': printWorktrees([
+       [`worktree ${a}`, 'HEAD 1a2b', 'branch refs/heads/wt/a'],
+@@ -105,8 +105,10 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+     {
+       error: WorktreeDirtyError,
+       fields: (a: string) => ({ dir: a }),
+-      printed: (a: string) => ({ [`git -C ${a} status --porcelain`]: ' M Makefile\n' }),
+-      refusal: 'a tree with uncommitted work',
++      printed: (a: string) => ({
++        [`git -C ${a} status --porcelain --untracked-files=normal`]: '?? late.txt\n',
++      }),
++      refusal: 'a tree with a file git does not track, whatever git status shows by default',
+     },
+     {
+       error: WorktreeCurrentError,
+diff --git a/scripts/worktree/worktree-policy.ts b/scripts/worktree/worktree-policy.ts
+index d4d1477e..1a78aea7 100644
+--- a/scripts/worktree/worktree-policy.ts
++++ b/scripts/worktree/worktree-policy.ts
+@@ -57,7 +57,8 @@ export class WorktreePolicy {
+     )
+ 
+   /**
+-   * `tree` holds no uncommitted work: its `git status --porcelain` printed nothing.
++   * `tree` holds no uncommitted work: its `git status --porcelain` printed no change and
++   * no untracked file.
+    */
+   static readonly ensureClean = (
+     tree: string,
+diff --git a/scripts/worktree/worktree.service.ts b/scripts/worktree/worktree.service.ts
+index a7587975..8f25502f 100644
+--- a/scripts/worktree/worktree.service.ts
++++ b/scripts/worktree/worktree.service.ts
+@@ -210,7 +210,8 @@ export class WorktreeService extends Context.Service<
+       yield* Effect.fromResult(WorktreePolicy.ensureOutside(tree, here))
+       yield* Effect.fromResult(WorktreePolicy.ensureUnlocked(worktree))
+       yield* Effect.fromResult(WorktreePolicy.ensureHoldsNone(tree, worktrees))
+-      const status = yield* readGit(['status', '--porcelain'], { tree })
++      // Said here, as a user's `status.showUntrackedFiles=no` hides the files git would delete.
++      const status = yield* readGit(['status', '--porcelain', '--untracked-files=normal'], { tree })
+       yield* Effect.fromResult(WorktreePolicy.ensureClean(tree, { status }))
+ 
+       return worktree

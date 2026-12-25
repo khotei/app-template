@@ -1,30 +1,26 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect } from 'effect'
+import { Result, Struct } from 'effect'
 
 import { StagePolicy } from '#scripts/stage/stage-policy'
 import { StageKindError } from '#scripts/stage/stage.model'
 
 describe('StagePolicy.ensureKind', () => {
-  it.effect.each([
+  it.each([
     { kind: 'dev', stage: 'app-template_main' },
     { kind: 'deploy', stage: 'prod' },
     { kind: 'deploy', stage: 'pr-12' },
-  ] as const)('passes $stage to a $kind command', ({ stage, kind }) =>
-    Effect.gen(function* () {
-      assert.strictEqual(yield* StagePolicy.ensureKind(stage, kind), stage)
-    }),
-  )
+  ] as const)('passes $stage to a $kind command', ({ stage, kind }) => {
+    assert.isTrue(Result.isSuccess(StagePolicy.ensureKind(stage, kind)))
+  })
 
-  it.effect.each([
+  it.each([
     { kind: 'dev', stage: 'prod' },
     { kind: 'dev', stage: 'pr-12' },
     { kind: 'deploy', stage: 'app-template_main' },
-  ] as const)('refuses $stage to a $kind command', ({ stage, kind }) =>
-    Effect.gen(function* () {
-      const error = yield* StagePolicy.ensureKind(stage, kind).pipe(Effect.flip)
+  ] as const)('refuses $stage to a $kind command', ({ stage, kind }) => {
+    const error = Result.merge(StagePolicy.ensureKind(stage, kind))
 
-      assert.instanceOf(error, StageKindError)
-      assert.deepStrictEqual({ kind: error.kind, stage: error.stage }, { kind, stage })
-    }),
-  )
+    assert.instanceOf(error, StageKindError)
+    assert.deepStrictEqual(Struct.pick(error, ['kind', 'stage']), { kind, stage })
+  })
 })
