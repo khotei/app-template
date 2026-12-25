@@ -245,9 +245,8 @@ as on an `undefined`.
 A rule that two writers could break between a read and a write is held by the database, in the
 statement that writes. The caller checks the rule first, so a write the guard refuses only lost
 a race: every repository's `insert`, `update` and `delete` dies when Postgres refuses it, and an
-update or a delete also when it touches no row, but for a chat's update, which fails
-`ChatNotFoundError`. A write whose `RETURNING` holds only the id
-fails on an empty list by `Effect.filterOrFail` on `Arr.isReadonlyArrayNonEmpty`, its
+update or a delete also when it touches no row. A write whose `RETURNING` holds only the id fails
+on an empty list by `Effect.filterOrFail` on `Arr.isReadonlyArrayNonEmpty`, its
 `NoSuchElementError` made a defect by the db package's die; an update that answers its whole row
 decodes the first and dies on none by `Effect.fromOption` and `Effect.orDie`:
 
@@ -296,9 +295,11 @@ decodes the first and dies on none by `Effect.fromOption` and `Effect.orDie`:
 - **Update of a chat, whole.** `ChatRepository.update(chat, where?)` writes the title and the
   context of the chat it is handed, by the chat's id and user, and answers it with the `updatedAt`
   it wrote. Its caller reads the chat right before, so the copy is as new as it can be. The
-  automatic title adds the `where` `{ title: Option.none() }`: a rename that lands between its read
-  and its write wins, the update fails `ChatNotFoundError`, and the handler logs the title as
-  skipped. What no `where` closes: a rename and a reply's cut whose reads and writes cross in those
+  automatic title adds the `where` `{ title: Option.none() }`: a rename that lands between its
+  read and its write wins and the update dies, so the event is delivered again: that delivery asks
+  the language model for a title once more, finds no untitled chat and is logged as skipped. A
+  rename whose chat is deleted in that same moment responds with 500. What no `where` closes: a
+  reply's cut and a rename, or the automatic title, whose reads and writes cross in those
   milliseconds each put back the column the other changed, and the second to commit wins both.
 
 `ChatRepository.delete(chat)` is one statement: the chat's messages and Runs go by the cascade, and

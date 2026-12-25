@@ -159,28 +159,6 @@ describe('UserChatController', () => {
         }).pipe(Effect.provide(layerChatTest({ chats: chats.mock })))
       },
     )
-
-    it.effect('of a chat deleted between its read and its write fails ChatNotFoundError', () =>
-      Effect.gen(function* () {
-        const userChats = yield* UserChatController
-
-        const error = yield* userChats
-          .renameChat({ id: chat.id, userId: owner }, lisbonWeekend)
-          .pipe(Effect.flip)
-
-        assertSchemaEquals(ChatNotFoundError, error, new ChatNotFoundError({ id: chat.id }))
-      }).pipe(
-        Effect.provide(
-          layerChatTest({
-            chats: {
-              getOne: () => Effect.succeed(chat),
-              // The row is gone by now, so the write touches none.
-              update: () => Effect.fail(new ChatNotFoundError({ id: chat.id })),
-            },
-          }),
-        ),
-      ),
-    )
   })
 
   describe('deleteChat', () => {

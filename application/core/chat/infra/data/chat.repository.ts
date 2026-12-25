@@ -42,20 +42,16 @@ export class ChatRepository extends Context.Service<
     }
     /**
      * Writes the chat whole on its own row, found by its id and user, while the row holds what
-     * `where` states, if it states anything; returns it with `updatedAt` moved to now. With no such
-     * row, one deleted or changed meanwhile, it writes nothing and fails `ChatNotFoundError`. A
-     * title or context another writer changed since the chat was read is overwritten, so its caller
-     * reads it right before.
+     * `where` states, if it states anything; returns it with `updatedAt` moved to now, and dies
+     * when it writes nothing, its row deleted or changed meanwhile. A title or context another
+     * writer changed since the chat was read is overwritten, so its caller reads it right before.
      *
-     * A list is one statement a chat, in its order, `where` holding for each; it fails at the first
+     * A list is one statement a chat, in its order, `where` holding for each; it dies at the first
      * that writes nothing, and only its caller's transaction takes back those before it.
      */
     readonly update: {
-      (chat: Chat, where?: ChatUpdateWhere): Effect.Effect<Chat, ChatNotFoundError>
-      (
-        chats: ReadonlyArray<Chat>,
-        where?: ChatUpdateWhere,
-      ): Effect.Effect<ReadonlyArray<Chat>, ChatNotFoundError>
+      (chat: Chat, where?: ChatUpdateWhere): Effect.Effect<Chat>
+      (chats: ReadonlyArray<Chat>, where?: ChatUpdateWhere): Effect.Effect<ReadonlyArray<Chat>>
     }
     /** The chat `where` names, with its newest Run. */
     readonly getOne: (where: ChatWhere) => Effect.Effect<Chat, ChatNotFoundError>
@@ -86,15 +82,15 @@ export class ChatRepository extends Context.Service<
     const updateOne = Effect.fnUntraced(function* (chat: Chat, where?: ChatUpdateWhere) {
       const { row, set } = yield* SchemaRowCodec.makeUpdate(Chat)(chat)
 
-      const written = yield* DbQuery.orDie(
-        db
-          .update(chats)
-          .set(Struct.omit(row, ['id']))
-          .where(DbFilter.encode(chats, Where.encode({ ...where, ...pickKey(chat) })))
-          .returning({ id: chats.id }),
-      )
-      if (Arr.isReadonlyArrayEmpty(written)) return yield* new ChatNotFoundError({ id: chat.id })
-
+      yield* db
+        .update(chats)
+        .set(Struct.omit(row, ['id']))
+        .where(DbFilter.encode(chats, Where.encode({ ...where, ...pickKey(chat) })))
+        .returning({ id: chats.id })
+        .pipe(
+          Effect.filterOrFail((rows) => Arr.isReadonlyArrayNonEmpty(rows)),
+          DbQuery.orDie,
+        )
       return new Chat({ ...chat, updatedAt: set.updatedAt })
     })
 
@@ -106,15 +102,15 @@ export class ChatRepository extends Context.Service<
       return yield* Effect.forEach(given, (chat) => updateOne(chat, where))
     })
 
-    function update(chat: Chat, where?: ChatUpdateWhere): Effect.Effect<Chat, ChatNotFoundError>
+    function update(chat: Chat, where?: ChatUpdateWhere): Effect.Effect<Chat>
     function update(
       chats: ReadonlyArray<Chat>,
       where?: ChatUpdateWhere,
-    ): Effect.Effect<ReadonlyArray<Chat>, ChatNotFoundError>
+    ): Effect.Effect<ReadonlyArray<Chat>>
     function update(
       given: Chat | ReadonlyArray<Chat>,
       where?: ChatUpdateWhere,
-    ): Effect.Effect<Chat | ReadonlyArray<Chat>, ChatNotFoundError> {
+    ): Effect.Effect<Chat | ReadonlyArray<Chat>> {
       return updateGiven(given, where)
     }
 
