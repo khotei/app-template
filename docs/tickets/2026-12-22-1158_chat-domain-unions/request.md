@@ -4120,3 +4120,23 @@ Sent on 2026-12-25 at about 07:45, after the answer to part 399, which said what
 asked "Жду Вашего «сливай»?"; L7's build and L9's `shaper` were running.
 
 > Ну, я тебе скажу, достаточно отлично. Я прям доволен вроде. Может быть, слей теперь все эти ветки в base, да, все изменения в один base. Ну и, собственно, прогони там аудит, да, проверь, что аппликейшены стандартизированы, да, то есть у нас есть чат, как обычно, как основа. Ну и посмотри, что в остальных аппликейшенах в принципе те же структуры, то есть в основном репозитории, что они принимают модели, как мы с тобой договаривались, да, вот эти штуки, там также хорошо сделаны фабрики, ну то есть у нас есть, грубо говоря, шаблон, да, и вот каждый другой часть application, в принципе, его из чата как бы себе принимает, да, то есть перепроверь там нейминги, да, названия. Ну, я смотрел, вроде сейчас уже очень хорошо оно сделано. Вот. Ну и, собственно, там тоже остальные части посмотри и слей их в один base. Ну, когда там закончишь свои работы, так вроде в целом отлично.
+
+## Part 401 — the owner says to continue (verbatim)
+
+Sent on 2026-12-25 at about 08:00, while PR #172 was merged and #170 waited for its checks.
+
+> continue
+
+## Part 402 — the owner orders the base branch's PR (verbatim)
+
+Sent on 2026-12-25 at about 08:10, while the stack was being merged into
+`refactor/chat-domain-unions` (#172, #170 and #169 merged, #168 and #167 in hand).
+
+> Create base branch PR
+
+## Part 403 — the owner orders a review and a code review of the base branch in parallel, on fable if wanted (verbatim)
+
+Sent on 2026-12-25 at about 08:25, as the base branch's draft PR (#173, into `main`) was opened
+and the audit of part 400 was being prepared.
+
+> and run in parallel on this base branch review and code-review you could run it on fabel
