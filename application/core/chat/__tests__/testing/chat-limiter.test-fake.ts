@@ -20,7 +20,7 @@ export const UsagesRefusingTest = Layer.mock(UserLlmUsageLimiter, {
 
 /** A stub of usage's budget limiter passing every ask and retry, as under the global budget. */
 export const BudgetsPassingTest = Layer.mock(LlmUsageGlobalBudgetLimiter, {
-  ensureBelowBudget: () => Effect.void,
+  ensureBelowBudget: Effect.void,
 })
 
 /** The stubs of usage's two limiters for a case past the limits, the count of its Runs off. */

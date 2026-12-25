@@ -28,7 +28,7 @@ const layerRefreshLlmPriceUseCaseTest = (listed: ReadonlyArray<LlmModelPrice>) =
   RefreshLlmPriceUseCase.layerNoDeps.pipe(
     Layer.provide([
       DbTransaction.layer,
-      Layer.mock(LlmPricePageClient, { read: () => Effect.succeed(listed) }),
+      Layer.mock(LlmPricePageClient, { read: Effect.succeed(listed) }),
     ]),
     Layer.provideMerge(LlmPriceRepository.layer),
     Layer.provideMerge(DatabaseClientTest),
@@ -42,7 +42,7 @@ describe('RefreshLlmPriceUseCase', () => {
         const prices = yield* LlmPriceRepository
         yield* prices.insert(storedHaiku)
 
-        const exit = yield* refreshes.refresh().pipe(Effect.exit)
+        const exit = yield* refreshes.refresh.pipe(Effect.exit)
 
         assert.isTrue(Exit.hasDies(exit))
         assert.deepStrictEqual(yield* readInputPrices, [

@@ -39,8 +39,13 @@ const shapeByKind = {
  */
 const Resources = Effect.gen(function* () {
   const database = yield* Database
-  const queues = yield* Effect.forEach(AppQueues.queues.classes, (queue) =>
-    SQSQueue(queue).pipe(Effect.map(({ queueUrl }) => ({ name: queue.queueName, url: queueUrl }))),
+  const queues = yield* Effect.forEach(
+    AppQueues.queues.classes,
+    (queue) =>
+      SQSQueue(queue).pipe(
+        Effect.map(({ queueUrl }) => ({ name: queue.queueName, url: queueUrl })),
+      ),
+    { concurrency: 1 },
   )
 
   return {
@@ -121,7 +126,7 @@ const AppsLocal = Effect.fn('AppsLocal')(function* (resources: Resources) {
 const AppsLambda = Effect.fn('AppsLambda')(function* (_: Resources) {
   const { workerFunctions } = yield* Effect.promise(() => import('#runtime/apps/workers.app'))
   const { default: ApiFunction } = yield* Effect.promise(() => import('#runtime/apps/api.app'))
-  const workers = yield* Effect.all(workerFunctions)
+  const workers = yield* Effect.all(workerFunctions, { concurrency: 1 })
   const api = yield* ApiFunction
   // WORKAROUND(no issue): decoded, as the api's props ask for a Function URL, which Alchemy types
   // `string | undefined` whatever the props; the decode goes when the type follows them.

@@ -128,17 +128,17 @@ export class LlmPricePageClient extends Context.Service<
      * cannot be fetched or `LlmPricePage.decode` refuses it, so no price is stored from a page it
      * misreads.
      */
-    readonly read: () => Effect.Effect<ReadonlyArray<LlmModelPrice>>
+    readonly read: Effect.Effect<ReadonlyArray<LlmModelPrice>>
   }
 >()('@app-template/application/supporting/usage/infra/adapters/LlmPricePageClient', {
   make: Effect.gen(function* () {
     const client = (yield* HttpClient.HttpClient).pipe(HttpClient.filterStatusOk)
 
-    const read = Effect.fn('LlmPricePageClient.read')(
-      () => client.get(pricingPageUrl),
+    const read = client.get(pricingPageUrl).pipe(
       Effect.flatMap((response) => response.text),
       Effect.flatMap((markdown) => Effect.fromResult(LlmPricePage.decode(markdown))),
       Effect.orDie,
+      Effect.withSpan('LlmPricePageClient.read'),
     )
 
     return { read }

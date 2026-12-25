@@ -71,10 +71,13 @@ const createAsked = Effect.fnUntraced(function* (
   text: string,
   createdAt: DateTime.Utc = epoch,
 ) {
-  const minted = yield* Effect.all({
-    message: SchemaModel.generateMinted(UserMessage),
-    run: SchemaModel.generateMinted(QueuedRun),
-  })
+  const minted = yield* Effect.all(
+    {
+      message: SchemaModel.generateMinted(UserMessage),
+      run: SchemaModel.generateMinted(QueuedRun),
+    },
+    { concurrency: 1 },
+  )
   return MessageFactory.createUserMessage(
     { id: inChat, userId },
     {
@@ -232,8 +235,10 @@ describe('MessageRepository', () => {
       Effect.gen(function* () {
         const messages = yield* MessageRepository
         yield* seed
-        const asked = yield* Effect.forEach(['One', 'Two', 'Three', 'Four'], (text, index) =>
-          askFailed(chatId, text, DateTime.makeUnsafe(index * 1000)),
+        const asked = yield* Effect.forEach(
+          ['One', 'Two', 'Three', 'Four'],
+          (text, index) => askFailed(chatId, text, DateTime.makeUnsafe(index * 1000)),
+          { concurrency: 1 },
         )
 
         const middle = yield* messages.select(

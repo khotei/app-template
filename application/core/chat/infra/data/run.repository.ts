@@ -81,7 +81,7 @@ export class RunRepository extends Context.Service<
       where?: RunUpdateWhere,
     ) {
       if (Predicate.hasProperty(given, 'id')) return yield* updateOne(given, where)
-      return yield* Effect.forEach(given, (run) => updateOne(run, where))
+      return yield* Effect.forEach(given, (run) => updateOne(run, where), { concurrency: 1 })
     })
 
     function update<T extends Run>(run: T, where?: RunUpdateWhere): Effect.Effect<RunOf<T>>
@@ -123,8 +123,10 @@ export class RunRepository extends Context.Service<
       insert: Effect.fn('RunRepository.insert')(function* <
         G extends ReadonlyArray<RunInsert> | RunInsert,
       >(given: G): Effect.fn.Return<G> {
-        const rows = yield* Effect.forEach(Arr.ensure(given), (run) =>
-          SchemaRowCodec.encodeInsert(Run)(run),
+        const rows = yield* Effect.forEach(
+          Arr.ensure(given),
+          (run) => SchemaRowCodec.encodeInsert(Run)(run),
+          { concurrency: 1 },
         )
 
         if (Arr.isReadonlyArrayNonEmpty(rows)) {

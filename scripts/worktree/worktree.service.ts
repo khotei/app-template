@@ -68,7 +68,7 @@ export class WorktreeService extends Context.Service<
      * real path of its folder, or as git prints it where the folder is gone. A folder two of git's
      * entries lead to is answered once, by the entry of the folder itself.
      */
-    readonly list: () => Effect.Effect<ReadonlyArray<Worktree>, ProgramError>
+    readonly list: Effect.Effect<ReadonlyArray<Worktree>, ProgramError>
     /**
      * Sets up the linked worktree git runs in: its branch renamed `wt/<name>` unless `keep`, a
      * symlink `<name>` beside it unless its folder has the name, and its `.env`, the main tree's
@@ -128,8 +128,7 @@ export class WorktreeService extends Context.Service<
       return path.dirname(dirs.commonDir)
     })
 
-    const list = Effect.fn('WorktreeService.list')(
-      () => programs.read('git', ['worktree', 'list', '--porcelain', '-z']),
+    const list = programs.read('git', ['worktree', 'list', '--porcelain', '-z']).pipe(
       Effect.flatMap((printed) =>
         Effect.fromOption(
           WorktreeState.buildLinked(printed),
@@ -142,19 +141,25 @@ export class WorktreeService extends Context.Service<
        * holds, which its removal would delete. Bun's `realpath` answers the disk's own spelling.
        */
       Effect.flatMap((worktrees) =>
-        Effect.forEach(worktrees, (worktree) =>
-          Effect.all({
-            isByLink: Effect.map(fs.lstat(worktree.tree), (info) => isLink(info)),
-            tree: fs.realPath(worktree.tree),
-          }).pipe(
-            Effect.catchReason('PlatformError', 'NotFound', () =>
-              Effect.succeed({ isByLink: false, tree: worktree.tree }),
+        Effect.forEach(
+          worktrees,
+          (worktree) =>
+            Effect.all(
+              {
+                isByLink: Effect.map(fs.lstat(worktree.tree), (info) => isLink(info)),
+                tree: fs.realPath(worktree.tree),
+              },
+              { concurrency: 1 },
+            ).pipe(
+              Effect.catchReason('PlatformError', 'NotFound', () =>
+                Effect.succeed({ isByLink: false, tree: worktree.tree }),
+              ),
+              Effect.map(({ isByLink, tree }) => ({
+                isByLink,
+                worktree: new Worktree({ ...worktree, tree }),
+              })),
             ),
-            Effect.map(({ isByLink, tree }) => ({
-              isByLink,
-              worktree: new Worktree({ ...worktree, tree }),
-            })),
-          ),
+          { concurrency: 1 },
         ),
       ),
       /*
@@ -169,6 +174,7 @@ export class WorktreeService extends Context.Service<
           Arr.dedupeWith((worktree, other) => worktree.tree === other.tree),
         ),
       ),
+      Effect.withSpan('WorktreeService.list'),
     )
 
     /**
@@ -204,15 +210,20 @@ export class WorktreeService extends Context.Service<
         ),
       )
 
-      const others = Arr.filter(yield* list(), (other) => other.tree !== tree)
-      const otherDotEnvs = yield* Effect.forEach(others, (other) =>
-        fs
-          .readFileString(path.join(other.tree, '.env'))
-          .pipe(Effect.catchReason('PlatformError', 'NotFound', () => Effect.succeed(''))),
+      const others = Arr.filter(yield* list, (other) => other.tree !== tree)
+      const otherDotEnvs = yield* Effect.forEach(
+        others,
+        (other) =>
+          fs
+            .readFileString(path.join(other.tree, '.env'))
+            .pipe(Effect.catchReason('PlatformError', 'NotFound', () => Effect.succeed(''))),
+        { concurrency: 1 },
       )
       const dotEnvs = Arr.zip(others, otherDotEnvs)
-      const taken = yield* Effect.forEach(dotEnvs, ([other, dotEnv]) =>
-        parsePortBase(dotEnv, { path: path.join(other.tree, '.env') }),
+      const taken = yield* Effect.forEach(
+        dotEnvs,
+        ([other, dotEnv]) => parsePortBase(dotEnv, { path: path.join(other.tree, '.env') }),
+        { concurrency: 1 },
       )
       const portBase = WorktreeSetup.buildPortBase(Arr.getSomes(taken), { mainPortBase })
       const key = yield* Config.option(AppEnv.config.ANTHROPIC_API_KEY)
@@ -258,7 +269,7 @@ export class WorktreeService extends Context.Service<
         )
 
       yield* getMain(tree)
-      const worktrees = yield* list()
+      const worktrees = yield* list
       const worktree = yield* Effect.fromOption(
         Arr.findFirst(worktrees, (listed) => listed.tree === tree),
         () => new WorktreeNotFoundError({ dir: tree }),
@@ -303,7 +314,7 @@ export class WorktreeService extends Context.Service<
       // Git would delete a worktree added inside the tree, and a file the user's config hides.
       const worktree = yield* getRemovable(tree)
       yield* programs.run('git', ['worktree', 'remove', tree])
-      yield* Effect.forEach(links, (link) => fs.remove(link), { discard: true })
+      yield* Effect.forEach(links, (link) => fs.remove(link), { concurrency: 1, discard: true })
 
       return worktree
     })

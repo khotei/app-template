@@ -72,7 +72,7 @@ export class StageService extends Context.Service<
     )
 
     const runAll = (commands: ReadonlyArray<AlchemyCommand>) =>
-      Effect.forEach(commands, (command) => alchemy.run(command), { discard: true })
+      Effect.forEach(commands, (command) => alchemy.run(command), { concurrency: 1, discard: true })
 
     /**
      * The stack's `AppEnvResource.File` removes the env file on a destroy and on a switch to the

@@ -6,15 +6,15 @@ request; a *span* is one timed operation in it.
 
 ## What a trace shows
 
-The api's `POST` is the trace's root. Under it come the services' `Effect.fn('<Service>.<method>')`
-spans and each statement with `db.query.text`, an ask's writes under one `sql.transaction`, then
-`MessageQueue.send`. The worker's handling is a trace of its own: Alchemy's `process <queue>` span
-over the queue's handler (`<Message>Handler.handle`, a reply's `ReplyToMessageHandler.handle`, of
-both reply events) on a Lambda, the handler's own span in a process. Under a handler come its SQL
-and `LanguageModel.generateText` (a reply) or `LanguageModel.generateObject` (a title) with
-`gen_ai.*` attributes (model, response id, tokens). A failure is a span event `exception` with its
-type, message and stack. The api logs one line per response, `Sent HTTP response`; the apps send no
-metrics of their own.
+The api's `POST` is the trace's root. Under it come the services' spans, each named
+`<Service>.<method>`, and each statement with `db.query.text`, an ask's writes under one
+`sql.transaction`, then `MessageQueue.send`. The worker's handling is a trace of its own: Alchemy's
+`process <queue>` span over the queue's handler (`<Message>Handler.handle`, a reply's
+`ReplyToMessageHandler.handle`, of both reply events) on a Lambda, the handler's own span in a
+process. Under a handler come its SQL and `LanguageModel.generateText` (a reply) or
+`LanguageModel.generateObject` (a title) with `gen_ai.*` attributes (model, response id, tokens). A
+failure is a span event `exception` with its type, message and stack. The api logs one line per
+response, `Sent HTTP response`; the apps send no metrics of their own.
 
 ## Where to look
 

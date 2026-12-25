@@ -50,7 +50,7 @@ describe('vite.config', () => {
         yield* Effect.forEach(
           ['/api/health', '/api', '/api?x=1', '/apifoo', '/api-docs/x'],
           (path) => Effect.promise(() => fetch(new URL(path, origin)).then((r) => r.text())),
-          { discard: true },
+          { concurrency: 1, discard: true },
         )
 
         assert.strictEqual(new URL(origin).port, `${freePort}`)

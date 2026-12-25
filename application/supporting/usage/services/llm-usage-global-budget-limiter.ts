@@ -14,26 +14,24 @@ export class LlmUsageGlobalBudgetLimiter extends Context.Service<
      * Passes while every user's spend in the current term is below the budget, and always while
      * no budget is set, reading nothing.
      */
-    readonly ensureBelowBudget: () => Effect.Effect<void, LlmUsageGlobalBudgetReachedError>
+    readonly ensureBelowBudget: Effect.Effect<void, LlmUsageGlobalBudgetReachedError>
   }
 >()('@app-template/application/supporting/usage/services/LlmUsageGlobalBudgetLimiter', {
   make: Effect.gen(function* () {
     const usages = yield* LlmUsageRepository
     const budget = yield* LlmUsageGlobalBudget
 
-    const ensureBelowBudget = Effect.fn('LlmUsageGlobalBudgetLimiter.ensureBelowBudget')(
-      function* () {
-        if (Option.isNone(budget)) return
+    const ensureBelowBudget = Effect.gen(function* () {
+      if (Option.isNone(budget)) return
 
-        const now = yield* DateTime.now
-        const term = LlmUsageGlobalBudgetTermState.buildCurrent(now)
-        const totals = yield* usages.sum({ createdAt: { from: term.startedAt } })
+      const now = yield* DateTime.now
+      const term = LlmUsageGlobalBudgetTermState.buildCurrent(now)
+      const totals = yield* usages.sum({ createdAt: { from: term.startedAt } })
 
-        yield* Effect.fromResult(
-          LlmUsageTotalsPolicy.ensureBelowBudget(totals, { budget: budget.value, term }),
-        )
-      },
-    )
+      yield* Effect.fromResult(
+        LlmUsageTotalsPolicy.ensureBelowBudget(totals, { budget: budget.value, term }),
+      )
+    }).pipe(Effect.withSpan('LlmUsageGlobalBudgetLimiter.ensureBelowBudget'))
 
     return { ensureBelowBudget }
   }),

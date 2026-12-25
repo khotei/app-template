@@ -27,7 +27,7 @@ export class RunLimiter extends Context.Service<
     ) {
       yield* usages.ensureBelowLimit(userId)
       // Parallel asks and Runs in flight may pass the budget; an exact bound is roadmap 39.
-      yield* budgets.ensureBelowBudget()
+      yield* budgets.ensureBelowBudget
       if (Option.isNone(limit)) return
 
       /*

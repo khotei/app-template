@@ -128,10 +128,10 @@ describe('FileRepository on layerS3BucketTest', () => {
 
         yield* files.delete({ id: [first, second, unknownId] })
 
-        const found = yield* Effect.all([
-          files.selectOne({ id: first }),
-          files.selectOne({ id: second }),
-        ])
+        const found = yield* Effect.all(
+          [files.selectOne({ id: first }), files.selectOne({ id: second })],
+          { concurrency: 1 },
+        )
         assert.deepStrictEqual(found, [Option.none(), Option.none()])
       }),
     )

@@ -27,7 +27,7 @@ const layerLlmUsageGlobalBudgetLimiterTest = (
 
 const ensureBelowBudget = Effect.fnUntraced(function* () {
   const budgets = yield* LlmUsageGlobalBudgetLimiter
-  return yield* budgets.ensureBelowBudget()
+  return yield* budgets.ensureBelowBudget
 })
 
 describe('LlmUsageGlobalBudgetLimiter', () => {

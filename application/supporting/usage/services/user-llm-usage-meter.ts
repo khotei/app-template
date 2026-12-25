@@ -37,10 +37,13 @@ export class UserLlmUsageMeter extends LlmUsageMeter.Class<UserLlmUsageMeter, Us
       ) {
         const billed = yield* Match.valueTags(usage, {
           Answered: ({ model, usage, stopReason }) =>
-            Effect.all({
-              model: Schema.decodeUnknownEffect(LlmModel)(model),
-              outcome: Schema.decodeUnknownEffect(LlmUsage.fields.outcome)(stopReason),
-            }).pipe(
+            Effect.all(
+              {
+                model: Schema.decodeUnknownEffect(LlmModel)(model),
+                outcome: Schema.decodeUnknownEffect(LlmUsage.fields.outcome)(stopReason),
+              },
+              { concurrency: 1 },
+            ).pipe(
               Effect.map((decoded) => ({
                 _tag: 'Answered' as const,
                 ...owner,

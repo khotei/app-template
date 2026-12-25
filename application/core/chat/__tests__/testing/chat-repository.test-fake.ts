@@ -75,7 +75,7 @@ export function recordChatWrites(
   ): Effect.Effect<Chat | ReadonlyArray<Chat>> {
     return Predicate.hasProperty(given, 'id')
       ? updateOne(given, where)
-      : Effect.forEach(given, (chat) => updateOne(chat, where))
+      : Effect.forEach(given, (chat) => updateOne(chat, where), { concurrency: 1 })
   }
 
   return {
@@ -186,7 +186,7 @@ export function recordRunWrites({
   ): Effect.Effect<ReadonlyArray<Run> | Run> {
     return Predicate.hasProperty(given, 'id')
       ? updateOne(given, where)
-      : Effect.forEach(given, (run) => updateOne(run, where))
+      : Effect.forEach(given, (run) => updateOne(run, where), { concurrency: 1 })
   }
 
   return { inserts, mock: { insert, update }, updates: Ref.get(updates) }

@@ -35,7 +35,7 @@ function recordLlmPriceWrites(stored: ReadonlyArray<LlmPrice>) {
   ): Effect.Effect<LlmPrice | ReadonlyArray<LlmPrice>> {
     return Predicate.hasProperty(given, 'id')
       ? updateOne(given)
-      : Effect.forEach(given, (price) => updateOne(price))
+      : Effect.forEach(given, (price) => updateOne(price), { concurrency: 1 })
   }
 
   return {
@@ -45,7 +45,7 @@ function recordLlmPriceWrites(stored: ReadonlyArray<LlmPrice>) {
         Ref.update(inserts, (all) => Arr.appendAll(all, Arr.ensure<LlmPrice>(given))).pipe(
           Effect.as(given),
         ),
-      select: () => Effect.succeed(stored),
+      select: Effect.succeed(stored),
       update,
     },
     updates: Ref.get(updates),
@@ -59,14 +59,14 @@ const layerRefreshLlmPriceUseCaseTest = (
   RefreshLlmPriceUseCase.layerNoDeps.pipe(
     Layer.provide([
       Layer.mock(LlmPriceRepository, prices),
-      Layer.mock(LlmPricePageClient, { read: () => read }),
+      Layer.mock(LlmPricePageClient, { read }),
       DbTransaction.layerTest,
     ]),
   )
 
 const refresh = Effect.fnUntraced(function* () {
   const refreshes = yield* RefreshLlmPriceUseCase
-  return yield* refreshes.refresh()
+  return yield* refreshes.refresh
 })
 
 describe('RefreshLlmPriceUseCase', () => {

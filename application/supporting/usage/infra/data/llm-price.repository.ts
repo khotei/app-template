@@ -34,7 +34,7 @@ export class LlmPriceRepository extends Context.Service<
     /** The price of the model `where` names. */
     readonly getOne: (where: LlmPriceWhere) => Effect.Effect<LlmPrice, LlmPriceNotFoundError>
     /** Every price, in no stated order. */
-    readonly select: () => Effect.Effect<ReadonlyArray<LlmPrice>>
+    readonly select: Effect.Effect<ReadonlyArray<LlmPrice>>
   }
 >()('@app-template/application/supporting/usage/infra/data/LlmPriceRepository', {
   make: Effect.gen(function* () {
@@ -59,7 +59,7 @@ export class LlmPriceRepository extends Context.Service<
       given: LlmPrice | ReadonlyArray<LlmPrice>,
     ) {
       if (Predicate.hasProperty(given, 'id')) return yield* updateOne(given)
-      return yield* Effect.forEach(given, (price) => updateOne(price))
+      return yield* Effect.forEach(given, (price) => updateOne(price), { concurrency: 1 })
     })
 
     function update(price: LlmPrice): Effect.Effect<LlmPrice>
@@ -87,8 +87,10 @@ export class LlmPriceRepository extends Context.Service<
       insert: Effect.fn('LlmPriceRepository.insert')(function* <
         G extends LlmPriceInsert | ReadonlyArray<LlmPriceInsert>,
       >(given: G): Effect.fn.Return<G> {
-        const rows = yield* Effect.forEach(Arr.ensure(given), (price) =>
-          SchemaRowCodec.encodeInsert(LlmPrice)(price),
+        const rows = yield* Effect.forEach(
+          Arr.ensure(given),
+          (price) => SchemaRowCodec.encodeInsert(LlmPrice)(price),
+          { concurrency: 1 },
         )
 
         if (Arr.isReadonlyArrayNonEmpty(rows)) {
@@ -96,11 +98,14 @@ export class LlmPriceRepository extends Context.Service<
         }
         return given
       }),
-      select: Effect.fn('LlmPriceRepository.select')(
-        () => db.select().from(llmPrices),
-        DbQuery.orDie,
-        Effect.flatMap((rows) => SchemaRowCodec.decodeMany(LlmPrice)(rows)),
-      ),
+      select: db
+        .select()
+        .from(llmPrices)
+        .pipe(
+          DbQuery.orDie,
+          Effect.flatMap((rows) => SchemaRowCodec.decodeMany(LlmPrice)(rows)),
+          Effect.withSpan('LlmPriceRepository.select'),
+        ),
       update,
     }
   }),
