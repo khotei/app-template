@@ -36,15 +36,15 @@ export class RefreshLlmPriceUseCase extends Context.Service<
       const listed = yield* page.read()
 
       return yield* Effect.gen(function* () {
-        const current = yield* prices.select()
+        const stored = yield* prices.select()
 
-        const { added, changed } = LlmPriceChanges.diff(listed, current)
+        const { added, changed } = LlmPriceChanges.diff(listed, stored)
         const creations = yield* Effect.forEach(added, (price) =>
           SchemaModel.generateMinted(LlmPrice).pipe(
             Effect.map((minted) => new LlmPrice({ ...minted, ...price })),
           ),
         )
-        const updates = Arr.map(changed, ([price, stored]) => new LlmPrice({ ...stored, ...price }))
+        const updates = Arr.map(changed, ([price, row]) => new LlmPrice({ ...row, ...price }))
 
         const created = yield* prices.insert(creations)
         const updated = yield* prices.update(updates)

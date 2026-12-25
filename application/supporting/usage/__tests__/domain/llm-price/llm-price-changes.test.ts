@@ -30,7 +30,7 @@ describe('LlmPriceChanges.diff', () => {
     { name: 'cache-write', price: { cacheWriteNanousd: 2_510 } },
     { name: 'cache-read', price: { cacheReadNanousd: 110 } },
     { name: 'output', price: { outputNanousd: 10_010 } },
-  ])('pairs the listed price with the stored one it changed: its $name price', ({ price }) => {
+  ])('pairs a listed price with the stored one when its $name price differs', ({ price }) => {
     const listed = { ...sonnet, ...price }
 
     const changes = LlmPriceChanges.diff([listed], [storedHaiku, storedSonnet])

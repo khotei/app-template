@@ -20,19 +20,19 @@ const isSamePrice = Schema.toEquivalence(
 /** What a list of prices changes of the stored ones. */
 export class LlmPriceChanges {
   /**
-   * What the listed `prices` change of the `current` ones: the price of a model none of them
+   * What the `listed` prices change of the `stored` ones: the price of a model none of them
    * names is added, one that differs in any of its four token prices is changed, an equal one is
    * left out.
    */
   static readonly diff = (
-    prices: ReadonlyArray<LlmModelPrice>,
-    current: ReadonlyArray<LlmPrice>,
+    listed: ReadonlyArray<LlmModelPrice>,
+    stored: ReadonlyArray<LlmPrice>,
   ): LlmPriceDiff => {
     const [changed, added] = pipe(
-      prices,
-      Arr.filter((price) => !Arr.some(current, (row) => isSamePrice(price, row))),
+      listed,
+      Arr.filter((price) => !Arr.some(stored, (row) => isSamePrice(price, row))),
       Arr.partition((price) =>
-        Arr.findFirst(current, (row) => row.model === price.model).pipe(
+        Arr.findFirst(stored, (row) => row.model === price.model).pipe(
           Option.map((row) => [price, row] as const),
           Result.fromOption(() => price),
         ),
