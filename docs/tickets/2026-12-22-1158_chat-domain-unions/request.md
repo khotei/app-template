@@ -4180,3 +4180,11 @@ answer that gave the audit, under "the chat differs from itself in 24 places, fo
 > - у двух ошибок (RunActiveError, RunNotRetryableError) нет текста.
 >
 > Yes fix it on base
+
+## Part 409 — the owner sees usage's old folders on the base and asks whether all was applied (verbatim)
+
+Sent on 2026-12-25 at about 10:10 with a screenshot of GitHub's file tree: a folder `services`
+holding `facade`, `llm-price`, `llm-usage-period` and `llm-usage`, and below it `CLAUDE.md` and
+`package.json`.
+
+> I assume not all applied, because see old on usages on base?
