@@ -13,18 +13,20 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
   the folder naming the kind), `infra/` (`data/` the repositories of the tables it writes,
   `queues/` with `<module>.events.ts`, `<module>.queues.ts` and the entry `/queues`,
   `adapters/`, `settings/`) and its entry `index.ts`.
-- `user` and `usage` hold `domain/`, `data/` (entities and repositories) and `services/facade/`
-  (what the root `index.ts` exports), usage also `services/<model>/` and `adapters/`; `identity`
-  holds `domain/` and `services/facade/`. Their services are `.service`; a file added to one
-  follows its module's layout, and a queue of any module sits in its `infra/queues/`.
+- `user` and `usage` hold `domain/`, `data/` (repositories, in user their entity too) and
+  `services/facade/` (what the root `index.ts` exports), usage also `services/<model>/` and
+  `adapters/`; `identity` holds `domain/` and `services/facade/`. Their services are `.service`; a
+  file added to one follows its module's layout, and a queue of any module sits in its
+  `infra/queues/`.
   `__tests__/` mirrors a module, its support entry `/testing`. Only an entry is an `index.ts`,
   and every module's root one imports no workspace and no `@effect/*` package.
 - Inside chat's layout, `domain/` imports none of its other folders; `infra/` imports its
   `domain/`; `services/` import `domain/`, `infra/data/` and `infra/settings/`, and
   `infra/queues/` or `infra/adapters/` only in a role service a process provides one for;
   `use-cases/` import those and `services/`; `controllers/` import those and `use-cases/`.
-- Inside user's, usage's and identity's layout, `domain/` and `data/` import none of its other
-  folders; `adapters/` import its `domain/`, never `services/`; `services/` import `domain/` and
+- Inside user's, usage's and identity's layout, `domain/` and user's `data/` import none of its
+  other folders; usage's `data/` imports its `domain/`, as chat's `infra/` does; `adapters/` import
+  its `domain/`, never `services/`; `services/` import `domain/` and
   `data/`, and `adapters/` only in a role service a process provides one for.
 - Only a module's `data/` or `infra/data/` imports `drizzle-orm`; of the workspaces it imports only
   `@app-template/kernel/data` and `@app-template/packages/{db,schema}`, and no `@effect/*`
@@ -60,13 +62,14 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
   derives a number, a sum or a window from records, writing nothing (`get<Value>`); `Reader`, it
   reads stored records as they are and hands them on, deriving nothing (`read`); `Summariser`, it
   asks the language model for a summary and returns it (`summarise`). No role: a setting, a
-  package's or kernel part's `.client`, a script's `<topic>.service.ts`; user's and usage's Stores
-  are the older form of a repository.
+  package's or kernel part's `.client`, a script's `<topic>.service.ts`; user's Store
+  is the older form of a repository.
 - Rule groups by kind: `<Model>Policy` (`ensure…`, `is…`, `build…` of what they compare);
   `<Model>Factory`, pure (`create<What>`, `moveTo<Status>`); `<Model><Value>` for one value
-  (`build`); in usage also `<Model>State`. A group that applies policies and calls factories is
-  named in business words for what it lets be made and answers a model or the refusal; one over
-  several records or values may be `<Model>Cutter`.
+  (`build`); in usage also `<Model>State`, and `<Model>Changes` for what a listing changes of the
+  stored records (`diff`). A group that applies policies and calls factories is named in business
+  words for what it lets be made and answers a model or the refusal; one over several records or
+  values may be `<Model>Cutter`.
 - A wire error's status sits on its class (`httpApiStatus`, the third argument of
   `Schema.TaggedError`); a class without it, or with it misspelt, serves `500` and passes tsc.
 - Aggregates: chat's `Chat` with `Message` and `Run`, each command's writes in its use case and a
@@ -81,7 +84,7 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
 - A transaction opens only through `DbTransaction.run` (`packages/db`), piped on the writes or as
   the `Effect.fn`'s last argument; a `run` inside a `run` is a savepoint of the outer one. Of
   `@app-template/packages/db` a service takes `DbTransaction` alone.
-- A repository, and in user and usage a Store, codes rows only through `SchemaRowCodec`
+- A repository, and in user a Store, codes rows only through `SchemaRowCodec`
   (`packages/schema`: `decodeOne`, `decodeMany`, `decodeUnknownOne`, `decodeUnknownMany`,
   `encodeInsert`, `makeInsert`, `makeUpdate`, which renews `updatedAt`); `SchemaCodec` is never
   called at a repository or a service.
@@ -99,18 +102,14 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
 
 ## Data
 
-- Chat's repositories answer the model through `SchemaRowCodec`, with no entity; their where is a
-  pick of the model, which the kernel's `Where.encode` turns into Drizzle's filter.
-- In user's and usage's `data/`: `<Name>Entity` with its `Where` and `Set`, and
-  `<Name>Repository`; an entity file's shaping values are statics of `<Name>Statement`
-  (`setColumns`, the columns an update writes, the repository's own check); orders share the
-  kernel's `EntityOrder`. Besides packages, an entity imports only tables and entities, never a
-  model.
-- There, a repository's where is Drizzle's filter, its key required by `Keyed` (one member per
-  key), a plain value, or `{ in: […] }` where a read takes several of one key; the kernel's
-  `Where.encode` builds it from a service's where (none → `{ isNull: true }`, a list → `{ in }`,
-  a range → `{ gte, lte }`, a `DateTime` → a `Date`), and `DbFilter.encode` renders it for a
-  core-builder statement.
+- Chat's and usage's repositories answer the model through `SchemaRowCodec`, with no entity; their
+  where is a pick of the model, which the kernel's `Where.encode` turns into Drizzle's filter
+  (none → `{ isNull: true }`, a list → `{ in }`, a range → `{ gte, lte }`, a `DateTime` → a
+  `Date`) and `DbFilter.encode` renders for a core-builder statement; orders share the kernel's
+  `EntityOrder`.
+- In user's `data/`: `<Name>Entity` with its `Where`, Drizzle's filter, its key required by `Keyed`
+  (one member per key), and `<Name>Repository`. Besides packages, an entity imports only tables and
+  entities, never a model.
 
 ## Tests
 

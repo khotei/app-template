@@ -89,7 +89,10 @@ paths:
 - **Requirement:** it is made from a read right before the write (`{ ...order, note }`), after any
   call to the outside and inside the transaction where one is open; where a rival's change must
   win or must stop the write, the update states that column as read as its condition.
-- **Applicability:** a record a move of its status made is written under the status it left.
+- **Applicability:** a record a move of its status made is written under the status it left. A copy
+  written under its own update time as read, where every writer renews that time, may be older than
+  a call to the outside: a change since has moved the time, so the write stops
+  (`orders.update(order, { updatedAt: [order.updatedAt] })`).
 - **Purpose:** the write puts back every column as the copy holds it, so the older the copy, the
   more changes of others it undoes; one made between that read and the write is still lost, but
   for a column the condition names.
