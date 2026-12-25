@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url'
 
 import { BunFileSystem } from '@effect/platform-bun'
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, FileSystem } from 'effect'
+import { Effect, FileSystem, Option, String as Str } from 'effect'
 
 import { AppEnvResource } from '#runtime/common/app-env'
 import { AppProcess } from '#runtime/common/app-process'
@@ -29,8 +29,12 @@ describe('AppProcess.buildCommand', () => {
 
         const command = AppProcess.buildCommand(app, ports)
 
-        const script = scripts.dev.replace('${INSPECT_PORT:-0}', String(ports[`${app}Inspector`]))
-        assert.strictEqual(command.replace(rootEnv, `${rootEnv} ${settingsFile}`), script)
+        const script = Str.replace(
+          scripts.dev,
+          '${INSPECT_PORT:-0}',
+          String(ports[`${app}Inspector`]),
+        )
+        assert.strictEqual(Str.replace(command, rootEnv, `${rootEnv} ${settingsFile}`), script)
       }).pipe(Effect.provide(BunFileSystem.layer)),
   )
 })
@@ -42,10 +46,12 @@ describe('Makefile', () => {
 
       const makefile = yield* fs.readFileString(`${root}Makefile`)
 
-      const recipe = makefile.match(
+      const recipe = Str.match(
+        makefile,
         new RegExp(`^${app}-dev:.*\\n\\t@?cd apps/${app} && .*?\\+ *(\\d+)`, 'm'),
       )
-      assert.strictEqual(recipe?.[1], String(ports[`${app}Inspector`]))
+      const offset = Option.map(recipe, ([, offset]) => offset)
+      assert.deepStrictEqual(offset, Option.some(String(ports[`${app}Inspector`])))
     }).pipe(Effect.provide(BunFileSystem.layer)),
   )
 })
