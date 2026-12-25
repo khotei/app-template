@@ -376,10 +376,11 @@ refresher's name). **The fix of L11** (`L11.7` on, part 408): its Shape is draft
 three Decisions for him (a factory for a new chat; an update's miss; two errors' text),
 and its `shaper` adds the base reviews' chat findings and the pickup fix. **The fix of L8**
 (`L8.12` on): a `shaper` drafts the three findings in `packages/`.
-Kept under `research/base/`: the audit, the code review, the `review all`, the pickup
-finding's second reading (confirmed by a run), and the run on the rules (126 gaps stand;
-no rule is edited without his word).
-Written at `L9.20`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`, `review.md`
+Kept under `research/base/` for his review at the lab's end (part 412), the way in
+[research/base/README.md](research/base/README.md): the audit, the code review, the
+`review all`, the pickup finding's second reading (confirmed by a run), and the run on the
+rules (126 gaps stand; no rule is edited without his word).
+Written at `L9.22`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`, `review.md`
 and `branches.md`, then this file: `## L9`, the Notes of `## L8`, Knowledge from part 397
 and `Later`, whole; and `request.md` from part 397.
 
@@ -8378,8 +8379,55 @@ Commit 3 is large, as an insert's contract changes with every caller and fake. I
   Decision 11 and L6's Decision 12, which kept the folders, and the two `Later` lines that
   sent the move to the roadmap.
 
+- [Q] 2026-12-25 (part 411): "what is state of ticket now?"
+  - [A:ai] Given in chat as a card a step, with six questions for him: a factory for a new
+    chat; an update's miss; the six rule diffs; L12's four dead `paths:` filters; the name of
+    `LlmPriceRefresher` in `use-cases/`; a guard on `updatedAt`.
+- [D] 2026-12-25 (part 412), on the results of the runs over the lab's branch: "ok save these
+  all results of base I'll review it in the end". Each result is kept under `research/base/`
+  with an index, [research/base/README.md](research/base/README.md), which lists every
+  finding and where it goes; he reviews them at the lab's end. Read as no answer to the six
+  questions of part 411: his next message asks what waits for him.
+- [Q] 2026-12-25 (part 413): "what is wating for me, not on base"
+  - [A:ai] Given in chat: the questions that gate a build (the chat's factory, an update's
+    miss and the guard, in the fix of L11; the four filters and the refresher's name, in
+    L12; the six rule diffs), and the older ones that gate nothing yet (the merge of #173
+    into `main`, the `[Q:ai]` of L6 and of L7, the scope of part 410, each step's close).
+
 ## Later
 
+- From the code review of the lab's branch
+  ([research/base/code-review.md](research/base/code-review.md)), each older than the range
+  and read from the code, none run: two asks on one chat at once end in a 500 for the loser,
+  not the 409 (`application/core/chat/use-cases/ask-message.use-case.ts:92`; P1, the
+  roadmap's known lost race, its window widened by the limits' wait); a second delivery while
+  the first worker still answers fails the live Run, and the billed reply is thrown away
+  (`application/core/chat/domain/run/run-pickup.ts:36`; P2); the title job bills a model call
+  before it checks that the chat is still untitled
+  (`application/core/chat/use-cases/title-chat.use-case.ts:53`; P3); a cut that drops nothing
+  still bills a summary and keeps every message
+  (`application/core/chat/domain/chat-context/chat-context-cutter.ts:103`; P4).
+- From the `review all` of the lab's branch
+  ([research/base/review-all.md](research/base/review-all.md)), what no step takes: the
+  update's where has three shapes for one meaning, a pick in the chat, a list in the Run, a
+  list of one in the price (`application/supporting/usage/data/llm-price.repository.ts:16`;
+  D2, `Worth exploring`); the summariser is the one service that calls a factory
+  (`application/core/chat/services/chat-context-summariser.ts:45`; D4, `Speculative`); the
+  Run's `update` decodes the returned row where the chat's and the price's rebuild the model
+  from their input (`application/core/chat/infra/data/run.repository.ts:76`; D5,
+  `Speculative`); the abandon's refusal is derived twice, in
+  `application/core/chat/domain/run/run-pickup.ts:36` and at
+  `application/core/chat/use-cases/reply-to-message.use-case.ts:88`, where a third variant of
+  the pickup's outcome would end the early return's exemption (what is left of I2); two
+  differences of code and rule with no recorded end (RA2): the repositories spread the
+  caller's where with the record's key (`application/core/chat/infra/data/chat.repository.ts:93`,
+  `run.repository.ts:73`) against `storage-crossed-in-one-place`, and a test fake compares a
+  where's field (`application/core/chat/__tests__/testing/chat-repository.test-fake.ts:112`).
+- From the pickup finding's second reading
+  ([research/base/pickup-second-reader.md](research/base/pickup-second-reader.md)), what its
+  fix leaves: a chat still nests its newest Run by date, so once a hidden Run completes the
+  chat reads as failed and a retry stores another Run for a message already answered; the
+  base ordered a chat's Run the same way.
 - From L8's build and its reviews (`L8.10`): `packages/aws/queue/queues.ts:74`, the doc of `Complete` says the handlers' `poll` requires it, but `QueueHandlers` has no `poll` (the same stale fact as `docs/knowledge/architecture.md:337`); `queues.ts:104`, `:179`, `:215`, three older `WORKAROUND` notes do not say when they go (`comment-says-why`, form); `packages/config/writer/config-writer.ts:110`, the cleanup warns of a temporary file never made where a parent of the target path is a regular file; `config-writer.ts:106`, an interrupt that lands as the rename runs ends the fiber interrupted with the new settings in place, which the doc of `write` could say; `application/core/chat/__tests__/testing/chat-queue.test-fake.ts:31`, the refusing double names `UserMessageCreatedQueue` whichever queue was sent to, and no assertion reads the name. Proposed end: the two docs and the notes with L9 or the roadmap, the double with L10 (`apps/` and the chat's callers), the warning on the owner's word.
 - From L6's build (`L6.5`): `application/CLAUDE.md` and `kernel/CLAUDE.md` still name user's Store and entity, corrected by [research/l6/user-identity-rules-v7.diff](research/l6/user-identity-rules-v7.diff), which applies after L11's and L4's rule diffs and lands on the owner's word. `docs/knowledge/tooling.md:114` speaks of an entity's `.entity.e2e.ts`, and `kernel/data/__e2e__/chat/{chat,message,run}.entity.e2e.ts` keep that suffix with no entity behind them; `packages/testing/schema.test-util.ts:45` and `docs/knowledge/testing.md:79` describe `encodeRow` as a stub of a repository's `selectOne`, a method only `FileRepository` still has. Proposed end: the renames with L9 (`kernel/`), the two sentences with L8 (`packages/`). And the detail the review of L6's plan asks of `write-names-its-rows` (a write of a row no model declares, whose value stays out of a span, answers nothing), on the owner's word.
 - From L4's build (`L4.161`, `L4.162`): `application/CLAUDE.md` (its lines on usage's folders, on what `data/` may import, on Stores and `SchemaRowCodec`) and `kernel/CLAUDE.md` (where an entity sits) still describe usage with Stores and entities, which the code no longer has; an agent that follows them would add one back. Their edit is drawn as [research/l4/usage-rules-v12.diff](research/l4/usage-rules-v12.diff), which applies after [research/l11/domain-acts-rules-v5.diff](research/l11/domain-acts-rules-v5.diff) and lands, as every rule's edit, on the owner's word. Proposed end: both diffs land once he accepts L11's and L4's code, then the replays question.
