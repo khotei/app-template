@@ -6,16 +6,16 @@ import { Locator, TestHost } from 'effect/ui/testing'
 import { ChatPinsCases } from '#testing/l05-slots/chat-pins.test-fixture'
 import { CollapsiblePanel } from '#ui-learning/l05-slots/chat-pins'
 
+const filesSlots = { slots: () => ({ body: 'The files', title: 'Files (3)' }) }
+
 /*
  * ⚛️ `render(<Panel title="Files (3)">The files</Panel>)`. A `Scene` runs one component's `update`
  *    and view with no page around them, and its `slots` stands in for a caller.
  */
 describe('CollapsiblePanel', () => {
-  const files = { slots: () => ({ body: 'The files', title: 'Files (3)' }) }
-
   it.effect('takes the body off the page once the user clicks Hide, and keeps the title', () =>
     Effect.gen(function* () {
-      const scene = yield* HtmlScene.make(CollapsiblePanel, {}, files)
+      const scene = yield* HtmlScene.make(CollapsiblePanel, {}, filesSlots)
 
       scene.click(HtmlLocator.role('button', { name: 'Hide' }))
 
@@ -29,7 +29,7 @@ describe('CollapsiblePanel', () => {
 
   it.effect('puts the body back once the user clicks Show', () =>
     Effect.gen(function* () {
-      const scene = yield* HtmlScene.make(CollapsiblePanel, {}, files)
+      const scene = yield* HtmlScene.make(CollapsiblePanel, {}, filesSlots)
       scene.given({ isOpen: false })
 
       scene.click(HtmlLocator.role('button', { name: 'Show' }))
@@ -47,13 +47,13 @@ describe('ChatPins', () => {
     Effect.gen(function* () {
       const play = yield* HtmlPlay.fromCase(ChatPinsCases.two)
 
-      yield* play.click(HtmlLocator.role('button', { name: 'Unpin: Slots are holes' }))
+      yield* play.click(HtmlLocator.role('button', { name: 'Unpin: Props are data' }))
 
       assert.deepStrictEqual(play.root.model(), {
-        pinned: [{ id: 'm2', text: 'Props are data' }],
+        pinned: [{ id: 'm1', text: 'Slots are holes' }],
       })
       yield* play.expect(HtmlLocator.role('heading')).toHaveText('Pinned messages (1)')
-      yield* play.expect(Locator.text('Props are data')).toExist()
+      yield* play.expect(Locator.text('Slots are holes')).toExist()
     }).pipe(Effect.provide(TestHost.layer())),
   )
 })

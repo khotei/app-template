@@ -45,7 +45,7 @@ export const CollapsiblePanelMessage = UiSchema.TaggedEnum({ ClickedToggle: {} }
  * ⚠️ Markup does not go in `props`: props are a Schema, and markup is no data.
  * ⚠️ A slot name the panel lacks does not compile. One left out compiles, and shows nothing. Write
  *    `satisfies Record<Component.Slots<typeof CollapsiblePanel>, unknown>` after the call's
- *    `slots: {…}`, and the compiler asks for each.
+ *    `slots: {…}`, import `type Component` from `effect/ui`, and the compiler asks for each.
  */
 export const CollapsiblePanel = Html.component({
   message: CollapsiblePanelMessage,
@@ -143,6 +143,11 @@ export const ChatPins = Html.component({
    */
   view: (h, model) => {
     const list = h.ul.class('chat-pins').children(
+      /*
+       * ⚠️ A row that is an element, and no component as in the third lesson, needs no `key` to
+       *    run: without one, rows are paired by their place, and no error or test tells you.
+       *    `ui/internal/kernel.ts › patchList`.
+       */
       Arr.map(model.pinned, (message) =>
         h.li.key(message.id).children(
           message.text,
@@ -197,10 +202,15 @@ export const ChatPins = Html.component({
  *
  *   it.effect('unpins every message from the header, the panel closed', () =>
  *     Effect.gen(function* () {
+ *       const header = Locator.className('collapsible-panel__header')
+ *       const unpinAll = HtmlLocator.role('button', { name: 'Unpin all' }).pipe(
+ *         Locator.inside(header),
+ *       )
  *       const play = yield* HtmlPlay.fromCase(ChatPinsCases.two)
+ *       yield* play.expect(unpinAll).toExist()
  *       yield* play.click(HtmlLocator.role('button', { name: 'Hide' }))
  *
- *       yield* play.click(HtmlLocator.role('button', { name: 'Unpin all' }))
+ *       yield* play.click(unpinAll)
  *
  *       assert.deepStrictEqual(play.root.model(), { pinned: [] })
  *       yield* play.expect(HtmlLocator.role('heading')).toHaveText('Pinned messages (0)')
@@ -208,5 +218,6 @@ export const ChatPins = Html.component({
  *   )
  *
  * It is five short edits, two in the panel and three in the caller. The last line refuses a button
- * put inside the `title` slot, as its text joins the heading's.
+ * put inside the `title` slot, as its text joins the heading's. The browser draws the button in its
+ * own style. Its look is the caller's: give it a class there, and a rule at the end of the CSS.
  */
