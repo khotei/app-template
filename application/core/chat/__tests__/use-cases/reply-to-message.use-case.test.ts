@@ -527,85 +527,6 @@ describe('ReplyToMessageUseCase', () => {
     })
 
     it.effect(
-      "writes the cut, the reply and its Run's end in one transaction, opened before them all",
-      () => {
-        const assistant = recordChatAssistant({
-          reply: Effect.succeed(sure),
-          summary: Effect.succeed('A summary.'),
-        })
-        const repositories = replyRepositories({ history: [long, longReply, short] })
-        const counted: Array<Record<string, number>> = []
-        const count = Effect.gen(function* () {
-          const chatWrites = (yield* repositories.chats.updates).length
-          const messageWrites = (yield* repositories.messages.inserts).length
-          const runWrites = (yield* repositories.runs.updates).length
-          counted.push({ chatWrites, messageWrites, runWrites })
-        })
-        return Effect.gen(function* () {
-          yield* reply
-
-          assert.deepStrictEqual(counted, [
-            { chatWrites: 0, messageWrites: 0, runWrites: 1 }, // at the transaction's open
-            { chatWrites: 1, messageWrites: 1, runWrites: 2 }, // at its close
-          ])
-          assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), [
-            'queued → started',
-            'started → completed',
-          ])
-        }).pipe(
-          Effect.provide(
-            layerChatTest(repositories.mocks, {
-              assistant: assistant.layer,
-              chatContextTokensLimit: 150,
-              meter: recordBilledOwners().layer,
-              transaction: DbTransaction.layerTestAround(count),
-            }),
-          ),
-        )
-      },
-    )
-
-    it.effect(
-      'of a Run finished meanwhile dies in the transaction that holds the cut and the reply',
-      () => {
-        const rival = rivalWriter()
-        const repositories = replyRepositories({
-          guard: rival.guard,
-          history: [long, longReply, short],
-        })
-        // The rival finishes the Run while the assistant answers.
-        const assistant = recordChatAssistant({
-          reply: rival.finishes.pipe(Effect.as(sure)),
-          summary: Effect.succeed('A summary.'),
-        })
-        // Counted at the transaction's open, and at its close once its writes all succeed.
-        const counted: Array<Record<string, number>> = []
-        const count = Effect.gen(function* () {
-          const chatWrites = (yield* repositories.chats.updates).length
-          const messageWrites = (yield* repositories.messages.inserts).length
-          counted.push({ chatWrites, messageWrites })
-        })
-        return Effect.gen(function* () {
-          const exit = yield* reply.pipe(Effect.exit)
-
-          assert.include(defectsOf(exit), rivalMoved)
-          assert.deepStrictEqual(counted, [{ chatWrites: 0, messageWrites: 0 }])
-          assert.lengthOf(yield* repositories.chats.updates, 1)
-          assert.lengthOf(yield* repositories.messages.inserts, 1)
-        }).pipe(
-          Effect.provide(
-            layerChatTest(repositories.mocks, {
-              assistant: assistant.layer,
-              chatContextTokensLimit: 150,
-              meter: recordBilledOwners().layer,
-              transaction: DbTransaction.layerTestAround(count),
-            }),
-          ),
-        )
-      },
-    )
-
-    it.effect(
       'whose summary fails, asked with the summary the context had, fails its Run with the failure and stores no reply',
       () => {
         const assistant = recordChatAssistant({
@@ -769,35 +690,32 @@ describe('ReplyToMessageUseCase', () => {
       )
     })
 
-    it.effect(
-      'dies on a completed write to a Run finished meanwhile, failing no Run and taking its message back',
-      () => {
-        const held = holdCall()
-        const assistant = recordChatAssistant({ reply: held.hold.pipe(Effect.as(sure)) })
-        const { logs, layer: logger } = recordLogs()
-        const rival = rivalWriter()
-        const repositories = replyRepositories({ guard: rival.guard })
-        return Effect.gen(function* () {
-          const running = yield* reply.pipe(Effect.exit, Effect.forkChild)
-          yield* held.reached
-          yield* rival.finishes
-          yield* held.release
-          const exit = yield* Fiber.join(running)
+    it.effect('dies on a completed write to a Run finished meanwhile, failing no Run', () => {
+      const held = holdCall()
+      const assistant = recordChatAssistant({ reply: held.hold.pipe(Effect.as(sure)) })
+      const { logs, layer: logger } = recordLogs()
+      const rival = rivalWriter()
+      const repositories = replyRepositories({ guard: rival.guard })
+      return Effect.gen(function* () {
+        const running = yield* reply.pipe(Effect.exit, Effect.forkChild)
+        yield* held.reached
+        yield* rival.finishes
+        yield* held.release
+        const exit = yield* Fiber.join(running)
 
-          assert.include(defectsOf(exit), rivalMoved)
-          assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), ['queued → started'])
-          assert.deepStrictEqual(logs, [])
-        }).pipe(
-          Effect.provide([
-            layerChatTest(repositories.mocks, {
-              assistant: assistant.layer,
-              meter: recordBilledOwners().layer,
-            }),
-            logger,
-          ]),
-        )
-      },
-    )
+        assert.include(defectsOf(exit), rivalMoved)
+        assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), ['queued → started'])
+        assert.deepStrictEqual(logs, [])
+      }).pipe(
+        Effect.provide([
+          layerChatTest(repositories.mocks, {
+            assistant: assistant.layer,
+            meter: recordBilledOwners().layer,
+          }),
+          logger,
+        ]),
+      )
+    })
 
     it.effect(
       "losing its started write to a rival delivery dies, leaving the rival's Run to it",

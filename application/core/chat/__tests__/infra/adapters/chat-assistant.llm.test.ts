@@ -6,6 +6,7 @@ import { TestClock } from 'effect/testing'
 
 import { LlmClient } from '@app-template/kernel/llm'
 import { LlmError, type LlmRequestUsage, LlmUsageMeter } from '@app-template/kernel/llm/model'
+import { buildAnthropicAnswer } from '@app-template/kernel/llm/testing'
 
 import { ChatTitle } from '#chat/domain/chat/chat.model'
 import type { ContextMessage } from '#chat/domain/message/message.model'
@@ -53,26 +54,6 @@ function recordAnthropic(respond: (sentBefore: number) => Response) {
   }
 }
 
-/** A Messages API response whose one text block is `text`. */
-const message = (text: string, stopReason: Generated.BetaStopReason = 'end_turn') =>
-  Response.json({
-    content: [{ text, type: 'text' }],
-    id: 'msg_test',
-    model: 'claude-sonnet-5-5',
-    role: 'assistant',
-    stop_reason: stopReason,
-    stop_sequence: null,
-    type: 'message',
-    usage: {
-      cache_creation: null,
-      cache_creation_input_tokens: 20,
-      cache_read_input_tokens: 100,
-      input_tokens: 10,
-      output_tokens: 5,
-      service_tier: null,
-    },
-  })
-
 /** A Messages API error response. */
 const apiError = (
   status: number,
@@ -102,7 +83,7 @@ const hi = [userMessageAt(1, 'Hi')]
 
 const lisbon = 'Plan a weekend in Lisbon'
 
-/** A request answered with `message`'s usage. */
+/** A request answered with `buildAnthropicAnswer`'s usage. */
 const answered = ({
   model = 'claude-sonnet-5-5',
   stopReason = 'end_turn',
@@ -121,7 +102,7 @@ describe('ChatAssistant', () => {
     it.effect(
       "asks the reply's language model with the system prompt and each message as its text, and returns the language model's text, its name and the usage, the prompt's tokens counted with the cached ones",
       () => {
-        const { bodies, layer } = recordAnthropic(() => message('Hello'))
+        const { bodies, layer } = recordAnthropic(() => buildAnthropicAnswer('Hello'))
         return Effect.gen(function* () {
           const answer = yield* reply([
             userMessageAt(1, 'What is this?'),
@@ -151,7 +132,7 @@ describe('ChatAssistant', () => {
         text: 'ab',
       },
     ])('$name', ({ answer, text }) => {
-      const { layer } = recordAnthropic(() => message(answer))
+      const { layer } = recordAnthropic(() => buildAnthropicAnswer(answer))
       return Effect.gen(function* () {
         assert.deepStrictEqual(yield* reply(hi), { text, usage: runUsage })
       }).pipe(Effect.provide(layer))
@@ -160,7 +141,7 @@ describe('ChatAssistant', () => {
     it.effect(
       "sends a chat's next request, at a later time, equal to the last one but for the messages it adds, the cache asked for",
       () => {
-        const { bodies, layer } = recordAnthropic(() => message('A cat.'))
+        const { bodies, layer } = recordAnthropic(() => buildAnthropicAnswer('A cat.'))
         const asked = [
           userMessageAt(1, 'What is this?'),
           assistantMessageAt(2, 'A photo.'),
@@ -185,7 +166,9 @@ describe('ChatAssistant', () => {
     it.effect(
       "asks the reply's language model, under the summary's system prompt, with one user message of the messages' transcript and the request to summarise it, and returns its text",
       () => {
-        const { bodies, layer } = recordAnthropic(() => message('They spoke of a cat.'))
+        const { bodies, layer } = recordAnthropic(() =>
+          buildAnthropicAnswer('They spoke of a cat.'),
+        )
         return Effect.gen(function* () {
           const summary = yield* summarise([
             userMessageAt(3, 'Of what?'),
@@ -224,7 +207,7 @@ describe('ChatAssistant', () => {
     )
 
     it.effect('fails LlmError on a blank summary', () => {
-      const { layer } = recordAnthropic(() => message('  '))
+      const { layer } = recordAnthropic(() => buildAnthropicAnswer('  '))
       return Effect.gen(function* () {
         const error = yield* summarise(hi).pipe(Effect.flip)
 
@@ -238,7 +221,9 @@ describe('ChatAssistant', () => {
     it.effect(
       "asks the title's language model with the title instruction and the opening message, and returns the title trimmed",
       () => {
-        const { bodies, layer } = recordAnthropic(() => message('{"title":"  Lisbon weekend \\n"}'))
+        const { bodies, layer } = recordAnthropic(() =>
+          buildAnthropicAnswer('{"title":"  Lisbon weekend \\n"}'),
+        )
         return Effect.gen(function* () {
           const title = yield* proposeTitle(lisbon)
 
@@ -276,35 +261,35 @@ describe('ChatAssistant', () => {
       sentAt: [0, 5_000, 10_000],
     },
     {
-      answer: () => message('I cannot help with that.', 'refusal'),
+      answer: () => buildAnthropicAnswer('I cannot help with that.', 'refusal'),
       ask: reply(hi),
       message: 'content-filter',
       name: 'reply on a refusal',
       sentAt: [0],
     },
     {
-      answer: () => message(' \n'),
+      answer: () => buildAnthropicAnswer(' \n'),
       ask: reply(hi),
       message: 'non-whitespace',
       name: 'reply on a blank text',
       sentAt: [0],
     },
     {
-      answer: () => message(''),
+      answer: () => buildAnthropicAnswer(''),
       ask: reply(hi),
       message: 'non-whitespace',
       name: 'reply on an empty text',
       sentAt: [0],
     },
     {
-      answer: () => message('\u0000 '),
+      answer: () => buildAnthropicAnswer('\u0000 '),
       ask: reply(hi),
       message: 'non-whitespace',
       name: 'reply on a text blank once its U+0000 is dropped',
       sentAt: [0],
     },
     {
-      answer: () => message(JSON.stringify({ title: 'a'.repeat(121) })),
+      answer: () => buildAnthropicAnswer(JSON.stringify({ title: 'a'.repeat(121) })),
       ask: proposeTitle(lisbon),
       message: '120',
       name: 'proposeTitle on a title of 121 characters',
@@ -353,7 +338,7 @@ describe('ChatAssistant', () => {
   ])(
     '$name hands its answered usage to the recorder provided around it, as a chat service bills it',
     ({ ask, answer, model }) => {
-      const { recorder, usages, layer } = recordAnthropic(() => message(answer))
+      const { recorder, usages, layer } = recordAnthropic(() => buildAnthropicAnswer(answer))
       return Effect.gen(function* () {
         yield* ask.pipe(LlmUsageMeter.withRequestUsageRecorder(recorder))
 
@@ -370,19 +355,19 @@ describe('ChatAssistant', () => {
   }>([
     {
       answer: (sentBefore) =>
-        sentBefore === 0 ? apiError(529, { text: 'Overloaded' }) : message('Hello'),
+        sentBefore === 0 ? apiError(529, { text: 'Overloaded' }) : buildAnthropicAnswer('Hello'),
       ask: reply(hi),
       expected: [answered()],
       name: 'reply answered 529, then ok, one: the 529 is not billed',
     },
     {
-      answer: () => message(JSON.stringify({ title: 'a'.repeat(121) })),
+      answer: () => buildAnthropicAnswer(JSON.stringify({ title: 'a'.repeat(121) })),
       ask: proposeTitle(lisbon),
       expected: Arr.replicate(answered({ model: 'claude-haiku-5-5' }), 3),
       name: 'proposeTitle whose title fails its schema three times, three, one per answer',
     },
     {
-      answer: () => message('Hel', 'max_tokens'),
+      answer: () => buildAnthropicAnswer('Hel', 'max_tokens'),
       ask: reply(hi),
       expected: [answered({ stopReason: 'max_tokens' })],
       name: 'reply cut at max_tokens, one, max_tokens',

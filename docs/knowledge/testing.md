@@ -38,7 +38,7 @@ the api, both apps        the journey, a race, a rollback                   syst
 
 A use case's unit tests show what its code decides: the order of its steps, its answer to an error
 or an interrupt. What Postgres decides for its writes together, a race or a rollback, no double can
-show; the chat's use cases prove it by system tests, user's registration by integration tests.
+show, so an integration test at the use case does.
 Why a behaviour is proven at the lowest level that can show it, and which of two cases with one
 claim goes:
 [behaviour-proven-at-its-lowest-level](../../.claude/rules/tests/levels.md#behaviour-proven-at-its-lowest-level).
@@ -68,7 +68,7 @@ the rule's question   the double
 (2)                   a Mock: Layer.mock(<Leaf>, { … })
 (3)                   a record<Thing>() Fake, or a Ref in the file until shared
 (4)                   scripted reads in a Ref, as below
-none of them          an integration case on the repository, or a system case through the api
+none of them          an integration case, on the repository or at the use case
 ```
 
 Scripted reads are a Mock whose read returns what a `Ref` holds, and the case sets the `Ref`
