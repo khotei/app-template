@@ -366,8 +366,8 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L15 | Values written out in several places given one shared name each, from the review of part 453 ([research/shared-values/inline-shared-values.md](research/shared-values/inline-shared-values.md)), on the owner's yes of part 455: the three limits of an ask as one type and one list of the contract; the path of the stack's env file and its advice; the e2e's wait; the destroying command's predicate of the worktree's tests; the queues' receive count; the Postgres version; the default mode; floci's endpoint; the limiters' doubles of the chat's tests; the test clock's start; and `SchemaField.insertOnly` for a column only the insert sets, with the sentence of `.claude/rules/data/models.md` that asks for the inline form; behaviour kept; after L14 · visible: `make check`; `git grep` of each value finds its one name | minimal | build | in progress: built (`L15.4` to `L15.14`, his answers `L15.17` to `L15.19`, its last commit `L15.25` over L16), reviewed to `L15.25`, its fixes `L15.20` and `L15.26`; merged into the lab's branch (#184); its close open |
 | L16 | The 20 departures of `usage`, `user` and `identity` from the chat that the audit of the three modules left standing ([research/base/README.md](research/base/README.md), "20 departures stand"), each decided at its Shape and built, on the owner's word of part 456 ("now"): the names, the docs, the tests' form and the two that break the template with no recorded reason; behaviour kept; in a tree of its own beside L14 · visible: `make check`; the audit's table, each row ended | minimal | build | in progress: built (`L16.1` to `L16.12`), reviewed to `L16.12`, its fixes `L16.13` and `L16.14`; merged into the lab's branch (#183); its close open |
 | L17 | The tests by level, its part that changes what is proven ([research/test-levels/plan.md](research/test-levels/plan.md), rows T2 and T3): the chat's integration cases entering at its use cases over Postgres (ask, reply, retry), and the system suite cut to what only the whole backend shows, with the cases the audit found missing; on the owner's word of part 463, after L15 and L16 are merged and green. Both renames (`__e2e__/`, `apps/e2e/api/`) stay a lab of its own after `main` · visible: `make check`, the case counts by level before and after | hard | build | in progress: opened at `L17.1` in its own tree; built (`L17.7` to `L17.9`), reviewed to `L17.10`, merged into the lab's branch (#187); its close open |
-| L18 | The three Effect diagnostics the `bun-lint` lab left off ([roadmap › From `bun-lint`](../../knowledge/roadmap.md#from-bun-lint)): `missingConcurrencyOption` (46 places then, 19 outside tests), `unnecessaryEffectGen` (6) and `lazyEffect` (6), each a choice of form put to the owner, then the code brought to it and the diagnostic turned on in `tsconfig.base.json`; on the owner's yes of part 466, after the tests' step · visible: `make check` with the three on | hard | build | in progress: settled on the owner's "ok" (part 472, each question (a)); built in its own tree beside L19, merged after it |
-| L19 | The rules made able to carry the code the lab wrote: the gaps of the run on the rules of part 407 ([research/base/rules-carry-the-form.md](research/base/rules-carry-the-form.md), 126 standing then, none edited), each read again against the rules as L13 to L16 left them, then ended as an edit of a rule or a `CLAUDE.md` line put to the owner in groups, or dropped with its reason; on the owner's "ok" of part 470, right after the tests' step and before L18 · visible: `make doc-lint`, `make review-rules`, the list of gaps each with its end; then the replays, asked | right | build | in progress: settled on the owner's "ok" (part 472: group A whole, each question (a)); its build runs, `L19.4` on |
+| L18 | The three Effect diagnostics the `bun-lint` lab left off ([roadmap › From `bun-lint`](../../knowledge/roadmap.md#from-bun-lint)): `missingConcurrencyOption` (46 places then, 19 outside tests), `unnecessaryEffectGen` (6) and `lazyEffect` (6), each a choice of form put to the owner, then the code brought to it and the diagnostic turned on in `tsconfig.base.json`; on the owner's yes of part 466, after the tests' step · visible: `make check` with the three on | hard | build | built (`L18.2` to `L18.4`), reviewed and fixed (`L18.5`) in its own tree; takes the lab's branch forward after L19's merge, then its PR |
+| L19 | The rules made able to carry the code the lab wrote: the gaps of the run on the rules of part 407 ([research/base/rules-carry-the-form.md](research/base/rules-carry-the-form.md), 126 standing then, none edited), each read again against the rules as L13 to L16 left them, then ended as an edit of a rule or a `CLAUDE.md` line put to the owner in groups, or dropped with its reason; on the owner's "ok" of part 470, right after the tests' step and before L18 · visible: `make doc-lint`, `make review-rules`, the list of gaps each with its end; then the replays, asked | right | build | built (`L19.4` to `L19.26`), reviewed and fixed (`L19.27`); five `[D:ai]` of its review with the owner; its PR into the lab's branch next |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
@@ -386,16 +386,18 @@ from the lab's branch with L17, a stage and ports of its own). Where it stands:
    stand (27 a detail on a rule, 13 a rule changed or new, 15 a `CLAUDE.md` line, 10 a
    change of code, 3 the roadmap, 12 no end). Its Shape is written under `## L19`
    (`L19.2`), its diffs and plan check under `research/l19/`. The owner took group A
-   whole and each question's (a) (part 472). Its build runs in this tree, `L19.4` to
-   `L19.26`, by one `implementer`: while it builds, no notes are written here. Then the
-   main session's `make check`, the build review, a PR into the lab's branch. Six more
-   choices are listed for a second step, L20, not opened.
+   whole and each question's (a) (part 472). Built (`L19.4` to `L19.26`), reviewed and
+   fixed (`L19.27`); next its PR into the lab's branch, checks, merge. Five `[D:ai]`
+   blocks of its review wait for the owner (its Notes); his answers land on a fix
+   branch cut from the lab's branch. Six more choices are listed for a second step,
+   L20, not opened.
 3. **L18**, the three Effect diagnostics (part 466), after L19: its Shape is written
    under `## L18` (`L18.1`), its diffs under `research/l18/`; each question answered
-   (a) (part 472). It is built beside L19 in
+   (a) (part 472). Built and reviewed in
    `.claude/worktrees/chat-domain-unions-L18-diagnostics`
-   (`refactor/chat-domain-unions-L18`), `L18.2` to `L18.4`; once L19 is merged it takes
-   the lab's branch forward, then its `make check`, review and PR.
+   (`refactor/chat-domain-unions-L18`), `L18.2` to `L18.5`; once L19 is merged it takes
+   the lab's branch forward (six hunks meet L19's), then `make check` and its PR. From
+   then the notes are written in that tree.
 At the close: the Intent's sentences of L10's Decision 7 as its review's I2 corrects
 them, PR #173's description, `Later`'s triage, the replays (part 437; L14 edits two
 rules, L15 one and a `CLAUDE.md` line, L16 two), the questions kept for him. Written at
@@ -8092,6 +8094,23 @@ git grep -nE '\bStandTest\b|ALTER TABLE' -- apps docs/knowledge
   `refactor/chat-domain-unions-L18`, cut from the lab's branch at `a5f43796c5`, and built
   beside L19 by one `implementer` on `opus high` (42 files, a concurrency option at 41
   places); it takes the lab's branch forward once L19 is merged, before its review.
+- [N:ai] Built whole by one `implementer` (`opus high`, 218,802 tokens with the review's
+  fixes): `L18.2` to `L18.4`, 42 files, +220 −142, the three drawn diffs as drawn. Each
+  diagnostic turned on alone over the old code refused 41, 1 and 5 sites, the lists'
+  own; one site put back was refused each time. First backend runs of the changed e2e
+  calls, the stranger's client and the two integration files: green. Not run by anyone:
+  `runtime/app.stack.ts:42,126`, which `make check` does not deploy. The main session's
+  `make check` on `0cccf4fd81`: exit 0, 598 unit and 152 e2e cases, link check 0 errors.
+- [N:ai] Reviewed to `L18.5`: the build review, kept as
+  [research/l18/diagnostics-build-review.md](research/l18/diagnostics-build-review.md):
+  4 findings, 4 confirmed, no behaviour bug. The Hunt ran one probe file over the old
+  and the new tree with byte-equal outputs: `concurrency: 1` takes the path no option
+  took; each of the five operations still runs its body on each run and opens one span
+  of its old name; `LlmPriceRepository.select`, now built once, finds its connection at
+  run time and read rightly inside two open transactions. Fixed in `L18.5`:
+  `observability.md` names the spans, not the call that opens them; the `lazyEffect`
+  bullet of `tooling.md` lists three more forms the gate passes; two citations of
+  `L18.4` given their full paths. It takes the lab's branch forward once L19 is merged.
 
 ### Shape
 
@@ -8421,6 +8440,72 @@ An answer other than the pick replaces its commit by the alternative's diff, whi
   ([research/l18/rule-lines-v2.diff](research/l18/rule-lines-v2.diff)), the file kept
   within 120 lines. One `implementer` on `opus high`: sixteen instruction files whose
   errors no gate catches. L18 is built at the same time in a tree of its own.
+- [N:ai] Built whole by one `implementer` (`opus high`, 166,115 tokens with the review's
+  fixes): `L19.4` to `L19.26`, 23 commits, 42 files, +423 −371; the 22 drawn diffs as
+  drawn, `L19.26` the lines of `.claude/rules/effect/functions.md` for L18's answers,
+  four lines won back there by tighter words. One commit made under a wrong message was
+  redone by a soft reset of an unpushed commit, on the main session's word. The main
+  session's `make check` on `65fbe60ae8`: exit 0, 598 unit and 152 e2e cases, link check
+  0 errors. No replay of a rule was run.
+- [N:ai] Reviewed to `L19.27`: the build review, one workflow with L18's (nine agents,
+  2,035,504 tokens for both; Intent and the code's Rules `opus medium`, the
+  instructions' Rules, Hunt and the second reader `opus high`), kept as
+  [research/l19/rules-build-review.md](research/l19/rules-build-review.md): 23 findings,
+  19 confirmed, 4 refuted. The Hunt found no change of behaviour in the five code and
+  test commits and no assertion lost. Fixed in `L19.27` (the main session's
+  `make check` on `6d73cf7c5b`: exit 0, 598 and 152): five instruction lines corrected
+  with their requirement kept (a word the tightening lost in `effect-function-form`;
+  both schemas named in `secret-is-redacted`, as `Schema.Redacted` refuses a plain
+  value at the pin; a colon in `effect-module-for-the-shape`'s toggle line; "over a
+  real backend" in the comparator's item; the reason for `packages/db`'s `orDie` in
+  `application/CLAUDE.md`, which was false at the pin: Drizzle prints no parameter
+  unless `paramsInErrors` is set), `Arr.join` at three missed places, a constant moved
+  above a double, a case's title that promised what it never read; three false facts
+  of earlier messages corrected in its message. Not fixed, each the owner's, below.
+- [D:ai] **The Tier of "an empty list writing nothing"** (`repository-question-is-a-where`,
+  `.claude/rules/data/repositories.md:30,53`). Wrong: the clause sits under the form
+  item "the list overload", yet its break is a crash, as Drizzle's `values([])` throws
+  and `refresh-llm-price.use-case.ts:49` inserts an empty list on an ordinary day.
+  Options: (a) name it among the strict clauses of that Tier, one clause added to one
+  line; (b) leave it, a form clause neighbours may outvote. Recommended (a). Shown.
+- [D:ai] **One sense of "aggregate"** (`.claude/rules/principles/records.md:15,63`,
+  `.claude/rules/data/repositories.md:31`). Wrong: the file defines it twice ("two or
+  more kinds of record" and "the kinds of record"), so by the first a record that
+  stands alone (a user, a price) is in no aggregate and the new strict rule does not
+  say whether it may be nested; and the repositories' line "a related record is a
+  field the same query fills" names no limit to the same aggregate. Options: (a) the
+  new rule's Subject drops its own definition and its Requirement reads "a record of
+  the same aggregate may be the field itself; any other stored record is held by its
+  id alone", and the repositories' line says "a related record of its aggregate";
+  (b) leave both. Recommended (a): no model breaks it today, and it is what he
+  answered. Claimed, by reading.
+- [D:ai] **`UserSecretBytes.build` against `secret-is-redacted`**
+  (`application/generic/identity/domain/user-secret/user-secret-bytes.ts:9`). Wrong: it
+  unwraps the user's secret and returns its plain bytes, while the new strict rule
+  lets `Redacted.value` stand only in the expression that needs the plain text; the
+  hash is taken in another file (`identity-authenticator.ts:43`). No leak today: its
+  one caller hashes the bytes at once. Options: (a) the unwrap moves into the hash's
+  own expression and the one-line helper, its file and its test go (the fold the
+  L15 Shape left for him to order); (b) an Applicability detail, "bytes handed
+  straight to a hash", in a strict rule. Recommended (a): the code takes the rule's
+  side, and the rule gains no exception.
+- [D:ai] **An operation that is an effect, in two more rules**
+  (`.claude/rules/principles/names.md:94`, `.claude/rules/effect/errors.md:96`).
+  Wrong: by `effect-function-form`'s new item a service's operation of no argument
+  "is no function", while the verb rule leaves "a value that is no function" outside
+  its list, and the strict line on an uninterruptible flow places
+  `Effect.uninterruptible` as "the last argument of the flow's `Effect.fn`", which
+  such a flow has not. No code meets either case today. Options: (a) names.md: "a
+  value that is no function, a service's operation aside"; errors.md: "or the last
+  step of its pipe where the flow is an effect itself"; (b) leave both until a case
+  comes. Recommended (a).
+- [D:ai] **`layerTest` used by one file** (`layers-are-statics-of-their-service`,
+  `.claude/rules/effect/layers.md:38`). Wrong: the words "or holds the plain value a
+  test hands it" were drawn for `AppQueueUrls.layerTest(urls)`, yet the kept condition
+  "where tests in more than one file use it" sends it elsewhere, as one file uses it.
+  Options: (a) the condition binds the double that runs the work as it is alone; (b)
+  the code moves to a `layer<Subject>Test` constant of the test assembly; (c) leave
+  it, a form clause. Recommended (a). Shown by `git grep AppQueueUrls.layerTest`.
 
 ### Shape
 
@@ -11769,6 +11854,21 @@ edit of the drawn text: R8 (only the reason for leaving `400` out was false) and
 
 ## Later
 
+- From L19's build review, open until the owner answers its five `[D:ai]` blocks (`## L19`,
+  Notes): `repository-question-is-a-where` (the Tier of an empty list) at
+  `.claude/rules/data/repositories.md:53`; `other-aggregate-held-by-its-id` and
+  `one-repository-per-record` (two senses of an aggregate) at
+  `.claude/rules/principles/records.md:15,63` with `repositories.md:31`;
+  `secret-is-redacted` against `user-secret-bytes.ts:9`; `effect-function-form` against
+  `.claude/rules/principles/names.md:94` and `.claude/rules/effect/errors.md:96`;
+  `layers-are-statics-of-their-service` against `apps/queues/app.queues.ts:40`.
+- From the same review, not made by the step: no unit case sees a defect pass through the
+  title handler's tail (`apps/queues/__tests__/chat/chat-initialized.handler.test.ts:38`; its
+  sibling has one at `reply-to-message.handler.test.ts:92`); the calls of the budget, the
+  page's `read` and `select` may run twice with every unit case green; `[…].join` stays at
+  `packages/ui/ui-class-name.ts:3` and in scripts' test support, with no neighbours;
+  `.claude/rules/tests/cases.md:111`'s example does not compile over a union (not compiled);
+  a broken wrap at `docs/knowledge/architecture.md:538`.
 - From L17's build and its review: the run limit and the service's budget have no case
   over real rows behind a route (the spend limit has one now); the spend-limit case's
   number, `replySpendLimit` in `apps/e2e/api/chat.e2e.ts:30`, sits between a title's and
