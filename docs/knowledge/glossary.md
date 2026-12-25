@@ -462,10 +462,10 @@ The condition a write carries is a *write guard* ([database.md](database.md#guar
 _Avoid_: Fitness test, architecture test
 
 **Util**:
-A `<subject>.util.ts`: a model's (`<model>.util.ts`), its branded id and value schemas (`MessageId`,
-`MessageText`, `Nanousd`), which imports no model, so two models' files reach each other's ids
-without a cycle; or a pure step several units share that holds no business rule, beside them. A
-refusal or a move is a rule of the domain, however short.
+A `<subject>.util.ts`: a model's (`<model>.util.ts`), its branded id, its pure text steps and the
+values several models read (`MessageId`, `MessageText`, `Nanousd`), which imports no model, so two
+models' files reach each other's ids without a cycle; or a pure step several units share that holds
+no business rule, beside them. A refusal or a move is a rule of the domain, however short.
 _Avoid_: Helper, lib, common, shared
 
 **Port**:

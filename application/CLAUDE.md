@@ -6,9 +6,10 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
 
 - A module `application/<type>/<module>/` holds, each folder only where it has files,
   `domain/` (its `index.ts` the model entry; a folder per model, `<model>/`: `.model` with its
-  errors, `.util` with its id and value schemas, which imports `effect`,
-  `@app-template/packages/schema` and other `.util` files, never a model; its rule
-  groups, each file named for its class in kebab-case), `use-cases/`
+  values and errors; `.util` with its id, a branded UUID, its pure text steps and the values
+  several models read (a sum of money), which imports `effect`, `@app-template/packages/schema`
+  and other `.util` files, never a model; its rule groups, each file named for its class in
+  kebab-case), `use-cases/`
   (`<verb>-<object>.use-case.ts`), `controllers/` and `services/` (a file `<name>.ts`, no suffix,
   the folder naming the kind), `infra/` (`data/` the repositories of the tables it writes,
   `queues/` with `<module>.events.ts`, `<module>.queues.ts` and the entry `/queues`,
@@ -59,7 +60,9 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
   (`build`); in usage also `<Model>State`, and `<Model>Changes` for what a listing changes of the
   stored records (`diff`). A group that cuts a list of records is `<Model>Cutter`.
 - A wire error's status sits on its class (`httpApiStatus`, the third argument of
-  `Schema.TaggedError`); a class without it, or with it misspelt, serves `500` and passes tsc.
+  `Schema.TaggedError`): `404` a record not found, `409` a record whose state refuses, `429` a
+  limit reached, `401` an unknown caller; a class without it, or with it misspelt, serves `500`
+  and passes tsc.
 - Aggregates: chat's `Chat` with `Message` and `Run`, each command's writes in its use case and a
   plain act in its controller; usage appends each row alone. User's `User`, its credential a row
   of the same kind of record, is written by `RegisterUserUseCase`.
@@ -74,6 +77,9 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
 - A repository codes rows only through `SchemaRowCodec` (`packages/schema`: `decodeOne`,
   `decodeMany`, `decodeUnknownOne`, `decodeUnknownMany`, `encodeInsert`, `makeUpdate`, which renews
   `updatedAt`); `SchemaCodec` is never called at a repository or a service.
+- A repository's statement turns its failure into a defect by the `orDie` of `packages/db`: past
+  `Effect.orDie`, Drizzle's error prints the statement's parameters (a user's text, a secret's
+  hash) and leaves the database's reason to its cause.
 - A union of `Model.Class`es is tagged by `SchemaUnion.toTagged(<tag>)`, a column a variant never
   fills is `SchemaField.Never`, one the insert alone sets is piped through
   `SchemaField.InsertOnly`; a new record's id and times are `SchemaModel.generateMinted`'s.
@@ -81,7 +87,9 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
   listener runs inside that event's one handler; no command message and no outbox until the owner
   says so, so a send lost to a crash after the commit is the accepted gap.
 - A queue message's handler runs once per delivery, with no retry of its own; SQS delivers the
-  message again until `maxReceiveCount` (3), then moves it to its dead-letter queue.
+  message again until `maxReceiveCount` (3), then moves it to its dead-letter queue. The queue's
+  `visibilityTimeout` also sets its Lambda's timeout, a minute below it, so it is the longest the
+  handler may run plus that minute.
 - Split at the queue: the api's use case stores a command and sends its events; the worker's use
   case does each event's work.
 - A queue's `send` logs its refusal before it fails, so a caller that settles the refusal (fails
