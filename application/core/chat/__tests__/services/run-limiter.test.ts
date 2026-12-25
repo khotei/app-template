@@ -1,16 +1,12 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, DateTime, Effect, Exit, Layer, Option, Ref } from 'effect'
 
-import {
-  LlmUsageGlobalBudgetLimiter,
-  type UserLlmUsageLimiter,
-} from '@app-template/application/usage'
+import { LlmUsageGlobalBudgetLimiter } from '@app-template/application/usage'
 import { LlmUsageGlobalBudgetReachedError } from '@app-template/application/usage/domain'
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
 import { RunLimit, RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
-import { RunRepository, type RunsWhere } from '#chat/infra/data/run.repository'
-import { UserRunLimit } from '#chat/infra/settings/user-run-limit'
+import type { RunsWhere } from '#chat/infra/data/run.repository'
 import { RunLimiter } from '#chat/services/run-limiter'
 import {
   BudgetsPassingTest,
@@ -19,6 +15,7 @@ import {
   UsagesRefusingTest,
 } from '#testing/chat/chat-limiter.test-fake'
 import { owner } from '#testing/chat/chat.test-fixture'
+import { layerChatTest } from '#testing/chat/chat.test-layer'
 
 const budgetReached = new LlmUsageGlobalBudgetReachedError({
   renewsAt: DateTime.makeUnsafe('2026-12-17T00:00:00.000Z'),
@@ -30,27 +27,6 @@ const BudgetsRefusingTest = Layer.mock(LlmUsageGlobalBudgetLimiter, {
 })
 
 const oneRun = Option.some(RunLimit.make(1))
-
-/** The limiter over usage's two limiters, the Runs' repository and the user's Run limit. */
-const layerRunLimiterTest = ({
-  budgets,
-  runs,
-  usages,
-  userRunLimit,
-}: {
-  readonly budgets: Layer.Layer<LlmUsageGlobalBudgetLimiter>
-  readonly runs: Layer.PartialEffectful<RunRepository['Service']>
-  readonly usages: Layer.Layer<UserLlmUsageLimiter>
-  readonly userRunLimit: Option.Option<RunLimit>
-}) =>
-  RunLimiter.layerNoDeps.pipe(
-    Layer.provide([
-      usages,
-      budgets,
-      Layer.mock(RunRepository, runs),
-      Layer.succeed(UserRunLimit, userRunLimit),
-    ]),
-  )
 
 const ensureWithinLimits = Effect.fnUntraced(function* () {
   const limiter = yield* RunLimiter
@@ -66,12 +42,10 @@ describe('RunLimiter', () => {
         assert.strictEqual(error, limitReached)
       }).pipe(
         Effect.provide(
-          layerRunLimiterTest({
-            budgets: BudgetsPassingTest,
-            runs: { count: () => Effect.succeed(0) },
-            usages: UsagesRefusingTest,
-            userRunLimit: oneRun,
-          }),
+          layerChatTest(
+            { runs: { count: () => Effect.succeed(0) } },
+            { budgets: BudgetsPassingTest, usages: UsagesRefusingTest, userRunLimit: oneRun },
+          ),
         ),
       ),
     )
@@ -92,12 +66,10 @@ describe('RunLimiter', () => {
           assert.strictEqual(error, budgetReached)
         }).pipe(
           Effect.provide(
-            layerRunLimiterTest({
-              budgets: BudgetsRefusingTest,
-              runs,
-              usages: UsagesPassingTest,
-              userRunLimit,
-            }),
+            layerChatTest(
+              { runs },
+              { budgets: BudgetsRefusingTest, usages: UsagesPassingTest, userRunLimit },
+            ),
           ),
         ),
     )
@@ -115,12 +87,10 @@ describe('RunLimiter', () => {
           )
         }).pipe(
           Effect.provide(
-            layerRunLimiterTest({
-              budgets: BudgetsPassingTest,
-              runs: { count: () => Effect.succeed(1) },
-              usages: UsagesPassingTest,
-              userRunLimit: oneRun,
-            }),
+            layerChatTest(
+              { runs: { count: () => Effect.succeed(1) } },
+              { budgets: BudgetsPassingTest, usages: UsagesPassingTest, userRunLimit: oneRun },
+            ),
           ),
         ),
     )
@@ -132,13 +102,11 @@ describe('RunLimiter', () => {
         assert.isTrue(Exit.isSuccess(exit))
       }).pipe(
         Effect.provide(
-          layerRunLimiterTest({
-            budgets: BudgetsPassingTest,
+          layerChatTest(
             // No `count`: a read of the user's active Runs would die on it.
-            runs: {},
-            usages: UsagesPassingTest,
-            userRunLimit: Option.none(),
-          }),
+            { runs: {} },
+            { budgets: BudgetsPassingTest, usages: UsagesPassingTest, userRunLimit: Option.none() },
+          ),
         ),
       ),
     )
@@ -153,15 +121,15 @@ describe('RunLimiter', () => {
         ])
       }).pipe(
         Effect.provide(
-          layerRunLimiterTest({
-            budgets: BudgetsPassingTest,
-            runs: {
-              count: (where) =>
-                Ref.update(wheres, (all) => Arr.append(all, where)).pipe(Effect.as(0)),
+          layerChatTest(
+            {
+              runs: {
+                count: (where) =>
+                  Ref.update(wheres, (all) => Arr.append(all, where)).pipe(Effect.as(0)),
+              },
             },
-            usages: UsagesPassingTest,
-            userRunLimit: oneRun,
-          }),
+            { budgets: BudgetsPassingTest, usages: UsagesPassingTest, userRunLimit: oneRun },
+          ),
         ),
       )
     })

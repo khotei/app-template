@@ -15,7 +15,7 @@ const chatInitialized = new ChatInitialized({ chatId, messageId: firstMessage.id
 const title = ChatInitializedHandler.handle(chatInitialized)
 
 /** The title use case answering every title with `answer`. */
-const titlingWith = (
+const layerTitleChatUseCaseTest = (
   answer: Effect.Effect<void, ChatNotFoundError | LlmError | MessageNotFoundError>,
 ) => Layer.mock(TitleChatUseCase, { title: () => answer })
 
@@ -63,6 +63,6 @@ describe('ChatInitializedHandler.handle', () => {
         ],
       )
       assert.strictEqual(logs[0]?.error, error)
-    }).pipe(Effect.provide([titlingWith(Effect.fail(error)), logger]))
+    }).pipe(Effect.provide([layerTitleChatUseCaseTest(Effect.fail(error)), logger]))
   })
 })
