@@ -367,9 +367,9 @@ word to build five lessons ahead.
 
 Resume: the five lessons built ahead on the owner's word, L2 to L6, are built, reviewed and
 fixed, merged here (`L2.5`, `L3+L4+L5.4`, `L6.4`) and in the owner's tree `effect-ui-practice`;
-each waits for his word like L1, and no step is closed. Next, on his earlier word: what the five
-lessons changed and improved goes into the skill `learning-examples` of the repository
-terminal-stack, as a further commit on its open PR. Then nothing runs until he speaks: his
+each waits for his word like L1, and no step is closed. What the five lessons changed and improved
+is in the skill `learning-examples` of the repository terminal-stack, pushed to its open draft PR
+(its rounds `L1.5` to `L1.12`, `L2.4` to `L2.9` and `L0.3` there). Nothing runs until he speaks: his
 answers to L1 (the `[D:ai]` in its Notes, `[Q:ai] 1`, the budget, Fit's `Decisions:` 4, the size),
 L3's `[D:ai]`, each lesson's budget, and the word that opens L7.
 Reread the lab skill
