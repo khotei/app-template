@@ -6,12 +6,10 @@ import {
   Cause,
   Config,
   ConfigProvider,
-  Duration,
   Effect,
   Layer,
   Order,
   Ref,
-  Schema,
   Struct,
 } from 'effect'
 
@@ -20,39 +18,18 @@ import { issuePathsOf, recordLogs } from '@app-template/packages/testing'
 import { MessageQueue } from '#aws/queue/message-queue'
 import { QueueError } from '#aws/queue/queue-error'
 import { Queues } from '#aws/queue/queues'
-
-const delivery = { maxReceiveCount: 3, visibilityTimeout: Duration.seconds(30) }
-
-class Pinged extends Schema.TaggedClass<Pinged>()('Pinged', {
-  chatId: Schema.String,
-  messageId: Schema.String,
-}) {}
-
-class Ponged extends Schema.TaggedClass<Ponged>()('Ponged', { ping: Schema.String }) {}
-
-class PingedQueue extends MessageQueue.Class<PingedQueue>()('pinged', {
-  message: Pinged,
-  ...delivery,
-}) {}
-
-class PongedQueue extends MessageQueue.Class<PongedQueue>()('ponged', {
-  message: Ponged,
-  ...delivery,
-}) {}
+import {
+  buildPingedBody,
+  Pinged,
+  PingedQueue,
+  Ponged,
+  PongedQueue,
+  urls,
+} from '#testing/aws/queue/queue.test-fixture'
 
 const pinged = new Pinged({ chatId: 'c1', messageId: 'm1' })
 
-/** Sends `pinged` through `PingedQueue`'s service in context. */
-const sendPinged = Effect.gen(function* () {
-  const pings = yield* PingedQueue
-  return yield* pings.send(pinged)
-})
-
 const buildRecord = (messageId: string, body: string) => ({ body, messageId })
-
-/** The body of a `Pinged` of `messageId`. */
-const buildPinged = (messageId: string) =>
-  JSON.stringify({ _tag: 'Pinged', chatId: 'c1', messageId })
 
 type Sent = ReadonlyArray<{ readonly url: string | undefined; readonly body: string | undefined }>
 
@@ -64,8 +41,6 @@ const layerSqsSendsTest = (sent: Ref.Ref<Sent>) =>
         Effect.as({ $metadata: {} }),
       ),
   })
-
-const urls = { pinged: 'http://sqs.test/0/pinged', ponged: 'http://sqs.test/0/ponged' }
 
 describe('MessageQueue.Class service', () => {
   it.effect("sends each message, encoded by its schema, to its queue's URL", () =>
@@ -93,24 +68,26 @@ describe('MessageQueue.Class service', () => {
   )
 
   it.effect(
-    "fails a send SQS refuses with a QueueError of its cause, logged under the message's ids",
+    "fails a send SQS's client fails with a QueueError of its cause that names the queue, logged under the message's ids",
     () => {
       const { logs, layer: logger } = recordLogs('queue', 'chatId', 'messageId')
       return Effect.gen(function* () {
         const refusal = new Cause.TimeoutError('SQS is unavailable')
         const sqs = Layer.mock(SQSService, { sendMessage: () => Effect.fail(refusal) })
 
-        const error = yield* sendPinged.pipe(
+        const error = yield* Effect.gen(function* () {
+          const pings = yield* PingedQueue
+          yield* pings.send(pinged)
+        }).pipe(
           Effect.provide(
-            Queues.make(PingedQueue)
-              .layerSendFromUrls({ pinged: urls.pinged })
-              .pipe(Layer.provide(sqs)),
+            Queues.make(PongedQueue, PingedQueue).layerSendFromUrls(urls).pipe(Layer.provide(sqs)),
           ),
           Effect.flip,
         )
 
         assert.instanceOf(error, QueueError)
         assert.strictEqual(error.cause, refusal)
+        assert.strictEqual(error.message, 'a send to the queue pinged failed')
         assert.deepStrictEqual(
           Arr.map(logs, (line) => Struct.pick(line, ['level', 'message', 'annotations'])),
           [
@@ -152,7 +129,10 @@ describe('MessageQueue.buildConsume', () => {
       )
 
       const response = yield* consume({
-        Records: [buildRecord('a', buildPinged('ok')), buildRecord('b', buildPinged('boom'))],
+        Records: [
+          buildRecord('a', buildPingedBody('ok')),
+          buildRecord('b', buildPingedBody('boom')),
+        ],
       })
 
       assert.deepStrictEqual(response, { batchItemFailures: [{ itemIdentifier: 'b' }] })
@@ -168,7 +148,10 @@ describe('MessageQueue.buildConsume', () => {
       )
 
       const response = yield* consume({
-        Records: [buildRecord('a', buildPinged('boom')), buildRecord('b', buildPinged('ok'))],
+        Records: [
+          buildRecord('a', buildPingedBody('boom')),
+          buildRecord('b', buildPingedBody('ok')),
+        ],
       })
 
       assert.deepStrictEqual(response, { batchItemFailures: [{ itemIdentifier: 'a' }] })

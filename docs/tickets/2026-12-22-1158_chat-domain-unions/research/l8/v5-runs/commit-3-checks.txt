@@ -1,0 +1,10 @@
+commit-3.diff over the ones before it
+type check (effect-tsgo -b --force): exit 0
+bun lint: exit 0 ✓ No problems in 372 files [1351.13ms]
+bun fmt --check: exit 0 All 408 files are formatted.
+make doc-lint: exit 0
+unit tests: exit 0
+ Test Files  91 passed (91)
+      Tests  570 passed (570)
+unit tests of packages/: exit 0
+      Tests  89 passed (89)

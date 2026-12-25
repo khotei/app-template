@@ -1,0 +1,35 @@
+diff --git a/docs/knowledge/testing.md b/docs/knowledge/testing.md
+index c3c22bbd..e58b7369 100644
+--- a/docs/knowledge/testing.md
++++ b/docs/knowledge/testing.md
+@@ -72,12 +72,11 @@ none of them          an integration case on the repository, or a system case th
+ ```
+ 
+ Scripted reads are a Mock whose read returns what a `Ref` holds, and the case sets the `Ref`
+-between its steps; the read never looks at its `where` (`encodeRow` of `packages/testing` encodes
+-a model as its row):
++between its steps; the read never looks at its `where`:
+ 
+ ```ts
+ const found = Ref.makeUnsafe(order) // what the next read finds
+-const orders = { selectOne: () => Ref.get(found).pipe(Effect.flatMap((o) => encodeRow(Order)(o)())) }
++const orders = { getOne: () => Ref.get(found) }
+ // … the first step runs over `orders`, then:
+ yield* Ref.set(found, new Order({ ...order, status: 'shipped' }))
+ ```
+diff --git a/packages/testing/schema.test-util.ts b/packages/testing/schema.test-util.ts
+index 554934b7..d650f925 100644
+--- a/packages/testing/schema.test-util.ts
++++ b/packages/testing/schema.test-util.ts
+@@ -41,10 +41,7 @@ export const issuesOf = (error: unknown): unknown =>
+     ? SchemaIssue.makeFormatterStandardSchemaV1()(error.issue).issues
+     : error
+ 
+-/**
+- * A stub of a repository's `selectOne`: a read that finds `value`, as the row of `model` it
+- * returns.
+- */
++/** A helper: a read of one row that finds `value`, encoded as `model`'s row. */
+ export const encodeRow =
+   <Model extends Schema.Constraint>(model: Model) =>
+   (value: Model['Type']) =>
