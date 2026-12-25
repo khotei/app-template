@@ -4448,3 +4448,9 @@ measured here), and that times are `timestamptz` made from the app's clock by th
 own standard:
 
 > okkkkkk
+
+## Part 441 — the owner asks whether AWS zones make the case (verbatim)
+
+Sent on 2026-12-25 at about 12:05, after his ok of part 440:
+
+> if we will have workers in different aws zones is this case? Like even process sets time it sents with current time zone no? so when we compare or database save it it knows time zone and can compare ?
