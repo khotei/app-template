@@ -742,36 +742,38 @@ compiled or run.
 
 ### From `chat-domain-unions`
 
-- (2026-12-25) A retry of a message that is already answered is accepted in a rare case, so the
-  assistant replies to it again and the user is billed again. `RetryMessageUseCase.retry`
-  (`application/core/chat/use-cases/retry-message.use-case.ts`) judges the chat's newest Run by
-  time (`withNewestRun` in `application/core/chat/infra/data/chat.repository.ts`), and each api
-  process dates a Run by its own clock before it stores it, so a Run stored after a failed one can
-  be dated before it. While that Run is active, an ask or a retry dies on
-  `runs_chat_id_active_index`; once its reply is stored, the chat still reads as failed, and a
-  retry passes. Shown by real calls of the controller, the use cases and the repositories over a
-  Postgres, with SQS's send and the provider stubbed
-  ([later-failed-run.md](../tickets/2026-12-22-1158_chat-domain-unions/research/l11/later-failed-run.md)):
-  - one api's clock ahead of another's by more than the time from the failed Run's making to its
-    retry's, with an offset of five seconds the probe set; each further retry passes too, until a
-    Run is dated past the failed one (read from the code, not run there);
-  - two retries of one message that overlap on one clock, the second's Run stored and failed
-    between the first's date and its insert: once in 150 trials of four at once with every packet
-    delayed, never in 800 trials without the delay, half the sends refused in each;
-  - two retries that overlap, the first stored from its stale read after the second's Run
-    completed: two replies with no date involved, shown with a pause put into the first.
+- (2026-12-25) A chat is blocked for good in a rare case: a retry's queued Run is dated before
+  another Run of its message that has already ended, so no worker answers it. A message is read with
+  its newest Run by time (`withRuns` in
+  `application/core/chat/infra/data/message.repository.ts`), and each api process dates a Run by its
+  own clock, before it checks the limits and stores the Run. The worker then reads the ended Run,
+  fails `RunNotFoundError`, logs `reply skipped` at Info and acknowledges the event. The Run stays
+  `queued`, so each later ask of the chat dies on `runs_chat_id_active_index`, a bare `500`, as does
+  a retry the chat's newest Run allows, until the chat is deleted or the Run is ended by hand.
+  With the limit on a user's active Runs on (`USER_ACTIVE_RUNS_LIMIT`, off by default), it also
+  holds one of its user's places in all their chats. Nothing stored is lost, and the Run left queued
+  bills nothing. Two ways there, by section 1 of
+  [later-failed-run.md](../tickets/2026-12-22-1158_chat-domain-unions/research/l11/later-failed-run.md),
+  its section 3 telling the end:
+  - one api's clock ahead of another's by more than the time from the ended Run's making to its
+    retry's;
+  - two retries of one message that overlap on one clock, the second's Run stored and ended between
+    the first's date and its insert, a gap that holds the check of the limits.
 
-  Left by the owner as a rare case: as far as is known, instances' clocks differ by milliseconds
-  (not measured). Ways out to weigh:
-  - a retry's Run dated after the Run it follows: closes the first path, leaves both overlaps;
+  Left by the owner as a rare case. Ways out to weigh:
+  - the message read with its active Run before its newest, as `chat-domain-unions` had it for a
+    while: the Run is answered, a second time where its rival had answered the message, and the chat
+    can still read as failed, so a further retry is then accepted; each reply is billed;
+  - the worker's Run read by its message and an active status, one more query, with the same costs;
+  - a retry's Run dated after the Run it follows: closes the first way there, leaves the second;
   - the retry in one transaction that locks the chat's row and reads the chat again before its
-    insert: closes both overlaps, leaves the first path; with the way above, every path run is
-    closed. It reverses
+    insert: closes the second, leaves the first; with the way above, both are closed. It reverses
     [concurrent-rule-is-a-guard-in-the-write](../../.claude/rules/principles/writes.md#concurrent-rule-is-a-guard-in-the-write),
     as [`active-runs-hardening`](#39-active-runs-hardening) does for a user's limit, which plans a
     transaction in the retry too;
-  - a Run's time from the database's clock: closes the first two paths, leaves the third, against
-    the standard that times come from the app's clock
+  - a Run's time from the database's clock at its insert: the chat is blocked neither way, but a
+    retry stored after its rival completed is answered and billed again; against the standard that
+    times come from the app's clock
     ([database.md › Schema and entity files](database.md#schema-and-entity-files)).
 
 - (2026-12-25) Two overlapping asks of one chat leave the first out of order in a rare case. An ask

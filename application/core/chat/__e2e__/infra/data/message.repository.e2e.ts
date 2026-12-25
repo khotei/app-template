@@ -23,7 +23,7 @@ import {
 } from '#chat/domain/message/message.model'
 import { MessageId } from '#chat/domain/message/message.util'
 import { RunFactory } from '#chat/domain/run/run-factory'
-import { type ActiveRun, type FailedRun, QueuedRun } from '#chat/domain/run/run.model'
+import { type FailedRun, QueuedRun } from '#chat/domain/run/run.model'
 import { RunId } from '#chat/domain/run/run.util'
 import { MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
@@ -316,53 +316,6 @@ describe('MessageRepository', () => {
             replied,
             new MessageNotFoundError({ id: reply.id }),
           )
-        }).pipe(Effect.provide(RepositoriesTest)),
-    )
-
-    it.effect.each<{
-      readonly activate: (queued: QueuedRun) => ActiveRun
-      readonly failedAt: ReadonlyArray<number>
-      readonly name: string
-    }>([
-      {
-        activate: (queued) => queued,
-        failedAt: [1000],
-        name: 'a queued one, its refused ask dated by a clock ahead',
-      },
-      {
-        activate: (queued) => queued,
-        failedAt: [-1000, 1000],
-        name: 'a queued one, a rival retry refused while it waited',
-      },
-      {
-        activate: (queued) => RunFactory.moveToStarted(queued),
-        failedAt: [1000],
-        name: 'one a dead worker left started',
-      },
-    ])(
-      "reads a user's message with its active Run, not with a failed one dated later: $name",
-      ({ activate, failedAt }) =>
-        Effect.gen(function* () {
-          const messages = yield* MessageRepository
-          const runs = yield* RunRepository
-          yield* seed
-          const created = yield* createAsked(chatId, 'Hi')
-          const asked = yield* messages.insert(created)
-          const failed = yield* Effect.forEach(failedAt, (at) =>
-            SchemaModel.generateMinted(QueuedRun).pipe(
-              Effect.map((minted) => {
-                const createdAt = DateTime.makeUnsafe(at)
-                const queued = RunFactory.createFirstRun(asked, { ...minted, createdAt })
-                return RunFactory.moveToFailed(queued, Cause.fail('529 overloaded'))
-              }),
-            ),
-          )
-          const active = activate(asked.run)
-          yield* runs.insert([active, ...failed])
-
-          const read = yield* messages.getOne({ author: 'user', chatId, id: asked.id, userId })
-
-          assert.deepStrictEqual(read, new UserMessage({ ...asked, run: active }))
         }).pipe(Effect.provide(RepositoriesTest)),
     )
   })

@@ -62,7 +62,7 @@ describe('ReplyToMessageHandler.handle', () => {
       error: new RunNotFoundError({ where: { userMessageId: queuedRun.userMessageId } }),
       level: 'Info',
       message: 'reply skipped',
-      name: 'a message with no active Run',
+      name: 'a message whose newest Run is not active',
     },
     {
       error: new MessageNotFoundError({ id: queuedRun.userMessageId }),

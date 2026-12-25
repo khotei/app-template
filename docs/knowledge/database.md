@@ -95,8 +95,8 @@ read takes a where typed over the model's fields (`ChatWhere`, `RunWhere`, `Mess
 and the caller passes the rules it reads by (a count's statuses, a read's order); it encodes the
 where, and decodes its rows into the model, a chat's and a message's nesting their Run, whose row
 nests nothing. Where a read's shape is not the model's encoded side, the repository's file holds the
-function from the one to the other: a message's Run comes from two relations, the active one, else
-the newest, that answers a user's message and the one that wrote an assistant's, so `toRow` in
+function from the one to the other: a message's Run comes from two relations, the newest that
+answers a user's message and the one that wrote an assistant's, so `toRow` in
 `message.repository.ts` keeps the one its author has and the repository maps every read through it
 before the decode.
 
@@ -155,9 +155,8 @@ A repository whose model nests a relation reads its rows `with` the top-level re
 in one relational query, and never a nested `with`: `Chat.run` and `Message.run` are model
 fields another table holds, read and never written by their own writes. A `one` relation over
 many rows (a chat's Runs) is ordered by the read, as above, since a relation holds no order and
-renders `limit 1`; a user message's Runs are ordered the active one first, then the newest. A
-relational query aliases its table, so its `where` is the filter object, which the query renders on
-that alias, never a condition built on the `chats` constant.
+renders `limit 1`. A relational query aliases its table, so its `where` is the filter object, which
+the query renders on that alias, never a condition built on the `chats` constant.
 
 ## Repositories
 
@@ -354,6 +353,11 @@ commit and the send and a queue message whose every delivery fails or kills its 
 nothing consumes the dead-letter queue
 ([aws.md › Queues](aws.md#queues)). Such a Run stays active until it is repaired by hand. No sweep
 over active Runs exists: by age alone it could not tell a dead Run from one waiting in a backlog.
+
+One such Run shows by another sign: a retry's, dated before another Run of its message that has
+already ended. Its worker reads the ended Run and skips the reply, and the chat reads by it too,
+`failed` or `idle`, while every next ask dies on `runs_chat_id_active_index`, a bare `500`
+([roadmap.md › From `chat-domain-unions`](roadmap.md#from-chat-domain-unions)).
 
 ## The sends
 

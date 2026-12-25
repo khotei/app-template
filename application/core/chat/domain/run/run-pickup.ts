@@ -14,7 +14,7 @@ import {
 /** What a Run becomes at its pickup: started, or failed as abandoned. */
 export type RunPickupOutcome = FailedRun | StartedRun
 
-/** The moment a worker takes the active Run of a user's message to answer it. */
+/** The moment a worker takes the newest Run of a user's message to answer it. */
 export class RunPickup {
   /**
    * A queued `run` started; one found already started abandoned: failed, with the text of
