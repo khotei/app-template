@@ -1,0 +1,64 @@
+diff --git a/scripts/llm-price/refresh-llm-price.command.ts b/scripts/llm-price/refresh-llm-price.command.ts
+index 8cf86144..2bb39749 100644
+--- a/scripts/llm-price/refresh-llm-price.command.ts
++++ b/scripts/llm-price/refresh-llm-price.command.ts
+@@ -3,11 +3,11 @@ import { Command } from 'effect/cli'
+ import { FetchHttpClient } from 'effect/http'
+ 
+ import type { LlmPrice } from '@app-template/application/usage/domain'
+-import { AppEnv } from '@app-template/kernel/config'
++import { AppEnv, appEnvFilePath } from '@app-template/kernel/config'
+ 
+-import { AppEnvMissingError, ScriptsAppEnv } from '#scripts/scripts-app-env'
++import { AppEnvMissingError } from '#scripts/scripts-app-env'
+ 
+-const readAppEnv = ConfigProvider.fromDotEnv({ path: ScriptsAppEnv.path }).pipe(
++const readAppEnv = ConfigProvider.fromDotEnv({ path: appEnvFilePath }).pipe(
+   Effect.catchReason('PlatformError', 'NotFound', () => Effect.fail(new AppEnvMissingError())),
+ )
+ 
+diff --git a/scripts/scripts-app-env.ts b/scripts/scripts-app-env.ts
+index e862e5dc..c6565a46 100644
+--- a/scripts/scripts-app-env.ts
++++ b/scripts/scripts-app-env.ts
+@@ -3,14 +3,8 @@ import { CliError } from 'effect/cli'
+ 
+ import { appEnvFilePath } from '@app-template/kernel/config'
+ 
+-/** The env file the stack writes for a tree's processes. */
+-export class ScriptsAppEnv {
+-  /** Its path from the root, where `make` runs the scripts. */
+-  static readonly path = appEnvFilePath
+-}
+-
+ export class AppEnvMissingError extends Data.TaggedError('AppEnvMissingError') {
+   override get [CliError.userMessage]() {
+-    return `No ${ScriptsAppEnv.path}, which make app-start writes in MODE=dev and MODE=local: run it first.`
++    return `No ${appEnvFilePath}, which make app-start writes in MODE=dev and MODE=local: run it first.`
+   }
+ }
+diff --git a/scripts/stage/stage.service.ts b/scripts/stage/stage.service.ts
+index 3dc8b3a9..f24fbde2 100644
+--- a/scripts/stage/stage.service.ts
++++ b/scripts/stage/stage.service.ts
+@@ -9,10 +9,9 @@ import {
+   type PlatformError,
+ } from 'effect'
+ 
+-import { AlchemyStage, type AppMode } from '@app-template/kernel/config'
++import { AlchemyStage, appEnvFilePath, type AppMode } from '@app-template/kernel/config'
+ import { ConfigFields } from '@app-template/packages/config'
+ 
+-import { ScriptsAppEnv } from '#scripts/scripts-app-env'
+ import { type ProgramError, ProgramService } from '#scripts/scripts-program.service'
+ import { AlchemyClient } from '#scripts/stage/alchemy.client'
+ import { type AlchemyCommand, StageCommand } from '#scripts/stage/stage-command'
+@@ -82,7 +81,7 @@ export class StageService extends Context.Service<
+      * it. Both removals go once no tree's state holds that row.
+      */
+     const removeAppEnv = fs
+-      .remove(ScriptsAppEnv.path)
++      .remove(appEnvFilePath)
+       .pipe(Effect.catchReason('PlatformError', 'NotFound', () => Effect.void))
+ 
+     const start = Effect.fn('StageService.start')(function* (stage: string, mode: AppMode) {

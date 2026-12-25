@@ -864,7 +864,7 @@ Left open by the lab, each with its place:
 - recorders hold their `Ref` outside a layer, so a shared `layer(…)` block would share calls
   (Effect's `ai-docs/src/09_testing/20_layer-tests.ts:16`) — `chat-assistant.test-fake.ts:23`
 - reads of a repository recorded in each file's own `Ref`; a shared read recorder waits on the
-  [D:ai] in L2 — `title-chat.use-case.test.ts:35`
+  [D:ai] in L2 — `title-chat.use-case.test.ts:39`
 
 ### From `ddd-structure`
 
@@ -902,7 +902,7 @@ row, the first three below.
   records it (Hunt of L1's piece 4, shown) — `kernel/llm/llm.client.ts:98-106`
   (`LlmClient.recordRequests`). Way out: record every failure after a 2xx.
 - A `compaction` answer (`BetaStopReason`), billed, dies in the meter with no row, as
-  `LlmUsage.outcome` lacks it (`application/supporting/usage/domain/llm-usage/llm-usage.model.ts:34-43`,
+  `LlmUsage.outcome` lacks it (`application/supporting/usage/domain/llm-usage/llm-usage.model.ts:35-44`,
   decoded at `services/user-llm-usage-meter.ts:42`). Way out:
   `Schema.decodeEffect` in place of `decodeUnknownEffect`, so tsc refuses an unknown stop reason
   (Design, shown).
@@ -990,7 +990,7 @@ Limits:
   line asked of L7, is L6's `UserLlmUsageCalculator.getCurrent`.
 - One usage check for chat: a facade `ensureWithinLimits` in usage that runs the user's spend and
   the global budget as one call, in place of the two `RunLimiter.ensureWithinLimits` makes today
-  (`application/core/chat/services/run-limiter.ts:37-39`; the
+  (`application/core/chat/services/run-limiter.ts:28-30`; the
   owner, 2026-12-16).
 - The limits changed at runtime without a deploy: a flag service (AWS AppConfig, LaunchDarkly,
   OpenFeature) or an own admin page, raised by the owner 2026-12-13. Research of 2026-12-13: when

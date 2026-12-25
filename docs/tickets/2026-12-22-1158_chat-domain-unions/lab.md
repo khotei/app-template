@@ -362,39 +362,40 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L11 | The acts of the domain in the form of part 307, the chat first as the reference: a policy checks and hands nothing back; an aggregate of the domain runs an act's policies and answers the values it makes, each a named variant of its model in place of a bare object of fields (`DraftMessage` allowed), or the policy's error; the names the review of parts 293 and 294 doubts. With it an audit of every place of the kind in the tree and in the Shapes of L4 to L10 (part 309); the other modules take the form in their own steps once the reference is settled · visible: its Shape's cases; `make check` | to settle at its Shape | build | in progress: built, merged (#168); its close open; its fix `L11.7` to `L11.15` (parts 408, 431 and 434) built, reviewed, merged (#178); one form of "newest first" (part 437), the clause dropped and the roadmap's item (parts 438 to 440) built as `L11.16` to `L11.18`, reviewed to `L11.20`, merged (#181); the read of `L11.9` goes in L14 (part 451) |
 | L12 | The modules `usage`, `user` and `identity` moved into the chat's folders (`infra/`, `use-cases/`, `controllers/`, `services/` with no `.service` suffix), L1's twin for three modules, behaviour kept and one class renamed, `LlmPriceRefresher` to `RefreshLlmPriceUseCase` (part 414); ordered by part 410, which strikes L4's Decision 11 and L6's Decision 12 · visible: `make check` green with the same count of cases; `git diff -M --stat` shows renames; a `git grep` of each old path finds nothing | build | in progress: built, reviewed, merged (#176); its close open |
 | L13 | The six instruction diffs the steps drew and never landed, applied as they are: the rules and `CLAUDE.md` lines say the design the code has (L11's, L4's and L6's) and L9's three; ordered by part 414, before L12, L9 and the fixes, whose own instruction lines are drawn over it · visible: `make doc-lint` and `make check` green; `make review-rules` on a repository and a domain file lists the new text | build | in progress: built, reviewed, merged (#174); its close and the question on the replays open |
-| L14 | What the lab built for cases that are very unlikely, taken out on the owner's word (part 445) after the audit of parts 442 and 443: the price refresh's guard on `updatedAt`, the re-checks of a worktree's removal, the ask's and the retry's record made twice, the poll's delete past a failed hide and the settings writer's interrupted write, and the cases and doc sentences that only stage or tell such a race; then, on part 451, a message read with its active Run (`L11.9`) and the interruptible limits' check too, every remove-candidate of the audit; its keeps, the trunk's own handling among them, stay · visible: `make check`; `git diff --stat` of the step against the audit's lines | minimal | build | in progress: built (`L14.8` to `L14.18`), reviewed to `L14.18`, its fixes `L14.20`; its PR into the lab's branch; its close open |
-| L15 | Values written out in several places given one shared name each, from the review of part 453 ([research/shared-values/inline-shared-values.md](research/shared-values/inline-shared-values.md)), on the owner's yes of part 455: the three limits of an ask as one type and one list of the contract; the path of the stack's env file and its advice; the e2e's wait; the destroying command's predicate of the worktree's tests; the queues' receive count; the Postgres version; the default mode; floci's endpoint; the limiters' doubles of the chat's tests; the test clock's start; and `SchemaField.insertOnly` for a column only the insert sets, with the sentence of `.claude/rules/data/models.md` that asks for the inline form; behaviour kept; after L14 · visible: `make check`; `git grep` of each value finds its one name | minimal | build | to do: its Shape after L14 is built |
-| L16 | The 20 departures of `usage`, `user` and `identity` from the chat that the audit of the three modules left standing ([research/base/README.md](research/base/README.md), "20 departures stand"), each decided at its Shape and built, on the owner's word of part 456 ("now"): the names, the docs, the tests' form and the two that break the template with no recorded reason; behaviour kept; in a tree of its own beside L14 · visible: `make check`; the audit's table, each row ended | minimal | build | in progress: at its Shape |
+| L14 | What the lab built for cases that are very unlikely, taken out on the owner's word (part 445) after the audit of parts 442 and 443: the price refresh's guard on `updatedAt`, the re-checks of a worktree's removal, the ask's and the retry's record made twice, the poll's delete past a failed hide and the settings writer's interrupted write, and the cases and doc sentences that only stage or tell such a race; then, on part 451, a message read with its active Run (`L11.9`) and the interruptible limits' check too, every remove-candidate of the audit; its keeps, the trunk's own handling among them, stay · visible: `make check`; `git diff --stat` of the step against the audit's lines | minimal | build | in progress: built (`L14.8` to `L14.18`), reviewed to `L14.18`, its fixes `L14.20`; merged into the lab's branch (#182); its close open |
+| L15 | Values written out in several places given one shared name each, from the review of part 453 ([research/shared-values/inline-shared-values.md](research/shared-values/inline-shared-values.md)), on the owner's yes of part 455: the three limits of an ask as one type and one list of the contract; the path of the stack's env file and its advice; the e2e's wait; the destroying command's predicate of the worktree's tests; the queues' receive count; the Postgres version; the default mode; floci's endpoint; the limiters' doubles of the chat's tests; the test clock's start; and `SchemaField.insertOnly` for a column only the insert sets, with the sentence of `.claude/rules/data/models.md` that asks for the inline form; behaviour kept; after L14 · visible: `make check`; `git grep` of each value finds its one name | minimal | build | in progress: built (`L15.4` to `L15.14`, his answers `L15.17` to `L15.19`, its last commit `L15.25` over L16), reviewed to `L15.25`, its fixes `L15.20` and `L15.26`; its PR into the lab's branch next |
+| L16 | The 20 departures of `usage`, `user` and `identity` from the chat that the audit of the three modules left standing ([research/base/README.md](research/base/README.md), "20 departures stand"), each decided at its Shape and built, on the owner's word of part 456 ("now"): the names, the docs, the tests' form and the two that break the template with no recorded reason; behaviour kept; in a tree of its own beside L14 · visible: `make check`; the audit's table, each row ended | minimal | build | in progress: built (`L16.1` to `L16.12`), reviewed to `L16.12`, its fixes `L16.13` and `L16.14`; merged into the lab's branch (#183); its close open |
+| L17 | The tests by level, its part that changes what is proven ([research/test-levels/plan.md](research/test-levels/plan.md), rows T2 and T3): the chat's integration cases entering at its use cases over Postgres (ask, reply, retry), and the system suite cut to what only the whole backend shows, with the cases the audit found missing; on the owner's word of part 463, after L15 and L16 are merged and green. Both renames (`__e2e__/`, `apps/e2e/api/`) stay a lab of its own after `main` · visible: `make check`, the case counts by level before and after | hard | build | planned: opens when L15 and L16 are merged |
+| L18 | The three Effect diagnostics the `bun-lint` lab left off ([roadmap › From `bun-lint`](../../knowledge/roadmap.md#from-bun-lint)): `missingConcurrencyOption` (46 places then, 19 outside tests), `unnecessaryEffectGen` (6) and `lazyEffect` (6), each a choice of form put to the owner, then the code brought to it and the diagnostic turned on in `tsconfig.base.json`; on the owner's yes of part 466, after the tests' step · visible: `make check` with the three on | hard | build | planned: opens after L17 |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: 2026-12-25, the owner present (parts 397 to 445). The lab's branch
-`refactor/chat-domain-unions` holds every step built so far, L10 the last (#179); draft
+Resume: 2026-12-25, the owner present (parts 397 to 466). The lab's branch
+`refactor/chat-domain-unions` holds every step built so far, L16 the last (#183); draft
 PR #173 into `main`, not to be merged until he says so; the worktree
 `chat-domain-unions-base` still holds `L8.11`'s tree. The lab's notes are written in this
-tree from `L14.1` on (`.claude/worktrees/chat-domain-unions-L14-rare-cases`,
-`refactor/chat-domain-unions-L14`, cut from the lab's branch with L10, a stage and ports
-of its own). Where it stands:
-1. **L14**, in this tree: every remove-candidate of the audit goes, the five groups
-   (parts 445 and 448) and, on part 451, a message read with its active Run (`L11.9`)
-   and the interruptible limits' check; built (`L14.8` to `L14.18`), reviewed, fixed
-   (`L14.20`); its PR into the lab's branch, then its close. What stays: every keep of
-   [research/rare-cases/](research/rare-cases/), the trunk's own handling among them.
-2. **`L11.16` to `L11.20`** are merged (#181) and merged forward into this tree.
-3. **L16**, the three modules' 20 departures of the audit
-   ([research/base/README.md](research/base/README.md)), on part 456 ("now"): in the tree
-   `.claude/worktrees/chat-domain-unions-L16-modules`, `refactor/chat-domain-unions-L16`,
-   cut from the lab's branch with #181; its Shape, a plan check, one `implementer`, a
-   review, a PR. Whichever of L14 and L16 merges second takes the lab's branch forward
-   first.
-4. **L15**, the shared values of part 455, after L14 is built: its Shape then.
-A4 of L14 (the dead git entry whose name a link takes) stays, on part 457: nothing of
-it is drawn or built.
+tree (`.claude/worktrees/chat-domain-unions-L15-shared-values`,
+`refactor/chat-domain-unions-L15`, a stage and ports of its own) until L15 merges; the
+next step's tree takes them then. Where it stands:
+1. **L15**, in this tree: built, reviewed and fixed, over the lab's branch with L16
+   (`L15.24`); its PR into the lab's branch and its merge are next.
+2. **L16** is merged (#183); **L14** is merged (#182); their closes are open with L10's.
+3. **L17**, the tests by level (the chat's integration cases at its use cases, the
+   system suite's trim), opens once L15 is merged, on part 463; its plan is
+   [research/test-levels/plan.md](research/test-levels/plan.md), rows T2 and T3. A new
+   tree and branch `refactor/chat-domain-unions-L17`, cut from the lab's branch.
+4. **L18**, the three Effect diagnostics the `bun-lint` lab left off, after L17 (part
+   466).
+5. Asked and not answered (part 465): whether the "ticket where the rules are made
+   stronger" is this lab's run on the rules
+   ([research/base/rules-carry-the-form.md](research/base/rules-carry-the-form.md), 126
+   gaps), to run as a step right after the tests'.
 At the close: the Intent's sentences of L10's Decision 7 as its review's I2 corrects
-them, PR #173's description, `Later`'s triage, the replays (part 437), the questions
-kept for him. Written at `L14.2`. Reread `.claude/skills/lab/SKILL.md` first, then
-`step.md`, `review.md` and `branches.md`, then this file: `## L14`, the Notes of `## L10`
-and `## L11`, Knowledge from part 397 and `Later`, whole; and `request.md` from part 397.
+them, PR #173's description, `Later`'s triage, the replays (part 437; L14 edits two
+rules, L15 one and a `CLAUDE.md` line, L16 one), the questions kept for him. Written at
+`L15.27`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`, `review.md` and
+`branches.md`, then this file: `## L15`, `## L16`, Knowledge from part 453 and `Later`,
+whole; and `request.md` from part 453.
 
 **Where L8's work runs since `L8.1`:** the worktree
 `.claude/worktrees/chat-domain-unions-L8-packages` of the main checkout, on
@@ -6939,6 +6940,456 @@ git grep -nE 'LlmPriceUpdateWhere|getRemovableAt|[nN]ewestFirst|inCreationOrder|
 - A7, A8, A10 under GNU Make 4, P3 and P4 without their handling: read, or the audit's runs.
 - Two refreshes at once in the new order.
 
+## L15 — One shared name for each value written out in several places
+
+Opened on the owner's yes of part 455, from the review he asked for in part 453
+([research/shared-values/inline-shared-values.md](research/shared-values/inline-shared-values.md)):
+eleven things, `SchemaField.insertOnly` and the edit of its rule among them. Behaviour is
+kept.
+
+### Notes
+
+- [N:ai] The Shape below is the second draft: a `shaper` drew the first over
+  `6dcd1a470b`, Rules and Design read it, a second reader judged each of 14 findings (11
+  confirmed, 3 refuted, none of a kind never deferred), and a `shaper` took the
+  confirmed ones in
+  ([research/l15/shared-values-plan-review.md](research/l15/shared-values-plan-review.md)).
+  Its diff is [research/l15/shared-values-v2.diff](research/l15/shared-values-v2.diff),
+  by commit under `research/l15/commits-v2/`, the other answers to its three questions
+  and the redraw of its last commit over L16 under `research/l15/options-v2/`.
+- [N:ai] The ids move by two, as `L15.2` and `L15.3` are notes rounds: the Shape's
+  `L15.2` to `L15.12` are built as `L15.4` to `L15.14`. Its `L15.13` (usage's fields
+  through `insertOnly`) is held until L16 is merged and this tree takes the lab's branch
+  forward, then built from `options-v2/commit-L15.13-after-L16.diff`, as L16 reorders the
+  fields of `LlmPrice` it edits.
+- [N:ai] Built now as drawn, the owner's answers not waited for (parts 414 and 455): the
+  three `[Q:ai]` of `Decisions:` are put to him, each answer one small change the Shape
+  names (the static named in `application/CLAUDE.md`; one text for the advice on the env
+  file; `ScriptsAppEnv` folded into `appEnvFilePath`).
+- [N:ai] An outside call by the second `shaper`, to be told to the owner: its first
+  Postgres probe, in its own copy, left the AWS endpoint unset, so
+  `kernel/data/__e2e__/file/file.repository.e2e.ts` called AWS S3 itself in two runs, a
+  `CreateBucket` for a random name with the fake credentials `test`/`test`, which AWS
+  refuses; nothing of the project and no real credential was in it (the `shaper`'s
+  report, read in the test's code, not seen on the wire). It then excluded the file and
+  pointed the endpoint at a dead local port.
+- [N:ai] Built by one `implementer` (`opus medium`) as `L15.4` to `L15.14` over
+  `d7600613e3`, 36 files outside the ticket, +370 -374, no deviation in the code; on
+  `L15.14` the main session's `make check`: exit 0, 598 unit and 156 e2e cases, link
+  check 0 errors; `openapi.json` and the web's client unchanged over the range. Its
+  commit `L15.11` also holds part 459 of `request.md`, the main session's lines its
+  script staged by mistake: accepted as it stands, said in the PR. Two facts of its
+  messages are wrong and corrected in the review's commit or the PR: `L15.4` counts
+  eleven inline fields in usage's models where there are twelve; `L15.12` says
+  `makeUnsafe(0)` is found in the clock's fixture alone, true of `DateTime.makeUnsafe(0)`
+  only.
+- [N:ai] The build's review is back and kept as
+  [research/l15/shared-values-build-review.md](research/l15/shared-values-build-review.md):
+  ten findings, ten confirmed, all small, none for the owner, none of a kind never
+  deferred; three pairs are one defect each. Decided: the doc of `caseTimeout` narrowed
+  to the five cases that take it (I2, R1, H1); `stubChatRead` in the two tests the Shape
+  missed (R3); `Arr.contains` in the two cases of `schema-field.test.ts` (R4);
+  `appEnvFilePath` in the map's row of `architecture.md` (I4, R5), with the fold of
+  `ScriptsAppEnv`; four facts of the build's messages corrected in the review's commit
+  (I1, I2, I3, R2, with the two known).
+- [N:ai] Reviewed to L15.20. The owner's answers and the review's fixes are built by the
+  same `implementer` as `L15.17` (the capital letter, part 461), `L15.18` (the static
+  named in `application/CLAUDE.md` and the rule's clause, part 460), `L15.19` (the class
+  `ScriptsAppEnv` folded, with the map's row) and `L15.20` (the review's fixes and the
+  corrected facts of four messages); a network error cut its run once, and it finished on
+  a second message. On `L15.20` the main session's `make check`: exit 0, 598 unit and 156
+  e2e cases, link check 0 errors. `.claude/rules/data/models.md` stands at its limit of
+  120 lines. Left: the Shape's last commit (usage's fields through `InsertOnly`), after
+  L16 merges; its drawn diff still spells `insertOnly`.
+- [N:ai] Reviewed to L15.25. L15's branch took the lab's branch with L16 (`L15.24`), and
+  the Shape's last commit is built over it as `L15.25` (usage's twelve fields through
+  `SchemaField.InsertOnly`; the merge and the commit each green under the
+  `implementer`'s `make check`, 600 unit and 156 e2e cases). A Rules pass (one
+  `reviewer`, `opus medium`, 225,049 tokens) read the five commits built after the
+  build review, `L15.17` to `L15.20` and `L15.25`: one finding, a roadmap citation
+  `L15.20` moved by four lines, fixed by the main session as `L15.26`; `L15.18` and
+  `L15.19` equal their option diffs but the capital. On `L15.25` the main session's
+  `make check`: exit 0, 600 unit and 156 e2e cases, link check 0 errors.
+
+### Shape
+
+Second draft, on the plan check's findings. Drawn at `6dcd1a470b` in a copy of its own; the whole is
+`shared-values-v2.diff` (38 files, +386 −387), a file a commit in `commits-v2/`. Values, routes, statuses,
+stored rows, queue settings, log lines, span names, `openapi.json` and the web's client stay as they are.
+The step's branch has moved since, to `8b54a0cddd`, by notes under `docs/tickets/` alone: the diff applies
+there too (`git apply --check`).
+
+**Changed from the first draft**, by the finding each answers:
+
+| finding | change | commit |
+|---|---|---|
+| R1, D1 | the chat's `domain/index.ts` exports `AskLimitError`; the contract's list closes with `satisfies` over it, so the type check refuses a class missing and a class too many | `L15.3` |
+| R2 | the roadmap's citation of `run-limiter.ts` is mended in the commit that moves the lines | `L15.3` |
+| R4 | no hunk; `ci.yml`'s copy of the Postgres version is under For Later, with its rule and its way out | none |
+| R5, R6 | `isDestructive` is a `Predicate.or`, called in a lambda at its eleven places | `L15.12` |
+| R7, D4 | the shared stub is `stubChatRead`, beside `stubMessageRead` | `L15.9` |
+| R8 | the limiters' doubles are `UsagesPassingTest`, `UsagesRefusingTest`, `BudgetsPassingTest`; the file-local one `BudgetsRefusingTest` | `L15.9` |
+| R9 | the note above `describe('apps/web')` is a `//` one | `L15.5` |
+| D3 | moved from For Later to Decision 4, a question, not built | none |
+
+Every finding is taken; none is refused.
+
+**Already there:** a name for part of three items. `appEnvFileName` (`kernel/config/app-env.ts:7`) names
+the file but not its path; `ScriptsAppEnv.path` (`scripts/scripts-app-env.ts:9`) names the path for the
+scripts alone; `AskLimitError` (`application/core/chat/controllers/user-chat-controller.ts:42`) is
+unexported. `epoch` (`packages/testing/clock.test-fixture.ts:4`) and Alchemy's `DEFAULT_LOCAL_ENDPOINT`
+stand whole and are only read. For the rest: none, searched by the `git grep` of each item below.
+
+**The review's places, found again.** L14 removed five of item 11's sixteen copies (eleven stand). Item 1
+has two more copies than the review counts, in `packages/schema/__tests__/schema-row-codec.test.ts:16`
+and `:42`: the rule binds that folder too, so both are drawn. Item 6 touches no test of `user`: its three
+places are one of the chat's e2e files and one of usage's.
+
+#### Decisions
+
+**1. The rule edit (his word, part 455), in `L15.2`.** `effect-model-variants`, `.claude/rules/data/models.md`:
+
+```diff
+-  - a field the insert alone sets: `CustomerId.pipe(Model.FieldExcept(['update', 'jsonUpdate']))`,
+-    written inline;
++  - a field the insert alone sets: `CustomerId.pipe(insertOnly)`, by one shared modifier,
++    `insertOnly = Model.FieldExcept(['update', 'jsonUpdate'])`, never by the call at the field;
+@@ the example
+-  customerId: CustomerId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
++  customerId: CustomerId.pipe(insertOnly), // the project's one shared modifier
+```
+
+The clause names `insertOnly`, not `SchemaField.insertOnly`: `rule-reads-whole-alone` (strict) lets a rule name no
+symbol of the project, and the block already writes `NeverFilled` for `SchemaField.Never`. Cost: the rule
+does not say where the modifier is; Decision 2 does.
+
+**2. `[Q:ai]` Name the static in `application/CLAUDE.md`?** Not built. The rule reads whole without it; without it
+an author finds the static only by a search.
+
+- (a) Yes: the line below, and in the same commit the rule's clause points at it, as its never-filled field
+  already does ("the never-filled field the project's instructions name", the same block). Touches
+  `application/CLAUDE.md` and the clause of Decision 1; adds `options-v2/option-application-claude-md.diff`
+  to `L15.2`. `make doc-lint` passes; the rule file then holds 120 lines, its limit.
+- (b) No: `L15.2` as drawn; nothing dangles.
+
+```diff
+ // application/CLAUDE.md:79
+ - A union of `Model.Class`es is tagged by `SchemaUnion.toTagged(<tag>)`, a column a variant never
+-  fills is `SchemaField.Never`; a new record's id and times are `SchemaModel.generateMinted`'s.
++  fills is `SchemaField.Never`, one the insert alone sets is piped through
++  `SchemaField.insertOnly`; a new record's id and times are `SchemaModel.generateMinted`'s.
+ // .claude/rules/data/models.md:69, over Decision 1's text
+-  - a field the insert alone sets: `CustomerId.pipe(insertOnly)`, by one shared modifier,
+-    `insertOnly = Model.FieldExcept(['update', 'jsonUpdate'])`, never by the call at the field;
++  - a field the insert alone sets: `CustomerId.pipe(insertOnly)`, by the one shared modifier the
++    project's instructions name, `insertOnly = Model.FieldExcept(['update', 'jsonUpdate'])`, never
++    by the call at the field;
+```
+
+Recommendation: (a).
+
+**3. `[Q:ai]` One text for the advice on the env file?** The step's brief asks for one text and also for no
+changed log line; the two texts differ today, so one text changes at least one of them.
+
+| who says it | today |
+|---|---|
+| `kernel/config/app-env.ts:84`, a log line | `no .alchemy/app.env loaded (make app-start writes it); reading the environment` |
+| `scripts/scripts-app-env.ts:14`, a command's error | `No .alchemy/app.env, which make app-start writes in MODE=dev and MODE=local: run it first.` |
+| `apps/web/vite.config.ts:33`, Vite's error | `…: the stack writes it to .alchemy/app.env; run make app-start MODE=local (or make app-start) on the tree's stage first` |
+
+- (a) The path alone gets one name, each text stays. Drawn. Part 455 was asked with "Поведение не
+  меняется", and the review's second reader says the three are not one fact: each speaks to its own reader.
+- (b) The kernel's and the scripts' share `appEnvFileAdvice = 'make app-start writes it in MODE=dev and
+  MODE=local'`; both texts change, with a case and two sentences of `docs/knowledge/tooling.md`. It mends
+  what the kernel's text leaves out, that `MODE=stack` writes no file. Drawn over the whole as
+  `options-v2/option-advice.diff` (4 files, +12 −8; types, lint, doc-lint and the 598 unit cases green).
+
+Recommendation: (a). A "yes" to (b) is one more commit after `L15.13`, `:bug: fix`, as a log line changes.
+
+**4. `[Q:ai]` Fold `ScriptsAppEnv` into `appEnvFilePath`?** Not built. After item 5 its one member,
+`ScriptsAppEnv.path` (`scripts/scripts-app-env.ts:9`), only repeats `appEnvFilePath`, so the path keeps two
+names. The accepted row K1 asked to read the export "in `ScriptsAppEnv.path`", so the fold goes past it, and
+`minimal-inside-each-unit` (strict) leaves a fold to the owner. The purpose the class holds, the file's name
+for the scripts with its doc, would live in `appEnvFilePath` and its doc.
+
+- (a) Fold: the class goes; its three readers read `appEnvFilePath`, and the file keeps `AppEnvMissingError`.
+  Touches `scripts/scripts-app-env.ts`, `scripts/stage/stage.service.ts`,
+  `scripts/llm-price/refresh-llm-price.command.ts` (+6 −13). Strikes `L15.5`'s hunk that rewrites the class, by
+  `options-v2/option-fold-scripts-app-env.diff` over `L15.5`, which is then 6 files, +33 −18.
+- (b) Keep: `L15.5` as drawn, one file of the scripts naming the path for the rest.
+
+```diff
+// scripts/scripts-app-env.ts
+-/** The env file the stack writes for a tree's processes. */
+-export class ScriptsAppEnv {
+-  /** Its path from the root, where `make` runs the scripts. */
+-  static readonly path = appEnvFilePath
+-}
+-
+-    return `No ${ScriptsAppEnv.path}, which make app-start writes in MODE=dev and MODE=local: run it first.`
++    return `No ${appEnvFilePath}, which make app-start writes in MODE=dev and MODE=local: run it first.`
+// scripts/stage/stage.service.ts:85
+-      .remove(ScriptsAppEnv.path)
++      .remove(appEnvFilePath)
+// scripts/llm-price/refresh-llm-price.command.ts:10
+-const readAppEnv = ConfigProvider.fromDotEnv({ path: ScriptsAppEnv.path }).pipe(
++const readAppEnv = ConfigProvider.fromDotEnv({ path: appEnvFilePath }).pipe(
+```
+
+Run over the whole: types, lint, doc-lint and the 598 unit cases green; over `L15.5`, `L15.6` to `L15.13` still
+apply. With Decision 3 (b) too, that commit is `options-v2/option-advice-over-the-fold.diff`, green the same way.
+Recommendation: (a), as the step is for one name each.
+
+**5. First of its kind, `SchemaField.insertOnly`.** A modifier held as a static; searched
+`git grep -nE "static readonly \w+ = Model\." -- application packages kernel`: none. Its group and place are
+`SchemaField.Never`'s (`packages/schema/schema-field.ts:11`).
+
+```ts
+export class SchemaField {
+  static readonly Never = …
+
+  /**
+   * The modifier of a column the insert alone sets, as a record's owner: every variant holds it but
+   * the row and the json of an update.
+   */
+  static readonly insertOnly = Model.FieldExcept(['update', 'jsonUpdate'])
+}
+```
+
+```diff
+// application/core/chat/domain/chat/chat.model.ts:48
+-  userId: UserId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
++  userId: UserId.pipe(SchemaField.insertOnly),
+```
+
+`FieldExcept(keys)` returns a generic function of the schema
+(`repos/effect/packages/effect/src/schema/VariantSchema.ts:454-458`), and the static keeps it generic.
+Compiled in the first draft's probe, not run again, each an identity of types: the piped field has the same type before and after,
+`VariantSchema.Field<{ insert, json, jsonCreate, select: typeof UserId }>`; a class's `fields.userId` is
+`typeof UserId`; `update.fields` has no `userId`.
+
+**6. First of its kind, `AskLimitError` in `domain/`, and the contract's list held to it.** A union of errors as
+a type; searched `git grep -nE "type \w+Error =" -- '*.ts' ':!repos'`: the controller's own, and
+`ChatAssistantError` (`application/core/chat/infra/adapters/chat-assistant.llm.ts:206`), read off its service. The
+list's `as const satisfies` is the form of `kernel/llm/llm-call.ts:18`.
+
+```ts
+// application/core/chat/domain/run-limit/run-limit.model.ts, after RunLimitReachedError
+/** An ask or a retry refused by any limit on one: the user's spend, the budget, the active Runs. */
+export type AskLimitError =
+  LlmUsageGlobalBudgetReachedError | LlmUsageLimitReachedError | RunLimitReachedError
+
+// application/core/chat/domain/index.ts:20
+export { type AskLimitError, RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
+
+// apps/rest-api/chat/chat.http.ts:27
+/** The refusals of the limits on an ask, which an ask and a retry answer alike. */
+const askLimitErrors = [
+  LlmUsageLimitReachedError,
+  LlmUsageGlobalBudgetReachedError,
+  RunLimitReachedError,
+] as const satisfies ReadonlyArray<Schema.Schema<AskLimitError>>
+```
+
+`one-source-per-fact` lets the reader's type check stand for a comparing test where it refuses every
+difference. Each was run: a class too many in the list (`RunActiveError`) fails at the list,
+`chat.http.ts:32`; a class dropped from the type fails at the list, `:30`, and in the limiter; each of the three
+dropped from the list fails at `apps/api/chat/chat.handler.ts:14` and `:64`.
+
+- `[N:ai] Assumed:` **where the type stands.** (a) `domain/run-limit/run-limit.model.ts`, declared; the
+  limiter, both use cases and the controller read it (5 files). (b) `services/run-limiter.ts`, read off the
+  service as `Effect.Error<ReturnType<RunLimiter['Service']['ensureWithinLimits']>>`, the neighbour's form
+  (4 files). Pick (a): the neighbour derives because a service may not import the kernel's error that it
+  names (its doc says so); here all three classes may be imported by `domain/`, the lowest folder every
+  reader reaches, `apps/rest-api` among them, and a declared union is one concept less. Departs from no rule.
+- `[N:ai] Assumed:` **the list stays in `apps/rest-api`**, as the Map's row says, "one type and one list of the
+  contract": an endpoint takes classes, which a type cannot serve, and the `satisfies` holds the two together.
+- `[N:ai] Assumed:` **the web's error text keeps its literal path** (`apps/web/vite.config.ts:33`), compared
+  with its source by a row of a test. The web declares no kernel. The other way, the constant moved down to
+  `packages/ui/config`, where `WebEnv` sits for the same reason, is what `one-source-per-fact`'s
+  Applicability asks of a reader below the source; not picked, as the step says `kernel/config` and
+  `packages/CLAUDE.md` admits there the web's settings alone. Cost: one copy more, caught by the row.
+- `[N:ai] Assumed:` **`chatsReading` and `idsOf` move with the limiters' doubles**, the first as `stubChatRead`.
+  The step names the limiters' alone; A14's second reader adds these two as the same rule's case, and the open
+  `Later` line on `limitsPassing` lists them. Left out, each stays written twice in the two files the commit
+  edits. `usagesPassing` moves too, as `UsagesPassingTest`: it stood once by name and twice inline.
+- `[N:ai] Assumed:` **the doubles take the test layers' names as they become shared** (`<Subject>Test`,
+  `layers-are-statics-of-their-service`), the file-local `BudgetsRefusingTest` with them, so its file reads one form.
+  `limitsPassing`, a record of two Layers and no Layer, keeps its name.
+- `[N:ai] Assumed:` **the journey's first e2e case takes `caseTimeout` too**, beside the delete's: it polls
+  twice, 15 s each, under vitest's 30 s, as the second reader of P1 says. Both cases may now take 60 s where
+  they had 30.
+- `[N:ai] Assumed:` **one case is added for `insertOnly`**, in the form of `Never`'s: a static naming
+  `'update'` alone passes the type check and every other case.
+- `[N:ai] Assumed:` **the Postgres version leaves the template's two comments**, so a bump edits one line.
+
+#### Examples
+
+Only where a test's proof changes; nothing else has an example.
+
+- Given `appEnvFileName` renamed, when the unit project runs, then `apps/{api,workers}`' and `apps/web`'s
+  `dev` scripts, the web's error and the Postgres MCP script are each named by a red case (seam:
+  `runtime/__tests__/common/`). Before, by the first draft's run, none of the five is seen (4 red, all literals
+  of the kernel's and the scripts' tests); after, run again, 9 red.
+- Given a model's column piped through `insertOnly`, then every variant holds it but `update` and
+  `jsonUpdate` (seam: `packages/schema/__tests__/schema-field.test.ts`). Red with either key dropped.
+
+#### The eleven items
+
+The rule that asks for one home is `one-source-per-fact` (strict: a value more than one place needs has one
+definition every other place reads) but in item 4, `test-support-lives-with-its-users` (form: what a second
+file needs moves once to the nearest shared support).
+
+| # | places at `6dcd1a470b` | the one name and its home | its neighbour |
+|---|---|---|---|
+| 1 | `chat.model.ts:48`; `message.model.ts:22`, `:33`; `run.model.ts:78`, `:83`, `:84`; `llm-price.model.ts:25`; `llm-usage.model.ts:21-24`, `:28`, `:33`, `:43-47`; tests `schema-row-codec.test.ts:16`, `:42` | `SchemaField.insertOnly`, `packages/schema/schema-field.ts` | `SchemaField.Never`, `schema-field.ts:11` |
+| 2 | `run-limiter.ts:24`; `ask-message.use-case.ts:41-47`; `retry-message.use-case.ts:34-41`; `user-chat-controller.ts:42-43`; `chat.http.ts:53-55`, `:68-70` | `AskLimitError`, `domain/run-limit/run-limit.model.ts`; `askLimitErrors`, unexported, `apps/rest-api/chat/chat.http.ts` | the type: Decision 6; the list: `chatPath`, `chat.http.ts:24`, and `activeRuns`, a spread `as const` list of `run.model.ts` |
+| 3 | `chat.queues.ts:12`, `:33` | `maxReceiveCount`, unexported, `application/core/chat/infra/queues/chat.queues.ts` | `replyDelivery`, `chat.queues.ts:12` |
+| 4 | `run-limiter.test.ts:17-36`; `ask-message.use-case.test.ts:36-66`; `retry-message.use-case.test.ts:35-65` | `limitReached`, `UsagesPassingTest`, `UsagesRefusingTest`, `BudgetsPassingTest`, `limitsPassing` in the new `__tests__/testing/chat-limiter.test-fake.ts`; `stubChatRead` in `chat-repository.test-fake.ts`; `idsOf` in `chat.test-util.ts` | `layerRefusingQueueTest`, `chat-queue.test-fake.ts:23`; `stubMessageRead`; `rowOf` |
+| 5 | code: `kernel/config/app-env.ts:84`, `scripts/scripts-app-env.ts:9`; copies that cannot import: `apps/{api,workers}/package.json:14`, `apps/web/package.json:10`, `apps/web/vite.config.ts:33`, `.misc/claude/postgres-mcp.sh:11`; test: `app-process.test.ts:19` | `appEnvFilePath`, exported, `kernel/config/app-env.ts` | `appEnvFileName`, `app-env.ts:7` |
+| 6 | `chat.repository.e2e.ts:27`; `llm-usage.repository.e2e.ts:94`, `:148` | `epoch`, `@app-template/packages/testing` | `message.repository.e2e.ts`, `DateTime.toDateUtc(epoch)` |
+| 7 | `apps/e2e/api/chat.e2e.ts:236`, `:283`, `:340`; lacking at the journey's first case (30) and the delete (343) | `caseTimeout`, unexported, `chat.e2e.ts` | `pollTimeout`, `chat.e2e.ts:18` |
+| 8 | `aurora-database.template.ts:115`, `:118`; prose `:73`, `:117` | `postgresVersion`, unexported, the same file | `masterUsername`, `aurora-database.template.ts:20` |
+| 9 | `config-stage.ts:28`, doc `:25`; `start-app.command.ts:19`, help text `:17` | `defaultAppMode`, exported, `kernel/config/config-stage.ts` | `AppMode`, `config-stage.ts:14`; an exported constant, `app-env.ts:7` |
+| 10 | `runtime/__tests__/testing/e2e/e2e.test-setup.ts:66` | Alchemy's `DEFAULT_LOCAL_ENDPOINT`, from `@alchemy.run/aws/AuthProvider` | `runtime/common/app-env.ts:12`, `:121` |
+| 11 | `remove-worktree.command.test.ts:184`, `:225`, `:256`, `:299`, `:403`, `:429`, `:452`, `:475`, `:496`, `:525`, `:544` | `isDestructive`, a `Predicate.or`, that file's constants | `buildReset`, the same file; the form: `isUnanswered`, `kernel/llm/llm.client.ts:65` |
+
+Each a `static readonly` or a top-level constant as `operations-grouped-by-meaning` places it: 3, 8 and 9
+are read by two classes, a top-level function or a second file, so top-level.
+
+Item 10 at the pin (`2.0.0-beta.88`): `repos/alchemy/packages/aws/src/Local/FlociConstants.ts:10`,
+re-exported at `AuthProvider.ts:61`; run, `http://localhost:4566`, equal to the string it replaces.
+
+**Why each test may read the shared name.** 1, the codec's fixtures: they build the model, and the
+expected rows are written by value (dropping `'update'` turns six cases red). 4 and 6: inputs of a case, no
+expected value taken from the code. 5: comparing a copy with its source is what those cases are for; the
+literals of `kernel/config/__tests__/app-env.test.ts:32`, `:37`, `reset.command.test.ts:43`,
+`start-app.command.test.ts:70` and `refresh-llm-price.command.test.ts:13` pin the path and stay. 7, 10, 11:
+a limit, an address and a filter, none an expected value. 9: `start-app.command.test.ts:49` pins `'dev'`
+and stays. 3: `packages/aws/queue/__tests__/testing/queue.test-fixture.ts:5` is a fixture of its own and stays.
+
+**Copies left.** `.github/workflows/ci.yml:69` (`postgres:18-alpine`), as the accepted row P4 says; nothing
+compares it, so it is under For Later. On purpose, `apps/api/__tests__/chat/chat.handler.test.ts:60`, a
+`limitReached` of another workspace's test, its own fixture.
+
+#### Rows
+
+To build, each as drawn in its commit's diff; signatures the step adds:
+
+```ts
+static readonly insertOnly: <S extends Schema.Top>(schema: S) => Field<{ insert; json; jsonCreate; select: S }>
+export type AskLimitError                      // chat's domain/run-limit/run-limit.model.ts, and its index
+const askLimitErrors = […] as const satisfies ReadonlyArray<Schema.Schema<AskLimitError>> // chat.http.ts
+const maxReceiveCount = 3                      // chat.queues.ts
+export const appEnvFilePath = `.alchemy/${appEnvFileName}`     // kernel/config/app-env.ts
+export const defaultAppMode = 'dev' satisfies AppMode          // kernel/config/config-stage.ts
+const postgresVersion = '18'                   // aurora-database.template.ts
+const caseTimeout = 60_000                     // apps/e2e/api/chat.e2e.ts
+const isDestructive: Predicate.Predicate<ReadonlyArray<string>> // remove-worktree.command.test.ts
+export const UsagesPassingTest, UsagesRefusingTest: Layer.Layer<UserLlmUsageLimiter>  // chat-limiter.test-fake.ts
+export const BudgetsPassingTest: Layer.Layer<LlmUsageGlobalBudgetLimiter>             // the same
+export const stubChatRead = (read: Chat) => { getOne }                                // chat-repository.test-fake.ts
+```
+
+By `behaviour-only-as-asked`: production code gains no behaviour. In tests, two e2e cases gain 30 s, without
+which a slow run ends in vitest's bare timeout before the second poll reports its own.
+
+#### Cases moved or changed
+
+| case | change | the claim it holds |
+|---|---|---|
+| `SchemaField.insertOnly › leaves its column out of the two variants of an update alone` | new | no update, row or json, sets a column of the insert |
+| `apps/web › loads in its dev script the settings file the stack writes` | new row | the web's `dev` script reads the file the stack writes |
+| `apps/web › names in its error the settings file the stack writes` | new row | the web's advice names that file |
+| `.misc/claude/postgres-mcp.sh › reads the database URL of the file the stack writes, by the key AppEnv declares` | renamed, one assertion more | the MCP script reads that file |
+| `AppProcess.buildCommand › gives <app> its dev script …`, two rows | the path from its source | the same, now red when the source moves |
+
+No case is removed. Unit project: 595 before, 598 after.
+
+#### Sentences the change makes false
+
+- `docs/knowledge/architecture.md:335`, the list of `packages/schema`'s names: gains `insertOnly` (`L15.2`).
+- `docs/knowledge/roadmap.md`, two `path:line` citations, each mended by the commit that moves its lines:
+  `:993`, of `run-limiter.ts` (`L15.3`), and `:905`, of `llm-usage.model.ts` (`L15.13`).
+- The doc of `replyDelivery` (its half sentence on three failures is the constant's doc now), of `APP_MODE`
+  and of the Aurora template, each in its item's commit.
+- No line of a `CLAUDE.md`: `application/CLAUDE.md:85`, "`maxReceiveCount` (3)", stays true.
+
+#### Commits
+
+**The ids move at the build.** They are drawn from `L15.2`, as asked, but `8b54a0cddd` has since taken
+`L15.2` ("(REVIEW) Keep the modules' Shape"): the first commit takes the first free id, the rest follow in
+this order. Each was applied in turn to a fresh copy and checked there: types, lint, doc-lint, `api-client-check`,
+`migration-check` and the unit project green.
+
+| commit | size |
+|---|---|
+| `:recycle: refactor(chat-domain-unions): L15.2 Name the insert-only field once` (item 1: the static, the rule, the chat's models, the tests) | 8 files, +52 −13 |
+| `:recycle: refactor(chat-domain-unions): L15.3 Name the limits of an ask once` (2, and the citation) | 8 files, +27 −62 |
+| `:recycle: refactor(chat-domain-unions): L15.4 Name the queues' receive count once` (3) | 1 file, +6 −4 |
+| `:recycle: refactor(chat-domain-unions): L15.5 Name the env file's path once` (5) | 4 files, +29 −7 |
+| `:recycle: refactor(chat-domain-unions): L15.6 Name the default mode of a stage once` (9) | 2 files, +9 −6 |
+| `:recycle: refactor(chat-domain-unions): L15.7 Name the cluster's Postgres version once` (8) | 1 file, +7 −4 |
+| `:white_check_mark: test(chat-domain-unions): L15.8 Read floci's endpoint from Alchemy` (10) | 1 file, +3 −6 |
+| `:white_check_mark: test(chat-domain-unions): L15.9 Share the doubles of an ask's limits` (4) | 7 files, +104 −126 |
+| `:white_check_mark: test(chat-domain-unions): L15.10 Read the clock's start from its fixture` (6) | 2 files, +4 −4 |
+| `:white_check_mark: test(chat-domain-unions): L15.11 Give each waiting e2e case one time` (7) | 1 file, +111 −97; +20 −6 but for indentation |
+| `:white_check_mark: test(chat-domain-unions): L15.12 Say once which command destroys` (11) | 1 file, +18 −45 |
+| `:recycle: refactor(chat-domain-unions): L15.13 Pipe usage's fields through insertOnly` (1: usage's models, and their citation) | 3 files, +16 −13 |
+
+An answer changes one commit: Decision 2 (a) adds to `L15.2`; Decision 4 (a) strikes a hunk of `L15.5`; Decision
+3 (b) adds a commit at the end.
+
+**Where it meets L16** (its `commits-v2/`, 1 to 9 and the one after L14, all tried).
+
+- L16 first: `L15.2` to `L15.12` merge clean (each cherry-picked over L16). As a bare patch `L15.3` misses one
+  hunk, the roadmap's citation at `:993`, as `L16.9` removes the line below it: it needs git's three-way merge
+  (`git apply --3way`, or a cherry-pick). `L15.13` alone conflicts, in `llm-price.model.ts`;
+  `options-v2/commit-L15.13-after-L16.diff` is its redraw, the two steps together green (types, lint, doc-lint,
+  `api-client-check`, 600 unit cases).
+- L15 first: L16's commits 2, 7 and 9 do not apply as patches. The first order costs less.
+
+#### Visible check
+
+`make check`, then, at the root, each finding the value written once in code:
+
+```sh
+git grep -n "FieldExcept(\['update'" -- '*.ts' ':!repos'                        # schema-field.ts
+git grep -nE "^const askLimitErrors|^export type AskLimitError" -- '*.ts' ':!repos'   # the type, the list
+git grep -nE "maxReceiveCount(:| =) 3" -- application                           # chat.queues.ts, once
+git grep -nE "const (limitReached|Usages(Pass|Refus)ingTest|BudgetsPassingTest|limitsPassing|stubChatRead|idsOf) " -- application  # each once
+git grep -nF '.alchemy/${' -- '*.ts' ':!repos' ':!docs'                         # app-env.ts
+git grep -n "DateTime.makeUnsafe(0)" -- '*.ts' ':!repos'                        # clock.test-fixture.ts
+git grep -n "60_000" -- apps/e2e                                                # caseTimeout
+git grep -nE "'18'|aurora-postgresql18" -- runtime                              # postgresVersion
+git grep -nE "'dev' as const|defaultAppMode =" -- kernel scripts                # config-stage.ts
+git grep -n "DEFAULT_FLOCI_PORT" -- runtime                                     # none
+git grep -n "contains(argv, 'make')" -- scripts                                 # isDestructive
+```
+
+#### For Later
+
+- `.github/workflows/ci.yml:69`: `postgres:18-alpine` is a copy of `postgresVersion`
+  (`runtime/templates/aurora-database.template.ts`) nothing compares; the rule `one-source-per-fact`. Older than the
+  step; a drift only pulls the wrong image early. Way out: that CI step reads the version out of the template by
+  `grep -o`, as it reads floci's image out of `Floci.ts` in the same step.
+- `scripts/__tests__/worktree/create-worktree.command.test.ts`: `(argv) => Arr.contains(argv, '-m')`, eleven
+  times, item 11's twin in the file beside; not in the review.
+- `kernel/config/config-stage.ts`: no case holds the default of a bare `alchemy` command (searched
+  `git grep -n APP_MODE -- kernel/config/__tests__ runtime/__tests__`: none).
+
+Unverified:
+
+- No e2e run: `apps/e2e/api/chat.e2e.ts` and `runtime/__tests__/testing/e2e/e2e.test-setup.ts` passed the type
+  check and the lint, and the setup's new constant was printed; neither ran, as both need floci and a stage.
+- `kernel/data/__e2e__/file/file.repository.e2e.ts` has no result, as it needs floci's S3; the step does not touch it.
+  The other Postgres cases of `application/` and `kernel/data` (14 files): 117 passed before, 117 after.
+- The deploy of the Aurora template: that `aurora-postgresql${postgresVersion}` gives the string it replaces
+  is read, not deployed.
+- `make check` as one command, `make sh-lint` and `make link-check` were not run; no shell script changes.
+- Whether an agent writes the static because of the new rule line: no replay
+  (`toolkit-replays-on-the-owners-word`).
+
 ## L16 — The three modules' 20 departures from the chat
 
 Opened on the owner's word of part 456, from the audit of the three modules kept in
@@ -6950,6 +7401,382 @@ decided, 20 standing), which he asked for in part 400 ("в остальных а
 
 - [N:ai] The audit's paths are older than L12: each of the 20 is found again in the tree
   as it stands before it is drawn.
+- [N:ai] The Shape below is the second draft: a `shaper` drew the first over
+  `5f3586821e`, Intent, Rules and Design read it, a second reader judged each of 26
+  findings (20 confirmed, 6 refuted, none of a kind never deferred), and a `shaper`
+  took the confirmed ones in
+  ([research/l16/modules-plan-review.md](research/l16/modules-plan-review.md)). Its diff
+  is [research/l16/modules-v2.diff](research/l16/modules-v2.diff), by commit under
+  `research/l16/commits-v2/`, the other answers to its three questions under
+  `research/l16/commits-v2/alternatives/`.
+- [N:ai] The tree of L16 is fast-forwarded to the lab's branch with L14 (`6dcd1a470b`)
+  before its build, so the commit the Shape keeps "after L14"
+  (`commits-v2/commit-refresh-test-layer.diff`) is built with the rest, as `L16.9`, and
+  the budget's commit, the Shape's `L16.9`, takes `L16.10` on the owner's answer to
+  Decision 3.
+- [N:ai] Built now, the owner's answers not waited for (part 414, "run it"; part 456,
+  "now"): the Shape's `L16.1` to `L16.8` and the refresh's test layer, none of which a
+  question of `Decisions:` changes but one doc hunk of `L16.7` (Decision 1, (a), the
+  form the code has today). Held for his answers: the budget's value (Decision 3), the
+  stated return types with the edit of `composed-function-states-its-type` (Decision
+  2), the line of `unit-closes-over-its-own-dependencies` or the client left open
+  (Decision 1). `L16.8`, an `Assumed:` line (the user's id off two spans), is put to
+  him beside them and reverted on his no.
+- [N:ai] Built by one `implementer` (`opus medium`) as `L16.1` to `L16.9` over
+  `6dcd1a470b`, 34 files, +221 -200, no deviation from the drawn diffs, each commit green
+  by its own `make check`; on `L16.9` the main session's `make check`: exit 0, 595 unit
+  and 156 e2e cases, link check 0 errors. Its review waits for the owner's answers to
+  the Shape's three questions and its last commits, and reads the step whole once.
+- [N:ai] The owner answered the Shape's questions (part 460) and the same `implementer`
+  built the rest: `L16.10` (the budget's own value, option (a)), `L16.11` (the price
+  page's client left open, his B: usage's entry exports it and the script provides it; no
+  rule line added; one hunk more than drawn, the import table of `architecture.md`) and
+  `L16.12` (usage's seven statics state their type, with the edit of
+  `composed-function-states-its-type`). `make llm-prices` was run by nobody: the tree has
+  no settings file of a started stage and the command reads an outside page.
+- [N:ai] Reviewed to L16.13. The build's review, kept as
+  [research/l16/modules-build-review.md](research/l16/modules-build-review.md): eight
+  findings, four confirmed, four refuted, none of a kind never deferred; Hunt found none
+  and ran the command's own text over stubs at both ends of the range with the same
+  result, so `L16.11`'s wiring is seen by a run, the real database and page aside.
+  Decided: R1 and D2, one defect, fixed as `L16.13` (four statics of `scripts/worktree/`
+  the widened rule now binds state their type; the `implementer`'s search found no other,
+  reading a rule group as one that holds business rules, which leaves
+  `ChatAssistantPrompt.buildSummaryRequest` and the tools' statics inferred); D5 to
+  `Later`; D1, a name for what `LlmPriceChanges.diff` answers, put to the owner. On
+  `L16.13` the main session's `make check`: exit 0, 597 unit and 156 e2e cases, link
+  check 0 errors.
+- [N:ai] D1 is built on the owner's "OK" (part 466) as `L16.14`: `LlmPriceDiff`, declared
+  above `LlmPriceChanges` and exported from no entry, as nothing else names it. On
+  `L16.14` the main session's `make check`: exit 0, 597 unit and 156 e2e cases, link
+  check 0 errors.
+
+### Shape
+
+Second draft, by a `shaper`, over `5f3586821e`, revised on the plan check's findings. Files, under
+`the session's scratch folder`: the whole as `modules-v2.diff` (42 files,
++275 −209), by commit under `commits-v2/`, the commit that waits for L14 as
+`commits-v2/commit-L16.10-after-L14.diff` (2 files, +26 −23), the other answers to the questions
+under `commits-v2/alternatives/`. All rows are still to build. Paths: `usage/` is
+`application/supporting/usage/`, `user/` and `identity/` are under `application/generic/`, `chat/`
+is `application/core/chat/`; lines as at `5f3586821e`.
+
+**Goal.** Each of the 20 standing departures ends: 14 built, 1 (`names-11`) built in its docs and
+left in its field, 4 left with the reason where its reader is, 1 (`usage-11`) asked, its code drawn
+apart. Behaviour is kept.
+
+**Already there:** none of the 20 is ended whole. L12 (`L12.1` to `L12.3`) moved every path of the
+audit and ended half of `names-04`: the budget's setting now sits in `infra/settings/`, as the
+chat's does.
+
+**Decisions:**
+
+*Rules the step departs from, or would change:*
+
+1. `[Q:ai]` **`usage-03`: may a use case close over its module's own client?**
+   `RefreshLlmPriceUseCase.layer` provides `LlmPricePageClient.layer`, while
+   `unit-closes-over-its-own-dependencies` (form) keeps "a client" open in every construction. The
+   notes record this as an open question, not as a settled reason (the roadmap's item, "the rule's
+   Applicability names a client of ours with no settings, or the use case leaves it open"). In L4's
+   review the main session once chose the other end, the client left open and the script providing
+   it (`lab.md:1273-1275`); it was never built. The reason for (a) is this draft's own: the client
+   takes no setting and has one implementation, so opening it only moves a line into the script.
+   `scripts/stage/stage.service.ts:119-121` closes its own `AlchemyClient.layer` the same way.
+   - (a) closed, as today. The step says so on `layer` (a hunk of `L16.7`); the rule gains the line
+     below, and the roadmap's item goes with the rule's commit. Touches the rule, the roadmap, one
+     doc.
+   - (b) open: `usage`'s entry exports the client and the script provides it. That is
+     `alternatives/decision-1-client-left-open.diff`, a commit added after `L16.9` (4 files, +4
+     −10); it takes the doc and the roadmap's item back out.
+
+   My recommendation: (a). The line names an adapter of the module's own, so it does not catch
+   `DatabaseClient` (`kernel/data/database.client.ts:40`), which the repositories leave open. The
+   step itself edits no rule.
+
+   ```diff
+   // .claude/rules/principles/services.md:42-44 (91 lines after)
+     - What no unit builds for itself (an implementation the process picks, a platform service, a
+       client, a per-stage setting) stays open in every construction over it; the composition root
+   -   provides it.
+   +   provides it. An adapter a module declares for a unit of its own, with no setting and one
+   +   implementation, is closed over by that unit, the shared or platform client under it left open.
+   ```
+
+2. `[Q:ai]` **`usage-11`: do usage's seven inferred statics state their return type?** Two texts
+   pull apart. The Applicability of `composed-function-states-its-type` (form) keeps "a helper used
+   inside its own module" inferred, and none of the seven leaves the module. But all 19 functions
+   the chat's rule groups write out state theirs, `ChatContextFactory.createChatContext`, internal
+   to its module, included; the chat's inferred ones are two text helpers of a `.util` file and two
+   aliases of a library's predicate. Usage states 3 of its 10.
+   - (a) stated: `alternatives/decision-2-return-types.diff`, a commit added after `L16.9` (5 files,
+     +10 −7), and the rule edited as below.
+   - (b) left: nothing is built, and `Later` gains the line at the end of this Shape, which names
+     the pull.
+
+   My recommendation: (a), as the chat is the template and the rule's text is what departs from it.
+   The step holds none of it until your yes.
+
+   ```diff
+   // .claude/rules/principles/functions.md:50-55
+   - - **Subject:** the type of a function, or of a service's method, that another module composes.
+   + - **Subject:** the type of a function, or of a service's method, that another module composes, and
+   +   of a function a rule group writes out.
+     …
+   - - **Applicability:** a helper used inside its own module stays inferred, and so does a function
+   -   whose type another API checks where it is registered.
+   + - **Applicability:** any other helper used inside its own module stays inferred, and so does a
+   +   function whose type another API checks where it is registered.
+   ```
+
+*Data-model rows:*
+
+3. `[Q:ai]` **`names-04`: what does the budget's model file hold?** Today
+   `llm-usage-global-budget.model.ts` holds a refusal and no value, as the budget is typed by the
+   user's `LlmUsageLimit`.
+   - (a) a value of its own, `LlmUsageBudget`, with its refusal, in
+     `llm-usage-budget/llm-usage-budget.model.ts`; the setting keeps its name
+     `LlmUsageGlobalBudget`. This is `L16.9`, 13 files.
+   - (b) the refusal moved into `llm-usage-limit.model.ts`, beside the value that types the budget,
+     the folder dropped: `alternatives/decision-3b-refusal-beside-limit.diff` in place of `L16.9` (7
+     files, +22 −19).
+   - (c) as (a), but the value is `LlmUsageGlobalBudget`, so value and refusal share a stem as the
+     chat's do, and the setting is renamed, drawn as `GlobalLlmUsageBudget`:
+     `alternatives/decision-3c-value-global-setting-renamed.diff` after `L16.9` (15 files, +48 −44;
+     `apps/api`, the e2e's stand and `.env.example`'s comment too).
+   - (d) the refusal moved beside `LlmUsageGlobalBudgetTerm`, no value of its own:
+     `alternatives/decision-3d-refusal-beside-term.diff` in place of `L16.9` (7 files, +20 −19).
+
+   My recommendation: (a). It has the chat's place and kind: a value with its refusal in one model
+   file, a setting over the value. It differs from the chat in one name: `RunLimit` pairs with
+   `RunLimitReachedError`, while `LlmUsageBudget` pairs with `LlmUsageGlobalBudgetReachedError`,
+   which keeps `Global` because its name is its tag on the wire. (a) and (c) alone meet a strict
+   clause of `invariant-lives-in-the-schema` (a brand "where two values of one primitive could be
+   mixed"): a limit handed as a budget compiles today and is refused after (TS2322, seen on a
+   probe). They also end the roadmap's item of 2026-12-16, "The global budget's own brand". The name
+   is a new word of the domain, so it is yours. The commit is the last of the nine, so a no strikes
+   it alone; (b) and (d) take its place.
+
+*Assumed, open:*
+
+- `[N:ai] Assumed:` **`usage-15`: does the user's id go from two spans?** (a) dropped from
+  `UserLlmUsageCalculator.getCurrent` and `UserLlmUsageLimiter.ensureBelowLimit`; (b) added in every
+  service that takes a user; (c) left, with a comment. Pick: (a), commit `L16.8`, which can be
+  struck alone. No other unit of `application/` does it, and `docs/knowledge/observability.md` says
+  "No module, service or repository holds telemetry code" and "No exporter is wired, so the spans
+  reach no backend". The cost: once an exporter is wired, these two spans do not carry the user's
+  id. No span name changes.
+- `[N:ai] Assumed:` **`user-credential-interface`: a schema or the type?** (a) `UserCredential`
+  stays an interface, its reason in its doc; (b) `Schema.Struct` with a same-named type, as
+  `RunFailure` (`chat/domain/run/run.model.ts:12`), 1 file. Pick: (a). No path decodes a credential,
+  its hash has a branded schema, and the Applicability of `invariant-lives-in-the-schema` lets a
+  literal the code alone writes be a type.
+- `[N:ai] Assumed:` **`names-03`, `identity-folder-of-user-secret`: does `UserSecret` move now, or
+  after the open questions on it?** (a) now: `domain/identity-claims/` and `domain/user-secret/`;
+  (b) wait for the fold of `UserSecretBytes`, after which only a type and a byte count remain. Pick:
+  (a). `names-03` names the file and its folder for `IdentityClaims`, and `UserSecret` with its byte
+  count does not belong in a folder named for that model (`files-sit-with-what-changes-with-them`),
+  whatever the fold's answer. Nothing outside the module imports a moved file.
+- `[N:ai] Assumed:` **`usage-12`, `names-02`: whose form for a test's layer?** (a)
+  `layer<Unit>Test`, the rule's and the chat's, in the three modules; (b) `<unit>Over`, written into
+  the rule. Pick: (a). It renames two functions L6's Shape named (`registerUserUseCaseOver`,
+  `identityAuthenticatorOver`).
+- `[N:ai] Assumed:` **`usage-13`: which tests get a function per operation?** (a) the two limiters,
+  whose neighbour is the chat's limiter, now, and the refresh after L14, whose neighbours are the
+  chat's `ask`, `reply` and `retry`; (b) every test of the three modules. Pick: (a). The
+  calculators' tests have one case each, and the chat's reader, summariser, title and controller
+  tests call inline too. The rest stays the roadmap's item on the test-file layout.
+- `[N:ai] Assumed:` **`user-fixture-not-at-epoch`: `epoch` or the literal?** (a) the literal stays
+  and the doc says why; (b) `epoch`. Pick: (a), shown by a run: with `users.created_at` cut to whole
+  seconds, 4 of the 9 cases of `user.repository.e2e.ts` fail with the literal and none with `epoch`.
+- `[N:ai] Assumed:` **`usage-17`: does `/testing` export every support file?** (a) the meter's fake
+  alone; (b) all, as the chat's. Pick: (a). `module-publishes-a-small-surface` lets an entry gain a
+  name only when a reader takes it, and no other part imports the rest. The rule is the reason's
+  home, so no comment repeats it.
+- `[N:ai] Assumed:` **`names-11`: is the field `calls` renamed?** (a) the docs say "request", the
+  field stays, its doc says why; (b) `requests` on the wire too. Pick: (a), as (b) changes `GET
+  /usage`, a served contract.
+
+*First of its kind:* none.
+
+**Examples**
+
+Only three departures change what code accepts or how a test proves it. The rest are renames, moves
+or docs and need none.
+
+- `names-04`. Seam `LlmUsageBudgetFromUsd`. Given `GLOBAL_BUDGET_PER_DAY_USD` of `0.000000001`, When
+  it is decoded, Then one nanousd; given `0`, Then `Expected a value greater than 0`; both as today.
+  Seam `make typecheck`. Given an `LlmUsageLimit` handed as `budget` to
+  `LlmUsageTotalsPolicy.ensureBelowBudget`, Then it is refused; today it compiles.
+- `usage-01`. Seam `UserLlmUsageState.build`. Given an `LlmUsageTotals` of $0.0632, its
+  `LlmUsagePeriod` and a limit of $0.05, Then a `UserLlmUsage` that spent $0.05 and holds the two
+  values it was handed.
+- `usage-14`. Seam `UserLlmUsageCalculator.getCurrent`. Given a recorder of the repository's sum,
+  When the user's usage is read, Then the recorder kept one where: the user, from the period's start
+  to its end.
+
+**The 20**
+
+| Id | Stands now | End | Neighbour in the chat | Rule |
+|---|---|---|---|---|
+| `usage-01` | `usage/domain/user-llm-usage/user-llm-usage-state.ts:17-34` | built, `L16.1`: takes `LlmUsageTotals` and `LlmUsagePeriod` whole, rebuilds neither. `UserLlmUsage` holds both as classes, so a pick would have to be rebuilt | `RunFactory.moveToCompleted`, `chat/domain/run/run-factory.ts:48` (a whole `StartedRun`); `ChatContextCutter.cutIfDue`, `chat/domain/chat-context/chat-context-cutter.ts:81` (whole `Message`s) | `parameters-readable-at-the-call`, `business-rule-is-pure` (a pick where it serves) |
+| `names-01` | `usage/domain/llm-usage-totals/llm-usage-totals.model.ts:15` | built, `L16.1`: `LlmUsageTotalsFields` deleted | `chat/controllers/user-chat-controller.ts:27` (`UserChatFields`, a new record's input) | `minimal-inside-each-unit` (dead code) |
+| `usage-16` | `usage/domain/llm-price/llm-price.model.ts:18-29` | built, `L16.2`: the spread first, then its own keys | `chat/domain/run/run.model.ts:108` | none; layout |
+| `names-03` | `identity/domain/identity/identity.model.ts:9` | built, `L16.3`: `identity-claims/identity-claims.model.ts` | `chat/domain/chat-context/chat-context.model.ts:9` | `files-sit-with-what-changes-with-them` |
+| `identity-folder-of-user-secret` | `identity/domain/identity/identity.model.ts:20-22`, `user-secret-bytes.ts:5` | built, `L16.3`: `user-secret/` holds the model and its group | `chat/domain/run-limit/` | the same |
+| `usage-12`, `names-02` | eight `<unit>Over` functions in three modules, and two of the refresh | built, `L16.4`; the refresh's two in `L16.10`, after L14 | `chat/__tests__/services/run-limiter.test.ts:46` | `layers-are-statics-of-their-service` |
+| `usage-13` | `usage/__tests__/services/llm-usage-global-budget-limiter.test.ts`, `user-llm-usage-limiter.test.ts`, the refresh's test | built, `L16.5`: `ensureBelowBudget`, `ensureBelowLimit`; `refresh` in `L16.10`, after L14 | `chat/__tests__/services/run-limiter.test.ts:66`, `use-cases/ask-message.use-case.test.ts:70` | `test-support-lives-with-its-users` |
+| `usage-14` | the sum's recorder in two service tests; the price in `llm-usage-cost.test.ts` and `llm-usage-pricing.test.ts`; one dollar in `llm-usage-totals-policy.test.ts:14` beside the shared `oneUsd` | built, `L16.5`: `recordLlmUsageSums`, `tokenPrices` and `oneUsd` from the shared support; `L16.9` adds `oneUsdBudget` there, once for its two tests | `chat/__tests__/testing/chat-repository.test-fake.ts:98` | the same |
+| `user-e2e-repository-noun` | `user/__e2e__/infra/data/user.repository.e2e.ts:45` and eight more, `use-cases/register-user.use-case.e2e.ts:32` | built, `L16.6`: `users`, the table imported as `userTable` | `chat/__e2e__/infra/data/message.repository.e2e.ts:9-10` | `one-concept-one-form` |
+| `user-model-no-doc` | `user/domain/user/user.model.ts:6` | built, `L16.7`: one sentence, not an account | `chat/domain/chat/chat.model.ts:32` | `comment-says-why` |
+| `identity-authenticator-no-class-doc` | `identity/services/identity-authenticator.ts:16` | built, `L16.7`: one sentence on the class | `chat/services/chat-context-reader.ts:23` | the same |
+| `names-11` | `usage/domain/llm-usage/llm-usage.model.ts:16-18`, `llm-usage-cost.ts:6`, `:20`; the field `calls` | docs built, `L16.7`; the field left: `GET /usage` serves it, said on the field | `activeCount`, `chat/services/run-limiter.ts:46` | the glossary's **Usage** |
+| `usage-15` | `usage/services/user-llm-usage-calculator.ts:24`, `user-llm-usage-limiter.ts:28` | built, `L16.8`: both lines dropped | `chat/services/run-limiter.ts:34` | none; `one-concept-one-form` |
+| `names-04` | `usage/domain/llm-usage-global-budget/llm-usage-global-budget.model.ts:4` | built, `L16.9`: `LlmUsageBudget` with its refusal (Decision 3) | `chat/domain/run-limit/run-limit.model.ts:6-10`, `chat/infra/settings/user-run-limit.ts:8` | `invariant-lives-in-the-schema`, `files-sit-with-what-changes-with-them` |
+| `usage-03` | `usage/use-cases/refresh-llm-price.use-case.ts:67` | left, the reason on `layer`, `L16.7` (Decision 1) | none in the chat; `scripts/stage/stage.service.ts:119-121` | `unit-closes-over-its-own-dependencies` |
+| `usage-11` | seven of usage's ten: `llm-price-changes.ts:21`, `llm-usage-cost.ts:8`, `:24`, `llm-usage-period-state.ts:10`, `:17`, `llm-usage-global-budget-term-state.ts:8`, `user-llm-usage-state.ts:17` | asked (Decision 2): stated by the commit drawn apart, or left by the rule's Applicability with a `Later` line | all 19 the chat's rule groups write out state theirs, `chat/domain/run/run-factory.ts:44` for one; inferred: `message.util.ts:16`, `:23`, `run-policy.ts:6`, `:9` | `composed-function-states-its-type` |
+| `usage-17` | `usage/__tests__/testing/index.ts:1` | left; the reason is the rule's, named in `L16.7`'s message | `chat/__tests__/testing/index.ts:1-6` | `module-publishes-a-small-surface` |
+| `user-credential-interface` | `user/domain/user/user.model.ts:18` | left, the reason in its doc, `L16.7` | `chat/domain/run/run.model.ts:12` | `invariant-lives-in-the-schema` |
+| `user-fixture-not-at-epoch` | `user/__tests__/testing/user.test-fixture.ts:8` | left, the reason in its doc, `L16.7` | `chat/__e2e__/infra/data/run.repository.e2e.ts:36`, dated the same way | `comment-says-why` |
+
+**Signatures and names that change**
+
+```ts
+// usage/domain/user-llm-usage/user-llm-usage-state.ts; one caller, UserLlmUsageCalculator.getCurrent
+static readonly build = (
+  totals: LlmUsageTotals,
+  { period, limit }: { readonly period: LlmUsagePeriod; readonly limit: Option.Option<LlmUsageLimit> },
+) => new UserLlmUsage({ … })
+
+// usage/domain/llm-usage-budget/llm-usage-budget.model.ts, as llm-usage-limit.model.ts:6-12
+/** The most all users' spend together may reach in a term before an ask is refused, in billionths of a dollar. */
+export const LlmUsageBudget = Nanousd.check(Schema.isGreaterThan(0)).pipe(Schema.brand('LlmUsageBudget'))
+export const LlmUsageBudgetFromUsd = NanousdFromUsd.pipe(Schema.decodeTo(LlmUsageBudget))
+export class LlmUsageGlobalBudgetReachedError // moved, its body unchanged
+
+// usage/domain/llm-usage-limit/llm-usage-limit.model.ts:5, one user's limit alone after L16.9
+/** The most a user's spend may reach in a period before an ask is refused, in billionths of a dollar. */
+
+// usage/__tests__/testing/llm-usage-repository.test-fake.ts, llm-usage.test-fixture.ts
+export function recordLlmUsageSums(found: LlmUsageTotals): { mock: { sum }, sums }
+export const oneUsdBudget = LlmUsageBudget.make(1_000_000_000)
+```
+
+| Old | New | Readers |
+|---|---|---|
+| `LlmUsageTotalsFields` | none | `user-llm-usage-state.ts` alone |
+| `LlmUsageLimit` as the budget's type | `LlmUsageBudget` | `LlmUsageTotalsPolicy.ensureBelowBudget`, `LlmUsageGlobalBudget`, their two tests |
+| `#usage/domain/llm-usage-global-budget/…` | `#usage/domain/llm-usage-budget/…` | `domain/index.ts`, the policy, the limiter, two tests |
+| `#identity/domain/identity/…` | `#identity/domain/identity-claims/…`, `#identity/domain/user-secret/…` | `domain/index.ts`, the authenticator, its test, `user-secret-bytes.ts` |
+| `<unit>Over` | `layer<Unit>Test`: `layerIdentityAuthenticatorTest`, `layerRegisterUserUseCaseTest`, `layerLlmPricePageClientTest`, `layerLlmUsageGlobalBudgetLimiterTest`, `layerLlmUsagePeriodCalculatorTest`, `layerUserLlmUsageCalculatorTest`, `layerUserLlmUsageLimiterTest`, `layerUserLlmUsageMeterTest`; after L14 `layerRefreshLlmPriceUseCaseTest` | each its own file |
+
+No entry's exports change. `LlmUsageBudget` is not exported from `usage`'s model entry: no other
+part names it (`apps/e2e/testing/stand.test-layer.ts:56` passes `Option.none()`).
+
+**What `behaviour-only-as-asked` asks.** No timeout, retry, default or check is added.
+`LlmUsageBudget`'s check is the one the budget had through `LlmUsageLimit`: over seven settings
+(`5`, `0`, `-1`, `x`, `0.0000000001`, `0.000000001`, absent) it gives the same value or the same
+error text before and after `L16.9`.
+
+**Cases by level**
+
+- Unit: 94 files, 619 cases before; 95 and 621 after, both new ones in `L16.9`.
+  - New: `LlmUsageBudgetFromUsd`, "takes one nanousd, the least a budget allows" and "refuses a
+    budget of zero dollars, which would refuse every ask", the pair of
+    `chat/__tests__/domain/run-limit/run-limit.model.test.ts:7`. With the check tightened the first
+    fails; with it removed the second fails.
+  - Edited, title and claim unchanged: `UserLlmUsageState.build` (hands models),
+    `LlmUsageTotalsPolicy` (the shared `oneUsd` and `oneUsdBudget`), the budget limiter, the user's
+    limiter, the calculator, the cost and pricing tests (shared support). The recorder still catches
+    a wrong range: with the calculator's `to`, or the budget's `from`, changed, their cases fail.
+- Integration: 83 cases in 8 files of `application/`, before and after; the nine of
+  `user.repository.e2e.ts` and the first of `register-user.use-case.e2e.ts` rename a local.
+- System and `apps/`: none touched.
+
+**Docs and comments a rename makes false**
+
+- `docs/knowledge/glossary.md`, **Limit**: "which the global budget takes too" goes. **Global
+  budget**: "a `LlmUsageLimit` in nanousd" becomes "a `LlmUsageBudget`" (`L16.9`). `LlmUsageLimit`'s
+  own doc, written for both, narrows to a user's spend (`L16.9`).
+- `docs/knowledge/roadmap.md:982-984`, the budget's own brand: done, removed (`L16.9`). `:975`, the
+  anchor `user-llm-usage-calculator.ts:26-30` becomes `:24-28` (`L16.8`).
+- `docs/knowledge/observability.md`, "No module, service or repository holds telemetry code": false
+  today, true after `L16.8`; no edit.
+- No `CLAUDE.md` line and no rule goes stale.
+
+**The Intent.** The step touches one sentence: "The other modules of `application/` take the chat as
+their template, its folders, factories and repositories (parts 193, 400, 410)". It becomes truer and
+needs no edit. "The chat's span names change with its units, 38 gone and 22 new" does not move: the
+span names and the service keys of the tree are the same set before and after.
+
+**Commits.** Each was applied in turn to a fresh copy and checked alone: the type check, the lint,
+`make doc-lint`, `make api-client-check`, the unit project and the 83 Postgres cases of
+`application/`, all exit 0. The two that an answer can strike, `L16.8` and `L16.9`, come last:
+without either, or without both, the rest passes the same checks.
+
+| Id | First draft | Subject | Holds | Size |
+|---|---|---|---|---|
+| `L16.1` | `.1` | `:recycle: refactor(chat-domain-unions): L16.1 Build a user's usage from its models` | `usage-01`, `names-01` | 3 files, +10 −15 |
+| `L16.2` | `.2` | `:recycle: refactor(chat-domain-unions): L16.2 List a price's shared fields first` | `usage-16` | 1, +2 −2 |
+| `L16.3` | `.4` | `:recycle: refactor(chat-domain-unions): L16.3 Name identity's folders for their models` | `names-03`, `identity-folder-of-user-secret` | 6, +20 −11 |
+| `L16.4` | `.6` | `:white_check_mark: test(chat-domain-unions): L16.4 Name each test layer as the chat does` | `usage-12`, `names-02` | 8, +33 −31 |
+| `L16.5` | `.7` | `:white_check_mark: test(chat-domain-unions): L16.5 Share usage's recorder and fixtures` | `usage-13`, `usage-14` | 8, +78 −76 |
+| `L16.6` | `.8` | `:white_check_mark: test(chat-domain-unions): L16.6 Call user's repository users` | `user-e2e-repository-noun` | 2, +34 −34 |
+| `L16.7` | `.9` | `:memo: docs(chat-domain-unions): L16.7 Settle the docs the audit found missing` | the docs of seven files; its message ends `usage-17` by its rule's id | 7, +20 −7 |
+| `L16.8` | `.5` | `:recycle: refactor(chat-domain-unions): L16.8 Drop the user's id from usage's spans` | `usage-15` | 3, +1 −4 |
+| `L16.9` | `.3` | `:recycle: refactor(chat-domain-unions): L16.9 Give the global budget its own value` | `names-04` | 13, +86 −38 |
+| `L16.10` | after L14 | `:white_check_mark: test(chat-domain-unions): L16.10 Name the refresh's test layer as the chat does` | the refresh's part of `usage-12`, `names-02`, `usage-13` | 2, +26 −23 |
+
+**Beside L14 and L15.** Measured against L14 as built (`68ebadc555`, `L14.20`; `L14.21` after it
+touches the lab's notes alone) and against its drawn `rare-cases-v2.diff`. The nine commits apply on
+either; `rare-cases-v2.diff` applies on the nine. On the built L14 with the nine and `L16.10`, the
+gates below pass: 95 files and 597 unit cases, 69 Postgres cases of `application/`. On v2: 596 and
+69, with `L16.10` and without it. The two steps share five files at different lines:
+
+- `usage/use-cases/refresh-llm-price.use-case.ts` (here: the doc on `layer`);
+- `usage/__tests__/services/llm-usage-period-calculator.test.ts` (here: the layer's name);
+- `user/__e2e__/use-cases/register-user.use-case.e2e.ts` (here: the import, `readIds` and the first
+  case; L14 deletes the second);
+- `docs/knowledge/glossary.md` and `docs/knowledge/roadmap.md`.
+
+`L16.10` goes on whichever of the two lands second; if L14 is merged forward before the build, it is
+simply the tenth commit. Every file under `alternatives/` applies over the built L14 too. L15 meets
+`L16.2`: the `model` line of `LlmPrice` keeps its text and moves by two lines.
+
+**Visible check**
+
+```
+make check      # exit 0: unit 95 files and 621 cases (597 over L14), e2e as before the step
+git grep -nP 'LlmUsageTotalsFields|annotateCurrentSpan|identity\.model|\b(?!refresh)\w+Over = ' -- application
+                # nothing; after L16.10, nothing without the (?!refresh) either
+```
+
+**For `Later`**
+
+- The `Later` line on names with a doubt: "a budget typed `LlmUsageLimit`" ends with `L16.9`.
+- The `Later` line on `UserSecret` cites `domain/identity/identity.model.ts`; it is
+  `domain/user-secret/user-secret.model.ts` after `L16.3`. The brand stays open.
+- A line of its own, as `Later` has none: the fold of `UserSecretBytes`
+  (`application/generic/identity/domain/user-secret/user-secret-bytes.ts`) into its one caller,
+  `IdentityAuthenticator`. Until it is answered the class has no doc.
+- On a no to Decision 2: `composed-function-states-its-type` leaves a rule group's static inferred
+  inside its module, and the chat states all 19 of its own; usage's seven stay inferred, their paths
+  in the row `usage-11`.
+- The field `calls` as `requests` on the wire (`GET /usage`), a served contract: the owner's.
+- The chat's own copies that `usage-14` found in its ask and retry tests stay their `Later` line.
+- The roadmap's item on the test-file layout counts 33 files of `application/` with no function per
+  operation, "not recounted": two fewer after `L16.5`, three after `L16.10`.
+
+**Unverified:**
+
+- `make check` whole, the e2e run on a stage, `apps/e2e`, `kernel/`'s and `packages/`'s integration
+  tests, `migration-check`, `link-check` and `sh-lint` did not run. No table, migration or shell
+  script changes.
+- The Postgres cases ran on a container of `postgres:18-alpine`, with no TLS, not on floci's
+  cluster.
+- `make llm-prices` did not run after `L16.2`, nor with the client left open (Decision 1, (b)): that
+  script's wiring is seen by the type check alone.
+- That no exporter is wired is read in `docs/knowledge/observability.md`, not seen on a deployed
+  stage.
 
 ## Knowledge
 
@@ -9975,8 +10802,59 @@ decided, 20 standing), which he asked for in part 400 ("в остальных а
   `WorktreeService.list`) stays with its three cases, as dropping it can leave a living
   tree's commit on no branch with nothing said. This reverses the first of the three
   decisions of part 452 for A4 alone.
+- [D] 2026-12-25, part 460, on L16's Shape. Decision 1, "B": a use case does not close
+  over its module's own client; `RefreshLlmPriceUseCase.layer` leaves
+  `LlmPricePageClient` open, usage's entry exports it and the script provides it; no
+  line is added to `unit-closes-over-its-own-dependencies`. Decision 2, "do it": usage's
+  seven inferred statics state their return type, and
+  `composed-function-states-its-type` is edited as the Shape's diff shows (its Subject
+  gains "a function a rule group writes out"), his word for that edit. Decision 3, "do
+  it": the global budget has a value of its own, `LlmUsageBudget`, with its refusal in
+  `domain/llm-usage-budget/`. The `Assumed:` line on the user's id off two spans
+  (`L16.8`), "ok": it stays.
+- [D] 2026-12-25, part 460, on L15's Shape. Decision 2, "OK": `application/CLAUDE.md`
+  names `SchemaField.insertOnly`, and the rule's clause points at the project's
+  instructions, his word for both lines. Decision 3, "OK" to "Оставляю тексты?": each of
+  the three texts on the env file stays, the path alone has one name. Decision 4, "OK":
+  the class `ScriptsAppEnv` goes, its three readers read `appEnvFilePath`.
+- [D] 2026-12-25, part 461: "SchemaField.InsertOnly capitalise?". Taken: the static is
+  `SchemaField.InsertOnly`, as Effect names its own field modifiers at the pin
+  (`Model.Sensitive`, `Model.GeneratedByApp`, `Model.FieldOption`,
+  `repos/effect/packages/effect/src/schema/Model.ts`) and as its neighbour
+  `SchemaField.Never` is; the rule's and the docs' mentions follow. It strikes the
+  spelling of part 455's third answer, not its choice.
+- [D] 2026-12-25, part 462: he asks whether the tests' new strategy was applied.
+  Answered in chat from the tree: the rules and docs of the levels landed (`L4.38`), two
+  of the five use cases have their integration case (the registration, the price
+  refresh), the chat's three do not, the system suite is untrimmed and both renames are
+  not made; the plan staged those as a lab of its own after `main`
+  ([research/test-levels/plan.md](research/test-levels/plan.md), part 5). No new decision.
+- [D] 2026-12-25, part 463: "Lets run after we stabalise current changes. Look in code
+  base seems liike it is good." Read as a yes to the split asked: the tests' step (L17,
+  the chat's integration cases and the system suite's trim) runs in this lab once L15 and
+  L16 are merged and green, and both renames stay a lab of its own after `main`.
+- [D] 2026-12-25, part 464 and part 466, answer 1 ("YEs"): the `bun-lint` ticket is
+  merged (#152) and needs no research; issue #131 is closed as done, and the three Effect
+  diagnostics it left off become a step after the tests' (L18 of the Map).
+- [D] 2026-12-25, part 466, answer 2 ("OK"): what `LlmPriceChanges.diff` answers is named
+  `LlmPriceDiff`; built as `L16.14`.
+- [D] 2026-12-25, part 465: "там тогда должен быть какой-то другой тикет. Это не ban
+  lint, а там, где мы усиливаем правила." No ticket folder, issue or roadmap row is open
+  on the rules (`rules-cleanup`, `rules-alignment` and `lab-team-harness` are merged).
+  Read by the main session, put to him and not yet confirmed: he means this lab's run on
+  the rules of part 407, [research/base/rules-carry-the-form.md](research/base/rules-carry-the-form.md),
+  126 gaps standing and none edited.
 
 ## Later
+
+- From L16's build review: `LlmUsagePeriod` and
+  `LlmUsageGlobalBudgetTerm` hold the same two fields, so a term handed as `period` to
+  `UserLlmUsageState.build` type-checks; the one caller is right today (D5).
+  `ChatAssistantPrompt.buildSummaryRequest` leaves its return type inferred beside
+  `buildMessage`, which states it; whether `composed-function-states-its-type` binds a
+  class of statics that holds no business rule is not said in its text (`L16.13`).
+  `kernel/data/llm/llm-usage.table.ts:50` and `:52` still say "call" where `names-11`
+  made `LlmUsage`'s docs say "request".
 
 - From L14: its Shape's list "For `Later`" (`## L14`), nine lines, among them the hole of
   A4's handling (`scripts/worktree/worktree.service.ts:166`: the lock of a dead entry

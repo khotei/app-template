@@ -1,0 +1,183 @@
+diff --git a/application/generic/user/__e2e__/infra/data/user.repository.e2e.ts b/application/generic/user/__e2e__/infra/data/user.repository.e2e.ts
+index f866f5b1c6b945469a2807ce2f64254ec50f3158..fe09301f643da33302f08db904d68d0b84b07088 100644
+--- a/application/generic/user/__e2e__/infra/data/user.repository.e2e.ts
++++ b/application/generic/user/__e2e__/infra/data/user.repository.e2e.ts
+@@ -4,7 +4,7 @@ import { assert, describe, it } from '@effect/vitest'
+ import { DateTime, Effect, Exit, Layer, Schema } from 'effect'
+ import { SqlError } from 'effect/sql'
+ 
+-import { credentials, DatabaseClient, users } from '@app-template/kernel/data'
++import { credentials, DatabaseClient, users as userTable } from '@app-template/kernel/data'
+ import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
+ import { SchemaRowCodec } from '@app-template/packages/schema'
+ import { assertSchemaEquals } from '@app-template/packages/testing'
+@@ -34,7 +34,7 @@ const bobCredential: UserCredential = {
+ /** Every stored user, by id. */
+ const readUsers = Effect.gen(function* () {
+   const db = yield* DatabaseClient
+-  const rows = yield* db.select().from(users).orderBy(users.id)
++  const rows = yield* db.select().from(userTable).orderBy(userTable.id)
+   return yield* SchemaRowCodec.decodeMany(User)(rows)
+ })
+ 
+@@ -42,9 +42,9 @@ describe('UserRepository', () => {
+   describe('insert', () => {
+     it.effect('of a user stores it whole and returns it', () =>
+       Effect.gen(function* () {
+-        const repository = yield* UserRepository
++        const users = yield* UserRepository
+ 
+-        const inserted = yield* repository.insert(ada)
++        const inserted = yield* users.insert(ada)
+ 
+         assert.strictEqual(inserted, ada)
+         assertSchemaEquals(Schema.Array(User), yield* readUsers, [ada])
+@@ -53,9 +53,9 @@ describe('UserRepository', () => {
+ 
+     it.effect('of a list stores each and returns them in its order', () =>
+       Effect.gen(function* () {
+-        const repository = yield* UserRepository
++        const users = yield* UserRepository
+ 
+-        const inserted = yield* repository.insert([bob, ada])
++        const inserted = yield* users.insert([bob, ada])
+ 
+         assert.deepStrictEqual(inserted, [bob, ada])
+         assertSchemaEquals(Schema.Array(User), yield* readUsers, [ada, bob])
+@@ -64,18 +64,18 @@ describe('UserRepository', () => {
+ 
+     it.effect('of an empty list stores nothing and returns none', () =>
+       Effect.gen(function* () {
+-        const repository = yield* UserRepository
++        const users = yield* UserRepository
+ 
+-        assert.deepStrictEqual(yield* repository.insert([]), [])
++        assert.deepStrictEqual(yield* users.insert([]), [])
+       }).pipe(Effect.provide(RepositoryTest)),
+     )
+ 
+     it.effect('of a list with an id a user has dies and stores none of it', () =>
+       Effect.gen(function* () {
+-        const repository = yield* UserRepository
+-        yield* repository.insert(ada)
++        const users = yield* UserRepository
++        yield* users.insert(ada)
+ 
+-        const exit = yield* repository.insert([bob, ada]).pipe(Effect.exit)
++        const exit = yield* users.insert([bob, ada]).pipe(Effect.exit)
+ 
+         assert.isTrue(Exit.hasDies(exit))
+         assertSchemaEquals(Schema.Array(User), yield* readUsers, [ada])
+@@ -86,12 +86,12 @@ describe('UserRepository', () => {
+   describe('insertCredential', () => {
+     it.effect('stores the credential with its user and returns nothing', () =>
+       Effect.gen(function* () {
+-        const repository = yield* UserRepository
++        const users = yield* UserRepository
+         const db = yield* DatabaseClient
+-        yield* repository.insert(ada)
++        yield* users.insert(ada)
+ 
+         const credential = { ...adaCredential, userId: ada.id }
+-        const answered = yield* repository.insertCredential(credential)
++        const answered = yield* users.insertCredential(credential)
+ 
+         const rows = yield* db.select().from(credentials)
+         assert.isUndefined(answered)
+@@ -101,11 +101,11 @@ describe('UserRepository', () => {
+ 
+     it.effect('dies with a UniqueViolation on a credential another user holds', () =>
+       Effect.gen(function* () {
+-        const repository = yield* UserRepository
+-        yield* repository.insert([ada, bob])
+-        yield* repository.insertCredential({ ...adaCredential, userId: ada.id })
++        const users = yield* UserRepository
++        yield* users.insert([ada, bob])
++        yield* users.insertCredential({ ...adaCredential, userId: ada.id })
+ 
+-        const defect = yield* repository
++        const defect = yield* users
+           .insertCredential({ ...adaCredential, userId: bob.id })
+           .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
+ 
+@@ -117,9 +117,9 @@ describe('UserRepository', () => {
+ 
+     it.effect('dies on a credential of a user no row holds, through its key', () =>
+       Effect.gen(function* () {
+-        const repository = yield* UserRepository
++        const users = yield* UserRepository
+ 
+-        const defect = yield* repository
++        const defect = yield* users
+           .insertCredential({ ...adaCredential, userId: ada.id })
+           .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
+ 
+@@ -133,12 +133,12 @@ describe('UserRepository', () => {
+   describe('getOne', () => {
+     it.effect("is the user that holds the credential, past another's", () =>
+       Effect.gen(function* () {
+-        const repository = yield* UserRepository
+-        yield* repository.insert([ada, bob])
+-        yield* repository.insertCredential({ ...adaCredential, userId: ada.id })
+-        yield* repository.insertCredential({ ...bobCredential, userId: bob.id })
++        const users = yield* UserRepository
++        yield* users.insert([ada, bob])
++        yield* users.insertCredential({ ...adaCredential, userId: ada.id })
++        yield* users.insertCredential({ ...bobCredential, userId: bob.id })
+ 
+-        const found = yield* repository.getOne({ credentials: bobCredential })
++        const found = yield* users.getOne({ credentials: bobCredential })
+ 
+         assertSchemaEquals(User, found, bob)
+       }).pipe(Effect.provide(RepositoryTest)),
+@@ -146,11 +146,11 @@ describe('UserRepository', () => {
+ 
+     it.effect("of a credential no user holds fails UserNotFoundError, past another's", () =>
+       Effect.gen(function* () {
+-        const repository = yield* UserRepository
+-        yield* repository.insert(ada)
+-        yield* repository.insertCredential({ ...adaCredential, userId: ada.id })
++        const users = yield* UserRepository
++        yield* users.insert(ada)
++        yield* users.insertCredential({ ...adaCredential, userId: ada.id })
+ 
+-        const error = yield* repository.getOne({ credentials: bobCredential }).pipe(Effect.flip)
++        const error = yield* users.getOne({ credentials: bobCredential }).pipe(Effect.flip)
+ 
+         assert.instanceOf(error, UserNotFoundError)
+         assert.strictEqual(error.message, 'no user holds the credential')
+diff --git a/application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts b/application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts
+index e70a667188b33e8514ef923a881c4fad17954562..33aabc881cca5b4fa3d616454ff5a3f7b7bd8688 100644
+--- a/application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts
++++ b/application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts
+@@ -1,7 +1,7 @@
+ import { assert, describe, it } from '@effect/vitest'
+ import { Array as Arr, Effect, Exit, Layer } from 'effect'
+ 
+-import { credentials, DatabaseClient, users } from '@app-template/kernel/data'
++import { credentials, DatabaseClient, users as userTable } from '@app-template/kernel/data'
+ import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
+ import { DbTransaction } from '@app-template/packages/db'
+ 
+@@ -20,7 +20,7 @@ const readIds = Effect.gen(function* () {
+   const db = yield* DatabaseClient
+   return {
+     holders: Arr.map(yield* db.select().from(credentials), ({ userId }) => userId),
+-    users: Arr.map(yield* db.select().from(users), ({ id }) => id),
++    users: Arr.map(yield* db.select().from(userTable), ({ id }) => id),
+   }
+ })
+ 
+@@ -29,9 +29,9 @@ describe('RegisterUserUseCase', () => {
+     it.effect('of a credential another user holds dies and stores no user', () =>
+       Effect.gen(function* () {
+         const registrations = yield* RegisterUserUseCase
+-        const repository = yield* UserRepository
+-        yield* repository.insert(ada)
+-        yield* repository.insertCredential({ ...adaCredential, userId: ada.id })
++        const users = yield* UserRepository
++        yield* users.insert(ada)
++        yield* users.insertCredential({ ...adaCredential, userId: ada.id })
+ 
+         const exit = yield* registrations.register(adaCredential).pipe(Effect.exit)
+ 

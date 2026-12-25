@@ -1,0 +1,88 @@
+diff --git a/application/supporting/usage/domain/llm-price/llm-price.model.ts b/application/supporting/usage/domain/llm-price/llm-price.model.ts
+index 700be2d1..fbebfcb1 100644
+--- a/application/supporting/usage/domain/llm-price/llm-price.model.ts
++++ b/application/supporting/usage/domain/llm-price/llm-price.model.ts
+@@ -1,6 +1,8 @@
+ import { Data, Schema, type Types } from 'effect'
+ import { Model } from 'effect/schema'
+ 
++import { SchemaField } from '@app-template/packages/schema'
++
+ import { LlmPriceId } from '#usage/domain/llm-price/llm-price.util'
+ import { type LlmModel, Nanousd } from '#usage/domain/llm-usage/llm-usage.util'
+ 
+@@ -22,7 +24,7 @@ export class LlmPrice extends Model.Class<LlmPrice>('LlmPrice')({
+    * model the app no longer calls never refuses a read; the closed `LlmModel` is the listed
+    * price's, `LlmModelPrice`.
+    */
+-  model: Schema.String.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
++  model: Schema.String.pipe(SchemaField.insertOnly),
+   ...LlmTokenPrices.fields,
+   createdAt: Model.DateTimeInsertFromDate,
+   updatedAt: Model.DateTimeUpdateFromDate,
+diff --git a/application/supporting/usage/domain/llm-usage/llm-usage.model.ts b/application/supporting/usage/domain/llm-usage/llm-usage.model.ts
+index a10388f8..7d02dc0a 100644
+--- a/application/supporting/usage/domain/llm-usage/llm-usage.model.ts
++++ b/application/supporting/usage/domain/llm-usage/llm-usage.model.ts
+@@ -2,6 +2,7 @@ import { Schema } from 'effect'
+ import { Model } from 'effect/schema'
+ 
+ import { UserId } from '@app-template/application/user/domain'
++import { SchemaField } from '@app-template/packages/schema'
+ 
+ import { LlmUsageId, Nanousd } from '#usage/domain/llm-usage/llm-usage.util'
+ 
+@@ -18,19 +19,19 @@ export type LlmUsagePurpose = typeof LlmUsagePurpose.Type
+  * its tokens and its price. A call with no answer is priced from what it sent, `costEstimated`.
+  */
+ export class LlmUsage extends Model.Class<LlmUsage>('LlmUsage')({
+-  cacheReadTokens: Schema.Natural.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+-  cacheWriteTokens: Schema.Natural.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+-  costEstimated: Schema.Boolean.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+-  costNanousd: Nanousd.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
++  cacheReadTokens: Schema.Natural.pipe(SchemaField.insertOnly),
++  cacheWriteTokens: Schema.Natural.pipe(SchemaField.insertOnly),
++  costEstimated: Schema.Boolean.pipe(SchemaField.insertOnly),
++  costNanousd: Nanousd.pipe(SchemaField.insertOnly),
+   createdAt: Model.DateTimeInsertFromDate,
+   id: Model.UuidV7Insert(LlmUsageId),
+   /** The prompt's uncached tokens; the cached ones are apart. */
+-  inputTokens: Schema.Natural.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
++  inputTokens: Schema.Natural.pipe(SchemaField.insertOnly),
+   /**
+    * Text, as stored: a row keeps the model it was billed for after the app stops calling it, so
+    * a read never refuses it; the closed `LlmModel` is the billed request's, at the write.
+    */
+-  model: Schema.String.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
++  model: Schema.String.pipe(SchemaField.insertOnly),
+   outcome: Schema.Literals([
+     'end_turn',
+     'max_tokens',
+@@ -40,9 +41,9 @@ export class LlmUsage extends Model.Class<LlmUsage>('LlmUsage')({
+     'refusal',
+     'model_context_window_exceeded',
+     'timeout',
+-  ]).pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+-  outputTokens: Schema.Natural.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+-  periodStartedAt: Schema.DateTimeUtcFromDate.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+-  purpose: LlmUsagePurpose.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+-  userId: UserId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
++  ]).pipe(SchemaField.insertOnly),
++  outputTokens: Schema.Natural.pipe(SchemaField.insertOnly),
++  periodStartedAt: Schema.DateTimeUtcFromDate.pipe(SchemaField.insertOnly),
++  purpose: LlmUsagePurpose.pipe(SchemaField.insertOnly),
++  userId: UserId.pipe(SchemaField.insertOnly),
+ }) {}
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index e41e7396..04f224c9 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -902,7 +902,7 @@ row, the first three below.
+   records it (Hunt of L1's piece 4, shown) — `kernel/llm/llm.client.ts:98-106`
+   (`LlmClient.recordRequests`). Way out: record every failure after a 2xx.
+ - A `compaction` answer (`BetaStopReason`), billed, dies in the meter with no row, as
+-  `LlmUsage.outcome` lacks it (`application/supporting/usage/domain/llm-usage/llm-usage.model.ts:34-43`,
++  `LlmUsage.outcome` lacks it (`application/supporting/usage/domain/llm-usage/llm-usage.model.ts:35-44`,
+   decoded at `services/user-llm-usage-meter.ts:42`). Way out:
+   `Schema.decodeEffect` in place of `decodeUnknownEffect`, so tsc refuses an unknown stop reason
+   (Design, shown).

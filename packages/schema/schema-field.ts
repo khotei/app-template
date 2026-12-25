@@ -12,4 +12,10 @@ export class SchemaField {
     Schema.withConstructorDefault(Effect.succeedNone),
     Model.FieldOnly(['select', 'insert']),
   )
+
+  /**
+   * The modifier of a column the insert alone sets, as a record's owner: every variant holds it but
+   * the row and the json of an update.
+   */
+  static readonly InsertOnly = Model.FieldExcept(['update', 'jsonUpdate'])
 }

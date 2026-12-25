@@ -2,7 +2,7 @@ import { Schema, Struct, type Types } from 'effect'
 import { Model } from 'effect/schema'
 
 import { UserId } from '@app-template/application/user/domain'
-import { SchemaUnion } from '@app-template/packages/schema'
+import { SchemaField, SchemaUnion } from '@app-template/packages/schema'
 
 import { ChatId } from '#chat/domain/chat/chat.util'
 import { MessageId, MessageText, textPattern } from '#chat/domain/message/message.util'
@@ -19,7 +19,7 @@ export class MessageNotFoundError extends Schema.TaggedError<MessageNotFoundErro
 }
 
 const messageFields = {
-  chatId: ChatId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+  chatId: ChatId.pipe(SchemaField.InsertOnly),
   createdAt: Model.DateTimeInsertFromDate,
   id: Model.UuidV7Insert(MessageId),
   /** Finished text: a user's as asked, an assistant's as the Run that wrote it ended with. */
@@ -30,7 +30,7 @@ const messageFields = {
     }),
   ),
   /** The owner of the message's chat. */
-  userId: UserId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+  userId: UserId.pipe(SchemaField.InsertOnly),
 }
 
 /** A message as `messages` holds it, read with its Run; a message is never changed. */

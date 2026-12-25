@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Option, Schema, Struct } from 'effect'
+import { Array as Arr, Effect, Option, Schema, Struct } from 'effect'
 import { Model } from 'effect/schema'
 
 import { issuePathsOf } from '@app-template/packages/testing'
@@ -17,6 +17,12 @@ class ShippedOrder extends Model.Class<ShippedOrder>('ShippedOrder')({
   carrier: Schema.String,
   id: Schema.String,
   status: Schema.tag('shipped'),
+}) {}
+
+/** A line of an order: the order it belongs to is set by the insert alone. */
+class OrderLine extends Model.Class<OrderLine>('OrderLine')({
+  id: Schema.String,
+  orderId: Schema.String.pipe(SchemaField.InsertOnly),
 }) {}
 
 /** The rows of `orders`, a placed or a shipped order by the status it holds. */
@@ -55,7 +61,7 @@ describe('SchemaField.Never', () => {
   )
 
   it('is held by the select and insert variants alone', () => {
-    const holds = (fields: Schema.Struct.Fields) => Struct.keys(fields).includes('carrier')
+    const holds = (fields: Schema.Struct.Fields) => Arr.contains(Struct.keys(fields), 'carrier')
 
     assert.deepStrictEqual(
       {
@@ -70,6 +76,31 @@ describe('SchemaField.Never', () => {
         insert: true,
         json: false,
         jsonCreate: false,
+        jsonUpdate: false,
+        select: true,
+        update: false,
+      },
+    )
+  })
+})
+
+describe('SchemaField.InsertOnly', () => {
+  it('leaves its column out of the two variants of an update alone', () => {
+    const holds = (fields: Schema.Struct.Fields) => Arr.contains(Struct.keys(fields), 'orderId')
+
+    assert.deepStrictEqual(
+      {
+        insert: holds(OrderLine.insert.fields),
+        json: holds(OrderLine.json.fields),
+        jsonCreate: holds(OrderLine.jsonCreate.fields),
+        jsonUpdate: holds(OrderLine.jsonUpdate.fields),
+        select: holds(OrderLine.fields),
+        update: holds(OrderLine.update.fields),
+      },
+      {
+        insert: true,
+        json: true,
+        jsonCreate: true,
         jsonUpdate: false,
         select: true,
         update: false,

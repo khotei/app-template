@@ -1,0 +1,61 @@
+diff --git a/application/supporting/usage/index.ts b/application/supporting/usage/index.ts
+index 0850e36756df87fea8b35e08b58bc88c32027f09..e8d0349ef40056edd2344212688606d7a57448cb 100644
+--- a/application/supporting/usage/index.ts
++++ b/application/supporting/usage/index.ts
+@@ -1,4 +1,5 @@
+ export { RefreshLlmPriceUseCase } from '#usage/use-cases/refresh-llm-price.use-case'
++export { LlmPricePageClient } from '#usage/infra/adapters/llm-price-page.client'
+ export { LlmUsageGlobalBudget } from '#usage/infra/settings/llm-usage-global-budget'
+ export { LlmUsageGlobalBudgetLimiter } from '#usage/services/llm-usage-global-budget-limiter'
+ export { UserLlmUsageCalculator } from '#usage/services/user-llm-usage-calculator'
+diff --git a/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts b/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts
+index e3d9ba72183bde19f1e0234bb5e8da51a0bbff0e..c3365bda154ca29c340fa82b8eeba9204b0469e7 100644
+--- a/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts
++++ b/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts
+@@ -64,11 +64,7 @@ export class RefreshLlmPriceUseCase extends Context.Service<
+   }),
+ }) {
+   static readonly layerNoDeps = Layer.effect(this, this.make)
+-  /**
+-   * Closed over its page client too, an adapter of this module that takes no setting, so a process
+-   * has nothing to pick; the shared `HttpClient` and `DatabaseClient` stay open.
+-   */
+   static readonly layer = this.layerNoDeps.pipe(
+-    Layer.provide([LlmPriceRepository.layer, DbTransaction.layer, LlmPricePageClient.layer]),
++    Layer.provide([LlmPriceRepository.layer, DbTransaction.layer]),
+   )
+ }
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index ec1d44ba8e903f400edb27aa63a613bff70704c5..101a4a938dd7ffed130dac8589b3aaff47742e83 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -1088,10 +1088,6 @@ The `research/` paths below are in `docs/tickets/2026-12-16-1949_rules-cleanup/`
+   `describe`, 5 in chat's tests keep cases at file level, most over several methods, and 33 in
+   `application/` have no `<flow>` (counted by `ddd-structure`, not recounted) — moved from the
+   roadmap in L6.1 — open
+-- `RefreshLlmPriceUseCase.layer` closes `LlmPricePageClient.layer`, where
+-  `unit-closes-over-its-own-dependencies` keeps a client open in every construction over it: the
+-  rule's Applicability names a client of ours with no settings, or the use case leaves it open —
+-  moved from the roadmap (`spend-limits`) in L6.1 — open
+ - The glossary has no entry for a user's active-Runs limit (`USER_ACTIVE_RUNS_LIMIT`) — moved
+   from the roadmap (`spend-limits`) in L6.1 — open
+ - Ask the owner whether to run the toolkit's replays for this lab's rule edits, naming their cost,
+diff --git a/scripts/llm-price/refresh-llm-price.command.ts b/scripts/llm-price/refresh-llm-price.command.ts
+index 8cf86144501e7077cc86fe1b7ede9019c30fb556..5ebf45b5fee3661a1879a63febcdd0957c2daf1d 100644
+--- a/scripts/llm-price/refresh-llm-price.command.ts
++++ b/scripts/llm-price/refresh-llm-price.command.ts
+@@ -17,12 +17,13 @@ const describePrice = (price: LlmPrice) =>
+ export const refreshLlmPrice = Command.make('refresh-llm-price', {}, () =>
+   Effect.gen(function* () {
+     // Imported here alone, so every other command starts without the data layer and its driver.
+-    const { RefreshLlmPriceUseCase } = yield* Effect.promise(
++    const { LlmPricePageClient, RefreshLlmPriceUseCase } = yield* Effect.promise(
+       () => import('@app-template/application/usage'),
+     )
+     const { DatabaseClient } = yield* Effect.promise(() => import('@app-template/kernel/data'))
+ 
+     const RefreshLlmPriceProcess = RefreshLlmPriceUseCase.layer.pipe(
++      Layer.provide(LlmPricePageClient.layer),
+       Layer.provide([DatabaseClient.layer, FetchHttpClient.layer]),
+       Layer.provide(DatabaseClient.layerClientFromUrl(AppEnv.config.DATABASE_URL)),
+       Layer.provide(ConfigProvider.layer(readAppEnv)),

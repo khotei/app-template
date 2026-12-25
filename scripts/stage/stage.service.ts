@@ -9,10 +9,9 @@ import {
   type PlatformError,
 } from 'effect'
 
-import { AlchemyStage, type AppMode } from '@app-template/kernel/config'
+import { AlchemyStage, appEnvFilePath, type AppMode } from '@app-template/kernel/config'
 import { ConfigFields } from '@app-template/packages/config'
 
-import { ScriptsAppEnv } from '#scripts/scripts-app-env'
 import { type ProgramError, ProgramService } from '#scripts/scripts-program.service'
 import { AlchemyClient } from '#scripts/stage/alchemy.client'
 import { type AlchemyCommand, StageCommand } from '#scripts/stage/stage-command'
@@ -82,7 +81,7 @@ export class StageService extends Context.Service<
      * it. Both removals go once no tree's state holds that row.
      */
     const removeAppEnv = fs
-      .remove(ScriptsAppEnv.path)
+      .remove(appEnvFilePath)
       .pipe(Effect.catchReason('PlatformError', 'NotFound', () => Effect.void))
 
     const start = Effect.fn('StageService.start')(function* (stage: string, mode: AppMode) {

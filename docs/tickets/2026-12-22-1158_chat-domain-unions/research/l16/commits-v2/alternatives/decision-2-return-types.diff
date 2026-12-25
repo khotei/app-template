@@ -1,0 +1,84 @@
+diff --git a/application/supporting/usage/domain/llm-price/llm-price-changes.ts b/application/supporting/usage/domain/llm-price/llm-price-changes.ts
+index 1b136771447f0f282ad28226652d7bd3dd07c17b..1cf521bcab200d5fc49e4ff39974190b19af3191 100644
+--- a/application/supporting/usage/domain/llm-price/llm-price-changes.ts
++++ b/application/supporting/usage/domain/llm-price/llm-price-changes.ts
+@@ -21,7 +21,10 @@ export class LlmPriceChanges {
+   static readonly diff = (
+     prices: ReadonlyArray<LlmModelPrice>,
+     current: ReadonlyArray<LlmPrice>,
+-  ) => {
++  ): {
++    readonly create: ReadonlyArray<LlmModelPrice>
++    readonly update: ReadonlyArray<LlmPrice>
++  } => {
+     const [update, create] = pipe(
+       prices,
+       Arr.filter((price) => !Arr.some(current, (row) => isSamePrice(price, row))),
+diff --git a/application/supporting/usage/domain/llm-usage-global-budget-term/llm-usage-global-budget-term-state.ts b/application/supporting/usage/domain/llm-usage-global-budget-term/llm-usage-global-budget-term-state.ts
+index 2a331db00e13594308aeea92b8d87cacb3a806f7..c6377e53be9b6849336807d664eb537292338da8 100644
+--- a/application/supporting/usage/domain/llm-usage-global-budget-term/llm-usage-global-budget-term-state.ts
++++ b/application/supporting/usage/domain/llm-usage-global-budget-term/llm-usage-global-budget-term-state.ts
+@@ -5,7 +5,7 @@ import { LlmUsageGlobalBudgetTerm } from '#usage/domain/llm-usage-global-budget-
+ /** What a time says of the global budget's term open at it. */
+ export class LlmUsageGlobalBudgetTermState {
+   /** The UTC day `now` falls in, its end excluded. */
+-  static readonly buildCurrent = (now: DateTime.Utc) => {
++  static readonly buildCurrent = (now: DateTime.Utc): LlmUsageGlobalBudgetTerm => {
+     const startedAt = DateTime.startOf(now, 'day')
+     return new LlmUsageGlobalBudgetTerm({ endsAt: DateTime.add(startedAt, { days: 1 }), startedAt })
+   }
+diff --git a/application/supporting/usage/domain/llm-usage-period/llm-usage-period-state.ts b/application/supporting/usage/domain/llm-usage-period/llm-usage-period-state.ts
+index 2e9d6e9c220d9c5d699fb623dbefc37cef0bd5d9..c995a2e548beaf5cfb2e4c588426db5fe36930e6 100644
+--- a/application/supporting/usage/domain/llm-usage-period/llm-usage-period-state.ts
++++ b/application/supporting/usage/domain/llm-usage-period/llm-usage-period-state.ts
+@@ -7,7 +7,7 @@ export class LlmUsagePeriodState {
+   static readonly duration = Duration.hours(24)
+ 
+   /** 24 hours before `now`: a period started after it is still open at `now`. */
+-  static readonly buildOpenFrom = (now: DateTime.Utc) =>
++  static readonly buildOpenFrom = (now: DateTime.Utc): DateTime.Utc =>
+     DateTime.subtractDuration(now, LlmUsagePeriodState.duration)
+ 
+   /**
+@@ -17,7 +17,7 @@ export class LlmUsagePeriodState {
+   static readonly buildCurrent = (
+     openStartedAt: Option.Option<DateTime.Utc>,
+     now: DateTime.Utc,
+-  ) => {
++  ): LlmUsagePeriod => {
+     const startedAt = openStartedAt.pipe(
+       Option.filter((started) =>
+         DateTime.isGreaterThan(started, LlmUsagePeriodState.buildOpenFrom(now)),
+diff --git a/application/supporting/usage/domain/llm-usage/llm-usage-cost.ts b/application/supporting/usage/domain/llm-usage/llm-usage-cost.ts
+index 9603c2a396a4e35dc4abed4575785be7e1c28c0f..4c28cf8682f4d3d71da5509ecca923e67b77b127 100644
+--- a/application/supporting/usage/domain/llm-usage/llm-usage-cost.ts
++++ b/application/supporting/usage/domain/llm-usage/llm-usage-cost.ts
+@@ -10,7 +10,7 @@ export class LlmUsageCost {
+       Pick<LlmUsage, 'cacheReadTokens' | 'cacheWriteTokens' | 'inputTokens' | 'outputTokens'>
+     >,
+     price: LlmTokenPrices,
+-  ) =>
++  ): number =>
+     usage.inputTokens * price.inputNanousd +
+     usage.cacheWriteTokens * price.cacheWriteNanousd +
+     usage.cacheReadTokens * price.cacheReadNanousd +
+@@ -24,5 +24,5 @@ export class LlmUsageCost {
+   static readonly buildEstimated = (
+     { bytes, maxTokens }: { readonly bytes: number; readonly maxTokens: number },
+     price: LlmTokenPrices,
+-  ) => bytes * price.inputNanousd + maxTokens * price.outputNanousd
++  ): number => bytes * price.inputNanousd + maxTokens * price.outputNanousd
+ }
+diff --git a/application/supporting/usage/domain/user-llm-usage/user-llm-usage-state.ts b/application/supporting/usage/domain/user-llm-usage/user-llm-usage-state.ts
+index cde74d4fac34d60b8d72f77fc756d6b9f4a6d18b..5d409d83fb0e307f7d066e482ca6552c6dd6249c 100644
+--- a/application/supporting/usage/domain/user-llm-usage/user-llm-usage-state.ts
++++ b/application/supporting/usage/domain/user-llm-usage/user-llm-usage-state.ts
+@@ -20,7 +20,7 @@ export class UserLlmUsageState {
+       readonly period: LlmUsagePeriod
+       readonly limit: Option.Option<LlmUsageLimit>
+     },
+-  ) =>
++  ): UserLlmUsage =>
+     new UserLlmUsage({
+       limit,
+       period,

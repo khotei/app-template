@@ -2,6 +2,7 @@ import { Schema } from 'effect'
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from 'effect/http-api'
 
 import {
+  type AskLimitError,
   ChatId,
   ChatNotFoundError,
   ChatTitle,
@@ -22,6 +23,13 @@ import {
 import { ApiChat, ApiMessage, ApiRun, ApiUserMessage } from '#rest-api/chat/chat-api.model'
 
 const chatPath = { chatId: ChatId }
+
+/** The refusals of the limits on an ask, which an ask and a retry answer alike. */
+const askLimitErrors = [
+  LlmUsageLimitReachedError,
+  LlmUsageGlobalBudgetReachedError,
+  RunLimitReachedError,
+] as const satisfies ReadonlyArray<Schema.Schema<AskLimitError>>
 
 export class ChatHttp extends HttpApiGroup.make('chats').add(
   HttpApiEndpoint.post('create', '/chats', { success: ApiChat.pipe(HttpApiSchema.status(201)) }),
@@ -47,13 +55,7 @@ export class ChatHttp extends HttpApiGroup.make('chats').add(
     success: Schema.Array(ApiMessage),
   }),
   HttpApiEndpoint.post('askMessage', '/chats/:chatId/messages', {
-    error: [
-      ChatNotFoundError,
-      RunActiveError,
-      LlmUsageLimitReachedError,
-      LlmUsageGlobalBudgetReachedError,
-      RunLimitReachedError,
-    ],
+    error: [ChatNotFoundError, RunActiveError, ...askLimitErrors],
     params: chatPath,
     payload: Schema.Struct({
       // In code points, as the published `maxLength` counts, not in UTF-16 units.
@@ -62,13 +64,7 @@ export class ChatHttp extends HttpApiGroup.make('chats').add(
     success: ApiUserMessage.pipe(HttpApiSchema.status(202)),
   }),
   HttpApiEndpoint.post('retryMessage', '/chats/:chatId/runs', {
-    error: [
-      ChatNotFoundError,
-      RunNotRetryableError,
-      LlmUsageLimitReachedError,
-      LlmUsageGlobalBudgetReachedError,
-      RunLimitReachedError,
-    ],
+    error: [ChatNotFoundError, RunNotRetryableError, ...askLimitErrors],
     params: chatPath,
     success: ApiRun.pipe(HttpApiSchema.status(202)),
   }),

@@ -5,6 +5,7 @@ import { Model } from 'effect/schema'
 import { epoch, issuePathsOf, issuesOf } from '@app-template/packages/testing'
 
 import { SchemaCodec } from '#schema/schema-codec'
+import { SchemaField } from '#schema/schema-field'
 import { SchemaId } from '#schema/schema-id'
 import { SchemaRowCodec } from '#schema/schema-row-codec'
 
@@ -13,7 +14,7 @@ const CustomerId = SchemaId.build('CustomerId')
 
 class Order extends Model.Class<Order>('Order')({
   createdAt: Model.DateTimeInsertFromDate,
-  customerId: CustomerId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+  customerId: CustomerId.pipe(SchemaField.InsertOnly),
   id: Model.UuidV7Insert(OrderId),
   note: Schema.OptionFromNullOr(Schema.String.check(Schema.isNonEmpty())).pipe(
     Schema.withConstructorDefault(Effect.succeedNone),
@@ -39,7 +40,7 @@ const order = new Order({
 /** A refund of `order`: a second member of the union a ledger reads, apart by its status. */
 class Refund extends Model.Class<Refund>('Refund')({
   createdAt: Model.DateTimeInsertFromDate,
-  customerId: CustomerId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+  customerId: CustomerId.pipe(SchemaField.InsertOnly),
   id: Model.UuidV7Insert(OrderId),
   status: Schema.Literal('refunded'),
   updatedAt: Model.DateTimeUpdateFromDate,

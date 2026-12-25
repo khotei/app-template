@@ -106,6 +106,11 @@ export function recordChatReads(found: Chat) {
   }
 }
 
+/** A stub of `ChatRepository`'s one-chat read: `read` answers it. */
+export const stubChatRead = (read: Chat) => ({
+  getOne: () => Effect.succeed(read),
+})
+
 /**
  * A stub of `MessageRepository`'s one-message read: `read` answers it, and a message by another
  * author than the where names dies, as no row is read as one.

@@ -19,6 +19,9 @@ const ClusterPort = Schema.Number.annotate({ identifier: 'the cluster port' })
 
 const masterUsername = 'app'
 
+/** The cluster's Postgres, by its major version. */
+const postgresVersion = '18'
+
 const MasterUser = Schema.Struct({
   password: Schema.RedactedFromValue(Schema.String),
   username: Schema.String,
@@ -70,7 +73,7 @@ export interface AuroraDatabaseProps<RCapacity, RSsl> {
 /**
  * The template of an Aurora database on Postgres, an instance declared as
  * `class <Name> extends AuroraDatabase(id, props) {}` (`EffectClass`): `yield* <Name>` declares
- * an Aurora Serverless v2 cluster on Postgres 18 with its network, its master user in a secret,
+ * an Aurora Serverless v2 cluster with its network, its master user in a secret,
  * the password an `Alchemy.Random` the stage's state keeps, and returns the cluster's parts with
  * `url`, the master user's URL, on floci and AWS alike, and `lambdaEnv`, what a Lambda that
  * connects sets. Its instance gives what differs by where it runs, `capacity` and `ssl`, as
@@ -112,10 +115,10 @@ export const AuroraDatabase = <RCapacity, RSsl>(
       // A consumer connects over Postgres's protocol through its pool, never the Data API.
       dataApi: false,
       databaseName,
-      engineVersion: '18',
+      engineVersion: postgresVersion,
       instance: { dbInstanceClass: 'db.serverless', publiclyAccessible: true },
-      // Postgres 18 needs its parameter group's family named, or floci starts its default 16.
-      parameterGroup: { family: 'aurora-postgresql18' },
+      // Its parameter group's family is named, or floci starts its default, Postgres 16.
+      parameterGroup: { family: `aurora-postgresql${postgresVersion}` },
       // The secret given whole: Aurora's own `secretString` takes no output.
       secret: { resource: secret },
       securityGroupIds: [access.groupId],

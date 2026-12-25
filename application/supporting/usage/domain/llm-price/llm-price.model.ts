@@ -1,6 +1,8 @@
 import { Data, Schema, type Types } from 'effect'
 import { Model } from 'effect/schema'
 
+import { SchemaField } from '@app-template/packages/schema'
+
 import { LlmPriceId } from '#usage/domain/llm-price/llm-price.util'
 import { type LlmModel, Nanousd } from '#usage/domain/llm-usage/llm-usage.util'
 
@@ -24,7 +26,7 @@ export class LlmPrice extends Model.Class<LlmPrice>('LlmPrice')({
    * model the app no longer calls never refuses a read; the closed `LlmModel` is the listed
    * price's, `LlmModelPrice`.
    */
-  model: Schema.String.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+  model: Schema.String.pipe(SchemaField.InsertOnly),
   updatedAt: Model.DateTimeUpdateFromDate,
 }) {}
 

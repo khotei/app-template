@@ -12,7 +12,11 @@ import type { ChatWhere } from '#chat/infra/data/chat.repository'
 import type { MessageWhere } from '#chat/infra/data/message.repository'
 import { TitleChatUseCase } from '#chat/use-cases/title-chat.use-case'
 import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
-import { recordChatWrites, stubMessageRead } from '#testing/chat/chat-repository.test-fake'
+import {
+  recordChatWrites,
+  stubChatRead,
+  stubMessageRead,
+} from '#testing/chat/chat-repository.test-fake'
 import { chat, chatId, firstMessage, owner } from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 
@@ -94,7 +98,7 @@ describe('TitleChatUseCase', () => {
         Effect.provide(
           layerChatTest(
             {
-              chats: recordChatWrites({ getOne: () => Effect.succeed(chat) }).mock,
+              chats: recordChatWrites(stubChatRead(chat)).mock,
               messages: stubMessageRead(() => Effect.succeed(long)),
             },
             { assistant: assistant.layer, meter: recordBilledOwners().layer },

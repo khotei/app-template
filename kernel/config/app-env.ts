@@ -6,6 +6,9 @@ import { WebEnv } from '@app-template/packages/ui/config'
 /** The file's name in the tree's `.alchemy/`. */
 export const appEnvFileName = 'app.env'
 
+/** The file's path from the tree's root, in Alchemy's folder, for a reader that runs there. */
+export const appEnvFilePath = `.alchemy/${appEnvFileName}`
+
 /**
  * The settings every process of a tree's stage is handed, each field named as its key and read
  * through `config`; a module's own setting is declared in its module. They reach a process from two files Bun loads together: `.alchemy/app.env`, which the
@@ -81,7 +84,7 @@ export class AppEnv {
     yield* Effect.logInfo(
       Option.match(file, {
         onNone: () =>
-          `no .alchemy/${appEnvFileName} loaded (make app-start writes it); reading the environment`,
+          `no ${appEnvFilePath} loaded (make app-start writes it); reading the environment`,
         onSome: (path) => `settings from ${path}`,
       }),
     )

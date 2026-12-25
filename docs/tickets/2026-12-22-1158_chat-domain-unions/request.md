@@ -4601,3 +4601,74 @@ after a later ask's reply is asked with a context that ends on the assistant's m
 "Сборка их не ждёт; остановите, если не согласны":
 
 > ok
+
+## Part 459 — the owner asks what waits for him (verbatim)
+
+Sent on 2026-12-25 at about 15:00 (the machine's clock), after the seven decisions of L16's and
+L15's Shapes were put to him in two messages:
+
+> report me about what is waiting me, with explanations and code examples.
+
+## Part 460 — the owner answers the seven decisions of L16 and L15 (verbatim)
+
+Sent on 2026-12-25 at about 15:07 (the machine's clock), under the report of part 459, whose seven
+headings he quotes: for L16, 1 (A, the code kept and a line added to the rule, recommended; B, the
+client left open and provided by the script), 2 ("Делаю?"), 3 ("Беру `LlmUsageBudget`?"), 4
+("Оставляю?", the user's id off two spans, built as `L16.8`); for L15, 5 ("Добавляю?"), 6
+("Оставляю тексты?") and 7 ("Убираю?"):
+
+> 1. Может ли use case сам подключать клиент своего модуля B
+> 2. Писать ли тип возврата у функций домена usage do it
+> 3. Свой тип для глобального бюджета do it
+> 4. ok
+> ---
+>
+> 5. Назвать SchemaField.insertOnly в application/CLAUDE.md OK
+> 6. Один текст подсказки про .alchemy/app.env OK
+> 7. Убрать класс ScriptsAppEnv OK
+
+## Part 461 — the owner asks whether the static is capitalised (verbatim)
+
+Sent on 2026-12-25 at about 15:08 (the machine's clock), after his answers of part 460:
+
+> SchemaField.InsertOnly capitalise?
+
+## Part 462 — the owner asks about the testing step (verbatim)
+
+Sent on 2026-12-25 at about 15:14 (the machine's clock), while L16's build review ran:
+
+> What about testing step? We approached new strategy did it applied?
+
+## Part 463 — the owner on when the tests' step runs (verbatim)
+
+Sent on 2026-12-25 at about 15:19 (the machine's clock), in answer to the message that said
+what of the tests' strategy is in the tree and asked "Строю L17 сейчас, переименования оставляю
+на потом?" (L17: the chat's six integration cases and the system suite's trim, now; both
+renames a lab of its own after #173 reaches `main`):
+
+> Lets run after we stabalise current changes. Look in code base seems liike it is good.
+
+## Part 464 — the owner asks about the bun-lint ticket (verbatim)
+
+Sent on 2026-12-25 at about 16:27 (the machine's clock), while L16's build review was being
+read:
+
+> look on bun-lint ticket do we need to plan reserach? Are we could imediately call it after tests fix?
+
+## Part 465 — the owner: it is another ticket, where the rules are made stronger (verbatim)
+
+Sent on 2026-12-25 at about 16:31 (the machine's clock), after the answer that the bun-lint
+ticket is merged as #152 and needs no research:
+
+> там тогда должен быть какой-то другой тикет. Это не ban lint, а там, где мы усиливаем правила.
+
+## Part 466 — the owner answers the two questions of that message (verbatim)
+
+Sent on 2026-12-25 at about 16:31 (the machine's clock), right after part 465, quoting the
+message's two questions: 1, "Закрываю #131 как сделанную, а три диагностики Effect ставлю
+шагом после тестов?"; 2, the name `LlmPriceDiff` for what `LlmPriceChanges.diff` answers
+("Рекомендую `LlmPriceDiff`. Беру?"):
+
+> Вопрос 1. Закрываю #131 как сделанную, а три диагностики Effect ставлю шагом после тестов? YEs
+>
+> Вопрос 2. LlmPriceChanges.diff — единственная из семи функций, у которой тип возврата написан прямо в сигнатуре; в чате такие ответы OK

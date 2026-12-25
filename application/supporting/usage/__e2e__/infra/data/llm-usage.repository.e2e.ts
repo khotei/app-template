@@ -5,7 +5,7 @@ import { UserId } from '@app-template/application/user/domain'
 import { DatabaseClient, EntityOrder, llmUsages, users } from '@app-template/kernel/data'
 import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
 import { SchemaRowCodec } from '@app-template/packages/schema'
-import { assertSchemaEquals } from '@app-template/packages/testing'
+import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
 
 import { noTotals } from '#testing/usage/llm-usage.test-fixture'
 import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
@@ -91,7 +91,7 @@ const strangers = new LlmUsage({
 
 const seedUsers = Effect.gen(function* () {
   const db = yield* DatabaseClient
-  const createdAt = DateTime.toDateUtc(DateTime.makeUnsafe(0))
+  const createdAt = DateTime.toDateUtc(epoch)
   yield* db.insert(users).values(Arr.map([userId, strangerId], (id) => ({ createdAt, id })))
 })
 
@@ -145,7 +145,7 @@ describe('LlmUsageRepository', () => {
         const usages = yield* LlmUsageRepository
         const db = yield* DatabaseClient
         yield* db.insert(users).values({
-          createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)),
+          createdAt: DateTime.toDateUtc(epoch),
           id: userId,
         })
 
