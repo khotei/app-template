@@ -915,10 +915,8 @@ Prices:
   request there logs `usage priced by defaults` (Design of L2's Shape, shown). Way out (the owner,
   2026-12-15): the command takes the stage, as `deploy-app` does (`StagePolicy.ensureKind`), and
   reads that stage's database address and secret from its Alchemy state, the way the deploy's
-  `direct` migrations reach Aurora, never from GitHub's environment — `scripts/llm-price/refresh-llm-price.command.ts:24`,
+  `direct` migrations reach Aurora, never from GitHub's environment — `scripts/llm-price/refresh-llm-price.command.ts`,
   `runtime/templates/aurora-database.template.ts:102`.
-- Without `.alchemy/app.env` the command fails with the platform's NotFound, not a message that
-  says to run `make app-start` — `scripts/llm-price/refresh-llm-price.command.ts:24`.
 - A cell of `$0 / MTok` passes the page's pattern and stores a free model, which no limit would
   ever stop; refusing a zero price is a rule the Intent does not name (Rules of L3's draft) —
   `application/supporting/usage/adapters/llm-price-page.client.ts:26`.
