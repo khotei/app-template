@@ -106,7 +106,7 @@ describe('LlmPriceRepository', () => {
         const prices = yield* LlmPriceRepository
         yield* prices.insert([storedSonnet, goneOpus, storedHaiku])
 
-        const selected = yield* prices.select()
+        const selected = yield* prices.select
 
         assertSchemaEquals(Schema.Array(LlmPrice), sortByModel(selected), [
           storedHaiku,

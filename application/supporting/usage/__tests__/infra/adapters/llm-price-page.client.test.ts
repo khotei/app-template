@@ -131,7 +131,7 @@ describe('LlmPricePageClient', () => {
       Effect.gen(function* () {
         const client = yield* LlmPricePageClient
 
-        const exit = yield* client.read().pipe(Effect.exit)
+        const exit = yield* client.read.pipe(Effect.exit)
 
         assert.deepStrictEqual(
           Exit.findDefect(exit),

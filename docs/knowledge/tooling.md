@@ -626,6 +626,11 @@ version.
   `Effect.asVoid` of it. Its default is `suggestion`. One that reads a service inside the same
   expression passes (`return yield* (yield* ApiClient).f()`), and so does an `Effect.fn` or an
   `Effect.fnUntraced` with such a body.
+- **`lazyEffect` is an error everywhere, tests included:** a service's operation that takes no
+  argument is the effect itself, `readonly refresh: Effect.Effect<…>`; a function of no argument
+  that returns an Effect, a Stream or a Layer is refused (TS377091) as a member of a service or of
+  an exported interface and as an exported function. Its default is `suggestion`. An exported
+  `Effect.fn`, a class's static and an `Effect.fn` member of a service that states no shape pass.
 - **`exactOptionalPropertyTypes` is on,** as in Effect's own repository
   (`repos/effect/tsconfig.base.json`): `key?: T` means the key is absent, so an `undefined` handed
   to it fails `make typecheck` (TS2375, TS2379). A library's option that takes none is fixed at

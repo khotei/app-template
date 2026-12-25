@@ -68,7 +68,7 @@ export class WorktreeService extends Context.Service<
      * real path of its folder, or as git prints it where the folder is gone. A folder two of git's
      * entries lead to is answered once, by the entry of the folder itself.
      */
-    readonly list: () => Effect.Effect<ReadonlyArray<Worktree>, ProgramError>
+    readonly list: Effect.Effect<ReadonlyArray<Worktree>, ProgramError>
     /**
      * Sets up the linked worktree git runs in: its branch renamed `wt/<name>` unless `keep`, a
      * symlink `<name>` beside it unless its folder has the name, and its `.env`, the main tree's
@@ -128,8 +128,7 @@ export class WorktreeService extends Context.Service<
       return path.dirname(dirs.commonDir)
     })
 
-    const list = Effect.fn('WorktreeService.list')(
-      () => programs.read('git', ['worktree', 'list', '--porcelain', '-z']),
+    const list = programs.read('git', ['worktree', 'list', '--porcelain', '-z']).pipe(
       Effect.flatMap((printed) =>
         Effect.fromOption(
           WorktreeState.buildLinked(printed),
@@ -175,6 +174,7 @@ export class WorktreeService extends Context.Service<
           Arr.dedupeWith((worktree, other) => worktree.tree === other.tree),
         ),
       ),
+      Effect.withSpan('WorktreeService.list'),
     )
 
     /**
@@ -210,7 +210,7 @@ export class WorktreeService extends Context.Service<
         ),
       )
 
-      const others = Arr.filter(yield* list(), (other) => other.tree !== tree)
+      const others = Arr.filter(yield* list, (other) => other.tree !== tree)
       const otherDotEnvs = yield* Effect.forEach(
         others,
         (other) =>
@@ -269,7 +269,7 @@ export class WorktreeService extends Context.Service<
         )
 
       yield* getMain(tree)
-      const worktrees = yield* list()
+      const worktrees = yield* list
       const worktree = yield* Effect.fromOption(
         Arr.findFirst(worktrees, (listed) => listed.tree === tree),
         () => new WorktreeNotFoundError({ dir: tree }),

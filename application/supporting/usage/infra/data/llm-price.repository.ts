@@ -34,7 +34,7 @@ export class LlmPriceRepository extends Context.Service<
     /** The price of the model `where` names. */
     readonly getOne: (where: LlmPriceWhere) => Effect.Effect<LlmPrice, LlmPriceNotFoundError>
     /** Every price, in no stated order. */
-    readonly select: () => Effect.Effect<ReadonlyArray<LlmPrice>>
+    readonly select: Effect.Effect<ReadonlyArray<LlmPrice>>
   }
 >()('@app-template/application/supporting/usage/infra/data/LlmPriceRepository', {
   make: Effect.gen(function* () {
@@ -99,11 +99,14 @@ export class LlmPriceRepository extends Context.Service<
         }
         return given
       }),
-      select: Effect.fn('LlmPriceRepository.select')(
-        () => db.select().from(llmPrices),
-        DbQuery.orDie,
-        Effect.flatMap((rows) => SchemaRowCodec.decodeMany(LlmPrice)(rows)),
-      ),
+      select: db
+        .select()
+        .from(llmPrices)
+        .pipe(
+          DbQuery.orDie,
+          Effect.flatMap((rows) => SchemaRowCodec.decodeMany(LlmPrice)(rows)),
+          Effect.withSpan('LlmPriceRepository.select'),
+        ),
       update,
     }
   }),

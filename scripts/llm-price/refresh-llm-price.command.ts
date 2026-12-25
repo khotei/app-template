@@ -31,7 +31,7 @@ export const refreshLlmPrice = Command.make('refresh-llm-price', {}, () =>
 
     const { created, updated } = yield* Effect.gen(function* () {
       const refreshes = yield* RefreshLlmPriceUseCase
-      return yield* refreshes.refresh()
+      return yield* refreshes.refresh
     }).pipe(Effect.provide(RefreshLlmPriceProcess))
 
     yield* Effect.forEach(created, (price) => Console.log(`created ${describePrice(price)}`), {

@@ -26,7 +26,7 @@ const budgetReached = new LlmUsageGlobalBudgetReachedError({
 
 /** Usage's budget limiter refusing every ask, as at the global budget. */
 const BudgetsRefusingTest = Layer.mock(LlmUsageGlobalBudgetLimiter, {
-  ensureBelowBudget: () => Effect.fail(budgetReached),
+  ensureBelowBudget: Effect.fail(budgetReached),
 })
 
 const oneRun = Option.some(RunLimit.make(1))
