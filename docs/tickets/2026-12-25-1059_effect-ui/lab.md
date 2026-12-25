@@ -359,21 +359,21 @@ word to build five lessons ahead.
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
 | L1 | The loop: an ask box whose click becomes a new screen · visible: `bun --bun vitest run --project unit apps/ui-learning/l01-loop`, and `make ui-learning-dev`, then `/l01-loop` | minimal | learn | built, waits for the owner |
-| L2 | Work that ends: an `await` as a Command · visible: the same test command on `l02-command`, and `/l02-command` | minimal | learn | in progress |
+| L2 | Work that ends: an `await` as a Command · visible: the same test command on `l02-command`, and `/l02-command` | minimal | learn | built, waits for the owner |
 | L3 | Children: a list and its rows · visible: a rename; one row failing alone | minimal | learn | in progress |
 | L4 | Pieces without state, styled · visible: two callers of one piece | minimal | learn | in progress |
 | L5 | Holes: a part with slots · visible: a click in the slot changes the caller | minimal | learn | in progress |
 | L6 | Behaviour without markup · visible: a pick from the menu, focus back | minimal | learn | in progress |
 
-Resume: five lessons are built ahead, L2 to L6, on the owner's word. L2 is built (`L2.3`) and
-reviewed; its `implementer` makes the review's fix pass, `L2.4`, in the worktree
-`effect-ui-L2-command`, and it then lands here by a fast-forward and in the owner's tree
-`effect-ui-practice`. The Shapes of L3 to L6 are drafted and revised on their Rules and Design
-passes; each is built whole in that same tree, one after another, first ids `L3.2`, `L4.2`,
-`L5.2`, `L6.2`, each with its review (Intent, Rules, Hunt) and one fix pass. Once the five are
+Resume: five lessons are built ahead, L2 to L6, on the owner's word. L2 is built, reviewed and
+fixed (`L2.3`, `L2.4`), merged here as `L2.5` and in the owner's tree `effect-ui-practice`; it
+waits for his word like L1. The Shapes of L3 to L6 are revised on their Rules and Design passes;
+a workflow builds each whole in the worktree `effect-ui-L3-L6-lessons`, one after another, first
+ids `L3.2`, `L4.2`, `L5.2`, `L6.2`, each with its review (Intent, Rules, Hunt) and one fix pass;
+the session then reads each report, decides what a fix pass left, and merges. Once the five are
 built, the owner asked that what they changed and improved goes into the skill `learning-examples`
-of the repository terminal-stack. L1 still waits for his answers: the `[D:ai]` in its Notes,
-`[Q:ai] 1`, the budget, Fit's `Decisions:` 4, the size.
+of the repository terminal-stack, whose PR he asked to open once its agents finish. L1 still waits
+for his answers: the `[D:ai]` in its Notes, `[Q:ai] 1`, the budget, Fit's `Decisions:` 4, the size.
 Reread the lab skill
 at `/Users/v/lab/app-template/.claude/skills/lab/`: `SKILL.md` first, then `step.md` and
 `review.md`; this tree's copy of the skill is older and is not the one to follow.
@@ -934,6 +934,7 @@ it.effect('sends a failed ask again once the user clicks Try again', () =>
     yield* play.expect(Locator.text('Waiting for a reply to "please fail"')).toExist()
     assert.strictEqual(play.root.model()?.text, 'second')
     yield* TestClock.adjust('2 seconds')
+    yield* play.expect(Locator.text('No reply to "please fail"')).toExist()
   }).pipe(Effect.provide(TestHost.layer())),
 )
 ```
@@ -985,7 +986,53 @@ Questions: none of its own.
   second one, made while an ask waits. `AskPanelLayer` is the `shaper`'s addition: the component
   and the case `empty` read one merged Layer.
 
+- `[N:ai]` Built whole as `L2.3` by the `implementer` (`opus medium`), in the worktree
+  `effect-ui-L2-command`: 564 lines in four files and three lines of the app. Where it left the
+  Shape: the `mode` 🧪 on the page (below); the *Commands* filter keeps each `effect/ui` message
+  that issued a Command, where the Shape said it "hides most messages"; `Assumed:` the view shows
+  "You asked: …" with the reply, or nothing reads `Replied.ask`; `Assumed:` the cases `failed`,
+  `replied` and `waiting` take the real `SuggestAsk` Layer, so typing in the workbench behaves as on
+  the page; `Assumed:` the `restore` 🧪 sits in STEP 5, on the line it deletes; `Assumed:` the
+  `throw` trap names "a later lesson's `fallback`", no step id. The Rules pass tags the last two
+  pairs `decided` and the first two `open`, for the owner's taste.
+- `[N:ai] Reviewed to L2.3`, by Intent (`opus medium`), Rules (`opus medium`) and Hunt (`opus
+  high`), 436 thousand tokens. No pass found a bug in the panel's behaviour. Each finding is fixed
+  in `L2.4 (REVIEW)`, none declined: the exercise's test accepted an answer that never sends the
+  ask (Hunt, shown: 10 passed), and now waits for the retried ask to end; STEP 3's own failure
+  path had no test, so "says that no reply came" starts from `empty`; the trim, the suggestion
+  cleared on a submit, "You asked: …" and `data-waiting` each have a test that sees them
+  (`behaviour-lands-with-its-failing-test`); `restore`'s comment names Back and forward under a
+  Router; STEP 3 explains `function*` with `yield*`, `yield*` on an error and `success`; the
+  fixture's comment no longer says that only `empty` does real work. Hunt ran each of the seven 🧪
+  as a mutation, each sentence about the page in headless Chrome, each 🔬 name at the pin, and
+  the nine tests forty times: no other finding.
+- `[N:ai]` The `mode` 🧪, twice reworded: the Shape's "H", then "What is a C" shows no race typed
+  key by key; the build's "What is a M" needs about 110 words a minute (Intent and Hunt, by a
+  probe). `L2.4` says: type "Hello", each key less than 200 ms after the last, and "How does a
+  Layer work?" shows under it. The `implementer` saw it in Chrome at 120 to 190 ms a key and no
+  race at 200 and 220; a slower typist does not see it.
+- `[N:ai]` The blank guard has no test in L2: it is copied from L1, and Fit's Assumed 13 ("a
+  copied piece brings no copied test") is the pick the build takes; the Rules pass holds it under
+  `behaviour-lands-with-its-failing-test` unless the owner takes that pick.
+- `[N:ai]` The budget: 575 lines after `L2.4` against 480, nothing cut. With Assumed 26: if the
+  lesson is too long, STEP 4 (the suggestions and `switch`) is the cut that leaves the rest whole.
+- `[N:ai]` Seen by the session: `make check` in the lab's tree at `L2.5`, exit 0, 543 unit tests
+  in 86 files and 127 e2e; `bun --bun vitest run --project unit apps/ui-learning`, 17 passed in 3
+  files. The page, the devtools and the workbench were seen by the `implementer` and by Hunt in
+  headless Chrome, not by the session.
+- `[N:ai]` Left: `apps/ui-learning/l02-command/ask-panel.ts:164` is 105 characters wide, to rewrap
+  with the next edit of the file.
+
 ### Output
+
+Proposed, for the owner's word:
+
+- `apps/ui-learning/l02-command/`: `ask-panel.ts`, the lesson read top to bottom as STEP 1 to 6,
+  its CSS, nine tests and four workbench cases.
+- The answer: the `await` goes into a Command, a value `update` returns beside the new Model; its
+  result comes back as a message, and its mode says what a second run does to the first.
+- Run it: `bun --bun vitest run --project unit apps/ui-learning/l02-command` (9 passed), and
+  `make ui-learning-dev`, then `/l02-command` and `/__workbench/`.
 
 ## L3 — Children
 
