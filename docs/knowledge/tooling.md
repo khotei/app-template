@@ -725,7 +725,10 @@ gate and none waits behind another: `make test-e2e` in one, the rest by a matrix
 `check`'s gates (`test-unit` for `test`), each after
 `bun install --frozen-lockfile` on the Bun that `packageManager` pins. A new gate in `check` needs
 its line in that matrix. The e2e job pulls floci's image and `postgres:18-alpine` in the
-background from its first steps, while Bun installs, and logs how long the pull took.
+background from its first steps, while Bun installs, and logs how long the pull took. The
+workflow's token only reads the repository, each job stops at its `timeout-minutes`, and each action
+is named by its commit with its version beside it: a new version is both, read from the action's
+own repository.
 
 ## Troubleshooting
 
