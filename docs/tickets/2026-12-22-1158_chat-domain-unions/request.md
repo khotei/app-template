@@ -4601,3 +4601,10 @@ after a later ask's reply is asked with a context that ends on the assistant's m
 "Сборка их не ждёт; остановите, если не согласны":
 
 > ok
+
+## Part 459 — the owner asks what waits for him (verbatim)
+
+Sent on 2026-12-25 at about 15:00 (the machine's clock), after the seven decisions of L16's and
+L15's Shapes were put to him in two messages:
+
+> report me about what is waiting me, with explanations and code examples.

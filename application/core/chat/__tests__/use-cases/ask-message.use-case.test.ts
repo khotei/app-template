@@ -1,22 +1,28 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, DateTime, Effect, Layer, Option, Ref, Struct } from 'effect'
 
-import { LlmUsageGlobalBudgetLimiter, UserLlmUsageLimiter } from '@app-template/application/usage'
-import { LlmUsageLimitReachedError } from '@app-template/application/usage/domain'
+import { UserLlmUsageLimiter } from '@app-template/application/usage'
 import { recordMessages } from '@app-template/packages/aws/queue/testing'
 import { assertSchemaEquals, isUuidV7, recordLogs } from '@app-template/packages/testing'
 
-import { type Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
+import { ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import { AskedMessage, UserMessage } from '#chat/domain/message/message.model'
 import { RunLimit } from '#chat/domain/run-limit/run-limit.model'
-import { FailedRun, QueuedRun, type Run, RunActiveError } from '#chat/domain/run/run.model'
+import { FailedRun, QueuedRun, RunActiveError } from '#chat/domain/run/run.model'
 import { ChatInitialized, UserMessageCreated } from '#chat/infra/queues/chat.events'
 import { AskMessageUseCase } from '#chat/use-cases/ask-message.use-case'
+import {
+  BudgetsPassingTest,
+  limitReached,
+  limitsPassing,
+  UsagesRefusingTest,
+} from '#testing/chat/chat-limiter.test-fake'
 import { chatQueues, layerRefusingQueueTest } from '#testing/chat/chat-queue.test-fake'
 import {
   recordChatReads,
   recordMessageWrites,
   recordRunWrites,
+  stubChatRead,
 } from '#testing/chat/chat-repository.test-fake'
 import {
   chat,
@@ -28,42 +34,10 @@ import {
   withNewest,
 } from '#testing/chat/chat.test-fixture'
 import { DbTransaction, layerChatTest } from '#testing/chat/chat.test-layer'
-import { holdCall, interruptWhileHeld, runMoves } from '#testing/chat/chat.test-util'
+import { holdCall, idsOf, interruptWhileHeld, runMoves } from '#testing/chat/chat.test-util'
 
 /** A chat an ask has reached before. */
 const answeredChat = withNewest(completedRun)
-
-const limitReached = new LlmUsageLimitReachedError({
-  renewsAt: DateTime.makeUnsafe('2026-12-16T10:00:00.000Z'),
-})
-
-/** Usage's limiter refusing every user, as at their spend's limit. */
-const usagesRefusing = Layer.mock(UserLlmUsageLimiter, {
-  ensureBelowLimit: () => Effect.fail(limitReached),
-})
-
-/** Usage's budget limiter passing every ask, as under the global budget. */
-const budgetsPassing = Layer.mock(LlmUsageGlobalBudgetLimiter, {
-  ensureBelowBudget: () => Effect.void,
-})
-
-/** Usage's two limiters passing every ask, for a case past the limits; the Runs' count is off. */
-const limitsPassing = {
-  budgets: budgetsPassing,
-  usages: Layer.mock(UserLlmUsageLimiter, { ensureBelowLimit: () => Effect.void }),
-}
-
-/** The chats' repository reading `read` for the chat the ask names. */
-const chatsReading = (read: Chat) => ({
-  getOne: () => Effect.succeed(read),
-})
-
-/** The fields of each event that names the Run's user message. */
-const idsOf = (run: Run) => ({
-  chatId: run.chatId,
-  messageId: run.userMessageId,
-  userId: run.userId,
-})
 
 const ask = Effect.fnUntraced(function* (text: string) {
   const asks = yield* AskMessageUseCase
@@ -148,11 +122,11 @@ describe('AskMessageUseCase', () => {
           Effect.provide(
             layerChatTest(
               {
-                chats: chatsReading(withNewest(startedRun)),
+                chats: stubChatRead(withNewest(startedRun)),
                 messages: messages.mock,
                 runs: runs.mock,
               },
-              { budgets: budgetsPassing, queue: events.layer, usages: usagesRefusing },
+              { budgets: BudgetsPassingTest, queue: events.layer, usages: UsagesRefusingTest },
             ),
           ),
         )
@@ -185,7 +159,7 @@ describe('AskMessageUseCase', () => {
           Effect.provide(
             layerChatTest(
               {
-                chats: chatsReading(answeredChat),
+                chats: stubChatRead(answeredChat),
                 messages: recordMessageWrites().mock,
                 runs: runs.mock,
               },
@@ -207,7 +181,7 @@ describe('AskMessageUseCase', () => {
         Effect.provide(
           layerChatTest(
             {
-              chats: chatsReading(answeredChat),
+              chats: stubChatRead(answeredChat),
               messages: recordMessageWrites().mock,
               runs: runs.mock,
             },
@@ -231,7 +205,7 @@ describe('AskMessageUseCase', () => {
         Effect.provide(
           layerChatTest(
             {
-              chats: chatsReading(answeredChat),
+              chats: stubChatRead(answeredChat),
               messages: recordMessageWrites().mock,
               runs: recordRunWrites({ before: held.hold }).mock,
             },
@@ -257,7 +231,7 @@ describe('AskMessageUseCase', () => {
           Effect.provide(
             layerChatTest(
               {
-                chats: chatsReading(chat),
+                chats: stubChatRead(chat),
                 messages: recordMessageWrites().mock,
                 runs: recordRunWrites().mock,
               },
@@ -285,7 +259,7 @@ describe('AskMessageUseCase', () => {
           Effect.provide(
             layerChatTest(
               {
-                chats: chatsReading(chat),
+                chats: stubChatRead(chat),
                 messages: recordMessageWrites().mock,
                 runs: recordRunWrites().mock,
               },
@@ -312,7 +286,7 @@ describe('AskMessageUseCase', () => {
           Effect.provide(
             layerChatTest(
               {
-                chats: chatsReading(chat),
+                chats: stubChatRead(chat),
                 messages: recordMessageWrites().mock,
                 runs: recordRunWrites({ before: held.hold }).mock,
               },
@@ -336,7 +310,7 @@ describe('AskMessageUseCase', () => {
         Effect.provide([
           layerChatTest(
             {
-              chats: chatsReading(chat),
+              chats: stubChatRead(chat),
               messages: recordMessageWrites().mock,
               runs: recordRunWrites().mock,
             },
@@ -370,7 +344,7 @@ describe('AskMessageUseCase', () => {
                 runs: recordRunWrites({ before: record('Run inserted') }).mock,
               },
               {
-                budgets: budgetsPassing,
+                budgets: BudgetsPassingTest,
                 queue: recordMessages(chatQueues).layer,
                 usages: Layer.mock(UserLlmUsageLimiter, {
                   ensureBelowLimit: (userId) => record(`spend of ${userId}`),
@@ -398,8 +372,8 @@ describe('AskMessageUseCase', () => {
         }).pipe(
           Effect.provide(
             layerChatTest(
-              { chats: chatsReading(answeredChat), messages: messages.mock, runs: runs.mock },
-              { budgets: budgetsPassing, usages: usagesRefusing },
+              { chats: stubChatRead(answeredChat), messages: messages.mock, runs: runs.mock },
+              { budgets: BudgetsPassingTest, usages: UsagesRefusingTest },
             ),
           ),
         )

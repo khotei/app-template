@@ -1,42 +1,31 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, DateTime, Effect, Exit, Layer, Option, Ref } from 'effect'
 
-import { LlmUsageGlobalBudgetLimiter, UserLlmUsageLimiter } from '@app-template/application/usage'
 import {
-  LlmUsageGlobalBudgetReachedError,
-  LlmUsageLimitReachedError,
-} from '@app-template/application/usage/domain'
+  LlmUsageGlobalBudgetLimiter,
+  type UserLlmUsageLimiter,
+} from '@app-template/application/usage'
+import { LlmUsageGlobalBudgetReachedError } from '@app-template/application/usage/domain'
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
 import { RunLimit, RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
 import { RunRepository, type RunsWhere } from '#chat/infra/data/run.repository'
 import { UserRunLimit } from '#chat/infra/settings/user-run-limit'
 import { RunLimiter } from '#chat/services/run-limiter'
+import {
+  BudgetsPassingTest,
+  limitReached,
+  UsagesPassingTest,
+  UsagesRefusingTest,
+} from '#testing/chat/chat-limiter.test-fake'
 import { owner } from '#testing/chat/chat.test-fixture'
-
-const limitReached = new LlmUsageLimitReachedError({
-  renewsAt: DateTime.makeUnsafe('2026-12-16T10:00:00.000Z'),
-})
 
 const budgetReached = new LlmUsageGlobalBudgetReachedError({
   renewsAt: DateTime.makeUnsafe('2026-12-17T00:00:00.000Z'),
 })
 
-/** Usage's limiter passing every user, as below their spend's limit. */
-const usagesPassing = Layer.mock(UserLlmUsageLimiter, { ensureBelowLimit: () => Effect.void })
-
-/** Usage's limiter refusing every user, as at their spend's limit. */
-const usagesRefusing = Layer.mock(UserLlmUsageLimiter, {
-  ensureBelowLimit: () => Effect.fail(limitReached),
-})
-
-/** Usage's budget limiter passing every ask, as under the global budget. */
-const budgetsPassing = Layer.mock(LlmUsageGlobalBudgetLimiter, {
-  ensureBelowBudget: () => Effect.void,
-})
-
 /** Usage's budget limiter refusing every ask, as at the global budget. */
-const budgetsRefusing = Layer.mock(LlmUsageGlobalBudgetLimiter, {
+const BudgetsRefusingTest = Layer.mock(LlmUsageGlobalBudgetLimiter, {
   ensureBelowBudget: () => Effect.fail(budgetReached),
 })
 
@@ -78,9 +67,9 @@ describe('RunLimiter', () => {
       }).pipe(
         Effect.provide(
           layerRunLimiterTest({
-            budgets: budgetsPassing,
+            budgets: BudgetsPassingTest,
             runs: { count: () => Effect.succeed(0) },
-            usages: usagesRefusing,
+            usages: UsagesRefusingTest,
             userRunLimit: oneRun,
           }),
         ),
@@ -104,9 +93,9 @@ describe('RunLimiter', () => {
         }).pipe(
           Effect.provide(
             layerRunLimiterTest({
-              budgets: budgetsRefusing,
+              budgets: BudgetsRefusingTest,
               runs,
-              usages: usagesPassing,
+              usages: UsagesPassingTest,
               userRunLimit,
             }),
           ),
@@ -127,9 +116,9 @@ describe('RunLimiter', () => {
         }).pipe(
           Effect.provide(
             layerRunLimiterTest({
-              budgets: budgetsPassing,
+              budgets: BudgetsPassingTest,
               runs: { count: () => Effect.succeed(1) },
-              usages: usagesPassing,
+              usages: UsagesPassingTest,
               userRunLimit: oneRun,
             }),
           ),
@@ -144,10 +133,10 @@ describe('RunLimiter', () => {
       }).pipe(
         Effect.provide(
           layerRunLimiterTest({
-            budgets: budgetsPassing,
+            budgets: BudgetsPassingTest,
             // No `count`: a read of the user's active Runs would die on it.
             runs: {},
-            usages: usagesPassing,
+            usages: UsagesPassingTest,
             userRunLimit: Option.none(),
           }),
         ),
@@ -165,12 +154,12 @@ describe('RunLimiter', () => {
       }).pipe(
         Effect.provide(
           layerRunLimiterTest({
-            budgets: budgetsPassing,
+            budgets: BudgetsPassingTest,
             runs: {
               count: (where) =>
                 Ref.update(wheres, (all) => Arr.append(all, where)).pipe(Effect.as(0)),
             },
-            usages: usagesPassing,
+            usages: UsagesPassingTest,
             userRunLimit: oneRun,
           }),
         ),
