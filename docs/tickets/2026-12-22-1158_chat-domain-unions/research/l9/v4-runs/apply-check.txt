@@ -1,0 +1,8 @@
+Trees by git write-tree: BASE + commit-1..13 in turn, BASE + kernel-runtime-shape-v4.diff: 44b2b54ce86a4b6a966dc47a4e68f9fba5d5276e both.
+git apply --check of L7's scripts-shape-v4.diff over this whole diff:
+   error: patch failed: docs/knowledge/tooling.md:108
+   error: docs/knowledge/tooling.md: patch does not apply
+Files both draw in: docs/knowledge/aws.md, docs/knowledge/roadmap.md, docs/knowledge/tooling.md, runtime/app.stack.ts.
+git merge of the two over BASE: no conflict; its difference to BASE + L7 is kernel-runtime-shape-v4-over-l7.diff; the 13 commits cherry-pick on BASE + L7 without a conflict and give the same tree.
+claude-line-v4.diff, rule-choices-v4.diff, rule-scopes-v2.diff: each applies alone, and in this order together, over domain-acts-rules-v5, usage-rules-v12, user-identity-rules-v7; with all six on the last commit make doc-lint exits 0, and make review-rules lists neither narrowed file for llm-call.ts, db-filter.ts and app.stack.ts, one (arguments.md) for file.repository.ts.
+make migration-check on the last commit: exit 0.

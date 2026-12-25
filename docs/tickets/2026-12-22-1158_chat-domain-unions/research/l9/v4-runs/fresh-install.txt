@@ -1,0 +1,7 @@
+A fresh clone of the last commit, `bun install --frozen-lockfile` into it, so kernel/node_modules holds only what the manifest names.
+
+type check: exit 0
+unit tests: exit 0       Tests  574 passed (574)
+kernel/probe.ts(1,21): error TS2307: Cannot find module 'type-fest' or its corresponding type declarations.
+kernel/probe.ts(2,21): error TS2307: Cannot find module '@effect-aws/client-sqs' or its corresponding type declarations.
+kernel/probe.ts(3,21): error TS2307: Cannot find module '@effect/platform-bun' or its corresponding type declarations.

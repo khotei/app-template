@@ -1,0 +1,41 @@
+diff --git a/kernel/data/__e2e__/chat/run.table.e2e.ts b/kernel/data/__e2e__/chat/run.table.e2e.ts
+index 3bd0a2dc..97d69951 100644
+--- a/kernel/data/__e2e__/chat/run.table.e2e.ts
++++ b/kernel/data/__e2e__/chat/run.table.e2e.ts
+@@ -143,10 +143,16 @@ describe('runs', () => {
+       name: 'a failed Run without its failure',
+       row: { status: 'failed' },
+     },
++    {
++      check: 'runs_failure_check',
++      name: 'a queued Run holding a failure',
++      row: { failure: { cause: 'x' } },
++    },
+   ] as const)('refuses $name through $check', ({ row, check }) =>
+     Effect.gen(function* () {
+       const db = yield* DatabaseClient
+       yield* insertMessages
++
+       const error = yield* flipSqlError(
+         db.insert(runs).values(run('0192d4e0-7b3a-7c00-8000-000000000097', row)),
+       )
+diff --git a/kernel/data/__tests__/data-where.test.ts b/kernel/data/__tests__/data-where.test.ts
+index ee1ab7c4..a9e38f93 100644
+--- a/kernel/data/__tests__/data-where.test.ts
++++ b/kernel/data/__tests__/data-where.test.ts
+@@ -46,15 +46,6 @@ describe('Where.encode', () => {
+     })
+   })
+ 
+-  it('keeps at compile time a bound the range requires as required', () => {
+-    const since: { readonly from: number; readonly to?: number } = { from: 1 }
+-
+-    const filter = Where.encode({ at: since })
+-
+-    const gte: number = filter.at.gte
+-    assert.strictEqual(gte, 1)
+-  })
+-
+   it('turns a DateTime into its Date, alone, in a list or as a bound of a range', () => {
+     const start = DateTime.makeUnsafe('2026-12-15T10:00:00.000Z')
+     const end = DateTime.makeUnsafe('2026-12-16T10:00:00.000Z')

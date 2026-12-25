@@ -1,0 +1,7 @@
+The last commit's tree with EncodedWhereValue's range made { gte?: …; lte?: … }, its mapped key gone; put back after.
+
+type check: exit 0
+unit tests: exit 0       Tests  574 passed (574)
+
+The same edit with the case v3 drops put back (data-where.test.ts as at BASE):
+kernel/data/__tests__/data-where.test.ts(54,11): error TS2322: Type 'number | undefined' is not assignable to type 'number'.
