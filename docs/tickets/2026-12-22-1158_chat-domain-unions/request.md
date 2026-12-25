@@ -4113,3 +4113,10 @@ with no question: all six PRs are drafts, the stack forks at L6, the night's cho
 [N:ai] Read as: 1, yes, L7 is built with the fix of its Decision 1; 2, yes, `make reset` runs in
 the main tree; 3, the facts are taken, and no merge is ordered, as the item asked none and the
 question that follows asks what a draft is. The merge is asked apart.
+
+## Part 400 — the owner is pleased, orders the branches merged into one base and an audit of the applications against the chat (verbatim)
+
+Sent on 2026-12-25 at about 07:45, after the answer to part 399, which said what a draft PR is and
+asked "Жду Вашего «сливай»?"; L7's build and L9's `shaper` were running.
+
+> Ну, я тебе скажу, достаточно отлично. Я прям доволен вроде. Может быть, слей теперь все эти ветки в base, да, все изменения в один base. Ну и, собственно, прогони там аудит, да, проверь, что аппликейшены стандартизированы, да, то есть у нас есть чат, как обычно, как основа. Ну и посмотри, что в остальных аппликейшенах в принципе те же структуры, то есть в основном репозитории, что они принимают модели, как мы с тобой договаривались, да, вот эти штуки, там также хорошо сделаны фабрики, ну то есть у нас есть, грубо говоря, шаблон, да, и вот каждый другой часть application, в принципе, его из чата как бы себе принимает, да, то есть перепроверь там нейминги, да, названия. Ну, я смотрел, вроде сейчас уже очень хорошо оно сделано. Вот. Ну и, собственно, там тоже остальные части посмотри и слей их в один base. Ну, когда там закончишь свои работы, так вроде в целом отлично.
