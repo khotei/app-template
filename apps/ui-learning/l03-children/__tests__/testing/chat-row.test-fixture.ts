@@ -12,6 +12,6 @@ const title = 'Models'
  * ⚛️ A story of a component with props and no parent. Its events go nowhere here.
  */
 export const ChatRowCases = Case.make(ChatRow, {
-  renaming: { model: { draft: Option.some(title) }, props: { title } },
+  renaming: { model: { draft: Option.some('Schemas') }, props: { title } },
   resting: { props: { title } },
 })

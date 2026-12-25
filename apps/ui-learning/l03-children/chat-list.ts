@@ -27,8 +27,12 @@ export const ChatListMessage = UiSchema.TaggedEnum({
   RequestedRenameChat: { id: Schema.String, title: Schema.String },
 })
 
+const discardAllLabel = 'Discard all drafts'
+
 /*
  * STEP 7. `update`: the owner decides.
+ *
+ * ⚛️ `setChats((chats) => …)`, which only the parent calls.
  */
 export const ChatList = Html.component({
   message: ChatListMessage,
@@ -49,22 +53,23 @@ export const ChatList = Html.component({
      * ⚛️ `setGeneration((n) => n + 1)` with `key={generation}`, which resets a component. Here too
      *    a function in place of a field's value gets the old value and returns the new one.
      * 🔬 `ui/UiStruct.ts › applyFields` calls it.
-     * ⚠️ The list can't send a row an `effect/ui` message, nor read its draft. All it can do to the
-     *    drafts is start the rows again.
+     * ⚠️ The list can't send a row an `effect/ui` message, nor read its draft. This row offers no
+     *    other way in, so the list starts the rows again. A row can also act on a changed prop, by
+     *    `onPropsChange`: `repos/effect/ai-docs/src/90_ui/05_state/20_resetting-a-draft.ts`.
      */
     ClickedDiscardAll: ($) => $.evolve({ generation: (generation) => generation + 1 }),
     RequestedDeleteChat: ($, { id }) =>
       $.evolve({ chats: (chats) => Arr.filter(chats, (chat) => chat.id !== id) }),
     /*
      * A title that another chat has is refused: the same Model comes back, and the row, which holds
-     * no copy, shows the old title.
+     * no copy, shows the old title. A chat's own title, saved unchanged, ends the same way.
      * `UiStruct.evolve` does for one chat what `$.evolve` does for the Model.
      * 🧪 Return the `$.evolve(…)` alone: "keeps the title when another chat has the new one" fails.
      *    On the page two chats are named "Layers", and stay so after the undo, until you reload the
      *    page in the browser.
      */
     RequestedRenameChat: ($, { id, title }) =>
-      Arr.some($.model.chats, (chat) => chat.id !== id && chat.title === title)
+      Arr.some($.model.chats, (chat) => chat.title === title)
         ? $.model
         : $.evolve({
             chats: (chats) =>
@@ -105,11 +110,12 @@ export const ChatList = Html.component({
               h.li
                 .class('chat-list__broken')
                 .attr('role', 'alert')
-                .children(`"${title}" broke. Discard all drafts to bring it back.`),
+                .children(`"${title}" broke. ${discardAllLabel} to bring it back.`),
             /*
              * Which row is which from one run of the view to the next.
              * 🔬 `ui/internal/kernel.ts › pairs`: the same key keeps the row with its draft, another
              *    key ends it and starts a new one from `init`.
+             * ⚠️ Without a `key` React warns. Here a second row is an error, and it ends the list.
              * 🧪 Take the index, `({ id, title }, index) =>`, and write it here in place of `id`:
              *    "keeps a draft with its chat once the row above goes" fails. The save reloads the
              *    page and closes the drafts. Then rename "Commands", type "Work" and delete
@@ -124,6 +130,7 @@ export const ChatList = Html.component({
              * ⚠️ Without `onEmit` the list still compiles and hears nothing.
              * ⚠️ What stands here is the list's code. A throw in it, or in the list's own `update`,
              *    ends the list, which is the whole page.
+             * 🔬 `ui/internal/kernel.ts › applied` calls it, and a throw there fails the parent.
              * ⚡ It is a new object on every run, and needs no `useCallback`: a row runs again only
              *    when its props differ by value, `ui/internal/equal.ts › propsEqual`. A keystroke
              *    runs that row's view alone; a rename the list's and that row's, once each; a
@@ -138,7 +145,7 @@ export const ChatList = Html.component({
           }),
         ),
       ),
-      h.button.on('click', ChatListMessage.ClickedDiscardAll()).children('Discard all drafts'),
+      h.button.on('click', ChatListMessage.ClickedDiscardAll()).children(discardAllLabel),
     ),
 })
 

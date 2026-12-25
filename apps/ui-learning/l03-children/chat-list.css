@@ -10,6 +10,7 @@
 .chat-list li {
   border-bottom: 1px solid #e5e7eb;
   min-height: 2rem;
+  overflow-wrap: anywhere;
   padding: 0.5rem 0;
 }
 

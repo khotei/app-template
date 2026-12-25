@@ -115,6 +115,7 @@ export const ChatRow = Html.component({
         ],
         onSome: (draft) =>
           h.form.on('submit', ChatRowMessage.SubmittedDraft()).children(
+            // ⚠️ The box does not take the focus. It went with the button that had it.
             h.input
               .attr('aria-label', `New title of ${h.props.title}`)
               .value(draft)

@@ -1,7 +1,9 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Effect, Option } from 'effect'
-import { Story } from 'effect/ui/testing'
+import { HtmlLocator, HtmlPlay } from 'effect/ui/html/testing'
+import { Story, TestHost } from 'effect/ui/testing'
 
+import { ChatRowCases } from '#testing/l03-children/chat-row.test-fixture'
 import { ChatRow, ChatRowEvents, ChatRowMessage } from '#ui-learning/l03-children/chat-row'
 
 describe('ChatRow', () => {
@@ -41,5 +43,13 @@ describe('ChatRow', () => {
 
       assert.strictEqual(story.model, before)
     }),
+  )
+
+  it.effect('shows the draft in the box', () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.fromCase(ChatRowCases.renaming)
+
+      yield* play.expect(HtmlLocator.label('New title of Models')).toHaveValue('Schemas')
+    }).pipe(Effect.provide(TestHost.layer())),
   )
 })

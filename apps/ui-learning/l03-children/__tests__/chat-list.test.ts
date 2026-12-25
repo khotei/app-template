@@ -46,6 +46,7 @@ describe('ChatList', () => {
 
       yield* play.expect(HtmlLocator.role('button', { name: 'Rename Models' })).toBeAbsent()
       yield* play.expect(HtmlLocator.label('New title of Commands')).toExist()
+      yield* play.expect(HtmlLocator.role('button', { name: 'Rename Layers' })).toExist()
     }).pipe(Effect.provide(TestHost.layer())),
   )
 
@@ -59,6 +60,18 @@ describe('ChatList', () => {
 
       yield* play.expect(HtmlLocator.role('button', { name: 'Rename Commands' })).toExist()
       yield* play.expect(HtmlLocator.role('button', { name: 'Rename Layers' })).toExist()
+    }).pipe(Effect.provide(TestHost.layer())),
+  )
+
+  it.effect('keeps a deleted chat gone once the drafts are discarded', () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.fromCase(ChatListCases.loaded)
+      yield* play.click(HtmlLocator.role('button', { name: 'Delete Models' }))
+
+      yield* play.click(HtmlLocator.role('button', { name: 'Discard all drafts' }))
+
+      yield* play.expect(HtmlLocator.role('button', { name: 'Rename Models' })).toBeAbsent()
+      yield* play.expect(HtmlLocator.role('button', { name: 'Rename Commands' })).toExist()
     }).pipe(Effect.provide(TestHost.layer())),
   )
 
