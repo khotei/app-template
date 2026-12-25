@@ -4,13 +4,13 @@ Flow: lab · Worktree: `/Users/v/lab/app-template/.claude/worktrees/effect-ui`
 
 ## Intent
 
-Proposed by `init`, for the owner to rewrite: after this lab I can write a feature of the chat UI
-on `effect/ui` myself, without a guide: a list, a chat's messages, an ask. I know where each React
-habit goes: state and logic in a component's Model and `update`, server data in a query, the view
-in `h`, services in Layers. I can say what re-renders, and prove it by a test. The lessons follow
-one slice of `web-app`; each asks one question, starts from a vendored example that runs, and ends
-in my own code passing a test. The code stays in a practice tree; each lesson's answer and proof
-come back to this lab.
+Proposed by the `shaper` for the owner to rewrite: after this lab I can write a feature on
+`effect/ui` myself, without a guide, and I know how it works underneath. I can write markup others
+reuse: a piece, a part with holes, a part drawn by its caller, several parts that act as one unit,
+and a part that adapts to where it stands. I know where each React habit goes, what re-renders and
+how to prove it. The code is written for me: one folder a lesson, read top to bottom as numbered
+steps, commented with emoji markers. I run it, run its tests, change it and see what breaks. The
+lessons live in `apps/ui-learning` and reach `main` with this lab's PR.
 
 The owner, 2026-12-25: "Create new worktree from main and teach me about
 https://effect.website/docs/v4/api/effect Effect UI. Look in repos, build idea of what it is how
@@ -21,9 +21,22 @@ want to switch to Effect UI, and be prodactive and performant. I assyme thate ar
 uasiall data/logic, render ui, state management... So plan how you could do it to get best from
 effect ui and teach me"
 
-No-gos: no chat feature lands in `apps/web`, as that is `web-app`'s; no bump of `effect` past
-4.2.1; no decision on what the server renders, only facts for it; no comparison with the TanStack
-Start fallback; no terminal or native host; no lesson on Effect's own backend modules.
+And, the same day: "learn full power of effect ui, and how it works, and how to use it right to
+develop as X10 developer"; and "markup" is "very complext part of UI, how write good render/ui
+components, how to make them reusable and adaptible to context, how to struct bit components
+splitted to sub components as single unit like compount components and render patterns of react. and
+how to style it."
+
+No-gos:
+
+- No chat feature lands in `apps/web`: that is `web-app`'s, and the lessons have their own app.
+- No bump of `effect` past 4.2.1: the guide and the cited sources match it.
+- No decision on what the server renders, only facts for it: `web-app` decides.
+- No comparison with the TanStack Start fallback: he asked for Effect UI.
+- No terminal or native host: he builds for the web.
+- No lesson on Effect's own backend modules. The lessons' small api is explained only as far as a
+  read and a write need it.
+- No deploy of `apps/ui-learning` and no stack behind it: it is for reading and running.
 
 ## Context
 
@@ -75,8 +88,11 @@ corrected); the reports, with every `path:line`, command and copied snippet, are
   is false at the pin. — `research/risks.md`
 - `[A:ai]` The website has an API reference built from 4.2.0 and no guide; the vendored `guide/`
   is the only structured one. No i18n, styling or animation module. — `research/risks.md`
-- `[A:ai]` Nothing was seen in a real browser: hydration, focus, hot reload and the devtools are
-  as the code states them; the runs were on `TestHost` and by `curl`. — `research/react-map.md`
+- `[A:ai]` Seen in headless Chrome at 4.2.1: the page, the devtools timeline and time travel, the
+  workbench, an edit that keeps the Model in place and over a page reload, the kit's data attributes
+  styled by plain CSS, a mount and its cleanup, a query that polls and stops, a refused write, a
+  server-rendered page that answers a click. Not seen: focus moves, view transitions. — the
+  `shaper`'s probes, 2026-12-25
 
 **The constraints.**
 
@@ -92,213 +108,262 @@ corrected); the reports, with every `path:line`, command and copied snippet, are
   temp copy, the page still rendered and the overlay's module answered 200. —
   `research/testing.md`
 
-**Open**, no fact settles it: who writes the practice code and who checks it; how far the first
+**Open**, no fact settles it: who checks a lesson; how far the first
 pass goes; how much of Effect itself the lessons may assume; whether the lessons leave notes.
 
 ## Fit
 
-Drafted by the `shaper` and revised by the audit's decided findings (a Rules and a Design pass,
-37 findings: 20 stood, 17 were corrected by a second reader); its probes ran in temp copies on
-4.2.1. `G/` is the `guide/` of Context, `E/` is `repos/effect/examples/ui/`. A proof runs in the
-practice tree as `bun --bun vitest run --project unit apps/web/__tests__/<file>`. A lesson's React
-habit and reading go to its step's Reference (`research/react-map.md` › The order the guides
-suggest).
+Redrawn for the owner's words of 2026-12-25 (Knowledge). `G/` is `repos/effect/ai-docs/src/90_ui/`,
+`ui/` is `repos/effect/packages/effect/src/ui/`. What each lesson's code shows, its sources and the
+React habit it replaces are in `research/lessons.md`.
 
-Already there: one server-rendered, hydrated page with one query
-(`apps/web/features/health/health-panel.ts:13-58`); the generated client with every chat endpoint
-(`apps/web/shared/api.generated.ts:312-341`); a faked `fetch`
-(`apps/web/__tests__/testing/fetch.test-fake.ts`). No message, Command, form, `HtmlPlay` or
-devtools, searched: `ui-devtools|HtmlPlay|HtmlScene|Validation\.make|Command\.Service|CommandService`
-outside `repos` and `docs`, 0 lines.
+Already there: the app, the devtools, the workbench and L1 (`apps/ui-learning`, `L1.2` to `L1.6`).
+`apps/*` is a workspace glob, and `make check` and CI run over the whole tree.
 
 Decisions:
 
 1. The size, from Options.
-2. Assumed 2 bends the lab skill's `run` and `close` (a worktree per learn step, dropped at its
-   close). Cost: a draft is not dropped, so one lesson's mistake carries into the next.
-3. `[Q:ai] 1` bends `run` (an `implementer` drafts) and the review table's "a learn step's draft:
-   none". Cost: the owner's time on every lesson.
-4. L13 bends `apps/CLAUDE.md:51-52`, in the practice tree only. Cost: a read there that `apps/web`
-   may not copy.
-5. First of its kind: P2. No data model, deployed contract or never-deferred case is touched.
-6. Open: Assumed 3, 5, 9 and 10, `[Q:ai] 1` and `2`. Decided: five (Assumed 1, 4, 6, 7, 8).
+2. Rules and instructions this bends, each with its cost:
+   - `comment-says-why` (form): the lessons' comments say what the code does and mark steps. His
+     instruction settles the code; `[Q:ai] 3` asks for the rule's edit. Cost: a comment that only
+     repeats the code is no longer caught there.
+   - `test-support-lives-with-its-users` and `one-concept-one-form` (form), by a copied piece
+     (Assumed 13). Cost: a near copy in several folders, and a fix made in one is not in the others.
+   - The skill's `run` and `close`, which drop a learn step's draft: by his word each lesson lands on
+     `feat/effect-ui`. Cost: `main` carries the lessons, and each bump of `effect` must keep them
+     green and recheck what their comments cite.
+   - Not bent, but near `one-source-per-fact` (strict): P4's "one active Run a chat" looks like
+     `ChatPolicy.ensureNoActiveRun`. It is a rule of the lessons' own api, changed for its own
+     reason, and `chat/domain` exports no policy. Cost: it may drift from the product's.
+3. First of its kind: the CSS files; P2; `chat.http.ts` holding the whole `HttpApi`, where its
+   neighbour `apps/rest-api/chat/chat.http.ts` holds one group. No data model or deployed contract.
+4. His word is needed on Assumed 12, 13, 22 and 23, and on `[Q:ai] 2` and `3`.
+5. Open: Assumed 3, 5, 10, 15, 17, 19. Decided: 4, 6, 8, 16, 18 here, and 11, 14 in L1's Shape.
 
 ```text
-URL /chats/:chatId ─Route─▶ ChatPage ─queries─▶ ListMessages ─ApiClient─▶ GET …/messages
-ask form ─message─▶ update ─Command─▶ Ask ─▶ POST …/messages ─invalidates─▶ ListMessages
-ListMessages ─refetchInterval, until no Run is active─▶ view
+/<folder> ──main.ts──▶ that lesson        /__workbench/ ──▶ every lesson's cases
+query, Command ──ApiClient──▶ Fetch ──page──▶ ChatHandler ──▶ Chat ──▶ ChatPolicy
+                                    ──test──▶ scripted answers
 ```
 
-Practice units, none of which reaches the ticket branch:
+**Units beside the lessons**
 
-- **P1, the practice tree:** worktree `effect-ui-practice`, branch `wt/effect-ui-practice`, code in
-  `apps/web/features/chat/`. Neighbour: `apps/web/features/health/health-panel.ts:33`; unlike it,
-  a practice component exports its `…NoDeps`, as `G/02_composition/20_providing-layers.ts:34`
-  does, since a `Scene` takes the bare component.
-- **P2, the examples' copy:** a lasting folder outside the repository: `E/<name>`,
-  `E/tsconfig.base.json` with `strict` and `exactOptionalPropertyTypes` set in it, `workspace:*`
-  set to 4.2.1, `@effect/platform-node` added. First of its kind, searched: `examples/ui` outside
-  `repos`. Seen: seven examples served their page, and the six that have tests passed them.
-  Without it no example runs, as `repos/` is read-only.
-- **P3, devtools, from L1:** `bun add -d --catalog=effect @effect/ui-devtools@4.2.1` in
-  `apps/web`, and `DevToolsVite.plugin()`. Neighbour: `E/domains/vite.config.ts:9-10`. Without it:
-  no live timeline in the browser, time travel, in-place hot reload or workbench. Tests need none
-  of it: `TestHost.formatTimeline(play.root.log())` prints the timeline.
-- **P4, a faked api, from L4:** a `Bun.serve` file `API_PROXY_URL` names. Neighbour:
-  `apps/web/__tests__/testing/fetch.test-fake.ts`. Without it the dev page shows only failures.
+- **P1, the app:** `apps/ui-learning`; one alias for its code, `#ui-learning/*`, as `#web/*`.
+- **P2, the examples' copy:** a folder outside the repository; commands in L1's Reference.
+- **P3, devtools and workbench:** built. Their server's port is an option, `port`
+  (`repos/effect/packages/ui/devtools/src/node/DevToolsServer.ts:104`), 4774 by default.
+- **P4, the lessons' api, from L12:** `apps/ui-learning/api/`, never at module level a state, no
+  double, no testing module:
 
-Lessons, as the full size orders them: question · proof · what it leaves.
+  | File | Holds | Neighbour |
+  |---|---|---|
+  | `chat.model.ts` | `Run`, `ChatView`, `RunActiveError` (409) | `application/core/chat/domain/run/run.model.ts` |
+  | `chat-policy.ts` | `ChatPolicy.isActive(run, now)`, `.ensureNoActiveRun(newest, now)`, pure | `application/core/chat/domain/chat/chat-policy.ts` |
+  | `chat.service.ts` | `Chat`: its Runs in a `Ref` made inside `layer`, one active Run seeded | `application/core/chat/services/` |
+  | `chat.http.ts` | `ChatHttp` and `Api`: read a chat, ask | `apps/rest-api/chat/chat.http.ts` |
+  | `chat.handler.ts` | `ChatHandler`, one call an endpoint | `apps/api/chat/chat.handler.ts:8` |
+  | `api.client.ts` | `ApiClient.layer`, `HttpApiClient.make` over `FetchHttpClient` | `apps/web/shared/api.client.ts` |
+  | `api.layer.ts` | `ApiFetchLayer`: `FetchHttpClient.Fetch` answered by the handlers | first of its kind, searched: `toWebHandler` in `apps`, `packages`, `runtime` |
 
-- **L1 The loop.** How does a click become a new screen without hooks? · a `Story` of an ask box,
-  seen on the dev page (`API_PROXY_URL=http://127.0.0.1:9 bun --bun vite`); classes by
-  `.class('a', cond && 'b')`, not the panel's `ClassName.join` · a submit that does no work.
-- **L2 Work that ends.** Where does the `await` go? · submit "a", type "b", submit again: the one
-  pending `Ask` holds "a"; and of two loads, `concurrent` ends on the older answer, `switch` on
-  the newer · an `Ask` with a faked body.
-- **L3 Children.** How do a list and its rows talk? · a row with an inline rename: its `Scene`
-  ends in the emitted event, an `HtmlPlay` of the list clicks through, a failed row shows its
-  `fallback`; the owner says why a row with only a delete button is a view function · a list fed
-  by props.
-- **L4 Server data and its Layer.** Who fetches, polls and supplies the client? · an `HtmlPlay`:
-  `Initial`, then `Failure`, then a refetch that keeps the old list; polling stops once no Run is
-  active · a page that only reads.
-- **L5 A write that meets the reads.** How does the list learn of an ask? · `Ask` becomes a
-  `UiHttpApi.CommandService`: its text shows before the answer, a 409 takes it back, and the chat
-  list, which it does not patch, is refetched · the ask, whole.
-- **L6 The ask from memory.** Can I write it with the guides closed? · its tests, from an empty
-  `apps/web/features/ask-from-memory/` · the list of guides reopened.
-- **L7 Work that lasts.** What becomes of an effect with a cleanup? · a draft autosaved by a
-  `Subscription` under `TestClock`; focus back in the box by `Html.ref` and `HtmlCommand.focus` ·
-  a box that keeps its draft.
-- **L8 Headless parts.** What does Radix become? · a delete confirmed in the kit's `AlertDialog`,
-  by `HtmlPlay` · parts for the form.
-- **L9 The form.** Where do a field's errors live? · a `Story`: after a refused submit the Model
-  holds the form's `State` and no error, and typing clears the message · a checked ask.
-- **L10 Shared state.** What do Context and compound components become? · a compound
-  `MessageMenu` sharing the id of the open menu: opening the second closes the first · one chat
-  on one URL.
-- **L11 Routes.** Who owns the URL? · with `Router.memory`, a link opens a chat, and another chat
-  starts with an empty draft · the client slice. Prepares `apps/web/app/web-route.ts:4`.
-- **L12 Speed.** What re-renders, and how do I see it? · rows are view functions under `h.lazy`;
-  an `HtmlPlay` counts 0 rows built by a keystroke, one per row once `update` copies them;
-  `Scene.expectLazyReused()` catches an inline row function · a measured page.
-- **L13 Server and hydration.** What is in the first HTML, and what does the browser adopt? ·
-  `ssr` and its `adopted` paths: the chat page keeps `{ server: false }`, a second child reads on
-  the server. Adds `happy-dom` to P1, one dev dependency; without it `ssr` has no DOM · facts and
-  a recommendation for the roadmap's "What the server renders". Prepares
-  `apps/web/web.layer.ts:14`.
-- **L14 The slice from memory.** Can I write it without a guide? · list, chat and ask in
-  `apps/web/features/chat-from-memory/`, seen under `make app-start MODE=local` on the owner's
-  word; it calls `POST /identity` first, as each chat endpoint answers 401 without the user
-  cookie and the web makes no such call today · Output: its command and the guides reopened.
+  What L12 and L13 need, and where each is proven:
+
+  | State | On the page | In a test |
+  |---|---|---|
+  | an active Run at the start | seeded by `Chat.layer` | a scripted answer |
+  | it completes, polling stops | 3 s after it started, by the clock | the second answer is idle; 10 s later still two calls |
+  | a failure, then a success | the page's `Fetch` fails the first read | a 503, then an answer |
+  | an ask during the Run is a 409 | the handlers | the real handlers through `ApiFetchLayer` |
+
+  The client's address is absolute, unlike the web's `/api`: under Bun a relative one needs a stubbed
+  global `location`. Its calls do not show in the browser's Network tab.
+
+**What the app owes, by L1's close**
+
+| Where | What |
+|---|---|
+| `apps/CLAUDE.md` | the app in its list; that it imports no workspace (TS2307, seen) and is not deployed; the lesson folder's form; the comments' legend |
+| `docs/knowledge/tooling.md:49-50` | `ui-learning` also holds `dev` |
+| `README.md:131` | the lessons' app in what `apps/` holds |
+| `docs/knowledge/architecture.md:85` | a row in the import table: ✗ throughout, refused by TS2307 |
+| `docs/knowledge/roadmap.md` › 12 `template-handoff` | the app in what to delete |
+| `Makefile`, the app's `dev` script and `vite.config.ts` | the tree's ports: base + 4 the page, base + 5 the devtools, passed as `INSPECT_PORT` is (`Makefile:122`); a tree's step is 10 (`scripts/worktree/worktree-setup.ts:6`) |
+| `make check`, CI, `.env.example`, `runtime/` | nothing |
+
+**Lessons:** question · proof. Each folder is `l<nn>-<name>`.
+
+- *One component*
+  - **L1 `loop`** How does a click become a new screen? · three `Story` tests and a click
+  - **L2 `command`** Where does the `await` go? · a `Story` with one pending ask; of two suggestions,
+    the newer shows
+  - **L3 `children`** How do a list and its rows talk, and who owns a value? · a rename; a row that
+    fails alone
+- *Markup*
+  - **L4 `view-functions`** When is a piece not a component, and how is it styled? · two callers of
+    one piece, one adding a class
+  - **L5 `slots`** How does a part own the frame and the caller the content? · a click in the slot
+    changes the caller; closing removes it
+  - **L6 `headless`** What does Radix become? · parts read from a Model; a pick; focus back on the
+    trigger
+  - **L7 `compound`** What do compound components become? · opening the second closes the first; an
+    item with no root does not typecheck
+  - **L8 `context`** How does a part change by where it stands? · one button alone and in a toolbar
+  - **L9 `kit`** Where does the design system live? · a delete confirmed; the styles on the workbench
+  - **L10 `big-component`** How is one large unit split? · a draft kept in a bound child, lost in a
+    plain one
+  - **L11 `mounts`** What do `useRef` and an effect on a node become? · a `Scene` fed a width; the
+    cleanup on the page
+- *Data*
+  - **L12 `query`** Who fetches, polls and supplies the client? · polling stops; a failure, then the
+    chat
+  - **L13 `write`** How does the list learn of an ask? · a success, and a 409 that takes the text back
+  - **L14 `form`** Where do a field's errors live? · a `Story` whose Model holds no error text
+- *The app*
+  - **L15 `subscription`** What becomes of an effect with a cleanup? · an autosave under `TestClock`
+  - **L16 `atoms`** When is a component's state not enough? · a reader changed from outside the tree
+  - **L17 `routes`** Who owns the URL? · another chat starts with an empty draft
+  - **L18 `speed`** What re-renders, and how do I see it? · rows built: none by a keystroke, all after
+    a copy
+  - **L19 `server`** What is in the first HTML, and what does the browser adopt? · the server's HTML
+    and its adopted state
+  - **L20 `slice`** Can I write it without a guide? · his own tests, and the page
 
 AWS is touched by no lesson.
 
-On the owner's word:
+On his word:
 
-- `[N:ai] Assumed 2:` One practice tree, or one per lesson? (a) One per lesson. (b) One to the
-  lab's end, with a commit on `wt/effect-ui-practice` at each lesson's close, removed after the
-  lab's closing checks. Pick: b, as each lesson grows the last one's code. Departs from `run` and
-  `close`.
+- `[N:ai] Assumed 12` (moved from L1): How is an older lesson opened? (a) `/` shows the newest, the
+  rest only as workbench cases. Cost, against "easy execte and test and play around": L11's cleanup
+  and L17's Back are proven on a page he could no longer open. (b) An `index.html` and a `main.ts` in
+  each folder, two files a lesson. (c) One table in `main.ts`: `/<folder>` opens that lesson, `/` the
+  newest. One line a lesson; a lesson that fails to load breaks every page. Pick: c.
+- `[N:ai] Assumed 13` (moved from L1): Does a later lesson edit an earlier one's file? (a) Yes, one
+  growing file. (b) No, the next copies what it needs, and a copied component takes its own name and
+  its own CSS class. Without that two cases share one name in the workbench (`ui/testing/Case.ts:213`)
+  and a later `.ask-box` restyles L1's. P4 is shared and only gains endpoints; a copied piece brings
+  no copied test. Pick: b.
+- `[N:ai] Assumed 22`: How does a lesson's Model spell a missing value? (a) `Schema.Option`, as
+  `absence-spelled-by-its-kind` (form) asks and `repos/effect/examples/ui/auth/src/App.ts:41` does.
+  Cost: the devtools show `asked ▸ Some { value }`, one click from the text; the vendored guide he
+  reads beside it mostly writes `null`; `evolve` compares by `Object.is` (`ui/UiStruct.ts`), so a new
+  `Some` of an equal value counts as a change. (b) `Schema.NullOr`, as L1 has it, with a detail in the
+  rule for a component's Model. Cost: a second spelling in the project, which `apps/web` would copy.
+  Pick: a, in every lesson: it is what he will write in `web-app`. It changes L1's three expected
+  Models.
+- `[N:ai] Assumed 23`: Does `.claude/rules/ui/screens.md` bind the lessons? It loads on `apps/web` and
+  `packages/ui` alone, and asks each screen for one lead, its supports and a quiet rest, each control
+  on the object it acts on. (a) Outside: a lesson's page shows a mechanism. Cost: the markup lessons
+  teach styling without the project's one rule on it. (b) Add `apps/ui-learning/**` to its `paths:`.
+  Cost: each lesson's screen is judged too. Pick: b, as he asked how to do it right.
 
-Open (Assumed 9 and 10 came with the redraw, after the Rules pass, and carry no tag of its):
+Open:
 
-- `[N:ai] Assumed 3:` Lessons by the library's parts, or by a slice? The owner pictures parts.
-  (a) By parts, Layers a lesson of their own. (b) By the slice, Layers inside L4. Pick: b. His
-  parts: data and logic in L1, L2, L4, L5, L7 and L9; rendering in L3, L8, L12 and L13; state in
-  L1 and L10. A fourth, wiring by Layers, is in L4 and L11.
-- `[N:ai] Assumed 5:` When is the server taught? (a) First, as `apps/web` already renders there.
-  (b) After speed, in the full size only. Pick: b, as he asked for speed and knows Next.js a
-  little.
-- `[N:ai] Assumed 9:` What answers the dev page from L4 to L13? (a) Nothing, tests alone. (b) The
-  stack, `make app-start MODE=local`, on his word, with Docker started by hand. (c) P4, one more
-  file to keep in step with the contract. Pick: c, with the test still the proof; the stack waits
-  for L14.
-- `[N:ai] Assumed 10:` How often does he write from memory? (a) Once, at the end. (b) Also after
-  L5, the ask alone. Pick: b, so that every size ends in it. A teaching judgement; no run settles
-  it.
+- `[N:ai] Assumed 3`: What do the lessons speak of? (a) Separate toy examples. (b) Chats and messages
+  throughout. Pick: b, nearest to what he builds next.
+- `[N:ai] Assumed 5`: When is the server taught? (a) First. (b) After speed. Pick: b; he asked for
+  markup and speed and knows Next.js a little.
+- `[N:ai] Assumed 10`: How much does he write alone? (a) Only L20, beside the small change that ends
+  each lesson (`[Q:ai] 1`). (b) Also the ask, after L13. (c) Nothing. Pick: a; b if he refuses
+  `[Q:ai] 1`.
+- `[N:ai] Assumed 15`: What do the lessons call? (a) P4. (b) A copy of `api.generated.ts`, 364 lines.
+  (c) The contract `@app-template/rest-api`, with a handler for each endpoint called, changing
+  whenever the chat's domain does. (d) The web's client, against `apps/CLAUDE.md`. Pick: a; he reads
+  contract, rule, handler and client whole. Cost: no practice on the real endpoints.
+- `[N:ai] Assumed 17`: Markup before data? (a) Yes. (b) Data first. Pick: a, his emphasis. Cost: the
+  first server data is the twelfth lesson.
+- `[N:ai] Assumed 19`: How does a comment point at the library's source? (a) `path:line`. (b) File and
+  name, `ui/internal/kernel.ts › flushNow`. Pick: b, as a vendored pull moves lines more often than
+  names. Cost: one search in the open file.
 
-Decided by a line the Rules pass cites, the pick agreeing:
+Decided, holding unless he lifts it:
 
-- `[N:ai] Assumed 1:` Where does his code live? (a) A sandbox outside the repository.
-  (b) `apps/web` in a practice worktree. (c) A new `apps/<name>`. Pick: b; P2 only runs examples.
-- `[N:ai] Assumed 4:` Is testing its own lesson? (a) Yes. (b) It is each lesson's proof. Pick: b.
-- `[N:ai] Assumed 6:` Which version? (a) 4.2.1, which the guides match. (b) 4.2.2 first. Pick: a.
-- `[N:ai] Assumed 7:` Which chat contract? (a) `main`'s. (b) `refactor/chat-domain-unions`', not
-  merged. Pick: a, with a Run's status read in one function.
-- `[N:ai] Assumed 8:` Notes beyond each Output? (a) None. (b) An Obsidian note per lesson.
-  Pick: a, as nobody asked for them.
+- `[N:ai] Assumed 16`: Who reviews a lesson? By the skill's `review.md`, a built lesson is "Any other
+  round built": Intent, Rules and Hunt before he reads it, Design and Outside where it departs from
+  its plan. Cost: at least three agents a lesson.
+- `[N:ai] Assumed 4`: tests are each lesson's proof, not a lesson. `6`: version 4.2.1. `8`: no notes
+  beyond each Output. `18`: started by `make ui-learning-dev`.
 
-Questions:
+Dropped, settled by his words: Assumed 1, 2, 7 and 9, and the old `[Q:ai] 1`.
 
-- `[Q:ai] 1` Do you write each snippet yourself, against a failing test the session hands over,
-  its check being that test and the session's comment in talk, with a `reviewer` agent only where
-  you ask? Recommended: yes. One yes covers every lesson. It sets aside, for these snippets, your
-  word of 2026-12-22 that every review goes to an agent.
-- `[Q:ai] 2` Do we skip a primer on Effect itself? Recommended: yes, if you have used `Effect`,
-  `Layer` and `Schema`: `Schema` then comes in L1, `Effect` in L2, `Layer` in L4. If all three
-  are new, a short primer goes before L1.
+Questions, with `[Q:ai] 1` in L1's Shape:
+
+- `[Q:ai] 2` Do we skip a primer on Effect itself? Recommended: yes. `Schema` is explained in L1,
+  `Effect` and, in two lines, `Layer` in L2: a Command that does I/O sits behind a `Service`, or no
+  test can fake it (`ui/Command.ts:1245-1246`). If all three are new to you, a short lesson goes
+  before L2.
+- `[Q:ai] 3` May I add this to `comment-says-why` › Applicability? Recommended: yes. "Code written to
+  teach a library, in the app the project's instructions name for it: a comment may say what a line
+  does and why the library works so, mark the order to read in, and name the library's source; its
+  other clauses hold. `// add one to the count` →
+  `// add returns a new counter, so the old one still reads 0 (counter.ts › add)`." `apps/CLAUDE.md`
+  would name `ui-learning` as that app. Cost: agents may copy the style elsewhere. If no, the
+  difference between rule and lessons stays open work.
 
 ## Options
 
-Every row is a `learn` step. A sitting is about an hour of the owner's time; the counts are the
-Design pass's estimates, not measured. Recommended: medium.
+Every row is a `learn` step, minimal pass. Its tests run by
+`bun --bun vitest run --project unit apps/ui-learning/<folder>`, its page is `/<folder>` under
+`make ui-learning-dev`. A lesson left out keeps its number.
 
-**Minimal: one client feature, the ask.** 7 to 8 sittings.
+**Minimal: a first feature, out of reusable parts.**
 
-- L1 · the loop, in the browser with devtools · visible: the `Story`, and the ask box on the page
-- L2 · work that ends, its guard and its mode · visible: the `Story` whose pending `Ask` holds "a"
-- L3 · children, a row with an inline rename · visible: the row's `Scene`, the list's `HtmlPlay`
-- L4 · server data and its Layer · visible: the `HtmlPlay` under `TestClock`, polling stopped
-- L5 · a write that meets the reads · visible: the `HtmlPlay` with a 202 and a 409
-- L6 · the ask from memory · visible: its tests, and the page over the faked api
+| Step | Goal | Visible |
+|---|---|---|
+| L1 | the loop | the ask box on the page; 4 tests |
+| L2 | an `await` as a Command | the `Story` with one pending ask |
+| L3 | a list and its rows | a rename; one row failing alone |
+| L4 | pieces without state, styled | two callers of one piece |
+| L5 | a part with holes | a click in the slot changes the caller |
+| L6 | behaviour without markup | a pick from the menu, focus back |
+| L7 | several parts, one unit | the second section closes the first |
+| L12 | server data | polling stops when the Run ends |
+| L13 | a write the list learns of | a 409 takes the text back |
+| L20 | the ask, alone | his own test, and the page |
 
-Trade-offs: covers the three parts he pictured and the wiring; teaches no headless part, route or
-speed, so "performant" rests on the notes in Context. Risks: compound components and providers,
-which he asked for by name, are not reached; nothing of Next.js is. Leaves to `Later`: Fit's L7
-to L14.
+- Trade-offs: covers composition, compound parts and data; leaves context, the kit, big components,
+  forms, routes and speed to `Later`.
+- Risks: "performant" is not taught, and "adaptible to context" and "how to style it" only in part.
 
-**Medium: a productive and performant client developer.** 15 to 17 sittings. Minimal's rows, then:
+**Medium: a productive and performant client developer.** Minimal's rows, L20 as the whole slice, and:
 
-- L7 · work that lasts · visible: the autosave under `TestClock`
-- L8 · headless parts · visible: the delete confirmed in `AlertDialog`, by `HtmlPlay`
-- L9 · the form · visible: the `Story` whose Model holds no error
-- L10 · shared state · visible: the `HtmlPlay` with one menu open at a time
-- L11 · routes · visible: the `HtmlPlay` with `Router.memory`
-- L12 · speed · visible: the count of rows one keystroke builds
-- L13 · the client slice from memory (Fit's L14) · visible: the page under
-  `make app-start MODE=local`, on the owner's word
+| Step | Goal | Visible |
+|---|---|---|
+| L8 | a part that adapts to its place | one button, full alone and short in a toolbar |
+| L9 | the kit, styled once | a delete confirmed; styles on the workbench |
+| L10 | a big component, split | a draft that survives a tab switch |
+| L11 | elements it does not draw | "Width …" follows a resize; the cleanup runs |
+| L14 | a form | a refused submit, no error text in the Model |
+| L15 | work that lasts | the autosave under `TestClock` |
+| L16 | state outside the tree | a reader changed from outside |
+| L17 | routes | a link, Back, an empty draft in another chat |
+| L18 | speed | the count of rows one keystroke builds |
 
-Trade-offs: answers everything he asked but the server side of Next.js, for twice the minimal's
-time before `web-app` starts. Risks: a bump of `effect` during the course may rename what he
-learned; `refactor/chat-domain-unions` may merge midway and change `ListMessages`. Leaves to
-`Later`: Fit's L13, server and hydration.
+- Trade-offs: all he asked for by name, `UiAtom` included, but the server side. Leaves L19 to `Later`.
+- Risks: a bump of `effect` midway may rename what he learned; nothing answers what `web-app` leaves
+  open on server rendering.
 
-**Full: the slice, server included.** 18 to 20 sittings. Medium's L1 to L12, then:
+**Full: every part of the web side.** Recommended. Medium's rows, and:
 
-- L13 · server and hydration · visible: `ssr` with its `adopted` paths
-- L14 · the whole slice from memory · visible: a chat URL's HTML, and the page under
-  `make app-start MODE=local`, on the owner's word
+| Step | Goal | Visible |
+|---|---|---|
+| L19 | server and hydration | the served HTML, then a click the page answers |
 
-Trade-offs: the only size that maps his Next.js knowledge whole and hands `web-app` the facts for
-its open question. Risks: L13's server-side read must stay in the practice tree; 4.2.2 adds
-`renderToStream`, so this lesson ages first; it is the longest wait before a real feature. Leaves
-to `Later`: only the list below.
+- Trade-offs: one lesson more than medium, the closest to his Next.js, with facts for `web-app`.
+- Risks: the longest wait before `web-app`; 4.2.2 adds `renderToStream`, so L19 ages first and is the
+  first to cut. L11, L14 and L18 are good places to stop.
 
 ## Map
 
-No size is picked: the rows past L1 are drawn from the size the owner takes, after Fit's redraw
-for the markup lessons and the new app.
+No size is picked: the rows past L1 are those of the size the owner takes in Options.
 
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
 | L1 | The loop: an ask box whose click becomes a new screen · visible: `bun --bun vitest run --project unit apps/ui-learning/l01-loop`, and `make ui-learning-dev` | minimal | learn | built, waits for the owner |
 
-Resume: L1, `run`: the pilot is built, reviewed and fixed (`L1.6`), and waits for the owner: his
-read, the `[D:ai]` in its Notes, `Assumed 11` to `14`, `[Q:ai] 1`, the budget. The `shaper` is
-revising its redraw of Fit, Options and the Intent on the review's decided findings (the draft:
-the session's scratch file `effect-ui-redraw.md`); its answer replaces those sections, with a
-`research/lessons.md`, and then the owner picks a size.
+Resume: the lab waits for the owner's one answer: the size (Options), Fit's `Decisions:` 4 and
+its questions, and for L1 the `[D:ai]` in its Notes, `[Q:ai] 1` and the budget. Then an `L0` round
+writes his answer into Knowledge and draws the Map; L1's second fix pass builds what his answers
+and Fit's "owes" table ask (the same `implementer`, in this tree), and L1 closes. A later lesson
+is built in a worktree of its own; the tree `effect-ui-practice` is the owner's.
 Reread the lab skill
 at `/Users/v/lab/app-template/.claude/skills/lab/`: `SKILL.md` first, then `step.md` and
 `review.md`; this tree's copy of the skill is older and is not the one to follow.
@@ -347,7 +412,7 @@ Decisions:
 2. The owner's word, 2026-12-25: comments explain, step by step, with emoji. It bends
    `comment-says-why` (form), which refuses a comment that says what the code does or marks
    steps. Cost: each `path:line` in a comment goes stale at the next bump of `effect`, and the
-   file is no model for `apps/web`. It holds in the practice tree only.
+   file is no model for `apps/web`. The rule's side of it is Fit's `[Q:ai] 3`.
 3. Client only: `BrowserHost.mount`, as the examples do, no server entry. Server rendering waits
    for its own lesson, which adds `HtmlServerVite` and an entry.
 4. First of its kind: the CSS files. No data model or deployed contract is touched.
@@ -361,7 +426,7 @@ type / Enter ─event─▶ handler ─message─▶ update ─new Model─▶ v
 
 | Unit | What it holds | Neighbour |
 |---|---|---|
-| `package.json` | `dev`: `bun --bun vite`; two aliases a lesson; four catalog packages | `apps/web/package.json:1`; a line per part, `application/package.json` › `imports` |
+| `package.json` | `dev`: `bun --bun vite`; one alias for the lessons' code, `#ui-learning/*`, and one a lesson for its test support; four catalog packages | `apps/web/package.json:1`; a line per part, `application/package.json` › `imports` |
 | `tsconfig.json`, and its line in the root `references` | as the web's, with no reference of its own | `apps/web/tsconfig.json:1` |
 | `vite.config.ts` | `DevToolsVite.plugin({ workbench: { cases, setup } })` | `repos/effect/examples/ui/counter/vite.config.ts:5` |
 | `index.html` | `#root`, the stylesheet link, `/main.ts` | `repos/effect/examples/ui/counter/index.html:1` |
@@ -386,7 +451,7 @@ apps/ui-learning/l01-loop/
   __tests__/testing/ask-box.test-fixture.ts   the cases the workbench shows
 ```
 
-A new lesson also adds two alias lines (`#l02-…/*`, `#testing/l02-…/*`), one `@import`, and
+A new lesson also adds one alias line (`#testing/l02-…/*`), one `@import`, and
 changes the component `main.ts` mounts.
 
 | Unit | Neighbour |
@@ -459,18 +524,13 @@ cd apps/ui-learning && bun run dev                               # open the URL 
 - Before the owner gets the lesson, the `implementer` runs each 🧪 and opens each 🔬 line, and
   reports both.
 
-Assumed:
+Assumed, 11 and 14 tagged `decided` by the Rules pass:
 
 - `[N:ai] Assumed 11:` Where do a lesson's cases live? (a) `__tests__/testing/<name>.test-fixture.ts`.
   (b) `<name>.cases.ts` beside the component, as the examples do. Pick: a. It keeps the closed
   suffix list and the place for test support. Cost: two folders deeper than the file he reads.
-- `[N:ai] Assumed 12:` What does `/` show? (a) The newest lesson, older ones staying in the
-  workbench. (b) A page per lesson, an `index.html` and a `main.ts` more in each folder. (c) A
-  list of lessons. Pick: a, the fewest files; (c) can come with the routes lesson.
-- `[N:ai] Assumed 13:` Does a later lesson edit an earlier one's file? (a) Yes, one growing file.
-  (b) No, each folder stays as it was taught and the next copies what it needs. Pick: b, so that
-  he can reopen any lesson. Cost: repeated code. It replaces Assumed 2's reason, "each lesson
-  grows the last one's code"; one tree to the lab's end stands.
+- `[N:ai] Assumed 12` and `13`: moved to Fit, redrawn there; its review tagged 12 `against
+  intent`, and found that a copied component must take its own name and class.
 - `[N:ai] Assumed 14:` Is the click test in L1, beyond Fit's `Story`? (a) `Story` alone. (b) One
   `HtmlPlay` too. Pick: b. Removing the `submit` handler left the three `Story` tests green and
   failed only this one.
@@ -598,32 +658,29 @@ it.effect('clears the box on Escape', () =>
 
 ## Later
 
-- `make ui-learning-dev` starts Vite on its own default port, not on the tree's: `web-dev` takes
-  its port from a file only `make app-start` writes — `Makefile:130` — open
-- The devtools' own server uses port 4774 in every tree, so two lesson servers cannot both have
-  it — `apps/ui-learning/vite.config.ts:11` — open
-- Code splitting by `Component.lazy` — `G/02_composition/60_code-splitting.ts` — open
-- A page's title by `Head.title` — `G/fixtures/pages/notes/NotePage.ts:41` — open
-- What Back and forward restore, a half-sent ask included — `G/05_state/70_history-restore.ts` —
-  open
-- Events that do not bubble — `repos/effect/packages/effect/src/ui/html/Html.ts:19-21` — open
-- Bound children, a tab that keeps its state — `G/02_composition/50_bound-children.ts` — open
-- Slots — `G/02_composition/40_slots.ts` — open
-- `UiAtom`, state used outside the tree — `G/05_state/60_sharing-atoms.ts` — open
-- Mounts, a third-party widget in a component — `G/07_browser/10_mounts.ts` — open
-- Styling the kit once for the app — `G/11_kit/20_styled-wrappers.ts` — open
-- Where the web calls `POST /identity`, for `web-app` — `apps/web/shared/api.generated.ts:357` —
-  open
+- Events that do not bubble — `ui/html/Html.ts:19-21` — open
+- View transitions — `G/08_routing/20_view-transitions.ts` — open
+- Toasts — `G/11_kit/30_toasts.ts` — open
+- A form in a dialog — `G/11_kit/10_dialog-form.ts` — open
+- A detail page previewed from its list — `G/04_data/40_preview-from-list.ts` — open
+- Tracing a workflow — `G/01_basics/50_tracing-a-workflow.ts` — open
+- A test's timeline — `G/10_testing/95_timeline.ts` — open
+- Tests that explore an `update` by themselves — `G/10_testing/20_story-explore.ts` — open
+- Canvas and SVG — `G/07_browser/30_canvas.ts`, `40_svg.ts` — open
+- Web components, used and published — `G/07_browser/50_custom-elements.ts`,
+  `60_publishing-web-components.ts` — open
+- Files and secret fields in a form — `G/06_forms/30_secret-fields.ts`, `40_choosing-files.ts`,
+  `50_downloading-files.ts` — open
+- Queries and writes over a stream — `G/04_data/20_stream-queries.ts`, `30_stream-writes.ts` — open
+- Markdown, for `web-app`'s replies — `G/09_server/30_markdown.ts` — open
+- Where the web calls `POST /identity`, for `web-app` — `apps/web/shared/api.generated.ts:357` — open
 - What the server renders, for `web-app` — `docs/knowledge/roadmap.md:73` — open
 - The roadmap calls every module `@stability unstable`; at the pin it is `experimental` —
   `docs/knowledge/roadmap.md:104` — open
-- Whether `ClassName` still has a purpose beside `.class(…)` — `packages/ui/ui-class-name.ts:1` —
-  open
-- What the server shows for a `{ server: false }` child: `research/project.md` (project-5) and
-  the guide say the parent's `fallback`, the `shaper`'s probe showed the child's own view with
-  its query `Initial`; L13 settles it by a test, and then whether the page's "checking…"
-  `fallback` misleads when the panel fails — `apps/web/app/web-page.ts:23`,
-  `G/09_server/20_hydration.ts:37-39`, `repos/effect/packages/effect/src/ui/Component.ts:5296` —
-  open
+- Whether `ClassName` still has a purpose beside `.class(…)` — `packages/ui/ui-class-name.ts:1` — open
+- What the server shows for a `{ server: false }` child: `research/project.md` (project-5) and the
+  guide say the parent's `fallback`, the `shaper`'s probe showed the child's own view with its query
+  `Initial`; L19 settles it by a test, and then whether the page's "checking…" `fallback` misleads
+  when the panel fails — `apps/web/app/web-page.ts:23`, `G/09_server/20_hydration.ts:37-39`,
+  `ui/Component.ts:5296` — open
 - The bump to 4.2.2 and its `renderToStream` — root `package.json`, catalog `effect` — open
-- The practice code once `refactor/chat-domain-unions` merges — Assumed 7 — open
