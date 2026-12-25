@@ -33,7 +33,7 @@ paths:
     (`Match.orElse`, `Match.orElseAbsurd`, `Match.option`, `Match.result`, a union's
     `matchOrElse`, a `Match.not` arm and the `orElse` argument of `Effect.catchTag`, `catchTags`,
     `catchReason` and `catchReasons` are the library's default arms); a choice of three arms
-    or more over conditions `Match`; a setting read only while its toggle is on the one reader the
+    or more over conditions `Match`; a setting read only while its toggle is on: the one reader the
     project's instructions name, else `Config.flatMap` over the toggle with `Boolean.match` in it,
     never a union of the two shapes; sorting and
     extremes `Order`; sameness `Equivalence`, a value with a schema by `Schema.toEquivalence(…)`,

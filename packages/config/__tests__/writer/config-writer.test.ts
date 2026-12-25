@@ -117,18 +117,21 @@ describe('ConfigWriter', () => {
           const read = yield* readBack(path, Struct.keys(values))
           assert.strictEqual(
             text,
-            [
-              '# Written for stage app_x',
-              'APP_ENV_FILE="/t/a b/app.env"',
-              `DATABASE_URL=${databaseUrl}`,
-              'PORT=3010',
-              'V_HASH="a #b"',
-              'V_LEAD=" a"',
-              'V_NEWLINE="a\nb"',
-              `V_QUOTE="a'b"`,
-              'V_TICK="a`b"',
-              '',
-            ].join('\n'),
+            Arr.join(
+              [
+                '# Written for stage app_x',
+                'APP_ENV_FILE="/t/a b/app.env"',
+                `DATABASE_URL=${databaseUrl}`,
+                'PORT=3010',
+                'V_HASH="a #b"',
+                'V_LEAD=" a"',
+                'V_NEWLINE="a\nb"',
+                `V_QUOTE="a'b"`,
+                'V_TICK="a`b"',
+                '',
+              ],
+              '\n',
+            ),
           )
           assert.deepStrictEqual(listing, ['app.env'])
           assert.deepStrictEqual(read, { byBun: values, byEffect: values })

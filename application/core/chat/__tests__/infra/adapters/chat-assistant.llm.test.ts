@@ -183,18 +183,21 @@ describe('ChatAssistant', () => {
               content: [
                 {
                   cache_control: null,
-                  text: [
-                    '<conversation>',
-                    '<message author="user">',
-                    'Of what?',
-                    '</message>',
-                    '<message author="assistant">',
-                    'A cat.',
-                    '</message>',
-                    '</conversation>',
-                    '',
-                    'Summarise the conversation above.',
-                  ].join('\n'),
+                  text: Arr.join(
+                    [
+                      '<conversation>',
+                      '<message author="user">',
+                      'Of what?',
+                      '</message>',
+                      '<message author="assistant">',
+                      'A cat.',
+                      '</message>',
+                      '</conversation>',
+                      '',
+                      'Summarise the conversation above.',
+                    ],
+                    '\n',
+                  ),
                   type: 'text',
                 },
               ],

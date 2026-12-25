@@ -21,12 +21,12 @@ const budgetReached = new LlmUsageGlobalBudgetReachedError({
   renewsAt: DateTime.makeUnsafe('2026-12-17T00:00:00.000Z'),
 })
 
+const oneRun = Option.some(RunLimit.make(1))
+
 /** Usage's budget limiter refusing every ask, as at the global budget. */
 const BudgetsRefusingTest = Layer.mock(LlmUsageGlobalBudgetLimiter, {
   ensureBelowBudget: () => Effect.fail(budgetReached),
 })
-
-const oneRun = Option.some(RunLimit.make(1))
 
 const ensureWithinLimits = Effect.fnUntraced(function* () {
   const limiter = yield* RunLimiter

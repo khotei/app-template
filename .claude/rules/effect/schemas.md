@@ -82,9 +82,10 @@ paths:
 - **Subject:** a value that must never be printed: the operator's secret, a password, an address
   that carries one, a caller's credential.
 - **Requirement:** it is a `Redacted` from the decode or the generation that gives it
-  (`Schema.Redacted(Schema.String)`, `Redacted.make(…)`), and `Redacted.value` unwraps it only in
-  the expression that needs the plain text (a client's option, a hash, a file of secrets), never
-  into a constant kept for later; a value built from it is wrapped again.
+  (`Schema.Redacted(Schema.String)` in a `Config`, `Schema.RedactedFromValue(Schema.String)` over a
+  plain value, `Redacted.make(…)`), and `Redacted.value` unwraps it only in the expression that
+  needs the plain text (a client's option, a hash, a file of secrets), never into a constant kept
+  for later; a value built from it is wrapped again.
 - **Applicability:** not a file's text before its decode, a hash stored in its place, nor a value
   handed to another process over a channel that carries plain data alone (a test runner's provided
   context). An output made to show a development secret, as its doc says, unwraps it there.

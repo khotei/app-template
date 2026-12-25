@@ -101,7 +101,7 @@ describe('ReplyToMessageHandler.handle', () => {
     )
   })
 
-  it.effect('interrupted while it replies warns once, with the interrupt', () => {
+  it.effect('interrupted while it replies warns once', () => {
     const held = holdCall()
     const { logs, layer: logger } = recordLogs()
     return Effect.gen(function* () {

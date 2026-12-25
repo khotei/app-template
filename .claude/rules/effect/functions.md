@@ -26,7 +26,7 @@ paths:
     the same name, except a reserved word (`const remove = Effect.fn('OrderRepository.delete')`)
     and an implementation handed to a builder that installs it under the operation's name, which
     is named for its own act (`const recordCharge = Effect.fn('PaymentGateway.charge')`).
-  - A stated type is `Effect.fn.Return<A, E, R>` on the generator, never the variable that holds it.
+  - A stated type is `Effect.fn.Return<A, E, R>` on the generator, never on the variable holding it.
   - Its body is a generator or, in `Effect.fn` alone, a lambda over the one call it starts from;
     it never only wraps and returns `Effect.gen`, outside the one-call item below.
   - What serves its whole result is passed as `Effect.fn`'s further arguments, never as `.pipe`

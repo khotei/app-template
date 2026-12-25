@@ -79,8 +79,8 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
   `decodeMany`, `decodeUnknownOne`, `decodeUnknownMany`, `encodeInsert`, `makeUpdate`, which renews
   `updatedAt`); `SchemaCodec` is never called at a repository or a service.
 - A repository's statement turns its failure into a defect by the `orDie` of `packages/db`: past
-  `Effect.orDie`, Drizzle's error prints the statement's parameters (a user's text, a secret's
-  hash) and leaves the database's reason to its cause.
+  `Effect.orDie`, the defect is Drizzle's wrapper, whose text is the statement alone and leaves the
+  database's reason to its cause.
 - A union of `Model.Class`es is tagged by `SchemaUnion.toTagged(<tag>)`, a column a variant never
   fills is `SchemaField.Never`, one the insert alone sets is piped through
   `SchemaField.InsertOnly`; a new record's id and times are `SchemaModel.generateMinted`'s.
