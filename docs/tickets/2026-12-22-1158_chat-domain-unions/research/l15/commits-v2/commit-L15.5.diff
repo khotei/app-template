@@ -1,0 +1,117 @@
+diff --git a/kernel/config/app-env.ts b/kernel/config/app-env.ts
+index db9c653f..1cb8e35a 100644
+--- a/kernel/config/app-env.ts
++++ b/kernel/config/app-env.ts
+@@ -6,6 +6,9 @@ import { WebEnv } from '@app-template/packages/ui/config'
+ /** The file's name in the tree's `.alchemy/`. */
+ export const appEnvFileName = 'app.env'
+ 
++/** The file's path from the tree's root, in Alchemy's folder, for a reader that runs there. */
++export const appEnvFilePath = `.alchemy/${appEnvFileName}`
++
+ /**
+  * The settings every process of a tree's stage is handed, each field named as its key and read
+  * through `config`; a module's own setting is declared in its module. They reach a process from two files Bun loads together: `.alchemy/app.env`, which the
+@@ -81,7 +84,7 @@ export class AppEnv {
+     yield* Effect.logInfo(
+       Option.match(file, {
+         onNone: () =>
+-          `no .alchemy/${appEnvFileName} loaded (make app-start writes it); reading the environment`,
++          `no ${appEnvFilePath} loaded (make app-start writes it); reading the environment`,
+         onSome: (path) => `settings from ${path}`,
+       }),
+     )
+diff --git a/runtime/__tests__/common/app-env.test.ts b/runtime/__tests__/common/app-env.test.ts
+index 0976f25e..286c8536 100644
+--- a/runtime/__tests__/common/app-env.test.ts
++++ b/runtime/__tests__/common/app-env.test.ts
+@@ -6,7 +6,7 @@ import { Effect, FileSystem, Path, Redacted } from 'effect'
+ 
+ import * as Test from '@alchemy.run/test/Vitest'
+ 
+-import { AppEnv } from '@app-template/kernel/config'
++import { AppEnv, appEnvFilePath } from '@app-template/kernel/config'
+ 
+ import { AppEnvResource } from '#runtime/common/app-env'
+ 
+@@ -76,13 +76,14 @@ describe('AppEnvResource.File', () => {
+ })
+ 
+ describe('.misc/claude/postgres-mcp.sh', () => {
+-  it.effect('reads the database URL of the file by the key AppEnv declares', () =>
++  it.effect('reads the database URL of the file the stack writes, by the key AppEnv declares', () =>
+     Effect.gen(function* () {
+       const fs = yield* FileSystem.FileSystem
+ 
+       const script = yield* fs.readFileString(postgresMcp)
+ 
+       assert.include(script, `sed -n 's/^${AppEnv.key.DATABASE_URL}=`)
++      assert.include(script, `"$root/${appEnvFilePath}"`)
+     }).pipe(Effect.provide(BunFileSystem.layer)),
+   )
+ })
+diff --git a/runtime/__tests__/common/app-process.test.ts b/runtime/__tests__/common/app-process.test.ts
+index dd2639f4..f4c85f5c 100644
+--- a/runtime/__tests__/common/app-process.test.ts
++++ b/runtime/__tests__/common/app-process.test.ts
+@@ -4,6 +4,8 @@ import { BunFileSystem } from '@effect/platform-bun'
+ import { assert, describe, it } from '@effect/vitest'
+ import { Effect, FileSystem, Option, String as Str } from 'effect'
+ 
++import { appEnvFilePath } from '@app-template/kernel/config'
++
+ import { AppEnvResource } from '#runtime/common/app-env'
+ import { AppProcess } from '#runtime/common/app-process'
+ 
+@@ -16,7 +18,7 @@ const ports = AppEnvResource.buildPorts(0)
+ const rootEnv = '--env-file=../../.env'
+ 
+ /** What an app's `dev` script holds alone: the stack gives a process those settings itself. */
+-const settingsFile = '--env-file=../../.alchemy/app.env'
++const settingsFile = `--env-file=../../${appEnvFilePath}`
+ 
+ describe('AppProcess.buildCommand', () => {
+   it.effect.each(apps)(
+@@ -39,6 +41,22 @@ describe('AppProcess.buildCommand', () => {
+   )
+ })
+ 
++// The copies of the file's path in the web, which imports no kernel.
++describe('apps/web', () => {
++  it.effect.each([
++    { copy: 'loads in its dev script', file: 'package.json', text: `${rootEnv} ${settingsFile}` },
++    { copy: 'names in its error', file: 'vite.config.ts', text: `writes it to ${appEnvFilePath};` },
++  ])('$copy the settings file the stack writes', ({ file, text }) =>
++    Effect.gen(function* () {
++      const fs = yield* FileSystem.FileSystem
++
++      const source = yield* fs.readFileString(`${root}apps/web/${file}`)
++
++      assert.include(source, text)
++    }).pipe(Effect.provide(BunFileSystem.layer)),
++  )
++})
++
+ describe('Makefile', () => {
+   it.effect.each(apps)("starts %s by hand on the inspector's port the stack gives it", (app) =>
+     Effect.gen(function* () {
+diff --git a/scripts/scripts-app-env.ts b/scripts/scripts-app-env.ts
+index a565ca91..e862e5dc 100644
+--- a/scripts/scripts-app-env.ts
++++ b/scripts/scripts-app-env.ts
+@@ -1,12 +1,12 @@
+ import { Data } from 'effect'
+ import { CliError } from 'effect/cli'
+ 
+-import { appEnvFileName } from '@app-template/kernel/config'
++import { appEnvFilePath } from '@app-template/kernel/config'
+ 
+ /** The env file the stack writes for a tree's processes. */
+ export class ScriptsAppEnv {
+-  /** Its path in Alchemy's folder at the root, where `make` runs the scripts. */
+-  static readonly path = `.alchemy/${appEnvFileName}`
++  /** Its path from the root, where `make` runs the scripts. */
++  static readonly path = appEnvFilePath
+ }
+ 
+ export class AppEnvMissingError extends Data.TaggedError('AppEnvMissingError') {

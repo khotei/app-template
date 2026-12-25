@@ -1,0 +1,29 @@
+diff --git a/application/core/chat/infra/queues/chat.queues.ts b/application/core/chat/infra/queues/chat.queues.ts
+index 0c28d8b6..86f96df0 100644
+--- a/application/core/chat/infra/queues/chat.queues.ts
++++ b/application/core/chat/infra/queues/chat.queues.ts
+@@ -4,12 +4,14 @@ import { MessageQueue } from '@app-template/packages/aws/queue'
+ 
+ import { ChatInitialized, MessageRetried, UserMessageCreated } from '#chat/infra/queues/chat.events'
+ 
++/** The deliveries of a message its handler fails before it waits in the dead-letter queue. */
++const maxReceiveCount = 3
++
+ /**
+  * How a reply's queue delivers: its visibility is the longest a Lambda may run here (Alchemy
+- * beta.88 caps one at 900 s; AWS allows 1,800 s), as a reply may take minutes, and a message the
+- * reply failed three times waits in the dead-letter queue.
++ * beta.88 caps one at 900 s; AWS allows 1,800 s), as a reply may take minutes.
+  */
+-const replyDelivery = { maxReceiveCount: 3, visibilityTimeout: Duration.minutes(15) }
++const replyDelivery = { maxReceiveCount, visibilityTimeout: Duration.minutes(15) }
+ 
+ export class UserMessageCreatedQueue extends MessageQueue.Class<UserMessageCreatedQueue>()(
+   'user-message-created',
+@@ -30,5 +32,5 @@ export class MessageRetriedQueue extends MessageQueue.Class<MessageRetriedQueue>
+ /** A title takes seconds, so its queue delivers a stuck one again after two minutes. */
+ export class ChatInitializedQueue extends MessageQueue.Class<ChatInitializedQueue>()(
+   'chat-initialized',
+-  { maxReceiveCount: 3, message: ChatInitialized, visibilityTimeout: Duration.minutes(2) },
++  { maxReceiveCount, message: ChatInitialized, visibilityTimeout: Duration.minutes(2) },
+ ) {}

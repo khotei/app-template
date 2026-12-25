@@ -1,0 +1,1776 @@
+diff --git a/.claude/rules/data/models.md b/.claude/rules/data/models.md
+index ea0f2ac8..607b6b46 100644
+--- a/.claude/rules/data/models.md
++++ b/.claude/rules/data/models.md
+@@ -66,8 +66,8 @@ paths:
+   each field is declared by the variant helper for its kind:
+   - an id the insert generates: `Model.UuidV7Insert(OrderId)`;
+   - the times: `Model.DateTimeInsertFromDate` (created), `Model.DateTimeUpdateFromDate` (updated);
+-  - a field the insert alone sets: `CustomerId.pipe(Model.FieldExcept(['update', 'jsonUpdate']))`,
+-    written inline;
++  - a field the insert alone sets: `CustomerId.pipe(insertOnly)`, by one shared modifier,
++    `insertOnly = Model.FieldExcept(['update', 'jsonUpdate'])`, never by the call at the field;
+   - a field the API may not serve, a secret included: `Model.Sensitive`;
+   - a record of another table a read fills: `Model.FieldOnly(['select'])`.
+ 
+@@ -99,7 +99,7 @@ paths:
+ ```ts
+ const orderFields = {
+   createdAt: Model.DateTimeInsertFromDate,
+-  customerId: CustomerId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
++  customerId: CustomerId.pipe(insertOnly), // the project's one shared modifier
+   id: Model.UuidV7Insert(OrderId),
+   review: Schema.OptionFromNullOr(Review).pipe(
+     Schema.withConstructorDefault(Effect.succeedNone), // an order is stored before its review
+diff --git a/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
+index 8da0ba98..f18e82cf 100644
+--- a/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
+@@ -24,7 +24,7 @@ const RepositoriesTest = Layer.mergeAll(
+   RunRepository.layer,
+ ).pipe(Layer.provideMerge(DatabaseClientTest))
+ 
+-const userCreatedAt = DateTime.toDateUtc(DateTime.makeUnsafe(0))
++const userCreatedAt = DateTime.toDateUtc(epoch)
+ 
+ const ada = UserId.make('0192d4e0-7b3a-7c00-8000-000000000010')
+ const bob = UserId.make('0192d4e0-7b3a-7c00-8000-000000000011')
+diff --git a/application/core/chat/__tests__/services/run-limiter.test.ts b/application/core/chat/__tests__/services/run-limiter.test.ts
+index bb251ce5..dfcf0a9e 100644
+--- a/application/core/chat/__tests__/services/run-limiter.test.ts
++++ b/application/core/chat/__tests__/services/run-limiter.test.ts
+@@ -1,42 +1,31 @@
+ import { assert, describe, it } from '@effect/vitest'
+ import { Array as Arr, DateTime, Effect, Exit, Layer, Option, Ref } from 'effect'
+ 
+-import { LlmUsageGlobalBudgetLimiter, UserLlmUsageLimiter } from '@app-template/application/usage'
+ import {
+-  LlmUsageGlobalBudgetReachedError,
+-  LlmUsageLimitReachedError,
+-} from '@app-template/application/usage/domain'
++  LlmUsageGlobalBudgetLimiter,
++  type UserLlmUsageLimiter,
++} from '@app-template/application/usage'
++import { LlmUsageGlobalBudgetReachedError } from '@app-template/application/usage/domain'
+ import { assertSchemaEquals } from '@app-template/packages/testing'
+ 
+ import { RunLimit, RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
+ import { RunRepository, type RunsWhere } from '#chat/infra/data/run.repository'
+ import { UserRunLimit } from '#chat/infra/settings/user-run-limit'
+ import { RunLimiter } from '#chat/services/run-limiter'
++import {
++  BudgetsPassingTest,
++  limitReached,
++  UsagesPassingTest,
++  UsagesRefusingTest,
++} from '#testing/chat/chat-limiter.test-fake'
+ import { owner } from '#testing/chat/chat.test-fixture'
+ 
+-const limitReached = new LlmUsageLimitReachedError({
+-  renewsAt: DateTime.makeUnsafe('2026-12-16T10:00:00.000Z'),
+-})
+-
+ const budgetReached = new LlmUsageGlobalBudgetReachedError({
+   renewsAt: DateTime.makeUnsafe('2026-12-17T00:00:00.000Z'),
+ })
+ 
+-/** Usage's limiter passing every user, as below their spend's limit. */
+-const usagesPassing = Layer.mock(UserLlmUsageLimiter, { ensureBelowLimit: () => Effect.void })
+-
+-/** Usage's limiter refusing every user, as at their spend's limit. */
+-const usagesRefusing = Layer.mock(UserLlmUsageLimiter, {
+-  ensureBelowLimit: () => Effect.fail(limitReached),
+-})
+-
+-/** Usage's budget limiter passing every ask, as under the global budget. */
+-const budgetsPassing = Layer.mock(LlmUsageGlobalBudgetLimiter, {
+-  ensureBelowBudget: () => Effect.void,
+-})
+-
+ /** Usage's budget limiter refusing every ask, as at the global budget. */
+-const budgetsRefusing = Layer.mock(LlmUsageGlobalBudgetLimiter, {
++const BudgetsRefusingTest = Layer.mock(LlmUsageGlobalBudgetLimiter, {
+   ensureBelowBudget: () => Effect.fail(budgetReached),
+ })
+ 
+@@ -78,9 +67,9 @@ describe('RunLimiter', () => {
+       }).pipe(
+         Effect.provide(
+           layerRunLimiterTest({
+-            budgets: budgetsPassing,
++            budgets: BudgetsPassingTest,
+             runs: { count: () => Effect.succeed(0) },
+-            usages: usagesRefusing,
++            usages: UsagesRefusingTest,
+             userRunLimit: oneRun,
+           }),
+         ),
+@@ -104,9 +93,9 @@ describe('RunLimiter', () => {
+         }).pipe(
+           Effect.provide(
+             layerRunLimiterTest({
+-              budgets: budgetsRefusing,
++              budgets: BudgetsRefusingTest,
+               runs,
+-              usages: usagesPassing,
++              usages: UsagesPassingTest,
+               userRunLimit,
+             }),
+           ),
+@@ -127,9 +116,9 @@ describe('RunLimiter', () => {
+         }).pipe(
+           Effect.provide(
+             layerRunLimiterTest({
+-              budgets: budgetsPassing,
++              budgets: BudgetsPassingTest,
+               runs: { count: () => Effect.succeed(1) },
+-              usages: usagesPassing,
++              usages: UsagesPassingTest,
+               userRunLimit: oneRun,
+             }),
+           ),
+@@ -144,10 +133,10 @@ describe('RunLimiter', () => {
+       }).pipe(
+         Effect.provide(
+           layerRunLimiterTest({
+-            budgets: budgetsPassing,
++            budgets: BudgetsPassingTest,
+             // No `count`: a read of the user's active Runs would die on it.
+             runs: {},
+-            usages: usagesPassing,
++            usages: UsagesPassingTest,
+             userRunLimit: Option.none(),
+           }),
+         ),
+@@ -165,12 +154,12 @@ describe('RunLimiter', () => {
+       }).pipe(
+         Effect.provide(
+           layerRunLimiterTest({
+-            budgets: budgetsPassing,
++            budgets: BudgetsPassingTest,
+             runs: {
+               count: (where) =>
+                 Ref.update(wheres, (all) => Arr.append(all, where)).pipe(Effect.as(0)),
+             },
+-            usages: usagesPassing,
++            usages: UsagesPassingTest,
+             userRunLimit: oneRun,
+           }),
+         ),
+diff --git a/application/core/chat/__tests__/testing/chat-limiter.test-fake.ts b/application/core/chat/__tests__/testing/chat-limiter.test-fake.ts
+new file mode 100644
+index 00000000..c399793a
+--- /dev/null
++++ b/application/core/chat/__tests__/testing/chat-limiter.test-fake.ts
+@@ -0,0 +1,27 @@
++import { DateTime, Effect, Layer } from 'effect'
++
++import { LlmUsageGlobalBudgetLimiter, UserLlmUsageLimiter } from '@app-template/application/usage'
++import { LlmUsageLimitReachedError } from '@app-template/application/usage/domain'
++
++/** A fixture: the refusal `UsagesRefusingTest` fails with. */
++export const limitReached = new LlmUsageLimitReachedError({
++  renewsAt: DateTime.makeUnsafe('2026-12-16T10:00:00.000Z'),
++})
++
++/** A stub of usage's limiter passing every user, as below their spend's limit. */
++export const UsagesPassingTest = Layer.mock(UserLlmUsageLimiter, {
++  ensureBelowLimit: () => Effect.void,
++})
++
++/** A stub of usage's limiter refusing every user, as at their spend's limit. */
++export const UsagesRefusingTest = Layer.mock(UserLlmUsageLimiter, {
++  ensureBelowLimit: () => Effect.fail(limitReached),
++})
++
++/** A stub of usage's budget limiter passing every ask and retry, as under the global budget. */
++export const BudgetsPassingTest = Layer.mock(LlmUsageGlobalBudgetLimiter, {
++  ensureBelowBudget: () => Effect.void,
++})
++
++/** The stubs of usage's two limiters for a case past the limits, the count of its Runs off. */
++export const limitsPassing = { budgets: BudgetsPassingTest, usages: UsagesPassingTest }
+diff --git a/application/core/chat/__tests__/testing/chat-repository.test-fake.ts b/application/core/chat/__tests__/testing/chat-repository.test-fake.ts
+index 05c911aa..7cbff6ea 100644
+--- a/application/core/chat/__tests__/testing/chat-repository.test-fake.ts
++++ b/application/core/chat/__tests__/testing/chat-repository.test-fake.ts
+@@ -106,6 +106,11 @@ export function recordChatReads(found: Chat) {
+   }
+ }
+ 
++/** A stub of `ChatRepository`'s one-chat read: `read` answers it. */
++export const stubChatRead = (read: Chat) => ({
++  getOne: () => Effect.succeed(read),
++})
++
+ /**
+  * A stub of `MessageRepository`'s one-message read: `read` answers it, and a message by another
+  * author than the where names dies, as no row is read as one.
+diff --git a/application/core/chat/__tests__/testing/chat.test-util.ts b/application/core/chat/__tests__/testing/chat.test-util.ts
+index 9b1c7d9c..fec3c50d 100644
+--- a/application/core/chat/__tests__/testing/chat.test-util.ts
++++ b/application/core/chat/__tests__/testing/chat.test-util.ts
+@@ -2,6 +2,7 @@ import { Array as Arr, Deferred, Effect, Fiber, Option, type Schema } from 'effe
+ 
+ import { encodeRow } from '@app-template/packages/testing'
+ 
++import type { Run } from '#chat/domain/run/run.model'
+ import type { recordRunWrites } from '#testing/chat/chat-repository.test-fake'
+ 
+ /**
+@@ -42,6 +43,13 @@ export const interruptWhileHeld = Effect.fnUntraced(function* <R>(
+ export const runMoves = (updates: Effect.Success<ReturnType<typeof recordRunWrites>['updates']>) =>
+   Arr.map(updates, ({ run, where }) => `${Arr.join(where?.status ?? [], ' | ')} → ${run.status}`)
+ 
++/** A helper: the fields of each event that names `run`'s user message. */
++export const idsOf = (run: Run) => ({
++  chatId: run.chatId,
++  messageId: run.userMessageId,
++  userId: run.userId,
++})
++
+ /** A helper: the row of a `model`'s `value` as a read finds it, its columns overwritten by `columns`. */
+ export const rowOf =
+   <Model extends Schema.ConstraintCodec<unknown, object>>(model: Model) =>
+diff --git a/application/core/chat/__tests__/testing/index.ts b/application/core/chat/__tests__/testing/index.ts
+index f78eac36..a1effb03 100644
+--- a/application/core/chat/__tests__/testing/index.ts
++++ b/application/core/chat/__tests__/testing/index.ts
+@@ -2,5 +2,6 @@ export * from '#testing/chat/chat.test-fixture'
+ export * from '#testing/chat/chat.test-layer'
+ export * from '#testing/chat/chat.test-util'
+ export * from '#testing/chat/chat-assistant.test-fake'
++export * from '#testing/chat/chat-limiter.test-fake'
+ export * from '#testing/chat/chat-queue.test-fake'
+ export * from '#testing/chat/chat-repository.test-fake'
+diff --git a/application/core/chat/__tests__/use-cases/ask-message.use-case.test.ts b/application/core/chat/__tests__/use-cases/ask-message.use-case.test.ts
+index 6831f3e5..34d509a5 100644
+--- a/application/core/chat/__tests__/use-cases/ask-message.use-case.test.ts
++++ b/application/core/chat/__tests__/use-cases/ask-message.use-case.test.ts
+@@ -1,22 +1,28 @@
+ import { assert, describe, it } from '@effect/vitest'
+ import { Array as Arr, DateTime, Effect, Layer, Option, Ref, Struct } from 'effect'
+ 
+-import { LlmUsageGlobalBudgetLimiter, UserLlmUsageLimiter } from '@app-template/application/usage'
+-import { LlmUsageLimitReachedError } from '@app-template/application/usage/domain'
++import { UserLlmUsageLimiter } from '@app-template/application/usage'
+ import { recordMessages } from '@app-template/packages/aws/queue/testing'
+ import { assertSchemaEquals, isUuidV7, recordLogs } from '@app-template/packages/testing'
+ 
+-import { type Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
++import { ChatNotFoundError } from '#chat/domain/chat/chat.model'
+ import { AskedMessage, UserMessage } from '#chat/domain/message/message.model'
+ import { RunLimit } from '#chat/domain/run-limit/run-limit.model'
+-import { FailedRun, QueuedRun, type Run, RunActiveError } from '#chat/domain/run/run.model'
++import { FailedRun, QueuedRun, RunActiveError } from '#chat/domain/run/run.model'
+ import { ChatInitialized, UserMessageCreated } from '#chat/infra/queues/chat.events'
+ import { AskMessageUseCase } from '#chat/use-cases/ask-message.use-case'
++import {
++  BudgetsPassingTest,
++  limitReached,
++  limitsPassing,
++  UsagesRefusingTest,
++} from '#testing/chat/chat-limiter.test-fake'
+ import { chatQueues, layerRefusingQueueTest } from '#testing/chat/chat-queue.test-fake'
+ import {
+   recordChatReads,
+   recordMessageWrites,
+   recordRunWrites,
++  stubChatRead,
+ } from '#testing/chat/chat-repository.test-fake'
+ import {
+   chat,
+@@ -28,43 +34,11 @@ import {
+   withNewest,
+ } from '#testing/chat/chat.test-fixture'
+ import { DbTransaction, layerChatTest } from '#testing/chat/chat.test-layer'
+-import { holdCall, interruptWhileHeld, runMoves } from '#testing/chat/chat.test-util'
++import { holdCall, idsOf, interruptWhileHeld, runMoves } from '#testing/chat/chat.test-util'
+ 
+ /** A chat an ask has reached before. */
+ const answeredChat = withNewest(completedRun)
+ 
+-const limitReached = new LlmUsageLimitReachedError({
+-  renewsAt: DateTime.makeUnsafe('2026-12-16T10:00:00.000Z'),
+-})
+-
+-/** Usage's limiter refusing every user, as at their spend's limit. */
+-const usagesRefusing = Layer.mock(UserLlmUsageLimiter, {
+-  ensureBelowLimit: () => Effect.fail(limitReached),
+-})
+-
+-/** Usage's budget limiter passing every ask, as under the global budget. */
+-const budgetsPassing = Layer.mock(LlmUsageGlobalBudgetLimiter, {
+-  ensureBelowBudget: () => Effect.void,
+-})
+-
+-/** Usage's two limiters passing every ask, for a case past the limits; the Runs' count is off. */
+-const limitsPassing = {
+-  budgets: budgetsPassing,
+-  usages: Layer.mock(UserLlmUsageLimiter, { ensureBelowLimit: () => Effect.void }),
+-}
+-
+-/** The chats' repository reading `read` for the chat the ask names. */
+-const chatsReading = (read: Chat) => ({
+-  getOne: () => Effect.succeed(read),
+-})
+-
+-/** The fields of each event that names the Run's user message. */
+-const idsOf = (run: Run) => ({
+-  chatId: run.chatId,
+-  messageId: run.userMessageId,
+-  userId: run.userId,
+-})
+-
+ const ask = Effect.fnUntraced(function* (text: string) {
+   const asks = yield* AskMessageUseCase
+   return yield* asks.ask({ id: chat.id, userId: owner }, text)
+@@ -148,11 +122,11 @@ describe('AskMessageUseCase', () => {
+           Effect.provide(
+             layerChatTest(
+               {
+-                chats: chatsReading(withNewest(startedRun)),
++                chats: stubChatRead(withNewest(startedRun)),
+                 messages: messages.mock,
+                 runs: runs.mock,
+               },
+-              { budgets: budgetsPassing, queue: events.layer, usages: usagesRefusing },
++              { budgets: BudgetsPassingTest, queue: events.layer, usages: UsagesRefusingTest },
+             ),
+           ),
+         )
+@@ -185,7 +159,7 @@ describe('AskMessageUseCase', () => {
+           Effect.provide(
+             layerChatTest(
+               {
+-                chats: chatsReading(answeredChat),
++                chats: stubChatRead(answeredChat),
+                 messages: recordMessageWrites().mock,
+                 runs: runs.mock,
+               },
+@@ -207,7 +181,7 @@ describe('AskMessageUseCase', () => {
+         Effect.provide(
+           layerChatTest(
+             {
+-              chats: chatsReading(answeredChat),
++              chats: stubChatRead(answeredChat),
+               messages: recordMessageWrites().mock,
+               runs: runs.mock,
+             },
+@@ -231,7 +205,7 @@ describe('AskMessageUseCase', () => {
+         Effect.provide(
+           layerChatTest(
+             {
+-              chats: chatsReading(answeredChat),
++              chats: stubChatRead(answeredChat),
+               messages: recordMessageWrites().mock,
+               runs: recordRunWrites({ before: held.hold }).mock,
+             },
+@@ -257,7 +231,7 @@ describe('AskMessageUseCase', () => {
+           Effect.provide(
+             layerChatTest(
+               {
+-                chats: chatsReading(chat),
++                chats: stubChatRead(chat),
+                 messages: recordMessageWrites().mock,
+                 runs: recordRunWrites().mock,
+               },
+@@ -285,7 +259,7 @@ describe('AskMessageUseCase', () => {
+           Effect.provide(
+             layerChatTest(
+               {
+-                chats: chatsReading(chat),
++                chats: stubChatRead(chat),
+                 messages: recordMessageWrites().mock,
+                 runs: recordRunWrites().mock,
+               },
+@@ -312,7 +286,7 @@ describe('AskMessageUseCase', () => {
+           Effect.provide(
+             layerChatTest(
+               {
+-                chats: chatsReading(chat),
++                chats: stubChatRead(chat),
+                 messages: recordMessageWrites().mock,
+                 runs: recordRunWrites({ before: held.hold }).mock,
+               },
+@@ -336,7 +310,7 @@ describe('AskMessageUseCase', () => {
+         Effect.provide([
+           layerChatTest(
+             {
+-              chats: chatsReading(chat),
++              chats: stubChatRead(chat),
+               messages: recordMessageWrites().mock,
+               runs: recordRunWrites().mock,
+             },
+@@ -370,7 +344,7 @@ describe('AskMessageUseCase', () => {
+                 runs: recordRunWrites({ before: record('Run inserted') }).mock,
+               },
+               {
+-                budgets: budgetsPassing,
++                budgets: BudgetsPassingTest,
+                 queue: recordMessages(chatQueues).layer,
+                 usages: Layer.mock(UserLlmUsageLimiter, {
+                   ensureBelowLimit: (userId) => record(`spend of ${userId}`),
+@@ -398,8 +372,8 @@ describe('AskMessageUseCase', () => {
+         }).pipe(
+           Effect.provide(
+             layerChatTest(
+-              { chats: chatsReading(answeredChat), messages: messages.mock, runs: runs.mock },
+-              { budgets: budgetsPassing, usages: usagesRefusing },
++              { chats: stubChatRead(answeredChat), messages: messages.mock, runs: runs.mock },
++              { budgets: BudgetsPassingTest, usages: UsagesRefusingTest },
+             ),
+           ),
+         )
+diff --git a/application/core/chat/__tests__/use-cases/retry-message.use-case.test.ts b/application/core/chat/__tests__/use-cases/retry-message.use-case.test.ts
+index 816db206..88319a02 100644
+--- a/application/core/chat/__tests__/use-cases/retry-message.use-case.test.ts
++++ b/application/core/chat/__tests__/use-cases/retry-message.use-case.test.ts
+@@ -1,22 +1,28 @@
+ import { assert, describe, it } from '@effect/vitest'
+ import { Array as Arr, DateTime, Effect, Layer, Option, Ref } from 'effect'
+ 
+-import { LlmUsageGlobalBudgetLimiter, UserLlmUsageLimiter } from '@app-template/application/usage'
+-import { LlmUsageLimitReachedError } from '@app-template/application/usage/domain'
++import { UserLlmUsageLimiter } from '@app-template/application/usage'
+ import { recordMessages } from '@app-template/packages/aws/queue/testing'
+ import { assertSchemaEquals, isUuidV7 } from '@app-template/packages/testing'
+ 
+-import { type Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
++import { ChatNotFoundError } from '#chat/domain/chat/chat.model'
+ import { RunLimit } from '#chat/domain/run-limit/run-limit.model'
+-import { FailedRun, QueuedRun, type Run, RunNotRetryableError } from '#chat/domain/run/run.model'
++import { FailedRun, QueuedRun, RunNotRetryableError } from '#chat/domain/run/run.model'
+ import type { RunUpdateWhere } from '#chat/infra/data/run.repository'
+ import { MessageRetried } from '#chat/infra/queues/chat.events'
+ import { RetryMessageUseCase } from '#chat/use-cases/retry-message.use-case'
++import {
++  BudgetsPassingTest,
++  limitReached,
++  limitsPassing,
++  UsagesRefusingTest,
++} from '#testing/chat/chat-limiter.test-fake'
+ import { chatQueues, layerRefusingQueueTest } from '#testing/chat/chat-queue.test-fake'
+ import {
+   recordChatReads,
+   recordMessageWrites,
+   recordRunWrites,
++  stubChatRead,
+ } from '#testing/chat/chat-repository.test-fake'
+ import {
+   chat,
+@@ -27,43 +33,11 @@ import {
+   withNewest,
+ } from '#testing/chat/chat.test-fixture'
+ import { layerChatTest } from '#testing/chat/chat.test-layer'
+-import { holdCall, interruptWhileHeld } from '#testing/chat/chat.test-util'
++import { holdCall, idsOf, interruptWhileHeld } from '#testing/chat/chat.test-util'
+ 
+ /** The chat a retry is for: its newest Run failed. */
+ const retriableChat = withNewest(failedRun)
+ 
+-const limitReached = new LlmUsageLimitReachedError({
+-  renewsAt: DateTime.makeUnsafe('2026-12-16T10:00:00.000Z'),
+-})
+-
+-/** Usage's limiter refusing every user, as at their spend's limit. */
+-const usagesRefusing = Layer.mock(UserLlmUsageLimiter, {
+-  ensureBelowLimit: () => Effect.fail(limitReached),
+-})
+-
+-/** Usage's budget limiter passing every retry, as under the global budget. */
+-const budgetsPassing = Layer.mock(LlmUsageGlobalBudgetLimiter, {
+-  ensureBelowBudget: () => Effect.void,
+-})
+-
+-/** Usage's two limiters passing every retry, for a case past the limits; the Runs' count is off. */
+-const limitsPassing = {
+-  budgets: budgetsPassing,
+-  usages: Layer.mock(UserLlmUsageLimiter, { ensureBelowLimit: () => Effect.void }),
+-}
+-
+-/** The chats' repository reading `read` for the chat the retry names. */
+-const chatsReading = (read: Chat) => ({
+-  getOne: () => Effect.succeed(read),
+-})
+-
+-/** The fields of each event that names the Run's user message. */
+-const idsOf = (run: Run) => ({
+-  chatId: run.chatId,
+-  messageId: run.userMessageId,
+-  userId: run.userId,
+-})
+-
+ const retry = Effect.fnUntraced(function* () {
+   const retries = yield* RetryMessageUseCase
+   return yield* retries.retry({ id: chat.id, userId: owner })
+@@ -114,8 +88,8 @@ describe('RetryMessageUseCase', () => {
+         }).pipe(
+           Effect.provide(
+             layerChatTest(
+-              { chats: chatsReading(withNewest(completedRun)), runs: runs.mock },
+-              { budgets: budgetsPassing, queue: events.layer, usages: usagesRefusing },
++              { chats: stubChatRead(withNewest(completedRun)), runs: runs.mock },
++              { budgets: BudgetsPassingTest, queue: events.layer, usages: UsagesRefusingTest },
+             ),
+           ),
+         )
+@@ -148,7 +122,7 @@ describe('RetryMessageUseCase', () => {
+         }).pipe(
+           Effect.provide(
+             layerChatTest(
+-              { chats: chatsReading(retriableChat), runs: runs.mock },
++              { chats: stubChatRead(retriableChat), runs: runs.mock },
+               { ...limitsPassing, queue: layerRefusingQueueTest() },
+             ),
+           ),
+@@ -180,7 +154,7 @@ describe('RetryMessageUseCase', () => {
+           Effect.provide(
+             layerChatTest(
+               {
+-                chats: chatsReading(retriableChat),
++                chats: stubChatRead(retriableChat),
+                 runs: runs.mock,
+               },
+               { ...limitsPassing, queue: layerRefusingQueueTest() },
+@@ -204,7 +178,7 @@ describe('RetryMessageUseCase', () => {
+         Effect.provide(
+           layerChatTest(
+             {
+-              chats: chatsReading(retriableChat),
++              chats: stubChatRead(retriableChat),
+               runs: recordRunWrites({ before: held.hold }).mock,
+             },
+             { ...limitsPassing, queue: events.layer },
+@@ -234,7 +208,7 @@ describe('RetryMessageUseCase', () => {
+                 runs: recordRunWrites({ before: record('Run inserted') }).mock,
+               },
+               {
+-                budgets: budgetsPassing,
++                budgets: BudgetsPassingTest,
+                 queue: recordMessages(chatQueues).layer,
+                 usages: Layer.mock(UserLlmUsageLimiter, {
+                   ensureBelowLimit: (userId) => record(`spend of ${userId}`),
+@@ -258,8 +232,8 @@ describe('RetryMessageUseCase', () => {
+         }).pipe(
+           Effect.provide(
+             layerChatTest(
+-              { chats: chatsReading(retriableChat), runs: runs.mock },
+-              { budgets: budgetsPassing, usages: usagesRefusing },
++              { chats: stubChatRead(retriableChat), runs: runs.mock },
++              { budgets: BudgetsPassingTest, usages: UsagesRefusingTest },
+             ),
+           ),
+         )
+diff --git a/application/core/chat/controllers/user-chat-controller.ts b/application/core/chat/controllers/user-chat-controller.ts
+index e9b84ba1..0bec8730 100644
+--- a/application/core/chat/controllers/user-chat-controller.ts
++++ b/application/core/chat/controllers/user-chat-controller.ts
+@@ -1,16 +1,12 @@
+ import { Context, Effect, Layer, Option, type Types } from 'effect'
+ 
+-import type {
+-  LlmUsageGlobalBudgetReachedError,
+-  LlmUsageLimitReachedError,
+-} from '@app-template/application/usage/domain'
+ import { EntityOrder } from '@app-template/kernel/data'
+ import { SchemaModel } from '@app-template/packages/schema'
+ 
+ import { ChatFactory } from '#chat/domain/chat/chat-factory'
+ import { Chat, type ChatNotFoundError, type ChatTitle } from '#chat/domain/chat/chat.model'
+ import type { Message, MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
+-import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
++import type { AskLimitError } from '#chat/domain/run-limit/run-limit.model'
+ import type {
+   Run,
+   RunActiveError,
+@@ -38,10 +34,6 @@ export type UserMessageWhere = Types.Simplify<Pick<Message, 'chatId' | 'id' | 'u
+ /** A Run by its id in its chat, of the user `userId` names. */
+ export type UserRunWhere = Types.Simplify<Pick<Run, 'chatId' | 'id' | 'userId'>>
+ 
+-/** The limits on an ask, each a refusal of a new Run. */
+-type AskLimitError =
+-  LlmUsageGlobalBudgetReachedError | LlmUsageLimitReachedError | RunLimitReachedError
+-
+ /**
+  * A user's chats, their messages and Runs, as their owner sees them: another user's chat, message
+  * or Run is not found.
+diff --git a/application/core/chat/domain/chat/chat.model.ts b/application/core/chat/domain/chat/chat.model.ts
+index 0ff8feb3..39f8b0da 100644
+--- a/application/core/chat/domain/chat/chat.model.ts
++++ b/application/core/chat/domain/chat/chat.model.ts
+@@ -2,6 +2,7 @@ import { Effect, Schema } from 'effect'
+ import { Model } from 'effect/schema'
+ 
+ import { UserId } from '@app-template/application/user/domain'
++import { SchemaField } from '@app-template/packages/schema'
+ 
+ import { ChatContext } from '#chat/domain/chat-context/chat-context.model'
+ import { ChatId } from '#chat/domain/chat/chat.util'
+@@ -45,5 +46,5 @@ export class Chat extends Model.Class<Chat>('Chat')({
+   ),
+   title: Schema.OptionFromNullOr(ChatTitle),
+   updatedAt: Model.DateTimeUpdateFromDate,
+-  userId: UserId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
++  userId: UserId.pipe(SchemaField.insertOnly),
+ }) {}
+diff --git a/application/core/chat/domain/index.ts b/application/core/chat/domain/index.ts
+index 4197c5b0..d48b9b79 100644
+--- a/application/core/chat/domain/index.ts
++++ b/application/core/chat/domain/index.ts
+@@ -17,4 +17,4 @@ export {
+   RunStartedError,
+ } from '#chat/domain/run/run.model'
+ export { RunId } from '#chat/domain/run/run.util'
+-export { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
++export { type AskLimitError, RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
+diff --git a/application/core/chat/domain/message/message.model.ts b/application/core/chat/domain/message/message.model.ts
+index a6ab9d42..d279b948 100644
+--- a/application/core/chat/domain/message/message.model.ts
++++ b/application/core/chat/domain/message/message.model.ts
+@@ -2,7 +2,7 @@ import { Schema, Struct, type Types } from 'effect'
+ import { Model } from 'effect/schema'
+ 
+ import { UserId } from '@app-template/application/user/domain'
+-import { SchemaUnion } from '@app-template/packages/schema'
++import { SchemaField, SchemaUnion } from '@app-template/packages/schema'
+ 
+ import { ChatId } from '#chat/domain/chat/chat.util'
+ import { MessageId, MessageText, textPattern } from '#chat/domain/message/message.util'
+@@ -19,7 +19,7 @@ export class MessageNotFoundError extends Schema.TaggedError<MessageNotFoundErro
+ }
+ 
+ const messageFields = {
+-  chatId: ChatId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
++  chatId: ChatId.pipe(SchemaField.insertOnly),
+   createdAt: Model.DateTimeInsertFromDate,
+   id: Model.UuidV7Insert(MessageId),
+   /** Finished text: a user's as asked, an assistant's as the Run that wrote it ended with. */
+@@ -30,7 +30,7 @@ const messageFields = {
+     }),
+   ),
+   /** The owner of the message's chat. */
+-  userId: UserId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
++  userId: UserId.pipe(SchemaField.insertOnly),
+ }
+ 
+ /** A message as `messages` holds it, read with its Run; a message is never changed. */
+diff --git a/application/core/chat/domain/run-limit/run-limit.model.ts b/application/core/chat/domain/run-limit/run-limit.model.ts
+index ce07d644..997bfa2e 100644
+--- a/application/core/chat/domain/run-limit/run-limit.model.ts
++++ b/application/core/chat/domain/run-limit/run-limit.model.ts
+@@ -1,5 +1,9 @@
+ import { Schema } from 'effect'
+ 
++import type {
++  LlmUsageGlobalBudgetReachedError,
++  LlmUsageLimitReachedError,
++} from '@app-template/application/usage/domain'
+ import { UserId } from '@app-template/application/user/domain'
+ 
+ /** The most Runs a user may have active at once. */
+@@ -16,3 +20,7 @@ export class RunLimitReachedError extends Schema.TaggedError<RunLimitReachedErro
+     return `the user ${this.userId} has as many active Runs as their limit`
+   }
+ }
++
++/** An ask or a retry refused by any limit on one: the user's spend, the budget, the active Runs. */
++export type AskLimitError =
++  LlmUsageGlobalBudgetReachedError | LlmUsageLimitReachedError | RunLimitReachedError
+diff --git a/application/core/chat/domain/run/run.model.ts b/application/core/chat/domain/run/run.model.ts
+index 1918633a..e9da26e9 100644
+--- a/application/core/chat/domain/run/run.model.ts
++++ b/application/core/chat/domain/run/run.model.ts
+@@ -75,13 +75,13 @@ export class RunNotRetryableError extends Schema.TaggedError<RunNotRetryableErro
+ }
+ 
+ const runFields = {
+-  chatId: ChatId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
++  chatId: ChatId.pipe(SchemaField.insertOnly),
+   createdAt: Model.DateTimeInsertFromDate,
+   id: Model.UuidV7Insert(RunId),
+   updatedAt: Model.DateTimeUpdateFromDate,
+   /** The owner of the Run's chat. */
+-  userId: UserId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+-  userMessageId: MessageId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
++  userId: UserId.pipe(SchemaField.insertOnly),
++  userMessageId: MessageId.pipe(SchemaField.insertOnly),
+ }
+ 
+ /**
+diff --git a/application/core/chat/infra/queues/chat.queues.ts b/application/core/chat/infra/queues/chat.queues.ts
+index 0c28d8b6..86f96df0 100644
+--- a/application/core/chat/infra/queues/chat.queues.ts
++++ b/application/core/chat/infra/queues/chat.queues.ts
+@@ -4,12 +4,14 @@ import { MessageQueue } from '@app-template/packages/aws/queue'
+ 
+ import { ChatInitialized, MessageRetried, UserMessageCreated } from '#chat/infra/queues/chat.events'
+ 
++/** The deliveries of a message its handler fails before it waits in the dead-letter queue. */
++const maxReceiveCount = 3
++
+ /**
+  * How a reply's queue delivers: its visibility is the longest a Lambda may run here (Alchemy
+- * beta.88 caps one at 900 s; AWS allows 1,800 s), as a reply may take minutes, and a message the
+- * reply failed three times waits in the dead-letter queue.
++ * beta.88 caps one at 900 s; AWS allows 1,800 s), as a reply may take minutes.
+  */
+-const replyDelivery = { maxReceiveCount: 3, visibilityTimeout: Duration.minutes(15) }
++const replyDelivery = { maxReceiveCount, visibilityTimeout: Duration.minutes(15) }
+ 
+ export class UserMessageCreatedQueue extends MessageQueue.Class<UserMessageCreatedQueue>()(
+   'user-message-created',
+@@ -30,5 +32,5 @@ export class MessageRetriedQueue extends MessageQueue.Class<MessageRetriedQueue>
+ /** A title takes seconds, so its queue delivers a stuck one again after two minutes. */
+ export class ChatInitializedQueue extends MessageQueue.Class<ChatInitializedQueue>()(
+   'chat-initialized',
+-  { maxReceiveCount: 3, message: ChatInitialized, visibilityTimeout: Duration.minutes(2) },
++  { maxReceiveCount, message: ChatInitialized, visibilityTimeout: Duration.minutes(2) },
+ ) {}
+diff --git a/application/core/chat/services/run-limiter.ts b/application/core/chat/services/run-limiter.ts
+index ba4d5edf..8b0f7c91 100644
+--- a/application/core/chat/services/run-limiter.ts
++++ b/application/core/chat/services/run-limiter.ts
+@@ -1,14 +1,10 @@
+ import { Context, Effect, Layer, Option } from 'effect'
+ 
+ import { LlmUsageGlobalBudgetLimiter, UserLlmUsageLimiter } from '@app-template/application/usage'
+-import type {
+-  LlmUsageGlobalBudgetReachedError,
+-  LlmUsageLimitReachedError,
+-} from '@app-template/application/usage/domain'
+ import type { UserId } from '@app-template/application/user/domain'
+ 
+ import { RunLimitPolicy } from '#chat/domain/run-limit/run-limit-policy'
+-import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
++import type { AskLimitError } from '#chat/domain/run-limit/run-limit.model'
+ import { activeRunStatuses } from '#chat/domain/run/run.model'
+ import { RunRepository } from '#chat/infra/data/run.repository'
+ import { UserRunLimit } from '#chat/infra/settings/user-run-limit'
+@@ -17,12 +13,7 @@ import { UserRunLimit } from '#chat/infra/settings/user-run-limit'
+ export class RunLimiter extends Context.Service<
+   RunLimiter,
+   {
+-    readonly ensureWithinLimits: (
+-      userId: UserId,
+-    ) => Effect.Effect<
+-      void,
+-      LlmUsageGlobalBudgetReachedError | LlmUsageLimitReachedError | RunLimitReachedError
+-    >
++    readonly ensureWithinLimits: (userId: UserId) => Effect.Effect<void, AskLimitError>
+   }
+ >()('@app-template/application/core/chat/services/RunLimiter', {
+   make: Effect.gen(function* () {
+diff --git a/application/core/chat/use-cases/ask-message.use-case.ts b/application/core/chat/use-cases/ask-message.use-case.ts
+index ba8e6327..33667e42 100644
+--- a/application/core/chat/use-cases/ask-message.use-case.ts
++++ b/application/core/chat/use-cases/ask-message.use-case.ts
+@@ -1,9 +1,5 @@
+ import { Cause, Context, Effect, Layer, Struct, type Types } from 'effect'
+ 
+-import type {
+-  LlmUsageGlobalBudgetReachedError,
+-  LlmUsageLimitReachedError,
+-} from '@app-template/application/usage/domain'
+ import { DbTransaction } from '@app-template/packages/db'
+ import { SchemaModel } from '@app-template/packages/schema'
+ 
+@@ -11,7 +7,7 @@ import { ChatPolicy } from '#chat/domain/chat/chat-policy'
+ import type { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
+ import { MessageAdmission } from '#chat/domain/message/message-admission'
+ import { type AskedMessage, UserMessage } from '#chat/domain/message/message.model'
+-import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
++import type { AskLimitError } from '#chat/domain/run-limit/run-limit.model'
+ import { RunFactory } from '#chat/domain/run/run-factory'
+ import { QueuedRun, type RunActiveError } from '#chat/domain/run/run.model'
+ import { ChatRepository } from '#chat/infra/data/chat.repository'
+@@ -37,14 +33,7 @@ export class AskMessageUseCase extends Context.Service<
+     readonly ask: (
+       where: AskMessageWhere,
+       text: string,
+-    ) => Effect.Effect<
+-      UserMessage,
+-      | ChatNotFoundError
+-      | LlmUsageGlobalBudgetReachedError
+-      | LlmUsageLimitReachedError
+-      | RunActiveError
+-      | RunLimitReachedError
+-    >
++    ) => Effect.Effect<UserMessage, AskLimitError | ChatNotFoundError | RunActiveError>
+   }
+ >()('@app-template/application/core/chat/use-cases/AskMessageUseCase', {
+   make: Effect.gen(function* () {
+diff --git a/application/core/chat/use-cases/retry-message.use-case.ts b/application/core/chat/use-cases/retry-message.use-case.ts
+index f642b092..e4a9f352 100644
+--- a/application/core/chat/use-cases/retry-message.use-case.ts
++++ b/application/core/chat/use-cases/retry-message.use-case.ts
+@@ -1,13 +1,9 @@
+ import { Cause, Context, Effect, Layer, Struct, type Types } from 'effect'
+ 
+-import type {
+-  LlmUsageGlobalBudgetReachedError,
+-  LlmUsageLimitReachedError,
+-} from '@app-template/application/usage/domain'
+ import { SchemaModel } from '@app-template/packages/schema'
+ 
+ import type { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
+-import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
++import type { AskLimitError } from '#chat/domain/run-limit/run-limit.model'
+ import { RunFactory } from '#chat/domain/run/run-factory'
+ import { RunRetry } from '#chat/domain/run/run-retry'
+ import { QueuedRun, type Run, type RunNotRetryableError } from '#chat/domain/run/run.model'
+@@ -31,14 +27,7 @@ export class RetryMessageUseCase extends Context.Service<
+      */
+     readonly retry: (
+       where: RetryMessageWhere,
+-    ) => Effect.Effect<
+-      Run,
+-      | ChatNotFoundError
+-      | LlmUsageGlobalBudgetReachedError
+-      | LlmUsageLimitReachedError
+-      | RunLimitReachedError
+-      | RunNotRetryableError
+-    >
++    ) => Effect.Effect<Run, AskLimitError | ChatNotFoundError | RunNotRetryableError>
+   }
+ >()('@app-template/application/core/chat/use-cases/RetryMessageUseCase', {
+   make: Effect.gen(function* () {
+diff --git a/application/supporting/usage/__e2e__/infra/data/llm-usage.repository.e2e.ts b/application/supporting/usage/__e2e__/infra/data/llm-usage.repository.e2e.ts
+index 7f3b7bd5..efc96962 100644
+--- a/application/supporting/usage/__e2e__/infra/data/llm-usage.repository.e2e.ts
++++ b/application/supporting/usage/__e2e__/infra/data/llm-usage.repository.e2e.ts
+@@ -5,7 +5,7 @@ import { UserId } from '@app-template/application/user/domain'
+ import { DatabaseClient, EntityOrder, llmUsages, users } from '@app-template/kernel/data'
+ import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
+ import { SchemaRowCodec } from '@app-template/packages/schema'
+-import { assertSchemaEquals } from '@app-template/packages/testing'
++import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
+ 
+ import { noTotals } from '#testing/usage/llm-usage.test-fixture'
+ import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
+@@ -91,7 +91,7 @@ const strangers = new LlmUsage({
+ 
+ const seedUsers = Effect.gen(function* () {
+   const db = yield* DatabaseClient
+-  const createdAt = DateTime.toDateUtc(DateTime.makeUnsafe(0))
++  const createdAt = DateTime.toDateUtc(epoch)
+   yield* db.insert(users).values(Arr.map([userId, strangerId], (id) => ({ createdAt, id })))
+ })
+ 
+@@ -145,7 +145,7 @@ describe('LlmUsageRepository', () => {
+         const usages = yield* LlmUsageRepository
+         const db = yield* DatabaseClient
+         yield* db.insert(users).values({
+-          createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)),
++          createdAt: DateTime.toDateUtc(epoch),
+           id: userId,
+         })
+ 
+diff --git a/application/supporting/usage/domain/llm-price/llm-price.model.ts b/application/supporting/usage/domain/llm-price/llm-price.model.ts
+index 700be2d1..fbebfcb1 100644
+--- a/application/supporting/usage/domain/llm-price/llm-price.model.ts
++++ b/application/supporting/usage/domain/llm-price/llm-price.model.ts
+@@ -1,6 +1,8 @@
+ import { Data, Schema, type Types } from 'effect'
+ import { Model } from 'effect/schema'
+ 
++import { SchemaField } from '@app-template/packages/schema'
++
+ import { LlmPriceId } from '#usage/domain/llm-price/llm-price.util'
+ import { type LlmModel, Nanousd } from '#usage/domain/llm-usage/llm-usage.util'
+ 
+@@ -22,7 +24,7 @@ export class LlmPrice extends Model.Class<LlmPrice>('LlmPrice')({
+    * model the app no longer calls never refuses a read; the closed `LlmModel` is the listed
+    * price's, `LlmModelPrice`.
+    */
+-  model: Schema.String.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
++  model: Schema.String.pipe(SchemaField.insertOnly),
+   ...LlmTokenPrices.fields,
+   createdAt: Model.DateTimeInsertFromDate,
+   updatedAt: Model.DateTimeUpdateFromDate,
+diff --git a/application/supporting/usage/domain/llm-usage/llm-usage.model.ts b/application/supporting/usage/domain/llm-usage/llm-usage.model.ts
+index a10388f8..7d02dc0a 100644
+--- a/application/supporting/usage/domain/llm-usage/llm-usage.model.ts
++++ b/application/supporting/usage/domain/llm-usage/llm-usage.model.ts
+@@ -2,6 +2,7 @@ import { Schema } from 'effect'
+ import { Model } from 'effect/schema'
+ 
+ import { UserId } from '@app-template/application/user/domain'
++import { SchemaField } from '@app-template/packages/schema'
+ 
+ import { LlmUsageId, Nanousd } from '#usage/domain/llm-usage/llm-usage.util'
+ 
+@@ -18,19 +19,19 @@ export type LlmUsagePurpose = typeof LlmUsagePurpose.Type
+  * its tokens and its price. A call with no answer is priced from what it sent, `costEstimated`.
+  */
+ export class LlmUsage extends Model.Class<LlmUsage>('LlmUsage')({
+-  cacheReadTokens: Schema.Natural.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+-  cacheWriteTokens: Schema.Natural.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+-  costEstimated: Schema.Boolean.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+-  costNanousd: Nanousd.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
++  cacheReadTokens: Schema.Natural.pipe(SchemaField.insertOnly),
++  cacheWriteTokens: Schema.Natural.pipe(SchemaField.insertOnly),
++  costEstimated: Schema.Boolean.pipe(SchemaField.insertOnly),
++  costNanousd: Nanousd.pipe(SchemaField.insertOnly),
+   createdAt: Model.DateTimeInsertFromDate,
+   id: Model.UuidV7Insert(LlmUsageId),
+   /** The prompt's uncached tokens; the cached ones are apart. */
+-  inputTokens: Schema.Natural.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
++  inputTokens: Schema.Natural.pipe(SchemaField.insertOnly),
+   /**
+    * Text, as stored: a row keeps the model it was billed for after the app stops calling it, so
+    * a read never refuses it; the closed `LlmModel` is the billed request's, at the write.
+    */
+-  model: Schema.String.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
++  model: Schema.String.pipe(SchemaField.insertOnly),
+   outcome: Schema.Literals([
+     'end_turn',
+     'max_tokens',
+@@ -40,9 +41,9 @@ export class LlmUsage extends Model.Class<LlmUsage>('LlmUsage')({
+     'refusal',
+     'model_context_window_exceeded',
+     'timeout',
+-  ]).pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+-  outputTokens: Schema.Natural.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+-  periodStartedAt: Schema.DateTimeUtcFromDate.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+-  purpose: LlmUsagePurpose.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+-  userId: UserId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
++  ]).pipe(SchemaField.insertOnly),
++  outputTokens: Schema.Natural.pipe(SchemaField.insertOnly),
++  periodStartedAt: Schema.DateTimeUtcFromDate.pipe(SchemaField.insertOnly),
++  purpose: LlmUsagePurpose.pipe(SchemaField.insertOnly),
++  userId: UserId.pipe(SchemaField.insertOnly),
+ }) {}
+diff --git a/apps/e2e/api/chat.e2e.ts b/apps/e2e/api/chat.e2e.ts
+index aa213f50..3fce0666 100644
+--- a/apps/e2e/api/chat.e2e.ts
++++ b/apps/e2e/api/chat.e2e.ts
+@@ -17,6 +17,12 @@ const pollSchedule = Schedule.spaced('100 millis')
+ 
+ const pollTimeout = Duration.seconds(15)
+ 
++/**
++ * What a case that waits for the worker may take, in milliseconds: past its polls' time together,
++ * so a poll that runs out reports itself before vitest ends the case.
++ */
++const caseTimeout = 60_000
++
+ /** Whether a Run has ended, so a poll of it stops. */
+ const isSettled = ApiRun.match({
+   completed: () => true,
+@@ -27,45 +33,48 @@ const isSettled = ApiRun.match({
+ 
+ describe('the journey over both app layers', { concurrent: false }, () => {
+   layer(StandTest, { excludeTestServices: true, timeout: '60 seconds' })((it) => {
+-    it.effect("a user's message is answered and titled by the worker", () =>
+-      Effect.gen(function* () {
+-        const api = yield* ApiClient
+-        yield* api.identity.recognise()
+-        const chat = yield* api.chats.create()
++    it.effect(
++      "a user's message is answered and titled by the worker",
++      () =>
++        Effect.gen(function* () {
++          const api = yield* ApiClient
++          yield* api.identity.recognise()
++          const chat = yield* api.chats.create()
+ 
+-        const asked = yield* api.chats.askMessage({
+-          params: { chatId: chat.id },
+-          payload: { text: 'Hello' },
+-        })
++          const asked = yield* api.chats.askMessage({
++            params: { chatId: chat.id },
++            payload: { text: 'Hello' },
++          })
+ 
+-        const queued = asked.run
+-        const settled = yield* api.chats
+-          .getRun({ params: { chatId: chat.id, runId: queued.id } })
+-          .pipe(
+-            Effect.repeat({ schedule: pollSchedule, until: (run) => isSettled(run) }),
+-            Effect.timeout(pollTimeout),
+-          )
+-        const titled = yield* api.chats
+-          .get({ params: { chatId: chat.id } })
+-          .pipe(
+-            Effect.repeat({ schedule: pollSchedule, until: (read) => Option.isSome(read.title) }),
+-            Effect.timeout(pollTimeout),
+-          )
+-        const reply = yield* ApiRun.match(settled, {
+-          completed: ({ assistantMessageId }) =>
+-            api.chats.getMessage({ params: { chatId: chat.id, messageId: assistantMessageId } }),
+-          failed: (run) => Effect.die(run),
+-          queued: (run) => Effect.die(run),
+-          started: (run) => Effect.die(run),
+-        })
+-        assert.strictEqual(settled.status, 'completed')
+-        assert.deepInclude(reply, {
+-          author: 'assistant',
+-          text: scriptedAnswers.reply.text,
+-        })
+-        assert.deepStrictEqual(titled.title, Option.some<string>(scriptedAnswers.title))
+-        assert.deepStrictEqual(titled.run, Option.some(settled))
+-      }),
++          const queued = asked.run
++          const settled = yield* api.chats
++            .getRun({ params: { chatId: chat.id, runId: queued.id } })
++            .pipe(
++              Effect.repeat({ schedule: pollSchedule, until: (run) => isSettled(run) }),
++              Effect.timeout(pollTimeout),
++            )
++          const titled = yield* api.chats
++            .get({ params: { chatId: chat.id } })
++            .pipe(
++              Effect.repeat({ schedule: pollSchedule, until: (read) => Option.isSome(read.title) }),
++              Effect.timeout(pollTimeout),
++            )
++          const reply = yield* ApiRun.match(settled, {
++            completed: ({ assistantMessageId }) =>
++              api.chats.getMessage({ params: { chatId: chat.id, messageId: assistantMessageId } }),
++            failed: (run) => Effect.die(run),
++            queued: (run) => Effect.die(run),
++            started: (run) => Effect.die(run),
++          })
++          assert.strictEqual(settled.status, 'completed')
++          assert.deepInclude(reply, {
++            author: 'assistant',
++            text: scriptedAnswers.reply.text,
++          })
++          assert.deepStrictEqual(titled.title, Option.some<string>(scriptedAnswers.title))
++          assert.deepStrictEqual(titled.run, Option.some(settled))
++        }),
++      caseTimeout,
+     )
+ 
+     it.effect(
+@@ -233,7 +242,7 @@ describe('a write Postgres refuses, through the api', () => {
+           1,
+         )
+       }).pipe(Effect.provide(StandTest)),
+-    60_000,
++    caseTimeout,
+   )
+ 
+   it.live(
+@@ -280,7 +289,7 @@ describe('a write Postgres refuses, through the api', () => {
+           ],
+         )
+       }).pipe(Effect.provide(StandTest)),
+-    60_000,
++    caseTimeout,
+   )
+ 
+   it.live(
+@@ -337,67 +346,72 @@ describe('a write Postgres refuses, through the api', () => {
+           1,
+         )
+       }).pipe(Effect.provide(StandTest)),
+-    60_000,
++    caseTimeout,
+   )
+ 
+-  it.live('a refused chat delete keeps every row', () =>
+-    Effect.gen(function* () {
+-      const api = yield* ApiClient
+-      const client = yield* SqlClient.SqlClient
+-      yield* api.identity.recognise()
+-      const chat = yield* api.chats.create()
+-      const asked = yield* api.chats.askMessage({
+-        params: { chatId: chat.id },
+-        payload: { text: 'Look' },
+-      })
+-      const queued = asked.run
+-      // The worker settles the Run and the title first, so only the delete could move a row.
+-      const completed = yield* api.chats
+-        .getRun({ params: { chatId: chat.id, runId: queued.id } })
+-        .pipe(
+-          Effect.repeat({ schedule: pollSchedule, until: (run) => isSettled(run) }),
+-          Effect.timeout(pollTimeout),
+-        )
+-      const settled = yield* api.chats
+-        .get({ params: { chatId: chat.id } })
+-        .pipe(
+-          Effect.repeat({ schedule: pollSchedule, until: (read) => Option.isSome(read.title) }),
+-          Effect.timeout(pollTimeout),
++  it.live(
++    'a refused chat delete keeps every row',
++    () =>
++      Effect.gen(function* () {
++        const api = yield* ApiClient
++        const client = yield* SqlClient.SqlClient
++        yield* api.identity.recognise()
++        const chat = yield* api.chats.create()
++        const asked = yield* api.chats.askMessage({
++          params: { chatId: chat.id },
++          payload: { text: 'Look' },
++        })
++        const queued = asked.run
++        // The worker settles the Run and the title first, so only the delete could move a row.
++        const completed = yield* api.chats
++          .getRun({ params: { chatId: chat.id, runId: queued.id } })
++          .pipe(
++            Effect.repeat({ schedule: pollSchedule, until: (run) => isSettled(run) }),
++            Effect.timeout(pollTimeout),
++          )
++        const settled = yield* api.chats
++          .get({ params: { chatId: chat.id } })
++          .pipe(
++            Effect.repeat({ schedule: pollSchedule, until: (read) => Option.isSome(read.title) }),
++            Effect.timeout(pollTimeout),
++          )
++        const stored = yield* api.chats.getMessage({
++          params: { chatId: chat.id, messageId: asked.id },
++        })
++        /*
++         * A row that references the chat without a cascade: Postgres refuses the chat's delete,
++         * and the cascade it started goes back with it.
++         */
++        yield* client
++          .unsafe('CREATE TABLE chat_holds (chat_id uuid NOT NULL REFERENCES chats (id))')
++          .pipe(Effect.orDie)
++        yield* Effect.orDie(client`INSERT INTO chat_holds (chat_id) VALUES (${chat.id})`)
++
++        const outcome = yield* api.chats.delete({ params: { chatId: chat.id } }).pipe(
++          Effect.as('deleted'),
++          // The api responds to a defect, such as a write Postgres refuses, with a bare `500`.
++          Effect.catchTag('HttpClientError', (error) =>
++            Option.fromUndefinedOr(error.response).pipe(
++              Option.exists(({ status }) => status === 500),
++            )
++              ? Effect.succeed('refused')
++              : Effect.fail(error),
++          ),
+         )
+-      const stored = yield* api.chats.getMessage({
+-        params: { chatId: chat.id, messageId: asked.id },
+-      })
+-      /*
+-       * A row that references the chat without a cascade: Postgres refuses the chat's delete,
+-       * and the cascade it started goes back with it.
+-       */
+-      yield* client
+-        .unsafe('CREATE TABLE chat_holds (chat_id uuid NOT NULL REFERENCES chats (id))')
+-        .pipe(Effect.orDie)
+-      yield* Effect.orDie(client`INSERT INTO chat_holds (chat_id) VALUES (${chat.id})`)
+-
+-      const outcome = yield* api.chats.delete({ params: { chatId: chat.id } }).pipe(
+-        Effect.as('deleted'),
+-        // The api responds to a defect, such as a write Postgres refuses, with a bare `500`.
+-        Effect.catchTag('HttpClientError', (error) =>
+-          Option.fromUndefinedOr(error.response).pipe(Option.exists(({ status }) => status === 500))
+-            ? Effect.succeed('refused')
+-            : Effect.fail(error),
+-        ),
+-      )
+ 
+-      assert.strictEqual(outcome, 'refused')
+-      assert.deepStrictEqual(yield* api.chats.get({ params: { chatId: chat.id } }), settled)
+-      assert.deepStrictEqual(
+-        yield* api.chats.getMessage({
+-          params: { chatId: chat.id, messageId: asked.id },
+-        }),
+-        stored,
+-      )
+-      assert.deepStrictEqual(
+-        yield* api.chats.getRun({ params: { chatId: chat.id, runId: queued.id } }),
+-        completed,
+-      )
+-    }).pipe(Effect.provide(StandTest)),
++        assert.strictEqual(outcome, 'refused')
++        assert.deepStrictEqual(yield* api.chats.get({ params: { chatId: chat.id } }), settled)
++        assert.deepStrictEqual(
++          yield* api.chats.getMessage({
++            params: { chatId: chat.id, messageId: asked.id },
++          }),
++          stored,
++        )
++        assert.deepStrictEqual(
++          yield* api.chats.getRun({ params: { chatId: chat.id, runId: queued.id } }),
++          completed,
++        )
++      }).pipe(Effect.provide(StandTest)),
++    caseTimeout,
+   )
+ })
+diff --git a/apps/rest-api/chat/chat.http.ts b/apps/rest-api/chat/chat.http.ts
+index e040a7b2..416a9038 100644
+--- a/apps/rest-api/chat/chat.http.ts
++++ b/apps/rest-api/chat/chat.http.ts
+@@ -2,6 +2,7 @@ import { Schema } from 'effect'
+ import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from 'effect/http-api'
+ 
+ import {
++  type AskLimitError,
+   ChatId,
+   ChatNotFoundError,
+   ChatTitle,
+@@ -23,6 +24,13 @@ import { ApiChat, ApiMessage, ApiRun, ApiUserMessage } from '#rest-api/chat/chat
+ 
+ const chatPath = { chatId: ChatId }
+ 
++/** The refusals of the limits on an ask, which an ask and a retry answer alike. */
++const askLimitErrors = [
++  LlmUsageLimitReachedError,
++  LlmUsageGlobalBudgetReachedError,
++  RunLimitReachedError,
++] as const satisfies ReadonlyArray<Schema.Schema<AskLimitError>>
++
+ export class ChatHttp extends HttpApiGroup.make('chats').add(
+   HttpApiEndpoint.post('create', '/chats', { success: ApiChat.pipe(HttpApiSchema.status(201)) }),
+   HttpApiEndpoint.get('list', '/chats', { success: Schema.Array(ApiChat) }),
+@@ -47,13 +55,7 @@ export class ChatHttp extends HttpApiGroup.make('chats').add(
+     success: Schema.Array(ApiMessage),
+   }),
+   HttpApiEndpoint.post('askMessage', '/chats/:chatId/messages', {
+-    error: [
+-      ChatNotFoundError,
+-      RunActiveError,
+-      LlmUsageLimitReachedError,
+-      LlmUsageGlobalBudgetReachedError,
+-      RunLimitReachedError,
+-    ],
++    error: [ChatNotFoundError, RunActiveError, ...askLimitErrors],
+     params: chatPath,
+     payload: Schema.Struct({
+       // In code points, as the published `maxLength` counts, not in UTF-16 units.
+@@ -62,13 +64,7 @@ export class ChatHttp extends HttpApiGroup.make('chats').add(
+     success: ApiUserMessage.pipe(HttpApiSchema.status(202)),
+   }),
+   HttpApiEndpoint.post('retryMessage', '/chats/:chatId/runs', {
+-    error: [
+-      ChatNotFoundError,
+-      RunNotRetryableError,
+-      LlmUsageLimitReachedError,
+-      LlmUsageGlobalBudgetReachedError,
+-      RunLimitReachedError,
+-    ],
++    error: [ChatNotFoundError, RunNotRetryableError, ...askLimitErrors],
+     params: chatPath,
+     success: ApiRun.pipe(HttpApiSchema.status(202)),
+   }),
+diff --git a/docs/knowledge/architecture.md b/docs/knowledge/architecture.md
+index 19faa9ed..cc7293c8 100644
+--- a/docs/knowledge/architecture.md
++++ b/docs/knowledge/architecture.md
+@@ -332,7 +332,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
+ | database tools any app could use | `packages/db/` | `DbTransaction`, with its doubles `DbTransaction.layerTest` and `layerTestAround(…)`, `DbClient` (the client's factory), `DbColumn` (the shared columns), `DbFilter`, `DbQuery` (a query's failure as its `SqlError`) |
+ | a repository's where as Drizzle's filter; the orders a read sorts by | `kernel/data/data-where.ts`, `data-entity-order.ts` | `Where`, `EntityOrder` |
+ | the queues: a queue's class with its send, an app's list of queues and its handlers, and the hosts that run them | `packages/aws/queue/message-queue.ts`, `queues.ts`, `queue-poll.ts`, `sqs-event.ts` | `MessageQueue.Class<Self>()(name, { message, visibilityTimeout, maxReceiveCount })`, a queue's class: the `Context.Service` of its send; `MessageQueue.buildSend` and `buildConsume`, a queue's send over a host's and its run of a handler on a batch; `MessageQueue.layerClientFromConfig(config)`, the SQS client a process builds at the address, region and credentials its config reads (floci's `WORKAROUND` once); `Queues.make(<Queue>, …)`, an app's list: `classes`, the queues in the list's order, `decodeUrls` and the environment's URLs read by the list's names, the hosts' sends `layerSendFromUrls(urls)` and `layerSendFromBinding(declare)` (over Alchemy's `SQS.SendMessage`), and `handle`, which starts `QueueHandlers`, a list of pairs of a queue and its handler (`HandledQueue`): `handle`, `provide`, `map`, each pair, `fromConfig`, the pair a variable names, a pair's `poll(url)`, a process's long poll of its queue (`QueuePoll.poll`, each batch handed to its handler and deleted after), and its `consume(declare, leaves)`, a Lambda's, on Alchemy's event source, the services built once on its init's scope ([aws.md](aws.md#queues)) |
+-| codecs whose failed encode or decode is a defect; a model's row coding, a read's rows into the model and a variant's make with its row, whose refused make dies; the id format's schema; a tagged union of models; the field a variant of a stored union never fills; a new record's id and times, and what an insert of a model takes | `packages/schema/` | `SchemaCodec`, `SchemaRowCodec`, `SchemaId.build`, `SchemaUnion.toTagged`, `SchemaField.Never`, `SchemaModel.generateMinted`, `InsertOf` |
++| codecs whose failed encode or decode is a defect; a model's row coding, a read's rows into the model and a variant's make with its row, whose refused make dies; the id format's schema; a tagged union of models; the field a variant of a stored union never fills, and the field an insert alone sets; a new record's id and times, and what an insert of a model takes | `packages/schema/` | `SchemaCodec`, `SchemaRowCodec`, `SchemaId.build`, `SchemaUnion.toTagged`, `SchemaField.Never`, `SchemaField.insertOnly`, `SchemaModel.generateMinted`, `InsertOf` |
+ | HTTP group | `apps/rest-api/chat/chat.http.ts` | `ChatHttp` (`HttpApiGroup`) |
+ | a module's wire shapes; the request's | `apps/rest-api/chat/chat-api.model.ts`; `apps/rest-api/request/request-api.model.ts` | `ApiChat` (`Chat.json.mapFields(…)`), `ApiRun`, `ApiMessage`; `RequestIssue`, `RequestInvalidError` |
+ | the API contract: the groups assembled, the middlewares' definitions with the keys they provide; its entry, what the api reads; its snapshot; the client its tests and the e2e send with | `apps/rest-api/api.http.ts`, `apps/rest-api/identity/identity.middleware.ts`, `apps/rest-api/request/request.middleware.ts`; `apps/rest-api/index.ts`; `apps/rest-api/openapi.json`; `apps/rest-api/__tests__/testing/rest-api.test-layer.ts` | `Api`; `IdentityMiddleware`, which provides identity's `IdentityClaims` under the key `Identity`; `SchemaErrors`; `ApiClient`, `StrangerApiClient`, `layerApiClientTest` |
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index 64eb8d1e..04f224c9 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -902,7 +902,7 @@ row, the first three below.
+   records it (Hunt of L1's piece 4, shown) — `kernel/llm/llm.client.ts:98-106`
+   (`LlmClient.recordRequests`). Way out: record every failure after a 2xx.
+ - A `compaction` answer (`BetaStopReason`), billed, dies in the meter with no row, as
+-  `LlmUsage.outcome` lacks it (`application/supporting/usage/domain/llm-usage/llm-usage.model.ts:34-43`,
++  `LlmUsage.outcome` lacks it (`application/supporting/usage/domain/llm-usage/llm-usage.model.ts:35-44`,
+   decoded at `services/user-llm-usage-meter.ts:42`). Way out:
+   `Schema.decodeEffect` in place of `decodeUnknownEffect`, so tsc refuses an unknown stop reason
+   (Design, shown).
+@@ -990,7 +990,7 @@ Limits:
+   line asked of L7, is L6's `UserLlmUsageCalculator.getCurrent`.
+ - One usage check for chat: a facade `ensureWithinLimits` in usage that runs the user's spend and
+   the global budget as one call, in place of the two `RunLimiter.ensureWithinLimits` makes today
+-  (`application/core/chat/services/run-limiter.ts:37-39`; the
++  (`application/core/chat/services/run-limiter.ts:28-30`; the
+   owner, 2026-12-16).
+ - The global budget's own brand: `LlmUsageGlobalBudget` holds the user's `LlmUsageLimit`
+   (`application/supporting/usage/infra/settings/llm-usage-global-budget.ts:11-14`),
+diff --git a/kernel/config/app-env.ts b/kernel/config/app-env.ts
+index db9c653f..1cb8e35a 100644
+--- a/kernel/config/app-env.ts
++++ b/kernel/config/app-env.ts
+@@ -6,6 +6,9 @@ import { WebEnv } from '@app-template/packages/ui/config'
+ /** The file's name in the tree's `.alchemy/`. */
+ export const appEnvFileName = 'app.env'
+ 
++/** The file's path from the tree's root, in Alchemy's folder, for a reader that runs there. */
++export const appEnvFilePath = `.alchemy/${appEnvFileName}`
++
+ /**
+  * The settings every process of a tree's stage is handed, each field named as its key and read
+  * through `config`; a module's own setting is declared in its module. They reach a process from two files Bun loads together: `.alchemy/app.env`, which the
+@@ -81,7 +84,7 @@ export class AppEnv {
+     yield* Effect.logInfo(
+       Option.match(file, {
+         onNone: () =>
+-          `no .alchemy/${appEnvFileName} loaded (make app-start writes it); reading the environment`,
++          `no ${appEnvFilePath} loaded (make app-start writes it); reading the environment`,
+         onSome: (path) => `settings from ${path}`,
+       }),
+     )
+diff --git a/kernel/config/config-stage.ts b/kernel/config/config-stage.ts
+index a1ed5bda..91720bd1 100644
+--- a/kernel/config/config-stage.ts
++++ b/kernel/config/config-stage.ts
+@@ -14,6 +14,9 @@ export type StageKind = typeof StageKind.Type
+ export const AppMode = Schema.Literals(['dev', 'local', 'stack'])
+ export type AppMode = typeof AppMode.Type
+ 
++/** The mode a tree's stage runs in when neither `make app-start` nor `APP_MODE` names one. */
++export const defaultAppMode = 'dev' satisfies AppMode
++
+ /**
+  * How this app reads an Alchemy stage: its name, its kind and the settings it runs with, which the
+  * stack and the scripts read of the tree's `.env` or the scripts' environment, and the scripts
+@@ -22,10 +25,10 @@ export type AppMode = typeof AppMode.Type
+ export class AlchemyStage {
+   static readonly schema = Schema.Struct({
+     /**
+-     * How the stack runs a tree's stage, which the scripts set; `dev` unless set. A deploy's stage
+-     * runs its own shape whatever it holds.
++     * How the stack runs a tree's stage, which the scripts set; `defaultAppMode` unless set. A
++     * deploy's stage runs its own shape whatever it holds.
+      */
+-    APP_MODE: AppMode.pipe(Schema.withDecodingDefault(Effect.succeed('dev' as const))),
++    APP_MODE: AppMode.pipe(Schema.withDecodingDefault(Effect.succeed(defaultAppMode))),
+     /**
+      * The domain a deploy serves the app on, `buildHostName` naming each stage's host in it; absent,
+      * a deploy serves it on its CloudFront domain alone.
+diff --git a/packages/schema/__tests__/schema-field.test.ts b/packages/schema/__tests__/schema-field.test.ts
+index f131f257..136ef8a0 100644
+--- a/packages/schema/__tests__/schema-field.test.ts
++++ b/packages/schema/__tests__/schema-field.test.ts
+@@ -19,6 +19,12 @@ class ShippedOrder extends Model.Class<ShippedOrder>('ShippedOrder')({
+   status: Schema.tag('shipped'),
+ }) {}
+ 
++/** A line of an order: the order it belongs to is set by the insert alone. */
++class OrderLine extends Model.Class<OrderLine>('OrderLine')({
++  id: Schema.String,
++  orderId: Schema.String.pipe(SchemaField.insertOnly),
++}) {}
++
+ /** The rows of `orders`, a placed or a shipped order by the status it holds. */
+ const Order = Model.Union([PlacedOrder, ShippedOrder])
+ 
+@@ -77,3 +83,28 @@ describe('SchemaField.Never', () => {
+     )
+   })
+ })
++
++describe('SchemaField.insertOnly', () => {
++  it('leaves its column out of the two variants of an update alone', () => {
++    const holds = (fields: Schema.Struct.Fields) => Struct.keys(fields).includes('orderId')
++
++    assert.deepStrictEqual(
++      {
++        insert: holds(OrderLine.insert.fields),
++        json: holds(OrderLine.json.fields),
++        jsonCreate: holds(OrderLine.jsonCreate.fields),
++        jsonUpdate: holds(OrderLine.jsonUpdate.fields),
++        select: holds(OrderLine.fields),
++        update: holds(OrderLine.update.fields),
++      },
++      {
++        insert: true,
++        json: true,
++        jsonCreate: true,
++        jsonUpdate: false,
++        select: true,
++        update: false,
++      },
++    )
++  })
++})
+diff --git a/packages/schema/__tests__/schema-row-codec.test.ts b/packages/schema/__tests__/schema-row-codec.test.ts
+index 3ced327a..fec5d045 100644
+--- a/packages/schema/__tests__/schema-row-codec.test.ts
++++ b/packages/schema/__tests__/schema-row-codec.test.ts
+@@ -5,6 +5,7 @@ import { Model } from 'effect/schema'
+ import { epoch, issuePathsOf, issuesOf } from '@app-template/packages/testing'
+ 
+ import { SchemaCodec } from '#schema/schema-codec'
++import { SchemaField } from '#schema/schema-field'
+ import { SchemaId } from '#schema/schema-id'
+ import { SchemaRowCodec } from '#schema/schema-row-codec'
+ 
+@@ -13,7 +14,7 @@ const CustomerId = SchemaId.build('CustomerId')
+ 
+ class Order extends Model.Class<Order>('Order')({
+   createdAt: Model.DateTimeInsertFromDate,
+-  customerId: CustomerId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
++  customerId: CustomerId.pipe(SchemaField.insertOnly),
+   id: Model.UuidV7Insert(OrderId),
+   note: Schema.OptionFromNullOr(Schema.String.check(Schema.isNonEmpty())).pipe(
+     Schema.withConstructorDefault(Effect.succeedNone),
+@@ -39,7 +40,7 @@ const order = new Order({
+ /** A refund of `order`: a second member of the union a ledger reads, apart by its status. */
+ class Refund extends Model.Class<Refund>('Refund')({
+   createdAt: Model.DateTimeInsertFromDate,
+-  customerId: CustomerId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
++  customerId: CustomerId.pipe(SchemaField.insertOnly),
+   id: Model.UuidV7Insert(OrderId),
+   status: Schema.Literal('refunded'),
+   updatedAt: Model.DateTimeUpdateFromDate,
+diff --git a/packages/schema/schema-field.ts b/packages/schema/schema-field.ts
+index 18aacb37..45effd44 100644
+--- a/packages/schema/schema-field.ts
++++ b/packages/schema/schema-field.ts
+@@ -12,4 +12,10 @@ export class SchemaField {
+     Schema.withConstructorDefault(Effect.succeedNone),
+     Model.FieldOnly(['select', 'insert']),
+   )
++
++  /**
++   * The modifier of a column the insert alone sets, as a record's owner: every variant holds it but
++   * the row and the json of an update.
++   */
++  static readonly insertOnly = Model.FieldExcept(['update', 'jsonUpdate'])
+ }
+diff --git a/runtime/__tests__/common/app-env.test.ts b/runtime/__tests__/common/app-env.test.ts
+index 0976f25e..286c8536 100644
+--- a/runtime/__tests__/common/app-env.test.ts
++++ b/runtime/__tests__/common/app-env.test.ts
+@@ -6,7 +6,7 @@ import { Effect, FileSystem, Path, Redacted } from 'effect'
+ 
+ import * as Test from '@alchemy.run/test/Vitest'
+ 
+-import { AppEnv } from '@app-template/kernel/config'
++import { AppEnv, appEnvFilePath } from '@app-template/kernel/config'
+ 
+ import { AppEnvResource } from '#runtime/common/app-env'
+ 
+@@ -76,13 +76,14 @@ describe('AppEnvResource.File', () => {
+ })
+ 
+ describe('.misc/claude/postgres-mcp.sh', () => {
+-  it.effect('reads the database URL of the file by the key AppEnv declares', () =>
++  it.effect('reads the database URL of the file the stack writes, by the key AppEnv declares', () =>
+     Effect.gen(function* () {
+       const fs = yield* FileSystem.FileSystem
+ 
+       const script = yield* fs.readFileString(postgresMcp)
+ 
+       assert.include(script, `sed -n 's/^${AppEnv.key.DATABASE_URL}=`)
++      assert.include(script, `"$root/${appEnvFilePath}"`)
+     }).pipe(Effect.provide(BunFileSystem.layer)),
+   )
+ })
+diff --git a/runtime/__tests__/common/app-process.test.ts b/runtime/__tests__/common/app-process.test.ts
+index dd2639f4..f4c85f5c 100644
+--- a/runtime/__tests__/common/app-process.test.ts
++++ b/runtime/__tests__/common/app-process.test.ts
+@@ -4,6 +4,8 @@ import { BunFileSystem } from '@effect/platform-bun'
+ import { assert, describe, it } from '@effect/vitest'
+ import { Effect, FileSystem, Option, String as Str } from 'effect'
+ 
++import { appEnvFilePath } from '@app-template/kernel/config'
++
+ import { AppEnvResource } from '#runtime/common/app-env'
+ import { AppProcess } from '#runtime/common/app-process'
+ 
+@@ -16,7 +18,7 @@ const ports = AppEnvResource.buildPorts(0)
+ const rootEnv = '--env-file=../../.env'
+ 
+ /** What an app's `dev` script holds alone: the stack gives a process those settings itself. */
+-const settingsFile = '--env-file=../../.alchemy/app.env'
++const settingsFile = `--env-file=../../${appEnvFilePath}`
+ 
+ describe('AppProcess.buildCommand', () => {
+   it.effect.each(apps)(
+@@ -39,6 +41,22 @@ describe('AppProcess.buildCommand', () => {
+   )
+ })
+ 
++// The copies of the file's path in the web, which imports no kernel.
++describe('apps/web', () => {
++  it.effect.each([
++    { copy: 'loads in its dev script', file: 'package.json', text: `${rootEnv} ${settingsFile}` },
++    { copy: 'names in its error', file: 'vite.config.ts', text: `writes it to ${appEnvFilePath};` },
++  ])('$copy the settings file the stack writes', ({ file, text }) =>
++    Effect.gen(function* () {
++      const fs = yield* FileSystem.FileSystem
++
++      const source = yield* fs.readFileString(`${root}apps/web/${file}`)
++
++      assert.include(source, text)
++    }).pipe(Effect.provide(BunFileSystem.layer)),
++  )
++})
++
+ describe('Makefile', () => {
+   it.effect.each(apps)("starts %s by hand on the inspector's port the stack gives it", (app) =>
+     Effect.gen(function* () {
+diff --git a/runtime/__tests__/testing/e2e/e2e.test-setup.ts b/runtime/__tests__/testing/e2e/e2e.test-setup.ts
+index 86f809ac..7ac2c6f3 100644
+--- a/runtime/__tests__/testing/e2e/e2e.test-setup.ts
++++ b/runtime/__tests__/testing/e2e/e2e.test-setup.ts
+@@ -4,7 +4,7 @@ import { PgClient } from '@effect/sql-pg'
+ import { Effect, Option, Redacted } from 'effect'
+ 
+ import * as AWS from '@alchemy.run/aws'
+-import { DEFAULT_FLOCI_PORT } from '@alchemy.run/aws/Local/Floci'
++import { DEFAULT_LOCAL_ENDPOINT } from '@alchemy.run/aws/AuthProvider'
+ import * as Core from '@alchemy.run/test/Core'
+ 
+ import { AlchemyStage } from '@app-template/kernel/config'
+@@ -62,13 +62,10 @@ const rebuildTemplate = Effect.fnUntraced(
+   (effect, clusterUrl) => Effect.provide(effect, onDatabase(clusterUrl, Database.databaseName)),
+ )
+ 
+-/** The gateway of the floci the deploy starts, where each test makes its own queues and bucket. */
+-const awsEndpoint = `http://localhost:${DEFAULT_FLOCI_PORT}`
+-
+ /**
+  * The e2e run's database and AWS: deploys the e2e stack's cluster to the tree's stage in floci,
+  * where it stays up between runs, rebuilds the template on it and hands each test file the master
+- * user's URL and floci's endpoint.
++ * user's URL and floci's endpoint, where a test makes its own queues and bucket.
+  */
+ export default async function setup(project: TestProject) {
+   const databaseUrl = await Effect.gen(function* () {
+@@ -86,5 +83,5 @@ export default async function setup(project: TestProject) {
+     return buildDatabaseUrl(outputs.url, Database.databaseName)
+   }).pipe(Effect.runPromise)
+   project.provide('databaseUrl', databaseUrl)
+-  project.provide('awsEndpoint', awsEndpoint)
++  project.provide('awsEndpoint', DEFAULT_LOCAL_ENDPOINT)
+ }
+diff --git a/runtime/templates/aurora-database.template.ts b/runtime/templates/aurora-database.template.ts
+index ea4a1e30..1fd8ac8c 100644
+--- a/runtime/templates/aurora-database.template.ts
++++ b/runtime/templates/aurora-database.template.ts
+@@ -19,6 +19,9 @@ const ClusterPort = Schema.Number.annotate({ identifier: 'the cluster port' })
+ 
+ const masterUsername = 'app'
+ 
++/** The cluster's Postgres, by its major version. */
++const postgresVersion = '18'
++
+ const MasterUser = Schema.Struct({
+   password: Schema.RedactedFromValue(Schema.String),
+   username: Schema.String,
+@@ -70,7 +73,7 @@ export interface AuroraDatabaseProps<RCapacity, RSsl> {
+ /**
+  * The template of an Aurora database on Postgres, an instance declared as
+  * `class <Name> extends AuroraDatabase(id, props) {}` (`EffectClass`): `yield* <Name>` declares
+- * an Aurora Serverless v2 cluster on Postgres 18 with its network, its master user in a secret,
++ * an Aurora Serverless v2 cluster with its network, its master user in a secret,
+  * the password an `Alchemy.Random` the stage's state keeps, and returns the cluster's parts with
+  * `url`, the master user's URL, on floci and AWS alike, and `lambdaEnv`, what a Lambda that
+  * connects sets. Its instance gives what differs by where it runs, `capacity` and `ssl`, as
+@@ -112,10 +115,10 @@ export const AuroraDatabase = <RCapacity, RSsl>(
+       // A consumer connects over Postgres's protocol through its pool, never the Data API.
+       dataApi: false,
+       databaseName,
+-      engineVersion: '18',
++      engineVersion: postgresVersion,
+       instance: { dbInstanceClass: 'db.serverless', publiclyAccessible: true },
+-      // Postgres 18 needs its parameter group's family named, or floci starts its default 16.
+-      parameterGroup: { family: 'aurora-postgresql18' },
++      // Its parameter group's family is named, or floci starts its default, Postgres 16.
++      parameterGroup: { family: `aurora-postgresql${postgresVersion}` },
+       // The secret given whole: Aurora's own `secretString` takes no output.
+       secret: { resource: secret },
+       securityGroupIds: [access.groupId],
+diff --git a/scripts/__tests__/worktree/remove-worktree.command.test.ts b/scripts/__tests__/worktree/remove-worktree.command.test.ts
+index fbdf72d5..318e3924 100644
+--- a/scripts/__tests__/worktree/remove-worktree.command.test.ts
++++ b/scripts/__tests__/worktree/remove-worktree.command.test.ts
+@@ -1,6 +1,6 @@
+ import { BunFileSystem } from '@effect/platform-bun'
+ import { assert, layer } from '@effect/vitest'
+-import { Array as Arr, Effect, FileSystem, Layer, Option, Path, Struct } from 'effect'
++import { Array as Arr, Effect, FileSystem, Layer, Option, Path, Predicate, Struct } from 'effect'
+ import { CliError, Command } from 'effect/cli'
+ import { TestConsole } from 'effect/testing'
+ 
+@@ -31,6 +31,12 @@ const buildReset = (tree: string) => [
+   'reset',
+ ]
+ 
++/** Whether a command destroys a stage or a tree: `make`'s reset, git's `worktree remove`. */
++const isDestructive = Predicate.or(
++  (argv: ReadonlyArray<string>) => Arr.contains(argv, 'make'),
++  (argv: ReadonlyArray<string>) => Arr.contains(argv, 'remove'),
++)
++
+ type Refusal =
+   | WorktreeCurrentError
+   | WorktreeDirtyError
+@@ -179,10 +185,7 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+       assert.instanceOf<Refusal>(failure, error)
+       assert.deepStrictEqual(Struct.pick(failure, Struct.keys(expected)), expected)
+       assert.deepStrictEqual(
+-        Arr.filter(
+-          yield* spawner.calls,
+-          (argv) => Arr.contains(argv, 'make') || Arr.contains(argv, 'remove'),
+-        ),
++        Arr.filter(yield* spawner.calls, (argv) => isDestructive(argv)),
+         [],
+       )
+       assert.isTrue(yield* fs.exists(`${folder}/a-name`))
+@@ -220,10 +223,7 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+           worktree: `${a}/.claude/worktrees/c`,
+         })
+         assert.deepStrictEqual(
+-          Arr.filter(
+-            yield* spawner.calls,
+-            (argv) => Arr.contains(argv, 'make') || Arr.contains(argv, 'remove'),
+-          ),
++          Arr.filter(yield* spawner.calls, (argv) => isDestructive(argv)),
+           [],
+         )
+       }),
+@@ -251,10 +251,7 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+         reason: Option.none(),
+       })
+       assert.deepStrictEqual(
+-        Arr.filter(
+-          yield* spawner.calls,
+-          (argv) => Arr.contains(argv, 'make') || Arr.contains(argv, 'remove'),
+-        ),
++        Arr.filter(yield* spawner.calls, (argv) => isDestructive(argv)),
+         [],
+       )
+     }),
+@@ -294,10 +291,7 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+       yield* runCli(['--dir', a, '--yes']).pipe(Effect.provide(spawner.layer))
+ 
+       assert.deepStrictEqual(
+-        Arr.filter(
+-          yield* spawner.calls,
+-          (argv) => Arr.contains(argv, 'make') || Arr.contains(argv, 'remove'),
+-        ),
++        Arr.filter(yield* spawner.calls, (argv) => isDestructive(argv)),
+         [buildReset(a), ['git', 'worktree', 'remove', a]],
+       )
+     }),
+@@ -398,10 +392,7 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+       assert.instanceOf<Refusal>(failure, error)
+       assert.deepStrictEqual(Struct.pick(failure, Struct.keys(expected)), expected)
+       assert.deepStrictEqual(
+-        Arr.filter(
+-          yield* spawner.calls,
+-          (argv) => Arr.contains(argv, 'make') || Arr.contains(argv, 'remove'),
+-        ),
++        Arr.filter(yield* spawner.calls, (argv) => isDestructive(argv)),
+         [buildReset(a)],
+       )
+     }),
+@@ -424,10 +415,7 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+       assert.instanceOf(failure, ChildExitError)
+       assert.strictEqual(failure.code, 2)
+       assert.deepStrictEqual(
+-        Arr.filter(
+-          yield* spawner.calls,
+-          (argv) => Arr.contains(argv, 'make') || Arr.contains(argv, 'remove'),
+-        ),
++        Arr.filter(yield* spawner.calls, (argv) => isDestructive(argv)),
+         [buildReset(a)],
+       )
+       assert.isTrue(yield* fs.exists(`${folder}/a-name`))
+@@ -447,10 +435,7 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+       assert.instanceOf(failure, ChildExitError)
+       assert.strictEqual(failure.code, 128)
+       assert.deepStrictEqual(
+-        Arr.filter(
+-          yield* spawner.calls,
+-          (argv) => Arr.contains(argv, 'make') || Arr.contains(argv, 'remove'),
+-        ),
++        Arr.filter(yield* spawner.calls, (argv) => isDestructive(argv)),
+         [],
+       )
+     }),
+@@ -470,10 +455,7 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+       // `${a} `: the tree the symlink resolves to, not `${a}-name`, the path as typed
+       assert.include(failure.question, `${a} `)
+       assert.deepStrictEqual(
+-        Arr.filter(
+-          yield* spawner.calls,
+-          (argv) => Arr.contains(argv, 'make') || Arr.contains(argv, 'remove'),
+-        ),
++        Arr.filter(yield* spawner.calls, (argv) => isDestructive(argv)),
+         [],
+       )
+     }),
+@@ -491,10 +473,7 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+ 
+       assert.instanceOf(failure, ConfirmationRefusedError)
+       assert.deepStrictEqual(
+-        Arr.filter(
+-          yield* spawner.calls,
+-          (argv) => Arr.contains(argv, 'make') || Arr.contains(argv, 'remove'),
+-        ),
++        Arr.filter(yield* spawner.calls, (argv) => isDestructive(argv)),
+         [],
+       )
+     }),
+@@ -520,10 +499,7 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+         )
+ 
+         assert.deepStrictEqual(
+-          Arr.filter(
+-            yield* spawner.calls,
+-            (argv) => Arr.contains(argv, 'make') || Arr.contains(argv, 'remove'),
+-          ),
++          Arr.filter(yield* spawner.calls, (argv) => isDestructive(argv)),
+           [buildReset(a), ['git', 'worktree', 'remove', a]],
+         )
+       }),
+@@ -539,10 +515,7 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+       )
+ 
+       assert.deepStrictEqual(
+-        Arr.filter(
+-          yield* spawner.calls,
+-          (argv) => Arr.contains(argv, 'make') || Arr.contains(argv, 'remove'),
+-        ),
++        Arr.filter(yield* spawner.calls, (argv) => isDestructive(argv)),
+         [buildReset(a), ['git', 'worktree', 'remove', a]],
+       )
+     }),
+diff --git a/scripts/scripts-app-env.ts b/scripts/scripts-app-env.ts
+index a565ca91..e862e5dc 100644
+--- a/scripts/scripts-app-env.ts
++++ b/scripts/scripts-app-env.ts
+@@ -1,12 +1,12 @@
+ import { Data } from 'effect'
+ import { CliError } from 'effect/cli'
+ 
+-import { appEnvFileName } from '@app-template/kernel/config'
++import { appEnvFilePath } from '@app-template/kernel/config'
+ 
+ /** The env file the stack writes for a tree's processes. */
+ export class ScriptsAppEnv {
+-  /** Its path in Alchemy's folder at the root, where `make` runs the scripts. */
+-  static readonly path = `.alchemy/${appEnvFileName}`
++  /** Its path from the root, where `make` runs the scripts. */
++  static readonly path = appEnvFilePath
+ }
+ 
+ export class AppEnvMissingError extends Data.TaggedError('AppEnvMissingError') {
+diff --git a/scripts/stage/start-app.command.ts b/scripts/stage/start-app.command.ts
+index d10ba6bd..41dbcf0b 100644
+--- a/scripts/stage/start-app.command.ts
++++ b/scripts/stage/start-app.command.ts
+@@ -1,7 +1,7 @@
+ import { Effect } from 'effect'
+ import { Command, Flag } from 'effect/cli'
+ 
+-import { AlchemyStage, AppMode } from '@app-template/kernel/config'
++import { AlchemyStage, AppMode, defaultAppMode } from '@app-template/kernel/config'
+ 
+ import { stage } from '#scripts/stage/stage'
+ import { StageService } from '#scripts/stage/stage.service'
+@@ -14,9 +14,9 @@ const treeStage = stage.pipe(
+ 
+ const mode = Flag.Literals('mode', AppMode.literals).pipe(
+   Flag.withDescription(
+-    'How the stage runs the apps: dev, the api and the worker as processes the stack starts; local, the resources alone, the apps started by hand; stack, the api and the worker as Lambdas in floci. Default: dev',
++    `How the stage runs the apps: dev, the api and the worker as processes the stack starts; local, the resources alone, the apps started by hand; stack, the api and the worker as Lambdas in floci. Default: ${defaultAppMode}`,
+   ),
+-  Flag.withDefault('dev' as const),
++  Flag.withDefault(defaultAppMode),
+ )
+ 
+ export const startApp = Command.make('start-app', { mode, stage: treeStage }, (flags) =>

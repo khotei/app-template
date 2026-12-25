@@ -1,0 +1,80 @@
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index 921f9a62..93e1b4bf 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -196,7 +196,7 @@ Which suite runs where:
+   password is in it) and starts nothing but the resources; `make api-dev`, `make workers-dev` and
+   `make web-dev` then run the apps over the root `.env` and that file, the api and the worker
+   under `bun --watch`, the web under Vite, which reloads the page itself. An app started before
+-  the stack wrote the file logs `no .alchemy/app.env loaded (make app-start writes it)`, then fails
++  the stack wrote the file logs `no .alchemy/app.env loaded` and how to get it, then fails
+   on the first setting it misses; the web's Vite fails naming `make app-start MODE=local`, from its
+   own config, as the web declares no kernel. Where a setting comes from, and which wins:
+   [Environment](#environment).
+@@ -415,8 +415,9 @@ floci serves again (`docker start alchemy-floci`, or a `make app-start`).
+   `AppEnv.config.QUEUE_URLS` (`kernel/config/app-env.ts`), a record by queue name, not JSON, as
+   the writer refuses a `"`. Before anything else a process's entry
+   runs `AppEnv.logSource`, which logs `settings from <path>`, the file's `APP_ENV_FILE`, or
+-  `no .alchemy/app.env loaded (make app-start writes it); reading the environment`; a missing
+-  setting's `ConfigError` that follows names its key. The file, its password elided:
++  `no .alchemy/app.env loaded (make app-start writes it in MODE=dev and MODE=local); reading the
++  environment`; a missing setting's `ConfigError` that follows names its key. The file, its
++  password elided:
+ 
+   ```sh
+   # Written by the app stack of stage app-template_main; make app-start rewrites it, make reset
+diff --git a/kernel/config/__tests__/app-env.test.ts b/kernel/config/__tests__/app-env.test.ts
+index 6bbc9421..caab8e53 100644
+--- a/kernel/config/__tests__/app-env.test.ts
++++ b/kernel/config/__tests__/app-env.test.ts
+@@ -34,7 +34,8 @@ describe('AppEnv.logSource', () => {
+     },
+     {
+       env: {},
+-      message: 'no .alchemy/app.env loaded (make app-start writes it); reading the environment',
++      message:
++        'no .alchemy/app.env loaded (make app-start writes it in MODE=dev and MODE=local); reading the environment',
+       source: 'the environment alone',
+     },
+   ])('logs that the settings come from $source', ({ env, message }) => {
+diff --git a/kernel/config/app-env.ts b/kernel/config/app-env.ts
+index 1cb8e35a..71e738ec 100644
+--- a/kernel/config/app-env.ts
++++ b/kernel/config/app-env.ts
+@@ -9,6 +9,9 @@ export const appEnvFileName = 'app.env'
+ /** The file's path from the tree's root, in Alchemy's folder, for a reader that runs there. */
+ export const appEnvFilePath = `.alchemy/${appEnvFileName}`
+ 
++/** How a tree gets the file; `MODE=stack` removes it. */
++export const appEnvFileAdvice = 'make app-start writes it in MODE=dev and MODE=local'
++
+ /**
+  * The settings every process of a tree's stage is handed, each field named as its key and read
+  * through `config`; a module's own setting is declared in its module. They reach a process from two files Bun loads together: `.alchemy/app.env`, which the
+@@ -83,8 +86,7 @@ export class AppEnv {
+ 
+     yield* Effect.logInfo(
+       Option.match(file, {
+-        onNone: () =>
+-          `no ${appEnvFilePath} loaded (make app-start writes it); reading the environment`,
++        onNone: () => `no ${appEnvFilePath} loaded (${appEnvFileAdvice}); reading the environment`,
+         onSome: (path) => `settings from ${path}`,
+       }),
+     )
+diff --git a/scripts/scripts-app-env.ts b/scripts/scripts-app-env.ts
+index c6565a46..7b477ff1 100644
+--- a/scripts/scripts-app-env.ts
++++ b/scripts/scripts-app-env.ts
+@@ -1,10 +1,10 @@
+ import { Data } from 'effect'
+ import { CliError } from 'effect/cli'
+ 
+-import { appEnvFilePath } from '@app-template/kernel/config'
++import { appEnvFileAdvice, appEnvFilePath } from '@app-template/kernel/config'
+ 
+ export class AppEnvMissingError extends Data.TaggedError('AppEnvMissingError') {
+   override get [CliError.userMessage]() {
+-    return `No ${appEnvFilePath}, which make app-start writes in MODE=dev and MODE=local: run it first.`
++    return `No ${appEnvFilePath} (${appEnvFileAdvice}): run it first.`
+   }
+ }
