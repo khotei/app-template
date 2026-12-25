@@ -21,10 +21,10 @@ paths:
   - Inside the module that holds the records. Across modules, another module may read the records
     with a read of its own; a write goes only through what the owning module publishes.
   - A record held as a field of another model is read with it, never written through it.
-  - A stored row that no model declares and that is written only with its parent's record, in that
-    record's own write (a credential stored with its user, the join row of a link), is part of the
-    parent's kind of record: the parent's repository reads and writes it. Written apart from that
-    write, it is a kind of its own.
+  - A stored row that no model declares and that is written only in a transaction that writes its
+    parent's record (a credential stored with its user, the join row of a link), is part of the
+    parent's kind of record: the parent's repository reads and writes it. Written in one that does
+    not, it is a kind of its own.
   - Which unit orders an aggregate's writes is outside this rule. A test reaches records as its
     case needs.
 - **Purpose:** a change of a record's shape lands in one unit and no read or write skips it.
@@ -57,6 +57,17 @@ paths:
   a command is found by its name, and every write to an aggregate that a rule governs is listed in
   the use cases of its commands, so its invariant holds whichever command writes it.
 - **Tier:** strict; form: the use case's name, and where its reads and writes sit inside it.
+
+### other-aggregate-held-by-its-id
+- **Subject:** a field of a stored record's model that stands for another stored record. An
+  aggregate is the kinds of record one invariant holds together under one root.
+- **Requirement:** a record of the same aggregate may be the field itself; a record of another
+  aggregate is held by its id alone (`customer: Customer` on an order → `customerId: CustomerId`).
+- **Applicability:** not a value put together for a reader, which spans records and is stored
+  nowhere.
+- **Purpose:** a nested record of another aggregate goes stale while the model is held, and invites
+  a write of it past the unit that keeps its invariant.
+- **Tier:** strict.
 
 ### method-applies-its-own-rules
 - **Subject:** a method that changes or decides on a record, the rules of that record's model, and

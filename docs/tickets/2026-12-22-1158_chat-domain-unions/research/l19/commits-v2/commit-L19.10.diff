@@ -1,0 +1,16 @@
+diff --git a/.claude/rules/principles/arguments.md b/.claude/rules/principles/arguments.md
+index 06b13b4c..12a8cda7 100644
+--- a/.claude/rules/principles/arguments.md
++++ b/.claude/rules/principles/arguments.md
+@@ -32,8 +32,9 @@ paths:
+     unit's filter is, with the method in place of `Where` (`OrderCreate`).
+   - Each such type is declared in the file of the unit that takes it, never in the model's file.
+   - A caller writes the filter as a literal of the fields it filters by, never as a whole record
+-    passed in. An update and a delete take the record itself, no filter: each reads the record's
+-    key off it.
++    passed in, nor as the filter it was itself given, which may be one (`orders.getOne(where)` →
++    `orders.getOne({ customerId: where.customerId, id: where.id })`). An update and a delete take
++    the record itself, no filter: each reads the record's key off it.
+ - **Applicability:** the methods of those units.
+   - A question over every user's records (a total across the whole system) has no record key: its
+     filter requires the bound that narrows it (a lower time) in the key's place, so it still

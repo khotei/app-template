@@ -217,7 +217,9 @@ uses them ([domains](https://software-architecture-guild.com/guide/architecture/
 defined in [glossary.md › Architecture language](glossary.md#architecture-language).
 
 An aggregate is the records that must never disagree, even for a moment, and so commit together;
-it is kept to what that invariant covers and refers to another aggregate by its id. A rule across
+it is kept to what that invariant covers and refers to another aggregate by its id
+([other-aggregate-held-by-its-id](../../.claude/rules/principles/records.md#other-aggregate-held-by-its-id)).
+A rule across
 aggregates (a user's active Runs over all their chats, a user's spend over a period) is no
 invariant of either: it is a check over a read before the flow, and a brief overshoot by a
 concurrent flow is accepted ([database.md › Guards](database.md#guards)).
@@ -233,7 +235,7 @@ concurrent flow is accepted ([database.md › Guards](database.md#guards)).
 | Value object | a brand, a struct, literals, an unstored `Schema.Class` | `domain/<model>/<model>.model.ts`, an id in `<model>.util.ts` |
 | Entity | a stored `Model.Class` | `domain/<model>/<model>.model.ts` |
 | Aggregate | the models of the table above, each command's writes in its use case | `domain/` and `use-cases/` |
-| Domain service, here a combining group | a rule group that applies policies and calls factories, pure, named in business words for what it lets be made: over one record with the records read under it, or over several records or values (`ChatContextCutter`, `LlmUsagePricing`) | `domain/<first-model>/` |
+| Domain service | a rule group, pure: a combining group, which applies policies and calls factories, named in business words for what it lets be made (`MessageAdmission`, `RunPickup`); or a group over several records or values that calls no factory, for the value made of them (`ChatContextCutter`, `LlmUsagePricing`) | `domain/<first-model>/` |
 | Repository | `<Name>Repository`, one kind of record, which takes and answers models | `infra/data/` |
 | Factory | a static of `<Model>Factory`, pure: a new record (`RunFactory.createFirstRun`) or a move (`RunFactory.moveToStarted`) | `domain/` |
 | Application service | a use case for a command, a `Controller` for an actor's reads and plain acts, a service of a role | `use-cases/`, `controllers/`, `services/` |
@@ -254,6 +256,8 @@ Where the app departs from the guide, on purpose:
   modules; a module writes only its own records, each kind through its one repository, and may read
   any
   ([one-repository-per-record](../../.claude/rules/principles/records.md#one-repository-per-record)).
+- **Every module takes the core's form**, its layout and its rules, whatever its subdomain type:
+  the type decides where to invest, not how a module is written.
 - **The model entry exports the models themselves**, not shapes made for callers
   ([module-publishes-a-small-surface](../../.claude/rules/principles/imports.md#module-publishes-a-small-surface)).
 - **`kernel` is the platform, not DDD's shared kernel**
@@ -317,8 +321,8 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 |---|---|---|
 | model with its errors, the codec of its own row | `application/core/chat/domain/chat/chat.model.ts`, `message/message.model.ts` | `Chat`, `Message` (`Model.Class`, [effect-model-variants](../../.claude/rules/data/models.md#effect-model-variants)) |
 | a model's rules, a class of statics per kind ([business-rule-is-pure](../../.claude/rules/principles/business-rules.md#business-rule-is-pure)) | `application/core/chat/domain/run/run-policy.ts`, `domain/run/run-factory.ts`, `domain/message/message-factory.ts` | `RunPolicy`, `RunFactory`, `MessageFactory` |
-| util: a model's branded id with its value schemas, or a pure step its callers share that holds no rule, beside them; what it imports: [name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role) | `application/core/chat/domain/chat/chat.util.ts`, `message/message.util.ts` | `ChatId`, `MessageId`, `MessageText.isBlank` |
-| a combining group | `application/core/chat/domain/chat-context/chat-context-cutter.ts` | `ChatContextCutter`, a chat's messages, its context and a usage made into the cut they call for, statics with no layer |
+| util: a model's branded id with its pure text steps and the values several models read, or a pure step its callers share that holds no rule, beside them; what it imports: [name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role) | `application/core/chat/domain/chat/chat.util.ts`, `message/message.util.ts` | `ChatId`, `MessageId`, `MessageText.isBlank` |
+| a rule group over several records or values | `application/core/chat/domain/chat-context/chat-context-cutter.ts` | `ChatContextCutter`, a chat's messages, its context and a usage made into the cut they call for, statics with no layer |
 | a service another module, an app or a script calls, named for its role ([name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role)) | `application/core/chat/use-cases/reply-to-message.use-case.ts`, `controllers/user-chat-controller.ts` | `ReplyToMessageUseCase`, the workers' reply; `UserChatController`, a user's chats, their messages and Runs as their owner sees them |
 | a module's events | `application/core/chat/infra/queues/chat.events.ts` | the events, each a `Schema.TaggedClass` of ids (`UserMessageCreated`, `MessageRetried`, `ChatInitialized`) |
 | a module's queues, one per event | `application/core/chat/infra/queues/chat.queues.ts` | each a class on `MessageQueue.Class` over its event (`UserMessageCreatedQueue` on `user-message-created`, `MessageRetriedQueue` on `message-retried`, each 15 minutes' visibility; `ChatInitializedQueue` on `chat-initialized`, 2 minutes; 3 deliveries each), each the service of its send, which a service yields in its `make` and the api's root provides |
@@ -355,7 +359,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | the web's client, which calls the api under `/api` on the page's own origin; the api's route there, one value the client, Vite's proxy and the deploy's Router read | `apps/web/shared/api.generated.ts`, `apps/web/shared/api.client.ts`; `packages/ui/ui-api-route.ts` | `Api`, `ApiClient`; `apiRoute`, its `prefix`, the paths a router sends to the api, as a glob (`pattern`) and as a regular expression (`match`), and the `rewrite` that takes the prefix off |
 | test fixture: sample values and the functions that build them, plain data with no `Effect` to run and no layer | `application/core/chat/__tests__/testing/chat.test-fixture.ts`; `packages/testing/clock.test-fixture.ts` | `chat`, `chatId`; `epoch` |
 | test util: a function tests and test layers call (an assertion, a predicate, a builder of a value, a stream or an error, an effect on the e2e run's floci), building no layer and doubling no service | `application/core/chat/__tests__/testing/chat.test-util.ts`; `packages/aws/__tests__/testing/e2e/bucket.test-util.ts` | `holdCall`; `deleteBucket` |
-| test fake: one service's stateful fake, returning its handle with its layer; a plain double is the `layerTest` static of its class | `application/core/chat/__tests__/testing/chat-assistant.test-fake.ts`; `packages/aws/queue/__tests__/testing/queue.test-fake.ts` | `recordChatAssistant()`; `recordMessages(…)` |
+| test fake: one service's stateful fake, returning its handle with its layer; a double that runs the work as it is, or holds the plain value a test hands it, is the `layerTest` static of its class | `application/core/chat/__tests__/testing/chat-assistant.test-fake.ts`; `packages/aws/queue/__tests__/testing/queue.test-fake.ts` | `recordChatAssistant()`; `recordMessages(…)` |
 | test layer: a unit's real services over mocks and fakes, or a client on the e2e run's floci | `application/core/chat/__tests__/testing/chat.test-layer.ts`; `kernel/data/__tests__/testing/e2e/database.test-layer.ts` | `layerChatTest(…)`; `DatabaseClientTest` |
 | test setup: an e2e run's vitest `globalSetup`, standing up what the run shares and providing its address | `runtime/__tests__/testing/e2e/e2e.test-setup.ts` | its default export |
 
@@ -530,9 +534,8 @@ starts with its entry ([Add a module](#add-a-module)), which the model's imports
    to `Api` in `apps/rest-api/api.http.ts`, in the first `.add(…)` when its every endpoint needs a
    user, else in the second, with `.middleware(IdentityMiddleware)` on each endpoint that needs
    one, since the middleware reaches only the groups added before it; its handlers in
-   `apps/api/<module>/<module>.handler.ts`, with a mapper in `<module>.mapper.ts` only where the
-   wire adds a field, which the handler
-   pipes on what it returns, the handler added to `ApiRoutesLayer`; then `make api-snapshot`. Test
+   `apps/api/<module>/<module>.handler.ts`, a field the wire alone has added in that file, piped on
+   what the handler returns, the handler added to `ApiRoutesLayer`; then `make api-snapshot`. Test
    only
    what HTTP adds, on the api test layer; a new module's journey case goes in a file of its own on
    `layerStandTest()`. A browser feature calls it from `apps/web/features/<entity>/` through the
@@ -594,7 +597,8 @@ Rule: [domain-lives-in-modules](../../.claude/rules/principles/modules.md#domain
       (authentication, invoicing, storage)? → `generic/`, integrated behind a clear contract and
       kept replaceable.
    3. Otherwise, "necessary to deliver the service, but not the reason customers choose you" →
-      `supporting/`, built simply, "good enough".
+      `supporting/`, for which the guide's "good enough" is no lighter form here
+      ([Aggregates and building blocks](#aggregates-and-building-blocks)).
 
    Complexity and volatility are signals, not tests: heavy rules and frequent change often point
    to core, CRUD and slow change to supporting. The sort "is not about 'important vs

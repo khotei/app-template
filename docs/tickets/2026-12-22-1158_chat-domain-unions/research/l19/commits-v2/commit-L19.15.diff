@@ -1,0 +1,149 @@
+diff --git a/application/core/chat/infra/data/chat.repository.ts b/application/core/chat/infra/data/chat.repository.ts
+index 190d644f..0f891af6 100644
+--- a/application/core/chat/infra/data/chat.repository.ts
++++ b/application/core/chat/infra/data/chat.repository.ts
+@@ -138,7 +138,7 @@ export class ChatRepository extends Context.Service<
+         )
+ 
+         if (Arr.isReadonlyArrayNonEmpty(rows)) {
+-          yield* DbQuery.orDie(db.insert(chats).values(rows))
++          yield* db.insert(chats).values(rows).pipe(DbQuery.orDie)
+         }
+         return given
+       }),
+diff --git a/application/core/chat/infra/data/message.repository.ts b/application/core/chat/infra/data/message.repository.ts
+index 5846825d..2c59f529 100644
+--- a/application/core/chat/infra/data/message.repository.ts
++++ b/application/core/chat/infra/data/message.repository.ts
+@@ -123,7 +123,7 @@ export class MessageRepository extends Context.Service<
+         )
+ 
+         if (Arr.isReadonlyArrayNonEmpty(rows)) {
+-          yield* DbQuery.orDie(db.insert(messages).values(rows))
++          yield* db.insert(messages).values(rows).pipe(DbQuery.orDie)
+         }
+         return given
+       }),
+diff --git a/application/core/chat/infra/data/run.repository.ts b/application/core/chat/infra/data/run.repository.ts
+index 2924455b..9cb064d5 100644
+--- a/application/core/chat/infra/data/run.repository.ts
++++ b/application/core/chat/infra/data/run.repository.ts
+@@ -64,13 +64,12 @@ export class RunRepository extends Context.Service<
+     const updateOne = Effect.fnUntraced(function* <T extends Run>(run: T, where?: RunUpdateWhere) {
+       const { row } = yield* SchemaRowCodec.makeUpdate(Run.cases[run.status])(run)
+ 
+-      const rows = yield* DbQuery.orDie(
+-        db
+-          .update(runs)
+-          .set(Struct.omit(row, ['id']))
+-          .where(DbFilter.encode(runs, Where.encode({ ...where, id: run.id })))
+-          .returning(),
+-      )
++      const rows = yield* db
++        .update(runs)
++        .set(Struct.omit(row, ['id']))
++        .where(DbFilter.encode(runs, Where.encode({ ...where, id: run.id })))
++        .returning()
++        .pipe(DbQuery.orDie)
+       const written = yield* SchemaRowCodec.decodeUnknownOne(Run)(Arr.head(rows))
+       return yield* Effect.fromOption(
+         Option.filter(written, (stored) => Run.isAnyOf([Struct.get(run, 'status')])(stored)),
+@@ -109,13 +108,12 @@ export class RunRepository extends Context.Service<
+         DbQuery.orDie,
+       ),
+       getOne: Effect.fn('RunRepository.getOne')(function* (where) {
+-        const rows = yield* DbQuery.orDie(
+-          db
+-            .select()
+-            .from(runs)
+-            .where(DbFilter.encode(runs, Where.encode(where)))
+-            .limit(1),
+-        )
++        const rows = yield* db
++          .select()
++          .from(runs)
++          .where(DbFilter.encode(runs, Where.encode(where)))
++          .limit(1)
++          .pipe(DbQuery.orDie)
+         const found = yield* SchemaRowCodec.decodeUnknownOne(Run)(Arr.head(rows))
+         return yield* Effect.fromOption(
+           found,
+@@ -130,7 +128,7 @@ export class RunRepository extends Context.Service<
+         )
+ 
+         if (Arr.isReadonlyArrayNonEmpty(rows)) {
+-          yield* DbQuery.orDie(db.insert(runs).values(rows))
++          yield* db.insert(runs).values(rows).pipe(DbQuery.orDie)
+         }
+         return given
+       }),
+diff --git a/application/generic/user/infra/data/user.repository.ts b/application/generic/user/infra/data/user.repository.ts
+index 153a635c..bd2a58de 100644
+--- a/application/generic/user/infra/data/user.repository.ts
++++ b/application/generic/user/infra/data/user.repository.ts
+@@ -42,7 +42,9 @@ export class UserRepository extends Context.Service<
+ 
+     return {
+       getOne: Effect.fn('UserRepository.getOne')(function* (where) {
+-        const row = yield* DbQuery.orDie(db.query.users.findFirst({ where: Where.encode(where) }))
++        const row = yield* db.query.users
++          .findFirst({ where: Where.encode(where) })
++          .pipe(DbQuery.orDie)
+         const found = yield* SchemaRowCodec.decodeOne(User)(Option.fromUndefinedOr(row))
+         return yield* Effect.fromOption(found, () => new UserNotFoundError())
+       }),
+@@ -54,7 +56,7 @@ export class UserRepository extends Context.Service<
+         )
+ 
+         if (Arr.isReadonlyArrayNonEmpty(rows)) {
+-          yield* DbQuery.orDie(db.insert(users).values(rows))
++          yield* db.insert(users).values(rows).pipe(DbQuery.orDie)
+         }
+         return given
+       }),
+diff --git a/application/supporting/usage/infra/data/llm-price.repository.ts b/application/supporting/usage/infra/data/llm-price.repository.ts
+index bce2f31d..bc4dbf18 100644
+--- a/application/supporting/usage/infra/data/llm-price.repository.ts
++++ b/application/supporting/usage/infra/data/llm-price.repository.ts
+@@ -72,13 +72,12 @@ export class LlmPriceRepository extends Context.Service<
+ 
+     return {
+       getOne: Effect.fn('LlmPriceRepository.getOne')(function* (where) {
+-        const rows = yield* DbQuery.orDie(
+-          db
+-            .select()
+-            .from(llmPrices)
+-            .where(DbFilter.encode(llmPrices, Where.encode(where)))
+-            .limit(1),
+-        )
++        const rows = yield* db
++          .select()
++          .from(llmPrices)
++          .where(DbFilter.encode(llmPrices, Where.encode(where)))
++          .limit(1)
++          .pipe(DbQuery.orDie)
+         const found = yield* SchemaRowCodec.decodeOne(LlmPrice)(Arr.head(rows))
+         return yield* Effect.fromOption(
+           found,
+@@ -93,7 +92,7 @@ export class LlmPriceRepository extends Context.Service<
+         )
+ 
+         if (Arr.isReadonlyArrayNonEmpty(rows)) {
+-          yield* DbQuery.orDie(db.insert(llmPrices).values(rows))
++          yield* db.insert(llmPrices).values(rows).pipe(DbQuery.orDie)
+         }
+         return given
+       }),
+diff --git a/application/supporting/usage/infra/data/llm-usage.repository.ts b/application/supporting/usage/infra/data/llm-usage.repository.ts
+index 88d44f6c..f3657152 100644
+--- a/application/supporting/usage/infra/data/llm-usage.repository.ts
++++ b/application/supporting/usage/infra/data/llm-usage.repository.ts
+@@ -80,7 +80,7 @@ export class LlmUsageRepository extends Context.Service<
+         )
+ 
+         if (Arr.isReadonlyArrayNonEmpty(rows)) {
+-          yield* DbQuery.orDie(db.insert(llmUsages).values(rows))
++          yield* db.insert(llmUsages).values(rows).pipe(DbQuery.orDie)
+         }
+         return given
+       }),

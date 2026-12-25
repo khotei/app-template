@@ -25,16 +25,19 @@ paths:
 - **Subject:** the name and the place of an Effect `Layer`, and of a program a host runs.
 - **Requirement:** each `Layer` sits and is named by its kind:
   - a service of ours: statics of its class, `layerNoDeps = Layer.effect(this, <its
-    construction>)` (`this.make` where the class declares one) with every dependency open, and
-    `layer = this.layerNoDeps.pipe(Layer.provide([...]))` closed over it; a service whose every
+    construction>)` with every dependency open, and
+    `layer = this.layerNoDeps.pipe(Layer.provide([...]))` closed over it, the construction being
+    `this.make`, the class's `make` option, but for a plain value (a setting) and for a class that
+    a library's or a generic's constructor builds, written in the `Layer`; a service whose every
     dependency stays open in every construction (it reads none, or only what the composition
     root provides: a client, a platform service, a per-stage setting, an implementation the
     process picks) has `layer = Layer.effect(this, <its construction>)` alone, never a
     `layerNoDeps` equal to it;
   - a variant of it (another implementation, a wrap, a setting read from configuration):
     `static layer<Variant>` (`layerMetered`, `layerFromConfig`), and `layer<Variant>NoDeps` for
-    its open twin; its double that tests in more than one file use: `static layerTest`, a second
-    one `layerTest<Variant>`;
+    its open twin; its double that runs the work as it is, or holds the plain value a test hands
+    it, where tests in more than one file use it: `static layerTest`, a second one
+    `layerTest<Variant>`;
   - a library's client: statics of a class of ours named for that client, one per source of its
     settings, the source named even where there is one (`GatewayClient.layerClientFromConfig`,
     `GatewayClient.layerClientFromToken(token)`, `QueueClient.layerClientFromEnvironment`);
@@ -46,10 +49,10 @@ paths:
     `LogLevelFromConfig`);
   - a part of a process's assembly that a test recomposes: a constant beside the class that
     assembles it (`ShopRoutesLayer`);
-  - a test's `Layer` that no class outside the test owns (a double of a library's service, a
-    layer of a service the test declares, an assembly of real `Layer`s over doubles), and a
-    double one test file or one test assembly builds for its own cases: a constant
-    `<Subject>Test`, or `layer<Subject>Test(…)` when it takes options;
+  - a test's `Layer` that no class outside the test owns (a double of a library's service, a layer
+    of a service the test declares, an assembly of real `Layer`s over doubles), a double one test
+    file or one test assembly builds for its own cases, and a stub of answers several files share: a
+    constant `<Subject>Test`, or `layer<Subject>Test(…)` when it takes options;
   - a `Layer` or a program that runs work: named for that work, never `run`.
 
   A static `Layer` whose construction takes options is a function of them (`layer(options)`).

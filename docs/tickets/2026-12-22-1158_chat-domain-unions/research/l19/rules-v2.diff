@@ -1,0 +1,1765 @@
+diff --git a/.claude/CLAUDE.md b/.claude/CLAUDE.md
+index 5488ef5c..7850a05c 100644
+--- a/.claude/CLAUDE.md
++++ b/.claude/CLAUDE.md
+@@ -55,11 +55,11 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
+ 
+ ## Code
+ 
+-- File suffixes, a closed list: `.model` `.util` `.port` `.service` `.use-case` `.events`
+-  `.queues` `.llm` `.table` `.entity` `.repository` `.client` `.http` `.middleware` `.mapper`
+-  `.handler` `.stack` `.template` `.app` `.resource` `.layer` `.command` `.test` `.e2e`
+-  `.test-fixture` `.test-util` `.test-fake` `.test-layer` `.test-setup`; entries keep `index.ts`,
+-  `main.ts`, `<app>.layer.ts`, `<app>.main.ts`.
++- File suffixes, a closed list: `.model` `.util` `.service` `.use-case` `.events` `.queues` `.llm`
++  `.table` `.entity` `.repository` `.client` `.http` `.middleware` `.handler` `.stack` `.template`
++  `.app` `.resource` `.layer` `.command` `.test` `.e2e` `.test-fixture` `.test-util` `.test-fake`
++  `.test-layer` `.test-setup`; entries keep `index.ts`, `main.ts`, `<app>.layer.ts`,
++  `<app>.main.ts`.
+ - A Run is the work of answering one user message (`runs`), never a job or task; Effect's `run*`
+   and `DbTransaction`'s `run` never take a Run as object. Its status is `queued` or `started`
+   (active, one per chat), `completed` or `failed`; a chat's state is derived, never stored.
+@@ -87,9 +87,9 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
+   system, `apps/e2e`, through the api. `e2e` names a run over the backend; no end-to-end level yet.
+   Support sits in the part's `__tests__/testing/`, a backend's in its `e2e/`. Vitest runs a file's
+   cases at once, and `describe(name, { concurrent: false }, …)` runs a suite's in turn.
+-- A test file's parts, in order: imports, constants, fixture variants, doubles, a `<flow>`
+-  function per operation of the unit under test, then `describe('<Unit>')` with a
+-  `describe('<method>')` each; a static group's test is `describe('<Group>.<fn>')`.
++- A test file's parts, in order: imports, constants, fixture variants, doubles, any function that
++  builds or runs the unit over them, then `describe('<Unit>')` with a `describe('<method>')` each;
++  a static group's test is `describe('<Group>.<fn>')`.
+ 
+ ## Instructions and work
+ 
+diff --git a/.claude/rules/data/models.md b/.claude/rules/data/models.md
+index d308fd89..608cd58e 100644
+--- a/.claude/rules/data/models.md
++++ b/.claude/rules/data/models.md
+@@ -29,8 +29,8 @@ paths:
+     writes, is a plain schema built by its constructor; so is a record no table holds (a request).
+   - A type derived from the field list (a pick of fields a method takes) is no shape written by
+     hand.
+-  - The storage's own types, typed from the table (the entity, the storage's filter, the columns
+-    a write may set), are the storage's side, not shapes of the model.
++  - The storage's own types, typed from the table (its row, the storage's filter), are the
++    storage's side, not shapes of the model.
+ - **Purpose:** each field's flow is stated once, so no write shape or served shape repeats a
+   field's rule, and a new field reaches every shape by one line. A shape written by hand drifts
+   from the list: an update sets a field only the insert may set, or the API serves a hidden one.
+@@ -62,8 +62,8 @@ paths:
+ - **Subject:** the declaration of a stored record's model and its fields in Effect's `Model`
+   module (`effect/schema`).
+ - **Requirement:** a stored record is a `Model.Class`, or, where its fields differ by its status or
+-  kind, a `Model.Union` of one `Model.Class` per case; a record no table holds is a `Schema.Class`;
+-  each field is declared by the variant helper for its kind:
++  kind, a `Model.Union` of one `Model.Class` per case; a record no table holds is a `Schema.Class`,
++  a value one JSON column holds a `Schema.Struct`; each field is declared by its kind's helper:
+   - an id the insert generates: `Model.UuidV7Insert(OrderId)`;
+   - the times: `Model.DateTimeInsertFromDate` (created), `Model.DateTimeUpdateFromDate` (updated);
+   - a field the insert alone sets: `CustomerId.pipe(InsertOnly)`, by the one shared modifier the
+@@ -80,9 +80,8 @@ paths:
+   schemas (`.json`) that `Schema.toTaggedUnion` alone drops from the union's type; a subset of the
+   variants is a union of its classes built the same way.
+ 
+-  Ids and times come only from these variants' own defaults, run by a write or by the one function
+-  the project's instructions name, never from a service (`DateTime.now`, a generator of its own),
+-  and no rule compares a new record's two times.
++  A new record's id and its created and updated times come only from these variants' defaults, run
++  by a write or by the one function the project's instructions name; no rule compares the two.
+ - **Applicability:**
+   - Effect 4's `Model` module, marked unstable: another version's names may differ.
+   - A select-only field takes a constructor default (an `Option` defaulting to none) only where
+@@ -90,12 +89,13 @@ paths:
+     field typed as the related record itself, not an `Option`, takes none, so a construction that
+     leaves it out fails to compile.
+ - **Purpose:** the class is what a read decodes, `.insert` and `.update` what a write encodes,
+-  `.json` what the API serves. The variants generate the ids and the times, so no service makes
+-  one. Each time is its own read of the clock, so a new record's two times may differ.
+-  `Model.Sensitive` leaves its field out of every json variant. The class's constructor takes the
+-  select variant's fields, so it requires a select-only field unless a default gives one, and a
+-  default where every record has the related one would let a construction drop it unseen.
+-- **Tier:** strict; form: a union's shared columns as one spread object, no `extend`, no function.
++  `.json` what the API serves. The variants generate a new record's id and its two times, so no
++  service makes them. Each time is its own read of the clock, so a new record's two times may
++  differ. `Model.Sensitive` leaves its field out of every json variant. The class's constructor
++  takes the select variant's fields, so it requires a select-only field unless a default gives one,
++  and a default where every record has the related one would let a construction drop it unseen.
++- **Tier:** strict; form: a JSON column's `Schema.Struct`, a union's shared columns as one spread
++  object, no `extend`, no function.
+ 
+ ```ts
+ const orderFields = {
+diff --git a/.claude/rules/data/repositories.md b/.claude/rules/data/repositories.md
+index d750defb..06acff1a 100644
+--- a/.claude/rules/data/repositories.md
++++ b/.claude/rules/data/repositories.md
+@@ -26,7 +26,8 @@ paths:
+     members each require one record key;
+   - an insert takes the whole record of any variant, made by its caller, its id and times included,
+     less the relations a read alone fills, and requires each such field;
+-  - an insert and an update take one record or a list by overloads and answer in kind;
++  - an insert and an update take one record or a list by overloads, whether or not a caller hands a
++    list yet, and answer in kind, an empty list writing nothing;
+   - every read returns the model, decoded: a related record is a field the same query fills,
+     one level deep, and a related record picked from several rows states its order in the read;
+   - the storage answers the question whole: no filter runs in code after the read.
+@@ -49,8 +50,8 @@ paths:
+   wrong answer, not a slow one.
+ - **Tier:** strict: a record key (a value or a list) or the bound required, so no where matches
+   every row; a single-row relation's order stated; every insert field required on insert; no filter
+-  after a read with a limit; form: one method per kind of statement, the one shape every read
+-  returns, no filter after any other read.
++  after a read with a limit; form: one method per kind of statement, the list overload, the one
++  shape every read returns, no filter after any other read.
+ 
+ ### write-names-its-rows
+ - **Subject:** a repository write: which rows it reaches, what it returns, and what a missing row
+@@ -66,12 +67,13 @@ paths:
+   the race lost (`OrderRepository.update` fails `OrderNotFoundError` → it dies): a flow that must
+   refuse its user reads the record before the write and takes its refusal from that read. A write
+   to object storage is idempotent and never fails on a missing object. A write that measures what
+-  it stores (the bytes of an upload) returns the measure. The type of a write's added condition is
+-  outside this rule.
++  it stores (the bytes of an upload) returns the measure. A write of a row no model declares, whose
++  value must stay out of a trace (a credential stored beside its customer), takes that row alone and
++  returns nothing. The type of a write's added condition is outside this rule.
+ - **Purpose:** a write never reaches rows it did not name. The caller checked the rule first, so a
+   missing row means a lost race or a gone record, not an answer a caller should branch on.
+-- **Tier:** strict: the rows it reaches, and a miss failing as a defect no caller catches; form:
+-  what it returns.
++- **Tier:** strict: the rows it reaches, a miss failing as a defect no caller catches, and a value
++  that must stay out of a trace not returned; form: what it returns otherwise.
+ 
+ ### write-opens-no-transaction
+ - **Subject:** a repository write, and the transaction around it.
+@@ -87,9 +89,9 @@ paths:
+ 
+ ### update-takes-the-record-just-read
+ - **Subject:** the record a caller hands to an update, which writes its every column.
+-- **Requirement:** it is made from a read right before the write (`{ ...order, note }`), after any
+-  call to the outside and inside the transaction where one is open; where a rival's change must
+-  win or must stop the write, the update states that column as read as its condition.
++- **Requirement:** it is made from a read right before the write (`new PlacedOrder({ ...order, note
++  })`), after any call to the outside and inside the transaction where one is open; where a rival's
++  change must win or must stop the write, the update states that column as read as its condition.
+ - **Applicability:** a record a move of its status made is written under the status it left.
+ - **Purpose:** the write puts back every column as the copy holds it, so the older the copy, the
+   more changes of others it undoes; one made between that read and the write is still lost, but
+diff --git a/.claude/rules/effect/errors.md b/.claude/rules/effect/errors.md
+index 512d9d85..6489a0da 100644
+--- a/.claude/rules/effect/errors.md
++++ b/.claude/rules/effect/errors.md
+@@ -39,6 +39,7 @@ paths:
+     failed.
+   - A refusal sent back to the caller whose own identity is the record key may leave that key
+     out of its fields and its text: the caller holds it.
++  - A refusal of a request whose fields list what was refused (its issues) needs no text.
+   - Which key a failure for an absent record carries, and whether it carries one, is outside
+     this rule; its text names the key it carries, else what failed.
+ - **Purpose:** every log and record of the error says what failed and for which record, so the line
+@@ -61,9 +62,10 @@ paths:
+     wrong, which the error's own text says:
+     `Effect.catchTags({ OrderShippedError: (error) =>
+     Effect.logInfo('shipment skipped', Cause.fail(error)) })`.
+-  - A delivery handler's tail ends each expected error by its tag (`Effect.catchTags`) and lets a
+-    defect through: never `Effect.catchCause`, `Effect.catchDefect`, a catch of every error, or
+-    `Effect.ignore`.
++  - A delivery handler's tail ends each expected error by its tag (`Effect.catchTags`) and lets all
++    else through: never `Effect.catchCause`, `Effect.catchDefect` or `Effect.ignoreCause`, which
++    settle a defect, nor a catch of every error or `Effect.ignore`, which settle an error the tail
++    does not name.
+   - The ids every line of a flow shares are annotated once, at its end (`Effect.annotateLogs`); a
+     value only one line names is annotated on that line.
+ - **Applicability:** Effect 4 flows.
+@@ -84,8 +86,8 @@ paths:
+ - **Purpose:** a reader finds where a failure is logged and where it is settled, each in one
+   place, and the level and the text tell the outcome; in a delivery, a defect returns the message
+   for redelivery or a dead letter, and an expected failure ends exactly once.
+-- **Tier:** strict: a delivery handler's tail never swallows a defect (`catchCause`, a catch of
+-  every error, `ignore`); form: the taps, the levels, the text and where ids are annotated.
++- **Tier:** strict: a delivery handler's tail settles no defect and no error it does not name;
++  form: the taps, the levels, the text and where ids are annotated.
+ 
+ ### effect-write-to-its-follow-up-uninterruptible
+ - **Subject:** an Effect flow that writes a status a later step must follow up: a commit and the
+diff --git a/.claude/rules/effect/layers.md b/.claude/rules/effect/layers.md
+index 6e78a138..b122376e 100644
+--- a/.claude/rules/effect/layers.md
++++ b/.claude/rules/effect/layers.md
+@@ -25,16 +25,19 @@ paths:
+ - **Subject:** the name and the place of an Effect `Layer`, and of a program a host runs.
+ - **Requirement:** each `Layer` sits and is named by its kind:
+   - a service of ours: statics of its class, `layerNoDeps = Layer.effect(this, <its
+-    construction>)` (`this.make` where the class declares one) with every dependency open, and
+-    `layer = this.layerNoDeps.pipe(Layer.provide([...]))` closed over it; a service whose every
++    construction>)` with every dependency open, and
++    `layer = this.layerNoDeps.pipe(Layer.provide([...]))` closed over it, the construction being
++    `this.make`, the class's `make` option, but for a plain value (a setting) and for a class that
++    a library's or a generic's constructor builds, written in the `Layer`; a service whose every
+     dependency stays open in every construction (it reads none, or only what the composition
+     root provides: a client, a platform service, a per-stage setting, an implementation the
+     process picks) has `layer = Layer.effect(this, <its construction>)` alone, never a
+     `layerNoDeps` equal to it;
+   - a variant of it (another implementation, a wrap, a setting read from configuration):
+     `static layer<Variant>` (`layerMetered`, `layerFromConfig`), and `layer<Variant>NoDeps` for
+-    its open twin; its double that tests in more than one file use: `static layerTest`, a second
+-    one `layerTest<Variant>`;
++    its open twin; its double that runs the work as it is, or holds the plain value a test hands
++    it, where tests in more than one file use it: `static layerTest`, a second one
++    `layerTest<Variant>`;
+   - a library's client: statics of a class of ours named for that client, one per source of its
+     settings, the source named even where there is one (`GatewayClient.layerClientFromConfig`,
+     `GatewayClient.layerClientFromToken(token)`, `QueueClient.layerClientFromEnvironment`);
+@@ -46,10 +49,10 @@ paths:
+     `LogLevelFromConfig`);
+   - a part of a process's assembly that a test recomposes: a constant beside the class that
+     assembles it (`ShopRoutesLayer`);
+-  - a test's `Layer` that no class outside the test owns (a double of a library's service, a
+-    layer of a service the test declares, an assembly of real `Layer`s over doubles), and a
+-    double one test file or one test assembly builds for its own cases: a constant
+-    `<Subject>Test`, or `layer<Subject>Test(…)` when it takes options;
++  - a test's `Layer` that no class outside the test owns (a double of a library's service, a layer
++    of a service the test declares, an assembly of real `Layer`s over doubles), a double one test
++    file or one test assembly builds for its own cases, and a stub of answers several files share: a
++    constant `<Subject>Test`, or `layer<Subject>Test(…)` when it takes options;
+   - a `Layer` or a program that runs work: named for that work, never `run`.
+ 
+   A static `Layer` whose construction takes options is a function of them (`layer(options)`).
+diff --git a/.claude/rules/effect/modules.md b/.claude/rules/effect/modules.md
+index 4dd3bc05..6240ecbe 100644
+--- a/.claude/rules/effect/modules.md
++++ b/.claude/rules/effect/modules.md
+@@ -31,13 +31,16 @@ paths:
+     union with no discriminator, `Match.value` with a `Match.when` per case and
+     `Match.exhaustive`; over an `Option` or a `Result` `Option.match`, `Result.match`
+     (`Match.orElse`, `Match.orElseAbsurd`, `Match.option`, `Match.result`, a union's
+-    `matchOrElse` and a `Match.not` arm are the library's default arms); a choice of three arms
+-    or more over conditions `Match`; a setting read only while its toggle is on `Config.flatMap`
+-    over the toggle with `Boolean.match` in it, never a union of the two shapes; sorting and
++    `matchOrElse`, a `Match.not` arm and the `orElse` argument of `Effect.catchTag`, `catchTags`,
++    `catchReason` and `catchReasons` are the library's default arms); a choice of three arms
++    or more over conditions `Match`; a setting read only while its toggle is on the one reader the
++    project's instructions name, else `Config.flatMap` over the toggle with `Boolean.match` in it,
++    never a union of the two shapes; sorting and
+     extremes `Order`; sameness `Equivalence`, a value with a schema by `Schema.toEquivalence(…)`,
+     never `===` on records; merging two values of one type by a rule of how they combine
+     `Combiner`, folding many `Reducer`, never an accumulator loop or `reduce`; success or failure
+-    as data `Result`; text for a log `Formatter`, never `JSON.stringify`; composing `Function`;
++    as data `Result`; a value a predicate keeps or refuses the `liftPredicate` of `Option` or
++    `Result`; text for a log `Formatter`, never `JSON.stringify`; composing `Function`;
+   - **types:** a utility type from `Types`, then from the utility-type library the project's
+     instructions name; a named type alias whose own expression is a `Pick`, an `Omit`, a
+     `Partial` or an intersection of object types wrapped in `Types.Simplify`;
+diff --git a/.claude/rules/effect/schemas.md b/.claude/rules/effect/schemas.md
+index 5015dd4a..bdd49cc9 100644
+--- a/.claude/rules/effect/schemas.md
++++ b/.claude/rules/effect/schemas.md
+@@ -8,7 +8,7 @@ paths:
+   - "scripts/**/*.ts"
+ ---
+ 
+-# Effect: invariants in the schema, absence by its kind, annotations
++# Effect: invariants in the schema, absence by its kind, secrets, annotations
+ 
+ ### invariant-lives-in-the-schema
+ - **Subject:** a constraint on one value: a format, a range, a closed set and its subsets, a brand
+@@ -78,12 +78,28 @@ paths:
+   cast or `!` that drops an absence the type checker sees, and a value always present is
+   required; form: the `Option`, absent-key and `UndefinedOr.map` spellings.
+ 
++### secret-is-redacted
++- **Subject:** a value that must never be printed: the operator's secret, a password, an address
++  that carries one, a caller's credential.
++- **Requirement:** it is a `Redacted` from the decode or the generation that gives it
++  (`Schema.Redacted(Schema.String)`, `Redacted.make(…)`), and `Redacted.value` unwraps it only in
++  the expression that needs the plain text (a client's option, a hash, a file of secrets), never
++  into a constant kept for later; a value built from it is wrapped again.
++- **Applicability:** not a file's text before its decode, a hash stored in its place, nor a value
++  handed to another process over a channel that carries plain data alone (a test runner's provided
++  context). An output made to show a development secret, as its doc says, unwraps it there.
++- **Purpose:** a `Redacted` prints `<redacted>` in a log, an error's text and `JSON.stringify`,
++  where a plain string prints itself; a schema's JSON encoding writes it plain unless
++  `disallowJsonEncode` is set.
++- **Tier:** strict.
++
+ ### json-schema-annotation-on-the-encoded-side
+ - **Subject:** an annotation that a generated JSON Schema or API document must carry.
+ - **Requirement:** it sits on the encoded side: `.annotate` on a schema with no transformation of
+-  its own, `Schema.annotateKey` on the key of a checked field, `Schema.annotateEncoded` on a
+-  transformation; a test reads it back from the generated document.
++  its own, `Schema.annotateKey` on the key of a field checked by a `Schema.makeFilter` that states
++  no JSON Schema, `Schema.annotateEncoded` on a transformation or a `Schema.Class`; a test reads it
++  back from the generated document.
+ - **Applicability:** Effect 4 schemas a JSON Schema or an API document is generated from.
+-- **Purpose:** an annotation on a check or on a transformation's decoded side is dropped from the
+-  document without an error.
++- **Purpose:** an annotation on such a filter, on a class or on a transformation's decoded side is
++  dropped from the document without an error.
+ - **Tier:** form
+diff --git a/.claude/rules/principles/arguments.md b/.claude/rules/principles/arguments.md
+index 5b7998a2..12a8cda7 100644
+--- a/.claude/rules/principles/arguments.md
++++ b/.claude/rules/principles/arguments.md
+@@ -32,8 +32,9 @@ paths:
+     unit's filter is, with the method in place of `Where` (`OrderCreate`).
+   - Each such type is declared in the file of the unit that takes it, never in the model's file.
+   - A caller writes the filter as a literal of the fields it filters by, never as a whole record
+-    passed in. An update and a delete take the record itself, no filter: each reads the record's
+-    key off it.
++    passed in, nor as the filter it was itself given, which may be one (`orders.getOne(where)` →
++    `orders.getOne({ customerId: where.customerId, id: where.id })`). An update and a delete take
++    the record itself, no filter: each reads the record's key off it.
+ - **Applicability:** the methods of those units.
+   - A question over every user's records (a total across the whole system) has no record key: its
+     filter requires the bound that narrows it (a lower time) in the key's place, so it still
+@@ -41,8 +42,8 @@ paths:
+   - A filter of a unit that faces an actor is picked from the model, never from the repository's
+     filter.
+   - A shape a domain function makes or takes is a domain value: declared in its model's file where
+-    two or more groups make it, or a group and an adapter share it (`OrderFields`, built by
+-    `OrderFactory` and `OrderReorder`, in the order's model file), else in the file of the group
++    two or more groups make it, or a group and an adapter share it (`OrderTotals`, built by
++    `OrderPrice` and `OrderDiscount`, in the order's model file), else in the file of the group
+     it serves, from which any other reader imports it.
+   - What a repository's where must hold beyond its derivation and its name (a record key or a
+     bound), how an omitted narrowing is spelled, and how a filter crosses to storage, are outside
+diff --git a/.claude/rules/principles/business-rules.md b/.claude/rules/principles/business-rules.md
+index 9d40b4ca..b498f68a 100644
+--- a/.claude/rules/principles/business-rules.md
++++ b/.claude/rules/principles/business-rules.md
+@@ -19,11 +19,12 @@ paths:
+   included), typed over the fields it reads (a pick of them, or the union, or its variant, it acts
+   on), never the model's class where one of those serves, and built from small pieces of one
+   condition or one step each. A choice between outcomes hands back, with each outcome its caller
+-  stores, the next value to write. A rule sits in a group named for its kind or its act, which the
+-  model never imports, however few its callers: a piece other code calls is exported from the
+-  group, a piece only the group calls is an unexported function beside it. The unit that writes
+-  reads what the rule needs, calls it and writes; the repository and the model hold no rule, and no
+-  rule group reads or writes.
++  stores, the next value to write. A rule sits in a group, however few its callers, named for its
++  kind or by a business noun that says what it does (`OrderAdmission`), never by its use case's verb
++  (`OrderPlace`; the noun `OrderReturn` stays) nor with `Aggregate` or `Service`, and the model
++  never imports it: a piece other code calls is exported from the group, a piece only the group
++  calls is an unexported function beside it. The unit that writes reads what the rule needs, calls
++  it and writes; the repository and the model hold no rule, and no rule group reads or writes.
+ - **Applicability:** the domain's decisions. Storage's own constraints (a column type, a check, a
+   unique index), formatting and wiring are no business rules. A stored lifecycle field is a
+   status, never a state. Where a group's file sits is outside this rule.
+@@ -55,20 +56,21 @@ paths:
+   group is a rule group that applies policies and calls factories: for one act on one record,
+   given with the records read under it, or over several records or values it is given, calling
+   other such groups too.
+-- **Requirement:** an act that can refuse is one static of a combining group, which runs the act's
+-  policies and answers the model a factory made, or the refusal (a use case that calls the check,
+-  then the build → one call, answering the new order or the refusal). Each check sits in a policy,
+-  and the value it lets be made in a factory, which refuses nothing. Where a policy can refuse an
+-  act, its value reaches a write only through that act.
++- **Requirement:** an act that can refuse is the one static of a combining group of its own, which
++  runs the act's policies and answers the model a factory made, or the refusal (a use case that
++  calls the check, then the build → one call, answering the new order or the refusal). Each check
++  sits in a policy, and the value it lets be made in a factory, which refuses nothing. Where a
++  policy can refuse an act, its value reaches a write only through that act.
+ - **Applicability:** a module's domain; elsewhere (a script, a shared part) the unit that reads runs
+   the checks itself.
+-  - A check that lets no value be made (a quota) is called by the service that reads for it.
++  - A quota (a count or a sum of other records against a limit) is no check of the act, though a
++    record is made after it: the act takes neither the total nor the limit.
+   - A check whose value is made from some of a union's variants alone is a predicate of the policy
+     that names them and narrows to them, so the factory takes no other (`ensureReorderable(order)`
+     → `isReorderable(order)`, true of a shipped order, then a factory over a shipped order); the
+     act refuses any other record, an absent one included.
+-  - An act no policy refuses, whose making decides a rule (a status set or moved), is the factory's
+-    static, called by the use case.
++  - An act no policy refuses, whose making sets or moves a status, is the factory's static, called
++    by the use case.
+ - **Purpose:** a caller has one call to make and cannot forget the check beside it, each check and
+   each making is tested alone, and where the factory takes only the variant the policy names, a
+   check left out fails to compile.
+@@ -82,11 +84,11 @@ paths:
+   before a write.
+ - **Requirement:** each move is one pure function that takes the record as the variant it leaves,
+   or as the union of the variants whose moves share one target
+-  (`cancel(open: PlacedOrder | PackedOrder): CancelledOrder`), and returns the variant it reaches,
+-  so a move from a status the set does not allow fails to compile. The write that stores it takes
+-  the move's result and sets nothing beside it but the times its model stamps. Before a move, the
+-  record is narrowed to the variants the move takes, and any other is answered with a typed failure
+-  named for what refuses (`OrderShippedError`).
++  (`moveToCancelled(open: PlacedOrder | PackedOrder): CancelledOrder`), and returns the variant it
++  reaches, so a move from a status the set does not allow fails to compile. The write that stores
++  it takes the move's result and sets nothing beside it but the times its model stamps. Before a
++  move, the record is narrowed to the variants the move takes, and any other is answered with a
++  typed failure named for what refuses (`OrderShippedError`).
+ - **Applicability:** a status field with a closed set of moves; other decisions are plain business
+   rules. A record whose fields do not differ by status, and so is no union, keeps its status as a
+   field, and its move is a pure function that checks the status it leaves against the closed set
+diff --git a/.claude/rules/principles/names.md b/.claude/rules/principles/names.md
+index bc4643c4..be7f8345 100644
+--- a/.claude/rules/principles/names.md
++++ b/.claude/rules/principles/names.md
+@@ -80,8 +80,10 @@ paths:
+     - `list` reads every record under the one user or parent it is given, or a browsed page
+       (`listLines({ orderId })`);
+     - `count` and `sum` read totals (`sum<By>` for a grouping).
+-  - **Writes:** `create` stores a new record, but in a factory or a rule group that calls one,
+-    where `create<What>` makes it and stores nothing; `update` never creates, `delete` removes. A
++  - **Writes:** `create` stores a new record, but in a group of the domain's pure rules, a factory
++    (it makes a model's values) among them, where `create<What>` makes it and stores nothing,
++    `<What>` the model or the variant made, or the occasion where two functions make one variant
++    (`createFirstInvoice`, `createCorrectedInvoice`); `update` never creates, `delete` removes. A
+     one-field write is named for its intent (`rename`).
+   - **Data access:** the database's own verbs (`select`, `insert`, `update`, `delete`); `select`
+     reads by any filter (`select({ customerId, status: ['paid'] })`).
+diff --git a/.claude/rules/principles/records.md b/.claude/rules/principles/records.md
+index 1b927370..085bdfed 100644
+--- a/.claude/rules/principles/records.md
++++ b/.claude/rules/principles/records.md
+@@ -21,10 +21,10 @@ paths:
+   - Inside the module that holds the records. Across modules, another module may read the records
+     with a read of its own; a write goes only through what the owning module publishes.
+   - A record held as a field of another model is read with it, never written through it.
+-  - A stored row that no model declares and that is written only with its parent's record, in that
+-    record's own write (a credential stored with its user, the join row of a link), is part of the
+-    parent's kind of record: the parent's repository reads and writes it. Written apart from that
+-    write, it is a kind of its own.
++  - A stored row that no model declares and that is written only in a transaction that writes its
++    parent's record (a credential stored with its user, the join row of a link), is part of the
++    parent's kind of record: the parent's repository reads and writes it. Written in one that does
++    not, it is a kind of its own.
+   - Which unit orders an aggregate's writes is outside this rule. A test reaches records as its
+     case needs.
+ - **Purpose:** a change of a record's shape lands in one unit and no read or write skips it.
+@@ -58,6 +58,17 @@ paths:
+   the use cases of its commands, so its invariant holds whichever command writes it.
+ - **Tier:** strict; form: the use case's name, and where its reads and writes sit inside it.
+ 
++### other-aggregate-held-by-its-id
++- **Subject:** a field of a stored record's model that stands for another stored record. An
++  aggregate is the kinds of record one invariant holds together under one root.
++- **Requirement:** a record of the same aggregate may be the field itself; a record of another
++  aggregate is held by its id alone (`customer: Customer` on an order → `customerId: CustomerId`).
++- **Applicability:** not a value put together for a reader, which spans records and is stored
++  nowhere.
++- **Purpose:** a nested record of another aggregate goes stale while the model is held, and invites
++  a write of it past the unit that keeps its invariant.
++- **Tier:** strict.
++
+ ### method-applies-its-own-rules
+ - **Subject:** a method that changes or decides on a record, the rules of that record's model, and
+   any caller that could apply those rules for it.
+diff --git a/.claude/rules/principles/simplicity.md b/.claude/rules/principles/simplicity.md
+index 24e24916..895dcfea 100644
+--- a/.claude/rules/principles/simplicity.md
++++ b/.claude/rules/principles/simplicity.md
+@@ -62,7 +62,6 @@ paths:
+     copy let through, or the copy's own of a value the library would take.
+   - A storage constraint that backs a model's rule is no copy, and no test compares it with the
+     model's rule; what the storage must declare is outside this rule.
+-  - A narrower list a lower layer keeps as its own check (the columns a write may set) is no copy.
+   - A variant built for another host from other inputs is no copy.
+   - Each flow may write its own recovery over the record it stored (a refused send that fails
+     it), the move the recovery applies defined once.
+diff --git a/.claude/rules/principles/steps.md b/.claude/rules/principles/steps.md
+index a049de5f..78e77edc 100644
+--- a/.claude/rules/principles/steps.md
++++ b/.claude/rules/principles/steps.md
+@@ -21,7 +21,7 @@ paths:
+   - A one-step transformation is one expression.
+   - What serves a step without being logic is no step.
+   - A value read by one call or by one returned value alone may be computed inside it
+-    (`orders.update(OrderFactory.ship(order), where)`,
++    (`orders.update(OrderFactory.moveToShipped(order), where)`,
+     `return { order, invoice: yield* invoices.create(order) }`); the call's subject, the value it
+     acts on, never is, unless it is a pure function's value, one that does no work and cannot fail
+     (`archive.download(InvoiceKey.build(id))`).
+diff --git a/.claude/rules/tests/effect.md b/.claude/rules/tests/effect.md
+index 7306220b..6a16f0b4 100644
+--- a/.claude/rules/tests/effect.md
++++ b/.claude/rules/tests/effect.md
+@@ -88,12 +88,13 @@ paths:
+     data: `assert.strictEqual` on one field, `assert.deepStrictEqual` on a `Struct.pick` of several
+     (`assert.deepStrictEqual(Struct.pick(error, ['id', 'status']), { id, status })`), and
+     `assert.strictEqual` on a field `Struct.pick` does not copy (an `Error`'s `message`);
+-  - a row or rows a storage read returns, in a test over a real backend: the actual and the
+-    expected encoded through the read's shape (`Schema.Array(Order)`, `Schema.Option(Order)`),
++  - a row or rows a storage read or an update returns, in a test over a real backend: the actual and
++    the expected encoded through their shape (`Schema.Array(Order)`, `Schema.Option(Order)`),
+     compared as an error of a `Schema` class is;
+-  - a model or plain data built in the test, returned by the unit or recorded by a double, and a
+-    body read off the wire, an error's `_tag` in it included, compared to a literal:
+-    `assert.deepStrictEqual`, or `assert.deepInclude` for the fields a case is about.
++  - a model or plain data built in the test, returned by the unit (the rows of a storage read or an
++    update are the item above) or recorded by a double, and a body read off the wire, an error's
++    `_tag` in it included, compared to a literal: `assert.deepStrictEqual`, or `assert.deepInclude`
++    for the fields a case is about.
+ 
+   Never `Equal.equals` (`assertEquals`) on an error, `assert.deepStrictEqual` on an `Error`
+   itself, or the `_tag` string of an error class the codebase declares outside a body read off
+diff --git a/.claude/rules/typescript/typescript.md b/.claude/rules/typescript/typescript.md
+index 0f877aee..f1c3d267 100644
+--- a/.claude/rules/typescript/typescript.md
++++ b/.claude/rules/typescript/typescript.md
+@@ -56,9 +56,9 @@ paths:
+   (`static readonly blank = this.build('')`); for an instance member, whose `this` is the
+   instance; nor for a static a base class declares to act on whichever subclass it is called on.
+ - **Purpose:** a static written as a method, a `function` or a generator loses `this` once it is
+-  held as a value (`const { ship } = OrderFactory`) and fails at the call; only an arrow keeps
+-  it. Naming the class works in every form, so neither the writer nor the reviewer has to know
+-  which form a static has, and any static may be held as a value.
++  held as a value (`const { moveToShipped } = OrderFactory`) and fails at the call; only an arrow
++  keeps it. Naming the class works in every form, so neither the writer nor the reviewer has to
++  know which form a static has, and any static may be held as a value.
+ - **Tier:** strict: a static written as a method, a `function` or a generator never names `this`
+   (held as a value, it fails at the call and the compiler accepts it); form: a static arrow that
+   names `this`, which keeps `this` bound to the class.
+@@ -79,10 +79,10 @@ paths:
+ 
+ ### generic-carries-the-variant
+ - **Subject:** a function whose answer's type depends on which variant of a union its argument is
+-  (a read whose where names a status, an insert of one variant's fields).
++  (a read whose where names a status, an insert of one variant).
+ - **Requirement:** it carries that variant by a type parameter bound by the union
+-  (`insert<F extends OrderFields>(fields: F): F & Pick<Order, 'id'>`), never by an
+-  overload per variant or by a wide answer the caller narrows.
++  (`insert<O extends OrderInsert>(order: O): O`), never by an overload per variant or by a wide
++  answer the caller narrows.
+ - **Applicability:** TypeScript 7. A function whose answer's type is one whatever variant it is
+   given, or none of whose callers names a variant, takes the union itself.
+ - **Purpose:** the caller gets the variant it passed with no cast and no check of its own, and a
+diff --git a/application/CLAUDE.md b/application/CLAUDE.md
+index 85bf3363..c04bed2a 100644
+--- a/application/CLAUDE.md
++++ b/application/CLAUDE.md
+@@ -6,9 +6,10 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
+ 
+ - A module `application/<type>/<module>/` holds, each folder only where it has files,
+   `domain/` (its `index.ts` the model entry; a folder per model, `<model>/`: `.model` with its
+-  errors, `.util` with its id and value schemas, which imports `effect`,
+-  `@app-template/packages/schema` and other `.util` files, never a model; its rule
+-  groups, each file named for its class in kebab-case), `use-cases/`
++  values and errors; `.util` with its id, a branded UUID, its pure text steps and the values
++  several models read (a sum of money), which imports `effect`, `@app-template/packages/schema`
++  and other `.util` files, never a model; its rule groups, each file named for its class in
++  kebab-case), `use-cases/`
+   (`<verb>-<object>.use-case.ts`), `controllers/` and `services/` (a file `<name>.ts`, no suffix,
+   the folder naming the kind), `infra/` (`data/` the repositories of the tables it writes,
+   `queues/` with `<module>.events.ts`, `<module>.queues.ts` and the entry `/queues`,
+@@ -57,16 +58,17 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
+ - Rule groups by kind: `<Model>Policy` (`ensure…`, `is…`, `build…` of what they compare);
+   `<Model>Factory`, pure (`create<What>`, `moveTo<Status>`); `<Model><Value>` for one value
+   (`build`); in usage also `<Model>State`, and `<Model>Changes` for what a listing changes of the
+-  stored records (`diff`). A group that applies policies and calls factories is named in business
+-  words for what it lets be made and answers a model or the refusal; one over several records or
+-  values may be `<Model>Cutter`.
++  stored records (`diff`). A group that cuts a list of records is `<Model>Cutter`.
+ - A wire error's status sits on its class (`httpApiStatus`, the third argument of
+-  `Schema.TaggedError`); a class without it, or with it misspelt, serves `500` and passes tsc.
++  `Schema.TaggedError`): `404` a record not found, `409` a record whose state refuses, `429` a
++  limit reached, `401` an unknown caller; a class without it, or with it misspelt, serves `500`
++  and passes tsc.
+ - Aggregates: chat's `Chat` with `Message` and `Run`, each command's writes in its use case and a
+   plain act in its controller; usage appends each row alone. User's `User`, its credential a row
+   of the same kind of record, is written by `RegisterUserUseCase`.
+ - A per-stage setting sits in `infra/settings/`; its layer `layerFromConfig`, left open by every
+-  service layer and provided by the process's composition root.
++  service layer and provided by the process's composition root; `ConfigToggle.build`
++  (`packages/config`) reads one behind a toggle.
+ 
+ ## Writes and messages
+ 
+@@ -76,6 +78,9 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
+ - A repository codes rows only through `SchemaRowCodec` (`packages/schema`: `decodeOne`,
+   `decodeMany`, `decodeUnknownOne`, `decodeUnknownMany`, `encodeInsert`, `makeUpdate`, which renews
+   `updatedAt`); `SchemaCodec` is never called at a repository or a service.
++- A repository's statement turns its failure into a defect by the `orDie` of `packages/db`: past
++  `Effect.orDie`, Drizzle's error prints the statement's parameters (a user's text, a secret's
++  hash) and leaves the database's reason to its cause.
+ - A union of `Model.Class`es is tagged by `SchemaUnion.toTagged(<tag>)`, a column a variant never
+   fills is `SchemaField.Never`, one the insert alone sets is piped through
+   `SchemaField.InsertOnly`; a new record's id and times are `SchemaModel.generateMinted`'s.
+@@ -83,7 +88,9 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
+   listener runs inside that event's one handler; no command message and no outbox until the owner
+   says so, so a send lost to a crash after the commit is the accepted gap.
+ - A queue message's handler runs once per delivery, with no retry of its own; SQS delivers the
+-  message again until `maxReceiveCount` (3), then moves it to its dead-letter queue.
++  message again until `maxReceiveCount` (3), then moves it to its dead-letter queue. The queue's
++  `visibilityTimeout` also sets its Lambda's timeout, a minute below it, so it is the longest the
++  handler may run plus that minute.
+ - Split at the queue: the api's use case stores a command and sends its events; the worker's use
+   case does each event's work.
+ - A queue's `send` logs its refusal before it fails, so a caller that settles the refusal (fails
+@@ -99,7 +106,8 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
+ 
+ ## Tests
+ 
+-- Test support: a recorder `record<Thing>()` → `{ …, layer }`, a repository's
+-  `record<Entity>Writes(…)`; `DbTransaction.layerTest`; `packages/testing` holds
++- Test support: a recorder `record<Thing>()` → `{ …, layer }`, a repository's → `{ …, mock }`, the
++  methods its `Layer.mock` takes, so a case joins several; `DbTransaction.layerTest`;
++  `packages/testing` holds
+   `assertSchemaEquals` (a `Schema` error or a stored row encoded through its schema and compared
+   by `assert.deepStrictEqual`), `epoch` (the `TestClock`'s 0), `isUuidV7` and `recordLogs`.
+diff --git a/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
+index f18e82cf..65ed3d9d 100644
+--- a/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
+@@ -179,7 +179,8 @@ describe('ChatRepository', () => {
+           yield* storeChat(bob)
+           yield* chats.update(titled(older, trip))
+ 
+-          assert.deepStrictEqual(
++          assertSchemaEquals(
++            Schema.Array(Chat),
+             yield* chats.select({ userId: ada }, { orderBy: EntityOrder.latest }),
+             [newer, new Chat({ ...older, title: Option.some(trip), updatedAt: epoch })],
+           )
+@@ -192,7 +193,8 @@ describe('ChatRepository', () => {
+         yield* seedUsers(ada)
+         const both = [yield* storeChat(ada), yield* storeChat(ada)]
+ 
+-        assert.deepStrictEqual(
++        assertSchemaEquals(
++          Schema.Array(Chat),
+           yield* chats.select({ userId: ada }, { orderBy: EntityOrder.latest }),
+           Arr.sort(
+             both,
+@@ -284,7 +286,7 @@ describe('ChatRepository', () => {
+ 
+           const written = yield* chats.update(cut)
+ 
+-          assert.deepStrictEqual(written, new Chat({ ...cut, updatedAt: epoch }))
++          assertSchemaEquals(Chat, written, new Chat({ ...cut, updatedAt: epoch }))
+           assertSchemaEquals(Schema.Option(Run), written.run, Option.some(asked.run))
+           assertSchemaEquals(Chat, yield* chats.getOne(keyOf(stored)), written)
+         }).pipe(Effect.provide(RepositoriesTest)),
+@@ -316,7 +318,10 @@ describe('ChatRepository', () => {
+         const written = yield* chats.update([titled(second, lisbon), titled(first, trip)])
+         const none = yield* chats.update([])
+ 
+-        assert.deepStrictEqual(written, [titled(second, lisbon), titled(first, trip)])
++        assertSchemaEquals(Schema.Array(Chat), written, [
++          titled(second, lisbon),
++          titled(first, trip),
++        ])
+         assert.deepStrictEqual(none, [])
+         assertSchemaEquals(Chat, yield* chats.getOne(keyOf(first)), titled(first, trip))
+         assertSchemaEquals(Chat, yield* chats.getOne(keyOf(second)), titled(second, lisbon))
+@@ -336,7 +341,7 @@ describe('ChatRepository', () => {
+           .pipe(Effect.exit)
+ 
+         assert.isTrue(Exit.hasDies(unknown) && Exit.hasDies(foreign))
+-        assert.deepStrictEqual(yield* chats.select({ userId: ada }), [stored])
++        assertSchemaEquals(Schema.Array(Chat), yield* chats.select({ userId: ada }), [stored])
+       }).pipe(Effect.provide(RepositoriesTest)),
+     )
+   })
+diff --git a/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts
+index 4f891258..d46becb7 100644
+--- a/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts
+@@ -1,5 +1,5 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Array as Arr, Cause, DateTime, Effect, Layer } from 'effect'
++import { Array as Arr, Cause, DateTime, Effect, Layer, Schema } from 'effect'
+ 
+ import { UserId } from '@app-template/application/user/domain'
+ import {
+@@ -18,6 +18,7 @@ import { ChatId } from '#chat/domain/chat/chat.util'
+ import { MessageFactory } from '#chat/domain/message/message-factory'
+ import {
+   AssistantMessage,
++  Message,
+   MessageNotFoundError,
+   UserMessage,
+ } from '#chat/domain/message/message.model'
+@@ -171,7 +172,8 @@ describe('MessageRepository', () => {
+         yield* runs.insert(completed)
+ 
+         assert.deepStrictEqual(inserted, [asked, reply])
+-        assert.deepStrictEqual(
++        assertSchemaEquals(
++          Schema.Array(Message),
+           yield* messages.select({ chatId, userId }, { orderBy: EntityOrder.earliest }),
+           [new UserMessage({ ...asked, run: completed }), reply],
+         )
+@@ -243,7 +245,8 @@ describe('MessageRepository', () => {
+           { orderBy: EntityOrder.earliest },
+         )
+ 
+-        assert.deepStrictEqual(
++        assertSchemaEquals(
++          Schema.Array(Message),
+           middle,
+           Arr.map(asked.slice(1, 3), (message) => new UserMessage(message)),
+         )
+@@ -259,7 +262,8 @@ describe('MessageRepository', () => {
+           const question = yield* askFailed(chatId, 'Hi')
+           const reply = yield* storeReply(question)
+ 
+-          assert.deepStrictEqual(
++          assertSchemaEquals(
++            Schema.Array(Message),
+             yield* messages.select({ chatId, userId }, { orderBy: EntityOrder.earliest }),
+             [new UserMessage({ ...question, run: reply.run }), reply],
+           )
+@@ -284,7 +288,7 @@ describe('MessageRepository', () => {
+             .getOne({ chatId, id: question.id, userId: strangerId })
+             .pipe(Effect.flip)
+ 
+-          assert.deepStrictEqual(owned, new UserMessage(question))
++          assertSchemaEquals(Message, owned, new UserMessage(question))
+           for (const error of [elsewhere, foreign]) {
+             assertSchemaEquals(
+               MessageNotFoundError,
+@@ -310,7 +314,7 @@ describe('MessageRepository', () => {
+             .pipe(Effect.flip)
+ 
+           assert.instanceOf(asked, UserMessage)
+-          assert.deepStrictEqual(asked, new UserMessage({ ...question, run: reply.run }))
++          assertSchemaEquals(Message, asked, new UserMessage({ ...question, run: reply.run }))
+           assertSchemaEquals(
+             MessageNotFoundError,
+             replied,
+diff --git a/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts
+index d3ef1918..d5307e57 100644
+--- a/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts
+@@ -1,5 +1,5 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Array as Arr, Cause, DateTime, Effect, Exit, Layer, Struct } from 'effect'
++import { Array as Arr, Cause, DateTime, Effect, Exit, Layer, Schema, Struct } from 'effect'
+ 
+ import { UserId } from '@app-template/application/user/domain'
+ import {
+@@ -167,7 +167,7 @@ describe('RunRepository', () => {
+           const inserted = yield* runs.insert(queued)
+ 
+           assert.strictEqual(inserted, queued)
+-          assert.deepStrictEqual(yield* runs.getOne(keyOf(queued)), queued)
++          assertSchemaEquals(Run, yield* runs.getOne(keyOf(queued)), queued)
+           const row = yield* rowOf(queued.id)
+           assert.deepStrictEqual(
+             row && Struct.pick(row, ['assistantMessageId', 'failure', 'usage']),
+@@ -201,7 +201,7 @@ describe('RunRepository', () => {
+           new FailedRun({ ...created, failure: { cause: '529 overloaded' }, status: 'failed' }),
+         )
+ 
+-        assert.deepStrictEqual(yield* runs.getOne(keyOf(failed)), failed)
++        assertSchemaEquals(Run, yield* runs.getOne(keyOf(failed)), failed)
+         const row = yield* rowOf(failed.id)
+         assert.deepStrictEqual(row && Struct.pick(row, ['failure', 'status']), {
+           failure: { cause: '529 overloaded' },
+@@ -224,8 +224,8 @@ describe('RunRepository', () => {
+         yield* runs.insert([])
+ 
+         assert.deepStrictEqual(inserted, [failed, queued])
+-        assert.deepStrictEqual(yield* runs.getOne(keyOf(failed)), failed)
+-        assert.deepStrictEqual(yield* runs.getOne(keyOf(queued)), queued)
++        assertSchemaEquals(Run, yield* runs.getOne(keyOf(failed)), failed)
++        assertSchemaEquals(Run, yield* runs.getOne(keyOf(queued)), queued)
+       }).pipe(Effect.provide(RepositoryTest)),
+     )
+ 
+@@ -262,7 +262,7 @@ describe('RunRepository', () => {
+             .getOne({ ...keyOf(queued), userId: strangerId })
+             .pipe(Effect.flip)
+ 
+-          assert.deepStrictEqual(owned, queued)
++          assertSchemaEquals(Run, owned, queued)
+           for (const error of [elsewhere, foreign]) {
+             assertSchemaEquals(
+               RunNotFoundError,
+@@ -305,10 +305,9 @@ describe('RunRepository', () => {
+           const written = yield* runs.update(to, { status: [from.status] })
+ 
+           const stored = yield* runs.getOne(keyOf(from))
+-          assert.deepStrictEqual(Struct.omit(stored, ['updatedAt']), Struct.omit(to, ['updatedAt']))
+-          assert.deepStrictEqual(stored.updatedAt, epoch)
++          assertSchemaEquals(Run, stored, Run.make({ ...to, updatedAt: epoch }))
+           assert.instanceOf<Run>(written, Run.cases[to.status])
+-          assert.deepStrictEqual(written, stored)
++          assertSchemaEquals(Run, written, stored)
+         }).pipe(Effect.provide(RepositoryTest)),
+     )
+ 
+@@ -330,7 +329,7 @@ describe('RunRepository', () => {
+             .pipe(Effect.exit)
+ 
+           assert.isTrue(Exit.hasDies(exit))
+-          assert.deepStrictEqual(yield* runs.getOne(keyOf(queued)), failed)
++          assertSchemaEquals(Run, yield* runs.getOne(keyOf(queued)), failed)
+         }).pipe(Effect.provide(RepositoryTest)),
+     )
+ 
+@@ -350,7 +349,7 @@ describe('RunRepository', () => {
+ 
+           const written = yield* runs.update(started, { status: [queued.status] })
+ 
+-          assert.deepStrictEqual(written, yield* runs.getOne(keyOf(queued)))
++          assertSchemaEquals(Run, written, yield* runs.getOne(keyOf(queued)))
+           const row = yield* rowOf(queued.id)
+           assert.deepStrictEqual(
+             row && Struct.pick(row, ['createdAt', 'id', 'status', 'userMessageId']),
+@@ -377,9 +376,9 @@ describe('RunRepository', () => {
+ 
+         const written = yield* runs.update([newerFailed, olderAgain])
+ 
+-        assert.deepStrictEqual(written, [newerFailed, olderAgain])
+-        assert.deepStrictEqual(yield* runs.getOne(keyOf(newer)), newerFailed)
+-        assert.deepStrictEqual(yield* runs.getOne(keyOf(created)), olderAgain)
++        assertSchemaEquals(Schema.Array(Run), written, [newerFailed, olderAgain])
++        assertSchemaEquals(Run, yield* runs.getOne(keyOf(newer)), newerFailed)
++        assertSchemaEquals(Run, yield* runs.getOne(keyOf(created)), olderAgain)
+       }).pipe(Effect.provide(RepositoryTest)),
+     )
+ 
+@@ -401,7 +400,7 @@ describe('RunRepository', () => {
+           row && Struct.pick(row, ['assistantMessageId', 'failure', 'status', 'usage']),
+           { assistantMessageId: replyId, failure: null, status: 'completed', usage },
+         )
+-        assert.deepStrictEqual(yield* runs.getOne(keyOf(started)), completed)
++        assertSchemaEquals(Run, yield* runs.getOne(keyOf(started)), completed)
+       }).pipe(Effect.provide(RepositoryTest)),
+     )
+   })
+diff --git a/application/core/chat/__tests__/domain/chat-context/chat-context-factory.test.ts b/application/core/chat/__tests__/domain/chat-context/chat-context-factory.test.ts
+index ee41789d..7cae3546 100644
+--- a/application/core/chat/__tests__/domain/chat-context/chat-context-factory.test.ts
++++ b/application/core/chat/__tests__/domain/chat-context/chat-context-factory.test.ts
+@@ -3,19 +3,17 @@ import { assert, describe, it } from '@effect/vitest'
+ import { ChatContextFactory } from '#chat/domain/chat-context/chat-context-factory'
+ import { userMessageAt } from '#testing/chat/chat.test-fixture'
+ 
+-describe('ChatContextFactory', () => {
+-  describe('createChatContext', () => {
+-    it('opens the context at the first message that remains, after the summary given', () => {
+-      const ofWhat = userMessageAt(3, 'Of what?')
+-      const andNow = userMessageAt(5, 'And now?')
++describe('ChatContextFactory.createChatContext', () => {
++  it('opens the context at the first message that remains, after the summary given', () => {
++    const ofWhat = userMessageAt(3, 'Of what?')
++    const andNow = userMessageAt(5, 'And now?')
+ 
+-      assert.deepStrictEqual(
+-        ChatContextFactory.createChatContext([ofWhat, andNow], 'They spoke of a photo.'),
+-        {
+-          compacted: 'They spoke of a photo.',
+-          headMessageId: ofWhat.id,
+-        },
+-      )
+-    })
++    assert.deepStrictEqual(
++      ChatContextFactory.createChatContext([ofWhat, andNow], 'They spoke of a photo.'),
++      {
++        compacted: 'They spoke of a photo.',
++        headMessageId: ofWhat.id,
++      },
++    )
+   })
+ })
+diff --git a/application/core/chat/__tests__/domain/chat/chat-factory.test.ts b/application/core/chat/__tests__/domain/chat/chat-factory.test.ts
+index 9f24b33a..26fb140a 100644
+--- a/application/core/chat/__tests__/domain/chat/chat-factory.test.ts
++++ b/application/core/chat/__tests__/domain/chat/chat-factory.test.ts
+@@ -7,10 +7,8 @@ import { chat, owner } from '#testing/chat/chat.test-fixture'
+ /** The id and times `chat` was made with. */
+ const minted = Struct.pick(chat, ['createdAt', 'id', 'updatedAt'])
+ 
+-describe('ChatFactory', () => {
+-  describe('createChat', () => {
+-    it('makes an untitled chat of the user, with no context cut and no Run', () => {
+-      assert.deepStrictEqual(ChatFactory.createChat({ userId: owner }, minted), chat)
+-    })
++describe('ChatFactory.createChat', () => {
++  it('makes an untitled chat of the user, with no context cut and no Run', () => {
++    assert.deepStrictEqual(ChatFactory.createChat({ userId: owner }, minted), chat)
+   })
+ })
+diff --git a/application/core/chat/__tests__/domain/run/run-factory.test.ts b/application/core/chat/__tests__/domain/run/run-factory.test.ts
+index 9ad14785..94b444d6 100644
+--- a/application/core/chat/__tests__/domain/run/run-factory.test.ts
++++ b/application/core/chat/__tests__/domain/run/run-factory.test.ts
+@@ -19,52 +19,50 @@ const refused = Cause.die(
+   new Error('SQS is unavailable', { cause: new Error('the broker is down') }),
+ )
+ 
+-describe('RunFactory', () => {
+-  describe('createFirstRun', () => {
+-    it("makes a queued Run of the user's message, in its chat, for its owner", () => {
+-      assert.deepStrictEqual(RunFactory.createFirstRun(firstMessage, queuedRunMinted), queuedRun)
+-    })
++describe('RunFactory.createFirstRun', () => {
++  it("makes a queued Run of the user's message, in its chat, for its owner", () => {
++    assert.deepStrictEqual(RunFactory.createFirstRun(firstMessage, queuedRunMinted), queuedRun)
+   })
++})
+ 
+-  describe('createRetryRun', () => {
+-    it('makes a new queued Run of the user message the failed Run left with no reply', () => {
+-      assert.deepStrictEqual(RunFactory.createRetryRun(failedRun, retriedRunMinted), retriedRun)
+-    })
++describe('RunFactory.createRetryRun', () => {
++  it('makes a new queued Run of the user message the failed Run left with no reply', () => {
++    assert.deepStrictEqual(RunFactory.createRetryRun(failedRun, retriedRunMinted), retriedRun)
+   })
++})
+ 
+-  describe('moveToStarted', () => {
+-    it('starts a queued Run, keeping its id, chat and user message', () => {
+-      assert.deepStrictEqual(RunFactory.moveToStarted(queuedRun), startedRun)
+-    })
++describe('RunFactory.moveToStarted', () => {
++  it('starts a queued Run, keeping its id, chat and user message', () => {
++    assert.deepStrictEqual(RunFactory.moveToStarted(queuedRun), startedRun)
+   })
++})
+ 
+-  describe('moveToCompleted', () => {
+-    it('completes a started Run naming the reply and holding its usage, no failure', () => {
+-      assert.deepStrictEqual(
+-        RunFactory.moveToCompleted(startedRun, {
+-          assistantMessageId: completedRun.assistantMessageId,
+-          usage: runUsage,
+-        }),
+-        completedRun,
+-      )
+-    })
++describe('RunFactory.moveToCompleted', () => {
++  it('completes a started Run naming the reply and holding its usage, no failure', () => {
++    assert.deepStrictEqual(
++      RunFactory.moveToCompleted(startedRun, {
++        assistantMessageId: completedRun.assistantMessageId,
++        usage: runUsage,
++      }),
++      completedRun,
++    )
+   })
++})
+ 
+-  describe('moveToFailed', () => {
+-    it.each([{ active: queuedRun }, { active: startedRun }])(
+-      'fails a $active.status Run with the full text of the cause, its nested causes included',
+-      ({ active }) => {
+-        const failed = RunFactory.moveToFailed(active, refused)
++describe('RunFactory.moveToFailed', () => {
++  it.each([{ active: queuedRun }, { active: startedRun }])(
++    'fails a $active.status Run with the full text of the cause, its nested causes included',
++    ({ active }) => {
++      const failed = RunFactory.moveToFailed(active, refused)
+ 
+-        assert.deepInclude(failed, {
+-          assistantMessageId: Option.none(),
+-          id: active.id,
+-          status: 'failed',
+-          usage: Option.none(),
+-        })
+-        assert.strictEqual(failed.failure.cause, Cause.pretty(refused))
+-        assert.include(failed.failure.cause, 'Error: the broker is down')
+-      },
+-    )
+-  })
++      assert.deepInclude(failed, {
++        assistantMessageId: Option.none(),
++        id: active.id,
++        status: 'failed',
++        usage: Option.none(),
++      })
++      assert.strictEqual(failed.failure.cause, Cause.pretty(refused))
++      assert.include(failed.failure.cause, 'Error: the broker is down')
++    },
++  )
+ })
+diff --git a/application/core/chat/__tests__/services/run-limiter.test.ts b/application/core/chat/__tests__/services/run-limiter.test.ts
+index dfcf0a9e..5f5cfc5a 100644
+--- a/application/core/chat/__tests__/services/run-limiter.test.ts
++++ b/application/core/chat/__tests__/services/run-limiter.test.ts
+@@ -1,16 +1,12 @@
+ import { assert, describe, it } from '@effect/vitest'
+ import { Array as Arr, DateTime, Effect, Exit, Layer, Option, Ref } from 'effect'
+ 
+-import {
+-  LlmUsageGlobalBudgetLimiter,
+-  type UserLlmUsageLimiter,
+-} from '@app-template/application/usage'
++import { LlmUsageGlobalBudgetLimiter } from '@app-template/application/usage'
+ import { LlmUsageGlobalBudgetReachedError } from '@app-template/application/usage/domain'
+ import { assertSchemaEquals } from '@app-template/packages/testing'
+ 
+ import { RunLimit, RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
+-import { RunRepository, type RunsWhere } from '#chat/infra/data/run.repository'
+-import { UserRunLimit } from '#chat/infra/settings/user-run-limit'
++import type { RunsWhere } from '#chat/infra/data/run.repository'
+ import { RunLimiter } from '#chat/services/run-limiter'
+ import {
+   BudgetsPassingTest,
+@@ -19,6 +15,7 @@ import {
+   UsagesRefusingTest,
+ } from '#testing/chat/chat-limiter.test-fake'
+ import { owner } from '#testing/chat/chat.test-fixture'
++import { layerChatTest } from '#testing/chat/chat.test-layer'
+ 
+ const budgetReached = new LlmUsageGlobalBudgetReachedError({
+   renewsAt: DateTime.makeUnsafe('2026-12-17T00:00:00.000Z'),
+@@ -31,27 +28,6 @@ const BudgetsRefusingTest = Layer.mock(LlmUsageGlobalBudgetLimiter, {
+ 
+ const oneRun = Option.some(RunLimit.make(1))
+ 
+-/** The limiter over usage's two limiters, the Runs' repository and the user's Run limit. */
+-const layerRunLimiterTest = ({
+-  budgets,
+-  runs,
+-  usages,
+-  userRunLimit,
+-}: {
+-  readonly budgets: Layer.Layer<LlmUsageGlobalBudgetLimiter>
+-  readonly runs: Layer.PartialEffectful<RunRepository['Service']>
+-  readonly usages: Layer.Layer<UserLlmUsageLimiter>
+-  readonly userRunLimit: Option.Option<RunLimit>
+-}) =>
+-  RunLimiter.layerNoDeps.pipe(
+-    Layer.provide([
+-      usages,
+-      budgets,
+-      Layer.mock(RunRepository, runs),
+-      Layer.succeed(UserRunLimit, userRunLimit),
+-    ]),
+-  )
+-
+ const ensureWithinLimits = Effect.fnUntraced(function* () {
+   const limiter = yield* RunLimiter
+   return yield* limiter.ensureWithinLimits(owner)
+@@ -66,12 +42,10 @@ describe('RunLimiter', () => {
+         assert.strictEqual(error, limitReached)
+       }).pipe(
+         Effect.provide(
+-          layerRunLimiterTest({
+-            budgets: BudgetsPassingTest,
+-            runs: { count: () => Effect.succeed(0) },
+-            usages: UsagesRefusingTest,
+-            userRunLimit: oneRun,
+-          }),
++          layerChatTest(
++            { runs: { count: () => Effect.succeed(0) } },
++            { budgets: BudgetsPassingTest, usages: UsagesRefusingTest, userRunLimit: oneRun },
++          ),
+         ),
+       ),
+     )
+@@ -92,12 +66,10 @@ describe('RunLimiter', () => {
+           assert.strictEqual(error, budgetReached)
+         }).pipe(
+           Effect.provide(
+-            layerRunLimiterTest({
+-              budgets: BudgetsRefusingTest,
+-              runs,
+-              usages: UsagesPassingTest,
+-              userRunLimit,
+-            }),
++            layerChatTest(
++              { runs },
++              { budgets: BudgetsRefusingTest, usages: UsagesPassingTest, userRunLimit },
++            ),
+           ),
+         ),
+     )
+@@ -115,12 +87,10 @@ describe('RunLimiter', () => {
+           )
+         }).pipe(
+           Effect.provide(
+-            layerRunLimiterTest({
+-              budgets: BudgetsPassingTest,
+-              runs: { count: () => Effect.succeed(1) },
+-              usages: UsagesPassingTest,
+-              userRunLimit: oneRun,
+-            }),
++            layerChatTest(
++              { runs: { count: () => Effect.succeed(1) } },
++              { budgets: BudgetsPassingTest, usages: UsagesPassingTest, userRunLimit: oneRun },
++            ),
+           ),
+         ),
+     )
+@@ -132,13 +102,11 @@ describe('RunLimiter', () => {
+         assert.isTrue(Exit.isSuccess(exit))
+       }).pipe(
+         Effect.provide(
+-          layerRunLimiterTest({
+-            budgets: BudgetsPassingTest,
++          layerChatTest(
+             // No `count`: a read of the user's active Runs would die on it.
+-            runs: {},
+-            usages: UsagesPassingTest,
+-            userRunLimit: Option.none(),
+-          }),
++            { runs: {} },
++            { budgets: BudgetsPassingTest, usages: UsagesPassingTest, userRunLimit: Option.none() },
++          ),
+         ),
+       ),
+     )
+@@ -153,15 +121,15 @@ describe('RunLimiter', () => {
+         ])
+       }).pipe(
+         Effect.provide(
+-          layerRunLimiterTest({
+-            budgets: BudgetsPassingTest,
+-            runs: {
+-              count: (where) =>
+-                Ref.update(wheres, (all) => Arr.append(all, where)).pipe(Effect.as(0)),
++          layerChatTest(
++            {
++              runs: {
++                count: (where) =>
++                  Ref.update(wheres, (all) => Arr.append(all, where)).pipe(Effect.as(0)),
++              },
+             },
+-            usages: UsagesPassingTest,
+-            userRunLimit: oneRun,
+-          }),
++            { budgets: BudgetsPassingTest, usages: UsagesPassingTest, userRunLimit: oneRun },
++          ),
+         ),
+       )
+     })
+diff --git a/application/core/chat/__tests__/testing/chat-repository.test-fake.ts b/application/core/chat/__tests__/testing/chat-repository.test-fake.ts
+index 7cbff6ea..47f50f25 100644
+--- a/application/core/chat/__tests__/testing/chat-repository.test-fake.ts
++++ b/application/core/chat/__tests__/testing/chat-repository.test-fake.ts
+@@ -73,7 +73,7 @@ export function recordChatWrites(
+     given: Chat | ReadonlyArray<Chat>,
+     where?: ChatUpdateWhere,
+   ): Effect.Effect<Chat | ReadonlyArray<Chat>> {
+-    return 'id' in given
++    return Predicate.hasProperty(given, 'id')
+       ? updateOne(given, where)
+       : Effect.forEach(given, (chat) => updateOne(chat, where))
+   }
+@@ -184,7 +184,7 @@ export function recordRunWrites({
+     given: ReadonlyArray<Run> | Run,
+     where?: RunUpdateWhere,
+   ): Effect.Effect<ReadonlyArray<Run> | Run> {
+-    return 'id' in given
++    return Predicate.hasProperty(given, 'id')
+       ? updateOne(given, where)
+       : Effect.forEach(given, (run) => updateOne(run, where))
+   }
+diff --git a/application/core/chat/index.ts b/application/core/chat/index.ts
+index 03953868..98b39bf4 100644
+--- a/application/core/chat/index.ts
++++ b/application/core/chat/index.ts
+@@ -8,7 +8,7 @@ export {
+ } from '#chat/controllers/user-chat-controller'
+ export { ChatAssistant } from '#chat/infra/adapters/chat-assistant.llm'
+ export {
+-  type ReplyMessageWhere,
++  type ReplyToMessageWhere,
+   ReplyToMessageUseCase,
+ } from '#chat/use-cases/reply-to-message.use-case'
+ export { type TitleChatWhere, TitleChatUseCase } from '#chat/use-cases/title-chat.use-case'
+diff --git a/application/core/chat/infra/adapters/chat-assistant.llm.ts b/application/core/chat/infra/adapters/chat-assistant.llm.ts
+index 85de2a7d..ab49832c 100644
+--- a/application/core/chat/infra/adapters/chat-assistant.llm.ts
++++ b/application/core/chat/infra/adapters/chat-assistant.llm.ts
+@@ -26,24 +26,30 @@ export type ChatAssistantPurpose = 'reply' | 'summary' | 'title'
+ /** What the chat's assistant tells a language model: each output's system prompt and its messages. */
+ class ChatAssistantPrompt {
+   /** Fixed for every request: a date or user data here would break the cached prefix. */
+-  static readonly reply = [
+-    'You are the assistant of a chat app. Answer the last user message, using the whole conversation as context.',
+-    'Reply in the language of the last user message.',
+-    'Be accurate and direct. When you do not know something or cannot help, say so plainly instead of guessing.',
+-  ].join('\n')
+-
+-  static readonly summary = [
+-    'You summarise the earlier part of a conversation between a user and the assistant of a chat app. The assistant keeps answering from your summary once those messages are no longer shown to it, so keep what a later answer may need.',
+-    'Write the summary under these headings, in this order, leaving out a heading with nothing under it:',
+-    'User: who the user is and what they want from this conversation.',
+-    "Standing instructions: what the user asked the assistant to do or to avoid from now on, such as a format, a length, a language or a tone, each in the user's own words.",
+-    'Facts and decisions: names, numbers, dates and choices. Where the user corrected a value, the latest one, with the value it replaced.',
+-    'Open: questions not yet answered, requests not yet done, and what the assistant offered or promised.',
+-    "Assistant's voice: the language it answers in, how it addresses the user, such as a formal or an informal form of address, and how it speaks of itself, its grammatical gender included.",
+-    'So far: what was asked and answered, in order, in a few sentences each. Keep a detail of a long answer only when a later question may need it.',
+-    'A summary that opens the conversation is its earlier part: carry over what it holds, unless a later message changes it.',
+-    'Write in the language of the conversation, addressing no one, in at most 600 words.',
+-  ].join('\n')
++  static readonly reply = Arr.join(
++    [
++      'You are the assistant of a chat app. Answer the last user message, using the whole conversation as context.',
++      'Reply in the language of the last user message.',
++      'Be accurate and direct. When you do not know something or cannot help, say so plainly instead of guessing.',
++    ],
++    '\n',
++  )
++
++  static readonly summary = Arr.join(
++    [
++      'You summarise the earlier part of a conversation between a user and the assistant of a chat app. The assistant keeps answering from your summary once those messages are no longer shown to it, so keep what a later answer may need.',
++      'Write the summary under these headings, in this order, leaving out a heading with nothing under it:',
++      'User: who the user is and what they want from this conversation.',
++      "Standing instructions: what the user asked the assistant to do or to avoid from now on, such as a format, a length, a language or a tone, each in the user's own words.",
++      'Facts and decisions: names, numbers, dates and choices. Where the user corrected a value, the latest one, with the value it replaced.',
++      'Open: questions not yet answered, requests not yet done, and what the assistant offered or promised.',
++      "Assistant's voice: the language it answers in, how it addresses the user, such as a formal or an informal form of address, and how it speaks of itself, its grammatical gender included.",
++      'So far: what was asked and answered, in order, in a few sentences each. Keep a detail of a long answer only when a later question may need it.',
++      'A summary that opens the conversation is its earlier part: carry over what it holds, unless a later message changes it.',
++      'Write in the language of the conversation, addressing no one, in at most 600 words.',
++    ],
++    '\n',
++  )
+ 
+   static readonly title = `Write a title of at most ${maxTitleLength} characters, in the language of the next message, for a chat that opens with it.`
+ 
+@@ -59,16 +65,19 @@ class ChatAssistantPrompt {
+   static readonly buildSummaryRequest = (messages: ReadonlyArray<ContextMessage>) =>
+     ChatAssistantPrompt.buildMessage({
+       author: 'user',
+-      text: [
+-        '<conversation>',
+-        ...Arr.map(
+-          messages,
+-          ({ author, text }) => `<message author="${author}">\n${text}\n</message>`,
+-        ),
+-        '</conversation>',
+-        '',
+-        'Summarise the conversation above.',
+-      ].join('\n'),
++      text: Arr.join(
++        [
++          '<conversation>',
++          ...Arr.map(
++            messages,
++            ({ author, text }) => `<message author="${author}">\n${text}\n</message>`,
++          ),
++          '</conversation>',
++          '',
++          'Summarise the conversation above.',
++        ],
++        '\n',
++      ),
+     })
+ }
+ 
+diff --git a/application/core/chat/infra/data/chat.repository.ts b/application/core/chat/infra/data/chat.repository.ts
+index 190d644f..312dcb47 100644
+--- a/application/core/chat/infra/data/chat.repository.ts
++++ b/application/core/chat/infra/data/chat.repository.ts
+@@ -1,4 +1,4 @@
+-import { Array as Arr, Context, Effect, Layer, Struct, type Types } from 'effect'
++import { Array as Arr, Context, Effect, Layer, Predicate, Struct, type Types } from 'effect'
+ 
+ import {
+   chats,
+@@ -96,7 +96,7 @@ export class ChatRepository extends Context.Service<
+       given: Chat | ReadonlyArray<Chat>,
+       where?: ChatUpdateWhere,
+     ) {
+-      if ('id' in given) return yield* updateOne(given, where)
++      if (Predicate.hasProperty(given, 'id')) return yield* updateOne(given, where)
+       return yield* Effect.forEach(given, (chat) => updateOne(chat, where))
+     })
+ 
+@@ -138,7 +138,7 @@ export class ChatRepository extends Context.Service<
+         )
+ 
+         if (Arr.isReadonlyArrayNonEmpty(rows)) {
+-          yield* DbQuery.orDie(db.insert(chats).values(rows))
++          yield* db.insert(chats).values(rows).pipe(DbQuery.orDie)
+         }
+         return given
+       }),
+diff --git a/application/core/chat/infra/data/message.repository.ts b/application/core/chat/infra/data/message.repository.ts
+index 5846825d..2c59f529 100644
+--- a/application/core/chat/infra/data/message.repository.ts
++++ b/application/core/chat/infra/data/message.repository.ts
+@@ -123,7 +123,7 @@ export class MessageRepository extends Context.Service<
+         )
+ 
+         if (Arr.isReadonlyArrayNonEmpty(rows)) {
+-          yield* DbQuery.orDie(db.insert(messages).values(rows))
++          yield* db.insert(messages).values(rows).pipe(DbQuery.orDie)
+         }
+         return given
+       }),
+diff --git a/application/core/chat/infra/data/run.repository.ts b/application/core/chat/infra/data/run.repository.ts
+index 2924455b..83df4f9e 100644
+--- a/application/core/chat/infra/data/run.repository.ts
++++ b/application/core/chat/infra/data/run.repository.ts
+@@ -1,6 +1,6 @@
+ import { count } from 'drizzle-orm'
+ 
+-import { Array as Arr, Context, Effect, Layer, Option, Struct, type Types } from 'effect'
++import { Array as Arr, Context, Effect, Layer, Option, Predicate, Struct, type Types } from 'effect'
+ 
+ import { DatabaseClient, runs, Where, type WhereValue } from '@app-template/kernel/data'
+ import { DbFilter, DbQuery } from '@app-template/packages/db'
+@@ -64,13 +64,12 @@ export class RunRepository extends Context.Service<
+     const updateOne = Effect.fnUntraced(function* <T extends Run>(run: T, where?: RunUpdateWhere) {
+       const { row } = yield* SchemaRowCodec.makeUpdate(Run.cases[run.status])(run)
+ 
+-      const rows = yield* DbQuery.orDie(
+-        db
+-          .update(runs)
+-          .set(Struct.omit(row, ['id']))
+-          .where(DbFilter.encode(runs, Where.encode({ ...where, id: run.id })))
+-          .returning(),
+-      )
++      const rows = yield* db
++        .update(runs)
++        .set(Struct.omit(row, ['id']))
++        .where(DbFilter.encode(runs, Where.encode({ ...where, id: run.id })))
++        .returning()
++        .pipe(DbQuery.orDie)
+       const written = yield* SchemaRowCodec.decodeUnknownOne(Run)(Arr.head(rows))
+       return yield* Effect.fromOption(
+         Option.filter(written, (stored) => Run.isAnyOf([Struct.get(run, 'status')])(stored)),
+@@ -81,7 +80,7 @@ export class RunRepository extends Context.Service<
+       given: ReadonlyArray<T> | T,
+       where?: RunUpdateWhere,
+     ) {
+-      if ('id' in given) return yield* updateOne(given, where)
++      if (Predicate.hasProperty(given, 'id')) return yield* updateOne(given, where)
+       return yield* Effect.forEach(given, (run) => updateOne(run, where))
+     })
+ 
+@@ -109,13 +108,12 @@ export class RunRepository extends Context.Service<
+         DbQuery.orDie,
+       ),
+       getOne: Effect.fn('RunRepository.getOne')(function* (where) {
+-        const rows = yield* DbQuery.orDie(
+-          db
+-            .select()
+-            .from(runs)
+-            .where(DbFilter.encode(runs, Where.encode(where)))
+-            .limit(1),
+-        )
++        const rows = yield* db
++          .select()
++          .from(runs)
++          .where(DbFilter.encode(runs, Where.encode(where)))
++          .limit(1)
++          .pipe(DbQuery.orDie)
+         const found = yield* SchemaRowCodec.decodeUnknownOne(Run)(Arr.head(rows))
+         return yield* Effect.fromOption(
+           found,
+@@ -130,7 +128,7 @@ export class RunRepository extends Context.Service<
+         )
+ 
+         if (Arr.isReadonlyArrayNonEmpty(rows)) {
+-          yield* DbQuery.orDie(db.insert(runs).values(rows))
++          yield* db.insert(runs).values(rows).pipe(DbQuery.orDie)
+         }
+         return given
+       }),
+diff --git a/application/core/chat/use-cases/reply-to-message.use-case.ts b/application/core/chat/use-cases/reply-to-message.use-case.ts
+index 5c0306ca..df7bade8 100644
+--- a/application/core/chat/use-cases/reply-to-message.use-case.ts
++++ b/application/core/chat/use-cases/reply-to-message.use-case.ts
+@@ -40,7 +40,7 @@ import { ChatContextSummariser } from '#chat/services/chat-context-summariser'
+  * The user's message a reply answers, by its `id`, in the chat `chatId` names, of the user
+  * `userId` names.
+  */
+-export type ReplyMessageWhere = Types.Simplify<Pick<UserMessage, 'chatId' | 'id' | 'userId'>>
++export type ReplyToMessageWhere = Types.Simplify<Pick<UserMessage, 'chatId' | 'id' | 'userId'>>
+ 
+ /** The assistant replies to a user's message through its active Run. */
+ export class ReplyToMessageUseCase extends Context.Service<
+@@ -55,7 +55,7 @@ export class ReplyToMessageUseCase extends Context.Service<
+      * active `RunNotFoundError`, both unwritten.
+      */
+     readonly reply: (
+-      where: ReplyMessageWhere,
++      where: ReplyToMessageWhere,
+     ) => Effect.Effect<
+       void,
+       ChatAssistantError<'reply'> | MessageNotFoundError | RunNotFoundError | RunStartedError
+@@ -155,7 +155,7 @@ export class ReplyToMessageUseCase extends Context.Service<
+      * `started`, and one that lands while the Run's end is written waits for the commit.
+      */
+     const reply = Effect.fn('ReplyToMessageUseCase.reply')(
+-      function* (where: ReplyMessageWhere) {
++      function* (where: ReplyToMessageWhere) {
+         const userMessage = yield* messages.getOne({
+           author: 'user',
+           chatId: where.chatId,
+diff --git a/application/core/chat/use-cases/retry-message.use-case.ts b/application/core/chat/use-cases/retry-message.use-case.ts
+index e4a9f352..6a91a9bd 100644
+--- a/application/core/chat/use-cases/retry-message.use-case.ts
++++ b/application/core/chat/use-cases/retry-message.use-case.ts
+@@ -34,7 +34,7 @@ export class RetryMessageUseCase extends Context.Service<
+     const chats = yield* ChatRepository
+     const runs = yield* RunRepository
+     const limiter = yield* RunLimiter
+-    const retries = yield* MessageRetriedQueue
++    const retriedMessages = yield* MessageRetriedQueue
+ 
+     /** Uninterruptible whole, as the ask. */
+     const retry = Effect.fn('RetryMessageUseCase.retry')(function* (where: RetryMessageWhere) {
+@@ -52,7 +52,7 @@ export class RetryMessageUseCase extends Context.Service<
+        * Unheard, the Run would stay queued: SQS's refusal fails it as stored, with its full text.
+        * One a worker finished meanwhile, as SQS took the event after all, dies on the write's guard.
+        */
+-      return yield* retries.send(event).pipe(
++      return yield* retriedMessages.send(event).pipe(
+         Effect.as(queued),
+         Effect.catchTag('QueueError', (error) =>
+           runs.update(RunFactory.moveToFailed(queued, Cause.fail(error)), {
+diff --git a/application/generic/user/infra/data/user.repository.ts b/application/generic/user/infra/data/user.repository.ts
+index 153a635c..bd2a58de 100644
+--- a/application/generic/user/infra/data/user.repository.ts
++++ b/application/generic/user/infra/data/user.repository.ts
+@@ -42,7 +42,9 @@ export class UserRepository extends Context.Service<
+ 
+     return {
+       getOne: Effect.fn('UserRepository.getOne')(function* (where) {
+-        const row = yield* DbQuery.orDie(db.query.users.findFirst({ where: Where.encode(where) }))
++        const row = yield* db.query.users
++          .findFirst({ where: Where.encode(where) })
++          .pipe(DbQuery.orDie)
+         const found = yield* SchemaRowCodec.decodeOne(User)(Option.fromUndefinedOr(row))
+         return yield* Effect.fromOption(found, () => new UserNotFoundError())
+       }),
+@@ -54,7 +56,7 @@ export class UserRepository extends Context.Service<
+         )
+ 
+         if (Arr.isReadonlyArrayNonEmpty(rows)) {
+-          yield* DbQuery.orDie(db.insert(users).values(rows))
++          yield* db.insert(users).values(rows).pipe(DbQuery.orDie)
+         }
+         return given
+       }),
+diff --git a/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts b/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts
+index d30aa19a..ae6682b8 100644
+--- a/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts
++++ b/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts
+@@ -1,5 +1,5 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Array as Arr, Effect, Exit, Layer, Ref, Result } from 'effect'
++import { Array as Arr, Effect, Exit, Layer, Predicate, Ref, Result } from 'effect'
+ 
+ import { DbTransaction } from '@app-template/packages/db'
+ import { epoch, isUuidV7 } from '@app-template/packages/testing'
+@@ -33,7 +33,9 @@ function recordLlmPriceWrites(stored: ReadonlyArray<LlmPrice>) {
+   function update(
+     given: LlmPrice | ReadonlyArray<LlmPrice>,
+   ): Effect.Effect<LlmPrice | ReadonlyArray<LlmPrice>> {
+-    return 'id' in given ? updateOne(given) : Effect.forEach(given, (price) => updateOne(price))
++    return Predicate.hasProperty(given, 'id')
++      ? updateOne(given)
++      : Effect.forEach(given, (price) => updateOne(price))
+   }
+ 
+   return {
+diff --git a/application/supporting/usage/infra/data/llm-price.repository.ts b/application/supporting/usage/infra/data/llm-price.repository.ts
+index bce2f31d..2d61b64c 100644
+--- a/application/supporting/usage/infra/data/llm-price.repository.ts
++++ b/application/supporting/usage/infra/data/llm-price.repository.ts
+@@ -1,4 +1,4 @@
+-import { Array as Arr, Context, Effect, Layer, Struct, type Types } from 'effect'
++import { Array as Arr, Context, Effect, Layer, Predicate, Struct, type Types } from 'effect'
+ 
+ import { DatabaseClient, llmPrices, Where } from '@app-template/kernel/data'
+ import { DbFilter, DbQuery } from '@app-template/packages/db'
+@@ -58,7 +58,7 @@ export class LlmPriceRepository extends Context.Service<
+     const updateGiven = Effect.fn('LlmPriceRepository.update')(function* (
+       given: LlmPrice | ReadonlyArray<LlmPrice>,
+     ) {
+-      if ('id' in given) return yield* updateOne(given)
++      if (Predicate.hasProperty(given, 'id')) return yield* updateOne(given)
+       return yield* Effect.forEach(given, (price) => updateOne(price))
+     })
+ 
+@@ -72,13 +72,12 @@ export class LlmPriceRepository extends Context.Service<
+ 
+     return {
+       getOne: Effect.fn('LlmPriceRepository.getOne')(function* (where) {
+-        const rows = yield* DbQuery.orDie(
+-          db
+-            .select()
+-            .from(llmPrices)
+-            .where(DbFilter.encode(llmPrices, Where.encode(where)))
+-            .limit(1),
+-        )
++        const rows = yield* db
++          .select()
++          .from(llmPrices)
++          .where(DbFilter.encode(llmPrices, Where.encode(where)))
++          .limit(1)
++          .pipe(DbQuery.orDie)
+         const found = yield* SchemaRowCodec.decodeOne(LlmPrice)(Arr.head(rows))
+         return yield* Effect.fromOption(
+           found,
+@@ -93,7 +92,7 @@ export class LlmPriceRepository extends Context.Service<
+         )
+ 
+         if (Arr.isReadonlyArrayNonEmpty(rows)) {
+-          yield* DbQuery.orDie(db.insert(llmPrices).values(rows))
++          yield* db.insert(llmPrices).values(rows).pipe(DbQuery.orDie)
+         }
+         return given
+       }),
+diff --git a/application/supporting/usage/infra/data/llm-usage.repository.ts b/application/supporting/usage/infra/data/llm-usage.repository.ts
+index 88d44f6c..f3657152 100644
+--- a/application/supporting/usage/infra/data/llm-usage.repository.ts
++++ b/application/supporting/usage/infra/data/llm-usage.repository.ts
+@@ -80,7 +80,7 @@ export class LlmUsageRepository extends Context.Service<
+         )
+ 
+         if (Arr.isReadonlyArrayNonEmpty(rows)) {
+-          yield* DbQuery.orDie(db.insert(llmUsages).values(rows))
++          yield* db.insert(llmUsages).values(rows).pipe(DbQuery.orDie)
+         }
+         return given
+       }),
+diff --git a/apps/queues/__tests__/chat/chat-initialized.handler.test.ts b/apps/queues/__tests__/chat/chat-initialized.handler.test.ts
+index f800f403..67543126 100644
+--- a/apps/queues/__tests__/chat/chat-initialized.handler.test.ts
++++ b/apps/queues/__tests__/chat/chat-initialized.handler.test.ts
+@@ -15,7 +15,7 @@ const chatInitialized = new ChatInitialized({ chatId, messageId: firstMessage.id
+ const title = ChatInitializedHandler.handle(chatInitialized)
+ 
+ /** The title use case answering every title with `answer`. */
+-const titlingWith = (
++const layerTitleChatUseCaseTest = (
+   answer: Effect.Effect<void, ChatNotFoundError | LlmError | MessageNotFoundError>,
+ ) => Layer.mock(TitleChatUseCase, { title: () => answer })
+ 
+@@ -63,6 +63,6 @@ describe('ChatInitializedHandler.handle', () => {
+         ],
+       )
+       assert.strictEqual(logs[0]?.error, error)
+-    }).pipe(Effect.provide([titlingWith(Effect.fail(error)), logger]))
++    }).pipe(Effect.provide([layerTitleChatUseCaseTest(Effect.fail(error)), logger]))
+   })
+ })
+diff --git a/apps/queues/__tests__/chat/reply-to-message.handler.test.ts b/apps/queues/__tests__/chat/reply-to-message.handler.test.ts
+index 9f82ac5e..070a169a 100644
+--- a/apps/queues/__tests__/chat/reply-to-message.handler.test.ts
++++ b/apps/queues/__tests__/chat/reply-to-message.handler.test.ts
+@@ -23,7 +23,7 @@ const reply = ReplyToMessageHandler.handle(
+ )
+ 
+ /** The reply use case answering every reply with `answer`. */
+-const replyingWith = (
++const layerReplyToMessageUseCaseTest = (
+   answer: Effect.Effect<void, LlmError | MessageNotFoundError | RunNotFoundError | RunStartedError>,
+ ) => Layer.mock(ReplyToMessageUseCase, { reply: () => answer })
+ 
+@@ -86,7 +86,7 @@ describe('ReplyToMessageHandler.handle', () => {
+         ],
+       )
+       assert.strictEqual(logs[0]?.error, error)
+-    }).pipe(Effect.provide([replyingWith(Effect.fail(error)), logger]))
++    }).pipe(Effect.provide([layerReplyToMessageUseCaseTest(Effect.fail(error)), logger]))
+   })
+ 
+   it.effect('dies on a defect, logging nothing', () => {
+@@ -96,7 +96,9 @@ describe('ReplyToMessageHandler.handle', () => {
+ 
+       assert.isTrue(Exit.hasDies(exit))
+       assert.deepStrictEqual(logs, [])
+-    }).pipe(Effect.provide([replyingWith(Effect.die('no run was updated')), logger]))
++    }).pipe(
++      Effect.provide([layerReplyToMessageUseCaseTest(Effect.die('no run was updated')), logger]),
++    )
+   })
+ 
+   it.effect('interrupted while it replies warns once, with the interrupt', () => {
+@@ -111,6 +113,11 @@ describe('ReplyToMessageHandler.handle', () => {
+         Arr.map(logs, (line) => Struct.pick(line, ['level', 'message'])),
+         [{ level: 'Warn', message: 'reply interrupted' }],
+       )
+-    }).pipe(Effect.provide([replyingWith(held.hold.pipe(Effect.andThen(Effect.never))), logger]))
++    }).pipe(
++      Effect.provide([
++        layerReplyToMessageUseCaseTest(held.hold.pipe(Effect.andThen(Effect.never))),
++        logger,
++      ]),
++    )
+   })
+ })
+diff --git a/docs/knowledge/architecture.md b/docs/knowledge/architecture.md
+index b3556f66..b668785b 100644
+--- a/docs/knowledge/architecture.md
++++ b/docs/knowledge/architecture.md
+@@ -217,7 +217,9 @@ uses them ([domains](https://software-architecture-guild.com/guide/architecture/
+ defined in [glossary.md › Architecture language](glossary.md#architecture-language).
+ 
+ An aggregate is the records that must never disagree, even for a moment, and so commit together;
+-it is kept to what that invariant covers and refers to another aggregate by its id. A rule across
++it is kept to what that invariant covers and refers to another aggregate by its id
++([other-aggregate-held-by-its-id](../../.claude/rules/principles/records.md#other-aggregate-held-by-its-id)).
++A rule across
+ aggregates (a user's active Runs over all their chats, a user's spend over a period) is no
+ invariant of either: it is a check over a read before the flow, and a brief overshoot by a
+ concurrent flow is accepted ([database.md › Guards](database.md#guards)).
+@@ -233,7 +235,7 @@ concurrent flow is accepted ([database.md › Guards](database.md#guards)).
+ | Value object | a brand, a struct, literals, an unstored `Schema.Class` | `domain/<model>/<model>.model.ts`, an id in `<model>.util.ts` |
+ | Entity | a stored `Model.Class` | `domain/<model>/<model>.model.ts` |
+ | Aggregate | the models of the table above, each command's writes in its use case | `domain/` and `use-cases/` |
+-| Domain service, here a combining group | a rule group that applies policies and calls factories, pure, named in business words for what it lets be made: over one record with the records read under it, or over several records or values (`ChatContextCutter`, `LlmUsagePricing`) | `domain/<first-model>/` |
++| Domain service | a rule group, pure: a combining group, which applies policies and calls factories, named in business words for what it lets be made (`MessageAdmission`, `RunPickup`); or a group over several records or values that calls no factory, for the value made of them (`ChatContextCutter`, `LlmUsagePricing`) | `domain/<first-model>/` |
+ | Repository | `<Name>Repository`, one kind of record, which takes and answers models | `infra/data/` |
+ | Factory | a static of `<Model>Factory`, pure: a new record (`RunFactory.createFirstRun`) or a move (`RunFactory.moveToStarted`) | `domain/` |
+ | Application service | a use case for a command, a `Controller` for an actor's reads and plain acts, a service of a role | `use-cases/`, `controllers/`, `services/` |
+@@ -254,6 +256,8 @@ Where the app departs from the guide, on purpose:
+   modules; a module writes only its own records, each kind through its one repository, and may read
+   any
+   ([one-repository-per-record](../../.claude/rules/principles/records.md#one-repository-per-record)).
++- **Every module takes the core's form**, its layout and its rules, whatever its subdomain type:
++  the type decides where to invest, not how a module is written.
+ - **The model entry exports the models themselves**, not shapes made for callers
+   ([module-publishes-a-small-surface](../../.claude/rules/principles/imports.md#module-publishes-a-small-surface)).
+ - **`kernel` is the platform, not DDD's shared kernel**
+@@ -317,8 +321,8 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
+ |---|---|---|
+ | model with its errors, the codec of its own row | `application/core/chat/domain/chat/chat.model.ts`, `message/message.model.ts` | `Chat`, `Message` (`Model.Class`, [effect-model-variants](../../.claude/rules/data/models.md#effect-model-variants)) |
+ | a model's rules, a class of statics per kind ([business-rule-is-pure](../../.claude/rules/principles/business-rules.md#business-rule-is-pure)) | `application/core/chat/domain/run/run-policy.ts`, `domain/run/run-factory.ts`, `domain/message/message-factory.ts` | `RunPolicy`, `RunFactory`, `MessageFactory` |
+-| util: a model's branded id with its value schemas, or a pure step its callers share that holds no rule, beside them; what it imports: [name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role) | `application/core/chat/domain/chat/chat.util.ts`, `message/message.util.ts` | `ChatId`, `MessageId`, `MessageText.isBlank` |
+-| a combining group | `application/core/chat/domain/chat-context/chat-context-cutter.ts` | `ChatContextCutter`, a chat's messages, its context and a usage made into the cut they call for, statics with no layer |
++| util: a model's branded id with its pure text steps and the values several models read, or a pure step its callers share that holds no rule, beside them; what it imports: [name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role) | `application/core/chat/domain/chat/chat.util.ts`, `message/message.util.ts` | `ChatId`, `MessageId`, `MessageText.isBlank` |
++| a rule group over several records or values | `application/core/chat/domain/chat-context/chat-context-cutter.ts` | `ChatContextCutter`, a chat's messages, its context and a usage made into the cut they call for, statics with no layer |
+ | a service another module, an app or a script calls, named for its role ([name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role)) | `application/core/chat/use-cases/reply-to-message.use-case.ts`, `controllers/user-chat-controller.ts` | `ReplyToMessageUseCase`, the workers' reply; `UserChatController`, a user's chats, their messages and Runs as their owner sees them |
+ | a module's events | `application/core/chat/infra/queues/chat.events.ts` | the events, each a `Schema.TaggedClass` of ids (`UserMessageCreated`, `MessageRetried`, `ChatInitialized`) |
+ | a module's queues, one per event | `application/core/chat/infra/queues/chat.queues.ts` | each a class on `MessageQueue.Class` over its event (`UserMessageCreatedQueue` on `user-message-created`, `MessageRetriedQueue` on `message-retried`, each 15 minutes' visibility; `ChatInitializedQueue` on `chat-initialized`, 2 minutes; 3 deliveries each), each the service of its send, which a service yields in its `make` and the api's root provides |
+@@ -355,7 +359,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
+ | the web's client, which calls the api under `/api` on the page's own origin; the api's route there, one value the client, Vite's proxy and the deploy's Router read | `apps/web/shared/api.generated.ts`, `apps/web/shared/api.client.ts`; `packages/ui/ui-api-route.ts` | `Api`, `ApiClient`; `apiRoute`, its `prefix`, the paths a router sends to the api, as a glob (`pattern`) and as a regular expression (`match`), and the `rewrite` that takes the prefix off |
+ | test fixture: sample values and the functions that build them, plain data with no `Effect` to run and no layer | `application/core/chat/__tests__/testing/chat.test-fixture.ts`; `packages/testing/clock.test-fixture.ts` | `chat`, `chatId`; `epoch` |
+ | test util: a function tests and test layers call (an assertion, a predicate, a builder of a value, a stream or an error, an effect on the e2e run's floci), building no layer and doubling no service | `application/core/chat/__tests__/testing/chat.test-util.ts`; `packages/aws/__tests__/testing/e2e/bucket.test-util.ts` | `holdCall`; `deleteBucket` |
+-| test fake: one service's stateful fake, returning its handle with its layer; a plain double is the `layerTest` static of its class | `application/core/chat/__tests__/testing/chat-assistant.test-fake.ts`; `packages/aws/queue/__tests__/testing/queue.test-fake.ts` | `recordChatAssistant()`; `recordMessages(…)` |
++| test fake: one service's stateful fake, returning its handle with its layer; a double that runs the work as it is, or holds the plain value a test hands it, is the `layerTest` static of its class | `application/core/chat/__tests__/testing/chat-assistant.test-fake.ts`; `packages/aws/queue/__tests__/testing/queue.test-fake.ts` | `recordChatAssistant()`; `recordMessages(…)` |
+ | test layer: a unit's real services over mocks and fakes, or a client on the e2e run's floci | `application/core/chat/__tests__/testing/chat.test-layer.ts`; `kernel/data/__tests__/testing/e2e/database.test-layer.ts` | `layerChatTest(…)`; `DatabaseClientTest` |
+ | test setup: an e2e run's vitest `globalSetup`, standing up what the run shares and providing its address | `runtime/__tests__/testing/e2e/e2e.test-setup.ts` | its default export |
+ 
+@@ -530,9 +534,8 @@ starts with its entry ([Add a module](#add-a-module)), which the model's imports
+    to `Api` in `apps/rest-api/api.http.ts`, in the first `.add(…)` when its every endpoint needs a
+    user, else in the second, with `.middleware(IdentityMiddleware)` on each endpoint that needs
+    one, since the middleware reaches only the groups added before it; its handlers in
+-   `apps/api/<module>/<module>.handler.ts`, with a mapper in `<module>.mapper.ts` only where the
+-   wire adds a field, which the handler
+-   pipes on what it returns, the handler added to `ApiRoutesLayer`; then `make api-snapshot`. Test
++   `apps/api/<module>/<module>.handler.ts`, a field the wire alone has added in that file, piped on
++   what the handler returns, the handler added to `ApiRoutesLayer`; then `make api-snapshot`. Test
+    only
+    what HTTP adds, on the api test layer; a new module's journey case goes in a file of its own on
+    `StandTest`. A browser feature calls it from `apps/web/features/<entity>/` through the web's
+@@ -594,7 +597,8 @@ Rule: [domain-lives-in-modules](../../.claude/rules/principles/modules.md#domain
+       (authentication, invoicing, storage)? → `generic/`, integrated behind a clear contract and
+       kept replaceable.
+    3. Otherwise, "necessary to deliver the service, but not the reason customers choose you" →
+-      `supporting/`, built simply, "good enough".
++      `supporting/`, for which the guide's "good enough" is no lighter form here
++      ([Aggregates and building blocks](#aggregates-and-building-blocks)).
+ 
+    Complexity and volatility are signals, not tests: heavy rules and frequent change often point
+    to core, CRUD and slow change to supporting. The sort "is not about 'important vs
+diff --git a/docs/knowledge/glossary.md b/docs/knowledge/glossary.md
+index ff421590..f54bc9dd 100644
+--- a/docs/knowledge/glossary.md
++++ b/docs/knowledge/glossary.md
+@@ -462,10 +462,10 @@ The condition a write carries is a *write guard* ([database.md](database.md#guar
+ _Avoid_: Fitness test, architecture test
+ 
+ **Util**:
+-A `<subject>.util.ts`: a model's (`<model>.util.ts`), its branded id and value schemas (`MessageId`,
+-`MessageText`, `Nanousd`), which imports no model, so two models' files reach each other's ids
+-without a cycle; or a pure step several units share that holds no business rule, beside them. A
+-refusal or a move is a rule of the domain, however short.
++A `<subject>.util.ts`: a model's (`<model>.util.ts`), its branded id, its pure text steps and the
++values several models read (`MessageId`, `MessageText`, `Nanousd`), which imports no model, so two
++models' files reach each other's ids without a cycle; or a pure step several units share that holds
++no business rule, beside them. A refusal or a move is a rule of the domain, however short.
+ _Avoid_: Helper, lib, common, shared
+ 
+ **Port**:
+@@ -483,10 +483,11 @@ as the assistant is a service of its own (`ChatAssistant`); the SQS layer of `pa
+ for a module's queues' classes (`infra/queues/`).
+ _Avoid_: Implementation, provider, store, DAO (a repository)
+ 
+-**Combining group**: A rule group whose statics apply policies and call factories, named in
+-business words for what it lets be made: over one record, given with the records read under it, it
+-answers the model a factory made or the refusal of a policy; over several records or values, the
+-value made of them (`ChatContextCutter`). It reads and writes nothing and has no layer
++**Combining group**: A rule group whose statics apply policies and call factories, named in business
++words for what it lets be made: over one record, given with the records read under it, or over
++several records or values, it answers the model a factory made or the refusal of a policy. A group
++over several records or values that calls no factory answers the value made of them
++(`ChatContextCutter`). Either reads and writes nothing and has no layer
+ ([act-that-refuses-is-one-static](../../.claude/rules/principles/business-rules.md#act-that-refuses-is-one-static)).
+ What reads and writes is a use case, or a service named for its role (see Service role). _Avoid_:
+ Manager, helper, application service, business logic, service layer
+@@ -645,7 +646,8 @@ The test implementation of a leaf in a `.test-fake.ts`, over a `Ref`, one per se
+ the whole promise of what it stands for, or also keeping the calls it takes; its names and what
+ it returns:
+ [layers-are-statics-of-their-service](../../.claude/rules/effect/layers.md#layers-are-statics-of-their-service).
+-A service's plain double is the `layerTest` static of its class (`DbTransaction.layerTest`).
++A service's double that runs the work as it is, or holds the plain value a test hands it, is the
++`layerTest` static of its class (`DbTransaction.layerTest`).
+ Fowler's *fake*, or his *spy* when it records.
+ _Avoid_: Memory layer, stub, in-memory repository, double (for one of these)
+ 
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index 20533241..368e8241 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -249,7 +249,9 @@ graph LR
+ - **Left in the generic core, for the redesign to keep or drop.** `FileRepository.selectMany` and
+   `FileEntity`'s metadata have no reader outside their own integration test; no test covers
+   `FileRepository`'s one throw, a stored object with no name (`Option.getOrThrowWith` in
+-  `kernel/data/file/file.repository.ts`), left open by PR #50.
++  `kernel/data/file/file.repository.ts`), left open by PR #50. Kept, its reads and its insert
++  take the form of `repository-question-is-a-where`, which `selectOne`, `selectMany`, `insert` and
++  `FileEntity` predate.
+ - **Status.** Paused: attachments removed, to be rethought. Its lab:
+   [docs/tickets/2026-11-16-1401_shared-files/](../tickets/2026-11-16-1401_shared-files/lab.md).
+ 
+@@ -789,6 +791,13 @@ compiled or run.
+   here. Left as a rare case. Way out: the message and its Run dated after the check of the
+   limits, the chat's own refusal still before it.
+ 
++- (2026-12-25) The glossary's two homes, a ticket of its own by the owner's word of 2026-12-24 (part
++  321 of the lab): a module's words move from [glossary.md](glossary.md) into a short `## Words`
++  section of its own `CLAUDE.md`, two of them new files, and the glossary keeps the words of how
++  the code is built. The audit of the words goes with it, and so does reading together the two
++  rules on a word, `domain-lives-in-modules` (a module has its own words) and the one that asks one
++  word a concept across the codebase.
++
+ ### From `context-window`
+ 
+ - (2026-11-26) A chat that passes the model's window fails its Run as any other failure, and its
+@@ -1096,11 +1105,10 @@ The `research/` paths below are in `docs/tickets/2026-12-16-1949_rules-cleanup/`
+ - `review-brief` cites the owner's private style file and Russian literals (the design audit of
+   2026-11-19, not verified; its step 4 still names `communication-style.md`) — moved from the
+   roadmap in L6.1 — open
+-- The test-file layout the root `CLAUDE.md` states, one `<flow>` per operation and a `describe`
+-  per method, against the code: 18 test files outside `application/` hold their cases under one
+-  `describe`, 5 in chat's tests keep cases at file level, most over several methods, and 33 in
+-  `application/` have no `<flow>` (counted by `ddd-structure`, not recounted) — moved from the
+-  roadmap in L6.1 — open
++- The test-file layout the root `CLAUDE.md` states, a `describe` per method, against the code: 18
++  test files outside `application/` hold their cases under one `describe` and 5 in chat's tests
++  keep cases at file level, most over several methods (counted by `ddd-structure`, not recounted) —
++  moved from the roadmap in L6.1 — open
+ - The glossary has no entry for a user's active-Runs limit (`USER_ACTIVE_RUNS_LIMIT`) — moved
+   from the roadmap (`spend-limits`) in L6.1 — open
+ - Ask the owner whether to run the toolkit's replays for this lab's rule edits, naming their cost,
+diff --git a/docs/knowledge/testing.md b/docs/knowledge/testing.md
+index e58b7369..ff32c3ea 100644
+--- a/docs/knowledge/testing.md
++++ b/docs/knowledge/testing.md
+@@ -108,11 +108,11 @@ each kind: [architecture.md › Where things live](architecture.md#where-things-
+ folders:
+ [test-support-lives-with-its-users](../../.claude/rules/tests/doubles.md#test-support-lives-with-its-users).
+ 
+-A new module's first service test needs two pieces. A service's plain double is the `layerTest`
+-static of its class, not a file of support. The module's services run under its composed test
+-layer, `layer<Module>Test(mocks, leaves)`: each service by its `layerNoDeps`, over a Mock per
+-repository and a double per leaf, a leaf a case leaves out dying on its first call; the chat
+-module's is the one to copy.
++A new module's first service test needs two pieces. A service's double that runs the work as it is,
++or holds the plain value a test hands it, is the `layerTest` static of its class, not a file of
++support. The module's services run under its composed test layer, `layer<Module>Test(mocks, leaves)`:
++each service by its `layerNoDeps`, over a Mock per repository and a double per leaf, a leaf a case
++leaves out dying on its first call; the chat module's is the one to copy.
+ 
+ ## Data
+ 

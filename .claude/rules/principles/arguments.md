@@ -32,8 +32,9 @@ paths:
     unit's filter is, with the method in place of `Where` (`OrderCreate`).
   - Each such type is declared in the file of the unit that takes it, never in the model's file.
   - A caller writes the filter as a literal of the fields it filters by, never as a whole record
-    passed in. An update and a delete take the record itself, no filter: each reads the record's
-    key off it.
+    passed in, nor as the filter it was itself given, which may be one (`orders.getOne(where)` →
+    `orders.getOne({ customerId: where.customerId, id: where.id })`). An update and a delete take
+    the record itself, no filter: each reads the record's key off it.
 - **Applicability:** the methods of those units.
   - A question over every user's records (a total across the whole system) has no record key: its
     filter requires the bound that narrows it (a lower time) in the key's place, so it still
@@ -41,8 +42,8 @@ paths:
   - A filter of a unit that faces an actor is picked from the model, never from the repository's
     filter.
   - A shape a domain function makes or takes is a domain value: declared in its model's file where
-    two or more groups make it, or a group and an adapter share it (`OrderFields`, built by
-    `OrderFactory` and `OrderReorder`, in the order's model file), else in the file of the group
+    two or more groups make it, or a group and an adapter share it (`OrderTotals`, built by
+    `OrderPrice` and `OrderDiscount`, in the order's model file), else in the file of the group
     it serves, from which any other reader imports it.
   - What a repository's where must hold beyond its derivation and its name (a record key or a
     bound), how an omitted narrowing is spelled, and how a filter crosses to storage, are outside

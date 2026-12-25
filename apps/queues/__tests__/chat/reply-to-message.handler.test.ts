@@ -23,7 +23,7 @@ const reply = ReplyToMessageHandler.handle(
 )
 
 /** The reply use case answering every reply with `answer`. */
-const replyingWith = (
+const layerReplyToMessageUseCaseTest = (
   answer: Effect.Effect<void, LlmError | MessageNotFoundError | RunNotFoundError | RunStartedError>,
 ) => Layer.mock(ReplyToMessageUseCase, { reply: () => answer })
 
@@ -86,7 +86,7 @@ describe('ReplyToMessageHandler.handle', () => {
         ],
       )
       assert.strictEqual(logs[0]?.error, error)
-    }).pipe(Effect.provide([replyingWith(Effect.fail(error)), logger]))
+    }).pipe(Effect.provide([layerReplyToMessageUseCaseTest(Effect.fail(error)), logger]))
   })
 
   it.effect('dies on a defect, logging nothing', () => {
@@ -96,10 +96,12 @@ describe('ReplyToMessageHandler.handle', () => {
 
       assert.isTrue(Exit.hasDies(exit))
       assert.deepStrictEqual(logs, [])
-    }).pipe(Effect.provide([replyingWith(Effect.die('no run was updated')), logger]))
+    }).pipe(
+      Effect.provide([layerReplyToMessageUseCaseTest(Effect.die('no run was updated')), logger]),
+    )
   })
 
-  it.effect('interrupted while it replies warns once, with the interrupt', () => {
+  it.effect('interrupted while it replies warns once', () => {
     const held = holdCall()
     const { logs, layer: logger } = recordLogs()
     return Effect.gen(function* () {
@@ -111,6 +113,11 @@ describe('ReplyToMessageHandler.handle', () => {
         Arr.map(logs, (line) => Struct.pick(line, ['level', 'message'])),
         [{ level: 'Warn', message: 'reply interrupted' }],
       )
-    }).pipe(Effect.provide([replyingWith(held.hold.pipe(Effect.andThen(Effect.never))), logger]))
+    }).pipe(
+      Effect.provide([
+        layerReplyToMessageUseCaseTest(held.hold.pipe(Effect.andThen(Effect.never))),
+        logger,
+      ]),
+    )
   })
 })

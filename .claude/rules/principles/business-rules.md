@@ -19,11 +19,12 @@ paths:
   included), typed over the fields it reads (a pick of them, or the union, or its variant, it acts
   on), never the model's class where one of those serves, and built from small pieces of one
   condition or one step each. A choice between outcomes hands back, with each outcome its caller
-  stores, the next value to write. A rule sits in a group named for its kind or its act, which the
-  model never imports, however few its callers: a piece other code calls is exported from the
-  group, a piece only the group calls is an unexported function beside it. The unit that writes
-  reads what the rule needs, calls it and writes; the repository and the model hold no rule, and no
-  rule group reads or writes.
+  stores, the next value to write. A rule sits in a group, however few its callers, named for its
+  kind or by a business noun that says what it does (`OrderAdmission`), never by its use case's verb
+  (`OrderPlace`; the noun `OrderReturn` stays) nor with `Aggregate` or `Service`, and the model
+  never imports it: a piece other code calls is exported from the group, a piece only the group
+  calls is an unexported function beside it. The unit that writes reads what the rule needs, calls
+  it and writes; the repository and the model hold no rule, and no rule group reads or writes.
 - **Applicability:** the domain's decisions. Storage's own constraints (a column type, a check, a
   unique index), formatting and wiring are no business rules. A stored lifecycle field is a
   status, never a state. Where a group's file sits is outside this rule.
@@ -55,20 +56,21 @@ paths:
   group is a rule group that applies policies and calls factories: for one act on one record,
   given with the records read under it, or over several records or values it is given, calling
   other such groups too.
-- **Requirement:** an act that can refuse is one static of a combining group, which runs the act's
-  policies and answers the model a factory made, or the refusal (a use case that calls the check,
-  then the build → one call, answering the new order or the refusal). Each check sits in a policy,
-  and the value it lets be made in a factory, which refuses nothing. Where a policy can refuse an
-  act, its value reaches a write only through that act.
+- **Requirement:** an act that can refuse is the one static of a combining group of its own, which
+  runs the act's policies and answers the model a factory made, or the refusal (a use case that
+  calls the check, then the build → one call, answering the new order or the refusal). Each check
+  sits in a policy, and the value it lets be made in a factory, which refuses nothing. Where a
+  policy can refuse an act, its value reaches a write only through that act.
 - **Applicability:** a module's domain; elsewhere (a script, a shared part) the unit that reads runs
   the checks itself.
-  - A check that lets no value be made (a quota) is called by the service that reads for it.
+  - A quota (a count or a sum of other records against a limit) is no check of the act, though a
+    record is made after it: the act takes neither the total nor the limit.
   - A check whose value is made from some of a union's variants alone is a predicate of the policy
     that names them and narrows to them, so the factory takes no other (`ensureReorderable(order)`
     → `isReorderable(order)`, true of a shipped order, then a factory over a shipped order); the
     act refuses any other record, an absent one included.
-  - An act no policy refuses, whose making decides a rule (a status set or moved), is the factory's
-    static, called by the use case.
+  - An act no policy refuses, whose making sets or moves a status, is the factory's static, called
+    by the use case.
 - **Purpose:** a caller has one call to make and cannot forget the check beside it, each check and
   each making is tested alone, and where the factory takes only the variant the policy names, a
   check left out fails to compile.
@@ -82,11 +84,11 @@ paths:
   before a write.
 - **Requirement:** each move is one pure function that takes the record as the variant it leaves,
   or as the union of the variants whose moves share one target
-  (`cancel(open: PlacedOrder | PackedOrder): CancelledOrder`), and returns the variant it reaches,
-  so a move from a status the set does not allow fails to compile. The write that stores it takes
-  the move's result and sets nothing beside it but the times its model stamps. Before a move, the
-  record is narrowed to the variants the move takes, and any other is answered with a typed failure
-  named for what refuses (`OrderShippedError`).
+  (`moveToCancelled(open: PlacedOrder | PackedOrder): CancelledOrder`), and returns the variant it
+  reaches, so a move from a status the set does not allow fails to compile. The write that stores
+  it takes the move's result and sets nothing beside it but the times its model stamps. Before a
+  move, the record is narrowed to the variants the move takes, and any other is answered with a
+  typed failure named for what refuses (`OrderShippedError`).
 - **Applicability:** a status field with a closed set of moves; other decisions are plain business
   rules. A record whose fields do not differ by status, and so is no union, keeps its status as a
   field, and its move is a pure function that checks the status it leaves against the closed set

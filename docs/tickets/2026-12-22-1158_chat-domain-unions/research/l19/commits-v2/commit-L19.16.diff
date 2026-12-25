@@ -1,0 +1,186 @@
+diff --git a/application/core/chat/__tests__/testing/chat-repository.test-fake.ts b/application/core/chat/__tests__/testing/chat-repository.test-fake.ts
+index 7cbff6ea..47f50f25 100644
+--- a/application/core/chat/__tests__/testing/chat-repository.test-fake.ts
++++ b/application/core/chat/__tests__/testing/chat-repository.test-fake.ts
+@@ -73,7 +73,7 @@ export function recordChatWrites(
+     given: Chat | ReadonlyArray<Chat>,
+     where?: ChatUpdateWhere,
+   ): Effect.Effect<Chat | ReadonlyArray<Chat>> {
+-    return 'id' in given
++    return Predicate.hasProperty(given, 'id')
+       ? updateOne(given, where)
+       : Effect.forEach(given, (chat) => updateOne(chat, where))
+   }
+@@ -184,7 +184,7 @@ export function recordRunWrites({
+     given: ReadonlyArray<Run> | Run,
+     where?: RunUpdateWhere,
+   ): Effect.Effect<ReadonlyArray<Run> | Run> {
+-    return 'id' in given
++    return Predicate.hasProperty(given, 'id')
+       ? updateOne(given, where)
+       : Effect.forEach(given, (run) => updateOne(run, where))
+   }
+diff --git a/application/core/chat/infra/adapters/chat-assistant.llm.ts b/application/core/chat/infra/adapters/chat-assistant.llm.ts
+index 85de2a7d..ab49832c 100644
+--- a/application/core/chat/infra/adapters/chat-assistant.llm.ts
++++ b/application/core/chat/infra/adapters/chat-assistant.llm.ts
+@@ -26,24 +26,30 @@ export type ChatAssistantPurpose = 'reply' | 'summary' | 'title'
+ /** What the chat's assistant tells a language model: each output's system prompt and its messages. */
+ class ChatAssistantPrompt {
+   /** Fixed for every request: a date or user data here would break the cached prefix. */
+-  static readonly reply = [
+-    'You are the assistant of a chat app. Answer the last user message, using the whole conversation as context.',
+-    'Reply in the language of the last user message.',
+-    'Be accurate and direct. When you do not know something or cannot help, say so plainly instead of guessing.',
+-  ].join('\n')
+-
+-  static readonly summary = [
+-    'You summarise the earlier part of a conversation between a user and the assistant of a chat app. The assistant keeps answering from your summary once those messages are no longer shown to it, so keep what a later answer may need.',
+-    'Write the summary under these headings, in this order, leaving out a heading with nothing under it:',
+-    'User: who the user is and what they want from this conversation.',
+-    "Standing instructions: what the user asked the assistant to do or to avoid from now on, such as a format, a length, a language or a tone, each in the user's own words.",
+-    'Facts and decisions: names, numbers, dates and choices. Where the user corrected a value, the latest one, with the value it replaced.',
+-    'Open: questions not yet answered, requests not yet done, and what the assistant offered or promised.',
+-    "Assistant's voice: the language it answers in, how it addresses the user, such as a formal or an informal form of address, and how it speaks of itself, its grammatical gender included.",
+-    'So far: what was asked and answered, in order, in a few sentences each. Keep a detail of a long answer only when a later question may need it.',
+-    'A summary that opens the conversation is its earlier part: carry over what it holds, unless a later message changes it.',
+-    'Write in the language of the conversation, addressing no one, in at most 600 words.',
+-  ].join('\n')
++  static readonly reply = Arr.join(
++    [
++      'You are the assistant of a chat app. Answer the last user message, using the whole conversation as context.',
++      'Reply in the language of the last user message.',
++      'Be accurate and direct. When you do not know something or cannot help, say so plainly instead of guessing.',
++    ],
++    '\n',
++  )
++
++  static readonly summary = Arr.join(
++    [
++      'You summarise the earlier part of a conversation between a user and the assistant of a chat app. The assistant keeps answering from your summary once those messages are no longer shown to it, so keep what a later answer may need.',
++      'Write the summary under these headings, in this order, leaving out a heading with nothing under it:',
++      'User: who the user is and what they want from this conversation.',
++      "Standing instructions: what the user asked the assistant to do or to avoid from now on, such as a format, a length, a language or a tone, each in the user's own words.",
++      'Facts and decisions: names, numbers, dates and choices. Where the user corrected a value, the latest one, with the value it replaced.',
++      'Open: questions not yet answered, requests not yet done, and what the assistant offered or promised.',
++      "Assistant's voice: the language it answers in, how it addresses the user, such as a formal or an informal form of address, and how it speaks of itself, its grammatical gender included.",
++      'So far: what was asked and answered, in order, in a few sentences each. Keep a detail of a long answer only when a later question may need it.',
++      'A summary that opens the conversation is its earlier part: carry over what it holds, unless a later message changes it.',
++      'Write in the language of the conversation, addressing no one, in at most 600 words.',
++    ],
++    '\n',
++  )
+ 
+   static readonly title = `Write a title of at most ${maxTitleLength} characters, in the language of the next message, for a chat that opens with it.`
+ 
+@@ -59,16 +65,19 @@ class ChatAssistantPrompt {
+   static readonly buildSummaryRequest = (messages: ReadonlyArray<ContextMessage>) =>
+     ChatAssistantPrompt.buildMessage({
+       author: 'user',
+-      text: [
+-        '<conversation>',
+-        ...Arr.map(
+-          messages,
+-          ({ author, text }) => `<message author="${author}">\n${text}\n</message>`,
+-        ),
+-        '</conversation>',
+-        '',
+-        'Summarise the conversation above.',
+-      ].join('\n'),
++      text: Arr.join(
++        [
++          '<conversation>',
++          ...Arr.map(
++            messages,
++            ({ author, text }) => `<message author="${author}">\n${text}\n</message>`,
++          ),
++          '</conversation>',
++          '',
++          'Summarise the conversation above.',
++        ],
++        '\n',
++      ),
+     })
+ }
+ 
+diff --git a/application/core/chat/infra/data/chat.repository.ts b/application/core/chat/infra/data/chat.repository.ts
+index 0f891af6..312dcb47 100644
+--- a/application/core/chat/infra/data/chat.repository.ts
++++ b/application/core/chat/infra/data/chat.repository.ts
+@@ -1,4 +1,4 @@
+-import { Array as Arr, Context, Effect, Layer, Struct, type Types } from 'effect'
++import { Array as Arr, Context, Effect, Layer, Predicate, Struct, type Types } from 'effect'
+ 
+ import {
+   chats,
+@@ -96,7 +96,7 @@ export class ChatRepository extends Context.Service<
+       given: Chat | ReadonlyArray<Chat>,
+       where?: ChatUpdateWhere,
+     ) {
+-      if ('id' in given) return yield* updateOne(given, where)
++      if (Predicate.hasProperty(given, 'id')) return yield* updateOne(given, where)
+       return yield* Effect.forEach(given, (chat) => updateOne(chat, where))
+     })
+ 
+diff --git a/application/core/chat/infra/data/run.repository.ts b/application/core/chat/infra/data/run.repository.ts
+index 9cb064d5..83df4f9e 100644
+--- a/application/core/chat/infra/data/run.repository.ts
++++ b/application/core/chat/infra/data/run.repository.ts
+@@ -1,6 +1,6 @@
+ import { count } from 'drizzle-orm'
+ 
+-import { Array as Arr, Context, Effect, Layer, Option, Struct, type Types } from 'effect'
++import { Array as Arr, Context, Effect, Layer, Option, Predicate, Struct, type Types } from 'effect'
+ 
+ import { DatabaseClient, runs, Where, type WhereValue } from '@app-template/kernel/data'
+ import { DbFilter, DbQuery } from '@app-template/packages/db'
+@@ -80,7 +80,7 @@ export class RunRepository extends Context.Service<
+       given: ReadonlyArray<T> | T,
+       where?: RunUpdateWhere,
+     ) {
+-      if ('id' in given) return yield* updateOne(given, where)
++      if (Predicate.hasProperty(given, 'id')) return yield* updateOne(given, where)
+       return yield* Effect.forEach(given, (run) => updateOne(run, where))
+     })
+ 
+diff --git a/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts b/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts
+index d30aa19a..ae6682b8 100644
+--- a/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts
++++ b/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts
+@@ -1,5 +1,5 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Array as Arr, Effect, Exit, Layer, Ref, Result } from 'effect'
++import { Array as Arr, Effect, Exit, Layer, Predicate, Ref, Result } from 'effect'
+ 
+ import { DbTransaction } from '@app-template/packages/db'
+ import { epoch, isUuidV7 } from '@app-template/packages/testing'
+@@ -33,7 +33,9 @@ function recordLlmPriceWrites(stored: ReadonlyArray<LlmPrice>) {
+   function update(
+     given: LlmPrice | ReadonlyArray<LlmPrice>,
+   ): Effect.Effect<LlmPrice | ReadonlyArray<LlmPrice>> {
+-    return 'id' in given ? updateOne(given) : Effect.forEach(given, (price) => updateOne(price))
++    return Predicate.hasProperty(given, 'id')
++      ? updateOne(given)
++      : Effect.forEach(given, (price) => updateOne(price))
+   }
+ 
+   return {
+diff --git a/application/supporting/usage/infra/data/llm-price.repository.ts b/application/supporting/usage/infra/data/llm-price.repository.ts
+index bc4dbf18..2d61b64c 100644
+--- a/application/supporting/usage/infra/data/llm-price.repository.ts
++++ b/application/supporting/usage/infra/data/llm-price.repository.ts
+@@ -1,4 +1,4 @@
+-import { Array as Arr, Context, Effect, Layer, Struct, type Types } from 'effect'
++import { Array as Arr, Context, Effect, Layer, Predicate, Struct, type Types } from 'effect'
+ 
+ import { DatabaseClient, llmPrices, Where } from '@app-template/kernel/data'
+ import { DbFilter, DbQuery } from '@app-template/packages/db'
+@@ -58,7 +58,7 @@ export class LlmPriceRepository extends Context.Service<
+     const updateGiven = Effect.fn('LlmPriceRepository.update')(function* (
+       given: LlmPrice | ReadonlyArray<LlmPrice>,
+     ) {
+-      if ('id' in given) return yield* updateOne(given)
++      if (Predicate.hasProperty(given, 'id')) return yield* updateOne(given)
+       return yield* Effect.forEach(given, (price) => updateOne(price))
+     })
+ 

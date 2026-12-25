@@ -62,7 +62,6 @@ paths:
     copy let through, or the copy's own of a value the library would take.
   - A storage constraint that backs a model's rule is no copy, and no test compares it with the
     model's rule; what the storage must declare is outside this rule.
-  - A narrower list a lower layer keeps as its own check (the columns a write may set) is no copy.
   - A variant built for another host from other inputs is no copy.
   - Each flow may write its own recovery over the record it stored (a refused send that fails
     it), the move the recovery applies defined once.

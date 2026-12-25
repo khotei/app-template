@@ -56,9 +56,9 @@ paths:
   (`static readonly blank = this.build('')`); for an instance member, whose `this` is the
   instance; nor for a static a base class declares to act on whichever subclass it is called on.
 - **Purpose:** a static written as a method, a `function` or a generator loses `this` once it is
-  held as a value (`const { ship } = OrderFactory`) and fails at the call; only an arrow keeps
-  it. Naming the class works in every form, so neither the writer nor the reviewer has to know
-  which form a static has, and any static may be held as a value.
+  held as a value (`const { moveToShipped } = OrderFactory`) and fails at the call; only an arrow
+  keeps it. Naming the class works in every form, so neither the writer nor the reviewer has to
+  know which form a static has, and any static may be held as a value.
 - **Tier:** strict: a static written as a method, a `function` or a generator never names `this`
   (held as a value, it fails at the call and the compiler accepts it); form: a static arrow that
   names `this`, which keeps `this` bound to the class.
@@ -79,10 +79,10 @@ paths:
 
 ### generic-carries-the-variant
 - **Subject:** a function whose answer's type depends on which variant of a union its argument is
-  (a read whose where names a status, an insert of one variant's fields).
+  (a read whose where names a status, an insert of one variant).
 - **Requirement:** it carries that variant by a type parameter bound by the union
-  (`insert<F extends OrderFields>(fields: F): F & Pick<Order, 'id'>`), never by an
-  overload per variant or by a wide answer the caller narrows.
+  (`insert<O extends OrderInsert>(order: O): O`), never by an overload per variant or by a wide
+  answer the caller narrows.
 - **Applicability:** TypeScript 7. A function whose answer's type is one whatever variant it is
   given, or none of whose callers names a variant, takes the union itself.
 - **Purpose:** the caller gets the variant it passed with no cast and no check of its own, and a

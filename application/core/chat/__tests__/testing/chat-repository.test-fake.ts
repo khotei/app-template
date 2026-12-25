@@ -73,7 +73,7 @@ export function recordChatWrites(
     given: Chat | ReadonlyArray<Chat>,
     where?: ChatUpdateWhere,
   ): Effect.Effect<Chat | ReadonlyArray<Chat>> {
-    return 'id' in given
+    return Predicate.hasProperty(given, 'id')
       ? updateOne(given, where)
       : Effect.forEach(given, (chat) => updateOne(chat, where))
   }
@@ -184,7 +184,7 @@ export function recordRunWrites({
     given: ReadonlyArray<Run> | Run,
     where?: RunUpdateWhere,
   ): Effect.Effect<ReadonlyArray<Run> | Run> {
-    return 'id' in given
+    return Predicate.hasProperty(given, 'id')
       ? updateOne(given, where)
       : Effect.forEach(given, (run) => updateOne(run, where))
   }
