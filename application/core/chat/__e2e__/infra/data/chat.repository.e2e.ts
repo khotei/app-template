@@ -24,7 +24,7 @@ const RepositoriesTest = Layer.mergeAll(
   RunRepository.layer,
 ).pipe(Layer.provideMerge(DatabaseClientTest))
 
-const userCreatedAt = DateTime.toDateUtc(DateTime.makeUnsafe(0))
+const userCreatedAt = DateTime.toDateUtc(epoch)
 
 const ada = UserId.make('0192d4e0-7b3a-7c00-8000-000000000010')
 const bob = UserId.make('0192d4e0-7b3a-7c00-8000-000000000011')
