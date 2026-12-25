@@ -1,0 +1,36 @@
+.chat-row,
+.chat-row form {
+  align-items: center;
+  display: flex;
+  flex: 1;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.chat-row__title,
+.chat-row input {
+  flex: 1;
+  font: inherit;
+  font-weight: 600;
+  min-width: 0;
+}
+
+.chat-row button {
+  background: white;
+  border: 1px solid #1d4ed8;
+  border-radius: 0.25rem;
+  color: #1d4ed8;
+  font: inherit;
+  padding: 0.25rem 0.75rem;
+}
+
+/* Keeps Save off the place of Rename and Delete, or a double click on Save deletes the chat. */
+.chat-row form {
+  padding-right: 11rem;
+}
+
+/* The title leads, Rename supports it, and Delete stays quiet: it is there when looked for. */
+.chat-row button[data-quiet] {
+  border-color: transparent;
+  color: #4b5563;
+}

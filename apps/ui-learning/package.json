@@ -1,0 +1,25 @@
+{
+  "name": "@app-template/ui-learning",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#ui-learning/*": "./*.ts",
+    "#testing/l01-loop/*": "./l01-loop/__tests__/testing/*.ts",
+    "#testing/l02-command/*": "./l02-command/__tests__/testing/*.ts",
+    "#testing/l03-children/*": "./l03-children/__tests__/testing/*.ts",
+    "#testing/l04-view-functions/*": "./l04-view-functions/__tests__/testing/*.ts",
+    "#testing/l05-slots/*": "./l05-slots/__tests__/testing/*.ts",
+    "#testing/l06-headless/*": "./l06-headless/__tests__/testing/*.ts"
+  },
+  "scripts": {
+    "dev": "bun --bun vite ${PAGE_PORT:+--port $PAGE_PORT --strictPort}"
+  },
+  "dependencies": {
+    "effect": "catalog:effect"
+  },
+  "devDependencies": {
+    "@effect/ui-devtools": "catalog:effect",
+    "@effect/vitest": "catalog:effect",
+    "vite": "catalog:tools"
+  }
+}

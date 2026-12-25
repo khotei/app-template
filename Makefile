@@ -3,7 +3,7 @@
 .DEFAULT_GOAL := help
 
 .PHONY: help setup reset worktree worktree-remove app-start app-deploy api-dev workers-dev llm-prices \
-  web-dev check doc-lint sh-lint link-check review-rules lint fmt \
+  web-dev ui-learning-dev check doc-lint sh-lint link-check review-rules lint fmt \
   typecheck test test-unit test-e2e outdated vendor-effect vendor-drizzle vendor-alchemy \
   migration migration-check api-snapshot api-client-check
 
@@ -126,6 +126,11 @@ workers-dev: ## Run the workers as a process by hand, on the settings make app-s
 
 web-dev: ## Run the web's Vite by hand on the port past the tree's base, /api to the api's process
 	cd apps/web && bun run dev
+
+# The page and the devtools' server listen on the base's port plus 4 and plus 5; without a PORT_BASE
+# in .env, on Vite's and the devtools' own defaults.
+ui-learning-dev: ## Run the Vite of the effect/ui lessons, /<folder> a lesson and /__workbench/ their cases, on the tree's port base + 4
+	cd apps/ui-learning && $(if $(TREE_PORT_BASE),PAGE_PORT=$$(( $(TREE_PORT_BASE) + 4 )) DEVTOOLS_PORT=$$(( $(TREE_PORT_BASE) + 5 )) )bun run dev
 
 check: api-client-check lint typecheck link-check migration-check sh-lint doc-lint test ## Run every gate, the cheapest first
 

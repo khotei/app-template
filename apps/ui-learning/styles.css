@@ -1,0 +1,23 @@
+@import './l01-loop/ask-box.css';
+@import './l02-command/ask-panel.css';
+@import './l03-children/chat-list.css';
+@import './l03-children/chat-row.css';
+@import './l04-view-functions/draft-preview.css';
+@import './l05-slots/chat-pins.css';
+@import './l06-headless/reply-card.css';
+
+/* What the pieces share, from the fourth lesson on. */
+:root {
+  --color-accent: #1d4ed8;
+  --color-accent-quiet: #dbeafe;
+  --color-line: #d1d5db;
+  --color-muted: #4b5563;
+  --color-page: white;
+  --color-quiet: #f3f4f6;
+  --radius: 0.5rem;
+}
+
+body {
+  font-family: system-ui, sans-serif;
+  margin: 2rem;
+}

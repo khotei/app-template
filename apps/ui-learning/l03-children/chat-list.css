@@ -1,0 +1,28 @@
+.chat-list {
+  max-width: 32rem;
+}
+
+.chat-list ul {
+  list-style: none;
+  padding: 0;
+}
+
+.chat-list li {
+  border-bottom: 1px solid #e5e7eb;
+  min-height: 2rem;
+  overflow-wrap: anywhere;
+  padding: 0.5rem 0;
+}
+
+.chat-list__broken {
+  color: #b91c1c;
+}
+
+.chat-list > button {
+  background: none;
+  border: 0;
+  color: #4b5563;
+  font: inherit;
+  padding: 0;
+  text-decoration: underline;
+}
