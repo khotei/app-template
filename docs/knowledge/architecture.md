@@ -326,7 +326,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | the app's queues and their handlers | `apps/queues/queues.ts` | `AppQueues = Queues.make(<Queue>, …).handle(…).provide(…)`, every module's queues, each read through its `/queues` entry, which the stack creates the queues, `QUEUE_URLS` and the workers' Lambdas from (`AppQueues.queues`) and the api sends to; `.handle(<Queue>, <handler>)` per queue and `.provide(…)` of the services they read, each by its `layer` ([unit-closes-over-its-own-dependencies](../../.claude/rules/principles/services.md#unit-closes-over-its-own-dependencies)), each queue handled once by tsc; the workers run each pair, a poll or a Lambda per queue |
 | service over a client, the module's one assistant, a method per output it asks a language model for (a reply, a summary, a title), holding a language model per output with its request settings and its prompts in a class of statics, with its `static layer` and no port in front | `application/core/chat/infra/adapters/chat-assistant.llm.ts` | `ChatAssistant` with `ChatAssistantPrompt`, its reply returning the domain's message text and Run usage; each method piping the kernel's `LlmCall.ask` and failing with its `LlmError` ([ai.md](ai.md)) |
 | service over a client of an outside page, with the page's parse as a pure static beside it, its `static layer` leaving the `HttpClient` to the host | `application/supporting/usage/infra/adapters/llm-price-page.client.ts` | `LlmPricePageClient.read()`, the prices Anthropic's pricing page lists, `LlmPricePage.decode(markdown)`, a `Result` failed on a cell or a model it cannot read, of which the client dies |
-| tables, relations: a table with the values its checks declare and, where a read nests its row, its `<Name>Columns` ([database.md](database.md)) ([invariant-held-by-the-database](../../.claude/rules/data/tables.md#invariant-held-by-the-database)) | `kernel/data/chat/run.table.ts`; `kernel/data/relations.ts` | `runs`, `RunColumns`, `relations` |
+| tables, relations: a table with the values its checks declare and its `<Name>Columns`, where a repository types a read's row by it ([database.md](database.md)) ([invariant-held-by-the-database](../../.claude/rules/data/tables.md#invariant-held-by-the-database)) | `kernel/data/chat/run.table.ts`; `kernel/data/relations.ts` | `runs`, `RunColumns`, `relations` |
 | repository, in the module that writes the table; the bucket's, with its entity, in the kernel | `application/generic/user/infra/data/user.repository.ts`; `application/supporting/usage/infra/data/llm-usage.repository.ts`; `application/core/chat/infra/data/chat.repository.ts`; `kernel/data/file/file.repository.ts` | `UserRepository` over `DatabaseClient`; `ChatRepository`; `FileRepository` over `S3Bucket` |
 | database client and migrations | `kernel/data/database.client.ts`, `kernel/data/data-migrations.ts` | `DatabaseClient`, over the `PgClient` in the context ([database.md](database.md)), with the client's layer for each host: `layerClientFromUrl(url)`, a process's pool for its life, and `layerClientFromAurora(aurora)`, a Lambda's `PgClient` and `SqlClient` over Alchemy's `RDS.Connect` to the cluster the effect declares, on the database its static `databaseName` names, checking the certificate as its static `ssl` decides, a pool per invocation |
 | database tools any app could use | `packages/db/` | `DbTransaction`, with its doubles `DbTransaction.layerTest` and `layerTestAround(…)`, `DbClient` (the client's factory), `DbColumn` (the shared columns), `DbFilter`, `DbQuery` (a query's failure as its `SqlError`) |
@@ -382,11 +382,12 @@ reads by binding ([aws.md › The local stand-in](aws.md#the-local-stand-in)):
 `runtime/templates/` holds the resources' templates, each a kind of resource named `<Tech><Kind>`
 (`AuroraDatabase`), and `runtime/resources/` their instances, each named for its role in the app
 (`Database`). `runtime/common/` holds what the rest of `runtime/` shares: `EffectClass`, the
-templates' base, and `CurrentStage.pick`, the row of a table by the stage's kind. There too sits
-what the stack does for the apps it runs as processes: `AppProcess.buildCommand`, the command of
-each, its inspector on the app's own port, and `AppEnvResource`, whose statics are the env file's
-resource (`File`, `provider`), the ports (`buildPorts`) and the record the stack writes
-(`declare`), a whole value of `AppEnv.written`, which an app reads through `AppEnv.config`.
+templates' base, `CurrentStage.pick`, the row of a table by the stage's kind, and `projectName`,
+which names both stacks. There too sits what the stack does for the apps it runs as processes:
+`AppProcess.buildCommand`, the command of each, its inspector on the app's own port, and
+`AppEnvResource`, whose statics are the env file's resource (`File`, `provider`), the ports
+(`buildPorts`) and the record the stack writes (`declare`), a whole value of `AppEnv.written`,
+which an app reads through `AppEnv.config`.
 
 Which folder of `domain/` a file sits in:
 [files-sit-with-what-changes-with-them](../../.claude/rules/principles/modules.md#files-sit-with-what-changes-with-them).

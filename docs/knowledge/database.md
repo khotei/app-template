@@ -15,10 +15,10 @@ is reached only through Effect: every query is an `Effect`, never a promise.
 ## Schema and entity files
 
 The data layer, `kernel/data/<topic>/`, declares each table in `<name>.table.ts`, with its
-columns' schema `<Name>Columns` (`createSelectSchema(<table>)`) where a read nests the table's row.
-No table has an entity: the repositories speak their modules' models, chat's keeping the shape
-of a read's row in their own file; the bucket's entity is `kernel/data/file/file.entity.ts`. What
-each may import: [kernel/CLAUDE.md](../../kernel/CLAUDE.md), and for a module's `infra/data/`,
+columns' schema `<Name>Columns` (`createSelectSchema(<table>)`) where a repository types a read's
+row by it. No table has an entity: the repositories speak their modules' models, chat's keeping the
+shape of a read's row in their own file; the bucket's entity is `kernel/data/file/file.entity.ts`.
+What each may import: [kernel/CLAUDE.md](../../kernel/CLAUDE.md), and for a module's `infra/data/`,
 [application/CLAUDE.md](../../application/CLAUDE.md).
 The tables form a DAG, so a read's row nests a neighbour's `<Name>Columns`
 from the table file without a cycle: a chat's and a message's nest `RunColumns`. A Run nests
