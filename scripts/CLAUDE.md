@@ -28,10 +28,11 @@ one entry: a target maps its variables to flags and leaves an empty one out.
 - A prompt asks only where a flag is missing on a terminal: a flag's fallback prompt, or a confirm
   in the handler behind `--yes` that fails without a TTY. A bare `Prompt.run` answers its default
   without a TTY, and `--wizard` exits 0 without one.
-- A stage runs under its kind's commands alone (`StagePolicy.ensureKind`): `start-app` and
-  `reset` take a tree's stage, on floci, and `deploy-app` takes `prod` or a pull request's
-  `pr-<n>`, on AWS; each refuses the other's before Alchemy starts. `start-app` hands `drift` and
-  `dev` one `APP_MODE`, so the repair plans the shape the run deploys; a destroy runs no shape.
+- A stage runs under its kind's commands alone (`StagePolicy.ensureKind`): `start-app`,
+  `test-e2e` and `reset` take a tree's stage, on floci, and `deploy-app` takes `prod` or a pull
+  request's `pr-<n>`, on AWS; each refuses the other's before Alchemy starts. `start-app` hands
+  `drift` and `dev` one `APP_MODE`, so the repair plans the shape the run deploys; a destroy runs
+  no shape.
 - `deploy-app --yes` approves what a deploy asks: its plan, and a missing or outdated state
   store's bootstrap or upgrade; CI passes it, as Alchemy refuses to deploy without a terminal to
   ask, and a laptop leaves it out to keep that approval.

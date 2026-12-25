@@ -1,11 +1,12 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Effect, Runtime } from 'effect'
-import { Command } from 'effect/cli'
+import { CliError, Command } from 'effect/cli'
 
 import { ChildExitError } from '#scripts/scripts-program.service'
+import { StageKindError } from '#scripts/stage/stage.model'
 import { testE2e } from '#scripts/stage/test-e2e.command'
 import { alchemy } from '#testing/alchemy.test-util'
-import { layerDotEnvTest, layerStageCliTest } from '#testing/cli.test-layer'
+import { layerDotEnvTest, layerStageCliTest, NoDotEnvTest } from '#testing/cli.test-layer'
 import { recordSpawner } from '#testing/spawner.test-fake'
 
 const runCli = Command.runWith(testE2e, { version: '0.0.0' })
@@ -24,6 +25,21 @@ describe('test-e2e', () => {
         [...alchemy, 'drift', '--repair', '-c', 'runtime/app.e2e.stack.ts', stage],
         ['STAGE=app-template_main', 'bun', '--bun', 'vitest', 'run', '--project', 'e2e'],
       ])
+    }),
+  )
+
+  it.effect('refuses a stage of a deploy before it runs anything, naming make app-deploy', () =>
+    Effect.gen(function* () {
+      const spawner = yield* recordSpawner()
+
+      const error = yield* runCli(['-s', 'prod']).pipe(
+        Effect.provide(layerStageCliTest(spawner, NoDotEnvTest)),
+        Effect.flip,
+      )
+
+      assert.instanceOf(error, StageKindError)
+      assert.include(CliError.getUserMessage(error), 'make app-deploy')
+      assert.deepStrictEqual(yield* spawner.calls, [])
     }),
   )
 

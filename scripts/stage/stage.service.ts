@@ -49,10 +49,11 @@ export class StageService extends Context.Service<
      */
     readonly reset: (stage: string) => Effect.Effect<void, ProgramError | StageKindError>
     /**
-     * Repairs the stage's e2e stack, then runs the e2e tests on it, which deploy the stack
-     * themselves (their `globalSetup`), reading the stage from `STAGE`.
+     * Repairs a tree's stage's e2e stack, then runs the e2e tests on it, which deploy the stack
+     * themselves (their `globalSetup`), reading the stage from `STAGE`; refuses `prod` and
+     * `pr-<n>`.
      */
-    readonly testE2e: (stage: string) => Effect.Effect<void, ProgramError>
+    readonly testE2e: (stage: string) => Effect.Effect<void, ProgramError | StageKindError>
   }
 >()('@app-template/scripts/stage/StageService', {
   make: Effect.gen(function* () {
@@ -105,6 +106,7 @@ export class StageService extends Context.Service<
     })
 
     const testE2e = Effect.fn('StageService.testE2e')(function* (stage: string) {
+      yield* Effect.fromResult(StagePolicy.ensureKind(stage, 'dev'))
       yield* runAll(StageCommand.buildRepairE2e(stage))
       const env = yield* ConfigFields.encode(StageE2eEnv)({ STAGE: Option.some(stage) })
       yield* programs.run('bun', ['--bun', 'vitest', 'run', '--project', 'e2e'], { env })
