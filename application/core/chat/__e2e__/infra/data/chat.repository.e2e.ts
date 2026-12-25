@@ -9,6 +9,7 @@ import { DbTransaction } from '@app-template/packages/db'
 import { SchemaModel } from '@app-template/packages/schema'
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
+import { ChatFactory } from '#chat/domain/chat/chat-factory'
 import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
 import { ChatId } from '#chat/domain/chat/chat.util'
 import { MessageFactory } from '#chat/domain/message/message-factory'
@@ -43,9 +44,7 @@ const seedUsers = Effect.fnUntraced(function* (...ids: ReadonlyArray<UserId>) {
 /** A new untitled chat of `userId`, not stored. */
 const createChat = (userId: UserId) =>
   SchemaModel.generateMinted(Chat).pipe(
-    Effect.map(
-      (minted) => new Chat({ ...minted, context: Option.none(), title: Option.none(), userId }),
-    ),
+    Effect.map((minted) => ChatFactory.createChat({ userId }, minted)),
   )
 
 const storeChat = Effect.fnUntraced(function* (userId: UserId) {

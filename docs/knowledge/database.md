@@ -117,7 +117,7 @@ A repository takes the model itself: its caller makes it whole, its id and times
 
 ```ts
 const minted = yield* SchemaModel.generateMinted(Chat)
-const chat = yield* chats.insert(new Chat({ ...minted, userId }))
+const chat = yield* chats.insert(ChatFactory.createChat({ userId }, minted))
 yield* chats.insert([first, second]) // one statement
 const renamed = yield* chats.update(new Chat({ ...chat, title: Option.some(title) }))
 yield* runs.update(started, { status: ['queued'] }) // while its row is still queued
