@@ -1,0 +1,337 @@
+diff --git a/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts
+index 9086da5..a0e6c07 100644
+--- a/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts
+@@ -23,7 +23,7 @@ import {
+ } from '#chat/domain/message/message.model'
+ import { MessageId } from '#chat/domain/message/message.util'
+ import { RunFactory } from '#chat/domain/run/run-factory'
+-import { type ActiveRun, type FailedRun, QueuedRun } from '#chat/domain/run/run.model'
++import { type FailedRun, QueuedRun } from '#chat/domain/run/run.model'
+ import { RunId } from '#chat/domain/run/run.util'
+ import { MessageRepository } from '#chat/infra/data/message.repository'
+ import { RunRepository } from '#chat/infra/data/run.repository'
+@@ -318,52 +318,5 @@ describe('MessageRepository', () => {
+           )
+         }).pipe(Effect.provide(RepositoriesTest)),
+     )
+-
+-    it.effect.each<{
+-      readonly activate: (queued: QueuedRun) => ActiveRun
+-      readonly failedAt: ReadonlyArray<number>
+-      readonly name: string
+-    }>([
+-      {
+-        activate: (queued) => queued,
+-        failedAt: [1000],
+-        name: 'a queued one, its refused ask dated by a clock ahead',
+-      },
+-      {
+-        activate: (queued) => queued,
+-        failedAt: [-1000, 1000],
+-        name: 'a queued one, a rival retry refused while it waited',
+-      },
+-      {
+-        activate: (queued) => RunFactory.moveToStarted(queued),
+-        failedAt: [1000],
+-        name: 'one a dead worker left started',
+-      },
+-    ])(
+-      "reads a user's message with its active Run, not with a failed one dated later: $name",
+-      ({ activate, failedAt }) =>
+-        Effect.gen(function* () {
+-          const messages = yield* MessageRepository
+-          const runs = yield* RunRepository
+-          yield* seed
+-          const created = yield* createAsked(chatId, 'Hi')
+-          const asked = yield* messages.insert(created)
+-          const failed = yield* Effect.forEach(failedAt, (at) =>
+-            SchemaModel.generateMinted(QueuedRun).pipe(
+-              Effect.map((minted) => {
+-                const createdAt = DateTime.makeUnsafe(at)
+-                const queued = RunFactory.createFirstRun(asked, { ...minted, createdAt })
+-                return RunFactory.moveToFailed(queued, Cause.fail('529 overloaded'))
+-              }),
+-            ),
+-          )
+-          const active = activate(asked.run)
+-          yield* runs.insert([active, ...failed])
+-
+-          const read = yield* messages.getOne({ author: 'user', chatId, id: asked.id, userId })
+-
+-          assert.deepStrictEqual(read, new UserMessage({ ...asked, run: active }))
+-        }).pipe(Effect.provide(RepositoriesTest)),
+-    )
+   })
+ })
+diff --git a/application/core/chat/domain/chat/chat.model.ts b/application/core/chat/domain/chat/chat.model.ts
+index be66f4c..0ff8feb 100644
+--- a/application/core/chat/domain/chat/chat.model.ts
++++ b/application/core/chat/domain/chat/chat.model.ts
+@@ -38,10 +38,7 @@ export class Chat extends Model.Class<Chat>('Chat')({
+   context: Schema.OptionFromNullOr(ChatContext).pipe(Model.Sensitive),
+   createdAt: Model.DateTimeInsertFromDate,
+   id: Model.UuidV7Insert(ChatId),
+-  /**
+-   * The newest Run by its time, read with the chat and never written; none before its first ask. It
+-   * is not always the active one: a failed Run dated later hides it here, never on its message.
+-   */
++  /** The newest Run, read with the chat and never written; none before its first ask. */
+   run: Schema.OptionFromNullOr(Run).pipe(
+     Schema.withConstructorDefault(Effect.succeedNone),
+     Model.FieldOnly(['select']),
+diff --git a/application/core/chat/domain/message/message.model.ts b/application/core/chat/domain/message/message.model.ts
+index 31eb333..a6ab9d4 100644
+--- a/application/core/chat/domain/message/message.model.ts
++++ b/application/core/chat/domain/message/message.model.ts
+@@ -37,7 +37,7 @@ const messageFields = {
+ export class UserMessage extends Model.Class<UserMessage>('UserMessage')({
+   ...messageFields,
+   author: Schema.tag('user'),
+-  /** Its active Run, or its newest when none is active, read with it and never written. */
++  /** Its newest Run, read with it and never written. */
+   run: Run.pipe(Model.FieldOnly(['select'])),
+ }) {}
+ export class AssistantMessage extends Model.Class<AssistantMessage>('AssistantMessage')({
+diff --git a/application/core/chat/domain/run/run-pickup.ts b/application/core/chat/domain/run/run-pickup.ts
+index 8107ca0..046b79d 100644
+--- a/application/core/chat/domain/run/run-pickup.ts
++++ b/application/core/chat/domain/run/run-pickup.ts
+@@ -14,7 +14,7 @@ import {
+ /** What a Run becomes at its pickup: started, or failed as abandoned. */
+ export type RunPickupOutcome = FailedRun | StartedRun
+ 
+-/** The moment a worker takes the active Run of a user's message to answer it. */
++/** The moment a worker takes the newest Run of a user's message to answer it. */
+ export class RunPickup {
+   /**
+    * A queued `run` started; one found already started abandoned: failed, with the text of
+diff --git a/application/core/chat/infra/data/message.repository.ts b/application/core/chat/infra/data/message.repository.ts
+index c0b3e9e..e8587f5 100644
+--- a/application/core/chat/infra/data/message.repository.ts
++++ b/application/core/chat/infra/data/message.repository.ts
+@@ -1,5 +1,3 @@
+-import { desc, inArray } from 'drizzle-orm'
+-
+ import { Array as Arr, Context, Effect, Layer, Match, Option, Predicate, type Types } from 'effect'
+ 
+ import {
+@@ -16,7 +14,6 @@ import { DbQuery } from '@app-template/packages/db'
+ import { type InsertOf, SchemaRowCodec } from '@app-template/packages/schema'
+ 
+ import { Message, MessageNotFoundError } from '#chat/domain/message/message.model'
+-import { activeRunStatuses } from '#chat/domain/run/run.model'
+ 
+ /** A message an insert stores: a user's or an assistant's less its Run, a row of its own. */
+ export type MessageInsert = InsertOf<typeof Message>
+@@ -48,10 +45,7 @@ type MessageRead = Types.Simplify<
+   }
+ >
+ 
+-/**
+- * A message's row with the Run its author reads it with: a user's active, else its newest, an
+- * assistant's own.
+- */
++/** A message's row with the Run its author reads it with: a user's newest, an assistant's own. */
+ const toRow = ({ assistantMessageRun, userMessageRun, ...message }: MessageRead) => ({
+   ...message,
+   run: Match.value(message).pipe(
+@@ -62,19 +56,10 @@ const toRow = ({ assistantMessageRun, userMessageRun, ...message }: MessageRead)
+   ),
+ })
+ 
+-/**
+- * A user message's active Run, else its newest: by time alone, a failed Run dated later, by a rival
+- * retry or another clock, would hide the queued one from its worker.
+- */
+-const buildActiveThenNewestFirst: SelectOptionsOf<'runs'>['orderBy'] = (run) => [
+-  desc(inArray(run.status, activeRunStatuses)),
+-  ...EntityOrder.buildNewestFirst(run),
+-]
+-
+-/** Every read nests the Runs `toRow` picks from. */
++/** Every read nests the Runs `toRow` picks from, a user message's newest first. */
+ const withRuns = {
+   assistantMessageRun: true,
+-  userMessageRun: { orderBy: buildActiveThenNewestFirst },
++  userMessageRun: { orderBy: EntityOrder.buildNewestFirst },
+ } as const
+ 
+ export class MessageRepository extends Context.Service<
+diff --git a/application/core/chat/use-cases/reply-to-message.use-case.ts b/application/core/chat/use-cases/reply-to-message.use-case.ts
+index b93f8f8..5c0306c 100644
+--- a/application/core/chat/use-cases/reply-to-message.use-case.ts
++++ b/application/core/chat/use-cases/reply-to-message.use-case.ts
+@@ -51,8 +51,8 @@ export class ReplyToMessageUseCase extends Context.Service<
+      * with the assistant's message, its chat's context cut first when the reply passes its limit,
+      * or `failed` with the full text of what ended it, no reply stored: a summary that fails, an
+      * interrupt and `RunStartedError`, for a Run some worker started, included. A message not
+-     * found in that chat of that user fails `MessageNotFoundError`, and one with no active Run
+-     * `RunNotFoundError`, both unwritten.
++     * found in that chat of that user fails `MessageNotFoundError`, and one whose newest Run is not
++     * active `RunNotFoundError`, both unwritten.
+      */
+     readonly reply: (
+       where: ReplyMessageWhere,
+diff --git a/docs/knowledge/database.md b/docs/knowledge/database.md
+index 7866893..89c8386 100644
+--- a/docs/knowledge/database.md
++++ b/docs/knowledge/database.md
+@@ -95,8 +95,8 @@ read takes a where typed over the model's fields (`ChatWhere`, `RunWhere`, `Mess
+ and the caller passes the rules it reads by (a count's statuses, a read's order); it encodes the
+ where, and decodes its rows into the model, a chat's and a message's nesting their Run, whose row
+ nests nothing. Where a read's shape is not the model's encoded side, the repository's file holds the
+-function from the one to the other: a message's Run comes from two relations, the active one, else
+-the newest, that answers a user's message and the one that wrote an assistant's, so `toRow` in
++function from the one to the other: a message's Run comes from two relations, the newest that
++answers a user's message and the one that wrote an assistant's, so `toRow` in
+ `message.repository.ts` keeps the one its author has and the repository maps every read through it
+ before the decode.
+ 
+@@ -155,9 +155,8 @@ A repository whose model nests a relation reads its rows `with` the top-level re
+ in one relational query, and never a nested `with`: `Chat.run` and `Message.run` are model
+ fields another table holds, read and never written by their own writes. A `one` relation over
+ many rows (a chat's Runs) is ordered by the read, as above, since a relation holds no order and
+-renders `limit 1`; a user message's Runs are ordered the active one first, then the newest. A
+-relational query aliases its table, so its `where` is the filter object, which the query renders on
+-that alias, never a condition built on the `chats` constant.
++renders `limit 1`. A relational query aliases its table, so its `where` is the filter object, which
++the query renders on that alias, never a condition built on the `chats` constant.
+ 
+ ## Repositories
+ 
+diff --git a/docs/knowledge/glossary.md b/docs/knowledge/glossary.md
+index 41061fd..182421a 100644
+--- a/docs/knowledge/glossary.md
++++ b/docs/knowledge/glossary.md
+@@ -106,9 +106,9 @@ is written with the call it repeats (*the model call's retries*) and never alone
+ _Avoid_: Rerun, resend, regenerate
+ 
+ **Pickup**:
+-The moment a worker takes the active Run of a user's message to answer it
++The moment a worker takes the newest Run of a user's message to answer it
+ (`RunPickup.startOrAbandonRun`): a queued Run is started; one found already started is abandoned: it
+-is stored as failed. A message with no active Run is refused (`RunNotFoundError`).
++is stored as failed. A completed or failed Run is refused (`RunNotFoundError`).
+ _Avoid_: Claim, receive (SQS's), start (a move to `started` alone)
+ 
+ **Reply**:
+@@ -125,18 +125,16 @@ _Avoid_: Stage (a deployment's name, [aws.md](aws.md#the-resources)), state, in-
+ streaming, generating, done
+ 
+ **Active Run**:
+-A Run that is not yet terminal (`queued` or `started`). A chat has at most one. A user message is
+-read with its active Run, or with its newest when none is active, as a failed Run may be dated
+-later than the active one (a rival retry, another instance's clock). A reply reads its user
+-message, in its chat and of its user: one with no active Run fails `RunNotFoundError` by that
+-message, and one gone with its chat `MessageNotFoundError`.
++A Run that is not yet terminal (`queued` or `started`). A chat has at most one. A reply reads its
++user message, in its chat and of its user, with its newest Run: one no longer active (completed or
++failed) fails `RunNotFoundError` by that message, and a message gone with its chat
++`MessageNotFoundError`.
+ _Avoid_: Pending run, current reply
+ 
+ **Chat state**:
+ What the chat's newest Run makes of it: `queued` while that Run is active,
+ `failed` after it failed, else `idle`, also before the first ask. Read with the chat, never
+-stored. The newest Run is the newest by its time, so not always the active one: a failed Run dated
+-later hides it here, never on its message. An ask is refused while its newest Run is active
++stored. An ask is refused while its newest Run is active
+ (`RunActiveError`, naming that Run). A value is written in code font, or as a word before chat
+ (a failed chat).
+ _Avoid_: Busy as a state, chat status; a Run's status (`started`)
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index 6468fba..0c10f2a 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -740,36 +740,36 @@ compiled or run.
+ 
+ ### From `chat-domain-unions`
+ 
+-- (2026-12-25) A retry of a message that is already answered is accepted in a rare case, so the
+-  assistant replies to it again and the user is billed again. `RetryMessageUseCase.retry`
+-  (`application/core/chat/use-cases/retry-message.use-case.ts`) judges the chat's newest Run by
+-  time (`withNewestRun` in `application/core/chat/infra/data/chat.repository.ts`), and each api
+-  process dates a Run by its own clock before it stores it, so a Run stored after a failed one can
+-  be dated before it. While that Run is active, an ask or a retry dies on
+-  `runs_chat_id_active_index`; once its reply is stored, the chat still reads as failed, and a
+-  retry passes. Shown by real calls of the controller, the use cases and the repositories over a
+-  Postgres, with SQS's send and the provider stubbed
+-  ([later-failed-run.md](../tickets/2026-12-22-1158_chat-domain-unions/research/l11/later-failed-run.md)):
+-  - one api's clock ahead of another's by more than the time from the failed Run's making to its
+-    retry's, with an offset of five seconds the probe set; each further retry passes too, until a
+-    Run is dated past the failed one (read from the code, not run there);
+-  - two retries of one message that overlap on one clock, the second's Run stored and failed
+-    between the first's date and its insert: once in 150 trials of four at once with every packet
+-    delayed, never in 800 trials without the delay, half the sends refused in each;
+-  - two retries that overlap, the first stored from its stale read after the second's Run
+-    completed: two replies with no date involved, shown with a pause put into the first.
+-
+-  Left by the owner as a rare case: as far as is known, instances' clocks differ by milliseconds
+-  (not measured). Ways out to weigh:
+-  - a retry's Run dated after the Run it follows: closes the first path, leaves both overlaps;
++- (2026-12-25) A chat is blocked for good in a rare case: a retry's queued Run is dated before
++  another Run of its message that has already ended, so no worker answers it. A message is read with
++  its newest Run by time (`withRuns` in
++  `application/core/chat/infra/data/message.repository.ts`), and each api process dates a Run by its
++  own clock, before it checks the limits and stores the Run. The worker then reads the ended Run,
++  fails `RunNotFoundError`, logs `reply skipped` at Info and acknowledges the event. The Run stays
++  `queued`, so each later ask of the chat dies on `runs_chat_id_active_index`, a bare `500`, as does
++  a retry the chat's newest Run allows, until the chat is deleted or the Run is ended by hand.
++  Nothing stored is lost, and the Run left queued bills nothing. Two ways there
++  ([later-failed-run.md](../tickets/2026-12-22-1158_chat-domain-unions/research/l11/later-failed-run.md),
++  its section 3):
++  - one api's clock ahead of another's by more than the time from the ended Run's making to its
++    retry's;
++  - two retries of one message that overlap on one clock, the second's Run stored and ended between
++    the first's date and its insert, a gap that holds the check of the limits.
++
++  Left by the owner as a rare case. Ways out to weigh:
++  - the message read with its active Run before its newest, as `chat-domain-unions` had it for a
++    while: the Run is answered, but the chat can still read as failed, and a further retry of the
++    answered message is then accepted and billed again;
++  - the worker's Run read by its message and an active status, one more query, with that same
++    further retry;
++  - a retry's Run dated after the Run it follows: closes the first way there, leaves the second;
+   - the retry in one transaction that locks the chat's row and reads the chat again before its
+-    insert: closes both overlaps, leaves the first path; with the way above, every path run is
+-    closed. It reverses
++    insert: closes the second, leaves the first; with the way above, both are closed. It reverses
+     [concurrent-rule-is-a-guard-in-the-write](../../.claude/rules/principles/writes.md#concurrent-rule-is-a-guard-in-the-write),
+     as [`active-runs-hardening`](#39-active-runs-hardening) does for a user's limit, which plans a
+     transaction in the retry too;
+-  - a Run's time from the database's clock: closes the first two paths, leaves the third, against
+-    the standard that times come from the app's clock
++  - a Run's time from the database's clock at its insert: closes both, against the standard that
++    times come from the app's clock
+     ([database.md › Schema and entity files](database.md#schema-and-entity-files)).
+ 
+ ### From `context-window`
+diff --git a/kernel/data/data-entity-order.ts b/kernel/data/data-entity-order.ts
+index e93d018..0c87d35 100644
+--- a/kernel/data/data-entity-order.ts
++++ b/kernel/data/data-entity-order.ts
+@@ -2,10 +2,6 @@ import { type AnyColumn, desc } from 'drizzle-orm'
+ 
+ /** The orders a read sorts rows by, on the `createdAt` and `id` every table holds. */
+ export class EntityOrder {
+-  /**
+-   * A callback: a read that puts a term of its own first spreads this one's result after it, in a
+-   * list.
+-   */
+   static readonly buildNewestFirst = (row: {
+     readonly createdAt: AnyColumn
+     readonly id: AnyColumn
+diff --git a/kernel/data/relations.ts b/kernel/data/relations.ts
+index bb40218..d67dfe3 100644
+--- a/kernel/data/relations.ts
++++ b/kernel/data/relations.ts
+@@ -18,7 +18,7 @@ export const relations = defineRelations(
+     messages: {
+       // An assistant's message: the Run that wrote it.
+       assistantMessageRun: r.one.runs({ from: r.messages.id, to: r.runs.assistantMessageId }),
+-      // A user's message: one of the Runs that answer it, picked by the read's order.
++      // A user's message: the newest of the Runs that answer it, ordered by the read.
+       userMessageRun: r.one.runs({ from: r.messages.id, to: r.runs.userMessageId }),
+     },
+     users: {

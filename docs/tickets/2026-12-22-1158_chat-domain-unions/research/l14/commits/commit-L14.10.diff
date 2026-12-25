@@ -1,0 +1,117 @@
+diff --git a/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
+index 9b1afe9..0f28e1b 100644
+--- a/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
+@@ -182,7 +182,7 @@ describe('ChatRepository', () => {
+           yield* chats.update(titled(older, trip))
+ 
+           assert.deepStrictEqual(
+-            yield* chats.select({ userId: ada }, { orderBy: EntityOrder.buildNewestFirst }),
++            yield* chats.select({ userId: ada }, { orderBy: EntityOrder.newestFirst }),
+             [newer, new Chat({ ...older, title: Option.some(trip), updatedAt: epoch })],
+           )
+         }).pipe(Effect.provide(RepositoriesTest)),
+@@ -195,7 +195,7 @@ describe('ChatRepository', () => {
+         const both = [yield* storeChat(ada), yield* storeChat(ada)]
+ 
+         assert.deepStrictEqual(
+-          yield* chats.select({ userId: ada }, { orderBy: EntityOrder.buildNewestFirst }),
++          yield* chats.select({ userId: ada }, { orderBy: EntityOrder.newestFirst }),
+           Arr.sort(
+             both,
+             Order.mapInput(Order.flip(Order.String), (chat: Chat) => chat.id),
+diff --git a/application/core/chat/__tests__/controllers/user-chat-controller.test.ts b/application/core/chat/__tests__/controllers/user-chat-controller.test.ts
+index d7eeb3a..74a34b5 100644
+--- a/application/core/chat/__tests__/controllers/user-chat-controller.test.ts
++++ b/application/core/chat/__tests__/controllers/user-chat-controller.test.ts
+@@ -98,7 +98,7 @@ describe('UserChatController', () => {
+ 
+         assert.deepStrictEqual(listed, [chat])
+         assert.deepStrictEqual(yield* Ref.get(reads), [
+-          { options: { orderBy: EntityOrder.buildNewestFirst }, where: { userId: owner } },
++          { options: { orderBy: EntityOrder.newestFirst }, where: { userId: owner } },
+         ])
+       }).pipe(
+         Effect.provide(
+diff --git a/application/core/chat/controllers/user-chat-controller.ts b/application/core/chat/controllers/user-chat-controller.ts
+index 7eacef7..44a4e3c 100644
+--- a/application/core/chat/controllers/user-chat-controller.ts
++++ b/application/core/chat/controllers/user-chat-controller.ts
+@@ -102,7 +102,7 @@ export class UserChatController extends Context.Service<
+     const listChats = Effect.fn('UserChatController.listChats')(function* ({
+       userId,
+     }: UserChatsWhere) {
+-      return yield* chats.select({ userId }, { orderBy: EntityOrder.buildNewestFirst })
++      return yield* chats.select({ userId }, { orderBy: EntityOrder.newestFirst })
+     })
+ 
+     const getChat = Effect.fn('UserChatController.getChat')(function* ({
+diff --git a/application/core/chat/infra/data/chat.repository.ts b/application/core/chat/infra/data/chat.repository.ts
+index 0a0cbb2..17bdd63 100644
+--- a/application/core/chat/infra/data/chat.repository.ts
++++ b/application/core/chat/infra/data/chat.repository.ts
+@@ -28,7 +28,7 @@ export type ChatKey = Types.Simplify<Pick<Chat, 'id' | 'userId'>>
+ export type ChatWhere = Types.Simplify<ChatKey & Partial<Pick<Chat, 'title'>>>
+ 
+ /** Every read nests the chat's newest Run. */
+-const withNewestRun = { run: { orderBy: EntityOrder.buildNewestFirst } } as const
++const withNewestRun = { run: { orderBy: EntityOrder.newestFirst } } as const
+ 
+ const pickKey = (chat: ChatKey): ChatKey => Struct.pick(chat, ['id', 'userId'])
+ 
+diff --git a/application/core/chat/infra/data/message.repository.ts b/application/core/chat/infra/data/message.repository.ts
+index e8587f5..5c70fa8 100644
+--- a/application/core/chat/infra/data/message.repository.ts
++++ b/application/core/chat/infra/data/message.repository.ts
+@@ -59,7 +59,7 @@ const toRow = ({ assistantMessageRun, userMessageRun, ...message }: MessageRead)
+ /** Every read nests the Runs `toRow` picks from, a user message's newest first. */
+ const withRuns = {
+   assistantMessageRun: true,
+-  userMessageRun: { orderBy: EntityOrder.buildNewestFirst },
++  userMessageRun: { orderBy: EntityOrder.newestFirst },
+ } as const
+ 
+ export class MessageRepository extends Context.Service<
+diff --git a/application/supporting/usage/__e2e__/infra/data/llm-usage.repository.e2e.ts b/application/supporting/usage/__e2e__/infra/data/llm-usage.repository.e2e.ts
+index 9bb67bf..4e038df 100644
+--- a/application/supporting/usage/__e2e__/infra/data/llm-usage.repository.e2e.ts
++++ b/application/supporting/usage/__e2e__/infra/data/llm-usage.repository.e2e.ts
+@@ -247,7 +247,7 @@ describe('LlmUsageRepository', () => {
+ 
+         const found = yield* usages.select(
+           { userId },
+-          { limit: 1, orderBy: EntityOrder.buildNewestFirst },
++          { limit: 1, orderBy: EntityOrder.newestFirst },
+         )
+ 
+         assertSchemaEquals(Schema.Array(LlmUsage), found, [nextPeriod])
+diff --git a/docs/knowledge/database.md b/docs/knowledge/database.md
+index 89c8386..86ffc62 100644
+--- a/docs/knowledge/database.md
++++ b/docs/knowledge/database.md
+@@ -146,7 +146,7 @@ states it with `orderBy`. A relational query returns nested rows, which a
+ repository decodes into the model that nests them:
+ 
+ ```ts
+-const run = { orderBy: EntityOrder.buildNewestFirst }
++const run = { orderBy: EntityOrder.newestFirst }
+ const rows = yield* db.query.chats.findMany({ with: { run } })
+ // rows: [{ id, userId, …, run: { id, chatId, status, … } | null }]
+ ```
+diff --git a/kernel/data/data-entity-order.ts b/kernel/data/data-entity-order.ts
+index 0c87d35..56c8505 100644
+--- a/kernel/data/data-entity-order.ts
++++ b/kernel/data/data-entity-order.ts
+@@ -1,11 +1,6 @@
+-import { type AnyColumn, desc } from 'drizzle-orm'
+-
+ /** The orders a read sorts rows by, on the `createdAt` and `id` every table holds. */
+ export class EntityOrder {
+-  static readonly buildNewestFirst = (row: {
+-    readonly createdAt: AnyColumn
+-    readonly id: AnyColumn
+-  }) => [desc(row.createdAt), desc(row.id)]
++  static readonly newestFirst = { createdAt: 'desc', id: 'desc' } as const
+ 
+   static readonly inCreationOrder = { createdAt: 'asc', id: 'asc' } as const
+ }

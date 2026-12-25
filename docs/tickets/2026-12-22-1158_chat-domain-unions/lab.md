@@ -9439,6 +9439,15 @@ it" (part 430); a write that changes no row, "this is die" (part 432); "с ка�
   parts 442 and 443, the interruptible limits' check among them. This reverses the
   recommendation he was given to keep both. The cost he takes: in that case the chat is
   blocked for good with one Info line, where the trunk's worker read its Run by status.
+- [D] 2026-12-25, part 452 ("yes" under the three decisions of L14's Shape): the handling
+  of a dead git entry whose name a link takes goes with the rest (A4), told its two ends
+  (a branch's unmerged commits lost after a prune by hand; a locked tree's stage reset
+  before git refuses); two rule edits are his and join the step, the Applicability of
+  `update-takes-the-record-just-read` on a copy written under its own update time
+  (`.claude/rules/data/repositories.md`) and the sentence and the Purpose's clause of
+  `effect-write-to-its-follow-up-uninterruptible` on a step before the first write
+  (`.claude/rules/effect/errors.md`), as the diffs shown to him; "newest first" goes back
+  to the trunk's object, one form still.
 
 ## Later
 

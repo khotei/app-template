@@ -4533,3 +4533,22 @@ Sent on 2026-12-25 at about 15:15, quoting the answer's first sentence ("Да, �
 случай: обычный пользователь через интерфейс с ним не столкнётся"):
 
 > So, don't care. Remove all code which fix it. And any other of such type.
+
+## Part 452 — the owner says yes to the three decisions of L14's Shape (verbatim)
+
+Sent on 2026-12-25 at about 16:10, under the three decisions put to him with the drawn plan ("1.
+Обработку мёртвой записи git убрать вместе с остальным … Убираю?"; "2. Две правки правил … Вписываю
+обе?", the two diffs of `.claude/rules/data/repositories.md` and `.claude/rules/effect/errors.md`
+shown; "3. «Newest first» вернуть к объекту … Возвращаю?"):
+
+> yes
+
+## Part 453 — the owner asks for the order as a reusable name, and a review of the like (verbatim)
+
+Sent on 2026-12-25 at about 16:35, after the third decision showed the object
+`{ createdAt: 'desc', id: 'desc' }`:
+
+> { createdAt: 'desc', id: 'desc' } for things like this you could also create class or something like reusable. 
+> EntityOrder.latest
+>
+> Or something like this. I remember there was already. Review things like that.
