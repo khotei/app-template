@@ -65,14 +65,52 @@ describe('Menu', () => {
     }),
   )
 
-  it.effect('leaves Tab to the browser', () =>
+  it.effect.each([
+    { name: 'Tab', pressed: { key: 'Tab' } },
+    { name: 'Cmd with an arrow', pressed: { key: 'ArrowDown', meta: true } },
+  ])('leaves $name to the browser', ({ pressed }) =>
     Effect.gen(function* () {
       const scene = yield* drawMenu
       scene.given({ open: true })
 
-      scene.fire(Locator.text('A'), 'keydown', { key: 'Tab' }).expectIgnored()
+      scene.fire(Locator.text('A'), 'keydown', pressed).expectIgnored()
 
       assert.isFalse(scene.defaultPrevented)
+    }),
+  )
+
+  // By the attribute alone: the test host has no Escape and no click outside.
+  it.effect('lets the browser close the popup', () =>
+    Effect.gen(function* () {
+      const scene = yield* drawMenu
+
+      scene.given({ open: true })
+
+      scene.expect(HtmlLocator.role('menu')).toHaveAttribute('popover', 'auto')
+    }),
+  )
+
+  it.effect('says that its trigger opens a menu', () =>
+    Effect.gen(function* () {
+      const scene = yield* drawMenu
+
+      scene.given({ open: false })
+
+      scene.expect(Locator.text('Open')).toHaveAttribute('aria-haspopup', 'menu')
+    }),
+  )
+
+  // A button with no type submits the form it stands in.
+  it.effect.each([
+    { part: 'trigger', text: 'Close' },
+    { part: 'item', text: 'A' },
+  ])('makes its $part a button that submits no form', ({ text }) =>
+    Effect.gen(function* () {
+      const scene = yield* drawMenu
+
+      scene.given({ open: true })
+
+      scene.expect(Locator.text(text)).toHaveAttribute('type', 'button')
     }),
   )
 
@@ -117,6 +155,8 @@ describe('Menu', () => {
     { from: 'simpler', key: 'ArrowDown', to: 'example' },
     { from: 'shorter', key: 'ArrowDown', to: 'simpler' },
     { from: 'simpler', key: 'ArrowUp', to: 'shorter' },
+    { from: 'example', key: 'Home', to: 'simpler' },
+    { from: 'example', key: 'End', to: 'shorter' },
   ] as const)('moves the focus from "$from" to "$to" by $key', ({ from, key, to }) =>
     Effect.gen(function* () {
       const play = yield* HtmlPlay.fromCase(ReplyCardCases.empty)
@@ -139,6 +179,7 @@ describe('Menu', () => {
       yield* play
         .expect(HtmlLocator.role('button', { expanded: false, name: 'Ask again' }))
         .toExist()
+      yield* play.expect(HtmlLocator.role('menu')).toBeAbsent()
     }).pipe(Effect.provide(TestHost.layer())),
   )
 
@@ -155,6 +196,26 @@ describe('Menu', () => {
 })
 
 describe('ReplyCard', () => {
+  it.effect('draws a hint in an item', () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.fromCase(ReplyCardCases.empty)
+
+      yield* play.click(trigger)
+
+      yield* play.expect(HtmlLocator.role('menuitem', { name: /from real code$/ })).toExist()
+    }).pipe(Effect.provide(TestHost.layer())),
+  )
+
+  it.effect('turns the arrow of the button once the menu opens', () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.fromCase(ReplyCardCases.empty)
+
+      yield* play.click(trigger)
+
+      yield* play.expect(Locator.text('▴')).toExist()
+    }).pipe(Effect.provide(TestHost.layer())),
+  )
+
   it.effect('shows the ask the user picks', () =>
     Effect.gen(function* () {
       const play = yield* HtmlPlay.fromCase(ReplyCardCases.empty)

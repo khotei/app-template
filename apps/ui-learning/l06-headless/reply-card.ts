@@ -1,4 +1,4 @@
-import { Array as Arr, Option, Schema } from 'effect'
+import { Array as Arr, Option, Schema, UndefinedOr } from 'effect'
 import { Component, UiSchema } from 'effect/ui'
 import { Html, HtmlCommand } from 'effect/ui/html'
 import { ListNavigation } from 'effect/ui/kit'
@@ -65,9 +65,6 @@ const MenuEvents = UiSchema.TaggedEnum({ Picked: { item: Schema.String } })
 const Trigger = Html.ref('Menu.trigger', 'button')
 const Item = Html.ref('Menu.item', 'button')
 
-// What a focus reports once it ended: nothing. `Component.noop` never reaches `update`.
-const silent = () => Component.noop
-
 /*
  * STEP 3. `Menu`: a Model and an `update` as ever, and `parts` in place of a `view`.
  *
@@ -95,7 +92,7 @@ export const Menu = Html.component({
    *    listen for one event both handlers run.
    * ⚠️ Nothing says that the caller's lost: `menu.trigger(h.button.id('mine'))` keeps the part's
    *    id. Chained after the part, `menu.trigger(h.button).id('mine')`, the caller's wins, and the
-   *    menu loses its name, which it reads by that id.
+   *    menu loses its name, which it reads by that id. A `class` is never lost: both stay.
    * ⚠️ A part takes its own tag alone: `menu.trigger(h.a)` does not compile.
    */
   parts: (p, model) => {
@@ -114,8 +111,8 @@ export const Menu = Html.component({
            * A handler that returns `undefined` sends nothing, and the key stays the browser's, as
            * Tab does, or an arrow with Cmd.
            * 🧪 Delete `{ preventDefault: true }`: "stops the page from scrolling under an arrow"
-           *    fails. The page shows nothing while it fits the window. In a window only as high as
-           *    the card, ArrowDown also scrolls the page.
+           *    fails. The page shows nothing while it fits the window. In a window a little higher
+           *    than the card, about 130 px, the first ArrowDown also scrolls the page.
            */
           .on(
             'keydown',
@@ -132,8 +129,8 @@ export const Menu = Html.component({
        * 🔬 `ui/html/Html.ts › popover`: an `auto` popover is the browser's. It draws it above the
        *    page, closes it on Escape, on a click outside and when another one opens, and then
        *    reports a `toggle`.
-       * ⚠️ The test host has no Escape and no click outside. With `'manual'` in place of `'auto'`
-       *    every test passes, and on the page neither closes the menu.
+       * 🧪 Write `'manual'` in place of `'auto'`: "lets the browser close the popup" fails. On the
+       *    page neither Escape nor a click outside closes the menu: click the button.
        */
       popup: p.part('div', (b) =>
         b
@@ -163,6 +160,8 @@ export const Menu = Html.component({
    * ⚛️ `ref.current?.focus()` in an effect that watches `open`.
    * 🔬 `ui/html/HtmlCommand.ts › focus` makes a value, as every Command is. Its work waits until the
    *    new view is on the page, `ui/internal/refs.ts › afterCommit`, and then looks for the ref.
+   *    What it found goes to its second argument, which answers with an `effect/ui` message.
+   *    `Component.noop` is none: it never reaches `update`.
    */
   update: {
     /*
@@ -179,10 +178,11 @@ export const Menu = Html.component({
     ClickedItem: ($, { item }) =>
       $.set({ open: false })
         .emit(MenuEvents.Picked({ item }))
-        .run(HtmlCommand.focus(Trigger, silent)),
+        .run(HtmlCommand.focus(Trigger, () => Component.noop)),
     /*
      * `target` answers the next index, round both ends. The types ask for the two checks, and for a
-     * key that `isKey` let through neither is ever `undefined`.
+     * key that `isKey` let through neither is ever `undefined`. `UndefinedOr` is `Option`'s `map`
+     * and `match` for a value that may be `undefined`.
      * 🧪 Add `loop: 'none'` after `last: items.length - 1`: two rows of "moves the focus from …"
      *    fail, from "shorter" to "simpler" and from "simpler" to "shorter". On the page ArrowDown
      *    stays on the last item, and ArrowUp on the first.
@@ -190,8 +190,11 @@ export const Menu = Html.component({
     PressedKey: ($, { item, key }) => {
       const { items } = $.props
       const at = ListNavigation.target(key, { at: items.indexOf(item), last: items.length - 1 })
-      const next = at === undefined ? undefined : items[at]
-      return next === undefined ? $.model : $.run(HtmlCommand.focus(Item.at(next), silent))
+      const next = UndefinedOr.map(at, (index) => items[index])
+      return UndefinedOr.match(next, {
+        onDefined: (found) => $.run(HtmlCommand.focus(Item.at(found), () => Component.noop)),
+        onUndefined: () => $.model,
+      })
     },
     /*
      * The popup has opened or closed already, and the Model follows.
@@ -206,7 +209,7 @@ export const Menu = Html.component({
      */
     ToggledPopup: ($, { open }) =>
       open
-        ? $.set({ open }).run(HtmlCommand.focus(Item.at($.props.items[0]), silent))
+        ? $.set({ open }).run(HtmlCommand.focus(Item.at($.props.items[0]), () => Component.noop))
         : $.set({ open }),
   },
 })
@@ -237,10 +240,14 @@ export const ReplyCard = Html.component({
    * ⚛️ A render prop, `{(menu) => <div>…</div>}`.
    * 🔬 `ui/Component.ts › Headless`: this `view` is a piece of the caller's own.
    * ⚡ So it runs again with every run of `ReplyCard`'s view. Opening, closing and moving through
-   *    the menu run `parts` and this `view`, and not `ReplyCard`'s.
+   *    the menu run `parts` and this `view`, and not `ReplyCard`'s. A key leaves the Model as it
+   *    was, yet runs both twice: a Command draws its component again as it starts and as it ends,
+   *    `ui/internal/commandRun.ts › redraw`, as a view may ask `h.isRunning`.
    * ⚠️ `items` and the drawing read one list. `menu.item(h.button, 'typo')`, which `items` does not
    *    hold, compiles, and the arrows stop in front of it.
    * ⚠️ Two menus side by side need a `key` each, as the third lesson's rows do.
+   * `drawMenu` in `__tests__/reply-card.test.ts` is another caller: the same `Menu`, drawn as a
+   * plain `nav` with other words on the button.
    *
    * In the devtools one pick is five rows, oldest first: `ClickedItem` of `Menu[]`, `PickedAsk` of
    * `ReplyCard`, `HtmlCommand.focus` started and ended, then `ToggledPopup` with 0 changes, the
@@ -296,15 +303,13 @@ export const ReplyCard = Html.component({
  * of `ReplyCard` changes. It takes a new `effect/ui` message, its row in `update`, and a `keydown`
  * on the trigger.
  *
- * Paste this test at the end of `describe('Menu')` in `__tests__/reply-card.test.ts`, see it fail,
- * and make it pass:
+ * Paste these tests at the end of `describe('Menu')` in `__tests__/reply-card.test.ts`, see them
+ * fail, and make them pass. The second fails too: `press` refuses a key that nothing listens for.
  *
- *   it.effect('opens by ArrowDown on the closed button, and leaves Tab alone', () =>
+ *   it.effect('opens by ArrowDown on the closed button', () =>
  *     Effect.gen(function* () {
  *       const play = yield* HtmlPlay.fromCase(ReplyCardCases.empty)
  *       yield* play.focus(trigger)
- *       yield* play.press('Tab')
- *       yield* play.expectIgnored()
  *
  *       yield* play.press('ArrowDown')
  *
@@ -315,9 +320,20 @@ export const ReplyCard = Html.component({
  *     }).pipe(Effect.provide(TestHost.layer())),
  *   )
  *
+ *   it.effect('leaves ArrowUp on the closed button to the browser', () =>
+ *     Effect.gen(function* () {
+ *       const play = yield* HtmlPlay.fromCase(ReplyCardCases.empty)
+ *       yield* play.focus(trigger)
+ *
+ *       yield* play.press('ArrowUp')
+ *
+ *       yield* play.expectIgnored()
+ *     }).pipe(Effect.provide(TestHost.layer())),
+ *   )
+ *
  * Write the `effect/ui` message and its row together: with the first alone the compiler reports a
  * page of errors, and none names the missing row. The row opens the menu and focuses the first
  * item. On the page opening is enough, as the browser then reports its `toggle`. The test's host
- * reports one only for a click on the button. The test can't see whether you kept the page from
+ * reports one only for a click on the button. The tests can't see whether you kept the page from
  * scrolling.
  */
