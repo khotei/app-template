@@ -836,9 +836,6 @@ Names and docs:
 
 Tests:
 
-- Tests pass partial calls as callbacks (`Arr.map(logs, Arr.take(3))`,
-  `packages/aws/queue/__tests__/queues.test.ts:173`,
-  `apps/queues/__tests__/chat/chat-initialized.handler.test.ts:44,55`; `callback-is-a-lambda`).
 - Test services' keys leave out their `__tests__` folder
   (`packages/aws/queue/__tests__/queues.test.ts:60,65`; `service-key-is-unique-by-its-path`).
 
