@@ -864,7 +864,7 @@ Left open by the lab, each with its place:
 - recorders hold their `Ref` outside a layer, so a shared `layer(…)` block would share calls
   (Effect's `ai-docs/src/09_testing/20_layer-tests.ts:16`) — `chat-assistant.test-fake.ts:23`
 - reads of a repository recorded in each file's own `Ref`; a shared read recorder waits on the
-  [D:ai] in L2 — `title-chat.use-case.test.ts:35`
+  [D:ai] in L2 — `title-chat.use-case.test.ts:39`
 
 ### From `ddd-structure`
 
