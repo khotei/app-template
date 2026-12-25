@@ -33,7 +33,7 @@ import {
   startedRun,
   withNewest,
 } from '#testing/chat/chat.test-fixture'
-import { layerChatTest } from '#testing/chat/chat.test-layer'
+import { DbTransaction, layerChatTest } from '#testing/chat/chat.test-layer'
 import { holdCall, idsOf, interruptWhileHeld, runMoves } from '#testing/chat/chat.test-util'
 
 /** A chat an ask has reached before. */
@@ -304,7 +304,7 @@ describe('AskMessageUseCase', () => {
     })
 
     it.effect(
-      "reads the chat, then checks the limits with the owner, then stores the user's message and its Run, then sends the message's event",
+      "reads the chat, then checks the limits with the owner, then stores the user's message and its Run in one transaction, then sends the message's event",
       () => {
         const calls = Ref.makeUnsafe<ReadonlyArray<string>>([])
         const record = (call: string) => Ref.update(calls, (all) => Arr.append(all, call))
@@ -314,8 +314,10 @@ describe('AskMessageUseCase', () => {
           assert.deepStrictEqual(yield* Ref.get(calls), [
             'chat read',
             `spend of ${owner}`,
+            'transaction', // at its open
             'message inserted',
             'Run inserted',
+            'transaction', // at its close
             'event sent',
           ])
         }).pipe(
@@ -329,6 +331,7 @@ describe('AskMessageUseCase', () => {
               {
                 budgets: BudgetsPassingTest,
                 queue: layerMessageQueueTest(chatQueues, () => record('event sent')),
+                transaction: DbTransaction.layerTestAround(record('transaction')),
                 usages: Layer.mock(UserLlmUsageLimiter, {
                   ensureBelowLimit: (userId) => record(`spend of ${userId}`),
                 }),

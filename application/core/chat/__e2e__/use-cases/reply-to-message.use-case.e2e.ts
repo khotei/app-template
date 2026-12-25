@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, DateTime, Effect, Layer, Option } from 'effect'
+import { Array as Arr, DateTime, Effect, Layer, Option, Result } from 'effect'
 import { SqlError } from 'effect/sql'
 
 import {
@@ -101,9 +101,8 @@ describe('ReplyToMessageUseCase', () => {
 
         const usages = yield* db.select().from(llmUsages)
         assert.deepStrictEqual(
-          Arr.map(
-            Arr.filter(usages, ({ purpose }) => purpose === 'reply'),
-            ({ userId }) => userId,
+          Arr.filterMap(usages, ({ purpose, userId }) =>
+            purpose === 'reply' ? Result.succeed(userId) : Result.failVoid,
           ),
           [owner],
         )

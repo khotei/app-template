@@ -158,7 +158,8 @@ This section tells which test catches which kind of bug, and what a bug's fix br
 a rule's mistake         ─▶ its test at the lowest seam that owns it
 an untried input         ─▶ a property test over generated inputs
 an interrupt mid-flow    ─▶ a held call interrupted at a chosen point
-two requests at once     ─▶ a race on Postgres: rival requests, an outcome that holds whoever wins
+one message delivered    ─▶ a race on Postgres: rival requests, an outcome that holds whoever wins
+twice
 a write half done        ─▶ a rollback on Postgres: it refuses one write, nothing is kept
 a wiring mistake         ─▶ the journey through the api
 a fault that crosses     ─▶ a system case: a reply the language model refuses, an event SQS

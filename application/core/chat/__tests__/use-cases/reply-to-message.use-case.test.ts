@@ -491,7 +491,7 @@ describe('ReplyToMessageUseCase', () => {
       },
     )
 
-    it.effect("opens its end's transaction once the assistant has answered and summarised", () => {
+    it.effect("answers and summarises before its end's transaction, which holds the cut", () => {
       const assistant = recordChatAssistant({
         reply: Effect.succeed(sure),
         summary: Effect.succeed('A summary.'),
@@ -500,15 +500,16 @@ describe('ReplyToMessageUseCase', () => {
       const counted: Array<Record<string, number>> = []
       const count = Effect.gen(function* () {
         const answers = (yield* assistant.contexts).length
+        const chatWrites = (yield* repositories.chats.updates).length
         const summaries = (yield* assistant.summarised).length
-        counted.push({ answers, summaries })
+        counted.push({ answers, chatWrites, summaries })
       })
       return Effect.gen(function* () {
         yield* reply
 
         assert.deepStrictEqual(counted, [
-          { answers: 1, summaries: 1 }, // at the transaction's open
-          { answers: 1, summaries: 1 }, // at its close
+          { answers: 1, chatWrites: 0, summaries: 1 }, // at the transaction's open
+          { answers: 1, chatWrites: 1, summaries: 1 }, // at its close
         ])
         assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), [
           'queued → started',
@@ -722,10 +723,12 @@ describe('ReplyToMessageUseCase', () => {
       () => {
         const assistant = recordChatAssistant({ reply: Effect.succeed(sure) })
         const repositories = replyRepositories()
+        const runWrites = Ref.makeUnsafe(0)
         return Effect.gen(function* () {
           const exit = yield* reply.pipe(Effect.exit)
 
           assert.deepStrictEqual(defectsOf(exit), [rivalMoved])
+          assert.strictEqual(yield* Ref.get(runWrites), 1)
           assert.deepStrictEqual(yield* assistant.contexts, [])
         }).pipe(
           Effect.provide(
@@ -735,7 +738,10 @@ describe('ReplyToMessageUseCase', () => {
                 // The rival started the Run right after this reply read it queued.
                 runs: {
                   ...repositories.runs.mock,
-                  update: () => Effect.die(rivalMoved),
+                  update: () =>
+                    Ref.update(runWrites, (count) => Num.increment(count)).pipe(
+                      Effect.andThen(Effect.die(rivalMoved)),
+                    ),
                 },
               },
               { assistant: assistant.layer },

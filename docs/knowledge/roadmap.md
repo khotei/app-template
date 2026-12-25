@@ -261,8 +261,8 @@ graph LR
 - **Scope.** Anthropic's code execution tool with its `docx`, `xlsx`, `pptx`, `pdf` Skills and the
   Files API; uploading a user's file into the container; downloading produced files into S3 as
   attachments of the assistant message; the placeholder syntax; the `pause_turn` continuation;
-  deleting files at Anthropic once copied; the e2e's scripted assistant producing a file; audio by a
-  speech-to-text service.
+  deleting files at Anthropic once copied; the e2e's scripted Anthropic API producing a file; audio
+  by a speech-to-text service.
 - **Out of scope.** Providers other than Anthropic.
 - **Open questions for its feature phase.** One container per chat or per reply; which files go
   to the model natively (images, PDF, text) and which through the container; how to send a
