@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "imports": {
-    "#l01-loop/*": "./l01-loop/*.ts",
+    "#ui-learning/*": "./*.ts",
     "#testing/l01-loop/*": "./l01-loop/__tests__/testing/*.ts"
   },
   "scripts": {

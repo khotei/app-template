@@ -3,8 +3,8 @@ import { Effect } from 'effect'
 import { HtmlLocator, HtmlPlay } from 'effect/ui/html/testing'
 import { Locator, Story, TestHost } from 'effect/ui/testing'
 
-import { AskBox, AskBoxMessage } from '#l01-loop/ask-box'
 import { AskBoxCases } from '#testing/l01-loop/ask-box.test-fixture'
+import { AskBox, AskBoxMessage } from '#ui-learning/l01-loop/ask-box'
 
 describe('AskBox', () => {
   // ⚛️ No render and no `act`: a `Story` calls `update` with a message and shows the Model after it.

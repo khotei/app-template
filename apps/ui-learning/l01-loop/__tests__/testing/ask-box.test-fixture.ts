@@ -1,6 +1,6 @@
 import { Case } from 'effect/ui/testing'
 
-import { AskBox } from '#l01-loop/ask-box'
+import { AskBox } from '#ui-learning/l01-loop/ask-box'
 
 const question = 'What is a Model?'
 

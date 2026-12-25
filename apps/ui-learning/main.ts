@@ -1,7 +1,7 @@
 import { Effect, Layer } from 'effect'
 import { BrowserHost } from 'effect/ui/html'
 
-import { AskBox } from '#l01-loop/ask-box'
+import { AskBox } from '#ui-learning/l01-loop/ask-box'
 
 const root = document.getElementById('root')
 if (root === null) throw new Error('#root is missing from index.html')

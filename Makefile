@@ -3,7 +3,7 @@
 .DEFAULT_GOAL := help
 
 .PHONY: help setup reset worktree worktree-remove app-start app-deploy api-dev workers-dev llm-prices \
-  web-dev check doc-lint sh-lint link-check review-rules lint fmt \
+  web-dev ui-learning-dev check doc-lint sh-lint link-check review-rules lint fmt \
   typecheck test test-unit test-e2e outdated vendor-effect vendor-drizzle vendor-alchemy \
   migration migration-check api-snapshot api-client-check
 
@@ -126,6 +126,9 @@ workers-dev: ## Run the workers as a process by hand, on the settings make app-s
 
 web-dev: ## Run the web's Vite by hand on the port past the tree's base, /api to the api's process
 	cd apps/web && bun run dev
+
+ui-learning-dev: ## Run the Vite of the effect/ui lessons, their page and /__workbench/, on Vite's own port
+	cd apps/ui-learning && bun run dev
 
 check: api-client-check lint typecheck link-check migration-check sh-lint doc-lint test ## Run every gate, the cheapest first
 
