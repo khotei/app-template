@@ -359,13 +359,13 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L8 | L5's unit 2, `packages/`: the interrupted settings write and its silent cleanup, tests for three poll limits and one invariant, `QueueError`'s text, form fixes in the queue, S3 and codec files; type-checked after L4 and L6 · visible: its Shape's cases; `make check` | to settle at its Shape | build | in progress: built, merged (#172); its close open; its fix `L8.12` to `L8.17` built, reviewed, merged (#175) |
 | L9 | L5's unit 3, `kernel/` with `runtime/`: the choice over a provider's error reasons made total with today's behaviour kept (part 274: 12), one source for each copied fact, stale docs and names, `ResourceName.buildDeadLetter` folded into its caller (18); after L7, as both edit `runtime/app.stack.ts` · visible: its Shape's cases; `make check` | to settle at its Shape | build | in progress: built, reviewed, merged (#177); its close open |
 | L10 | L5's unit 4, `apps/`: a message's text counted as the contract counts it, the title left (part 274: 16); the ask's answer narrowed and the endpoint named `retryMessage` (17); `WorkersApp.pollProcess` as `pollQueues`, run by the process and the e2e (18); the missing handler cases; after L8 · visible: `make api-snapshot && make api-client-check`; `make check` | to settle at its Shape | build | not started |
-| L11 | The acts of the domain in the form of part 307, the chat first as the reference: a policy checks and hands nothing back; an aggregate of the domain runs an act's policies and answers the values it makes, each a named variant of its model in place of a bare object of fields (`DraftMessage` allowed), or the policy's error; the names the review of parts 293 and 294 doubts. With it an audit of every place of the kind in the tree and in the Shapes of L4 to L10 (part 309); the other modules take the form in their own steps once the reference is settled · visible: its Shape's cases; `make check` | to settle at its Shape | build | in progress: built, merged (#168); its close open; its fix `L11.7` to `L11.13` (part 408) in build |
+| L11 | The acts of the domain in the form of part 307, the chat first as the reference: a policy checks and hands nothing back; an aggregate of the domain runs an act's policies and answers the values it makes, each a named variant of its model in place of a bare object of fields (`DraftMessage` allowed), or the policy's error; the names the review of parts 293 and 294 doubts. With it an audit of every place of the kind in the tree and in the Shapes of L4 to L10 (part 309); the other modules take the form in their own steps once the reference is settled · visible: its Shape's cases; `make check` | to settle at its Shape | build | in progress: built, merged (#168); its close open; its fix `L11.7` to `L11.15` (parts 408, 431 and 434) built and reviewed, PR #178 |
 | L12 | The modules `usage`, `user` and `identity` moved into the chat's folders (`infra/`, `use-cases/`, `controllers/`, `services/` with no `.service` suffix), L1's twin for three modules, behaviour kept and one class renamed, `LlmPriceRefresher` to `RefreshLlmPriceUseCase` (part 414); ordered by part 410, which strikes L4's Decision 11 and L6's Decision 12 · visible: `make check` green with the same count of cases; `git diff -M --stat` shows renames; a `git grep` of each old path finds nothing | build | in progress: built, reviewed, merged (#176); its close open |
 | L13 | The six instruction diffs the steps drew and never landed, applied as they are: the rules and `CLAUDE.md` lines say the design the code has (L11's, L4's and L6's) and L9's three; ordered by part 414, before L12, L9 and the fixes, whose own instruction lines are drawn over it · visible: `make doc-lint` and `make check` green; `make review-rules` on a repository and a domain file lists the new text | build | in progress: built, reviewed, merged (#174); its close and the question on the replays open |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: 2026-12-25, the owner present (parts 397 to 431). The lab's branch
+Resume: 2026-12-25, the owner present (parts 397 to 435). The lab's branch
 `refactor/chat-domain-unions` holds every step built so far, L9 the last (#177), beside
 L13 (#174), L12 (#176) and the fix of L8 (#175); draft PR #173 into `main`, not to be
 merged until he says so; the worktree `chat-domain-unions-base` still holds `L8.11`'s
@@ -373,20 +373,21 @@ tree. The lab's notes are written in this tree from `L10.1` on
 (`.claude/worktrees/chat-domain-unions-L10-apps`, `refactor/chat-domain-unions-L10`, cut
 from the lab's branch with L9, a stage and ports of its own). What is left, each built by
 one `implementer`, reviewed and merged into the lab's branch by a PR (parts 400 and 414):
-1. **The fix of L11** (`chat-domain-unions-L11-7-chat-fix`, `fix/chat-domain-unions-L11.7`,
-   at the lab's branch with L9): its fifth Shape is kept under
-   `research/l11/chat-fix-v5/` (the Notes of `## L11`). `L11.7` to `L11.12` are built
-   and `L11.13`, a chat's update that dies on a miss, on his yes (part 431); the guard on
-   `updatedAt`, `L11.14`, is not built at all (parts 425 and 430). While its `implementer`
-   builds in that tree, nothing is committed there.
-2. **L10** (`apps/`), in this tree: its second Shape (`## L10`) is redrawn by a `shaper`
-   over the built tree, with HB5, RB1 and RB2 of the base's review; then its plan review,
-   `run`. While its `implementer` builds here, the notes wait or go to the fix's tree.
+1. **The fix of L11** (`chat-domain-unions-L11-7-chat-fix`, `fix/chat-domain-
+   unions-L11.7`): built, reviewed and fixed, `L11.7` to `L11.15`, PR #178 into the lab's
+   branch (the Notes of `## L11`); it merges when its checks pass, then the lab's branch
+   is merged forward into this tree. No guard on `updatedAt` is built (parts 425 and 430).
+2. **L10** (`apps/`), in this tree: its third Shape is drawn over the built tree, twelve
+   commits, kept under `research/l10/` (`apps-shape-v3.md`, its diff, `v3-commits/`); its
+   plan review runs, then its findings go to the same `shaper`, the Shape is written under
+   `## L10`, and `run`. The notes took `L10.1` on, so the build's commits take the next
+   free ids in the drawn order. While its `implementer` builds here, the notes wait or go
+   to another tree.
 3. The step after L12: the three modules' departures of the audit, with HC1 and HC2.
 Owed to him, asked and not answered: the question on the replays
 (`toolkit-replays-on-the-owners-word`), L13 having landed. Kept for his review at the
 lab's end (part 412), the way in [research/base/README.md](research/base/README.md).
-Written at `L10.2`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`,
+Written at `L10.8`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`,
 `review.md` and `branches.md`, then this file: `## L10`, the Notes of `## L9`, `## L11`
 and `## L12`, Knowledge from part 397 and `Later`, whole; and `request.md` from part 397.
 
@@ -5438,6 +5439,49 @@ Commit 3 is large, as an insert's contract changes with every caller and fake. I
 
 ### Notes
 
+- [N:ai] Reviewed to L11.15. The fix of the chat is built, reviewed and fixed on
+  `fix/chat-domain-unions-L11.7` (`.claude/worktrees/chat-domain-unions-L11-7-chat-fix`),
+  nine commits over the lab's branch with L9: `L11.7` to `L11.14` by one `implementer`
+  (`opus high`, 292,649 tokens) from the fifth Shape, then `L11.15`, its review's fixes;
+  37 files, +416 −258, of them 14 files of source, +102 −52. PR #178 into the lab's
+  branch.
+  - **What it is.** `L11.7`: `ChatFactory.createChat`, and one phrase of the rule
+    `business-rule-is-pure` for a new record's stored value. `L11.8`: the texts of
+    `RunActiveError` and `RunNotRetryableError`. `L11.9`: a user message is read with its
+    active Run, else its newest (the bug F1 of the base's code review). `L11.10` to
+    `L11.12`: seven cases that catch their wrong body, the cases' times stated, two
+    anchors. `L11.13`: a chat's update that writes no row dies (parts 408 and 431).
+    `L11.14`: the sentence of `write-names-its-rows` (parts 432 and 434). No guard on
+    `updatedAt` (parts 425 and 430).
+  - **Seen here:** `make check` at `L11.14`: exit 0, 609 unit and 169 e2e cases, the link
+    check 0 errors; at `L11.15`: exit 0, 610 and 170, 0 errors; `git status --short` empty
+    each time; `git log 808f1ef827..HEAD` lists the nine. The `implementer`'s, not rerun
+    here: each added or edited case red over its wrong body before its code (the factory's
+    case over a placeholder; `RunActiveError`'s text; two `MessageRepository.getOne` cases
+    reading the failed Run; three `ChatRepository.update` cases over the old repository;
+    in the fix pass the budget's row with a limit set and the started Run's row).
+  - **The review,**
+    [research/l11/chat-fix-build-review.md](research/l11/chat-fix-build-review.md):
+    Intent, Rules, Hunt, Design and an outside read, a second reader on each finding, six
+    agents, `opus high` but the Intent's `opus medium`, 1,400,796 tokens. 24 findings: 20
+    confirmed, 4 refuted (I4, D6, D7; O1 as new, being the Shape's own `Later` line, now
+    shown by a run), none of a kind never deferred. Fixed in `L11.15` (the `implementer`
+    continued, 323,200 tokens in all): I1 with H1 (the global budget held with a Run limit
+    set, a claim `L11.10` had dropped), H3 (a started Run in the pickup's table), D8, I2,
+    D3, D4, D5, and R1 with D2: the sentence `L11.14` wrote read two ways, so "answer"
+    became "a flow that must refuse its user reads the record before the write and takes
+    its refusal from that read", inside the sentence his ok of part 434 covers. Corrected
+    in `L11.15`'s message and the PR's description: H2, I3, I5, R5. Left, each a line of
+    `Later`: R3 with D1, R4 and H4; R2; D9; O1.
+  - **Deviations of the build,** each in the PR's description: every commit's trailer
+    reads `Co-Authored-By: Claude Code`, the `implementer`'s session setting it; `L11.7`
+    has one line more than drawn (`docs/knowledge/database.md`'s example calls the
+    factory); `L11.11`'s message counts "eleven cases and helpers" where it was eleven
+    clock moves in ten cases; one body line of `L11.9` has 73 characters and one of
+    `L11.14` has 76; in `L11.15` the README's picture is edited by hand in `build.py` and
+    `patterns.svg`, the script rewriting all seven pictures (its copy run in a scratch
+    folder gave seven files equal to the tree's), and the pickup table's rows are renamed
+    for holding a started Run.
 - [N:ai] The fix of the chat has its fifth Shape, the one it is built from: kept as it
   came under `research/l11/chat-fix-v5/`,
   [chat-form-fix-shape-v5.md](research/l11/chat-fix-v5/chat-form-fix-shape-v5.md), its
@@ -9214,6 +9258,43 @@ domain file, a chat repository and a usage repository before and after.
 
 ## Later
 
+- From the fix of L11 (`L11.7` to `L11.15`) and its review
+  ([research/l11/chat-fix-build-review.md](research/l11/chat-fix-build-review.md)), what
+  it leaves. For the owner: `kernel/data/data-entity-order.ts:5` and `:8` (R3, D1, H4),
+  "newest first" is written twice, the object `newestFirst` a chat's Run reads and the
+  list `buildNewestFirst` a message's Runs read, neither derived from the other and the
+  list's tie-break by id held by no case (`one-source-per-fact`); way out, tried by the
+  second reader (type check exit 0, 275 unit and 82 integration cases): one callback form,
+  spread in `message.repository.ts`, the other member deleted, its name settled with R4
+  (`infra/data/message.repository.ts:69`, `activeThenNewestFirst` is a function named with
+  no verb, `verb-marks-the-kind-of-work`); it changes a signature of the kernel the Shape
+  drew. `.claude/rules/principles/writes.md:71` (R2):
+  `concurrent-rule-is-a-guard-in-the-write` still leaves "a typed answer to a lost race"
+  outside itself, the twin of the sentence `L11.14` replaced, and in `apps/` that file
+  loads without the rule that bans such an answer; way out, on his word: drop the clause,
+  the sentence's first part covering it. A chat still nests its newest Run by time
+  (`infra/data/chat.repository.ts:31`): while the hidden Run is active an ask or a retry
+  passes the check and dies on `runs_chat_id_active_index`, a `500` where a `409` is due
+  (read); once it completes, a failed Run dated later makes the chat and its user message
+  read as failed, a retry of the answered message is taken, the assistant replies twice
+  and the user is billed twice (O1, shown by the second reader's run over the use cases:
+  "retry of the answered message: Success", "billed 2"); before `L11.9` that chat stayed
+  blocked at the first reply. Way out: date a retry's Run after the failed Run it follows,
+  or read the chat's active Run first too, and refuse a retry of a message that has a
+  completed Run. `RunNotRetryableError`'s text names no chat (R5 of the fourth Shape's
+  check). The rest: the abandon's refusal is derived twice (`domain/run/run-pickup.ts:36`,
+  `use-cases/reply-to-message.use-case.ts:88`); a missed write's defect names no record
+  (`NoSuchElementError`; the consumer's line carries the queue and the queue message's id,
+  no chat); a Run's, a price's and a chat's update ask their caller for the `where` in
+  prose alone; `write-names-its-rows` says nothing of an empty list handed to a write;
+  `kernel/data/chat/run.table.ts:93` (D9), `runs_user_message_id_created_at_index` keeps
+  `createdAt` for an order no read has now: `userMessageId` alone when the schema next
+  changes; `docs/knowledge/database.md:24`, "a chat's row nests `RunColumns`"; the pickup
+  table's failed Runs and the retry Run of "reads a chat with its newest Run"
+  (`__e2e__/infra/data/message.repository.e2e.ts:353`, `chat.repository.e2e.ts`) still
+  date `createdAt` alone (D8's nit, outside the two helpers fixed). To the roadmap at the
+  lab's close: two writers of one chat (a rename, the title's job, a reply's cut) put back
+  what the other changed, the cost he took (parts 425 and 430).
 - From L9 and its review ([research/l9/kernel-runtime-build-review.md](research/l9/kernel-runtime-build-review.md)), what it leaves. For the owner, each a departure from the settled Shape or an addition to it: `runtime/__tests__/common/app-process.test.ts:46` (H1), the Makefile case compares the offset alone, so `INSPECT_PORT=` misspelt or another base than `$(TREE_PORT_BASE)` stays green; the anchored pattern `INSPECT_PORT=.*?TREE_PORT_BASE\) *\+ *(\d+)` was seen to turn both red and to stay green over a respacing. `runtime/apps/web.app.ts:38` (H2): nothing holds the unit of `readTimeout`, so the `Duration` itself would compile there; `satisfies { readonly timeouts: { readonly readTimeout: number } }` on `apiOrigin` refuses it. `runtime/app.stack.ts:84` (D3): each process names its app three times (the id, the command, `cwd`); one local `start(app, props?)` would build all three. The Shape's own lines, checked on the built tree: `runtime/templates/aurora-database.template.ts:117-118`, the parameter group's comment gives a reason floci's code may not bear out; `kernel/data/data-where.ts:12`, nothing needs the required bound `EncodedWhereValue` keeps; `runtime/common/app-process.ts:16` with `apps/api/package.json:14` and `apps/workers/package.json:14`, the command written twice and held by a test; `.claude/skills/review-brief/example.md:50-51` cites a `shipment.entity.e2e.ts`, a form no suite has since `L9.45`; `docs/knowledge/database.md:23-25` says a chat's row nests `RunColumns`, which only the message repository names. Not run: `make app-start` and a deploy with the new flag order (a scratch script alone showed Bun 1.5.0 opening the inspector on its port and again after a save); the web's build once more on the next deploy.
 - From L12 and its review ([research/l12/modules-layout-build-review.md](research/l12/modules-layout-build-review.md)), what it leaves. `application/CLAUDE.md:66`: "usage appends each row alone" is true of `LlmUsage` and not of `LlmPrice`, which `RefreshLlmPriceUseCase` writes many of in one transaction; proposed: "usage appends each `LlmUsage` alone, its `LlmPrice`s written by `RefreshLlmPriceUseCase`", on the owner's word. `docs/knowledge/roadmap.md:974-975`: the anchors `chat-assistant.llm.ts:172` and `reply-to-message.use-case.ts:53` land two and eight lines off (`:170`, `:61`). Older folder words stay in `docs/knowledge/aws.md:215-217` and `:299`, `docs/research/biome-to-bun.md:72`, `.misc/readme/build.py:400` and `:473`, and the anchors of `docs/knowledge/roadmap.md:1011` and `:1119`. `IdentityAuthenticator.recognise` still runs a command inside a service (the Shape's Decision 2). `make llm-prices` was not run after the rename; the span's new name was seen on a doubled refresh.
 - From the fix of L8 and its review ([research/l8/packages-fix-build-review.md](research/l8/packages-fix-build-review.md)), what it leaves. `packages/aws/queue/queue-poll.ts:183` (D1): a failed delete still ends in the catch-all around the whole batch, which lets any unsettled step of `handleBatch` compile and whose text, "The queue delivers the batch again", overstates a failed delete after a hide that worked; proposed: the same `Effect.ignore` on the delete's own pipe, its text a separate choice. The same file: a hide that never answers, or a stop while it is pending, holds the delete back with nothing logged, and the batch comes back within 30 s. `packages/schema/schema-row-codec.ts:64`: the guard on the update side has no case; the recipe is in the fix's Shape (`step: Model.Field({ update: VariantSchema.Overrideable(Schema.Number, { defaultValue: Effect.succeed(7) }) })`, written with `Model.Override(3)`: with the guard the row holds 3, without it 7). `application/core/chat/use-cases/title-chat.use-case.ts`: a second delivery of a title's event asks the model before it reads whether the chat is still untitled, on a deployed stage too.
