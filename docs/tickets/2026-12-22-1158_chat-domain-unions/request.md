@@ -4223,3 +4223,11 @@ six questions that gate a build, each with its recommendation, and five that gat
 > ok
 >
 > But we have running review,shapers... on other l*, should we align, if not. run it.
+
+## Part 415 — the owner asks for an example of the chat's fix (verbatim)
+
+Sent on 2026-12-25 at about 13:10, quoting the worktree's name from the list of new ones.
+
+> - chat-domain-unions-L11-7-chat-fix
+>
+> Show me example. what and how will be fixed.
