@@ -292,13 +292,14 @@ for the markup lessons and the new app.
 
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
-| L1 | The loop: an ask box whose click becomes a new screen · visible: `bun --bun vitest run --project unit apps/ui-learning/l01-loop`, and `bun run dev` in `apps/ui-learning` of the practice tree | minimal | learn | built, waits for the owner |
+| L1 | The loop: an ask box whose click becomes a new screen · visible: `bun --bun vitest run --project unit apps/ui-learning/l01-loop`, and `make ui-learning-dev` | minimal | learn | built, waits for the owner |
 
-Resume: L1, `run`: the pilot is built and merged (`L1.4`) and waits for the owner's read, his
-answer on its Shape (`Assumed 11` to `14`, `20`, `21`, `[Q:ai] 1`) and on the budget. The
-`shaper`'s redraw of Fit, Options and the Intent is in the session's scratch file
-`effect-ui-redraw.md` and with two `reviewer`s, Rules and Design; their findings are decided, the
-`shaper` revises, and the redraw replaces those sections before the owner reads it. Reread the lab skill
+Resume: L1, `run`: the pilot is built, reviewed and fixed (`L1.6`), and waits for the owner: his
+read, the `[D:ai]` in its Notes, `Assumed 11` to `14`, `[Q:ai] 1`, the budget. The `shaper` is
+revising its redraw of Fit, Options and the Intent on the review's decided findings (the draft:
+the session's scratch file `effect-ui-redraw.md`); its answer replaces those sections, with a
+`research/lessons.md`, and then the owner picks a size.
+Reread the lab skill
 at `/Users/v/lab/app-template/.claude/skills/lab/`: `SKILL.md` first, then `step.md` and
 `review.md`; this tree's copy of the skill is older and is not the one to follow.
 
@@ -539,6 +540,27 @@ it.effect('clears the box on Escape', () =>
   `bun --bun vitest run --project unit apps/ui-learning/l01-loop`, 4 passed, the third case
   showing that a blank ask hands back the same Model object.
 
+- `[N:ai] Reviewed to L1.3`: Intent and Rules (`opus medium`) and Hunt (`opus high`), three
+  `reviewer`s, 423,293 tokens. Fixed in `L1.6 (REVIEW)` by the same `implementer` (292,933 tokens
+  with its build): the 🧪 on `init` said the page opens on the new ask, while a save keeps the
+  Model and only a reload shows it (Intent and Hunt, both seen in headless Chrome); the citation
+  for the Model's decode; the input's id written twice (`one-source-per-fact`); the word
+  "messages" qualified once; the header's step id out and the two commands in. From the review
+  of the Shape, in the same commit: one alias `#ui-learning/*`, `make ui-learning-dev`, and the
+  probe `check-change-seen-failing` asked of the app's manifest, an import of
+  `@app-template/packages/ui` failing `make typecheck` with TS2307. Declined: none. The body lines
+  of `L1.2` and `L1.3` past 72 characters stay, as pushed. Seen by the session at `L1.6`: 4 tests
+  passed, the tree clean, the two newly cited lines hold what the comments say
+  (`ui/html/internal/hotOn.ts:393`, `ui/internal/stateRestore.ts:370`).
+- `[D:ai]` The fourth test says it drives "the whole loop, handler and view included" and starts
+  from the case `typed`, so only the submit handler runs (Hunt, shown: with `.on('input', …)`
+  deleted, 4 passed and `tsc` clean; with `update` changing the Model in place under a cast,
+  4 passed while the box refuses every letter in Chrome). It leads to a lesson whose trap, a Model
+  changed in place, no test of its own shows. (a) The case starts from `empty`, types, asserts
+  the screen, then clicks Ask; it changes the Shape's fourth Example and what the test asserts.
+  (b) The comment is narrowed to "the submit handler and the view". Recommended: a. Strengthen
+  the test?
+
 ### Output
 
 ## Knowledge
@@ -576,6 +598,10 @@ it.effect('clears the box on Escape', () =>
 
 ## Later
 
+- `make ui-learning-dev` starts Vite on its own default port, not on the tree's: `web-dev` takes
+  its port from a file only `make app-start` writes — `Makefile:130` — open
+- The devtools' own server uses port 4774 in every tree, so two lesson servers cannot both have
+  it — `apps/ui-learning/vite.config.ts:11` — open
 - Code splitting by `Component.lazy` — `G/02_composition/60_code-splitting.ts` — open
 - A page's title by `Head.title` — `G/fixtures/pages/notes/NotePage.ts:41` — open
 - What Back and forward restore, a half-sent ask included — `G/05_state/70_history-restore.ts` —
