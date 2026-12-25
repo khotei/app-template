@@ -1,6 +1,7 @@
 import { BunFileSystem } from '@effect/platform-bun'
 import { assert, describe, it } from '@effect/vitest'
 import {
+  Arbitrary,
   Array as Arr,
   Config,
   ConfigProvider,
@@ -9,10 +10,12 @@ import {
   Fiber,
   FileSystem,
   Layer,
+  pipe,
   PlatformError,
   Record as Rec,
   Redacted,
   Ref,
+  Schema,
   Struct,
 } from 'effect'
 
@@ -38,6 +41,65 @@ const values = {
 /** `values`, the database's URL a secret. */
 const entries: ConfigEntries = { ...values, DATABASE_URL: Redacted.make(databaseUrl) }
 
+/**
+ * Values of the pieces a dotenv reader treats apart, those the writer refuses included: a blank, a
+ * quote, a comment, a line that looks like a setting, a line break, a character outside ASCII.
+ */
+const settingValue = Arbitrary.array(
+  Arbitrary.schema(
+    Schema.Literals([
+      'a',
+      '1',
+      ' ',
+      '\t',
+      "'",
+      '`',
+      '#',
+      '=',
+      '\n',
+      '\nKEY=',
+      '\0',
+      '\u2028',
+      '\uFEFF',
+      '🙂',
+      '$',
+      '"',
+      '\\',
+      '\r',
+    ]),
+  ),
+  { maxLength: 4 },
+).pipe(Arbitrary.map((pieces) => Arr.join(pieces, '')))
+
+/** What Bun, as it starts a process, and Effect read of the file at `path` under `keys`. */
+const readBack = Effect.fnUntraced(function* (path: string, keys: ReadonlyArray<string>) {
+  const fs = yield* FileSystem.FileSystem
+  const text = yield* fs.readFileString(path)
+  const script = `console.log(JSON.stringify(Object.fromEntries(${JSON.stringify(keys)}.map((key) => [key, process.env[key]]))))`
+  const byBun = yield* Effect.sync(
+    () =>
+      JSON.parse(
+        Bun.spawnSync([process.execPath, `--env-file=${path}`, '-e', script], {
+          env: {},
+        }).stdout.toString(),
+      ) as unknown,
+  )
+  const byEffect = yield* pipe(
+    keys,
+    Arr.map((key) => [key, Config.String(key)] as const),
+    Rec.fromEntries,
+    Config.all,
+  ).parse(ConfigProvider.fromDotEnvContents(text))
+  return { byBun, byEffect }
+})
+
+/** Whether the writer takes `value`, by its own check. */
+const isAccepted = (value: string) =>
+  ConfigWriter.ensureWritable({ V: value }).pipe(
+    Effect.as(true),
+    Effect.catchDefect(() => Effect.succeed(false)),
+  )
+
 /** Writes `entries` through the writer of `target`. */
 const write = Effect.fnUntraced(
   function* (_target: { readonly path: string; readonly header?: string }, entries: ConfigEntries) {
@@ -61,19 +123,7 @@ describe('ConfigWriter', () => {
 
           const listing = yield* fs.readDirectory(folder)
           const text = yield* fs.readFileString(path)
-          const keys = Struct.keys(values)
-          const script = `console.log(JSON.stringify(Object.fromEntries(${JSON.stringify(keys)}.map((key) => [key, process.env[key]]))))`
-          const readByBun = yield* Effect.sync(
-            () =>
-              JSON.parse(
-                Bun.spawnSync([process.execPath, `--env-file=${path}`, '-e', script], {
-                  env: {},
-                }).stdout.toString(),
-              ) as unknown,
-          )
-          const readByEffect = yield* Config.all(
-            Rec.map(values, (_, key) => Config.String(key)),
-          ).parse(ConfigProvider.fromDotEnvContents(text))
+          const read = yield* readBack(path, Struct.keys(values))
           assert.strictEqual(
             text,
             [
@@ -90,9 +140,31 @@ describe('ConfigWriter', () => {
             ].join('\n'),
           )
           assert.deepStrictEqual(listing, ['app.env'])
-          assert.deepStrictEqual(readByBun, values)
-          assert.deepStrictEqual(readByEffect, values)
+          assert.deepStrictEqual(read, { byBun: values, byEffect: values })
         }).pipe(Effect.provide(BunFileSystem.layer)),
+    )
+
+    it.effect.prop(
+      'writes any value it accepts, of the pieces a reader treats apart, as Bun and Effect read it back',
+      { values: Arbitrary.array(settingValue, { minLength: 20 }) },
+      ({ values }) =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem
+          const path = `${yield* fs.makeTempDirectoryScoped()}/app.env`
+          const accepted = yield* Effect.filter(values, (value) => isAccepted(value))
+          const generated = Rec.fromEntries(
+            Arr.map(accepted, (value, index) => [`V_${index}`, value] as const),
+          )
+
+          yield* write({ path }, generated)
+
+          assert.deepStrictEqual(yield* readBack(path, Struct.keys(generated)), {
+            byBun: generated,
+            byEffect: generated,
+          })
+        }).pipe(Effect.provide(BunFileSystem.layer)),
+      // Each run starts a process, Bun's reader, so the runs are few and the values of each many.
+      { arbitrary: { runs: 25 } },
     )
 
     it.effect.each([

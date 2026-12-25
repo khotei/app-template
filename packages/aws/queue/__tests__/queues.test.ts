@@ -8,7 +8,6 @@ import {
   ConfigProvider,
   Context,
   Deferred,
-  Duration,
   Effect,
   Fiber,
   Layer,
@@ -21,28 +20,16 @@ import {
 
 import { issuePathsOf, recordLogs } from '@app-template/packages/testing'
 
-import { MessageQueue } from '#aws/queue/message-queue'
 import { HandledQueue, Queues } from '#aws/queue/queues'
 import { layerSqsDeliveringOnceTest } from '#testing/aws/queue/queue.test-fake'
-
-const delivery = { maxReceiveCount: 3, visibilityTimeout: Duration.seconds(30) }
-
-class Pinged extends Schema.TaggedClass<Pinged>()('Pinged', { id: Schema.String }) {}
-class Ponged extends Schema.TaggedClass<Ponged>()('Ponged', { id: Schema.String }) {}
-
-class PingedQueue extends MessageQueue.Class<PingedQueue>()('pinged', {
-  message: Pinged,
-  ...delivery,
-}) {}
-
-class PongedQueue extends MessageQueue.Class<PongedQueue>()('ponged', {
-  message: Ponged,
-  ...delivery,
-}) {}
+import {
+  buildPingedBody,
+  PingedQueue,
+  PongedQueue,
+  urls,
+} from '#testing/aws/queue/queue.test-fixture'
 
 const TestQueues = Queues.make(PingedQueue, PongedQueue)
-
-const urls = { pinged: 'http://sqs.test/0/pinged', ponged: 'http://sqs.test/0/ponged' }
 
 /** A service the handlers read, as a module's services. */
 class Replies extends Context.Service<Replies, { readonly label: string }>()(
@@ -77,13 +64,13 @@ describe('HandledQueue.poll', () => {
       const seen = yield* Deferred.make<string>()
       const handled = new HandledQueue(
         PingedQueue,
-        Effect.fnUntraced(function* ({ id }) {
+        Effect.fnUntraced(function* ({ messageId }) {
           const { label } = yield* Replies
-          yield* Deferred.succeed(seen, `${label} ping ${id}`)
+          yield* Deferred.succeed(seen, `${label} ping ${messageId}`)
         }),
         RepliesTest,
       )
-      const bodies = new Map([[urls.pinged, JSON.stringify({ _tag: 'Pinged', id: 'm1' })]])
+      const bodies = new Map([[urls.pinged, buildPingedBody('m1')]])
 
       const polling = yield* handled
         .poll(urls.pinged)
@@ -197,7 +184,7 @@ describe('HandledQueue.buildConsume', () => {
               runs,
               (scope, run) =>
                 consume({
-                  Records: [{ body: JSON.stringify({ _tag: 'Pinged', id: 'm1' }), messageId: 'a' }],
+                  Records: [{ body: buildPingedBody('m1'), messageId: 'a' }],
                 }).pipe(
                   Effect.provideService(Scope.Scope, scope),
                   Effect.annotateLogs({ run: String(run) }),
