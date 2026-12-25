@@ -364,7 +364,7 @@ describe('RunRepository', () => {
         }).pipe(Effect.provide(RepositoryTest)),
     )
 
-    it.effect('of a list writes each Run, in the order given', () =>
+    it.effect('of a list writes each Run and returns them in its order', () =>
       Effect.gen(function* () {
         const runs = yield* RunRepository
         yield* seed

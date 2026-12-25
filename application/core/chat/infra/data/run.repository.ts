@@ -44,7 +44,7 @@ export class RunRepository extends Context.Service<
      * one of `where`'s statuses, if it states them; returns the Run as stored, `updatedAt` moved to
      * now, and dies when it writes nothing.
      *
-     * A list is one statement a Run, in its order, `where` holding for each.
+     * A list is one statement a Run, `where` holding for each.
      */
     readonly update: {
       <T extends Run>(run: T, where?: RunUpdateWhere): Effect.Effect<RunOf<T>>

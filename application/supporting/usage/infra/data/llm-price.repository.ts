@@ -25,8 +25,7 @@ export class LlmPriceRepository extends Context.Service<
     }
     /**
      * Writes the price's four token prices on its own row, found by its id, and returns the price
-     * with `updatedAt` moved to now; dies when it writes nothing. A list is one statement a price,
-     * in its order.
+     * with `updatedAt` moved to now; dies when it writes nothing. A list is one statement a price.
      */
     readonly update: {
       (price: LlmPrice): Effect.Effect<LlmPrice>

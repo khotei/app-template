@@ -310,11 +310,12 @@ the user's message and its queued Run, `ReplyToMessageUseCase.reply`'s the cut o
 context and the reply with the Run's `completed`, written once the language model's calls end, so no
 transaction or pooled connection waits on them. Every repository call inside joins the transaction
 through the connection `@effect/sql` keeps in the fiber's context, so no repository takes a
-transaction parameter. The guards above decide every race inside Postgres, with no lock in the
-process, and two api processes behave as two fibers. S3 stays outside the transaction: the bytes are
-kept before the row that binds them and deleted once the rows are gone, so no row names bytes that
-are gone; a failure between the two leaves only bytes no row names. SQS joins none either: the sends
-follow the commit ([The sends](#the-sends)).
+transaction parameter. The guards above hold their rules inside Postgres, with no lock in the
+process, and two api processes behave as two fibers; an update with no guard lets the later write
+stand. S3 stays outside the transaction: the bytes are kept before the row that binds them and
+deleted once the rows are gone, so no row names bytes that are gone; a failure between the two
+leaves only bytes no row names. SQS joins none either: the sends follow the commit
+([The sends](#the-sends)).
 
 ## A Run's life
 

@@ -306,7 +306,7 @@ describe('ChatRepository', () => {
       }).pipe(Effect.provide(RepositoriesTest)),
     )
 
-    it.effect('of a list writes each chat, in the order given, and nothing of an empty one', () =>
+    it.effect('of a list writes each and returns them in its order, nothing of an empty one', () =>
       Effect.gen(function* () {
         const chats = yield* ChatRepository
         yield* seedUsers(ada)

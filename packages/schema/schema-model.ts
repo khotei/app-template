@@ -40,7 +40,10 @@ export type InsertOf<M> = M extends InsertableModel
 const isDefaulted = (field: Schema.Constraint | undefined) =>
   Predicate.isNotUndefined(field?.ast.context?.constructorDefault)
 
-/** The minted keys at run time; a default of the insert alone, which no model has, would be one. */
+/**
+ * The minted keys at run time; a field the insert alone holds with a default, which no model has,
+ * would be one too.
+ */
 const buildMintedKeys = <M extends InsertableModel>(model: M) =>
   pipe(
     model.insert.fields,

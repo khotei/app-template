@@ -12,6 +12,7 @@ import {
   FileSystem,
   Layer,
   pipe,
+  PlatformError,
   Record as Rec,
   Redacted,
   Schema,
@@ -219,6 +220,21 @@ describe('ConfigWriter', () => {
       }).pipe(Effect.provide(BunFileSystem.layer)),
     )
 
+    it.effect('fails where a folder holds its path, leaving no temporary file', () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem
+        const folder = yield* fs.makeTempDirectoryScoped()
+        const path = `${folder}/app.env`
+        yield* fs.makeDirectory(path)
+        yield* fs.writeFileString(`${path}/kept`, '')
+
+        const exit = yield* write({ path }, { PORT: '3010' }).pipe(Effect.exit)
+
+        assert.isTrue(Exit.hasFails(exit))
+        assert.deepStrictEqual(yield* fs.readDirectory(folder), ['app.env'])
+      }).pipe(Effect.provide(BunFileSystem.layer)),
+    )
+
     it.effect("fails with the write's own error where the folder is absent", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem
@@ -228,10 +244,12 @@ describe('ConfigWriter', () => {
           Effect.flip,
         )
 
+        assert.instanceOf(error.reason, PlatformError.SystemError)
         assert.deepStrictEqual(Struct.pick(error.reason, ['_tag', 'method']), {
           _tag: 'NotFound',
           method: 'writeFile',
         })
+        assert.isTrue(String(error.reason.pathOrDescriptor).startsWith(`${folder}/absent/app.env.`))
       }).pipe(Effect.provide(BunFileSystem.layer)),
     )
 
