@@ -4,6 +4,7 @@
 @import './l03-children/chat-row.css';
 @import './l04-view-functions/draft-preview.css';
 @import './l05-slots/chat-pins.css';
+@import './l06-headless/reply-card.css';
 
 /* What the pieces share, from the fourth lesson on. */
 :root {

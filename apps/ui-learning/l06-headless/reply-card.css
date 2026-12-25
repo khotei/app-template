@@ -1,0 +1,68 @@
+/*
+ * `Menu` brings no style. Each part has a role or an ARIA attribute, by which the rules find it.
+ *
+ * ⚛️ Popper, which measures the button and moves the popup by JavaScript. Here `position-anchor`
+ *    names the button and `position-area` says on which side of it the popup stands.
+ * ⚠️ `anchor-scope` keeps that name inside one menu. Without it two menus have one name, and the
+ *    popup of the first opens under the button of the second.
+ */
+.reply-card {
+  background: var(--color-page);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  max-width: 32rem;
+  padding: 1rem;
+}
+
+.reply-card__reply {
+  font-size: 1.25rem;
+  margin: 0 0 1rem;
+}
+
+.reply-card__menu {
+  anchor-scope: --reply-card-menu;
+}
+
+.reply-card__menu [aria-haspopup] {
+  anchor-name: --reply-card-menu;
+  background: none;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius);
+  color: var(--color-accent);
+  font: inherit;
+  padding: 0.25rem 0.75rem;
+}
+
+.reply-card__menu [role='menu'] {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  margin: 0.25rem 0;
+  padding: 0.25rem;
+  position-anchor: --reply-card-menu;
+  position-area: bottom span-right;
+}
+
+.reply-card__menu [role='menuitem'] {
+  background: none;
+  border: 0;
+  border-radius: var(--radius);
+  display: grid;
+  font: inherit;
+  padding: 0.5rem 0.75rem;
+  text-align: start;
+  width: 100%;
+}
+
+/* The active item is the one with the focus, and nothing else says which it is. */
+.reply-card__menu [role='menuitem']:focus {
+  background: var(--color-accent-quiet);
+}
+
+.reply-card__menu small {
+  color: var(--color-muted);
+}
+
+.reply-card__asked {
+  color: var(--color-muted);
+  margin: 1rem 0 0;
+}
