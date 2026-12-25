@@ -1,0 +1,94 @@
+diff --git a/application/core/chat/__tests__/testing/chat-queue.test-fake.ts b/application/core/chat/__tests__/testing/chat-queue.test-fake.ts
+index 0903e972..0e7a2414 100644
+--- a/application/core/chat/__tests__/testing/chat-queue.test-fake.ts
++++ b/application/core/chat/__tests__/testing/chat-queue.test-fake.ts
+@@ -24,6 +24,13 @@ export type ChatQueueServices = QueueServices<typeof chatQueues>
+ export const layerRefusingQueueTest = (before: Effect.Effect<void> = Effect.void) =>
+   layerMessageQueueTest(chatQueues, () =>
+     before.pipe(
+-      Effect.andThen(Effect.fail(new QueueError({ cause: new Error('SQS is unavailable') }))),
++      Effect.andThen(
++        Effect.fail(
++          new QueueError({
++            cause: new Error('SQS is unavailable'),
++            queue: UserMessageCreatedQueue.queueName,
++          }),
++        ),
++      ),
+     ),
+   )
+diff --git a/packages/aws/queue/__tests__/message-queue.test.ts b/packages/aws/queue/__tests__/message-queue.test.ts
+index 124ceb0c..d8bb854a 100644
+--- a/packages/aws/queue/__tests__/message-queue.test.ts
++++ b/packages/aws/queue/__tests__/message-queue.test.ts
+@@ -93,7 +93,7 @@ describe('MessageQueue.Class service', () => {
+   )
+ 
+   it.effect(
+-    "fails a send SQS refuses with a QueueError of its cause, logged under the message's ids",
++    "fails a send SQS's client fails with a QueueError of its cause that names the queue, logged under the message's ids",
+     () => {
+       const { logs, layer: logger } = recordLogs('queue', 'chatId', 'messageId')
+       return Effect.gen(function* () {
+@@ -111,6 +111,7 @@ describe('MessageQueue.Class service', () => {
+ 
+         assert.instanceOf(error, QueueError)
+         assert.strictEqual(error.cause, refusal)
++        assert.strictEqual(error.message, 'a send to the queue pinged failed')
+         assert.deepStrictEqual(
+           Arr.map(logs, (line) => Struct.pick(line, ['level', 'message', 'annotations'])),
+           [
+diff --git a/packages/aws/queue/message-queue.ts b/packages/aws/queue/message-queue.ts
+index 7af29c7a..f6de8455 100644
+--- a/packages/aws/queue/message-queue.ts
++++ b/packages/aws/queue/message-queue.ts
+@@ -21,8 +21,8 @@ export type QueueMessageSchema = Schema.Codec<object, unknown>
+ /** A queue's service, which its class is the key of: the send of its message. */
+ export interface QueueSend<A> {
+   /**
+-   * Sends `message`, encoded by its schema, to the queue; a send the queue refuses is logged under
+-   * the queue's name and the message's fields, and fails with its `QueueError`.
++   * Sends `message`, encoded by its schema, to the queue; a send that fails is logged under the
++   * queue's name and the message's fields, and fails with its `QueueError`.
+    */
+   readonly send: (message: A) => Effect.Effect<void, QueueError>
+ }
+diff --git a/packages/aws/queue/queue-error.ts b/packages/aws/queue/queue-error.ts
+index 6e460fe3..78356e42 100644
+--- a/packages/aws/queue/queue-error.ts
++++ b/packages/aws/queue/queue-error.ts
+@@ -1,3 +1,11 @@
+ import { Data } from 'effect'
+ 
+-export class QueueError extends Data.TaggedError('QueueError')<{ readonly cause: unknown }> {}
++/** The queue may hold the message all the same, as a send that timed out fails so too. */
++export class QueueError extends Data.TaggedError('QueueError')<{
++  readonly cause: unknown
++  readonly queue: string
++}> {
++  override get message() {
++    return `a send to the queue ${this.queue} failed`
++  }
++}
+diff --git a/packages/aws/queue/queues.ts b/packages/aws/queue/queues.ts
+index 6275ec4d..794790a5 100644
+--- a/packages/aws/queue/queues.ts
++++ b/packages/aws/queue/queues.ts
+@@ -326,7 +326,7 @@ export class Queues<const Q extends ReadonlyArray<QueueClass>> {
+ 
+   /**
+    * The sends of every queue, each over the send of one body `buildSendBody` builds for its queue,
+-   * whose refusal fails the send with a `QueueError` of its cause.
++   * whose failure fails the send with a `QueueError` of its cause.
+    */
+   private layerSend<EB, E, R>(
+     buildSendBody: (
+@@ -339,7 +339,7 @@ export class Queues<const Q extends ReadonlyArray<QueueClass>> {
+           MessageQueue.buildSend(queue, (body) =>
+             sendBody(body).pipe(
+               Effect.asVoid,
+-              Effect.mapError((cause) => new QueueError({ cause })),
++              Effect.mapError((cause) => new QueueError({ cause, queue: queue.queueName })),
+             ),
+           ),
+         ),

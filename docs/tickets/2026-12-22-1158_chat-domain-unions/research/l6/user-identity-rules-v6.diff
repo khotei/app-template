@@ -1,0 +1,107 @@
+diff --git a/application/CLAUDE.md b/application/CLAUDE.md
+index b66d016..34b2c49 100644
+--- a/application/CLAUDE.md
++++ b/application/CLAUDE.md
+@@ -13,24 +13,24 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
+   the folder naming the kind), `infra/` (`data/` the repositories of the tables it writes,
+   `queues/` with `<module>.events.ts`, `<module>.queues.ts` and the entry `/queues`,
+   `adapters/`, `settings/`) and its entry `index.ts`.
+-- `user` and `usage` hold `domain/`, `data/` (repositories, in user their entity too) and
+-  `services/facade/` (what the root `index.ts` exports), usage also `services/<model>/` and
+-  `adapters/`; `identity` holds `domain/` and `services/facade/`. Their services are `.service`; a
+-  file added to one follows its module's layout, and a queue of any module sits in its
+-  `infra/queues/`.
++- `user` and `usage` hold `domain/`, `data/` (the repositories) and `services/facade/` (what the
++  root `index.ts` exports), user also `use-cases/`, which that `index.ts` exports too, usage also
++  `services/<model>/` and `adapters/`; `identity` holds `domain/` and `services/facade/`. Their
++  services are `.service`; a file added to one follows its module's layout, and a queue of any
++  module sits in its `infra/queues/`.
+   `__tests__/` mirrors a module, its support entry `/testing`. Only an entry is an `index.ts`,
+   and every module's root one imports no workspace and no `@effect/*` package.
+ - Inside chat's layout, `domain/` imports none of its other folders; `infra/` imports its
+   `domain/`; `services/` import `domain/`, `infra/data/` and `infra/settings/`, and
+   `infra/queues/` or `infra/adapters/` only in a role service a process provides one for;
+   `use-cases/` import those and `services/`; `controllers/` import those and `use-cases/`.
+-- Inside user's, usage's and identity's layout, `domain/` and user's `data/` import none of its
+-  other folders; usage's `data/` imports its `domain/`, as chat's `infra/` does; `adapters/` import
+-  its `domain/`, never `services/`; `services/` import `domain/` and
+-  `data/`, and `adapters/` only in a role service a process provides one for.
++- Inside user's, usage's and identity's layout, `domain/` imports none of its other folders;
++  `data/` and `adapters/` import its `domain/`, never `services/`; `services/` and `use-cases/`
++  import `domain/` and `data/`; `services/` import `adapters/` only in a role service a process
++  provides one for.
+ - Only a module's `data/` or `infra/data/` imports `drizzle-orm`; of the workspaces it imports only
+   `@app-template/kernel/data` and `@app-template/packages/{db,schema}`, and no `@effect/*`
+-  package. `services/`, and chat's `use-cases/` and `controllers/`, import no `@effect/*` package,
++  package. `services/`, `use-cases/` and `controllers/` import no `@effect/*` package,
+   of `@app-template/kernel/llm` only `/llm/model`, neither `@app-template/kernel/config` nor
+   `@app-template/packages/aws/queue`, and of `@app-template/kernel/data` no `Database…` name,
+   `relations` or `migrationsFolder`.
+@@ -62,8 +62,7 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
+   derives a number, a sum or a window from records, writing nothing (`get<Value>`); `Reader`, it
+   reads stored records as they are and hands them on, deriving nothing (`read`); `Summariser`, it
+   asks the language model for a summary and returns it (`summarise`). No role: a setting, a
+-  package's or kernel part's `.client`, a script's `<topic>.service.ts`; user's Store
+-  is the older form of a repository.
++  package's or kernel part's `.client`, a script's `<topic>.service.ts`.
+ - Rule groups by kind: `<Model>Policy` (`ensure…`, `is…`, `build…` of what they compare);
+   `<Model>Factory`, pure (`create<What>`, `moveTo<Status>`); `<Model><Value>` for one value
+   (`build`); in usage also `<Model>State`, and `<Model>Changes` for what a listing changes of the
+@@ -73,8 +72,8 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
+ - A wire error's status sits on its class (`httpApiStatus`, the third argument of
+   `Schema.TaggedError`); a class without it, or with it misspelt, serves `500` and passes tsc.
+ - Aggregates: chat's `Chat` with `Message` and `Run`, each command's writes in its use case and a
+-  plain act in its controller; user's `User` with its credential by `UserStore.create`; usage
+-  appends each row alone.
++  plain act in its controller; user's `User` with its credential by `RegisterUserUseCase`;
++  usage appends each row alone.
+ - A per-stage setting sits in chat's `infra/settings/`, and in usage beside the unit that reads it;
+   its layer `layerFromConfig`, left open by every service layer and provided by the process's
+   composition root.
+@@ -84,10 +83,9 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
+ - A transaction opens only through `DbTransaction.run` (`packages/db`), piped on the writes or as
+   the `Effect.fn`'s last argument; a `run` inside a `run` is a savepoint of the outer one. Of
+   `@app-template/packages/db` a service takes `DbTransaction` alone.
+-- A repository, and in user a Store, codes rows only through `SchemaRowCodec`
+-  (`packages/schema`: `decodeOne`, `decodeMany`, `decodeUnknownOne`, `decodeUnknownMany`,
+-  `encodeInsert`, `makeInsert`, `makeUpdate`, which renews `updatedAt`); `SchemaCodec` is never
+-  called at a repository or a service.
++- A repository codes rows only through `SchemaRowCodec` (`packages/schema`: `decodeOne`,
++  `decodeMany`, `decodeUnknownOne`, `decodeUnknownMany`, `encodeInsert`, `makeUpdate`, which renews
++  `updatedAt`); `SchemaCodec` is never called at a repository or a service.
+ - A union of `Model.Class`es is tagged by `SchemaUnion.toTagged(<tag>)`, a column a variant never
+   fills is `SchemaField.Never`; a new record's id and times are `SchemaModel.generateMinted`'s.
+ - Every queue message is an event with a queue of its own, carrying ids only; another module's
+@@ -102,14 +100,11 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
+ 
+ ## Data
+ 
+-- Chat's and usage's repositories answer the model through `SchemaRowCodec`, with no entity; their
+-  where is a pick of the model, which the kernel's `Where.encode` turns into Drizzle's filter
+-  (none → `{ isNull: true }`, a list → `{ in }`, a range → `{ gte, lte }`, a `DateTime` → a
+-  `Date`) and `DbFilter.encode` renders for a core-builder statement; orders share the kernel's
+-  `EntityOrder`.
+-- In user's `data/`: `<Name>Entity` with its `Where`, Drizzle's filter, its key required by `Keyed`
+-  (one member per key), and `<Name>Repository`. Besides packages, an entity imports only tables and
+-  entities, never a model.
++- A module's repository answers the model through `SchemaRowCodec`, with no entity; its where is a
++  pick of the model, in user the credential a user holds, which the kernel's `Where.encode` turns
++  into Drizzle's filter (none → `{ isNull: true }`, a list → `{ in }`, a range → `{ gte, lte }`, a
++  `DateTime` → a `Date`) and `DbFilter.encode` renders for a core-builder statement; orders share
++  the kernel's `EntityOrder`.
+ 
+ ## Tests
+ 
+diff --git a/kernel/CLAUDE.md b/kernel/CLAUDE.md
+index 9b1a3cd..6ad761b 100644
+--- a/kernel/CLAUDE.md
++++ b/kernel/CLAUDE.md
+@@ -25,7 +25,7 @@ queue's class (`MessageQueue.Class`).
+ - One data layer for every module: every table, with foreign keys across modules, in
+   `kernel/data` and the `public` schema; never a schema or typed Drizzle per module. A table is
+   `data/<topic>/<entity>.table.ts`, in `relations` when a relational query reads or nests it; its
+-  repository (and, in user, its entity) sits in the module that writes it. drizzle-kit
++  repository sits in the module that writes it. drizzle-kit
+   reads only `kernel/data/*/*.table.ts`.
+ - The data layer speaks its own types: besides packages, a table imports only tables, never a
+   model. So a `check`'s limit or pattern, and a JSON column's shape, are declared in the table's

@@ -1,0 +1,605 @@
+diff --git a/packages/aws/__tests__/testing/e2e/queue.test-util.ts b/packages/aws/__tests__/testing/e2e/queue.test-util.ts
+index 17445d91..305d9f0a 100644
+--- a/packages/aws/__tests__/testing/e2e/queue.test-util.ts
++++ b/packages/aws/__tests__/testing/e2e/queue.test-util.ts
+@@ -6,12 +6,16 @@ import { generateStage } from '#testing/aws/e2e/aws.test-util'
+ 
+ /**
+  * A helper: a queue named `name`, of a stage no other test holds, on the e2e run's floci, over the
+- * `SQSService` in context, deleted when the scope closes; its URL.
++ * `SQSService` in context, deleted when the scope closes; its URL. `Attributes` holds what a case
++ * needs otherwise than SQS sets it.
+  */
+-export const createQueue = Effect.fnUntraced(function* (name: string) {
++export const createQueue = Effect.fnUntraced(function* (
++  name: string,
++  { Attributes }: { readonly Attributes?: { readonly VisibilityTimeout: string } } = {},
++) {
+   const sqs = yield* SQSService
+   const { QueueUrl: url } = yield* Effect.acquireRelease(
+-    sqs.createQueue({ QueueName: `${generateStage()}-${name}` }),
++    sqs.createQueue({ Attributes, QueueName: `${generateStage()}-${name}` }),
+     ({ QueueUrl: created }) => sqs.deleteQueue({ QueueUrl: created }).pipe(Effect.orDie),
+   )
+   return yield* Effect.fromNullishOr(url)
+diff --git a/packages/aws/queue/__e2e__/queue-poll.e2e.ts b/packages/aws/queue/__e2e__/queue-poll.e2e.ts
+index 59e929f3..5a262ea7 100644
+--- a/packages/aws/queue/__e2e__/queue-poll.e2e.ts
++++ b/packages/aws/queue/__e2e__/queue-poll.e2e.ts
+@@ -3,23 +3,13 @@ import { SQSService } from '@effect-aws/client-sqs'
+ import { assert, describe, it } from '@effect/vitest'
+ import { Array as Arr, Effect, Queue as EffectQueue, Ref } from 'effect'
+ 
+-import { generateStage, SqsClientTest } from '@app-template/packages/aws/testing/e2e'
+-
+ import { QueuePoll } from '#aws/queue/queue-poll'
+ import type { SqsEvent } from '#aws/queue/sqs-event'
++import { SqsClientTest } from '#testing/aws/e2e/aws.test-layer'
++import { createQueue } from '#testing/aws/e2e/queue.test-util'
+ 
+-/**
+- * A queue of the test's own, deleted with its scope. Its visibility is 0 s, so a message the
+- * receiver left undeleted is received again on its next receive.
+- */
+-const createQueue = Effect.gen(function* () {
+-  const sqs = yield* SQSService
+-  const { QueueUrl } = yield* Effect.acquireRelease(
+-    sqs.createQueue({ Attributes: { VisibilityTimeout: '0' }, QueueName: generateStage() }),
+-    ({ QueueUrl }) => sqs.deleteQueue({ QueueUrl }).pipe(Effect.orDie),
+-  )
+-  return yield* Effect.fromNullishOr(QueueUrl)
+-})
++/** No visibility, so a message the receiver left undeleted is received again on its next receive. */
++const redelivering = { Attributes: { VisibilityTimeout: '0' } }
+ 
+ const readBodies = (event: SqsEvent) => Arr.map(event.Records, ({ body }) => body)
+ 
+@@ -28,7 +18,7 @@ describe('QueuePoll.poll', () => {
+   it.live('runs consume on each batch of the queue at the URL, then deletes the batch', () =>
+     Effect.gen(function* () {
+       const sqs = yield* SQSService
+-      const url = yield* createQueue
++      const url = yield* createQueue('polled', redelivering)
+       const batches = yield* EffectQueue.unbounded<SqsEvent>()
+ 
+       yield* QueuePoll.poll(url, (event) =>
+@@ -46,7 +36,7 @@ describe('QueuePoll.poll', () => {
+   it.live('leaves a message its consume reported failed, so the queue delivers it again', () =>
+     Effect.gen(function* () {
+       const sqs = yield* SQSService
+-      const url = yield* createQueue
++      const url = yield* createQueue('polled', redelivering)
+       const batches = yield* EffectQueue.unbounded<SqsEvent>()
+       const failFirst = yield* Ref.make(true)
+ 
+diff --git a/packages/aws/queue/__tests__/message-queue.test.ts b/packages/aws/queue/__tests__/message-queue.test.ts
+index d8bb854a..93186398 100644
+--- a/packages/aws/queue/__tests__/message-queue.test.ts
++++ b/packages/aws/queue/__tests__/message-queue.test.ts
+@@ -6,12 +6,10 @@ import {
+   Cause,
+   Config,
+   ConfigProvider,
+-  Duration,
+   Effect,
+   Layer,
+   Order,
+   Ref,
+-  Schema,
+   Struct,
+ } from 'effect'
+ 
+@@ -20,40 +18,19 @@ import { issuePathsOf, recordLogs } from '@app-template/packages/testing'
+ import { MessageQueue } from '#aws/queue/message-queue'
+ import { QueueError } from '#aws/queue/queue-error'
+ import { Queues } from '#aws/queue/queues'
+-
+-const delivery = { maxReceiveCount: 3, visibilityTimeout: Duration.seconds(30) }
+-
+-class Pinged extends Schema.TaggedClass<Pinged>()('Pinged', {
+-  chatId: Schema.String,
+-  messageId: Schema.String,
+-}) {}
+-
+-class Ponged extends Schema.TaggedClass<Ponged>()('Ponged', { ping: Schema.String }) {}
+-
+-class PingedQueue extends MessageQueue.Class<PingedQueue>()('pinged', {
+-  message: Pinged,
+-  ...delivery,
+-}) {}
+-
+-class PongedQueue extends MessageQueue.Class<PongedQueue>()('ponged', {
+-  message: Ponged,
+-  ...delivery,
+-}) {}
++import {
++  buildPingedBody,
++  Pinged,
++  PingedQueue,
++  Ponged,
++  PongedQueue,
++  urls,
++} from '#testing/aws/queue/queue.test-fixture'
+ 
+ const pinged = new Pinged({ chatId: 'c1', messageId: 'm1' })
+ 
+-/** Sends `pinged` through `PingedQueue`'s service in context. */
+-const sendPinged = Effect.gen(function* () {
+-  const pings = yield* PingedQueue
+-  return yield* pings.send(pinged)
+-})
+-
+ const buildRecord = (messageId: string, body: string) => ({ body, messageId })
+ 
+-/** The body of a `Pinged` of `messageId`. */
+-const buildPinged = (messageId: string) =>
+-  JSON.stringify({ _tag: 'Pinged', chatId: 'c1', messageId })
+-
+ type Sent = ReadonlyArray<{ readonly url: string | undefined; readonly body: string | undefined }>
+ 
+ /** SQS recording the URL and the body of each message sent in `sent`. */
+@@ -65,8 +42,6 @@ const layerSqsSendsTest = (sent: Ref.Ref<Sent>) =>
+       ),
+   })
+ 
+-const urls = { pinged: 'http://sqs.test/0/pinged', ponged: 'http://sqs.test/0/ponged' }
+-
+ describe('MessageQueue.Class service', () => {
+   it.effect("sends each message, encoded by its schema, to its queue's URL", () =>
+     Effect.gen(function* () {
+@@ -100,7 +75,10 @@ describe('MessageQueue.Class service', () => {
+         const refusal = new Cause.TimeoutError('SQS is unavailable')
+         const sqs = Layer.mock(SQSService, { sendMessage: () => Effect.fail(refusal) })
+ 
+-        const error = yield* sendPinged.pipe(
++        const error = yield* Effect.gen(function* () {
++          const pings = yield* PingedQueue
++          yield* pings.send(pinged)
++        }).pipe(
+           Effect.provide(
+             Queues.make(PingedQueue)
+               .layerSendFromUrls({ pinged: urls.pinged })
+@@ -153,7 +131,10 @@ describe('MessageQueue.buildConsume', () => {
+       )
+ 
+       const response = yield* consume({
+-        Records: [buildRecord('a', buildPinged('ok')), buildRecord('b', buildPinged('boom'))],
++        Records: [
++          buildRecord('a', buildPingedBody('ok')),
++          buildRecord('b', buildPingedBody('boom')),
++        ],
+       })
+ 
+       assert.deepStrictEqual(response, { batchItemFailures: [{ itemIdentifier: 'b' }] })
+@@ -169,7 +150,10 @@ describe('MessageQueue.buildConsume', () => {
+       )
+ 
+       const response = yield* consume({
+-        Records: [buildRecord('a', buildPinged('boom')), buildRecord('b', buildPinged('ok'))],
++        Records: [
++          buildRecord('a', buildPingedBody('boom')),
++          buildRecord('b', buildPingedBody('ok')),
++        ],
+       })
+ 
+       assert.deepStrictEqual(response, { batchItemFailures: [{ itemIdentifier: 'a' }] })
+diff --git a/packages/aws/queue/__tests__/queue-poll.test.ts b/packages/aws/queue/__tests__/queue-poll.test.ts
+index 47f9cc34..e1f4d8d0 100644
+--- a/packages/aws/queue/__tests__/queue-poll.test.ts
++++ b/packages/aws/queue/__tests__/queue-poll.test.ts
+@@ -224,6 +224,73 @@ describe('QueuePoll.poll', () => {
+     }).pipe(Effect.provide(logger))
+   })
+ 
++  it.effect('handles ten batches at once, and receives the eleventh once one of them ends', () =>
++    Effect.gen(function* () {
++      const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
++      const release = yield* Deferred.make<void>()
++      const consume = buildConsume((ping) =>
++        ping === 'p1' ? Deferred.await(release) : Effect.never,
++      )
++      const batches = Arr.makeBy(11, (index) => [buildMessage(`p${index + 1}`)])
++      // The loop never waits on the clock here, so it has gone as far as it can within these turns.
++      const countReceives = Effect.yieldNow.pipe(
++        Effect.repeat({ times: 200 }),
++        Effect.andThen(Ref.get(asked)),
++        Effect.map((calls) => Arr.countBy(calls, ({ action }) => action === 'receive')),
++      )
++
++      const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
++        Effect.provide(layerSqsTest(batches, asked)),
++        Effect.forkChild,
++      )
++      const held = yield* countReceives
++      yield* Deferred.succeed(release, undefined)
++      const released = yield* countReceives
++      yield* Fiber.interrupt(polling)
++
++      assert.deepStrictEqual({ held, released }, { held: 10, released: 11 })
++    }),
++  )
++
++  it.effect('waits five seconds between receives that keep failing, never longer', () =>
++    Effect.gen(function* () {
++      const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
++      const countReceives = Ref.get(asked).pipe(Effect.map((calls) => calls.length))
++
++      const polling = yield* QueuePoll.poll(
++        queueUrl,
++        buildConsume(() => Effect.void),
++      ).pipe(Effect.provide(layerSqsTest(Arr.replicate('fail', 7), asked)), Effect.forkChild)
++      // The waits below five seconds are 0.5, 1, 2 and 4, so the fifth receive fails at 7.5.
++      yield* TestClock.adjust('12499 millis')
++      const before = yield* countReceives
++      yield* TestClock.adjust('1 millis')
++      const after = yield* countReceives
++      yield* Fiber.interrupt(polling)
++
++      assert.deepStrictEqual({ after, before }, { after: 6, before: 5 })
++    }),
++  )
++
++  it.effect("hands a message its consume reported failed back for the queue's own visibility", () =>
++    Effect.gen(function* () {
++      const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
++      const consume = () => Effect.succeed({ batchItemFailures: [{ itemIdentifier: 'retried' }] })
++
++      const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
++        Effect.provide(layerSqsTest([[buildMessage('retried')]], asked)),
++        Effect.forkChild,
++      )
++      yield* TestClock.adjust('1 second')
++      yield* Fiber.interrupt(polling)
++
++      assert.deepStrictEqual(
++        Arr.filter(yield* Ref.get(asked), ({ action }) => action === 'hide'),
++        [{ action: 'hide', ids: ['0'], url: queueUrl, visibility: 900 }],
++      )
++    }),
++  )
++
+   it.effect('handles the next batch after a delete fails, logging its failure', () => {
+     const { logs, layer: logger } = recordLogs()
+     return Effect.gen(function* () {
+diff --git a/packages/aws/queue/__tests__/queues.test.ts b/packages/aws/queue/__tests__/queues.test.ts
+index 7b7c7fbe..1da8da57 100644
+--- a/packages/aws/queue/__tests__/queues.test.ts
++++ b/packages/aws/queue/__tests__/queues.test.ts
+@@ -8,7 +8,6 @@ import {
+   ConfigProvider,
+   Context,
+   Deferred,
+-  Duration,
+   Effect,
+   Fiber,
+   Layer,
+@@ -21,29 +20,17 @@ import {
+ 
+ import { issuePathsOf, recordLogs } from '@app-template/packages/testing'
+ 
+-import { MessageQueue } from '#aws/queue/message-queue'
+ import { HandledQueue, Queues } from '#aws/queue/queues'
+ import { layerSqsDeliveringOnceTest } from '#testing/aws/queue/queue.test-fake'
+-
+-const delivery = { maxReceiveCount: 3, visibilityTimeout: Duration.seconds(30) }
+-
+-class Pinged extends Schema.TaggedClass<Pinged>()('Pinged', { id: Schema.String }) {}
+-class Ponged extends Schema.TaggedClass<Ponged>()('Ponged', { id: Schema.String }) {}
+-
+-class PingedQueue extends MessageQueue.Class<PingedQueue>()('pinged', {
+-  message: Pinged,
+-  ...delivery,
+-}) {}
+-
+-class PongedQueue extends MessageQueue.Class<PongedQueue>()('ponged', {
+-  message: Ponged,
+-  ...delivery,
+-}) {}
++import {
++  buildPingedBody,
++  PingedQueue,
++  PongedQueue,
++  urls,
++} from '#testing/aws/queue/queue.test-fixture'
+ 
+ const TestQueues = Queues.make(PingedQueue, PongedQueue)
+ 
+-const urls = { pinged: 'http://sqs.test/0/pinged', ponged: 'http://sqs.test/0/ponged' }
+-
+ /** A service the handlers read, as a module's services. */
+ class Replies extends Context.Service<Replies, { readonly label: string }>()(
+   '@app-template/packages/aws/queue/__tests__/Replies',
+@@ -77,13 +64,13 @@ describe('HandledQueue.poll', () => {
+       const seen = yield* Deferred.make<string>()
+       const handled = new HandledQueue(
+         PingedQueue,
+-        Effect.fnUntraced(function* ({ id }) {
++        Effect.fnUntraced(function* ({ messageId }) {
+           const { label } = yield* Replies
+-          yield* Deferred.succeed(seen, `${label} ping ${id}`)
++          yield* Deferred.succeed(seen, `${label} ping ${messageId}`)
+         }),
+         RepliesTest,
+       )
+-      const bodies = new Map([[urls.pinged, JSON.stringify({ _tag: 'Pinged', id: 'm1' })]])
++      const bodies = new Map([[urls.pinged, buildPingedBody('m1')]])
+ 
+       const polling = yield* handled
+         .poll(urls.pinged)
+@@ -197,7 +184,7 @@ describe('HandledQueue.buildConsume', () => {
+               runs,
+               (scope, run) =>
+                 consume({
+-                  Records: [{ body: JSON.stringify({ _tag: 'Pinged', id: 'm1' }), messageId: 'a' }],
++                  Records: [{ body: buildPingedBody('m1'), messageId: 'a' }],
+                 }).pipe(
+                   Effect.provideService(Scope.Scope, scope),
+                   Effect.annotateLogs({ run: String(run) }),
+diff --git a/packages/aws/queue/__tests__/testing/queue.test-fixture.ts b/packages/aws/queue/__tests__/testing/queue.test-fixture.ts
+new file mode 100644
+index 00000000..6e7c86bd
+--- /dev/null
++++ b/packages/aws/queue/__tests__/testing/queue.test-fixture.ts
+@@ -0,0 +1,33 @@
++import { Duration, Schema } from 'effect'
++
++import { MessageQueue } from '#aws/queue/message-queue'
++
++const delivery = { maxReceiveCount: 3, visibilityTimeout: Duration.seconds(30) }
++
++/** A fixture: the message of `PingedQueue`, of two ids, as a module's message. */
++export class Pinged extends Schema.TaggedClass<Pinged>()('Pinged', {
++  chatId: Schema.String,
++  messageId: Schema.String,
++}) {}
++
++/** A fixture: the message of `PongedQueue`, of another field than `Pinged`'s. */
++export class Ponged extends Schema.TaggedClass<Ponged>()('Ponged', { ping: Schema.String }) {}
++
++/** A fixture: the first queue of a test's list. */
++export class PingedQueue extends MessageQueue.Class<PingedQueue>()('pinged', {
++  message: Pinged,
++  ...delivery,
++}) {}
++
++/** A fixture: the second queue of a test's list. */
++export class PongedQueue extends MessageQueue.Class<PongedQueue>()('ponged', {
++  message: Ponged,
++  ...delivery,
++}) {}
++
++/** A fixture: each test queue's URL, by its name. */
++export const urls = { pinged: 'http://sqs.test/0/pinged', ponged: 'http://sqs.test/0/ponged' }
++
++/** A fixture: the body of a `Pinged` of `messageId`, as its queue holds it. */
++export const buildPingedBody = (messageId: string) =>
++  JSON.stringify({ _tag: 'Pinged', chatId: 'c1', messageId })
+diff --git a/packages/aws/s3/__e2e__/s3.client.e2e.ts b/packages/aws/s3/__e2e__/s3.client.e2e.ts
+index 0c203946..66dd0761 100644
+--- a/packages/aws/s3/__e2e__/s3.client.e2e.ts
++++ b/packages/aws/s3/__e2e__/s3.client.e2e.ts
+@@ -3,10 +3,11 @@ import { S3Service } from '@effect-aws/client-s3'
+ import { assert, describe, layer } from '@effect/vitest'
+ import { Array as Arr, Bytes, Deferred, Effect, Fiber, Option, Stream } from 'effect'
+ 
+-import { generateStage, layerS3BucketTest } from '@app-template/packages/aws/testing/e2e'
+ import { breakAfter, StreamBrokenError } from '@app-template/packages/testing'
+ 
+ import { S3Bucket } from '#aws/s3/s3.client'
++import { generateStage } from '#testing/aws/e2e/aws.test-util'
++import { layerS3BucketTest } from '#testing/aws/e2e/bucket.test-layer'
+ 
+ const mebibyte = 1024 * 1024
+ const partSize = 5 * mebibyte
+diff --git a/packages/config/__tests__/writer/config-writer.test.ts b/packages/config/__tests__/writer/config-writer.test.ts
+index 47d65c78..1bdbe8ab 100644
+--- a/packages/config/__tests__/writer/config-writer.test.ts
++++ b/packages/config/__tests__/writer/config-writer.test.ts
+@@ -1,6 +1,7 @@
+ import { BunFileSystem } from '@effect/platform-bun'
+ import { assert, describe, it } from '@effect/vitest'
+ import {
++  Arbitrary,
+   Array as Arr,
+   Config,
+   ConfigProvider,
+@@ -9,10 +10,12 @@ import {
+   Fiber,
+   FileSystem,
+   Layer,
++  pipe,
+   PlatformError,
+   Record as Rec,
+   Redacted,
+   Ref,
++  Schema,
+   Struct,
+ } from 'effect'
+ 
+@@ -38,6 +41,65 @@ const values = {
+ /** `values`, the database's URL a secret. */
+ const entries: ConfigEntries = { ...values, DATABASE_URL: Redacted.make(databaseUrl) }
+ 
++/**
++ * Values of the pieces a dotenv reader treats apart, those the writer refuses included: a blank, a
++ * quote, a comment, a line that looks like a setting, a line break, a character outside ASCII.
++ */
++const settingValue = Arbitrary.array(
++  Arbitrary.schema(
++    Schema.Literals([
++      'a',
++      '1',
++      ' ',
++      '\t',
++      "'",
++      '`',
++      '#',
++      '=',
++      '\n',
++      '\nKEY=',
++      '\0',
++      '\u2028',
++      '\uFEFF',
++      '🙂',
++      '$',
++      '"',
++      '\\',
++      '\r',
++    ]),
++  ),
++  { maxLength: 4 },
++).pipe(Arbitrary.map((pieces) => Arr.join(pieces, '')))
++
++/** What Bun, as it starts a process, and Effect read of the file at `path` under `keys`. */
++const readBack = Effect.fnUntraced(function* (path: string, keys: ReadonlyArray<string>) {
++  const fs = yield* FileSystem.FileSystem
++  const text = yield* fs.readFileString(path)
++  const script = `console.log(JSON.stringify(Object.fromEntries(${JSON.stringify(keys)}.map((key) => [key, process.env[key]]))))`
++  const byBun = yield* Effect.sync(
++    () =>
++      JSON.parse(
++        Bun.spawnSync([process.execPath, `--env-file=${path}`, '-e', script], {
++          env: {},
++        }).stdout.toString(),
++      ) as unknown,
++  )
++  const byEffect = yield* pipe(
++    keys,
++    Arr.map((key) => [key, Config.String(key)] as const),
++    Rec.fromEntries,
++    Config.all,
++  ).parse(ConfigProvider.fromDotEnvContents(text))
++  return { byBun, byEffect }
++})
++
++/** Whether the writer takes `value`, by its own check. */
++const isAccepted = (value: string) =>
++  ConfigWriter.ensureWritable({ V: value }).pipe(
++    Effect.as(true),
++    Effect.catchDefect(() => Effect.succeed(false)),
++  )
++
+ /** Writes `entries` through the writer of `target`. */
+ const write = Effect.fnUntraced(
+   function* (_target: { readonly path: string; readonly header?: string }, entries: ConfigEntries) {
+@@ -61,19 +123,7 @@ describe('ConfigWriter', () => {
+ 
+           const listing = yield* fs.readDirectory(folder)
+           const text = yield* fs.readFileString(path)
+-          const keys = Struct.keys(values)
+-          const script = `console.log(JSON.stringify(Object.fromEntries(${JSON.stringify(keys)}.map((key) => [key, process.env[key]]))))`
+-          const readByBun = yield* Effect.sync(
+-            () =>
+-              JSON.parse(
+-                Bun.spawnSync([process.execPath, `--env-file=${path}`, '-e', script], {
+-                  env: {},
+-                }).stdout.toString(),
+-              ) as unknown,
+-          )
+-          const readByEffect = yield* Config.all(
+-            Rec.map(values, (_, key) => Config.String(key)),
+-          ).parse(ConfigProvider.fromDotEnvContents(text))
++          const read = yield* readBack(path, Struct.keys(values))
+           assert.strictEqual(
+             text,
+             [
+@@ -90,9 +140,31 @@ describe('ConfigWriter', () => {
+             ].join('\n'),
+           )
+           assert.deepStrictEqual(listing, ['app.env'])
+-          assert.deepStrictEqual(readByBun, values)
+-          assert.deepStrictEqual(readByEffect, values)
++          assert.deepStrictEqual(read, { byBun: values, byEffect: values })
++        }).pipe(Effect.provide(BunFileSystem.layer)),
++    )
++
++    it.effect.prop(
++      'writes any value it accepts, of the pieces a reader treats apart, as Bun and Effect read it back',
++      { values: Arbitrary.array(settingValue, { minLength: 20 }) },
++      ({ values }) =>
++        Effect.gen(function* () {
++          const fs = yield* FileSystem.FileSystem
++          const path = `${yield* fs.makeTempDirectoryScoped()}/app.env`
++          const accepted = yield* Effect.filter(values, (value) => isAccepted(value))
++          const generated = Rec.fromEntries(
++            Arr.map(accepted, (value, index) => [`V_${index}`, value] as const),
++          )
++
++          yield* write({ path }, generated)
++
++          assert.deepStrictEqual(yield* readBack(path, Struct.keys(generated)), {
++            byBun: generated,
++            byEffect: generated,
++          })
+         }).pipe(Effect.provide(BunFileSystem.layer)),
++      // Each run starts a process, Bun's reader, so the runs are few and the values of each many.
++      { arbitrary: { runs: 25 } },
+     )
+ 
+     it.effect.each([
+diff --git a/packages/schema/__tests__/schema-field.test.ts b/packages/schema/__tests__/schema-field.test.ts
+index eb45bc92..23af72d3 100644
+--- a/packages/schema/__tests__/schema-field.test.ts
++++ b/packages/schema/__tests__/schema-field.test.ts
+@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
+ import { Effect, Option, Schema, Struct } from 'effect'
+ import { Model } from 'effect/schema'
+ 
+-import { issuesOf } from '@app-template/packages/testing'
++import { issuePathsOf, issuesOf } from '@app-template/packages/testing'
+ 
+ import { SchemaField } from '#schema/schema-field'
+ import { SchemaRowCodec } from '#schema/schema-row-codec'
+@@ -23,16 +23,25 @@ class ShippedOrder extends Model.Class<ShippedOrder>('ShippedOrder')({
+ const Order = Model.Union([PlacedOrder, ShippedOrder])
+ 
+ describe('SchemaField.Never', () => {
+-  it('is none on a variant built without it, and refuses a value', () => {
++  it('is none on a variant built without it', () => {
+     const placed = new PlacedOrder({ id: 'order-1', status: 'placed' })
+ 
+     assert.deepStrictEqual(placed.carrier, Option.none())
+-    assert.throws(
+-      // @ts-expect-error a placed order takes no carrier
+-      () => new PlacedOrder({ carrier: Option.some('post'), id: 'order-1', status: 'placed' }),
+-    )
+   })
+ 
++  it.effect('refuses a value a variant is built with, naming the column', () =>
++    Effect.gen(function* () {
++      const issue = yield* PlacedOrder.makeEffect({
++        // @ts-expect-error a placed order takes no carrier
++        carrier: Option.some('post'),
++        id: 'order-1',
++        status: 'placed',
++      }).pipe(Effect.flip)
++
++      assert.deepStrictEqual(issuePathsOf(new Schema.SchemaError(issue)), [['carrier', 'value']])
++    }),
++  )
++
+   it.effect('writes null on insert and decodes null back to none', () =>
+     Effect.gen(function* () {
+       const placed = new PlacedOrder({ id: 'order-1', status: 'placed' })
+diff --git a/packages/schema/__tests__/schema-row-codec.test.ts b/packages/schema/__tests__/schema-row-codec.test.ts
+index 24c7058b..3ced327a 100644
+--- a/packages/schema/__tests__/schema-row-codec.test.ts
++++ b/packages/schema/__tests__/schema-row-codec.test.ts
+@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
+ import { Cause, DateTime, Effect, Equal, Option, Schema } from 'effect'
+ import { Model } from 'effect/schema'
+ 
+-import { epoch, issuesOf } from '@app-template/packages/testing'
++import { epoch, issuePathsOf, issuesOf } from '@app-template/packages/testing'
+ 
+ import { SchemaCodec } from '#schema/schema-codec'
+ import { SchemaId } from '#schema/schema-id'
+@@ -80,7 +80,7 @@ describe('SchemaRowCodec.decodeOne and decodeMany', () => {
+       const decoded = SchemaRowCodec.decodeOne(Order)(Option.some(drifted))
+       const defect = yield* decoded.pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
+ 
+-      assert.isTrue(Schema.isSchemaError(defect))
++      assert.deepStrictEqual(issuePathsOf(defect), [['value', 'createdAt']])
+     }),
+   )
+ })

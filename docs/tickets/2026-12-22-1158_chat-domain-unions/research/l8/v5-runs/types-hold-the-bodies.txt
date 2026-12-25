@@ -1,0 +1,233 @@
+Wrong bodies put to the compiler (effect-tsgo -b --pretty false), over this revision's whole diff (commit-6) over
+1b3e00b3bf: how many errors, and the first of them, each line cut at 260 characters.
+
+1. The six functions of rows 6, 7 and 16 whose answer is stated by type parameters: the wrong answer in all six, the dropped
+   orDie in the four that have one.
+
+SchemaCodec.encode answers the value unencoded: 1 error
+    packages/schema/schema-codec.ts(7,54): error TS2375: Type 'Effect<A, never, never>' is not assignable to type 'Effect<I, never, R>' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's properties.
+
+SchemaCodec.decode answers the row undecoded: 1 error
+    packages/schema/schema-codec.ts(12,56): error TS2375: Type 'Effect<I, never, never>' is not assignable to type 'Effect<A, never, R>' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's properties.
+
+decodeOne answers the row undecoded: 1 error
+    packages/schema/schema-row-codec.ts(120,14): error TS2375: Type 'Effect<Option<I>, never, never>' is not assignable to type 'Effect<Option<A>, never, R>' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's properti
+
+decodeMany answers the rows undecoded: 1 error
+    packages/schema/schema-row-codec.ts(125,15): error TS2375: Type 'Effect<readonly I[], never, never>' is not assignable to type 'Effect<readonly A[], never, R>' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's pr
+
+decodeUnknownOne answers the row undecoded: 1 error
+    packages/schema/schema-row-codec.ts(134,7): error TS2375: Type 'Effect<Option<unknown>, never, never>' is not assignable to type 'Effect<Option<A>, never, never>' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's
+
+decodeUnknownMany answers the rows undecoded: 1 error
+    packages/schema/schema-row-codec.ts(139,7): error TS2375: Type 'Effect<readonly unknown[], never, never>' is not assignable to type 'Effect<readonly A[], never, never>' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the ta
+
+SchemaCodec.encode without orDie: 2 errors
+    packages/schema/schema-codec.ts(7,54): error TS2375: Type 'Effect<I, SchemaError, R>' is not assignable to type 'Effect<I, never, R>' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's properties.
+    packages/schema/schema-codec.ts(7,54): error TS377003: Missing errors SchemaError in the expected Effect type. effect(missingEffectError)
+
+SchemaCodec.decode without orDie: 2 errors
+    packages/schema/schema-codec.ts(12,56): error TS2375: Type 'Effect<A, SchemaError, R>' is not assignable to type 'Effect<A, never, R>' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's properties.
+    packages/schema/schema-codec.ts(12,56): error TS377003: Missing errors SchemaError in the expected Effect type. effect(missingEffectError)
+
+decodeUnknownOne without orDie: 2 errors
+    packages/schema/schema-row-codec.ts(134,7): error TS2375: Type 'Effect<Option<A>, SchemaError, never>' is not assignable to type 'Effect<Option<A>, never, never>' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's
+    packages/schema/schema-row-codec.ts(134,7): error TS377003: Missing errors SchemaError in the expected Effect type. effect(missingEffectError)
+
+decodeUnknownMany without orDie: 2 errors
+    packages/schema/schema-row-codec.ts(139,7): error TS2375: Type 'Effect<readonly A[], SchemaError, never>' is not assignable to type 'Effect<readonly A[], never, never>' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the ta
+    packages/schema/schema-row-codec.ts(139,7): error TS377003: Missing errors SchemaError in the expected Effect type. effect(missingEffectError)
+
+2. makeUpdate and the makeRowWith it calls, and encodeInsert, with their controls. encodeInsert unencoded is not refused by
+   the type check; four unit cases refuse it (part 3).
+
+no change (control): 0 errors
+
+makeUpdate answers the set as the row: 1 error
+    packages/schema/schema-row-codec.ts(183,16): error TS2322: Type 'Simplify<Partial<object & NoInfer<A>> & Pick<object & NoInfer<A>, Extract<Extract<Renewed<M & { readonly update: ConstraintCodec<NoInfer<A>, NoInfer<I>, unknown, NoInfer<RS>>; }>, string>, NoInfe
+
+makeUpdate answers the row as the set: 1 error
+    packages/schema/schema-row-codec.ts(183,32): error TS2322: Type 'Simplify<Partial<object & NoInfer<I>> & Pick<object & NoInfer<I>, Extract<Extract<Renewed<M & { readonly update: ConstraintCodec<NoInfer<A>, NoInfer<I>, unknown, NoInfer<RS>>; }>, string>, NoInfe
+
+makeRowWith without orDie: 2 errors
+    packages/schema/schema-row-codec.ts(180,35): error TS2375: Type 'Effect<{ row: object & NoInfer<I>; set: object & NoInfer<A>; }, SchemaError, NoInfer<RS>>' is not assignable to type 'Effect<any, never, RS>' with 'exactOptionalPropertyTypes: true'. Consider add
+    packages/schema/schema-row-codec.ts(180,35): error TS377003: Missing errors SchemaError in the expected Effect type. effect(missingEffectError)
+
+control: the right body, makeRowWith named with the model's own type (makeRowWith<M['update']>): 2 errors
+    packages/schema/schema-row-codec.ts(181,35): error TS2375: Type 'Effect<{ row: M["update"]["Encoded"]; set: M["update"]["Type"]; }, never, M["update"]["EncodingServices"]>' is not assignable to type 'Effect<any, never, RS>' with 'exactOptionalPropertyTypes: tr
+    packages/schema/schema-row-codec.ts(181,35): error TS377004: This Effect requires a service that is missing from the expected Effect context: `M["update"]["EncodingServices"]`. effect(missingEffectContext)
+
+control: the settled spelling, right body: 0 errors
+
+control: the settled spelling, the set as the row: 0 errors
+
+control: the settled spelling, the row as the set: 0 errors
+
+control: A, I and RS with neither default nor NoInfer, right body: 1 error
+    application/core/chat/infra/data/run.repository.ts(67,56): error TS2345: Argument of type 'typeof QueuedRun | typeof StartedRun | typeof CompletedRun | typeof FailedRun' is not assignable to parameter of type '(typeof QueuedRun | typeof StartedRun | typeof Com
+
+encodeInsert answers the record unencoded: 0 errors
+
+encodeInsert without orDie: 2 errors
+    packages/schema/schema-row-codec.ts(149,7): error TS2375: Type 'Effect<unknown, SchemaError, never>' is not assignable to type 'Effect<M["insert"]["Encoded"], never, never>' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of t
+    packages/schema/schema-row-codec.ts(149,7): error TS377003: Missing errors SchemaError in the expected Effect type. effect(missingEffectError)
+
+3. encodeInsert answering the record unencoded (`Effect.succeed(record) as never`), the unit tests of packages/schema:
+
+ FAIL  |unit| packages/schema/__tests__/schema-row-codec.test.ts > SchemaRowCodec.encodeInsert > encodes a record of either variant as it is, its id and times the record's own
+AssertionError: expected [ Order{ …(6) }, Refund{ …(5) } ] to deeply equal [ { …(6) }, { …(5) } ]
+ FAIL  |unit| packages/schema/__tests__/schema-row-codec.test.ts > SchemaRowCodec.encodeInsert > leaves a relation the record holds out of its row
+AssertionError: expected Line{ id: 'line-1', …(1) } to deeply equal { id: 'line-1' }
+ FAIL  |unit| packages/schema/__tests__/schema-row-codec.test.ts > SchemaRowCodec.encodeInsert > dies on a value its variant refuses
+ FAIL  |unit| packages/schema/__tests__/schema-field.test.ts > SchemaField.Never > writes null on insert and decodes null back to none
+ Test Files  2 failed | 2 passed (4)
+      Tests  4 failed | 21 passed (25)
+
+4. The two callers that hold a codec left generic, their type arguments to SchemaCodec.encode dropped, the bodies right:
+
+makeRowWith (schema-row-codec.ts): refused
+    packages/schema/schema-row-codec.ts(76,26): error TS377030: This has unknown in the requirements channel which is not recommended.
+    packages/schema/schema-row-codec.ts(177,35): error TS2375: Type 'Effect<{ row: unknown; set: object & NoInfer<A>; }, never, unknown>' is not assignable to type 'Effect<any, never, RS>' …
+encodeRow (packages/testing/schema.test-util.ts): refused
+    packages/testing/schema.test-util.ts(49,5): error TS377030: This has unknown in the requirements channel which is not recommended.
+    application/core/chat/__tests__/domain/chat/chat.model.test.ts(16,66): error TS2379: Argument of type 'Option<unknown>' is not assignable to parameter of type 'Option<…>' …
+
+5. generateMinted, and the same bodies over 1b3e00b3bf and over the types the third revision settled: carried over from the
+   fourth revision. packages/ outside rows 6 and 7 (schema/schema-codec.ts, schema/schema-row-codec.ts) did not change since, and those two
+   files transpiled by Bun are the same JavaScript as the fourth revision's: only their types and comments changed. In it 'C6' is the fourth revision's
+   whole diff, whose makeUpdate still inferred its answer.
+
+Wrong bodies put to the compiler (effect-tsgo -b): how many errors, and the first of them.
+
+1. Over the BASE (1b3e00b3bf, types inferred) and the whole diff (C6):
+
+SchemaCodec.encode answers the value unencoded
+  over BASE: 11 errors
+    packages/aws/queue/message-queue.ts(132,43): error TS2345: Argument of type 'object' is not assignable to parameter of type 'string'.
+    packages/schema/__tests__/schema-row-codec.test.ts(64,58): error TS2379: Argument of type 'Option<Order>' is not assignable to parameter of type 'Option<{ readonly create
+    packages/schema/__tests__/schema-row-codec.test.ts(66,63): error TS2322: Type 'Order' is not assignable to type '{ readonly createdAt: Date; readonly customerId: string; 
+  over C6: 1 errors
+    packages/schema/schema-codec.ts(13,54): error TS2375: Type 'Effect<A, never, never>' is not assignable to type 'Effect<I, never, R>' with 'exactOptionalPropertyTypes: tru
+
+SchemaCodec.decode answers the row undecoded
+  over BASE: 4 errors
+    application/core/chat/__tests__/domain/chat/chat.model.test.ts(19,41): error TS2379: Argument of type 'Option<Chat>' is not assignable to parameter of type 'Option<{ read
+    application/generic/user/data/user.repository.ts(40,3): error TS2322: Type 'Effect<{ getOne: (where: UserWhere) => Effect<{ readonly createdAt: Date; readonly id: string;
+    application/supporting/usage/data/llm-price.repository.ts(53,3): error TS2322: Type 'Effect<{ getOne: (where: { readonly model: string; }) => Effect<{ readonly cacheReadN
+  over C6: 1 errors
+    packages/schema/schema-codec.ts(24,56): error TS2375: Type 'Effect<I, never, never>' is not assignable to type 'Effect<A, never, R>' with 'exactOptionalPropertyTypes: tru
+
+decodeOne answers the row undecoded
+  over BASE: 3 errors
+    application/core/chat/__tests__/domain/chat/chat.model.test.ts(19,41): error TS2379: Argument of type 'Option<Chat>' is not assignable to parameter of type 'Option<{ read
+    application/generic/user/data/user.repository.ts(40,3): error TS2322: Type 'Effect<{ getOne: (where: UserWhere) => Effect<{ readonly createdAt: Date; readonly id: string;
+    application/supporting/usage/data/llm-price.repository.ts(53,3): error TS2322: Type 'Effect<{ getOne: (where: { readonly model: string; }) => Effect<{ readonly cacheReadN
+  over C6: 1 errors
+    packages/schema/schema-row-codec.ts(121,14): error TS2375: Type 'Effect<Option<I>, never, never>' is not assignable to type 'Effect<Option<A>, never, R>' with 'exactOptio
+
+decodeMany answers the rows undecoded
+  over BASE: 2 errors
+    application/supporting/usage/data/llm-price.repository.ts(53,3): error TS2322: Type 'Effect<{ getOne: (where: { readonly model: string; }) => Effect<LlmPrice, LlmPriceNot
+    application/supporting/usage/data/llm-usage.repository.ts(72,3): error TS2322: Type 'Effect<{ insert: (given: readonly Pick<LlmUsage, "cacheReadTokens" | "cacheWriteToken
+  over C6: 1 errors
+    packages/schema/schema-row-codec.ts(126,15): error TS2375: Type 'Effect<readonly I[], never, never>' is not assignable to type 'Effect<readonly A[], never, R>' with 'exac
+
+makeUpdate answers the set as the row
+  over BASE: 6 errors
+    packages/schema/__tests__/schema-row-codec.test.ts(216,51): error TS2322: Type 'Date' is not assignable to type 'Utc & Brand<"Override">'.
+    packages/schema/__tests__/schema-row-codec.test.ts(251,60): error TS2322: Type 'Date' is not assignable to type 'Utc & Brand<"Override">'.
+    packages/schema/__tests__/schema-row-codec.test.ts(269,64): error TS2322: Type 'Date' is not assignable to type 'Utc & Brand<"Override">'.
+  over C6: 6 errors
+    packages/schema/__tests__/schema-row-codec.test.ts(216,51): error TS2322: Type 'Date' is not assignable to type 'Utc & Brand<"Override">'.
+    packages/schema/__tests__/schema-row-codec.test.ts(251,60): error TS2322: Type 'Date' is not assignable to type 'Utc & Brand<"Override">'.
+    packages/schema/__tests__/schema-row-codec.test.ts(269,64): error TS2322: Type 'Date' is not assignable to type 'Utc & Brand<"Override">'.
+
+makeUpdate answers the row as the set
+  over BASE: 2 errors
+    application/core/chat/infra/data/chat.repository.ts(98,34): error TS2769: No overload matches this call.
+    application/supporting/usage/data/llm-price.repository.ts(68,39): error TS2769: No overload matches this call.
+  over C6: 2 errors
+    application/core/chat/infra/data/chat.repository.ts(98,34): error TS2769: No overload matches this call.
+    application/supporting/usage/data/llm-price.repository.ts(68,39): error TS2769: No overload matches this call.
+
+encodeInsert answers the record unencoded
+  over BASE: 0 errors
+  over C6: 0 errors
+
+SchemaCodec.encode without orDie
+  over BASE: 5 errors
+    packages/aws/queue/message-queue.ts(130,7): error TS2322: Type '(message: MessageOf<K>) => Effect<void, QueueError | SchemaError, never>' is not assignable to type '(mess
+    packages/aws/queue/message-queue.ts(130,7): error TS377003: Missing errors SchemaError in the expected Effect type. effect(missingEffectError)
+    packages/config/config-fields.ts(59,7): error TS2375: Type 'Effect<ConfigEntriesOf<F>, SchemaError, EncodingServices<F>>' is not assignable to type 'Effect<ConfigEntriesO
+    packages/config/config-fields.ts(59,7): error TS377003: Missing errors SchemaError in the expected Effect type. effect(missingEffectError)
+  over C6: 2 errors
+    packages/schema/schema-codec.ts(13,54): error TS2375: Type 'Effect<I, SchemaError, R>' is not assignable to type 'Effect<I, never, R>' with 'exactOptionalPropertyTypes: t
+    packages/schema/schema-codec.ts(13,54): error TS377003: Missing errors SchemaError in the expected Effect type. effect(missingEffectError)
+
+generateMinted without orDie, its cast gone with it
+  over BASE: 41 errors
+    packages/schema/__tests__/schema-model.test.ts(35,42): error TS2344: Type '{ readonly createdAt: Utc; readonly id: string & Brand<"OrderId">; readonly updatedAt: Utc; }' 
+    application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts(47,28): error TS2769: No overload matches this call.
+    application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts(66,46): error TS2322: Type '{ message: { readonly [x: string]: unknown; }; run: { readonly [x: string]: un
+    application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts(159,76): error TS2739: Type '{ readonly [x: string]: unknown; }' is missing the following properties from 
+  over C6: 2 errors
+    packages/schema/schema-model.ts(68,5): error TS2375: Type 'Effect<{ readonly [x: string]: unknown; }, Issue, never>' is not assignable to type 'Effect<Minted<M>, never, n
+    packages/schema/schema-model.ts(68,5): error TS377003: Missing errors AnyOf | Composite | Encoding | Filter | Forbidden | InvalidType | InvalidValue | MissingKey | OneOf 
+
+decodeUnknownOne answers the undecoded row
+  over C4: 0 errors
+  over C6: 1 errors
+    packages/schema/schema-row-codec.ts(135,7): error TS2375: Type 'Effect<Option<unknown>, never, never>' is not assignable to type 'Effect<Option<A>, never, never>' with 'e
+
+decodeUnknownMany answers the undecoded rows
+  over C4: 0 errors
+  over C6: 1 errors
+    packages/schema/schema-row-codec.ts(140,7): error TS2375: Type 'Effect<readonly unknown[], never, never>' is not assignable to type 'Effect<readonly A[], never, never>' w
+
+2. The same wrong bodies over the types rows 6 and 7 settled in the third revision (stated by the codec's or the model's own
+   members, as Effect<Codec['Encoded'], …>), drawn over 1b3e00b3bf with L7's diff; here 'BASE' is that tree and 'C6' the settled spelling:
+
+SchemaCodec.encode answers the value unencoded
+  over BASE: 11 errors
+    packages/aws/queue/message-queue.ts(132,43): error TS2345: Argument of type 'object' is not assignable to parameter of type 'string'.
+    packages/schema/__tests__/schema-row-codec.test.ts(64,58): error TS2379: Argument of type 'Option<Order>' is not assignable to parameter of type 'Option<{ readonly create
+    packages/schema/__tests__/schema-row-codec.test.ts(66,63): error TS2322: Type 'Order' is not assignable to type '{ readonly createdAt: Date; readonly customerId: string; 
+  over C6: 0 errors
+
+SchemaCodec.decode answers the row undecoded
+  over BASE: 4 errors
+    application/core/chat/__tests__/domain/chat/chat.model.test.ts(19,41): error TS2379: Argument of type 'Option<Chat>' is not assignable to parameter of type 'Option<{ read
+    application/generic/user/data/user.repository.ts(40,3): error TS2322: Type 'Effect<{ getOne: (where: UserWhere) => Effect<{ readonly createdAt: Date; readonly id: string;
+    application/supporting/usage/data/llm-price.repository.ts(53,3): error TS2322: Type 'Effect<{ getOne: (where: { readonly model: string; }) => Effect<{ readonly cacheReadN
+  over C6: 0 errors
+
+decodeOne answers the row undecoded
+  over BASE: 3 errors
+    application/core/chat/__tests__/domain/chat/chat.model.test.ts(19,41): error TS2379: Argument of type 'Option<Chat>' is not assignable to parameter of type 'Option<{ read
+    application/generic/user/data/user.repository.ts(40,3): error TS2322: Type 'Effect<{ getOne: (where: UserWhere) => Effect<{ readonly createdAt: Date; readonly id: string;
+    application/supporting/usage/data/llm-price.repository.ts(53,3): error TS2322: Type 'Effect<{ getOne: (where: { readonly model: string; }) => Effect<{ readonly cacheReadN
+  over C6: 0 errors
+
+decodeMany answers the rows undecoded
+  over BASE: 2 errors
+    application/supporting/usage/data/llm-price.repository.ts(53,3): error TS2322: Type 'Effect<{ getOne: (where: { readonly model: string; }) => Effect<LlmPrice, LlmPriceNot
+    application/supporting/usage/data/llm-usage.repository.ts(72,3): error TS2322: Type 'Effect<{ insert: (given: readonly Pick<LlmUsage, "cacheReadTokens" | "cacheWriteToken
+  over C6: 0 errors
+
+makeUpdate answers the set as the row
+  over BASE: 6 errors
+    packages/schema/__tests__/schema-row-codec.test.ts(216,51): error TS2322: Type 'Date' is not assignable to type 'Utc & Brand<"Override">'.
+    packages/schema/__tests__/schema-row-codec.test.ts(251,60): error TS2322: Type 'Date' is not assignable to type 'Utc & Brand<"Override">'.
+    packages/schema/__tests__/schema-row-codec.test.ts(269,64): error TS2322: Type 'Date' is not assignable to type 'Utc & Brand<"Override">'.
+  over C6: 0 errors
+
+makeUpdate answers the row as the set
+  over BASE: 2 errors
+    application/core/chat/infra/data/chat.repository.ts(98,34): error TS2769: No overload matches this call.
+    application/supporting/usage/data/llm-price.repository.ts(68,39): error TS2769: No overload matches this call.
+  over C6: 0 errors
+
+encodeInsert answers the record unencoded
+  over BASE: 0 errors
+  over C6: 0 errors
+

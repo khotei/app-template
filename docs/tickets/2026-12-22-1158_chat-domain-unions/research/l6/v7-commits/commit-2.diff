@@ -1,0 +1,1783 @@
+diff --git a/README.md b/README.md
+index 0ea1ca47..c9a30817 100644
+--- a/README.md
++++ b/README.md
+@@ -177,7 +177,7 @@ never an edit of it:
+ [one-repository-per-record](.claude/rules/principles/records.md#one-repository-per-record),
+ [command-runs-in-its-use-case](.claude/rules/principles/records.md#command-runs-in-its-use-case).
+ 
+-One name crosses the rings: a model's files read from the data outward, table, entity and
++One name crosses the rings: a model's files read from the data outward, table and
+ repository, then model and service, then the api's HTTP group and handler. Every file of `chat`:
+ [architecture.md › Where things live](docs/knowledge/architecture.md#where-things-live). Why each
+ boundary holds: the Purpose of each rule in `.claude/rules/`; why a past choice was made: the
+diff --git a/application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts b/application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts
+index f330ccbd..5b9cad41 100644
+--- a/application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts
++++ b/application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts
+@@ -1,8 +1,9 @@
++import { BunCrypto } from '@effect/platform-bun'
+ import { assert, describe, it } from '@effect/vitest'
+-import { Effect, Redacted, Result } from 'effect'
++import { Array as Arr, Effect, Exit, Layer, Redacted, Ref, Result } from 'effect'
+ import { Base64Url, Hex } from 'effect/encoding'
+ 
+-import type { UserWhere } from '@app-template/application/user'
++import { RegisterUserUseCase, UserReader } from '@app-template/application/user'
+ import {
+   User,
+   type UserCredential,
+@@ -14,7 +15,6 @@ import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
+ 
+ import { IdentityClaims, IdentityUnknownError } from '#identity/domain/identity/identity.model'
+ import { IdentityAuthenticator } from '#identity/services/facade/identity-authenticator.service'
+-import { layerIdentityTest } from '#testing/identity/identity.test-layer'
+ 
+ const storedUser = new User({
+   createdAt: epoch,
+@@ -27,23 +27,48 @@ const unknownSecretHash = UserSecretHash.make(
+   'efa0eb6e0b647dbaa156534db6ca85a066e35f98e1c4c3081de24717a18b35bb',
+ )
+ 
++/** A recorder standing in for user's registration: it keeps each credential, answering `storedUser`. */
++function recordRegistrations() {
++  const credentials = Ref.makeUnsafe<ReadonlyArray<UserCredential>>([])
++  return {
++    credentials: Ref.get(credentials),
++    register: (credential: UserCredential) =>
++      Ref.update(credentials, (all) => Arr.append(all, credential)).pipe(Effect.as(storedUser)),
++  }
++}
++
++/**
++ * `IdentityAuthenticator` over user's read and its registration, each a `Layer.mock` of the method
++ * a case lets it call; one left out dies.
++ */
++const identityAuthenticatorOver = (
++  users: Layer.PartialEffectful<UserReader['Service']>,
++  registrations: Layer.PartialEffectful<RegisterUserUseCase['Service']> = {},
++) =>
++  IdentityAuthenticator.layerNoDeps.pipe(
++    Layer.provide([
++      Layer.mock(UserReader, users),
++      Layer.mock(RegisterUserUseCase, registrations),
++      BunCrypto.layer,
++    ]),
++  )
++
+ describe('IdentityAuthenticator', () => {
+   describe('authenticate', () => {
+     it.effect('reads the user by the hex SHA-256 of the secret and answers its claims', () => {
+-      const wheres: Array<UserWhere> = []
++      const reads: Array<UserCredential> = []
+       return Effect.gen(function* () {
+         const service = yield* IdentityAuthenticator
+ 
+         const claims = yield* service.authenticate(unknownSecret)
+ 
+-        assert.deepStrictEqual(wheres, [
+-          { credentials: { hash: unknownSecretHash, kind: 'secret' } },
+-        ])
++        assert.deepStrictEqual(reads, [{ hash: unknownSecretHash, kind: 'secret' }])
+         assert.deepStrictEqual(claims, new IdentityClaims({ userId: storedUser.id }))
+       }).pipe(
+         Effect.provide(
+-          layerIdentityTest({
+-            getOne: (where) => Effect.sync(() => wheres.push(where)).pipe(Effect.as(storedUser)),
++          identityAuthenticatorOver({
++            read: (credential) =>
++              Effect.sync(() => reads.push(credential)).pipe(Effect.as(storedUser)),
+           }),
+         ),
+       )
+@@ -57,27 +82,38 @@ describe('IdentityAuthenticator', () => {
+ 
+         assertSchemaEquals(IdentityUnknownError, error, new IdentityUnknownError())
+       }).pipe(
+-        Effect.provide(layerIdentityTest({ getOne: () => Effect.fail(new UserNotFoundError()) })),
++        Effect.provide(
++          identityAuthenticatorOver({ read: () => Effect.fail(new UserNotFoundError()) }),
++        ),
+       ),
+     )
+   })
+ 
+   describe('recognise', () => {
+-    it.effect('of a stored user answers its claims and the secret, inserting none', () =>
+-      Effect.gen(function* () {
++    it.effect('of a stored user answers its claims and the secret, registering none', () => {
++      const registrations = recordRegistrations()
++      return Effect.gen(function* () {
+         const service = yield* IdentityAuthenticator
+ 
+         const { claims, secret } = yield* service.recognise(unknownSecret)
+ 
+         assert.deepStrictEqual(claims, new IdentityClaims({ userId: storedUser.id }))
+         assert.strictEqual(Redacted.value(secret), Redacted.value(unknownSecret))
+-      }).pipe(Effect.provide(layerIdentityTest({ getOne: () => Effect.succeed(storedUser) }))),
+-    )
++        assert.deepStrictEqual(yield* registrations.credentials, [])
++      }).pipe(
++        Effect.provide(
++          identityAuthenticatorOver(
++            { read: () => Effect.succeed(storedUser) },
++            { register: registrations.register },
++          ),
++        ),
++      )
++    })
+ 
+     it.effect(
+-      'of an unknown secret creates a user holding only the hex SHA-256 of a new secret and answers its claims and that secret',
++      'of an unknown secret registers a user holding only the hex SHA-256 of a new secret and answers its claims and that secret',
+       () => {
+-        const creates: Array<UserCredential> = []
++        const registrations = recordRegistrations()
+         return Effect.gen(function* () {
+           const service = yield* IdentityAuthenticator
+ 
+@@ -93,19 +129,60 @@ describe('IdentityAuthenticator', () => {
+             Result.map(Base64Url.decode(Redacted.value(secret)), (bytes) => bytes.length),
+             Result.succeed(32),
+           )
+-          assert.deepStrictEqual(creates, [
++          assert.deepStrictEqual(yield* registrations.credentials, [
+             { hash: UserSecretHash.make(Hex.encode(new Uint8Array(digest))), kind: 'secret' },
+           ])
+         }).pipe(
+           Effect.provide(
+-            layerIdentityTest({
+-              create: (credential) =>
+-                Effect.sync(() => creates.push(credential)).pipe(Effect.as(storedUser)),
+-              getOne: () => Effect.fail(new UserNotFoundError()),
+-            }),
++            identityAuthenticatorOver(
++              { read: () => Effect.fail(new UserNotFoundError()) },
++              { register: registrations.register },
++            ),
+           ),
+         )
+       },
+     )
++
++    it.effect('of an unknown secret twice registers two users, each by a secret of its own', () => {
++      const registrations = recordRegistrations()
++      return Effect.gen(function* () {
++        const service = yield* IdentityAuthenticator
++
++        const first = yield* service.recognise(unknownSecret)
++        const second = yield* service.recognise(unknownSecret)
++
++        assert.notStrictEqual(Redacted.value(second.secret), Redacted.value(first.secret))
++        assert.lengthOf(
++          Arr.dedupe(Arr.map(yield* registrations.credentials, ({ hash }) => hash)),
++          2,
++        )
++      }).pipe(
++        Effect.provide(
++          identityAuthenticatorOver(
++            { read: () => Effect.fail(new UserNotFoundError()) },
++            { register: registrations.register },
++          ),
++        ),
++      )
++    })
++
++    it.effect('dies and registers none when the read of the user dies', () => {
++      const registrations = recordRegistrations()
++      return Effect.gen(function* () {
++        const service = yield* IdentityAuthenticator
++
++        const exit = yield* service.recognise(unknownSecret).pipe(Effect.exit)
++
++        assert.deepStrictEqual(Exit.findDefect(exit), Result.succeed('the database is gone'))
++        assert.deepStrictEqual(yield* registrations.credentials, [])
++      }).pipe(
++        Effect.provide(
++          identityAuthenticatorOver(
++            { read: () => Effect.die('the database is gone') },
++            { register: registrations.register },
++          ),
++        ),
++      )
++    })
+   })
+ })
+diff --git a/application/generic/identity/__tests__/testing/identity.test-layer.ts b/application/generic/identity/__tests__/testing/identity.test-layer.ts
+deleted file mode 100644
+index c333de31..00000000
+--- a/application/generic/identity/__tests__/testing/identity.test-layer.ts
++++ /dev/null
+@@ -1,12 +0,0 @@
+-import { BunCrypto } from '@effect/platform-bun'
+-import { Layer } from 'effect'
+-
+-import { UserStore } from '@app-template/application/user'
+-
+-import { IdentityAuthenticator } from '#identity/services/facade/identity-authenticator.service'
+-
+-/** `IdentityAuthenticator` over `users`, a `Layer.mock` of the methods a case lets it call; one left out dies. */
+-export const layerIdentityTest = (users: Layer.PartialEffectful<UserStore['Service']>) =>
+-  IdentityAuthenticator.layerNoDeps.pipe(
+-    Layer.provide([Layer.mock(UserStore, users), BunCrypto.layer]),
+-  )
+diff --git a/application/generic/identity/services/facade/identity-authenticator.service.ts b/application/generic/identity/services/facade/identity-authenticator.service.ts
+index 3a6def96..5ec3d449 100644
+--- a/application/generic/identity/services/facade/identity-authenticator.service.ts
++++ b/application/generic/identity/services/facade/identity-authenticator.service.ts
+@@ -2,7 +2,7 @@ import { Context, Effect, Layer, Redacted } from 'effect'
+ import { Digest, SecureRandom } from 'effect/crypto'
+ import { Base64Url } from 'effect/encoding'
+ 
+-import { UserStore } from '@app-template/application/user'
++import { RegisterUserUseCase, UserReader } from '@app-template/application/user'
+ import { type UserCredential, UserSecretHash } from '@app-template/application/user/domain'
+ 
+ import {
+@@ -29,7 +29,8 @@ export class IdentityAuthenticator extends Context.Service<
+   }
+ >()('@app-template/application/generic/identity/services/facade/IdentityAuthenticator', {
+   make: Effect.gen(function* () {
+-    const users = yield* UserStore
++    const users = yield* UserReader
++    const registrations = yield* RegisterUserUseCase
+     const digest = yield* Digest.Digest
+     const random = yield* SecureRandom.SecureRandom
+ 
+@@ -42,7 +43,7 @@ export class IdentityAuthenticator extends Context.Service<
+ 
+     const authenticate = Effect.fn('IdentityAuthenticator.authenticate')(
+       (secret: UserSecret) => hashSecret(secret),
+-      Effect.flatMap((credential) => users.getOne({ credentials: credential })),
++      Effect.flatMap((credential) => users.read(credential)),
+       Effect.map((user) => new IdentityClaims({ userId: user.id })),
+       Effect.catchTag('UserNotFoundError', () => Effect.fail(new IdentityUnknownError())),
+     )
+@@ -53,7 +54,7 @@ export class IdentityAuthenticator extends Context.Service<
+       const fresh = Redacted.make(Base64Url.encode(bytes))
+ 
+       const credential = yield* hashSecret(fresh)
+-      const user = yield* users.create(credential)
++      const user = yield* registrations.register(credential)
+       return { claims: new IdentityClaims({ userId: user.id }), secret: fresh }
+     })
+ 
+@@ -69,5 +70,7 @@ export class IdentityAuthenticator extends Context.Service<
+   }),
+ }) {
+   static readonly layerNoDeps = Layer.effect(this, this.make)
+-  static readonly layer = this.layerNoDeps.pipe(Layer.provide(UserStore.layer))
++  static readonly layer = this.layerNoDeps.pipe(
++    Layer.provide([UserReader.layer, RegisterUserUseCase.layer]),
++  )
+ }
+diff --git a/application/generic/user/__e2e__/data/user.repository.e2e.ts b/application/generic/user/__e2e__/data/user.repository.e2e.ts
+index c91cbaa8..767f091a 100644
+--- a/application/generic/user/__e2e__/data/user.repository.e2e.ts
++++ b/application/generic/user/__e2e__/data/user.repository.e2e.ts
+@@ -1,112 +1,158 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { DateTime, Effect, Formatter, Layer, Option, Schema } from 'effect'
++import { DateTime, Effect, Exit, Layer, Schema } from 'effect'
+ import { SqlError } from 'effect/sql'
+ 
++import { CredentialColumns, credentials, DatabaseClient, users } from '@app-template/kernel/data'
+ import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
++import { SchemaRowCodec } from '@app-template/packages/schema'
+ import { assertSchemaEquals } from '@app-template/packages/testing'
+ 
+-import { UserEntity, type UserEntityCredential } from '#user/data/user.entity'
++import { ada, adaCredential } from '#testing/user/user.test-fixture'
+ import { UserRepository } from '#user/data/user.repository'
+-
+-const createdAt = DateTime.toDateUtc(DateTime.makeUnsafe('2026-10-18T00:00:00.123Z'))
+-
+-const user = (id: string): UserEntity => ({ createdAt, id })
+-
+-const credential = (hex: string): UserEntityCredential => ({
+-  hash: hex.repeat(64),
+-  kind: 'secret',
++import {
++  User,
++  type UserCredential,
++  UserNotFoundError,
++  UserSecretHash,
++} from '#user/domain/user/user.model'
++import { UserId } from '#user/domain/user/user.util'
++
++const RepositoryTest = UserRepository.layer.pipe(Layer.provideMerge(DatabaseClientTest))
++
++/** Bob, stored a day after Ada, and the credential he holds where a case stores one. */
++const bob = new User({
++  createdAt: DateTime.add(ada.createdAt, { days: 1 }),
++  id: UserId.make('0192d4e0-7b3a-7c00-8000-000000000011'),
++})
++const bobCredential: UserCredential = {
++  ...adaCredential,
++  hash: UserSecretHash.make('b'.repeat(64)),
++}
++
++/** Every stored user, by id. */
++const readUsers = Effect.gen(function* () {
++  const db = yield* DatabaseClient
++  const rows = yield* db.select().from(users).orderBy(users.id)
++  return yield* SchemaRowCodec.decodeMany(User)(rows)
+ })
+-
+-const SelectedUser = Schema.Option(UserEntity)
+-
+-const UserRepositoryDatabaseTest = UserRepository.layer.pipe(Layer.provide(DatabaseClientTest))
+ 
+ describe('UserRepository', () => {
+-  it.effect('selects an inserted user back by its id and by its credential', () =>
+-    Effect.gen(function* () {
+-      const users = yield* UserRepository
+-      const ada = user('0192d4e0-7b3a-7c00-8000-000000000010')
+-
+-      yield* users.insert(ada)
+-      yield* users.insertCredential({ ...credential('a'), userId: ada.id })
+-      const byId = yield* users.selectOne({ id: ada.id })
+-      const byCredential = yield* users.selectOne({ credentials: credential('a') })
+-
+-      assertSchemaEquals(SelectedUser, byId, Option.some(ada))
+-      assertSchemaEquals(SelectedUser, byCredential, Option.some(ada))
+-    }).pipe(Effect.provide(UserRepositoryDatabaseTest)),
+-  )
+-
+-  it.effect('selects none for an unknown credential or id', () =>
+-    Effect.gen(function* () {
+-      const users = yield* UserRepository
+-      const ada = user('0192d4e0-7b3a-7c00-8000-000000000011')
+-
+-      yield* users.insert(ada)
+-      yield* users.insertCredential({ ...credential('a'), userId: ada.id })
+-      const byCredential = yield* users.selectOne({ credentials: credential('b') })
+-      const byId = yield* users.selectOne({
+-        id: '0192d4e0-7b3a-7c00-8000-000000000019',
+-      })
+-
+-      assert.deepStrictEqual(byCredential, Option.none())
+-      assert.deepStrictEqual(byId, Option.none())
+-    }).pipe(Effect.provide(UserRepositoryDatabaseTest)),
+-  )
+-  it.effect("selects none for an id with another user's credential", () =>
+-    Effect.gen(function* () {
+-      const users = yield* UserRepository
+-      const ada = user('0192d4e0-7b3a-7c00-8000-000000000015')
+-      const bob = user('0192d4e0-7b3a-7c00-8000-000000000016')
+-
+-      yield* users.insert(ada)
+-      yield* users.insertCredential({ ...credential('a'), userId: ada.id })
+-      yield* users.insert(bob)
+-      yield* users.insertCredential({ ...credential('b'), userId: bob.id })
+-
+-      const selected = yield* users.selectOne({ credentials: credential('b'), id: ada.id })
+-
+-      assert.deepStrictEqual(selected, Option.none())
+-    }).pipe(Effect.provide(UserRepositoryDatabaseTest)),
+-  )
+-
+-  it.effect('dies with a UniqueViolation on a credential another user holds', () =>
+-    Effect.gen(function* () {
+-      const users = yield* UserRepository
+-      const ada = user('0192d4e0-7b3a-7c00-8000-000000000013')
+-      const bob = user('0192d4e0-7b3a-7c00-8000-000000000014')
+-
+-      yield* users.insert(ada)
+-      yield* users.insertCredential({ ...credential('a'), userId: ada.id })
+-      yield* users.insert(bob)
+-
+-      const defect = yield* users
+-        .insertCredential({ ...credential('a'), userId: bob.id })
+-        .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
+-
+-      assert(
+-        SqlError.isSqlError(defect),
+-        `expected a SqlError defect, got ${Formatter.format(defect)}`,
+-      )
+-      assert.instanceOf(defect.reason, SqlError.UniqueViolation)
+-      assert.strictEqual(defect.reason.constraint, 'credentials_pkey')
+-    }).pipe(Effect.provide(UserRepositoryDatabaseTest)),
+-  )
+-
+-  it.effect('rejects a credential of a user no row holds, through its key', () =>
+-    Effect.gen(function* () {
+-      const users = yield* UserRepository
+-
+-      const defect = yield* users
+-        .insertCredential({ ...credential('a'), userId: '0192d4e0-7b3a-7c00-8000-000000000017' })
+-        .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
+-
+-      assert(
+-        SqlError.isSqlError(defect),
+-        `expected a SqlError defect, got ${Formatter.format(defect)}`,
+-      )
+-      assert.strictEqual(defect.reason._tag, 'ConstraintError')
+-      assert.include(String(defect.reason.cause), 'credentials_user_id_users_id_fkey')
+-    }).pipe(Effect.provide(UserRepositoryDatabaseTest)),
+-  )
++  describe('insert', () => {
++    it.effect('of a user stores it whole and returns it', () =>
++      Effect.gen(function* () {
++        const repository = yield* UserRepository
++
++        const inserted = yield* repository.insert(ada)
++
++        assert.strictEqual(inserted, ada)
++        assertSchemaEquals(Schema.Array(User), yield* readUsers, [ada])
++      }).pipe(Effect.provide(RepositoryTest)),
++    )
++
++    it.effect('of a list stores each and returns them in its order', () =>
++      Effect.gen(function* () {
++        const repository = yield* UserRepository
++
++        const inserted = yield* repository.insert([bob, ada])
++
++        assert.deepStrictEqual(inserted, [bob, ada])
++        assertSchemaEquals(Schema.Array(User), yield* readUsers, [ada, bob])
++      }).pipe(Effect.provide(RepositoryTest)),
++    )
++
++    it.effect('of an empty list stores nothing and returns none', () =>
++      Effect.gen(function* () {
++        const repository = yield* UserRepository
++
++        assert.deepStrictEqual(yield* repository.insert([]), [])
++      }).pipe(Effect.provide(RepositoryTest)),
++    )
++
++    it.effect('of a list with an id a user has dies and stores none of it', () =>
++      Effect.gen(function* () {
++        const repository = yield* UserRepository
++        yield* repository.insert(ada)
++
++        const exit = yield* repository.insert([bob, ada]).pipe(Effect.exit)
++
++        assert.isTrue(Exit.hasDies(exit))
++        assertSchemaEquals(Schema.Array(User), yield* readUsers, [ada])
++      }).pipe(Effect.provide(RepositoryTest)),
++    )
++  })
++
++  describe('insertCredential', () => {
++    it.effect('stores the credential with its user', () =>
++      Effect.gen(function* () {
++        const repository = yield* UserRepository
++        const db = yield* DatabaseClient
++        yield* repository.insert(ada)
++
++        const credential = { ...adaCredential, userId: ada.id }
++        yield* repository.insertCredential(credential)
++
++        assertSchemaEquals(Schema.Array(CredentialColumns), yield* db.select().from(credentials), [
++          credential,
++        ])
++      }).pipe(Effect.provide(RepositoryTest)),
++    )
++
++    it.effect('dies with a UniqueViolation on a credential another user holds', () =>
++      Effect.gen(function* () {
++        const repository = yield* UserRepository
++        yield* repository.insert([ada, bob])
++        yield* repository.insertCredential({ ...adaCredential, userId: ada.id })
++
++        const defect = yield* repository
++          .insertCredential({ ...adaCredential, userId: bob.id })
++          .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
++
++        assert(SqlError.isSqlError(defect))
++        assert.instanceOf(defect.reason, SqlError.UniqueViolation)
++        assert.strictEqual(defect.reason.constraint, 'credentials_pkey')
++      }).pipe(Effect.provide(RepositoryTest)),
++    )
++
++    it.effect('dies on a credential of a user no row holds, through its key', () =>
++      Effect.gen(function* () {
++        const repository = yield* UserRepository
++
++        const defect = yield* repository
++          .insertCredential({ ...adaCredential, userId: ada.id })
++          .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
++
++        assert(SqlError.isSqlError(defect))
++        assert.strictEqual(defect.reason._tag, 'ConstraintError')
++        assert.include(String(defect.reason.cause), 'credentials_user_id_users_id_fkey')
++      }).pipe(Effect.provide(RepositoryTest)),
++    )
++  })
++
++  describe('getOne', () => {
++    it.effect("is the user that holds the credential, past another's", () =>
++      Effect.gen(function* () {
++        const repository = yield* UserRepository
++        yield* repository.insert([ada, bob])
++        yield* repository.insertCredential({ ...adaCredential, userId: ada.id })
++        yield* repository.insertCredential({ ...bobCredential, userId: bob.id })
++
++        const found = yield* repository.getOne({ credentials: bobCredential })
++
++        assertSchemaEquals(User, found, bob)
++      }).pipe(Effect.provide(RepositoryTest)),
++    )
++
++    it.effect("of a credential no user holds fails UserNotFoundError, past another's", () =>
++      Effect.gen(function* () {
++        const repository = yield* UserRepository
++        yield* repository.insert(ada)
++        yield* repository.insertCredential({ ...adaCredential, userId: ada.id })
++
++        const error = yield* repository.getOne({ credentials: bobCredential }).pipe(Effect.flip)
++
++        assert.instanceOf(error, UserNotFoundError)
++        assert.strictEqual(error.message, 'no user holds the credential')
++      }).pipe(Effect.provide(RepositoryTest)),
++    )
++  })
+ })
+diff --git a/application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts b/application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts
+new file mode 100644
+index 00000000..faa6029c
+--- /dev/null
++++ b/application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts
+@@ -0,0 +1,57 @@
++import { assert, describe, it } from '@effect/vitest'
++import { Array as Arr, Effect, Exit, Layer } from 'effect'
++
++import { credentials, DatabaseClient, users } from '@app-template/kernel/data'
++import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
++import { DbTransaction } from '@app-template/packages/db'
++
++import { ada, adaCredential } from '#testing/user/user.test-fixture'
++import { UserRepository } from '#user/data/user.repository'
++import { RegisterUserUseCase } from '#user/use-cases/register-user.use-case'
++
++const RegisterUserTest = RegisterUserUseCase.layerNoDeps.pipe(
++  Layer.provide(DbTransaction.layer),
++  Layer.provideMerge(UserRepository.layer),
++  Layer.provideMerge(DatabaseClientTest),
++)
++
++/** The id of every stored user, and the user each stored credential names. */
++const readIds = Effect.gen(function* () {
++  const db = yield* DatabaseClient
++  return {
++    holders: Arr.map(yield* db.select().from(credentials), ({ userId }) => userId),
++    users: Arr.map(yield* db.select().from(users), ({ id }) => id),
++  }
++})
++
++describe('RegisterUserUseCase', () => {
++  describe('register', () => {
++    it.effect('of a credential another user holds dies and stores no user', () =>
++      Effect.gen(function* () {
++        const registrations = yield* RegisterUserUseCase
++        const repository = yield* UserRepository
++        yield* repository.insert(ada)
++        yield* repository.insertCredential({ ...adaCredential, userId: ada.id })
++
++        const exit = yield* registrations.register(adaCredential).pipe(Effect.exit)
++
++        assert.isTrue(Exit.hasDies(exit))
++        assert.deepStrictEqual(yield* readIds, { holders: [ada.id], users: [ada.id] })
++      }).pipe(Effect.provide(RegisterUserTest)),
++    )
++
++    it.effect('of two at once with one credential stores one user and dies in the other', () =>
++      Effect.gen(function* () {
++        const registrations = yield* RegisterUserUseCase
++
++        const register = registrations.register(adaCredential).pipe(Effect.exit)
++        const exits = yield* Effect.all([register, register], { concurrency: 'unbounded' })
++
++        const registered = Arr.getSomes(Arr.map(exits, (exit) => Exit.getSuccess(exit)))
++        assert.lengthOf(registered, 1)
++        const ids = Arr.map(registered, ({ id }) => id)
++        assert.deepStrictEqual(yield* readIds, { holders: ids, users: ids })
++      }).pipe(Effect.provide(RegisterUserTest)),
++    )
++  })
++})
+diff --git a/application/generic/user/__tests__/services/facade/user-reader.service.test.ts b/application/generic/user/__tests__/services/facade/user-reader.service.test.ts
+new file mode 100644
+index 00000000..1df4f3f9
+--- /dev/null
++++ b/application/generic/user/__tests__/services/facade/user-reader.service.test.ts
+@@ -0,0 +1,32 @@
++import { assert, describe, it } from '@effect/vitest'
++import { Effect, Layer } from 'effect'
++
++import { ada, adaCredential } from '#testing/user/user.test-fixture'
++import { UserRepository, type UserWhere } from '#user/data/user.repository'
++import { UserReader } from '#user/services/facade/user-reader.service'
++
++describe('UserReader', () => {
++  describe('read', () => {
++    it.effect('reads the user by the credential it is handed and returns them', () => {
++      const wheres: Array<UserWhere> = []
++      return Effect.gen(function* () {
++        const users = yield* UserReader
++
++        const user = yield* users.read(adaCredential)
++
++        assert.deepStrictEqual(wheres, [{ credentials: adaCredential }])
++        assert.strictEqual(user, ada)
++      }).pipe(
++        Effect.provide(
++          UserReader.layerNoDeps.pipe(
++            Layer.provide(
++              Layer.mock(UserRepository, {
++                getOne: (where) => Effect.sync(() => wheres.push(where)).pipe(Effect.as(ada)),
++              }),
++            ),
++          ),
++        ),
++      )
++    })
++  })
++})
+diff --git a/application/generic/user/__tests__/services/facade/user-store.service.test.ts b/application/generic/user/__tests__/services/facade/user-store.service.test.ts
+deleted file mode 100644
+index 65240d28..00000000
+--- a/application/generic/user/__tests__/services/facade/user-store.service.test.ts
++++ /dev/null
+@@ -1,89 +0,0 @@
+-import { assert, describe, it } from '@effect/vitest'
+-import { DateTime, Effect, Option } from 'effect'
+-
+-import { epoch, isUuidV7 } from '@app-template/packages/testing'
+-
+-import { layerUserTest } from '#testing/user/user.test-layer'
+-import type { UserEntityWhere } from '#user/data/user.entity'
+-import {
+-  User,
+-  type UserCredential,
+-  UserNotFoundError,
+-  UserSecretHash,
+-} from '#user/domain/user/user.model'
+-import { UserId } from '#user/domain/user/user.util'
+-import { UserStore } from '#user/services/facade/user-store.service'
+-
+-const storedUser = {
+-  createdAt: DateTime.toDateUtc(epoch),
+-  id: UserId.make('0192d4e0-7b3a-7c00-8000-000000000010'),
+-}
+-
+-const credential: UserCredential = {
+-  hash: UserSecretHash.make('a'.repeat(64)),
+-  kind: 'secret',
+-}
+-
+-describe('UserStore', () => {
+-  describe('getOne', () => {
+-    it.effect('reads the user by the credential it holds and answers it', () => {
+-      const wheres: Array<UserEntityWhere> = []
+-      return Effect.gen(function* () {
+-        const users = yield* UserStore
+-
+-        const user = yield* users.getOne({ credentials: credential })
+-
+-        assert.deepStrictEqual(wheres, [{ credentials: credential }])
+-        assert.deepStrictEqual(user, new User({ createdAt: epoch, id: storedUser.id }))
+-      }).pipe(
+-        Effect.provide(
+-          layerUserTest({
+-            selectOne: (where) =>
+-              Effect.sync(() => wheres.push(where)).pipe(Effect.as(Option.some(storedUser))),
+-          }),
+-        ),
+-      )
+-    })
+-
+-    it.effect('of a credential no user holds fails UserNotFoundError', () =>
+-      Effect.gen(function* () {
+-        const users = yield* UserStore
+-
+-        const error = yield* users.getOne({ credentials: credential }).pipe(Effect.flip)
+-
+-        assert.instanceOf(error, UserNotFoundError)
+-      }).pipe(Effect.provide(layerUserTest({ selectOne: () => Effect.succeedNone }))),
+-    )
+-  })
+-
+-  describe('create', () => {
+-    it.effect(
+-      'stores a new user with a UUIDv7 id at the clock time, then its credential, and answers the user',
+-      () => {
+-        const writes: Array<{
+-          readonly method: 'insert' | 'insertCredential'
+-          readonly row: unknown
+-        }> = []
+-        return Effect.gen(function* () {
+-          const users = yield* UserStore
+-
+-          const user = yield* users.create(credential)
+-
+-          assert.isTrue(isUuidV7(user.id))
+-          assert.deepStrictEqual(writes, [
+-            { method: 'insert', row: { createdAt: DateTime.toDateUtc(epoch), id: user.id } },
+-            { method: 'insertCredential', row: { ...credential, userId: user.id } },
+-          ])
+-        }).pipe(
+-          Effect.provide(
+-            layerUserTest({
+-              insert: (row) => Effect.sync(() => void writes.push({ method: 'insert', row })),
+-              insertCredential: (row) =>
+-                Effect.sync(() => void writes.push({ method: 'insertCredential', row })),
+-            }),
+-          ),
+-        )
+-      },
+-    )
+-  })
+-})
+diff --git a/application/generic/user/__tests__/testing/user.test-fixture.ts b/application/generic/user/__tests__/testing/user.test-fixture.ts
+new file mode 100644
+index 00000000..adb6a7f3
+--- /dev/null
++++ b/application/generic/user/__tests__/testing/user.test-fixture.ts
+@@ -0,0 +1,16 @@
++import { DateTime } from 'effect'
++
++import { User, type UserCredential, UserSecretHash } from '#user/domain/user/user.model'
++import { UserId } from '#user/domain/user/user.util'
++
++/** A fixture: Ada, a stored user. */
++export const ada = new User({
++  createdAt: DateTime.makeUnsafe('2026-10-18T00:00:00.123Z'),
++  id: UserId.make('0192d4e0-7b3a-7c00-8000-000000000010'),
++})
++
++/** A fixture: the credential Ada holds where a case stores one. */
++export const adaCredential: UserCredential = {
++  hash: UserSecretHash.make('a'.repeat(64)),
++  kind: 'secret',
++}
+diff --git a/application/generic/user/__tests__/testing/user.test-layer.ts b/application/generic/user/__tests__/testing/user.test-layer.ts
+deleted file mode 100644
+index 140a6a35..00000000
+--- a/application/generic/user/__tests__/testing/user.test-layer.ts
++++ /dev/null
+@@ -1,12 +0,0 @@
+-import { Layer } from 'effect'
+-
+-import { DbTransaction } from '@app-template/packages/db'
+-
+-import { UserRepository } from '#user/data/user.repository'
+-import { UserStore } from '#user/services/facade/user-store.service'
+-
+-/** `UserStore` over `users`, a `Layer.mock` of the methods a case lets it call; one left out dies. */
+-export const layerUserTest = (users: Layer.PartialEffectful<UserRepository['Service']>) =>
+-  UserStore.layerNoDeps.pipe(
+-    Layer.provide([Layer.mock(UserRepository, users), DbTransaction.layerTest]),
+-  )
+diff --git a/application/generic/user/__tests__/use-cases/register-user.use-case.test.ts b/application/generic/user/__tests__/use-cases/register-user.use-case.test.ts
+new file mode 100644
+index 00000000..98183aa2
+--- /dev/null
++++ b/application/generic/user/__tests__/use-cases/register-user.use-case.test.ts
+@@ -0,0 +1,73 @@
++import { assert, describe, it } from '@effect/vitest'
++import { Array as Arr, Effect, Layer, Ref } from 'effect'
++
++import { DbTransaction } from '@app-template/packages/db'
++import { epoch, isUuidV7 } from '@app-template/packages/testing'
++
++import { adaCredential } from '#testing/user/user.test-fixture'
++import {
++  type UserCredentialInsert,
++  type UserInsert,
++  UserRepository,
++} from '#user/data/user.repository'
++import { User } from '#user/domain/user/user.model'
++import { RegisterUserUseCase } from '#user/use-cases/register-user.use-case'
++
++/** A recorder standing in for `UserRepository`: it keeps each write in its order. */
++function recordUserWrites() {
++  const writes = Ref.makeUnsafe<
++    ReadonlyArray<
++      | { readonly credential: UserCredentialInsert }
++      | { readonly user: ReadonlyArray<UserInsert> | UserInsert }
++    >
++  >([])
++  return {
++    mock: {
++      insert: <G extends ReadonlyArray<UserInsert> | UserInsert>(given: G) =>
++        Ref.update(writes, (all) => Arr.append(all, { user: given })).pipe(Effect.as(given)),
++      insertCredential: (credential: UserCredentialInsert) =>
++        Ref.update(writes, (all) => Arr.append(all, { credential })),
++    },
++    writes: Ref.get(writes),
++  }
++}
++
++const registerUserUseCaseOver = (users: Layer.PartialEffectful<UserRepository['Service']>) =>
++  RegisterUserUseCase.layerNoDeps.pipe(
++    Layer.provide([Layer.mock(UserRepository, users), DbTransaction.layerTest]),
++  )
++
++describe('RegisterUserUseCase', () => {
++  describe('register', () => {
++    it.effect(
++      'stores a new user with a UUIDv7 id at the clock time, then the credential as theirs, and returns the user',
++      () => {
++        const users = recordUserWrites()
++        return Effect.gen(function* () {
++          const registrations = yield* RegisterUserUseCase
++
++          const user = yield* registrations.register(adaCredential)
++
++          assert.isTrue(isUuidV7(user.id))
++          assert.deepStrictEqual(user, new User({ createdAt: epoch, id: user.id }))
++          assert.deepStrictEqual(yield* users.writes, [
++            { user },
++            { credential: { ...adaCredential, userId: user.id } },
++          ])
++        }).pipe(Effect.provide(registerUserUseCaseOver(users.mock)))
++      },
++    )
++
++    it.effect('gives each user registered an id of their own', () => {
++      const users = recordUserWrites()
++      return Effect.gen(function* () {
++        const registrations = yield* RegisterUserUseCase
++
++        const first = yield* registrations.register(adaCredential)
++        const second = yield* registrations.register(adaCredential)
++
++        assert.notStrictEqual(second.id, first.id)
++      }).pipe(Effect.provide(registerUserUseCaseOver(users.mock)))
++    })
++  })
++})
+diff --git a/application/generic/user/data/user.entity.ts b/application/generic/user/data/user.entity.ts
+deleted file mode 100644
+index 0a79ba94..00000000
+--- a/application/generic/user/data/user.entity.ts
++++ /dev/null
+@@ -1,19 +0,0 @@
+-import { createSelectSchema } from 'drizzle-orm/effect-schema'
+-
+-import type { Types } from 'effect'
+-
+-import { type CredentialColumns, type FilterOf, users } from '@app-template/kernel/data'
+-import type { Keyed } from '@app-template/packages/db'
+-
+-export const UserEntity = createSelectSchema(users)
+-
+-export type UserEntity = typeof UserEntity.Type
+-
+-export type UserEntityCredential = Types.Simplify<Pick<CredentialColumns, 'hash' | 'kind'>>
+-
+-/** A user by the key or by `credentials`, which matches any credential the user holds. */
+-export type UserEntityWhere = Keyed<
+-  FilterOf<'users'>,
+-  UserEntity & { readonly credentials: UserEntityCredential },
+-  'credentials' | 'id'
+->
+diff --git a/application/generic/user/data/user.repository.ts b/application/generic/user/data/user.repository.ts
+index 62c05b74..696fb11b 100644
+--- a/application/generic/user/data/user.repository.ts
++++ b/application/generic/user/data/user.repository.ts
+@@ -1,39 +1,65 @@
+-import { Context, Effect, Layer, Option } from 'effect'
+-
+-import {
+-  type CredentialColumns,
+-  credentials,
+-  DatabaseClient,
+-  users,
+-} from '@app-template/kernel/data'
++import { Array as Arr, Context, Effect, Layer, Option, type Types } from 'effect'
++
++import { credentials, DatabaseClient, users, Where } from '@app-template/kernel/data'
+ import { DbQuery } from '@app-template/packages/db'
++import { type InsertOf, SchemaRowCodec } from '@app-template/packages/schema'
++
++import { User, type UserCredential, UserNotFoundError } from '#user/domain/user/user.model'
++
++/** A user an insert stores, whole, as no read fills any of it. */
++export type UserInsert = InsertOf<typeof User>
+ 
+-import type { UserEntity, UserEntityWhere } from '#user/data/user.entity'
++/** A credential an insert stores, with the user who holds it. */
++export type UserCredentialInsert = Types.Simplify<UserCredential & { readonly userId: User['id'] }>
++
++/** The user that holds the credential `credentials` names, the relation's name in the database. */
++export interface UserWhere {
++  readonly credentials: UserCredential
++}
+ 
+ export class UserRepository extends Context.Service<
+   UserRepository,
+   {
+-    /** A user is never stored without its credential: its caller commits both in one transaction. */
+-    readonly insert: (user: UserEntity) => Effect.Effect<void>
+-    readonly insertCredential: (credential: CredentialColumns) => Effect.Effect<void>
+-    readonly selectOne: (where: UserEntityWhere) => Effect.Effect<Option.Option<UserEntity>>
++    /**
++     * Stores the user, or each of a list in one statement, and returns what it was handed. A user is
++     * never stored without its credential: its caller commits both in one transaction.
++     */
++    readonly insert: {
++      <U extends UserInsert>(user: U): Effect.Effect<U>
++      <U extends UserInsert>(users: ReadonlyArray<U>): Effect.Effect<ReadonlyArray<U>>
++    }
++    /**
++     * Stores the credential; dies when a user holds it already, or when no row holds its user. It
++     * returns nothing, as a span keeps what its effect returns.
++     */
++    readonly insertCredential: (credential: UserCredentialInsert) => Effect.Effect<void>
++    /** The user that holds the credential `where` names. */
++    readonly getOne: (where: UserWhere) => Effect.Effect<User, UserNotFoundError>
+   }
+ >()('@app-template/application/generic/user/data/UserRepository', {
+   make: Effect.gen(function* () {
+     const db = yield* DatabaseClient
++
+     return {
+-      insert: Effect.fn('UserRepository.insert')(
+-        (user: UserEntity) => db.insert(users).values(user),
+-        DbQuery.orDie,
+-      ),
+-      insertCredential: Effect.fn('UserRepository.insertCredential')(
+-        (credential: CredentialColumns) => db.insert(credentials).values(credential),
+-        DbQuery.orDie,
+-      ),
+-      selectOne: Effect.fn('UserRepository.selectOne')(
+-        (where: UserEntityWhere) => db.query.users.findFirst({ where }),
+-        Effect.map((row) => Option.fromUndefinedOr(row)),
+-        DbQuery.orDie,
++      getOne: Effect.fn('UserRepository.getOne')(function* (where) {
++        const row = yield* DbQuery.orDie(db.query.users.findFirst({ where: Where.encode(where) }))
++        const found = yield* SchemaRowCodec.decodeOne(User)(Option.fromUndefinedOr(row))
++        return yield* Effect.fromOption(found, () => new UserNotFoundError())
++      }),
++      insert: Effect.fn('UserRepository.insert')(function* <
++        G extends ReadonlyArray<UserInsert> | UserInsert,
++      >(given: G): Effect.fn.Return<G> {
++        const rows = yield* Effect.forEach(Arr.ensure(given), (user) =>
++          SchemaRowCodec.encodeInsert(User)(user),
++        )
++
++        if (Arr.isReadonlyArrayNonEmpty(rows)) {
++          yield* DbQuery.orDie(db.insert(users).values(rows))
++        }
++        return given
++      }),
++      insertCredential: Effect.fn('UserRepository.insertCredential')((credential) =>
++        db.insert(credentials).values(credential).pipe(DbQuery.orDie, Effect.asVoid),
+       ),
+     }
+   }),
+diff --git a/application/generic/user/index.ts b/application/generic/user/index.ts
+index a3da490a..cecea419 100644
+--- a/application/generic/user/index.ts
++++ b/application/generic/user/index.ts
+@@ -1 +1,2 @@
+-export { UserStore, type UserWhere } from '#user/services/facade/user-store.service'
++export { UserReader } from '#user/services/facade/user-reader.service'
++export { RegisterUserUseCase } from '#user/use-cases/register-user.use-case'
+diff --git a/application/generic/user/services/facade/user-reader.service.ts b/application/generic/user/services/facade/user-reader.service.ts
+new file mode 100644
+index 00000000..00f10565
+--- /dev/null
++++ b/application/generic/user/services/facade/user-reader.service.ts
+@@ -0,0 +1,26 @@
++import { Context, Effect, Layer } from 'effect'
++
++import { UserRepository } from '#user/data/user.repository'
++import type { User, UserCredential, UserNotFoundError } from '#user/domain/user/user.model'
++
++/** Reads a user for another module, which no write of users reaches through it. */
++export class UserReader extends Context.Service<
++  UserReader,
++  {
++    /** The user that holds `credential`. */
++    readonly read: (credential: UserCredential) => Effect.Effect<User, UserNotFoundError>
++  }
++>()('@app-template/application/generic/user/services/facade/UserReader', {
++  make: Effect.gen(function* () {
++    const users = yield* UserRepository
++
++    const read = Effect.fn('UserReader.read')((credential: UserCredential) =>
++      users.getOne({ credentials: credential }),
++    )
++
++    return { read }
++  }),
++}) {
++  static readonly layerNoDeps = Layer.effect(this, this.make)
++  static readonly layer = this.layerNoDeps.pipe(Layer.provide(UserRepository.layer))
++}
+diff --git a/application/generic/user/services/facade/user-store.service.ts b/application/generic/user/services/facade/user-store.service.ts
+deleted file mode 100644
+index 1a77d2b5..00000000
+--- a/application/generic/user/services/facade/user-store.service.ts
++++ /dev/null
+@@ -1,51 +0,0 @@
+-import { Context, Effect, Layer } from 'effect'
+-
+-import { Where } from '@app-template/kernel/data'
+-import { DbTransaction } from '@app-template/packages/db'
+-import { SchemaRowCodec } from '@app-template/packages/schema'
+-
+-import { UserRepository } from '#user/data/user.repository'
+-import { User, type UserCredential, UserNotFoundError } from '#user/domain/user/user.model'
+-
+-/** The user that holds the credential `credentials` names, the relation's name in the database. */
+-export interface UserWhere {
+-  readonly credentials: UserCredential
+-}
+-
+-/** The users and the credentials they are recognised by; their one writer. */
+-export class UserStore extends Context.Service<
+-  UserStore,
+-  {
+-    /** The user that holds the credential `where` names. */
+-    readonly getOne: (where: UserWhere) => Effect.Effect<User, UserNotFoundError>
+-    /** A new user holding `credential`, both stored in one transaction. */
+-    readonly create: (credential: UserCredential) => Effect.Effect<User>
+-  }
+->()('@app-template/application/generic/user/services/facade/UserStore', {
+-  make: Effect.gen(function* () {
+-    const users = yield* UserRepository
+-    const transaction = yield* DbTransaction
+-
+-    const getOne = Effect.fn('UserStore.getOne')(
+-      (where: UserWhere) => users.selectOne(Where.encode(where)),
+-      Effect.flatMap((row) => SchemaRowCodec.decodeOne(User)(row)),
+-      Effect.flatMap((found) => Effect.fromOption(found, () => new UserNotFoundError())),
+-    )
+-
+-    // A user is never stored without its credential, so both commit together.
+-    const create = Effect.fn('UserStore.create')(function* (credential: UserCredential) {
+-      const { set, row } = yield* SchemaRowCodec.makeInsert(User)({})
+-
+-      yield* users.insert(row)
+-      yield* users.insertCredential({ ...credential, userId: set.id })
+-      return new User(set)
+-    }, transaction.run)
+-
+-    return { create, getOne }
+-  }),
+-}) {
+-  static readonly layerNoDeps = Layer.effect(this, this.make)
+-  static readonly layer = this.layerNoDeps.pipe(
+-    Layer.provide([UserRepository.layer, DbTransaction.layer]),
+-  )
+-}
+diff --git a/application/generic/user/use-cases/register-user.use-case.ts b/application/generic/user/use-cases/register-user.use-case.ts
+new file mode 100644
+index 00000000..472e3222
+--- /dev/null
++++ b/application/generic/user/use-cases/register-user.use-case.ts
+@@ -0,0 +1,40 @@
++import { Context, Effect, Layer } from 'effect'
++
++import { DbTransaction } from '@app-template/packages/db'
++import { SchemaModel } from '@app-template/packages/schema'
++
++import { UserRepository } from '#user/data/user.repository'
++import { User, type UserCredential } from '#user/domain/user/user.model'
++
++/** A browser that no stored credential recognises becomes a new user. */
++export class RegisterUserUseCase extends Context.Service<
++  RegisterUserUseCase,
++  {
++    /**
++     * Registers a new user holding `credential`, the two stored in one transaction, and returns the
++     * user; dies, storing neither, when a user holds the credential already.
++     */
++    readonly register: (credential: UserCredential) => Effect.Effect<User>
++  }
++>()('@app-template/application/generic/user/use-cases/RegisterUserUseCase', {
++  make: Effect.gen(function* () {
++    const users = yield* UserRepository
++    const transaction = yield* DbTransaction
++
++    const register = Effect.fn('RegisterUserUseCase.register')(function* (
++      credential: UserCredential,
++    ) {
++      const minted = yield* SchemaModel.generateMinted(User)
++      const user = yield* users.insert(new User(minted))
++      yield* users.insertCredential({ ...credential, userId: user.id })
++      return user
++    }, transaction.run)
++
++    return { register }
++  }),
++}) {
++  static readonly layerNoDeps = Layer.effect(this, this.make)
++  static readonly layer = this.layerNoDeps.pipe(
++    Layer.provide([UserRepository.layer, DbTransaction.layer]),
++  )
++}
+diff --git a/application/package.json b/application/package.json
+index 73ea3ae9..b8a5ded2 100644
+--- a/application/package.json
++++ b/application/package.json
+@@ -8,7 +8,6 @@
+     "#user/*": "./generic/user/*.ts",
+     "#usage/*": "./supporting/usage/*.ts",
+     "#testing/chat/*": "./core/chat/__tests__/testing/*.ts",
+-    "#testing/identity/*": "./generic/identity/__tests__/testing/*.ts",
+     "#testing/usage/*": "./supporting/usage/__tests__/testing/*.ts",
+     "#testing/user/*": "./generic/user/__tests__/testing/*.ts"
+   },
+diff --git a/docs/knowledge/architecture.md b/docs/knowledge/architecture.md
+index e3f8b621..e3d5474f 100644
+--- a/docs/knowledge/architecture.md
++++ b/docs/knowledge/architecture.md
+@@ -29,8 +29,8 @@ Every dependency points inward, from the boundary to the behaviour to the data:
+   `services/` the classes with I/O its use cases share, each named for its role; its `infra/` the
+   repositories (`data/`), its events and a queue's class per event (`queues/`), the services over a
+   client (`adapters/`, the chat's assistant) and its settings (`settings/`). `user`, `usage` and
+-  `identity` keep an older cut: `services/`, in `user` and `usage` also `data/`, in `user` each
+-  model's `<Model>Store` over its repository, and in `usage` `adapters/`
++  `identity` keep an older cut: `services/`, in `user` and `usage` also `data/`, in `user`
++  `use-cases/` and in `usage` `adapters/`
+   ([dependencies-point-one-way](../../.claude/rules/principles/imports.md#dependencies-point-one-way));
+   at its root, the module's public surface:
+   `index.ts`, its entry, re-exporting the services another part calls, and `domain/index.ts`,
+@@ -166,7 +166,7 @@ Each edge is a relation of DDD's context map, in the words of
+ | Edge | Kind | What crosses it |
+ |---|---|---|
+ | `chat` → `usage` | open-host service | the metering of chat's model calls and, before an ask or a retry, the checks of a user's limit and of the global budget, in usage's published language: an owner, a purpose, a model, each check's refusal (429) |
+-| `identity` → `user` | customer–supplier | `UserStore`, a user by its credential and a registration, shaped for identity's need |
++| `identity` → `user` | customer–supplier | `UserReader`, a user by its credential, and `RegisterUserUseCase`, a registration, shaped for identity's need |
+ | `chat` → `user`, `usage` → `user` | conformist | `UserId` alone, as user declares it |
+ 
+ Usage reads the kernel's language-model calls through an anti-corruption layer of its own:
+@@ -228,7 +228,7 @@ concurrent flow is accepted ([database.md › Guards](database.md#guards)).
+ | Module | Aggregate, root first | Its invariants | The one way in for its writes |
+ |---|---|---|---|
+ | `chat` | `Chat`, with `Message` and `Run` | one active Run per chat; a user message never stored without its Run; a Run `completed` only with its reply | `AskMessageUseCase`, `RetryMessageUseCase` and `ReplyToMessageUseCase` write Message and Run, a Run's move by its factory and `RunRepository.update`; `UserChatController`, `TitleChatUseCase` and the reply's cut the chat's own fields |
+-| `user` | `User`, with its credential | a user never stored without its credential | `UserStore.create` |
++| `user` | `User`, with its credential | a user never stored without its credential | `RegisterUserUseCase` |
+ | `usage` | each `LlmUsage`, each `LlmPrice` | none across rows: a usage is appended alone | the meter, through `LlmUsageRepository.insert`; the price refresh |
+ 
+ | DDD's block | Our unit | Its box |
+@@ -237,7 +237,7 @@ concurrent flow is accepted ([database.md › Guards](database.md#guards)).
+ | Entity | a stored `Model.Class` | `domain/<model>/<model>.model.ts` |
+ | Aggregate | the models of the table above, each command's writes in its use case | `domain/` and `use-cases/` |
+ | Domain service, here a combining group | a rule group that applies policies and calls factories, pure, named in business words for what it lets be made: over one record with the records read under it, or over several records or values (`ChatContextCutter`, `LlmUsagePricing`) | `domain/<first-model>/` |
+-| Repository | `<Name>Repository`, one kind of record, which takes and answers models; in `user` the older pair, a `<Model>Store` over an entity's repository | `infra/data/`, in `usage` `data/`; `services/` over `data/` |
++| Repository | `<Name>Repository`, one kind of record, which takes and answers models | `infra/data/`, in `user` and `usage` `data/` |
+ | Factory | a static of `<Model>Factory`, pure: a new record (`RunFactory.createFirstRun`) or a move (`RunFactory.moveToStarted`) | `domain/` |
+ | Application service | a use case for a command, a `Controller` for an actor's reads and plain acts, a service of a role | `use-cases/`, `controllers/`, `services/` |
+ | Domain event | `<Object><PastVerb>`, ids only, sent after the commit | `infra/queues/<module>.events.ts` |
+@@ -329,11 +329,11 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
+ | the app's queues and their handlers | `apps/queues/queues.ts` | `AppQueues = Queues.make(<Queue>, …).handle(…).provide(…)`, every module's queues, each read through its `/queues` entry, which the stack creates the queues, `QUEUE_URLS` and the workers' Lambdas from (`AppQueues.queues`) and the api sends to; `.handle(<Queue>, <handler>)` per queue and `.provide(…)` of the services they read, each by its `layer` ([unit-closes-over-its-own-dependencies](../../.claude/rules/principles/services.md#unit-closes-over-its-own-dependencies)), each queue handled once by tsc; the workers run each pair, a poll or a Lambda per queue |
+ | service over a client, the module's one assistant, a method per output it asks a language model for (a reply, a summary, a title), holding a language model per output with its request settings and its prompts in a class of statics, with its `static layer` and no port in front | `application/core/chat/infra/adapters/chat-assistant.llm.ts` | `ChatAssistant` with `ChatAssistantPrompt`, its reply returning the domain's message text and Run usage; each method piping the kernel's `LlmCall.ask` and failing with its `LlmError` ([ai.md](ai.md)) |
+ | service over a client of an outside page, with the page's parse as a pure static beside it, its `static layer` leaving the `HttpClient` to the host | `application/supporting/usage/adapters/llm-price-page.client.ts` | `LlmPricePageClient.read()`, the prices Anthropic's pricing page lists, `LlmPricePage.decode(markdown)`, a `Result` failed on a cell or a model it cannot read, of which the client dies |
+-| tables, entities, relations: a table with the values its checks declare and its `<Name>Columns` ([database.md](database.md)); an entity, the one shape its reads return, with the types its repository's verbs take ([invariant-held-by-the-database](../../.claude/rules/data/tables.md#invariant-held-by-the-database)) | `kernel/data/chat/chat.table.ts`, `application/generic/user/data/user.entity.ts`; `kernel/data/relations.ts` | `chats`, `UserEntity`, `relations` |
+-| repository and entity, in the module that writes the table; the bucket's in the kernel | `application/generic/user/data/user.repository.ts`, `user.entity.ts`; `application/supporting/usage/data/llm-usage.repository.ts`; `application/core/chat/infra/data/chat.repository.ts`; `kernel/data/file/file.repository.ts` | `UserRepository` over `DatabaseClient`; `ChatRepository`; `FileRepository` over `S3Bucket` |
++| tables, relations: a table with the values its checks declare and its `<Name>Columns` ([database.md](database.md)) ([invariant-held-by-the-database](../../.claude/rules/data/tables.md#invariant-held-by-the-database)) | `kernel/data/chat/chat.table.ts`; `kernel/data/relations.ts` | `chats`, `relations` |
++| repository, in the module that writes the table; the bucket's, with its entity, in the kernel | `application/generic/user/data/user.repository.ts`; `application/supporting/usage/data/llm-usage.repository.ts`; `application/core/chat/infra/data/chat.repository.ts`; `kernel/data/file/file.repository.ts` | `UserRepository` over `DatabaseClient`; `ChatRepository`; `FileRepository` over `S3Bucket` |
+ | database client and migrations | `kernel/data/database.client.ts`, `kernel/data/data-migrations.ts` | `DatabaseClient`, over the `PgClient` in the context ([database.md](database.md)), with the client's layer for each host: `layerClientFromUrl(url)`, a process's pool for its life, and `layerClientFromAurora(aurora)`, a Lambda's `PgClient` and `SqlClient` over Alchemy's `RDS.Connect` to the cluster the effect declares, on the database its static `databaseName` names, checking the certificate as its static `ssl` decides, a pool per invocation |
+-| database tools any app could use | `packages/db/` | `DbTransaction`, with its doubles `DbTransaction.layerTest` and `layerTestAround(…)`, `DbClient` (the client's factory), `DbColumn` (the shared columns), `Keyed`, `DbFilter`, `DbQuery` (a query's failure as its `SqlError`) |
+-| a service's where as its repository's filter; the orders a read sorts by | `kernel/data/data-where.ts`, `data-entity-order.ts` | `Where`, `EntityOrder` |
++| database tools any app could use | `packages/db/` | `DbTransaction`, with its doubles `DbTransaction.layerTest` and `layerTestAround(…)`, `DbClient` (the client's factory), `DbColumn` (the shared columns), `DbFilter`, `DbQuery` (a query's failure as its `SqlError`) |
++| a repository's where as Drizzle's filter; the orders a read sorts by | `kernel/data/data-where.ts`, `data-entity-order.ts` | `Where`, `EntityOrder` |
+ | the queues: a queue's class with its send, an app's list of queues and its handlers, and the hosts that run them | `packages/aws/queue/message-queue.ts`, `queues.ts`, `queue-poll.ts`, `sqs-event.ts` | `MessageQueue.Class<Self>()(name, { message, visibilityTimeout, maxReceiveCount })`, a queue's class: the `Context.Service` of its send; `MessageQueue.buildSend` and `buildConsume`, a queue's send over a host's and its run of a handler on a batch; `MessageQueue.layerClientFromConfig(config)`, the SQS client a process builds at the address, region and credentials its config reads (floci's `WORKAROUND` once); `Queues.make(<Queue>, …)`, an app's list: `classes`, the queues in the list's order, `decodeUrls` and the environment's URLs read by the list's names, the hosts' sends `layerSendFromUrls(urls)` and `layerSendFromBinding(declare)` (over Alchemy's `SQS.SendMessage`), and `handle`, which starts `QueueHandlers`, a list of pairs of a queue and its handler (`HandledQueue`): `handle`, `provide`, `poll(urls)`, a process's long polls of every queue (`QueuePoll.poll`, each batch handed to its handler and deleted after), `map`, each pair, `fromConfig`, the pair a variable names, and a pair's `consume(declare, leaves)`, a Lambda's, on Alchemy's event source, the services built once on its init's scope ([aws.md](aws.md#queues)) |
+ | codecs whose failed encode or decode is a defect; a model's row coding, a read's rows into the model and a variant's make with its row, whose refused make dies; the id format's schema; a tagged union of models; the field a variant of a stored union never fills; a new record's id and times, and what an insert of a model takes | `packages/schema/` | `SchemaCodec`, `SchemaRowCodec`, `SchemaId.build`, `SchemaUnion.toTagged`, `SchemaField.Never`, `SchemaModel.generateMinted`, `InsertOf` |
+ | HTTP group | `apps/rest-api/chat/chat.http.ts` | `ChatHttp` (`HttpApiGroup`) |
+@@ -488,15 +488,15 @@ starts with its entry ([Add a module](#add-a-module)), which the model's imports
+    `<entity>.table.ts` (the table) and an `index.ts`, re-exported by `kernel/data/index.ts`; in the
+    module that writes it, `application/<type>/<module>/infra/data/`: `<entity>.repository.ts`
+    (`<Name>Repository` over `DatabaseClient`, which takes and answers the model, coding its rows
+-   through `SchemaRowCodec`; user, of the older cut, keeps `user.entity.ts` beside it in
+-   `data/`); the table in `kernel/data/relations.ts` when a relational query reads or nests
+-   it ([database.md › Repositories](database.md#repositories)); the repository's layer is provided
+-   by the `layer` of the service that reads it ([layers-are-statics-of-their-service](../../.claude/rules/effect/layers.md#layers-are-statics-of-their-service));
+-   the one `init` migration regenerated ([database.md](database.md#migrations)). What a table and an
+-   entity may import and declare: [kernel/CLAUDE.md](../../kernel/CLAUDE.md). Ownership is a field
+-   of the `<Model>Where` the reads take, so a record of another owner reads as absent, never a
+-   check after the read. Test the repository on `DatabaseClientTest`, every guard the database adds
+-   included; the unit tests above it mock it ([tooling.md › Tests](tooling.md#tests)).
++   through `SchemaRowCodec`); the table in `kernel/data/relations.ts` when a relational query reads
++   or nests it ([database.md › Repositories](database.md#repositories)); the repository's layer is
++   provided by the `layer` of the service that reads it
++   ([layers-are-statics-of-their-service](../../.claude/rules/effect/layers.md#layers-are-statics-of-their-service));
++   the one `init` migration regenerated ([database.md](database.md#migrations)). What a table may
++   import and declare: [kernel/CLAUDE.md](../../kernel/CLAUDE.md). Ownership is a field of the
++   `<Model>Where` the reads take, so a record of another owner reads as absent, never a check after
++   the read. Test the repository on `DatabaseClientTest`, every guard the database adds included;
++   the unit tests above it mock it ([tooling.md › Tests](tooling.md#tests)).
+ 2. **The model.** `application/<type>/<module>/domain/<entity>/`: `<entity>.util.ts` (its id),
+    `<entity>.model.ts` (a `Model.Class`, its fields by `effect-model-variants`, its rules in a class
+    per kind beside it, `<entity>-policy.ts` or `<entity>-factory.ts`, which read no clock; a limit,
+diff --git a/docs/knowledge/database.md b/docs/knowledge/database.md
+index 94ef1588..2ffb0284 100644
+--- a/docs/knowledge/database.md
++++ b/docs/knowledge/database.md
+@@ -8,24 +8,22 @@ domain model, how the schema changes, and how tests get a database. The code:
+ `DatabaseClient.layerClientFromAurora`,
+ Alchemy's `SQL.PostgresLayer` over `RDS.Connect`, in a Lambda's init; the data layer, `kernel/data/`
+ (the client `DatabaseClient`, made by `DbClient.create(relations)` over the `PgClient` in the
+-context, the tables, their entities, the migrations and the repositories over them); and a module's
++context, the tables and the migrations); a module's repositories over them; and its
+ models, each the codec of its own row. Drizzle runs on `@effect/sql-pg` and
+ is reached only through Effect: every query is an `Effect`, never a promise.
+ 
+ ## Schema and entity files
+ 
+ The data layer, `kernel/data/<topic>/`, declares each table in `<name>.table.ts`, with its
+-columns' schema `<Name>Columns` (`createSelectSchema(<table>)`) where a neighbour's entity nests
+-it; its entities, the schemas read from it, sit in `<name>.entity.ts` in the `data/` of the module
+-that writes the table, except chat's and usage's, whose repositories speak their models, chat's
+-keeping the shape of a read's row in their own file; what each may import:
+-[kernel/CLAUDE.md](../../kernel/CLAUDE.md), and for a module's `data/`,
++columns' schema `<Name>Columns` (`createSelectSchema(<table>)`) where a repository or a test reads
++it. No table has an entity: the repositories speak their modules' models, chat's keeping the shape
++of a read's row in their own file; the bucket's entity is `kernel/data/file/file.entity.ts`. What
++each may import: [kernel/CLAUDE.md](../../kernel/CLAUDE.md), and for a module's `data/`,
+ [application/CLAUDE.md](../../application/CLAUDE.md).
+-The tables form a DAG and import no entity, so a read's row nests a neighbour's `<Name>Columns`
++The tables form a DAG, so a read's row nests a neighbour's `<Name>Columns`
+ from the table file without a cycle: a chat's and a message's nest `RunColumns`. A Run nests
+ nothing, so its row is `RunColumns` itself and its messages are the ids it holds.
+-The tables are the one declaration of the schema: the migrations are generated from them and
+-the entities derived from them.
++The tables are the one declaration of the schema: the migrations are generated from them.
+ 
+ - **Names.** A table is declared with `snakeCase.table` from `drizzle-orm/pg-core`, so the
+   `camelCase` keys in code (`createdAt`) become `snake_case` columns (`created_at`) with no name
+@@ -88,17 +86,12 @@ the entities derived from them.
+ 
+ ## Entities and models
+ 
+-An entity file (user's) lays its entity over the table's columns, in the data layer's own types
+-(`string`, `string | null`, `Date`), beside the `<Name>EntityWhere` its reads filter by. Such a
+-repository's `insert` takes the table's full row, its `<Name>Columns` (the entity itself where it
+-nests nothing), so a row that leaves a column out fails typecheck. An entity is the shape every read
+-returns, one level deep.
+-
+-Chat's and usage's repositories speak their models instead, and keep the row on their side of the
++The modules' repositories speak their models, and keep the row on their side of the
+ crossing: an insert takes a whole record of its model less what only a read fills (`RunInsert`,
+-`MessageInsert`, `ChatInsert`, `LlmUsageInsert`, `LlmPriceInsert`, each an `InsertOf` its model),
+-its id and times already on it, or a list of them, and answers what it was handed. A read takes a
+-where typed over the model's fields (`ChatWhere`, `RunWhere`, `MessagesWhere`, `LlmUsagesWhere`),
++`MessageInsert`, `ChatInsert`, `UserInsert`, `LlmUsageInsert`, `LlmPriceInsert`, each an `InsertOf`
++its model), its id and times already on it, or a list of them, and answers what it was handed. A
++read takes a where typed over the model's fields (`ChatWhere`, `RunWhere`, `MessagesWhere`,
++`LlmUsagesWhere`), or over what the model is found by (`UserWhere`, a user's credential),
+ and the caller passes the rules it reads by (a count's statuses, a read's order); it encodes the
+ where, and decodes its rows into the model, a chat's and a message's nesting their Run, whose row
+ nests nothing. Where a read's shape is not the model's encoded side, the repository's file holds the
+@@ -109,19 +102,18 @@ before the decode.
+ 
+ A model is the codec of its own row: a `Model.Class` that declares each stored value as its row
+ holds it, a nullable column as `Schema.OptionFromNullOr(…)` and a timestamp as a `Date`
+-(`Model.DateTimeInsertFromDate`, `Model.DateTimeUpdateFromDate`), so its encoded side is its entity
+-and its type side is what the rules read. No mapper sits between them: the unit that crosses to
+-storage (user's Store, or a repository that speaks models) codes a row through
+-the statics of `SchemaRowCodec` (`@app-template/packages/schema`), which take the model: a read's through
+-`decodeOne` or `decodeMany`, a write's through `encodeInsert`, `makeInsert` or `makeUpdate` over
++(`Model.DateTimeInsertFromDate`, `Model.DateTimeUpdateFromDate`), so its encoded side is its row
++and its type side is what the rules read. No mapper sits between them: the repository codes a row
++through the statics of `SchemaRowCodec` (`@app-template/packages/schema`), which take the model: a
++read's through `decodeOne` or `decodeMany`, a write's through `encodeInsert` or `makeUpdate` over
+ its variant
+ ([storage-crossed-in-one-place](../../.claude/rules/data/models.md#storage-crossed-in-one-place)). A
+-read decodes the entity with the model in the read's shape, whose nested models decode their own
++read decodes the row with the model in the read's shape, whose nested models decode their own
+ rows. A write encodes a variant: `insert` holds the id and both times, `update` the fields an
+ update may set and moves `updatedAt`, and neither holds a nested record, which is a field of the
+ select variant alone ([effect-model-variants](../../.claude/rules/data/models.md#effect-model-variants)).
+-Chat's and usage's repositories take the model itself: its caller makes it whole, its id and times
+-from `SchemaModel.generateMinted`, and each write takes one or a list:
++A repository takes the model itself: its caller makes it whole, its id and times from
++`SchemaModel.generateMinted`, and an insert or an update takes one or a list:
+ 
+ ```ts
+ const minted = yield* SchemaModel.generateMinted(Chat)
+@@ -134,14 +126,14 @@ yield* chats.update([first, second]) // one statement a chat, in the caller's tr
+ 
+ - A model's encoded side is the row of its one table. A second stored form of a model brings
+   back a mapper of its own, which lays the model's schemas over that form's columns.
+-- User's Store writes a model encoded through `SchemaRowCodec.makeInsert` into the row the
+-  repository's `insert` takes, the table's full row, so a column the model lacks fails typecheck
+-  at that insert; a read drops it. Chat's and usage's repositories encode the model they are
+-  handed by `encodeInsert`. A value already in the data layer's types (brands, literals) is passed
+-  as is: `UserRepository.insertCredential` takes the credential's row `{ hash, kind, userId }` with
+-  no codec, its caller setting `userId` from the user's row.
++- A repository encodes the model it is handed by `encodeInsert`, so a column the model lacks fails
++  typecheck at Drizzle's `values`, but for one with a default in the database; a read drops it. A
++  value whose types are the row's own (brands, literals) is passed as is:
++  `UserRepository.insertCredential` takes the credential `{ hash, kind, userId }` with no codec, as
++  no model declares its row, its caller setting `userId` from the user it stored; it takes one, no
++  list, and answers nothing, as a span keeps what its effect answers and a hash belongs in none.
+ - A `jsonb` column carries its shape's type (`jsonb().$type<RunFailure>()`),
+-  declared as a schema beside the table, so the row Drizzle returns fits the entity.
++  declared as a schema beside the table, so the row Drizzle returns fits the model's.
+ 
+ ## Relations
+ 
+@@ -149,15 +141,15 @@ The data layer declares the relations once, with `defineRelations` over each tab
+ query reads or nests, and `DatabaseClient`
+ is built with them (`PgDrizzle.make({ relations })`), so `db.query.<table>` is typed. A relation
+ names its columns (`from`, `to`), may narrow the join by a `where`, and holds no order: a query
+-states it with `orderBy`. A relational query returns nested rows typed as the entity, so a
+-repository returns them as they are:
++states it with `orderBy`. A relational query returns nested rows, which a
++repository decodes into the model that nests them:
+ 
+ ```ts
+ const rows = yield* db.query.chats.findMany({ with: { run: { orderBy: EntityOrder.newestFirst } } })
+ // rows: [{ id, userId, …, run: { id, chatId, status, … } | null }]
+ ```
+ 
+-A repository whose entity nests a relation reads the entity `with` the top-level relations it nests,
++A repository whose model nests a relation reads its rows `with` the top-level relations it nests,
+ in one relational query, and never a nested `with`: `Chat.run` and `Message.run` are model
+ fields another table holds, read and never written by their own writes. A `one` relation over
+ many rows (a chat's Runs) is ordered by the read, `{ run: { orderBy: EntityOrder.newestFirst } }`,
+@@ -168,30 +160,29 @@ never a condition built on the `chats` constant.
+ 
+ ## Repositories
+ 
+-A repository is a `Layer` over `DatabaseClient` in its entity's `.repository.ts` (its verbs:
++A repository is a `Layer` over `DatabaseClient` in its record's `.repository.ts` (its verbs:
+ [verb-marks-the-kind-of-work](../../.claude/rules/principles/names.md#verb-marks-the-kind-of-work)),
+ in the `data/` of the module that writes its table (user's `UserRepository`), or in
+ `kernel/data/file/`, `FileRepository` over the bucket's objects ([aws.md › Files](aws.md#files)).
+-User's and the bucket's speak entities: they take a table's row (the bucket a
+-`<Name>EntityInsert`) and a `<Name>EntityWhere` and return `<Name>Entity`, and a module's service
+-calls one directly, with no port in front, and codes its rows through its models (`UserStore` over
+-`UserRepository`). Chat's and usage's speak their models, as [above](#entities-and-models): a
+-`getOne` answers the model or fails the record's not-found by its key (`ChatNotFoundError { id }`),
+-and a write answers what it wrote (an insert what it was handed, a Run's update the Run it stored, a
+-chat's and a price's the record with its new `updatedAt`). Rows of
+-several tables that commit together are a method each, which their service commits in one
+-transaction ([Transactions](#transactions)), as `UserStore` does a user and its credential
++The bucket's speaks entities: it takes a `FileEntityInsert` and a `FileEntityWhere` and returns
++`FileEntity`. The others speak their models, as [above](#entities-and-models), and a module's
++service or use case calls one directly, with no port in front: a
++`getOne` answers the model or fails the record's not-found by its key (`ChatNotFoundError { id }`;
++`UserNotFoundError` holds none, its key being the hash of a secret), and a write of a model answers
++what it wrote (an insert what it was handed, a Run's update the Run it stored, a chat's and a
++price's the record with its new `updatedAt`). Rows of several tables that commit together are a
++method each, which their use case commits in one transaction ([Transactions](#transactions)), as
++`RegisterUserUseCase` does a user and its credential
+ ([write-opens-no-transaction](../../.claude/rules/data/repositories.md#write-opens-no-transaction)).
+-Every method ends with `DbQuery.orDie` from
+-`@app-template/packages/db`.
++Every method ends with `DbQuery.orDie` from `@app-template/packages/db`.
+ 
+ The models are the codecs on either side: a write encodes the model into the row, the set takes
+ its fields from that row, and a read decodes the rows into models; a mapping failure, a value a
+ variant refuses included, dies as a `Schema.SchemaError`, whose message is the issue's text, so no
+ caller settles it.
+ 
+-A `where` has two forms, one on each side of the crossing. What a caller hands a service, or a
+-repository that speaks models, is model values alone: a branded id, an `Option` for a field that may
++A `where` has two forms, one on each side of the crossing. What a caller hands a service or a
++repository is model values alone: a branded id, an `Option` for a field that may
+ be null (`{ id, title: Option.none() }` is a chat still untitled), a list for one of several
+ (`status: activeRunStatuses`). It is a plain type whose key is a required field, or a union where
+ one of two keys serves (`LlmUsageSumWhere`), and so is the owner on a type only a call on a user's
+@@ -199,18 +190,17 @@ behalf takes (a `Pick` of the model's key and owner, `ChatWhere`'s `Pick<Chat, '
+ narrowing a caller may leave out is an absent key, never an `Option` nor an `undefined`
+ ([absence-spelled-by-its-kind](../../.claude/rules/effect/schemas.md#absence-spelled-by-its-kind)).
+ What reaches Drizzle is its filter object, which `Where.encode(where)` of
+-`@app-template/kernel/data` makes of that where, in the service over an entity's repository or
+-inside a repository that speaks models: an `Option` of none becomes `{ isNull: true }`, of some its
+-value, a list `{ in: […] }`, a range (`WhereRange`, `{ from, to }`) its bounds `{ gte, lte }` with
+-either left out, a `DateTime` a `Date`, in a list or a range too, any other value stays itself
+-(`db.query.chats.findMany({ where: Where.encode(where) })`); a field a caller asks any of those
+-three ways is typed `WhereValue<T>`. Every field of the value becomes a condition, so a caller
+-writes its where as a literal of the type's fields, which the compiler checks, and never hands a
+-record whole. So Drizzle's operators appear in that one function, never in a service, a handler or a
+-use case, and in chat and usage no code above the data folder calls it. Neither an `undefined`
+-field, which `exactOptionalPropertyTypes` ([tooling.md › TypeScript](tooling.md#typescript)) refuses
+-at `make typecheck`, nor an empty where has a rule: Drizzle throws on the first, and the
+-repository's key refuses the second.
++`@app-template/kernel/data` makes of that where, inside the repository: an `Option` of none becomes
++`{ isNull: true }`, of some its value, a list `{ in: […] }`, a range (`WhereRange`, `{ from, to }`)
++its bounds `{ gte, lte }` with either left out, a `DateTime` a `Date`, in a list or a range too, any
++other value stays itself (`db.query.chats.findMany({ where: Where.encode(where) })`); a field a
++caller asks any of those three ways is typed `WhereValue<T>`. Every field of the value becomes a
++condition, so a caller writes its where as a literal of the type's fields, which the compiler
++checks, and never hands a record whole. So Drizzle's operators appear in that one function, never in
++a service, a handler or a use case, and no code above the data folder calls it. Neither an
++`undefined` field, which `exactOptionalPropertyTypes` ([tooling.md ›
++TypeScript](tooling.md#typescript)) refuses at `make typecheck`, nor an empty where has a rule:
++Drizzle throws on the first, and the repository's key refuses the second.
+ 
+ A read that nests a relation or filters on one is a relational query (`db.query.<table>.findFirst`
+ and `findMany`), and so is a read that takes its order from its caller: its options are
+@@ -222,8 +212,8 @@ a read of one table with neither goes through the core builder
+ (`db.select().from(<table>)`), and so do the writes
+ (`db.insert`, `db.update`, `db.delete`). In user's repository a relational read of at
+ most one row is a `findFirst`, which emits the `limit 1` itself, even where a key makes the row
+-unique, so the query states its intent; the row it finds is the entity as Drizzle types it, returned
+-with no decode, and `Option.fromUndefinedOr` turns the `undefined` of none into `Option.none()`.
++unique, so the query states its intent; `Option.fromUndefinedOr` turns the `undefined` of none into
++`Option.none()`, which `decodeOne` takes as it takes a row.
+ Chat's and usage's read one row as the head (`Arr.head`) of their many, read with `limit: 1` and
+ decoded into the model, and so does a core-builder read of one row. A filter on a relation
+ (`{ credentials: { kind, hash } }`) renders as `exists (…)`.
+@@ -240,11 +230,9 @@ No repository lists the columns an update may write: an update sets the row the
+ variant encodes, its id dropped (`Struct.omit(row, ['id'])`), so a chat's writes its title and its
+ context, a price's its four token prices and a Run's its status with the columns that status fills,
+ each with `updatedAt`; the repositories' integration tests prove the columns written.
+-An entity's `where` type is the table's filter with its key required, `Keyed<TableFilter<typeof <table>>,
+-<Name>Columns, '<key>'>` from `@app-template/packages/db`, over the data layer's
+-`FilterOf<'<table>'>` where the read is a relational query; a read that finds by either of two
+-keys names both, and its `where` must hold one. A relational query takes it as it
+-is, and a core-builder statement as `DbFilter.encode(<table>, where)`, which renders the same
++A user is found by the credential they hold (`UserWhere`, keyed by the relation's name).
++A relational query takes the filter object as it
++is, and a core-builder statement as `DbFilter.encode(<table>, filter)`, which renders the same
+ object as that statement's condition. There a filter that names nothing matches no row
+ (`` sql`false` ``), so no write goes without its `WHERE`; the key each `where` type requires
+ keeps a read from one.
+@@ -330,9 +318,10 @@ the
+ `SQL.PostgresLayer` in a Lambda and `PgClientTest` in the e2e, so it runs
+ on the connection `DatabaseClient` uses), the one way to open a transaction. A `run` inside a `run`
+ is a savepoint of the outer one: it rolls back alone on its own failure and commits with the outer
+-([its integration test](../../packages/db/__e2e__/db-transaction.e2e.ts)). A service whose writes
+-commit together passes `transaction.run` as the last argument of the function that holds them, or
+-pipes it on them inside a longer flow: a new user and its credential, `AskMessageUseCase.ask`'s
++([its integration test](../../packages/db/__e2e__/db-transaction.e2e.ts)). A use case or service
++whose writes commit together passes `transaction.run` as the last argument of the function that
++holds them, or pipes it on them inside a longer flow: `RegisterUserUseCase.register`'s a new user
++and its credential, `AskMessageUseCase.ask`'s
+ the user's message and its queued Run, `ReplyToMessageUseCase.reply`'s the cut of the chat's
+ context and the reply with the Run's `completed`, written once the language model's calls end, so no
+ transaction or pooled connection waits on them. Every repository call inside joins the transaction
+@@ -446,8 +435,8 @@ cluster ([Tests](#tests)).
+ ## Tests
+ 
+ A repository's integration test runs on `DatabaseClientTest`, in what the repository speaks
+-(models; in user and for the bucket, entities), its parent rows written through `DatabaseClient`. An
+-entity's integration test checks, in entities only, what the schema itself refuses (a check, a
++(models; for the bucket, entities), its parent rows written through `DatabaseClient`. A
++table's integration test checks, in rows only, what the schema itself refuses (a check, a
+ foreign key, a partial unique index) and reads the `SqlError` of a refused statement with
+ `flipSqlError`. Each [guard](#guards) the database adds, and each constraint and each delete action
+ of its [foreign keys](#schema-and-entity-files), has its integration case
+diff --git a/docs/knowledge/glossary.md b/docs/knowledge/glossary.md
+index 09b90435..cc5fd3df 100644
+--- a/docs/knowledge/glossary.md
++++ b/docs/knowledge/glossary.md
+@@ -256,7 +256,7 @@ _Avoid_: Interface (TypeScript's `interface` keeps it), API
+ 
+ **Record**:
+ One stored instance of a model: a row of its table, or an object in the bucket with its metadata,
+-read and written as its entity. Not SQS's record (an `SqsEvent`'s `Records`), written *SQS
++read and written as its model. Not SQS's record (an `SqsEvent`'s `Records`), written *SQS
+ record*; not a fake that keeps the
+ calls it takes (`record<Thing>()`); TypeScript's `Record` is the library's.
+ _Avoid_: Document, item, row (its table's encoded form)
+@@ -265,30 +265,22 @@ _Avoid_: Document, item, row (its table's encoded form)
+ Postgres and its tables, where every table's records live, reached through
+ `DatabaseClient`; each table's records through one repository, in the module that writes it
+ (`ChatRepository`). Not the bucket.
+-_Avoid_: Store (a module's service), storage, persistence
++_Avoid_: Store, storage, persistence
+ 
+ **Bucket**:
+ The S3 bucket that holds files' bytes as objects under their keys, uploaded by `S3Bucket` and
+ read and written through `FileRepository` in the data layer; it joins no transaction. Not the
+ database.
+-_Avoid_: Store (a module's service), storage, object store, database (for the bucket)
+-
+-**Store**:
+-`<Model>Store`, in user alone: the older form of a repository, a service over the model's
+-repository that codes its rows and holds no rule. A new module has none: its repository takes and
+-answers the models itself. Not where the records live, which is the database or the bucket.
+-_Avoid_: DAO, manager
++_Avoid_: Store, storage, object store, database (for the bucket)
+ 
+ **Entity**:
+-In user, a record as the data layer reads and writes it, derived from its table in the
+-data layer's own types (`UserEntity`, with its `Where`): the one shape every read of its table
+-returns, nesting a neighbour's `<Name>Columns` one level deep, and the encoded side of the model
+-that decodes it. Chat, whose cut a new module takes, and usage declare none: their repositories
+-take and answer their models. DDD's entity is a stored model here.
++The bucket's record as `FileRepository` reads and writes it, in the data layer's own types
++(`FileEntity`, with its `Where`), as no module holds its model yet. A module's record has none: its
++repository takes and answers the model. DDD's entity is a stored model here.
+ _Avoid_: Model, row type, record class, DTO
+ 
+ **Data layer**:
+-The ring at the centre, `kernel/data`: the database's and the bucket's records, in entities. It
++The ring at the centre, `kernel/data`: the tables, their relations and the bucket's records. It
+ holds no rule and knows no module; every module reads and writes it.
+ _Avoid_: Persistence layer, DAL, repository layer, shared domain
+ 
+@@ -371,7 +363,7 @@ _Avoid_: Shared service, API, gateway
+ 
+ **Customer–supplier**:
+ An edge where the upstream module shapes a service for one downstream module's need (a user by
+-its credential, for the module that signs in), and changes it only with that need.
++its credential, for the module that recognises one), and changes it only with that need.
+ _Avoid_: Client–server, consumer
+ 
+ **Conformist**:
+@@ -511,10 +503,10 @@ Manager, helper, application service, business logic, service layer
+ `<Name>Repository`, the one unit that reads and writes one kind of stored record, a method per
+ kind of statement, in its module's data folder (the bucket's in `kernel/data/file/`)
+ ([one-repository-per-record](../../.claude/rules/principles/records.md#one-repository-per-record)).
+-It takes and answers models: `getOne` answers the model or its not-found, and a write answers what
+-it wrote. It holds no rule and opens no transaction. In user, the older form, it speaks
+-entities and a `<Model>Store` over it speaks models. DDD's repository covers a whole aggregate; ours
+-one kind of record.
++It takes and answers models: `getOne` answers the model or its not-found, and a write of one answers
++what it wrote. It holds no rule and opens no transaction. The bucket's speaks its entity. DDD's
++repository covers a whole aggregate; ours one kind of record, with the rows no model declares that
++are stored with it (a user's credential).
+ _Avoid_: DAO, gateway, Store
+ 
+ **Read model**:
+@@ -632,7 +624,7 @@ _Avoid_: Fast test, isolated test, mock test
+ 
+ **Integration test**:
+ A test of real units over the e2e run's Postgres, S3 or SQS, entering below the assembled app: at
+-a repository, an entity or a package's client, for one. It sits in its part's `__e2e__/`.
++a repository, a table or a package's client, for one. It sits in its part's `__e2e__/`.
+ _Avoid_: E2E test, database test
+ 
+ **System test**:
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index b7af0f8c..c552bf23 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -819,9 +819,9 @@ Left open by the lab, each with its place:
+ - reads of a repository recorded in each file's own `Ref`; a shared read recorder waits on the
+   [D:ai] in L2 — `title-chat.use-case.test.ts:31`; elsewhere a read's `where` is pushed into an
+   array by hand (`user-chat-controller.test.ts` › "$name reads the chat by its id and its owner
+-  alone"), and identity has no `record<Entity>Writes`, its
+-  users' writes and its read's `where` pushed by hand
+-  (`application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts`)
++  alone", and identity's and user's reads by a credential:
++  `application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts`,
++  `application/generic/user/__tests__/services/facade/user-reader.service.test.ts`)
+ 
+ ### From `ddd-structure`
+ 
+@@ -989,7 +989,7 @@ The chat and usage code:
+ - `db.$count` in place of `select({ count: count() })` —
+   `application/core/chat/infra/data/run.repository.ts`, `RunRepository.count`.
+ - Relations per module with Drizzle's `defineRelationsPart`, so chat's read nesting
+-  (`userMessageRun`, `assistantMessageRun`) leaves the kernel — `kernel/data/relations.ts:15-32`;
++  (`userMessageRun`, `assistantMessageRun`) leaves the kernel — `kernel/data/relations.ts:11-28`;
+   `repos/drizzle/drizzle-orm/src/relations.ts:1878`.
+ - `LlmUsageCost.buildEstimated`, a builder over no field of the model (`business-rule-is-pure`,
+   judgement) —
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index e8099d91..55276374 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -103,8 +103,8 @@ Which suite runs where:
+ | Ring | Suite | Runs on |
+ |---|---|---|
+ | behaviour | `application/<type>/<module>/__tests__/` | memory only: `Layer.mock` of the repositories, a module's fakes of its leaves (`@app-template/application/<module>/testing`), `DbTransaction.layerTest` |
+-| data | `kernel/data/__e2e__/<topic>/` | Postgres (`DatabaseClientTest`) or a bucket of floci's S3 (`layerS3BucketTest`), in entities |
+-| flow | `application/<type>/<module>/__e2e__/services/` | Postgres (`DatabaseClientTest`): a race or a rollback of a service's writes together that no request of the api reaches, its repositories real, its outside client doubled |
++| data | `kernel/data/__e2e__/<topic>/` | Postgres (`DatabaseClientTest`) or a bucket of floci's S3 (`layerS3BucketTest`), in rows and the bucket's entity |
++| flow | `application/<type>/<module>/__e2e__/services/`, `__e2e__/use-cases/` | Postgres (`DatabaseClientTest`): a race or a rollback of a service's or a use case's writes together that no request of the api reaches, its repositories real, its outside client doubled |
+ | boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an adapter's suite in `application/<type>/<module>/__tests__/adapters/` | the e2e run's floci; the assistant over a recording client |
+ | tools | `kernel/<part>/__tests__/`, `packages/<package>/__tests__/` | memory only |
+ | apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutesLayer`), served by `BunHttpServer.layerTest`, and the queue handlers (directly, `apps/queues/__tests__/<module>/`), over `Layer.mock` of the service each reads; no unit suite builds a service's `layer`, which the assembled suites do |
+diff --git a/kernel/data/data-where.ts b/kernel/data/data-where.ts
+index bd39e49a..e85917ab 100644
+--- a/kernel/data/data-where.ts
++++ b/kernel/data/data-where.ts
+@@ -68,10 +68,10 @@ const encodeWhereValue = Struct.lambda<EncodeWhereValue>((value) =>
+   ),
+ )
+ 
+-/** A service's `where`, model values alone, which its repository takes as Drizzle's filter object. */
++/** A repository's `where`, model values alone, as the filter object Drizzle takes. */
+ export class Where {
+   /**
+-   * `where` as the filter object a repository takes: an `Option` of none is a column that is
++   * `where` as the filter object Drizzle takes: an `Option` of none is a column that is
+    * null, a `DateTime` its `Date`, alone, in a list or as a bound, a list any of its values, a
+    * `WhereRange` the values between its bounds, any other value itself.
+    */
+diff --git a/kernel/data/relations.ts b/kernel/data/relations.ts
+index 6df37d2a..d67dfe3e 100644
+--- a/kernel/data/relations.ts
++++ b/kernel/data/relations.ts
+@@ -1,8 +1,4 @@
+-import {
+-  type DBQueryConfigRelationsOrderBy,
+-  defineRelations,
+-  type RelationsFilter,
+-} from 'drizzle-orm'
++import { type DBQueryConfigRelationsOrderBy, defineRelations } from 'drizzle-orm'
+ 
+ import type { Types } from 'effect'
+ 
+@@ -31,12 +27,6 @@ export const relations = defineRelations(
+   }),
+ )
+ 
+-/** What a relational query of the table `Name` takes as its `where`: its columns and relations. */
+-export type FilterOf<Name extends keyof typeof relations> = RelationsFilter<
+-  (typeof relations)[Name],
+-  typeof relations
+->
+-
+ /** The order a relational read of the table `Name` takes, besides its `where`. */
+ export type SelectOptionsOf<Name extends keyof typeof relations> = Types.Simplify<{
+   readonly orderBy: DBQueryConfigRelationsOrderBy<(typeof relations)[Name], typeof relations>
+diff --git a/packages/db/db-filter.ts b/packages/db/db-filter.ts
+index 3a8683e1..3c2581ce 100644
+--- a/packages/db/db-filter.ts
++++ b/packages/db/db-filter.ts
+@@ -7,16 +7,7 @@ import {
+   type TableFilter,
+ } from 'drizzle-orm'
+ 
+-import { type Types, UndefinedOr } from 'effect'
+-
+-/**
+- * `Filter`, the object a query takes as its `where`, with `Key` named by its one value: a write
+- * takes one key, and a read that finds by either of several takes them all, one of which the
+- * where must name.
+- */
+-export type Keyed<Filter, Row, Key extends keyof Filter & keyof Row> = Key extends unknown
+-  ? Types.Simplify<Omit<Filter, Key> & Pick<Row, Key>>
+-  : never
++import { UndefinedOr } from 'effect'
+ 
+ export class DbFilter {
+   /**
+diff --git a/packages/db/index.ts b/packages/db/index.ts
+index c89ab979..3180644e 100644
+--- a/packages/db/index.ts
++++ b/packages/db/index.ts
+@@ -1,6 +1,6 @@
+ export { DbClient } from '#db/db.client'
+ export { DbColumn } from '#db/db-column'
+-export { DbFilter, type Keyed } from '#db/db-filter'
++export { DbFilter } from '#db/db-filter'
+ export { DbMigration } from '#db/db-migrate'
+ export { DbQuery } from '#db/db-query'
+ export { DbTransaction } from '#db/db-transaction'
+diff --git a/packages/schema/__tests__/schema-field.test.ts b/packages/schema/__tests__/schema-field.test.ts
+index efb21dbe..eb45bc92 100644
+--- a/packages/schema/__tests__/schema-field.test.ts
++++ b/packages/schema/__tests__/schema-field.test.ts
+@@ -35,17 +35,13 @@ describe('SchemaField.Never', () => {
+ 
+   it.effect('writes null on insert and decodes null back to none', () =>
+     Effect.gen(function* () {
+-      const { row } = yield* SchemaRowCodec.makeInsert(PlacedOrder)({
+-        id: 'order-1',
+-        status: 'placed',
+-      })
++      const placed = new PlacedOrder({ id: 'order-1', status: 'placed' })
++
++      const row = yield* SchemaRowCodec.encodeInsert(PlacedOrder)(placed)
+       const read = yield* SchemaRowCodec.decodeUnknownOne(Order)(Option.some(row))
+ 
+       assert.deepStrictEqual(row, { carrier: null, id: 'order-1', status: 'placed' })
+-      assert.deepStrictEqual(
+-        read,
+-        Option.some(new PlacedOrder({ id: 'order-1', status: 'placed' })),
+-      )
++      assert.deepStrictEqual(read, Option.some(placed))
+     }),
+   )
+ 
+diff --git a/packages/schema/__tests__/schema-row-codec.test.ts b/packages/schema/__tests__/schema-row-codec.test.ts
+index 995799e7..24c7058b 100644
+--- a/packages/schema/__tests__/schema-row-codec.test.ts
++++ b/packages/schema/__tests__/schema-row-codec.test.ts
+@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
+ import { Cause, DateTime, Effect, Equal, Option, Schema } from 'effect'
+ import { Model } from 'effect/schema'
+ 
+-import { epoch, issuesOf, isUuidV7 } from '@app-template/packages/testing'
++import { epoch, issuesOf } from '@app-template/packages/testing'
+ 
+ import { SchemaCodec } from '#schema/schema-codec'
+ import { SchemaId } from '#schema/schema-id'
+@@ -171,52 +171,6 @@ describe('SchemaRowCodec.encodeInsert', () => {
+   )
+ })
+ 
+-describe('SchemaRowCodec.makeInsert', () => {
+-  it.effect('makes a new record with its defaults and encodes its row', () =>
+-    Effect.gen(function* () {
+-      const { set, row } = yield* SchemaRowCodec.makeInsert(Order)({ customerId: order.customerId })
+-
+-      assert.isTrue(isUuidV7(set.id))
+-      assert.deepStrictEqual(
+-        [set, row],
+-        [
+-          {
+-            createdAt: epoch,
+-            customerId: order.customerId,
+-            id: set.id,
+-            note: Option.none(),
+-            status: 'placed',
+-            updatedAt: epoch,
+-          },
+-          {
+-            createdAt: new Date(0),
+-            customerId: order.customerId,
+-            id: set.id,
+-            note: null,
+-            status: 'placed',
+-            updatedAt: new Date(0),
+-          },
+-        ],
+-      )
+-    }),
+-  )
+-
+-  it.effect('dies on a value its variant refuses, the defect reading as its message', () =>
+-    Effect.gen(function* () {
+-      const cause = yield* SchemaRowCodec.makeInsert(Order)({
+-        customerId: order.customerId,
+-        note: Option.some(''),
+-      }).pipe(Effect.sandbox, Effect.flip)
+-
+-      assert.isTrue(Cause.hasDies(cause))
+-      assert.strictEqual(
+-        Cause.pretty(cause),
+-        'SchemaError: Expected a value with a length of at least 1\n  at ["note"]["value"]',
+-      )
+-    }),
+-  )
+-})
+-
+ describe('SchemaRowCodec.makeUpdate', () => {
+   it.effect.each([
+     { input: order, name: 'a record as read' },
+diff --git a/packages/schema/schema-row-codec.ts b/packages/schema/schema-row-codec.ts
+index db9a497f..3ac49319 100644
+--- a/packages/schema/schema-row-codec.ts
++++ b/packages/schema/schema-row-codec.ts
+@@ -95,8 +95,9 @@ const keepWritten = <K extends string>(input: object, renewed: ReadonlyArray<K>)
+ }
+ 
+ /**
+- * How a service codes a model's rows: a read's row decodes into the model, a write's value is
+- * made by a variant with its row. A row that does not decode, or a value a variant refuses, dies.
++ * How a repository codes a model's rows: a read's row decodes into the model, a new record encodes
++ * as its row, an update's value is made by its variant with its row. A row that does not decode, or
++ * a value a variant refuses, dies.
+  */
+ export class SchemaRowCodec {
+   /** Decodes the row of a read of one, none when the database found none. */
+@@ -131,10 +132,6 @@ export class SchemaRowCodec {
+       encode(record).pipe(Effect.orDie)
+   }
+ 
+-  /** Makes a new record through the insert variant, its id and times its defaults: `{ set, row }`. */
+-  static readonly makeInsert = <M extends Model.Any>(model: M) =>
+-    makeRowWith<M['insert']>(model.insert)
+-
+   /**
+    * Makes an update through the update variant: `set` and `row` hold the fields the input holds
+    * and the keys the variant renews (`updatedAt`), moved to now, so a field left out keeps its

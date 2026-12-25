@@ -24,6 +24,13 @@ export type ChatQueueServices = QueueServices<typeof chatQueues>
 export const layerRefusingQueueTest = (before: Effect.Effect<void> = Effect.void) =>
   layerMessageQueueTest(chatQueues, () =>
     before.pipe(
-      Effect.andThen(Effect.fail(new QueueError({ cause: new Error('SQS is unavailable') }))),
+      Effect.andThen(
+        Effect.fail(
+          new QueueError({
+            cause: new Error('SQS is unavailable'),
+            queue: UserMessageCreatedQueue.queueName,
+          }),
+        ),
+      ),
     ),
   )

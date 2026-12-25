@@ -224,6 +224,73 @@ describe('QueuePoll.poll', () => {
     }).pipe(Effect.provide(logger))
   })
 
+  it.effect('handles ten batches at once, and receives the eleventh once one of them ends', () =>
+    Effect.gen(function* () {
+      const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
+      const release = yield* Deferred.make<void>()
+      const consume = buildConsume((ping) =>
+        ping === 'p1' ? Deferred.await(release) : Effect.never,
+      )
+      const batches = Arr.makeBy(11, (index) => [buildMessage(`p${index + 1}`)])
+      // The loop never waits on the clock here, so it has gone as far as it can within these turns.
+      const countReceives = Effect.yieldNow.pipe(
+        Effect.repeat({ times: 200 }),
+        Effect.andThen(Ref.get(asked)),
+        Effect.map((calls) => Arr.countBy(calls, ({ action }) => action === 'receive')),
+      )
+
+      const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
+        Effect.provide(layerSqsTest(batches, asked)),
+        Effect.forkChild,
+      )
+      const held = yield* countReceives
+      yield* Deferred.succeed(release, undefined)
+      const released = yield* countReceives
+      yield* Fiber.interrupt(polling)
+
+      assert.deepStrictEqual({ held, released }, { held: 10, released: 11 })
+    }),
+  )
+
+  it.effect('waits five seconds between receives that keep failing, never longer', () =>
+    Effect.gen(function* () {
+      const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
+      const countReceives = Ref.get(asked).pipe(Effect.map((calls) => calls.length))
+
+      const polling = yield* QueuePoll.poll(
+        queueUrl,
+        buildConsume(() => Effect.void),
+      ).pipe(Effect.provide(layerSqsTest(Arr.replicate('fail', 7), asked)), Effect.forkChild)
+      // The waits below five seconds are 0.5, 1, 2 and 4, so the fifth receive fails at 7.5.
+      yield* TestClock.adjust('12499 millis')
+      const before = yield* countReceives
+      yield* TestClock.adjust('1 millis')
+      const after = yield* countReceives
+      yield* Fiber.interrupt(polling)
+
+      assert.deepStrictEqual({ after, before }, { after: 6, before: 5 })
+    }),
+  )
+
+  it.effect("hands a message its consume reported failed back for the queue's own visibility", () =>
+    Effect.gen(function* () {
+      const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
+      const consume = () => Effect.succeed({ batchItemFailures: [{ itemIdentifier: 'retried' }] })
+
+      const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
+        Effect.provide(layerSqsTest([[buildMessage('retried')]], asked)),
+        Effect.forkChild,
+      )
+      yield* TestClock.adjust('1 second')
+      yield* Fiber.interrupt(polling)
+
+      assert.deepStrictEqual(
+        Arr.filter(yield* Ref.get(asked), ({ action }) => action === 'hide'),
+        [{ action: 'hide', ids: ['0'], url: queueUrl, visibility: 900 }],
+      )
+    }),
+  )
+
   it.effect('handles the next batch after a delete fails, logging its failure', () => {
     const { logs, layer: logger } = recordLogs()
     return Effect.gen(function* () {

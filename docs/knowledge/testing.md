@@ -31,13 +31,14 @@ use case                  the order of its steps, the events it sends       unit
 handler                   what its app adds: a status, a cookie, the wire   unit
 a service over a client   what it sends and reads, at its library seam      unit
 repository, S3 or SQS     what Postgres, S3 or SQS does with a call         integration
-a service's writes        a race or a rollback of them together             integration
+a service's or a use      a race or a rollback of them together             integration
+case's writes
 the api, both apps        the journey, a race, a rollback                   system
 ```
 
 A use case's unit tests show what its code decides: the order of its steps, its answer to an error
 or an interrupt. What Postgres decides for its writes together, a race or a rollback, no double can
-show; the cases that prove it today are system tests, as no use case has an integration test yet.
+show; the chat's use cases prove it by system tests, user's registration by integration tests.
 Why a behaviour is proven at the lowest level that can show it, and which of two cases with one
 claim goes:
 [behaviour-proven-at-its-lowest-level](../../.claude/rules/tests/levels.md#behaviour-proven-at-its-lowest-level).
@@ -71,12 +72,11 @@ none of them          an integration case on the repository, or a system case th
 ```
 
 Scripted reads are a Mock whose read returns what a `Ref` holds, and the case sets the `Ref`
-between its steps; the read never looks at its `where` (`encodeRow` of `packages/testing` encodes
-a model as its row):
+between its steps; the read never looks at its `where`:
 
 ```ts
 const found = Ref.makeUnsafe(order) // what the next read finds
-const orders = { selectOne: () => Ref.get(found).pipe(Effect.flatMap((o) => encodeRow(Order)(o)())) }
+const orders = { getOne: () => Ref.get(found) }
 // … the first step runs over `orders`, then:
 yield* Ref.set(found, new Order({ ...order, status: 'shipped' }))
 ```

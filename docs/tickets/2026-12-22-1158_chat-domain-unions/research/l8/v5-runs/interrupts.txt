@@ -1,0 +1,6 @@
+Carried over from the fourth revision: ran over its source, over 1b3e00b3bf. packages/ outside rows 6 and 7 (schema/schema-codec.ts, schema/schema-row-codec.ts) did not change since, and those two
+files transpiled by Bun are the same JavaScript as the fourth revision's: only their types and comments changed.
+
+ConfigWriter.write interrupted 600 times (20 bytes, 200 kB, 3 MB in turn, at varied moments) on real files, macOS, Bun:
+BASE: {"interrupts":600,"temporaryFilesLeft":150,"ofThemWithContent":0,"settingsFileOld":378,"settingsFileBroken":0}
+C6: {"interrupts":600,"temporaryFilesLeft":0,"ofThemWithContent":0,"settingsFileOld":372,"settingsFileBroken":0}

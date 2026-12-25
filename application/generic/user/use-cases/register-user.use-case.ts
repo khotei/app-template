@@ -1,0 +1,40 @@
+import { Context, Effect, Layer } from 'effect'
+
+import { DbTransaction } from '@app-template/packages/db'
+import { SchemaModel } from '@app-template/packages/schema'
+
+import { UserRepository } from '#user/data/user.repository'
+import { User, type UserCredential } from '#user/domain/user/user.model'
+
+/** A browser that no stored credential recognises becomes a new user. */
+export class RegisterUserUseCase extends Context.Service<
+  RegisterUserUseCase,
+  {
+    /**
+     * Registers a new user holding `credential`, the two stored in one transaction, and returns the
+     * user; dies, storing neither, when a user holds the credential already.
+     */
+    readonly register: (credential: UserCredential) => Effect.Effect<User>
+  }
+>()('@app-template/application/generic/user/use-cases/RegisterUserUseCase', {
+  make: Effect.gen(function* () {
+    const users = yield* UserRepository
+    const transaction = yield* DbTransaction
+
+    const register = Effect.fn('RegisterUserUseCase.register')(function* (
+      credential: UserCredential,
+    ) {
+      const minted = yield* SchemaModel.generateMinted(User)
+      const user = yield* users.insert(new User(minted))
+      yield* users.insertCredential({ ...credential, userId: user.id })
+      return user
+    }, transaction.run)
+
+    return { register }
+  }),
+}) {
+  static readonly layerNoDeps = Layer.effect(this, this.make)
+  static readonly layer = this.layerNoDeps.pipe(
+    Layer.provide([UserRepository.layer, DbTransaction.layer]),
+  )
+}

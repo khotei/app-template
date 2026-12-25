@@ -736,9 +736,8 @@ compiled or run.
 - (2026-12-23) A message's text as a branded schema (about 14 signatures of the chat module take a
   plain `string`; every constructor fed one changes, and the summary's text needs its check): to
   weigh with the token counts and `Nanousd`, one pass over the branded values.
-- (2026-12-23) Identity's `UserSecret` has no schema (any cookie text is hashed and looked up), and
-  a credential's hash keeps its format in Postgres alone; drawn by the survey of value objects,
-  for the lab of the other modules.
+- (2026-12-23) Identity's `UserSecret` has no schema (any cookie text is hashed and looked up);
+  drawn by the survey of value objects, for the lab of the other modules.
 
 ### From `context-window`
 
@@ -810,19 +809,13 @@ comes; each waits for its own.
 
 Left open by the lab, each with its place:
 
-- `selectMany` rows encoded by hand; `encodeRow` covers one row —
-  `chat-context-cutter.test.ts:35`, `reply-to-message.use-case.test.ts:118`
 - `it.prop` types a `Model.Class` input as `unknown`; properties pass `Arbitrary.schema(<Model>)` —
   `application/core/chat/__tests__/domain/chat/chat.model.test.ts:16` (an upstream draft candidate)
 - `summarise` has no case showing it goes through `LlmCall.ask` — `chat-assistant.llm.test.ts:214`
 - recorders hold their `Ref` outside a layer, so a shared `layer(…)` block would share calls
   (Effect's `ai-docs/src/09_testing/20_layer-tests.ts:16`) — `chat-assistant.test-fake.ts:23`
 - reads of a repository recorded in each file's own `Ref`; a shared read recorder waits on the
-  [D:ai] in L2 — `title-chat.use-case.test.ts:31`; elsewhere a read's `where` is pushed into an
-  array by hand (`user-chat-controller.test.ts` › "$name reads the chat by its id and its owner
-  alone"), and identity has no `record<Entity>Writes`, its
-  users' writes and its read's `where` pushed by hand
-  (`application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts`)
+  [D:ai] in L2 — `title-chat.use-case.test.ts:31`
 
 ### From `ddd-structure`
 
@@ -990,7 +983,7 @@ The chat and usage code:
 - `db.$count` in place of `select({ count: count() })` —
   `application/core/chat/infra/data/run.repository.ts`, `RunRepository.count`.
 - Relations per module with Drizzle's `defineRelationsPart`, so chat's read nesting
-  (`userMessageRun`, `assistantMessageRun`) leaves the kernel — `kernel/data/relations.ts:15-32`;
+  (`userMessageRun`, `assistantMessageRun`) leaves the kernel — `kernel/data/relations.ts:11-28`;
   `repos/drizzle/drizzle-orm/src/relations.ts:1878`.
 - `LlmUsageCost.buildEstimated`, a builder over no field of the model (`business-rule-is-pure`,
   judgement) —
@@ -1115,8 +1108,6 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
   `readUsages`, `readPrices`), and the read-back in 'of $name stores it whole', left as the Shape's
   Assumed (e) decided — `application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts`,
   `application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts:40` — open
-- L12: a case with no blank line before its act, not on the list —
-  `application/generic/user/__e2e__/data/user.repository.e2e.ts:92-102` — open
 - L9: `PgDrizzle.DefaultServices` looks like a layer that never acts, the `EffectLogger` layer
   beside it replacing it; the Shape's claim, not run — `packages/db/db.client.ts:14` — open
 - L6: the anchored `paths:` (`/Makefile`, `/package.json`, `/*.ts`) were probed in the main tree
