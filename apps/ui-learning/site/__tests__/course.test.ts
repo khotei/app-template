@@ -20,6 +20,10 @@ const references = Arr.flatMap(lessons, ({ examples, folder, guide }) => [
   ...Arr.map(guide, (path) => ({ folder, path: `ai-docs/src/90_ui/${path}` })),
 ])
 
+const ownServers = Arr.flatMap(lessons, ({ folder, ownServer }) =>
+  ownServer === undefined ? [] : [{ folder, target: Str.replace('make ', '')(ownServer) }],
+)
+
 describe('course', () => {
   it('holds lessons as their schema wants them', () => {
     assert.deepStrictEqual(Schema.decodeUnknownSync(Schema.Array(Lesson))(lessons), lessons)
@@ -44,6 +48,12 @@ describe('course', () => {
     const { exitCode } = await Bun.$`test -e ${repo}/repos/effect/${path}`.nothrow().quiet()
 
     assert.strictEqual(exitCode, 0)
+  })
+
+  it.each(ownServers)('finds the target $target of $folder in the Makefile', async ({ target }) => {
+    const makefile = await Bun.file(`${repo}/Makefile`).text()
+
+    assert.include(makefile, `\n${target}:`)
   })
 
   it('links the release that the project pins', async () => {

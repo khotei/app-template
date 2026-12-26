@@ -15,7 +15,8 @@ if (root === null) throw new Error('#root is missing from index.html')
  * there the devtools keep every Model over a reload, under one key: when a save reloads both, the
  * site takes what the lesson kept, and the lesson starts from `init`.
  *
- * No lesson is imported by the site, or a save that reloads a lesson would reload the site too.
+ * No lesson is imported by the site, or every save that reloads a lesson would reload the site too.
+ * Some still do, as those of the seventeenth's code: the frame then starts again at `/<folder>`.
  */
 const props = Effect.map(Router.props(SiteRoute), ({ route }) => ({
   lessonOrigin: `http://lesson.localhost:${location.port}`,

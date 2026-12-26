@@ -27,7 +27,8 @@ import { ChatRoute, chatTitles } from '#ui-learning/l17-routes/chat-route'
  * top of the first two lessons.
  *
  * A save of any of the three files reloads the page, at the address you are at, and the draft on it
- * is lost: STEP 2 says why.
+ * is lost: STEP 2 says why. On the site it reloads the site too, and the lesson starts again at its
+ * list, so make your change with the lesson opened alone.
  *
  * Run it from the repository's root:
  *   bun --bun vitest run --project unit apps/ui-learning/l17-routes

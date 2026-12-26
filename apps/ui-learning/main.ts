@@ -20,7 +20,7 @@ import { ChatAsks } from '#ui-learning/l13-write/chat-asks'
 import { ShareForm } from '#ui-learning/l14-form/share-form'
 import { AutosavedDraft } from '#ui-learning/l15-subscription/autosaved-draft'
 import { Inbox, MessageFeedLayer } from '#ui-learning/l16-atoms/inbox'
-import { ChatApp, type chatAppFolder, ChatRouterLayer } from '#ui-learning/l17-routes/chat-app'
+import { ChatApp, chatAppFolder, ChatRouterLayer } from '#ui-learning/l17-routes/chat-app'
 import { ChatRoute } from '#ui-learning/l17-routes/chat-route'
 import { MessageHistory } from '#ui-learning/l18-speed/message-history'
 import { RenderLogLayer } from '#ui-learning/l18-speed/render-log.layer'
@@ -35,9 +35,10 @@ if (root === null) throw new Error('#root is missing from index.html')
 
 /*
  * Each lesson alone at `/<folder>`. Every other path is the site's, `site/main.ts`, which lists the
- * lessons in `site/course.ts`. `satisfies` refuses one that stands only there, or only here, and
- * another folder for the seventeenth lesson than its Router reads. Only `l19-server` is not here:
- * a server of its own draws it, and its address leads to the site, which says how to start that.
+ * lessons in `site/course.ts`. `satisfies` refuses one that stands only there, or only here. The
+ * seventeenth's key is the folder its Router reads, and stands first, as the lint sorts such a key
+ * by its name. Only `l19-server` is not here: a server of its own draws it, and `/l19-server` leads
+ * to the site, which says how to start that.
  *
  * ⚛️ `createRoot(root).render(…)`.
  * 🔬 A mount is a Layer: the lesson is on the page while the Layer is up, and `launch` keeps it up:
@@ -46,6 +47,9 @@ if (root === null) throw new Error('#root is missing from index.html')
  *    devtools' swap of its component.
  */
 const lessons = {
+  [chatAppFolder]: BrowserHost.mount(ChatApp, Router.props(ChatRoute), root).pipe(
+    Layer.provide(ChatRouterLayer),
+  ),
   'l01-loop': BrowserHost.mount(AskBox, {}, root),
   'l02-command': BrowserHost.mount(AskPanel, {}, root),
   'l03-children': BrowserHost.mount(ChatList, {}, root),
@@ -62,12 +66,9 @@ const lessons = {
   'l14-form': BrowserHost.mount(ShareForm, {}, root),
   'l15-subscription': BrowserHost.mount(AutosavedDraft, {}, root),
   'l16-atoms': BrowserHost.mount(Inbox, {}, root).pipe(Layer.provide(MessageFeedLayer)),
-  'l17-routes': BrowserHost.mount(ChatApp, Router.props(ChatRoute), root).pipe(
-    Layer.provide(ChatRouterLayer),
-  ),
   'l18-speed': BrowserHost.mount(MessageHistory, {}, root).pipe(Layer.provide(RenderLogLayer)),
   'l20-slice': BrowserHost.mount(ChatDesk, {}, root).pipe(Layer.provide(PageHttpClientLayer)),
-} satisfies Record<PageFolder | typeof chatAppFolder, unknown>
+} satisfies Record<PageFolder, unknown>
 
 // None in the site's frame, where the open panel would cover the whole lesson.
 const DevToolsLayer = window.top === window ? DevTools.layer() : Layer.empty
