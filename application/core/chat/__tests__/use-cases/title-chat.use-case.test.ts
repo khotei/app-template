@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Option } from 'effect'
+import { Effect, Option, Struct } from 'effect'
 import { Spy } from 'effect/testing'
 
 import { LlmUsagePurpose } from '@app-template/application/usage/domain'
@@ -73,7 +73,10 @@ describe('TitleChatUseCase', () => {
         }).pipe(
           Effect.provide([
             layerChatTest(
-              { chats: chats.mock, messages: stubMessageRead(getMessage) },
+              {
+                chats: Struct.pick(chats.mock, ['getOne', 'update']),
+                messages: stubMessageRead(getMessage),
+              },
               { assistant: assistant.layer, meter: meter.layer },
             ),
             logger,
@@ -145,7 +148,10 @@ describe('TitleChatUseCase', () => {
         }).pipe(
           Effect.provide(
             layerChatTest(
-              { chats: chats.mock, messages: stubMessageRead(() => Effect.succeed(firstMessage)) },
+              {
+                chats: Struct.pick(chats.mock, ['getOne', 'update']),
+                messages: stubMessageRead(() => Effect.succeed(firstMessage)),
+              },
               { assistant: assistant.layer, meter: meter.layer },
             ),
           ),

@@ -21,7 +21,6 @@ import {
 import { chatQueues, layerRefusingQueueTest } from '#testing/chat/chat-queue.test-fake'
 import {
   recordChatReads,
-  recordMessageWrites,
   recordRunWrites,
   stubChatRead,
 } from '#testing/chat/chat-repository.test-fake'
@@ -50,7 +49,6 @@ describe('RetryMessageUseCase', () => {
       "after a failed Run inserts a new queued Run of its message, then sends the retry's event",
       () => {
         const chats = recordChatReads(retriableChat)
-        const messages = recordMessageWrites()
         const runs = recordRunWrites()
         const events = recordMessages(chatQueues)
         return Effect.gen(function* () {
@@ -60,12 +58,11 @@ describe('RetryMessageUseCase', () => {
           assert.deepStrictEqual(retried, new QueuedRun({ ...queuedRun, id: retried.id }))
           assert.deepStrictEqual(yield* chats.reads, [{ id: chat.id, userId: owner }])
           assert.deepStrictEqual(yield* runs.inserts, [retried])
-          assert.deepStrictEqual(yield* messages.inserts, [])
           assert.deepStrictEqual(yield* events.sent, [new MessageRetried(idsOf(retried))])
         }).pipe(
           Effect.provide(
             layerChatTest(
-              { chats: chats.mock, messages: messages.mock, runs: runs.mock },
+              { chats: chats.mock, runs: runs.mock },
               { ...limitsPassing, queue: events.layer },
             ),
           ),

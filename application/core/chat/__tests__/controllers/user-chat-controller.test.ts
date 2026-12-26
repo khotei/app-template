@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { DateTime, Effect, Option } from 'effect'
+import { DateTime, Effect, Option, Struct } from 'effect'
 import { Spy } from 'effect/testing'
 
 import type { UserId } from '@app-template/application/user/domain'
@@ -31,25 +31,6 @@ type ChatCall = (
   userChats: UserChatController['Service'],
   userId: UserId,
 ) => Effect.Effect<unknown, unknown>
-
-/** The controller's methods that read the user's chat by its id before they act. */
-const chatReads: ReadonlyArray<{
-  readonly name: string
-  readonly call: ChatCall
-}> = [
-  {
-    call: (userChats, userId) => userChats.getChat({ id: chat.id, userId }),
-    name: 'getChat',
-  },
-  {
-    call: (userChats, userId) => userChats.renameChat({ id: chat.id, userId }, lisbonWeekend),
-    name: 'renameChat',
-  },
-  {
-    call: (userChats, userId) => userChats.deleteChat({ id: chat.id, userId }),
-    name: 'deleteChat',
-  },
-]
 
 /** The controller's methods that act on a chat of the user's, each refused for another's. */
 const strangerCalls: ReadonlyArray<{
@@ -86,7 +67,7 @@ describe('UserChatController', () => {
         assert.isTrue(isUuidV7(created.id))
         assert.deepStrictEqual(created, new Chat({ ...chat, id: created.id }))
         assert.deepStrictEqual(yield* chats.inserts, [created])
-      }).pipe(Effect.provide(layerChatTest({ chats: chats.mock })))
+      }).pipe(Effect.provide(layerChatTest({ chats: Struct.pick(chats.mock, ['insert']) })))
     })
   })
 
@@ -118,15 +99,15 @@ describe('UserChatController', () => {
   })
 
   describe('getChat', () => {
-    it.effect.each(chatReads)('$name reads the chat by its id and its owner alone', ({ call }) => {
+    it.effect('reads the chat by its id and its owner alone', () => {
       const { mock, reads } = recordChatReads(chat)
       return Effect.gen(function* () {
         const userChats = yield* UserChatController
 
-        yield* call(userChats, owner)
+        yield* userChats.getChat({ id: chat.id, userId: owner })
 
-        assert.deepStrictEqual((yield* reads)[0], { id: chat.id, userId: owner })
-      }).pipe(Effect.provide(layerChatTest({ chats: recordChatWrites(mock).mock })))
+        assert.deepStrictEqual(yield* reads, [{ id: chat.id, userId: owner }])
+      }).pipe(Effect.provide(layerChatTest({ chats: mock })))
     })
   })
 
@@ -149,7 +130,9 @@ describe('UserChatController', () => {
 
           assert.deepStrictEqual(renamed, new Chat({ ...named, updatedAt: epoch }))
           assert.deepStrictEqual(yield* chats.updates, [{ chat: named }])
-        }).pipe(Effect.provide(layerChatTest({ chats: chats.mock })))
+        }).pipe(
+          Effect.provide(layerChatTest({ chats: Struct.pick(chats.mock, ['getOne', 'update']) })),
+        )
       },
     )
   })
@@ -165,7 +148,9 @@ describe('UserChatController', () => {
 
         assert.deepStrictEqual(yield* reads, [{ id: chat.id, userId: owner }])
         assert.deepStrictEqual(yield* chats.deletes, [chat])
-      }).pipe(Effect.provide(layerChatTest({ chats: chats.mock })))
+      }).pipe(
+        Effect.provide(layerChatTest({ chats: Struct.pick(chats.mock, ['delete', 'getOne']) })),
+      )
     })
   })
 
@@ -216,7 +201,6 @@ describe('UserChatController', () => {
       const getOne = Spy.effect((where: ChatWhere) =>
         Effect.fail(new ChatNotFoundError({ id: where.id })),
       )
-      const chats = recordChatWrites({ getOne })
       return Effect.gen(function* () {
         const userChats = yield* UserChatController
 
@@ -224,9 +208,7 @@ describe('UserChatController', () => {
 
         assertSchemaEquals(ChatNotFoundError, error, new ChatNotFoundError({ id: chat.id }))
         assert.deepStrictEqual(yield* ranWith(getOne), [{ id: chat.id, userId: stranger }])
-        assert.deepStrictEqual(yield* chats.updates, [])
-        assert.deepStrictEqual(yield* chats.deletes, [])
-      }).pipe(Effect.provide(layerChatTest({ chats: chats.mock })))
+      }).pipe(Effect.provide(layerChatTest({ chats: { getOne } })))
     },
   )
 

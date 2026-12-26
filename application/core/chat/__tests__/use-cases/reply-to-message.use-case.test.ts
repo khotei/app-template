@@ -136,7 +136,11 @@ function replyRepositories({
     chatReads,
     chats: chatWrites,
     messages: messageWrites,
-    mocks: { chats: chatWrites.mock, messages: messageWrites.mock, runs: runWrites.mock },
+    mocks: {
+      chats: Struct.pick(chatWrites.mock, ['getOne', 'update']),
+      messages: messageWrites.mock,
+      runs: Struct.pick(runWrites.mock, ['update']),
+    },
     runs: runWrites,
   }
 }
@@ -616,12 +620,13 @@ describe('ReplyToMessageUseCase', () => {
         const chatsRead = Ref.makeUnsafe(0)
         const messageWheres = Ref.makeUnsafe<ReadonlyArray<MessagesWhere>>([])
         const repositories: ChatRepositoryMocks = {
-          chats: recordChatWrites({
+          chats: {
             getOne: () =>
               Ref.getAndUpdate(chatsRead, (count) => Num.increment(count)).pipe(
                 Effect.map((count) => Arr.getUnsafe([chat, chat, cut, cut], count)),
               ),
-          }).mock,
+            update: recordChatWrites().mock.update,
+          },
           messages: recordMessageWrites({
             ...stubMessageRead(() => Effect.succeed(firstMessage)),
             select: (where) =>
@@ -629,7 +634,7 @@ describe('ReplyToMessageUseCase', () => {
                 Effect.map((all) => Arr.getUnsafe([history, [answered]], all.length - 1)),
               ),
           }).mock,
-          runs: recordRunWrites().mock,
+          runs: Struct.pick(recordRunWrites().mock, ['update']),
         }
         return Effect.gen(function* () {
           yield* reply
@@ -727,7 +732,7 @@ describe('ReplyToMessageUseCase', () => {
               {
                 ...repositories.mocks,
                 // The rival started the Run right after this reply read it queued.
-                runs: { ...repositories.runs.mock, update },
+                runs: { update },
               },
               { assistant: assistant.layer },
             ),
