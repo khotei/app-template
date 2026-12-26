@@ -6,7 +6,7 @@ import { ChatPolicy } from '#chat/domain/chat/chat-policy'
 import type { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import { MessageAdmission } from '#chat/domain/message/message-admission'
 import { MessageFactory } from '#chat/domain/message/message-factory'
-import { UserMessage } from '#chat/domain/message/message.model'
+import type { UserMessage } from '#chat/domain/message/message.model'
 import type { AskLimitError } from '#chat/domain/run-limit/run-limit.model'
 import { RunFactory } from '#chat/domain/run/run-factory'
 import type { QueuedRun, RunActiveError } from '#chat/domain/run/run.model'
@@ -85,7 +85,7 @@ export class AskMessageUseCase extends Context.Service<
           }),
         ),
       )
-      const userMessage = new UserMessage({ ...message, run: sent })
+      const userMessage = MessageFactory.buildUserMessage(sent, message)
       if (!ChatPolicy.isNew(chat)) return userMessage
 
       // A refusal ends nothing here: the ask goes on, the chat untitled.

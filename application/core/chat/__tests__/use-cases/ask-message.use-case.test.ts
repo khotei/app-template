@@ -122,11 +122,14 @@ describe('AskMessageUseCase', () => {
         // Past `epoch`, when the Run is stored, so a Run answered as it was stored differs.
         const writtenAt = DateTime.makeUnsafe(1000)
         const runs = recordRunWrites({ writtenAt })
+        const messages = recordMessageWrites()
         return Effect.gen(function* () {
           const asked = yield* ask('And in Porto?')
 
           const [stored] = yield* runs.inserts
+          const [inserted] = yield* messages.inserts
           assert.instanceOf(stored, QueuedRun)
+          assert.instanceOf(inserted, UserMessage)
           assert.instanceOf(asked.run, FailedRun)
           assert.include(asked.run.failure.cause, 'SQS is unavailable')
           const failed = new FailedRun({
@@ -137,13 +140,19 @@ describe('AskMessageUseCase', () => {
           assert.deepStrictEqual(yield* runs.updates, [
             { run: failed, where: { status: ['queued'] } },
           ])
-          assert.deepStrictEqual(asked.run, new FailedRun({ ...failed, updatedAt: writtenAt }))
+          assert.deepStrictEqual(
+            asked,
+            new UserMessage({
+              ...inserted,
+              run: new FailedRun({ ...failed, updatedAt: writtenAt }),
+            }),
+          )
         }).pipe(
           Effect.provide(
             layerChatTest(
               {
                 chats: stubChatRead(answeredChat),
-                messages: recordMessageWrites().mock,
+                messages: messages.mock,
                 runs: runs.mock,
               },
               { ...limitsPassing, queue: layerRefusingQueueTest() },

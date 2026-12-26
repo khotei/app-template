@@ -7,7 +7,7 @@ import { DbTransaction } from '@app-template/packages/db'
 import { ChatContextBuilder } from '#chat/domain/chat-context/chat-context-builder'
 import { ChatContextCutter } from '#chat/domain/chat-context/chat-context-cutter'
 import type { ChatContext } from '#chat/domain/chat-context/chat-context.model'
-import { Chat } from '#chat/domain/chat/chat.model'
+import { ChatFactory } from '#chat/domain/chat/chat-factory'
 import { MessageFactory } from '#chat/domain/message/message-factory'
 import type { MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
 import { RunFactory } from '#chat/domain/run/run-factory'
@@ -118,7 +118,7 @@ export class ReplyToMessageUseCase extends Context.Service<
     /** Keeps `context` on the chat of `started`, read here so the write holds its title of now. */
     const cutChat = Effect.fnUntraced(function* (started: StartedRun, context: ChatContext) {
       const chat = yield* chats.getOne({ id: started.chatId, userId: started.userId })
-      yield* chats.update(new Chat({ ...chat, context: Option.some(context) }))
+      yield* chats.update(ChatFactory.buildChat({ ...chat, context: Option.some(context) }))
     })
 
     const completeRun = Effect.fn('ReplyToMessageUseCase.completeRun')(function* (

@@ -118,9 +118,9 @@ an insert or an update takes one or a list:
 
 ```ts
 const generated = yield* ChatFactory.generateFields
-const chat = yield* chats.insert(ChatFactory.buildChat({ userId }, generated))
+const chat = yield* chats.insert(ChatFactory.buildChat({ ...generated, userId }))
 yield* chats.insert([first, second]) // one statement
-const renamed = yield* chats.update(new Chat({ ...chat, title: Option.some(title) }))
+const renamed = yield* chats.update(ChatFactory.buildChat({ ...chat, title: Option.some(title) }))
 yield* runs.update(started, { status: ['queued'] }) // while its row is still queued
 yield* chats.update([first, second]) // one statement a chat, in the caller's transaction if any
 yield* runs.update([

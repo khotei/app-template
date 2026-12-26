@@ -5,7 +5,7 @@ import { SchemaModel } from '@app-template/packages/schema'
 import { AssistantMessage, UserMessage } from '#chat/domain/message/message.model'
 import type { CompletedRun, Run } from '#chat/domain/run/run.model'
 
-/** New messages by who says them, each made from its Run. It checks nothing and stores nothing. */
+/** Messages by who says them, each made from its Run. It checks nothing and stores nothing. */
 export class MessageFactory {
   /** The id and time of a new message of either author, other ones each time it runs. */
   static readonly generateFields = SchemaModel.generateFields(UserMessage)
