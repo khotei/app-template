@@ -251,8 +251,8 @@ gone.
 One message, one queue. A queue is a class, declared as Effect declares a service:
 
 ```ts
-export class ShipOrderQueue extends MessageQueue.Class<ShipOrderQueue>()('ship-order', {
-  message: ShipOrder, // a Schema.TaggedClass of ids
+export class OrderPlacedQueue extends MessageQueue.Class<OrderPlacedQueue>()('order-placed', {
+  message: OrderPlaced, // a Schema.TaggedClass of ids
   visibilityTimeout: Duration.minutes(2),
   maxReceiveCount: 3,
 }) {}
@@ -264,13 +264,13 @@ export class ShipOrderQueue extends MessageQueue.Class<ShipOrderQueue>()('ship-o
 reads a queue, a sender, a handler or a URL by a string:
 
 - **Send.** The class is the `Context.Service` of its send: a module's service yields it in its
-  `make` (`const orders = yield* ShipOrderQueue`) and calls `orders.send(message)`, which encodes
+  `make` (`const orders = yield* OrderPlacedQueue`) and calls `orders.send(message)`, which encodes
   the message by its schema and logs a refusal as `message not queued` under the queue's name and
   the message's fields. The host provides one service per queue: `AppQueues.queues.layerSendFromUrls`
   over the SQS client in a process, `AppQueues.queues.layerSendFromBinding` over Alchemy's
   `SQS.SendMessage` on a Lambda, `recordMessages` or `layerMessageQueueTest` in a test. A send to a
   queue its host provides no service of leaves the queue's class required, which fails typecheck.
-- **Handle.** `AppQueues.handle(ShipOrderQueue, (message) => ShipOrderHandler.handle(message))`
+- **Handle.** `AppQueues.handle(OrderPlacedQueue, (message) => ShipOrderHandler.handle(message))`
   starts the handlers, each `.handle(…)` adds one, and `.provide(…)` gives them the module's
   services, built by each pair's host; the leaves those reach stay for each host. The handlers are a
   list of pairs, a queue with its handler each (`HandledQueue`), never looked up by a queue's name:
@@ -288,7 +288,7 @@ reads a queue, a sender, a handler or a URL by a string:
   queue, `(queue) => SQSQueue(queue)`, so no queue is bound to another's resource.
 
 ```
-module service ──yield* ShipOrderQueue; send(msg)──▶ AppQueues.queues.layerSend… (URL or binding) ──▶ SQS
+module service ──yield* OrderPlacedQueue; send(msg)──▶ AppQueues.queues.layerSend… (URL or binding) ──▶ SQS
 SQS ──batch──▶ handled.poll (process) | handled.consume (Lambda) ──▶ ShipOrderHandler.handle
 app.stack ──Effect.forEach(AppQueues.queues.classes, (queue) => SQSQueue(queue))──▶ queue + <name>-dlq
 ```

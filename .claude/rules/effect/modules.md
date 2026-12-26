@@ -45,15 +45,15 @@ paths:
     instructions name; a named type alias whose own expression is a `Pick`, an `Omit`, a
     `Partial` or an intersection of object types wrapped in `Types.Simplify`;
   - **effect operations:** an effect per element of a list `Effect.forEach` (`Effect.validate` where
-    each runs though one fails), with `{ discard: true }` where its results are not read, never
-    `Effect.all` over the list mapped to effects; a refusal of the domain on a piped effect's result
-    `Effect.tap` into the check, or `Effect.flatMap` where it answers a value, and a check of open
-    data (an outside answer, a row count) `Effect.filterOrFail` over a named predicate
-    (`(page) => Arr.isReadonlyArrayNonEmpty(page.items)`);
-    an absence that fails `Effect.fromOption`;
-    failures settled by tag `Effect.catchTag` or `catchTags`, kinds under one `reason`
-    `Effect.catchReason` or `catchReasons`; a `Cause` read by its predicates and finders, never
-    by walking it.
+    each runs though one fails, `Effect.partition` where the failures are part of the answer), with
+    `{ discard: true }` where its results are not read, never `Effect.all` over the list mapped to
+    effects; a refusal of the domain on a piped effect's result `Effect.tap` into the check, or
+    `Effect.flatMap` where it answers a value, and a check of open data (an outside answer, a row
+    count) `Effect.filterOrFail` over a named predicate
+    (`(page) => Arr.isReadonlyArrayNonEmpty(page.items)`); an absence that fails
+    `Effect.fromOption`; failures settled by tag `Effect.catchTag` or `catchTags`, kinds under one
+    `reason` `Effect.catchReason` or `catchReasons`; a `Cause` read by its predicates and finders,
+    never by walking it.
 - **Applicability:** code written with Effect 4; where no Effect module names the shape, plain
   code stands.
   - The language's own operators and property reads (`text.length`, `a + b`, `a < b`) stay, and

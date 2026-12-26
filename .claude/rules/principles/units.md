@@ -72,7 +72,7 @@ paths:
     clause binds the read or the delete of a set a caller needs, not the read one write needs, nor
     whether one call writes a list.
   - Two makings of one model, each from a record of its own so that a wrong one fails to compile
-    (`buildFirstInvoice(order)`, `buildCorrectedInvoice(rejected)`), are no variants of each other.
+    (`buildDraftInvoice(order)`, `buildCorrectedInvoice(rejected)`), are no variants of each other.
 - **Purpose:** the interface stays deep: few methods to learn, one question each, and a new variant
   adds no name.
 - **Tier:** form

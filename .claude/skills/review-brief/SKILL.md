@@ -35,7 +35,7 @@ code and spawns no agent. It takes one session's reading, about ten tool calls.
    4. **Entities:** the tables with their keys, cardinality and cascades; under them the shape a
       read returns, the nesting of the models.
    5. **Invariants:** a table: the rule, what holds it (a constraint, a model function, a guard
-      in a write), the test that proves it.
+      in a write), the test that proves it, or the type check where a type holds it.
    6. **Contracts:** before → after code for each signature, wire shape or queue message body a
    caller
       sees changed, at most three; the rest by name.

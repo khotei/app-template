@@ -1179,9 +1179,8 @@ The `research/` paths below are in `docs/tickets/2026-12-16-1949_rules-cleanup/`
   it (the design audit of 2026-11-19, not verified; the skill's front matter still sets
   `disable-model-invocation: true`) — moved from the roadmap in L6.1 — open, for
   `lab-team-harness`
-- `review-brief` cites the owner's private style file and Russian literals (the design audit of
-  2026-11-19, not verified; its step 4 still names `communication-style.md`) — moved from the
-  roadmap in L6.1 — open
+- `review-brief` gives Russian phrases literally in its steps 4 and 5, where it asks for the
+  owner's language — moved from the roadmap in L6.1 — open
 - The test-file layout the root `CLAUDE.md` states, a `describe` per method, against the code: 18
   test files outside `application/` hold their cases under one `describe` and 5 in chat's tests
   keep cases at file level, most over several methods (counted by `ddd-structure`, not recounted) —

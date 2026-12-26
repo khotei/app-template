@@ -73,12 +73,12 @@ paths:
   Each step is a `yield*`. A service is read by `yield*` at the top of the generator that uses it,
   before any other statement, an early return included, never by `use`, `useSync` or a combinator
   over the service. A failure is raised as `return yield* new OrderShippedError({ id })`.
-- **Applicability:** Effect 4. A function whose every step feeds only the next, and that takes
-  no service from the context, is one `pipe` of those steps instead (in an `Effect.fn`, its
-  further arguments), unless the pipe costs a cast, an annotation, or a lost error or
-  requirement type, or a step reads an argument beside the step before it.
-  Calling a method of a service its construction already took is no such read. A service handed
-  on whole, nothing done to it, is its key itself: `Layer.effect(BackupGateway, PaymentGateway)`.
+- **Applicability:** Effect 4. A function whose every step feeds only the next, and that takes no
+  service from the context, is one `pipe` of those steps instead (in an `Effect.fn`, its further
+  arguments), unless the pipe costs a cast, an annotation, or a lost error or requirement type, or,
+  outside a body that only builds its answer, a step reads an argument beside the step before it.
+  Calling a method of a service its construction already took is no such read. A service handed on
+  whole, nothing done to it, is its key itself: `Layer.effect(BackupGateway, PaymentGateway)`.
 - **Purpose:** the flow reads top to bottom, TypeScript knows the body stops at a raised failure,
   and a dependency shows where it is read.
 - **Tier:** form

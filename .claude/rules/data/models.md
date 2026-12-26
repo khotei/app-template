@@ -17,7 +17,7 @@ paths:
 - **Subject:** a stored record's model, and every shape the record takes: the row a read decodes,
   the row an insert or an update encodes, the body the API serves.
 - **Requirement:** one field list states every shape. Each field declares on itself:
-  - whether a write generates it (an id at insert, a time at insert or at each update);
+  - whether it is generated (an id or a time for a new record, a time at each update);
   - which writes may set it: a field the insert alone sets is left out of updates, whether or not
     anything updates it today;
   - whether the API may serve it;
@@ -64,7 +64,7 @@ paths:
 - **Requirement:** a stored record is a `Model.Class`, or, where its fields differ by its status or
   kind, a `Model.Union` of one `Model.Class` per case; a record no table holds is a `Schema.Class`,
   a value one JSON column holds a `Schema.Struct`; each field is declared by its kind's helper:
-  - an id the insert generates: `Model.UuidV7Insert(OrderId)`;
+  - an id generated for a new record: `Model.UuidV7Insert(OrderId)`;
   - the times: `Model.DateTimeInsertFromDate` (created), `Model.DateTimeUpdateFromDate` (updated);
   - a field the insert alone sets: `CustomerId.pipe(InsertOnly)`, by the one shared modifier the
     project's instructions name, `InsertOnly = Model.FieldExcept(['update', 'jsonUpdate'])`, never

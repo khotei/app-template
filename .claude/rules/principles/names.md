@@ -69,14 +69,14 @@ paths:
   - **Pure:** `build` makes a domain value from others and stores nothing (a total, a label, a new
     record from its fields, its generated id and times among them). In a group of the domain's pure
     rules that makes a model (a factory, or a group that runs the checks of an act and calls one for
-    the new record it answers) it is `build<What>`, `<What>` the model or the variant made, or the
-    occasion where two functions make one variant (`buildFirstInvoice`, `buildCorrectedInvoice`);
-    elsewhere what follows `build` is free (`buildLabel`). `ensure` checks a condition, fails when
-    it does not hold and hands back nothing, its caller going on with the value it had (an order the
-    check hands back → the order the caller holds); `diff(wanted, stored)` returns what the wanted
-    values add and what they change; `is`/`has` is a predicate, which may narrow the value to the
-    variants it names; `get<Field>` reads one field off a value it is given, a default for its
-    absence included.
+    the new record it answers) it is `build<What>`, `<What>` the model or the variant made, or, for
+    a further function of the group that makes the same variant, its occasion (`buildDraftInvoice`,
+    then `buildCorrectedInvoice`, both a draft); elsewhere what follows `build` is free
+    (`buildLabel`). `ensure` checks a condition, fails when it does not hold and hands back nothing,
+    its caller going on with the value it had (an order the check hands back → the order the caller
+    holds); `diff(wanted, stored)` returns what the wanted values add and what they change;
+    `is`/`has` is a predicate, which may narrow the value to the variants it names; `get<Field>`
+    reads one field off a value it is given, a default for its absence included.
   - **Impure fresh value:** `generate`.
   - **Reads of the system's own stored records:**
     - `get…` reads one named thing (`getOne`, a child, a stored payload, a value derived in one

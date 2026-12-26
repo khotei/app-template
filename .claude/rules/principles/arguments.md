@@ -53,5 +53,5 @@ paths:
   its fields. A filter keyed by the record it reads says which record answers a not-found. The
   model's file says what the concept is, not how a unit is called.
 - **Tier:** strict: a filter's record key, or over every user's records its bound, and the user on
-  a type only that user's calls take are required; a caller passes a literal, never a whole
-  record; form: the derivation, the type names, the declaring file.
+  a type only that user's calls take are required; a caller passes a filter as a literal, never as
+  a whole record; form: the derivation, the type names, the declaring file.
