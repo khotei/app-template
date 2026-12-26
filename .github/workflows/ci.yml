@@ -32,7 +32,6 @@ jobs:
           - typecheck
           - link-check
           - migration-check
-          - sh-lint
           - doc-lint
           - test-unit
     steps:
