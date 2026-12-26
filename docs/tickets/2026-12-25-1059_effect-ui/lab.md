@@ -366,7 +366,7 @@ L7, L12 and L13 are in each size, the other seven in medium and full.
 | L5 | Holes: a part with slots · visible: the same test command on `l05-slots`, and `/l05-slots`: a click in the slot changes the caller | minimal | learn | built, waits for the owner |
 | L6 | Behaviour without markup · visible: the same test command on `l06-headless`, and `/l06-headless`: a pick from the menu, focus back | minimal | learn | built, waits for the owner |
 | L7 | Several parts, one unit · visible: the same test command on `l07-compound`, and `/l07-compound`: the second section closes the first | minimal | learn | built, waits for the owner |
-| L8 | A part that adapts to its place · visible: the same on `l08-context`: one button, full alone and short in a toolbar | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
+| L8 | A part that adapts to its place · visible: the same on `l08-context`: one button, full alone and short in a toolbar | minimal | learn | built, waits for the owner |
 | L9 | The kit, styled once · visible: the same on `l09-kit`: a delete confirmed; the styles on the workbench | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
 | L10 | A big component, split · visible: the same on `l10-big-component`: a draft that survives a tab switch | minimal | learn | built, waits for the owner |
 | L11 | Elements it does not draw · visible: the same on `l11-mounts`: "Width …" follows a resize; the cleanup runs | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
@@ -3236,8 +3236,42 @@ Questions: none of its own.
 ### Notes
 
 - `[N:ai]` The plan's review, Rules and Design, before the owner reads it. Applied by the `shaper` in this Shape and its draft: "compact" was said twice, by a prop and by a class (`one-source-per-fact`); the bend of `.claude/CLAUDE.md` quoted no words of the owner and no search; a pin's test missed two wrong versions, and now compares the whole Model both ways; the button's "off" had no test of its own; `drawInGroups` took two parameters of one type; `Pressed…` became `Clicked` and `Toggled…`; the page ranked nothing; STEP 3 said a part reads its group "by where it was written", false for a button made in a `const` first; a 🧪 said that only the browser's reload helps, and the undo does; the order of `reads` and `shares` was unexplained against the guide; the Model of a component with no memory now has L7's form. Declined: a test for the slot trap, and a pin and an unpin in one case.
+- `[N:ai]` Built as `L8.2` (an `implementer`, `opus medium`) from the `shaper`'s draft, byte for
+  byte, and corrected as `L8.3` on its Intent, Rules and Hunt passes: 5 findings fixed, none
+  declined. One run of the workflow `effect-ui-build-lesson`: 5 agents, 693,893 tokens, 950
+  seconds. Where the lesson now differs from the Shape above:
+  - Tests: 16, not fifteen, five of the group. "turns a button off from two groups up" is a table
+    of two inner groups, `{ isCompact: true }` and `{ isDisabled: false }`: an inner group that
+    says `isDisabled: false` stays off too, and a sentence at `value` says why it is `||`.
+  - "says all and works where no group stands above it" also checks that `data-compact` is absent.
+  - STEP 2: `<fieldset disabled>` reaches every control inside it but those in its first
+    `<legend>` (seen by the fix pass in Chrome; the installed `ui/kit/Fieldset.ts` says the same).
+  - STEP 4's devtools paragraph opens `ClickedButton`, the second row, not "the first".
+  - The closing comment says that the exercise's two edits of the page fail "shortens the
+    message's button, and not the chat's", and asks to undo them.
+- `[D:ai]` The folder is `l08-context`, and the project keeps "context" for what a reply sends the
+  language model (Rules, `.claude/CLAUDE.md`); here it means React's context. (a) Rename to
+  `l08-place`: the folder, the alias, the lines in `main.ts` and `styles.css`, the imports and
+  this file's rows; the word a React developer searches for is then only in the comments. (b)
+  Keep it: a search for "context" finds two concepts. The build takes b: the name is Fit's, and
+  the comments say "React's context".
+- `[N:ai]` The budget: 516 lines against 560.
+- `[N:ai]` Seen by the session: `make check` in the lab's tree at `L8.4`, exit 0, 633 unit tests
+  in 96 files and 127 e2e; `bun --bun vitest run --project unit apps/ui-learning/l08-context`, 16
+  passed. The page was seen by the agents in headless Chrome, not by the session; Safari, Firefox
+  and a screen reader were not run.
 
 ### Output
+
+Proposed, for the owner's word:
+
+- `apps/ui-learning/l08-context/`: `chat-actions.ts`, a button that is full alone and short in a
+  compact group, and off under a group that is off, read as STEP 1 to 4, its CSS, 16 tests and
+  its workbench cases.
+- The answer: a group `shares` what its place means, a part `reads` it with `optional: true` and
+  works without a group; a nested group reads the one above it and decides what it passes on.
+- Run it: `bun --bun vitest run --project unit apps/ui-learning/l08-context` (16 passed), and
+  `make ui-learning-dev`, then `/l08-context` and `/__workbench/`.
 
 ## L9 — The kit, styled once
 
