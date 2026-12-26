@@ -375,7 +375,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: 2026-12-26, the owner present (parts 397 to 483). The lab's branch
+Resume: 2026-12-26, the owner present (parts 397 to 484). The lab's branch
 `refactor/chat-domain-unions` holds every step built so far, L17 the last (#187); draft
 PR #173 into `main`, not to be merged until he says so (its checks after #187: 9 success,
 1 skipped); the worktree `chat-domain-unions-base` still holds `L8.11`'s tree. The lab's
@@ -13867,6 +13867,17 @@ make check                            # green on the clean tree
   "We should test application code and not "miscs" like", a test of such a file
   being over-engineering to him; which of the lab's tests it removes waits for the
   review he asked for and for his word on its list.
+- [D] 2026-12-26, part 484, "Yes, delete it", said of the tests like the two the
+  session named (`describe('Makefile')` in
+  `scripts/__tests__/worktree/worktree-setup.test.ts`,
+  `describe('.misc/claude/postgres-mcp.sh')` in
+  `runtime/__tests__/common/app-env.test.ts`) and of the list an agent draws. Read
+  as: each test block whose subject is a file that is no code (the Makefile, an env
+  template, a shell script, a workflow, a config) is removed once the list names it;
+  a block over code of the tools (`scripts/`, `runtime/`, `.misc/`) is no such file
+  and is put to him by the list. The session's four withdrawn proposals (the tests of
+  `.env.example`, of CI's matrix and of the zones' paths, and actionlint) stand
+  unbuilt, he having raised no objection.
 
 ## Later
 

@@ -4877,3 +4877,13 @@ explanation or names one of its decisions:
 > 4. same??
 > 8 same??
 > --
+
+## Part 484 — the owner: "Yes, delete it", of the tests of what is no application code (verbatim)
+
+Sent on 2026-12-26 at about 08:36 (the machine's clock), after the session's view that decisions 1,
+4 and 8 are tests of one kind and its note that an agent lists every such test. The first block is
+the paragraph of that answer he quotes:
+
+> Похожие тесты, написанные раньше, я уже видел: например, блоки describe('Makefile') в scripts/__tests__/worktree/worktree-setup.test.ts и describe('.misc/claude/postgres-mcp.sh') в runtime/__tests__/common/app-env.test.ts. Агент составляет полный список: кто какой блок добавил и что сломается молча, если его убрать. Удалять буду только по Вашему слову на этот список.
+>
+> Yes, delete it
