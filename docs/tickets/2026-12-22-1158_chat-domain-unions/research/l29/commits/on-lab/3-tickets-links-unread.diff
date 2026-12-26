@@ -1,0 +1,46 @@
+diff --git a/Makefile b/Makefile
+index c6a162bd..4d600423 100644
+--- a/Makefile
++++ b/Makefile
+@@ -131,20 +131,16 @@ SHELLCHECK_IMAGE = koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6fee
+ LYCHEE_IMAGE = lycheeverse/lychee:0.24.2@sha256:eaff3e0a13603c9a701accfcc84f44158bb77bf36ecfa4622b626056c3463892
+ 
+ # git lists the files of a gate: a glob walks node_modules/ and .claude/worktrees/ before any exclude
+-# applies. .github/ stays out of the Markdown, as the PR template's links are placeholders.
++# applies. Of the Markdown .github/ stays out, as the PR template's links are placeholders, and so
++# does docs/tickets/, as a record keeps its links as they were written.
+ SHELL_FILES = $(shell git ls-files -co --exclude-standard '*.sh' '.husky/*' ':!:repos/' ':!:docs/tickets/')
+ DOC_FILES = $(shell git ls-files -co --exclude-standard '*.md' ':!:.github/' ':!:repos/' ':!:docs/tickets/')
+ 
+-LYCHEE = docker run --rm -v "$(CURDIR):/input:ro" -w /input $(LYCHEE_IMAGE) --offline --no-progress
+-
+-# A ticket is a record, and its links to a heading that has since gone stay as they were written, so
+-# its anchors go unread.
+ # markdownlint's scope and rules are .misc/lint/markdownlint-cli2.mjs; a reworded limits line stops
+ # it with 2.
+-docs: ## Lint the Markdown outside docs/tickets/, then check its links and, in docs/tickets/, its links to files (Docker running)
++docs: ## Lint the Markdown outside docs/tickets/, then check its links down to their headings (Docker running)
+ 	bunx markdownlint-cli2 --config .misc/lint/markdownlint-cli2.mjs
+-	@$(LYCHEE) --include-fragments $(DOC_FILES)
+-	$(LYCHEE) 'docs/tickets/**/*.md'
++	@docker run --rm -v "$(CURDIR):/input:ro" -w /input $(LYCHEE_IMAGE) --offline --no-progress --include-fragments $(DOC_FILES)
+ 
+ # /lab passes the parent of the step's first round as BASE and hands the list to the Rules
+ # reviewer.
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index 9861f566..ee773165 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -45,9 +45,9 @@ template's code. `make docs` hands `markdownlint-cli2` its config with `--config
+ markdownlint, which looks for a config by name, does not apply the repo's rules.
+ `make lint` reads the code, then hands ShellCheck the `*.sh` outside `repos/` and `docs/tickets/` and
+ the git hooks of `.husky/`.
+-`make docs` also reads every Markdown file outside `repos/` and `.github/`, the folders' `CLAUDE.md`
+-among them: each relative link names a file that exists and, outside `docs/tickets/`, its `#anchor`
+-a heading of it. A ticket keeps its links as they were written, so its anchors are not checked.
++`make docs` then checks the links of the Markdown outside `repos/`, `.github/` and `docs/tickets/`:
++each relative link names a file that exists and its `#anchor` a heading of it. A ticket keeps its
++links as they were written, so none of them is checked.
+ Markdown is markdownlint's alone: `bun fmt` ignores `**/*.md`.
+ 
+ One unit file, or the tests whose name matches, through vitest itself (`vitest` without `run`

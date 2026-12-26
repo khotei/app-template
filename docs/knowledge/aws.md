@@ -299,8 +299,8 @@ module's `queues/<module>.events.ts` holds its events, and its `queues/<module>.
 queues; `apps/queues/<module>/` holds their handlers, and `AppQueues` (`apps/queues/app.queues.ts`)
 hands each queue its handler, which the workers alone run (`WorkersApp.pollQueues`,
 `runtime/apps/workers.app.ts`): TS2307 refuses another app in the api but the contracts, and in
-`runtime` a subpath of the workers their `exports` lack, while review refuses their `/testing`
-there; the stack's static graph loads the handlers through
+`runtime` a subpath of the workers their `exports` lack, while `import/no-restricted-paths`
+refuses their `/testing` there; the stack's static graph loads the handlers through
 `@app-template/queues`. tsc refuses a send of a message of another queue, a send with no host's
 service, two queues of one name in the list, a queue not in the list (`notInTheList`), handled twice
 (`handledTwice`) or left unhandled at a poll or a Lambda (`noHandlerFor`), a record of URLs missing

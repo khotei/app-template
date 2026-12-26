@@ -611,7 +611,7 @@ version.
 - **Project references.** The root `tsconfig.json` holds the root folder's own files
   (`vitest.config.ts`) and references every other project, one per workspace. Each is a `composite`
   project that references what it imports; inside `kernel/`, `packages/` and `application/` one
-  project holds every part, and review tells the parts apart
+  project holds every part, and `bun lint`'s zones and review tell the parts apart
   ([Boundary guards](architecture.md#boundary-guards)).
 - **The Effect compiler's `tsc -b` is the only typecheck gate,** started by its own path
   (`effect-tsgo get-exe-path`), so it holds on an install whose `prepare` did not patch `tsc`.
@@ -775,7 +775,7 @@ own repository.
 |---|---|---|
 | `TS2307: Cannot find module '@app-template/<name>'` from `make typecheck`, or `Cannot find module` at runtime | the workspace is not declared in this workspace's `package.json`: a missing declaration, or an import the rings refuse (a module in the kernel, the kernel in a package, one app in another) | if [architecture.md › Dependency rules](architecture.md#dependency-rules) allows it, add `"@app-template/<name>": "workspace:*"` and a `tsconfig.json` reference, then `bun install`; else move the code down a ring |
 | `TS6059 … is not under 'rootDir'` and `TS6307 … is not listed within the file list of project` | a relative path reaches into another workspace that is not referenced | import it as `@app-template/<name>/…`; relative paths are banned anyway |
-| `bun lint` `import/no-restricted-paths`: `Unexpected path "<specifier>" imported in restricted zone. the web ships to the browser: …` | a file of `apps/web` imports a `packages` folder other than `packages/ui` | import only `packages/ui` in the web, its index alone in the page; a folder the web must import joins the zone's `except`, as [apps/CLAUDE.md](../../apps/CLAUDE.md) says |
+| `bun lint` `import/no-restricted-paths`: `Unexpected path "<specifier>" imported in restricted zone. <what the folder may import>` | a file imports a part its folder may not take | what the message says, by [architecture.md › Dependency rules](architecture.md#dependency-rules); a `packages` folder the web must import joins its zone's `except`, as [apps/CLAUDE.md](../../apps/CLAUDE.md) says |
 | `bun lint` `@typescript-eslint/no-restricted-imports`: `'<path>' import is restricted from being used by a pattern. … never a relative path`, or `no-restricted-syntax`: `import by the part's alias, #<part>/…, never a relative path` | a `./` or `../` path inside a workspace, in an import, an `import()`, a type's `import('…')` or `vi.mock` | use `#<part>/<path>` |
 | `bun lint` `import/no-cycle`: `Dependency cycle detected.` | two files import each other, typically two aggregates' models through their ids | import the other aggregate's id from its `<aggregate>.util.ts`, never its model |
 | `bun lint` `@typescript-eslint/restrict-template-expressions`: `Invalid type "Redacted<string>" of template literal expression.` | an Effect `Redacted` sits in a template, which would print `<redacted>` | `Redacted.value(x)` where the value is meant, `String(x)` where `<redacted>` is |

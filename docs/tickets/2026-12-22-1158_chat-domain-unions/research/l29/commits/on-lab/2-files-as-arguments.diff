@@ -1,0 +1,149 @@
+diff --git a/.husky/pre-commit b/.husky/pre-commit
+index d1d3c1b5..bee5b2d9 100644
+--- a/.husky/pre-commit
++++ b/.husky/pre-commit
+@@ -1,4 +1,4 @@
+-# shellcheck shell=sh
++#!/bin/sh
+ bun lint --staged
+ bun fmt --staged --check
+ make typecheck
+diff --git a/.husky/pre-push b/.husky/pre-push
+index b721a02a..eb052596 100644
+--- a/.husky/pre-push
++++ b/.husky/pre-push
+@@ -1,2 +1,2 @@
+-# shellcheck shell=sh
++#!/bin/sh
+ make test
+diff --git a/.misc/lint/shellcheckrc b/.misc/lint/shellcheckrc
+deleted file mode 100644
+index e6389627..00000000
+--- a/.misc/lint/shellcheckrc
++++ /dev/null
+@@ -1,12 +0,0 @@
+-# The shell lint (in `make lint`), handed to ShellCheck with --rcfile, so an editor's ShellCheck,
+-# which looks for .shellcheckrc by name, does not apply it.
+-
+-# Every optional check, the masked return of a command substitution (SC2312) among them: a
+-# `cd "$(git …)"` whose git fails still runs the cd.
+-enable=all
+-
+-# Braces around every variable: the scripts brace only where a name runs into the next character.
+-disable=SC2250
+-
+-# A default case in every case: the scripts' cases list refusals, and a value matching none is valid.
+-disable=SC2249
+diff --git a/Makefile b/Makefile
+index 45cd84ea..c6a162bd 100644
+--- a/Makefile
++++ b/Makefile
+@@ -1,9 +1,5 @@
+ # Human interface for the monorepo. Recipes stay GNU Make 3.81 compatible (the macOS default).
+ 
+-# A pipe fails when any command in it does: a gate whose list of files failed has checked nothing.
+-# The option sits in SHELL, as Make 3.81 reads no .SHELLFLAGS.
+-SHELL = /bin/bash -o pipefail
+-
+ .DEFAULT_GOAL := help
+ 
+ .PHONY: help setup reset worktree worktree-remove app-start app-deploy api-dev workers-dev llm-prices \
+@@ -75,16 +71,13 @@ migration: ## Generate a migration from the entities, with no database: NAME=<na
+ 	@test -n "$(NAME)" || { echo 'usage: make migration NAME=<name>'; exit 1; }
+ 	bunx drizzle-kit generate --config $(DRIZZLE_CONFIG) --name $(NAME)
+ 
+-# drizzle-kit's dry run: the JSON status decides, the text run shows the SQL, its stdin closed so a
+-# rename is reported, not asked. Soft here, strict in CI: docs/knowledge/database.md › Migrations.
+-# Not grep -q, which closes the pipe at its match: a writer cut short fails the pipe (141).
++# The first line shows the missing SQL, its stdin closed so a rename is reported, not asked; the
++# second decides, as drizzle-kit exits 0 on a change. Soft here, strict in CI:
++# docs/knowledge/database.md › Migrations.
+ migration-check: ## Fail when an entity changed without a migration
+-	@bunx drizzle-kit generate --config $(DRIZZLE_CONFIG) --explain --output json 2>/dev/null | grep '"status":"no_changes"' >/dev/null || { \
+-		bunx drizzle-kit generate --config $(DRIZZLE_CONFIG) --explain </dev/null; \
+-		echo; echo 'The entities differ from kernel/data/migrations (above). Regenerate the one init:'; \
+-		echo 'delete that folder and run make migration NAME=init (docs/knowledge/database.md › Migrations).'; \
+-		exit 1; \
+-	}
++	-bunx drizzle-kit generate --config $(DRIZZLE_CONFIG) --explain </dev/null
++	@bunx drizzle-kit generate --config $(DRIZZLE_CONFIG) --explain --output json </dev/null | grep -q '"status":"no_changes"' || \
++		{ echo 'Regenerate the one init: delete kernel/data/migrations, run make migration NAME=init, never --hints'; exit 1; }
+ 
+ # The web's client, as @effect/openapi-generator's installed command writes it from the API
+ # contract's snapshot; --no-install stops bunx from fetching a registry package of that name instead.
+@@ -94,9 +87,8 @@ api-snapshot: ## Rewrite the API contract's OpenAPI snapshot from its code, then
+ 	bun --bun vitest run --project unit apps/rest-api/__tests__/openapi.test.ts -u
+ 	$(API_CLIENT) > shared/api.generated.ts
+ 
+-api-client-check: ## Fail when the web's client differs from what the API contract's snapshot generates
+-	@$(API_CLIENT) | cmp -s - shared/api.generated.ts || \
+-		{ echo 'The web client is stale: run make api-snapshot and commit it' >&2; exit 1; }
++api-client-check: ## Fail when the web's client differs from what the API contract's snapshot generates: run make api-snapshot
++	$(API_CLIENT) | diff shared/api.generated.ts -
+ 
+ # The scripts' CLI (scripts/CLAUDE.md), run at the root, where it reads the tree's .env.
+ SCRIPTS = bun scripts/main.ts
+@@ -138,18 +130,21 @@ check: api-client-check typecheck migration-check lint docs test ## Run every ga
+ SHELLCHECK_IMAGE = koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d
+ LYCHEE_IMAGE = lycheeverse/lychee:0.24.2@sha256:eaff3e0a13603c9a701accfcc84f44158bb77bf36ecfa4622b626056c3463892
+ 
++# git lists the files of a gate: a glob walks node_modules/ and .claude/worktrees/ before any exclude
++# applies. .github/ stays out of the Markdown, as the PR template's links are placeholders.
++SHELL_FILES = $(shell git ls-files -co --exclude-standard '*.sh' '.husky/*' ':!:repos/' ':!:docs/tickets/')
++DOC_FILES = $(shell git ls-files -co --exclude-standard '*.md' ':!:.github/' ':!:repos/' ':!:docs/tickets/')
++
+ LYCHEE = docker run --rm -v "$(CURDIR):/input:ro" -w /input $(LYCHEE_IMAGE) --offline --no-progress
+ 
+-# git lists the files, as a glob walks node_modules/ and .claude/worktrees/ before any exclude
+-# applies. .github/ stays out: the PR template's links are placeholders. A ticket is a record, and
+-# its links to a heading that has since gone stay as they were written, so its anchors go unread.
++# A ticket is a record, and its links to a heading that has since gone stay as they were written, so
++# its anchors go unread.
+ # markdownlint's scope and rules are .misc/lint/markdownlint-cli2.mjs; a reworded limits line stops
+ # it with 2.
+ docs: ## Lint the Markdown outside docs/tickets/, then check its links and, in docs/tickets/, its links to files (Docker running)
+-	@bunx markdownlint-cli2 --config .misc/lint/markdownlint-cli2.mjs
+-	@git ls-files -z -co --exclude-standard -- '*.md' ':!:.github/' ':!:repos/' ':!:docs/tickets/' | \
+-		xargs -0 $(LYCHEE) --include-fragments
+-	@$(LYCHEE) 'docs/tickets/**/*.md'
++	bunx markdownlint-cli2 --config .misc/lint/markdownlint-cli2.mjs
++	@$(LYCHEE) --include-fragments $(DOC_FILES)
++	$(LYCHEE) 'docs/tickets/**/*.md'
+ 
+ # /lab passes the parent of the step's first round as BASE and hands the list to the Rules
+ # reviewer.
+@@ -159,9 +154,9 @@ review-rules: ## List the rules that bind the diff from BASE (default HEAD), or
+ 	@bun .misc/lint/rule-filters.mjs $(if $(PATHS),--paths $(PATHS),'$(BASE)')
+ 
+ lint: ## Lint the code, check its format, then lint the shell scripts and the git hooks (Docker running)
+-	@bun lint $(if $(GITHUB_ACTIONS),-f github); status=$$?; bun fmt --check && exit $$status
+-	@git ls-files -z -co --exclude-standard -- '*.sh' '.husky/*' ':!:repos/' ':!:docs/tickets/' | xargs -0 \
+-		docker run --rm -v "$(CURDIR):/mnt" -w /mnt $(SHELLCHECK_IMAGE) --rcfile .misc/lint/shellcheckrc
++	bun lint $(if $(GITHUB_ACTIONS),-f github)
++	bun fmt --check
++	docker run --rm -v "$(CURDIR):/mnt" -w /mnt $(SHELLCHECK_IMAGE) $(SHELL_FILES)
+ 
+ # A finding of these rules has more than one fix, and the one suggested changes what the code does:
+ # make lint reports it and a person chooses. `x == undefined` made `===` no longer matches null,
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index 5956d262..9861f566 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -40,12 +40,11 @@ may change it (`signal.aborted`), a browser API a page may lack, JSON cast to a
+ `prefer-nullish-coalescing` also refuses a logical OR of booleans that may be absent,
+ `message.failed || force`, where `??` would change the answer, as `false ?? true` is `false`: it is
+ written `message.failed === true || force`.
+-`.misc/lint/` keeps markdownlint's and ShellCheck's configs and the rule filter, for what serves
+-the repo and not the template's code. `make docs` hands `markdownlint-cli2` its config with
+-`--config`, so an editor's markdownlint, which looks for a config by name, does not apply the
+-repo's rules; `make lint` hands ShellCheck its config with `--rcfile` for the same reason.
+-It reads the `*.sh` outside `repos/` and `docs/tickets/`, and the git hooks of `.husky/`, each hook
+-naming its shell by a `# shellcheck shell=sh` line, as Husky runs it by `sh` and it has no shebang.
++`.misc/lint/` keeps markdownlint's config and the rule filter, for what serves the repo and not the
++template's code. `make docs` hands `markdownlint-cli2` its config with `--config`, so an editor's
++markdownlint, which looks for a config by name, does not apply the repo's rules.
++`make lint` reads the code, then hands ShellCheck the `*.sh` outside `repos/` and `docs/tickets/` and
++the git hooks of `.husky/`.
+ `make docs` also reads every Markdown file outside `repos/` and `.github/`, the folders' `CLAUDE.md`
+ among them: each relative link names a file that exists and, outside `docs/tickets/`, its `#anchor`
+ a heading of it. A ticket keeps its links as they were written, so its anchors are not checked.

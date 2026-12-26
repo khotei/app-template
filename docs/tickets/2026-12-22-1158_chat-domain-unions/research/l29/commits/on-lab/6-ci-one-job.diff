@@ -1,0 +1,125 @@
+diff --git a/.claude/CLAUDE.md b/.claude/CLAUDE.md
+index a22d784a..8416d3e0 100644
+--- a/.claude/CLAUDE.md
++++ b/.claude/CLAUDE.md
+@@ -30,8 +30,7 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
+ - Everything runs through `make <target>` (`make help`) from the one root `Makefile`, on the tree
+   it runs in: that tree's `.env`, stage and ports. A new worktree runs `make worktree NAME=<name>`
+   in it first, which installs it and writes them.
+-- `make check` runs every gate; CI runs each but the e2e as a job of the matrix in
+-  `.github/workflows/ci.yml`, which lists them by hand.
++- `make check` runs every gate; CI runs the same command.
+ - Tests: `make test-unit` (no Docker); one unit file by
+   `bun --bun vitest run --project unit <path> -t <name>`, as `bun test` skips vitest's projects.
+   `make test-e2e` (Docker running) is the one e2e run, one per tree at a time, on the tree's stage.
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 58269277..fede6043 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -16,47 +16,10 @@ permissions:
+ 
+ # Each action by its commit, its version beside it, as a tag can be moved to other code.
+ jobs:
+-  # Every gate of make check but the e2e, each a job of its own, so a red gate waits for no other.
+-  # The list is the check target's in the Makefile, test split into test-unit and the e2e job. A
+-  # fresh checkout makes the migration gate strict: docs/knowledge/database.md › Migrations.
+-  gate:
+-    name: make ${{ matrix.gate }}
+-    runs-on: ubuntu-latest
+-    timeout-minutes: 15
+-    strategy:
+-      fail-fast: false
+-      matrix:
+-        gate:
+-          - api-client-check
+-          - typecheck
+-          - migration-check
+-          - lint
+-          - docs
+-          - test-unit
+-    steps:
+-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+-
+-      # The packageManager field in package.json.
+-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+-        with:
+-          bun-version-file: package.json
+-
+-      - name: Cache Bun install
+-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+-        with:
+-          path: ~/.bun/install/cache
+-          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+-          restore-keys: ${{ runner.os }}-bun-
+-
+-      # --frozen-lockfile fails CI if bun.lock is out of date.
+-      - name: Install
+-        run: bun install --frozen-lockfile
+-
+-      - name: Check
+-        run: make ${{ matrix.gate }}
+-
+-  e2e:
+-    name: make test-e2e
++  # Every gate, by the one command that runs them all; -k goes on past a red one, so one run reports
++  # each. A fresh checkout makes the migration gate strict: docs/knowledge/database.md › Migrations.
++  check:
++    name: make check
+     runs-on: ubuntu-latest
+     timeout-minutes: 30
+     steps:
+@@ -74,6 +37,7 @@ jobs:
+             echo "pulled in $(( $(date +%s) - start )) s" > "$RUNNER_TEMP/pull.done"
+           ) > "$RUNNER_TEMP/pull.log" 2>&1 &
+ 
++      # The packageManager field in package.json.
+       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+         with:
+           bun-version-file: package.json
+@@ -85,6 +49,7 @@ jobs:
+           key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+           restore-keys: ${{ runner.os }}-bun-
+ 
++      # --frozen-lockfile fails CI if bun.lock is out of date.
+       - name: Install
+         run: bun install --frozen-lockfile
+ 
+@@ -94,5 +59,5 @@ jobs:
+           cat "$RUNNER_TEMP/pull.log" "$RUNNER_TEMP/pull.done"
+ 
+       # The runner has no .env, where a tree's stage lives, so the job names its own.
+-      - name: Test
+-        run: make test-e2e STAGE=app-template_ci
++      - name: Check
++        run: make -k check STAGE=app-template_ci
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index 5aec133e..05cc52d3 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -757,13 +757,11 @@ Never skip a hook with `--no-verify`. CI runs the same checks, so a skipped hook
+ 
+ CI (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `main`:
+ 
+-each gate of `make check` is a job of its own, run in parallel, so one CI run reports every red
+-gate and none waits behind another: `make test-e2e` in one, the rest by a matrix that lists
+-`check`'s gates (`test-unit` for `test`), each after
+-`bun install --frozen-lockfile` on the Bun that `packageManager` pins. A new gate in `check` needs
+-its line in that matrix. The e2e job pulls floci's image and `postgres:18-alpine` in the
++one job runs `make -k check`, after `bun install --frozen-lockfile` on the Bun that `packageManager`
++pins. `-k` goes on past a red gate, so one run reports every red gate, and a new gate in `check`
++runs there with no line of its own. The job pulls floci's image and `postgres:18-alpine` in the
+ background from its first steps, while Bun installs, and logs how long the pull took. The
+-workflow's token only reads the repository, each job stops at its `timeout-minutes`, and each action
++workflow's token only reads the repository, the job stops at its `timeout-minutes`, and each action
+ is named by its commit with its version beside it: a new version is both, read from the action's
+ own repository.
+ 
+@@ -777,7 +775,7 @@ own repository.
+ | `bun lint` `@typescript-eslint/no-restricted-imports`: `'<path>' import is restricted from being used by a pattern. … never a relative path`, or `no-restricted-syntax`: `import by the part's alias, #<part>/…, never a relative path` | a `./` or `../` path inside a workspace, in an import, an `import()`, a type's `import('…')` or `vi.mock` | use `#<part>/<path>` |
+ | `bun lint` `import/no-cycle`: `Dependency cycle detected.` | two files import each other, typically two aggregates' models through their ids | import the other aggregate's id from its `<aggregate>.util.ts`, never its model |
+ | `bun lint` `@typescript-eslint/restrict-template-expressions`: `Invalid type "Redacted<string>" of template literal expression.` | an Effect `Redacted` sits in a template, which would print `<redacted>` | `Redacted.value(x)` where the value is meant, `String(x)` where `<redacted>` is |
+-| CI's `lint` job is red but shows only `::warning` annotations | `maxWarnings = 0` in `bunfig.toml` fails warnings too | fix each finding as an error |
++| CI is red at `lint` but shows only `::warning` annotations | `maxWarnings = 0` in `bunfig.toml` fails warnings too | fix each finding as an error |
+ | `bun fmt --check`: `<n> files need formatting. Run bun fmt to fix them.` | a file's format differs from `bun fmt`'s, its import groups out of order or without blank lines between them included | `make fmt` |
+ | a commit is rejected after `bun lint`, `bun fmt` or `tsc` output | the `pre-commit` hook failed | fix the reported error, `git add`, and commit again |
+ | a push is rejected after test output | the `pre-push` hook failed | fix the tests; never use `--no-verify` |

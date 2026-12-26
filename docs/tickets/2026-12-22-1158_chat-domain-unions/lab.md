@@ -370,15 +370,16 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L19 | The rules made able to carry the code the lab wrote: the gaps of the run on the rules of part 407 ([research/base/rules-carry-the-form.md](research/base/rules-carry-the-form.md), 126 standing then, none edited), each read again against the rules as L13 to L16 left them, then ended as an edit of a rule or a `CLAUDE.md` line put to the owner in groups, or dropped with its reason; on the owner's "ok" of part 470, right after the tests' step and before L18 · visible: `make doc-lint`, `make review-rules`, the list of gaps each with its end; then the replays, asked | right | build | merged into the lab's branch (#188); the five `[D:ai]` of its review answered (part 473) and built on the fix branch `refactor/chat-domain-unions-L19.29`, reviewed to `L19.34`, its fixes `L19.38` (part 478), merged into the lab's branch (#190); its close open |
 | L21 | The tests of usage, user, identity, the apps, the kernel and the packages brought to the levels L17 gave the chat ([research/l21/tests-audit.md](research/l21/tests-audit.md), 40 confirmed findings: 8 claims nothing proves, 4 cases that say more than they see, 22 repeats, 6 nits), on parts 474 to 476: tests, their support and docs alone, no production file · visible: `make check`, the case counts by level before and after | hard | build | opened at `L21.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L21-tests-levels`, `refactor/chat-domain-unions-L21`), its Shape written and checked; built (`L21.2`, `L21.4` to `L21.8`), reviewed to `L21.8`, its fixes `L21.10`, merged into the lab's branch (#191); its close open |
 | L22 | The gates repaired, the first group of the stricter gates ([research/lint-strict/research.md](research/lint-strict/research.md)), on parts 476 and 479: a recipe fails when its pipe does, each custom doc rule is on by its list, the root's config is type-checked, the git hooks are linted, links are checked to their heading, `.env.example` is held to the settings the code declares, CI's actions are pinned by commit; and the Applicability of `difference-ends-in-rule-or-code` for a gate the owner orders. No application code · visible: `make check`; `GIT_DIR=/nonexistent make sh-lint` exits 2 | hard | build | opened at `L22.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L22-gates`, `chore/chat-domain-unions-L22`), its Shape written and checked; built to `L22.8` (the rule's Applicability and six repairs), reviewed to `L22.8`, its fix `L22.10`, merged into the lab's branch (#192); the `.env.example` row with its `CLAUDE.md` line and three optional rows wait for the owner's word, to land as a fix of the step; its close open |
-| L23 | The import boundaries, the second group of the stricter gates, on parts 476 and 479: the import lines the `CLAUDE.md` files and two rules state become 31 zones of `import/no-restricted-paths` beside the web's one, each seen refusing a planted import; no application code · visible: `bun lint` exits 0 and refuses `@app-template/packages/db` in a file of the chat's `domain/` | hard | build | opened at `L23.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L23-zones`, `chore/chat-domain-unions-L23`), its Shape written and checked; three `CLAUDE.md` lines and two questions are the owner's before its code |
+| L23 | The import boundaries, the second group of the stricter gates, on parts 476 and 479: the import lines the `CLAUDE.md` files and two rules state become 31 zones of `import/no-restricted-paths` beside the web's one, each seen refusing a planted import; no application code · visible: `bun lint` exits 0 and refuses `@app-template/packages/db` in a file of the chat's `domain/` | hard | build | opened at `L23.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L23-zones`, `chore/chat-domain-unions-L23`), its Shape written and checked; the owner's answers in parts 482 and 485; built at `L23.2` to `L23.4` without the unit case on the zones' paths and the twelve more zones, reviewed, its fix `L23.6` |
 | L24 | The bug finders, the third group of the stricter gates, on parts 476 and 479: nine rules of `bun lint`, the compiler's `noImplicitReturns` and three Effect diagnostics, with the 14 places they change, and `make fmt` no longer applying four fixes that change what code does · visible: `make lint` refuses `o.size \|\| 20`; `make check` | hard | build | its Shape written and checked at `L24.1`, on L23's branch; the owner's yes to its three questions (part 482); built in a tree of its own (`.claude/worktrees/chat-domain-unions-L24-bugfinders`, `chore/chat-domain-unions-L24`) to `L24.9`, reviewed, its fix `L24.10`, merged into the lab's branch (#193, its checks 9 success and 1 skipped; the lab's PR #173 after it the same); one question of the review (an option of `prefer-nullish-coalescing`) is the owner's; its close open |
 | L25 | The Effect diagnostics, the fourth group of the stricter gates, on parts 476 and 479: 31 names of the Effect language service become errors of `make typecheck` (thirteen forms the Effect rules ask for, seven ways around Effect, the ambient date, id, `fetch` and environment refused in every folder but tests, raw JSON and a layer provided to one operation kept out of the modules, the kernel and the two contracts), one comment the only code change · visible: `make typecheck` refuses `Date.now()` in `kernel/config/`; `make check` | hard | build | its Shape written and checked at `L25.1`, on L23's branch; no branch of its own yet; three lines of `application/CLAUDE.md` and two questions are the owner's before its code |
 | L26 | The selectors, the fifth group of the stricter gates, on parts 476 and 479: seven selectors of `no-restricted-syntax`, `Math.min` and `Math.max`, and the Anthropic client outside `kernel/llm`, fifteen entries of `bunfig.toml`, five comments the only code change · visible: `make lint` refuses an `enum`; `make check` | hard | build | its Shape written and checked at `L26.1`, on L23's branch; no branch of its own yet; two questions are the owner's before its code |
-| L27 | The tests of files that are no code removed, on parts 483 and 484: twelve unit cases in five blocks, each of which held the text of a Makefile, a shell script or a package's `dev` script to the code ([research/l27/misc-tests.md](research/l27/misc-tests.md), its group A but the case on `openapi.json`) · visible: `make test-unit` passes 582 cases; `make check` | hard | build | built at `L27.2`, reviewed, its fix `L27.3`; the owner's "Yes, delete it" (part 484) is its word; the rule `one-source-per-fact`, which orders such a test, is his to change; its close open |
+| L27 | The tests of files that are no code removed, on parts 483 and 484: twelve unit cases in five blocks, each of which held the text of a Makefile, a shell script or a package's `dev` script to the code ([research/l27/misc-tests.md](research/l27/misc-tests.md), its group A but the case on `openapi.json`) · visible: `make test-unit` passes 582 cases; `make check` | hard | build | built at `L27.2`, reviewed, its fix `L27.3`, merged into the lab's branch (#194, its checks 9 success and 1 skipped; the lab's PR #173 after it the same); the owner's "Yes, delete it" (part 484) is its word; the line of `one-source-per-fact` that orders such a test he changes by part 485 (`L27.6`); its close open |
+| L29 | The gates made simple, on part 483: the eight gates of `make check` besides the e2e run become six named for what they check (`lint` with the shell scripts in it, `typecheck`, `docs` with the links in it, `api-client-check`, `migration-check`, `test-unit`), each one to three plain commands; the `pipefail` shell, `xargs`, ShellCheck's config file and the hooks' comments go, and CI runs `make check` as one job · visible: `make help` shows no `sh-lint`, `doc-lint` or `link-check`; `make check` | hard | build | its Shape written and checked at `L29.1`, on L23's branch; no branch of its own yet; eight decisions are the owner's before its code |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: 2026-12-26, the owner present (parts 397 to 484). The lab's branch
+Resume: 2026-12-26, the owner present (parts 397 to 485). The lab's branch
 `refactor/chat-domain-unions` holds every step built so far, L17 the last (#187); draft
 PR #173 into `main`, not to be merged until he says so (its checks after #187: 9 success,
 1 skipped); the worktree `chat-domain-unions-base` still holds `L8.11`'s tree. The lab's
@@ -10015,6 +10016,54 @@ today), and the PR's CI is green on the pinned actions.
   asks what the step is and what the unit case of question 1 is for. Decisions 2 and
   3 (`apps/CLAUDE.md:9-11`, `scripts/CLAUDE.md:20`) and question 2 (twelve more
   zones) he does not name, so they are asked again and nothing of L23 is built.
+- [N:ai] Part 485, "ok" to "Строю 31 зону?": the 31 zones are built with Decisions
+  2 and 3, without the unit case of question 1 (`L23.5.diff` stays a drawing: a test
+  of a config is over-engineering to him, part 483) and without the twelve zones of
+  question 2 (`L23.6.diff`), which the session advised against for his course to
+  simple gates. Before his answer he was told what Biome held until PR #152
+  ([research/l23/biome.md](research/l23/biome.md)) and that the zones reverse his
+  decision of 2026-12-15, "rules should leave in rules, not biome about
+  achitecture".
+- [N:ai] Built whole by one `implementer` (`opus high`, 219,453 tokens) in this
+  tree, on `L0.20`: `L23.2`, `L23.3`, `L23.4`, nine files, 78 lines added and 35
+  removed, no application code. The zones, their messages and the three `CLAUDE.md`
+  hunks are as drawn; the comment of the zones stands above the rule after L24's
+  lines. Written otherwise than drawn, each in its commit's message: in
+  `architecture.md` the sentence on an undeclared library (L24 showed the root's
+  dev dependencies resolve), the rows of `domain/` and `domain/index.ts` (review
+  alone holds `use-cases`), the rows of the rest of the kernel and of the API
+  contract (what stays with review); in `tooling.md`, "`bun lint`'s zones and
+  review". Its probes, planted together and read by `bun lint --all` (piped, the
+  linter cuts a long list): 90 forbidden imports refused at `L23.4`, each by its own
+  zone, 1 of 86 at the base; 53 allowed imports passing at every commit; a zone whose
+  `target` names no folder prints nothing and exits 0. `make check` there by the
+  main session: exit 0, 582 unit cases, 144 e2e cases. Its review runs.
+- [N:ai] A fact of the Shape's Decision 2 is wrong: no file of `apps/e2e` imports
+  `kernel/data`; only `apps/workers/__tests__/testing/workers.test-layer.ts` does.
+  The line of `apps/CLAUDE.md` stays true as a permission, and `L23.3`'s message
+  gives the fact.
+- [N:ai] Review of `L23.2` to `L23.4`: Intent and Rules (`opus medium`), Hunt
+  (`opus high`) and two second readers (`opus medium`), 712,732 tokens: 17 findings,
+  15 confirmed (nine defects), 2 refuted; no zone refuses an import the instructions
+  allow, in a plain folder or under `.claude/worktrees/`
+  ([research/l23/build-review.md](research/l23/build-review.md)). Decided, built as
+  `L23.6 (REVIEW)` (the implementer's fix round ends at 251,777 tokens):
+  - taken, seven places of `architecture.md` that said more or less than the zones
+    hold (I1 to I4, R1 to R5, H1, H5, H6): the rows of a module's entry, of the rest
+    of the kernel, of the packages and of the two apps, the guards table's cell of
+    the zones, the sentence on the order of the layers (a layer above taken through
+    the module's own entry passes the zones) and the list of what no zone sees (a Bun
+    built-in; an `import type` of a root dev dependency);
+  - taken, zone 12 (H2): its glob matched folders alone, so `drizzle-orm` passed in a
+    file directly in `infra/` and in a module-root file but `index.ts`; both are
+    refused now, 94 of 94 forbidden plants refused and 68 of 68 others passing;
+  - declined, H4: any `*.layer.ts` at an app's root may import `kernel/data`, not
+    the app's own layer alone; its fix writes the apps' names into the zone, for a
+    file nobody would name so (`Later`);
+  - I5 and half of I2, facts of two messages (`L23.3` calls ten kinds of import
+    "those twelve zones"; `L23.2` says the root's dev dependencies are refused, with
+    no limit to a value import): corrected in the step's PR.
+  `make check` by the main session on `L23.6`: exit 0, 582 unit cases, 144 e2e.
 
 ### Shape
 
@@ -11499,6 +11548,35 @@ make check                                  # green on the clean tree
     optional peer and exits 1 without it (the reviewers' reading of
     `repos/alchemy/packages/alchemy/src/Util/PlatformServices.ts`); with the line gone
     the manifest would not name a peer its own CLI needs.
+- [N:ai] Part 485's answers that are no step of their own, built by one
+  `implementer` (`opus medium`, 136,008 tokens) in
+  `.claude/worktrees/chat-domain-unions-L27-misc-tests` on the branch
+  `chore/chat-domain-unions-L27.6`, cut from the lab's branch with L27, a commit
+  each: `L27.6 (OWNER)`, the third point of `one-source-per-fact` and its Purpose's
+  last clause (the sentence written so that its "unless" stays with the product's
+  copy, which the diff shown to him did not; the Purpose's clause is told to him);
+  `L24.13 (OWNER)`, `ignorePrimitives = { boolean = true }` of
+  `prefer-nullish-coalescing` (a logical or of booleans passes, of numbers is still
+  refused, a misspelled option stops the lint with exit 2); `L22.11 (OWNER)`,
+  `actions/checkout` at the commit of v7.0.1 in the two Claude workflows, not run;
+  `L22.12 (OWNER)`, `APP_MODE`, `INSPECT_PORT` and `WORKER_QUEUE` in `.env.example`.
+  `make check` there by the main session: exit 0, 582 unit cases, 144 e2e cases.
+- [N:ai] Review of those four commits: two readers and a second reader
+  (`opus medium` each), 342,069 tokens: 9 findings, 5 confirmed (four defects), 4
+  refuted; none changes the rule's text, the option, the workflows or
+  `.env.example` ([research/l27/answers-review.md](research/l27/answers-review.md)).
+  Built as `L27.7 (REVIEW)`: the sentence of `tooling.md` says the option's whole
+  cost (an OR on a type that holds a boolean beside a number or a text passes too,
+  and replaces a stored 0 or an empty text silently: seen with the option on and
+  off), and the roadmap's open item that asked a test comparing `.env.example` with
+  the code is removed. Two facts of the messages are corrected in the PR: a
+  misspelled guard of `make setup` appends a second line, it does not write over the
+  tree's own; the owner's ok was to the meaning of the rule's point. Merged into the
+  lab's branch as #195 (`ad277068e1`), its checks 9 success and, once ready,
+  `claude-review` success: the job's log shows `actions/checkout` at the commit of
+  v7.0.1 run and its steps succeed, so `L22.11` is seen running in that workflow;
+  `claude.yml` runs from the default branch alone and is not seen. CI on the lab's
+  branch after it: success.
 - [Q:ai] The cost the owner was told with part 484's answer ("loud in every case but
   one") was the low one; the corrected list above is put to him with the step's
   report, with the one case that reaches a behaviour of the product on a developer's
@@ -11529,6 +11607,390 @@ holds one of these files is made true; a `CLAUDE.md` or a rule that says so is r
 **Commit:** `:fire: chore(…): L27.2 Remove the tests of files that are no code`, one, green alone.
 
 **The visible check:** `make test-unit` passes 582 cases (594 before); `make check`.
+
+## L29 — The gates made simple
+
+### Notes
+
+- [N:ai] Opened on part 483: "Review and look could we simplify it, maybe we did
+  something wrong. I want simple scripts which will do make. wihtout siplititng sh
+  not sh. lint, typescheck, docs. single scripts (makefile...) which works correct
+  without workarounds." One workflow, read-only, eight agents, 1,777,506 tokens:
+  four `researcher`s (`opus high`) mapped every gate and its machinery
+  ([research/l29/gates.md](research/l29/gates.md)), the tests whose subject is no
+  application code ([research/l27/misc-tests.md](research/l27/misc-tests.md)), the
+  versions of CI's actions and what Biome held for imports; a `shaper` (`opus high`)
+  drew the gates simpler; a Rules (`opus medium`) and a Design reviewer (`opus high`)
+  applied its diff in copies and planted breaks: 20 findings, all taken, four of them
+  in another form than asked
+  ([research/l29/shape-check.md](research/l29/shape-check.md), its diffs beside it).
+- [N:ai] The map's answer to "maybe we did something wrong": yes in part. Most of
+  what L22 added (the `pipefail` shell, `xargs -0`, the comment that names a hook's
+  shell, `grep` with its output thrown away) holds up one older choice, a list of
+  files piped into `xargs`; handed over as arguments the list needs none of it. The
+  reason `L22.4` gave for the hooks' comment, that a flag "would hold the `bash`
+  script to sh too", is false: the tree has no bash script.
+- [N:ai] The Shape was drawn against `c0aa794b74`; its seven commits are also drawn
+  on the lab with L24 and L27 (`research/l29/commits/on-lab/`). Since then part 485
+  settled its decision 9 (the tests of the tools' code are step L28; the rule line
+  landed as `L27.6` in other words than its `optional-9`), its commit 7 (the three
+  names of `.env.example`, built as `L22.12`) and the first item of its "For Later"
+  (`actions/checkout` at v7.0.1, built as `L22.11`). So the step is its commits 1 to
+  6 and, on his yes to decision 8, `optional-8`.
+- [N:ai] A fact the shaper could not look at, checked by the main session:
+  `gh api repos/<owner>/<repo>/branches/<branch>/protection` answers "Branch not
+  protected" for `main` and for the lab's branch, and the repository's one ruleset,
+  `main-squash-only`, holds the rule `pull_request` alone; so no check is required
+  by name and decision 5 changes no setting.
+- [Q:ai] Before any code the owner reads decisions 1 to 8 of the Shape, put to him
+  with the session's report: how far (B), ShellCheck as a line of `lint`, two names
+  kept for the generated files' gates, the tickets' links unread, CI as one job, the
+  120-line limit read by one expression, two lines of `.claude/CLAUDE.md`, and
+  `make fmt` with the safe fixes alone and a line of the rule `comment-says-why`.
+
+### Shape
+
+Drawn on part 483, read-only, by a `shaper` (`opus high`), against `c0aa794b74`. "Seen" means run in the
+shaper's own copy for this draft; a figure marked `research/l29/gates.md`, `research/l27/misc-tests.md` or "first draft" was not rerun.
+The diff is `research/l29/simpler-v2.diff` (9 files, +76 −144), one file a commit in `research/l29/commits/`. The same seven commits on
+the lab as it stands with L24 and L27 (`49f3e56288`) are `research/l29/simpler-v2-on-lab.diff` and `research/l29/commits/on-lab/`,
+which also holds the three optional commits of decisions 8 and 9.
+
+**What.** Today `make check` has eight gates besides the e2e run, three of them split by the kind of file
+(`sh-lint`, `doc-lint`, `link-check`), and their recipes need `pipefail`, `xargs -0`, a special comment in each
+git hook and saved exit codes to be right. After, there are six: `lint`, `typecheck`, `docs`,
+`api-client-check`, `migration-check` and `test-unit`, each one to three plain commands, and CI runs `make check`
+itself. That removes the shell option, one config file and 37 lines of `ci.yml`; the checks lost are a dead link
+inside a ticket (decision 4) and two optional ShellCheck findings (decision 2).
+
+You were right about L22. Most of what it added holds up one older choice, a list of files piped into `xargs`.
+Handed over as plain arguments, the list needs none of it.
+
+#### The gates after
+
+| `make` | Runs | Refuses | Replaces |
+|---|---|---|---|
+| `lint` | `bun lint`; `bun fmt --check`; ShellCheck on the scripts and git hooks | a lint finding, a wrong format, a shell fault | `lint`, `sh-lint` |
+| `typecheck` | `bunx effect-tsgo tsc -b` | a type error, an Effect diagnostic | the same, by a path it looked up |
+| `docs` | `markdownlint-cli2`; lychee | a dead path in backticks, a line over 100, a file over 120 lines, a rule filter that matches nothing, a dead link or `#heading` | `doc-lint`, `link-check` |
+| `api-client-check` | the generator, piped into `diff` | a web client older than the contract | the same |
+| `migration-check` | drizzle-kit's dry run, twice: to show the SQL, then to decide | a table changed with no migration | the same |
+| `test` | `test-unit`, then `test-e2e` | | unchanged |
+
+```make
+check: api-client-check typecheck migration-check lint docs test
+
+lint:
+	bun lint $(if $(GITHUB_ACTIONS),-f github)
+	bun fmt --check
+	docker run … $(SHELLCHECK_IMAGE) $(SHELL_FILES)
+typecheck:
+	bunx effect-tsgo tsc -b
+docs:
+	bunx markdownlint-cli2 --config .misc/lint/markdownlint-cli2.mjs
+	@docker run … $(LYCHEE_IMAGE) --offline --no-progress --include-fragments $(DOC_FILES)
+api-client-check:
+	$(API_CLIENT) | diff shared/api.generated.ts -
+migration-check:
+	-bunx drizzle-kit generate --config $(DRIZZLE_CONFIG) --explain </dev/null
+	@bunx drizzle-kit generate --config $(DRIZZLE_CONFIG) --explain --output json </dev/null | grep -q '"status":"no_changes"' || \
+		{ echo 'Regenerate the one init: delete kernel/data/migrations, run make migration NAME=init, never --hints'; exit 1; }
+```
+
+- **Hooks:** `pre-commit` keeps `bun lint --staged`, `bun fmt --staged --check`, `make typecheck`; `pre-push`
+  keeps `make test`. Each now opens with an ordinary `#!/bin/sh` in place of a comment for ShellCheck.
+- **CI:** one job, `make -k check STAGE=app-template_ci`, in place of a matrix of eight and an e2e job.
+
+#### Decisions
+
+Nine questions. A "yes" to each takes my pick.
+
+**1. How far: only merge the targets, or also remove what props them up?** Your "wihtout siplititng sh not sh"
+asks for the first, "works correct without workarounds" for the second.
+
+- (A) Merge only: commit 1 alone. The recipes keep `pipefail`, `xargs` and the hooks' comments.
+- **(B), my pick: merge and remove,** commits 1 to 5. What goes, with the exit code of a planted break:
+
+| Goes | It was there because | The break, today → after |
+|---|---|---|
+| `SHELL = /bin/bash -o pipefail` | a failed `git` handed `xargs` an empty list | git fails: 2 → 2; both tools refuse an empty list. Today's recipes without the option: 0 |
+| `xargs -0`, `git ls-files -z` | the list went through a pipe | the same run |
+| `grep … >/dev/null` for `grep -q` | `pipefail` alone | a new column with no migration: 2 → 2, the SQL shown |
+| `# shellcheck shell=sh` in both hooks | a hook had no first line naming its shell | a bad line in `pre-push`: 2 → 2; a new hook with no first line: 2 → 2 |
+| `.misc/lint/shellcheckrc` (12 lines) | the options lived in a file | decision 2 |
+| the lookup of the compiler's path | the tool's own command was not used | an Effect left unrun: 2 → 2; with `tsc` not patched as well (first draft) |
+| the six-line block of `migration-check` | it hid drizzle-kit's output, then ran it again | a new column, a renamed one, two `init` folders, a table file that throws: each 2 → 2, and what to do is still printed |
+| the message of `api-client-check` | it hid the difference | a stale client: 2 → 2, the difference shown; what to run is in `make help` |
+| the list of top folders in the doc lint | it kept `node_modules/` out | the same 85 files read (first draft) |
+
+  Cost, each seen: a red first line hides the lines after it, so a file with a lint and a format fault shows only
+  the lint one until it is fixed (first draft). A document named with a space or in Cyrillic goes from accepted to
+  refused, as "not found"; no name has either today. And, from the first draft, a client generator that prints the
+  whole client and only then fails is no longer refused.
+
+**Do I take (B)?**
+
+**2. ShellCheck: a plain line of `lint`?** It reads four files: two hooks and two scripts. One is the hook that holds
+an implementer to a green `make check`; broken, it could let a red tree through unsaid.
+
+- **(a), my pick: a line of `lint`, with no options.** No config file, no comment to explain it. Refused, seen: an
+  unquoted variable, a fault in a hook. Lost, seen, 2 → 0: `cd "$(git …)" || exit` whose `git` fails, and a misspelt
+  variable in capitals (`$REASN`).
+- (b) The same line with `--enable check-unassigned-uppercase,check-extra-masked-returns`: both are refused again.
+  Take it if you want these two; the names say what they do.
+- (c) Every optional check but two, as today: `--enable all --exclude SC2249,SC2250` and a comment on why each is
+  off.
+- (d) No ShellCheck, one Docker image less. No commit was found where it forced a fix (`research/l29/gates.md`).
+
+Under (a) to (c) `make lint` needs Docker, which it does not today; the two Bun lines answer first, and
+`pre-commit` does not use it.
+
+**ShellCheck as a plain line of `lint`?**
+
+**3. `api-client-check` and `migration-check`: two names, or one `generated`?**
+
+- **(a), my pick: two names.** They are not split by the kind of file; each says what is stale and stands beside
+  the command that mends it (`make api-snapshot`, `make migration`).
+- (b) One `generated`: five gates. Cost: a red first line hides the second, and `CLAUDE.md:48` with five places of
+  `docs/knowledge/` changes.
+
+**Do they keep their names?**
+
+**4. Links inside tickets are no longer checked** (commit 3). Two lychee calls become one. The second existed because
+two closed tickets link to headings that are gone.
+
+- **(a), my pick: leave `docs/tickets/` out.** Lost, seen: a dead file link in a ticket, 2 → 0. What this check has
+  caught in the history: `03c8cb8f32` and `46da6fcd9b`. Both were links quoted inside a ticket's text, none a page a
+  reader missed, and each cost a commit.
+- (b) Keep the second call: one more line and its comment.
+
+**Do tickets go unchecked?**
+
+**5. CI runs `make check` itself** (commit 6).
+
+- **(a), my pick: one job.** No list by hand, so nothing can be forgotten in it. `-k` goes on past a red gate, so
+  one run shows them all (seen with `lint` and `docs` both broken). Cost: a pull request shows one red "make check"
+  and you open the log to see which gate; the gates run in turn, so CI is slower, by how much was not measured (here
+  they take about 10 s together, a cold `typecheck` 4 s more).
+- (b) The matrix, now of six names, still written by hand.
+
+If GitHub requires the present checks by name before a merge, that setting must name the new one, under (b) too. I
+could not look.
+
+**One job?**
+
+**6. The limit of 120 lines, read by one expression** (commit 5). Today 11 lines parse a whole sentence of
+`CLAUDE.md`, which states the limit twice.
+
+- **(a), my pick: one number in the sentence, one expression that reads it,**
+  `/holds at most (\d+) lines/`. Seen: a rule of 131 lines refused; the limit lowered to 100 in `CLAUDE.md` alone
+  refuses at 100; raised, it passes. Cost: reword "holds at most" and `make docs` stops with exit 2 and an error about
+  `null` at that line, not a sentence that explains it.
+- (b) `const maxLines = 120` in the lint. Cost: the number stands in two places, against
+  `one-home-per-requirement` and `one-source-per-fact` (both strict); lower it in `CLAUDE.md` alone and nobody is
+  told. It stands without a test only if decision 9 changes the second rule.
+
+**Read by one expression?**
+
+**7. Two places of `.claude/CLAUDE.md`,** which are yours alone. The file goes from 120 lines to 119.
+
+```diff
+// :33-34, with decision 5
+- - `make check` runs every gate, the cheapest first; CI runs each but the e2e as a job of the
+-   matrix in `.github/workflows/ci.yml`, which lists them by hand.
++ - `make check` runs every gate; CI runs the same command.
+// :96, with decisions 1 and 6
+- - A `CLAUDE.md` holds at most 120 lines and a rule file 120, checked by `make doc-lint`.
++ - A `CLAUDE.md` or a rule file holds at most 120 lines, checked by `make docs`.
+```
+
+"The cheapest first" goes, there and in `make help`. It is false today (`lint` runs before `migration-check`), and in
+the new order it holds only with warm caches: `typecheck` on a fresh checkout is the dearest of the five before the
+tests.
+
+**Both as shown?**
+
+**8. `make fmt` applies only the safe fixes** (`research/l29/commits/on-lab/optional-8`). L24 had to list four rules whose
+suggested fix changes what the code does. The list is needed only as we pass `--fix-suggestions` ourselves.
+
+```diff
+- FMT_LEAVES = eqeqeq … (two lines, under a comment of four)
+- fmt:
+- 	bun fmt; bun lint --fix --fix-suggestions $(FMT_LEAVES:%=--rule '%: off'); status=$$?; \
+- 		bun fmt && exit $$status
++ fmt:
++ 	-bun lint --fix
++ 	bun fmt
+```
+
+- **(a), my pick: drop the flag and the list.** Seen on one planted file: the risky lines are left alone in both
+  forms, and the new one also makes a safe fix the list blocks (`typeof x == 'string'` to `===`). One format pass
+  gives the same text as two. Cost: an unused import is no longer deleted; `make lint` names it and you delete it.
+  You said yes to the flag for that on 2026-12-19, so it is yours to reopen. `make fmt` exits 0 with findings left,
+  as it does today on that file.
+- (b) Keep both.
+
+With (a) a rule changes, yours alone. `--fix` alone also sorts a union, and moves a comment that stood above its first
+member; a comment between members only the suggestion deletes (each seen):
+
+```diff
+// .claude/rules/principles/comments.md, comment-says-why
+-   - Where a lint fix sorts the members of a type (Bun 1.5's `bun lint --fix-suggestions` with
++   - Where a lint fix sorts the members of a type (Bun 1.5's `bun lint --fix` with
+// its Purpose
+-   release that fixes it. The fix that sorts a type's members deletes a comment between them, or
+-   leaves one that stood before the first member before another, and the lint passes after it.
++   release that fixes it. The fix that sorts a type's members leaves a comment that stood before the
++   first member before another, and its suggestion deletes one between them; the lint passes after
++   either.
+```
+
+**Drop them, and change the rule?**
+
+**9. Tests of what is no application code.** 138 of the 594 unit cases (`research/l27/misc-tests.md`).
+
+- **Files that are no code: 12 cases, removed in L27** on your "Yes, delete it" (part 484). The one of that kind that
+  stays holds `openapi.json`, the product's contract: a drift there is silent.
+- **The tools' code, held twice: 39 cases, my pick is to delete them too** (`research/l29/commits/on-lab/optional-10`). I deleted
+  them and broke the code 21 ways: 17 breaks are refused by the commands' own tests, one by a row I add (`pr-12` beside
+  `prod` in the test of `make reset`), and three by nothing.
+
+| Block | Cases | What only it saw |
+|---|---|---|
+| `worktree-policy.test.ts`, six blocks | 16 | a neighbour folder whose name begins the same (`/trees/ab` beside `/trees/a`): a removal is then refused, loudly and wrongly |
+| `worktree-state.test.ts`, three blocks | 8 | nothing (three breaks) |
+| `stage-policy.test.ts`, `ensureKind` | 6 | `pr-<n>` let through to a dev command, so `make reset STAGE=pr-12` would destroy a pull request's stage; the added row holds it |
+| `stage-command.test.ts`, four blocks | 5 | nothing (four breaks) |
+| `worktree-setup.test.ts`, `buildStage`, `buildBranch` | 2 | nothing (two breaks) |
+| `app-env.test.ts`, `buildPorts` | 1 | two debuggers on one port; the second process stops with `EADDRINUSE` (`research/l27/misc-tests.md`) |
+| `refresh-llm-price.command.test.ts` | 1 | the advice in one error when `.alchemy/app.env` is missing |
+
+  Two rules ask for the opposite, and your word bends them: `removed-case-leaves-its-claim-proven` (strict: every
+  removed claim keeps another test; the cost is the three rows above that nothing else holds) and
+  `rule-tested-once-at-its-lowest-unit` (form: it would keep these and cut the repeats in the commands' tests). It
+  saves lines, not time.
+- **The rest, 86 cases, stay.** 40 stand before a loss that says nothing: a worktree's removal that deletes another
+  tree's unsaved work, a reset or a deploy of `prod`. 46 the researcher calls yours, block by block; I would not open
+  them now.
+- **The rule that orders such tests,** yours alone (`research/l29/commits/on-lab/optional-9`, a commit of its own). Unless it
+  changes, the next agent writes them again:
+
+```diff
+// .claude/rules/principles/simplicity.md, one-source-per-fact
+-   - Such a copy is compared with its source by a test (the same values accepted and refused),
++   - Such a copy, the tooling's below apart, is compared with its source by a test (the same values
++     accepted and refused), …
++   - A copy in a file that no code imports and no user of the product meets (a make recipe, a shell
++     script, a git hook, a workflow, a tool's configuration, an env template) takes no comparing
++     test (`a test that a workflow's list equals the Makefile's` → `none`). A contract the product
++     publishes, an OpenAPI snapshot, is compared.
+// its Purpose
+-   place changes in one place, and a copy that cannot be avoided is caught by its comparison.
++   place changes in one place, and a copy the product holds and cannot avoid is caught by its
++   comparison, while one in the tooling around it costs a developer, never a user.
+```
+
+**Delete the 39, and change the rule?**
+
+**Answered by your standard, nothing to decide:**
+
+| Asked | Answer | Why |
+|---|---|---|
+| 1. A test of `.env.example` | no, on your word | commit 7 adds the three names, `APP_MODE`, `INSPECT_PORT`, `WORKER_QUEUE`. Your `.env` needs no line: the scripts, the Makefile and the stack set them |
+| 2. actionlint | no | a third image for three files that rarely change. `make lint` already refuses broken YAML in `ci.yml` (seen, exit 2), and a wrong name mostly fails the run. What stays unseen: a script injection |
+| 3. Script and doc lint before a push | no | you did not answer it. CI and `make check` say it loudly |
+| 4. A test of CI's matrix | no | with decision 5 there is no matrix |
+| 8. A test of the zones' folders | no | the same kind. Cost: rename a folder and its ban goes silent, and only a review sees it |
+
+No new dependency, tool or image.
+
+#### Where today's way is right
+
+Each looks like a workaround and stays. Taken out:
+
+| Stays | Without it |
+|---|---|
+| drizzle-kit's JSON status | on a changed table drizzle-kit alone exits 0 (seen) |
+| the closed stdin and the printed advice in `migration-check` | on a renamed column drizzle-kit asks, or ends by telling you to use `--hints`, which `database.md` forbids (seen) |
+| the custom doc rules switched on by their list | a rule file of 131 lines passes `make docs`, exit 0 (seen) |
+| the root `tsconfig.json` as a project of its own | a type error in `vitest.config.ts` passes, exit 0 (seen) |
+| `docs` in `.PHONY` | a folder `docs/` exists, so `make docs` says "up to date" and exits 0, a dead link unseen (seen) |
+| git's list of files | lychee walking the tree itself reads the same files in 7 to 12 s, against 0.4 to 1.0 s (`research/l29/gates.md`) |
+| `--no-install` for the client's generator | `bunx` may fetch a stranger's package of that name (the Makefile's comment; not run) |
+| `-f github` in `lint` | no marks on a pull request's lines (`research/l29/gates.md`) |
+| images by digest, actions by commit | a moved tag runs other code; ordinary pins |
+
+#### Commits
+
+One step. At each of the seven commits `lint` (with `bun fmt --check` in it), `docs`, `typecheck`, `migration-check`
+and `api-client-check` exited 0 on `c0aa794b74`; `make test-unit` passed 594 cases at their end, 582 on the lab, and 544
+with the optional commits.
+
+| Commit | Files | Its message names |
+|---|---|---|
+| 1 `:hammer: chore(…): Name each gate for what it checks` | `Makefile`, `ci.yml`, both lint configs, `CLAUDE.md`, `tooling.md` | decision 1; the order; that `lint` and `docs` need Docker |
+| 2 `:hammer: chore(…): Hand each gate its files as arguments` | `Makefile`, both hooks, `shellcheckrc` gone, `tooling.md` | the table of decision 1; a file name with a space or Cyrillic now refused; the two findings of decision 2 lost; L22.4's false reason (there is no `bash` script) |
+| 3 `:hammer: chore(…): Leave the tickets' links unread` | `Makefile`, `tooling.md` | decision 4 and its two commits |
+| 4 `:hammer: chore(…): Type-check by the compiler's own command` | `Makefile`, `tooling.md` | TypeScript 7.1.0 planted, which this `effect-tsgo` does not support: `make typecheck` 2 → 0, but `effect-tsgo patch`, which `bun install` runs, exits 1, so the bump is refused a step earlier |
+| 5 `:rotating_light: chore(…): Read the doc lint's limit in one line` | `markdownlint-cli2.mjs`, `Makefile`, `CLAUDE.md` | decision 6 |
+| 6 `:construction_worker: ci(…): Run make check as CI's one job` | `ci.yml`, `CLAUDE.md`, `tooling.md` | decision 5; why `-k` |
+| 7 `:memo: docs(…): List three settings in .env.example` | `.env.example` | part 483 |
+| optional 8 `:hammer: chore(…): Apply only the safe fixes in make fmt` | `Makefile`, `tooling.md`, `comments.md` | decision 8 |
+| optional 9 `:memo: docs(…): Ask no test of a tooling file's copy` | `simplicity.md` | decision 9; L27, which bent the old text |
+| optional 10 `:fire: chore(…): Remove the tool tests held twice` | eight test files | decision 9; both rules bent and the three claims lost |
+
+**The visible check:** `make check` green; `make help` shows no `sh-lint`, `doc-lint` or `link-check`;
+`GIT_DIR=/nonexistent make lint; echo $?` prints 2.
+
+#### Counts
+
+| | Before | After |
+|---|---|---|
+| Gates of `make check`, the e2e aside | 8 | 6 |
+| Recipe lines of those gates | 17 | 11 |
+| `Makefile` | 206 | 193 (on the lab: 214 → 201, 194 with decision 8) |
+| `.misc/lint/` | 227 | 204 |
+| `ci.yml` | 100 | 63 |
+| Unit cases | 594 | 594; 582 with L27; 544 with decision 9 |
+| Lines of test files | | −124 with L27; +15 −324 with decision 9 |
+
+Seconds, three runs each, before and after in turn, load 12 to 18, caches warm:
+
+| Before | | After | |
+|---|---|---|---|
+| `lint` + `sh-lint` | 2.7, 1.9, 1.9 | `lint` | 2.7, 1.9, 1.9 |
+| `doc-lint` + `link-check` | 3.2, 3.0, 3.0 | `docs` | 2.8, 2.6, 2.7 |
+| `typecheck` | 0.7, 0.7, 0.7 | `typecheck` | 0.5, 0.4, 0.4 (4.0 cold) |
+| `migration-check` | 0.8, 0.5, 0.6 | `migration-check` | 1.1, 1.0, 1.0 |
+| `api-client-check` | 0.2, 0.2, 0.2 | `api-client-check` | 0.2, 0.2, 0.2 |
+| `test-unit` | 4.8, 3.9, 3.8 | `test-unit` | 4.2, 3.9, 3.9 |
+
+#### Assumed
+
+- `[N:ai] Assumed:` the name `docs`, your own word; ShellCheck runs last in `lint`, so the two fast checks answer first.
+- `[N:ai] Assumed:` `migration-check` runs drizzle-kit twice, 0.5 s more, and shows plain SQL; one run would show JSON.
+- `[N:ai] Assumed:` the doc lint keeps its four rules, its cache of git calls and git's own matching. The researcher's
+  115-line rewrite matches filters in Node, which by its code would accept a filter with braces; today it is refused.
+- `[N:ai] Assumed:` `.github/` stays out of the link check, as today.
+- `[N:ai] Assumed:` the row `pr-12` is added to the reset's test only with the 39 deleted.
+- `[N:ai] Assumed:` historical mentions of the old names in the roadmap and the tickets stay.
+
+#### For Later
+
+- A dead link in `.github/PULL_REQUEST_example.md` passes; only the template needs leaving out (`research/l29/gates.md`).
+- The 46 cases of the tools' tests the researcher calls yours.
+- Raising `actions/checkout` to v7 in the two Claude workflows (`research/l22/actions.md`); this diff does not touch them.
+
+#### Unverified
+
+- Everything on CI: the one job's time, `make -k check` there, GNU Make 4 and Linux's `/bin/sh`. The pull request
+  shows it.
+- Whether GitHub's settings require the present checks by name.
+- `make check` whole and the e2e run: outside my limits. That `STAGE` reaches `test-e2e` through `check` was seen in the
+  first draft, on a small Makefile of its own.
+- `make test-unit` at each single commit; of the seven, none touches TypeScript.
+- The hooks were read and linted, not run through git. Husky starts a hook as `sh -e <file>`, so the new first line
+  changes nothing there (read in `node_modules/husky/husky`).
 
 ## Knowledge
 
@@ -14684,9 +15146,32 @@ holds one of these files is made true; a `CLAUDE.md` or a rule that says so is r
   and is put to him by the list. The session's four withdrawn proposals (the tests of
   `.env.example`, of CI's matrix and of the zones' paths, and actionlint) stand
   unbuilt, he having raised no objection.
+- [D] 2026-12-26, part 485, "ok" to the five decisions of the session's report, each
+  asked by a question a yes accepts. Read as five yeses: (1) the third point of
+  `one-source-per-fact`'s Applicability asks the comparing test only of a copy in
+  code the product runs, a copy in a tool's configuration, a script, a Makefile or a
+  doc needing none, in the words shown to him; (2) the tests of the tools' own code
+  (`scripts/`, `runtime/`, the web's Vite config) go by the list's middle
+  ([research/l27/misc-tests.md](research/l27/misc-tests.md), group B): what restates
+  a config or is held twice goes, of what the list calls his the refusals of `prod`,
+  the main path of `make worktree` and the proxy of `/api` stay, and what stands
+  before a silent loss stays whole; (3) L23's 31 zones are built, with
+  `apps/CLAUDE.md:9-11` and `scripts/CLAUDE.md:20` as its Shape's Decisions 2 and 3
+  draw them, without the unit case on the zones' paths and without the twelve more
+  zones of its question 2; (4) `prefer-nullish-coalescing` takes the option that
+  lets a logical or of booleans pass; (5) `actions/checkout` goes to v7.0.1 in the
+  two Claude workflows. He gave the word before the review of `L27.2` corrected the
+  cost of that step, which the next report tells him.
 
 ## Later
 
+- From L23's review: zone 26 lets any `*.layer.ts` at an app's root import
+  `kernel/data`, not the app's own `<app>.layer.ts` alone (`bunfig.toml`, the zone
+  whose message is "of an app only its <app>.layer.ts imports kernel/data"); holding
+  it takes the apps' names in the zone. `README.md:213` and `.misc/readme/build.py`
+  still say "a few guards" of a build with 32 zones, which the second reader calls
+  true and a matter of emphasis. The change that creates `application/use-cases/`
+  adds its zones and its name to the zone of test support.
 - From L27's review: `AppProcess.buildCommand` (`runtime/common/app-process.ts`) has
   no case since `L27.2`; a lost `--watch` or two swapped inspector ports there are
   refused by nothing. The comment of `.misc/claude/postgres-mcp.sh:5-6`, "without the
