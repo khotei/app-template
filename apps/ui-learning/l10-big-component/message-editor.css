@@ -1,0 +1,23 @@
+/* The box is the lead of the page: it is what the user came for. */
+.message-editor {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.message-editor input {
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius);
+  flex: 1;
+  font: inherit;
+  min-width: 0;
+  padding: 0.5rem;
+}
+
+.message-editor button {
+  background: var(--color-accent);
+  border: 0;
+  border-radius: var(--radius);
+  color: var(--color-page);
+  font: inherit;
+  padding: 0.5rem 1rem;
+}
