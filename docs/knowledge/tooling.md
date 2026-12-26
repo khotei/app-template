@@ -40,12 +40,9 @@ may change it (`signal.aborted`), a browser API a page may lack, JSON cast to a 
 `prefer-nullish-coalescing` also refuses a logical OR of booleans that may be absent,
 `message.failed || force`, where `??` would change the answer, as `false ?? true` is `false`: it is
 written `message.failed === true || force`.
-`.misc/lint/` keeps markdownlint's and ShellCheck's configs and the rule filter, for what serves
-the repo and not the template's code. `make doc-lint` hands `markdownlint-cli2` its config with
-`--config`, so an editor's markdownlint, which looks for a config by name, does not apply the
-repo's rules; `make sh-lint` hands ShellCheck its config with `--rcfile` for the same reason.
-It reads the `*.sh` outside `repos/` and `docs/tickets/`, and the git hooks of `.husky/`, each hook
-naming its shell by a `# shellcheck shell=sh` line, as Husky runs it by `sh` and it has no shebang.
+`.misc/lint/` keeps markdownlint's config and the rule filter, for what serves the repo and not the
+template's code. `make doc-lint` hands `markdownlint-cli2` its config with `--config`, so an
+editor's markdownlint, which looks for a config by name, does not apply the repo's rules.
 `make link-check` reads every Markdown file outside `repos/` and `.github/`, the folders' `CLAUDE.md`
 among them: each relative link names a file that exists and, outside `docs/tickets/`, its `#anchor`
 a heading of it. A ticket keeps its links as they were written, so its anchors are not checked.
