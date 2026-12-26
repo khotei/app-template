@@ -371,7 +371,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L21 | The tests of usage, user, identity, the apps, the kernel and the packages brought to the levels L17 gave the chat ([research/l21/tests-audit.md](research/l21/tests-audit.md), 40 confirmed findings: 8 claims nothing proves, 4 cases that say more than they see, 22 repeats, 6 nits), on parts 474 to 476: tests, their support and docs alone, no production file · visible: `make check`, the case counts by level before and after | hard | build | opened at `L21.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L21-tests-levels`, `refactor/chat-domain-unions-L21`), its Shape written and checked; built (`L21.2`, `L21.4` to `L21.8`), reviewed to `L21.8`, its fixes `L21.10`, merged into the lab's branch (#191); its close open |
 | L22 | The gates repaired, the first group of the stricter gates ([research/lint-strict/research.md](research/lint-strict/research.md)), on parts 476 and 479: a recipe fails when its pipe does, each custom doc rule is on by its list, the root's config is type-checked, the git hooks are linted, links are checked to their heading, `.env.example` is held to the settings the code declares, CI's actions are pinned by commit; and the Applicability of `difference-ends-in-rule-or-code` for a gate the owner orders. No application code · visible: `make check`; `GIT_DIR=/nonexistent make sh-lint` exits 2 | hard | build | opened at `L22.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L22-gates`, `chore/chat-domain-unions-L22`), its Shape written and checked; built to `L22.8` (the rule's Applicability and six repairs), reviewed to `L22.8`, its fix `L22.10`, merged into the lab's branch (#192); the `.env.example` row with its `CLAUDE.md` line and three optional rows wait for the owner's word, to land as a fix of the step; its close open |
 | L23 | The import boundaries, the second group of the stricter gates, on parts 476 and 479: the import lines the `CLAUDE.md` files and two rules state become 31 zones of `import/no-restricted-paths` beside the web's one, each seen refusing a planted import; no application code · visible: `bun lint` exits 0 and refuses `@app-template/packages/db` in a file of the chat's `domain/` | hard | build | opened at `L23.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L23-zones`, `chore/chat-domain-unions-L23`), its Shape written and checked; three `CLAUDE.md` lines and two questions are the owner's before its code |
-| L24 | The bug finders, the third group of the stricter gates, on parts 476 and 479: nine rules of `bun lint`, the compiler's `noImplicitReturns` and three Effect diagnostics, with the 14 places they change, and `make fmt` no longer applying four fixes that change what code does · visible: `make lint` refuses `o.size \|\| 20`; `make check` | hard | build | its Shape written and checked at `L24.1`, on L23's branch; no branch of its own yet; one rule's clause and three questions are the owner's before its code |
+| L24 | The bug finders, the third group of the stricter gates, on parts 476 and 479: nine rules of `bun lint`, the compiler's `noImplicitReturns` and three Effect diagnostics, with the 14 places they change, and `make fmt` no longer applying four fixes that change what code does · visible: `make lint` refuses `o.size \|\| 20`; `make check` | hard | build | its Shape written and checked at `L24.1`, on L23's branch; the owner's yes to its three questions (part 482); built in a tree of its own (`.claude/worktrees/chat-domain-unions-L24-bugfinders`, `chore/chat-domain-unions-L24`) to `L24.9`, reviewed, its fix `L24.10`; one question of the review (an option of `prefer-nullish-coalescing`) is the owner's |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
@@ -10340,6 +10340,36 @@ bun lint $f; rm $f   # exit 1: … of the packages domain/ imports schema alone 
   3, 6 and 11 were told to him as built so unless he objects, and he does not. The
   build starts in a tree of its own, `.claude/worktrees/chat-domain-unions-L24-bugfinders`
   (`chore/chat-domain-unions-L24`, cut from L23's branch, which holds this Shape).
+- [N:ai] Built by one `implementer` (`opus high`, 211,639 tokens) as `L24.2` to
+  `L24.9`, 22 files, +137 −43, the added and removed lines equal to the drawn diff.
+  Each of the thirteen checks passed its planted break on the base configuration and
+  refuses it after. The main session's `make check` on `a1dbef0161`: exit 0, 594 unit
+  and 144 e2e cases, both link checks 0 errors.
+- [N:ai] Reviewed to `L24.9` (Intent and Rules on `opus medium`, Hunt and a second
+  reader on `opus high`; four agents, 680,791 tokens;
+  [research/l24/build-review.md](research/l24/build-review.md)). Ten findings, seven
+  confirmed, three refuted, no bug in the changed code and none of a kind never
+  deferred. Ended in `L24.10` (`(REVIEW)`, the same implementer, 17,398 tokens more):
+  the pattern for a directive without a reason also refuses `/* eslint <rule>: 0 */`,
+  which turned a rule off for a whole file unseen; `yieldInCallArgument` is off in
+  `packages/testing/` too, where the rule's clause allows an assertion; three
+  sentences of `tooling.md` made true (a TypeScript config's comments are read; the
+  sound checks `no-unnecessary-condition` refuses are a class, not two; a logical OR
+  of booleans that may be absent is written `a === true || b`). Its message corrects
+  a false fact of `L24.8`'s, which Decision 11 below shares: an
+  `@effect-diagnostics` directive that silences nothing fails `make typecheck`
+  (TS377000, exit 2). The main session's `make check` on `3cc032a296`: exit 0, 594
+  unit and 144 e2e cases. Two slips of the review: the Intent reviewer and the
+  hunter each wrote one small file of their own output to `/tmp/null` (a typo for
+  `/dev/null`), looked at it and removed it by name.
+- [Q:ai] From the review (H2), the owner's: `prefer-nullish-coalescing` refuses
+  `message.failed || force` where `failed` is an optional boolean and advises `??`,
+  which there changes the answer (`false ?? true` is `false`). (a), the pick:
+  `ignorePrimitives = { boolean = true }`, so a logical OR of booleans passes; cost,
+  seen: `o.on || true` with `on?: boolean`, always true, then passes too, and the row
+  he accepted said the rule catches a replaced `false`. (b) The rule as built, with
+  the sentence `L24.10` wrote in `tooling.md`: such a line is written
+  `message.failed === true || force`. The tree has no such line today.
 
 ### Shape
 
@@ -10442,6 +10472,8 @@ First of their kind:
     `read-key-order-is-stated` prescribes: `kernel/data/drizzle.config.ts:1` and
     `apps/web/__tests__/vite.config.test.ts:111` for the lint, `ClusterPort` for a diagnostic. A lint one that
     silences nothing any more fails the lint; the diagnostic one does not (both seen).
+    `[N:ai]` False, as the build's review showed (I1): a diagnostic directive that silences nothing
+    fails `make typecheck` with TS377000; `L24.10`'s message corrects it.
 
 Never deferred: none. Three questions:
 
@@ -13881,6 +13913,28 @@ make check                            # green on the clean tree
 
 ## Later
 
+- From L24's review: nine places in tests hand a `yield*` to a call outside an
+  assertion, which the clause added to `flow-reads-in-run-order` does not except and
+  the gate, off in tests, does not see: `packages/aws/queue/__tests__/queues.test.ts:193`,
+  `application/core/chat/__tests__/domain/message/message.model.test.ts:58`,
+  `application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts:206`
+  and `:256`,
+  `application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts:22` and
+  `:23`, `scripts/__tests__/worktree/create-worktree.command.test.ts:30`,
+  `scripts/__tests__/worktree/remove-worktree.command.test.ts:57` and `:331`; each
+  ends by naming its step first. What the bans still pass, by the Hunt's plants:
+  `// prettier-ignore`, `Todo:`, `XXX` and `HACK` for the text rule; `void new A()`
+  and `x && new A()` for `no-new`; a parameter changed through an alias, `.push` or
+  `Object.assign`; a limit held in a constant for `const-comparisons`; `import type`
+  and `import(variable)` for the dependencies' rule; `Schema['Class']` and a class
+  over a constant base for the brand.
+- From L24's build: no unit case holds that `QueuePoll` frees its slot after an empty
+  receive (`packages/aws/queue/queue-poll.ts:177`; a scratch case of the hunter, forty
+  empty receives and then a message, times out with the release taken out); a
+  `Pick<LlmUsagePeriod, 'endsAt'>` still takes the budget's term
+  (`application/supporting/usage/domain/llm-usage-totals/llm-usage-totals-policy.ts:28`);
+  `make fmt` writes `/* empty */` into an empty `catch {}`, which silences `no-empty`;
+  `Queues.layerSendFromBinding` (`packages/aws/queue/queues.ts:369`) is run by no test.
 - From L22's review: `make link-check` passes an anchor in the wrong case
   (`#Plain-Heading`), an anchor on a file that is no Markdown and a `{#custom-id}`;
   after an error of the tool itself `make migration-check` and
