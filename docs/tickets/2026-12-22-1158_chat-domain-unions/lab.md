@@ -376,7 +376,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L26 | The selectors, the fifth group of the stricter gates, on parts 476 and 479: seven selectors of `no-restricted-syntax`, `Math.min` and `Math.max`, and the Anthropic client outside `kernel/llm`, fifteen entries of `bunfig.toml`, five comments the only code change · visible: `make lint` refuses an `enum`; `make check` | hard | build | its Shape written and checked at `L26.1`, on L23's branch; the owner's answer in part 489; built at `L26.2` to `L26.4` in `.claude/worktrees/chat-domain-unions-L26-selectors` (`chore/chat-domain-unions-L26`), reviewed, its fix `L26.5`, merged into the lab's branch (#201, its checks 8 success and 1 skipped); its close open |
 | L27 | The tests of files that are no code removed, on parts 483 and 484: twelve unit cases in five blocks, each of which held the text of a Makefile, a shell script or a package's `dev` script to the code ([research/l27/misc-tests.md](research/l27/misc-tests.md), its group A but the case on `openapi.json`) · visible: `make test-unit` passes 582 cases; `make check` | hard | build | built at `L27.2`, reviewed, its fix `L27.3`, merged into the lab's branch (#194, its checks 9 success and 1 skipped; the lab's PR #173 after it the same); the owner's "Yes, delete it" (part 484) is its word; the line of `one-source-per-fact` that orders such a test he changes by part 485 (`L27.6`); its close open |
 | L28 | The tools' tests by the middle, on part 485: 77 of the 125 unit cases on the code of `scripts/`, `runtime/` and the web's Vite config go, 48 stay (a worktree's removal, `reset` and `deploy-app` whole, the refusals of `prod`, the main path of `make worktree`, the `/api` proxy); seven test files go whole, four are cut, no production file changes · visible: `make test-unit` passes 505 cases; `make check` | hard | build | its Shape written and checked, on L23's branch; decisions 2 and 3 read from part 491 (79 cases go, 46 stay, 503 unit cases after), decision 5 the owner's yes (part 497); built at `L28.2` to `L28.5` in `.claude/worktrees/chat-domain-unions-L28-tool-tests` (`chore/chat-domain-unions-L28`), reviewed, its fix `L28.6`, merged into the lab's branch (#200, its checks 8 success and 1 skipped); two clauses of rule text wait for the owner; its close open |
-| L29 | The gates made simple, on part 483: the eight gates of `make check` besides the e2e run become six named for what they check (`lint` with the shell scripts in it, `typecheck`, `docs` with the links in it, `api-client-check`, `migration-check`, `test-unit`), each one to three plain commands; the `pipefail` shell, `xargs`, ShellCheck's config file and the hooks' comments go, and CI runs `make check` as one job · visible: `make help` shows no `sh-lint`, `doc-lint` or `link-check`; `make check` | hard | build | its Shape written and checked at `L29.1`, on L23's branch; no branch of its own yet; its eight decisions answered (parts 490 to 497, 503); ShellCheck's removal built ahead as `L22.13` with `L24.14` and merged (#198); its build runs in `.claude/worktrees/chat-domain-unions-L29-gates-simple` (`chore/chat-domain-unions-L29`, cut from the lab's branch with #198) |
+| L29 | The gates made simple, on part 483: the eight gates of `make check` besides the e2e run become six named for what they check (`lint` with the shell scripts in it, `typecheck`, `docs` with the links in it, `api-client-check`, `migration-check`, `test-unit`), each one to three plain commands; the `pipefail` shell, `xargs`, ShellCheck's config file and the hooks' comments go, and CI runs `make check` as one job · visible: `make help` shows no `sh-lint`, `doc-lint` or `link-check`; `make check` | hard | build | its Shape written and checked at `L29.1`, on L23's branch; no branch of its own yet; its eight decisions answered (parts 490 to 497, 503); ShellCheck's removal built ahead as `L22.13` with `L24.14` and merged (#198); built as `L29.2` to `L29.8` in `.claude/worktrees/chat-domain-unions-L29-gates-simple` (`chore/chat-domain-unions-L29`), merged forward (`L29.9`), reviewed (`L29.10`) and merged (#204); its close is open |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
@@ -394,11 +394,10 @@ runs `make check`. Where it stands, each tree under `.claude/worktrees/`:
    **L28** (#200), **L26** (#201), **L25** (#202). Their closes are open. What they
    leave the owner: two clauses of rule text from L28's review, two limits of the
    apps from `L23.9`'s review, and the replays.
-2. **L29**, the gates made simple, is built (`L29.2` to `L29.8`), merged forward
-   (`L29.9`), reviewed (`L29.10 (REVIEW)`) and open as PR #204 from
-   `chat-domain-unions-L29-gates-simple` (`chore/chat-domain-unions-L29`); it merges
-   when its checks pass. The clause of `comment-says-why` on a lint fix that sorts a
-   type's members is not edited: put to him again, reworded for `--fix`.
+2. **L29**, the gates made simple, is merged (#204); its close is open. The gates
+   are now `api-client-check`, `typecheck`, `migration-check`, `lint`, `docs`, `test`.
+   The clause of `comment-says-why` on a lint fix that sorts a type's members is not
+   edited: put to him again, reworded for `--fix`.
 3. **The emulator** was killed for memory at 10:49 on 2026-12-26 with 33 database
    containers standing; a tree's e2e then fails with `InvalidVpcID.NotFound` until
    `make reset` there (done in the seven trees named here). `make check` runs one tree
@@ -12303,6 +12302,11 @@ diff applied: `make lint`, `bun fmt --check`, `make typecheck`, `make doc-lint`,
 - [N:ai] `L29.10` pushed (the pre-push hook: 503 unit cases, 144 e2e) and PR #204
   opened as a draft into the lab's branch; its checks are the first run of the new
   matrix on GitHub.
+- [N:ai] PR #204 merged into the lab's branch (`d753464e4e`) after its checks: the new
+  matrix ran on GitHub for the first time, `make api-client-check`, `make typecheck`,
+  `make migration-check`, `make lint`, `make docs`, `make test-unit` and
+  `make test-e2e` each passed, `claude-review` skipped. So GNU Make and Linux's shell
+  run the plain recipes; the step's close is open.
 
 ### Shape
 
