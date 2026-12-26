@@ -16,6 +16,7 @@ typeAware = true
   "error",
   { ignoredTypeNames = ["Error", "RegExp", "URL", "URLSearchParams", "Redacted"] },
 ]
+"@typescript-eslint/no-deprecated" = "error"
 "@typescript-eslint/no-empty-object-type" = ["error", { allowInterfaces = "with-single-extends" }]
 "@typescript-eslint/no-import-type-side-effects" = "error"
 "@typescript-eslint/no-non-null-assertion" = "error"
