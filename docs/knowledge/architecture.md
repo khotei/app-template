@@ -88,14 +88,14 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 | a module's `domain/index.ts` | ✗; of its module only a model folder's `.model`, `-state` and `.util` files, never a rule group but a `-state` | ✗ | ✗ | ✗ | ✗ | `schema` only | `import/no-restricted-paths`; review, `use-cases`, a rule group and a model entry |
 | a module's `index.ts`, its entry | ✗; of its module only its services, use cases, controllers, settings and adapters (`infra/adapters/`), never a file of the domain or a queue | ✗ | ✗ | ✗ | ✗ | ✗ | `import/no-restricted-paths`, the kernel and a package; review, the rest of the ✗ |
 | `use-cases`, which the first use case creates | ✓, every layer; `/testing` in its tests only | ✓ | — | its tests only | `/llm/model`'s errors only | ✓ | review |
-| `kernel/data` | ✗ | ✗ | ✗ | — | ✗ | ✓ | TS2307, a module, `use-cases`; a part of the kernel: `import/no-cycle` on a cycle, else review |
-| rest of `kernel` | ✗ | ✗ | ✗ | ✓ | ✓, the parts below it | ✓ | TS2307, a module, `use-cases`; a part above or beside it: `import/no-cycle` on a cycle, else review |
-| `packages/*` | ✗ | ✗ | ✗ | ✗ | ✗ | ✓, the ones below it | TS2307, any workspace; a package above it: `import/no-cycle` on a cycle, else review |
-| `apps/api` | ✓ | ✓ | ✓ | `<app>.layer.ts` only | ✓ | ✓; and `apps/rest-api`, `apps/queues` | TS2307, another app but the two contracts, and `runtime`; review, the data |
-| the API contract, `apps/rest-api`, its tests aside | ✗, but its model entry | ✓ | ✗ | ✗ | ✗ | ✗; no app | TS2307, any workspace but `application`, an app in its tests too; review, the rest of the ✗ |
-| an api folder, `apps/api/<folder>/`: a module's; `health/`, `request/`, which are none | its own module's entry only | its own module's | ✗, until the first use case admits its own | as `apps/api` | as `apps/api` | as `apps/api` | as `apps/api`; review, another folder's files, a root file, another module's entry or `/domain`, a subpath but `/domain` |
-| `apps/queues`, the app's queues with their handlers | ✓, a module's entry and `/queues` | ✓ | ✗ | ✗ | `/config` only | `aws/queue` only; no app | TS2307, a module's files, an app; review, the rest of the ✗ |
-| `apps/workers` | ✓ | ✓ | ✓ | `<app>.layer.ts` only | ✓ | ✓; and `apps/queues` | TS2307, another app but `apps/queues`, and `runtime`; review, the data |
+| `kernel/data` | ✗ | ✗ | ✗ | — | ✗ | ✓ | TS2307, a module, `use-cases`; `import/no-restricted-paths`, a part of the kernel |
+| rest of `kernel` | ✗ | ✗ | ✗ | ✓ | ✓, the parts below it | ✓ | TS2307, a module, `use-cases`; `import/no-restricted-paths`, a part above `/config`; one beside it: `import/no-cycle` on a cycle, else review |
+| `packages/*` | ✗ | ✗ | ✗ | ✗ | ✗ | ✓, the ones below it | TS2307, any workspace; `import/no-restricted-paths`, a package above `schema` or `config`; one beside `db`, `aws` or `ui`: `import/no-cycle` on a cycle, else review |
+| `apps/api` | ✓ | ✓ | ✓ | `<app>.layer.ts` only | ✓ | ✓; and `apps/rest-api`, `apps/queues` | TS2307, another app but the two contracts, and `runtime`; `import/no-restricted-paths`, the data |
+| the API contract, `apps/rest-api`, its tests aside | ✗, but its model entry | ✓ | ✗ | ✗ | ✗ | ✗; no app | TS2307, any workspace but `application`, an app in its tests too; `import/no-restricted-paths`, a module's entry but its model entry; review, `use-cases` |
+| an api folder, `apps/api/<folder>/`: a module's; `health/`, `request/`, which are none | its own module's entry only | its own module's | ✗, until the first use case admits its own | as `apps/api` | as `apps/api` | as `apps/api` | as `apps/api`; another folder's files, a root file, another module's entry or `/domain`, a subpath but `/domain`: `import/no-restricted-paths` in `chat/`, review in the others |
+| `apps/queues`, the app's queues with their handlers | ✓, a module's entry and `/queues` | ✓ | ✗ | ✗ | `/config` only | `aws/queue` only; no app | TS2307, a module's files, an app; `import/no-restricted-paths`, the data; review, the rest of the ✗ |
+| `apps/workers` | ✓ | ✓ | ✓ | `<app>.layer.ts` only | ✓ | ✓; and `apps/queues` | TS2307, another app but `apps/queues`, and `runtime`; `import/no-restricted-paths`, the data |
 | `apps/web` | ✗ | ✗ | ✗ | ✗ | ✗ | `ui` only | `import/no-restricted-paths`, a package but `ui`; TS2307, any workspace but `packages` |
 | `runtime`, the stack's static graph: `runtime/app.stack.ts`, `runtime/resources/`, `runtime/templates/`, `runtime/common/`, `runtime/apps/web.app.ts`, `runtime/apps/api-deadline.ts` | its entry, by `import type` only | ✗ | ✗ | `/migrations` only | `/config`: the settings | `ui`; `aws/queue`; of the apps `apps/queues` alone | TS2307, an undeclared workspace and a subpath an entry's `exports` lack; review, the rest of the ✗ |
 | `runtime`, a Lambda's entry: `runtime/apps/api.app.ts`, `runtime/apps/workers.app.ts` | its entry only | ✓, through a module's entry only | ✗ | `DatabaseClient` | `/config` | ✓; and `apps/queues`, the entries of `apps/api` and `apps/workers`, their `layer.ts`, never another Lambda's class | the same; review, the kernel's names |
@@ -143,9 +143,10 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
   packages below it.
 - **The kernel's parts are ordered.** `/config` and `/data` are at the bottom, and `/data`
   imports no other part. `/llm` sits above them and imports `/config` through its entry.
-  `bun lint`'s `import/no-cycle` refuses a cycle of parts; review alone refuses a part reaching
-  another part's files, `kernel/data`'s source importing any part, or a part importing one beside
-  it, a new part the `/llm` entry say
+  `bun lint`'s `import/no-cycle` refuses a cycle of parts, and its
+  `import/no-restricted-paths` an import of another part in `/config` and in `kernel/data`'s
+  source; review alone refuses `/llm` reaching a file behind `/config`'s entry, or a new part
+  importing one beside it, the `/llm` entry say
   ([dependencies-point-one-way](../../.claude/rules/principles/imports.md#dependencies-point-one-way)).
 - **Tests** and the support they may import: [tooling.md › Tests](tooling.md#tests).
 
@@ -639,7 +640,7 @@ for a handler).
 |---|---|---|
 | `bun lint` `no-restricted-imports` and `no-restricted-syntax`, in the `[lint.rules]` of `bunfig.toml` | a `./` or `../` path: in `import` and `export … from` (the first); in `import()`, a type's `import('…')`, `vi.mock` and its kin (the second) | `make lint`, `pre-commit`, CI |
 | `bun lint` `import/no-cycle` | a cycle of value imports: two files, two modules, a kernel part and one that imports it, a module and its own entry | the same |
-| `bun lint` `import/no-restricted-paths`, a zone per line of a `CLAUDE.md` or a rule it holds | a file its folder may not import, by `import`, `import type`, `export … from`, `export *`, `import()` and `require()`: in `apps/web`, a package other than `packages/ui`; in a module, a layer above, a part of the kernel, a package or a library its layer may not take, a module of a less stable type, a file behind another module's entry | the same |
+| `bun lint` `import/no-restricted-paths`, a zone per line of a `CLAUDE.md` or a rule it holds | a file its folder may not import, by `import`, `import type`, `export … from`, `export *`, `import()` and `require()`: in `apps/web`, a package other than `packages/ui`; in a module, a layer above, a part of the kernel, a package or a library its layer may not take, a module of a less stable type, a file behind another module's entry; in `kernel/`, `packages/` and `apps/`, a part above or beside, a table's import but a table, `kernel/data` outside an app's `<app>.layer.ts` | the same |
 | `bun lint` `import/no-extraneous-dependencies` | a value import of one of the root's `devDependencies` that the importer's `package.json` does not list (any other package it does not list is TS2307), and of a workspace's own devDependency outside its tests and a tool's config | the same |
 | the isolated linker with `tsc -b` | an import of a workspace the importer's `package.json` does not declare: the TS2307 cells of [Dependency rules](#dependency-rules) | TS2307 in `make typecheck` and at runtime |
 | `composite` project references (`rootDir: "."`), one project per workspace | a path that reaches into an unreferenced workspace's files; a cycle of references between workspaces | TS6059 / TS6307 / TS6202 in `make typecheck` |

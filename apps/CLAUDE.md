@@ -7,8 +7,8 @@ the services those read), which run as no process; and `e2e`, a test app.
 
 - Apps import no app but the contracts: the api takes `rest-api` and `queues`, the workers
   `queues`; a contract imports no app. Only an app's `<app>.layer.ts` imports
-  `@app-template/kernel/data`; `apps/queues` imports only modules' entries and `/queues`, model
-  entries, `/config` and `packages/aws/queue`.
+  `@app-template/kernel/data`, its tests and `e2e` aside; `apps/queues` imports only modules'
+  entries and `/queues`, model entries, `/config` and `packages/aws/queue`.
 - An app's layers are one class, `<App>App` in `<app>.layer.ts`: `layer`, the same on every host,
   leaves open what only the host knows (the queue's sender, the database's client, the platform),
   which a host variant or a Lambda's init in `runtime/` closes; `<app>.main.ts` adds only what a
