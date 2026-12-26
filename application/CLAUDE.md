@@ -53,9 +53,10 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
   (`summarise`). No role: a setting, a package's or kernel part's `.client`, a script's
   `<topic>.service.ts`.
 - Rule groups by kind: `<Model>Policy` (`ensure…`, `is…`, `build…` of what they compare);
-  `<Model>Factory`, pure (`create<What>`, `moveTo<Status>`); `<Model><Value>` for one value
-  (`build`); in usage also `<Model>State`, and `<Model>Changes` for what a listing changes of the
-  stored records (`diff`). A group that cuts a list of records is `<Model>Cutter`.
+  `<Model>Factory`, pure (`create<What>`, `moveTo<Status>`) but for `generateFields`,
+  `SchemaModel.generateFields` run for its model; `<Model><Value>` for one value (`build`); in
+  usage also `<Model>State`, and `<Model>Changes` for what a listing changes of the stored records
+  (`diff`). A group that cuts a list of records is `<Model>Cutter`.
 - A wire error's status sits on its class (`httpApiStatus`, the third argument of
   `Schema.TaggedError`): `404` a record not found, `409` a record whose state refuses, `429` a
   limit reached, `401` an unknown caller; a class without it, or with it misspelt, serves `500`
@@ -80,7 +81,7 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
   database's reason to its cause.
 - A union of `Model.Class`es is tagged by `SchemaUnion.toTagged(<tag>)`, a column a variant never
   fills is `SchemaField.Never`, one the insert alone sets is piped through
-  `SchemaField.InsertOnly`; a new record's id and times are `SchemaModel.generateMinted`'s.
+  `SchemaField.InsertOnly`; a new record's id and times are `SchemaModel.generateFields`'s.
 - Every queue message is an event with a queue of its own, carrying ids only; another module's
   listener runs inside that event's one handler; no command message and no outbox until the owner
   says so, so a send lost to a crash after the commit is the accepted gap.

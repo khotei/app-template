@@ -7,9 +7,9 @@ import {
   failedRun,
   firstMessage,
   queuedRun,
-  queuedRunMinted,
+  queuedRunGenerated,
   retriedRun,
-  retriedRunMinted,
+  retriedRunGenerated,
   runUsage,
   startedRun,
 } from '#testing/chat/chat.test-fixture'
@@ -21,13 +21,13 @@ const refused = Cause.die(
 
 describe('RunFactory.createFirstRun', () => {
   it("makes a queued Run of the user's message, in its chat, for its owner", () => {
-    assert.deepStrictEqual(RunFactory.createFirstRun(firstMessage, queuedRunMinted), queuedRun)
+    assert.deepStrictEqual(RunFactory.createFirstRun(firstMessage, queuedRunGenerated), queuedRun)
   })
 })
 
 describe('RunFactory.createRetryRun', () => {
   it('makes a new queued Run of the user message the failed Run left with no reply', () => {
-    assert.deepStrictEqual(RunFactory.createRetryRun(failedRun, retriedRunMinted), retriedRun)
+    assert.deepStrictEqual(RunFactory.createRetryRun(failedRun, retriedRunGenerated), retriedRun)
   })
 })
 

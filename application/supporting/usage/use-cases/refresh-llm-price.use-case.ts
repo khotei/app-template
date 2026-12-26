@@ -42,8 +42,8 @@ export class RefreshLlmPriceUseCase extends Context.Service<
         const creations = yield* Effect.forEach(
           added,
           (price) =>
-            SchemaModel.generateMinted(LlmPrice).pipe(
-              Effect.map((minted) => new LlmPrice({ ...minted, ...price })),
+            SchemaModel.generateFields(LlmPrice).pipe(
+              Effect.map((generated) => new LlmPrice({ ...generated, ...price })),
             ),
           { concurrency: 1 },
         )

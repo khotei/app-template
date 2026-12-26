@@ -10,7 +10,6 @@ import {
   users,
 } from '@app-template/kernel/data'
 import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
-import { SchemaModel } from '@app-template/packages/schema'
 import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
 
 import { ChatId } from '#chat/domain/chat/chat.util'
@@ -64,8 +63,8 @@ const usage = {
 }
 
 /** A new queued Run of `userMessage`, not stored. */
-const createQueued = SchemaModel.generateMinted(QueuedRun).pipe(
-  Effect.map((minted) => RunFactory.createFirstRun(userMessageOfRun, minted)),
+const createQueued = RunFactory.generateFields.pipe(
+  Effect.map((generated) => RunFactory.createFirstRun(userMessageOfRun, generated)),
 )
 
 /** A queued Run of `userMessage` made at `madeAt`, not stored. */

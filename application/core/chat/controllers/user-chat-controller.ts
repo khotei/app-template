@@ -1,7 +1,6 @@
 import { Context, Effect, Layer, Option, type Types } from 'effect'
 
 import { EntityOrder } from '@app-template/kernel/data'
-import { SchemaModel } from '@app-template/packages/schema'
 
 import { ChatFactory } from '#chat/domain/chat/chat-factory'
 import { Chat, type ChatNotFoundError, type ChatTitle } from '#chat/domain/chat/chat.model'
@@ -84,8 +83,8 @@ export class UserChatController extends Context.Service<
     const createChat = Effect.fn('UserChatController.createChat')(function* ({
       userId,
     }: UserChatFields) {
-      const minted = yield* SchemaModel.generateMinted(Chat)
-      return yield* chats.insert(ChatFactory.createChat({ userId }, minted))
+      const generated = yield* ChatFactory.generateFields
+      return yield* chats.insert(ChatFactory.createChat({ userId }, generated))
     })
 
     const listChats = Effect.fn('UserChatController.listChats')(function* ({

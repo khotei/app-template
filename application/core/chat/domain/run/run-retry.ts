@@ -1,7 +1,5 @@
 import { Option, Result } from 'effect'
 
-import type { Minted } from '@app-template/packages/schema'
-
 import type { Chat } from '#chat/domain/chat/chat.model'
 import { RunFactory } from '#chat/domain/run/run-factory'
 import { RunPolicy } from '#chat/domain/run/run-policy'
@@ -15,11 +13,11 @@ export class RunRetry {
    */
   static readonly createQueuedRun = (
     chat: Pick<Chat, 'run'>,
-    minted: Minted<typeof QueuedRun>,
+    generated: Pick<QueuedRun, 'createdAt' | 'id' | 'updatedAt'>,
   ): Result.Result<QueuedRun, RunNotRetryableError> =>
     chat.run.pipe(
       Option.filter((run) => RunPolicy.isRetryable(run)),
       Result.fromOption(() => new RunNotRetryableError()),
-      Result.map((failed) => RunFactory.createRetryRun(failed, minted)),
+      Result.map((failed) => RunFactory.createRetryRun(failed, generated)),
     )
 }

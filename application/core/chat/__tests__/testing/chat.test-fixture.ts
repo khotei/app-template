@@ -67,7 +67,7 @@ export const queuedRun = new QueuedRun({
   userMessageId: messageId,
 })
 /** A fixture: the id and times `queuedRun` was made with. */
-export const queuedRunMinted = Struct.pick(queuedRun, ['createdAt', 'id', 'updatedAt'])
+export const queuedRunGenerated = Struct.pick(queuedRun, ['createdAt', 'id', 'updatedAt'])
 /** A fixture: `queuedRun` started. */
 export const startedRun = new StartedRun({ ...queuedRun, status: 'started' })
 /** A fixture: `queuedRun` answered by the assistant's message `…32`, of `runUsage`. */
@@ -92,7 +92,7 @@ export const retriedRun = new QueuedRun({
   updatedAt: DateTime.makeUnsafe(1000),
 })
 /** A fixture: the id and times `retriedRun` was made with. */
-export const retriedRunMinted = Struct.pick(retriedRun, ['createdAt', 'id', 'updatedAt'])
+export const retriedRunGenerated = Struct.pick(retriedRun, ['createdAt', 'id', 'updatedAt'])
 
 /** A fixture: `queuedRun` as read before `epoch`, so the Run a write returns at `epoch` differs. */
 export const readQueued = new QueuedRun({ ...queuedRun, updatedAt: DateTime.makeUnsafe(-1000) })
@@ -113,7 +113,7 @@ export const askedMessage = new AskedMessage({ ...firstMessage, run: queuedRun }
 
 /** A fixture: what `askedMessage` is made of, its ids and times those of it and its Run. */
 export const userMessageParts = {
-  minted: { message: Struct.pick(firstMessage, ['createdAt', 'id']), run: queuedRunMinted },
+  generated: { message: Struct.pick(firstMessage, ['createdAt', 'id']), run: queuedRunGenerated },
   text: firstMessage.text,
 } satisfies UserMessageParts
 

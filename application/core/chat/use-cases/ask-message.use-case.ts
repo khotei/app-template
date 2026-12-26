@@ -1,15 +1,15 @@
 import { Cause, Context, Effect, Layer, Struct, type Types } from 'effect'
 
 import { DbTransaction } from '@app-template/packages/db'
-import { SchemaModel } from '@app-template/packages/schema'
 
 import { ChatPolicy } from '#chat/domain/chat/chat-policy'
 import type { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import { MessageAdmission } from '#chat/domain/message/message-admission'
+import { MessageFactory } from '#chat/domain/message/message-factory'
 import { type AskedMessage, UserMessage } from '#chat/domain/message/message.model'
 import type { AskLimitError } from '#chat/domain/run-limit/run-limit.model'
 import { RunFactory } from '#chat/domain/run/run-factory'
-import { QueuedRun, type RunActiveError } from '#chat/domain/run/run.model'
+import type { RunActiveError } from '#chat/domain/run/run.model'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
@@ -60,15 +60,15 @@ export class AskMessageUseCase extends Context.Service<
       text: string,
     ) {
       const chat = yield* chats.getOne({ id: where.id, userId: where.userId })
-      const minted = yield* Effect.all(
+      const generated = yield* Effect.all(
         {
-          message: SchemaModel.generateMinted(UserMessage),
-          run: SchemaModel.generateMinted(QueuedRun),
+          message: MessageFactory.generateFields,
+          run: RunFactory.generateFields,
         },
         { concurrency: 1 },
       )
       const message = yield* Effect.fromResult(
-        MessageAdmission.createUserMessage(chat, { minted, text }),
+        MessageAdmission.createUserMessage(chat, { generated, text }),
       )
       yield* limiter.ensureWithinLimits(where.userId)
       yield* storeMessage(message)

@@ -10,7 +10,7 @@ import { LlmUsageId } from '#usage/domain/llm-usage/llm-usage.util'
 const periodStartedAt = DateTime.makeUnsafe('2026-12-15T10:00:00.000Z')
 
 /** What the caller generates of a new usage. */
-const minted = {
+const generated = {
   createdAt: DateTime.makeUnsafe('2026-12-15T11:30:00.000Z'),
   id: LlmUsageId.make('0192d4e0-7b3a-7c00-8000-0000000000c1'),
 }
@@ -36,7 +36,7 @@ describe('LlmUsagePricing.createLlmUsage', () => {
         userId: user,
       },
       usage: new LlmUsage({
-        ...minted,
+        ...generated,
         cacheReadTokens: 100,
         cacheWriteTokens: 20,
         costEstimated: false,
@@ -62,7 +62,7 @@ describe('LlmUsagePricing.createLlmUsage', () => {
         userId: user,
       },
       usage: new LlmUsage({
-        ...minted,
+        ...generated,
         cacheReadTokens: 0,
         cacheWriteTokens: 0,
         costEstimated: true,
@@ -80,7 +80,7 @@ describe('LlmUsagePricing.createLlmUsage', () => {
     'makes $name, in the period it was billed in, of the id and time it is handed',
     ({ request, usage }) => {
       assert.deepStrictEqual(
-        LlmUsagePricing.createLlmUsage(request, { minted, price: tokenPrices }),
+        LlmUsagePricing.createLlmUsage(request, { generated, price: tokenPrices }),
         usage,
       )
     },

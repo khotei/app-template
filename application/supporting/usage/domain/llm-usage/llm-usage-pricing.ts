@@ -1,7 +1,5 @@
 import { type Data, Match, Struct, type Types } from 'effect'
 
-import type { Minted } from '@app-template/packages/schema'
-
 import type { LlmTokenPrices } from '#usage/domain/llm-price/llm-price.model'
 import { LlmUsageCost } from '#usage/domain/llm-usage/llm-usage-cost'
 import { LlmUsage } from '#usage/domain/llm-usage/llm-usage.model'
@@ -39,12 +37,18 @@ export class LlmUsagePricing {
   /** The new usage a billed request is stored as, whole. */
   static readonly createLlmUsage = (
     request: LlmBilledRequest,
-    { minted, price }: { readonly minted: Minted<typeof LlmUsage>; readonly price: LlmTokenPrices },
+    {
+      generated,
+      price,
+    }: {
+      readonly generated: Pick<LlmUsage, 'createdAt' | 'id'>
+      readonly price: LlmTokenPrices
+    },
   ): LlmUsage =>
     Match.valueTags(request, {
       Answered: (answered) =>
         new LlmUsage({
-          ...minted,
+          ...generated,
           ...Struct.pick(answered, [
             'userId',
             'periodStartedAt',
@@ -62,7 +66,7 @@ export class LlmUsagePricing {
       // No answer came, so no tokens are known: the usage holds the estimate's cost alone.
       Unanswered: (unanswered) =>
         new LlmUsage({
-          ...minted,
+          ...generated,
           ...Struct.pick(unanswered, ['userId', 'periodStartedAt', 'purpose', 'model']),
           cacheReadTokens: 0,
           cacheWriteTokens: 0,

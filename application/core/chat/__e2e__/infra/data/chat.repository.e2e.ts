@@ -4,7 +4,6 @@ import { Array as Arr, Cause, DateTime, Effect, Exit, Layer, Option, Order, Sche
 import { UserId } from '@app-template/application/user/domain'
 import { DatabaseClient, EntityOrder, users } from '@app-template/kernel/data'
 import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
-import { SchemaModel } from '@app-template/packages/schema'
 import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
 
 import { ChatFactory } from '#chat/domain/chat/chat-factory'
@@ -13,7 +12,7 @@ import { ChatId } from '#chat/domain/chat/chat.util'
 import { MessageFactory } from '#chat/domain/message/message-factory'
 import { Message, MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
 import { RunFactory } from '#chat/domain/run/run-factory'
-import { QueuedRun, Run, RunNotFoundError } from '#chat/domain/run/run.model'
+import { Run, RunNotFoundError } from '#chat/domain/run/run.model'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
@@ -40,9 +39,9 @@ const seedUsers = Effect.fnUntraced(function* (...ids: ReadonlyArray<UserId>) {
 
 /** A new untitled chat of `userId`, made at `createdAt`, not stored. */
 const createChat = (userId: UserId, createdAt: DateTime.Utc = epoch) =>
-  SchemaModel.generateMinted(Chat).pipe(
-    Effect.map((minted) =>
-      ChatFactory.createChat({ userId }, { ...minted, createdAt, updatedAt: createdAt }),
+  ChatFactory.generateFields.pipe(
+    Effect.map((generated) =>
+      ChatFactory.createChat({ userId }, { ...generated, createdAt, updatedAt: createdAt }),
     ),
   )
 
@@ -56,15 +55,15 @@ const storeChat = Effect.fnUntraced(function* (userId: UserId, createdAt: DateTi
 const storeAsked = Effect.fnUntraced(function* (chat: Chat) {
   const messages = yield* MessageRepository
   const runs = yield* RunRepository
-  const minted = yield* Effect.all(
+  const generated = yield* Effect.all(
     {
-      message: SchemaModel.generateMinted(UserMessage),
-      run: SchemaModel.generateMinted(QueuedRun),
+      message: MessageFactory.generateFields,
+      run: RunFactory.generateFields,
     },
     { concurrency: 1 },
   )
   const asked = yield* messages.insert(
-    MessageFactory.createUserMessage(chat, { minted, text: 'Hi' }),
+    MessageFactory.createUserMessage(chat, { generated, text: 'Hi' }),
   )
   yield* runs.insert(asked.run)
   return asked
@@ -155,10 +154,10 @@ describe('ChatRepository', () => {
         const first = yield* storeAsked(asked)
         const failed = RunFactory.moveToFailed(first.run, Cause.fail('529 overloaded'))
         yield* runs.update(failed)
-        const minted = yield* SchemaModel.generateMinted(QueuedRun)
+        const generated = yield* RunFactory.generateFields
         const createdAt = DateTime.makeUnsafe(1000)
         const newer = yield* runs.insert(
-          RunFactory.createRetryRun(failed, { ...minted, createdAt }),
+          RunFactory.createRetryRun(failed, { ...generated, createdAt }),
         )
 
         assertSchemaEquals(

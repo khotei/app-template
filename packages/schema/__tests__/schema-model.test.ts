@@ -9,7 +9,7 @@ import { SchemaModel } from '#schema/schema-model'
 
 const OrderId = SchemaId.build('OrderId')
 
-/** An order whose insert mints its id and times; `status` defaults on a read too. */
+/** An order whose insert generates its id and times; `status` defaults on a read too. */
 class Order extends Model.Class<Order>('Order')({
   createdAt: Model.DateTimeInsertFromDate,
   id: Model.UuidV7Insert(OrderId),
@@ -27,24 +27,24 @@ class Refund extends Model.Class<Refund>('Refund')({
   status: Schema.tag('refunded'),
 }) {}
 
-describe('SchemaModel.generateMinted', () => {
+describe('SchemaModel.generateFields', () => {
   it.effect('generates id and times alone, no starting value or relation', () =>
     Effect.gen(function* () {
-      const minted = yield* SchemaModel.generateMinted(Order)
+      const generated = yield* SchemaModel.generateFields(Order)
 
-      expectTypeOf(minted).toEqualTypeOf<{
+      expectTypeOf(generated).toEqualTypeOf<{
         readonly createdAt: DateTime.Utc
         readonly id: Order['id']
         readonly updatedAt: DateTime.Utc
       }>()
-      assert.isTrue(isUuidV7(minted.id))
-      assert.deepStrictEqual(minted, { createdAt: epoch, id: minted.id, updatedAt: epoch })
+      assert.isTrue(isUuidV7(generated.id))
+      assert.deepStrictEqual(generated, { createdAt: epoch, id: generated.id, updatedAt: epoch })
     }),
   )
 
   it.effect('generates another id each time', () =>
     Effect.gen(function* () {
-      const generate = SchemaModel.generateMinted(Refund)
+      const generate = SchemaModel.generateFields(Refund)
 
       assert.notStrictEqual((yield* generate).id, (yield* generate).id)
     }),

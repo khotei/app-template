@@ -412,7 +412,7 @@ _Avoid_: Entity, DTO, row
 One case of a model whose fields differ by its status or its kind, a `Model.Class` of its own
 (`QueuedRun`, `UserMessage`); the model is their union, and a function that acts on one case takes
 its variant
-([fields-by-status-are-a-union](../../.claude/rules/principles/business-rules.md#fields-by-status-are-a-union)).
+([fields-by-status-are-a-union](../../.claude/rules/principles/statuses.md#fields-by-status-are-a-union)).
 Not the shapes `Model.Class` derives for a write or the wire (`insert`, `json`), written *the insert
 variant*.
 _Avoid_: Subtype, kind, case class

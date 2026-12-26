@@ -14,7 +14,7 @@ type Defaulted = { readonly '~type.constructor.default': 'with-default' }
  * the select variant's, which a read fills from the row, does not. A field both variants hold, with
  * a starting value on its insert alone, counts as generated.
  */
-type MintedKeys<M extends InsertableModel> = {
+type GeneratedKeys<M extends InsertableModel> = {
   [K in keyof M['fields'] & keyof M['insert']['fields']]: M['insert']['fields'][K] extends Defaulted
     ? M['fields'][K] extends Defaulted
       ? never
@@ -23,8 +23,8 @@ type MintedKeys<M extends InsertableModel> = {
 }[keyof M['fields'] & keyof M['insert']['fields']]
 
 /** The id and the times of a new record of `M`, which no argument of the act that makes it gives. */
-export type Minted<M extends InsertableModel> = Types.Simplify<
-  Pick<M['Type'], MintedKeys<M> & keyof M['Type']>
+type GeneratedFields<M extends InsertableModel> = Types.Simplify<
+  Pick<M['Type'], GeneratedKeys<M> & keyof M['Type']>
 >
 
 /**
@@ -41,10 +41,10 @@ const isDefaulted = (field: Schema.Constraint | undefined) =>
   Predicate.isNotUndefined(field?.ast.context?.constructorDefault)
 
 /**
- * The minted keys at run time; a field the insert alone holds with a default, which no model has,
- * would be one too.
+ * The generated keys at run time; a field the insert alone holds with a default, which no model
+ * has, would be one too.
  */
-const buildMintedKeys = <M extends InsertableModel>(model: M) =>
+const buildGeneratedKeys = <M extends InsertableModel>(model: M) =>
   pipe(
     model.insert.fields,
     Struct.keys,
@@ -60,10 +60,10 @@ export class SchemaModel {
    * these are picked at run time, so the answer's type is asserted. It goes when a pick by keys
    * known at run time alone can be typed.
    */
-  static readonly generateMinted = <M extends InsertableModel>(
+  static readonly generateFields = <M extends InsertableModel>(
     model: M,
-  ): Effect.Effect<Minted<M>> => {
-    const minted = Schema.Struct(Struct.pick(model.insert.fields, buildMintedKeys(model)))
-    return minted.makeEffect({}).pipe(Effect.orDie) as Effect.Effect<Minted<M>>
+  ): Effect.Effect<GeneratedFields<M>> => {
+    const generated = Schema.Struct(Struct.pick(model.insert.fields, buildGeneratedKeys(model)))
+    return generated.makeEffect({}).pipe(Effect.orDie) as Effect.Effect<GeneratedFields<M>>
   }
 }

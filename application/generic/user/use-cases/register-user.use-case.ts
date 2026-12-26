@@ -24,8 +24,8 @@ export class RegisterUserUseCase extends Context.Service<
     const register = Effect.fn('RegisterUserUseCase.register')(function* (
       credential: UserCredential,
     ) {
-      const minted = yield* SchemaModel.generateMinted(User)
-      const user = yield* users.insert(new User(minted))
+      const generated = yield* SchemaModel.generateFields(User)
+      const user = yield* users.insert(new User(generated))
       yield* users.insertCredential({ ...credential, userId: user.id })
       return user
     }, transaction.run)
