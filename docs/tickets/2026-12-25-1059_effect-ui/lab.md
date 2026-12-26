@@ -4380,6 +4380,12 @@ Questions: none of its own.
   Рекомендую добавить строку про ref callback с cleanup и useEffectEvent, это 2–3 строки. Факты
   о React там будут по памяти: пакета react в проекте нет. Добавляю?" The owner pasted the
   question and answered "ok". It is written as `L11.6`, the React facts read on react.dev first.
+- `[N:ai]` `L11.6` (an `implementer`, `opus low`, after a `web-fetch` read of react.dev, then one
+  `reviewer` pass, `opus medium`; 3 agents, 248,153 tokens, 188 seconds) adds three comment
+  lines: the header's row "React 19's ref callback with cleanup" beside `.onMount(…)`, with what
+  an inline ref callback lacks, and `useEffectEvent` under STEP 4's ⚛️ line on the prop kept in a
+  ref. The review's one finding is the subject of `L11.6`, which reads as if React 19 brought
+  effect events too; `L11.7`'s body corrects it. `make check` at `L11.7`: exit 0.
 - `[N:ai]` The budget: 567 lines against 600.
 - `[N:ai]` Seen by the session: `make check` in the lab's tree at `L11.4`, exit 0, 670 unit tests
   in 101 files and 127 e2e; `bun --bun vitest run --project unit apps/ui-learning/l11-mounts`, 12
