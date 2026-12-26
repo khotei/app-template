@@ -6,8 +6,8 @@ import { assertSchemaEquals } from '@app-template/packages/testing'
 import { MessageAdmission } from '#chat/domain/message/message-admission'
 import { RunActiveError } from '#chat/domain/run/run.model'
 import {
-  askedMessage,
   chat,
+  firstMessage,
   startedRun,
   userMessageParts,
   withNewest,
@@ -17,7 +17,7 @@ describe('MessageAdmission.createUserMessage', () => {
   it("answers the user's message with its queued Run in a chat with no Run in work", () => {
     assert.deepStrictEqual(
       MessageAdmission.createUserMessage(chat, userMessageParts),
-      Result.succeed(askedMessage),
+      Result.succeed(firstMessage),
     )
   })
 

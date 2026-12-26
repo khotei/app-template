@@ -55,15 +55,11 @@ const storeChat = Effect.fnUntraced(function* (userId: UserId, createdAt: DateTi
 const storeAsked = Effect.fnUntraced(function* (chat: Chat) {
   const messages = yield* MessageRepository
   const runs = yield* RunRepository
-  const generated = yield* Effect.all(
-    {
-      message: MessageFactory.generateFields,
-      run: RunFactory.generateFields,
-    },
-    { concurrency: 1 },
-  )
+  const { createdAt, id } = yield* MessageFactory.generateFields
+  const generated = yield* RunFactory.generateFields
+  const queued = RunFactory.createFirstRun({ chatId: chat.id, id, userId: chat.userId }, generated)
   const asked = yield* messages.insert(
-    MessageFactory.createUserMessage(chat, { generated, text: 'Hi' }),
+    MessageFactory.createUserMessage(queued, { createdAt, text: 'Hi' }),
   )
   yield* runs.insert(asked.run)
   return asked

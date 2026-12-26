@@ -6,10 +6,10 @@ import { ChatPolicy } from '#chat/domain/chat/chat-policy'
 import type { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import { MessageAdmission } from '#chat/domain/message/message-admission'
 import { MessageFactory } from '#chat/domain/message/message-factory'
-import { type AskedMessage, UserMessage } from '#chat/domain/message/message.model'
+import { UserMessage } from '#chat/domain/message/message.model'
 import type { AskLimitError } from '#chat/domain/run-limit/run-limit.model'
 import { RunFactory } from '#chat/domain/run/run-factory'
-import type { RunActiveError } from '#chat/domain/run/run.model'
+import type { QueuedRun, RunActiveError } from '#chat/domain/run/run.model'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
@@ -45,10 +45,11 @@ export class AskMessageUseCase extends Context.Service<
     const userMessages = yield* UserMessageCreatedQueue
     const initializations = yield* ChatInitializedQueue
 
-    /** Stores the user's message, then the Run it queued, whose row references it. */
-    const storeMessage = Effect.fnUntraced(function* (message: AskedMessage) {
-      yield* messages.insert(message)
+    /** Stores the message, then its Run, whose row references it; answers the message once stored. */
+    const storeMessage = Effect.fnUntraced(function* (admitted: UserMessage<QueuedRun>) {
+      const message = yield* messages.insert(admitted)
       yield* runs.insert(message.run)
+      return message
     }, transaction.run)
 
     /**
@@ -67,11 +68,11 @@ export class AskMessageUseCase extends Context.Service<
         },
         { concurrency: 1 },
       )
-      const message = yield* Effect.fromResult(
+      const admitted = yield* Effect.fromResult(
         MessageAdmission.createUserMessage(chat, { generated, text }),
       )
       yield* limiter.ensureWithinLimits(where.userId)
-      yield* storeMessage(message)
+      const message = yield* storeMessage(admitted)
 
       const ids = { ...Struct.pick(message, ['chatId', 'userId']), messageId: message.id }
       /*

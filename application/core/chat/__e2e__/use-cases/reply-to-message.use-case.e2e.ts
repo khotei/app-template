@@ -17,7 +17,7 @@ import { MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
 import { ChatContextTokensLimit } from '#chat/infra/settings/chat-context-tokens-limit'
 import { ReplyToMessageUseCase } from '#chat/use-cases/reply-to-message.use-case'
-import { askedMessage, chat, chatId, owner } from '#testing/chat/chat.test-fixture'
+import { chat, chatId, firstMessage, owner, queuedRun } from '#testing/chat/chat.test-fixture'
 
 /**
  * The reply over Postgres and the chat's own assistant, the language model answering "Sure." to
@@ -37,7 +37,7 @@ const ReplyToMessageTest = ReplyToMessageUseCase.layer.pipe(
   Layer.provideMerge(DatabaseClientTest),
 )
 
-/** `askedMessage` stored in its chat, its Run queued. */
+/** `firstMessage` stored in its chat, its Run queued. */
 const storeAsked = Effect.gen(function* () {
   const db = yield* DatabaseClient
   const chats = yield* ChatRepository
@@ -45,13 +45,13 @@ const storeAsked = Effect.gen(function* () {
   const runs = yield* RunRepository
   yield* db.insert(users).values({ createdAt: DateTime.toDateUtc(chat.createdAt), id: owner })
   yield* chats.insert(chat)
-  yield* messages.insert(askedMessage)
-  yield* runs.insert(askedMessage.run)
+  yield* messages.insert(firstMessage)
+  yield* runs.insert(queuedRun)
 })
 
 const reply = Effect.gen(function* () {
   const replies = yield* ReplyToMessageUseCase
-  return yield* replies.reply({ chatId, id: askedMessage.id, userId: owner })
+  return yield* replies.reply({ chatId, id: firstMessage.id, userId: owner })
 })
 
 describe('ReplyToMessageUseCase', () => {
@@ -78,7 +78,7 @@ describe('ReplyToMessageUseCase', () => {
           assert.include(String(defect.reason.cause), 'refuse_completed')
           assert.deepStrictEqual(
             Arr.map(messages, ({ id }) => id),
-            [askedMessage.id],
+            [firstMessage.id],
           )
           assert.deepStrictEqual(kept.context, Option.none())
           assert.deepStrictEqual(

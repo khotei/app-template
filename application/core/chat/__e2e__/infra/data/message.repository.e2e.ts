@@ -65,23 +65,13 @@ const createAsked = Effect.fnUntraced(function* (
   text: string,
   createdAt: DateTime.Utc = epoch,
 ) {
-  const generated = yield* Effect.all(
-    {
-      message: MessageFactory.generateFields,
-      run: RunFactory.generateFields,
-    },
-    { concurrency: 1 },
+  const { id } = yield* MessageFactory.generateFields
+  const generated = yield* RunFactory.generateFields
+  const queued = RunFactory.createFirstRun(
+    { chatId: inChat, id, userId },
+    { ...generated, createdAt, updatedAt: createdAt },
   )
-  return MessageFactory.createUserMessage(
-    { id: inChat, userId },
-    {
-      generated: {
-        message: { ...generated.message, createdAt },
-        run: { ...generated.run, createdAt, updatedAt: createdAt },
-      },
-      text,
-    },
-  )
+  return MessageFactory.createUserMessage(queued, { createdAt, text })
 })
 
 /** A user's message in `inChat` and its Run, failed so the chat takes another; read back with it. */

@@ -6,8 +6,8 @@ import { epoch } from '@app-template/packages/testing'
 
 import { Chat } from '#chat/domain/chat/chat.model'
 import { ChatId } from '#chat/domain/chat/chat.util'
-import type { UserMessageParts } from '#chat/domain/message/message-factory'
-import { AskedMessage, AssistantMessage, UserMessage } from '#chat/domain/message/message.model'
+import type { UserMessageParts } from '#chat/domain/message/message-admission'
+import { AssistantMessage, UserMessage } from '#chat/domain/message/message.model'
 import { MessageId } from '#chat/domain/message/message.util'
 import {
   CompletedRun,
@@ -108,10 +108,7 @@ export const firstMessage = new UserMessage({
   userId: owner,
 })
 
-/** A fixture: `firstMessage` as its ask makes it, always with a queued Run. */
-export const askedMessage = new AskedMessage({ ...firstMessage, run: queuedRun })
-
-/** A fixture: what `askedMessage` is made of, its ids and times those of it and its Run. */
+/** A fixture: what `firstMessage` is made of, its ids and times those of it and its Run. */
 export const userMessageParts = {
   generated: { message: Struct.pick(firstMessage, ['createdAt', 'id']), run: queuedRunGenerated },
   text: firstMessage.text,

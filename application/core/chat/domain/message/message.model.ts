@@ -1,4 +1,4 @@
-import { Schema, Struct, type Types } from 'effect'
+import { Schema, type Types } from 'effect'
 import { Model } from 'effect/schema'
 
 import { UserId } from '@app-template/application/user/domain'
@@ -6,7 +6,7 @@ import { SchemaField, SchemaUnion } from '@app-template/packages/schema'
 
 import { ChatId } from '#chat/domain/chat/chat.util'
 import { MessageId, MessageText, textPattern } from '#chat/domain/message/message.util'
-import { CompletedRun, QueuedRun, Run } from '#chat/domain/run/run.model'
+import { CompletedRun, Run } from '#chat/domain/run/run.model'
 
 export class MessageNotFoundError extends Schema.TaggedError<MessageNotFoundError>()(
   'MessageNotFoundError',
@@ -33,13 +33,24 @@ const messageFields = {
   userId: UserId.pipe(SchemaField.InsertOnly),
 }
 
-/** A message as `messages` holds it, read with its Run; a message is never changed. */
-export class UserMessage extends Model.Class<UserMessage>('UserMessage')({
+/**
+ * A message as `messages` holds it, read with its Run; a message is never changed. `R` is the
+ * variant of the Run it was made with: one an ask makes is a `UserMessage<QueuedRun>`, one read a
+ * `UserMessage`, its Run of any status.
+ */
+export class UserMessage<R extends Run = Run> extends Model.Class<UserMessage>('UserMessage')({
   ...messageFields,
   author: Schema.tag('user'),
   /** Its newest Run, read with it and never written. */
   run: Run.pipe(Model.FieldOnly(['select'])),
-}) {}
+}) {
+  declare readonly run: R
+
+  /** Takes the class's own fields, so `R` is always the Run handed; a decode passes `options`. */
+  constructor(fields: UserMessage<R>, options?: Schema.MakeOptions) {
+    super(fields, options)
+  }
+}
 export class AssistantMessage extends Model.Class<AssistantMessage>('AssistantMessage')({
   ...messageFields,
   author: Schema.tag('assistant'),
@@ -51,15 +62,6 @@ export const Message = Model.Union([UserMessage, AssistantMessage]).pipe(
   SchemaUnion.toTagged('author'),
 )
 export type Message = typeof Message.Type
-
-/**
- * A user's message as an ask makes it: always with its queued Run. Its fields are
- * `UserMessage`'s variant fields (`Model.fields`), so each variant but the Run's stays its own.
- */
-export class AskedMessage extends Model.Class<AskedMessage>('AskedMessage')({
-  ...Struct.omit(Model.fields(UserMessage), ['run']),
-  run: QueuedRun.pipe(Model.FieldOnly(['select'])),
-}) {}
 
 /** A message as a language model is sent it: who wrote it and its text. */
 export type ContextMessage = Types.Simplify<Pick<Message, 'author' | 'text'>>

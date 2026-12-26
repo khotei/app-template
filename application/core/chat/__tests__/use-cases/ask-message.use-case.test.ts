@@ -7,7 +7,7 @@ import { layerMessageQueueTest, recordMessages } from '@app-template/packages/aw
 import { assertSchemaEquals, isUuidV7, ranWith, recordLogs } from '@app-template/packages/testing'
 
 import { ChatNotFoundError } from '#chat/domain/chat/chat.model'
-import { AskedMessage, UserMessage } from '#chat/domain/message/message.model'
+import { UserMessage } from '#chat/domain/message/message.model'
 import { RunLimit } from '#chat/domain/run-limit/run-limit.model'
 import { FailedRun, QueuedRun, RunActiveError } from '#chat/domain/run/run.model'
 import { ChatInitialized, UserMessageCreated } from '#chat/infra/queues/chat.events'
@@ -70,7 +70,7 @@ describe('AskMessageUseCase', () => {
           )
           assert.deepStrictEqual(yield* chats.reads, [{ id: chat.id, userId: owner }])
           assert.deepStrictEqual(yield* runs.inserts, [run])
-          assert.deepStrictEqual(yield* messages.inserts, [new AskedMessage({ ...asked, run })])
+          assert.deepStrictEqual(yield* messages.inserts, [asked])
           assert.deepStrictEqual(yield* events.sent, [new UserMessageCreated(idsOf(run))])
         }).pipe(
           Effect.provide(

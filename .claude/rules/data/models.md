@@ -27,8 +27,8 @@ paths:
 - **Applicability:** models of stored records.
   - A read model, a shape a query builds from rows across records for an answer alone and never
     writes, is a plain schema built by its constructor; so is a record no table holds (a request).
-  - A type derived from the field list (a pick of fields a method takes) is no shape written by
-    hand.
+  - A type derived from the field list (a pick of fields a method takes, a type parameter that
+    narrows a field to one variant of its own type) is no shape written by hand.
   - The storage's own types, typed from the table (its row, the storage's filter), are the
     storage's side, not shapes of the model.
 - **Purpose:** each field's flow is stated once, so no write shape or served shape repeats a
