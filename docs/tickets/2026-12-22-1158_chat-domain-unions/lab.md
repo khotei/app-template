@@ -12817,6 +12817,12 @@ Seconds, three runs each, before and after in turn, load 12 to 18, caches warm:
   gives: a clean typecheck in about 2.5 s for 3.8 to 4.6 s, and the right TS2883.
 - [N:ai] PR #212 merged into the lab's branch (`351f33e4aa`) after its checks (seven passed,
   `claude-review` skipped). The step's close is open.
+- [N:ai] Part 514, the owner on the cure of the compiler's stale answer: "you could
+  remove node_modules and bun install". Tried in the tree of L29 on 7.1.2: the broken
+  manifest, exit 2 and 23 errors; mended with the cache kept, 23 errors still; after
+  `rm -rf node_modules` and `bun install`, `make typecheck` exit 0. The row of
+  `docs/knowledge/tooling.md` says so since `L31.7 (OWNER)`, PR #213 into the lab's
+  branch.
 
 ## L32 — Spy for the recorders
 

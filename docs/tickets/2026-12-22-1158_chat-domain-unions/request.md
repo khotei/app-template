@@ -5132,3 +5132,14 @@ upgrade; its first line quotes the session's list of what the lab's close still 
 >   одним решением;
 >
 > Could we filter out? Is all actual? Important?
+
+## Part 514 — the owner: the cache goes by a reinstall (verbatim)
+
+Sent on 2026-12-26 at about 13:22 (the machine's clock), while the triage of the deferred list
+ran; its first lines quote the session's report of the TypeScript upgrade:
+
+> Ловушка для работы руками. После правки одного package.json инкрементальный tsc -b отдаёт старый
+> ответ из кэша: ошибка не уходит после починки и не появляется после поломки. Это открытая ошибка
+> компилятора (microsoft/TypeScript#64838). Лечится удалением node_modules/.cache/tsc;
+>
+> you could remove node_modules and bun install
