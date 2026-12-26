@@ -4,7 +4,6 @@ import { Array as Arr, Cause, DateTime, Effect, Exit, Layer, Option, Order, Sche
 import { UserId } from '@app-template/application/user/domain'
 import { DatabaseClient, EntityOrder, users } from '@app-template/kernel/data'
 import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
-import { SchemaModel } from '@app-template/packages/schema'
 import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
 
 import { ChatFactory } from '#chat/domain/chat/chat-factory'
@@ -13,8 +12,8 @@ import { ChatId } from '#chat/domain/chat/chat.util'
 import { MessageFactory } from '#chat/domain/message/message-factory'
 import { Message, MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
 import { RunFactory } from '#chat/domain/run/run-factory'
-import { QueuedRun, Run, RunNotFoundError } from '#chat/domain/run/run.model'
-import { ChatRepository } from '#chat/infra/data/chat.repository'
+import { Run, RunNotFoundError } from '#chat/domain/run/run.model'
+import { ChatRepository, ChatsNotUpdatedError } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
 
@@ -39,16 +38,16 @@ const seedUsers = Effect.fnUntraced(function* (...ids: ReadonlyArray<UserId>) {
 })
 
 /** A new untitled chat of `userId`, made at `createdAt`, not stored. */
-const createChat = (userId: UserId, createdAt: DateTime.Utc = epoch) =>
-  SchemaModel.generateMinted(Chat).pipe(
-    Effect.map((minted) =>
-      ChatFactory.createChat({ userId }, { ...minted, createdAt, updatedAt: createdAt }),
+const newChat = (userId: UserId, createdAt: DateTime.Utc = epoch) =>
+  ChatFactory.generateFields.pipe(
+    Effect.map((generated) =>
+      ChatFactory.buildChat({ ...generated, createdAt, updatedAt: createdAt, userId }),
     ),
   )
 
 const storeChat = Effect.fnUntraced(function* (userId: UserId, createdAt: DateTime.Utc = epoch) {
   const chats = yield* ChatRepository
-  const chat = yield* createChat(userId, createdAt)
+  const chat = yield* newChat(userId, createdAt)
   return yield* chats.insert(chat)
 })
 
@@ -56,15 +55,11 @@ const storeChat = Effect.fnUntraced(function* (userId: UserId, createdAt: DateTi
 const storeAsked = Effect.fnUntraced(function* (chat: Chat) {
   const messages = yield* MessageRepository
   const runs = yield* RunRepository
-  const minted = yield* Effect.all(
-    {
-      message: SchemaModel.generateMinted(UserMessage),
-      run: SchemaModel.generateMinted(QueuedRun),
-    },
-    { concurrency: 1 },
-  )
+  const { createdAt, id } = yield* MessageFactory.generateFields
+  const generated = yield* RunFactory.generateFields
+  const queued = RunFactory.buildQueuedRun({ chatId: chat.id, id, userId: chat.userId }, generated)
   const asked = yield* messages.insert(
-    MessageFactory.createUserMessage(chat, { minted, text: 'Hi' }),
+    MessageFactory.buildUserMessage(queued, { createdAt, text: 'Hi' }),
   )
   yield* runs.insert(asked.run)
   return asked
@@ -84,7 +79,7 @@ describe('ChatRepository', () => {
         Effect.gen(function* () {
           const chats = yield* ChatRepository
           yield* seedUsers(ada)
-          const made = yield* createChat(ada)
+          const made = yield* newChat(ada)
 
           const inserted = yield* chats.insert(made)
 
@@ -99,8 +94,8 @@ describe('ChatRepository', () => {
         Effect.gen(function* () {
           const chats = yield* ChatRepository
           yield* seedUsers(ada)
-          const untitled = yield* createChat(ada)
-          const created = yield* createChat(ada)
+          const untitled = yield* newChat(ada)
+          const created = yield* newChat(ada)
           const named = titled(created, trip)
 
           const inserted = yield* chats.insert([named, untitled])
@@ -155,10 +150,10 @@ describe('ChatRepository', () => {
         const first = yield* storeAsked(asked)
         const failed = RunFactory.moveToFailed(first.run, Cause.fail('529 overloaded'))
         yield* runs.update(failed)
-        const minted = yield* SchemaModel.generateMinted(QueuedRun)
+        const generated = yield* RunFactory.generateFields
         const createdAt = DateTime.makeUnsafe(1000)
         const newer = yield* runs.insert(
-          RunFactory.createRetryRun(failed, { ...minted, createdAt }),
+          RunFactory.buildRetryRun(failed, { ...generated, createdAt }),
         )
 
         assertSchemaEquals(
@@ -302,11 +297,12 @@ describe('ChatRepository', () => {
         const stored = yield* storeChat(ada)
         const named = yield* chats.update(titled(stored, trip))
 
-        const exit = yield* chats
+        const defect = yield* chats
           .update(titled(stored, lisbon), { title: Option.none() })
-          .pipe(Effect.exit)
+          .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
 
-        assert.isTrue(Exit.hasDies(exit))
+        assert.instanceOf(defect, ChatsNotUpdatedError)
+        assert.deepStrictEqual(defect.missed, [{ id: stored.id, where: { title: Option.none() } }])
         assertSchemaEquals(Chat, yield* chats.getOne(keyOf(stored)), named)
       }).pipe(Effect.provide(RepositoriesTest)),
     )
@@ -331,19 +327,79 @@ describe('ChatRepository', () => {
       }).pipe(Effect.provide(RepositoriesTest)),
     )
 
+    it.effect('of a list whose chats each have a where writes each under its own', () =>
+      Effect.gen(function* () {
+        const chats = yield* ChatRepository
+        yield* seedUsers(ada)
+        const untitled = yield* storeChat(ada)
+        const stored = yield* storeChat(ada)
+        const named = yield* chats.update(titled(stored, trip))
+
+        const written = yield* chats.update([
+          { chat: titled(named, lisbon), where: { title: Option.some(trip) } },
+          { chat: titled(untitled, trip), where: { title: Option.none() } },
+        ])
+
+        assertSchemaEquals(Schema.Array(Chat), written, [
+          titled(named, lisbon),
+          titled(untitled, trip),
+        ])
+        assertSchemaEquals(Chat, yield* chats.getOne(keyOf(named)), titled(named, lisbon))
+        assertSchemaEquals(Chat, yield* chats.getOne(keyOf(untitled)), titled(untitled, trip))
+      }).pipe(Effect.provide(RepositoriesTest)),
+    )
+
+    it.effect(
+      'of a list writes the chats before and after one its own where refuses, then dies naming that one, with no title in the text',
+      () =>
+        Effect.gen(function* () {
+          const chats = yield* ChatRepository
+          yield* seedUsers(ada)
+          const first = yield* storeChat(ada)
+          const stored = yield* storeChat(ada)
+          const named = yield* chats.update(titled(stored, trip))
+          const last = yield* storeChat(ada)
+          const untitled = { title: Option.none() }
+          const wasLisbon = { title: Option.some(lisbon) }
+
+          const defect = yield* chats
+            .update([
+              { chat: titled(first, lisbon), where: untitled },
+              { chat: titled(named, lisbon), where: wasLisbon },
+              { chat: titled(last, lisbon), where: untitled },
+            ])
+            .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
+
+          assert.instanceOf(defect, ChatsNotUpdatedError)
+          assert.deepStrictEqual(defect.missed, [{ id: named.id, where: wasLisbon }])
+          assert.strictEqual(
+            defect.message,
+            `no row updated of chat ${named.id} (while titled as read)`,
+          )
+          assertSchemaEquals(Chat, yield* chats.getOne(keyOf(first)), titled(first, lisbon))
+          assertSchemaEquals(Chat, yield* chats.getOne(keyOf(named)), named)
+          assertSchemaEquals(Chat, yield* chats.getOne(keyOf(last)), titled(last, lisbon))
+        }).pipe(Effect.provide(RepositoriesTest)),
+    )
+
     it.effect("of an unknown chat or of another user's dies rather than create one", () =>
       Effect.gen(function* () {
         const chats = yield* ChatRepository
         yield* seedUsers(ada, bob)
         const stored = yield* storeChat(ada)
 
-        const never = yield* createChat(ada)
-        const unknown = yield* chats.update(titled(never, trip)).pipe(Effect.exit)
+        const never = yield* newChat(ada)
+        const unknown = yield* chats
+          .update(titled(never, trip))
+          .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
         const foreign = yield* chats
           .update(new Chat({ ...titled(stored, trip), userId: bob }))
-          .pipe(Effect.exit)
+          .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
 
-        assert.isTrue(Exit.hasDies(unknown) && Exit.hasDies(foreign))
+        assert.instanceOf(unknown, ChatsNotUpdatedError)
+        assert.deepStrictEqual(unknown.missed, [{ id: never.id }])
+        assert.instanceOf(foreign, ChatsNotUpdatedError)
+        assert.deepStrictEqual(foreign.missed, [{ id: stored.id }])
         assertSchemaEquals(Schema.Array(Chat), yield* chats.select({ userId: ada }), [stored])
       }).pipe(Effect.provide(RepositoriesTest)),
     )

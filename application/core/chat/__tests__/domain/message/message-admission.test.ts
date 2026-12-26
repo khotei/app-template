@@ -1,33 +1,34 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Result } from 'effect'
+import { Effect } from 'effect'
 
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
 import { MessageAdmission } from '#chat/domain/message/message-admission'
 import { RunActiveError } from '#chat/domain/run/run.model'
 import {
-  askedMessage,
   chat,
+  firstMessage,
   startedRun,
   userMessageParts,
   withNewest,
 } from '#testing/chat/chat.test-fixture'
 
-describe('MessageAdmission.createUserMessage', () => {
-  it("answers the user's message with its queued Run in a chat with no Run in work", () => {
-    assert.deepStrictEqual(
-      MessageAdmission.createUserMessage(chat, userMessageParts),
-      Result.succeed(askedMessage),
-    )
-  })
+describe('MessageAdmission.buildUserMessage', () => {
+  it.effect("answers the user's message with its queued Run in a chat with no Run in work", () =>
+    Effect.gen(function* () {
+      const admitted = yield* MessageAdmission.buildUserMessage(chat, userMessageParts)
 
-  it('answers no message in a chat with an active Run, refused with RunActiveError', () => {
-    const refused = MessageAdmission.createUserMessage(withNewest(startedRun), userMessageParts)
+      assert.deepStrictEqual(admitted, firstMessage)
+    }),
+  )
 
-    assertSchemaEquals(
-      RunActiveError,
-      Result.merge(refused),
-      new RunActiveError({ id: startedRun.id }),
-    )
-  })
+  it.effect('answers no message in a chat with an active Run, refused with RunActiveError', () =>
+    Effect.gen(function* () {
+      const error = yield* Effect.flip(
+        MessageAdmission.buildUserMessage(withNewest(startedRun), userMessageParts),
+      )
+
+      assertSchemaEquals(RunActiveError, error, new RunActiveError({ id: startedRun.id }))
+    }),
+  )
 })

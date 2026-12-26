@@ -35,24 +35,25 @@ paths:
     `catchReason` and `catchReasons` are the library's default arms); a choice of three arms
     or more over conditions `Match`; a setting read only while its toggle is on: the one reader the
     project's instructions name, else `Config.flatMap` over the toggle with `Boolean.match` in it,
-    never a union of the two shapes; sorting and
-    extremes `Order`; sameness `Equivalence`, a value with a schema by `Schema.toEquivalence(…)`,
-    never `===` on records; merging two values of one type by a rule of how they combine
-    `Combiner`, folding many `Reducer`, never an accumulator loop or `reduce`; success or failure
-    as data `Result`; a value a predicate keeps or refuses the `liftPredicate` of `Option` or
-    `Result`; text for a log `Formatter`, never `JSON.stringify`; composing `Function`;
+    never a union of the two shapes; sorting and extremes `Order`; sameness `Equivalence`, a value
+    with a schema by `Schema.toEquivalence(…)`, never `===` on records; merging two values of one
+    type by a rule of how they combine `Combiner`, folding many `Reducer`, never an accumulator
+    loop or `reduce`; success or failure as data `Result`, `Result.liftPredicate` where a predicate
+    decides it; a value a predicate keeps or drops `Option.liftPredicate`; text for a log
+    `Formatter`, never `JSON.stringify`; composing `Function`;
   - **types:** a utility type from `Types`, then from the utility-type library the project's
     instructions name; a named type alias whose own expression is a `Pick`, an `Omit`, a
     `Partial` or an intersection of object types wrapped in `Types.Simplify`;
-  - **effect operations:** an effect per element of a list `Effect.forEach`, with
-    `{ discard: true }` where its results are not read, never `Effect.all` over the list mapped
-    to effects; a refusal of the domain on a piped effect's result `Effect.flatMap` into
-    `Effect.fromResult` of the check, and a check of open data (an outside answer, a row count)
-    `Effect.filterOrFail` over a named predicate (`(page) => Arr.isReadonlyArrayNonEmpty(page.items)`);
-    an absence that fails `Effect.fromOption`;
-    failures settled by tag `Effect.catchTag` or `catchTags`, kinds under one `reason`
-    `Effect.catchReason` or `catchReasons`; a `Cause` read by its predicates and finders, never
-    by walking it.
+  - **effect operations:** an effect per element of a list `Effect.forEach` (`Effect.validate` where
+    each runs though one fails, `Effect.partition` where the failures are part of the answer), with
+    `{ discard: true }` where its results are not read, never `Effect.all` over the list mapped to
+    effects; a refusal of the domain on a piped effect's result `Effect.tap` into the check, or
+    `Effect.flatMap` where it answers a value, and a check of open data (an outside answer, a row
+    count) `Effect.filterOrFail` over a named predicate
+    (`(page) => Arr.isReadonlyArrayNonEmpty(page.items)`); an absence that fails
+    `Effect.fromOption`; failures settled by tag `Effect.catchTag` or `catchTags`, kinds under one
+    `reason` `Effect.catchReason` or `catchReasons`; a `Cause` read by its predicates and finders,
+    never by walking it.
 - **Applicability:** code written with Effect 4; where no Effect module names the shape, plain
   code stands.
   - The language's own operators and property reads (`text.length`, `a + b`, `a < b`) stay, and
@@ -104,11 +105,16 @@ paths:
 ### pure-code-returns-plain-values
 - **Subject:** a computation that reads no service and performs no effect (a builder, a mapper, a
   business rule over values, a check that refuses).
-- **Requirement:** it returns its value, not an `Effect`; one that refuses returns a `Result`
-  of what it answers, if anything, and its failure, which a generator raises by
-  `yield* Effect.fromResult(…)`.
-- **Applicability:** code written with Effect 4. A function whose type another API fixes as
-  effectful (a service's shape, a framework's handler) stays effectful, whatever its body.
+- **Requirement:** it returns its value, not an `Effect`; one that can refuse returns an effect
+  that only succeeds with what it answers, if anything, or fails with its refusal, or, where no
+  caller settles that refusal, dies of it; its caller yields it as it is
+  (`yield* Effect.fromResult(OrderPolicy.ensureOpen(order))` →
+  `yield* OrderPolicy.ensureOpen(order)`). It returns a `Result` only where its caller reads
+  success and failure both as data in one flow (a list parted into the orders kept and refused).
+- **Applicability:** code written with Effect 4. A function whose type another API fixes
+  (effectful: a service's shape, a framework's handler; a `Result`: the callback of
+  `Arr.filterMap` or `Arr.partition`) keeps that type, whatever its body.
 - **Purpose:** an effect around a value that cannot fail makes every caller yield for nothing and
-  hides that the code is pure; a check as a `Result` is tested as a value.
+  hides that the code is pure; a refusal in the error channel shows in its caller's type, and the
+  Effect language service refuses a check left as a statement, where a dropped `Result` compiles.
 - **Tier:** form

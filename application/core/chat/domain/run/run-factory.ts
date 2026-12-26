@@ -1,6 +1,6 @@
 import { Cause, Struct } from 'effect'
 
-import type { Minted } from '@app-template/packages/schema'
+import { SchemaModel } from '@app-template/packages/schema'
 
 import type { UserMessage } from '#chat/domain/message/message.model'
 import type { MessageId } from '#chat/domain/message/message.util'
@@ -14,29 +14,32 @@ import {
 } from '#chat/domain/run/run.model'
 
 /**
- * Runs, one function each: `create…` makes a new one, handed its id and times as `minted`;
+ * Runs, one function each: `build…` makes a new one, handed what `generateFields` generates;
  * `moveTo…` makes the next variant of the one it is given. It checks nothing and stores nothing.
  */
 export class RunFactory {
+  /** The id and times of a new Run, other ones each time it runs. */
+  static readonly generateFields = SchemaModel.generateFields(QueuedRun)
+
   /** The first Run of a user message. */
-  static readonly createFirstRun = (
+  static readonly buildQueuedRun = (
     message: Pick<UserMessage, 'chatId' | 'id' | 'userId'>,
-    minted: Minted<typeof QueuedRun>,
+    generated: Pick<QueuedRun, 'createdAt' | 'id' | 'updatedAt'>,
   ): QueuedRun =>
     new QueuedRun({
-      ...minted,
+      ...generated,
       ...Struct.pick(message, ['chatId', 'userId']),
       status: 'queued',
       userMessageId: message.id,
     })
 
   /** The next Run of the user message `failed` left with no reply. */
-  static readonly createRetryRun = (
+  static readonly buildRetryRun = (
     failed: FailedRun,
-    minted: Minted<typeof QueuedRun>,
+    generated: Pick<QueuedRun, 'createdAt' | 'id' | 'updatedAt'>,
   ): QueuedRun =>
     new QueuedRun({
-      ...minted,
+      ...generated,
       ...Struct.pick(failed, ['chatId', 'userId', 'userMessageId']),
       status: 'queued',
     })

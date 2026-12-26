@@ -29,7 +29,7 @@ State: review ready
 
 ```
 api    ──INSERT shipment(queued)*──▶ Postgres        (one transaction with the payment)
-api    ──ShipOrder { shipmentId }*──▶ queue           (after the commit)
+api    ──ShipmentQueued { shipmentId }*──▶ queue      (after the commit)
 worker ──UPDATE shipment queued→sent (WHERE status = old)*──▶ Postgres
 carrier ──POST /callbacks──▶ api ──UPDATE shipment →delivered | failed──▶ Postgres
   failure: UPDATE shipment →failed { reason, cause }; the order stays paid
@@ -49,7 +49,7 @@ read:  Order { …, latestShipment: Option<Shipment> }
 |---|---|---|
 | one active Shipment per order | `shipments_order_id_active_index` | `shipment.entity.e2e.ts` |
 | a failed Shipment has a failure | `shipments_failure_check` | `shipment.entity.e2e.ts` |
-| a move leaves only its allowed statuses | `transitions` in `shipment.model.ts` | `shipment.model.test.ts` |
+| a move leaves only its allowed statuses | `ShipmentFactory.moveTo…`, typed by the variant it leaves | `make typecheck` |
 
 **Contracts.**
 
@@ -62,7 +62,8 @@ read:  Order { …, latestShipment: Option<Shipment> }
 **Review map** (code +410 −380; tests +520 −610; generated and docs skipped):
 
 1. Data, `<path>/shipment.table.ts:12-40`, 60 lines: do the keys and the index hold the rules?
-2. Model, `<path>/shipment.model.ts`, 90 lines: is each move a row of `transitions`?
+2. Model, `<path>/shipment.model.ts` and `shipment-factory.ts`, 90 lines: does each `moveTo…` take
+   only the variants it may leave?
 3. Use cases, `ship-order.use-case.ts:30-58`, 50 lines: do all checks precede the first write?
 4. API, `order.http.ts:40-70` and its mapper, 40 lines: does `cause` stay off the wire?
 

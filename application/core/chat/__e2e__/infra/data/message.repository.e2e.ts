@@ -11,20 +11,14 @@ import {
   users,
 } from '@app-template/kernel/data'
 import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
-import { SchemaModel } from '@app-template/packages/schema'
 import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
 
 import { ChatId } from '#chat/domain/chat/chat.util'
 import { MessageFactory } from '#chat/domain/message/message-factory'
-import {
-  AssistantMessage,
-  Message,
-  MessageNotFoundError,
-  UserMessage,
-} from '#chat/domain/message/message.model'
+import { Message, MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
 import { MessageId } from '#chat/domain/message/message.util'
 import { RunFactory } from '#chat/domain/run/run-factory'
-import { type FailedRun, QueuedRun } from '#chat/domain/run/run.model'
+import type { FailedRun } from '#chat/domain/run/run.model'
 import { RunId } from '#chat/domain/run/run.util'
 import { MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
@@ -66,28 +60,18 @@ const seed = Effect.gen(function* () {
 })
 
 /** A user's message `text` in `inChat` and its queued Run, both made at `createdAt`, not stored. */
-const createAsked = Effect.fnUntraced(function* (
+const newAsked = Effect.fnUntraced(function* (
   inChat: ChatId,
   text: string,
   createdAt: DateTime.Utc = epoch,
 ) {
-  const minted = yield* Effect.all(
-    {
-      message: SchemaModel.generateMinted(UserMessage),
-      run: SchemaModel.generateMinted(QueuedRun),
-    },
-    { concurrency: 1 },
+  const { id } = yield* MessageFactory.generateFields
+  const generated = yield* RunFactory.generateFields
+  const queued = RunFactory.buildQueuedRun(
+    { chatId: inChat, id, userId },
+    { ...generated, createdAt, updatedAt: createdAt },
   )
-  return MessageFactory.createUserMessage(
-    { id: inChat, userId },
-    {
-      minted: {
-        message: { ...minted.message, createdAt },
-        run: { ...minted.run, createdAt, updatedAt: createdAt },
-      },
-      text,
-    },
-  )
+  return MessageFactory.buildUserMessage(queued, { createdAt, text })
 })
 
 /** A user's message in `inChat` and its Run, failed so the chat takes another; read back with it. */
@@ -98,7 +82,7 @@ const askFailed = Effect.fnUntraced(function* (
 ) {
   const messages = yield* MessageRepository
   const runs = yield* RunRepository
-  const created = yield* createAsked(inChat, text, createdAt)
+  const created = yield* newAsked(inChat, text, createdAt)
   const asked = yield* messages.insert(created)
   const failed = RunFactory.moveToFailed(asked.run, Cause.fail('529 overloaded'))
   yield* runs.insert(failed)
@@ -109,11 +93,11 @@ const askFailed = Effect.fnUntraced(function* (
 const storeReply = Effect.fnUntraced(function* (question: { readonly run: FailedRun }) {
   const messages = yield* MessageRepository
   const runs = yield* RunRepository
-  const { id } = yield* SchemaModel.generateMinted(AssistantMessage)
-  const minted = yield* SchemaModel.generateMinted(QueuedRun)
+  const { id } = yield* MessageFactory.generateFields
+  const generated = yield* RunFactory.generateFields
   const createdAt = secondLater
-  const retry = RunFactory.createRetryRun(question.run, {
-    ...minted,
+  const retry = RunFactory.buildRetryRun(question.run, {
+    ...generated,
     createdAt,
     updatedAt: createdAt,
   })
@@ -122,7 +106,7 @@ const storeReply = Effect.fnUntraced(function* (question: { readonly run: Failed
     usage,
   })
   const reply = yield* messages.insert(
-    MessageFactory.createAssistantMessage(completed, { createdAt, text: 'Hello' }),
+    MessageFactory.buildAssistantMessage(completed, { createdAt, text: 'Hello' }),
   )
   yield* runs.insert(completed)
   return reply
@@ -135,7 +119,7 @@ describe('MessageRepository', () => {
         const db = yield* DatabaseClient
         const messages = yield* MessageRepository
         yield* seed
-        const asked = yield* createAsked(chatId, 'Hi')
+        const asked = yield* newAsked(chatId, 'Hi')
 
         const inserted = yield* messages.insert(asked)
 
@@ -159,13 +143,13 @@ describe('MessageRepository', () => {
         const messages = yield* MessageRepository
         const runs = yield* RunRepository
         yield* seed
-        const asked = yield* createAsked(chatId, 'Hi')
-        const { id } = yield* SchemaModel.generateMinted(AssistantMessage)
+        const asked = yield* newAsked(chatId, 'Hi')
+        const { id } = yield* MessageFactory.generateFields
         const completed = RunFactory.moveToCompleted(RunFactory.moveToStarted(asked.run), {
           assistantMessageId: id,
           usage,
         })
-        const reply = MessageFactory.createAssistantMessage(completed, {
+        const reply = MessageFactory.buildAssistantMessage(completed, {
           createdAt: secondLater,
           text: 'Hello',
         })
@@ -194,7 +178,7 @@ describe('MessageRepository', () => {
         const question = MessageId.make('0192d4e0-7b3a-7c00-8000-000000000052')
         const followUp = MessageId.make('0192d4e0-7b3a-7c00-8000-000000000051')
         /*
-         * Seeded by row, the later first: `generateMinted` makes ids in creation order, which would
+         * Seeded by row, the later first: `generateFields` makes ids in creation order, which would
          * hide the order read, as would rows stored in it.
          */
         yield* db.insert(messageTable).values([

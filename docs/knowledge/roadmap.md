@@ -1179,9 +1179,8 @@ The `research/` paths below are in `docs/tickets/2026-12-16-1949_rules-cleanup/`
   it (the design audit of 2026-11-19, not verified; the skill's front matter still sets
   `disable-model-invocation: true`) — moved from the roadmap in L6.1 — open, for
   `lab-team-harness`
-- `review-brief` cites the owner's private style file and Russian literals (the design audit of
-  2026-11-19, not verified; its step 4 still names `communication-style.md`) — moved from the
-  roadmap in L6.1 — open
+- `review-brief` gives Russian phrases literally in its steps 4 and 5, where it asks for the
+  owner's language — moved from the roadmap in L6.1 — open
 - The test-file layout the root `CLAUDE.md` states, a `describe` per method, against the code: 18
   test files outside `application/` hold their cases under one `describe` and 5 in chat's tests
   keep cases at file level, most over several methods (counted by `ddd-structure`, not recounted) —
@@ -1253,10 +1252,7 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
   `runtime/templates/aurora-database.template.ts` (`ClusterEndpoint`, `ClusterPort`) — open
 - For `lab-team-harness`, from the close's Outside pass run once with a base alone, claimed, no
   line read against them: the lab skill's Outside pass hands `code-review` a base where the skill
-  takes a range (`<base>..<end>`); its brief and the reviewers' carry no limits of
-  `destroy-or-expose-only-on-the-owners-word`; rail 3's cap of rounds counts merges forward; the
-  implementer's skeleton body `Effect.die('todo')` does not type-check in a function that returns
-  no Effect — open
+  takes a range (`<base>..<end>`); rail 3's cap of rounds counts merges forward — open
 
 ### From `bun-lint`
 

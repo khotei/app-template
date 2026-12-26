@@ -1,10 +1,9 @@
 import { Cause, Effect, Layer, Match, Schema, type Types } from 'effect'
 
 import { type LlmRequestUsage, LlmUsageMeter } from '@app-template/kernel/llm/model'
-import { SchemaModel } from '@app-template/packages/schema'
 
 import { llmPriceDefaults } from '#usage/domain/llm-price/llm-price.model'
-import { LlmUsagePricing } from '#usage/domain/llm-usage/llm-usage-pricing'
+import { LlmUsageFactory } from '#usage/domain/llm-usage/llm-usage-factory'
 import { LlmUsage } from '#usage/domain/llm-usage/llm-usage.model'
 import { LlmModel } from '#usage/domain/llm-usage/llm-usage.util'
 import { LlmPriceRepository } from '#usage/infra/data/llm-price.repository'
@@ -78,10 +77,10 @@ export class UserLlmUsageMeter extends LlmUsageMeter.Class<UserLlmUsageMeter, Us
           ),
         )
 
-        const minted = yield* SchemaModel.generateMinted(LlmUsage)
-        const llmUsage = LlmUsagePricing.createLlmUsage(
+        const generated = yield* LlmUsageFactory.generateFields
+        const llmUsage = LlmUsageFactory.buildLlmUsage(
           { ...billed, periodStartedAt: period.startedAt },
-          { minted, price },
+          { generated, price },
         )
         yield* usages.insert(llmUsage)
       })

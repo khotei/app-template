@@ -28,7 +28,9 @@ paths:
     this clause; a list of its members passed on as data is typed against the set
     (`as const satisfies ReadonlyArray<OrderStatus>`);
   - a default is the schema's own, its constructor's or, for a key an input may leave out, its
-    decode's (`Schema.withDecodingDefault`), never a builder's.
+    decode's (`Schema.withDecodingDefault`), never a builder's; the stored value a new record alone
+    starts with (a customer with no phone yet) is no default, and what states it is outside this
+    clause.
 
   A value past its schema's decode is not checked again by hand.
 - **Applicability:** a value's own constraints, under Effect 4's `Schema`. A rule that relates
@@ -51,7 +53,8 @@ paths:
 - **Requirement:** each kind of absence has its one spelling:
   - a model's value that may be missing is an `Option`, `Schema.OptionFromNullOr(…)` where the
     row holds `null`; `null` exists only in a row and on the wire;
-  - a narrowing a caller may leave out is an absent key (`key?: T`), never an `Option`;
+  - what a caller may leave out (a where's narrowing, a field its callee then states) is an absent
+    key (`key?: T`, `T` the field's own type), never an `Option` made for it;
   - an object is built without the key by `UndefinedOr.map`
     (`{ id, ...UndefinedOr.map(note, (note) => ({ note })) }`), never with `{ note: undefined }`,
     a ternary on `undefined`, a cast or `!`;

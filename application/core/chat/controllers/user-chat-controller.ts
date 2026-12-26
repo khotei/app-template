@@ -1,10 +1,9 @@
 import { Context, Effect, Layer, Option, type Types } from 'effect'
 
 import { EntityOrder } from '@app-template/kernel/data'
-import { SchemaModel } from '@app-template/packages/schema'
 
 import { ChatFactory } from '#chat/domain/chat/chat-factory'
-import { Chat, type ChatNotFoundError, type ChatTitle } from '#chat/domain/chat/chat.model'
+import type { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
 import type { Message, MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
 import type { AskLimitError } from '#chat/domain/run-limit/run-limit.model'
 import type {
@@ -84,8 +83,8 @@ export class UserChatController extends Context.Service<
     const createChat = Effect.fn('UserChatController.createChat')(function* ({
       userId,
     }: UserChatFields) {
-      const minted = yield* SchemaModel.generateMinted(Chat)
-      return yield* chats.insert(ChatFactory.createChat({ userId }, minted))
+      const generated = yield* ChatFactory.generateFields
+      return yield* chats.insert(ChatFactory.buildChat({ ...generated, userId }))
     })
 
     const listChats = Effect.fn('UserChatController.listChats')(function* ({
@@ -106,7 +105,7 @@ export class UserChatController extends Context.Service<
       title: ChatTitle,
     ) {
       const chat = yield* chats.getOne({ id, userId })
-      return yield* chats.update(new Chat({ ...chat, title: Option.some(title) }))
+      return yield* chats.update(ChatFactory.buildChat({ ...chat, title: Option.some(title) }))
     })
 
     const deleteChat = Effect.fn('UserChatController.deleteChat')(function* ({

@@ -7,9 +7,9 @@ import {
   failedRun,
   firstMessage,
   queuedRun,
-  queuedRunMinted,
+  queuedRunGenerated,
   retriedRun,
-  retriedRunMinted,
+  retriedRunGenerated,
   runUsage,
   startedRun,
 } from '#testing/chat/chat.test-fixture'
@@ -19,15 +19,15 @@ const refused = Cause.die(
   new Error('SQS is unavailable', { cause: new Error('the broker is down') }),
 )
 
-describe('RunFactory.createFirstRun', () => {
+describe('RunFactory.buildQueuedRun', () => {
   it("makes a queued Run of the user's message, in its chat, for its owner", () => {
-    assert.deepStrictEqual(RunFactory.createFirstRun(firstMessage, queuedRunMinted), queuedRun)
+    assert.deepStrictEqual(RunFactory.buildQueuedRun(firstMessage, queuedRunGenerated), queuedRun)
   })
 })
 
-describe('RunFactory.createRetryRun', () => {
+describe('RunFactory.buildRetryRun', () => {
   it('makes a new queued Run of the user message the failed Run left with no reply', () => {
-    assert.deepStrictEqual(RunFactory.createRetryRun(failedRun, retriedRunMinted), retriedRun)
+    assert.deepStrictEqual(RunFactory.buildRetryRun(failedRun, retriedRunGenerated), retriedRun)
   })
 })
 

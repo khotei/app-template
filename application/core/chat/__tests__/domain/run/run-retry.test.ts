@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Result } from 'effect'
+import { Effect } from 'effect'
 
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
@@ -11,24 +11,27 @@ import {
   completedRun,
   failedRun,
   retriedRun,
-  retriedRunMinted,
+  retriedRunGenerated,
   withNewest,
 } from '#testing/chat/chat.test-fixture'
 
-describe('RunRetry.createQueuedRun', () => {
-  it("answers a new queued Run of the failed newest Run's user message", () => {
-    assert.deepStrictEqual(
-      RunRetry.createQueuedRun(withNewest(failedRun), retriedRunMinted),
-      Result.succeed(retriedRun),
-    )
-  })
+describe('RunRetry.buildQueuedRun', () => {
+  it.effect("answers a new queued Run of the failed newest Run's user message", () =>
+    Effect.gen(function* () {
+      const queued = yield* RunRetry.buildQueuedRun(withNewest(failedRun), retriedRunGenerated)
 
-  it.each<{ readonly name: string; readonly chat: Chat }>([
+      assert.deepStrictEqual(queued, retriedRun)
+    }),
+  )
+
+  it.effect.each<{ readonly name: string; readonly chat: Chat }>([
     { chat, name: 'a chat no ask has reached' },
     { chat: withNewest(completedRun), name: 'a chat whose newest Run has not failed' },
-  ])('answers no Run for $name, refused with RunNotRetryableError', ({ chat }) => {
-    const refused = RunRetry.createQueuedRun(chat, retriedRunMinted)
+  ])('answers no Run for $name, refused with RunNotRetryableError', ({ chat }) =>
+    Effect.gen(function* () {
+      const error = yield* RunRetry.buildQueuedRun(chat, retriedRunGenerated).pipe(Effect.flip)
 
-    assertSchemaEquals(RunNotRetryableError, Result.merge(refused), new RunNotRetryableError())
-  })
+      assertSchemaEquals(RunNotRetryableError, error, new RunNotRetryableError())
+    }),
+  )
 })

@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Option, Result } from 'effect'
+import { Effect, Option } from 'effect'
 
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
@@ -8,41 +8,43 @@ import { FailedRun, type Run, RunNotFoundError } from '#chat/domain/run/run.mode
 import { completedRun, failedRun, queuedRun, startedRun } from '#testing/chat/chat.test-fixture'
 
 describe('RunPickup.startOrAbandonRun', () => {
-  it('answers a queued Run started', () => {
-    assert.deepStrictEqual(RunPickup.startOrAbandonRun(queuedRun), Result.succeed(startedRun))
-  })
+  it.effect('answers a queued Run started', () =>
+    Effect.gen(function* () {
+      assert.deepStrictEqual(yield* RunPickup.startOrAbandonRun(queuedRun), startedRun)
+    }),
+  )
 
-  it('answers a Run found started failed, with the text of RunStartedError naming it', () => {
-    const failed = RunPickup.startOrAbandonRun(startedRun).pipe(
-      Result.getSuccess,
-      Option.filter((run) => run instanceof FailedRun),
-      Option.getOrThrow,
-    )
+  it.effect('answers a Run found started failed, with the text of RunStartedError naming it', () =>
+    Effect.gen(function* () {
+      const failed = yield* RunPickup.startOrAbandonRun(startedRun)
 
-    assert.deepInclude(failed, {
-      assistantMessageId: Option.none(),
-      id: startedRun.id,
-      status: 'failed',
-      usage: Option.none(),
-    })
-    assert.match(
-      failed.failure.cause,
-      new RegExp(
-        `^RunStartedError: Run ${startedRun.id} was started by a worker that stopped before it ended(\\n|$)`,
-      ),
-    )
-  })
-
-  it.each<{ readonly run: Run }>([{ run: completedRun }, { run: failedRun }])(
-    'refuses a $run.status Run with RunNotFoundError, naming its user message',
-    ({ run }) => {
-      const refused = RunPickup.startOrAbandonRun(run)
-
-      assertSchemaEquals(
-        RunNotFoundError,
-        Result.merge(refused),
-        new RunNotFoundError({ where: { userMessageId: run.userMessageId } }),
+      assert.instanceOf(failed, FailedRun)
+      assert.deepInclude(failed, {
+        assistantMessageId: Option.none(),
+        id: startedRun.id,
+        status: 'failed',
+        usage: Option.none(),
+      })
+      assert.match(
+        failed.failure.cause,
+        new RegExp(
+          `^RunStartedError: Run ${startedRun.id} was started by a worker that stopped before it ended(\\n|$)`,
+        ),
       )
-    },
+    }),
+  )
+
+  it.effect.each<{ readonly run: Run }>([{ run: completedRun }, { run: failedRun }])(
+    'refuses a $run.status Run with RunNotFoundError, naming its user message',
+    ({ run }) =>
+      Effect.gen(function* () {
+        const error = yield* RunPickup.startOrAbandonRun(run).pipe(Effect.flip)
+
+        assertSchemaEquals(
+          RunNotFoundError,
+          error,
+          new RunNotFoundError({ where: { userMessageId: run.userMessageId } }),
+        )
+      }),
   )
 })

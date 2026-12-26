@@ -53,16 +53,18 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
   (`summarise`). No role: a setting, a package's or kernel part's `.client`, a script's
   `<topic>.service.ts`.
 - Rule groups by kind: `<Model>Policy` (`ensure…`, `is…`, `build…` of what they compare);
-  `<Model>Factory`, pure (`create<What>`, `moveTo<Status>`); `<Model><Value>` for one value
-  (`build`); in usage also `<Model>State`, and `<Model>Changes` for what a listing changes of the
-  stored records (`diff`). A group that cuts a list of records is `<Model>Cutter`.
+  `<Model>Factory`, pure (`build<What>`, `moveTo<Status>`) but for `generateFields`,
+  `SchemaModel.generateFields` run for its model; `<Model><Value>` for one value (`build…`); in
+  usage also `<Model>State`, and `<Model>Changes` for what a listing changes of the stored records
+  (`diff`). A group that cuts a list of records is `<Model>Cutter`.
 - A wire error's status sits on its class (`httpApiStatus`, the third argument of
   `Schema.TaggedError`): `404` a record not found, `409` a record whose state refuses, `429` a
   limit reached, `401` an unknown caller; a class without it, or with it misspelt, serves `500`
   and passes tsc.
 - The one aggregate is chat's `Chat` with `Message` and `Run`, each command's writes in its use
-  case and a plain act in its controller; usage appends each row alone. User's `User`, its
-  credential a row of the same kind of record, is written by `RegisterUserUseCase`.
+  case and a plain act in its controller; usage appends each usage alone and refreshes its prices
+  in one transaction. User's `User`, its credential a row of the same kind of record, is written by
+  `RegisterUserUseCase`.
 - A per-stage setting sits in `infra/settings/`; its layer `layerFromConfig`, left open by every
   service layer and provided by the process's composition root; `ConfigToggle.build`
   (`packages/config`) reads one behind a toggle.
@@ -80,7 +82,7 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
   database's reason to its cause.
 - A union of `Model.Class`es is tagged by `SchemaUnion.toTagged(<tag>)`, a column a variant never
   fills is `SchemaField.Never`, one the insert alone sets is piped through
-  `SchemaField.InsertOnly`; a new record's id and times are `SchemaModel.generateMinted`'s.
+  `SchemaField.InsertOnly`; a new record's id and times are `SchemaModel.generateFields`'s.
 - Every queue message is an event with a queue of its own, carrying ids only; another module's
   listener runs inside that event's one handler; no command message and no outbox until the owner
   says so, so a send lost to a crash after the commit is the accepted gap.
@@ -106,5 +108,6 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
 - Test support: a recorder `record<Thing>()` → `{ …, layer }`, a repository's → `{ …, mock }`, the
   methods its `Layer.mock` takes, so a case joins several; `DbTransaction.layerTest`;
   `packages/testing` holds `ranWith` (what each run of a one-argument spy was handed),
-  `assertSchemaEquals` (a `Schema` error or a stored row encoded through its schema and compared
-  by `assert.deepStrictEqual`), `epoch` (the `TestClock`'s 0), `isUuidV7` and `recordLogs`.
+  `recordInserts` (a repository's `insert`, keeping each record it is handed), `assertSchemaEquals`
+  (a `Schema` error or a stored row encoded through its schema and compared by
+  `assert.deepStrictEqual`), `epoch` (the `TestClock`'s 0), `isUuidV7` and `recordLogs`.

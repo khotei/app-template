@@ -1,9 +1,9 @@
 import { Context, Effect, Layer } from 'effect'
 
 import { DbTransaction } from '@app-template/packages/db'
-import { SchemaModel } from '@app-template/packages/schema'
 
-import { User, type UserCredential } from '#user/domain/user/user.model'
+import { UserFactory } from '#user/domain/user/user-factory'
+import type { User, UserCredential } from '#user/domain/user/user.model'
 import { UserRepository } from '#user/infra/data/user.repository'
 
 /** A browser that no stored credential recognises becomes a new user. */
@@ -24,8 +24,8 @@ export class RegisterUserUseCase extends Context.Service<
     const register = Effect.fn('RegisterUserUseCase.register')(function* (
       credential: UserCredential,
     ) {
-      const minted = yield* SchemaModel.generateMinted(User)
-      const user = yield* users.insert(new User(minted))
+      const generated = yield* UserFactory.generateFields
+      const user = yield* users.insert(UserFactory.buildUser(generated))
       yield* users.insertCredential({ ...credential, userId: user.id })
       return user
     }, transaction.run)

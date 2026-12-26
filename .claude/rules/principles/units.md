@@ -19,9 +19,9 @@ paths:
   it; behaviour of another purpose arrives as a new unit around or over it; a new unit that would
   only forward to another, owning nothing, is not made.
 - **Applicability:** every unit a team writes and extends.
-  - A unit owns what its callers go through: a kind of record, a published surface that keeps
-    inner units out of its callers' reach, a seam a test or a host replaces. Such a unit has a
-    purpose even when its methods only forward.
+  - A unit owns what its callers go through: a kind of record, the making of a stored record's
+    model, a published surface that keeps inner units out of its callers' reach, a seam a test or a
+    host replaces. Such a unit has a purpose even when its methods only forward.
   - How plain a unit's body is, and whether two existing units become one, are not judged here.
   - Where a new unit of another purpose goes (around the old one, or over it) is not decided here.
 - **Purpose:** a fix lands in one place and its tests stay its own; a new purpose leaves the tested
@@ -68,9 +68,11 @@ paths:
   between questions.
 - **Applicability:** a method that already answers that kind of question. A new question of the
   same kind is a new field of its argument.
-  - A write that sets other values on each record is one call per record, and that pass may read
-    each record by its key for its own write: the clause binds the read or the delete of a set a
-    caller needs, not the read one write needs.
+  - A write that sets other values on each record may read each by its key for its own write: the
+    clause binds the read or the delete of a set a caller needs, not the read one write needs, nor
+    whether one call writes a list.
+  - Two makings of one model, each from a record of its own so that a wrong one fails to compile
+    (`buildDraftInvoice(order)`, `buildCorrectedInvoice(rejected)`), are no variants of each other.
 - **Purpose:** the interface stays deep: few methods to learn, one question each, and a new variant
   adds no name.
 - **Tier:** form

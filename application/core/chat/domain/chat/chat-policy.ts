@@ -1,4 +1,4 @@
-import { Option, Result } from 'effect'
+import { Effect, Option } from 'effect'
 
 import type { Chat } from '#chat/domain/chat/chat.model'
 import { Run, RunActiveError } from '#chat/domain/run/run.model'
@@ -11,15 +11,15 @@ export class ChatPolicy {
    */
   static readonly ensureNoActiveRun = (
     chat: Pick<Chat, 'run'>,
-  ): Result.Result<void, RunActiveError> =>
+  ): Effect.Effect<void, RunActiveError> =>
     Option.match(chat.run, {
-      onNone: () => Result.void,
+      onNone: () => Effect.void,
       onSome: (newest) =>
         Run.match(newest, {
-          completed: () => Result.void,
-          failed: () => Result.void,
-          queued: ({ id }) => Result.fail(new RunActiveError({ id })),
-          started: ({ id }) => Result.fail(new RunActiveError({ id })),
+          completed: () => Effect.void,
+          failed: () => Effect.void,
+          queued: ({ id }) => Effect.fail(new RunActiveError({ id })),
+          started: ({ id }) => Effect.fail(new RunActiveError({ id })),
         }),
     })
 

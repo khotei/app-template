@@ -3,18 +3,13 @@ import { Context, Effect, Layer, Option, type Types } from 'effect'
 import { UserLlmUsageMeter } from '@app-template/application/usage'
 import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 import { DbTransaction } from '@app-template/packages/db'
-import { SchemaModel } from '@app-template/packages/schema'
 
 import { ChatContextBuilder } from '#chat/domain/chat-context/chat-context-builder'
 import { ChatContextCutter } from '#chat/domain/chat-context/chat-context-cutter'
 import type { ChatContext } from '#chat/domain/chat-context/chat-context.model'
-import { Chat } from '#chat/domain/chat/chat.model'
+import { ChatFactory } from '#chat/domain/chat/chat-factory'
 import { MessageFactory } from '#chat/domain/message/message-factory'
-import {
-  AssistantMessage,
-  type MessageNotFoundError,
-  type UserMessage,
-} from '#chat/domain/message/message.model'
+import type { MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
 import { RunFactory } from '#chat/domain/run/run-factory'
 import { RunPickup } from '#chat/domain/run/run-pickup'
 import {
@@ -83,7 +78,7 @@ export class ReplyToMessageUseCase extends Context.Service<
       run: Run,
       work: (started: StartedRun) => Effect.Effect<A, E, R>,
     ) {
-      const next = yield* Effect.fromResult(RunPickup.startOrAbandonRun(run))
+      const next = yield* RunPickup.startOrAbandonRun(run)
       const started = yield* runs.update(next, { status: [run.status] })
       if (started.status === 'failed') return yield* new RunStartedError({ id: started.id })
 
@@ -123,7 +118,7 @@ export class ReplyToMessageUseCase extends Context.Service<
     /** Keeps `context` on the chat of `started`, read here so the write holds its title of now. */
     const cutChat = Effect.fnUntraced(function* (started: StartedRun, context: ChatContext) {
       const chat = yield* chats.getOne({ id: started.chatId, userId: started.userId })
-      yield* chats.update(new Chat({ ...chat, context: Option.some(context) }))
+      yield* chats.update(ChatFactory.buildChat({ ...chat, context: Option.some(context) }))
     })
 
     const completeRun = Effect.fn('ReplyToMessageUseCase.completeRun')(function* (
@@ -138,13 +133,13 @@ export class ReplyToMessageUseCase extends Context.Service<
     ) {
       yield* Effect.transposeOption(Option.map(context, (next) => cutChat(started, next)))
 
-      const { createdAt, id } = yield* SchemaModel.generateMinted(AssistantMessage)
+      const { createdAt, id } = yield* MessageFactory.generateFields
       const completed = RunFactory.moveToCompleted(started, {
         assistantMessageId: id,
         usage: answered.usage,
       })
       yield* messages.insert(
-        MessageFactory.createAssistantMessage(completed, { createdAt, text: answered.text }),
+        MessageFactory.buildAssistantMessage(completed, { createdAt, text: answered.text }),
       )
       yield* runs.update(completed, { status: [started.status] })
     }, transaction.run)

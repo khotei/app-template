@@ -1,12 +1,10 @@
 import { Cause, Context, Effect, Layer, Struct, type Types } from 'effect'
 
-import { SchemaModel } from '@app-template/packages/schema'
-
 import type { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import type { AskLimitError } from '#chat/domain/run-limit/run-limit.model'
 import { RunFactory } from '#chat/domain/run/run-factory'
 import { RunRetry } from '#chat/domain/run/run-retry'
-import { QueuedRun, type Run, type RunNotRetryableError } from '#chat/domain/run/run.model'
+import type { Run, RunNotRetryableError } from '#chat/domain/run/run.model'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
 import { MessageRetried } from '#chat/infra/queues/chat.events'
@@ -39,10 +37,10 @@ export class RetryMessageUseCase extends Context.Service<
     /** Uninterruptible whole, as the ask. */
     const retry = Effect.fn('RetryMessageUseCase.retry')(function* (where: RetryMessageWhere) {
       const chat = yield* chats.getOne({ id: where.id, userId: where.userId })
-      const minted = yield* SchemaModel.generateMinted(QueuedRun)
-      const queued = yield* Effect.fromResult(RunRetry.createQueuedRun(chat, minted))
+      const generated = yield* RunFactory.generateFields
+      const next = yield* RunRetry.buildQueuedRun(chat, generated)
       yield* limiter.ensureWithinLimits(where.userId)
-      yield* runs.insert(queued)
+      const queued = yield* runs.insert(next)
 
       const event = new MessageRetried({
         ...Struct.pick(queued, ['chatId', 'userId']),

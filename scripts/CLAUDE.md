@@ -6,10 +6,10 @@ of what it acts on (`stage/`, `worktree/`), its tests mirrored under `__tests__/
 one entry: a target maps its variables to flags and leaves an empty one out.
 
 - A command reads its flags, calls a service and reports, as a handler does: the values and the
-  refusals they raise sit in `<topic>.model.ts`, their rules in a class of statics per kind beside
-  them, and every effect (Alchemy, git, make, the files) behind a service whose layer
-  `main.ts` provides, but the writer of a file of settings, whose layer the service that computes
-  the file's path provides.
+  refusals they raise sit in `<topic>.model.ts` (a refusal of no one topic, in a file at the
+  root), their rules in a class of statics per kind beside them, and every effect (Alchemy, git,
+  make, the files) behind a service whose layer `main.ts` provides, but the writer of a file of
+  settings, whose layer the service that computes the file's path provides.
 - `scripts` imports `@app-template/kernel/config`, `@app-template/packages/config` and its
   `/writer`, and, for types, a module's model entry. A command that runs a module's service
   imports that service's entry and `@app-template/kernel/data` by a lazy `import()` in its
@@ -36,5 +36,6 @@ one entry: a target maps its variables to flags and leaves an empty one out.
   store's bootstrap or upgrade; CI passes it, as Alchemy refuses to deploy without a terminal to
   ask, and a laptop leaves it out to keep that approval.
 - The tests of the stage's and the worktree's commands run them through `Command.runWith`, over
-  doubles of the spawner (`recordSpawner`), the terminal and the file system alone, so no test
-  runs Alchemy, git or docker.
+  doubles of the spawner (`recordSpawner`) and the terminal, the stage's over a double of the file
+  system too, the worktree's in a temporary folder of the real one, so no test runs Alchemy, git or
+  docker.

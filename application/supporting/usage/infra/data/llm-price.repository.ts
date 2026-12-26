@@ -1,4 +1,4 @@
-import { Array as Arr, Context, Effect, Layer, Predicate, Struct, type Types } from 'effect'
+import { Array as Arr, Context, Data, Effect, Layer, Predicate, Struct, type Types } from 'effect'
 
 import { DatabaseClient, llmPrices, Where } from '@app-template/kernel/data'
 import { DbFilter, DbQuery } from '@app-template/packages/db'
@@ -11,6 +11,16 @@ export type LlmPriceInsert = InsertOf<typeof LlmPrice>
 
 /** A model's price, its one row. */
 export type LlmPriceWhere = Types.Simplify<Pick<LlmPrice, 'model'>>
+
+/** The prices an update wrote no row of: each gone. */
+export class LlmPricesNotUpdatedError extends Data.TaggedError('LlmPricesNotUpdatedError')<{
+  readonly missed: ReadonlyArray<Pick<LlmPrice, 'id'>>
+}> {
+  override get message() {
+    const prices = Arr.map(this.missed, ({ id }) => id)
+    return `no row updated of price ${Arr.join(prices, ', ')}`
+  }
+}
 
 export class LlmPriceRepository extends Context.Service<
   LlmPriceRepository,
@@ -25,7 +35,12 @@ export class LlmPriceRepository extends Context.Service<
     }
     /**
      * Writes the price's four token prices on its own row, found by its id, and returns the price
-     * with `updatedAt` moved to now; dies when it writes nothing. A list is one statement a price.
+     * with `updatedAt` moved to now; dies of `LlmPricesNotUpdatedError` when it writes nothing.
+     *
+     * A list is one statement a price, one after another, so of one price given twice the later is
+     * stored. A miss stops none after it; the update then dies once, naming each it missed: the
+     * others stay written, unless the caller's transaction rolls them back. A statement the
+     * database refuses ends the list there, by its own defect, with no miss named.
      */
     readonly update: {
       (price: LlmPrice): Effect.Effect<LlmPrice>
@@ -49,18 +64,23 @@ export class LlmPriceRepository extends Context.Service<
         .where(DbFilter.encode(llmPrices, Where.encode({ id: price.id })))
         .returning({ id: llmPrices.id })
         .pipe(
-          Effect.filterOrFail((rows) => Arr.isReadonlyArrayNonEmpty(rows)),
           DbQuery.orDie,
+          Effect.filterOrFail(
+            (rows) => Arr.isReadonlyArrayNonEmpty(rows),
+            () => ({ id: price.id }),
+          ),
         )
       return new LlmPrice({ ...price, updatedAt: set.updatedAt })
     })
 
-    const updateGiven = Effect.fn('LlmPriceRepository.update')(function* (
-      given: LlmPrice | ReadonlyArray<LlmPrice>,
-    ) {
-      if (Predicate.hasProperty(given, 'id')) return yield* updateOne(given)
-      return yield* Effect.forEach(given, (price) => updateOne(price), { concurrency: 1 })
-    })
+    const updateGiven = Effect.fn('LlmPriceRepository.update')(
+      function* (given: LlmPrice | ReadonlyArray<LlmPrice>) {
+        if (Predicate.hasProperty(given, 'id')) return yield* updateOne(given)
+        return yield* Effect.validate(given, (price) => updateOne(price), { concurrency: 1 })
+      },
+      Effect.mapError((missed) => new LlmPricesNotUpdatedError({ missed: Arr.ensure(missed) })),
+      Effect.orDie,
+    )
 
     function update(price: LlmPrice): Effect.Effect<LlmPrice>
     function update(prices: ReadonlyArray<LlmPrice>): Effect.Effect<ReadonlyArray<LlmPrice>>

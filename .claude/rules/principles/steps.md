@@ -16,7 +16,7 @@ paths:
 - **Requirement:** its steps read in the order they run, never inside out: no call takes as its
   subject the result of a call that does work or can fail (`ship(getOne(id))`), no ternary nests
   in another; where later steps read several earlier values, one step a line with its value named,
-  and a refused case leaves by an early return, or by raising the refusal a check hands back.
+  and a refused case leaves by an early return, or by yielding the check that fails with it.
 - **Applicability:**
   - A one-step transformation is one expression.
   - What serves a step without being logic is no step.

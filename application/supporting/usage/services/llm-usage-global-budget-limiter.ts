@@ -28,9 +28,7 @@ export class LlmUsageGlobalBudgetLimiter extends Context.Service<
       const term = LlmUsageGlobalBudgetTermState.buildCurrent(now)
       const totals = yield* usages.sum({ createdAt: { from: term.startedAt } })
 
-      yield* Effect.fromResult(
-        LlmUsageTotalsPolicy.ensureBelowBudget(totals, { budget: budget.value, term }),
-      )
+      yield* LlmUsageTotalsPolicy.ensureBelowBudget(totals, { budget: budget.value, term })
     }).pipe(Effect.withSpan('LlmUsageGlobalBudgetLimiter.ensureBelowBudget'))
 
     return { ensureBelowBudget }

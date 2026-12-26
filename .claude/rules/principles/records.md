@@ -34,8 +34,9 @@ paths:
 - **Subject:** the calls of one command, wherever they are written: a handler, an actor's unit, a
   module's service, a use case. A command is a request to change the system's state, as a handler
   receives it; a use case is the unit that runs one command; a plain act is one write statement
-  with no rule (a rename, a delete that takes the record's children with it), the read before it
-  that fails a missing record as not found included.
+  with no rule but the making of its record where that decides nothing else (a new record, a rename,
+  a delete that takes the record's children with it), the read before it that fails a missing record
+  as not found included.
 - **Requirement:** one use case, named for the command, holds the order of the command's calls
   over the repositories and services it uses, the transaction it opens, the business rules it
   applies and the events it sends; no handler, actor's unit or repository orders those calls,

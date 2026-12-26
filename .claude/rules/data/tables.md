@@ -40,8 +40,8 @@ paths:
   - What the model's schema holds about a value's form (a document column's fields and their
     types, a length, an identifier's format) and a set that grows by ordinary work take no
     `check`: the schema runs at each write and each read, and a `check` would be its copy in SQL,
-    changed by a migration each time the model changes. A closed set of the record's own states
-    is the column's type.
+    changed by a migration each time the model changes. A closed set of the record's own (its
+    status, its kind) is the column's type.
   - Every foreign key from a child to the record it belongs to (an order's customer, a line's
     order) takes its delete action from the list above, whether or not anything the system runs
     deletes that parent today. A foreign key to a record the row only names and does not belong

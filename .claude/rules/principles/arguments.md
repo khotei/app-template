@@ -13,8 +13,8 @@ paths:
   takes, and the literal its caller writes. A record key is a field that names the records a
   question is about.
 - **Requirement:** the type is derived from the model's own field declarations.
-  - New or changed fields: the model's insert variant, a pick of the update variant's fields, or
-    of the model's where the variant holds them alike; a domain function's result as it is typed.
+  - New or changed fields: a pick of the model's fields, the whole record among them; a domain
+    function's result as it is typed.
   - A filter holds model values alone (a branded id, an optional value, a list, a range), picked
     from the model whose records the method reads and keyed by that model's own id where it reads
     one record: `Pick<OrderLine, 'customerId' | 'orderId'>` to read the order →
@@ -34,7 +34,7 @@ paths:
   - A caller writes the filter as a literal of the fields it filters by, never as a whole record
     passed in, nor as the filter it was itself given, which may be one (`orders.getOne(where)` →
     `orders.getOne({ customerId: where.customerId, id: where.id })`). An update and a delete take
-    the record itself, no filter: each reads the record's key off it.
+    the record itself, never a filter in its place: each reads the record's key off it.
 - **Applicability:** the methods of those units.
   - A question over every user's records (a total across the whole system) has no record key: its
     filter requires the bound that narrows it (a lower time) in the key's place, so it still
@@ -53,5 +53,5 @@ paths:
   its fields. A filter keyed by the record it reads says which record answers a not-found. The
   model's file says what the concept is, not how a unit is called.
 - **Tier:** strict: a filter's record key, or over every user's records its bound, and the user on
-  a type only that user's calls take are required; a caller passes a literal, never a whole
-  record; form: the derivation, the type names, the declaring file.
+  a type only that user's calls take are required; a caller passes a filter as a literal, never as
+  a whole record; form: the derivation, the type names, the declaring file.

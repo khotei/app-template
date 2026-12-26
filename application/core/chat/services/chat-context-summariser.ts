@@ -42,7 +42,7 @@ export class ChatContextSummariser extends Context.Service<
           userId,
         }),
       )
-      return ChatContextFactory.createChatContext(remain, compacted)
+      return ChatContextFactory.buildChatContext(remain, compacted)
     })
 
     return { summarise }

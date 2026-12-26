@@ -17,7 +17,7 @@ paths:
 - **Subject:** a stored record's model, and every shape the record takes: the row a read decodes,
   the row an insert or an update encodes, the body the API serves.
 - **Requirement:** one field list states every shape. Each field declares on itself:
-  - whether a write generates it (an id at insert, a time at insert or at each update);
+  - whether it is generated (an id or a time for a new record, a time at each update);
   - which writes may set it: a field the insert alone sets is left out of updates, whether or not
     anything updates it today;
   - whether the API may serve it;
@@ -27,8 +27,8 @@ paths:
 - **Applicability:** models of stored records.
   - A read model, a shape a query builds from rows across records for an answer alone and never
     writes, is a plain schema built by its constructor; so is a record no table holds (a request).
-  - A type derived from the field list (a pick of fields a method takes) is no shape written by
-    hand.
+  - A type derived from the field list (a pick of fields a method takes, a type parameter that
+    narrows a field to one variant of its own type) is no shape written by hand.
   - The storage's own types, typed from the table (its row, the storage's filter), are the
     storage's side, not shapes of the model.
 - **Purpose:** each field's flow is stated once, so no write shape or served shape repeats a
@@ -51,8 +51,8 @@ paths:
   - A value already in the storage's own types (an order or a limit given as the storage's typed
     read option), or one that never reaches storage, crosses nothing.
   - A where written as a literal of values a unit holds, by a caller for a service or by a service
-    for its storage (a record key and the status it read, the fields of the where it was given),
-    is a where of its own, handed to the crossing as it is.
+    for its storage (a record key and the status it read, the fields of the where it was given, a
+    write's record key beside its caller's condition), is a where of its own, handed on as it is.
 - **Purpose:** one place decides each translation, so a change to a column's encoding or to the
   filter's form lands once, and no caller speaks the storage's language. A where handed on as it
   is keeps every condition its caller wrote.
@@ -64,7 +64,7 @@ paths:
 - **Requirement:** a stored record is a `Model.Class`, or, where its fields differ by its status or
   kind, a `Model.Union` of one `Model.Class` per case; a record no table holds is a `Schema.Class`,
   a value one JSON column holds a `Schema.Struct`; each field is declared by its kind's helper:
-  - an id the insert generates: `Model.UuidV7Insert(OrderId)`;
+  - an id generated for a new record: `Model.UuidV7Insert(OrderId)`;
   - the times: `Model.DateTimeInsertFromDate` (created), `Model.DateTimeUpdateFromDate` (updated);
   - a field the insert alone sets: `CustomerId.pipe(InsertOnly)`, by the one shared modifier the
     project's instructions name, `InsertOnly = Model.FieldExcept(['update', 'jsonUpdate'])`, never
@@ -81,7 +81,7 @@ paths:
   variants is a union of its classes built the same way.
 
   A new record's id and its created and updated times come only from these variants' defaults, run
-  by a write or by the one function the project's instructions name; no rule compares the two.
+  by the one function the project's instructions name; no rule compares the two.
 - **Applicability:**
   - Effect 4's `Model` module, marked unstable: another version's names may differ.
   - A select-only field takes a constructor default (an `Option` defaulting to none) only where

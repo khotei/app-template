@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { DateTime, Result } from 'effect'
+import { DateTime, Effect } from 'effect'
 
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
@@ -11,57 +11,65 @@ import { LlmUsageTotalsPolicy } from '#usage/domain/llm-usage-totals/llm-usage-t
 const period = { endsAt: DateTime.makeUnsafe('2026-12-16T10:00:00.000Z') }
 
 describe('LlmUsageTotalsPolicy.ensureBelowLimit', () => {
-  it('passes a spend a nanousd under the limit', () => {
-    const checked = LlmUsageTotalsPolicy.ensureBelowLimit(
-      { costNanousd: 999_999_999 },
-      { limit: oneUsd, period },
-    )
+  it.effect('passes a spend a nanousd under the limit', () =>
+    Effect.gen(function* () {
+      const passed = yield* LlmUsageTotalsPolicy.ensureBelowLimit(
+        { costNanousd: 999_999_999 },
+        { limit: oneUsd, period },
+      )
 
-    assert.deepStrictEqual(checked, Result.void)
-  })
+      assert.isUndefined(passed)
+    }),
+  )
 
-  it.each([
+  it.effect.each([
     { costNanousd: 1_000_000_000, name: 'a spend at the limit' },
     { costNanousd: 1_020_000_000, name: 'a spend past it' },
-  ])("fails $name, renewing at the period's end", ({ costNanousd }) => {
-    const checked = LlmUsageTotalsPolicy.ensureBelowLimit(
-      { costNanousd },
-      { limit: oneUsd, period },
-    )
+  ])("fails $name, renewing at the period's end", ({ costNanousd }) =>
+    Effect.gen(function* () {
+      const error = yield* LlmUsageTotalsPolicy.ensureBelowLimit(
+        { costNanousd },
+        { limit: oneUsd, period },
+      ).pipe(Effect.flip)
 
-    assertSchemaEquals(
-      LlmUsageLimitReachedError,
-      Result.merge(checked),
-      new LlmUsageLimitReachedError({ renewsAt: period.endsAt }),
-    )
-  })
+      assertSchemaEquals(
+        LlmUsageLimitReachedError,
+        error,
+        new LlmUsageLimitReachedError({ renewsAt: period.endsAt }),
+      )
+    }),
+  )
 })
 
 describe('LlmUsageTotalsPolicy.ensureBelowBudget', () => {
   const term = { endsAt: DateTime.makeUnsafe('2026-12-17T00:00:00.000Z') }
 
-  it('passes a spend a nanousd under the budget', () => {
-    const checked = LlmUsageTotalsPolicy.ensureBelowBudget(
-      { costNanousd: 999_999_999 },
-      { budget: oneUsdBudget, term },
-    )
+  it.effect('passes a spend a nanousd under the budget', () =>
+    Effect.gen(function* () {
+      const passed = yield* LlmUsageTotalsPolicy.ensureBelowBudget(
+        { costNanousd: 999_999_999 },
+        { budget: oneUsdBudget, term },
+      )
 
-    assert.deepStrictEqual(checked, Result.void)
-  })
+      assert.isUndefined(passed)
+    }),
+  )
 
-  it.each([
+  it.effect.each([
     { costNanousd: 1_000_000_000, name: 'a spend at the budget' },
     { costNanousd: 1_020_000_000, name: 'a spend past it' },
-  ])("fails $name, renewing at the term's end", ({ costNanousd }) => {
-    const checked = LlmUsageTotalsPolicy.ensureBelowBudget(
-      { costNanousd },
-      { budget: oneUsdBudget, term },
-    )
+  ])("fails $name, renewing at the term's end", ({ costNanousd }) =>
+    Effect.gen(function* () {
+      const error = yield* LlmUsageTotalsPolicy.ensureBelowBudget(
+        { costNanousd },
+        { budget: oneUsdBudget, term },
+      ).pipe(Effect.flip)
 
-    assertSchemaEquals(
-      LlmUsageGlobalBudgetReachedError,
-      Result.merge(checked),
-      new LlmUsageGlobalBudgetReachedError({ renewsAt: term.endsAt }),
-    )
-  })
+      assertSchemaEquals(
+        LlmUsageGlobalBudgetReachedError,
+        error,
+        new LlmUsageGlobalBudgetReachedError({ renewsAt: term.endsAt }),
+      )
+    }),
+  )
 })

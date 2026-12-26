@@ -37,7 +37,8 @@ fit, the lower one holds:
 3. **A `reviewer` agent per pass the table gives, in parallel**; each brief names its
    pass, the range, its sources and the findings already decided on this
    range (for bodies, on their skeleton too), in a worktree the order to read everything from
-   that tree, and nothing else. A pass whose `Not judged:` line names a file runs again on that
+   that tree, and the limits of `destroy-or-expose-only-on-the-owners-word`, and nothing else. A
+   pass whose `Not judged:` line names a file runs again on that
    part before step 4; where a pass names a departure the report did not, Design and Outside run
    then, before step 4 too. The goal is each file read whole with what it must be judged against:
    one reviewer a pass where one can hold the range so, and the counts below are ceilings.
@@ -64,8 +65,8 @@ fit, the lower one holds:
      range's files, `repos/effect` and `repos/alchemy` to search, and of `lab.md` the step's
      Shape, the next Map row and `Later`, a micro change's plan, or `init`'s Context and Fit,
      quoted; at `init`, it also returns the three sizes, minimal, medium and full.
-   - **Outside**: no `reviewer` but a `general-purpose` agent, whose brief is only to invoke
-     the `code-review` skill with `<level> <base>`, the level its effort by
+   - **Outside**: no `reviewer` but a `general-purpose` agent, whose brief is only those limits and
+     the order to invoke the `code-review` skill with `<level> <base>`, the level its effort by
      `agent-model-fits-the-task`, never with `--comment` or `--fix`, and to return its findings as
      they came. It gets no Shape and no decided findings, so its read is not anchored on yours; each
      finding is `claimed` until step 4 decides it.

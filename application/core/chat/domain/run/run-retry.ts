@@ -1,6 +1,4 @@
-import { Option, Result } from 'effect'
-
-import type { Minted } from '@app-template/packages/schema'
+import { Effect, Option } from 'effect'
 
 import type { Chat } from '#chat/domain/chat/chat.model'
 import { RunFactory } from '#chat/domain/run/run-factory'
@@ -13,13 +11,12 @@ export class RunRetry {
    * The next Run of the message the newest Run left with no reply; `RunNotRetryableError` where
    * the chat has no Run or its newest is not retryable.
    */
-  static readonly createQueuedRun = (
+  static readonly buildQueuedRun = (
     chat: Pick<Chat, 'run'>,
-    minted: Minted<typeof QueuedRun>,
-  ): Result.Result<QueuedRun, RunNotRetryableError> =>
-    chat.run.pipe(
-      Option.filter((run) => RunPolicy.isRetryable(run)),
-      Result.fromOption(() => new RunNotRetryableError()),
-      Result.map((failed) => RunFactory.createRetryRun(failed, minted)),
-    )
+    generated: Pick<QueuedRun, 'createdAt' | 'id' | 'updatedAt'>,
+  ): Effect.Effect<QueuedRun, RunNotRetryableError> =>
+    Effect.fromOption(
+      Option.filter(chat.run, (run) => RunPolicy.isRetryable(run)),
+      () => new RunNotRetryableError(),
+    ).pipe(Effect.map((failed) => RunFactory.buildRetryRun(failed, generated)))
 }

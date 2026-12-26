@@ -83,7 +83,7 @@ _Avoid_: Send (an event's, below), submit, post
 
 **Admission**:
 The chat's own rule that lets a user's message in: the chat has no active Run
-(`MessageAdmission.createUserMessage`, refused with `RunActiveError`). Not the user's limits, which
+(`MessageAdmission.buildUserMessage`, refused with `RunActiveError`). Not the user's limits, which
 an ask checks right after it (`RunLimiter`).
 _Avoid_: Admission for a limit or a budget, permission
 
@@ -412,7 +412,7 @@ _Avoid_: Entity, DTO, row
 One case of a model whose fields differ by its status or its kind, a `Model.Class` of its own
 (`QueuedRun`, `UserMessage`); the model is their union, and a function that acts on one case takes
 its variant
-([fields-by-status-are-a-union](../../.claude/rules/principles/business-rules.md#fields-by-status-are-a-union)).
+([fields-by-status-are-a-union](../../.claude/rules/principles/statuses.md#fields-by-status-are-a-union)).
 Not the shapes `Model.Class` derives for a write or the wire (`insert`, `json`), written *the insert
 variant*.
 _Avoid_: Subtype, kind, case class
@@ -434,10 +434,11 @@ status`).
 _Avoid_: Status for a derived value, stage
 
 **Policy**:
-A model's checks before a write, `<Model>Policy`, each an `ensure<Rule>`, a `Result` that is a
-refusal or nothing, or an `is<Rule>`, which may narrow the record to the variants it admits
-(`RunPolicy.isRetryable`), with the `build<Value>` they compare. Not the language model's call
-policy (`LlmCall`, its retries and finish reasons), nor SQS's `RedrivePolicy`.
+A model's checks before a write, `<Model>Policy`, each an `ensure<Rule>`, an effect that fails with
+the refusal and else hands back nothing, or an `is<Rule>`, which may narrow the record to the
+variants it admits (`RunPolicy.isRetryable`), with the `build<Value>` they compare. Not the
+language model's call policy (`LlmCall`, its retries and finish reasons), nor SQS's
+`RedrivePolicy`.
 _Avoid_: Guard (a check by configuration), validator
 
 **Move**:
