@@ -2694,6 +2694,16 @@ Questions: none of its own.
   WebKit's engine by the `implementer`; Safari itself, Firefox and a screen reader were not run,
   and that a menu inside a form would submit it without `type: 'button'` is a fact of HTML nobody
   ran.
+- `[Q]` The owner, after L4 to L6: "Could you explain more about these types of composition,
+  trade-offs, use cases, phylosophy and patterns: - view functions - slots - headless".
+- `[A:ai]` Answered in chat from four `researcher` runs, each read by a second that tried to refute
+  its claims: 136 claims, 41 of them corrected. Two questions pick the form. Does the piece need an
+  instance: a Model, a Command, an id of its own, shared state, a boundary for a failure, code
+  loaded later? Without one it is a function of `h`. With one, who draws: the component owns the
+  frame and its caller fills holes (`slots`), or the caller draws all of it (`parts`). The guide's
+  rule is `repos/effect/ai-docs/src/90_ui/02_composition/40_slots.ts:16-19`, the function's limit
+  `01_basics/60_view-functions.ts:74`. The kit declares no slot: `parts:` stands in 42 of its
+  files and `slots: [` in none. What the answer holds and no lesson does is a line of Later.
 
 ### Output
 
@@ -2788,3 +2798,13 @@ Proposed, for the owner's word:
   `apps/ui-learning/l05-slots/__tests__/chat-pins.test.ts` — open
 - L6's Reference copy asks for the devtools' default port 4774; when another project holds it, Vite
   prints "could not start" and the page runs without devtools — this file, L6's Reference — open
+- The installed `effect` 4.2.1 and the vendored `repos/effect`, both 4.2.1 by their
+  `package.json`, differ in 19 files of `src/ui` (`diff -rq`; `Component.ts` in 1,829 lines, the
+  installed one holding overloads the vendored lacks), so a lesson's 🔬 line may name text the page
+  does not run — `repos/effect/packages/effect/src/ui` — open
+- What the answer to the owner's question on the three forms holds and no lesson does, to place
+  when the next lessons are shaped: an event reaches only the innermost element with a handler for
+  it, even one that returns `undefined` (`ui/View.ts:138-140`); `h.lazy` and what defeats it; a
+  headless component drawn once in a function of the app's own
+  (`repos/effect/ai-docs/src/90_ui/11_kit/20_styled-wrappers.ts`); a bound child as a slot's
+  content, which keeps its Model while the slot is not placed — this file, L6's Notes — open
