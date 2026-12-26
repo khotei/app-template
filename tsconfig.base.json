@@ -143,7 +143,13 @@
               "apps/queues/**/*.ts"
             ],
             "exclude": ["**/__tests__/**/*.ts", "**/__e2e__/**/*.ts"],
-            "options": { "diagnosticSeverity": { "strictEffectProvide": "error" } }
+            "options": {
+              "diagnosticSeverity": {
+                "strictEffectProvide": "error",
+                "globalJson": "error",
+                "globalJsonInEffect": "error"
+              }
+            }
           }
         ]
       }
