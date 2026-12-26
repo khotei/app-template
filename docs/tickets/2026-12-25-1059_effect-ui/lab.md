@@ -365,7 +365,7 @@ L7, L12 and L13 are in each size, the other seven in medium and full.
 | L4 | Pieces without state, styled · visible: the same test command on `l04-view-functions`, and `/l04-view-functions`: two callers of one piece | minimal | learn | built, waits for the owner |
 | L5 | Holes: a part with slots · visible: the same test command on `l05-slots`, and `/l05-slots`: a click in the slot changes the caller | minimal | learn | built, waits for the owner |
 | L6 | Behaviour without markup · visible: the same test command on `l06-headless`, and `/l06-headless`: a pick from the menu, focus back | minimal | learn | built, waits for the owner |
-| L7 | Several parts, one unit · visible: the same test command on `l07-compound`, and `/l07-compound`: the second section closes the first | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
+| L7 | Several parts, one unit · visible: the same test command on `l07-compound`, and `/l07-compound`: the second section closes the first | minimal | learn | built, waits for the owner |
 | L8 | A part that adapts to its place · visible: the same on `l08-context`: one button, full alone and short in a toolbar | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
 | L9 | The kit, styled once · visible: the same on `l09-kit`: a delete confirmed; the styles on the workbench | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
 | L10 | A big component, split · visible: the same on `l10-big-component`: a draft that survives a tab switch | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
@@ -2990,8 +2990,40 @@ Questions: none of its own.
 
 - `[N:ai]` The plan's review, Rules and Design, before the owner reads it. Applied by the `shaper` in this Shape and in the draft: the precedents' mechanisms are listed (`new-abstraction-copies-its-precedent`, strict); the note's text is written by `$.evolve`, and every message, component and Model with a field is exported (`one-concept-one-form`); the open section leads (`screen-ranks-its-elements`, by Fit's Assumed 23 b); L5's `CollapsiblePanel` is named; the type's blind spot, a second group of the same name, is a ⚠️; the CSS no longer restyles a menu drawn in a panel; the ⚡ of STEP 4 says what to do with it; Assumed 73 and 75 moved to decided, 78 to open. Not taken: a section that names itself, now Assumed 78 b, and one drawing for both sections, which the Design pass itself advises to leave.
 - `[N:ai]` For the lab's `Later`: "One headless component over another, `p.child` — `repos/effect/ai-docs/src/90_ui/03_headless/20_composing-headless-components.ts` — open", for L9 to weigh.
+- `[N:ai]` Built as `L7.2` (an `implementer`, `opus medium`) from the `shaper`'s draft, byte for
+  byte, and corrected as `L7.3` on its Intent, Rules and Hunt passes: 8 findings fixed, none
+  declined, none left to the owner beyond this Shape's own picks. One run of the workflow
+  `effect-ui-build-lesson`: 5 agents, 726,949 tokens, 978 seconds. Where the lesson now differs
+  from the Shape above:
+  - The ⚡ of STEP 4 advised the wrong thing (`as ChatNote`). It now says a component of its own in
+    the panel, `section.panel(h.div).children(SlowList(h, {}))`, and that what is written straight
+    in the panel is drawn again by each click (seen by the fix pass in headless Chrome, by logs).
+    `Decisions:` 4's `TooltipProvider` row still reads the old way.
+  - Tests: 11, not ten. New: "shows the pinned message once the user opens its section", as the
+    pinned text could be deleted with all checks green; the triggers are looked up inside their
+    heading, as either `h3` could be deleted so.
+  - The 🧪 on `hidden` fails two tests, not three; `$.model` and the note beside the group fail
+    four tests of `ChatDetails`.
+  - A new ⚠️ in STEP 4: no test sees `.class('chat-details')`, and what the page shows without it.
+  - The exercise's pasted test lost its two checks before the act (`case-reads-whole`) and expects
+    `type="button"`; the honest answer gives 13 passed.
+- `[N:ai]` The budget: 509 lines against 545.
+- `[N:ai]` Seen by the session: `make check` in the lab's tree at `L7.4`, exit 0, 595 unit tests
+  in 92 files and 127 e2e; `bun --bun vitest run --project unit apps/ui-learning/l07-compound`, 11
+  passed. The page (clicks, keyboard, reloads, the devtools' rows, the other lessons' URLs) was
+  seen by the `implementer` and by Hunt in headless Chrome, not by the session; Safari, Firefox
+  and a screen reader were not run.
 
 ### Output
+
+Proposed, for the owner's word:
+
+- `apps/ui-learning/l07-compound/`: `chat-details.ts`, a group and its sections that share one
+  state, read as STEP 1 to 4, its CSS, 11 tests and its workbench cases.
+- The answer: the group `shares` which section is open, each section `reads` it and asks by
+  `$.send`; a section another component draws still belongs to the group above it.
+- Run it: `bun --bun vitest run --project unit apps/ui-learning/l07-compound` (11 passed), and
+  `make ui-learning-dev`, then `/l07-compound` and `/__workbench/`.
 
 ## L8 — A part that adapts to its place
 
