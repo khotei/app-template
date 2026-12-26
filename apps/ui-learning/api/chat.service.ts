@@ -8,6 +8,7 @@ import {
   pipe,
   Record,
   String as Str,
+  type Types,
 } from 'effect'
 
 import { ChatPolicy } from '#ui-learning/api/chat-policy'
@@ -54,12 +55,15 @@ const buildSeedChats = (now: number): Record<ChatId, StoredChat> => ({
   },
 })
 
+/** Any part of a chat's title, in any case. */
+export type ChatWhere = Types.Simplify<Pick<FoundChat, 'title'>>
+
 /** The lessons' chats. They live in the memory of the page, so a reload starts them again. */
 export class ChatController extends Context.Service<
   ChatController,
   {
     readonly getOne: (id: ChatId) => Effect.Effect<ChatView>
-    readonly list: (where: { readonly title: string }) => Effect.Effect<ReadonlyArray<FoundChat>>
+    readonly list: (where: ChatWhere) => Effect.Effect<ReadonlyArray<FoundChat>>
   }
 >()('@app-template/apps/ui-learning/api/ChatController') {
   static readonly layer = Layer.effect(
@@ -82,8 +86,7 @@ export class ChatController extends Context.Service<
         list: Effect.fn('ChatController.list')(({ title }) =>
           Effect.succeed(
             pipe(
-              Record.map(chats, (chat, id) => ({ id, title: chat.title })),
-              Record.values,
+              Record.collect(chats, (id, chat) => ({ id, title: chat.title })),
               Arr.filter((chat) =>
                 pipe(chat.title, Str.toLowerCase, Str.includes(Str.toLowerCase(title))),
               ),

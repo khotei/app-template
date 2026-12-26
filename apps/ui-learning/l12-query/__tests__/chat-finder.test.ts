@@ -37,10 +37,10 @@ describe('ChatFinder', () => {
   it.effect('says that it loads, then lists every chat', () =>
     Effect.gen(function* () {
       const play = yield* HtmlPlay.fromCase(ChatFinderCases.start)
+
       yield* play.expect(Locator.text('Loading the chats…')).toExist()
 
       yield* TestClock.adjust('400 millis')
-
       yield* play.expect(HtmlLocator.role('list')).toHaveText('ModelsCommandsLayers')
     }).pipe(Effect.provide(TestHost.layer())),
   )
@@ -75,6 +75,33 @@ describe('ChatFinder', () => {
     }).pipe(Effect.provide(TestHost.layer())),
   )
 
+  it.effect('answers a title typed again within a minute with no new request', () =>
+    Effect.gen(function* () {
+      const play = yield* opened
+      yield* play.type(box, 'la')
+      yield* TestClock.adjust('700 millis')
+      const before = play.root.fetches().length
+
+      yield* play.type(box, '')
+
+      yield* play.expect(HtmlLocator.role('list')).toHaveText('ModelsCommandsLayers')
+      assert.strictEqual(play.root.fetches().length, before)
+    }).pipe(Effect.provide(TestHost.layer())),
+  )
+
+  it.effect('keeps the focus on a chat that the new list has too', () =>
+    Effect.gen(function* () {
+      const play = yield* opened
+      yield* play.type(box, 'lay')
+      yield* play.focus(layers)
+
+      yield* TestClock.adjust('700 millis')
+
+      yield* play.expect(HtmlLocator.role('list')).toHaveText('Layers')
+      yield* play.expect(layers).toBeFocused()
+    }).pipe(Effect.provide(TestHost.layer())),
+  )
+
   it.effect('says that no chat has the title in the box', () =>
     Effect.gen(function* () {
       const play = yield* HtmlPlay.fromCase(ChatFinderCases.nothing)
@@ -83,6 +110,20 @@ describe('ChatFinder', () => {
 
       yield* play.expect(box).toHaveValue('zzz')
       yield* play.expect(Locator.text('No chat has this title.')).toExist()
+    }).pipe(Effect.provide(TestHost.layer())),
+  )
+
+  it.effect('says that it searches, once the title that no chat has is changed', () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.fromCase(ChatFinderCases.nothing)
+      yield* TestClock.adjust('400 millis')
+
+      yield* play.type(box, 'lay')
+
+      yield* play.expect(Locator.text('Searching…')).toExist()
+      yield* play.expect(Locator.text('No chat has this title.')).toBeAbsent()
+      yield* TestClock.adjust('700 millis')
+      yield* play.expect(HtmlLocator.role('list')).toHaveText('Layers')
     }).pipe(Effect.provide(TestHost.layer())),
   )
 
@@ -111,6 +152,7 @@ describe('ChatFinder', () => {
 
       yield* play.expect(models).toHaveAttribute('aria-current', 'true')
       yield* play.expect(commands).toHaveAttribute('aria-current', 'false')
+      yield* play.expect(layers).toHaveAttribute('aria-current', 'false')
     }).pipe(Effect.provide(TestHost.layer())),
   )
 
@@ -178,15 +220,29 @@ describe('ChatFinder', () => {
     }).pipe(Effect.provide(TestHost.layer())),
   )
 
+  it.effect('shows a chat read over a minute ago at once, and reads it again', () =>
+    Effect.gen(function* () {
+      const play = yield* openedOnModels
+      yield* play.click(commands)
+      yield* TestClock.adjust('2 minutes')
+      const before = play.root.fetches().length
+
+      yield* play.click(models)
+
+      yield* play.expect(HtmlLocator.role('heading')).toHaveText('Models')
+      assert.strictEqual(play.root.fetches().length, before + 1)
+    }).pipe(Effect.provide(TestHost.layer())),
+  )
+
   it.effect('shows the reply once it comes, and then stops asking', () =>
     Effect.gen(function* () {
       const play = yield* openedOnModels
       yield* play.click(layers)
+
       yield* TestClock.adjust('400 millis')
       yield* play.expect(chat).toHaveText(/The assistant is replying…$/)
 
       yield* TestClock.adjust('22 seconds')
-
       yield* play.expect(chat).toHaveText(/It says how a service is made/)
       const before = play.root.fetches().length
       yield* TestClock.adjust('10 seconds')

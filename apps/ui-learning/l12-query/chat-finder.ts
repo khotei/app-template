@@ -49,8 +49,6 @@ import { ChatId } from '#ui-learning/api/chat.model'
  * 🔬 `ui/UiHttpApi.ts › QueryService`: the class describes the question, and `SearchChats.layer`, a
  *    recipe that comes with it, answers it through `ApiClient`.
  * ⚡ `staleTime` has no default. The same title within a minute is answered from the cache.
- * ⚠️ `ui/Query.ts › isStale`: an older answer still shows at once, and a new one is fetched behind
- *    it.
  */
 export class SearchChats extends UiHttpApi.QueryService<SearchChats>()(
   '@app-template/apps/ui-learning/l12-query/SearchChats',
@@ -67,6 +65,8 @@ export class SearchChats extends UiHttpApi.QueryService<SearchChats>()(
  *    is hidden or the browser offline.
  * ⚠️ A failure is an answer too, and ends the poll here. No timer asks again after it. A return to
  *    the tab does, or of the network: `ui/Query.ts › edgePass`.
+ * ⚠️ `ui/Query.ts › isStale`: a chat read over a minute ago shows at once as it was, and is read
+ *    again behind it. After 5 minutes off the page it is forgotten, and "Loading the chat…" shows.
  * 🧪 Return `'1 second'` always: "shows the reply once it comes, and then stops asking" fails, and
  *    so does "stops asking once a poll fails". On the page a chat that could not be read comes by
  *    itself a second later. In the devtools, under *Everything*, `FetchStarted` never ends.
@@ -91,9 +91,11 @@ export class GetChat extends UiHttpApi.QueryService<GetChat>()(
 /*
  * STEP 3. "Try again": a Command that says the answers of `GetChat` are out of date.
  *
- * ⚛️ `refetch()`, handed to you by `useQuery`. There is none here: only `update` starts work.
+ * ⚛️ `refetch()`, handed to you by `useQuery`. There is none here: a click only sends
+ *    `ClickedRetry`, and `update` asks for the work.
  * 🔬 `ui/Query.ts › invalidateEntry`: an entry that a component shows is fetched at once, any other
- *    one when it is next asked for.
+ *    one when it is next asked for. One on its way is dropped and asked again, so a click on
+ *    "Trying again…" starts the 400 ms over.
  *
  * `Command.make` is the short form of the second lesson's `Command.Service`: its work needs only
  * the cache, which every page has, so there is no Layer to give.
@@ -130,7 +132,7 @@ const titleId = 'chat-finder-title'
  * ⚛️ `useQuery` in the body. Here `args` is a function of the Model: a new Model with other args is
  *    another question, and `update` below knows nothing of the api.
  * 🔬 `ui/internal/queryRun.ts › wouldFetch`: with other args the runtime first looks into the cache,
- *    and only a question that has to be fetched waits for `debounce`.
+ *    and only a question that has to be fetched, or fetched again, waits for `debounce`.
  */
 export const ChatFinderNoDeps = Html.component({
   message: ChatFinderMessage,
@@ -180,8 +182,8 @@ export const ChatFinderNoDeps = Html.component({
    *    Nothing is thrown here, and there is no `isLoading && …` to forget.
    * 🔬 `ui/internal/queries.ts › open` makes the result: other args keep the last good answer,
    *    `waiting`. With `dropPrevious`, or after a failure, they start from `Initial`.
-   * ⚠️ `waiting` is true in each of the three while a request is on its way, a poll's too: a chat
-   *    that greyed out on `waiting` would blink each second.
+   * ⚠️ `waiting` is true in each of the three while a request is on its way or held by `debounce`,
+   *    a poll's too: a chat that greyed out on `waiting` would blink each second.
    * `apps/web` reads its query by `AsyncResult.builder`, which compiles with a branch left out.
    */
   view: (h, model) =>
@@ -197,12 +199,15 @@ export const ChatFinderNoDeps = Html.component({
         onInitial: () => h.p.children('Loading the chats…'),
         onSuccess: ({ value, waiting }) =>
           Arr.isReadonlyArrayEmpty(value)
-            ? h.p.children('No chat has this title.')
+            ? h.p.children(waiting ? 'Searching…' : 'No chat has this title.')
             : // The old list, greyed out by `[aria-busy='true']` until the new one is there.
+              // ⚠️ It still takes a pick: type "lay", then Tab and Enter within 700 ms, and the
+              //    page asks for "Models", which the new list no longer has.
               h.ul.attr('aria-busy', `${waiting}`).children(
-                // No `key`: a row remembers nothing, so it may be paired by its place.
+                // ⚛️ `key`. Without it rows are paired by their place, and "Layers" loses the focus
+                //    once it moves up to the first row.
                 Arr.map(value, ({ id, title }) =>
-                  h.li.children(
+                  h.li.key(id).children(
                     h.button
                       .attr('aria-current', `${Option.contains(model.chatId, id)}`)
                       .on('click', ChatFinderMessage.ClickedChat({ chatId: id }))
@@ -223,6 +228,8 @@ export const ChatFinderNoDeps = Html.component({
                 .on('click', ChatFinderMessage.ClickedRetry())
                 .children(waiting ? 'Trying again…' : 'Try again'),
             ),
+        // ⚠️ `Initial` is also a query with no args, and then `waiting` is false: React Query's
+        //    `isPending` with `fetchStatus: 'idle'`.
         onInitial: ({ waiting }) =>
           h.p.children(waiting ? 'Loading the chat…' : 'Pick a chat to read it.'),
         onSuccess: ({ value }) =>
@@ -245,6 +252,8 @@ export const ChatFinderNoDeps = Html.component({
  * running an Effect.
  *
  * ⚛️ An `axios` instance that the module imports, and a mock of that module in a test.
+ * ⚛️ `yield* X`, for X the class of a service, is `useContext(X)`: it hands over what a Layer gave.
+ *    `Context.Service` in `../api` makes such a class. With no Layer for it the page does not compile.
  * 🔬 `ApiClient` knows the endpoints and sends nothing itself. It asks for an `HttpClient`,
  *    `repos/effect/packages/effect/src/http/HttpClient.ts › HttpClient`. The handlers in `../api`
  *    answer it here; an app with a server gives `FetchHttpClient.layer` in their place.

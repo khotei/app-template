@@ -5,12 +5,11 @@ export const ChatId = Schema.Literals(['c1', 'c2', 'c3'])
 export type ChatId = typeof ChatId.Type
 
 /** The work of answering one ask, as the api keeps it: `reply` is ready at `endsAt`, in ms. */
-export const Run = Schema.Struct({
-  ask: Schema.String,
-  endsAt: Schema.Number,
-  reply: Schema.String,
-})
-export type Run = typeof Run.Type
+export interface Run {
+  readonly ask: string
+  readonly endsAt: number
+  readonly reply: string
+}
 
 /** A chat as the page reads it: a Run has no `reply` while the assistant is at work on it. */
 export const ChatView = Schema.Struct({

@@ -3,6 +3,7 @@ import {
   HttpClient,
   HttpRouter,
   HttpServer,
+  HttpServerError,
   HttpServerRequest,
   HttpServerResponse,
 } from 'effect/http'
@@ -21,6 +22,7 @@ const ApiRoutesLayer = HttpApiBuilder.layer(Api).pipe(
 /**
  * An `HttpClient` that the handlers above answer inside the page, so the lessons need no server.
  * Each answer takes 400 ms, as over a network. An app with a server gives `FetchHttpClient.layer`.
+ * A bug in a handler answers 500, as a server does, and the console names it.
  */
 export const PageHttpClientLayer = Layer.effect(
   HttpClient.HttpClient,
@@ -28,13 +30,16 @@ export const PageHttpClientLayer = Layer.effect(
     const app = yield* HttpRouter.toHttpEffect(ApiRoutesLayer)
     return HttpClient.make((request) =>
       app.pipe(
+        Effect.tapCause((cause) => Effect.logError('request failed', cause)),
+        Effect.catchCause((cause) =>
+          Effect.map(HttpServerError.causeResponse(cause), ([response]) => response),
+        ),
         Effect.map((response) => HttpServerResponse.toClientResponse(response, { request })),
         Effect.provideService(
           HttpServerRequest.HttpServerRequest,
           HttpServerRequest.fromClientRequest(request),
         ),
         Effect.scoped,
-        Effect.orDie,
         Effect.delay('400 millis'),
       ),
     )

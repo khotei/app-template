@@ -26,13 +26,15 @@ const GetChatTest = GetChat.toLayer(
   Effect.gen(function* () {
     const reads = yield* Ref.make(0)
     return () =>
-      Effect.flatMap(Ref.getAndUpdate(reads, Num.increment), (read) =>
-        read === 0
-          ? Effect.succeed({
-              runs: [{ ask: 'How does a Layer work?', reply: Option.none() }],
-              title: 'Layers',
-            })
-          : Effect.delay(Effect.fail(unavailable), '400 millis'),
+      Effect.flatMap(
+        Ref.getAndUpdate(reads, (count) => Num.increment(count)),
+        (read) =>
+          read === 0
+            ? Effect.succeed({
+                runs: [{ ask: 'How does a Layer work?', reply: Option.none() }],
+                title: 'Layers',
+              })
+            : Effect.fail(unavailable).pipe(Effect.delay('400 millis')),
       )
   }),
 )
