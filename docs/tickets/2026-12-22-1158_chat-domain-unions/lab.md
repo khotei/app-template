@@ -16454,6 +16454,19 @@ Each state, and both of L33's, gave typecheck, lint and Markdown lint exit 0 and
   make agent in future predict and folloow our goldan standart.": the code as the
   lab leaves it is the standard, and the last step's measure is whether an agent
   that reads only the instructions writes new code in its form.
+- [D] 2026-12-26, part 521, "Yes" to both: the 31 database containers left from
+  before the emulator's restart are removed; the Applicability of
+  `effect-recorder-keeps-in-a-spy` gains the phrase that a double whose operation
+  returns no effect is outside it.
+- [D] 2026-12-26, part 522, "and clean PR work trees, leave only ui learning....
+  Before merge clean up  roadmap and tickets (current ticket has a lot of researches
+  misc) I belive we could leave tickets folder emtpy.": the lab's worktrees are
+  removed, those of the `effect-ui` lab alone staying; before the merge into `main`
+  the roadmap is cleaned and `docs/tickets/` is emptied. [N:ai] As the session reads
+  it: the trees the last step still needs (the lab's branch's, the notes', the one
+  builds reuse, the main session's folder) go last, with the lab; a tree holding
+  work found nowhere else is named to him before it goes; and the tickets go as the
+  close's last act, since the last step runs from this file.
 
 ## Later
 

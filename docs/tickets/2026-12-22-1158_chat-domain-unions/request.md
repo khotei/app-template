@@ -5205,3 +5205,24 @@ recorded it:
 
 > Our goal to build golden standart which we have now, and make agent in future predict and
 > folloow our goldan standart.
+
+## Part 521 — the owner: the old containers and the rule's phrase (verbatim)
+
+Sent on 2026-12-26 at about 14:33 (the machine's clock), quoting the session's two smaller
+questions and answering both with one word:
+
+> - Старые контейнеры баз. Их 31, остались после перезапуска эмулятора, ни один stage до них не
+>   достаёт, занимают около 5 ГиБ. Удаляю?
+> - Правило о Spy. Оно не оговаривает double'ы, чья операция не возвращает effect (fetch,
+>   обработчик сервера в тестах apps/web); два массива там остались как были. Дописать одну
+>   фразу в Applicability?
+>
+> Yes
+
+## Part 522 — the owner: the worktrees, the roadmap and the tickets (verbatim)
+
+Sent on 2026-12-26 at about 14:36 (the machine's clock), while the last step was being drawn:
+
+> and clean PR work trees, leave only ui learning....
+> Before merge clean up  roadmap and tickets (current ticket has a lot of researches misc) I belive
+> we could leave tickets folder emtpy.
