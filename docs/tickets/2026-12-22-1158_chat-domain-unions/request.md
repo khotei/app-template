@@ -4880,7 +4880,7 @@ explanation or names one of its decisions:
 
 ## Part 484 — the owner: "Yes, delete it", of the tests of what is no application code (verbatim)
 
-Sent on 2026-12-26 at about 08:36 (the machine's clock), after the session's view that decisions 1,
+Sent on 2026-12-26 at about 08:31 (the machine's clock), after the session's view that decisions 1,
 4 and 8 are tests of one kind and its note that an agent lists every such test. The first block is
 the paragraph of that answer he quotes:
 
