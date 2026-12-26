@@ -75,6 +75,7 @@ export const AttachChart = Mount.makeStream(
         )
         /*
          * `changes` gives the args of the view as it is now, and then each new args.
+         * `Stream.runForEach` calls its function once for each of them.
          * `Effect.forkScoped` runs this line beside the rest of the body until the element goes: it
          * waits for new args and never ends, so nothing below it would run.
          *
@@ -150,10 +151,11 @@ export const TokenChart = Html.component({
   },
 
   view: (h, model) => {
-    // As many bars as fit: the node's width comes back to the chart as its next args.
+    // The node's width comes back to the chart as its next args: as many bars as fit whole, since
+    // `takeRight` rounds its count down.
     const tokens = Option.match(model.width, {
       onNone: () => [],
-      onSome: (width) => Arr.takeRight(replyTokens, Math.floor(width / barWidth)),
+      onSome: (width) => Arr.takeRight(replyTokens, width / barWidth),
     })
 
     /*
@@ -169,7 +171,7 @@ export const TokenChart = Html.component({
      *    body.
      * ⚠️ An element takes one mount, and a second `onMount` throws. Two jobs on one element are two
      *    lines of one body, as in STEP 2.
-     * 🧪 Delete `.onMount(…)`: five tests fail, among them "hands the chart the last replies that
+     * 🧪 Delete `.onMount(…)`: six tests fail, among them "hands the chart the last replies that
      *    fit in 48 pixels". Reload the browser: a title, "Hide" and an empty frame, with no error.
      * 🧪 Add `.key(`${tokens.length}`)` after `h.div`: no test fails. Drag the card, and read
      *    "Everything" in the devtools: `MountEnded` and `MountStarted` at each new number of bars.
@@ -238,6 +240,7 @@ export const TokenChart = Html.component({
  *       const play = yield* HtmlPlay.fromCase(TokenChartCases.shown)
  *       yield* play.mounted(AttachChart, 480)
  *       yield* play.mounted(caption, HtmlMount.OnScreen, false)
+ *       yield* play.expect(Locator.text('New')).toExist()
  *
  *       yield* play.click(HtmlLocator.role('button', { name: 'Hide' }))
  *

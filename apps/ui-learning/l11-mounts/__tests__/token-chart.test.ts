@@ -107,7 +107,10 @@ describe('AttachChart', { concurrent: false }, () => {
   )
 })
 
-// A test's page runs no body: `play.mounted(AttachChart, 48)` reports a width in its place.
+/*
+ * A test's page runs no body: `play.mounted(AttachChart, 48)` reports a width in its place, and
+ * `play.expectMount` compares the args the view now gives the mount, not the bars.
+ */
 describe('TokenChart', () => {
   it.effect.each([
     { fitting: [350], width: 47 },
@@ -122,13 +125,26 @@ describe('TokenChart', () => {
     }).pipe(Effect.provide(TestHost.layer())),
   )
 
+  it.effect('hands the chart other replies once its width changes', () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.fromCase(TokenChartCases.shown)
+      yield* play.mounted(AttachChart, 48)
+
+      yield* play.mounted(AttachChart, 24)
+
+      yield* play.expectMount(chart, AttachChart({ tokens: [350] }))
+    }).pipe(Effect.provide(TestHost.layer())),
+  )
+
   it.effect('says how wide the chart is and how many replies it shows', () =>
     Effect.gen(function* () {
       const play = yield* HtmlPlay.fromCase(TokenChartCases.shown)
 
       yield* play.mounted(AttachChart, 48)
 
-      yield* play.expect(Locator.text('Width 48 px: the last 2 of 20 replies')).toExist()
+      yield* play
+        .expect(Locator.tag('figcaption'))
+        .toHaveText('Width 48 px: the last 2 of 20 replies')
     }).pipe(Effect.provide(TestHost.layer())),
   )
 

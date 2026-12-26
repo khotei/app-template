@@ -1,3 +1,5 @@
+import { Array as Arr } from 'effect'
+
 /** One bar with the gap after it, in pixels. */
 export const barWidth = 24
 
@@ -14,9 +16,10 @@ export class BarChart {
   }
 
   draw(values: ReadonlyArray<number>) {
-    this.#node.innerHTML = values
-      .map((value) => `<i style="height:${value / 5}px;width:${barWidth}px"></i>`)
-      .join('')
+    this.#node.innerHTML = Arr.join(
+      Arr.map(values, (value) => `<i style="height:${value / 5}px;width:${barWidth}px"></i>`),
+      '',
+    )
   }
 
   /** A real library also drops its listeners, timers and canvas here. */
