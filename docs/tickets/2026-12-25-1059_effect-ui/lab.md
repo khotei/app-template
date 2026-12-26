@@ -158,15 +158,17 @@ query, Command ──ApiClient──▶ HttpClient ──page──▶ ChatHandl
   | File | Holds | Neighbour |
   |---|---|---|
   | `chat.model.ts` | `ChatId`, `Run`, `ChatView`, `FoundChat`; `RunActiveError` (409) from L13 | `application/core/chat/domain/run/run.model.ts` |
-  | `chat-policy.ts` | `ChatPolicy.isActive(run, now)`, pure; `.ensureNoActiveRun` from L13 | `application/core/chat/domain/chat/chat-policy.ts` |
-  | `chat.service.ts` | `ChatController`: `getOne`, `list`; its Runs made inside `layer`, one active Run seeded for 20 s; `ask` from L13 | `application/core/chat/services/` |
+  | `run-state.ts` | `RunState.isActive(run, now)`, pure | `application/core/chat/domain/run/run-state.ts` |
+  | `chat-policy.ts` | `ChatPolicy.ensureNoActiveRun(chatId, runs, now)`, pure, from L13 | `application/core/chat/domain/chat/chat-policy.ts` |
+  | `chat-controller.service.ts` | `ChatController`: `getOne`, `list`, and `ask` from L13; its Runs in a `SynchronizedRef` made inside `layer`, one active Run seeded for 20 s, an asked Run lasting 3 s | `application/core/chat/services/` |
   | `chat.http.ts` | `ChatHttp` and `Api` over `chatsPath`: read a chat, search the titles; ask from L13 | `apps/rest-api/chat/chat.http.ts` |
   | `chat.handler.ts` | `ChatHandler`, one call an endpoint | `apps/api/chat/chat.handler.ts:9` |
   | `api.client.ts` | `ApiClient.layer`, `HttpApiClient.make` over an `HttpClient` | `apps/web/shared/api.client.ts` |
   | `api.layer.ts` | `PageHttpClientLayer`: an `HttpClient` answered by the handlers, a handler's defect a status | first of its kind, searched: `toWebHandler` in `apps`, `packages`, `runtime` |
 
   Redrawn at `L12.6` as L12 built it (its Assumed 123, 124 and 125); the rows before it named
-  `Chat`, `ApiFetchLayer` at `Fetch`, and an ask built with L12.
+  `Chat`, `ApiFetchLayer` at `Fetch`, and an ask built with L12. Redrawn again at `L13.5`: `L12.8` named the
+  service's file by its class and moved a Run's state to `run-state.ts`, and L13 added the ask.
 
   What L12 and L13 need, and where each is proven:
 
@@ -374,7 +376,7 @@ L7, L12 and L13 are in each size, the other seven in medium and full.
 | L10 | A big component, split · visible: the same on `l10-big-component`: a draft that survives a tab switch | minimal | learn | built, waits for the owner |
 | L11 | Elements it does not draw · visible: the same on `l11-mounts`: "Width …" follows a resize; the cleanup runs | minimal | learn | built, waits for the owner |
 | L12 | Server data · visible: the same on `l12-query`: polling stops when the Run ends | minimal | learn | built, waits for the owner |
-| L13 | A write the list learns of · visible: the same on `l13-write`: a 409 takes the text back | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
+| L13 | A write the list learns of · visible: the same on `l13-write`: a 409 takes the text back | minimal | learn | built, waits for the owner |
 | L14 | A form · visible: the same on `l14-form`: a refused submit, no error text in the Model | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
 | L15 | Work that lasts · visible: the same on `l15-subscription`: the autosave under `TestClock` | minimal | learn | built, waits for the owner |
 | L16 | State outside the tree · visible: the same on `l16-atoms`: a reader changed from outside | minimal | learn | built, waits for the owner |
@@ -5072,8 +5074,50 @@ Questions: none of its own.
 
 - `[N:ai]` The plan's review, Rules and Design, before the owner reads it. Applied by the `shaper`: the lesson redrawn on L12's api as drafted; the page on the idle chat; a way back from a failed read; one constant for the chat's args, with a 🧪 on a patch that names another chat; the page's own words for a failure; two 🧪 moved to the workbench, where they show at any pace; the exercise's sentence made true for two failed asks. Declined: a slower api in the lesson's own Layer, as the workbench shows both 🧪 without it.
 - `[N:ai]` Unverified: the lesson beside the built L7 to L12; `make ui-learning-dev` itself, as the app's Vite ran on free ports; WebKit, Firefox and a screen reader; what the ⚛️ lines say of React and TanStack Query.
+- `[N:ai]` Built by one `implementer` (`opus high`) as `L12.8`, the api's two units renamed (L12's
+  `[D:ai]`, pick a), `L13.2`, the ask in the lessons' api, and `L13.3`, the lesson, from the
+  `shaper`'s draft; corrected as `L13.4` on its Intent, Rules and Hunt passes: 10 findings fixed,
+  none declined. One run of the workflow `effect-ui-build-lesson`: 5 agents, 947,164 tokens; the
+  machine slept for about an hour of its 5,290 seconds. Where the lesson now differs from the
+  Shape above:
+  - The api's ask was brought by hand over the renamed files, as `l13-ask.patch` no longer
+    applied; a new `describe('ask')` in the controller's test reads the chat at 2,999 ms and at
+    3,000 ms, and `chat-policy.test.ts` compares the refusal whole, encoded through
+    `RunActiveError`.
+  - A ⚠️ at STEP 3: of asks refused in a hurry ("a", "b", "c" within 3 seconds) the red line names
+    the last alone (seen by the fix pass in headless Chrome).
+  - STEP 2 names the api's half of a write (`chat-policy.ts`, `chat.model.ts`, `chat.http.ts`, and
+    `SynchronizedRef.updateEffect` in the controller); STEP 4 names `HttpApiClientError`, what a
+    handler that dies gives the page.
+  - The comment on `RetryChat` says that the network's return reads the chat again too (seen on
+    the workbench's `unloaded` case).
+  - `min-width: 0` on the input: no sideways scroll at 360 px. No test sees it.
+  - The doubles are `GetChatLostOnceTest` and `SendAskTest`.
+- `[D:ai]` The api takes a blank ask: `chat.http.ts` takes any string, so a caller that is not
+  this page can store "  " (Rules, `invariant-lives-in-the-schema`, strict; shown by a probe). No
+  user of the page meets it. (a) A check on the payload's text, one line and one test: one more
+  refusal in the api. (b) Leave it, against a strict rule and the product, which declares the
+  check on its message. The build takes a, as the first commit of L14's build, before a third
+  lesson stands on the api.
+- `[N:ai]` The budget: 552 lines against 595; the api, which no lesson's budget counts, is 462.
+- `[N:ai]` Seen by the session: `make check` in the lab's tree at `L13.5`, exit 0, 692 unit tests
+  in 104 files and 127 e2e; `bun --bun vitest run --project unit apps/ui-learning/l13-write
+  apps/ui-learning/api`, 23 passed in 5 files. The page was seen by the agents in headless Chrome,
+  not by the session; Safari, Firefox and a screen reader were not run, and what the ⚛️ lines say
+  of TanStack Query is general knowledge.
 
 ### Output
+
+Proposed, for the owner's word:
+
+- `apps/ui-learning/l13-write/`: `chat-asks.ts`, an ask sent to the lessons' api that the list
+  shows at once and takes back on a 409, read as STEP 1 to 5, its CSS, its tests and its
+  workbench cases; the api gains the ask, `ChatPolicy.ensureNoActiveRun` and `RunActiveError`.
+- The answer: a write is a Command whose outcomes `Command.match` turns into `effect/ui`
+  messages; the list learns of it by a patch of the query's value (`h.patched`) and by
+  `invalidate`, and a refusal is a typed error the view names.
+- Run it: `bun --bun vitest run --project unit apps/ui-learning/l13-write apps/ui-learning/api`
+  (23 passed), and `make ui-learning-dev`, then `/l13-write` and `/__workbench/`.
 
 ## L14 — A form
 
@@ -6152,3 +6196,6 @@ Proposed, for the owner's word:
 - L6's last comment says an app takes the library's `Menu` "in a later lesson", and no lesson
   does: the words are cut once the owner is done with his change there —
   `apps/ui-learning/l06-headless/reply-card.ts:298` — open
+- In a window narrower than 367 px the first two lessons scroll sideways: their input lacks the
+  `min-width: 0` that L13's got (seen by L13's Hunt pass at 360 px) —
+  `apps/ui-learning/l01-loop/ask-box.css:11`, `apps/ui-learning/l02-command/ask-panel.css:11` — open
