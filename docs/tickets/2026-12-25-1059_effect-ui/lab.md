@@ -388,7 +388,7 @@ L7, L12 and L13 are in each size, the other seven in medium and full.
 | L17 | Routes · visible: the same on `l17-routes`: a link, Back, an empty draft in another chat | minimal | learn | built, waits for the owner |
 | L18 | Speed · visible: the same on `l18-speed`: the count of rows one keystroke builds | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
 | L19 | Server and hydration · visible: the served HTML, then a click the page answers | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
-| L20 | A slice of his own · visible: his own tests green, and the page | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
+| L20 | A slice of his own · visible: his own tests green, and the page | minimal | learn | built, waits for the owner |
 | L21 | The lessons' site · visible: `/` under `make ui-learning-dev`: a menu of all the lessons, a lesson live beside its code and its references | minimal | build | opened, its Shape drawn and reviewed, not settled by the owner |
 
 Resume: L1 to L16 are built, reviewed and merged here and in the owner's tree
@@ -7276,8 +7276,47 @@ Questions: none of its own.
 ### Notes
 
 - `[N:ai]` The plan's review, Rules and Design, before the owner reads it. Applied by the `shaper` in this Shape and in the drafted lesson: the last test sends an ask in each of two chats, as an ask that cut the one before passed all 15; "shows a refusal in its own chat alone" is two tests; the contract says that "Ask" is never disabled and that the reply is awaited from the click on; STEP 6 asks and its answer stands after the tests; the steps no longer repeat the tests' names; the closing change is one that no working answer has already made; the failures the slice handles are Assumed 209; the fixture's Layer and the test's helper are named by their rules, and the service is read first; 200, 201 and 203 are decided, and 205 names the line it bends. Declined: none.
+- `[N:ai]` Built by one `implementer` (`opus high`) as `L20.2`, the four files byte for byte the
+  `shaper`'s draft, and corrected as `L20.3` on its Intent, Rules and Hunt passes: 10 findings
+  fixed, one declined with its run, none left to the owner. One run of the workflow
+  `effect-ui-build-lesson`: 5 agents, 905,957 tokens, 1,742 seconds. Where the lesson now differs
+  from the Shape above:
+  - Three tests were too weak, each shown by a wrong desk that passed 16 of 16 before: an ask on
+    its way drawn under another chat ("keeps an ask while the user asks in another chat" now
+    expects it absent there); a desk that reads the chat for ever ("… and then stops asking" now
+    counts every call at `HttpClient`, through `layerCountedHttpClientTest` in the test file);
+    "The assistant is replying…" drawn outside the article.
+  - The brief's table of what the tests look for no longer claims to be all of it, and has more
+    rows; it does not give away what STEP 6 asks.
+  - THEN BREAK IT and YOUR CHANGE stand after the component, so the answer to STEP 6 is not right
+    above the code he writes.
+  - "a save that added a field to the Model" restarts the desk from `init` (seen in headless
+    Chrome), where the Shape says "changed its fields"; the second 🧪 says a chat picked right
+    after an ask takes twice its usual time (819 ms against 419 ms).
+- `[N:ai]` The answers ran against the api as it stands since L14, in a temp copy: each of the
+  four honest answers passes 16, `wrong-child-asks` 14, all 23 wrong versions are red, and with
+  the review's tests of the closing change `done-e` passes 21. The answers are in the
+  scratchpad's `effect-ui-drafts/l20-slice/answers/`, in no branch (Assumed 207).
+- `[N:ai]` For the lab's PR: the four `Decision:` lines of `L20.2` stand as one paragraph; the
+  PR's description separates them.
+- `[N:ai]` The budget: 494 lines against 510.
+- `[N:ai]` Seen by the session: `make check` in the lab's tree at `L20.4`, exit 0, 768 unit tests
+  passed and 16 expected to fail in 115 files, 127 e2e; `bun --bun vitest run --project unit
+  apps/ui-learning/l20-slice`, 16 expected fail. The page and the answers were seen by the
+  agents, not by the session. `/` opens this lesson, the table's last, until the site takes `/`.
 
 ### Output
+
+Proposed, for the owner's word:
+
+- `apps/ui-learning/l20-slice/`: `chat-desk.ts`, a brief in six steps over an empty component
+  `ChatDesk`, its CSS, and 16 tests over the lessons' api that are expected to fail until he
+  writes the slice; each one he makes pass loses its `.fails`.
+- The answer is his: a desk that lists the chats, opens one, asks in it and shows what the api
+  refuses or loses, with his own Model, queries and `effect/ui` messages. The tests know only the
+  page and the name `ChatDesk`.
+- Run it: `bun --bun vitest run --project unit apps/ui-learning/l20-slice` (16 expected fail
+  before he starts), and `make ui-learning-dev`, then `/l20-slice`.
 
 ## L21 — The lessons' site
 
