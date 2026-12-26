@@ -9,7 +9,7 @@ paths:
   - "packages/schema/**"
 ---
 
-# Data: a question as a where, the writes of a repository, its filter
+# Data: a question as a where, the writes of a repository
 
 ### repository-question-is-a-where
 - **Subject:** a repository's methods, what each takes and what each returns. A where is a
@@ -26,8 +26,9 @@ paths:
     members each require one record key;
   - an insert takes the whole record of any variant, made by its caller, its id and times included,
     less the relations a read alone fills, and requires each such field;
-  - an insert and an update take one record or a list by overloads, whether or not a caller hands a
-    list yet, and answer in kind, an empty list writing nothing;
+  - an insert and an update take one record or a list by overloads, an update that takes a condition
+    also a list of records each with its own (`[{ order, where: { status: ['placed'] } }]`), whether
+    or not a caller hands a list yet, and answer in kind, an empty list writing nothing;
   - every read returns the model, decoded: a related record of its aggregate is a field the same
     query fills, one level deep, and a related record picked from several rows states its order in
     the read;
@@ -63,18 +64,19 @@ paths:
   no row it names, it fails as a defect, which no caller catches to answer a refusal or a success.
 - **Applicability:** relational writes. A condition a write adds beyond its record key (the status
   it read), always its caller's choice, narrows the same rows, and a miss under it is the same
-  defect. An update of a list is one such write a record, under one condition for all, and its
-  first miss ends it. No typed error of the write stands in for the defect, be the record gone or
-  the race lost (`OrderRepository.update` fails `OrderNotFoundError` → it dies): a flow that must
-  refuse its user reads the record before the write and takes its refusal from that read. A write
-  to object storage is idempotent and never fails on a missing object. A write that measures what
-  it stores (the bytes of an upload) returns the measure. A write of a row no model declares, whose
-  value must stay out of a trace (a credential stored beside its customer), takes that row alone and
-  returns nothing. The type of a write's added condition is outside this rule.
+  defect. An update of a list is one such write a record, under one condition or each its own; it
+  tries all, then dies naming each miss; a statement the database refuses ends it there. No typed
+  error of the write stands in for the defect, be the record gone or the race lost
+  (`OrderRepository.update` fails `OrderNotFoundError` → it dies): a flow that must refuse its user
+  reads the record before the write and takes its refusal from that read. A write to object storage
+  is idempotent and never fails on a missing object. A write that measures what it stores (the bytes
+  of an upload) returns the measure. A write of a row no model declares, whose value must stay out
+  of a trace (a credential stored beside its customer), takes that row alone and returns nothing.
+  The type of a write's added condition is outside this rule.
 - **Purpose:** a write never reaches rows it did not name. The caller checked the rule first, so a
   missing row means a lost race or a gone record, not an answer a caller should branch on.
 - **Tier:** strict: the rows it reaches, a miss failing as a defect no caller catches, and a value
-  that must stay out of a trace not returned; form: what it returns otherwise.
+  that must stay out of a trace not returned; form: what it returns otherwise, a list's misses.
 
 ### write-opens-no-transaction
 - **Subject:** a repository write, and the transaction around it.
@@ -99,21 +101,4 @@ paths:
 - **Purpose:** the write puts back every column as the copy holds it, so the older the copy, the
   more changes of others it undoes; one made between that read and the write is still lost, but
   for a column the condition names.
-- **Tier:** strict.
-
-### drizzle-where-is-its-filter
-- **Subject:** the where a repository hands Drizzle, in a relational query or a core-builder
-  statement.
-- **Requirement:** it is Drizzle's own relational filter object over the table. A relational query
-  (`db.query.orders.findFirst({ where })`) takes it as it is; a core-builder statement (`update`,
-  `delete`, a plain `select`) takes it through the one function the repositories share, which the
-  project's instructions name: it renders the filter by Drizzle's `relationsFilterToSQL` and
-  renders a filter with no condition as one that matches no row. No other code builds SQL from a
-  where, and no relational query takes a condition built on the table's constant.
-- **Applicability:** Drizzle ORM v1's relational filter objects. A storage without its own filter
-  object needs another idiom. The caller's where reaches this filter through its own crossing.
-- **Purpose:** Drizzle types and renders the filter, so no encoder of ours builds SQL. Drizzle
-  renders an empty filter to no condition at all, which a statement runs over every row. A
-  relational query aliases its table, so a condition on the table's constant names a table the
-  query does not read under that name.
 - **Tier:** strict.

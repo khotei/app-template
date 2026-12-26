@@ -9,7 +9,10 @@ import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
 import { sonnet, storedHaiku, storedSonnet } from '#testing/usage/llm-price.test-fixture'
 import { LlmPrice, LlmPriceNotFoundError } from '#usage/domain/llm-price/llm-price.model'
 import { LlmPriceId } from '#usage/domain/llm-price/llm-price.util'
-import { LlmPriceRepository } from '#usage/infra/data/llm-price.repository'
+import {
+  LlmPriceRepository,
+  LlmPricesNotUpdatedError,
+} from '#usage/infra/data/llm-price.repository'
 
 const RepositoryTest = LlmPriceRepository.layer.pipe(Layer.provideMerge(DatabaseClientTest))
 
@@ -142,6 +145,23 @@ describe('LlmPriceRepository', () => {
           new LlmPrice({ ...dearerHaiku, updatedAt: epoch }),
         ])
         assertSchemaEquals(Schema.Array(LlmPrice), yield* readPrices, sortByModel(written))
+      }).pipe(Effect.provide(RepositoryTest)),
+    )
+
+    it.effect('of a list writes every price with a row, then dies naming the one with none', () =>
+      Effect.gen(function* () {
+        const prices = yield* LlmPriceRepository
+        yield* prices.insert(storedHaiku)
+
+        const defect = yield* prices
+          .update([dearerSonnet, dearerHaiku])
+          .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
+
+        assert.instanceOf(defect, LlmPricesNotUpdatedError)
+        assert.deepStrictEqual(defect.missed, [{ id: dearerSonnet.id }])
+        assertSchemaEquals(Schema.Array(LlmPrice), yield* readPrices, [
+          new LlmPrice({ ...dearerHaiku, updatedAt: epoch }),
+        ])
       }).pipe(Effect.provide(RepositoryTest)),
     )
 

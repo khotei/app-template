@@ -1,6 +1,17 @@
 import { count } from 'drizzle-orm'
 
-import { Array as Arr, Context, Effect, Layer, Option, Predicate, Struct, type Types } from 'effect'
+import {
+  Array as Arr,
+  Context,
+  Data,
+  Effect,
+  Layer,
+  Option,
+  Predicate,
+  Struct,
+  type Types,
+  UndefinedOr,
+} from 'effect'
 
 import { DatabaseClient, runs, Where, type WhereValue } from '@app-template/kernel/data'
 import { DbFilter, DbQuery } from '@app-template/packages/db'
@@ -24,8 +35,29 @@ export interface RunUpdateWhere {
   readonly status: ReadonlyArray<Run['status']>
 }
 
+/** One Run of a list an update writes, under the statuses its own row may still be in. */
+export interface RunUpdate<T extends Run = Run> {
+  readonly run: T
+  readonly where: RunUpdateWhere
+}
+
+/** The Runs an update wrote no row of: each gone, or in none of the statuses `where` states. */
+export class RunsNotUpdatedError extends Data.TaggedError('RunsNotUpdatedError')<{
+  readonly missed: ReadonlyArray<Pick<Run, 'id'> & { readonly where?: RunUpdateWhere }>
+}> {
+  override get message() {
+    const runs = Arr.map(this.missed, ({ id, where }) =>
+      UndefinedOr.match(where, {
+        onDefined: ({ status }) => `${id} (while ${Arr.join(status, ' or ')})`,
+        onUndefined: () => id,
+      }),
+    )
+    return `no row updated of Run ${Arr.join(runs, ', ')}`
+  }
+}
+
 /** The variant of the status `T` holds. */
-type RunOf<T extends Run> = Extract<Run, { readonly status: T['status'] }>
+export type RunOf<T extends Run> = Extract<Run, { readonly status: T['status'] }>
 
 export class RunRepository extends Context.Service<
   RunRepository,
@@ -42,12 +74,19 @@ export class RunRepository extends Context.Service<
     /**
      * Writes the columns the Run's status fills on its own row, found by its id, while the row is in
      * one of `where`'s statuses, if it states them; returns the Run as stored, `updatedAt` moved to
-     * now, and dies when it writes nothing.
+     * now, and dies of `RunsNotUpdatedError` when it writes nothing.
      *
-     * A list is one statement a Run, `where` holding for each.
+     * A list is one statement a Run, one after another, so of one Run given twice the later is
+     * stored; each under `where` or, where the list pairs each Run with one, under its own. A miss
+     * stops none after it; the update then dies once, naming each it missed: the others stay
+     * written, unless the caller's transaction rolls them back. A statement the database refuses
+     * ends the list there, by its own defect, with no miss named.
      */
     readonly update: {
       <T extends Run>(run: T, where?: RunUpdateWhere): Effect.Effect<RunOf<T>>
+      <T extends ReadonlyArray<Run>>(updates: {
+        readonly [K in keyof T]: RunUpdate<T[K]>
+      }): Effect.Effect<ReadonlyArray<RunOf<T[number]>>>
       <T extends Run>(
         runs: ReadonlyArray<T>,
         where?: RunUpdateWhere,
@@ -61,7 +100,10 @@ export class RunRepository extends Context.Service<
   make: Effect.gen(function* () {
     const db = yield* DatabaseClient
 
-    const updateOne = Effect.fnUntraced(function* <T extends Run>(run: T, where?: RunUpdateWhere) {
+    const updateOne = Effect.fnUntraced(function* <T extends Run>(
+      run: T,
+      where: RunUpdateWhere | undefined,
+    ) {
       const { row } = yield* SchemaRowCodec.makeUpdate(Run.cases[run.status])(run)
 
       const rows = yield* db
@@ -73,24 +115,39 @@ export class RunRepository extends Context.Service<
       const written = yield* SchemaRowCodec.decodeUnknownOne(Run)(Arr.head(rows))
       return yield* Effect.fromOption(
         Option.filter(written, (stored) => Run.isAnyOf([Struct.get(run, 'status')])(stored)),
-      ).pipe(Effect.orDie)
+        () => ({ id: run.id, ...UndefinedOr.map(where, (stated) => ({ where: stated })) }),
+      )
     })
 
-    const updateGiven = Effect.fn('RunRepository.update')(function* <T extends Run>(
-      given: ReadonlyArray<T> | T,
-      where?: RunUpdateWhere,
-    ) {
-      if (Predicate.hasProperty(given, 'id')) return yield* updateOne(given, where)
-      return yield* Effect.forEach(given, (run) => updateOne(run, where), { concurrency: 1 })
-    })
+    const updateGiven = Effect.fn('RunRepository.update')(
+      function* <T extends Run>(
+        given: ReadonlyArray<RunUpdate<T> | T> | T,
+        where: RunUpdateWhere | undefined,
+      ) {
+        if (Predicate.hasProperty(given, 'id')) return yield* updateOne(given, where)
+        return yield* Effect.validate(
+          given,
+          (listed) =>
+            Predicate.hasProperty(listed, 'run')
+              ? updateOne(listed.run, listed.where)
+              : updateOne(listed, where),
+          { concurrency: 1 },
+        )
+      },
+      Effect.mapError((missed) => new RunsNotUpdatedError({ missed: Arr.ensure(missed) })),
+      Effect.orDie,
+    )
 
     function update<T extends Run>(run: T, where?: RunUpdateWhere): Effect.Effect<RunOf<T>>
+    function update<T extends ReadonlyArray<Run>>(updates: {
+      readonly [K in keyof T]: RunUpdate<T[K]>
+    }): Effect.Effect<ReadonlyArray<RunOf<T[number]>>>
     function update<T extends Run>(
       runs: ReadonlyArray<T>,
       where?: RunUpdateWhere,
     ): Effect.Effect<ReadonlyArray<RunOf<T>>>
     function update<T extends Run>(
-      given: ReadonlyArray<T> | T,
+      given: ReadonlyArray<RunUpdate<T> | T> | T,
       where?: RunUpdateWhere,
     ): Effect.Effect<ReadonlyArray<RunOf<T>> | RunOf<T>> {
       return updateGiven(given, where)

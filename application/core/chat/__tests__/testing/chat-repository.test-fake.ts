@@ -19,6 +19,7 @@ import type {
   ChatInsert,
   ChatKey,
   ChatRepository,
+  ChatUpdate,
   ChatUpdateWhere,
   ChatWhere,
 } from '#chat/infra/data/chat.repository'
@@ -27,7 +28,7 @@ import type {
   MessageRepository,
   MessageWhere,
 } from '#chat/infra/data/message.repository'
-import type { RunInsert, RunUpdateWhere } from '#chat/infra/data/run.repository'
+import type { RunInsert, RunOf, RunUpdate, RunUpdateWhere } from '#chat/infra/data/run.repository'
 
 /** The `where` an update was handed, as a key a recorder keeps only when there was one. */
 const keepWhere = <W>(where: W | undefined) => UndefinedOr.map(where, (given) => ({ where: given }))
@@ -67,18 +68,24 @@ export function recordChatWrites(
   const updateOne = (chat: Chat, where?: ChatUpdateWhere) =>
     updates({ chat, ...keepWhere(where) }).pipe(Effect.as(new Chat({ ...chat, updatedAt: epoch })))
 
+  const updateListed = (listed: Chat | ChatUpdate, where?: ChatUpdateWhere) =>
+    Predicate.hasProperty(listed, 'chat')
+      ? updateOne(listed.chat, listed.where)
+      : updateOne(listed, where)
+
   function update(chat: Chat, where?: ChatUpdateWhere): Effect.Effect<Chat>
+  function update(updates: ReadonlyArray<ChatUpdate>): Effect.Effect<ReadonlyArray<Chat>>
   function update(
     chats: ReadonlyArray<Chat>,
     where?: ChatUpdateWhere,
   ): Effect.Effect<ReadonlyArray<Chat>>
   function update(
-    given: Chat | ReadonlyArray<Chat>,
+    given: Chat | ReadonlyArray<Chat | ChatUpdate>,
     where?: ChatUpdateWhere,
   ): Effect.Effect<Chat | ReadonlyArray<Chat>> {
     return Predicate.hasProperty(given, 'id')
       ? updateOne(given, where)
-      : Effect.forEach(given, (chat) => updateOne(chat, where), { concurrency: 1 })
+      : Effect.forEach(given, (listed) => updateListed(listed, where), { concurrency: 1 })
   }
 
   return {
@@ -169,21 +176,26 @@ export function recordRunWrites({
       Effect.orDie,
     )
 
-  function update<T extends Run>(
-    run: T,
-    where?: RunUpdateWhere,
-  ): Effect.Effect<Extract<Run, { readonly status: T['status'] }>>
+  const updateListed = <T extends Run>(listed: RunUpdate<T> | T, where?: RunUpdateWhere) =>
+    Predicate.hasProperty(listed, 'run')
+      ? updateOne(listed.run, listed.where)
+      : updateOne(listed, where)
+
+  function update<T extends Run>(run: T, where?: RunUpdateWhere): Effect.Effect<RunOf<T>>
+  function update<T extends ReadonlyArray<Run>>(updates: {
+    readonly [K in keyof T]: RunUpdate<T[K]>
+  }): Effect.Effect<ReadonlyArray<RunOf<T[number]>>>
   function update<T extends Run>(
     runs: ReadonlyArray<T>,
     where?: RunUpdateWhere,
-  ): Effect.Effect<ReadonlyArray<Extract<Run, { readonly status: T['status'] }>>>
-  function update(
-    given: ReadonlyArray<Run> | Run,
+  ): Effect.Effect<ReadonlyArray<RunOf<T>>>
+  function update<T extends Run>(
+    given: ReadonlyArray<RunUpdate<T> | T> | T,
     where?: RunUpdateWhere,
-  ): Effect.Effect<ReadonlyArray<Run> | Run> {
+  ): Effect.Effect<ReadonlyArray<RunOf<T>> | RunOf<T>> {
     return Predicate.hasProperty(given, 'id')
       ? updateOne(given, where)
-      : Effect.forEach(given, (run) => updateOne(run, where), { concurrency: 1 })
+      : Effect.forEach(given, (listed) => updateListed(listed, where), { concurrency: 1 })
   }
 
   return { inserts, mock: { insert, update }, updates: ranWith(updates) }

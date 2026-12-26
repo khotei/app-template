@@ -23,7 +23,7 @@ import {
   RunNotFoundError,
   StartedRun,
 } from '#chat/domain/run/run.model'
-import { RunRepository } from '#chat/infra/data/run.repository'
+import { RunRepository, RunsNotUpdatedError } from '#chat/infra/data/run.repository'
 
 const RepositoryTest = RunRepository.layer.pipe(Layer.provideMerge(DatabaseClientTest))
 
@@ -359,6 +359,94 @@ describe('RunRepository', () => {
         assertSchemaEquals(Run, yield* runs.getOne(keyOf(newer)), newerFailed)
         assertSchemaEquals(Run, yield* runs.getOne(keyOf(created)), olderAgain)
       }).pipe(Effect.provide(RepositoryTest)),
+    )
+
+    it.effect('of a list whose Runs each have a where writes each under its own', () =>
+      Effect.gen(function* () {
+        const runs = yield* RunRepository
+        yield* seed
+        const created = yield* newQueued
+        const failed = RunFactory.moveToFailed(created, overloaded)
+        const queued = yield* newQueued
+        yield* runs.insert([failed, queued])
+        const started = RunFactory.moveToStarted(queued)
+        const failedAgain = RunFactory.moveToFailed(created, Cause.fail('SQS is unavailable'))
+
+        const written = yield* runs.update([
+          { run: started, where: { status: [queued.status] } },
+          { run: failedAgain, where: { status: [failed.status] } },
+        ])
+
+        assertSchemaEquals(Schema.Array(Run), written, [started, failedAgain])
+        assertSchemaEquals(Run, yield* runs.getOne(keyOf(queued)), started)
+        assertSchemaEquals(Run, yield* runs.getOne(keyOf(failed)), failedAgain)
+      }).pipe(Effect.provide(RepositoryTest)),
+    )
+
+    it.effect(
+      'of a list writes every Run its own where admits, then dies once, naming both it refuses',
+      () =>
+        Effect.gen(function* () {
+          const runs = yield* RunRepository
+          yield* seed
+          const [refused, written, refusedToo] = yield* Effect.all(
+            [newQueued, newQueued, newQueued],
+            { concurrency: 1 },
+          )
+          const failed = (run: QueuedRun) => RunFactory.moveToFailed(run, overloaded)
+          const failedAgain = (run: QueuedRun) =>
+            RunFactory.moveToFailed(run, Cause.fail('SQS is unavailable'))
+          yield* runs.insert([failed(refused), failed(written), failed(refusedToo)])
+          const whileActive = { status: ['queued', 'started'] } as const
+          const whileStarted = { status: ['started'] } as const
+
+          const defect = yield* runs
+            .update([
+              { run: failedAgain(refused), where: whileStarted },
+              { run: failedAgain(written), where: { status: ['failed'] } },
+              { run: failedAgain(refusedToo), where: whileActive },
+            ])
+            .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
+
+          assert.instanceOf(defect, RunsNotUpdatedError)
+          assert.deepStrictEqual(defect.missed, [
+            { id: refused.id, where: whileStarted },
+            { id: refusedToo.id, where: whileActive },
+          ])
+          assert.strictEqual(
+            defect.message,
+            `no row updated of Run ${refused.id} (while started), ${refusedToo.id} (while queued or started)`,
+          )
+          assertSchemaEquals(Run, yield* runs.getOne(keyOf(refused)), failed(refused))
+          assertSchemaEquals(Run, yield* runs.getOne(keyOf(written)), failedAgain(written))
+          assertSchemaEquals(Run, yield* runs.getOne(keyOf(refusedToo)), failed(refusedToo))
+        }).pipe(Effect.provide(RepositoryTest)),
+    )
+
+    it.effect(
+      'of a list under one where writes the Runs in it and dies naming the one past it',
+      () =>
+        Effect.gen(function* () {
+          const runs = yield* RunRepository
+          yield* seed
+          const queued = yield* newQueued
+          const created = yield* newQueued
+          const failed = RunFactory.moveToFailed(created, overloaded)
+          yield* runs.insert([failed, queued])
+          const whileQueued = { status: ['queued'] } as const
+
+          const defect = yield* runs
+            .update([failed, RunFactory.moveToStarted(queued)], whileQueued)
+            .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
+
+          assert.instanceOf(defect, RunsNotUpdatedError)
+          assert.deepStrictEqual(defect.missed, [{ id: failed.id, where: whileQueued }])
+          assertSchemaEquals(
+            Run,
+            yield* runs.getOne(keyOf(queued)),
+            RunFactory.moveToStarted(queued),
+          )
+        }).pipe(Effect.provide(RepositoryTest)),
     )
 
     it.effect('to completed stores the reply and its usage, read back as the completed Run', () =>

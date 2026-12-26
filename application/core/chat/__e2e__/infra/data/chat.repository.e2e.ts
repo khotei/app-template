@@ -13,7 +13,7 @@ import { MessageFactory } from '#chat/domain/message/message-factory'
 import { Message, MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
 import { RunFactory } from '#chat/domain/run/run-factory'
 import { Run, RunNotFoundError } from '#chat/domain/run/run.model'
-import { ChatRepository } from '#chat/infra/data/chat.repository'
+import { ChatRepository, ChatsNotUpdatedError } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
 
@@ -324,6 +324,61 @@ describe('ChatRepository', () => {
         assertSchemaEquals(Chat, yield* chats.getOne(keyOf(first)), titled(first, trip))
         assertSchemaEquals(Chat, yield* chats.getOne(keyOf(second)), titled(second, lisbon))
       }).pipe(Effect.provide(RepositoriesTest)),
+    )
+
+    it.effect('of a list whose chats each have a where writes each under its own', () =>
+      Effect.gen(function* () {
+        const chats = yield* ChatRepository
+        yield* seedUsers(ada)
+        const untitled = yield* storeChat(ada)
+        const stored = yield* storeChat(ada)
+        const named = yield* chats.update(titled(stored, trip))
+
+        const written = yield* chats.update([
+          { chat: titled(named, lisbon), where: { title: Option.some(trip) } },
+          { chat: titled(untitled, trip), where: { title: Option.none() } },
+        ])
+
+        assertSchemaEquals(Schema.Array(Chat), written, [
+          titled(named, lisbon),
+          titled(untitled, trip),
+        ])
+        assertSchemaEquals(Chat, yield* chats.getOne(keyOf(named)), titled(named, lisbon))
+        assertSchemaEquals(Chat, yield* chats.getOne(keyOf(untitled)), titled(untitled, trip))
+      }).pipe(Effect.provide(RepositoriesTest)),
+    )
+
+    it.effect(
+      'of a list writes the chats before and after one its own where refuses, then dies naming that one, with no title in the text',
+      () =>
+        Effect.gen(function* () {
+          const chats = yield* ChatRepository
+          yield* seedUsers(ada)
+          const first = yield* storeChat(ada)
+          const stored = yield* storeChat(ada)
+          const named = yield* chats.update(titled(stored, trip))
+          const last = yield* storeChat(ada)
+          const untitled = { title: Option.none() }
+          const wasLisbon = { title: Option.some(lisbon) }
+
+          const defect = yield* chats
+            .update([
+              { chat: titled(first, lisbon), where: untitled },
+              { chat: titled(named, lisbon), where: wasLisbon },
+              { chat: titled(last, lisbon), where: untitled },
+            ])
+            .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
+
+          assert.instanceOf(defect, ChatsNotUpdatedError)
+          assert.deepStrictEqual(defect.missed, [{ id: named.id, where: wasLisbon }])
+          assert.strictEqual(
+            defect.message,
+            `no row updated of chat ${named.id} (while titled as read)`,
+          )
+          assertSchemaEquals(Chat, yield* chats.getOne(keyOf(first)), titled(first, lisbon))
+          assertSchemaEquals(Chat, yield* chats.getOne(keyOf(named)), named)
+          assertSchemaEquals(Chat, yield* chats.getOne(keyOf(last)), titled(last, lisbon))
+        }).pipe(Effect.provide(RepositoriesTest)),
     )
 
     it.effect("of an unknown chat or of another user's dies rather than create one", () =>

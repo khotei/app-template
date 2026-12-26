@@ -123,6 +123,10 @@ yield* chats.insert([first, second]) // one statement
 const renamed = yield* chats.update(new Chat({ ...chat, title: Option.some(title) }))
 yield* runs.update(started, { status: ['queued'] }) // while its row is still queued
 yield* chats.update([first, second]) // one statement a chat, in the caller's transaction if any
+yield* runs.update([
+  { run: failed, where: { status: ['started'] } }, // each while its own row is as its where says
+  { run: started, where: { status: ['queued'] } }, // tried after a miss too: the update dies once
+])
 ```
 
 - A model's encoded side is the row of its one table. A second stored form of a model brings
@@ -246,9 +250,10 @@ A rule that two writers could break between a read and a write is held by the da
 statement that writes. The caller checks the rule first, so a write the guard refuses only lost
 a race: every repository's `insert`, `update` and `delete` dies when Postgres refuses it, and an
 update or a delete also when it touches no row. A write whose `RETURNING` holds only the id fails
-on an empty list by `Effect.filterOrFail` on `Arr.isReadonlyArrayNonEmpty`, its
-`NoSuchElementError` made a defect by the db package's die; an update that answers its whole row
-decodes the first and dies on none by `Effect.fromOption` and `Effect.orDie`:
+on an empty list by `Effect.filterOrFail` on `Arr.isReadonlyArrayNonEmpty`; an update that answers
+its whole row decodes the first and fails on none by `Effect.fromOption`. An update dies of its
+repository's `<Models>NotUpdatedError`, which names each record it missed and the `where` it was
+under, a delete of a `NoSuchElementError`:
 
 - **Insert under a partial unique index.** `RunRepository.insert` is a plain insert, so a second
   active Run in a chat fails on the index and dies. `AskMessageUseCase.ask` reads the chat with
