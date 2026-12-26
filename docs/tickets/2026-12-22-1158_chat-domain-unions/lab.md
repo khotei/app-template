@@ -382,6 +382,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L31 | TypeScript 7.1.2, on part 512: the pin from 7.0.2 to 7.1.2, which `@effect/tsgo` 0.80.0 supports; each TS2883 mended by declaring the named package in the workspace that exports the value, as he chose; the errors that follow mended as the code's rules ask; each `WORKAROUND` that names `tsc` tried without its cause · visible: `make check`, `bunx effect-tsgo tsc --version` | right | build | opened at `L0.45`; built as `L31.2` in `.claude/worktrees/chat-domain-unions-L31-typescript` (a link to the tree of L29, reused; `chore/chat-domain-unions-L31`), reviewed (`L31.3`), five pieces of unneeded typing dropped (`L31.4`), merged (#212); its close is open |
 | L32 | `Spy` of `effect/testing` in place of the hand-written recorders, on part 512: the test doubles that keep their calls in a `Ref` take `Spy` where it makes them simpler, and the rule's line on a recorder's form follows · visible: `make check`, the lines of test support before and after | right | run | opened at `L0.45`; its Shape drawn and reviewed (`L32.1`): chat, its handlers in the apps, the helper `ranWith` and the rule, 90 lines less; built in `.claude/worktrees/chat-domain-unions-L32-spy` (a link to the tree of L29, reused; `test/chat-domain-unions-L32`); reviewed (`L32.4`), merged on part 516 (#214, `8d0cada51e`); its close is open |
 | L33 | The other modules' doubles keep calls in spies, on part 516: usage, identity and user with `apps/api`, then `packages/aws`, `kernel/llm` and `scripts`; `recordSpawner` stays on its `Ref` · visible: `make check`, every `Ref.make` under `__tests__` state a double answers from | right | shape | drawn with L32's Shape and built green in the shaper's copy (32 lines less); built after L32 merges |
+| L35 | The four instruction lines of `Later`, on part 517: a `paths:` line of `.claude/rules/tests/backend.md`, the Applicability of `update-takes-the-record-just-read`, rails 6 and 7 of the lab's skill · visible: `make review-rules PATHS=application/core/chat/controllers/user-chat-controller.ts` lists `tests/backend.md`; `make docs` | hard | run | opened at `L35.1`; the diffs drafted by a `shaper` and reviewed (`research/later/rule-lines.md`); written after L33 leaves the tree |
 | L34 | The triage's small fixes, on part 515: one case of the queue poller, three doc corrections, five items moved to the roadmap · visible: `make check`, the case failing with the release removed | hard | built | opened at `L0.49`; built as `L34.2` to `L34.6` in `.claude/worktrees/chat-domain-unions-L34-later-small` (a link to the tree of L29, reused; `chore/chat-domain-unions-L34`), reviewed (`L34.7`), merged (#216, `abb1430b98`); its close is open |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
@@ -13115,6 +13116,17 @@ Each state, and both of L33's, gave typecheck, lint and Markdown lint exit 0 and
   `make check` exit 0, 505 unit cases, 144 e2e. PR #216 merged after its checks
   (`abb1430b98`). The step's close is open.
 
+## L35 — The four instruction lines
+
+### Notes
+
+- [N:ai] Opened on part 517. One workflow drafted and checked the four diffs (a
+  `shaper` at `opus high`, a Rules reviewer at `opus medium`, the shaper again;
+  359,972 tokens; whole in `research/later/rule-lines.md`). Each item was first
+  checked against the files: all four stand. The review moved the PR's checks from
+  `branches.md` to rail 7 and made three wordings read one way. Not run: an agent
+  with and without any of the lines; the example of the second is not compiled.
+
 ## Knowledge
 
 - [D] 2026-12-22 (owner, `request.md` parts 7, 10, 11): the variants are `Model.Class`; the Run a
@@ -16399,6 +16411,14 @@ Each state, and both of L33's, gave typecheck, lint and Markdown lint exit 0 and
   step): without them the code outside chat departs from the rule he applies; said
   to him in the report, his to take back. TypeScript 7.1.2 was already merged
   (#212, #213).
+- [D] 2026-12-26, part 517, "ok" to the four diffs of instruction text drawn from
+  `Later` (`research/later/rule-lines.md`): `.claude/rules/tests/backend.md` loads on
+  `application/*/*/controllers/**`; the Applicability of
+  `update-takes-the-record-just-read` says the status a record left stands for the
+  read right before the write where only such moves change the record; rail 7 of the
+  lab's skill counts a step done only when its open PR's checks passed on the last
+  push; rail 6 has the session answer by at most one command or one file read and
+  hand the rest to a `researcher`, the boundary he took as recommended.
 
 ## Later
 
@@ -16412,13 +16432,11 @@ Each state, and both of L33's, gave typecheck, lint and Markdown lint exit 0 and
 - From L34's review: the row "a deploy fails midway" of `docs/knowledge/aws.md` still
   advises `make app-start` again, which the roadmap's new item says can stop at the
   repair with exit 3; its fix goes with that item.
-- Rule text, each a line for the owner's word (four): the rule on tests against a
-  real database does not load on a module's `controllers/`
-  (`.claude/rules/tests/backend.md`, its `paths:`); the rule on updates does not say
-  whether a move of status is excused from the read right before the write
-  (`.claude/rules/data/repositories.md`, against
-  `use-cases/reply-to-message.use-case.ts`); the lab's skill has no line that asks
-  for the PR's checks to be read after a push; its line that the main session does a
-  lookup itself stands against part 52 (every review and research is an agent's).
+- ~~Rule text, four lines for the owner's word~~: drafted, reviewed and taken by
+  part 517; written by L35.
+- From the draft of those lines: no case renames a chat through its controller or
+  the api over the real database, which the rule now loading on `controllers/` lets
+  a review ask for; "outside a lab too" of part 52 has no home in the instructions
+  (the lab's skill binds a lab alone), the close's to place.
 - From L32's review, for the close: the replays, as two rule files and a `CLAUDE.md`
   line changed (`toolkit-replays-on-the-owners-word`), asked once with the others.
