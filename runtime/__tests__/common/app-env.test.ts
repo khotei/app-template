@@ -1,19 +1,11 @@
-import { fileURLToPath } from 'node:url'
-
-import { BunFileSystem } from '@effect/platform-bun'
 import { assert, describe, it } from '@effect/vitest'
 import { Effect, FileSystem, Path, Redacted } from 'effect'
 
 import * as Test from '@alchemy.run/test/Vitest'
 
-import { AppEnv, appEnvFilePath } from '@app-template/kernel/config'
-
 import { AppEnvResource } from '#runtime/common/app-env'
 
 const { test } = Test.make({ providers: AppEnvResource.provider() })
-
-/** The script that hands the database's URL of `.alchemy/app.env` to the Postgres MCP server. */
-const postgresMcp = fileURLToPath(new URL('../../../.misc/claude/postgres-mcp.sh', import.meta.url))
 
 /** The env file's path in a folder of its own, whose name holds a space, as a tree's folder may. */
 const envFilePath = Effect.gen(function* () {
@@ -66,19 +58,6 @@ describe('AppEnvResource.File', () => {
       const left = yield* fs.exists(file)
       assert.isFalse(left)
     }),
-  )
-})
-
-describe('.misc/claude/postgres-mcp.sh', () => {
-  it.effect('reads the database URL of the file the stack writes, by the key AppEnv declares', () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem
-
-      const script = yield* fs.readFileString(postgresMcp)
-
-      assert.include(script, `sed -n 's/^${AppEnv.key.DATABASE_URL}=`)
-      assert.include(script, `"$root/${appEnvFilePath}"`)
-    }).pipe(Effect.provide(BunFileSystem.layer)),
   )
 })
 

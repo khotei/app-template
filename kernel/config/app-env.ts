@@ -56,8 +56,6 @@ export class AppEnv {
 
   static readonly config = ConfigFields.build(this.schema)
 
-  static readonly key = ConfigFields.buildKeys(this.schema)
-
   /** The SQS client's address, region and credentials, the secret still `Redacted`. */
   static readonly awsClient = Config.all({
     credentials: Config.all({
