@@ -3,7 +3,7 @@
 .DEFAULT_GOAL := help
 
 .PHONY: help setup reset worktree worktree-remove app-start app-deploy api-dev workers-dev llm-prices \
-  web-dev ui-learning-dev check doc-lint sh-lint link-check review-rules lint fmt \
+  web-dev ui-learning-dev ui-learning-server-dev check doc-lint sh-lint link-check review-rules lint fmt \
   typecheck test test-unit test-e2e outdated vendor-effect vendor-drizzle vendor-alchemy \
   migration migration-check api-snapshot api-client-check
 
@@ -131,6 +131,11 @@ web-dev: ## Run the web's Vite by hand on the port past the tree's base, /api to
 # in .env, on Vite's and the devtools' own defaults.
 ui-learning-dev: ## Run the Vite of the effect/ui lessons, / their site, /<folder> a lesson and /__workbench/ their cases, on the tree's port base + 4
 	cd apps/ui-learning && $(if $(TREE_PORT_BASE),PAGE_PORT=$$(( $(TREE_PORT_BASE) + 4 )) DEVTOOLS_PORT=$$(( $(TREE_PORT_BASE) + 5 )) )bun run dev
+
+# The lesson with a server has a Vite of its own, on the base's port plus 6 and plus 7, so that both
+# run at once.
+ui-learning-server-dev: ## Run the effect/ui lesson that a server renders, /l19-server, on the tree's port base + 6
+	cd apps/ui-learning && $(if $(TREE_PORT_BASE),PAGE_PORT=$$(( $(TREE_PORT_BASE) + 6 )) DEVTOOLS_PORT=$$(( $(TREE_PORT_BASE) + 7 )) )bun run dev l19-server
 
 check: api-client-check lint typecheck link-check migration-check sh-lint doc-lint test ## Run every gate, the cheapest first
 

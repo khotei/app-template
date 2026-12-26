@@ -1,0 +1,7 @@
+/*
+ * Yours too. The open chat leads, the list of chats supports it, and a failure stands where the
+ * user looks at that moment. The colours and the radius are in `../styles.css`.
+ */
+.chat-desk {
+  max-width: 48rem;
+}

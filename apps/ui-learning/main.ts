@@ -1,7 +1,9 @@
 import { DevTools } from '@effect/ui-devtools'
 import { Effect, Layer, Option } from 'effect'
+import { Router } from 'effect/ui'
 import { BrowserHost } from 'effect/ui/html'
 
+import { PageHttpClientLayer } from '#ui-learning/api/api.layer'
 import { AskBox } from '#ui-learning/l01-loop/ask-box'
 import { AskPanel } from '#ui-learning/l02-command/ask-panel'
 import { ChatList } from '#ui-learning/l03-children/chat-list'
@@ -18,6 +20,11 @@ import { ChatAsks } from '#ui-learning/l13-write/chat-asks'
 import { ShareForm } from '#ui-learning/l14-form/share-form'
 import { AutosavedDraft } from '#ui-learning/l15-subscription/autosaved-draft'
 import { Inbox, MessageFeedLayer } from '#ui-learning/l16-atoms/inbox'
+import { ChatApp, type chatAppFolder, ChatRouterLayer } from '#ui-learning/l17-routes/chat-app'
+import { ChatRoute } from '#ui-learning/l17-routes/chat-route'
+import { MessageHistory } from '#ui-learning/l18-speed/message-history'
+import { RenderLogLayer } from '#ui-learning/l18-speed/render-log.layer'
+import { ChatDesk } from '#ui-learning/l20-slice/chat-desk'
 import { LessonTable } from '#ui-learning/lesson-table.util'
 import type { PageFolder } from '#ui-learning/site/course'
 import { getLessonFolder } from '#ui-learning/site/lesson-address'
@@ -28,7 +35,9 @@ if (root === null) throw new Error('#root is missing from index.html')
 
 /*
  * Each lesson alone at `/<folder>`. Every other path is the site's, `site/main.ts`, which lists the
- * lessons in `site/course.ts`. One that stands only there, or only here, does not compile.
+ * lessons in `site/course.ts`. `satisfies` refuses one that stands only there, or only here, and
+ * another folder for the seventeenth lesson than its Router reads. Only `l19-server` is not here:
+ * a server of its own draws it, and its address leads to the site, which says how to start that.
  *
  * ⚛️ `createRoot(root).render(…)`.
  * 🔬 A mount is a Layer: the lesson is on the page while the Layer is up, and `launch` keeps it up:
@@ -53,7 +62,12 @@ const lessons = {
   'l14-form': BrowserHost.mount(ShareForm, {}, root),
   'l15-subscription': BrowserHost.mount(AutosavedDraft, {}, root),
   'l16-atoms': BrowserHost.mount(Inbox, {}, root).pipe(Layer.provide(MessageFeedLayer)),
-} satisfies Record<PageFolder, unknown>
+  'l17-routes': BrowserHost.mount(ChatApp, Router.props(ChatRoute), root).pipe(
+    Layer.provide(ChatRouterLayer),
+  ),
+  'l18-speed': BrowserHost.mount(MessageHistory, {}, root).pipe(Layer.provide(RenderLogLayer)),
+  'l20-slice': BrowserHost.mount(ChatDesk, {}, root).pipe(Layer.provide(PageHttpClientLayer)),
+} satisfies Record<PageFolder | typeof chatAppFolder, unknown>
 
 // None in the site's frame, where the open panel would cover the whole lesson.
 const DevToolsLayer = window.top === window ? DevTools.layer() : Layer.empty

@@ -11,4 +11,7 @@ export class ApiClient extends Context.Service<ApiClient, HttpApiClient.ForApi<t
     this,
     HttpApiClient.make(Api, { baseUrl: 'http://api.test' }),
   )
+
+  /** For a page whose own server answers the api too: a request goes to the page's own address. */
+  static readonly layerSameOrigin = Layer.effect(this, HttpApiClient.make(Api))
 }

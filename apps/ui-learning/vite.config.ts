@@ -5,8 +5,8 @@ import { Config, Effect, Option } from 'effect'
 
 import { lessonFilesPlugin } from '#ui-learning/site/lesson-files-plugin'
 
-/** The devtools server's port, the tree's own under `make ui-learning-dev`; absent, its default. */
-const devToolsPort = Effect.runSync(Config.option(Config.Port('DEVTOOLS_PORT')))
+/** The devtools server's port, the tree's own under a `make` target; absent, its default. */
+export const devToolsPort = Effect.runSync(Config.option(Config.Port('DEVTOOLS_PORT')))
 
 /**
  * The page, the files the site shows of a lesson, and `/__workbench/`, which shows each lesson's

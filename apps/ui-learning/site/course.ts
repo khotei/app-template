@@ -221,6 +221,51 @@ export const course = [
         question: 'When is a component’s state not enough?',
         title: 'State outside the tree',
       },
+      {
+        answer:
+          'The Router. The root keeps the route in its Model, the app gets it by props, and whoever wants another address asks the Router for it.',
+        examples: ['routing'],
+        folder: 'l17-routes',
+        guide: [
+          '08_routing/10_routing.ts',
+          '02_composition/60_code-splitting.ts',
+          '05_state/70_history-restore.ts',
+        ],
+        main: 'chat-app.ts',
+        question: 'Who owns the URL?',
+        title: 'Routes',
+      },
+      {
+        answer:
+          'One view is one unit: a key builds all of its rows again, and only what differs reaches the DOM. h.lazy or a child component keeps the rows, a virtual list builds only those on screen, and a number on each row shows it.',
+        examples: ['virtual-list'],
+        folder: 'l18-speed',
+        guide: ['04_data/20_stream-queries.ts', '04_data/fixtures/NoteSync.ts'],
+        main: 'message-history.ts',
+        question: 'What re-renders, and how do I see it?',
+        title: 'Speed',
+      },
+      {
+        answer:
+          'The view as the server drew it, and the state it was drawn from. The browser adopts both: the same nodes and the same Model, with no second request for what the server has read.',
+        examples: ['domains'],
+        folder: 'l19-server',
+        guide: ['09_server/10_server-rendering.ts', '09_server/20_hydration.ts'],
+        main: 'served-chat.ts',
+        ownServer: 'make ui-learning-server-dev',
+        question: 'What is in the first HTML, and what does the browser adopt?',
+        title: 'A page from the server',
+      },
+      {
+        answer:
+          'This one you answer. The folder holds the brief, an empty component, and tests that are expected to fail: write the component until each of them passes without its .fails.',
+        examples: [],
+        folder: 'l20-slice',
+        guide: ['02_composition/70_project-structure.ts', '10_testing/60_play.ts'],
+        main: 'chat-desk.ts',
+        question: 'Can you write one without a guide?',
+        title: 'A slice of your own',
+      },
     ],
     name: 'The app',
   },

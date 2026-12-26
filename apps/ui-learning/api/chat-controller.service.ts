@@ -61,7 +61,11 @@ const buildSeedChats = (now: number): Record<ChatId, StoredChat> => ({
 /** Any part of a chat's title, in any case. */
 export type ChatWhere = Types.Simplify<Pick<FoundChat, 'title'>>
 
-/** The lessons' chats. They live in the memory of the page, so a reload starts them again. */
+/**
+ * The lessons' chats. They live in the memory of the process that builds this Layer. In a page, a
+ * reload starts them again; in a server, a restart does, and under Vite a save of a file that the
+ * server runs.
+ */
 export class ChatController extends Context.Service<
   ChatController,
   {
