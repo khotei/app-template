@@ -17,8 +17,9 @@ import {
   Scope,
   Struct,
 } from 'effect'
+import { Spy } from 'effect/testing'
 
-import { issuePathsOf, recordLogs } from '@app-template/packages/testing'
+import { issuePathsOf, ranWith, recordLogs } from '@app-template/packages/testing'
 
 import { HandledQueue, Queues } from '#aws/queue/queues'
 import {
@@ -62,7 +63,7 @@ describe('HandledQueue.poll', () => {
     () =>
       Effect.gen(function* () {
         const builds = yield* Ref.make(0)
-        const asked = yield* Ref.make<ReadonlyArray<string | undefined>>([])
+        const asked = Spy.effect((_url: string | undefined) => Effect.void)
         const seen = yield* EffectQueue.unbounded<string>()
         const batches = yield* EffectQueue.unbounded<string>()
         const sqs = Layer.mock(SQSService, {
@@ -70,7 +71,7 @@ describe('HandledQueue.poll', () => {
           getQueueAttributes: () =>
             Effect.succeed({ $metadata: {}, Attributes: { VisibilityTimeout: '30' } }),
           receiveMessage: ({ QueueUrl }) =>
-            Ref.update(asked, (all) => Arr.append(all, QueueUrl)).pipe(
+            asked(QueueUrl).pipe(
               Effect.andThen(EffectQueue.take(batches)),
               Effect.map((id) => ({
                 $metadata: {},
@@ -98,7 +99,7 @@ describe('HandledQueue.poll', () => {
 
         assert.deepStrictEqual([first, second], ['build 1 ping m1', 'build 1 ping m2'])
         assert.strictEqual(yield* Ref.get(builds), 1)
-        assert.deepStrictEqual(Arr.dedupe(yield* Ref.get(asked)), [urls.pinged])
+        assert.deepStrictEqual(Arr.dedupe(yield* ranWith(asked)), [urls.pinged])
       }),
   )
 
@@ -176,14 +177,14 @@ describe('HandledQueue.buildConsume', () => {
     () => {
       const { logs, layer: logger } = recordLogs('run')
       return Effect.gen(function* () {
-        const seen = yield* Ref.make<ReadonlyArray<Scope.Scope>>([])
+        const seen = Spy.effect((_scope: Scope.Scope) => Effect.void)
         const runs = [yield* Scope.make(), yield* Scope.make()]
         const handlers = Queues.make(PingedQueue).handle(
           PingedQueue,
           Effect.fnUntraced(function* () {
             const { label } = yield* Replies
             const scope = yield* Effect.scope
-            yield* Ref.update(seen, (all) => Arr.append(all, scope))
+            yield* seen(scope)
             yield* Effect.logInfo(label)
           }),
         )
@@ -211,7 +212,7 @@ describe('HandledQueue.buildConsume', () => {
         ).pipe(Effect.annotateLogs({ run: 'build' }))
 
         assert.deepStrictEqual(
-          Arr.map(yield* Ref.get(seen), (scope, run) => scope === runs[run]),
+          Arr.map(yield* ranWith(seen), (scope, run) => scope === runs[run]),
           [true, true],
         )
         assert.deepStrictEqual(logs, [

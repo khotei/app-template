@@ -1,8 +1,9 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Effect, Exit, Layer, Predicate, Ref, Result } from 'effect'
+import { Array as Arr, Effect, Exit, Layer, Predicate, Result } from 'effect'
+import { Spy } from 'effect/testing'
 
 import { DbTransaction } from '@app-template/packages/db'
-import { epoch, isUuidV7 } from '@app-template/packages/testing'
+import { epoch, isUuidV7, ranWith } from '@app-template/packages/testing'
 
 import { haiku, sonnet, storedHaiku, storedSonnet } from '#testing/usage/llm-price.test-fixture'
 import { type LlmModelPrice, LlmPrice } from '#usage/domain/llm-price/llm-price.model'
@@ -20,13 +21,11 @@ const olderSonnet = new LlmPrice({ ...storedSonnet, outputNanousd: 9_000 })
  * insert or an update is handed, an insert answering it, an update with `epoch` as its `updatedAt`.
  */
 function recordLlmPriceWrites(stored: ReadonlyArray<LlmPrice>) {
-  const inserts = Ref.makeUnsafe<ReadonlyArray<LlmPrice>>([])
-  const updates = Ref.makeUnsafe<ReadonlyArray<LlmPrice>>([])
+  const inserts = Spy.effect((_price: LlmPrice) => Effect.void)
+  const updates = Spy.effect((_price: LlmPrice) => Effect.void)
 
   const updateOne = (price: LlmPrice) =>
-    Ref.update(updates, (all) => Arr.append(all, price)).pipe(
-      Effect.as(new LlmPrice({ ...price, updatedAt: epoch })),
-    )
+    updates(price).pipe(Effect.as(new LlmPrice({ ...price, updatedAt: epoch })))
 
   function update(price: LlmPrice): Effect.Effect<LlmPrice>
   function update(prices: ReadonlyArray<LlmPrice>): Effect.Effect<ReadonlyArray<LlmPrice>>
@@ -39,16 +38,17 @@ function recordLlmPriceWrites(stored: ReadonlyArray<LlmPrice>) {
   }
 
   return {
-    inserts: Ref.get(inserts),
+    inserts: ranWith(inserts),
     mock: {
       insert: <G extends LlmPrice | ReadonlyArray<LlmPrice>>(given: G) =>
-        Ref.update(inserts, (all) => Arr.appendAll(all, Arr.ensure<LlmPrice>(given))).pipe(
-          Effect.as(given),
-        ),
+        Effect.forEach(Arr.ensure<LlmPrice>(given), (price) => inserts(price), {
+          concurrency: 1,
+          discard: true,
+        }).pipe(Effect.as(given)),
       select: Effect.succeed(stored),
       update,
     },
-    updates: Ref.get(updates),
+    updates: ranWith(updates),
   }
 }
 
@@ -150,12 +150,11 @@ describe('RefreshLlmPriceUseCase', () => {
     })
 
     it.effect('reads the page before its transaction opens', () => {
-      const calls = Ref.makeUnsafe<ReadonlyArray<string>>([])
-      const record = (call: string) => Ref.update(calls, (all) => Arr.append(all, call))
+      const record = Spy.effect((_call: string) => Effect.void)
       return Effect.gen(function* () {
         yield* refresh()
 
-        assert.deepStrictEqual(yield* Ref.get(calls), [
+        assert.deepStrictEqual(yield* ranWith(record), [
           'page read',
           'transaction', // at its open
           'transaction', // at its close

@@ -1,10 +1,12 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, DateTime, Effect, Option, Ref } from 'effect'
+import { DateTime, Effect, Option } from 'effect'
 import { HttpClient } from 'effect/http'
+import { Spy } from 'effect/testing'
 
 import { owner } from '@app-template/application/chat/testing'
 import { LlmUsageLimit, UserLlmUsage } from '@app-template/application/usage/domain'
 import type { UserId } from '@app-template/application/user/domain'
+import { ranWith } from '@app-template/packages/testing'
 
 import { layerApiTest, ownerCookie, recognised } from '#testing/api.test-layer'
 
@@ -54,7 +56,7 @@ describe('usage', () => {
       wire: { limitUsd: null, period: wirePeriod, spentUsd: '0.0632', totals: wireTotals },
     },
   ])("GET /usage is 200 with the user's usage, $name", ({ usage, wire }) => {
-    const userIds = Ref.makeUnsafe<ReadonlyArray<UserId>>([])
+    const getCurrent = Spy.effect((_userId: UserId) => Effect.succeed(usage))
     return Effect.gen(function* () {
       const http = yield* HttpClient.HttpClient
 
@@ -62,19 +64,10 @@ describe('usage', () => {
 
       assert.strictEqual(response.status, 200)
       assert.deepStrictEqual(yield* response.json, wire)
-      assert.deepStrictEqual(yield* Ref.get(userIds), [owner])
+      assert.deepStrictEqual(yield* ranWith(getCurrent), [owner])
     }).pipe(
       Effect.provide(
-        layerApiTest(
-          {
-            calculator: {
-              getCurrent: (userId) =>
-                Ref.update(userIds, (all) => Arr.append(all, userId)).pipe(Effect.as(usage)),
-            },
-            identity: recognised,
-          },
-          ownerCookie,
-        ),
+        layerApiTest({ calculator: { getCurrent }, identity: recognised }, ownerCookie),
       ),
     )
   })

@@ -1,8 +1,9 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Effect, Layer, Ref } from 'effect'
+import { Effect, Layer } from 'effect'
+import { Spy } from 'effect/testing'
 
 import { DbTransaction } from '@app-template/packages/db'
-import { epoch, isUuidV7 } from '@app-template/packages/testing'
+import { epoch, isUuidV7, ranWith } from '@app-template/packages/testing'
 
 import { adaCredential } from '#testing/user/user.test-fixture'
 import { User } from '#user/domain/user/user.model'
@@ -15,20 +16,20 @@ import { RegisterUserUseCase } from '#user/use-cases/register-user.use-case'
 
 /** A recorder standing in for `UserRepository`: it keeps each write in its order. */
 function recordUserWrites() {
-  const writes = Ref.makeUnsafe<
-    ReadonlyArray<
-      | { readonly credential: UserCredentialInsert }
-      | { readonly user: ReadonlyArray<UserInsert> | UserInsert }
-    >
-  >([])
+  const writes = Spy.effect(
+    (
+      _write:
+        | { readonly credential: UserCredentialInsert }
+        | { readonly user: ReadonlyArray<UserInsert> | UserInsert },
+    ) => Effect.void,
+  )
   return {
     mock: {
       insert: <G extends ReadonlyArray<UserInsert> | UserInsert>(given: G) =>
-        Ref.update(writes, (all) => Arr.append(all, { user: given })).pipe(Effect.as(given)),
-      insertCredential: (credential: UserCredentialInsert) =>
-        Ref.update(writes, (all) => Arr.append(all, { credential })),
+        writes({ user: given }).pipe(Effect.as(given)),
+      insertCredential: (credential: UserCredentialInsert) => writes({ credential }),
     },
-    writes: Ref.get(writes),
+    writes: ranWith(writes),
   }
 }
 
