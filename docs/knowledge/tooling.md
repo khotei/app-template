@@ -39,7 +39,8 @@ kept by such a comment: a `let` that only a callback sets, a property read again
 may change it (`signal.aborted`), a browser API a page may lack, JSON cast to a type.
 `prefer-nullish-coalescing` lets a logical OR of booleans that may be absent pass, by its option
 `ignorePrimitives`, as in `message.failed || force` a `??` would change the answer: `false ?? true`
-is `false`. So `o.on || true`, always true, passes too.
+is `false`. So `o.on || true`, always true, passes too, and so does an OR on a type that holds a
+boolean beside a number or a text, which silently replaces a stored 0 or an empty text.
 `.misc/lint/` keeps markdownlint's and ShellCheck's configs and the rule filter, for what serves
 the repo and not the template's code. `make doc-lint` hands `markdownlint-cli2` its config with
 `--config`, so an editor's markdownlint, which looks for a config by name, does not apply the
