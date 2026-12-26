@@ -61,7 +61,8 @@ export const ActionGroup = Html.component({
    * ⚠️ So an inner group hides the outer one whole, and passes on only what it says itself. Here
    *    `isDisabled` goes through any depth, and `isCompact` stops at the next group.
    * ⚠️ To turn controls off and no more, the browser has `<fieldset disabled>`, which reaches every
-   *    control inside it. Here it is a value, so that you see one go through.
+   *    control inside it but those in its first `<legend>`. Here it is a value, so that you see one
+   *    go through.
    */
   reads: { outer: { optional: true, provider: 'self' } },
   shares: {
@@ -71,10 +72,12 @@ export const ActionGroup = Html.component({
      */
     schema: Schema.Struct({ isCompact: Schema.Boolean, isDisabled: Schema.Boolean }),
     /*
+     * `||`, so that a group which says `isDisabled: false` turns on nothing that a group above it
+     * turned off.
      * 🧪 Delete `|| (reads.outer?.isDisabled ?? false)`: "turns a button off from two groups up"
-     *    fails, and so does "turns both pins off once the user locks the chat, and keeps its
-     *    message". On the page click "Lock chat": "Pin chat" is off, and "Pin" still works. The
-     *    undo keeps the chat locked.
+     *    fails in both rows, and so does "turns both pins off once the user locks the chat, and
+     *    keeps its message". On the page click "Lock chat": "Pin chat" is off, and "Pin" still
+     *    works. The undo keeps the chat locked.
      */
     value: ({ props, reads }) => ({
       isCompact: props.isCompact ?? false,
@@ -164,8 +167,8 @@ export const ChatActionsMessage = UiSchema.TaggedEnum({
  *    browser's console a click on "Pin" prints one line, and one on "Lock chat" three.
  *
  * In the devtools a click on "Pin" is a row `ClickedButton`, then `ToggledPinMessage` of
- * `ChatActions`. Open the first: it says where the button stands, `ChatActions / ActionGroup[] /
- * ActionGroup[] / ActionButton[]`.
+ * `ChatActions`. Open `ClickedButton`: it says where the button stands,
+ * `ChatActions / ActionGroup[] / ActionGroup[] / ActionButton[]`.
  */
 export const ChatActions = Html.component({
   message: ChatActionsMessage,
@@ -244,6 +247,9 @@ export const ChatActions = Html.component({
  *   )
  *
  * To see it on the page, give the chat's group `isCompact: true` and delete the inner group's
- * `props`: both pins say "Pin", and both are small. STEP 2's "`isCompact` stops at the next group"
- * is then yours to correct, and the same claim at the top of the CSS file.
+ * `props`: both pins say "Pin", and both are small. Undo these two edits after, as "shortens the
+ * message's button, and not the chat's" fails while they stand.
+ *
+ * Your change makes two sentences false, and they are yours to correct: STEP 2's "`isCompact` stops
+ * at the next group", and the same claim at the top of the CSS file.
  */

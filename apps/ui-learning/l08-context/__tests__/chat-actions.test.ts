@@ -38,9 +38,12 @@ const drawInGroups = ({ inner, outer }: Record<'inner' | 'outer', GroupProps>) =
   )
 
 describe('ActionGroup', () => {
-  it.effect('turns a button off from two groups up', () =>
+  it.effect.each([
+    { inner: { isCompact: true }, name: 'the inner one silent on it' },
+    { inner: { isDisabled: false }, name: 'the inner one saying it is on' },
+  ])('turns a button off from two groups up, $name', ({ inner }) =>
     Effect.gen(function* () {
-      const play = yield* drawInGroups({ inner: { isCompact: true }, outer: { isDisabled: true } })
+      const play = yield* drawInGroups({ inner, outer: { isDisabled: true } })
 
       yield* play.expect(buttons.pinMessage).toBeDisabled()
     }).pipe(Effect.provide(TestHost.layer())),
@@ -74,6 +77,7 @@ describe('ActionButton', () => {
       const scene = yield* HtmlScene.make(ActionButton, pinMessage)
 
       scene.expect(buttons.pinMessage).toHaveText('Pin message')
+      scene.expect(buttons.pinMessage).toHaveAttribute('data-compact', false)
       scene.expect(buttons.pinMessage).toBeDisabled(false)
     }),
   )
