@@ -1,6 +1,9 @@
 import { BunTerminal } from '@effect/platform-bun'
-import { Array as Arr, Effect, FileSystem, Layer, Path, Ref, Stdio } from 'effect'
+import { Effect, FileSystem, Layer, Path, Stdio } from 'effect'
 import type { ChildProcessSpawner } from 'effect/process'
+import { Spy } from 'effect/testing'
+
+import { ranWith } from '@app-template/packages/testing'
 
 import { StageService } from '#scripts/stage/stage.service'
 import { NoTerminalTest } from '#testing/terminal.test-fake'
@@ -33,10 +36,7 @@ export const layerStageCliTest = (
  * path removed in `removed`, in order.
  */
 export function recordRemovals(content: string) {
-  const removed = Ref.makeUnsafe<ReadonlyArray<string>>([])
-  const layer = FileSystem.layerNoop({
-    readFileString: () => Effect.succeed(content),
-    remove: (path) => Ref.update(removed, (paths) => Arr.append(paths, path)),
-  })
-  return { layer, removed: Ref.get(removed) }
+  const remove = Spy.effect((_path: string) => Effect.void)
+  const layer = FileSystem.layerNoop({ readFileString: () => Effect.succeed(content), remove })
+  return { layer, removed: ranWith(remove) }
 }

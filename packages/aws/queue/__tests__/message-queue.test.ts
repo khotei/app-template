@@ -1,19 +1,10 @@
 import { SQSService } from '@effect-aws/client-sqs'
 
 import { assert, describe, it } from '@effect/vitest'
-import {
-  Array as Arr,
-  Cause,
-  Config,
-  ConfigProvider,
-  Effect,
-  Layer,
-  Order,
-  Ref,
-  Struct,
-} from 'effect'
+import { Array as Arr, Cause, Config, ConfigProvider, Effect, Layer, Order, Struct } from 'effect'
+import { Spy } from 'effect/testing'
 
-import { issuePathsOf, recordLogs } from '@app-template/packages/testing'
+import { issuePathsOf, ranWith, recordLogs } from '@app-template/packages/testing'
 
 import { MessageQueue } from '#aws/queue/message-queue'
 import { QueueError } from '#aws/queue/queue-error'
@@ -31,21 +22,22 @@ const pinged = new Pinged({ chatId: 'c1', messageId: 'm1' })
 
 const buildRecord = (messageId: string, body: string) => ({ body, messageId })
 
-type Sent = ReadonlyArray<{ readonly url: string | undefined; readonly body: string | undefined }>
+interface Sent {
+  readonly url: string | undefined
+  readonly body: string | undefined
+}
 
 /** SQS recording the URL and the body of each message sent in `sent`. */
-const layerSqsSendsTest = (sent: Ref.Ref<Sent>) =>
+const layerSqsSendsTest = (sent: (message: Sent) => Effect.Effect<void>) =>
   Layer.mock(SQSService, {
     sendMessage: ({ QueueUrl, MessageBody }) =>
-      Ref.update(sent, (all) => Arr.append(all, { body: MessageBody, url: QueueUrl })).pipe(
-        Effect.as({ $metadata: {} }),
-      ),
+      sent({ body: MessageBody, url: QueueUrl }).pipe(Effect.as({ $metadata: {} })),
   })
 
 describe('MessageQueue.Class service', () => {
   it.effect("sends each message, encoded by its schema, to its queue's URL", () =>
     Effect.gen(function* () {
-      const sent = yield* Ref.make<Sent>([])
+      const sent = Spy.effect((_message: Sent) => Effect.void)
 
       yield* Effect.gen(function* () {
         const pings = yield* PingedQueue
@@ -60,7 +52,7 @@ describe('MessageQueue.Class service', () => {
         ),
       )
 
-      assert.deepStrictEqual(yield* Ref.get(sent), [
+      assert.deepStrictEqual(yield* ranWith(sent), [
         { body: '{"_tag":"Pinged","chatId":"c1","messageId":"m1"}', url: urls.pinged },
         { body: '{"_tag":"Ponged","ping":"p1"}', url: urls.ponged },
       ])
@@ -121,9 +113,9 @@ describe('MessageQueue.layerClientFromConfig', () => {
 describe('MessageQueue.buildConsume', () => {
   it.effect('reports a record whose handler dies, and acknowledges the others', () =>
     Effect.gen(function* () {
-      const seen = yield* Ref.make<ReadonlyArray<string>>([])
+      const seen = Spy.effect((_messageId: string) => Effect.void)
       const consume = MessageQueue.buildConsume(PingedQueue, ({ messageId }) =>
-        Ref.update(seen, (all) => Arr.append(all, messageId)).pipe(
+        seen(messageId).pipe(
           Effect.andThen(messageId === 'boom' ? Effect.die('boom') : Effect.void),
         ),
       )
@@ -136,7 +128,7 @@ describe('MessageQueue.buildConsume', () => {
       })
 
       assert.deepStrictEqual(response, { batchItemFailures: [{ itemIdentifier: 'b' }] })
-      assert.deepStrictEqual(Arr.sort(yield* Ref.get(seen), Order.String), ['boom', 'ok'])
+      assert.deepStrictEqual(Arr.sort(yield* ranWith(seen), Order.String), ['boom', 'ok'])
     }),
   )
 

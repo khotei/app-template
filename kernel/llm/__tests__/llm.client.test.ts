@@ -1,7 +1,7 @@
 // eslint-disable-next-line no-restricted-imports -- it asks the client LlmClient builds
 import { AnthropicClient, type Generated } from '@effect/ai-anthropic'
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Effect, Fiber, Layer, Redacted, Ref } from 'effect'
+import { Effect, Fiber, Layer, Redacted } from 'effect'
 import type { AiError } from 'effect/ai'
 import {
   HttpClient,
@@ -9,7 +9,9 @@ import {
   type HttpClientRequest,
   HttpClientResponse,
 } from 'effect/http'
-import { TestClock } from 'effect/testing'
+import { Spy, TestClock } from 'effect/testing'
+
+import { ranWith } from '@app-template/packages/testing'
 
 import type { LlmRequestUsage } from '#kernel/llm/llm-request-usage'
 import { LlmUsageMeter } from '#kernel/llm/llm-usage-meter'
@@ -58,10 +60,10 @@ const askMetered = Effect.fnUntraced(function* (
   respond: Respond,
   ask: (client: AnthropicClient.Service) => Effect.Effect<unknown, AiError.AiError>,
 ) {
-  const recorded = Ref.makeUnsafe<ReadonlyArray<LlmRequestUsage>>([])
-  const sentBytes = Ref.makeUnsafe<ReadonlyArray<number>>([])
+  const recorded = Spy.effect((_usage: LlmRequestUsage) => Effect.void)
+  const sentBytes = Spy.effect((_bytes: number) => Effect.void)
   const httpClient = HttpClient.make((request) =>
-    Ref.update(sentBytes, (all) => Arr.append(all, bytesOf(request))).pipe(
+    sentBytes(bytesOf(request)).pipe(
       Effect.andThen(respond(request)),
       Effect.map((response) => HttpClientResponse.fromWeb(request, response)),
     ),
@@ -73,9 +75,7 @@ const askMetered = Effect.fnUntraced(function* (
     const client = yield* AnthropicClient.AnthropicClient
     return yield* ask(client)
   }).pipe(
-    LlmUsageMeter.withRequestUsageRecorder((usage) =>
-      Ref.update(recorded, (all) => Arr.append(all, usage)),
-    ),
+    LlmUsageMeter.withRequestUsageRecorder(recorded),
     Effect.provide(layer),
     Effect.timeout('10 minutes'),
     Effect.forkChild,
@@ -85,8 +85,8 @@ const askMetered = Effect.fnUntraced(function* (
 
   return {
     exit: yield* Fiber.await(asking),
-    sentBytes: yield* Ref.get(sentBytes),
-    usages: yield* Ref.get(recorded),
+    sentBytes: yield* ranWith(sentBytes),
+    usages: yield* ranWith(recorded),
   }
 })
 

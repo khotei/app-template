@@ -1156,9 +1156,8 @@ The `research/` paths below are in `docs/tickets/2026-12-16-1949_rules-cleanup/`
   `CLAUDE.md` files; and the 119 lines of the corpus that bind the lab's process —
   research/readiness.md, sections 4 and 7 — open
 - The code does one job two ways in 71 places a second agent confirmed, about 42 of them in
-  tests (how a mock's calls are recorded, where a test's layer is built, how models are
-  compared): aligned in a branch of its own once the rules are settled, on the owner's word of
-  2026-12-16 — research/code-sweep.json — open
+  tests (where a test's layer is built, how models are compared): aligned in a branch of its own
+  once the rules are settled, on the owner's word of 2026-12-16 — research/code-sweep.json — open
 - The review procedure sends findings to `Later` or to the owner by construction (a `judgement`
   finding, up to four review occasions a step) — research/merged.md, root cause 6 — open, for
   `lab-team-harness`

@@ -1,7 +1,10 @@
 import { S3Service } from '@effect-aws/client-s3'
 
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Duration, Effect, Layer, Ref, Stream } from 'effect'
+import { Array as Arr, Duration, Effect, Layer, Stream } from 'effect'
+import { Spy } from 'effect/testing'
+
+import { ranWith } from '@app-template/packages/testing'
 
 import { S3Bucket } from '#aws/s3/s3.client'
 
@@ -12,10 +15,9 @@ const keys = Arr.makeBy(1001, (index) => `k${index}`)
 const toObjects = (some: ReadonlyArray<string>) => Arr.map(some, (Key) => ({ Key }))
 
 /** A recorder standing in for S3Service: each `DeleteObjects` input asked, in `asked`. */
-const layerS3DeletesTest = (asked: Ref.Ref<ReadonlyArray<unknown>>) =>
+const layerS3DeletesTest = (asked: (input: unknown) => Effect.Effect<void>) =>
   Layer.mock(S3Service, {
-    deleteObjects: (input) =>
-      Ref.update(asked, (all) => Arr.append(all, input)).pipe(Effect.as({ $metadata: {} })),
+    deleteObjects: (input) => asked(input).pipe(Effect.as({ $metadata: {} })),
   })
 
 const deleteMany = Effect.fnUntraced(function* (deleted: ReadonlyArray<string>) {
@@ -26,13 +28,11 @@ const deleteMany = Effect.fnUntraced(function* (deleted: ReadonlyArray<string>) 
 describe('S3Bucket', () => {
   describe('put', () => {
     it.effect('sends the file name in an inline disposition, percent-encoded as UTF-8', () => {
-      const sent = Ref.makeUnsafe<ReadonlyArray<string | undefined>>([])
+      const sent = Spy.effect((_disposition: string | undefined) => Effect.void)
       // Dies once it has kept the header: no answer fits both of `putObject`'s overloads.
       const s3 = Layer.mock(S3Service, {
         putObject: ({ ContentDisposition }) =>
-          Ref.update(sent, (all) => Arr.append(all, ContentDisposition)).pipe(
-            Effect.andThen(Effect.die('put recorded')),
-          ),
+          sent(ContentDisposition).pipe(Effect.andThen(Effect.die('put recorded'))),
       })
       return Effect.gen(function* () {
         const files = yield* S3Bucket
@@ -44,7 +44,7 @@ describe('S3Bucket', () => {
           })
           .pipe(Effect.exit)
 
-        assert.deepStrictEqual(yield* Ref.get(sent), [
+        assert.deepStrictEqual(yield* ranWith(sent), [
           "inline; filename*=UTF-8''%D0%BE%D1%82%D1%87%D1%91%D1%82%20%281%29%27s.png",
         ])
       }).pipe(Effect.provide(S3Bucket.layer({ bucket }).pipe(Layer.provide(s3))))
@@ -101,13 +101,13 @@ describe('S3Bucket', () => {
       },
     ])('asks to delete $name', ({ deleted, requests }) =>
       Effect.gen(function* () {
-        const asked = yield* Ref.make<ReadonlyArray<unknown>>([])
+        const asked = Spy.effect((_input: unknown) => Effect.void)
 
         yield* deleteMany(deleted).pipe(
           Effect.provide(S3Bucket.layer({ bucket }).pipe(Layer.provide(layerS3DeletesTest(asked)))),
         )
 
-        assert.deepStrictEqual(yield* Ref.get(asked), requests)
+        assert.deepStrictEqual(yield* ranWith(asked), requests)
       }),
     )
 
