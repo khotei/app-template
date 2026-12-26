@@ -368,7 +368,7 @@ L7, L12 and L13 are in each size, the other seven in medium and full.
 | L7 | Several parts, one unit · visible: the same test command on `l07-compound`, and `/l07-compound`: the second section closes the first | minimal | learn | built, waits for the owner |
 | L8 | A part that adapts to its place · visible: the same on `l08-context`: one button, full alone and short in a toolbar | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
 | L9 | The kit, styled once · visible: the same on `l09-kit`: a delete confirmed; the styles on the workbench | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
-| L10 | A big component, split · visible: the same on `l10-big-component`: a draft that survives a tab switch | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
+| L10 | A big component, split · visible: the same on `l10-big-component`: a draft that survives a tab switch | minimal | learn | built, waits for the owner |
 | L11 | Elements it does not draw · visible: the same on `l11-mounts`: "Width …" follows a resize; the cleanup runs | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
 | L12 | Server data · visible: the same on `l12-query`: polling stops when the Run ends | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
 | L13 | A write the list learns of · visible: the same on `l13-write`: a 409 takes the text back | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
@@ -3937,8 +3937,50 @@ Questions: none of its own.
   split that compiles; fragments are PascalCase; five sentences corrected (the button's place, the
   slice against `createSlice`, a string that is no bound key, the ⚡ of STEP 4, what the exercise's
   test can't see); 104 moved to decided with its true cost, 107 given its rule. Declined: none.
+- `[N:ai]` Built as `L10.2` (an `implementer`, `opus medium`) from the `shaper`'s draft, byte for
+  byte, and corrected as `L10.3` on its Intent, Rules and Hunt passes: 8 findings fixed, none
+  declined. One run of the workflow `effect-ui-build-lesson`: 5 agents, 825,340 tokens, 1,223
+  seconds. Where the lesson now differs from the Shape above:
+  - The reason the Shape gives for TS4023 (the closing comment's bullet and Assumed 104's option b)
+    is false. The inferred type of a slice names the unexported `UpdateBase`; with its type written
+    out by `Component.Update` and `Component.Step` a slice goes to another file (seen by the fix
+    pass: `effect-tsgo -b` exit 0 and 13 tests passed). The true cost of b is a type written by
+    hand for each exported slice; the pick holds.
+  - The exercise's pasted test opens Layers, searches "lay", deletes it and expects Models and
+    Commands, with its message, to stay; seven wrong answers stay red. The Shape's deletes
+    Commands, and its line on `[c2]` holds only for that chat.
+  - "puts a message at the end of the chat it was written in" sends twice from Layers and compares
+    the whole Model: `onEmit` with a fixed `'c2'`, and `Arr.prepend`, each fail it alone.
+  - The open chat is marked by `[aria-current='true']` in the CSS.
+  - A ⚠️ in `chat-switcher.css`: after the user has scrolled the messages up, Send empties the box
+    and the new message stands below what is in sight.
+- `[D:ai]` A message sent while the list is scrolled up stays out of sight. (a) Leave it named by
+  the ⚠️: the user scrolls down himself. (b) Bring it into sight by `HtmlCommand.scrollIntoView`
+  (in the installed 4.2.1; this use was not tried): a ref, a Command and a test more in a lesson
+  about splitting. The build takes a.
+- `[N:ai]` For the lab's PR: three lines of `L10.2`'s body are 73 characters wide and the second
+  half of its second `Decision:` is false (`L10.3`'s body corrects it); the PR's description
+  carries neither. `L10.2` adds 698 lines, comments counted, past the size the lab skill gives a
+  step, which the step's close names. On a yes to Assumed 101 the Map's and Options' rows still
+  say "a tab switch".
+- `[N:ai]` The budget: 702 lines against 761.
+- `[N:ai]` Seen by the session: `make check` in the lab's tree at `L10.4`, exit 0, 608 unit tests
+  in 94 files and 127 e2e; `bun --bun vitest run --project unit
+  apps/ui-learning/l10-big-component`, 13 passed in 2 files. The page was seen by the agents in
+  headless Chrome, not by the session; Safari, Firefox and a screen reader were not run.
 
 ### Output
+
+Proposed, for the owner's word:
+
+- `apps/ui-learning/l10-big-component/`: `chat-switcher.ts`, a list of chats with a search beside
+  the open chat, split into view functions, slices of its `update` and a bound child,
+  `message-editor.ts`, read as STEP 1 to 5, two CSS files, 13 tests and the workbench cases.
+- The answer: a big component is cut along three lines, what draws (functions of `h`), what
+  decides (slices joined by `$.combine`) and what keeps state of its own (a child bound by a key,
+  whose draft survives another chat being opened).
+- Run it: `bun --bun vitest run --project unit apps/ui-learning/l10-big-component` (13 passed),
+  and `make ui-learning-dev`, then `/l10-big-component` and `/__workbench/`.
 
 ## L11 — Elements it does not draw
 
