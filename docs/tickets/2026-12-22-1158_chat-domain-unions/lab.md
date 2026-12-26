@@ -374,11 +374,11 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L24 | The bug finders, the third group of the stricter gates, on parts 476 and 479: nine rules of `bun lint`, the compiler's `noImplicitReturns` and three Effect diagnostics, with the 14 places they change, and `make fmt` no longer applying four fixes that change what code does · visible: `make lint` refuses `o.size \|\| 20`; `make check` | hard | build | its Shape written and checked at `L24.1`, on L23's branch; the owner's yes to its three questions (part 482); built in a tree of its own (`.claude/worktrees/chat-domain-unions-L24-bugfinders`, `chore/chat-domain-unions-L24`) to `L24.9`, reviewed, its fix `L24.10`, merged into the lab's branch (#193, its checks 9 success and 1 skipped; the lab's PR #173 after it the same); one question of the review (an option of `prefer-nullish-coalescing`) is the owner's; its close open |
 | L25 | The Effect diagnostics, the fourth group of the stricter gates, on parts 476 and 479: 31 names of the Effect language service become errors of `make typecheck` (thirteen forms the Effect rules ask for, seven ways around Effect, the ambient date, id, `fetch` and environment refused in every folder but tests, raw JSON and a layer provided to one operation kept out of the modules, the kernel and the two contracts), one comment the only code change · visible: `make typecheck` refuses `Date.now()` in `kernel/config/`; `make check` | hard | build | its Shape written and checked at `L25.1`, on L23's branch; no branch of its own yet; three lines of `application/CLAUDE.md` and two questions are the owner's before its code |
 | L26 | The selectors, the fifth group of the stricter gates, on parts 476 and 479: seven selectors of `no-restricted-syntax`, `Math.min` and `Math.max`, and the Anthropic client outside `kernel/llm`, fifteen entries of `bunfig.toml`, five comments the only code change · visible: `make lint` refuses an `enum`; `make check` | hard | build | its Shape written and checked at `L26.1`, on L23's branch; no branch of its own yet; two questions are the owner's before its code |
-| L27 | The tests of files that are no code removed, on parts 483 and 484: twelve unit cases in five blocks, each of which held the text of a Makefile, a shell script or a package's `dev` script to the code ([research/l27/misc-tests.md](research/l27/misc-tests.md), its group A but the case on `openapi.json`) · visible: `make test-unit` passes 582 cases; `make check` | hard | build | built at `L27.2`, reviewed, its fix `L27.3`; the owner's "Yes, delete it" (part 484) is its word; the rule `one-source-per-fact`, which orders such a test, is his to change; its close open |
+| L27 | The tests of files that are no code removed, on parts 483 and 484: twelve unit cases in five blocks, each of which held the text of a Makefile, a shell script or a package's `dev` script to the code ([research/l27/misc-tests.md](research/l27/misc-tests.md), its group A but the case on `openapi.json`) · visible: `make test-unit` passes 582 cases; `make check` | hard | build | built at `L27.2`, reviewed, its fix `L27.3`, merged into the lab's branch (#194, its checks 9 success and 1 skipped; the lab's PR #173 after it the same); the owner's "Yes, delete it" (part 484) is its word; the line of `one-source-per-fact` that orders such a test he changes by part 485 (`L27.6`); its close open |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: 2026-12-26, the owner present (parts 397 to 484). The lab's branch
+Resume: 2026-12-26, the owner present (parts 397 to 485). The lab's branch
 `refactor/chat-domain-unions` holds every step built so far, L17 the last (#187); draft
 PR #173 into `main`, not to be merged until he says so (its checks after #187: 9 success,
 1 skipped); the worktree `chat-domain-unions-base` still holds `L8.11`'s tree. The lab's
@@ -14684,6 +14684,22 @@ holds one of these files is made true; a `CLAUDE.md` or a rule that says so is r
   and is put to him by the list. The session's four withdrawn proposals (the tests of
   `.env.example`, of CI's matrix and of the zones' paths, and actionlint) stand
   unbuilt, he having raised no objection.
+- [D] 2026-12-26, part 485, "ok" to the five decisions of the session's report, each
+  asked by a question a yes accepts. Read as five yeses: (1) the third point of
+  `one-source-per-fact`'s Applicability asks the comparing test only of a copy in
+  code the product runs, a copy in a tool's configuration, a script, a Makefile or a
+  doc needing none, in the words shown to him; (2) the tests of the tools' own code
+  (`scripts/`, `runtime/`, the web's Vite config) go by the list's middle
+  ([research/l27/misc-tests.md](research/l27/misc-tests.md), group B): what restates
+  a config or is held twice goes, of what the list calls his the refusals of `prod`,
+  the main path of `make worktree` and the proxy of `/api` stay, and what stands
+  before a silent loss stays whole; (3) L23's 31 zones are built, with
+  `apps/CLAUDE.md:9-11` and `scripts/CLAUDE.md:20` as its Shape's Decisions 2 and 3
+  draw them, without the unit case on the zones' paths and without the twelve more
+  zones of its question 2; (4) `prefer-nullish-coalescing` takes the option that
+  lets a logical or of booleans pass; (5) `actions/checkout` goes to v7.0.1 in the
+  two Claude workflows. He gave the word before the review of `L27.2` corrected the
+  cost of that step, which the next report tells him.
 
 ## Later
 

@@ -4887,3 +4887,16 @@ the paragraph of that answer he quotes:
 > Похожие тесты, написанные раньше, я уже видел: например, блоки describe('Makefile') в scripts/__tests__/worktree/worktree-setup.test.ts и describe('.misc/claude/postgres-mcp.sh') в runtime/__tests__/common/app-env.test.ts. Агент составляет полный список: кто какой блок добавил и что сломается молча, если его убрать. Удалять буду только по Вашему слову на этот список.
 >
 > Yes, delete it
+
+## Part 485 — the owner: "ok" to the five decisions of the report on L24, the file tests and the zones (verbatim)
+
+Sent on 2026-12-26 at about 09:36 (the machine's clock), in answer to the session's report that put
+five decisions to him, each with a question a yes accepts: the line of `one-source-per-fact` that
+orders a test of a copy ("Меняю строку так?"), the tests of the tools' own code by the list's middle
+("Убираю по ней?"), the 31 zones with two `CLAUDE.md` lines and without the twelve more ("Строю 31
+зону?"), the option of `prefer-nullish-coalescing` ("Включаю опцию?") and `actions/checkout` at
+v7.0.1 in the two Claude workflows. Two lines, the first the second typed in the Russian layout:
+
+> щл
+>
+> ok
