@@ -385,7 +385,7 @@ L7, L12 and L13 are in each size, the other seven in medium and full.
 | L14 | A form · visible: the same on `l14-form`: a refused submit, no error text in the Model | minimal | learn | built, waits for the owner |
 | L15 | Work that lasts · visible: the same on `l15-subscription`: the autosave under `TestClock` | minimal | learn | built, waits for the owner |
 | L16 | State outside the tree · visible: the same on `l16-atoms`: a reader changed from outside | minimal | learn | built, waits for the owner |
-| L17 | Routes · visible: the same on `l17-routes`: a link, Back, an empty draft in another chat | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
+| L17 | Routes · visible: the same on `l17-routes`: a link, Back, an empty draft in another chat | minimal | learn | built, waits for the owner |
 | L18 | Speed · visible: the same on `l18-speed`: the count of rows one keystroke builds | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
 | L19 | Server and hydration · visible: the served HTML, then a click the page answers | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
 | L20 | A slice of his own · visible: his own tests green, and the page | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
@@ -6458,8 +6458,48 @@ Questions: none of its own.
   - The way back is grey, each CSS file colours its own links, `findChats` names the wanted text, and STEP 7 points at `NavigationLinks`.
   - The tags of the `Assumed:` lines are the Rules pass's.
 - `[N:ai]` Declined: one constant as a computed key in `main.ts`, the Rules pass's fix for `base`. `bun lint` refuses it in the last place (`sort-keys`), and the last place is what makes a lesson the newest. `satisfies` does the same work.
+- `[N:ai]` Built by one `implementer` (`opus high`) as `L17.2`, `/` rewritten to the newest
+  lesson's address, and `L17.3`, the lesson, byte for byte the `shaper`'s draft; corrected as
+  `L17.4` and `L17.5` on its Intent, Rules and Hunt passes: 11 findings fixed, none declined. One
+  run of the workflow `effect-ui-build-lesson`: 5 agents, 812,354 tokens, 1,573 seconds. Where the
+  lesson now differs from the Shape above:
+  - The exercise's test "leads back from a chat opened by Enter to its search" checks that the
+    heading is "Layers" before Back: one line after `yield* play.submit(search)`. With it the
+    wrong answer "the first of all the chats, not of those found" is red under that test too,
+    where the Shape's table says green. Eight wrong answers were each seen red.
+  - New checks, each seen red under the change it guards against: the `href` of Models and of
+    Layers, three `listitem`, the title "Commands" at `/chats/c2`, and a row "no lesson at the
+    root" for `LessonTable.pick`. The lesson's tests are 16 where the visible check says 15, and
+    `chat-app.test.ts` holds 15 cases where the unit table says fourteen.
+  - A ⚠️ on `fallback`: a page file that throws as it loads says "The page could not be loaded."
+    with a silent console; `Failure: ({ cause }) => Cause.pretty(cause)` shows the reason.
+  - STEP 6 says "a second one's page stays empty" of a second Router in one document.
+- `[D:ai]` The reason of a failed page load is thrown away in `fallback`. (a) Keep the ⚠️, which
+  names the case and a one-line way to read the reason. (b) Log the error where the `import(…)`
+  of `Component.lazy` fails: a few more lines and a step the lesson does not teach, not tried. The
+  build takes a.
+- `[N:ai]` For L21: when the site takes `/`, `toLessonPath`, its `describe`, the two lines of
+  `main.ts` that rewrite `/` and their comment go, and the row "no lesson at the root" is looked
+  at again.
+- `[N:ai]` The budget: 702 lines against 750.
+- `[N:ai]` Seen by the session: `make check` in the lab's tree at `L17.6`, exit 0, 768 unit tests
+  in 114 files and 127 e2e; `bun --bun vitest run --project unit apps/ui-learning/l17-routes
+  apps/ui-learning/__tests__`, 22 passed in 3 files. The page was seen by the agents in headless
+  Chrome, not by the session; Safari and Firefox were not run.
 
 ### Output
+
+Proposed, for the owner's word:
+
+- `apps/ui-learning/l17-routes/`: `chat-route.ts`, the routes, `chat-app.ts`, the root that
+  shows a page by its route, and `chat-page.ts`, a page loaded when it is first opened, read as
+  STEP 1 to 6, two CSS files, 16 tests and the workbench cases. `/` now turns into the newest
+  lesson's address.
+- The answer: the Router owns the address. The root keeps the route in its Model and gets each
+  new one as an `effect/ui` message; whoever wants another address sends the Router a Command;
+  a search lives in the address, and Back restores a page's Model.
+- Run it: `bun --bun vitest run --project unit apps/ui-learning/l17-routes` (16 passed), and
+  `make ui-learning-dev`, then `/l17-routes` and `/__workbench/`.
 
 ## L18 — Speed
 
