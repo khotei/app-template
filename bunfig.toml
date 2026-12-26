@@ -24,10 +24,7 @@ typeAware = true
   "error",
   { allowConstantLoopConditions = "only-allowed-literals" },
 ]
-"@typescript-eslint/prefer-nullish-coalescing" = [
-  "error",
-  { ignorePrimitives = { boolean = true } },
-]
+"@typescript-eslint/prefer-nullish-coalescing" = "error"
 # The tree's async functions that await nothing are test stubs of fetch, and Effect code writes no async.
 "@typescript-eslint/require-await" = "off"
 "@typescript-eslint/sort-type-constituents" = ["error", { caseSensitive = true }]
@@ -91,20 +88,30 @@ typeAware = true
     { target = "./kernel/data/*/*.table.ts", from = "./kernel/data/**/!(*.table).ts", message = "of the data layer a table imports tables alone" },
     { target = "./packages/schema", from = "./packages", except = ["./schema", "./testing"], message = "schema is the lowest package" },
     { target = "./packages/config", from = "./packages", except = ["./config", "./schema", "./testing"], message = "of the packages config imports schema alone" },
-    { target = "./apps/!(e2e)/{!(*.layer).ts,!(__tests__|__e2e__)/**}", from = "./kernel/data", message = "of an app only its <app>.layer.ts imports kernel/data" },
     { target = "./apps/rest-api/{*,!(__tests__|__e2e__)/**}", from = "./application/*/*/{*,!(domain)/**}", message = "of a module the API contract imports the /domain entry alone" },
-    { target = "./apps/api/chat/**", from = ["./apps/api/{*,!(chat)/**}", "./application/*/{!(chat)/**,chat/!(domain)/**}"], message = "the api's chat/ reads its own files, the contract and the chat module" },
     { target = ["./{application/{core,supporting,generic}/*,apps/!(e2e),kernel/*,runtime,scripts}/{*,!(__tests__|__e2e__)/**}", "./packages/!(testing)/{*,!(__tests__|__e2e__)/*}"], from = ["./**/__tests__/**", "./packages/testing/**"], message = "production code imports no test support" },
     { target = "./**/__tests__/**/*.test.ts", from = "./**/__tests__/testing/e2e/**", message = "a unit test never imports /testing/e2e, whose support needs a backend" },
   ] },
 ]
 "no-new" = "error"
 "no-param-reassign" = ["error", { props = true }]
-"no-restricted-imports" = [
-  "error",
-  { patterns = [
+# The client is refused in kernel/llm too: an override for that folder would replace the whole list,
+# so its one home and each test that asks it say so by a disable with its reason.
+"no-restricted-imports" = ["error", {
+  paths = [
+    { name = "@effect/ai-anthropic", importNames = ["AnthropicClient"], message = "take the client from LlmClient.layerClientFromConfig of kernel/llm: one built elsewhere sends requests no usage records" },
+    { name = "@effect/ai-anthropic/AnthropicClient", message = "take the client from LlmClient.layerClientFromConfig of kernel/llm: one built elsewhere sends requests no usage records" },
+    { name = "@effect/ai-anthropic/Generated", message = "take the client from LlmClient.layerClientFromConfig of kernel/llm: one built elsewhere sends requests no usage records" },
+  ],
+  patterns = [
     { regex = "^\\.\\.?/", message = "import by the part's alias, #<part>/…, never a relative path" },
-  ] },
+  ],
+}]
+"no-restricted-properties" = [
+  "error",
+  { object = "Generated", property = "make", message = "take the client from LlmClient.layerClientFromConfig of kernel/llm: one built elsewhere sends requests no usage records" },
+  { object = "Math", property = "max", message = "write Num.max, or Arr.max with an Order over a list" },
+  { object = "Math", property = "min", message = "write Num.min, or Arr.min with an Order over a list" },
 ]
 "no-restricted-syntax" = [
   "error",
@@ -115,6 +122,23 @@ typeAware = true
     CallExpression[callee.object.name=/^vi(test)?$/][callee.property.name=/^(mock|doMock|unmock|doUnmock|importActual|importMock)$/] > Literal.arguments:first-child[value=/^[.]/], \
     CallExpression[callee.object.name=/^vi(test)?$/][callee.property.name=/^(mock|doMock|unmock|doUnmock|importActual|importMock)$/] > TemplateLiteral.arguments:first-child > TemplateElement:first-child[value.raw=/^[.]/]\
     """, message = "import by the part's alias, #<part>/…, never a relative path" },
+  { selector = "CallExpression[callee.object.name='Effect'][callee.property.name='all'] > CallExpression.arguments:first-child[callee.property.name='map'][callee.object.name!=/^(Record|Struct|Tuple)$/]", message = "write Effect.forEach over the list" },
+  { selector = "CallExpression[callee.object.name='Effect'][callee.property.name=/^log/] CallExpression[callee.object.name='JSON'][callee.property.name='stringify']", message = "write a log's text by Formatter: JSON.stringify throws on a cycle and on a bigint" },
+  { selector = "ThrowStatement", message = "raise a failure some caller settles as a typed error, `return yield* new …Error` or Result.fail, and one none settles as a defect, Effect.die" },
+  { selector = "TryStatement[handler]", message = "write Effect.try or Result.try over the call that throws" },
+  { selector = "[superClass.name=/Error$/]", message = "extend Schema.TaggedError for an error that reaches the wire, Data.TaggedError for any other" },
+  { selector = "TSEnumDeclaration", message = "write a closed set as Schema.Literals" },
+  # `this` is the class only where the nearest function around it is the static method's own.
+  { selector = """\
+    MethodDefinition[static=true] ThisExpression:not(:is(FunctionDeclaration, FunctionExpression, PropertyDefinition) :is(FunctionDeclaration, FunctionExpression, PropertyDefinition) ThisExpression), \
+    :is(FunctionDeclaration, FunctionExpression, PropertyDefinition) MethodDefinition[static=true] ThisExpression:not(:is(FunctionDeclaration, FunctionExpression, PropertyDefinition) :is(FunctionDeclaration, FunctionExpression, PropertyDefinition) :is(FunctionDeclaration, FunctionExpression, PropertyDefinition) ThisExpression)\
+    """, message = "a static names its class: held as a value, it loses `this`" },
+  { selector = "TSIntersectionType > :is(TSFunctionType, TSTypeLiteral:has(> TSCallSignatureDeclaration)) ~ :is(TSFunctionType, TSTypeLiteral:has(> TSCallSignatureDeclaration))", message = "write overloads as the call signatures of one object type: a lint fix sorts an intersection" },
+  { selector = """\
+    MemberExpression[object.property.name=/^(effect|live)$/][property.name=/^(only|skip)$/], \
+    MemberExpression[object.name=/^(describe|effect|it|live|test)$/][property.name='skip'], \
+    CallExpression:is([callee.name=/^(describe|effect|it|live|test)$/], [callee.object.name=/^(describe|it)$/][callee.property.name!='prop']) > ObjectExpression > Property[key.name=/^(only|skip)$/]\
+    """, message = "a case is never left out of the run, by its own skip or by another's `only`" },
 ]
 "no-self-compare" = "error"
 "no-unreachable" = "error"

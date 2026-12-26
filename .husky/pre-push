@@ -1,2 +1,1 @@
-# shellcheck shell=sh
 make test

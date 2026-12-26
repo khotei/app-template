@@ -38,9 +38,13 @@
     // round, sums). missingConcurrencyOption, unnecessaryEffectGen and lazyEffect hold one form
     // each, tests included (docs/knowledge/tooling.md › TypeScript). yieldInCallArgument is off in
     // tests, whose assertions read a step inside. brandedSchemaClasses holds schemaClassMissingBrand
-    // to Schema.Class: a tagged class or error is told apart by its _tag. The last override
-    // holds the ban on ambient time, ids, fetch and the environment of application/CLAUDE.md and,
-    // for the API contract, apps/CLAUDE.md.
+    // to Schema.Class: a tagged class or error is told apart by its _tag. From
+    // allOfMapToForEach to onExitFailureToOnError each holds a form the Effect rules ask for.
+    // globalTimers, globalConsole and globalRandom repeat in plain code what their InEffect twins
+    // hold. A test, apps/e2e whole, may build a date or an id of its own, so tests are exempt from
+    // the ban on the ambient date, id, fetch and environment, but for those of application/ and the
+    // two contracts, which need none. strictEffectProvide is off where a process, a command or a
+    // resource is put together, which provides its layers so.
     "plugins": [
       {
         "name": "@effect/language-service",
@@ -69,7 +73,38 @@
           "lazyEffect": "error",
           "yieldInCallArgument": "error",
           "schemaNumber": "error",
-          "schemaClassMissingBrand": "error"
+          "schemaClassMissingBrand": "error",
+          "allOfMapToForEach": "error",
+          "forLoopPushToForEach": "error",
+          "preferEffectRecord": "error",
+          "optionMatchToFromOption": "error",
+          "resultMatchToFromResult": "error",
+          "catchIfTagToCatchTag": "error",
+          "catchAllTagDispatchToCatchTag": "error",
+          "multipleCatchTag": "error",
+          "catchTagToCatchReason": "error",
+          "effectDoNotation": "error",
+          "unnecessaryFailYieldableError": "error",
+          "catchRefailToTapError": "error",
+          "onExitFailureToOnError": "error",
+          "abortControllerInEffect": "error",
+          "newPromise": "error",
+          "extendsNativeError": "error",
+          "globalTimers": "error",
+          "globalConsole": "error",
+          "globalRandom": "error",
+          "errorPayloadShadowsName": "error",
+          "globalDate": "error",
+          "globalDateInEffect": "error",
+          "cryptoRandomUUID": "error",
+          "cryptoRandomUUIDInEffect": "error",
+          "globalFetch": "error",
+          "globalFetchInEffect": "error",
+          "processEnv": "error",
+          "processEnvInEffect": "error",
+          "strictEffectProvide": "error",
+          "globalJson": "error",
+          "globalJsonInEffect": "error"
         },
         "brandedSchemaClasses": ["Class"],
         "includeSuggestionsInTsc": false,
@@ -88,19 +123,39 @@
             "options": { "diagnosticSeverity": { "yieldInCallArgument": "off" } }
           },
           {
-            "include": ["application/**/*.ts", "apps/rest-api/**/*.ts", "apps/queues/**/*.ts"],
+            "include": ["**/__tests__/**/*.ts", "**/__e2e__/**/*.ts", "apps/e2e/**/*.ts"],
+            "exclude": ["application/**/*.ts", "apps/rest-api/**/*.ts", "apps/queues/**/*.ts"],
             "options": {
               "diagnosticSeverity": {
-                "globalDate": "error",
-                "globalDateInEffect": "error",
-                "cryptoRandomUUID": "error",
-                "cryptoRandomUUIDInEffect": "error",
-                "globalFetch": "error",
-                "globalFetchInEffect": "error",
-                "processEnv": "error",
-                "processEnvInEffect": "error"
+                "globalDate": "off",
+                "globalDateInEffect": "off",
+                "cryptoRandomUUID": "off",
+                "cryptoRandomUUIDInEffect": "off",
+                "globalFetch": "off",
+                "globalFetchInEffect": "off",
+                "processEnv": "off",
+                "processEnvInEffect": "off"
               }
             }
+          },
+          {
+            "include": ["**/__tests__/**/*.ts", "**/__e2e__/**/*.ts", "apps/e2e/**/*.ts"],
+            "options": {
+              "diagnosticSeverity": {
+                "strictEffectProvide": "off",
+                "globalJson": "off",
+                "globalJsonInEffect": "off"
+              }
+            }
+          },
+          {
+            "include": [
+              "apps/*/*.main.ts",
+              "packages/**/*.ts",
+              "runtime/**/*.ts",
+              "scripts/**/*.ts"
+            ],
+            "options": { "diagnosticSeverity": { "strictEffectProvide": "off" } }
           }
         ]
       }

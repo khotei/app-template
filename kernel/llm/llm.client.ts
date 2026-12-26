@@ -1,3 +1,4 @@
+// eslint-disable-next-line no-restricted-imports -- the client's one home
 import { AnthropicClient } from '@effect/ai-anthropic'
 import {
   Cause,
@@ -88,6 +89,7 @@ export class LlmClient {
               LlmClient.isUnanswered(cause)
                 ? record({
                     _tag: 'Unanswered',
+                    // @effect-diagnostics-next-line globalJson:off -- only its length is read
                     bytes: new TextEncoder().encode(JSON.stringify(payload)).byteLength,
                     maxTokens: payload.max_tokens,
                     model: payload.model,

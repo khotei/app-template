@@ -13,7 +13,7 @@ paths:
   - "packages/testing/**"
 ---
 
-# Tests by level: which level shows a behaviour, and what a removed case leaves proven
+# Tests: which level shows a behaviour, which unit a rule, what a removed case leaves proven
 
 ### behaviour-proven-at-its-lowest-level
 - **Subject:** the level an automated test case runs at. A unit test reaches no real backend (a
@@ -44,6 +44,26 @@ paths:
   repeat pays that cost and proves nothing new; a double answers what the test told it, so a claim
   about the backend made over one stays green when the backend would refuse; a fault between two
   parts shows only where both run.
+- **Tier:** form.
+
+### rule-tested-once-at-its-lowest-unit
+- **Subject:** a test of a unit that calls other units (a service over business rules, a use case
+  over services, a handler over either): which rules its cases check.
+- **Requirement:** a rule is tested once, at the lowest unit whose code states it: a business rule
+  at its function, a service before the use case that composes it, either before the handler that
+  calls it. A test of an outer unit checks only what that unit adds to the units below it:
+  - a service or a use case: the order of its steps, what it hands its boundaries, what it sends;
+  - a handler, of a request or of a delivered message: what it hands its one call from the
+    transport (a decoded input, the user the identity names, a message's ids) and, where it reads
+    a record before that call, that read and what it passes on; a request's handler also the
+    status, the headers and the shape on the wire; a message's handler also how its handling ends
+    and what it logs.
+- **Applicability:** units that compose one another. It sets where a rule's cases live, not
+  whether a test runs over doubles or a real backend, nor which case shows an edge. A whole value
+  the outer unit returns or hands on may include what a lower unit computed; the outer test
+  compares it whole and adds no case for the lower rule's edges.
+- **Purpose:** a change to a rule breaks exactly one test, at the unit that holds it; an outer test
+  that repeats the rule breaks with it and hides which unit is wrong.
 - **Tier:** form.
 
 ### removed-case-leaves-its-claim-proven
