@@ -9,6 +9,7 @@
 @import './l10-big-component/chat-switcher.css';
 @import './l10-big-component/message-editor.css';
 @import './l15-subscription/autosaved-draft.css';
+@import './l16-atoms/inbox.css';
 
 /* What the pieces share, from the fourth lesson on. */
 :root {

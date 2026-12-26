@@ -10,6 +10,7 @@ import { ReplyCard } from '#ui-learning/l06-headless/reply-card'
 import { ChatDetails } from '#ui-learning/l07-compound/chat-details'
 import { ChatSwitcher } from '#ui-learning/l10-big-component/chat-switcher'
 import { AutosavedDraft } from '#ui-learning/l15-subscription/autosaved-draft'
+import { Inbox, MessageFeedLayer } from '#ui-learning/l16-atoms/inbox'
 import { LessonTable } from '#ui-learning/lesson-table.util'
 
 const root = document.getElementById('root')
@@ -34,6 +35,7 @@ const lessons = {
   'l07-compound': BrowserHost.mount(ChatDetails, {}, root),
   'l10-big-component': BrowserHost.mount(ChatSwitcher, {}, root),
   'l15-subscription': BrowserHost.mount(AutosavedDraft, {}, root),
+  'l16-atoms': BrowserHost.mount(Inbox, {}, root).pipe(Layer.provide(MessageFeedLayer)),
 }
 
 const lesson = LessonTable.pick(lessons, location.pathname)
