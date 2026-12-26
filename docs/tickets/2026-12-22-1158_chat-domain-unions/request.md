@@ -5121,3 +5121,14 @@ is ready; its last line quotes the session's explanation of TS2883 ("Сам `app
 
 > Could you run&apply these upgrades to base? I assume it should simplify logic spy and new ts?
 > пакет в зависимостях не объявляет - do it.
+
+## Part 513 — the owner: can the deferred list be filtered (verbatim)
+
+Sent on 2026-12-26 at about 13:19 (the machine's clock), after the report of the TypeScript
+upgrade; its first line quotes the session's list of what the lab's close still asks ("судьба 111
+пунктов списка отложенного (Later): рекомендую перенести все открытые в roadmap одним решением"):
+
+> - судьба 111 пунктов списка отложенного (Later): рекомендую перенести все открытые в roadmap
+>   одним решением;
+>
+> Could we filter out? Is all actual? Important?
