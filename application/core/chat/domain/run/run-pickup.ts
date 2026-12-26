@@ -1,4 +1,4 @@
-import { Cause, Result } from 'effect'
+import { Cause, Effect, Option } from 'effect'
 
 import { RunFactory } from '#chat/domain/run/run-factory'
 import { RunPolicy } from '#chat/domain/run/run-policy'
@@ -23,13 +23,12 @@ export class RunPickup {
    */
   static readonly startOrAbandonRun = (
     run: Run,
-  ): Result.Result<RunPickupOutcome, RunNotFoundError> =>
-    Result.liftPredicate(
-      run,
-      (picked) => RunPolicy.isActive(picked),
-      ({ userMessageId }) => new RunNotFoundError({ where: { userMessageId } }),
+  ): Effect.Effect<RunPickupOutcome, RunNotFoundError> =>
+    Effect.fromOption(
+      Option.liftPredicate(run, (picked) => RunPolicy.isActive(picked)),
+      () => new RunNotFoundError({ where: { userMessageId: run.userMessageId } }),
     ).pipe(
-      Result.map((active) =>
+      Effect.map((active) =>
         ActiveRun.match(active, {
           queued: (queued) => RunFactory.moveToStarted(queued),
           started: (started) =>

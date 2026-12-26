@@ -1,4 +1,4 @@
-import { Result } from 'effect'
+import { Effect } from 'effect'
 
 import type { UserId } from '@app-template/application/user/domain'
 
@@ -10,6 +10,6 @@ export class RunLimitPolicy {
   static readonly ensureBelowLimit = (
     activeCount: number,
     { userId, limit }: { readonly userId: UserId; readonly limit: RunLimit },
-  ): Result.Result<void, RunLimitReachedError> =>
-    activeCount >= limit ? Result.fail(new RunLimitReachedError({ userId })) : Result.void
+  ): Effect.Effect<void, RunLimitReachedError> =>
+    activeCount >= limit ? Effect.fail(new RunLimitReachedError({ userId })) : Effect.void
 }

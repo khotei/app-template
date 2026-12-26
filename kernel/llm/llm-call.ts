@@ -1,4 +1,4 @@
-import { Duration, Effect, Match, Predicate, Result, Schedule } from 'effect'
+import { Duration, Effect, Match, Predicate, Schedule } from 'effect'
 import type { AiError, Response } from 'effect/ai'
 
 import { LlmError } from '#kernel/llm/llm.model'
@@ -95,10 +95,10 @@ export class LlmCall {
     finishReason,
   }: {
     readonly finishReason: Response.FinishReason
-  }): Result.Result<void, LlmError> =>
+  }): Effect.Effect<void, LlmError> =>
     LlmCall.finishes[finishReason]
-      ? Result.void
-      : Result.fail(
+      ? Effect.void
+      : Effect.fail(
           new LlmError({ message: `the model stopped with finish reason ${finishReason}` }),
         )
 
@@ -114,6 +114,6 @@ export class LlmCall {
     request.pipe(
       LlmCall.retry,
       LlmCall.failAsLlmError,
-      Effect.tap((answer) => Effect.fromResult(LlmCall.ensureFinished(answer))),
+      Effect.tap((answer) => LlmCall.ensureFinished(answer)),
     )
 }

@@ -1,4 +1,4 @@
-import { Option, Result } from 'effect'
+import { Effect, Option } from 'effect'
 
 import type { Chat } from '#chat/domain/chat/chat.model'
 import { RunFactory } from '#chat/domain/run/run-factory'
@@ -14,10 +14,9 @@ export class RunRetry {
   static readonly createQueuedRun = (
     chat: Pick<Chat, 'run'>,
     generated: Pick<QueuedRun, 'createdAt' | 'id' | 'updatedAt'>,
-  ): Result.Result<QueuedRun, RunNotRetryableError> =>
-    chat.run.pipe(
-      Option.filter((run) => RunPolicy.isRetryable(run)),
-      Result.fromOption(() => new RunNotRetryableError()),
-      Result.map((failed) => RunFactory.createRetryRun(failed, generated)),
-    )
+  ): Effect.Effect<QueuedRun, RunNotRetryableError> =>
+    Effect.fromOption(
+      Option.filter(chat.run, (run) => RunPolicy.isRetryable(run)),
+      () => new RunNotRetryableError(),
+    ).pipe(Effect.map((failed) => RunFactory.createRetryRun(failed, generated)))
 }

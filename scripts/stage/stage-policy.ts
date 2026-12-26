@@ -1,4 +1,4 @@
-import { Result } from 'effect'
+import { Effect } from 'effect'
 
 import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
 
@@ -10,8 +10,8 @@ export class StagePolicy {
   static readonly ensureKind = (
     stage: string,
     kind: StageKind,
-  ): Result.Result<void, StageKindError> =>
+  ): Effect.Effect<void, StageKindError> =>
     AlchemyStage.buildKind(stage) === kind
-      ? Result.void
-      : Result.fail(new StageKindError({ kind, stage }))
+      ? Effect.void
+      : Effect.fail(new StageKindError({ kind, stage }))
 }

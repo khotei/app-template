@@ -51,42 +51,42 @@ const layerLlmPricePageClientTest = (markdown: string) =>
   )
 
 describe('LlmPricePage.decode', () => {
-  it("reads the app's models' prices a token from the first table, Haiku's up to 100 000 tokens", () => {
-    const prices = LlmPricePage.decode(page)
+  it.effect(
+    "reads the app's models' prices a token from the first table, Haiku's up to 100 000 tokens",
+    () =>
+      Effect.gen(function* () {
+        const prices = yield* LlmPricePage.decode(page)
 
-    assert.deepStrictEqual(
-      prices,
-      Result.succeed([
-        {
-          cacheReadNanousd: 100,
-          cacheWriteNanousd: 2_500,
-          inputNanousd: 2_000,
-          model: 'claude-sonnet-5-5',
-          outputNanousd: 10_000,
-        },
-        {
-          cacheReadNanousd: 10,
-          cacheWriteNanousd: 125,
-          inputNanousd: 100,
-          model: 'claude-haiku-5-5',
-          outputNanousd: 500,
-        },
-      ]),
-    )
-  })
+        assert.deepStrictEqual(prices, [
+          {
+            cacheReadNanousd: 100,
+            cacheWriteNanousd: 2_500,
+            inputNanousd: 2_000,
+            model: 'claude-sonnet-5-5',
+            outputNanousd: 10_000,
+          },
+          {
+            cacheReadNanousd: 10,
+            cacheWriteNanousd: 125,
+            inputNanousd: 100,
+            model: 'claude-haiku-5-5',
+            outputNanousd: 500,
+          },
+        ])
+      }),
+  )
 
-  it('reads a price of cents exactly', () => {
-    const cents = Str.replace(page, sonnetRow, '| Claude Sonnet 5.5 | $2.01 / MTok |')
+  it.effect('reads a price of cents exactly', () =>
+    Effect.gen(function* () {
+      const cents = Str.replace(page, sonnetRow, '| Claude Sonnet 5.5 | $2.01 / MTok |')
 
-    const prices = LlmPricePage.decode(cents)
+      const [first] = yield* LlmPricePage.decode(cents)
 
-    assert.deepStrictEqual(
-      Result.map(prices, ([first]) => first?.inputNanousd),
-      Result.succeed(2_010),
-    )
-  })
+      assert.strictEqual(first?.inputNanousd, 2_010)
+    }),
+  )
 
-  it.each([
+  it.effect.each([
     {
       markdown: Str.replace(page, sonnetRow, '| Claude Sonnet 5.5 | $2 / token |'),
       name: 'a price per token',
@@ -121,11 +121,13 @@ describe('LlmPricePage.decode', () => {
       refusal:
         'no row of claude-sonnet-5-5 in the first table under "## Model pricing" of the pricing page',
     },
-  ])('refuses the page naming what it cannot read: $name', ({ markdown, refusal }) => {
-    const prices = LlmPricePage.decode(markdown)
+  ])('dies on the page naming what it cannot read: $name', ({ markdown, refusal }) =>
+    Effect.gen(function* () {
+      const exit = yield* LlmPricePage.decode(markdown).pipe(Effect.exit)
 
-    assert.deepStrictEqual(prices, Result.fail(refusal))
-  })
+      assert.deepStrictEqual(Exit.findDefect(exit), Result.succeed(refusal))
+    }),
+  )
 })
 
 describe('LlmPricePageClient', () => {
@@ -136,7 +138,7 @@ describe('LlmPricePageClient', () => {
 
         const prices = yield* client.read
 
-        assert.deepStrictEqual(Result.succeed(prices), LlmPricePage.decode(page))
+        assert.deepStrictEqual(prices, yield* LlmPricePage.decode(page))
       }).pipe(Effect.provide(layerLlmPricePageClientTest(page))),
     )
 

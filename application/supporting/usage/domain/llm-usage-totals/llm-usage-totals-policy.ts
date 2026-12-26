@@ -1,4 +1,4 @@
-import { Result } from 'effect'
+import { Effect } from 'effect'
 
 import {
   type LlmUsageBudget,
@@ -27,10 +27,10 @@ export class LlmUsageTotalsPolicy {
       readonly limit: LlmUsageLimit
       readonly period: Pick<LlmUsagePeriod, 'endsAt'>
     },
-  ): Result.Result<void, LlmUsageLimitReachedError> =>
+  ): Effect.Effect<void, LlmUsageLimitReachedError> =>
     totals.costNanousd >= limit
-      ? Result.fail(new LlmUsageLimitReachedError({ renewsAt: period.endsAt }))
-      : Result.void
+      ? Effect.fail(new LlmUsageLimitReachedError({ renewsAt: period.endsAt }))
+      : Effect.void
 
   /**
    * A new call takes every user's spend below `budget`; one at it or past it is
@@ -45,8 +45,8 @@ export class LlmUsageTotalsPolicy {
       readonly budget: LlmUsageBudget
       readonly term: Pick<LlmUsageGlobalBudgetTerm, 'endsAt'>
     },
-  ): Result.Result<void, LlmUsageGlobalBudgetReachedError> =>
+  ): Effect.Effect<void, LlmUsageGlobalBudgetReachedError> =>
     totals.costNanousd >= budget
-      ? Result.fail(new LlmUsageGlobalBudgetReachedError({ renewsAt: term.endsAt }))
-      : Result.void
+      ? Effect.fail(new LlmUsageGlobalBudgetReachedError({ renewsAt: term.endsAt }))
+      : Effect.void
 }

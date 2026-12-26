@@ -124,7 +124,7 @@ export class WorktreeService extends Context.Service<
         WorktreeState.buildGitDirs(printed),
         () => `git printed no common dir of ${tree}`,
       ).pipe(Effect.orDie)
-      yield* Effect.fromResult(WorktreePolicy.ensureLinked(tree, dirs))
+      yield* WorktreePolicy.ensureLinked(tree, dirs)
       return path.dirname(dirs.commonDir)
     })
 
@@ -193,7 +193,7 @@ export class WorktreeService extends Context.Service<
 
     const setUp = Effect.fn('WorktreeService.setUp')(function* ({ app, name, keep }: SetUpOptions) {
       const stage = WorktreeSetup.buildStage(app, { name })
-      yield* Effect.fromResult(WorktreePolicy.ensureStage(stage))
+      yield* WorktreePolicy.ensureStage(stage)
 
       const tree = yield* programs.read('git', ['rev-parse', '--show-toplevel'])
       const main = yield* getMain(tree)
@@ -276,12 +276,12 @@ export class WorktreeService extends Context.Service<
         () => new WorktreeNotFoundError({ dir: tree }),
       )
       const here = yield* programs.read('git', ['rev-parse', '--show-toplevel'])
-      yield* Effect.fromResult(WorktreePolicy.ensureOutside(tree, here))
-      yield* Effect.fromResult(WorktreePolicy.ensureUnlocked(worktree))
-      yield* Effect.fromResult(WorktreePolicy.ensureHoldsNone(tree, worktrees))
+      yield* WorktreePolicy.ensureOutside(tree, here)
+      yield* WorktreePolicy.ensureUnlocked(worktree)
+      yield* WorktreePolicy.ensureHoldsNone(tree, worktrees)
       // Said here, as a user's `status.showUntrackedFiles=no` hides the files git would delete.
       const status = yield* readGit(['status', '--porcelain', '--untracked-files=normal'], { tree })
-      yield* Effect.fromResult(WorktreePolicy.ensureClean(tree, { status }))
+      yield* WorktreePolicy.ensureClean(tree, { status })
 
       return worktree
     })

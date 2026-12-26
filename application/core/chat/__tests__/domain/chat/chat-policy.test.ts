@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Result } from 'effect'
+import { Effect } from 'effect'
 
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
@@ -16,25 +16,24 @@ import {
 } from '#testing/chat/chat.test-fixture'
 
 describe('ChatPolicy.ensureNoActiveRun', () => {
-  it.each<{ readonly name: string; readonly chat: Chat }>([
+  it.effect.each<{ readonly name: string; readonly chat: Chat }>([
     { chat, name: 'a chat no ask has reached' },
     { chat: withNewest(completedRun), name: 'a chat whose newest Run is completed' },
     { chat: withNewest(failedRun), name: 'a chat whose newest Run is failed' },
-  ])('passes $name, handing nothing back', ({ chat }) => {
-    assert.deepStrictEqual(ChatPolicy.ensureNoActiveRun(chat), Result.void)
-  })
+  ])('passes $name, handing nothing back', ({ chat }) =>
+    Effect.gen(function* () {
+      assert.isUndefined(yield* ChatPolicy.ensureNoActiveRun(chat))
+    }),
+  )
 
-  it.each([{ newest: queuedRun }, { newest: startedRun }])(
+  it.effect.each([{ newest: queuedRun }, { newest: startedRun }])(
     'refuses a chat whose newest Run is $newest.status with RunActiveError, naming that Run',
-    ({ newest }) => {
-      const refused = ChatPolicy.ensureNoActiveRun(withNewest(newest))
+    ({ newest }) =>
+      Effect.gen(function* () {
+        const error = yield* ChatPolicy.ensureNoActiveRun(withNewest(newest)).pipe(Effect.flip)
 
-      assertSchemaEquals(
-        RunActiveError,
-        Result.merge(refused),
-        new RunActiveError({ id: newest.id }),
-      )
-    },
+        assertSchemaEquals(RunActiveError, error, new RunActiveError({ id: newest.id }))
+      }),
   )
 })
 

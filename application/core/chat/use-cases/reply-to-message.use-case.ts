@@ -78,7 +78,7 @@ export class ReplyToMessageUseCase extends Context.Service<
       run: Run,
       work: (started: StartedRun) => Effect.Effect<A, E, R>,
     ) {
-      const next = yield* Effect.fromResult(RunPickup.startOrAbandonRun(run))
+      const next = yield* RunPickup.startOrAbandonRun(run)
       const started = yield* runs.update(next, { status: [run.status] })
       if (started.status === 'failed') return yield* new RunStartedError({ id: started.id })
 

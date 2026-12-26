@@ -46,9 +46,10 @@ paths:
     `Partial` or an intersection of object types wrapped in `Types.Simplify`;
   - **effect operations:** an effect per element of a list `Effect.forEach`, with
     `{ discard: true }` where its results are not read, never `Effect.all` over the list mapped
-    to effects; a refusal of the domain on a piped effect's result `Effect.flatMap` into
-    `Effect.fromResult` of the check, and a check of open data (an outside answer, a row count)
-    `Effect.filterOrFail` over a named predicate (`(page) => Arr.isReadonlyArrayNonEmpty(page.items)`);
+    to effects; a refusal of the domain on a piped effect's result `Effect.tap` into the check, or
+    `Effect.flatMap` where it answers a value, and a check of open data (an outside answer, a row
+    count) `Effect.filterOrFail` over a named predicate
+    (`(page) => Arr.isReadonlyArrayNonEmpty(page.items)`);
     an absence that fails `Effect.fromOption`;
     failures settled by tag `Effect.catchTag` or `catchTags`, kinds under one `reason`
     `Effect.catchReason` or `catchReasons`; a `Cause` read by its predicates and finders, never
@@ -104,11 +105,16 @@ paths:
 ### pure-code-returns-plain-values
 - **Subject:** a computation that reads no service and performs no effect (a builder, a mapper, a
   business rule over values, a check that refuses).
-- **Requirement:** it returns its value, not an `Effect`; one that refuses returns a `Result`
-  of what it answers, if anything, and its failure, which a generator raises by
-  `yield* Effect.fromResult(…)`.
-- **Applicability:** code written with Effect 4. A function whose type another API fixes as
-  effectful (a service's shape, a framework's handler) stays effectful, whatever its body.
+- **Requirement:** it returns its value, not an `Effect`; one that can refuse returns an effect
+  that only succeeds with what it answers, if anything, or fails with its refusal, or, where no
+  caller settles that refusal, dies of it; its caller yields it as it is
+  (`yield* Effect.fromResult(OrderPolicy.ensureOpen(order))` →
+  `yield* OrderPolicy.ensureOpen(order)`). It returns a `Result` only where its caller reads
+  success and failure both as data in one flow (a list parted into the orders kept and refused).
+- **Applicability:** code written with Effect 4. A function whose type another API fixes
+  (effectful: a service's shape, a framework's handler; a `Result`: the callback of
+  `Arr.filterMap` or `Arr.partition`) keeps that type, whatever its body.
 - **Purpose:** an effect around a value that cannot fail makes every caller yield for nothing and
-  hides that the code is pure; a check as a `Result` is tested as a value.
+  hides that the code is pure; a refusal in the error channel shows in its caller's type, and the
+  Effect language service refuses a check left as a statement, where a dropped `Result` compiles.
 - **Tier:** form

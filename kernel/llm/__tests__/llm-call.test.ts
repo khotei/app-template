@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Clock, Duration, Effect, Fiber, Ref, Result } from 'effect'
+import { Array as Arr, Clock, Duration, Effect, Fiber, Ref } from 'effect'
 import { AiError, type Response } from 'effect/ai'
 import { TestClock } from 'effect/testing'
 
@@ -140,16 +140,20 @@ describe('LlmCall.failAsLlmError', () => {
 })
 
 describe('LlmCall.ensureFinished', () => {
-  it('an answer the language model finished passes, handing nothing back', () => {
-    assert.deepStrictEqual(LlmCall.ensureFinished({ finishReason: 'stop' }), Result.void)
-  })
+  it.effect('an answer the language model finished passes, handing nothing back', () =>
+    Effect.gen(function* () {
+      assert.isUndefined(yield* LlmCall.ensureFinished({ finishReason: 'stop' }))
+    }),
+  )
 
-  it('an unfinished answer is refused with an LlmError naming its finish reason', () => {
-    const error = Result.merge(LlmCall.ensureFinished({ finishReason: 'length' }))
+  it.effect('an unfinished answer is refused with an LlmError naming its finish reason', () =>
+    Effect.gen(function* () {
+      const error = yield* LlmCall.ensureFinished({ finishReason: 'length' }).pipe(Effect.flip)
 
-    assert.instanceOf(error, LlmError)
-    assert.strictEqual(error.message, 'the model stopped with finish reason length')
-  })
+      assert.instanceOf(error, LlmError)
+      assert.strictEqual(error.message, 'the model stopped with finish reason length')
+    }),
+  )
 })
 
 describe('LlmCall.ask', () => {

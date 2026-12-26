@@ -85,7 +85,7 @@ export class StageService extends Context.Service<
       .pipe(Effect.catchReason('PlatformError', 'NotFound', () => Effect.void))
 
     const start = Effect.fn('StageService.start')(function* (stage: string, mode: AppMode) {
-      yield* Effect.fromResult(StagePolicy.ensureKind(stage, 'dev'))
+      yield* StagePolicy.ensureKind(stage, 'dev')
       yield* { dev: Effect.void, local: Effect.void, stack: removeAppEnv }[mode]
       const commands = yield* StageCommand.buildStart(stage, mode)
       yield* runAll(commands)
@@ -95,18 +95,18 @@ export class StageService extends Context.Service<
       stage: string,
       { yes }: { readonly yes: boolean },
     ) {
-      yield* Effect.fromResult(StagePolicy.ensureKind(stage, 'deploy'))
+      yield* StagePolicy.ensureKind(stage, 'deploy')
       yield* runAll(StageCommand.buildDeploy(stage, { yes }))
     })
 
     const reset = Effect.fn('StageService.reset')(function* (stage: string) {
-      yield* Effect.fromResult(StagePolicy.ensureKind(stage, 'dev'))
+      yield* StagePolicy.ensureKind(stage, 'dev')
       yield* runAll(StageCommand.buildReset(stage))
       yield* removeAppEnv
     })
 
     const testE2e = Effect.fn('StageService.testE2e')(function* (stage: string) {
-      yield* Effect.fromResult(StagePolicy.ensureKind(stage, 'dev'))
+      yield* StagePolicy.ensureKind(stage, 'dev')
       yield* runAll(StageCommand.buildRepairE2e(stage))
       const env = yield* ConfigFields.encode(StageE2eEnv)({ STAGE: Option.some(stage) })
       yield* programs.run('bun', ['--bun', 'vitest', 'run', '--project', 'e2e'], { env })

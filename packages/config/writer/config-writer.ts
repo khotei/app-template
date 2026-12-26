@@ -12,7 +12,6 @@ import {
   Random,
   Record as Rec,
   Redacted,
-  Result,
   UndefinedOr,
 } from 'effect'
 
@@ -35,10 +34,10 @@ const unwritableValue = /^$|[$"\\\r]/
 type ConfigEntry = readonly [key: string, value: ConfigEntries[string]]
 
 /**
- * The line of one setting; a value the readers would read back changed is refused by a text that
+ * The line of one setting; dies on a value the readers would read back changed, by a text that
  * names its key alone.
  */
-const toDotEnvLine = ([key, value]: ConfigEntry): Result.Result<string, string> => {
+const toDotEnvLine = ([key, value]: ConfigEntry): Effect.Effect<string> => {
   const text = Match.value(value).pipe(
     Match.when(
       (candidate: unknown) => Predicate.isString(candidate),
@@ -51,14 +50,14 @@ const toDotEnvLine = ([key, value]: ConfigEntry): Result.Result<string, string> 
     Match.exhaustive,
   )
   if (unwritableValue.test(text))
-    return Result.fail(
+    return Effect.die(
       `${key}: a value that is empty or holds $, ", \\ or a carriage return reads back changed`,
     )
-  return Result.succeed(bareValue.test(text) ? `${key}=${text}` : `${key}="${text}"`)
+  return Effect.succeed(bareValue.test(text) ? `${key}=${text}` : `${key}="${text}"`)
 }
 
 const toDotEnvLines = (entries: ReadonlyArray<ConfigEntry>) =>
-  Result.all(Arr.map(entries, (entry) => toDotEnvLine(entry)))
+  Effect.forEach(entries, (entry) => toDotEnvLine(entry), { concurrency: 1 })
 
 const byKey = Order.mapInput(Order.String, ([key]: ConfigEntry) => key)
 
@@ -89,7 +88,7 @@ export class ConfigWriter extends Context.Service<
 
     const write = Effect.fn('ConfigWriter.write')(function* (entries: ConfigEntries) {
       const sorted = pipe(entries, Rec.toEntries, Arr.sort(byKey))
-      const lines = yield* Effect.fromResult(toDotEnvLines(sorted)).pipe(Effect.orDie)
+      const lines = yield* toDotEnvLines(sorted)
       const headerLines = UndefinedOr.match(header, {
         onDefined: (comment) => [`# ${comment}`],
         onUndefined: () => [],
@@ -122,5 +121,5 @@ export class ConfigWriter extends Context.Service<
    * before its write refuses a value before them.
    */
   static readonly ensureWritable = (entries: ConfigEntries): Effect.Effect<void> =>
-    Effect.fromResult(toDotEnvLines(Rec.toEntries(entries))).pipe(Effect.asVoid, Effect.orDie)
+    Effect.asVoid(toDotEnvLines(Rec.toEntries(entries)))
 }

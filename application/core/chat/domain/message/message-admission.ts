@@ -1,4 +1,4 @@
-import { Result } from 'effect'
+import { Effect } from 'effect'
 
 import { ChatPolicy } from '#chat/domain/chat/chat-policy'
 import type { Chat } from '#chat/domain/chat/chat.model'
@@ -22,9 +22,9 @@ export class MessageAdmission {
   static readonly createUserMessage = (
     chat: Pick<Chat, 'id' | 'run' | 'userId'>,
     { generated, text }: UserMessageParts,
-  ): Result.Result<UserMessage<QueuedRun>, RunActiveError> =>
+  ): Effect.Effect<UserMessage<QueuedRun>, RunActiveError> =>
     ChatPolicy.ensureNoActiveRun(chat).pipe(
-      Result.map(() => {
+      Effect.map(() => {
         const { createdAt, id } = generated.message
         const queued = RunFactory.createFirstRun(
           { chatId: chat.id, id, userId: chat.userId },
