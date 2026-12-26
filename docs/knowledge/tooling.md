@@ -672,6 +672,24 @@ version.
   fields no longer stands for the class: build it with `new`. A parameter typed as a `Pick` of the
   class still takes the other one. Its default is `suggestion`. It never reads a `Model.Class`, and
   `brandedSchemaClasses` leaves out the tagged classes and errors, which their `_tag` tells apart.
+- **Thirteen names hold forms the Effect rules ask for, tests included,** from `allOfMapToForEach`
+  to `onExitFailureToOnError` in the map, each message naming the call to write instead:
+  `Effect.forEach` for an `Effect.all` over `ids.map(…)` or a loop that only pushes what it yields;
+  `Struct.keys` or the `Record` module for `Object.keys`, `values`, `entries`, `fromEntries` and
+  `hasOwn`; `Effect.fromOption` and `fromResult` for a match that only succeeds or fails;
+  `catchTag`, `catchTags` or `catchReason` for a catch that picks tags by hand; `Effect.tapError`
+  for a catch that fails again with the error it got; `Effect.onError` for an `onExit` that acts on
+  a failure alone; no `Effect.Do`, and a failure yielded without `Effect.fail`
+  ([effect-module-for-the-shape](../../.claude/rules/effect/modules.md#effect-module-for-the-shape),
+  [effect-generator-form](../../.claude/rules/effect/functions.md#effect-generator-form),
+  [log-recover-annotate-apart](../../.claude/rules/effect/errors.md#log-recover-annotate-apart),
+  [effect-write-to-its-follow-up-uninterruptible](../../.claude/rules/effect/errors.md#effect-write-to-its-follow-up-uninterruptible)).
+  Three are `off` by default, the rest `suggestion`. The message on `Object.keys` names
+  `Record.keys`; the rule and the tree write `Struct.keys`. `Effect.tapError` and `Effect.onError`
+  are asked for in any flow, one that logs nothing or writes nothing among them. They see less than
+  the rules ask, and review holds what passes, among others: an `Effect.all` over
+  `Arr.map(ids, …)`, a loop that names what it yields before it pushes it, an `Effect.catchTag` that
+  logs and fails again, an `Effect.onExit` over `Exit.match`, and `Object.assign`.
 - **`noImplicitReturns` is on:** a function that returns a value on one path and ends on another
   with none is refused (TS7030), a generator's body too. A bare `return` that leaves early passes; a
   step whose value nobody reads is a line of its own before it.

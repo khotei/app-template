@@ -38,9 +38,10 @@
     // round, sums). missingConcurrencyOption, unnecessaryEffectGen and lazyEffect hold one form
     // each, tests included (docs/knowledge/tooling.md › TypeScript). yieldInCallArgument is off in
     // tests, whose assertions read a step inside. brandedSchemaClasses holds schemaClassMissingBrand
-    // to Schema.Class: a tagged class or error is told apart by its _tag. The last override
-    // holds the ban on ambient time, ids, fetch and the environment of application/CLAUDE.md and,
-    // for the API contract, apps/CLAUDE.md.
+    // to Schema.Class: a tagged class or error is told apart by its _tag. From
+    // allOfMapToForEach to onExitFailureToOnError each holds a form the Effect rules ask for. The
+    // last override holds the ban on ambient time, ids, fetch and the environment of
+    // application/CLAUDE.md and, for the API contract, apps/CLAUDE.md.
     "plugins": [
       {
         "name": "@effect/language-service",
@@ -69,7 +70,20 @@
           "lazyEffect": "error",
           "yieldInCallArgument": "error",
           "schemaNumber": "error",
-          "schemaClassMissingBrand": "error"
+          "schemaClassMissingBrand": "error",
+          "allOfMapToForEach": "error",
+          "forLoopPushToForEach": "error",
+          "preferEffectRecord": "error",
+          "optionMatchToFromOption": "error",
+          "resultMatchToFromResult": "error",
+          "catchIfTagToCatchTag": "error",
+          "catchAllTagDispatchToCatchTag": "error",
+          "multipleCatchTag": "error",
+          "catchTagToCatchReason": "error",
+          "effectDoNotation": "error",
+          "unnecessaryFailYieldableError": "error",
+          "catchRefailToTapError": "error",
+          "onExitFailureToOnError": "error"
         },
         "brandedSchemaClasses": ["Class"],
         "includeSuggestionsInTsc": false,
