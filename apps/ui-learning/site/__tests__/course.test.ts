@@ -2,6 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Option, Schema, String as Str } from 'effect'
 
 import { Course, course, Lesson } from '#ui-learning/site/course'
+import { effectTag } from '#ui-learning/site/references'
 
 const app = `${import.meta.dirname}/../..`
 const repo = `${app}/../..`
@@ -45,6 +46,12 @@ describe('course', () => {
     const { exitCode } = await Bun.$`test -e ${repo}/repos/effect/${path}`.nothrow().quiet()
 
     assert.strictEqual(exitCode, 0)
+  })
+
+  it('links the release that the project pins', async () => {
+    const root = await Bun.file(`${repo}/package.json`).text()
+
+    assert.include(root, `"effect": "${Str.replace('effect@', '')(effectTag)}"`)
   })
 })
 
