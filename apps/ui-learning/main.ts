@@ -18,12 +18,14 @@ import { ShareForm } from '#ui-learning/l14-form/share-form'
 import { AutosavedDraft } from '#ui-learning/l15-subscription/autosaved-draft'
 import { Inbox, MessageFeedLayer } from '#ui-learning/l16-atoms/inbox'
 import { LessonTable } from '#ui-learning/lesson-table.util'
+import type { PageFolder } from '#ui-learning/site/course'
 
 const root = document.getElementById('root')
 if (root === null) throw new Error('#root is missing from index.html')
 
 /*
- * Each lesson at `/<folder>`, the last one at `/` too.
+ * Each lesson at `/<folder>`, the last one at `/` too. `site/course.ts` lists them: one that stands
+ * only there, or only here, does not compile.
  *
  * ⚛️ `createRoot(root).render(…)`.
  * 🔬 A mount is a Layer: the lesson is on the page while the Layer is up, and `launch` keeps it up:
@@ -48,7 +50,7 @@ const lessons = {
   'l14-form': BrowserHost.mount(ShareForm, {}, root),
   'l15-subscription': BrowserHost.mount(AutosavedDraft, {}, root),
   'l16-atoms': BrowserHost.mount(Inbox, {}, root).pipe(Layer.provide(MessageFeedLayer)),
-}
+} satisfies Record<PageFolder, unknown>
 
 const lesson = LessonTable.pick(lessons, location.pathname)
 if (Option.isNone(lesson)) throw new Error(`No lesson at ${location.pathname}`)
