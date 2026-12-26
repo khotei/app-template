@@ -17,9 +17,10 @@ if (root === null || state === null)
  * the Network tab.
  *
  * ⚛️ `hydrateRoot(root, <ServedChat />)`. The route is no prop to send along: `Router.props` reads
- *    it from the URL on both sides.
- * 🔬 `ui/internal/hydrateRun.ts › Hydration`. In the devtools, under *Everything*, there is one
- *    `FetchStarted`, for `SearchChats`.
+ *    it from the URL on both sides, and here `BrowserRouter` is what reads the address bar.
+ * 🔬 `ui/internal/hydrateRun.ts › serves`: a component is adopted where the state holds its path.
+ *    The list's path stands in `~deferred` alone, so the browser builds it: in the devtools, under
+ *    *Everything*, there is one `FetchStarted`, for `SearchChats`.
  * ⚠️ `BrowserHost.mount`, as the other lessons' `main.ts` has it, adopts nothing: it draws a second
  *    page below the server's, and asks for the chat again. The compiler takes either.
  */

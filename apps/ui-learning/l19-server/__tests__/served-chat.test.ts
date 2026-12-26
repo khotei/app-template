@@ -43,7 +43,11 @@ describe('ServedChat', () => {
         [SearchChats.key],
       )
       yield* TestClock.adjust('400 millis')
-      assert.strictEqual(page.container.querySelector('ul')?.textContent, 'ModelsCommandsLayers')
+      const items = Arr.fromIterable(page.container.querySelectorAll('ul li'))
+      assert.deepStrictEqual(
+        Arr.map(items, (item) => item.textContent),
+        ['Models', 'Commands', 'Layers'],
+      )
     }).pipe(Effect.provide(BothSidesTest)),
   )
 

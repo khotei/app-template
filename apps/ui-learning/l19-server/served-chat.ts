@@ -32,7 +32,8 @@ import { Api } from '#ui-learning/api/chat.http'
  *
  * A save of this file reloads the page, and an open reply stays open. The page is then built anew
  * from the Model it kept: it adopts nothing, and asks for the chat too. The browser's own reload
- * shows the server's answer again. After a start Vite may reload the page once in the same way.
+ * shows the server's answer again. The first time it starts, Vite may reload the page once in the
+ * same way.
  */
 
 /*
@@ -41,6 +42,8 @@ import { Api } from '#ui-learning/api/chat.http'
  *
  * ⚛️ `app/page.tsx`, and an `await fetch(…)` that has to stand in a server component. A query here
  *    does not say where it runs. It asks for `ApiClient`, and each side gives it one of its own.
+ *    Unlike a server component, this file goes to the browser too: what only the server may hold
+ *    stands in the Layer that the server gives, in STEP 4.
  * ⚡ React Query reads a stale answer again as the page hydrates, so it wants a `staleTime` above
  *    zero there. Here the browser does not, whatever the `staleTime`.
  */
@@ -104,7 +107,9 @@ export const ServedChatMessage = UiSchema.TaggedEnum({ ClickedReply: {} })
  * ⚠️ The state is in the page's source, for anyone to read: an answer goes whole, with the reply
  *    that nobody has opened yet. A secret has no place in a query.
  * ⚠️ A failure is an answer too. Where the server could not read the chat, its HTML says "This chat
- *    could not be read.", and the browser does not ask again as it adopts the page.
+ *    could not be read.", and the browser does not ask again as it adopts the page. The server
+ *    answers 200 and logs nothing. `status`, an option of `layerHttp` in STEP 4, can say another,
+ *    but the `rendered.failures` that it is given lists what threw, not a query's typed failure.
  * ⚠️ Before the browser's code runs the button is only drawn, and a click on it is lost. To see it,
  *    tick "Disable cache" and pick "Fast 4G" in the Network tab, reload, and click while the page
  *    says "Loading the chats…". That takes some 20 seconds here, as Vite sends the code unbundled.
