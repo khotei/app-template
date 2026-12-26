@@ -1,4 +1,5 @@
 import { Effect, Layer, Option } from 'effect'
+import { Router } from 'effect/ui'
 import { BrowserHost } from 'effect/ui/html'
 
 import { AskBox } from '#ui-learning/l01-loop/ask-box'
@@ -17,13 +18,16 @@ import { ChatAsks } from '#ui-learning/l13-write/chat-asks'
 import { ShareForm } from '#ui-learning/l14-form/share-form'
 import { AutosavedDraft } from '#ui-learning/l15-subscription/autosaved-draft'
 import { Inbox, MessageFeedLayer } from '#ui-learning/l16-atoms/inbox'
+import { ChatApp, type chatAppFolder, ChatRouterLayer } from '#ui-learning/l17-routes/chat-app'
+import { ChatRoute } from '#ui-learning/l17-routes/chat-route'
 import { LessonTable } from '#ui-learning/lesson-table.util'
 
 const root = document.getElementById('root')
 if (root === null) throw new Error('#root is missing from index.html')
 
 /*
- * Each lesson at `/<folder>`, the last one at `/` too.
+ * Each lesson at `/<folder>`. `/` turns into the last one's address.
+ * `satisfies` refuses another folder for the seventeenth lesson than its Router reads.
  *
  * ⚛️ `createRoot(root).render(…)`.
  * 🔬 A mount is a Layer: the lesson is on the page while the Layer is up, and `launch` keeps it up:
@@ -48,9 +52,17 @@ const lessons = {
   'l14-form': BrowserHost.mount(ShareForm, {}, root),
   'l15-subscription': BrowserHost.mount(AutosavedDraft, {}, root),
   'l16-atoms': BrowserHost.mount(Inbox, {}, root).pipe(Layer.provide(MessageFeedLayer)),
-}
+  'l17-routes': BrowserHost.mount(ChatApp, Router.props(ChatRoute), root).pipe(
+    Layer.provide(ChatRouterLayer),
+  ),
+} satisfies Readonly<Record<string, unknown>> & Readonly<Record<typeof chatAppFolder, unknown>>
 
-const lesson = LessonTable.pick(lessons, location.pathname)
-if (Option.isNone(lesson)) throw new Error(`No lesson at ${location.pathname}`)
+// A lesson may read its own URL. Only `/` is rewritten: a write drops the search and the history's
+// state, by which a lesson's Router restores its page.
+const path = LessonTable.toLessonPath(lessons, location.pathname)
+if (path !== location.pathname) history.replaceState(null, '', path)
+
+const lesson = LessonTable.pick(lessons, path)
+if (Option.isNone(lesson)) throw new Error(`No lesson at ${path}`)
 
 lesson.value.pipe(Layer.launch, Effect.runFork)

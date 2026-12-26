@@ -17,6 +17,8 @@
 @import './l14-form/share-form.css';
 @import './l15-subscription/autosaved-draft.css';
 @import './l16-atoms/inbox.css';
+@import './l17-routes/chat-app.css';
+@import './l17-routes/chat-page.css';
 
 /* What the pieces share, from the fourth lesson on. */
 :root {
