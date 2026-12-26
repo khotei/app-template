@@ -1105,9 +1105,6 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
   `scripts/worktree/worktree.service.ts`, `scripts/main.ts` — Worth exploring
 - Whether a record `Output` keeps a `Redacted` value encrypted in state; claimed, not run —
   `runtime/common/app-env.ts` — open
-- `.env.example` copies key names in another language and no test compares them; it also lists
-  settings no declaration holds (`USER_SPEND_LIMIT_*`, `LOG_LEVEL`), so a comparison waits for
-  every setting to be declared — `.env.example` — open
 - `MessageQueue.layerClientFromConfig`'s success path has no case: only its failing config is
   tested — `packages/aws/queue/__tests__/message-queue.test.ts` — open
 - L6: a `paths:` filter that is `/` alone gets an empty glob and passes `unmatched-filter`,

@@ -24,7 +24,10 @@ typeAware = true
   "error",
   { allowConstantLoopConditions = "only-allowed-literals" },
 ]
-"@typescript-eslint/prefer-nullish-coalescing" = "error"
+"@typescript-eslint/prefer-nullish-coalescing" = [
+  "error",
+  { ignorePrimitives = { boolean = true } },
+]
 # The tree's async functions that await nothing are test stubs of fetch, and Effect code writes no async.
 "@typescript-eslint/require-await" = "off"
 "@typescript-eslint/sort-type-constituents" = ["error", { caseSensitive = true }]
