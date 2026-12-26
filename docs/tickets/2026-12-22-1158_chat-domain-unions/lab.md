@@ -380,7 +380,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: 2026-12-26, the owner present (parts 397 to 499). The lab's branch
+Resume: 2026-12-26, the owner present (parts 397 to 500). The lab's branch
 `refactor/chat-domain-unions` holds every step built so far, L17 the last (#187); draft
 PR #173 into `main`, not to be merged until he says so (its checks after #187: 9 success,
 1 skipped); the worktree `chat-domain-unions-base` still holds `L8.11`'s tree. The lab's
@@ -15625,7 +15625,9 @@ Seconds, three runs each, before and after in turn, load 12 to 18, caches warm:
   `infra/data/` alone, an entry and never a file behind it, the contract taking a
   module's model entry) are not about the order of the rings and stand until he
   says otherwise; the session names them to him. It ends the `Later` line of L23's
-  review on that zone.
+  review on that zone. Part 500 confirms the reading: "runtime,scripts apps
+  application kernel packages … We have some restictions in the middle or between,
+  but in general high can import low".
 
 ## Later
 

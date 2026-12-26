@@ -5014,3 +5014,10 @@ the one it lets pass (another `.layer.ts` at the app's root):
 >
 > apps -> application -> kernel ...
 > Like any top could import low
+
+## Part 500 — the owner: the order of the rings, and that some limits stand between them (verbatim)
+
+Sent on 2026-12-26 at about 10:41 (the machine's clock), right after part 499:
+
+> runtime,scripts apps application kernel packages
+> maybe forgot something. We have some restictions in the middle or between, but in general high can import low
