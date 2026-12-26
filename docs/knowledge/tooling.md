@@ -629,9 +629,15 @@ version.
   a sum, a range check) fails `tsc -b` (TS377230), and the message names the call to write
   instead. Its default is `off`.
 - **The base `diagnosticSeverity` map refuses code that steps around Effect inside Effect code,**
-  tests included: a global timer, `console` or `Math.random()`, a `try`/`catch`, an
-  `Effect.run*`, a sync decode or a `Promise.all` inside an Effect, a channel narrowed by a cast,
-  among others, each an `effect(<name>)` error of `tsc -b`; the same calls in plain code pass.
+  tests included: a `try`/`catch`, an `Effect.run*`, a sync decode, a `Promise.all` or a
+  `new AbortController()` inside an Effect, a channel narrowed by a cast, among others, each an
+  `effect(<name>)` error of `tsc -b`; the same calls in plain code pass. Refused in plain code too:
+  `setTimeout`, `setInterval`, `console`, `Math.random()`, `new Promise(…)`, a class that extends
+  `Error` itself, and an error class with a field called `name`, which its logs print in place of
+  the error's own. The message on `new Promise(…)` names `Effect.async`, which this version calls
+  `Effect.callback`. Review holds what passes, among others: a `new AbortController()` in an
+  `Effect.callback` or an `Effect.sync`, `setImmediate`, `queueMicrotask`, `Bun.sleep`,
+  `Promise.withResolvers()` and a class that extends `TypeError`.
   `strictBooleanExpressions` holds in all code, Effect or not, in every workspace: a condition
   (an `if`, a `while`, a `!`, a ternary's test, each side of `&&` inside one) takes a boolean, so
   `s ? 1 : 0` over a string fails (TS377029) and is written as a comparison, as the tree writes

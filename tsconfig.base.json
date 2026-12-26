@@ -39,8 +39,9 @@
     // each, tests included (docs/knowledge/tooling.md › TypeScript). yieldInCallArgument is off in
     // tests, whose assertions read a step inside. brandedSchemaClasses holds schemaClassMissingBrand
     // to Schema.Class: a tagged class or error is told apart by its _tag. From
-    // allOfMapToForEach to onExitFailureToOnError each holds a form the Effect rules ask for. The
-    // last override holds the ban on ambient time, ids, fetch and the environment of
+    // allOfMapToForEach to onExitFailureToOnError each holds a form the Effect rules ask for.
+    // globalTimers, globalConsole and globalRandom repeat in plain code what their InEffect twins
+    // hold. The last override holds the ban on ambient time, ids, fetch and the environment of
     // application/CLAUDE.md and, for the API contract, apps/CLAUDE.md.
     "plugins": [
       {
@@ -83,7 +84,14 @@
           "effectDoNotation": "error",
           "unnecessaryFailYieldableError": "error",
           "catchRefailToTapError": "error",
-          "onExitFailureToOnError": "error"
+          "onExitFailureToOnError": "error",
+          "abortControllerInEffect": "error",
+          "newPromise": "error",
+          "extendsNativeError": "error",
+          "globalTimers": "error",
+          "globalConsole": "error",
+          "globalRandom": "error",
+          "errorPayloadShadowsName": "error"
         },
         "brandedSchemaClasses": ["Class"],
         "includeSuggestionsInTsc": false,
