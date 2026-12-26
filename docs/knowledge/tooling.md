@@ -37,10 +37,9 @@ A comment that silences a lint rule or an Effect diagnostic says why after ` -- 
 trusts the types and so refuses a sound check wherever a value can be other than its type says, each
 kept by such a comment: a `let` that only a callback sets, a property read again after a call that
 may change it (`signal.aborted`), a browser API a page may lack, JSON cast to a type.
-`prefer-nullish-coalescing` lets a logical OR of booleans that may be absent pass, by its option
-`ignorePrimitives`, as in `message.failed || force` a `??` would change the answer: `false ?? true`
-is `false`. So `o.on || true`, always true, passes too, and so does an OR on a type that holds a
-boolean beside a number or a text, which silently replaces a stored 0 or an empty text.
+`prefer-nullish-coalescing` also refuses a logical OR of booleans that may be absent,
+`message.failed || force`, where `??` would change the answer, as `false ?? true` is `false`: it is
+written `message.failed === true || force`.
 `no-restricted-syntax` holds forms the rules ban and a case left out of the run by a `skip` or an
 `only`, an entry a form, and `no-restricted-properties` functions that another module's replace,
 each message saying what to write or why the form is refused. They read the text and resolve no
@@ -48,12 +47,9 @@ name, so a form reached another way passes: among others, overloads intersected 
 `JSON.stringify` put in a constant before the log call. An `overrides` entry replaces a rule's whole
 list for its files, the ban on relative paths with it, so each exception to them is a comment in the
 code.
-`.misc/lint/` keeps markdownlint's and ShellCheck's configs and the rule filter, for what serves
-the repo and not the template's code. `make doc-lint` hands `markdownlint-cli2` its config with
-`--config`, so an editor's markdownlint, which looks for a config by name, does not apply the
-repo's rules; `make sh-lint` hands ShellCheck its config with `--rcfile` for the same reason.
-It reads the `*.sh` outside `repos/` and `docs/tickets/`, and the git hooks of `.husky/`, each hook
-naming its shell by a `# shellcheck shell=sh` line, as Husky runs it by `sh` and it has no shebang.
+`.misc/lint/` keeps markdownlint's config and the rule filter, for what serves the repo and not the
+template's code. `make doc-lint` hands `markdownlint-cli2` its config with `--config`, so an
+editor's markdownlint, which looks for a config by name, does not apply the repo's rules.
 `make link-check` reads every Markdown file outside `repos/` and `.github/`, the folders' `CLAUDE.md`
 among them: each relative link names a file that exists and, outside `docs/tickets/`, its `#anchor`
 a heading of it. A ticket keeps its links as they were written, so its anchors are not checked.
@@ -137,7 +133,7 @@ Which suite runs where:
 | boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an adapter's suite in `application/<type>/<module>/__tests__/infra/adapters/` | the e2e run's floci; the assistant over a recording client |
 | tools | `kernel/<part>/__tests__/`, `packages/<package>/__tests__/` | memory only |
 | apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutesLayer`), served by `BunHttpServer.layerTest`, and the queue handlers (directly, `apps/queues/__tests__/<module>/`), over `Layer.mock` of the service each reads; no unit suite builds a service's `layer`, which the assembled suites do |
-| task layer | `scripts/__tests__/` | each command through `Command.runWith`, over a fake spawner that records each argv after the variables it sets and answers it as a case says, by a text or an exit code, one for every call or a script of them (`recordSpawner`), a file system that holds the tree's `.env` or a temporary folder of worktrees, and a terminal pressing a case's keys (`layerTerminalTest`) |
+| task layer | `scripts/__tests__/` | the commands of a stage and of a worktree, through `Command.runWith`, over a fake spawner that records each argv after the variables it sets and answers it as a case says, by a text or an exit code, one for every call or a script of them (`recordSpawner`), a file system that holds the tree's `.env` or a temporary folder of worktrees, and a terminal pressing a case's keys (`layerTerminalTest`) |
 | assembled | `apps/e2e/api/`: the journey, another user's refusal and the faults that cross a process, each a request to the api | both app layers in one runtime (`layerStandTest`) |
 
 - **The data layer's suites.** A repository's `.repository.e2e.ts` and a table's `.table.e2e.ts` sit
