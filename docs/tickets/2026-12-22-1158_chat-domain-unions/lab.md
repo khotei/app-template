@@ -381,8 +381,8 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L30 | Effect upgraded and vendored, on parts 507 and 508: the `effect` catalog from 4.2.1 to 4.2.2, the newest published (`bun pm view effect dist-tags`: `latest` 4.2.2), `repos/effect` pulled at it, and what the version changes read against the project's code; `@effect/tsgo` (0.77.1, newest 0.80.0) is read, not bumped · visible: `make check`, the vendored tree at the new tag | right | build | opened at `L30.1`; built as `L30.2` to `L30.4` with the pull of `repos/effect` in `.claude/worktrees/chat-domain-unions-L30-effect-upgrade` (a link to the tree of L29, reused; `chore/chat-domain-unions-L30`), the language service bumped to 0.80.0 with it; reviewed and merged (#208); its close is open |
 | L31 | TypeScript 7.1.2, on part 512: the pin from 7.0.2 to 7.1.2, which `@effect/tsgo` 0.80.0 supports; each TS2883 mended by declaring the named package in the workspace that exports the value, as he chose; the errors that follow mended as the code's rules ask; each `WORKAROUND` that names `tsc` tried without its cause · visible: `make check`, `bunx effect-tsgo tsc --version` | right | build | opened at `L0.45`; built as `L31.2` in `.claude/worktrees/chat-domain-unions-L31-typescript` (a link to the tree of L29, reused; `chore/chat-domain-unions-L31`), reviewed (`L31.3`), five pieces of unneeded typing dropped (`L31.4`), merged (#212); its close is open |
 | L32 | `Spy` of `effect/testing` in place of the hand-written recorders, on part 512: the test doubles that keep their calls in a `Ref` take `Spy` where it makes them simpler, and the rule's line on a recorder's form follows · visible: `make check`, the lines of test support before and after | right | run | opened at `L0.45`; its Shape drawn and reviewed (`L32.1`): chat, its handlers in the apps, the helper `ranWith` and the rule, 90 lines less; built in `.claude/worktrees/chat-domain-unions-L32-spy` (a link to the tree of L29, reused; `test/chat-domain-unions-L32`); reviewed (`L32.4`), merged on part 516 (#214, `8d0cada51e`); its close is open |
-| L33 | The other modules' doubles keep calls in spies, on part 516: usage, identity and user with `apps/api`, then `packages/aws`, `kernel/llm` and `scripts`; `recordSpawner` stays on its `Ref` · visible: `make check`, every `Ref.make` under `__tests__` state a double answers from | right | shape | drawn with L32's Shape and built green in the shaper's copy (32 lines less); built after L32 merges |
-| L35 | The four instruction lines of `Later`, on part 517: a `paths:` line of `.claude/rules/tests/backend.md`, the Applicability of `update-takes-the-record-just-read`, rails 6 and 7 of the lab's skill · visible: `make review-rules PATHS=application/core/chat/controllers/user-chat-controller.ts` lists `tests/backend.md`; `make docs` | hard | run | opened at `L35.1`; the diffs drafted by a `shaper` and reviewed (`research/later/rule-lines.md`); written after L33 leaves the tree |
+| L33 | The other modules' doubles keep calls in spies, on part 516: usage, identity and user with `apps/api`, then `packages/aws`, `kernel/llm` and `scripts`; `recordSpawner` stays on its `Ref` · visible: `make check`, every `Ref.make` under `__tests__` state a double answers from | right | built | drawn with L32's Shape; built as `L33.2` and `L33.3` in `.claude/worktrees/chat-domain-unions-L33-spy-rest` (a link to the tree of L29, reused; `test/chat-domain-unions-L33`), reviewed (`L33.4`), merged (#218, `e2087fb23f`); its close is open |
+| L35 | The four instruction lines of `Later`, on part 517: a `paths:` line of `.claude/rules/tests/backend.md`, the Applicability of `update-takes-the-record-just-read`, rails 6 and 7 of the lab's skill · visible: `make review-rules PATHS=application/core/chat/controllers/user-chat-controller.ts` lists `tests/backend.md`; `make docs` | hard | built | opened at `L35.1`; the diffs drafted by a `shaper` and reviewed (`research/later/rule-lines.md`); written as approved (`L35.2`, `docs/chat-domain-unions-L35` in the tree of L29), merged (#219, `796dc60d0e`); its close is open |
 | L34 | The triage's small fixes, on part 515: one case of the queue poller, three doc corrections, five items moved to the roadmap · visible: `make check`, the case failing with the release removed | hard | built | opened at `L0.49`; built as `L34.2` to `L34.6` in `.claude/worktrees/chat-domain-unions-L34-later-small` (a link to the tree of L29, reused; `chore/chat-domain-unions-L34`), reviewed (`L34.7`), merged (#216, `abb1430b98`); its close is open |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
@@ -13094,6 +13094,19 @@ Each state, and both of L33's, gave typecheck, lint and Markdown lint exit 0 and
   `left`, `builds`, `recordSpawner` and the cookie jar of `apps/rest-api` stay on a
   `Ref`, each state a double answers from. 18 files, +202 −234. The step crosses
   modules (rail 5), on the owner's word as read.
+- [N:ai] Built and reviewed by one workflow (an `implementer` at `opus medium`, an
+  Intent and Rules reviewer at `opus medium`, a Hunt reviewer at `opus high`; 599,982
+  tokens; whole in `research/l33/build-review.md`). `L33.2` and `L33.3` are the
+  shaper's diff, applied whole, with `discard: true` added twice and the case L34
+  gave the queue poller turned to spies; `make check` exit 0 on each (505 unit
+  cases, 144 e2e). The Hunt: the same 505 case names on the base and the head, 63
+  mutations of production code failing the same cases on both, no flake in ten
+  repeats. The other reviewer: one finding of form (two one-line recorders that
+  answered a bare spy) and four notes; `L33.4 (REVIEW)`, the main session's, writes
+  those spies in their cases, turns the last array of chat's reply test into a spy
+  (missed by L32), rewords the glossary's Fake entry and corrects three roadmap
+  anchors; `make check` exit 0. In numbers: 19 `.ts` files, +206 −257. PR #218
+  merged after its checks (`e2087fb23f`). The step's close is open.
 
 ## L34 — The triage's small fixes
 
@@ -13126,6 +13139,11 @@ Each state, and both of L33's, gave typecheck, lint and Markdown lint exit 0 and
   checked against the files: all four stand. The review moved the PR's checks from
   `branches.md` to rail 7 and made three wordings read one way. Not run: an agent
   with and without any of the lines; the example of the second is not compiled.
+- [N:ai] Written as approved in `L35.2`, the main session's: before the edit
+  `make review-rules PATHS=application/core/chat/controllers/user-chat-controller.ts`
+  lists no `tests/backend.md`, after it does; `backend.md` holds 60 lines,
+  `repositories.md` 119 of 120; `make check` exit 0 (505 unit cases, 144 e2e). PR
+  #219 merged after its checks (`796dc60d0e`). The step's close is open.
 
 ## Knowledge
 
@@ -16440,3 +16458,9 @@ Each state, and both of L33's, gave typecheck, lint and Markdown lint exit 0 and
   (the lab's skill binds a lab alone), the close's to place.
 - From L32's review, for the close: the replays, as two rule files and a `CLAUDE.md`
   line changed (`toolkit-replays-on-the-owners-word`), asked once with the others.
+- From L33's review, for the owner's word: `effect-recorder-keeps-in-a-spy` does not
+  say that a double whose operation returns no effect is outside it (a `fetch`
+  handed to `buildFetch`, a `Bun.serve` handler:
+  `apps/web/__tests__/shared/api.client.test.ts:16`,
+  `apps/web/__tests__/vite.config.test.ts:15`); one phrase of its Applicability
+  would, and the two arrays stay either way.

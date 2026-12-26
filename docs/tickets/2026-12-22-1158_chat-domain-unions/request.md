@@ -5176,3 +5176,10 @@ times, "Беру эту границу?" once): the rule on tests against a real
 when its PR's checks passed; the session answering by at most one command or one file read:
 
 > ok
+
+## Part 518 — the owner: is the base ready now (verbatim)
+
+Sent on 2026-12-26 at about 14:24 (the machine's clock), while the PR of the four instruction lines
+waited for its checks:
+
+> now, base is ready? after this merge?
