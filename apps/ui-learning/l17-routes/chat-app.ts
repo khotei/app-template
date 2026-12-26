@@ -223,9 +223,9 @@ export const chatAppFolder = 'l17-routes'
  *
  * ⚛️ `<BrowserRouter basename="/l17-routes">`.
  * ⚠️ One for a document: a second one's page stays empty, and the console says nothing.
- *    Without any, `make typecheck` stops at the last line of `main.ts`.
+ *    Without any, `make typecheck` stops at the end of `main.ts`.
  * ⚠️ In the workbench nobody hears a click on a link, so the browser follows it out of the
- *    workbench: a chat's link leads to an empty page.
+ *    workbench: a chat's link leads to the site, which says "No lesson has this address".
  * 🧪 Delete `base: …`: no test fails. On the page the list is gone, "No page has this address."
  */
 export const ChatRouterLayer = BrowserRouter.layer({

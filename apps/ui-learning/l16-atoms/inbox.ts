@@ -203,7 +203,7 @@ export const InboxNoDeps = Html.component({
  *    the root, read or not. In the devtools it is `Mute[%provider]`, below `Inbox`.
  * The feed could stand in this list too. It is given in `main.ts`, as it is no part of the inbox.
  * ⚠️ `Inbox` still asks for a registry, and never for the feed. Leave `MessageFeedLayer` out of
- *    `main.ts`, and `make typecheck` stops at the last line there with `AtomRegistry` missing. Give
+ *    `main.ts`, and `make typecheck` stops at the end of it with `AtomRegistry` missing. Give
  *    `AtomRegistry.layer` in its place, and it passes, and the count stays 0.
  */
 export const Inbox = Component.provide(InboxNoDeps, [Mute])
