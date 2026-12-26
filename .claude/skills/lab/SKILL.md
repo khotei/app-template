@@ -72,13 +72,14 @@ can pick these. Before you decide on a finding or settle a draft, read it whole 
    (**Branches**). The owner's "don't commit" holds until their next "commit", which covers only
    what exists then. Said while a build runs, it goes to the `implementer` at once, which
    finishes the unit in hand, leaves it uncommitted and reports.
-6. **Facts are yours, decisions the owner's.** Answer a question from the code and `repos/`, or
-   hand it to a `researcher`; ask the owner only to decide. A claim is held to
+6. **Facts are yours, decisions the owner's.** Answer a question by at most one command or
+   one file read, else hand it to a `researcher`; ask the owner only to decide. A claim is held to
    `claim-only-what-was-seen`, a library's to `library-facts-from-the-pinned-version`. A claim an
    owner's decision to delete or reverse work rests on is first checked by a `researcher`, given
    the claim alone.
-7. **Done is visible:** a command or link the owner can repeat, `make check` green, and the
-   step's review settled; a case seen only on a stub is not fixed.
+7. **Done is visible:** a command or link the owner can repeat, `make check` green, where a
+   PR is open its checks passed on the last push (`gh pr checks <n>`), and the step's review
+   settled; a case seen only on a stub is not fixed.
 8. **On the owner's word.** Each move starts on it; a PR and its merge wait for it, a merge
    forward (**Branches**) does not.
 
