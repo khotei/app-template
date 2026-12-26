@@ -1,0 +1,56 @@
+/*
+ * The button first, then the places it stands in.
+ *
+ * ⚛️ A theme in a React context. A CSS variable comes down the page the same way, and a change of
+ *    it runs no view.
+ * ⚠️ It goes by the element, not by the component: whatever is drawn inside gets it, a slot's
+ *    content too, and a group inside a group, which `isCompact` does not reach.
+ */
+.action-button {
+  background: none;
+  /* The second value is the frame where no place sets one. */
+  border: 1px solid var(--action-button-frame, var(--color-accent));
+  border-radius: var(--radius);
+  color: var(--color-accent);
+  font: inherit;
+  padding: 0.5rem 1rem;
+}
+
+.action-button[data-compact] {
+  padding: 0.125rem 0.5rem;
+}
+
+.action-button:disabled {
+  border-color: var(--color-line);
+  color: var(--color-muted);
+}
+
+.chat-actions {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  max-width: 32rem;
+  padding: 1rem;
+}
+
+/*
+ * Locking is the rarest of the three, so its button is the quiet one.
+ * 🧪 Delete the variable: no test fails. On the page "Lock chat" has a frame like the others.
+ */
+.chat-actions__header {
+  --action-button-frame: transparent;
+
+  display: flex;
+  justify-content: end;
+}
+
+.chat-actions__chat {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+}
+
+/* What the page is for: the largest text on it. */
+.chat-actions__chat p {
+  font-size: 1.25rem;
+  margin: 0;
+}

@@ -6,6 +6,7 @@
 @import './l05-slots/chat-pins.css';
 @import './l06-headless/reply-card.css';
 @import './l07-compound/chat-details.css';
+@import './l08-context/chat-actions.css';
 
 /* What the pieces share, from the fourth lesson on. */
 :root {

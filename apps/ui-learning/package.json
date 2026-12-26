@@ -10,7 +10,8 @@
     "#testing/l04-view-functions/*": "./l04-view-functions/__tests__/testing/*.ts",
     "#testing/l05-slots/*": "./l05-slots/__tests__/testing/*.ts",
     "#testing/l06-headless/*": "./l06-headless/__tests__/testing/*.ts",
-    "#testing/l07-compound/*": "./l07-compound/__tests__/testing/*.ts"
+    "#testing/l07-compound/*": "./l07-compound/__tests__/testing/*.ts",
+    "#testing/l08-context/*": "./l08-context/__tests__/testing/*.ts"
   },
   "scripts": {
     "dev": "bun --bun vite ${PAGE_PORT:+--port $PAGE_PORT --strictPort}"
