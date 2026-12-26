@@ -5068,3 +5068,11 @@ state report:
 >
 > what is it? Explain? Maybe something already solved.
 > ---
+
+## Part 506 — the owner: both decisions on L20 taken (verbatim)
+
+Sent on 2026-12-26 at about 12:03 (the machine's clock), quoting the two questions of the session's
+answer on L20's six choices:
+
+> Решение 1. Добавляю текст ошибке? OK
+> Решение 2. Закрываю остальные пять без правок? OK
