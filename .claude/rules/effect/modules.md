@@ -35,20 +35,20 @@ paths:
     `catchReason` and `catchReasons` are the library's default arms); a choice of three arms
     or more over conditions `Match`; a setting read only while its toggle is on: the one reader the
     project's instructions name, else `Config.flatMap` over the toggle with `Boolean.match` in it,
-    never a union of the two shapes; sorting and
-    extremes `Order`; sameness `Equivalence`, a value with a schema by `Schema.toEquivalence(…)`,
-    never `===` on records; merging two values of one type by a rule of how they combine
-    `Combiner`, folding many `Reducer`, never an accumulator loop or `reduce`; success or failure
-    as data `Result`; a value a predicate keeps or refuses the `liftPredicate` of `Option` or
-    `Result`; text for a log `Formatter`, never `JSON.stringify`; composing `Function`;
+    never a union of the two shapes; sorting and extremes `Order`; sameness `Equivalence`, a value
+    with a schema by `Schema.toEquivalence(…)`, never `===` on records; merging two values of one
+    type by a rule of how they combine `Combiner`, folding many `Reducer`, never an accumulator
+    loop or `reduce`; success or failure as data `Result`, `Result.liftPredicate` where a predicate
+    decides it; a value a predicate keeps or drops `Option.liftPredicate`; text for a log
+    `Formatter`, never `JSON.stringify`; composing `Function`;
   - **types:** a utility type from `Types`, then from the utility-type library the project's
     instructions name; a named type alias whose own expression is a `Pick`, an `Omit`, a
     `Partial` or an intersection of object types wrapped in `Types.Simplify`;
-  - **effect operations:** an effect per element of a list `Effect.forEach`, with
-    `{ discard: true }` where its results are not read, never `Effect.all` over the list mapped
-    to effects; a refusal of the domain on a piped effect's result `Effect.tap` into the check, or
-    `Effect.flatMap` where it answers a value, and a check of open data (an outside answer, a row
-    count) `Effect.filterOrFail` over a named predicate
+  - **effect operations:** an effect per element of a list `Effect.forEach` (`Effect.validate` where
+    each runs though one fails), with `{ discard: true }` where its results are not read, never
+    `Effect.all` over the list mapped to effects; a refusal of the domain on a piped effect's result
+    `Effect.tap` into the check, or `Effect.flatMap` where it answers a value, and a check of open
+    data (an outside answer, a row count) `Effect.filterOrFail` over a named predicate
     (`(page) => Arr.isReadonlyArrayNonEmpty(page.items)`);
     an absence that fails `Effect.fromOption`;
     failures settled by tag `Effect.catchTag` or `catchTags`, kinds under one `reason`

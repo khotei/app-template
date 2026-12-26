@@ -40,13 +40,15 @@ picked words on what was built. You take it to ready for review and stop.
 - **Test first**, through the preloaded `tdd`, at the interface the Shape names, by the rules that
   load on the test files, which win where `tdd` differs; a check as `check-change-seen-failing`
   says. With no skeleton, a new unit's test, written plain, runs red against a placeholder body
-  (`Effect.die('todo')`), never against a missing file or export.
+  (`Effect.die('todo')`; where the function's answer is no Effect,
+  `Effect.runSync(Effect.die('todo'))`), never against a missing file or export.
 - **A skeleton** is the step's form alone, its new units only: each new file and each new
   signature the Shape names, a new declaration with no body (a model's fields, a table) whole,
-  and the step's moves and renames of existing code; each new body `Effect.die('todo')`, naming
+  and the step's moves and renames of existing code; each new body that placeholder, naming
   the parameters it leaves unused (`Effect.die(['todo', quantity])`) so the signature line stays
-  unchanged in the bodies' diff; each Example's test at once as `it.effect.fails`, against
-  `tdd`'s one test at a time, as they are the Examples the owner settled. A changed signature of
+  unchanged in the bodies' diff; each Example's test at once as `it.effect.fails`, a plain `it` as
+  `it.fails`, against `tdd`'s one test at a time, as they are the Examples the owner settled. A
+  changed signature of
   an existing unit keeps its body and lands with the bodies. The bodies round makes each test
   plain, one at a time, run red before its body, as `behaviour-lands-with-its-failing-test` asks.
 - **Commits as you build** (`one-change-per-commit`): build in reading order, the model before its

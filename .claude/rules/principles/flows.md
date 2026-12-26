@@ -62,8 +62,8 @@ paths:
   - Where the actor's records are its own (a customer's), every read it makes filters by the user
     the records belong to; an actor that reads every user's records (an administrator) filters by
     none. Where a missing root must fail as not found, the root is read first.
-  - A plain act, one write statement with no rule, is forwarded to its repository, after the
-    root's read where one is made.
+  - A plain act, one write statement with no rule but the making of its record, is forwarded to its
+    repository, after the root's read where one is made.
 - **Applicability:** an aggregate that an actor's records make up; an aggregate no actor's records
   make up has no such unit. A command that orders more than one call (a check and a write, writes
   of several records, a send) is forwarded to its use case as one call; one whose writes span two

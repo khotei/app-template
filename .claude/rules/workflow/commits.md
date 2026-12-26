@@ -3,8 +3,7 @@
 ### commit-format
 - **Subject:** every commit's message.
 - **Requirement:** the message template the project's instructions name: a subject line, then a
-  body that says what changed and why, wrapped at the width they name, a `Decision:` paragraph per
-  non-obvious choice, and the reference paragraph, each part as the blocks after it say.
+  body that says what changed and why, wrapped at the width they name.
 - **Purpose:** `git log -p` rebuilds the context without the ticket.
 - **Tier:** form.
 

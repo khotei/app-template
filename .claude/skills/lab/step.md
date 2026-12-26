@@ -17,8 +17,8 @@ Part of the lab skill. A section or a move named here and not headed here is in
   a kind never deferred.
 - **`run [L<n>]`:** the step named, else the Map's step in progress, and with two in progress,
   the one the owner names when asked. It needs a Shape the owner settled, which its `shaper`
-  drafts where every row names a neighbour; a `first of its kind` row the owner writes, or writes
-  with the `shaper`. A learn step's draft, by an `implementer`, lives in its own worktree
+  drafts, a `first of its kind` row too, which the owner settles or rewrites as any other.
+  A learn step's draft, by an `implementer`, lives in its own worktree
   (`git worktree add -b wt/<name> .claude/worktrees/<name> HEAD`, then `make worktree NAME=<name>`
   inside it) and never reaches the ticket branch; only its answer and proof come back, a command
   or a snippet of at most 20 lines. A build step goes to an `implementer`,

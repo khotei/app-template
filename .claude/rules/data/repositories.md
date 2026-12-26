@@ -82,9 +82,10 @@ paths:
 - **Subject:** a repository write, and the transaction around it.
 - **Requirement:** a write is one statement, an update of a list one a record, and opens no
   transaction.
-- **Applicability:** relational writes. Rows that must commit together are one write per table;
-  which unit opens the transaction that commits them, and through what, is settled with the flow
-  that orders them. Object storage joins no transaction.
+- **Applicability:** relational writes. Rows that must commit together and take more than one
+  statement (two tables, a list an update is handed) are several writes; which unit opens the
+  transaction that commits them, and through what, is settled with the flow that orders them.
+  Object storage joins no transaction.
 - **Purpose:** one place decides what commits together: the flow that orders the writes. A write
   that opened its own transaction would commit apart from its neighbours, and a statement that
   wrote two tables would hide a write from that flow.

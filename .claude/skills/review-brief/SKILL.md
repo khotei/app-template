@@ -25,11 +25,10 @@ code and spawns no agent. It takes one session's reading, about ten tool calls.
    services' shapes, the HTTP contract), the models and the use cases; tests and docs only by
    `--stat`. Every claim carries a `path:line` at `HEAD` or a command and its output; the last
    `make check` is cited with its commit, not rerun. Done when each section below has its facts.
-4. **Write the brief** in the owner's language, by `communication-style.md`, its sections in this
-   order, each present or marked "none". The shape and a worked example:
-   [example.md](example.md).
+4. **Write the brief** in the owner's language and style, its sections in this order, each present
+   or marked "none". The shape and a worked example: [example.md](example.md).
    1. **Verdict:** one sentence: what the range does, whether it is green, what waits on the
-      owner; then the "Где мы" block.
+      owner; then the status block, as the example shows it.
    2. **Meaning:** a table, one row per concept whose meaning moved: before, after, why.
    3. **Flow:** an ASCII diagram per path that changed, the happy one first, every arrow named by
       its message or write, a changed arrow marked `*`; a failure branch under it.

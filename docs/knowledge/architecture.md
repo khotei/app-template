@@ -416,7 +416,7 @@ What goes where, which support a test may import and what runs on what:
 A use case is one class that runs one command. A module's own sits in its `use-cases/`
 (`<verb>-<object>.use-case.ts`): it reads what the command's checks judge, has the domain check it,
 writes, in one transaction where the writes belong together, and sends the events; a plain act, one
-statement with no rule, needs none and is its controller's
+statement with no rule but the making of its record, needs none and is its controller's
 ([command-runs-in-its-use-case](../../.claude/rules/principles/records.md#command-runs-in-its-use-case)).
 A use case over modules sits above them, `application/use-cases/<verb>-<object>.use-case.ts`: an
 order of two modules' writes, each module's call committing in its own transaction, none spanning

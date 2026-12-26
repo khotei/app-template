@@ -51,8 +51,8 @@ paths:
   - A value already in the storage's own types (an order or a limit given as the storage's typed
     read option), or one that never reaches storage, crosses nothing.
   - A where written as a literal of values a unit holds, by a caller for a service or by a service
-    for its storage (a record key and the status it read, the fields of the where it was given),
-    is a where of its own, handed to the crossing as it is.
+    for its storage (a record key and the status it read, the fields of the where it was given, a
+    write's record key beside its caller's condition), is a where of its own, handed on as it is.
 - **Purpose:** one place decides each translation, so a change to a column's encoding or to the
   filter's form lands once, and no caller speaks the storage's language. A where handed on as it
   is keeps every condition its caller wrote.
@@ -81,7 +81,7 @@ paths:
   variants is a union of its classes built the same way.
 
   A new record's id and its created and updated times come only from these variants' defaults, run
-  by a write or by the one function the project's instructions name; no rule compares the two.
+  by the one function the project's instructions name; no rule compares the two.
 - **Applicability:**
   - Effect 4's `Model` module, marked unstable: another version's names may differ.
   - A select-only field takes a constructor default (an `Option` defaulting to none) only where

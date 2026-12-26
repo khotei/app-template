@@ -40,8 +40,8 @@ paths:
   - An adapter, a service over an outside system's client that its module calls, is named for the
     party that system plays in the domain (`PaymentGateway`); its methods are the acts or outputs
     it asks for.
-  - A factory of one kind of resource that knows no instance (a template) is named for the kind it
-    makes (`RedisCache`); its instances are named for their role.
+  - A template, a function that makes one kind of resource and knows no instance, is named for the
+    kind it makes (`RedisCache`); its instances are named for their role.
   - A class a framework declares for one operation of a contract (one endpoint's query) is named
     for that operation (`GetOrder`).
   - A file in a folder the project's instructions name for one kind of unit takes the suffix
@@ -68,14 +68,15 @@ paths:
   `build` that reads).
   - **Pure:** `build` makes a domain value from others and stores nothing (a total, a label, a new
     record from its fields, its generated id and times among them). In a group of the domain's pure
-    rules that makes a model (a factory, or a group that runs the checks of an act and calls one) it
-    is `build<What>`, `<What>` the model or the variant made, or the occasion where two functions
-    make one variant (`buildFirstInvoice`, `buildCorrectedInvoice`); elsewhere what follows `build`
-    is free (`buildLabel`). `ensure` checks a condition, fails when it does not hold and hands back
-    nothing, its caller going on with the value it had (an order the check hands back → the order
-    the caller holds); `diff(wanted, stored)` returns what the wanted values add and what they
-    change; `is`/`has` is a predicate, which may narrow the value to the variants it names;
-    `get<Field>` reads one field off a value it is given, a default for its absence included.
+    rules that makes a model (a factory, or a group that runs the checks of an act and calls one for
+    the new record it answers) it is `build<What>`, `<What>` the model or the variant made, or the
+    occasion where two functions make one variant (`buildFirstInvoice`, `buildCorrectedInvoice`);
+    elsewhere what follows `build` is free (`buildLabel`). `ensure` checks a condition, fails when
+    it does not hold and hands back nothing, its caller going on with the value it had (an order the
+    check hands back → the order the caller holds); `diff(wanted, stored)` returns what the wanted
+    values add and what they change; `is`/`has` is a predicate, which may narrow the value to the
+    variants it names; `get<Field>` reads one field off a value it is given, a default for its
+    absence included.
   - **Impure fresh value:** `generate`.
   - **Reads of the system's own stored records:**
     - `get…` reads one named thing (`getOne`, a child, a stored payload, a value derived in one
@@ -89,8 +90,9 @@ paths:
     one-field write is named for its intent (`rename`).
   - **Data access:** the database's own verbs (`select`, `insert`, `update`, `delete`); `select`
     reads by any filter (`select({ customerId, status: ['paid'] })`).
-  - **Domain act:** its own verb (`ship`, `cancel`) in place of this list; a factory's function
-    that makes a record's next variant is `moveTo<Status>`.
+  - **Domain act:** its own verb (`ship`, `cancel`) in place of this list, but for the `build<What>`
+    of a new record above; a factory's function that makes a record's next variant is
+    `moveTo<Status>`.
 - **Applicability:** functions and methods, a service's operation that is an effect itself among
   them. A service's `ensure<Condition>` reads what the pure check needs, calls it and writes
   nothing. A role's own verbs hold for its methods in place of this list. Classes, types and files

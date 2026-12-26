@@ -24,8 +24,8 @@ paths:
   - `<Holder>` is the class or constant that holds the function, left out where none does;
     `<name>` is the operation as its callers call it. The variable that holds the function takes
     the same name, except a reserved word (`const remove = Effect.fn('OrderRepository.delete')`)
-    and an implementation handed to a builder that installs it under the operation's name, which
-    is named for its own act (`const recordCharge = Effect.fn('PaymentGateway.charge')`).
+    and an implementation a builder installs, or an overloaded function calls, under the
+    operation's name, named for its own act (`recordCharge = Effect.fn('PaymentGateway.charge')`).
   - A stated type is `Effect.fn.Return<A, E, R>` on the generator, never on the variable holding it.
   - Its body is a generator or, in `Effect.fn` alone, a lambda over the one call it starts from;
     it never only wraps and returns `Effect.gen`, outside the one-call item below.
@@ -34,10 +34,10 @@ paths:
     result before it and the function's arguments (a decode, an absence turned into a not-found
     failure, a response's body read and parsed), in the order they run.
 - **Applicability:** Effect 4. Inline effect code that no caller calls by name is `Effect.gen`.
-  - An operation whose body only builds its answer, a success or a failure of a value it computes
-    from its arguments (`Effect.succeed`, `Effect.fail`, `Effect.fromOption`, mapped as it needs)
-    or a die for an operation it never serves, and runs nothing else (no read, no write, no call
-    of a service, a reference or a client) is a plain function with no span.
+  - An operation whose body only builds its answer from its arguments, a success or a failure
+    (`Effect.succeed`, `Effect.fail`, `Effect.fromOption`, a pure check, piped in turn whichever
+    argument a step reads) or a die for an operation it never serves, and runs nothing else (no
+    read, no write, no call of a service, a reference or a client) is a plain function, no span.
   - A helper, a test's helper or a construction whose body is one call, alone or piped through
     what it provides (an `Effect.gen` only so piped), or one pipe whose every step feeds only the
     next, is a plain function returning it: `function* () { return yield* f() }` → `() => f()`;

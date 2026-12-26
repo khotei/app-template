@@ -26,7 +26,7 @@ paths:
   rules. A record whose fields do not differ by status, and so is no union, keeps its status as a
   field, and its move is a pure function that checks the status it leaves against the closed set
   of moves, a move the set does not allow being a defect. Where the write's type accepts any
-  variant, review holds that its value came from a move and that its filter names the same record.
+  variant, review holds that its value came from a move.
 - **Purpose:** a caller holds a union's record in the status it read, so a move from another status
   is a type error, not a defect found in a run; on any other record it is that defect, never a
   stored status; a user's refusal gets a typed answer instead of a crash.

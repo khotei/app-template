@@ -189,7 +189,7 @@ says), `[N:ai]` (a note).
 ## Moves
 
 A move or a section whose line here links a file is written there: read that file whole before you
-start the move or follow a line that names the section, and again after a compaction.
+start the move or follow a line that names either, and again after a compaction.
 
 - **`init <topic> [worktree]`:** the branch, Context, Fit and Options, the owner's one answer:
   [init.md](init.md).
@@ -235,5 +235,4 @@ A step's branch and PR, a merge forward, where a fix lands, a dropped step, the 
 ## Lessons
 
 A lesson is a mistake that recurred in this lab (a stop, a `REVIEW` round, a declined finding).
-It ends as `difference-ends-in-rule-or-code` says; a lesson of this process ends as a line of this
-skill or of an agent's definition that replaces the one it corrects. Apply each on the owner's OK.
+It ends as `difference-ends-in-rule-or-code` says. Apply each on the owner's OK.
