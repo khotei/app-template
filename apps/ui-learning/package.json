@@ -20,7 +20,8 @@
     "#testing/l13-write/*": "./l13-write/__tests__/testing/*.ts",
     "#testing/l14-form/*": "./l14-form/__tests__/testing/*.ts",
     "#testing/l15-subscription/*": "./l15-subscription/__tests__/testing/*.ts",
-    "#testing/l16-atoms/*": "./l16-atoms/__tests__/testing/*.ts"
+    "#testing/l16-atoms/*": "./l16-atoms/__tests__/testing/*.ts",
+    "#testing/l18-speed/*": "./l18-speed/__tests__/testing/*.ts"
   },
   "scripts": {
     "dev": "bun --bun vite ${PAGE_PORT:+--port $PAGE_PORT --strictPort}"
