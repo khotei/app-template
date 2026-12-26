@@ -4994,3 +4994,23 @@ developer's tool and its tests; (2) the line of `.claude/CLAUDE.md` that names `
 (4) the three lines of `application/CLAUDE.md` on the ambient globals.
 
 > Четыре вопроса - OK
+
+## Part 498 — the owner: show the wrong imports (verbatim)
+
+Sent on 2026-12-26 at about 10:38 (the machine's clock), quoting the session's offer to write the
+apps' names into the zone on `kernel/data`:
+
+> Раз Вы сказали, что более строгий lint лучше для агента, могу взять и точный вариант — это одна строка.
+>
+> Show me wrong  example imports
+
+## Part 499 — the owner: imports are allowed from the top down (verbatim)
+
+Sent on 2026-12-26 at about 10:40 (the machine's clock), on the session's examples of the imports
+the zone on `kernel/data` refuses in an app (a handler, `main.ts`, a `.layer.ts` in a subfolder) and
+the one it lets pass (another `.layer.ts` at the app's root):
+
+> Imoprts allowwwwwwwwwwwed from top to down. api,worker could import it if needed.
+>
+> apps -> application -> kernel ...
+> Like any top could import low

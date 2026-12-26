@@ -380,7 +380,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: 2026-12-26, the owner present (parts 397 to 497). The lab's branch
+Resume: 2026-12-26, the owner present (parts 397 to 499). The lab's branch
 `refactor/chat-domain-unions` holds every step built so far, L17 the last (#187); draft
 PR #173 into `main`, not to be merged until he says so (its checks after #187: 9 success,
 1 skipped); the worktree `chat-domain-unions-base` still holds `L8.11`'s tree. The lab's
@@ -15615,6 +15615,17 @@ Seconds, three runs each, before and after in turn, load 12 to 18, caches warm:
   L25, L26, L28 and L29: L25's question 2 and L26's question 2 take the stricter
   side (part 489), L26's question 1 leaves `Effect.Do` and the four `Object.*` to
   L25.
+- [D] 2026-12-26, part 499, "Imoprts allowwwwwwwwwwwed from top to down. api,worker
+  could import it if needed. apps -> application -> kernel ... Like any top could
+  import low", on the zone that lets only an app's `<app>.layer.ts` import
+  `kernel/data`. Read narrowly, as he names the case: an app imports `kernel/data`
+  wherever it needs it, so that zone goes, with the sentence of `apps/CLAUDE.md`
+  that states the limit and the docs' cells that repeat it (`L23.9`). The limits
+  inside a ring (a module's `domain/` taking no kernel part, `drizzle-orm` in
+  `infra/data/` alone, an entry and never a file behind it, the contract taking a
+  module's model entry) are not about the order of the rings and stand until he
+  says otherwise; the session names them to him. It ends the `Later` line of L23's
+  review on that zone.
 
 ## Later
 
@@ -15624,10 +15635,9 @@ Seconds, three runs each, before and after in turn, load 12 to 18, caches warm:
   fault of the tools' production code, found beside the step. The one integration
   case on a tool, `packages/db/__e2e__/db-migrate.e2e.ts` (group C of the list), was
   not put to the owner.
-- From L23's review: zone 26 lets any `*.layer.ts` at an app's root import
-  `kernel/data`, not the app's own `<app>.layer.ts` alone (`bunfig.toml`, the zone
-  whose message is "of an app only its <app>.layer.ts imports kernel/data"); holding
-  it takes the apps' names in the zone. `README.md:213` and `.misc/readme/build.py`
+- From L23's review: ~~zone 26 lets any `*.layer.ts` at an app's root import
+  `kernel/data`, not the app's own `<app>.layer.ts` alone~~ (ended by part 499: the
+  zone goes, `L23.9`). `README.md:213` and `.misc/readme/build.py`
   still say "a few guards" of a build with 32 zones, which the second reader calls
   true and a matter of emphasis. The change that creates `application/use-cases/`
   adds its zones and its name to the zone of test support.
