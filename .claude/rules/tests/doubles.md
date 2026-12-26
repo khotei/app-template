@@ -69,7 +69,8 @@ paths:
   only what the double answers from, a history of calls included:
   `Ref.update(reads, (all) => Arr.append(all, where))` beside `Effect.succeed(order)` → a spy;
   beside `[first, second][reads.length]` → the same `Ref`, which the case then reads.
-- **Applicability:** Effect 4 from 4.2.2, which marks `Spy` unstable.
+- **Applicability:** Effect 4 from 4.2.2, which marks `Spy` unstable. Not a double whose operation
+  returns no effect (a `fetch`, a server's handler): its call is its run.
 - **Purpose:**
   - a spy keeps calls in their order with no code of the double's own, and one form for every
     recorder leaves its writer and its reader nothing to choose;
