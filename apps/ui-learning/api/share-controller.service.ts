@@ -3,10 +3,10 @@ import { Array as Arr, Context, Effect, Layer, Ref } from 'effect'
 import { SharePolicy } from '#ui-learning/api/share-policy'
 import { AddressTakenError, type Share } from '#ui-learning/api/share.model'
 
-/** The one address that is taken when the page starts. */
+/** The one address that is taken from the start. */
 const seedShares: ReadonlyArray<Share> = [{ address: 'team-notes', title: 'Notes of the team' }]
 
-/** The shared chats. They live in the memory of the page, so a reload starts them again. */
+/** The shared chats. They live as long as the lessons' chats do: see `ChatController`. */
 export class ShareController extends Context.Service<
   ShareController,
   {

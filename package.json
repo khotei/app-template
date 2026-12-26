@@ -20,6 +20,7 @@
     "@effect/tsgo": "catalog:typescript",
     "@types/bun": "catalog:runtime",
     "drizzle-kit": "catalog:drizzle",
+    "happy-dom": "catalog:tools",
     "husky": "catalog:tools",
     "markdownlint-cli2": "catalog:tools",
     "typescript": "catalog:typescript",
@@ -28,6 +29,7 @@
   "packageManager": "bun@1.5.0",
   "catalogs": {
     "tools": {
+      "happy-dom": "21.0.4",
       "husky": "9.1.7",
       "markdownlint-cli2": "0.24.2",
       "vite": "8.3.4",

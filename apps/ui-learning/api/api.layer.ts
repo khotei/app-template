@@ -15,7 +15,8 @@ import { Api } from '#ui-learning/api/chat.http'
 import { ShareController } from '#ui-learning/api/share-controller.service'
 import { ShareHandler } from '#ui-learning/api/share.handler'
 
-const ApiRoutesLayer = HttpApiBuilder.layer(Api).pipe(
+/** The api's routes, for the router of a server that answers a browser. */
+export const ApiRoutesLayer = HttpApiBuilder.layer(Api).pipe(
   Layer.provide(ChatHandler),
   Layer.provide(ShareHandler),
   Layer.provide(ChatController.layer),
@@ -24,9 +25,10 @@ const ApiRoutesLayer = HttpApiBuilder.layer(Api).pipe(
 )
 
 /**
- * An `HttpClient` that the handlers above answer inside the page, so the lessons need no server.
- * Each answer takes 400 ms, as over a network. An app with a server gives `FetchHttpClient.layer`.
- * A bug in a handler answers 500, as a server does, and the console names it.
+ * An `HttpClient` that the handlers above answer inside the process that builds it: the page, so
+ * that the lessons need no server, or the server that draws a page. Each answer takes 400 ms, as
+ * over a network. An app with a server gives `FetchHttpClient.layer`. A bug in a handler answers
+ * 500, as a server does, and the console names it.
  */
 export const PageHttpClientLayer = Layer.effect(
   HttpClient.HttpClient,

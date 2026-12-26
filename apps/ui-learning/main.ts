@@ -30,7 +30,8 @@ const root = document.getElementById('root')
 if (root === null) throw new Error('#root is missing from index.html')
 
 /*
- * Each lesson at `/<folder>`. `/` turns into the last one's address.
+ * Each lesson at `/<folder>`. `/` turns into the last one's address. `l19-server` is not here, as
+ * its page comes from a server of its own: `make ui-learning-server-dev`.
  * `satisfies` refuses another folder for the seventeenth lesson than its Router reads.
  *
  * ⚛️ `createRoot(root).render(…)`.

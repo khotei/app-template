@@ -20,6 +20,7 @@
 @import './l17-routes/chat-app.css';
 @import './l17-routes/chat-page.css';
 @import './l18-speed/message-history.css';
+@import './l19-server/served-chat.css';
 @import './l20-slice/chat-desk.css';
 
 /* What the pieces share, from the fourth lesson on. */
