@@ -379,10 +379,12 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L28 | The tools' tests by the middle, on part 485: 77 of the 125 unit cases on the code of `scripts/`, `runtime/` and the web's Vite config go, 48 stay (a worktree's removal, `reset` and `deploy-app` whole, the refusals of `prod`, the main path of `make worktree`, the `/api` proxy); seven test files go whole, four are cut, no production file changes · visible: `make test-unit` passes 505 cases; `make check` | hard | build | its Shape written and checked, on L23's branch; decisions 2 and 3 read from part 491 (79 cases go, 46 stay, 503 unit cases after), decision 5 the owner's yes (part 497); built at `L28.2` to `L28.5` in `.claude/worktrees/chat-domain-unions-L28-tool-tests` (`chore/chat-domain-unions-L28`), reviewed, its fix `L28.6`, merged into the lab's branch (#200, its checks 8 success and 1 skipped); two clauses of rule text wait for the owner; its close open |
 | L29 | The gates made simple, on part 483: the eight gates of `make check` besides the e2e run become six named for what they check (`lint` with the shell scripts in it, `typecheck`, `docs` with the links in it, `api-client-check`, `migration-check`, `test-unit`), each one to three plain commands; the `pipefail` shell, `xargs`, ShellCheck's config file and the hooks' comments go, and CI runs `make check` as one job · visible: `make help` shows no `sh-lint`, `doc-lint` or `link-check`; `make check` | hard | build | its Shape written and checked at `L29.1`, on L23's branch; no branch of its own yet; its eight decisions answered (parts 490 to 497, 503); ShellCheck's removal built ahead as `L22.13` with `L24.14` and merged (#198); built as `L29.2` to `L29.8` in `.claude/worktrees/chat-domain-unions-L29-gates-simple` (`chore/chat-domain-unions-L29`), merged forward (`L29.9`), reviewed (`L29.10`) and merged (#204); its close is open |
 | L30 | Effect upgraded and vendored, on parts 507 and 508: the `effect` catalog from 4.2.1 to 4.2.2, the newest published (`bun pm view effect dist-tags`: `latest` 4.2.2), `repos/effect` pulled at it, and what the version changes read against the project's code; `@effect/tsgo` (0.77.1, newest 0.80.0) is read, not bumped · visible: `make check`, the vendored tree at the new tag | right | build | opened at `L30.1`; built as `L30.2` to `L30.4` with the pull of `repos/effect` in `.claude/worktrees/chat-domain-unions-L30-effect-upgrade` (a link to the tree of L29, reused; `chore/chat-domain-unions-L30`), the language service bumped to 0.80.0 with it; reviewed and merged (#208); its close is open |
+| L31 | TypeScript 7.1.2, on part 512: the pin from 7.0.2 to 7.1.2, which `@effect/tsgo` 0.80.0 supports; each TS2883 mended by declaring the named package in the workspace that exports the value, as he chose; the errors that follow mended as the code's rules ask; each `WORKAROUND` that names `tsc` tried without its cause · visible: `make check`, `bunx effect-tsgo tsc --version` | right | build | opened at `L0.45`; built in `.claude/worktrees/chat-domain-unions-L31-typescript` (a link to the tree of L29, reused; `chore/chat-domain-unions-L31`) |
+| L32 | `Spy` of `effect/testing` in place of the hand-written recorders, on part 512: the test doubles that keep their calls in a `Ref` take `Spy` where it makes them simpler, and the rule's line on a recorder's form follows · visible: `make check`, the lines of test support before and after | right | shape | opened at `L0.45`; its Shape is drawn first, with a real diff of each recorder |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: 2026-12-26, the owner present (parts 397 to 508). The lab's branch
+Resume: 2026-12-26, the owner present (parts 397 to 512). The lab's branch
 `refactor/chat-domain-unions` holds every step merged so far, L23 the last (#196); draft
 PR #173 into `main`, not to be merged until he says so. The lab's notes are written in
 `.claude/worktrees/chat-domain-unions-L23-zones` (`chore/chat-domain-unions-L23`), which
@@ -411,6 +413,17 @@ runs `make check`. Where it stands, each tree under `.claude/worktrees/`:
    (parts 507 and 508), is merged (#208); its close is open. #173's description must
    carry the pull's two `git-subtree-` lines (L30's Notes) when it squashes into
    `main`. Put to him: the two new `Option.match` hints as errors.
+6. **`main`** was taken forward into the lab's branch on 2026-12-26 (`L0.42`, #210:
+   #159 and #162; `make check` exit 0 on the merged tree), so #173 stands on the
+   trunk's latest. On the owner's "now, base is ready?" (part 511) he was told what
+   the lab's close still asks: his answers to the open questions, each open `Later`
+   item's fate, the steps' closes, the last review and the replays as he decides,
+   and #173's description rewritten with the pull's two `git-subtree-` lines.
+7. **L31**, TypeScript 7.1.2, and **L32**, `Spy` for the recorders (part 512, which
+   takes back part 510): L31 is built by an `implementer` in
+   `chat-domain-unions-L31-typescript` (`chore/chat-domain-unions-L31`); L32's Shape
+   is drawn by a `shaper` and reviewed, then built in a tree of its own after L31
+   merges. Each ends in a PR of its own into the lab's branch.
 At the close: the merge of #173 into `main` on his word (its description refreshed
 first), the replays (`toolkit-replays-on-the-owners-word`: L14, L15, L16, L19, `L22.2`,
 L24's clause, `L27.6`, L23's and `L23.9`'s `CLAUDE.md` lines, `L28.5`'s rule lines,
@@ -12764,6 +12777,32 @@ Seconds, three runs each, before and after in turn, load 12 to 18, caches warm:
   `claude-review` skipped), the Linux build of the language service among them. The
   step's close is open.
 
+## L31 — TypeScript 7.1.2
+
+### Notes
+
+- [N:ai] Opened on part 512. Known from L30's read (`research/l30/upgrade.md`): with
+  the language service at 0.80.0 a clean checkout on TypeScript 7.1.2 gives 34
+  errors, 6 of them TS2883 in `apps/api` and `apps/workers` ("The inferred type of
+  'ApiLeavesLayer' cannot be named without a reference to 'PgClient'"), then 28 in
+  `apps/e2e` and `runtime/apps`, part of them following from the first; 9 more
+  TS2883 stand behind those in `apps/e2e/testing/stand.test-layer.ts`.
+- [N:ai] The owner's choice for TS2883 is the declared package, not a written type.
+  The Shape is the upgrade procedure of `docs/knowledge/tooling.md`, with no
+  `shaper`; a mend that asks a choice of design comes back as `BLOCKED:`.
+
+## L32 — Spy for the recorders
+
+### Notes
+
+- [N:ai] Opened on part 512, "I assume it should simplify logic". Known from L30's
+  read: `Spy` (`effect/testing`, since 4.2.2, marked unstable) records a function's
+  calls and each run of the Effect it returns; the project holds twelve uses of
+  `Ref.makeUnsafe` in six files of test support, several of whose recorders also
+  answer (a guard, a written time). Told to the owner before his word: the gain is
+  the lines that keep the calls, the rule `effect-double-is-a-layer` names the `Ref`
+  form and would change, and the module may change in a later patch.
+
 ## Knowledge
 
 - [D] 2026-12-22 (owner, `request.md` parts 7, 10, 11): the variants are `Model.Class`; the Run a
@@ -16020,10 +16059,22 @@ Seconds, three runs each, before and after in turn, load 12 to 18, caches warm:
   Effect goes to its latest published version with its vendored source, as a step
   with a PR of its own into the lab's branch, and what the new version changes is
   read against the project's code.
+- ~~[D] 2026-12-26, part 510, "ok, wait untill we merge base", on TypeScript 7.1.2 and
+  on `Spy` of `effect/testing` in place of the hand-written recorders: neither is
+  taken up in this lab; both wait until the lab's branch is merged into `main`, and
+  are raised again then.~~ → 2026-12-26 below
+- [D] 2026-12-26, part 512, "Could you run&apply these upgrades to base? I assume it
+  should simplify logic spy and new ts? пакет в зависимостях не объявляет - do it.":
+  both are done now, each a step with a PR of its own into the lab's branch.
+  TypeScript goes to 7.1.2, and where the compiler cannot name an exported value's
+  type without a package the workspace does not declare (TS2883), the workspace
+  declares that package. `Spy` takes the place of the hand-written recorders where
+  it makes them simpler, which its Shape shows by a real diff first.
 
 ## Later
 
-- From L30's read of Effect 4.2.2 and `@effect/tsgo` 0.80.0: TypeScript 7.1.2, which
+- From L30's read of Effect 4.2.2 and `@effect/tsgo` 0.80.0 (the first and the
+  fourth wait for the merge into `main`, part 510): TypeScript 7.1.2, which
   the language service now supports, gives 34 errors on a clean checkout (TS2883 in
   `apps/api` and `apps/workers` first), a task of its own; the reason of the
   `WORKAROUND` in `packages/testing/schema.test-util.ts:12` looks out of date, as

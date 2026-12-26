@@ -5089,3 +5089,35 @@ Sent on 2026-12-26 at about 12:13 (the machine's clock), while L20's records wer
 Sent on 2026-12-26 at about 12:14 (the machine's clock), right after part 507:
 
 > do it in separate PR into base
+
+## Part 509 — the owner: explain two items left out of the upgrade (verbatim)
+
+Sent on 2026-12-26 at about 12:44 (the machine's clock), quoting two lines of the session's report
+on L30:
+
+> - TypeScript 7.1.2, который теперь поддерживает language service: на чистом checkout 34 ошибки.
+> - Spy из effect/testing вместо самописных recorder'ов: модуль помечен нестабильным.
+>
+> Explain
+
+## Part 510 — the owner: both wait for the base's merge (verbatim)
+
+Sent on 2026-12-26 at about 12:48 (the machine's clock), after the session's explanation of
+TypeScript 7.1.2 and of `Spy`:
+
+> ok, wait untill we merge base
+
+## Part 511 — the owner: is the base ready (verbatim)
+
+Sent on 2026-12-26 at about 12:49 (the machine's clock), right after part 510:
+
+> now, base is ready?
+
+## Part 512 — the owner: apply both upgrades to the base (verbatim)
+
+Sent on 2026-12-26 at about 12:55 (the machine's clock), while the session checked whether the base
+is ready; its last line quotes the session's explanation of TS2883 ("Сам `apps/api` этот пакет в
+зависимостях не объявляет"):
+
+> Could you run&apply these upgrades to base? I assume it should simplify logic spy and new ts?
+> пакет в зависимостях не объявляет - do it.
