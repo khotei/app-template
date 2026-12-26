@@ -73,7 +73,7 @@ typeAware = true
     { target = "./application/*/*/infra/data/**", from = "./packages", except = ["./db", "./schema"], message = "of the packages infra/data/ imports db and schema alone" },
     { target = "./application/*/*/{services,use-cases,controllers}/**", from = ["./kernel/{config/**,data/data-migrations.ts,llm/!(llm.model).ts}", "./packages/aws/queue/**"], message = "a service, a use case and a controller import of the kernel /data and /llm/model: a setting, a queue and a model's call come through infra/" },
     { target = "./application/*/*/index.ts", from = ["./kernel", "./packages"], message = "a module's entry imports no workspace" },
-    { target = "./application/*/*/{index.ts,infra/!(data)/**,!(domain|infra|__*__)/**}", from = "./node_modules/.bun/drizzle-orm@*/**", message = "only a module's infra/data/ imports drizzle-orm" },
+    { target = "./application/{core,supporting,generic}/*/{*,infra/{*,!(data)/**},!(domain|infra|__*__)/**}", from = "./node_modules/.bun/drizzle-orm@*/**", message = "only a module's infra/data/ imports drizzle-orm" },
     { target = "./application/*/*/{index.ts,{infra/data,services,use-cases,controllers}/**}", from = "./node_modules/.bun/@effect+*/**", message = "a module's entry, infra/data/, services/, use-cases/ and controllers/ import no @effect/* package" },
     { target = "./application/generic", from = ["./application/core", "./application/supporting"], message = "a generic module imports no core and no supporting module" },
     { target = "./application/supporting", from = "./application/core", message = "a supporting module imports no core module" },
