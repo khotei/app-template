@@ -126,20 +126,16 @@ check: api-client-check typecheck migration-check lint docs test ## Run every ga
 # The image by version and by the digest of its multi-arch index, so a moved tag changes nothing.
 LYCHEE_IMAGE = lycheeverse/lychee:0.24.2@sha256:eaff3e0a13603c9a701accfcc84f44158bb77bf36ecfa4622b626056c3463892
 
-LYCHEE = docker run --rm -v "$(CURDIR):/input:ro" -w /input $(LYCHEE_IMAGE) --offline --no-progress
-
 # git lists the files, as a glob walks node_modules/ and .claude/worktrees/ before any exclude
-# applies. .github/ stays out: the PR template's links are placeholders.
+# applies. .github/ stays out, as the PR template's links are placeholders, and so does docs/tickets/,
+# as a record keeps its links as they were written.
 DOC_FILES = $(shell git ls-files -co --exclude-standard '*.md' ':!:.github/' ':!:repos/' ':!:docs/tickets/')
 
-# A ticket is a record, and its links to a heading that has since gone stay as they were written, so
-# its anchors go unread.
 # markdownlint's scope and rules are .misc/lint/markdownlint-cli2.mjs; a reworded limits line stops
 # it with 2.
-docs: ## Lint the Markdown outside docs/tickets/, then check its links and, in docs/tickets/, its links to files (Docker running)
+docs: ## Lint the Markdown outside docs/tickets/, then check its links down to their headings (Docker running)
 	bunx markdownlint-cli2 --config .misc/lint/markdownlint-cli2.mjs
-	@$(LYCHEE) --include-fragments $(DOC_FILES)
-	$(LYCHEE) 'docs/tickets/**/*.md'
+	@docker run --rm -v "$(CURDIR):/input:ro" -w /input $(LYCHEE_IMAGE) --offline --no-progress --include-fragments $(DOC_FILES)
 
 # /lab passes the parent of the step's first round as BASE and hands the list to the Rules
 # reviewer.

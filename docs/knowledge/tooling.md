@@ -43,9 +43,9 @@ written `message.failed === true || force`.
 `.misc/lint/` keeps markdownlint's config and the rule filter, for what serves the repo and not the
 template's code. `make docs` hands `markdownlint-cli2` its config with `--config`, so an
 editor's markdownlint, which looks for a config by name, does not apply the repo's rules.
-`make docs` also reads every Markdown file outside `repos/` and `.github/`, the folders' `CLAUDE.md`
-among them: each relative link names a file that exists and, outside `docs/tickets/`, its `#anchor`
-a heading of it. A ticket keeps its links as they were written, so its anchors are not checked.
+`make docs` then checks the links of the Markdown outside `repos/`, `.github/` and `docs/tickets/`,
+the folders' `CLAUDE.md` among them: each relative link names a file that exists and its `#anchor` a
+heading of it. A ticket keeps its links as they were written, so none of them is checked.
 Markdown is markdownlint's alone: `bun fmt` ignores `**/*.md`.
 
 One unit file, or the tests whose name matches, through vitest itself (`vitest` without `run`
