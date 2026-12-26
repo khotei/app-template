@@ -370,13 +370,13 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L19 | The rules made able to carry the code the lab wrote: the gaps of the run on the rules of part 407 ([research/base/rules-carry-the-form.md](research/base/rules-carry-the-form.md), 126 standing then, none edited), each read again against the rules as L13 to L16 left them, then ended as an edit of a rule or a `CLAUDE.md` line put to the owner in groups, or dropped with its reason; on the owner's "ok" of part 470, right after the tests' step and before L18 · visible: `make doc-lint`, `make review-rules`, the list of gaps each with its end; then the replays, asked | right | build | merged into the lab's branch (#188); the five `[D:ai]` of its review answered (part 473) and built on the fix branch `refactor/chat-domain-unions-L19.29`, reviewed to `L19.34`, its fixes `L19.38` (part 478), merged into the lab's branch (#190); its close open |
 | L21 | The tests of usage, user, identity, the apps, the kernel and the packages brought to the levels L17 gave the chat ([research/l21/tests-audit.md](research/l21/tests-audit.md), 40 confirmed findings: 8 claims nothing proves, 4 cases that say more than they see, 22 repeats, 6 nits), on parts 474 to 476: tests, their support and docs alone, no production file · visible: `make check`, the case counts by level before and after | hard | build | opened at `L21.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L21-tests-levels`, `refactor/chat-domain-unions-L21`), its Shape written and checked; built (`L21.2`, `L21.4` to `L21.8`), reviewed to `L21.8`, its fixes `L21.10`, merged into the lab's branch (#191); its close open |
 | L22 | The gates repaired, the first group of the stricter gates ([research/lint-strict/research.md](research/lint-strict/research.md)), on parts 476 and 479: a recipe fails when its pipe does, each custom doc rule is on by its list, the root's config is type-checked, the git hooks are linted, links are checked to their heading, `.env.example` is held to the settings the code declares, CI's actions are pinned by commit; and the Applicability of `difference-ends-in-rule-or-code` for a gate the owner orders. No application code · visible: `make check`; `GIT_DIR=/nonexistent make sh-lint` exits 2 | hard | build | opened at `L22.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L22-gates`, `chore/chat-domain-unions-L22`), its Shape written and checked; built to `L22.8` (the rule's Applicability and six repairs), reviewed to `L22.8`, its fix `L22.10`, merged into the lab's branch (#192); the `.env.example` row with its `CLAUDE.md` line and three optional rows wait for the owner's word, to land as a fix of the step; its close open |
-| L23 | The import boundaries, the second group of the stricter gates, on parts 476 and 479: the import lines the `CLAUDE.md` files and two rules state become 31 zones of `import/no-restricted-paths` beside the web's one, each seen refusing a planted import; no application code · visible: `bun lint` exits 0 and refuses `@app-template/packages/db` in a file of the chat's `domain/` | hard | build | opened at `L23.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L23-zones`, `chore/chat-domain-unions-L23`), its Shape written and checked; the owner's answers in parts 482 and 485; built at `L23.2` to `L23.4` without the unit case on the zones' paths and the twelve more zones, reviewed, its fix `L23.6`, merged into the lab's branch (#196, its checks 9 success and 1 skipped); parts 499 and 501 built as `L23.9` on `chore/chat-domain-unions-L23.9` in `.claude/worktrees/chat-domain-unions-L24-bugfinders`, `make check` exit 0; its close open |
+| L23 | The import boundaries, the second group of the stricter gates, on parts 476 and 479: the import lines the `CLAUDE.md` files and two rules state become 31 zones of `import/no-restricted-paths` beside the web's one, each seen refusing a planted import; no application code · visible: `bun lint` exits 0 and refuses `@app-template/packages/db` in a file of the chat's `domain/` | hard | build | opened at `L23.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L23-zones`, `chore/chat-domain-unions-L23`), its Shape written and checked; the owner's answers in parts 482 and 485; built at `L23.2` to `L23.4` without the unit case on the zones' paths and the twelve more zones, reviewed, its fix `L23.6`, merged into the lab's branch (#196, its checks 9 success and 1 skipped); parts 499 and 501 built as `L23.9` on `chore/chat-domain-unions-L23.9` in `.claude/worktrees/chat-domain-unions-L24-bugfinders`, reviewed, its fix `L23.10`, merged (#199); its close open |
 | L24 | The bug finders, the third group of the stricter gates, on parts 476 and 479: nine rules of `bun lint`, the compiler's `noImplicitReturns` and three Effect diagnostics, with the 14 places they change, and `make fmt` no longer applying four fixes that change what code does · visible: `make lint` refuses `o.size \|\| 20`; `make check` | hard | build | its Shape written and checked at `L24.1`, on L23's branch; the owner's yes to its three questions (part 482); built in a tree of its own (`.claude/worktrees/chat-domain-unions-L24-bugfinders`, `chore/chat-domain-unions-L24`) to `L24.9`, reviewed, its fix `L24.10`, merged into the lab's branch (#193, its checks 9 success and 1 skipped; the lab's PR #173 after it the same); one question of the review (an option of `prefer-nullish-coalescing`) is the owner's; its close open |
-| L25 | The Effect diagnostics, the fourth group of the stricter gates, on parts 476 and 479: 31 names of the Effect language service become errors of `make typecheck` (thirteen forms the Effect rules ask for, seven ways around Effect, the ambient date, id, `fetch` and environment refused in every folder but tests, raw JSON and a layer provided to one operation kept out of the modules, the kernel and the two contracts), one comment the only code change · visible: `make typecheck` refuses `Date.now()` in `kernel/config/`; `make check` | hard | build | its Shape written and checked at `L25.1`, on L23's branch; the owner's answers in parts 489 and 497; built at `L25.2` to `L25.7` in `.claude/worktrees/chat-domain-unions-L25-diagnostics` (`chore/chat-domain-unions-L25`), `make check` exit 0; its review open |
-| L26 | The selectors, the fifth group of the stricter gates, on parts 476 and 479: seven selectors of `no-restricted-syntax`, `Math.min` and `Math.max`, and the Anthropic client outside `kernel/llm`, fifteen entries of `bunfig.toml`, five comments the only code change · visible: `make lint` refuses an `enum`; `make check` | hard | build | its Shape written and checked at `L26.1`, on L23's branch; the owner's answer in part 489; built at `L26.2` to `L26.4` in `.claude/worktrees/chat-domain-unions-L26-selectors` (`chore/chat-domain-unions-L26`), reviewed, its fix `L26.5`, `make check` exit 0 |
+| L25 | The Effect diagnostics, the fourth group of the stricter gates, on parts 476 and 479: 31 names of the Effect language service become errors of `make typecheck` (thirteen forms the Effect rules ask for, seven ways around Effect, the ambient date, id, `fetch` and environment refused in every folder but tests, raw JSON and a layer provided to one operation kept out of the modules, the kernel and the two contracts), one comment the only code change · visible: `make typecheck` refuses `Date.now()` in `kernel/config/`; `make check` | hard | build | its Shape written and checked at `L25.1`, on L23's branch; the owner's answers in parts 489 and 497; built at `L25.2` to `L25.7` in `.claude/worktrees/chat-domain-unions-L25-diagnostics` (`chore/chat-domain-unions-L25`), reviewed, its fix `L25.8`, merged into the lab's branch (#202, its checks 8 success and 1 skipped); its close open |
+| L26 | The selectors, the fifth group of the stricter gates, on parts 476 and 479: seven selectors of `no-restricted-syntax`, `Math.min` and `Math.max`, and the Anthropic client outside `kernel/llm`, fifteen entries of `bunfig.toml`, five comments the only code change · visible: `make lint` refuses an `enum`; `make check` | hard | build | its Shape written and checked at `L26.1`, on L23's branch; the owner's answer in part 489; built at `L26.2` to `L26.4` in `.claude/worktrees/chat-domain-unions-L26-selectors` (`chore/chat-domain-unions-L26`), reviewed, its fix `L26.5`, merged into the lab's branch (#201, its checks 8 success and 1 skipped); its close open |
 | L27 | The tests of files that are no code removed, on parts 483 and 484: twelve unit cases in five blocks, each of which held the text of a Makefile, a shell script or a package's `dev` script to the code ([research/l27/misc-tests.md](research/l27/misc-tests.md), its group A but the case on `openapi.json`) · visible: `make test-unit` passes 582 cases; `make check` | hard | build | built at `L27.2`, reviewed, its fix `L27.3`, merged into the lab's branch (#194, its checks 9 success and 1 skipped; the lab's PR #173 after it the same); the owner's "Yes, delete it" (part 484) is its word; the line of `one-source-per-fact` that orders such a test he changes by part 485 (`L27.6`); its close open |
-| L28 | The tools' tests by the middle, on part 485: 77 of the 125 unit cases on the code of `scripts/`, `runtime/` and the web's Vite config go, 48 stay (a worktree's removal, `reset` and `deploy-app` whole, the refusals of `prod`, the main path of `make worktree`, the `/api` proxy); seven test files go whole, four are cut, no production file changes · visible: `make test-unit` passes 505 cases; `make check` | hard | build | its Shape written and checked, on L23's branch; decisions 2 and 3 read from part 491 (79 cases go, 46 stay, 503 unit cases after), decision 5 the owner's yes (part 497); built at `L28.2` to `L28.5` in `.claude/worktrees/chat-domain-unions-L28-tool-tests` (`chore/chat-domain-unions-L28`), reviewed, its fix `L28.6`, `make check` exit 0; two clauses of rule text wait for the owner |
-| L29 | The gates made simple, on part 483: the eight gates of `make check` besides the e2e run become six named for what they check (`lint` with the shell scripts in it, `typecheck`, `docs` with the links in it, `api-client-check`, `migration-check`, `test-unit`), each one to three plain commands; the `pipefail` shell, `xargs`, ShellCheck's config file and the hooks' comments go, and CI runs `make check` as one job · visible: `make help` shows no `sh-lint`, `doc-lint` or `link-check`; `make check` | hard | build | its Shape written and checked at `L29.1`, on L23's branch; no branch of its own yet; its eight decisions answered (parts 490 to 497, 503); ShellCheck's removal built ahead as `L22.13` with `L24.14` on `chore/chat-domain-unions-L22.13` in `.claude/worktrees/chat-domain-unions-L27-misc-tests`, `make check` exit 0 |
+| L28 | The tools' tests by the middle, on part 485: 77 of the 125 unit cases on the code of `scripts/`, `runtime/` and the web's Vite config go, 48 stay (a worktree's removal, `reset` and `deploy-app` whole, the refusals of `prod`, the main path of `make worktree`, the `/api` proxy); seven test files go whole, four are cut, no production file changes · visible: `make test-unit` passes 505 cases; `make check` | hard | build | its Shape written and checked, on L23's branch; decisions 2 and 3 read from part 491 (79 cases go, 46 stay, 503 unit cases after), decision 5 the owner's yes (part 497); built at `L28.2` to `L28.5` in `.claude/worktrees/chat-domain-unions-L28-tool-tests` (`chore/chat-domain-unions-L28`), reviewed, its fix `L28.6`, merged into the lab's branch (#200, its checks 8 success and 1 skipped); two clauses of rule text wait for the owner; its close open |
+| L29 | The gates made simple, on part 483: the eight gates of `make check` besides the e2e run become six named for what they check (`lint` with the shell scripts in it, `typecheck`, `docs` with the links in it, `api-client-check`, `migration-check`, `test-unit`), each one to three plain commands; the `pipefail` shell, `xargs`, ShellCheck's config file and the hooks' comments go, and CI runs `make check` as one job · visible: `make help` shows no `sh-lint`, `doc-lint` or `link-check`; `make check` | hard | build | its Shape written and checked at `L29.1`, on L23's branch; no branch of its own yet; its eight decisions answered (parts 490 to 497, 503); ShellCheck's removal built ahead as `L22.13` with `L24.14` and merged (#198); its build runs in `.claude/worktrees/chat-domain-unions-L29-gates-simple` (`chore/chat-domain-unions-L29`, cut from the lab's branch with #198) |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
@@ -387,17 +387,20 @@ PR #173 into `main`, not to be merged until he says so. The lab's notes are writ
 reaches the lab's branch by PRs of its own (#197 the first). The main session's folder is
 `.claude/worktrees/chat-domain-unions-L13-instructions`, where every agent's stop hook
 runs `make check`. Where it stands, each tree under `.claude/worktrees/`:
-1. **The stricter gates** (parts 476 to 503), built and waiting to merge one at a time,
-   each after the lab's branch is merged forward into it and `make check` and CI pass:
-   `L22.13` with `L24.14` (ShellCheck removed, the boolean option taken back;
-   `chat-domain-unions-L27-misc-tests`, reviewed clean), `L23.9` (two app zones removed;
-   `chat-domain-unions-L24-bugfinders`, its review owed), **L28** (`L28.2` to `L28.6`;
-   `chat-domain-unions-L28-tool-tests`, reviewed and fixed), **L26** (`L26.2` to
-   `L26.5`; `chat-domain-unions-L26-selectors`, reviewed and fixed), **L25** (`L25.2`
-   to `L25.7`; `chat-domain-unions-L25-diagnostics`, its review owed).
-2. **L29**, the gates made simple, is next: every decision of its Shape is answered
-   (Knowledge, parts 490 to 497 and 503); its drawn commits are redrawn at its build
-   (no ShellCheck, CI a matrix, `migration-check` one line, `make fmt` two commands).
+1. **The stricter gates** (parts 476 to 503) are merged into the lab's branch, one at a
+   time, each after the lab's branch was merged forward into it and `make check` and
+   its PR's checks passed: `L22.13` with `L24.14` (#198: ShellCheck removed, the
+   boolean option taken back), `L23.9` and `L23.10` (#199: two app zones removed),
+   **L28** (#200), **L26** (#201), **L25** (#202). Their closes are open. What they
+   leave the owner: two clauses of rule text from L28's review, two limits of the
+   apps from `L23.9`'s review, and the replays.
+2. **L29**, the gates made simple, is being built by an `implementer` (`opus high`) in
+   `chat-domain-unions-L29-gates-simple` (`chore/chat-domain-unions-L29`), from its
+   Shape and the answers (Knowledge, parts 490 to 497 and 503): no ShellCheck, CI a
+   matrix of the six names, `migration-check` one line, `make fmt` two commands, of
+   `.claude/CLAUDE.md` one line. The clause of `comment-says-why` on a lint fix that
+   sorts a type's members is not edited: the plain fix still sorts, so whether it
+   goes or is reworded is put to him again. Then its review, PR and merge.
 3. **The emulator** was killed for memory at 10:49 on 2026-12-26 with 33 database
    containers standing; a tree's e2e then fails with `InvalidVpcID.NotFound` until
    `make reset` there (done in the seven trees named here). `make check` runs one tree
@@ -10030,8 +10033,8 @@ today), and the PR's CI is green on the pinned actions.
   `make check` by the main session on `L23.6`: exit 0, 582 unit cases, 144 e2e.
 - [N:ai] Parts 499 and 501 are built as one commit, `L23.9 (OWNER)`, on
   `chore/chat-domain-unions-L23.9` (cut from the lab's branch with #196) in
-  `.claude/worktrees/chat-domain-unions-L24-bugfinders`; Knowledge's `L23.10` is this
-  same commit. The two zones go from `bunfig.toml`, three rows of
+  `.claude/worktrees/chat-domain-unions-L24-bugfinders`; what Knowledge calls `L23.10`
+  is in this same commit. The two zones go from `bunfig.toml`, three rows of
   `docs/knowledge/architecture.md` follow, and the two statements of `apps/CLAUDE.md`
   are removed by the main session from the implementer's patch: the implementer
   (`opus medium`, 309,892 tokens at its end) would not edit a `CLAUDE.md` on words
@@ -10044,8 +10047,19 @@ today), and the PR's CI is green on the pinned actions.
   costs, named in its message: a handler reaches a table past its module's
   repository, an api folder calls another module or a neighbour's handler, and
   `apps/queues` is held off `kernel/data` by review alone. `make check` by the main
-  session on `L23.9`: exit 0, 582 unit cases, 144 e2e. Its review is owed before its
-  PR.
+  session on `L23.9`: exit 0, 582 unit cases, 144 e2e.
+- [N:ai] `L23.9`'s review, one `reviewer` with plants in a copy (`opus medium`,
+  165,871 tokens; [research/l23/zones-removal-review.md](research/l23/zones-removal-review.md)):
+  no strict break; exactly the two zones and the two statements go, and nothing
+  else still states either limit. Taken as `L23.10 (REVIEW)`, the main session's:
+  the rows of `apps/api` and `apps/workers` in `architecture.md` name a module's
+  files as refused (TS2307), which the removed row had said. `L23.9`'s message
+  quotes part 500 with a dash he did not write; corrected in `L23.10`'s message and
+  the PR. Two questions it leaves him: whether the sentence that keeps `apps/queues`
+  to the kernel's `/config` (now held by review alone) and the zone that keeps
+  `apps/rest-api` to a module's `/domain` stay as limits "in the middle"; both stay
+  until he says otherwise. Merged into the lab's branch after `L23.11` took it
+  forward (#199, its checks 8 success and 1 skipped).
 
 ### Shape
 
@@ -10834,6 +10848,28 @@ make check                            # green on the clean tree
   comment. A slip in form: one body line of `L25.4` is 88 characters. `make check`
   by the main session on `L25.7`, after the stage's reset: exit 0, 582 unit cases,
   144 e2e. Its review is owed before its PR.
+- [N:ai] Its review, a workflow of three (Intent and Rules `opus medium`, Hunt
+  `opus high` in a plain and a nested copy, a second reader `opus medium`; 453,757
+  tokens): 7 findings, 5 confirmed or corrected, 2 refuted
+  ([research/l25/build-review.md](research/l25/build-review.md)); the 31 names,
+  their folders and the two comments are as the Shape draws them, and the nested
+  copy answers as the plain one. Decided, built as `L25.8 (REVIEW)` (the implementer
+  ends at 241,372 tokens), three sentences of `tooling.md`:
+  - taken, R2: `Effect.tapError` is asked for a catch that runs an effect and then
+    fails again; a catch that only fails again passes;
+  - taken, H1: in `apps/web` `window.fetch`, `window.setTimeout` and their `self.`
+    forms pass every gate, where the bare calls and `globalThis.…` are refused;
+  - taken, H2: on a loop that pushes what it yields both `forLoopPushToForEach` and
+    L24's `yieldInCallArgument` print; `Effect.forEach` answers both, a yield named
+    first silences both and leaves the loop;
+  - the PR's description, R1 and R3: `L25.2`'s message says every probe passed at
+    the base, false for the loop probe in source folders, which
+    `yieldInCallArgument` already refused; one body line of `L25.3` is 73
+    characters, one of `L25.4` 86;
+  - refused as defects of the range, `Later`: `Stream.provide(layer)` and
+    `Temporal.Now.instant()` pass (H3); a file-wide
+    `// @effect-diagnostics *:off -- reason` passes every gate and an idle file
+    directive is not reported, the pattern of `bunfig.toml` being L24's (H4).
 
 ### Shape
 
@@ -15788,6 +15824,13 @@ Seconds, three runs each, before and after in turn, load 12 to 18, caches warm:
 
 ## Later
 
+- From L25's review: a file-wide `// @effect-diagnostics *:off -- <reason>` takes
+  every Effect diagnostic off a file and passes the lint's pattern for a directive's
+  reason (L24's), and one that silences nothing is not reported; only the
+  `-next-line` form is reported idle (TS377000). `Stream.provide(layer)` builds its
+  layer at each run and passes `strictEffectProvide`; `Temporal.Now.instant()` reads
+  the ambient clock and passes; in `apps/web` `window.fetch`, `window.setTimeout`
+  and their `self.` forms pass.
 - From L28's review: read strictly, the new line of `test-checks-a-requirement` (a
   developer's tool takes a case only where its break ends in no error and loses or
   exposes something) gives no case to cases kept on part 485: `create-worktree`
