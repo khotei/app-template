@@ -33,7 +33,7 @@ import { Html } from 'effect/ui/html'
  * STEP 1. The Model: the text in the box, and the text the server last confirmed.
  *
  * ⚛️ `isDirty`, a state set in one handler and cleared in another. Here nobody sets it: the two
- *    texts differ or they don't, and a text typed back to what was saved is saved.
+ *    texts differ or they don't, and a text typed back to what was saved is saved, if no save runs.
  */
 export const AutosavedDraftModel = Schema.Struct({ draft: Schema.String, saved: Schema.String })
 
@@ -100,10 +100,12 @@ export const AutosavedDraftNoDeps = Html.component({
    *    `update` reads the draft.
    * ⚠️ `saved` is no dep, though React's lint asks for it: the `&&` reads it, the Stream doesn't.
    * ⚠️ The save isn't in the Stream, or the next key would cut it half way.
-   * ⚠️ No cleanup saves the last edit when the page closes: what isn't saved by then is lost.
+   * ⚠️ The timer also stops when its component leaves the page, as a cleanup runs on unmount, and a
+   *    save that runs is cut with it. An edit not saved by then is lost, as when the page closes.
    * 🧪 Add `.pipe(Stream.ensuring(Effect.log('cleanup')))` after `Stream.fromEffect(…)`: no test
    *    fails. In the browser's console each key prints "cleanup" for the timer of the key before,
-   *    and the last timer prints it as it ends.
+   *    and the last timer prints it as it ends. `Stream.ensuring` is a `finally`: what your own
+   *    `return () => …` did goes there.
    * 🧪 Delete `model.draft, () =>`: "saves once, two seconds after the last key" and three more
    *    fail. On the page type a long sentence: it is saved 2 seconds after the first key, and what
    *    you typed after that never is. The key stays `autosave`, and its Stream has ended.
@@ -145,9 +147,12 @@ export const AutosavedDraftNoDeps = Html.component({
    *
    * ⚛️ `isPending` of a mutation.
    * 🔬 `ui/View.ts › isRunning`: true while a save runs or waits in the queue.
-   * ⚡ So nothing is left to repair after a reload. A save of this file cuts the save that runs, as
-   *    in the second lesson, whose `Waiting` needed a `restore`. Here the draft still differs from
-   *    what was saved, so the timer is listed again, and saves it.
+   * ⚡ So a reload needs no `restore`, which the second lesson's `Waiting` did. A save of this file
+   *    cuts the save that runs, but while the draft differs from what was saved, the timer is
+   *    listed again, and saves it.
+   * ⚠️ A draft typed back to what was saved doesn't differ. Type "Hi" and wait for "Saved". Type
+   *    "!", delete it once it says "Saving…", and save this file within 3 seconds: the page says
+   *    "Saved", though the save it cut may have brought "Hi!" to the server.
    *
    * `Match` over conditions is an `if` with its `else if`s as one value: the first that holds wins.
    */

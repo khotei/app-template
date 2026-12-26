@@ -14,10 +14,10 @@ import {
 
 const box = HtmlLocator.label('Message')
 
-// Inside the section, so that a test also sees the class the CSS finds it by.
+/** Inside the section, so that a test also sees the class the CSS finds it by. */
 const status = HtmlLocator.role('status').pipe(Locator.inside(Locator.className('autosaved-draft')))
 
-/*
+/**
  * The draft on the page, over a save that writes down each text it is told and takes 3 seconds.
  *
  * ⚛️ A mocked module. The double is another body for the same `SaveDraft`, so its `mode` holds here
@@ -109,6 +109,7 @@ describe('AutosavedDraft', () => {
     Effect.gen(function* () {
       const play = yield* HtmlPlay.fromCase(AutosavedDraftCases.empty)
 
+      yield* play.expect(box).toHaveValue('')
       yield* play.expect(status).toHaveText('Saved')
     }).pipe(Effect.provide(TestHost.layer())),
   )
