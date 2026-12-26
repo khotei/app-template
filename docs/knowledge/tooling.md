@@ -705,24 +705,23 @@ version.
   of `node:process`, `const { PORT } = process.env`, `{ ...process.env }`, `Bun.fetch`,
   `performance.now()`, `Date.parse`, `Bun.randomUUIDv7()`, a `randomUUID` destructured from `crypto`
   and that of `node:crypto`.
-- **`strictEffectProvide` is an error in `application/`, `kernel/`, `apps/rest-api/` and
-  `apps/queues/`, tests aside:** an `Effect.provide` of a layer there (TS377032) builds the layer
-  again at each run of the effect, unless the process has built that layer already; a unit's own
-  `layer` provides it once, by `Layer.provide`, never by an `Effect.provide` over its `make`
+- **`strictEffectProvide` is an error in `application/`, `kernel/` and `apps/`, tests, `apps/e2e`
+  and each `<app>.main.ts` aside:** an `Effect.provide` of a layer there (TS377032) builds the
+  layer again at each run of the effect, unless the process has built that layer already; a unit's
+  own `layer` provides it once, by `Layer.provide`, never by an `Effect.provide` over its `make`
   ([unit-closes-over-its-own-dependencies](../../.claude/rules/principles/services.md#unit-closes-over-its-own-dependencies),
   [layers-are-statics-of-their-service](../../.claude/rules/effect/layers.md#layers-are-statics-of-their-service)).
-  Its default is `off`. It stays off where a process, a command or a resource is put together, the
-  api and the workers among them: it passes a provide whose next step is `BunRuntime.runMain` and
-  refuses one with `Effect.scoped` between. Review holds what passes, among others: a list of
-  layers (`Effect.provide([a, b])`), an `Effect.provide(layer)` kept in a constant, and a helper of
-  `packages/` that provides.
-- **`globalJson` and `globalJsonInEffect` are errors in the same folders, tests aside:**
+  Its default is `off`. It stays off where a process, a command or a resource is put together: it
+  passes a provide whose next step is `BunRuntime.runMain` and refuses one with `Effect.scoped`
+  between. Review holds what passes, among others: a list of layers (`Effect.provide([a, b])`), an
+  `Effect.provide(layer)` kept in a constant, and a helper of `packages/` that provides.
+- **`globalJson` and `globalJsonInEffect` are errors in every folder, tests and `apps/e2e` aside:**
   `JSON.parse` and `JSON.stringify` (TS377156, TS377157) throw past the error channel, and a parsed
   value enters untyped. JSON is read and written through `Schema.fromJsonString`, a log's text by
-  `Formatter`. Their default is `off`. One line opts out by `// @effect-diagnostics-next-line`, with
-  its reason: `kernel/llm/llm.client.ts` counts the bytes of a request by its JSON, as the provider
-  is sent it. Review holds what passes, among others: `const { parse } = JSON` and a helper of
-  `packages/`.
+  `Formatter`. Their default is `off`. Two lines opt out by `// @effect-diagnostics-next-line`, each
+  with its reason: `kernel/llm/llm.client.ts` counts the bytes of a request by its JSON, as the
+  provider is sent it, and `apps/web/app/main.ts` reads the state its own server rendered. Review
+  holds what passes, among others: `const { parse } = JSON`.
 - **`noImplicitReturns` is on:** a function that returns a value on one path and ends on another
   with none is refused (TS7030), a generator's body too. A bare `return` that leaves early passes; a
   step whose value nobody reads is a line of its own before it.
