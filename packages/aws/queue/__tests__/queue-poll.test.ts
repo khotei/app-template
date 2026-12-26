@@ -199,7 +199,7 @@ describe('QueuePoll.poll', () => {
       assert.strictEqual(ping, 'p1')
       assert.deepStrictEqual(
         Arr.map(logs, (line) => Struct.pick(line, ['level', 'message'])),
-        [{ level: 'Warn', message: 'Receiving again' }],
+        [{ level: 'Warn', message: 'queue receive failed' }],
       )
       assert.strictEqual(logs[0]?.error, receiveRefused)
     }).pipe(Effect.provide(logger))
@@ -317,7 +317,7 @@ describe('QueuePoll.poll', () => {
       assert.strictEqual(ping, 'p1')
       assert.deepStrictEqual(
         Arr.map(logs, (line) => Struct.pick(line, ['level', 'message'])),
-        [{ level: 'Warn', message: 'The queue delivers the batch again' }],
+        [{ level: 'Warn', message: 'queue batch not settled' }],
       )
       assert.strictEqual(logs[0]?.error, deleteRefused)
     }).pipe(Effect.provide(logger))

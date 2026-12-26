@@ -122,7 +122,7 @@ describe('HandledQueue.poll', () => {
 
       assert.deepStrictEqual(
         Arr.map(logs, (line) => Struct.pick(line, ['level', 'message', 'annotations'])),
-        [{ annotations: { queue: 'pinged' }, level: 'Warn', message: 'Receiving again' }],
+        [{ annotations: { queue: 'pinged' }, level: 'Warn', message: 'queue receive failed' }],
       )
     }).pipe(Effect.provide(logger))
   })
