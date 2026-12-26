@@ -380,7 +380,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: 2026-12-26, the owner present (parts 397 to 492). The lab's branch
+Resume: 2026-12-26, the owner present (parts 397 to 495). The lab's branch
 `refactor/chat-domain-unions` holds every step built so far, L17 the last (#187); draft
 PR #173 into `main`, not to be merged until he says so (its checks after #187: 9 success,
 1 skipped); the worktree `chat-domain-unions-base` still holds `L8.11`'s tree. The lab's
@@ -12050,7 +12050,14 @@ diff applied: `make lint`, `bun fmt --check`, `make typecheck`, `make doc-lint`,
   decision 5 is no, CI stays a job a gate in parallel. Decisions 1, 3, 4, 6, 7 and
   8 are still open; part 491 names the measure (the simpler option), and the two
   that edit an instruction (7, two lines of `.claude/CLAUDE.md`; 8, a line of
-  `comment-says-why`) wait for his word on their text.
+  `comment-says-why`) wait for his word on their text. Part 493 repeats the yes to
+  ShellCheck's removal. Part 494, "and verify that they work corrent on worktrees":
+  each build of the gates shows, in its worktree under `.claude/worktrees/`, every
+  gate green on the clean tree and red on a planted break, and the two git hooks
+  running there. `L24.14` and `L22.13` are built by the implementer of part 485's
+  answers (`opus medium`) in `.claude/worktrees/chat-domain-unions-L27-misc-tests`
+  on `chore/chat-domain-unions-L22.13`, cut from the lab's branch with #196.
+  Part 495 asks the state of the tests and of the stricter lint; answered in chat.
 - [Q:ai] Before any code the owner reads decisions 1 to 8 of the Shape, put to him
   with the session's report: how far (B), ShellCheck as a line of `lint`, two names
   kept for the generated files' gates, the tickets' links unread, CI as one job, the

@@ -4953,3 +4953,22 @@ Sent on 2026-12-26 at about 10:25, quoting decision 5 of the session's report on
 > 5. CI запускает make -k check одной задачей вместо матрицы из восьми имён. Списка, который ведут руками, больше нет. Цена: на PR одно красное имя, а какая проверка упала — в логе; проверки идут по очереди, CI станет медленнее (на сколько — не измерено, локально они занимают около 10 секунд). Обязательных проверок по имени в настройках GitHub нет: ветки не защищены, в единственном ruleset только правило pull_request. Одна задача?
 >
 > We should parallel CI for max performance
+
+## Part 493 — the owner: yes, ShellCheck goes whole (verbatim)
+
+Sent on 2026-12-26 at about 10:26 (the machine's clock), quoting the question that ends the
+session's answer to part 488:
+
+> Убираю ShellCheck совсем? YES
+
+## Part 494 — the owner: verify that they work on worktrees (verbatim)
+
+Sent on 2026-12-26 at about 10:27, right after part 493:
+
+> and verify that they work corrent on worktrees
+
+## Part 495 — the owner: what is the state of "tests" and "strict lint" (verbatim)
+
+Sent on 2026-12-26 at about 10:28:
+
+> what is the state? left "tests" and "strict lint"
