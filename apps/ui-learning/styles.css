@@ -7,6 +7,8 @@
 @import './l06-headless/reply-card.css';
 @import './l07-compound/chat-details.css';
 @import './l08-context/chat-actions.css';
+@import './l09-kit/app-kit.css';
+@import './l09-kit/chat-settings.css';
 @import './l10-big-component/chat-switcher.css';
 @import './l10-big-component/message-editor.css';
 @import './l15-subscription/autosaved-draft.css';
@@ -15,6 +17,7 @@
 :root {
   --color-accent: #1d4ed8;
   --color-accent-quiet: #dbeafe;
+  --color-danger: #b91c1c;
   --color-line: #d1d5db;
   --color-muted: #4b5563;
   --color-page: white;
