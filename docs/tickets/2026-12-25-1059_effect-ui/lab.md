@@ -378,19 +378,20 @@ L7, L12 and L13 are in each size, the other seven in medium and full.
 
 Resume: L1 to L6 are built, reviewed and merged here and in the owner's tree
 `effect-ui-practice`; each waits for his word and no step is closed. On his word "lets go to next
-10 lessons" L7 to L16 are opened and built ahead as L2 to L6 were. Move: `step` for each of the
-ten, then `run`. Their Shapes are drafted, reviewed and revised by the workflow
-`effect-ui-plans-L7-L16` (run `wf_775a6d9a-29c`), each with its lesson drafted and run, left for
-its builder under the session's scratchpad in `effect-ui-drafts/<folder>/`. When it returns: each
-section goes into this file, the four build trees take this branch forward, and one workflow
-builds four chains at once, each lesson with its three passes and one fix commit:
-`effect-ui-L7-L9-compound-kit` (L7, L8, L9), `effect-ui-L10-L11-split-mounts` (L10, L11),
-`effect-ui-L12-L14-data` (L12, L13, L14, with the lessons' api) and `effect-ui-L15-L16-app` (L15,
-L16), all under `/Users/v/lab/app-template/.claude/worktrees/`. A lesson is merged here and
-fast-forwarded into the owner's tree when its own fix commit lands, not when its chain ends. The
-session's shell stays in this tree, where the `implementer`'s hook runs `make check` at each
-handback. Still his: the answers to L1 (the `[D:ai]` in its Notes, `[Q:ai] 1`, the budget, Fit's
-`Decisions:` 4, the size), L3's `[D:ai]` and each lesson's budget.
+10 lessons" L7 to L16 are opened, their Shapes written here unsettled, and built ahead. Move: `run`
+for each of the ten. A lesson is one run of the workflow `effect-ui-build-lesson` with its number
+(build from the draft in the session's scratchpad `effect-ui-drafts/<folder>/`, the Intent, Rules
+and Hunt passes, one fix commit), in its chain's tree under
+`/Users/v/lab/app-template/.claude/worktrees/`: `effect-ui-L7-L9-compound-kit` (L7, L8, L9),
+`effect-ui-L10-L11-split-mounts` (L10, L11), `effect-ui-L12-L14-data` (L12, L13, L14, with the
+lessons' api) and `effect-ui-L15-L16-app` (L15, L16). Four run at once, the first of each chain
+first. When one returns: read its result whole, merge its tree's branch here (the app's three
+lists joined by hand, in the lessons' order), `make check`, its Notes and Output, a push, the
+owner's tree fast-forwarded, this branch merged forward into that chain's tree, then the chain's
+next lesson is started. The session's shell stays in this tree, where the `implementer`'s hook
+runs `make check` at each handback. Still his: the answers to L1 (the `[D:ai]` in its Notes,
+`[Q:ai] 1`, the budget, Fit's `Decisions:` 4, the size), L3's `[D:ai]`, each lesson's budget, and
+the picks of L7 to L16 (Assumed 70 to 169).
 Reread the lab skill
 at `/Users/v/lab/app-template/.claude/skills/lab/`: `SKILL.md` first, then `step.md` and
 `review.md`; this tree's copy of the skill is older and is not the one to follow.
