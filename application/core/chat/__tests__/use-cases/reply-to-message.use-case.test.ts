@@ -700,7 +700,7 @@ describe('ReplyToMessageUseCase', () => {
         yield* held.release
         const exit = yield* Fiber.join(running)
 
-        assert.include(defectsOf(exit), rivalMoved)
+        assert.deepStrictEqual(defectsOf(exit), [rivalMoved, rivalMoved])
         assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), ['queued → started'])
         assert.deepStrictEqual(logs, [])
       }).pipe(
@@ -770,7 +770,7 @@ describe('ReplyToMessageUseCase', () => {
           const updates = yield* repositories.runs.updates
           assert.instanceOf(ownError, RunStartedError)
           assert.deepStrictEqual(Struct.pick(ownError, ['id']), { id: retriedRun.id })
-          assert.include(defectsOf(againExit), rivalMoved)
+          assert.deepStrictEqual(defectsOf(againExit), [rivalMoved, rivalMoved])
           assert.deepStrictEqual(runMoves(updates), ['queued → started', 'started → failed'])
           assert.deepStrictEqual(
             Arr.map(updates, ({ run }) => run.id),
@@ -807,7 +807,7 @@ describe('ReplyToMessageUseCase', () => {
         yield* held.release
         const exit = yield* Fiber.join(running)
 
-        assert.include(defectsOf(exit), rivalMoved)
+        assert.deepStrictEqual(defectsOf(exit), [providerExploded, rivalMoved])
         assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), ['queued → started'])
       }).pipe(
         Effect.provide(
