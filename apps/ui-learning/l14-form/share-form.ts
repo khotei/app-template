@@ -7,7 +7,13 @@ import { Field, fieldValidationProps, Form, FormFocusInvalid, Input } from 'effe
 import { ApiClient } from '#ui-learning/api/api.client'
 import { PageHttpClientLayer } from '#ui-learning/api/api.layer'
 import { Api } from '#ui-learning/api/chat.http'
-import { Share, ShareAddress, ShareTitle } from '#ui-learning/api/share.model'
+import {
+  maxAddressLength,
+  minAddressLength,
+  Share,
+  ShareAddress,
+  ShareTitle,
+} from '#ui-learning/api/share.model'
 
 /*
  * A form: where do a field's errors live?
@@ -22,21 +28,24 @@ import { Share, ShareAddress, ShareTitle } from '#ui-learning/api/share.model'
  *                                 └─ IsAddressTaken, once the typing stops ─▶ the same place
  *   submit ─▶ validate ─┬─ something wrong ─▶ shown, and nothing is sent
  *                       └─ all right ─▶ ShareChat ─┬─ shared ─▶ Shared
- *                                                  └─ 409 ────▶ `reject`, the focus on the address
+ *                                                  ├─ 409 ────▶ `reject`, the focus on the address
+ *                                                  └─ no answer ─▶ Failed, "Try again"
  *
  * Read this file from STEP 1 to STEP 6, then `share-form.css`, and make the change at the end. The
  * rules for an address and a title are in `../api/share.model.ts`. The markers and `ui/` are
  * explained at the top of the first two lessons, a query in the twelfth, a write in the thirteenth.
  *
- * A save of this file reloads the page and keeps what you typed, and what is wrong with it. The
- * browser's own reload starts with an empty form and an api that has only one shared chat, at
- * "team-notes".
+ * A save of this file reloads the page and keeps what you typed, and what is wrong with it, but not
+ * the focus. The browser's own reload starts with an empty form. After either the api starts over,
+ * as it lives in the page: one shared chat, at "team-notes".
  *
  * Run it from the repository's root:
  *   bun --bun vitest run --project unit apps/ui-learning/l14-form
  *   make ui-learning-dev, then open `/l14-form` at the URL it prints; `/__workbench/` lists the
  *   cases
  */
+
+const addressText = `Use ${minAddressLength} to ${maxAddressLength} of a-z, 0-9 and -`
 
 // `Schema.is` makes of a Schema a function that says whether a value fits it.
 const isTitle = Schema.is(ShareTitle)
@@ -51,7 +60,7 @@ const isTitle = Schema.is(ShareTitle)
  *    a title that the api's own rule refuses.
  * 🧪 Delete `isEmpty: …`: "takes a title of spaces for none" fails. On the page a title of one
  *    space passes, the client refuses to send it by the api's rule, and the page says "No answer
- *    came", though nothing was asked.
+ *    came", though no share was sent.
  *
  * `fromSchema` makes a rule of a Schema: the api decodes an address by the same `ShareAddress`, so
  * the two can't disagree. It has one text for all that the Schema refuses.
@@ -60,14 +69,14 @@ const isTitle = Schema.is(ShareTitle)
  * once the user leaves it, which a row of yours has to tell it by `blur`, `onSubmit` after a try to
  * submit. That try shows every field, whatever the mode.
  * 🧪 Write `onSubmit`, which is also the default: "shows what is wrong with the field the user types
- *    in, and with no other" and three more fail. On the page type "ab" as the address: nothing is
+ *    in, and with no other" and four more fail. On the page type "ab" as the address: nothing is
  *    said until you submit.
  */
 export const ShareValidation = Validation.make(
   {
     address: {
       required: 'Pick an address',
-      rules: [Validation.Rule.fromSchema(ShareAddress, 'Use 3 to 30 of a-z, 0-9 and -')],
+      rules: [Validation.Rule.fromSchema(ShareAddress, addressText)],
     },
     title: { isEmpty: (text) => !isTitle(text), required: 'Give the chat a title' },
   },
@@ -147,7 +156,18 @@ const validateShare = (
 
 export class ShareChat extends UiHttpApi.CommandService<ShareChat>()(
   '@app-template/apps/ui-learning/l14-form/ShareChat',
-  { api: Api, client: ApiClient, endpoint: 'share', group: 'shares' },
+  {
+    api: Api,
+    client: ApiClient,
+    endpoint: 'share',
+    group: 'shares',
+    /*
+     * However a share ends, the check's answer may be old, so it is asked again, as in the
+     * thirteenth lesson. Without this an address that was free, and that the api then refused, is
+     * free again once the user edits it and comes back, until `staleTime` is over.
+     */
+    invalidates: () => [IsAddressTaken],
+  },
 ) {}
 
 // Names for the elements that a focus goes to: the sixth lesson.
@@ -208,8 +228,9 @@ export const ShareFormNoDeps = Html.component({
     ChangedField: ($, { name, value }) =>
       $.evolve({ form: (form) => ShareValidation.change(form, name, value) }),
     /*
-     * ⚠️ No answer is no refusal: the api may have shared the chat, and a second try then says that
-     *    its address is taken.
+     * ⚠️ No answer is no refusal: the api may have shared the chat. The check, asked again, then
+     *    says that its address is taken, and so does a second try. An answer the endpoint does not
+     *    declare, a 500 say, comes here too, as in the thirteenth lesson.
      */
     FailedShareChat: ($) => $.evolve({ status: ShareStatus.Failed() }),
     /*
@@ -222,7 +243,7 @@ export const ShareFormNoDeps = Html.component({
      *    finds nothing, in silence: no test sees that, as the test's host has no page.
      * 🧪 Delete `form: …`: "puts the refusal of the api under the address" fails, and so does "drops
      *    the refusal of the api once the user edits the address". The page hardly shows it: the
-     *    check brings the same text, 0.3 s later at most.
+     *    check, asked again, brings the same text 0.4 s later.
      * 🧪 Delete `.run(…)`: "leads the user back to what the api refused" fails. On the page give a
      *    title, type "team-notes", then press Tab and Space within 0.7 s: the focus stays on the
      *    button. Any later the check has marked the address by itself, and `Form` finds it.
@@ -347,6 +368,8 @@ export const ShareFormNoDeps = Html.component({
       readonly isSharing: boolean
     }) =>
       Form(h, {
+        // A function, not a table with a row per event: `Submitted` is the only one `Form` has. It
+        // also carries the controls by their `name`, which are not needed, as the Model has them.
         onEmit: () => ShareFormMessage.SubmittedForm(),
         view: (form) =>
           form

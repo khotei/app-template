@@ -21,7 +21,8 @@ export class ShareController extends Context.Service<
 
       return ShareController.of({
         isAddressTaken: Effect.fn('ShareController.isAddressTaken')(function* (address) {
-          return SharePolicy.isAddressTaken(yield* Ref.get(shares), address)
+          const all = yield* Ref.get(shares)
+          return SharePolicy.isAddressTaken(all, address)
         }),
         // It decides and writes in one step, so of two shares of one address the later is refused.
         share: Effect.fn('ShareController.share')(function* (share) {

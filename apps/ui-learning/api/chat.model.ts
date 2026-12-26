@@ -22,7 +22,7 @@ export interface Run {
 export const ChatView = Schema.Struct({
   runs: Schema.Array(
     Schema.Struct({
-      ask: Schema.String,
+      ask: AskText,
       reply: Schema.OptionFromNullOr(Schema.String),
     }),
   ),

@@ -2,6 +2,7 @@ import { Effect, Layer } from 'effect'
 import { HttpApiClientError } from 'effect/http-api'
 import { Case } from 'effect/ui/testing'
 
+import { share } from '#testing/api/share.test-fixture'
 import {
   IsAddressTaken,
   ShareChat,
@@ -11,9 +12,6 @@ import {
   ShareStatus,
   ShareValidation,
 } from '#ui-learning/l14-form/share-form'
-
-/** Fixture: a share the api takes, its address free when the page starts. */
-export const share = { address: 'layer-notes', title: 'Notes on Layers' }
 
 const filled = ShareValidation.init(share)
 

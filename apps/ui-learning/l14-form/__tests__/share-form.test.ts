@@ -1,14 +1,17 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect } from 'effect'
+import { Effect, Layer, Ref } from 'effect'
 import { TestClock } from 'effect/testing'
-import { Component } from 'effect/ui'
+import { Command, Component } from 'effect/ui'
 import { HtmlCommand } from 'effect/ui/html'
 import { HtmlLocator, HtmlPlay } from 'effect/ui/html/testing'
 import { FormFocusInvalid } from 'effect/ui/kit'
 import { Locator, Story, TestHost } from 'effect/ui/testing'
 
-import { share, ShareFormCases } from '#testing/l14-form/share-form.test-fixture'
+import { share } from '#testing/api/share.test-fixture'
+import { ShareFormCases } from '#testing/l14-form/share-form.test-fixture'
+import { AddressTakenError } from '#ui-learning/api/share.model'
 import {
+  IsAddressTaken,
   ShareChat,
   ShareFormMessage,
   ShareFormNoDeps,
@@ -20,6 +23,17 @@ const title = HtmlLocator.label('Title')
 const address = HtmlLocator.label('Address')
 const button = HtmlLocator.role('button', { name: /^Shar/ })
 const taken = Locator.text('Another chat has this address')
+
+/** Another user takes the address between the first check of it and the share. */
+const TakenMeanwhileLayer = Layer.unwrap(
+  Effect.gen(function* () {
+    const isTaken = yield* Ref.make(false)
+    return Layer.merge(
+      IsAddressTaken.toLayer(() => Ref.getAndSet(isTaken, true)),
+      ShareChat.toLayer(() => Effect.fail(new AddressTakenError({ address: share.address }))),
+    )
+  }),
+)
 
 const editing = { form: ShareValidation.init(share), status: ShareStatus.Editing() }
 
@@ -90,6 +104,18 @@ describe('ShareForm', () => {
     }).pipe(Effect.provide(TestHost.layer())),
   )
 
+  it.effect('says nothing of an address that is free', () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.fromCase(ShareFormCases.empty)
+
+      yield* play.type(address, share.address)
+      yield* TestClock.adjust('1 second')
+
+      yield* play.expect(taken).toBeAbsent()
+      yield* play.expect(Locator.text('Checking…')).toBeAbsent()
+    }).pipe(Effect.provide(TestHost.layer())),
+  )
+
   it.effect('never shows the answer to one address under another', () =>
     Effect.gen(function* () {
       const play = yield* HtmlPlay.fromCase(ShareFormCases.empty)
@@ -127,6 +153,7 @@ describe('ShareForm', () => {
       yield* play.click(button)
 
       yield* play.expect(button).toHaveText('Sharing…')
+      yield* play.expect(HtmlLocator.role('alert')).toBeAbsent()
       yield* TestClock.adjust('1 second')
       const shared = Locator.text('"Notes on Layers" is shared at /s/layer-notes')
       yield* play.expect(shared).toBeFocused()
@@ -153,6 +180,7 @@ describe('ShareForm', () => {
     Effect.gen(function* () {
       const play = yield* HtmlPlay.fromCase(ShareFormCases.sharing)
 
+      yield* play.expect(title).toHaveAttribute('readonly')
       yield* play.expect(address).toHaveAttribute('readonly')
     }).pipe(Effect.provide(TestHost.layer())),
   )
@@ -179,6 +207,22 @@ describe('ShareForm', () => {
       yield* play.type(address, 'team-notes-2')
 
       yield* play.expect(taken).toBeAbsent()
+    }).pipe(Effect.provide(TestHost.layer())),
+  )
+
+  it.effect('asks again about an address the api refused, once the user comes back to it', () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(Component.provide(ShareFormNoDeps, TakenMeanwhileLayer), {})
+      yield* play.type(title, share.title)
+      yield* play.type(address, share.address)
+      yield* TestClock.adjust('1 second')
+      yield* play.click(button)
+      yield* play.type(address, 'layer-notes-2')
+
+      yield* play.type(address, share.address)
+      yield* TestClock.adjust('1 second')
+
+      yield* play.expect(taken).toExist()
     }).pipe(Effect.provide(TestHost.layer())),
   )
 
@@ -211,11 +255,13 @@ describe('ShareForm', () => {
 
       story.send(ShareFormMessage.SubmittedForm())
 
+      // A step compares the Command and its arguments, never what `match` makes of its end.
+      const sent = Command.match(ShareChat.make({ payload: share }), {
+        onFailure: () => Component.noop,
+        onSuccess: () => Component.noop,
+      })
       assert.deepStrictEqual(story.model.status, ShareStatus.Sharing())
-      story
-        .expectExact(ShareChat)
-        .resolve(ShareChat, share)
-        .resolve(HtmlCommand.Focus, { found: true })
+      story.expectExact(sent).resolve(ShareChat, share).resolve(HtmlCommand.Focus, { found: true })
     }),
   )
 
@@ -241,12 +287,32 @@ describe('ShareForm', () => {
     }).pipe(Effect.provide(TestHost.layer())),
   )
 
-  it('saves a share that runs as one with no answer', () => {
+  it.each([
+    {
+      name: 'a form at rest as it was',
+      restored: ShareStatus.Editing(),
+      saved: ShareStatus.Editing(),
+    },
+    {
+      name: 'a share with no answer as it was',
+      restored: ShareStatus.Failed(),
+      saved: ShareStatus.Failed(),
+    },
+    {
+      name: 'a shared chat as it was',
+      restored: ShareStatus.Shared({ share }),
+      saved: ShareStatus.Shared({ share }),
+    },
+    {
+      name: 'a share that ran as one with no answer',
+      restored: ShareStatus.Failed(),
+      saved: ShareStatus.Sharing(),
+    },
+  ])('brings back $name after a save', ({ restored, saved }) => {
     const { restore } = ShareFormNoDeps.definition
-    const sharing = { ...editing, status: ShareStatus.Sharing() }
 
-    const saved = restore && restore(sharing, {})
+    const model = restore && restore({ ...editing, status: saved }, {})
 
-    assert.deepStrictEqual(saved, { ...editing, status: ShareStatus.Failed() })
+    assert.deepStrictEqual(model, { ...editing, status: restored })
   })
 })

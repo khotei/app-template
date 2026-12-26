@@ -3,17 +3,11 @@ import { Array as Arr, Effect, Fiber, Layer, Option } from 'effect'
 import { HttpClient, HttpClientRequest } from 'effect/http'
 import { TestClock } from 'effect/testing'
 
+import { answered } from '#testing/api/api-call.test-util'
 import { ApiClient } from '#ui-learning/api/api.client'
 import { PageHttpClientLayer } from '#ui-learning/api/api.layer'
 
 const ApiTest = ApiClient.layer.pipe(Layer.provideMerge(PageHttpClientLayer))
-
-// The api answers 400 ms later on the test's clock, so the clock moves while the call waits.
-const answered = Effect.fnUntraced(function* <A, E, R>(call: Effect.Effect<A, E, R>) {
-  const fiber = yield* Effect.forkChild(call)
-  yield* TestClock.adjust('400 millis')
-  return yield* Fiber.join(fiber)
-})
 
 describe('PageHttpClientLayer', () => {
   it.effect('answers a request from the handlers, 400 ms later', () =>

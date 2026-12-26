@@ -1,6 +1,7 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Effect } from 'effect'
 
+import { share } from '#testing/api/share.test-fixture'
 import { ShareController } from '#ui-learning/api/share-controller.service'
 
 describe('ShareController', () => {
@@ -9,9 +10,9 @@ describe('ShareController', () => {
       Effect.gen(function* () {
         const shares = yield* ShareController
 
-        const before = yield* shares.isAddressTaken('layer-notes')
-        yield* shares.share({ address: 'layer-notes', title: 'Notes on Layers' })
-        const after = yield* shares.isAddressTaken('layer-notes')
+        const before = yield* shares.isAddressTaken(share.address)
+        yield* shares.share(share)
+        const after = yield* shares.isAddressTaken(share.address)
 
         assert.deepStrictEqual({ after, before }, { after: true, before: false })
       }).pipe(Effect.provide(ShareController.layer)),

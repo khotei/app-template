@@ -11,7 +11,8 @@
   padding: 1rem;
 }
 
-/* The last row stands empty until there is something to say, so nothing below it ever jumps. */
+/* The last row stands empty until there is something to say, so nothing below it jumps on a page
+   of 320 px or more. At 300 px the longest text takes a second line. */
 .share-form__field {
   display: grid;
   gap: 0.25rem;

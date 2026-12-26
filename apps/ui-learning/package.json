@@ -4,6 +4,7 @@
   "type": "module",
   "imports": {
     "#ui-learning/*": "./*.ts",
+    "#testing/api/*": "./api/__tests__/testing/*.ts",
     "#testing/l01-loop/*": "./l01-loop/__tests__/testing/*.ts",
     "#testing/l02-command/*": "./l02-command/__tests__/testing/*.ts",
     "#testing/l03-children/*": "./l03-children/__tests__/testing/*.ts",
