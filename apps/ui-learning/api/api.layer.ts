@@ -1,0 +1,47 @@
+import { Effect, Layer } from 'effect'
+import {
+  HttpClient,
+  HttpRouter,
+  HttpServer,
+  HttpServerError,
+  HttpServerRequest,
+  HttpServerResponse,
+} from 'effect/http'
+import { HttpApiBuilder } from 'effect/http-api'
+
+import { ChatHandler } from '#ui-learning/api/chat.handler'
+import { Api } from '#ui-learning/api/chat.http'
+import { ChatController } from '#ui-learning/api/chat.service'
+
+const ApiRoutesLayer = HttpApiBuilder.layer(Api).pipe(
+  Layer.provide(ChatHandler),
+  Layer.provide(ChatController.layer),
+  Layer.provide(HttpServer.layerServices),
+)
+
+/**
+ * An `HttpClient` that the handlers above answer inside the page, so the lessons need no server.
+ * Each answer takes 400 ms, as over a network. An app with a server gives `FetchHttpClient.layer`.
+ * A bug in a handler answers 500, as a server does, and the console names it.
+ */
+export const PageHttpClientLayer = Layer.effect(
+  HttpClient.HttpClient,
+  Effect.gen(function* () {
+    const app = yield* HttpRouter.toHttpEffect(ApiRoutesLayer)
+    return HttpClient.make((request) =>
+      app.pipe(
+        Effect.tapCause((cause) => Effect.logError('request failed', cause)),
+        Effect.catchCause((cause) =>
+          Effect.map(HttpServerError.causeResponse(cause), ([response]) => response),
+        ),
+        Effect.map((response) => HttpServerResponse.toClientResponse(response, { request })),
+        Effect.provideService(
+          HttpServerRequest.HttpServerRequest,
+          HttpServerRequest.fromClientRequest(request),
+        ),
+        Effect.scoped,
+        Effect.delay('400 millis'),
+      ),
+    )
+  }),
+)

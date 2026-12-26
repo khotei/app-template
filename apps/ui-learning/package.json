@@ -13,6 +13,7 @@
     "#testing/l07-compound/*": "./l07-compound/__tests__/testing/*.ts",
     "#testing/l08-context/*": "./l08-context/__tests__/testing/*.ts",
     "#testing/l10-big-component/*": "./l10-big-component/__tests__/testing/*.ts",
+    "#testing/l12-query/*": "./l12-query/__tests__/testing/*.ts",
     "#testing/l15-subscription/*": "./l15-subscription/__tests__/testing/*.ts"
   },
   "scripts": {
