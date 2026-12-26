@@ -118,7 +118,7 @@ an insert or an update takes one or a list:
 
 ```ts
 const generated = yield* ChatFactory.generateFields
-const chat = yield* chats.insert(ChatFactory.createChat({ userId }, generated))
+const chat = yield* chats.insert(ChatFactory.buildChat({ userId }, generated))
 yield* chats.insert([first, second]) // one statement
 const renamed = yield* chats.update(new Chat({ ...chat, title: Option.some(title) }))
 yield* runs.update(started, { status: ['queued'] }) // while its row is still queued
@@ -327,7 +327,7 @@ brackets its caller; every move is written under the status read ([Guards](#guar
 
 ```mermaid
 stateDiagram-v2
-  [*] --> queued: RunFactory.createFirstRun, createRetryRun (AskMessageUseCase, RetryMessageUseCase)
+  [*] --> queued: RunFactory.buildFirstRun, buildRetryRun (AskMessageUseCase, RetryMessageUseCase)
   queued --> started: RunFactory.moveToStarted (the reply)
   queued --> failed: RunFactory.moveToFailed (the ask's or the retry's refused send)
   started --> completed: RunFactory.moveToCompleted (the reply)

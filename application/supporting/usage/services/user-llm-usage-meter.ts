@@ -79,7 +79,7 @@ export class UserLlmUsageMeter extends LlmUsageMeter.Class<UserLlmUsageMeter, Us
         )
 
         const generated = yield* SchemaModel.generateFields(LlmUsage)
-        const llmUsage = LlmUsagePricing.createLlmUsage(
+        const llmUsage = LlmUsagePricing.buildLlmUsage(
           { ...billed, periodStartedAt: period.startedAt },
           { generated, price },
         )

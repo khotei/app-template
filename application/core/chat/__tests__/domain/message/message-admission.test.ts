@@ -13,10 +13,10 @@ import {
   withNewest,
 } from '#testing/chat/chat.test-fixture'
 
-describe('MessageAdmission.createUserMessage', () => {
+describe('MessageAdmission.buildUserMessage', () => {
   it.effect("answers the user's message with its queued Run in a chat with no Run in work", () =>
     Effect.gen(function* () {
-      const admitted = yield* MessageAdmission.createUserMessage(chat, userMessageParts)
+      const admitted = yield* MessageAdmission.buildUserMessage(chat, userMessageParts)
 
       assert.deepStrictEqual(admitted, firstMessage)
     }),
@@ -25,7 +25,7 @@ describe('MessageAdmission.createUserMessage', () => {
   it.effect('answers no message in a chat with an active Run, refused with RunActiveError', () =>
     Effect.gen(function* () {
       const error = yield* Effect.flip(
-        MessageAdmission.createUserMessage(withNewest(startedRun), userMessageParts),
+        MessageAdmission.buildUserMessage(withNewest(startedRun), userMessageParts),
       )
 
       assertSchemaEquals(RunActiveError, error, new RunActiveError({ id: startedRun.id }))

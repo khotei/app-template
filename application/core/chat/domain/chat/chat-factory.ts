@@ -10,7 +10,7 @@ export class ChatFactory {
   static readonly generateFields = SchemaModel.generateFields(Chat)
 
   /** The user's new chat: untitled, its context never cut. */
-  static readonly createChat = (
+  static readonly buildChat = (
     { userId }: Pick<Chat, 'userId'>,
     generated: Pick<Chat, 'createdAt' | 'id' | 'updatedAt'>,
   ): Chat => new Chat({ ...generated, context: Option.none(), title: Option.none(), userId })

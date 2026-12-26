@@ -40,8 +40,8 @@ paths:
     a read alone fills may be.
   - A group reads or writes where it reaches a stored record. An effect that generates a new
     record's id and times, held by its model's factory beside the static that takes them, does
-    neither and decides nothing (`OrderFactory.createOrder(cart)`, which reads the clock inside →
-    `OrderFactory.createOrder(cart, generated)`, beside the effect that gives `generated`).
+    neither and decides nothing (`OrderFactory.buildOrder(cart)`, which reads the clock inside →
+    `OrderFactory.buildOrder(cart, generated)`, beside the effect that gives `generated`).
   - A condition a read or a write states in its filter, one that carries a rule included
     (`{ id, note: Option.none() }`, so only an order with no note takes one), is written by the
     use case or the service that makes the call, never by a rule group.

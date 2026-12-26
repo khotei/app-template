@@ -239,7 +239,7 @@ concurrent flow is accepted ([database.md › Guards](database.md#guards)).
 | Aggregate | chat's models in the table above, each command's writes in its use case | `domain/` and `use-cases/` |
 | Domain service | a rule group, pure: a combining group, which applies policies and calls factories, named in business words for what it lets be made (`MessageAdmission`, `RunPickup`); or a group over several records or values that calls no factory, for the value made of them (`ChatContextCutter`, `LlmUsagePricing`) | `domain/<first-model>/` |
 | Repository | `<Name>Repository`, one kind of record, which takes and answers models | `infra/data/` |
-| Factory | a static of `<Model>Factory`, pure: a new record (`RunFactory.createFirstRun`) or a move (`RunFactory.moveToStarted`); beside them the one effect that generates a new record's id and times (`RunFactory.generateFields`) | `domain/` |
+| Factory | a static of `<Model>Factory`, pure: a new record (`RunFactory.buildFirstRun`) or a move (`RunFactory.moveToStarted`); beside them the one effect that generates a new record's id and times (`RunFactory.generateFields`) | `domain/` |
 | Application service | a use case for a command, a `Controller` for an actor's reads and plain acts, a service of a role | `use-cases/`, `controllers/`, `services/` |
 | Domain event | `<Object><PastVerb>`, ids only, sent after the commit | `infra/queues/<module>.events.ts` |
 | Read model | a `Schema.Class` a service's totals read builds | `domain/` |

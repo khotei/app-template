@@ -63,12 +63,12 @@ const usage = {
 }
 
 /** A new queued Run of `userMessage`, not stored. */
-const createQueued = RunFactory.generateFields.pipe(
-  Effect.map((generated) => RunFactory.createFirstRun(userMessageOfRun, generated)),
+const newQueued = RunFactory.generateFields.pipe(
+  Effect.map((generated) => RunFactory.buildFirstRun(userMessageOfRun, generated)),
 )
 
 /** A queued Run of `userMessage` made at `madeAt`, not stored. */
-const createEarlier = createQueued.pipe(
+const newEarlier = newQueued.pipe(
   Effect.map((queued) => new QueuedRun({ ...queued, createdAt: madeAt, updatedAt: madeAt })),
 )
 
@@ -111,7 +111,7 @@ const arrows: ReadonlyArray<{
   {
     arrow: Effect.gen(function* () {
       const runs = yield* RunRepository
-      const created = yield* createEarlier
+      const created = yield* newEarlier
       const queued = yield* runs.insert(created)
       return { from: queued, to: RunFactory.moveToStarted(queued) }
     }),
@@ -120,7 +120,7 @@ const arrows: ReadonlyArray<{
   {
     arrow: Effect.gen(function* () {
       const runs = yield* RunRepository
-      const created = yield* createEarlier
+      const created = yield* newEarlier
       const queued = yield* runs.insert(created)
       return { from: queued, to: RunFactory.moveToFailed(queued, overloaded) }
     }),
@@ -129,7 +129,7 @@ const arrows: ReadonlyArray<{
   {
     arrow: Effect.gen(function* () {
       const runs = yield* RunRepository
-      const created = yield* createEarlier
+      const created = yield* newEarlier
       const started = yield* runs.insert(RunFactory.moveToStarted(created))
       return {
         from: started,
@@ -141,7 +141,7 @@ const arrows: ReadonlyArray<{
   {
     arrow: Effect.gen(function* () {
       const runs = yield* RunRepository
-      const created = yield* createEarlier
+      const created = yield* newEarlier
       const started = yield* runs.insert(RunFactory.moveToStarted(created))
       return { from: started, to: RunFactory.moveToFailed(started, overloaded) }
     }),
@@ -160,7 +160,7 @@ describe('RunRepository', () => {
         Effect.gen(function* () {
           const runs = yield* RunRepository
           yield* seed
-          const queued = yield* createQueued
+          const queued = yield* newQueued
 
           const inserted = yield* runs.insert(queued)
 
@@ -178,9 +178,9 @@ describe('RunRepository', () => {
       Effect.gen(function* () {
         const runs = yield* RunRepository
         yield* seed
-        const first = yield* createQueued
+        const first = yield* newQueued
         yield* runs.insert(first)
-        const second = yield* createQueued
+        const second = yield* newQueued
 
         const exit = yield* runs.insert(second).pipe(Effect.exit)
 
@@ -193,7 +193,7 @@ describe('RunRepository', () => {
       Effect.gen(function* () {
         const runs = yield* RunRepository
         yield* seed
-        const created = yield* createQueued
+        const created = yield* newQueued
 
         const failed = yield* runs.insert(
           new FailedRun({ ...created, failure: { cause: '529 overloaded' }, status: 'failed' }),
@@ -214,9 +214,9 @@ describe('RunRepository', () => {
       Effect.gen(function* () {
         const runs = yield* RunRepository
         yield* seed
-        const created = yield* createQueued
+        const created = yield* newQueued
         const failed = RunFactory.moveToFailed(created, overloaded)
-        const queued = yield* createQueued
+        const queued = yield* newQueued
 
         const inserted = yield* runs.insert([failed, queued])
         yield* runs.insert([])
@@ -231,8 +231,8 @@ describe('RunRepository', () => {
       Effect.gen(function* () {
         const runs = yield* RunRepository
         yield* seed
-        const first = yield* createQueued
-        const second = yield* createQueued
+        const first = yield* newQueued
+        const second = yield* newQueued
 
         const exit = yield* runs.insert([first, second]).pipe(Effect.exit)
 
@@ -249,7 +249,7 @@ describe('RunRepository', () => {
         Effect.gen(function* () {
           const runs = yield* RunRepository
           yield* seed
-          const created = yield* createQueued
+          const created = yield* newQueued
           const queued = yield* runs.insert(created)
 
           const owned = yield* runs.getOne(keyOf(queued))
@@ -296,7 +296,7 @@ describe('RunRepository', () => {
         Effect.gen(function* () {
           const runs = yield* RunRepository
           yield* seed
-          const created = yield* createQueued
+          const created = yield* newQueued
           const queued = yield* runs.insert(created)
           const failed = RunFactory.moveToFailed(queued, overloaded)
           yield* runs.update(failed, { status: [queued.status] })
@@ -318,7 +318,7 @@ describe('RunRepository', () => {
         Effect.gen(function* () {
           const runs = yield* RunRepository
           yield* seed
-          const created = yield* createQueued
+          const created = yield* newQueued
           const queued = yield* runs.insert(created)
           const started = new StartedRun({
             ...RunFactory.moveToStarted(queued),
@@ -346,9 +346,9 @@ describe('RunRepository', () => {
       Effect.gen(function* () {
         const runs = yield* RunRepository
         yield* seed
-        const created = yield* createQueued
+        const created = yield* newQueued
         const older = RunFactory.moveToFailed(created, overloaded)
-        const newer = yield* createQueued
+        const newer = yield* newQueued
         yield* runs.insert([older, newer])
         const newerFailed = RunFactory.moveToFailed(newer, overloaded)
         const olderAgain = RunFactory.moveToFailed(created, Cause.fail('SQS is unavailable'))
@@ -365,7 +365,7 @@ describe('RunRepository', () => {
       Effect.gen(function* () {
         const runs = yield* RunRepository
         yield* seed
-        const created = yield* createQueued
+        const created = yield* newQueued
         const started = yield* runs.insert(RunFactory.moveToStarted(created))
         const completed = RunFactory.moveToCompleted(started, {
           assistantMessageId: replyId,
@@ -389,7 +389,7 @@ describe('RunRepository', () => {
       Effect.gen(function* () {
         const runs = yield* RunRepository
         yield* seed
-        const queued = yield* createQueued
+        const queued = yield* newQueued
         yield* runs.insert(queued)
 
         const active = yield* runs.count({ status: ['queued', 'started'], userId })

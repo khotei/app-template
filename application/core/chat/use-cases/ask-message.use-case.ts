@@ -68,7 +68,7 @@ export class AskMessageUseCase extends Context.Service<
         },
         { concurrency: 1 },
       )
-      const admitted = yield* MessageAdmission.createUserMessage(chat, { generated, text })
+      const admitted = yield* MessageAdmission.buildUserMessage(chat, { generated, text })
       yield* limiter.ensureWithinLimits(where.userId)
       const message = yield* storeMessage(admitted)
 

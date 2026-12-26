@@ -134,7 +134,7 @@ usage, keyed to the user it is billed to ([glossary.md › Usage](glossary.md#us
    client cannot record it.
 3. `UserLlmUsageMeter` is `LlmUsageMeter.make` of a record which reads the model's price, its one
    row of `llm_prices` (`LlmPriceRepository.getOne`), makes the request's usage priced at it,
-   `LlmUsagePricing.createLlmUsage` (an answer at its exact cost, one with no answer as an estimated
+   `LlmUsagePricing.buildLlmUsage` (an answer at its exact cost, one with no answer as an estimated
    `timeout`), and hands it whole to `LlmUsageRepository.insert`, which holds no rule
    ([business-rule-is-pure](../../.claude/rules/principles/business-rules.md#business-rule-is-pure)).
    A model with no row is priced at the code's `llmPriceDefaults`, with a warning `usage priced by

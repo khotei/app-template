@@ -11,7 +11,7 @@ export class MessageFactory {
   static readonly generateFields = SchemaModel.generateFields(UserMessage)
 
   /** The user's message `run` answers, said at `createdAt` in that Run's chat, `run` its Run. */
-  static readonly createUserMessage = <R extends Run>(
+  static readonly buildUserMessage = <R extends Run>(
     run: R,
     { createdAt, text }: Pick<UserMessage, 'createdAt' | 'text'>,
   ): UserMessage<R> =>
@@ -25,7 +25,7 @@ export class MessageFactory {
     })
 
   /** The assistant's message `completed` names, said at `createdAt` in the chat of that Run. */
-  static readonly createAssistantMessage = (
+  static readonly buildAssistantMessage = (
     completed: CompletedRun,
     { createdAt, text }: Pick<AssistantMessage, 'createdAt' | 'text'>,
   ): AssistantMessage =>

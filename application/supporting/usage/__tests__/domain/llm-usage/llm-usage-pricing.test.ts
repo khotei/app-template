@@ -15,7 +15,7 @@ const generated = {
   id: LlmUsageId.make('0192d4e0-7b3a-7c00-8000-0000000000c1'),
 }
 
-describe('LlmUsagePricing.createLlmUsage', () => {
+describe('LlmUsagePricing.buildLlmUsage', () => {
   it.each<{
     readonly name: string
     readonly request: LlmBilledRequest
@@ -80,7 +80,7 @@ describe('LlmUsagePricing.createLlmUsage', () => {
     'makes $name, in the period it was billed in, of the id and time it is handed',
     ({ request, usage }) => {
       assert.deepStrictEqual(
-        LlmUsagePricing.createLlmUsage(request, { generated, price: tokenPrices }),
+        LlmUsagePricing.buildLlmUsage(request, { generated, price: tokenPrices }),
         usage,
       )
     },

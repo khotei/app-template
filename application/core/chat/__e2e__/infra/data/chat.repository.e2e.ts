@@ -38,16 +38,16 @@ const seedUsers = Effect.fnUntraced(function* (...ids: ReadonlyArray<UserId>) {
 })
 
 /** A new untitled chat of `userId`, made at `createdAt`, not stored. */
-const createChat = (userId: UserId, createdAt: DateTime.Utc = epoch) =>
+const newChat = (userId: UserId, createdAt: DateTime.Utc = epoch) =>
   ChatFactory.generateFields.pipe(
     Effect.map((generated) =>
-      ChatFactory.createChat({ userId }, { ...generated, createdAt, updatedAt: createdAt }),
+      ChatFactory.buildChat({ userId }, { ...generated, createdAt, updatedAt: createdAt }),
     ),
   )
 
 const storeChat = Effect.fnUntraced(function* (userId: UserId, createdAt: DateTime.Utc = epoch) {
   const chats = yield* ChatRepository
-  const chat = yield* createChat(userId, createdAt)
+  const chat = yield* newChat(userId, createdAt)
   return yield* chats.insert(chat)
 })
 
@@ -57,9 +57,9 @@ const storeAsked = Effect.fnUntraced(function* (chat: Chat) {
   const runs = yield* RunRepository
   const { createdAt, id } = yield* MessageFactory.generateFields
   const generated = yield* RunFactory.generateFields
-  const queued = RunFactory.createFirstRun({ chatId: chat.id, id, userId: chat.userId }, generated)
+  const queued = RunFactory.buildFirstRun({ chatId: chat.id, id, userId: chat.userId }, generated)
   const asked = yield* messages.insert(
-    MessageFactory.createUserMessage(queued, { createdAt, text: 'Hi' }),
+    MessageFactory.buildUserMessage(queued, { createdAt, text: 'Hi' }),
   )
   yield* runs.insert(asked.run)
   return asked
@@ -79,7 +79,7 @@ describe('ChatRepository', () => {
         Effect.gen(function* () {
           const chats = yield* ChatRepository
           yield* seedUsers(ada)
-          const made = yield* createChat(ada)
+          const made = yield* newChat(ada)
 
           const inserted = yield* chats.insert(made)
 
@@ -94,8 +94,8 @@ describe('ChatRepository', () => {
         Effect.gen(function* () {
           const chats = yield* ChatRepository
           yield* seedUsers(ada)
-          const untitled = yield* createChat(ada)
-          const created = yield* createChat(ada)
+          const untitled = yield* newChat(ada)
+          const created = yield* newChat(ada)
           const named = titled(created, trip)
 
           const inserted = yield* chats.insert([named, untitled])
@@ -153,7 +153,7 @@ describe('ChatRepository', () => {
         const generated = yield* RunFactory.generateFields
         const createdAt = DateTime.makeUnsafe(1000)
         const newer = yield* runs.insert(
-          RunFactory.createRetryRun(failed, { ...generated, createdAt }),
+          RunFactory.buildRetryRun(failed, { ...generated, createdAt }),
         )
 
         assertSchemaEquals(
@@ -332,7 +332,7 @@ describe('ChatRepository', () => {
         yield* seedUsers(ada, bob)
         const stored = yield* storeChat(ada)
 
-        const never = yield* createChat(ada)
+        const never = yield* newChat(ada)
         const unknown = yield* chats.update(titled(never, trip)).pipe(Effect.exit)
         const foreign = yield* chats
           .update(new Chat({ ...titled(stored, trip), userId: bob }))

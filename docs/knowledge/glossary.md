@@ -83,7 +83,7 @@ _Avoid_: Send (an event's, below), submit, post
 
 **Admission**:
 The chat's own rule that lets a user's message in: the chat has no active Run
-(`MessageAdmission.createUserMessage`, refused with `RunActiveError`). Not the user's limits, which
+(`MessageAdmission.buildUserMessage`, refused with `RunActiveError`). Not the user's limits, which
 an ask checks right after it (`RunLimiter`).
 _Avoid_: Admission for a limit or a budget, permission
 

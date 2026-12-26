@@ -60,18 +60,18 @@ const seed = Effect.gen(function* () {
 })
 
 /** A user's message `text` in `inChat` and its queued Run, both made at `createdAt`, not stored. */
-const createAsked = Effect.fnUntraced(function* (
+const newAsked = Effect.fnUntraced(function* (
   inChat: ChatId,
   text: string,
   createdAt: DateTime.Utc = epoch,
 ) {
   const { id } = yield* MessageFactory.generateFields
   const generated = yield* RunFactory.generateFields
-  const queued = RunFactory.createFirstRun(
+  const queued = RunFactory.buildFirstRun(
     { chatId: inChat, id, userId },
     { ...generated, createdAt, updatedAt: createdAt },
   )
-  return MessageFactory.createUserMessage(queued, { createdAt, text })
+  return MessageFactory.buildUserMessage(queued, { createdAt, text })
 })
 
 /** A user's message in `inChat` and its Run, failed so the chat takes another; read back with it. */
@@ -82,7 +82,7 @@ const askFailed = Effect.fnUntraced(function* (
 ) {
   const messages = yield* MessageRepository
   const runs = yield* RunRepository
-  const created = yield* createAsked(inChat, text, createdAt)
+  const created = yield* newAsked(inChat, text, createdAt)
   const asked = yield* messages.insert(created)
   const failed = RunFactory.moveToFailed(asked.run, Cause.fail('529 overloaded'))
   yield* runs.insert(failed)
@@ -96,7 +96,7 @@ const storeReply = Effect.fnUntraced(function* (question: { readonly run: Failed
   const { id } = yield* MessageFactory.generateFields
   const generated = yield* RunFactory.generateFields
   const createdAt = secondLater
-  const retry = RunFactory.createRetryRun(question.run, {
+  const retry = RunFactory.buildRetryRun(question.run, {
     ...generated,
     createdAt,
     updatedAt: createdAt,
@@ -106,7 +106,7 @@ const storeReply = Effect.fnUntraced(function* (question: { readonly run: Failed
     usage,
   })
   const reply = yield* messages.insert(
-    MessageFactory.createAssistantMessage(completed, { createdAt, text: 'Hello' }),
+    MessageFactory.buildAssistantMessage(completed, { createdAt, text: 'Hello' }),
   )
   yield* runs.insert(completed)
   return reply
@@ -119,7 +119,7 @@ describe('MessageRepository', () => {
         const db = yield* DatabaseClient
         const messages = yield* MessageRepository
         yield* seed
-        const asked = yield* createAsked(chatId, 'Hi')
+        const asked = yield* newAsked(chatId, 'Hi')
 
         const inserted = yield* messages.insert(asked)
 
@@ -143,13 +143,13 @@ describe('MessageRepository', () => {
         const messages = yield* MessageRepository
         const runs = yield* RunRepository
         yield* seed
-        const asked = yield* createAsked(chatId, 'Hi')
+        const asked = yield* newAsked(chatId, 'Hi')
         const { id } = yield* MessageFactory.generateFields
         const completed = RunFactory.moveToCompleted(RunFactory.moveToStarted(asked.run), {
           assistantMessageId: id,
           usage,
         })
-        const reply = MessageFactory.createAssistantMessage(completed, {
+        const reply = MessageFactory.buildAssistantMessage(completed, {
           createdAt: secondLater,
           text: 'Hello',
         })

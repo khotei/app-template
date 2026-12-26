@@ -53,7 +53,7 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
   (`summarise`). No role: a setting, a package's or kernel part's `.client`, a script's
   `<topic>.service.ts`.
 - Rule groups by kind: `<Model>Policy` (`ensure…`, `is…`, `build…` of what they compare);
-  `<Model>Factory`, pure (`create<What>`, `moveTo<Status>`) but for `generateFields`,
+  `<Model>Factory`, pure (`build<What>`, `moveTo<Status>`) but for `generateFields`,
   `SchemaModel.generateFields` run for its model; `<Model><Value>` for one value (`build`); in
   usage also `<Model>State`, and `<Model>Changes` for what a listing changes of the stored records
   (`diff`). A group that cuts a list of records is `<Model>Cutter`.

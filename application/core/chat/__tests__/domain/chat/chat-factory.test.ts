@@ -7,8 +7,8 @@ import { chat, owner } from '#testing/chat/chat.test-fixture'
 /** The id and times `chat` was made with. */
 const generated = Struct.pick(chat, ['createdAt', 'id', 'updatedAt'])
 
-describe('ChatFactory.createChat', () => {
+describe('ChatFactory.buildChat', () => {
   it('makes an untitled chat of the user, with no context cut and no Run', () => {
-    assert.deepStrictEqual(ChatFactory.createChat({ userId: owner }, generated), chat)
+    assert.deepStrictEqual(ChatFactory.buildChat({ userId: owner }, generated), chat)
   })
 })

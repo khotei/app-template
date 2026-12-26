@@ -38,7 +38,7 @@ export class RetryMessageUseCase extends Context.Service<
     const retry = Effect.fn('RetryMessageUseCase.retry')(function* (where: RetryMessageWhere) {
       const chat = yield* chats.getOne({ id: where.id, userId: where.userId })
       const generated = yield* RunFactory.generateFields
-      const next = yield* RunRetry.createQueuedRun(chat, generated)
+      const next = yield* RunRetry.buildQueuedRun(chat, generated)
       yield* limiter.ensureWithinLimits(where.userId)
       const queued = yield* runs.insert(next)
 

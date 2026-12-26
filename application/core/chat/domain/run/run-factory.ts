@@ -14,7 +14,7 @@ import {
 } from '#chat/domain/run/run.model'
 
 /**
- * Runs, one function each: `create…` makes a new one, handed what `generateFields` generates;
+ * Runs, one function each: `build…` makes a new one, handed what `generateFields` generates;
  * `moveTo…` makes the next variant of the one it is given. It checks nothing and stores nothing.
  */
 export class RunFactory {
@@ -22,7 +22,7 @@ export class RunFactory {
   static readonly generateFields = SchemaModel.generateFields(QueuedRun)
 
   /** The first Run of a user message. */
-  static readonly createFirstRun = (
+  static readonly buildFirstRun = (
     message: Pick<UserMessage, 'chatId' | 'id' | 'userId'>,
     generated: Pick<QueuedRun, 'createdAt' | 'id' | 'updatedAt'>,
   ): QueuedRun =>
@@ -34,7 +34,7 @@ export class RunFactory {
     })
 
   /** The next Run of the user message `failed` left with no reply. */
-  static readonly createRetryRun = (
+  static readonly buildRetryRun = (
     failed: FailedRun,
     generated: Pick<QueuedRun, 'createdAt' | 'id' | 'updatedAt'>,
   ): QueuedRun =>

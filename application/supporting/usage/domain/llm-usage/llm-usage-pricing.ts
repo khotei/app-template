@@ -35,7 +35,7 @@ export type LlmBilledRequest = Data.TaggedEnum<{
 /** A billed request priced at its model's price. */
 export class LlmUsagePricing {
   /** The new usage a billed request is stored as, whole. */
-  static readonly createLlmUsage = (
+  static readonly buildLlmUsage = (
     request: LlmBilledRequest,
     {
       generated,

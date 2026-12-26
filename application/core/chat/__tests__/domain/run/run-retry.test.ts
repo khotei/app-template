@@ -15,10 +15,10 @@ import {
   withNewest,
 } from '#testing/chat/chat.test-fixture'
 
-describe('RunRetry.createQueuedRun', () => {
+describe('RunRetry.buildQueuedRun', () => {
   it.effect("answers a new queued Run of the failed newest Run's user message", () =>
     Effect.gen(function* () {
-      const queued = yield* RunRetry.createQueuedRun(withNewest(failedRun), retriedRunGenerated)
+      const queued = yield* RunRetry.buildQueuedRun(withNewest(failedRun), retriedRunGenerated)
 
       assert.deepStrictEqual(queued, retriedRun)
     }),
@@ -29,7 +29,7 @@ describe('RunRetry.createQueuedRun', () => {
     { chat: withNewest(completedRun), name: 'a chat whose newest Run has not failed' },
   ])('answers no Run for $name, refused with RunNotRetryableError', ({ chat }) =>
     Effect.gen(function* () {
-      const error = yield* RunRetry.createQueuedRun(chat, retriedRunGenerated).pipe(Effect.flip)
+      const error = yield* RunRetry.buildQueuedRun(chat, retriedRunGenerated).pipe(Effect.flip)
 
       assertSchemaEquals(RunNotRetryableError, error, new RunNotRetryableError())
     }),

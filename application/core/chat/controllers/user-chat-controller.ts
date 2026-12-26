@@ -84,7 +84,7 @@ export class UserChatController extends Context.Service<
       userId,
     }: UserChatFields) {
       const generated = yield* ChatFactory.generateFields
-      return yield* chats.insert(ChatFactory.createChat({ userId }, generated))
+      return yield* chats.insert(ChatFactory.buildChat({ userId }, generated))
     })
 
     const listChats = Effect.fn('UserChatController.listChats')(function* ({
