@@ -1,16 +1,7 @@
-import {
-  Array as Arr,
-  type DateTime,
-  Effect,
-  type Layer,
-  Option,
-  Predicate,
-  Struct,
-  UndefinedOr,
-} from 'effect'
+import { type DateTime, Effect, type Layer, Option, Predicate, Struct, UndefinedOr } from 'effect'
 import { Spy } from 'effect/testing'
 
-import { epoch, ranWith } from '@app-template/packages/testing'
+import { epoch, ranWith, recordInserts } from '@app-template/packages/testing'
 
 import { Chat } from '#chat/domain/chat/chat.model'
 import type { Message, MessageNotFoundError } from '#chat/domain/message/message.model'
@@ -32,24 +23,6 @@ import type { RunInsert, RunOf, RunUpdate, RunUpdateWhere } from '#chat/infra/da
 
 /** The `where` an update was handed, as a key a recorder keeps only when there was one. */
 const keepWhere = <W>(where: W | undefined) => UndefinedOr.map(where, (given) => ({ where: given }))
-
-/** A recorder's insert: runs `before`, then keeps each record it is handed and answers them. */
-function recordInserts<I extends object>(before: Effect.Effect<void> = Effect.void) {
-  const inserts = Spy.effect((_record: I) => Effect.void)
-  return {
-    insert: <G extends I | ReadonlyArray<I>>(given: G) =>
-      before.pipe(
-        Effect.andThen(
-          Effect.forEach(Arr.ensure<I>(given), (record) => inserts(record), {
-            concurrency: 1,
-            discard: true,
-          }),
-        ),
-        Effect.as(given),
-      ),
-    inserts: ranWith(inserts),
-  }
-}
 
 /**
  * A recorder standing in for `ChatRepository`: its reads are `reads`; it keeps what each insert,

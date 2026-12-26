@@ -3,7 +3,7 @@ import { Array as Arr, Effect, Exit, Layer, Predicate, Result } from 'effect'
 import { Spy } from 'effect/testing'
 
 import { DbTransaction } from '@app-template/packages/db'
-import { epoch, isUuidV7, ranWith } from '@app-template/packages/testing'
+import { epoch, isUuidV7, ranWith, recordInserts } from '@app-template/packages/testing'
 
 import { haiku, sonnet, storedHaiku, storedSonnet } from '#testing/usage/llm-price.test-fixture'
 import { type LlmModelPrice, LlmPrice } from '#usage/domain/llm-price/llm-price.model'
@@ -21,7 +21,7 @@ const olderSonnet = new LlmPrice({ ...storedSonnet, outputNanousd: 9_000 })
  * insert or an update is handed, an insert answering it, an update with `epoch` as its `updatedAt`.
  */
 function recordLlmPriceWrites(stored: ReadonlyArray<LlmPrice>) {
-  const inserts = Spy.effect((_price: LlmPrice) => Effect.void)
+  const { insert, inserts } = recordInserts<LlmPrice>()
   const updates = Spy.effect((_price: LlmPrice) => Effect.void)
 
   const updateOne = (price: LlmPrice) =>
@@ -38,13 +38,9 @@ function recordLlmPriceWrites(stored: ReadonlyArray<LlmPrice>) {
   }
 
   return {
-    inserts: ranWith(inserts),
+    inserts,
     mock: {
-      insert: <G extends LlmPrice | ReadonlyArray<LlmPrice>>(given: G) =>
-        Effect.forEach(Arr.ensure<LlmPrice>(given), (price) => inserts(price), {
-          concurrency: 1,
-          discard: true,
-        }).pipe(Effect.as(given)),
+      insert,
       select: Effect.succeed(stored),
       update,
     },
