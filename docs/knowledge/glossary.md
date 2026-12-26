@@ -642,9 +642,9 @@ repository, an assistant, the queue's sender, the transaction.
 _Avoid_: Edge, terminal service
 
 **Fake**:
-The test implementation of a leaf in a `.test-fake.ts`, over a `Spy`, one per service, keeping
-the whole promise of what it stands for, or also keeping the calls it takes; its names and what
-it returns:
+The test implementation of a leaf in a `.test-fake.ts`, one per service, keeping the whole
+promise of what it stands for, or also keeping the calls it takes, in a `Spy` unless it answers
+from them; its names and what it returns:
 [layers-are-statics-of-their-service](../../.claude/rules/effect/layers.md#layers-are-statics-of-their-service).
 A service's double that runs the work as it is, or holds the plain value a test hands it, is the
 `layerTest` static of its class (`DbTransaction.layerTest`).

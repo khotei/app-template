@@ -64,9 +64,6 @@ const timedOut: Respond = (request) =>
     }),
   )
 
-/** A recorder of the rows a usage repository's insert is handed. */
-const recordUsages = () => Spy.effect((_row: LlmUsage) => Effect.void)
-
 /**
  * The meter over a usage repository whose `insert` keeps each usage in `rows` and whose read is
  * `select`, which finds no open period unless the case gives one, a price repository whose read is
@@ -74,7 +71,7 @@ const recordUsages = () => Spy.effect((_row: LlmUsage) => Effect.void)
  * builds, whose `HttpClient` responds by `respond`.
  */
 const layerUserLlmUsageMeterTest = (
-  rows: ReturnType<typeof recordUsages>,
+  rows: (row: LlmUsage) => Effect.Effect<void>,
   respond: Respond,
   {
     getOne = () => Effect.succeed(sonnetPrice),
@@ -170,7 +167,7 @@ describe('UserLlmUsageMeter', () => {
     ])(
       "of the client's request writes $name, billed to its owner in their open period, made once that period is read",
       ({ respond, expected }) => {
-        const rows = recordUsages()
+        const rows = Spy.effect((_row: LlmUsage) => Effect.void)
         const readFor = Spy.effect((_userId: UserId) => Effect.void)
         return Effect.gen(function* () {
           yield* sendBilledTo({ purpose: LlmUsagePurpose.make('reply'), userId: user }).pipe(
@@ -205,7 +202,7 @@ describe('UserLlmUsageMeter', () => {
     ] as const)(
       "of an answered request of $model writes its cost at its model's price",
       ({ model, cost, price }) => {
-        const rows = recordUsages()
+        const rows = Spy.effect((_row: LlmUsage) => Effect.void)
         const getOne = Spy.effect((_where: LlmPriceWhere) => Effect.succeed(price))
         const { logs, layer: logger } = recordLogs()
         return Effect.gen(function* () {
@@ -227,7 +224,7 @@ describe('UserLlmUsageMeter', () => {
     it.effect(
       "of an answered request of a model with no price stored writes its cost at llmPriceDefaults' price and warns, naming the model",
       () => {
-        const rows = recordUsages()
+        const rows = Spy.effect((_row: LlmUsage) => Effect.void)
         const { logs, layer: logger } = recordLogs('model')
         const notFound = new LlmPriceNotFoundError({ model: 'claude-sonnet-5-5' })
         return Effect.gen(function* () {
@@ -260,7 +257,7 @@ describe('UserLlmUsageMeter', () => {
     it.effect(
       "of a reply whose summary is billed inside it writes the reply's request to 'reply' and the summary's to 'summary'",
       () => {
-        const rows = recordUsages()
+        const rows = Spy.effect((_row: LlmUsage) => Effect.void)
         return Effect.gen(function* () {
           const meter = yield* UserLlmUsageMeter
 
@@ -279,7 +276,7 @@ describe('UserLlmUsageMeter', () => {
     )
 
     it.effect('of an answer with no stop reason dies naming its model, writing nothing', () => {
-      const rows = recordUsages()
+      const rows = Spy.effect((_row: LlmUsage) => Effect.void)
       return Effect.gen(function* () {
         const defect = yield* sendBilledTo({
           purpose: LlmUsagePurpose.make('reply'),

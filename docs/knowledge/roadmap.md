@@ -976,7 +976,7 @@ Names and docs:
 Tests:
 
 - Test services' keys leave out their `__tests__` folder
-  (`packages/aws/queue/__tests__/queues.test.ts:60,65`; `service-key-is-unique-by-its-path`).
+  (`packages/aws/queue/__tests__/queues.test.ts:36,41`; `service-key-is-unique-by-its-path`).
 
 ### From `spend-limits`
 
@@ -1136,10 +1136,10 @@ Tests:
   `application/core/chat/__tests__/infra/adapters/chat-assistant.llm.test.ts:320,401`.
 - The metered client's test: `createMessage` and `timedOut` passed by name (`callback-is-a-lambda`),
   and the clock moved in every case where only the interrupt is about time
-  (`effect-test-is-an-effect`) — `kernel/llm/__tests__/llm.client.test.ts:103,117,154`.
+  (`effect-test-is-an-effect`) — `kernel/llm/__tests__/llm.client.test.ts:100,123,132,138,153`.
 - The meter's test asserts the literal costs the cost test owns; expect `LlmUsageCost.build(…)`
   (`rule-tested-once-at-its-lowest-unit`, judgement) —
-  `application/supporting/usage/__tests__/services/user-llm-usage-meter.test.ts:213-250`.
+  `application/supporting/usage/__tests__/services/user-llm-usage-meter.test.ts:210-247`.
 - `LlmPricePageClient.read` is tested over a page it is answered, not for its URL or a non-200
   dying — `llm-price-page.client.ts:137-142`.
 - `NanousdFromUsd` has no test of its own: its decode is tested through `LlmUsageLimitFromUsd`
