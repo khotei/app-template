@@ -1,3 +1,4 @@
+// eslint-disable-next-line no-restricted-imports -- it asks the client LlmClient builds
 import { AnthropicClient, type Generated } from '@effect/ai-anthropic'
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, DateTime, Effect, Layer, Redacted, Ref, Struct } from 'effect'

@@ -6,9 +6,8 @@ server renders and the browser hydrates); the app's contracts, `rest-api` (HTTP)
 the services those read), which run as no process; and `e2e`, a test app.
 
 - Apps import no app but the contracts: the api takes `rest-api` and `queues`, the workers
-  `queues`; a contract imports no app. Only an app's `<app>.layer.ts` imports
-  `@app-template/kernel/data`, its tests and `e2e` aside; `apps/queues` imports only modules'
-  entries and `/queues`, model entries, `/config` and `packages/aws/queue`.
+  `queues`; a contract imports no app. `apps/queues` imports only modules' entries and `/queues`,
+  model entries, `/config` and `packages/aws/queue`.
 - An app's layers are one class, `<App>App` in `<app>.layer.ts`: `layer`, the same on every host,
   leaves open what only the host knows (the queue's sender, the database's client, the platform),
   which a host variant or a Lambda's init in `runtime/` closes; `<app>.main.ts` adds only what a
@@ -33,9 +32,6 @@ the services those read), which run as no process; and `e2e`, a test app.
 - `rest-api` imports only `effect`, a module's model entry
   (`@app-template/application/<module>/domain`) and its own files, its tests aside; never a
   module's entry, which loads its services and the data layer.
-- An api folder, `apps/api/<folder>/`, reads of the api only its own files, the contract through
-  `@app-template/rest-api`, and of the modules only its own module's entry and `/domain`, its
-  tests aside.
 - A group whose every endpoint needs a user joins `Api`'s first `.add(…)`; otherwise the second,
   with `.middleware(IdentityMiddleware)` per endpoint: a middleware reaches only groups added
   before it.
