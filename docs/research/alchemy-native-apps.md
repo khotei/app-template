@@ -711,8 +711,7 @@ message and a title.
 
 A review the same day renamed `WorkerApp.runProcess`, the name the rows above give, to
 `WorkerApp.pollProcess`: `runProcess` is Alchemy's runner of a program as a process
-(`repos/alchemy/packages/alchemy/src/Runtime/Bootstrap.ts`), which
-`docs/tickets/2026-11-29-1013_alchemy-move/research/upstream/inventory.md` names in M1, and the
-static is the program a runner takes, named for its work as a `Layer` that runs work is
+(`repos/alchemy/packages/alchemy/src/Runtime/Bootstrap.ts`), and the static
+is the program a runner takes, named for its work as a `Layer` that runs work is
 (`layers-are-statics-of-their-service`). The runs above were not repeated for the rename; `make
 check` from an empty `node_modules/.cache/tsc` typechecks every reference.
