@@ -5197,3 +5197,11 @@ review of what landed since the whole-base review: "Запускаю?"; the repl
 > ultra review, review by our rules audit etc, also reivew rules, review that code align with our
 > goals of ticket, review rules so  agent in future foolow code which we write like DDD patterns
 > and other stuff...
+
+## Part 520 — the owner: the goal of the last step (verbatim)
+
+Sent on 2026-12-26 at about 14:31 (the machine's clock), right after part 519, while the session
+recorded it:
+
+> Our goal to build golden standart which we have now, and make agent in future predict and
+> folloow our goldan standart.

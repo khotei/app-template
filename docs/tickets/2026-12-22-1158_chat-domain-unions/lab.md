@@ -16450,6 +16450,10 @@ Each state, and both of L33's, gave typecheck, lint and Markdown lint exit 0 and
   answer to the three numbered decisions, not to the two smaller questions: the old
   database containers stay, asked again; the phrase in the rule on `Spy` goes to
   the step's review of the rules.
+- [D] 2026-12-26, part 520, "Our goal to build golden standart which we have now, and
+  make agent in future predict and folloow our goldan standart.": the code as the
+  lab leaves it is the standard, and the last step's measure is whether an agent
+  that reads only the instructions writes new code in its form.
 
 ## Later
 
