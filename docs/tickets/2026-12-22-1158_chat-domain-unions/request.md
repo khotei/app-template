@@ -4818,3 +4818,9 @@ L22 and L23. The machine had slept from about 00:37 to 07:57, and the workflow t
 Shapes of groups 4 and 5 with it:
 
 > report me about latest changes
+
+## Part 481 — the owner: the latest was the tests and the linter; what changed, decided, waits (verbatim)
+
+Sent on 2026-12-26 at about 08:01 (the machine's clock), while part 480 was being answered:
+
+> I believe latest was about tests and upgrade of oxlint. Report me about what was changed, what decisions, what is wating for my input.
