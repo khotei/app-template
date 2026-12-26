@@ -5029,3 +5029,11 @@ the limits that would stay after part 499:
 
 > - apps/api/chat/: берёт только вход чата, не другие модули и не соседние папки api.
 > It could import any applications if needed and nearest folders too.
+
+## Part 502 — the owner: between modules too the higher imports the lower, not the opposite (verbatim)
+
+Sent on 2026-12-26 at about 10:45 (the machine's clock), quoting another line of the same list:
+
+> - Между модулями: импортируется вход модуля (index.ts, /domain), а не файл за ним; модуль не импортирует модуль менее стабильного типа (generic не берёт core). i believe support too.
+>
+> same rule high can import low, but not oposite

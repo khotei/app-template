@@ -380,7 +380,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: 2026-12-26, the owner present (parts 397 to 501). The lab's branch
+Resume: 2026-12-26, the owner present (parts 397 to 502). The lab's branch
 `refactor/chat-domain-unions` holds every step built so far, L17 the last (#187); draft
 PR #173 into `main`, not to be merged until he says so (its checks after #187: 9 success,
 1 skipped); the worktree `chat-domain-unions-base` still holds `L8.11`'s tree. The lab's
@@ -12057,6 +12057,23 @@ diff applied: `make lint`, `bun fmt --check`, `make typecheck`, `make doc-lint`,
   answers (`opus medium`) in `.claude/worktrees/chat-domain-unions-L27-misc-tests`
   on `chore/chat-domain-unions-L22.13`, cut from the lab's branch with #196.
   Part 495 asks the state of the tests and of the stricter lint; answered in chat.
+- [N:ai] `L24.14` and `L22.13` are built (`7df3292a89`, `45d647c18d`; the
+  implementer's round 180,876 tokens) and reviewed: Intent and Rules, Hunt and a
+  second reader (`opus medium` each, 249,634 tokens): one finding, corrected to no
+  defect of the commits (their messages cite parts 489 to 494 of request.md, which
+  stand on L23's branch until its records merge: the records merge first), and none
+  missed ([research/l22/answers-review-2.md](research/l22/answers-review-2.md)).
+  Seen by the readers in their copies: the rule refuses `m.failed || force`,
+  `o.on || true` and an OR on an optional `boolean | number` again; nothing outside
+  `repos/` and `docs/tickets/` names ShellCheck; both git hooks run without their
+  first line, in a repository nested under `.claude/worktrees/` too. A limit of the
+  rule the Hunt reader showed: it reads only a left side that may be absent, so an
+  OR on a required `boolean | number` passes, as before `L24.13`. The session's own
+  `make check` on `45d647c18d` failed twice in the e2e alone (1 of 144 on a lost
+  connection, then 96 of 144 on timeouts) with four builds and two reviews running
+  and a load average of 27; the implementer's run on the same commit exits 0, and
+  L28's and L26's builds met the same failure once each and passed on the second
+  run. It is run again with the machine quiet, one tree at a time.
 - [A:ai] Part 496, "How it should be configure "right"?", of `migration-check`: a
   `researcher` and a second reader who tried to disprove it (`opus high` each,
   319,059 tokens), from the pinned drizzle-kit 1.0.0-rc.6 and runs in scratch
@@ -15653,6 +15670,11 @@ Seconds, three runs each, before and after in turn, load 12 to 18, caches warm:
   API contract (`apps/rest-api` takes a module's model entry alone) and the limits
   inside a module and inside the kernel stand, he having read them in the same list
   and named this one.
+- [D] 2026-12-26, part 502, "i believe support too. same rule high can import low,
+  but not oposite", on the limit between modules. It is what the zones hold
+  already: a generic module imports no core and no supporting module, a supporting
+  module no core one (`bunfig.toml`, the two zones with those messages), and a core
+  module imports both; nothing changes.
 
 ## Later
 
