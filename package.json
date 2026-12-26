@@ -39,7 +39,7 @@
     },
     "typescript": {
       "@effect/tsgo": "0.80.0",
-      "typescript": "7.0.2"
+      "typescript": "7.1.2"
     },
     "effect": {
       "@effect/ai-anthropic": "4.2.2",

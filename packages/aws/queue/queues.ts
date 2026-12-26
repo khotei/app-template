@@ -28,14 +28,6 @@ import { QueuePoll } from '#aws/queue/queue-poll'
 /** The names of the queues `Q` lists. */
 type QueueNames<Q extends ReadonlyArray<QueueClass>> = Q[number]['queueName']
 
-/**
- * The name of `queue`, typed as its class's own.
- *
- * WORKAROUND(no issue): tsc widens a property read on a list's element to `string`, which indexes
- * no record by the list's names. It goes when such a read keeps the element's own literal.
- */
-const getQueueName = <K extends QueueClass>(queue: K): K['queueName'] => queue.queueName
-
 /** A value per queue of `Q`, by its name: every name, so a read of one never misses. */
 export type ByQueue<Q extends ReadonlyArray<QueueClass>, X> = {
   readonly [Name in QueueNames<Q>]: X
@@ -182,7 +174,7 @@ export class HandledQueue<K extends QueueClass, E, R, S> {
  */
 const toHandledOf = <Q extends ReadonlyArray<QueueClass>, E, R, S>(
   handled: HandledQueue<Q[number], E, R, S>,
-) => handled as unknown as HandledOf<Q, E, R, S>
+) => handled as HandledOf<Q, E, R, S>
 
 /**
  * The handlers of a list's queues, a list of pairs of a queue and its handler, built a queue at a
@@ -209,7 +201,7 @@ export class QueueHandlers<const Q extends ReadonlyArray<QueueClass>, H extends 
     handle: (message: MessageOf<K>) => Effect.Effect<unknown, never, RH>,
   ): QueueHandlers<Q, H | K['queueName'], E, R | RH, S> {
     const added = new HandledQueue<K, E, R | RH, S>(queue, handle, this.services)
-    return new QueueHandlers<Q, H | K['queueName'], E, R | RH, S>(
+    return new QueueHandlers(
       this.queues,
       /*
        * WORKAROUND(no issue): `K` is a queue of `Q` whenever the call typechecks (`Admitted`),
@@ -228,7 +220,7 @@ export class QueueHandlers<const Q extends ReadonlyArray<QueueClass>, H extends 
     layer: Layer.Layer<ROut, E2, RIn>,
   ): QueueHandlers<Q, H, E | E2, Exclude<R, ROut> | RIn, ROut | S> {
     const services = this.services.pipe(Layer.provideMerge(layer))
-    return new QueueHandlers<Q, H, E | E2, Exclude<R, ROut> | RIn, ROut | S>(
+    return new QueueHandlers(
       this.queues,
       Arr.map(
         this.handled,
@@ -264,7 +256,7 @@ export class QueueHandlers<const Q extends ReadonlyArray<QueueClass>, H extends 
   ): Config.Config<HandledOf<Q, E, R, S>> {
     const { handled } = this
     return Config.Literals(
-      Arr.map(handled, (each) => getQueueName(each.queue)),
+      Arr.map(handled, (each) => each.queue.queueName),
       key,
     ).pipe(
       Config.mapEffect((name) =>
@@ -311,9 +303,11 @@ export class Queues<const Q extends ReadonlyArray<QueueClass>> {
   decodeUrls(
     urls: Config.Config<Record.ReadonlyRecord<string, string>>,
   ): Config.Config<ByQueue<Q, string>> {
-    const list: ReadonlyArray<Q[number]> = this.classes
     const decode = Schema.decodeUnknownEffect(
-      Schema.Record(Schema.Literals(Arr.map(list, (queue) => getQueueName(queue))), Schema.String),
+      Schema.Record(
+        Schema.Literals(Arr.map(this.classes, (queue) => queue.queueName)),
+        Schema.String,
+      ),
     )
     return urls.pipe(
       Config.mapEffect((record) =>
@@ -350,7 +344,8 @@ export class Queues<const Q extends ReadonlyArray<QueueClass>> {
     return this.layerSend(
       Effect.fnUntraced(function* (queue) {
         const sqs = yield* SQSService
-        const QueueUrl = urls[getQueueName(queue)]
+        const name: QueueNames<Q> = queue.queueName
+        const QueueUrl = urls[name]
         return (MessageBody: string) => sqs.sendMessage({ MessageBody, QueueUrl })
       }),
     )
