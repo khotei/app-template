@@ -375,7 +375,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: 2026-12-26, the owner present (parts 397 to 482). The lab's branch
+Resume: 2026-12-26, the owner present (parts 397 to 483). The lab's branch
 `refactor/chat-domain-unions` holds every step built so far, L17 the last (#187); draft
 PR #173 into `main`, not to be merged until he says so (its checks after #187: 9 success,
 1 skipped); the worktree `chat-domain-unions-base` still holds `L8.11`'s tree. The lab's
@@ -9507,6 +9507,16 @@ git grep -nE '(user|chat|reply) no row holds|layerSqsDeliveringOnceTest|text not
   Makefiles `new.mk` and `old.mk` stood untracked in the main session's own tree
   (`chat-domain-unions-L13-instructions`) for some minutes after a failed `cd`; it
   moved both out by name, and `git status --short` there is empty.
+- [N:ai] Part 483: he declines the unit case of row 5 ("just update .env
+  .env.example"), so of that row the three names go into `.env.example` alone and
+  the line of `.claude/CLAUDE.md:44-45` stays as it is; `.env` holds none of the
+  three (each is "never set here") and the session does not read that file. He asks
+  whether actionlint (row 8), the case that holds CI's matrix (row 9) and L23's case
+  on its zones are over-engineering of the same kind, whether the lab wrote more
+  tests of that kind, whether the gates can be simpler ("simple scripts which will do
+  make … lint, typescheck, docs … without workarounds"), and whether the actions'
+  versions were raised and what a newer one gives. A read-only review answers the
+  four before anything of what waits on L22 is built.
 
 ### Shape
 
@@ -13852,6 +13862,11 @@ make check                            # green on the clean tree
   clause "nor is a `yield*` that is itself an argument of a call, an assertion apart"
   added to `flow-reads-in-run-order`, his word for that edit of a rule, with
   `yieldInCallArgument`; `no-new` in place of `oxc/missing-throw`.
+- [D] 2026-12-26, part 483. `.env.example` gets no test: its three missing names are
+  added and nothing checks the file against the code, as today. His standard for it:
+  "We should test application code and not "miscs" like", a test of such a file
+  being over-engineering to him; which of the lab's tests it removes waits for the
+  review he asked for and for his word on its list.
 
 ## Later
 
