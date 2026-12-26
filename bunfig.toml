@@ -42,6 +42,18 @@ typeAware = true
 "eqeqeq" = ["error", "always", { null = "ignore" }]
 "import/no-commonjs" = "error"
 "import/no-cycle" = "error"
+# A devDependency is imported by tests and by a tool's config alone; the root's are linked for every
+# workspace, so tsc passes an import of one that its workspace never declares.
+"import/no-extraneous-dependencies" = [
+  "error",
+  { devDependencies = [
+    "**/__tests__/**",
+    "**/__e2e__/**",
+    "apps/e2e/**",
+    "apps/web/vite.config.ts",
+    "vitest.config.ts",
+  ] },
+]
 "import/no-restricted-paths" = [
   "error",
   { zones = [

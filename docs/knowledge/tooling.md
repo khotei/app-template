@@ -663,7 +663,10 @@ version.
   declarations only, into that gitignored cache. Nothing emitted is ever committed.
 - **The isolated linker** (`linker = "isolated"`) links each workspace only to the packages it
   declares. An undeclared import fails at runtime and in `make typecheck` with TS2307. References
-  alone do not stop it.
+  alone do not stop it. The root's `devDependencies` are the exception, as every workspace finds
+  them: `bun lint` `import/no-extraneous-dependencies` refuses such an import, and one of a
+  workspace's own devDependency outside its tests and `apps/web/vite.config.ts`; it passes over an
+  `import type`.
 
 ### Claude Code's LSP
 
