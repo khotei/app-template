@@ -5166,3 +5166,20 @@ Sent on 2026-12-26 at about 13:51 (the machine's clock), after the session repor
 of `Spy` waits for his word before its merge:
 
 > apply new ts and spy to current base
+
+## Part 517 — the owner: the four instruction lines (verbatim)
+
+Sent on 2026-12-26 at about 14:17 (the machine's clock), in answer to the session's four diffs of
+instruction text from the deferred list, each put with its cost and a question ("Добавляю?" three
+times, "Беру эту границу?" once): the rule on tests against a real database loading on a module's
+`controllers/`; a move of status standing for the read right before the write; a step done only
+when its PR's checks passed; the session answering by at most one command or one file read:
+
+> ok
+
+## Part 518 — the owner: is the base ready now (verbatim)
+
+Sent on 2026-12-26 at about 14:24 (the machine's clock), while the PR of the four instruction lines
+waited for its checks:
+
+> now, base is ready? after this merge?
