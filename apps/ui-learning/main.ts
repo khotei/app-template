@@ -1,3 +1,4 @@
+import { DevTools } from '@effect/ui-devtools'
 import { Effect, Layer, Option } from 'effect'
 import { Router } from 'effect/ui'
 import { BrowserHost } from 'effect/ui/html'
@@ -19,20 +20,25 @@ import { ChatAsks } from '#ui-learning/l13-write/chat-asks'
 import { ShareForm } from '#ui-learning/l14-form/share-form'
 import { AutosavedDraft } from '#ui-learning/l15-subscription/autosaved-draft'
 import { Inbox, MessageFeedLayer } from '#ui-learning/l16-atoms/inbox'
-import { ChatApp, type chatAppFolder, ChatRouterLayer } from '#ui-learning/l17-routes/chat-app'
+import { ChatApp, chatAppFolder, ChatRouterLayer } from '#ui-learning/l17-routes/chat-app'
 import { ChatRoute } from '#ui-learning/l17-routes/chat-route'
 import { MessageHistory } from '#ui-learning/l18-speed/message-history'
 import { RenderLogLayer } from '#ui-learning/l18-speed/render-log.layer'
 import { ChatDesk } from '#ui-learning/l20-slice/chat-desk'
 import { LessonTable } from '#ui-learning/lesson-table.util'
+import type { PageFolder } from '#ui-learning/site/course'
+import { getLessonFolder } from '#ui-learning/site/lesson-address'
+import { SiteRoute } from '#ui-learning/site/site-route'
 
 const root = document.getElementById('root')
 if (root === null) throw new Error('#root is missing from index.html')
 
 /*
- * Each lesson at `/<folder>`. `/` turns into the last one's address. `l19-server` is not here, as
- * its page comes from a server of its own: `make ui-learning-server-dev`.
- * `satisfies` refuses another folder for the seventeenth lesson than its Router reads.
+ * Each lesson alone at `/<folder>`. Every other path is the site's, `site/main.ts`, which lists the
+ * lessons in `site/course.ts`. `satisfies` refuses one that stands only there, or only here. The
+ * seventeenth's key is the folder its Router reads, and stands first, as the lint sorts such a key
+ * by its name. Only `l19-server` is not here: a server of its own draws it, and `/l19-server` leads
+ * to the site, which says how to start that.
  *
  * ⚛️ `createRoot(root).render(…)`.
  * 🔬 A mount is a Layer: the lesson is on the page while the Layer is up, and `launch` keeps it up:
@@ -41,6 +47,9 @@ if (root === null) throw new Error('#root is missing from index.html')
  *    devtools' swap of its component.
  */
 const lessons = {
+  [chatAppFolder]: BrowserHost.mount(ChatApp, Router.props(ChatRoute), root).pipe(
+    Layer.provide(ChatRouterLayer),
+  ),
   'l01-loop': BrowserHost.mount(AskBox, {}, root),
   'l02-command': BrowserHost.mount(AskPanel, {}, root),
   'l03-children': BrowserHost.mount(ChatList, {}, root),
@@ -57,19 +66,18 @@ const lessons = {
   'l14-form': BrowserHost.mount(ShareForm, {}, root),
   'l15-subscription': BrowserHost.mount(AutosavedDraft, {}, root),
   'l16-atoms': BrowserHost.mount(Inbox, {}, root).pipe(Layer.provide(MessageFeedLayer)),
-  'l17-routes': BrowserHost.mount(ChatApp, Router.props(ChatRoute), root).pipe(
-    Layer.provide(ChatRouterLayer),
-  ),
   'l18-speed': BrowserHost.mount(MessageHistory, {}, root).pipe(Layer.provide(RenderLogLayer)),
   'l20-slice': BrowserHost.mount(ChatDesk, {}, root).pipe(Layer.provide(PageHttpClientLayer)),
-} satisfies Readonly<Record<string, unknown>> & Readonly<Record<typeof chatAppFolder, unknown>>
+} satisfies Record<PageFolder, unknown>
 
-// A lesson may read its own URL. Only `/` is rewritten: a write drops the search and the history's
-// state, by which a lesson's Router restores its page.
-const path = LessonTable.toLessonPath(lessons, location.pathname)
-if (path !== location.pathname) history.replaceState(null, '', path)
+// None in the site's frame, where the open panel would cover the whole lesson.
+const DevToolsLayer = window.top === window ? DevTools.layer() : Layer.empty
 
-const lesson = LessonTable.pick(lessons, path)
-if (Option.isNone(lesson)) throw new Error(`No lesson at ${path}`)
-
-lesson.value.pipe(Layer.launch, Effect.runFork)
+Option.match(LessonTable.pick(lessons, location.pathname), {
+  // The site says what an address with no lesson is, and how to run one with a server of its own.
+  onNone: () => {
+    const folder = getLessonFolder(location.pathname)
+    location.replace(SiteRoute.Lesson.href({ params: { folder } }))
+  },
+  onSome: (lesson) => lesson.pipe(Layer.provide(DevToolsLayer), Layer.launch, Effect.runFork),
+})

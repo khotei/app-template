@@ -1,0 +1,80 @@
+import { Context, Effect, Queue, Schema, Stream } from 'effect'
+import { HttpClient, HttpClientResponse } from 'effect/http'
+import { Query } from 'effect/ui'
+
+import { lessonFilesPath, savedEvent } from '#ui-learning/site/lesson-address'
+
+/** One file of a lesson, its path from the lesson's folder. */
+export const LessonFile = Schema.Struct({ path: Schema.String, text: Schema.String })
+export type LessonFile = typeof LessonFile.Type
+
+export class LessonFilesError extends Schema.TaggedError<LessonFilesError>()('LessonFilesError', {
+  cause: Schema.Defect(),
+  folder: Schema.String,
+}) {
+  override get message() {
+    return `no files of the lesson ${this.folder}`
+  }
+}
+
+/**
+ * An element for each save, told by Vite. Never one outside its dev server, as in a test, so only
+ * the page shows that a save is heard.
+ */
+export const Saves = Context.Reference<Stream.Stream<void>>(
+  '@app-template/apps/ui-learning/site/Saves',
+  {
+    defaultValue: () =>
+      Stream.callback((queue) =>
+        Effect.acquireRelease(
+          Effect.sync(() => {
+            const report = () => Queue.offerUnsafe(queue, undefined)
+            import.meta.hot?.on(savedEvent, report)
+            return report
+          }),
+          (report) => Effect.sync(() => import.meta.hot?.off(savedEvent, report)),
+        ),
+      ),
+  },
+)
+
+/**
+ * A lesson's files as they stand on the disk, and again after each save.
+ *
+ * They come by a request, not by an `import` of `ask-box.ts?raw`: Vite would then take the file for
+ * a part of the site and reload every open page on its save, where the devtools swap a component in
+ * place.
+ */
+export class GetLessonFiles extends Query.StreamService<GetLessonFiles>()(
+  '@app-template/apps/ui-learning/site/GetLessonFiles',
+  {
+    args: { folder: Schema.String },
+    error: LessonFilesError,
+    success: Schema.NonEmptyArray(LessonFile),
+  },
+) {
+  static readonly layer = this.toLayer(
+    Effect.gen(function* () {
+      const client = HttpClient.filterStatusOk(yield* HttpClient.HttpClient)
+      const saves = yield* Saves
+      const scope = yield* Effect.scope
+      return ({ folder }) =>
+        // Both at once: a save is heard while the first answer is on its way.
+        Stream.merge(Stream.succeed(undefined), saves).pipe(
+          Stream.mapEffect(() =>
+            client.get(`${lessonFilesPath}/${folder}`).pipe(
+              Effect.flatMap(HttpClientResponse.schemaBodyJson(Schema.NonEmptyArray(LessonFile))),
+              Effect.mapError((cause) => new LessonFilesError({ cause, folder })),
+            ),
+          ),
+          // A failure closes the stream, so the next save opens it again.
+          Stream.tapError(() =>
+            Stream.runHead(saves).pipe(
+              Effect.andThen(GetLessonFiles.invalidate({ folder })),
+              Effect.forkIn(scope),
+            ),
+          ),
+        )
+    }),
+  )
+}

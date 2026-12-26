@@ -27,7 +27,8 @@ import { ChatRoute, chatTitles } from '#ui-learning/l17-routes/chat-route'
  * top of the first two lessons.
  *
  * A save of any of the three files reloads the page, at the address you are at, and the draft on it
- * is lost: STEP 2 says why.
+ * is lost: STEP 2 says why. On the site it reloads the site too, and the lesson starts again at its
+ * list, so make your change with the lesson opened alone.
  *
  * Run it from the repository's root:
  *   bun --bun vitest run --project unit apps/ui-learning/l17-routes
@@ -223,9 +224,9 @@ export const chatAppFolder = 'l17-routes'
  *
  * ⚛️ `<BrowserRouter basename="/l17-routes">`.
  * ⚠️ One for a document: a second one's page stays empty, and the console says nothing.
- *    Without any, `make typecheck` stops at the last line of `main.ts`.
+ *    Without any, `make typecheck` stops at the end of `main.ts`.
  * ⚠️ In the workbench nobody hears a click on a link, so the browser follows it out of the
- *    workbench: a chat's link leads to an empty page.
+ *    workbench: a chat's link leads to the site, which says "No lesson has this address".
  * 🧪 Delete `base: …`: no test fails. On the page the list is gone, "No page has this address."
  */
 export const ChatRouterLayer = BrowserRouter.layer({

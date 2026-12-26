@@ -1,0 +1,114 @@
+import { createServer } from 'vite'
+
+import { BunFileSystem } from '@effect/platform-bun'
+import { assert, describe, it } from '@effect/vitest'
+import { Effect, FileSystem, Schema } from 'effect'
+
+import { savedEvent } from '#ui-learning/site/lesson-address'
+import { LessonFile } from '#ui-learning/site/lesson-files'
+import { lessonFilesPlugin } from '#ui-learning/site/lesson-files-plugin'
+
+const decodeFiles = Schema.decodeEffect(Schema.fromJsonString(Schema.Array(LessonFile)))
+
+/** A dev server with the plugin alone, over a folder that holds one lesson and one other folder. */
+const served = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem
+  const root = yield* fs.makeTempDirectoryScoped()
+  yield* fs.makeDirectory(`${root}/l01-loop/__tests__`, { recursive: true })
+  yield* fs.writeFileString(`${root}/l01-loop/ask-box.ts`, 'the component')
+  yield* fs.writeFileString(`${root}/l01-loop/ask-box.css`, 'the look')
+  yield* fs.writeFileString(`${root}/l01-loop/index.html`, 'the page')
+  yield* fs.writeFileString(`${root}/l01-loop/notes.md`, 'no code')
+  yield* fs.writeFileString(`${root}/l01-loop/__tests__/ask-box.test.ts`, 'the test')
+  yield* fs.makeDirectory(`${root}/api/l02-copy`, { recursive: true })
+  yield* fs.writeFileString(`${root}/api/l02-copy/chat.ts`, 'the api')
+  const vite = yield* Effect.acquireRelease(
+    Effect.promise(async () => {
+      const server = await createServer({
+        configFile: false,
+        logLevel: 'silent',
+        optimizeDeps: { noDiscovery: true },
+        plugins: [lessonFilesPlugin()],
+        root,
+        server: { port: 0, watch: null, ws: false },
+      })
+      return server.listen()
+    }),
+    (server) => Effect.promise(() => server.close()),
+  )
+  const get = (path: string) =>
+    Effect.promise(async () => {
+      const response = await fetch(`${vite.resolvedUrls?.local[0]}__lesson-files/${path}`)
+      return { status: response.status, text: await response.text() }
+    })
+  return { get, root, vite }
+})
+
+describe('lessonFilesPlugin', () => {
+  it.effect('answers with the code of a lesson, by the paths from its folder', () =>
+    Effect.gen(function* () {
+      const { get } = yield* served
+
+      const { text } = yield* get('l01-loop')
+
+      assert.deepStrictEqual(yield* decodeFiles(text), [
+        { path: '__tests__/ask-box.test.ts', text: 'the test' },
+        { path: 'ask-box.css', text: 'the look' },
+        { path: 'ask-box.ts', text: 'the component' },
+        { path: 'index.html', text: 'the page' },
+      ])
+    }).pipe(Effect.provide(BunFileSystem.layer)),
+  )
+
+  it.effect('leaves out a file that is gone once it is read', () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const { get, root } = yield* served
+      yield* fs.symlink(`${root}/nowhere.ts`, `${root}/l01-loop/chat.ts`)
+
+      const { text } = yield* get('l01-loop')
+
+      const files = yield* decodeFiles(text)
+      assert.deepStrictEqual(
+        files.map(({ path }) => path),
+        ['__tests__/ask-box.test.ts', 'ask-box.css', 'ask-box.ts', 'index.html'],
+      )
+    }).pipe(Effect.provide(BunFileSystem.layer)),
+  )
+
+  it.effect('fails for a lesson that has no folder', () =>
+    Effect.gen(function* () {
+      const { get } = yield* served
+
+      const { status } = yield* get('l20-slice')
+
+      assert.strictEqual(status, 500)
+    }).pipe(Effect.provide(BunFileSystem.layer)),
+  )
+
+  it.effect.each(['api', 'api/l02-copy', 'l01-loop/__tests__'])(
+    'reads nothing for a path that is no lesson: %s',
+    (path) =>
+      Effect.gen(function* () {
+        const { get } = yield* served
+
+        const { text } = yield* get(path)
+
+        assert.notInclude(text, '"path"')
+      }).pipe(Effect.provide(BunFileSystem.layer)),
+  )
+
+  it.effect('tells the page of each save', () =>
+    Effect.gen(function* () {
+      const { vite } = yield* served
+      const sent: Array<unknown> = []
+      vite.ws.send = (...args: ReadonlyArray<unknown>) => {
+        sent.push(...args)
+      }
+
+      vite.watcher.emit('all', 'change', 'l01-loop/ask-box.ts')
+
+      assert.deepStrictEqual(sent, [savedEvent])
+    }).pipe(Effect.provide(BunFileSystem.layer)),
+  )
+})

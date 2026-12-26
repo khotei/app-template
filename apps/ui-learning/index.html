@@ -8,6 +8,11 @@
   </head>
   <body>
     <main id="root"></main>
-    <script type="module" src="/main.ts"></script>
+    <!-- A lesson alone at `/<folder>`, the site around them at every other path. -->
+    <script type="module">
+      import { getLessonFolder, lessonFolder } from '/site/lesson-address.ts'
+      if (lessonFolder.test(getLessonFolder(location.pathname))) import('/main.ts')
+      else import('/site/main.ts')
+    </script>
   </body>
 </html>
