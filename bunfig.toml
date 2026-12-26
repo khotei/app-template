@@ -100,14 +100,21 @@ typeAware = true
 ]
 "no-new" = "error"
 "no-param-reassign" = ["error", { props = true }]
-"no-restricted-imports" = [
-  "error",
-  { patterns = [
+# The client is refused in kernel/llm too: an override for that folder would replace the whole list,
+# so its one home and each test that asks it say so by a disable with its reason.
+"no-restricted-imports" = ["error", {
+  paths = [
+    { name = "@effect/ai-anthropic", importNames = ["AnthropicClient"], message = "take the client from LlmClient.layerClientFromConfig of kernel/llm: one built elsewhere sends requests no usage records" },
+    { name = "@effect/ai-anthropic/AnthropicClient", message = "take the client from LlmClient.layerClientFromConfig of kernel/llm: one built elsewhere sends requests no usage records" },
+    { name = "@effect/ai-anthropic/Generated", message = "take the client from LlmClient.layerClientFromConfig of kernel/llm: one built elsewhere sends requests no usage records" },
+  ],
+  patterns = [
     { regex = "^\\.\\.?/", message = "import by the part's alias, #<part>/…, never a relative path" },
-  ] },
-]
+  ],
+}]
 "no-restricted-properties" = [
   "error",
+  { object = "Generated", property = "make", message = "take the client from LlmClient.layerClientFromConfig of kernel/llm: one built elsewhere sends requests no usage records" },
   { object = "Math", property = "max", message = "write Num.max, or Arr.max with an Order over a list" },
   { object = "Math", property = "min", message = "write Num.min, or Arr.min with an Order over a list" },
 ]
