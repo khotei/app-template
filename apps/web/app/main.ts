@@ -15,5 +15,6 @@ HtmlHydrate.hydrate(
   WebPage,
   Router.props(WebRoute),
   root,
+  // @effect-diagnostics-next-line globalJson:off -- the server's own render wrote it
   JSON.parse(state.textContent) as Renderer.State,
 ).pipe(Layer.provide(BrowserRouter.layer({ routes: WebRoute })), Layer.launch, Effect.runFork)

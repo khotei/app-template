@@ -650,7 +650,8 @@ for a handler).
 Every guard is configuration of a tool the repo has, never test code of its own: a fitness test
 is code to keep, and drifts, and a rule held once, by the one tool that can see it, stays read.
 Beside them, `make typecheck` refuses `Date.now`, `new Date`, `crypto.randomUUID`, `fetch` and
-`process.env` anywhere in `application/`, `apps/rest-api/` and `apps/queues/`. Symptoms and fixes:
+`process.env` in every folder but tests, and in the tests of `application/`, `apps/rest-api/` and
+`apps/queues/` too. Symptoms and fixes:
 [tooling.md › Troubleshooting](tooling.md#troubleshooting).
 
 Beside `effect`, the page of `apps/web` imports only its generated client, which imports only

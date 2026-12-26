@@ -632,9 +632,15 @@ version.
   a sum, a range check) fails `tsc -b` (TS377230), and the message names the call to write
   instead. Its default is `off`.
 - **The base `diagnosticSeverity` map refuses code that steps around Effect inside Effect code,**
-  tests included: a global timer, `console` or `Math.random()`, a `try`/`catch`, an
-  `Effect.run*`, a sync decode or a `Promise.all` inside an Effect, a channel narrowed by a cast,
-  among others, each an `effect(<name>)` error of `tsc -b`; the same calls in plain code pass.
+  tests included: a `try`/`catch`, an `Effect.run*`, a sync decode, a `Promise.all` or a
+  `new AbortController()` inside an Effect, a channel narrowed by a cast, among others, each an
+  `effect(<name>)` error of `tsc -b`; the same calls in plain code pass. Refused in plain code too:
+  `setTimeout`, `setInterval`, `console`, `Math.random()`, `new Promise(…)`, a class that extends
+  `Error` itself, and an error class with a field called `name`, which its logs print in place of
+  the error's own. The message on `new Promise(…)` names `Effect.async`, which this version calls
+  `Effect.callback`. Review holds what passes, among others: a `new AbortController()` in an
+  `Effect.callback` or an `Effect.sync`, `setImmediate`, `queueMicrotask`, `Bun.sleep`,
+  `Promise.withResolvers()` and a class that extends `TypeError`.
   `strictBooleanExpressions` holds in all code, Effect or not, in every workspace: a condition
   (an `if`, a `while`, a `!`, a ternary's test, each side of `&&` inside one) takes a boolean, so
   `s ? 1 : 0` over a string fails (TS377029) and is written as a comparison, as the tree writes
@@ -675,6 +681,55 @@ version.
   fields no longer stands for the class: build it with `new`. A parameter typed as a `Pick` of the
   class still takes the other one. Its default is `suggestion`. It never reads a `Model.Class`, and
   `brandedSchemaClasses` leaves out the tagged classes and errors, which their `_tag` tells apart.
+- **Thirteen names hold forms the Effect rules ask for, tests included,** from `allOfMapToForEach`
+  to `onExitFailureToOnError` in the map, each message naming the call to write instead:
+  `Effect.forEach` for an `Effect.all` over `ids.map(…)` or a loop that only pushes what it yields;
+  `Struct.keys` or the `Record` module for `Object.keys`, `values`, `entries`, `fromEntries` and
+  `hasOwn`; `Effect.fromOption` and `fromResult` for a match that only succeeds or fails;
+  `catchTag`, `catchTags` or `catchReason` for a catch that picks tags by hand; `Effect.tapError`
+  for a catch that runs an effect and then fails again with the error it got; `Effect.onError` for
+  an `onExit` that acts on a failure alone; no `Effect.Do`, and a failure yielded without
+  `Effect.fail`
+  ([effect-module-for-the-shape](../../.claude/rules/effect/modules.md#effect-module-for-the-shape),
+  [effect-generator-form](../../.claude/rules/effect/functions.md#effect-generator-form),
+  [log-recover-annotate-apart](../../.claude/rules/effect/errors.md#log-recover-annotate-apart),
+  [effect-write-to-its-follow-up-uninterruptible](../../.claude/rules/effect/errors.md#effect-write-to-its-follow-up-uninterruptible)).
+  Three are `off` by default, the rest `suggestion`. The message on `Object.keys` names
+  `Record.keys`; the rule and the tree write `Struct.keys`. `Effect.tapError` and `Effect.onError`
+  are asked for in any flow, one that logs nothing or writes nothing among them. They see less than
+  the rules ask, and review holds what passes, among others: an `Effect.all` over
+  `Arr.map(ids, …)`, a loop that names what it yields before it pushes it, an `Effect.catchTag` that
+  logs and fails again, an `Effect.onExit` over `Exit.match`, and `Object.assign`.
+  Outside the tests a loop with the `yield*` inside its push prints `yieldInCallArgument` on that
+  line too: `Effect.forEach` answers both, while naming the yield first silences both and leaves the
+  loop.
+- **The global `Date`, `crypto.randomUUID()`, `fetch` and `process.env` are refused in every folder,**
+  by `globalDate`, `cryptoRandomUUID`, `globalFetch`, `processEnv` and the `…InEffect` twin of each,
+  all `off` by default: time, ids, HTTP and settings come through Effect's `Clock`, `DateTime`,
+  `SecureRandom`, `HttpClient` and `Config`. `new Date(0)` is refused too, though it reads no clock.
+  Tests may use them, all of `apps/e2e` among them, but for those of `application/`,
+  `apps/rest-api/` and `apps/queues/`. Review holds what passes, among others: `Bun.env`, the `env`
+  of `node:process`, `const { PORT } = process.env`, `{ ...process.env }`, `Bun.fetch`,
+  `performance.now()`, `Date.parse`, `Bun.randomUUIDv7()`, a `randomUUID` destructured from `crypto`
+  and that of `node:crypto`, and in `apps/web` `window.fetch` and `window.setTimeout`, with
+  their `self.` forms.
+- **`strictEffectProvide` is an error in `application/`, `kernel/` and `apps/`, tests, `apps/e2e`
+  and each `<app>.main.ts` aside:** an `Effect.provide` of a layer there (TS377032) builds the
+  layer again at each run of the effect, unless the process has built that layer already; a unit's
+  own `layer` provides it once, by `Layer.provide`, never by an `Effect.provide` over its `make`
+  ([unit-closes-over-its-own-dependencies](../../.claude/rules/principles/services.md#unit-closes-over-its-own-dependencies),
+  [layers-are-statics-of-their-service](../../.claude/rules/effect/layers.md#layers-are-statics-of-their-service)).
+  Its default is `off`. It stays off where a process, a command or a resource is put together: it
+  passes a provide whose next step is `BunRuntime.runMain` and refuses one with `Effect.scoped`
+  between. Review holds what passes, among others: a list of layers (`Effect.provide([a, b])`), an
+  `Effect.provide(layer)` kept in a constant, and a helper of `packages/` that provides.
+- **`globalJson` and `globalJsonInEffect` are errors in every folder, tests and `apps/e2e` aside:**
+  `JSON.parse` and `JSON.stringify` (TS377156, TS377157) throw past the error channel, and a parsed
+  value enters untyped. JSON is read and written through `Schema.fromJsonString`, a log's text by
+  `Formatter`. Their default is `off`. Two lines opt out by `// @effect-diagnostics-next-line`, each
+  with its reason: `kernel/llm/llm.client.ts` counts the bytes of a request by its JSON, as the
+  provider is sent it, and `apps/web/app/main.ts` reads the state its own server rendered. Review
+  holds what passes, among others: `const { parse } = JSON`.
 - **`noImplicitReturns` is on:** a function that returns a value on one path and ends on another
   with none is refused (TS7030), a generator's body too. A bare `return` that leaves early passes; a
   step whose value nobody reads is a line of its own before it.
