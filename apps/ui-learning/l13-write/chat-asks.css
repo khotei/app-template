@@ -1,0 +1,51 @@
+.chat-asks {
+  max-width: 32rem;
+}
+
+.chat-asks ol {
+  display: grid;
+  gap: 0.5rem;
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+}
+
+.chat-asks li {
+  background: var(--color-accent-quiet);
+  border-radius: var(--radius);
+  padding: 0.5rem 0.75rem;
+}
+
+.chat-asks form {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.chat-asks input {
+  flex: 1;
+  font: inherit;
+  padding: 0.5rem;
+}
+
+.chat-asks button {
+  background: var(--color-accent);
+  border: 0;
+  border-radius: var(--radius);
+  color: var(--color-page);
+  font: inherit;
+  padding: 0.5rem 1rem;
+}
+
+.chat-asks li,
+.chat-asks p {
+  overflow-wrap: anywhere; /* a long word wraps, in the list and in the refusal that quotes it */
+}
+
+.chat-asks [role='status'] {
+  color: var(--color-muted);
+}
+
+.chat-asks [role='alert'] {
+  color: var(--color-danger);
+}

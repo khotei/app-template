@@ -11,6 +11,7 @@ import { ChatDetails } from '#ui-learning/l07-compound/chat-details'
 import { ChatActions } from '#ui-learning/l08-context/chat-actions'
 import { ChatSwitcher } from '#ui-learning/l10-big-component/chat-switcher'
 import { ChatFinder } from '#ui-learning/l12-query/chat-finder'
+import { ChatAsks } from '#ui-learning/l13-write/chat-asks'
 import { AutosavedDraft } from '#ui-learning/l15-subscription/autosaved-draft'
 import { LessonTable } from '#ui-learning/lesson-table.util'
 
@@ -37,6 +38,7 @@ const lessons = {
   'l08-context': BrowserHost.mount(ChatActions, {}, root),
   'l10-big-component': BrowserHost.mount(ChatSwitcher, {}, root),
   'l12-query': BrowserHost.mount(ChatFinder, {}, root),
+  'l13-write': BrowserHost.mount(ChatAsks, {}, root),
   'l15-subscription': BrowserHost.mount(AutosavedDraft, {}, root),
 }
 
