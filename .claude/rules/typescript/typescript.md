@@ -77,18 +77,6 @@ paths:
   while it leaves an object type's call signatures in place.
 - **Tier:** strict.
 
-### generic-carries-the-variant
-- **Subject:** a function whose answer's type depends on which variant of a union its argument is
-  (a read whose where names a status, an insert of one variant).
-- **Requirement:** it carries that variant by a type parameter bound by the union
-  (`insert<O extends OrderInsert>(order: O): O`), never by an overload per variant or by a wide
-  answer the caller narrows.
-- **Applicability:** TypeScript 7. A function whose answer's type is one whatever variant it is
-  given, or none of whose callers names a variant, takes the union itself.
-- **Purpose:** the caller gets the variant it passed with no cast and no check of its own, and a
-  new variant needs no new overload.
-- **Tier:** form.
-
 ### read-key-order-is-stated
 - **Subject:** an object literal whose keys a library reads in their order (a sort's priority in
   Drizzle 1's relational `orderBy`, the order Effect 4's `Effect.all` runs effects in over an
