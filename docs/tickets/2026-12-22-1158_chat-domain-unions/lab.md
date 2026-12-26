@@ -389,9 +389,10 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
 Resume: the next move is `run L36`, the last review, under `## L36` below; a `/lab
-chat-domain-unions` with no move means the same. It is typed in a session started in
-`chat-domain-unions-base` (`rex new <label> --cwd <that tree> -- claude`): a `/clear` in a session
-started elsewhere keeps that session's rules, as part 523 showed (L36's Notes).
+chat-domain-unions` with no move means the same. A session started in the main checkout loads that
+checkout's rules whatever tree it reads, so since part 524 the main checkout stands, detached, on
+the lab's head and is moved there again after each merge of L36 (L36's Notes); the session's shell
+stays in `chat-domain-unions-base`.
 
 **Where the lab stands** (2026-12-26). Every step from L1 to L35 is built, reviewed and merged into
 the lab's branch `refactor/chat-domain-unions`. L1 to L3 are closed; the other closes are open and
@@ -12845,6 +12846,38 @@ Each state, and both of L33's, gave typecheck, lint and Markdown lint exit 0 and
   stage, `H` not fixed; it wrote part 523 and these two lines (`L36.2`, on the notes' branch, not
   pushed: Order 1 merges it). `run L36` is typed again in a session started in
   `chat-domain-unions-base`.
+- [N:ai] Part 524 is the same command, typed again in a session started in the main checkout. The
+  stop of part 523 is ended another way, so that he types nothing a third time: the main checkout,
+  clean and on the merged `refactor/chat-domain-unions-L4`, is switched, detached, to the lab's
+  head (`git -C /Users/v/lab/app-template switch --detach origin/refactor/chat-domain-unions`,
+  `2aaa03cf80`), so the rules that tree hands a session and its agents are the lab's. Seen: a Read
+  of `application/core/chat/infra/data/run.repository.ts` in `chat-domain-unions-base` then loaded
+  `.claude/rules/data/repositories.md` with `update-takes-the-record-just-read`, a rule the older
+  tree lacks. Its cost: the main checkout is moved to the lab's head again after each merge of
+  this step; `git -C /Users/v/lab/app-template switch refactor/chat-domain-unions-L4` undoes it.
+  The session's shell stays in `chat-domain-unions-base`, as the Resume note asks.
+- [N:ai] Part 525, "Look on comments", names PR #173's review threads: 11, all his, none resolved
+  and none answered (`gh api graphql`, `reviewThreads`). Each is a question or a doubt of his on
+  the code, so each gets an answer from the code at `H` and from what the lab decided, by
+  `researcher`s, kept as `research/final/pr-173-comments.md`, and goes to him with Order 2's
+  message; a change one of them asks for is a finding of this step and ends as its Shape says.
+  1. `chat/domain/run/run-factory.ts:24`, 2026-12-25: "What is "minted" is it good pattern and
+     there are no build-in in effect. Look in chats."
+  2. `chat/domain/message/message-factory.ts:21`, 2026-12-25: the same as 1.
+  3. `chat/controllers/user-chat-controller.ts` (outdated), 2026-12-25: the same as 1.
+  4. `chat/domain/message/message.model.ts:62`, 2026-12-25: "AskedUserMesage, asked is not clear
+     name. Do we really need this model and there are no other elegant option?"
+  5. `chat/infra/data/chat.repository.ts` (outdated), 2026-12-25: "is it ok for db? maybe use
+     update/insert as array into single update/insert or bulk? like if entity use array to to warp
+     in array if not pass it and in result check if not array unwrap result."
+  6. `chat/infra/data/run.repository.ts` (outdated), 2026-12-25: the same as 5.
+  7. `chat/domain/run-limit/run-limit-policy.ts:14`, 2026-12-26: "why Result and not just yield
+     error to catch?"
+  8. `usage/domain/llm-usage-totals/llm-usage-totals-policy.ts:33`, 2026-12-26: the same words.
+  9. `usage/infra/adapters/llm-price-page.client.ts:79`, 2026-12-26: "How this work 'Result'"
+  10. `packages/aws/queue/queue-poll.ts:180`, 2026-12-26: "What it does? is it hack workaround?"
+  11. `packages/aws/queue/queue-poll.ts:64`, 2026-12-26, in a review he has not submitted: "Why
+      1?" (on `{ concurrency: 1, discard: true }`).
 
 ### Shape
 

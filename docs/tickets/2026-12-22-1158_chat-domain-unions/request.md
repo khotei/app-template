@@ -5233,3 +5233,17 @@ Sent on 2026-12-26 at about 14:58 (the machine's clock), after a `/clear`, in th
 started in the main checkout (`/Users/v/lab/app-template`), as the lab skill's command:
 
 > /lab chat-domain-unions run L36
+
+## Part 524 — the owner: runs the last review again (verbatim)
+
+Sent on 2026-12-26 at about 15:05 (the machine's clock), again in a session started in the main
+checkout (`/Users/v/lab/app-template`), as the lab skill's command:
+
+> /lab chat-domain-unions run L36
+
+## Part 525 — the owner: the comments of the PR (verbatim)
+
+Sent on 2026-12-26 at about 15:12 (the machine's clock), while that session read the lab's files,
+before anything of the Order ran:
+
+> Look on comments: https://github.com/khotei/app-template/pull/173
