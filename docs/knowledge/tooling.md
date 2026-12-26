@@ -760,8 +760,7 @@ version.
 - **Navigation only.** The `LSP` tool returns definitions, references, hovers and symbols. Type
   errors stay with `make check`: TypeScript 7 serves only pulled diagnostics
   (`textDocument/diagnostic`), Claude Code reads only pushed ones, so the entry sets
-  `"diagnostics": false` (roadmap: [Ideas to weigh › Post-edit type
-  diagnostics](roadmap.md#post-edit-type-diagnostics)).
+  `"diagnostics": false`.
 - **The first session after a clone** registers the marketplace in the background, once the
   folder is trusted; the plugin loads from the next session, or after `/reload-plugins`. A
   change to `enabledPlugins` reaches a running session the same way.

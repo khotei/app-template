@@ -356,8 +356,8 @@ over active Runs exists: by age alone it could not tell a dead Run from one wait
 
 One such Run shows by another sign: a retry's, dated before another Run of its message that has
 already ended. Its worker reads the ended Run and skips the reply, and the chat reads by it too,
-`failed` or `idle`, while every next ask dies on `runs_chat_id_active_index`, a bare `500`
-([roadmap.md › From `chat-domain-unions`](roadmap.md#from-chat-domain-unions)).
+`failed` or `idle`, while every next ask dies on `runs_chat_id_active_index`, a bare `500`,
+until the chat is deleted or the Run is ended by hand. It is left as a rare case.
 
 ## The sends
 
