@@ -210,7 +210,8 @@ export class WorktreeService extends Context.Service<
         ),
       )
 
-      const others = Arr.filter(yield* list, (other) => other.tree !== tree)
+      const worktrees = yield* list
+      const others = Arr.filter(worktrees, (other) => other.tree !== tree)
       const otherDotEnvs = yield* Effect.forEach(
         others,
         (other) =>
