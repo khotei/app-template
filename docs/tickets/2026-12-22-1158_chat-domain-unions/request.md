@@ -4856,3 +4856,34 @@ pasted from that report; decisions 6, 7 and 9 he does not name:
 > 11-12 ok
 >
 > --
+
+## Part 483 — the owner: simpler gates, no test of a "misc", the actions' versions (verbatim)
+
+Sent on 2026-12-26 at about 08:22 (the machine's clock), after the explanation of L23, of L22, of
+the `actions/checkout` pin and of decisions 1 to 4 and 8. Each line that opens a block quotes that
+explanation or names one of its decisions:
+
+> Зона — это одна запись правила import/no-restricted-paths в bunfig.toml: - ok, i believe this is similar to what we had in biome?
+> --
+>
+> Что такое L22 — починка проверок - Review and look could we simplify it, maybe we did something wrong. I want simple scripts which will do make. wihtout siplititng sh not sh. lint, typescheck, docs. single scripts (makefile...) which works correct without workarounds.
+> actions/checkout@v7 did you upgrade verions? Why not, is it has benefits.
+> --
+>
+> 1. Тест на .env.example. Do we need it? I think this is overengenering. just update .env .env.example
+> And look maybe you created more overengenering test, I think things like this is not hard to take. wdyth?
+> We should test application code and not "miscs" like.
+> 2. actionlint. - same??
+> 4. same??
+> 8 same??
+> --
+
+## Part 484 — the owner: "Yes, delete it", of the tests of what is no application code (verbatim)
+
+Sent on 2026-12-26 at about 08:31 (the machine's clock), after the session's view that decisions 1,
+4 and 8 are tests of one kind and its note that an agent lists every such test. The first block is
+the paragraph of that answer he quotes:
+
+> Похожие тесты, написанные раньше, я уже видел: например, блоки describe('Makefile') в scripts/__tests__/worktree/worktree-setup.test.ts и describe('.misc/claude/postgres-mcp.sh') в runtime/__tests__/common/app-env.test.ts. Агент составляет полный список: кто какой блок добавил и что сломается молча, если его убрать. Удалять буду только по Вашему слову на этот список.
+>
+> Yes, delete it
