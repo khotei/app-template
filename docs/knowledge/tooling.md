@@ -40,6 +40,13 @@ may change it (`signal.aborted`), a browser API a page may lack, JSON cast to a 
 `prefer-nullish-coalescing` also refuses a logical OR of booleans that may be absent,
 `message.failed || force`, where `??` would change the answer, as `false ?? true` is `false`: it is
 written `message.failed === true || force`.
+`no-restricted-syntax` holds forms the rules ban and a case left out of the run by a `skip` or an
+`only`, an entry a form, and `no-restricted-properties` functions that another module's replace,
+each message saying what to write or why the form is refused. They read the text and resolve no
+name, so a form reached another way passes: among others, overloads intersected by their aliases, a
+`JSON.stringify` put in a constant before the log call. An `overrides` entry replaces a rule's whole
+list for its files, the ban on relative paths with it, so each exception to them is a comment in the
+code.
 `.misc/lint/` keeps markdownlint's config and the rule filter, for what serves the repo and not the
 template's code. `make doc-lint` hands `markdownlint-cli2` its config with `--config`, so an
 editor's markdownlint, which looks for a config by name, does not apply the repo's rules.

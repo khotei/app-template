@@ -1,3 +1,4 @@
+// eslint-disable-next-line no-restricted-imports -- the client's one home
 import { AnthropicClient } from '@effect/ai-anthropic'
 import {
   Cause,
