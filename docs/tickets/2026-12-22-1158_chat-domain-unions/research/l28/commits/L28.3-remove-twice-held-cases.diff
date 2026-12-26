@@ -1,0 +1,301 @@
+diff --git a/scripts/__tests__/stage/stage-command.test.ts b/scripts/__tests__/stage/stage-command.test.ts
+deleted file mode 100644
+index 93d0f3ee..00000000
+--- a/scripts/__tests__/stage/stage-command.test.ts
++++ /dev/null
+@@ -1,47 +0,0 @@
+-import { assert, describe, it } from '@effect/vitest'
+-import { Effect } from 'effect'
+-
+-import { StageCommand } from '#scripts/stage/stage-command'
+-
+-const appStack = ['-c', 'runtime/app.stack.ts'] as const
+-const e2eStack = ['-c', 'runtime/app.e2e.stack.ts'] as const
+-const stage = 'app-template_main'
+-
+-describe('StageCommand.buildStart', () => {
+-  it.effect("repairs the app stack's drift on the stage, then runs dev on it in the mode", () =>
+-    Effect.gen(function* () {
+-      const commands = yield* StageCommand.buildStart(stage, 'local')
+-
+-      assert.deepStrictEqual(commands, [
+-        { args: ['drift', '--repair', ...appStack], stage },
+-        { args: ['dev', ...appStack], env: { APP_MODE: 'local' }, stage },
+-      ])
+-    }),
+-  )
+-})
+-
+-describe('StageCommand.buildDeploy', () => {
+-  it.each([
+-    { args: ['deploy', ...appStack], yes: false },
+-    { args: ['deploy', ...appStack, '--yes'], yes: true },
+-  ])('deploys the app stack on the stage, --yes $yes, as $args', ({ yes, args }) => {
+-    assert.deepStrictEqual(StageCommand.buildDeploy('prod', { yes }), [{ args, stage: 'prod' }])
+-  })
+-})
+-
+-describe('StageCommand.buildReset', () => {
+-  it("destroys the stage's app stack, then the e2e run's database", () => {
+-    assert.deepStrictEqual(StageCommand.buildReset(stage), [
+-      { args: ['destroy', ...appStack, '--yes'], stage },
+-      { args: ['destroy', ...e2eStack, '--yes'], stage },
+-    ])
+-  })
+-})
+-
+-describe('StageCommand.buildRepairE2e', () => {
+-  it("repairs the e2e stack's drift on the stage", () => {
+-    assert.deepStrictEqual(StageCommand.buildRepairE2e(stage), [
+-      { args: ['drift', '--repair', ...e2eStack], stage },
+-    ])
+-  })
+-})
+diff --git a/scripts/__tests__/stage/stage-policy.test.ts b/scripts/__tests__/stage/stage-policy.test.ts
+deleted file mode 100644
+index a3c9f95d..00000000
+--- a/scripts/__tests__/stage/stage-policy.test.ts
++++ /dev/null
+@@ -1,26 +0,0 @@
+-import { assert, describe, it } from '@effect/vitest'
+-import { Result, Struct } from 'effect'
+-
+-import { StagePolicy } from '#scripts/stage/stage-policy'
+-import { StageKindError } from '#scripts/stage/stage.model'
+-
+-describe('StagePolicy.ensureKind', () => {
+-  it.each([
+-    { kind: 'dev', stage: 'app-template_main' },
+-    { kind: 'deploy', stage: 'prod' },
+-    { kind: 'deploy', stage: 'pr-12' },
+-  ] as const)('passes $stage to a $kind command', ({ stage, kind }) => {
+-    assert.isTrue(Result.isSuccess(StagePolicy.ensureKind(stage, kind)))
+-  })
+-
+-  it.each([
+-    { kind: 'dev', stage: 'prod' },
+-    { kind: 'dev', stage: 'pr-12' },
+-    { kind: 'deploy', stage: 'app-template_main' },
+-  ] as const)('refuses $stage to a $kind command', ({ stage, kind }) => {
+-    const error = Result.merge(StagePolicy.ensureKind(stage, kind))
+-
+-    assert.instanceOf(error, StageKindError)
+-    assert.deepStrictEqual(Struct.pick(error, ['kind', 'stage']), { kind, stage })
+-  })
+-})
+diff --git a/scripts/__tests__/worktree/worktree-policy.test.ts b/scripts/__tests__/worktree/worktree-policy.test.ts
+deleted file mode 100644
+index 5652b6b3..00000000
+--- a/scripts/__tests__/worktree/worktree-policy.test.ts
++++ /dev/null
+@@ -1,120 +0,0 @@
+-import { assert, describe, it } from '@effect/vitest'
+-import { Option, Result, Struct } from 'effect'
+-
+-import { WorktreePolicy } from '#scripts/worktree/worktree-policy'
+-import {
+-  StageInvalidError,
+-  Worktree,
+-  WorktreeCurrentError,
+-  WorktreeDirtyError,
+-  WorktreeLockedError,
+-  WorktreeMainError,
+-  WorktreeNestedError,
+-} from '#scripts/worktree/worktree.model'
+-
+-const worktree = new Worktree({
+-  branch: Option.some('wt/a'),
+-  head: '1a2b',
+-  lock: Option.none(),
+-  tree: '/trees/a',
+-})
+-
+-describe('WorktreePolicy.ensureStage', () => {
+-  it.each([{ stage: 'app_x' }, { stage: 'app-template_feature-1' }])(
+-    'passes the stage $stage',
+-    ({ stage }) => {
+-      assert.isTrue(Result.isSuccess(WorktreePolicy.ensureStage(stage)))
+-    },
+-  )
+-
+-  it.each([{ stage: 'app_my.feature' }, { stage: '_x' }, { stage: 'app x' }])(
+-    'refuses the stage $stage, which Alchemy takes as no name',
+-    ({ stage }) => {
+-      const error = Result.merge(WorktreePolicy.ensureStage(stage))
+-
+-      assert.instanceOf(error, StageInvalidError)
+-      assert.strictEqual(error.stage, stage)
+-    },
+-  )
+-})
+-
+-describe('WorktreePolicy.ensureLinked', () => {
+-  it('passes a linked worktree', () => {
+-    const dirs = { commonDir: '/repo/.git', gitDir: '/repo/.git/worktrees/a' }
+-
+-    assert.isTrue(Result.isSuccess(WorktreePolicy.ensureLinked('/trees/a', dirs)))
+-  })
+-
+-  it('refuses the main tree', () => {
+-    const dirs = { commonDir: '/repo/.git', gitDir: '/repo/.git' }
+-
+-    const error = Result.merge(WorktreePolicy.ensureLinked('/repo', dirs))
+-
+-    assert.instanceOf(error, WorktreeMainError)
+-    assert.strictEqual(error.dir, '/repo')
+-  })
+-})
+-
+-describe('WorktreePolicy.ensureUnlocked', () => {
+-  it('passes a worktree with no lock', () => {
+-    assert.isTrue(Result.isSuccess(WorktreePolicy.ensureUnlocked(worktree)))
+-  })
+-
+-  it.each([
+-    { lock: 'a lock with a reason', reason: Option.some('an agent works here') },
+-    { lock: 'a lock with none', reason: Option.none() },
+-  ])('refuses $lock', ({ reason }) => {
+-    const locked = new Worktree({ ...worktree, lock: Option.some({ reason }) })
+-
+-    const error = Result.merge(WorktreePolicy.ensureUnlocked(locked))
+-
+-    assert.instanceOf(error, WorktreeLockedError)
+-    assert.deepStrictEqual(Struct.pick(error, ['dir', 'reason']), { dir: '/trees/a', reason })
+-  })
+-})
+-
+-describe('WorktreePolicy.ensureOutside', () => {
+-  it('passes a tree the command runs outside', () => {
+-    assert.isTrue(Result.isSuccess(WorktreePolicy.ensureOutside('/trees/a', '/repo')))
+-  })
+-
+-  it('refuses the tree the command runs in', () => {
+-    const error = Result.merge(WorktreePolicy.ensureOutside('/trees/a', '/trees/a'))
+-
+-    assert.instanceOf(error, WorktreeCurrentError)
+-    assert.strictEqual(error.dir, '/trees/a')
+-  })
+-})
+-
+-describe('WorktreePolicy.ensureHoldsNone', () => {
+-  it('passes a tree that holds no other worktree, beside one sharing its prefix', () => {
+-    const trees = [{ tree: '/trees/a' }, { tree: '/trees/ab' }]
+-
+-    assert.isTrue(Result.isSuccess(WorktreePolicy.ensureHoldsNone('/trees/a', trees)))
+-  })
+-
+-  it('refuses a tree that holds another worktree', () => {
+-    const trees = [{ tree: '/trees/a' }, { tree: '/trees/a/.claude/worktrees/c' }]
+-
+-    const error = Result.merge(WorktreePolicy.ensureHoldsNone('/trees/a', trees))
+-
+-    assert.instanceOf(error, WorktreeNestedError)
+-    assert.deepStrictEqual(Struct.pick(error, ['dir', 'worktree']), {
+-      dir: '/trees/a',
+-      worktree: '/trees/a/.claude/worktrees/c',
+-    })
+-  })
+-})
+-
+-describe('WorktreePolicy.ensureClean', () => {
+-  it('passes a tree whose status is empty', () => {
+-    assert.isTrue(Result.isSuccess(WorktreePolicy.ensureClean('/trees/a', { status: '' })))
+-  })
+-
+-  it('refuses a tree with uncommitted work', () => {
+-    const error = Result.merge(WorktreePolicy.ensureClean('/trees/a', { status: ' M Makefile' }))
+-
+-    assert.instanceOf(error, WorktreeDirtyError)
+-    assert.strictEqual(error.dir, '/trees/a')
+-  })
+-})
+diff --git a/scripts/__tests__/worktree/worktree-setup.test.ts b/scripts/__tests__/worktree/worktree-setup.test.ts
+deleted file mode 100644
+index 031d9dea..00000000
+--- a/scripts/__tests__/worktree/worktree-setup.test.ts
++++ /dev/null
+@@ -1,15 +0,0 @@
+-import { assert, describe, it } from '@effect/vitest'
+-
+-import { WorktreeSetup } from '#scripts/worktree/worktree-setup'
+-
+-describe('WorktreeSetup.buildStage', () => {
+-  it('builds the stage <app>_<name>', () => {
+-    assert.strictEqual(WorktreeSetup.buildStage('app', { name: 'x' }), 'app_x')
+-  })
+-})
+-
+-describe('WorktreeSetup.buildBranch', () => {
+-  it('builds the branch wt/<name>', () => {
+-    assert.strictEqual(WorktreeSetup.buildBranch('x'), 'wt/x')
+-  })
+-})
+diff --git a/scripts/__tests__/worktree/worktree-state.test.ts b/scripts/__tests__/worktree/worktree-state.test.ts
+deleted file mode 100644
+index b441bf36..00000000
+--- a/scripts/__tests__/worktree/worktree-state.test.ts
++++ /dev/null
+@@ -1,63 +0,0 @@
+-import { assert, describe, it } from '@effect/vitest'
+-import { Option } from 'effect'
+-
+-import { WorktreeState } from '#scripts/worktree/worktree-state'
+-import { Worktree } from '#scripts/worktree/worktree.model'
+-import { printWorktrees } from '#testing/git.test-util'
+-
+-describe('WorktreeState.buildGitDirs', () => {
+-  it.each([
+-    {
+-      dirs: Option.some({ commonDir: '/repo/.git', gitDir: '/repo/.git/worktrees/a' }),
+-      lines: 'both lines',
+-      printed: '/repo/.git/worktrees/a\n/repo/.git',
+-    },
+-    { dirs: Option.none(), lines: 'one line', printed: '/repo/.git' },
+-  ])('builds the git dirs of $lines', ({ printed, dirs }) => {
+-    assert.deepStrictEqual(WorktreeState.buildGitDirs(printed), dirs)
+-  })
+-})
+-
+-describe('WorktreeState.isLinked', () => {
+-  it.each([
+-    { gitDir: '/repo/.git/worktrees/a', linked: true, tree: 'a linked worktree' },
+-    { gitDir: '/repo/.git', linked: false, tree: 'the main tree' },
+-  ])('tells $tree by its git dirs', ({ gitDir, linked }) => {
+-    assert.strictEqual(WorktreeState.isLinked({ commonDir: '/repo/.git', gitDir }), linked)
+-  })
+-})
+-
+-describe('WorktreeState.buildLinked', () => {
+-  it.each([
+-    {
+-      lines: ['branch refs/heads/wt/a'],
+-      name: 'a tree on a branch',
+-      worktree: { branch: Option.some('wt/a'), lock: Option.none() },
+-    },
+-    {
+-      lines: ['detached'],
+-      name: 'a detached tree',
+-      worktree: { branch: Option.none(), lock: Option.none() },
+-    },
+-    {
+-      lines: ['detached', 'locked an agent\nworks here'],
+-      name: 'a tree locked for a reason of two lines',
+-      worktree: {
+-        branch: Option.none(),
+-        lock: Option.some({ reason: Option.some('an agent\nworks here') }),
+-      },
+-    },
+-    {
+-      lines: ['detached', 'locked'],
+-      name: 'a tree locked for none',
+-      worktree: { branch: Option.none(), lock: Option.some({ reason: Option.none() }) },
+-    },
+-  ])("builds $name of git's list, the main tree left out", ({ lines, worktree }) => {
+-    const printed = printWorktrees([['worktree /trees/a', 'HEAD 1a2b', ...lines]])
+-
+-    assert.deepStrictEqual(
+-      WorktreeState.buildLinked(printed),
+-      Option.some([new Worktree({ ...worktree, head: '1a2b', tree: '/trees/a' })]),
+-    )
+-  })
+-})
