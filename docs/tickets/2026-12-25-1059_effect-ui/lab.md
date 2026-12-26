@@ -163,12 +163,17 @@ query, Command ──ApiClient──▶ HttpClient ──page──▶ ChatHandl
   | `chat-controller.service.ts` | `ChatController`: `getOne`, `list`, and `ask` from L13; its Runs in a `SynchronizedRef` made inside `layer`, one active Run seeded for 20 s, an asked Run lasting 3 s | `application/core/chat/services/` |
   | `chat.http.ts` | `ChatHttp` and `Api` over `chatsPath`: read a chat, search the titles; ask from L13 | `apps/rest-api/chat/chat.http.ts` |
   | `chat.handler.ts` | `ChatHandler`, one call an endpoint | `apps/api/chat/chat.handler.ts:9` |
+  | `share.model.ts` | `ShareTitle`, `ShareAddress` with `minAddressLength` and `maxAddressLength`, `AddressTakenError` (409), from L14 | `application/core/chat/domain/` |
+  | `share-policy.ts` | `SharePolicy.isAddressTaken`, pure, from L14 | `application/core/chat/domain/chat/chat-policy.ts` |
+  | `share-controller.service.ts` | `ShareController`: the shares in a ref made inside `layer`; a check of an address, a share, from L14 | `application/core/chat/services/` |
+  | `share.http.ts`, `share.handler.ts` | `ShareHttp` in `Api`, and its handlers, from L14 | `apps/rest-api/chat/chat.http.ts` |
   | `api.client.ts` | `ApiClient.layer`, `HttpApiClient.make` over an `HttpClient` | `apps/web/shared/api.client.ts` |
   | `api.layer.ts` | `PageHttpClientLayer`: an `HttpClient` answered by the handlers, a handler's defect a status | first of its kind, searched: `toWebHandler` in `apps`, `packages`, `runtime` |
 
   Redrawn at `L12.6` as L12 built it (its Assumed 123, 124 and 125); the rows before it named
   `Chat`, `ApiFetchLayer` at `Fetch`, and an ask built with L12. Redrawn again at `L13.5`: `L12.8` named the
-  service's file by its class and moved a Run's state to `run-state.ts`, and L13 added the ask.
+  service's file by its class and moved a Run's state to `run-state.ts`, and L13 added the ask. The
+  shares' rows are L14's, added at `L14.5`.
 
   What L12 and L13 need, and where each is proven:
 
@@ -377,7 +382,7 @@ L7, L12 and L13 are in each size, the other seven in medium and full.
 | L11 | Elements it does not draw · visible: the same on `l11-mounts`: "Width …" follows a resize; the cleanup runs | minimal | learn | built, waits for the owner |
 | L12 | Server data · visible: the same on `l12-query`: polling stops when the Run ends | minimal | learn | built, waits for the owner |
 | L13 | A write the list learns of · visible: the same on `l13-write`: a 409 takes the text back | minimal | learn | built, waits for the owner |
-| L14 | A form · visible: the same on `l14-form`: a refused submit, no error text in the Model | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
+| L14 | A form · visible: the same on `l14-form`: a refused submit, no error text in the Model | minimal | learn | built, waits for the owner |
 | L15 | Work that lasts · visible: the same on `l15-subscription`: the autosave under `TestClock` | minimal | learn | built, waits for the owner |
 | L16 | State outside the tree · visible: the same on `l16-atoms`: a reader changed from outside | minimal | learn | built, waits for the owner |
 | L17 | Routes · visible: the same on `l17-routes`: a link, Back, an empty draft in another chat | minimal | learn | opened, its Shape in draft |
@@ -5457,8 +5462,56 @@ Questions: none of its own.
 
 - `[N:ai]` The plan's review, Rules and Design, before the owner reads it. Applied by the `shaper` in this Shape: branches on one status are tables with a row each (`variation-by-a-closed-key-is-a-total-table`); a blank title was refused by the form and taken by the api (`invariant-lives-in-the-schema`); "taken" was written twice, inside the service (`business-rule-is-pure`, `one-source-per-fact`); a share never kept, and no second try, left every test green (`behaviour-lands-with-its-failing-test`); "No answer came" stayed beside a refusal that sent nothing; the test of his own change passed for two wrong answers; one 🧪 promised on the page what only a test shows. The shares are a unit of their own. Declined: a table that makes the compiler ask for each field in the view, as the form has two.
 - `[N:ai]` Assumed 148 asked for the api's delay until this revision. That is settled with P4, whose 400 ms every lesson shares (Fit's Assumed 13), so the number now holds the focus.
+- `[N:ai]` Built by one `implementer` (`opus high`) as `L13.7`, a blank ask refused by the api's
+  schema (L13's `[D:ai]`, pick a), `L14.2`, the shares in the lessons' api, and `L14.3`, the
+  lesson, from the `shaper`'s draft; corrected as `L14.4` on its Intent, Rules and Hunt passes: 19
+  findings fixed, none declined. The Shape names no split and the build made two commits for the
+  step, the api and then the lesson, as L12's and L13's did. One run of the workflow
+  `effect-ui-build-lesson`: 5 agents, 1,028,603 tokens, 2,404 seconds. Where the lesson now
+  differs from the Shape above:
+  - A bug the Hunt pass found by a run: after a 409 the check's old "free" answer stayed for
+    `staleTime`, so the refused address typed back said nothing. `ShareChat` now declares
+    `invalidates: () => [IsAddressTaken]`; "asks again about an address the api refused, once the
+    user comes back to it" was red before it. With it the `onSubmit` 🧪 fails four more tests, not
+    three, and without `form: …` the check brings the text 0.4 s later, not 0.3 s.
+  - New tests: "says nothing of an address that is free"; three raw requests the api itself
+    refuses with a 400; `restore` as a table over the four statuses; the title `readonly` while a
+    share runs; no "No answer came" beside "Sharing…".
+  - "3 to 30" was written twice: `share.model.ts` exports `minAddressLength` and
+    `maxAddressLength`, and the lesson's text is built from them.
+  - `ChatView`'s `ask` is `AskText`, with `api/__tests__/chat.model.test.ts`: a turn against
+    `L13.7`'s `Decision:`, which `L14.4`'s body names.
+  - The api's test support moved to `api/__tests__/testing/` under a new alias `#testing/api/*`.
+  - The header says that a save loses the focus and that after either reload the api starts over;
+    a 500 also reads "No answer came"; the CSS's "nothing ever jumps" holds from 320 px up.
+- `[D:ai]` `ShareController.isAddressTaken` is an effectful read with the name of the pure rule
+  `SharePolicy.isAddressTaken` (Rules, `name-carries-its-role`, form). (a) Rename the service's
+  method, `getIsAddressTaken`: two files, a test and this Shape's row. (b) Keep it, and a detail
+  in the rule for a yes/no read: one line of a rule, on the owner's word alone. (c) Leave the
+  difference in Later. The build keeps the name; the fix pass recommends b.
+- `[N:ai]` For the lab's PR: one line of `L14.3`'s body is 102 characters wide and its count of
+  new lines is false (`L14.4`'s body corrects the count); the PR's description carries neither.
+- `[N:ai]` The budget: 865 lines against 855, nothing cut.
+- `[N:ai]` Seen by the session: `make check` in the lab's tree at `L14.5`, exit 0, 750 unit tests
+  in 112 files and 127 e2e; `bun --bun vitest run --project unit apps/ui-learning/l14-form
+  apps/ui-learning/api`, 57 passed in 10 files. The page was seen by the agents in headless
+  Chrome, not by the session; Safari, Firefox and a screen reader were not run, and what the ⚛️
+  lines say of React Hook Form and Zod is general knowledge. The tests miss 12 of the 184 code
+  lines of `share-form.ts` deleted in turn: type and config lines, the last export, and the three
+  `.class(…)` lines, which are seen on the page alone.
 
 ### Output
+
+Proposed, for the owner's word:
+
+- `apps/ui-learning/l14-form/`: `share-form.ts`, a form that shares a chat at an address, checked
+  as he types and again at the share, read as STEP 1 to 5, its CSS, its tests and its workbench
+  cases; the api gains the shares.
+- The answer: a field's rule is a Schema the form reads, so no error text lives in the Model; the
+  server's check is a query beside the field, the submit a Command whose refusal lands on the
+  field it names, and the kit's `Form` moves the focus to what is wrong.
+- Run it: `bun --bun vitest run --project unit apps/ui-learning/l14-form apps/ui-learning/api`
+  (57 passed), and `make ui-learning-dev`, then `/l14-form` and `/__workbench/`.
 
 ## L15 — Work that lasts
 
