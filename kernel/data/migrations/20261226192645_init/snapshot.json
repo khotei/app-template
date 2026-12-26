@@ -2,7 +2,7 @@
   "type": "base",
   "version": "10",
   "dialect": "postgres",
-  "id": "23e767c5-6a9f-4ac3-9d9d-4b6587d81fd4",
+  "id": "54bf4ee5-e9cf-47a3-916a-db906b9a75a7",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
@@ -150,7 +150,8 @@
         "e|tbl|public.llm_prices",
         "n|rel|public.llm_prices",
         "n|type|public.llm_prices",
-        "n|rel|public.llm_prices_pkey"
+        "n|rel|public.llm_prices_pkey",
+        "n|rel|public.llm_prices_model_unique"
       ],
       "reads": [
         "n|sch|public"
@@ -318,26 +319,6 @@
         "n|sch|public",
         "n|col|public.runs.user_message_id",
         "n|col|public.runs.created_at"
-      ]
-    },
-    {
-      "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "public",
-        "llm_prices",
-        "llm_prices_model_index"
-      ],
-      "writes": [
-        "s|idx|public.llm_prices_model_index",
-        "n|idx|public.llm_prices_model_index",
-        "e|idx|public.llm_prices_model_index",
-        "n|rel|public.llm_prices_model_index"
-      ],
-      "reads": [
-        "n|tbl|public.llm_prices",
-        "n|sch|public",
-        "n|col|public.llm_prices.model"
       ]
     },
     {
@@ -1398,26 +1379,6 @@
     },
     {
       "schema": "public",
-      "table": "llm_prices",
-      "name": "llm_prices_model_index",
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "model",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
-      ],
-      "isUnique": true,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "entityType": "indexes"
-    },
-    {
-      "schema": "public",
       "table": "llm_usages",
       "name": "llm_usages_user_id_created_at_index",
       "nameExplicit": true,
@@ -1691,6 +1652,17 @@
       "nameExplicit": true,
       "columns": [
         "assistant_message_id"
+      ],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    },
+    {
+      "schema": "public",
+      "table": "llm_prices",
+      "name": "llm_prices_model_unique",
+      "nameExplicit": true,
+      "columns": [
+        "model"
       ],
       "nullsNotDistinct": false,
       "entityType": "uniques"

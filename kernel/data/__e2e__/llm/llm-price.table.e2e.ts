@@ -63,7 +63,7 @@ describe('llm_prices', () => {
     }).pipe(Effect.provide(DatabaseClientTest)),
   )
 
-  it.effect('refuses a second row of a model through its unique index', () =>
+  it.effect('refuses a second row of a model through its unique constraint', () =>
     Effect.gen(function* () {
       const db = yield* DatabaseClient
       yield* db.insert(llmPrices).values(sonnet)
@@ -73,7 +73,7 @@ describe('llm_prices', () => {
       )
 
       assert.strictEqual(error.reason._tag, 'UniqueViolation')
-      assert.include(String(error.reason.cause), 'llm_prices_model_index')
+      assert.include(String(error.reason.cause), 'llm_prices_model_unique')
     }).pipe(Effect.provide(DatabaseClientTest)),
   )
 })
