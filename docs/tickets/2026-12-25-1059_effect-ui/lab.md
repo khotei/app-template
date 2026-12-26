@@ -7697,7 +7697,14 @@ For `Later`: an outline of a file's STEPs, a copy button on the commands, line n
   guide say the parent's `fallback`, the `shaper`'s probe showed the child's own view with its query
   `Initial`; L19 settles it by a test, and then whether the page's "checking…" `fallback` misleads
   when the panel fails — `apps/web/app/web-page.ts:23`, `G/09_server/20_hydration.ts:37-39`,
-  `ui/Component.ts:5296` — open
+  `ui/Component.ts:5296` — closed by L19: its test "asks in the browser for the list alone" and
+  its page show that the server runs the child's own view with its query `Initial`, and the
+  parent's `fallback` only when that view fails
+- The "checking…" `fallback` of the product's page is not what the server normally shows, though
+  the guide's `20_hydration.ts` says it is; what to do with it belongs to `web-app` —
+  `apps/web/app/web-page.ts:23` — open
+- `make help` pads a target's name to 16 characters, and `ui-learning-server-dev` has 22, so its
+  text stands out of line — `Makefile`, `help` — open
 - The bump to 4.2.2 and its `renderToStream` — root `package.json`, catalog `effect` — open
 - A menu closed by Escape in Safari leaves the focus on the page; seen in WebKit's engine after a
   mouse click (`L6.2`) — `apps/ui-learning/l06-headless/reply-card.ts` — open
