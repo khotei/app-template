@@ -253,7 +253,7 @@ export const ChatFinderNoDeps = Html.component({
  *
  * ⚛️ An `axios` instance that the module imports, and a mock of that module in a test.
  * ⚛️ `yield* X`, for X the class of a service, is `useContext(X)`: it hands over what a Layer gave.
- *    `Context.Service` in `../api` makes such a class. With no Layer for it the page does not compile.
+ *    `Context.Service` in `../api` makes such a class. Without its Layer the page does not compile.
  * 🔬 `ApiClient` knows the endpoints and sends nothing itself. It asks for an `HttpClient`,
  *    `repos/effect/packages/effect/src/http/HttpClient.ts › HttpClient`. The handlers in `../api`
  *    answer it here; an app with a server gives `FetchHttpClient.layer` in their place.
