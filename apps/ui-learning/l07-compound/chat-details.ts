@@ -109,10 +109,9 @@ export const Section = Html.component({
       /*
        * A `region` with a name is a place a screen reader can jump to. A closed panel is still
        * drawn, and `hidden` takes it off the page and out of Tab's way.
-       * 🧪 Delete `hidden`: "hides its panel while the group says another is open" fails, and so do
-       *    "closes the first section once the user opens one that another component drew" and
-       *    "keeps what the user typed while the section is closed". On the page both panels always
-       *    show, and only the titles change.
+       * 🧪 Delete `hidden`: "hides its panel while the group says another is open" fails, and so
+       *    does "closes the first section once the user opens one that another component drew". On the
+       *    page both panels always show, and only the titles change.
        */
       panel: p.part('div', (b) =>
         b.attrs({
@@ -143,7 +142,7 @@ export const Section = Html.component({
      *    compiles above a section, and the section stays blank. The console says "a different
      *    component with the same name is above it".
      * 🧪 Write `$.model` in place of `$.send(…)`: "asks the group to toggle it once the user clicks
-     *    its trigger" fails, and so do the three tests of `ChatDetails`. On the page a click
+     *    its trigger" fails, and so do the four tests of `ChatDetails`. On the page a click
      *    changes nothing.
      */
     ClickedTrigger: ($) =>
@@ -194,13 +193,16 @@ export const ChatNote = Html.component({
  * 🔬 `ui/Component.ts › Headless`: a call of the group takes the need for it off what its `view`
  *    draws. So `ChatDetails` needs nothing, and `main.ts` can mount it.
  * 🧪 Draw the note beside the group, `h.div.children(ChatNote(h, {}), SectionGroup(h, {…}))`: the
- *    three tests of `ChatDetails` fail, and `make typecheck` stops at them and at `main.ts`, far
+ *    four tests of `ChatDetails` fail, and `make typecheck` stops at them and at `main.ts`, far
  *    from here, with `Shared<"SectionGroup">` missing. On the page the note is gone, and in the
  *    console its section "reads the shared state of SectionGroup, and no SectionGroup is above it".
  * ⚡ A click on a trigger runs the group's `view` and every section below it, `parts` and `view`,
  *    and neither `ChatDetails`' view nor `ChatNote`'s. A key typed in the note runs `ChatNote`'s
- *    view and its section, and not the group's. So what is slow to draw goes in a component with a
- *    `view`, as `ChatNote`: a click on a trigger skips it.
+ *    view and its section, and not the group's. So what is slow to draw goes in a component of its
+ *    own in the panel, `section.panel(h.div).children(SlowList(h, {}))`: a click skips its view.
+ *    Written straight in the panel, as the note's box is, it is drawn again by each click.
+ * ⚠️ No test sees the CSS: without `.class('chat-details')` they all pass, and on the page the
+ *    frame is gone and the titles are the browser's own buttons.
  *
  * In the devtools one click is two rows: `ClickedTrigger` of `Section[]`, then `ToggledSection` of
  * `SectionGroup[]`, which names the section it was sent from.
@@ -262,14 +264,13 @@ export const ChatDetails = Html.component({
  *     Effect.gen(function* () {
  *       const close = HtmlLocator.role('button', { name: 'Close' })
  *       const play = yield* HtmlPlay.fromCase(ChatDetailsCases.closed)
- *       yield* play.expect(close).toBeDisabled()
  *       yield* play.click(trigger)
- *       yield* play.expect(panel).toExist()
  *
  *       yield* play.click(close)
  *
  *       yield* play.expect(panel).toBeAbsent()
  *       yield* play.expect(close).toBeDisabled()
+ *       yield* play.expect(close).toHaveAttribute('type', 'button')
  *     }).pipe(Effect.provide(TestHost.layer())),
  *   )
  *

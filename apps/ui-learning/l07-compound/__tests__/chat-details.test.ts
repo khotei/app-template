@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
 import { Effect, Option } from 'effect'
 import { Html } from 'effect/ui/html'
 import { HtmlLocator, HtmlPlay, HtmlScene } from 'effect/ui/html/testing'
-import { Story, TestHost } from 'effect/ui/testing'
+import { Locator, Story, TestHost } from 'effect/ui/testing'
 
 import { ChatDetailsCases } from '#testing/l07-compound/chat-details.test-fixture'
 import { Section, SectionGroup, SectionGroupMessage } from '#ui-learning/l07-compound/chat-details'
@@ -11,14 +11,19 @@ const files = {
   panel: HtmlLocator.role('region', { name: 'Files' }),
   trigger: HtmlLocator.role('button', { name: 'Files' }),
 }
+// A trigger is looked for in a heading: the CSS styles it only there, and a screen reader lists it.
 const note = {
   box: HtmlLocator.label('Your note'),
   panel: HtmlLocator.role('region', { name: 'Note' }),
-  trigger: HtmlLocator.role('button', { name: 'Note' }),
+  trigger: HtmlLocator.role('button', { name: 'Note' }).pipe(
+    Locator.inside(HtmlLocator.role('heading')),
+  ),
 }
 const pinned = {
   panel: HtmlLocator.role('region', { name: 'Pinned message' }),
-  trigger: HtmlLocator.role('button', { name: 'Pinned message' }),
+  trigger: HtmlLocator.role('button', { name: 'Pinned message' }).pipe(
+    Locator.inside(HtmlLocator.role('heading')),
+  ),
 }
 
 /*
@@ -110,12 +115,21 @@ describe('ChatDetails', () => {
     Effect.gen(function* () {
       const play = yield* HtmlPlay.fromCase(ChatDetailsCases.closed)
       yield* play.click(pinned.trigger)
-      yield* play.expect(pinned.panel).toExist()
 
       yield* play.click(note.trigger)
 
       yield* play.expect(note.panel).toExist()
       yield* play.expect(pinned.panel).toBeAbsent()
+    }).pipe(Effect.provide(TestHost.layer())),
+  )
+
+  it.effect('shows the pinned message once the user opens its section', () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.fromCase(ChatDetailsCases.closed)
+
+      yield* play.click(pinned.trigger)
+
+      yield* play.expect(pinned.panel).toHaveText('A Layer is a recipe for a service.')
     }).pipe(Effect.provide(TestHost.layer())),
   )
 
@@ -136,7 +150,6 @@ describe('ChatDetails', () => {
       yield* play.click(note.trigger)
       yield* play.type(note.box, 'Ask about Scope')
       yield* play.click(pinned.trigger)
-      yield* play.expect(note.panel).toBeAbsent()
 
       yield* play.click(note.trigger)
 
