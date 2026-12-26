@@ -389,7 +389,9 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
 Resume: the next move is `run L36`, the last review, under `## L36` below; a `/lab
-chat-domain-unions` with no move means the same.
+chat-domain-unions` with no move means the same. It is typed in a session started in
+`chat-domain-unions-base` (`rex new <label> --cwd <that tree> -- claude`): a `/clear` in a session
+started elsewhere keeps that session's rules, as part 523 showed (L36's Notes).
 
 **Where the lab stands** (2026-12-26). Every step from L1 to L35 is built, reviewed and merged into
 the lab's branch `refactor/chat-domain-unions`. L1 to L3 are closed; the other closes are open and
@@ -12825,6 +12827,24 @@ Each state, and both of L33's, gave typecheck, lint and Markdown lint exit 0 and
   (`git diff --shortstat 8db0a381b7..3bd1cc2820`). It cost 32 agents and 7.55 million tokens.
 - [N:ai] This Shape was read by a reviewer (the skill, the rules, his words) and by a cold reader
   who dry-ran it; their findings are decided. That was its plan review: `run L36` spawns no other.
+- [N:ai] Part 523, "/lab chat-domain-unions run L36", is his word for the run. He struck no line of
+  `Decisions:`, so each pick stands as written, the whole size (a) among them; the two `[Q:ai]`
+  go in Order 6's message.
+- [N:ai] Stop (the skill's Every move, step 1: the check of the tree the rules load from): part 523
+  came after a `/clear` in a session started in the main checkout, `/Users/v/lab/app-template`,
+  which stands on `refactor/chat-domain-unions-L4` at `0a27f5d431`, 519 commits behind the lab's
+  branch (`git rev-list --count 0a27f5d431..2aaa03cf80`). A `/clear` keeps the tree a session
+  started in. Seen: a Read of `application/core/chat/domain/run/run-factory.ts` in
+  `chat-domain-unions-base` loaded `application/CLAUDE.md` from that tree and every scoped rule from
+  `/Users/v/lab/app-template/.claude/rules/`, where 28 rule files differ from the lab's branch
+  (`git diff --shortstat 0a27f5d431 2aaa03cf80 -- .claude/rules`: +335 −221) and five rules are
+  absent (`act-that-refuses-is-one-static`, `effect-recorder-keeps-in-a-spy`,
+  `other-aggregate-held-by-its-id`, `secret-is-redacted`, `update-takes-the-record-just-read`). A
+  reviewer spawned from that session is handed those older rules on each file it reads, beside the
+  ones its brief names. So that session ran nothing of the Order: no agent, no `make check`, no
+  stage, `H` not fixed; it wrote part 523 and these two lines (`L36.2`, on the notes' branch, not
+  pushed: Order 1 merges it). `run L36` is typed again in a session started in
+  `chat-domain-unions-base`.
 
 ### Shape
 

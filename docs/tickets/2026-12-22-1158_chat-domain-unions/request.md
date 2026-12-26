@@ -5226,3 +5226,10 @@ Sent on 2026-12-26 at about 14:36 (the machine's clock), while the last step was
 > and clean PR work trees, leave only ui learning....
 > Before merge clean up  roadmap and tickets (current ticket has a lot of researches misc) I belive
 > we could leave tickets folder emtpy.
+
+## Part 523 — the owner: runs the last review (verbatim)
+
+Sent on 2026-12-26 at about 14:58 (the machine's clock), after a `/clear`, in the session that was
+started in the main checkout (`/Users/v/lab/app-template`), as the lab skill's command:
+
+> /lab chat-domain-unions run L36
