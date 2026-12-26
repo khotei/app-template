@@ -179,6 +179,7 @@ key, unless the state store is given `stateEncryption`, off by default.
 | a deploy fails midway | `alchemy dev` stays up and retries on the next file change; fix and save, or run `make app-start` again |
 | the api answers 500 and its log says `password authentication failed for user "app"` | the cluster keeps the password it was created with, and its secret now holds another: a stage whose secret changed after its cluster was made; `make reset`, then `make app-start`, at the cost of the tree's dev data |
 | after a restart of floci the repair fails with `InvalidVpcID.NotFound` | it recreates a resource with the lost VPC's id from the stored props (seen on the e2e stack); `make reset`, then the command again, at the cost of the tree's dev data |
+| a `git push`, `make check` or `make test-e2e` hangs | the e2e run's `alchemy drift --repair` may not return after floci restarted without its resources, as when Docker killed it for memory with many trees' stages up (seen with 33 database containers in 7.7 GiB); stop the command, `make reset`, then run it again, at the cost of the tree's dev data; `make worktree-remove` destroys the stage of a tree you no longer use ([tooling.md › Worktrees](tooling.md#worktrees)), and the database containers from before the restart stay up, reached by no stage, until removed by hand |
 | you want a clean slate | `make reset`, then `make app-start`: a new database and queues |
 
 ## The resources
@@ -211,9 +212,9 @@ lifecycle rule, as none would run in a test's life.
    incomplete multipart uploads, and yield it in the stack's resources; a module that stores files
    adds its client ([architecture.md › Add a database, bucket or queue
    client](architecture.md#add-a-database-bucket-or-queue-client)).
-2. A queue message: add its class to its module's `queues/<module>.events.ts` and its queue's
-   class (`MessageQueue.Class`, with the queue's name and delivery) to its
-   `queues/<module>.queues.ts`, both by name to `queues/index.ts`, and the queue
+2. A queue message: add its class to its module's `infra/queues/<module>.events.ts` and its
+   queue's class (`MessageQueue.Class`, with the queue's name and delivery) to its
+   `infra/queues/<module>.queues.ts`, both by name to `infra/queues/index.ts`, and the queue
    to `AppQueues`; typecheck then asks for its handler there
    (`apps/queues/app.queues.ts`, the handler in `apps/queues/<module>/`), and
    nothing else: its queue, dead-letter queue, worker Lambda, the api's binding and `QUEUE_URLS`
@@ -295,16 +296,17 @@ app.stack ──Effect.forEach(AppQueues.queues.classes, (queue) => SQSQueue(que
 A process decodes `QUEUE_URLS` once, as `AppQueueUrls.layerFromConfig` builds, by the list's names
 (`AppQueues.queues.decodeUrls`, a `ConfigError` naming a queue it lacks), and a worker Lambda reads
 its queue from `WORKER_QUEUE` by them (`AppQueues.fromConfig`, a `ConfigError` for another value). A
-module's `queues/<module>.events.ts` holds its events, and its `queues/<module>.queues.ts` their
-queues; `apps/queues/<module>/` holds their handlers, and `AppQueues` (`apps/queues/app.queues.ts`)
-hands each queue its handler, which the workers alone run (`WorkersApp.pollQueues`,
-`runtime/apps/workers.app.ts`): TS2307 refuses another app in the api but the contracts, and in
-`runtime` a subpath of the workers their `exports` lack, while `import/no-restricted-paths`
-refuses their `/testing` there; the stack's static graph loads the handlers through
-`@app-template/queues`. tsc refuses a send of a message of another queue, a send with no host's
-service, two queues of one name in the list, a queue not in the list (`notInTheList`), handled twice
-(`handledTwice`) or left unhandled at a poll or a Lambda (`noHandlerFor`), a record of URLs missing
-a queue, and a handler that takes another message or fails.
+module's `infra/queues/<module>.events.ts` holds its events, and its
+`infra/queues/<module>.queues.ts` their queues; `apps/queues/<module>/` holds their handlers, and
+`AppQueues` (`apps/queues/app.queues.ts`) hands each queue its handler, which the workers alone run
+(`WorkersApp.pollQueues`, `runtime/apps/workers.app.ts`): TS2307 refuses another app in the api but
+the contracts, and in `runtime` a subpath of the workers their `exports` lack, while
+`import/no-restricted-paths` refuses their `/testing` there; the stack's static graph loads the
+handlers through `@app-template/queues`. tsc refuses a send of a message of another queue, a send
+with no host's service, two queues of one name in the list, a queue not in the list
+(`notInTheList`), handled twice (`handledTwice`) or left unhandled at a poll or a Lambda
+(`noHandlerFor`), a record of URLs missing a queue, and a handler that takes another message or
+fails.
 
 - **SQS invokes a worker Lambda per queue.** The stack declares a `worker-<queue>` Lambda for each
   queue of `AppQueues` (`workerFunctions`, `runtime/apps/workers.app.ts`, each from the template
