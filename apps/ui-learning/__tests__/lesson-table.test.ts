@@ -13,7 +13,6 @@ describe('LessonTable.pick', () => {
       name: 'the same lesson below its folder',
       pathname: '/l01-loop/chats/1',
     },
-    { expected: Option.some('the command'), name: 'the newest lesson at the root', pathname: '/' },
     {
       expected: Option.none(),
       name: 'no lesson at an unknown folder',

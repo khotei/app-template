@@ -17,6 +17,7 @@
 @import './l14-form/share-form.css';
 @import './l15-subscription/autosaved-draft.css';
 @import './l16-atoms/inbox.css';
+@import './site/site.css';
 
 /* What the pieces share, from the fourth lesson on. */
 :root {
@@ -27,7 +28,11 @@
   --color-muted: #4b5563;
   --color-page: white;
   --color-quiet: #f3f4f6;
+  --font-code: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   --radius: 0.5rem;
+  --text-lead: 1.25rem;
+  --text-question: clamp(1.5rem, 1.1rem + 1.8vw, 2.25rem);
+  --text-small: 0.875rem;
 }
 
 body {

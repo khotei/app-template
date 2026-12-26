@@ -9,13 +9,14 @@ import { lessonFilesPlugin } from '#ui-learning/site/lesson-files-plugin'
 const devToolsPort = Effect.runSync(Config.option(Config.Port('DEVTOOLS_PORT')))
 
 /**
- * The page, the devtools button in its corner, the files the site shows of a lesson, and
- * `/__workbench/`, which shows each lesson's cases one at a time.
+ * The page, the files the site shows of a lesson, and `/__workbench/`, which shows each lesson's
+ * cases one at a time. `main.ts` puts the devtools' button on a lesson, so the plugin puts none.
  */
 export default defineConfig({
   plugins: [
     lessonFilesPlugin(),
     DevToolsVite.plugin({
+      overlay: false,
       port: Option.getOrUndefined(devToolsPort),
       workbench: { cases: '/*/__tests__/testing/*.test-fixture.ts', setup: '/styles.css' },
     }),

@@ -1,3 +1,4 @@
+import { DevTools } from '@effect/ui-devtools'
 import { Effect, Layer, Option } from 'effect'
 import { BrowserHost } from 'effect/ui/html'
 
@@ -24,8 +25,8 @@ const root = document.getElementById('root')
 if (root === null) throw new Error('#root is missing from index.html')
 
 /*
- * Each lesson at `/<folder>`, the last one at `/` too. `site/course.ts` lists them: one that stands
- * only there, or only here, does not compile.
+ * Each lesson alone at `/<folder>`. Every other path is the site's, `site/main.ts`, which lists the
+ * lessons in `site/course.ts`. One that stands only there, or only here, does not compile.
  *
  * ⚛️ `createRoot(root).render(…)`.
  * 🔬 A mount is a Layer: the lesson is on the page while the Layer is up, and `launch` keeps it up:
@@ -55,4 +56,7 @@ const lessons = {
 const lesson = LessonTable.pick(lessons, location.pathname)
 if (Option.isNone(lesson)) throw new Error(`No lesson at ${location.pathname}`)
 
-lesson.value.pipe(Layer.launch, Effect.runFork)
+// None in the site's frame, where the open panel would cover the whole lesson.
+const DevToolsLayer = window.top === window ? DevTools.layer() : Layer.empty
+
+lesson.value.pipe(Layer.provide(DevToolsLayer), Layer.launch, Effect.runFork)
