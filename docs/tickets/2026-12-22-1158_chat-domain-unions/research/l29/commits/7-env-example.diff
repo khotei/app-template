@@ -1,0 +1,27 @@
+diff --git a/.env.example b/.env.example
+index 6736c27c..d0dbd013 100644
+--- a/.env.example
++++ b/.env.example
+@@ -54,6 +54,12 @@ ANTHROPIC_API_KEY=""
+ # STAGE=
+ # PORT_BASE=
+ 
++# How `make app-start` runs the apps: its MODE, which the scripts hand Alchemy. Never set here.
++# APP_MODE=
++
++# The port of an app's debugger, which `make api-dev` and `make workers-dev` set. Never set here.
++# INSPECT_PORT=
++
+ # ---- The apps ---------------------------------------------------------------------------------
+ 
+ # The level the api and the worker log from, `Info` when unset; their app layers read it
+@@ -64,6 +70,9 @@ ANTHROPIC_API_KEY=""
+ # database's binding adds the runtime's CA bundle (`lambdaEnv` of `yield* Database`).
+ # NODE_EXTRA_CA_CERTS=
+ 
++# The queue a worker's Lambda handles, which the stack sets on each. Never set here.
++# WORKER_QUEUE=
++
+ # What the stack hands the processes under `make app-start` (MODE=dev or local), in a
+ # `Command.Dev`'s environment and in `.alchemy/app.env` (runtime/common/app-env.ts, its names
+ # `AppEnv` of kernel/config): floci's address, region and the credentials it takes, the

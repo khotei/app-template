@@ -1,0 +1,86 @@
+diff --git a/.claude/CLAUDE.md b/.claude/CLAUDE.md
+index 66137e38..a22d784a 100644
+--- a/.claude/CLAUDE.md
++++ b/.claude/CLAUDE.md
+@@ -93,7 +93,7 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
+ 
+ ## Instructions and work
+ 
+-- A `CLAUDE.md` holds at most 120 lines and a rule file 120, checked by `make docs`.
++- A `CLAUDE.md` or a rule file holds at most 120 lines, checked by `make docs`.
+ - The share of the loaded lines a cut for the load alone must remove: a fifth.
+ - The open work is the `Later` list: a lab's in its `lab.md`, else the roadmap's in
+   `docs/knowledge/roadmap.md`.
+diff --git a/.misc/lint/markdownlint-cli2.mjs b/.misc/lint/markdownlint-cli2.mjs
+index ce5612d5..6646f2fd 100644
+--- a/.misc/lint/markdownlint-cli2.mjs
++++ b/.misc/lint/markdownlint-cli2.mjs
+@@ -17,22 +17,11 @@ function git(...args) {
+     .filter(Boolean)
+ }
+ 
+-// The limits are numbers in the root CLAUDE.md's limits line, their one home: the line that reads
+-// as LIMITS_LINE once its numbers become <n>. A reworded line stops the run, naming the line.
+-const LIMITS_RULE = '.claude/CLAUDE.md'
+-const LIMITS_LINE =
+-  '- A `CLAUDE.md` holds at most <n> lines and a rule file <n>, checked by `make docs`.'
+-const limitsLines = readFileSync(resolve(root, LIMITS_RULE), 'utf8')
+-  .split('\n')
+-  .filter((line) => line.replace(/[0-9]+/g, '<n>') === LIMITS_LINE)
+-if (limitsLines.length !== 1) throw new Error(`${LIMITS_RULE} needs one line: ${LIMITS_LINE}`)
+-const [claudeMdLimit, ruleLimit] = limitsLines[0].match(/[0-9]+/g).map(Number)
+-
+-const tracked = git('ls-files')
+-const tops = [...new Set(tracked.map((file) => file.split('/')[0]))]
+-// The globs walk only the tracked top-level folders, so an untracked tree (node_modules/, .git/)
+-// is never read and a new tracked folder is linted.
+-const folders = tops.filter((top) => tracked.some((file) => file.startsWith(`${top}/`)))
++// The most lines a CLAUDE.md or a rule file holds, read from the root CLAUDE.md, which states it.
++const claudeMd = readFileSync(resolve(root, '.claude/CLAUDE.md'), 'utf8')
++const maxLines = Number(/holds at most (\d+) lines/.exec(claudeMd)[1])
++
++const tops = [...new Set(git('ls-files').map((file) => file.split('/')[0]))]
+ // A path is a span that starts at a tracked top-level entry and holds no placeholder, glob or
+ // space.
+ const PATH = new RegExp(
+@@ -126,13 +115,13 @@ const overLimit = {
+     'Over its limit: cut what line-earns-its-place refuses, else split as instruction-file-within-its-limit asks',
+   function: (params, onError) => {
+     const file = fileOf(params)
+-    const limit = /(^|\/)CLAUDE[.]md$/.test(file) ? claudeMdLimit : RULE.test(file) ? ruleLimit : 0
++    if (!/(^|\/)CLAUDE[.]md$/.test(file) && !RULE.test(file)) return
+     const lines = [...params.frontMatterLines, ...params.lines]
+     const length = lines.at(-1) === '' ? lines.length - 1 : lines.length
+-    if (limit && length > limit)
++    if (length > maxLines)
+       onError({
+-        detail: `${length} lines, over ${limit}`,
+-        lineNumber: limit + 1 - params.frontMatterLines.length,
++        detail: `${length} lines, over ${maxLines}`,
++        lineNumber: maxLines + 1 - params.frontMatterLines.length,
+       })
+   },
+   names: ['over-limit'],
+@@ -155,7 +144,7 @@ export default {
+   // The root file only: `true` searches the whole tree for .gitignore files, half of a run, and
+   // the repo's other ones are all in repos/.
+   gitignore: '.gitignore',
+-  globs: ['*.md', ...folders.map((folder) => `${folder}/**/*.md`)],
++  globs: ['**/*.md'],
+   ignores: ['docs/tickets/**', 'repos/**'],
+   noBanner: true,
+   noInlineConfig: true,
+diff --git a/Makefile b/Makefile
+index 559456e4..2fd3314f 100644
+--- a/Makefile
++++ b/Makefile
+@@ -136,8 +136,7 @@ LYCHEE_IMAGE = lycheeverse/lychee:0.24.2@sha256:eaff3e0a13603c9a701accfcc84f4415
+ SHELL_FILES = $(shell git ls-files -co --exclude-standard '*.sh' '.husky/*' ':!:repos/' ':!:docs/tickets/')
+ DOC_FILES = $(shell git ls-files -co --exclude-standard '*.md' ':!:.github/' ':!:repos/' ':!:docs/tickets/')
+ 
+-# markdownlint's scope and rules are .misc/lint/markdownlint-cli2.mjs; a reworded limits line stops
+-# it with 2.
++# markdownlint's scope and rules are .misc/lint/markdownlint-cli2.mjs.
+ docs: ## Lint the Markdown outside docs/tickets/, then check its links down to their headings (Docker running)
+ 	bunx markdownlint-cli2 --config .misc/lint/markdownlint-cli2.mjs
+ 	@docker run --rm -v "$(CURDIR):/input:ro" -w /input $(LYCHEE_IMAGE) --offline --no-progress --include-fragments $(DOC_FILES)
