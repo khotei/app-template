@@ -25,6 +25,7 @@ const LIMITS_LINE =
 const limitsLines = readFileSync(resolve(root, LIMITS_RULE), 'utf8')
   .split('\n')
   .filter((line) => line.replace(/[0-9]+/g, '<n>') === LIMITS_LINE)
+// eslint-disable-next-line no-restricted-syntax -- a plain script, which imports no Effect
 if (limitsLines.length !== 1) throw new Error(`${LIMITS_RULE} needs one line: ${LIMITS_LINE}`)
 const [claudeMdLimit, ruleLimit] = limitsLines[0].match(/[0-9]+/g).map(Number)
 

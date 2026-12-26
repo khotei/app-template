@@ -41,6 +41,12 @@ may change it (`signal.aborted`), a browser API a page may lack, JSON cast to a 
 `ignorePrimitives`, as in `message.failed || force` a `??` would change the answer: `false ?? true`
 is `false`. So `o.on || true`, always true, passes too, and so does an OR on a type that holds a
 boolean beside a number or a text, which silently replaces a stored 0 or an empty text.
+`no-restricted-syntax` holds forms the rules ban, an entry a form, and `no-restricted-properties`
+functions that another module's replace, each message naming what to write. They read the text and
+resolve no name, so a form reached another way passes: among others, overloads intersected by their
+aliases, a `JSON.stringify` put in a constant before the log call, a case skipped by an option,
+`{ skip: true }`. An `overrides` entry replaces a rule's whole list for its files, the ban on
+relative paths with it, so each exception to them is a comment in the code.
 `.misc/lint/` keeps markdownlint's and ShellCheck's configs and the rule filter, for what serves
 the repo and not the template's code. `make doc-lint` hands `markdownlint-cli2` its config with
 `--config`, so an editor's markdownlint, which looks for a config by name, does not apply the
