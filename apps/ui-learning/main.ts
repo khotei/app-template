@@ -1,6 +1,7 @@
 import { Effect, Layer, Option } from 'effect'
 import { BrowserHost } from 'effect/ui/html'
 
+import { PageHttpClientLayer } from '#ui-learning/api/api.layer'
 import { AskBox } from '#ui-learning/l01-loop/ask-box'
 import { AskPanel } from '#ui-learning/l02-command/ask-panel'
 import { ChatList } from '#ui-learning/l03-children/chat-list'
@@ -17,6 +18,7 @@ import { ChatAsks } from '#ui-learning/l13-write/chat-asks'
 import { ShareForm } from '#ui-learning/l14-form/share-form'
 import { AutosavedDraft } from '#ui-learning/l15-subscription/autosaved-draft'
 import { Inbox, MessageFeedLayer } from '#ui-learning/l16-atoms/inbox'
+import { ChatDesk } from '#ui-learning/l20-slice/chat-desk'
 import { LessonTable } from '#ui-learning/lesson-table.util'
 
 const root = document.getElementById('root')
@@ -48,6 +50,7 @@ const lessons = {
   'l14-form': BrowserHost.mount(ShareForm, {}, root),
   'l15-subscription': BrowserHost.mount(AutosavedDraft, {}, root),
   'l16-atoms': BrowserHost.mount(Inbox, {}, root).pipe(Layer.provide(MessageFeedLayer)),
+  'l20-slice': BrowserHost.mount(ChatDesk, {}, root).pipe(Layer.provide(PageHttpClientLayer)),
 }
 
 const lesson = LessonTable.pick(lessons, location.pathname)
