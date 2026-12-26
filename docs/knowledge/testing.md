@@ -20,7 +20,7 @@ This section tells which kind of test a behaviour needs. The kinds are four leve
   yet.
 
 Each seam has the test of what it adds, and a rule is tested once, at the lowest seam that owns it
-([rule-tested-once-at-its-lowest-unit](../../.claude/rules/tests/cases.md#rule-tested-once-at-its-lowest-unit)):
+([rule-tested-once-at-its-lowest-unit](../../.claude/rules/tests/levels.md#rule-tested-once-at-its-lowest-unit)):
 
 ```text
 seam, lowest first        its test checks                                   level
@@ -167,7 +167,8 @@ a process                   refuses, a limit the worker's bill reaches and the a
 ```
 
 - **A bug's fix lands with its failing test,** at the seam that owns the broken rule, so the test
-  proves the fix and the bug's return breaks it
+  proves the fix and the bug's return breaks it; a developer's tool owes one only where the rule
+  says so
   ([behaviour-lands-with-its-failing-test](../../.claude/rules/tests/source.md#behaviour-lands-with-its-failing-test)).
 - **A race is proven on Postgres:**
   [backend-behaviour-proven-on-the-backend](../../.claude/rules/tests/backend.md#backend-behaviour-proven-on-the-backend);
@@ -178,7 +179,7 @@ a process                   refuses, a limit the worker's bill reaches and the a
 
 **Remember**
 
-- No fix without a test that failed before it.
+- No fix of the application without a test that failed before it.
 - A race or a rollback is proven where it happens: on Postgres.
 - A check that never failed proves nothing; see it red once.
 - A test that fails at random is a bug, not noise.

@@ -656,11 +656,8 @@ Beside `effect`, the page of `apps/web` imports only its generated client, which
 `effect`, and the index of `packages/ui`; `packages/ui/config` is for code outside the page, as
 `vite.config.ts`. So a server import reaches the browser through that index growing one, and
 `packages/config` with `packages/schema` through a file of the page importing `ui/config`, and no
-guard sees either: the case `main` of
-`apps/web/__tests__/vite.config.test.ts` shows only the crash of Vite's dependency bundling on two
-entries that differ by letter case alone, not the boundary, and a check of what the browser's
-bundle holds is the web framework's work. A type of server
-code named inside an expression in the web's code, `export type X =
+guard sees either: a check of what the browser's bundle holds is the web framework's work. A type of
+server code named inside an expression in the web's code, `export type X =
 import('@app-template/packages/db').DbTransaction`, passes the web's zone, which does not see
 `import()` inside a type, and `tsc -b`, as the web declares `@app-template/packages` for `ui`:
 the type is erased, so nothing reaches the browser, but the client then depends on the shape of
