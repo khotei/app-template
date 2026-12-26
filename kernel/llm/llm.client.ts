@@ -26,6 +26,60 @@ import { LlmRequestUsageRecorder } from '#kernel/llm/llm-request-usage'
  */
 const answerIdleLimit: BunFetchRequestInit = { timeout: Duration.toMillis(Duration.minutes(10)) }
 
+/**
+ * No answer came, yet the request may have reached the provider, which bills it: it was cut on its
+ * way, or interrupted while it waited.
+ */
+const isUnanswered = Predicate.or(
+  (cause: Cause.Cause<AiError.AiError>) => Cause.hasInterrupts(cause),
+  (cause: Cause.Cause<AiError.AiError>) =>
+    Cause.findErrorOption(cause).pipe(Option.exists((error) => LlmCall.isTransportError(error))),
+)
+
+/**
+ * `client`, each request of its `createMessage` handed as it ends to the
+ * `LlmRequestUsageRecorder` read at its start, in the caller's fiber: answered with its usage, or
+ * unanswered and known by what it sent. A failure the provider answered (a 4xx, a 529) is billed
+ * by no one and recorded by none. Each member is named, so one a library upgrade adds fails tsc
+ * here until it is recorded or forwarded.
+ */
+const recordRequests = (client: AnthropicClient.Service): AnthropicClient.Service => ({
+  client: client.client,
+  createMessage: Effect.fnUntraced(function* ({ payload, params }) {
+    const record = yield* LlmRequestUsageRecorder
+    return yield* client.createMessage({ params, payload }).pipe(
+      Effect.onExit((exit) =>
+        Exit.match(exit, {
+          onFailure: (cause) =>
+            isUnanswered(cause)
+              ? record({
+                  _tag: 'Unanswered',
+                  // @effect-diagnostics-next-line globalJson:off -- only its length is read
+                  bytes: new TextEncoder().encode(JSON.stringify(payload)).byteLength,
+                  maxTokens: payload.max_tokens,
+                  model: payload.model,
+                })
+              : Effect.void,
+          onSuccess: ([message]) =>
+            record({
+              _tag: 'Answered',
+              model: payload.model,
+              stopReason: message.stop_reason,
+              usage: {
+                cacheReadTokens: message.usage.cache_read_input_tokens ?? 0,
+                cacheWriteTokens: message.usage.cache_creation_input_tokens ?? 0,
+                inputTokens: message.usage.input_tokens,
+                outputTokens: message.usage.output_tokens,
+              },
+            }),
+        }),
+      ),
+    )
+  }),
+  createMessageStream: () => Effect.die('LlmClient records no request of a streamed message'),
+  streamRequest: client.streamRequest,
+})
+
 /** Anthropic's client: a layer per source of its key, each metered. */
 export class LlmClient {
   /**
@@ -43,7 +97,7 @@ export class LlmClient {
           HttpClient.transformResponse(client, (response) =>
             Effect.provideService(response, FetchHttpClient.RequestInit, answerIdleLimit),
           ),
-      }).pipe(Effect.map((client) => LlmClient.recordRequests(client))),
+      }).pipe(Effect.map((client) => recordRequests(client))),
     )
 
   /**
@@ -58,61 +112,4 @@ export class LlmClient {
     Effect.map((apiKey) => LlmClient.layerClientFromKey(apiKey)),
     Layer.unwrap,
   )
-
-  /**
-   * No answer came, yet the request may have reached the provider, which bills it: it was cut on its
-   * way, or interrupted while it waited.
-   */
-  private static readonly isUnanswered = Predicate.or(
-    (cause: Cause.Cause<AiError.AiError>) => Cause.hasInterrupts(cause),
-    (cause: Cause.Cause<AiError.AiError>) =>
-      Cause.findErrorOption(cause).pipe(Option.exists((error) => LlmCall.isTransportError(error))),
-  )
-
-  /**
-   * `client`, each request of its `createMessage` handed as it ends to the
-   * `LlmRequestUsageRecorder` read at its start, in the caller's fiber: answered with its usage, or
-   * unanswered and known by what it sent. A failure the provider answered (a 4xx, a 529) is billed
-   * by no one and recorded by none. Each member is named, so one a library upgrade adds fails tsc
-   * here until it is recorded or forwarded.
-   */
-  private static readonly recordRequests = (
-    client: AnthropicClient.Service,
-  ): AnthropicClient.Service => ({
-    client: client.client,
-    createMessage: Effect.fnUntraced(function* ({ payload, params }) {
-      const record = yield* LlmRequestUsageRecorder
-      return yield* client.createMessage({ params, payload }).pipe(
-        Effect.onExit((exit) =>
-          Exit.match(exit, {
-            onFailure: (cause) =>
-              LlmClient.isUnanswered(cause)
-                ? record({
-                    _tag: 'Unanswered',
-                    // @effect-diagnostics-next-line globalJson:off -- only its length is read
-                    bytes: new TextEncoder().encode(JSON.stringify(payload)).byteLength,
-                    maxTokens: payload.max_tokens,
-                    model: payload.model,
-                  })
-                : Effect.void,
-            onSuccess: ([message]) =>
-              record({
-                _tag: 'Answered',
-                model: payload.model,
-                stopReason: message.stop_reason,
-                usage: {
-                  cacheReadTokens: message.usage.cache_read_input_tokens ?? 0,
-                  cacheWriteTokens: message.usage.cache_creation_input_tokens ?? 0,
-                  inputTokens: message.usage.input_tokens,
-                  outputTokens: message.usage.output_tokens,
-                },
-              }),
-          }),
-        ),
-      )
-    }),
-    createMessageStream: () =>
-      Effect.die('LlmClient.recordRequests records no request of a streamed message'),
-    streamRequest: client.streamRequest,
-  })
 }
