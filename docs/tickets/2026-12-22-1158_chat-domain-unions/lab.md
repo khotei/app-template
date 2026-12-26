@@ -379,7 +379,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: 2026-12-26, the owner present (parts 397 to 487). The lab's branch
+Resume: 2026-12-26, the owner present (parts 397 to 488). The lab's branch
 `refactor/chat-domain-unions` holds every step built so far, L17 the last (#187); draft
 PR #173 into `main`, not to be merged until he says so (its checks after #187: 9 success,
 1 skipped); the worktree `chat-domain-unions-base` still holds `L8.11`'s tree. The lab's
@@ -11648,7 +11648,10 @@ holds one of these files is made true; a `CLAUDE.md` or a rule that says so is r
   never `--hints`) and the Design reviewer's plant of a renamed column (D2). The
   eight decisions stay open. Part 487: he asks what the `docker run` line of the
   drawn `lint` is; answered from the Makefile (ShellCheck 0.11.0 by its image, over
-  the two hooks and the two shell scripts, 61 lines).
+  the two hooks and the two shell scripts, 61 lines). Part 488: he asks why it is
+  needed; the session answers that little needs it (no commit was found where
+  ShellCheck forced a fix, by the map) and advises option (d) of decision 2, no
+  ShellCheck, against the Shape's pick (a); the decision stays his.
 - [Q:ai] Before any code the owner reads decisions 1 to 8 of the Shape, put to him
   with the session's report: how far (B), ShellCheck as a line of `lint`, two names
   kept for the generated files' gates, the tickets' links unread, CI as one job, the

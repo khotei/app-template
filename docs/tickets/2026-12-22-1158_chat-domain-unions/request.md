@@ -4916,3 +4916,9 @@ Sent on 2026-12-26 at about 10:18 (the machine's clock), on the same report, quo
 of the drawn `lint` recipe:
 
 > docker run … $(SHELLCHECK_IMAGE) $(SHELL_FILES) What is this?
+
+## Part 488 — the owner: why the `docker run` line of `lint` is needed (verbatim)
+
+Sent on 2026-12-26, after the session's answer to part 487 (what the line is):
+
+> docker run … $(SHELLCHECK_IMAGE) $(SHELL_FILES) why we need this?
