@@ -374,7 +374,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L24 | The bug finders, the third group of the stricter gates, on parts 476 and 479: nine rules of `bun lint`, the compiler's `noImplicitReturns` and three Effect diagnostics, with the 14 places they change, and `make fmt` no longer applying four fixes that change what code does · visible: `make lint` refuses `o.size \|\| 20`; `make check` | hard | build | its Shape written and checked at `L24.1`, on L23's branch; the owner's yes to its three questions (part 482); built in a tree of its own (`.claude/worktrees/chat-domain-unions-L24-bugfinders`, `chore/chat-domain-unions-L24`) to `L24.9`, reviewed, its fix `L24.10`, merged into the lab's branch (#193, its checks 9 success and 1 skipped; the lab's PR #173 after it the same); one question of the review (an option of `prefer-nullish-coalescing`) is the owner's; its close open |
 | L25 | The Effect diagnostics, the fourth group of the stricter gates, on parts 476 and 479: 31 names of the Effect language service become errors of `make typecheck` (thirteen forms the Effect rules ask for, seven ways around Effect, the ambient date, id, `fetch` and environment refused in every folder but tests, raw JSON and a layer provided to one operation kept out of the modules, the kernel and the two contracts), one comment the only code change · visible: `make typecheck` refuses `Date.now()` in `kernel/config/`; `make check` | hard | build | its Shape written and checked at `L25.1`, on L23's branch; no branch of its own yet; three lines of `application/CLAUDE.md` and two questions are the owner's before its code |
 | L26 | The selectors, the fifth group of the stricter gates, on parts 476 and 479: seven selectors of `no-restricted-syntax`, `Math.min` and `Math.max`, and the Anthropic client outside `kernel/llm`, fifteen entries of `bunfig.toml`, five comments the only code change · visible: `make lint` refuses an `enum`; `make check` | hard | build | its Shape written and checked at `L26.1`, on L23's branch; no branch of its own yet; two questions are the owner's before its code |
-| L27 | The tests of files that are no code removed, on parts 483 and 484: twelve unit cases in five blocks, each of which held the text of a Makefile, a shell script or a package's `dev` script to the code ([research/l27/misc-tests.md](research/l27/misc-tests.md), its group A but the case on `openapi.json`) · visible: `make test-unit` passes 582 cases; `make check` | hard | build | opened and drawn at `L27.1`; the owner's "Yes, delete it" (part 484) is its word; the rule `one-source-per-fact`, which orders such a test, is his to change |
+| L27 | The tests of files that are no code removed, on parts 483 and 484: twelve unit cases in five blocks, each of which held the text of a Makefile, a shell script or a package's `dev` script to the code ([research/l27/misc-tests.md](research/l27/misc-tests.md), its group A but the case on `openapi.json`) · visible: `make test-unit` passes 582 cases; `make check` | hard | build | built at `L27.2`, reviewed, its fix `L27.3`; the owner's "Yes, delete it" (part 484) is its word; the rule `one-source-per-fact`, which orders such a test, is his to change; its close open |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
@@ -11464,6 +11464,45 @@ make check                                  # green on the clean tree
   bear on: what Biome held for imports until PR #152, against L23's zones
   ([research/l23/biome.md](research/l23/biome.md)), and the versions of CI's actions
   ([research/l22/actions.md](research/l22/actions.md)).
+- [N:ai] Built whole by one `implementer` (`opus medium`, 112,077 tokens, and
+  123,133 at the end of its fix round) in
+  `.claude/worktrees/chat-domain-unions-L27-misc-tests`, branch
+  `chore/chat-domain-unions-L27`, cut from L23's branch at `L0.18`: `L27.2`, three
+  files, 1 line added and 124 removed, `app-process.test.ts` gone whole. No comment
+  and no sentence of the docs or of the instructions said a test held these files, so
+  none changed. `make check` there by the main session: exit 0, 582 unit cases in 95
+  files, 144 e2e cases.
+- [N:ai] Review of `L27.2`: Intent and Hunt (`opus medium` each) and a second reader
+  (`opus medium`), 485,654 tokens: 4 findings, 4 confirmed, none of a kind never
+  deferred, no finding on the removed lines themselves
+  ([research/l27/build-review.md](research/l27/build-review.md)). Decided:
+  - I1 and H1, taken: the message of `L27.2` states the cost too low. It says a drift
+    is quiet "in one case"; by the Hunt's plants at `L27.2`, each refused by no gate,
+    these raise no error: the debugger on another port than the Makefile names; a
+    `dev` script or `AppProcess.buildCommand` that lost `--watch` (no reload on a
+    save); the api's `dev` script that lost the root `.env`, which leaves its three
+    limits off for an api started by hand, as an unset toggle reads as off; a
+    misspelled guard of `make setup`, which writes the default `STAGE` and
+    `PORT_BASE` over a main tree's own and says only that it wrote them. The MCP
+    script with no address was seen on a stub of docker alone, and the refusals of
+    `make worktree` and `make app-start` were read from their unit cases, not run.
+    One compared file, `apps/web/vite.config.ts`, is code. All are met on a
+    developer's machine alone. The correction stands in the step's PR, as the commit
+    is not amended.
+  - I3, taken, `L27.3 (REVIEW)`: `AppEnv.key` (`kernel/config/app-env.ts`), whose one
+    reader was the removed MCP case, is removed, the Shape's "No production file
+    changes" departed from for that line by `minimal-inside-each-unit`. `make check`
+    by the main session on it: exit 0, 582 unit cases, 144 e2e.
+  - I2, declined: `@effect/platform-bun` stays among the dev dependencies of
+    `runtime/package.json` though no file of `runtime/` imports it now. Alchemy's CLI,
+    which the scripts run from `runtime/node_modules/.bin/alchemy`, loads it as an
+    optional peer and exits 1 without it (the reviewers' reading of
+    `repos/alchemy/packages/alchemy/src/Util/PlatformServices.ts`); with the line gone
+    the manifest would not name a peer its own CLI needs.
+- [Q:ai] The cost the owner was told with part 484's answer ("loud in every case but
+  one") was the low one; the corrected list above is put to him with the step's
+  report, with the one case that reaches a behaviour of the product on a developer's
+  machine (the api's `dev` script and the root `.env`).
 
 ### Shape
 
@@ -14648,6 +14687,15 @@ holds one of these files is made true; a `CLAUDE.md` or a rule that says so is r
 
 ## Later
 
+- From L27's review: `AppProcess.buildCommand` (`runtime/common/app-process.ts`) has
+  no case since `L27.2`; a lost `--watch` or two swapped inspector ports there are
+  refused by nothing. The comment of `.misc/claude/postgres-mcp.sh:5-6`, "without the
+  file, nothing starts", is false and was before the step: with no `.alchemy/app.env`
+  the script goes on to call docker with an empty address, as a pipeline's status is
+  its last command's (seen on a stub of docker). When the owner answers on
+  `one-source-per-fact`, its Purpose (`.claude/rules/principles/simplicity.md:70-71`,
+  "a copy that cannot be avoided is caught by its comparison") takes the same edit
+  as its third point.
 - From L24's review: nine places in tests hand a `yield*` to a call outside an
   assertion, which the clause added to `flow-reads-in-run-order` does not except and
   the gate, off in tests, does not see: `packages/aws/queue/__tests__/queues.test.ts:193`,
