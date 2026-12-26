@@ -684,8 +684,9 @@ version.
   `Struct.keys` or the `Record` module for `Object.keys`, `values`, `entries`, `fromEntries` and
   `hasOwn`; `Effect.fromOption` and `fromResult` for a match that only succeeds or fails;
   `catchTag`, `catchTags` or `catchReason` for a catch that picks tags by hand; `Effect.tapError`
-  for a catch that fails again with the error it got; `Effect.onError` for an `onExit` that acts on
-  a failure alone; no `Effect.Do`, and a failure yielded without `Effect.fail`
+  for a catch that runs an effect and then fails again with the error it got; `Effect.onError` for
+  an `onExit` that acts on a failure alone; no `Effect.Do`, and a failure yielded without
+  `Effect.fail`
   ([effect-module-for-the-shape](../../.claude/rules/effect/modules.md#effect-module-for-the-shape),
   [effect-generator-form](../../.claude/rules/effect/functions.md#effect-generator-form),
   [log-recover-annotate-apart](../../.claude/rules/effect/errors.md#log-recover-annotate-apart),
@@ -696,6 +697,9 @@ version.
   the rules ask, and review holds what passes, among others: an `Effect.all` over
   `Arr.map(ids, …)`, a loop that names what it yields before it pushes it, an `Effect.catchTag` that
   logs and fails again, an `Effect.onExit` over `Exit.match`, and `Object.assign`.
+  Outside the tests a loop with the `yield*` inside its push prints `yieldInCallArgument` on that
+  line too: `Effect.forEach` answers both, while naming the yield first silences both and leaves the
+  loop.
 - **The global `Date`, `crypto.randomUUID()`, `fetch` and `process.env` are refused in every folder,**
   by `globalDate`, `cryptoRandomUUID`, `globalFetch`, `processEnv` and the `…InEffect` twin of each,
   all `off` by default: time, ids, HTTP and settings come through Effect's `Clock`, `DateTime`,
@@ -704,7 +708,8 @@ version.
   `apps/rest-api/` and `apps/queues/`. Review holds what passes, among others: `Bun.env`, the `env`
   of `node:process`, `const { PORT } = process.env`, `{ ...process.env }`, `Bun.fetch`,
   `performance.now()`, `Date.parse`, `Bun.randomUUIDv7()`, a `randomUUID` destructured from `crypto`
-  and that of `node:crypto`.
+  and that of `node:crypto`, and in `apps/web` `window.fetch` and `window.setTimeout`, with
+  their `self.` forms.
 - **`strictEffectProvide` is an error in `application/`, `kernel/` and `apps/`, tests, `apps/e2e`
   and each `<app>.main.ts` aside:** an `Effect.provide` of a layer there (TS377032) builds the
   layer again at each run of the effect, unless the process has built that layer already; a unit's
