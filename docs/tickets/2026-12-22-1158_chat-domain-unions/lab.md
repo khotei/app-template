@@ -382,7 +382,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: 2026-12-26, the owner present (parts 397 to 508). The lab's branch
+Resume: 2026-12-26, the owner present (parts 397 to 510). The lab's branch
 `refactor/chat-domain-unions` holds every step merged so far, L23 the last (#196); draft
 PR #173 into `main`, not to be merged until he says so. The lab's notes are written in
 `.claude/worktrees/chat-domain-unions-L23-zones` (`chore/chat-domain-unions-L23`), which
@@ -411,6 +411,7 @@ runs `make check`. Where it stands, each tree under `.claude/worktrees/`:
    (parts 507 and 508), is merged (#208); its close is open. #173's description must
    carry the pull's two `git-subtree-` lines (L30's Notes) when it squashes into
    `main`. Put to him: the two new `Option.match` hints as errors.
+After the merge into `main` (part 510): TypeScript 7.1.2 and `Spy` are raised again.
 At the close: the merge of #173 into `main` on his word (its description refreshed
 first), the replays (`toolkit-replays-on-the-owners-word`: L14, L15, L16, L19, `L22.2`,
 L24's clause, `L27.6`, L23's and `L23.9`'s `CLAUDE.md` lines, `L28.5`'s rule lines,
@@ -16020,10 +16021,15 @@ Seconds, three runs each, before and after in turn, load 12 to 18, caches warm:
   Effect goes to its latest published version with its vendored source, as a step
   with a PR of its own into the lab's branch, and what the new version changes is
   read against the project's code.
+- [D] 2026-12-26, part 510, "ok, wait untill we merge base", on TypeScript 7.1.2 and
+  on `Spy` of `effect/testing` in place of the hand-written recorders: neither is
+  taken up in this lab; both wait until the lab's branch is merged into `main`, and
+  are raised again then.
 
 ## Later
 
-- From L30's read of Effect 4.2.2 and `@effect/tsgo` 0.80.0: TypeScript 7.1.2, which
+- From L30's read of Effect 4.2.2 and `@effect/tsgo` 0.80.0 (the first and the
+  fourth wait for the merge into `main`, part 510): TypeScript 7.1.2, which
   the language service now supports, gives 34 errors on a clean checkout (TS2883 in
   `apps/api` and `apps/workers` first), a task of its own; the reason of the
   `WORKAROUND` in `packages/testing/schema.test-util.ts:12` looks out of date, as

@@ -5099,3 +5099,10 @@ on L30:
 > - Spy из effect/testing вместо самописных recorder'ов: модуль помечен нестабильным.
 >
 > Explain
+
+## Part 510 — the owner: both wait for the base's merge (verbatim)
+
+Sent on 2026-12-26 at about 12:48 (the machine's clock), after the session's explanation of
+TypeScript 7.1.2 and of `Spy`:
+
+> ok, wait untill we merge base
