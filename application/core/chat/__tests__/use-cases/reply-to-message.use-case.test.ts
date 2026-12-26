@@ -230,7 +230,7 @@ describe('ReplyToMessageUseCase', () => {
               run: completed,
             }),
           )
-          assert.deepStrictEqual((yield* repositories.runs.updates).at(-1), {
+          assert.deepStrictEqual(Option.getOrThrow(Arr.last(yield* repositories.runs.updates)), {
             run: completed,
             where: { status: ['started'] },
           })
@@ -641,7 +641,7 @@ describe('ReplyToMessageUseCase', () => {
 
           yield* reply
 
-          assert.deepStrictEqual((yield* Ref.get(messageWheres)).at(-1), {
+          assert.deepStrictEqual(Option.getOrThrow(Arr.last(yield* Ref.get(messageWheres))), {
             chatId,
             id: { from: answered.id },
             userId: owner,
