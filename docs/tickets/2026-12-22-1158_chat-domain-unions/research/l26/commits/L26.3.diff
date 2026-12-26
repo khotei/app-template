@@ -1,0 +1,89 @@
+diff --git a/application/supporting/usage/__tests__/services/user-llm-usage-meter.test.ts b/application/supporting/usage/__tests__/services/user-llm-usage-meter.test.ts
+index d99c4004..368f6152 100644
+--- a/application/supporting/usage/__tests__/services/user-llm-usage-meter.test.ts
++++ b/application/supporting/usage/__tests__/services/user-llm-usage-meter.test.ts
+@@ -1,3 +1,4 @@
++// eslint-disable-next-line no-restricted-imports -- it asks the client LlmClient builds
+ import { AnthropicClient, type Generated } from '@effect/ai-anthropic'
+ import { assert, describe, it } from '@effect/vitest'
+ import { Array as Arr, DateTime, Effect, Layer, Redacted, Ref, Struct } from 'effect'
+diff --git a/bunfig.toml b/bunfig.toml
+index 438c13e3..d68865dd 100644
+--- a/bunfig.toml
++++ b/bunfig.toml
+@@ -33,14 +33,21 @@ typeAware = true
+     { target = "./apps/web", from = "./packages", except = ["./ui"], message = "the web ships to the browser: of the workspace it imports packages/ui alone" },
+   ] },
+ ]
+-"no-restricted-imports" = [
+-  "error",
+-  { patterns = [
++# The client is refused in kernel/llm too: an override for that folder would replace the whole list,
++# so its one home and each test that asks it say so by a disable with its reason.
++"no-restricted-imports" = ["error", {
++  paths = [
++    { name = "@effect/ai-anthropic", importNames = ["AnthropicClient"], message = "take the client from LlmClient.layerClientFromConfig of kernel/llm: one built elsewhere sends requests no usage records" },
++    { name = "@effect/ai-anthropic/AnthropicClient", message = "take the client from LlmClient.layerClientFromConfig of kernel/llm: one built elsewhere sends requests no usage records" },
++    { name = "@effect/ai-anthropic/Generated", message = "take the client from LlmClient.layerClientFromConfig of kernel/llm: one built elsewhere sends requests no usage records" },
++  ],
++  patterns = [
+     { regex = "^\\.\\.?/", message = "import by the part's alias, #<part>/…, never a relative path" },
+-  ] },
+-]
++  ],
++}]
+ "no-restricted-properties" = [
+   "error",
++  { object = "Generated", property = "make", message = "take the client from LlmClient.layerClientFromConfig of kernel/llm: one built elsewhere sends requests no usage records" },
+   { object = "Math", property = "max", message = "write Num.max, or Arr.max with an Order over a list" },
+   { object = "Math", property = "min", message = "write Num.min, or Arr.min with an Order over a list" },
+ ]
+diff --git a/docs/knowledge/architecture.md b/docs/knowledge/architecture.md
+index 0f04fcf0..ccc04a0b 100644
+--- a/docs/knowledge/architecture.md
++++ b/docs/knowledge/architecture.md
+@@ -635,6 +635,7 @@ for a handler).
+ | Guard | Catches | Reports |
+ |---|---|---|
+ | `bun lint` `no-restricted-imports` and `no-restricted-syntax`, in the `[lint.rules]` of `bunfig.toml` | a `./` or `../` path: in `import` and `export … from` (the first); in `import()`, a type's `import('…')`, `vi.mock` and its kin (the second) | `make lint`, `pre-commit`, CI |
++| `bun lint` `no-restricted-imports` and `no-restricted-properties`, `@effect/ai-anthropic` | a client of the language model built outside `kernel/llm`: `AnthropicClient` of the package, a type import, `import *` and `export … from` too, the package's own paths `/AnthropicClient` and `/Generated`, and `Generated.make`; `LlmClient` and the two tests that ask its client say so by a disable | the same |
+ | `bun lint` `import/no-cycle` | a cycle of value imports: two files, two modules, a kernel part and one that imports it, a module and its own entry | the same |
+ | `bun lint` `import/no-restricted-paths`, one zone | in `apps/web`, a file of `packages/` other than `packages/ui`, by `import`, `export … from`, `export *` and `import()` | the same |
+ | the isolated linker with `tsc -b` | an import of a workspace the importer's `package.json` does not declare: the TS2307 cells of [Dependency rules](#dependency-rules) | TS2307 in `make typecheck` and at runtime |
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index 6f8fbf21..a119fd55 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -920,11 +920,9 @@ row, the first three below.
+ - The metered client passes the generated `client` and `streamRequest` through unmetered; nothing
+   calls them today (`AnthropicLanguageModel.ts:805,814` calls `createMessage` and
+   `createMessageStream` only) — `kernel/llm/llm.client.ts:79-80`.
+-- A host can still build an unmetered client from the library's `AnthropicClient.layer` and bill
+-  with no row written; only the workers' manifest, which lacks `@effect/ai-anthropic`
+-  (`apps/workers/package.json`), stops it today; a ban on `AnthropicClient` outside `kernel/llm`
+-  by `no-restricted-imports`' `importNames` in the `[lint]` of `bunfig.toml` would refuse it
+-  (Hunt of the recut, shown) — `apps/workers/workers.layer.ts:36-39`.
++- The ban on a client built outside `kernel/llm` (the `[lint]` of `bunfig.toml`) does not see
++  one reached by an `import()` of `@effect/ai-anthropic` or by its `Generated` under another name,
++  whose requests write no row; nothing does either today.
+ - `LlmRequestUsage.stopReason` carries the wire's `null` into code; an `Option` per
+   `absence-spelled-by-its-kind` (judgement) — `kernel/llm/llm-request-usage.ts:17`.
+ - The fallback to the code's price as a unit of its own, not a `catchTag` inside the meter's
+diff --git a/kernel/llm/__tests__/llm.client.test.ts b/kernel/llm/__tests__/llm.client.test.ts
+index e7c3567c..fb4a8a41 100644
+--- a/kernel/llm/__tests__/llm.client.test.ts
++++ b/kernel/llm/__tests__/llm.client.test.ts
+@@ -1,3 +1,4 @@
++// eslint-disable-next-line no-restricted-imports -- it asks the client LlmClient builds
+ import { AnthropicClient, type Generated } from '@effect/ai-anthropic'
+ import { assert, describe, it } from '@effect/vitest'
+ import { Array as Arr, Effect, Fiber, Layer, Redacted, Ref } from 'effect'
+diff --git a/kernel/llm/llm.client.ts b/kernel/llm/llm.client.ts
+index 2da7ef12..2acd2229 100644
+--- a/kernel/llm/llm.client.ts
++++ b/kernel/llm/llm.client.ts
+@@ -1,3 +1,4 @@
++// eslint-disable-next-line no-restricted-imports -- the client's one home
+ import { AnthropicClient } from '@effect/ai-anthropic'
+ import {
+   Cause,

@@ -1,0 +1,111 @@
+diff --git a/application/CLAUDE.md b/application/CLAUDE.md
+index 0e047b01..762233cb 100644
+--- a/application/CLAUDE.md
++++ b/application/CLAUDE.md
+@@ -33,9 +33,6 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
+   that holds neither and several files of a module share is a `<subject>.util.ts`, placed by
+   `step-used-once-stays-in-its-flow`, importing what its folder may; one every module may use, a
+   field's schema too, is a group of its subject's package (`schema`).
+-- `make typecheck` refuses the global `Date`, `crypto.randomUUID()`, `fetch` and `process.env`
+-  anywhere in `application/`, and in `apps/rest-api` and `apps/queues`: time, ids, HTTP and
+-  settings come through Effect's services.
+ - Subdomain types: core `chat`; supporting `usage`; generic `user`, `identity`. The specifier
+   `@app-template/application/<module>` names no type; the manifest's `exports` and `imports` map
+   it.
+diff --git a/docs/knowledge/architecture.md b/docs/knowledge/architecture.md
+index 0f04fcf0..1235fa31 100644
+--- a/docs/knowledge/architecture.md
++++ b/docs/knowledge/architecture.md
+@@ -643,7 +643,8 @@ for a handler).
+ Every guard is configuration of a tool the repo has, never test code of its own: a fitness test
+ is code to keep, and drifts, and a rule held once, by the one tool that can see it, stays read.
+ Beside them, `make typecheck` refuses `Date.now`, `new Date`, `crypto.randomUUID`, `fetch` and
+-`process.env` anywhere in `application/`, `apps/rest-api/` and `apps/queues/`. Symptoms and fixes:
++`process.env` in every folder but tests, and in the tests of `application/`, `apps/rest-api/` and
++`apps/queues/` too. Symptoms and fixes:
+ [tooling.md › Troubleshooting](tooling.md#troubleshooting).
+ 
+ Beside `effect`, the page of `apps/web` imports only its generated client, which imports only
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index 93b0e8bf..87436a1b 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -663,6 +663,15 @@ version.
+   the rules ask, and review holds what passes, among others: an `Effect.all` over
+   `Arr.map(ids, …)`, a loop that names what it yields before it pushes it, an `Effect.catchTag` that
+   logs and fails again, an `Effect.onExit` over `Exit.match`, and `Object.assign`.
++- **The global `Date`, `crypto.randomUUID()`, `fetch` and `process.env` are refused in every folder,**
++  by `globalDate`, `cryptoRandomUUID`, `globalFetch`, `processEnv` and the `…InEffect` twin of each,
++  all `off` by default: time, ids, HTTP and settings come through Effect's `Clock`, `DateTime`,
++  `SecureRandom`, `HttpClient` and `Config`. `new Date(0)` is refused too, though it reads no clock.
++  Tests may use them, all of `apps/e2e` among them, but for those of `application/`,
++  `apps/rest-api/` and `apps/queues/`. Review holds what passes, among others: `Bun.env`, the `env`
++  of `node:process`, `const { PORT } = process.env`, `{ ...process.env }`, `Bun.fetch`,
++  `performance.now()`, `Date.parse`, `Bun.randomUUIDv7()`, a `randomUUID` destructured from `crypto`
++  and that of `node:crypto`.
+ - **`exactOptionalPropertyTypes` is on,** as in Effect's own repository
+   (`repos/effect/tsconfig.base.json`): `key?: T` means the key is absent, so an `undefined` handed
+   to it fails `make typecheck` (TS2375, TS2379). A library's option that takes none is fixed at
+diff --git a/tsconfig.base.json b/tsconfig.base.json
+index b5c8a843..dd4daa68 100644
+--- a/tsconfig.base.json
++++ b/tsconfig.base.json
+@@ -37,9 +37,10 @@
+     // round, sums). missingConcurrencyOption, unnecessaryEffectGen and lazyEffect hold one form
+     // each, tests included (docs/knowledge/tooling.md › TypeScript). From allOfMapToForEach to
+     // onExitFailureToOnError each holds a form the Effect rules ask for. globalTimers,
+-    // globalConsole and globalRandom repeat in plain code what their InEffect twins hold. The last
+-    // override holds the ban on ambient time, ids, fetch and the environment of
+-    // application/CLAUDE.md and, for the API contract, apps/CLAUDE.md.
++    // globalConsole and globalRandom repeat in plain code what their InEffect twins hold. A test,
++    // apps/e2e whole, may build a date or an id of its own, so tests are exempt from the ban on the
++    // ambient date, id, fetch and environment, but for those of application/ and the two contracts,
++    // which need none.
+     "plugins": [
+       {
+         "name": "@effect/language-service",
+@@ -85,7 +86,15 @@
+           "globalTimers": "error",
+           "globalConsole": "error",
+           "globalRandom": "error",
+-          "errorPayloadShadowsName": "error"
++          "errorPayloadShadowsName": "error",
++          "globalDate": "error",
++          "globalDateInEffect": "error",
++          "cryptoRandomUUID": "error",
++          "cryptoRandomUUIDInEffect": "error",
++          "globalFetch": "error",
++          "globalFetchInEffect": "error",
++          "processEnv": "error",
++          "processEnvInEffect": "error"
+         },
+         "includeSuggestionsInTsc": false,
+         "overrides": [
+@@ -94,17 +103,18 @@
+             "options": { "diagnosticSeverity": { "anyUnknownInErrorContext": "off" } }
+           },
+           {
+-            "include": ["application/**/*.ts", "apps/rest-api/**/*.ts", "apps/queues/**/*.ts"],
++            "include": ["**/__tests__/**/*.ts", "**/__e2e__/**/*.ts", "apps/e2e/**/*.ts"],
++            "exclude": ["application/**/*.ts", "apps/rest-api/**/*.ts", "apps/queues/**/*.ts"],
+             "options": {
+               "diagnosticSeverity": {
+-                "globalDate": "error",
+-                "globalDateInEffect": "error",
+-                "cryptoRandomUUID": "error",
+-                "cryptoRandomUUIDInEffect": "error",
+-                "globalFetch": "error",
+-                "globalFetchInEffect": "error",
+-                "processEnv": "error",
+-                "processEnvInEffect": "error"
++                "globalDate": "off",
++                "globalDateInEffect": "off",
++                "cryptoRandomUUID": "off",
++                "cryptoRandomUUIDInEffect": "off",
++                "globalFetch": "off",
++                "globalFetchInEffect": "off",
++                "processEnv": "off",
++                "processEnvInEffect": "off"
+               }
+             }
+           }

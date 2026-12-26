@@ -1,0 +1,69 @@
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index 5fdf7176..0cb05397 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -639,6 +639,24 @@ version.
+   `Effect.fn`, a class's static, an `Effect.fn` member of a service that states no shape, a
+   function exported by `export { later }` or by `export default`, and a member of a
+   `Context.Reference` pass.
++- **Thirteen names hold forms the Effect rules ask for, tests included,** from `allOfMapToForEach`
++  to `onExitFailureToOnError` in the map, each message naming the call to write instead:
++  `Effect.forEach` for an `Effect.all` over `ids.map(…)` or a loop that only pushes what it yields;
++  `Struct.keys` or the `Record` module for `Object.keys`, `values`, `entries`, `fromEntries` and
++  `hasOwn`; `Effect.fromOption` and `fromResult` for a match that only succeeds or fails;
++  `catchTag`, `catchTags` or `catchReason` for a catch that picks tags by hand; `Effect.tapError`
++  for a catch that fails again with the error it got; `Effect.onError` for an `onExit` that acts on
++  a failure alone; no `Effect.Do`, and a failure yielded without `Effect.fail`
++  ([effect-module-for-the-shape](../../.claude/rules/effect/modules.md#effect-module-for-the-shape),
++  [effect-generator-form](../../.claude/rules/effect/functions.md#effect-generator-form),
++  [log-recover-annotate-apart](../../.claude/rules/effect/errors.md#log-recover-annotate-apart),
++  [effect-write-to-its-follow-up-uninterruptible](../../.claude/rules/effect/errors.md#effect-write-to-its-follow-up-uninterruptible)).
++  Three are `off` by default, the rest `suggestion`. The message on `Object.keys` names
++  `Record.keys`; the rule and the tree write `Struct.keys`. `Effect.tapError` and `Effect.onError`
++  are asked for in any flow, one that logs nothing or writes nothing among them. They see less than
++  the rules ask, and review holds what passes, among others: an `Effect.all` over
++  `Arr.map(ids, …)`, a loop that names what it yields before it pushes it, an `Effect.catchTag` that
++  logs and fails again, an `Effect.onExit` over `Exit.match`, and `Object.assign`.
+ - **`exactOptionalPropertyTypes` is on,** as in Effect's own repository
+   (`repos/effect/tsconfig.base.json`): `key?: T` means the key is absent, so an `undefined` handed
+   to it fails `make typecheck` (TS2375, TS2379). A library's option that takes none is fixed at
+diff --git a/tsconfig.base.json b/tsconfig.base.json
+index 2b9c692d..cd6fd063 100644
+--- a/tsconfig.base.json
++++ b/tsconfig.base.json
+@@ -35,9 +35,10 @@
+     // typed channel makes; a test's effects are exempt, a production site opts out by a directive
+     // with its reason. preferEffectNumber fails tsc on numeric code effect/Number names (clamp,
+     // round, sums). missingConcurrencyOption, unnecessaryEffectGen and lazyEffect hold one form
+-    // each, tests included (docs/knowledge/tooling.md › TypeScript). The last override holds the
+-    // ban on ambient time, ids, fetch and the environment of application/CLAUDE.md and, for the API
+-    // contract, apps/CLAUDE.md.
++    // each, tests included (docs/knowledge/tooling.md › TypeScript). From allOfMapToForEach to
++    // onExitFailureToOnError each holds a form the Effect rules ask for. The last override holds
++    // the ban on ambient time, ids, fetch and the environment of application/CLAUDE.md and, for the
++    // API contract, apps/CLAUDE.md.
+     "plugins": [
+       {
+         "name": "@effect/language-service",
+@@ -63,7 +64,20 @@
+           "globalConsoleInEffect": "error",
+           "missingConcurrencyOption": "error",
+           "unnecessaryEffectGen": "error",
+-          "lazyEffect": "error"
++          "lazyEffect": "error",
++          "allOfMapToForEach": "error",
++          "forLoopPushToForEach": "error",
++          "preferEffectRecord": "error",
++          "optionMatchToFromOption": "error",
++          "resultMatchToFromResult": "error",
++          "catchIfTagToCatchTag": "error",
++          "catchAllTagDispatchToCatchTag": "error",
++          "multipleCatchTag": "error",
++          "catchTagToCatchReason": "error",
++          "effectDoNotation": "error",
++          "unnecessaryFailYieldableError": "error",
++          "catchRefailToTapError": "error",
++          "onExitFailureToOnError": "error"
+         },
+         "includeSuggestionsInTsc": false,
+         "overrides": [

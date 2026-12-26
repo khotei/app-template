@@ -371,7 +371,10 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L21 | The tests of usage, user, identity, the apps, the kernel and the packages brought to the levels L17 gave the chat ([research/l21/tests-audit.md](research/l21/tests-audit.md), 40 confirmed findings: 8 claims nothing proves, 4 cases that say more than they see, 22 repeats, 6 nits), on parts 474 to 476: tests, their support and docs alone, no production file · visible: `make check`, the case counts by level before and after | hard | build | opened at `L21.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L21-tests-levels`, `refactor/chat-domain-unions-L21`), its Shape written and checked; built (`L21.2`, `L21.4` to `L21.8`), reviewed to `L21.8`, its fixes `L21.10`, merged into the lab's branch (#191); its close open |
 | L22 | The gates repaired, the first group of the stricter gates ([research/lint-strict/research.md](research/lint-strict/research.md)), on parts 476 and 479: a recipe fails when its pipe does, each custom doc rule is on by its list, the root's config is type-checked, the git hooks are linted, links are checked to their heading, `.env.example` is held to the settings the code declares, CI's actions are pinned by commit; and the Applicability of `difference-ends-in-rule-or-code` for a gate the owner orders. No application code · visible: `make check`; `GIT_DIR=/nonexistent make sh-lint` exits 2 | hard | build | opened at `L22.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L22-gates`, `chore/chat-domain-unions-L22`), its Shape written and checked; built to `L22.8` (the rule's Applicability and six repairs), reviewed to `L22.8`, its fix `L22.10`, merged into the lab's branch (#192); the `.env.example` row with its `CLAUDE.md` line and three optional rows wait for the owner's word, to land as a fix of the step; its close open |
 | L23 | The import boundaries, the second group of the stricter gates, on parts 476 and 479: the import lines the `CLAUDE.md` files and two rules state become 31 zones of `import/no-restricted-paths` beside the web's one, each seen refusing a planted import; no application code · visible: `bun lint` exits 0 and refuses `@app-template/packages/db` in a file of the chat's `domain/` | hard | build | opened at `L23.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L23-zones`, `chore/chat-domain-unions-L23`), its Shape written and checked; three `CLAUDE.md` lines and two questions are the owner's before its code |
-| L24 | The bug finders, the third group of the stricter gates, on parts 476 and 479: nine rules of `bun lint`, the compiler's `noImplicitReturns` and three Effect diagnostics, with the 14 places they change, and `make fmt` no longer applying four fixes that change what code does · visible: `make lint` refuses `o.size \|\| 20`; `make check` | hard | build | its Shape written and checked at `L24.1`, on L23's branch; the owner's yes to its three questions (part 482); built in a tree of its own (`.claude/worktrees/chat-domain-unions-L24-bugfinders`, `chore/chat-domain-unions-L24`) to `L24.9`, reviewed, its fix `L24.10`; one question of the review (an option of `prefer-nullish-coalescing`) is the owner's |
+| L24 | The bug finders, the third group of the stricter gates, on parts 476 and 479: nine rules of `bun lint`, the compiler's `noImplicitReturns` and three Effect diagnostics, with the 14 places they change, and `make fmt` no longer applying four fixes that change what code does · visible: `make lint` refuses `o.size \|\| 20`; `make check` | hard | build | its Shape written and checked at `L24.1`, on L23's branch; the owner's yes to its three questions (part 482); built in a tree of its own (`.claude/worktrees/chat-domain-unions-L24-bugfinders`, `chore/chat-domain-unions-L24`) to `L24.9`, reviewed, its fix `L24.10`, merged into the lab's branch (#193, its checks 9 success and 1 skipped; the lab's PR #173 after it the same); one question of the review (an option of `prefer-nullish-coalescing`) is the owner's; its close open |
+| L25 | The Effect diagnostics, the fourth group of the stricter gates, on parts 476 and 479: 31 names of the Effect language service become errors of `make typecheck` (thirteen forms the Effect rules ask for, seven ways around Effect, the ambient date, id, `fetch` and environment refused in every folder but tests, raw JSON and a layer provided to one operation kept out of the modules, the kernel and the two contracts), one comment the only code change · visible: `make typecheck` refuses `Date.now()` in `kernel/config/`; `make check` | hard | build | its Shape written and checked at `L25.1`, on L23's branch; no branch of its own yet; three lines of `application/CLAUDE.md` and two questions are the owner's before its code |
+| L26 | The selectors, the fifth group of the stricter gates, on parts 476 and 479: seven selectors of `no-restricted-syntax`, `Math.min` and `Math.max`, and the Anthropic client outside `kernel/llm`, fifteen entries of `bunfig.toml`, five comments the only code change · visible: `make lint` refuses an `enum`; `make check` | hard | build | its Shape written and checked at `L26.1`, on L23's branch; no branch of its own yet; two questions are the owner's before its code |
+| L27 | The tests of files that are no code removed, on parts 483 and 484: twelve unit cases in five blocks, each of which held the text of a Makefile, a shell script or a package's `dev` script to the code ([research/l27/misc-tests.md](research/l27/misc-tests.md), its group A but the case on `openapi.json`) · visible: `make test-unit` passes 582 cases; `make check` | hard | build | built at `L27.2`, reviewed, its fix `L27.3`; the owner's "Yes, delete it" (part 484) is its word; the rule `one-source-per-fact`, which orders such a test, is his to change; its close open |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
@@ -10756,6 +10759,777 @@ make check                            # green on the clean tree
   `/tmp/null-unused`). Both are removed. The second was seen first to be its own, born while the loop ran; the
   first was not looked at before.
 
+## L25 — The Effect diagnostics
+
+### Notes
+
+- [N:ai] Drawn on parts 476 and 479 while L23 waits for the owner's word: group 4 of
+  the research for the stricter gates. Written as `L25.1` on L23's branch, in
+  `.claude/worktrees/chat-domain-unions-L23-zones`; the step's own branch and tree
+  come with its build.
+- [N:ai] The Shape below is the second draft of a `shaper` (`opus high`), read by a
+  Rules reviewer (`opus medium`) and a Design reviewer (`opus high`) who applied its
+  diff in copies: 15 findings, 15 taken, three of them in part; one workflow drew
+  L25 and L26, eight agents, 1,939,989 tokens, the machine asleep from about 00:37
+  to 07:57 of 2026-12-26 while it ran
+  ([research/l25/shape-check.md](research/l25/shape-check.md), its diffs beside it).
+  A slip of that run: a mistyped command of the shaper left one empty file, `x`, in
+  the user's system temp folder, outside its directory; it is left there.
+- [N:ai] The Shape was drawn against `c0aa794b74`, before L24 was built. L24 writes
+  the same map of `tsconfig.base.json` and the same bullets of `tooling.md`
+  (`L24.7` to `L24.10`), so this step's diffs are applied by hand over it; its
+  Decision 15 is true as `L24.10` corrected it (a diagnostic directive that
+  silences nothing fails `make typecheck`).
+- [Q:ai] Before any code the owner reads the Shape's Decision 1 with question 1 (three
+  lines of `application/CLAUDE.md:36-38` deleted) and question 2 (the ring's three
+  bans held in every source folder), and Decisions 4 to 13.
+
+### Shape
+
+Second draft, by the `shaper` (opus high), read-only, against `c0aa794b74`. The diff of the whole is
+`research/l25/diagnostics-v2.diff` (6 files, +121 −21), one file a commit in `research/l25/commits/`. "Seen" means run in the shaper's
+own copy; `make check` and the e2e run were not run.
+
+**What.** Thirty-one names of the Effect language service become errors of `make typecheck`: thirteen hold a form
+the Effect rules already ask for, seven close a way around Effect or a bug in plain code, eight widen the ban on
+the global date, id, `fetch` and environment from three folders to all, and three keep raw JSON, and a layer
+provided to one operation, out of the modules, the kernel and the two contracts. No code changes but one comment,
+which lets one line of the kernel keep its `JSON.stringify`.
+
+**Examples:** (each passes `bun lint`, `bun fmt --check` and `make typecheck` today, seen)
+
+- Given `Effect.all(ids.map((id) => load(id)), { concurrency: 1 })` in a service, when `make typecheck` runs,
+  then it is refused and the message names `Effect.forEach`.
+- Given `Effect.catch((error) => error._tag === 'NotFound' ? … : Effect.fail(error))`, when `make typecheck`
+  runs, then it is refused and the message names `Effect.catchTag`.
+- Given `Date.now()` in `kernel/`, `packages/`, `runtime/`, `scripts/` or the web, when `make typecheck` runs,
+  then it is refused; today only `application/` and the two contracts refuse it.
+- Given a service's read piped into `Effect.provide(Store.layer)`, when `make typecheck` runs, then it is
+  refused: the layer is built again at each read.
+- Given `new Date()` in a test of `kernel/data` or in `apps/e2e`, when `make typecheck` runs, then it still passes.
+
+**Already there:** the ban on the ambient date, id, `fetch` and environment in `application/`,
+`apps/rest-api/` and `apps/queues/`, their tests included (`tsconfig.base.json:74-89`); the twins of three names
+inside Effect code (`globalTimersInEffect`, `globalRandomInEffect`, `globalConsoleInEffect`, `:61-63`); the
+override for tests (`:70-73`). Of the rest: none, searched
+`git grep -nE 'ToForEach|preferEffectRecord|ToFrom(Option|Result)|[cC]atch(Tag|Refail|IfTag|AllTag)|DoNotation|YieldableError|ShadowsName|ToOnError|abortController|newPromise|extendsNative|strictEffectProvide|globalJson' -- tsconfig.base.json`.
+
+**Decisions:**
+
+Rules and `CLAUDE.md` lines. No rule changes.
+
+1. **`application/CLAUDE.md:36-38` goes, on your word alone (question 1).** The ban now holds in every folder,
+   and a fact that binds every folder has no home in one of them (`line-sits-in-its-layer`).
+
+   ```diff
+   - - `make typecheck` refuses the global `Date`, `crypto.randomUUID()`, `fetch` and `process.env`
+   -   anywhere in `application/`, and in `apps/rest-api` and `apps/queues`: time, ids, HTTP and
+   -   settings come through Effect's services.
+   ```
+
+   New line: none. The check prints the fix ("time access is represented through `Clock` from Effect"), so no
+   line earns its place (`line-earns-its-place`), and `.claude/CLAUDE.md` has no room, at 120 of 120 lines.
+   Its line "The library for a capability is a module of `effect`…" (`:77`) stays the clause the ban holds. Cost:
+   an agent learns the exact four names from the gate, not before it.
+2. **The closed `bun-lint` lab said "no guard for … an Effect idiom"** (its No-gos). Your order of parts 476
+   and 479 lifts it for the groups you picked, and this is one.
+3. **Most of these clauses are of Tier form, and a gate is stricter than form.** `tier-sets-how-a-rule-is-read`
+   lets new code take the side of two neighbours against a form clause. For the forms the table names, no
+   neighbour can win any more. Nothing in the tree uses that freedom: 0 findings.
+
+Where a ban is wider than its clause:
+
+4. **`new Date(0)` is refused too,** though it reads no clock (seen in `kernel/`; the same check holds
+   `application/` today). A fixed date in source code is built by `DateTime`; tests outside `application/` and
+   the two contracts are exempt for this reason.
+5. **`preferEffectRecord` names another function than the rule.** On `Object.keys` its message says `Record.keys`;
+   `effect-module-for-the-shape` asks for `Struct.keys`, which is what the tree writes. The check also refuses
+   `Object.keys` of an array, though its message asks for a record. `tooling.md` says which one to write.
+6. **`globalJson` refuses every `JSON.parse` and `JSON.stringify`;** `effect-module-for-the-shape` names
+   `JSON.stringify` for a log's text alone. The rest is a way around Effect: it throws past the error channel,
+   and the parsed value is `any`.
+7. **`multipleCatchTag` asks for one `catchTags`** where the same rule allows "`Effect.catchTag` or
+   `catchTags`". It is quiet where joining them would change the result: a second `catchTag` that also settles
+   what the first one's handler fails with passes (seen on the first draft).
+8. **`onExitFailureToOnError` and `catchRefailToTapError` hold in any flow** (seen): an `onExit` on failure where
+   nothing was written, and a catch that logs nothing and fails again. The clauses on a tail and on a log do not
+   reach there; the opening of `effect-module-for-the-shape` does ("never a hand-written equivalent").
+9. **`strictEffectProvide` refuses a closed construction too** (seen):
+   `Layer.effect(this, this.make.pipe(Effect.provide(Store.layer)))`. That meets
+   `unit-closes-over-its-own-dependencies`; what it breaks is the form of `layers-are-statics-of-their-service`,
+   `layer` closed by `Layer.provide`.
+10. **`errorPayloadShadowsName` holds no written clause.** It is on because you took groups 1a and 1b whole and it
+    is one of their 20 names. It stops a bug: `new ToolMissing({ name: 'search' })` prints `search: no tool`, the
+    same error with the field `tool` prints `ToolGone: no tool` (run). 0 places today.
+
+Where a ban is narrower, review still holds the clause. All of these were seen to pass, and the list is not
+whole: `Effect.all` over `Arr.map(ids, …)`, **which is how this codebase writes a map**; a loop that names the
+yielded value before it pushes it; `Effect.catchTag` that logs and fails again; `Effect.onExit` over `Exit.match`;
+`Object.assign`; `Effect.provide([a, b])`; `Effect.provide(layer)` kept in a constant; a helper of `packages/` that
+provides or writes JSON; `const { parse } = JSON`; `Bun.env`, the `env` of `node:process`,
+`const { X } = process.env`, `{ ...process.env }`; `Bun.randomUUIDv7()`, a destructured `randomUUID`;
+`new AbortController()` in an `Effect.callback` or an `Effect.sync`; `setImmediate`, `Bun.sleep`,
+`Promise.withResolvers()`; a class that extends `TypeError`.
+
+11. **Two names earn little, and stay because you picked them:** no commit of this branch ever held `Effect.Do` or
+    `new AbortController` in a `.ts` file of ours (`git log -G`), and the second misses `Effect.callback` and
+    `Effect.sync`. `Effect.all(ids.map(…))` did appear, in 2 commits. The commits' messages say so.
+
+Not everywhere:
+
+12. **The three of the ring hold in `application/`, `kernel/`, `apps/rest-api/` and `apps/queues/`, tests aside,**
+    one list for all three, as you ordered "the same ring". The research and the first draft left `kernel/` out of
+    `globalJson` for one line, `kernel/llm/llm.client.ts:91`. Now that line opts out by a comment and the rest of
+    the kernel is held. How far the three reach past the ring is question 2.
+13. **The ambient ban is off in tests, `apps/e2e` whole among them:** `.claude/CLAUDE.md` names it the system test
+    level, and you said "every folder but tests". It stays on in the tests of `application/` and the two contracts,
+    where it holds today; taking it off there would loosen a gate. The older override for tests
+    (`anyUnknownInErrorContext`) does not name `apps/e2e` and is left so: adding it would loosen that one.
+
+Code changes: one comment (Decision 12), shown below.
+
+First of its kind:
+
+14. **An override with `exclude`,** searched `git grep -n '"exclude"' -- tsconfig.base.json`. The tool's schema
+    declares it ("Files excluded from this override."). It turns today's third override into its inverse: the ban
+    is in the base map and one entry takes it off in tests.
+15. **An `@effect-diagnostics-next-line` comment,** searched `git grep '@effect-diagnostics' -- '*.ts' ':!repos'`.
+    It carries its reason after ` -- `, the form group 5 would demand and `L24.8`'s draft uses. When the line it
+    covers no longer needs it, `make typecheck` fails on the comment (TS377000, seen), so it cannot go stale.
+
+Never deferred: none. Two questions:
+
+- `[Q:ai]` **1. The three lines of `application/CLAUDE.md` deleted, as Decision 1 shows?**
+  - **(a), the pick: yes,** in `L25.4`.
+  - (b) Keep them. They stay true and say less than the gate does: a reader of them alone thinks
+    `kernel/` may call `Date.now()`. That hunk leaves `L25.4`, the rest stands.
+
+  **Do I delete them?**
+- `[Q:ai]` **2. The three bans of the ring held in every source folder, not in the ring alone?** You ordered the
+  ring, so the diff builds the ring. Past it, a log's text built by `JSON.stringify` passes in the api, the
+  workers, the web, `packages/`, `runtime/` and `scripts/`, though that clause is strict everywhere; and so does a
+  layer provided at each request in `apps/api/chat`.
+  - **(a), the pick: yes,** as `L25.7`, built and seen green. The three go into the base map. Off again: all three
+    in tests and `apps/e2e`; `strictEffectProvide` also in `packages/`, `runtime/`, `scripts/` and
+    `apps/*/*.main.ts`, where programs are put together (six places provide a layer there today). A main piped
+    through `Effect.provide(layer), Effect.scoped, BunRuntime.runMain` then passes (seen). Cost: a second opt-out
+    comment, on the `JSON.parse` of `apps/web/app/main.ts:17`. Gain besides: a new contract joins one list, not two.
+  - (b) The ring as ordered: `L25.7` falls away, nothing else changes.
+  - (c) The ring with `kernel/` out of the JSON ban, as in the first draft: no comment in the code, but the whole
+    kernel is open for the sake of one line.
+
+  **Do I hold them everywhere?**
+
+**The bans**
+
+Findings on `c0aa794b74`: each name alone set to `error` over the base map, then
+`"$(bunx effect-tsgo get-exe-path)" -b --force --pretty false`, counting `error TS`; all 31 counted again for this
+draft. Each probe was planted in `application/core/chat/services/`, unless the row says otherwise: the new config
+printed that one name for the file, and today's config, `bun lint` and `bun fmt --check` passed it. The clean tree
+under the whole config: exit 0. "Default" is the severity in the pinned package's own `docs/rules/`
+(`@effect/tsgo` 0.77.1).
+
+*Thirteen forms the rules ask for: base map, `"<name>": "error"`, 0 findings each, tests included.*
+
+| Name (default) | Refuses, as planted | Printed | Clause it holds |
+|---|---|---|---|
+| `allOfMapToForEach` (suggestion) | `Effect.all(ids.map((id) => load(id)), …)` | TS377113 "`Effect.forEach` expresses this effectful array mapping more directly than `Effect.all` over `Array#map`." | effect-module-for-the-shape: "never `Effect.all` over the list mapped to effects" |
+| `forLoopPushToForEach` (off) | `for (const id of ids) texts.push(yield* load(id))` | TS377170 "`Effect.forEach` expresses this for-of loop that pushes yielded results into an accumulator more directly…" | the same: "an effect per element of a list `Effect.forEach`". A loop with a `break` passes, as the rule allows; one that skips by `continue`, or names the yielded value before it pushes it, passes too |
+| `preferEffectRecord` (off) | `Object.keys(prices)` | TS377143 "Consider effect/Record.keys instead of native Object.keys…" | the same: "`Struct.keys`, not `Object.keys`; `Record.toEntries`, not `Object.entries`" (Decision 5) |
+| `optionMatchToFromOption` (suggestion) | `Option.match(row, { onNone: () => Effect.fail(…), onSome: (text) => Effect.succeed(text) })` | TS377118 "`Effect.fromOption` expresses this Option-to-Effect conversion more directly…" | the same: "an absence that fails `Effect.fromOption`" |
+| `resultMatchToFromResult` (suggestion) | the same over a `Result` | TS377165 "`Effect.fromResult` expresses this Result-to-Effect conversion more directly…" | the same: "`Effect.fromResult` of the check" |
+| `catchIfTagToCatchTag` (suggestion) | `Effect.catchIf((error) => error._tag === 'NotFound', …)` | TS377131 "Effect.catchTag expresses tagged error recovery more directly than Effect.catchIf…" | the same: "failures settled by tag `Effect.catchTag` or `catchTags`" |
+| `catchAllTagDispatchToCatchTag` (suggestion) | `Effect.catch((error) => error._tag === 'NotFound' ? … : Effect.fail(error))` | TS377122 "Branching on `error._tag` inside `Effect.catch` hand-rolls tagged error dispatch…" | the same |
+| `multipleCatchTag` (suggestion) | two `Effect.catchTag` in a row | TS377092 "These 2 consecutive `catchTag` transformations can be collapsed into a single `catchTags` call." | the same (Decision 7) |
+| `catchTagToCatchReason` (suggestion) | `Effect.catchTag('CallError', (error) => error.reason._tag === 'Slow' ? … : Effect.fail(error))` | TS377110 "Branching on `error.reason._tag` inside `Effect.catchTag` hand-rolls reason dispatch…" | the same: "kinds under one `reason` `Effect.catchReason` or `catchReasons`" |
+| `effectDoNotation` (off) | `Effect.Do.pipe(Effect.bind(…))` | TS377085 "This uses the Effect do emulation…" | effect-generator-form: "never `Effect.Do`" |
+| `unnecessaryFailYieldableError` (suggestion) | `return yield* Effect.fail(new NotFound({ id }))` | TS377019 "This `yield* Effect.fail(...)` passes a yieldable error value…" | the same: "A failure is raised as `return yield* new …`" |
+| `catchRefailToTapError` (suggestion) | `Effect.catch((error) => Effect.logError('no text').pipe(Effect.andThen(Effect.fail(error))))` | TS377133 "Use Effect.tapError to observe the error and preserve the original failure…" | log-recover-annotate-apart: "A failure the flow passes on is logged, if at all, by a tap"; for a catch that logs nothing, effect-module-for-the-shape (Decision 8) |
+| `onExitFailureToOnError` (suggestion) | `Effect.onExit((exit) => (Exit.isFailure(exit) ? fail : Effect.void))` | TS377184 "Effect.onError expresses this failure-only Effect.onExit callback more directly." | effect-write-to-its-follow-up-uninterruptible: "the tail that ends started work (`Effect.onError`)"; where no write went before, effect-module-for-the-shape (Decision 8) |
+
+*Seven ways around Effect or a bug: base map, `"<name>": "error"`, 0 findings each, tests included.* Clause of the
+first, the second and the three `global…`: `.claude/CLAUDE.md:77`, "The library for a capability is a module of
+`effect`…".
+
+| Name (default) | Refuses, as planted | Printed |
+|---|---|---|
+| `abortControllerInEffect` (suggestion) | `new AbortController()` in an `Effect.gen` | TS377111 "`AbortController` is manually constructed inside Effect code. Use `Effect.abortSignal`…" |
+| `newPromise` (off) | `new Promise<void>((resolve) => done(resolve))` | TS377080 "This code constructs `new Promise(...)`, prefer Effect APIs such as `Effect.async`…". At this pin that call is `Effect.callback`; `Effect.async` is TS2551 (seen) |
+| `extendsNativeError` (off) | `class ChatBroken extends Error {}` | TS377055 "This class extends the native `Error` type directly…". Clause: wire-error-is-a-schema-tagged-error (strict), "one that never reaches the wire is a `Data.TaggedError`", and `.claude/CLAUDE.md:82` "an error a tagged error" |
+| `globalTimers` (off) | `setTimeout(run, 100)` in plain code | TS377072 "This code uses `setTimeout`, the corresponding Effect timer API is…" |
+| `globalConsole` (off) | `console.log(text)` in plain code | TS377064 "This code uses `console.log`, the corresponding Effect logging API is…" |
+| `globalRandom` (off) | `Math.random()` in plain code | TS377070 "This code uses `Math.random()`, randomness is represented through the Effect `Random` service." |
+| `errorPayloadShadowsName` (suggestion) | an error class with a field `name`, by `Data.TaggedError`, `Data.Error` and `Schema.TaggedError` | TS377145 "The payload field `name` shadows this error's own `name`, so logs and `String(error)` show the field value instead of the error type." No clause (Decision 10) |
+
+*Eight on the ambient (all off by default): in the base map, off again in tests and `apps/e2e`, but for the tests of
+`application/`, `apps/rest-api/` and `apps/queues/`.* Clause: `.claude/CLAUDE.md:77` as above, and for the
+environment setting-read-by-who-knows-it (strict). Planted in `kernel/config/`, which passes them today.
+
+| Name | Findings without the override, all in tests | Refuses, as planted | Printed |
+|---|---|---|---|
+| `globalDate` | 12 (`kernel/data`) | `Date.now()`, `new Date()` | TS377066 "This code uses `Date.now()`, time access is represented through `Clock` from Effect."; TS377068 "This code constructs `new Date()`, date values are represented through `DateTime` from Effect." |
+| `globalDateInEffect` | 20 (`kernel/data`, `packages/schema`) | the same in an `Effect.gen` | TS377067, TS377069 "This Effect code …" |
+| `cryptoRandomUUID` | 1 (`packages/aws`) | `crypto.randomUUID()` | TS377078 "…prefer `SecureRandom` from `effect/crypto` instead." |
+| `cryptoRandomUUIDInEffect` | 1 (`packages/db`) | the same in an `Effect.gen` | TS377079 |
+| `globalFetch` | 0 | `fetch(…)` | TS377061 "This code uses the global `fetch` function, HTTP requests are represented through `HttpClient`…" |
+| `globalFetchInEffect` | 1 (`apps/web`) | the same inside `Effect.promise` | TS377063 |
+| `processEnv` | 0 | `process.env['X']` | TS377076 "This code reads from `process.env`, environment configuration is represented through `Config` from Effect." |
+| `processEnvInEffect` | 1 (`apps/web`) | the same in an `Effect.gen` | TS377077 |
+
+*Three in the ring (all off by default), by one override: `include` `application/`, `kernel/`, `apps/rest-api/` and
+`apps/queues/`, `exclude` tests.*
+
+| Name | Findings everywhere; outside tests; in the ring | Refuses, as planted | Printed, and its clause |
+|---|---|---|---|
+| `strictEffectProvide` | 330; 9; 0 | `read.pipe(Effect.provide(Store.layer))` | TS377032 "Effect.provide with a Layer should only be used at application entry points…". Clause: unit-closes-over-its-own-dependencies, "its closed construction provides the units it is composed over", and Decision 9. `Effect.provide` of a `Context`, `provideService` and `Layer.provide` pass. False finding, outside the ring: a main with `Effect.scoped` between the provide and `runMain` |
+| `globalJson` | 6; 2; 1, `kernel/llm/llm.client.ts:91`, which opts out | `JSON.stringify(value)` in plain code | TS377156 "This code uses `JSON.stringify`, which throws instead of failing with a typed error…". Clause: effect-module-for-the-shape (strict), "text for a log `Formatter`, never `JSON.stringify`" (Decision 6). That one place counts bytes for a bill, which no clause forbids |
+| `globalJsonInEffect` | 4; 1; 0 | `JSON.parse(text)` in an `Effect.gen` | TS377157 "This Effect code uses `JSON.parse`…". The same clause |
+
+**Counts against the research:** `strictEffectProvide` is 330 where the reports have 335, `globalJsonInEffect` 4
+where they have 5; the cause was not traced. All others are equal.
+
+**No other ban is lost.** One file with nine breaks (`Date.now()`, `crypto.randomUUID()`, `process.env`, `fetch`, both
+JSON calls, a provided layer, an error's `name`, a missing `concurrency`) was planted in 25 folders, tests and
+`apps/e2e` among them, under today's config, this diff and `L25.7`: every ban of the nine that today's config refuses
+in a folder is refused after, and each new one exactly where its row says. That `unknown` errors still pass in tests
+was seen on the first draft, whose entry for it is unchanged.
+
+**The code changes:** one comment, in `L25.6`.
+
+```diff
+// kernel/llm/llm.client.ts:91
+                     _tag: 'Unanswered',
++                    // @effect-diagnostics-next-line globalJson:off -- only its length is read
+                     bytes: new TextEncoder().encode(JSON.stringify(payload)).byteLength,
+```
+
+The same code runs. Another encoder could count other bytes for a bill; the test
+`createMessage $name hands the caller's recorder one unanswered usage, with the request's bytes and max_tokens`
+(`kernel/llm/__tests__/llm.client.test.ts:134`, seen green) holds the count equal to the bytes sent.
+
+The docs change with the commit that makes them false: `docs/knowledge/tooling.md` › TypeScript (the bullet on the
+base map, whose "the same calls in plain code pass" is now false for three of them, and four new bullets that name
+what each check does not see), `docs/knowledge/architecture.md:645` (where the ambient ban holds),
+`docs/knowledge/roadmap.md:1177` ("the tree has none", of the comment that silences a check), and the comment above
+the map, which today sends the reader for the ban to a line `apps/CLAUDE.md` does not have.
+
+**How it stays true:**
+
+- A new module, kernel part, package, script or app needs no line: the base map holds it. A new contract beside
+  `apps/rest-api` and `apps/queues` joins two lists of `tsconfig.base.json`: the `exclude` of the tests' entry and
+  the `include` of the ring's. Nothing checks that; without it the contract keeps the base map and misses the
+  ring's three. With `L25.7` it joins the first alone.
+- `make typecheck`'s compiler from cold, three runs each, in turn, at a load of 21 to 27: 17.1 to 17.8 s of CPU
+  before, 17.1 to 17.2 s after, 17.2 to 18.1 s with `L25.7`. The wall clock swung from 4.4 to 10.3 s with the load
+  and shows nothing; at a load of 13 to 16 the first draft took 3.6 to 3.8 s before and 3.6 to 3.7 s after. Warm:
+  0.5 to 0.8 s both.
+- `tsconfig.base.json` grows by 49 lines, to 142; with `L25.7` to 148.
+- An `effect` or `@effect/tsgo` bump can widen a check. A misspelt name fails by itself (the research's run,
+  TS377134).
+
+**Assumed:**
+
+- `[N:ai] Assumed:` all names stay on in tests but the eight and the three. The twenty find 0 there, as the
+  neighbours in the base map do.
+- `[N:ai] Assumed:` `packages/testing` counts as source for the ambient ban: it is a package other workspaces
+  import, and it has 0 findings. The other pick, a test's support is a test, adds a glob.
+- `[N:ai] Assumed:` all eight names are off in tests, though `globalFetch` and `processEnv` find 0 there: off for
+  one twin and on for the other would refuse a call by where it stands in the file.
+- `[N:ai] Assumed:` one line opts out by a comment, not the file by the override's `exclude`: the note in
+  `tsconfig.base.json` already says "a production site opts out by a directive with its reason", and the rest of
+  the file stays held.
+- `[N:ai] Assumed:` names by hand in the map, not `includeSuggestionsInTsc: true`. That switch fails every
+  suggestion, group 1c's and a later version's too, which you left out.
+- `[N:ai] Assumed:` the ban's base entry with an `exclude`, not eight more `error` lines for each new folder: it
+  is shorter, and a new folder is held by itself.
+- `[N:ai] Assumed:` the gaps above are written in `tooling.md`, not in a rule: the clauses already forbid them, and
+  what a check misses is a fact of the tool.
+
+**Commits:** each green alone, seen (`bun lint`, `bun fmt --check`, `make typecheck` and a forced one,
+`make doc-lint`, `make link-check`, 594 unit tests at each). The scope is `chat-domain-unions`; each is a
+configuration of `tsconfig.base.json`, so `:wrench: chore`. Each message names the No-go of `bun-lint` it lifts
+(Decision 2).
+
+| Commit | Files | Its message names |
+|---|---|---|
+| `:wrench: chore(…): L25.2 Hold the Effect rules' forms by the typecheck` | `tsconfig.base.json`, `tooling.md` | the thirteen, each with its probe and clause; form clauses held as errors (Decision 3); Decisions 5, 7 and 8; that `Arr.map` passes; that no commit ever held `Effect.Do` |
+| `:wrench: chore(…): L25.3 Refuse a way around Effect in plain code` | `tsconfig.base.json`, `tooling.md` | the seven with their probes; what passes, `AbortController` in `Effect.callback` among it; that `Effect.async` is `Effect.callback` here; the two prints of an error with a `name`, and that no clause stands behind it (Decision 10) |
+| `:wrench: chore(…): L25.4 Refuse ambient dates and ids in every folder` | `tsconfig.base.json`, `application/CLAUDE.md`, `architecture.md`, `tooling.md` | the probes by folder; why tests and `apps/e2e` are out, why the older tests' entry does not name `apps/e2e`, and why the tests of `application/` stay held; `new Date(0)`; the deleted lines and your word for them |
+| `:wrench: chore(…): L25.5 Refuse a layer provided to one operation` | `tsconfig.base.json`, `tooling.md` | the probe; the double build, and its one exception; wider than its clause (Decision 9) |
+| `:wrench: chore(…): L25.6 Refuse raw JSON in the modules and contracts` | `tsconfig.base.json`, `kernel/llm/llm.client.ts`, `tooling.md`, `roadmap.md` | both probes; the one line that opts out and why (Decision 12); wider than its clause (Decision 6) |
+| `:wrench: chore(…): L25.7 Hold the ring's bans in every source folder` (question 2) | `tsconfig.base.json`, `apps/web/app/main.ts`, `tooling.md` | the probes in the api, the workers and the web; the main that passes; the second opt-out; that it goes past the ring first ordered |
+
+Once `L25.4` lands with its edit of `application/CLAUDE.md`, the session asks you whether to run the toolkit's
+replays (`toolkit-replays-on-the-owners-word`), R1 to R7 of `docs/knowledge/lab.md`. Their cost in that rule's words:
+hours and millions of tokens. The recommendation then: no, for three lines whose content a gate now prints.
+
+L24 writes the same map, the same comment and the same list of bullets in `tooling.md`, its override for
+`yieldInCallArgument` sits where this step's do, and its draft closes the roadmap's item on the silencing comment.
+Whichever lands second merges by hand; no name is in both.
+
+**The visible check:** (run, as printed)
+
+```sh
+printf 'export const now = () => Date.now()\nexport const keys = (o: Record<string, number>) => Object.keys(o)\n' > kernel/config/zz.ts
+make typecheck; rm kernel/config/zz.ts   # two errors, TS377066 and TS377143, exit 2; today exit 0
+make typecheck                           # exit 0
+```
+
+**For Later:**
+
+- `Effect.all(Arr.map(ids, …))` passes `allOfMapToForEach`, though it is this codebase's spelling of the mistake.
+  A selector of group 5 could refuse it, for `Arr.map` alone.
+- Group 5 repeats this step in five places and should drop them: `no-restricted-properties` for `Object.keys`,
+  `entries`, `values` and `fromEntries` (`preferEffectRecord`; its `Math.min` and `Math.max` are still new), and the
+  selectors for `Effect.Do` (`effectDoNotation`), `Effect.all` over `ids.map(…)` (`allOfMapToForEach`),
+  `extends Error` (`extendsNativeError`) and `JSON.stringify` in a log call (`globalJson`; under (b) or (c) of
+  question 2 that selector still earns its place outside the ring).
+- `Bun.env`, `const { X } = process.env` and `{ ...process.env }` pass every gate. `bun/no-env-at-module-scope`, a
+  built-in of the research's group 3 that L24's draft does not name, refuses all three and the `env` of
+  `node:process` at a module's top level, with 0 places on the tree (seen). Inside a function they still pass.
+
+**Unverified:**
+
+- `make check` whole, the e2e run and a deploy were not run. The one code change is a comment.
+- That CI's runner prints the same: the errors were read on this machine alone.
+- Each probe was seen in one folder, but for the nine of the matrix.
+- What the replays cost is the rule's own words, not measured.
+- That a misspelt name fails is the research's run, not repeated here.
+- A slip: a mistyped command left one empty file, `x`, in this user's system temp folder
+  (`/var/folders/n9/dm75mwxs46n1rslzxnvp2lj00000gn/T/x`), outside the shaper's directory; it is left there.
+
+## L26 — The selectors
+
+### Notes
+
+- [N:ai] Drawn on parts 476 and 479 with L25, by the same workflow: group 5 of the
+  research for the stricter gates. Written as `L26.1` on L23's branch; the step's
+  own branch and tree come with its build.
+- [N:ai] The Shape below is the second draft of a `shaper` (`opus high`), read by a
+  Rules reviewer (`opus medium`) and a Design reviewer (`opus high`) who applied its
+  diff in copies: 19 findings, 19 taken, one of them in part
+  ([research/l26/shape-check.md](research/l26/shape-check.md), its diffs beside it).
+  What the check changed: six selectors refused what the rules allow or passed what
+  they ban and are rewritten; no ban on `switch`; the exceptions are five comments in
+  code and no folder in `bunfig.toml`, as an `overrides` entry replaces a rule's
+  whole list.
+- [N:ai] The Shape was drawn against `c0aa794b74`, before L24 was built; over L24 its
+  lines of `bunfig.toml` and of `tooling.md` are merged by hand, as its last section
+  says. `L24.10` widened the text rule: a comment that silences a lint rule says why
+  after ` -- `, which the five comments of this step do.
+- [Q:ai] Before any code the owner reads the Shape's two questions (`Effect.Do` and
+  the four `Object.*` functions left to L25; a plain skip and a skip by option
+  refused too) and its Decisions 7 to 13.
+
+### Shape
+
+Second draft, by a `shaper` (opus high), read-only, against `c0aa794b74`; a Rules and a Design review read the first.
+The diff is `research/l26/selectors-v2.diff` (9 files, +45 −9), one file a commit in `research/l26/commits/`, the two questions' diffs beside
+them. "Seen" means run in the shaper's own copy of that commit; `make check` and the e2e run were not run.
+
+**What.** Seven of the nine selectors, `Math.min` and `Math.max`, and the Anthropic client outside `kernel/llm` go into the
+`[lint]` of `bunfig.toml`: fifteen entries, each saying in the gate what review alone holds today. No code changes what
+it does: five places keep their code under a comment with its reason. Of the other two selectors one is refused already
+(Decision 2), and `Effect.Do`, with the four `Object.*` functions, is proposed for step L25 (question 1).
+
+**Examples:** (each but the last passes `bun lint` and `make typecheck` today, seen; the last passes once `--fix` swapped it)
+
+- Given a rule group with `static isOpen(lines) { return lines < this.max }`, when `make lint` runs, then it is refused:
+  "a static names its class: held as a value, it loses `this`".
+- Given a chat service that logs `` Effect.logInfo(`order ${JSON.stringify(order)} sent`) ``, when `make lint` runs, then
+  it is refused: a cycle or a `bigint` would throw there and fail the work the line reports.
+- Given `it.effect.only(…)` left in a test file beside a case that fails, when the unit project runs on a developer's
+  machine, then it is green today ("1 passed | 1 skipped", exit 0, seen); after, `make lint` refuses the `only`.
+- Given an adapter of the chat that builds `AnthropicClient.layer({ apiKey })` or `Generated.make(client)`, when
+  `make lint` runs, then it is refused: such a client bills with no usage row written.
+- Given the type `{ (id: string): unknown } & ((id: number) => string)`, when `make lint` runs, then it is refused as
+  overloads; today `bun lint --fix` swaps its two members and passes it (seen), and their order decides which overload
+  `ReturnType` reads.
+
+**Already there:**
+
+- One selector list, for relative paths in `import()`, a type's `import('…')` and `vi.mock` (`bunfig.toml:42`), and
+  `no-restricted-imports` for a relative path (`:36`). Both were seen refusing again.
+- `eqeqeq` (`:27`) refuses `== undefined` and `== void 0`: Decision 2. `vitest/no-focused-tests` refuses `it.only` and
+  `describe.only`, and passes `it.effect.only`.
+- `make typecheck` refuses `try` inside an Effect generator (`tryCatchInEffectGen`), a clamp of nested `Math.min` and
+  `Math.max` (`preferEffectNumber`), and `this.<member>` in a static field's `function` or generator (TS2683, TS2339).
+- `no-restricted-properties`: none, searched `git grep -n no-restricted-properties -- bunfig.toml`.
+
+**Decisions:**
+
+Rules and `CLAUDE.md` lines:
+
+1. **No rule and no `CLAUDE.md` line changes, and none turns false.** `difference-ends-in-rule-or-code` leaves out a
+   gate you order (`L22.2`). The no-go of the closed `bun-lint` lab, "no guard for … an Effect idiom", is lifted by
+   your order of parts 476 and 479 for the groups you picked.
+
+   A reviewer asked for one more line, on how an exception is written. I leave it out: `check-change-seen-failing`
+   (strict, it loads on `bunfig.toml`) already makes whoever writes an `overrides` entry see every other ban fail
+   again, for this very harm, and the comment in `bunfig.toml` says it where the entry would be written. The docs
+   now state the fact, not a requirement. If you want the line, it is in `comment-says-why`:
+   - old: "Linter and compiler directives are code, not comments."
+   - new: "Linter and compiler directives are code, not comments; one that silences a lint rule frees one line and says
+     why, `// eslint-disable-next-line <rule> -- <why>`, never an `overrides` entry for its file, which replaces the
+     rule's whole list."
+   - cost: it loads with every code file, and it would contradict the entry `bunfig.toml` has for the tables
+     (`sort-keys` off in `kernel/data/**/*.table.ts`), so it needs an exception of its own.
+
+Not turned on, or not as the research wrote it:
+
+2. **The selector on `== undefined` stays off.** `eqeqeq` refuses every such line already, so it never refuses alone, and
+   no rule of ours names the form. It would not stop `make fmt` either: the recipe's fixer still turned
+   `note == undefined` into `=== undefined`, and both rules then passed (seen for the first draft). Step L24 ends that.
+3. **`Effect.Do` and `Object.keys`, `entries`, `values`, `fromEntries` are left to step L25,** your group 4: question 1.
+4. **`skipIf` and `runIf` are left out of the selector on tests.** No written line bans them: `red-test-questions-the-code-first`
+   speaks of a test a change turned red, not of a new case that runs under a condition. Your group 5 named
+   "`it.effect.only`, `.skip` and the like"; both now pass (seen).
+5. **No ban on `switch`,** which the first draft asked you about. A `switch` that names every case with no `default` is
+   total and `tsc` holds it, so the strict half of `choice-over-a-closed-set-is-total` allows it, and a ban would refuse
+   it. `git log -S'switch ('` over the source finds no commit that ever wrote one.
+6. **Six selectors are changed, as the research's text refused what the rules allow, or passed what they ban.** 0
+   findings on the tree either way:
+
+   | Selector | Its text would | Now (seen) |
+   |---|---|---|
+   | overloads | refuse `((id: number) => string) & { readonly label: string }`, one signature alone | passes |
+   | tests | refuse `it.effect.fails(…)`, a case marked as expected to fail | passes |
+   | `this` in a static | refuse the `this` of an instance, an object literal or a function inside a static method, which is not the class | all pass; the `this` of a static method of a class built inside another is refused |
+   | `try` | refuse `try { … } finally { … }` with no `catch`, which no clause names | passes |
+   | `Effect.all` | refuse `Effect.all(Record.map(…))`, which `Effect.forEach` cannot write | passes |
+   | a log's text | refuse `JSON.parse` inside a log call | passes |
+
+   The `this` selector is the longest line of the step, as a selector cannot say "the nearest function around it": it
+   counts functions, two deep. Two halves are cut: `this` in a static field's `function`, which `make typecheck` refuses,
+   and `it.effect.todo`, which `@effect/vitest` does not have.
+7. **Where a ban is wider than its clause.** Each case takes a disable with its reason; the tree has none:
+   - `new this()` in a static that a base class declares for its subclasses, which `static-calls-static-by-class-name`
+     allows (seen refused);
+   - a `try` with a `catch` that recovers without making a success or a failure as data: the clause names `Result` for
+     that value and does not ban `try`;
+   - a skip of a case never red, or whose requirement the change itself alters: both outside
+     `red-test-questions-the-code-first`;
+   - a double that must `throw` as the library it stands in for does.
+8. **Two bans rest on your order, as no clause states them.**
+   - `it.effect.only`: the tree's own gate bans `it.only` and does not see this form. CI refuses it ("Unexpected .only
+     modifier", seen with `CI=1`), a developer's own run does not.
+   - The client outside `kernel/llm`, a type import and the tests too: part 479 and the roadmap's item ask for it.
+     `kernel/CLAUDE.md:3-4` says the client's configuration is the kernel's and forbids no import. No new line: the
+     check prints what to take (`line-earns-its-place`).
+9. **Where a ban is narrower than its clause**, review keeps the rest, all seen passing but the last: overloads
+   intersected by their aliases; a static arrow that names `this` (form); a static three classes deep; a `JSON.stringify`
+   put in a constant first, or in `Effect.annotateLogs`; a skip or an `only` given as an option, `{ skip: true }`
+   (question 2); `Effect.all` over a list mapped elsewhere (`runtime/app.stack.ts:129`, on the roadmap already).
+
+Code under a comment:
+
+10. **Exceptions are five comments in code, not folders in `bunfig.toml`.** You picked an exemption of `kernel/llm` and of
+    `apps/web/app/main.ts`. An `overrides` entry replaces a rule's whole list, so each would repeat the ban on relative
+    paths, a copy `one-source-per-fact` (strict) wants a test for. A comment holds one line and says why, and one that
+    silences nothing fails the lint (seen). Cost: a new file of `kernel/llm` that names `AnthropicClient` writes it too.
+11. **`.misc/lint/markdownlint-cli2.mjs` takes one of the five.** The rules on failures load on `application/`, `apps/`,
+    `kernel/`, `packages/`, `runtime/` and `scripts/` alone, so the ban on `throw` is wider there: it is a plain script
+    with no Effect.
+12. **The Anthropic ban is on what builds a client, not on the whole package.** The chat's adapter takes
+    `AnthropicLanguageModel` from it (`chat-assistant.llm.ts:1`), and tests its `Generated` types. So it names
+    `AnthropicClient`, the package's paths `/AnthropicClient` and `/Generated`, and `Generated.make`, the second way to a
+    client with no usage row. It is alone in a module's `infra/adapters`, `infra/queues`, `infra/settings` and tests and
+    in the other kernel parts: outside `application/` and `kernel/` the import is TS2307 already (seen in eight
+    folders), and zones 4 and 13 of step L23 will refuse the rest of a module.
+
+Whether they will catch anything here:
+
+13. **`enum`, `Math.max` and the skipped or focused Effect case were never written in this repository** (`git log -S` and
+    `-G` over the source up to `c0aa794b74`). I keep them by your order, at one line each; drop any you find idle.
+
+First of their kind:
+
+14. **`no-restricted-properties`,** and **a comment that silences a lint rule** (searched
+    `git grep -nE 'eslint-disable|oxlint-disable'`: the rule that prescribes the form alone). The form is
+    the one of `read-key-order-is-stated`: `// eslint-disable-next-line <rule> -- <why>`.
+
+Never deferred: none. Two questions:
+
+- `[Q:ai]` **1. Leave `Effect.Do` and the four `Object.*` functions to step L25?** You picked them here, in group 5, and again
+  in group 4, as the Effect language service's `effectDoNotation` and `preferEffectRecord`. With both at `error` the
+  clean tree is green, and they refuse the planted lines of the selectors and more: `Do` imported by name, `E.Do`,
+  `Effect['Do']`, `const O = Object` (seen).
+  - **(a), the pick: yes,** one ban in one tool, five lines and one comment fewer. Cost: until L25 lands review alone
+    holds them, and two things pass there that these lines refuse: `const { keys } = Object`, and the root's
+    `.misc/**/*.mjs`, which `make typecheck` does not read (both seen).
+  - (b) No, both: commit `L26.5` (`research/l26/commits/L26.5-question-1b.diff`), green (seen). A plain `Object.keys` is then
+    reported by two gates.
+
+  `Effect.all` over a mapped list and `extends Error` stay here under either: `allOfMapToForEach` passed `Arr.map(…)`
+  and `extendsNativeError` passed `extends TypeError` (seen).
+
+  **Do I leave them to L25?**
+- `[Q:ai]` **2. Refuse a plain skip and a skip by option, too?** The selector you picked sees `it.effect.skip` alone. `it.skip`,
+  `describe.skip`, `it.effect('…', fn, { skip: true })` and `describe('…', { skip: true }, …)` pass the lint, the
+  typecheck and the unit run (seen).
+  - **(a), the pick: yes,** the same entry grows by two selectors, commit `L26.4`. 0 findings on the tree; each form seen
+    refused, `{ only: true }` too; `it.skipIf`, `it.effect.fails` and `{ concurrent: false }` seen passing. Cost: more
+    than the group you picked, and a skip that is right takes a disable with its reason.
+  - (b) Bun's own `vitest/no-disabled-tests`, one line: it refuses the two plain forms, not the options (seen), and also
+    a case with a title and no function, `it('a')` (seen).
+  - (c) No: a skipped plain case is left to review.
+
+  **Do I add it by (a)?**
+
+**What the linter takes** (Bun 1.5.0: `bun lint --explain <rule>`, and `docs/lint/index.mdx` and `docs/runtime/bunfig.mdx`
+of `bun-types@1.5.0`; the rules are native, so their source is not on this machine and was not read):
+
+- `no-restricted-syntax` takes a list of selectors, each a text or `{ selector, message }`. Its page names a node type, an
+  attribute, `A > B`, `A B`, `:not()`, `:is()` and `:has()`. The forms used here that it does not name, a regular
+  expression as a value, `!=`, `~`, an attribute alone, `.arguments:first-child` and `:has(> A)`, were each seen
+  matching.
+- `no-restricted-properties` takes `{ object, property, message }`; it sees `Math['max']` and `const { min } = Math` too.
+- `no-restricted-imports` takes one object with `paths`, exact module names with `importNames` and `message`, and
+  `patterns`. It sees `import`, `import type`, `import *` and `export … from` (seen), and neither `import()` (seen) nor, by
+  its page, `require()`.
+- An `overrides` entry wins over `[lint.rules]`. The ESLint name and the `@typescript-eslint` one of a rule are one
+  setting for a TypeScript file, so they cannot hold two lists.
+
+**The bans**
+
+Findings: `bun lint --rule '<rule>: ["error", <the entry>]' -f unix` on the whole of `c0aa794b74`, one entry at a time.
+Each planted break below, alone in its file, passed today's lint and `make typecheck`, gave exactly one finding after, and
+gave none again with its own entry taken out. With the five comments the clean tree is green (seen). Rule files are
+under `.claude/rules/`. The three rules only report: `make fmt` rewrites nothing for them.
+
+`"no-restricted-syntax"`, after the entry for relative paths:
+
+| Refuses | The selector, as written | Findings | The planted break, and the message printed | The clause it holds |
+|---|---|---|---|---|
+| `Effect.all` over a list mapped in its argument | `CallExpression[callee.object.name='Effect'][callee.property.name='all'] > CallExpression.arguments:first-child[callee.property.name='map'][callee.object.name!=/^(Record\|Struct)$/]` | 0 | `Effect.all(ids.map((id) => …), …)`, and `Effect.all(Arr.map(ids, …), …)` · "write Effect.forEach over the list" | `effect-module-for-the-shape` (form), `effect/modules.md:48`: "never `Effect.all` over the list mapped to effects" |
+| `JSON.stringify` inside an `Effect.log…` call | `CallExpression[callee.object.name='Effect'][callee.property.name=/^log/] CallExpression[callee.object.name='JSON'][callee.property.name='stringify']` | 0 | `` Effect.logInfo(`order ${JSON.stringify(order)} sent`) `` · "write a log's text by Formatter: JSON.stringify throws on a cycle and on a bigint" | the same (strict), `:43`, `:91`: "never `JSON.stringify` for a log's text" |
+| `throw` | `ThrowStatement` | 2: `apps/web/app/main.ts:11`, `.misc/lint/markdownlint-cli2.mjs:28` | `throw new Error('a size below 0')` · "raise a failure some caller settles as a typed error, `return yield* new …Error` or Result.fail, and one none settles as a defect, Effect.die" | `error-channel-holds-what-callers-settle`, `principles/failures.md:26-27`: "never a `throw`; one no caller settles is not thrown either" |
+| `try` with a `catch` | `TryStatement[handler]` | 0 | `try { … } catch { return Option.none() }` · "write Effect.try or Result.try over the call that throws" | `effect-module-for-the-shape` (form), `effect/modules.md:41-42`: "success or failure as data `Result`" (wider: Decision 7) |
+| a class that extends `Error` or a class named `…Error` | `[superClass.name=/Error$/]` | 0 | `class LateError extends Error {}`, and `extends TypeError` · "extend Schema.TaggedError for an error that reaches the wire, Data.TaggedError for any other" | `wire-error-is-a-schema-tagged-error` (strict), `effect/errors.md:15-16` |
+| `enum` | `TSEnumDeclaration` | 0 | `export enum OrderStatus { … }` · "write a closed set as Schema.Literals" | `invariant-lives-in-the-schema` (strict), `effect/schemas.md:26`: "a closed set is `Schema.Literals([...])`" |
+| `this` of the class in a static method | with `F` for `:is(FunctionDeclaration, FunctionExpression, PropertyDefinition)`, written out in the file: `MethodDefinition[static=true] ThisExpression:not(F F ThisExpression), F MethodDefinition[static=true] ThisExpression:not(F F F ThisExpression)` | 0 | in the body, in an arrow, in a default parameter, and in a static method of a class built inside another · "a static names its class: held as a value, it loses `this`" | `static-calls-static-by-class-name` (strict), `typescript/typescript.md:52-53`: "it names the class …, never `this`" |
+| two members with a call signature intersected | with `S` for `:is(TSFunctionType, TSTypeLiteral:has(> TSCallSignatureDeclaration))`, written out: `TSIntersectionType > S ~ S` | 0 | two function types; a function type and an object type with a call signature; two such object types · "write overloads as the call signatures of one object type: a lint fix sorts an intersection" | `overloads-are-call-signatures` (strict), `typescript/typescript.md:69`: "never an intersection of function types" |
+| `it.effect` or `it.live` with `only` or `skip` | `MemberExpression[object.property.name=/^(effect\|live)$/][property.name=/^(only\|skip)$/]` | 0 | `it.effect.only`, `it.effect.skip`, `it.live.skip` · "a case is never left out of the run, by its own skip or by another's `only`" | `skip`: `red-test-questions-the-code-first` (strict), `tests/source.md:32`: "a skip" is edited only where the requirement changed. `only`: none (Decision 8) |
+
+`"no-restricted-properties"`, printed as "'Math.min' is restricted from being used." and the message:
+
+| Refuses, as written | Findings | The message | The clause it holds |
+|---|---|---|---|
+| `{ object = "Math", property = "min" }` | 0 | "write Num.min, or Arr.min with an Order over a list" | `effect-module-for-the-shape` (form), `effect/modules.md:18-20`: "in place of a global function of the language that does the same work, the module's (`Num.min`, not `Math.min` …)" |
+| `{ object = "Math", property = "max" }` | 0 | "write Num.max, or Arr.max with an Order over a list" | the same |
+| `{ object = "Generated", property = "make" }` | 0 | the client's, below | your order (Decision 8) |
+
+Each was planted alone in its file. `Math.ceil` passes (seen), as the rule lets it.
+
+`"no-restricted-imports"`, its `paths`; each message ends "take the client from LlmClient.layerClientFromConfig of
+kernel/llm: one built elsewhere sends requests no usage records":
+
+| Refuses, as written | Findings | The planted break | The line it holds |
+|---|---|---|---|
+| `{ name = "@effect/ai-anthropic", importNames = ["AnthropicClient"] }` | 3: `kernel/llm/llm.client.ts:1`, `kernel/llm/__tests__/llm.client.test.ts:1`, `application/supporting/usage/__tests__/services/user-llm-usage-meter.test.ts:1` | in `application/core/chat/infra/adapters/`: by `import`, `import type`, `import * as` and `export … from` · "'AnthropicClient' import from '@effect/ai-anthropic' is restricted." | your order (Decision 8) |
+| `{ name = "@effect/ai-anthropic/AnthropicClient" }` | 0 | `import { layer } from '@effect/ai-anthropic/AnthropicClient'` | the same |
+| `{ name = "@effect/ai-anthropic/Generated" }` | 0 | `import { make } from '@effect/ai-anthropic/Generated'` | the same |
+
+- **Seen passing on purpose:** `AnthropicLanguageModel` and `import type { Generated }` from the package,
+  `Data.TaggedError`, a static field's initializer that says `this`, an instance method.
+- **The bans that share the file still hold,** each planted again after: a relative `import`, `import()`, type `import('…')`
+  and `vi.mock`, one of them in `kernel/llm`; the web's zone; `eqeqeq`; `sort-keys`; `it.only`.
+- **False findings met on planted code:** `new this()` in a base class's static (Decision 7); none in the tree.
+
+**The code changes**
+
+A comment above each line, the code untouched: Bun's transpiled output of `llm.client.ts` and `main.ts` is the same byte for
+byte (seen), and the 594 unit tests pass.
+
+| Place, at `c0aa794b74` | The line added |
+|---|---|
+| `apps/web/app/main.ts:11` | `// eslint-disable-next-line no-restricted-syntax -- the page's entry, before any Effect runs` |
+| `.misc/lint/markdownlint-cli2.mjs:28` | `// eslint-disable-next-line no-restricted-syntax -- a plain script, which imports no Effect` |
+| `kernel/llm/llm.client.ts:1` | `// eslint-disable-next-line no-restricted-imports -- the client's one home` |
+| `kernel/llm/__tests__/llm.client.test.ts:1` | `// eslint-disable-next-line no-restricted-imports -- it asks the client LlmClient builds` |
+| `application/supporting/usage/__tests__/services/user-llm-usage-meter.test.ts:1` | the same |
+
+Docs, each with the commit that makes it true:
+
+- `docs/knowledge/tooling.md`, seven lines after the paragraph on `typeAware`: what the two rules hold, that a form
+  reached another way passes, with three examples, and that an `overrides` entry replaces a rule's whole list.
+- `docs/knowledge/architecture.md` › Boundary guards: one row, for the client.
+- `docs/knowledge/roadmap.md:923-927`: the item that asked for this ban becomes what the ban does not see: an `import()` of
+  the package, and its `Generated` under another name.
+
+**How it stays true:**
+
+- **A new module, folder or app adds nothing:** the bans hold every file `bun lint` reads.
+- An exception is one comment with its reason. A new form is one line in the list.
+- No list here names a folder of the tree, so a move changes nothing. `AnthropicClient` renamed by the library, or another
+  provider's client, would pass unseen; the upgrade that renames it fails `make typecheck` in `llm.client.ts`, and once the
+  import there is changed its comment silences nothing and fails the lint. `LlmClient.layerClientFromConfig` renamed
+  leaves an old name in four messages, which no gate reads.
+- `bunfig.toml` goes from 98 to 123 lines. **Time,** `bun lint`, three runs each in turn, under a load of 16 to 18: 1.34 to
+  1.37 s before, 1.32 to 1.36 s after.
+
+**Assumed:**
+
+- `[N:ai] Assumed:` where the exceptions live: (1) a comment at each line; (2) an override for `kernel/llm`, one for
+  `main.ts` and one for `.misc/`, each repeating the ban on relative paths; (3) all of `__tests__/` left out of the ban on
+  the client. Pick: (1), by `one-source-per-fact`; under (3) a test could build an unmetered client unseen.
+- `[N:ai] Assumed:` a type import of `AnthropicClient` is refused too: (1) refused, the rule's default; (2)
+  `allowTypeImports`. Pick: (1): nobody outside `kernel/llm` needs the type, and it is one option fewer.
+- `[N:ai] Assumed:` `throw`, `try` and `extends Error` are three entries, not the research's one: each needs another thing
+  written instead, and one message for three named neither `Effect.die` nor how a typed error is raised.
+- `[N:ai] Assumed:` the bans on the package's paths are exact `paths`, not patterns; `bun fmt` then writes the rule's one
+  object a level higher, so its three old lines around the pattern change.
+- `[N:ai] Assumed:` `Effect.annotateLogs` is not added to the log selector: the research had log calls alone, and an
+  addition nobody asked for is proposed, not written (`behaviour-only-as-asked`).
+- `[N:ai] Assumed:` no row in the Troubleshooting table of `tooling.md`: each message names what to write.
+
+**Commits:** each green alone, seen (`bun lint`, `bun fmt --check`, `make typecheck`, `make doc-lint`, `make link-check`,
+594 unit tests at each). The scope is `chat-domain-unions`.
+
+| Commit | Files | Its message names |
+|---|---|---|
+| `:rotating_light: chore(…): L26.2 Refuse forms the rules already ban` | `bunfig.toml`, `main.ts`, `markdownlint-cli2.mjs`, `tooling.md` | the nine selectors and the two `Math` entries, each with its clause and its probe; what is left off and the run that shows why; the six changed; the two `throw`s kept; the lifted no-go |
+| `:rotating_light: chore(…): L26.3 Keep the Anthropic client in kernel/llm` | `bunfig.toml`, `llm.client.ts`, the two tests, `architecture.md`, `roadmap.md` | the seven probes seen refused; your order as its ground; comments over an override and its cost; `import()` and a renamed `Generated` unseen |
+| `:rotating_light: chore(…): L26.4 Refuse every form of a skipped case` (question 2, a) | `bunfig.toml`, `tooling.md` | the forms seen refused and those seen passing |
+| `:rotating_light: chore(…): L26.5 Refuse globals an Effect module names` (question 1, b only) | `bunfig.toml`, `markdownlint-cli2.mjs` | the five, each seen refused; the overlap with L25; why the plain script keeps its one |
+
+Each message ends with the reading order: `bunfig.toml`, then the code, then the docs. The diffs of `L26.4` and `L26.5` each
+stand on `L26.3`.
+
+**Beside L23, L24 and L25.** Over L23's second draft the diff applies clean and the lint is green (seen). Over L24's,
+`bunfig.toml` and `tooling.md` conflict, as both add lines at one place. With both sets of lines kept in `bunfig.toml` the
+lint, the format and the typecheck are green, L24's ban on a disable with no reason among them (seen). In `tooling.md`,
+L24's paragraph says how a disable is written, so the one that lands second drops that half of its sentence and keeps
+what an `overrides` entry replaces. L25 has no diff yet; the configuration its shaper tries names the two diagnostics of
+question 1. If L25 drops them, commit `L26.5` goes in.
+
+**The visible check:**
+
+```sh
+printf "export enum OrderStatus {\n  draft = 'draft',\n}\n" > application/core/chat/zz.ts
+make lint; rm application/core/chat/zz.ts   # "write a closed set as Schema.Literals"; today exit 0
+make check                                  # green on the clean tree
+```
+
+**For Later:**
+
+- An `import()` of `@effect/ai-anthropic`, or its `Generated` under another name, reaches a client whose requests write no
+  usage; no gate sees it (on the roadmap by `L26.3`).
+- `JSON.stringify` in `Effect.annotateLogs` passes; one more name in the selector would hold it.
+
+**Unverified:**
+
+- `make check` whole and the e2e run were not run.
+- That a `require()` of the client passes rests on the rule's page; an `import()` was seen passing.
+- That a double must `throw` somewhere one day (Decision 7) is a guess; the tree has none.
+- That L25 will carry the two diagnostics of question 1: its Shape is not written yet.
+- How the linter behaves in CI's runner; the times were taken on this machine, under other agents' load.
+
+## L27 — The tests of files that are no code
+
+### Notes
+
+- [N:ai] Opened on parts 483 ("We should test application code and not "miscs"
+  like") and 484 ("Yes, delete it"). The list is a `researcher`'s (`opus high`), one of
+  the four that map the ground for the review of the gates he asked for: every test
+  block whose subject is no application code, each with the commit that added it and
+  what happens when the thing it holds breaks with the test gone, shown by 40 plants
+  in a copy ([research/l27/misc-tests.md](research/l27/misc-tests.md)). 138 of the 594
+  unit cases are not about the application: 13 hold a file that is no code (group A),
+  125 the code of the tools in `scripts/`, `runtime/` and the web's Vite config
+  (group B).
+- [N:ai] His yes is read as group A (part 484's line of Knowledge). Of its 13 cases
+  one stays: `apps/rest-api/__tests__/openapi.test.ts` holds `openapi.json`, the
+  product's own contract, and its break is silent (with `/health` renamed, the type
+  check, the lint and `make api-client-check` exit 0 and the web calls the old path).
+  Group B is put to him by the list: 39 cases its researcher would drop, 46 it calls
+  his, 40 it keeps (a worktree's removal that deletes another tree's unsaved work, a
+  reset or a deploy of `prod`).
+- [N:ai] Two rules ask for what this step removes, so the step takes the owner's
+  side by `two-rules-pull-apart` (his explicit instruction for the change) and its
+  commit names both and the cost: `one-source-per-fact`, "Such a copy is compared
+  with its source by a test" (`.claude/rules/principles/simplicity.md:56`), under
+  which each of the twelve was written; and `removed-case-leaves-its-claim-proven`,
+  as each block was the only one red under its plant. The cost: a Makefile, a script
+  or a `dev` script that drifts from the code is met at the first use, loudly in each
+  case the list shows but one (a debugger on another port than the Makefile names).
+- [Q:ai] Until `one-source-per-fact` says otherwise the next agent writes such a test
+  again: its third point is the owner's to change, as the list's last section draws
+  it (the comparing test stays for a copy inside the product's code and goes for a
+  config, a script or a doc).
+- [N:ai] No `shaper` drew this Shape and no review read it before the build: the
+  rows are the list's and the owner's word decides them. The build's review reads
+  the range (Intent and Hunt).
+- [N:ai] Two more answers of the same four researchers are kept beside the steps they
+  bear on: what Biome held for imports until PR #152, against L23's zones
+  ([research/l23/biome.md](research/l23/biome.md)), and the versions of CI's actions
+  ([research/l22/actions.md](research/l22/actions.md)).
+- [N:ai] Built whole by one `implementer` (`opus medium`, 112,077 tokens, and
+  123,133 at the end of its fix round) in
+  `.claude/worktrees/chat-domain-unions-L27-misc-tests`, branch
+  `chore/chat-domain-unions-L27`, cut from L23's branch at `L0.18`: `L27.2`, three
+  files, 1 line added and 124 removed, `app-process.test.ts` gone whole. No comment
+  and no sentence of the docs or of the instructions said a test held these files, so
+  none changed. `make check` there by the main session: exit 0, 582 unit cases in 95
+  files, 144 e2e cases.
+- [N:ai] Review of `L27.2`: Intent and Hunt (`opus medium` each) and a second reader
+  (`opus medium`), 485,654 tokens: 4 findings, 4 confirmed, none of a kind never
+  deferred, no finding on the removed lines themselves
+  ([research/l27/build-review.md](research/l27/build-review.md)). Decided:
+  - I1 and H1, taken: the message of `L27.2` states the cost too low. It says a drift
+    is quiet "in one case"; by the Hunt's plants at `L27.2`, each refused by no gate,
+    these raise no error: the debugger on another port than the Makefile names; a
+    `dev` script or `AppProcess.buildCommand` that lost `--watch` (no reload on a
+    save); the api's `dev` script that lost the root `.env`, which leaves its three
+    limits off for an api started by hand, as an unset toggle reads as off; a
+    misspelled guard of `make setup`, which writes the default `STAGE` and
+    `PORT_BASE` over a main tree's own and says only that it wrote them. The MCP
+    script with no address was seen on a stub of docker alone, and the refusals of
+    `make worktree` and `make app-start` were read from their unit cases, not run.
+    One compared file, `apps/web/vite.config.ts`, is code. All are met on a
+    developer's machine alone. The correction stands in the step's PR, as the commit
+    is not amended.
+  - I3, taken, `L27.3 (REVIEW)`: `AppEnv.key` (`kernel/config/app-env.ts`), whose one
+    reader was the removed MCP case, is removed, the Shape's "No production file
+    changes" departed from for that line by `minimal-inside-each-unit`. `make check`
+    by the main session on it: exit 0, 582 unit cases, 144 e2e.
+  - I2, declined: `@effect/platform-bun` stays among the dev dependencies of
+    `runtime/package.json` though no file of `runtime/` imports it now. Alchemy's CLI,
+    which the scripts run from `runtime/node_modules/.bin/alchemy`, loads it as an
+    optional peer and exits 1 without it (the reviewers' reading of
+    `repos/alchemy/packages/alchemy/src/Util/PlatformServices.ts`); with the line gone
+    the manifest would not name a peer its own CLI needs.
+- [Q:ai] The cost the owner was told with part 484's answer ("loud in every case but
+  one") was the low one; the corrected list above is put to him with the step's
+  report, with the one case that reaches a behaviour of the product on a developer's
+  machine (the api's `dev` script and the root `.env`).
+
+### Shape
+
+**What.** Twelve unit cases go, in five blocks: each read a file that is no code (the Makefile, a shell
+script, a package's `dev` script) and compared its text with the code. No production file changes; a
+sentence of the docs that names one of them changes with it.
+
+**Already there:** the five blocks, at `c0aa794b74`:
+
+| Block | Cases | What it held |
+|---|---|---|
+| `scripts/__tests__/worktree/worktree-setup.test.ts:62`, `describe('Makefile')` | 5 | the Makefile spells `STAGE` and `PORT_BASE` as `AlchemyStage` does |
+| `runtime/__tests__/common/app-env.test.ts:72`, `describe('.misc/claude/postgres-mcp.sh')` | 1 | the MCP script reads `DATABASE_URL` from `.alchemy/app.env` |
+| `runtime/__tests__/common/app-process.test.ts:23`, `describe('AppProcess.buildCommand')` | 2 | the stack's command equals the `dev` script of `apps/api` and `apps/workers` |
+| `runtime/__tests__/common/app-process.test.ts:45`, `describe('apps/web')` | 2 | the web's `dev` script and its error text name the settings file |
+| `runtime/__tests__/common/app-process.test.ts:60`, `describe('Makefile')` | 2 | `+ 2` and `+ 3` in the Makefile equal `buildPorts` |
+
+**Decisions:** none left: the owner's word of part 484, and the two rules it bends in the Notes above.
+
+**The change:** the three files lose those blocks, with each constant, fixture and import only they
+read; `app-process.test.ts` goes whole. A comment or a sentence of `docs/knowledge/` that says a test
+holds one of these files is made true; a `CLAUDE.md` or a rule that says so is reported, not edited.
+
+**Commit:** `:fire: chore(…): L27.2 Remove the tests of files that are no code`, one, green alone.
+
+**The visible check:** `make test-unit` passes 582 cases (594 before); `make check`.
+
 ## Knowledge
 
 - [D] 2026-12-22 (owner, `request.md` parts 7, 10, 11): the variants are `Model.Class`; the Run a
@@ -13913,6 +14687,15 @@ make check                            # green on the clean tree
 
 ## Later
 
+- From L27's review: `AppProcess.buildCommand` (`runtime/common/app-process.ts`) has
+  no case since `L27.2`; a lost `--watch` or two swapped inspector ports there are
+  refused by nothing. The comment of `.misc/claude/postgres-mcp.sh:5-6`, "without the
+  file, nothing starts", is false and was before the step: with no `.alchemy/app.env`
+  the script goes on to call docker with an empty address, as a pipeline's status is
+  its last command's (seen on a stub of docker). When the owner answers on
+  `one-source-per-fact`, its Purpose (`.claude/rules/principles/simplicity.md:70-71`,
+  "a copy that cannot be avoided is caught by its comparison") takes the same edit
+  as its third point.
 - From L24's review: nine places in tests hand a `yield*` to a call outside an
   assertion, which the clause added to `flow-reads-in-run-order` does not except and
   the gate, off in tests, does not see: `packages/aws/queue/__tests__/queues.test.ts:193`,

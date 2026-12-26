@@ -1,0 +1,34 @@
+diff --git a/bunfig.toml b/bunfig.toml
+index d68865dd..0731edd5 100644
+--- a/bunfig.toml
++++ b/bunfig.toml
+@@ -72,7 +72,11 @@ typeAware = true
+     :is(FunctionDeclaration, FunctionExpression, PropertyDefinition) MethodDefinition[static=true] ThisExpression:not(:is(FunctionDeclaration, FunctionExpression, PropertyDefinition) :is(FunctionDeclaration, FunctionExpression, PropertyDefinition) :is(FunctionDeclaration, FunctionExpression, PropertyDefinition) ThisExpression)\
+     """, message = "a static names its class: held as a value, it loses `this`" },
+   { selector = "TSIntersectionType > :is(TSFunctionType, TSTypeLiteral:has(> TSCallSignatureDeclaration)) ~ :is(TSFunctionType, TSTypeLiteral:has(> TSCallSignatureDeclaration))", message = "write overloads as the call signatures of one object type: a lint fix sorts an intersection" },
+-  { selector = "MemberExpression[object.property.name=/^(effect|live)$/][property.name=/^(only|skip)$/]", message = "a case is never left out of the run, by its own skip or by another's `only`" },
++  { selector = """\
++    MemberExpression[object.property.name=/^(effect|live)$/][property.name=/^(only|skip)$/], \
++    MemberExpression[object.name=/^(describe|it)$/][property.name='skip'], \
++    CallExpression:is([callee.name=/^(describe|it)$/], [callee.object.name='it']) > ObjectExpression > Property[key.name=/^(only|skip)$/]\
++    """, message = "a case is never left out of the run, by its own skip or by another's `only`" },
+ ]
+ "no-self-compare" = "error"
+ "no-unreachable" = "error"
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index bbc8db46..ce07b22c 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -27,9 +27,9 @@ language service's, in `make typecheck`.
+ `no-restricted-syntax` holds forms the rules ban, an entry a form, and `no-restricted-properties`
+ functions that another module's replace, each message naming what to write. They read the text and
+ resolve no name, so a form reached another way passes: among others, overloads intersected by their
+-aliases, a `JSON.stringify` put in a constant before the log call, a case skipped by an option,
+-`{ skip: true }`. An `overrides` entry replaces a rule's whole list for its files, the ban on
+-relative paths with it, so each exception is a comment above its line,
++aliases, a `JSON.stringify` put in a constant before the log call. An `overrides` entry replaces a
++rule's whole list for its files, the ban on relative paths with it, so each exception is a comment
++above its line,
+ `// eslint-disable-next-line <rule> -- <why>`.
+ `.misc/lint/` keeps markdownlint's and ShellCheck's configs and the rule filter, for what serves
+ the repo and not the template's code. `make doc-lint` hands `markdownlint-cli2` its config with

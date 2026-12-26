@@ -1,0 +1,152 @@
+diff --git a/.misc/lint/markdownlint-cli2.mjs b/.misc/lint/markdownlint-cli2.mjs
+index 1d8232c2..aa03ddc9 100644
+--- a/.misc/lint/markdownlint-cli2.mjs
++++ b/.misc/lint/markdownlint-cli2.mjs
+@@ -25,6 +25,7 @@ const LIMITS_LINE =
+ const limitsLines = readFileSync(resolve(root, LIMITS_RULE), 'utf8')
+   .split('\n')
+   .filter((line) => line.replace(/[0-9]+/g, '<n>') === LIMITS_LINE)
++// eslint-disable-next-line no-restricted-syntax -- a plain script, which imports no Effect
+ if (limitsLines.length !== 1) throw new Error(`${LIMITS_RULE} needs one line: ${LIMITS_LINE}`)
+ const [claudeMdLimit, ruleLimit] = limitsLines[0].match(/[0-9]+/g).map(Number)
+ 
+diff --git a/application/supporting/usage/__tests__/services/user-llm-usage-meter.test.ts b/application/supporting/usage/__tests__/services/user-llm-usage-meter.test.ts
+index d99c4004..368f6152 100644
+--- a/application/supporting/usage/__tests__/services/user-llm-usage-meter.test.ts
++++ b/application/supporting/usage/__tests__/services/user-llm-usage-meter.test.ts
+@@ -1,3 +1,4 @@
++// eslint-disable-next-line no-restricted-imports -- it asks the client LlmClient builds
+ import { AnthropicClient, type Generated } from '@effect/ai-anthropic'
+ import { assert, describe, it } from '@effect/vitest'
+ import { Array as Arr, DateTime, Effect, Layer, Redacted, Ref, Struct } from 'effect'
+diff --git a/apps/web/app/main.ts b/apps/web/app/main.ts
+index 5dfa1bc6..9fd02758 100644
+--- a/apps/web/app/main.ts
++++ b/apps/web/app/main.ts
+@@ -8,6 +8,7 @@ import { WebRoute } from '#web/app/web-route'
+ const root = document.getElementById(rootId)
+ const state = document.getElementById(stateId)
+ if (root === null || state === null)
++  // eslint-disable-next-line no-restricted-syntax -- the page's entry, before any Effect runs
+   throw new Error(`#${rootId} or #${stateId} is missing from the server-rendered page`)
+ 
+ HtmlHydrate.hydrate(
+diff --git a/bunfig.toml b/bunfig.toml
+index 21b72eee..d68865dd 100644
+--- a/bunfig.toml
++++ b/bunfig.toml
+@@ -33,11 +33,23 @@ typeAware = true
+     { target = "./apps/web", from = "./packages", except = ["./ui"], message = "the web ships to the browser: of the workspace it imports packages/ui alone" },
+   ] },
+ ]
+-"no-restricted-imports" = [
+-  "error",
+-  { patterns = [
++# The client is refused in kernel/llm too: an override for that folder would replace the whole list,
++# so its one home and each test that asks it say so by a disable with its reason.
++"no-restricted-imports" = ["error", {
++  paths = [
++    { name = "@effect/ai-anthropic", importNames = ["AnthropicClient"], message = "take the client from LlmClient.layerClientFromConfig of kernel/llm: one built elsewhere sends requests no usage records" },
++    { name = "@effect/ai-anthropic/AnthropicClient", message = "take the client from LlmClient.layerClientFromConfig of kernel/llm: one built elsewhere sends requests no usage records" },
++    { name = "@effect/ai-anthropic/Generated", message = "take the client from LlmClient.layerClientFromConfig of kernel/llm: one built elsewhere sends requests no usage records" },
++  ],
++  patterns = [
+     { regex = "^\\.\\.?/", message = "import by the part's alias, #<part>/…, never a relative path" },
+-  ] },
++  ],
++}]
++"no-restricted-properties" = [
++  "error",
++  { object = "Generated", property = "make", message = "take the client from LlmClient.layerClientFromConfig of kernel/llm: one built elsewhere sends requests no usage records" },
++  { object = "Math", property = "max", message = "write Num.max, or Arr.max with an Order over a list" },
++  { object = "Math", property = "min", message = "write Num.min, or Arr.min with an Order over a list" },
+ ]
+ "no-restricted-syntax" = [
+   "error",
+@@ -48,6 +60,19 @@ typeAware = true
+     CallExpression[callee.object.name=/^vi(test)?$/][callee.property.name=/^(mock|doMock|unmock|doUnmock|importActual|importMock)$/] > Literal.arguments:first-child[value=/^[.]/], \
+     CallExpression[callee.object.name=/^vi(test)?$/][callee.property.name=/^(mock|doMock|unmock|doUnmock|importActual|importMock)$/] > TemplateLiteral.arguments:first-child > TemplateElement:first-child[value.raw=/^[.]/]\
+     """, message = "import by the part's alias, #<part>/…, never a relative path" },
++  { selector = "CallExpression[callee.object.name='Effect'][callee.property.name='all'] > CallExpression.arguments:first-child[callee.property.name='map'][callee.object.name!=/^(Record|Struct)$/]", message = "write Effect.forEach over the list" },
++  { selector = "CallExpression[callee.object.name='Effect'][callee.property.name=/^log/] CallExpression[callee.object.name='JSON'][callee.property.name='stringify']", message = "write a log's text by Formatter: JSON.stringify throws on a cycle and on a bigint" },
++  { selector = "ThrowStatement", message = "raise a failure some caller settles as a typed error, `return yield* new …Error` or Result.fail, and one none settles as a defect, Effect.die" },
++  { selector = "TryStatement[handler]", message = "write Effect.try or Result.try over the call that throws" },
++  { selector = "[superClass.name=/Error$/]", message = "extend Schema.TaggedError for an error that reaches the wire, Data.TaggedError for any other" },
++  { selector = "TSEnumDeclaration", message = "write a closed set as Schema.Literals" },
++  # `this` is the class only where the nearest function around it is the static method's own.
++  { selector = """\
++    MethodDefinition[static=true] ThisExpression:not(:is(FunctionDeclaration, FunctionExpression, PropertyDefinition) :is(FunctionDeclaration, FunctionExpression, PropertyDefinition) ThisExpression), \
++    :is(FunctionDeclaration, FunctionExpression, PropertyDefinition) MethodDefinition[static=true] ThisExpression:not(:is(FunctionDeclaration, FunctionExpression, PropertyDefinition) :is(FunctionDeclaration, FunctionExpression, PropertyDefinition) :is(FunctionDeclaration, FunctionExpression, PropertyDefinition) ThisExpression)\
++    """, message = "a static names its class: held as a value, it loses `this`" },
++  { selector = "TSIntersectionType > :is(TSFunctionType, TSTypeLiteral:has(> TSCallSignatureDeclaration)) ~ :is(TSFunctionType, TSTypeLiteral:has(> TSCallSignatureDeclaration))", message = "write overloads as the call signatures of one object type: a lint fix sorts an intersection" },
++  { selector = "MemberExpression[object.property.name=/^(effect|live)$/][property.name=/^(only|skip)$/]", message = "a case is never left out of the run, by its own skip or by another's `only`" },
+ ]
+ "no-self-compare" = "error"
+ "no-unreachable" = "error"
+diff --git a/docs/knowledge/architecture.md b/docs/knowledge/architecture.md
+index 0f04fcf0..ccc04a0b 100644
+--- a/docs/knowledge/architecture.md
++++ b/docs/knowledge/architecture.md
+@@ -635,6 +635,7 @@ for a handler).
+ | Guard | Catches | Reports |
+ |---|---|---|
+ | `bun lint` `no-restricted-imports` and `no-restricted-syntax`, in the `[lint.rules]` of `bunfig.toml` | a `./` or `../` path: in `import` and `export … from` (the first); in `import()`, a type's `import('…')`, `vi.mock` and its kin (the second) | `make lint`, `pre-commit`, CI |
++| `bun lint` `no-restricted-imports` and `no-restricted-properties`, `@effect/ai-anthropic` | a client of the language model built outside `kernel/llm`: `AnthropicClient` of the package, a type import, `import *` and `export … from` too, the package's own paths `/AnthropicClient` and `/Generated`, and `Generated.make`; `LlmClient` and the two tests that ask its client say so by a disable | the same |
+ | `bun lint` `import/no-cycle` | a cycle of value imports: two files, two modules, a kernel part and one that imports it, a module and its own entry | the same |
+ | `bun lint` `import/no-restricted-paths`, one zone | in `apps/web`, a file of `packages/` other than `packages/ui`, by `import`, `export … from`, `export *` and `import()` | the same |
+ | the isolated linker with `tsc -b` | an import of a workspace the importer's `package.json` does not declare: the TS2307 cells of [Dependency rules](#dependency-rules) | TS2307 in `make typecheck` and at runtime |
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index 6f8fbf21..a119fd55 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -920,11 +920,9 @@ row, the first three below.
+ - The metered client passes the generated `client` and `streamRequest` through unmetered; nothing
+   calls them today (`AnthropicLanguageModel.ts:805,814` calls `createMessage` and
+   `createMessageStream` only) — `kernel/llm/llm.client.ts:79-80`.
+-- A host can still build an unmetered client from the library's `AnthropicClient.layer` and bill
+-  with no row written; only the workers' manifest, which lacks `@effect/ai-anthropic`
+-  (`apps/workers/package.json`), stops it today; a ban on `AnthropicClient` outside `kernel/llm`
+-  by `no-restricted-imports`' `importNames` in the `[lint]` of `bunfig.toml` would refuse it
+-  (Hunt of the recut, shown) — `apps/workers/workers.layer.ts:36-39`.
++- The ban on a client built outside `kernel/llm` (the `[lint]` of `bunfig.toml`) does not see
++  one reached by an `import()` of `@effect/ai-anthropic` or by its `Generated` under another name,
++  whose requests write no row; nothing does either today.
+ - `LlmRequestUsage.stopReason` carries the wire's `null` into code; an `Option` per
+   `absence-spelled-by-its-kind` (judgement) — `kernel/llm/llm-request-usage.ts:17`.
+ - The fallback to the code's price as a unit of its own, not a `catchTag` inside the meter's
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index 5fdf7176..bbc8db46 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -24,6 +24,13 @@ few staged files. A type-aware rule named in `[lint.rules]` builds it even witho
+ those of the key's rules that refuse Effect's forms or find nothing useful in the tree are turned
+ off there, each with its reason. These rules see Promises; an Effect left unrun stays the Effect
+ language service's, in `make typecheck`.
++`no-restricted-syntax` holds forms the rules ban, an entry a form, and `no-restricted-properties`
++functions that another module's replace, each message naming what to write. They read the text and
++resolve no name, so a form reached another way passes: among others, overloads intersected by their
++aliases, a `JSON.stringify` put in a constant before the log call, a case skipped by an option,
++`{ skip: true }`. An `overrides` entry replaces a rule's whole list for its files, the ban on
++relative paths with it, so each exception is a comment above its line,
++`// eslint-disable-next-line <rule> -- <why>`.
+ `.misc/lint/` keeps markdownlint's and ShellCheck's configs and the rule filter, for what serves
+ the repo and not the template's code. `make doc-lint` hands `markdownlint-cli2` its config with
+ `--config`, so an editor's markdownlint, which looks for a config by name, does not apply the
+diff --git a/kernel/llm/__tests__/llm.client.test.ts b/kernel/llm/__tests__/llm.client.test.ts
+index e7c3567c..fb4a8a41 100644
+--- a/kernel/llm/__tests__/llm.client.test.ts
++++ b/kernel/llm/__tests__/llm.client.test.ts
+@@ -1,3 +1,4 @@
++// eslint-disable-next-line no-restricted-imports -- it asks the client LlmClient builds
+ import { AnthropicClient, type Generated } from '@effect/ai-anthropic'
+ import { assert, describe, it } from '@effect/vitest'
+ import { Array as Arr, Effect, Fiber, Layer, Redacted, Ref } from 'effect'
+diff --git a/kernel/llm/llm.client.ts b/kernel/llm/llm.client.ts
+index 2da7ef12..2acd2229 100644
+--- a/kernel/llm/llm.client.ts
++++ b/kernel/llm/llm.client.ts
+@@ -1,3 +1,4 @@
++// eslint-disable-next-line no-restricted-imports -- the client's one home
+ import { AnthropicClient } from '@effect/ai-anthropic'
+ import {
+   Cause,

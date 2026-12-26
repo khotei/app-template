@@ -1,0 +1,57 @@
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index 0cb05397..93b0e8bf 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -612,9 +612,15 @@ version.
+   a sum, a range check) fails `tsc -b` (TS377230), and the message names the call to write
+   instead. Its default is `off`.
+ - **The base `diagnosticSeverity` map refuses code that steps around Effect inside Effect code,**
+-  tests included: a global timer, `console` or `Math.random()`, a `try`/`catch`, an
+-  `Effect.run*`, a sync decode or a `Promise.all` inside an Effect, a channel narrowed by a cast,
+-  among others, each an `effect(<name>)` error of `tsc -b`; the same calls in plain code pass.
++  tests included: a `try`/`catch`, an `Effect.run*`, a sync decode, a `Promise.all` or a
++  `new AbortController()` inside an Effect, a channel narrowed by a cast, among others, each an
++  `effect(<name>)` error of `tsc -b`; the same calls in plain code pass. Refused in plain code too:
++  `setTimeout`, `setInterval`, `console`, `Math.random()`, `new Promise(…)`, a class that extends
++  `Error` itself, and an error class with a field called `name`, which its logs print in place of
++  the error's own. The message on `new Promise(…)` names `Effect.async`, which this version calls
++  `Effect.callback`. Review holds what passes, among others: a `new AbortController()` in an
++  `Effect.callback` or an `Effect.sync`, `setImmediate`, `queueMicrotask`, `Bun.sleep`,
++  `Promise.withResolvers()` and a class that extends `TypeError`.
+   `strictBooleanExpressions` holds in all code, Effect or not, in every workspace: a condition
+   (an `if`, a `while`, a `!`, a ternary's test, each side of `&&` inside one) takes a boolean, so
+   `s ? 1 : 0` over a string fails (TS377029) and is written as a comparison, as the tree writes
+diff --git a/tsconfig.base.json b/tsconfig.base.json
+index cd6fd063..b5c8a843 100644
+--- a/tsconfig.base.json
++++ b/tsconfig.base.json
+@@ -36,9 +36,10 @@
+     // with its reason. preferEffectNumber fails tsc on numeric code effect/Number names (clamp,
+     // round, sums). missingConcurrencyOption, unnecessaryEffectGen and lazyEffect hold one form
+     // each, tests included (docs/knowledge/tooling.md › TypeScript). From allOfMapToForEach to
+-    // onExitFailureToOnError each holds a form the Effect rules ask for. The last override holds
+-    // the ban on ambient time, ids, fetch and the environment of application/CLAUDE.md and, for the
+-    // API contract, apps/CLAUDE.md.
++    // onExitFailureToOnError each holds a form the Effect rules ask for. globalTimers,
++    // globalConsole and globalRandom repeat in plain code what their InEffect twins hold. The last
++    // override holds the ban on ambient time, ids, fetch and the environment of
++    // application/CLAUDE.md and, for the API contract, apps/CLAUDE.md.
+     "plugins": [
+       {
+         "name": "@effect/language-service",
+@@ -77,7 +78,14 @@
+           "effectDoNotation": "error",
+           "unnecessaryFailYieldableError": "error",
+           "catchRefailToTapError": "error",
+-          "onExitFailureToOnError": "error"
++          "onExitFailureToOnError": "error",
++          "abortControllerInEffect": "error",
++          "newPromise": "error",
++          "extendsNativeError": "error",
++          "globalTimers": "error",
++          "globalConsole": "error",
++          "globalRandom": "error",
++          "errorPayloadShadowsName": "error"
+         },
+         "includeSuggestionsInTsc": false,
+         "overrides": [
