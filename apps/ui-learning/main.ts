@@ -21,6 +21,8 @@ import { AutosavedDraft } from '#ui-learning/l15-subscription/autosaved-draft'
 import { Inbox, MessageFeedLayer } from '#ui-learning/l16-atoms/inbox'
 import { ChatApp, type chatAppFolder, ChatRouterLayer } from '#ui-learning/l17-routes/chat-app'
 import { ChatRoute } from '#ui-learning/l17-routes/chat-route'
+import { MessageHistory } from '#ui-learning/l18-speed/message-history'
+import { RenderLogLayer } from '#ui-learning/l18-speed/render-log.layer'
 import { ChatDesk } from '#ui-learning/l20-slice/chat-desk'
 import { LessonTable } from '#ui-learning/lesson-table.util'
 
@@ -57,6 +59,7 @@ const lessons = {
   'l17-routes': BrowserHost.mount(ChatApp, Router.props(ChatRoute), root).pipe(
     Layer.provide(ChatRouterLayer),
   ),
+  'l18-speed': BrowserHost.mount(MessageHistory, {}, root).pipe(Layer.provide(RenderLogLayer)),
   'l20-slice': BrowserHost.mount(ChatDesk, {}, root).pipe(Layer.provide(PageHttpClientLayer)),
 } satisfies Readonly<Record<string, unknown>> & Readonly<Record<typeof chatAppFolder, unknown>>
 
