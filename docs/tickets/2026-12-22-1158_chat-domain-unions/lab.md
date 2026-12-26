@@ -380,7 +380,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: 2026-12-26, the owner present (parts 397 to 503). The lab's branch
+Resume: 2026-12-26, the owner present (parts 397 to 505). The lab's branch
 `refactor/chat-domain-unions` holds every step merged so far, L23 the last (#196); draft
 PR #173 into `main`, not to be merged until he says so. The lab's notes are written in
 `.claude/worktrees/chat-domain-unions-L23-zones` (`chore/chat-domain-unions-L23`), which
@@ -394,18 +394,18 @@ runs `make check`. Where it stands, each tree under `.claude/worktrees/`:
    **L28** (#200), **L26** (#201), **L25** (#202). Their closes are open. What they
    leave the owner: two clauses of rule text from L28's review, two limits of the
    apps from `L23.9`'s review, and the replays.
-2. **L29**, the gates made simple, is being built by an `implementer` (`opus high`) in
-   `chat-domain-unions-L29-gates-simple` (`chore/chat-domain-unions-L29`), from its
-   Shape and the answers (Knowledge, parts 490 to 497 and 503): no ShellCheck, CI a
-   matrix of the six names, `migration-check` one line, `make fmt` two commands, of
-   `.claude/CLAUDE.md` one line. The clause of `comment-says-why` on a lint fix that
-   sorts a type's members is not edited: the plain fix still sorts, so whether it
-   goes or is reworded is put to him again. Then its review, PR and merge.
+2. **L29**, the gates made simple, is built (`L29.2` to `L29.8`), merged forward
+   (`L29.9`), reviewed (`L29.10 (REVIEW)`) and open as PR #204 from
+   `chat-domain-unions-L29-gates-simple` (`chore/chat-domain-unions-L29`); it merges
+   when its checks pass. The clause of `comment-says-why` on a lint fix that sorts a
+   type's members is not edited: put to him again, reworded for `--fix`.
 3. **The emulator** was killed for memory at 10:49 on 2026-12-26 with 33 database
    containers standing; a tree's e2e then fails with `InvalidVpcID.NotFound` until
    `make reset` there (done in the seven trees named here). `make check` runs one tree
    at a time. The old containers are the owner's to remove (asked).
-4. **L20**, the instructions' open choices, is not opened.
+4. **L20**, the instructions' open choices, is not opened; its six choices were
+   checked against the code and the rules (part 505; L19's section, under "The
+   second step") and put to him: one edit proposed, five closes.
 At the close: the merge of #173 into `main` on his word (its description refreshed
 first), the replays (`toolkit-replays-on-the-owners-word`: L14, L15, L16, L19, `L22.2`,
 L24's clause, `L27.6`, L23's and `L23.9`'s `CLAUDE.md` lines, `L28.5`'s rule lines,
@@ -8740,6 +8740,28 @@ Six choices, 5 gaps whole and the halves of 2; three go as questions, three as `
 5. Fields present or absent together are one optional struct, as `ChatContext` (research-design-05). Pick: write it.
 6. A stored model's value always comes from its class's constructor (judge-7's requirement). Pick: write it in `data/models.md`, which is at 120 lines.
 
+- [N:ai] Checked on 2026-12-26, on the owner's "Maybe something already solved." (part
+  505), by two readers each tried by a second (`opus high` and `opus medium`, 709,469
+  tokens; whole in `research/l20/open-choices-check.md`), at `fb90940794`. None of the
+  six is settled whole. (1) partly: `error-carries-what-its-readers-read` asks for a
+  text and no exception covers this error, the class has none, the roadmap says it
+  stays empty; no word of the owner names it. (2) open: the code reads a written row
+  back both ways, by module; the tests' own readers decode through the same codec
+  family, so only a raw row compared with literals is independent. (3) open, with no
+  case in the code: no edit of one field is guarded today. (4) open: nine shared
+  recorders are plain functions over `Ref.makeUnsafe`, `recordSpawner` alone an
+  effect (30 calls in 6 files of `scripts`); under part 491 the change of a tool's
+  test support takes the smaller side, so only the rule's line is a question. (5)
+  partly: `ChatContext` is the one such struct, no rule states the grouping. (6)
+  partly: every place found builds a stored model by `new`, `repositories.md` shows
+  that form in an example since L19, and `schemaClassMissingBrand` (L24) holds read
+  models; no line requires it of a stored model, and `data/models.md` is at 120
+  lines.
+- [Q:ai] Put to the owner with the picks: the text for `IdentityUnknownError` (1); the
+  other five closed with no edit, each for its reason (2: both ways stay; 3: no case
+  yet; 4: part 491; 5: one use in the code, as L19 dropped its like; 6: the example
+  and the write's own check carry it).
+
 #### The 80 standing gaps by end
 
 | End | Gaps | Count |
@@ -12266,6 +12288,21 @@ diff applied: `make lint`, `bun fmt --check`, `make typecheck`, `make doc-lint`,
   from before the emulator's restart (remove them?); the clause above; the two
   clauses of L28's review; one number in the limit's sentence of
   `.claude/CLAUDE.md`.
+- [N:ai] The build's review is back (Intent and Rules `opus medium`, Hunt `opus high`,
+  a second reader `opus medium`; 414,618 tokens; whole in
+  `research/l29/build-review.md`): six findings, all confirmed or corrected, none
+  refuted. Fixed in `L29.10 (REVIEW)`, the main session's: `database.md` said the run
+  without `--output json` shows the missing SQL, false for a renamed column (it
+  answers with `--hints`, which the same document forbids); the help of `docs` did
+  not say its links leave `.github/` out. Stated in the PR's description as costs
+  no message named: `api-client-check` exits 0 over a client file a failed
+  `make api-snapshot` emptied (`make typecheck` and `make lint` refuse that tree); a
+  folder git ignores only by `.git/info/exclude` is linted; an earlier second
+  "holds at most N lines" sentence in `.claude/CLAUDE.md` would set the limit. The
+  sixth is the clause of `comment-says-why`, the owner's.
+- [N:ai] `L29.10` pushed (the pre-push hook: 503 unit cases, 144 e2e) and PR #204
+  opened as a draft into the lab's branch; its checks are the first run of the new
+  matrix on GitHub.
 
 ### Shape
 
