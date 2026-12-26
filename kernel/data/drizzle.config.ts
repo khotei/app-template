@@ -1,3 +1,4 @@
+// eslint-disable-next-line import/no-extraneous-dependencies -- the root's, run by make migration
 import { defineConfig } from 'drizzle-kit'
 
 /**

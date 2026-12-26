@@ -240,7 +240,7 @@ describe('SchemaRowCodec.makeUpdate', () => {
     Effect.gen(function* () {
       class Counter extends Model.Class<Counter>('Counter')({
         id: Model.UuidV7Insert(OrderId),
-        step: Schema.Number.pipe(
+        step: Schema.Finite.pipe(
           Schema.withConstructorDefault(Effect.succeed(7)),
           Model.FieldOnly(['update']),
         ),
@@ -258,9 +258,9 @@ describe('SchemaRowCodec.makeUpdate', () => {
       class Task extends Model.Class<Task>('Task')({
         id: Model.UuidV7Insert(OrderId),
         priority: Model.Field({
-          insert: Schema.Number,
-          select: Schema.Number,
-          update: Schema.Number.pipe(Schema.withConstructorDefault(Effect.succeed(0))),
+          insert: Schema.Finite,
+          select: Schema.Finite,
+          update: Schema.Finite.pipe(Schema.withConstructorDefault(Effect.succeed(0))),
         }),
         updatedAt: Model.DateTimeUpdateFromDate,
       }) {}
