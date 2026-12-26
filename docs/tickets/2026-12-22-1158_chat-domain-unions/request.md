@@ -4900,3 +4900,12 @@ v7.0.1 in the two Claude workflows. Two lines, the first the second typed in the
 > щл
 >
 > ok
+
+## Part 486 — the owner: explain the closed stdin and the advice of `migration-check` (verbatim)
+
+Sent on 2026-12-26 at about 10:16 (the machine's clock), on the session's report of the simpler
+gates (L29's Shape and its eight decisions), quoting one line of its list of what stays though it
+looks like a workaround. He answers none of the eight decisions in it:
+
+> - Закрытый stdin и подсказка в migration-check: иначе на переименованной колонке drizzle-kit советует --hints, что у нас запрещено.
+> Explain.
