@@ -10,6 +10,7 @@ import { ReplyCard } from '#ui-learning/l06-headless/reply-card'
 import { ChatDetails } from '#ui-learning/l07-compound/chat-details'
 import { ChatActions } from '#ui-learning/l08-context/chat-actions'
 import { ChatSwitcher } from '#ui-learning/l10-big-component/chat-switcher'
+import { TokenChart } from '#ui-learning/l11-mounts/token-chart'
 import { ChatFinder } from '#ui-learning/l12-query/chat-finder'
 import { AutosavedDraft } from '#ui-learning/l15-subscription/autosaved-draft'
 import { LessonTable } from '#ui-learning/lesson-table.util'
@@ -36,6 +37,7 @@ const lessons = {
   'l07-compound': BrowserHost.mount(ChatDetails, {}, root),
   'l08-context': BrowserHost.mount(ChatActions, {}, root),
   'l10-big-component': BrowserHost.mount(ChatSwitcher, {}, root),
+  'l11-mounts': BrowserHost.mount(TokenChart, {}, root),
   'l12-query': BrowserHost.mount(ChatFinder, {}, root),
   'l15-subscription': BrowserHost.mount(AutosavedDraft, {}, root),
 }
