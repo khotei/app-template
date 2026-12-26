@@ -372,7 +372,7 @@ L7, L12 and L13 are in each size, the other seven in medium and full.
 | L6 | Behaviour without markup · visible: the same test command on `l06-headless`, and `/l06-headless`: a pick from the menu, focus back | minimal | learn | built, waits for the owner |
 | L7 | Several parts, one unit · visible: the same test command on `l07-compound`, and `/l07-compound`: the second section closes the first | minimal | learn | built, waits for the owner |
 | L8 | A part that adapts to its place · visible: the same on `l08-context`: one button, full alone and short in a toolbar | minimal | learn | built, waits for the owner |
-| L9 | The kit, styled once · visible: the same on `l09-kit`: a delete confirmed; the styles on the workbench | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
+| L9 | The kit, styled once · visible: the same on `l09-kit`: a delete confirmed; the styles on the workbench | minimal | learn | built, waits for the owner |
 | L10 | A big component, split · visible: the same on `l10-big-component`: a draft that survives a tab switch | minimal | learn | built, waits for the owner |
 | L11 | Elements it does not draw · visible: the same on `l11-mounts`: "Width …" follows a resize; the cleanup runs | minimal | learn | built, waits for the owner |
 | L12 | Server data · visible: the same on `l12-query`: polling stops when the Run ends | minimal | learn | built, waits for the owner |
@@ -3267,6 +3267,9 @@ Questions: none of its own.
   this file's rows; the word a React developer searches for is then only in the comments. (b)
   Keep it: a search for "context" finds two concepts. The build takes b: the name is Fit's, and
   the comments say "React's context".
+- `[D]` 2026-12-26, the folder keeps its name. The session asked: "Урок 8, имя папки
+  l08-context. … Рекомендую оставить: React-разработчик ищет именно это слово, а комментарии
+  говорят «React's context». Оставляю?" The owner pasted the question and answered "ok".
 - `[N:ai]` The budget: 516 lines against 560.
 - `[N:ai]` Seen by the session: `make check` in the lab's tree at `L8.4`, exit 0, 633 unit tests
   in 96 files and 127 e2e; `bun --bun vitest run --project unit apps/ui-learning/l08-context`, 16
@@ -3574,8 +3577,42 @@ Assumed, decided:
 Questions: none of its own.
 
 ### Notes
+- `[N:ai]` Built as `L9.2` (an `implementer`, `opus medium`) from the `shaper`'s draft, byte for
+  byte, and corrected as `L9.3` on its Intent, Rules and Hunt passes: 7 findings fixed, none
+  declined, none left to the owner. One run of the workflow `effect-ui-build-lesson`: 5 agents,
+  833,950 tokens; the machine slept for about an hour of its 6,039 seconds. Where the lesson now
+  differs from the Shape above:
+  - `Decisions:` 5's "The keyboard is safe" is false: Enter twice on either answer asks again,
+    in any window (seen by the fix pass in headless Chrome, the presses 0, 150 and 300 ms apart:
+    Cancel leaves 12 messages, the red answer 0, the dialog open again both times). A new ⚠️ says
+    so. Enter twice on the trigger deletes nothing.
+  - The window in which a double click also deletes is under about 540 px wide and 290 to 430 px
+    high, not 330 by 334 px alone: the two red buttons overlap at every width tried from 310 to
+    535 px.
+  - "says what the answer costs" reads the text the dialog's `aria-describedby` points at; the
+    Example's "by the `id` the kit gives the described text alone" is false, as the title gets an
+    id too. The test stayed green before with the question and the warning swapped.
+  - "the red button" named two buttons: STEP 4 says "The red answer is this app's own button", and
+    STEP 5 that the button that opens the dialog goes too.
+  - "The kit's leaves the kit's own toast usable", where the Shape says a toast.
+- `[N:ai]` The budget: 589 lines against 645.
+- `[N:ai]` Seen by the session: `make check` in the lab's tree at `L9.4`, exit 0, 706 unit tests
+  in 106 files and 127 e2e; `bun --bun vitest run --project unit apps/ui-learning/l09-kit`, 14
+  passed in 2 files. The page was seen by the agents in headless Chrome, not by the session;
+  Safari, Firefox, a touch screen and a screen reader were not run.
 
 ### Output
+
+Proposed, for the owner's word:
+
+- `apps/ui-learning/l09-kit/`: `app-kit.ts`, the kit's `Switch` and `AlertDialog` drawn and styled
+  once for the app, and `chat-settings.ts`, a feature that calls them, read as STEP 1 to 5, two
+  CSS files, 14 tests and the workbench cases.
+- The answer: the kit is headless; an app wraps each component once, in a group of statics that
+  holds the markup and the classes, and a feature calls the wrapper and never repeats the markup;
+  the styles read the kit's `data-` attributes.
+- Run it: `bun --bun vitest run --project unit apps/ui-learning/l09-kit` (14 passed), and
+  `make ui-learning-dev`, then `/l09-kit` and `/__workbench/`.
 
 ## L10 — A big component, split
 
@@ -4004,6 +4041,9 @@ Questions: none of its own.
   the ⚠️: the user scrolls down himself. (b) Bring it into sight by `HtmlCommand.scrollIntoView`
   (in the installed 4.2.1; this use was not tried): a ref, a Command and a test more in a lesson
   about splitting. The build takes a.
+- `[D]` 2026-12-26, the ⚠️ stays and no scroll is added. The session asked: "Урок 10, прокрутка.
+  … Рекомендую оставить предупреждение в комментарии и не добавлять прокрутку отдельным Command.
+  Оставляю?" The owner pasted the question and answered "ok".
 - `[N:ai]` For the lab's PR: three lines of `L10.2`'s body are 73 characters wide and the second
   half of its second `Decision:` is false (`L10.3`'s body corrects it); the PR's description
   carries neither. `L10.2` adds 698 lines, comments counted, past the size the lab skill gives a
@@ -4336,6 +4376,10 @@ Questions: none of its own.
   lines; the React facts are from memory, as no `react` is installed here. (b) Leave it: he may
   ask why the newer API is not compared. The build takes b until his word, as a adds to what the
   lesson teaches.
+- `[D]` 2026-12-26, the two newer React APIs are added. The session asked: "Урок 11, React 19. …
+  Рекомендую добавить строку про ref callback с cleanup и useEffectEvent, это 2–3 строки. Факты
+  о React там будут по памяти: пакета react в проекте нет. Добавляю?" The owner pasted the
+  question and answered "ok". It is written as `L11.6`, the React facts read on react.dev first.
 - `[N:ai]` The budget: 567 lines against 600.
 - `[N:ai]` Seen by the session: `make check` in the lab's tree at `L11.4`, exit 0, 670 unit tests
   in 101 files and 127 e2e; `bun --bun vitest run --project unit apps/ui-learning/l11-mounts`, 12
@@ -6199,3 +6243,6 @@ Proposed, for the owner's word:
 - In a window narrower than 367 px the first two lessons scroll sideways: their input lacks the
   `min-width: 0` that L13's got (seen by L13's Hunt pass at 360 px) —
   `apps/ui-learning/l01-loop/ask-box.css:11`, `apps/ui-learning/l02-command/ask-panel.css:11` — open
+- In a window under about 540 px wide and 290 to 430 px high a double click on "Delete messages"
+  also confirms, and Enter twice on either answer of the dialog asks again in any window; the
+  lesson names both in a ⚠️ — `apps/ui-learning/l09-kit/app-kit.ts` — open
