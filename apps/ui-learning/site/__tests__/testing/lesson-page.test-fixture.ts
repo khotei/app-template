@@ -17,6 +17,7 @@ const chatRow = {
 
 const files: Arr.NonEmptyReadonlyArray<LessonFile> = [
   { path: '__tests__/chat-row.test.ts', text: "describe('ChatRow', () => {})" },
+  { path: 'chat-list.css', text: '.chat-list {}' },
   { path: 'chat-list.ts', text: '// STEP 4' },
   chatRow,
 ]

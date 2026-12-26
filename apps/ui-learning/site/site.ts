@@ -10,6 +10,8 @@ import { StartPage } from '#ui-learning/site/start-page'
 
 export const SiteMessage = UiSchema.TaggedEnum({ ChangedRoute: { route: SiteRoute } })
 
+const name = 'Learning effect/ui'
+
 const findLesson = (route: SiteRoute) =>
   SiteRoute.match(route, {
     Lesson: ({ params }) => Course.find(params.folder),
@@ -28,7 +30,13 @@ const Step = <M>(h: Html.H<M>, to: Option.Option<Lesson>, rel: 'next' | 'prev') 
   })
 
 const Lost = <M>(h: Html.H<M>) =>
-  h.p.class('site__lost').children('No lesson has this address. Pick one from Lessons above.')
+  h.div
+    .class('site__lost')
+    .children(
+      h.h1.children('No lesson has this address'),
+      h.p.children('Pick one from Lessons above.'),
+      h.a.attr('href', SiteRoute.Start.href()).children('Every question of the course'),
+    )
 
 export const Site = Html.component({
   message: SiteMessage,
@@ -39,8 +47,8 @@ export const Site = Html.component({
   head: ({ model }) => [
     Head.title(
       Option.match(findLesson(model), {
-        onNone: () => 'Learning effect/ui',
-        onSome: ({ title }) => `${title} | Learning effect/ui`,
+        onNone: () => name,
+        onSome: ({ title }) => `${title} | ${name}`,
       }),
     ),
   ],
@@ -59,10 +67,14 @@ export const Site = Html.component({
           onNone: () => null,
           onSome: (current) => {
             const { next, previous } = Course.getNeighbours(current)
-            return h.nav
-              .class('site__steps')
-              .attr('aria-label', 'Neighbouring lessons')
-              .children(Step(h, previous, 'prev'), Step(h, next, 'next'))
+            return (
+              h.nav
+                .class('site__steps')
+                // By its lesson, so that its links rest again after each step: `site.css` says why.
+                .key(current.folder)
+                .attr('aria-label', 'Neighbouring lessons')
+                .children(Step(h, previous, 'prev'), Step(h, next, 'next'))
+            )
           },
         }),
       ),

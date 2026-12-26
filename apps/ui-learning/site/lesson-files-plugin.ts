@@ -4,6 +4,7 @@ import { BunFileSystem } from '@effect/platform-bun'
 import { Array as Arr, Effect, FileSystem, Option, Order, String as Str } from 'effect'
 
 import { lessonFilesPath, lessonFolder, savedEvent } from '#ui-learning/site/lesson-address'
+import type { LessonFile } from '#ui-learning/site/lesson-files'
 
 const readFiles = Effect.fnUntraced(function* ({
   folder,
@@ -18,7 +19,7 @@ const readFiles = Effect.fnUntraced(function* ({
     ),
     (path) =>
       fs.readFileString(`${root}/${folder}/${path}`).pipe(
-        Effect.map((text) => Option.some({ path, text })),
+        Effect.map((text) => Option.some<LessonFile>({ path, text })),
         // An editor that saves by a rename takes the file away for a moment after it was listed.
         Effect.catchReason('PlatformError', 'NotFound', () => Effect.succeedNone),
       ),
@@ -40,9 +41,12 @@ export const lessonFilesPlugin = (): Plugin => ({
       if (Option.isNone(folder)) return next()
       readFiles({ folder: folder.value, root: config.root })
         .pipe(Effect.provide(BunFileSystem.layer), Effect.runPromise)
-        .then((files) => {
-          response.end(JSON.stringify(files))
-        }, next)
+        .then(
+          (files) => {
+            response.end(JSON.stringify(files))
+          },
+          (error) => next(error),
+        )
     })
     watcher.on('all', () => ws.send(savedEvent))
   },

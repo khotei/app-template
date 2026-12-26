@@ -17,7 +17,10 @@ export class LessonFilesError extends Schema.TaggedError<LessonFilesError>()('Le
   }
 }
 
-/** An element for each save, told by Vite. Never one outside its dev server, as in a test. */
+/**
+ * An element for each save, told by Vite. Never one outside its dev server, as in a test, so only
+ * the page shows that a save is heard.
+ */
 export const Saves = Context.Reference<Stream.Stream<void>>(
   '@app-template/apps/ui-learning/site/Saves',
   {
@@ -54,12 +57,21 @@ export class GetLessonFiles extends Query.StreamService<GetLessonFiles>()(
     Effect.gen(function* () {
       const client = HttpClient.filterStatusOk(yield* HttpClient.HttpClient)
       const saves = yield* Saves
+      const scope = yield* Effect.scope
       return ({ folder }) =>
-        Stream.concat(Stream.succeed(undefined), saves).pipe(
+        // Both at once: a save is heard while the first answer is on its way.
+        Stream.merge(Stream.succeed(undefined), saves).pipe(
           Stream.mapEffect(() =>
             client.get(`${lessonFilesPath}/${folder}`).pipe(
               Effect.flatMap(HttpClientResponse.schemaBodyJson(Schema.NonEmptyArray(LessonFile))),
               Effect.mapError((cause) => new LessonFilesError({ cause, folder })),
+            ),
+          ),
+          // A failure closes the stream, so the next save opens it again.
+          Stream.tapError(() =>
+            Stream.runHead(saves).pipe(
+              Effect.andThen(GetLessonFiles.invalidate({ folder })),
+              Effect.forkIn(scope),
             ),
           ),
         )

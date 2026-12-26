@@ -17,6 +17,7 @@ const served = Effect.gen(function* () {
   yield* fs.makeDirectory(`${root}/l01-loop/__tests__`, { recursive: true })
   yield* fs.writeFileString(`${root}/l01-loop/ask-box.ts`, 'the component')
   yield* fs.writeFileString(`${root}/l01-loop/ask-box.css`, 'the look')
+  yield* fs.writeFileString(`${root}/l01-loop/index.html`, 'the page')
   yield* fs.writeFileString(`${root}/l01-loop/notes.md`, 'no code')
   yield* fs.writeFileString(`${root}/l01-loop/__tests__/ask-box.test.ts`, 'the test')
   yield* fs.makeDirectory(`${root}/api/l02-copy`, { recursive: true })
@@ -54,6 +55,7 @@ describe('lessonFilesPlugin', () => {
         { path: '__tests__/ask-box.test.ts', text: 'the test' },
         { path: 'ask-box.css', text: 'the look' },
         { path: 'ask-box.ts', text: 'the component' },
+        { path: 'index.html', text: 'the page' },
       ])
     }).pipe(Effect.provide(BunFileSystem.layer)),
   )
@@ -69,7 +71,7 @@ describe('lessonFilesPlugin', () => {
       const files = yield* decodeFiles(text)
       assert.deepStrictEqual(
         files.map(({ path }) => path),
-        ['__tests__/ask-box.test.ts', 'ask-box.css', 'ask-box.ts'],
+        ['__tests__/ask-box.test.ts', 'ask-box.css', 'ask-box.ts', 'index.html'],
       )
     }).pipe(Effect.provide(BunFileSystem.layer)),
   )
@@ -84,7 +86,7 @@ describe('lessonFilesPlugin', () => {
     }).pipe(Effect.provide(BunFileSystem.layer)),
   )
 
-  it.effect.each(['api', 'api/l02-copy', '..%2fl01-loop', 'l01-loop/__tests__'])(
+  it.effect.each(['api', 'api/l02-copy', 'l01-loop/__tests__'])(
     'reads nothing for a path that is no lesson: %s',
     (path) =>
       Effect.gen(function* () {

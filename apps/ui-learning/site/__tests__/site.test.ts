@@ -11,6 +11,8 @@ import { SiteRoute } from '#ui-learning/site/site-route'
 
 const heading = (name: string) => HtmlLocator.role('heading', { level: 1, name })
 const link = (name: string) => HtmlLocator.role('link', { name })
+const menu = HtmlLocator.role('menu')
+const picked = HtmlLocator.role('menuitem', { name: /Behaviour without markup/ })
 const steps = HtmlLocator.role('navigation', { name: 'Neighbouring lessons' })
 const trigger = Locator.className('course-menu__trigger')
 
@@ -60,12 +62,24 @@ describe('Site', () => {
     }).pipe(Effect.provide(layerSiteTest('/'))),
   )
 
+  it.effect('has the name that index.html gives a lesson alone', () =>
+    Effect.gen(function* () {
+      const play = yield* opened
+
+      const page = yield* Effect.promise(() =>
+        Bun.file(`${import.meta.dirname}/../../index.html`).text(),
+      )
+      assert.include(page, `<title>${play.root.head().title}</title>`)
+    }).pipe(Effect.provide(layerSiteTest('/'))),
+  )
+
   it.effect('draws the course as its groups, one count over them all', () =>
     Effect.gen(function* () {
       const play = yield* opened
 
       yield* play.expect(heading('The questions a React developer asks of effect/ui')).toExist()
       yield* play.expect(HtmlLocator.role('heading', { level: 2 })).toHaveCount(4)
+      yield* play.expect(HtmlLocator.role('heading', { level: 2, name: 'Data' })).toExist()
       yield* play
         .expect(Locator.attr('start', '12').pipe(Locator.inside(Locator.tag('section'))))
         .toHaveText(/^Who fetches.*Where do a field’s errors live\?A form/)
@@ -80,7 +94,9 @@ describe('Site', () => {
       yield* play.expect(steps).toHaveText('The loopChildren')
       yield* play.expect(link('effect/ui')).toHaveAttribute('href', '/')
       yield* play.expect(link('The loop')).toHaveAttribute('href', '/lessons/l01-loop')
+      yield* play.expect(link('The loop')).toHaveAttribute('rel', 'prev')
       yield* play.expect(link('Children')).toHaveAttribute('href', '/lessons/l03-children')
+      yield* play.expect(link('Children')).toHaveAttribute('rel', 'next')
       assert.strictEqual(play.root.head().title, 'Work that ends | Learning effect/ui')
     }).pipe(Effect.provide(layerSiteTest('/lessons/l02-command'))),
   )
@@ -94,6 +110,33 @@ describe('Site', () => {
 
       yield* play.expect(heading(loop)).toExist()
       yield* play.expect(trigger).toHaveText('1. The loop')
+    }).pipe(Effect.provide(layerSiteTest('/lessons/l02-command'))),
+  )
+
+  it.effect('opens the lesson that Space picks in the menu', () =>
+    Effect.gen(function* () {
+      const play = yield* opened
+      yield* play.click(trigger)
+
+      yield* play.keydown(picked, ' ')
+      yield* play.fire(picked, 'keyup', { key: ' ' })
+
+      yield* play.expect(heading('What does Radix become?')).toExist()
+      yield* play.expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    }).pipe(Effect.provide(layerSiteTest('/lessons/l02-command'))),
+  )
+
+  it.effect('takes a Space inside a typed title for a letter', () =>
+    Effect.gen(function* () {
+      const play = yield* opened
+      yield* play.click(trigger)
+      yield* play.keydown(menu, 'b')
+
+      yield* play.keydown(picked, ' ')
+      yield* play.fire(picked, 'keyup', { key: ' ' })
+
+      yield* play.expect(heading('Where does the await go?')).toExist()
+      yield* play.expect(trigger).toHaveAttribute('aria-expanded', 'true')
     }).pipe(Effect.provide(layerSiteTest('/lessons/l02-command'))),
   )
 
@@ -128,9 +171,8 @@ describe('Site', () => {
     Effect.gen(function* () {
       const play = yield* opened
 
-      yield* play
-        .expect(Locator.text('No lesson has this address. Pick one from Lessons above.'))
-        .toExist()
+      yield* play.expect(heading('No lesson has this address')).toExist()
+      yield* play.expect(link('Every question of the course')).toHaveAttribute('href', '/')
       yield* play.expect(trigger).toHaveText('Lessons')
     }).pipe(Effect.provide(layerSiteTest(url))),
   )

@@ -1,5 +1,5 @@
 import { Array as Arr, Option, Schema } from 'effect'
-import { UiSchema } from 'effect/ui'
+import { Command, Router, UiSchema } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 import { Menu } from 'effect/ui/kit'
 
@@ -9,6 +9,7 @@ import { SiteRoute } from '#ui-learning/site/site-route'
 export const CourseMenuModel = Schema.Struct({ isOpen: Schema.Boolean })
 
 export const CourseMenuMessage = UiSchema.TaggedEnum({
+  ReleasedSpace: { folder: Schema.String },
   RequestedMenu: { isOpen: Schema.Boolean },
 })
 
@@ -28,7 +29,20 @@ export const CourseMenu = Html.component({
 }).make({
   init: () => ({ isOpen: false }),
 
-  update: { RequestedMenu: ($, { isOpen }) => $.set({ isOpen }) },
+  update: {
+    /*
+     * The kit takes Space for a pick and closes the menu, and the browser follows a link on Enter
+     * and on a click alone. A menu still open had the Space as a letter of a title being typed.
+     */
+    ReleasedSpace: ($, { folder }) =>
+      $.model.isOpen
+        ? $.model
+        : $.run(
+            Router.push(SiteRoute, SiteRoute.Lesson({ params: { folder } })).pipe(Command.asNoop),
+          ),
+
+    RequestedMenu: ($, { isOpen }) => $.set({ isOpen }),
+  },
 
   view: (h, { isOpen }) =>
     Menu(h, {
@@ -49,11 +63,18 @@ export const CourseMenu = Html.component({
           menu
             .linkItem({
               closeOnClick: true,
-              element: h.a.class('course-menu__lesson').attrs({
-                'aria-current': isCurrent(lesson) ? 'page' : undefined,
-                'aria-describedby': questionId,
-                href: SiteRoute.Lesson.href({ params: lesson }),
-              }),
+              element: h.a
+                .class('course-menu__lesson')
+                .attrs({
+                  'aria-current': isCurrent(lesson) ? 'page' : undefined,
+                  'aria-describedby': questionId,
+                  href: SiteRoute.Lesson.href({ params: lesson }),
+                })
+                .on('keyup', ({ key }) =>
+                  key === ' '
+                    ? CourseMenuMessage.ReleasedSpace({ folder: lesson.folder })
+                    : undefined,
+                ),
               value: lesson.folder,
             })
             .children(

@@ -14,14 +14,23 @@ const references = Locator.className('references')
 const link = (name: string) => HtmlLocator.role('link', { name })
 
 describe('LessonPage', () => {
-  it.effect('opens on the main file, with its neighbours next and the tests last', () =>
+  it.effect('opens on the main file, its neighbours next, code before looks, the tests last', () =>
     Effect.gen(function* () {
       const play = yield* HtmlPlay.fromCase(LessonPageCases.live)
 
-      yield* play.expect(files).toHaveText('chat-row.tschat-list.tschat-row.test.ts')
+      yield* play.expect(files).toHaveText('chat-row.tschat-list.tschat-list.csschat-row.test.ts')
       yield* play
         .expect(code)
         .toHaveText("import { Html } from 'effect/ui/html' // `ui/View.ts › Child`")
+    }).pipe(Effect.provide(TestHost.layer())),
+  )
+
+  it.effect('marks the comments and the strings of the code', () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.fromCase(LessonPageCases.live)
+
+      yield* play.expect(Locator.attr('data-kind', 'comment')).toHaveText('// `ui/View.ts › Child`')
+      yield* play.expect(Locator.attr('data-kind', 'string')).toHaveText("'effect/ui/html'")
     }).pipe(Effect.provide(TestHost.layer())),
   )
 
@@ -68,16 +77,18 @@ describe('LessonPage', () => {
     }).pipe(Effect.provide(TestHost.layer())),
   )
 
-  it.effect('runs the lesson at its own address, in a frame named after it', () =>
+  it.effect('runs the lesson at its own address, in a frame, and opens it alone in a new tab', () =>
     Effect.gen(function* () {
       const play = yield* HtmlPlay.fromCase(LessonPageCases.live)
 
       yield* play.expect(frame).toHaveAttribute('src', 'http://lesson.localhost/l03-children')
       yield* play.expect(frame).toHaveAttribute('title', 'Children, live')
-      yield* play
-        .expect(link('Open the lesson alone, with the devtools'))
-        .toHaveAttribute('href', '/l03-children')
-      yield* play.expect(link('Open the workbench')).toHaveAttribute('href', '/__workbench/')
+      const alone = link('Open the lesson alone, with the devtools')
+      yield* play.expect(alone).toHaveAttribute('href', '/l03-children')
+      yield* play.expect(alone).toHaveAttribute('target', '_blank')
+      const workbench = link('Open the workbench')
+      yield* play.expect(workbench).toHaveAttribute('href', '/__workbench/')
+      yield* play.expect(workbench).toHaveAttribute('target', '_blank')
     }).pipe(Effect.provide(TestHost.layer())),
   )
 
@@ -115,6 +126,7 @@ describe('LessonPage', () => {
             'Read on',
             'The guiderepos/effect/ai-docs/src/90_ui/',
             '02_composition/10_children.ts05_state/10_who-owns-the-state.ts',
+            '05_state/20_resetting-a-draft.ts',
             'Example appsrepos/effect/examples/ui/counters',
             'The library, where the lesson cites itrepos/effect/packages/effect/src/ui/View.tsChild',
             'API pageseffect.websiteui/View',
@@ -155,7 +167,7 @@ describe('LessonPage', () => {
     {
       name: 'once they are refused',
       opened: LessonPageCases.unavailable,
-      text: 'The files cannot be read. Run make ui-learning-dev, then reload the page.',
+      text: 'The files cannot be read. Check that make ui-learning-dev runs: the next save shows them again.',
     },
   ])('says where the files are $name', ({ opened, text }) =>
     Effect.gen(function* () {

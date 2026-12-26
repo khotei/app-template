@@ -20,8 +20,6 @@ const references = Arr.flatMap(lessons, ({ examples, folder, guide }) => [
   ...Arr.map(guide, (path) => ({ folder, path: `ai-docs/src/90_ui/${path}` })),
 ])
 
-const getFolder = ({ folder }: Lesson) => folder
-
 describe('course', () => {
   it('holds lessons as their schema wants them', () => {
     assert.deepStrictEqual(Schema.decodeUnknownSync(Schema.Array(Lesson))(lessons), lessons)
@@ -33,7 +31,7 @@ describe('course', () => {
       const code = await Bun.file(`${app}/${file}`).text()
 
       const line = Option.getOrThrow(
-        Arr.findFirst(Str.split(code, '\n'), Str.startsWith(` * ${title}: `)),
+        Arr.findFirst(Str.split(code, '\n'), (row) => Str.startsWith(` * ${title}: `)(row)),
       )
       assert.strictEqual(
         line.replaceAll('`', '').replaceAll("'", '’').toLowerCase(),
@@ -75,8 +73,14 @@ describe('Course.getNeighbours', () => {
   ])('gives the lessons around $folder, past the ends of its group', (row) => {
     const neighbours = Course.getNeighbours(Option.getOrThrow(Course.find(row.folder)))
 
-    assert.deepStrictEqual(Option.map(neighbours.previous, getFolder), row.previous)
-    assert.deepStrictEqual(Option.map(neighbours.next, getFolder), row.next)
+    assert.deepStrictEqual(
+      Option.map(neighbours.previous, (lesson) => lesson.folder),
+      row.previous,
+    )
+    assert.deepStrictEqual(
+      Option.map(neighbours.next, (lesson) => lesson.folder),
+      row.next,
+    )
   })
 
   it('gives no next one to the last', () => {

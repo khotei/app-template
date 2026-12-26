@@ -13,7 +13,7 @@ export const Lesson = Schema.Struct({
   folder: Schema.String.check(Schema.isPattern(lessonFolder)),
   /** Paths in `repos/effect/ai-docs/src/90_ui/`, the one to read next first. */
   guide: Schema.Array(Schema.String),
-  /** The file read first, from the lesson's folder. */
+  /** The file that opens with the lesson's title and question, from the lesson's folder. */
   main: Schema.String,
   /** Starts the lesson's own server. Absent, `main.ts` mounts the lesson and it is live here. */
   ownServer: Schema.optionalKey(Schema.String),
@@ -49,7 +49,7 @@ export const course = [
           'Into a Command, a value that update returns beside the new Model. Its result comes back to update as an effect/ui message, and its mode says what a second run does to the first.',
         examples: ['interrupting-commands'],
         folder: 'l02-command',
-        guide: ['01_basics/40_command-results.ts', '01_basics/20_naming.ts'],
+        guide: ['01_basics/40_command-results.ts', '01_basics/20_naming.ts', '04_data/LLMS.md'],
         main: 'ask-panel.ts',
         question: 'Where does the await go?',
         title: 'Work that ends',
@@ -59,7 +59,11 @@ export const course = [
           'A child is a component with its own Model, mounted by key. Its parent gives it props and hears it through onEmit. A row that throws falls back alone.',
         examples: ['counters'],
         folder: 'l03-children',
-        guide: ['02_composition/10_children.ts', '05_state/10_who-owns-the-state.ts'],
+        guide: [
+          '02_composition/10_children.ts',
+          '05_state/10_who-owns-the-state.ts',
+          '05_state/20_resetting-a-draft.ts',
+        ],
         main: 'chat-row.ts',
         question: 'How do a list and its rows talk, and who owns a value?',
         title: 'Children',

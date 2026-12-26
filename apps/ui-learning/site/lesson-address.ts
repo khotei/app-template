@@ -6,6 +6,9 @@
 /** `l<nn>-<name>`: a lesson's folder, and the first part of its page's path. */
 export const lessonFolder = /^l\d\d-[a-z-]+$/
 
+/** The part of a page's path that names the lesson's folder. The rest is the lesson's own. */
+export const getLessonFolder = (pathname: string) => pathname.split('/')[1] ?? ''
+
 /** Where the dev server answers with a lesson's files, `/<folder>` after it. */
 export const lessonFilesPath = '/__lesson-files'
 

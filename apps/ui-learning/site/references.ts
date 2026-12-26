@@ -45,15 +45,15 @@ const Group = <M>(h: Html.H<M>, { folder, sources, title }: GroupOptions) =>
     : null
 
 // The website has a page for each module, and none for an internal one.
-const getApiPages = (sources: ReadonlyArray<Source>) =>
+const buildApiPages = (sources: ReadonlyArray<Source>) =>
   Arr.filterMap(sources, ({ path }) =>
     Str.includes('/internal/')(path) ? Result.failVoid : Result.succeed(path.replace(/\.ts$/, '')),
   )
 
 /** Where to read on. A path is the file under `repos/effect`, its link the same file on the web. */
 export const References = <M>(h: Html.H<M>, { examples, guide }: Lesson, code: string) => {
-  const sources = CodeText.getSources(code)
-  const apiPages = getApiPages(sources)
+  const sources = CodeText.buildSources(code)
+  const apiPages = buildApiPages(sources)
   return h.section.class('references').children(
     h.h2.children('Read on'),
     h.div.children(

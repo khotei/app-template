@@ -1,5 +1,6 @@
 /*
- * The site around the lessons. Each lesson is in a frame, so no rule here reaches one.
+ * The site around the lessons. A lesson loads this file too, by `styles.css`, in the site's frame
+ * and alone: only the names keep these rules off it, so each starts from a class of the site.
  *
  * The question leads each page, the lesson and its code support it, and the rest stays quiet.
  */
@@ -49,10 +50,22 @@ body:has(.site) {
   white-space: nowrap;
 }
 
+/*
+ * After a step another link stands under the pointer, so for the time of a double click the links
+ * take no second one, which would step again, or back.
+ */
 .site__steps {
+  animation: site-steps-rest 0.5s;
   display: flex;
   gap: 0.25rem;
   margin-inline-start: auto;
+}
+
+@keyframes site-steps-rest {
+  from,
+  to {
+    pointer-events: none;
+  }
 }
 
 .site__steps a {
@@ -200,14 +213,18 @@ body:has(.site) {
 }
 
 .start__title,
-.lesson h1 {
+.lesson h1,
+.site__lost h1 {
   font-size: var(--text-question);
   font-weight: 650;
   letter-spacing: -0.015em;
   line-height: 1.15;
   margin: 0;
-  max-width: 24ch;
   text-wrap: balance;
+}
+
+.start__title {
+  max-width: 24ch;
 }
 
 .start__lead {
@@ -405,7 +422,7 @@ body:has(.site) {
 }
 
 .lesson__code [data-kind='string'] {
-  color: var(--color-accent);
+  color: var(--color-string);
 }
 
 .references h2 {
@@ -476,7 +493,7 @@ body:has(.site) {
   /* As high as the window under the header, so the lesson and its code are read side by side. */
   .lesson__bench:has(iframe) {
     height: calc(100dvh - 6rem);
-    min-height: 34rem;
+    min-height: 37rem;
   }
 
   .lesson__bench:has(iframe) .lesson__code {
@@ -504,6 +521,8 @@ body:has(.site) {
     min-height: 0;
     padding: 0.25rem 0.75rem;
     position: absolute;
+    /* Named as its own anchor too, or it stays behind when the lessons scroll. */
+    position-anchor: --course-menu-pointed;
     width: 18rem;
   }
 

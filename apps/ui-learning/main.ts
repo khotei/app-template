@@ -20,6 +20,8 @@ import { AutosavedDraft } from '#ui-learning/l15-subscription/autosaved-draft'
 import { Inbox, MessageFeedLayer } from '#ui-learning/l16-atoms/inbox'
 import { LessonTable } from '#ui-learning/lesson-table.util'
 import type { PageFolder } from '#ui-learning/site/course'
+import { getLessonFolder } from '#ui-learning/site/lesson-address'
+import { SiteRoute } from '#ui-learning/site/site-route'
 
 const root = document.getElementById('root')
 if (root === null) throw new Error('#root is missing from index.html')
@@ -53,10 +55,14 @@ const lessons = {
   'l16-atoms': BrowserHost.mount(Inbox, {}, root).pipe(Layer.provide(MessageFeedLayer)),
 } satisfies Record<PageFolder, unknown>
 
-const lesson = LessonTable.pick(lessons, location.pathname)
-if (Option.isNone(lesson)) throw new Error(`No lesson at ${location.pathname}`)
-
 // None in the site's frame, where the open panel would cover the whole lesson.
 const DevToolsLayer = window.top === window ? DevTools.layer() : Layer.empty
 
-lesson.value.pipe(Layer.provide(DevToolsLayer), Layer.launch, Effect.runFork)
+Option.match(LessonTable.pick(lessons, location.pathname), {
+  // The site says what an address with no lesson is, and how to run one with a server of its own.
+  onNone: () => {
+    const folder = getLessonFolder(location.pathname)
+    location.replace(SiteRoute.Lesson.href({ params: { folder } }))
+  },
+  onSome: (lesson) => lesson.pipe(Layer.provide(DevToolsLayer), Layer.launch, Effect.runFork),
+})

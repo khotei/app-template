@@ -18,20 +18,24 @@ export const LessonPageMessage = UiSchema.TaggedEnum({ PickedFile: { path: Schem
 
 type H = Html.H<typeof LessonPageMessage.Type>
 
-const getFolder = ({ folder }: Lesson) => `apps/ui-learning/${folder}`
+const buildFolderPath = ({ folder }: Lesson) => `apps/ui-learning/${folder}`
 
-const readingOrder = (main: string) =>
+// The code before its look, as most lessons ask to read them.
+const buildReadingOrder = (main: string) =>
   Order.mapInput(Order.Number, ({ path }: LessonFile) => {
     if (path === main) return 0
-    return Str.startsWith('__tests__/')(path) ? 2 : 1
+    if (Str.startsWith('__tests__/')(path)) return 3
+    return Str.endsWith('.css')(path) ? 2 : 1
   })
 
 const Commands = (h: H, lesson: Lesson) =>
   h.dl.children(
     h.dt.children('Edit'),
-    h.dd.children(h.code.children(`nvim ${getFolder(lesson)}/${lesson.main}`)),
+    h.dd.children(h.code.children(`nvim ${buildFolderPath(lesson)}/${lesson.main}`)),
     h.dt.children('Test'),
-    h.dd.children(h.code.children(`bun --bun vitest run --project unit ${getFolder(lesson)}`)),
+    h.dd.children(
+      h.code.children(`bun --bun vitest run --project unit ${buildFolderPath(lesson)}`),
+    ),
     lesson.ownServer === undefined
       ? null
       : [h.dt.children('Run'), h.dd.children(h.code.children(lesson.ownServer))],
@@ -75,13 +79,13 @@ const Code = (h: H, files: Arr.NonEmptyReadonlyArray<LessonFile>, shown: LessonF
           .children(
             Arr.map(files, ({ path }) =>
               tabs
-                .tab({ element: h.button.key(path), value: path })
+                .tab({ element: h.button, value: path })
                 .children(Str.replace(/^__tests__\/(testing\/)?/, '')(path)),
             ),
           ),
-        // By its file, so that another one starts at its top.
+        // The kit keys it by its value, so another file starts at its top.
         tabs
-          .panel({ element: h.pre.key(shown.path), value: shown.path })
+          .panel({ element: h.pre, value: shown.path })
           ?.children(
             Arr.map(CodeText.split(shown.text), ({ kind, text }) =>
               h.span.attr('data-kind', kind).children(text),
@@ -123,11 +127,11 @@ export const LessonPageNoDeps = Html.component({
             h.p
               .attr('role', 'alert')
               .children(
-                'The files cannot be read. Run make ui-learning-dev, then reload the page.',
+                'The files cannot be read. Check that make ui-learning-dev runs: the next save shows them again.',
               ),
           onInitial: () => h.p.children('Reading the files…'),
           onSuccess: ({ value }) => {
-            const files = Arr.sort(value, readingOrder(lesson.main))
+            const files = Arr.sort(value, buildReadingOrder(lesson.main))
             const shown = Arr.findFirst(files, ({ path }) => Option.contains(picked, path))
             return Code(
               h,
