@@ -4808,3 +4808,13 @@ own is no such end" and lift his decision of 2026-12-15 that folders are held by
 alone; run the work as steps of this lab; keep L21 one step across four parts:
 
 > ok
+
+## Part 480 — the owner: asks for a report of the latest changes (verbatim)
+
+Sent on 2026-12-26 at about 07:58 (the machine's clock), after the report of L24's Shape, which
+asked three questions (a brand on six `Schema.Class` classes, a clause added to
+`flow-reads-in-run-order`, `no-new` in place of `oxc/missing-throw`) beside the nine still open of
+L22 and L23. The machine had slept from about 00:37 to 07:57, and the workflow that draws the
+Shapes of groups 4 and 5 with it:
+
+> report me about latest changes
