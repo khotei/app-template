@@ -1,5 +1,6 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Effect, Exit, Fiber, Layer, Struct } from 'effect'
+import { Spy } from 'effect/testing'
 
 import { ReplyToMessageUseCase } from '@app-template/application/chat'
 import {
@@ -10,7 +11,7 @@ import {
 import { UserMessageCreated } from '@app-template/application/chat/queues'
 import { chatId, holdCall, owner, queuedRun } from '@app-template/application/chat/testing'
 import { LlmError } from '@app-template/kernel/llm/model'
-import { recordLogs } from '@app-template/packages/testing'
+import { ranWith, recordLogs } from '@app-template/packages/testing'
 
 import { ReplyToMessageHandler } from '#queues/chat/reply-to-message.handler'
 
@@ -29,20 +30,14 @@ const layerReplyToMessageUseCaseTest = (
 
 describe('ReplyToMessageHandler.handle', () => {
   it.effect("asks the reply of the event's message, its chat and its user", () => {
-    const asked: Array<unknown> = []
+    const asked = Spy.effect((_where: unknown) => Effect.void)
     return Effect.gen(function* () {
       yield* reply
 
-      assert.deepStrictEqual(asked, [
+      assert.deepStrictEqual(yield* ranWith(asked), [
         { chatId: queuedRun.chatId, id: queuedRun.userMessageId, userId: owner },
       ])
-    }).pipe(
-      Effect.provide(
-        Layer.mock(ReplyToMessageUseCase, {
-          reply: (where) => Effect.sync(() => void asked.push(where)),
-        }),
-      ),
-    )
+    }).pipe(Effect.provide(Layer.mock(ReplyToMessageUseCase, { reply: asked })))
   })
 
   it.effect.each([

@@ -1,6 +1,7 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, DateTime, Effect, Option, Schema } from 'effect'
 import { Cookies, HttpBody, HttpClient } from 'effect/http'
+import { Spy } from 'effect/testing'
 
 import {
   Chat,
@@ -28,7 +29,7 @@ import {
   LlmUsageGlobalBudgetReachedError,
   LlmUsageLimitReachedError,
 } from '@app-template/application/usage/domain'
-import { assertSchemaEquals } from '@app-template/packages/testing'
+import { assertSchemaEquals, ranWith } from '@app-template/packages/testing'
 import { RequestInvalidError } from '@app-template/rest-api'
 import { ApiClient } from '@app-template/rest-api/testing'
 
@@ -128,7 +129,7 @@ describe('chats', () => {
   it.effect(
     "POST /chats/:chatId/messages asks the user's chat, and is 202 with the message and its Run",
     () => {
-      const calls: Array<unknown> = []
+      const askMessage = Spy.effect((_asked: unknown) => Effect.succeed(asked))
       return Effect.gen(function* () {
         const api = yield* ApiClient
 
@@ -140,14 +141,13 @@ describe('chats', () => {
 
         assert.strictEqual(response.status, 202)
         assert.deepInclude(message, { author: 'user', id: asked.id, text: 'Hello' })
-        assert.deepStrictEqual(calls, [{ id: chat.id, text: 'Hello', userId: owner }])
+        assert.deepStrictEqual(yield* ranWith(askMessage), [
+          { id: chat.id, text: 'Hello', userId: owner },
+        ])
       }).pipe(
         Effect.provide(
           asOwner({
-            userChats: {
-              askMessage: (where, text) =>
-                Effect.sync(() => void calls.push({ ...where, text })).pipe(Effect.as(asked)),
-            },
+            userChats: { askMessage: (where, text) => askMessage({ ...where, text }) },
           }),
         ),
       )
@@ -155,7 +155,7 @@ describe('chats', () => {
   )
 
   it.effect('a text of 20,000 emoji, the most the contract takes, is asked whole', () => {
-    const calls: Array<unknown> = []
+    const askMessage = Spy.effect((_text: string) => Effect.succeed(asked))
     const text = '😀'.repeat(20_000)
     return Effect.gen(function* () {
       const http = yield* HttpClient.HttpClient
@@ -163,14 +163,11 @@ describe('chats', () => {
       const response = yield* http.post(askPath, { body: HttpBody.jsonUnsafe({ text }) })
 
       assert.strictEqual(response.status, 202)
-      assert.deepStrictEqual(calls, [text])
+      assert.deepStrictEqual(yield* ranWith(askMessage), [text])
     }).pipe(
       Effect.provide(
         asOwner({
-          userChats: {
-            askMessage: (_, text) =>
-              Effect.sync(() => void calls.push(text)).pipe(Effect.as(asked)),
-          },
+          userChats: { askMessage: (_, text) => askMessage(text) },
         }),
       ),
     )
@@ -179,7 +176,7 @@ describe('chats', () => {
   it.effect(
     "POST /chats/:chatId/runs retries the user's chat, and is 202 with the Run its retry queues",
     () => {
-      const calls: Array<unknown> = []
+      const retryMessage = Spy.effect((_where: unknown) => Effect.succeed(queuedRun))
       return Effect.gen(function* () {
         const api = yield* ApiClient
 
@@ -190,14 +187,11 @@ describe('chats', () => {
 
         assert.strictEqual(response.status, 202)
         assert.deepInclude(retried, { status: 'queued', userMessageId: firstMessage.id })
-        assert.deepStrictEqual(calls, [{ id: chat.id, userId: owner }])
+        assert.deepStrictEqual(yield* ranWith(retryMessage), [{ id: chat.id, userId: owner }])
       }).pipe(
         Effect.provide(
           asOwner({
-            userChats: {
-              retryMessage: (where) =>
-                Effect.sync(() => void calls.push(where)).pipe(Effect.as(queuedRun)),
-            },
+            userChats: { retryMessage },
           }),
         ),
       )
@@ -323,7 +317,9 @@ describe('chats', () => {
   it.effect(
     "GET /chats/:chatId/messages lists the user's chat's messages, a failed Run by its status alone",
     () => {
-      const wheres: Array<unknown> = []
+      const listMessages = Spy.effect((_where: unknown) =>
+        Effect.succeed([new UserMessage({ ...firstMessage, run: failedRun })]),
+      )
       return Effect.gen(function* () {
         const api = yield* ApiClient
         const http = yield* HttpClient.HttpClient
@@ -338,16 +334,11 @@ describe('chats', () => {
         assert.deepInclude(listed, { author: 'user', id: firstMessage.id })
         assert.deepInclude(listed.run, { id: failedRun.id, status: 'failed' })
         assert.notNestedProperty(wire, '[0].run.failure')
-        assert.deepStrictEqual(wheres[0], { id: chat.id, userId: owner })
+        assert.deepStrictEqual((yield* ranWith(listMessages))[0], { id: chat.id, userId: owner })
       }).pipe(
         Effect.provide(
           asOwner({
-            userChats: {
-              listMessages: (where) =>
-                Effect.sync(() => void wheres.push(where)).pipe(
-                  Effect.as([new UserMessage({ ...firstMessage, run: failedRun })]),
-                ),
-            },
+            userChats: { listMessages },
           }),
         ),
       )
@@ -387,7 +378,7 @@ describe('chats', () => {
   )
 
   it.effect("GET /chats lists the user's chats", () => {
-    const wheres: Array<unknown> = []
+    const listChats = Spy.effect((_where: unknown) => Effect.succeed([chat]))
     return Effect.gen(function* () {
       const api = yield* ApiClient
 
@@ -397,21 +388,18 @@ describe('chats', () => {
         Arr.map(listed, ({ id }) => id),
         [chat.id],
       )
-      assert.deepStrictEqual(wheres, [{ userId: owner }])
+      assert.deepStrictEqual(yield* ranWith(listChats), [{ userId: owner }])
     }).pipe(
       Effect.provide(
         asOwner({
-          userChats: {
-            listChats: (where) =>
-              Effect.sync(() => void wheres.push(where)).pipe(Effect.as([chat])),
-          },
+          userChats: { listChats },
         }),
       ),
     )
   })
 
   it.effect("POST /chats creates the user's chat, and is 201 with it", () => {
-    const calls: Array<unknown> = []
+    const createChat = Spy.effect((_fields: unknown) => Effect.succeed(chat))
     return Effect.gen(function* () {
       const api = yield* ApiClient
 
@@ -419,40 +407,39 @@ describe('chats', () => {
 
       assert.strictEqual(response.status, 201)
       assert.strictEqual(created.id, chat.id)
-      assert.deepStrictEqual(calls, [{ userId: owner }])
+      assert.deepStrictEqual(yield* ranWith(createChat), [{ userId: owner }])
     }).pipe(
       Effect.provide(
         asOwner({
-          userChats: {
-            createChat: (fields) =>
-              Effect.sync(() => void calls.push(fields)).pipe(Effect.as(chat)),
-          },
+          userChats: { createChat },
         }),
       ),
     )
   })
 
   it.effect("DELETE /chats/:chatId deletes the user's chat, and is 204", () => {
-    const wheres: Array<unknown> = []
+    const deleteChat = Spy.effect((_where: unknown) => Effect.void)
     return Effect.gen(function* () {
       const http = yield* HttpClient.HttpClient
 
       const response = yield* http.del(`/chats/${chat.id}`)
 
       assert.strictEqual(response.status, 204)
-      assert.deepStrictEqual(wheres, [{ id: chat.id, userId: owner }])
+      assert.deepStrictEqual(yield* ranWith(deleteChat), [{ id: chat.id, userId: owner }])
     }).pipe(
       Effect.provide(
         asOwner({
-          userChats: { deleteChat: (where) => Effect.sync(() => void wheres.push(where)) },
+          userChats: { deleteChat },
         }),
       ),
     )
   })
 
   it.effect("PATCH /chats/:chatId renames the user's chat to the title sent, trimmed", () => {
-    const calls: Array<unknown> = []
     const title = ChatTitle.make('Lisbon weekend')
+    const renameChat = Spy.effect((_renamed: unknown) =>
+      Effect.succeed(new Chat({ ...chat, title: Option.some(title) })),
+    )
     return Effect.gen(function* () {
       const http = yield* HttpClient.HttpClient
 
@@ -461,17 +448,12 @@ describe('chats', () => {
       })
 
       assert.strictEqual(response.status, 200)
-      assert.deepStrictEqual(calls, [{ id: chat.id, title, userId: owner }])
+      assert.deepStrictEqual(yield* ranWith(renameChat), [{ id: chat.id, title, userId: owner }])
       assert.deepInclude(yield* response.json, { title })
     }).pipe(
       Effect.provide(
         asOwner({
-          userChats: {
-            renameChat: (where, title) =>
-              Effect.sync(() => void calls.push({ ...where, title })).pipe(
-                Effect.as(new Chat({ ...chat, title: Option.some(title) })),
-              ),
-          },
+          userChats: { renameChat: (where, title) => renameChat({ ...where, title }) },
         }),
       ),
     )
@@ -479,10 +461,10 @@ describe('chats', () => {
 
   it.effect.each([
     {
-      mocks: (wheres: Array<unknown>): ApiServiceMocks => ({
+      mocks: (wheres: (where: unknown) => Effect.Effect<void>): ApiServiceMocks => ({
         userChats: {
           getChat: (where) =>
-            Effect.sync(() => void wheres.push(where)).pipe(
+            wheres(where).pipe(
               Effect.andThen(Effect.fail(new ChatNotFoundError({ id: where.id }))),
             ),
         },
@@ -493,10 +475,10 @@ describe('chats', () => {
       wire: { _tag: 'ChatNotFoundError', id: chat.id },
     },
     {
-      mocks: (wheres: Array<unknown>): ApiServiceMocks => ({
+      mocks: (wheres: (where: unknown) => Effect.Effect<void>): ApiServiceMocks => ({
         userChats: {
           listMessages: (where) =>
-            Effect.sync(() => void wheres.push(where)).pipe(
+            wheres(where).pipe(
               Effect.andThen(Effect.fail(new ChatNotFoundError({ id: where.id }))),
             ),
         },
@@ -507,10 +489,10 @@ describe('chats', () => {
       wire: { _tag: 'ChatNotFoundError', id: chat.id },
     },
     {
-      mocks: (wheres: Array<unknown>): ApiServiceMocks => ({
+      mocks: (wheres: (where: unknown) => Effect.Effect<void>): ApiServiceMocks => ({
         userChats: {
           getMessage: (where) =>
-            Effect.sync(() => void wheres.push(where)).pipe(
+            wheres(where).pipe(
               Effect.andThen(Effect.fail(new MessageNotFoundError({ id: where.id }))),
             ),
         },
@@ -521,10 +503,10 @@ describe('chats', () => {
       wire: { _tag: 'MessageNotFoundError', id: firstMessage.id },
     },
     {
-      mocks: (wheres: Array<unknown>): ApiServiceMocks => ({
+      mocks: (wheres: (where: unknown) => Effect.Effect<void>): ApiServiceMocks => ({
         userChats: {
           getRun: (where) =>
-            Effect.sync(() => void wheres.push(where)).pipe(
+            wheres(where).pipe(
               Effect.andThen(Effect.fail(new RunNotFoundError({ where: { id: where.id } }))),
             ),
         },
@@ -535,7 +517,7 @@ describe('chats', () => {
       wire: { _tag: 'RunNotFoundError', where: { id: queuedRun.id } },
     },
   ])("$name not found among the user's is 404 $wire._tag", ({ mocks, path, where, wire }) => {
-    const wheres: Array<unknown> = []
+    const wheres = Spy.effect((_where: unknown) => Effect.void)
     return Effect.gen(function* () {
       const http = yield* HttpClient.HttpClient
 
@@ -543,7 +525,7 @@ describe('chats', () => {
 
       assert.strictEqual(response.status, 404)
       assert.deepStrictEqual(yield* response.json, wire)
-      assert.deepStrictEqual(wheres, [where])
+      assert.deepStrictEqual(yield* ranWith(wheres), [where])
     }).pipe(Effect.provide(asOwner(mocks(wheres))))
   })
 

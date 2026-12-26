@@ -1,12 +1,13 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Effect, Layer, Struct } from 'effect'
+import { Spy } from 'effect/testing'
 
 import { TitleChatUseCase } from '@app-template/application/chat'
 import { ChatNotFoundError, MessageNotFoundError } from '@app-template/application/chat/domain'
 import { ChatInitialized } from '@app-template/application/chat/queues'
 import { chatId, firstMessage, owner } from '@app-template/application/chat/testing'
 import { LlmError } from '@app-template/kernel/llm/model'
-import { recordLogs } from '@app-template/packages/testing'
+import { ranWith, recordLogs } from '@app-template/packages/testing'
 
 import { ChatInitializedHandler } from '#queues/chat/chat-initialized.handler'
 
@@ -21,18 +22,14 @@ const layerTitleChatUseCaseTest = (
 
 describe('ChatInitializedHandler.handle', () => {
   it.effect("asks the title of the event's message, its chat and its user", () => {
-    const asked: Array<unknown> = []
+    const asked = Spy.effect((_where: unknown) => Effect.void)
     return Effect.gen(function* () {
       yield* title
 
-      assert.deepStrictEqual(asked, [{ chatId, id: firstMessage.id, userId: owner }])
-    }).pipe(
-      Effect.provide(
-        Layer.mock(TitleChatUseCase, {
-          title: (where) => Effect.sync(() => void asked.push(where)),
-        }),
-      ),
-    )
+      assert.deepStrictEqual(yield* ranWith(asked), [
+        { chatId, id: firstMessage.id, userId: owner },
+      ])
+    }).pipe(Effect.provide(Layer.mock(TitleChatUseCase, { title: asked })))
   })
 
   it.effect.each([
