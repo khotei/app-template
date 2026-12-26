@@ -382,7 +382,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: 2026-12-26, the owner present (parts 397 to 510). The lab's branch
+Resume: 2026-12-26, the owner present (parts 397 to 511). The lab's branch
 `refactor/chat-domain-unions` holds every step merged so far, L23 the last (#196); draft
 PR #173 into `main`, not to be merged until he says so. The lab's notes are written in
 `.claude/worktrees/chat-domain-unions-L23-zones` (`chore/chat-domain-unions-L23`), which
@@ -411,6 +411,12 @@ runs `make check`. Where it stands, each tree under `.claude/worktrees/`:
    (parts 507 and 508), is merged (#208); its close is open. #173's description must
    carry the pull's two `git-subtree-` lines (L30's Notes) when it squashes into
    `main`. Put to him: the two new `Option.match` hints as errors.
+6. **`main`** was taken forward into the lab's branch on 2026-12-26 (`L0.42`, #210:
+   #159 and #162; `make check` exit 0 on the merged tree), so #173 stands on the
+   trunk's latest. On the owner's "now, base is ready?" (part 511) he was told what
+   the lab's close still asks: his answers to the open questions, each open `Later`
+   item's fate, the steps' closes, the last review and the replays as he decides,
+   and #173's description rewritten with the pull's two `git-subtree-` lines.
 After the merge into `main` (part 510): TypeScript 7.1.2 and `Spy` are raised again.
 At the close: the merge of #173 into `main` on his word (its description refreshed
 first), the replays (`toolkit-replays-on-the-owners-word`: L14, L15, L16, L19, `L22.2`,

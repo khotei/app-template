@@ -5106,3 +5106,9 @@ Sent on 2026-12-26 at about 12:48 (the machine's clock), after the session's exp
 TypeScript 7.1.2 and of `Spy`:
 
 > ok, wait untill we merge base
+
+## Part 511 — the owner: is the base ready (verbatim)
+
+Sent on 2026-12-26 at about 12:49 (the machine's clock), right after part 510:
+
+> now, base is ready?
