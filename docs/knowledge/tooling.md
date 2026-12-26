@@ -655,6 +655,10 @@ version.
   a call, `runAll(yield* buildStart(stage))`, is refused (TS377171): the step is named first, then
   the call. Its default is `off`. One inside an object handed over, `store({ id: yield* nextId })`,
   passes. The tests, `apps/e2e` whole among them, read a step inside their assertions.
+- **`schemaNumber` is an error everywhere, tests included:** `Schema.Number` takes `NaN` and
+  `Infinity`, so it is refused (TS377098) and written `Schema.Finite`, or with `isInt` or `isFinite`
+  (`Schema.Number.check(Schema.isInt())`); another check, `isBetween`, is still refused, though it
+  takes neither. Its default is `suggestion`.
 - **`noImplicitReturns` is on:** a function that returns a value on one path and ends on another
   with none is refused (TS7030), a generator's body too. A bare `return` that leaves early passes; a
   step whose value nobody reads is a line of its own before it.

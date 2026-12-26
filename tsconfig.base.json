@@ -66,7 +66,8 @@
           "missingConcurrencyOption": "error",
           "unnecessaryEffectGen": "error",
           "lazyEffect": "error",
-          "yieldInCallArgument": "error"
+          "yieldInCallArgument": "error",
+          "schemaNumber": "error"
         },
         "includeSuggestionsInTsc": false,
         "overrides": [
