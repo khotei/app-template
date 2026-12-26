@@ -5183,3 +5183,17 @@ Sent on 2026-12-26 at about 14:24 (the machine's clock), while the PR of the fou
 waited for its checks:
 
 > now, base is ready? after this merge?
+
+## Part 519 — the owner: the lab's last step, for a clean agent (verbatim)
+
+Sent on 2026-12-26 at about 14:30 (the machine's clock), in answer to the session's three
+decisions before the merge into `main` (one last check of the whole base, a manual run and a
+review of what landed since the whole-base review: "Запускаю?"; the replays put off until after
+`main`: "Откладываю?"; the lab's close after that check: "Делаю после проверки из первого
+пункта?") and its two smaller questions (the 31 old database containers; one phrase in the rule on
+`Spy`):
+
+> yes. build last step in lab so i could run it in clean agent.
+> ultra review, review by our rules audit etc, also reivew rules, review that code align with our
+> goals of ticket, review rules so  agent in future foolow code which we write like DDD patterns
+> and other stuff...

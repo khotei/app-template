@@ -16437,6 +16437,19 @@ Each state, and both of L33's, gave typecheck, lint and Markdown lint exit 0 and
   lab's skill counts a step done only when its open PR's checks passed on the last
   push; rail 6 has the session answer by at most one command or one file read and
   hand the rest to a `researcher`, the boundary he took as recommended.
+- [D] 2026-12-26, part 519, "yes. build last step in lab so i could run it in clean
+  agent. ultra review, review by our rules audit etc, also reivew rules, review that
+  code align with our goals of ticket, review rules so  agent in future foolow code
+  which we write like DDD patterns and other stuff...": the last check of the whole
+  lab is a step of its own, written so that a session with no memory of this one
+  runs it from `lab.md`; it holds the ultra review (his to type), a review by the
+  rules, an audit, a review of the rules themselves, a review of the code against
+  the ticket's goals, and a review of whether the rules make a later agent write
+  the code as it now stands (the domain's forms above all). The replays wait until
+  after `main`; the lab's close follows that step. [N:ai] His "yes" is read as the
+  answer to the three numbered decisions, not to the two smaller questions: the old
+  database containers stay, asked again; the phrase in the rule on `Spy` goes to
+  the step's review of the rules.
 
 ## Later
 
