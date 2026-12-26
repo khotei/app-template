@@ -10,17 +10,16 @@ import {
   assistantMessageAt,
   assistantOverloaded,
   owner,
+  summaryMessage,
   userMessageAt,
 } from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
-
-const summaryLead = 'Earlier messages of this conversation are not shown to you. A summary of them:'
 
 /** A cut that keeps the last message and summarises the two before it, after the old summary. */
 const cut = {
   remain: [userMessageAt(3, 'x'.repeat(100))],
   toSummarise: [
-    { author: 'user', text: `${summaryLead}\n\nA summary.` },
+    summaryMessage('A summary.'),
     userMessageAt(1, 'x'.repeat(300)),
     assistantMessageAt(2, 'x'.repeat(100)),
   ],

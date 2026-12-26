@@ -21,14 +21,6 @@ import { ranWith, recordLogs } from '@app-template/packages/testing'
 import { QueuePoll } from '#aws/queue/queue-poll'
 import type { SqsEvent } from '#aws/queue/sqs-event'
 
-/** A consume that runs `handle` on each record's body, every record acknowledged. */
-const buildConsume =
-  (handle: (body: string) => Effect.Effect<unknown>) =>
-  ({ Records }: SqsEvent) =>
-    Effect.forEach(Records, ({ body }) => handle(body), { concurrency: 1, discard: true }).pipe(
-      Effect.as({ batchItemFailures: [] }),
-    )
-
 const queueUrl = 'http://sqs.test/000000000000/pinged-a1b2'
 const receiveRefused = new Cause.TimeoutError('receive refused')
 const deleteRefused = new Cause.TimeoutError('delete refused')
@@ -114,6 +106,14 @@ const layerSqsTest = (
       ),
   })
 }
+
+/** A consume that runs `handle` on each record's body, every record acknowledged. */
+const buildConsume =
+  (handle: (body: string) => Effect.Effect<unknown>) =>
+  ({ Records }: SqsEvent) =>
+    Effect.forEach(Records, ({ body }) => handle(body), { concurrency: 1, discard: true }).pipe(
+      Effect.as({ batchItemFailures: [] }),
+    )
 
 describe('QueuePoll.poll', () => {
   it.effect('dies naming the queue when it reports no visibility, before any receive', () =>

@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Option, Schema } from 'effect'
+import { Effect, Option } from 'effect'
 import { Spy } from 'effect/testing'
 
 import { EntityOrder, type SelectOptionsOf } from '@app-template/kernel/data'
@@ -81,11 +81,7 @@ describe('ChatContextReader', () => {
 
           const error = yield* contexts.read(where).pipe(Effect.flip)
 
-          assertSchemaEquals(
-            Schema.Array(ChatNotFoundError),
-            [error],
-            [new ChatNotFoundError({ id: chatId })],
-          )
+          assertSchemaEquals(ChatNotFoundError, error, new ChatNotFoundError({ id: chatId }))
           assert.deepStrictEqual(yield* repositories.messageReads, [])
         }).pipe(Effect.provide(layerChatTest(repositories.mocks)))
       },

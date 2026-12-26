@@ -55,7 +55,8 @@ describe('Message', () => {
     },
   ])('refuses $name, naming the column refused', ({ columns, message, path }) =>
     Effect.gen(function* () {
-      const row = yield* rowOf(Message)(message, yield* columns)
+      const overwritten = yield* columns
+      const row = yield* rowOf(Message)(message, overwritten)
 
       const defect = yield* defectOf(SchemaRowCodec.decodeUnknownOne(Message)(row))
 

@@ -4,10 +4,9 @@ import { Spy } from 'effect/testing'
 
 import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 import { recordBilledOwners } from '@app-template/application/usage/testing'
-import { UserId } from '@app-template/application/user/domain'
 import { assertSchemaEquals, ranWith, recordLogs } from '@app-template/packages/testing'
 
-import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
+import { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import { MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
 import type { MessageWhere } from '#chat/infra/data/message.repository'
 import { TitleChatUseCase } from '#chat/use-cases/title-chat.use-case'
@@ -17,17 +16,21 @@ import {
   recordChatWrites,
   stubMessageRead,
 } from '#testing/chat/chat-repository.test-fake'
-import { chat, chatId, firstMessage, owner } from '#testing/chat/chat.test-fixture'
+import {
+  chat,
+  chatId,
+  firstMessage,
+  lisbonWeekend,
+  owner,
+  stranger,
+} from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
-
-const stranger = UserId.make('0192d4e0-7b3a-7c00-8000-000000000011')
 
 describe('TitleChatUseCase', () => {
   describe('title', () => {
     it.effect(
       "titles the user's untitled chat from the first 2 000 characters of the one message its ids name, reading and writing the chat only while it is untitled",
       () => {
-        const lisbonWeekend = ChatTitle.make('Lisbon weekend')
         const long = new UserMessage({
           ...firstMessage,
           text: `${'a'.repeat(2_000)}${'b'.repeat(1_000)}`,
@@ -44,6 +47,7 @@ describe('TitleChatUseCase', () => {
         const chats = recordChatWrites(chatReads.mock)
         return Effect.gen(function* () {
           const titles = yield* TitleChatUseCase
+
           yield* titles.title({ chatId, id: firstMessage.id, userId: owner })
 
           assert.deepStrictEqual(yield* ranWith(getMessage), [
@@ -82,13 +86,14 @@ describe('TitleChatUseCase', () => {
       "of ids whose message its read finds none of, another user's, fails MessageNotFoundError, without asking",
       () => {
         const assistant = recordChatAssistant({
-          title: Effect.succeed(ChatTitle.make('Lisbon weekend')),
+          title: Effect.succeed(lisbonWeekend),
         })
         const getMessage = Spy.effect((where: MessageWhere) =>
           Effect.fail(new MessageNotFoundError({ id: where.id })),
         )
         return Effect.gen(function* () {
           const titles = yield* TitleChatUseCase
+
           const error = yield* titles
             .title({ chatId, id: firstMessage.id, userId: stranger })
             .pipe(Effect.flip)
@@ -116,7 +121,6 @@ describe('TitleChatUseCase', () => {
     it.effect(
       'when its read finds no untitled chat, one titled or deleted before it, fails ChatNotFoundError after the billed ask, writing no title',
       () => {
-        const lisbonWeekend = ChatTitle.make('Lisbon weekend')
         const assistant = recordChatAssistant({ title: Effect.succeed(lisbonWeekend) })
         const meter = recordBilledOwners()
         const chats = recordChatWrites({
@@ -124,6 +128,7 @@ describe('TitleChatUseCase', () => {
         })
         return Effect.gen(function* () {
           const titles = yield* TitleChatUseCase
+
           const error = yield* titles
             .title({ chatId, id: firstMessage.id, userId: owner })
             .pipe(Effect.flip)

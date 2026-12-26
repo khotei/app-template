@@ -41,7 +41,8 @@ const apiProxyUrl = WebEnv.config.API_PROXY_URL.pipe(
  * stack's start is, so a taken port fails it rather than moving it.
  *
  * WORKAROUND(no issue): the stack passes the same port itself, as Alchemy picks it before Vite
- * reads this config (`runtime/apps/web.app.ts`).
+ * reads this config (`runtime/apps/web.app.ts`); its copy there goes when Alchemy reads the port
+ * from this config.
  */
 const webPort = Effect.runSync(WebEnv.config.WEB_PORT)
 

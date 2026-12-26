@@ -4,9 +4,8 @@ import { UserId } from '@app-template/application/user/domain'
 import { LlmError } from '@app-template/kernel/llm/model'
 import { epoch } from '@app-template/packages/testing'
 
-import { Chat } from '#chat/domain/chat/chat.model'
+import { Chat, ChatTitle } from '#chat/domain/chat/chat.model'
 import { ChatId } from '#chat/domain/chat/chat.util'
-import type { UserMessageParts } from '#chat/domain/message/message-admission'
 import { AssistantMessage, UserMessage } from '#chat/domain/message/message.model'
 import { MessageId } from '#chat/domain/message/message.util'
 import {
@@ -18,7 +17,6 @@ import {
   StartedRun,
 } from '#chat/domain/run/run.model'
 import { RunId } from '#chat/domain/run/run.util'
-import type { ChatAssistantAnswer } from '#chat/infra/adapters/chat-assistant.llm'
 
 /**
  * A fixture: the `LlmError` a case's assistant Fake fails with in place of the LLM's, as a call
@@ -33,6 +31,8 @@ export const messageId = MessageId.make('0192d4e0-7b3a-7c00-8000-000000000030')
 
 /** A fixture: the user who owns `chat` and each message and Run of this file. */
 export const owner = UserId.make('0192d4e0-7b3a-7c00-8000-000000000010')
+/** A fixture: a user who owns no chat of this file. */
+export const stranger = UserId.make('0192d4e0-7b3a-7c00-8000-000000000011')
 
 /**
  * A fixture: an untitled chat of `owner`, created at `epoch`, so a later write shows as a moved
@@ -46,6 +46,9 @@ export const chat = new Chat({
   updatedAt: epoch,
   userId: owner,
 })
+
+/** A fixture: a title a user or the assistant gives `chat`. */
+export const lisbonWeekend = ChatTitle.make('Lisbon weekend')
 
 /** A fixture: a reply's usage whose prompt the cache served in part. */
 export const runUsage: RunUsage = {
@@ -94,9 +97,6 @@ export const retriedRun = new QueuedRun({
 /** A fixture: the id and times `retriedRun` was made with. */
 export const retriedRunGenerated = Struct.pick(retriedRun, ['createdAt', 'id', 'updatedAt'])
 
-/** A fixture: `queuedRun` as read before `epoch`, so the Run a write returns at `epoch` differs. */
-export const readQueued = new QueuedRun({ ...queuedRun, updatedAt: DateTime.makeUnsafe(-1000) })
-
 /** A fixture: the first message of `chat`, the one its title reads, with its queued Run. */
 export const firstMessage = new UserMessage({
   author: 'user',
@@ -108,13 +108,7 @@ export const firstMessage = new UserMessage({
   userId: owner,
 })
 
-/** A fixture: what `firstMessage` is made of, its ids and times those of it and its Run. */
-export const userMessageParts = {
-  generated: { message: Struct.pick(firstMessage, ['createdAt', 'id']), run: queuedRunGenerated },
-  text: firstMessage.text,
-} satisfies UserMessageParts
-
-/** A fixture: the assistant's message `completedRun` names, of `sureReply`'s text. */
+/** A fixture: the assistant's message `completedRun` names, saying "Sure.". */
 export const sureMessage = new AssistantMessage({
   author: 'assistant',
   chatId,
@@ -168,8 +162,8 @@ export const answeredBy = (message: UserMessage, usage: RunUsage = runUsage) =>
     run: new CompletedRun({ ...completedRun, usage, userMessageId: message.id }),
   })
 
-/** A fixture: the reply a case's assistant Fake returns in place of the LLM's, of `runUsage`. */
-export const sureReply = {
-  text: 'Sure.',
-  usage: runUsage,
-} satisfies ChatAssistantAnswer<'reply'>
+/** A fixture: the message that opens a cut chat's context, holding `compacted`. */
+export const summaryMessage = (compacted: string) => ({
+  author: 'user' as const,
+  text: `Earlier messages of this conversation are not shown to you. A summary of them:\n\n${compacted}`,
+})

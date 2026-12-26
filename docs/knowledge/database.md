@@ -259,7 +259,7 @@ under, a delete of a `NoSuchElementError`:
   its newest Run and refuses a chat whose Run is active
   (the ask's check, `RunActiveError` naming that Run, 409);
   of two asks that both read none at once, the second's Run insert, its last write, dies on the
-  index, rolled back whole with its message and binds: a lost race of that narrow window responds
+  index, rolled back whole with its message: a lost race of that narrow window responds
   with
   500.
 - **Update under a `where`.** `RunRepository.update(run, where?)` writes the Run a factory made

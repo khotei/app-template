@@ -136,7 +136,7 @@ changes it.
 | `docs/knowledge/` | how the system works today, for a person to read: architecture, data, AWS, AI, telemetry, tooling, testing, process, glossary, roadmap |
 | `docs/tickets/` | one folder per open ticket: its `lab.md` (intent, steps, shapes, decisions); a finished ticket's folder is removed and stays in `git log` |
 | `.claude/` | the agent toolkit: the project's `CLAUDE.md`, skills, agents, hooks, rules and settings |
-| `repos/` | Effect's and Drizzle's source at the pinned versions, to read rather than guess |
+| `repos/` | the vendored libraries' sources at the pinned versions, to read rather than guess |
 | `CLAUDE.md` in a folder | the rules of that layer, written for the agent and short enough for you |
 
 ## 🏛️ Architecture at a glance

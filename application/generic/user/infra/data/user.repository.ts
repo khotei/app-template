@@ -41,13 +41,12 @@ export class UserRepository extends Context.Service<
     const db = yield* DatabaseClient
 
     return {
-      getOne: Effect.fn('UserRepository.getOne')(function* (where) {
-        const row = yield* db.query.users
-          .findFirst({ where: Where.encode(where) })
-          .pipe(DbQuery.orDie)
-        const found = yield* SchemaRowCodec.decodeOne(User)(Option.fromUndefinedOr(row))
-        return yield* Effect.fromOption(found, () => new UserNotFoundError())
-      }),
+      getOne: Effect.fn('UserRepository.getOne')(
+        (where) => db.query.users.findFirst({ where: Where.encode(where) }),
+        DbQuery.orDie,
+        Effect.flatMap((row) => SchemaRowCodec.decodeOne(User)(Option.fromUndefinedOr(row))),
+        Effect.flatMap((found) => Effect.fromOption(found, () => new UserNotFoundError())),
+      ),
       insert: Effect.fn('UserRepository.insert')(function* <
         G extends ReadonlyArray<UserInsert> | UserInsert,
       >(given: G): Effect.fn.Return<G> {

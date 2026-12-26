@@ -56,9 +56,8 @@ export function recordChatWrites(
     given: Chat | ReadonlyArray<Chat | ChatUpdate>,
     where?: ChatUpdateWhere,
   ): Effect.Effect<Chat | ReadonlyArray<Chat>> {
-    return Predicate.hasProperty(given, 'id')
-      ? updateOne(given, where)
-      : Effect.forEach(given, (listed) => updateListed(listed, where), { concurrency: 1 })
+    if (Predicate.hasProperty(given, 'id')) return updateOne(given, where)
+    return Effect.forEach(given, (listed) => updateListed(listed, where), { concurrency: 1 })
   }
 
   return {
@@ -76,7 +75,7 @@ export function recordChatWrites(
 
 /**
  * A recorder standing in for `ChatRepository`'s one-chat read: each read answers `found`, and it
- * keeps the where of each, so a case counts the reads a transaction holds.
+ * keeps the where of each, so a case sees whose chat, and by which key, a flow reads.
  */
 export function recordChatReads(found: Chat) {
   const getOne = Spy.effect((_where: ChatWhere) => Effect.succeed(found))
@@ -166,9 +165,8 @@ export function recordRunWrites({
     given: ReadonlyArray<RunUpdate<T> | T> | T,
     where?: RunUpdateWhere,
   ): Effect.Effect<ReadonlyArray<RunOf<T>> | RunOf<T>> {
-    return Predicate.hasProperty(given, 'id')
-      ? updateOne(given, where)
-      : Effect.forEach(given, (listed) => updateListed(listed, where), { concurrency: 1 })
+    if (Predicate.hasProperty(given, 'id')) return updateOne(given, where)
+    return Effect.forEach(given, (listed) => updateListed(listed, where), { concurrency: 1 })
   }
 
   return { inserts, mock: { insert, update }, updates: ranWith(updates) }

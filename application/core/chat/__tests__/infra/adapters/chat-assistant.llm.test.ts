@@ -17,6 +17,24 @@ import { assistantMessageAt, runUsage, userMessageAt } from '#testing/chat/chat.
 const RequestBody = Schema.fromJsonString(Schema.toEncoded(Generated.BetaCreateMessageParams))
 type RequestBody = typeof RequestBody.Type
 
+const hi = [userMessageAt(1, 'Hi')]
+
+const lisbon = 'Plan a weekend in Lisbon'
+
+/** A request answered with `buildAnthropicAnswer`'s usage. */
+const answered = ({
+  model = 'claude-sonnet-5-5',
+  stopReason = 'end_turn',
+}: {
+  readonly model?: string
+  readonly stopReason?: Generated.BetaStopReason
+} = {}): LlmRequestUsage => ({
+  _tag: 'Answered',
+  model,
+  stopReason,
+  usage: { cacheReadTokens: 100, cacheWriteTokens: 20, inputTokens: 10, outputTokens: 5 },
+})
+
 /**
  * The chat's assistant over the metered client a key builds and an `HttpClient` that keeps each
  * request body and its time, and responds to it by `respond`, given the number of requests sent
@@ -78,24 +96,6 @@ const summarise = Effect.fnUntraced(function* (messages: ReadonlyArray<ContextMe
 const proposeTitle = Effect.fnUntraced(function* (text: string) {
   const assistant = yield* ChatAssistant
   return yield* assistant.proposeTitle(text)
-})
-
-const hi = [userMessageAt(1, 'Hi')]
-
-const lisbon = 'Plan a weekend in Lisbon'
-
-/** A request answered with `buildAnthropicAnswer`'s usage. */
-const answered = ({
-  model = 'claude-sonnet-5-5',
-  stopReason = 'end_turn',
-}: {
-  readonly model?: string
-  readonly stopReason?: Generated.BetaStopReason
-} = {}): LlmRequestUsage => ({
-  _tag: 'Answered',
-  model,
-  stopReason,
-  usage: { cacheReadTokens: 100, cacheWriteTokens: 20, inputTokens: 10, outputTokens: 5 },
 })
 
 describe('ChatAssistant', () => {

@@ -26,14 +26,11 @@ export class RunLimiter extends Context.Service<
       userId: UserId,
     ) {
       yield* usages.ensureBelowLimit(userId)
-      // Parallel asks and Runs in flight may pass the budget; an exact bound is roadmap 39.
+      // Parallel asks and Runs in flight may pass the budget: no lock holds a sum across records.
       yield* budgets.ensureBelowBudget
       if (Option.isNone(limit)) return
 
-      /*
-       * Parallel asks may overshoot this count, by one Run each; an exact limit is roadmap 39
-       * (`active-runs-hardening`).
-       */
+      // Parallel asks may overshoot this count, by one Run each: no lock holds it to the insert.
       const activeCount = yield* runs.count({ status: activeRunStatuses, userId })
 
       yield* RunLimitPolicy.ensureBelowLimit(activeCount, { limit: limit.value, userId })

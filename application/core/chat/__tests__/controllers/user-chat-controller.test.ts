@@ -3,12 +3,11 @@ import { DateTime, Effect, Option } from 'effect'
 import { Spy } from 'effect/testing'
 
 import type { UserId } from '@app-template/application/user/domain'
-import { UserId as UserIdSchema } from '@app-template/application/user/domain'
 import { EntityOrder, type SelectOptionsOf } from '@app-template/kernel/data'
 import { assertSchemaEquals, epoch, isUuidV7, ranWith } from '@app-template/packages/testing'
 
 import { UserChatController } from '#chat/controllers/user-chat-controller'
-import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
+import { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import type { ChatsWhere, ChatWhere } from '#chat/infra/data/chat.repository'
 import type { MessagesWhere, MessageWhere } from '#chat/infra/data/message.repository'
 import type { RunWhere } from '#chat/infra/data/run.repository'
@@ -18,13 +17,15 @@ import {
   stubChatRead,
   stubMessageRead,
 } from '#testing/chat/chat-repository.test-fake'
-import { chat, firstMessage, owner, queuedRun } from '#testing/chat/chat.test-fixture'
+import {
+  chat,
+  firstMessage,
+  lisbonWeekend,
+  owner,
+  queuedRun,
+  stranger,
+} from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
-
-const lisbonWeekend = ChatTitle.make('Lisbon weekend')
-
-/** A user who owns no chat of this file. */
-const stranger = UserIdSchema.make('0192d4e0-7b3a-7c00-8000-000000000011')
 
 type ChatCall = (
   userChats: UserChatController['Service'],

@@ -31,16 +31,14 @@ const usage = {
   promptTokens: 130,
 } as const
 
-type RunRow = RunColumns
-
 const run = (
   id: string,
   fields: Types.Simplify<
     Partial<
-      Pick<RunRow, 'assistantMessageId' | 'chatId' | 'failure' | 'status' | 'usage' | 'userId'>
+      Pick<RunColumns, 'assistantMessageId' | 'chatId' | 'failure' | 'status' | 'usage' | 'userId'>
     >
   > = {},
-): RunRow => ({
+): RunColumns => ({
   assistantMessageId: null,
   chatId,
   createdAt,

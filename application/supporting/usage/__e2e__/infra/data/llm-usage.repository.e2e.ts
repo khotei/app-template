@@ -152,7 +152,7 @@ describe('LlmUsageRepository', () => {
         const exit = yield* usages.insert([answered, strangers]).pipe(Effect.exit)
 
         assert.isTrue(Exit.hasDies(exit))
-        assert.deepStrictEqual(yield* readUsages, [])
+        assertSchemaEquals(Schema.Array(LlmUsage), yield* readUsages, [])
       }).pipe(Effect.provide(RepositoryTest)),
     )
   })

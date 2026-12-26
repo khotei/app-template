@@ -31,10 +31,10 @@ export const RunUsage = Schema.Struct({
   /** The model that answered. */
   model: Schema.String,
   /** The prompt's tokens: the uncached, the cache-read and the cache-write ones together. */
-  promptTokens: Schema.Int,
-  outputTokens: Schema.Int,
-  cacheReadTokens: Schema.Int,
-  cacheWriteTokens: Schema.Int,
+  promptTokens: Schema.Natural,
+  outputTokens: Schema.Natural,
+  cacheReadTokens: Schema.Natural,
+  cacheWriteTokens: Schema.Natural,
 })
 export type RunUsage = typeof RunUsage.Type
 

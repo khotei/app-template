@@ -344,7 +344,7 @@ fails.
   and fails nothing.
 - **A failed record returns to the queue.** A record's handler runs on it, its logs annotated
   `queue=<name>`. A handler settles the failures of its work it can and dies on the rest, as
-  `listen` takes no handler that fails; one that dies is logged once (`queue message
+  `AppQueues` takes no handler that fails; one that dies is logged once (`queue message
   failed`), and its record is reported in `batchItemFailures`; every other record is acknowledged. A
   reported record, or one whose Lambda died or timed out (a minute below its queue's visibility, its
   tail given 10 s more), is not acknowledged; SQS delivers it again once its queue's visibility

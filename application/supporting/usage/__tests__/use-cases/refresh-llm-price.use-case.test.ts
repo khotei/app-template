@@ -32,9 +32,8 @@ function recordLlmPriceWrites(stored: ReadonlyArray<LlmPrice>) {
   function update(
     given: LlmPrice | ReadonlyArray<LlmPrice>,
   ): Effect.Effect<LlmPrice | ReadonlyArray<LlmPrice>> {
-    return Predicate.hasProperty(given, 'id')
-      ? updateOne(given)
-      : Effect.forEach(given, (price) => updateOne(price), { concurrency: 1 })
+    if (Predicate.hasProperty(given, 'id')) return updateOne(given)
+    return Effect.forEach(given, (price) => updateOne(price), { concurrency: 1 })
   }
 
   return {
@@ -166,6 +165,7 @@ describe('RefreshLlmPriceUseCase', () => {
       )
     })
 
+    // The repository's mock implements nothing, so a read or a write would die.
     it.effect('reads no stored price and writes none when the page cannot be read', () =>
       Effect.gen(function* () {
         const exit = yield* refresh().pipe(Effect.exit)

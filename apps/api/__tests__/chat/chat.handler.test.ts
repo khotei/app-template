@@ -41,10 +41,6 @@ import {
   unrecognised,
 } from '#testing/api.test-layer'
 
-/** An api that recognises its browser as `owner`, over the services `mocks` give. */
-const asOwner = (mocks: ApiServiceMocks = {}) =>
-  layerApiTest({ identity: recognised, ...mocks }, ownerCookie)
-
 const hello = { text: 'Hello' }
 
 const askPath = `/chats/${chat.id}/messages`
@@ -70,6 +66,10 @@ const budgetReached = new LlmUsageGlobalBudgetReachedError({
 })
 
 const runLimitReached = new RunLimitReachedError({ userId: owner })
+
+/** An api that recognises its browser as `owner`, over the services `mocks` give. */
+const asOwner = (mocks: ApiServiceMocks = {}) =>
+  layerApiTest({ identity: recognised, ...mocks }, ownerCookie)
 
 describe('chats', () => {
   it.effect('GET /chats without a cookie is 401 IdentityUnknownError, setting no cookie', () =>
