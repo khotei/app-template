@@ -16,4 +16,8 @@ export class IdentityUnknownError extends Schema.TaggedError<IdentityUnknownErro
   'IdentityUnknownError',
   {},
   { httpApiStatus: 401 },
-) {}
+) {
+  override get message() {
+    return 'the request names no known user'
+  }
+}

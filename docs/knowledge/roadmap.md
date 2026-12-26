@@ -644,8 +644,7 @@ moves it into its own `Later` and deletes it here.
   `REPEATABLE READ` transaction: `Transaction` opens with a plain `BEGIN`, so Postgres's default
   `READ COMMITTED` gives each statement its own snapshot.
 - (2026-11-13) Errors without context: the assistant's errors only `error.message`
-  (`LlmCall.toLlmError` in `kernel/llm/llm-call.ts`); `IdentityUnknownError`
-  stays empty, so no secret reaches a reply or a log. Left: the lab's step for it was skipped.
+  (`LlmCall.toLlmError` in `kernel/llm/llm-call.ts`). Left: the lab's step for it was skipped.
   First check, by a live run, which of an error's fields reach the api's and the worker's logs and
   spans.
 
