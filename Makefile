@@ -131,8 +131,7 @@ LYCHEE_IMAGE = lycheeverse/lychee:0.24.2@sha256:eaff3e0a13603c9a701accfcc84f4415
 # as a record keeps its links as they were written.
 DOC_FILES = $(shell git ls-files -co --exclude-standard '*.md' ':!:.github/' ':!:repos/' ':!:docs/tickets/')
 
-# markdownlint's scope and rules are .misc/lint/markdownlint-cli2.mjs; a reworded limits line stops
-# it with 2.
+# markdownlint's scope and rules are .misc/lint/markdownlint-cli2.mjs.
 docs: ## Lint the Markdown outside docs/tickets/, then check its links down to their headings (Docker running)
 	bunx markdownlint-cli2 --config .misc/lint/markdownlint-cli2.mjs
 	@docker run --rm -v "$(CURDIR):/input:ro" -w /input $(LYCHEE_IMAGE) --offline --no-progress --include-fragments $(DOC_FILES)
