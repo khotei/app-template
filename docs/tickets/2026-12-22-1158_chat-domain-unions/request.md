@@ -4909,3 +4909,10 @@ looks like a workaround. He answers none of the eight decisions in it:
 
 > - Закрытый stdin и подсказка в migration-check: иначе на переименованной колонке drizzle-kit советует --hints, что у нас запрещено.
 > Explain.
+
+## Part 487 — the owner: what is the `docker run` line of `lint` (verbatim)
+
+Sent on 2026-12-26 at about 10:18 (the machine's clock), on the same report, quoting the third line
+of the drawn `lint` recipe:
+
+> docker run … $(SHELLCHECK_IMAGE) $(SHELL_FILES) What is this?
