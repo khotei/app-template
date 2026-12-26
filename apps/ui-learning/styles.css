@@ -8,6 +8,7 @@
 @import './l07-compound/chat-details.css';
 @import './l10-big-component/chat-switcher.css';
 @import './l10-big-component/message-editor.css';
+@import './l11-mounts/token-chart.css';
 
 /* What the pieces share, from the fourth lesson on. */
 :root {

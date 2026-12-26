@@ -1,0 +1,61 @@
+/*
+ * The frame is the component's. The bars are the library's own elements, `i`, and a rule can reach
+ * them all the same, as they stand in the page like any other.
+ *
+ * `resize` gives the card a corner to drag. The browser then writes a `width` on the element's
+ * `style`, and the view leaves it alone, as it never sets one.
+ */
+.token-chart {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  max-width: 36rem;
+  min-width: 14rem;
+  overflow: hidden; /* `resize` works only with it */
+  padding: 1rem;
+  resize: horizontal;
+}
+
+.token-chart header {
+  align-items: baseline;
+  display: flex;
+  gap: 1rem;
+}
+
+.token-chart header h2 {
+  font-size: 1.25rem;
+  margin: 0;
+}
+
+.token-chart header button {
+  background: none;
+  border: 0;
+  color: var(--color-muted);
+  font: inherit;
+  margin-inline-start: auto; /* at the far end, whatever stands beside the title */
+  padding: 0;
+  text-decoration: underline;
+}
+
+.token-chart figure {
+  margin: 1rem 0 0;
+}
+
+.token-chart__bars {
+  align-items: flex-end;
+  border-bottom: 1px solid var(--color-line);
+  display: flex;
+  height: 8rem;
+}
+
+/* The gap is a clear border inside the bar's width, so a bar takes just what `barWidth` says. */
+.token-chart__bars i {
+  background: var(--color-accent);
+  background-clip: padding-box;
+  border-inline-end: 4px solid transparent;
+  box-sizing: border-box;
+}
+
+.token-chart figcaption {
+  color: var(--color-muted);
+  margin-top: 0.5rem;
+}

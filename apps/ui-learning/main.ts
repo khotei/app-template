@@ -9,6 +9,7 @@ import { ChatPins } from '#ui-learning/l05-slots/chat-pins'
 import { ReplyCard } from '#ui-learning/l06-headless/reply-card'
 import { ChatDetails } from '#ui-learning/l07-compound/chat-details'
 import { ChatSwitcher } from '#ui-learning/l10-big-component/chat-switcher'
+import { TokenChart } from '#ui-learning/l11-mounts/token-chart'
 import { LessonTable } from '#ui-learning/lesson-table.util'
 
 const root = document.getElementById('root')
@@ -32,6 +33,7 @@ const lessons = {
   'l06-headless': BrowserHost.mount(ReplyCard, {}, root),
   'l07-compound': BrowserHost.mount(ChatDetails, {}, root),
   'l10-big-component': BrowserHost.mount(ChatSwitcher, {}, root),
+  'l11-mounts': BrowserHost.mount(TokenChart, {}, root),
 }
 
 const lesson = LessonTable.pick(lessons, location.pathname)
