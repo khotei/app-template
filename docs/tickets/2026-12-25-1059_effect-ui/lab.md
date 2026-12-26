@@ -372,7 +372,7 @@ L7, L12 and L13 are in each size, the other seven in medium and full.
 | L8 | A part that adapts to its place · visible: the same on `l08-context`: one button, full alone and short in a toolbar | minimal | learn | built, waits for the owner |
 | L9 | The kit, styled once · visible: the same on `l09-kit`: a delete confirmed; the styles on the workbench | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
 | L10 | A big component, split · visible: the same on `l10-big-component`: a draft that survives a tab switch | minimal | learn | built, waits for the owner |
-| L11 | Elements it does not draw · visible: the same on `l11-mounts`: "Width …" follows a resize; the cleanup runs | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
+| L11 | Elements it does not draw · visible: the same on `l11-mounts`: "Width …" follows a resize; the cleanup runs | minimal | learn | built, waits for the owner |
 | L12 | Server data · visible: the same on `l12-query`: polling stops when the Run ends | minimal | learn | built, waits for the owner |
 | L13 | A write the list learns of · visible: the same on `l13-write`: a 409 takes the text back | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
 | L14 | A form · visible: the same on `l14-form`: a refused submit, no error text in the Model | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
@@ -4226,7 +4226,7 @@ Examples:
 
 - `describe('AttachChart')`, the body on a stub node, by `Mount.run`:
   - Given two replies, when the body starts, then a bar is drawn for each.
-  - Given a drawn chart, when the view hands other replies, then the same chart draws them.
+  - Given a drawn chart, when the view hands other replies, then the chart draws them.
   - Given a watched node, when it becomes 480.6 wide, then 480 is reported, once.
   - Given a drawn chart, when its element goes, then the node is empty and nothing is watched.
 - `describe('TokenChart')`, by `HtmlPlay`, where the test reports the width in place of the body:
@@ -4303,8 +4303,50 @@ Questions: none of its own.
 ### Notes
 
 - `[N:ai]` The plan's review, Rules and Design, before the owner reads it. Applied by the `shaper` in this Shape: the mount is `AttachChart`, where the draft said `DrawBars` for a body that draws and reports; `barWidth` is a constant of its file; the line on `changes` is forked and stands before the observer, so a line after it runs and a test sees the fork go; the tests settle by `TestClock.adjust(0)`; the pasted tests refuse four wrong answers they let through, and "New" inside the title passes; "New" stands beside the title; the sentence on a save names the new field; Assumed 113 and 118 are open, 115 decided. Declined: `Stream.changes` over the widths, marked Speculative.
+- `[N:ai]` Built as `L11.2` (an `implementer`, `opus high`) from the `shaper`'s draft, one comment
+  of two lines added, and corrected as `L11.3` on its Intent, Rules and Hunt passes: 8 findings
+  fixed, none declined. One run of the workflow `effect-ui-build-lesson`: 5 agents, 774,304
+  tokens; the machine slept for about an hour of its 5,338 seconds. Where the lesson now differs
+  from the Shape above:
+  - Tests: 12, not eleven, eight of `TokenChart`. New: "hands the chart other replies once its
+    width changes" (48, then 24, expects the last reply alone), the only test to fail when the
+    component keeps the first width. The 🧪 on `.onMount(…)` fails six tests, not five.
+  - `Math.floor` around `width / barWidth` is gone: `takeRight` rounds its count down.
+  - The workbench's cases import the component alone, and `hidden` sends the `effect/ui` message
+    written out; a ⚠️ says why. Before it a save of either file reloaded the workbench and the
+    width went back (seen by the fix pass in headless Chrome).
+  - "says how wide the chart is and how many replies it shows" reads the `figcaption`'s text.
+  - `bar-chart.ts` joins by `Arr.join(Arr.map(…), '')` (`effect-module-for-the-shape`).
+  - The exercise's first pasted test also expects "New" beside the chart before the click on
+    Hide; five wrong answers stay red, and the honest one gives 14 passed.
+  - The Example of `AttachChart` said "the same chart draws them", and no test tells one chart
+    from a new one: "the same" is cut with this round.
+- `[D:ai]` The ⚛️ side stops at `useRef` with `useEffect` and a callback kept in a ref, and the
+  owner uses React's latest APIs (Intent). (a) One row more, React 19's ref callback that returns
+  its cleanup beside `.onMount(…)`, and `useEffectEvent` in the `Mount.map` row: two or three
+  lines; the React facts are from memory, as no `react` is installed here. (b) Leave it: he may
+  ask why the newer API is not compared. The build takes b until his word, as a adds to what the
+  lesson teaches.
+- `[N:ai]` The budget: 567 lines against 600.
+- `[N:ai]` Seen by the session: `make check` in the lab's tree at `L11.4`, exit 0, 670 unit tests
+  in 101 files and 127 e2e; `bun --bun vitest run --project unit apps/ui-learning/l11-mounts`, 12
+  passed. The page was seen by the agents in headless Chrome, not by the session; Safari, Firefox,
+  a screen reader and a touch screen were not run. Three lines no test sees, named by Hunt and
+  not raised: `.class('token-chart')`, Hide clearing the width, and reading only the first
+  `ResizeObserver` entry.
 
 ### Output
+
+Proposed, for the owner's word:
+
+- `apps/ui-learning/l11-mounts/`: `token-chart.ts`, a chart drawn by code that is not `effect/ui`'s
+  (`bar-chart.ts`, a stand-in for a chart library) on an element the component draws, read as STEP
+  1 to 4, its CSS, 12 tests and two workbench cases.
+- The answer: `.onMount(…)` ties work to an element's life: it gets the element, a Stream of the
+  args the view hands it, and a scope whose finalizers are the cleanup; what it reports comes
+  back as an `effect/ui` message.
+- Run it: `bun --bun vitest run --project unit apps/ui-learning/l11-mounts` (12 passed), and
+  `make ui-learning-dev`, then `/l11-mounts` and `/__workbench/`.
 
 ## L12 — Server data
 
