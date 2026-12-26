@@ -1,9 +1,11 @@
 import { eq } from 'drizzle-orm'
+import { createSelectSchema } from 'drizzle-orm/effect-schema'
 
 import { assert, describe, it } from '@effect/vitest'
-import { Effect } from 'effect'
+import { Effect, Schema } from 'effect'
 
 import { flipSqlError } from '@app-template/packages/db/testing/e2e'
+import { assertSchemaEquals } from '@app-template/packages/testing'
 
 import { chats } from '#kernel/data/chat/chat.table'
 import { DatabaseClient } from '#kernel/data/database.client'
@@ -25,9 +27,12 @@ describe('chats', () => {
   it.effect('accepts a trimmed title through its check', () =>
     Effect.gen(function* () {
       const db = yield* DatabaseClient
-
       yield* db.insert(users).values({ createdAt: new Date(0), id: userId })
-      yield* db.insert(chats).values({ ...chat, title: 'Trip' })
+      const titled = { ...chat, title: 'Trip' }
+
+      const rows = yield* db.insert(chats).values(titled).returning()
+
+      assertSchemaEquals(Schema.Array(createSelectSchema(chats)), rows, [titled])
     }).pipe(Effect.provide(DatabaseClientTest)),
   )
 
