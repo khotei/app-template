@@ -26,3 +26,14 @@ export type ChatView = typeof ChatView.Type
 /** A chat as the search lists it. */
 export const FoundChat = Schema.Struct({ id: ChatId, title: Schema.String })
 export type FoundChat = typeof FoundChat.Type
+
+/** An ask refused: the assistant is still at work on the chat's last one. */
+export class RunActiveError extends Schema.TaggedError<RunActiveError>()(
+  'RunActiveError',
+  { chatId: ChatId },
+  { httpApiStatus: 409 },
+) {
+  override get message() {
+    return `the assistant is still at work on chat ${this.chatId}`
+  }
+}

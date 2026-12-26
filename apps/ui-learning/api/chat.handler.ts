@@ -11,6 +11,9 @@ export const ChatHandler = HttpApiBuilder.group(
     const chats = yield* ChatController
 
     return handlers.handleAll({
+      ask: Effect.fn('ChatHandler.ask')(({ params, payload }) =>
+        chats.ask(params.chatId, payload.text),
+      ),
       get: Effect.fn('ChatHandler.get')(({ params }) => chats.getOne(params.chatId)),
       search: Effect.fn('ChatHandler.search')(({ query }) => chats.list(query)),
     })
