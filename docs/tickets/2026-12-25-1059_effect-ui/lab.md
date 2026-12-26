@@ -385,31 +385,30 @@ L7, L12 and L13 are in each size, the other seven in medium and full.
 | L14 | A form · visible: the same on `l14-form`: a refused submit, no error text in the Model | minimal | learn | built, waits for the owner |
 | L15 | Work that lasts · visible: the same on `l15-subscription`: the autosave under `TestClock` | minimal | learn | built, waits for the owner |
 | L16 | State outside the tree · visible: the same on `l16-atoms`: a reader changed from outside | minimal | learn | built, waits for the owner |
-| L17 | Routes · visible: the same on `l17-routes`: a link, Back, an empty draft in another chat | minimal | learn | opened, its Shape in draft |
-| L18 | Speed · visible: the same on `l18-speed`: the count of rows one keystroke builds | minimal | learn | opened, its Shape in draft |
-| L19 | Server and hydration · visible: the served HTML, then a click the page answers | minimal | learn | opened, its Shape in draft |
-| L20 | A slice of his own · visible: his own tests green, and the page | minimal | learn | opened, its Shape in draft |
-| L21 | The lessons' site · visible: `/` under `make ui-learning-dev`: a menu of all the lessons, a lesson live beside its code and its references | minimal | build | opened, its Shape in draft |
+| L17 | Routes · visible: the same on `l17-routes`: a link, Back, an empty draft in another chat | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
+| L18 | Speed · visible: the same on `l18-speed`: the count of rows one keystroke builds | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
+| L19 | Server and hydration · visible: the served HTML, then a click the page answers | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
+| L20 | A slice of his own · visible: his own tests green, and the page | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
+| L21 | The lessons' site · visible: `/` under `make ui-learning-dev`: a menu of all the lessons, a lesson live beside its code and its references | minimal | build | opened, its Shape drawn and reviewed, not settled by the owner |
 
-Resume: L1 to L8, L10 to L12, L15 and L16 are built, reviewed and merged here and in the
-owner's tree `effect-ui-practice`; each waits for his word and no step is closed. L9 is being
-built in `effect-ui-L7-L9-compound-kit` and L13 in `effect-ui-L12-L14-data`, whose first commit
-renames two units of the lessons' api (the `[D:ai]` of L12's Notes); L14 follows L13 there. Each
-is one run of the workflow `effect-ui-build-lesson` with its number. When one returns: read its
-result whole, merge its tree's branch here by the scratchpad's `merge.sh` (the app's three lists
-joined in the lessons' order), `make check`, its Notes and Output, a push, the owner's tree
-fast-forwarded, this branch merged forward into that chain's tree, then the chain's next lesson.
-On his word "Build all lessons … web site" L17 to L20 and the site, L21, are opened: their Shapes
-are drafted, reviewed and revised by the workflow `effect-ui-plans-L17-L21`, each draft left in
-the scratchpad's `effect-ui-drafts/<folder>/`, the site's with pictures in `shots/`. When it
-returns: the five sections go into this file, the session looks at the site's pictures, and the
-builds follow in the trees that are free (L17 before the site, as both change how `main.ts` picks
-a lesson; L20 after L14, as it stands on the api). All trees are under
-`/Users/v/lab/app-template/.claude/worktrees/`. The session's shell stays in this tree, where the
-`implementer`'s hook runs `make check` at each handback. Still his: the answers to L1 (the
-`[D:ai]` in its Notes, `[Q:ai] 1`, the budget, Fit's `Decisions:` 4), each `[D:ai]` of the Notes
-of L3, L8, L10, L11 and L12, each lesson's budget, and the picks of L7 to L16 (Assumed 70 to 169).
-Reread the lab skill
+Resume: L1 to L16 are built, reviewed and merged here and in the owner's tree
+`effect-ui-practice`; each waits for his word and no step is closed. On his word "Build all
+lessons … web site" L17 to L20 and the site, L21, are opened and their Shapes drawn, reviewed and
+revised (the workflow `effect-ui-plans-L17-L21`); each draft lies in the scratchpad's
+`effect-ui-drafts/<folder>/`, the site's with pictures in `shots/`, which the session looked at.
+All five are built at once, each one run of the workflow `effect-ui-build-lesson` with its
+number: L17 in `effect-ui-L7-L9-compound-kit`, L18 in `effect-ui-L10-L11-split-mounts`, L19 in
+`effect-ui-L12-L14-data`, L20 in `effect-ui-L15-L16-app`, the site in `effect-ui-L21-site`. When
+one returns: read its result whole, merge its tree's branch here by the scratchpad's `merge.sh`
+(the app's three lists joined in the lessons' order; `main.ts` by hand where L17, L19 and a later
+row meet), `make check`, its Notes and Output, a push, the owner's tree fast-forwarded. The site
+is merged last: its tree first takes this branch forward, and an `implementer` there adds the
+rows of L17 to L20 to `site/course.ts` and removes L17's handling of `/`, as the site's brief
+says. All trees are under `/Users/v/lab/app-template/.claude/worktrees/`. The session's shell
+stays in this tree, where the `implementer`'s hook runs `make check` at each handback. Still his:
+the answers to L1 (the `[D:ai]` in its Notes, `[Q:ai] 1`, the budget, Fit's `Decisions:` 4), each
+`[D:ai]` of the Notes of L3, L12, L13 and L14, each lesson's budget, and the picks of L7 to L21
+(Assumed 70 to 219). Reread the lab skill
 at `/Users/v/lab/app-template/.claude/skills/lab/`: `SKILL.md` first, then `step.md` and
 `review.md`; this tree's copy of the skill is older and is not the one to follow.
 
@@ -6171,6 +6170,1281 @@ Proposed, for the owner's word:
 - Run it: `bun --bun vitest run --project unit apps/ui-learning/l16-atoms` (6 passed), and
   `make ui-learning-dev`, then `/l16-atoms` and `/__workbench/`.
 
+## L17 — Routes
+
+Learn step. Question: who owns the URL?
+
+Reference: the example app `routing`, in a copy outside the repository. From this worktree's root:
+
+```sh
+mkdir -p ~/effect-ui-examples
+cp -R repos/effect/examples/ui/routing repos/effect/examples/ui/tsconfig.base.json ~/effect-ui-examples/
+cd ~/effect-ui-examples/routing
+sed -i '' 's/"workspace:[^"]*"/"4.2.1"/' package.json
+bun install && bun add -d @effect/platform-node@4.2.1 vitest@5.1.0
+bun --bun vitest run     # 3 passed, after warnings about a missing tsconfig
+bun --bun vite           # People, type "ma", Enter: the address ends in ?searchText=ma, one result
+```
+
+Read `src/routes.ts`, `src/App.ts` and `src/main.ts` in it. Read next, under `repos/effect/ai-docs/src/90_ui/`: `08_routing/10_routing.ts`, `02_composition/60_code-splitting.ts`, `05_state/70_history-restore.ts`.
+
+Budget: reference (203 lines, three files) + 750 lines of ours, comments counted. The draft that ran is 640 lines (components and routes 380, tests 167, CSS 73, cases 20) and 44 lines of the app. A tenth is added.
+
+### Shape
+
+Drafted by the `shaper` in a temp copy at 4.2.1 and revised on its Rules and Design passes: type-checked, linted, formatted, tested, each 🧪 made and undone, the page driven in headless Chrome. Built before the owner settles it, on his word to build ahead. Each line that waits for him names the pick the build takes meanwhile.
+
+Already there:
+
+- The app, `/<folder>` for each lesson, the workbench (L1); a Layer given at the mount (L16); a Subscription (L15); an `AsyncResult` (L12); a fragment, `h.form` and `key` (L10); `Match.valueTags` (L2).
+- `ChatId`, the closed set of the lessons' chats: `apps/ui-learning/api/chat.model.ts:4`. The routes read it, and define none of their own.
+- `LessonTable.pick` already reads the first part of the path alone, with its test "the same lesson below its folder". So `/l17-routes/chats/c1` opens this lesson with no change there.
+- `apps/web` has a one-route union, a mount by `Router.props` and a `BrowserRouter`: `apps/web/app/web-route.ts:4`, `apps/web/app/main.ts:15`. No route there has a param or a search, and nothing follows a change of route.
+
+Decisions:
+
+1. **The search departs from `behaviour-only-as-asked` (strict).** Fit's line and `research/lessons.md` name a list, a chat page, a lazy page, a title and what Back restores, and no search. The build keeps it (Assumed 171). Cost: about 80 lines, tests counted, and the exercise stands on it.
+2. `comment-says-why` is bent as in L1; its end is Fit's `[Q:ai] 3`.
+3. First of its kind: a route with params and a search, `Router.subscription`, `Component.lazy`, `head`. No data model, deployed contract or case never deferred.
+4. The Router owns the address. The root keeps the route in its Model and gets each new one as an `effect/ui` message. Whoever wants another address sends the Router a Command.
+5. **The app changes in one place.** At `/` the newest lesson would be this one, and its Router cannot read `/`: the page is blank. `main.ts` now turns `/` into the newest lesson's address, and `pick` no longer knows the root (Assumed 174). Both go when L21 puts the site at `/`.
+6. **After a reload no draft comes back into the first chat shown.** The Router drops what it saved before the lazy page's code arrives. Reload on a chat, then Back to another one: its draft is there. Reload on the list, or on a chat you came back to, and the draft is gone. With an ordinary import it comes back. STEP 2 says so (Assumed 172).
+7. **A save of any of the three `.ts` files reloads the page.** The address and the search stay, the draft on the screen is lost, and for the others the line above holds. A save of the CSS does not reload.
+8. The folder is written twice, as the key of `main.ts`'s table and as `chatAppFolder`, which the Router's `base` reads. The table's `satisfies` refuses a difference. One constant as a computed key was tried, and `sort-keys` refuses it in the last place.
+9. The lesson needs nothing that an earlier one does not teach. `Command.asNoop`, `withDecodingDefaultKey`, `Router.memory`, `head` and `frames()` are each explained where they first stand.
+10. Open: Assumed 170, 173, 174, 176 and 179. Decided against the pick: 171. Decided: 172, 175, 177 and 178.
+
+```text
+click on a link ──▶ the Router ──▶ address
+                        └──ChangedRoute { route }──▶ Model ──▶ match ──▶ a page
+key in the search ──UpdatedTitle──▶ Router.replace ──▶ the Router, and on as above
+```
+
+**The app**, `apps/ui-learning/`:
+
+| Unit | What changes | Neighbour |
+|---|---|---|
+| `lesson-table.util.ts` › `LessonTable.pick` | the root's branch goes: a path with no folder is no lesson | itself |
+| `lesson-table.util.ts` › `LessonTable.toLessonPath` | new: the path a URL's path stands for, the root's being the newest lesson's | `pick`, in the same class |
+| `__tests__/lesson-table.test.ts` | the row "the newest lesson at the root" moves from `pick` to `describe('LessonTable.toLessonPath')`, with a row for any other path | the table of `pick` |
+| `main.ts` | the row `l17-routes`, `satisfies`, and `/` rewritten before the lesson is picked | the row `l16-atoms` |
+| `package.json` | the alias `#testing/l17-routes/*` | the alias of `l16-atoms` |
+| `styles.css` | two `@import` lines | the line of `l16-atoms` |
+
+**The lesson**, `apps/ui-learning/l17-routes/`:
+
+| Unit | What it holds | Neighbour |
+|---|---|---|
+| `chat-route.ts` › `chatTitles`, `ChatRoute` | the chats' titles and every address; STEP 1 | `apps/web/app/web-route.ts:4`; params and search, `repos/effect/examples/ui/routing/src/routes.ts:4`; the total table, `apps/ui-learning/l04-view-functions/draft-preview.ts:75` |
+| `chat-app.ts` › `ChatPage` | the page whose code is loaded later; STEP 2 | first of its kind, searched: `Component\.lazy` in `apps` and `packages`; the form, `repos/effect/examples/ui/routing/src/App.ts:15` |
+| `chat-app.ts` › `ChatAppModel`, `ChatAppMessage`, `ChatAppDef` | the root's parts, the route in its Model; STEP 3 | `apps/ui-learning/l10-big-component/chat-switcher.ts:78` |
+| `chat-app.ts` › `findChats`, `ListPage` | the list and its search, a fragment; STEP 4 | `apps/ui-learning/l10-big-component/chat-switcher.ts:143`, `:165` |
+| `chat-app.ts` › `ChatApp` | title, first route, later routes, layout; STEP 5 | `apps/ui-learning/l10-big-component/chat-switcher.ts:239`; the Subscription, `apps/ui-learning/l15-subscription/autosaved-draft.ts:119` |
+| `chat-app.ts` › `chatAppFolder`, `ChatRouterLayer` | the Router of the page and where its addresses begin; STEP 6 | `apps/web/app/main.ts:18`; a Layer constant given at the mount, `apps/ui-learning/l16-atoms/inbox.ts:114` |
+| `chat-page.ts` › `ChatPageModel`, `ChatPageMessage`, `ChatPage` | a chat with its draft; STEP 7 | `apps/ui-learning/l10-big-component/message-editor.ts:22` |
+| `chat-app.css`, `chat-page.css` | the page leads, the way back is grey; each file colours its own links | `apps/ui-learning/l12-query/chat-finder.css:7` |
+| `__tests__/chat-app.test.ts` | fourteen cases through a Router without a browser | `repos/effect/examples/ui/routing/src/App.play.test.ts:11`, `apps/ui-learning/l12-query/__tests__/chat-finder.test.ts:36` |
+| `__tests__/chat-app-loading.test.ts` | one case, the wait for the code | the same |
+| `__tests__/testing/chat-app.test-fixture.ts` | the cases `chat` and `list` | `apps/ui-learning/l16-atoms/__tests__/testing/inbox.test-fixture.ts:10` |
+
+```ts
+// chat-route.ts
+export const chatTitles = {
+  c1: 'Models', c2: 'Commands', c3: 'Layers',
+} as const satisfies Record<ChatId, string>   // ChatId from #ui-learning/api/chat.model
+export const ChatRoute = Route.union({
+  Chat: Route.make('/chats/:chatId', { params: { chatId: ChatId } }),
+  List: Route.make('/', {
+    search: { title: Schema.String.pipe(Schema.withDecodingDefaultKey(Effect.succeed(''))) },
+  }),
+  NotFound: Route.make('/*'),
+})
+
+// chat-app.ts
+const ChatPage = Component.lazy('ChatPage', () =>
+  import('#ui-learning/l17-routes/chat-page').then((module) => module.ChatPage),
+)
+export const ChatAppModel = Schema.Struct({ route: ChatRoute })
+export const ChatAppMessage = UiSchema.TaggedEnum({
+  ChangedRoute: { route: ChatRoute },
+  UpdatedTitle: { title: Schema.String },
+})
+const findChats: (search: string) => Array<{ id; title }>
+const ListPage = ChatAppDef.fragment((h, title: string) => …)
+export const ChatApp = ChatAppDef.make({ head, init, subscriptions, update, view })
+// UpdatedTitle: $.run(Router.replace(ChatRoute, ChatRoute.List({ search: { title } })).pipe(Command.asNoop))
+// Chat in the view: ChatPage(h, { fallback, key: params.chatId, props: params })
+// fallback: (result) => h.p.children(Match.valueTags(result, { Failure: () => …, Initial: () => … }))
+export const chatAppFolder = 'l17-routes'
+export const ChatRouterLayer = BrowserRouter.layer({ base: `/${chatAppFolder}`, routes: ChatRoute })
+
+// chat-page.ts: props { chatId: ChatId }
+export const ChatPageModel = Schema.Struct({ draft: Schema.String })
+export const ChatPageMessage = UiSchema.TaggedEnum({ UpdatedDraft: { text: Schema.String } })
+
+// main.ts
+  'l17-routes': BrowserHost.mount(ChatApp, Router.props(ChatRoute), root).pipe(
+    Layer.provide(ChatRouterLayer),
+  ),
+} satisfies Readonly<Record<string, unknown>> & Readonly<Record<typeof chatAppFolder, unknown>>
+const path = LessonTable.toLessonPath(lessons, location.pathname)
+if (path !== location.pathname) history.replaceState(null, '', path)
+const lesson = LessonTable.pick(lessons, path)
+
+// lesson-table.util.ts
+static readonly toLessonPath: (lessons: Readonly<Record<string, unknown>>, pathname: string) => string
+```
+
+Library constructs, under `repos/effect/packages/effect/src/`: `make` and `union` `ui/Route.ts:462`, `:1024`; `push`, `replace`, `props`, `subscription`, `memory` `ui/Router.ts:396`, `:419`, `:1025`, `:1124`, `:2921`; `layer` `ui/html/BrowserRouter.ts:211`; `lazy` `ui/Component.ts:5986`; `title` `ui/Head.ts:109`; `asNoop` `ui/Command.ts:1667`; `mount` `ui/html/BrowserHost.ts:519`; `valueTags` `Match.ts:481`; `withDecodingDefaultKey` `Schema.ts:6079`; `collect` `Record.ts:363`.
+
+What each added thing is for:
+
+- `chat-route.ts` as a file: both pages print links with `ChatRoute`, and the root imports the pages.
+- `NotFound`: without it an address that no route reads leaves the page empty.
+- The search: the one value of the lesson that lives in the address. The draft is the one that does not.
+- The trim and the lower case in `findChats`: without them "lay", or a space typed first, finds no "Layers". It is L10's search, copied.
+- `ChatPage` as a lazy component: Fit asks for a lazy page. It has a draft, so it has something for Back to restore.
+- The words for a failed load: without them a chat whose code did not come says "Loading…" for ever.
+- `key`: without it the draft goes with the user into the next chat.
+- `head`: the title of the tab, the history entry, and what a screen reader hears after a change of page.
+- The row of all chats in a chat: another chat one click away, which "an empty draft in another chat" needs.
+- `toLessonPath`: `/` still opens the newest lesson.
+- `chatAppFolder` and `satisfies`: a folder renamed in one place alone does not compile. Without them the page says "No page has this address." with every check green.
+
+What each step says, beside the code:
+
+| Step | ⚛️ replaces | 🔬 source | ⚠️ trap |
+|---|---|---|---|
+| 1 `ChatRoute` | `app/chats/[chatId]/page.tsx`, `useParams()`, links written by hand | `ui/Route.ts › union` | ids from a server make any text a `Chat`; the last route `/*` stays; a search field with no default |
+| 2 `ChatPage`, lazy | `lazy(…)`, `<Suspense>`, an error boundary | `ui/internal/lazy.ts › make`; some browsers keep a failed load until a reload | one ordinary import puts the code back in the first file; no draft comes back into the first chat after a reload, `ui/Router.ts › forgetRestoring` |
+| 3 the Model | `usePathname()`, `useSearchParams()` in any component | none | nobody but `ChangedRoute` writes `route` |
+| 4 the list | `useSearchParams()` beside a `useState` and an effect | none | none |
+| 5 `make` | `metadata`; a `popstate` listener and a provider; `router.replace(…)`; `layout.tsx` and `<Link>` | `ui/Head.ts › merge`; `ui/Router.ts › subscription`; `ui/html/BrowserRouter.ts › onClick` | `ChatRoute.List({ search })` is the whole search; no test sees the CSS or the words for a failed load |
+| 6 the Router | `<BrowserRouter basename>` | none | one for a document; the workbench hears no link |
+| 7 `ChatPage` | `useState`, or `sessionStorage` by hand | `ui/Router.ts › leave` | saved under the step of the history, not under the address |
+
+- STEP 5 also says that the focus goes to the top after a change of page (`ui/html/BrowserRouter.ts › resetFocus`).
+- STEP 5's ⚡: the address bar gets the latest text once in 200 ms (`ui/html/BrowserRouter.ts › replaceInterval`), while the list follows each letter.
+- STEP 7 names the kit's `NavigationLinks`, which marks the link of the open page and gives the row arrow keys. The lesson keeps plain links, as its CSS reads `aria-current`.
+
+The 🧪 lines, each run, with the only tests that failed:
+
+| Change | Fails | On the page |
+|---|---|---|
+| delete `key: params.chatId` | starts another chat …, brings the draft … | type into Models, open Commands: the draft came along |
+| `subscriptions` returns `[]` | starts another chat …, brings the draft …, writes the search … | click "Commands": the address changes, the list stays |
+| `Router.push` for `Router.replace` | adds nothing to the history … | type "lay", press Back: it says "la" |
+| `restore: false` in `chat-page.ts` | brings the draft … | Back shows an empty box |
+| delete `base` | none | "No page has this address." |
+
+In the devtools: a letter is `UpdatedTitle`, the Router's `Replace` started, `ChangedRoute`, `Replace` ended. A followed link or Back is `ChangedRoute`, then `Mounted` for the page that came and `Unmounted` for the one that left.
+
+States: the list, whole or searched, with no chat found an empty list; a chat, loading, there, or "The page could not be loaded."; no such page.
+
+Examples. In `describe('ChatApp')`, by `HtmlPlay` over a `Router.memory` at an address:
+
+- Given the address `/`, `/chats/c1` or `/nope`, when the page opens, then the title is "Chats", "Models" or "No such page".
+- Given `/`, when the page opens, then it lists every chat, each a link to its own address.
+- Given `/chats/c2`, when the page opens, then it shows Commands and marks its link.
+- Given `/chats/c2`, when the page opens, then it links to every chat and to the list.
+- Given `/nope` or `/chats/c9`, when the page opens, then it says that no page has this address.
+- Given a draft in Models, when the user goes to Commands, then the box there is empty.
+- Given a draft in Models and another in Commands, when the user presses Back, then Models has its own again.
+- Given `/?title=lay`, or the same in capitals between spaces, when the page opens, then the box has that text and the list has only Layers.
+- Given `/`, when the user types "lay", then the address is `/?title=lay` and the list has only Layers.
+- Given `/`, when the user types "lay", then the history has no new step.
+
+In a file of its own, also `describe('ChatApp')`, over `ChatAppCases.chat`:
+
+- Given `/chats/c1`, when the page opens, then it says "Loading…" and then shows the chat.
+
+In `describe('LessonTable.toLessonPath')`:
+
+- Given `/`, then the newest lesson's path; given any other path, then that path.
+
+Visible check, from the tree's root:
+
+```sh
+bun --bun vitest run --project unit apps/ui-learning/l17-routes    # 15 passed
+make ui-learning-dev                                               # open /l17-routes
+```
+
+- `/l17-routes`: type "lay", the address ends in `?title=lay` and one chat is left. Open it, type a draft, click "Commands": the box is empty. Press Back: the draft is there. Press Back again: the search is there.
+- `/l17-routes/chats/c9`: "No page has this address."
+- `/`: the address becomes `/l17-routes`.
+- `/__workbench/ChatApp/chat` and `/list`: the two pages alone. A link there leaves the workbench.
+
+Your change, if `[Q:ai] 1` of L1 is a yes: Enter in the search box opens the first chat found, and Back returns to the search. With no chat found, Enter does nothing. It takes about fifteen lines: an `h.form` around the box, an `effect/ui` message with the title, and its row with `Arr.head(…)` and `Router.push`. Paste these tests at the end of `describe('ChatApp')` in `chat-app.test.ts`:
+
+```ts
+it.effect('opens the first chat found by Enter', () =>
+  Effect.gen(function* () {
+    const router = yield* Router.Router
+    const play = yield* playApp
+
+    yield* play.submit(search)
+
+    assert.strictEqual(router.location().url, '/chats/c2')
+  }).pipe(Effect.provide(layerChatAppTest('/?title=a'))),
+)
+
+it.effect('leads back from a chat opened by Enter to its search', () =>
+  Effect.gen(function* () {
+    const router = yield* Router.Router
+    const play = yield* playApp
+    yield* play.submit(search)
+
+    yield* router.back
+
+    yield* play.expect(search).toHaveValue('lay')
+  }).pipe(Effect.provide(layerChatAppTest('/?title=lay'))),
+)
+
+it.effect('stays on the list when Enter finds no chat', () =>
+  Effect.gen(function* () {
+    const router = yield* Router.Router
+    const play = yield* playApp
+
+    yield* play.submit(search)
+
+    assert.strictEqual(router.location().url, '/?title=zzz')
+  }).pipe(Effect.provide(layerChatAppTest('/?title=zzz'))),
+)
+```
+
+"a" finds Commands and Layers, so the first found is neither the first nor the last of all. All three are red before the change and green on the honest answer. Each wrong answer fails at least one:
+
+| Wrong answer | "opens the first" | "leads back" | "stays on the list" |
+|---|---|---|---|
+| the form with no handler | red | red | red |
+| the first of all the chats, not of those found | red | green | red |
+| the last chat found | red | green | green |
+| a chat opens only when exactly one is found | red | green | green |
+| the first chat whose title starts with the text | red | green | green |
+| `$.evolve({ route })` in place of the Router | red | red | green |
+| `Router.replace` for `Router.push` | green | red | green |
+| Models when none is found | green | green | red |
+
+Assumed, open; strike one to change it, the build takes the pick meanwhile:
+
+- `[N:ai] Assumed 170:` Where do the chats' titles come from? (a) Three titles in `chat-route.ts`. (b) The lessons' api, by a query as in L12. Pick: a; the question is the address, and a query would add its own loading and errors to each page. Under both the ids are the api's `ChatId`. Cost: the titles are a copy, as L10's are, though a chat with no title does not compile. `ChatId` is a closed set, so an unknown chat is `NotFound`; with ids from a server the page itself has to say it, which a ⚠️ names.
+- `[N:ai] Assumed 173:` Who sets the title? (a) The root, from the route. (b) Each page, under the root's `titleTemplate`. Pick: a: the root knows every title here, and a lazy page would name its tab only once its code is there. Cost: that a page's own `head` wins is said, and not shown.
+- `[N:ai] Assumed 174:` What does `/` show while this lesson is the newest? (a) `main.ts` turns `/` into the newest lesson's address, which keeps Fit's Assumed 12. (b) A blank page until L18 lands. (c) This lesson with no `base`, at `/chats/c1`, which `pick` cannot open. Pick: a. Cost: two statements of `main.ts` and one small function, which L21 removes.
+- `[N:ai] Assumed 176:` Which change does he write? (a) Enter opens the first chat found. (b) A question before leaving an unsaved draft, by `Router.blocked`. (c) A button on the "no such page" page. Pick: a; he has to choose the Router over the Model, `push` over `replace`, and handle none found. Cost: with the box empty Enter opens Models, which the file says. If he strikes the search (171), it becomes b or c.
+- `[N:ai] Assumed 179:` Which links does a chat show? (a) All chats, the open one marked. (b) The other chats. Pick: a. Cost of a: a link to the page he is on. With b the links move up under the pointer, and the second click of a double click opened one more chat (seen on the page).
+
+Assumed, decided by a rule against the pick; his word keeps it or strikes it:
+
+- `[N:ai] Assumed 171:` What does the address hold besides the page? (a) The search, written by `Router.replace` at each letter. (b) The same, written on Enter, as the reference does. (c) Nothing. `behaviour-only-as-asked` (strict) settles c, as nobody asked for a search. Pick of the build: a, against that rule; the example app that `research/lessons.md` cites holds a search in its address, and without one the lesson never shows that a value in the address needs no copy in the Model, nor `replace` against `push`. Cost: about 80 lines, tests counted; one field alone, so `Router.patchSearch` is named and not used. With c the exercise changes too.
+
+Assumed, decided:
+
+- `[N:ai] Assumed 172:` What of the draft that a reload loses? (a) A ⚠️ with the reason. (b) An ordinary import, and no lazy page. (c) The draft saved in the browser's storage. Pick: a: Fit and `research/lessons.md` ask for the lazy page, and `behaviour-only-as-asked` leaves out a save nobody asked for, which L15 teaches. Loading the code at the start, by `ChatPage.preload()`, mended the reload on the list and not the one on a chat. Cost: he sees a draft lost on this page.
+- `[N:ai] Assumed 175:` What is the list? (a) A fragment of the root. (b) A component of its own. Pick: a, by `minimal-inside-each-unit`: it has no state, as L10 divides them. Cost: a letter runs the root's view, twelve lines of markup here.
+- `[N:ai] Assumed 177:` What do the tests stand on? (a) A `Router.memory` in the test's Layer, with the wait for the code in a file of its own. (b) The workbench's cases alone. Pick: a. `effect-test-is-an-effect` settles the Router: a test reads it from its context, and a case hides its own, so no test could go Back in it. `case-owns-its-environment` settles the file: loaded code is shared by a file's cases. Cost: a test asks the Router to move, as the test host does not follow a link; that a click does is seen on the page alone.
+- `[N:ai] Assumed 178:` Are `Router.prefetch`, `Router.blocked`, a layout inside a layout and a `titleTemplate` shown? (a) No. (b) `prefetch`, for a page's code on hover. Pick: a, by `behaviour-only-as-asked`: neither Fit nor `research/lessons.md` names them.
+
+Questions: none of its own.
+
+### Notes
+
+- `[N:ai]` The plan's review, Rules and Design, before the owner reads it. Applied by the `shaper` in this Shape and in the drafted lesson:
+  - `ChatId` is the api's, and the lesson's folder is held to the table's key by the type check (`one-source-per-fact`).
+  - The words of `fallback` are a total match (`variation-by-a-closed-key-is-a-total-table`).
+  - The root's address is a tested function, and the root's row of the test stays (`behaviour-lands-with-its-failing-test`).
+  - `ChatArchive` is now `ChatApp`, as "archived" is a chat's setting in L9 (`one-concept-one-form`); the test's Layer is `layerChatAppTest`; the case of the wait stands under `ChatApp`.
+  - The ⚠️ on a draft lost after a reload covers the list and the chat you came back to; the 🔬 on a failed load names its limit.
+  - The exercise's first test starts from "a", as the last chat found and "exactly one found" passed the old one.
+  - The way back is grey, each CSS file colours its own links, `findChats` names the wanted text, and STEP 7 points at `NavigationLinks`.
+  - The tags of the `Assumed:` lines are the Rules pass's.
+- `[N:ai]` Declined: one constant as a computed key in `main.ts`, the Rules pass's fix for `base`. `bun lint` refuses it in the last place (`sort-keys`), and the last place is what makes a lesson the newest. `satisfies` does the same work.
+
+### Output
+
+## L18 — Speed
+
+Learn step. Question: what re-renders, and how do I see it?
+
+Reference: the library's example of long lists, copied outside the repository (P2), from this worktree's root:
+
+```sh
+mkdir -p ~/effect-ui-examples
+cp -R repos/effect/examples/ui/virtual-list ~/effect-ui-examples/virtual-list
+cp repos/effect/examples/ui/tsconfig.base.json ~/effect-ui-examples/
+cd ~/effect-ui-examples/virtual-list
+sed -i '' 's/"workspace:[^"]*"/"4.2.1"/' package.json
+bun install
+bun --bun vite           # open /?demo=big at the URL it prints, "Jump to the end": "Row 99999"
+```
+
+With the browser's inspector open, count the `li`: 14, of 100,000 rows.
+
+Read next: `repos/effect/ai-docs/src/90_ui/04_data/20_stream-queries.ts` with `fixtures/NoteSync.ts` beside it (rows kept for `h.lazy`). Then the first paragraph of `repos/effect/packages/effect/src/ui/Renderer.ts`, and `src/ChatDemo.ts` of the example.
+
+Budget: reference (3 files) + 705 lines of ours, comments counted. The `shaper`'s draft is 641: component 337, log 32, CSS 88, test 157, cases 27; a tenth is added.
+
+### Shape
+
+Drafted by the `shaper` in a temp copy at 4.2.1 and revised on its Rules and Design passes: type-checked, linted, tested, each 🧪 made and undone, the page driven in headless Chrome. Built before the owner settles it, on his word to build ahead. Each `Assumed:` line names the pick the build takes meanwhile.
+
+Already there:
+
+- A child whose equal props stop its view (L3, L4's ⚡); pieces (L4); a headless component drawn by its caller (L6); `UiStruct.evolve` and a child that keeps the draft (L10); a mount (L11); a Layer given to a lesson's mount in `main.ts` (L16).
+- L4 promised `h.lazy` "in a later lesson": this is it.
+
+Decisions:
+
+1. One page draws the same 5,000 messages four ways, by the same row, and each row shows when it was built. He types, pins and refreshes under each way and sees what was built again. Fit's proof, "none by a keystroke, all after a copy", is the `lazy` row of two test tables.
+2. Two ways to see: the number, for this page alone, and what an app has, `Renderer.slowPhases` in the console and `expectLazyReused()` in a test.
+3. Rules this bends or comes near, each with its cost:
+   - `comment-says-why` (form), as in every lesson.
+   - `callback-is-a-lambda` (form): `h.lazy(HistoryRow, message)` passes a function by its declared name. The library compares that function by `===`, so a lambda defeats `h.lazy` (the first 🧪: three tests fail). By `two-rules-pull-apart` the code stays. Cost: until the rule has an Applicability line for it, code and rule differ; the line is an item for `Later` (Notes).
+   - A view that is not pure: `MessageRow` counts in a module's `let built`. Cost: the page's own rule broken on purpose. STEP 2 says it is a probe. The cases share that count, so the suite runs in turn, `{ concurrent: false }`, as `case-owns-its-environment` asks.
+   - `.claude/CLAUDE.md` puts Effect's modules first: `VirtualList` is one, so nothing is bent.
+4. First of its kind: `h.lazy`, `VirtualList`, a Layer of `slowPhases`. No data model, deployed contract or case never deferred.
+5. **A save swaps the code in place** under `plain`, `lazy` and `component`, and reloads the page with the Model kept under `virtual` (each seen). Two things hold this up:
+   - `RenderLogLayer` has a file of its own: exported from the lesson's file, it made every save reload (seen in the first draft).
+   - `MessageItem` is exported though nothing imports it: without the `export` a save reloads (seen).
+6. Open: Assumed 180 and 182 to 189. Decided: 181.
+
+```text
+a key ─▶ update ─▶ a new Model ─▶ the view of MessageHistory runs, all of it
+                                   └─ and for each of 5,000 rows: build it again, or keep it?
+
+rows built by   a key        a pin        a refresh: one message changed, all of them copies
+plain           all          all          all
+lazy            none         that one     all: `===` tells a copy from its original
+component       none         that one     that one: props are compared by value
+virtual         those drawn  those drawn  those drawn, about 15
+```
+
+**The lesson**, `apps/ui-learning/l18-speed/`:
+
+| Unit | What it holds | Neighbour |
+|---|---|---|
+| `message-history.ts` › `MessageRow`, `HistoryRow`, `PlainRows` | one row with its number, a piece for any caller; the same row with this page's pin; the plain list; STEP 2, 3 | `apps/ui-learning/l04-view-functions/draft-preview.ts:52` |
+| `message-history.ts` › `LazyRows` | STEP 4 | first of its kind, searched: `h\.lazy` in `apps`, `packages`; its form, `G/04_data/20_stream-queries.ts:97` |
+| `message-history.ts` › `MessageItem`, `ComponentRows` | a child a row, with a message and an event of its own; STEP 5 | `apps/ui-learning/l03-children/chat-row.ts:63` |
+| `message-history.ts` › `VirtualRows` | the library's list, drawn; STEP 6 | `apps/ui-learning/l06-headless/reply-card.ts:261`, a headless component drawn by its caller |
+| `message-history.ts` › `MessageHistory` | the Model, `update`, the page; STEP 1, 7 | `apps/ui-learning/l10-big-component/chat-switcher.ts:239` |
+| `render-log.layer.ts` › `RenderLogLayer` | how long views and flushes took, in the console; STEP 8 | `apps/ui-learning/l16-atoms/inbox.ts:114`, a Layer given in `main.ts`; its file, `apps/ui-learning/api/api.layer.ts:27`; the construct is first of its kind, searched: `slowPhases` |
+| `message-history.css` | the page, and the box that scrolls | `apps/ui-learning/l10-big-component/chat-switcher.css:1` |
+| `__tests__/message-history.test.ts` | 18 tests, in turn | `apps/ui-learning/l10-big-component/__tests__/chat-switcher.test.ts:1`; in turn, `apps/ui-learning/l11-mounts/__tests__/token-chart.test.ts:62` |
+| `__tests__/testing/message-history.test-fixture.ts` | `threeMessages`; five cases: `start`, and those three drawn each way | `apps/ui-learning/l10-big-component/__tests__/testing/chat-switcher.test-fixture.ts:1` |
+
+The app gains the alias `#testing/l18-speed/*` in `package.json`, an `@import` in `styles.css`, two imports in `main.ts`, and last in its table `'l18-speed': BrowserHost.mount(MessageHistory, {}, root).pipe(Layer.provide(RenderLogLayer))`.
+
+```ts
+// message-history.ts
+const Message = Schema.Struct({ id: Schema.String, isPinned: Schema.Boolean, text: Schema.String })
+const Drawing = Schema.Literals(['plain', 'lazy', 'component', 'virtual'])
+
+export const MessageHistoryModel = Schema.Struct({
+  draft: Schema.String,
+  drawing: Drawing,
+  messages: Schema.Array(Message),
+})
+export const MessageHistoryMessage = UiSchema.TaggedEnum({
+  ClickedDrawing: { drawing: Drawing },
+  ClickedPin: { id: Schema.String },
+  ReceivedMessages: { messages: Schema.Array(Message) },
+  UpdatedDraft: { text: Schema.String },
+})
+type H = Html.H<typeof MessageHistoryMessage.Type>
+
+let built = 0
+const MessageRow = <M>(h: Html.H<M>, { id, isPinned, text }: Message, onPin: M) => {
+  built += 1
+  return h.li.key(id)…
+}
+const HistoryRow = (h: H, message: Message) =>
+  MessageRow(h, message, MessageHistoryMessage.ClickedPin({ id: message.id }))
+
+const PlainRows = (h: H, messages: Messages) =>
+  h.ul.children(Arr.map(messages, (message) => HistoryRow(h, message)))
+const LazyRows = (h: H, messages: Messages) =>
+  h.ul.children(Arr.map(messages, (message) => h.lazy(HistoryRow, message)))
+
+export const MessageItemMessage = UiSchema.TaggedEnum({ ClickedPin: {} })
+export const MessageItemEvents = UiSchema.TaggedEnum({ RequestedPin: {} })
+// MessageItem's view: MessageRow(h, h.props.message, MessageItemMessage.ClickedPin())
+// ComponentRows, each row:
+MessageItem(h, {
+  key: message.id,
+  onEmit: { RequestedPin: () => MessageHistoryMessage.ClickedPin({ id: message.id }) },
+  props: { message },
+})
+
+const VirtualRows = (h: H, messages: Messages) =>
+  VirtualList(h, {
+    props: { count: messages.length, itemSize: 40, scrollContainer: 'nearest' },
+    view: (virtualList) =>
+      virtualList.list(h.ul).children(
+        Arr.map(virtualList.items, (index) =>
+          UndefinedOr.map(messages[index], (message) =>
+            virtualList.item({ element: HistoryRow(h, message), index }),
+          ),
+        ),
+      ),
+  })
+
+const lists = { component, lazy, plain, virtual } // each word's function, as const satisfies
+// Record<Drawing, (h: H, messages: Messages) => View.Content<typeof MessageHistoryMessage.Type>>
+// in the view: lists[model.drawing](h, model.messages)
+
+// render-log.layer.ts
+export const RenderLogLayer = Renderer.slowPhases({
+  flush: 0,
+  onSlow: (slow) => console.log(slow),
+  view: 0,
+})
+```
+
+Library constructs, under `repos/effect/packages/effect/src/ui/`, in files the installed package holds byte for byte: `Content` `View.ts:495`, `lazy` `View.ts:2170`, `Lazies` `View.ts:2183`, `sameArgs` `View.ts:2238`; `propsEqual` `internal/equal.ts:15`; `TrackVirtualList` `kit/VirtualList.ts:432`; `slowPhases` `Renderer.ts:677`. `expectLazyReused` is `testing/Scene.ts:414`, in a file that differs elsewhere and holds the same text here.
+
+What each added thing is for:
+
+- `built` and the number: without them a kept row and a rebuilt one look the same on the page and in a test.
+- The sentence over the list: a visitor who reads no code learns what the number is.
+- `drawing` and its four buttons: the four costs side by side, with no code to change.
+- `draft` in this Model: a key has to run the long view, or nothing is shown.
+- `ClickedPin`: a change `update` makes, one object new and the others kept.
+- `ReceivedMessages` and `buildAnswer`: a change from outside, all copies. The handler makes the answer and `update` takes it, so a test can send an answer of its own.
+- `HistoryRow` apart from `MessageRow`: `MessageItem` pins by its own message, so the row takes what a click sends. For `h.lazy` that object is made inside: written in the call it is new each time, and all rows are built (seen: three tests fail).
+- `MessageItem`'s own message and event: the form of the four children built before it (Assumed 187).
+- `.key(id)`: a row keeps its element when a new message pushes it down.
+- `UndefinedOr.map`: the type asks, as `messages[index]` may be missing.
+- `scrollContainer: 'nearest'`: the four lists share one box that scrolls.
+- `RenderLogLayer`: how he sees it in an app, which has no numbers.
+
+What each step says, beside the code:
+
+| Step | ⚛️ replaces | 🔬 `ui/` source | ⚠️ trap |
+|---|---|---|---|
+| 1 the Model | none | none | none |
+| 2 one row, its number | a counter in a ref, "Highlight updates" | none | a probe: a view reads its arguments and nothing else |
+| 3 plain | none | none | none |
+| 4 lazy | `useMemo` around an element, in a loop | `View.ts › Lazies`, `› sameArgs` | pass `message.id === openId`, never `openId`; no object written in the call; three values keep the row for a copy too, but many fields want the kept object; two lists that pass the same first argument take the place from each other |
+| 5 component | `memo(Row, isDeepEqual)`, no `useCallback` | `internal/equal.ts › propsEqual` | the price, under ⚡: an instance a row |
+| 6 virtual | TanStack Virtual | `kit/VirtualList.ts › TrackVirtualList` | the browser's search finds only drawn rows; without `scrollContainer` the box runs empty, and no test sees it |
+| 7 `update` | a reducer that keeps what did not change | none | a query's answer is new objects on each refetch, even where nothing changed |
+| 8 the log | `<Profiler onRender>` | `Renderer.ts › slowPhases` | a view under 0.1 ms is not logged, so a pin under "component" mostly names no `MessageItem`: `console.count` in the view shows it; the devtools' open panel slows every flush, and its list names no view that ran |
+
+- STEP 7's ⚡ says that a draft in a child of its own costs none of this, and names the page that shows it, `/l10-big-component` (seen: two keys in its editor, the list's fragment did not run).
+- STEP 8 gives the milliseconds, medians in headless Chrome on this machine under the dev server:
+
+  | List | Flush of one key | Flush of the click that draws it |
+  |---|---|---|
+  | plain | 10, some of it to write the numbers (7 without them) | 20 |
+  | lazy | 2 | 20 |
+  | component | 1 | 40 |
+  | virtual | under 1 | 9, in which 5,000 old rows go |
+
+- The closing comment orders the choice, all four buttons in it: plain, a child around what changes often, `lazy`, `component` for a row that needs a state or a `fallback`, `virtual`.
+
+The 🧪 lines, each run, with the tests that failed:
+
+| Change | Fails | On the page |
+|---|---|---|
+| in `LazyRows`, write the function in the call | "a key builds [] in a lazy list", "a pin builds [ 'Two' ] in a lazy list", "reuses each lazy row while nothing has changed" | "lazy" builds all 5,000 rows on a key |
+| in `ClickedPin`, `{ ...message }` for the last `message` | "a pin builds [ 'Two' ] in a lazy list" | the pin is right, and under "lazy" every number changes |
+
+In the devtools: one instance under `plain` and `lazy`, 5,001 under `component`, whose `Mounted` rows push the older entries out of the list. A key is one row, `UpdatedDraft`.
+
+States: one of four ways to draw; a draft or none; a message pinned or not. Loading, empty and error do not exist here.
+
+Examples, under `describe('MessageHistory')`:
+
+- Given three messages drawn one way, when the user types a key, then the rows built are all, none, none, all for plain, lazy, component, virtual. · `HtmlPlay`, four rows
+- Given the same, when the user pins "Two", then the rows built are all, "Two", "Two", all. · `HtmlPlay`, four rows
+- Given the same, when the user clicks "Refresh", which changes "Three" and copies the rest, then the rows built are all, all, "Three, and more", all. · `HtmlPlay`, four rows
+- Given a pinned message, when the user clicks the same button, then the pin is gone and the button still says "Pin". · `HtmlPlay`
+- Given a lazy list, when nothing has changed, then a second run of the view builds no row. · `HtmlScene`, `expectLazyReused`
+- Given a plain list, when an answer brings a new message on top, then "Two" keeps its element. · `HtmlPlay`, `root.send`
+- Given a Model with a draft, then the box shows it. · `HtmlPlay`
+- Given the page as it starts, then the box is empty, 5,000 rows are drawn, "plain" is marked and the number is explained. · `HtmlPlay`
+- Given the same, when the user clicks "virtual", then fewer than 50 rows are drawn, the first is "Message 5000" and 1 of 5,000, and a padding holds the place of the rest. · `HtmlPlay`; how many are drawn is the library's
+
+Visible check, from the tree's root:
+
+```sh
+bun --bun vitest run --project unit apps/ui-learning/l18-speed    # 18 passed
+make ui-learning-dev                                              # open /l18-speed
+```
+
+- `/l18-speed`: under each of the four buttons type, pin, "Refresh", and watch the numbers. Then open the browser's console, type a key under "plain" and under "virtual", and scroll "virtual".
+- `/__workbench/`: `MessageHistory/start`, `/plain`, `/lazy`, `/component`, `/virtual`.
+
+Your change: a refresh builds only the rows whose message says something new, in a lazy list too. It is the row `ReceivedMessages` of `update`: hand on the old object where the two are equal, by `Schema.toEquivalence(Message)`. Paste this test at the end of `describe`, see it fail, make it pass:
+
+```ts
+it.effect('keeps a lazy row whose message comes back unchanged', () =>
+  Effect.gen(function* () {
+    const { builtSince, play } = yield* openThree('lazy')
+
+    play.root.send({
+      _tag: 'ReceivedMessages',
+      messages: [
+        { id: 'm3', isPinned: false, text: 'Three' },
+        { id: 'm2', isPinned: false, text: 'Two, edited' },
+        { id: 'm1', isPinned: true, text: 'One' },
+        { id: 'm0', isPinned: false, text: 'Zero' },
+      ],
+    })
+
+    yield* play.expect(Locator.text('Zero')).toExist()
+    assert.deepStrictEqual(builtSince(), ['Two, edited', 'One', 'Zero'])
+  }).pipe(Effect.provide(TestHost.layer())),
+)
+```
+
+The honest answer then fails "a refresh builds … in a lazy list", which states the slow way. The lesson tells him to correct that row to `['Three, and more']`. Six wrong answers stay red: comparing the text alone by place, or by id; matching by id alone; comparing the whole list at once; `Arr.zipWith` (it drops the new message); an edit of `buildAnswer`. One other way passes, three values for `h.lazy` in place of the object. The lesson says that no test sees where the change was made, and asks for it in `update`.
+
+Assumed, open; strike one to change it, the build takes the pick meanwhile:
+
+- `[N:ai] Assumed 180:` How is a build made visible? (a) A number on the row, counted in the module. (b) The console and the library's check alone. (c) A log line a row. Pick: a; it shows on the page and in a test which rows were built. Cost: a view that is not pure, a test suite that runs in turn, and a part of the plain list's flush that is the number's own writing.
+- `[N:ai] Assumed 182:` How many messages? (a) 5,000: the plain key takes most of a frame. (b) 1,000: cheaper, and little to feel or measure. Pick: a. Cost: the page builds 5,000 rows before he does anything, about 24 ms here.
+- `[N:ai] Assumed 183:` Does the lesson's refresh keep the equal objects? (a) No: the button shows the cost, a ⚠️ names it, and the fix is his change. (b) Yes, with a 🧪 that breaks it. Pick: a. Cost: the code he reads holds one slow path until he mends it.
+- `[N:ai] Assumed 184:` Which change does he write? (a) Keep equal objects on a refresh: one row of `update`. (b) A chosen message, passed to `h.lazy` as a boolean: the Model, a message, the row, four lists. Pick: a. Cost: the boolean trap is only a ⚠️.
+- `[N:ai] Assumed 185:` Where does the draft live? (a) In the long component, so a key runs its view. (b) In a child, as L10 has it and as an app should. Pick: a, with a ⚡ that says b is the better home and sends him to L10's page. Cost: the first cure he should reach for is not shown on this page.
+- `[N:ai] Assumed 186:` What does `RenderLogLayer` print? (a) Every view and flush the clock can see, budget 0. (b) Only over 16 ms, as an app would: silent for a key under each of the four here. Pick: a. Cost: a noisy console on this page, and no test sees the file.
+- `[N:ai] Assumed 187:` What does the row component say to its parent? (a) The parent's own messages, handed up as they are, as `repos/effect/packages/effect/benchmark/ui/rows/entry.ts` does with its events: ten lines fewer, and a type that allows messages it never sends. (b) A message and an event of its own, with a second drawing of the row: against `one-source-per-fact`. (c) A message and an event of its own, the one row taking what a click sends. Pick: c, by `one-concept-one-form`: the children of L3, L6, L8 and L10 each declare their own events. Cost: `HistoryRow` beside `MessageRow`.
+- `[N:ai] Assumed 188:` What does the page open with? (a) `plain`, the problem first. (b) `lazy`, the lesson's answer. Pick: a. Cost: a visitor who clicks nothing sees the slow way.
+- `[N:ai] Assumed 189:` What scrolls the virtual list? (a) The box all four share, `scrollContainer: 'nearest'`. (b) The part `viewport`, the library's usual form, a box of its own. Pick: a: the four lists differ only in what the lesson is about. Cost: he meets `viewport` only in the Reference.
+
+Assumed, decided:
+
+- `[N:ai] Assumed 181:` One way to draw, or four? (a) Four behind buttons, one row function. (b) `h.lazy` alone, the rest in words. Pick: a, by Fit and its `research/lessons.md`, which gives L18 "rows under `h.lazy`, component boundaries, a kept reference against a copied one, a `VirtualList`". That all four stand on one page is the `shaper`'s, by his "interact in live". Cost: about 60 lines, and a page no app would have.
+
+Questions: none of its own.
+
+### Notes
+
+- `[N:ai]` The plan's review, Rules and Design, before the owner reads it. Applied by the `shaper` in this Shape and in the drafted lesson:
+  - Tests: the virtual list's test let an empty list pass; the pin's undo, the word "Pin" and the empty box had none; the suite runs in turn (`case-owns-its-environment`); the exercise's test refuses an answer that compares the text alone.
+  - Code: the number of messages is one constant; the row component has its own message and event; `lists` types its rows; the four small cases come from one function.
+  - Names: `buildAnswer`, `RenderLogLayer`, `render-log.layer.ts`.
+  - Text: "component" stands in the closing order; the log no longer claims to name every view that ran; the values' way round a copy is named; the count after a save starts at 5001, not at 1.
+
+  Declined: none.
+- `[N:ai]` For the lab's `Later`: "`callback-is-a-lambda` against `h.lazy(HistoryRow, message)`: the library compares the function by `===`, so a lambda at the call builds every row; the rule needs one Applicability line, 'a function the library compares by identity is passed by its name' — `apps/ui-learning/l18-speed/message-history.ts`, `.claude/rules/effect/functions.md` — open, on the owner's word".
+
+### Output
+
+## L19 — Server and hydration
+
+Learn step. Question: what is in the first HTML, and what does the browser adopt?
+
+Reference: the example app `domains`, a page rendered by its own server and adopted by the browser. It runs in a copy outside the repository (P2), from this worktree's root:
+
+```sh
+mkdir -p ~/effect-ui-examples
+cp -R repos/effect/examples/ui/domains ~/effect-ui-examples/domains
+cp repos/effect/examples/ui/tsconfig.base.json ~/effect-ui-examples/
+cd ~/effect-ui-examples/domains
+sed -i '' 's/"workspace:[^"]*"/"4.2.1"/' package.json
+bun install && bun add -d @effect/platform-node@4.2.1
+bun --bun vite           # open the URL it prints with ?q=effect, then "View Page Source"
+```
+
+In the source, find `<script type="application/json" id="state">`: it holds the Model of `/App`, with `"query":"effect"`. An unknown path answers 404. If another `effect/ui` devtools is running, Vite says that port 4774 is in use and the page works without them.
+
+Read next: `repos/effect/ai-docs/src/90_ui/09_server/10_server-rendering.ts`, then `20_hydration.ts` beside it, and `10_testing/90_app.ts` for `ssr`.
+
+Budget: 610 lines of ours, comments counted. The draft that ran has 553: `served-chat.ts` 187, the four server and browser files 107, HTML and CSS 47, tests 179, cases 33.
+
+### Shape
+
+Drafted by one `shaper`, revised by another on its Rules and Design passes, in a temp copy at 4.2.1 over `246bc22eae`: type-checked, linted, tested, each code line deleted in turn, each 🧪 made and undone, the page driven in headless Chrome. The draft is whole and waits for its builder (see the brief). Built before the owner settles it: each open line names the pick the build takes meanwhile.
+
+Already there:
+
+- The lessons' api, client and in-process `HttpClient` (`apps/ui-learning/api/`), queries (L12), a toggle (L1), `Component.provide` (L2, L12).
+- The same server parts in the web app: `apps/web/web.layer.ts:8`, `apps/web/server/main.ts:16`, `apps/web/app/main.ts:13`, and a part left to the browser, `apps/web/features/health/health-panel.ts:64`.
+- No hydration test, and no DOM in any test. Searched: `happy-dom`, `jsdom`, `ssr(` outside `repos` and `docs`: only `bun.lock` names one.
+
+Decisions:
+
+1. L19 stands on Fit's Assumed 12 c, 13 b, 19 b, 22 a and 23 b, which he has not answered.
+2. `comment-says-why` is bent as in L1; its end is Fit's `[Q:ai] 3`.
+3. **A new development dependency, `happy-dom` 21.0.4**, in the catalog `tools`: `ssr` needs a DOM. L11's Assumed 115 refused it because a module of `effect` served there; none does here (Assumed 192).
+4. **The page is at `/l19-server`, as every lesson is at its folder, but on a server of its own**, with its own target and ports (Assumed 193, 194). So the lesson is not in `main.ts`'s table: under `make ui-learning-dev` the same path is a blank page, and only the console says "No lesson at /l19-server". L21 owes him an entry there that names `make ui-learning-server-dev`.
+5. **The `Later` line on `{ server: false }` is settled.** The server runs the child's own view with its query `Initial`. The parent's `fallback` shows only when that view fails. So the "checking…" `fallback` at `apps/web/app/web-page.ts:23` is not what the server normally shows. The guide's `20_hydration.ts` says otherwise; the code holds. What to do with that `fallback` belongs to `web-app`.
+6. P4 gains two words and two true docs: `ApiRoutesLayer` is exported, so that the server can answer the browser; `ApiClient.layerSameOrigin` is the browser's client; and "They live in the memory of the page" and "answer inside the page" now name the process, as here both live in the server.
+7. **The server holds the api twice**, one copy for its own reads and one for the browser, each with chats of its own. An ask sent to `/chats/c1/messages` is not in the page drawn next. Nothing here writes, so nobody meets it, and a ⚠️ says it. One store for both means opening P4's Layers, which the lesson does not need.
+8. Departures from `apps/web`, each for one thing less to read: no `reloadOnServerSave` in `vite.config.ts` (its lack is a ⚠️), no `prerender` export (there is no build), and no log line per response (a failed view still reaches the terminal).
+9. First of its kind: the hydration test by `ssr`. No data model, no deployed contract, no case deferred.
+10. Not taught, only named: a page per user (`renderToHtml`), streaming (4.2.2's `renderToStream`), a production build.
+11. Open: Assumed 190, 193 and 196. Decided: 191, 192, 194, 195, 197, 198 and 199.
+
+```text
+server    ServedChat ─▶ GetChat ─400 ms─▶ view ─▶ HTML + state, in one answer
+browser   state ─▶ the same Model and chat ─▶ view, over the nodes that are there
+          OtherChats ─▶ SearchChats ─▶ the list, which the server never asked for
+```
+
+| Next.js | Here |
+|---|---|
+| an async server component | a line in `queries`; the server waits for its answer |
+| `'use client'` | nothing: every component runs on both sides |
+| `dynamic(…, { ssr: false })` | `Component.provide(…, { server: false })` |
+| the payload in the page's script | the state, one JSON in the page |
+| `hydrateRoot(…)` | `HtmlHydrate.hydrate(…)` |
+
+**The lesson**, `apps/ui-learning/l19-server/`:
+
+| Unit | What it holds | Neighbour |
+|---|---|---|
+| `served-chat.ts` › `ServedChatRoute` | the one route, `/l19-server`; STEP 1 | `apps/web/app/web-route.ts:4` |
+| `served-chat.ts` › `GetChat`, `SearchChats` | the two queries; STEP 1 | `apps/ui-learning/l12-query/chat-finder.ts:75`, `:53` |
+| `served-chat.ts` › `OtherChats` | the list, left to the browser; STEP 2 | `apps/web/features/health/health-panel.ts:64` |
+| `served-chat.ts` › `ServedChat` | the chat and a button that shows its reply; STEP 3, then YOUR CHANGE | `apps/ui-learning/l12-query/chat-finder.ts:137`, `:286` |
+| `served-chat.layer.ts` › `ServedChatApp.layer` | the page and the api on one server; STEP 4 | `apps/web/web.layer.ts:8` |
+| `server/main.ts` | the entry Vite's plugin loads | `apps/web/server/main.ts:16` |
+| `browser/main.ts` | `hydrate`, over the browser's own client; STEP 5 | `apps/web/app/main.ts:13` |
+| `index.html`, `vite.config.ts` | the template; the lesson's own Vite | `apps/web/index.html:9`, `apps/web/vite.config.ts:90` |
+| `served-chat.css`, `styles.css` | the look; the sheet the page links | `apps/ui-learning/l01-loop/ask-box.css:1`, `apps/ui-learning/styles.css` |
+| `__tests__/served-chat.layer.test.ts` | four tests of what the server answers | `apps/web/__tests__/web.layer.test.ts:25` |
+| `__tests__/served-chat.test.ts` | seven tests, three of them by `ssr` | first of its kind, searched: `ssr(`, `happy-dom` outside `repos` and `docs`; its form, `repos/effect/ai-docs/src/90_ui/10_testing/90_app.ts:58` |
+| `__tests__/testing/served-chat.test-fixture.ts` | `ApiClientTest`; the cases `start` and `unavailable` | `apps/ui-learning/l12-query/__tests__/testing/chat-finder.test-fixture.ts:48` |
+
+**Outside the folder:**
+
+| Unit | Change | Neighbour |
+|---|---|---|
+| `Makefile` › `ui-learning-server-dev` | runs the lesson on the tree's port base + 6, its devtools on base + 7 | `Makefile:132` |
+| `apps/ui-learning/api/api.client.ts` › `ApiClient.layerSameOrigin` | a second static: no address, `HttpClient` open | `layer`, `:10` of the same file |
+| `apps/ui-learning/api/api.layer.ts` › `ApiRoutesLayer` | `export` and a doc; the doc of `PageHttpClientLayer` | `PageHttpClientLayer`, `:27` of the same file |
+| `apps/ui-learning/api/chat-controller.service.ts` | the doc of `ChatController` | itself, `:64` |
+| `apps/ui-learning/vite.config.ts` › `devToolsPort` | `export` | itself |
+| `package.json` and `styles.css` of the app | the alias `#testing/l19-server/*`; an `@import`, for the workbench | the line of `l16-atoms` in each |
+| `apps/ui-learning/main.ts` | no row; its comment names the other target | itself |
+| root `package.json`, `bun.lock` | `happy-dom` | the catalog `tools` |
+
+```ts
+// served-chat.ts
+export const ServedChatRoute = Route.union({ Chat: Route.make('/l19-server') })
+export class GetChat extends UiHttpApi.QueryService<GetChat>()(…) {}
+export class SearchChats extends UiHttpApi.QueryService<SearchChats>()(…) {}
+export const OtherChats = Component.provide(OtherChatsNoDeps, SearchChats.layer, { server: false })
+export const ServedChatMessage = UiSchema.TaggedEnum({ ClickedReply: {} })
+export const ServedChatNoDeps = Html.component({
+  message: ServedChatMessage,
+  model: Schema.Struct({ isReplyOpen: Schema.Boolean }),
+  name: 'ServedChat',
+  props: Schema.Struct({ route: ServedChatRoute }),
+  queries: { chat: { args: () => ({ params: { chatId: 'c1' as const } }), query: GetChat } },
+}).make({ init, update, view })
+// `ApiClient` stays open: each side gives its own
+export const ServedChat = Component.provide(ServedChatNoDeps, GetChat.layer)
+
+// served-chat.layer.ts
+export class ServedChatApp {
+  static readonly layer = ({ document }: {
+    readonly document: (rendered: HtmlServer.Rendered<unknown>) => string
+  }) =>
+    Layer.merge(
+      layerHttp(ServedChat, { document, routes: ServedChatRoute }).pipe(
+        Layer.provide(ApiClient.layer),
+        Layer.provide(PageHttpClientLayer),
+      ),
+      ApiRoutesLayer,
+    )
+}
+
+// api/api.client.ts, beside `layer`
+static readonly layerSameOrigin = Layer.effect(this, HttpApiClient.make(Api))
+
+// browser/main.ts
+HtmlHydrate.hydrate(
+  ServedChat,
+  Router.props(ServedChatRoute),
+  root,
+  JSON.parse(state.textContent) as Renderer.State,
+).pipe(
+  Layer.provide([
+    BrowserRouter.layer({ routes: ServedChatRoute }),
+    ApiClient.layerSameOrigin.pipe(Layer.provide(FetchHttpClient.layer)),
+  ]),
+  Layer.launch,
+  Effect.runFork,
+)
+```
+
+Library constructs, under `node_modules/.bun/effect@4.2.1/node_modules/effect/src/ui/`: `layerHttp` `html/HtmlServerHttp.ts:119`; `plugin` `html/HtmlServerVite.ts:310`; `document` `html/HtmlServer.ts:343`; `hydrate` `html/HtmlHydrate.ts:1024`; `props` and `memory` `Router.ts:1025`, `:2921`; `provide` `Component.ts:5620`; `ssr` `html/testing/Ssr.ts:349`; `title` `Head.ts:109`.
+
+What each added thing is for:
+
+- `ServedChatRoute`: `layerHttp` draws a page only for a path a route names. Any other path is a 404, `/` too.
+- `props: { route }`, which no view reads: `layerHttp` takes only a page that has it. Without it the tests are green and the compiler refuses `served-chat.layer.ts`.
+- `OtherChats`: without a part left to the browser, a clean load asks for nothing, and the difference between the sides is not seen.
+- `isReplyOpen`: the one click that proves the adopted button works. The closed reply shows that the state holds more than the page does.
+- `ApiClient` left open: the server reads in its own process, the browser over the network.
+- `ApiRoutesLayer` in the server: without it the browser's list fails.
+- `ServedChatApp` apart from `server/main.ts`: the entry imports a module only Vite makes, so a test cannot load it.
+- `document`, passed in: Vite fills the template on the page, `HtmlServer.document` in the test.
+- `unavailable`: the two texts of a failure, tested and shown in the workbench.
+
+What each step says, beside the code:
+
+| Step | ⚛️ replaces | 🔬 `ui/` source | ⚠️ trap |
+|---|---|---|---|
+| 1 route and queries | `app/page.tsx`, and an `await fetch(…)` in a server component | none | none; a query does not say where it runs. ⚡ an adopted answer is not read again, whatever its `staleTime` |
+| 2 `OtherChats` | `dynamic(…, { ssr: false })` | `internal/layerRun.ts › boot` | the server still runs its `init` and `view`, so `window` there fails; the server then draws the parent's `fallback`, or nothing; only the terminal names the error |
+| 3 `ServedChat` | `useState(() => Math.random())`, two values | `html/HtmlHydrate.ts › adopt`; `html/internal/markers.ts › open` | the state is readable by anyone; a failure is adopted too; a click before the code runs is lost; `view` has to say the same on both sides |
+| 4 the server | `next dev`, with `app/page.tsx` and `app/chats/route.ts` | `internal/runtime.ts › prerender`; `html/HtmlServer.ts › renderToHtml` | nothing is streamed; a save of this file does not reload the page; these Layers serve every request; the browser's api is a second copy |
+| 5 the browser | `hydrateRoot(…)` | `internal/hydrateRun.ts › Hydration` | `BrowserHost.mount` compiles too, adopts nothing and draws a second page below |
+
+The 🧪 lines, each run, with every test that failed:
+
+| Change | Fails | On the page |
+|---|---|---|
+| STEP 2: delete `, { server: false }` | "leaves the list of chats to the browser", "adopts the page that the server drew", "asks in the browser for the list alone" | the list is in the page's source, and the Network tab has no `chats?title=` |
+| STEP 3: under the `h1` add `` h.p.children(`${Math.random()}`), `` | "adopts the page that the server drew", "asks in the browser for the list alone", "answers a click on the button that the server drew" | the number is not the one in the source; the console says nothing |
+| STEP 4: `{ budget: '300 millis', document, routes: ServedChatRoute }` | "sends the chat in the first HTML", "sends the reply in the state, before anyone asks to see it" | the source says "Loading the chat…", and the Network tab has `chats/c1` |
+
+In the devtools, under *Everything*, a clean load has one `FetchStarted`, for `SearchChats`.
+
+A save of `served-chat.ts` reloads the page and an open reply stays open. That page is built anew: it asks for `/chats/c1` too. The browser's own reload shows the server's answer again. A save of the CSS is applied in place. After a start Vite may reload the page once by itself.
+
+States: the chat loading (only past the server's budget, or in the workbench), read, failed; the list loading, read, failed; the reply open or closed. An empty list does not exist, as the api's three chats are fixed.
+
+Examples:
+
+- Given the server, when a browser asks for `/l19-server`, then the HTML holds the chat's title and ask. · `ServedChatApp.layer` through `HttpRouter.toHttpEffect`
+- Given the same, then the reply is in the state and not in the drawn page. · the same seam
+- Given the same, then the page says "Loading the chats…" and names no `SearchChats`. · the same seam
+- Given the same server, when the browser asks for `/chats?title=`, then it gets the three chats. · the same seam
+- Given a page the server drew, when the browser takes it over, then `/ServedChat` is adopted. · `ssr` under happy-dom
+- Given the same, then the browser asks for the list alone, and shows it. · `ssr`
+- Given the same, when the user clicks the button the server drew, then the reply shows. · `ssr`
+- Given the chat, when the user clicks "Show the reply", then the button says "Hide the reply" and is expanded. · `HtmlPlay` over `ServedChatCases.start`
+- Given an open reply, when the user clicks again, then it is hidden. · `HtmlPlay` over the same case
+- Given no answer yet, then both parts say that they load. · `HtmlPlay` over the same case
+- Given an api that is down, then both parts say so as an `alert`. · `HtmlPlay` over `ServedChatCases.unavailable`
+
+Visible check, from the tree's root:
+
+```sh
+bun --bun vitest run --project unit apps/ui-learning/l19-server    # 11 passed
+make ui-learning-server-dev                                        # open /l19-server at the URL it prints
+```
+
+- "View Page Source": the chat, "Loading the chats…", and the state with the reply nobody opened.
+- The Network tab after a reload by hand: `/l19-server` and `chats?title=`, never `chats/c1`.
+- Click "Show the reply", or press Tab, Enter and Space.
+- `make ui-learning-dev`, then `/__workbench/ServedChat/start` and `/__workbench/ServedChat/unavailable`.
+
+Your change: the browser's tab says "Learning effect/ui", whatever the page shows. Name it after the chat, in the first HTML; while there is no chat to name, it says "Chat". `head` stands beside `view`, is given `{ queries }` among others, and returns `[Head.title('…')]`. Paste the first test into `served-chat.layer.test.ts` and the second into `served-chat.test.ts`:
+
+```ts
+it.effect('names the page after its chat, once', () =>
+  Effect.gen(function* () {
+    const html = yield* get('/l19-server')
+
+    const titles = html.match(/<title.*?<\/title>/g)
+    assert.deepStrictEqual(titles, ['<title data-eui>Models</title>'])
+  }),
+)
+
+it.effect.each(['start', 'unavailable'] as const)('names the page Chat: %s', (name) =>
+  Effect.gen(function* () {
+    const play = yield* HtmlPlay.fromCase(ServedChatCases[name])
+
+    assert.strictEqual(play.root.head().title, 'Chat')
+  }).pipe(Effect.provide(TestHost.layer())),
+)
+```
+
+With `head` alone the first test finds two titles: the page's `index.html` has one of its own. The library marks what `head` wrote with `data-eui`.
+
+Assumed, open; strike one to change it, the build takes the pick meanwhile:
+
+- `[N:ai] Assumed 190:` Which client does each side use? (a) The in-process one on both. (b) In-process on the server, `FetchHttpClient` in the browser. Pick: b; with a, no request shows in the Network tab, and that is half of the question. Cost: `ApiRoutesLayer` is exported, `ApiClient` gains a static, and the server holds the api twice (`Decisions:` 7).
+- `[N:ai] Assumed 193:` How is it started? (a) `make ui-learning-server-dev`, on the tree's port base + 6 and + 7. (b) `make ui-learning-dev LESSON=l19-server`, on the ports of the other lessons. Pick: a; both run at once. Cost: one more target, two of the tree's ten ports, and a menu of L21 that can only name the target, unless `ui-learning-dev` is also told the other port.
+- `[N:ai] Assumed 196:` Which change does he write? (a) The tab's title by `head`. (b) A second route. (c) Moving the list to the server. Pick: a: it shows in the first HTML, and it meets the template. b is L17's subject, c is a 🧪 already. Cost: `head` is taught by the exercise alone.
+
+Assumed, decided:
+
+- `[N:ai] Assumed 191:` How is a part left to the browser? (a) A child with `Component.provide(…, { server: false })`. (b) A `Query.Service` written by hand with `server: false`, which `UiHttpApi.QueryService` does not take: the endpoint's args and errors are then written again. Pick: a, the form `apps/web` has, by `one-concept-one-form`; it also settles the `Later` line. Cost: a second component.
+- `[N:ai] Assumed 192:` How is adoption tested? (a) By the library's `ssr`, with `happy-dom`. (b) Only the first HTML, adoption checked by eye. Pick: a, by `behaviour-lands-with-its-failing-test`; the project's instructions allow another package where no module of `effect` serves. Cost: a development dependency, 8 packages installed, against the pick of L11's Assumed 115 (`Decisions:` 3).
+- `[N:ai] Assumed 194:` At which path is the page? (a) `/`. (b) `/l19-server`. Pick: b, by Knowledge, "a lesson stays a page of its own at `/<folder>`". Cost: the URL that `make` prints answers "Not found" until he adds the path, as he does for the other lessons.
+- `[N:ai] Assumed 195:` One file or several? (a) `served-chat.ts`, `served-chat.layer.ts`, `server/main.ts`, `browser/main.ts`. (b) Fewer, the server's Layer inside its entry. Pick: a, by `layers-are-statics-of-their-service` and `apps/CLAUDE.md`, where a process's assembly is one class in `<app>.layer.ts`; the entry needs a module only Vite makes, so b leaves the server untested. Cost: the steps cross three files.
+- `[N:ai] Assumed 197:` Where does the devtools' port come from? (a) `devToolsPort`, exported by the app's `vite.config.ts`. (b) Read again. Pick: a, by `one-source-per-fact`. Cost: the lesson's Vite evaluates the app's whole config for one number.
+- `[N:ai] Assumed 198:` Does this Vite get a cache folder of its own? (a) No. (b) A `cacheDir`. Pick: a, by `behaviour-only-as-asked`: both servers ran at once and both pages worked. Cost: each may optimise its dependencies again at a start.
+- `[N:ai] Assumed 199:` How much of a server is shown? (a) The dev server and one page. (b) Also a build, a page per user and streaming. Pick: a, by `behaviour-only-as-asked` and the No-go "No decision on what the server renders". Cost: `renderToHtml` is only named, and `renderToStream` waits for 4.2.2.
+
+Questions: none of its own.
+
+### Notes
+
+- `[N:ai]` The plan's review, Rules and Design, before the owner reads it. Applied by the `shaper`: the page at `/l19-server`; the browser's client a static of `ApiClient`; the files named as the project names a process's; a test of the exercise that sees the loading case; the api's second copy named, and two docs of the api made true. Declined: a module of its own for the devtools' port, which its own finding calls speculative.
+- `[N:ai]` Held by eye alone, as each is the library's or Vite's behaviour: `mount` in place of `hydrate` (11 tests and the compiler green, two pages on the page), an adopted failure, `window` in a view the server runs, a click before the code, a save of the server's file. No test loads `server/main.ts`, `browser/main.ts`, the CSS or most lines of `index.html`.
+- `[N:ai]` Unverified: Safari, Firefox and a screen reader; the Reference clicked through in a browser; `make check` with the new dependency; the target with a `PORT_BASE` read from a tree's `.env`; the lesson beside L14, L17 and L18; what the ⚛️ and ⚡ lines say of Next.js and React Query.
+
+### Output
+
+## L20 — A slice of his own
+
+Learn step. Question: can he write a slice without a guide?
+
+Reference: the library's own small app, with a list, a page a note and an editor that saves. Its whole-app test swaps only `HttpClient`, as this lesson's tests do. **He reads it once his own is green, not before.** The app and the test are the guide's files, with a `package.json` made from `counter`'s. Run it outside the repository (P2), from this worktree's root:
+
+```sh
+EX=~/effect-ui-examples
+mkdir -p $EX/notes-app/src/app
+G=repos/effect/ai-docs/src/90_ui
+cp repos/effect/examples/ui/counter/package.json $EX/notes-app/
+cp -R $G/fixtures $EX/notes-app/src/
+cp -R $G/10_testing/fixtures $EX/notes-app/src/app/
+cp $G/10_testing/90_app.ts $EX/notes-app/src/app/App.test.ts
+cd $EX/notes-app
+sed -i '' 's/"workspace:[^"]*"/"4.2.1"/; s|"type": "module",|"type": "module", "imports": { "#*": "./src/fixtures/*.ts" },|' package.json
+bun install && bun add -d @effect/platform-node@4.2.1 vitest@5.1.0 happy-dom@21.0.4
+bunx --bun vitest run    # 2 passed
+```
+
+Read next: `src/fixtures/App.ts`, `src/fixtures/pages/notes/NotePage.ts`, `src/app/App.test.ts`. Then `repos/effect/ai-docs/src/90_ui/02_composition/70_project-structure.ts`, on where the files of a larger slice go.
+
+Budget: 510 lines given, comments counted. The draft that ran is 465: brief and empty component 148, tests 264, cases 46, CSS 7. His own lines have no budget. The four working answers are 196 to 202 lines each, without comments or CSS.
+
+### Shape
+
+Drafted by one `shaper`, revised by another on its Rules and Design passes, in a temp copy of the tree at `246bc22eae` (L1 to L13, L15 and L16 merged): type-checked, linted, formatted and tested. The tests were proven against four working answers and 24 wrong ones, and the page was driven in headless Chrome. Built before the owner settles it, on his word to build ahead: each line that waits for him names the pick the build takes meanwhile.
+
+Already there:
+
+- The api with `search`, `get` and `ask`, answered in the page (`apps/ui-learning/api/`, L12 and L13). L20 adds nothing to it.
+- Every part of the slice, each in its own lesson: queries, polling and retry (L12), a write with its patch (L13), a reset by key (L3), a bound child (L10), a Layer given at the mount (L16).
+- No component that lists chats, opens one and asks in it over the api. L12 reads only, L13 has one fixed chat, and L10's `ChatSwitcher` keeps its chats in its own Model. Searched: `ChatDesk`, `SendAsk`, `GetChat` in `apps/ui-learning`.
+- The form of a test expected to fail: `one-change-per-commit` and `.claude/agents/implementer.md:44` name `it.effect.fails`. No test in the tree uses it yet. Searched: `\.fails\(` in `apps`, `packages`, `application`, `kernel`.
+
+Decisions:
+
+1. L20 stands on Fit's unanswered picks: Assumed 10 a, 12 c, 13 b, 15 a, 19 b, 22 a and 23 b.
+2. `comment-says-why` is bent as in L1; its end is Fit's `[Q:ai] 3`.
+3. **The 16 tests land as `it.effect.fails`** (Assumed 201). A test that must be red cannot stand on a branch whose every commit is green (`one-change-per-commit`, strict). `.fails` keeps the gates green, and turns red the moment he makes the thing work. Cost: until he starts, 16 tests prove only that nothing is written.
+4. **The tests know the page and one name, `ChatDesk`** (Assumed 202). They cut at `HttpClient`, so his Model, queries, `effect/ui` messages and number of components are his.
+5. **The answer is not committed and not shown** (Assumed 207). It lies in the draft folder, for whoever reviews his code.
+6. First of its kind: a lesson that is a brief over an empty component. No data model, deployed contract or case never deferred.
+7. The lesson departs from the form in one place: its closing change has no test to paste, he writes those tests too (Assumed 206). The 16 given tests take the pasted test's place.
+8. **The empty desk is at `/` too**, as `main.ts` opens the last lesson of the table there. The table is in the order `sort-keys` asks (`bunfig.toml:54`), and L21 draws `/`. Cost: a plain sentence at `/` until then.
+9. Against the Intent: Assumed 205. Open: 206, 207, 208, 209. Decided: 200 to 204.
+
+```text
+ChatDesk ─── reads ───▶ search ─┐
+         ─── polls ───▶ get    ─┼─▶ ApiClient ─▶ HttpClient, given from outside
+         ─── asks ────▶ ask    ─┘                 /l20-slice  the page's own api
+                                                  a test      the same, or one that fails
+
+one test: delete .fails ─▶ red ─▶ write the least ─▶ green ─▶ look at the page ─▶ the next
+```
+
+| What React would use | Where it was taught |
+|---|---|
+| `useQuery`, `refetch`, `refetchInterval` | `l12-query` |
+| `useMutation` with `onMutate` | `l13-write` |
+| `key={chatId}` on the open chat | `l03-children`; it is not enough here |
+| state that outlives its markup | `l10-big-component` |
+
+**The lesson**, `apps/ui-learning/l20-slice/`:
+
+| Unit | What it holds | Whose | Neighbour |
+|---|---|---|---|
+| `chat-desk.ts` | the brief, STEP 1 to 6, and an empty `ChatDesk` | given, then his | the empty component: `apps/ui-learning/l16-atoms/inbox.ts:167`; a brief in place of a lesson: first of its kind, searched: `Nothing here yet`, `\.fails\(` |
+| `chat-desk.css` | `.chat-desk`, one rule and what the page should rank | given, then his | `apps/ui-learning/l12-query/chat-finder.css:1` |
+| `__tests__/chat-desk.test.ts` | 16 tests in six groups, `// STEP 1` to `// STEP 6` | given; he deletes each `.fails` and adds the tests of his change | `apps/ui-learning/l12-query/__tests__/chat-finder.test.ts:1` |
+| `__tests__/testing/chat-desk.test-fixture.ts` › `layerLossyHttpClientTest` | the page's api, but for the first call of a kind, answered 503 | given | `apps/ui-learning/l12-query/chat-finder.ts:266`; its name, `application/core/chat/__tests__/testing/chat-queue.test-fake.ts:24` |
+| the same › `ChatDeskCases` | `askLost`, `chatLost`, `listLost`, `live` | given | `apps/ui-learning/l12-query/__tests__/testing/chat-finder.test-fixture.ts:48` |
+
+The app gains:
+
+- the alias `#testing/l20-slice/*` and an `@import`;
+- two imports in `main.ts`, and one row, last in the table:
+  `'l20-slice': BrowserHost.mount(ChatDesk, {}, root).pipe(Layer.provide(PageHttpClientLayer))`.
+
+```ts
+// chat-desk.ts, as given
+export const ChatDesk = Html.component({
+  message: Schema.Never,
+  model: Schema.Struct({}),
+  name: 'ChatDesk',
+}).make({
+  init: () => ({}),
+  update: ($) => $.model,
+  view: (h) =>
+    h.section
+      .class('chat-desk')
+      .children(h.p.children('Nothing here yet. Open l20-slice/chat-desk.ts.')),
+})
+
+// the fixture
+const layerLossyHttpClientTest: (
+  isLost: (request: HttpClientRequest.HttpClientRequest) => boolean,
+) => Layer.Layer<HttpClient.HttpClient>
+
+export const ChatDeskCases: Record<
+  'askLost' | 'chatLost' | 'listLost' | 'live',
+  Case.Case<typeof ChatDesk>
+>
+
+// the test file's one shared setup: a chat picked, and its first read answered or lost
+const openedOn: (desk: Case.Case<typeof ChatDesk>, picked: Locator.Locator) => Effect<HtmlPlay…>
+```
+
+The contract, all the tests look for, written in the header:
+
+| On the page | How it is found |
+|---|---|
+| the chats | a list named "Chats", in it a button a chat |
+| the open chat | `aria-current="true"` on its button and on nothing else; an `article`, once read, with the title in its one heading |
+| an ask, a reply | each the whole text of an element in the article; an ask is sent without the spaces around it |
+| a reply to come | "The assistant is replying…", from the click on "Ask" |
+| the first load | "Loading the chats…" |
+| the box | labelled "Message", with a button "Ask", never disabled: a click on it with a blank text sends nothing, and is no failure |
+| a failure | `role="alert"`, only while something has failed; "Try again" after a failed read; an ask not taken is quoted, and "still answering" is said only when the api refused it |
+
+Library constructs:
+
+- `fails`: `@effect/vitest`'s `src/index.ts › Tester`.
+- Under `repos/effect/packages/effect/src/ui/`: `testing/Case.ts › Case`, `Input`; `testing/Locator.ts › text`, `attr`, `inside`; `html/testing/HtmlPlay.ts › fromCase`; `internal/commandRun.ts › Runs`.
+- `http/HttpClient.ts › transform`.
+
+What each added thing is for (the failures the slice handles are Assumed 209):
+
+- `layerLossyHttpClientTest`: the page's api loses no call, so without it no read ever fails, on the page or in a test.
+- The written-out type of `ChatDeskCases`: without it `make typecheck` stops in this given file with TS4023 ("cannot be named") as soon as his query classes are not exported.
+- `HttpClient` given in `main.ts` and not in his Layer: closed inside, everything compiles and the four tests of a lost call stay red. STEP 1 warns of it.
+- "Nothing here yet…": without it `/l20-slice` is a blank page.
+
+What each step says. A step names the folder that shows its part, no code and no test's name: the test file groups the tests by step.
+
+| Step | Its tests | ⚛️ | ⚡ | ⚠️ |
+|---|---|---|---|---|
+| 1 the chats | 2 | `useQuery` in the body, `refetch` in the handler | none | leave `HttpClient` open |
+| 2 the open chat | 3 | none | none | none |
+| 3 the reply | 1 | none | none | none |
+| 4 the ask | 3 | `useMutation` with the open chat's key in its callbacks | none | L13 had one constant chat; here the patch must find the ask's own chat |
+| 5 the ask that failed | 3 | none | none | none |
+| 6 two chats at once | 4 | none, it asks | where the text lives decides what a key draws | none |
+
+STEP 6 is the one thing no lesson shows whole. It asks him, before he writes, whose each value is and how long it lives: the text, the ask on its way, the refusal. The answer comes after it, under THEN BREAK IT, which he reads once every test is green:
+
+- ⚛️ The habit is `key={chatId}` on a component that holds the open chat, its text and its asks. A desk built so passes two of the four and fails "keeps a refusal for when the user comes back to its chat" and "keeps an ask while the user asks in another chat".
+- 🔬 `ui/internal/commandRun.ts › Runs`, its `close`: a component that leaves stops its Commands. The ask is lost in silence; only the devtools' *Everything* has the row "… `SendAsk interrupted (unmount)`".
+
+The 🧪 lines, each made on all four working answers but the third, made on one:
+
+| Change | Fails | On the page |
+|---|---|---|
+| the chat polls no more | "shows the reply once it comes, and then stops asking"; "shows the reply to an ask"; "keeps an ask while the user asks in another chat" | "The assistant is replying…" stays (seen 6 s after an ask) |
+| the ask with no patch, only `invalidates` | "shows the ask at once, in the open chat"; "takes back the ask the api refuses, and says which"; "shows no refusal in another chat" | an ask shows almost a second late (854 ms), and so does a chat picked right after it (808 ms) |
+| a failed ask shown whatever chat is open | "shows no refusal in another chat" | asked in "Layers", then "Models" picked at once: the refusal stands under "Models" |
+
+Then comes a list of acts no test looks at:
+
+- a double click on "Ask";
+- the open chat picked again with a text typed, and a visit to another chat with one;
+- an ask that failed in one chat, an ask in another, and back: does the first still say so?
+- 300 letters with no space;
+- Tab and Enter alone;
+- a window 390 px wide.
+
+States:
+
+- **List:** loading, failed, loaded.
+- **Chat:** none picked, loading, failed, read, replying, replied.
+- **Ask:** none, on its way, taken, refused, lost.
+
+Examples, under `describe('ChatDesk')`, all by `HtmlPlay` over the case named, on the test's clock:
+
+- Given a page just opened, then it says "Loading the chats…", and 400 ms later lists three. · `live`
+- Given a list that could not be read, when the user tries again, then it shows. · `listLost`
+- Given the list, when "Models" is picked, then it alone is marked and its article shows. · `live`
+- Given "Models" open, when "Commands" is picked, then the old article is gone at once. · `live`
+- Given a chat that could not be read, when the user tries again, then it shows. · `chatLost`
+- Given "Layers" still replying, then the reply comes, and 10 s later no request more. · `live`
+- Given "Commands" open, when the user asks, then the ask stands in it at once and the box is empty. · `live`
+- Given that ask with spaces around it, then 6 s later the reply to it, trimmed, shows. · `live`
+- Given only spaces typed, when the user clicks "Ask", then nothing is replying and nothing failed. · `live`
+- Given "Layers" still replying, when the user asks, then 400 ms later the ask is gone and quoted as refused. · `live`, the real 409
+- Given a lost ask, then it is quoted, and not as refused. · `askLost`
+- Given a failure on the page, when the user asks again, then it goes. · `askLost`
+- Given a text typed in "Models", when "Commands" is opened, then its box is empty. · `live`
+- Given an ask in "Layers" and "Models" picked at once, then no refusal stands in "Models". · `live`
+- Given the same, when the user comes back to "Layers", then the refusal is there. · `live`
+- Given an ask in "Commands" and at once another in "Models", then each chat has the reply to its own. · `live`
+
+Visible check, from the tree's root:
+
+```sh
+bun --bun vitest run --project unit apps/ui-learning/l20-slice    # 16 expected fail, as given
+make typecheck
+make ui-learning-dev                                              # open /l20-slice
+```
+
+- As given, `/l20-slice` says "Nothing here yet. Open l20-slice/chat-desk.ts."
+- One test alone: the same command with `-t 'lists every chat'`.
+- Done: 16 passed and no `.fails` left. On the page, ask in "Commands", pick "Models" at once and come back: the ask is there.
+- `/__workbench/`: `ChatDesk/askLost`, `chatLost`, `listLost`, `live`.
+
+A save before the desk has a query swaps it in place. After that a save reloads the page. The Model comes back, unless the save changed its fields; then it starts from `init` and the console says so. The api starts over, so his asks are gone.
+
+Your change, the last thing in the file: L13's own change, now with more than one chat. An ask that failed, refused or lost, gives its text back to the box of its own chat, even if the user has left that chat, and never over a text typed there meanwhile. He writes the tests first and sees them fail. None of the four working answers does it already. The `shaper`'s five tests of it are red on all four, green for the honest change on two of them, and red for each of four wrong ones: always over the text, only while its chat is open, a refused ask alone, the box of whatever chat is open. The 16 stay green with the change made.
+
+Assumed, against the Intent; strike it to change it, the build takes the pick meanwhile:
+
+- `[N:ai] Assumed 205:` How much help stands in the file?
+  - (a) Each step names the folder that shows its part; STEP 6 only asks, and its answer stands after the tests. (b) Only the tests and the contract. (c) A sketch of the Model.
+  - Pick: a, by his decision on the form, code "commented step by step with emoji markers". It bends the Intent's "without a guide", which is also this lesson's question. Cost: he has a list of where to look, so what he proves is that he can put known parts together. b suits him if he wants the harder form: delete the six step comments.
+
+Assumed, open; strike one to change it, the build takes the pick meanwhile:
+
+- `[N:ai] Assumed 206:` What closes the lesson?
+  - (a) A change whose tests he writes himself. (b) A change with a test to paste, as in the other lessons.
+  - Pick: a; Fit's proof of L20 is "his own tests". Cost: nothing checks that his tests are good ones but a review.
+- `[N:ai] Assumed 207:` Where is the answer?
+  - (a) In no branch; a review reads his code, and the draft folder holds four answers. (b) An `answer/` folder beside the lesson.
+  - Pick: a. Cost: the draft folder is under `/private/tmp`, which a reboot or a cleanup can clear, and a review would then prove the tests anew. If he never writes the slice, the lab's PR carries an empty component and 16 expected failures into `main`; the lab's close asks him: write, keep or cut.
+- `[N:ai] Assumed 208:` Which change does he write, and so what becomes of the text of a failed ask until then?
+  - (a) The failed ask gives its text back to its own chat; until then it is only quoted in the failure. (b) The text typed for a chat is there again when the user comes back to it.
+  - Pick: a. The first draft had b, and two of the four working answers, the bound child and the text a chat, did it before he began. Cost: a repeats L13's change with one thing more, the chat; until he makes it, a refused text is typed again; and b is only a question in the list of acts.
+- `[N:ai] Assumed 209:` Which failures must the slice handle, when the plan's line names only "the list, a chat and an ask"?
+  - (a) Four: a lost list and a lost chat each have "Try again"; a refused ask reads differently from a lost one; a refusal stays in its own chat. (b) The same without the list's "Try again", which L12 does not have either, so `listLost` and one test go. (c) No failure but the refused ask.
+  - Pick: a. Without the first, the user cannot ask again for a list or a chat that did not come. Without the second, he is told that the assistant is busy when the call was lost and the api may have the ask. Without the third, "Models" shows a refusal it never had. Cost: seven of the 16 tests, and most of what is hard in the lesson; `behaviour-only-as-asked` wants his word for it.
+
+Assumed, decided:
+
+- `[N:ai] Assumed 200:` How much does he write?
+  - (a) The whole slice: list, chat, reply, ask. (b) The ask alone, over a given list and chat.
+  - Pick: a, by the size he chose: the size is full (Knowledge, 2026-12-26), and Options gives L20 "as the whole slice" from medium up. Cost: about 200 lines of his, much of it a repeat of L12 and L13.
+- `[N:ai] Assumed 201:` Are tests given, and how do tests he must turn green stand on a green branch?
+  - (a) Given, as `it.effect.fails`, deleted one by one. (b) Given, as `it.effect.skip`. (c) Given, as a block of 264 lines to paste. (d) None given: he writes them all.
+  - Pick: a, the form `one-change-per-commit` names ("each test expected to fail, then its bodies"). The runner tells him when he has done a test he did not aim at; b says nothing. d is closer to Fit's "his own tests", but would teach testing before the slice and give him no check of the hard part. Cost: `.fails` is green for any failure, a crash too, so only a test without it proves something; and the tests that are his own are those of the closing change.
+- `[N:ai] Assumed 202:` What may the tests know of his code?
+  - (a) The page, and the name `ChatDesk`. (b) The names of his queries and his Model, as L12's and L13's cases do.
+  - Pick: a, by `unit-test-doubles-only-its-boundaries` (strict): a query of his is an inner unit. With b the lesson would also dictate the design it asks him for. Cost: he meets the contract's words before he may choose his own.
+- `[N:ai] Assumed 203:` Does the open chat live in the URL?
+  - (a) No, he keeps it as he likes. (b) Yes, a route a chat, as L17 teaches.
+  - Pick: a, by `behaviour-only-as-asked`: the research entry names the list, a chat and an ask. Cost: a browser reload closes the chat, and he does not practise routes here.
+- `[N:ai] Assumed 204:` Do L14's shares, L15's autosave or L16's Atoms join the slice?
+  - (a) No. (b) One of them.
+  - Pick: a, by the same rule and the same entry.
+
+Questions: none of its own.
+
+### Notes
+
+- `[N:ai]` The plan's review, Rules and Design, before the owner reads it. Applied by the `shaper` in this Shape and in the drafted lesson: the last test sends an ask in each of two chats, as an ask that cut the one before passed all 15; "shows a refusal in its own chat alone" is two tests; the contract says that "Ask" is never disabled and that the reply is awaited from the click on; STEP 6 asks and its answer stands after the tests; the steps no longer repeat the tests' names; the closing change is one that no working answer has already made; the failures the slice handles are Assumed 209; the fixture's Layer and the test's helper are named by their rules, and the service is read first; 200, 201 and 203 are decided, and 205 names the line it bends. Declined: none.
+
+### Output
+
+## L21 — The lessons' site
+
+Build step. Visible: `/` under `make ui-learning-dev`: a menu of all the lessons, and a lesson live beside its code and its references.
+
+Budget: 2,470 lines, comments counted: the draft's 2,248 and a tenth. TypeScript 911 (253 of them the course's table), CSS 509, tests and cases 791, 37 in files that stand. The rows of L17 to L20 add 52 and fit in it.
+
+### Shape
+
+Drafted by the `shaper` in a temp copy at 4.2.1, on `25f3d2a943` (L1 to L16 built), and revised on its Rules and Design passes. It was type-checked, linted, tested, and driven in headless Chrome 159 at 390 and 1280 px, by mouse and by keyboard. It also ran with the drafts of L17 to L20 in the tree.
+
+- Draft, wiring diff and the four rows of L17 to L20: the scratchpad's `effect-ui-drafts/site/`
+- Pictures: `shots/` in it, taken again
+
+Already there:
+
+- `main.ts` mounts each lesson at `/<folder>`. `LessonTable.pick` already reads only the first part of a path, which is what L17 needs.
+- The workbench glob in `vite.config.ts` matches `site/__tests__/testing/` with no change.
+- A route union and its mount, with one route: `apps/web/app/web-route.ts:4`, `apps/web/app/main.ts:15`.
+- No stream query, kit `Menu` or kit `Tabs` in the project's own code. No screen lists the lessons.
+
+Decisions:
+
+1. **One form clause is departed from.** `absence-spelled-by-its-kind` asks an `Option` for a model's missing value. `Lesson.ownServer` is an absent key, as `PageFolder` reads its presence from the table's literal type. Cost: one more optional key in the app, beside `l08-context/chat-actions.ts:52`. The other findings of the Rules pass are fixed.
+2. **Two of Fit's picks move:**
+   - **Assumed 12 c** gave `/` to the newest lesson. `/` is now the site, so that branch of `LessonTable.pick` and its test row go.
+   - **Assumed 23 b** would bind `ui/screens.md` here. The pages were drawn to it: the question leads, the lesson and code support, the rest is quiet.
+3. **How a lesson is shown live, by runs.** In each run the lesson was put in a state, its file saved, and the page read again.
+
+   | Way | A save swapped in place (L1) | A save that reloads (L2) | A save that reloads every page (L16) | What the devtools would list |
+   |---|---|---|---|---|
+   | Frame, same origin, one entry with the lessons | kept | **lost** | **lost** | the lesson alone |
+   | Frame, same origin, own entry | kept | kept | **lost** | the lesson alone |
+   | **Frame at `lesson.localhost`, own entry** | kept | kept | kept | the lesson alone |
+   | A second mount in the site's page | kept | kept | kept | lesson and site mixed |
+   | The lesson as the site's child | kept | kept | not run | paths change, counts in comments become false |
+
+   The state is lost because the devtools keep every Model over a reload in `sessionStorage`, under one key (`repos/effect/packages/effect/src/ui/html/internal/hotOn.ts:22`), and a same-origin frame shares that storage. The last two ways also share the site's URL, focus and CSS with the lesson.
+4. **The devtools stand only on a lesson opened alone.** In the frame their open panel covered the whole lesson. The plugin's `overlay` is off, and `main.ts` provides `DevTools.layer()` outside a frame. Cost: the workbench loses its devtools button (Assumed 215).
+5. **The code comes from the dev server, not from `?raw`.** With `?raw` in the site, a save of L1 reloaded the page where it had swapped in place (run).
+6. **One dependency, already in the catalog:** `@effect/platform-bun`, for the `FileSystem` that reads a lesson's files. `.claude/CLAUDE.md` puts a module of `effect` before Bun's API.
+7. **One behaviour nobody named:** a file listed and gone before it is read is left out. An editor that saves by a rename makes that gap. Without it, the page stayed on "The files cannot be read" in 2 of 3 runs of 100 such saves; with it, in none of 6.
+8. **Two lessons' CSS change by one line each.** The inputs of L1 and L2 get `min-width: 0`, or both scroll sideways in the frame at 390 px. This closes that line of `Later`.
+9. First of their kind here: the stream query, the dev-server middleware, the course's table.
+   - Data-model row: `Lesson`, a schema of static text. Nothing is stored.
+   - Case never deferred: the middleware answers only for a name of the form `l<nn>-<name>`, so a request can't name another folder or file. A test asks for four others.
+10. Open: `[N:ai] Assumed` 210, 212, 214, 215, 217, 218 and 219. Decided: 3 (211, 213, 216). No question.
+
+```
+/<folder>  ─▶ index.html ─▶ main.ts ─▶ the lesson alone, with the devtools
+any other  ─▶ index.html ─▶ site/main.ts ─▶ Site ─┬─ CourseMenu
+                                                  ├─ StartPage
+                                                  └─ LessonPage ─┬─ iframe ─▶ lesson.localhost/<folder>
+                                                                 └─ GetLessonFiles ─▶ /__lesson-files/<folder>
+nvim saves ─▶ Vite's watcher ─'ui-learning:saved'─▶ GetLessonFiles reads again ─▶ the code on the page
+```
+
+Rows, all still to build, in `apps/ui-learning/`:
+
+| Unit | What it is for | Neighbour |
+|---|---|---|
+| `site/course.ts` | the groups and lessons, once: title, question, answer, main file, guide, examples | first of its kind, searched: `questions?:`, `class Course`, `const lessons` |
+| `site/lesson-address.ts` | a folder's form, the files' address, the save's name; imports nothing, as Vite's config reads it | first of its kind, searched: `lesson-files`, `__workbench` |
+| `site/site-route.ts` | `/`, `/lessons/:folder`, the rest | `apps/web/app/web-route.ts:4` |
+| `site/site.ts` | header, page by route, title, previous and next | `l10-big-component/chat-switcher.ts` |
+| `site/course-menu.ts` | the menu and its label | `l09-kit/app-kit.ts` (a kit part drawn) |
+| `site/start-page.ts`, `site/references.ts` | markup without state | `l04-view-functions/draft-preview.ts` |
+| `site/lesson-page.ts` | question, answer, commands, live lesson, code | `l12-query/chat-finder.ts` |
+| `site/lesson-files.ts` | `GetLessonFiles`: a lesson's files, read again after a save | `l12-query/chat-finder.ts:75`; the stream form is first of its kind, searched: `StreamService` |
+| `site/lesson-files-plugin.ts` | serves the files, tells of a save | `apps/web/vite.config.ts:14` |
+| `site/code-text.ts` | quiet colour for comments and strings; the library files a lesson cites | `api/run-state.ts` (a group of statics) |
+| `site/main.ts` | the mount | `apps/web/app/main.ts:15` |
+| `site/site.css` | the look | `l09-kit/app-kit.css` |
+| `index.html` | picks the entry by the path, by `lessonFolder` | itself |
+| `main.ts` | `satisfies Record<PageFolder, unknown>`: a lesson that stands only in the table, or only in the mounts, does not compile (both run); the devtools outside a frame | itself |
+| `lesson-table.util.ts` | loses the root branch | itself |
+| `vite.config.ts`, `package.json`, `styles.css`, `Makefile` | one plugin, `overlay: false`; one alias, one dependency; one import and four tokens; one help line | themselves |
+| `l01-loop/ask-box.css`, `l02-command/ask-panel.css` | `min-width: 0` on the input | `l13-write/chat-asks.css:28` |
+
+Signatures:
+
+```ts
+// lesson-address.ts
+export const lessonFolder = /^l\d\d-[a-z-]+$/
+// course.ts: only the lessons that are built
+export const Lesson: Schema.Struct<{ answer; examples; folder; guide; main; ownServer?; question; title }>
+export const course = [...] as const satisfies ReadonlyArray<Group>
+export type PageFolder            // folders of rows with no `ownServer`
+class Course { static first; static find(folder); static getNumber(lesson); static getNeighbours(lesson) }
+// site-route.ts
+export const SiteRoute = Route.union({ Lesson, NotFound, Start })       // ui/Route.ts:1024
+// lesson-files.ts
+class LessonFilesError { cause; folder }                                // the client's failure is kept
+export const Saves = Context.Reference<Stream.Stream<void>>(...)        // a test's seam
+class GetLessonFiles extends Query.StreamService<GetLessonFiles>()(...) // ui/Query.ts:1429
+// lesson-files-plugin.ts
+const readFiles: ({ folder, root }) => Effect<ReadonlyArray<LessonFile>, PlatformError, FileSystem>
+// site.ts
+Router.subscription(SiteRoute, model, (route) => SiteMessage.ChangedRoute({ route }))  // ui/Router.ts:1124
+// course-menu.ts: Menu(h, ...), its parts linkItem, group, groupLabel, and menu.highlighted  // ui/kit/Menu.ts:3704, 3719, 3726
+// lesson-page.ts: Tabs(h, { props: { activateOnFocus: true, ... } })   // ui/kit/Tabs.ts:245
+export const LessonPage = Component.provide(LessonPageNoDeps, GetLessonFiles.layer)  // ui/Component.ts:5508
+// site/main.ts
+BrowserHost.mount(Site, props, root)    // ui/html/BrowserHost.ts:519; props from Router.props, ui/Router.ts:1025
+BrowserRouter.layer({ routes: SiteRoute })                              // ui/html/BrowserRouter.ts:211
+// main.ts
+const DevToolsLayer = window.top === window ? DevTools.layer() : Layer.empty
+// repos/effect/packages/ui/devtools/src/DevTools.ts:152; `overlay`, src/node/DevToolsVite.ts:69 there
+```
+
+Paths in the comments start at `repos/effect/packages/effect/src/`, but the last.
+
+Layout at 1280 px:
+
+```
+effect/ui  [6. Behaviour without markup ▾]        ← Holes   Several parts, one unit →
+What does Radix become?
+▸ Show the answer
+Edit nvim …  Test bun …  ┌ reply-card.ts | .css | .test.ts | .test-fixture.ts ┐
+Open alone, workbench    │ the file as on disk, scrolls by itself             │
+┌ the lesson, live ┐     │                                                    │
+│                  │     │                                                    │
+└──────────────────┘     └────────────────────────────────────────────────────┘
+Read on:  The guide | Example apps | The library, where cited | API pages
+```
+
+Layout at 390 px, the same order in one column:
+
+```
+effect/ui [6. Behaviour with… ▾]  ← →
+What does Radix become?
+▸ Show the answer
+Edit · Test · Open alone, workbench
+[the lesson, live]
+[files, the code scrolls sideways]
+Read on, one group under another
+```
+
+- **Lesson page:** at 1280x800 the commands, the links and the live lesson are all on the first screen, and no line of the 16 main files is cut. At 390x844 the live lesson starts at 351 px.
+- **Start page:** a headline, one sentence, "Begin with the loop", then the four groups. Each question is a link with the lesson's title under it. The group's name stands left of its questions at 1280 px and above them at 390 px.
+- **Menu:** two columns at 1280 px, one at 390 px. A label says the question of the lesson pointed at:
+  - from 1152 px (72rem), beside the menu, level with that lesson;
+  - narrower, at the menu's foot;
+  - on a touch screen, none.
+- **Lesson files:** a tab has the file's path without its tests' folder, so L19's `browser/main.ts` and `server/main.ts` differ.
+
+Tokens added: `--font-code`, `--text-lead`, `--text-question`, `--text-small`.
+
+States, the first and third seen on the page, the second in a test:
+
+- **A lesson with a server of its own (L19):** a third command, "Run make ui-learning-server-dev", and "This lesson has a server of its own, so it is not live here. Run the command above, then open /l19-server at the address it prints."
+- **Files loading, or unreadable:** "Reading the files…"; "The files cannot be read. Run make ui-learning-dev, then reload the page."
+- **Unknown address:** "No lesson has this address. Pick one from Lessons above."
+
+A lesson not built yet has no row, so the site doesn't list it.
+
+Where L17 to L20 meet this:
+
+- Each adds its row to `site/course.ts` beside its mount. The four rows are in `WIRING.md`, and ran with the lessons' drafts. A test holds each title and question to the first line of the main file's comment.
+- L17's own paths, `/l17-routes/…`, go to `main.ts` by `lessonFolder` in `index.html`. In the frame its links and Back work. Its address shows only when it is opened alone.
+- L17's draft gives `/` to the newest lesson by `LessonTable.toLessonPath`. With the site, that function goes.
+
+Examples:
+
+- Given the closed menu, when it is opened and the arrows reach lesson 2, then its label says "Where does the await go?". · `HtmlPlay`; its place beside the menu, in Chrome
+- Given the open menu, when Escape is pressed, then it closes. · `HtmlPlay`; the focus back on its button, in Chrome
+- Given the open menu, when a lesson is picked, then it closes. · `HtmlPlay`
+- Given `/lessons/l02-command`, then the title, the marked lesson and both neighbours are its own. · `HtmlPlay` over `Router.memory`
+- Given another lesson opened from it, when the user goes back, then lesson 2 shows. · the same
+- Given a lesson's page, then the main file is first, its neighbours next, the tests last. · `HtmlPlay`
+- Given a picked file that is renamed, then the main file shows. · `HtmlPlay`, `TestClock`
+- Given a save, then the page shows the new text. · `HtmlPlay` with `Saves` replaced; the plugin over a real Vite server and a folder of the test's own
+- Given text typed in the live lesson, when its file is saved, then the text stays and the code changes. · Chrome, on L1, L2 and L12; the state of L10 and L16 the same
+- Given a lesson with a server of its own, then no frame and no link to it. · `HtmlPlay`, on a lesson the test makes
+- Given the course's table, then each row passes `Lesson`'s schema, each title, question, guide path and example path exists, and the linked release is the pinned one. · unit test over the files
+
+The visible check:
+
+```sh
+bun --bun vitest run --project unit apps/ui-learning
+make ui-learning-dev        # open / at the localhost URL it prints
+# open Lessons, press the down arrow, read the label, press Enter
+# type in the live lesson, then save its main file in nvim: your text stays, the code changes
+```
+
+Assumed, open:
+
+- `[N:ai] Assumed 210:` How is a lesson shown live? (a) A frame on an origin of its own. Cost: it needs `localhost`, the only address `make ui-learning-dev` listens on. (b) A same-origin frame. Cost: L16 loses its state on a save. (c) A second mount or a child. Cost: the lessons' own comments become false. Pick: a.
+- `[N:ai] Assumed 212:` A router, or a page load for each lesson? (a) The library's router. Cost: 10 lines of routes; L17 teaches it. (b) Page loads. Cost: the site starts again at each lesson. Pick: a.
+- `[N:ai] Assumed 214:` Where is the label? (a) Beside the menu, level with the lesson, where the window has the room, else at its foot. Cost: 30 lines of CSS and the browser's anchor positioning, as L6 uses. (b) Always at the foot. Cost: up to 440 px from the lesson. (c) A tooltip over the menu. Cost: it covers other lessons. On a touch screen nothing hovers, and the start page shows every question. Pick: a.
+- `[N:ai] Assumed 215:` Where are the devtools? (a) On a lesson opened alone, one link away. Cost: none on the workbench or in the frame. (b) In the frame too. Cost: their open panel covers the lesson, and the site has a second button that lists its own parts. Pick: a.
+- `[N:ai] Assumed 217:` Colours in the code? (a) Comments and strings only, 34 lines of ours. Cost: keywords stay black. (b) A highlighter. Cost: a new dependency. Pick: a.
+- `[N:ai] Assumed 218:` Is the answer shown? (a) Behind "Show the answer". Cost: one press. (b) Open. Cost: he reads it before he tries. Pick: a.
+- `[N:ai] Assumed 219:` Does the site list a lesson that isn't built? (a) No: a row comes with its lesson. Cost: until the last one lands he doesn't see what is still to come. (b) Yes, greyed, "not built yet". Cost: a state, its texts and tests that go once L20 lands. Pick: a.
+
+Assumed, decided:
+
+- `[N:ai] Assumed 211:` Where do a lesson's facts live? In one table, its titles and questions held to the files by a test (`one-source-per-fact`), not in a parser of each file's comment.
+- `[N:ai] Assumed 213:` Whose menu? The kit's `Menu`, as `.claude/CLAUDE.md` prefers a module of `effect`. Cost: it opens on lesson 1, not on the current one. Left aside: L6's own, with no typing to find an item; the kit's `NavigationMenu`, a site header's panel of links, which has no arrows inside it and no `highlighted` for the label (read, not run).
+- `[N:ai] Assumed 216:` How are the references made? Library files and API pages from what the lesson's code cites; guide and examples listed (`one-source-per-fact`). Links go to GitHub at the pinned tag, the paths to `repos/effect` for nvim.
+
+For `Later`: an outline of a file's STEPs, a copy button on the commands, line numbers, dark colours, search and saved progress, the menu opening on the current lesson.
+
+### Notes
+
+### Output
+
 ## Knowledge
 
 - `[D]` 2026-12-25, the form of a lesson: its code is written for the owner, commented step by
@@ -6305,3 +7579,11 @@ Proposed, for the owner's word:
 - In a window under about 540 px wide and 290 to 430 px high a double click on "Delete messages"
   also confirms, and Enter twice on either answer of the dialog asks again in any window; the
   lesson names both in a ⚠️ — `apps/ui-learning/l09-kit/app-kit.ts` — open
+- `callback-is-a-lambda` against `h.lazy(HistoryRow, message)`: the library compares the function
+  by `===`, so a lambda at the call builds every row; the rule needs one Applicability line, "a
+  function the library compares by identity is passed by its name" —
+  `apps/ui-learning/l18-speed/message-history.ts`, `.claude/rules/effect/functions.md` — open, on
+  the owner's word
+- The site: an outline of a file's STEPs, a copy button on the commands, line numbers, dark
+  colours, search and saved progress, the menu opening on the current lesson —
+  `apps/ui-learning/site/` — open
