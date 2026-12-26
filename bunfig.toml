@@ -17,13 +17,27 @@ typeAware = true
   { ignoredTypeNames = ["Error", "RegExp", "URL", "URLSearchParams", "Redacted"] },
 ]
 "@typescript-eslint/no-empty-object-type" = ["error", { allowInterfaces = "with-single-extends" }]
+"@typescript-eslint/no-import-type-side-effects" = "error"
 "@typescript-eslint/no-non-null-assertion" = "error"
+"@typescript-eslint/no-unnecessary-condition" = [
+  "error",
+  { allowConstantLoopConditions = "only-allowed-literals" },
+]
+"@typescript-eslint/prefer-nullish-coalescing" = "error"
 # The tree's async functions that await nothing are test stubs of fetch, and Effect code writes no async.
 "@typescript-eslint/require-await" = "off"
 "@typescript-eslint/sort-type-constituents" = ["error", { caseSensitive = true }]
 # It refuses the destructure of a method an Effect service declares by signature.
 "@typescript-eslint/unbound-method" = "off"
 "array-callback-return" = "error"
+"bun/no-restricted-text" = [
+  "error",
+  { patterns = [
+    { pattern = '((eslint|oxlint)-disable|@effect-diagnostics)(?!.*\s--\s+\S)', in = ["comments"], message = "a directive that silences a check says why after ` -- `" },
+    { pattern = 'WORKAROUND(?!\((no issue|[\w.-]+/[\w.-]+#\d+(, [\w.-]+/[\w.-]+#\d+)*)\):)', in = ["comments"], message = "write WORKAROUND(<owner>/<repo>#<number>): or WORKAROUND(no issue):" },
+    { pattern = '\b(TODO|FIXME)\b', in = ["comments"], message = "open work goes to the Later list, never into a comment" },
+  ] },
+]
 "eqeqeq" = ["error", "always", { null = "ignore" }]
 "import/no-commonjs" = "error"
 "import/no-cycle" = "error"
@@ -33,6 +47,8 @@ typeAware = true
     { target = "./apps/web", from = "./packages", except = ["./ui"], message = "the web ships to the browser: of the workspace it imports packages/ui alone" },
   ] },
 ]
+"no-new" = "error"
+"no-param-reassign" = ["error", { props = true }]
 "no-restricted-imports" = [
   "error",
   { patterns = [
@@ -51,6 +67,7 @@ typeAware = true
 ]
 "no-self-compare" = "error"
 "no-unreachable" = "error"
+"oxc/const-comparisons" = "error"
 "sort-keys" = "error"
 "sort-vars" = "error"
 "unicorn/no-abusive-eslint-disable" = "error"

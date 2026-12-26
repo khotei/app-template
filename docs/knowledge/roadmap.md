@@ -1167,13 +1167,6 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
 
 The lab's folder is `docs/tickets/2026-12-19-1057_bun-lint/`.
 
-- The fix of `consistent-type-imports` turns an import used only as a type into `import type`,
-  which under `verbatimModuleSyntax` no longer loads the module at run time; a module imported
-  for its side effect and named only in a type would lose it. Claimed, not run; the tree has 0
-  findings — `bunfig.toml`.
-- `// @effect-diagnostics-next-line <name>:off` silences an Effect diagnostic for one line
-  (probes on `strictBooleanExpressions`, the lab's L6.9), and no gate or rule holds such a
-  comment; the tree has none (`git grep effect-diagnostics`) — `tsconfig.base.json`.
 - Not run in the lab's L5: a deploy to an existing stage, where the Aurora master-user secret is
   rewritten with the same values in another key order (read from Alchemy's code); the SQL text
   of a multi-key relational filter before and after the key sort.

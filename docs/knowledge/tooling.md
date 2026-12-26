@@ -27,6 +27,15 @@ language service's, in `make typecheck`.
 `make fmt` applies `bun lint`'s fixes and suggestions, but those of the rules that `FMT_LEAVES` of
 the `Makefile` lists: a finding of theirs has more than one fix, and the one suggested changes what
 the code does, so `make lint` reports it and a person chooses.
+It does write an import used only as a type as `import type`, and Vite then no longer loads the
+module, which Bun loads in neither form: a module loaded for its side effect is a bare
+`import '<module>'`.
+A comment that silences a lint rule or an Effect diagnostic says why after ` -- `, on its own line:
+`// eslint-disable-next-line <rule> -- <why>`. `bun/no-restricted-text` refuses one that does not, a
+`WORKAROUND` in another form than its marker's, and a `TODO`; it reads the comments of the code
+`bun lint` reads, not the `Makefile`'s nor a configuration's. `no-unnecessary-condition`
+trusts the types and so refuses two sound checks, each kept by such a comment: of a `let` that only
+a callback sets, and of a property read again after a call that may change it (`signal.aborted`).
 `.misc/lint/` keeps markdownlint's and ShellCheck's configs and the rule filter, for what serves
 the repo and not the template's code. `make doc-lint` hands `markdownlint-cli2` its config with
 `--config`, so an editor's markdownlint, which looks for a config by name, does not apply the
