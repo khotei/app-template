@@ -13,7 +13,7 @@ paths:
   - "packages/testing/**"
 ---
 
-# Tests: what a case checks, at which unit, how it reads, its fixtures
+# Tests: what a case checks, how it reads, its fixtures
 
 ### test-checks-a-requirement
 - **Subject:** a test case: what it checks.
@@ -45,6 +45,9 @@ paths:
     as any rule's do (a check over a limit: the last value accepted and the first refused); over
     which backend and through which entry those cases run is not covered here, nor at which unit
     a case sits.
+  - A developer's tool (a script, a tool's configuration) takes a case only where its break ends in
+    no error and loses or exposes something: unsaved work, a deployed environment, a secret; no
+    other limit or invariant of it takes one.
 - **Purpose:** a test of what others guarantee, or of the code restated, fails when they or the
   code's shape change and stays green when a requirement breaks; a limit tested away from its edge
   passes while the limit is off by one, and a split tested on a small list passes while the last
@@ -52,26 +55,6 @@ paths:
 - **Tier:** strict: the cases a limit, an invariant and an interrupt take (a limit at both edges,
   an invariant by a property, an interrupt inside the shielded span); form: no case of what others
   guarantee, nor of the code restated.
-
-### rule-tested-once-at-its-lowest-unit
-- **Subject:** a test of a unit that calls other units (a service over business rules, a use case
-  over services, a handler over either): which rules its cases check.
-- **Requirement:** a rule is tested once, at the lowest unit whose code states it: a business rule
-  at its function, a service before the use case that composes it, either before the handler that
-  calls it. A test of an outer unit checks only what that unit adds to the units below it:
-  - a service or a use case: the order of its steps, what it hands its boundaries, what it sends;
-  - a handler, of a request or of a delivered message: what it hands its one call from the
-    transport (a decoded input, the user the identity names, a message's ids) and, where it reads
-    a record before that call, that read and what it passes on; a request's handler also the
-    status, the headers and the shape on the wire; a message's handler also how its handling ends
-    and what it logs.
-- **Applicability:** units that compose one another. It sets where a rule's cases live, not
-  whether a test runs over doubles or a real backend, nor which case shows an edge. A whole value
-  the outer unit returns or hands on may include what a lower unit computed; the outer test
-  compares it whole and adds no case for the lower rule's edges.
-- **Purpose:** a change to a rule breaks exactly one test, at the unit that holds it; an outer test
-  that repeats the rule breaks with it and hides which unit is wrong.
-- **Tier:** form.
 
 ### case-reads-whole
 - **Subject:** a test case, and the cases of one rule.

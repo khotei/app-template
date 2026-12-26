@@ -16,6 +16,8 @@ paths:
 - **Applicability:** every change of behaviour, planned in the source or in a test. A change of
   wording, docs, configuration or structure that alters no behaviour owes no new test, and the
   tests it keeps stay green. A change to a check that refuses code is proven by a probe, not by a
+  test. A change of a developer's tool (a script, a tool's configuration) whose break ends in an
+  error, or loses and exposes none of unsaved work, a deployed environment and a secret, owes no
   test. Where the test sits and which case it is are not covered here.
 - **Purpose:** the failing test proves the change does what it claims, and if the bug comes back or
   the behaviour is lost, a test breaks.
