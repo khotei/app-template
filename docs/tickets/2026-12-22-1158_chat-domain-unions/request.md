@@ -5143,3 +5143,26 @@ ran; its first lines quote the session's report of the TypeScript upgrade:
 > компилятора (microsoft/TypeScript#64838). Лечится удалением node_modules/.cache/tsc;
 >
 > you could remove node_modules and bun install
+
+## Part 515 — the owner: the three cuts of the deferred list (verbatim)
+
+Sent on 2026-12-26 at about 13:48 (the machine's clock), quoting the session's three questions on
+the triage of `Later` and answering them with one word:
+
+> 1. 130 решённых пунктов (сделано, не верно, дубли). Убираю из списка?
+> 2. 19 пунктов, отменённых Вашими словами. Примеры: повторная доставка события выставит счёт за
+>    второй заголовок чата; NUL-символ в summary; Ctrl+C в момент удаления worktree. Убираю без
+>    переноса в roadmap?
+> 3. 143 мелочи. Это 27 чисток, 27 строк документации, 17 пунктов про инструменты, 17 про тесты,
+>    16 формулировок правил, остальное — вопросы об именах и дизайне. Рекомендую убрать все и в
+>    roadmap не переносить. Цена: 49 из них требовали бы Вашего решения (например, переименовать
+>    ли ChatContextPolicy), и они останутся только в файле разбора. Убираю?
+>
+> Yes
+
+## Part 516 — the owner: both upgrades onto the base (verbatim)
+
+Sent on 2026-12-26 at about 13:51 (the machine's clock), after the session reported that the build
+of `Spy` waits for his word before its merge:
+
+> apply new ts and spy to current base
