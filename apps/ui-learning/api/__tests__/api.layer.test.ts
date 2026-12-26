@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Fiber, Layer } from 'effect'
+import { Array as Arr, Effect, Fiber, Layer, Option } from 'effect'
 import { HttpClient } from 'effect/http'
 import { TestClock } from 'effect/testing'
 
@@ -7,6 +7,13 @@ import { ApiClient } from '#ui-learning/api/api.client'
 import { PageHttpClientLayer } from '#ui-learning/api/api.layer'
 
 const ApiTest = ApiClient.layer.pipe(Layer.provideMerge(PageHttpClientLayer))
+
+// The api answers 400 ms later on the test's clock, so the clock moves while the call waits.
+const answered = Effect.fnUntraced(function* <A, E, R>(call: Effect.Effect<A, E, R>) {
+  const fiber = yield* Effect.forkChild(call)
+  yield* TestClock.adjust('400 millis')
+  return yield* Fiber.join(fiber)
+})
 
 describe('PageHttpClientLayer', () => {
   it.effect('answers a request from the handlers, 400 ms later', () =>
@@ -32,6 +39,38 @@ describe('PageHttpClientLayer', () => {
 
       const response = yield* Fiber.join(request)
       assert.strictEqual(response.status, 404)
+    }).pipe(Effect.provide(ApiTest)),
+  )
+
+  it.effect('takes an ask, and answers with it when the chat is read next', () =>
+    Effect.gen(function* () {
+      const { chats } = yield* ApiClient
+      const params = { chatId: 'c1' } as const
+      yield* answered(chats.ask({ params, payload: { text: 'Hi' } }))
+
+      const chat = yield* answered(chats.get({ params }))
+
+      assert.deepStrictEqual(Arr.last(chat.runs), Option.some({ ask: 'Hi', reply: Option.none() }))
+    }).pipe(Effect.provide(ApiTest)),
+  )
+
+  it.effect('answers an ask with a 409 while the assistant is at work on the last one', () =>
+    Effect.gen(function* () {
+      const { chats } = yield* ApiClient
+
+      const response = yield* answered(
+        chats.ask({
+          params: { chatId: 'c3' },
+          payload: { text: 'Hi' },
+          responseMode: 'response-only',
+        }),
+      )
+
+      const body = yield* response.json
+      assert.deepStrictEqual(
+        { body, status: response.status },
+        { body: { _tag: 'RunActiveError', chatId: 'c3' }, status: 409 },
+      )
     }).pipe(Effect.provide(ApiTest)),
   )
 })

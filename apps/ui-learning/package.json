@@ -15,6 +15,7 @@
     "#testing/l10-big-component/*": "./l10-big-component/__tests__/testing/*.ts",
     "#testing/l11-mounts/*": "./l11-mounts/__tests__/testing/*.ts",
     "#testing/l12-query/*": "./l12-query/__tests__/testing/*.ts",
+    "#testing/l13-write/*": "./l13-write/__tests__/testing/*.ts",
     "#testing/l15-subscription/*": "./l15-subscription/__tests__/testing/*.ts",
     "#testing/l16-atoms/*": "./l16-atoms/__tests__/testing/*.ts"
   },
