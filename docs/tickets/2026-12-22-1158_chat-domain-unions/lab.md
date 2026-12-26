@@ -380,9 +380,9 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L29 | The gates made simple, on part 483: the eight gates of `make check` besides the e2e run become six named for what they check (`lint` with the shell scripts in it, `typecheck`, `docs` with the links in it, `api-client-check`, `migration-check`, `test-unit`), each one to three plain commands; the `pipefail` shell, `xargs`, ShellCheck's config file and the hooks' comments go, and CI runs `make check` as one job · visible: `make help` shows no `sh-lint`, `doc-lint` or `link-check`; `make check` | hard | build | its Shape written and checked at `L29.1`, on L23's branch; no branch of its own yet; its eight decisions answered (parts 490 to 497, 503); ShellCheck's removal built ahead as `L22.13` with `L24.14` and merged (#198); built as `L29.2` to `L29.8` in `.claude/worktrees/chat-domain-unions-L29-gates-simple` (`chore/chat-domain-unions-L29`), merged forward (`L29.9`), reviewed (`L29.10`) and merged (#204); its close is open |
 | L30 | Effect upgraded and vendored, on parts 507 and 508: the `effect` catalog from 4.2.1 to 4.2.2, the newest published (`bun pm view effect dist-tags`: `latest` 4.2.2), `repos/effect` pulled at it, and what the version changes read against the project's code; `@effect/tsgo` (0.77.1, newest 0.80.0) is read, not bumped · visible: `make check`, the vendored tree at the new tag | right | build | opened at `L30.1`; built as `L30.2` to `L30.4` with the pull of `repos/effect` in `.claude/worktrees/chat-domain-unions-L30-effect-upgrade` (a link to the tree of L29, reused; `chore/chat-domain-unions-L30`), the language service bumped to 0.80.0 with it; reviewed and merged (#208); its close is open |
 | L31 | TypeScript 7.1.2, on part 512: the pin from 7.0.2 to 7.1.2, which `@effect/tsgo` 0.80.0 supports; each TS2883 mended by declaring the named package in the workspace that exports the value, as he chose; the errors that follow mended as the code's rules ask; each `WORKAROUND` that names `tsc` tried without its cause · visible: `make check`, `bunx effect-tsgo tsc --version` | right | build | opened at `L0.45`; built as `L31.2` in `.claude/worktrees/chat-domain-unions-L31-typescript` (a link to the tree of L29, reused; `chore/chat-domain-unions-L31`), reviewed (`L31.3`), five pieces of unneeded typing dropped (`L31.4`), merged (#212); its close is open |
-| L32 | `Spy` of `effect/testing` in place of the hand-written recorders, on part 512: the test doubles that keep their calls in a `Ref` take `Spy` where it makes them simpler, and the rule's line on a recorder's form follows · visible: `make check`, the lines of test support before and after | right | run | opened at `L0.45`; its Shape drawn and reviewed (`L32.1`): chat, its handlers in the apps, the helper `ranWith` and the rule, 90 lines less; built in `.claude/worktrees/chat-domain-unions-L32-spy` (a link to the tree of L29, reused; `test/chat-domain-unions-L32`); reviewed (`L32.4`), PR #214; its merge allowed by part 516 |
+| L32 | `Spy` of `effect/testing` in place of the hand-written recorders, on part 512: the test doubles that keep their calls in a `Ref` take `Spy` where it makes them simpler, and the rule's line on a recorder's form follows · visible: `make check`, the lines of test support before and after | right | run | opened at `L0.45`; its Shape drawn and reviewed (`L32.1`): chat, its handlers in the apps, the helper `ranWith` and the rule, 90 lines less; built in `.claude/worktrees/chat-domain-unions-L32-spy` (a link to the tree of L29, reused; `test/chat-domain-unions-L32`); reviewed (`L32.4`), merged on part 516 (#214, `8d0cada51e`); its close is open |
 | L33 | The other modules' doubles keep calls in spies, on part 516: usage, identity and user with `apps/api`, then `packages/aws`, `kernel/llm` and `scripts`; `recordSpawner` stays on its `Ref` · visible: `make check`, every `Ref.make` under `__tests__` state a double answers from | right | shape | drawn with L32's Shape and built green in the shaper's copy (32 lines less); built after L32 merges |
-| L34 | The triage's small fixes, on part 515: one case of the queue poller, three doc corrections, five items moved to the roadmap · visible: `make check`, the case failing with the release removed | hard | run | opened at `L0.49`; built in `.claude/worktrees/chat-domain-unions-L34-later-small` (a link to the tree of L29, reused; `chore/chat-domain-unions-L34`) |
+| L34 | The triage's small fixes, on part 515: one case of the queue poller, three doc corrections, five items moved to the roadmap · visible: `make check`, the case failing with the release removed | hard | built | opened at `L0.49`; built as `L34.2` to `L34.6` in `.claude/worktrees/chat-domain-unions-L34-later-small` (a link to the tree of L29, reused; `chore/chat-domain-unions-L34`), reviewed (`L34.7`), merged (#216, `abb1430b98`); its close is open |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
@@ -12869,12 +12869,16 @@ Seconds, three runs each, before and after in turn, load 12 to 18, caches warm:
   the range uses and the text had left out (a method held only when a case answers
   it, one spy the rows of a table share); and the evidence `L32.2`'s message lacked.
   `make check` exit 0 on it.
-- [N:ai] PR #214 is open as a draft into the lab's branch and is NOT merged: it
-  waits for the owner's word on the new rule's text and on L33.
-- [Q:ai] After L32, may L33 (the doubles of usage, identity, user, `packages/aws`,
+- [N:ai] PR #214 stayed a draft for the owner's word on the new rule's text and on
+  L33; part 516, "apply new ts and spy to current base", gave it. The lab's branch was
+  merged forward into the step's (`L32.6`, no conflict; `make check` exit 0, 505 unit
+  cases, 144 e2e) and #214 merged after its checks (`8d0cada51e`). The step's close
+  is open.
+- [A] Part 516, as the session reads it (Knowledge): yes.
+- ~~[Q:ai] After L32, may L33 (the doubles of usage, identity, user, `packages/aws`,
   `kernel/llm` and `scripts`, built and green in the shaper's copy, 32 lines less)
   cross modules in one step? Recommended: yes; divided by module it is six steps of
-  one form, and without it the code outside chat departs from the new rule.
+  one form, and without it the code outside chat departs from the new rule.~~
 
 ### Shape
 
@@ -13099,6 +13103,17 @@ Each state, and both of L33's, gave typecheck, lint and Markdown lint exit 0 and
   and the case of the queue poller is seen failing with the release removed first.
   One workflow builds and reviews it (an `implementer` and a `reviewer`, each
   `opus medium`).
+- [N:ai] Built and reviewed (463,407 tokens; whole in
+  `research/l34/build-review.md`): `L34.2` the case of the queue poller, which fails
+  alone with the release removed (1 of 12) and passed 20 runs of 20; `L34.3` to
+  `L34.5` the doc lines, `.env.example`'s comment with them; `L34.6` the five roadmap
+  items. Corrected against the triage while building: a reset of one of two trees
+  with one stage name leaves the other's database (read, not run), so that item is
+  no loss of data. The review: one defect (the item said git refuses a taken name
+  without `KEEP=1`, true only where both trees were made without it; shown by a
+  probe) and five notes, three taken, in `L34.7 (REVIEW)`, the main session's;
+  `make check` exit 0, 505 unit cases, 144 e2e. PR #216 merged after its checks
+  (`abb1430b98`). The step's close is open.
 
 ## Knowledge
 
@@ -16393,21 +16408,10 @@ Each state, and both of L33's, gave typecheck, lint and Markdown lint exit 0 and
   stay, each with its evidence, in
   [research/later/triage.md](research/later/triage.md) (the entries' own text in
   this file's history before `L0.49`). The 13 worth doing follow.
-- Made by L34 (four small fixes): `docs/knowledge/aws.md` sends a new queue to a
-  module's `queues/`, which is `infra/queues/` now; the docs do not say that with
-  many stages up the emulator runs out of memory and the repair, and so a push,
-  hangs; `docs/knowledge/tooling.md` calls a rerun of `make worktree` safe though it
-  rewrites the tree's `.env` whole; no case shows that the queue poller frees its
-  slot after an empty receive (`packages/aws/queue/queue-poll.ts`).
-- Moved to the roadmap by L34 (five): `make worktree NAME=<taken> KEEP=1` gives two
-  trees one stage in silence (`scripts/worktree/worktree.service.ts`); after an
-  interrupted deploy `make app-start` and `make test-e2e` stop at the repair with
-  exit 3 and never reach the deploy that recovers
-  (`scripts/stage/stage-command.ts`); the log line "queue message failed" names the
-  queue but no chat, message or user (`packages/aws/queue/message-queue.ts`); a chat
-  made with its first message in one request (part 241); after a failed reply a new
-  message reaches the language model merged with the unanswered one
-  (`services/chat-context-reader.ts`, `infra/adapters/chat-assistant.llm.ts`).
+- ~~Four small fixes and five items for the roadmap~~: made and moved by L34 (#216).
+- From L34's review: the row "a deploy fails midway" of `docs/knowledge/aws.md` still
+  advises `make app-start` again, which the roadmap's new item says can stop at the
+  repair with exit 3; its fix goes with that item.
 - Rule text, each a line for the owner's word (four): the rule on tests against a
   real database does not load on a module's `controllers/`
   (`.claude/rules/tests/backend.md`, its `paths:`); the rule on updates does not say
