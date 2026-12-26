@@ -1128,8 +1128,6 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
   only; an agent in `.claude/worktrees/<name>/` may not load `check-change-seen-failing` and the
   comment rules on that tree's root files; the Outside pass's claim, not run —
   `.claude/rules/tests/checks.md:4`, `.claude/rules/principles/comments.md` — open
-- L3: `ConfigWriter.ensureWritable` has no case of its own; its refusal is tested at `write` and
-  its order at the command — `packages/config/writer/config-writer.ts` — open
 - L5: `LlmError` compared by part of its message with no class check, in a table of three asks;
   whether the rule's "text a person reads" case covers it —
   `application/core/chat/__tests__/infra/adapters/chat-assistant.llm.test.ts:322` — open
