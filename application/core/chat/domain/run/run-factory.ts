@@ -22,7 +22,7 @@ export class RunFactory {
   static readonly generateFields = SchemaModel.generateFields(QueuedRun)
 
   /** The first Run of a user message. */
-  static readonly buildFirstRun = (
+  static readonly buildQueuedRun = (
     message: Pick<UserMessage, 'chatId' | 'id' | 'userId'>,
     generated: Pick<QueuedRun, 'createdAt' | 'id' | 'updatedAt'>,
   ): QueuedRun =>

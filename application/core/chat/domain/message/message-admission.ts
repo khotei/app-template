@@ -26,7 +26,7 @@ export class MessageAdmission {
     ChatPolicy.ensureNoActiveRun(chat).pipe(
       Effect.map(() => {
         const { createdAt, id } = generated.message
-        const queued = RunFactory.buildFirstRun(
+        const queued = RunFactory.buildQueuedRun(
           { chatId: chat.id, id, userId: chat.userId },
           generated.run,
         )

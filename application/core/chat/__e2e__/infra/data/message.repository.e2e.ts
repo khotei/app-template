@@ -67,7 +67,7 @@ const newAsked = Effect.fnUntraced(function* (
 ) {
   const { id } = yield* MessageFactory.generateFields
   const generated = yield* RunFactory.generateFields
-  const queued = RunFactory.buildFirstRun(
+  const queued = RunFactory.buildQueuedRun(
     { chatId: inChat, id, userId },
     { ...generated, createdAt, updatedAt: createdAt },
   )

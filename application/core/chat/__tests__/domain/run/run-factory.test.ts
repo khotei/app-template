@@ -19,9 +19,9 @@ const refused = Cause.die(
   new Error('SQS is unavailable', { cause: new Error('the broker is down') }),
 )
 
-describe('RunFactory.buildFirstRun', () => {
+describe('RunFactory.buildQueuedRun', () => {
   it("makes a queued Run of the user's message, in its chat, for its owner", () => {
-    assert.deepStrictEqual(RunFactory.buildFirstRun(firstMessage, queuedRunGenerated), queuedRun)
+    assert.deepStrictEqual(RunFactory.buildQueuedRun(firstMessage, queuedRunGenerated), queuedRun)
   })
 })
 

@@ -64,7 +64,7 @@ const usage = {
 
 /** A new queued Run of `userMessage`, not stored. */
 const newQueued = RunFactory.generateFields.pipe(
-  Effect.map((generated) => RunFactory.buildFirstRun(userMessageOfRun, generated)),
+  Effect.map((generated) => RunFactory.buildQueuedRun(userMessageOfRun, generated)),
 )
 
 /** A queued Run of `userMessage` made at `madeAt`, not stored. */

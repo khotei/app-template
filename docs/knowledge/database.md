@@ -331,7 +331,7 @@ brackets its caller; every move is written under the status read ([Guards](#guar
 
 ```mermaid
 stateDiagram-v2
-  [*] --> queued: RunFactory.buildFirstRun, buildRetryRun (AskMessageUseCase, RetryMessageUseCase)
+  [*] --> queued: RunFactory.buildQueuedRun, buildRetryRun (AskMessageUseCase, RetryMessageUseCase)
   queued --> started: RunFactory.moveToStarted (the reply)
   queued --> failed: RunFactory.moveToFailed (the ask's or the retry's refused send)
   started --> completed: RunFactory.moveToCompleted (the reply)

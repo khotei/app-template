@@ -57,7 +57,7 @@ const storeAsked = Effect.fnUntraced(function* (chat: Chat) {
   const runs = yield* RunRepository
   const { createdAt, id } = yield* MessageFactory.generateFields
   const generated = yield* RunFactory.generateFields
-  const queued = RunFactory.buildFirstRun({ chatId: chat.id, id, userId: chat.userId }, generated)
+  const queued = RunFactory.buildQueuedRun({ chatId: chat.id, id, userId: chat.userId }, generated)
   const asked = yield* messages.insert(
     MessageFactory.buildUserMessage(queued, { createdAt, text: 'Hi' }),
   )
