@@ -4824,3 +4824,35 @@ Shapes of groups 4 and 5 with it:
 Sent on 2026-12-26 at about 08:01 (the machine's clock), while part 480 was being answered:
 
 > I believe latest was about tests and upgrade of oxlint. Report me about what was changed, what decisions, what is wating for my input.
+
+## Part 482 — the owner: explain L22, L23 and five decisions; yes to 5, 10, 11 and 12 (verbatim)
+
+Sent on 2026-12-26 at about 08:06 (the machine's clock), after the report of what changed, what was
+decided and the twelve decisions that wait for him. The block between the two rules is text he
+pasted from that report; decisions 6, 7 and 9 he does not name:
+
+> Шаг: L23 — границы импортов как зоны lint, what is this? Explain.
+> Починка проверок (L22) Explain.
+> - Мои, в починке проверок: actions/checkout в двух workflow Claude закреплён на v4 без подъёма до v7. Заказано закрепление, а  Explain
+> --
+>
+> 1. Тест, сверяющий .env.example с ключами кода. В файл добавляются APP_MODE, INSPECT_PORT, WORKER_QUEUE, а строка CLAUDE.md меняется. Тест не видит восемь ключей, которые читаются прямо по месту. Правлю так?
+> // .claude/CLAUDE.md:44-45
+> -   from; nothing checks it against the code.
+> +   from; a unit test holds it to the keys the code declares, nothing to one written where it is read.
+> 2. actionlint как проверка make workflow-lint. Отклонил пять подсаженных ошибок в ci.yml. Цена — третий Docker-образ, закреплённый по digest. Добавляю?
+> 3. make sh-lint и make doc-lint перед каждым push. Около 3 секунд. Добавляю?
+> 4. Unit-тест «матрица CI равна списку make check». Матрица написана руками, и забытая в ней проверка оставляет CI зелёным. Добавляю?
+>
+> Explain each, what code what issue
+> --
+>
+> 5. Корневой CLAUDE.md: строка говорит об одной зоне. Меняю так? -OK
+>
+> 8. Unit-тест на зону, чья папка исчезла. Если переименовать services/ в svc/, запрет молча пропадёт. Тест занимает 54 строки. Добавляю? - explain?
+>
+> 10. Brand на шести классах Schema.Class. Сегодня компилятор принимает Chat вместо IdentityClaims, потому что поля совпадают. Значения в рантайме не меняются. Добавляю? - OK
+>
+> 11-12 ok
+>
+> --

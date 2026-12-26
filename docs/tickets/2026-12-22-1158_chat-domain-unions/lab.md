@@ -375,7 +375,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: 2026-12-26, the owner present (parts 397 to 481). The lab's branch
+Resume: 2026-12-26, the owner present (parts 397 to 482). The lab's branch
 `refactor/chat-domain-unions` holds every step built so far, L17 the last (#187); draft
 PR #173 into `main`, not to be merged until he says so (its checks after #187: 9 success,
 1 skipped); the worktree `chat-domain-unions-base` still holds `L8.11`'s tree. The lab's
@@ -9998,6 +9998,10 @@ today), and the PR's CI is green on the pinned actions.
   `apps/CLAUDE.md:9-11`, `scripts/CLAUDE.md:20`), and its two questions (a unit case
   that fails on a zone whose folder is gone; twelve more zones for the import lines
   the research left out).
+- [N:ai] Part 482: he takes Decision 1 (the line of `.claude/CLAUDE.md:49-50`) and
+  asks what the step is and what the unit case of question 1 is for. Decisions 2 and
+  3 (`apps/CLAUDE.md:9-11`, `scripts/CLAUDE.md:20`) and question 2 (twelve more
+  zones) he does not name, so they are asked again and nothing of L23 is built.
 
 ### Shape
 
@@ -10321,6 +10325,11 @@ bun lint $f; rm $f   # exit 1: … of the packages domain/ imports schema alone 
   would otherwise contradict), question 1 (a brand on six `Schema.Class` classes) and
   question 3 (`no-new` in place of `oxc/missing-throw`), and its Decisions 3, 6 and
   11 (what `make fmt` leaves; `ClusterPort`; three disable comments with a reason).
+- [N:ai] Part 482: he answers yes to the three questions (told to him as decisions
+  10 to 12): the brand, the clause of `flow-reads-in-run-order`, `no-new`. Decisions
+  3, 6 and 11 were told to him as built so unless he objects, and he does not. The
+  build starts in a tree of its own, `.claude/worktrees/chat-domain-unions-L24-bugfinders`
+  (`chore/chat-domain-unions-L24`, cut from L23's branch, which holds this Shape).
 
 ### Shape
 
@@ -13836,6 +13845,13 @@ make check                            # green on the clean tree
   is lifted for the zones: planted illegal imports passed the type check and the lint.
   The work runs as steps of this lab, a group a step. L21 stays one step across four
   parts, his word lifting rail 5 for it.
+- [D] 2026-12-26, part 482. L23: the line of `.claude/CLAUDE.md:49-50` takes the
+  wording of its Shape's Decision 1 ("the zones … hold only the folders their paths
+  name: a moved folder, or a file behind a same-type module's entry, may pass"). L24:
+  a brand on the six `Schema.Class` classes with `schemaClassMissingBrand`; the
+  clause "nor is a `yield*` that is itself an argument of a call, an assertion apart"
+  added to `flow-reads-in-run-order`, his word for that edit of a rule, with
+  `yieldInCallArgument`; `no-new` in place of `oxc/missing-throw`.
 
 ## Later
 
