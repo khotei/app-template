@@ -4900,3 +4900,140 @@ v7.0.1 in the two Claude workflows. Two lines, the first the second typed in the
 > щл
 >
 > ok
+
+## Part 486 — the owner: explain the closed stdin and the advice of `migration-check` (verbatim)
+
+Sent on 2026-12-26 at about 10:16 (the machine's clock), on the session's report of the simpler
+gates (L29's Shape and its eight decisions), quoting one line of its list of what stays though it
+looks like a workaround. He answers none of the eight decisions in it:
+
+> - Закрытый stdin и подсказка в migration-check: иначе на переименованной колонке drizzle-kit советует --hints, что у нас запрещено.
+> Explain.
+
+## Part 487 — the owner: what is the `docker run` line of `lint` (verbatim)
+
+Sent on 2026-12-26 at about 10:18 (the machine's clock), on the same report, quoting the third line
+of the drawn `lint` recipe:
+
+> docker run … $(SHELLCHECK_IMAGE) $(SHELL_FILES) What is this?
+
+## Part 488 — the owner: why the `docker run` line of `lint` is needed (verbatim)
+
+Sent on 2026-12-26, after the session's answer to part 487 (what the line is):
+
+> docker run … $(SHELLCHECK_IMAGE) $(SHELL_FILES) why we need this?
+
+## Part 489 — the owner: the stricter linter is better for an agent (verbatim)
+
+Sent on 2026-12-26 at about 10:22 (the machine's clock), quoting the session's report of the second
+cost of the option `ignorePrimitives` (part 485's fourth yes, built as `L24.13`):
+
+> - Вторая цена опции lint, которую нашло ревью. Кроме o.on || true, теперь проходит || на типе boolean | number или boolean | string, и сохранённый 0 или пустая строка молча заменяются. Таких строк в коде сейчас нет. Если это меняет Ваше «да» — скажите, верну как было. the stricted linter then better for agent
+
+## Part 490 — the owner: yes, delete everything like that (verbatim)
+
+Sent on 2026-12-26 at about 10:23, quoting the first line of the session's answer to part 488 (that
+ShellCheck is hardly needed and the session would remove it):
+
+> По-честному — почти не нужна, и я бы её убрал.
+> YEs, delete everything like that
+
+## Part 491 — the owner: the simplest and the minimal, for the tools and their tests (verbatim)
+
+Sent on 2026-12-26 at about 10:24 (the machine's clock), with no quotation, while the session
+wrote the Shape of the tools' tests (L28) into the notes:
+
+> The simpliest the miniaml this things then better and testing too. for thigs which we dicussed for "tools" don't need to overengenering
+
+## Part 492 — the owner: CI stays parallel (verbatim)
+
+Sent on 2026-12-26 at about 10:25, quoting decision 5 of the session's report on the simpler gates
+(L29):
+
+> 5. CI запускает make -k check одной задачей вместо матрицы из восьми имён. Списка, который ведут руками, больше нет. Цена: на PR одно красное имя, а какая проверка упала — в логе; проверки идут по очереди, CI станет медленнее (на сколько — не измерено, локально они занимают около 10 секунд). Обязательных проверок по имени в настройках GitHub нет: ветки не защищены, в единственном ruleset только правило pull_request. Одна задача?
+>
+> We should parallel CI for max performance
+
+## Part 493 — the owner: yes, ShellCheck goes whole (verbatim)
+
+Sent on 2026-12-26 at about 10:26 (the machine's clock), quoting the question that ends the
+session's answer to part 488:
+
+> Убираю ShellCheck совсем? YES
+
+## Part 494 — the owner: verify that they work on worktrees (verbatim)
+
+Sent on 2026-12-26 at about 10:27, right after part 493:
+
+> and verify that they work corrent on worktrees
+
+## Part 495 — the owner: what is the state of "tests" and "strict lint" (verbatim)
+
+Sent on 2026-12-26 at about 10:28:
+
+> what is the state? left "tests" and "strict lint"
+
+## Part 496 — the owner: explain the zone left open, and how drizzle-kit is configured right (verbatim)
+
+Sent on 2026-12-26 at about 10:33 (the machine's clock), quoting two lines of the session's reports:
+
+> Оставил как есть: любой *.layer.ts в корне приложения может импортировать kernel/data, а не только <app>.layer.ts. Чинить — значит вписать имена приложений в зону.
+>
+> Explain.
+> --
+>
+> About "Это две защиты от поведения самого drizzle-kit, а не от нашего кода."
+> How it should be configure "right"?
+
+## Part 497 — the owner: OK to the four questions (verbatim)
+
+Sent on 2026-12-26 at about 10:31 (the machine's clock), on the session's report of the state, which
+ended in four questions, each a change of an instruction: (1) two lines of the rules on a
+developer's tool and its tests; (2) the line of `.claude/CLAUDE.md` that names `make doc-lint`;
+(3) `make fmt` without the suggested fixes and their list, with the clause of `comment-says-why`;
+(4) the three lines of `application/CLAUDE.md` on the ambient globals.
+
+> Четыре вопроса - OK
+
+## Part 498 — the owner: show the wrong imports (verbatim)
+
+Sent on 2026-12-26 at about 10:38 (the machine's clock), quoting the session's offer to write the
+apps' names into the zone on `kernel/data`:
+
+> Раз Вы сказали, что более строгий lint лучше для агента, могу взять и точный вариант — это одна строка.
+>
+> Show me wrong  example imports
+
+## Part 499 — the owner: imports are allowed from the top down (verbatim)
+
+Sent on 2026-12-26 at about 10:40 (the machine's clock), on the session's examples of the imports
+the zone on `kernel/data` refuses in an app (a handler, `main.ts`, a `.layer.ts` in a subfolder) and
+the one it lets pass (another `.layer.ts` at the app's root):
+
+> Imoprts allowwwwwwwwwwwed from top to down. api,worker could import it if needed.
+>
+> apps -> application -> kernel ...
+> Like any top could import low
+
+## Part 500 — the owner: the order of the rings, and that some limits stand between them (verbatim)
+
+Sent on 2026-12-26 at about 10:41 (the machine's clock), right after part 499:
+
+> runtime,scripts apps application kernel packages
+> maybe forgot something. We have some restictions in the middle or between, but in general high can import low
+
+## Part 501 — the owner: an api folder imports any module and its neighbours (verbatim)
+
+Sent on 2026-12-26 at about 10:43 (the machine's clock), quoting one line of the session's list of
+the limits that would stay after part 499:
+
+> - apps/api/chat/: берёт только вход чата, не другие модули и не соседние папки api.
+> It could import any applications if needed and nearest folders too.
+
+## Part 502 — the owner: between modules too the higher imports the lower, not the opposite (verbatim)
+
+Sent on 2026-12-26 at about 10:45 (the machine's clock), quoting another line of the same list:
+
+> - Между модулями: импортируется вход модуля (index.ts, /domain), а не файл за ним; модуль не импортирует модуль менее стабильного типа (generic не берёт core). i believe support too.
+>
+> same rule high can import low, but not oposite
