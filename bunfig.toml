@@ -139,7 +139,11 @@ typeAware = true
     :is(FunctionDeclaration, FunctionExpression, PropertyDefinition) MethodDefinition[static=true] ThisExpression:not(:is(FunctionDeclaration, FunctionExpression, PropertyDefinition) :is(FunctionDeclaration, FunctionExpression, PropertyDefinition) :is(FunctionDeclaration, FunctionExpression, PropertyDefinition) ThisExpression)\
     """, message = "a static names its class: held as a value, it loses `this`" },
   { selector = "TSIntersectionType > :is(TSFunctionType, TSTypeLiteral:has(> TSCallSignatureDeclaration)) ~ :is(TSFunctionType, TSTypeLiteral:has(> TSCallSignatureDeclaration))", message = "write overloads as the call signatures of one object type: a lint fix sorts an intersection" },
-  { selector = "MemberExpression[object.property.name=/^(effect|live)$/][property.name=/^(only|skip)$/]", message = "a case is never left out of the run, by its own skip or by another's `only`" },
+  { selector = """\
+    MemberExpression[object.property.name=/^(effect|live)$/][property.name=/^(only|skip)$/], \
+    MemberExpression[object.name=/^(describe|it)$/][property.name='skip'], \
+    CallExpression:is([callee.name=/^(describe|it)$/], [callee.object.name='it']) > ObjectExpression > Property[key.name=/^(only|skip)$/]\
+    """, message = "a case is never left out of the run, by its own skip or by another's `only`" },
 ]
 "no-self-compare" = "error"
 "no-unreachable" = "error"
