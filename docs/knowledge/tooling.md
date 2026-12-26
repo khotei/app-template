@@ -24,9 +24,8 @@ few staged files. A type-aware rule named in `[lint.rules]` builds it even witho
 those of the key's rules that refuse Effect's forms or find nothing useful in the tree are turned
 off there, each with its reason. These rules see Promises; an Effect left unrun stays the Effect
 language service's, in `make typecheck`.
-`make fmt` applies `bun lint`'s fixes and suggestions, but those of the rules that `FMT_LEAVES` of
-the `Makefile` lists: a finding of theirs has more than one fix, and the one suggested changes what
-the code does, so `make lint` reports it and a person chooses.
+`make fmt` applies `bun lint`'s fixes and not its suggestions, some of which change what the code
+does: `make lint` reports those findings, an unused import among them, and a person chooses.
 It does write an import used only as a type as `import type`, and Vite then no longer loads the
 module, which Bun loads in neither form: a module loaded for its side effect is a bare
 `import '<module>'`.
