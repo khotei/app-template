@@ -263,8 +263,9 @@ export const ChatSwitcher = ChatSwitcherDef.make({
  * folder of its name, and the imports go one way: definition ◀── fragments ◀── component. An app's
  * folders are drawn in `repos/effect/ai-docs/src/90_ui/02_composition/70_project-structure.ts`.
  *
- * ⚠️ The pieces of `update` stay in the component's file. Exported they run, but `make typecheck`
- *    refuses them with TS4023: the library does not export the type of their `$`.
+ * ⚠️ A piece of `update` exported as it stands runs, but `make typecheck` refuses it with TS4023:
+ *    its inferred type names `UpdateBase`, which the library does not export. With a type written
+ *    out, by `Component.Update` and `Component.Step`, it can go to another file.
  *
  * YOUR CHANGE. A "Delete" button under the title of the open chat: the chat goes, with its draft,
  * no chat is open, and the search empties, as after a sent message. It takes a new `effect/ui`
@@ -277,7 +278,8 @@ export const ChatSwitcher = ChatSwitcherDef.make({
  *   it.effect('deletes the open chat and empties the search', () =>
  *     Effect.gen(function* () {
  *       const play = yield* HtmlPlay.fromCase(ChatSwitcherCases.open)
- *       yield* play.type(search, 'com')
+ *       yield* play.click(chats.layers)
+ *       yield* play.type(search, 'lay')
  *
  *       yield* play.click(
  *         HtmlLocator.role('button', { name: 'Delete' }).pipe(
@@ -288,7 +290,7 @@ export const ChatSwitcher = ChatSwitcherDef.make({
  *       assert.deepStrictEqual(play.root.model(), {
  *         chats: [
  *           { id: 'c1', messages: [], title: 'Models' },
- *           { id: 'c3', messages: [], title: 'Layers' },
+ *           { id: 'c2', messages: ['What is a Command?'], title: 'Commands' },
  *         ],
  *         open: Option.none(),
  *         search: '',
@@ -299,9 +301,9 @@ export const ChatSwitcher = ChatSwitcherDef.make({
  *
  * Write the `effect/ui` message and its row together, or the compiler reports a page of errors. No
  * line of yours ends the editor: its key is gone, so the runtime does, and the devtools show
- * `Unmounted` of `MessageEditor[c2]`. The browser draws the button in its own style, across the
- * whole card: a rule at the end of the CSS, `justify-self: start`, gives it its place. The test
- * can't see whether you used `$.combine`.
+ * `Unmounted` of `MessageEditor[c2]` when the chat is Commands. The browser draws the button in its
+ * own style, across the whole card: a rule at the end of the CSS, `justify-self: start`, gives it
+ * its place. The test can't see whether you used `$.combine`.
  *
  * ⚠️ After a Delete the focus falls to the page's body, as the button that had it is gone. The
  *    sixth lesson's `HtmlCommand.focus` would give it a place.

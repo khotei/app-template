@@ -9,6 +9,8 @@ const box = HtmlLocator.label('Message')
 
 const search = HtmlLocator.role('textbox', { name: 'Search chats' })
 
+const send = HtmlLocator.role('button', { name: 'Send' })
+
 const chats = {
   commands: HtmlLocator.role('button', { name: 'Commands' }),
   layers: HtmlLocator.role('button', { name: 'Layers' }),
@@ -79,20 +81,23 @@ describe('ChatSwitcher', () => {
   it.effect('puts a message at the end of the chat it was written in', () =>
     Effect.gen(function* () {
       const play = yield* HtmlPlay.fromCase(ChatSwitcherCases.open)
-      yield* play.type(box, 'And a Layer?')
+      yield* play.click(chats.layers)
+      yield* play.type(box, 'What is a Layer?')
+      yield* play.click(send)
+      yield* play.type(box, 'And a Scope?')
 
-      yield* play.click(HtmlLocator.role('button', { name: 'Send' }))
+      yield* play.click(send)
 
       assert.deepStrictEqual(play.root.model(), {
         chats: [
           { id: 'c1', messages: [], title: 'Models' },
-          { id: 'c2', messages: ['What is a Command?', 'And a Layer?'], title: 'Commands' },
-          { id: 'c3', messages: [], title: 'Layers' },
+          { id: 'c2', messages: ['What is a Command?'], title: 'Commands' },
+          { id: 'c3', messages: ['What is a Layer?', 'And a Scope?'], title: 'Layers' },
         ],
-        open: Option.some('c2'),
+        open: Option.some('c3'),
         search: '',
       })
-      yield* play.expect(Locator.text('And a Layer?')).toExist()
+      yield* play.expect(Locator.text('And a Scope?')).toExist()
     }).pipe(Effect.provide(TestHost.layer())),
   )
 
@@ -124,7 +129,7 @@ describe('ChatSwitcher', () => {
       yield* play.type(search, 'com')
       yield* play.type(box, 'And a Layer?')
 
-      yield* play.click(HtmlLocator.role('button', { name: 'Send' }))
+      yield* play.click(send)
 
       yield* play.expect(search).toHaveValue('')
       yield* play.expect(chats.models).toExist()

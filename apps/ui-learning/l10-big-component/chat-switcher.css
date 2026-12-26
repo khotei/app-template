@@ -50,7 +50,7 @@
   width: 100%;
 }
 
-.chat-switcher__nav [aria-current] {
+.chat-switcher__nav [aria-current='true'] {
   background: var(--color-accent-quiet);
   color: inherit;
 }
@@ -78,7 +78,10 @@
 
 /*
  * The height is fixed, so a new message never moves the "Send" button from under the pointer.
- * Reversed, a scroll starts at its end, and the newest message is in sight.
+ * Reversed, a scroll starts at its end, and there the newest message is in sight.
+ *
+ * ⚠️ Not after the user has scrolled up: "Send" empties the box, and the new message stands below
+ *    what is in sight.
  */
 .chat-switcher__messages {
   display: flex;
