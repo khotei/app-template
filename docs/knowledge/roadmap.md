@@ -1167,9 +1167,6 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
 
 The lab's folder is `docs/tickets/2026-12-19-1057_bun-lint/`.
 
-- `make fmt` rewrites `x == undefined` and `x == void 0` to `===`, as `eqeqeq` ignores `null`
-  alone; written `== null`, both values match (the Hunt pass of the lab's L2.9, shown) —
-  `bunfig.toml`, the `fmt` recipe of the `Makefile`.
 - The fix of `consistent-type-imports` turns an import used only as a type into `import type`,
   which under `verbatimModuleSyntax` no longer loads the module at run time; a module imported
   for its side effect and named only in a type would lose it. Claimed, not run; the tree has 0

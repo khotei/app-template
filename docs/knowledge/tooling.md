@@ -24,6 +24,9 @@ few staged files. A type-aware rule named in `[lint.rules]` builds it even witho
 those of the key's rules that refuse Effect's forms or find nothing useful in the tree are turned
 off there, each with its reason. These rules see Promises; an Effect left unrun stays the Effect
 language service's, in `make typecheck`.
+`make fmt` applies `bun lint`'s fixes and suggestions, but those of the rules that `FMT_LEAVES` of
+the `Makefile` lists: a finding of theirs has more than one fix, and the one suggested changes what
+the code does, so `make lint` reports it and a person chooses.
 `.misc/lint/` keeps markdownlint's and ShellCheck's configs and the rule filter, for what serves
 the repo and not the template's code. `make doc-lint` hands `markdownlint-cli2` its config with
 `--config`, so an editor's markdownlint, which looks for a config by name, does not apply the
