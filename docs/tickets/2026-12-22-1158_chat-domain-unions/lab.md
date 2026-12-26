@@ -371,9 +371,10 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L21 | The tests of usage, user, identity, the apps, the kernel and the packages brought to the levels L17 gave the chat ([research/l21/tests-audit.md](research/l21/tests-audit.md), 40 confirmed findings: 8 claims nothing proves, 4 cases that say more than they see, 22 repeats, 6 nits), on parts 474 to 476: tests, their support and docs alone, no production file · visible: `make check`, the case counts by level before and after | hard | build | opened at `L21.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L21-tests-levels`, `refactor/chat-domain-unions-L21`), its Shape written and checked; built (`L21.2`, `L21.4` to `L21.8`), reviewed to `L21.8`, its fixes `L21.10`, merged into the lab's branch (#191); its close open |
 | L22 | The gates repaired, the first group of the stricter gates ([research/lint-strict/research.md](research/lint-strict/research.md)), on parts 476 and 479: a recipe fails when its pipe does, each custom doc rule is on by its list, the root's config is type-checked, the git hooks are linted, links are checked to their heading, `.env.example` is held to the settings the code declares, CI's actions are pinned by commit; and the Applicability of `difference-ends-in-rule-or-code` for a gate the owner orders. No application code · visible: `make check`; `GIT_DIR=/nonexistent make sh-lint` exits 2 | hard | build | opened at `L22.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L22-gates`, `chore/chat-domain-unions-L22`), its Shape written and checked; built to `L22.8` (the rule's Applicability and six repairs), reviewed to `L22.8`, its fix `L22.10`, merged into the lab's branch (#192); the `.env.example` row with its `CLAUDE.md` line and three optional rows wait for the owner's word, to land as a fix of the step; its close open |
 | L23 | The import boundaries, the second group of the stricter gates, on parts 476 and 479: the import lines the `CLAUDE.md` files and two rules state become 31 zones of `import/no-restricted-paths` beside the web's one, each seen refusing a planted import; no application code · visible: `bun lint` exits 0 and refuses `@app-template/packages/db` in a file of the chat's `domain/` | hard | build | opened at `L23.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L23-zones`, `chore/chat-domain-unions-L23`), its Shape written and checked; three `CLAUDE.md` lines and two questions are the owner's before its code |
-| L24 | The bug finders, the third group of the stricter gates, on parts 476 and 479: nine rules of `bun lint`, the compiler's `noImplicitReturns` and three Effect diagnostics, with the 14 places they change, and `make fmt` no longer applying four fixes that change what code does · visible: `make lint` refuses `o.size \|\| 20`; `make check` | hard | build | its Shape written and checked at `L24.1`, on L23's branch; the owner's yes to its three questions (part 482); built in a tree of its own (`.claude/worktrees/chat-domain-unions-L24-bugfinders`, `chore/chat-domain-unions-L24`) to `L24.9`, reviewed, its fix `L24.10`; one question of the review (an option of `prefer-nullish-coalescing`) is the owner's |
+| L24 | The bug finders, the third group of the stricter gates, on parts 476 and 479: nine rules of `bun lint`, the compiler's `noImplicitReturns` and three Effect diagnostics, with the 14 places they change, and `make fmt` no longer applying four fixes that change what code does · visible: `make lint` refuses `o.size \|\| 20`; `make check` | hard | build | its Shape written and checked at `L24.1`, on L23's branch; the owner's yes to its three questions (part 482); built in a tree of its own (`.claude/worktrees/chat-domain-unions-L24-bugfinders`, `chore/chat-domain-unions-L24`) to `L24.9`, reviewed, its fix `L24.10`, merged into the lab's branch (#193, its checks 9 success and 1 skipped; the lab's PR #173 after it the same); one question of the review (an option of `prefer-nullish-coalescing`) is the owner's; its close open |
 | L25 | The Effect diagnostics, the fourth group of the stricter gates, on parts 476 and 479: 31 names of the Effect language service become errors of `make typecheck` (thirteen forms the Effect rules ask for, seven ways around Effect, the ambient date, id, `fetch` and environment refused in every folder but tests, raw JSON and a layer provided to one operation kept out of the modules, the kernel and the two contracts), one comment the only code change · visible: `make typecheck` refuses `Date.now()` in `kernel/config/`; `make check` | hard | build | its Shape written and checked at `L25.1`, on L23's branch; no branch of its own yet; three lines of `application/CLAUDE.md` and two questions are the owner's before its code |
 | L26 | The selectors, the fifth group of the stricter gates, on parts 476 and 479: seven selectors of `no-restricted-syntax`, `Math.min` and `Math.max`, and the Anthropic client outside `kernel/llm`, fifteen entries of `bunfig.toml`, five comments the only code change · visible: `make lint` refuses an `enum`; `make check` | hard | build | its Shape written and checked at `L26.1`, on L23's branch; no branch of its own yet; two questions are the owner's before its code |
+| L27 | The tests of files that are no code removed, on parts 483 and 484: twelve unit cases in five blocks, each of which held the text of a Makefile, a shell script or a package's `dev` script to the code ([research/l27/misc-tests.md](research/l27/misc-tests.md), its group A but the case on `openapi.json`) · visible: `make test-unit` passes 582 cases; `make check` | hard | build | opened and drawn at `L27.1`; the owner's "Yes, delete it" (part 484) is its word; the rule `one-source-per-fact`, which orders such a test, is his to change |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
@@ -11423,6 +11424,72 @@ make check                                  # green on the clean tree
 - That a double must `throw` somewhere one day (Decision 7) is a guess; the tree has none.
 - That L25 will carry the two diagnostics of question 1: its Shape is not written yet.
 - How the linter behaves in CI's runner; the times were taken on this machine, under other agents' load.
+
+## L27 — The tests of files that are no code
+
+### Notes
+
+- [N:ai] Opened on parts 483 ("We should test application code and not "miscs"
+  like") and 484 ("Yes, delete it"). The list is a `researcher`'s (`opus high`), one of
+  the four that map the ground for the review of the gates he asked for: every test
+  block whose subject is no application code, each with the commit that added it and
+  what happens when the thing it holds breaks with the test gone, shown by 40 plants
+  in a copy ([research/l27/misc-tests.md](research/l27/misc-tests.md)). 138 of the 594
+  unit cases are not about the application: 13 hold a file that is no code (group A),
+  125 the code of the tools in `scripts/`, `runtime/` and the web's Vite config
+  (group B).
+- [N:ai] His yes is read as group A (part 484's line of Knowledge). Of its 13 cases
+  one stays: `apps/rest-api/__tests__/openapi.test.ts` holds `openapi.json`, the
+  product's own contract, and its break is silent (with `/health` renamed, the type
+  check, the lint and `make api-client-check` exit 0 and the web calls the old path).
+  Group B is put to him by the list: 39 cases its researcher would drop, 46 it calls
+  his, 40 it keeps (a worktree's removal that deletes another tree's unsaved work, a
+  reset or a deploy of `prod`).
+- [N:ai] Two rules ask for what this step removes, so the step takes the owner's
+  side by `two-rules-pull-apart` (his explicit instruction for the change) and its
+  commit names both and the cost: `one-source-per-fact`, "Such a copy is compared
+  with its source by a test" (`.claude/rules/principles/simplicity.md:56`), under
+  which each of the twelve was written; and `removed-case-leaves-its-claim-proven`,
+  as each block was the only one red under its plant. The cost: a Makefile, a script
+  or a `dev` script that drifts from the code is met at the first use, loudly in each
+  case the list shows but one (a debugger on another port than the Makefile names).
+- [Q:ai] Until `one-source-per-fact` says otherwise the next agent writes such a test
+  again: its third point is the owner's to change, as the list's last section draws
+  it (the comparing test stays for a copy inside the product's code and goes for a
+  config, a script or a doc).
+- [N:ai] No `shaper` drew this Shape and no review read it before the build: the
+  rows are the list's and the owner's word decides them. The build's review reads
+  the range (Intent and Hunt).
+- [N:ai] Two more answers of the same four researchers are kept beside the steps they
+  bear on: what Biome held for imports until PR #152, against L23's zones
+  ([research/l23/biome.md](research/l23/biome.md)), and the versions of CI's actions
+  ([research/l22/actions.md](research/l22/actions.md)).
+
+### Shape
+
+**What.** Twelve unit cases go, in five blocks: each read a file that is no code (the Makefile, a shell
+script, a package's `dev` script) and compared its text with the code. No production file changes; a
+sentence of the docs that names one of them changes with it.
+
+**Already there:** the five blocks, at `c0aa794b74`:
+
+| Block | Cases | What it held |
+|---|---|---|
+| `scripts/__tests__/worktree/worktree-setup.test.ts:62`, `describe('Makefile')` | 5 | the Makefile spells `STAGE` and `PORT_BASE` as `AlchemyStage` does |
+| `runtime/__tests__/common/app-env.test.ts:72`, `describe('.misc/claude/postgres-mcp.sh')` | 1 | the MCP script reads `DATABASE_URL` from `.alchemy/app.env` |
+| `runtime/__tests__/common/app-process.test.ts:23`, `describe('AppProcess.buildCommand')` | 2 | the stack's command equals the `dev` script of `apps/api` and `apps/workers` |
+| `runtime/__tests__/common/app-process.test.ts:45`, `describe('apps/web')` | 2 | the web's `dev` script and its error text name the settings file |
+| `runtime/__tests__/common/app-process.test.ts:60`, `describe('Makefile')` | 2 | `+ 2` and `+ 3` in the Makefile equal `buildPorts` |
+
+**Decisions:** none left: the owner's word of part 484, and the two rules it bends in the Notes above.
+
+**The change:** the three files lose those blocks, with each constant, fixture and import only they
+read; `app-process.test.ts` goes whole. A comment or a sentence of `docs/knowledge/` that says a test
+holds one of these files is made true; a `CLAUDE.md` or a rule that says so is reported, not edited.
+
+**Commit:** `:fire: chore(…): L27.2 Remove the tests of files that are no code`, one, green alone.
+
+**The visible check:** `make test-unit` passes 582 cases (594 before); `make check`.
 
 ## Knowledge
 
