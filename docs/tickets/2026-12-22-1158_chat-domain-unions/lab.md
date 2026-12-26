@@ -370,7 +370,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L19 | The rules made able to carry the code the lab wrote: the gaps of the run on the rules of part 407 ([research/base/rules-carry-the-form.md](research/base/rules-carry-the-form.md), 126 standing then, none edited), each read again against the rules as L13 to L16 left them, then ended as an edit of a rule or a `CLAUDE.md` line put to the owner in groups, or dropped with its reason; on the owner's "ok" of part 470, right after the tests' step and before L18 · visible: `make doc-lint`, `make review-rules`, the list of gaps each with its end; then the replays, asked | right | build | merged into the lab's branch (#188); the five `[D:ai]` of its review answered (part 473) and built on the fix branch `refactor/chat-domain-unions-L19.29`, reviewed to `L19.34`, its fixes `L19.38` (part 478), merged into the lab's branch (#190); its close open |
 | L21 | The tests of usage, user, identity, the apps, the kernel and the packages brought to the levels L17 gave the chat ([research/l21/tests-audit.md](research/l21/tests-audit.md), 40 confirmed findings: 8 claims nothing proves, 4 cases that say more than they see, 22 repeats, 6 nits), on parts 474 to 476: tests, their support and docs alone, no production file · visible: `make check`, the case counts by level before and after | hard | build | opened at `L21.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L21-tests-levels`, `refactor/chat-domain-unions-L21`), its Shape written and checked; built (`L21.2`, `L21.4` to `L21.8`), reviewed to `L21.8`, its fixes `L21.10`, merged into the lab's branch (#191); its close open |
 | L22 | The gates repaired, the first group of the stricter gates ([research/lint-strict/research.md](research/lint-strict/research.md)), on parts 476 and 479: a recipe fails when its pipe does, each custom doc rule is on by its list, the root's config is type-checked, the git hooks are linted, links are checked to their heading, `.env.example` is held to the settings the code declares, CI's actions are pinned by commit; and the Applicability of `difference-ends-in-rule-or-code` for a gate the owner orders. No application code · visible: `make check`; `GIT_DIR=/nonexistent make sh-lint` exits 2 | hard | build | opened at `L22.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L22-gates`, `chore/chat-domain-unions-L22`), its Shape written and checked; built to `L22.8` (the rule's Applicability and six repairs), reviewed to `L22.8`, its fix `L22.10`, merged into the lab's branch (#192); the `.env.example` row with its `CLAUDE.md` line and three optional rows wait for the owner's word, to land as a fix of the step; its close open |
-| L23 | The import boundaries, the second group of the stricter gates, on parts 476 and 479: the import lines the `CLAUDE.md` files and two rules state become 31 zones of `import/no-restricted-paths` beside the web's one, each seen refusing a planted import; no application code · visible: `bun lint` exits 0 and refuses `@app-template/packages/db` in a file of the chat's `domain/` | hard | build | opened at `L23.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L23-zones`, `chore/chat-domain-unions-L23`), its Shape written and checked; the owner's answers in parts 482 and 485; built at `L23.2` to `L23.4` without the unit case on the zones' paths and the twelve more zones; its review runs |
+| L23 | The import boundaries, the second group of the stricter gates, on parts 476 and 479: the import lines the `CLAUDE.md` files and two rules state become 31 zones of `import/no-restricted-paths` beside the web's one, each seen refusing a planted import; no application code · visible: `bun lint` exits 0 and refuses `@app-template/packages/db` in a file of the chat's `domain/` | hard | build | opened at `L23.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L23-zones`, `chore/chat-domain-unions-L23`), its Shape written and checked; the owner's answers in parts 482 and 485; built at `L23.2` to `L23.4` without the unit case on the zones' paths and the twelve more zones, reviewed, its fix `L23.6` |
 | L24 | The bug finders, the third group of the stricter gates, on parts 476 and 479: nine rules of `bun lint`, the compiler's `noImplicitReturns` and three Effect diagnostics, with the 14 places they change, and `make fmt` no longer applying four fixes that change what code does · visible: `make lint` refuses `o.size \|\| 20`; `make check` | hard | build | its Shape written and checked at `L24.1`, on L23's branch; the owner's yes to its three questions (part 482); built in a tree of its own (`.claude/worktrees/chat-domain-unions-L24-bugfinders`, `chore/chat-domain-unions-L24`) to `L24.9`, reviewed, its fix `L24.10`, merged into the lab's branch (#193, its checks 9 success and 1 skipped; the lab's PR #173 after it the same); one question of the review (an option of `prefer-nullish-coalescing`) is the owner's; its close open |
 | L25 | The Effect diagnostics, the fourth group of the stricter gates, on parts 476 and 479: 31 names of the Effect language service become errors of `make typecheck` (thirteen forms the Effect rules ask for, seven ways around Effect, the ambient date, id, `fetch` and environment refused in every folder but tests, raw JSON and a layer provided to one operation kept out of the modules, the kernel and the two contracts), one comment the only code change · visible: `make typecheck` refuses `Date.now()` in `kernel/config/`; `make check` | hard | build | its Shape written and checked at `L25.1`, on L23's branch; no branch of its own yet; three lines of `application/CLAUDE.md` and two questions are the owner's before its code |
 | L26 | The selectors, the fifth group of the stricter gates, on parts 476 and 479: seven selectors of `no-restricted-syntax`, `Math.min` and `Math.max`, and the Anthropic client outside `kernel/llm`, fifteen entries of `bunfig.toml`, five comments the only code change · visible: `make lint` refuses an `enum`; `make check` | hard | build | its Shape written and checked at `L26.1`, on L23's branch; no branch of its own yet; two questions are the owner's before its code |
@@ -10042,6 +10042,28 @@ today), and the PR's CI is green on the pinned actions.
   `kernel/data`; only `apps/workers/__tests__/testing/workers.test-layer.ts` does.
   The line of `apps/CLAUDE.md` stays true as a permission, and `L23.3`'s message
   gives the fact.
+- [N:ai] Review of `L23.2` to `L23.4`: Intent and Rules (`opus medium`), Hunt
+  (`opus high`) and two second readers (`opus medium`), 712,732 tokens: 17 findings,
+  15 confirmed (nine defects), 2 refuted; no zone refuses an import the instructions
+  allow, in a plain folder or under `.claude/worktrees/`
+  ([research/l23/build-review.md](research/l23/build-review.md)). Decided, built as
+  `L23.6 (REVIEW)` (the implementer's fix round ends at 251,777 tokens):
+  - taken, seven places of `architecture.md` that said more or less than the zones
+    hold (I1 to I4, R1 to R5, H1, H5, H6): the rows of a module's entry, of the rest
+    of the kernel, of the packages and of the two apps, the guards table's cell of
+    the zones, the sentence on the order of the layers (a layer above taken through
+    the module's own entry passes the zones) and the list of what no zone sees (a Bun
+    built-in; an `import type` of a root dev dependency);
+  - taken, zone 12 (H2): its glob matched folders alone, so `drizzle-orm` passed in a
+    file directly in `infra/` and in a module-root file but `index.ts`; both are
+    refused now, 94 of 94 forbidden plants refused and 68 of 68 others passing;
+  - declined, H4: any `*.layer.ts` at an app's root may import `kernel/data`, not
+    the app's own layer alone; its fix writes the apps' names into the zone, for a
+    file nobody would name so (`Later`);
+  - I5 and half of I2, facts of two messages (`L23.3` calls ten kinds of import
+    "those twelve zones"; `L23.2` says the root's dev dependencies are refused, with
+    no limit to a value import): corrected in the step's PR.
+  `make check` by the main session on `L23.6`: exit 0, 582 unit cases, 144 e2e.
 
 ### Shape
 
@@ -11539,7 +11561,22 @@ make check                                  # green on the clean tree
   `actions/checkout` at the commit of v7.0.1 in the two Claude workflows, not run;
   `L22.12 (OWNER)`, `APP_MODE`, `INSPECT_PORT` and `WORKER_QUEUE` in `.env.example`.
   `make check` there by the main session: exit 0, 582 unit cases, 144 e2e cases.
-  Its review runs.
+- [N:ai] Review of those four commits: two readers and a second reader
+  (`opus medium` each), 342,069 tokens: 9 findings, 5 confirmed (four defects), 4
+  refuted; none changes the rule's text, the option, the workflows or
+  `.env.example` ([research/l27/answers-review.md](research/l27/answers-review.md)).
+  Built as `L27.7 (REVIEW)`: the sentence of `tooling.md` says the option's whole
+  cost (an OR on a type that holds a boolean beside a number or a text passes too,
+  and replaces a stored 0 or an empty text silently: seen with the option on and
+  off), and the roadmap's open item that asked a test comparing `.env.example` with
+  the code is removed. Two facts of the messages are corrected in the PR: a
+  misspelled guard of `make setup` appends a second line, it does not write over the
+  tree's own; the owner's ok was to the meaning of the rule's point. Merged into the
+  lab's branch as #195 (`ad277068e1`), its checks 9 success and, once ready,
+  `claude-review` success: the job's log shows `actions/checkout` at the commit of
+  v7.0.1 run and its steps succeed, so `L22.11` is seen running in that workflow;
+  `claude.yml` runs from the default branch alone and is not seen. CI on the lab's
+  branch after it: success.
 - [Q:ai] The cost the owner was told with part 484's answer ("loud in every case but
   one") was the low one; the corrected list above is put to him with the step's
   report, with the one case that reaches a behaviour of the product on a developer's
@@ -15128,6 +15165,13 @@ Seconds, three runs each, before and after in turn, load 12 to 18, caches warm:
 
 ## Later
 
+- From L23's review: zone 26 lets any `*.layer.ts` at an app's root import
+  `kernel/data`, not the app's own `<app>.layer.ts` alone (`bunfig.toml`, the zone
+  whose message is "of an app only its <app>.layer.ts imports kernel/data"); holding
+  it takes the apps' names in the zone. `README.md:213` and `.misc/readme/build.py`
+  still say "a few guards" of a build with 32 zones, which the second reader calls
+  true and a matter of emphasis. The change that creates `application/use-cases/`
+  adds its zones and its name to the zone of test support.
 - From L27's review: `AppProcess.buildCommand` (`runtime/common/app-process.ts`) has
   no case since `L27.2`; a lost `--watch` or two swapped inspector ports there are
   refused by nothing. The comment of `.misc/claude/postgres-mcp.sh:5-6`, "without the
