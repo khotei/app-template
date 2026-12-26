@@ -1,0 +1,120 @@
+diff --git a/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts
+index d3ef1918..f1eb1e78 100644
+--- a/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts
+@@ -18,7 +18,6 @@ import { MessageId } from '#chat/domain/message/message.util'
+ import { RunFactory } from '#chat/domain/run/run-factory'
+ import {
+   type ActiveRun,
+-  CompletedRun,
+   FailedRun,
+   QueuedRun,
+   Run,
+@@ -272,25 +271,6 @@ describe('RunRepository', () => {
+           }
+         }).pipe(Effect.provide(RepositoryTest)),
+     )
+-
+-    it.effect('reads a completed Run by its id', () =>
+-      Effect.gen(function* () {
+-        const runs = yield* RunRepository
+-        yield* seed
+-        const created = yield* createQueued
+-        const completed = yield* runs.insert(
+-          RunFactory.moveToCompleted(RunFactory.moveToStarted(created), {
+-            assistantMessageId: replyId,
+-            usage,
+-          }),
+-        )
+-
+-        const read = yield* runs.getOne(keyOf(completed))
+-
+-        assert.instanceOf(read, CompletedRun)
+-        assert.deepStrictEqual(read, completed)
+-      }).pipe(Effect.provide(RepositoryTest)),
+-    )
+   })
+ 
+   describe('update', () => {
+diff --git a/application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts b/application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts
+index 2c38855f..d4b91ab6 100644
+--- a/application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts
++++ b/application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts
+@@ -12,11 +12,7 @@ import type { ChatWhere } from '#chat/infra/data/chat.repository'
+ import type { MessageWhere } from '#chat/infra/data/message.repository'
+ import { TitleChatUseCase } from '#chat/use-cases/title-chat.use-case'
+ import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
+-import {
+-  recordChatWrites,
+-  stubChatRead,
+-  stubMessageRead,
+-} from '#testing/chat/chat-repository.test-fake'
++import { recordChatWrites, stubMessageRead } from '#testing/chat/chat-repository.test-fake'
+ import { chat, chatId, firstMessage, owner } from '#testing/chat/chat.test-fixture'
+ import { layerChatTest } from '#testing/chat/chat.test-layer'
+ 
+@@ -25,9 +21,13 @@ const stranger = UserId.make('0192d4e0-7b3a-7c00-8000-000000000011')
+ describe('TitleChatUseCase', () => {
+   describe('title', () => {
+     it.effect(
+-      "titles the user's untitled chat from the one message its ids name, reading and writing the chat only while it is untitled",
++      "titles the user's untitled chat from the first 2 000 characters of the one message its ids name, reading and writing the chat only while it is untitled",
+       () => {
+         const lisbonWeekend = ChatTitle.make('Lisbon weekend')
++        const long = new UserMessage({
++          ...firstMessage,
++          text: `${'a'.repeat(2_000)}${'b'.repeat(1_000)}`,
++        })
+         const read = new Chat({
+           ...chat,
+           context: Option.some({ compacted: 'A summary.', headMessageId: firstMessage.id }),
+@@ -57,7 +57,7 @@ describe('TitleChatUseCase', () => {
+               where: { title: Option.none() },
+             },
+           ])
+-          assert.deepStrictEqual(yield* assistant.texts, ['Plan a weekend in Lisbon'])
++          assert.deepStrictEqual(yield* assistant.texts, ['a'.repeat(2_000)])
+           assert.deepStrictEqual(yield* meter.billed, [
+             {
+               answer: lisbonWeekend,
+@@ -71,7 +71,7 @@ describe('TitleChatUseCase', () => {
+               {
+                 chats: chats.mock,
+                 messages: stubMessageRead((where) =>
+-                  Ref.update(reads, (all) => Arr.append(all, where)).pipe(Effect.as(firstMessage)),
++                  Ref.update(reads, (all) => Arr.append(all, where)).pipe(Effect.as(long)),
+                 ),
+               },
+               { assistant: assistant.layer, meter: meter.layer },
+@@ -82,31 +82,6 @@ describe('TitleChatUseCase', () => {
+       },
+     )
+ 
+-    it.effect('of a first message of 3 000 characters asks from its first 2 000', () => {
+-      const long = new UserMessage({
+-        ...firstMessage,
+-        text: `${'a'.repeat(2_000)}${'b'.repeat(1_000)}`,
+-      })
+-      const assistant = recordChatAssistant({ title: Effect.succeed(ChatTitle.make('Lisbon')) })
+-      return Effect.gen(function* () {
+-        const titles = yield* TitleChatUseCase
+-
+-        yield* titles.title({ chatId, id: long.id, userId: owner })
+-
+-        assert.deepStrictEqual(yield* assistant.texts, ['a'.repeat(2_000)])
+-      }).pipe(
+-        Effect.provide(
+-          layerChatTest(
+-            {
+-              chats: recordChatWrites(stubChatRead(chat)).mock,
+-              messages: stubMessageRead(() => Effect.succeed(long)),
+-            },
+-            { assistant: assistant.layer, meter: recordBilledOwners().layer },
+-          ),
+-        ),
+-      )
+-    })
+-
+     it.effect(
+       "of ids whose message its read finds none of, another user's, fails MessageNotFoundError, without asking",
+       () => {

@@ -1,0 +1,40 @@
+diff --git a/kernel/llm/llm-call.ts b/kernel/llm/llm-call.ts
+index f64fa426..c43752d0 100644
+--- a/kernel/llm/llm-call.ts
++++ b/kernel/llm/llm-call.ts
+@@ -1,4 +1,4 @@
+-import { Duration, Effect, Predicate, Schedule } from 'effect'
++import { Duration, Effect, Match, Predicate, Schedule } from 'effect'
+ import type { AiError, Response } from 'effect/ai'
+ 
+ import { LlmError } from '#kernel/llm/llm.model'
+@@ -44,7 +44,28 @@ export class LlmCall {
+    * whether or not an answer comes back, so a resend may be billed twice.
+    */
+   static readonly isTransportError = ({ reason }: AiError.AiError) =>
+-    reason._tag === 'NetworkError' && reason.reason === 'TransportError'
++    Match.valueTags(reason, {
++      AuthenticationError: () => false,
++      ContentPolicyError: () => false,
++      InternalProviderError: () => false,
++      InvalidOutputError: () => false,
++      InvalidRequestError: () => false,
++      InvalidResponseError: () => false,
++      InvalidToolResultError: () => false,
++      InvalidUserInputError: () => false,
++      NetworkError: ({ reason }) =>
++        ({ EncodeError: false, InvalidUrlError: false, TransportError: true })[reason],
++      QuotaExhaustedError: () => false,
++      RateLimitError: () => false,
++      StructuredOutputError: () => false,
++      ToolConfigurationError: () => false,
++      ToolNotFoundError: () => false,
++      ToolParameterValidationError: () => false,
++      ToolResultEncodingError: () => false,
++      ToolkitRequiredError: () => false,
++      UnknownError: () => false,
++      UnsupportedSchemaError: () => false,
++    })
+ 
+   private static readonly isWorthRetrying = Predicate.and(
+     (error: AiError.AiError) => LlmCall.isRetryableSoon(error),

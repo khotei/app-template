@@ -1,0 +1,131 @@
+diff --git a/Makefile b/Makefile
+index 00e9600d..9b2e50ab 100644
+--- a/Makefile
++++ b/Makefile
+@@ -173,7 +173,7 @@ test-unit: ## Run the unit tests under __tests__/ (no Docker)
+ 
+ # The run's setup deploys the e2e stack to the tree's stage, where it stays up between runs. One
+ # run per tree at a time.
+-test-e2e: ## Run the e2e tests under __e2e__/ and apps/e2e/ on the tree's stage in floci (Docker running)
++test-e2e: ## Run the e2e tests under __e2e__/ and apps/e2e/ on the tree's stage in floci (Docker running); prod and pr-<n> refused
+ 	$(SCRIPTS) test-e2e $(STAGE_ARG)
+ 
+ outdated: ## List outdated dependencies in every workspace
+diff --git a/scripts/CLAUDE.md b/scripts/CLAUDE.md
+index 2d1d0818..1b050592 100644
+--- a/scripts/CLAUDE.md
++++ b/scripts/CLAUDE.md
+@@ -28,10 +28,11 @@ one entry: a target maps its variables to flags and leaves an empty one out.
+ - A prompt asks only where a flag is missing on a terminal: a flag's fallback prompt, or a confirm
+   in the handler behind `--yes` that fails without a TTY. A bare `Prompt.run` answers its default
+   without a TTY, and `--wizard` exits 0 without one.
+-- A stage runs under its kind's commands alone (`StagePolicy.ensureKind`): `start-app` and
+-  `reset` take a tree's stage, on floci, and `deploy-app` takes `prod` or a pull request's
+-  `pr-<n>`, on AWS; each refuses the other's before Alchemy starts. `start-app` hands `drift` and
+-  `dev` one `APP_MODE`, so the repair plans the shape the run deploys; a destroy runs no shape.
++- A stage runs under its kind's commands alone (`StagePolicy.ensureKind`): `start-app`,
++  `test-e2e` and `reset` take a tree's stage, on floci, and `deploy-app` takes `prod` or a pull
++  request's `pr-<n>`, on AWS; each refuses the other's before Alchemy starts. `start-app` hands
++  `drift` and `dev` one `APP_MODE`, so the repair plans the shape the run deploys; a destroy runs
++  no shape.
+ - `deploy-app --yes` approves what a deploy asks: its plan, and a missing or outdated state
+   store's bootstrap or upgrade; CI passes it, as Alchemy refuses to deploy without a terminal to
+   ask, and a laptop leaves it out to keep that approval.
+diff --git a/scripts/__tests__/stage/test-e2e.command.test.ts b/scripts/__tests__/stage/test-e2e.command.test.ts
+index a9525fb2..81452ae1 100644
+--- a/scripts/__tests__/stage/test-e2e.command.test.ts
++++ b/scripts/__tests__/stage/test-e2e.command.test.ts
+@@ -1,11 +1,12 @@
+ import { assert, describe, it } from '@effect/vitest'
+ import { Effect, Runtime } from 'effect'
+-import { Command } from 'effect/cli'
++import { CliError, Command } from 'effect/cli'
+ 
+ import { ChildExitError } from '#scripts/scripts-program.service'
++import { StageKindError } from '#scripts/stage/stage.model'
+ import { testE2e } from '#scripts/stage/test-e2e.command'
+ import { alchemy } from '#testing/alchemy.test-util'
+-import { layerDotEnvTest, layerStageCliTest } from '#testing/cli.test-layer'
++import { layerDotEnvTest, layerStageCliTest, NoDotEnvTest } from '#testing/cli.test-layer'
+ import { recordSpawner } from '#testing/spawner.test-fake'
+ 
+ const runCli = Command.runWith(testE2e, { version: '0.0.0' })
+@@ -27,6 +28,21 @@ describe('test-e2e', () => {
+     }),
+   )
+ 
++  it.effect('refuses a stage of a deploy before it runs anything, naming make app-deploy', () =>
++    Effect.gen(function* () {
++      const spawner = yield* recordSpawner()
++
++      const error = yield* runCli(['-s', 'prod']).pipe(
++        Effect.provide(layerStageCliTest(spawner, NoDotEnvTest)),
++        Effect.flip,
++      )
++
++      assert.instanceOf(error, StageKindError)
++      assert.include(CliError.getUserMessage(error), 'make app-deploy')
++      assert.deepStrictEqual(yield* spawner.calls, [])
++    }),
++  )
++
+   it.effect("ends with a failed repair's exit code and runs no tests", () =>
+     Effect.gen(function* () {
+       const spawner = yield* recordSpawner(3)
+diff --git a/scripts/stage/stage.model.ts b/scripts/stage/stage.model.ts
+index bd49b247..5eb6378b 100644
+--- a/scripts/stage/stage.model.ts
++++ b/scripts/stage/stage.model.ts
+@@ -18,9 +18,9 @@ export class StageMissingError extends Data.TaggedError('StageMissingError') {
+ /** How to fix a stage of another kind than a command's, by the kind the command takes. */
+ const refusalByKind = {
+   deploy: (stage) =>
+-    `${stage} is a tree's stage, which make app-start and make reset run on floci: make app-deploy takes STAGE=prod or STAGE=pr-<n>.`,
++    `${stage} is a tree's stage, which make app-start, make test-e2e and make reset run on floci: make app-deploy takes STAGE=prod or STAGE=pr-<n>.`,
+   dev: (stage) =>
+-    `${stage} deploys to AWS, which make app-deploy runs: make app-start and make reset take a tree's stage.`,
++    `${stage} deploys to AWS, which make app-deploy runs: make app-start, make test-e2e and make reset take a tree's stage.`,
+ } as const satisfies Record<StageKind, (stage: string) => string>
+ 
+ /** `stage` is of another kind than `kind`, the one the command runs. */
+diff --git a/scripts/stage/stage.service.ts b/scripts/stage/stage.service.ts
+index 4da8d86b..3dc8b3a9 100644
+--- a/scripts/stage/stage.service.ts
++++ b/scripts/stage/stage.service.ts
+@@ -49,10 +49,11 @@ export class StageService extends Context.Service<
+      */
+     readonly reset: (stage: string) => Effect.Effect<void, ProgramError | StageKindError>
+     /**
+-     * Repairs the stage's e2e stack, then runs the e2e tests on it, which deploy the stack
+-     * themselves (their `globalSetup`), reading the stage from `STAGE`.
++     * Repairs a tree's stage's e2e stack, then runs the e2e tests on it, which deploy the stack
++     * themselves (their `globalSetup`), reading the stage from `STAGE`; refuses `prod` and
++     * `pr-<n>`.
+      */
+-    readonly testE2e: (stage: string) => Effect.Effect<void, ProgramError>
++    readonly testE2e: (stage: string) => Effect.Effect<void, ProgramError | StageKindError>
+   }
+ >()('@app-template/scripts/stage/StageService', {
+   make: Effect.gen(function* () {
+@@ -105,6 +106,7 @@ export class StageService extends Context.Service<
+     })
+ 
+     const testE2e = Effect.fn('StageService.testE2e')(function* (stage: string) {
++      yield* Effect.fromResult(StagePolicy.ensureKind(stage, 'dev'))
+       yield* runAll(StageCommand.buildRepairE2e(stage))
+       const env = yield* ConfigFields.encode(StageE2eEnv)({ STAGE: Option.some(stage) })
+       yield* programs.run('bun', ['--bun', 'vitest', 'run', '--project', 'e2e'], { env })
+diff --git a/scripts/stage/test-e2e.command.ts b/scripts/stage/test-e2e.command.ts
+index 9cf7f71c..071b0a8a 100644
+--- a/scripts/stage/test-e2e.command.ts
++++ b/scripts/stage/test-e2e.command.ts
+@@ -11,4 +11,8 @@ export const testE2e = Command.make('test-e2e', { stage }, (flags) =>
+     const name = yield* stages.resolve(flags.stage)
+     yield* stages.testE2e(name)
+   }),
+-).pipe(Command.withDescription("Repair the stage's e2e stack, then run the e2e tests on it"))
++).pipe(
++  Command.withDescription(
++    "Repair a tree's stage's e2e stack, then run the e2e tests on it; prod and pr-<n> refused",
++  ),
++)

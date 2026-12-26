@@ -1,0 +1,9 @@
+## the old tests over the old code (15fb83128c), two wrong bodies
+ .../generic/identity/services/facade/identity-authenticator.service.ts  | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+a read that dies registers a user:
+      Tests  7 passed (7)
+ .../generic/identity/services/facade/identity-authenticator.service.ts  | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+one secret for every user, drawn when the service is built:
+      Tests  7 passed (7)

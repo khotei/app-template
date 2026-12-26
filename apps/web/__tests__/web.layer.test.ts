@@ -1,9 +1,15 @@
+import { fileURLToPath } from 'node:url'
+
+import { NodeFileSystem } from '@effect/platform-node'
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, type Layer } from 'effect'
+import { Effect, FileSystem, type Layer } from 'effect'
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http'
 import { HtmlServer } from 'effect/ui/html'
 
+import { rootId, stateId } from '#web/app/web-page'
 import { WebApp } from '#web/web.layer'
+
+const documentPath = fileURLToPath(new URL('../index.html', import.meta.url))
 
 /** `routes`' handler: one app for every request it answers. */
 const serveRoutes = Effect.fnUntraced(
@@ -23,10 +29,10 @@ const serveRoutes = Effect.fnUntraced(
 )
 
 describe('WebApp.layer', () => {
-  it.effect('fills the page into the document it is given', () =>
+  it.effect("fills the page into the web's document, under the ids the browser looks up", () =>
     Effect.gen(function* () {
-      const template =
-        '<html><head></head><body><main id="root"><!--app-html--></main></body></html>'
+      const fs = yield* FileSystem.FileSystem
+      const template = yield* fs.readFileString(documentPath)
       const answer = yield* serveRoutes(
         WebApp.layer({ document: (rendered) => HtmlServer.document(template, rendered) }),
       )
@@ -35,12 +41,19 @@ describe('WebApp.layer', () => {
       const html = yield* Effect.promise(() => response.text())
 
       assert.strictEqual(response.status, 200)
-      assert.match(html, /<main id="root">.*<p class="health">API status: checking…<\/p>.*<\/main>/)
+      assert.match(
+        html,
+        new RegExp(
+          `<(\\w+)\\b[^>]* id="${rootId}"[^>]*>(?:(?!</\\1>).)*<p class="health">API status: checking…</p>`,
+        ),
+      )
       // No query settled on the server: the health check is left to the browser.
       assert.match(
         html,
-        /<script type="application\/json" id="state">\{.*"~query":\{\}.*\}<\/script><\/body>/,
+        new RegExp(
+          `<script type="application/json" id="${stateId}">\\{.*"~query":\\{\\}.*\\}</script></body>`,
+        ),
       )
-    }),
+    }).pipe(Effect.provide(NodeFileSystem.layer)),
   )
 })

@@ -1,6 +1,8 @@
 import { Data, Schema, type Types } from 'effect'
 import { Model } from 'effect/schema'
 
+import { SchemaField } from '@app-template/packages/schema'
+
 import { LlmPriceId } from '#usage/domain/llm-price/llm-price.util'
 import { type LlmModel, Nanousd } from '#usage/domain/llm-usage/llm-usage.util'
 
@@ -16,19 +18,19 @@ export type LlmTokenPrices = typeof LlmTokenPrices.Type
 
 /** A language model's price as `llm_prices` holds it, one row per model, changed in place. */
 export class LlmPrice extends Model.Class<LlmPrice>('LlmPrice')({
+  ...LlmTokenPrices.fields,
+  createdAt: Model.DateTimeInsertFromDate,
   id: Model.UuidV7Insert(LlmPriceId),
   /**
    * Text, as stored and as a usage's model is: a new model needs no migration, and a row of a
-   * model the app no longer calls never refuses a read; the closed `LlmModel` is the price's, at
-   * the write.
+   * model the app no longer calls never refuses a read; the closed `LlmModel` is the listed
+   * price's, `LlmModelPrice`.
    */
-  model: Schema.String.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
-  ...LlmTokenPrices.fields,
-  createdAt: Model.DateTimeInsertFromDate,
+  model: Schema.String.pipe(SchemaField.InsertOnly),
   updatedAt: Model.DateTimeUpdateFromDate,
 }) {}
 
-/** A model the app calls and its four token prices: a price as its import holds it and writes it. */
+/** A model the app calls and its four token prices: a price as the pricing page lists it. */
 export type LlmModelPrice = Types.Simplify<
   Pick<LlmPrice, keyof LlmTokenPrices> & { readonly model: LlmModel }
 >

@@ -19,17 +19,16 @@ Every dependency points inward, from the boundary to the behaviour to the data:
 - **The data**, `kernel/data`, the one source of truth over the database and the bucket:
   `DatabaseClient` over every table and relation, the migrations, and the bucket's repository in
   the data layer's own types; a table's repository lives in the module that writes it,
-  `application/<type>/<module>/data/`. It takes its clients from the context.
+  in its `infra/data/`. It takes its clients from the context.
 - **The behaviour**, `application/`: the modules, each in the folder of its subdomain type,
   `core/`, `supporting/` or `generic/` ([Subdomain types](#subdomain-types)), and, above them, a use
-  case per flow over modules in `application/use-cases/<module>/`, which the first use case creates
-  ([A use case](#a-use-case)). A module's `domain/` holds its models, pure
-  rules and the utils they share, errors and the ports that reach outside; its `services/` the
-  domain services, each model's `<Model>Store` over the data layer's repositories and the
-  services composed over it, each named for its role; once it reaches the environment, its `queues/`
-  its events and its ports to the queues, a queue's class per event, and its `adapters/` the
-  services a use case or the chat's
-  worker services call over a client (the chat's assistant) and the adapters of its ports
+  case per flow over modules, `application/use-cases/<verb>-<object>.use-case.ts`, none yet
+  ([A use case](#a-use-case)). A module is cut as `chat` is, the layout a new module takes: its
+  `domain/` holds its models, errors, pure rules and the utils they share; its `use-cases/` a
+  class per command; its `controllers/` a class per actor, for the reads and the plain acts; its
+  `services/` the classes with I/O of a role, each named for it; its `infra/` the
+  repositories (`data/`), its events and a queue's class per event (`queues/`), the services over a
+  client (`adapters/`, the chat's assistant) and its settings (`settings/`)
   ([dependencies-point-one-way](../../.claude/rules/principles/imports.md#dependencies-point-one-way));
   at its root, the module's public surface:
   `index.ts`, its entry, re-exporting the services another part calls, and `domain/index.ts`,
@@ -37,11 +36,10 @@ Every dependency points inward, from the boundary to the behaviour to the data:
   ([module-publishes-a-small-surface](../../.claude/rules/principles/imports.md#module-publishes-a-small-surface)).
 - **The boundary**, everything that touches the world outside the process: the kernel's
   settings and language model's client (`/config`, `/llm`), each module's
-  `queues/` and `adapters/`, and the apps, thin entry points that assemble the layers and provide
-  the
-  clients, with the app's contracts beside them: `apps/rest-api`, the API contract, the HTTP
-  groups over the modules' models, ids and errors, each group in its module's folder, which the
-  api serves from a folder of the same name, written as `apps/rest-api/openapi.json`, from which
+  `infra/queues/` and `infra/adapters/`, and the apps, thin entry points that assemble the layers
+  and provide the clients, with the app's contracts beside them: `apps/rest-api`, the API contract,
+  the HTTP groups over the modules' models, ids and errors, each group in its module's folder, which
+  the api serves from a folder of the same name, written as `apps/rest-api/openapi.json`, from which
   the web's client is generated; `apps/queues`, the app's list of queues, each with its handler in
   `apps/queues/<module>/`
   ([dependencies-point-one-way](../../.claude/rules/principles/imports.md#dependencies-point-one-way)).
@@ -57,7 +55,7 @@ Alchemy's CLI as a child process. What each ring and layer may import:
 graph TD
   subgraph boundary["boundary"]
     apps["apps/*, the contracts apps/rest-api and apps/queues among them"]
-    infra["a module's queues/ and adapters/"]
+    infra["a module's infra/queues/ and infra/adapters/"]
     clients["the kernel's clients"]
   end
   subgraph behaviour["behaviour"]
@@ -84,38 +82,34 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 
 | From ↓ / may import → | another module | a model entry | `use-cases` | `kernel/data` | rest of `kernel` | `packages/*` | Refused by |
 |---|---|---|---|---|---|---|---|
-| a module's `domain/` | ✗; `/testing` in its tests only | ✓ | ✗ | ✗ | ✗ | `schema`; `testing` in its tests only | review |
-| a module's `services/` | ✗; another module's entry only | ✓ | ✗ | ✓, but `DatabaseClient` and the relations | `/llm/model` only, which loads no client | `schema`, and `db`'s `DbTransaction` alone | review |
-| a module's `queues/` and `adapters/` | ✗, its own entry too | ✓ | ✗ | ✓ | ✓ | ✓ | `import/no-cycle` on a cycle, else review |
-| a module's `domain/index.ts` | ✗; of its module only a model folder's `.model`, `-state` and `.util` files, never a policy or a move group | ✗ | ✗ | ✗ | ✗ | `schema` only | review |
-| a module's `index.ts`, its entry | ✗; of its module only a file of `services/facade/`, a service's or a setting's, and its assistant (`adapters/*.llm`), never a file of the domain or a queue | ✗ | ✗ | ✗ | ✗ | ✗ | review |
+| a module's `domain/` | ✗; `/testing` in its tests only | ✓ | ✗ | ✗ | ✗ | `schema`; `testing` in its tests only | `import/no-restricted-paths`; review, `use-cases` and what its tests take |
+| a module's `services/`, `use-cases/` and `controllers/`, and its `infra/settings/` | ✗; another module's entry only | ✓ | ✗ | ✓, but `DatabaseClient` | `/llm/model` only, which loads no client | `schema`, `db`'s `DbTransaction` alone, and `config`'s `ConfigToggle` for a setting | `import/no-restricted-paths`, a file behind another module's entry and, but in `infra/settings/`, a part of the kernel but `/data` and `/llm/model`, and `aws/queue`; review, the rest of the ✗ |
+| a module's `infra/queues/` and `infra/adapters/` | ✗, its own entry too | ✓ | ✗ | ✓ | ✓ | ✓ | `import/no-restricted-paths`, a file behind another module's entry; `import/no-cycle` on a cycle, else review |
+| a module's `domain/index.ts` | ✗; of its module only a model folder's `.model`, `-state` and `.util` files, never a rule group but a `-state` | ✗ | ✗ | ✗ | ✗ | `schema` only | `import/no-restricted-paths`; review, `use-cases`, a rule group and a model entry |
+| a module's `index.ts`, its entry | ✗; of its module only its services, use cases, controllers, settings and adapters (`infra/adapters/`), never a file of the domain or a queue | ✗ | ✗ | ✗ | ✗ | ✗ | `import/no-restricted-paths`, the kernel, a package, a file behind another module's entry and a module of a less stable type; review, the rest of the ✗ |
 | `use-cases`, which the first use case creates | ✓, every layer; `/testing` in its tests only | ✓ | — | its tests only | `/llm/model`'s errors only | ✓ | review |
-| `kernel/data` | ✗ | ✗ | ✗ | — | ✗ | ✓ | TS2307, a module, `use-cases`; a part of the kernel: `import/no-cycle` on a cycle, else review |
-| rest of `kernel` | ✗ | ✗ | ✗ | ✓ | ✓, the parts below it | ✓ | TS2307, a module, `use-cases`; a part above or beside it: `import/no-cycle` on a cycle, else review |
-| `packages/*` | ✗ | ✗ | ✗ | ✗ | ✗ | ✓, the ones below it | TS2307, any workspace; a package above it: `import/no-cycle` on a cycle, else review |
-| `apps/api` | ✓ | ✓ | ✓ | `<app>.layer.ts` only | ✓ | ✓; and `apps/rest-api`, `apps/queues` | TS2307, another app but the two contracts, and `runtime`; review, the data |
-| the API contract, `apps/rest-api`, its tests aside | ✗, but its model entry | ✓ | ✗ | ✗ | ✗ | ✗; no app | TS2307, any workspace but `application`, an app in its tests too; review, the rest of the ✗ |
-| an api folder, `apps/api/<folder>/`: a module's; `health/`, `request/`, which are none | its own module's entry only | its own module's | ✗, until the first use case admits its own | as `apps/api` | as `apps/api` | as `apps/api` | as `apps/api`; review, another folder's files, a root file, another module's entry or `/domain`, a subpath but `/domain` |
+| `kernel/data` | ✗ | ✗ | ✗ | — | ✗ | ✓ | TS2307, a module, `use-cases`; `import/no-restricted-paths`, a part of the kernel |
+| rest of `kernel` | ✗ | ✗ | ✗ | ✓, but in `/config` | ✓, the parts below it | ✓ | TS2307, a module, `use-cases`; `import/no-restricted-paths`, any part in `/config`; in the others one above or beside: `import/no-cycle` on a cycle, else review |
+| `packages/*` | ✗ | ✗ | ✗ | ✗ | ✗ | ✓, the ones below it | TS2307, any workspace; `import/no-restricted-paths`, a package above `schema` or `config`; one beside `db`, `aws` or `ui`, or one but `schema` in `testing`: `import/no-cycle` on a cycle, else review |
+| `apps/api` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓; and `apps/rest-api`, `apps/queues` | TS2307, a module's files, another app but the two contracts, and `runtime` |
+| the API contract, `apps/rest-api`, its tests aside | ✗, but its model entry | ✓ | ✗ | ✗ | ✗ | ✗; no app | TS2307, any workspace but `application`, an app in its tests too; `import/no-restricted-paths`, a module's entry but its model entry; review, `use-cases` |
 | `apps/queues`, the app's queues with their handlers | ✓, a module's entry and `/queues` | ✓ | ✗ | ✗ | `/config` only | `aws/queue` only; no app | TS2307, a module's files, an app; review, the rest of the ✗ |
-| `apps/workers` | ✓ | ✓ | ✓ | `<app>.layer.ts` only | ✓ | ✓; and `apps/queues` | TS2307, another app but `apps/queues`, and `runtime`; review, the data |
+| `apps/workers` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓; and `apps/queues` | TS2307, a module's files, another app but `apps/queues`, and `runtime` |
 | `apps/web` | ✗ | ✗ | ✗ | ✗ | ✗ | `ui` only | `import/no-restricted-paths`, a package but `ui`; TS2307, any workspace but `packages` |
-| `runtime`, the stack's static graph: `runtime/app.stack.ts`, `runtime/resources/`, `runtime/templates/`, `runtime/common/`, `runtime/apps/web.app.ts` | its entry, by `import type` only | ✗ | ✗ | `/migrations` only | `/config`: the settings | `ui`; `aws/queue`; of the apps `apps/queues` alone | TS2307, an undeclared workspace and a subpath an entry's `exports` lack; review, the rest of the ✗ |
+| `runtime`, the stack's static graph: `runtime/app.stack.ts`, `runtime/resources/`, `runtime/templates/`, `runtime/common/`, `runtime/apps/web.app.ts`, `runtime/apps/api-deadline.ts` | its entry, by `import type` only | ✗ | ✗ | `/migrations` only | `/config`: the settings | `ui`; `aws/queue`; of the apps `apps/queues` alone | TS2307, an undeclared workspace and a subpath an entry's `exports` lack; review, the rest of the ✗ |
 | `runtime`, a Lambda's entry: `runtime/apps/api.app.ts`, `runtime/apps/workers.app.ts` | its entry only | ✓, through a module's entry only | ✗ | `DatabaseClient` | `/config` | ✓; and `apps/queues`, the entries of `apps/api` and `apps/workers`, their `layer.ts`, never another Lambda's class | the same; review, the kernel's names |
 | `apps/e2e` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓; and `apps/rest-api`'s and the api's `./testing`, `apps/queues` | the apps' `exports`, their `./testing` only |
 | `scripts` | `usage`'s entry, lazily in the command that refreshes the prices alone | `usage`'s, for its types | ✗ | `DatabaseClient`, lazily in that command alone | `/config` only | ✓ | TS2307, any workspace but `application`, the kernel and `packages`; review, the rest of the ✗ |
 
-- **Inside a module** the layers point inward too: `domain/` imports none of
-  `#<module>/services/*`, `#<module>/queues/*` and `#<module>/adapters/*`, `services/` neither
-  `queues/` nor `adapters/` but, in the chat's messager, its `queues/`, which the services'
-  tests may read too, and, in its replier, context builder and title generator, the assistant's
-  `.llm` file of `adapters/`, in the usage's refresh of the prices and its test, the pricing page's
-  client (`llm-price-page.client.ts`), and `queues/` and `adapters/` not `#<module>/services/*`; a
-  service reaches the outside world only through a port its `domain/`
-  declares, the send of its queue's class (`<Message>Queue`), or, in the workers' services, the
-  assistant that does
-  the queues' work, and a module reaches its own files through `#<module>/…`, never its entry. A
-  module's `domain/` takes another module only through its model entry, and its other layers take
-  the names of another module's entry or model entry; review holds both
+- **Inside a module** the layers point inward too: `domain/` imports none of the module's other
+  folders, `infra/` its `domain/` alone, `services/` those two, `use-cases/` those and `services/`,
+  `controllers/` those and `use-cases/`; what each folder may take:
+  [application/CLAUDE.md](../../application/CLAUDE.md). A module reaches its own files through
+  `#<module>/…`, never its entry. A module's `domain/` takes another module only through its model
+  entry, and its other layers take the names of another module's entry or model entry; the zones of
+  `import/no-restricted-paths` hold the order of the layers and both of these, but for a layer above
+  taken through the module's own entry, which `import/no-cycle` refuses on a cycle of values and
+  review otherwise
   ([module-publishes-a-small-surface](../../.claude/rules/principles/imports.md#module-publishes-a-small-surface)).
 - **The apps** never import each other or `runtime`, but the app's contracts, `apps/rest-api` in the
   api and `apps/queues` in the api and the workers:
@@ -134,7 +128,8 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 - **The API contract's groups take the domain's schemas** through the modules' model entries, and
   only the api reads the contract, through its entry, with the e2e's client through its
   `/testing`; the web takes none of it, only its generated client. **A module's
-  `domain/` imports only `effect`, `packages/schema`, for the id schema, and another module's
+  `domain/` imports only `effect`, `packages/schema`, for the id schema, the tagged union of
+  models and the field a variant never fills, and another module's
   contract** (and `type-fest` for types), never the kernel, as it declares its values itself
   ([one-source-per-fact](../../.claude/rules/principles/simplicity.md#one-source-per-fact));
   **a contract only
@@ -149,9 +144,10 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
   packages below it.
 - **The kernel's parts are ordered.** `/config` and `/data` are at the bottom, and `/data`
   imports no other part. `/llm` sits above them and imports `/config` through its entry.
-  `bun lint`'s `import/no-cycle` refuses a cycle of parts; review alone refuses a part reaching
-  another part's files, `kernel/data`'s source importing any part, or a part importing one beside
-  it, a new part the `/llm` entry say
+  `bun lint`'s `import/no-cycle` refuses a cycle of parts, and its
+  `import/no-restricted-paths` an import of another part in `/config` and in `kernel/data`'s
+  source; review alone refuses `/llm` reaching a file behind `/config`'s entry, or a new part
+  importing one beside it, the `/llm` entry say
   ([dependencies-point-one-way](../../.claude/rules/principles/imports.md#dependencies-point-one-way)).
 - **Tests** and the support they may import: [tooling.md › Tests](tooling.md#tests).
 
@@ -169,7 +165,7 @@ Each edge is a relation of DDD's context map, in the words of
 | Edge | Kind | What crosses it |
 |---|---|---|
 | `chat` → `usage` | open-host service | the metering of chat's model calls and, before an ask or a retry, the checks of a user's limit and of the global budget, in usage's published language: an owner, a purpose, a model, each check's refusal (429) |
-| `identity` → `user` | customer–supplier | `UserStore`, a user by its credential and a registration, shaped for identity's need |
+| `identity` → `user` | customer–supplier | `UserReader`, a user by its credential, and `RegisterUserUseCase`, a registration, shaped for identity's need |
 | `chat` → `user`, `usage` → `user` | conformist | `UserId` alone, as user declares it |
 
 Usage reads the kernel's language-model calls through an anti-corruption layer of its own:
@@ -204,8 +200,8 @@ language-model access has no module, only a client in `kernel/llm` and a transla
 that calls it. A type is revisited when the product starts to compete on it (a plan or tier sold
 on the limit moves `usage` toward core).
 
-The subdomain type sets the stable direction of an import, held by review: a module depends on one
-of a type at least as stable as its own, generic, then supporting, then core
+The subdomain type sets the stable direction of an import, held by `import/no-restricted-paths`: a
+module depends on one of a type at least as stable as its own, generic, then supporting, then core
 ([depend-toward-stability](../../.claude/rules/principles/module-edges.md#depend-toward-stability)).
 Whatever the direction, a module takes another only through its entry
 ([module-publishes-a-small-surface](../../.claude/rules/principles/imports.md#module-publishes-a-small-surface)),
@@ -223,43 +219,47 @@ uses them ([domains](https://software-architecture-guild.com/guide/architecture/
 defined in [glossary.md › Architecture language](glossary.md#architecture-language).
 
 An aggregate is the records that must never disagree, even for a moment, and so commit together;
-it is kept to what that invariant covers and refers to another aggregate by its id. A rule across
+it is kept to what that invariant covers and holds any other stored record by its id
+([other-aggregate-held-by-its-id](../../.claude/rules/principles/records.md#other-aggregate-held-by-its-id)).
+A rule across
 aggregates (a user's active Runs over all their chats, a user's spend over a period) is no
 invariant of either: it is a check over a read before the flow, and a brief overshoot by a
 concurrent flow is accepted ([database.md › Guards](database.md#guards)).
 
-| Module | Aggregate, root first | Its invariants | The one way in for its writes |
+| Module | Records, an aggregate's root first | Its invariants | The one way in for its writes |
 |---|---|---|---|
-| `chat` | `Chat`, with `Message` and `Run` | one active Run per chat; a user message never stored without its Run; a Run `done` only with its reply | `ChatAggregator` writes Message and Run; `ChatStore` the chat's own fields |
-| `user` | `User`, with its credential | a user never stored without its credential | `UserStore.create` |
-| `usage` | each `LlmUsage`, each `LlmPrice` | none across rows: a usage is appended alone | the meter, through `LlmUsageStore.create`; the price refresh |
+| `chat` | `Chat`, with `Message` and `Run` | one active Run per chat; a user message never stored without its Run; a Run `completed` only with its reply | `AskMessageUseCase`, `RetryMessageUseCase` and `ReplyToMessageUseCase` write Message and Run, a Run's move by its factory and `RunRepository.update`; `UserChatController`, `TitleChatUseCase` and the reply's cut the chat's own fields |
+| `user` | `User`, with its credential | a user never stored without its credential | `RegisterUserUseCase` |
+| `usage` | each `LlmUsage`, each `LlmPrice` | none across rows: a usage is appended alone | the meter, through `LlmUsageRepository.insert`; `RefreshLlmPriceUseCase` |
 
 | DDD's block | Our unit | Its box |
 |---|---|---|
 | Value object | a brand, a struct, literals, an unstored `Schema.Class` | `domain/<model>/<model>.model.ts`, an id in `<model>.util.ts` |
 | Entity | a stored `Model.Class` | `domain/<model>/<model>.model.ts` |
-| Aggregate | the models of the table above, written through its one way in | `domain/` and `services/` |
-| Domain service, pure | a rule group: `<Model>Policy`, `<Model>Move`, `<Model>State`, a group named for a calculation | `domain/` |
-| Domain service, one that reads to decide | a service composed over `<Model>Store`s (a `Calculator`, a `Builder`) | `services/<model>/`, or `services/facade/` once another part calls it |
-| Repository | `<Model>Store` (our `Repository` is a DAO of one table) | `services/`, over `data/` |
-| Factory | a `build` static of a rule group, or the model's insert variant | `domain/` |
-| Application service | a service of a role its entry exports (a `Controller`, a `Messager`, a `Replier`) | `services/facade/` |
-| Aggregate service (ours) | `<Root>Aggregator`, the one way in for an aggregate's writes | `services/<model>/`, not exported |
-| Domain event | `<Object><PastVerb>`, ids only, sent after the commit | `queues/<module>.events.ts` |
+| Aggregate | chat's models in the table above, each command's writes in its use case | `domain/` and `use-cases/` |
+| Domain service | a rule group, pure: a combining group, which applies policies and calls factories, named in business words for what it lets be made (`MessageAdmission`, `RunPickup`); or a group over several records or values that calls no factory, for the value made of them (`ChatContextCutter`, `LlmUsagePricing`) | `domain/<first-model>/` |
+| Repository | `<Name>Repository`, one kind of record, which takes and answers models | `infra/data/` |
+| Factory | a static of `<Model>Factory`, pure: a new record (`RunFactory.createFirstRun`) or a move (`RunFactory.moveToStarted`) | `domain/` |
+| Application service | a use case for a command, a `Controller` for an actor's reads and plain acts, a service of a role | `use-cases/`, `controllers/`, `services/` |
+| Domain event | `<Object><PastVerb>`, ids only, sent after the commit | `infra/queues/<module>.events.ts` |
 | Read model | a `Schema.Class` a service's totals read builds | `domain/` |
-| Anti-corruption layer | an adapter that calls out, or a service that decodes what a client hands over | `adapters/`, `services/` |
-| Setting | a `Context.Service` with `layerFromConfig` | `services/`, in the folder of the unit whose intent it shares |
+| Anti-corruption layer | an adapter that calls out, or a service that decodes what a client hands over | `infra/adapters/`, `services/` |
+| Setting | a `Context.Service` with `layerFromConfig` | `infra/settings/` |
 
 Where the app departs from the guide, on purpose:
 
 - **Rules sit in pure groups beside the model, not in its methods**, so a model is fields alone,
   which the guide calls anemic
   ([business-rule-is-pure](../../.claude/rules/principles/business-rules.md#business-rule-is-pure)).
-- **A repository is one table's access**, and a `<Model>Store` gets and stores its records; an
-  aggregate's single way in is its service, not one repository over its tables.
+- **A repository is one kind of record's access**, not a whole aggregate's: the use case of a
+  command orders the writes of the aggregate's records, those that belong together in one
+  transaction.
 - **One data layer for every module**: every table in `kernel/data`, with foreign keys across
-  modules; a module writes only its own records, through their owner, and may read any
-  ([one-owner-per-record](../../.claude/rules/principles/records.md#one-owner-per-record)).
+  modules; a module writes only its own records, each kind through its one repository, and may read
+  any
+  ([one-repository-per-record](../../.claude/rules/principles/records.md#one-repository-per-record)).
+- **Every module takes the core's form**, its layout and its rules, whatever its subdomain type:
+  the type decides where to invest, not how a module is written.
 - **The model entry exports the models themselves**, not shapes made for callers
   ([module-publishes-a-small-surface](../../.claude/rules/principles/imports.md#module-publishes-a-small-surface)).
 - **`kernel` is the platform, not DDD's shared kernel**
@@ -285,9 +285,9 @@ import { Effect } from 'effect'                             // `effect` and `@ef
 
 import * as AWS from '@alchemy.run/aws'                     // Alchemy
 
-import { ChatStore } from '@app-template/application/chat'  // another part
+import { UserChatController } from '@app-template/application/chat'  // another part
 
-import { ChatMapper } from '#api/chat/chat.mapper'          // this part
+import { ChatHandler } from '#api/chat/chat.handler'        // this part
 ```
 
 - **`@app-template/<folder>`** reaches another part through its workspace's `exports`, each
@@ -300,7 +300,7 @@ import { ChatMapper } from '#api/chat/chat.mapper'          // this part
   `application/<type>/<module>/index.ts`, its exported services), its model entry by its folder
   (`@app-template/application/<module>/domain` → `domain/index.ts`), a module's queues by
   theirs (`@app-template/application/<module>/queues` →
-  `application/<type>/<module>/queues/index.ts`, which loads no service, so the
+  `application/<type>/<module>/infra/queues/index.ts`, which loads no service, so the
   app's list of queues and the stack read them without the module's entry), each with its
   test support's entries
   ([tooling.md › Tests](tooling.md#tests)). An entry only re-exports what other parts import,
@@ -322,53 +322,53 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | What | File | Named |
 |---|---|---|
 | model with its errors, the codec of its own row | `application/core/chat/domain/chat/chat.model.ts`, `message/message.model.ts` | `Chat`, `Message` (`Model.Class`, [effect-model-variants](../../.claude/rules/data/models.md#effect-model-variants)) |
-| a model's rules, a class of statics per kind ([business-rule-is-pure](../../.claude/rules/principles/business-rules.md#business-rule-is-pure)) | `application/core/chat/domain/chat/chat-policy.ts`, `domain/run/run-move.ts`, `domain/chat/chat-state.ts` | `ChatPolicy`, `RunMove`, `ChatState` |
-| util: a model's branded id and its pure steps with no domain meaning that the module's code shares; what it imports: [name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role) | `application/core/chat/domain/chat/chat.util.ts`, `message/message.util.ts` | `ChatId`, `MessageId`, `MessageText.isBlank` |
-| domain service | `application/core/chat/services/chat/chat-store.service.ts` | `ChatStore`, over its module's `ChatRepository` |
-| a service another module, an app or a script calls, named for its role ([name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role)) | `application/core/chat/services/facade/chat-replier.service.ts`, `user-chat-controller.service.ts` | `ChatReplier`, the workers' reply; `UserChatController`, a user's chats, their messages and Runs as their owner sees them |
-| a module's events | `application/core/chat/queues/chat.events.ts` | the events, each a `Schema.TaggedClass` of ids (`UserMessageCreated`, `MessageRetried`, `ChatInitialized`) |
-| a module's queues, one per event | `application/core/chat/queues/chat.queues.ts` | each a class on `MessageQueue.Class` over its event (`UserMessageCreatedQueue` on `user-message-created`, `MessageRetriedQueue` on `message-retried`, each 15 minutes' visibility; `ChatInitializedQueue` on `chat-initialized`, 2 minutes; 3 deliveries each), each the service of its send, which a service yields in its `make` and the api's root provides |
+| a model's rules, a class of statics per kind ([business-rule-is-pure](../../.claude/rules/principles/business-rules.md#business-rule-is-pure)) | `application/core/chat/domain/run/run-policy.ts`, `domain/run/run-factory.ts`, `domain/message/message-factory.ts` | `RunPolicy`, `RunFactory`, `MessageFactory` |
+| util: a model's branded id with its pure text steps and the values several models read, or a pure step its callers share that holds no rule, beside them; what it imports: [name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role) | `application/core/chat/domain/chat/chat.util.ts`, `message/message.util.ts` | `ChatId`, `MessageId`, `MessageText.isBlank` |
+| a rule group over several records or values | `application/core/chat/domain/chat-context/chat-context-cutter.ts` | `ChatContextCutter`, a chat's messages, its context and a usage made into the cut they call for, statics with no layer |
+| a service another module, an app or a script calls, named for its role ([name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role)) | `application/core/chat/use-cases/reply-to-message.use-case.ts`, `controllers/user-chat-controller.ts` | `ReplyToMessageUseCase`, the workers' reply; `UserChatController`, a user's chats, their messages and Runs as their owner sees them |
+| a module's events | `application/core/chat/infra/queues/chat.events.ts` | the events, each a `Schema.TaggedClass` of ids (`UserMessageCreated`, `MessageRetried`, `ChatInitialized`) |
+| a module's queues, one per event | `application/core/chat/infra/queues/chat.queues.ts` | each a class on `MessageQueue.Class` over its event (`UserMessageCreatedQueue` on `user-message-created`, `MessageRetriedQueue` on `message-retried`, each 15 minutes' visibility; `ChatInitializedQueue` on `chat-initialized`, 2 minutes; 3 deliveries each), each the service of its send, which a service yields in its `make` and the api's root provides |
 | a module's queue messages' handlers | `apps/queues/chat/chat-initialized.handler.ts`, `reply-to-message.handler.ts` | `<Message>Handler.handle`, one message's handling ended in one tail, what it skips and logs, over the module's services through its entry; `ReplyToMessageHandler.handle`, the one handler of both reply messages, `UserMessageCreated` and `MessageRetried`, which ask the same work |
-| the app's queues and their handlers | `apps/queues/queues.ts` | `AppQueues = Queues.make(<Queue>, …).handle(…).provide(…)`, every module's queues, each read through its `/queues` entry, which the stack creates the queues, `QUEUE_URLS` and the workers' Lambdas from (`AppQueues.queues`) and the api sends to; `.handle(<Queue>, <handler>)` per queue and `.provide(…)` of the services they read, each by its `layer` ([unit-closes-over-its-own-dependencies](../../.claude/rules/principles/services.md#unit-closes-over-its-own-dependencies)), each queue handled once by tsc; the workers run each pair, a poll or a Lambda per queue |
-| service over a client, the module's one assistant, a method per output it asks a language model for (a reply, a summary, a title), holding a language model per output with its request settings and its prompts in a class of statics, with its `static layer` and no port in front | `application/core/chat/adapters/chat-assistant.llm.ts` | `ChatAssistant` with `ChatAssistantPrompt`, its reply returning the domain's `AssistantReply`; each method piping the kernel's `LlmCall.ask` and failing with its `LlmError` ([ai.md](ai.md)) |
-| service over a client of an outside page, with the page's parse as a pure static beside it, its `static layer` leaving the `HttpClient` to the host | `application/supporting/usage/adapters/llm-price-page.client.ts` | `LlmPricePageClient.read()`, the prices Anthropic's pricing page lists, `LlmPricePage.decode(markdown)`, which dies on a cell or a model it cannot read |
-| tables, entities, relations: a table with the values its checks declare and its `<Name>Columns` ([database.md](database.md)); an entity, the one shape its reads return, with the types its repository's verbs take ([invariant-held-by-the-database](../../.claude/rules/data/tables.md#invariant-held-by-the-database)) | `kernel/data/chat/chat.table.ts`, `application/core/chat/data/chat.entity.ts`; `kernel/data/relations.ts` | `chats`, `ChatEntity` with `ChatStatement`, what its repository builds its statements from, `relations` |
-| repository and entity, in the module that writes the table; the bucket's in the kernel | `application/generic/user/data/user.repository.ts`, `user.entity.ts`; `application/supporting/usage/data/llm-usage.repository.ts`; `application/core/chat/data/chat.repository.ts`; `kernel/data/file/file.repository.ts` | `UserRepository` over `DatabaseClient`; `ChatRepository`; `FileRepository` over `S3Bucket` |
+| the app's queues and their handlers | `apps/queues/app.queues.ts` | `AppQueues = Queues.make(<Queue>, …).handle(…).provide(…)`, every module's queues, each read through its `/queues` entry, which the stack creates the queues, `QUEUE_URLS` and the workers' Lambdas from (`AppQueues.queues`) and the api sends to; `.handle(<Queue>, <handler>)` per queue and `.provide(…)` of the services they read, each by its `layer` ([unit-closes-over-its-own-dependencies](../../.claude/rules/principles/services.md#unit-closes-over-its-own-dependencies)), each queue handled once by tsc; the workers run each pair, a poll or a Lambda per queue |
+| service over a client, the module's one assistant, a method per output it asks a language model for (a reply, a summary, a title), holding a language model per output with its request settings and its prompts in a class of statics, with its `static layer` and no port in front | `application/core/chat/infra/adapters/chat-assistant.llm.ts` | `ChatAssistant` with `ChatAssistantPrompt`, its reply returning the domain's message text and Run usage; each method piping the kernel's `LlmCall.ask` and failing with its `LlmError` ([ai.md](ai.md)) |
+| service over a client of an outside page, with the page's parse as a pure static beside it, its `static layer` leaving the `HttpClient` to the host | `application/supporting/usage/infra/adapters/llm-price-page.client.ts` | `LlmPricePageClient.read`, the prices Anthropic's pricing page lists, `LlmPricePage.decode(markdown)`, a `Result` failed on a cell or a model it cannot read, of which the client dies |
+| tables, relations: a table with the values its checks declare and its `<Name>Columns`, where a repository types a read's row by it ([database.md](database.md)) ([invariant-held-by-the-database](../../.claude/rules/data/tables.md#invariant-held-by-the-database)) | `kernel/data/chat/run.table.ts`; `kernel/data/relations.ts` | `runs`, `RunColumns`, `relations` |
+| repository, in the module that writes the table; the bucket's, with its entity, in the kernel | `application/generic/user/infra/data/user.repository.ts`; `application/supporting/usage/infra/data/llm-usage.repository.ts`; `application/core/chat/infra/data/chat.repository.ts`; `kernel/data/file/file.repository.ts` | `UserRepository` over `DatabaseClient`; `ChatRepository`; `FileRepository` over `S3Bucket` |
 | database client and migrations | `kernel/data/database.client.ts`, `kernel/data/data-migrations.ts` | `DatabaseClient`, over the `PgClient` in the context ([database.md](database.md)), with the client's layer for each host: `layerClientFromUrl(url)`, a process's pool for its life, and `layerClientFromAurora(aurora)`, a Lambda's `PgClient` and `SqlClient` over Alchemy's `RDS.Connect` to the cluster the effect declares, on the database its static `databaseName` names, checking the certificate as its static `ssl` decides, a pool per invocation |
-| database tools any app could use | `packages/db/` | `DbTransaction`, with its doubles `DbTransaction.layerTest` and `layerTestAround(…)`, `DbClient` (the client's factory), `DbColumn` (the shared columns), `Keyed`, `DbFilter`, `DbQuery` (a query's failure as its `SqlError`) |
-| a service's where as its repository's filter; the orders a read sorts by | `kernel/data/data-where.ts`, `data-entity-order.ts` | `Where`, `EntityOrder` |
-| the queues: a queue's class with its send, an app's list of queues and its handlers, and the hosts that run them | `packages/aws/queue/message-queue.ts`, `queues.ts`, `queue-poll.ts`, `sqs-event.ts` | `MessageQueue.Class<Self>()(name, { message, visibilityTimeout, maxReceiveCount })`, a queue's class: the `Context.Service` of its send; `MessageQueue.buildSend` and `buildConsume`, a queue's send over a host's and its run of a handler on a batch; `MessageQueue.layerClientFromConfig(config)`, the SQS client a process builds at the address, region and credentials its config reads (floci's `WORKAROUND` once); `Queues.make(<Queue>, …)`, an app's list: `classes`, the queues in the list's order, `decodeUrls` and the environment's URLs read by the list's names, the hosts' sends `layerSendFromUrls(urls)` and `layerSendFromBinding(declare)` (over Alchemy's `SQS.SendMessage`), and `handle`, which starts `QueueHandlers`, a list of pairs of a queue and its handler (`HandledQueue`): `handle`, `provide`, `poll(urls)`, a process's long polls of every queue (`QueuePoll.poll`, each batch handed to its handler and deleted after), `map`, each pair, `fromConfig`, the pair a variable names, and a pair's `consume(declare, leaves)`, a Lambda's, on Alchemy's event source, the services built once on its init's scope ([aws.md](aws.md#queues)) |
-| codecs whose failed encode or decode is a defect; a model's row coding, a read's rows into the model and a variant's make with its row, whose refused make dies; the id format's schema | `packages/schema/` | `SchemaCodec`, `SchemaRowCodec`, `SchemaId.build` |
+| database tools any app could use | `packages/db/` | `DbTransaction`, with its doubles `DbTransaction.layerTest` and `layerTestAround(…)`, `DbClient` (the client's factory), `DbColumn` (the shared columns), `DbFilter`, `DbQuery` (a query's failure as its `SqlError`) |
+| a repository's where as Drizzle's filter; the orders a read sorts by | `kernel/data/data-where.ts`, `data-entity-order.ts` | `Where`, `EntityOrder` |
+| the queues: a queue's class with its send, an app's list of queues and its handlers, and the hosts that run them | `packages/aws/queue/message-queue.ts`, `queues.ts`, `queue-poll.ts`, `sqs-event.ts` | `MessageQueue.Class<Self>()(name, { message, visibilityTimeout, maxReceiveCount })`, a queue's class: the `Context.Service` of its send; `MessageQueue.buildSend` and `buildConsume`, a queue's send over a host's and its run of a handler on a batch; `MessageQueue.layerClientFromConfig(config)`, the SQS client a process builds at the address, region and credentials its config reads (floci's `WORKAROUND` once); `Queues.make(<Queue>, …)`, an app's list: `classes`, the queues in the list's order, `decodeUrls` and the environment's URLs read by the list's names, the hosts' sends `layerSendFromUrls(urls)` and `layerSendFromBinding(declare)` (over Alchemy's `SQS.SendMessage`), and `handle`, which starts `QueueHandlers`, a list of pairs of a queue and its handler (`HandledQueue`): `handle`, `provide`, `map`, each pair, `fromConfig`, the pair a variable names, a pair's `poll(url)`, a process's long poll of its queue (`QueuePoll.poll`, each batch handed to its handler and deleted after), and its `consume(declare, leaves)`, a Lambda's, on Alchemy's event source, the services built once on its init's scope ([aws.md](aws.md#queues)) |
+| codecs whose failed encode or decode is a defect; a model's row coding, a read's rows into the model and a variant's make with its row, whose refused make dies; the id format's schema; a tagged union of models; the field a variant of a stored union never fills, and the field an insert alone sets; a new record's id and times, and what an insert of a model takes | `packages/schema/` | `SchemaCodec`, `SchemaRowCodec`, `SchemaId.build`, `SchemaUnion.toTagged`, `SchemaField.Never`, `SchemaField.InsertOnly`, `SchemaModel.generateMinted`, `InsertOf` |
 | HTTP group | `apps/rest-api/chat/chat.http.ts` | `ChatHttp` (`HttpApiGroup`) |
 | a module's wire shapes; the request's | `apps/rest-api/chat/chat-api.model.ts`; `apps/rest-api/request/request-api.model.ts` | `ApiChat` (`Chat.json.mapFields(…)`), `ApiRun`, `ApiMessage`; `RequestIssue`, `RequestInvalidError` |
 | the API contract: the groups assembled, the middlewares' definitions with the keys they provide; its entry, what the api reads; its snapshot; the client its tests and the e2e send with | `apps/rest-api/api.http.ts`, `apps/rest-api/identity/identity.middleware.ts`, `apps/rest-api/request/request.middleware.ts`; `apps/rest-api/index.ts`; `apps/rest-api/openapi.json`; `apps/rest-api/__tests__/testing/rest-api.test-layer.ts` | `Api`; `IdentityMiddleware`, which provides identity's `IdentityClaims` under the key `Identity`; `SchemaErrors`; `ApiClient`, `StrangerApiClient`, `layerApiClientTest` |
 | a middleware's layer, in the api's folder named as the contract's that holds the definition | `apps/api/identity/identity-middleware.layer.ts`, `apps/api/request/request-middleware.layer.ts` | `IdentityMiddlewareLayer`, `SchemaErrorsLayer` |
-| a module's service another module takes through its entry, one operation that hides the module's inner shape; here a kernel's generic tag extended with the module's owner type | `application/supporting/usage/services/facade/user-llm-usage-meter.service.ts` | `UserLlmUsageMeter`, `LlmUsageMeter.Class` over `UserLlmUsageOwner` (`{ userId, purpose }`), implemented by `LlmUsageMeter.make` over `LlmUsageStore`, which the chat's services bill through |
+| a module's service another module takes through its entry, one operation that hides the module's inner shape; here a kernel's generic tag extended with the module's owner type | `application/supporting/usage/services/user-llm-usage-meter.ts` | `UserLlmUsageMeter`, `LlmUsageMeter.Class` over `UserLlmUsageOwner` (`{ userId, purpose }`), implemented by `LlmUsageMeter.make` over `LlmUsageRepository`, which the chat's use cases bill through |
 | api handler | `apps/api/chat/chat.handler.ts` | `ChatHandler` (`HttpApiBuilder.group`) |
-| a stack, the composition root, the file the scripts hand the CLI | `runtime/app.stack.ts`, `runtime/app.e2e.stack.ts` | the stack `app-template`, one file for `make app-start` and `make app-deploy`: its state store by the stage's kind (the tree's `.alchemy/` or AWS's), the database, a queue per queue of `AppQueues` (`SQSQueue`), then the apps by the shape (`appsByShape`): in `dev` the processes' `Command.Dev`s and `WebSite`, in `local` none, in `stack` and a deploy `workerFunctions`, `ApiFunction` and `WebSite` over the api's Function URL, and in `dev` and `local` `AppEnvResource.write`, the processes' settings in `.alchemy/app.env`; the stack `app-template-e2e`, the e2e run's cluster, `E2eDatabase`, an `AuroraDatabase` of the app's database name with no migrations |
+| a stack, the composition root, the file the scripts hand the CLI | `runtime/app.stack.ts`, `runtime/app.e2e.stack.ts` | the stack `app-template`, one file for `make app-start` and `make app-deploy`: its state store by the stage's kind (the tree's `.alchemy/` or AWS's), the database, a queue per queue of `AppQueues` (`SQSQueue`), then the apps by the shape (`appsByShape`): in `dev` the processes' `Command.Dev`s and `WebSite`, in `local` none, in `stack` and a deploy `workerFunctions`, `ApiFunction` and `WebSite` over the api's Function URL, and in `dev` and `local` `AppEnvResource.declare`, the processes' settings in `.alchemy/app.env`; the stack `app-template-e2e`, the e2e run's cluster, `E2eDatabase`, an `AuroraDatabase` of the app's database name with no migrations |
 | a template, what knows no app and no module: a kind of resource, named `<Tech><Kind>`, a class factory whose instance is `class <Name> extends <Template>(id, props) {}`, the resource's Effect, its statics what a consumer connects with; the class it builds on | `runtime/templates/aurora-database.template.ts`, `sqs-queue.template.ts`, `lambda-worker.template.ts`; `runtime/common/effect-class.ts` | `SQSQueue(queue)`, a queue with its dead-letter queue, from the queue's class, which the stack and a binding call for each queue of `AppQueues`; `LambdaWorker(handled, { main, leaves, env })`, the Lambda `worker-<queue>` that runs a queue's handler on its event source, one message per invocation, its timeout a minute below the queue's visibility, called for each pair of a list of handlers, its queue's name in `WORKER_QUEUE` (`workerQueueKey`), by which its entry picks it; `AuroraDatabase(id, props)`, an Aurora cluster with its network and its master user's secret, the password an `Alchemy.Random` (`AuroraMasterUser.buildSecretString`), returning `url`, the master user's URL (`AuroraMasterUser.buildDatabaseUrl`), and `lambdaEnv`, what a Lambda that connects sets; its instance gives `capacity` and `ssl`, the certificate check, as effects (`runtime/resources/database.resource.ts`: by the stage's mode and kind), and its statics keep `databaseName`, `capacity` and `ssl`, which `DatabaseClient.layerClientFromAurora` reads; `EffectClass`, a class that is an Effect and holds statics, by `Effectable.Prototype`, as Alchemy's `Lambda.Function` class is |
 | an instance, one of the app's resources, named for its role in the app (`<Role>`, `<Role><Kind>`): a class on a template or Alchemy's own resource, which the stack and the Lambdas' inits yield | `runtime/resources/database.resource.ts` | `Database`, the app's Postgres with its migrations, an `AuroraDatabase`, named apart from the kernel's `DatabaseClient`, which a Lambda's file imports beside it |
-| what the stack does with the processes' settings | `runtime/common/app-env.ts` | `AppEnvResource`, the stack's statics over the fields of `AppEnv.written`: `File`, Alchemy's resource of an `AppEnvFile`, a dotenv file `bun --env-file` reads, and `provider()`, which writes it through `ConfigWriter` of `packages/config/writer` on every apply over the platform's `FileSystem` and removes it on delete; `buildPorts(base)`, the api's port, the web's next, then the api's and the workers' inspectors (base + 2, + 3); `write(sources)`, the record of every field but the operator's key, `ConfigFields.encode(AppEnv.written)` of a whole value in one `Output.mapEffect`, and the `File` that holds it in `.alchemy/app.env`, returning the record, the ports, the api's address and the path |
+| what the stack does with the processes' settings | `runtime/common/app-env.ts` | `AppEnvResource`, the stack's statics over the fields of `AppEnv.written`: `File`, Alchemy's resource of an `AppEnvFile`, a dotenv file `bun --env-file` reads, and `provider()`, which writes it through `ConfigWriter` of `packages/config/writer` on every apply over the platform's `FileSystem` and removes it on delete; `buildPorts(base)`, the api's port, the web's next, then the api's and the workers' inspectors (base + 2, + 3); `declare(sources)`, the record of every field but the operator's key, `ConfigFields.encode(AppEnv.written)` of a whole value in one `Output.mapEffect`, and the `File` that holds it in `.alchemy/app.env`, returning the record, the ports, the api's address and the path |
 | an app as `make app-start MODE=stack` and a deploy run it: a Lambda, its class the file's default export and the file its entry, with its init over `<App>AppLambda`, `<App>App.layer` with its resources provided, and its limits; the web's site | `runtime/apps/api.app.ts`, `runtime/apps/workers.app.ts`, `runtime/apps/web.app.ts` | `ApiFunction`, a `Lambda.Function` serving `ApiAppLambda`, `ApiApp.layer` over the bindings, on its Function URL as a request root (`runAsRequestRoot`), its cookie `Secure` by the stage's kind; `workerFunctions`, a `LambdaWorker` per queue of `AppQueues`, each running its pair's handler (`AppQueues.map((handled) => LambdaWorker(handled, …))`) over `WorkersAppLambda`, `WorkersApp.layer` over the database's binding; the Lambdas share the file, whose default export builds the one of the queue `WORKER_QUEUE` names, as Alchemy's bootstrap imports a `main`'s default alone; `WebSite`, the one origin by the stage's kind: on a deploy an `AWS.Website.Router` sending `/api/*` to the api without the prefix and the web, an `AWS.Website.EffectUI` attached to it; on a tree's stage the same site as Vite's dev server, given the api's Function URL |
 | the web: Vite's config, the page's shell and the server entry of effect's Vite plugin | `apps/web/vite.config.ts`, `apps/web/index.html`, `apps/web/server/main.ts` | `HtmlServerVite.plugin`, which under `vite dev` serves the client's modules from the sources, reloads the page on a save and renders `/` through the server entry, `WebApp.layer` over the shell, and in `vite build` writes the client to `dist/client` and the entry's handler to `dist/server`; `reloadOnServerSave`, the reload on a save of a module only the server imports; `buildApiProxy`, `/api` passed on to the api's address under `make app-start` (its process or its Function URL), its host changed to the target's; a dev server without `API_PROXY_URL` fails, naming `make app-start MODE=local` |
-| the settings the processes read, from `.alchemy/app.env` the stack writes and the tree's `.env` | `kernel/config/app-env.ts` | `AppEnv.schema`, the settings, each field named as its key, the stack's record a whole value of `AppEnv.written`, every field but the operator's `ANTHROPIC_API_KEY`, the web's two from `WebEnv.schema` of `packages/ui`; `AppEnv.config`, the `Config` an app reads per key (`AppEnv.config.DATABASE_URL`), and `AppEnv.awsClient`, the SQS client's settings; `AppEnv.logSource`, the line a process's entry logs first, the file it read (`APP_ENV_FILE`) or none; `appEnvFileName` |
+| the settings the processes read, from `.alchemy/app.env` the stack writes and the tree's `.env` | `kernel/config/app-env.ts` | `AppEnv.schema`, the settings, each field named as its key, the stack's record a whole value of `AppEnv.written`, every field but the operator's `ANTHROPIC_API_KEY`, the web's two from `WebEnv.schema` of `packages/ui/config`; `AppEnv.config`, the `Config` an app reads per key (`AppEnv.config.DATABASE_URL`), and `AppEnv.awsClient`, the SQS client's settings; `AppEnv.logSource`, the line a process's entry logs first, the file it read (`APP_ENV_FILE`) or none; `appEnvFileName`, and `appEnvFilePath`, its path from the tree's root |
 | a stage's kind and the settings the stack and the scripts read of the tree's `.env`; a deploy stage's host under `DOMAIN` | `kernel/config/config-stage.ts` | `AlchemyStage.schema`, the fields `STAGE`, `PORT_BASE`, `APP_MODE`, `DOMAIN`, each read by `AlchemyStage.config` and named in a message by `AlchemyStage.key`, a narrower record the scripts write declaring its own struct over them (`StageStartEnv`, `StageE2eEnv`, `TreeDotEnv`); `AlchemyStage.buildKind`: `deploy` for `prod` and a pull request's `pr-<n>`, `dev` for any other stage; `AlchemyStage.buildHostName`: the domain for `prod`, `<stage>.<domain>` for `pr-<n>` |
 | the scripts' CLI: its root, which provides the services' layers over Bun's, and a file per subcommand with its flags and handler, which reads its input, calls a service and reports, in the folder of what it acts on | `scripts/main.ts`; `scripts/stage/start-app.command.ts`, `scripts/stage/deploy-app.command.ts` | the root command `scripts`; `start-app`, Alchemy's repair then its dev on a tree's stage in a `--mode`, and `deploy-app`, Alchemy's deploy of `prod` or `pr-<n>` |
 | the scripts' values with their refusals, and their rules, a class of statics per kind, beside them in the folder of what they act on | `scripts/worktree/worktree.model.ts`, `worktree-policy.ts`, `worktree-setup.ts`, `worktree-state.ts`; `scripts/stage/stage.model.ts`, `stage-policy.ts`, `stage-command.ts` | `Worktree`, `StageName`, `WorktreePolicy`, `WorktreeSetup`, `WorktreeState`; `StageMissingError`, `StageKindError`; `StagePolicy`, which stage kind a command takes; `StageCommand`, the Alchemy commands each script runs on a stage |
 | the scripts' services, which read, call the rules and run or write: a folder's beside its commands, one several folders share at the root, named `scripts-<what>` | `scripts/stage/stage.service.ts`, `scripts/stage/alchemy.client.ts`, `scripts/worktree/worktree.service.ts`; `scripts/scripts-program.service.ts` | `StageService`, the stage a script runs on, the flag's or the tree's `.env`'s, whose name Alchemy checks, and its `dev`, `deploy`, `reset` and `testE2e`; `AlchemyClient`, one command of Alchemy's CLI on a stage; `WorktreeService`, a worktree's set-up, the tree a removal may take, and its removal; `ProgramService`, a program run in the foreground, its exit code the script's, or read for its stdout |
-| what a Lambda runs, its leaves built on the settings they read; an app as a process, its layer over the settings the stack writes to `.alchemy/app.env`; the web's pages | `apps/api/api.layer.ts`, `apps/workers/workers.layer.ts`; `apps/api/api.main.ts`, `apps/workers/workers.main.ts`; `apps/web/web.layer.ts` | `WebApp.layer`, the web's pages, effect/ui's `layerHttp` over `WebRoute`, in the `document` its caller passes; `ApiApp` and `WorkersApp`, each app's class: `layer`, the app over its services and the leaves alike on every host (the assistant over the runtime's `fetch`, `LOG_LEVEL`), leaving open what the host provides: the queues' sends, the database's client, the HTTP platform and `SecureCookie`; `layerProcess`, that layer over the settings the stack writes, which the api's process entry serves with Bun's server; `WorkersApp.pollProcess(handled)`, one queue's poll in a process, at its URL in `AppQueueUrls`, which `apps/workers/workers.main.ts` runs for each pair of `AppQueues.map`, all at once, over `layerProcess` built once, `AppQueueUrls.layerFromConfig` and the SQS client, in a scope; `ApiRoutesLayer`, the routes, each handler group over the services it reads, left open; `ApiServicesLayer`, those services by their `layer`; `ApiLeavesLayer`, the platform: the database's client and Bun's crypto; the workers' `WorkersApp.layer` the assistant and the database's client; the pool, the clients and the assistant left to the host, which the e2e stand builds on |
+| what a Lambda runs, its leaves built on the settings they read; an app as a process, its layer over the settings the stack writes to `.alchemy/app.env`; the web's pages | `apps/api/api.layer.ts`, `apps/workers/workers.layer.ts`; `apps/api/api.main.ts`, `apps/workers/workers.main.ts`; `apps/web/web.layer.ts` | `WebApp.layer`, the web's pages, effect/ui's `layerHttp` over `WebRoute`, in the `document` its caller passes; `ApiApp` and `WorkersApp`, each app's class: `layer`, the app over its services and the leaves alike on every host (the assistant over the runtime's `fetch`, `LOG_LEVEL`), leaving open what the host provides: the queues' sends, the database's client, the HTTP platform and `SecureCookie`; `layerProcess`, that layer over the settings the stack writes, which the api's process entry serves with Bun's server; `WorkersApp.pollQueues`, every queue's poll in a process, all at once, each at its URL in `AppQueueUrls`, which `apps/workers/workers.main.ts` runs over `layerProcess` built once, `AppQueueUrls.layerFromConfig` and the SQS client, in a scope; `ApiRoutesLayer`, the routes, each handler group over the services it reads, left open; `ApiServicesLayer`, those services by their `layer`; `ApiLeavesLayer`, the platform: the database's client and Bun's crypto; the workers' `WorkersApp.layer` the assistant and the database's client; the pool, the clients and the assistant left to the host, which the e2e stand builds on |
 | the page, an `effect/ui` component the server renders and the browser hydrates, and the browser's entry; a browser feature, a component whose query runs in the browser only | `apps/web/app/web-page.ts`, `apps/web/app/web-route.ts`, `apps/web/app/main.ts`; `apps/web/features/health/health-panel.ts` | `WebPage`; `WebRoute`, its one route, which the server resolves and the browser hydrates with (`Router.props`); `HealthPanel`, provided `{ server: false }`, over the `GetHealth` query |
 | the web's client, which calls the api under `/api` on the page's own origin; the api's route there, one value the client, Vite's proxy and the deploy's Router read | `apps/web/shared/api.generated.ts`, `apps/web/shared/api.client.ts`; `packages/ui/ui-api-route.ts` | `Api`, `ApiClient`; `apiRoute`, its `prefix`, the paths a router sends to the api, as a glob (`pattern`) and as a regular expression (`match`), and the `rewrite` that takes the prefix off |
 | test fixture: sample values and the functions that build them, plain data with no `Effect` to run and no layer | `application/core/chat/__tests__/testing/chat.test-fixture.ts`; `packages/testing/clock.test-fixture.ts` | `chat`, `chatId`; `epoch` |
 | test util: a function tests and test layers call (an assertion, a predicate, a builder of a value, a stream or an error, an effect on the e2e run's floci), building no layer and doubling no service | `application/core/chat/__tests__/testing/chat.test-util.ts`; `packages/aws/__tests__/testing/e2e/bucket.test-util.ts` | `holdCall`; `deleteBucket` |
-| test fake: one service's stateful fake, returning its handle with its layer; a plain double is the `layerTest` static of its class | `application/core/chat/__tests__/testing/chat-assistant.test-fake.ts`; `packages/aws/queue/__tests__/testing/queue.test-fake.ts` | `recordChatAssistant()`; `recordMessages(…)` |
+| test fake: one service's stateful fake, returning its handle with its layer; a double that runs the work as it is, or holds the plain value a test hands it, is the `layerTest` static of its class | `application/core/chat/__tests__/testing/chat-assistant.test-fake.ts`; `packages/aws/queue/__tests__/testing/queue.test-fake.ts` | `recordChatAssistant()`; `recordMessages(…)` |
 | test layer: a unit's real services over mocks and fakes, or a client on the e2e run's floci | `application/core/chat/__tests__/testing/chat.test-layer.ts`; `kernel/data/__tests__/testing/e2e/database.test-layer.ts` | `layerChatTest(…)`; `DatabaseClientTest` |
 | test setup: an e2e run's vitest `globalSetup`, standing up what the run shares and providing its address | `runtime/__tests__/testing/e2e/e2e.test-setup.ts` | its default export |
 
 **An app has one class and two hosts that mirror each other.** `apps/<app>/<app>.layer.ts`
 holds `<App>App`: `layer`, what runs on every host, leaving open what only a host knows, and
 `layerProcess`, that layer over the settings the stack writes (`AppEnv.config.<KEY>` of
-`kernel/config`); `WorkersApp` also holds `pollProcess(handled)`, a queue's poll at its URL in
+`kernel/config`); `WorkersApp` also holds `pollQueues`, every queue's poll, each at its URL in
 `AppQueueUrls`. `apps/<app>/<app>.main.ts`, the process's entry, adds what a process's root owns:
 the line that says where its settings come from (`AppEnv.logSource`), the api's Bun's server and
 the launch, the workers' poll of every queue over `layerProcess`, the scope and the runtime.
@@ -377,7 +377,7 @@ Alchemy's bindings to the resources of `runtime/resources/` (`<App>AppLambda`). 
 same tags through a static of the same class, the one a process reads by URL and the one a Lambda
 reads by binding ([aws.md › The local stand-in](aws.md#the-local-stand-in)):
 
-| Leaf | The process (`<App>App.layerProcess`, `WorkersApp.pollProcess`, `api.main.ts`) | The Lambda (`runtime/apps/<app>.app.ts`) |
+| Leaf | The process (`<App>App.layerProcess`, `WorkersApp.pollQueues`, `api.main.ts`) | The Lambda (`runtime/apps/<app>.app.ts`) |
 |---|---|---|
 | the queues' send (api) | `AppQueues.queues.layerSendFromUrls(urls)`, the URLs from `AppQueueUrls.layerFromConfig`, `AppQueues.queues.decodeUrls(AppEnv.config.QUEUE_URLS)` | `AppQueues.queues.layerSendFromBinding((queue) => SQSQueue(queue))` |
 | the database's client | `DatabaseClient.layerClientFromUrl(AppEnv.config.DATABASE_URL)` | `DatabaseClient.layerClientFromAurora(Database)` |
@@ -387,13 +387,15 @@ reads by binding ([aws.md › The local stand-in](aws.md#the-local-stand-in)):
 
 `runtime/templates/` holds the resources' templates, each a kind of resource named `<Tech><Kind>`
 (`AuroraDatabase`), and `runtime/resources/` their instances, each named for its role in the app
-(`Database`). `runtime/common/` holds what else knows no app: `EffectClass`, the templates' base,
-`CurrentStage.pick`, the row of a table by the stage's kind, and `AppEnvResource`, whose statics
-are the env file's resource (`File`, `provider`), the ports (`buildPorts`) and the record the
-stack writes (`write`), a whole value of `AppEnv.written`, which an app reads through
-`AppEnv.config`.
+(`Database`). `runtime/common/` holds what the rest of `runtime/` shares: `EffectClass`, the
+templates' base, `CurrentStage.pick`, the row of a table by the stage's kind, and `projectName`,
+which names both stacks. There too sits what the stack does for the apps it runs as processes:
+`AppProcess.buildCommand`, the command of each, its inspector on the app's own port, and
+`AppEnvResource`, whose statics are the env file's resource (`File`, `provider`), the ports
+(`buildPorts`) and the record the stack writes (`declare`), a whole value of `AppEnv.written`,
+which an app reads through `AppEnv.config`.
 
-Which folder of `services/` or `domain/` a file sits in:
+Which folder of `domain/` a file sits in:
 [files-sit-with-what-changes-with-them](../../.claude/rules/principles/modules.md#files-sit-with-what-changes-with-them).
 
 Every topic folder of `kernel/data` (`chat/`, `file/`) has an `index.ts` barrel; a module's layers
@@ -411,23 +413,23 @@ What goes where, which support a test may import and what runs on what:
 
 ## A use case
 
-Every use case lives in `application/use-cases/<module>/<verb>-<object>.use-case.ts`, whichever
-modules it touches: an order of two modules' writes, each module's call committing in its own
-transaction, none spanning two. It calls the modules' services in order and holds nothing else:
-a rule, a read or a write stays in its module's models and services, and an order over one
-module's services, with their transaction and their sends, is that module's service named for its
-role
-([wrap-or-compose-by-who-needs-it](../../.claude/rules/principles/units.md#wrap-or-compose-by-who-needs-it)).
-None runs today, so the folder does not exist: the first use case creates
-`application/use-cases/<module>/` with its export and alias in `application/package.json`
-(`./use-cases`, `#use-cases/*`). When a flow becomes one and how it orders its writes:
+A use case is one class that runs one command. A module's own sits in its `use-cases/`
+(`<verb>-<object>.use-case.ts`): it reads what the command's checks judge, has the domain check it,
+writes, in one transaction where the writes belong together, and sends the events; a plain act, one
+statement with no rule, needs none and is its controller's
+([command-runs-in-its-use-case](../../.claude/rules/principles/records.md#command-runs-in-its-use-case)).
+A use case over modules sits above them, `application/use-cases/<verb>-<object>.use-case.ts`: an
+order of two modules' writes, each module's call committing in its own transaction, none spanning
+two, every rule, read and write staying in its module. None runs today, so the folder does not
+exist: the first creates it with its export and alias in `application/package.json` (`./use-cases`,
+`#use-cases/*`). When a flow becomes one and how it orders its writes:
 [cross-module-flow-is-one-use-case](../../.claude/rules/principles/module-flows.md#cross-module-flow-is-one-use-case)
 and
 [flow-commits-whole-or-writes-nothing](../../.claude/rules/principles/writes.md#flow-commits-whole-or-writes-nothing).
 One that spans modules has the same shape as one that does not:
 
 ```ts
-// application/use-cases/order/place-order.use-case.ts
+// application/use-cases/place-order.use-case.ts
 export class PlaceOrderUseCase extends Context.Service<
   PlaceOrderUseCase,
   {
@@ -440,10 +442,10 @@ export class PlaceOrderUseCase extends Context.Service<
       lines: OrderLines,
     ) => Effect.Effect<Order, CustomerInactiveError>
   }
->()('@app-template/application/use-cases/order/PlaceOrderUseCase', {
+>()('@app-template/application/use-cases/PlaceOrderUseCase', {
   make: Effect.gen(function* () {
-    const customers = yield* CustomerStore     // the customer module
-    const orders = yield* OrderStore           // the order module
+    const customers = yield* CustomerCredit    // the customer module, through its entry
+    const orders = yield* OrderPlacement       // the order module, through its entry
 
     const place = Effect.fn('PlaceOrderUseCase.place')(function* (
       customerId: CustomerId,
@@ -461,7 +463,7 @@ export class PlaceOrderUseCase extends Context.Service<
 ```
 
 - **It is a service, its method's type its `Shape`'s.** A handler yields it and calls its method as
-  it calls a domain service's, and what the handler hands the result to checks what it fails with:
+  it calls a controller's, and what the handler hands the result to checks what it fails with:
   an endpoint's error list, or the queue's handler given to `.handle`, whose `never` error type
   makes it end every failure; its layers are statics on the class
   ([layers-are-statics-of-their-service](../../.claude/rules/effect/layers.md#layers-are-statics-of-their-service)),
@@ -471,7 +473,7 @@ export class PlaceOrderUseCase extends Context.Service<
   customer's row itself, but whether a customer may order is the customer module's rule, so the
   use case calls it. How to tell one rule from two that only look alike:
   [one-source-per-fact](../../.claude/rules/principles/simplicity.md#one-source-per-fact).
-  Rule: [one-owner-per-record](../../.claude/rules/principles/records.md#one-owner-per-record).
+  Rule: [method-applies-its-own-rules](../../.claude/rules/principles/records.md#method-applies-its-own-rules).
 - **A module reacts to another's write only by an event.** A flow that orders modules' writes
   runs synchronously in one use case, each module's writes committing in that module's
   transaction, and a check another module answers before a flow is a call from the exported
@@ -482,53 +484,48 @@ export class PlaceOrderUseCase extends Context.Service<
 
 ## Add a new entity
 
-An entity is the data layer's record; its model is the module's. Follow the files of `chat` from the
-data outward, write each test before its code and run `make check` after each step. `<entity>` is
-the kebab name (`document`), `<Name>` the Pascal one of the data layer's names, `<Model>` the
-model's. A new module starts with its entry ([Add a module](#add-a-module)), which the model's
-imports need.
+An entity here is a stored record with its model. Follow the files of `chat` from the data outward,
+write each test before its code and run `make check` after each step. `<entity>` is the kebab name
+(`document`), `<Name>` the Pascal one of the data layer's names, `<Model>` the model's. A new module
+starts with its entry ([Add a module](#add-a-module)), which the model's imports need.
 
 1. **The data.** `kernel/data/<topic>/`, a topic's folder (messages share `chat/`):
    `<entity>.table.ts` (the table) and an `index.ts`, re-exported by `kernel/data/index.ts`; in the
-   module that writes it, `application/<type>/<module>/data/`: `<entity>.entity.ts` (`<Name>Entity`
-   with its `Where` and `Set`) and `<entity>.repository.ts` (`<Name>Repository` over
-   `DatabaseClient`); the table in `kernel/data/relations.ts` when a relational query reads or nests
-   it ([database.md › Repositories](database.md#repositories)); the repository's layer is provided
-   by the `layer` of the service that reads it ([layers-are-statics-of-their-service](../../.claude/rules/effect/layers.md#layers-are-statics-of-their-service));
-   the one `init` migration regenerated ([database.md](database.md#migrations)). What a table and an
-   entity may import and declare: [kernel/CLAUDE.md](../../kernel/CLAUDE.md). Ownership is a field
-   of the `<Name>EntityWhere` the reads take, so a record of another owner reads as absent, never a
-   check after the read. Test the repository on `DatabaseClientTest`, every guard the database adds
-   included; the unit tests above it mock it ([tooling.md › Tests](tooling.md#tests)).
-2. **The model.** `application/<type>/<module>/domain/<entity>/`: `<entity>.util.ts` (its id), `<entity>.model.ts`
-   (a `Model.Class`, its fields by `effect-model-variants`, its rules in a class per kind
-   beside it, `<entity>-policy.ts`, which read no clock; a limit, a pattern or an enum's values
-   declared on its side, never imported from its table,
-   [one-source-per-fact](../../.claude/rules/principles/simplicity.md#one-source-per-fact);
-   each stored value declared as its row holds it, so the model is its row's codec and needs no
-   mapper, [database.md › Entities and
-   models](database.md#entities-and-models); its errors in the same file, `ChatNotFoundError`
-   (`Schema.TaggedError`), one that reaches the wire carrying its status,
-   `{ httpApiStatus: <code> }`, [application/CLAUDE.md](../../application/CLAUDE.md)), each with
-   its unit test.
-3. **The service.** `application/<type>/<module>/services/<model>/<model>-store.service.ts`:
-   `<Model>Store`
-   over the repository, coding its rows through `SchemaRowCodec` over the model
-   (`SchemaRowCodec.decodeOne(<Model>)`, `SchemaRowCodec.makeInsert(<Model>)`), the one owner
-   every handler goes through, tested over mocks of the repositories it calls, and provided by its
-   `layer`, which closes its repository, in the services the api's routes or the app's queues read
-   (`ApiServicesLayer`, `AppQueues`)
+   module that writes it, `application/<type>/<module>/infra/data/`: `<entity>.repository.ts`
+   (`<Name>Repository` over `DatabaseClient`, which takes and answers the model, coding its rows
+   through `SchemaRowCodec`); the table in `kernel/data/relations.ts` when a relational query reads
+   or nests it ([database.md › Repositories](database.md#repositories)); the repository's layer is
+   provided by the `layer` of the service that reads it
+   ([layers-are-statics-of-their-service](../../.claude/rules/effect/layers.md#layers-are-statics-of-their-service));
+   the one `init` migration regenerated ([database.md](database.md#migrations)). What a table may
+   import and declare: [kernel/CLAUDE.md](../../kernel/CLAUDE.md). Ownership is a field of the
+   `<Model>Where` the reads take, so a record of another owner reads as absent, never a check after
+   the read. Test the repository on `DatabaseClientTest`, every guard the database adds included;
+   the unit tests above it mock it ([tooling.md › Tests](tooling.md#tests)).
+2. **The model.** `application/<type>/<module>/domain/<entity>/`: `<entity>.util.ts` (its id),
+   `<entity>.model.ts` (a `Model.Class`, its fields by `effect-model-variants`, its rules in a class
+   per kind beside it, `<entity>-policy.ts` or `<entity>-factory.ts`, which read no clock; a limit,
+   a pattern or an enum's values declared on its side, never imported from its table,
+   [one-source-per-fact](../../.claude/rules/principles/simplicity.md#one-source-per-fact); each
+   stored value declared as its row holds it, so the model is its row's codec and needs no mapper,
+   [database.md › Entities and models](database.md#entities-and-models); its errors in the same
+   file, `ChatNotFoundError` (`Schema.TaggedError`), one that reaches the wire carrying its status,
+   `{ httpApiStatus: <code> }`, [application/CLAUDE.md](../../application/CLAUDE.md)), each with its
+   unit test.
+3. **The flows.** A command, one that a rule guards or that writes more than one record or sends an
+   event, is a [use case](#a-use-case) over the repositories; a read and a plain act are methods of
+   the actor's controller
+   ([one-unit-per-actor-and-aggregate](../../.claude/rules/principles/flows.md#one-unit-per-actor-and-aggregate)).
+   Each has unit tests over mocks of the repositories it calls, and is provided by its `layer`,
+   which closes them, in the services the api's routes or the app's queues read (`ApiServicesLayer`,
+   `AppQueues`)
    ([unit-closes-over-its-own-dependencies](../../.claude/rules/principles/services.md#unit-closes-over-its-own-dependencies)).
-   A purpose the service was not made for comes later as a service composed over it, never as an
-   edit of it
-   ([wrap-or-compose-by-who-needs-it](../../.claude/rules/principles/units.md#wrap-or-compose-by-who-needs-it)).
-4. **The flows.** An order over the module's services, their transaction or their sends is its
-   service named for its role
-   ([name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role)); an
-   order of two modules' writes is a [use case](#a-use-case); a queue message's handling is ended by
-   its handler, which the workers run. An event joins its module's `queues/<module>.events.ts`, its
-   queue `queues/<module>.queues.ts`, both named in `queues/index.ts`, and `AppQueues` ([aws.md ›
-   Adding a resource](aws.md#adding-a-resource)), its send ([database.md › The
+   Whether a behaviour wraps a unit, composes one or is a line of the operation:
+   [wrap-or-compose-by-who-needs-it](../../.claude/rules/principles/units.md#wrap-or-compose-by-who-needs-it).
+4. **The events.** A queue message's handling is ended by its handler, which the workers run. An
+   event joins its module's `infra/queues/<module>.events.ts`, its queue
+   `infra/queues/<module>.queues.ts`, both named in the folder's `index.ts`, and `AppQueues`
+   ([aws.md › Adding a resource](aws.md#adding-a-resource)), its send ([database.md › The
    sends](database.md#the-sends)) and its handler in `apps/queues/<module>/<message>.handler.ts`,
    given to its queue in `AppQueues`, the services it reads provided there by their `layer`; tsc
    asks for the handler, and the queue, its Lambda and its URL are derived.
@@ -539,13 +536,12 @@ imports need.
    to `Api` in `apps/rest-api/api.http.ts`, in the first `.add(…)` when its every endpoint needs a
    user, else in the second, with `.middleware(IdentityMiddleware)` on each endpoint that needs
    one, since the middleware reaches only the groups added before it; its handlers in
-   `apps/api/<module>/<module>.handler.ts`, with a mapper in `<module>.mapper.ts` only where the
-   wire adds a field, which the handler
-   pipes on what it returns, the handler added to `ApiRoutesLayer`; then `make api-snapshot`. Test
+   `apps/api/<module>/<module>.handler.ts`, a field the wire alone has added in that file, piped on
+   what the handler returns, the handler added to `ApiRoutesLayer`; then `make api-snapshot`. Test
    only
    what HTTP adds, on the api test layer; a new module's journey case goes in a file of its own on
-   `StandTest`. A browser feature calls it from `apps/web/features/<entity>/` through the web's
-   `ApiClient`, as `<group><Endpoint>`.
+   `layerStandTest()`. A browser feature calls it from `apps/web/features/<entity>/` through the
+   web's `ApiClient`, as `<group><Endpoint>`.
 
 A new entity in existing workspaces usually needs no new dependency; an undeclared one fails
 `make typecheck` with TS2307 ([tooling.md › Add a dependency](tooling.md#add-a-dependency)).
@@ -603,25 +599,29 @@ Rule: [domain-lives-in-modules](../../.claude/rules/principles/modules.md#domain
       (authentication, invoicing, storage)? → `generic/`, integrated behind a clear contract and
       kept replaceable.
    3. Otherwise, "necessary to deliver the service, but not the reason customers choose you" →
-      `supporting/`, built simply, "good enough".
+      `supporting/`, for which the guide's "good enough" is no lighter form here
+      ([Aggregates and building blocks](#aggregates-and-building-blocks)).
 
    Complexity and volatility are signals, not tests: heavy rules and frequent change often point
    to core, CRUD and slow change to supporting. The sort "is not about 'important vs
    unimportant'" but where to invest. The answer is a row of the table in
    [Subdomain types](#subdomain-types).
 2. **The entries.** `application/<type>/<module>/index.ts`, its entry, re-exports by name the
-   services another part calls (`services/facade/<name>.service.ts`) with the types their methods
-   take, from their files; its model entry, `domain/index.ts`, re-exports by name from `domain/`
+   services another part calls, its use cases and controllers among them, with the types their
+   methods take, from their files; its model entry, `domain/index.ts`, re-exports by name from `domain/`
    each id, model, error or group a wire shape reads that a reader outside the module takes; no
    barrel. In `application/package.json`, `exports` entries
    `./<module>` and `./<module>/domain` and the alias `#<module>/*`, each pointing into
    `./<type>/<module>/`, and once it has test support that support's entry and alias
    ([tooling.md › Tests](tooling.md#tests)), as chat's; once it sends queue messages,
-   `./<module>/queues` (`queues/index.ts`) and its queues in the app's list, `apps/queues`
+   `./<module>/queues` (`infra/queues/index.ts`) and its queues in the app's list, `apps/queues`
    ([aws.md › Adding a resource](aws.md#adding-a-resource)). The folder's one `tsconfig.json`
    project already includes it, and `bun install` links nothing new.
-3. **No lint entry.** A new module adds no line to `bunfig.toml`: `tsc -b` and review hold its
-   imports ([Boundary guards](#boundary-guards)), and review holds both entries
+3. **A lint line only beside a module of its type.** The zones of `bunfig.toml` take a new module by
+   its folders, with no line ([Boundary guards](#boundary-guards)). Where its type already has a
+   module, each of the two that the other may import adds a zone, as `user`'s: the other modules of
+   the type its `target`, its files but an `index.ts` its `from`; until then review alone keeps one
+   to the other's entries
    ([module-publishes-a-small-surface](../../.claude/rules/principles/imports.md#module-publishes-a-small-surface)).
 4. **The workspaces that import it** declare `@app-template/application` in their `package.json`;
    the browser is none: the web's manifest refuses the module (TS2307) with no edit.
@@ -640,22 +640,32 @@ for a handler).
 | Guard | Catches | Reports |
 |---|---|---|
 | `bun lint` `no-restricted-imports` and `no-restricted-syntax`, in the `[lint.rules]` of `bunfig.toml` | a `./` or `../` path: in `import` and `export … from` (the first); in `import()`, a type's `import('…')`, `vi.mock` and its kin (the second) | `make lint`, `pre-commit`, CI |
+| `bun lint` `no-restricted-imports` and `no-restricted-properties`, `@effect/ai-anthropic` | a client of the language model built outside `kernel/llm`: `AnthropicClient` of the package, a type import, `import *` and `export … from` too, the package's own paths `/AnthropicClient` and `/Generated`, and `Generated.make`; `LlmClient` and the two tests that ask its client say so by a disable | the same |
 | `bun lint` `import/no-cycle` | a cycle of value imports: two files, two modules, a kernel part and one that imports it, a module and its own entry | the same |
-| `bun lint` `import/no-restricted-paths`, one zone | in `apps/web`, a file of `packages/` other than `packages/ui`, by `import`, `export … from`, `export *` and `import()` | the same |
+| `bun lint` `import/no-restricted-paths`, a zone per line of a `CLAUDE.md` or a rule it holds | a file its folder may not import, by `import`, `import type`, `export … from`, `export *`, `import()` and `require()`: in `apps/web`, a package other than `packages/ui`; in a module, a file of a layer above, a part of the kernel, a package or a library its layer may not take, but what its row above leaves to review, a module of a less stable type, a file behind another module's entry; in `kernel/`, another part in `/config` and in `/data` (whose tests take `/config`), a queue in `/data`, and in a table a file of the data layer but a table; in `packages/`, in `schema` and in `config` a package above it, `testing` in its tests aside; in the API contract's source, a module's file outside its `domain/`; test support in production code, `use-cases` aside; and `/testing/e2e` in a unit test | the same |
+| `bun lint` `import/no-extraneous-dependencies` | a value import of one of the root's `devDependencies` that the importer's `package.json` does not list (any other package it does not list is TS2307), and of a workspace's own devDependency outside its tests and a tool's config | the same |
 | the isolated linker with `tsc -b` | an import of a workspace the importer's `package.json` does not declare: the TS2307 cells of [Dependency rules](#dependency-rules) | TS2307 in `make typecheck` and at runtime |
 | `composite` project references (`rootDir: "."`), one project per workspace | a path that reaches into an unreferenced workspace's files; a cycle of references between workspaces | TS6059 / TS6307 / TS6202 in `make typecheck` |
 
 Every guard is configuration of a tool the repo has, never test code of its own: a fitness test
 is code to keep, and drifts, and a rule held once, by the one tool that can see it, stays read.
 Beside them, `make typecheck` refuses `Date.now`, `new Date`, `crypto.randomUUID`, `fetch` and
-`process.env` anywhere in `application/`, `apps/rest-api/` and `apps/queues/`. Symptoms and fixes:
+`process.env` in every folder but tests, and in the tests of `application/`, `apps/rest-api/` and
+`apps/queues/` too. Symptoms and fixes:
 [tooling.md › Troubleshooting](tooling.md#troubleshooting).
 
-`apps/web` imports only `packages/ui` and its generated client, which imports only `effect`,
-so a server import reaches the browser only through `packages/ui` growing one, which no guard
-sees: a check of what the browser's bundle holds is the web framework's work. A type of server
-code named inside an expression in the web's code, `export type X =
+Beside `effect`, the page of `apps/web` imports only its generated client, which imports only
+`effect`, and the index of `packages/ui`; `packages/ui/config` is for code outside the page, as
+`vite.config.ts`. So a server import reaches the browser through that index growing one, and
+`packages/config` with `packages/schema` through a file of the page importing `ui/config`, and no
+guard sees either: a check of what the browser's bundle holds is the web framework's work. A type of
+server code named inside an expression in the web's code, `export type X =
 import('@app-template/packages/db').DbTransaction`, passes the web's zone, which does not see
 `import()` inside a type, and `tsc -b`, as the web declares `@app-template/packages` for `ui`:
 the type is erased, so nothing reaches the browser, but the client then depends on the shape of
-server code, and only review refuses it.
+server code, and only review refuses it. No zone sees that form, an `import x = require('…')`, typed
+or not, an `import()` of a template literal, a `vi.mock`, a Node or Bun built-in, or which names an
+import takes (`DbTransaction` alone of `packages/db`); an undeclared workspace or library resolves
+to no file, so TS2307 refuses it and no zone does, but for the root's `devDependencies`, which every
+workspace resolves and `import/no-extraneous-dependencies` refuses in a value import, an
+`import type` of one passing.

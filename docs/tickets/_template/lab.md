@@ -36,6 +36,9 @@ the Map is drawn from it.>
 | L1 | <one goal> · visible: <command or link> | minimal \| right \| hard | learn \| build | todo |
 | L<last> | Later: the items of the open list the owner picks | hard | build | todo |
 
+Resume: <the step, the move in progress, and the files of the lab skill to reread after a reload
+or a compaction, its `SKILL.md` first>
+
 ## L1 — <goal>
 
 Reference: <the example, and how it ran as is> · Budget: reference + <N> lines
@@ -47,8 +50,8 @@ Examples: <the agent's, struck by the owner: one to three a rule, each Given, Wh
 <Settled by the owner, and redrawn after each `OWNER` round that changes what a row states:
 `Already there:`, `Decisions:` (what the owner reads first, as the lab skill's Every move step 5 lists it),
 then a row per unit (a function, a service, where the rule lives,
-an error, the interface its test goes through) with its neighbour, and the step's commits where
-it lands as more than one. A wire shape (a route, a message or a column another process reads)
+an error, the interface its test goes through) with its neighbour. A wire shape (a route, a
+message or a column another process reads)
 adds what its caller sees, its errors by name and status and, for a message, what a second
 delivery does; a web component adds its five states: ideal, empty, loading, partial, error.>
 

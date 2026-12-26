@@ -1,0 +1,53 @@
+diff --git a/kernel/config/config-stage.ts b/kernel/config/config-stage.ts
+index a1ed5bda..91720bd1 100644
+--- a/kernel/config/config-stage.ts
++++ b/kernel/config/config-stage.ts
+@@ -14,6 +14,9 @@ export type StageKind = typeof StageKind.Type
+ export const AppMode = Schema.Literals(['dev', 'local', 'stack'])
+ export type AppMode = typeof AppMode.Type
+ 
++/** The mode a tree's stage runs in when neither `make app-start` nor `APP_MODE` names one. */
++export const defaultAppMode = 'dev' satisfies AppMode
++
+ /**
+  * How this app reads an Alchemy stage: its name, its kind and the settings it runs with, which the
+  * stack and the scripts read of the tree's `.env` or the scripts' environment, and the scripts
+@@ -22,10 +25,10 @@ export type AppMode = typeof AppMode.Type
+ export class AlchemyStage {
+   static readonly schema = Schema.Struct({
+     /**
+-     * How the stack runs a tree's stage, which the scripts set; `dev` unless set. A deploy's stage
+-     * runs its own shape whatever it holds.
++     * How the stack runs a tree's stage, which the scripts set; `defaultAppMode` unless set. A
++     * deploy's stage runs its own shape whatever it holds.
+      */
+-    APP_MODE: AppMode.pipe(Schema.withDecodingDefault(Effect.succeed('dev' as const))),
++    APP_MODE: AppMode.pipe(Schema.withDecodingDefault(Effect.succeed(defaultAppMode))),
+     /**
+      * The domain a deploy serves the app on, `buildHostName` naming each stage's host in it; absent,
+      * a deploy serves it on its CloudFront domain alone.
+diff --git a/scripts/stage/start-app.command.ts b/scripts/stage/start-app.command.ts
+index d10ba6bd..41dbcf0b 100644
+--- a/scripts/stage/start-app.command.ts
++++ b/scripts/stage/start-app.command.ts
+@@ -1,7 +1,7 @@
+ import { Effect } from 'effect'
+ import { Command, Flag } from 'effect/cli'
+ 
+-import { AlchemyStage, AppMode } from '@app-template/kernel/config'
++import { AlchemyStage, AppMode, defaultAppMode } from '@app-template/kernel/config'
+ 
+ import { stage } from '#scripts/stage/stage'
+ import { StageService } from '#scripts/stage/stage.service'
+@@ -14,9 +14,9 @@ const treeStage = stage.pipe(
+ 
+ const mode = Flag.Literals('mode', AppMode.literals).pipe(
+   Flag.withDescription(
+-    'How the stage runs the apps: dev, the api and the worker as processes the stack starts; local, the resources alone, the apps started by hand; stack, the api and the worker as Lambdas in floci. Default: dev',
++    `How the stage runs the apps: dev, the api and the worker as processes the stack starts; local, the resources alone, the apps started by hand; stack, the api and the worker as Lambdas in floci. Default: ${defaultAppMode}`,
+   ),
+-  Flag.withDefault('dev' as const),
++  Flag.withDefault(defaultAppMode),
+ )
+ 
+ export const startApp = Command.make('start-app', { mode, stage: treeStage }, (flags) =>

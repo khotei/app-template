@@ -1,4 +1,4 @@
-import { Effect, Layer } from 'effect'
+import { Effect, Layer, Option } from 'effect'
 
 import {
   LlmUsageGlobalBudgetLimiter,
@@ -8,20 +8,22 @@ import {
 import { layerMessageQueueTest } from '@app-template/packages/aws/queue/testing'
 import { DbTransaction } from '@app-template/packages/db'
 
-import { ChatAssistant } from '#chat/adapters/chat-assistant.llm'
-import { ChatRepository } from '#chat/data/chat.repository'
-import { MessageRepository } from '#chat/data/message.repository'
-import { RunRepository } from '#chat/data/run.repository'
-import { ChatAggregator } from '#chat/services/chat/chat-aggregator.service'
-import { ChatContextBuilder } from '#chat/services/chat/chat-context-builder/chat-context-builder.service'
-import { ChatContextTokensLimit } from '#chat/services/chat/chat-context-builder/chat-context-tokens-limit'
-import { ChatStore } from '#chat/services/chat/chat-store.service'
-import { ChatMessager } from '#chat/services/facade/chat-messager/chat-messager.service'
-import { ChatReplier } from '#chat/services/facade/chat-replier.service'
-import { ChatTitleGenerator } from '#chat/services/facade/chat-title-generator.service'
-import { UserChatController } from '#chat/services/facade/user-chat-controller.service'
-import { MessageStore } from '#chat/services/message/message-store.service'
-import { RunStore } from '#chat/services/run/run-store.service'
+import { UserChatController } from '#chat/controllers/user-chat-controller'
+import { maxContextTokens } from '#chat/domain/chat-context/chat-context-policy'
+import type { RunLimit } from '#chat/domain/run-limit/run-limit.model'
+import { ChatAssistant } from '#chat/infra/adapters/chat-assistant.llm'
+import { ChatRepository } from '#chat/infra/data/chat.repository'
+import { MessageRepository } from '#chat/infra/data/message.repository'
+import { RunRepository } from '#chat/infra/data/run.repository'
+import { ChatContextTokensLimit } from '#chat/infra/settings/chat-context-tokens-limit'
+import { UserRunLimit } from '#chat/infra/settings/user-run-limit'
+import { ChatContextReader } from '#chat/services/chat-context-reader'
+import { ChatContextSummariser } from '#chat/services/chat-context-summariser'
+import { RunLimiter } from '#chat/services/run-limiter'
+import { AskMessageUseCase } from '#chat/use-cases/ask-message.use-case'
+import { ReplyToMessageUseCase } from '#chat/use-cases/reply-to-message.use-case'
+import { RetryMessageUseCase } from '#chat/use-cases/retry-message.use-case'
+import { TitleChatUseCase } from '#chat/use-cases/title-chat.use-case'
 import { chatQueues, type ChatQueueServices } from '#testing/chat/chat-queue.test-fake'
 
 /**
@@ -51,11 +53,14 @@ export interface ChatLeaves {
   readonly transaction?: Layer.Layer<DbTransaction>
   /** The context's limit: none of a case's contexts reaches it unless the case sets it. */
   readonly chatContextTokensLimit?: number
+  /** How many Runs a user may have active: none, so no case counts them unless it sets one. */
+  readonly userRunLimit?: Option.Option<RunLimit>
 }
 
 /**
- * A helper: chat's services, each by its `layerNoDeps`, over `mocks` and `leaves`, the transaction
- * the identity one by default, each in context for the case.
+ * A helper: chat's controller, use cases and inner services, each by its `layerNoDeps`, over
+ * `mocks` and `leaves`, the transaction the identity one by default, each in context for the case.
+ * Usage's limiters die by default: a case that reaches the limits on an ask provides its own.
  */
 export const layerChatTest = (
   { chats = {}, messages = {}, runs = {} }: ChatRepositoryMocks,
@@ -71,20 +76,25 @@ export const layerChatTest = (
     usages = Layer.mock(UserLlmUsageLimiter, {}),
     budgets = Layer.mock(LlmUsageGlobalBudgetLimiter, {}),
     transaction = DbTransaction.layerTest,
-    chatContextTokensLimit = 1_000_000,
+    chatContextTokensLimit = maxContextTokens,
+    userRunLimit = Option.none(),
   }: ChatLeaves = {},
 ) =>
   UserChatController.layerNoDeps.pipe(
     Layer.provideMerge(
       Layer.mergeAll(
-        ChatMessager.layerNoDeps,
-        ChatReplier.layerNoDeps,
-        ChatTitleGenerator.layerNoDeps,
+        AskMessageUseCase.layerNoDeps,
+        RetryMessageUseCase.layerNoDeps,
+        ReplyToMessageUseCase.layerNoDeps,
+        TitleChatUseCase.layerNoDeps,
       ),
     ),
-    Layer.provideMerge(Layer.mergeAll(ChatAggregator.layerNoDeps, ChatContextBuilder.layerNoDeps)),
     Layer.provideMerge(
-      Layer.mergeAll(ChatStore.layerNoDeps, MessageStore.layerNoDeps, RunStore.layerNoDeps),
+      Layer.mergeAll(
+        ChatContextReader.layerNoDeps,
+        ChatContextSummariser.layerNoDeps,
+        RunLimiter.layerNoDeps,
+      ),
     ),
     Layer.provideMerge(
       Layer.mergeAll(
@@ -99,5 +109,8 @@ export const layerChatTest = (
         transaction,
       ),
     ),
-    Layer.provide(Layer.succeed(ChatContextTokensLimit, chatContextTokensLimit)),
+    Layer.provide([
+      Layer.succeed(ChatContextTokensLimit, chatContextTokensLimit),
+      Layer.succeed(UserRunLimit, userRunLimit),
+    ]),
   )

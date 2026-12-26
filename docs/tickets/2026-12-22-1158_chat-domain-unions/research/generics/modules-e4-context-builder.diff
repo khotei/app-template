@@ -1,0 +1,21 @@
+diff --git a/application/core/chat/domain/chat-context/chat-context-builder.ts b/application/core/chat/domain/chat-context/chat-context-builder.ts
+index c9d42e5c..63397ecb 100644
+--- a/application/core/chat/domain/chat-context/chat-context-builder.ts
++++ b/application/core/chat/domain/chat-context/chat-context-builder.ts
+@@ -14,12 +14,12 @@ export class ChatContextBuilder {
+    * message that holds the context's summary. The messages themselves while the chat holds no
+    * context.
+    */
+-  static readonly build = <M extends ContextMessage>(
++  static readonly build = (
+     context: Option.Option<ChatContext>,
+-    messages: ReadonlyArray<M>,
+-  ): ReadonlyArray<ContextMessage | M> =>
++    messages: ReadonlyArray<ContextMessage>,
++  ): ReadonlyArray<ContextMessage> =>
+     Option.match(context, {
+-      onNone: (): ReadonlyArray<ContextMessage | M> => messages,
++      onNone: () => messages,
+       onSome: ({ compacted }) =>
+         Arr.prepend(messages, {
+           author: 'user',

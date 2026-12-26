@@ -1,0 +1,1793 @@
+diff --git a/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
+index 5663ea7a..331f758e 100644
+--- a/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
+@@ -7,7 +7,7 @@ import { DatabaseClient, EntityOrder, users } from '@app-template/kernel/data'
+ import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
+ import { assertSchemaEquals, epoch, isUuidV7 } from '@app-template/packages/testing'
+ 
+-import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
++import { Chat, ChatDraft, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
+ import { ChatId } from '#chat/domain/chat/chat.util'
+ import { Message, MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
+ import { MessageId } from '#chat/domain/message/message.util'
+@@ -59,12 +59,12 @@ describe('ChatRepository', () => {
+         }).pipe(Effect.provide(RepositoriesTest)),
+     )
+ 
+-    it.effect('stores the title its fields hold, and a chat whose fields hold none untitled', () =>
++    it.effect('stores the title a draft holds, and a chat whose fields hold none untitled', () =>
+       Effect.gen(function* () {
+         const chats = yield* ChatRepository
+         yield* seedUsers(ada)
+ 
+-        const titled = yield* chats.insert({ title: Option.some(trip), userId: ada })
++        const titled = yield* chats.insert(new ChatDraft({ title: Option.some(trip), userId: ada }))
+         const untitled = yield* chats.insert({ userId: ada })
+ 
+         assert.deepStrictEqual(titled.title, Option.some(trip))
+diff --git a/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts
+index 4f9658a1..821a9111 100644
+--- a/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts
+@@ -17,6 +17,7 @@ import { assertSchemaEquals, epoch, isUuidV7 } from '@app-template/packages/test
+ import { ChatId } from '#chat/domain/chat/chat.util'
+ import {
+   AssistantMessage,
++  AssistantMessageDraft,
+   MessageNotFoundError,
+   UserMessage,
+ } from '#chat/domain/message/message.model'
+@@ -173,12 +174,9 @@ describe('MessageRepository', () => {
+           const retry = yield* runs.insert(RunFactory.queue(question))
+           const started = RunFactory.start(retry)
+           yield* runs.update(started, { id: retry.id, status: [retry.status] })
+-          const reply = yield* messages.insert({
+-            author: 'assistant',
+-            chatId,
+-            text: 'Hello',
+-            userId,
+-          })
++          const reply = yield* messages.insert(
++            new AssistantMessageDraft({ chatId, text: 'Hello', userId }),
++          )
+           const completed = RunFactory.complete(started, { assistantMessageId: reply.id, usage })
+           yield* runs.update(completed, { id: started.id, status: [started.status] })
+ 
+diff --git a/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts
+index 416e21b4..55f18eb3 100644
+--- a/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts
+@@ -21,12 +21,11 @@ import {
+   CompletedRun,
+   FailedRun,
+   Run,
+-  type RunFields,
+   RunNotFoundError,
+   StartedRun,
+ } from '#chat/domain/run/run.model'
+ import { RunId } from '#chat/domain/run/run.util'
+-import { RunRepository } from '#chat/infra/data/run.repository'
++import { type RunFields, RunRepository } from '#chat/infra/data/run.repository'
+ 
+ const RepositoryTest = RunRepository.layer.pipe(Layer.provideMerge(DatabaseClientTest))
+ 
+diff --git a/application/core/chat/__tests__/controllers/user-chat-controller.test.ts b/application/core/chat/__tests__/controllers/user-chat-controller.test.ts
+index 7c9f91c2..fa438dc9 100644
+--- a/application/core/chat/__tests__/controllers/user-chat-controller.test.ts
++++ b/application/core/chat/__tests__/controllers/user-chat-controller.test.ts
+@@ -1,5 +1,5 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Array as Arr, Effect, Option, Ref } from 'effect'
++import { Array as Arr, DateTime, Effect, Option, Ref } from 'effect'
+ 
+ import type { UserId } from '@app-template/application/user/domain'
+ import { UserId as UserIdSchema } from '@app-template/application/user/domain'
+@@ -7,7 +7,7 @@ import { EntityOrder, type SelectOptionsOf } from '@app-template/kernel/data'
+ import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
+ 
+ import { UserChatController } from '#chat/controllers/user-chat-controller'
+-import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
++import { Chat, ChatDraft, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
+ import type { ChatsWhere, ChatWhere } from '#chat/infra/data/chat.repository'
+ import type { MessagesWhere, MessageWhere } from '#chat/infra/data/message.repository'
+ import type { RunWhere } from '#chat/infra/data/run.repository'
+@@ -77,7 +77,7 @@ describe('UserChatController', () => {
+         const created = yield* userChats.createChat({ userId: owner })
+ 
+         assert.deepStrictEqual(created, chat)
+-        assert.deepStrictEqual(yield* chats.inserts, [{ userId: owner }])
++        assert.deepStrictEqual(yield* chats.inserts, [new ChatDraft({ userId: owner })])
+       }).pipe(Effect.provide(layerChatTest({ chats: chats.mock })))
+     })
+   })
+@@ -140,9 +140,11 @@ describe('UserChatController', () => {
+ 
+   describe('renameChat', () => {
+     it.effect(
+-      "writes the title alone under the chat's id and owner, and returns the chat as written",
++      "writes the title alone under the chat's id and owner, and returns the chat with that write's time",
+       () => {
+-        const chats = recordChatWrites({ getOne: () => Effect.succeed(chat) })
++        // Older than the write, so a renamed chat that kept the read's time differs.
++        const read = new Chat({ ...chat, updatedAt: DateTime.makeUnsafe(-1000) })
++        const chats = recordChatWrites({ getOne: () => Effect.succeed(read) })
+         return Effect.gen(function* () {
+           const userChats = yield* UserChatController
+ 
+diff --git a/application/core/chat/__tests__/domain/chat-context/chat-context-cutter.test.ts b/application/core/chat/__tests__/domain/chat-context/chat-context-cutter.test.ts
+index 0150fd5e..b8e0e6f0 100644
+--- a/application/core/chat/__tests__/domain/chat-context/chat-context-cutter.test.ts
++++ b/application/core/chat/__tests__/domain/chat-context/chat-context-cutter.test.ts
+@@ -47,14 +47,14 @@ const sized = (messages: ReadonlyArray<Message>, tokens: number) => {
+ /** A cut as a case expects it, what remains a plain list. */
+ type ExpectedCut = {
+   readonly remain: ReadonlyArray<Message>
+-  readonly summarised: ReadonlyArray<ContextMessage>
++  readonly toSummarise: ReadonlyArray<ContextMessage>
+ }
+ 
+-/** `messages` cut before the message at `index`, which drops some: those before it summarised. */
++/** `messages` cut before the message at `index`, which drops some: those before it to summarise. */
+ const cutBefore = (messages: ReadonlyArray<Message>, index: number) =>
+   Option.some<ExpectedCut>({
+     remain: Arr.drop(messages, index),
+-    summarised: Arr.take(messages, index),
++    toSummarise: Arr.take(messages, index),
+   })
+ 
+ /** A cut's arguments under `tokensLimit`, with no summary yet, after a reply that used all of it. */
+@@ -121,7 +121,7 @@ describe('ChatContextCutter.cut', () => {
+ 
+     assert.deepStrictEqual(
+       ChatContextCutter.cut(messages, due(1000)),
+-      Option.some<ExpectedCut>({ remain: messages, summarised: messages }),
++      Option.some<ExpectedCut>({ remain: messages, toSummarise: messages }),
+     )
+   })
+ 
+@@ -149,7 +149,7 @@ describe('ChatContextCutter.cut', () => {
+   it('summarises every message when no completed Run wrote one', () => {
+     assert.deepStrictEqual(
+       ChatContextCutter.cut(asked, due(1000)),
+-      Option.some<ExpectedCut>({ remain: asked, summarised: asked }),
++      Option.some<ExpectedCut>({ remain: asked, toSummarise: asked }),
+     )
+   })
+ 
+@@ -163,7 +163,7 @@ describe('ChatContextCutter.cut', () => {
+       }),
+       Option.some<ExpectedCut>({
+         remain: Arr.drop(messages, 4),
+-        summarised: [
++        toSummarise: [
+           { author: 'user', text: `${summaryLead}\n\nA summary.` },
+           ...Arr.take(messages, 4),
+         ],
+@@ -182,12 +182,12 @@ describe('ChatContextCutter.cut', () => {
+       messages: Schema.Array(Message).check(Schema.isBetweenLength(1, 8)),
+     },
+     ({ messages, limit }) => {
+-      const { remain, summarised } = Option.getOrThrow(ChatContextCutter.cut(messages, due(limit)))
++      const { remain, toSummarise } = Option.getOrThrow(ChatContextCutter.cut(messages, due(limit)))
+ 
+       const head = messages.length - remain.length
+       assert.isNotEmpty(remain)
+       assert.deepStrictEqual<ReadonlyArray<Message>>(remain, Arr.drop(messages, head))
+-      assert.deepStrictEqual(summarised, head === 0 ? messages : Arr.take(messages, head))
++      assert.deepStrictEqual(toSummarise, head === 0 ? messages : Arr.take(messages, head))
+     },
+   )
+ })
+diff --git a/application/core/chat/__tests__/domain/chat-context/chat-context-policy.test.ts b/application/core/chat/__tests__/domain/chat-context/chat-context-policy.test.ts
+index cd0e86c2..d9005bc1 100644
+--- a/application/core/chat/__tests__/domain/chat-context/chat-context-policy.test.ts
++++ b/application/core/chat/__tests__/domain/chat-context/chat-context-policy.test.ts
+@@ -9,7 +9,7 @@ describe('ChatContextPolicy.buildUsageTokensSize', () => {
+   })
+ })
+ 
+-describe('ChatContextPolicy.isOverLimit', () => {
++describe('ChatContextPolicy.isCutDue', () => {
+   it.each([
+     { over: false, tokens: 0 },
+     { over: false, tokens: 800 },
+@@ -19,7 +19,7 @@ describe('ChatContextPolicy.isOverLimit', () => {
+     ({ tokens, over }) => {
+       const usage = { outputTokens: 0, promptTokens: tokens }
+ 
+-      assert.strictEqual(ChatContextPolicy.isOverLimit(usage, { tokensLimit: 1000 }), over)
++      assert.strictEqual(ChatContextPolicy.isCutDue(usage, { tokensLimit: 1000 }), over)
+     },
+   )
+ })
+diff --git a/application/core/chat/__tests__/domain/chat/chat-aggregate.test.ts b/application/core/chat/__tests__/domain/chat/chat-aggregate.test.ts
+new file mode 100644
+index 00000000..52926175
+--- /dev/null
++++ b/application/core/chat/__tests__/domain/chat/chat-aggregate.test.ts
+@@ -0,0 +1,100 @@
++import { assert, describe, it } from '@effect/vitest'
++import { Result, Struct } from 'effect'
++
++import { assertSchemaEquals } from '@app-template/packages/testing'
++
++import { ChatAggregate } from '#chat/domain/chat/chat-aggregate'
++import type { Chat } from '#chat/domain/chat/chat.model'
++import { RunStartOutcome } from '#chat/domain/run/run-factory'
++import {
++  type Run,
++  RunActiveError,
++  RunNotFoundError,
++  RunNotRetryableError,
++  RunStartedError,
++} from '#chat/domain/run/run.model'
++import {
++  chat,
++  completedRun,
++  failedRun,
++  firstMessageDraft,
++  queuedRun,
++  queuedRunDraft,
++  startedRun,
++  withNewest,
++} from '#testing/chat/chat.test-fixture'
++
++describe('ChatAggregate.ask', () => {
++  it("answers the draft of the user's message in a chat with no Run in work", () => {
++    assert.deepStrictEqual(
++      ChatAggregate.ask(chat, firstMessageDraft.text),
++      Result.succeed(firstMessageDraft),
++    )
++  })
++
++  it('answers no draft in a chat with an active Run, refused with RunActiveError', () => {
++    const refused = ChatAggregate.ask(withNewest(startedRun), 'And in Porto?')
++
++    assertSchemaEquals(
++      RunActiveError,
++      Result.merge(refused),
++      new RunActiveError({ id: startedRun.id }),
++    )
++  })
++})
++
++describe('ChatAggregate.retry', () => {
++  it("answers the draft of a new queued Run of the failed newest Run's user message", () => {
++    assert.deepStrictEqual(
++      ChatAggregate.retry(withNewest(failedRun)),
++      Result.succeed(queuedRunDraft),
++    )
++  })
++
++  it.each<{ readonly name: string; readonly chat: Chat }>([
++    { chat, name: 'a chat no ask has reached' },
++    { chat: withNewest(completedRun), name: 'a chat whose newest Run has not failed' },
++  ])('answers no draft for $name, refused with RunNotRetryableError', ({ chat }) => {
++    const refused = ChatAggregate.retry(chat)
++
++    assertSchemaEquals(RunNotRetryableError, Result.merge(refused), new RunNotRetryableError())
++  })
++})
++
++describe('ChatAggregate.startReply', () => {
++  it('starts a queued Run, with its started variant to write', () => {
++    assert.deepStrictEqual(
++      ChatAggregate.startReply(queuedRun),
++      Result.succeed(RunStartOutcome.Started({ from: queuedRun, to: startedRun })),
++    )
++  })
++
++  it('abandons a Run found started, failing it with the text of RunStartedError', () => {
++    const abandoned = RunStartOutcome.$match(
++      Result.getOrThrow(ChatAggregate.startReply(startedRun)),
++      {
++        Abandoned: (outcome) => outcome,
++        Started: () => assert.fail('a Run found started was started again'),
++      },
++    )
++
++    assert.instanceOf(abandoned.error, RunStartedError)
++    assert.deepStrictEqual(Struct.pick(abandoned.error, ['id']), { id: startedRun.id })
++    assert.strictEqual(abandoned.from, startedRun)
++    assert.strictEqual(abandoned.to.status, 'failed')
++    assert.include(abandoned.to.failure.cause, `RunStartedError: ${abandoned.error.message}`)
++  })
++
++  it.each<{ readonly newest: Run }>([{ newest: completedRun }, { newest: failedRun }])(
++    'refuses a $newest.status Run with RunNotFoundError, naming its user message',
++    ({ newest }) => {
++      const refused = ChatAggregate.startReply(newest)
++
++      assertSchemaEquals(
++        RunNotFoundError,
++        Result.merge(refused),
++        new RunNotFoundError({ where: { userMessageId: newest.userMessageId } }),
++      )
++    },
++  )
++})
+diff --git a/application/core/chat/__tests__/domain/chat/chat-ask.test.ts b/application/core/chat/__tests__/domain/chat/chat-ask.test.ts
+deleted file mode 100644
+index 70691375..00000000
+--- a/application/core/chat/__tests__/domain/chat/chat-ask.test.ts
++++ /dev/null
+@@ -1,73 +0,0 @@
+-import { assert, describe, it } from '@effect/vitest'
+-import { Option, Result } from 'effect'
+-
+-import { assertSchemaEquals } from '@app-template/packages/testing'
+-
+-import { ChatAsk } from '#chat/domain/chat/chat-ask'
+-import { RunActiveError } from '#chat/domain/run/run.model'
+-import {
+-  chat,
+-  chatId,
+-  completedRun,
+-  failedRun,
+-  owner,
+-  queuedRun,
+-  startedRun,
+-  withNewest,
+-} from '#testing/chat/chat.test-fixture'
+-
+-describe('ChatAsk', () => {
+-  describe('ensureAllowed', () => {
+-    it('allows a chat no ask has reached, with no Run', () => {
+-      assert.deepStrictEqual(
+-        ChatAsk.ensureAllowed(chat),
+-        Result.succeed({ id: chatId, run: Option.none(), userId: owner }),
+-      )
+-    })
+-
+-    it.each([{ newest: completedRun }, { newest: failedRun }])(
+-      'allows a chat whose newest Run is $newest.status, with that Run',
+-      ({ newest }) => {
+-        assert.deepStrictEqual(
+-          ChatAsk.ensureAllowed(withNewest(newest)),
+-          Result.succeed({ id: chatId, run: Option.some(newest), userId: owner }),
+-        )
+-      },
+-    )
+-
+-    it.each([{ newest: queuedRun }, { newest: startedRun }])(
+-      'refuses a chat whose newest Run is $newest.status with RunActiveError, naming that Run',
+-      ({ newest }) => {
+-        const refused = ChatAsk.ensureAllowed(withNewest(newest))
+-
+-        assertSchemaEquals(
+-          RunActiveError,
+-          Result.merge(refused),
+-          new RunActiveError({ id: newest.id }),
+-        )
+-      },
+-    )
+-  })
+-
+-  describe('isNew', () => {
+-    it('reads a chat no ask has reached as new', () => {
+-      assert.isTrue(ChatAsk.isNew(chat))
+-    })
+-
+-    it('reads a chat with a Run as not new', () => {
+-      assert.isFalse(ChatAsk.isNew(withNewest(queuedRun)))
+-    })
+-  })
+-
+-  describe('buildMessageFields', () => {
+-    it("makes the user's message of the chat's owner in that chat", () => {
+-      assert.deepStrictEqual(
+-        ChatAsk.buildMessageFields(
+-          { id: chatId, run: Option.none(), userId: owner },
+-          'Plan a weekend in Lisbon',
+-        ),
+-        { author: 'user', chatId, text: 'Plan a weekend in Lisbon', userId: owner },
+-      )
+-    })
+-  })
+-})
+diff --git a/application/core/chat/__tests__/domain/chat/chat-policy.test.ts b/application/core/chat/__tests__/domain/chat/chat-policy.test.ts
+new file mode 100644
+index 00000000..2e9d265e
+--- /dev/null
++++ b/application/core/chat/__tests__/domain/chat/chat-policy.test.ts
+@@ -0,0 +1,49 @@
++import { assert, describe, it } from '@effect/vitest'
++import { Result } from 'effect'
++
++import { assertSchemaEquals } from '@app-template/packages/testing'
++
++import { ChatPolicy } from '#chat/domain/chat/chat-policy'
++import type { Chat } from '#chat/domain/chat/chat.model'
++import { RunActiveError } from '#chat/domain/run/run.model'
++import {
++  chat,
++  completedRun,
++  failedRun,
++  queuedRun,
++  startedRun,
++  withNewest,
++} from '#testing/chat/chat.test-fixture'
++
++describe('ChatPolicy.ensureNoActiveRun', () => {
++  it.each<{ readonly name: string; readonly chat: Chat }>([
++    { chat, name: 'a chat no ask has reached' },
++    { chat: withNewest(completedRun), name: 'a chat whose newest Run is completed' },
++    { chat: withNewest(failedRun), name: 'a chat whose newest Run is failed' },
++  ])('passes $name, handing nothing back', ({ chat }) => {
++    assert.deepStrictEqual(ChatPolicy.ensureNoActiveRun(chat), Result.void)
++  })
++
++  it.each([{ newest: queuedRun }, { newest: startedRun }])(
++    'refuses a chat whose newest Run is $newest.status with RunActiveError, naming that Run',
++    ({ newest }) => {
++      const refused = ChatPolicy.ensureNoActiveRun(withNewest(newest))
++
++      assertSchemaEquals(
++        RunActiveError,
++        Result.merge(refused),
++        new RunActiveError({ id: newest.id }),
++      )
++    },
++  )
++})
++
++describe('ChatPolicy.isNew', () => {
++  it('reads a chat no ask has reached as new', () => {
++    assert.isTrue(ChatPolicy.isNew(chat))
++  })
++
++  it('reads a chat with a Run as not new', () => {
++    assert.isFalse(ChatPolicy.isNew(withNewest(queuedRun)))
++  })
++})
+diff --git a/application/core/chat/__tests__/domain/chat/chat-retry.test.ts b/application/core/chat/__tests__/domain/chat/chat-retry.test.ts
+deleted file mode 100644
+index 288e1352..00000000
+--- a/application/core/chat/__tests__/domain/chat/chat-retry.test.ts
++++ /dev/null
+@@ -1,48 +0,0 @@
+-import { assert, describe, it } from '@effect/vitest'
+-import { Result } from 'effect'
+-
+-import { assertSchemaEquals } from '@app-template/packages/testing'
+-
+-import { ChatRetry } from '#chat/domain/chat/chat-retry'
+-import type { Chat } from '#chat/domain/chat/chat.model'
+-import { RunNotRetryableError } from '#chat/domain/run/run.model'
+-import {
+-  chat,
+-  completedRun,
+-  failedRun,
+-  queuedRun,
+-  startedRun,
+-  withNewest,
+-} from '#testing/chat/chat.test-fixture'
+-
+-describe('ChatRetry', () => {
+-  describe('ensureAllowed', () => {
+-    it("returns the chat's failed newest Run", () => {
+-      const allowed = ChatRetry.ensureAllowed(withNewest(failedRun))
+-
+-      assert.strictEqual(Result.getOrThrow(allowed), failedRun)
+-    })
+-
+-    it.each<{ readonly name: string; readonly chat: Chat }>([
+-      { chat, name: 'a chat with no Run' },
+-      { chat: withNewest(queuedRun), name: 'a chat whose newest Run is queued' },
+-      { chat: withNewest(startedRun), name: 'a chat whose newest Run is started' },
+-      { chat: withNewest(completedRun), name: 'a chat whose newest Run is completed' },
+-    ])('refuses $name with RunNotRetryableError', ({ chat }) => {
+-      const refused = ChatRetry.ensureAllowed(chat)
+-
+-      assertSchemaEquals(RunNotRetryableError, Result.merge(refused), new RunNotRetryableError())
+-    })
+-  })
+-
+-  describe('buildRunFields', () => {
+-    it("queues a new Run of the failed Run's user message", () => {
+-      assert.deepStrictEqual(ChatRetry.buildRunFields(failedRun), {
+-        chatId: failedRun.chatId,
+-        status: 'queued',
+-        userId: failedRun.userId,
+-        userMessageId: failedRun.userMessageId,
+-      })
+-    })
+-  })
+-})
+diff --git a/application/core/chat/__tests__/domain/message/message-factory.test.ts b/application/core/chat/__tests__/domain/message/message-factory.test.ts
+new file mode 100644
+index 00000000..c46400ac
+--- /dev/null
++++ b/application/core/chat/__tests__/domain/message/message-factory.test.ts
+@@ -0,0 +1,20 @@
++import { assert, describe, it } from '@effect/vitest'
++
++import { MessageFactory } from '#chat/domain/message/message-factory'
++import { AssistantMessageDraft } from '#chat/domain/message/message.model'
++import { chat, chatId, firstMessageDraft, owner, startedRun } from '#testing/chat/chat.test-fixture'
++
++describe('MessageFactory.ask', () => {
++  it("drafts the user's message of the chat's owner in that chat", () => {
++    assert.deepStrictEqual(MessageFactory.ask(chat, firstMessageDraft.text), firstMessageDraft)
++  })
++})
++
++describe('MessageFactory.reply', () => {
++  it("drafts the assistant's message in the chat of the started Run, for its owner", () => {
++    assert.deepStrictEqual(
++      MessageFactory.reply(startedRun, 'Sure.'),
++      new AssistantMessageDraft({ chatId, text: 'Sure.', userId: owner }),
++    )
++  })
++})
+diff --git a/application/core/chat/__tests__/domain/message/message-reply.test.ts b/application/core/chat/__tests__/domain/message/message-reply.test.ts
+deleted file mode 100644
+index 0570e96c..00000000
+--- a/application/core/chat/__tests__/domain/message/message-reply.test.ts
++++ /dev/null
+@@ -1,46 +0,0 @@
+-import { assert, describe, it } from '@effect/vitest'
+-import { Struct } from 'effect'
+-
+-import { MessageReply } from '#chat/domain/message/message-reply'
+-import { AssistantMessage } from '#chat/domain/message/message.model'
+-import { CompletedRun } from '#chat/domain/run/run.model'
+-import {
+-  assistantMessageAt,
+-  chatId,
+-  owner,
+-  runUsage,
+-  startedRun,
+-} from '#testing/chat/chat.test-fixture'
+-
+-/** The assistant's message as its insert made it, before its Run is known. */
+-const reply = Struct.omit(assistantMessageAt(2, 'Sure.'), ['run'])
+-
+-describe('MessageReply', () => {
+-  describe('buildMessageFields', () => {
+-    it("makes the assistant's message in the chat of the started Run, for its owner", () => {
+-      assert.deepStrictEqual(MessageReply.buildMessageFields(startedRun, 'Sure.'), {
+-        author: 'assistant',
+-        chatId,
+-        text: 'Sure.',
+-        userId: owner,
+-      })
+-    })
+-  })
+-
+-  describe('complete', () => {
+-    it("gives the assistant's message with its Run completed by it, at the usage", () => {
+-      assert.deepStrictEqual(
+-        MessageReply.complete(startedRun, { message: reply, usage: runUsage }),
+-        new AssistantMessage({
+-          ...reply,
+-          run: new CompletedRun({
+-            ...startedRun,
+-            assistantMessageId: reply.id,
+-            status: 'completed',
+-            usage: runUsage,
+-          }),
+-        }),
+-      )
+-    })
+-  })
+-})
+diff --git a/application/core/chat/__tests__/domain/run-limit/run-limit-policy.test.ts b/application/core/chat/__tests__/domain/run-limit/run-limit-policy.test.ts
+index 9d0c7898..2c25463e 100644
+--- a/application/core/chat/__tests__/domain/run-limit/run-limit-policy.test.ts
++++ b/application/core/chat/__tests__/domain/run-limit/run-limit-policy.test.ts
+@@ -11,16 +11,16 @@ const userId = UserId.make('0192d4e0-7b3a-7c00-8000-000000000010')
+ 
+ const limit = RunLimit.make(10)
+ 
+-describe('RunLimitPolicy.ensureBelow', () => {
++describe('RunLimitPolicy.ensureBelowLimit', () => {
+   it('passes a user with fewer active Runs than the limit', () => {
+-    assert.isTrue(Result.isSuccess(RunLimitPolicy.ensureBelow(9, { limit, userId })))
++    assert.isTrue(Result.isSuccess(RunLimitPolicy.ensureBelowLimit(9, { limit, userId })))
+   })
+ 
+   it.each([
+     { active: 10, name: 'as many active Runs as the limit' },
+     { active: 11, name: 'more' },
+   ])('refuses a user with $name with RunLimitReachedError, naming the user', ({ active }) => {
+-    const refused = RunLimitPolicy.ensureBelow(active, { limit, userId })
++    const refused = RunLimitPolicy.ensureBelowLimit(active, { limit, userId })
+ 
+     assertSchemaEquals(
+       RunLimitReachedError,
+diff --git a/application/core/chat/__tests__/domain/run/run-factory.test.ts b/application/core/chat/__tests__/domain/run/run-factory.test.ts
+index e1691190..cdee6778 100644
+--- a/application/core/chat/__tests__/domain/run/run-factory.test.ts
++++ b/application/core/chat/__tests__/domain/run/run-factory.test.ts
+@@ -3,7 +3,15 @@ import { Cause, Option, Struct } from 'effect'
+ 
+ import { RunFactory, RunStartOutcome } from '#chat/domain/run/run-factory'
+ import { RunStartedError } from '#chat/domain/run/run.model'
+-import { completedRun, queuedRun, runUsage, startedRun } from '#testing/chat/chat.test-fixture'
++import {
++  completedRun,
++  failedRun,
++  firstMessage,
++  queuedRun,
++  queuedRunDraft,
++  runUsage,
++  startedRun,
++} from '#testing/chat/chat.test-fixture'
+ 
+ /** A refusal whose text nests the cause that made it. */
+ const refused = Cause.die(
+@@ -11,6 +19,18 @@ const refused = Cause.die(
+ )
+ 
+ describe('RunFactory', () => {
++  describe('queue', () => {
++    it("drafts a queued Run of the user's message, in its chat, for its owner", () => {
++      assert.deepStrictEqual(RunFactory.queue(firstMessage), queuedRunDraft)
++    })
++  })
++
++  describe('retry', () => {
++    it('drafts a queued Run of the user message the failed Run left with no reply', () => {
++      assert.deepStrictEqual(RunFactory.retry(failedRun), queuedRunDraft)
++    })
++  })
++
+   describe('start', () => {
+     it('starts a queued Run, keeping its id, chat and user message', () => {
+       assert.deepStrictEqual(RunFactory.start(queuedRun), startedRun)
+diff --git a/application/core/chat/__tests__/domain/run/run-policy.test.ts b/application/core/chat/__tests__/domain/run/run-policy.test.ts
+index 2474e2e7..df3166c0 100644
+--- a/application/core/chat/__tests__/domain/run/run-policy.test.ts
++++ b/application/core/chat/__tests__/domain/run/run-policy.test.ts
+@@ -1,34 +1,27 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Result } from 'effect'
+-
+-import { assertSchemaEquals } from '@app-template/packages/testing'
+ 
+ import { RunPolicy } from '#chat/domain/run/run-policy'
+-import { type Run, RunNotFoundError } from '#chat/domain/run/run.model'
++import type { Run } from '#chat/domain/run/run.model'
+ import { completedRun, failedRun, queuedRun, startedRun } from '#testing/chat/chat.test-fixture'
+ 
+-describe('RunPolicy', () => {
+-  describe('ensureActive', () => {
+-    it.each<{ readonly name: string; readonly newest: Run }>([
+-      { name: 'a queued Run', newest: queuedRun },
+-      { name: 'a started Run', newest: startedRun },
+-    ])('returns $name', ({ newest }) => {
+-      const active = RunPolicy.ensureActive(newest)
+-
+-      assert.strictEqual(Result.getOrThrow(active), newest)
+-    })
+-
+-    it.each<{ readonly name: string; readonly newest: Run }>([
+-      { name: 'a completed Run', newest: completedRun },
+-      { name: 'a failed Run', newest: failedRun },
+-    ])('refuses $name with RunNotFoundError, naming its user message', ({ newest }) => {
+-      const refused = RunPolicy.ensureActive(newest)
++describe('RunPolicy.isActive', () => {
++  it.each<{ readonly run: Run; readonly active: boolean }>([
++    { active: true, run: queuedRun },
++    { active: true, run: startedRun },
++    { active: false, run: completedRun },
++    { active: false, run: failedRun },
++  ])('is $active of a $run.status Run', ({ active, run }) => {
++    assert.strictEqual(RunPolicy.isActive(run), active)
++  })
++})
+ 
+-      assertSchemaEquals(
+-        RunNotFoundError,
+-        Result.merge(refused),
+-        new RunNotFoundError({ where: { userMessageId: newest.userMessageId } }),
+-      )
+-    })
++describe('RunPolicy.isRetryable', () => {
++  it.each<{ readonly run: Run; readonly retryable: boolean }>([
++    { retryable: false, run: queuedRun },
++    { retryable: false, run: startedRun },
++    { retryable: false, run: completedRun },
++    { retryable: true, run: failedRun },
++  ])('is $retryable of a $run.status Run', ({ retryable, run }) => {
++    assert.strictEqual(RunPolicy.isRetryable(run), retryable)
+   })
+ })
+diff --git a/application/core/chat/__tests__/services/chat-context-summariser.test.ts b/application/core/chat/__tests__/services/chat-context-summariser.test.ts
+index 7ebd5de4..e15c6ab5 100644
+--- a/application/core/chat/__tests__/services/chat-context-summariser.test.ts
++++ b/application/core/chat/__tests__/services/chat-context-summariser.test.ts
+@@ -19,7 +19,7 @@ const summaryLead = 'Earlier messages of this conversation are not shown to you.
+ /** A cut that keeps the last message and summarises the two before it, after the old summary. */
+ const cut = {
+   remain: [userMessageAt(3, 'x'.repeat(100))],
+-  summarised: [
++  toSummarise: [
+     { author: 'user', text: `${summaryLead}\n\nA summary.` },
+     userMessageAt(1, 'x'.repeat(300)),
+     assistantMessageAt(2, 'x'.repeat(100)),
+@@ -41,7 +41,7 @@ describe('ChatContextSummariser', () => {
+ 
+           const context = yield* summariser.summarise(owner, cut)
+ 
+-          assert.deepStrictEqual(yield* assistant.summarised, [cut.summarised])
++          assert.deepStrictEqual(yield* assistant.summarised, [cut.toSummarise])
+           assert.deepStrictEqual(yield* meter.billed, [
+             {
+               answer: 'A newer summary.',
+diff --git a/application/core/chat/__tests__/testing/chat-repository.test-fake.ts b/application/core/chat/__tests__/testing/chat-repository.test-fake.ts
+index 05be9110..e0abdf5a 100644
+--- a/application/core/chat/__tests__/testing/chat-repository.test-fake.ts
++++ b/application/core/chat/__tests__/testing/chat-repository.test-fake.ts
+@@ -3,20 +3,16 @@ import { Array as Arr, Effect, type Layer, Ref, Struct } from 'effect'
+ import { epoch } from '@app-template/packages/testing'
+ 
+ import type { Chat } from '#chat/domain/chat/chat.model'
+-import type {
+-  AssistantMessage,
+-  MessageFields,
+-  UserMessage,
+-} from '#chat/domain/message/message.model'
+-import { type QueuedRun, Run, type RunFields } from '#chat/domain/run/run.model'
++import type { AssistantMessage, UserMessage } from '#chat/domain/message/message.model'
++import { type QueuedRun, Run } from '#chat/domain/run/run.model'
+ import type {
+   ChatFields,
+   ChatRepository,
+   ChatSet,
+   ChatWhere,
+ } from '#chat/infra/data/chat.repository'
+-import type { MessageRepository } from '#chat/infra/data/message.repository'
+-import type { RunUpdateWhere } from '#chat/infra/data/run.repository'
++import type { MessageFields, MessageRepository } from '#chat/infra/data/message.repository'
++import type { RunFields, RunUpdateWhere } from '#chat/infra/data/run.repository'
+ import {
+   chat,
+   firstMessageStored,
+diff --git a/application/core/chat/__tests__/testing/chat.test-fixture.ts b/application/core/chat/__tests__/testing/chat.test-fixture.ts
+index a4d95916..7ac0be39 100644
+--- a/application/core/chat/__tests__/testing/chat.test-fixture.ts
++++ b/application/core/chat/__tests__/testing/chat.test-fixture.ts
+@@ -6,12 +6,13 @@ import { epoch } from '@app-template/packages/testing'
+ 
+ import { Chat } from '#chat/domain/chat/chat.model'
+ import { ChatId } from '#chat/domain/chat/chat.util'
+-import { AssistantMessage, UserMessage } from '#chat/domain/message/message.model'
++import { AssistantMessage, UserMessage, UserMessageDraft } from '#chat/domain/message/message.model'
+ import { MessageId } from '#chat/domain/message/message.util'
+ import {
+   CompletedRun,
+   FailedRun,
+   QueuedRun,
++  QueuedRunDraft,
+   type Run,
+   type RunUsage,
+   StartedRun,
+@@ -58,6 +59,12 @@ export const queuedRun = new QueuedRun({
+   userId: owner,
+   userMessageId: messageId,
+ })
++/** A fixture: `queuedRun` as an ask or a retry drafts it, before its insert. */
++export const queuedRunDraft = new QueuedRunDraft({
++  chatId,
++  userId: owner,
++  userMessageId: messageId,
++})
+ /** A fixture: `queuedRun` started. */
+ export const startedRun = new StartedRun({ ...queuedRun, status: 'started' })
+ /** A fixture: `queuedRun` answered by the assistant's message `…32`, of `runUsage`. */
+@@ -91,6 +98,13 @@ export const firstMessage = new UserMessage({
+ /** A fixture: `firstMessage` as its insert stores it, before its first Run. */
+ export const firstMessageStored = Struct.omit(firstMessage, ['run'])
+ 
++/** A fixture: `firstMessage` as its ask drafts it, before its insert. */
++export const firstMessageDraft = new UserMessageDraft({
++  chatId,
++  text: firstMessage.text,
++  userId: owner,
++})
++
+ /** A fixture: the assistant's message `completedRun` names, of `sureReply`'s text. */
+ export const sureMessage = new AssistantMessage({
+   author: 'assistant',
+diff --git a/application/core/chat/__tests__/use-cases/ask-message.use-case.test.ts b/application/core/chat/__tests__/use-cases/ask-message.use-case.test.ts
+index 3d987f2c..27018158 100644
+--- a/application/core/chat/__tests__/use-cases/ask-message.use-case.test.ts
++++ b/application/core/chat/__tests__/use-cases/ask-message.use-case.test.ts
+@@ -21,9 +21,11 @@ import {
+ import {
+   chat,
+   completedRun,
++  firstMessageDraft,
+   firstMessageStored,
+   owner,
+   queuedRun,
++  queuedRunDraft,
+   readQueued,
+   startedRun,
+   withNewest,
+@@ -99,22 +101,8 @@ describe('AskMessageUseCase', () => {
+             { chatReads: 1, messageWrites: 1, runWrites: 1 },
+           ])
+           assert.deepStrictEqual(yield* chats.reads, [{ id: chat.id, userId: owner }])
+-          assert.deepStrictEqual(yield* messages.inserts, [
+-            {
+-              author: 'user',
+-              chatId: chat.id,
+-              text: 'Plan a weekend in Lisbon',
+-              userId: owner,
+-            },
+-          ])
+-          assert.deepStrictEqual(yield* runs.inserts, [
+-            {
+-              chatId: chat.id,
+-              status: 'queued',
+-              userId: owner,
+-              userMessageId: firstMessageStored.id,
+-            },
+-          ])
++          assert.deepStrictEqual(yield* messages.inserts, [firstMessageDraft])
++          assert.deepStrictEqual(yield* runs.inserts, [queuedRunDraft])
+           assert.deepStrictEqual(yield* events.sent, [new UserMessageCreated(idsOf(queuedRun))])
+         }).pipe(
+           Effect.provide(
+diff --git a/application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts b/application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts
+index 7c465fc7..00290e7b 100644
+--- a/application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts
++++ b/application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts
+@@ -19,7 +19,12 @@ import { recordBilledOwners } from '@app-template/application/usage/testing'
+ import { assertSchemaEquals, recordLogs } from '@app-template/packages/testing'
+ 
+ import { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
+-import { type Message, MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
++import {
++  AssistantMessageDraft,
++  type Message,
++  MessageNotFoundError,
++  UserMessage,
++} from '#chat/domain/message/message.model'
+ import {
+   type ActiveRun,
+   QueuedRun,
+@@ -203,7 +208,7 @@ describe('ReplyToMessageUseCase', () => {
+           assert.deepStrictEqual(guardsOf(asked), [{ id: queuedRun.id, status: ['queued'] }])
+           assert.deepStrictEqual(halfway, ['queued → started'])
+           assert.deepStrictEqual(yield* repositories.messages.inserts, [
+-            { author: 'assistant', chatId, text: 'Sure.', userId: owner },
++            new AssistantMessageDraft({ chatId, text: 'Sure.', userId: owner }),
+           ])
+           assert.deepStrictEqual((yield* repositories.runs.updates).at(-1), {
+             set: completedRun,
+diff --git a/application/core/chat/__tests__/use-cases/retry-message.use-case.test.ts b/application/core/chat/__tests__/use-cases/retry-message.use-case.test.ts
+index bda77f3d..b465d78b 100644
+--- a/application/core/chat/__tests__/use-cases/retry-message.use-case.test.ts
++++ b/application/core/chat/__tests__/use-cases/retry-message.use-case.test.ts
+@@ -22,9 +22,9 @@ import {
+   chat,
+   completedRun,
+   failedRun,
+-  messageId,
+   owner,
+   queuedRun,
++  queuedRunDraft,
+   withNewest,
+ } from '#testing/chat/chat.test-fixture'
+ import { layerChatTest } from '#testing/chat/chat.test-layer'
+@@ -90,9 +90,7 @@ describe('RetryMessageUseCase', () => {
+ 
+           assert.deepStrictEqual(retried, retriedRun)
+           assert.deepStrictEqual(yield* chats.reads, [{ id: chat.id, userId: owner }])
+-          assert.deepStrictEqual(yield* runs.inserts, [
+-            { chatId: chat.id, status: 'queued', userId: owner, userMessageId: messageId },
+-          ])
++          assert.deepStrictEqual(yield* runs.inserts, [queuedRunDraft])
+           assert.deepStrictEqual(yield* messages.inserts, [])
+           assert.deepStrictEqual(yield* events.sent, [new MessageRetried(idsOf(retriedRun))])
+         }).pipe(
+diff --git a/application/core/chat/controllers/user-chat-controller.ts b/application/core/chat/controllers/user-chat-controller.ts
+index b13dee09..4bff3723 100644
+--- a/application/core/chat/controllers/user-chat-controller.ts
++++ b/application/core/chat/controllers/user-chat-controller.ts
+@@ -6,7 +6,12 @@ import type {
+ } from '@app-template/application/usage/domain'
+ import { EntityOrder } from '@app-template/kernel/data'
+ 
+-import { Chat, type ChatNotFoundError, type ChatTitle } from '#chat/domain/chat/chat.model'
++import {
++  Chat,
++  ChatDraft,
++  type ChatNotFoundError,
++  type ChatTitle,
++} from '#chat/domain/chat/chat.model'
+ import type { Message, MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
+ import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
+ import type {
+@@ -90,7 +95,7 @@ export class UserChatController extends Context.Service<
+     const createChat = Effect.fn('UserChatController.createChat')(function* ({
+       userId,
+     }: UserChatFields) {
+-      return yield* chats.insert({ userId })
++      return yield* chats.insert(new ChatDraft({ userId }))
+     })
+ 
+     const listChats = Effect.fn('UserChatController.listChats')(function* ({
+diff --git a/application/core/chat/domain/chat-context/chat-context-cutter.ts b/application/core/chat/domain/chat-context/chat-context-cutter.ts
+index c8d8ebda..6b9feb21 100644
+--- a/application/core/chat/domain/chat-context/chat-context-cutter.ts
++++ b/application/core/chat/domain/chat-context/chat-context-cutter.ts
+@@ -9,7 +9,7 @@ import { Run } from '#chat/domain/run/run.model'
+ /** A cut a reply calls for: what its summary is asked from, and the messages that remain. */
+ export interface ChatContextCut {
+   /** Opened by the summary the context held, so the new summary carries it over. */
+-  readonly summarised: ReadonlyArray<ContextMessage>
++  readonly toSummarise: ReadonlyArray<ContextMessage>
+   /** The first is the context's new head. */
+   readonly remain: Arr.NonEmptyReadonlyArray<Message>
+ }
+@@ -90,7 +90,7 @@ export class ChatContextCutter {
+       readonly usage: ContextUsage
+     },
+   ): Option.Option<ChatContextCut> => {
+-    if (!ChatContextPolicy.isOverLimit(usage, { tokensLimit })) return Option.none()
++    if (!ChatContextPolicy.isCutDue(usage, { tokensLimit })) return Option.none()
+ 
+     const { dropped, remain } = splitToCompact(messages, tokensLimit)
+     return Arr.match(remain, {
+@@ -98,7 +98,7 @@ export class ChatContextCutter {
+       onNonEmpty: (remain) =>
+         Option.some({
+           remain,
+-          summarised: ChatContextBuilder.build(
++          toSummarise: ChatContextBuilder.build(
+             context,
+             Arr.match(dropped, { onEmpty: () => remain, onNonEmpty: (nonEmpty) => nonEmpty }),
+           ),
+diff --git a/application/core/chat/domain/chat-context/chat-context-policy.ts b/application/core/chat/domain/chat-context/chat-context-policy.ts
+index 81bf1891..ec5bf04c 100644
+--- a/application/core/chat/domain/chat-context/chat-context-policy.ts
++++ b/application/core/chat/domain/chat-context/chat-context-policy.ts
+@@ -24,7 +24,7 @@ export class ChatContextPolicy {
+    * Whether the context a reply's `usage` counts is over its share of `tokensLimit`, so due a
+    * cut.
+    */
+-  static readonly isOverLimit = (
++  static readonly isCutDue = (
+     usage: ContextUsage,
+     { tokensLimit }: { readonly tokensLimit: number },
+   ): boolean =>
+diff --git a/application/core/chat/domain/chat/chat-aggregate.ts b/application/core/chat/domain/chat/chat-aggregate.ts
+new file mode 100644
+index 00000000..0a4c6d86
+--- /dev/null
++++ b/application/core/chat/domain/chat/chat-aggregate.ts
+@@ -0,0 +1,52 @@
++import { Option, Result } from 'effect'
++
++import { ChatPolicy } from '#chat/domain/chat/chat-policy'
++import type { Chat } from '#chat/domain/chat/chat.model'
++import { MessageFactory } from '#chat/domain/message/message-factory'
++import type { UserMessageDraft } from '#chat/domain/message/message.model'
++import { RunFactory, type RunStartOutcome } from '#chat/domain/run/run-factory'
++import { RunPolicy } from '#chat/domain/run/run-policy'
++import {
++  type QueuedRunDraft,
++  type Run,
++  type RunActiveError,
++  RunNotFoundError,
++  RunNotRetryableError,
++} from '#chat/domain/run/run.model'
++
++/**
++ * The acts on a chat, its messages and Runs that can be refused: each combines the act's policies
++ * and the factory of what it stores, and answers that value or the refusal.
++ */
++export class ChatAggregate {
++  /** The user asks `text`: their message to store, or `RunActiveError` while a Run is active. */
++  static readonly ask = (
++    chat: Pick<Chat, 'id' | 'run' | 'userId'>,
++    text: string,
++  ): Result.Result<UserMessageDraft, RunActiveError> =>
++    ChatPolicy.ensureNoActiveRun(chat).pipe(Result.map(() => MessageFactory.ask(chat, text)))
++
++  /**
++   * The user retries the chat's newest Run: the next Run of its message, or `RunNotRetryableError`
++   * where the chat has no Run or its newest is not retryable.
++   */
++  static readonly retry = (
++    chat: Pick<Chat, 'run'>,
++  ): Result.Result<QueuedRunDraft, RunNotRetryableError> =>
++    chat.run.pipe(
++      Option.filter(RunPolicy.isRetryable),
++      Result.fromOption(() => new RunNotRetryableError()),
++      Result.map((failed) => RunFactory.retry(failed)),
++    )
++
++  /**
++   * The assistant starts a reply through its user message's newest Run, while that Run is active;
++   * any other is no active Run of that message.
++   */
++  static readonly startReply = (newest: Run): Result.Result<RunStartOutcome, RunNotFoundError> =>
++    Result.liftPredicate(
++      newest,
++      RunPolicy.isActive,
++      ({ userMessageId }) => new RunNotFoundError({ where: { userMessageId } }),
++    ).pipe(Result.map((active) => RunFactory.buildStartOutcome(active)))
++}
+diff --git a/application/core/chat/domain/chat/chat-ask.ts b/application/core/chat/domain/chat/chat-ask.ts
+deleted file mode 100644
+index dd5892c4..00000000
+--- a/application/core/chat/domain/chat/chat-ask.ts
++++ /dev/null
+@@ -1,45 +0,0 @@
+-import { Option, Result, type Types } from 'effect'
+-
+-import type { Chat } from '#chat/domain/chat/chat.model'
+-import type { MessageFields } from '#chat/domain/message/message.model'
+-import { type CompletedRun, type FailedRun, Run, RunActiveError } from '#chat/domain/run/run.model'
+-
+-/** A chat an ask may reach: its newest Run, if any, settled. */
+-export type AskableChat = Types.Simplify<
+-  Pick<Chat, 'id' | 'userId'> & { readonly run: Option.Option<CompletedRun | FailedRun> }
+->
+-
+-/** A user's ask in a chat: its check, the message it stores and whether it starts the chat. */
+-export class ChatAsk {
+-  /**
+-   * An ask needs a chat whose newest Run is not active; an active one is `RunActiveError`, naming
+-   * that Run.
+-   */
+-  static readonly ensureAllowed = (
+-    chat: Pick<Chat, 'id' | 'run' | 'userId'>,
+-  ): Result.Result<AskableChat, RunActiveError> =>
+-    Option.match(chat.run, {
+-      onNone: () => Result.succeed({ id: chat.id, run: Option.none(), userId: chat.userId }),
+-      onSome: (newest) =>
+-        Run.match(newest, {
+-          completed: (run) =>
+-            Result.succeed({ id: chat.id, run: Option.some(run), userId: chat.userId }),
+-          failed: (run) =>
+-            Result.succeed({ id: chat.id, run: Option.some(run), userId: chat.userId }),
+-          queued: ({ id }) => Result.fail(new RunActiveError({ id })),
+-          started: ({ id }) => Result.fail(new RunActiveError({ id })),
+-        }),
+-    })
+-
+-  /**
+-   * True while no ask has reached the chat, so the ask initializes it: every user message starts
+-   * a Run, so none is newest.
+-   */
+-  static readonly isNew = (chat: Pick<Chat, 'run'>): boolean => Option.isNone(chat.run)
+-
+-  /** The fields of the user's message an allowed ask of `text` stores. */
+-  static readonly buildMessageFields = (
+-    chat: AskableChat,
+-    text: string,
+-  ): MessageFields<'user'> => ({ author: 'user', chatId: chat.id, text, userId: chat.userId })
+-}
+diff --git a/application/core/chat/domain/chat/chat-policy.ts b/application/core/chat/domain/chat/chat-policy.ts
+new file mode 100644
+index 00000000..99f2920a
+--- /dev/null
++++ b/application/core/chat/domain/chat/chat-policy.ts
+@@ -0,0 +1,31 @@
++import { Option, Result } from 'effect'
++
++import type { Chat } from '#chat/domain/chat/chat.model'
++import { Run, RunActiveError } from '#chat/domain/run/run.model'
++
++/** The checks a chat passes before an ask, each by its newest Run. */
++export class ChatPolicy {
++  /**
++   * An ask needs a chat whose newest Run is not active; an active one is `RunActiveError`, naming
++   * that Run.
++   */
++  static readonly ensureNoActiveRun = (
++    chat: Pick<Chat, 'run'>,
++  ): Result.Result<void, RunActiveError> =>
++    Option.match(chat.run, {
++      onNone: () => Result.void,
++      onSome: (newest) =>
++        Run.match(newest, {
++          completed: () => Result.void,
++          failed: () => Result.void,
++          queued: ({ id }) => Result.fail(new RunActiveError({ id })),
++          started: ({ id }) => Result.fail(new RunActiveError({ id })),
++        }),
++    })
++
++  /**
++   * True while no ask has reached the chat, so the ask initializes it: every user message starts
++   * a Run, so none is newest.
++   */
++  static readonly isNew = (chat: Pick<Chat, 'run'>): boolean => Option.isNone(chat.run)
++}
+diff --git a/application/core/chat/domain/chat/chat-retry.ts b/application/core/chat/domain/chat/chat-retry.ts
+deleted file mode 100644
+index 238581a6..00000000
+--- a/application/core/chat/domain/chat/chat-retry.ts
++++ /dev/null
+@@ -1,33 +0,0 @@
+-import { Option, Result, Struct } from 'effect'
+-
+-import type { Chat } from '#chat/domain/chat/chat.model'
+-import {
+-  type FailedRun,
+-  Run,
+-  type RunFields,
+-  RunNotRetryableError,
+-} from '#chat/domain/run/run.model'
+-
+-/** A user's retry of a chat: its check and the Run it stores. */
+-export class ChatRetry {
+-  /** A retry needs a chat whose newest Run failed, and answers that Run. */
+-  static readonly ensureAllowed = (
+-    chat: Pick<Chat, 'run'>,
+-  ): Result.Result<FailedRun, RunNotRetryableError> =>
+-    Option.match(chat.run, {
+-      onNone: () => Result.fail(new RunNotRetryableError()),
+-      onSome: (newest) =>
+-        Run.match(newest, {
+-          completed: () => Result.fail(new RunNotRetryableError()),
+-          failed: (failed) => Result.succeed(failed),
+-          queued: () => Result.fail(new RunNotRetryableError()),
+-          started: () => Result.fail(new RunNotRetryableError()),
+-        }),
+-    })
+-
+-  /** The new Run of the user message the failed Run answered. */
+-  static readonly buildRunFields = (failed: FailedRun): RunFields<'queued'> => ({
+-    ...Struct.pick(failed, ['chatId', 'userId', 'userMessageId']),
+-    status: 'queued',
+-  })
+-}
+diff --git a/application/core/chat/domain/chat/chat.model.ts b/application/core/chat/domain/chat/chat.model.ts
+index d50c7111..b07b13e4 100644
+--- a/application/core/chat/domain/chat/chat.model.ts
++++ b/application/core/chat/domain/chat/chat.model.ts
+@@ -2,6 +2,7 @@ import { Effect, Schema } from 'effect'
+ import { Model } from 'effect/schema'
+ 
+ import { UserId } from '@app-template/application/user/domain'
++import { SchemaField } from '@app-template/packages/schema'
+ 
+ import { ChatContext } from '#chat/domain/chat-context/chat-context.model'
+ import { ChatId } from '#chat/domain/chat/chat.util'
+@@ -50,3 +51,6 @@ export class Chat extends Model.Class<Chat>('Chat')({
+   updatedAt: Model.DateTimeUpdateFromDate,
+   userId: UserId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+ }) {}
++
++/** A new chat before its insert mints its id and times: untitled and uncut unless it says so. */
++export class ChatDraft extends Schema.Class<ChatDraft>('ChatDraft')(SchemaField.omitMinted(Chat)) {}
+diff --git a/application/core/chat/domain/message/message-factory.ts b/application/core/chat/domain/message/message-factory.ts
+new file mode 100644
+index 00000000..1ebbf2ae
+--- /dev/null
++++ b/application/core/chat/domain/message/message-factory.ts
+@@ -0,0 +1,19 @@
++import { Struct } from 'effect'
++
++import type { Chat } from '#chat/domain/chat/chat.model'
++import { AssistantMessageDraft, UserMessageDraft } from '#chat/domain/message/message.model'
++import type { StartedRun } from '#chat/domain/run/run.model'
++
++/** New messages by who says them, each a draft its insert stores. */
++export class MessageFactory {
++  /** The user's message `text` in their chat. */
++  static readonly ask = (chat: Pick<Chat, 'id' | 'userId'>, text: string): UserMessageDraft =>
++    new UserMessageDraft({ chatId: chat.id, text, userId: chat.userId })
++
++  /** The assistant's message `text` in the chat of the Run that wrote it. */
++  static readonly reply = (
++    started: Pick<StartedRun, 'chatId' | 'userId'>,
++    text: string,
++  ): AssistantMessageDraft =>
++    new AssistantMessageDraft({ ...Struct.pick(started, ['chatId', 'userId']), text })
++}
+diff --git a/application/core/chat/domain/message/message-reply.ts b/application/core/chat/domain/message/message-reply.ts
+deleted file mode 100644
+index 9af8d3a5..00000000
+--- a/application/core/chat/domain/message/message-reply.ts
++++ /dev/null
+@@ -1,31 +0,0 @@
+-import { Struct } from 'effect'
+-
+-import { AssistantMessage, type MessageFields } from '#chat/domain/message/message.model'
+-import { RunFactory } from '#chat/domain/run/run-factory'
+-import type { RunUsage, StartedRun } from '#chat/domain/run/run.model'
+-
+-/** The assistant's reply to a user's message. */
+-export class MessageReply {
+-  /** The fields of the assistant's message a started Run stores. */
+-  static readonly buildMessageFields = (
+-    started: Pick<StartedRun, 'chatId' | 'userId'>,
+-    text: string,
+-  ): MessageFields<'assistant'> => ({
+-    ...Struct.pick(started, ['chatId', 'userId']),
+-    author: 'assistant',
+-    text,
+-  })
+-
+-  /** The assistant's message `message`, its Run `started` completed by it at `usage`. */
+-  static readonly complete = (
+-    started: StartedRun,
+-    reply: { readonly message: Omit<AssistantMessage, 'run'>; readonly usage: RunUsage },
+-  ): AssistantMessage =>
+-    new AssistantMessage({
+-      ...reply.message,
+-      run: RunFactory.complete(started, {
+-        assistantMessageId: reply.message.id,
+-        usage: reply.usage,
+-      }),
+-    })
+-}
+diff --git a/application/core/chat/domain/message/message.model.ts b/application/core/chat/domain/message/message.model.ts
+index 958929de..7c3f5554 100644
+--- a/application/core/chat/domain/message/message.model.ts
++++ b/application/core/chat/domain/message/message.model.ts
+@@ -2,7 +2,7 @@ import { Schema, Struct, type Types } from 'effect'
+ import { Model } from 'effect/schema'
+ 
+ import { UserId } from '@app-template/application/user/domain'
+-import { SchemaUnion } from '@app-template/packages/schema'
++import { SchemaField, SchemaUnion } from '@app-template/packages/schema'
+ 
+ import { ChatId } from '#chat/domain/chat/chat.util'
+ import { MessageId, MessageText, textPattern } from '#chat/domain/message/message.util'
+@@ -62,15 +62,20 @@ export class AskedMessage extends Model.Class<AskedMessage>('AskedMessage')({
+ }) {}
+ 
+ /**
+- * What a new message of the author `A` is made of: its variant's insert fields but those minted
+- * there, its author a literal, so the insert answers that author's fields.
++ * A new message as the act that says it makes it, before its insert mints its id and time and
++ * before any Run: a user's as asked, an assistant's as replied.
+  */
+-export type MessageFields<A extends Message['author'] = Message['author']> = {
+-  readonly [K in A]: Types.Simplify<
+-    Omit<(typeof Message.cases)[K]['insert']['~type.make.in'], 'author' | 'createdAt' | 'id'> &
+-      Pick<(typeof Message.cases)[K]['Type'], 'author'>
+-  >
+-}[A]
++export class UserMessageDraft extends Schema.Class<UserMessageDraft>('UserMessageDraft')(
++  SchemaField.omitMinted(UserMessage),
++) {}
++export class AssistantMessageDraft extends Schema.Class<AssistantMessageDraft>(
++  'AssistantMessageDraft',
++)(SchemaField.omitMinted(AssistantMessage)) {}
++
++export const MessageDraft = Schema.Union([UserMessageDraft, AssistantMessageDraft]).pipe(
++  Schema.toTaggedUnion('author'),
++)
++export type MessageDraft = typeof MessageDraft.Type
+ 
+ /** A message as a language model is sent it: who wrote it and its text. */
+ export type ContextMessage = Types.Simplify<Pick<Message, 'author' | 'text'>>
+diff --git a/application/core/chat/domain/run-limit/run-limit-policy.ts b/application/core/chat/domain/run-limit/run-limit-policy.ts
+index 488e9416..b4b312ed 100644
+--- a/application/core/chat/domain/run-limit/run-limit-policy.ts
++++ b/application/core/chat/domain/run-limit/run-limit-policy.ts
+@@ -7,9 +7,9 @@ import { type RunLimit, RunLimitReachedError } from '#chat/domain/run-limit/run-
+ /** The checks a user's active Runs pass before an ask or a retry. */
+ export class RunLimitPolicy {
+   /** An ask or a retry takes a user with fewer active Runs than `limit`. */
+-  static readonly ensureBelow = (
+-    active: number,
++  static readonly ensureBelowLimit = (
++    activeCount: number,
+     { userId, limit }: { readonly userId: UserId; readonly limit: RunLimit },
+   ): Result.Result<void, RunLimitReachedError> =>
+-    active >= limit ? Result.fail(new RunLimitReachedError({ userId })) : Result.void
++    activeCount >= limit ? Result.fail(new RunLimitReachedError({ userId })) : Result.void
+ }
+diff --git a/application/core/chat/domain/run/run-factory.ts b/application/core/chat/domain/run/run-factory.ts
+index 6aad0f03..a80708b6 100644
+--- a/application/core/chat/domain/run/run-factory.ts
++++ b/application/core/chat/domain/run/run-factory.ts
+@@ -1,4 +1,4 @@
+-import { Cause, Data } from 'effect'
++import { Cause, Data, Struct } from 'effect'
+ 
+ import type { UserMessage } from '#chat/domain/message/message.model'
+ import type { MessageId } from '#chat/domain/message/message.util'
+@@ -7,7 +7,7 @@ import {
+   CompletedRun,
+   FailedRun,
+   type QueuedRun,
+-  type RunFields,
++  QueuedRunDraft,
+   RunStartedError,
+   type RunUsage,
+   StartedRun,
+@@ -25,19 +25,23 @@ export type RunStartOutcome = Data.TaggedEnum<{
+ export const RunStartOutcome = Data.taggedEnum<RunStartOutcome>()
+ 
+ /**
+- * Each Run's next variant from the one it was read as, named for the arrow it draws, and the
+- * outcome of a reply's start.
++ * A new Run's draft, each Run's next variant from the one it was read as, named for the arrow it
++ * draws, and the outcome of a reply's start.
+  */
+ export class RunFactory {
+   /** The first Run of a user message. */
+   static readonly queue = (
+     message: Pick<UserMessage, 'chatId' | 'id' | 'userId'>,
+-  ): RunFields<'queued'> => ({
+-    chatId: message.chatId,
+-    status: 'queued',
+-    userId: message.userId,
+-    userMessageId: message.id,
+-  })
++  ): QueuedRunDraft =>
++    new QueuedRunDraft({
++      chatId: message.chatId,
++      userId: message.userId,
++      userMessageId: message.id,
++    })
++
++  /** The next Run of the user message `failed` left with no reply. */
++  static readonly retry = (failed: FailedRun): QueuedRunDraft =>
++    new QueuedRunDraft(Struct.pick(failed, ['chatId', 'userId', 'userMessageId']))
+ 
+   static readonly start = (queued: QueuedRun): StartedRun =>
+     new StartedRun({ ...queued, status: 'started' })
+diff --git a/application/core/chat/domain/run/run-policy.ts b/application/core/chat/domain/run/run-policy.ts
+index 71dab513..c94e7705 100644
+--- a/application/core/chat/domain/run/run-policy.ts
++++ b/application/core/chat/domain/run/run-policy.ts
+@@ -1,17 +1,13 @@
+-import { Result } from 'effect'
++import { activeRunStatuses, Run } from '#chat/domain/run/run.model'
+ 
+-import { type ActiveRun, Run, RunNotFoundError } from '#chat/domain/run/run.model'
+-
+-/** The checks a Run passes before a move; each refuses or hands its narrowed Run back. */
++/**
++ * Which Runs an act may go on with, each narrowing the Run to the statuses it names, so the act's
++ * factory takes that variant alone.
++ */
+ export class RunPolicy {
+-  /** A reply takes its user message's newest Run while it is active; any other is no active Run. */
+-  static readonly ensureActive = (newestRun: Run): Result.Result<ActiveRun, RunNotFoundError> =>
+-    Run.match(newestRun, {
+-      completed: ({ userMessageId }) =>
+-        Result.fail(new RunNotFoundError({ where: { userMessageId } })),
+-      failed: ({ userMessageId }) =>
+-        Result.fail(new RunNotFoundError({ where: { userMessageId } })),
+-      queued: (queued) => Result.succeed(queued),
+-      started: (started) => Result.succeed(started),
+-    })
++  /** A Run still in flight, whose reply may start. */
++  static readonly isActive = Run.isAnyOf(activeRunStatuses)
++
++  /** A Run that left its user message with no reply: a failed one alone. */
++  static readonly isRetryable = Run.isAnyOf(['failed'])
+ }
+diff --git a/application/core/chat/domain/run/run.model.ts b/application/core/chat/domain/run/run.model.ts
+index 4917d456..8a0ca6bc 100644
+--- a/application/core/chat/domain/run/run.model.ts
++++ b/application/core/chat/domain/run/run.model.ts
+@@ -1,4 +1,4 @@
+-import { Data, Match, Schema, type Types } from 'effect'
++import { Data, Match, Schema } from 'effect'
+ import { Model } from 'effect/schema'
+ 
+ import { UserId } from '@app-template/application/user/domain'
+@@ -122,18 +122,12 @@ export const Run = Model.Union([QueuedRun, StartedRun, CompletedRun, FailedRun])
+ export type Run = typeof Run.Type
+ 
+ /**
+- * What a new Run of the status `S` is made of: its variant's insert fields but those minted
+- * there, its status a literal, so the insert answers that variant.
++ * A new Run before its insert mints its id and times. The life cycle starts at `queued`, so no
++ * other status has a draft.
+  */
+-export type RunFields<S extends Run['status'] = Run['status']> = {
+-  readonly [K in S]: Types.Simplify<
+-    Omit<
+-      (typeof Run.cases)[K]['insert']['~type.make.in'],
+-      'createdAt' | 'id' | 'status' | 'updatedAt'
+-    > &
+-      Pick<(typeof Run.cases)[K]['Type'], 'status'>
+-  >
+-}[S]
++export class QueuedRunDraft extends Schema.Class<QueuedRunDraft>('QueuedRunDraft')(
++  SchemaField.omitMinted(QueuedRun),
++) {}
+ 
+ /** A Run still in flight: `queued` until a worker starts it, `started` while it works. */
+ export const ActiveRun = Model.Union([QueuedRun, StartedRun]).pipe(SchemaUnion.toTagged('status'))
+diff --git a/application/core/chat/infra/data/chat.repository.ts b/application/core/chat/infra/data/chat.repository.ts
+index bbdf5e52..b72f86d3 100644
+--- a/application/core/chat/infra/data/chat.repository.ts
++++ b/application/core/chat/infra/data/chat.repository.ts
+@@ -12,12 +12,10 @@ import {
+ import { DbFilter, DbQuery } from '@app-template/packages/db'
+ import { SchemaRowCodec } from '@app-template/packages/schema'
+ 
+-import { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
++import { Chat, type ChatDraft, ChatNotFoundError } from '#chat/domain/chat/chat.model'
+ 
+-/** What a new chat is made of: its insert variant's fields but those minted here. */
+-export type ChatFields = Types.Simplify<
+-  Omit<(typeof Chat)['insert']['~type.make.in'], 'createdAt' | 'id' | 'updatedAt'>
+->
++/** What a new chat is stored from: its draft, or the fields one is made of. */
++export type ChatFields = (typeof ChatDraft)['~type.make.in']
+ 
+ /** A read of many names the user whose chats it reads. */
+ export type ChatsWhere = Types.Simplify<Pick<Chat, 'userId'>>
+diff --git a/application/core/chat/infra/data/message.repository.ts b/application/core/chat/infra/data/message.repository.ts
+index 75d71aa3..faa0554f 100644
+--- a/application/core/chat/infra/data/message.repository.ts
++++ b/application/core/chat/infra/data/message.repository.ts
+@@ -25,8 +25,22 @@ import {
+ import { DbQuery } from '@app-template/packages/db'
+ import { SchemaRowCodec } from '@app-template/packages/schema'
+ 
+-import type { MessageFields } from '#chat/domain/message/message.model'
+-import { Message, MessageNotFoundError } from '#chat/domain/message/message.model'
++import {
++  Message,
++  type MessageDraft,
++  MessageNotFoundError,
++} from '#chat/domain/message/message.model'
++
++/**
++ * What a new message of the author `A` is stored from: its draft, or the fields one is made of,
++ * its author named, so the insert answers that author's fields.
++ */
++export type MessageFields<A extends MessageDraft['author'] = MessageDraft['author']> = {
++  readonly [K in A]: Types.Simplify<
++    Omit<(typeof MessageDraft.cases)[K]['~type.make.in'], 'author'> &
++      Pick<(typeof MessageDraft.cases)[K]['Type'], 'author'>
++  >
++}[A]
+ 
+ /** A read of many names the chat and its user, narrowed by the ids from or to one. */
+ export type MessagesWhere = Types.Simplify<
+diff --git a/application/core/chat/infra/data/run.repository.ts b/application/core/chat/infra/data/run.repository.ts
+index e8c8f8ad..6ee11731 100644
+--- a/application/core/chat/infra/data/run.repository.ts
++++ b/application/core/chat/infra/data/run.repository.ts
+@@ -4,9 +4,23 @@ import { Array as Arr, Context, Effect, Layer, Option, Struct, type Types } from
+ 
+ import { DatabaseClient, runs, Where, type WhereValue } from '@app-template/kernel/data'
+ import { DbFilter, DbQuery } from '@app-template/packages/db'
+-import { SchemaRowCodec } from '@app-template/packages/schema'
++import { type MintedKeys, SchemaRowCodec } from '@app-template/packages/schema'
+ 
+-import { Run, type RunFields, RunNotFoundError } from '#chat/domain/run/run.model'
++import { Run, RunNotFoundError } from '#chat/domain/run/run.model'
++
++/**
++ * What a new Run of the status `S` is stored from: the fields its insert does not mint, its status
++ * named, so the insert answers that status's variant. A `QueuedRunDraft` holds them for `queued`.
++ */
++export type RunFields<S extends Run['status'] = Run['status']> = {
++  readonly [K in S]: Types.Simplify<
++    Omit<
++      (typeof Run.cases)[K]['insert']['~type.make.in'],
++      MintedKeys<(typeof Run.cases)[K]> | 'status'
++    > &
++      Pick<(typeof Run.cases)[K]['Type'], 'status'>
++  >
++}[S]
+ 
+ /** A count names the user whose Runs it counts, narrowed by their statuses. */
+ export type RunsWhere = Types.Simplify<
+diff --git a/application/core/chat/services/chat-context-summariser.ts b/application/core/chat/services/chat-context-summariser.ts
+index f5fbaec3..92648906 100644
+--- a/application/core/chat/services/chat-context-summariser.ts
++++ b/application/core/chat/services/chat-context-summariser.ts
+@@ -34,9 +34,9 @@ export class ChatContextSummariser extends Context.Service<
+ 
+     const summarise = Effect.fn('ChatContextSummariser.summarise')(function* (
+       userId: Chat['userId'],
+-      { remain, summarised }: ChatContextCut,
++      { remain, toSummarise }: ChatContextCut,
+     ) {
+-      const compacted = yield* assistant.summarise(summarised).pipe(
++      const compacted = yield* assistant.summarise(toSummarise).pipe(
+         meter.billTo({
+           purpose: LlmUsagePurpose.make('summary' satisfies ChatAssistantPurpose),
+           userId,
+diff --git a/application/core/chat/services/run-limiter.ts b/application/core/chat/services/run-limiter.ts
+index 641cac20..ba4d5edf 100644
+--- a/application/core/chat/services/run-limiter.ts
++++ b/application/core/chat/services/run-limiter.ts
+@@ -43,9 +43,11 @@ export class RunLimiter extends Context.Service<
+        * Parallel asks may overshoot this count, by one Run each; an exact limit is roadmap 39
+        * (`active-runs-hardening`).
+        */
+-      const active = yield* runs.count({ status: activeRunStatuses, userId })
++      const activeCount = yield* runs.count({ status: activeRunStatuses, userId })
+ 
+-      yield* Effect.fromResult(RunLimitPolicy.ensureBelow(active, { limit: limit.value, userId }))
++      yield* Effect.fromResult(
++        RunLimitPolicy.ensureBelowLimit(activeCount, { limit: limit.value, userId }),
++      )
+     })
+ 
+     return { ensureWithinLimits }
+diff --git a/application/core/chat/use-cases/ask-message.use-case.ts b/application/core/chat/use-cases/ask-message.use-case.ts
+index 432e85ac..529cb67e 100644
+--- a/application/core/chat/use-cases/ask-message.use-case.ts
++++ b/application/core/chat/use-cases/ask-message.use-case.ts
+@@ -6,9 +6,14 @@ import type {
+ } from '@app-template/application/usage/domain'
+ import { DbTransaction } from '@app-template/packages/db'
+ 
+-import { type AskableChat, ChatAsk } from '#chat/domain/chat/chat-ask'
++import { ChatAggregate } from '#chat/domain/chat/chat-aggregate'
++import { ChatPolicy } from '#chat/domain/chat/chat-policy'
+ import type { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
+-import { AskedMessage, UserMessage } from '#chat/domain/message/message.model'
++import {
++  AskedMessage,
++  UserMessage,
++  type UserMessageDraft,
++} from '#chat/domain/message/message.model'
+ import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
+ import { RunFactory } from '#chat/domain/run/run-factory'
+ import type { RunActiveError } from '#chat/domain/run/run.model'
+@@ -54,9 +59,9 @@ export class AskMessageUseCase extends Context.Service<
+     const userMessages = yield* UserMessageCreatedQueue
+     const initializations = yield* ChatInitializedQueue
+ 
+-    /** The user's message `text` in the chat `askable`, stored with its queued Run. */
+-    const createMessage = Effect.fnUntraced(function* (askable: AskableChat, text: string) {
+-      const stored = yield* messages.insert(ChatAsk.buildMessageFields(askable, text))
++    /** The user's message `draft` holds, stored with its queued Run. */
++    const createMessage = Effect.fnUntraced(function* (draft: UserMessageDraft) {
++      const stored = yield* messages.insert(draft)
+       const run = yield* runs.insert(RunFactory.queue(stored))
+       return new AskedMessage({ ...stored, run })
+     }, transaction.run)
+@@ -72,9 +77,9 @@ export class AskMessageUseCase extends Context.Service<
+       text: string,
+     ) {
+       const chat = yield* chats.getOne({ id: where.id, userId: where.userId })
+-      const askable = yield* Effect.fromResult(ChatAsk.ensureAllowed(chat))
++      const draft = yield* Effect.fromResult(ChatAggregate.ask(chat, text))
+       yield* limiter.ensureWithinLimits(where.userId).pipe(Effect.interruptible)
+-      const message = yield* createMessage(askable, text)
++      const message = yield* createMessage(draft)
+ 
+       const ids = { ...Struct.pick(message, ['chatId', 'userId']), messageId: message.id }
+       /*
+@@ -91,7 +96,7 @@ export class AskMessageUseCase extends Context.Service<
+         ),
+       )
+       const userMessage = new UserMessage({ ...message, run: sent })
+-      if (!ChatAsk.isNew(askable)) return userMessage
++      if (!ChatPolicy.isNew(chat)) return userMessage
+ 
+       // A refusal settles nothing here: the ask goes on, the chat untitled.
+       yield* initializations
+diff --git a/application/core/chat/use-cases/reply-to-message.use-case.ts b/application/core/chat/use-cases/reply-to-message.use-case.ts
+index 2d1ce9bb..5093e4c8 100644
+--- a/application/core/chat/use-cases/reply-to-message.use-case.ts
++++ b/application/core/chat/use-cases/reply-to-message.use-case.ts
+@@ -7,10 +7,10 @@ import { DbTransaction } from '@app-template/packages/db'
+ import { ChatContextBuilder } from '#chat/domain/chat-context/chat-context-builder'
+ import { ChatContextCutter } from '#chat/domain/chat-context/chat-context-cutter'
+ import type { ChatContext } from '#chat/domain/chat-context/chat-context.model'
+-import { MessageReply } from '#chat/domain/message/message-reply'
++import { ChatAggregate } from '#chat/domain/chat/chat-aggregate'
++import { MessageFactory } from '#chat/domain/message/message-factory'
+ import type { MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
+ import { RunFactory } from '#chat/domain/run/run-factory'
+-import { RunPolicy } from '#chat/domain/run/run-policy'
+ import type { Run, RunNotFoundError, RunStartedError, StartedRun } from '#chat/domain/run/run.model'
+ import {
+   ChatAssistant,
+@@ -72,8 +72,8 @@ export class ReplyToMessageUseCase extends Context.Service<
+       newest: Run,
+       work: (started: StartedRun) => Effect.Effect<A, E, R>,
+     ) {
+-      const active = yield* Effect.fromResult(RunPolicy.ensureActive(newest))
+-      const started = yield* Match.valueTags(RunFactory.buildStartOutcome(active), {
++      const outcome = yield* Effect.fromResult(ChatAggregate.startReply(newest))
++      const started = yield* Match.valueTags(outcome, {
+         Abandoned: ({ error, from, to }) =>
+           runs
+             .update(to, { id: from.id, status: [from.status] })
+@@ -135,12 +135,13 @@ export class ReplyToMessageUseCase extends Context.Service<
+           ),
+         ),
+       )
+-      const message = yield* messages.insert(
+-        MessageReply.buildMessageFields(started, answered.text),
+-      )
+-      const replied = MessageReply.complete(started, { message, usage: answered.usage })
++      const message = yield* messages.insert(MessageFactory.reply(started, answered.text))
++      const completed = RunFactory.complete(started, {
++        assistantMessageId: message.id,
++        usage: answered.usage,
++      })
+ 
+-      yield* runs.update(replied.run, { id: started.id, status: [started.status] })
++      yield* runs.update(completed, { id: started.id, status: [started.status] })
+     }, transaction.run)
+ 
+     /**
+diff --git a/application/core/chat/use-cases/retry-message.use-case.ts b/application/core/chat/use-cases/retry-message.use-case.ts
+index a55395f6..fe633728 100644
+--- a/application/core/chat/use-cases/retry-message.use-case.ts
++++ b/application/core/chat/use-cases/retry-message.use-case.ts
+@@ -5,7 +5,7 @@ import type {
+   LlmUsageLimitReachedError,
+ } from '@app-template/application/usage/domain'
+ 
+-import { ChatRetry } from '#chat/domain/chat/chat-retry'
++import { ChatAggregate } from '#chat/domain/chat/chat-aggregate'
+ import type { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
+ import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
+ import { RunFactory } from '#chat/domain/run/run-factory'
+@@ -53,9 +53,9 @@ export class RetryMessageUseCase extends Context.Service<
+      */
+     const retry = Effect.fn('RetryMessageUseCase.retry')(function* (where: RetryMessageWhere) {
+       const chat = yield* chats.getOne({ id: where.id, userId: where.userId })
+-      const failed = yield* Effect.fromResult(ChatRetry.ensureAllowed(chat))
++      const draft = yield* Effect.fromResult(ChatAggregate.retry(chat))
+       yield* limiter.ensureWithinLimits(where.userId).pipe(Effect.interruptible)
+-      const queued = yield* runs.insert(ChatRetry.buildRunFields(failed))
++      const queued = yield* runs.insert(draft)
+ 
+       const event = new MessageRetried({
+         ...Struct.pick(queued, ['chatId', 'userId']),
+diff --git a/packages/schema/__tests__/schema-field.test.ts b/packages/schema/__tests__/schema-field.test.ts
+index efb21dbe..e02cf7fc 100644
+--- a/packages/schema/__tests__/schema-field.test.ts
++++ b/packages/schema/__tests__/schema-field.test.ts
+@@ -5,6 +5,7 @@ import { Model } from 'effect/schema'
+ import { issuesOf } from '@app-template/packages/testing'
+ 
+ import { SchemaField } from '#schema/schema-field'
++import { SchemaId } from '#schema/schema-id'
+ import { SchemaRowCodec } from '#schema/schema-row-codec'
+ 
+ /** An order not shipped yet: its carrier column is one its status never fills. */
+@@ -19,8 +20,23 @@ class ShippedOrder extends Model.Class<ShippedOrder>('ShippedOrder')({
+   status: Schema.tag('shipped'),
+ }) {}
+ 
++/** An order whose insert mints its id and times; `note` and `status` default on a read too. */
++class Order extends Model.Class<Order>('Order')({
++  carrier: SchemaField.Never,
++  createdAt: Model.DateTimeInsertFromDate,
++  id: Model.UuidV7Insert(SchemaId.build('OrderId')),
++  note: Schema.OptionFromNullOr(Schema.String).pipe(
++    Schema.withConstructorDefault(Effect.succeedNone),
++    Model.Sensitive,
++  ),
++  shippedTo: Schema.String.pipe(Model.FieldOnly(['select'])),
++  status: Schema.tag('placed'),
++  text: Schema.String,
++  updatedAt: Model.DateTimeUpdateFromDate,
++}) {}
++
+ /** The rows of `orders`, a placed or a shipped order by the status it holds. */
+-const Order = Model.Union([PlacedOrder, ShippedOrder])
++const AnyOrder = Model.Union([PlacedOrder, ShippedOrder])
+ 
+ describe('SchemaField.Never', () => {
+   it('is none on a variant built without it, and refuses a value', () => {
+@@ -39,7 +55,7 @@ describe('SchemaField.Never', () => {
+         id: 'order-1',
+         status: 'placed',
+       })
+-      const read = yield* SchemaRowCodec.decodeUnknownOne(Order)(Option.some(row))
++      const read = yield* SchemaRowCodec.decodeUnknownOne(AnyOrder)(Option.some(row))
+ 
+       assert.deepStrictEqual(row, { carrier: null, id: 'order-1', status: 'placed' })
+       assert.deepStrictEqual(
+@@ -53,7 +69,7 @@ describe('SchemaField.Never', () => {
+     Effect.gen(function* () {
+       const row = { carrier: 'post', id: 'order-1', status: 'placed' }
+ 
+-      const defect = yield* SchemaRowCodec.decodeUnknownOne(Order)(Option.some(row)).pipe(
++      const defect = yield* SchemaRowCodec.decodeUnknownOne(AnyOrder)(Option.some(row)).pipe(
+         Effect.catchDefect((defect) => Effect.succeed(defect)),
+       )
+ 
+@@ -90,3 +106,23 @@ describe('SchemaField.Never', () => {
+     )
+   })
+ })
++
++describe('SchemaField.omitMinted', () => {
++  it("keeps the insert's fields but the id and the times its insert mints", () => {
++    const kept = SchemaField.omitMinted(Order)
++
++    assert.sameMembers(Struct.keys(kept), ['carrier', 'note', 'status', 'text'])
++    assert.strictEqual(kept.text, Order.insert.fields.text)
++  })
++
++  it('makes a class whose value holds no minted field and takes the rest as the insert does', () => {
++    class OrderDraft extends Schema.Class<OrderDraft>('OrderDraft')(
++      SchemaField.omitMinted(Order),
++    ) {}
++
++    assert.deepStrictEqual(
++      { ...new OrderDraft({ text: 'two chairs' }) },
++      { carrier: Option.none(), note: Option.none(), status: 'placed', text: 'two chairs' },
++    )
++  })
++})
+diff --git a/packages/schema/index.ts b/packages/schema/index.ts
+index aaa6dc19..32288d10 100644
+--- a/packages/schema/index.ts
++++ b/packages/schema/index.ts
+@@ -1,5 +1,5 @@
+ export { SchemaCodec } from '#schema/schema-codec'
+-export { SchemaField } from '#schema/schema-field'
++export { type MintedKeys, SchemaField } from '#schema/schema-field'
+ export { SchemaId } from '#schema/schema-id'
+ export { SchemaRowCodec } from '#schema/schema-row-codec'
+ export { SchemaUnion } from '#schema/schema-union'
+diff --git a/packages/schema/schema-field.ts b/packages/schema/schema-field.ts
+index 0ed7bfd5..dbc9dac1 100644
+--- a/packages/schema/schema-field.ts
++++ b/packages/schema/schema-field.ts
+@@ -1,6 +1,42 @@
+-import { Effect, Schema } from 'effect'
++import { Array as Arr, Effect, pipe, Predicate, Record as Rec, Schema, Struct } from 'effect'
+ import { Model } from 'effect/schema'
+ 
++/** A model whose insert variant is a struct, as a `Model.Class`'s is. */
++type InsertableModel = Model.Any & {
++  readonly insert: Schema.Top & { readonly fields: Schema.Struct.Fields }
++}
++
++/** A field its constructor fills when a value leaves it out. */
++type Defaulted = { readonly '~type.constructor.default': 'with-default' }
++
++/**
++ * The keys an insert mints, an id and the times: the insert variant's constructor fills the field
++ * and the select variant's, which a read fills from the row, does not.
++ */
++export type MintedKeys<M extends InsertableModel> = {
++  [K in keyof M['fields'] & keyof M['insert']['fields']]: M['insert']['fields'][K] extends Defaulted
++    ? M['fields'][K] extends Defaulted
++      ? never
++      : K
++    : never
++}[keyof M['fields'] & keyof M['insert']['fields']]
++
++const isDefaulted = (field: Schema.Constraint | undefined) =>
++  Predicate.isNotUndefined(field?.ast.context?.constructorDefault)
++
++/** The same keys at run time, by the same rule. */
++const buildMintedKeys = <M extends InsertableModel>(model: M) =>
++  pipe(
++    model.insert.fields,
++    Struct.keys,
++    Arr.filter(
++      (key): key is Extract<MintedKeys<M>, string> =>
++        Rec.has(model.fields, key) &&
++        isDefaulted(model.insert.fields[key]) &&
++        !isDefaulted(model.fields[key]),
++    ),
++  )
++
+ export class SchemaField {
+   /**
+    * A column a variant of a stored union never fills: always none in the model, `null` in the row
+@@ -14,4 +50,13 @@ export class SchemaField {
+     Schema.withConstructorDefault(Effect.succeedNone),
+     Model.FieldOnly(['select', 'insert']),
+   )
++
++  /**
++   * The fields of `model`'s insert variant without those the insert mints, so a class of them is a
++   * record not stored yet: making one reads no clock.
++   */
++  static readonly omitMinted = <M extends InsertableModel>(model: M) => {
++    const fields: M['insert']['fields'] = model.insert.fields
++    return Struct.omit(fields, buildMintedKeys(model))
++  }
+ }

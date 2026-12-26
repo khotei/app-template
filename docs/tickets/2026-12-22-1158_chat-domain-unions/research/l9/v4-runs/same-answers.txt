@@ -1,0 +1,6 @@
+Two scripts run by bun on the last commit, the old bodies copied from BASE; not kept.
+
+isTransportError, old and new: the same answer on 21 of 21; the library's union has 19 members; true for NetworkError/TransportError
+the secret's JSON, old and new: the same text for 4 of 4 passwords
+the secret printed: <redacted>
+the dev commands, as BASE's template strings and as buildCommand writes them: api true, workers true

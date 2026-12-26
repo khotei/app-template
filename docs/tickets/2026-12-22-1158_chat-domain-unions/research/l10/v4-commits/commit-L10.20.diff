@@ -1,0 +1,26 @@
+diff --git a/apps/queues/chat/reply-to-message.handler.ts b/apps/queues/chat/reply-to-message.handler.ts
+index 3ae946e9..f462e741 100644
+--- a/apps/queues/chat/reply-to-message.handler.ts
++++ b/apps/queues/chat/reply-to-message.handler.ts
+@@ -17,8 +17,7 @@ export class ReplyToMessageHandler {
+         userId: event.userId,
+       })
+     },
+-    // On an LlmError or a RunStartedError the Run holds the failure and the assistant's now, so
+-    // the handling ends.
++    // The Run already keeps an LlmError's or a RunStartedError's text, so a redelivery has no work.
+     Effect.catchTags({
+       LlmError: (error) => Effect.logWarning('reply failed', Cause.fail(error)),
+       MessageNotFoundError: (error) => Effect.logInfo('reply skipped', Cause.fail(error)),
+diff --git a/apps/web/web.layer.ts b/apps/web/web.layer.ts
+index 82f9fd44..50dae849 100644
+--- a/apps/web/web.layer.ts
++++ b/apps/web/web.layer.ts
+@@ -4,7 +4,6 @@ import { layerHttp } from 'effect/ui/html/HtmlServerHttp'
+ import { WebPage } from '#web/app/web-page'
+ import { WebRoute } from '#web/app/web-route'
+ 
+-/** The web's layers. */
+ export class WebApp {
+   /** The web's pages, filled into `document`. */
+   static readonly layer = ({

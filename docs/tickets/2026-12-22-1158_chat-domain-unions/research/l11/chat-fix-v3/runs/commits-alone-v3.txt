@@ -1,0 +1,58 @@
+Each commit alone, in order, over 1356ea0752 and the six rule diffs (types: effect-tsgo -b; lint; format; doc lint;
+unit: every workspace; integration: application/core/chat/__e2e__ on postgres:18.6-alpine).
+== :recycle: refactor(chat-domain-unions): L11.7 (OWNER) Make a new chat in ChatFactory
+types exit 0
+lint exit 0
+format exit 0
+doc lint exit 0
+unit       Tests  603 passed (603)
+chat integration       Tests  39 passed (39)
+== :bug: fix(chat-domain-unions): L11.8 (OWNER) Let a chat's missed update die
+types exit 0
+lint exit 0
+format exit 0
+doc lint exit 0
+unit       Tests  602 passed (602)
+chat integration       Tests  39 passed (39)
+== :bug: fix(chat-domain-unions): L11.9 (OWNER) Say why an ask or a retry is refused
+types exit 0
+lint exit 0
+format exit 0
+doc lint exit 0
+unit       Tests  603 passed (603)
+chat integration       Tests  39 passed (39)
+== :bug: fix(chat-domain-unions): L11.10 (REVIEW) Read a message with its active Run
+types exit 0
+lint exit 0
+format exit 0
+doc lint exit 0
+unit       Tests  603 passed (603)
+chat integration       Tests  41 passed (41)
+== :white_check_mark: test(chat-domain-unions): L11.11 (REVIEW) Make six cases catch a wrong body
+types exit 0
+lint exit 0
+format exit 0
+doc lint exit 0
+unit       Tests  603 passed (603)
+chat integration       Tests  41 passed (41)
+== :white_check_mark: test(chat-domain-unions): L11.12 (REVIEW) State the times of the chat's cases
+types exit 0
+lint exit 0
+format exit 0
+doc lint exit 0
+unit       Tests  603 passed (603)
+chat integration       Tests  41 passed (41)
+== :memo: docs(chat-domain-unions): L11.13 (REVIEW) Point two anchors at the moved test
+types exit 0
+lint exit 0
+format exit 0
+doc lint exit 0
+unit       Tests  603 passed (603)
+chat integration       Tests  41 passed (41)
+== :bug: fix(chat-domain-unions): L11.14 (OWNER) Guard a chat's update by its time
+types exit 0
+lint exit 0
+format exit 0
+doc lint exit 0
+unit       Tests  608 passed (608)
+chat integration       Tests  42 passed (42)

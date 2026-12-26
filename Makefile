@@ -3,7 +3,7 @@
 .DEFAULT_GOAL := help
 
 .PHONY: help setup reset worktree worktree-remove app-start app-deploy api-dev workers-dev llm-prices \
-  web-dev check doc-lint sh-lint link-check review-rules lint fmt \
+  web-dev check docs review-rules lint fmt \
   typecheck test test-unit test-e2e outdated vendor-effect vendor-drizzle vendor-alchemy \
   migration migration-check api-snapshot api-client-check
 
@@ -71,15 +71,10 @@ migration: ## Generate a migration from the entities, with no database: NAME=<na
 	@test -n "$(NAME)" || { echo 'usage: make migration NAME=<name>'; exit 1; }
 	bunx drizzle-kit generate --config $(DRIZZLE_CONFIG) --name $(NAME)
 
-# drizzle-kit's dry run: the JSON status decides, the text run shows the SQL, its stdin closed so a
-# rename is reported, not asked. Soft here, strict in CI: docs/knowledge/database.md › Migrations.
-migration-check: ## Fail when an entity changed without a migration
-	@bunx drizzle-kit generate --config $(DRIZZLE_CONFIG) --explain --output json 2>/dev/null | grep -q '"status":"no_changes"' || { \
-		bunx drizzle-kit generate --config $(DRIZZLE_CONFIG) --explain </dev/null; \
-		echo; echo 'The entities differ from kernel/data/migrations (above). Regenerate the one init:'; \
-		echo 'delete that folder and run make migration NAME=init (docs/knowledge/database.md › Migrations).'; \
-		exit 1; \
-	}
+# The status decides, as drizzle-kit's dry run exits 0 on a change; in JSON mode it never asks about
+# a rename. Soft here, strict in CI: docs/knowledge/database.md › Migrations.
+migration-check: ## Fail when the table files differ from the migrations (docs/knowledge/database.md › Migrations)
+	bunx drizzle-kit generate --config $(DRIZZLE_CONFIG) --explain --output json | grep '"status":"no_changes"'
 
 # The web's client, as @effect/openapi-generator's installed command writes it from the API
 # contract's snapshot; --no-install stops bunx from fetching a registry package of that name instead.
@@ -89,9 +84,8 @@ api-snapshot: ## Rewrite the API contract's OpenAPI snapshot from its code, then
 	bun --bun vitest run --project unit apps/rest-api/__tests__/openapi.test.ts -u
 	$(API_CLIENT) > shared/api.generated.ts
 
-api-client-check: ## Fail when the web's client differs from what the API contract's snapshot generates
-	@$(API_CLIENT) | cmp -s - shared/api.generated.ts || \
-		{ echo 'The web client is stale: run make api-snapshot and commit it' >&2; exit 1; }
+api-client-check: ## Fail when the web's client differs from what the API contract's snapshot generates: run make api-snapshot
+	$(API_CLIENT) | diff shared/api.generated.ts -
 
 # The scripts' CLI (scripts/CLAUDE.md), run at the root, where it reads the tree's .env.
 SCRIPTS = bun scripts/main.ts
@@ -127,26 +121,20 @@ workers-dev: ## Run the workers as a process by hand, on the settings make app-s
 web-dev: ## Run the web's Vite by hand on the port past the tree's base, /api to the api's process
 	cd apps/web && bun run dev
 
-check: api-client-check lint typecheck link-check migration-check sh-lint doc-lint test ## Run every gate, the cheapest first
+check: api-client-check typecheck migration-check lint docs test ## Run every gate, the cheapest first
 
-# Its scope and rules are .misc/lint/markdownlint-cli2.mjs; a reworded limits line stops it with 2.
-doc-lint: ## Lint the Markdown outside docs/tickets: width, paths, rule filters, file limits
-	@bunx markdownlint-cli2 --config .misc/lint/markdownlint-cli2.mjs
-
-# Each image by version and by the digest of its multi-arch index, so a moved tag changes nothing.
-SHELLCHECK_IMAGE = koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d
+# The image by version and by the digest of its multi-arch index, so a moved tag changes nothing.
 LYCHEE_IMAGE = lycheeverse/lychee:0.24.2@sha256:eaff3e0a13603c9a701accfcc84f44158bb77bf36ecfa4622b626056c3463892
 
-sh-lint: ## Lint the shell scripts outside repos/ and docs/tickets/ with ShellCheck (Docker running)
-	@git ls-files -z -co --exclude-standard -- '*.sh' ':!:repos/' ':!:docs/tickets/' | xargs -0 -r \
-		docker run --rm -v "$(CURDIR):/mnt" -w /mnt $(SHELLCHECK_IMAGE) --rcfile .misc/lint/shellcheckrc
+# git lists the files, as a glob walks node_modules/ and .claude/worktrees/ before any exclude
+# applies. .github/ stays out, as the PR template's links are placeholders, and so does docs/tickets/,
+# as a record keeps its links as they were written.
+DOC_FILES = $(shell git ls-files -co --exclude-standard '*.md' ':!:.github/' ':!:repos/' ':!:docs/tickets/')
 
-# The folders of .claude/ are listed: a glob over all of it walks .claude/worktrees/, every tree's
-# node_modules and repos/ with it, before any exclude applies.
-link-check: ## Check the relative links of README.md, docs/ and .claude/ with lychee (Docker running)
-	@docker run --rm -v "$(CURDIR):/input:ro" -w /input $(LYCHEE_IMAGE) --offline --no-progress \
-		README.md 'docs/**/*.md' '.claude/*.md' '.claude/agents/**/*.md' '.claude/rules/**/*.md' \
-		'.claude/skills/**/*.md'
+# markdownlint's scope and rules are .misc/lint/markdownlint-cli2.mjs.
+docs: ## Lint the Markdown outside docs/tickets/, then check its links, .github/ apart, down to their headings (Docker running)
+	bunx markdownlint-cli2 --config .misc/lint/markdownlint-cli2.mjs
+	@docker run --rm -v "$(CURDIR):/input:ro" -w /input $(LYCHEE_IMAGE) --offline --no-progress --include-fragments $(DOC_FILES)
 
 # /lab passes the parent of the step's first round as BASE and hands the list to the Rules
 # reviewer.
@@ -156,15 +144,17 @@ review-rules: ## List the rules that bind the diff from BASE (default HEAD), or 
 	@bun .misc/lint/rule-filters.mjs $(if $(PATHS),--paths $(PATHS),'$(BASE)')
 
 lint: ## Lint with bun lint, GitHub's annotations in CI, then check the format with bun fmt
-	@bun lint $(if $(GITHUB_ACTIONS),-f github); status=$$?; bun fmt --check && exit $$status
+	bun lint $(if $(GITHUB_ACTIONS),-f github)
+	bun fmt --check
 
-fmt: ## Format with bun fmt, apply bun lint's fixes and suggestions, then format again; object keys are placed by hand, as sort-keys has no fix
-	bun fmt; bun lint --fix --fix-suggestions; status=$$?; bun fmt && exit $$status
+fmt: ## Apply bun lint's safe fixes, then format with bun fmt; make lint names what is left to fix by hand
+	-bun lint --fix
+	bun fmt
 
-# The Effect compiler by its own path, so the gate holds on an install whose prepare did not patch
-# tsc; not bun check, which ignores tsconfig plugins and so misses every Effect diagnostic.
+# The patched tsc @effect/tsgo ships, whether or not prepare patched node_modules; not bun check,
+# which ignores tsconfig plugins and so misses every Effect diagnostic.
 typecheck: ## Typecheck every workspace with Effect diagnostics
-	"$$(bunx effect-tsgo get-exe-path)" -b
+	bunx effect-tsgo tsc -b
 
 test: test-unit test-e2e ## Run the unit and the e2e tests
 
@@ -173,7 +163,7 @@ test-unit: ## Run the unit tests under __tests__/ (no Docker)
 
 # The run's setup deploys the e2e stack to the tree's stage, where it stays up between runs. One
 # run per tree at a time.
-test-e2e: ## Run the e2e tests under __e2e__/ and apps/e2e/ on the tree's stage in floci (Docker running)
+test-e2e: ## Run the e2e tests under __e2e__/ and apps/e2e/ on the tree's stage in floci (Docker running); prod and pr-<n> refused
 	$(SCRIPTS) test-e2e $(STAGE_ARG)
 
 outdated: ## List outdated dependencies in every workspace

@@ -1,0 +1,327 @@
+diff --git a/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
+index 5228658f..305aab4b 100644
+--- a/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
+@@ -64,6 +64,9 @@ const storeAsked = Effect.fnUntraced(function* (chat: Chat) {
+   return asked
+ })
+ 
++/** `chat` renamed to `title` from what was read. */
++const renaming = (from: Chat, title: ChatTitle) => ({ from, to: titled(from, title) })
++
+ /** `chat` with `title` on it, as a rename prepares it. */
+ const titled = (chat: Chat, title: ChatTitle) => new Chat({ ...chat, title: Option.some(title) })
+ 
+@@ -135,7 +138,7 @@ describe('ChatRepository', () => {
+         const chats = yield* ChatRepository
+         yield* seedUsers(ada)
+         const stored = yield* storeChat(ada)
+-        yield* chats.update(titled(stored, trip))
++        yield* chats.update(renaming(stored, trip))
+ 
+         const error = yield* chats
+           .getOne({ ...keyOf(stored), title: Option.none() })
+@@ -180,7 +183,7 @@ describe('ChatRepository', () => {
+           const newer = yield* storeChat(ada)
+           yield* storeChat(bob)
+           yield* TestClock.adjust('1 second')
+-          yield* chats.update(titled(older, trip))
++          yield* chats.update(renaming(older, trip))
+ 
+           assert.deepStrictEqual(
+             yield* chats.select({ userId: ada }, { orderBy: EntityOrder.newestFirst }),
+@@ -278,7 +281,7 @@ describe('ChatRepository', () => {
+ 
+   describe('update', () => {
+     it.effect(
+-      'writes the chat whole, over a title a rival wrote since it was read, and returns it with the time it wrote and the Run it was handed',
++      'writes what differs from the chat read, keeping a title a rival wrote since, and returns it with the time it wrote and the Run it was handed',
+       () =>
+         Effect.gen(function* () {
+           const chats = yield* ChatRepository
+@@ -286,21 +289,21 @@ describe('ChatRepository', () => {
+           const stored = yield* storeChat(ada)
+           const asked = yield* storeAsked(stored)
+           const read = yield* chats.getOne(keyOf(stored))
+-          yield* chats.update(titled(stored, trip))
++          yield* chats.update(renaming(stored, trip))
+           yield* TestClock.adjust('1 second')
+           const cut = new Chat({
+             ...read,
+             context: Option.some({ compacted: 'They spoke of a photo.', headMessageId: asked.id }),
+           })
+ 
+-          const written = yield* chats.update(cut)
++          const written = yield* chats.update({ from: read, to: cut })
+ 
+           assert.deepStrictEqual(
+             written,
+             new Chat({ ...cut, updatedAt: DateTime.makeUnsafe(1000) }),
+           )
+           assertSchemaEquals(Schema.Option(Run), written.run, Option.some(asked.run))
+-          assertSchemaEquals(Chat, yield* chats.getOne(keyOf(stored)), written)
++          assertSchemaEquals(Chat, yield* chats.getOne(keyOf(stored)), titled(written, trip))
+         }).pipe(Effect.provide(RepositoriesTest)),
+     )
+ 
+@@ -311,10 +314,10 @@ describe('ChatRepository', () => {
+           const chats = yield* ChatRepository
+           yield* seedUsers(ada)
+           const stored = yield* storeChat(ada)
+-          const named = yield* chats.update(titled(stored, trip))
++          const named = yield* chats.update(renaming(stored, trip))
+ 
+           const error = yield* chats
+-            .update(titled(stored, lisbon), { title: Option.none() })
++            .update(renaming(stored, lisbon), { title: Option.none() })
+             .pipe(Effect.flip)
+ 
+           assertSchemaEquals(ChatNotFoundError, error, new ChatNotFoundError({ id: stored.id }))
+@@ -329,7 +332,7 @@ describe('ChatRepository', () => {
+         const first = yield* storeChat(ada)
+         const second = yield* storeChat(ada)
+ 
+-        const written = yield* chats.update([titled(second, lisbon), titled(first, trip)])
++        const written = yield* chats.update([renaming(second, lisbon), renaming(first, trip)])
+         const none = yield* chats.update([])
+ 
+         assert.deepStrictEqual(written, [titled(second, lisbon), titled(first, trip)])
+@@ -348,7 +351,7 @@ describe('ChatRepository', () => {
+           yield* seedUsers(ada)
+           const first = yield* storeChat(ada)
+           const named = yield* chats.insert(titled(yield* createChat(ada), trip))
+-          const update = chats.update([titled(first, lisbon), titled(named, lisbon)], {
++          const update = chats.update([renaming(first, lisbon), renaming(named, lisbon)], {
+             title: Option.none(),
+           })
+ 
+@@ -372,9 +375,9 @@ describe('ChatRepository', () => {
+         const stored = yield* storeChat(ada)
+ 
+         const never = yield* createChat(ada)
+-        const unknown = yield* chats.update(titled(never, trip)).pipe(Effect.flip)
++        const unknown = yield* chats.update(renaming(never, trip)).pipe(Effect.flip)
+         const foreign = yield* chats
+-          .update(new Chat({ ...titled(stored, trip), userId: bob }))
++          .update(renaming(new Chat({ ...stored, userId: bob }), trip))
+           .pipe(Effect.flip)
+ 
+         assertSchemaEquals(ChatNotFoundError, unknown, new ChatNotFoundError({ id: never.id }))
+diff --git a/application/core/chat/__tests__/testing/chat-repository.test-fake.ts b/application/core/chat/__tests__/testing/chat-repository.test-fake.ts
+index 046c2b90..01e0c3b9 100644
+--- a/application/core/chat/__tests__/testing/chat-repository.test-fake.ts
++++ b/application/core/chat/__tests__/testing/chat-repository.test-fake.ts
+@@ -6,6 +6,7 @@ import { Chat } from '#chat/domain/chat/chat.model'
+ import type { Message, MessageNotFoundError } from '#chat/domain/message/message.model'
+ import { Run } from '#chat/domain/run/run.model'
+ import type {
++  ChatChange,
+   ChatInsert,
+   ChatKey,
+   ChatRepository,
+@@ -46,23 +47,23 @@ export function recordChatWrites(
+   >([])
+   const deletes = Ref.makeUnsafe<ReadonlyArray<ChatKey>>([])
+ 
+-  const updateOne = (chat: Chat, where?: ChatUpdateWhere) =>
++  const updateOne = ({ to: chat }: ChatChange, where?: ChatUpdateWhere) =>
+     Ref.update(updates, (all) => Arr.append(all, { chat, where })).pipe(
+       Effect.as(new Chat({ ...chat, updatedAt: epoch })),
+     )
+ 
+-  function update(chat: Chat, where?: ChatUpdateWhere): Effect.Effect<Chat>
++  function update(change: ChatChange, where?: ChatUpdateWhere): Effect.Effect<Chat>
+   function update(
+-    chats: ReadonlyArray<Chat>,
++    changes: ReadonlyArray<ChatChange>,
+     where?: ChatUpdateWhere,
+   ): Effect.Effect<ReadonlyArray<Chat>>
+   function update(
+-    given: Chat | ReadonlyArray<Chat>,
++    given: ChatChange | ReadonlyArray<ChatChange>,
+     where?: ChatUpdateWhere,
+   ): Effect.Effect<Chat | ReadonlyArray<Chat>> {
+-    return 'id' in given
++    return 'from' in given
+       ? updateOne(given, where)
+-      : Effect.forEach(given, (chat) => updateOne(chat, where))
++      : Effect.forEach(given, (change) => updateOne(change, where))
+   }
+ 
+   return {
+diff --git a/application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts b/application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts
+index a7c86c5c..f9bfaa9e 100644
+--- a/application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts
++++ b/application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts
+@@ -8,7 +8,7 @@ import { assertSchemaEquals, recordLogs } from '@app-template/packages/testing'
+ 
+ import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
+ import { MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
+-import type { ChatUpdateWhere, ChatWhere } from '#chat/infra/data/chat.repository'
++import type { ChatChange, ChatUpdateWhere, ChatWhere } from '#chat/infra/data/chat.repository'
+ import type { MessageWhere } from '#chat/infra/data/message.repository'
+ import { TitleChatUseCase } from '#chat/use-cases/title-chat.use-case'
+ import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
+@@ -160,7 +160,7 @@ describe('TitleChatUseCase', () => {
+                 chats: {
+                   getOne: () => Effect.succeed(chat),
+                   // The row holds a title by now, so the guarded write touches none.
+-                  update: (_: Chat | ReadonlyArray<Chat>, where?: ChatUpdateWhere) =>
++                  update: (_: ChatChange | ReadonlyArray<ChatChange>, where?: ChatUpdateWhere) =>
+                     Ref.update(wheres, (all) => Arr.append(all, where)).pipe(
+                       Effect.andThen(Effect.fail(new ChatNotFoundError({ id: chatId }))),
+                     ),
+diff --git a/application/core/chat/controllers/user-chat-controller.ts b/application/core/chat/controllers/user-chat-controller.ts
+index 3f4bbdab..1c56f9b2 100644
+--- a/application/core/chat/controllers/user-chat-controller.ts
++++ b/application/core/chat/controllers/user-chat-controller.ts
+@@ -113,7 +113,10 @@ export class UserChatController extends Context.Service<
+       title: ChatTitle,
+     ) {
+       const chat = yield* chats.getOne({ id, userId })
+-      return yield* chats.update(new Chat({ ...chat, title: Option.some(title) }))
++      return yield* chats.update({
++        from: chat,
++        to: new Chat({ ...chat, title: Option.some(title) }),
++      })
+     })
+ 
+     const deleteChat = Effect.fn('UserChatController.deleteChat')(function* ({
+diff --git a/application/core/chat/infra/data/chat.repository.ts b/application/core/chat/infra/data/chat.repository.ts
+index 6022c5e9..5df54dd8 100644
+--- a/application/core/chat/infra/data/chat.repository.ts
++++ b/application/core/chat/infra/data/chat.repository.ts
+@@ -1,4 +1,4 @@
+-import { Array as Arr, Context, Effect, Layer, Struct, type Types } from 'effect'
++import { Array as Arr, Context, Effect, Equal, Layer, Struct, type Types } from 'effect'
+ 
+ import {
+   chats,
+@@ -21,6 +21,12 @@ export type ChatsWhere = Types.Simplify<Pick<Chat, 'userId'>>
+ /** What a chat's row must still hold for an update to write it, beside the chat's own id and user. */
+ export type ChatUpdateWhere = Types.Simplify<Pick<Chat, 'title'>>
+ 
++/** A chat as it was read and as it is to be stored: an update writes what differs. */
++export interface ChatChange {
++  readonly from: Chat
++  readonly to: Chat
++}
++
+ /** What finds one chat's row, which every chat holds. */
+ export type ChatKey = Types.Simplify<Pick<Chat, 'id' | 'userId'>>
+ 
+@@ -41,19 +47,19 @@ export class ChatRepository extends Context.Service<
+       <C extends ChatInsert>(chats: ReadonlyArray<C>): Effect.Effect<ReadonlyArray<C>>
+     }
+     /**
+-     * Writes the chat whole on its own row, found by its id and user, while the row holds what
+-     * `where` states, if it states anything; returns it with `updatedAt` moved to now. With no such
+-     * row, one deleted or changed meanwhile, it writes nothing and fails `ChatNotFoundError`. A
+-     * title or context another writer changed since the chat was read is overwritten, so its caller
+-     * reads it right before.
++     * Writes the fields of `to` that differ from `from` on the chat's own row, found by its id and
++     * user, while the row holds what `where` states, if it states anything; returns `to` with
++     * `updatedAt` moved to now. With no such row, one deleted or changed meanwhile, it writes
++     * nothing and fails `ChatNotFoundError`. A field left as read keeps what another writer stored,
++     * which the chat returned does not show.
+      *
+      * A list is one statement a chat, in its order, `where` holding for each; it fails at the first
+      * that writes nothing, and only its caller's transaction takes back those before it.
+      */
+     readonly update: {
+-      (chat: Chat, where?: ChatUpdateWhere): Effect.Effect<Chat, ChatNotFoundError>
++      (change: ChatChange, where?: ChatUpdateWhere): Effect.Effect<Chat, ChatNotFoundError>
+       (
+-        chats: ReadonlyArray<Chat>,
++        changes: ReadonlyArray<ChatChange>,
+         where?: ChatUpdateWhere,
+       ): Effect.Effect<ReadonlyArray<Chat>, ChatNotFoundError>
+     }
+@@ -84,35 +90,45 @@ export class ChatRepository extends Context.Service<
+       )
+ 
+     const updateOne = Effect.fn('ChatRepository.update')(function* (
+-      chat: Chat,
++      { from, to }: ChatChange,
+       where?: ChatUpdateWhere,
+     ) {
+-      const { row, set } = yield* SchemaRowCodec.makeUpdate(Chat)(chat)
++      const changed = Arr.filter(
++        Struct.keys(Chat.update.fields),
++        (key) => !Equal.equals(from[key], to[key]),
++      )
++      const { row, set } = yield* SchemaRowCodec.makeUpdate(Chat)({
++        ...Struct.pick(to, changed),
++        id: to.id,
++      })
+ 
+       const written = yield* DbQuery.orDie(
+         db
+           .update(chats)
+           .set(Struct.omit(row, ['id']))
+-          .where(DbFilter.encode(chats, Where.encode({ ...where, ...pickKey(chat) })))
++          .where(DbFilter.encode(chats, Where.encode({ ...where, ...pickKey(to) })))
+           .returning({ id: chats.id }),
+       )
+-      if (Arr.isReadonlyArrayEmpty(written)) return yield* new ChatNotFoundError({ id: chat.id })
++      if (Arr.isReadonlyArrayEmpty(written)) return yield* new ChatNotFoundError({ id: to.id })
+ 
+-      return new Chat({ ...chat, updatedAt: set.updatedAt })
++      return new Chat({ ...to, updatedAt: set.updatedAt })
+     })
+ 
+-    function update(chat: Chat, where?: ChatUpdateWhere): Effect.Effect<Chat, ChatNotFoundError>
+     function update(
+-      chats: ReadonlyArray<Chat>,
++      change: ChatChange,
++      where?: ChatUpdateWhere,
++    ): Effect.Effect<Chat, ChatNotFoundError>
++    function update(
++      changes: ReadonlyArray<ChatChange>,
+       where?: ChatUpdateWhere,
+     ): Effect.Effect<ReadonlyArray<Chat>, ChatNotFoundError>
+     function update(
+-      given: Chat | ReadonlyArray<Chat>,
++      given: ChatChange | ReadonlyArray<ChatChange>,
+       where?: ChatUpdateWhere,
+     ): Effect.Effect<Chat | ReadonlyArray<Chat>, ChatNotFoundError> {
+-      return 'id' in given
++      return 'from' in given
+         ? updateOne(given, where)
+-        : Effect.forEach(given, (chat) => updateOne(chat, where))
++        : Effect.forEach(given, (change) => updateOne(change, where))
+     }
+ 
+     return {
+diff --git a/application/core/chat/use-cases/reply-to-message.use-case.ts b/application/core/chat/use-cases/reply-to-message.use-case.ts
+index 541ef9dd..3dff6e20 100644
+--- a/application/core/chat/use-cases/reply-to-message.use-case.ts
++++ b/application/core/chat/use-cases/reply-to-message.use-case.ts
+@@ -123,7 +123,10 @@ export class ReplyToMessageUseCase extends Context.Service<
+     /** Keeps `context` on the chat of `started`, read here so the write holds its title of now. */
+     const cutChat = Effect.fnUntraced(function* (started: StartedRun, context: ChatContext) {
+       const chat = yield* chats.getOne({ id: started.chatId, userId: started.userId })
+-      yield* chats.update(new Chat({ ...chat, context: Option.some(context) }))
++      yield* chats.update({
++        from: chat,
++        to: new Chat({ ...chat, context: Option.some(context) }),
++      })
+     })
+ 
+     const completeRun = Effect.fn('ReplyToMessageUseCase.completeRun')(function* (
+diff --git a/application/core/chat/use-cases/title-chat.use-case.ts b/application/core/chat/use-cases/title-chat.use-case.ts
+index 62f304f6..ba9c4f29 100644
+--- a/application/core/chat/use-cases/title-chat.use-case.ts
++++ b/application/core/chat/use-cases/title-chat.use-case.ts
+@@ -60,7 +60,10 @@ export class TitleChatUseCase extends Context.Service<
+       // Only the user's untitled chat takes the title, so a rename by the user always wins.
+       const untitled = { title: Option.none() }
+       const chat = yield* chats.getOne({ ...untitled, id: where.chatId, userId: where.userId })
+-      yield* chats.update(new Chat({ ...chat, title: Option.some(proposed) }), untitled)
++      yield* chats.update(
++        { from: chat, to: new Chat({ ...chat, title: Option.some(proposed) }) },
++        untitled,
++      )
+     })
+ 
+     return { title }

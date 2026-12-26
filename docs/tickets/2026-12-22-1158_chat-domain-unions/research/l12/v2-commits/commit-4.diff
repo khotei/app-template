@@ -1,0 +1,416 @@
+diff --git a/application/CLAUDE.md b/application/CLAUDE.md
+index 4eda25f3..724ae4c2 100644
+--- a/application/CLAUDE.md
++++ b/application/CLAUDE.md
+@@ -44,16 +44,16 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
+ 
+ ## Roles and rules
+ 
+-- Service roles after `Controller` and `Repository`, first yes wins: `Refresher`, it syncs its
+-  records from an outside source (`refresh`); `Limiter`, another module or several use cases or
+-  services refuse work past a quota through it, writing nothing (`ensureBelow<Quota>`;
+-  `ensureWithinLimits` where it checks several quotas); `Meter`, it records the usage of the
+-  client calls made through it (`<verb>To(<payer>)`, `billTo`); `Authenticator`, it recognises a
+-  caller by a credential (`authenticate`, the verb of a credential's first use); `Calculator`, it
+-  derives a number, a sum or a window from records, writing nothing (`get<Value>`); `Reader`, it
+-  reads stored records as they are and hands them on, deriving nothing (`read`); `Summariser`, it
+-  asks the language model for a summary and returns it (`summarise`). No role: a setting, a
+-  package's or kernel part's `.client`, a script's `<topic>.service.ts`.
++- Service roles after `Controller` and `Repository`, first yes wins: `Limiter`, another module
++  or several use cases or services refuse work past a quota through it, writing nothing
++  (`ensureBelow<Quota>`; `ensureWithinLimits` where it checks several quotas); `Meter`, it records
++  the usage of the client calls made through it (`<verb>To(<payer>)`, `billTo`); `Authenticator`,
++  it recognises a caller by a credential (`authenticate`, the verb of a credential's first use);
++  `Calculator`, it derives a number, a sum or a window from records, writing nothing
++  (`get<Value>`); `Reader`, it reads stored records as they are and hands them on, deriving
++  nothing (`read`); `Summariser`, it asks the language model for a summary and returns it
++  (`summarise`). No role: a setting, a package's or kernel part's `.client`, a script's
++  `<topic>.service.ts`.
+ - Rule groups by kind: `<Model>Policy` (`ensure…`, `is…`, `build…` of what they compare);
+   `<Model>Factory`, pure (`create<What>`, `moveTo<Status>`); `<Model><Value>` for one value
+   (`build`); in usage also `<Model>State`, and `<Model>Changes` for what a listing changes of the
+diff --git a/application/supporting/usage/__e2e__/use-cases/llm-price-refresher.use-case.e2e.ts b/application/supporting/usage/__e2e__/use-cases/refresh-llm-price.use-case.e2e.ts
+similarity index 83%
+rename from application/supporting/usage/__e2e__/use-cases/llm-price-refresher.use-case.e2e.ts
+rename to application/supporting/usage/__e2e__/use-cases/refresh-llm-price.use-case.e2e.ts
+index 100c0157..04ac7fd8 100644
+--- a/application/supporting/usage/__e2e__/use-cases/llm-price-refresher.use-case.e2e.ts
++++ b/application/supporting/usage/__e2e__/use-cases/refresh-llm-price.use-case.e2e.ts
+@@ -10,7 +10,7 @@ import { haiku, sonnet, storedHaiku, storedSonnet } from '#testing/usage/llm-pri
+ import { type LlmModelPrice, LlmPrice } from '#usage/domain/llm-price/llm-price.model'
+ import { LlmPricePageClient } from '#usage/infra/adapters/llm-price-page.client'
+ import { LlmPriceRepository } from '#usage/infra/data/llm-price.repository'
+-import { LlmPriceRefresher } from '#usage/use-cases/llm-price-refresher.use-case'
++import { RefreshLlmPriceUseCase } from '#usage/use-cases/refresh-llm-price.use-case'
+ 
+ /** Haiku's price past the column's `integer`, which Postgres refuses. */
+ const refusedHaiku = { ...haiku, outputNanousd: 3_000_000_000 }
+@@ -34,11 +34,11 @@ const readInputPrices = Effect.gen(function* () {
+ })
+ 
+ /** The refresh over Postgres and a page that lists `listed`, `meanwhile` run as it is read. */
+-const llmPriceRefresherOver = (
++const refreshLlmPriceUseCaseOver = (
+   listed: ReadonlyArray<LlmModelPrice>,
+   meanwhile: (prices: LlmPriceRepository['Service']) => Effect.Effect<unknown> = () => Effect.void,
+ ) =>
+-  LlmPriceRefresher.layerNoDeps.pipe(
++  RefreshLlmPriceUseCase.layerNoDeps.pipe(
+     Layer.provide([
+       DbTransaction.layer,
+       Layer.effect(
+@@ -64,45 +64,45 @@ function holdForSecond() {
+   )
+ }
+ 
+-describe('LlmPriceRefresher', () => {
++describe('RefreshLlmPriceUseCase', () => {
+   describe('refresh', () => {
+     it.effect('updates every price that differs, each last changed at its own time', () =>
+       Effect.gen(function* () {
+-        const refresher = yield* LlmPriceRefresher
++        const refreshes = yield* RefreshLlmPriceUseCase
+         const prices = yield* LlmPriceRepository
+         yield* prices.insert([storedHaiku, currentSonnet])
+ 
+-        yield* refresher.refresh()
++        yield* refreshes.refresh()
+ 
+         assert.deepStrictEqual(yield* readInputPrices, [
+           { inputNanousd: dearerHaiku.inputNanousd, model: haiku.model },
+           { inputNanousd: dearerSonnet.inputNanousd, model: sonnet.model },
+         ])
+-      }).pipe(Effect.provide(llmPriceRefresherOver([dearerSonnet, dearerHaiku]))),
++      }).pipe(Effect.provide(refreshLlmPriceUseCaseOver([dearerSonnet, dearerHaiku]))),
+     )
+ 
+     it.effect('dies and stores no new price when Postgres refuses a changed one', () =>
+       Effect.gen(function* () {
+-        const refresher = yield* LlmPriceRefresher
++        const refreshes = yield* RefreshLlmPriceUseCase
+         const prices = yield* LlmPriceRepository
+         yield* prices.insert(storedHaiku)
+ 
+-        const exit = yield* refresher.refresh().pipe(Effect.exit)
++        const exit = yield* refreshes.refresh().pipe(Effect.exit)
+ 
+         assert.isTrue(Exit.hasDies(exit))
+         assert.deepStrictEqual(yield* readInputPrices, [
+           { inputNanousd: storedHaiku.inputNanousd, model: haiku.model },
+         ])
+-      }).pipe(Effect.provide(llmPriceRefresherOver([sonnet, refusedHaiku]))),
++      }).pipe(Effect.provide(refreshLlmPriceUseCaseOver([sonnet, refusedHaiku]))),
+     )
+ 
+     it.effect('dies and changes no price when a rival updates one while the page is read', () =>
+       Effect.gen(function* () {
+-        const refresher = yield* LlmPriceRefresher
++        const refreshes = yield* RefreshLlmPriceUseCase
+         const prices = yield* LlmPriceRepository
+         yield* prices.insert([storedHaiku, storedSonnet])
+ 
+-        const exit = yield* refresher.refresh().pipe(Effect.exit)
++        const exit = yield* refreshes.refresh().pipe(Effect.exit)
+ 
+         assert.isTrue(Exit.hasDies(exit))
+         assert.deepStrictEqual(yield* readInputPrices, [
+@@ -111,7 +111,7 @@ describe('LlmPriceRefresher', () => {
+         ])
+       }).pipe(
+         Effect.provide(
+-          llmPriceRefresherOver([dearerHaiku, dearerSonnet], (prices) =>
++          refreshLlmPriceUseCaseOver([dearerHaiku, dearerSonnet], (prices) =>
+             prices.update(rivalSonnet),
+           ),
+         ),
+@@ -122,11 +122,11 @@ describe('LlmPriceRefresher', () => {
+       'dies and changes no price when a rival updates one at the time another was read',
+       () =>
+         Effect.gen(function* () {
+-          const refresher = yield* LlmPriceRefresher
++          const refreshes = yield* RefreshLlmPriceUseCase
+           const prices = yield* LlmPriceRepository
+           yield* prices.insert([storedHaiku, currentSonnet])
+ 
+-          const exit = yield* refresher.refresh().pipe(Effect.exit)
++          const exit = yield* refreshes.refresh().pipe(Effect.exit)
+ 
+           assert.isTrue(Exit.hasDies(exit))
+           assert.deepStrictEqual(yield* readInputPrices, [
+@@ -135,7 +135,7 @@ describe('LlmPriceRefresher', () => {
+           ])
+         }).pipe(
+           Effect.provide(
+-            llmPriceRefresherOver([dearerHaiku, dearerSonnet], (prices) =>
++            refreshLlmPriceUseCaseOver([dearerHaiku, dearerSonnet], (prices) =>
+               prices.update(rivalHaiku),
+             ),
+           ),
+@@ -148,10 +148,10 @@ describe('LlmPriceRefresher', () => {
+     ])('of two at once that $name stores one and dies in the other', ({ listed, stored }) => {
+       const second = holdForSecond()
+       return Effect.gen(function* () {
+-        const refresher = yield* LlmPriceRefresher
++        const refreshes = yield* RefreshLlmPriceUseCase
+         const prices = yield* LlmPriceRepository
+         yield* prices.insert(stored)
+-        const refresh = refresher.refresh().pipe(
++        const refresh = refreshes.refresh().pipe(
+           Effect.as('stored'),
+           Effect.catchDefect(() => Effect.succeed('died')),
+         )
+@@ -162,7 +162,7 @@ describe('LlmPriceRefresher', () => {
+         assert.deepStrictEqual(yield* readInputPrices, [
+           { inputNanousd: listed.inputNanousd, model: sonnet.model },
+         ])
+-      }).pipe(Effect.provide(llmPriceRefresherOver([listed], () => second)))
++      }).pipe(Effect.provide(refreshLlmPriceUseCaseOver([listed], () => second)))
+     })
+   })
+ })
+diff --git a/application/supporting/usage/__tests__/use-cases/llm-price-refresher.use-case.test.ts b/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts
+similarity index 81%
+rename from application/supporting/usage/__tests__/use-cases/llm-price-refresher.use-case.test.ts
+rename to application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts
+index 30f43dbc..9f2ac4d4 100644
+--- a/application/supporting/usage/__tests__/use-cases/llm-price-refresher.use-case.test.ts
++++ b/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts
+@@ -11,7 +11,7 @@ import {
+   LlmPriceRepository,
+   type LlmPriceUpdateWhere,
+ } from '#usage/infra/data/llm-price.repository'
+-import { LlmPriceRefresher } from '#usage/use-cases/llm-price-refresher.use-case'
++import { RefreshLlmPriceUseCase } from '#usage/use-cases/refresh-llm-price.use-case'
+ 
+ /** Haiku's price as stored, at an older output price. */
+ const olderHaiku = new LlmPrice({ ...storedHaiku, outputNanousd: 400 })
+@@ -60,11 +60,11 @@ function recordLlmPriceWrites(stored: ReadonlyArray<LlmPrice>) {
+   }
+ }
+ 
+-const llmPriceRefresherOver = (
++const refreshLlmPriceUseCaseOver = (
+   prices: Layer.PartialEffectful<LlmPriceRepository['Service']>,
+   read: Effect.Effect<ReadonlyArray<LlmModelPrice>>,
+ ) =>
+-  LlmPriceRefresher.layerNoDeps.pipe(
++  RefreshLlmPriceUseCase.layerNoDeps.pipe(
+     Layer.provide([
+       Layer.mock(LlmPriceRepository, prices),
+       Layer.mock(LlmPricePageClient, { read: () => read }),
+@@ -72,16 +72,16 @@ const llmPriceRefresherOver = (
+     ]),
+   )
+ 
+-describe('LlmPriceRefresher', () => {
++describe('RefreshLlmPriceUseCase', () => {
+   describe('refresh', () => {
+     it.effect(
+       'creates the price of a model with none, updates one that differs while it is as read, and returns both',
+       () => {
+         const prices = recordLlmPriceWrites([olderHaiku])
+         return Effect.gen(function* () {
+-          const refresher = yield* LlmPriceRefresher
++          const refreshes = yield* RefreshLlmPriceUseCase
+ 
+-          const refreshed = yield* refresher.refresh()
++          const refreshed = yield* refreshes.refresh()
+ 
+           const created = yield* prices.inserts
+           assert.isTrue(Arr.every(created, ({ id }) => isUuidV7(id)))
+@@ -100,16 +100,18 @@ describe('LlmPriceRefresher', () => {
+             created,
+             updated: [new LlmPrice({ ...storedHaiku, updatedAt: epoch })],
+           })
+-        }).pipe(Effect.provide(llmPriceRefresherOver(prices.mock, Effect.succeed([sonnet, haiku]))))
++        }).pipe(
++          Effect.provide(refreshLlmPriceUseCaseOver(prices.mock, Effect.succeed([sonnet, haiku]))),
++        )
+       },
+     )
+ 
+     it.effect('creates the price of every model with none, each under an id of its own', () => {
+       const prices = recordLlmPriceWrites([])
+       return Effect.gen(function* () {
+-        const refresher = yield* LlmPriceRefresher
++        const refreshes = yield* RefreshLlmPriceUseCase
+ 
+-        yield* refresher.refresh()
++        yield* refreshes.refresh()
+ 
+         const created = yield* prices.inserts
+         assert.deepStrictEqual(
+@@ -117,33 +119,39 @@ describe('LlmPriceRefresher', () => {
+           [sonnet.model, haiku.model],
+         )
+         assert.lengthOf(Arr.dedupe(Arr.map(created, ({ id }) => id)), 2)
+-      }).pipe(Effect.provide(llmPriceRefresherOver(prices.mock, Effect.succeed([sonnet, haiku]))))
++      }).pipe(
++        Effect.provide(refreshLlmPriceUseCaseOver(prices.mock, Effect.succeed([sonnet, haiku]))),
++      )
+     })
+ 
+     it.effect('writes nothing when no listed price differs', () => {
+       const prices = recordLlmPriceWrites([storedSonnet, storedHaiku])
+       return Effect.gen(function* () {
+-        const refresher = yield* LlmPriceRefresher
++        const refreshes = yield* RefreshLlmPriceUseCase
+ 
+-        const refreshed = yield* refresher.refresh()
++        const refreshed = yield* refreshes.refresh()
+ 
+         assert.deepStrictEqual(refreshed, { created: [], updated: [] })
+         assert.deepStrictEqual(yield* prices.inserts, [])
+         assert.deepStrictEqual(yield* prices.updates, [])
+-      }).pipe(Effect.provide(llmPriceRefresherOver(prices.mock, Effect.succeed([sonnet, haiku]))))
++      }).pipe(
++        Effect.provide(refreshLlmPriceUseCaseOver(prices.mock, Effect.succeed([sonnet, haiku]))),
++      )
+     })
+ 
+     it.effect('writes nothing when the page cannot be read', () => {
+       const prices = recordLlmPriceWrites([])
+       return Effect.gen(function* () {
+-        const refresher = yield* LlmPriceRefresher
++        const refreshes = yield* RefreshLlmPriceUseCase
+ 
+-        const exit = yield* refresher.refresh().pipe(Effect.exit)
++        const exit = yield* refreshes.refresh().pipe(Effect.exit)
+ 
+         assert.deepStrictEqual(Exit.findDefect(exit), Result.succeed('the page is gone'))
+         assert.deepStrictEqual(yield* prices.inserts, [])
+         assert.deepStrictEqual(yield* prices.updates, [])
+-      }).pipe(Effect.provide(llmPriceRefresherOver(prices.mock, Effect.die('the page is gone'))))
++      }).pipe(
++        Effect.provide(refreshLlmPriceUseCaseOver(prices.mock, Effect.die('the page is gone'))),
++      )
+     })
+   })
+ })
+diff --git a/application/supporting/usage/index.ts b/application/supporting/usage/index.ts
+index 75e973bf..0850e367 100644
+--- a/application/supporting/usage/index.ts
++++ b/application/supporting/usage/index.ts
+@@ -1,4 +1,4 @@
+-export { LlmPriceRefresher } from '#usage/use-cases/llm-price-refresher.use-case'
++export { RefreshLlmPriceUseCase } from '#usage/use-cases/refresh-llm-price.use-case'
+ export { LlmUsageGlobalBudget } from '#usage/infra/settings/llm-usage-global-budget'
+ export { LlmUsageGlobalBudgetLimiter } from '#usage/services/llm-usage-global-budget-limiter'
+ export { UserLlmUsageCalculator } from '#usage/services/user-llm-usage-calculator'
+diff --git a/application/supporting/usage/use-cases/llm-price-refresher.use-case.ts b/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts
+similarity index 91%
+rename from application/supporting/usage/use-cases/llm-price-refresher.use-case.ts
+rename to application/supporting/usage/use-cases/refresh-llm-price.use-case.ts
+index f1075144..47cea23f 100644
+--- a/application/supporting/usage/use-cases/llm-price-refresher.use-case.ts
++++ b/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts
+@@ -15,8 +15,8 @@ export interface LlmPriceRefresh {
+ }
+ 
+ /** Keeps `llm_prices` at the prices Anthropic's pricing page lists. */
+-export class LlmPriceRefresher extends Context.Service<
+-  LlmPriceRefresher,
++export class RefreshLlmPriceUseCase extends Context.Service<
++  RefreshLlmPriceUseCase,
+   {
+     /**
+      * Stores the prices the pricing page lists today: creates the row of a model with none,
+@@ -25,7 +25,7 @@ export class LlmPriceRefresher extends Context.Service<
+      */
+     readonly refresh: () => Effect.Effect<LlmPriceRefresh>
+   }
+->()('@app-template/application/supporting/usage/use-cases/LlmPriceRefresher', {
++>()('@app-template/application/supporting/usage/use-cases/RefreshLlmPriceUseCase', {
+   make: Effect.gen(function* () {
+     const prices = yield* LlmPriceRepository
+     const page = yield* LlmPricePageClient
+@@ -37,7 +37,7 @@ export class LlmPriceRefresher extends Context.Service<
+      * write finds its row changed, or its model with a row, and dies: a lost race, which no caller
+      * settles. A rival's change to a price found equal to the page waits for the next refresh.
+      */
+-    const refresh = Effect.fn('LlmPriceRefresher.refresh')(function* () {
++    const refresh = Effect.fn('RefreshLlmPriceUseCase.refresh')(function* () {
+       const current = yield* prices.select()
+       const listed = yield* page.read()
+ 
+diff --git a/docs/knowledge/ai.md b/docs/knowledge/ai.md
+index a7a904ea..910dc835 100644
+--- a/docs/knowledge/ai.md
++++ b/docs/knowledge/ai.md
+@@ -143,10 +143,11 @@ usage, keyed to the user it is billed to ([glossary.md › Usage](glossary.md#us
+    reason the row cannot hold dies naming its model, as a request billed with no row would
+    undercount every limit.
+ 4. A model's price is one row, changed in place; no history is kept, as each usage keeps its own
+-   cost. `make llm-prices` runs the prices' refresh on the tree's stage (`LlmPriceRefresher`): it
+-   reads the stored prices, then Anthropic's pricing page as Markdown (`LlmPricePageClient`), the
+-   first table under `## Model pricing`. `LlmPriceChanges.diff` compares the two: a model with no
+-   price is created, one whose four token prices differ is updated, an equal one is left. Both
++   cost. `make llm-prices` runs the prices' refresh on the tree's stage
++   (`RefreshLlmPriceUseCase`): it reads the stored prices, then Anthropic's pricing page as Markdown
++   (`LlmPricePageClient`), the first table under `## Model pricing`. `LlmPriceChanges.diff` compares
++   the two: a model with no price is created, one whose four token prices differ is updated, an
++   equal one is left. Both
+    writes are one transaction, after which a request is billed at the new price. A cell or a model
+    the page's parse cannot read ends the run with nothing written, as does another refresh that
+    stored a price this run writes meanwhile ([database.md › Guards](database.md#guards)). Only
+diff --git a/docs/knowledge/glossary.md b/docs/knowledge/glossary.md
+index b2396dad..2fe64e09 100644
+--- a/docs/knowledge/glossary.md
++++ b/docs/knowledge/glossary.md
+@@ -328,8 +328,8 @@ table or kernel file. Each entry is the `index.ts` of the folder its specifier n
+ _Avoid_: Public API, contract (the API contract keeps the word), gateway, SDK, facade
+ 
+ **Service role**: The last word of a module's service's name, `[<Actor>]<Model>[<Aspect>]<Role>`,
+-one of a closed list (`Controller`, `Repository`, `Refresher`, `Limiter`, `Meter`, `Authenticator`,
+-`Calculator`, `Reader`, `Summariser`), each picked by the first question its row answers
++one of a closed list (`Controller`, `Repository`, `Limiter`, `Meter`, `Authenticator`, `Calculator`,
++`Reader`, `Summariser`), each picked by the first question its row answers
+ yes: [name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role) and
+ [application/CLAUDE.md](../../application/CLAUDE.md). A use case is named for its command, not by a
+ role. Guard names no role (a check by configuration). _Avoid_: Facade, `Service` alone, manager,
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index 2b9e1f28..57d34240 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -1063,9 +1063,9 @@ The `research/` paths below are in `docs/tickets/2026-12-16-1949_rules-cleanup/`
+   `describe`, 5 in chat's tests keep cases at file level, most over several methods, and 33 in
+   `application/` have no `<flow>` (counted by `ddd-structure`, not recounted) — moved from the
+   roadmap in L6.1 — open
+-- `LlmPriceRefresher.layer` closes `LlmPricePageClient.layer`, where
++- `RefreshLlmPriceUseCase.layer` closes `LlmPricePageClient.layer`, where
+   `unit-closes-over-its-own-dependencies` keeps a client open in every construction over it: the
+-  rule's Applicability names a client of ours with no settings, or the refresher leaves it open —
++  rule's Applicability names a client of ours with no settings, or the use case leaves it open —
+   moved from the roadmap (`spend-limits`) in L6.1 — open
+ - The glossary has no entry for a user's active-Runs limit (`USER_ACTIVE_RUNS_LIMIT`) — moved
+   from the roadmap (`spend-limits`) in L6.1 — open
+diff --git a/scripts/llm-price/refresh-llm-price.command.ts b/scripts/llm-price/refresh-llm-price.command.ts
+index f636cd57..ee3f4792 100644
+--- a/scripts/llm-price/refresh-llm-price.command.ts
++++ b/scripts/llm-price/refresh-llm-price.command.ts
+@@ -17,21 +17,21 @@ const describePrice = (price: LlmPrice) =>
+ export const refreshLlmPrice = Command.make('refresh-llm-price', {}, () =>
+   Effect.gen(function* () {
+     // Imported here alone, so every other command starts without the data layer and its driver.
+-    const { LlmPriceRefresher } = yield* Effect.promise(
++    const { RefreshLlmPriceUseCase } = yield* Effect.promise(
+       () => import('@app-template/application/usage'),
+     )
+     const { DatabaseClient } = yield* Effect.promise(() => import('@app-template/kernel/data'))
+ 
+-    const LlmPriceRefresherProcess = LlmPriceRefresher.layer.pipe(
++    const RefreshLlmPriceProcess = RefreshLlmPriceUseCase.layer.pipe(
+       Layer.provide([DatabaseClient.layer, FetchHttpClient.layer]),
+       Layer.provide(DatabaseClient.layerClientFromUrl(AppEnv.config.DATABASE_URL)),
+       Layer.provide(ConfigProvider.layer(readAppEnv)),
+     )
+ 
+     const { created, updated } = yield* Effect.gen(function* () {
+-      const prices = yield* LlmPriceRefresher
++      const prices = yield* RefreshLlmPriceUseCase
+       return yield* prices.refresh()
+-    }).pipe(Effect.provide(LlmPriceRefresherProcess))
++    }).pipe(Effect.provide(RefreshLlmPriceProcess))
+ 
+     yield* Effect.forEach(created, (price) => Console.log(`created ${describePrice(price)}`), {
+       discard: true,

@@ -7,12 +7,11 @@ import {
   Config,
   ConfigProvider,
   Context,
-  Deferred,
-  Duration,
   Effect,
   Fiber,
   Layer,
   Number as Num,
+  Queue as EffectQueue,
   Ref,
   Schema,
   Scope,
@@ -21,28 +20,15 @@ import {
 
 import { issuePathsOf, recordLogs } from '@app-template/packages/testing'
 
-import { MessageQueue } from '#aws/queue/message-queue'
 import { HandledQueue, Queues } from '#aws/queue/queues'
-import { layerSqsDeliveringOnceTest } from '#testing/aws/queue/queue.test-fake'
-
-const delivery = { maxReceiveCount: 3, visibilityTimeout: Duration.seconds(30) }
-
-class Pinged extends Schema.TaggedClass<Pinged>()('Pinged', { id: Schema.String }) {}
-class Ponged extends Schema.TaggedClass<Ponged>()('Ponged', { id: Schema.String }) {}
-
-class PingedQueue extends MessageQueue.Class<PingedQueue>()('pinged', {
-  message: Pinged,
-  ...delivery,
-}) {}
-
-class PongedQueue extends MessageQueue.Class<PongedQueue>()('ponged', {
-  message: Ponged,
-  ...delivery,
-}) {}
+import {
+  buildPingedBody,
+  PingedQueue,
+  PongedQueue,
+  urls,
+} from '#testing/aws/queue/queue.test-fixture'
 
 const TestQueues = Queues.make(PingedQueue, PongedQueue)
-
-const urls = { pinged: 'http://sqs.test/0/pinged', ponged: 'http://sqs.test/0/ponged' }
 
 /** A service the handlers read, as a module's services. */
 class Replies extends Context.Service<Replies, { readonly label: string }>()(
@@ -71,32 +57,49 @@ const IdleHandlers = TestQueues.handle(PingedQueue, () => Effect.void).handle(
 )
 
 describe('HandledQueue.poll', () => {
-  it.effect('polls its queue at the URL given, by its handler, over a build of its services', () =>
-    Effect.gen(function* () {
-      const builds = yield* Ref.make(0)
-      const seen = yield* Deferred.make<string>()
-      const handled = new HandledQueue(
-        PingedQueue,
-        Effect.fnUntraced(function* ({ id }) {
-          const { label } = yield* Replies
-          yield* Deferred.succeed(seen, `${label} ping ${id}`)
-        }),
-        RepliesTest,
-      )
-      const bodies = new Map([[urls.pinged, JSON.stringify({ _tag: 'Pinged', id: 'm1' })]])
-
-      const polling = yield* handled
-        .poll(urls.pinged)
-        .pipe(
-          Effect.provide([layerSqsDeliveringOnceTest(bodies), Layer.succeed(Database, { builds })]),
-          Effect.forkChild,
+  it.effect(
+    'polls its queue at the URL given, each batch by its handler, over one build of its services',
+    () =>
+      Effect.gen(function* () {
+        const builds = yield* Ref.make(0)
+        const asked = yield* Ref.make<ReadonlyArray<string | undefined>>([])
+        const seen = yield* EffectQueue.unbounded<string>()
+        const batches = yield* EffectQueue.unbounded<string>()
+        const sqs = Layer.mock(SQSService, {
+          deleteMessageBatch: () => Effect.succeed({ $metadata: {}, Failed: [], Successful: [] }),
+          getQueueAttributes: () =>
+            Effect.succeed({ $metadata: {}, Attributes: { VisibilityTimeout: '30' } }),
+          receiveMessage: ({ QueueUrl }) =>
+            Ref.update(asked, (all) => Arr.append(all, QueueUrl)).pipe(
+              Effect.andThen(EffectQueue.take(batches)),
+              Effect.map((id) => ({
+                $metadata: {},
+                Messages: [{ Body: buildPingedBody(id), MessageId: id }],
+              })),
+            ),
+        })
+        const handled = new HandledQueue(
+          PingedQueue,
+          Effect.fnUntraced(function* ({ messageId }) {
+            const { label } = yield* Replies
+            yield* EffectQueue.offer(seen, `${label} ping ${messageId}`)
+          }),
+          RepliesTest,
         )
-      const seenLabel = yield* Deferred.await(seen)
-      yield* Fiber.interrupt(polling)
 
-      assert.strictEqual(seenLabel, 'build 1 ping m1')
-      assert.strictEqual(yield* Ref.get(builds), 1)
-    }),
+        const polling = yield* handled
+          .poll(urls.pinged)
+          .pipe(Effect.provide([sqs, Layer.succeed(Database, { builds })]), Effect.forkChild)
+        yield* EffectQueue.offer(batches, 'm1')
+        const first = yield* EffectQueue.take(seen)
+        yield* EffectQueue.offer(batches, 'm2')
+        const second = yield* EffectQueue.take(seen)
+        yield* Fiber.interrupt(polling)
+
+        assert.deepStrictEqual([first, second], ['build 1 ping m1', 'build 1 ping m2'])
+        assert.strictEqual(yield* Ref.get(builds), 1)
+        assert.deepStrictEqual(Arr.dedupe(yield* Ref.get(asked)), [urls.pinged])
+      }),
   )
 
   it.effect("logs its poll's failures under its queue's name", () => {
@@ -197,14 +200,14 @@ describe('HandledQueue.buildConsume', () => {
               runs,
               (scope, run) =>
                 consume({
-                  Records: [{ body: JSON.stringify({ _tag: 'Pinged', id: 'm1' }), messageId: 'a' }],
+                  Records: [{ body: buildPingedBody('m1'), messageId: 'a' }],
                 }).pipe(
                   Effect.provideService(Scope.Scope, scope),
                   Effect.annotateLogs({ run: String(run) }),
                 ),
-              { discard: true },
+              { concurrency: 1, discard: true },
             ),
-          { discard: true },
+          { concurrency: 1, discard: true },
         ).pipe(Effect.annotateLogs({ run: 'build' }))
 
         assert.deepStrictEqual(

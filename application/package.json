@@ -8,14 +8,13 @@
     "#user/*": "./generic/user/*.ts",
     "#usage/*": "./supporting/usage/*.ts",
     "#testing/chat/*": "./core/chat/__tests__/testing/*.ts",
-    "#testing/identity/*": "./generic/identity/__tests__/testing/*.ts",
     "#testing/usage/*": "./supporting/usage/__tests__/testing/*.ts",
     "#testing/user/*": "./generic/user/__tests__/testing/*.ts"
   },
   "exports": {
     "./chat": "./core/chat/index.ts",
     "./chat/domain": "./core/chat/domain/index.ts",
-    "./chat/queues": "./core/chat/queues/index.ts",
+    "./chat/queues": "./core/chat/infra/queues/index.ts",
     "./identity": "./generic/identity/index.ts",
     "./identity/domain": "./generic/identity/domain/index.ts",
     "./user": "./generic/user/index.ts",

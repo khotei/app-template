@@ -1,0 +1,70 @@
+diff --git a/application/core/chat/__tests__/domain/run/run.model.test.ts b/application/core/chat/__tests__/domain/run/run.model.test.ts
+index 11402a365c042f4498e06919043124b2de8c56ce..cb1be7031438feca700c9177e5550648f7b214c8 100644
+--- a/application/core/chat/__tests__/domain/run/run.model.test.ts
++++ b/application/core/chat/__tests__/domain/run/run.model.test.ts
+@@ -10,6 +10,7 @@ import {
+   activeRunStatuses,
+   FinishedRun,
+   Run,
++  RunActiveError,
+   RunNotFoundError,
+   RunUsage,
+ } from '#chat/domain/run/run.model'
+@@ -102,6 +103,15 @@ describe('RunNotFoundError', () => {
+   })
+ })
+ 
++describe('RunActiveError', () => {
++  it('says which Run of the chat is still active', () => {
++    assert.strictEqual(
++      new RunActiveError({ id: queuedRun.id }).message,
++      `the chat's newest Run ${queuedRun.id} is still active`,
++    )
++  })
++})
++
+ describe('RunUsage', () => {
+   it.each([
+     { count: 'promptTokens' },
+diff --git a/application/core/chat/domain/run/run.model.ts b/application/core/chat/domain/run/run.model.ts
+index 8101e8a63c73ab17bb1983d1dfaf5e940d7816e1..53d79213ffdd1bafc2c95172ba143b9bb1920ab6 100644
+--- a/application/core/chat/domain/run/run.model.ts
++++ b/application/core/chat/domain/run/run.model.ts
+@@ -58,13 +58,21 @@ export class RunActiveError extends Schema.TaggedError<RunActiveError>()(
+   'RunActiveError',
+   { id: RunId },
+   { httpApiStatus: 409 },
+-) {}
++) {
++  override get message() {
++    return `the chat's newest Run ${this.id} is still active`
++  }
++}
+ 
+ export class RunNotRetryableError extends Schema.TaggedError<RunNotRetryableError>()(
+   'RunNotRetryableError',
+   {},
+   { httpApiStatus: 409 },
+-) {}
++) {
++  override get message() {
++    return 'no failed newest Run to retry in the chat'
++  }
++}
+ 
+ const runFields = {
+   chatId: ChatId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index 81fc8d90e75de01078cc2a07bc5c5c9a41b49b6c..93b3363f02710f05fd0817b78631b90e1ae456b0 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -649,8 +649,7 @@ moves it into its own `Later` and deletes it here.
+   `ReplyToMessageUseCase.reply`); a system test holds the case Postgres refuses, its reply
+   taken back (`apps/e2e/api/chat.e2e.ts`). Way out: a test over Postgres of the rival's
+   settlement.
+-- (2026-11-13) Errors without context: `RunNotRetryableError` not why, the assistant's errors
+-  only `error.message`
++- (2026-11-13) Errors without context: the assistant's errors only `error.message`
+   (`LlmCall.toLlmError` in `kernel/llm/llm-call.ts`); `IdentityUnknownError`
+   stays empty, so no secret reaches a reply or a log. Left: the lab's step for it was skipped.
+   First check, by a live run, which of an error's fields reach the api's and the worker's logs and

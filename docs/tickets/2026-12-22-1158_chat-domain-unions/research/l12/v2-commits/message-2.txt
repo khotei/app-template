@@ -1,0 +1,31 @@
+:recycle: refactor(chat-domain-unions): L12.2 Move usage into the chat's layout
+
+The page's client goes to infra/adapters/, the repositories to
+infra/data/, the two settings to infra/settings/, the refresh to
+use-cases/ and the five other services to services/ with no `.service`
+suffix; each test and e2e file mirrors its source. Eleven service keys
+spell their new folder. No body, signature, class or assertion changes:
+the shorter keys let the formatter join lines in three services, which
+git shows as renames at `-M40%`.
+
+application/CLAUDE.md and the docs name the new places with the move.
+Usage's adapters/ was the last at a module's root, so the lines that
+place a module's queues/ and adapters/ there take `infra/` too.
+
+Decision: LlmPriceRefresher goes to use-cases/, as it orders reads, a
+diff and two writes in the transaction it opens
+(command-runs-in-its-use-case). Its class keeps its name here, so this
+commit is a move alone; the next but one renames it.
+
+Decision: the settings go to infra/settings/, as the chat's. At that
+path data/models.md, data/repositories.md and data/tables.md no longer
+load on them; a setting holds no stored record.
+
+Seen: <make check of this commit>.
+
+Reading order: index.ts, infra/, services/, use-cases/, their tests,
+application/CLAUDE.md, then docs/knowledge.
+
+Refs: docs/tickets/2026-12-22-1158_chat-domain-unions/
+
+Co-Authored-By: Claude Code <noreply@anthropic.com>

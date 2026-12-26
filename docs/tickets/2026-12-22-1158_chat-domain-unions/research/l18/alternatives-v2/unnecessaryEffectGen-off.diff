@@ -1,0 +1,31 @@
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index 3bc564d8..d3a10316 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -1177,9 +1177,9 @@ The lab's folder is `docs/tickets/2026-12-19-1057_bun-lint/`.
+   which under `verbatimModuleSyntax` no longer loads the module at run time; a module imported
+   for its side effect and named only in a type would lose it. Claimed, not run; the tree has 0
+   findings — `bunfig.toml`.
+-- Effect diagnostics left off, with their findings in the tree at the lab's L6 (`@effect/tsgo`
+-  0.77.1): `unnecessaryEffectGen` 6 (all in tests), `lazyEffect` 6 (all outside tests). Each is
+-  a choice of form to make before it is turned on — `tsconfig.base.json`.
++- An Effect diagnostic left off, with its findings in the tree at the lab's L6 (`@effect/tsgo`
++  0.77.1): `lazyEffect` 6 (all outside tests), a choice of form to make before it is turned on —
++  `tsconfig.base.json`.
+ - `// @effect-diagnostics-next-line <name>:off` silences an Effect diagnostic for one line
+   (probes on `strictBooleanExpressions`, the lab's L6.9), and no gate or rule holds such a
+   comment; the tree has none (`git grep effect-diagnostics`) — `tsconfig.base.json`.
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index 75086d5e..8dd0b9bd 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -620,6 +620,9 @@ version.
+   `Effect.filter`, `Effect.validate` and `Stream.mapEffect`, which run in turn unsaid too. It also
+   passes options handed over as a variable, `concurrency: undefined`, `Effect.all` passed by its
+   name and a `forEach` destructured from `Effect`.
++- **`unnecessaryEffectGen` stays a `suggestion`, its default:** it would refuse a generator that
++  reads a service and hands it on whole, the form
++  [effect-generator-form](../../.claude/rules/effect/functions.md#effect-generator-form) asks.
+ - **`exactOptionalPropertyTypes` is on,** as in Effect's own repository
+   (`repos/effect/tsconfig.base.json`): `key?: T` means the key is absent, so an `undefined` handed
+   to it fails `make typecheck` (TS2375, TS2379). A library's option that takes none is fixed at

@@ -69,12 +69,12 @@ const encodeWhereValue = Struct.lambda<EncodeWhereValue>((value) =>
   ),
 )
 
-/** A service's `where`, model values alone, which its repository takes as Drizzle's filter object. */
+/** A repository's `where`, model values alone, as the filter object Drizzle takes. */
 export class Where {
   /**
-   * `where` as the filter object a repository takes: an `Option` of none is a column that is
-   * null, a `DateTime` its `Date`, a list any of its values, a `WhereRange` the values between its
-   * bounds, any other value itself.
+   * `where` as the filter object Drizzle takes: an `Option` of none is a column that is
+   * null, a `DateTime` its `Date`, alone or as a bound, a list any of its values, a `WhereRange`
+   * the values between its bounds, any other value itself.
    */
   static readonly encode = <TWhere extends object>(where: TWhere) =>
     Struct.map(where, encodeWhereValue)

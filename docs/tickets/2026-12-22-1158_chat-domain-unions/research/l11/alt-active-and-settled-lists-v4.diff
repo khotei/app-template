@@ -1,0 +1,28 @@
+diff --git a/application/core/chat/domain/run/run.model.ts b/application/core/chat/domain/run/run.model.ts
+index 2ab74f26..4431e618 100644
+--- a/application/core/chat/domain/run/run.model.ts
++++ b/application/core/chat/domain/run/run.model.ts
+@@ -116,9 +116,11 @@ export class FailedRun extends Model.Class<FailedRun>('FailedRun')({
+   status: Schema.tag('failed'),
+ }) {}
+ 
+-export const Run = Model.Union([QueuedRun, StartedRun, CompletedRun, FailedRun]).pipe(
+-  SchemaUnion.toTagged('status'),
+-)
++/** Every status is in one of the two: a Run still in flight, or one that has ended. */
++const activeRuns = [QueuedRun, StartedRun] as const
++const settledRuns = [CompletedRun, FailedRun] as const
++
++export const Run = Model.Union([...activeRuns, ...settledRuns]).pipe(SchemaUnion.toTagged('status'))
+ export type Run = typeof Run.Type
+ 
+ /**
+@@ -130,7 +132,7 @@ export class QueuedRunDraft extends Schema.Class<QueuedRunDraft>('QueuedRunDraft
+ ) {}
+ 
+ /** A Run still in flight: `queued` until a worker starts it, `started` while it works. */
+-export const ActiveRun = Model.Union([QueuedRun, StartedRun]).pipe(SchemaUnion.toTagged('status'))
++export const ActiveRun = Model.Union(activeRuns).pipe(SchemaUnion.toTagged('status'))
+ export type ActiveRun = typeof ActiveRun.Type
+ 
+ /** The statuses of a Run still in flight. */

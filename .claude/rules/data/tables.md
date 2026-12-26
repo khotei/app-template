@@ -1,9 +1,11 @@
 ---
 paths:
   - "kernel/data/**"
-  - "application/*/*/data/**"
+  - "application/*/*/infra/data/**"
   - "application/*/*/domain/**"
   - "application/*/*/services/**"
+  - "application/*/*/use-cases/**"
+  - "application/*/*/controllers/**"
   - "packages/db/**"
   - "packages/schema/**"
 ---

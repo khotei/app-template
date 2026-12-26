@@ -1,0 +1,16 @@
+Each commit's tests over the source before it: the commit's test files on the tree of the commit before.
+
+commit 3 (unit)
+   0 red of 50 cases, 1 files red of 10
+   file: runtime/__tests__/common/app-process.test.ts: Cannot find package '#runtime' imported from runtime/__tests__/common/app-process.test.ts?vitest=1798175782419
+commit 6 (unit)
+   0 red of 55 cases, 0 files red of 10
+commit 13 (unit)
+   2 red of 54 cases, 1 files red of 10
+   red: LlmCall.ensureFinished an answer the language model finished passes, handing nothing back
+   red: LlmCall.ensureFinished an unfinished answer is refused with an LlmError naming its finish reason
+commit 9 (Postgres)
+   0 red of 127 cases, 0 files red of 14
+commit 11 (Postgres)
+   0 red of 128 cases, 0 files red of 14
+commit 7's e2e.test-setup.ts and commit 10's renames run no case differently; commits 1, 2, 4, 5, 8 and 12 change no test

@@ -1,0 +1,313 @@
+diff --git a/.claude/rules/data/models.md b/.claude/rules/data/models.md
+index 5bfab5f4..ea0f2ac8 100644
+--- a/.claude/rules/data/models.md
++++ b/.claude/rules/data/models.md
+@@ -1,7 +1,6 @@
+ ---
+ paths:
+   - "kernel/data/**"
+-  - "application/*/*/data/**"
+   - "application/*/*/infra/data/**"
+   - "application/*/*/domain/**"
+   - "application/*/*/services/**"
+diff --git a/.claude/rules/data/repositories.md b/.claude/rules/data/repositories.md
+index 192b35ec..c8d32a57 100644
+--- a/.claude/rules/data/repositories.md
++++ b/.claude/rules/data/repositories.md
+@@ -1,7 +1,6 @@
+ ---
+ paths:
+   - "kernel/data/**"
+-  - "application/*/*/data/**"
+   - "application/*/*/infra/data/**"
+   - "application/*/*/services/**"
+   - "application/*/*/use-cases/**"
+diff --git a/.claude/rules/data/tables.md b/.claude/rules/data/tables.md
+index 9d91b28b..3a2943a4 100644
+--- a/.claude/rules/data/tables.md
++++ b/.claude/rules/data/tables.md
+@@ -1,7 +1,6 @@
+ ---
+ paths:
+   - "kernel/data/**"
+-  - "application/*/*/data/**"
+   - "application/*/*/infra/data/**"
+   - "application/*/*/domain/**"
+   - "application/*/*/services/**"
+diff --git a/.claude/rules/tests/backend.md b/.claude/rules/tests/backend.md
+index af398ae9..eb0184fb 100644
+--- a/.claude/rules/tests/backend.md
++++ b/.claude/rules/tests/backend.md
+@@ -12,7 +12,6 @@ paths:
+   - "apps/e2e/**"
+   - "packages/testing/**"
+   - "kernel/data/**"
+-  - "application/*/*/data/**"
+   - "application/*/*/infra/data/**"
+   - "packages/db/**"
+   - "packages/aws/**"
+diff --git a/application/CLAUDE.md b/application/CLAUDE.md
+index 9e496436..4eda25f3 100644
+--- a/application/CLAUDE.md
++++ b/application/CLAUDE.md
+@@ -4,8 +4,7 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
+ 
+ ## Modules
+ 
+-- A module `application/<type>/<module>/` in chat's layout, which a new module takes, holds, each
+-  folder only where it has files,
++- A module `application/<type>/<module>/` holds, each folder only where it has files,
+   `domain/` (its `index.ts` the model entry; a folder per model, `<model>/`: `.model` with its
+   errors, `.util` with its id and value schemas, which imports `effect`,
+   `@app-template/packages/schema` and other `.util` files, never a model; its rule
+@@ -14,18 +13,13 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
+   the folder naming the kind), `infra/` (`data/` the repositories of the tables it writes,
+   `queues/` with `<module>.events.ts`, `<module>.queues.ts` and the entry `/queues`,
+   `adapters/`, `settings/`) and its entry `index.ts`.
+-- `user` holds `domain/`, `data/` (the repository), `services/facade/` (its reader, a `.service`)
+-  and `use-cases/`; a file added to it follows that layout, and a queue of any module sits in its
+-  `infra/queues/`.
+-  `__tests__/` mirrors a module, its support entry `/testing`. Only an entry is an `index.ts`,
++- `__tests__/` mirrors a module, its support entry `/testing`. Only an entry is an `index.ts`,
+   and every module's root one imports no workspace and no `@effect/*` package.
+-- Inside chat's layout, `domain/` imports none of its other folders; `infra/` imports its
++- Inside a module, `domain/` imports none of its other folders; `infra/` imports its
+   `domain/`; `services/` import `domain/`, `infra/data/` and `infra/settings/`, and
+   `infra/queues/` or `infra/adapters/` only in a role service a process provides one for;
+   `use-cases/` import those and `services/`; `controllers/` import those and `use-cases/`.
+-- Inside user's layout, `domain/` imports none of its other folders; `data/` imports its
+-  `domain/`, never `services/`; `services/` and `use-cases/` import `domain/` and `data/`.
+-- Only a module's `data/` or `infra/data/` imports `drizzle-orm`; of the workspaces it imports only
++- Only a module's `infra/data/` imports `drizzle-orm`; of the workspaces it imports only
+   `@app-template/kernel/data` and `@app-template/packages/{db,schema}`, and no `@effect/*`
+   package. `services/`, `use-cases/` and `controllers/` import no `@effect/*` package,
+   of `@app-template/kernel/llm` only `/llm/model`, neither `@app-template/kernel/config` nor
+diff --git a/application/generic/user/__e2e__/data/user.repository.e2e.ts b/application/generic/user/__e2e__/infra/data/user.repository.e2e.ts
+similarity index 98%
+rename from application/generic/user/__e2e__/data/user.repository.e2e.ts
+rename to application/generic/user/__e2e__/infra/data/user.repository.e2e.ts
+index a3fa6256..29f421c9 100644
+--- a/application/generic/user/__e2e__/data/user.repository.e2e.ts
++++ b/application/generic/user/__e2e__/infra/data/user.repository.e2e.ts
+@@ -8,7 +8,6 @@ import { SchemaRowCodec } from '@app-template/packages/schema'
+ import { assertSchemaEquals } from '@app-template/packages/testing'
+ 
+ import { ada, adaCredential } from '#testing/user/user.test-fixture'
+-import { UserRepository } from '#user/data/user.repository'
+ import {
+   User,
+   type UserCredential,
+@@ -16,6 +15,7 @@ import {
+   UserSecretHash,
+ } from '#user/domain/user/user.model'
+ import { UserId } from '#user/domain/user/user.util'
++import { UserRepository } from '#user/infra/data/user.repository'
+ 
+ const RepositoryTest = UserRepository.layer.pipe(Layer.provideMerge(DatabaseClientTest))
+ 
+diff --git a/application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts b/application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts
+index faa6029c..e70a6671 100644
+--- a/application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts
++++ b/application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts
+@@ -6,7 +6,7 @@ import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
+ import { DbTransaction } from '@app-template/packages/db'
+ 
+ import { ada, adaCredential } from '#testing/user/user.test-fixture'
+-import { UserRepository } from '#user/data/user.repository'
++import { UserRepository } from '#user/infra/data/user.repository'
+ import { RegisterUserUseCase } from '#user/use-cases/register-user.use-case'
+ 
+ const RegisterUserTest = RegisterUserUseCase.layerNoDeps.pipe(
+diff --git a/application/generic/user/__tests__/services/facade/user-reader.service.test.ts b/application/generic/user/__tests__/services/user-reader.test.ts
+similarity index 87%
+rename from application/generic/user/__tests__/services/facade/user-reader.service.test.ts
+rename to application/generic/user/__tests__/services/user-reader.test.ts
+index c9c2a439..8aacffe5 100644
+--- a/application/generic/user/__tests__/services/facade/user-reader.service.test.ts
++++ b/application/generic/user/__tests__/services/user-reader.test.ts
+@@ -2,8 +2,8 @@ import { assert, describe, it } from '@effect/vitest'
+ import { Array as Arr, Effect, Layer, Ref } from 'effect'
+ 
+ import { ada, adaCredential } from '#testing/user/user.test-fixture'
+-import { UserRepository, type UserWhere } from '#user/data/user.repository'
+-import { UserReader } from '#user/services/facade/user-reader.service'
++import { UserRepository, type UserWhere } from '#user/infra/data/user.repository'
++import { UserReader } from '#user/services/user-reader'
+ 
+ describe('UserReader', () => {
+   describe('read', () => {
+diff --git a/application/generic/user/__tests__/use-cases/register-user.use-case.test.ts b/application/generic/user/__tests__/use-cases/register-user.use-case.test.ts
+index 98183aa2..4140db55 100644
+--- a/application/generic/user/__tests__/use-cases/register-user.use-case.test.ts
++++ b/application/generic/user/__tests__/use-cases/register-user.use-case.test.ts
+@@ -5,12 +5,12 @@ import { DbTransaction } from '@app-template/packages/db'
+ import { epoch, isUuidV7 } from '@app-template/packages/testing'
+ 
+ import { adaCredential } from '#testing/user/user.test-fixture'
++import { User } from '#user/domain/user/user.model'
+ import {
+   type UserCredentialInsert,
+   type UserInsert,
+   UserRepository,
+-} from '#user/data/user.repository'
+-import { User } from '#user/domain/user/user.model'
++} from '#user/infra/data/user.repository'
+ import { RegisterUserUseCase } from '#user/use-cases/register-user.use-case'
+ 
+ /** A recorder standing in for `UserRepository`: it keeps each write in its order. */
+diff --git a/application/generic/user/index.ts b/application/generic/user/index.ts
+index cecea419..e9b3621c 100644
+--- a/application/generic/user/index.ts
++++ b/application/generic/user/index.ts
+@@ -1,2 +1,2 @@
+-export { UserReader } from '#user/services/facade/user-reader.service'
++export { UserReader } from '#user/services/user-reader'
+ export { RegisterUserUseCase } from '#user/use-cases/register-user.use-case'
+diff --git a/application/generic/user/data/user.repository.ts b/application/generic/user/infra/data/user.repository.ts
+similarity index 97%
+rename from application/generic/user/data/user.repository.ts
+rename to application/generic/user/infra/data/user.repository.ts
+index 9820eb18..153a635c 100644
+--- a/application/generic/user/data/user.repository.ts
++++ b/application/generic/user/infra/data/user.repository.ts
+@@ -36,7 +36,7 @@ export class UserRepository extends Context.Service<
+     /** The user that holds the credential `where` names. */
+     readonly getOne: (where: UserWhere) => Effect.Effect<User, UserNotFoundError>
+   }
+->()('@app-template/application/generic/user/data/UserRepository', {
++>()('@app-template/application/generic/user/infra/data/UserRepository', {
+   make: Effect.gen(function* () {
+     const db = yield* DatabaseClient
+ 
+diff --git a/application/generic/user/services/facade/user-reader.service.ts b/application/generic/user/services/user-reader.ts
+similarity index 85%
+rename from application/generic/user/services/facade/user-reader.service.ts
+rename to application/generic/user/services/user-reader.ts
+index 00f10565..f2b80bc0 100644
+--- a/application/generic/user/services/facade/user-reader.service.ts
++++ b/application/generic/user/services/user-reader.ts
+@@ -1,7 +1,7 @@
+ import { Context, Effect, Layer } from 'effect'
+ 
+-import { UserRepository } from '#user/data/user.repository'
+ import type { User, UserCredential, UserNotFoundError } from '#user/domain/user/user.model'
++import { UserRepository } from '#user/infra/data/user.repository'
+ 
+ /** Reads a user for another module, which no write of users reaches through it. */
+ export class UserReader extends Context.Service<
+@@ -10,7 +10,7 @@ export class UserReader extends Context.Service<
+     /** The user that holds `credential`. */
+     readonly read: (credential: UserCredential) => Effect.Effect<User, UserNotFoundError>
+   }
+->()('@app-template/application/generic/user/services/facade/UserReader', {
++>()('@app-template/application/generic/user/services/UserReader', {
+   make: Effect.gen(function* () {
+     const users = yield* UserRepository
+ 
+diff --git a/application/generic/user/use-cases/register-user.use-case.ts b/application/generic/user/use-cases/register-user.use-case.ts
+index 472e3222..a6848360 100644
+--- a/application/generic/user/use-cases/register-user.use-case.ts
++++ b/application/generic/user/use-cases/register-user.use-case.ts
+@@ -3,8 +3,8 @@ import { Context, Effect, Layer } from 'effect'
+ import { DbTransaction } from '@app-template/packages/db'
+ import { SchemaModel } from '@app-template/packages/schema'
+ 
+-import { UserRepository } from '#user/data/user.repository'
+ import { User, type UserCredential } from '#user/domain/user/user.model'
++import { UserRepository } from '#user/infra/data/user.repository'
+ 
+ /** A browser that no stored credential recognises becomes a new user. */
+ export class RegisterUserUseCase extends Context.Service<
+diff --git a/docs/knowledge/architecture.md b/docs/knowledge/architecture.md
+index bd67b976..d3120ad9 100644
+--- a/docs/knowledge/architecture.md
++++ b/docs/knowledge/architecture.md
+@@ -19,7 +19,7 @@ Every dependency points inward, from the boundary to the behaviour to the data:
+ - **The data**, `kernel/data`, the one source of truth over the database and the bucket:
+   `DatabaseClient` over every table and relation, the migrations, and the bucket's repository in
+   the data layer's own types; a table's repository lives in the module that writes it,
+-  in its `data/` (`infra/data/` in chat's layout). It takes its clients from the context.
++  in its `infra/data/`. It takes its clients from the context.
+ - **The behaviour**, `application/`: the modules, each in the folder of its subdomain type,
+   `core/`, `supporting/` or `generic/` ([Subdomain types](#subdomain-types)), and, above them, a use
+   case per flow over modules, `application/use-cases/<verb>-<object>.use-case.ts`, none yet
+@@ -28,8 +28,7 @@ Every dependency points inward, from the boundary to the behaviour to the data:
+   class per command; its `controllers/` a class per actor, for the reads and the plain acts; its
+   `services/` the classes with I/O its use cases share, each named for its role; its `infra/` the
+   repositories (`data/`), its events and a queue's class per event (`queues/`), the services over a
+-  client (`adapters/`, the chat's assistant) and its settings (`settings/`). `user`
+-  keeps an older cut: `services/facade/`, `data/` and `use-cases/`
++  client (`adapters/`, the chat's assistant) and its settings (`settings/`)
+   ([dependencies-point-one-way](../../.claude/rules/principles/imports.md#dependencies-point-one-way));
+   at its root, the module's public surface:
+   `index.ts`, its entry, re-exporting the services another part calls, and `domain/index.ts`,
+@@ -235,7 +234,7 @@ concurrent flow is accepted ([database.md › Guards](database.md#guards)).
+ | Entity | a stored `Model.Class` | `domain/<model>/<model>.model.ts` |
+ | Aggregate | the models of the table above, each command's writes in its use case | `domain/` and `use-cases/` |
+ | Domain service, here a combining group | a rule group that applies policies and calls factories, pure, named in business words for what it lets be made: over one record with the records read under it, or over several records or values (`ChatContextCutter`, `LlmUsagePricing`) | `domain/<first-model>/` |
+-| Repository | `<Name>Repository`, one kind of record, which takes and answers models | `infra/data/`, in `user` `data/` |
++| Repository | `<Name>Repository`, one kind of record, which takes and answers models | `infra/data/` |
+ | Factory | a static of `<Model>Factory`, pure: a new record (`RunFactory.createFirstRun`) or a move (`RunFactory.moveToStarted`) | `domain/` |
+ | Application service | a use case for a command, a `Controller` for an actor's reads and plain acts, a service of a role | `use-cases/`, `controllers/`, `services/` |
+ | Domain event | `<Object><PastVerb>`, ids only, sent after the commit | `infra/queues/<module>.events.ts` |
+@@ -328,7 +327,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
+ | service over a client, the module's one assistant, a method per output it asks a language model for (a reply, a summary, a title), holding a language model per output with its request settings and its prompts in a class of statics, with its `static layer` and no port in front | `application/core/chat/infra/adapters/chat-assistant.llm.ts` | `ChatAssistant` with `ChatAssistantPrompt`, its reply returning the domain's message text and Run usage; each method piping the kernel's `LlmCall.ask` and failing with its `LlmError` ([ai.md](ai.md)) |
+ | service over a client of an outside page, with the page's parse as a pure static beside it, its `static layer` leaving the `HttpClient` to the host | `application/supporting/usage/infra/adapters/llm-price-page.client.ts` | `LlmPricePageClient.read()`, the prices Anthropic's pricing page lists, `LlmPricePage.decode(markdown)`, a `Result` failed on a cell or a model it cannot read, of which the client dies |
+ | tables, relations: a table with the values its checks declare and its `<Name>Columns` ([database.md](database.md)) ([invariant-held-by-the-database](../../.claude/rules/data/tables.md#invariant-held-by-the-database)) | `kernel/data/chat/chat.table.ts`; `kernel/data/relations.ts` | `chats`, `relations` |
+-| repository, in the module that writes the table; the bucket's, with its entity, in the kernel | `application/generic/user/data/user.repository.ts`; `application/supporting/usage/infra/data/llm-usage.repository.ts`; `application/core/chat/infra/data/chat.repository.ts`; `kernel/data/file/file.repository.ts` | `UserRepository` over `DatabaseClient`; `ChatRepository`; `FileRepository` over `S3Bucket` |
++| repository, in the module that writes the table; the bucket's, with its entity, in the kernel | `application/generic/user/infra/data/user.repository.ts`; `application/supporting/usage/infra/data/llm-usage.repository.ts`; `application/core/chat/infra/data/chat.repository.ts`; `kernel/data/file/file.repository.ts` | `UserRepository` over `DatabaseClient`; `ChatRepository`; `FileRepository` over `S3Bucket` |
+ | database client and migrations | `kernel/data/database.client.ts`, `kernel/data/data-migrations.ts` | `DatabaseClient`, over the `PgClient` in the context ([database.md](database.md)), with the client's layer for each host: `layerClientFromUrl(url)`, a process's pool for its life, and `layerClientFromAurora(aurora)`, a Lambda's `PgClient` and `SqlClient` over Alchemy's `RDS.Connect` to the cluster the effect declares, on the database its static `databaseName` names, checking the certificate as its static `ssl` decides, a pool per invocation |
+ | database tools any app could use | `packages/db/` | `DbTransaction`, with its doubles `DbTransaction.layerTest` and `layerTestAround(…)`, `DbClient` (the client's factory), `DbColumn` (the shared columns), `DbFilter`, `DbQuery` (a query's failure as its `SqlError`) |
+ | a repository's where as Drizzle's filter; the orders a read sorts by | `kernel/data/data-where.ts`, `data-entity-order.ts` | `Where`, `EntityOrder` |
+@@ -388,7 +387,7 @@ are the env file's resource (`File`, `provider`), the ports (`buildPorts`) and t
+ stack writes (`write`), a whole value of `AppEnv.written`, which an app reads through
+ `AppEnv.config`.
+ 
+-Which folder of `services/` or `domain/` a file sits in:
++Which folder of `domain/` a file sits in:
+ [files-sit-with-what-changes-with-them](../../.claude/rules/principles/modules.md#files-sit-with-what-changes-with-them).
+ 
+ Every topic folder of `kernel/data` (`chat/`, `file/`) has an `index.ts` barrel; a module's layers
+diff --git a/docs/knowledge/database.md b/docs/knowledge/database.md
+index 134fd9d0..fb92cbe7 100644
+--- a/docs/knowledge/database.md
++++ b/docs/knowledge/database.md
+@@ -18,7 +18,7 @@ The data layer, `kernel/data/<topic>/`, declares each table in `<name>.table.ts`
+ columns' schema `<Name>Columns` (`createSelectSchema(<table>)`) where a repository or a test reads
+ it. No table has an entity: the repositories speak their modules' models, chat's keeping the shape
+ of a read's row in their own file; the bucket's entity is `kernel/data/file/file.entity.ts`. What
+-each may import: [kernel/CLAUDE.md](../../kernel/CLAUDE.md), and for a module's `data/`,
++each may import: [kernel/CLAUDE.md](../../kernel/CLAUDE.md), and for a module's `infra/data/`,
+ [application/CLAUDE.md](../../application/CLAUDE.md).
+ The tables form a DAG, so a read's row nests a neighbour's `<Name>Columns`
+ from the table file without a cycle: a chat's and a message's nest `RunColumns`. A Run nests
+@@ -162,7 +162,7 @@ never a condition built on the `chats` constant.
+ 
+ A repository is a `Layer` over `DatabaseClient` in its record's `.repository.ts` (its verbs:
+ [verb-marks-the-kind-of-work](../../.claude/rules/principles/names.md#verb-marks-the-kind-of-work)),
+-in the `data/` of the module that writes its table (user's `UserRepository`), or in
++in the `infra/data/` of the module that writes its table (user's `UserRepository`), or in
+ `kernel/data/file/`, `FileRepository` over the bucket's objects ([aws.md › Files](aws.md#files)).
+ The bucket's speaks entities: it takes a `FileEntityInsert` and a `FileEntityWhere` and returns
+ `FileEntity`. The others speak their models, as [above](#entities-and-models), and a module's
+diff --git a/docs/knowledge/glossary.md b/docs/knowledge/glossary.md
+index 35d27a1e..b2396dad 100644
+--- a/docs/knowledge/glossary.md
++++ b/docs/knowledge/glossary.md
+@@ -325,15 +325,7 @@ entry, `@app-template/application/<module>/domain` (`<module>/domain/index.ts`),
+ from `domain/`, the ids, models, errors and the group a wire shape reads, and so loads no service,
+ table or kernel file. Each entry is the `index.ts` of the folder its specifier names, `/queues` and
+ `/testing` too.
+-_Avoid_: Public API, contract (the API contract keeps the word), gateway, SDK, facade (the
+-folder its services sit in)
+-
+-**Facade**:
+-A module's `services/facade/` folder, its open contract: the services and settings its entry
+-exports, each with the units that share its intent
+-([files-sit-with-what-changes-with-them](../../.claude/rules/principles/modules.md#files-sit-with-what-changes-with-them)).
+-A folder only, never a role or a class's suffix: a service in it keeps its role's name.
+-_Avoid_: Public folder, api folder
++_Avoid_: Public API, contract (the API contract keeps the word), gateway, SDK, facade
+ 
+ **Service role**: The last word of a module's service's name, `[<Actor>]<Model>[<Aspect>]<Role>`,
+ one of a closed list (`Controller`, `Repository`, `Refresher`, `Limiter`, `Meter`, `Authenticator`,

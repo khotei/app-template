@@ -1,0 +1,107 @@
+diff --git a/.claude/rules/principles/business-rules.md b/.claude/rules/principles/business-rules.md
+index 9d40b4ca..9ac8cd09 100644
+--- a/.claude/rules/principles/business-rules.md
++++ b/.claude/rules/principles/business-rules.md
+@@ -19,11 +19,12 @@ paths:
+   included), typed over the fields it reads (a pick of them, or the union, or its variant, it acts
+   on), never the model's class where one of those serves, and built from small pieces of one
+   condition or one step each. A choice between outcomes hands back, with each outcome its caller
+-  stores, the next value to write. A rule sits in a group named for its kind or its act, which the
+-  model never imports, however few its callers: a piece other code calls is exported from the
+-  group, a piece only the group calls is an unexported function beside it. The unit that writes
+-  reads what the rule needs, calls it and writes; the repository and the model hold no rule, and no
+-  rule group reads or writes.
++  stores, the next value to write. A rule sits in a group, however few its callers, named for its
++  kind or by a business noun that says what it does (`OrderAdmission`), never by its use case's verb
++  (`OrderPlace`; the noun `OrderReturn` stays) nor with `Aggregate` or `Service`, and the model
++  never imports it: a piece other code calls is exported from the group, a piece only the group
++  calls is an unexported function beside it. The unit that writes reads what the rule needs, calls
++  it and writes; the repository and the model hold no rule, and no rule group reads or writes.
+ - **Applicability:** the domain's decisions. Storage's own constraints (a column type, a check, a
+   unique index), formatting and wiring are no business rules. A stored lifecycle field is a
+   status, never a state. Where a group's file sits is outside this rule.
+@@ -67,8 +68,8 @@ paths:
+     that names them and narrows to them, so the factory takes no other (`ensureReorderable(order)`
+     → `isReorderable(order)`, true of a shipped order, then a factory over a shipped order); the
+     act refuses any other record, an absent one included.
+-  - An act no policy refuses, whose making decides a rule (a status set or moved), is the factory's
+-    static, called by the use case.
++  - An act no policy refuses, whose making sets or moves a status, is the factory's static, called
++    by the use case.
+ - **Purpose:** a caller has one call to make and cannot forget the check beside it, each check and
+   each making is tested alone, and where the factory takes only the variant the policy names, a
+   check left out fails to compile.
+diff --git a/.claude/rules/principles/names.md b/.claude/rules/principles/names.md
+index bc4643c4..be7f8345 100644
+--- a/.claude/rules/principles/names.md
++++ b/.claude/rules/principles/names.md
+@@ -80,8 +80,10 @@ paths:
+     - `list` reads every record under the one user or parent it is given, or a browsed page
+       (`listLines({ orderId })`);
+     - `count` and `sum` read totals (`sum<By>` for a grouping).
+-  - **Writes:** `create` stores a new record, but in a factory or a rule group that calls one,
+-    where `create<What>` makes it and stores nothing; `update` never creates, `delete` removes. A
++  - **Writes:** `create` stores a new record, but in a group of the domain's pure rules, a factory
++    (it makes a model's values) among them, where `create<What>` makes it and stores nothing,
++    `<What>` the model or the variant made, or the occasion where two functions make one variant
++    (`createFirstInvoice`, `createCorrectedInvoice`); `update` never creates, `delete` removes. A
+     one-field write is named for its intent (`rename`).
+   - **Data access:** the database's own verbs (`select`, `insert`, `update`, `delete`); `select`
+     reads by any filter (`select({ customerId, status: ['paid'] })`).
+diff --git a/application/CLAUDE.md b/application/CLAUDE.md
+index 85bf3363..b46d2846 100644
+--- a/application/CLAUDE.md
++++ b/application/CLAUDE.md
+@@ -57,9 +57,7 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
+ - Rule groups by kind: `<Model>Policy` (`ensure…`, `is…`, `build…` of what they compare);
+   `<Model>Factory`, pure (`create<What>`, `moveTo<Status>`); `<Model><Value>` for one value
+   (`build`); in usage also `<Model>State`, and `<Model>Changes` for what a listing changes of the
+-  stored records (`diff`). A group that applies policies and calls factories is named in business
+-  words for what it lets be made and answers a model or the refusal; one over several records or
+-  values may be `<Model>Cutter`.
++  stored records (`diff`). A group that cuts a list of records is `<Model>Cutter`.
+ - A wire error's status sits on its class (`httpApiStatus`, the third argument of
+   `Schema.TaggedError`); a class without it, or with it misspelt, serves `500` and passes tsc.
+ - Aggregates: chat's `Chat` with `Message` and `Run`, each command's writes in its use case and a
+diff --git a/docs/knowledge/architecture.md b/docs/knowledge/architecture.md
+index b3556f66..699eb8ad 100644
+--- a/docs/knowledge/architecture.md
++++ b/docs/knowledge/architecture.md
+@@ -233,7 +233,7 @@ concurrent flow is accepted ([database.md › Guards](database.md#guards)).
+ | Value object | a brand, a struct, literals, an unstored `Schema.Class` | `domain/<model>/<model>.model.ts`, an id in `<model>.util.ts` |
+ | Entity | a stored `Model.Class` | `domain/<model>/<model>.model.ts` |
+ | Aggregate | the models of the table above, each command's writes in its use case | `domain/` and `use-cases/` |
+-| Domain service, here a combining group | a rule group that applies policies and calls factories, pure, named in business words for what it lets be made: over one record with the records read under it, or over several records or values (`ChatContextCutter`, `LlmUsagePricing`) | `domain/<first-model>/` |
++| Domain service | a rule group, pure: a combining group, which applies policies and calls factories, named in business words for what it lets be made (`MessageAdmission`, `RunPickup`); or a group over several records or values that calls no factory, for the value made of them (`ChatContextCutter`, `LlmUsagePricing`) | `domain/<first-model>/` |
+ | Repository | `<Name>Repository`, one kind of record, which takes and answers models | `infra/data/` |
+ | Factory | a static of `<Model>Factory`, pure: a new record (`RunFactory.createFirstRun`) or a move (`RunFactory.moveToStarted`) | `domain/` |
+ | Application service | a use case for a command, a `Controller` for an actor's reads and plain acts, a service of a role | `use-cases/`, `controllers/`, `services/` |
+@@ -318,7 +318,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
+ | model with its errors, the codec of its own row | `application/core/chat/domain/chat/chat.model.ts`, `message/message.model.ts` | `Chat`, `Message` (`Model.Class`, [effect-model-variants](../../.claude/rules/data/models.md#effect-model-variants)) |
+ | a model's rules, a class of statics per kind ([business-rule-is-pure](../../.claude/rules/principles/business-rules.md#business-rule-is-pure)) | `application/core/chat/domain/run/run-policy.ts`, `domain/run/run-factory.ts`, `domain/message/message-factory.ts` | `RunPolicy`, `RunFactory`, `MessageFactory` |
+ | util: a model's branded id with its value schemas, or a pure step its callers share that holds no rule, beside them; what it imports: [name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role) | `application/core/chat/domain/chat/chat.util.ts`, `message/message.util.ts` | `ChatId`, `MessageId`, `MessageText.isBlank` |
+-| a combining group | `application/core/chat/domain/chat-context/chat-context-cutter.ts` | `ChatContextCutter`, a chat's messages, its context and a usage made into the cut they call for, statics with no layer |
++| a rule group over several records or values | `application/core/chat/domain/chat-context/chat-context-cutter.ts` | `ChatContextCutter`, a chat's messages, its context and a usage made into the cut they call for, statics with no layer |
+ | a service another module, an app or a script calls, named for its role ([name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role)) | `application/core/chat/use-cases/reply-to-message.use-case.ts`, `controllers/user-chat-controller.ts` | `ReplyToMessageUseCase`, the workers' reply; `UserChatController`, a user's chats, their messages and Runs as their owner sees them |
+ | a module's events | `application/core/chat/infra/queues/chat.events.ts` | the events, each a `Schema.TaggedClass` of ids (`UserMessageCreated`, `MessageRetried`, `ChatInitialized`) |
+ | a module's queues, one per event | `application/core/chat/infra/queues/chat.queues.ts` | each a class on `MessageQueue.Class` over its event (`UserMessageCreatedQueue` on `user-message-created`, `MessageRetriedQueue` on `message-retried`, each 15 minutes' visibility; `ChatInitializedQueue` on `chat-initialized`, 2 minutes; 3 deliveries each), each the service of its send, which a service yields in its `make` and the api's root provides |
+diff --git a/docs/knowledge/glossary.md b/docs/knowledge/glossary.md
+index ff421590..55a205c2 100644
+--- a/docs/knowledge/glossary.md
++++ b/docs/knowledge/glossary.md
+@@ -483,10 +483,11 @@ as the assistant is a service of its own (`ChatAssistant`); the SQS layer of `pa
+ for a module's queues' classes (`infra/queues/`).
+ _Avoid_: Implementation, provider, store, DAO (a repository)
+ 
+-**Combining group**: A rule group whose statics apply policies and call factories, named in
+-business words for what it lets be made: over one record, given with the records read under it, it
+-answers the model a factory made or the refusal of a policy; over several records or values, the
+-value made of them (`ChatContextCutter`). It reads and writes nothing and has no layer
++**Combining group**: A rule group whose statics apply policies and call factories, named in business
++words for what it lets be made: over one record, given with the records read under it, or over
++several records or values, it answers the model a factory made or the refusal of a policy. A group
++over several records or values that calls no factory answers the value made of them
++(`ChatContextCutter`). Either reads and writes nothing and has no layer
+ ([act-that-refuses-is-one-static](../../.claude/rules/principles/business-rules.md#act-that-refuses-is-one-static)).
+ What reads and writes is a use case, or a service named for its role (see Service role). _Avoid_:
+ Manager, helper, application service, business logic, service layer

@@ -1,0 +1,85 @@
+HandledQueue.consume on a stand-in for Alchemy's QueueEventSource, and S3Bucket's head, download and put on a stubbed S3Service (ran over 1b3e00b3bf with L7's diff, which changes neither file):
+one probe case of mine, run over the BASE and over the whole diff. What it recorded over the whole diff:
+[
+ "built",
+ [
+  "declare",
+  "pq"
+ ],
+ [
+  "source",
+  "declared",
+  {
+   "batchSize": 1
+  }
+ ],
+ [
+  "handled",
+  "a",
+  "dep"
+ ],
+ {
+  "batchItemFailures": []
+ },
+ [
+  "handled",
+  "boom",
+  "dep"
+ ],
+ {
+  "batchItemFailures": [
+   {
+    "itemIdentifier": "boom"
+   }
+  ]
+ },
+ [
+  "head",
+  "full",
+  "{\"_id\":\"Option\",\"_tag\":\"Some\",\"value\":{\"contentType\":\"text/plain\",\"fileName\":{\"_id\":\"Option\",\"_tag\":\"None\"}}}"
+ ],
+ [
+  "download",
+  "full",
+  "{\"_id\":\"Option\",\"_tag\":\"Some\",\"value\":{\"blob\":{\"0\":1,\"1\":2},\"head\":{\"contentType\":\"text/plain\",\"fileName\":{\"_id\":\"Option\",\"_tag\":\"Some\",\"value\":\"a b.txt\"}}}}"
+ ],
+ [
+  "head",
+  "bare",
+  "NoSuchElementError: Effect.fromOption: Option.none"
+ ],
+ [
+  "download",
+  "bare",
+  "NoSuchElementError: Effect.fromOption: Option.none"
+ ],
+ [
+  "put",
+  {
+   "Bucket": "b",
+   "Key": "k",
+   "ContentDisposition": "inline; filename*=UTF-8''%C3%A4%20b.txt",
+   "ContentType": "text/plain",
+   "Body": "undefined"
+  }
+ ],
+ [
+  "put",
+  {
+   "Bucket": "b",
+   "Key": "k",
+   "ContentDisposition": "undefined",
+   "ContentType": "text/plain",
+   "Body": "undefined"
+  }
+ ]
+]
+diff of the two records (BASE first):
+47c47
+<   "NoSuchElementError: NoSuchElementError"
+---
+>   "NoSuchElementError: Effect.fromOption: Option.none"
+52c52
+<   "NoSuchElementError: NoSuchElementError"
+---
+>   "NoSuchElementError: Effect.fromOption: Option.none"

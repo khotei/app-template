@@ -1,15 +1,12 @@
-import { Data, Effect, Schema } from 'effect'
+import { Data, Match, Schema } from 'effect'
 import { Model } from 'effect/schema'
 
 import { UserId } from '@app-template/application/user/domain'
+import { SchemaField, SchemaUnion } from '@app-template/packages/schema'
 
 import { ChatId } from '#chat/domain/chat/chat.util'
 import { MessageId } from '#chat/domain/message/message.util'
 import { RunId } from '#chat/domain/run/run.util'
-
-/** `queued` until a worker starts it, `generating` while it works, `done` or `failed` at its end. */
-export const RunStatus = Schema.Literals(['queued', 'generating', 'done', 'failed'])
-export type RunStatus = typeof RunStatus.Type
 
 /** Why a Run failed: the full text of what ended it, for operators; no wire shape holds it. */
 export const RunFailure = Schema.Struct({ cause: Schema.String })
@@ -20,23 +17,13 @@ export type RunFailure = typeof RunFailure.Type
  * the cache served `cacheReadTokens` and stored `cacheWriteTokens`) and of its text.
  */
 export const RunUsage = Schema.Struct({
-  cacheReadTokens: Schema.Int,
-  cacheWriteTokens: Schema.Int,
+  cacheReadTokens: Schema.Natural,
+  cacheWriteTokens: Schema.Natural,
   model: Schema.String,
-  outputTokens: Schema.Int,
-  promptTokens: Schema.Int,
+  outputTokens: Schema.Natural,
+  promptTokens: Schema.Natural,
 })
 export type RunUsage = typeof RunUsage.Type
-
-export class RunStatusInvalidError extends Data.TaggedError('RunStatusInvalidError')<{
-  readonly id: RunId
-  readonly from: RunStatus
-  readonly to: RunStatus
-}> {
-  override get message() {
-    return `Run ${this.id} cannot move from ${this.from} to ${this.to}`
-  }
-}
 
 export class RunNotFoundError extends Schema.TaggedError<RunNotFoundError>()(
   'RunNotFoundError',
@@ -49,9 +36,14 @@ export class RunNotFoundError extends Schema.TaggedError<RunNotFoundError>()(
   { httpApiStatus: 404 },
 ) {
   override get message() {
-    return 'id' in this.where
-      ? `no Run ${this.where.id}`
-      : `no active Run for message ${this.where.userMessageId}`
+    return Match.value(this.where).pipe(
+      Match.when({ id: Match.defined }, ({ id }) => `no Run ${id}`),
+      Match.when(
+        { userMessageId: Match.defined },
+        ({ userMessageId }) => `the newest Run of message ${userMessageId} is not active`,
+      ),
+      Match.exhaustive,
+    )
   }
 }
 
@@ -61,54 +53,93 @@ export class RunStartedError extends Data.TaggedError('RunStartedError')<{ reado
   }
 }
 
-/** An ask refused: the chat's newest Run, `id`, is queued or generating. */
+/** An ask refused: the chat's newest Run, `id`, is queued or started. */
 export class RunActiveError extends Schema.TaggedError<RunActiveError>()(
   'RunActiveError',
   { id: RunId },
   { httpApiStatus: 409 },
-) {}
+) {
+  override get message() {
+    return `the chat's newest Run ${this.id} is still active`
+  }
+}
 
 export class RunNotRetryableError extends Schema.TaggedError<RunNotRetryableError>()(
   'RunNotRetryableError',
   {},
   { httpApiStatus: 409 },
-) {}
+) {
+  override get message() {
+    return 'no failed newest Run to retry in the chat'
+  }
+}
+
+const runFields = {
+  chatId: ChatId.pipe(SchemaField.InsertOnly),
+  createdAt: Model.DateTimeInsertFromDate,
+  id: Model.UuidV7Insert(RunId),
+  updatedAt: Model.DateTimeUpdateFromDate,
+  /** The owner of the Run's chat. */
+  userId: UserId.pipe(SchemaField.InsertOnly),
+  userMessageId: MessageId.pipe(SchemaField.InsertOnly),
+}
+
+/**
+ * Every column of `runs`: each status's variant spreads them and narrows those its status fills;
+ * of the three below, a column its status does not fill stays always none.
+ */
+const baseRunFields = {
+  ...runFields,
+  /** The reply's id, once a Run is completed. */
+  assistantMessageId: SchemaField.Never,
+  /** Why a Run failed, once it has. */
+  failure: SchemaField.Never,
+  /** What the reply cost, once a Run is completed. */
+  usage: SchemaField.Never,
+}
 
 /**
  * The work of answering one user message, as `runs` holds it: `userMessageId` names the message
- * it answers, `assistantMessageId` its reply. A retry is a new Run of the same message. An update
- * writes its status, failure, reply, usage and `updatedAt`; no json variant holds `failure` or
- * `usage`, so the provider's text and the reply's cost never reach the wire.
+ * it answers. A retry is a new Run of the same message. Each status is a variant of the same
+ * columns, filling only its own; no json variant holds `failure` or `usage`, so the provider's
+ * text and the reply's cost never reach the wire.
  */
-export class Run extends Model.Class<Run>('Run')({
-  /** The reply's id, none until the Run is done. */
-  assistantMessageId: Schema.OptionFromNullOr(MessageId).pipe(
-    Schema.withConstructorDefault(Effect.succeedNone),
-  ),
-  chatId: ChatId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
-  createdAt: Model.DateTimeInsertFromDate,
-  failure: Schema.OptionFromNullOr(RunFailure).pipe(
-    Schema.withConstructorDefault(Effect.succeedNone),
-    Model.Sensitive,
-  ),
-  id: Model.UuidV7Insert(RunId),
-  status: RunStatus.pipe(Schema.withConstructorDefault(Effect.succeed('queued' as const))),
-  updatedAt: Model.DateTimeUpdateFromDate,
-  /** What the reply cost, none until the Run is done. */
-  usage: Schema.OptionFromNullOr(RunUsage).pipe(
-    Schema.withConstructorDefault(Effect.succeedNone),
-    Model.Sensitive,
-  ),
-  /** The owner of the Run's chat. */
-  userId: UserId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
-  userMessageId: MessageId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+export class QueuedRun extends Model.Class<QueuedRun>('QueuedRun')({
+  ...baseRunFields,
+  status: Schema.tag('queued'),
+}) {}
+export class StartedRun extends Model.Class<StartedRun>('StartedRun')({
+  ...baseRunFields,
+  status: Schema.tag('started'),
+}) {}
+export class CompletedRun extends Model.Class<CompletedRun>('CompletedRun')({
+  ...baseRunFields,
+  assistantMessageId: MessageId,
+  status: Schema.tag('completed'),
+  usage: RunUsage.pipe(Model.Sensitive),
+}) {}
+export class FailedRun extends Model.Class<FailedRun>('FailedRun')({
+  ...baseRunFields,
+  failure: RunFailure.pipe(Model.Sensitive),
+  status: Schema.tag('failed'),
 }) {}
 
-/** A Run's fields: what a move takes, a Run, a spread Run or another shape's. */
-export type RunFields = Schema.Struct.Type<typeof Run.fields>
+/** Every status is in one of the two: a Run still in flight, or one that has ended. */
+const activeRuns = [QueuedRun, StartedRun] as const
+const finishedRuns = [CompletedRun, FailedRun] as const
+
+export const Run = Model.Union([...activeRuns, ...finishedRuns]).pipe(
+  SchemaUnion.toTagged('status'),
+)
+export type Run = typeof Run.Type
+
+/** A Run still in flight: `queued` until a worker starts it, `started` while it works. */
+export const ActiveRun = Model.Union(activeRuns).pipe(SchemaUnion.toTagged('status'))
+export type ActiveRun = typeof ActiveRun.Type
+
+/** A Run that has ended, with its reply or without one; no move leaves it. */
+export const FinishedRun = Model.Union(finishedRuns).pipe(SchemaUnion.toTagged('status'))
+export type FinishedRun = typeof FinishedRun.Type
 
 /** The statuses of a Run still in flight. */
-export const activeRunStatuses = [
-  'queued',
-  'generating',
-] as const satisfies ReadonlyArray<RunStatus>
+export const activeRunStatuses = ActiveRun.discriminants

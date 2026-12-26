@@ -1,0 +1,180 @@
+diff --git a/.claude/rules/effect/functions.md b/.claude/rules/effect/functions.md
+index 373f396..e0921df 100644
+--- a/.claude/rules/effect/functions.md
++++ b/.claude/rules/effect/functions.md
+@@ -51,9 +51,10 @@ paths:
+     (`Layer.mock(OrderRepository, { getOne: (where) => … })`) stays a lambda, as the library's own
+     example of `Layer.mock` writes it; a double built as a whole implementation, which returns
+     its service's shape from a construction, follows this rule as any service does.
+-  - A function that returns a function, a class, a `Layer` or a stream is outside this rule, even
+-    where what it returns runs as an effect once yielded. An arrow whose body is `Effect.gen` is
+-    inside it, a piped one as the one-call item above says.
++  - A function with several signatures and the wrapped one its body calls, or a function that
++    returns a function, a class, a `Layer` or a stream, is outside this rule, even where what it
++    returns runs as an effect once yielded. An arrow whose body is `Effect.gen` is inside it, a
++    piped one as the one-call item above says.
+ - **Purpose:** one form reads alike everywhere. A trace shows once each operation a caller
+   invokes, each written status move and each step a process or a deployment runs: a check's
+   failure and a helper's work show on the span of the function that runs them, a wrap's own
+diff --git a/.claude/rules/principles/choices.md b/.claude/rules/principles/choices.md
+index 268fd05..3f033b6 100644
+--- a/.claude/rules/principles/choices.md
++++ b/.claude/rules/principles/choices.md
+@@ -39,8 +39,9 @@ paths:
+     that case.
+   - A combinator of the type that handles both sides in one call (a lone default `??`, a map or a
+     flat map that passes the other side on unchanged, a fold to one value) chooses nothing, and a
+-    ternary on a `null` a library returns is the language's form of that choice; a default for
+-    absence is a choice where it stands for a case (`Option.isSome(s) ? label(s.value) : 'none'`
++    ternary on a `null` a library returns, or on whether an argument is one record or a list of
++    them, is the language's form of that choice; a default for absence is a choice where it
++    stands for a case (`Option.isSome(s) ? label(s.value) : 'none'`
+     → `Option.match(s, { onNone: …, onSome: … })`).
+   - A find or a filter that picks the items of one case out of a collection, a list of cases
+     passed on as data, a test's assertion that a value is of one case, and a refinement that
+diff --git a/.claude/rules/principles/units.md b/.claude/rules/principles/units.md
+index cf2cbd1..6d3ae2a 100644
+--- a/.claude/rules/principles/units.md
++++ b/.claude/rules/principles/units.md
+@@ -65,7 +65,8 @@ paths:
+ - **Requirement:** the variant is a value the method takes (a filter field, an order, a page, a
+   set of keys), never a method name per variant and never one read or delete per key. A different
+   question (a count beside a list) is a method of its own, never a flag that switches one method
+-  between questions.
++  between questions; so is a variant that promises something else (an absence, a failure the
++  other never has), or whose answer's type no signature of the one method states.
+ - **Applicability:** a method that already answers that kind of question. A new question of the
+   same kind is a new field of its argument.
+   - A write that sets other values on each record is one call per record, and that pass may read
+diff --git a/.claude/rules/typescript/signatures.md b/.claude/rules/typescript/signatures.md
+new file mode 100644
+index 0000000..99ddecc
+--- /dev/null
++++ b/.claude/rules/typescript/signatures.md
+@@ -0,0 +1,80 @@
++---
++paths:
++  - "application/**/*.ts"
++  - "apps/**/*.ts"
++  - "kernel/**/*.ts"
++  - "packages/**/*.ts"
++  - "runtime/**/*.ts"
++  - "scripts/**/*.ts"
++---
++
++# TypeScript: a function's signature, its form by its answer, its overloads
++
++### answer-type-follows-the-argument
++- **Subject:** the signature of a function whose argument comes in more than one form: a union's
++  variants, one record or a list of them, a key among several.
++- **Requirement:** it takes the first form below whose question is answered yes:
++  1. **One union parameter, one answer type:** is the answer's type the same for every form, or
++     does no caller outside tests need the narrower one (each compiles with the wide one too)?
++     A type parameter whose last such caller goes is removed, with what served it alone (a
++     predicate, a conditional type, a workaround).
++  2. **Two named functions:** do the forms promise different things: one an absence or a failure
++     the other never has (Effect 4's `Arr.head`, an `Option`, and `Arr.headNonEmpty`, the item),
++     or opposite acts (`Struct.pick`, `Struct.omit`)?
++  3. **One type parameter bound by the union:** is the answer's type written from the argument's:
++     the argument with fields added
++     (`build<F extends OrderFields>(fields: F): F & Pick<Order, 'id'>`), the variants its
++     discriminant names (`Extract<Order, { status: S }>`), the fields its keys name
++     (`Pick<Order, K>`)?
++  4. **Overloads**, one per shape, the narrower first: are there two or three shapes that are no
++     variants of one union (one record or a list), and does each caller know which it holds? A
++     caller that holds either adds a last signature over their union.
++  5. **Two named functions**, where none of these is a yes.
++
++  A type parameter or an overload stands only while no caller checks, casts or annotates its
++  answer back to the form it passed, and its body meets the signature with no cast, or with one
++  predicate or cast on the value it returns; else the next form is asked. Where a body that
++  answers another form's value still compiles (an overload's, one behind its own predicate or
++  cast, one whose answer is looked up by two indexes, `(typeof Order.cases)[S]['Type']`), a test
++  checks the value each form its callers pass gets.
++- **Applicability:** TypeScript 7. Whether a need is another question than the function answers,
++  and whether a function takes a list at all, are settled before this and are outside this rule.
++- **Purpose:** the caller gets the type of what it passed with no check or cast of its own, and a
++  new variant needs no new signature. A narrower type no caller reads costs its predicate, its
++  conditional type and its workaround for nothing; an overload's body is checked only against
++  the union of its answers, so a list returned for one record compiles and fails at the caller.
++- **Tier:** strict: the test where a wrong body compiles; form: which form the signature takes.
++
++```diff
++- getOne: (where: OrderWhere) => Effect.Effect<Order, OrderNotFoundError>   // who asked for a shipped one checks again for its carrier
+++ getOne: <S extends Order['status']>(
+++   where: OrderWhere<S>,
+++ ) => Effect.Effect<Extract<Order, { status: S }>, OrderNotFoundError>
++- insert: (
++-   fields: OrderFields | ReadonlyArray<OrderFields>,
++- ) => Effect.Effect<Order | ReadonlyArray<Order>>   // who stored one checks that it got no list
+++ insert: {
+++   (fields: OrderFields): Effect.Effect<Order>
+++   (fields: ReadonlyArray<OrderFields>): Effect.Effect<ReadonlyArray<Order>>
+++ }
++- build: <S extends Order['status']>(order: Extract<Order, { status: S }>) => string   // a label is a string for every status
+++ build: (order: Order) => string
++```
++
++### overloads-are-call-signatures
++- **Subject:** the type of a function with more than one signature (its overloads).
++- **Requirement:** it is the call signatures of one object type, or a function's overload
++  declarations; never an intersection of function types, written inline or by their aliases:
++  `((id: OrderId) => Order) & ((id: string) => unknown)` →
++  `{ (id: OrderId): Order; (id: string): unknown }`.
++- **Applicability:** TypeScript 7, where a lint fix sorts the members of a type (Bun 1.5's
++  `bun lint --fix` with `@typescript-eslint/sort-type-constituents`); an intersection whose
++  members hold no call signature, or one alone, is outside it.
++  - Where a library's wrapper keeps one signature alone (Effect 4's `Effect.fn`), a method with
++    several is a `function`'s overload declarations, whose body hands each shape to one wrapped
++    function under the method's span name
++    (`const insertMany = Effect.fn('OrderRepository.insert')`).
++- **Purpose:** the order of overloads decides which signature `ReturnType` reads; the fix
++  reorders an intersection's members, aliases by their names, and the lint passes after it,
++  while it leaves an object type's call signatures in place.
++- **Tier:** strict.
+diff --git a/.claude/rules/typescript/typescript.md b/.claude/rules/typescript/typescript.md
+index 0f877ae..cff4150 100644
+--- a/.claude/rules/typescript/typescript.md
++++ b/.claude/rules/typescript/typescript.md
+@@ -8,7 +8,7 @@ paths:
+   - "scripts/**/*.ts"
+ ---
+ 
+-# TypeScript: where a named function or fixed value lives, how a static reaches its class, overloads, a key order a library reads
++# TypeScript: where a named function or fixed value lives, how a static reaches its class, a key order a library reads
+ 
+ ### operations-grouped-by-meaning
+ - **Subject:** an exported function that is no service's method, and a single fixed value written
+@@ -63,32 +63,6 @@ paths:
+   (held as a value, it fails at the call and the compiler accepts it); form: a static arrow that
+   names `this`, which keeps `this` bound to the class.
+ 
+-### overloads-are-call-signatures
+-- **Subject:** the type of a function with more than one signature (its overloads).
+-- **Requirement:** it is the call signatures of one object type, or a function's overload
+-  declarations; never an intersection of function types, written inline or by their aliases:
+-  `((id: OrderId) => Order) & ((id: string) => unknown)` →
+-  `{ (id: OrderId): Order; (id: string): unknown }`.
+-- **Applicability:** TypeScript 7, where a lint fix sorts the members of a type (Bun 1.5's
+-  `bun lint --fix` with `@typescript-eslint/sort-type-constituents`); an intersection whose
+-  members hold no call signature, or one alone, is outside it.
+-- **Purpose:** the order of overloads decides which signature `ReturnType` reads; the fix
+-  reorders an intersection's members, aliases by their names, and the lint passes after it,
+-  while it leaves an object type's call signatures in place.
+-- **Tier:** strict.
+-
+-### generic-carries-the-variant
+-- **Subject:** a function whose answer's type depends on which variant of a union its argument is
+-  (a read whose where names a status, an insert of one variant's fields).
+-- **Requirement:** it carries that variant by a type parameter bound by the union
+-  (`insert<F extends OrderFields>(fields: F): F & Pick<Order, 'id'>`), never by an
+-  overload per variant or by a wide answer the caller narrows.
+-- **Applicability:** TypeScript 7. A function whose answer's type is one whatever variant it is
+-  given, or none of whose callers names a variant, takes the union itself.
+-- **Purpose:** the caller gets the variant it passed with no cast and no check of its own, and a
+-  new variant needs no new overload.
+-- **Tier:** form.
+-
+ ### read-key-order-is-stated
+ - **Subject:** an object literal whose keys a library reads in their order (a sort's priority in
+   Drizzle 1's relational `orderBy`, the order Effect 4's `Effect.all` runs effects in over an

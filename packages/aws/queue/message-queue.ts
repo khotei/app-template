@@ -1,6 +1,6 @@
 import { SQSService } from '@effect-aws/client-sqs'
 
-import { Cause, type Config, Context, type Duration, Effect, Layer, Schema } from 'effect'
+import { Cause, type Config, Context, type Duration, Effect, Layer, Redacted, Schema } from 'effect'
 
 import { SchemaCodec } from '@app-template/packages/schema'
 
@@ -21,8 +21,8 @@ export type QueueMessageSchema = Schema.Codec<object, unknown>
 /** A queue's service, which its class is the key of: the send of its message. */
 export interface QueueSend<A> {
   /**
-   * Sends `message`, encoded by its schema, to the queue; a send the queue refuses is logged under
-   * the queue's name and the message's fields, and fails with its `QueueError`.
+   * Sends `message`, encoded by its schema, to the queue; a send that fails is logged under the
+   * queue's name and the message's fields, and fails with its `QueueError`.
    */
   readonly send: (message: A) => Effect.Effect<void, QueueError>
 }
@@ -98,10 +98,26 @@ export class MessageQueue {
    * to the endpoint, not the URL's host; it goes when floci's URLs name its endpoint.
    */
   static readonly layerClientFromConfig = (
-    config: Config.Config<Required<Pick<SQSService.Config, 'credentials' | 'endpoint' | 'region'>>>,
+    config: Config.Config<
+      Required<Pick<SQSService.Config, 'endpoint' | 'region'>> & {
+        readonly credentials: {
+          readonly accessKeyId: string
+          readonly secretAccessKey: Redacted.Redacted
+        }
+      }
+    >,
   ): Layer.Layer<SQSService, Config.ConfigError> =>
     config.pipe(
-      Effect.map((settings) => SQSService.layer({ ...settings, useQueueUrlAsEndpoint: false })),
+      Effect.map(({ credentials, ...settings }) =>
+        SQSService.layer({
+          ...settings,
+          credentials: {
+            accessKeyId: credentials.accessKeyId,
+            secretAccessKey: Redacted.value(credentials.secretAccessKey),
+          },
+          useQueueUrlAsEndpoint: false,
+        }),
+      ),
       Layer.unwrap,
     )
 
@@ -115,8 +131,11 @@ export class MessageQueue {
     build: (queue: Q[number]) => Effect.Effect<QueueSend<never>, E, R>,
   ) =>
     Layer.effectContext(
-      Effect.forEach(queues, (queue: Q[number]) =>
-        build(queue).pipe(Effect.map((service) => [queue.key, service] as const)),
+      Effect.forEach(
+        queues,
+        (queue: Q[number]) =>
+          build(queue).pipe(Effect.map((service) => [queue.key, service] as const)),
+        { concurrency: 1 },
       ).pipe(Effect.map((entries) => Context.makeUnsafe<QueueServices<Q>>(new Map(entries)))),
     )
 

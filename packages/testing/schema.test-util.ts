@@ -33,11 +33,19 @@ export const issuePathsOf = (error: unknown): unknown =>
     : error
 
 /**
- * A stub of a repository's `selectOne`: a read that finds `value`, as the row of `model` it
- * returns.
+ * A helper: each issue of `error` when it is a `SchemaError`, its path with the message the
+ * library writes for it, else `error` itself; the message names what the schema expected there.
  */
+export const issuesOf = (error: unknown): unknown =>
+  Schema.isSchemaError(error)
+    ? SchemaIssue.makeFormatterStandardSchemaV1()(error.issue).issues
+    : error
+
+/** A helper: a read of one row that finds `value`, encoded as `model`'s row. */
 export const encodeRow =
   <Model extends Schema.Constraint>(model: Model) =>
   (value: Model['Type']) =>
   () =>
-    SchemaCodec.encode(model)(value).pipe(Effect.asSome)
+    SchemaCodec.encode<Model['Type'], Model['Encoded'], Model['EncodingServices']>(model)(
+      value,
+    ).pipe(Effect.asSome)

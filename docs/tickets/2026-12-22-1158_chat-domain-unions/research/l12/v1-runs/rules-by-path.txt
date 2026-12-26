@@ -1,0 +1,29 @@
+39 rules at the old path, the same at the new | application/generic/identity/__tests__/services/identity-authenticator.test.ts
+36 rules at the old path, the same at the new | application/generic/identity/services/identity-authenticator.ts
+39 rules at the old path, the same at the new | application/generic/user/__e2e__/infra/data/user.repository.e2e.ts
+39 rules at the old path, the same at the new | application/generic/user/__tests__/services/user-reader.test.ts
+37 rules at the old path, the same at the new | application/generic/user/infra/data/user.repository.ts
+36 rules at the old path, the same at the new | application/generic/user/services/user-reader.ts
+39 rules at the old path, the same at the new | application/supporting/usage/__e2e__/infra/data/llm-price.repository.e2e.ts
+39 rules at the old path, the same at the new | application/supporting/usage/__e2e__/infra/data/llm-usage.repository.e2e.ts
+39 rules at the old path, the same at the new | application/supporting/usage/__e2e__/use-cases/llm-price-refresher.use-case.e2e.ts
+39 rules at the old path, the same at the new | application/supporting/usage/__tests__/infra/adapters/llm-price-page.client.test.ts
+39 rules at the old path, the same at the new | application/supporting/usage/__tests__/infra/settings/llm-usage-global-budget.test.ts
+39 rules at the old path, the same at the new | application/supporting/usage/__tests__/infra/settings/user-llm-usage-limit.test.ts
+39 rules at the old path, the same at the new | application/supporting/usage/__tests__/services/llm-usage-global-budget-limiter.test.ts
+39 rules at the old path, the same at the new | application/supporting/usage/__tests__/services/llm-usage-period-calculator.test.ts
+39 rules at the old path, the same at the new | application/supporting/usage/__tests__/services/user-llm-usage-calculator.test.ts
+39 rules at the old path, the same at the new | application/supporting/usage/__tests__/services/user-llm-usage-limiter.test.ts
+39 rules at the old path, the same at the new | application/supporting/usage/__tests__/services/user-llm-usage-meter.test.ts
+39 rules at the old path, the same at the new | application/supporting/usage/__tests__/use-cases/llm-price-refresher.use-case.test.ts
+33 rules at the old path, the same at the new | application/supporting/usage/infra/adapters/llm-price-page.client.ts
+37 rules at the old path, the same at the new | application/supporting/usage/infra/data/llm-price.repository.ts
+37 rules at the old path, the same at the new | application/supporting/usage/infra/data/llm-usage.repository.ts
+36 rules at the old path, < data/models.md < data/repositories.md < data/tables.md  | application/supporting/usage/infra/settings/llm-usage-global-budget.ts
+36 rules at the old path, < data/models.md < data/repositories.md < data/tables.md  | application/supporting/usage/infra/settings/user-llm-usage-limit.ts
+36 rules at the old path, the same at the new | application/supporting/usage/services/llm-usage-global-budget-limiter.ts
+36 rules at the old path, the same at the new | application/supporting/usage/services/llm-usage-period-calculator.ts
+36 rules at the old path, the same at the new | application/supporting/usage/services/user-llm-usage-calculator.ts
+36 rules at the old path, the same at the new | application/supporting/usage/services/user-llm-usage-limiter.ts
+36 rules at the old path, the same at the new | application/supporting/usage/services/user-llm-usage-meter.ts
+36 rules at the old path, the same at the new | application/supporting/usage/use-cases/llm-price-refresher.use-case.ts

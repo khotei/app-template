@@ -1,0 +1,636 @@
+diff --git a/application/supporting/usage/__tests__/adapters/llm-price-page.client.test.ts b/application/supporting/usage/__tests__/adapters/llm-price-page.client.test.ts
+index 8cdada71..12704c4a 100644
+--- a/application/supporting/usage/__tests__/adapters/llm-price-page.client.test.ts
++++ b/application/supporting/usage/__tests__/adapters/llm-price-page.client.test.ts
+@@ -1,7 +1,8 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Effect, Exit, Result, String as Str } from 'effect'
++import { Effect, Exit, Layer, Result, String as Str } from 'effect'
++import { HttpClient, HttpClientResponse } from 'effect/http'
+ 
+-import { LlmPricePage } from '#usage/adapters/llm-price-page.client'
++import { LlmPricePage, LlmPricePageClient } from '#usage/adapters/llm-price-page.client'
+ 
+ /** The opening of Anthropic's pricing page as Markdown, its tables as the page lays them out. */
+ const page = [
+@@ -33,82 +34,112 @@ const page = [
+ 
+ const sonnetRow = '| Claude Sonnet 5.5 | $2 / MTok |'
+ 
++/** The client whose every request is answered by a page of `markdown`. */
++const llmPricePageClientOver = (markdown: string) =>
++  LlmPricePageClient.layer.pipe(
++    Layer.provide(
++      Layer.succeed(
++        HttpClient.HttpClient,
++        HttpClient.make((request) =>
++          Effect.succeed(HttpClientResponse.fromWeb(request, new Response(markdown))),
++        ),
++      ),
++    ),
++  )
++
+ describe('LlmPricePage.decode', () => {
+-  it.effect(
+-    "reads the app's models' prices a token from the first table, Haiku's up to 100 000 tokens",
+-    () =>
+-      Effect.gen(function* () {
+-        const prices = yield* LlmPricePage.decode(page)
++  it("reads the app's models' prices a token from the first table, Haiku's up to 100 000 tokens", () => {
++    const prices = LlmPricePage.decode(page)
+ 
+-        assert.deepStrictEqual(prices, [
+-          {
+-            cacheReadNanousd: 100,
+-            cacheWriteNanousd: 2_500,
+-            inputNanousd: 2_000,
+-            model: 'claude-sonnet-5-5',
+-            outputNanousd: 10_000,
+-          },
+-          {
+-            cacheReadNanousd: 10,
+-            cacheWriteNanousd: 125,
+-            inputNanousd: 100,
+-            model: 'claude-haiku-5-5',
+-            outputNanousd: 500,
+-          },
+-        ])
+-      }),
+-  )
++    assert.deepStrictEqual(
++      prices,
++      Result.succeed([
++        {
++          cacheReadNanousd: 100,
++          cacheWriteNanousd: 2_500,
++          inputNanousd: 2_000,
++          model: 'claude-sonnet-5-5',
++          outputNanousd: 10_000,
++        },
++        {
++          cacheReadNanousd: 10,
++          cacheWriteNanousd: 125,
++          inputNanousd: 100,
++          model: 'claude-haiku-5-5',
++          outputNanousd: 500,
++        },
++      ]),
++    )
++  })
+ 
+-  it.effect('reads a price of cents exactly', () =>
+-    Effect.gen(function* () {
+-      const cents = Str.replace(page, sonnetRow, '| Claude Sonnet 5.5 | $2.01 / MTok |')
++  it('reads a price of cents exactly', () => {
++    const cents = Str.replace(page, sonnetRow, '| Claude Sonnet 5.5 | $2.01 / MTok |')
+ 
+-      const prices = yield* LlmPricePage.decode(cents)
++    const prices = LlmPricePage.decode(cents)
+ 
+-      assert.strictEqual(prices[0]?.inputNanousd, 2_010)
+-    }),
+-  )
++    assert.deepStrictEqual(
++      Result.map(prices, ([first]) => first?.inputNanousd),
++      Result.succeed(2_010),
++    )
++  })
+ 
+-  it.effect.each([
++  it.each([
+     {
+-      defect:
+-        'no price per million tokens in whole nanousd a token in claude-sonnet-5-5\'s cell "$2 / token" of the pricing page',
+       markdown: Str.replace(page, sonnetRow, '| Claude Sonnet 5.5 | $2 / token |'),
+       name: 'a price per token',
++      refusal:
++        'no price per million tokens in whole nanousd a token in claude-sonnet-5-5\'s cell "$2 / token" of the pricing page',
+     },
+     {
+-      defect:
+-        'no price per million tokens in whole nanousd a token in claude-sonnet-5-5\'s cell "$ / MTok" of the pricing page',
+       markdown: Str.replace(page, sonnetRow, '| Claude Sonnet 5.5 | $ / MTok |'),
+       name: 'a blank price',
++      refusal:
++        'no price per million tokens in whole nanousd a token in claude-sonnet-5-5\'s cell "$ / MTok" of the pricing page',
+     },
+     {
+-      defect:
+-        'no price per million tokens in whole nanousd a token in claude-sonnet-5-5\'s cell "$0.0001 / MTok" of the pricing page',
+       markdown: Str.replace(page, sonnetRow, '| Claude Sonnet 5.5 | $0.0001 / MTok |'),
+       name: 'a price finer than a nanousd a token',
++      refusal:
++        'no price per million tokens in whole nanousd a token in claude-sonnet-5-5\'s cell "$0.0001 / MTok" of the pricing page',
+     },
+     {
+-      defect:
+-        'no row of claude-haiku-5-5 in the first table under "## Model pricing" of the pricing page',
+       markdown: Str.replace(page, /\| Claude Haiku 5\.5 \(for prompts [^\n]*\n/g, ''),
+       name: 'a model the first table lacks, though the batch table lists it',
++      refusal:
++        'no row of claude-haiku-5-5 in the first table under "## Model pricing" of the pricing page',
+     },
+     {
+-      defect:
+-        'no row of claude-sonnet-5-5 in the first table under "## Model pricing" of the pricing page',
+       markdown: Str.replace(
+         page,
+         /(\| Model \| Base Input.*?\n)\n/s,
+         '\n## Long context pricing\n\n$1\n',
+       ),
+       name: 'a pricing section of prose alone, though a later section holds a model table',
++      refusal:
++        'no row of claude-sonnet-5-5 in the first table under "## Model pricing" of the pricing page',
+     },
+-  ])('dies naming what it cannot read: $name', ({ markdown, defect }) =>
+-    Effect.gen(function* () {
+-      const exit = yield* LlmPricePage.decode(markdown).pipe(Effect.exit)
++  ])('refuses the page naming what it cannot read: $name', ({ markdown, refusal }) => {
++    const prices = LlmPricePage.decode(markdown)
+ 
+-      assert.deepStrictEqual(Exit.findDefect(exit), Result.succeed(defect))
+-    }),
+-  )
++    assert.deepStrictEqual(prices, Result.fail(refusal))
++  })
++})
++
++describe('LlmPricePageClient', () => {
++  describe('read', () => {
++    it.effect('dies naming what the page it is answered lacks', () =>
++      Effect.gen(function* () {
++        const client = yield* LlmPricePageClient
++
++        const exit = yield* client.read().pipe(Effect.exit)
++
++        assert.deepStrictEqual(
++          Exit.findDefect(exit),
++          Result.succeed(
++            'no row of claude-sonnet-5-5 in the first table under "## Model pricing" of the pricing page',
++          ),
++        )
++      }).pipe(Effect.provide(llmPricePageClientOver('# Pricing'))),
++    )
++  })
+ })
+diff --git a/application/supporting/usage/__tests__/domain/llm-usage-totals/llm-usage-totals-policy.test.ts b/application/supporting/usage/__tests__/domain/llm-usage-totals/llm-usage-totals-policy.test.ts
+index 257b325d..baf2dd3e 100644
+--- a/application/supporting/usage/__tests__/domain/llm-usage-totals/llm-usage-totals-policy.test.ts
++++ b/application/supporting/usage/__tests__/domain/llm-usage-totals/llm-usage-totals-policy.test.ts
+@@ -1,5 +1,5 @@
+-import { describe, it } from '@effect/vitest'
+-import { DateTime, Effect } from 'effect'
++import { assert, describe, it } from '@effect/vitest'
++import { DateTime, Result } from 'effect'
+ 
+ import { assertSchemaEquals } from '@app-template/packages/testing'
+ 
+@@ -15,60 +15,52 @@ const limit = LlmUsageLimit.make(1_000_000_000)
+ 
+ const period = { endsAt: DateTime.makeUnsafe('2026-12-16T10:00:00.000Z') }
+ 
+-describe('LlmUsageTotalsPolicy.ensureBelow', () => {
+-  it.effect('passes a spend a nanousd under the limit', () =>
+-    Effect.gen(function* () {
+-      yield* LlmUsageTotalsPolicy.ensureBelow({ costNanousd: 999_999_999 }, { limit, period })
+-    }),
+-  )
++describe('LlmUsageTotalsPolicy.ensureBelowLimit', () => {
++  it('passes a spend a nanousd under the limit', () => {
++    const checked = LlmUsageTotalsPolicy.ensureBelowLimit(
++      { costNanousd: 999_999_999 },
++      { limit, period },
++    )
+ 
+-  it.effect.each([
++    assert.deepStrictEqual(checked, Result.void)
++  })
++
++  it.each([
+     { costNanousd: 1_000_000_000, name: 'a spend at the limit' },
+     { costNanousd: 1_020_000_000, name: 'a spend past it' },
+-  ])(
+-    "fails $name with LlmUsageLimitReachedError, renewing at the period's end",
+-    ({ costNanousd }) =>
+-      Effect.gen(function* () {
+-        const error = yield* LlmUsageTotalsPolicy.ensureBelow(
+-          { costNanousd },
+-          { limit, period },
+-        ).pipe(Effect.flip)
++  ])("fails $name, renewing at the period's end", ({ costNanousd }) => {
++    const checked = LlmUsageTotalsPolicy.ensureBelowLimit({ costNanousd }, { limit, period })
+ 
+-        assertSchemaEquals(
+-          LlmUsageLimitReachedError,
+-          error,
+-          new LlmUsageLimitReachedError({ renewsAt: period.endsAt }),
+-        )
+-      }),
+-  )
++    assertSchemaEquals(
++      LlmUsageLimitReachedError,
++      Result.merge(checked),
++      new LlmUsageLimitReachedError({ renewsAt: period.endsAt }),
++    )
++  })
+ })
+ 
+ describe('LlmUsageTotalsPolicy.ensureBelowBudget', () => {
+   const term = { endsAt: DateTime.makeUnsafe('2026-12-17T00:00:00.000Z') }
+ 
+-  it.effect('passes a spend a nanousd under the budget', () =>
+-    Effect.gen(function* () {
+-      yield* LlmUsageTotalsPolicy.ensureBelowBudget(
+-        { costNanousd: 999_999_999 },
+-        { budget: limit, term },
+-      )
+-    }),
+-  )
++  it('passes a spend a nanousd under the budget', () => {
++    const checked = LlmUsageTotalsPolicy.ensureBelowBudget(
++      { costNanousd: 999_999_999 },
++      { budget: limit, term },
++    )
++
++    assert.deepStrictEqual(checked, Result.void)
++  })
+ 
+-  it.effect(
+-    "fails a spend at the budget with LlmUsageGlobalBudgetReachedError, renewing at the term's end",
+-    () =>
+-      Effect.gen(function* () {
+-        const error = yield* LlmUsageTotalsPolicy.ensureBelowBudget(
+-          { costNanousd: 1_000_000_000 },
+-          { budget: limit, term },
+-        ).pipe(Effect.flip)
++  it("fails a spend at the budget, renewing at the term's end", () => {
++    const checked = LlmUsageTotalsPolicy.ensureBelowBudget(
++      { costNanousd: 1_000_000_000 },
++      { budget: limit, term },
++    )
+ 
+-        assertSchemaEquals(
+-          LlmUsageGlobalBudgetReachedError,
+-          error,
+-          new LlmUsageGlobalBudgetReachedError({ renewsAt: term.endsAt }),
+-        )
+-      }),
+-  )
++    assertSchemaEquals(
++      LlmUsageGlobalBudgetReachedError,
++      Result.merge(checked),
++      new LlmUsageGlobalBudgetReachedError({ renewsAt: term.endsAt }),
++    )
++  })
+ })
+diff --git a/application/supporting/usage/__tests__/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget-limiter.service.test.ts b/application/supporting/usage/__tests__/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget-limiter.service.test.ts
+index a31f3aef..0a9ddeb1 100644
+--- a/application/supporting/usage/__tests__/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget-limiter.service.test.ts
++++ b/application/supporting/usage/__tests__/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget-limiter.service.test.ts
+@@ -1,10 +1,11 @@
+ import { assert, describe, it } from '@effect/vitest'
+ import { Array as Arr, DateTime, Effect, Layer, Option, Ref } from 'effect'
+ 
+-import { epoch } from '@app-template/packages/testing'
++import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
+ 
+ import type { LlmUsageEntitySelectWhere } from '#usage/data/llm-usage.entity'
+ import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
++import { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-global-budget/llm-usage-global-budget.model'
+ import { LlmUsageLimit } from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
+ import { LlmUsageGlobalBudget } from '#usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget'
+ import { LlmUsageGlobalBudgetLimiter } from '#usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget-limiter.service'
+@@ -13,6 +14,16 @@ import { LlmUsageStore } from '#usage/services/llm-usage/llm-usage-store.service
+ /** One dollar, in nanousd. */
+ const oneUsd = LlmUsageLimit.make(1_000_000_000)
+ 
++/** The totals of no usage. */
++const noTotals = {
++  cacheReadTokens: 0,
++  cacheWriteTokens: 0,
++  calls: 0,
++  costNanousd: 0,
++  inputTokens: 0,
++  outputTokens: 0,
++}
++
+ /** The service over the store, a repository implementing only what the case gives, and a budget. */
+ const llmUsageGlobalBudgetLimiterOver = (
+   usages: Layer.PartialEffectful<LlmUsageRepository['Service']>,
+@@ -52,21 +63,35 @@ describe('LlmUsageGlobalBudgetLimiter', () => {
+           llmUsageGlobalBudgetLimiterOver(
+             {
+               sum: (where) =>
+-                Ref.update(wheres, (all) => Arr.append(all, where)).pipe(
+-                  Effect.as({
+-                    cacheReadTokens: 0,
+-                    cacheWriteTokens: 0,
+-                    calls: 0,
+-                    costNanousd: 0,
+-                    inputTokens: 0,
+-                    outputTokens: 0,
+-                  }),
+-                ),
++                Ref.update(wheres, (all) => Arr.append(all, where)).pipe(Effect.as(noTotals)),
+             },
+             Option.some(oneUsd),
+           ),
+         ),
+       )
+     })
++
++    it.effect("of a spend at the budget fails, renewing at the term's end", () =>
++      Effect.gen(function* () {
++        const budgets = yield* LlmUsageGlobalBudgetLimiter
++
++        const error = yield* budgets.ensureBelowBudget().pipe(Effect.flip)
++
++        assertSchemaEquals(
++          LlmUsageGlobalBudgetReachedError,
++          error,
++          new LlmUsageGlobalBudgetReachedError({
++            renewsAt: DateTime.makeUnsafe('1970-01-02T00:00:00.000Z'),
++          }),
++        )
++      }).pipe(
++        Effect.provide(
++          llmUsageGlobalBudgetLimiterOver(
++            { sum: () => Effect.succeed({ ...noTotals, costNanousd: 1_000_000_000 }) },
++            Option.some(oneUsd),
++          ),
++        ),
++      ),
++    )
+   })
+ })
+diff --git a/application/supporting/usage/adapters/llm-price-page.client.ts b/application/supporting/usage/adapters/llm-price-page.client.ts
+index 6eb22c03..7019ec9c 100644
+--- a/application/supporting/usage/adapters/llm-price-page.client.ts
++++ b/application/supporting/usage/adapters/llm-price-page.client.ts
+@@ -7,6 +7,7 @@ import {
+   Option,
+   pipe,
+   Record,
++  Result,
+   String as Str,
+ } from 'effect'
+ import { HttpClient } from 'effect/http'
+@@ -75,17 +76,17 @@ const readNanousd = (cell: string) =>
+   )
+ 
+ const readPrice = (model: LlmModel, cells: ReadonlyArray<string>) =>
+-  Effect.all(
++  Result.all(
+     Record.map(priceColumns, (column) => {
+       const cell = Arr.get(cells, column).pipe(Option.getOrElse(() => ''))
+       const nanousd = readNanousd(cell)
+-      return Effect.fromOption(
++      return Result.fromOption(
+         nanousd,
+         () =>
+           `no price per million tokens in whole nanousd a token in ${model}'s cell "${cell}" of the pricing page`,
+       )
+     }),
+-  ).pipe(Effect.map((prices) => ({ model, ...prices })))
++  ).pipe(Result.map((prices) => ({ model, ...prices })))
+ 
+ const pricingPageUrl = 'https://platform.claude.com/docs/en/about-claude/pricing.md'
+ 
+@@ -94,26 +95,29 @@ export class LlmPricePage {
+   /**
+    * The price of each of the app's models in the first table under `## Model pricing`, before the
+    * next heading, its first row of the model, which for Haiku is its price up to 100 000 tokens;
+-   * dies naming a model the table lacks or a cell that holds no `$<dollars> / MTok` of whole
+-   * nanousd a token, so no price is stored from a page it misreads.
++   * fails naming the first model the table lacks or cell that holds no `$<dollars> / MTok` of
++   * whole nanousd a token.
+    */
+-  static readonly decode = Effect.fnUntraced(function* (markdown: string) {
++  static readonly decode = (
++    markdown: string,
++  ): Result.Result<ReadonlyArray<LlmModelPrice>, string> => {
+     const rows = readModelRows(markdown)
+ 
+-    return yield* Effect.forEach(llmModels, (model) =>
+-      Effect.gen(function* () {
+-        const row = Arr.findFirst(rows, (cells) =>
+-          Arr.head(cells).pipe(Option.exists((name) => readModelId(name) === model)),
+-        )
+-        const cells = yield* Effect.fromOption(
+-          row,
+-          () =>
+-            `no row of ${model} in the first table under "${pricingSection}" of the pricing page`,
+-        )
+-        return yield* readPrice(model, cells)
+-      }),
++    return Result.all(
++      Arr.map(llmModels, (model) =>
++        pipe(
++          Arr.findFirst(rows, (cells) =>
++            Arr.head(cells).pipe(Option.exists((name) => readModelId(name) === model)),
++          ),
++          Result.fromOption(
++            () =>
++              `no row of ${model} in the first table under "${pricingSection}" of the pricing page`,
++          ),
++          Result.flatMap((cells) => readPrice(model, cells)),
++        ),
++      ),
+     )
+-  }, Effect.orDie)
++  }
+ }
+ 
+ export class LlmPricePageClient extends Context.Service<
+@@ -121,7 +125,8 @@ export class LlmPricePageClient extends Context.Service<
+   {
+     /**
+      * The prices Anthropic's pricing page lists today for the app's models; dies when the page
+-     * cannot be read, as no caller settles it.
++     * cannot be fetched or `LlmPricePage.decode` refuses it, so no price is stored from a page it
++     * misreads.
+      */
+     readonly read: () => Effect.Effect<ReadonlyArray<LlmModelPrice>>
+   }
+@@ -132,8 +137,8 @@ export class LlmPricePageClient extends Context.Service<
+     const read = Effect.fn('LlmPricePageClient.read')(
+       () => client.get(pricingPageUrl),
+       Effect.flatMap((response) => response.text),
++      Effect.flatMap((markdown) => Effect.fromResult(LlmPricePage.decode(markdown))),
+       Effect.orDie,
+-      Effect.flatMap((markdown) => LlmPricePage.decode(markdown)),
+     )
+ 
+     return { read }
+diff --git a/application/supporting/usage/domain/llm-usage-totals/llm-usage-totals-policy.ts b/application/supporting/usage/domain/llm-usage-totals/llm-usage-totals-policy.ts
+index f1c2ca54..d67eb2ec 100644
+--- a/application/supporting/usage/domain/llm-usage-totals/llm-usage-totals-policy.ts
++++ b/application/supporting/usage/domain/llm-usage-totals/llm-usage-totals-policy.ts
+@@ -1,4 +1,4 @@
+-import { Effect, type Types } from 'effect'
++import { Result } from 'effect'
+ 
+ import type { LlmUsageGlobalBudgetTerm } from '#usage/domain/llm-usage-global-budget-term/llm-usage-global-budget-term.model'
+ import { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-global-budget/llm-usage-global-budget.model'
+@@ -15,37 +15,35 @@ export class LlmUsageTotalsPolicy {
+    * A new call takes a spend below `limit`; one at it or past it is `LlmUsageLimitReachedError`,
+    * renewing at the end of the `period` it was spent in.
+    */
+-  static readonly ensureBelow = Effect.fnUntraced(function* (
+-    totals: Types.Simplify<Pick<LlmUsageTotals, 'costNanousd'>>,
++  static readonly ensureBelowLimit = (
++    totals: Pick<LlmUsageTotals, 'costNanousd'>,
+     {
+       limit,
+       period,
+     }: {
+       readonly limit: LlmUsageLimit
+-      readonly period: Types.Simplify<Pick<LlmUsagePeriod, 'endsAt'>>
++      readonly period: Pick<LlmUsagePeriod, 'endsAt'>
+     },
+-  ) {
+-    if (totals.costNanousd >= limit) {
+-      return yield* new LlmUsageLimitReachedError({ renewsAt: period.endsAt })
+-    }
+-  })
++  ): Result.Result<void, LlmUsageLimitReachedError> =>
++    totals.costNanousd >= limit
++      ? Result.fail(new LlmUsageLimitReachedError({ renewsAt: period.endsAt }))
++      : Result.void
+ 
+   /**
+    * A new call takes every user's spend below `budget`; one at it or past it is
+    * `LlmUsageGlobalBudgetReachedError`, renewing at the end of the `term` it was spent in.
+    */
+-  static readonly ensureBelowBudget = Effect.fnUntraced(function* (
+-    totals: Types.Simplify<Pick<LlmUsageTotals, 'costNanousd'>>,
++  static readonly ensureBelowBudget = (
++    totals: Pick<LlmUsageTotals, 'costNanousd'>,
+     {
+       budget,
+       term,
+     }: {
+       readonly budget: LlmUsageLimit
+-      readonly term: Types.Simplify<Pick<LlmUsageGlobalBudgetTerm, 'endsAt'>>
++      readonly term: Pick<LlmUsageGlobalBudgetTerm, 'endsAt'>
+     },
+-  ) {
+-    if (totals.costNanousd >= budget) {
+-      return yield* new LlmUsageGlobalBudgetReachedError({ renewsAt: term.endsAt })
+-    }
+-  })
++  ): Result.Result<void, LlmUsageGlobalBudgetReachedError> =>
++    totals.costNanousd >= budget
++      ? Result.fail(new LlmUsageGlobalBudgetReachedError({ renewsAt: term.endsAt }))
++      : Result.void
+ }
+diff --git a/application/supporting/usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget-limiter.service.ts b/application/supporting/usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget-limiter.service.ts
+index d3820ab9..20ebe974 100644
+--- a/application/supporting/usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget-limiter.service.ts
++++ b/application/supporting/usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget-limiter.service.ts
+@@ -31,7 +31,9 @@ export class LlmUsageGlobalBudgetLimiter extends Context.Service<
+           const term = LlmUsageGlobalBudgetTermState.buildCurrent(now)
+           const totals = yield* usages.sum({ createdAt: { from: term.startedAt } })
+ 
+-          yield* LlmUsageTotalsPolicy.ensureBelowBudget(totals, { budget: budget.value, term })
++          yield* Effect.fromResult(
++            LlmUsageTotalsPolicy.ensureBelowBudget(totals, { budget: budget.value, term }),
++          )
+         },
+       )
+ 
+diff --git a/application/supporting/usage/services/facade/user-llm-usage-limiter.service.ts b/application/supporting/usage/services/facade/user-llm-usage-limiter.service.ts
+index 766442d0..5f51c991 100644
+--- a/application/supporting/usage/services/facade/user-llm-usage-limiter.service.ts
++++ b/application/supporting/usage/services/facade/user-llm-usage-limiter.service.ts
+@@ -29,10 +29,12 @@ export class UserLlmUsageLimiter extends Context.Service<
+       if (Option.isNone(limit)) return
+ 
+       const usage = yield* calculator.getCurrent(userId)
+-      yield* LlmUsageTotalsPolicy.ensureBelow(usage.totals, {
+-        limit: limit.value,
+-        period: usage.period,
+-      })
++      yield* Effect.fromResult(
++        LlmUsageTotalsPolicy.ensureBelowLimit(usage.totals, {
++          limit: limit.value,
++          period: usage.period,
++        }),
++      )
+     })
+ 
+     return { ensureBelowLimit }
+diff --git a/docs/knowledge/architecture.md b/docs/knowledge/architecture.md
+index 045d4a2b..1aa1eeb7 100644
+--- a/docs/knowledge/architecture.md
++++ b/docs/knowledge/architecture.md
+@@ -328,7 +328,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
+ | a module's queue messages' handlers | `apps/queues/chat/chat-initialized.handler.ts`, `reply-to-message.handler.ts` | `<Message>Handler.handle`, one message's handling ended in one tail, what it skips and logs, over the module's services through its entry; `ReplyToMessageHandler.handle`, the one handler of both reply messages, `UserMessageCreated` and `MessageRetried`, which ask the same work |
+ | the app's queues and their handlers | `apps/queues/queues.ts` | `AppQueues = Queues.make(<Queue>, …).handle(…).provide(…)`, every module's queues, each read through its `/queues` entry, which the stack creates the queues, `QUEUE_URLS` and the workers' Lambdas from (`AppQueues.queues`) and the api sends to; `.handle(<Queue>, <handler>)` per queue and `.provide(…)` of the services they read, each by its `layer` ([unit-closes-over-its-own-dependencies](../../.claude/rules/principles/services.md#unit-closes-over-its-own-dependencies)), each queue handled once by tsc; the workers run each pair, a poll or a Lambda per queue |
+ | service over a client, the module's one assistant, a method per output it asks a language model for (a reply, a summary, a title), holding a language model per output with its request settings and its prompts in a class of statics, with its `static layer` and no port in front | `application/core/chat/infra/adapters/chat-assistant.llm.ts` | `ChatAssistant` with `ChatAssistantPrompt`, its reply returning the domain's message text and Run usage; each method piping the kernel's `LlmCall.ask` and failing with its `LlmError` ([ai.md](ai.md)) |
+-| service over a client of an outside page, with the page's parse as a pure static beside it, its `static layer` leaving the `HttpClient` to the host | `application/supporting/usage/adapters/llm-price-page.client.ts` | `LlmPricePageClient.read()`, the prices Anthropic's pricing page lists, `LlmPricePage.decode(markdown)`, which dies on a cell or a model it cannot read |
++| service over a client of an outside page, with the page's parse as a pure static beside it, its `static layer` leaving the `HttpClient` to the host | `application/supporting/usage/adapters/llm-price-page.client.ts` | `LlmPricePageClient.read()`, the prices Anthropic's pricing page lists, `LlmPricePage.decode(markdown)`, a `Result` failed on a cell or a model it cannot read, of which the client dies |
+ | tables, entities, relations: a table with the values its checks declare and its `<Name>Columns` ([database.md](database.md)); an entity, the one shape its reads return, with the types its repository's verbs take ([invariant-held-by-the-database](../../.claude/rules/data/tables.md#invariant-held-by-the-database)) | `kernel/data/chat/chat.table.ts`, `application/generic/user/data/user.entity.ts`; `kernel/data/relations.ts` | `chats`, `UserEntity`, `relations` |
+ | repository and entity, in the module that writes the table; the bucket's in the kernel | `application/generic/user/data/user.repository.ts`, `user.entity.ts`; `application/supporting/usage/data/llm-usage.repository.ts`; `application/core/chat/infra/data/chat.repository.ts`; `kernel/data/file/file.repository.ts` | `UserRepository` over `DatabaseClient`; `ChatRepository`; `FileRepository` over `S3Bucket` |
+ | database client and migrations | `kernel/data/database.client.ts`, `kernel/data/data-migrations.ts` | `DatabaseClient`, over the `PgClient` in the context ([database.md](database.md)), with the client's layer for each host: `layerClientFromUrl(url)`, a process's pool for its life, and `layerClientFromAurora(aurora)`, a Lambda's `PgClient` and `SqlClient` over Alchemy's `RDS.Connect` to the cluster the effect declares, on the database its static `databaseName` names, checking the certificate as its static `ssl` decides, a pool per invocation |
+diff --git a/docs/knowledge/glossary.md b/docs/knowledge/glossary.md
+index 125fb97b..9d621321 100644
+--- a/docs/knowledge/glossary.md
++++ b/docs/knowledge/glossary.md
+@@ -452,8 +452,8 @@ _Avoid_: Status for a derived value, stage
+ **Policy**:
+ A model's checks before a write, `<Model>Policy`, each an `ensure<Rule>`, a `Result` that is a
+ refusal or nothing, or an `is<Rule>`, which may narrow the record to the variants it admits
+-(`RunPolicy.isRetryable`), with the `build<Value>` they compare; usage's, the older form, are
+-`Effect`s and a `diff`. Not the language model's call policy (`LlmCall`, its retries and finish
++(`RunPolicy.isRetryable`), with the `build<Value>` they compare; usage's price policy holds a
++`diff`. Not the language model's call policy (`LlmCall`, its retries and finish
+ reasons), nor SQS's `RedrivePolicy`.
+ _Avoid_: Guard (a check by configuration), validator
+ 
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index 37e00375..0a58d920 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -935,16 +935,16 @@ Prices:
+   says to run `make app-start` — `scripts/llm-price/refresh-llm-price.command.ts:24`.
+ - A cell of `$0 / MTok` passes the page's pattern and stores a free model, which no limit would
+   ever stop; refusing a zero price is a rule the Intent does not name (Rules of L3's draft) —
+-  `application/supporting/usage/adapters/llm-price-page.client.ts:25`.
++  `application/supporting/usage/adapters/llm-price-page.client.ts:26`.
+ - The page's columns are read by position: a page that adds or moves a column stores another
+-  column's price without an error — `llm-price-page.client.ts:18-23`.
++  column's price without an error — `llm-price-page.client.ts:19-24`.
+ - A model's first row wins: a page listing Haiku's "over 100,000 tokens" row first would store its
+-  5× price — `llm-price-page.client.ts:105-107`.
++  5× price — `llm-price-page.client.ts:109-111`.
+ - The client's precedent (`repos/effect/ai-docs/src/50_http-client/10_basics.ts`) retries a
+   transient failure (`HttpClient.retryTransient`); L3's Shape gives no reason for none
+-  (`new-abstraction-copies-its-precedent`, judgement) — `llm-price-page.client.ts:130`.
++  (`new-abstraction-copies-its-precedent`, judgement) — `llm-price-page.client.ts:135`.
+ - Dollars to whole nanousd are written twice: the page client's chain (`fromString`, `multiply`,
+-  `isInteger`, `llm-price-page.client.ts:71-74`) and `NanousdFromUsd`
++  `isInteger`, `llm-price-page.client.ts:72-75`) and `NanousdFromUsd`
+   (`application/supporting/usage/domain/llm-usage/llm-usage.util.ts:22-30`), which since L6 the user's
+   limit, the global budget and the wire read (Design of L4's Shape, worth exploring).
+ - The refresh kills `update`'s error by `Effect.orDie`, which would also kill any typed error a
+@@ -955,7 +955,7 @@ Prices:
+ - The page client's helpers `read*` (`readModelRows`, `readModelId`, `readNanousd`, `readPrice`)
+   are pure parses beside `read`, a fetch (`name-and-body-say-one-thing`, a pun), each used once
+   (`step-used-once-stays-in-its-flow`, judgement) —
+-  `llm-price-page.client.ts:36-88`.
++  `llm-price-page.client.ts:37-89`.
+ 
+ Limits:
+ 
+@@ -1046,8 +1046,8 @@ Tests:
+ - The meter's test asserts the literal costs the cost test owns; expect `LlmUsageCost.build(…)`
+   (`rule-tested-once-at-its-lowest-unit`, judgement) —
+   `application/supporting/usage/__tests__/services/facade/user-llm-usage-meter.service.test.ts:229-262`.
+-- `LlmPricePageClient.read` has no test of its own (the URL, a non-200 dying); its test file
+-  covers `LlmPricePage.decode` alone — `llm-price-page.client.ts:132-137`.
++- `LlmPricePageClient.read` is tested for a page it refuses alone, not for its URL or a non-200
++  dying — `llm-price-page.client.ts:137-142`.
+ - The refresher's test asserts `update`'s `set` and `where`, which `llm-price-store.service.test.ts`
+   owns (`rule-tested-once-at-its-lowest-unit`, judgement) —
+   `application/supporting/usage/__tests__/services/facade/llm-price-refresher.service.test.ts:75-86`.

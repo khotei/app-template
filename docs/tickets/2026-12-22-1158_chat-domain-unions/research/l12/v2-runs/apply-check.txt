@@ -1,0 +1,8 @@
+# the six diffs over 1356ea0752, then the four commits, over a fresh copy
+commit-1 applies
+commit-2 applies
+commit-3 applies
+commit-4 applies
+tree of the four: cf0b11c63ed973bdbbd1460d5e4fe2dffde23b0e
+tree of l12b differs from it only in files under repos/ that .gitignore names, which the second copy left out: every other blob is equal (0 lines of diff)
+whole diff: cf0b11c63ed973bdbbd1460d5e4fe2dffde23b0e

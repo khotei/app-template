@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Exit, Layer } from 'effect'
-import { SqlClient } from 'effect/sql'
+import { Effect, Layer } from 'effect'
+import { SqlClient, SqlError } from 'effect/sql'
 
 import { DbTransaction } from '#db/db-transaction'
 import { PgClientTest } from '#testing/db/e2e/postgres.test-layer'
@@ -74,9 +74,13 @@ describe('DbTransaction', () => {
       const client = yield* SqlClient.SqlClient
 
       // The table does not exist, so the statement itself fails with a SqlError.
-      const exit = yield* transaction.run(client`SELECT 1 FROM no_such_table`).pipe(Effect.exit)
+      const defect = yield* transaction
+        .run(client`SELECT 1 FROM no_such_table`)
+        .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
 
-      assert.isTrue(Exit.hasDies(exit))
+      assert(SqlError.isSqlError(defect))
+      assert.strictEqual(defect.reason._tag, 'SqlSyntaxError')
+      assert.include(String(defect.reason.cause), 'no_such_table')
     }).pipe(Effect.provide(Layer.provideMerge(DbTransaction.layer, PgClientTest))),
   )
 })

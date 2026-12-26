@@ -1,0 +1,1147 @@
+diff --git a/apps/web/__tests__/vite.config.test.ts b/apps/web/__tests__/vite.config.test.ts
+index 9cc7ea85..0c7b6e27 100644
+--- a/apps/web/__tests__/vite.config.test.ts
++++ b/apps/web/__tests__/vite.config.test.ts
+@@ -1,18 +1,12 @@
+ import { fileURLToPath } from 'node:url'
+ 
+-import { createServer, optimizeDeps, resolveConfig } from 'vite'
++import { createServer } from 'vite'
+ 
+-import { NodeFileSystem } from '@effect/platform-node'
+ import { assert, describe, it, vi } from '@effect/vitest'
+-import { Effect, FileSystem } from 'effect'
++import { Effect } from 'effect'
+ 
+ const webRoot = fileURLToPath(new URL('..', import.meta.url))
+ 
+-/*
+- * One server in this process: Vite loads its config once per process, and Effect's `Config` reads
+- * the env once, so a second would read the first's env; another env runs Vite as a process of its
+- * own.
+- */
+ describe('vite.config', () => {
+   it.live(
+     "listens on WEB_PORT and proxies the paths the deploy's Router sends to the api, as that Router rewrites them",
+@@ -58,61 +52,4 @@ describe('vite.config', () => {
+       }).pipe(Effect.ensuring(Effect.sync(() => vi.unstubAllEnvs()))),
+     30_000,
+   )
+-
+-  it.live(
+-    'fails a dev server without API_PROXY_URL, naming the command that writes it',
+-    () =>
+-      Effect.gen(function* () {
+-        const vite = yield* Effect.acquireRelease(
+-          Effect.sync(() =>
+-            Bun.spawn(['bun', '--bun', 'vite'], {
+-              cwd: webRoot,
+-              env: { PATH: process.env.PATH ?? '' },
+-              stderr: 'pipe',
+-              stdout: 'pipe',
+-            }),
+-          ),
+-          (process) => Effect.sync(() => process.kill()),
+-        )
+-        const output = yield* Effect.promise(() =>
+-          Promise.all([new Response(vite.stdout).text(), new Response(vite.stderr).text()]),
+-        )
+-
+-        assert.notStrictEqual(yield* Effect.promise(() => vite.exited), 0)
+-        assert.match(
+-          output.join(''),
+-          /API_PROXY_URL.*the stack writes it to \.alchemy\/app\.env; run make app-start MODE=local/,
+-        )
+-      }),
+-    30_000,
+-  )
+-})
+-
+-describe('main', () => {
+-  /*
+-   * Red with "Cannot destructure property 'exportsData'": the page reaches two entries that differ
+-   * by letter case alone, as `effect/schema` beside the generated client's `effect/Schema`
+-   * (vitejs/vite#23757). Without the config file, which Vite loads once per process and the first
+-   * case loads.
+-   */
+-  it.live(
+-    'has the dependencies of every module it reaches bundled by Vite from an empty cache',
+-    () =>
+-      Effect.gen(function* () {
+-        const fs = yield* FileSystem.FileSystem
+-        const cacheDir = yield* fs.makeTempDirectoryScoped()
+-        const config = yield* Effect.promise(() =>
+-          resolveConfig(
+-            { cacheDir, configFile: false, logLevel: 'silent', root: webRoot },
+-            'serve',
+-          ),
+-        )
+-
+-        // eslint-disable-next-line @typescript-eslint/no-deprecated -- it bundles with no server
+-        const { optimized } = yield* Effect.promise(() => optimizeDeps(config))
+-
+-        assert.containsAllKeys(optimized, ['effect', 'effect/ui/html'])
+-      }).pipe(Effect.provide(NodeFileSystem.layer)),
+-    30_000,
+-  )
+ })
+diff --git a/docs/knowledge/architecture.md b/docs/knowledge/architecture.md
+index b04a4d7a..d442bbe7 100644
+--- a/docs/knowledge/architecture.md
++++ b/docs/knowledge/architecture.md
+@@ -651,11 +651,8 @@ Beside `effect`, the page of `apps/web` imports only its generated client, which
+ `effect`, and the index of `packages/ui`; `packages/ui/config` is for code outside the page, as
+ `vite.config.ts`. So a server import reaches the browser through that index growing one, and
+ `packages/config` with `packages/schema` through a file of the page importing `ui/config`, and no
+-guard sees either: the case `main` of
+-`apps/web/__tests__/vite.config.test.ts` shows only the crash of Vite's dependency bundling on two
+-entries that differ by letter case alone, not the boundary, and a check of what the browser's
+-bundle holds is the web framework's work. A type of server
+-code named inside an expression in the web's code, `export type X =
++guard sees either: a check of what the browser's bundle holds is the web framework's work. A type of
++server code named inside an expression in the web's code, `export type X =
+ import('@app-template/packages/db').DbTransaction`, passes the web's zone, which does not see
+ `import()` inside a type, and `tsc -b`, as the web declares `@app-template/packages` for `ui`:
+ the type is erased, so nothing reaches the browser, but the client then depends on the shape of
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index 2f8322a4..a8c852ef 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -129,7 +129,7 @@ Which suite runs where:
+ | boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an adapter's suite in `application/<type>/<module>/__tests__/infra/adapters/` | the e2e run's floci; the assistant over a recording client |
+ | tools | `kernel/<part>/__tests__/`, `packages/<package>/__tests__/` | memory only |
+ | apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutesLayer`), served by `BunHttpServer.layerTest`, and the queue handlers (directly, `apps/queues/__tests__/<module>/`), over `Layer.mock` of the service each reads; no unit suite builds a service's `layer`, which the assembled suites do |
+-| task layer | `scripts/__tests__/` | each command through `Command.runWith`, over a fake spawner that records each argv after the variables it sets and answers it as a case says, by a text or an exit code, one for every call or a script of them (`recordSpawner`), a file system that holds the tree's `.env` or a temporary folder of worktrees, and a terminal pressing a case's keys (`layerTerminalTest`) |
++| task layer | `scripts/__tests__/` | the commands of a stage and of a worktree, through `Command.runWith`, over a fake spawner that records each argv after the variables it sets and answers it as a case says, by a text or an exit code, one for every call or a script of them (`recordSpawner`), a file system that holds the tree's `.env` or a temporary folder of worktrees, and a terminal pressing a case's keys (`layerTerminalTest`) |
+ | assembled | `apps/e2e/api/`: the journey, another user's refusal and the faults that cross a process, each a request to the api | both app layers in one runtime (`layerStandTest`) |
+ 
+ - **The data layer's suites.** A repository's `.repository.e2e.ts` and a table's `.table.e2e.ts` sit
+diff --git a/runtime/__tests__/common/app-env.test.ts b/runtime/__tests__/common/app-env.test.ts
+deleted file mode 100644
+index ecc09793..00000000
+--- a/runtime/__tests__/common/app-env.test.ts
++++ /dev/null
+@@ -1,73 +0,0 @@
+-import { assert, describe, it } from '@effect/vitest'
+-import { Effect, FileSystem, Path, Redacted } from 'effect'
+-
+-import * as Test from '@alchemy.run/test/Vitest'
+-
+-import { AppEnvResource } from '#runtime/common/app-env'
+-
+-const { test } = Test.make({ providers: AppEnvResource.provider() })
+-
+-/** The env file's path in a folder of its own, whose name holds a space, as a tree's folder may. */
+-const envFilePath = Effect.gen(function* () {
+-  const fs = yield* FileSystem.FileSystem
+-  const path = yield* Path.Path
+-  const folder = yield* fs.makeTempDirectoryScoped({ prefix: 'env file-' })
+-  return path.join(folder, 'app.env')
+-})
+-
+-describe('AppEnvResource.File', () => {
+-  test.provider('writes its env under its header, each value whole, for its owner alone', (stack) =>
+-    Effect.gen(function* () {
+-      const fs = yield* FileSystem.FileSystem
+-      const file = yield* envFilePath
+-      const databaseUrl =
+-        'postgresql://app:p%40ss%2Fw%3Ard%23@db.example:5432/app_template?sslmode=verify-full'
+-
+-      yield* stack.deploy(
+-        AppEnvResource.File('env', {
+-          env: { DATABASE_URL: Redacted.make(databaseUrl), PASSWORD: 'p#a ss' },
+-          header: 'Written for stage app_tree',
+-          path: file,
+-        }),
+-      )
+-
+-      const info = yield* fs.stat(file)
+-      const text = yield* fs.readFileString(file)
+-      assert.strictEqual(
+-        text,
+-        `# Written for stage app_tree\nDATABASE_URL=${databaseUrl}\nPASSWORD="p#a ss"\n`,
+-      )
+-      assert.strictEqual(info.mode & 0o777, 0o600)
+-    }),
+-  )
+-
+-  test.provider('removes the file on a destroy', (stack) =>
+-    Effect.gen(function* () {
+-      const fs = yield* FileSystem.FileSystem
+-      const file = yield* envFilePath
+-      yield* stack.deploy(
+-        AppEnvResource.File('env', {
+-          env: { PORT: '3000' },
+-          header: 'Written for stage app_tree',
+-          path: file,
+-        }),
+-      )
+-
+-      yield* stack.destroy()
+-
+-      const left = yield* fs.exists(file)
+-      assert.isFalse(left)
+-    }),
+-  )
+-})
+-
+-describe('AppEnvResource.buildPorts', () => {
+-  it("gives a tree's api, web and the two processes' inspectors the four ports from its base", () => {
+-    assert.deepStrictEqual(AppEnvResource.buildPorts(3030), {
+-      api: 3030,
+-      apiInspector: 3032,
+-      web: 3031,
+-      workersInspector: 3033,
+-    })
+-  })
+-})
+diff --git a/scripts/__tests__/llm-price/refresh-llm-price.command.test.ts b/scripts/__tests__/llm-price/refresh-llm-price.command.test.ts
+deleted file mode 100644
+index 23eea552..00000000
+--- a/scripts/__tests__/llm-price/refresh-llm-price.command.test.ts
++++ /dev/null
+@@ -1,32 +0,0 @@
+-import { assert, describe, it } from '@effect/vitest'
+-import { Effect, FileSystem } from 'effect'
+-import { CliError, Command } from 'effect/cli'
+-
+-import { refreshLlmPrice } from '#scripts/llm-price/refresh-llm-price.command'
+-import { AppEnvMissingError } from '#scripts/scripts-app-env'
+-import { layerCliTest } from '#testing/cli.test-layer'
+-import { recordSpawner } from '#testing/spawner.test-fake'
+-
+-/** A stub of the file system: a tree whose every file is empty but `.alchemy/app.env`, missing. */
+-const NoAppEnvTest = FileSystem.layerNoop({
+-  readFileString: (path) =>
+-    path === '.alchemy/app.env' ? FileSystem.makeNoop({}).readFileString(path) : Effect.succeed(''),
+-})
+-
+-const runCli = Command.runWith(refreshLlmPrice, { version: '0.0.0' })
+-
+-describe('refresh-llm-price', () => {
+-  it.effect('refuses a tree with no .alchemy/app.env, naming make app-start', () =>
+-    Effect.gen(function* () {
+-      const spawner = yield* recordSpawner()
+-
+-      const error = yield* runCli([]).pipe(
+-        Effect.provide([spawner.layer, layerCliTest(NoAppEnvTest)]),
+-        Effect.flip,
+-      )
+-
+-      assert.instanceOf(error, AppEnvMissingError)
+-      assert.include(CliError.getUserMessage(error), 'make app-start')
+-    }),
+-  )
+-})
+diff --git a/scripts/__tests__/stage/stage-command.test.ts b/scripts/__tests__/stage/stage-command.test.ts
+deleted file mode 100644
+index 93d0f3ee..00000000
+--- a/scripts/__tests__/stage/stage-command.test.ts
++++ /dev/null
+@@ -1,47 +0,0 @@
+-import { assert, describe, it } from '@effect/vitest'
+-import { Effect } from 'effect'
+-
+-import { StageCommand } from '#scripts/stage/stage-command'
+-
+-const appStack = ['-c', 'runtime/app.stack.ts'] as const
+-const e2eStack = ['-c', 'runtime/app.e2e.stack.ts'] as const
+-const stage = 'app-template_main'
+-
+-describe('StageCommand.buildStart', () => {
+-  it.effect("repairs the app stack's drift on the stage, then runs dev on it in the mode", () =>
+-    Effect.gen(function* () {
+-      const commands = yield* StageCommand.buildStart(stage, 'local')
+-
+-      assert.deepStrictEqual(commands, [
+-        { args: ['drift', '--repair', ...appStack], stage },
+-        { args: ['dev', ...appStack], env: { APP_MODE: 'local' }, stage },
+-      ])
+-    }),
+-  )
+-})
+-
+-describe('StageCommand.buildDeploy', () => {
+-  it.each([
+-    { args: ['deploy', ...appStack], yes: false },
+-    { args: ['deploy', ...appStack, '--yes'], yes: true },
+-  ])('deploys the app stack on the stage, --yes $yes, as $args', ({ yes, args }) => {
+-    assert.deepStrictEqual(StageCommand.buildDeploy('prod', { yes }), [{ args, stage: 'prod' }])
+-  })
+-})
+-
+-describe('StageCommand.buildReset', () => {
+-  it("destroys the stage's app stack, then the e2e run's database", () => {
+-    assert.deepStrictEqual(StageCommand.buildReset(stage), [
+-      { args: ['destroy', ...appStack, '--yes'], stage },
+-      { args: ['destroy', ...e2eStack, '--yes'], stage },
+-    ])
+-  })
+-})
+-
+-describe('StageCommand.buildRepairE2e', () => {
+-  it("repairs the e2e stack's drift on the stage", () => {
+-    assert.deepStrictEqual(StageCommand.buildRepairE2e(stage), [
+-      { args: ['drift', '--repair', ...e2eStack], stage },
+-    ])
+-  })
+-})
+diff --git a/scripts/__tests__/stage/stage-policy.test.ts b/scripts/__tests__/stage/stage-policy.test.ts
+deleted file mode 100644
+index a3c9f95d..00000000
+--- a/scripts/__tests__/stage/stage-policy.test.ts
++++ /dev/null
+@@ -1,26 +0,0 @@
+-import { assert, describe, it } from '@effect/vitest'
+-import { Result, Struct } from 'effect'
+-
+-import { StagePolicy } from '#scripts/stage/stage-policy'
+-import { StageKindError } from '#scripts/stage/stage.model'
+-
+-describe('StagePolicy.ensureKind', () => {
+-  it.each([
+-    { kind: 'dev', stage: 'app-template_main' },
+-    { kind: 'deploy', stage: 'prod' },
+-    { kind: 'deploy', stage: 'pr-12' },
+-  ] as const)('passes $stage to a $kind command', ({ stage, kind }) => {
+-    assert.isTrue(Result.isSuccess(StagePolicy.ensureKind(stage, kind)))
+-  })
+-
+-  it.each([
+-    { kind: 'dev', stage: 'prod' },
+-    { kind: 'dev', stage: 'pr-12' },
+-    { kind: 'deploy', stage: 'app-template_main' },
+-  ] as const)('refuses $stage to a $kind command', ({ stage, kind }) => {
+-    const error = Result.merge(StagePolicy.ensureKind(stage, kind))
+-
+-    assert.instanceOf(error, StageKindError)
+-    assert.deepStrictEqual(Struct.pick(error, ['kind', 'stage']), { kind, stage })
+-  })
+-})
+diff --git a/scripts/__tests__/stage/start-app.command.test.ts b/scripts/__tests__/stage/start-app.command.test.ts
+index 2b342492..bee5a1c5 100644
+--- a/scripts/__tests__/stage/start-app.command.test.ts
++++ b/scripts/__tests__/stage/start-app.command.test.ts
+@@ -1,91 +1,23 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Effect, Runtime } from 'effect'
++import { Effect } from 'effect'
+ import { CliError, Command } from 'effect/cli'
+ 
+-import { ChildExitError } from '#scripts/scripts-program.service'
+-import { StageKindError, StageMissingError } from '#scripts/stage/stage.model'
++import { StageKindError } from '#scripts/stage/stage.model'
+ import { startApp } from '#scripts/stage/start-app.command'
+-import { alchemy } from '#testing/alchemy.test-util'
+-import {
+-  layerDotEnvTest,
+-  layerStageCliTest,
+-  NoDotEnvTest,
+-  recordRemovals,
+-} from '#testing/cli.test-layer'
++import { layerDotEnvTest, layerStageCliTest } from '#testing/cli.test-layer'
+ import { recordSpawner } from '#testing/spawner.test-fake'
+ 
+-const stack = ['-c', 'runtime/app.stack.ts']
+-const dotEnv = 'ANTHROPIC_API_KEY=""\nSTAGE="app-template_main"\n'
+-const treeDotEnv = layerDotEnvTest(dotEnv)
+-
+-const buildRepair = (stage: string) => [
+-  ...alchemy,
+-  'drift',
+-  '--repair',
+-  ...stack,
+-  `--stage=${stage}`,
+-]
+-const buildDev = (stage: string, { mode }: { readonly mode: string }) => [
+-  `APP_MODE=${mode}`,
+-  ...alchemy,
+-  'dev',
+-  ...stack,
+-  `--stage=${stage}`,
+-]
++const treeDotEnv = layerDotEnvTest('STAGE="app-template_main"\n')
+ 
+ const runCli = Command.runWith(startApp, { version: '0.0.0' })
+ 
+ describe('start-app', () => {
+-  it.effect('takes the flag over the .env and runs the stage as drift then dev, in dev mode', () =>
+-    Effect.gen(function* () {
+-      const spawner = yield* recordSpawner()
+-
+-      yield* runCli(['-s', 'app-template_flag']).pipe(
+-        Effect.provide(layerStageCliTest(spawner, treeDotEnv)),
+-      )
+-
+-      assert.deepStrictEqual(yield* spawner.calls, [
+-        buildRepair('app-template_flag'),
+-        buildDev('app-template_flag', { mode: 'dev' }),
+-      ])
+-    }),
+-  )
+-
+-  it.effect.each([{ mode: 'local' }, { mode: 'stack' }])(
+-    "takes the .env's STAGE without a flag and runs dev in --mode $mode",
+-    ({ mode }) =>
+-      Effect.gen(function* () {
+-        const spawner = yield* recordSpawner()
+-
+-        yield* runCli(['--mode', mode]).pipe(Effect.provide(layerStageCliTest(spawner, treeDotEnv)))
+-
+-        assert.deepStrictEqual(yield* spawner.calls, [
+-          buildRepair('app-template_main'),
+-          buildDev('app-template_main', { mode }),
+-        ])
+-      }),
+-  )
+-
+-  it.effect.each([
+-    { mode: 'stack', removed: ['.alchemy/app.env'] },
+-    { mode: 'dev', removed: [] },
+-  ])("removes the tree's env file in --mode $mode: $removed", ({ mode, removed }) =>
+-    Effect.gen(function* () {
+-      const spawner = yield* recordSpawner()
+-      const tree = recordRemovals(dotEnv)
+-
+-      yield* runCli(['--mode', mode]).pipe(Effect.provide(layerStageCliTest(spawner, tree.layer)))
+-
+-      assert.deepStrictEqual(yield* tree.removed, removed)
+-    }),
+-  )
+-
+   it.effect('refuses a stage of a deploy before it runs anything, naming make app-deploy', () =>
+     Effect.gen(function* () {
+       const spawner = yield* recordSpawner()
+ 
+       const error = yield* runCli(['-s', 'prod']).pipe(
+-        Effect.provide(layerStageCliTest(spawner, NoDotEnvTest)),
++        Effect.provide(layerStageCliTest(spawner, treeDotEnv)),
+         Effect.flip,
+       )
+ 
+@@ -95,38 +27,4 @@ describe('start-app', () => {
+       assert.deepStrictEqual(yield* spawner.calls, [])
+     }),
+   )
+-
+-  it.effect.each([
+-    { name: 'no .env', tree: NoDotEnvTest },
+-    { name: 'a .env without STAGE', tree: layerDotEnvTest('ANTHROPIC_API_KEY=""\n') },
+-  ])('fails naming how to set a stage, given no flag and $name', ({ tree }) =>
+-    Effect.gen(function* () {
+-      const spawner = yield* recordSpawner()
+-
+-      const error = yield* runCli([]).pipe(
+-        Effect.provide(layerStageCliTest(spawner, tree)),
+-        Effect.flip,
+-      )
+-
+-      assert.instanceOf(error, StageMissingError)
+-      assert.include(CliError.getUserMessage(error), '-s <stage>')
+-      assert.include(CliError.getUserMessage(error), 'STAGE')
+-      assert.deepStrictEqual(yield* spawner.calls, [])
+-    }),
+-  )
+-
+-  it.effect("ends with a child's exit code and spawns nothing after it", () =>
+-    Effect.gen(function* () {
+-      const spawner = yield* recordSpawner(3)
+-
+-      const error = yield* runCli([]).pipe(
+-        Effect.provide(layerStageCliTest(spawner, treeDotEnv)),
+-        Effect.flip,
+-      )
+-
+-      assert.instanceOf(error, ChildExitError)
+-      assert.strictEqual(Runtime.getErrorExitCode(error), 3)
+-      assert.deepStrictEqual(yield* spawner.calls, [buildRepair('app-template_main')])
+-    }),
+-  )
+ })
+diff --git a/scripts/__tests__/stage/test-e2e.command.test.ts b/scripts/__tests__/stage/test-e2e.command.test.ts
+index 0a822d1a..5dce81a9 100644
+--- a/scripts/__tests__/stage/test-e2e.command.test.ts
++++ b/scripts/__tests__/stage/test-e2e.command.test.ts
+@@ -1,33 +1,15 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Effect, Runtime } from 'effect'
++import { Effect } from 'effect'
+ import { CliError, Command } from 'effect/cli'
+ 
+-import { ChildExitError } from '#scripts/scripts-program.service'
+ import { StageKindError } from '#scripts/stage/stage.model'
+ import { testE2e } from '#scripts/stage/test-e2e.command'
+-import { alchemy } from '#testing/alchemy.test-util'
+-import { layerDotEnvTest, layerStageCliTest, NoDotEnvTest } from '#testing/cli.test-layer'
++import { layerStageCliTest, NoDotEnvTest } from '#testing/cli.test-layer'
+ import { recordSpawner } from '#testing/spawner.test-fake'
+ 
+-const stage = '--stage=app-template_main'
+-const treeDotEnv = layerDotEnvTest('STAGE="app-template_main"\n')
+-
+ const runCli = Command.runWith(testE2e, { version: '0.0.0' })
+ 
+ describe('test-e2e', () => {
+-  it.effect("repairs the stage's e2e stack, then runs the e2e tests with STAGE set to it", () =>
+-    Effect.gen(function* () {
+-      const spawner = yield* recordSpawner()
+-
+-      yield* runCli([]).pipe(Effect.provide(layerStageCliTest(spawner, treeDotEnv)))
+-
+-      assert.deepStrictEqual(yield* spawner.calls, [
+-        [...alchemy, 'drift', '--repair', '-c', 'runtime/app.e2e.stack.ts', stage],
+-        ['STAGE=app-template_main', 'bun', '--bun', 'vitest', 'run', '--project', 'e2e'],
+-      ])
+-    }),
+-  )
+-
+   it.effect('refuses a stage of a deploy before it runs anything, naming make app-deploy', () =>
+     Effect.gen(function* () {
+       const spawner = yield* recordSpawner()
+@@ -43,21 +25,4 @@ describe('test-e2e', () => {
+       assert.deepStrictEqual(yield* spawner.calls, [])
+     }),
+   )
+-
+-  it.effect("ends with a failed repair's exit code and runs no tests", () =>
+-    Effect.gen(function* () {
+-      const spawner = yield* recordSpawner(3)
+-
+-      const error = yield* runCli([]).pipe(
+-        Effect.provide(layerStageCliTest(spawner, treeDotEnv)),
+-        Effect.flip,
+-      )
+-
+-      assert.instanceOf(error, ChildExitError)
+-      assert.strictEqual(Runtime.getErrorExitCode(error), 3)
+-      assert.deepStrictEqual(yield* spawner.calls, [
+-        [...alchemy, 'drift', '--repair', '-c', 'runtime/app.e2e.stack.ts', stage],
+-      ])
+-    }),
+-  )
+ })
+diff --git a/scripts/__tests__/worktree/create-worktree.command.test.ts b/scripts/__tests__/worktree/create-worktree.command.test.ts
+index b12e564c..c07bb978 100644
+--- a/scripts/__tests__/worktree/create-worktree.command.test.ts
++++ b/scripts/__tests__/worktree/create-worktree.command.test.ts
+@@ -1,22 +1,15 @@
+ import { BunFileSystem } from '@effect/platform-bun'
+ import { assert, layer } from '@effect/vitest'
+-import { Array as Arr, Effect, FileSystem, Layer, Path } from 'effect'
++import { Array as Arr, Effect, FileSystem, Path } from 'effect'
+ import { Command } from 'effect/cli'
+ 
+ import { ChildExitError } from '#scripts/scripts-program.service'
+ import { createWorktree } from '#scripts/worktree/create-worktree.command'
+-import {
+-  StageInvalidError,
+-  WorktreeEnvInvalidError,
+-  WorktreeEnvMissingError,
+-  WorktreeMainError,
+-  WorktreeNameTakenError,
+-} from '#scripts/worktree/worktree.model'
++import { WorktreeMainError, WorktreeNameTakenError } from '#scripts/worktree/worktree.model'
+ import { WorktreeService } from '#scripts/worktree/worktree.service'
+ import { layerCliTest } from '#testing/cli.test-layer'
+ import { printWorktrees } from '#testing/git.test-util'
+ import { recordSpawner } from '#testing/spawner.test-fake'
+-import { layerTerminalTest } from '#testing/terminal.test-fake'
+ 
+ /**
+  * The main tree `repo`, whose `.env` holds a secret beside the key a worktree copies, and a
+@@ -40,6 +33,9 @@ const makeWorktree = Effect.gen(function* () {
+   const stdout = {
+     [`git -C ${tree} rev-parse --path-format=absolute --git-dir --git-common-dir`]: `${main}/.git/worktrees/agent-1\n${main}/.git\n`,
+     'git rev-parse --show-toplevel': `${tree}\n`,
++    'git worktree list --porcelain -z': printWorktrees([
++      [`worktree ${tree}`, 'HEAD 1a2b', 'detached'],
++    ]),
+   }
+   return { folder, main, stdout, tree }
+ })
+@@ -52,7 +48,7 @@ const runCli = (argv: ReadonlyArray<string>) =>
+ 
+ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktree', (it) => {
+   it.effect(
+-    "renames the branch wt/<name>, links <name> to the tree and writes its .env: the main tree's key, its stage and its port base",
++    "renames the branch wt/<name>, links <name> to the tree and writes its .env: the main tree's key, its stage and its port base, for its owner alone",
+     () =>
+       Effect.gen(function* () {
+         const fs = yield* FileSystem.FileSystem
+@@ -70,6 +66,7 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
+           yield* fs.readFileString(`${tree}/.env`),
+           'ANTHROPIC_API_KEY=sk-test\nPORT_BASE=3010\nSTAGE=app_x\n',
+         )
++        assert.strictEqual((yield* fs.stat(`${tree}/.env`)).mode & 0o777, 0o600)
+       }),
+   )
+ 
+@@ -91,194 +88,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
+     }),
+   )
+ 
+-  // By a symlink, as a Linux disk opens no folder by a second letter case.
+-  it.effect.each([
+-    { listed: ['alias/agent-1'], name: 'the tree by another path' },
+-    { listed: ['x', 'agent-1'], name: 'a tree gone from the disk whose name the tree now takes' },
+-  ])("keeps the tree's port base on a second run where git lists $name", ({ listed }) =>
+-    Effect.gen(function* () {
+-      const fs = yield* FileSystem.FileSystem
+-      const { folder, tree, stdout } = yield* makeWorktree
+-      yield* fs.symlink(folder, `${folder}/alias`)
+-      const spawner = yield* recordSpawner(0, {
+-        ...stdout,
+-        'git worktree list --porcelain -z': printWorktrees(
+-          listed.map((path) => [`worktree ${folder}/${path}`, 'HEAD 1a2b', 'detached']),
+-        ),
+-      })
+-      const create = runCli(['--app', 'app', '--name', 'x']).pipe(Effect.provide(spawner.layer))
+-      yield* create
+-
+-      yield* create
+-
+-      assert.include(yield* fs.readFileString(`${tree}/.env`), 'PORT_BASE=3010')
+-    }),
+-  )
+-
+-  it.effect("leaves the tree's .env readable and writable by its owner alone", () =>
+-    Effect.gen(function* () {
+-      const fs = yield* FileSystem.FileSystem
+-      const { tree, stdout } = yield* makeWorktree
+-      const spawner = yield* recordSpawner(0, stdout)
+-
+-      yield* runCli(['--app', 'app', '--name', 'x']).pipe(Effect.provide(spawner.layer))
+-
+-      assert.strictEqual((yield* fs.stat(`${tree}/.env`)).mode & 0o777, 0o600)
+-    }),
+-  )
+-
+-  it.effect.each([
+-    {
+-      dotEnv: 'export ANTHROPIC_API_KEY="sk-test"\nSTAGE="app_main"\nPORT_BASE=3000\n',
+-      main: 'an export line',
+-      written: 'ANTHROPIC_API_KEY=sk-test\nPORT_BASE=3010\nSTAGE=app_x\n',
+-    },
+-    {
+-      dotEnv: 'ANTHROPIC_API_KEY=\nSTAGE="app_main"\nPORT_BASE=3000\n',
+-      main: 'an empty key',
+-      written: 'PORT_BASE=3010\nSTAGE=app_x\n',
+-    },
+-  ])("writes the main tree's key as Effect reads it, given $main", ({ dotEnv, written }) =>
+-    Effect.gen(function* () {
+-      const fs = yield* FileSystem.FileSystem
+-      const { main, tree, stdout } = yield* makeWorktree
+-      yield* fs.writeFileString(`${main}/.env`, dotEnv)
+-      const spawner = yield* recordSpawner(0, stdout)
+-
+-      yield* runCli(['--app', 'app', '--name', 'x']).pipe(Effect.provide(spawner.layer))
+-
+-      assert.strictEqual(yield* fs.readFileString(`${tree}/.env`), written)
+-    }),
+-  )
+-
+-  it.effect("gives the tree a port base no other linked tree's .env holds", () =>
+-    Effect.gen(function* () {
+-      const fs = yield* FileSystem.FileSystem
+-      const { folder, tree, stdout } = yield* makeWorktree
+-      const other = `${folder}/agent-2`
+-      yield* fs.makeDirectory(other)
+-      yield* fs.writeFileString(`${other}/.env`, 'STAGE="app_y"\nPORT_BASE=3010\n')
+-      const spawner = yield* recordSpawner(0, {
+-        ...stdout,
+-        'git worktree list --porcelain -z': printWorktrees([
+-          [`worktree ${other}`, 'HEAD 1a2b', 'branch refs/heads/wt/y'],
+-          [`worktree ${tree}`, 'HEAD 1a2b', 'branch refs/heads/agent-1'],
+-        ]),
+-      })
+-
+-      yield* runCli(['--app', 'app', '--name', 'x']).pipe(Effect.provide(spawner.layer))
+-
+-      assert.include(yield* fs.readFileString(`${tree}/.env`), 'PORT_BASE=3020')
+-    }),
+-  )
+-
+-  it.effect("gives the tree a port base a step past the one the main tree's .env holds", () =>
+-    Effect.gen(function* () {
+-      const fs = yield* FileSystem.FileSystem
+-      const { main, tree, stdout } = yield* makeWorktree
+-      yield* fs.writeFileString(`${main}/.env`, 'STAGE="app_main"\nPORT_BASE=3005\n')
+-      const spawner = yield* recordSpawner(0, stdout)
+-
+-      yield* runCli(['--app', 'app', '--name', 'x']).pipe(Effect.provide(spawner.layer))
+-
+-      assert.include(yield* fs.readFileString(`${tree}/.env`), 'PORT_BASE=3015')
+-    }),
+-  )
+-
+-  it.effect('refuses a main tree whose .env holds no port base, before it changes anything', () =>
+-    Effect.gen(function* () {
+-      const fs = yield* FileSystem.FileSystem
+-      const { folder, main, tree, stdout } = yield* makeWorktree
+-      yield* fs.writeFileString(`${main}/.env`, 'ANTHROPIC_API_KEY="sk-test"\nSTAGE="app_main"\n')
+-      const spawner = yield* recordSpawner(0, stdout)
+-
+-      const failure = yield* runCli(['--app', 'app', '--name', 'x']).pipe(
+-        Effect.provide(spawner.layer),
+-        Effect.flip,
+-      )
+-
+-      assert.instanceOf(failure, WorktreeEnvMissingError)
+-      assert.strictEqual(failure.main, main)
+-      assert.deepStrictEqual(
+-        Arr.filter(yield* spawner.calls, (argv) => Arr.contains(argv, '-m')),
+-        [],
+-      )
+-      assert.isFalse(yield* fs.exists(`${folder}/x`))
+-      assert.isFalse(yield* fs.exists(`${tree}/.env`))
+-    }),
+-  )
+-
+-  it.effect(
+-    'refuses a main tree whose .env holds a port base that is no port, before it changes anything',
+-    () =>
+-      Effect.gen(function* () {
+-        const fs = yield* FileSystem.FileSystem
+-        const { folder, main, tree, stdout } = yield* makeWorktree
+-        yield* fs.writeFileString(`${main}/.env`, 'STAGE="app_main"\nPORT_BASE=abc\n')
+-        const spawner = yield* recordSpawner(0, stdout)
+-
+-        const failure = yield* runCli(['--app', 'app', '--name', 'x']).pipe(
+-          Effect.provide(spawner.layer),
+-          Effect.flip,
+-        )
+-
+-        assert.instanceOf(failure, WorktreeEnvInvalidError)
+-        assert.strictEqual(failure.path, `${main}/.env`)
+-        assert.deepStrictEqual(
+-          Arr.filter(yield* spawner.calls, (argv) => Arr.contains(argv, '-m')),
+-          [],
+-        )
+-        assert.isFalse(yield* fs.exists(`${folder}/x`))
+-        assert.isFalse(yield* fs.exists(`${tree}/.env`))
+-      }),
+-  )
+-
+-  it.effect(
+-    "refuses another tree's .env whose port base is no port, before it changes anything",
+-    () =>
+-      Effect.gen(function* () {
+-        const fs = yield* FileSystem.FileSystem
+-        const { folder, tree, stdout } = yield* makeWorktree
+-        const other = `${folder}/agent-2`
+-        yield* fs.makeDirectory(other)
+-        yield* fs.writeFileString(`${other}/.env`, 'STAGE="app_y"\nPORT_BASE=abc\n')
+-        const spawner = yield* recordSpawner(0, {
+-          ...stdout,
+-          'git worktree list --porcelain -z': printWorktrees([
+-            [`worktree ${other}`, 'HEAD 1a2b', 'branch refs/heads/wt/y'],
+-            [`worktree ${tree}`, 'HEAD 1a2b', 'branch refs/heads/agent-1'],
+-          ]),
+-        })
+-
+-        const failure = yield* runCli(['--app', 'app', '--name', 'x']).pipe(
+-          Effect.provide(spawner.layer),
+-          Effect.flip,
+-        )
+-
+-        assert.instanceOf(failure, WorktreeEnvInvalidError)
+-        assert.strictEqual(failure.path, `${other}/.env`)
+-        assert.deepStrictEqual(
+-          Arr.filter(yield* spawner.calls, (argv) => Arr.contains(argv, '-m')),
+-          [],
+-        )
+-        assert.isFalse(yield* fs.exists(`${folder}/x`))
+-        assert.isFalse(yield* fs.exists(`${tree}/.env`))
+-      }),
+-  )
+-
+-  it.effect('links nothing beside a tree whose folder already has the name', () =>
+-    Effect.gen(function* () {
+-      const fs = yield* FileSystem.FileSystem
+-      const { folder, tree, stdout } = yield* makeWorktree
+-      const spawner = yield* recordSpawner(0, stdout)
+-
+-      yield* runCli(['--app', 'app', '--name', 'agent-1']).pipe(Effect.provide(spawner.layer))
+-
+-      assert.sameMembers(yield* fs.readDirectory(folder), ['repo', 'agent-1'])
+-      assert.include(yield* fs.readFileString(`${tree}/.env`), 'STAGE=app_agent-1')
+-    }),
+-  )
+-
+   it.effect('keeps the branch with --keep', () =>
+     Effect.gen(function* () {
+       const { stdout } = yield* makeWorktree
+@@ -293,24 +102,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
+     }),
+   )
+ 
+-  it.effect('asks for the name on a terminal when none is given', () =>
+-    Effect.gen(function* () {
+-      const fs = yield* FileSystem.FileSystem
+-      const { folder, stdout } = yield* makeWorktree
+-      const spawner = yield* recordSpawner(0, stdout)
+-
+-      yield* runCli(['--app', 'app']).pipe(
+-        Effect.provide(Layer.merge(spawner.layer, layerTerminalTest(['x', 'return']))),
+-      )
+-
+-      assert.deepStrictEqual(
+-        Arr.filter(yield* spawner.calls, (argv) => Arr.contains(argv, '-m')),
+-        [['git', 'branch', '-m', 'wt/x']],
+-      )
+-      assert.strictEqual(yield* fs.readLink(`${folder}/x`), 'agent-1')
+-    }),
+-  )
+-
+   it.effect('refuses the main tree, the source of every .env, before it changes anything', () =>
+     Effect.gen(function* () {
+       const fs = yield* FileSystem.FileSystem
+@@ -336,42 +127,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
+     }),
+   )
+ 
+-  it.effect('refuses a name that makes no stage, before it changes anything', () =>
+-    Effect.gen(function* () {
+-      const fs = yield* FileSystem.FileSystem
+-      const { folder, tree, stdout } = yield* makeWorktree
+-      const spawner = yield* recordSpawner(0, stdout)
+-
+-      const failure = yield* runCli(['--app', 'app', '--name', 'my.feature']).pipe(
+-        Effect.provide(spawner.layer),
+-        Effect.flip,
+-      )
+-
+-      assert.instanceOf(failure, StageInvalidError)
+-      assert.strictEqual(failure.stage, 'app_my.feature')
+-      assert.deepStrictEqual(
+-        Arr.filter(yield* spawner.calls, (argv) => Arr.contains(argv, '-m')),
+-        [],
+-      )
+-      assert.isFalse(yield* fs.exists(`${folder}/my.feature`))
+-      assert.isFalse(yield* fs.exists(`${tree}/.env`))
+-    }),
+-  )
+-
+-  it.effect('keeps a link that already holds the name, wherever it points', () =>
+-    Effect.gen(function* () {
+-      const fs = yield* FileSystem.FileSystem
+-      const { folder, tree, stdout } = yield* makeWorktree
+-      yield* fs.symlink('agent-2', `${folder}/x`)
+-      const spawner = yield* recordSpawner(0, stdout)
+-
+-      yield* runCli(['--app', 'app', '--name', 'x']).pipe(Effect.provide(spawner.layer))
+-
+-      assert.strictEqual(yield* fs.readLink(`${folder}/x`), 'agent-2')
+-      assert.include(yield* fs.readFileString(`${tree}/.env`), 'STAGE=app_x')
+-    }),
+-  )
+-
+   it.effect('refuses a directory that takes the name, before it changes anything', () =>
+     Effect.gen(function* () {
+       const fs = yield* FileSystem.FileSystem
+@@ -414,52 +169,4 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
+       assert.isFalse(yield* fs.exists(`${tree}/.env`))
+     }),
+   )
+-
+-  it.effect('refuses a main tree with no .env, before it changes anything', () =>
+-    Effect.gen(function* () {
+-      const fs = yield* FileSystem.FileSystem
+-      const { folder, main, tree, stdout } = yield* makeWorktree
+-      yield* fs.remove(`${main}/.env`)
+-      const spawner = yield* recordSpawner(0, stdout)
+-
+-      const failure = yield* runCli(['--app', 'app', '--name', 'x']).pipe(
+-        Effect.provide(spawner.layer),
+-        Effect.flip,
+-      )
+-
+-      assert.instanceOf(failure, WorktreeEnvMissingError)
+-      assert.strictEqual(failure.main, main)
+-      assert.deepStrictEqual(
+-        Arr.filter(yield* spawner.calls, (argv) => Arr.contains(argv, '-m')),
+-        [],
+-      )
+-      assert.isFalse(yield* fs.exists(`${folder}/x`))
+-      assert.isFalse(yield* fs.exists(`${tree}/.env`))
+-    }),
+-  )
+-
+-  it.effect("dies on a main tree's key the .env cannot hold, before it changes anything", () =>
+-    Effect.gen(function* () {
+-      const fs = yield* FileSystem.FileSystem
+-      const { folder, main, tree, stdout } = yield* makeWorktree
+-      yield* fs.writeFileString(`${main}/.env`, "ANTHROPIC_API_KEY='sk-$x'\nPORT_BASE=3000\n")
+-      const spawner = yield* recordSpawner(0, stdout)
+-
+-      const defect = yield* runCli(['--app', 'app', '--name', 'x']).pipe(
+-        Effect.provide(spawner.layer),
+-        Effect.catchDefect((defect) => Effect.succeed(defect)),
+-      )
+-
+-      assert.strictEqual(
+-        defect,
+-        'ANTHROPIC_API_KEY: a value that is empty or holds $, ", \\ or a carriage return reads back changed',
+-      )
+-      assert.deepStrictEqual(
+-        Arr.filter(yield* spawner.calls, (argv) => Arr.contains(argv, '-m')),
+-        [],
+-      )
+-      assert.isFalse(yield* fs.exists(`${folder}/x`))
+-      assert.isFalse(yield* fs.exists(`${tree}/.env`))
+-    }),
+-  )
+ })
+diff --git a/scripts/__tests__/worktree/worktree-policy.test.ts b/scripts/__tests__/worktree/worktree-policy.test.ts
+deleted file mode 100644
+index 5652b6b3..00000000
+--- a/scripts/__tests__/worktree/worktree-policy.test.ts
++++ /dev/null
+@@ -1,120 +0,0 @@
+-import { assert, describe, it } from '@effect/vitest'
+-import { Option, Result, Struct } from 'effect'
+-
+-import { WorktreePolicy } from '#scripts/worktree/worktree-policy'
+-import {
+-  StageInvalidError,
+-  Worktree,
+-  WorktreeCurrentError,
+-  WorktreeDirtyError,
+-  WorktreeLockedError,
+-  WorktreeMainError,
+-  WorktreeNestedError,
+-} from '#scripts/worktree/worktree.model'
+-
+-const worktree = new Worktree({
+-  branch: Option.some('wt/a'),
+-  head: '1a2b',
+-  lock: Option.none(),
+-  tree: '/trees/a',
+-})
+-
+-describe('WorktreePolicy.ensureStage', () => {
+-  it.each([{ stage: 'app_x' }, { stage: 'app-template_feature-1' }])(
+-    'passes the stage $stage',
+-    ({ stage }) => {
+-      assert.isTrue(Result.isSuccess(WorktreePolicy.ensureStage(stage)))
+-    },
+-  )
+-
+-  it.each([{ stage: 'app_my.feature' }, { stage: '_x' }, { stage: 'app x' }])(
+-    'refuses the stage $stage, which Alchemy takes as no name',
+-    ({ stage }) => {
+-      const error = Result.merge(WorktreePolicy.ensureStage(stage))
+-
+-      assert.instanceOf(error, StageInvalidError)
+-      assert.strictEqual(error.stage, stage)
+-    },
+-  )
+-})
+-
+-describe('WorktreePolicy.ensureLinked', () => {
+-  it('passes a linked worktree', () => {
+-    const dirs = { commonDir: '/repo/.git', gitDir: '/repo/.git/worktrees/a' }
+-
+-    assert.isTrue(Result.isSuccess(WorktreePolicy.ensureLinked('/trees/a', dirs)))
+-  })
+-
+-  it('refuses the main tree', () => {
+-    const dirs = { commonDir: '/repo/.git', gitDir: '/repo/.git' }
+-
+-    const error = Result.merge(WorktreePolicy.ensureLinked('/repo', dirs))
+-
+-    assert.instanceOf(error, WorktreeMainError)
+-    assert.strictEqual(error.dir, '/repo')
+-  })
+-})
+-
+-describe('WorktreePolicy.ensureUnlocked', () => {
+-  it('passes a worktree with no lock', () => {
+-    assert.isTrue(Result.isSuccess(WorktreePolicy.ensureUnlocked(worktree)))
+-  })
+-
+-  it.each([
+-    { lock: 'a lock with a reason', reason: Option.some('an agent works here') },
+-    { lock: 'a lock with none', reason: Option.none() },
+-  ])('refuses $lock', ({ reason }) => {
+-    const locked = new Worktree({ ...worktree, lock: Option.some({ reason }) })
+-
+-    const error = Result.merge(WorktreePolicy.ensureUnlocked(locked))
+-
+-    assert.instanceOf(error, WorktreeLockedError)
+-    assert.deepStrictEqual(Struct.pick(error, ['dir', 'reason']), { dir: '/trees/a', reason })
+-  })
+-})
+-
+-describe('WorktreePolicy.ensureOutside', () => {
+-  it('passes a tree the command runs outside', () => {
+-    assert.isTrue(Result.isSuccess(WorktreePolicy.ensureOutside('/trees/a', '/repo')))
+-  })
+-
+-  it('refuses the tree the command runs in', () => {
+-    const error = Result.merge(WorktreePolicy.ensureOutside('/trees/a', '/trees/a'))
+-
+-    assert.instanceOf(error, WorktreeCurrentError)
+-    assert.strictEqual(error.dir, '/trees/a')
+-  })
+-})
+-
+-describe('WorktreePolicy.ensureHoldsNone', () => {
+-  it('passes a tree that holds no other worktree, beside one sharing its prefix', () => {
+-    const trees = [{ tree: '/trees/a' }, { tree: '/trees/ab' }]
+-
+-    assert.isTrue(Result.isSuccess(WorktreePolicy.ensureHoldsNone('/trees/a', trees)))
+-  })
+-
+-  it('refuses a tree that holds another worktree', () => {
+-    const trees = [{ tree: '/trees/a' }, { tree: '/trees/a/.claude/worktrees/c' }]
+-
+-    const error = Result.merge(WorktreePolicy.ensureHoldsNone('/trees/a', trees))
+-
+-    assert.instanceOf(error, WorktreeNestedError)
+-    assert.deepStrictEqual(Struct.pick(error, ['dir', 'worktree']), {
+-      dir: '/trees/a',
+-      worktree: '/trees/a/.claude/worktrees/c',
+-    })
+-  })
+-})
+-
+-describe('WorktreePolicy.ensureClean', () => {
+-  it('passes a tree whose status is empty', () => {
+-    assert.isTrue(Result.isSuccess(WorktreePolicy.ensureClean('/trees/a', { status: '' })))
+-  })
+-
+-  it('refuses a tree with uncommitted work', () => {
+-    const error = Result.merge(WorktreePolicy.ensureClean('/trees/a', { status: ' M Makefile' }))
+-
+-    assert.instanceOf(error, WorktreeDirtyError)
+-    assert.strictEqual(error.dir, '/trees/a')
+-  })
+-})
+diff --git a/scripts/__tests__/worktree/worktree-setup.test.ts b/scripts/__tests__/worktree/worktree-setup.test.ts
+deleted file mode 100644
+index 7f1433f5..00000000
+--- a/scripts/__tests__/worktree/worktree-setup.test.ts
++++ /dev/null
+@@ -1,52 +0,0 @@
+-import { assert, describe, it } from '@effect/vitest'
+-import { Array as Arr, Schema } from 'effect'
+-
+-import { WorktreeSetup } from '#scripts/worktree/worktree-setup'
+-
+-/** A main tree's port base, leaving room on both sides for the other trees'. */
+-const PortBase = Schema.Int.check(Schema.isBetween({ maximum: 60_000, minimum: 1000 }))
+-
+-/** How far from it another tree's base sits: near enough for their ports to meet in most cases. */
+-const Offset = Schema.Int.check(Schema.isBetween({ maximum: 100, minimum: -100 }))
+-
+-describe('WorktreeSetup.buildStage', () => {
+-  it('builds the stage <app>_<name>', () => {
+-    assert.strictEqual(WorktreeSetup.buildStage('app', { name: 'x' }), 'app_x')
+-  })
+-})
+-
+-describe('WorktreeSetup.buildBranch', () => {
+-  it('builds the branch wt/<name>', () => {
+-    assert.strictEqual(WorktreeSetup.buildBranch('x'), 'wt/x')
+-  })
+-})
+-
+-describe('WorktreeSetup.buildPortBase', () => {
+-  it.each([
+-    { built: 3010, mainPortBase: 3000, taken: [] },
+-    { built: 3020, mainPortBase: 3000, taken: [3000, 3010] },
+-    { built: 3020, mainPortBase: 3000, taken: [3010, 3030] },
+-    { built: 3025, mainPortBase: 3005, taken: [3010] },
+-    { built: 3030, mainPortBase: 3000, taken: [3015] },
+-    { built: 3020, mainPortBase: 3000, taken: [3001] },
+-    { built: 3030, mainPortBase: 3000, taken: [3019] },
+-  ])(
+-    "builds the port base past the main tree's $mainPortBase whose ports no tree in $taken holds",
+-    ({ taken, mainPortBase, built }) => {
+-      assert.strictEqual(WorktreeSetup.buildPortBase(taken, { mainPortBase }), built)
+-    },
+-  )
+-
+-  it.prop(
+-    "keeps a step from every base taken, and starts past the main tree's",
+-    { mainPortBase: PortBase, offsets: Schema.Array(Offset) },
+-    ({ mainPortBase, offsets }) => {
+-      const taken = Arr.map(offsets, (offset) => mainPortBase + offset)
+-
+-      const built = WorktreeSetup.buildPortBase(taken, { mainPortBase })
+-
+-      assert.isAtLeast(built, mainPortBase + WorktreeSetup.portStep)
+-      assert.isTrue(Arr.every(taken, (other) => Math.abs(other - built) >= WorktreeSetup.portStep))
+-    },
+-  )
+-})
+diff --git a/scripts/__tests__/worktree/worktree-state.test.ts b/scripts/__tests__/worktree/worktree-state.test.ts
+deleted file mode 100644
+index b441bf36..00000000
+--- a/scripts/__tests__/worktree/worktree-state.test.ts
++++ /dev/null
+@@ -1,63 +0,0 @@
+-import { assert, describe, it } from '@effect/vitest'
+-import { Option } from 'effect'
+-
+-import { WorktreeState } from '#scripts/worktree/worktree-state'
+-import { Worktree } from '#scripts/worktree/worktree.model'
+-import { printWorktrees } from '#testing/git.test-util'
+-
+-describe('WorktreeState.buildGitDirs', () => {
+-  it.each([
+-    {
+-      dirs: Option.some({ commonDir: '/repo/.git', gitDir: '/repo/.git/worktrees/a' }),
+-      lines: 'both lines',
+-      printed: '/repo/.git/worktrees/a\n/repo/.git',
+-    },
+-    { dirs: Option.none(), lines: 'one line', printed: '/repo/.git' },
+-  ])('builds the git dirs of $lines', ({ printed, dirs }) => {
+-    assert.deepStrictEqual(WorktreeState.buildGitDirs(printed), dirs)
+-  })
+-})
+-
+-describe('WorktreeState.isLinked', () => {
+-  it.each([
+-    { gitDir: '/repo/.git/worktrees/a', linked: true, tree: 'a linked worktree' },
+-    { gitDir: '/repo/.git', linked: false, tree: 'the main tree' },
+-  ])('tells $tree by its git dirs', ({ gitDir, linked }) => {
+-    assert.strictEqual(WorktreeState.isLinked({ commonDir: '/repo/.git', gitDir }), linked)
+-  })
+-})
+-
+-describe('WorktreeState.buildLinked', () => {
+-  it.each([
+-    {
+-      lines: ['branch refs/heads/wt/a'],
+-      name: 'a tree on a branch',
+-      worktree: { branch: Option.some('wt/a'), lock: Option.none() },
+-    },
+-    {
+-      lines: ['detached'],
+-      name: 'a detached tree',
+-      worktree: { branch: Option.none(), lock: Option.none() },
+-    },
+-    {
+-      lines: ['detached', 'locked an agent\nworks here'],
+-      name: 'a tree locked for a reason of two lines',
+-      worktree: {
+-        branch: Option.none(),
+-        lock: Option.some({ reason: Option.some('an agent\nworks here') }),
+-      },
+-    },
+-    {
+-      lines: ['detached', 'locked'],
+-      name: 'a tree locked for none',
+-      worktree: { branch: Option.none(), lock: Option.some({ reason: Option.none() }) },
+-    },
+-  ])("builds $name of git's list, the main tree left out", ({ lines, worktree }) => {
+-    const printed = printWorktrees([['worktree /trees/a', 'HEAD 1a2b', ...lines]])
+-
+-    assert.deepStrictEqual(
+-      WorktreeState.buildLinked(printed),
+-      Option.some([new Worktree({ ...worktree, head: '1a2b', tree: '/trees/a' })]),
+-    )
+-  })
+-})

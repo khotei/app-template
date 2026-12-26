@@ -1,0 +1,24 @@
+
+ RUN  v5.1.0 /private/tmp/claude-501/s/081770698815/scratchpad/writesModels-refute/u4
+
+XPROBE A1 rename and automatic title at once, two connections x40: {"1 of 2 wrote; title=ByUser context=null":20,"2 of 2 wrote; title=ByUser context=null":20}
+XPROBE A2 rename and cut context at once x40: {"2 of 2 wrote; title=ByUser context=cut":40}
+XPROBE A3 automatic title and cut context at once x40: {"2 of 2 wrote; title=ByLlm context=cut":40}
+XPROBE B1 rename uncommitted, then title: second DIED(NoSuchElementError: Effect.fromOption: Option.none); title=ByUser context=null
+XPROBE B2 title uncommitted, then rename: second WROTE; title=ByUser context=null
+XPROBE B3 cut context uncommitted, then rename: second WROTE; title=ByUser context=cut
+XPROBE B4 rename uncommitted, then cut context: second WROTE; title=ByUser context=cut
+XPROBE C complete and fail one started Run at once x40: {"1 of 2 wrote":40}
+XPROBE D start and refused send at once x40: {"1 of 2 wrote":40}
+XPROBE E1 chats.update(to: chat B with context, from: chat A): WROTE; A title=null context=null; B title=BofB context=cut
+XPROBE E2 runs.update(to: started Run B, from: queued Run A): WROTE; A queued; B started; answered Run B
+XPROBE F chats.update swapped (from as to): WROTE; title=null context=null
+XPROBE G1 list of 5, third refused, in a transaction: DIED(NoSuchElementError: Effect.fromOption: Option.none); title=null context=null | title=null context=null | title=Rival context=null | title=null context=null | title=null context=null
+XPROBE G2 same outside one: DIED(NoSuchElementError: Effect.fromOption: Option.none); title=L0 context=null | title=L1 context=null | title=Rival context=null | title=null context=null | title=null context=null
+XPROBE H two list updates of 30 chats in opposite orders at once: DIED(deadlock), WROTE
+
+ Test Files  1 passed (1)
+      Tests  13 passed (13)
+   Start at  16:43:47
+   Duration  3.39s (tests 94%, import 6%)
+

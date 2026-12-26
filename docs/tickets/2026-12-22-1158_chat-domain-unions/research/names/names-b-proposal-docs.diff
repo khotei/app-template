@@ -1,0 +1,42 @@
+diff --git a/docs/knowledge/glossary.md b/docs/knowledge/glossary.md
+index 7be3250..74e240c 100644
+--- a/docs/knowledge/glossary.md
++++ b/docs/knowledge/glossary.md
+@@ -108,7 +108,8 @@ _Avoid_: Response (an HTTP response keeps the word), completion
+ Where a Run is, as `runs` stores it: `queued` (the chat has asked for it), `started` (the
+ assistant reads the chat and writes; the text appears whole when it is completed), `completed`, or
+ `failed` (the assistant gave up or declined; the Run keeps the full text of what ended it, off
+-the wire). The last two are terminal: a Run in either is settled.
++the wire). The last two are terminal: a Run in either is settled (`SettledRun`), and a chat whose
++newest Run, if any, is settled is a settled chat (`SettledChat`), the one an ask may reach.
+ _Avoid_: Stage (a deployment's name, [aws.md](aws.md#the-resources)), state, in-progress, pending,
+ streaming, generating, done
+ 
+@@ -439,10 +440,10 @@ _Avoid_: Status for a derived value, stage
+ 
+ **Policy**:
+ A model's checks before a write, `<Model>Policy`, each an `ensure<Rule>`, a `Result` that is a
+-refusal, or nothing or the value it checked, narrowed where the check narrows it, or an `is<Rule>`,
+-with the `build<Value>` they compare; usage's, the older form, are `Effect`s and a `diff`. Not the
+-language model's call policy (`LlmCall`, its retries and finish reasons), nor SQS's
+-`RedrivePolicy`.
++refusal or nothing, a `require<Model>`, a `Result` that is a refusal or the model it names
++(`RunPolicy.requireActiveRun`), or an `is<Rule>`, with the `build<Value>` they compare; usage's,
++the older form, are `Effect`s and a `diff`. Not the language model's call policy (`LlmCall`, its
++retries and finish reasons), nor SQS's `RedrivePolicy`.
+ _Avoid_: Guard (a check by configuration), validator
+ 
+ **Move**:
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index 5066dde..8f9b2b1 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -612,7 +612,7 @@ moves it into its own `Later` and deletes it here.
+ 
+ - (2026-11-13) Two asks or two retries of one chat that arrive within the few milliseconds between
+   the check and the insert (two tabs, a client that asks again) both pass their check
+-  (the ask's and the retry's `ensureAllowed`); the active Run's index refuses the
++  (`ChatAsk.requireSettledChat`, `ChatRetry.requireFailedRun`); the active Run's index refuses the
+   second insert, which dies, so the client gets a bare `500`, not a `409`; a double click, its
+   second request arriving after the first Run is stored, already gets the `409`
+   (`RunRepository.insert`, `AskMessageUseCase.ask`). Left: a lost race dies by [database.md ›

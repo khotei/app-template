@@ -1,0 +1,4 @@
+The build's commits, taken apart in the copy, each checked alone.
+commit 1 (packages/schema): type check 0 errors; bun lint no problems in 367 files; bun fmt --check clean; schema's unit cases 27 passed
+commit 2 (renames alone): type check 0 errors; bun lint no problems in 367 files; bun fmt --check clean; all unit cases 556 passed in 88 files
+commit 3 (the rest, the whole diff): checks-main.txt

@@ -3,7 +3,8 @@ import { type ConfigEnv, defineConfig, type Plugin, type ServerOptions } from 'v
 import { Config, ConfigProvider, Effect, Option } from 'effect'
 import { plugin } from 'effect/ui/html/HtmlServerVite'
 
-import { apiRoute, WebEnv } from '@app-template/packages/ui'
+import { apiRoute } from '@app-template/packages/ui'
+import { WebEnv } from '@app-template/packages/ui/config'
 
 /**
  * Reloads the open page on a save of a module the server renders it from.

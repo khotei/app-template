@@ -25,7 +25,7 @@ import type { SqsEvent } from '#aws/queue/sqs-event'
 const buildConsume =
   (handle: (body: string) => Effect.Effect<unknown>) =>
   ({ Records }: SqsEvent) =>
-    Effect.forEach(Records, ({ body }) => handle(body), { discard: true }).pipe(
+    Effect.forEach(Records, ({ body }) => handle(body), { concurrency: 1, discard: true }).pipe(
       Effect.as({ batchItemFailures: [] }),
     )
 
@@ -40,12 +40,16 @@ const buildMessage = (ping: string) => ({
   ReceiptHandle: `receipt-${ping}`,
 })
 
-/** A call SQS took: its action, the queue's URL, the visibility it asked for, its entries' ids. */
+/**
+ * A call SQS took: its action, the queue's URL, the visibility it asked for, its entries' ids and
+ * the receipts of the messages they name.
+ */
 interface Asked {
   readonly action: 'delete' | 'hide' | 'receive'
   readonly url: string | undefined
   readonly visibility?: number | undefined
   readonly ids?: ReadonlyArray<string | undefined>
+  readonly receipts?: ReadonlyArray<string | undefined>
 }
 
 /** The entries of a batch call that SQS refuses: the one of the message `refused`. */
@@ -80,6 +84,7 @@ const layerSqsTest = (
         Arr.append(all, {
           action: 'hide',
           ids: Arr.map(Entries, ({ Id }) => Id),
+          receipts: Arr.map(Entries, ({ ReceiptHandle }) => ReceiptHandle),
           url: QueueUrl,
           visibility: Entries[0]?.VisibilityTimeout,
         }),
@@ -89,6 +94,7 @@ const layerSqsTest = (
         Arr.append(all, {
           action: 'delete',
           ids: Arr.map(Entries, ({ Id }) => Id),
+          receipts: Arr.map(Entries, ({ ReceiptHandle }) => ReceiptHandle),
           url: QueueUrl,
         }),
       ).pipe(
@@ -116,25 +122,6 @@ const layerSqsTest = (
 }
 
 describe('QueuePoll.poll', () => {
-  it.effect('runs consume on each batch of the queue at the URL given', () =>
-    Effect.gen(function* () {
-      const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
-      const handled = yield* Deferred.make<string>()
-      const consume = buildConsume((ping) => Deferred.succeed(handled, ping))
-
-      const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
-        Effect.provide(layerSqsTest([[buildMessage('p1')]], asked)),
-        Effect.forkChild,
-      )
-      const ping = yield* Deferred.await(handled)
-      yield* Fiber.interrupt(polling)
-
-      assert.strictEqual(ping, 'p1')
-      const urls = Arr.map(yield* Ref.get(asked), ({ url }) => url)
-      assert.deepStrictEqual(Arr.dedupe(urls), [queueUrl])
-    }),
-  )
-
   it.effect('dies naming the queue when it reports no visibility, before any receive', () =>
     Effect.gen(function* () {
       const exit = yield* QueuePoll.poll(
@@ -224,6 +211,81 @@ describe('QueuePoll.poll', () => {
     }).pipe(Effect.provide(logger))
   })
 
+  it.effect('handles ten batches at once, and receives the eleventh once one of them ends', () =>
+    Effect.gen(function* () {
+      const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
+      const release = yield* Deferred.make<void>()
+      const consume = buildConsume((ping) =>
+        ping === 'p1' ? Deferred.await(release) : Effect.never,
+      )
+      const batches = Arr.makeBy(11, (index) => [buildMessage(`p${index + 1}`)])
+      // The loop never waits on the clock here, so it has gone as far as it can within these turns.
+      const countReceives = Effect.yieldNow.pipe(
+        Effect.repeat({ times: 200 }),
+        Effect.andThen(Ref.get(asked)),
+        Effect.map((calls) => Arr.countBy(calls, ({ action }) => action === 'receive')),
+      )
+
+      const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
+        Effect.provide(layerSqsTest(batches, asked)),
+        Effect.forkChild,
+      )
+      const held = yield* countReceives
+      yield* Deferred.succeed(release, undefined)
+      const released = yield* countReceives
+      yield* Fiber.interrupt(polling)
+
+      assert.deepStrictEqual({ held, released }, { held: 10, released: 11 })
+    }),
+  )
+
+  it.effect('waits five seconds between receives that keep failing, never longer', () =>
+    Effect.gen(function* () {
+      const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
+      const countReceives = Ref.get(asked).pipe(Effect.map((calls) => calls.length))
+
+      const polling = yield* QueuePoll.poll(
+        queueUrl,
+        buildConsume(() => Effect.void),
+      ).pipe(Effect.provide(layerSqsTest(Arr.replicate('fail', 7), asked)), Effect.forkChild)
+      // The waits below five seconds are 0.5, 1, 2 and 4, so the fifth receive fails at 7.5.
+      yield* TestClock.adjust('12499 millis')
+      const before = yield* countReceives
+      yield* TestClock.adjust('1 millis')
+      const after = yield* countReceives
+      yield* Fiber.interrupt(polling)
+
+      assert.deepStrictEqual({ after, before }, { after: 6, before: 5 })
+    }),
+  )
+
+  it.effect("hands a message its consume reported failed back for the queue's own visibility", () =>
+    Effect.gen(function* () {
+      const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
+      const consume = () => Effect.succeed({ batchItemFailures: [{ itemIdentifier: 'retried' }] })
+
+      const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
+        Effect.provide(layerSqsTest([[buildMessage('retried')]], asked)),
+        Effect.forkChild,
+      )
+      yield* Effect.yieldNow.pipe(Effect.repeat({ times: 200 }))
+      yield* Fiber.interrupt(polling)
+
+      assert.deepStrictEqual(
+        Arr.filter(yield* Ref.get(asked), ({ action }) => action === 'hide'),
+        [
+          {
+            action: 'hide',
+            ids: ['0'],
+            receipts: ['receipt-retried'],
+            url: queueUrl,
+            visibility: 900,
+          },
+        ],
+      )
+    }),
+  )
+
   it.effect('handles the next batch after a delete fails, logging its failure', () => {
     const { logs, layer: logger } = recordLogs()
     return Effect.gen(function* () {
@@ -249,7 +311,7 @@ describe('QueuePoll.poll', () => {
     }).pipe(Effect.provide(logger))
   })
 
-  it.effect("names a batch call's entries by their messages' indexes in the call", () =>
+  it.effect('names its queue in a receive, hide and delete, and entries by message index', () =>
     Effect.gen(function* () {
       const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
       const consume = ({ Records }: SqsEvent) =>
@@ -277,13 +339,14 @@ describe('QueuePoll.poll', () => {
         Arr.filterMap(calls, (call) =>
           call.action === 'receive'
             ? Result.failVoid
-            : Result.succeed(Struct.pick(call, ['action', 'ids'])),
+            : Result.succeed(Struct.pick(call, ['action', 'ids', 'receipts'])),
         ),
         [
-          { action: 'hide', ids: ['0'] },
-          { action: 'delete', ids: ['0', '1'] },
+          { action: 'hide', ids: ['0'], receipts: ['receipt-retried'] },
+          { action: 'delete', ids: ['0', '1'], receipts: ['receipt-p1', 'receipt-p2'] },
         ],
       )
+      assert.deepStrictEqual(Arr.dedupe(Arr.map(calls, ({ url }) => url)), [queueUrl])
     }),
   )
 

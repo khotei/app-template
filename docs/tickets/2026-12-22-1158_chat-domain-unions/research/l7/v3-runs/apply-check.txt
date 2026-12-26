@@ -1,0 +1,14 @@
+Over 151dc90c782fc0cae93767d29ae19d600c21df65 (git archive of the branch refactor/chat-domain-unions-L6), in a clean copy
+git apply --check scripts-shape-v3.diff: exit 0
+git apply commits/commit-1.diff: exit 0
+git apply commits/commit-2.diff: exit 0
+git apply commits/commit-3.diff: exit 0
+git apply commits/commit-4.diff: exit 0
+git apply commits/commit-5.diff: exit 0
+git apply commits/commit-6.diff: exit 0
+git apply commits/commit-7.diff: exit 0
+git apply commits/commit-8.diff: exit 0
+git apply commits/commit-9.diff: exit 0
+git apply commits/commit-10.diff: exit 0
+git apply commits/commit-11.diff: exit 0
+tree after the 11: c72834a4996083c3e87eb49a91291de3498fe1a6; after the whole diff: c72834a4996083c3e87eb49a91291de3498fe1a6

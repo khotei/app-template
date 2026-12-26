@@ -1,0 +1,712 @@
+diff --git a/application/core/chat/controllers/user-chat-controller.ts b/application/core/chat/controllers/user-chat-controller.ts
+index 4bff37235..df94e50a0 100644
+--- a/application/core/chat/controllers/user-chat-controller.ts
++++ b/application/core/chat/controllers/user-chat-controller.ts
+@@ -116,9 +116,7 @@ export class UserChatController extends Context.Service<
+       title: ChatTitle,
+     ) {
+       const chat = yield* chats.getOne({ id, userId })
+-      const renamed = { title: Option.some(title) }
+-      const { updatedAt } = yield* chats.update(renamed, { id: chat.id, userId })
+-      return new Chat({ ...chat, ...renamed, updatedAt })
++      return yield* chats.update({ from: chat, to: new Chat({ ...chat, title: Option.some(title) }) })
+     })
+ 
+     const deleteChat = Effect.fn('UserChatController.deleteChat')(function* ({
+diff --git a/application/core/chat/infra/data/chat.repository.ts b/application/core/chat/infra/data/chat.repository.ts
+index b72f86d3f..07dcdb50f 100644
+--- a/application/core/chat/infra/data/chat.repository.ts
++++ b/application/core/chat/infra/data/chat.repository.ts
+@@ -1,6 +1,4 @@
+-import type { RequireAtLeastOne } from 'type-fest'
+-
+-import { Array as Arr, Context, Effect, Layer, Option, Struct, type Types } from 'effect'
++import { Array as Arr, Context, Effect, Equal, Layer, Option, Struct, type Types } from 'effect'
+ 
+ import {
+   chats,
+@@ -14,31 +12,56 @@ import { SchemaRowCodec } from '@app-template/packages/schema'
+ 
+ import { Chat, type ChatDraft, ChatNotFoundError } from '#chat/domain/chat/chat.model'
+ 
+-/** What a new chat is stored from: its draft, or the fields one is made of. */
+-export type ChatFields = (typeof ChatDraft)['~type.make.in']
+-
+ /** A read of many names the user whose chats it reads. */
+ export type ChatsWhere = Types.Simplify<Pick<Chat, 'userId'>>
+ 
+-/** What an update writes: the fields of a chat it changes, never its id, which the where names. */
+-export type ChatSet = RequireAtLeastOne<Pick<Chat, 'context' | 'title'>>
++/** What a chat must still hold, beyond its key, for an update to write it. */
++export type ChatGuard = Types.Simplify<Pick<Chat, 'title'>>
++
++/** A chat's next state `to`, beside the chat as read, `from`, which an update writes it over. */
++export interface ChatUpdate {
++  readonly from: Chat
++  readonly to: Chat
++  readonly where?: ChatGuard
++}
+ 
+ /** A chat by its id, of its user, narrowed by the rest. */
+ export type ChatWhere = Types.Simplify<Partial<Pick<Chat, 'title'>> & Pick<Chat, 'id' | 'userId'>>
+ 
++const updatable = Struct.keys(Struct.omit(Chat.update.fields, ['id', 'updatedAt']))
++
++/** The columns `to` holds unlike `from`, so a column a rival changed since that read keeps its value. */
++const buildChanges = ({ from, to }: ChatUpdate) =>
++  Struct.pick(
++    to,
++    Arr.filter(updatable, (key) => !Equal.equals(to[key], from[key])),
++  )
++
+ /** Every read nests the chat's newest Run. */
+ const withNewestRun = { run: { orderBy: EntityOrder.newestFirst } } as const
+ 
+ export class ChatRepository extends Context.Service<
+   ChatRepository,
+   {
+-    /** Stores the chat `fields` make, its id and times minted here, and returns it. */
+-    readonly insert: (fields: ChatFields) => Effect.Effect<Chat>
+     /**
+-     * Writes `set` on the chat `where` names, `updatedAt` moved to now, and returns that time;
+-     * dies when it writes nothing.
++     * Stores the chat `draft` holds, or each chat a list of them holds, in one statement, the ids
++     * and times minted here, and returns what it stored, a list in the order given.
+      */
+-    readonly update: (set: ChatSet, where: ChatWhere) => Effect.Effect<Pick<Chat, 'updatedAt'>>
++    readonly insert: {
++      (draft: ChatDraft): Effect.Effect<Chat>
++      (drafts: ReadonlyArray<ChatDraft>): Effect.Effect<ReadonlyArray<Chat>>
++    }
++    /**
++     * Writes the title or context `to` holds unlike `from`, the chat as read, on that chat's row,
++     * `updatedAt` moved to now, while the row holds what `where` states, and returns it as stored,
++     * with the Run `to` holds; dies when it writes nothing. A list is one statement each, in its
++     * order; it dies at the first that writes nothing, and those before it are taken back by the
++     * caller's transaction alone.
++     */
++    readonly update: {
++      (update: ChatUpdate): Effect.Effect<Chat>
++      (updates: ReadonlyArray<ChatUpdate>): Effect.Effect<ReadonlyArray<Chat>>
++    }
+     /** The chat `where` names, with its newest Run. */
+     readonly getOne: (where: ChatWhere) => Effect.Effect<Chat, ChatNotFoundError>
+     /** The chats `where` finds, in the order `options` names; with none, in no stated order. */
+@@ -55,6 +78,59 @@ export class ChatRepository extends Context.Service<
+ >()('@app-template/application/core/chat/infra/data/ChatRepository', {
+   make: Effect.gen(function* () {
+     const db = yield* DatabaseClient
++
++    const insertMany = Effect.fn('ChatRepository.insert')(function* (
++      drafts: Arr.NonEmptyReadonlyArray<ChatDraft>,
++    ) {
++      const made = yield* Effect.forEach(drafts, (draft) => SchemaRowCodec.makeInsert(Chat)(draft))
++
++      yield* DbQuery.orDie(db.insert(chats).values(Arr.map(made, ({ row }) => row)))
++      return Arr.map(made, ({ set }) => new Chat(set))
++    })
++
++    function insert(draft: ChatDraft): Effect.Effect<Chat>
++    function insert(drafts: ReadonlyArray<ChatDraft>): Effect.Effect<ReadonlyArray<Chat>>
++    function insert(
++      drafts: ChatDraft | ReadonlyArray<ChatDraft>,
++    ): Effect.Effect<Chat | ReadonlyArray<Chat>> {
++      return 'userId' in drafts
++        ? Effect.map(insertMany([drafts]), (stored) => Arr.headNonEmpty(stored))
++        : Arr.match(drafts, {
++            onEmpty: () => Effect.succeed([]),
++            onNonEmpty: (list) => insertMany(list),
++          })
++    }
++
++    const updateOne = Effect.fn('ChatRepository.update')(function* (update: ChatUpdate) {
++      const { from, to, where } = update
++      const { row } = yield* SchemaRowCodec.makeUpdate(Chat)({
++        ...buildChanges(update),
++        id: from.id,
++      })
++      const guard = { ...where, id: from.id, userId: from.userId }
++
++      const rows = yield* DbQuery.orDie(
++        db
++          .update(chats)
++          .set(Struct.omit(row, ['id']))
++          .where(DbFilter.encode(chats, Where.encode(guard)))
++          .returning(),
++      )
++      const written = yield* SchemaRowCodec.decodeUnknownOne(Chat)(
++        Option.map(Arr.head(rows), (stored) => ({ ...stored, run: null })),
++      )
++      const stored = yield* Effect.fromOption(written).pipe(Effect.orDie)
++      return new Chat({ ...stored, run: to.run })
++    })
++
++    function update(update: ChatUpdate): Effect.Effect<Chat>
++    function update(updates: ReadonlyArray<ChatUpdate>): Effect.Effect<ReadonlyArray<Chat>>
++    function update(
++      updates: ChatUpdate | ReadonlyArray<ChatUpdate>,
++    ): Effect.Effect<Chat | ReadonlyArray<Chat>> {
++      return 'to' in updates ? updateOne(updates) : Effect.forEach(updates, (one) => updateOne(one))
++    }
++
+     return {
+       delete: Effect.fn('ChatRepository.delete')(
+         (where) =>
+@@ -73,32 +149,14 @@ export class ChatRepository extends Context.Service<
+         const found = yield* SchemaRowCodec.decodeUnknownOne(Chat)(Option.fromUndefinedOr(row))
+         return yield* Effect.fromOption(found, () => new ChatNotFoundError({ id: where.id }))
+       }),
+-      insert: Effect.fn('ChatRepository.insert')(function* (fields) {
+-        const { row, set } = yield* SchemaRowCodec.makeInsert(Chat)(fields)
+-
+-        yield* DbQuery.orDie(db.insert(chats).values(row))
+-        return new Chat(set)
+-      }),
++      insert,
+       selectMany: Effect.fn('ChatRepository.selectMany')(
+         (where, options) =>
+           db.query.chats.findMany({ ...options, where: Where.encode(where), with: withNewestRun }),
+         DbQuery.orDie,
+         Effect.flatMap((rows) => SchemaRowCodec.decodeUnknownMany(Chat)(rows)),
+       ),
+-      update: Effect.fn('ChatRepository.update')(function* (set, where) {
+-        const made = yield* SchemaRowCodec.makeUpdate(Chat)({ ...set, id: where.id })
+-
+-        yield* db
+-          .update(chats)
+-          .set(Struct.omit(made.row, ['id']))
+-          .where(DbFilter.encode(chats, Where.encode(where)))
+-          .returning({ id: chats.id })
+-          .pipe(
+-            Effect.filterOrFail((rows) => Arr.isReadonlyArrayNonEmpty(rows)),
+-            DbQuery.orDie,
+-          )
+-        return { updatedAt: made.set.updatedAt }
+-      }),
++      update,
+     }
+   }),
+ }) {
+diff --git a/application/core/chat/infra/data/message.repository.ts b/application/core/chat/infra/data/message.repository.ts
+index faa0554fd..879048e0c 100644
+--- a/application/core/chat/infra/data/message.repository.ts
++++ b/application/core/chat/infra/data/message.repository.ts
+@@ -31,16 +31,8 @@ import {
+   MessageNotFoundError,
+ } from '#chat/domain/message/message.model'
+ 
+-/**
+- * What a new message of the author `A` is stored from: its draft, or the fields one is made of,
+- * its author named, so the insert answers that author's fields.
+- */
+-export type MessageFields<A extends MessageDraft['author'] = MessageDraft['author']> = {
+-  readonly [K in A]: Types.Simplify<
+-    Omit<(typeof MessageDraft.cases)[K]['~type.make.in'], 'author'> &
+-      Pick<(typeof MessageDraft.cases)[K]['Type'], 'author'>
+-  >
+-}[A]
++/** What an insert mints for a message. */
++type MessageMinted = Pick<Message, 'createdAt' | 'id'>
+ 
+ /** A read of many names the chat and its user, narrowed by the ids from or to one. */
+ export type MessagesWhere = Types.Simplify<
+@@ -90,13 +82,17 @@ export class MessageRepository extends Context.Service<
+   MessageRepository,
+   {
+     /**
+-     * Stores the message `fields` make, its id and time minted here, and returns the fields with
+-     * them, before the Run it is read with: a user's before its first Run, an assistant's before
++     * Stores the message `draft` holds, or each message a list of them holds, in one statement, the
++     * ids and times minted here, and returns each draft with them, a list in the order given: a
++     * message before the Run it is read with, a user's before its first Run, an assistant's before
+      * the Run it completes; a message is never changed.
+      */
+-    readonly insert: <F extends MessageFields>(
+-      fields: F,
+-    ) => Effect.Effect<F & Pick<Message, 'createdAt' | 'id'>>
++    readonly insert: {
++      <D extends MessageDraft>(draft: D): Effect.Effect<D & MessageMinted>
++      <D extends MessageDraft>(
++        drafts: ReadonlyArray<D>,
++      ): Effect.Effect<ReadonlyArray<D & MessageMinted>>
++    }
+     /** The message `where` names, with its Run, as the variant of the author `where` names. */
+     readonly getOne: <A extends Message['author'] = Message['author']>(
+       where: MessageWhere<A>,
+@@ -113,6 +109,39 @@ export class MessageRepository extends Context.Service<
+ >()('@app-template/application/core/chat/infra/data/MessageRepository', {
+   make: Effect.gen(function* () {
+     const db = yield* DatabaseClient
++
++    const insertMany = Effect.fn('MessageRepository.insert')(function* <D extends MessageDraft>(
++      drafts: Arr.NonEmptyReadonlyArray<D>,
++    ) {
++      const made = yield* Effect.forEach(drafts, (draft) =>
++        Effect.map(
++          SchemaRowCodec.makeInsert(Message.cases[draft.author])(draft),
++          ({ row, set }) => ({
++            row,
++            stored: { ...draft, ...Struct.pick(set, ['createdAt', 'id']) },
++          }),
++        ),
++      )
++
++      yield* DbQuery.orDie(db.insert(messages).values(Arr.map(made, ({ row }) => row)))
++      return Arr.map(made, ({ stored }) => stored)
++    })
++
++    function insert<D extends MessageDraft>(draft: D): Effect.Effect<D & MessageMinted>
++    function insert<D extends MessageDraft>(
++      drafts: ReadonlyArray<D>,
++    ): Effect.Effect<ReadonlyArray<D & MessageMinted>>
++    function insert<D extends MessageDraft>(
++      drafts: D | ReadonlyArray<D>,
++    ): Effect.Effect<ReadonlyArray<D & MessageMinted> | (D & MessageMinted)> {
++      return 'author' in drafts
++        ? Effect.map(insertMany([drafts]), (stored) => Arr.headNonEmpty(stored))
++        : Arr.match(drafts, {
++            onEmpty: () => Effect.succeed([]),
++            onNonEmpty: (list) => insertMany(list),
++          })
++    }
++
+     return {
+       getOne: Effect.fn('MessageRepository.getOne')(function* <
+         A extends Message['author'] = Message['author'],
+@@ -134,12 +163,7 @@ export class MessageRepository extends Context.Service<
+         )
+         return yield* Effect.fromOption(found, () => new MessageNotFoundError({ id: where.id }))
+       }),
+-      insert: Effect.fn('MessageRepository.insert')(function* <F extends MessageFields>(fields: F) {
+-        const { row, set } = yield* SchemaRowCodec.makeInsert(Message.cases[fields.author])(fields)
+-
+-        yield* DbQuery.orDie(db.insert(messages).values(row))
+-        return { ...fields, ...Struct.pick(set, ['createdAt', 'id']) }
+-      }),
++      insert,
+       selectMany: Effect.fn('MessageRepository.selectMany')(
+         (where, options) =>
+           db.query.messages.findMany({ ...options, where: Where.encode(where), with: withRuns }),
+diff --git a/application/core/chat/infra/data/run.repository.ts b/application/core/chat/infra/data/run.repository.ts
+index 6ee117313..023600f79 100644
+--- a/application/core/chat/infra/data/run.repository.ts
++++ b/application/core/chat/infra/data/run.repository.ts
+@@ -4,23 +4,15 @@ import { Array as Arr, Context, Effect, Layer, Option, Struct, type Types } from
+ 
+ import { DatabaseClient, runs, Where, type WhereValue } from '@app-template/kernel/data'
+ import { DbFilter, DbQuery } from '@app-template/packages/db'
+-import { type MintedKeys, SchemaRowCodec } from '@app-template/packages/schema'
+-
+-import { Run, RunNotFoundError } from '#chat/domain/run/run.model'
+-
+-/**
+- * What a new Run of the status `S` is stored from: the fields its insert does not mint, its status
+- * named, so the insert answers that status's variant. A `QueuedRunDraft` holds them for `queued`.
+- */
+-export type RunFields<S extends Run['status'] = Run['status']> = {
+-  readonly [K in S]: Types.Simplify<
+-    Omit<
+-      (typeof Run.cases)[K]['insert']['~type.make.in'],
+-      MintedKeys<(typeof Run.cases)[K]> | 'status'
+-    > &
+-      Pick<(typeof Run.cases)[K]['Type'], 'status'>
+-  >
+-}[S]
++import { SchemaRowCodec } from '@app-template/packages/schema'
++
++import {
++  type ActiveRun,
++  QueuedRun,
++  type QueuedRunDraft,
++  Run,
++  RunNotFoundError,
++} from '#chat/domain/run/run.model'
+ 
+ /** A count names the user whose Runs it counts, narrowed by their statuses. */
+ export type RunsWhere = Types.Simplify<
+@@ -30,31 +22,40 @@ export type RunsWhere = Types.Simplify<
+ /** A Run of a user's chat by its id. */
+ export type RunWhere = Types.Simplify<Pick<Run, 'chatId' | 'id' | 'userId'>>
+ 
+-/** The Run an update writes, by its id alone, guarded on the statuses it may still be in. */
+-export type RunUpdateWhere = Types.Simplify<
+-  Pick<Run, 'id'> & { readonly status: ReadonlyArray<Run['status']> }
+->
++/** A Run a move reaches: any but a queued one, so an update handed its two Runs swapped fails. */
++export type MovedRun = Exclude<Run, QueuedRun>
++
++/** A Run's next variant `to`, beside the Run as read, `from`, whose status guards its write. */
++export interface RunUpdate<T extends MovedRun = MovedRun> {
++  readonly from: ActiveRun
++  readonly to: T
++}
++
++/** The variant of the status `T` holds. */
++type RunOf<T extends Run> = Extract<Run, { readonly status: T['status'] }>
+ 
+ export class RunRepository extends Context.Service<
+   RunRepository,
+   {
+     /**
+-     * Stores the Run `fields` make, its id and times minted here, and returns it as the variant
+-     * its status names; dies when its chat already has an active Run, or on a column the database
+-     * refuses for that status.
++     * Stores the queued Run `draft` holds, or each a list of them holds, in one statement, the ids
++     * and times minted here, and returns what it stored, a list in the order given; dies, storing
++     * nothing, when a chat already has an active Run.
+      */
+-    readonly insert: <F extends RunFields>(
+-      fields: F,
+-    ) => Effect.Effect<(typeof Run.cases)[F['status']]['Type']>
++    readonly insert: {
++      (draft: QueuedRunDraft): Effect.Effect<QueuedRun>
++      (drafts: ReadonlyArray<QueuedRunDraft>): Effect.Effect<ReadonlyArray<QueuedRun>>
++    }
+     /**
+-     * Writes `set`'s columns, `updatedAt` moved to now, on the Run `where` names while it is in one
+-     * of `where`'s statuses, and returns the Run as stored, the variant of `set`'s status; dies
+-     * when it writes nothing.
++     * Writes the columns `to`'s status fills, `updatedAt` moved to now, on the Run `from`, while it
++     * is in the status it was read in, and returns it as stored, the variant of `to`'s status; dies
++     * when it writes nothing. A list is one statement each, in its order; it dies at the first that
++     * writes nothing, and those before it are taken back by the caller's transaction alone.
+      */
+-    readonly update: <T extends Run>(
+-      set: T,
+-      where: RunUpdateWhere,
+-    ) => Effect.Effect<(typeof Run.cases)[T['status']]['Type']>
++    readonly update: {
++      <T extends MovedRun>(update: RunUpdate<T>): Effect.Effect<RunOf<T>>
++      <U extends RunUpdate>(updates: ReadonlyArray<U>): Effect.Effect<ReadonlyArray<RunOf<U['to']>>>
++    }
+     readonly getOne: (where: RunWhere) => Effect.Effect<Run, RunNotFoundError>
+     /** How many Runs `where` selects. */
+     readonly count: (where: RunsWhere) => Effect.Effect<number>
+@@ -66,6 +67,60 @@ export class RunRepository extends Context.Service<
+     const selectFirst = (filter: TableFilter<typeof runs>) =>
+       db.select().from(runs).where(DbFilter.encode(runs, filter)).limit(1)
+ 
++    const insertMany = Effect.fn('RunRepository.insert')(function* (
++      drafts: Arr.NonEmptyReadonlyArray<QueuedRunDraft>,
++    ) {
++      const made = yield* Effect.forEach(drafts, (draft) =>
++        SchemaRowCodec.makeInsert(QueuedRun)(draft),
++      )
++
++      yield* DbQuery.orDie(db.insert(runs).values(Arr.map(made, ({ row }) => row)))
++      return Arr.map(made, ({ set }) => new QueuedRun(set))
++    })
++
++    function insert(draft: QueuedRunDraft): Effect.Effect<QueuedRun>
++    function insert(drafts: ReadonlyArray<QueuedRunDraft>): Effect.Effect<ReadonlyArray<QueuedRun>>
++    function insert(
++      drafts: QueuedRunDraft | ReadonlyArray<QueuedRunDraft>,
++    ): Effect.Effect<QueuedRun | ReadonlyArray<QueuedRun>> {
++      return 'userMessageId' in drafts
++        ? Effect.map(insertMany([drafts]), (stored) => Arr.headNonEmpty(stored))
++        : Arr.match(drafts, {
++            onEmpty: () => Effect.succeed([]),
++            onNonEmpty: (list) => insertMany(list),
++          })
++    }
++
++    const updateOne = Effect.fn('RunRepository.update')(function* <T extends MovedRun>({
++      from,
++      to,
++    }: RunUpdate<T>) {
++      const { row } = yield* SchemaRowCodec.makeUpdate(Run.cases[to.status])(to)
++      const where = { id: from.id, status: from.status }
++
++      const rows = yield* DbQuery.orDie(
++        db
++          .update(runs)
++          .set(Struct.omit(row, ['id']))
++          .where(DbFilter.encode(runs, Where.encode(where)))
++          .returning(),
++      )
++      const written = yield* SchemaRowCodec.decodeUnknownOne(Run)(Arr.head(rows))
++      return yield* Effect.fromOption(
++        Option.filter(written, Run.isAnyOf([Struct.get(to, 'status')])),
++      ).pipe(Effect.orDie)
++    })
++
++    function update<T extends MovedRun>(update: RunUpdate<T>): Effect.Effect<RunOf<T>>
++    function update<U extends RunUpdate>(
++      updates: ReadonlyArray<U>,
++    ): Effect.Effect<ReadonlyArray<RunOf<U['to']>>>
++    function update<T extends MovedRun>(
++      updates: ReadonlyArray<RunUpdate<T>> | RunUpdate<T>,
++    ): Effect.Effect<ReadonlyArray<RunOf<T>> | RunOf<T>> {
++      return 'to' in updates ? updateOne(updates) : Effect.forEach(updates, (one) => updateOne(one))
++    }
++
+     return {
+       count: Effect.fn('RunRepository.count')(
+         (where) =>
+@@ -85,36 +140,8 @@ export class RunRepository extends Context.Service<
+           () => new RunNotFoundError({ where: { id: where.id } }),
+         )
+       }),
+-      insert: Effect.fn('RunRepository.insert')(function* <F extends RunFields>(fields: F) {
+-        const { row } = yield* SchemaRowCodec.makeInsert(Run.cases[fields.status])(fields)
+-
+-        yield* DbQuery.orDie(db.insert(runs).values(row))
+-        // WORKAROUND(no issue): no constructor picked by a generic status compiles (`new
+-        // Run.cases[s](set)` is TS2351, `.make(set)` TS2684), so the stored row is decoded by the
+-        // variant its status picks; remove once either call compiles over `F['status']`.
+-        const made = yield* SchemaRowCodec.decodeUnknownOne(Run.cases[fields.status])(
+-          Option.some(row),
+-        )
+-        return yield* Effect.fromOption(made).pipe(Effect.orDie)
+-      }),
+-      update: Effect.fn('RunRepository.update')(function* <T extends Run>(
+-        set: T,
+-        where: RunUpdateWhere,
+-      ) {
+-        const { row } = yield* SchemaRowCodec.makeUpdate(Run.cases[set.status])(set)
+-
+-        const rows = yield* DbQuery.orDie(
+-          db
+-            .update(runs)
+-            .set(Struct.omit(row, ['id']))
+-            .where(DbFilter.encode(runs, Where.encode(where)))
+-            .returning(),
+-        )
+-        const written = yield* SchemaRowCodec.decodeUnknownOne(Run.cases[set.status])(
+-          Arr.head(rows),
+-        )
+-        return yield* Effect.fromOption(written).pipe(Effect.orDie)
+-      }),
++      insert,
++      update,
+     }
+   }),
+ }) {
+diff --git a/application/core/chat/services/chat-context-reader.ts b/application/core/chat/services/chat-context-reader.ts
+index 4ca594dd3..99d1338bc 100644
+--- a/application/core/chat/services/chat-context-reader.ts
++++ b/application/core/chat/services/chat-context-reader.ts
+@@ -2,7 +2,6 @@ import { Context, Effect, Layer, Option, type Types } from 'effect'
+ 
+ import { EntityOrder } from '@app-template/kernel/data'
+ 
+-import type { ChatContext } from '#chat/domain/chat-context/chat-context.model'
+ import type { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
+ import type { Message } from '#chat/domain/message/message.model'
+ import { ChatRepository } from '#chat/infra/data/chat.repository'
+@@ -12,11 +11,11 @@ import { MessageRepository } from '#chat/infra/data/message.repository'
+ export type ContextChatWhere = Types.Simplify<Pick<Chat, 'id' | 'userId'>>
+ 
+ /**
+- * A chat's context as stored: what its last cut compacted, with the head it kept, and the
++ * A chat as stored, whose context is what its last cut compacted, with the head it kept, and the
+  * messages from that head, every message of an uncut chat.
+  */
+ export interface StoredChatContext {
+-  readonly context: Option.Option<ChatContext>
++  readonly chat: Chat
+   readonly messages: ReadonlyArray<Message>
+ }
+ 
+@@ -33,19 +32,19 @@ export class ChatContextReader extends Context.Service<
+     const messages = yield* MessageRepository
+ 
+     const read = Effect.fn('ChatContextReader.read')(function* ({ id, userId }: ContextChatWhere) {
+-      const { context } = yield* chats.getOne({ id, userId })
++      const chat = yield* chats.getOne({ id, userId })
+       const stored = yield* messages.selectMany(
+         {
+           chatId: id,
+           userId,
+-          ...Option.match(context, {
++          ...Option.match(chat.context, {
+             onNone: () => ({}),
+             onSome: ({ headMessageId }) => ({ id: { from: headMessageId } }),
+           }),
+         },
+         { orderBy: EntityOrder.inCreationOrder },
+       )
+-      return { context, messages: stored }
++      return { chat, messages: stored }
+     })
+ 
+     return { read }
+diff --git a/application/core/chat/use-cases/ask-message.use-case.ts b/application/core/chat/use-cases/ask-message.use-case.ts
+index ac88ee6dd..5ce9c363d 100644
+--- a/application/core/chat/use-cases/ask-message.use-case.ts
++++ b/application/core/chat/use-cases/ask-message.use-case.ts
+@@ -88,10 +88,7 @@ export class AskMessageUseCase extends Context.Service<
+       const sent = yield* userMessages.send(new UserMessageCreated(ids)).pipe(
+         Effect.as(message.run),
+         Effect.catchTag('QueueError', (error) =>
+-          runs.update(RunFactory.fail(message.run, Cause.fail(error)), {
+-            id: message.run.id,
+-            status: [message.run.status],
+-          }),
++          runs.update({ from: message.run, to: RunFactory.fail(message.run, Cause.fail(error)) }),
+         ),
+       )
+       const userMessage = new UserMessage({ ...message, run: sent })
+diff --git a/application/core/chat/use-cases/reply-to-message.use-case.ts b/application/core/chat/use-cases/reply-to-message.use-case.ts
+index b1d322ed0..79ad5f0a7 100644
+--- a/application/core/chat/use-cases/reply-to-message.use-case.ts
++++ b/application/core/chat/use-cases/reply-to-message.use-case.ts
+@@ -7,6 +7,7 @@ import { DbTransaction } from '@app-template/packages/db'
+ import { ChatContextBuilder } from '#chat/domain/chat-context/chat-context-builder'
+ import { ChatContextCutter } from '#chat/domain/chat-context/chat-context-cutter'
+ import type { ChatContext } from '#chat/domain/chat-context/chat-context.model'
++import { Chat } from '#chat/domain/chat/chat.model'
+ import { MessageFactory } from '#chat/domain/message/message-factory'
+ import type { MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
+ import { RunFactory } from '#chat/domain/run/run-factory'
+@@ -75,31 +76,24 @@ export class ReplyToMessageUseCase extends Context.Service<
+       const outcome = yield* Effect.fromResult(RunStart.start(newest))
+       const started = yield* Match.valueTags(outcome, {
+         Abandoned: ({ error, from, to }) =>
+-          runs
+-            .update(to, { id: from.id, status: [from.status] })
+-            .pipe(Effect.andThen(Effect.fail(error))),
+-        Started: ({ from, to }) => runs.update(to, { id: from.id, status: [from.status] }),
++          runs.update({ from, to }).pipe(Effect.andThen(Effect.fail(error))),
++        Started: ({ from, to }) => runs.update({ from, to }),
+       })
+ 
+       return yield* work(started).pipe(
+-        Effect.onError((cause) =>
+-          runs.update(RunFactory.fail(started, cause), {
+-            id: started.id,
+-            status: [started.status],
+-          }),
+-        ),
++        Effect.onError((cause) => runs.update({ from: started, to: RunFactory.fail(started, cause) })),
+       )
+     })
+ 
+     /**
+      * The assistant's answer to the chat of `userMessage`, its stored context read once and built
+-     * as the reply sends it; with the context the cut its size calls for leaves, cut from that
+-     * same read.
++     * as the reply sends it; with that chat, and the context the cut its size calls for leaves,
++     * cut from that same read.
+      */
+     const answer = Effect.fnUntraced(function* (userMessage: UserMessage) {
+       const current = yield* contexts.read({ id: userMessage.chatId, userId: userMessage.userId })
+       const answered = yield* assistant
+-        .reply(ChatContextBuilder.build(current.context, current.messages))
++        .reply(ChatContextBuilder.build(current.chat.context, current.messages))
+         .pipe(
+           meter.billTo({
+             purpose: LlmUsagePurpose.make('reply' satisfies ChatAssistantPurpose),
+@@ -107,32 +101,31 @@ export class ReplyToMessageUseCase extends Context.Service<
+           }),
+         )
+       const due = ChatContextCutter.cut(current.messages, {
+-        context: current.context,
++        context: current.chat.context,
+         tokensLimit: chatContextTokensLimit,
+         usage: answered.usage,
+       })
+       const context = yield* Effect.transposeOption(
+         Option.map(due, (cut) => summariser.summarise(userMessage.userId, cut)),
+       )
+-      return { answered, context }
++      return { answered, chat: current.chat, context }
+     }, Effect.interruptible)
+ 
+     const completeRun = Effect.fn('ReplyToMessageUseCase.completeRun')(function* (
+       started: StartedRun,
+       {
+         answered,
++        chat,
+         context,
+       }: {
+         readonly answered: ChatAssistantAnswer<'reply'>
++        readonly chat: Chat
+         readonly context: Option.Option<ChatContext>
+       },
+     ) {
+       yield* Effect.transposeOption(
+         Option.map(context, (next) =>
+-          chats.update(
+-            { context: Option.some(next) },
+-            { id: started.chatId, userId: started.userId },
+-          ),
++          chats.update({ from: chat, to: new Chat({ ...chat, context: Option.some(next) }) }),
+         ),
+       )
+       const message = yield* messages.insert(
+@@ -143,7 +136,7 @@ export class ReplyToMessageUseCase extends Context.Service<
+         usage: answered.usage,
+       })
+ 
+-      yield* runs.update(completed, { id: started.id, status: [started.status] })
++      yield* runs.update({ from: started, to: completed })
+     }, transaction.run)
+ 
+     /**
+diff --git a/application/core/chat/use-cases/retry-message.use-case.ts b/application/core/chat/use-cases/retry-message.use-case.ts
+index cb2c0ea2d..1471f2e7f 100644
+--- a/application/core/chat/use-cases/retry-message.use-case.ts
++++ b/application/core/chat/use-cases/retry-message.use-case.ts
+@@ -68,10 +68,7 @@ export class RetryMessageUseCase extends Context.Service<
+       return yield* retries.send(event).pipe(
+         Effect.as(queued),
+         Effect.catchTag('QueueError', (error) =>
+-          runs.update(RunFactory.fail(queued, Cause.fail(error)), {
+-            id: queued.id,
+-            status: [queued.status],
+-          }),
++          runs.update({ from: queued, to: RunFactory.fail(queued, Cause.fail(error)) }),
+         ),
+       )
+     }, Effect.uninterruptible)
+diff --git a/application/core/chat/use-cases/title-chat.use-case.ts b/application/core/chat/use-cases/title-chat.use-case.ts
+index a899d92ab..91bb031c8 100644
+--- a/application/core/chat/use-cases/title-chat.use-case.ts
++++ b/application/core/chat/use-cases/title-chat.use-case.ts
+@@ -3,7 +3,7 @@ import { Context, Effect, Layer, Option, type Types } from 'effect'
+ import { UserLlmUsageMeter } from '@app-template/application/usage'
+ import { LlmUsagePurpose } from '@app-template/application/usage/domain'
+ 
+-import type { ChatNotFoundError } from '#chat/domain/chat/chat.model'
++import { Chat, type ChatNotFoundError } from '#chat/domain/chat/chat.model'
+ import type { Message, MessageNotFoundError } from '#chat/domain/message/message.model'
+ import { MessageText } from '#chat/domain/message/message.util'
+ import {
+@@ -58,9 +58,9 @@ export class TitleChatUseCase extends Context.Service<
+       )
+ 
+       // Only the user's untitled chat takes the title, so a rename by the user always wins.
+-      const untitled = { id: where.chatId, title: Option.none(), userId: where.userId }
+-      yield* chats.getOne(untitled)
+-      yield* chats.update({ title: Option.some(proposed) }, untitled)
++      const untitled = { title: Option.none() }
++      const chat = yield* chats.getOne({ ...untitled, id: where.chatId, userId: where.userId })
++      yield* chats.update({ from: chat, to: new Chat({ ...chat, title: Option.some(proposed) }), where: untitled })
+     })
+ 
+     return { title }
+diff --git a/packages/schema/index.ts b/packages/schema/index.ts
+index 32288d10f..aaa6dc19e 100644
+--- a/packages/schema/index.ts
++++ b/packages/schema/index.ts
+@@ -1,5 +1,5 @@
+ export { SchemaCodec } from '#schema/schema-codec'
+-export { type MintedKeys, SchemaField } from '#schema/schema-field'
++export { SchemaField } from '#schema/schema-field'
+ export { SchemaId } from '#schema/schema-id'
+ export { SchemaRowCodec } from '#schema/schema-row-codec'
+ export { SchemaUnion } from '#schema/schema-union'
+diff --git a/packages/schema/schema-field.ts b/packages/schema/schema-field.ts
+index 1a3459371..b628a046b 100644
+--- a/packages/schema/schema-field.ts
++++ b/packages/schema/schema-field.ts
+@@ -14,7 +14,7 @@ type Defaulted = { readonly '~type.constructor.default': 'with-default' }
+  * and the select variant's, which a read fills from the row, does not. A field with a starting
+  * value on its insert alone counts as minted.
+  */
+-export type MintedKeys<M extends InsertableModel> = {
++type MintedKeys<M extends InsertableModel> = {
+   [K in keyof M['fields'] & keyof M['insert']['fields']]: M['insert']['fields'][K] extends Defaulted
+     ? M['fields'][K] extends Defaulted
+       ? never

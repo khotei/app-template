@@ -1,0 +1,83 @@
+diff --git a/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
+index 5228658f..84b1960a 100644
+--- a/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
+@@ -225,8 +225,7 @@ describe('ChatRepository', () => {
+         const keptQuestion = yield* storeAsked(kept)
+         const deletedQuestion = yield* storeAsked(deleted)
+ 
+-        // Named by its id and user alone: a title the row does not hold keeps no row from it.
+-        yield* chats.delete(titled(deleted, trip))
++        yield* chats.delete(keyOf(deleted))
+ 
+         const chat = yield* chats.getOne(keyOf(deleted)).pipe(Effect.flip)
+         const message = yield* messages
+diff --git a/application/core/chat/__tests__/controllers/user-chat-controller.test.ts b/application/core/chat/__tests__/controllers/user-chat-controller.test.ts
+index 35b35d62..e5ddc40d 100644
+--- a/application/core/chat/__tests__/controllers/user-chat-controller.test.ts
++++ b/application/core/chat/__tests__/controllers/user-chat-controller.test.ts
+@@ -173,7 +173,7 @@ describe('UserChatController', () => {
+         yield* userChats.deleteChat({ id: chat.id, userId: owner })
+ 
+         assert.deepStrictEqual(yield* Ref.get(reads), [{ id: chat.id, userId: owner }])
+-        assert.deepStrictEqual(yield* chats.deletes, [chat])
++        assert.deepStrictEqual(yield* chats.deletes, [{ id: chat.id, userId: owner }])
+       }).pipe(Effect.provide(layerChatTest({ chats: chats.mock })))
+     })
+   })
+diff --git a/application/core/chat/__tests__/testing/chat-repository.test-fake.ts b/application/core/chat/__tests__/testing/chat-repository.test-fake.ts
+index 046c2b90..0adc3873 100644
+--- a/application/core/chat/__tests__/testing/chat-repository.test-fake.ts
++++ b/application/core/chat/__tests__/testing/chat-repository.test-fake.ts
+@@ -70,7 +70,7 @@ export function recordChatWrites(
+     inserts,
+     mock: {
+       ...reads,
+-      delete: (chat: ChatKey) => Ref.update(deletes, (all) => Arr.append(all, chat)),
++      delete: (where: ChatKey) => Ref.update(deletes, (all) => Arr.append(all, where)),
+       insert,
+       update,
+     },
+diff --git a/application/core/chat/controllers/user-chat-controller.ts b/application/core/chat/controllers/user-chat-controller.ts
+index 3f4bbdab..87b3cfb8 100644
+--- a/application/core/chat/controllers/user-chat-controller.ts
++++ b/application/core/chat/controllers/user-chat-controller.ts
+@@ -122,7 +122,7 @@ export class UserChatController extends Context.Service<
+     }: UserChatWhere) {
+       const chat = yield* chats.getOne({ id, userId })
+ 
+-      yield* chats.delete(chat)
++      yield* chats.delete({ id: chat.id, userId })
+     })
+ 
+     const listMessages = Effect.fn('UserChatController.listMessages')(function* ({
+diff --git a/application/core/chat/infra/data/chat.repository.ts b/application/core/chat/infra/data/chat.repository.ts
+index 6022c5e9..7870ab8f 100644
+--- a/application/core/chat/infra/data/chat.repository.ts
++++ b/application/core/chat/infra/data/chat.repository.ts
+@@ -65,10 +65,10 @@ export class ChatRepository extends Context.Service<
+       options?: SelectOptionsOf<'chats'>,
+     ) => Effect.Effect<ReadonlyArray<Chat>>
+     /**
+-     * Removes the chat, found by its id and user, with its messages and Runs, in one statement; dies
++     * Removes the chat `where` names by its id and user, with its messages and Runs, in one statement; dies
+      * when it removes nothing.
+      */
+-    readonly delete: (chat: ChatKey) => Effect.Effect<void>
++    readonly delete: (where: ChatKey) => Effect.Effect<void>
+   }
+ >()('@app-template/application/core/chat/infra/data/ChatRepository', {
+   make: Effect.gen(function* () {
+@@ -117,10 +117,10 @@ export class ChatRepository extends Context.Service<
+ 
+     return {
+       delete: Effect.fn('ChatRepository.delete')(
+-        (chat) =>
++        ({ id, userId }) =>
+           db
+             .delete(chats)
+-            .where(DbFilter.encode(chats, Where.encode(pickKey(chat))))
++            .where(DbFilter.encode(chats, Where.encode({ id, userId })))
+             .returning({ id: chats.id }),
+         Effect.filterOrFail((rows) => Arr.isReadonlyArrayNonEmpty(rows)),
+         Effect.asVoid,

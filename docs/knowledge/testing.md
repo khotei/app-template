@@ -5,36 +5,52 @@ the choices; the rules that bind them live in `.claude/rules/tests/` (the hub:
 [test-checks-a-requirement](../../.claude/rules/tests/cases.md#test-checks-a-requirement)), each
 with its Purpose, and the folders and commands in [tooling.md › Tests](tooling.md#tests).
 
-The words leaf, Mock, Fake, area, seam, library seam and fixture are the glossary's:
-[glossary.md › Tests](glossary.md#tests).
+The levels' names and the words leaf, Mock, Fake, area, seam, library seam and fixture are the
+glossary's: [glossary.md › Tests](glossary.md#tests).
 
 ## Seams: what each kind of test proves
 
-This section tells which kind of test a behaviour needs. A unit test runs in memory over doubles
-of the leaves and needs no Docker; an e2e test runs on the e2e run's floci and Postgres. Each
-seam has the test of what it adds, and a rule is tested once, at the lowest seam that owns it
-([rule-tested-once-at-its-lowest-unit](../../.claude/rules/tests/cases.md#rule-tested-once-at-its-lowest-unit)):
+This section tells which kind of test a behaviour needs. The kinds are four levels, lowest first:
+
+- a unit test runs in memory over doubles of the leaves and needs no Docker;
+- an integration test runs real units over the e2e run's floci and Postgres, entering below the
+  assembled app;
+- a system test runs on the same floci and Postgres and enters the assembled app through the api;
+- an end-to-end test drives the app through a client a person uses, such as the web; there is none
+  yet.
+
+Each seam has the test of what it adds, and a rule is tested once, at the lowest seam that owns it
+([rule-tested-once-at-its-lowest-unit](../../.claude/rules/tests/levels.md#rule-tested-once-at-its-lowest-unit)):
 
 ```text
-seam, lowest first        its test checks                                   kind
-─────────────────────     ───────────────────────────────────────────────   ────
+seam, lowest first        its test checks                                   level
+─────────────────────     ───────────────────────────────────────────────   ───────────
 domain function           the rule itself, its edge values                  unit
-domain service            what it hands its repositories, an owner check    unit
+combining group           what it answers and each refusal                  unit
 use case                  the order of its steps, the events it sends       unit
 handler                   what its app adds: a status, a cookie, the wire   unit
 a service over a client   what it sends and reads, at its library seam      unit
-repository, S3 or SQS     what Postgres, S3 or SQS does with a call         e2e
-the api, both apps        the journey, a race, a rollback                   e2e
+repository, S3 or SQS     what Postgres, S3 or SQS does with a call         integration
+a service's or a use      a race or a rollback of them together             integration
+case's writes
+the api, both apps        the journey, a fault that crosses a process       system
 ```
 
+A use case's unit tests show what its code decides: the order of its steps, its answer to an error
+or an interrupt. What Postgres decides for its writes together, a race or a rollback, no double can
+show, so an integration test at the use case does.
+Why a behaviour is proven at the lowest level that can show it, and which of two cases with one
+claim goes:
+[behaviour-proven-at-its-lowest-level](../../.claude/rules/tests/levels.md#behaviour-proven-at-its-lowest-level).
+
 Where each suite lives and what it runs on: [tooling.md › Tests](tooling.md#tests). What a unit
-test may double and what only e2e proves:
+test may double and what only a test over the backend proves:
 [backend-behaviour-proven-on-the-backend](../../.claude/rules/tests/backend.md#backend-behaviour-proven-on-the-backend).
 
 **Remember**
 
 - A unit test needs only memory; `make test-unit` runs in seconds without Docker.
-- What Postgres accepts, refuses, races or rolls back is proven on Postgres, by e2e.
+- What Postgres accepts, refuses, races or rolls back is proven on Postgres, never over a double.
 - A service over a library's client is a unit test, at its library seam.
 
 ## Choosing a double
@@ -52,16 +68,15 @@ the rule's question   the double
 (2)                   a Mock: Layer.mock(<Leaf>, { … })
 (3)                   a record<Thing>() Fake, or a Ref in the file until shared
 (4)                   scripted reads in a Ref, as below
-(5)                   an e2e case on the repository or through the api
+none of them          an integration case, on the repository or at the use case
 ```
 
 Scripted reads are a Mock whose read returns what a `Ref` holds, and the case sets the `Ref`
-between its steps; the read never looks at its `where` (`encodeRow` of `packages/testing` encodes
-a model as its row):
+between its steps; the read never looks at its `where`:
 
 ```ts
 const found = Ref.makeUnsafe(order) // what the next read finds
-const orders = { selectOne: () => Ref.get(found).pipe(Effect.flatMap((o) => encodeRow(Order)(o)())) }
+const orders = { getOne: () => Ref.get(found) }
 // … the first step runs over `orders`, then:
 yield* Ref.set(found, new Order({ ...order, status: 'shipped' }))
 ```
@@ -93,11 +108,11 @@ each kind: [architecture.md › Where things live](architecture.md#where-things-
 folders:
 [test-support-lives-with-its-users](../../.claude/rules/tests/doubles.md#test-support-lives-with-its-users).
 
-A new module's first service test needs two pieces. A service's plain double is the `layerTest`
-static of its class, not a file of support. The module's services run under its composed test
-layer, `layer<Module>Test(mocks, leaves)`: each service by its `layerNoDeps`, over a Mock per
-repository and a double per leaf, a leaf a case leaves out dying on its first call; the chat
-module's is the one to copy.
+A new module's first service test needs two pieces. A service's double that runs the work as it is,
+or holds the plain value a test hands it, is the `layerTest` static of its class, not a file of
+support. The module's services run under its composed test layer, `layer<Module>Test(mocks, leaves)`:
+each service by its `layerNoDeps`, over a Mock per repository and a double per leaf, a leaf a case
+leaves out dying on its first call; the chat module's is the one to copy.
 
 ## Data
 
@@ -143,13 +158,17 @@ This section tells which test catches which kind of bug, and what a bug's fix br
 a rule's mistake         ─▶ its test at the lowest seam that owns it
 an untried input         ─▶ a property test over generated inputs
 an interrupt mid-flow    ─▶ a held call interrupted at a chosen point
-two requests at once     ─▶ an e2e race: rival requests, an outcome that holds whoever wins
-a write half done        ─▶ an e2e rollback: the database refuses one write, nothing is kept
+one message delivered    ─▶ a race on Postgres: rival requests, an outcome that holds whoever wins
+twice
+a write half done        ─▶ a rollback on Postgres: it refuses one write, nothing is kept
 a wiring mistake         ─▶ the journey through the api
+a fault that crosses     ─▶ a system case: a reply the language model refuses, an event SQS
+a process                   refuses, a limit the worker's bill reaches and the api enforces
 ```
 
 - **A bug's fix lands with its failing test,** at the seam that owns the broken rule, so the test
-  proves the fix and the bug's return breaks it
+  proves the fix and the bug's return breaks it; a developer's tool owes one only where the rule
+  says so
   ([behaviour-lands-with-its-failing-test](../../.claude/rules/tests/source.md#behaviour-lands-with-its-failing-test)).
 - **A race is proven on Postgres:**
   [backend-behaviour-proven-on-the-backend](../../.claude/rules/tests/backend.md#backend-behaviour-proven-on-the-backend);
@@ -160,7 +179,7 @@ a wiring mistake         ─▶ the journey through the api
 
 **Remember**
 
-- No fix without a test that failed before it.
+- No fix of the application without a test that failed before it.
 - A race or a rollback is proven where it happens: on Postgres.
 - A check that never failed proves nothing; see it red once.
 - A test that fails at random is a bug, not noise.

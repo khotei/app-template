@@ -1,0 +1,18 @@
+application/core/chat/infra/data/zz.probe.ts(15,33): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Type '{}' is missing the following properties from type 'readonly ChatFields[]': length, concat, join, slice, and 26 more.
+application/core/chat/infra/data/zz.probe.ts(16,35): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Object literal may only specify known properties, and 'run' does not exist in type 'readonly ChatFields[]'.
+application/core/chat/infra/data/zz.probe.ts(17,35): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Object literal may only specify known properties, and 'createdAt' does not exist in type 'readonly ChatFields[]'.
+application/core/chat/infra/data/zz.probe.ts(20,38): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Object literal may only specify known properties, and 'chatId' does not exist in type 'readonly MessageFields<"assistant" | "user">[]'.
+application/core/chat/infra/data/zz.probe.ts(23,42): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Object literal may only specify known properties, and 'status' does not exist in type 'readonly RunFields<"completed" | "failed" | "queued" | "started">[]'.
+application/core/chat/infra/data/zz.probe.ts(25,32): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Type '{ chatId: string & Brand<"ChatId">; userId: string & Brand<"UserId">; userMessageId: string & Brand<"MessageId">; }' is missing the following properties from type 'readonly RunFields<"completed" | "failed" | "queued" | "started">[]': length, concat, join, slice, and 26 more.

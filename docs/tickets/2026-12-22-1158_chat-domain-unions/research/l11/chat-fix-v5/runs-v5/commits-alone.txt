@@ -1,0 +1,75 @@
+Each commit alone, in order, over 050755a65d (types: effect-tsgo -b; lint; format; doc lint;
+unit: every workspace; integration: application/core/chat/__e2e__ on postgres:18.6-alpine).
+== :recycle: refactor(chat-domain-unions): L11.7 (OWNER) Make a new chat in ChatFactory
+types exit 0
+lint exit 0
+format exit 0
+doc lint exit 0
+unit       Tests  605 passed (605)
+chat integration       Tests  39 passed (39)
+== :bug: fix(chat-domain-unions): L11.8 (OWNER) Say why an ask or a retry is refused
+types exit 0
+lint exit 0
+format exit 0
+doc lint exit 0
+unit       Tests  606 passed (606)
+chat integration       Tests  39 passed (39)
+== :bug: fix(chat-domain-unions): L11.9 (REVIEW) Read a message with its active Run
+types exit 0
+lint exit 0
+format exit 0
+doc lint exit 0
+unit       Tests  606 passed (606)
+chat integration       Tests  41 passed (41)
+== :white_check_mark: test(chat-domain-unions): L11.10 (REVIEW) Make seven cases catch a wrong body
+types exit 0
+lint exit 0
+format exit 0
+doc lint exit 0
+unit       Tests  606 passed (606)
+chat integration       Tests  41 passed (41)
+== :white_check_mark: test(chat-domain-unions): L11.11 (REVIEW) State the times of the chat's cases
+types exit 0
+lint exit 0
+format exit 0
+doc lint exit 0
+unit       Tests  606 passed (606)
+chat integration       Tests  41 passed (41)
+== :memo: docs(chat-domain-unions): L11.12 (REVIEW) Point two anchors at the moved test
+types exit 0
+lint exit 0
+format exit 0
+doc lint exit 0
+unit       Tests  606 passed (606)
+chat integration       Tests  41 passed (41)
+== :bug: fix(chat-domain-unions): L11.13 (OWNER) Let a chat's missed update die
+types exit 0
+lint exit 0
+format exit 0
+doc lint exit 0
+unit       Tests  605 passed (605)
+chat integration       Tests  41 passed (41)
+== DEFERRED, over L11.13
+== :bug: fix(chat-domain-unions): L11.14 (OWNER) Guard a chat's update by its time
+types exit 0
+lint exit 0
+format exit 0
+doc lint exit 0
+unit       Tests  610 passed (610)
+chat integration       Tests  47 passed (47)
+== alternative v7-a, over L11.13, in place of L11.14
+== alternative a v5-a
+types exit 0
+lint exit 0
+format exit 0
+doc lint exit 0
+unit       Tests  605 passed (605)
+chat integration       Tests  42 passed (42)
+== alternative v7-c, over L11.13, in place of L11.14
+== alternative c v5-c
+types exit 0
+lint exit 0
+format exit 0
+doc lint exit 0
+unit       Tests  605 passed (605)
+chat integration       Tests  41 passed (41)

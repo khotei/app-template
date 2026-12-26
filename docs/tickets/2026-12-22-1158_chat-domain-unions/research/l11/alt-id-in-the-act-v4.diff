@@ -1,0 +1,75 @@
+diff --git a/application/core/chat/domain/chat/chat-ask.ts b/application/core/chat/domain/chat/chat-ask.ts
+index a37239de..279791d7 100644
+--- a/application/core/chat/domain/chat/chat-ask.ts
++++ b/application/core/chat/domain/chat/chat-ask.ts
+@@ -4,7 +4,8 @@ import { ChatAskPolicy } from '#chat/domain/chat/chat-ask-policy'
+ import type { Chat } from '#chat/domain/chat/chat.model'
+ import { MessageFactory } from '#chat/domain/message/message-factory'
+ import type { UserMessageDraft } from '#chat/domain/message/message.model'
+-import type { RunActiveError } from '#chat/domain/run/run.model'
++import { RunFactory } from '#chat/domain/run/run-factory'
++import type { QueuedRunDraft, RunActiveError } from '#chat/domain/run/run.model'
+ 
+ /** A user's ask in a chat. */
+ export class ChatAsk {
+@@ -12,9 +13,15 @@ export class ChatAsk {
+   static readonly ask = (
+     chat: Pick<Chat, 'id' | 'run' | 'userId'>,
+     text: string,
+-  ): Result.Result<UserMessageDraft, RunActiveError> =>
++  ): Result.Result<
++    { readonly message: UserMessageDraft; readonly run: QueuedRunDraft },
++    RunActiveError
++  > =>
+     ChatAskPolicy.ensureNoActiveRun(chat).pipe(
+-      Result.map(() => MessageFactory.draftUserMessage(chat, text)),
++      Result.map(() => {
++        const message = MessageFactory.draftUserMessage(chat, text)
++        return { message, run: RunFactory.queue(message) }
++      }),
+     )
+ 
+   /**
+diff --git a/application/core/chat/domain/message/message.model.ts b/application/core/chat/domain/message/message.model.ts
+index ff9438bb..be46b7d0 100644
+--- a/application/core/chat/domain/message/message.model.ts
++++ b/application/core/chat/domain/message/message.model.ts
+@@ -66,7 +66,8 @@ export class AskedMessage extends Model.Class<AskedMessage>('AskedMessage')({
+  * holds no Run.
+  */
+ export class UserMessageDraft extends Schema.Class<UserMessageDraft>('UserMessageDraft')(
+-  SchemaField.omitMinted(UserMessage),
++  // Its insert mints the time alone: the id is minted here, for the Run its act makes with it.
++  Struct.omit(UserMessage.insert.fields, ['createdAt']),
+ ) {}
+ export class AssistantMessageDraft extends Schema.Class<AssistantMessageDraft>(
+   'AssistantMessageDraft',
+diff --git a/application/core/chat/use-cases/ask-message.use-case.ts b/application/core/chat/use-cases/ask-message.use-case.ts
+index ac88ee6d..8e8b713f 100644
+--- a/application/core/chat/use-cases/ask-message.use-case.ts
++++ b/application/core/chat/use-cases/ask-message.use-case.ts
+@@ -15,7 +15,7 @@ import {
+ } from '#chat/domain/message/message.model'
+ import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
+ import { RunFactory } from '#chat/domain/run/run-factory'
+-import type { RunActiveError } from '#chat/domain/run/run.model'
++import type { QueuedRunDraft, RunActiveError } from '#chat/domain/run/run.model'
+ import { ChatRepository } from '#chat/infra/data/chat.repository'
+ import { MessageRepository } from '#chat/infra/data/message.repository'
+ import { RunRepository } from '#chat/infra/data/run.repository'
+@@ -59,9 +59,12 @@ export class AskMessageUseCase extends Context.Service<
+     const initializations = yield* ChatInitializedQueue
+ 
+     /** The user's message `draft` holds, stored with its queued Run. */
+-    const createMessage = Effect.fnUntraced(function* (draft: UserMessageDraft) {
+-      const stored = yield* messages.insert(draft)
+-      const run = yield* runs.insert(RunFactory.queue(stored))
++    const createMessage = Effect.fnUntraced(function* (draft: {
++      readonly message: UserMessageDraft
++      readonly run: QueuedRunDraft
++    }) {
++      const stored = yield* messages.insert(draft.message)
++      const run = yield* runs.insert(draft.run)
+       return new AskedMessage({ ...stored, run })
+     }, transaction.run)
+ 

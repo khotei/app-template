@@ -1,0 +1,48 @@
+diff --git a/.claude/rules/data/models.md b/.claude/rules/data/models.md
+index 5bfab5f4..ea0f2ac8 100644
+--- a/.claude/rules/data/models.md
++++ b/.claude/rules/data/models.md
+@@ -1,7 +1,6 @@
+ ---
+ paths:
+   - "kernel/data/**"
+-  - "application/*/*/data/**"
+   - "application/*/*/infra/data/**"
+   - "application/*/*/domain/**"
+   - "application/*/*/services/**"
+diff --git a/.claude/rules/data/repositories.md b/.claude/rules/data/repositories.md
+index 192b35ec..c8d32a57 100644
+--- a/.claude/rules/data/repositories.md
++++ b/.claude/rules/data/repositories.md
+@@ -1,7 +1,6 @@
+ ---
+ paths:
+   - "kernel/data/**"
+-  - "application/*/*/data/**"
+   - "application/*/*/infra/data/**"
+   - "application/*/*/services/**"
+   - "application/*/*/use-cases/**"
+diff --git a/.claude/rules/data/tables.md b/.claude/rules/data/tables.md
+index 9d91b28b..3a2943a4 100644
+--- a/.claude/rules/data/tables.md
++++ b/.claude/rules/data/tables.md
+@@ -1,7 +1,6 @@
+ ---
+ paths:
+   - "kernel/data/**"
+-  - "application/*/*/data/**"
+   - "application/*/*/infra/data/**"
+   - "application/*/*/domain/**"
+   - "application/*/*/services/**"
+diff --git a/.claude/rules/tests/backend.md b/.claude/rules/tests/backend.md
+index af398ae9..eb0184fb 100644
+--- a/.claude/rules/tests/backend.md
++++ b/.claude/rules/tests/backend.md
+@@ -12,7 +12,6 @@ paths:
+   - "apps/e2e/**"
+   - "packages/testing/**"
+   - "kernel/data/**"
+-  - "application/*/*/data/**"
+   - "application/*/*/infra/data/**"
+   - "packages/db/**"
+   - "packages/aws/**"

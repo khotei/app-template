@@ -1,0 +1,303 @@
+diff --git a/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts
+index 3ca1e570e776591daba975db943954c2bf424c3f..7f4c8557f226cf2e926023eeb6f38b550032402f 100644
+--- a/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts
+@@ -295,5 +295,34 @@ describe('MessageRepository', () => {
+           )
+         }).pipe(Effect.provide(RepositoriesTest)),
+     )
++
++    it.effect.each([
++      { failedAt: [1000], name: 'its refused ask, dated by a clock ahead' },
++      { failedAt: [-1000, 1000], name: 'a rival retry, refused while this one waited' },
++    ])(
++      "reads a user's message with its queued Run, not with a failed one dated later: $name",
++      ({ failedAt }) =>
++        Effect.gen(function* () {
++          const messages = yield* MessageRepository
++          const runs = yield* RunRepository
++          yield* seed
++          const created = yield* createAsked(chatId, 'Hi')
++          const asked = yield* messages.insert(created)
++          const failed = yield* Effect.forEach(failedAt, (at) =>
++            SchemaModel.generateMinted(QueuedRun).pipe(
++              Effect.map((minted) => {
++                const createdAt = DateTime.makeUnsafe(at)
++                const queued = RunFactory.createFirstRun(asked, { ...minted, createdAt })
++                return RunFactory.moveToFailed(queued, Cause.fail('529 overloaded'))
++              }),
++            ),
++          )
++          yield* runs.insert([asked.run, ...failed])
++
++          const read = yield* messages.getOne({ author: 'user', chatId, id: asked.id, userId })
++
++          assert.deepStrictEqual(read, new UserMessage(asked))
++        }).pipe(Effect.provide(RepositoriesTest)),
++    )
+   })
+ })
+diff --git a/application/core/chat/__tests__/domain/run/run-pickup.test.ts b/application/core/chat/__tests__/domain/run/run-pickup.test.ts
+index 0df246c89abca91fc51bf52e1ac00dabd4b5d84f..f6f454ae6e7afe29140790e46da5d47978078f25 100644
+--- a/application/core/chat/__tests__/domain/run/run-pickup.test.ts
++++ b/application/core/chat/__tests__/domain/run/run-pickup.test.ts
+@@ -33,15 +33,15 @@ describe('RunPickup.startOrAbandonRun', () => {
+     )
+   })
+ 
+-  it.each<{ readonly newest: Run }>([{ newest: completedRun }, { newest: failedRun }])(
+-    'refuses a $newest.status Run with RunNotFoundError, naming its user message',
+-    ({ newest }) => {
+-      const refused = RunPickup.startOrAbandonRun(newest)
++  it.each<{ readonly run: Run }>([{ run: completedRun }, { run: failedRun }])(
++    'refuses a $run.status Run with RunNotFoundError, naming its user message',
++    ({ run }) => {
++      const refused = RunPickup.startOrAbandonRun(run)
+ 
+       assertSchemaEquals(
+         RunNotFoundError,
+         Result.merge(refused),
+-        new RunNotFoundError({ where: { userMessageId: newest.userMessageId } }),
++        new RunNotFoundError({ where: { userMessageId: run.userMessageId } }),
+       )
+     },
+   )
+diff --git a/application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts b/application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts
+index 8c5cd2abc5d6856d742c97a0f4615735b042964e..a317e9bdc88b6dc536b7fc7b683f928e40fbb98f 100644
+--- a/application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts
++++ b/application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts
+@@ -963,7 +963,7 @@ describe('ReplyToMessageUseCase', () => {
+     })
+ 
+     it.effect(
+-      'of a message whose newest Run is no longer active fails RunNotFoundError, writing nothing and asking no assistant',
++      'of a message with no active Run fails RunNotFoundError, writing nothing and asking no assistant',
+       () => {
+         const assistant = recordChatAssistant({ reply: Effect.succeed(sure) })
+         const reads = Ref.makeUnsafe<ReadonlyArray<MessageWhere>>([])
+diff --git a/application/core/chat/domain/message/message.model.ts b/application/core/chat/domain/message/message.model.ts
+index a6ab9d427f7b495e99dc78d179b3041c4b25ccd9..31eb33307147d347c59f7a15abb433c25c200576 100644
+--- a/application/core/chat/domain/message/message.model.ts
++++ b/application/core/chat/domain/message/message.model.ts
+@@ -37,7 +37,7 @@ const messageFields = {
+ export class UserMessage extends Model.Class<UserMessage>('UserMessage')({
+   ...messageFields,
+   author: Schema.tag('user'),
+-  /** Its newest Run, read with it and never written. */
++  /** Its active Run, or its newest when none is active, read with it and never written. */
+   run: Run.pipe(Model.FieldOnly(['select'])),
+ }) {}
+ export class AssistantMessage extends Model.Class<AssistantMessage>('AssistantMessage')({
+diff --git a/application/core/chat/domain/run/run-pickup.ts b/application/core/chat/domain/run/run-pickup.ts
+index 600b6faad89ad9d66120b93e8e648985a1481856..8107ca05b274a92e04d2ad0b97671ba813cc078e 100644
+--- a/application/core/chat/domain/run/run-pickup.ts
++++ b/application/core/chat/domain/run/run-pickup.ts
+@@ -14,19 +14,19 @@ import {
+ /** What a Run becomes at its pickup: started, or failed as abandoned. */
+ export type RunPickupOutcome = FailedRun | StartedRun
+ 
+-/** The moment a worker takes the newest Run of a user's message to answer it. */
++/** The moment a worker takes the active Run of a user's message to answer it. */
+ export class RunPickup {
+   /**
+-   * A queued `newest` started; one found already started abandoned: failed, with the text of
++   * A queued `run` started; one found already started abandoned: failed, with the text of
+    * `RunStartedError`, as no one can tell a dead worker's Run from a live one's. A completed or
+    * failed Run is refused, `RunNotFoundError`.
+    */
+   static readonly startOrAbandonRun = (
+-    newest: Run,
++    run: Run,
+   ): Result.Result<RunPickupOutcome, RunNotFoundError> =>
+     Result.liftPredicate(
+-      newest,
+-      (run) => RunPolicy.isActive(run),
++      run,
++      (picked) => RunPolicy.isActive(picked),
+       ({ userMessageId }) => new RunNotFoundError({ where: { userMessageId } }),
+     ).pipe(
+       Result.map((active) =>
+diff --git a/application/core/chat/infra/data/message.repository.ts b/application/core/chat/infra/data/message.repository.ts
+index 5c70fa8cb6d610303fab4ba6dbff593258bf19fb..f0a1efd63cf51a54d8110463b8f4079bb3832b22 100644
+--- a/application/core/chat/infra/data/message.repository.ts
++++ b/application/core/chat/infra/data/message.repository.ts
+@@ -1,3 +1,5 @@
++import { desc, inArray } from 'drizzle-orm'
++
+ import { Array as Arr, Context, Effect, Layer, Match, Option, Predicate, type Types } from 'effect'
+ 
+ import {
+@@ -14,6 +16,7 @@ import { DbQuery } from '@app-template/packages/db'
+ import { type InsertOf, SchemaRowCodec } from '@app-template/packages/schema'
+ 
+ import { Message, MessageNotFoundError } from '#chat/domain/message/message.model'
++import { activeRunStatuses } from '#chat/domain/run/run.model'
+ 
+ /** A message an insert stores: a user's or an assistant's less its Run, a row of its own. */
+ export type MessageInsert = InsertOf<typeof Message>
+@@ -45,7 +48,10 @@ type MessageRead = Types.Simplify<
+   }
+ >
+ 
+-/** A message's row with the Run its author reads it with: a user's newest, an assistant's own. */
++/**
++ * A message's row with the Run its author reads it with: a user's active, else its newest, an
++ * assistant's own.
++ */
+ const toRow = ({ assistantMessageRun, userMessageRun, ...message }: MessageRead) => ({
+   ...message,
+   run: Match.value(message).pipe(
+@@ -56,10 +62,19 @@ const toRow = ({ assistantMessageRun, userMessageRun, ...message }: MessageRead)
+   ),
+ })
+ 
+-/** Every read nests the Runs `toRow` picks from, a user message's newest first. */
++/**
++ * A user message's active Run, else its newest: by time alone, a failed Run dated later, by a rival
++ * retry or another clock, would hide the queued one from its worker.
++ */
++const activeThenNewestFirst: SelectOptionsOf<'runs'>['orderBy'] = (run) => [
++  desc(inArray(run.status, activeRunStatuses)),
++  ...EntityOrder.buildNewestFirst(run),
++]
++
++/** Every read nests the Runs `toRow` picks from. */
+ const withRuns = {
+   assistantMessageRun: true,
+-  userMessageRun: { orderBy: EntityOrder.newestFirst },
++  userMessageRun: { orderBy: activeThenNewestFirst },
+ } as const
+ 
+ export class MessageRepository extends Context.Service<
+diff --git a/application/core/chat/use-cases/ask-message.use-case.ts b/application/core/chat/use-cases/ask-message.use-case.ts
+index 4ea3f0ba7e7527f5414de3e17e669cac475ddcbb..4f9b4539dd79ce2673bce0c2d99c14b7d1425ece 100644
+--- a/application/core/chat/use-cases/ask-message.use-case.ts
++++ b/application/core/chat/use-cases/ask-message.use-case.ts
+@@ -85,7 +85,7 @@ export class AskMessageUseCase extends Context.Service<
+       /*
+        * Made twice. First for its refusal alone, as the chat's comes before a limit's; then, once
+        * the limits are checked, for the message stored: a Run dated before that wait could be older
+-       * than one a rival stored during it, and a chat's newest Run is the one a worker takes.
++       * than one a rival stored during it, and a chat is read with its newest Run.
+        */
+       yield* createMessage
+       yield* limiter.ensureWithinLimits(where.userId).pipe(Effect.interruptible)
+diff --git a/application/core/chat/use-cases/reply-to-message.use-case.ts b/application/core/chat/use-cases/reply-to-message.use-case.ts
+index 541ef9ddecd1d4643fff431f74823f5e041fdc06..b93f8f83883912dcf83e53925545a225a6739e82 100644
+--- a/application/core/chat/use-cases/reply-to-message.use-case.ts
++++ b/application/core/chat/use-cases/reply-to-message.use-case.ts
+@@ -51,8 +51,8 @@ export class ReplyToMessageUseCase extends Context.Service<
+      * with the assistant's message, its chat's context cut first when the reply passes its limit,
+      * or `failed` with the full text of what ended it, no reply stored: a summary that fails, an
+      * interrupt and `RunStartedError`, for a Run some worker started, included. A message not
+-     * found in that chat of that user fails `MessageNotFoundError`, and one whose newest Run is not
+-     * active `RunNotFoundError`, both unwritten.
++     * found in that chat of that user fails `MessageNotFoundError`, and one with no active Run
++     * `RunNotFoundError`, both unwritten.
+      */
+     readonly reply: (
+       where: ReplyMessageWhere,
+@@ -74,17 +74,17 @@ export class ReplyToMessageUseCase extends Context.Service<
+     const chatContextTokensLimit = yield* ChatContextTokensLimit
+ 
+     /**
+-     * Runs `work` with the Run `newest` started: a queued Run starts, a started one fails as
+-     * abandoned with `RunStartedError`, and any outcome of `work` but success, an interrupt
+-     * included, fails the Run it started. The first write is guarded by the status the Run was read
+-     * in, the last by the one the first wrote.
++     * Runs `work` with `run` started: a queued Run starts, a started one fails as abandoned with
++     * `RunStartedError`, and any outcome of `work` but success, an interrupt included, fails the
++     * Run it started. The first write is guarded by the status the Run was read in, the last by the
++     * one the first wrote.
+      */
+     const withRun = Effect.fn('ReplyToMessageUseCase.withRun')(function* <A, E, R>(
+-      newest: Run,
++      run: Run,
+       work: (started: StartedRun) => Effect.Effect<A, E, R>,
+     ) {
+-      const next = yield* Effect.fromResult(RunPickup.startOrAbandonRun(newest))
+-      const started = yield* runs.update(next, { status: [newest.status] })
++      const next = yield* Effect.fromResult(RunPickup.startOrAbandonRun(run))
++      const started = yield* runs.update(next, { status: [run.status] })
+       if (started.status === 'failed') return yield* new RunStartedError({ id: started.id })
+ 
+       return yield* work(started).pipe(
+diff --git a/docs/knowledge/database.md b/docs/knowledge/database.md
+index fb92cbe7d497eea4d4647b7b3a5e3ab62f3636e3..2e5810d642d8dc0339f7655f5ba80f7681bbb74d 100644
+--- a/docs/knowledge/database.md
++++ b/docs/knowledge/database.md
+@@ -95,8 +95,8 @@ read takes a where typed over the model's fields (`ChatWhere`, `RunWhere`, `Mess
+ and the caller passes the rules it reads by (a count's statuses, a read's order); it encodes the
+ where, and decodes its rows into the model, a chat's and a message's nesting their Run, whose row
+ nests nothing. Where a read's shape is not the model's encoded side, the repository's file holds the
+-function from the one to the other: a message's Run comes from two relations, the newest that
+-answers a user's message and the one that wrote an assistant's, so `toRow` in
++function from the one to the other: a message's Run comes from two relations, the active one, else
++the newest, that answers a user's message and the one that wrote an assistant's, so `toRow` in
+ `message.repository.ts` keeps the one its author has and the repository maps every read through it
+ before the decode.
+ 
+diff --git a/docs/knowledge/glossary.md b/docs/knowledge/glossary.md
+index 2fe64e0973c79ed300bacf8b7d9c8f136326762f..39fc8f954c5e4f4ffe79cab3d0a6bb5518856fd2 100644
+--- a/docs/knowledge/glossary.md
++++ b/docs/knowledge/glossary.md
+@@ -106,9 +106,9 @@ is written with the call it repeats (*the model call's retries*) and never alone
+ _Avoid_: Rerun, resend, regenerate
+ 
+ **Pickup**:
+-The moment a worker takes the newest Run of a user's message to answer it
++The moment a worker takes the active Run of a user's message to answer it
+ (`RunPickup.startOrAbandonRun`): a queued Run is started; one found already started is abandoned: it
+-is stored as failed. A completed or failed Run is refused (`RunNotFoundError`).
++is stored as failed. A message with no active Run is refused (`RunNotFoundError`).
+ _Avoid_: Claim, receive (SQS's), start (a move to `started` alone)
+ 
+ **Reply**:
+@@ -125,10 +125,11 @@ _Avoid_: Stage (a deployment's name, [aws.md](aws.md#the-resources)), state, in-
+ streaming, generating, done
+ 
+ **Active Run**:
+-A Run that is not yet terminal (`queued` or `started`). A chat has at most one, and it is its
+-user message's newest Run. A reply reads its user message, in its chat and of its user, with
+-its newest Run: one no longer active (completed or failed) fails `RunNotFoundError` by that message,
+-and a message gone with its chat `MessageNotFoundError`.
++A Run that is not yet terminal (`queued` or `started`). A chat has at most one. A user message is
++read with its active Run, or with its newest when none is active, as a failed Run may be dated
++later than the active one (a rival retry, another instance's clock). A reply reads its user
++message, in its chat and of its user: one with no active Run fails `RunNotFoundError` by that
++message, and one gone with its chat `MessageNotFoundError`.
+ _Avoid_: Pending run, current reply
+ 
+ **Chat state**:
+diff --git a/kernel/data/data-entity-order.ts b/kernel/data/data-entity-order.ts
+index 56c85059c7ae7186613b72e8d121df3a318c419b..f67e67cc6a4df782d2e9f3c5bead8a355df54ceb 100644
+--- a/kernel/data/data-entity-order.ts
++++ b/kernel/data/data-entity-order.ts
+@@ -1,6 +1,14 @@
++import { type AnyColumn, desc } from 'drizzle-orm'
++
+ /** The orders a read sorts rows by, on the `createdAt` and `id` every table holds. */
+ export class EntityOrder {
+   static readonly newestFirst = { createdAt: 'desc', id: 'desc' } as const
+ 
++  /** `newestFirst` over the columns of `row`, for a read that sorts by another term before it. */
++  static readonly buildNewestFirst = (row: {
++    readonly createdAt: AnyColumn
++    readonly id: AnyColumn
++  }) => [desc(row.createdAt), desc(row.id)]
++
+   static readonly inCreationOrder = { createdAt: 'asc', id: 'asc' } as const
+ }
+diff --git a/kernel/data/relations.ts b/kernel/data/relations.ts
+index d67dfe3e9e900c117f5ab37ed792473306460277..bb40218cef3ff1f777f4f16029e0d50c32b05d0d 100644
+--- a/kernel/data/relations.ts
++++ b/kernel/data/relations.ts
+@@ -18,7 +18,7 @@ export const relations = defineRelations(
+     messages: {
+       // An assistant's message: the Run that wrote it.
+       assistantMessageRun: r.one.runs({ from: r.messages.id, to: r.runs.assistantMessageId }),
+-      // A user's message: the newest of the Runs that answer it, ordered by the read.
++      // A user's message: one of the Runs that answer it, picked by the read's order.
+       userMessageRun: r.one.runs({ from: r.messages.id, to: r.runs.userMessageId }),
+     },
+     users: {

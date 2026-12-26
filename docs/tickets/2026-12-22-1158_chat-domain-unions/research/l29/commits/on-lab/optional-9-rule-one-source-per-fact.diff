@@ -1,0 +1,36 @@
+diff --git a/.claude/rules/principles/simplicity.md b/.claude/rules/principles/simplicity.md
+index 895dcfea..abbbbd46 100644
+--- a/.claude/rules/principles/simplicity.md
++++ b/.claude/rules/principles/simplicity.md
+@@ -53,13 +53,17 @@ paths:
+     domain stays in its module, and a reader the order keeps below the module keeps its own copy;
+     so does a reader that cannot import the source at all (a file in another language, a tool's
+     configuration, a library's value it does not export).
+-  - Such a copy is compared with its source by a test (the same values accepted and refused),
+-    unless the reader's type check, or a decode by the source's own definition on the way between
+-    them, refuses every difference. A check that runs only later, on a value the copy has already
+-    let through or refused, is no such comparison.
++  - Such a copy, the tooling's below apart, is compared with its source by a test (the same values
++    accepted and refused), unless the reader's type check, or a decode by the source's own
++    definition on the way between them, refuses every difference. A check that runs only later, on
++    a value the copy has already let through or refused, is no such comparison.
+   - Unlike that later check, a copy of a pattern a library keeps unexported needs no comparing
+     test where every drift shows as a refusal at the first run: the library's of a value the
+     copy let through, or the copy's own of a value the library would take.
++  - A copy in a file that no code imports and no user of the product meets (a make recipe, a shell
++    script, a git hook, a workflow, a tool's configuration, an env template) takes no comparing
++    test (`a test that a workflow's list equals the Makefile's` → `none`). A contract the product
++    publishes, an OpenAPI snapshot, is compared.
+   - A storage constraint that backs a model's rule is no copy, and no test compares it with the
+     model's rule; what the storage must declare is outside this rule.
+   - A variant built for another host from other inputs is no copy.
+@@ -68,7 +72,8 @@ paths:
+   - A test's expected value is no copy: a test states by value the outputs it expects, so a
+     changed source fails it.
+ - **Purpose:** each copy is one more place to keep in step, and copies drift; a fact kept in one
+-  place changes in one place, and a copy that cannot be avoided is caught by its comparison.
++  place changes in one place, and a copy the product holds and cannot avoid is caught by its
++  comparison, while one in the tooling around it costs a developer, never a user.
+ - **Tier:** strict
+ 
+ ### behaviour-only-as-asked

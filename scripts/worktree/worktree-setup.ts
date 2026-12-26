@@ -5,11 +5,11 @@ export class WorktreeSetup {
   /** The ports between two trees' bases, room for every process a tree runs. */
   static readonly portStep = 10
 
-  static readonly buildStage = (app: string, { name }: { readonly name: string }) =>
+  static readonly buildStage = (app: string, { name }: { readonly name: string }): string =>
     `${app}_${name}`
 
   /** The branch it is renamed to, unless it keeps its own. */
-  static readonly buildBranch = (name: string) => `wt/${name}`
+  static readonly buildBranch = (name: string): string => `wt/${name}`
 
   /**
    * Its port base: the first, by steps past the main tree's `mainPortBase`, which that tree's
@@ -19,7 +19,7 @@ export class WorktreeSetup {
   static readonly buildPortBase = (
     taken: ReadonlyArray<number>,
     { mainPortBase }: { readonly mainPortBase: number },
-  ) => {
+  ): number => {
     const findFree = (base: number): number =>
       Arr.some(taken, (other) =>
         Num.between(other, {

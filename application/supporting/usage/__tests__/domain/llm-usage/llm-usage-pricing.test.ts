@@ -1,28 +1,25 @@
 import { assert, describe, it } from '@effect/vitest'
 import { DateTime } from 'effect'
 
-import { UserId } from '@app-template/application/user/domain'
-
+import { tokenPrices } from '#testing/usage/llm-price.test-fixture'
+import { user } from '#testing/usage/llm-usage.test-fixture'
 import { type LlmBilledRequest, LlmUsagePricing } from '#usage/domain/llm-usage/llm-usage-pricing'
-import { type LlmUsage, LlmUsagePurpose } from '#usage/domain/llm-usage/llm-usage.model'
-
-const user = UserId.make('0192d4e0-7b3a-7c00-8000-000000000010')
+import { LlmUsage, LlmUsagePurpose } from '#usage/domain/llm-usage/llm-usage.model'
+import { LlmUsageId } from '#usage/domain/llm-usage/llm-usage.util'
 
 const periodStartedAt = DateTime.makeUnsafe('2026-12-15T10:00:00.000Z')
 
-/** A price of each kind of token apart from the others, so a rate taken for another shows. */
-const price = {
-  cacheReadNanousd: 100,
-  cacheWriteNanousd: 2_500,
-  inputNanousd: 2_000,
-  outputNanousd: 10_000,
+/** What the caller generates of a new usage. */
+const minted = {
+  createdAt: DateTime.makeUnsafe('2026-12-15T11:30:00.000Z'),
+  id: LlmUsageId.make('0192d4e0-7b3a-7c00-8000-0000000000c1'),
 }
 
-describe('LlmUsagePricing.build', () => {
+describe('LlmUsagePricing.createLlmUsage', () => {
   it.each<{
     readonly name: string
     readonly request: LlmBilledRequest
-    readonly usage: typeof LlmUsage.jsonCreate.Type
+    readonly usage: LlmUsage
   }>([
     {
       name: 'an answered request as its outcome and counts at its exact cost',
@@ -38,7 +35,8 @@ describe('LlmUsagePricing.build', () => {
         purpose: LlmUsagePurpose.make('reply'),
         userId: user,
       },
-      usage: {
+      usage: new LlmUsage({
+        ...minted,
         cacheReadTokens: 100,
         cacheWriteTokens: 20,
         costEstimated: false,
@@ -50,7 +48,7 @@ describe('LlmUsagePricing.build', () => {
         periodStartedAt,
         purpose: LlmUsagePurpose.make('reply'),
         userId: user,
-      },
+      }),
     },
     {
       name: 'an unanswered request as a timeout of no tokens at its estimate',
@@ -63,7 +61,8 @@ describe('LlmUsagePricing.build', () => {
         purpose: LlmUsagePurpose.make('title'),
         userId: user,
       },
-      usage: {
+      usage: new LlmUsage({
+        ...minted,
         cacheReadTokens: 0,
         cacheWriteTokens: 0,
         costEstimated: true,
@@ -75,9 +74,15 @@ describe('LlmUsagePricing.build', () => {
         periodStartedAt,
         purpose: LlmUsagePurpose.make('title'),
         userId: user,
-      },
+      }),
     },
-  ])('builds $name, in the period it was billed in', ({ request, usage }) => {
-    assert.deepStrictEqual(LlmUsagePricing.build(request, price), usage)
-  })
+  ])(
+    'makes $name, in the period it was billed in, of the id and time it is handed',
+    ({ request, usage }) => {
+      assert.deepStrictEqual(
+        LlmUsagePricing.createLlmUsage(request, { minted, price: tokenPrices }),
+        usage,
+      )
+    },
+  )
 })

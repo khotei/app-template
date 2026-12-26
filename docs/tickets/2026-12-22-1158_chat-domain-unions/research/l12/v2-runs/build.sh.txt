@@ -1,0 +1,14 @@
+#!/bin/bash
+# Makes the four commits over the base in the copy given, the gates run before each commit.
+set -euo pipefail
+N=$1; V=$(cd "$(dirname "$0")" && pwd); n=0
+for m in identity usage user rename; do
+  n=$((n+1))
+  if [ $m = rename ]; then "$V/rename.sh" "$N"; else "$V/move.sh" "$N" $m; fi
+  python3 "$V/docs.py" "$N" $m
+  python3 "$V/instructions.py" "$N" $m
+  git -C "$N" add -A
+  T=8 "$V/checks.sh" "$N" | tee "$V/commit-$n-checks.txt"
+  "$V/commit.sh" "$N" "L12.$n $m"
+  git -C "$N" show --stat --format=%s -M40% | tail -1
+done

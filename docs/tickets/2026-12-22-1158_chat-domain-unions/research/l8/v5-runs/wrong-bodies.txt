@@ -1,0 +1,141 @@
+Part 1 is carried over from the fourth revision: ran over its source, over 1b3e00b3bf. packages/ outside rows 6 and 7 (schema/schema-codec.ts, schema/schema-row-codec.ts) did not change since, and those two
+files transpiled by Bun are the same JavaScript as the fourth revision's: only their types and comments changed.
+Part 2 repeats, over this revision's commit-6, the rows of schema/schema-row-codec.ts, and adds encodeInsert's.
+
+PART 1
+
+Each wrong body put into the whole diff over 1b3e00b3bf (commit-6), and the unit cases that turn red.
+The property ran 10 times under each body it is there for.
+
+the shield gone (today)  (packages/config/writer/config-writer.ts)
+  red: ConfigWriter > write > removes its temporary file once the write an interrupt met has ended
+
+a bare ignore of the removal (today)  (packages/config/writer/config-writer.ts)
+  red: ConfigWriter > write > warns of a temporary file it could not remove, failing with its own error
+
+the removal without force  (packages/config/writer/config-writer.ts)
+  red: ConfigWriter > write > warns of nothing when its temporary file was never made
+
+the warning at Error  (packages/config/writer/config-writer.ts)
+  red: ConfigWriter > write > warns of a temporary file it could not remove, failing with its own error
+
+the temporary file made elsewhere  (packages/config/writer/config-writer.ts)
+  red: ConfigWriter > write > warns of nothing when its temporary file was never made
+
+the removal gone  (packages/config/writer/config-writer.ts)
+  red: ConfigWriter > write > leaves no file behind when interrupted after its write, before the rename
+  red: ConfigWriter > write > removes its temporary file once the write an interrupt met has ended
+  red: ConfigWriter > write > warns of a temporary file it could not remove, failing with its own error
+
+the writer takes $  (packages/config/writer/config-writer.ts)
+  red in 10 of 10 runs: ConfigWriter > write > writes any value it accepts, of the pieces a reader treats apart, as Bun and Effect read it back
+  red in 10 of 10 runs: ConfigWriter > write > dies on a value holding $, naming its key alone, and writes no file
+
+the writer takes "  (packages/config/writer/config-writer.ts)
+  red in 10 of 10 runs: ConfigWriter > write > writes any value it accepts, of the pieces a reader treats apart, as Bun and Effect read it back
+  red in 10 of 10 runs: ConfigWriter > write > dies on a value holding ", naming its key alone, and writes no file
+
+the writer takes \  (packages/config/writer/config-writer.ts)
+  red in 10 of 10 runs: ConfigWriter > write > writes any value it accepts, of the pieces a reader treats apart, as Bun and Effect read it back
+  red in 10 of 10 runs: ConfigWriter > write > dies on a value holding \, naming its key alone, and writes no file
+
+the writer takes a carriage return  (packages/config/writer/config-writer.ts)
+  red in 10 of 10 runs: ConfigWriter > write > writes any value it accepts, of the pieces a reader treats apart, as Bun and Effect read it back
+  red in 10 of 10 runs: ConfigWriter > write > dies on a value holding a carriage return, naming its key alone, and writes no file
+
+the writer writes bare all but blanks, #, quotes, $ and \  (packages/config/writer/config-writer.ts)
+  red in 10 of 10 runs: ConfigWriter > write > writes each value bare or in double quotes, sorted under the header, as Bun and Effect read it back
+  red in 10 of 10 runs: ConfigWriter > write > writes any value it accepts, of the pieces a reader treats apart, as Bun and Effect read it back
+
+toDotEnvLine never refuses  (packages/config/writer/config-writer.ts)
+  red: ConfigWriter > write > writes any value it accepts, of the pieces a reader treats apart, as Bun and Effect read it back
+  red: ConfigWriter > write > dies on a value holding $, naming its key alone, and writes no file
+  red: ConfigWriter > write > dies on a value holding ", naming its key alone, and writes no file
+  red: ConfigWriter > write > dies on a value holding \, naming its key alone, and writes no file
+  red: ConfigWriter > write > dies on a value holding a carriage return, naming its key alone, and writes no file
+  red: ConfigWriter > write > dies on an empty value, naming its key alone, and writes no file
+
+a secret printed as it is  (packages/config/writer/config-writer.ts)
+  red: ConfigWriter > write > writes each value bare or in double quotes, sorted under the header, as Bun and Effect read it back
+
+ensureWritable checks nothing  (packages/config/writer/config-writer.ts)
+  red: create-worktree > dies on a main tree's key the .env cannot hold, before it changes anything
+  red: ConfigWriter > write > writes any value it accepts, of the pieces a reader treats apart, as Bun and Effect read it back
+
+nine batches in flight  (packages/aws/queue/queue-poll.ts)
+  red: QueuePoll.poll > handles ten batches at once, and receives the eleventh once one of them ends
+
+eleven batches in flight  (packages/aws/queue/queue-poll.ts)
+  red: QueuePoll.poll > handles ten batches at once, and receives the eleventh once one of them ends
+
+100,000 batches in flight  (packages/aws/queue/queue-poll.ts)
+  red: QueuePoll.poll > handles ten batches at once, and receives the eleventh once one of them ends
+
+the wait capped at 4 s  (packages/aws/queue/queue-poll.ts)
+  red: QueuePoll.poll > waits five seconds between receives that keep failing, never longer
+
+the wait capped at 5.001 s  (packages/aws/queue/queue-poll.ts)
+  red: QueuePoll.poll > waits five seconds between receives that keep failing, never longer
+
+the wait capped at 60 s  (packages/aws/queue/queue-poll.ts)
+  red: QueuePoll.poll > waits five seconds between receives that keep failing, never longer
+
+a failed message hidden for 0 s  (packages/aws/queue/queue-poll.ts)
+  red: QueuePoll.poll > hands a message its consume reported failed back for the queue's own visibility
+
+a failed message hidden for the poll's own visibility  (packages/aws/queue/queue-poll.ts)
+  red: QueuePoll.poll > hands a message its consume reported failed back for the queue's own visibility
+
+QueueError with no text of its own (today)  (packages/aws/queue/queue-error.ts)
+  red: MessageQueue.Class service > fails a send SQS's client fails with a QueueError of its cause that names the queue, logged under the message's ids
+
+decodeOne decodes no row  (packages/schema/schema-row-codec.ts)
+  red: SchemaRowCodec.decodeOne and decodeMany > decode the rows a read returns into the model
+  red: SchemaRowCodec.decodeOne and decodeMany > dies on a row of another shape
+
+decodeMany decodes no row  (packages/schema/schema-row-codec.ts)
+  red: SchemaRowCodec.decodeOne and decodeMany > decode the rows a read returns into the model
+
+Schema.String in place of Schema.Never  (packages/schema/schema-field.ts)
+  red: SchemaField.Never > refuses a value a variant is built with, naming the column
+  red: SchemaField.Never > refuses a row that fills it, naming the column and what it expects
+
+encode keeps an absent setting  (packages/config/config-fields.ts)
+  red: ConfigFields.encode > keeps a secret a secret and writes an absent setting as no key
+
+buildKeys answers the field  (packages/config/config-fields.ts)
+  red: ConfigFields.buildKeys > gives each field its key
+  red: start-app > fails naming how to set a stage, given no flag and no .env
+  red: start-app > fails naming how to set a stage, given no flag and a .env without STAGE
+  red: Makefile > checks for the stage of a tree's .env by the key AlchemyStage declares
+  red: Makefile > writes the stage of a tree's .env by the key AlchemyStage declares
+  red: Makefile > checks for a port base with a value of a tree's .env by the key AlchemyStage declares
+  red: Makefile > writes the port base of a tree's .env by the key AlchemyStage declares
+  red: Makefile > reads the port base of a tree's .env by the key AlchemyStage declares
+  red: .misc/claude/postgres-mcp.sh > reads the database URL of the file by the key AppEnv declares
+
+makeUpdate keeps every key  (packages/schema/schema-row-codec.ts)
+  red: SchemaRowCodec.makeUpdate > leaves a field the input leaves out off the row, though the variant defaults it
+  red: SchemaRowCodec.makeUpdate > leaves a field written once out of the row
+
+fromConfig picks the first queue  (packages/aws/queue/queues.ts)
+  red: QueueHandlers.fromConfig > reads the queue its variable names with its handler, and fails on another name
+
+PART 2
+
+decodeOne decodes no row  (packages/schema/schema-row-codec.ts)
+  red: SchemaRowCodec.decodeOne and decodeMany > decode the rows a read returns into the model
+  red: SchemaRowCodec.decodeOne and decodeMany > dies on a row of another shape
+
+decodeMany decodes no row  (packages/schema/schema-row-codec.ts)
+  red: SchemaRowCodec.decodeOne and decodeMany > decode the rows a read returns into the model
+
+makeUpdate keeps every key  (packages/schema/schema-row-codec.ts)
+  red: SchemaRowCodec.makeUpdate > leaves a field the input leaves out off the row, though the variant defaults it
+  red: SchemaRowCodec.makeUpdate > leaves a field written once out of the row
+
+encodeInsert answers the record unencoded  (packages/schema/schema-row-codec.ts)
+  red: SchemaRowCodec.encodeInsert > encodes a record of either variant as it is, its id and times the record's own
+  red: SchemaRowCodec.encodeInsert > leaves a relation the record holds out of its row
+  red: SchemaRowCodec.encodeInsert > dies on a value its variant refuses
+  red: SchemaField.Never > writes null on insert and decodes null back to none

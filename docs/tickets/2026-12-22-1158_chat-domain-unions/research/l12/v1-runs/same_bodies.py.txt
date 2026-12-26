@@ -1,0 +1,15 @@
+"""Every moved file's text, its import/export-from statements, service key and white space (with a trailing comma) aside, before and after."""
+import re, subprocess, sys
+B, H = sys.argv[1:3]
+git = lambda *a: subprocess.run(['git', *a], capture_output=True, text=True, check=True).stdout
+def body(t):
+    t = re.sub(r"^(import|export)\b[^;'\"]*?from '[^']*'\n", '', t, flags=re.M)
+    t = re.sub(r"'@app-template/application/[^']*/([A-Z]\w+)'", r"KEY(\1)", t)
+    t = re.sub(r'\s+', '', t)
+    return re.sub(r',([)}\]])', r'\1', t)
+n = bad = 0
+for line in git('diff', '--name-status', '-M40%', B, H, '--', 'application').splitlines():
+    s, *p = line.split('\t'); old, new = p[0], p[-1]
+    n += 1; same = body(git('show', f'{B}:{old}')) == body(git('show', f'{H}:{new}'))
+    bad += not same; print('same' if same else 'DIFFERS', s, new)
+print(f'{n} files, {bad} differ')

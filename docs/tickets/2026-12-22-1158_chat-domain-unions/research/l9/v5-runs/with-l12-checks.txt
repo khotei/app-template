@@ -1,0 +1,10 @@
+the last commit with L12's first draft (modules-layout-shape-v1.diff) on top
+type check (effect-tsgo -b --force): exit 0
+bun lint: exit 0 ✓ No problems in 378 files [1.50s]
+bun fmt --check: exit 0 All 414 files are formatted.
+make doc-lint: exit 2
+unit tests: exit 0
+ Test Files  93 passed (93)
+      Tests  606 passed (606)
+unit tests of kernel/ and runtime/: exit 0
+      Tests  54 passed (54)

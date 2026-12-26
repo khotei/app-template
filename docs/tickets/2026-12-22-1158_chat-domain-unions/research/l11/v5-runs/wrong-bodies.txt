@@ -1,0 +1,37 @@
+One wrong body at a time in the main diff's code; type check, 226 unit cases of chat and schema, 38 integration cases of the chat's repositories.
+
+- ask: the refused send updates with no where: type check 0 errors; unit 3 red; integration 0 red
+- retry: the refused send updates with no where: type check 0 errors; unit 2 red; integration 0 red
+- reply: the start updates with no where: type check 0 errors; unit 14 red; integration 0 red
+- reply: the end updates with no where: type check 0 errors; unit 5 red; integration 0 red
+- reply: the fail updates with no where: type check 0 errors; unit 6 red; integration 0 red
+- title job: updates with no where: type check 0 errors; unit 2 red; integration 0 red
+- ask: stores its Run under another id: type check 0 errors; unit 2 red; integration 0 red
+- MessageFactory.createAssistantMessage: takes the id of the message answered: type check 0 errors; unit 2 red; integration 3 red
+- retry: calls the factory with the newest Run, skipping the check: type check 1 errors (first TS2345 in retry-message.use-case.ts); unit 1 red; integration 0 red
+- reply: calls the factory with the newest Run, skipping the check: type check 2 errors (first TS2345 in reply-to-message.use-case.ts); unit 4 red; integration 0 red
+- MessageAdmission.createUserMessage: leaves its check out: type check 0 errors; unit 2 red; integration 0 red
+- RunRetry.createQueuedRun: leaves its check out: type check 1 errors (first TS2345 in run-retry.ts); unit 2 red; integration 0 red
+- RunPickup.startOrAbandonRun: lets every Run pass: type check 1 errors (first TS2345 in run-pickup.ts); unit 3 red; integration 0 red
+- rename: writes a chat made of its key and title, not of the read: type check 0 errors; unit 1 red; integration 0 red
+- ChatRepository.update: ignores its where: type check 0 errors; unit 0 red; integration 2 red
+- ChatRepository.update: finds its row by id alone: type check 0 errors; unit 0 red; integration 1 red
+- ChatRepository.update: a miss answers the chat: type check 0 errors; unit 0 red; integration 3 red
+- ChatRepository.update: a list writes its first chat alone: type check 0 errors; unit 0 red; integration 2 red
+- ChatRepository.update: a list drops its where: type check 0 errors; unit 0 red; integration 1 red
+- ChatRepository.update: a list answers one chat: type check 0 errors; unit 0 red; integration 2 red
+- ChatRepository.insert: answers without writing: type check 0 errors; unit 0 red; integration 14 red
+- ChatRepository.insert: answers another shape: type check 1 errors (first TS2322 in chat.repository.ts); unit 0 red; integration 14 red
+- ChatRepository.delete: names its row by every field it is handed: type check 0 errors; unit 0 red; integration 1 red
+- RunRepository.update: ignores its where: type check 0 errors; unit 0 red; integration 2 red
+- RunRepository.update: a list drops its where: type check 0 errors; unit 0 red; integration 1 red
+- SchemaModel.generateMinted: a body that dies (its cases red first): type check 0 errors; unit 33 red; integration 37 red
+- SchemaModel.generateMinted: mints every defaulted field: type check 0 errors; unit 1 red; integration 0 red
+- SchemaRowCodec.encodeInsert: a body that dies (its cases red first): type check 0 errors; unit 3 red; integration 36 red
+- MessageAdmission.createUserMessage: a body that dies (its cases red first): type check 0 errors; unit 13 red; integration 0 red
+- RunRetry.createQueuedRun: a body that dies (its cases red first): type check 0 errors; unit 8 red; integration 0 red
+- RunPickup.startOrAbandonRun: fails a queued Run: type check 0 errors; unit 20 red; integration 0 red
+- FinishedRun: made of the active statuses: type check 0 errors; unit 1 red; integration 0 red
+- ChatPolicy.isNew: reads every chat as new: type check 0 errors; unit 3 red; integration 0 red
+- ask: calls the factory, skipping the check: type check 0 errors; unit 1 red; integration 0 red
+- ask: reads the Result as a message: type check 10 errors (first TS2345 in ask-message.use-case.ts); unit 11 red; integration 0 red

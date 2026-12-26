@@ -12,8 +12,8 @@ import { SQSQueue } from '#runtime/templates/sqs-queue.template'
 export const workerQueueKey = 'WORKER_QUEUE'
 
 /**
- * A queue with its handler, as a list of handlers maps each (`Handled<…>` of
- * `@app-template/packages/aws/queue`): its run on the event source of the queue `declare`
+ * A queue with its handler, as an app's `QueueHandlers` (`@app-template/packages/aws/queue`) gives
+ * each by `map` and one by `fromConfig`: its run on the event source of the queue `declare`
  * declares, over `leaves`, requiring no more than a Lambda's init provides and the event source.
  */
 interface LambdaWorkerHandled<ROut, E2, RIn, InitReq> {

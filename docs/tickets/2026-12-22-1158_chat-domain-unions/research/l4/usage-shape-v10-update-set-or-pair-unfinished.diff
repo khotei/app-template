@@ -1,0 +1,93 @@
+diff --git a/application/supporting/usage/infra/data/llm-price.repository.ts b/application/supporting/usage/infra/data/llm-price.repository.ts
+index 2c20454f61..1ad97993f8 100644
+--- a/application/supporting/usage/infra/data/llm-price.repository.ts
++++ b/application/supporting/usage/infra/data/llm-price.repository.ts
+@@ -16,6 +16,19 @@ export type LlmPriceWhere = Types.Simplify<Pick<LlmPrice, 'model'>>
+ /** A read of many names the models whose prices it reads. */
+ export type LlmPricesWhere = { readonly model: ReadonlyArray<LlmPrice['model']> }
+ 
++/** What an update writes: a price's four token prices, on the row its `id` names. */
++export type LlmPriceSet = Types.Simplify<
++  Omit<(typeof LlmPrice)['update']['~type.make.in'], 'updatedAt'>
++>
++
++/** A price by its id, unless another write has moved its `updatedAt` since it was read. */
++export type LlmPriceUpdateWhere = Types.Simplify<Pick<LlmPrice, 'id' | 'updatedAt'>>
++
++/** One update: a set alone finds its row by its id, a set and a where by the where. */
++export type LlmPriceUpdate =
++  | LlmPriceSet
++  | { readonly set: LlmPriceSet; readonly where: LlmPriceUpdateWhere }
++
+ export class LlmPriceRepository extends Context.Service<
+   LlmPriceRepository,
+   {
+@@ -36,8 +49,8 @@ export class LlmPriceRepository extends Context.Service<
+      * back by the caller's transaction alone.
+      */
+     readonly update: {
+-      (price: LlmPrice): Effect.Effect<LlmPrice>
+-      (prices: ReadonlyArray<LlmPrice>): Effect.Effect<ReadonlyArray<LlmPrice>>
++      (update: LlmPriceUpdate): Effect.Effect<LlmPrice>
++      (updates: ReadonlyArray<LlmPriceUpdate>): Effect.Effect<ReadonlyArray<LlmPrice>>
+     }
+     /** The price of the model `where` names. */
+     readonly getOne: (where: LlmPriceWhere) => Effect.Effect<LlmPrice, LlmPriceNotFoundError>
+@@ -78,9 +91,9 @@ export class LlmPriceRepository extends Context.Service<
+           })
+     }
+ 
+-    const updateOne = Effect.fn('LlmPriceRepository.update')(function* (price: LlmPrice) {
+-      const { row } = yield* SchemaRowCodec.makeUpdate(LlmPrice)(price)
+-      const where = { model: price.model, updatedAt: price.updatedAt }
++    const updateOne = Effect.fn('LlmPriceRepository.update')(function* (update: LlmPriceUpdate) {
++      const { set, where } = 'set' in update ? update : { set: update, where: { id: update.id } }
++      const { row } = yield* SchemaRowCodec.makeUpdate(LlmPrice)(set)
+ 
+       const rows = yield* DbQuery.orDie(
+         db
+@@ -93,14 +106,14 @@ export class LlmPriceRepository extends Context.Service<
+       return yield* Effect.fromOption(written).pipe(Effect.orDie)
+     })
+ 
+-    function update(price: LlmPrice): Effect.Effect<LlmPrice>
+-    function update(prices: ReadonlyArray<LlmPrice>): Effect.Effect<ReadonlyArray<LlmPrice>>
++    function update(update: LlmPriceUpdate): Effect.Effect<LlmPrice>
++    function update(updates: ReadonlyArray<LlmPriceUpdate>): Effect.Effect<ReadonlyArray<LlmPrice>>
+     function update(
+-      prices: LlmPrice | ReadonlyArray<LlmPrice>,
++      updates: LlmPriceUpdate | ReadonlyArray<LlmPriceUpdate>,
+     ): Effect.Effect<LlmPrice | ReadonlyArray<LlmPrice>> {
+-      return 'model' in prices
+-        ? updateOne(prices)
+-        : Effect.forEach(prices, (price) => updateOne(price))
++      return 'id' in updates || 'set' in updates
++        ? updateOne(updates)
++        : Effect.forEach(updates, (one) => updateOne(one))
+     }
+ 
+     return {
+diff --git a/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts b/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts
+index 92187af2e2..b4a3e3b9c4 100644
+--- a/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts
++++ b/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts
+@@ -1,4 +1,4 @@
+-import { Context, Effect, Layer } from 'effect'
++import { Array as Arr, Context, Effect, Layer } from 'effect'
+ 
+ import { DbTransaction } from '@app-template/packages/db'
+ 
+@@ -33,7 +33,12 @@ export class RefreshLlmPriceUseCase extends Context.Service<
+     /** The new prices and the changed ones, stored together. */
+     const storePrices = Effect.fnUntraced(function* ({ create, update }: LlmPriceDiff) {
+       const created = yield* prices.insert(create)
+-      const updated = yield* prices.update(update)
++      const updated = yield* prices.update(
++        Arr.map(update, (price) => ({
++          set: price,
++          where: { id: price.id, updatedAt: price.updatedAt },
++        })),
++      )
+       return { created, updated }
+     }, transaction.run)
+ 

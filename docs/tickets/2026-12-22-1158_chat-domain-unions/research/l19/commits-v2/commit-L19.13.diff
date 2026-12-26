@@ -1,0 +1,91 @@
+diff --git a/.claude/rules/effect/layers.md b/.claude/rules/effect/layers.md
+index 6e78a138..b122376e 100644
+--- a/.claude/rules/effect/layers.md
++++ b/.claude/rules/effect/layers.md
+@@ -25,16 +25,19 @@ paths:
+ - **Subject:** the name and the place of an Effect `Layer`, and of a program a host runs.
+ - **Requirement:** each `Layer` sits and is named by its kind:
+   - a service of ours: statics of its class, `layerNoDeps = Layer.effect(this, <its
+-    construction>)` (`this.make` where the class declares one) with every dependency open, and
+-    `layer = this.layerNoDeps.pipe(Layer.provide([...]))` closed over it; a service whose every
++    construction>)` with every dependency open, and
++    `layer = this.layerNoDeps.pipe(Layer.provide([...]))` closed over it, the construction being
++    `this.make`, the class's `make` option, but for a plain value (a setting) and for a class that
++    a library's or a generic's constructor builds, written in the `Layer`; a service whose every
+     dependency stays open in every construction (it reads none, or only what the composition
+     root provides: a client, a platform service, a per-stage setting, an implementation the
+     process picks) has `layer = Layer.effect(this, <its construction>)` alone, never a
+     `layerNoDeps` equal to it;
+   - a variant of it (another implementation, a wrap, a setting read from configuration):
+     `static layer<Variant>` (`layerMetered`, `layerFromConfig`), and `layer<Variant>NoDeps` for
+-    its open twin; its double that tests in more than one file use: `static layerTest`, a second
+-    one `layerTest<Variant>`;
++    its open twin; its double that runs the work as it is, or holds the plain value a test hands
++    it, where tests in more than one file use it: `static layerTest`, a second one
++    `layerTest<Variant>`;
+   - a library's client: statics of a class of ours named for that client, one per source of its
+     settings, the source named even where there is one (`GatewayClient.layerClientFromConfig`,
+     `GatewayClient.layerClientFromToken(token)`, `QueueClient.layerClientFromEnvironment`);
+@@ -46,10 +49,10 @@ paths:
+     `LogLevelFromConfig`);
+   - a part of a process's assembly that a test recomposes: a constant beside the class that
+     assembles it (`ShopRoutesLayer`);
+-  - a test's `Layer` that no class outside the test owns (a double of a library's service, a
+-    layer of a service the test declares, an assembly of real `Layer`s over doubles), and a
+-    double one test file or one test assembly builds for its own cases: a constant
+-    `<Subject>Test`, or `layer<Subject>Test(…)` when it takes options;
++  - a test's `Layer` that no class outside the test owns (a double of a library's service, a layer
++    of a service the test declares, an assembly of real `Layer`s over doubles), a double one test
++    file or one test assembly builds for its own cases, and a stub of answers several files share: a
++    constant `<Subject>Test`, or `layer<Subject>Test(…)` when it takes options;
+   - a `Layer` or a program that runs work: named for that work, never `run`.
+ 
+   A static `Layer` whose construction takes options is a function of them (`layer(options)`).
+diff --git a/docs/knowledge/architecture.md b/docs/knowledge/architecture.md
+index 56d5fa24..eb9452c3 100644
+--- a/docs/knowledge/architecture.md
++++ b/docs/knowledge/architecture.md
+@@ -355,7 +355,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
+ | the web's client, which calls the api under `/api` on the page's own origin; the api's route there, one value the client, Vite's proxy and the deploy's Router read | `apps/web/shared/api.generated.ts`, `apps/web/shared/api.client.ts`; `packages/ui/ui-api-route.ts` | `Api`, `ApiClient`; `apiRoute`, its `prefix`, the paths a router sends to the api, as a glob (`pattern`) and as a regular expression (`match`), and the `rewrite` that takes the prefix off |
+ | test fixture: sample values and the functions that build them, plain data with no `Effect` to run and no layer | `application/core/chat/__tests__/testing/chat.test-fixture.ts`; `packages/testing/clock.test-fixture.ts` | `chat`, `chatId`; `epoch` |
+ | test util: a function tests and test layers call (an assertion, a predicate, a builder of a value, a stream or an error, an effect on the e2e run's floci), building no layer and doubling no service | `application/core/chat/__tests__/testing/chat.test-util.ts`; `packages/aws/__tests__/testing/e2e/bucket.test-util.ts` | `holdCall`; `deleteBucket` |
+-| test fake: one service's stateful fake, returning its handle with its layer; a plain double is the `layerTest` static of its class | `application/core/chat/__tests__/testing/chat-assistant.test-fake.ts`; `packages/aws/queue/__tests__/testing/queue.test-fake.ts` | `recordChatAssistant()`; `recordMessages(…)` |
++| test fake: one service's stateful fake, returning its handle with its layer; a double that runs the work as it is, or holds the plain value a test hands it, is the `layerTest` static of its class | `application/core/chat/__tests__/testing/chat-assistant.test-fake.ts`; `packages/aws/queue/__tests__/testing/queue.test-fake.ts` | `recordChatAssistant()`; `recordMessages(…)` |
+ | test layer: a unit's real services over mocks and fakes, or a client on the e2e run's floci | `application/core/chat/__tests__/testing/chat.test-layer.ts`; `kernel/data/__tests__/testing/e2e/database.test-layer.ts` | `layerChatTest(…)`; `DatabaseClientTest` |
+ | test setup: an e2e run's vitest `globalSetup`, standing up what the run shares and providing its address | `runtime/__tests__/testing/e2e/e2e.test-setup.ts` | its default export |
+ 
+diff --git a/docs/knowledge/glossary.md b/docs/knowledge/glossary.md
+index e49b304b..f54bc9dd 100644
+--- a/docs/knowledge/glossary.md
++++ b/docs/knowledge/glossary.md
+@@ -646,7 +646,8 @@ The test implementation of a leaf in a `.test-fake.ts`, over a `Ref`, one per se
+ the whole promise of what it stands for, or also keeping the calls it takes; its names and what
+ it returns:
+ [layers-are-statics-of-their-service](../../.claude/rules/effect/layers.md#layers-are-statics-of-their-service).
+-A service's plain double is the `layerTest` static of its class (`DbTransaction.layerTest`).
++A service's double that runs the work as it is, or holds the plain value a test hands it, is the
++`layerTest` static of its class (`DbTransaction.layerTest`).
+ Fowler's *fake*, or his *spy* when it records.
+ _Avoid_: Memory layer, stub, in-memory repository, double (for one of these)
+ 
+diff --git a/docs/knowledge/testing.md b/docs/knowledge/testing.md
+index e58b7369..ff32c3ea 100644
+--- a/docs/knowledge/testing.md
++++ b/docs/knowledge/testing.md
+@@ -108,11 +108,11 @@ each kind: [architecture.md › Where things live](architecture.md#where-things-
+ folders:
+ [test-support-lives-with-its-users](../../.claude/rules/tests/doubles.md#test-support-lives-with-its-users).
+ 
+-A new module's first service test needs two pieces. A service's plain double is the `layerTest`
+-static of its class, not a file of support. The module's services run under its composed test
+-layer, `layer<Module>Test(mocks, leaves)`: each service by its `layerNoDeps`, over a Mock per
+-repository and a double per leaf, a leaf a case leaves out dying on its first call; the chat
+-module's is the one to copy.
++A new module's first service test needs two pieces. A service's double that runs the work as it is,
++or holds the plain value a test hands it, is the `layerTest` static of its class, not a file of
++support. The module's services run under its composed test layer, `layer<Module>Test(mocks, leaves)`:
++each service by its `layerNoDeps`, over a Mock per repository and a double per leaf, a leaf a case
++leaves out dying on its first call; the chat module's is the one to copy.
+ 
+ ## Data
+ 

@@ -1,21 +1,29 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, DateTime, Effect, Option, Schema } from 'effect'
-import { HttpBody, HttpClient } from 'effect/http'
+import { Cookies, HttpBody, HttpClient } from 'effect/http'
 
 import {
   Chat,
   ChatNotFoundError,
   ChatTitle,
-  Message,
   MessageNotFoundError,
-  Run,
   RunActiveError,
   RunLimitReachedError,
   RunNotFoundError,
   RunNotRetryableError,
+  UserMessage,
 } from '@app-template/application/chat/domain'
-import { chat, firstMessage, owner, queuedRun } from '@app-template/application/chat/testing'
-import { IdentityUnknownError } from '@app-template/application/identity/domain'
+import {
+  chat,
+  completedRun,
+  failedRun,
+  firstMessage,
+  owner,
+  queuedRun,
+  startedRun,
+  sureMessage,
+  withNewest,
+} from '@app-template/application/chat/testing'
 import {
   LlmUsageGlobalBudgetReachedError,
   LlmUsageLimitReachedError,
@@ -24,23 +32,29 @@ import { assertSchemaEquals } from '@app-template/packages/testing'
 import { RequestInvalidError } from '@app-template/rest-api'
 import { ApiClient } from '@app-template/rest-api/testing'
 
-import { type ApiServiceMocks, layerApiTest, ownerCookie, signedIn } from '#testing/api.test-layer'
+import {
+  type ApiServiceMocks,
+  layerApiTest,
+  ownerCookie,
+  recognised,
+  unrecognised,
+} from '#testing/api.test-layer'
 
-/** An api where `owner` is signed in, over the services `mocks` give. */
+/** An api that recognises its browser as `owner`, over the services `mocks` give. */
 const asOwner = (mocks: ApiServiceMocks = {}) =>
-  layerApiTest({ identity: signedIn, ...mocks }, ownerCookie)
+  layerApiTest({ identity: recognised, ...mocks }, ownerCookie)
 
 const hello = { text: 'Hello' }
 
-const refusedRun = new Run({
-  ...queuedRun,
-  failure: Option.some({ cause: 'stop_reason refusal' }),
-  status: 'failed',
-})
+const askPath = `/chats/${chat.id}/messages`
 
-const failedChat = new Chat({ ...chat, run: Option.some(refusedRun) })
+const asked = new UserMessage({ ...firstMessage, text: 'Hello' })
 
-const asked = new Message({ ...firstMessage, run: Option.some(queuedRun), text: 'Hello' })
+/** The keys every Run serves on the wire, whatever its status. */
+const runKeys = ['chatId', 'createdAt', 'id', 'status', 'updatedAt', 'userId', 'userMessageId']
+
+/** The time of every fixture, `epoch`, on the wire. */
+const servedAt = '1970-01-01T00:00:00.000Z'
 
 const limitRenewsAt = '2026-12-16T10:00:00.000Z'
 
@@ -56,58 +70,69 @@ const budgetReached = new LlmUsageGlobalBudgetReachedError({
 
 const runLimitReached = new RunLimitReachedError({ userId: owner })
 
-/** The owner's chat, as the controller reads it before an ask or a retry. */
-const ownersChat = { getOne: () => Effect.succeed(chat) } satisfies ApiServiceMocks['userChats']
-
 describe('chats', () => {
-  it.effect('GET /chats without a cookie is 401 IdentityUnknownError', () =>
+  it.effect('GET /chats without a cookie is 401 IdentityUnknownError, setting no cookie', () =>
     Effect.gen(function* () {
-      const api = yield* ApiClient
       const http = yield* HttpClient.HttpClient
 
       const response = yield* http.get('/chats')
-      const error = yield* api.chats.list().pipe(Effect.flip)
 
       assert.strictEqual(response.status, 401)
       assert.deepStrictEqual(yield* response.json, { _tag: 'IdentityUnknownError' })
-      assertSchemaEquals(IdentityUnknownError, error, new IdentityUnknownError())
-    }).pipe(
-      Effect.provide(
-        layerApiTest({ identity: { authenticate: () => Effect.fail(new IdentityUnknownError()) } }),
-      ),
-    ),
+      assert.isTrue(Cookies.get(response.cookies, 'user_secret').pipe(Option.isNone))
+    }).pipe(Effect.provide(layerApiTest({ identity: unrecognised }))),
   )
 
   it.effect.each([
-    { name: 'a text not a string', text: 1 },
-    { name: 'a blank text', text: '  ' },
-  ])('a payload with $name is 400 RequestInvalidError naming the field', ({ text }) =>
-    Effect.gen(function* () {
-      const http = yield* HttpClient.HttpClient
+    { body: { text: '  ' }, field: 'text', method: 'post', name: 'a blank text', path: askPath },
+    {
+      body: { text: 'a'.repeat(20_001) },
+      field: 'text',
+      method: 'post',
+      name: 'a text of 20,001 letters',
+      path: askPath,
+    },
+    {
+      body: { text: '😀'.repeat(20_001) },
+      field: 'text',
+      method: 'post',
+      name: 'a text of 20,001 emoji',
+      path: askPath,
+    },
+    {
+      body: { title: 'a\u0000b' },
+      field: 'title',
+      method: 'patch',
+      name: 'a title holding U+0000',
+      path: `/chats/${chat.id}`,
+    },
+  ] as const)(
+    'a payload with $name is 400 RequestInvalidError naming the field, before a service is asked',
+    ({ body, field, method, path }) =>
+      Effect.gen(function* () {
+        const http = yield* HttpClient.HttpClient
 
-      const response = yield* http.post(`/chats/${chat.id}/messages`, {
-        body: HttpBody.jsonUnsafe({ text }),
-      })
-      const error = yield* response.json.pipe(
-        Effect.flatMap((body) => Schema.decodeUnknownEffect(RequestInvalidError)(body)),
-      )
+        const response = yield* http[method](path, { body: HttpBody.jsonUnsafe(body) })
 
-      assert.strictEqual(response.status, 400)
-      assert.deepStrictEqual(
-        Arr.map(error.issues, ({ path }) => path),
-        [['text']],
-      )
-    }).pipe(Effect.provide(asOwner())),
+        const error = yield* response.json.pipe(
+          Effect.flatMap((json) => Schema.decodeUnknownEffect(RequestInvalidError)(json)),
+        )
+        assert.strictEqual(response.status, 400)
+        assert.deepStrictEqual(
+          Arr.map(error.issues, ({ path }) => path),
+          [[field]],
+        )
+      }).pipe(Effect.provide(asOwner())),
   )
 
   it.effect(
-    "POST /chats/:chatId/messages reads the user's chat, then asks it, and is 202 with the message and its Run",
+    "POST /chats/:chatId/messages asks the user's chat, and is 202 with the message and its Run",
     () => {
       const calls: Array<unknown> = []
       return Effect.gen(function* () {
         const api = yield* ApiClient
 
-        const [message, response] = yield* api.chats.ask({
+        const [message, response] = yield* api.chats.askMessage({
           params: { chatId: chat.id },
           payload: hello,
           responseMode: 'decoded-and-response',
@@ -115,24 +140,13 @@ describe('chats', () => {
 
         assert.strictEqual(response.status, 202)
         assert.deepInclude(message, { author: 'user', id: asked.id, text: 'Hello' })
-        assert.deepStrictEqual(calls, [
-          { method: 'getOne', where: { id: chat.id, userId: owner } },
-          { chatId: chat.id, method: 'ask', text: 'Hello' },
-        ])
+        assert.deepStrictEqual(calls, [{ id: chat.id, text: 'Hello', userId: owner }])
       }).pipe(
         Effect.provide(
           asOwner({
-            messager: {
-              ask: (read, text) =>
-                Effect.sync(() => void calls.push({ chatId: read.id, method: 'ask', text })).pipe(
-                  Effect.as(asked),
-                ),
-            },
             userChats: {
-              getOne: (where) =>
-                Effect.sync(() => void calls.push({ method: 'getOne', where })).pipe(
-                  Effect.as(chat),
-                ),
+              askMessage: (where, text) =>
+                Effect.sync(() => void calls.push({ ...where, text })).pipe(Effect.as(asked)),
             },
           }),
         ),
@@ -140,38 +154,49 @@ describe('chats', () => {
     },
   )
 
+  it.effect('a text of 20,000 emoji, the most the contract takes, is asked whole', () => {
+    const calls: Array<unknown> = []
+    const text = '😀'.repeat(20_000)
+    return Effect.gen(function* () {
+      const http = yield* HttpClient.HttpClient
+
+      const response = yield* http.post(askPath, { body: HttpBody.jsonUnsafe({ text }) })
+
+      assert.strictEqual(response.status, 202)
+      assert.deepStrictEqual(calls, [text])
+    }).pipe(
+      Effect.provide(
+        asOwner({
+          userChats: {
+            askMessage: (_, text) =>
+              Effect.sync(() => void calls.push(text)).pipe(Effect.as(asked)),
+          },
+        }),
+      ),
+    )
+  })
+
   it.effect(
-    "POST /chats/:chatId/runs reads the user's chat, then retries it, and is 202 with the Run its retry queues",
+    "POST /chats/:chatId/runs retries the user's chat, and is 202 with the Run its retry queues",
     () => {
       const calls: Array<unknown> = []
       return Effect.gen(function* () {
         const api = yield* ApiClient
 
-        const [retried, response] = yield* api.chats.retryRun({
+        const [retried, response] = yield* api.chats.retryMessage({
           params: { chatId: chat.id },
           responseMode: 'decoded-and-response',
         })
 
         assert.strictEqual(response.status, 202)
         assert.deepInclude(retried, { status: 'queued', userMessageId: firstMessage.id })
-        assert.deepStrictEqual(calls, [
-          { method: 'getOne', where: { id: chat.id, userId: owner } },
-          { chatId: chat.id, method: 'retry' },
-        ])
+        assert.deepStrictEqual(calls, [{ id: chat.id, userId: owner }])
       }).pipe(
         Effect.provide(
           asOwner({
-            messager: {
-              retry: (read) =>
-                Effect.sync(() => void calls.push({ chatId: read.id, method: 'retry' })).pipe(
-                  Effect.as(queuedRun),
-                ),
-            },
             userChats: {
-              getOne: (where) =>
-                Effect.sync(() => void calls.push({ method: 'getOne', where })).pipe(
-                  Effect.as(chat),
-                ),
+              retryMessage: (where) =>
+                Effect.sync(() => void calls.push(where)).pipe(Effect.as(queuedRun)),
             },
           }),
         ),
@@ -182,21 +207,19 @@ describe('chats', () => {
   it.effect.each([
     {
       mocks: {
-        messager: { ask: () => Effect.fail(new RunActiveError({ id: queuedRun.id })) },
-        userChats: ownersChat,
+        userChats: { askMessage: () => Effect.fail(new RunActiveError({ id: queuedRun.id })) },
       } satisfies ApiServiceMocks,
       name: 'an ask of a busy chat is 409 RunActiveError',
       options: { body: HttpBody.jsonUnsafe(hello) },
-      path: `/chats/${chat.id}/messages`,
+      path: askPath,
       status: 409,
       wire: { _tag: 'RunActiveError', id: queuedRun.id },
     },
     {
       mocks: {
-        messager: { retry: () => Effect.fail(limitReached) },
-        userChats: { getOne: () => Effect.fail(new ChatNotFoundError({ id: chat.id })) },
+        userChats: { retryMessage: () => Effect.fail(new ChatNotFoundError({ id: chat.id })) },
       } satisfies ApiServiceMocks,
-      name: "a retry of a chat the user has not is 404 ChatNotFoundError, before the user's limits",
+      name: 'a retry of a chat the user has not is 404 ChatNotFoundError',
       options: {},
       path: `/chats/${chat.id}/runs`,
       status: 404,
@@ -204,8 +227,7 @@ describe('chats', () => {
     },
     {
       mocks: {
-        messager: { retry: () => Effect.fail(new RunNotRetryableError()) },
-        userChats: ownersChat,
+        userChats: { retryMessage: () => Effect.fail(new RunNotRetryableError()) },
       } satisfies ApiServiceMocks,
       name: 'a retry while the newest Run is in work is 409 RunNotRetryableError',
       options: {},
@@ -215,19 +237,17 @@ describe('chats', () => {
     },
     {
       mocks: {
-        messager: { ask: () => Effect.fail(limitReached) },
-        userChats: ownersChat,
+        userChats: { askMessage: () => Effect.fail(limitReached) },
       } satisfies ApiServiceMocks,
       name: 'an ask past the limit is 429 LlmUsageLimitReachedError',
       options: { body: HttpBody.jsonUnsafe(hello) },
-      path: `/chats/${chat.id}/messages`,
+      path: askPath,
       status: 429,
       wire: { _tag: 'LlmUsageLimitReachedError', renewsAt: limitRenewsAt },
     },
     {
       mocks: {
-        messager: { retry: () => Effect.fail(limitReached) },
-        userChats: ownersChat,
+        userChats: { retryMessage: () => Effect.fail(limitReached) },
       } satisfies ApiServiceMocks,
       name: 'a retry past the limit is 429 LlmUsageLimitReachedError',
       options: {},
@@ -237,19 +257,17 @@ describe('chats', () => {
     },
     {
       mocks: {
-        messager: { ask: () => Effect.fail(budgetReached) },
-        userChats: ownersChat,
+        userChats: { askMessage: () => Effect.fail(budgetReached) },
       } satisfies ApiServiceMocks,
       name: 'an ask past the global budget is 429 LlmUsageGlobalBudgetReachedError',
       options: { body: HttpBody.jsonUnsafe(hello) },
-      path: `/chats/${chat.id}/messages`,
+      path: askPath,
       status: 429,
       wire: { _tag: 'LlmUsageGlobalBudgetReachedError', renewsAt: budgetRenewsAt },
     },
     {
       mocks: {
-        messager: { retry: () => Effect.fail(budgetReached) },
-        userChats: ownersChat,
+        userChats: { retryMessage: () => Effect.fail(budgetReached) },
       } satisfies ApiServiceMocks,
       name: 'a retry past the global budget is 429 LlmUsageGlobalBudgetReachedError',
       options: {},
@@ -259,19 +277,17 @@ describe('chats', () => {
     },
     {
       mocks: {
-        messager: { ask: () => Effect.fail(runLimitReached) },
-        userChats: ownersChat,
+        userChats: { askMessage: () => Effect.fail(runLimitReached) },
       } satisfies ApiServiceMocks,
       name: 'an ask past the active Runs limit is 429 RunLimitReachedError',
       options: { body: HttpBody.jsonUnsafe(hello) },
-      path: `/chats/${chat.id}/messages`,
+      path: askPath,
       status: 429,
       wire: { _tag: 'RunLimitReachedError', userId: owner },
     },
     {
       mocks: {
-        messager: { retry: () => Effect.fail(runLimitReached) },
-        userChats: ownersChat,
+        userChats: { retryMessage: () => Effect.fail(runLimitReached) },
       } satisfies ApiServiceMocks,
       name: 'a retry past the active Runs limit is 429 RunLimitReachedError',
       options: {},
@@ -295,14 +311,12 @@ describe('chats', () => {
       const api = yield* ApiClient
 
       const error = yield* api.chats
-        .ask({ params: { chatId: chat.id }, payload: hello })
+        .askMessage({ params: { chatId: chat.id }, payload: hello })
         .pipe(Effect.flip)
 
       assertSchemaEquals(LlmUsageLimitReachedError, error, limitReached)
     }).pipe(
-      Effect.provide(
-        asOwner({ messager: { ask: () => Effect.fail(limitReached) }, userChats: ownersChat }),
-      ),
+      Effect.provide(asOwner({ userChats: { askMessage: () => Effect.fail(limitReached) } })),
     ),
   )
 
@@ -322,16 +336,16 @@ describe('chats', () => {
           .pipe(Effect.flatMap((response) => response.json))
 
         assert.deepInclude(listed, { author: 'user', id: firstMessage.id })
-        assert.deepInclude(Option.getOrThrow(listed.run), { id: refusedRun.id, status: 'failed' })
+        assert.deepInclude(listed.run, { id: failedRun.id, status: 'failed' })
         assert.notNestedProperty(wire, '[0].run.failure')
-        assert.deepStrictEqual(wheres[0], { chatId: chat.id, userId: owner })
+        assert.deepStrictEqual(wheres[0], { id: chat.id, userId: owner })
       }).pipe(
         Effect.provide(
           asOwner({
             userChats: {
-              getMessages: (where) =>
+              listMessages: (where) =>
                 Effect.sync(() => void wheres.push(where)).pipe(
-                  Effect.as([new Message({ ...firstMessage, run: Option.some(refusedRun) })]),
+                  Effect.as([new UserMessage({ ...firstMessage, run: failedRun })]),
                 ),
             },
           }),
@@ -340,22 +354,121 @@ describe('chats', () => {
     },
   )
 
-  it.effect("PATCH /chats/:chatId renames the user's chat to the title sent", () => {
-    const calls: Array<unknown> = []
-    const title = ChatTitle.make('Lisbon weekend')
+  it.effect(
+    'GET /chats/:chatId/messages/:messageId is 200 with the message and its Run, each by its own keys',
+    () =>
+      Effect.gen(function* () {
+        const http = yield* HttpClient.HttpClient
+
+        const response = yield* http.get(`/chats/${chat.id}/messages/${sureMessage.id}`)
+
+        assert.strictEqual(response.status, 200)
+        assert.deepStrictEqual(yield* response.json, {
+          author: 'assistant',
+          chatId: chat.id,
+          createdAt: servedAt,
+          id: sureMessage.id,
+          run: {
+            assistantMessageId: sureMessage.id,
+            chatId: chat.id,
+            createdAt: servedAt,
+            id: completedRun.id,
+            status: 'completed',
+            updatedAt: servedAt,
+            userId: owner,
+            userMessageId: firstMessage.id,
+          },
+          text: 'Sure.',
+          userId: owner,
+        })
+      }).pipe(
+        Effect.provide(asOwner({ userChats: { getMessage: () => Effect.succeed(sureMessage) } })),
+      ),
+  )
+
+  it.effect("GET /chats lists the user's chats", () => {
+    const wheres: Array<unknown> = []
     return Effect.gen(function* () {
       const api = yield* ApiClient
 
-      const renamed = yield* api.chats.rename({ params: { chatId: chat.id }, payload: { title } })
+      const listed = yield* api.chats.list()
 
-      assert.deepStrictEqual(calls, [{ title, where: { id: chat.id, userId: owner } }])
-      assert.deepStrictEqual(renamed.title, Option.some(title))
+      assert.deepStrictEqual(
+        Arr.map(listed, ({ id }) => id),
+        [chat.id],
+      )
+      assert.deepStrictEqual(wheres, [{ userId: owner }])
     }).pipe(
       Effect.provide(
         asOwner({
           userChats: {
-            rename: (where, title) =>
-              Effect.sync(() => void calls.push({ title, where })).pipe(
+            listChats: (where) =>
+              Effect.sync(() => void wheres.push(where)).pipe(Effect.as([chat])),
+          },
+        }),
+      ),
+    )
+  })
+
+  it.effect("POST /chats creates the user's chat, and is 201 with it", () => {
+    const calls: Array<unknown> = []
+    return Effect.gen(function* () {
+      const api = yield* ApiClient
+
+      const [created, response] = yield* api.chats.create({ responseMode: 'decoded-and-response' })
+
+      assert.strictEqual(response.status, 201)
+      assert.strictEqual(created.id, chat.id)
+      assert.deepStrictEqual(calls, [{ userId: owner }])
+    }).pipe(
+      Effect.provide(
+        asOwner({
+          userChats: {
+            createChat: (fields) =>
+              Effect.sync(() => void calls.push(fields)).pipe(Effect.as(chat)),
+          },
+        }),
+      ),
+    )
+  })
+
+  it.effect("DELETE /chats/:chatId deletes the user's chat, and is 204", () => {
+    const wheres: Array<unknown> = []
+    return Effect.gen(function* () {
+      const http = yield* HttpClient.HttpClient
+
+      const response = yield* http.del(`/chats/${chat.id}`)
+
+      assert.strictEqual(response.status, 204)
+      assert.deepStrictEqual(wheres, [{ id: chat.id, userId: owner }])
+    }).pipe(
+      Effect.provide(
+        asOwner({
+          userChats: { deleteChat: (where) => Effect.sync(() => void wheres.push(where)) },
+        }),
+      ),
+    )
+  })
+
+  it.effect("PATCH /chats/:chatId renames the user's chat to the title sent, trimmed", () => {
+    const calls: Array<unknown> = []
+    const title = ChatTitle.make('Lisbon weekend')
+    return Effect.gen(function* () {
+      const http = yield* HttpClient.HttpClient
+
+      const response = yield* http.patch(`/chats/${chat.id}`, {
+        body: HttpBody.jsonUnsafe({ title: ` ${title} ` }),
+      })
+
+      assert.strictEqual(response.status, 200)
+      assert.deepStrictEqual(calls, [{ id: chat.id, title, userId: owner }])
+      assert.deepInclude(yield* response.json, { title })
+    }).pipe(
+      Effect.provide(
+        asOwner({
+          userChats: {
+            renameChat: (where, title) =>
+              Effect.sync(() => void calls.push({ ...where, title })).pipe(
                 Effect.as(new Chat({ ...chat, title: Option.some(title) })),
               ),
           },
@@ -366,134 +479,127 @@ describe('chats', () => {
 
   it.effect.each([
     {
-      body: { title: 'a\u0000b' },
-      method: 'patch',
-      name: 'PATCH /chats/:chatId with a title',
+      mocks: (wheres: Array<unknown>): ApiServiceMocks => ({
+        userChats: {
+          getChat: (where) =>
+            Effect.sync(() => void wheres.push(where)).pipe(
+              Effect.andThen(Effect.fail(new ChatNotFoundError({ id: where.id }))),
+            ),
+        },
+      }),
+      name: 'a chat',
       path: `/chats/${chat.id}`,
+      where: { id: chat.id, userId: owner },
+      wire: { _tag: 'ChatNotFoundError', id: chat.id },
     },
     {
-      body: { text: 'a\u0000b' },
-      method: 'post',
-      name: 'POST /chats/:chatId/messages with a text',
+      mocks: (wheres: Array<unknown>): ApiServiceMocks => ({
+        userChats: {
+          listMessages: (where) =>
+            Effect.sync(() => void wheres.push(where)).pipe(
+              Effect.andThen(Effect.fail(new ChatNotFoundError({ id: where.id }))),
+            ),
+        },
+      }),
+      name: "a chat's messages, the chat",
       path: `/chats/${chat.id}/messages`,
+      where: { id: chat.id, userId: owner },
+      wire: { _tag: 'ChatNotFoundError', id: chat.id },
     },
-  ] as const)('$name holding U+0000 is 400 before a service is asked', ({ method, path, body }) =>
-    Effect.gen(function* () {
+    {
+      mocks: (wheres: Array<unknown>): ApiServiceMocks => ({
+        userChats: {
+          getMessage: (where) =>
+            Effect.sync(() => void wheres.push(where)).pipe(
+              Effect.andThen(Effect.fail(new MessageNotFoundError({ id: where.id }))),
+            ),
+        },
+      }),
+      name: 'a message',
+      path: `/chats/${chat.id}/messages/${firstMessage.id}`,
+      where: { chatId: chat.id, id: firstMessage.id, userId: owner },
+      wire: { _tag: 'MessageNotFoundError', id: firstMessage.id },
+    },
+    {
+      mocks: (wheres: Array<unknown>): ApiServiceMocks => ({
+        userChats: {
+          getRun: (where) =>
+            Effect.sync(() => void wheres.push(where)).pipe(
+              Effect.andThen(Effect.fail(new RunNotFoundError({ where: { id: where.id } }))),
+            ),
+        },
+      }),
+      name: 'a Run',
+      path: `/chats/${chat.id}/runs/${queuedRun.id}`,
+      where: { chatId: chat.id, id: queuedRun.id, userId: owner },
+      wire: { _tag: 'RunNotFoundError', where: { id: queuedRun.id } },
+    },
+  ])("$name not found among the user's is 404 $wire._tag", ({ mocks, path, where, wire }) => {
+    const wheres: Array<unknown> = []
+    return Effect.gen(function* () {
       const http = yield* HttpClient.HttpClient
 
-      const response = yield* http[method](path, { body: HttpBody.jsonUnsafe(body) })
+      const response = yield* http.get(path)
 
-      assert.strictEqual(response.status, 400)
-    }).pipe(Effect.provide(asOwner())),
-  )
+      assert.strictEqual(response.status, 404)
+      assert.deepStrictEqual(yield* response.json, wire)
+      assert.deepStrictEqual(wheres, [where])
+    }).pipe(Effect.provide(asOwner(mocks(wheres))))
+  })
 
-  it.effect('a chat not found for the user is 404 ChatNotFoundError, with its messages', () =>
-    Effect.gen(function* () {
-      const http = yield* HttpClient.HttpClient
+  it.effect.each([
+    { keys: runKeys, run: queuedRun },
+    { keys: runKeys, run: startedRun },
+    { keys: [...runKeys, 'assistantMessageId'], run: completedRun },
+    { keys: runKeys, run: failedRun },
+  ])(
+    'a $run.status Run reaches the wire by its own keys alone, never its failure or usage',
+    ({ run, keys }) =>
+      Effect.gen(function* () {
+        const http = yield* HttpClient.HttpClient
 
-      const responses = yield* Effect.forEach(
-        [`/chats/${chat.id}`, `/chats/${chat.id}/messages`],
-        (url) => http.get(url),
-      )
+        const wire = yield* http
+          .get(`/chats/${chat.id}/runs/${run.id}`)
+          .pipe(Effect.flatMap((response) => response.json))
 
-      yield* Effect.forEach(
-        responses,
-        (response) =>
-          Effect.gen(function* () {
-            assert.strictEqual(response.status, 404)
-            assertSchemaEquals(
-              ChatNotFoundError,
-              yield* response.json.pipe(
-                Effect.flatMap((body) => Schema.decodeUnknownEffect(ChatNotFoundError)(body)),
-              ),
-              new ChatNotFoundError({ id: chat.id }),
-            )
-          }),
-        { discard: true },
-      )
-    }).pipe(
-      Effect.provide(
-        asOwner({
-          userChats: {
-            getMessages: () => Effect.fail(new ChatNotFoundError({ id: chat.id })),
-            getOne: () => Effect.fail(new ChatNotFoundError({ id: chat.id })),
-          },
-        }),
-      ),
-    ),
+        assert.hasAllKeys(wire, keys)
+        assert.deepInclude(wire, { status: run.status })
+      }).pipe(Effect.provide(asOwner({ userChats: { getRun: () => Effect.succeed(run) } }))),
   )
 
   it.effect(
-    'a message or Run not found for the user is 404 MessageNotFoundError or RunNotFoundError',
-    () => {
-      const wheres: Array<unknown> = []
-      return Effect.gen(function* () {
+    'a chat reaches the wire with its newest Run by its own keys, in place of a state',
+    () =>
+      Effect.gen(function* () {
         const http = yield* HttpClient.HttpClient
 
-        const message = yield* http.get(`/chats/${chat.id}/messages/${firstMessage.id}`)
-        const run = yield* http.get(`/chats/${chat.id}/runs/${queuedRun.id}`)
+        const wire = yield* http
+          .get(`/chats/${chat.id}`)
+          .pipe(Effect.flatMap((response) => response.json))
 
-        assert.deepStrictEqual([message.status, run.status], [404, 404])
-        assertSchemaEquals(
-          MessageNotFoundError,
-          yield* message.json.pipe(
-            Effect.flatMap((body) => Schema.decodeUnknownEffect(MessageNotFoundError)(body)),
-          ),
-          new MessageNotFoundError({ id: firstMessage.id }),
+        const { run } = yield* Schema.decodeUnknownEffect(Schema.Struct({ run: Schema.Unknown }))(
+          wire,
         )
-        assertSchemaEquals(
-          RunNotFoundError,
-          yield* run.json.pipe(
-            Effect.flatMap((body) => Schema.decodeUnknownEffect(RunNotFoundError)(body)),
-          ),
-          new RunNotFoundError({ where: { id: queuedRun.id } }),
-        )
-        assert.deepStrictEqual(wheres, [
-          { chatId: chat.id, id: firstMessage.id, userId: owner },
-          { chatId: chat.id, id: queuedRun.id, userId: owner },
-        ])
+        assert.notProperty(wire, 'state')
+        assert.hasAllKeys(run, runKeys)
+        assert.deepInclude(run, { id: failedRun.id, status: 'failed' })
       }).pipe(
         Effect.provide(
-          asOwner({
-            userChats: {
-              getMessage: (where) =>
-                Effect.sync(() => void wheres.push(where)).pipe(
-                  Effect.andThen(Effect.fail(new MessageNotFoundError({ id: where.id }))),
-                ),
-              getRun: (where) =>
-                Effect.sync(() => void wheres.push(where)).pipe(
-                  Effect.andThen(Effect.fail(new RunNotFoundError({ where: { id: where.id } }))),
-                ),
-            },
-          }),
+          asOwner({ userChats: { getChat: () => Effect.succeed(withNewest(failedRun)) } }),
         ),
-      )
-    },
+      ),
   )
 
-  it.effect('a failed Run reaches the wire by its status alone, its chat by its state', () =>
+  it.effect('a chat before its first ask reaches the wire with a null Run', () =>
     Effect.gen(function* () {
       const http = yield* HttpClient.HttpClient
 
-      const [wire, chatWire] = yield* Effect.forEach(
-        [`/chats/${chat.id}/runs/${refusedRun.id}`, `/chats/${chat.id}`],
-        (path) => http.get(path).pipe(Effect.flatMap((response) => response.json)),
-      )
+      const wire = yield* http
+        .get(`/chats/${chat.id}`)
+        .pipe(Effect.flatMap((response) => response.json))
 
-      assert.deepInclude(wire, { assistantMessageId: null, status: 'failed' })
-      assert.notProperty(wire, 'failure')
-      assert.deepInclude(chatWire, { state: 'failed' })
-      assert.notProperty(chatWire, 'status')
-      assert.notProperty(chatWire, 'run')
-    }).pipe(
-      Effect.provide(
-        asOwner({
-          userChats: {
-            getOne: () => Effect.succeed(failedChat),
-            getRun: () => Effect.succeed(refusedRun),
-          },
-        }),
-      ),
-    ),
+      assert.propertyVal(wire, 'run', null)
+      assert.notProperty(wire, 'state')
+    }).pipe(Effect.provide(asOwner({ userChats: { getChat: () => Effect.succeed(chat) } }))),
   )
 })

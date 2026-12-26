@@ -1,0 +1,53 @@
+diff --git a/apps/e2e/api/chat.e2e.ts b/apps/e2e/api/chat.e2e.ts
+index 7185b7d8..03cb326c 100644
+--- a/apps/e2e/api/chat.e2e.ts
++++ b/apps/e2e/api/chat.e2e.ts
+@@ -2,6 +2,8 @@ import { assert, describe, it, layer } from '@effect/vitest'
+ import { Array as Arr, Duration, Effect, Option, Order, Schedule } from 'effect'
+ import { SqlClient } from 'effect/sql'
+ 
++import { ChatNotFoundError } from '@app-template/application/chat/domain'
++import { assertSchemaEquals } from '@app-template/packages/testing'
+ import { ApiRun } from '@app-template/rest-api'
+ import { ApiClient, StrangerApiClient } from '@app-template/rest-api/testing'
+ 
+@@ -151,7 +153,7 @@ describe('the journey over both app layers', { concurrent: false }, () => {
+           .delete({ params: { chatId: chat.id } })
+           .pipe(Effect.flip)
+ 
+-        assert.deepInclude(refused, { _tag: 'ChatNotFoundError', id: chat.id })
++        assertSchemaEquals(ChatNotFoundError, refused, new ChatNotFoundError({ id: chat.id }))
+         assert.deepStrictEqual(yield* api.chats.get({ params: { chatId: chat.id } }), chat)
+       }),
+     )
+diff --git a/apps/e2e/testing/stand.test-layer.ts b/apps/e2e/testing/stand.test-layer.ts
+index 1ebb5efb..794da276 100644
+--- a/apps/e2e/testing/stand.test-layer.ts
++++ b/apps/e2e/testing/stand.test-layer.ts
+@@ -35,7 +35,7 @@ const ChatAssistantTest = Layer.mock(ChatAssistant, {
+  * no limit bounding a user or the service. Fresh, so the apps share no layer with the test but the
+  * database's client and the SDK's.
+  */
+-const Apps = Layer.unwrap(
++const AppsTest = Layer.unwrap(
+   Effect.gen(function* () {
+     const created = yield* Effect.forEach(AppQueues.queues.classes, (queue) =>
+       createQueue(queue.queueName).pipe(Effect.map((url) => [queue.queueName, url] as const)),
+@@ -61,14 +61,14 @@ const Apps = Layer.unwrap(
+ )
+ 
+ /** Two browsers on the api: the user's `ApiClient` and a stranger's, each with its own cookies. */
+-const Browsers = Layer.mergeAll(layerApiClientTest(), StrangerApiClient.layer(''))
++const BrowsersTest = Layer.mergeAll(layerApiClientTest(), StrangerApiClient.layer(''))
+ 
+ /**
+  * A helper: the api and the worker in one runtime over the test's database and queues, the
+  * assistant scripted, with an `ApiClient` and a stranger's on the api; `SqlClient` stays in
+  * context for what the test reads behind the apps.
+  */
+-export const StandTest = Browsers.pipe(
+-  Layer.provideMerge(Apps),
++export const StandTest = BrowsersTest.pipe(
++  Layer.provideMerge(AppsTest),
+   Layer.provideMerge([PgClientTest, SqsClientTest]),
+ )

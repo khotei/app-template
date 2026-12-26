@@ -1,0 +1,231 @@
+diff --git a/application/CLAUDE.md b/application/CLAUDE.md
+index 0e047b01..762233cb 100644
+--- a/application/CLAUDE.md
++++ b/application/CLAUDE.md
+@@ -33,9 +33,6 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
+   that holds neither and several files of a module share is a `<subject>.util.ts`, placed by
+   `step-used-once-stays-in-its-flow`, importing what its folder may; one every module may use, a
+   field's schema too, is a group of its subject's package (`schema`).
+-- `make typecheck` refuses the global `Date`, `crypto.randomUUID()`, `fetch` and `process.env`
+-  anywhere in `application/`, and in `apps/rest-api` and `apps/queues`: time, ids, HTTP and
+-  settings come through Effect's services.
+ - Subdomain types: core `chat`; supporting `usage`; generic `user`, `identity`. The specifier
+   `@app-template/application/<module>` names no type; the manifest's `exports` and `imports` map
+   it.
+diff --git a/docs/knowledge/architecture.md b/docs/knowledge/architecture.md
+index 0f04fcf0..1235fa31 100644
+--- a/docs/knowledge/architecture.md
++++ b/docs/knowledge/architecture.md
+@@ -643,7 +643,8 @@ for a handler).
+ Every guard is configuration of a tool the repo has, never test code of its own: a fitness test
+ is code to keep, and drifts, and a rule held once, by the one tool that can see it, stays read.
+ Beside them, `make typecheck` refuses `Date.now`, `new Date`, `crypto.randomUUID`, `fetch` and
+-`process.env` anywhere in `application/`, `apps/rest-api/` and `apps/queues/`. Symptoms and fixes:
++`process.env` in every folder but tests, and in the tests of `application/`, `apps/rest-api/` and
++`apps/queues/` too. Symptoms and fixes:
+ [tooling.md › Troubleshooting](tooling.md#troubleshooting).
+ 
+ Beside `effect`, the page of `apps/web` imports only its generated client, which imports only
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index 6f8fbf21..98c1bf7d 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -1176,7 +1176,8 @@ The lab's folder is `docs/tickets/2026-12-19-1057_bun-lint/`.
+   findings — `bunfig.toml`.
+ - `// @effect-diagnostics-next-line <name>:off` silences an Effect diagnostic for one line
+   (probes on `strictBooleanExpressions`, the lab's L6.9), and no gate or rule holds such a
+-  comment; the tree has none (`git grep effect-diagnostics`) — `tsconfig.base.json`.
++  comment; `git grep '@effect-diagnostics' -- '*.ts' ':!repos'` lists the
++  tree's — `tsconfig.base.json`.
+ - Not run in the lab's L5: a deploy to an existing stage, where the Aurora master-user secret is
+   rewritten with the same values in another key order (read from Alchemy's code); the SQL text
+   of a multi-key relational filter before and after the key sort.
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index 5fdf7176..cb108d86 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -612,9 +612,15 @@ version.
+   a sum, a range check) fails `tsc -b` (TS377230), and the message names the call to write
+   instead. Its default is `off`.
+ - **The base `diagnosticSeverity` map refuses code that steps around Effect inside Effect code,**
+-  tests included: a global timer, `console` or `Math.random()`, a `try`/`catch`, an
+-  `Effect.run*`, a sync decode or a `Promise.all` inside an Effect, a channel narrowed by a cast,
+-  among others, each an `effect(<name>)` error of `tsc -b`; the same calls in plain code pass.
++  tests included: a `try`/`catch`, an `Effect.run*`, a sync decode, a `Promise.all` or a
++  `new AbortController()` inside an Effect, a channel narrowed by a cast, among others, each an
++  `effect(<name>)` error of `tsc -b`; the same calls in plain code pass. Refused in plain code too:
++  `setTimeout`, `setInterval`, `console`, `Math.random()`, `new Promise(…)`, a class that extends
++  `Error` itself, and an error class with a field called `name`, which its logs print in place of
++  the error's own. The message on `new Promise(…)` names `Effect.async`, which this version calls
++  `Effect.callback`. Review holds what passes, among others: a `new AbortController()` in an
++  `Effect.callback` or an `Effect.sync`, `setImmediate`, `queueMicrotask`, `Bun.sleep`,
++  `Promise.withResolvers()` and a class that extends `TypeError`.
+   `strictBooleanExpressions` holds in all code, Effect or not, in every workspace: a condition
+   (an `if`, a `while`, a `!`, a ternary's test, each side of `&&` inside one) takes a boolean, so
+   `s ? 1 : 0` over a string fails (TS377029) and is written as a comparison, as the tree writes
+@@ -639,6 +645,51 @@ version.
+   `Effect.fn`, a class's static, an `Effect.fn` member of a service that states no shape, a
+   function exported by `export { later }` or by `export default`, and a member of a
+   `Context.Reference` pass.
++- **Thirteen names hold forms the Effect rules ask for, tests included,** from `allOfMapToForEach`
++  to `onExitFailureToOnError` in the map, each message naming the call to write instead:
++  `Effect.forEach` for an `Effect.all` over `ids.map(…)` or a loop that only pushes what it yields;
++  `Struct.keys` or the `Record` module for `Object.keys`, `values`, `entries`, `fromEntries` and
++  `hasOwn`; `Effect.fromOption` and `fromResult` for a match that only succeeds or fails;
++  `catchTag`, `catchTags` or `catchReason` for a catch that picks tags by hand; `Effect.tapError`
++  for a catch that fails again with the error it got; `Effect.onError` for an `onExit` that acts on
++  a failure alone; no `Effect.Do`, and a failure yielded without `Effect.fail`
++  ([effect-module-for-the-shape](../../.claude/rules/effect/modules.md#effect-module-for-the-shape),
++  [effect-generator-form](../../.claude/rules/effect/functions.md#effect-generator-form),
++  [log-recover-annotate-apart](../../.claude/rules/effect/errors.md#log-recover-annotate-apart),
++  [effect-write-to-its-follow-up-uninterruptible](../../.claude/rules/effect/errors.md#effect-write-to-its-follow-up-uninterruptible)).
++  Three are `off` by default, the rest `suggestion`. The message on `Object.keys` names
++  `Record.keys`; the rule and the tree write `Struct.keys`. `Effect.tapError` and `Effect.onError`
++  are asked for in any flow, one that logs nothing or writes nothing among them. They see less than
++  the rules ask, and review holds what passes, among others: an `Effect.all` over
++  `Arr.map(ids, …)`, a loop that names what it yields before it pushes it, an `Effect.catchTag` that
++  logs and fails again, an `Effect.onExit` over `Exit.match`, and `Object.assign`.
++- **The global `Date`, `crypto.randomUUID()`, `fetch` and `process.env` are refused in every folder,**
++  by `globalDate`, `cryptoRandomUUID`, `globalFetch`, `processEnv` and the `…InEffect` twin of each,
++  all `off` by default: time, ids, HTTP and settings come through Effect's `Clock`, `DateTime`,
++  `SecureRandom`, `HttpClient` and `Config`. `new Date(0)` is refused too, though it reads no clock.
++  Tests may use them, all of `apps/e2e` among them, but for those of `application/`,
++  `apps/rest-api/` and `apps/queues/`. Review holds what passes, among others: `Bun.env`, the `env`
++  of `node:process`, `const { PORT } = process.env`, `{ ...process.env }`, `Bun.fetch`,
++  `performance.now()`, `Date.parse`, `Bun.randomUUIDv7()`, a `randomUUID` destructured from `crypto`
++  and that of `node:crypto`.
++- **`strictEffectProvide` is an error in `application/`, `kernel/`, `apps/rest-api/` and
++  `apps/queues/`, tests aside:** an `Effect.provide` of a layer there (TS377032) builds the layer
++  again at each run of the effect, unless the process has built that layer already; a unit's own
++  `layer` provides it once, by `Layer.provide`, never by an `Effect.provide` over its `make`
++  ([unit-closes-over-its-own-dependencies](../../.claude/rules/principles/services.md#unit-closes-over-its-own-dependencies),
++  [layers-are-statics-of-their-service](../../.claude/rules/effect/layers.md#layers-are-statics-of-their-service)).
++  Its default is `off`. It stays off where a process, a command or a resource is put together, the
++  api and the workers among them: it passes a provide whose next step is `BunRuntime.runMain` and
++  refuses one with `Effect.scoped` between. Review holds what passes, among others: a list of
++  layers (`Effect.provide([a, b])`), an `Effect.provide(layer)` kept in a constant, and a helper of
++  `packages/` that provides.
++- **`globalJson` and `globalJsonInEffect` are errors in the same folders, tests aside:**
++  `JSON.parse` and `JSON.stringify` (TS377156, TS377157) throw past the error channel, and a parsed
++  value enters untyped. JSON is read and written through `Schema.fromJsonString`, a log's text by
++  `Formatter`. Their default is `off`. One line opts out by `// @effect-diagnostics-next-line`, with
++  its reason: `kernel/llm/llm.client.ts` counts the bytes of a request by its JSON, as the provider
++  is sent it. Review holds what passes, among others: `const { parse } = JSON` and a helper of
++  `packages/`.
+ - **`exactOptionalPropertyTypes` is on,** as in Effect's own repository
+   (`repos/effect/tsconfig.base.json`): `key?: T` means the key is absent, so an `undefined` handed
+   to it fails `make typecheck` (TS2375, TS2379). A library's option that takes none is fixed at
+diff --git a/kernel/llm/llm.client.ts b/kernel/llm/llm.client.ts
+index 2da7ef12..4141a2f4 100644
+--- a/kernel/llm/llm.client.ts
++++ b/kernel/llm/llm.client.ts
+@@ -88,6 +88,7 @@ export class LlmClient {
+               LlmClient.isUnanswered(cause)
+                 ? record({
+                     _tag: 'Unanswered',
++                    // @effect-diagnostics-next-line globalJson:off -- only its length is read
+                     bytes: new TextEncoder().encode(JSON.stringify(payload)).byteLength,
+                     maxTokens: payload.max_tokens,
+                     model: payload.model,
+diff --git a/tsconfig.base.json b/tsconfig.base.json
+index 2b9c692d..d312e73e 100644
+--- a/tsconfig.base.json
++++ b/tsconfig.base.json
+@@ -35,9 +35,13 @@
+     // typed channel makes; a test's effects are exempt, a production site opts out by a directive
+     // with its reason. preferEffectNumber fails tsc on numeric code effect/Number names (clamp,
+     // round, sums). missingConcurrencyOption, unnecessaryEffectGen and lazyEffect hold one form
+-    // each, tests included (docs/knowledge/tooling.md › TypeScript). The last override holds the
+-    // ban on ambient time, ids, fetch and the environment of application/CLAUDE.md and, for the API
+-    // contract, apps/CLAUDE.md.
++    // each, tests included (docs/knowledge/tooling.md › TypeScript). From allOfMapToForEach to
++    // onExitFailureToOnError each holds a form the Effect rules ask for. globalTimers,
++    // globalConsole and globalRandom repeat in plain code what their InEffect twins hold. A test,
++    // apps/e2e whole, may build a date or an id of its own, so tests are exempt from the ban on the
++    // ambient date, id, fetch and environment, but for those of application/ and the two contracts,
++    // which need none. strictEffectProvide holds where no file is a composition root, which
++    // provides its layers so.
+     "plugins": [
+       {
+         "name": "@effect/language-service",
+@@ -63,7 +67,35 @@
+           "globalConsoleInEffect": "error",
+           "missingConcurrencyOption": "error",
+           "unnecessaryEffectGen": "error",
+-          "lazyEffect": "error"
++          "lazyEffect": "error",
++          "allOfMapToForEach": "error",
++          "forLoopPushToForEach": "error",
++          "preferEffectRecord": "error",
++          "optionMatchToFromOption": "error",
++          "resultMatchToFromResult": "error",
++          "catchIfTagToCatchTag": "error",
++          "catchAllTagDispatchToCatchTag": "error",
++          "multipleCatchTag": "error",
++          "catchTagToCatchReason": "error",
++          "effectDoNotation": "error",
++          "unnecessaryFailYieldableError": "error",
++          "catchRefailToTapError": "error",
++          "onExitFailureToOnError": "error",
++          "abortControllerInEffect": "error",
++          "newPromise": "error",
++          "extendsNativeError": "error",
++          "globalTimers": "error",
++          "globalConsole": "error",
++          "globalRandom": "error",
++          "errorPayloadShadowsName": "error",
++          "globalDate": "error",
++          "globalDateInEffect": "error",
++          "cryptoRandomUUID": "error",
++          "cryptoRandomUUIDInEffect": "error",
++          "globalFetch": "error",
++          "globalFetchInEffect": "error",
++          "processEnv": "error",
++          "processEnvInEffect": "error"
+         },
+         "includeSuggestionsInTsc": false,
+         "overrides": [
+@@ -72,17 +104,34 @@
+             "options": { "diagnosticSeverity": { "anyUnknownInErrorContext": "off" } }
+           },
+           {
+-            "include": ["application/**/*.ts", "apps/rest-api/**/*.ts", "apps/queues/**/*.ts"],
++            "include": ["**/__tests__/**/*.ts", "**/__e2e__/**/*.ts", "apps/e2e/**/*.ts"],
++            "exclude": ["application/**/*.ts", "apps/rest-api/**/*.ts", "apps/queues/**/*.ts"],
+             "options": {
+               "diagnosticSeverity": {
+-                "globalDate": "error",
+-                "globalDateInEffect": "error",
+-                "cryptoRandomUUID": "error",
+-                "cryptoRandomUUIDInEffect": "error",
+-                "globalFetch": "error",
+-                "globalFetchInEffect": "error",
+-                "processEnv": "error",
+-                "processEnvInEffect": "error"
++                "globalDate": "off",
++                "globalDateInEffect": "off",
++                "cryptoRandomUUID": "off",
++                "cryptoRandomUUIDInEffect": "off",
++                "globalFetch": "off",
++                "globalFetchInEffect": "off",
++                "processEnv": "off",
++                "processEnvInEffect": "off"
++              }
++            }
++          },
++          {
++            "include": [
++              "application/**/*.ts",
++              "kernel/**/*.ts",
++              "apps/rest-api/**/*.ts",
++              "apps/queues/**/*.ts"
++            ],
++            "exclude": ["**/__tests__/**/*.ts", "**/__e2e__/**/*.ts"],
++            "options": {
++              "diagnosticSeverity": {
++                "strictEffectProvide": "error",
++                "globalJson": "error",
++                "globalJsonInEffect": "error"
+               }
+             }
+           }

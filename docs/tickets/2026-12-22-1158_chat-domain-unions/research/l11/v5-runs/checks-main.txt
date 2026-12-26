@@ -1,0 +1,10 @@
+$ "$(bunx effect-tsgo get-exe-path)" -b
+exit 0
+$ bun lint
+✓ No problems in 371 files [1339.34ms]
+$ bun fmt --check
+$ make test-unit
+ Test Files  90 passed (90)
+      Tests  564 passed (564)
+$ make doc-lint
+exit 0

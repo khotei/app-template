@@ -1,0 +1,49 @@
+diff --git a/apps/rest-api/__tests__/request/request-api.model.test.ts b/apps/rest-api/__tests__/request/request-api.model.test.ts
+new file mode 100644
+index 00000000..199eb232
+--- /dev/null
++++ b/apps/rest-api/__tests__/request/request-api.model.test.ts
+@@ -0,0 +1,19 @@
++import { assert, describe, it } from '@effect/vitest'
++
++import { RequestInvalidError } from '#rest-api/request/request-api.model'
++
++describe('RequestInvalidError', () => {
++  it('names in its text each part refused, a request refused whole included', () => {
++    const error = new RequestInvalidError({
++      issues: [
++        { message: 'Missing key', path: ['text'] },
++        { message: 'Expected object', path: [] },
++      ],
++    })
++
++    assert.strictEqual(
++      error.message,
++      'the request is invalid: Missing key at ["text"]; Expected object at []',
++    )
++  })
++})
+diff --git a/apps/rest-api/request/request-api.model.ts b/apps/rest-api/request/request-api.model.ts
+index 5e350a19..9edeb515 100644
+--- a/apps/rest-api/request/request-api.model.ts
++++ b/apps/rest-api/request/request-api.model.ts
+@@ -1,4 +1,4 @@
+-import { Schema } from 'effect'
++import { Array as Arr, Formatter, Schema } from 'effect'
+ 
+ /** `path` mixes property names and array indices, as Standard Schema reports them. */
+ const RequestIssue = Schema.Struct({
+@@ -10,4 +10,12 @@ export class RequestInvalidError extends Schema.TaggedError<RequestInvalidError>
+   'RequestInvalidError',
+   { issues: Schema.Array(RequestIssue) },
+   { httpApiStatus: 400 },
+-) {}
++) {
++  override get message() {
++    const issues = Arr.map(
++      this.issues,
++      ({ message, path }) => `${message} at ${Formatter.format(path)}`,
++    )
++    return `the request is invalid: ${Arr.join(issues, '; ')}`
++  }
++}

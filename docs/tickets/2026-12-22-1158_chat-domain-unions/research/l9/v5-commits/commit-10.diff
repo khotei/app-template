@@ -1,0 +1,27 @@
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index 0e052d36..e444cea2 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -111,8 +111,8 @@ Which suite runs where:
+ | task layer | `scripts/__tests__/` | each command through `Command.runWith`, over a fake spawner that records each argv after the variables it sets and answers it as a case says, by a text or an exit code, one for every call or a script of them (`recordSpawner`), a file system that holds the tree's `.env` or a temporary folder of worktrees, and a terminal pressing a case's keys (`layerTerminalTest`) |
+ | assembled | `apps/e2e/api/`: the journey and the races and rollbacks of a service's or use case's transaction, each a request to the api | both app layers in one runtime (`StandTest`) |
+ 
+-- **The data layer's suites.** A repository's `.repository.e2e.ts` and an entity's `.entity.e2e.ts`
+-  sit in their part's `__e2e__/` at the source's path, in `application/<type>/<module>/__e2e__/` or
++- **The data layer's suites.** A repository's `.repository.e2e.ts` and a table's `.table.e2e.ts` sit
++  in their part's `__e2e__/` at the source's path, in `application/<type>/<module>/__e2e__/` or
+   `kernel/data/__e2e__/<topic>/`, on `DatabaseClientTest` (`@app-template/kernel/data/testing/e2e`);
+   `flipSqlError`, which reads the `SqlError` of a refused statement, comes from
+   `@app-template/packages/db/testing/e2e`. What they check: [database.md ›
+diff --git a/kernel/data/__e2e__/chat/chat.entity.e2e.ts b/kernel/data/__e2e__/chat/chat.table.e2e.ts
+similarity index 100%
+rename from kernel/data/__e2e__/chat/chat.entity.e2e.ts
+rename to kernel/data/__e2e__/chat/chat.table.e2e.ts
+diff --git a/kernel/data/__e2e__/chat/message.entity.e2e.ts b/kernel/data/__e2e__/chat/message.table.e2e.ts
+similarity index 100%
+rename from kernel/data/__e2e__/chat/message.entity.e2e.ts
+rename to kernel/data/__e2e__/chat/message.table.e2e.ts
+diff --git a/kernel/data/__e2e__/chat/run.entity.e2e.ts b/kernel/data/__e2e__/chat/run.table.e2e.ts
+similarity index 100%
+rename from kernel/data/__e2e__/chat/run.entity.e2e.ts
+rename to kernel/data/__e2e__/chat/run.table.e2e.ts

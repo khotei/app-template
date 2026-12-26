@@ -1,0 +1,16 @@
+== wrong body: no tie-break by id
+       × orders chats created in one instant by id, the greater first 420ms
+AssertionError: expected [ …(2) ] to deeply equal [ …(2) ]
+      Tests  1 failed | 71 passed (72)
+== wrong body: the lesser id first
+       × orders chats created in one instant by id, the greater first 447ms
+AssertionError: expected [ …(2) ] to deeply equal [ …(2) ]
+      Tests  1 failed | 71 passed (72)
+== wrong body: the message's read drops the shared order
+       × reads a user's message with the newest Run that answers it, a reply with the Run that wrote it 442ms
+       × narrowed to a user's, reads a user's message with its newest Run, and fails MessageNotFoundError by its id for a reply 436ms
+AssertionError: expected [ UserMessage{ …(7) }, …(1) ] to deeply equal [ UserMessage{ …(7) }, …(1) ]
++         "cause": "Error: 529 overloaded",
+AssertionError: expected UserMessage{ …(7) } to deeply equal UserMessage{ …(7) }
++       "cause": "Error: 529 overloaded",
+      Tests  2 failed | 70 passed (72)

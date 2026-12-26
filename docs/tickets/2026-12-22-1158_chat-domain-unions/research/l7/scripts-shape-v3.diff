@@ -1,0 +1,2757 @@
+diff --git a/Makefile b/Makefile
+index 00e9600d..9b2e50ab 100644
+--- a/Makefile
++++ b/Makefile
+@@ -173,7 +173,7 @@ test-unit: ## Run the unit tests under __tests__/ (no Docker)
+ 
+ # The run's setup deploys the e2e stack to the tree's stage, where it stays up between runs. One
+ # run per tree at a time.
+-test-e2e: ## Run the e2e tests under __e2e__/ and apps/e2e/ on the tree's stage in floci (Docker running)
++test-e2e: ## Run the e2e tests under __e2e__/ and apps/e2e/ on the tree's stage in floci (Docker running); prod and pr-<n> refused
+ 	$(SCRIPTS) test-e2e $(STAGE_ARG)
+ 
+ outdated: ## List outdated dependencies in every workspace
+diff --git a/docs/knowledge/aws.md b/docs/knowledge/aws.md
+index ff2d76de..4bfbaf7d 100644
+--- a/docs/knowledge/aws.md
++++ b/docs/knowledge/aws.md
+@@ -144,15 +144,15 @@ root, and the e2e run's setup deploys there too. A stage CI deploys to AWS (`pro
+ request's `pr-<n>`, in lower case) keeps it in `AWS.state()`, the state store picked by the stage's
+ kind, so the CLI's `destroy` and `drift`, which run a floci stage in live mode, still read the
+ tree's. A restart of floci, or of Docker, loses every resource of every stage while the states
+-keep them: `make app-start` first runs `alchemy drift --repair` in the same `MODE`, which
+-recreates the lost ones under
+-the same names and applies the migrations again. floci runs on the image Alchemy pins: Alchemy
++keep them: `make app-start` first runs `alchemy drift --repair`, which recreates the lost ones
++from the props the state holds and applies the migrations again; where a repair fails, `make reset`
++is the way back (see [below](#when-the-stand-fails)). floci runs on the image Alchemy pins: Alchemy
+ recreates the shared container when a run asks for another image (`ALCHEMY_FLOCI_IMAGE`), which
+ wipes every stage ([runtime/CLAUDE.md](../../runtime/CLAUDE.md) says what to check before a run).
+ 
+ | Target | Does |
+ |---|---|
+-| `make app-start [MODE=dev\|local\|stack]` | `alchemy drift --repair`, then `alchemy dev` on the tree's stage, both with `APP_MODE`: deploys what changed, the apps as the mode says, and watches; Ctrl-C stops the watch and the processes, the resources stay. In `stack` the scripts first remove `.alchemy/app.env`, for a file an earlier `Command.Exec` wrote, which the state does not hold. |
++| `make app-start [MODE=dev\|local\|stack]` | `alchemy drift --repair`, then `alchemy dev` on the tree's stage with `APP_MODE`: deploys what changed, the apps as the mode says, and watches; Ctrl-C stops the watch and the processes, the resources stay. In `stack` the scripts first remove `.alchemy/app.env`, for a file an earlier `Command.Exec` wrote, which the state does not hold. |
+ | `make reset` | the scripts' `reset`: `alchemy destroy` of the tree's stage, each of its stacks by the file that declares it: the app stack, whose destroy removes `.alchemy/app.env`, and the e2e run's database, then removes that file if a destroy left it. A destroy plans no shape: it deletes every row the state holds. floci stays: it holds every tree's stage. |
+ 
+ Credentials never pass through the configuration: a Lambda signs as the role its bindings
+@@ -179,6 +179,7 @@ key, unless the state store is given `stateEncryption`, off by default.
+ | an app started by hand logs `no .alchemy/app.env loaded`, then fails on a missing setting; the web's Vite fails naming `make app-start MODE=local` | `.alchemy/app.env` is missing: the stage last ran in `stack` mode, was reset, or never ran; run `make app-start MODE=local` |
+ | a deploy fails midway | `alchemy dev` stays up and retries on the next file change; fix and save, or run `make app-start` again |
+ | the api answers 500 and its log says `password authentication failed for user "app"` | the cluster keeps the password it was created with, and its secret now holds another: a stage whose secret changed after its cluster was made; `make reset`, then `make app-start`, at the cost of the tree's dev data |
++| after a restart of floci the repair fails with `InvalidVpcID.NotFound` | it recreates a resource with the lost VPC's id from the stored props (seen on the e2e stack); `make reset`, then the command again, at the cost of the tree's dev data |
+ | you want a clean slate | `make reset`, then `make app-start`: a new database and queues |
+ 
+ ## The resources
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index da99d554..8417cf7d 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -490,7 +490,7 @@ graph LR
+   | `drift --repair` before `dev` and before the e2e | `scripts/stage/stage-command.ts` (`StageCommand.buildStart`, `buildRepairE2e`) | A10 [#2724](https://github.com/alchemy-run/alchemy/issues/2724) (PR [#2822](https://github.com/alchemy-run/alchemy/pull/2822)); A8 [#4080](https://github.com/alchemy-run/alchemy/issues/4080) (PR [#4090](https://github.com/alchemy-run/alchemy/pull/4090)) | `dev` alone; `buildRepairE2e` goes |
+   | The api's routes run as a request root (`runAsRequestRoot`), so the identity's cookie reaches a Function URL's response | `runtime/apps/api.app.ts` (`runAsRequestRoot`) | A2 [#4079](https://github.com/alchemy-run/alchemy/issues/4079) (PR [#4092](https://github.com/alchemy-run/alchemy/pull/4092)) | `runAsRequestRoot` goes |
+   | The e2e's database connection verifies no certificate | `runtime/__tests__/testing/e2e/e2e.test-setup.ts` (`onDatabase`) | A17's fix may reach the test run's own process; not checked | `rejectUnauthorized: false` goes |
+-  | A guard on floci's image, its pin read out of Alchemy's source by a regex | `scripts/worktree/worktree-policy.ts` (`ensureFlociImage`); `scripts/worktree/worktree-state.ts` (`buildFlociImage`) | A9 and A22, none filed (PR [#3916](https://github.com/alchemy-run/alchemy/pull/3916) holds A22's env part) | the guard and the regex go |
++  | A removal's reset run with `ALCHEMY_FLOCI_EXTERNAL=1`, so it recreates no floci | `scripts/worktree/worktree.service.ts` (`remove`) | A9 and A22, none filed (PR [#3916](https://github.com/alchemy-run/alchemy/pull/3916) holds A22's env part) | the variable goes |
+   | `reloadOnServerSave`: effect/ui's Vite plugin reloads no page on a server-only save | `apps/web/vite.config.ts` (`reloadOnServerSave`) | M5, Effect, none filed | the plugin goes |
+   | `prerender = []`, exported only to end Rolldown's `IMPORT_IS_UNDEFINED` warnings: the plugin's server entry reads `entry.prerender` off a namespace import, though it takes a missing one as `[]` (`effect@4.2.0`, `src/ui/html/HtmlServerVite.ts:324`, `:338`) | `apps/web/server/main.ts` (`prerender`) | Effect, none filed | the export goes, unless `/` is prerendered |
+ 
+@@ -915,10 +915,8 @@ Prices:
+   request there logs `usage priced by defaults` (Design of L2's Shape, shown). Way out (the owner,
+   2026-12-15): the command takes the stage, as `deploy-app` does (`StagePolicy.ensureKind`), and
+   reads that stage's database address and secret from its Alchemy state, the way the deploy's
+-  `direct` migrations reach Aurora, never from GitHub's environment — `scripts/llm-price/refresh-llm-price.command.ts:24`,
++  `direct` migrations reach Aurora, never from GitHub's environment — `scripts/llm-price/refresh-llm-price.command.ts`,
+   `runtime/templates/aurora-database.template.ts:102`.
+-- Without `.alchemy/app.env` the command fails with the platform's NotFound, not a message that
+-  says to run `make app-start` — `scripts/llm-price/refresh-llm-price.command.ts:24`.
+ - A cell of `$0 / MTok` passes the page's pattern and stores a free model, which no limit would
+   ever stop; refusing a zero price is a rule the Intent does not name (Rules of L3's draft) —
+   `application/supporting/usage/adapters/llm-price-page.client.ts:26`.
+@@ -1087,7 +1085,7 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
+ - The writer provided once at the scripts' root, so a test stands in a recording writer
+   (`layerTest`) where the cases now read a temporary folder; the Rules pass objects that the root
+   provide writes the main tree's `.env` ((S-c)) —
+-  `scripts/worktree/worktree.service.ts:167`, `scripts/main.ts` — Worth exploring
++  `scripts/worktree/worktree.service.ts`, `scripts/main.ts` — Worth exploring
+ - Whether a record `Output` keeps a `Redacted` value encrypted in state; claimed, not run —
+   `runtime/common/app-env.ts` — open
+ - `.env.example` copies key names in another language and no test compares them; it also lists
+@@ -1129,19 +1127,19 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
+   `apps/api/__tests__/chat/chat.handler.test.ts` — open
+ - L14: whether a native method of an array (`.map`) is a "hand-written equivalent" under
+   `effect-module-for-the-shape`, whose clause names global functions, an append and a spread
+-  (the Shape's Assumed L14-h kept them) — `scripts/__tests__/testing/spawner.test-fake.ts:22` —
++  (the Shape's Assumed L14-h kept them) — `scripts/__tests__/testing/spawner.test-fake.ts` —
+   open
+ - `Effect.all(workerFunctions)` runs `Effect.all` over a list mapped to effects in another file,
+   where its two neighbours read `Effect.forEach` since L13 and L14
+   (`effect-module-for-the-shape`); whether the `Output`-typed results allow it was not checked
+-  (the close's Intent pass) — `runtime/app.stack.ts:129`, `runtime/apps/workers.app.ts:30` — open
++  (the close's Intent pass) — `runtime/app.stack.ts`, `runtime/apps/workers.app.ts:30` — open
+ - Both callers of `ConfigWriter` repeat the same six lines (yield the writer, `write`, provide its
+   layer for a path known only at the call): one static `writeFile(options, entries)` would hold
+   them, and no test provides another writer (the close's Design pass, Worth exploring) —
+-  `runtime/common/app-env.ts:69-75`, `scripts/worktree/worktree.service.ts:181-187` — open
++  `runtime/common/app-env.ts:69-75`, `scripts/worktree/worktree.service.ts` — open
+ - The three decodes of the stack's optional addresses spell
+   `Schema.decodeUnknownEffect(X)(x).pipe(Effect.orDie)` each; a `SchemaCodec.decodeUnknown` would
+-  hold the defect once (the close's Design pass, Speculative) — `runtime/app.stack.ts:134`,
++  hold the defect once (the close's Design pass, Speculative) — `runtime/app.stack.ts`,
+   `runtime/templates/aurora-database.template.ts:142,147` — open
+ - For `lab-team-harness`, from the close's Outside pass run once with a base alone, claimed, no
+   line read against them: the lab skill's Outside pass hands `code-review` a base where the skill
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index e8a9f9ac..a53dd4dc 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -108,7 +108,7 @@ Which suite runs where:
+ | boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an adapter's suite in `application/<type>/<module>/__tests__/adapters/` | the e2e run's floci; the assistant over a recording client |
+ | tools | `kernel/<part>/__tests__/`, `packages/<package>/__tests__/` | memory only |
+ | apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutesLayer`), served by `BunHttpServer.layerTest`, and the queue handlers (directly, `apps/queues/__tests__/<module>/`), over `Layer.mock` of the service each reads; no unit suite builds a service's `layer`, which the assembled suites do |
+-| task layer | `scripts/__tests__/` | each command through `Command.runWith`, over a fake spawner that records each argv after the variables it sets and prints what a case gives it (`recordSpawner`), a file system that holds the tree's `.env` or a temporary folder of worktrees, and a terminal pressing a case's keys (`layerTerminalTest`) |
++| task layer | `scripts/__tests__/` | each command through `Command.runWith`, over a fake spawner that records each argv after the variables it sets and answers it as a case says, by a text or an exit code, one for every call or a script of them (`recordSpawner`), a file system that holds the tree's `.env` or a temporary folder of worktrees, and a terminal pressing a case's keys (`layerTerminalTest`) |
+ | assembled | `apps/e2e/api/`: the journey and the races and rollbacks of a service's or use case's transaction, each a request to the api | both app layers in one runtime (`StandTest`) |
+ 
+ - **The data layer's suites.** A repository's `.repository.e2e.ts` and an entity's `.entity.e2e.ts`
+@@ -172,7 +172,7 @@ Which suite runs where:
+ 
+ - **One command, three modes.** `make app-start` runs the scripts' `start-app` on the tree's
+   stage: it deploys the app stack into floci and watches, the resources the same in each mode, the
+-  apps as `MODE` says (`APP_MODE`, which the scripts hand Alchemy's `drift` and `dev` alike):
++  apps as `MODE` says (`APP_MODE`, which the scripts hand Alchemy's `dev`):
+ 
+   | `MODE` | api and worker | web | `.alchemy/app.env` | who starts the apps |
+   |---|---|---|---|---|
+@@ -240,8 +240,8 @@ Which suite runs where:
+   ```sh
+   make app-start MODE=local
+   # → bun scripts/main.ts start-app --mode local         (-s <stage> when STAGE= is on make's line)
+-  # → APP_MODE=local bun --bun runtime/node_modules/.bin/alchemy drift --repair -c
+-  runtime/app.stack.ts --stage=<stage>
++  # → bun --bun runtime/node_modules/.bin/alchemy drift --repair -c runtime/app.stack.ts
++  --stage=<stage>
+   # → APP_MODE=local bun --bun runtime/node_modules/.bin/alchemy dev -c runtime/app.stack.ts
+   --stage=<stage>
+   #   (MODE=stack first removes .alchemy/app.env)
+@@ -281,8 +281,8 @@ Which suite runs where:
+   ```
+ 
+   Why each step is there: the `drift --repair` before `dev` recreates what a restart of floci lost,
+-  which `alchemy dev` does not (alchemy-run/alchemy#2822, #4090), and plans in the same
+-  `APP_MODE`, or it would plan another shape than the run deploys; `--stage=<stage>` is one token,
++  which `alchemy dev` does not (alchemy-run/alchemy#2822, #4090), from the props the state holds,
++  so it runs no stack's program and takes no `APP_MODE`; `--stage=<stage>` is one token,
+   so a stage that reads as a flag is still checked as a name; a `stack` start removes the env file
+   first, for one an earlier form of the stack wrote that its state does not hold; each process
+   names the root `.env` by `--env-file`, as `bunfig.toml`'s `env = false` loads none by itself
+@@ -353,23 +353,28 @@ the worktree's branch `wt/<name>`; with `KEEP=1` the branch keeps its name, for
+ which stands on its ticket branch so accepted code needs no moving
+ ([`/lab`](../../.claude/skills/lab/SKILL.md)).
+ It installs the tree's dependencies first, links `<name>` beside its folder unless the folder bears
+-that name or a link already holds it, wherever it points, and refuses the main tree, and before
+-any change a name that makes no stage Alchemy takes (a `.`, a `/`), a main tree with no `.env`
+-and a file or folder already named `<name>`; without `NAME` it asks on a terminal, and fails
+-without one. Every step is safe to repeat, so a rerun finishes a run that stopped midway.
++that name or a link already holds it, wherever it points, and refuses the main tree, and before any
++change a name that makes no stage Alchemy takes (a `.`, a `/`), a main tree with no `.env` and a
++file or folder already named `<name>`; its first change is the branch's rename, so a name another
++branch has, or a detached HEAD, which git refuses there, leaves nothing behind; without `NAME` it
++asks on a terminal, and fails without one. Every step is safe to repeat, so a rerun finishes a run
++that stopped midway.
+ `make worktree-remove DIR=<path>` removes one, run from another tree whose `Makefile` has the
+ target: the main tree, or, while the main tree is on a commit before the target (it stops with
+ `No rule to make target 'worktree-remove'`), any other worktree. It asks, runs the
+ worktree's `make reset`, so its stage does not outlive it in floci, `git worktree remove` and
+-deletes the symlink naming it; the branch stays, for `git branch -D`. `YES=1` on make's command
+-line confirms without asking, as an agent or CI must (one from the shell's environment does not),
+-and without `DIR` it offers a pick of `git worktree list`; both prompts need a terminal, and
+-without one the command fails instead. Before the reset it refuses a tree `git worktree remove`
+-would keep (the main tree, uncommitted work), the tree it runs in and a tree that holds another
+-worktree, which the removal would take with it, stops where git fails, and refuses a worktree whose
+-floci image, its installed Alchemy's default, differs from the running `alchemy-floci`'s, as its
+-reset would recreate the shared container and empty every tree's stage; a worktree with no
+-Alchemy installed has no image to compare.
++deletes the symlink naming it; the branch stays, for `git branch -D`, and of a tree on none the
++report names the commit. `YES=1` on make's command line confirms without asking, as an agent or CI
++must (one from the shell's environment does not), and without `DIR` it offers a pick of
++`git worktree list`; both prompts need a terminal, and without one the command fails instead. Before
++the reset it refuses a tree `git worktree remove` would keep (the main tree, a locked one,
++uncommitted work, a folder git does not list), the tree it runs in and a tree that holds another
++worktree, which the removal would take with it, and stops where git fails; it checks all of it again
++once the prompt is answered. The reset is of the stage in the tree's `.env`, whatever `STAGE` make's
++command line sets, and runs on the floci that serves (Alchemy's `ALCHEMY_FLOCI_EXTERNAL=1`); it
++neither starts nor recreates the container, which would empty every tree's stage: with floci down, a
++tree whose stage still holds resources stays until floci serves again (`docker start alchemy-floci`,
++or a `make app-start`).
+ 
+ ## Environment
+ 
+diff --git a/runtime/app.stack.ts b/runtime/app.stack.ts
+index bedd0aa4..6ca1bde8 100644
+--- a/runtime/app.stack.ts
++++ b/runtime/app.stack.ts
+@@ -27,10 +27,6 @@ const stateByKind = {
+ /** How the stack runs the apps: a tree's stage by its `APP_MODE`, a deploy's as a deploy. */
+ type AppShape = AppMode | 'deploy'
+ 
+-/**
+- * The shape by the stage's kind, not by dev mode: `drift`, which the scripts run before `dev`,
+- * plans a floci stage outside it, and must plan the shape `dev` runs.
+- */
+ const shapeByKind = {
+   deploy: Config.succeed('deploy' as const),
+   dev: AlchemyStage.config.APP_MODE,
+diff --git a/scripts/CLAUDE.md b/scripts/CLAUDE.md
+index 11cac34e..e5c6f615 100644
+--- a/scripts/CLAUDE.md
++++ b/scripts/CLAUDE.md
+@@ -7,7 +7,7 @@ one entry: a target maps its variables to flags and leaves an empty one out.
+ 
+ - A command reads its flags, calls a service and reports, as a handler does: the values and the
+   refusals they raise sit in `<topic>.model.ts`, their rules in a class of statics per kind beside
+-  them, and every effect (Alchemy, git, docker, make, the files) behind a service whose layer
++  them, and every effect (Alchemy, git, make, the files) behind a service whose layer
+   `main.ts` provides, but the writer of a file of settings, whose layer the service that computes
+   the file's path provides.
+ - `scripts` imports `@app-template/kernel/config`, `@app-template/packages/config` and its
+@@ -28,10 +28,10 @@ one entry: a target maps its variables to flags and leaves an empty one out.
+ - A prompt asks only where a flag is missing on a terminal: a flag's fallback prompt, or a confirm
+   in the handler behind `--yes` that fails without a TTY. A bare `Prompt.run` answers its default
+   without a TTY, and `--wizard` exits 0 without one.
+-- A stage runs under its kind's commands alone (`StagePolicy.ensureKind`): `start-app` and
+-  `reset` take a tree's stage, on floci, and `deploy-app` takes `prod` or a pull request's
+-  `pr-<n>`, on AWS; each refuses the other's before Alchemy starts. `start-app` hands `drift` and
+-  `dev` one `APP_MODE`, so the repair plans the shape the run deploys; a destroy runs no shape.
++- A stage runs under its kind's commands alone (`StagePolicy.ensureKind`): `start-app`,
++  `test-e2e` and `reset` take a tree's stage, on floci, and `deploy-app` takes `prod` or a pull
++  request's `pr-<n>`, on AWS; each refuses the other's before Alchemy starts. `start-app` hands
++  `APP_MODE` to `dev` alone, as `drift` and `destroy` run no stack's program.
+ - `deploy-app --yes` approves what a deploy asks: its plan, and a missing or outdated state
+   store's bootstrap or upgrade; CI passes it, as Alchemy refuses to deploy without a terminal to
+   ask, and a laptop leaves it out to keep that approval.
+diff --git a/scripts/__tests__/llm-price/refresh-llm-price.command.test.ts b/scripts/__tests__/llm-price/refresh-llm-price.command.test.ts
+new file mode 100644
+index 00000000..e9d0aaee
+--- /dev/null
++++ b/scripts/__tests__/llm-price/refresh-llm-price.command.test.ts
+@@ -0,0 +1,26 @@
++import { assert, describe, it } from '@effect/vitest'
++import { Effect } from 'effect'
++import { CliError, Command } from 'effect/cli'
++
++import { refreshLlmPrice } from '#scripts/llm-price/refresh-llm-price.command'
++import { AppEnvMissingError } from '#scripts/scripts-app-env'
++import { layerCliTest, NoDotEnvTest } from '#testing/cli.test-layer'
++import { recordSpawner } from '#testing/spawner.test-fake'
++
++const runCli = Command.runWith(refreshLlmPrice, { version: '0.0.0' })
++
++describe('refresh-llm-price', () => {
++  it.effect('refuses a tree with no .alchemy/app.env, naming make app-start', () =>
++    Effect.gen(function* () {
++      const spawner = yield* recordSpawner()
++
++      const error = yield* runCli([]).pipe(
++        Effect.provide([spawner.layer, layerCliTest(NoDotEnvTest)]),
++        Effect.flip,
++      )
++
++      assert.instanceOf(error, AppEnvMissingError)
++      assert.include(CliError.getUserMessage(error), 'make app-start')
++    }),
++  )
++})
+diff --git a/scripts/__tests__/stage/deploy-app.command.test.ts b/scripts/__tests__/stage/deploy-app.command.test.ts
+index 4694c411..476ac6ef 100644
+--- a/scripts/__tests__/stage/deploy-app.command.test.ts
++++ b/scripts/__tests__/stage/deploy-app.command.test.ts
+@@ -1,26 +1,15 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Effect, type FileSystem, Layer } from 'effect'
++import { Effect } from 'effect'
+ import { CliError, Command } from 'effect/cli'
+-import type { ChildProcessSpawner } from 'effect/process'
+ 
+ import { deployApp } from '#scripts/stage/deploy-app.command'
+ import { StageKindError } from '#scripts/stage/stage.model'
+-import { StageService } from '#scripts/stage/stage.service'
+-import { layerCliTest, layerDotEnvTest, NoDotEnvTest } from '#testing/cli.test-layer'
++import { alchemy } from '#testing/alchemy.test-util'
++import { layerDotEnvTest, layerStageCliTest, NoDotEnvTest } from '#testing/cli.test-layer'
+ import { recordSpawner } from '#testing/spawner.test-fake'
+ 
+-/** Runs `deploy-app` with `argv` over the real services, each over the leaves a case provides. */
+-const runCli = (argv: ReadonlyArray<string>) =>
+-  Command.runWith(deployApp, { version: '0.0.0' })(argv).pipe(Effect.provide(StageService.layer))
++const runCli = Command.runWith(deployApp, { version: '0.0.0' })
+ 
+-/** Runs `deploy-app` with `argv` in `tree`, spawning through `spawner`. */
+-const runIn = (
+-  spawner: { layer: Layer.Layer<ChildProcessSpawner.ChildProcessSpawner> },
+-  argv: ReadonlyArray<string>,
+-  tree: Layer.Layer<FileSystem.FileSystem>,
+-) => runCli(argv).pipe(Effect.provide(Layer.merge(spawner.layer, layerCliTest(tree))))
+-
+-const alchemy = ['bun', '--bun', 'runtime/node_modules/.bin/alchemy']
+ const stack = ['-c', 'runtime/app.stack.ts']
+ 
+ describe('deploy-app', () => {
+@@ -28,7 +17,9 @@ describe('deploy-app', () => {
+     Effect.gen(function* () {
+       const spawner = yield* recordSpawner()
+ 
+-      yield* runIn(spawner, ['--stage', stage], NoDotEnvTest)
++      yield* runCli(['--stage', stage]).pipe(
++        Effect.provide(layerStageCliTest(spawner, NoDotEnvTest)),
++      )
+ 
+       assert.deepStrictEqual(yield* spawner.calls, [
+         [...alchemy, 'deploy', ...stack, `--stage=${stage}`],
+@@ -40,7 +31,9 @@ describe('deploy-app', () => {
+     Effect.gen(function* () {
+       const spawner = yield* recordSpawner()
+ 
+-      yield* runIn(spawner, ['-s', 'prod', '--yes'], NoDotEnvTest)
++      yield* runCli(['-s', 'prod', '--yes']).pipe(
++        Effect.provide(layerStageCliTest(spawner, NoDotEnvTest)),
++      )
+ 
+       assert.deepStrictEqual(yield* spawner.calls, [
+         [...alchemy, 'deploy', ...stack, '--yes', '--stage=prod'],
+@@ -56,7 +49,10 @@ describe('deploy-app', () => {
+       const spawner = yield* recordSpawner()
+       const tree = layerDotEnvTest('STAGE="app-template_main"\n')
+ 
+-      const error = yield* runIn(spawner, argv, tree).pipe(Effect.flip)
++      const error = yield* runCli(argv).pipe(
++        Effect.provide(layerStageCliTest(spawner, tree)),
++        Effect.flip,
++      )
+ 
+       assert.instanceOf(error, StageKindError)
+       assert.include(CliError.getUserMessage(error), 'make app-start')
+diff --git a/scripts/__tests__/stage/reset.command.test.ts b/scripts/__tests__/stage/reset.command.test.ts
+index 858dbd69..262231e2 100644
+--- a/scripts/__tests__/stage/reset.command.test.ts
++++ b/scripts/__tests__/stage/reset.command.test.ts
+@@ -1,24 +1,21 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Effect, Layer, Runtime } from 'effect'
++import { Effect, Runtime } from 'effect'
+ import { CliError, Command } from 'effect/cli'
+ 
+ import { ChildExitError } from '#scripts/scripts-program.service'
+ import { reset } from '#scripts/stage/reset.command'
+ import { StageKindError } from '#scripts/stage/stage.model'
+-import { StageService } from '#scripts/stage/stage.service'
++import { alchemy } from '#testing/alchemy.test-util'
+ import {
+-  layerCliTest,
+   layerDotEnvTest,
++  layerStageCliTest,
+   NoDotEnvTest,
+   recordRemovals,
+ } from '#testing/cli.test-layer'
+ import { recordSpawner } from '#testing/spawner.test-fake'
+ 
+-/** Runs `reset` with `argv` over the real services, each over the leaves a case provides. */
+-const runCli = (argv: ReadonlyArray<string>) =>
+-  Command.runWith(reset, { version: '0.0.0' })(argv).pipe(Effect.provide(StageService.layer))
++const runCli = Command.runWith(reset, { version: '0.0.0' })
+ 
+-const alchemy = ['bun', '--bun', 'runtime/node_modules/.bin/alchemy']
+ const stage = '--stage=app-template_main'
+ const treeDotEnv = layerDotEnvTest('STAGE="app-template_main"\n')
+ 
+@@ -27,7 +24,7 @@ describe('reset', () => {
+     Effect.gen(function* () {
+       const spawner = yield* recordSpawner()
+ 
+-      yield* runCli([]).pipe(Effect.provide(Layer.merge(spawner.layer, layerCliTest(treeDotEnv))))
++      yield* runCli([]).pipe(Effect.provide(layerStageCliTest(spawner, treeDotEnv)))
+ 
+       assert.deepStrictEqual(yield* spawner.calls, [
+         [...alchemy, 'destroy', '-c', 'runtime/app.stack.ts', '--yes', stage],
+@@ -41,7 +38,7 @@ describe('reset', () => {
+       const spawner = yield* recordSpawner()
+       const tree = recordRemovals('STAGE="app-template_main"\n')
+ 
+-      yield* runCli([]).pipe(Effect.provide(Layer.merge(spawner.layer, layerCliTest(tree.layer))))
++      yield* runCli([]).pipe(Effect.provide(layerStageCliTest(spawner, tree.layer)))
+ 
+       assert.deepStrictEqual(yield* tree.removed, ['.alchemy/app.env'])
+     }),
+@@ -52,28 +49,26 @@ describe('reset', () => {
+       const spawner = yield* recordSpawner()
+       const flagLike = layerDotEnvTest('STAGE="-h"\n')
+ 
+-      yield* runCli([]).pipe(Effect.provide(Layer.merge(spawner.layer, layerCliTest(flagLike))))
++      yield* runCli([]).pipe(Effect.provide(layerStageCliTest(spawner, flagLike)))
+ 
+       const [destroyApp] = yield* spawner.calls
+       assert.strictEqual(destroyApp?.at(-1), '--stage=-h')
+     }),
+   )
+ 
+-  it.effect.each([{ stage: 'prod' }, { stage: 'pr-12' }])(
+-    'refuses $stage, naming make app-deploy, and destroys nothing',
+-    ({ stage }) =>
+-      Effect.gen(function* () {
+-        const spawner = yield* recordSpawner()
+-
+-        const error = yield* runCli(['-s', stage]).pipe(
+-          Effect.provide(Layer.merge(spawner.layer, layerCliTest(NoDotEnvTest))),
+-          Effect.flip,
+-        )
+-
+-        assert.instanceOf(error, StageKindError)
+-        assert.include(CliError.getUserMessage(error), 'make app-deploy')
+-        assert.deepStrictEqual(yield* spawner.calls, [])
+-      }),
++  it.effect('refuses a stage of a deploy before it runs anything, naming make app-deploy', () =>
++    Effect.gen(function* () {
++      const spawner = yield* recordSpawner()
++
++      const error = yield* runCli(['-s', 'prod']).pipe(
++        Effect.provide(layerStageCliTest(spawner, NoDotEnvTest)),
++        Effect.flip,
++      )
++
++      assert.instanceOf(error, StageKindError)
++      assert.include(CliError.getUserMessage(error), 'make app-deploy')
++      assert.deepStrictEqual(yield* spawner.calls, [])
++    }),
+   )
+ 
+   it.effect("ends with a failed destroy's exit code and destroys nothing after it", () =>
+@@ -81,7 +76,7 @@ describe('reset', () => {
+       const spawner = yield* recordSpawner(3)
+ 
+       const error = yield* runCli([]).pipe(
+-        Effect.provide(Layer.merge(spawner.layer, layerCliTest(treeDotEnv))),
++        Effect.provide(layerStageCliTest(spawner, treeDotEnv)),
+         Effect.flip,
+       )
+ 
+diff --git a/scripts/__tests__/stage/stage-command.test.ts b/scripts/__tests__/stage/stage-command.test.ts
+index bab30af4..93d0f3ee 100644
+--- a/scripts/__tests__/stage/stage-command.test.ts
++++ b/scripts/__tests__/stage/stage-command.test.ts
+@@ -8,19 +8,15 @@ const e2eStack = ['-c', 'runtime/app.e2e.stack.ts'] as const
+ const stage = 'app-template_main'
+ 
+ describe('StageCommand.buildStart', () => {
+-  it.effect(
+-    "repairs the app stack's drift on the stage, then runs dev on it, both in the mode",
+-    () =>
+-      Effect.gen(function* () {
+-        const env = { APP_MODE: 'local' }
+-
+-        const commands = yield* StageCommand.buildStart(stage, 'local')
+-
+-        assert.deepStrictEqual(commands, [
+-          { args: ['drift', '--repair', ...appStack], env, stage },
+-          { args: ['dev', ...appStack], env, stage },
+-        ])
+-      }),
++  it.effect("repairs the app stack's drift on the stage, then runs dev on it in the mode", () =>
++    Effect.gen(function* () {
++      const commands = yield* StageCommand.buildStart(stage, 'local')
++
++      assert.deepStrictEqual(commands, [
++        { args: ['drift', '--repair', ...appStack], stage },
++        { args: ['dev', ...appStack], env: { APP_MODE: 'local' }, stage },
++      ])
++    }),
+   )
+ })
+ 
+diff --git a/scripts/__tests__/stage/stage-policy.test.ts b/scripts/__tests__/stage/stage-policy.test.ts
+index 580f049c..a3c9f95d 100644
+--- a/scripts/__tests__/stage/stage-policy.test.ts
++++ b/scripts/__tests__/stage/stage-policy.test.ts
+@@ -1,30 +1,26 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Effect } from 'effect'
++import { Result, Struct } from 'effect'
+ 
+ import { StagePolicy } from '#scripts/stage/stage-policy'
+ import { StageKindError } from '#scripts/stage/stage.model'
+ 
+ describe('StagePolicy.ensureKind', () => {
+-  it.effect.each([
++  it.each([
+     { kind: 'dev', stage: 'app-template_main' },
+     { kind: 'deploy', stage: 'prod' },
+     { kind: 'deploy', stage: 'pr-12' },
+-  ] as const)('passes $stage to a $kind command', ({ stage, kind }) =>
+-    Effect.gen(function* () {
+-      assert.strictEqual(yield* StagePolicy.ensureKind(stage, kind), stage)
+-    }),
+-  )
++  ] as const)('passes $stage to a $kind command', ({ stage, kind }) => {
++    assert.isTrue(Result.isSuccess(StagePolicy.ensureKind(stage, kind)))
++  })
+ 
+-  it.effect.each([
++  it.each([
+     { kind: 'dev', stage: 'prod' },
+     { kind: 'dev', stage: 'pr-12' },
+     { kind: 'deploy', stage: 'app-template_main' },
+-  ] as const)('refuses $stage to a $kind command', ({ stage, kind }) =>
+-    Effect.gen(function* () {
+-      const error = yield* StagePolicy.ensureKind(stage, kind).pipe(Effect.flip)
++  ] as const)('refuses $stage to a $kind command', ({ stage, kind }) => {
++    const error = Result.merge(StagePolicy.ensureKind(stage, kind))
+ 
+-      assert.instanceOf(error, StageKindError)
+-      assert.deepStrictEqual({ kind: error.kind, stage: error.stage }, { kind, stage })
+-    }),
+-  )
++    assert.instanceOf(error, StageKindError)
++    assert.deepStrictEqual(Struct.pick(error, ['kind', 'stage']), { kind, stage })
++  })
+ })
+diff --git a/scripts/__tests__/stage/start-app.command.test.ts b/scripts/__tests__/stage/start-app.command.test.ts
+index f13fe616..76976af1 100644
+--- a/scripts/__tests__/stage/start-app.command.test.ts
++++ b/scripts/__tests__/stage/start-app.command.test.ts
+@@ -1,41 +1,37 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Effect, type FileSystem, Layer, Runtime } from 'effect'
++import { Effect, Runtime } from 'effect'
+ import { CliError, Command } from 'effect/cli'
+-import type { ChildProcessSpawner } from 'effect/process'
+ 
+ import { ChildExitError } from '#scripts/scripts-program.service'
+ import { StageKindError, StageMissingError } from '#scripts/stage/stage.model'
+-import { StageService } from '#scripts/stage/stage.service'
+ import { startApp } from '#scripts/stage/start-app.command'
++import { alchemy } from '#testing/alchemy.test-util'
+ import {
+-  layerCliTest,
+   layerDotEnvTest,
++  layerStageCliTest,
+   NoDotEnvTest,
+   recordRemovals,
+ } from '#testing/cli.test-layer'
+ import { recordSpawner } from '#testing/spawner.test-fake'
+ 
+-/** Runs `start-app` with `argv` over the real services, each over the leaves a case provides. */
+-const runCli = (argv: ReadonlyArray<string>) =>
+-  Command.runWith(startApp, { version: '0.0.0' })(argv).pipe(Effect.provide(StageService.layer))
++const runCli = Command.runWith(startApp, { version: '0.0.0' })
+ 
+-/** Runs `start-app` with `argv` in `tree`, spawning through `spawner`. */
+-const runIn = (
+-  spawner: { layer: Layer.Layer<ChildProcessSpawner.ChildProcessSpawner> },
+-  argv: ReadonlyArray<string>,
+-  tree: Layer.Layer<FileSystem.FileSystem>,
+-) => runCli(argv).pipe(Effect.provide(Layer.merge(spawner.layer, layerCliTest(tree))))
+-
+-const alchemy = ['bun', '--bun', 'runtime/node_modules/.bin/alchemy']
+ const stack = ['-c', 'runtime/app.stack.ts']
+ const dotEnv = 'ANTHROPIC_API_KEY=""\nSTAGE="app-template_main"\n'
+ const treeDotEnv = layerDotEnvTest(dotEnv)
+ 
+-/** The argv the spawner records for Alchemy's `command`, run in `mode` on `stage`. */
+-const buildRun = (command: ReadonlyArray<string>, mode: string, stage: string) => [
++/** The argvs the spawner records for a start of `stage` in `mode`: the repair, then the run. */
++const buildRepair = (stage: string) => [
++  ...alchemy,
++  'drift',
++  '--repair',
++  ...stack,
++  `--stage=${stage}`,
++]
++const buildDev = (stage: string, { mode }: { readonly mode: string }) => [
+   `APP_MODE=${mode}`,
+   ...alchemy,
+-  ...command,
++  'dev',
+   ...stack,
+   `--stage=${stage}`,
+ ]
+@@ -45,26 +41,28 @@ describe('start-app', () => {
+     Effect.gen(function* () {
+       const spawner = yield* recordSpawner()
+ 
+-      yield* runIn(spawner, ['-s', 'app-template_flag'], treeDotEnv)
++      yield* runCli(['-s', 'app-template_flag']).pipe(
++        Effect.provide(layerStageCliTest(spawner, treeDotEnv)),
++      )
+ 
+       assert.deepStrictEqual(yield* spawner.calls, [
+-        buildRun(['drift', '--repair'], 'dev', 'app-template_flag'),
+-        buildRun(['dev'], 'dev', 'app-template_flag'),
++        buildRepair('app-template_flag'),
++        buildDev('app-template_flag', { mode: 'dev' }),
+       ])
+     }),
+   )
+ 
+   it.effect.each([{ mode: 'local' }, { mode: 'stack' }])(
+-    "takes the .env's STAGE without a flag and runs both in --mode $mode",
++    "takes the .env's STAGE without a flag and runs dev in --mode $mode",
+     ({ mode }) =>
+       Effect.gen(function* () {
+         const spawner = yield* recordSpawner()
+ 
+-        yield* runIn(spawner, ['--mode', mode], treeDotEnv)
++        yield* runCli(['--mode', mode]).pipe(Effect.provide(layerStageCliTest(spawner, treeDotEnv)))
+ 
+         assert.deepStrictEqual(yield* spawner.calls, [
+-          buildRun(['drift', '--repair'], mode, 'app-template_main'),
+-          buildRun(['dev'], mode, 'app-template_main'),
++          buildRepair('app-template_main'),
++          buildDev('app-template_main', { mode }),
+         ])
+       }),
+   )
+@@ -77,24 +75,25 @@ describe('start-app', () => {
+       const spawner = yield* recordSpawner()
+       const tree = recordRemovals(dotEnv)
+ 
+-      yield* runIn(spawner, ['--mode', mode], tree.layer)
++      yield* runCli(['--mode', mode]).pipe(Effect.provide(layerStageCliTest(spawner, tree.layer)))
+ 
+       assert.deepStrictEqual(yield* tree.removed, removed)
+     }),
+   )
+ 
+-  it.effect.each([{ stage: 'prod' }, { stage: 'pr-12' }])(
+-    'refuses $stage, naming make app-deploy, and runs nothing',
+-    ({ stage }) =>
+-      Effect.gen(function* () {
+-        const spawner = yield* recordSpawner()
++  it.effect('refuses a stage of a deploy before it runs anything, naming make app-deploy', () =>
++    Effect.gen(function* () {
++      const spawner = yield* recordSpawner()
+ 
+-        const error = yield* runIn(spawner, ['-s', stage], NoDotEnvTest).pipe(Effect.flip)
++      const error = yield* runCli(['-s', 'prod']).pipe(
++        Effect.provide(layerStageCliTest(spawner, NoDotEnvTest)),
++        Effect.flip,
++      )
+ 
+-        assert.instanceOf(error, StageKindError)
+-        assert.include(CliError.getUserMessage(error), 'make app-deploy')
+-        assert.deepStrictEqual(yield* spawner.calls, [])
+-      }),
++      assert.instanceOf(error, StageKindError)
++      assert.include(CliError.getUserMessage(error), 'make app-deploy')
++      assert.deepStrictEqual(yield* spawner.calls, [])
++    }),
+   )
+ 
+   it.effect.each([
+@@ -104,7 +103,10 @@ describe('start-app', () => {
+     Effect.gen(function* () {
+       const spawner = yield* recordSpawner()
+ 
+-      const error = yield* runIn(spawner, [], tree).pipe(Effect.flip)
++      const error = yield* runCli([]).pipe(
++        Effect.provide(layerStageCliTest(spawner, tree)),
++        Effect.flip,
++      )
+ 
+       assert.instanceOf(error, StageMissingError)
+       assert.include(CliError.getUserMessage(error), '-s <stage>')
+@@ -117,13 +119,14 @@ describe('start-app', () => {
+     Effect.gen(function* () {
+       const spawner = yield* recordSpawner(3)
+ 
+-      const error = yield* runIn(spawner, [], treeDotEnv).pipe(Effect.flip)
++      const error = yield* runCli([]).pipe(
++        Effect.provide(layerStageCliTest(spawner, treeDotEnv)),
++        Effect.flip,
++      )
+ 
+       assert.instanceOf(error, ChildExitError)
+       assert.strictEqual(Runtime.getErrorExitCode(error), 3)
+-      assert.deepStrictEqual(yield* spawner.calls, [
+-        buildRun(['drift', '--repair'], 'dev', 'app-template_main'),
+-      ])
++      assert.deepStrictEqual(yield* spawner.calls, [buildRepair('app-template_main')])
+     }),
+   )
+ })
+diff --git a/scripts/__tests__/stage/test-e2e.command.test.ts b/scripts/__tests__/stage/test-e2e.command.test.ts
+index 23f8a94e..81452ae1 100644
+--- a/scripts/__tests__/stage/test-e2e.command.test.ts
++++ b/scripts/__tests__/stage/test-e2e.command.test.ts
+@@ -1,18 +1,16 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Effect, Layer, Runtime } from 'effect'
+-import { Command } from 'effect/cli'
++import { Effect, Runtime } from 'effect'
++import { CliError, Command } from 'effect/cli'
+ 
+ import { ChildExitError } from '#scripts/scripts-program.service'
+-import { StageService } from '#scripts/stage/stage.service'
++import { StageKindError } from '#scripts/stage/stage.model'
+ import { testE2e } from '#scripts/stage/test-e2e.command'
+-import { layerCliTest, layerDotEnvTest } from '#testing/cli.test-layer'
++import { alchemy } from '#testing/alchemy.test-util'
++import { layerDotEnvTest, layerStageCliTest, NoDotEnvTest } from '#testing/cli.test-layer'
+ import { recordSpawner } from '#testing/spawner.test-fake'
+ 
+-/** Runs `testE2e` with `argv` over the real services, each over the leaves a case provides. */
+-const runCli = (argv: ReadonlyArray<string>) =>
+-  Command.runWith(testE2e, { version: '0.0.0' })(argv).pipe(Effect.provide(StageService.layer))
++const runCli = Command.runWith(testE2e, { version: '0.0.0' })
+ 
+-const alchemy = ['bun', '--bun', 'runtime/node_modules/.bin/alchemy']
+ const stage = '--stage=app-template_main'
+ const treeDotEnv = layerDotEnvTest('STAGE="app-template_main"\n')
+ 
+@@ -21,7 +19,7 @@ describe('test-e2e', () => {
+     Effect.gen(function* () {
+       const spawner = yield* recordSpawner()
+ 
+-      yield* runCli([]).pipe(Effect.provide(Layer.merge(spawner.layer, layerCliTest(treeDotEnv))))
++      yield* runCli([]).pipe(Effect.provide(layerStageCliTest(spawner, treeDotEnv)))
+ 
+       assert.deepStrictEqual(yield* spawner.calls, [
+         [...alchemy, 'drift', '--repair', '-c', 'runtime/app.e2e.stack.ts', stage],
+@@ -30,12 +28,27 @@ describe('test-e2e', () => {
+     }),
+   )
+ 
++  it.effect('refuses a stage of a deploy before it runs anything, naming make app-deploy', () =>
++    Effect.gen(function* () {
++      const spawner = yield* recordSpawner()
++
++      const error = yield* runCli(['-s', 'prod']).pipe(
++        Effect.provide(layerStageCliTest(spawner, NoDotEnvTest)),
++        Effect.flip,
++      )
++
++      assert.instanceOf(error, StageKindError)
++      assert.include(CliError.getUserMessage(error), 'make app-deploy')
++      assert.deepStrictEqual(yield* spawner.calls, [])
++    }),
++  )
++
+   it.effect("ends with a failed repair's exit code and runs no tests", () =>
+     Effect.gen(function* () {
+       const spawner = yield* recordSpawner(3)
+ 
+       const error = yield* runCli([]).pipe(
+-        Effect.provide(Layer.merge(spawner.layer, layerCliTest(treeDotEnv))),
++        Effect.provide(layerStageCliTest(spawner, treeDotEnv)),
+         Effect.flip,
+       )
+ 
+diff --git a/scripts/__tests__/testing/alchemy.test-util.ts b/scripts/__tests__/testing/alchemy.test-util.ts
+new file mode 100644
+index 00000000..6fb73287
+--- /dev/null
++++ b/scripts/__tests__/testing/alchemy.test-util.ts
+@@ -0,0 +1,2 @@
++/** The argv every command of Alchemy's CLI starts with, as the scripts spawn it. */
++export const alchemy = ['bun', '--bun', 'runtime/node_modules/.bin/alchemy']
+diff --git a/scripts/__tests__/testing/cli.test-layer.ts b/scripts/__tests__/testing/cli.test-layer.ts
+index 67c93a27..d3f545fa 100644
+--- a/scripts/__tests__/testing/cli.test-layer.ts
++++ b/scripts/__tests__/testing/cli.test-layer.ts
+@@ -1,6 +1,8 @@
+ import { BunTerminal } from '@effect/platform-bun'
+ import { Array as Arr, Effect, FileSystem, Layer, Path, Ref, Stdio } from 'effect'
++import type { ChildProcessSpawner } from 'effect/process'
+ 
++import { StageService } from '#scripts/stage/stage.service'
+ import { NoTerminalTest } from '#testing/terminal.test-fake'
+ 
+ /** A stub of the file system: a tree without a `.env`. */
+@@ -17,6 +19,15 @@ export const layerDotEnvTest = (content: string) =>
+ export const layerCliTest = (tree: Layer.Layer<FileSystem.FileSystem>) =>
+   Layer.mergeAll(tree, Path.layer, Stdio.layerTest({}), BunTerminal.layer, NoTerminalTest)
+ 
++/**
++ * A fixture: the environment a stage's command runs in, the real `StageService` over `tree` and the
++ * spawner `spawner` stands in for.
++ */
++export const layerStageCliTest = (
++  spawner: { readonly layer: Layer.Layer<ChildProcessSpawner.ChildProcessSpawner> },
++  tree: Layer.Layer<FileSystem.FileSystem>,
++) => StageService.layer.pipe(Layer.provideMerge(Layer.merge(spawner.layer, layerCliTest(tree))))
++
+ /**
+  * A recorder standing in for the file system: a tree whose `.env` holds `content`, keeping each
+  * path removed in `removed`, in order.
+diff --git a/scripts/__tests__/testing/git.test-util.ts b/scripts/__tests__/testing/git.test-util.ts
+new file mode 100644
+index 00000000..93a4e8e0
+--- /dev/null
++++ b/scripts/__tests__/testing/git.test-util.ts
+@@ -0,0 +1,8 @@
++/**
++ * What `git worktree list --porcelain -z` prints: the main tree `/repo`, then `linked`, each entry
++ * by its lines.
++ */
++export const printWorktrees = (linked: ReadonlyArray<ReadonlyArray<string>>) =>
++  [['worktree /repo', 'HEAD 1a2b', 'branch refs/heads/main'], ...linked]
++    .map((lines) => `${lines.join('\0')}\0\0`)
++    .join('')
+diff --git a/scripts/__tests__/testing/spawner.test-fake.ts b/scripts/__tests__/testing/spawner.test-fake.ts
+index 4edc4f9b..7520c5eb 100644
+--- a/scripts/__tests__/testing/spawner.test-fake.ts
++++ b/scripts/__tests__/testing/spawner.test-fake.ts
+@@ -1,50 +1,60 @@
+-import { Array as Arr, Effect, Layer, Record as Rec, Ref, Sink, Stream } from 'effect'
+-import { ChildProcessSpawner } from 'effect/process'
++import { Array as Arr, Effect, Layer, Predicate, Record as Rec, Ref, Sink, Stream } from 'effect'
++import { type ChildProcess, ChildProcessSpawner } from 'effect/process'
++
++/** What a child answers: the text it prints on its stdout, or the code it fails with. */
++type Answer = string | { readonly exitCode: number }
++
++/** One answer for every call, or a script, an answer a call. */
++type Answers = Answer | ReadonlyArray<Answer>
++
++const isScript = (answers: Answers): answers is ReadonlyArray<Answer> => Array.isArray(answers)
+ 
+ /**
+  * A recorder standing in for ChildProcessSpawner that runs nothing: it records each command's
+- * argv, in order, after the variables it sets as a shell line writes them (`STAGE=<stage>`),
+- * prints on its stdout what `stdout` holds under its argv joined by spaces (nothing when it holds
+- * none), and ends every child with `exitCode`.
++ * argv, in order, after the variables it sets as a shell line writes them (`STAGE=<stage>`), and
++ * answers it by what `answers` holds under its argv joined by spaces: one answer on every call, or
++ * a script, whose end a further call dies past; a command `answers` leaves out prints nothing. A
++ * child that prints, or nothing, ends with `exitCode`.
+  */
+ export const recordSpawner = Effect.fnUntraced(function* (
+   exitCode: number = 0,
+-  stdout: Readonly<Record<string, string>> = {},
++  answers: Readonly<Record<string, Answers>> = {},
+ ) {
+   const calls = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([])
+ 
+-  const spawn: ChildProcessSpawner.ChildProcessSpawner['Service']['spawn'] = (command) => {
+-    if (command._tag !== 'StandardCommand') return Effect.die('a piped command')
++  const spawn = Effect.fnUntraced(function* (command: ChildProcess.Command) {
++    if (command._tag !== 'StandardCommand') return yield* Effect.die('a piped command')
+     const argv = [command.command, ...command.args.map((arg) => String(arg))]
+-    const printed = Stream.encodeText(Stream.make(stdout[argv.join(' ')] ?? ''))
+-
+     const variables = Rec.toEntries(command.options.env ?? {}).map(
+       ([name, value]) => `${name}=${String(value)}`,
+     )
+     const line = Arr.appendAll(variables, argv)
++    const recorded = yield* Ref.getAndUpdate(calls, (lines) => Arr.append(lines, line))
+ 
+-    return Ref.update(calls, (recorded) => Arr.append(recorded, line)).pipe(
+-      Effect.as(
+-        ChildProcessSpawner.makeHandle({
+-          all: printed,
+-          exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(exitCode)),
+-          exitStatus: Effect.succeed({
+-            _tag: 'Exited',
+-            code: ChildProcessSpawner.ExitCode(exitCode),
+-          }),
+-          getInputFd: () => Sink.drain,
+-          getOutputFd: () => Stream.empty,
+-          isRunning: Effect.succeed(false),
+-          kill: () => Effect.void,
+-          pid: ChildProcessSpawner.ProcessId(1),
+-          stderr: Stream.empty,
+-          stdin: Sink.drain,
+-          stdout: printed,
+-          unref: Effect.succeed(Effect.void),
+-        }),
+-      ),
++    const answered = answers[argv.join(' ')] ?? ''
++    const turn = Arr.countBy(recorded, (other) => other.join(' ') === line.join(' '))
++    const answer = isScript(answered) ? answered[turn] : answered
++    if (answer === undefined) return yield* Effect.die(`a call past the script: ${line.join(' ')}`)
++    const printed = Stream.encodeText(Stream.make(Predicate.isString(answer) ? answer : ''))
++    const code = ChildProcessSpawner.ExitCode(
++      Predicate.isString(answer) ? exitCode : answer.exitCode,
+     )
+-  }
++
++    return ChildProcessSpawner.makeHandle({
++      all: printed,
++      exitCode: Effect.succeed(code),
++      exitStatus: Effect.succeed({ _tag: 'Exited', code }),
++      getInputFd: () => Sink.drain,
++      getOutputFd: () => Stream.empty,
++      isRunning: Effect.succeed(false),
++      kill: () => Effect.void,
++      pid: ChildProcessSpawner.ProcessId(1),
++      stderr: Stream.empty,
++      stdin: Sink.drain,
++      stdout: printed,
++      unref: Effect.succeed(Effect.void),
++    })
++  })
+ 
+   return {
+     calls: Ref.get(calls),
+diff --git a/scripts/__tests__/worktree/create-worktree.command.test.ts b/scripts/__tests__/worktree/create-worktree.command.test.ts
+index 503d8538..4c56c126 100644
+--- a/scripts/__tests__/worktree/create-worktree.command.test.ts
++++ b/scripts/__tests__/worktree/create-worktree.command.test.ts
+@@ -3,6 +3,7 @@ import { assert, layer } from '@effect/vitest'
+ import { Array as Arr, Effect, FileSystem, Layer, Path } from 'effect'
+ import { Command } from 'effect/cli'
+ 
++import { ChildExitError } from '#scripts/scripts-program.service'
+ import { createWorktree } from '#scripts/worktree/create-worktree.command'
+ import {
+   StageInvalidError,
+@@ -13,6 +14,7 @@ import {
+ } from '#scripts/worktree/worktree.model'
+ import { WorktreeService } from '#scripts/worktree/worktree.service'
+ import { layerCliTest } from '#testing/cli.test-layer'
++import { printWorktrees } from '#testing/git.test-util'
+ import { recordSpawner } from '#testing/spawner.test-fake'
+ import { layerTerminalTest } from '#testing/terminal.test-fake'
+ 
+@@ -128,13 +130,16 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
+   it.effect("gives the tree a port base no other linked tree's .env holds", () =>
+     Effect.gen(function* () {
+       const fs = yield* FileSystem.FileSystem
+-      const { folder, main, tree, stdout } = yield* makeWorktree
++      const { folder, tree, stdout } = yield* makeWorktree
+       const other = `${folder}/agent-2`
+       yield* fs.makeDirectory(other)
+       yield* fs.writeFileString(`${other}/.env`, 'STAGE="app_y"\nPORT_BASE=3010\n')
+       const spawner = yield* recordSpawner(0, {
+         ...stdout,
+-        'git worktree list --porcelain': `worktree ${main}\nbranch refs/heads/main\n\nworktree ${other}\nbranch refs/heads/wt/y\n\nworktree ${tree}\nbranch refs/heads/agent-1\n`,
++        'git worktree list --porcelain -z': printWorktrees([
++          [`worktree ${other}`, 'HEAD 1a2b', 'branch refs/heads/wt/y'],
++          [`worktree ${tree}`, 'HEAD 1a2b', 'branch refs/heads/agent-1'],
++        ]),
+       })
+ 
+       yield* runCli(['--app', 'app', '--name', 'x']).pipe(Effect.provide(spawner.layer))
+@@ -209,13 +214,16 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
+     () =>
+       Effect.gen(function* () {
+         const fs = yield* FileSystem.FileSystem
+-        const { folder, main, tree, stdout } = yield* makeWorktree
++        const { folder, tree, stdout } = yield* makeWorktree
+         const other = `${folder}/agent-2`
+         yield* fs.makeDirectory(other)
+         yield* fs.writeFileString(`${other}/.env`, 'STAGE="app_y"\nPORT_BASE=abc\n')
+         const spawner = yield* recordSpawner(0, {
+           ...stdout,
+-          'git worktree list --porcelain': `worktree ${main}\nbranch refs/heads/main\n\nworktree ${other}\nbranch refs/heads/wt/y\n\nworktree ${tree}\nbranch refs/heads/agent-1\n`,
++          'git worktree list --porcelain -z': printWorktrees([
++            [`worktree ${other}`, 'HEAD 1a2b', 'branch refs/heads/wt/y'],
++            [`worktree ${tree}`, 'HEAD 1a2b', 'branch refs/heads/agent-1'],
++          ]),
+         })
+ 
+         const failure = yield* runCli(['--app', 'app', '--name', 'x']).pipe(
+@@ -362,6 +370,48 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
+     }),
+   )
+ 
++  it.effect("leaves no link and no .env where git refuses the branch's rename", () =>
++    Effect.gen(function* () {
++      const fs = yield* FileSystem.FileSystem
++      const { folder, tree, stdout } = yield* makeWorktree
++      const spawner = yield* recordSpawner(0, {
++        ...stdout,
++        'git branch -m wt/x': { exitCode: 128 },
++      })
++
++      const failure = yield* runCli(['--app', 'app', '--name', 'x']).pipe(
++        Effect.provide(spawner.layer),
++        Effect.flip,
++      )
++
++      assert.instanceOf(failure, ChildExitError)
++      assert.strictEqual(failure.code, 128)
++      assert.sameMembers(yield* fs.readDirectory(folder), ['repo', 'agent-1'])
++      assert.isFalse(yield* fs.exists(`${tree}/.env`))
++    }),
++  )
++
++  it.effect('refuses a file that takes the name while git renames the branch', () =>
++    Effect.gen(function* () {
++      const fs = yield* FileSystem.FileSystem
++      const { folder, stdout } = yield* makeWorktree
++      const spawner = yield* recordSpawner(0, stdout)
++      const LateFileTest = Layer.succeed(FileSystem.FileSystem, {
++        ...fs,
++        symlink: (from, to) =>
++          fs.writeFileString(to, 'late').pipe(Effect.andThen(fs.symlink(from, to))),
++      })
++
++      const failure = yield* runCli(['--app', 'app', '--name', 'x']).pipe(
++        Effect.provide([spawner.layer, LateFileTest]),
++        Effect.flip,
++      )
++
++      assert.instanceOf(failure, WorktreeNameTakenError)
++      assert.strictEqual(failure.path, `${folder}/x`)
++    }),
++  )
++
+   it.effect('refuses a main tree with no .env, before it changes anything', () =>
+     Effect.gen(function* () {
+       const fs = yield* FileSystem.FileSystem
+diff --git a/scripts/__tests__/worktree/remove-worktree.command.test.ts b/scripts/__tests__/worktree/remove-worktree.command.test.ts
+index 1a6fc2c4..1dfdf346 100644
+--- a/scripts/__tests__/worktree/remove-worktree.command.test.ts
++++ b/scripts/__tests__/worktree/remove-worktree.command.test.ts
+@@ -1,21 +1,23 @@
+ import { BunFileSystem } from '@effect/platform-bun'
+ import { assert, layer } from '@effect/vitest'
+-import { Array as Arr, Effect, FileSystem, Layer, Path, Struct } from 'effect'
+-import { Command } from 'effect/cli'
++import { Array as Arr, Effect, FileSystem, Layer, Option, Path, Struct } from 'effect'
++import { CliError, Command } from 'effect/cli'
+ import { TestConsole } from 'effect/testing'
+ 
+ import { ConfirmationRefusedError, ConfirmationRequiredError } from '#scripts/scripts-confirm'
+ import { ChildExitError } from '#scripts/scripts-program.service'
+ import { removeWorktree } from '#scripts/worktree/remove-worktree.command'
+ import {
+-  FlociImageMismatchError,
+   WorktreeCurrentError,
+   WorktreeDirtyError,
++  WorktreeLockedError,
+   WorktreeMainError,
+   WorktreeNestedError,
++  WorktreeNotFoundError,
+ } from '#scripts/worktree/worktree.model'
+ import { WorktreeService } from '#scripts/worktree/worktree.service'
+ import { layerCliTest } from '#testing/cli.test-layer'
++import { printWorktrees } from '#testing/git.test-util'
+ import { recordSpawner } from '#testing/spawner.test-fake'
+ import { layerTerminalTest } from '#testing/terminal.test-fake'
+ 
+@@ -25,22 +27,32 @@ const runCli = (argv: ReadonlyArray<string>) =>
+     Effect.provide(WorktreeService.layer),
+   )
+ 
+-const image = 'ghcr.io/alchemy-run/floci:2.4.0-alchemy.3'
+-const otherImage = 'ghcr.io/alchemy-run/floci:2.4.0-alchemy.6-jvm'
+-const dockerInspect = 'docker inspect --format {{.Config.Image}} alchemy-floci'
++/** The reset of `tree`'s own stage: on the floci that serves, nothing of make's line handed on. */
++const buildReset = (tree: string) => [
++  'ALCHEMY_FLOCI_EXTERNAL=1',
++  'MAKEFLAGS=',
++  'make',
++  '-C',
++  tree,
++  'reset',
++]
++
++/** The calls that destroy: a tree's reset and git's removal of it. */
++const findChanges = (calls: ReadonlyArray<ReadonlyArray<string>>) =>
++  Arr.filter(calls, (argv) => Arr.contains(argv, 'make') || Arr.contains(argv, 'remove'))
+ 
+ type Refusal =
+-  | FlociImageMismatchError
+   | WorktreeCurrentError
+   | WorktreeDirtyError
++  | WorktreeLockedError
+   | WorktreeMainError
+   | WorktreeNestedError
++  | WorktreeNotFoundError
+ 
+ /**
+  * Two linked worktrees, `a` and `b`, in a folder of the real file system, each beside the symlink
+- * naming it, `a` with Alchemy installed; and what git and docker print about them, `a` clean on
+- * its branch `wt/a`, floci running on the image its Alchemy pins, and the command run from the
+- * main tree.
++ * naming it; and what git prints about them, `a` clean on its branch `wt/a`, and the command run
++ * from the main tree.
+  */
+ const makeWorktrees = Effect.gen(function* () {
+   const fs = yield* FileSystem.FileSystem
+@@ -49,51 +61,38 @@ const makeWorktrees = Effect.gen(function* () {
+   const folder = yield* fs.realPath(yield* fs.makeTempDirectoryScoped())
+   const a = path.join(folder, 'a')
+   const b = path.join(folder, 'b')
+-  const floci = path.join(a, 'runtime/node_modules/@alchemy.run/aws/src/Local')
+-  yield* fs.makeDirectory(floci, { recursive: true })
++  yield* fs.makeDirectory(a)
+   yield* fs.makeDirectory(b)
+-  yield* fs.writeFileString(
+-    path.join(floci, 'Floci.ts'),
+-    `export const DEFAULT_FLOCI_IMAGE = "${image}";\n`,
+-  )
+   yield* fs.symlink('a', path.join(folder, 'a-name'))
+   yield* fs.symlink('b', path.join(folder, 'b-name'))
+ 
+   const stdout = {
+-    [`git -C ${a} branch --show-current`]: 'wt/a\n',
+     [`git -C ${a} rev-parse --path-format=absolute --git-dir --git-common-dir`]: `/repo/.git/worktrees/a\n/repo/.git\n`,
+-    [`git -C ${a} status --porcelain`]: '',
+-    [dockerInspect]: `${image}\n`,
++    [`git -C ${a} status --porcelain --untracked-files=normal`]: '',
+     'git rev-parse --show-toplevel': '/repo\n',
+-    'git worktree list --porcelain': `worktree /repo\nbranch refs/heads/main\n\nworktree ${a}\nbranch refs/heads/wt/a\n\nworktree ${b}\nbranch refs/heads/wt/b\n`,
++    'git worktree list --porcelain -z': printWorktrees([
++      [`worktree ${a}`, 'HEAD 1a2b', 'branch refs/heads/wt/a'],
++      [`worktree ${b}`, 'HEAD 1a2b', 'branch refs/heads/wt/b'],
++    ]),
+   }
+   return { a, folder, stdout }
+ })
+ 
+ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktree', (it) => {
+-  it.effect.each([
+-    { floci: 'on the image its Alchemy pins', running: `${image}\n` },
+-    { floci: 'not running', running: '' },
+-  ])(
+-    'resets the stage, removes the tree and the symlink naming it, and keeps its branch, floci $floci',
+-    ({ running }) =>
++  it.effect(
++    'resets its own stage on the floci that serves, removes the tree and the symlink naming it, and keeps its branch',
++    () =>
+       Effect.gen(function* () {
+         const fs = yield* FileSystem.FileSystem
+         const { folder, a, stdout } = yield* makeWorktrees
+-        const spawner = yield* recordSpawner(0, { ...stdout, [dockerInspect]: running })
++        const spawner = yield* recordSpawner(0, stdout)
+ 
+         yield* runCli(['--dir', `${folder}/a-name`, '--yes']).pipe(Effect.provide(spawner.layer))
+ 
+-        assert.deepStrictEqual(
+-          Arr.filter(
+-            yield* spawner.calls,
+-            (argv) => argv[0] === 'make' || Arr.contains(argv, 'remove'),
+-          ),
+-          [
+-            ['make', '-C', a, 'reset'],
+-            ['git', 'worktree', 'remove', a],
+-          ],
+-        )
++        assert.deepStrictEqual(findChanges(yield* spawner.calls), [
++          buildReset(a),
++          ['git', 'worktree', 'remove', a],
++        ])
+         const left = yield* fs.readDirectory(folder)
+         assert.sameMembers(left, ['a', 'b', 'b-name'])
+         assert.include(String(yield* TestConsole.logLines), 'its branch wt/a stays')
+@@ -113,14 +112,10 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+     {
+       error: WorktreeDirtyError,
+       fields: (a: string) => ({ dir: a }),
+-      printed: (a: string) => ({ [`git -C ${a} status --porcelain`]: ' M Makefile\n' }),
+-      refusal: 'a tree with uncommitted work',
+-    },
+-    {
+-      error: FlociImageMismatchError,
+-      fields: (a: string) => ({ dir: a, image, running: otherImage }),
+-      printed: () => ({ [dockerInspect]: `${otherImage}\n` }),
+-      refusal: 'a tree whose floci image differs from the running one',
++      printed: (a: string) => ({
++        [`git -C ${a} status --porcelain --untracked-files=normal`]: '?? late.txt\n',
++      }),
++      refusal: 'a tree with a file git does not track, whatever git status shows by default',
+     },
+     {
+       error: WorktreeCurrentError,
+@@ -132,15 +127,44 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+       error: WorktreeNestedError,
+       fields: (a: string) => ({ dir: a, worktree: `${a}/.claude/worktrees/c` }),
+       printed: (a: string) => ({
+-        'git worktree list --porcelain': `worktree /repo\nbranch refs/heads/main\n\nworktree ${a}\nbranch refs/heads/wt/a\n\nworktree ${a}/.claude/worktrees/c\nbranch refs/heads/wt/c\n`,
++        'git worktree list --porcelain -z': printWorktrees([
++          [`worktree ${a}`, 'HEAD 1a2b', 'branch refs/heads/wt/a'],
++          [`worktree ${a}/.claude/worktrees/c`, 'HEAD 1a2b', 'branch refs/heads/wt/c'],
++        ]),
+       }),
+       refusal: 'a tree that holds another worktree',
+     },
++    {
++      error: WorktreeLockedError,
++      fields: (a: string) => ({ dir: a, reason: Option.some('an agent works here') }),
++      printed: (a: string) => ({
++        'git worktree list --porcelain -z': printWorktrees([
++          [`worktree ${a}`, 'HEAD 1a2b', 'detached', 'locked an agent works here'],
++        ]),
++      }),
++      refusal: 'a locked tree',
++    },
++    {
++      error: WorktreeNotFoundError,
++      fields: (a: string) => ({ dir: a }),
++      printed: () => ({ 'git worktree list --porcelain -z': printWorktrees([]) }),
++      refusal: "a tree git's list leaves out, as another repository's",
++    },
++    {
++      error: WorktreeNotFoundError,
++      fields: (a: string) => ({ dir: a }),
++      printed: (_: string, folder: string) => ({
++        'git worktree list --porcelain -z': printWorktrees([
++          [`worktree ${folder}`, 'HEAD 1a2b', 'branch refs/heads/wt/folder'],
++        ]),
++      }),
++      refusal: 'a folder inside a worktree',
++    },
+   ])('refuses $refusal before its reset, given --yes', ({ printed, error, fields }) =>
+     Effect.gen(function* () {
+       const fs = yield* FileSystem.FileSystem
+       const { folder, a, stdout } = yield* makeWorktrees
+-      const spawner = yield* recordSpawner(0, { ...stdout, ...printed(a) })
++      const spawner = yield* recordSpawner(0, { ...stdout, ...printed(a, folder) })
+ 
+       const failure = yield* runCli(['--dir', a, '--yes']).pipe(
+         Effect.provide(spawner.layer),
+@@ -150,45 +174,110 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+       const expected = fields(a)
+       assert.instanceOf<Refusal>(failure, error)
+       assert.deepStrictEqual(Struct.pick(failure, Struct.keys(expected)), expected)
+-      assert.deepStrictEqual(
+-        Arr.filter(
+-          yield* spawner.calls,
+-          (argv) => argv[0] === 'make' || Arr.contains(argv, 'remove'),
+-        ),
+-        [],
+-      )
++      assert.deepStrictEqual(findChanges(yield* spawner.calls), [])
+       assert.isTrue(yield* fs.exists(`${folder}/a-name`))
+     }),
+   )
+ 
+-  it.effect('removes a tree with no Alchemy installed, whose floci image is unknown', () =>
++  it.effect('refuses a folder that does not exist, naming git worktree list', () =>
+     Effect.gen(function* () {
+       const { folder, stdout } = yield* makeWorktrees
+-      const b = `${folder}/b`
++      const spawner = yield* recordSpawner(0, stdout)
++
++      const failure = yield* runCli(['--dir', `${folder}/nope`, '--yes']).pipe(
++        Effect.provide(spawner.layer),
++        Effect.flip,
++      )
++
++      assert.instanceOf(failure, WorktreeNotFoundError)
++      assert.strictEqual(failure.dir, `${folder}/nope`)
++      assert.include(CliError.getUserMessage(failure), 'git worktree list')
++      assert.deepStrictEqual(yield* spawner.calls, [])
++    }),
++  )
++
++  it.effect('names the commit a removed tree on no branch stood at', () =>
++    Effect.gen(function* () {
++      const { a, folder, stdout } = yield* makeWorktrees
++      const spawner = yield* recordSpawner(0, {
++        ...stdout,
++        'git worktree list --porcelain -z': printWorktrees([
++          [`worktree ${folder}/b`, 'HEAD 3c4d', 'branch refs/heads/wt/b'],
++          [`worktree ${a}`, 'HEAD 1a2b', 'detached'],
++        ]),
++      })
++
++      yield* runCli(['--dir', a, '--yes']).pipe(Effect.provide(spawner.layer))
++
++      const printed = String(yield* TestConsole.logLines)
++      assert.include(printed, 'git branch <name> 1a2b')
++      assert.notInclude(printed, 'git branch -D')
++    }),
++  )
++
++  it.effect('refuses a tree given work while its prompt waited, before its reset', () =>
++    Effect.gen(function* () {
++      const { a, stdout } = yield* makeWorktrees
+       const spawner = yield* recordSpawner(0, {
+         ...stdout,
+-        [`git -C ${b} rev-parse --path-format=absolute --git-dir --git-common-dir`]: `/repo/.git/worktrees/b\n/repo/.git\n`,
++        [`git -C ${a} status --porcelain --untracked-files=normal`]: ['', '?? late.txt\n'],
+       })
+ 
+-      yield* runCli(['--dir', b, '--yes']).pipe(Effect.provide(spawner.layer))
++      const failure = yield* runCli(['--dir', a]).pipe(
++        Effect.provide(Layer.merge(spawner.layer, layerTerminalTest(['y']))),
++        Effect.flip,
++      )
++
++      assert.instanceOf(failure, WorktreeDirtyError)
++      assert.strictEqual(failure.dir, a)
++      assert.deepStrictEqual(findChanges(yield* spawner.calls), [])
++    }),
++  )
+ 
+-      assert.deepStrictEqual(
+-        Arr.filter(
+-          yield* spawner.calls,
+-          (argv) => argv[0] === 'make' || Arr.contains(argv, 'remove'),
+-        ),
+-        [
+-          ['make', '-C', b, 'reset'],
+-          ['git', 'worktree', 'remove', b],
++  it.effect('names the branch the tree stood on when it was removed, not when it was asked', () =>
++    Effect.gen(function* () {
++      const { a, stdout } = yield* makeWorktrees
++      const spawner = yield* recordSpawner(0, {
++        ...stdout,
++        'git worktree list --porcelain -z': [
++          printWorktrees([[`worktree ${a}`, 'HEAD 1a2b', 'branch refs/heads/wt/a']]),
++          printWorktrees([[`worktree ${a}`, 'HEAD 1a2b', 'branch refs/heads/wt/late']]),
+         ],
++      })
++
++      yield* runCli(['--dir', a]).pipe(
++        Effect.provide(Layer.merge(spawner.layer, layerTerminalTest(['y']))),
++      )
++
++      assert.include(String(yield* TestConsole.logLines), 'its branch wt/late stays')
++    }),
++  )
++
++  it.effect('keeps a tree whose reset fails, as it does with no floci serving', () =>
++    Effect.gen(function* () {
++      const fs = yield* FileSystem.FileSystem
++      const { folder, a, stdout } = yield* makeWorktrees
++      const spawner = yield* recordSpawner(0, {
++        ...stdout,
++        [`make -C ${a} reset`]: { exitCode: 2 },
++      })
++
++      const failure = yield* runCli(['--dir', a, '--yes']).pipe(
++        Effect.provide(spawner.layer),
++        Effect.flip,
+       )
++
++      assert.instanceOf(failure, ChildExitError)
++      assert.strictEqual(failure.code, 2)
++      assert.deepStrictEqual(findChanges(yield* spawner.calls), [buildReset(a)])
++      assert.isTrue(yield* fs.exists(`${folder}/a-name`))
+     }),
+   )
+ 
+   it.effect('stops where git fails on the tree, printing nothing, before its reset', () =>
+     Effect.gen(function* () {
+       const { a } = yield* makeWorktrees
+-      const spawner = yield* recordSpawner(128, { [dockerInspect]: `${image}\n` })
++      const spawner = yield* recordSpawner(128)
+ 
+       const failure = yield* runCli(['--dir', a, '--yes']).pipe(
+         Effect.provide(spawner.layer),
+@@ -197,13 +286,7 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+ 
+       assert.instanceOf(failure, ChildExitError)
+       assert.strictEqual(failure.code, 128)
+-      assert.deepStrictEqual(
+-        Arr.filter(
+-          yield* spawner.calls,
+-          (argv) => argv[0] === 'make' || Arr.contains(argv, 'remove'),
+-        ),
+-        [],
+-      )
++      assert.deepStrictEqual(findChanges(yield* spawner.calls), [])
+     }),
+   )
+ 
+@@ -220,13 +303,7 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+       assert.instanceOf(failure, ConfirmationRequiredError)
+       // `${a} `: the tree the symlink resolves to, not `${a}-name`, the path as typed
+       assert.include(failure.question, `${a} `)
+-      assert.deepStrictEqual(
+-        Arr.filter(
+-          yield* spawner.calls,
+-          (argv) => argv[0] === 'make' || Arr.contains(argv, 'remove'),
+-        ),
+-        [],
+-      )
++      assert.deepStrictEqual(findChanges(yield* spawner.calls), [])
+     }),
+   )
+ 
+@@ -241,13 +318,7 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+       )
+ 
+       assert.instanceOf(failure, ConfirmationRefusedError)
+-      assert.deepStrictEqual(
+-        Arr.filter(
+-          yield* spawner.calls,
+-          (argv) => argv[0] === 'make' || Arr.contains(argv, 'remove'),
+-        ),
+-        [],
+-      )
++      assert.deepStrictEqual(findChanges(yield* spawner.calls), [])
+     }),
+   )
+ 
+@@ -260,16 +331,10 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+         Effect.provide(Layer.merge(spawner.layer, layerTerminalTest(['return', 'y']))),
+       )
+ 
+-      assert.deepStrictEqual(
+-        Arr.filter(
+-          yield* spawner.calls,
+-          (argv) => argv[0] === 'make' || Arr.contains(argv, 'remove'),
+-        ),
+-        [
+-          ['make', '-C', a, 'reset'],
+-          ['git', 'worktree', 'remove', a],
+-        ],
+-      )
++      assert.deepStrictEqual(findChanges(yield* spawner.calls), [
++        buildReset(a),
++        ['git', 'worktree', 'remove', a],
++      ])
+     }),
+   )
+ })
+diff --git a/scripts/__tests__/worktree/worktree-policy.test.ts b/scripts/__tests__/worktree/worktree-policy.test.ts
+index 353dde9d..5652b6b3 100644
+--- a/scripts/__tests__/worktree/worktree-policy.test.ts
++++ b/scripts/__tests__/worktree/worktree-policy.test.ts
+@@ -1,138 +1,120 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Effect, Exit, Result } from 'effect'
++import { Option, Result, Struct } from 'effect'
+ 
+ import { WorktreePolicy } from '#scripts/worktree/worktree-policy'
+ import {
+-  FlociImageMismatchError,
+   StageInvalidError,
++  Worktree,
+   WorktreeCurrentError,
+   WorktreeDirtyError,
++  WorktreeLockedError,
+   WorktreeMainError,
+   WorktreeNestedError,
+ } from '#scripts/worktree/worktree.model'
+ 
+-const pinned = 'ghcr.io/alchemy-run/floci:2.4.0-alchemy.3'
++const worktree = new Worktree({
++  branch: Option.some('wt/a'),
++  head: '1a2b',
++  lock: Option.none(),
++  tree: '/trees/a',
++})
+ 
+-describe('WorktreePolicy', () => {
+-  it.effect.each([{ stage: 'app_x' }, { stage: 'app-template_feature-1' }])(
++describe('WorktreePolicy.ensureStage', () => {
++  it.each([{ stage: 'app_x' }, { stage: 'app-template_feature-1' }])(
+     'passes the stage $stage',
+-    ({ stage }) =>
+-      Effect.gen(function* () {
+-        assert.strictEqual(yield* WorktreePolicy.ensureStage(stage), stage)
+-      }),
++    ({ stage }) => {
++      assert.isTrue(Result.isSuccess(WorktreePolicy.ensureStage(stage)))
++    },
+   )
+ 
+-  it.effect.each([{ stage: 'app_my.feature' }, { stage: '_x' }, { stage: 'app x' }])(
++  it.each([{ stage: 'app_my.feature' }, { stage: '_x' }, { stage: 'app x' }])(
+     'refuses the stage $stage, which Alchemy takes as no name',
+-    ({ stage }) =>
+-      Effect.gen(function* () {
+-        const error = yield* WorktreePolicy.ensureStage(stage).pipe(Effect.flip)
++    ({ stage }) => {
++      const error = Result.merge(WorktreePolicy.ensureStage(stage))
+ 
+-        assert.instanceOf(error, StageInvalidError)
+-        assert.strictEqual(error.stage, stage)
+-      }),
++      assert.instanceOf(error, StageInvalidError)
++      assert.strictEqual(error.stage, stage)
++    },
+   )
++})
+ 
+-  it.effect("passes a linked worktree, handing back git's common dir", () =>
+-    Effect.gen(function* () {
+-      const commonDir = yield* WorktreePolicy.ensureLinked('/trees/a', [
+-        '/repo/.git/worktrees/a',
+-        '/repo/.git',
+-      ])
++describe('WorktreePolicy.ensureLinked', () => {
++  it('passes a linked worktree', () => {
++    const dirs = { commonDir: '/repo/.git', gitDir: '/repo/.git/worktrees/a' }
+ 
+-      assert.strictEqual(commonDir, '/repo/.git')
+-    }),
+-  )
++    assert.isTrue(Result.isSuccess(WorktreePolicy.ensureLinked('/trees/a', dirs)))
++  })
+ 
+-  it.effect('refuses the main tree', () =>
+-    Effect.gen(function* () {
+-      const error = yield* WorktreePolicy.ensureLinked('/repo', ['/repo/.git', '/repo/.git']).pipe(
+-        Effect.flip,
+-      )
++  it('refuses the main tree', () => {
++    const dirs = { commonDir: '/repo/.git', gitDir: '/repo/.git' }
+ 
+-      assert.instanceOf(error, WorktreeMainError)
+-      assert.strictEqual(error.dir, '/repo')
+-    }),
+-  )
++    const error = Result.merge(WorktreePolicy.ensureLinked('/repo', dirs))
+ 
+-  it.effect('refuses git dirs of one line', () =>
+-    Effect.gen(function* () {
+-      const exit = yield* WorktreePolicy.ensureLinked('/trees/a', ['/repo/.git']).pipe(Effect.exit)
++    assert.instanceOf(error, WorktreeMainError)
++    assert.strictEqual(error.dir, '/repo')
++  })
++})
+ 
+-      assert.deepStrictEqual(
+-        Exit.findDefect(exit),
+-        Result.succeed('git printed no common dir of /trees/a'),
+-      )
+-    }),
+-  )
++describe('WorktreePolicy.ensureUnlocked', () => {
++  it('passes a worktree with no lock', () => {
++    assert.isTrue(Result.isSuccess(WorktreePolicy.ensureUnlocked(worktree)))
++  })
+ 
+-  it.effect('passes a tree whose status is empty', () =>
+-    WorktreePolicy.ensureClean('/trees/a', { status: '' }),
+-  )
++  it.each([
++    { lock: 'a lock with a reason', reason: Option.some('an agent works here') },
++    { lock: 'a lock with none', reason: Option.none() },
++  ])('refuses $lock', ({ reason }) => {
++    const locked = new Worktree({ ...worktree, lock: Option.some({ reason }) })
+ 
+-  it.effect('refuses a tree with uncommitted work', () =>
+-    Effect.gen(function* () {
+-      const error = yield* WorktreePolicy.ensureClean('/trees/a', { status: ' M Makefile' }).pipe(
+-        Effect.flip,
+-      )
++    const error = Result.merge(WorktreePolicy.ensureUnlocked(locked))
+ 
+-      assert.instanceOf(error, WorktreeDirtyError)
+-      assert.strictEqual(error.dir, '/trees/a')
+-    }),
+-  )
++    assert.instanceOf(error, WorktreeLockedError)
++    assert.deepStrictEqual(Struct.pick(error, ['dir', 'reason']), { dir: '/trees/a', reason })
++  })
++})
+ 
+-  it.effect('passes a tree the command runs outside', () =>
+-    WorktreePolicy.ensureOutside('/trees/a', '/repo'),
+-  )
++describe('WorktreePolicy.ensureOutside', () => {
++  it('passes a tree the command runs outside', () => {
++    assert.isTrue(Result.isSuccess(WorktreePolicy.ensureOutside('/trees/a', '/repo')))
++  })
+ 
+-  it.effect('refuses the tree the command runs in', () =>
+-    Effect.gen(function* () {
+-      const error = yield* WorktreePolicy.ensureOutside('/trees/a', '/trees/a').pipe(Effect.flip)
++  it('refuses the tree the command runs in', () => {
++    const error = Result.merge(WorktreePolicy.ensureOutside('/trees/a', '/trees/a'))
+ 
+-      assert.instanceOf(error, WorktreeCurrentError)
+-      assert.strictEqual(error.dir, '/trees/a')
+-    }),
+-  )
++    assert.instanceOf(error, WorktreeCurrentError)
++    assert.strictEqual(error.dir, '/trees/a')
++  })
++})
+ 
+-  it.effect('passes a tree that holds no other worktree, beside one sharing its prefix', () =>
+-    WorktreePolicy.ensureHoldsNone('/trees/a', ['/trees/a', '/trees/ab']),
+-  )
++describe('WorktreePolicy.ensureHoldsNone', () => {
++  it('passes a tree that holds no other worktree, beside one sharing its prefix', () => {
++    const trees = [{ tree: '/trees/a' }, { tree: '/trees/ab' }]
+ 
+-  it.effect('refuses a tree that holds another worktree', () =>
+-    Effect.gen(function* () {
+-      const error = yield* WorktreePolicy.ensureHoldsNone('/trees/a', [
+-        '/trees/a',
+-        '/trees/a/.claude/worktrees/c',
+-      ]).pipe(Effect.flip)
+-
+-      assert.instanceOf(error, WorktreeNestedError)
+-      assert.deepStrictEqual(
+-        { dir: error.dir, worktree: error.worktree },
+-        { dir: '/trees/a', worktree: '/trees/a/.claude/worktrees/c' },
+-      )
+-    }),
+-  )
++    assert.isTrue(Result.isSuccess(WorktreePolicy.ensureHoldsNone('/trees/a', trees)))
++  })
+ 
+-  it.effect.each([
+-    { floci: 'on the pinned image', running: pinned },
+-    { floci: 'not running', running: '' },
+-  ])('passes a tree whose floci runs $floci', ({ running }) =>
+-    WorktreePolicy.ensureFlociImage('/trees/a', { pinned, running }),
+-  )
++  it('refuses a tree that holds another worktree', () => {
++    const trees = [{ tree: '/trees/a' }, { tree: '/trees/a/.claude/worktrees/c' }]
+ 
+-  it.effect('refuses a tree whose pinned image differs from the running one', () =>
+-    Effect.gen(function* () {
+-      const running = 'ghcr.io/alchemy-run/floci:2.4.0-alchemy.6-jvm'
++    const error = Result.merge(WorktreePolicy.ensureHoldsNone('/trees/a', trees))
+ 
+-      const error = yield* WorktreePolicy.ensureFlociImage('/trees/a', { pinned, running }).pipe(
+-        Effect.flip,
+-      )
++    assert.instanceOf(error, WorktreeNestedError)
++    assert.deepStrictEqual(Struct.pick(error, ['dir', 'worktree']), {
++      dir: '/trees/a',
++      worktree: '/trees/a/.claude/worktrees/c',
++    })
++  })
++})
+ 
+-      assert.instanceOf(error, FlociImageMismatchError)
+-      assert.deepStrictEqual(
+-        { dir: error.dir, image: error.image, running: error.running },
+-        { dir: '/trees/a', image: pinned, running },
+-      )
+-    }),
+-  )
++describe('WorktreePolicy.ensureClean', () => {
++  it('passes a tree whose status is empty', () => {
++    assert.isTrue(Result.isSuccess(WorktreePolicy.ensureClean('/trees/a', { status: '' })))
++  })
++
++  it('refuses a tree with uncommitted work', () => {
++    const error = Result.merge(WorktreePolicy.ensureClean('/trees/a', { status: ' M Makefile' }))
++
++    assert.instanceOf(error, WorktreeDirtyError)
++    assert.strictEqual(error.dir, '/trees/a')
++  })
+ })
+diff --git a/scripts/__tests__/worktree/worktree-setup.test.ts b/scripts/__tests__/worktree/worktree-setup.test.ts
+index 876579a3..98d99946 100644
+--- a/scripts/__tests__/worktree/worktree-setup.test.ts
++++ b/scripts/__tests__/worktree/worktree-setup.test.ts
+@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url'
+ 
+ import { BunFileSystem } from '@effect/platform-bun'
+ import { assert, describe, it } from '@effect/vitest'
+-import { Effect, FileSystem } from 'effect'
++import { Array as Arr, Effect, FileSystem, Schema } from 'effect'
+ 
+ import { AlchemyStage } from '@app-template/kernel/config'
+ 
+@@ -11,27 +11,52 @@ import { WorktreeSetup } from '#scripts/worktree/worktree-setup'
+ /** The root `Makefile`, which writes and reads the main tree's `.env` in another language. */
+ const makefile = fileURLToPath(new URL('../../../Makefile', import.meta.url))
+ 
+-describe('WorktreeSetup', () => {
++/** A main tree's port base, leaving room on both sides for the other trees'. */
++const PortBase = Schema.Int.check(Schema.isBetween({ maximum: 60_000, minimum: 1000 }))
++
++/** How far from it another tree's base sits: near enough for their ports to meet in most cases. */
++const Offset = Schema.Int.check(Schema.isBetween({ maximum: 100, minimum: -100 }))
++
++describe('WorktreeSetup.buildStage', () => {
+   it('builds the stage <app>_<name>', () => {
+     assert.strictEqual(WorktreeSetup.buildStage('app', { name: 'x' }), 'app_x')
+   })
++})
+ 
++describe('WorktreeSetup.buildBranch', () => {
+   it('builds the branch wt/<name>', () => {
+     assert.strictEqual(WorktreeSetup.buildBranch('x'), 'wt/x')
+   })
++})
+ 
++describe('WorktreeSetup.buildPortBase', () => {
+   it.each([
+     { built: 3010, mainPortBase: 3000, taken: [] },
+     { built: 3020, mainPortBase: 3000, taken: [3000, 3010] },
+     { built: 3020, mainPortBase: 3000, taken: [3010, 3030] },
+     { built: 3025, mainPortBase: 3005, taken: [3010] },
+     { built: 3030, mainPortBase: 3000, taken: [3015] },
++    { built: 3020, mainPortBase: 3000, taken: [3001] },
++    { built: 3030, mainPortBase: 3000, taken: [3019] },
+   ])(
+     "builds the port base past the main tree's $mainPortBase whose ports no tree in $taken holds",
+     ({ taken, mainPortBase, built }) => {
+       assert.strictEqual(WorktreeSetup.buildPortBase(taken, { mainPortBase }), built)
+     },
+   )
++
++  it.prop(
++    "keeps a step from every base taken, and starts past the main tree's",
++    { mainPortBase: PortBase, offsets: Schema.Array(Offset) },
++    ({ mainPortBase, offsets }) => {
++      const taken = Arr.map(offsets, (offset) => mainPortBase + offset)
++
++      const built = WorktreeSetup.buildPortBase(taken, { mainPortBase })
++
++      assert.isAtLeast(built, mainPortBase + WorktreeSetup.portStep)
++      assert.isTrue(Arr.every(taken, (other) => Math.abs(other - built) >= WorktreeSetup.portStep))
++    },
++  )
+ })
+ 
+ describe('Makefile', () => {
+diff --git a/scripts/__tests__/worktree/worktree-state.test.ts b/scripts/__tests__/worktree/worktree-state.test.ts
+index aeff3c63..4107543d 100644
+--- a/scripts/__tests__/worktree/worktree-state.test.ts
++++ b/scripts/__tests__/worktree/worktree-state.test.ts
+@@ -2,30 +2,68 @@ import { assert, describe, it } from '@effect/vitest'
+ import { Option } from 'effect'
+ 
+ import { WorktreeState } from '#scripts/worktree/worktree-state'
++import { Worktree } from '#scripts/worktree/worktree.model'
++import { printWorktrees } from '#testing/git.test-util'
+ 
+-describe('WorktreeState', () => {
++describe('WorktreeState.buildGitDirs', () => {
+   it.each([
+-    { dirs: ['/repo/.git/worktrees/a', '/repo/.git'], linked: true, tree: 'a linked worktree' },
+-    { dirs: ['/repo/.git', '/repo/.git'], linked: false, tree: 'the main tree' },
+-  ])('tells $tree by its git dirs', ({ dirs, linked }) => {
+-    assert.strictEqual(WorktreeState.isLinked(dirs), linked)
++    {
++      dirs: Option.some({ commonDir: '/repo/.git', gitDir: '/repo/.git/worktrees/a' }),
++      lines: 'both lines',
++      printed: '/repo/.git/worktrees/a\n/repo/.git',
++    },
++    { dirs: Option.none(), lines: 'one line', printed: '/repo/.git' },
++  ])('builds the git dirs of $lines', ({ printed, dirs }) => {
++    assert.deepStrictEqual(WorktreeState.buildGitDirs(printed), dirs)
+   })
++})
+ 
+-  it("builds the linked worktrees' paths of git's list, the main tree left out", () => {
+-    const printed =
+-      'worktree /repo\nbranch refs/heads/main\n\nworktree /trees/a\nbranch refs/heads/wt/a\n\nworktree /trees/b\ndetached\n'
+-
+-    assert.deepStrictEqual(WorktreeState.buildLinkedPaths(printed), ['/trees/a', '/trees/b'])
++describe('WorktreeState.isLinked', () => {
++  it.each([
++    { gitDir: '/repo/.git/worktrees/a', linked: true, tree: 'a linked worktree' },
++    { gitDir: '/repo/.git', linked: false, tree: 'the main tree' },
++  ])('tells $tree by its git dirs', ({ gitDir, linked }) => {
++    assert.strictEqual(WorktreeState.isLinked({ commonDir: '/repo/.git', gitDir }), linked)
+   })
++})
+ 
++describe('WorktreeState.buildLinked', () => {
+   it.each([
+     {
+-      image: Option.some('ghcr.io/alchemy-run/floci:2.4.0-alchemy.3'),
+-      source: 'a pin',
+-      text: 'export const DEFAULT_FLOCI_IMAGE = "ghcr.io/alchemy-run/floci:2.4.0-alchemy.3";\n',
++      lines: ['branch refs/heads/wt/a'],
++      name: 'a tree on a branch',
++      worktree: { branch: Option.some('wt/a'), lock: Option.none() },
++    },
++    {
++      lines: ['detached'],
++      name: 'a detached tree',
++      worktree: { branch: Option.none(), lock: Option.none() },
+     },
+-    { image: Option.none(), source: 'no pin', text: 'export const other = "x";\n' },
+-  ])("builds the floci image a tree's Alchemy pins, given $source", ({ text, image }) => {
+-    assert.deepStrictEqual(WorktreeState.buildFlociImage(text), image)
++    {
++      lines: ['detached', 'locked агент\nработает'],
++      name: 'a tree locked for a reason of two lines',
++      worktree: {
++        branch: Option.none(),
++        lock: Option.some({ reason: Option.some('агент\nработает') }),
++      },
++    },
++    {
++      lines: ['detached', 'locked'],
++      name: 'a tree locked for none',
++      worktree: { branch: Option.none(), lock: Option.some({ reason: Option.none() }) },
++    },
++  ])("builds $name of git's list, the main tree left out", ({ lines, worktree }) => {
++    const printed = printWorktrees([['worktree /trees/a', 'HEAD 1a2b', ...lines]])
++
++    assert.deepStrictEqual(
++      WorktreeState.buildLinked(printed),
++      Option.some([new Worktree({ ...worktree, head: '1a2b', tree: '/trees/a' })]),
++    )
++  })
++
++  it('builds nothing of a list with an entry that lacks its path', () => {
++    const printed = printWorktrees([['worktree /trees/a', 'HEAD 1a2b', 'detached'], ['HEAD 1a2b']])
++
++    assert.deepStrictEqual(WorktreeState.buildLinked(printed), Option.none())
+   })
+ })
+diff --git a/scripts/llm-price/refresh-llm-price.command.ts b/scripts/llm-price/refresh-llm-price.command.ts
+index fa01e7e3..f636cd57 100644
+--- a/scripts/llm-price/refresh-llm-price.command.ts
++++ b/scripts/llm-price/refresh-llm-price.command.ts
+@@ -5,7 +5,11 @@ import { FetchHttpClient } from 'effect/http'
+ import type { LlmPrice } from '@app-template/application/usage/domain'
+ import { AppEnv } from '@app-template/kernel/config'
+ 
+-import { ScriptsAppEnv } from '#scripts/scripts-app-env'
++import { AppEnvMissingError, ScriptsAppEnv } from '#scripts/scripts-app-env'
++
++const readAppEnv = ConfigProvider.fromDotEnv({ path: ScriptsAppEnv.path }).pipe(
++  Effect.catchReason('PlatformError', 'NotFound', () => Effect.fail(new AppEnvMissingError())),
++)
+ 
+ const describePrice = (price: LlmPrice) =>
+   `${price.model}: input ${price.inputNanousd}, cache write ${price.cacheWriteNanousd}, cache read ${price.cacheReadNanousd}, output ${price.outputNanousd} nanousd a token`
+@@ -21,7 +25,7 @@ export const refreshLlmPrice = Command.make('refresh-llm-price', {}, () =>
+     const LlmPriceRefresherProcess = LlmPriceRefresher.layer.pipe(
+       Layer.provide([DatabaseClient.layer, FetchHttpClient.layer]),
+       Layer.provide(DatabaseClient.layerClientFromUrl(AppEnv.config.DATABASE_URL)),
+-      Layer.provide(ConfigProvider.layer(ConfigProvider.fromDotEnv({ path: ScriptsAppEnv.path }))),
++      Layer.provide(ConfigProvider.layer(readAppEnv)),
+     )
+ 
+     const { created, updated } = yield* Effect.gen(function* () {
+diff --git a/scripts/scripts-app-env.ts b/scripts/scripts-app-env.ts
+index 7d02f1e9..a565ca91 100644
+--- a/scripts/scripts-app-env.ts
++++ b/scripts/scripts-app-env.ts
+@@ -1,3 +1,6 @@
++import { Data } from 'effect'
++import { CliError } from 'effect/cli'
++
+ import { appEnvFileName } from '@app-template/kernel/config'
+ 
+ /** The env file the stack writes for a tree's processes. */
+@@ -5,3 +8,9 @@ export class ScriptsAppEnv {
+   /** Its path in Alchemy's folder at the root, where `make` runs the scripts. */
+   static readonly path = `.alchemy/${appEnvFileName}`
+ }
++
++export class AppEnvMissingError extends Data.TaggedError('AppEnvMissingError') {
++  override get [CliError.userMessage]() {
++    return `No ${ScriptsAppEnv.path}, which make app-start writes in MODE=dev and MODE=local: run it first.`
++  }
++}
+diff --git a/scripts/scripts-program.service.ts b/scripts/scripts-program.service.ts
+index 4ee23880..52dea110 100644
+--- a/scripts/scripts-program.service.ts
++++ b/scripts/scripts-program.service.ts
+@@ -23,6 +23,9 @@ export class ChildExitError extends Data.TaggedError('ChildExitError')<{
+   }
+ }
+ 
++/** How a program a script runs fails: it exits non-zero, or it does not start. */
++export type ProgramError = ChildExitError | PlatformError.PlatformError
++
+ const isSuccess = (code: ChildProcessSpawner.ExitCode) => code === 0
+ 
+ const ensureSuccess = <E>(exitCode: Effect.Effect<ChildProcessSpawner.ExitCode, E>) =>
+@@ -31,9 +34,10 @@ const ensureSuccess = <E>(exitCode: Effect.Effect<ChildProcessSpawner.ExitCode,
+       (code) => isSuccess(code),
+       (code) => new ChildExitError({ code }),
+     ),
++    Effect.asVoid,
+   )
+ 
+-/** The programs a script runs: Alchemy's CLI, git, docker, make and the e2e run. */
++/** The programs a script runs: Alchemy's CLI, git, make and the e2e run. */
+ export class ProgramService extends Context.Service<
+   ProgramService,
+   {
+@@ -46,7 +50,7 @@ export class ProgramService extends Context.Service<
+       command: string,
+       args: ReadonlyArray<string>,
+       options?: { readonly env?: Record<string, string> },
+-    ) => Effect.Effect<void, ChildExitError | PlatformError.PlatformError>
++    ) => Effect.Effect<void, ProgramError>
+     /**
+      * What a program prints on its stdout, trimmed; its stderr reaches ours, and a non-zero exit
+      * fails with its code, where a shell's `set -e` stops: an empty stdout would pass every refusal.
+@@ -54,12 +58,7 @@ export class ProgramService extends Context.Service<
+     readonly read: (
+       command: string,
+       args: ReadonlyArray<string>,
+-    ) => Effect.Effect<string, ChildExitError | PlatformError.PlatformError>
+-    /** What a program prints on its stdout, trimmed; its stderr and exit code are dropped. */
+-    readonly readUnchecked: (
+-      command: string,
+-      args: ReadonlyArray<string>,
+-    ) => Effect.Effect<string, PlatformError.PlatformError>
++    ) => Effect.Effect<string, ProgramError>
+   }
+ >()('@app-template/scripts/ProgramService', {
+   make: Effect.gen(function* () {
+@@ -83,7 +82,6 @@ export class ProgramService extends Context.Service<
+           }),
+         ),
+       ensureSuccess,
+-      Effect.asVoid,
+     )
+ 
+     const read = Effect.fn('ProgramService.read')(function* (
+@@ -98,13 +96,7 @@ export class ProgramService extends Context.Service<
+       return Str.trim(printed)
+     }, Effect.scoped)
+ 
+-    const readUnchecked = Effect.fn('ProgramService.readUnchecked')(
+-      (command: string, args: ReadonlyArray<string>) =>
+-        spawner.string(ChildProcess.make(command, args)),
+-      Effect.map((printed) => Str.trim(printed)),
+-    )
+-
+-    return { read, readUnchecked, run }
++    return { read, run }
+   }),
+ }) {
+   static readonly layer = Layer.effect(this, this.make)
+diff --git a/scripts/stage/alchemy.client.ts b/scripts/stage/alchemy.client.ts
+index 48049e68..b7ea7205 100644
+--- a/scripts/stage/alchemy.client.ts
++++ b/scripts/stage/alchemy.client.ts
+@@ -1,6 +1,6 @@
+-import { Context, Effect, Layer, type PlatformError } from 'effect'
++import { Context, Effect, Layer } from 'effect'
+ 
+-import { type ChildExitError, ProgramService } from '#scripts/scripts-program.service'
++import { type ProgramError, ProgramService } from '#scripts/scripts-program.service'
+ import type { AlchemyCommand } from '#scripts/stage/stage-command'
+ 
+ /** Alchemy's CLI, as the root's `runtime` workspace installs it. */
+@@ -12,9 +12,7 @@ export class AlchemyClient extends Context.Service<
+      * runs, the state of every stage lands in `.alchemy/`, the CLI loads the root `.env` itself,
+      * and `alchemy dev` plans the stack again on a save of any file the stack imports.
+      */
+-    readonly run: (
+-      command: AlchemyCommand,
+-    ) => Effect.Effect<void, ChildExitError | PlatformError.PlatformError>
++    readonly run: (command: AlchemyCommand) => Effect.Effect<void, ProgramError>
+   }
+ >()('@app-template/scripts/stage/AlchemyClient', {
+   make: Effect.gen(function* () {
+diff --git a/scripts/stage/stage-command.ts b/scripts/stage/stage-command.ts
+index 6abda179..28603170 100644
+--- a/scripts/stage/stage-command.ts
++++ b/scripts/stage/stage-command.ts
+@@ -30,9 +30,9 @@ export type AlchemyCommand = {
+  */
+ export class StageCommand {
+   /**
+-   * `start-app`'s, a watched run of a tree's stage in `mode`: the repair, then the dev run, which
+-   * deploys and watches. Both plan the stack in `mode`, `APP_MODE`, so the repair plans the shape the run
+-   * deploys; a destroy plans no shape, deleting what the state holds.
++   * `start-app`'s, a watched run of a tree's stage: the repair, then the dev run, which plans the
++   * stack in `mode`, `APP_MODE`, deploys and watches. The repair, as a destroy, runs no stack's
++   * program and so reads no mode: it recreates what the state holds from the props stored there.
+    *
+    * WORKAROUND(alchemy-run/alchemy#2822, alchemy-run/alchemy#4090): the repair recreates what a
+    * floci restart lost, which `dev` does not; it goes at the release that carries both PRs, the
+@@ -44,7 +44,7 @@ export class StageCommand {
+   ): Effect.Effect<ReadonlyArray<AlchemyCommand>> =>
+     ConfigFields.encode(StageStartEnv)({ APP_MODE: mode }).pipe(
+       Effect.map((env) => [
+-        { args: ['drift', '--repair', ...appStack], env, stage },
++        { args: ['drift', '--repair', ...appStack], stage },
+         { args: ['dev', ...appStack], env, stage },
+       ]),
+     )
+diff --git a/scripts/stage/stage-policy.ts b/scripts/stage/stage-policy.ts
+index f22960ce..24db2669 100644
+--- a/scripts/stage/stage-policy.ts
++++ b/scripts/stage/stage-policy.ts
+@@ -1,14 +1,17 @@
+-import { Effect } from 'effect'
++import { Result } from 'effect'
+ 
+ import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
+ 
+ import { StageKindError } from '#scripts/stage/stage.model'
+ 
+-/** The checks a stage passes before a script runs Alchemy on it; each fails or hands it back. */
++/** The checks a stage passes before a script runs Alchemy on it. */
+ export class StagePolicy {
+   /** A command runs a stage of its own `kind` alone: a tree's on floci, or `prod` and `pr-<n>`. */
+-  static readonly ensureKind = Effect.fnUntraced(function* (stage: string, kind: StageKind) {
+-    if (AlchemyStage.buildKind(stage) !== kind) return yield* new StageKindError({ kind, stage })
+-    return stage
+-  })
++  static readonly ensureKind = (
++    stage: string,
++    kind: StageKind,
++  ): Result.Result<void, StageKindError> =>
++    AlchemyStage.buildKind(stage) === kind
++      ? Result.void
++      : Result.fail(new StageKindError({ kind, stage }))
+ }
+diff --git a/scripts/stage/stage.model.ts b/scripts/stage/stage.model.ts
+index bd49b247..91d3689e 100644
+--- a/scripts/stage/stage.model.ts
++++ b/scripts/stage/stage.model.ts
+@@ -3,7 +3,7 @@ import { CliError } from 'effect/cli'
+ 
+ import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
+ 
+-/** What a script hands Alchemy's `drift` and `dev` on a tree's stage: the mode they plan. */
++/** What a script hands Alchemy's `dev` on a tree's stage: the mode it plans the stack in. */
+ export const StageStartEnv = AlchemyStage.schema.mapFields(Struct.pick(['APP_MODE']))
+ 
+ /** What `test-e2e` hands its tests: the stage they deploy the e2e stack to. */
+@@ -18,9 +18,9 @@ export class StageMissingError extends Data.TaggedError('StageMissingError') {
+ /** How to fix a stage of another kind than a command's, by the kind the command takes. */
+ const refusalByKind = {
+   deploy: (stage) =>
+-    `${stage} is a tree's stage, which make app-start and make reset run on floci: make app-deploy takes STAGE=prod or STAGE=pr-<n>.`,
++    `${stage} is a tree's stage, which make app-start, make test-e2e and make reset run on floci: make app-deploy takes STAGE=prod or STAGE=pr-<n>.`,
+   dev: (stage) =>
+-    `${stage} deploys to AWS, which make app-deploy runs: make app-start and make reset take a tree's stage.`,
++    `${stage} deploys to AWS, which make app-deploy runs: make app-start, make test-e2e and make reset take a tree's stage.`,
+ } as const satisfies Record<StageKind, (stage: string) => string>
+ 
+ /** `stage` is of another kind than `kind`, the one the command runs. */
+diff --git a/scripts/stage/stage.service.ts b/scripts/stage/stage.service.ts
+index 7095145b..3dc8b3a9 100644
+--- a/scripts/stage/stage.service.ts
++++ b/scripts/stage/stage.service.ts
+@@ -13,14 +13,12 @@ import { AlchemyStage, type AppMode } from '@app-template/kernel/config'
+ import { ConfigFields } from '@app-template/packages/config'
+ 
+ import { ScriptsAppEnv } from '#scripts/scripts-app-env'
+-import { type ChildExitError, ProgramService } from '#scripts/scripts-program.service'
++import { type ProgramError, ProgramService } from '#scripts/scripts-program.service'
+ import { AlchemyClient } from '#scripts/stage/alchemy.client'
+ import { type AlchemyCommand, StageCommand } from '#scripts/stage/stage-command'
+ import { StagePolicy } from '#scripts/stage/stage-policy'
+ import { StageE2eEnv, type StageKindError, StageMissingError } from '#scripts/stage/stage.model'
+ 
+-type ProgramError = ChildExitError | PlatformError.PlatformError
+-
+ /** What the scripts run on an Alchemy stage, each Alchemy command in turn, stopping at a failed one. */
+ export class StageService extends Context.Service<
+   StageService,
+@@ -51,10 +49,11 @@ export class StageService extends Context.Service<
+      */
+     readonly reset: (stage: string) => Effect.Effect<void, ProgramError | StageKindError>
+     /**
+-     * Repairs the stage's e2e stack, then runs the e2e tests on it, which deploy the stack
+-     * themselves (their `globalSetup`), reading the stage from `STAGE`.
++     * Repairs a tree's stage's e2e stack, then runs the e2e tests on it, which deploy the stack
++     * themselves (their `globalSetup`), reading the stage from `STAGE`; refuses `prod` and
++     * `pr-<n>`.
+      */
+-    readonly testE2e: (stage: string) => Effect.Effect<void, ProgramError>
++    readonly testE2e: (stage: string) => Effect.Effect<void, ProgramError | StageKindError>
+   }
+ >()('@app-template/scripts/stage/StageService', {
+   make: Effect.gen(function* () {
+@@ -87,7 +86,7 @@ export class StageService extends Context.Service<
+       .pipe(Effect.catchReason('PlatformError', 'NotFound', () => Effect.void))
+ 
+     const start = Effect.fn('StageService.start')(function* (stage: string, mode: AppMode) {
+-      yield* StagePolicy.ensureKind(stage, 'dev')
++      yield* Effect.fromResult(StagePolicy.ensureKind(stage, 'dev'))
+       yield* { dev: Effect.void, local: Effect.void, stack: removeAppEnv }[mode]
+       yield* runAll(yield* StageCommand.buildStart(stage, mode))
+     })
+@@ -96,17 +95,18 @@ export class StageService extends Context.Service<
+       stage: string,
+       { yes }: { readonly yes: boolean },
+     ) {
+-      yield* StagePolicy.ensureKind(stage, 'deploy')
++      yield* Effect.fromResult(StagePolicy.ensureKind(stage, 'deploy'))
+       yield* runAll(StageCommand.buildDeploy(stage, { yes }))
+     })
+ 
+     const reset = Effect.fn('StageService.reset')(function* (stage: string) {
+-      yield* StagePolicy.ensureKind(stage, 'dev')
++      yield* Effect.fromResult(StagePolicy.ensureKind(stage, 'dev'))
+       yield* runAll(StageCommand.buildReset(stage))
+       yield* removeAppEnv
+     })
+ 
+     const testE2e = Effect.fn('StageService.testE2e')(function* (stage: string) {
++      yield* Effect.fromResult(StagePolicy.ensureKind(stage, 'dev'))
+       yield* runAll(StageCommand.buildRepairE2e(stage))
+       const env = yield* ConfigFields.encode(StageE2eEnv)({ STAGE: Option.some(stage) })
+       yield* programs.run('bun', ['--bun', 'vitest', 'run', '--project', 'e2e'], { env })
+diff --git a/scripts/stage/test-e2e.command.ts b/scripts/stage/test-e2e.command.ts
+index 9cf7f71c..071b0a8a 100644
+--- a/scripts/stage/test-e2e.command.ts
++++ b/scripts/stage/test-e2e.command.ts
+@@ -11,4 +11,8 @@ export const testE2e = Command.make('test-e2e', { stage }, (flags) =>
+     const name = yield* stages.resolve(flags.stage)
+     yield* stages.testE2e(name)
+   }),
+-).pipe(Command.withDescription("Repair the stage's e2e stack, then run the e2e tests on it"))
++).pipe(
++  Command.withDescription(
++    "Repair a tree's stage's e2e stack, then run the e2e tests on it; prod and pr-<n> refused",
++  ),
++)
+diff --git a/scripts/worktree/create-worktree.command.ts b/scripts/worktree/create-worktree.command.ts
+index f0f90c5b..cf4210b7 100644
+--- a/scripts/worktree/create-worktree.command.ts
++++ b/scripts/worktree/create-worktree.command.ts
+@@ -22,7 +22,7 @@ const keep = Flag.Boolean('keep').pipe(
+ export const createWorktree = Command.make('create-worktree', { app, keep, name }, (flags) =>
+   Effect.gen(function* () {
+     const worktrees = yield* WorktreeService
+-    yield* worktrees.create(flags)
++    yield* worktrees.setUp(flags)
+   }),
+ ).pipe(
+   Command.withDescription(
+diff --git a/scripts/worktree/remove-worktree.command.ts b/scripts/worktree/remove-worktree.command.ts
+index ea6f293a..8bbea496 100644
+--- a/scripts/worktree/remove-worktree.command.ts
++++ b/scripts/worktree/remove-worktree.command.ts
+@@ -1,15 +1,16 @@
+-import { Array as Arr, Console, Effect } from 'effect'
++import { Array as Arr, Console, Effect, Option } from 'effect'
+ import { Command, Flag, Prompt } from 'effect/cli'
+ 
+ import { Confirmation, yes } from '#scripts/scripts-confirm'
++import type { Worktree } from '#scripts/worktree/worktree.model'
+ import { WorktreeService } from '#scripts/worktree/worktree.service'
+ 
+ const pickWorktree = Effect.gen(function* () {
+   const worktrees = yield* WorktreeService
+ 
+-  const paths = yield* worktrees.list()
++  const linked = yield* worktrees.list()
+   return Prompt.Select({
+-    choices: Arr.map(paths, (path) => ({ title: path, value: path })),
++    choices: Arr.map(linked, ({ tree }) => ({ title: tree, value: tree })),
+     message: 'Worktree to remove',
+   })
+ }).pipe(
+@@ -23,20 +24,26 @@ const dir = Flag.String('dir').pipe(
+   Flag.withFallbackPrompt(pickWorktree),
+ )
+ 
++/** What a removal left: the tree's branch, or the commit a tree on none stood at. */
++const describeRemoved = ({ branch, head, tree }: Worktree) =>
++  Option.match(branch, {
++    onNone: () =>
++      `Removed ${tree}, which stood on no branch, at ${head}: git branch <name> ${head} keeps its commits.`,
++    onSome: (name) =>
++      `Removed ${tree}; its branch ${name} stays: git branch -D ${name} deletes it.`,
++  })
++
+ export const removeWorktree = Command.make('remove-worktree', { dir, yes }, (flags) =>
+   Effect.gen(function* () {
+     const worktrees = yield* WorktreeService
+ 
+-    const worktree = yield* worktrees.getRemovable(flags.dir)
+-    yield* Confirmation.ask(
+-      `Remove ${worktree.tree} and destroy its stage, its dev data with it?`,
+-      { confirmed: flags.yes },
+-    )
+-    yield* worktrees.remove(worktree)
++    const { tree } = yield* worktrees.getRemovable(flags.dir)
++    yield* Confirmation.ask(`Remove ${tree} and destroy its stage, its dev data with it?`, {
++      confirmed: flags.yes,
++    })
++    const removed = yield* worktrees.remove(tree)
+ 
+-    yield* Console.log(
+-      `Removed ${worktree.tree}; its branch ${worktree.branch} stays: git branch -D ${worktree.branch} deletes it.`,
+-    )
++    yield* Console.log(describeRemoved(removed))
+   }),
+ ).pipe(
+   Command.withDescription(
+diff --git a/scripts/worktree/worktree-policy.ts b/scripts/worktree/worktree-policy.ts
+index 1197111d..1a78aea7 100644
+--- a/scripts/worktree/worktree-policy.ts
++++ b/scripts/worktree/worktree-policy.ts
+@@ -1,75 +1,68 @@
+-import { Array as Arr, Effect, Option, Schema, String as Str } from 'effect'
++import { Array as Arr, Option, Result, Schema, String as Str } from 'effect'
+ 
+ import { WorktreeState } from '#scripts/worktree/worktree-state'
+ import {
+-  FlociImageMismatchError,
+   StageInvalidError,
+   StageName,
++  type Worktree,
+   WorktreeCurrentError,
+   WorktreeDirtyError,
++  type WorktreeGitDirs,
++  WorktreeLockedError,
+   WorktreeMainError,
+   WorktreeNestedError,
+ } from '#scripts/worktree/worktree.model'
+ 
+-/** The checks a worktree passes before the scripts change it; each fails or hands its value back. */
++/** The checks a worktree passes before the scripts change it. */
+ export class WorktreePolicy {
+   /** A worktree's stage is a name Alchemy's CLI takes. */
+-  static readonly ensureStage = Effect.fnUntraced(function* (stage: string) {
+-    if (!Schema.is(StageName)(stage)) return yield* new StageInvalidError({ stage })
+-    return stage
+-  })
++  static readonly ensureStage = (stage: string): Result.Result<void, StageInvalidError> =>
++    Schema.is(StageName)(stage) ? Result.void : Result.fail(new StageInvalidError({ stage }))
+ 
+-  /**
+-   * `tree` is a linked worktree, by its git dirs `[gitDir, commonDir]`; hands back the common dir,
+-   * whose folder is the main tree. Dirs with no common dir are a defect: no caller settles them.
+-   */
+-  static readonly ensureLinked = Effect.fnUntraced(function* (
++  /** `tree` is a linked worktree, by its git dirs. */
++  static readonly ensureLinked = (
+     tree: string,
+-    dirs: ReadonlyArray<string>,
+-  ) {
+-    const commonDir = Arr.get(dirs, 1)
+-    if (Option.isNone(commonDir)) return yield* Effect.die(`git printed no common dir of ${tree}`)
+-    if (!WorktreeState.isLinked(dirs)) return yield* new WorktreeMainError({ dir: tree })
+-    return commonDir.value
+-  })
++    dirs: WorktreeGitDirs,
++  ): Result.Result<void, WorktreeMainError> =>
++    WorktreeState.isLinked(dirs) ? Result.void : Result.fail(new WorktreeMainError({ dir: tree }))
+ 
+   /** The command runs outside `tree`: `here`, the tree it runs in, is another one. */
+-  static readonly ensureOutside = Effect.fnUntraced(function* (tree: string, here: string) {
+-    if (here === tree) return yield* new WorktreeCurrentError({ dir: tree })
+-  })
+-
+-  /** `tree` holds no other worktree: no path of `worktrees`, git's list, lies under it. */
+-  static readonly ensureHoldsNone = Effect.fnUntraced(function* (
++  static readonly ensureOutside = (
+     tree: string,
+-    worktrees: ReadonlyArray<string>,
+-  ) {
+-    const held = Arr.findFirst(worktrees, (worktree) => Str.startsWith(worktree, `${tree}/`))
+-    if (Option.isSome(held)) {
+-      return yield* new WorktreeNestedError({ dir: tree, worktree: held.value })
+-    }
+-  })
++    here: string,
++  ): Result.Result<void, WorktreeCurrentError> =>
++    here === tree ? Result.fail(new WorktreeCurrentError({ dir: tree })) : Result.void
+ 
+-  /** `tree` holds no uncommitted work: its `git status --porcelain` printed nothing. */
+-  static readonly ensureClean = Effect.fnUntraced(function* (
++  /** A worktree is not locked, as `git worktree remove` keeps one that is. */
++  static readonly ensureUnlocked = ({
++    lock,
++    tree,
++  }: Pick<Worktree, 'lock' | 'tree'>): Result.Result<void, WorktreeLockedError> =>
++    Option.match(lock, {
++      onNone: () => Result.void,
++      onSome: ({ reason }) => Result.fail(new WorktreeLockedError({ dir: tree, reason })),
++    })
++
++  /** `tree` holds no other worktree: none of `worktrees`, git's list, lies under it. */
++  static readonly ensureHoldsNone = (
+     tree: string,
+-    { status }: { readonly status: string },
+-  ) {
+-    if (!Str.isEmpty(status)) return yield* new WorktreeDirtyError({ dir: tree })
+-  })
++    worktrees: ReadonlyArray<Pick<Worktree, 'tree'>>,
++  ): Result.Result<void, WorktreeNestedError> =>
++    Option.match(
++      Arr.findFirst(worktrees, (worktree) => Str.startsWith(worktree.tree, `${tree}/`)),
++      {
++        onNone: () => Result.void,
++        onSome: (held) => Result.fail(new WorktreeNestedError({ dir: tree, worktree: held.tree })),
++      },
++    )
+ 
+   /**
+-   * `tree`'s reset recreates no floci of another image: the `running` one, empty when floci is
+-   * down, is the image `pinned` by the tree's Alchemy.
+-   *
+-   * WORKAROUND(no issue): Alchemy recreates the one floci container, every tree's stages with it,
+-   * when its image differs from the run's; the guard goes when it keeps a running floci.
++   * `tree` holds no uncommitted work: its `git status --porcelain` printed no change and
++   * no untracked file.
+    */
+-  static readonly ensureFlociImage = Effect.fnUntraced(function* (
++  static readonly ensureClean = (
+     tree: string,
+-    { pinned, running }: { readonly pinned: string; readonly running: string },
+-  ) {
+-    if (!Str.isEmpty(running) && running !== pinned) {
+-      return yield* new FlociImageMismatchError({ dir: tree, image: pinned, running })
+-    }
+-  })
++    { status }: { readonly status: string },
++  ): Result.Result<void, WorktreeDirtyError> =>
++    Str.isEmpty(status) ? Result.void : Result.fail(new WorktreeDirtyError({ dir: tree }))
+ }
+diff --git a/scripts/worktree/worktree-state.ts b/scripts/worktree/worktree-state.ts
+index 54de6298..18e0165a 100644
+--- a/scripts/worktree/worktree-state.ts
++++ b/scripts/worktree/worktree-state.ts
+@@ -1,40 +1,57 @@
+-import { Array as Arr, Filter, Option, pipe, String as Str } from 'effect'
++import { Array as Arr, Option, pipe, String as Str } from 'effect'
+ 
+-/** What git and a tree's files say of a worktree. */
+-export class WorktreeState {
+-  static readonly flociImage = /DEFAULT_FLOCI_IMAGE = "([^"]+)"/
++import { Worktree, type WorktreeGitDirs } from '#scripts/worktree/worktree.model'
+ 
+-  /** A linked worktree's git dir differs from the common one, `git rev-parse`'s two lines. */
+-  static readonly isLinked = ([gitDir, commonDir]: ReadonlyArray<string>) => gitDir !== commonDir
++/** What the line `name` of an entry of git's list says, empty where the name stands alone. */
++const findAttribute = (lines: ReadonlyArray<string>, { name }: { readonly name: string }) =>
++  pipe(
++    lines,
++    Arr.findFirst((line) => line === name || Str.startsWith(line, `${name} `)),
++    Option.map((line) => Str.slice(name.length + 1)(line)),
++  )
+ 
+-  /** The paths of `git worktree list --porcelain` but the first, the main tree, which no removal takes. */
+-  static readonly buildLinkedPaths = (printed: string) =>
+-    pipe(
+-      printed,
+-      Str.split('\n'),
+-      Arr.filterMap(
+-        Filter.fromPredicateOption((line: string) =>
+-          pipe(
+-            line,
+-            Str.match(/^worktree (.+)$/),
+-            Option.flatMap((groups) => Arr.get(groups, 1)),
+-          ),
+-        ),
+-      ),
+-      Arr.drop(1),
+-    )
++/** What git says of a worktree. */
++export class WorktreeState {
++  /** The two lines of `git rev-parse --git-dir --git-common-dir`; none where one is missing. */
++  static readonly buildGitDirs = (printed: string): Option.Option<WorktreeGitDirs> => {
++    const lines = Str.split(printed, '\n')
++    return Option.all({ commonDir: Arr.get(lines, 1), gitDir: Arr.get(lines, 0) })
++  }
++
++  /** A linked worktree's git dir differs from the common one. */
++  static readonly isLinked = ({ gitDir, commonDir }: WorktreeGitDirs) => gitDir !== commonDir
+ 
+   /**
+-   * The floci image a tree's installed Alchemy pins, from the source that declares it; no stack
+-   * of ours pins another. None when no pin is found.
+-   *
+-   * WORKAROUND(no issue): read by a regular expression, as Alchemy exports no pin; it goes with
+-   * the guard on floci's image (`WorktreePolicy.ensureFlociImage`).
++   * `git worktree list --porcelain -z` but its first, the main tree, which no removal takes; none
++   * where an entry lacks its path or its commit.
+    */
+-  static readonly buildFlociImage = (source: string) =>
++  static readonly buildLinked = (printed: string): Option.Option<ReadonlyArray<Worktree>> =>
+     pipe(
+-      source,
+-      Str.match(WorktreeState.flociImage),
+-      Option.flatMap((groups) => Arr.get(groups, 1)),
++      printed,
++      Str.split('\0\0'),
++      // The list ends as each of its entries does, so its last piece is empty.
++      Arr.filter((entry) => Str.isNonEmpty(entry)),
++      Arr.drop(1),
++      Arr.map((entry) => {
++        const lines = Str.split(entry, '\0')
++        return Option.map(
++          Option.all({
++            head: findAttribute(lines, { name: 'HEAD' }),
++            tree: findAttribute(lines, { name: 'worktree' }),
++          }),
++          ({ head, tree }) =>
++            new Worktree({
++              branch: Option.map(findAttribute(lines, { name: 'branch' }), (ref) =>
++                Str.replace('refs/heads/', '')(ref),
++              ),
++              head,
++              lock: Option.map(findAttribute(lines, { name: 'locked' }), (reason) => ({
++                reason: Option.liftPredicate(reason, (text) => Str.isNonEmpty(text)),
++              })),
++              tree,
++            }),
++        )
++      }),
++      (worktrees) => Option.all(worktrees),
+     )
+ }
+diff --git a/scripts/worktree/worktree.model.ts b/scripts/worktree/worktree.model.ts
+index da90c6c6..5623807b 100644
+--- a/scripts/worktree/worktree.model.ts
++++ b/scripts/worktree/worktree.model.ts
+@@ -1,4 +1,4 @@
+-import { Data, Schema, Struct } from 'effect'
++import { Data, Option, Schema, Struct } from 'effect'
+ import { CliError } from 'effect/cli'
+ 
+ import { AlchemyStage, AppEnv } from '@app-template/kernel/config'
+@@ -44,6 +44,14 @@ export class WorktreeNameTakenError extends Data.TaggedError('WorktreeNameTakenE
+   }
+ }
+ 
++export class WorktreeNotFoundError extends Data.TaggedError('WorktreeNotFoundError')<{
++  readonly dir: string
++}> {
++  override get [CliError.userMessage]() {
++    return `${this.dir} is no folder git lists as a linked worktree: check git worktree list; git worktree prune drops an entry whose folder is gone, git worktree repair <path> finds one moved by hand.`
++  }
++}
++
+ export class WorktreeMainError extends Data.TaggedError('WorktreeMainError')<{
+   readonly dir: string
+ }> {
+@@ -69,26 +77,37 @@ export class WorktreeNestedError extends Data.TaggedError('WorktreeNestedError')
+   }
+ }
+ 
+-export class WorktreeDirtyError extends Data.TaggedError('WorktreeDirtyError')<{
++export class WorktreeLockedError extends Data.TaggedError('WorktreeLockedError')<{
+   readonly dir: string
++  readonly reason: Option.Option<string>
+ }> {
+   override get [CliError.userMessage]() {
+-    return `${this.dir} has uncommitted work, which git worktree remove keeps: commit or drop it first.`
++    const reason = Option.match(this.reason, { onNone: () => '', onSome: (text) => ` (${text})` })
++    return `${this.dir} is locked${reason}, which git worktree remove keeps: git worktree unlock ${this.dir} first.`
+   }
+ }
+ 
+-export class FlociImageMismatchError extends Data.TaggedError('FlociImageMismatchError')<{
++export class WorktreeDirtyError extends Data.TaggedError('WorktreeDirtyError')<{
+   readonly dir: string
+-  readonly image: string
+-  readonly running: string
+ }> {
+   override get [CliError.userMessage]() {
+-    return `${this.dir} runs floci on ${this.image}, alchemy-floci on ${this.running}: its reset would recreate alchemy-floci and empty every tree's stage.`
++    return `${this.dir} has uncommitted work, which git worktree remove keeps: commit or drop it first.`
+   }
+ }
+ 
+-/** A linked worktree: its folder `tree`, on the branch `branch`. */
++/**
++ * A linked worktree as git lists it: its folder `tree`, at the commit `head`, on its `branch`, none
++ * on a detached HEAD, under its `lock`, whose reason git takes as optional.
++ */
+ export class Worktree extends Schema.Class<Worktree>('Worktree')({
+-  branch: Schema.String,
++  branch: Schema.Option(Schema.String),
++  head: Schema.String,
++  lock: Schema.Option(Schema.Struct({ reason: Schema.Option(Schema.String) })),
+   tree: Schema.String,
+ }) {}
++
++/** A tree's git dir, and the one its repository's trees share. */
++export interface WorktreeGitDirs {
++  readonly gitDir: string
++  readonly commonDir: string
++}
+diff --git a/scripts/worktree/worktree.service.ts b/scripts/worktree/worktree.service.ts
+index c62395e3..e03cc4b7 100644
+--- a/scripts/worktree/worktree.service.ts
++++ b/scripts/worktree/worktree.service.ts
+@@ -8,43 +8,46 @@ import {
+   Layer,
+   Option,
+   Path,
+-  type PlatformError,
+-  String as Str,
+ } from 'effect'
+ 
+ import { AlchemyStage, AppEnv } from '@app-template/kernel/config'
+ import { ConfigFields } from '@app-template/packages/config'
+ import { ConfigWriter } from '@app-template/packages/config/writer'
+ 
+-import { type ChildExitError, ProgramService } from '#scripts/scripts-program.service'
++import { type ProgramError, ProgramService } from '#scripts/scripts-program.service'
+ import { WorktreePolicy } from '#scripts/worktree/worktree-policy'
+ import { WorktreeSetup } from '#scripts/worktree/worktree-setup'
+ import { WorktreeState } from '#scripts/worktree/worktree-state'
+ import {
+-  type FlociImageMismatchError,
+   type StageInvalidError,
+   TreeDotEnv,
+-  Worktree,
++  type Worktree,
+   type WorktreeCurrentError,
+   type WorktreeDirtyError,
+   WorktreeEnvInvalidError,
+   WorktreeEnvMissingError,
++  type WorktreeLockedError,
+   type WorktreeMainError,
+   WorktreeNameTakenError,
+   type WorktreeNestedError,
++  WorktreeNotFoundError,
+ } from '#scripts/worktree/worktree.model'
+ 
+-type ProgramError = ChildExitError | PlatformError.PlatformError
+-
+-/** A new worktree's app, its name and whether it keeps its branch. */
+-export interface WorktreeCreate {
++/** What a worktree is set up by: its app, its name and whether it keeps its branch. */
++export interface SetUpOptions {
+   readonly app: string
+   readonly name: string
+   readonly keep: boolean
+ }
+ 
+-/** The source that pins a tree's floci image, in its installed Alchemy. */
+-const flociImageSource = 'runtime/node_modules/@alchemy.run/aws/src/Local/Floci.ts'
++/** Why a worktree is kept, not removed. */
++type WorktreeKeptError =
++  | WorktreeCurrentError
++  | WorktreeDirtyError
++  | WorktreeLockedError
++  | WorktreeMainError
++  | WorktreeNestedError
++  | WorktreeNotFoundError
+ 
+ const isLink = (info: FileSystem.File.Info) => info.type === 'SymbolicLink'
+ 
+@@ -58,16 +61,17 @@ const parsePortBase = (dotEnv: string, { path }: { readonly path: string }) =>
+ export class WorktreeService extends Context.Service<
+   WorktreeService,
+   {
+-    /** The linked worktrees' paths, git's list without the main tree, which no removal takes. */
+-    readonly list: () => Effect.Effect<ReadonlyArray<string>, ProgramError>
++    /** The linked worktrees, git's list without the main tree, which no removal takes. */
++    readonly list: () => Effect.Effect<ReadonlyArray<Worktree>, ProgramError>
+     /**
+      * Sets up the linked worktree git runs in: its branch renamed `wt/<name>` unless `keep`, a
+      * symlink `<name>` beside it unless its folder has the name, and its `.env`, the main tree's
+      * key, its stage `<app>_<name>` and the first port base past the main tree's whose ports no
+-     * other tree's `.env` base overlaps; every check comes before the first change.
++     * other tree's `.env` base overlaps; every check comes before the first change, the branch's
++     * rename, which git itself may refuse.
+      */
+-    readonly create: (
+-      worktree: WorktreeCreate,
++    readonly setUp: (
++      options: SetUpOptions,
+     ) => Effect.Effect<
+       void,
+       | ProgramError
+@@ -78,22 +82,20 @@ export class WorktreeService extends Context.Service<
+       | WorktreeNameTakenError
+     >
+     /**
+-     * The linked worktree at `dir`, a removal may take: not the tree the command runs in, holding
+-     * no other worktree, clean, and its reset recreating no floci of another image.
++     * The linked worktree at `dir`, a removal may take: in git's list, not the tree the command
++     * runs in, not locked, holding no other worktree, and clean.
+      */
+     readonly getRemovable: (
+       dir: string,
+-    ) => Effect.Effect<
+-      Worktree,
+-      | FlociImageMismatchError
+-      | ProgramError
+-      | WorktreeCurrentError
+-      | WorktreeDirtyError
+-      | WorktreeMainError
+-      | WorktreeNestedError
+-    >
+-    /** Destroys the worktree's stage, removes it and the symlinks naming it; its branch stays. */
+-    readonly remove: (worktree: Worktree) => Effect.Effect<void, ProgramError>
++    ) => Effect.Effect<Worktree, ProgramError | WorktreeKeptError>
++    /**
++     * Destroys the stage named in the `.env` of the worktree at `dir`, on the floci that serves,
++     * which it neither starts nor recreates, removes the worktree and the symlinks naming it, and
++     * hands back what it removed; its branch stays. It checks the worktree as `getRemovable` does
++     * before the stage goes, as it may have changed while a person was asked; a change made during
++     * the reset is met by git alone, the stage gone.
++     */
++    readonly remove: (dir: string) => Effect.Effect<Worktree, ProgramError | WorktreeKeptError>
+   }
+ >()('@app-template/scripts/worktree/WorktreeService', {
+   make: Effect.gen(function* () {
+@@ -106,25 +108,45 @@ export class WorktreeService extends Context.Service<
+ 
+     /** The main tree of the linked worktree `tree`, refusing the main tree itself. */
+     const getMain = Effect.fnUntraced(function* (tree: string) {
+-      const dirs = yield* readGit(
++      const printed = yield* readGit(
+         ['rev-parse', '--path-format=absolute', '--git-dir', '--git-common-dir'],
+         { tree },
+-      ).pipe(Effect.map((printed) => Str.split(printed, '\n')))
+-      const commonDir = yield* WorktreePolicy.ensureLinked(tree, dirs)
+-      return path.dirname(commonDir)
++      )
++      const dirs = yield* Effect.fromOption(
++        WorktreeState.buildGitDirs(printed),
++        () => `git printed no common dir of ${tree}`,
++      ).pipe(Effect.orDie)
++      yield* Effect.fromResult(WorktreePolicy.ensureLinked(tree, dirs))
++      return path.dirname(dirs.commonDir)
+     })
+ 
+     const list = Effect.fn('WorktreeService.list')(
+-      () => programs.read('git', ['worktree', 'list', '--porcelain']),
+-      Effect.map((printed) => WorktreeState.buildLinkedPaths(printed)),
++      () => programs.read('git', ['worktree', 'list', '--porcelain', '-z']),
++      Effect.flatMap((printed) =>
++        Effect.fromOption(
++          WorktreeState.buildLinked(printed),
++          () => 'git listed a worktree without its path or its commit',
++        ).pipe(Effect.orDie),
++      ),
+     )
+ 
+-    const create = Effect.fn('WorktreeService.create')(function* ({
+-      app,
+-      name,
+-      keep,
+-    }: WorktreeCreate) {
+-      const stage = yield* WorktreePolicy.ensureStage(WorktreeSetup.buildStage(app, { name }))
++    /**
++     * Refuses a file or a folder at `link`, the symlink a worktree's name takes; a link already
++     * there is kept, wherever it points.
++     */
++    const ensureNameFree = (link: string) =>
++      fs.lstat(link).pipe(
++        Effect.filterOrFail(
++          (info) => isLink(info),
++          () => new WorktreeNameTakenError({ path: link }),
++        ),
++        Effect.catchReason('PlatformError', 'NotFound', () => Effect.void),
++        Effect.asVoid,
++      )
++
++    const setUp = Effect.fn('WorktreeService.setUp')(function* ({ app, name, keep }: SetUpOptions) {
++      const stage = WorktreeSetup.buildStage(app, { name })
++      yield* Effect.fromResult(WorktreePolicy.ensureStage(stage))
+ 
+       const tree = yield* programs.read('git', ['rev-parse', '--show-toplevel'])
+       const main = yield* getMain(tree)
+@@ -141,15 +163,15 @@ export class WorktreeService extends Context.Service<
+         ),
+       )
+ 
+-      const others = Arr.filter(yield* list(), (other) => other !== tree)
++      const others = Arr.filter(yield* list(), (other) => other.tree !== tree)
+       const otherDotEnvs = yield* Effect.forEach(others, (other) =>
+         fs
+-          .readFileString(path.join(other, '.env'))
++          .readFileString(path.join(other.tree, '.env'))
+           .pipe(Effect.catchReason('PlatformError', 'NotFound', () => Effect.succeed(''))),
+       )
+       const dotEnvs = Arr.zip(others, otherDotEnvs)
+-      const taken = yield* Effect.forEach(dotEnvs, ([dir, dotEnv]) =>
+-        parsePortBase(dotEnv, { path: path.join(dir, '.env') }),
++      const taken = yield* Effect.forEach(dotEnvs, ([other, dotEnv]) =>
++        parsePortBase(dotEnv, { path: path.join(other.tree, '.env') }),
+       )
+       const portBase = WorktreeSetup.buildPortBase(Arr.getSomes(taken), { mainPortBase })
+       const key = yield* Config.option(AppEnv.config.ANTHROPIC_API_KEY)
+@@ -162,22 +184,20 @@ export class WorktreeService extends Context.Service<
+       })
+       yield* ConfigWriter.ensureWritable(entries)
+ 
+-      const here = path.basename(tree)
++      const treeName = path.basename(tree)
+       const link = path.join(path.dirname(tree), name)
+-      if (here !== name)
+-        yield* fs.symlink(here, link).pipe(
+-          Effect.catchReason('PlatformError', 'AlreadyExists', () =>
+-            fs.lstat(link).pipe(
+-              Effect.filterOrFail(
+-                (info) => isLink(info),
+-                () => new WorktreeNameTakenError({ path: link }),
+-              ),
+-            ),
+-          ),
+-        )
++      const isLinkNeeded = treeName !== name
++      if (isLinkNeeded) yield* ensureNameFree(link)
+ 
++      // Git refuses a name another branch has, and a detached HEAD: nothing is written before it.
+       if (!keep) yield* programs.run('git', ['branch', '-m', WorktreeSetup.buildBranch(name)])
+ 
++      if (isLinkNeeded) {
++        yield* fs
++          .symlink(treeName, link)
++          .pipe(Effect.catchReason('PlatformError', 'AlreadyExists', () => ensureNameFree(link)))
++      }
++
+       yield* Effect.gen(function* () {
+         const writer = yield* ConfigWriter
+         yield* writer.write(entries)
+@@ -188,35 +208,47 @@ export class WorktreeService extends Context.Service<
+     })
+ 
+     const getRemovable = Effect.fn('WorktreeService.getRemovable')(function* (dir: string) {
+-      const tree = yield* fs.realPath(dir)
++      const tree = yield* fs
++        .realPath(dir)
++        .pipe(
++          Effect.catchReason('PlatformError', 'NotFound', () =>
++            Effect.fail(new WorktreeNotFoundError({ dir })),
++          ),
++        )
+ 
+       yield* getMain(tree)
+-      const here = yield* programs.read('git', ['rev-parse', '--show-toplevel'])
+-      yield* WorktreePolicy.ensureOutside(tree, here)
+-      yield* WorktreePolicy.ensureHoldsNone(tree, yield* list())
+-      const status = yield* readGit(['status', '--porcelain'], { tree })
+-      yield* WorktreePolicy.ensureClean(tree, { status })
+-
+-      const image = yield* fs.readFileString(path.join(tree, flociImageSource)).pipe(
+-        Effect.map((source) => WorktreeState.buildFlociImage(source)),
+-        Effect.catchReason('PlatformError', 'NotFound', () => Effect.succeedNone),
++      const worktrees = yield* list()
++      const worktree = yield* Effect.fromOption(
++        Arr.findFirst(worktrees, (listed) => listed.tree === tree),
++        () => new WorktreeNotFoundError({ dir: tree }),
+       )
+-      if (Option.isSome(image)) {
+-        const running = yield* programs.readUnchecked('docker', [
+-          'inspect',
+-          '--format',
+-          '{{.Config.Image}}',
+-          'alchemy-floci',
+-        ])
+-        yield* WorktreePolicy.ensureFlociImage(tree, { pinned: image.value, running })
+-      }
+-      const branch = yield* readGit(['branch', '--show-current'], { tree })
++      const here = yield* programs.read('git', ['rev-parse', '--show-toplevel'])
++      yield* Effect.fromResult(WorktreePolicy.ensureOutside(tree, here))
++      yield* Effect.fromResult(WorktreePolicy.ensureUnlocked(worktree))
++      yield* Effect.fromResult(WorktreePolicy.ensureHoldsNone(tree, worktrees))
++      // Said here, as a user's `status.showUntrackedFiles=no` hides the files git would delete.
++      const status = yield* readGit(['status', '--porcelain', '--untracked-files=normal'], { tree })
++      yield* Effect.fromResult(WorktreePolicy.ensureClean(tree, { status }))
+ 
+-      return new Worktree({ branch, tree })
++      return worktree
+     })
+ 
+-    const remove = Effect.fn('WorktreeService.remove')(function* ({ tree }: Worktree) {
+-      yield* programs.run('make', ['-C', tree, 'reset'])
++    const remove = Effect.fn('WorktreeService.remove')(function* (dir: string) {
++      const worktree = yield* getRemovable(dir)
++      const { tree } = worktree
++
++      /*
++       * WORKAROUND(no issue): Alchemy recreates the one floci container, every tree's stage with
++       * it, for another image or `FLOCI_*` setting than the container's; told that floci is not its
++       * own, it uses the one that serves, and fails where none does. The variable goes when Alchemy
++       * keeps a running floci.
++       *
++       * `MAKEFLAGS` hands a nested make the flags and variables of make's command line: a `STAGE`
++       * there would reset that stage in place of the tree's, and `-i` would pass a failed reset.
++       */
++      yield* programs.run('make', ['-C', tree, 'reset'], {
++        env: { ALCHEMY_FLOCI_EXTERNAL: '1', MAKEFLAGS: '' },
++      })
+       yield* programs.run('git', ['worktree', 'remove', tree])
+ 
+       const folder = path.dirname(tree)
+@@ -231,9 +263,11 @@ export class WorktreeService extends Context.Service<
+         }),
+       )
+       yield* Effect.forEach(links, (link) => fs.remove(link), { discard: true })
++
++      return worktree
+     })
+ 
+-    return { create, getRemovable, list, remove }
++    return { getRemovable, list, remove, setUp }
+   }),
+ }) {
+   static readonly layerNoDeps = Layer.effect(this, this.make)

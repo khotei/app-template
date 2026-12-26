@@ -1,0 +1,29 @@
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index f8433532..3bc564d8 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -1178,9 +1178,8 @@ The lab's folder is `docs/tickets/2026-12-19-1057_bun-lint/`.
+   for its side effect and named only in a type would lose it. Claimed, not run; the tree has 0
+   findings — `bunfig.toml`.
+ - Effect diagnostics left off, with their findings in the tree at the lab's L6 (`@effect/tsgo`
+-  0.77.1): `missingConcurrencyOption` 46 (19 outside tests), `unnecessaryEffectGen` 6 (all in
+-  tests), `lazyEffect` 6 (all outside tests). Each is a choice of form to make before it is
+-  turned on — `tsconfig.base.json`.
++  0.77.1): `unnecessaryEffectGen` 6 (all in tests), `lazyEffect` 6 (all outside tests). Each is
++  a choice of form to make before it is turned on — `tsconfig.base.json`.
+ - `// @effect-diagnostics-next-line <name>:off` silences an Effect diagnostic for one line
+   (probes on `strictBooleanExpressions`, the lab's L6.9), and no gate or rule holds such a
+   comment; the tree has none (`git grep effect-diagnostics`) — `tsconfig.base.json`.
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index 538c9b22..d149f0c9 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -614,6 +614,8 @@ version.
+   `s ? 1 : 0` over a string fails (TS377029) and is written as a comparison, as the tree writes
+   `root === null` and `modules.length > 0`; `s || 'x'` as a value passes. An `overrides` entry
+   adds to the base map for its files; it does not replace it.
++- **`missingConcurrencyOption` stays `off`, its default:** it would refuse each `Effect.forEach` and
++  `Effect.all` that states no `concurrency`, which Effect then runs in turn.
+ - **`exactOptionalPropertyTypes` is on,** as in Effect's own repository
+   (`repos/effect/tsconfig.base.json`): `key?: T` means the key is absent, so an `undefined` handed
+   to it fails `make typecheck` (TS2375, TS2379). A library's option that takes none is fixed at

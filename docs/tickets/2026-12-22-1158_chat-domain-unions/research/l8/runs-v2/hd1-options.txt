@@ -1,0 +1,42 @@
+# one batch of bad, p1, p2; bad reported failed, unless said
+
+## today, 1356ea0752
+nothing | asked: hide [bad], delete [p1,p2] | logged: nothing
+the hide fails | asked: hide [bad] | logged: Warn The queue delivers the batch again (hide)
+the delete fails | asked: hide [bad], delete [p1,p2] | logged: Warn The queue delivers the batch again (delete)
+both fail | asked: hide [bad] | logged: Warn The queue delivers the batch again (hide)
+the hide never answers, then a stop | asked: hide [bad] | logged: nothing
+all three reported failed, the hide fails | asked: hide [bad,p1,p2] | logged: Warn The queue delivers the batch again (hide)
+
+## (a) the pick
+nothing | asked: hide [bad], delete [p1,p2] | logged: nothing
+the hide fails | asked: hide [bad], delete [p1,p2] | logged: Warn messages not hidden (hide)
+the delete fails | asked: hide [bad], delete [p1,p2] | logged: Warn The queue delivers the batch again (delete)
+both fail | asked: hide [bad], delete [p1,p2] | logged: Warn messages not hidden (hide); Warn The queue delivers the batch again (delete)
+the hide never answers, then a stop | asked: hide [bad] | logged: nothing
+all three reported failed, the hide fails | asked: hide [bad,p1,p2] | logged: Warn messages not hidden (hide)
+queue-poll.test.ts over it:
+      Tests  13 passed (13)
+
+## (b) the delete first, then the hide
+nothing | asked: delete [p1,p2], hide [bad] | logged: nothing
+the hide fails | asked: delete [p1,p2], hide [bad] | logged: Warn The queue delivers the batch again (hide)
+the delete fails | asked: delete [p1,p2] | logged: Warn The queue delivers the batch again (delete)
+both fail | asked: delete [p1,p2] | logged: Warn The queue delivers the batch again (delete)
+the hide never answers, then a stop | asked: delete [p1,p2], hide [bad] | logged: nothing
+all three reported failed, the hide fails | asked: hide [bad,p1,p2] | logged: Warn The queue delivers the batch again (hide)
+queue-poll.test.ts over it:
+     × deletes the acknowledged messages when the hide of the failed ones fails 13ms
+     × names a batch call's entries by their messages' indexes in the call 13ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  2 failed | 11 passed (13)
+
+## (d) both at once, each settling its own failure
+nothing | asked: hide [bad], delete [p1,p2] | logged: nothing
+the hide fails | asked: hide [bad], delete [p1,p2] | logged: Warn messages not hidden (hide)
+the delete fails | asked: hide [bad], delete [p1,p2] | logged: Warn The queue delivers the batch again (delete)
+both fail | asked: hide [bad], delete [p1,p2] | logged: Warn messages not hidden (hide); Warn The queue delivers the batch again (delete)
+the hide never answers, then a stop | asked: hide [bad], delete [p1,p2] | logged: nothing
+all three reported failed, the hide fails | asked: hide [bad,p1,p2] | logged: Warn messages not hidden (hide)
+queue-poll.test.ts over it:
+      Tests  13 passed (13)

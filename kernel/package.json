@@ -5,7 +5,8 @@
   "sideEffects": false,
   "imports": {
     "#kernel/*": "./*.ts",
-    "#testing/data/e2e/*": "./data/__tests__/testing/e2e/*.ts"
+    "#testing/data/e2e/*": "./data/__tests__/testing/e2e/*.ts",
+    "#testing/llm/*": "./llm/__tests__/testing/*.ts"
   },
   "exports": {
     "./config": "./config/index.ts",
@@ -13,21 +14,20 @@
     "./data/migrations": "./data/data-migrations.ts",
     "./data/testing/e2e": "./data/__tests__/testing/e2e/index.ts",
     "./llm": "./llm/index.ts",
-    "./llm/model": "./llm/llm.model.ts"
+    "./llm/model": "./llm/llm.model.ts",
+    "./llm/testing": "./llm/__tests__/testing/index.ts"
   },
   "dependencies": {
     "@alchemy.run/aws": "catalog:alchemy",
     "@alchemy.run/sql": "catalog:alchemy",
     "@app-template/packages": "workspace:*",
-    "@effect-aws/client-s3": "catalog:effect-aws",
-    "@effect-aws/client-sqs": "catalog:effect-aws",
     "@effect/ai-anthropic": "catalog:effect",
-    "@effect/platform-bun": "catalog:effect",
     "@effect/sql-pg": "catalog:effect",
     "drizzle-orm": "catalog:drizzle",
     "effect": "catalog:effect"
   },
   "devDependencies": {
+    "@effect-aws/client-s3": "catalog:effect-aws",
     "@effect/vitest": "catalog:effect",
     "vitest": "catalog:tools"
   }

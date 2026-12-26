@@ -1,0 +1,35 @@
+diff --git a/runtime/__tests__/testing/e2e/e2e.test-setup.ts b/runtime/__tests__/testing/e2e/e2e.test-setup.ts
+index 86f809ac..7ac2c6f3 100644
+--- a/runtime/__tests__/testing/e2e/e2e.test-setup.ts
++++ b/runtime/__tests__/testing/e2e/e2e.test-setup.ts
+@@ -4,7 +4,7 @@ import { PgClient } from '@effect/sql-pg'
+ import { Effect, Option, Redacted } from 'effect'
+ 
+ import * as AWS from '@alchemy.run/aws'
+-import { DEFAULT_FLOCI_PORT } from '@alchemy.run/aws/Local/Floci'
++import { DEFAULT_LOCAL_ENDPOINT } from '@alchemy.run/aws/AuthProvider'
+ import * as Core from '@alchemy.run/test/Core'
+ 
+ import { AlchemyStage } from '@app-template/kernel/config'
+@@ -62,13 +62,10 @@ const rebuildTemplate = Effect.fnUntraced(
+   (effect, clusterUrl) => Effect.provide(effect, onDatabase(clusterUrl, Database.databaseName)),
+ )
+ 
+-/** The gateway of the floci the deploy starts, where each test makes its own queues and bucket. */
+-const awsEndpoint = `http://localhost:${DEFAULT_FLOCI_PORT}`
+-
+ /**
+  * The e2e run's database and AWS: deploys the e2e stack's cluster to the tree's stage in floci,
+  * where it stays up between runs, rebuilds the template on it and hands each test file the master
+- * user's URL and floci's endpoint.
++ * user's URL and floci's endpoint, where a test makes its own queues and bucket.
+  */
+ export default async function setup(project: TestProject) {
+   const databaseUrl = await Effect.gen(function* () {
+@@ -86,5 +83,5 @@ export default async function setup(project: TestProject) {
+     return buildDatabaseUrl(outputs.url, Database.databaseName)
+   }).pipe(Effect.runPromise)
+   project.provide('databaseUrl', databaseUrl)
+-  project.provide('awsEndpoint', awsEndpoint)
++  project.provide('awsEndpoint', DEFAULT_LOCAL_ENDPOINT)
+ }

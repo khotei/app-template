@@ -1,0 +1,26 @@
+diff --git a/.claude/rules/data/repositories.md b/.claude/rules/data/repositories.md
+index a0b6aef970..0a4aa2ec18 100644
+--- a/.claude/rules/data/repositories.md
++++ b/.claude/rules/data/repositories.md
+@@ -20,7 +20,7 @@ paths:
+ - **Requirement:** each method takes its question as a where and answers in the model's one shape,
+   decoded:
+   - one method per kind of statement: select one, select many, insert, update, delete, count,
+-    totals (sums over the rows the where selects);
++    totals (sums over the rows the where selects), group (the rows each value of one field takes);
+   - a read or a write takes a where typed from the model, one of its record keys required as a
+     value or a list of values, or, for a read over every user's records, the bound that narrows it
+     (a lower time), so no where matches every row; reads by either of several record keys take one
+diff --git a/.claude/rules/principles/names.md b/.claude/rules/principles/names.md
+index 1b3b7840dd..5a593b73b3 100644
+--- a/.claude/rules/principles/names.md
++++ b/.claude/rules/principles/names.md
+@@ -55,7 +55,7 @@ paths:
+   | Role | Picked when (first yes) | Verbs |
+   |---|---|---|
+   | `Controller` | it serves one actor's reads and plain acts on an aggregate, for a handler | `get<Model>`, `list<Model>s`, a plain act's verb with its model (`rename<Model>`), the command it forwards (`cancelOrder`) |
+-  | `Repository` | it reads and writes one kind of record, of one table or one object store | a kind of statement's verb (`selectOne`, `selectMany`, `insert`, `update`, `delete`, `count`, `sum`); `getOne` for a read of one record whose absence fails; `download` for the bytes an object store holds; the verb with the child's noun for a statement over a child table its parent's storage holds (`insertLine`) |
++  | `Repository` | it reads and writes one kind of record, of one table or one object store | a kind of statement's verb (`selectOne`, `selectMany`, `insert`, `update`, `delete`, `count`, `sum`, `group` for the rows each value of one field takes); `getOne` for a read of one record whose absence fails; `download` for the bytes an object store holds; the verb with the child's noun for a statement over a child table its parent's storage holds (`insertLine`) |
+ - **Purpose:** the name says what kind of unit a caller holds, what it may do and what a file may
+   import, and a method outside its role's verbs shows a unit doing another role's work (one
+   responsibility per role, one reason to change).

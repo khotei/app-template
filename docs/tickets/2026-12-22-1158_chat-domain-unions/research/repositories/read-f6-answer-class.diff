@@ -1,0 +1,238 @@
+diff --git a/application/supporting/usage/__e2e__/infra/data/llm-usage.repository.e2e.ts b/application/supporting/usage/__e2e__/infra/data/llm-usage.repository.e2e.ts
+index 17f1ff65..0f253de8 100644
+--- a/application/supporting/usage/__e2e__/infra/data/llm-usage.repository.e2e.ts
++++ b/application/supporting/usage/__e2e__/infra/data/llm-usage.repository.e2e.ts
+@@ -1,5 +1,5 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Array as Arr, DateTime, Effect, Layer, Option, Schema } from 'effect'
++import { Array as Arr, DateTime, Effect, Layer, Option, Order, Schema } from 'effect'
+ import { TestClock } from 'effect/testing'
+ 
+ import { UserId } from '@app-template/application/user/domain'
+@@ -7,7 +7,10 @@ import { DatabaseClient, EntityOrder, users } from '@app-template/kernel/data'
+ import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
+ import { assertSchemaEquals, isUuidV7 } from '@app-template/packages/testing'
+ 
+-import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
++import {
++  LlmUsageModelTotals,
++  LlmUsageTotals,
++} from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
+ import type { LlmUsageFields } from '#usage/domain/llm-usage/llm-usage-pricing'
+ import { LlmUsage, LlmUsagePurpose } from '#usage/domain/llm-usage/llm-usage.model'
+ import { LlmUsageRepository } from '#usage/infra/data/llm-usage.repository'
+@@ -22,6 +25,12 @@ const at = (iso: string) => DateTime.makeUnsafe(iso)
+ const firstPeriod = at('2026-12-15T10:00:00.000Z')
+ const nextPeriod = at('2026-12-16T11:00:00.000Z')
+ 
++/** A user's spend, a grouping of two fields. */
++class UserCost extends Schema.Class<UserCost>('UserCost')({
++  costNanousd: Schema.Natural,
++  userId: UserId,
++}) {}
++
+ /** A small answered usage of Ada's first period. */
+ const answered: LlmUsageFields = {
+   cacheReadTokens: 3,
+@@ -156,6 +165,77 @@ describe('LlmUsageRepository', () => {
+     )
+   })
+ 
++  describe('sumBy', () => {
++    it.effect("totals each model of the user's usages in the range, past another period's", () =>
++      Effect.gen(function* () {
++        const usages = yield* LlmUsageRepository
++        yield* seedUsages
++        yield* insertAt(firstPeriod, { ...answered, costNanousd: 7, model: 'claude-opus-4-1' })
++
++        const totals = yield* usages.sumBy(
++          { createdAt: { from: firstPeriod, to: at('2026-12-16T10:00:00.000Z') }, userId: ada },
++          LlmUsageModelTotals,
++        )
++
++        const haiku = new LlmUsageModelTotals({
++          cacheReadTokens: 6,
++          cacheWriteTokens: 8,
++          calls: 2,
++          costNanousd: 3_000,
++          inputTokens: 2,
++          model: 'claude-haiku-5-5',
++          outputTokens: 4,
++        })
++        const opus = new LlmUsageModelTotals({
++          cacheReadTokens: 3,
++          cacheWriteTokens: 4,
++          calls: 1,
++          costNanousd: 7,
++          inputTokens: 1,
++          model: 'claude-opus-4-1',
++          outputTokens: 2,
++        })
++        assertSchemaEquals(
++          Schema.Array(LlmUsageModelTotals),
++          Arr.sortWith(totals, ({ model }) => model, Order.String),
++          [haiku, opus],
++        )
++      }).pipe(Effect.provide(RepositoryTest)),
++    )
++
++    it.effect('totals what the class names alone, by each field it names', () =>
++      Effect.gen(function* () {
++        const usages = yield* LlmUsageRepository
++        yield* seedUsages
++
++        const costs = yield* usages.sumBy({ createdAt: { from: firstPeriod } }, UserCost)
++
++        assertSchemaEquals(
++          Schema.Array(UserCost),
++          Arr.sortWith(costs, ({ userId }) => userId, Order.String),
++          [
++            new UserCost({ costNanousd: 7_000, userId: ada }),
++            new UserCost({ costNanousd: 1_000, userId: bob }),
++          ],
++        )
++      }).pipe(Effect.provide(RepositoryTest)),
++    )
++
++    it.effect('is empty where it selects no usage', () =>
++      Effect.gen(function* () {
++        const usages = yield* LlmUsageRepository
++        yield* seedUsages
++
++        const totals = yield* usages.sumBy(
++          { createdAt: { from: at('2026-12-17T00:00:00.000Z') } },
++          LlmUsageModelTotals,
++        )
++
++        assert.deepStrictEqual(totals, [])
++      }).pipe(Effect.provide(RepositoryTest)),
++    )
++  })
++
+   describe('selectOne', () => {
+     it.effect('in creation order returns the earliest usage of the periods from a time', () =>
+       Effect.gen(function* () {
+diff --git a/application/supporting/usage/domain/llm-usage-totals/llm-usage-totals.model.ts b/application/supporting/usage/domain/llm-usage-totals/llm-usage-totals.model.ts
+index 089d2496..48155b07 100644
+--- a/application/supporting/usage/domain/llm-usage-totals/llm-usage-totals.model.ts
++++ b/application/supporting/usage/domain/llm-usage-totals/llm-usage-totals.model.ts
+@@ -1,5 +1,6 @@
+ import { Schema } from 'effect'
+ 
++import { LlmUsage } from '#usage/domain/llm-usage/llm-usage.model'
+ import { Nanousd } from '#usage/domain/llm-usage/llm-usage.util'
+ 
+ /** The totals of the usages a read selects, zero of each where it selects none. */
+@@ -13,3 +14,9 @@ export class LlmUsageTotals extends Schema.Class<LlmUsageTotals>('LlmUsageTotals
+ }) {}
+ 
+ export type LlmUsageTotalsFields = Schema.Struct.Type<typeof LlmUsageTotals.fields>
++
++/** The totals of the usages of one language model, of those a read selects. */
++export class LlmUsageModelTotals extends Schema.Class<LlmUsageModelTotals>('LlmUsageModelTotals')({
++  ...LlmUsageTotals.fields,
++  model: LlmUsage.fields.model,
++}) {}
+diff --git a/application/supporting/usage/infra/data/llm-usage.repository.ts b/application/supporting/usage/infra/data/llm-usage.repository.ts
+index 59cf39ad..a9fc2e40 100644
+--- a/application/supporting/usage/infra/data/llm-usage.repository.ts
++++ b/application/supporting/usage/infra/data/llm-usage.repository.ts
+@@ -1,10 +1,21 @@
+ import { type Column, count, type SQL, sql, sum } from 'drizzle-orm'
+ import type { SetRequired } from 'type-fest'
+ 
+-import { Array as Arr, Context, Effect, Layer, Option, type Types } from 'effect'
++import {
++  Array as Arr,
++  Context,
++  Effect,
++  Layer,
++  Option,
++  Predicate,
++  type Schema,
++  Struct,
++  type Types,
++} from 'effect'
+ 
+ import {
+   DatabaseClient,
++  type LlmUsageColumns,
+   llmUsages,
+   type SelectOptionsOf,
+   Where,
+@@ -36,7 +47,7 @@ export type LlmUsagesWhere =
+ /** A column's sum over the rows, zero where there are none, as a number. */
+ const sumOrZero = (column: Column): SQL<number> => sql`coalesce(${sum(column)}, 0)`.mapWith(Number)
+ 
+-/** The totals `sum` reads, one row whatever it selects. */
++/** The totals `sum` and `sumBy` read, one row whatever they select or one a group. */
+ const totals = {
+   cacheReadTokens: sumOrZero(llmUsages.cacheReadTokens),
+   cacheWriteTokens: sumOrZero(llmUsages.cacheWriteTokens),
+@@ -46,6 +57,34 @@ const totals = {
+   outputTokens: sumOrZero(llmUsages.outputTokens),
+ }
+ 
++/** The fields `sumBy` may split its totals by. */
++const groups = {
++  model: llmUsages.model,
++  outcome: llmUsages.outcome,
++  purpose: llmUsages.purpose,
++  userId: llmUsages.userId,
++}
++
++type LlmUsageSums = { readonly [Total in keyof typeof totals]: number }
++
++/** A class `sumBy` answers in, `Fields` its own: totals by their names here, and groups. */
++export type LlmUsageTotalsModel<Fields> = Schema.Top & {
++  readonly DecodingServices: never
++  readonly Encoded: Partial<LlmUsageSums & Pick<LlmUsageColumns, keyof typeof groups>>
++  readonly fields: {
++    readonly [Field in keyof Fields]: Field extends keyof typeof groups | keyof typeof totals
++      ? Schema.Top
++      : never
++  }
++}
++
++/** Of `columns`, those `fields` names. */
++const pickNamed = <Columns extends object>(columns: Columns, fields: object) =>
++  Struct.pick(
++    columns,
++    Arr.filter(Struct.keys(columns), (name) => Predicate.hasProperty(fields, name)),
++  )
++
+ export class LlmUsageRepository extends Context.Service<
+   LlmUsageRepository,
+   {
+@@ -56,6 +95,14 @@ export class LlmUsageRepository extends Context.Service<
+     readonly insert: (fields: LlmUsageFields) => Effect.Effect<LlmUsage>
+     /** The totals of the usages `where` selects, zero of each where it selects none. */
+     readonly sum: (where: LlmUsagesWhere) => Effect.Effect<LlmUsageTotals>
++    /**
++     * The totals of the usages `where` selects, one `model` for each value of its fields that are
++     * no totals, in no stated order; none where it selects none.
++     */
++    readonly sumBy: <Model extends LlmUsageTotalsModel<Model['fields']>>(
++      where: LlmUsagesWhere,
++      model: Model,
++    ) => Effect.Effect<ReadonlyArray<Model['Type']>>
+     /** The first usage `where` selects, in the order `options` names. */
+     readonly selectOne: (
+       where: LlmUsageWhere,
+@@ -88,6 +135,16 @@ export class LlmUsageRepository extends Context.Service<
+         Effect.map((rows) => new LlmUsageTotals(Arr.getUnsafe(rows, 0))),
+         DbQuery.orDie,
+       ),
++      sumBy: Effect.fn('LlmUsageRepository.sumBy')(function* (where, model) {
++        const by = pickNamed(groups, model.fields)
++        const rows = yield* db
++          .select({ ...by, ...pickNamed(totals, model.fields) })
++          .from(llmUsages)
++          .where(DbFilter.encode(llmUsages, Where.encode(where)))
++          .groupBy(...Arr.map(Struct.keys(by), (name) => by[name]))
++          .pipe(DbQuery.orDie)
++        return yield* SchemaRowCodec.decodeUnknownMany(model)(rows)
++      }),
+     }
+   }),
+ }) {

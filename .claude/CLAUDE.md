@@ -11,8 +11,8 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
 - Alchemy is imported only in `runtime/`, and in `kernel/` and `packages/` by a file's subpath
   (`@alchemy.run/<pkg>/<Service>/<File>`) inside a static of a client's or a queue list's class, a
   resource and the type that describes it being that static's argument.
-- From outside, a part is reached as `@app-template/<workspace>/<part>` and its `/domain`,
-  `/queues`, `/writer`, `/testing`, `/testing/e2e` entries; from inside, by `#<part>/…`
+- From outside, a part is reached as `@app-template/<workspace>/<part>` and its `/config`,
+  `/domain`, `/queues`, `/writer`, `/testing`, `/testing/e2e` entries; from inside, by `#<part>/…`
   (`#kernel/<part>/…` in the kernel), its test support by `#testing/<part>/…`.
 - `repos/` holds the vendored libraries' sources, read-only; every other tracked folder is the
   project's own. A worktree is a copy under `.claude/worktrees/<name>/`.
@@ -46,8 +46,8 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
 - The checks that refuse code: `package.json` `exports`, Bun's isolated linker, `tsc -b` references,
   `bun lint` by the `[lint]` of `bunfig.toml`, the Effect language service's `diagnosticSeverity` in
   `tsconfig.base.json`, and `make check`'s `migration-check` and `api-client-check`. A constraint
-  beyond them is a rule held by review; the zone of `import/no-restricted-paths` holds only the
-  folders its paths name, so a moved folder leaves it unseen.
+  beyond them is a rule held by review; the zones of `import/no-restricted-paths` hold only the
+  folders their paths name: a moved folder, or a file behind a same-type module's entry, may pass.
 - `make review-rules PATHS=<files>` lists the rules that load on those files, which need not exist
   yet; `BASE=<ref>` lists those that bind the diff from it. `git ls-files ':(glob)<pattern>'`,
   a leading `/` dropped, lists the files a `paths:` pattern with a slash matches, as the loader
@@ -55,14 +55,14 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
 
 ## Code
 
-- File suffixes, a closed list: `.model` `.util` `.port` `.service` `.use-case` `.events`
-  `.queues` `.llm` `.table` `.entity` `.repository` `.client` `.http` `.middleware` `.mapper`
-  `.handler` `.stack` `.template` `.app` `.resource` `.layer` `.command` `.test` `.e2e`
-  `.test-fixture` `.test-util` `.test-fake` `.test-layer` `.test-setup`; entries keep `index.ts`,
-  `main.ts`, `<app>.layer.ts`, `<app>.main.ts`.
+- File suffixes, a closed list: `.model` `.util` `.service` `.use-case` `.events` `.queues` `.llm`
+  `.table` `.entity` `.repository` `.client` `.http` `.middleware` `.handler` `.stack` `.template`
+  `.app` `.resource` `.layer` `.command` `.test` `.e2e` `.test-fixture` `.test-util` `.test-fake`
+  `.test-layer` `.test-setup`; entries keep `index.ts`, `main.ts`, `<app>.layer.ts`,
+  `<app>.main.ts`.
 - A Run is the work of answering one user message (`runs`), never a job or task; Effect's `run*`
-  and `DbTransaction`'s `run` never take a Run as object. Its status is `queued` or `generating`
-  (active, one per chat), `done` or `failed`; a chat's state is derived, never stored.
+  and `DbTransaction`'s `run` never take a Run as object. Its status is `queued` or `started`
+  (active, one per chat), `completed` or `failed`; a chat's state is derived, never stored.
 - A message is what the user or the assistant says in a chat; a queue message, a provider's
   message and an error's `message` keep their qualifier. The user asks, the assistant replies
   (never a response); a failed Run is retried by a new Run, a repeated call is `Effect.retry`.
@@ -70,7 +70,7 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
   an anonymous browser recognised by its user secret, never an account or a session. A usage is
   one billed request; a usage recorder is no test recorder; a model is a domain model, the
   language model is `LanguageModel` or `llm…`.
-- A service's or a context reference's key has the package scope `@app-template`.
+- A service or reference key has scope `@app-template`; a literal constant is camelCase (`maxAge`).
 - A workaround's marker is `WORKAROUND(<owner>/<repo>#<number>):`, several references
   comma-separated, or `WORKAROUND(no issue):`; `git grep -n "WORKAROUND("` lists them all.
 - After Effect's `Types`, the utility-type library is `type-fest`.
@@ -78,29 +78,29 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
   one included with its cost stated, then Bun's API, then a `node:` module or another package. The
   data layer is the exception: Drizzle over `@effect/sql-pg`, which Effect SQL replaces only after
   the two are built side by side and compared.
-- Domain-driven design is written in Effect's forms: a service is a `Context.Service` with its
-  `Layer`, an error a tagged error, a model a `Schema` class or a `Model.Class`.
+- Domain-driven design is written in Effect's forms: a module's service is a `Context.Service`
+  with its `Layer`, an error a tagged error, a model a `Schema` class, a `Model.Class` or a union.
 - Every resource the app uses is declared in the Alchemy stack of `runtime/` and created by it, for
   a tree's stage, the e2e run and a deploy; a step by hand, or provisioning glue beside the stack,
   is a deviation its design names with its cost.
-- Unit tests sit in a part's `__tests__/` mirroring its source, e2e in `__e2e__/` (a module's at
-  `__e2e__/data/`), flows through the api in `apps/e2e`; shared test support in the part's
-  `__tests__/testing/`, e2e support in its `__tests__/testing/e2e/`. Vitest runs a file's cases
-  concurrently, and `describe(name, { concurrent: false }, …)` runs a suite's cases in turn.
-- A test file's parts, in order: imports, constants, fixture variants, doubles, a `<flow>`
-  function per operation of the unit under test, then `describe('<Unit>')` with a
-  `describe('<method>')` each; a static group's test is `describe('<Group>.<fn>')`.
+- Test levels: unit, a part's `__tests__/`; integration, its `__e2e__/`, each mirroring its source;
+  system, `apps/e2e`, through the api. `e2e` names a run over the backend; no end-to-end level yet.
+  Support sits in the part's `__tests__/testing/`, a backend's in its `e2e/`. Vitest runs a file's
+  cases at once, and `describe(name, { concurrent: false }, …)` runs a suite's in turn.
+- A test file's parts, in order: imports, constants, fixture variants, doubles, any function that
+  builds or runs the unit over them, then `describe('<Unit>')` with a `describe('<method>')` each;
+  a static group's test is `describe('<Group>.<fn>')`.
 
 ## Instructions and work
 
-- A `CLAUDE.md` holds at most 120 lines and a rule file 120, checked by `make doc-lint`.
+- A `CLAUDE.md` holds at most 120 lines and a rule file 120, checked by `make docs`.
 - The share of the loaded lines a cut for the load alone must remove: a fifth.
 - The open work is the `Later` list: a lab's in its `lab.md`, else the roadmap's in
   `docs/knowledge/roadmap.md`.
 - **A change of substance runs through the lab, `.claude/skills/lab/SKILL.md`: micro on a branch
   alone, macro with a `lab.md` in `docs/tickets/`.** The owner starts it with `/lab`; asked for
-  such a change without it, read that file and follow it as if `/lab <request>` had been typed.
-  A typo, a version bump, a doc fix and a task in an agent's brief are no change of substance.
+  such a change without it, the session follows that file, read again after a compaction, as if
+  `/lab <request>` had been typed. Exempt: a typo, version bump, doc fix, task in an agent's brief.
 - **`main` is the trunk and changes only by a merged PR** of one branch `<type>/<slug>` cut from
   it, every commit made on that branch or on one merged into it by a PR. `chore/monorepo-setup`
   is a kept branch, outside every cleanup.

@@ -1,0 +1,131 @@
+"""Edits docs/knowledge in the copy given for one commit; each old text must stand exactly `n` times."""
+import pathlib, re, sys
+root = pathlib.Path(sys.argv[1]) / 'docs/knowledge'
+def edit(name, pairs):
+    p = root / name; t = p.read_text()
+    for old, new, *n in pairs:
+        n = n[0] if n else 1
+        assert t.count(old) == n, (name, t.count(old), old)
+        t = t.replace(old, new)
+    p.write_text(t)
+which = sys.argv[2]
+if which == 'identity':
+    edit('architecture.md', [
+        ('''`user`, `usage` and
+  `identity` keep an older cut: `services/`, in `user` and `usage` also `data/`, in `user`
+  `use-cases/` and in `usage` `adapters/`
+''', '''`user` and
+  `usage` keep an older cut: `services/facade/` and `data/`, in `user` `use-cases/` and in `usage`
+  `adapters/`
+'''),
+        ('of its module only a file of `services/facade/`, in `user` its use cases too, or in chat\'s layout its use cases, controllers, settings and its assistant',
+         'of its module only its services, use cases, controllers, settings and its assistant'),
+    ])
+if which == 'usage':
+    edit('architecture.md', [
+        ('''`user` and
+  `usage` keep an older cut: `services/facade/` and `data/`, in `user` `use-cases/` and in `usage`
+  `adapters/`
+''', '''`user`
+  keeps an older cut: `services/facade/`, `data/` and `use-cases/`
+'''),
+        ("and chat's `infra/settings/` |", 'and its `infra/settings/` |'),
+        ("a module's `queues/` and `adapters/`, under `infra/` in chat's layout |", "a module's `infra/queues/` and `infra/adapters/` |"),
+        ('`infra/data/`, in `user` and `usage` `data/` |', '`infra/data/`, in `user` `data/` |'),
+        ('`infra/settings/`; in `usage` beside the unit that reads it |', '`infra/settings/` |'),
+        ('`application/supporting/usage/adapters/', '`application/supporting/usage/infra/adapters/'),
+        ('`application/supporting/usage/data/', '`application/supporting/usage/infra/data/'),
+        ('`application/supporting/usage/services/facade/user-llm-usage-meter.service.ts`', '`application/supporting/usage/services/user-llm-usage-meter.ts`'),
+    ])
+    edit('tooling.md', [
+        ("`application/<type>/<module>/__e2e__/services/`, `__e2e__/use-cases/` | Postgres (`DatabaseClientTest`): a race or a rollback of a service's writes together that no request of the api reaches, or of a use case's, its repositories real",
+         "`application/<type>/<module>/__e2e__/use-cases/` | Postgres (`DatabaseClientTest`): a race or a rollback of a use case's writes together that no request of the api reaches, its repositories real"),
+        ('`application/<type>/<module>/__tests__/adapters/`', '`application/<type>/<module>/__tests__/infra/adapters/`'),
+    ])
+    # The lines that placed a module's `adapters/` at its root, true of usage alone until this move (D4).
+    edit('architecture.md', [
+        ("""each module's
+  `queues/` and `adapters/`, and the apps, thin entry points that assemble the layers and provide
+  the
+  clients, with the app's contracts beside them: `apps/rest-api`, the API contract, the HTTP
+  groups over the modules' models, ids and errors, each group in its module's folder, which the
+  api serves from a folder of the same name, written as""", """each module's
+  `infra/queues/` and `infra/adapters/`, and the apps, thin entry points that assemble the layers
+  and provide the clients, with the app's contracts beside them: `apps/rest-api`, the API contract,
+  the HTTP groups over the modules' models, ids and errors, each group in its module's folder, which
+  the api serves from a folder of the same name, written as"""),
+        ('infra["a module\'s queues/ and adapters/"]', 'infra["a module\'s infra/queues/ and infra/adapters/"]'),
+    ])
+    edit('glossary.md', [
+        ("""A module's folders `domain/`, `services/`,
+`queues/` and `adapters/` are""", """A module's folders `domain/`, `services/`,
+`infra/queues/` and `infra/adapters/` are"""),
+        ("""and a service in
+`adapters/` with one implementation (the assistant) is its own contract, so neither is a port. Not
+a TCP port, which the code names by its library (`Config.Port`, `url.port`) and prose calls *a
+TCP port*.""", """and a service in
+`infra/adapters/` with one implementation (the assistant) is its own contract, so neither is a
+port. Not a TCP port, which the code names by its library (`Config.Port`, `url.port`) and prose
+calls *a TCP port*."""),
+        ("in a module's `adapters/`, where", "in a module's `infra/adapters/`, where"),
+        ("module's queues' classes (`queues/`)", "module's queues' classes (`infra/queues/`)"),
+    ])
+    edit('ai.md', [("one assistant in its `adapters/`,", "one assistant in its `infra/adapters/`,")])
+    p = root / 'roadmap.md'; t = p.read_text()
+    U = 'application/supporting/usage/'
+    # Two files grow shorter as the formatter joins lines, so their anchors move with them.
+    for old, new in [
+        (U + '__tests__/services/facade/user-llm-usage-meter.service.test.ts:212-257', U + '__tests__/services/user-llm-usage-meter.test.ts:209-254'),
+        ('services/facade/user-llm-usage-calculator/user-llm-usage-calculator.service.ts:28-32', 'services/user-llm-usage-calculator.ts:26-30'),
+        ('services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget.ts', 'infra/settings/llm-usage-global-budget.ts'),
+        ('services/facade/user-llm-usage-meter.service.ts', 'services/user-llm-usage-meter.ts'),
+        ('`user-llm-usage-meter.service.ts', '`user-llm-usage-meter.ts'),
+        (U + 'adapters/', U + 'infra/adapters/'),
+        (U + '__e2e__/data/', U + '__e2e__/infra/data/'),
+    ]:
+        assert old in t, old
+        t = t.replace(old, new)
+    p.write_text(t)
+if which == 'user':
+    edit('architecture.md', [
+        ('''in its `data/` (`infra/data/` in chat's layout). It takes''', '''in its `infra/data/`. It takes'''),
+        ('''and its settings (`settings/`). `user`
+  keeps an older cut: `services/facade/`, `data/` and `use-cases/`
+  ([dep''', '''and its settings (`settings/`)
+  ([dep'''),
+        ('`infra/data/`, in `user` `data/` |', '`infra/data/` |'),
+        ('`application/generic/user/data/', '`application/generic/user/infra/data/'),
+        ('Which folder of `services/` or `domain/` a file sits in:', 'Which folder of `domain/` a file sits in:'),
+    ])
+    edit('database.md', [
+        ("and for a module's `data/`,", "and for a module's `infra/data/`,"),
+        ("in the `data/` of the module that writes its table", "in the `infra/data/` of the module that writes its table"),
+    ])
+    edit('glossary.md', [
+        ('''gateway, SDK, facade (the
+folder its services sit in)
+''', '''gateway, SDK, facade
+'''),
+        ('''**Facade**:
+A module's `services/facade/` folder, its open contract: the services and settings its entry
+exports, each with the units that share its intent
+([files-sit-with-what-changes-with-them](../../.claude/rules/principles/modules.md#files-sit-with-what-changes-with-them)).
+A folder only, never a role or a class's suffix: a service in it keeps its role's name.
+_Avoid_: Public folder, api folder
+
+''', ''),
+    ])
+if which == 'rename':
+    edit('ai.md', [("""on the tree's stage (`LlmPriceRefresher`): it
+   reads the stored prices, then Anthropic's pricing page as Markdown (`LlmPricePageClient`), the
+   first table under `## Model pricing`. `LlmPriceChanges.diff` compares the two: a model with no
+   price is created, one whose four token prices differ is updated, an equal one is left. Both""", """on the tree's stage
+   (`RefreshLlmPriceUseCase`): it reads the stored prices, then Anthropic's pricing page as Markdown
+   (`LlmPricePageClient`), the first table under `## Model pricing`. `LlmPriceChanges.diff` compares
+   the two: a model with no price is created, one whose four token prices differ is updated, an
+   equal one is left. Both""")])
+    edit('glossary.md', [("""(`Controller`, `Repository`, `Refresher`, `Limiter`, `Meter`, `Authenticator`,
+`Calculator`, `Reader`, `Summariser`), each""", """(`Controller`, `Repository`, `Limiter`, `Meter`, `Authenticator`, `Calculator`,
+`Reader`, `Summariser`), each""")])
+    edit('roadmap.md', [('`LlmPriceRefresher.layer` closes', '`RefreshLlmPriceUseCase.layer` closes'),
+        ('or the refresher leaves it open', 'or the use case leaves it open')])

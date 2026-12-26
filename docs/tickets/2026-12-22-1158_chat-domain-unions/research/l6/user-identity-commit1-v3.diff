@@ -1,0 +1,797 @@
+diff --git a/application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts b/application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts
+deleted file mode 100644
+index 9b39a3e..0000000
+--- a/application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts
++++ /dev/null
+@@ -1,103 +0,0 @@
+-import { assert, describe, it } from '@effect/vitest'
+-import { Effect, Redacted, Result } from 'effect'
+-import { Base64Url, Hex } from 'effect/encoding'
+-
+-import type { UserCredential, UserWhere } from '@app-template/application/user'
+-import { User, UserId, UserNotFoundError } from '@app-template/application/user/domain'
+-import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
+-
+-import { IdentityClaims, IdentityUnknownError } from '#identity/domain/identity/identity.model'
+-import { IdentityAuthenticator } from '#identity/services/facade/identity-authenticator.service'
+-import { layerIdentityTest } from '#testing/identity/identity.test-layer'
+-
+-const storedUser = new User({
+-  createdAt: epoch,
+-  id: UserId.make('0192d4e0-7b3a-7c00-8000-000000000010'),
+-})
+-
+-const unknownSecret = Redacted.make('q3Jx0V8m2bZ9yT_4kW-1sN7uP5oA6dLcE0fG8hI2jK4')
+-
+-const unknownSecretHash = 'efa0eb6e0b647dbaa156534db6ca85a066e35f98e1c4c3081de24717a18b35bb'
+-
+-describe('IdentityAuthenticator', () => {
+-  describe('authenticate', () => {
+-    it.effect('reads the user by the hex SHA-256 of the secret and answers its claims', () => {
+-      const wheres: Array<UserWhere> = []
+-      return Effect.gen(function* () {
+-        const service = yield* IdentityAuthenticator
+-
+-        const claims = yield* service.authenticate(unknownSecret)
+-
+-        assert.deepStrictEqual(wheres, [
+-          { credentials: { hash: unknownSecretHash, kind: 'secret' } },
+-        ])
+-        assert.deepStrictEqual(claims, new IdentityClaims({ userId: storedUser.id }))
+-      }).pipe(
+-        Effect.provide(
+-          layerIdentityTest({
+-            getOne: (where) => Effect.sync(() => wheres.push(where)).pipe(Effect.as(storedUser)),
+-          }),
+-        ),
+-      )
+-    })
+-
+-    it.effect('of an unknown secret is IdentityUnknownError', () =>
+-      Effect.gen(function* () {
+-        const service = yield* IdentityAuthenticator
+-
+-        const error = yield* service.authenticate(unknownSecret).pipe(Effect.flip)
+-
+-        assertSchemaEquals(IdentityUnknownError, error, new IdentityUnknownError())
+-      }).pipe(
+-        Effect.provide(layerIdentityTest({ getOne: () => Effect.fail(new UserNotFoundError()) })),
+-      ),
+-    )
+-  })
+-
+-  describe('recognise', () => {
+-    it.effect('of a stored user answers its claims and the secret, inserting none', () =>
+-      Effect.gen(function* () {
+-        const service = yield* IdentityAuthenticator
+-
+-        const { claims, secret } = yield* service.recognise(unknownSecret)
+-
+-        assert.deepStrictEqual(claims, new IdentityClaims({ userId: storedUser.id }))
+-        assert.strictEqual(Redacted.value(secret), Redacted.value(unknownSecret))
+-      }).pipe(Effect.provide(layerIdentityTest({ getOne: () => Effect.succeed(storedUser) }))),
+-    )
+-
+-    it.effect(
+-      'of an unknown secret creates a user holding only the hex SHA-256 of a new secret and answers its claims and that secret',
+-      () => {
+-        const creates: Array<UserCredential> = []
+-        return Effect.gen(function* () {
+-          const service = yield* IdentityAuthenticator
+-
+-          const { claims, secret } = yield* service.recognise(unknownSecret)
+-
+-          // by Web Crypto, apart from the service's Digest
+-          const digest = yield* Effect.promise(() =>
+-            crypto.subtle.digest('SHA-256', new TextEncoder().encode(Redacted.value(secret))),
+-          )
+-          assert.deepStrictEqual(claims, new IdentityClaims({ userId: storedUser.id }))
+-          assert.notStrictEqual(Redacted.value(secret), Redacted.value(unknownSecret))
+-          assert.deepStrictEqual(
+-            Result.map(Base64Url.decode(Redacted.value(secret)), (bytes) => bytes.length),
+-            Result.succeed(32),
+-          )
+-          assert.deepStrictEqual(creates, [
+-            { hash: Hex.encode(new Uint8Array(digest)), kind: 'secret' },
+-          ])
+-        }).pipe(
+-          Effect.provide(
+-            layerIdentityTest({
+-              create: (credential) =>
+-                Effect.sync(() => creates.push(credential)).pipe(Effect.as(storedUser)),
+-              getOne: () => Effect.fail(new UserNotFoundError()),
+-            }),
+-          ),
+-        )
+-      },
+-    )
+-  })
+-})
+diff --git a/application/generic/identity/__tests__/services/identity-authenticator.test.ts b/application/generic/identity/__tests__/services/identity-authenticator.test.ts
+new file mode 100644
+index 0000000..36a37e9
+--- /dev/null
++++ b/application/generic/identity/__tests__/services/identity-authenticator.test.ts
+@@ -0,0 +1,78 @@
++import { assert, describe, it } from '@effect/vitest'
++import { Array as Arr, Effect, Layer, Redacted, Ref, Result } from 'effect'
++import { Base64Url } from 'effect/encoding'
++
++import { UserStore, type UserWhere } from '@app-template/application/user'
++import { UserNotFoundError } from '@app-template/application/user/domain'
++import { ada } from '@app-template/application/user/testing'
++import { assertSchemaEquals } from '@app-template/packages/testing'
++
++import { IdentityUnknownError } from '#identity/domain/identity/identity.model'
++import { IdentityAuthenticator } from '#identity/services/identity-authenticator'
++import { adaClaims, sentSecret } from '#testing/identity/identity.test-fixture'
++import { layerIdentityTest } from '#testing/identity/identity.test-layer'
++import { hashOf } from '#testing/identity/identity.test-util'
++
++const sentSecretHash = 'efa0eb6e0b647dbaa156534db6ca85a066e35f98e1c4c3081de24717a18b35bb'
++
++/** A recorder standing in for `UserStore`: it answers `ada` and keeps each credential. */
++function recordUserReads() {
++  const credentials = Ref.makeUnsafe<ReadonlyArray<UserWhere>>([])
++  return {
++    credentials: Ref.get(credentials),
++    layer: Layer.mock(UserStore, {
++      getOne: (credential) =>
++        Ref.update(credentials, (all) => Arr.append(all, credential)).pipe(Effect.as(ada)),
++    }),
++  }
++}
++
++describe('IdentityAuthenticator', () => {
++  describe('authenticate', () => {
++    it.effect('reads the user by the hex SHA-256 of the secret and returns its claims', () => {
++      const reads = recordUserReads()
++      return Effect.gen(function* () {
++        const authenticator = yield* IdentityAuthenticator
++
++        const claims = yield* authenticator.authenticate(sentSecret)
++
++        assert.deepStrictEqual(yield* reads.credentials, [
++          { credentials: { hash: sentSecretHash, kind: 'secret' } },
++        ])
++        assert.deepStrictEqual(claims, adaClaims)
++      }).pipe(Effect.provide(layerIdentityTest({ users: reads.layer })))
++    })
++
++    it.effect('of a secret no user holds is IdentityUnknownError', () =>
++      Effect.gen(function* () {
++        const authenticator = yield* IdentityAuthenticator
++
++        const error = yield* authenticator.authenticate(sentSecret).pipe(Effect.flip)
++
++        assertSchemaEquals(IdentityUnknownError, error, new IdentityUnknownError())
++      }).pipe(
++        Effect.provide(
++          layerIdentityTest({
++            users: Layer.mock(UserStore, { getOne: () => Effect.fail(new UserNotFoundError()) }),
++          }),
++        ),
++      ),
++    )
++  })
++
++  describe('generateSecret', () => {
++    it.effect('makes a secret of 32 bytes and a credential holding only its hex SHA-256', () =>
++      Effect.gen(function* () {
++        const authenticator = yield* IdentityAuthenticator
++
++        const { credential, secret } = yield* authenticator.generateSecret()
++
++        assert.deepStrictEqual(
++          Result.map(Base64Url.decode(Redacted.value(secret)), (bytes) => bytes.length),
++          Result.succeed(32),
++        )
++        assert.deepStrictEqual(credential, { hash: yield* hashOf(secret), kind: 'secret' })
++      }).pipe(Effect.provide(layerIdentityTest())),
++    )
++  })
++})
+diff --git a/application/generic/identity/__tests__/testing/identity.test-fixture.ts b/application/generic/identity/__tests__/testing/identity.test-fixture.ts
+new file mode 100644
+index 0000000..d9e74d4
+--- /dev/null
++++ b/application/generic/identity/__tests__/testing/identity.test-fixture.ts
+@@ -0,0 +1,11 @@
++import { Redacted } from 'effect'
++
++import { ada } from '@app-template/application/user/testing'
++
++import { IdentityClaims } from '#identity/domain/identity/identity.model'
++
++/** A fixture: the claims of `ada`, the user each case recognises. */
++export const adaClaims = new IdentityClaims({ userId: ada.id })
++
++/** A fixture: a secret a browser sends. */
++export const sentSecret = Redacted.make('q3Jx0V8m2bZ9yT_4kW-1sN7uP5oA6dLcE0fG8hI2jK4')
+diff --git a/application/generic/identity/__tests__/testing/identity.test-layer.ts b/application/generic/identity/__tests__/testing/identity.test-layer.ts
+index c333de3..fa71e53 100644
+--- a/application/generic/identity/__tests__/testing/identity.test-layer.ts
++++ b/application/generic/identity/__tests__/testing/identity.test-layer.ts
+@@ -3,10 +3,17 @@ import { Layer } from 'effect'
+ 
+ import { UserStore } from '@app-template/application/user'
+ 
+-import { IdentityAuthenticator } from '#identity/services/facade/identity-authenticator.service'
++import { IdentityAuthenticator } from '#identity/services/identity-authenticator'
++import { RecogniseUserUseCase } from '#identity/use-cases/recognise-user.use-case'
+ 
+-/** `IdentityAuthenticator` over `users`, a `Layer.mock` of the methods a case lets it call; one left out dies. */
+-export const layerIdentityTest = (users: Layer.PartialEffectful<UserStore['Service']>) =>
+-  IdentityAuthenticator.layerNoDeps.pipe(
+-    Layer.provide([Layer.mock(UserStore, users), BunCrypto.layer]),
++/** User's store, a case's double; one a case leaves out dies on its first call. */
++export interface IdentityLeaves {
++  readonly users?: Layer.Layer<UserStore>
++}
++
++/** A helper: the module's use case and its authenticator over `leaves` and Bun's crypto. */
++export const layerIdentityTest = ({ users = Layer.mock(UserStore, {}) }: IdentityLeaves = {}) =>
++  RecogniseUserUseCase.layerNoDeps.pipe(
++    Layer.provideMerge(IdentityAuthenticator.layerNoDeps),
++    Layer.provide([users, BunCrypto.layer]),
+   )
+diff --git a/application/generic/identity/__tests__/testing/identity.test-util.ts b/application/generic/identity/__tests__/testing/identity.test-util.ts
+new file mode 100644
+index 0000000..4b5d4e4
+--- /dev/null
++++ b/application/generic/identity/__tests__/testing/identity.test-util.ts
+@@ -0,0 +1,13 @@
++import { Effect, Redacted } from 'effect'
++import { Hex } from 'effect/encoding'
++
++import type { UserSecret } from '#identity/domain/identity/identity.model'
++
++/**
++ * A helper: the hex SHA-256 of `secret`, by Web Crypto. Hashed by the service's `Digest`, an
++ * expected value would repeat a mistake of the service's own hash, and its case would pass.
++ */
++export const hashOf = (secret: UserSecret) =>
++  Effect.promise(() =>
++    crypto.subtle.digest('SHA-256', new TextEncoder().encode(Redacted.value(secret))),
++  ).pipe(Effect.map((digest) => Hex.encode(new Uint8Array(digest))))
+diff --git a/application/generic/identity/__tests__/use-cases/recognise-user.use-case.test.ts b/application/generic/identity/__tests__/use-cases/recognise-user.use-case.test.ts
+new file mode 100644
+index 0000000..179ed43
+--- /dev/null
++++ b/application/generic/identity/__tests__/use-cases/recognise-user.use-case.test.ts
+@@ -0,0 +1,70 @@
++import { assert, describe, it } from '@effect/vitest'
++import { Array as Arr, Effect, Layer, Redacted, Ref } from 'effect'
++
++import { type UserCredential, UserStore } from '@app-template/application/user'
++import { UserNotFoundError } from '@app-template/application/user/domain'
++import { ada } from '@app-template/application/user/testing'
++
++import { RecogniseUserUseCase } from '#identity/use-cases/recognise-user.use-case'
++import { adaClaims, sentSecret } from '#testing/identity/identity.test-fixture'
++import { layerIdentityTest } from '#testing/identity/identity.test-layer'
++import { hashOf } from '#testing/identity/identity.test-util'
++
++/** A recorder standing in for `UserStore`: it answers `ada` and keeps each credential. */
++function recordRegistrations() {
++  const credentials = Ref.makeUnsafe<ReadonlyArray<UserCredential>>([])
++  return {
++    credentials: Ref.get(credentials),
++    layer: Layer.mock(UserStore, {
++      create: (credential) =>
++        Ref.update(credentials, (all) => Arr.append(all, credential)).pipe(Effect.as(ada)),
++      getOne: () => Effect.fail(new UserNotFoundError()),
++    }),
++  }
++}
++
++describe('RecogniseUserUseCase', () => {
++  describe('recognise', () => {
++    it.effect('of a stored user returns its claims and the secret sent, registering none', () =>
++      Effect.gen(function* () {
++        const recognitions = yield* RecogniseUserUseCase
++
++        const { claims, secret } = yield* recognitions.recognise(sentSecret)
++
++        assert.deepStrictEqual(claims, adaClaims)
++        assert.strictEqual(Redacted.value(secret), Redacted.value(sentSecret))
++      }).pipe(
++        Effect.provide(
++          layerIdentityTest({
++            users: Layer.mock(UserStore, { getOne: () => Effect.succeed(ada) }),
++          }),
++        ),
++      ),
++    )
++
++    it.effect(
++      'of an unknown secret registers one user and returns its claims with a new secret',
++      () => {
++        const registered = recordRegistrations()
++        return Effect.gen(function* () {
++          const recognitions = yield* RecogniseUserUseCase
++
++          const { claims, secret } = yield* recognitions.recognise(sentSecret)
++
++          assert.deepStrictEqual(claims, adaClaims)
++          assert.notStrictEqual(Redacted.value(secret), Redacted.value(sentSecret))
++          // The one check that the secret returned is the secret registered: no type pairs the two.
++          assert.deepStrictEqual(yield* registered.credentials, [
++            { hash: yield* hashOf(secret), kind: 'secret' },
++          ])
++        }).pipe(
++          Effect.provide(
++            layerIdentityTest({
++              users: registered.layer,
++            }),
++          ),
++        )
++      },
++    )
++  })
++})
+diff --git a/application/generic/identity/domain/identity/identity.model.ts b/application/generic/identity/domain/identity/identity.model.ts
+index 4aa2d7f..c7a0eb2 100644
+--- a/application/generic/identity/domain/identity/identity.model.ts
++++ b/application/generic/identity/domain/identity/identity.model.ts
+@@ -14,9 +14,16 @@ export class IdentityUnknownError extends Schema.TaggedError<IdentityUnknownErro
+   'IdentityUnknownError',
+   {},
+   { httpApiStatus: 401 },
+-) {}
++) {
++  override get message() {
++    return 'no user holds the secret'
++  }
++}
+ 
+-/** The 32 random bytes a user signs in with, as base64url; only its hash is stored. */
++/**
++ * What a browser presents to be recognised by, any text: a secret the module generates is 32 random
++ * bytes as base64url, and only its hash is stored.
++ */
+ export type UserSecret = Redacted.Redacted<string>
+ 
+ export const randomBytesPerSecret = 32
+diff --git a/application/generic/identity/domain/identity/user-secret-bytes.ts b/application/generic/identity/domain/identity/user-secret-bytes.ts
+deleted file mode 100644
+index 477283c..0000000
+--- a/application/generic/identity/domain/identity/user-secret-bytes.ts
++++ /dev/null
+@@ -1,11 +0,0 @@
+-import { Redacted } from 'effect'
+-
+-import type { UserSecret } from '#identity/domain/identity/identity.model'
+-
+-export class UserSecretBytes {
+-  private static readonly encoder = new TextEncoder()
+-
+-  /** The UTF-8 bytes of the secret's base64url text, which its hash reads. */
+-  static readonly build = (secret: UserSecret): Uint8Array =>
+-    UserSecretBytes.encoder.encode(Redacted.value(secret))
+-}
+diff --git a/application/generic/identity/domain/index.ts b/application/generic/identity/domain/index.ts
+index 72c8e64..b26d973 100644
+--- a/application/generic/identity/domain/index.ts
++++ b/application/generic/identity/domain/index.ts
+@@ -1 +1,5 @@
+-export { IdentityClaims, IdentityUnknownError } from '#identity/domain/identity/identity.model'
++export {
++  IdentityClaims,
++  IdentityUnknownError,
++  type UserSecret,
++} from '#identity/domain/identity/identity.model'
+diff --git a/application/generic/identity/index.ts b/application/generic/identity/index.ts
+index 82f36ee..db4ec4a 100644
+--- a/application/generic/identity/index.ts
++++ b/application/generic/identity/index.ts
+@@ -1 +1,2 @@
+-export { IdentityAuthenticator } from '#identity/services/facade/identity-authenticator.service'
++export { IdentityAuthenticator } from '#identity/services/identity-authenticator'
++export { RecogniseUserUseCase } from '#identity/use-cases/recognise-user.use-case'
+diff --git a/application/generic/identity/services/facade/identity-authenticator.service.ts b/application/generic/identity/services/facade/identity-authenticator.service.ts
+deleted file mode 100644
+index 276f5f5..0000000
+--- a/application/generic/identity/services/facade/identity-authenticator.service.ts
++++ /dev/null
+@@ -1,70 +0,0 @@
+-import { Context, Effect, Layer, Redacted } from 'effect'
+-import { Digest, SecureRandom } from 'effect/crypto'
+-import { Base64Url } from 'effect/encoding'
+-
+-import { UserStore } from '@app-template/application/user'
+-
+-import {
+-  IdentityClaims,
+-  IdentityUnknownError,
+-  randomBytesPerSecret,
+-  type UserSecret,
+-} from '#identity/domain/identity/identity.model'
+-import { UserSecretBytes } from '#identity/domain/identity/user-secret-bytes'
+-
+-export class IdentityAuthenticator extends Context.Service<
+-  IdentityAuthenticator,
+-  {
+-    /**
+-     * The claims of the user a valid secret names, with that secret; any other secret registers a
+-     * new user and answers its claims with a new secret.
+-     */
+-    readonly recognise: (
+-      secret: UserSecret,
+-    ) => Effect.Effect<{ readonly claims: IdentityClaims; readonly secret: UserSecret }>
+-    readonly authenticate: (
+-      secret: UserSecret,
+-    ) => Effect.Effect<IdentityClaims, IdentityUnknownError>
+-  }
+->()('@app-template/application/generic/identity/services/facade/IdentityAuthenticator', {
+-  make: Effect.gen(function* () {
+-    const users = yield* UserStore
+-    const digest = yield* Digest.Digest
+-    const random = yield* SecureRandom.SecureRandom
+-
+-    const hashSecret = Effect.fnUntraced(function* (secret: UserSecret) {
+-      const hash = yield* digest.digestHex(Digest.sha256, UserSecretBytes.build(secret))
+-      return { hash, kind: 'secret' } as const
+-    })
+-
+-    const authenticate = Effect.fn('IdentityAuthenticator.authenticate')(
+-      (secret: UserSecret) => hashSecret(secret),
+-      Effect.flatMap((credential) => users.getOne({ credentials: credential })),
+-      Effect.map((user) => new IdentityClaims({ userId: user.id })),
+-      Effect.catchTag('UserNotFoundError', () => Effect.fail(new IdentityUnknownError())),
+-    )
+-
+-    // A secret the client sent and no user holds is never stored: a new user gets a fresh one.
+-    const register = Effect.fnUntraced(function* () {
+-      const bytes = yield* random.randomBytes(randomBytesPerSecret)
+-      const fresh = Redacted.make(Base64Url.encode(bytes))
+-
+-      const credential = yield* hashSecret(fresh)
+-      const user = yield* users.create(credential)
+-      return { claims: new IdentityClaims({ userId: user.id }), secret: fresh }
+-    })
+-
+-    const recognise = Effect.fn('IdentityAuthenticator.recognise')(
+-      function* (secret: UserSecret) {
+-        const claims = yield* authenticate(secret)
+-        return { claims, secret }
+-      },
+-      Effect.catchTag('IdentityUnknownError', () => register()),
+-    )
+-
+-    return { authenticate, recognise }
+-  }),
+-}) {
+-  static readonly layerNoDeps = Layer.effect(this, this.make)
+-  static readonly layer = this.layerNoDeps.pipe(Layer.provide(UserStore.layer))
+-}
+diff --git a/application/generic/identity/services/identity-authenticator.ts b/application/generic/identity/services/identity-authenticator.ts
+new file mode 100644
+index 0000000..9db5d12
+--- /dev/null
++++ b/application/generic/identity/services/identity-authenticator.ts
+@@ -0,0 +1,61 @@
++import { Context, Effect, Layer, Redacted } from 'effect'
++import { Digest, SecureRandom } from 'effect/crypto'
++import { Base64Url } from 'effect/encoding'
++
++import { type UserCredential, UserStore } from '@app-template/application/user'
++
++import {
++  IdentityClaims,
++  IdentityUnknownError,
++  randomBytesPerSecret,
++  type UserSecret,
++} from '#identity/domain/identity/identity.model'
++
++const encoder = new TextEncoder()
++
++export class IdentityAuthenticator extends Context.Service<
++  IdentityAuthenticator,
++  {
++    /** The claims of the user `secret` names. */
++    readonly authenticate: (
++      secret: UserSecret,
++    ) => Effect.Effect<IdentityClaims, IdentityUnknownError>
++    /** A new secret for a user's browser, with the credential the user is stored with. */
++    readonly generateSecret: () => Effect.Effect<{
++      readonly credential: UserCredential
++      readonly secret: UserSecret
++    }>
++  }
++>()('@app-template/application/generic/identity/services/IdentityAuthenticator', {
++  make: Effect.gen(function* () {
++    const users = yield* UserStore
++    const digest = yield* Digest.Digest
++    const random = yield* SecureRandom.SecureRandom
++
++    const hashSecret = Effect.fnUntraced(function* (secret: UserSecret) {
++      // The hash reads the secret's base64url text, not the bytes it stands for.
++      const text = encoder.encode(Redacted.value(secret))
++      const hash = yield* digest.digestHex(Digest.sha256, text)
++      return { hash, kind: 'secret' } satisfies UserCredential
++    })
++
++    const authenticate = Effect.fn('IdentityAuthenticator.authenticate')(
++      (secret: UserSecret) => hashSecret(secret),
++      Effect.flatMap((credential) => users.getOne({ credentials: credential })),
++      Effect.map((user) => new IdentityClaims({ userId: user.id })),
++      Effect.catchTag('UserNotFoundError', () => Effect.fail(new IdentityUnknownError())),
++    )
++
++    const generateSecret = Effect.fn('IdentityAuthenticator.generateSecret')(function* () {
++      const bytes = yield* random.randomBytes(randomBytesPerSecret)
++      const secret = Redacted.make(Base64Url.encode(bytes))
++      const credential = yield* hashSecret(secret)
++      return { credential, secret }
++    })
++
++    return { authenticate, generateSecret }
++  }),
++}) {
++  static readonly layerNoDeps = Layer.effect(this, this.make)
++  static readonly layer = this.layerNoDeps.pipe(Layer.provide(UserStore.layer))
++}
+diff --git a/application/generic/identity/use-cases/recognise-user.use-case.ts b/application/generic/identity/use-cases/recognise-user.use-case.ts
+new file mode 100644
+index 0000000..16315f6
+--- /dev/null
++++ b/application/generic/identity/use-cases/recognise-user.use-case.ts
+@@ -0,0 +1,47 @@
++import { Context, Effect, Layer } from 'effect'
++
++import { UserStore } from '@app-template/application/user'
++
++import { IdentityClaims, type UserSecret } from '#identity/domain/identity/identity.model'
++import { IdentityAuthenticator } from '#identity/services/identity-authenticator'
++
++/** The app recognises the browser that calls it. */
++export class RecogniseUserUseCase extends Context.Service<
++  RecogniseUserUseCase,
++  {
++    /**
++     * The claims of the user a valid secret names, with that secret; any other secret registers a
++     * new user and returns its claims with a new secret.
++     */
++    readonly recognise: (
++      secret: UserSecret,
++    ) => Effect.Effect<{ readonly claims: IdentityClaims; readonly secret: UserSecret }>
++  }
++>()('@app-template/application/generic/identity/use-cases/RecogniseUserUseCase', {
++  make: Effect.gen(function* () {
++    const authenticator = yield* IdentityAuthenticator
++    const users = yield* UserStore
++
++    // A secret the client sent and no user holds is never stored: a new user gets a fresh one.
++    const register = Effect.fnUntraced(function* () {
++      const { credential, secret } = yield* authenticator.generateSecret()
++      const user = yield* users.create(credential)
++      return { claims: new IdentityClaims({ userId: user.id }), secret }
++    })
++
++    const recognise = Effect.fn('RecogniseUserUseCase.recognise')(
++      function* (secret: UserSecret) {
++        const claims = yield* authenticator.authenticate(secret)
++        return { claims, secret }
++      },
++      Effect.catchTag('IdentityUnknownError', () => register()),
++    )
++
++    return { recognise }
++  }),
++}) {
++  static readonly layerNoDeps = Layer.effect(this, this.make)
++  static readonly layer = this.layerNoDeps.pipe(
++    Layer.provide([IdentityAuthenticator.layer, UserStore.layer]),
++  )
++}
+diff --git a/application/generic/user/__tests__/testing/index.ts b/application/generic/user/__tests__/testing/index.ts
+new file mode 100644
+index 0000000..e94abd6
+--- /dev/null
++++ b/application/generic/user/__tests__/testing/index.ts
+@@ -0,0 +1 @@
++export { ada } from '#testing/user/user.test-fixture'
+diff --git a/application/generic/user/__tests__/testing/user.test-fixture.ts b/application/generic/user/__tests__/testing/user.test-fixture.ts
+new file mode 100644
+index 0000000..9667c89
+--- /dev/null
++++ b/application/generic/user/__tests__/testing/user.test-fixture.ts
+@@ -0,0 +1,10 @@
++import { epoch } from '@app-template/packages/testing'
++
++import { User } from '#user/domain/user/user.model'
++import { UserId } from '#user/domain/user/user.util'
++
++/** A fixture: a user, created at `epoch`. */
++export const ada = new User({
++  createdAt: epoch,
++  id: UserId.make('0192d4e0-7b3a-7c00-8000-000000000010'),
++})
+diff --git a/application/package.json b/application/package.json
+index 73ea3ae..5e2388c 100644
+--- a/application/package.json
++++ b/application/package.json
+@@ -23,7 +23,8 @@
+     "./usage": "./supporting/usage/index.ts",
+     "./usage/domain": "./supporting/usage/domain/index.ts",
+     "./chat/testing": "./core/chat/__tests__/testing/index.ts",
+-    "./usage/testing": "./supporting/usage/__tests__/testing/index.ts"
++    "./usage/testing": "./supporting/usage/__tests__/testing/index.ts",
++    "./user/testing": "./generic/user/__tests__/testing/index.ts"
+   },
+   "dependencies": {
+     "@app-template/kernel": "workspace:*",
+diff --git a/apps/api/__tests__/identity/identity.handler.test.ts b/apps/api/__tests__/identity/identity.handler.test.ts
+index 617430d..c723d95 100644
+--- a/apps/api/__tests__/identity/identity.handler.test.ts
++++ b/apps/api/__tests__/identity/identity.handler.test.ts
+@@ -3,10 +3,14 @@ import { Duration, Effect, Layer, Option, Redacted } from 'effect'
+ import { Cookies, HttpClient } from 'effect/http'
+ 
+ import { owner } from '@app-template/application/chat/testing'
+-import { IdentityClaims, IdentityUnknownError } from '@app-template/application/identity/domain'
++import {
++  IdentityClaims,
++  IdentityUnknownError,
++  type UserSecret,
++} from '@app-template/application/identity/domain'
+ import { ApiClient, layerApiClientTest } from '@app-template/rest-api/testing'
+ 
+-import { layerApiServerTest, layerApiTest, ownerCookie } from '#testing/api.test-layer'
++import { layerApiServerTest, layerApiTest, ownerCookie, signedIn } from '#testing/api.test-layer'
+ 
+ const issuedCookie: Cookies.Cookie['options'] = {
+   httpOnly: true,
+@@ -18,15 +22,14 @@ const claims = new IdentityClaims({ userId: owner })
+ 
+ const freshSecret = 'n3Wk8V0m2bZ9yT_4kW-1sN7uP5oA6dLcE0fG8hI2jQ7'
+ 
+-/** An `IdentityAuthenticator` that recognises any secret as a new user's, with `freshSecret`. */
++/** A `RecogniseUserUseCase` that recognises any secret as a new user's, with `freshSecret`. */
+ const newcomer = {
+   recognise: () => Effect.succeed({ claims, secret: Redacted.make(freshSecret) }),
+ }
+ 
+-/** An `IdentityAuthenticator` that recognises and authenticates any secret as `owner`'s. */
++/** A `RecogniseUserUseCase` that recognises any secret as `owner`'s. */
+ const known = {
+-  authenticate: () => Effect.succeed(claims),
+-  recognise: (secret: Redacted.Redacted<string>) => Effect.succeed({ claims, secret }),
++  recognise: (secret: UserSecret) => Effect.succeed({ claims, secret }),
+ }
+ 
+ describe('identity', () => {
+@@ -40,7 +43,7 @@ describe('identity', () => {
+       assert.strictEqual(response.status, 201)
+       assert.strictEqual(cookie.value, freshSecret)
+       assert.deepStrictEqual(cookie.options, issuedCookie)
+-    }).pipe(Effect.provide(layerApiTest({ identity: newcomer }))),
++    }).pipe(Effect.provide(layerApiTest({ recognitions: newcomer }))),
+   )
+ 
+   it.effect('POST /identity of an api whose cookie is Secure sets the cookie Secure', () =>
+@@ -54,7 +57,9 @@ describe('identity', () => {
+     }).pipe(
+       Effect.provide(
+         layerApiClientTest().pipe(
+-          Layer.provideMerge(layerApiServerTest({ identity: newcomer }, { secureCookie: true })),
++          Layer.provideMerge(
++            layerApiServerTest({ recognitions: newcomer }, { secureCookie: true }),
++          ),
+         ),
+       ),
+     ),
+@@ -75,7 +80,7 @@ describe('identity', () => {
+           Cookies.get(ownerCookie, 'user_secret').pipe(Option.getOrThrow).value,
+         )
+         assert.deepStrictEqual(cookie.options, issuedCookie)
+-      }).pipe(Effect.provide(layerApiTest({ identity: known }, ownerCookie))),
++      }).pipe(Effect.provide(layerApiTest({ recognitions: known }, ownerCookie))),
+   )
+ 
+   it.effect(
+@@ -89,7 +94,7 @@ describe('identity', () => {
+         assert.strictEqual(response.status, 200)
+         assert.strictEqual(yield* response.text, `{"userId":"${owner}"}`)
+         assert.isTrue(Cookies.get(response.cookies, 'user_secret').pipe(Option.isNone))
+-      }).pipe(Effect.provide(layerApiTest({ identity: known }, ownerCookie))),
++      }).pipe(Effect.provide(layerApiTest({ identity: signedIn }, ownerCookie))),
+   )
+ 
+   it.effect.each([
+diff --git a/apps/api/__tests__/testing/api.test-layer.ts b/apps/api/__tests__/testing/api.test-layer.ts
+index 676a066..87cd595 100644
+--- a/apps/api/__tests__/testing/api.test-layer.ts
++++ b/apps/api/__tests__/testing/api.test-layer.ts
+@@ -4,7 +4,7 @@ import { Cookies, HttpRouter } from 'effect/http'
+ 
+ import { UserChatController } from '@app-template/application/chat'
+ import { owner } from '@app-template/application/chat/testing'
+-import { IdentityAuthenticator } from '@app-template/application/identity'
++import { IdentityAuthenticator, RecogniseUserUseCase } from '@app-template/application/identity'
+ import { IdentityClaims } from '@app-template/application/identity/domain'
+ import { UserLlmUsageCalculator } from '@app-template/application/usage'
+ import { layerApiClientTest } from '@app-template/rest-api/testing'
+@@ -32,6 +32,7 @@ export const ApiServerTest = serveTest(
+ /** What each service the api's routes read answers in a case, as `Layer.mock` takes it; a method left out dies. */
+ export interface ApiServiceMocks {
+   readonly identity?: Layer.PartialEffectful<IdentityAuthenticator['Service']>
++  readonly recognitions?: Layer.PartialEffectful<RecogniseUserUseCase['Service']>
+   readonly userChats?: Layer.PartialEffectful<UserChatController['Service']>
+   readonly calculator?: Layer.PartialEffectful<UserLlmUsageCalculator['Service']>
+ }
+@@ -44,18 +45,19 @@ export interface ApiServiceMocks {
+  * there.
+  */
+ export const layerApiServerTest = (
+-  { identity = {}, userChats = {}, calculator = {} }: ApiServiceMocks = {},
++  { identity = {}, recognitions = {}, userChats = {}, calculator = {} }: ApiServiceMocks = {},
+   { secureCookie = false }: { readonly secureCookie?: boolean } = {},
+ ) =>
+   serveTest(ApiRoutesLayer.pipe(Layer.provide(Layer.succeed(SecureCookie, secureCookie)))).pipe(
+     Layer.provide([
+       Layer.mock(IdentityAuthenticator, identity),
++      Layer.mock(RecogniseUserUseCase, recognitions),
+       Layer.mock(UserChatController, userChats),
+       Layer.mock(UserLlmUsageCalculator, calculator),
+     ]),
+   )
+ 
+-/** A fixture: the cookie of a browser that signed in before, as `owner`, whom `signedIn` finds. */
++/** A fixture: the cookie of a browser recognised before as `owner`, whom `signedIn` finds. */
+ export const ownerCookie = Cookies.fromSetCookie(
+   'user_secret=q3Jx0V8m2bZ9yT_4kW-1sN7uP5oA6dLcE0fG8hI2jK4',
+ )
+diff --git a/apps/api/api.layer.ts b/apps/api/api.layer.ts
+index 150d9fd..20210ec 100644
+--- a/apps/api/api.layer.ts
++++ b/apps/api/api.layer.ts
+@@ -3,7 +3,7 @@ import { Effect, Layer } from 'effect'
+ import { HttpApiBuilder } from 'effect/http-api'
+ 
+ import { UserChatController, UserRunLimit } from '@app-template/application/chat'
+-import { IdentityAuthenticator } from '@app-template/application/identity'
++import { IdentityAuthenticator, RecogniseUserUseCase } from '@app-template/application/identity'
+ import {
+   LlmUsageGlobalBudget,
+   UserLlmUsageCalculator,
+@@ -38,6 +38,7 @@ export const ApiRoutesLayer = HttpApiBuilder.layer(Api).pipe(
+ export const ApiServicesLayer = Layer.mergeAll(
+   UserChatController.layer,
+   IdentityAuthenticator.layer,
++  RecogniseUserUseCase.layer,
+   UserLlmUsageCalculator.layer,
+ )
+ 
+diff --git a/apps/api/identity/identity.handler.ts b/apps/api/identity/identity.handler.ts
+index b8fb64a..c8ca79c 100644
+--- a/apps/api/identity/identity.handler.ts
++++ b/apps/api/identity/identity.handler.ts
+@@ -1,7 +1,7 @@
+ import { Context, Duration, Effect } from 'effect'
+ import { HttpApiBuilder } from 'effect/http-api'
+ 
+-import { IdentityAuthenticator } from '@app-template/application/identity'
++import { RecogniseUserUseCase } from '@app-template/application/identity'
+ import { Api, Identity, IdentityMiddleware } from '@app-template/rest-api'
+ 
+ const cookieMaxAge = Duration.days(365)
+@@ -20,7 +20,7 @@ export const IdentityHandler = HttpApiBuilder.group(
+   Api,
+   'identity',
+   Effect.fnUntraced(function* (handlers) {
+-    const authenticator = yield* IdentityAuthenticator
++    const recognitions = yield* RecogniseUserUseCase
+     const secureCookie = yield* SecureCookie
+ 
+     return handlers.handleAll({
+@@ -29,7 +29,7 @@ export const IdentityHandler = HttpApiBuilder.group(
+       }),
+       recognise: Effect.fn('IdentityHandler.recognise')(function* () {
+         const presented = yield* HttpApiBuilder.securityDecode(IdentityMiddleware.security.cookie)
+-        const { claims, secret } = yield* authenticator.recognise(presented)
++        const { claims, secret } = yield* recognitions.recognise(presented)
+ 
+         yield* HttpApiBuilder.securitySetCookie(IdentityMiddleware.security.cookie, secret, {
+           httpOnly: true,

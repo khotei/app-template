@@ -2,9 +2,10 @@ import { assert, describe, it } from '@effect/vitest'
 import { Cause, DateTime, Effect, Equal, Option, Schema } from 'effect'
 import { Model } from 'effect/schema'
 
-import { epoch, isUuidV7 } from '@app-template/packages/testing'
+import { epoch, issuePathsOf, issuesOf } from '@app-template/packages/testing'
 
 import { SchemaCodec } from '#schema/schema-codec'
+import { SchemaField } from '#schema/schema-field'
 import { SchemaId } from '#schema/schema-id'
 import { SchemaRowCodec } from '#schema/schema-row-codec'
 
@@ -13,7 +14,7 @@ const CustomerId = SchemaId.build('CustomerId')
 
 class Order extends Model.Class<Order>('Order')({
   createdAt: Model.DateTimeInsertFromDate,
-  customerId: CustomerId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+  customerId: CustomerId.pipe(SchemaField.InsertOnly),
   id: Model.UuidV7Insert(OrderId),
   note: Schema.OptionFromNullOr(Schema.String.check(Schema.isNonEmpty())).pipe(
     Schema.withConstructorDefault(Effect.succeedNone),
@@ -33,6 +34,26 @@ const order = new Order({
   id: OrderId.make('0192d4e0-7b3a-7c00-8000-000000000001'),
   note: Option.some('fragile'),
   status: 'shipped',
+  updatedAt: readAt,
+})
+
+/** A refund of `order`: a second member of the union a ledger reads, apart by its status. */
+class Refund extends Model.Class<Refund>('Refund')({
+  createdAt: Model.DateTimeInsertFromDate,
+  customerId: CustomerId.pipe(SchemaField.InsertOnly),
+  id: Model.UuidV7Insert(OrderId),
+  status: Schema.Literal('refunded'),
+  updatedAt: Model.DateTimeUpdateFromDate,
+}) {}
+
+/** A row of the ledger, an order or its refund by the status it holds. */
+const Entry = Model.Union([Order, Refund])
+
+const refund = new Refund({
+  createdAt: readAt,
+  customerId: order.customerId,
+  id: order.id,
+  status: 'refunded',
   updatedAt: readAt,
 })
 
@@ -60,45 +81,85 @@ describe('SchemaRowCodec.decodeOne and decodeMany', () => {
       const decoded = SchemaRowCodec.decodeOne(Order)(Option.some(drifted))
       const defect = yield* decoded.pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
 
-      assert.isTrue(Schema.isSchemaError(defect))
+      assert.deepStrictEqual(issuePathsOf(defect), [['value', 'createdAt']])
     }),
   )
 })
 
-describe('SchemaRowCodec.makeInsert', () => {
-  it.effect('makes a new record with its defaults and encodes its row', () =>
+describe('SchemaRowCodec.decodeUnknownOne', () => {
+  it.effect.each([
+    { member: Order, value: order },
+    { member: Refund, value: refund },
+  ])('decodes the row of a $value.status entry into its member of the union', ({ member, value }) =>
     Effect.gen(function* () {
-      const { set, row } = yield* SchemaRowCodec.makeInsert(Order)({ customerId: order.customerId })
+      const row = yield* SchemaCodec.encode(Entry)(value)
 
-      assert.isTrue(isUuidV7(set.id))
+      const decoded = yield* SchemaRowCodec.decodeUnknownOne(Entry)(Option.some(row))
+
+      assert.strictEqual(Option.getOrThrow(decoded).constructor, member)
+      assert.isTrue(Equal.equals(Option.getOrThrow(decoded), value))
+    }),
+  )
+
+  it.effect('dies on a row of no member, refusing its status', () =>
+    Effect.gen(function* () {
+      const row = yield* SchemaCodec.encode(Entry)(order)
+
+      const decoded = SchemaRowCodec.decodeUnknownOne(Entry)(
+        Option.some({ ...row, status: 'lost' }),
+      )
+      const defect = yield* decoded.pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
+
+      assert.isTrue(Schema.isSchemaError(defect))
+      assert.deepStrictEqual(issuesOf(defect), [
+        { message: 'Expected "placed" | "shipped"', path: ['value', 'status'] },
+      ])
+    }),
+  )
+})
+
+describe('SchemaRowCodec.decodeUnknownMany', () => {
+  it.effect('decodes the rows of each member of the union into their members, in order', () =>
+    Effect.gen(function* () {
+      const rows = yield* SchemaCodec.encode(Schema.Array(Entry))([refund, order])
+
+      const decoded = yield* SchemaRowCodec.decodeUnknownMany(Entry)(rows)
+
+      // A strict deep equality compares prototypes too, so each row's member is checked with it.
+      assert.deepStrictEqual(decoded, [refund, order])
+    }),
+  )
+})
+
+describe('SchemaRowCodec.encodeInsert', () => {
+  it.effect("encodes a record of either variant as it is, its id and times the record's own", () =>
+    Effect.gen(function* () {
+      const encode = SchemaRowCodec.encodeInsert(Entry)
+
       assert.deepStrictEqual(
-        [set, row],
-        [
-          {
-            createdAt: epoch,
-            customerId: order.customerId,
-            id: set.id,
-            note: Option.none(),
-            status: 'placed',
-            updatedAt: epoch,
-          },
-          {
-            createdAt: new Date(0),
-            customerId: order.customerId,
-            id: set.id,
-            note: null,
-            status: 'placed',
-            updatedAt: new Date(0),
-          },
-        ],
+        [yield* encode(order), yield* encode(refund)],
+        [yield* SchemaCodec.encode(Order)(order), yield* SchemaCodec.encode(Refund)(refund)],
       )
     }),
   )
 
-  it.effect('dies on a value its variant refuses, the defect reading as its message', () =>
+  it.effect('leaves a relation the record holds out of its row', () =>
     Effect.gen(function* () {
-      const cause = yield* SchemaRowCodec.makeInsert(Order)({
-        customerId: order.customerId,
+      class Line extends Model.Class<Line>('Line')({
+        id: Schema.String,
+        order: Order.pipe(Model.FieldOnly(['select'])),
+      }) {}
+
+      const row = yield* SchemaRowCodec.encodeInsert(Line)(new Line({ id: 'line-1', order }))
+
+      assert.deepStrictEqual(row, { id: 'line-1' })
+    }),
+  )
+
+  it.effect('dies on a value its variant refuses', () =>
+    Effect.gen(function* () {
+      const cause = yield* SchemaRowCodec.encodeInsert(Order)({
+        ...order,
         note: Option.some(''),
       }).pipe(Effect.sandbox, Effect.flip)
 
@@ -179,7 +240,7 @@ describe('SchemaRowCodec.makeUpdate', () => {
     Effect.gen(function* () {
       class Counter extends Model.Class<Counter>('Counter')({
         id: Model.UuidV7Insert(OrderId),
-        step: Schema.Number.pipe(
+        step: Schema.Finite.pipe(
           Schema.withConstructorDefault(Effect.succeed(7)),
           Model.FieldOnly(['update']),
         ),
@@ -197,9 +258,9 @@ describe('SchemaRowCodec.makeUpdate', () => {
       class Task extends Model.Class<Task>('Task')({
         id: Model.UuidV7Insert(OrderId),
         priority: Model.Field({
-          insert: Schema.Number,
-          select: Schema.Number,
-          update: Schema.Number.pipe(Schema.withConstructorDefault(Effect.succeed(0))),
+          insert: Schema.Finite,
+          select: Schema.Finite,
+          update: Schema.Finite.pipe(Schema.withConstructorDefault(Effect.succeed(0))),
         }),
         updatedAt: Model.DateTimeUpdateFromDate,
       }) {}

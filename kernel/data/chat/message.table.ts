@@ -44,6 +44,5 @@ export const messages = snakeCase.table(
   ],
 )
 
-/** The columns of a message, as the entities of its neighbours nest them. */
 export const MessageColumns = createSelectSchema(messages)
 export type MessageColumns = typeof MessageColumns.Type

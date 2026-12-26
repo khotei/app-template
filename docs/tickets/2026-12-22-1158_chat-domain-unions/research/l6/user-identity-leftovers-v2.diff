@@ -1,0 +1,109 @@
+diff --git a/.claude/rules/data/models.md b/.claude/rules/data/models.md
+index 689da08..cddd64f 100644
+--- a/.claude/rules/data/models.md
++++ b/.claude/rules/data/models.md
+@@ -1,7 +1,6 @@
+ ---
+ paths:
+   - "kernel/data/**"
+-  - "application/*/*/data/**"
+   - "application/*/*/infra/data/**"
+   - "application/*/*/domain/**"
+   - "application/*/*/services/**"
+diff --git a/.claude/rules/data/repositories.md b/.claude/rules/data/repositories.md
+index 37a8297..2f5590d 100644
+--- a/.claude/rules/data/repositories.md
++++ b/.claude/rules/data/repositories.md
+@@ -1,7 +1,6 @@
+ ---
+ paths:
+   - "kernel/data/**"
+-  - "application/*/*/data/**"
+   - "application/*/*/infra/data/**"
+   - "application/*/*/services/**"
+   - "application/*/*/use-cases/**"
+diff --git a/.claude/rules/data/tables.md b/.claude/rules/data/tables.md
+index 9d91b28..3a2943a 100644
+--- a/.claude/rules/data/tables.md
++++ b/.claude/rules/data/tables.md
+@@ -1,7 +1,6 @@
+ ---
+ paths:
+   - "kernel/data/**"
+-  - "application/*/*/data/**"
+   - "application/*/*/infra/data/**"
+   - "application/*/*/domain/**"
+   - "application/*/*/services/**"
+diff --git a/.claude/rules/tests/backend.md b/.claude/rules/tests/backend.md
+index a5e91d3..144b601 100644
+--- a/.claude/rules/tests/backend.md
++++ b/.claude/rules/tests/backend.md
+@@ -12,7 +12,6 @@ paths:
+   - "apps/e2e/**"
+   - "packages/testing/**"
+   - "kernel/data/**"
+-  - "application/*/*/data/**"
+   - "application/*/*/infra/data/**"
+   - "packages/db/**"
+   - "packages/aws/**"
+diff --git a/kernel/data/relations.ts b/kernel/data/relations.ts
+index 6df37d2..d67dfe3 100644
+--- a/kernel/data/relations.ts
++++ b/kernel/data/relations.ts
+@@ -1,8 +1,4 @@
+-import {
+-  type DBQueryConfigRelationsOrderBy,
+-  defineRelations,
+-  type RelationsFilter,
+-} from 'drizzle-orm'
++import { type DBQueryConfigRelationsOrderBy, defineRelations } from 'drizzle-orm'
+ 
+ import type { Types } from 'effect'
+ 
+@@ -31,12 +27,6 @@ export const relations = defineRelations(
+   }),
+ )
+ 
+-/** What a relational query of the table `Name` takes as its `where`: its columns and relations. */
+-export type FilterOf<Name extends keyof typeof relations> = RelationsFilter<
+-  (typeof relations)[Name],
+-  typeof relations
+->
+-
+ /** The order a relational read of the table `Name` takes, besides its `where`. */
+ export type SelectOptionsOf<Name extends keyof typeof relations> = Types.Simplify<{
+   readonly orderBy: DBQueryConfigRelationsOrderBy<(typeof relations)[Name], typeof relations>
+diff --git a/packages/db/db-filter.ts b/packages/db/db-filter.ts
+index 3a8683e..3c2581c 100644
+--- a/packages/db/db-filter.ts
++++ b/packages/db/db-filter.ts
+@@ -7,16 +7,7 @@ import {
+   type TableFilter,
+ } from 'drizzle-orm'
+ 
+-import { type Types, UndefinedOr } from 'effect'
+-
+-/**
+- * `Filter`, the object a query takes as its `where`, with `Key` named by its one value: a write
+- * takes one key, and a read that finds by either of several takes them all, one of which the
+- * where must name.
+- */
+-export type Keyed<Filter, Row, Key extends keyof Filter & keyof Row> = Key extends unknown
+-  ? Types.Simplify<Omit<Filter, Key> & Pick<Row, Key>>
+-  : never
++import { UndefinedOr } from 'effect'
+ 
+ export class DbFilter {
+   /**
+diff --git a/packages/db/index.ts b/packages/db/index.ts
+index c89ab97..3180644 100644
+--- a/packages/db/index.ts
++++ b/packages/db/index.ts
+@@ -1,6 +1,6 @@
+ export { DbClient } from '#db/db.client'
+ export { DbColumn } from '#db/db-column'
+-export { DbFilter, type Keyed } from '#db/db-filter'
++export { DbFilter } from '#db/db-filter'
+ export { DbMigration } from '#db/db-migrate'
+ export { DbQuery } from '#db/db-query'
+ export { DbTransaction } from '#db/db-transaction'

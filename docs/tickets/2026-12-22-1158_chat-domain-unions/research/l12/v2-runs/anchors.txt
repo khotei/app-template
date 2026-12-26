@@ -1,0 +1,11 @@
+same text services/facade/user-llm-usage-meter.service.ts:42 -> services/user-llm-usage-meter.ts:42 
+same text application/supporting/usage/services/facade/user-llm-usage-meter.service.ts:68-76 -> application/supporting/usage/services/user-llm-usage-meter.ts:68-76 
+same text user-llm-usage-meter.service.ts:83 -> user-llm-usage-meter.ts:83 
+same text user-llm-usage-meter.service.ts:34 -> user-llm-usage-meter.ts:34 
+same text user-llm-usage-meter.service.ts:68-76 -> user-llm-usage-meter.ts:68-76 
+same text application/supporting/usage/adapters/llm-price-page.client.ts:26 -> application/supporting/usage/infra/adapters/llm-price-page.client.ts:26 
+same text application/supporting/usage/services/facade/user-llm-usage-calculator/user-llm-usage-calculator.service.ts:28-32 -> application/supporting/usage/services/user-llm-usage-calculator.ts:26-30 
+DIFFERS application/supporting/usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget.ts:11-14 -> application/supporting/usage/infra/settings/llm-usage-global-budget.ts:11-14 (['application/supporting/usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget.ts'], ['application/supporting/usage/infra/settings/llm-usage-global-budget.ts'])
+same text application/supporting/usage/__tests__/services/facade/user-llm-usage-meter.service.test.ts:212-257 -> application/supporting/usage/__tests__/services/user-llm-usage-meter.test.ts:209-254 
+same text application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts:40 -> application/supporting/usage/__e2e__/infra/data/llm-price.repository.e2e.ts:40 
+21 anchors, 1 differ

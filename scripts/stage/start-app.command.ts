@@ -1,7 +1,7 @@
 import { Effect } from 'effect'
 import { Command, Flag } from 'effect/cli'
 
-import { AlchemyStage, AppMode } from '@app-template/kernel/config'
+import { AlchemyStage, AppMode, defaultAppMode } from '@app-template/kernel/config'
 
 import { stage } from '#scripts/stage/stage'
 import { StageService } from '#scripts/stage/stage.service'
@@ -14,9 +14,9 @@ const treeStage = stage.pipe(
 
 const mode = Flag.Literals('mode', AppMode.literals).pipe(
   Flag.withDescription(
-    'How the stage runs the apps: dev, the api and the worker as processes the stack starts; local, the resources alone, the apps started by hand; stack, the api and the worker as Lambdas in floci. Default: dev',
+    `How the stage runs the apps: dev, the api and the worker as processes the stack starts; local, the resources alone, the apps started by hand; stack, the api and the worker as Lambdas in floci`,
   ),
-  Flag.withDefault('dev' as const),
+  Flag.withDefault(defaultAppMode),
 )
 
 export const startApp = Command.make('start-app', { mode, stage: treeStage }, (flags) =>

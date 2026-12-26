@@ -1,0 +1,152 @@
+diff --git a/docs/knowledge/architecture.md b/docs/knowledge/architecture.md
+index 06f8ce6a..93f37c78 100644
+--- a/docs/knowledge/architecture.md
++++ b/docs/knowledge/architecture.md
+@@ -384,11 +384,12 @@ reads by binding ([aws.md › The local stand-in](aws.md#the-local-stand-in)):
+ 
+ `runtime/templates/` holds the resources' templates, each a kind of resource named `<Tech><Kind>`
+ (`AuroraDatabase`), and `runtime/resources/` their instances, each named for its role in the app
+-(`Database`). `runtime/common/` holds what else knows no app: `EffectClass`, the templates' base,
+-`CurrentStage.pick`, the row of a table by the stage's kind, and `AppEnvResource`, whose statics
+-are the env file's resource (`File`, `provider`), the ports (`buildPorts`) and the record the
+-stack writes (`write`), a whole value of `AppEnv.written`, which an app reads through
+-`AppEnv.config`.
++(`Database`). `runtime/common/` holds what the rest of `runtime/` shares: `EffectClass`, the
++templates' base, and `CurrentStage.pick`, the row of a table by the stage's kind. There too sits
++what the stack does for the apps it runs as processes: `AppProcess.buildCommand`, the command of
++each, its inspector on the app's own port, and `AppEnvResource`, whose statics are the env file's
++resource (`File`, `provider`), the ports (`buildPorts`) and the record the stack writes
++(`write`), a whole value of `AppEnv.written`, which an app reads through `AppEnv.config`.
+ 
+ Which folder of `services/` or `domain/` a file sits in:
+ [files-sit-with-what-changes-with-them](../../.claude/rules/principles/modules.md#files-sit-with-what-changes-with-them).
+diff --git a/runtime/__tests__/common/app-process.test.ts b/runtime/__tests__/common/app-process.test.ts
+new file mode 100644
+index 00000000..8c28d67c
+--- /dev/null
++++ b/runtime/__tests__/common/app-process.test.ts
+@@ -0,0 +1,51 @@
++import { fileURLToPath } from 'node:url'
++
++import { BunFileSystem } from '@effect/platform-bun'
++import { assert, describe, it } from '@effect/vitest'
++import { Effect, FileSystem } from 'effect'
++
++import { AppEnvResource } from '#runtime/common/app-env'
++import { AppProcess } from '#runtime/common/app-process'
++
++const root = fileURLToPath(new URL('../../../', import.meta.url))
++
++const apps = ['api', 'workers'] as const
++
++const ports = AppEnvResource.buildPorts(0)
++
++/** The words an app's `dev` script holds alone: the stack gives a process those settings itself. */
++const settingsFile = '--env-file=../../.alchemy/app.env '
++
++describe('AppProcess.buildCommand', () => {
++  it.effect.each(apps)(
++    "gives %s its dev script's words but the settings file, on its own port",
++    (app) =>
++      Effect.gen(function* () {
++        const fs = yield* FileSystem.FileSystem
++        const manifest = yield* fs.readFileString(`${root}apps/${app}/package.json`)
++        const { scripts } = JSON.parse(manifest) as { readonly scripts: { readonly dev: string } }
++
++        const command = AppProcess.buildCommand(app, ports)
++
++        const script = scripts.dev
++          .replace(settingsFile, '')
++          .replace('${INSPECT_PORT:-0}', String(ports[`${app}Inspector`]))
++        assert.sameMembers(command.split(' '), script.split(' '))
++      }).pipe(Effect.provide(BunFileSystem.layer)),
++  )
++})
++
++describe('Makefile', () => {
++  it.effect.each(apps)("starts %s by hand on the inspector's port the stack gives it", (app) =>
++    Effect.gen(function* () {
++      const fs = yield* FileSystem.FileSystem
++
++      const makefile = yield* fs.readFileString(`${root}Makefile`)
++
++      const recipe = makefile.match(
++        new RegExp(`^${app}-dev:.*\\n\\t@?cd apps/${app} && .*?\\+ *(\\d+)`, 'm'),
++      )
++      assert.strictEqual(recipe?.[1], String(ports[`${app}Inspector`]))
++    }).pipe(Effect.provide(BunFileSystem.layer)),
++  )
++})
+diff --git a/runtime/app.stack.ts b/runtime/app.stack.ts
+index bedd0aa4..220bc261 100644
+--- a/runtime/app.stack.ts
++++ b/runtime/app.stack.ts
+@@ -10,6 +10,7 @@ import { AppQueues } from '@app-template/queues'
+ 
+ import { WebSite } from '#runtime/apps/web.app'
+ import { AppEnvResource } from '#runtime/common/app-env'
++import { AppProcess } from '#runtime/common/app-process'
+ import { CurrentStage } from '#runtime/common/current-stage'
+ import { projectName } from '#runtime/common/resource-name'
+ import { Database } from '#runtime/resources/database.resource'
+@@ -70,13 +71,11 @@ const databaseOutputByKind = {
+ } as const satisfies Record<StageKind, (database: AppDatabase) => unknown>
+ 
+ /**
+- * `dev`: the api and the worker as processes, each a `Command.Dev` of its entry under
+- * `bun --watch` with Bun's inspector on its own port of the tree's and a fixed path, so its address
+- * holds across the restart a save makes, over the root's `.env` (the worker's Anthropic key),
+- * which Bun reads only when named (`bunfig.toml`'s `env = false`), and the record of settings
+- * `.alchemy/app.env` holds too; the web's Vite proxies `/api` to the api's process. The entries are named, never
+- * imported: `alchemy dev` plans again on a save of a file the stack loaded, and in this shape it
+- * loads no app.
++ * `dev`: the api and the worker as processes, each a `Command.Dev` of its `AppProcess` command with
++ * Bun's inspector on its own port of the tree's, over the root's `.env` (the worker's Anthropic key)
++ * and the record of settings `.alchemy/app.env` holds too; the web's Vite proxies `/api` to the
++ * api's process. The entries are named, never imported: `alchemy dev` plans again on a save of a
++ * file the stack loaded, and in this shape it loads no app.
+  *
+  * WORKAROUND(no issue): Alchemy splits a command on whitespace, so each runs from its app's folder
+  * by a relative path, as a tree's folder may hold a space; it goes when a command takes an
+@@ -85,16 +84,15 @@ const databaseOutputByKind = {
+ const AppsDev = Effect.fn('AppsDev')(function* (resources: Resources) {
+   const { env, ports, apiUrl, path } = yield* AppEnvResource.write(resources)
+   const { resolve } = yield* Path.Path
+-  const bun = 'bun --env-file=../../.env --watch'
+ 
+   yield* Command.Dev('api-dev', {
+-    command: `${bun} --inspect=localhost:${ports.apiInspector}/api api.main.ts`,
++    command: AppProcess.buildCommand('api', ports),
+     cwd: resolve(import.meta.dir, '../apps/api'),
+     env,
+     port: ports.api,
+   })
+   yield* Command.Dev('workers-dev', {
+-    command: `${bun} --inspect=localhost:${ports.workersInspector}/workers workers.main.ts`,
++    command: AppProcess.buildCommand('workers', ports),
+     cwd: resolve(import.meta.dir, '../apps/workers'),
+     env,
+   })
+diff --git a/runtime/common/app-process.ts b/runtime/common/app-process.ts
+new file mode 100644
+index 00000000..b599a914
+--- /dev/null
++++ b/runtime/common/app-process.ts
+@@ -0,0 +1,17 @@
++import type { AppEnvResource } from '#runtime/common/app-env'
++
++/** An app a tree's stage runs as a process under Bun, from the app's folder in `apps/`. */
++export class AppProcess {
++  /**
++   * The command that runs `<app>.main.ts` under `bun --watch`, over the root's `.env`, which Bun
++   * reads only when named (`bunfig.toml`'s `env = false`), its inspector on the app's own port of
++   * `ports` at the path `/<app>`, so a debugger's address holds across the restart a save makes.
++   * The app's `dev` script holds the same words, for a start by hand, and the file of the settings
++   * the stack hands the process itself.
++   */
++  static readonly buildCommand = (
++    app: 'api' | 'workers',
++    ports: ReturnType<typeof AppEnvResource.buildPorts>,
++  ): string =>
++    `bun --env-file=../../.env --watch --inspect=localhost:${ports[`${app}Inspector`]}/${app} ${app}.main.ts`
++}

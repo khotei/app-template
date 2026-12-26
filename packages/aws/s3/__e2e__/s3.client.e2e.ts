@@ -3,10 +3,11 @@ import { S3Service } from '@effect-aws/client-s3'
 import { assert, describe, layer } from '@effect/vitest'
 import { Array as Arr, Bytes, Deferred, Effect, Fiber, Option, Stream } from 'effect'
 
-import { generateStage, layerS3BucketTest } from '@app-template/packages/aws/testing/e2e'
 import { breakAfter, StreamBrokenError } from '@app-template/packages/testing'
 
 import { S3Bucket } from '#aws/s3/s3.client'
+import { generateStage } from '#testing/aws/e2e/aws.test-util'
+import { layerS3BucketTest } from '#testing/aws/e2e/bucket.test-layer'
 
 const mebibyte = 1024 * 1024
 const partSize = 5 * mebibyte
@@ -129,12 +130,17 @@ describe('S3Bucket over layerS3BucketTest against floci', () => {
         Effect.gen(function* () {
           const files = yield* S3Bucket
           const put = (key: string) => files.put(key, Stream.make(buildContent(1)), octetStream)
-          yield* Effect.forEach(['drop-1', 'drop-2', 'keep'], (key) => put(key), { discard: true })
+          yield* Effect.forEach(['drop-1', 'drop-2', 'keep'], (key) => put(key), {
+            concurrency: 1,
+            discard: true,
+          })
 
           yield* files.deleteMany(['drop-1', 'drop-2', 'missing'])
 
-          const heads = yield* Effect.forEach(['drop-1', 'drop-2', 'keep'], (key) =>
-            files.head(key),
+          const heads = yield* Effect.forEach(
+            ['drop-1', 'drop-2', 'keep'],
+            (key) => files.head(key),
+            { concurrency: 1 },
           )
           assert.deepStrictEqual(
             Arr.map(heads, (head) => Option.isSome(head)),

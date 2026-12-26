@@ -1,0 +1,314 @@
+diff --git a/application/supporting/usage/__e2e__/infra/data/llm-price.repository.e2e.ts b/application/supporting/usage/__e2e__/infra/data/llm-price.repository.e2e.ts
+index e275ea70..14fa62a3 100644
+--- a/application/supporting/usage/__e2e__/infra/data/llm-price.repository.e2e.ts
++++ b/application/supporting/usage/__e2e__/infra/data/llm-price.repository.e2e.ts
+@@ -33,9 +33,23 @@ const dearerSonnet = { ...sonnet, inputNanousd: 2_010, version: 2 }
+ 
+ const RepositoryTest = LlmPriceRepository.layer.pipe(Layer.provideMerge(DatabaseClientTest))
+ 
+-/** Prices by model, as `selectLatest` promises no order of its own. */
++/** Prices by model, for a read that names no order. */
+ const byModel = Order.mapInput(Order.String, (price: LlmPrice) => price.model)
+ 
++/** Two versions of Sonnet, the first by a clock an hour ahead, one of Haiku and one of a gone model. */
++const storeVersions = Effect.gen(function* () {
++  const db = yield* DatabaseClient
++  const prices = yield* LlmPriceRepository
++  const gone = new LlmPrice({ ...storedSonnet, model: 'claude-opus-4-1' })
++  yield* db.insert(llmPrices).values({ ...gone, createdAt: DateTime.toDateUtc(gone.createdAt) })
++  yield* TestClock.adjust(Duration.hours(1))
++  const first = yield* prices.insert(firstSonnet)
++  const haikuPrice = yield* prices.insert(firstHaiku)
++  yield* TestClock.setTime(DateTime.toEpochMillis(epoch))
++  const second = yield* prices.insert(dearerSonnet)
++  return { first, haikuPrice, second }
++})
++
+ describe('LlmPriceRepository', () => {
+   describe('insert', () => {
+     it.effect('mints the id and the time, and returns the price getOne reads', () =>
+@@ -131,30 +145,50 @@ describe('LlmPriceRepository', () => {
+     )
+   })
+ 
+-  describe('selectLatest', () => {
+-    it.effect(
+-      'is the latest version, whatever its clock, of each model it names, and of no other',
+-      () =>
+-        Effect.gen(function* () {
+-          const db = yield* DatabaseClient
+-          const prices = yield* LlmPriceRepository
+-          const gone = new LlmPrice({ ...storedSonnet, model: 'claude-opus-4-1' })
+-          yield* db
+-            .insert(llmPrices)
+-            .values({ ...gone, createdAt: DateTime.toDateUtc(gone.createdAt) })
+-          yield* TestClock.adjust(Duration.hours(1))
+-          yield* prices.insert(firstSonnet)
+-          const storedHaiku = yield* prices.insert(firstHaiku)
+-          yield* TestClock.setTime(DateTime.toEpochMillis(epoch))
+-          const latest = yield* prices.insert(dearerSonnet)
++  describe('selectMany', () => {
++    it.effect('of each model it names is its latest version, whatever its clock', () =>
++      Effect.gen(function* () {
++        const prices = yield* LlmPriceRepository
++        const { haikuPrice, second } = yield* storeVersions
+ 
+-          const selected = yield* prices.selectLatest({ model: [sonnet.model, haiku.model] })
++        const selected = yield* prices.selectMany(
++          { model: [sonnet.model, haiku.model] },
++          { distinctOn: ['model'], orderBy: { version: 'desc' } },
++        )
+ 
+-          assertSchemaEquals(Schema.Array(LlmPrice), Arr.sort(selected, byModel), [
+-            storedHaiku,
+-            latest,
+-          ])
+-        }).pipe(Effect.provide(RepositoryTest)),
++        assertSchemaEquals(Schema.Array(LlmPrice), Arr.sort(selected, byModel), [
++          haikuPrice,
++          second,
++        ])
++      }).pipe(Effect.provide(RepositoryTest)),
++    )
++
++    it.effect('by a model alone is its every version, in the order asked', () =>
++      Effect.gen(function* () {
++        const prices = yield* LlmPriceRepository
++        const { first, second } = yield* storeVersions
++
++        const selected = yield* prices.selectMany(
++          { model: [sonnet.model] },
++          { orderBy: { version: 'desc' } },
++        )
++
++        assertSchemaEquals(Schema.Array(LlmPrice), selected, [second, first])
++      }).pipe(Effect.provide(RepositoryTest)),
++    )
++
++    it.effect('stops at the limit, past the older of the versions it orders', () =>
++      Effect.gen(function* () {
++        const prices = yield* LlmPriceRepository
++        const { second } = yield* storeVersions
++
++        const selected = yield* prices.selectMany(
++          { model: [sonnet.model] },
++          { limit: 1, orderBy: { version: 'desc' } },
++        )
++
++        assertSchemaEquals(Schema.Array(LlmPrice), selected, [second])
++      }).pipe(Effect.provide(RepositoryTest)),
+     )
+   })
+ })
+diff --git a/application/supporting/usage/__e2e__/use-cases/refresh-llm-price.use-case.e2e.ts b/application/supporting/usage/__e2e__/use-cases/refresh-llm-price.use-case.e2e.ts
+index a96d2b6a..909aaf80 100644
+--- a/application/supporting/usage/__e2e__/use-cases/refresh-llm-price.use-case.e2e.ts
++++ b/application/supporting/usage/__e2e__/use-cases/refresh-llm-price.use-case.e2e.ts
+@@ -57,7 +57,13 @@ describe('RefreshLlmPriceUseCase', () => {
+         const exit = yield* refreshes.refresh().pipe(Effect.exit)
+ 
+         assert.isTrue(Exit.hasDies(exit))
+-        assert.deepStrictEqual(yield* prices.selectLatest({ model: llmModels }), [])
++        assert.deepStrictEqual(
++          yield* prices.selectMany(
++            { model: llmModels },
++            { distinctOn: ['model'], orderBy: { version: 'desc' } },
++          ),
++          [],
++        )
+       }).pipe(Effect.provide(refreshOver([sonnet, refusedHaiku]))),
+     )
+ 
+@@ -75,7 +81,10 @@ describe('RefreshLlmPriceUseCase', () => {
+             model: sonnet.model,
+             version: 1,
+           })
+-          const stored = yield* prices.selectLatest({ model: llmModels })
++          const stored = yield* prices.selectMany(
++            { model: llmModels },
++            { distinctOn: ['model'], orderBy: { version: 'desc' } },
++          )
+           assert.deepStrictEqual(
+             Arr.map(stored, ({ model }) => model),
+             [sonnet.model],
+diff --git a/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts b/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts
+index 9f264dad..f5e5f222 100644
+--- a/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts
++++ b/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts
+@@ -1,7 +1,7 @@
+ import { assert, describe, it } from '@effect/vitest'
+ import { Array as Arr, Effect, Exit, Layer, Ref, Result } from 'effect'
+ 
+-import { DbTransaction } from '@app-template/packages/db'
++import { type DbSelectOptions, DbTransaction } from '@app-template/packages/db'
+ 
+ import { haiku, sonnet, storedHaiku, storedSonnet } from '#testing/usage/llm-price.test-fixture'
+ import {
+@@ -20,16 +20,21 @@ const olderHaiku = new LlmPrice({ ...storedHaiku, outputNanousd: 400 })
+ /** A repository whose latest versions are read by `stored`, keeping what each call is handed. */
+ const recordLlmPrices = (stored: Effect.Effect<ReadonlyArray<LlmPrice>>) => {
+   const inserts = Ref.makeUnsafe<ReadonlyArray<LlmPriceFields>>([])
+-  const wheres = Ref.makeUnsafe<ReadonlyArray<LlmPricesWhere>>([])
++  const reads = Ref.makeUnsafe<
++    ReadonlyArray<{
++      readonly options: DbSelectOptions<LlmPrice> | undefined
++      readonly where: LlmPricesWhere
++    }>
++  >([])
+   const layer = Layer.mock(LlmPriceRepository, {
+     insert: (fields) =>
+       Ref.update(inserts, (all) => Arr.append(all, fields)).pipe(
+         Effect.as(new LlmPrice({ ...storedSonnet, ...fields })),
+       ),
+-    selectLatest: (where) =>
+-      Ref.update(wheres, (all) => Arr.append(all, where)).pipe(Effect.andThen(stored)),
++    selectMany: (where, options) =>
++      Ref.update(reads, (all) => Arr.append(all, { options, where })).pipe(Effect.andThen(stored)),
+   })
+-  return { inserts: Ref.get(inserts), layer, wheres: Ref.get(wheres) }
++  return { inserts: Ref.get(inserts), layer, reads: Ref.get(reads) }
+ }
+ 
+ const refreshOver = (
+@@ -63,7 +68,12 @@ describe('RefreshLlmPriceUseCase', () => {
+             { ...sonnet, version: 1 },
+             { ...haiku, version: 2 },
+           ])
+-          assert.deepStrictEqual(yield* prices.wheres, [{ model: llmModels }])
++          assert.deepStrictEqual(yield* prices.reads, [
++            {
++              options: { distinctOn: ['model'], orderBy: { version: 'desc' } },
++              where: { model: llmModels },
++            },
++          ])
+         }).pipe(Effect.provide(refreshOver(prices.layer, Effect.succeed([sonnet, haiku]))))
+       },
+     )
+diff --git a/application/supporting/usage/infra/data/llm-price.repository.ts b/application/supporting/usage/infra/data/llm-price.repository.ts
+index 1d1b4d15..a8dba0f8 100644
+--- a/application/supporting/usage/infra/data/llm-price.repository.ts
++++ b/application/supporting/usage/infra/data/llm-price.repository.ts
+@@ -1,9 +1,9 @@
+ import { desc } from 'drizzle-orm'
+ 
+-import { Array as Arr, Context, Effect, Layer, Struct, type Types } from 'effect'
++import { Array as Arr, Context, Effect, Layer, Struct, type Types, UndefinedOr } from 'effect'
+ 
+ import { DatabaseClient, llmPrices, Where } from '@app-template/kernel/data'
+-import { DbFilter, DbQuery } from '@app-template/packages/db'
++import { DbFilter, DbQuery, DbSelect, type DbSelectOptions } from '@app-template/packages/db'
+ import { SchemaRowCodec } from '@app-template/packages/schema'
+ 
+ import {
+@@ -30,8 +30,11 @@ export class LlmPriceRepository extends Context.Service<
+     readonly insert: (fields: LlmPriceFields) => Effect.Effect<LlmPrice, LlmPriceVersionTakenError>
+     /** The latest version of the price of the model `where` names. */
+     readonly getOne: (where: LlmPriceWhere) => Effect.Effect<LlmPrice, LlmPriceNotFoundError>
+-    /** The latest version of the price of each model `where` names, a model with none left out. */
+-    readonly selectLatest: (where: LlmPricesWhere) => Effect.Effect<ReadonlyArray<LlmPrice>>
++    /** The prices where `where` holds, as `options` orders, limits and picks one of each of them. */
++    readonly selectMany: (
++      where: LlmPricesWhere,
++      options?: DbSelectOptions<LlmPrice>,
++    ) => Effect.Effect<ReadonlyArray<LlmPrice>>
+   }
+ >()('@app-template/application/supporting/usage/infra/data/LlmPriceRepository', {
+   make: Effect.gen(function* () {
+@@ -68,13 +71,21 @@ export class LlmPriceRepository extends Context.Service<
+           )
+         return new LlmPrice(set)
+       }),
+-      selectLatest: Effect.fn('LlmPriceRepository.selectLatest')(
+-        (where) =>
+-          db
+-            .selectDistinctOn([llmPrices.model])
++      selectMany: Effect.fn('LlmPriceRepository.selectMany')(
++        (where, options = {}) => {
++          const rows = Arr.match(options.distinctOn ?? [], {
++            onEmpty: () => db.select(),
++            onNonEmpty: (fields) =>
++              db.selectDistinctOn(Arr.map(fields, (field) => llmPrices[field])),
++          })
+             .from(llmPrices)
+             .where(DbFilter.encode(llmPrices, Where.encode(where)))
+-            .orderBy(llmPrices.model, desc(llmPrices.version)),
++            .orderBy(...DbSelect.encodeOrder(llmPrices, options))
++          return UndefinedOr.match(options.limit, {
++            onDefined: (limit) => rows.limit(limit),
++            onUndefined: () => rows,
++          })
++        },
+         DbQuery.orDie,
+         Effect.flatMap((rows) => SchemaRowCodec.decodeMany(LlmPrice)(rows)),
+       ),
+diff --git a/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts b/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts
+index 6ba1d545..fb7bb095 100644
+--- a/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts
++++ b/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts
+@@ -29,7 +29,10 @@ export class RefreshLlmPriceUseCase extends Context.Service<
+     const transaction = yield* DbTransaction
+ 
+     const refresh = Effect.fn('RefreshLlmPriceUseCase.refresh')(function* () {
+-      const stored = yield* prices.selectLatest({ model: llmModels })
++      const stored = yield* prices.selectMany(
++        { model: llmModels },
++        { distinctOn: ['model'], orderBy: { version: 'desc' } },
++      )
+       const listed = yield* page.read()
+ 
+       return yield* Effect.forEach(LlmPriceChanges.diff(listed, stored), (price) =>
+diff --git a/packages/db/db-select.ts b/packages/db/db-select.ts
+new file mode 100644
+index 00000000..4c5b60c9
+--- /dev/null
++++ b/packages/db/db-select.ts
+@@ -0,0 +1,39 @@
++import { relationsOrderToSQL, SQL, type Table } from 'drizzle-orm'
++
++import type { Array as Arr } from 'effect'
++import { Record as Rec } from 'effect'
++
++type DbSelectOrder<Row> = { readonly [Field in keyof Row]?: 'asc' | 'desc' }
++
++/**
++ * What a read of many adds to its where, in the fields of `Row`: an order, a limit and the fields
++ * it answers one row of each value of, the first in the order, which it then requires.
++ */
++export type DbSelectOptions<Row> =
++  | {
++      readonly distinctOn: Arr.NonEmptyReadonlyArray<Extract<keyof Row, string>>
++      readonly limit?: number
++      readonly orderBy: DbSelectOrder<Row>
++    }
++  | {
++      readonly distinctOn?: never
++      readonly limit?: number
++      readonly orderBy?: DbSelectOrder<Row>
++    }
++
++export class DbSelect {
++  /**
++   * The order of `options` for a statement of the core builder, the fields it answers one row of
++   * each value of first, as Postgres's `distinct on` requires.
++   */
++  static readonly encodeOrder = <Row>(
++    table: Table,
++    options: DbSelectOptions<Row>,
++  ): ReadonlyArray<SQL> => {
++    const chunks = relationsOrderToSQL(table, {
++      ...Rec.fromIterableWith(options.distinctOn ?? [], (field) => [field, 'asc' as const]),
++      ...options.orderBy,
++    })
++    return chunks === undefined ? [] : [new SQL(chunks)]
++  }
++}
+diff --git a/packages/db/index.ts b/packages/db/index.ts
+index c89ab979..0c80a82f 100644
+--- a/packages/db/index.ts
++++ b/packages/db/index.ts
+@@ -3,4 +3,5 @@ export { DbColumn } from '#db/db-column'
+ export { DbFilter, type Keyed } from '#db/db-filter'
+ export { DbMigration } from '#db/db-migrate'
+ export { DbQuery } from '#db/db-query'
++export { DbSelect, type DbSelectOptions } from '#db/db-select'
+ export { DbTransaction } from '#db/db-transaction'

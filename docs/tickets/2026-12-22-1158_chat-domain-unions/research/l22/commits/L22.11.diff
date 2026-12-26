@@ -1,0 +1,54 @@
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index ac5d73ca..5556709e 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -727,11 +727,11 @@ each gate of `make check` is a job of its own, run in parallel, so one CI run re
+ gate and none waits behind another: `make test-e2e` in one, the rest by a matrix that lists
+ `check`'s gates (`test-unit` for `test`), each after
+ `bun install --frozen-lockfile` on the Bun that `packageManager` pins. A new gate in `check` needs
+-its line in that matrix. The e2e job pulls floci's image and `postgres:18-alpine` in the
+-background from its first steps, while Bun installs, and logs how long the pull took. The
+-workflow's token only reads the repository, each job stops at its `timeout-minutes`, and each action
+-is named by its commit with its version beside it: a new version is both, read from the action's
+-own repository.
++its line in that matrix, in `check`'s order, or a unit test of `scripts/` fails. The e2e job pulls
++floci's image and `postgres:18-alpine` in the background from its first steps, while Bun installs,
++and logs how long the pull took. The workflow's token only reads the repository, each job stops at
++its `timeout-minutes`, and each action is named by its commit with its version beside it: a new
++version is both, read from the action's own repository.
+ 
+ ## Troubleshooting
+ 
+diff --git a/scripts/__tests__/worktree/worktree-setup.test.ts b/scripts/__tests__/worktree/worktree-setup.test.ts
+index 98d99946..d243be64 100644
+--- a/scripts/__tests__/worktree/worktree-setup.test.ts
++++ b/scripts/__tests__/worktree/worktree-setup.test.ts
+@@ -11,6 +11,9 @@ import { WorktreeSetup } from '#scripts/worktree/worktree-setup'
+ /** The root `Makefile`, which writes and reads the main tree's `.env` in another language. */
+ const makefile = fileURLToPath(new URL('../../../Makefile', import.meta.url))
+ 
++/** CI's workflow, whose matrix copies the gates of `make check`, as it cannot read a make target. */
++const ciWorkflow = fileURLToPath(new URL('../../../.github/workflows/ci.yml', import.meta.url))
++
+ /** A main tree's port base, leaving room on both sides for the other trees'. */
+ const PortBase = Schema.Int.check(Schema.isBetween({ maximum: 60_000, minimum: 1000 }))
+ 
+@@ -77,3 +80,18 @@ describe('Makefile', () => {
+     }).pipe(Effect.provide(BunFileSystem.layer)),
+   )
+ })
++
++describe('.github/workflows/ci.yml', () => {
++  it.effect('lists the gates of make check in its matrix, test as test-unit', () =>
++    Effect.gen(function* () {
++      const fs = yield* FileSystem.FileSystem
++      const target = yield* fs.readFileString(makefile)
++      const workflow = yield* fs.readFileString(ciWorkflow)
++
++      const [, gates] = /^check: (.+) test ##/m.exec(target) ?? []
++      const listed = Arr.map([...workflow.matchAll(/^ {10}- (\S+)$/gm)], ([, gate]) => gate)
++
++      assert.strictEqual(listed.join(' '), `${gates} test-unit`)
++    }).pipe(Effect.provide(BunFileSystem.layer)),
++  )
++})

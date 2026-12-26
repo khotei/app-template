@@ -1,0 +1,43 @@
+# schema-model.ts without `Rec.has(model.fields, key) &&`
+
+ RUN  v5.1.0 <copy>
+
+ ❯ |unit| packages/schema/__tests__/schema-model.test.ts (2 tests | 1 failed) 15ms
+   ❯ SchemaModel.generateMinted (2)
+     × generates id and times alone, no starting value, relation or insert-only field 13ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| packages/schema/__tests__/schema-model.test.ts > SchemaModel.generateMinted > generates id and times alone, no starting value, relation or insert-only field
+AssertionError: expected { …(4) } to deeply equal { …(3) }
+
+- Expected
++ Received
+
+  {
+    "createdAt": "1970-01-01T00:00:00.000Z",
+    "id": "00000000-0000-7672-a8d6-7d707b68c44c",
++   "source": "web",
+    "updatedAt": "1970-01-01T00:00:00.000Z",
+  }
+
+ ❯ <anonymous> packages/schema/__tests__/schema-model.test.ts:48:14
+ ❯ ~effect/Effect/successCont node_modules/.bun/effect@4.2.1/node_modules/effect/src/internal/effect.ts:1587:28
+ ❯ runLoop node_modules/.bun/effect@4.2.1/node_modules/effect/src/internal/effect.ts:741:34
+ ❯ evaluate node_modules/.bun/effect@4.2.1/node_modules/effect/src/internal/effect.ts:665:23
+ ❯ runFiber node_modules/.bun/effect@4.2.1/node_modules/effect/src/internal/effect.ts:5842:9
+ ❯ <anonymous> node_modules/.bun/effect@4.2.1/node_modules/effect/src/internal/effect.ts:5938:19
+ ❯ <anonymous> node_modules/.bun/effect@4.2.1/node_modules/effect/src/internal/effect.ts:5957:5
+ ❯ pipeArguments node_modules/.bun/effect@4.2.1/node_modules/effect/src/Pipeable.ts:569:52
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 1 passed (2)
+   Start at  08:59:17
+   Duration  180ms (import 80%, tests 16%, worker 4%)
+
+error: "vitest" exited with code 1
+## the type check without the guard
+exit 0

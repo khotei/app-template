@@ -1,0 +1,964 @@
+diff --git a/bun.lock b/bun.lock
+index f4ea75c3..0a954e20 100644
+--- a/bun.lock
++++ b/bun.lock
+@@ -120,16 +120,13 @@
+         "@alchemy.run/aws": "catalog:alchemy",
+         "@alchemy.run/sql": "catalog:alchemy",
+         "@app-template/packages": "workspace:*",
+-        "@effect-aws/client-s3": "catalog:effect-aws",
+-        "@effect-aws/client-sqs": "catalog:effect-aws",
+         "@effect/ai-anthropic": "catalog:effect",
+-        "@effect/platform-bun": "catalog:effect",
+         "@effect/sql-pg": "catalog:effect",
+         "drizzle-orm": "catalog:drizzle",
+         "effect": "catalog:effect",
+-        "type-fest": "catalog:runtime",
+       },
+       "devDependencies": {
++        "@effect-aws/client-s3": "catalog:effect-aws",
+         "@effect/vitest": "catalog:effect",
+         "vitest": "catalog:tools",
+       },
+diff --git a/docs/knowledge/architecture.md b/docs/knowledge/architecture.md
+index 1cf5c0e6..2f676a7e 100644
+--- a/docs/knowledge/architecture.md
++++ b/docs/knowledge/architecture.md
+@@ -340,10 +340,10 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
+ | a middleware's layer, in the api's folder named as the contract's that holds the definition | `apps/api/identity/identity-middleware.layer.ts`, `apps/api/request/request-middleware.layer.ts` | `IdentityMiddlewareLayer`, `SchemaErrorsLayer` |
+ | a module's service another module takes through its entry, one operation that hides the module's inner shape; here a kernel's generic tag extended with the module's owner type | `application/supporting/usage/services/user-llm-usage-meter.ts` | `UserLlmUsageMeter`, `LlmUsageMeter.Class` over `UserLlmUsageOwner` (`{ userId, purpose }`), implemented by `LlmUsageMeter.make` over `LlmUsageRepository`, which the chat's use cases bill through |
+ | api handler | `apps/api/chat/chat.handler.ts` | `ChatHandler` (`HttpApiBuilder.group`) |
+-| a stack, the composition root, the file the scripts hand the CLI | `runtime/app.stack.ts`, `runtime/app.e2e.stack.ts` | the stack `app-template`, one file for `make app-start` and `make app-deploy`: its state store by the stage's kind (the tree's `.alchemy/` or AWS's), the database, a queue per queue of `AppQueues` (`SQSQueue`), then the apps by the shape (`appsByShape`): in `dev` the processes' `Command.Dev`s and `WebSite`, in `local` none, in `stack` and a deploy `workerFunctions`, `ApiFunction` and `WebSite` over the api's Function URL, and in `dev` and `local` `AppEnvResource.write`, the processes' settings in `.alchemy/app.env`; the stack `app-template-e2e`, the e2e run's cluster, `E2eDatabase`, an `AuroraDatabase` of the app's database name with no migrations |
++| a stack, the composition root, the file the scripts hand the CLI | `runtime/app.stack.ts`, `runtime/app.e2e.stack.ts` | the stack `app-template`, one file for `make app-start` and `make app-deploy`: its state store by the stage's kind (the tree's `.alchemy/` or AWS's), the database, a queue per queue of `AppQueues` (`SQSQueue`), then the apps by the shape (`appsByShape`): in `dev` the processes' `Command.Dev`s and `WebSite`, in `local` none, in `stack` and a deploy `workerFunctions`, `ApiFunction` and `WebSite` over the api's Function URL, and in `dev` and `local` `AppEnvResource.declare`, the processes' settings in `.alchemy/app.env`; the stack `app-template-e2e`, the e2e run's cluster, `E2eDatabase`, an `AuroraDatabase` of the app's database name with no migrations |
+ | a template, what knows no app and no module: a kind of resource, named `<Tech><Kind>`, a class factory whose instance is `class <Name> extends <Template>(id, props) {}`, the resource's Effect, its statics what a consumer connects with; the class it builds on | `runtime/templates/aurora-database.template.ts`, `sqs-queue.template.ts`, `lambda-worker.template.ts`; `runtime/common/effect-class.ts` | `SQSQueue(queue)`, a queue with its dead-letter queue, from the queue's class, which the stack and a binding call for each queue of `AppQueues`; `LambdaWorker(handled, { main, leaves, env })`, the Lambda `worker-<queue>` that runs a queue's handler on its event source, one message per invocation, its timeout a minute below the queue's visibility, called for each pair of a list of handlers, its queue's name in `WORKER_QUEUE` (`workerQueueKey`), by which its entry picks it; `AuroraDatabase(id, props)`, an Aurora cluster with its network and its master user's secret, the password an `Alchemy.Random` (`AuroraMasterUser.buildSecretString`), returning `url`, the master user's URL (`AuroraMasterUser.buildDatabaseUrl`), and `lambdaEnv`, what a Lambda that connects sets; its instance gives `capacity` and `ssl`, the certificate check, as effects (`runtime/resources/database.resource.ts`: by the stage's mode and kind), and its statics keep `databaseName`, `capacity` and `ssl`, which `DatabaseClient.layerClientFromAurora` reads; `EffectClass`, a class that is an Effect and holds statics, by `Effectable.Prototype`, as Alchemy's `Lambda.Function` class is |
+ | an instance, one of the app's resources, named for its role in the app (`<Role>`, `<Role><Kind>`): a class on a template or Alchemy's own resource, which the stack and the Lambdas' inits yield | `runtime/resources/database.resource.ts` | `Database`, the app's Postgres with its migrations, an `AuroraDatabase`, named apart from the kernel's `DatabaseClient`, which a Lambda's file imports beside it |
+-| what the stack does with the processes' settings | `runtime/common/app-env.ts` | `AppEnvResource`, the stack's statics over the fields of `AppEnv.written`: `File`, Alchemy's resource of an `AppEnvFile`, a dotenv file `bun --env-file` reads, and `provider()`, which writes it through `ConfigWriter` of `packages/config/writer` on every apply over the platform's `FileSystem` and removes it on delete; `buildPorts(base)`, the api's port, the web's next, then the api's and the workers' inspectors (base + 2, + 3); `write(sources)`, the record of every field but the operator's key, `ConfigFields.encode(AppEnv.written)` of a whole value in one `Output.mapEffect`, and the `File` that holds it in `.alchemy/app.env`, returning the record, the ports, the api's address and the path |
++| what the stack does with the processes' settings | `runtime/common/app-env.ts` | `AppEnvResource`, the stack's statics over the fields of `AppEnv.written`: `File`, Alchemy's resource of an `AppEnvFile`, a dotenv file `bun --env-file` reads, and `provider()`, which writes it through `ConfigWriter` of `packages/config/writer` on every apply over the platform's `FileSystem` and removes it on delete; `buildPorts(base)`, the api's port, the web's next, then the api's and the workers' inspectors (base + 2, + 3); `declare(sources)`, the record of every field but the operator's key, `ConfigFields.encode(AppEnv.written)` of a whole value in one `Output.mapEffect`, and the `File` that holds it in `.alchemy/app.env`, returning the record, the ports, the api's address and the path |
+ | an app as `make app-start MODE=stack` and a deploy run it: a Lambda, its class the file's default export and the file its entry, with its init over `<App>AppLambda`, `<App>App.layer` with its resources provided, and its limits; the web's site | `runtime/apps/api.app.ts`, `runtime/apps/workers.app.ts`, `runtime/apps/web.app.ts` | `ApiFunction`, a `Lambda.Function` serving `ApiAppLambda`, `ApiApp.layer` over the bindings, on its Function URL as a request root (`runAsRequestRoot`), its cookie `Secure` by the stage's kind; `workerFunctions`, a `LambdaWorker` per queue of `AppQueues`, each running its pair's handler (`AppQueues.map((handled) => LambdaWorker(handled, …))`) over `WorkersAppLambda`, `WorkersApp.layer` over the database's binding; the Lambdas share the file, whose default export builds the one of the queue `WORKER_QUEUE` names, as Alchemy's bootstrap imports a `main`'s default alone; `WebSite`, the one origin by the stage's kind: on a deploy an `AWS.Website.Router` sending `/api/*` to the api without the prefix and the web, an `AWS.Website.EffectUI` attached to it; on a tree's stage the same site as Vite's dev server, given the api's Function URL |
+ | the web: Vite's config, the page's shell and the server entry of effect's Vite plugin | `apps/web/vite.config.ts`, `apps/web/index.html`, `apps/web/server/main.ts` | `HtmlServerVite.plugin`, which under `vite dev` serves the client's modules from the sources, reloads the page on a save and renders `/` through the server entry, `WebApp.layer` over the shell, and in `vite build` writes the client to `dist/client` and the entry's handler to `dist/server`; `reloadOnServerSave`, the reload on a save of a module only the server imports; `buildApiProxy`, `/api` passed on to the api's address under `make app-start` (its process or its Function URL), its host changed to the target's; a dev server without `API_PROXY_URL` fails, naming `make app-start MODE=local` |
+ | the settings the processes read, from `.alchemy/app.env` the stack writes and the tree's `.env` | `kernel/config/app-env.ts` | `AppEnv.schema`, the settings, each field named as its key, the stack's record a whole value of `AppEnv.written`, every field but the operator's `ANTHROPIC_API_KEY`, the web's two from `WebEnv.schema` of `packages/ui/config`; `AppEnv.config`, the `Config` an app reads per key (`AppEnv.config.DATABASE_URL`), and `AppEnv.awsClient`, the SQS client's settings; `AppEnv.logSource`, the line a process's entry logs first, the file it read (`APP_ENV_FILE`) or none; `appEnvFileName` |
+@@ -383,10 +383,10 @@ reads by binding ([aws.md › The local stand-in](aws.md#the-local-stand-in)):
+ `runtime/templates/` holds the resources' templates, each a kind of resource named `<Tech><Kind>`
+ (`AuroraDatabase`), and `runtime/resources/` their instances, each named for its role in the app
+ (`Database`). `runtime/common/` holds what else knows no app: `EffectClass`, the templates' base,
+-`CurrentStage.pick`, the row of a table by the stage's kind, and `AppEnvResource`, whose statics
+-are the env file's resource (`File`, `provider`), the ports (`buildPorts`) and the record the
+-stack writes (`write`), a whole value of `AppEnv.written`, which an app reads through
+-`AppEnv.config`.
++`CurrentStage.pick`, the row of a table by the stage's kind, `AppProcess.buildCommand`, the command
++that runs an app as a process of a tree's stage, and `AppEnvResource`, whose statics are the env
++file's resource (`File`, `provider`), the ports (`buildPorts`) and the record the stack writes
++(`declare`), a whole value of `AppEnv.written`, which an app reads through `AppEnv.config`.
+ 
+ Which folder of `services/` or `domain/` a file sits in:
+ [files-sit-with-what-changes-with-them](../../.claude/rules/principles/modules.md#files-sit-with-what-changes-with-them).
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index 76531b84..47584798 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -486,6 +486,8 @@ graph LR
+   | No code: a renamed `DOMAIN` on a live stage keeps its old certificate | — | N3 [#4101](https://github.com/alchemy-run/alchemy/issues/4101) | the certificate's id need not change with `DOMAIN` |
+   | The api a `Function`, not a `WebFunction` | `runtime/apps/api.app.ts` (`ApiFunction`) | A1 [#3753](https://github.com/alchemy-run/alchemy/issues/3753) | `AWS.Lambda.WebFunction` |
+   | A decode that a `Function`'s `functionUrl` is set, which Alchemy types `string \| undefined` whatever the props (`@alchemy.run/aws` beta.88, `src/Lambda/Function.ts:772`) | `runtime/app.stack.ts` (`apiUrl`) | none filed | the decode of `apiUrl` goes |
++  | The decodes that a cluster's host and port are set, which Alchemy types `\| undefined` (`@alchemy.run/aws` beta.88, `src/RDS/DBCluster.ts:248`, `:256`) | `runtime/templates/aurora-database.template.ts` (`ClusterEndpoint`, `ClusterPort`) | none filed | both decodes go |
++  | The fake AWS secret spelt long, as the redactor of Alchemy's `Command` cuts a secret's text out of any word that holds it (`alchemy` beta.88, `src/Command/Redaction.ts:17`) | `runtime/common/app-env.ts` (`AWS_SECRET_ACCESS_KEY`) | none filed | any text serves |
+   | No code: the web's dev server, once it exits, starts again only with `make app-start` itself, as Alchemy's local `Website.Server` never drops a dead one from its running registry | — | N4, none filed (its draft in the inventory) | the stack's next run starts it again, as it does a `Command.Dev`; the sentence in aws.md goes |
+   | `drift --repair` before `dev` and before the e2e | `scripts/stage/stage-command.ts` (`StageCommand.buildStart`, `buildRepairE2e`) | A10 [#2724](https://github.com/alchemy-run/alchemy/issues/2724) (PR [#2822](https://github.com/alchemy-run/alchemy/pull/2822)); A8 [#4080](https://github.com/alchemy-run/alchemy/issues/4080) (PR [#4090](https://github.com/alchemy-run/alchemy/pull/4090)) | `dev` alone; `buildRepairE2e` goes |
+   | The api's routes run as a request root (`runAsRequestRoot`), so the identity's cookie reaches a Function URL's response | `runtime/apps/api.app.ts` (`runAsRequestRoot`) | A2 [#4079](https://github.com/alchemy-run/alchemy/issues/4079) (PR [#4092](https://github.com/alchemy-run/alchemy/pull/4092)) | `runAsRequestRoot` goes |
+@@ -712,13 +714,6 @@ compiled or run.
+   folder to the list. A glob over every package would hash `packages/node_modules`, as
+   Alchemy walks a path outside the working folder without the gitignore rules. Whether such a
+   change alters the built bundle is unverified.
+-- `runtime/templates/aurora-database.template.ts`: the master user is declared twice, an
+-  interface and a schema that differ in the password's wrapper, and `buildSecretString` copies
+-  the fields by hand. Way out: one schema with `Schema.RedactedFromValue`, the type taken from
+-  it; the secret's JSON keeps its two keys.
+-- `runtime/apps/api.app.ts` and `runtime/apps/web.app.ts`: the api's deadline, 60 seconds, is
+-  written in both, and a comment says they must agree. Way out: one value in
+-  `runtime/common/`, as the web's file may not import a Lambda's.
+ - `packages/aws/queue/queue-poll.ts`, `QueuePoll.batchesInFlight`: a package holds a number its
+   own doc grounds in this app's work (a long reply, a title, another user's events). Way out:
+   an option of `poll` its caller in `apps/workers` passes; the number there, or a setting.
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index 29dd7460..9f1152e0 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -111,8 +111,8 @@ Which suite runs where:
+ | task layer | `scripts/__tests__/` | each command through `Command.runWith`, over a fake spawner that records each argv after the variables it sets and prints what a case gives it (`recordSpawner`), a file system that holds the tree's `.env` or a temporary folder of worktrees, and a terminal pressing a case's keys (`layerTerminalTest`) |
+ | assembled | `apps/e2e/api/`: the journey, and the races and rollbacks proven through the api | both app layers in one runtime (`StandTest`) |
+ 
+-- **The data layer's suites.** A repository's `.repository.e2e.ts` and an entity's `.entity.e2e.ts`
+-  sit in their part's `__e2e__/` at the source's path, in `application/<type>/<module>/__e2e__/` or
++- **The data layer's suites.** A repository's `.repository.e2e.ts` and a table's `.table.e2e.ts` sit
++  in their part's `__e2e__/` at the source's path, in `application/<type>/<module>/__e2e__/` or
+   `kernel/data/__e2e__/<topic>/`, on `DatabaseClientTest` (`@app-template/kernel/data/testing/e2e`);
+   `flipSqlError`, which reads the `SqlError` of a refused statement, comes from
+   `@app-template/packages/db/testing/e2e`. What they check: [database.md ›
+@@ -403,7 +403,7 @@ stays until floci serves again (`docker start alchemy-floci`, or a `make app-sta
+   a deploy: no file reaches a Lambda, but what its init reads of `.env` at the plan, which the
+   config hook copies (Anthropic's key, `LOG_LEVEL`, the user's limit).
+ - **One value's path,** the queues' URLs as the example. `AppQueues` declares a queue per
+-  queue message; the stack hands their URLs, `queues.<name>.url`, to `AppEnvResource.write`
++  queue message; the stack hands their URLs, `queues.<name>.url`, to `AppEnvResource.declare`
+   (`runtime/common/app-env.ts`), which encodes a whole value of `AppEnv.written` (`QUEUE_URLS`, a
+   record by queue name, encoded as the `<name>=<url>` pairs joined by commas; a field left out,
+   added or misspelt fails typecheck), declares the `AppEnvResource.File` that writes it through
+diff --git a/kernel/config/app-env.ts b/kernel/config/app-env.ts
+index 76a40395..db9c653f 100644
+--- a/kernel/config/app-env.ts
++++ b/kernel/config/app-env.ts
+@@ -81,7 +81,7 @@ export class AppEnv {
+     yield* Effect.logInfo(
+       Option.match(file, {
+         onNone: () =>
+-          'no .alchemy/app.env loaded (make app-start writes it); reading the environment',
++          `no .alchemy/${appEnvFileName} loaded (make app-start writes it); reading the environment`,
+         onSome: (path) => `settings from ${path}`,
+       }),
+     )
+diff --git a/kernel/config/config-stage.ts b/kernel/config/config-stage.ts
+index 4c9ea4d2..a1ed5bda 100644
+--- a/kernel/config/config-stage.ts
++++ b/kernel/config/config-stage.ts
+@@ -55,6 +55,8 @@ export class AlchemyStage {
+     /^(prod|pr-\d+)$/.test(stage) ? 'deploy' : 'dev'
+ 
+   /** The host a deploy stage serves the app on in `domain`: `prod` the domain, `pr-<n>` below it. */
+-  static readonly buildHostName = (stage: string, { domain }: { readonly domain: string }) =>
+-    stage === 'prod' ? domain : `${stage}.${domain}`
++  static readonly buildHostName = (
++    stage: string,
++    { domain }: { readonly domain: string },
++  ): string => (stage === 'prod' ? domain : `${stage}.${domain}`)
+ }
+diff --git a/kernel/data/__e2e__/chat/chat.entity.e2e.ts b/kernel/data/__e2e__/chat/chat.table.e2e.ts
+similarity index 91%
+rename from kernel/data/__e2e__/chat/chat.entity.e2e.ts
+rename to kernel/data/__e2e__/chat/chat.table.e2e.ts
+index 01535ceb..04d095fc 100644
+--- a/kernel/data/__e2e__/chat/chat.entity.e2e.ts
++++ b/kernel/data/__e2e__/chat/chat.table.e2e.ts
+@@ -1,12 +1,11 @@
+ import { eq } from 'drizzle-orm'
+ 
+ import { assert, describe, it } from '@effect/vitest'
+-import { Effect, Schema } from 'effect'
++import { Effect } from 'effect'
+ 
+ import { flipSqlError } from '@app-template/packages/db/testing/e2e'
+-import { assertSchemaEquals } from '@app-template/packages/testing'
+ 
+-import { ChatColumns, chats } from '#kernel/data/chat/chat.table'
++import { chats } from '#kernel/data/chat/chat.table'
+ import { DatabaseClient } from '#kernel/data/database.client'
+ import { users } from '#kernel/data/user/user.table'
+ import { DatabaseClientTest } from '#testing/data/e2e/database.test-layer'
+@@ -67,7 +66,7 @@ describe('chats', () => {
+       yield* db.delete(users).where(eq(users.id, userId))
+ 
+       const rows = yield* db.select().from(chats)
+-      assertSchemaEquals(Schema.Array(ChatColumns), rows, [])
++      assert.deepStrictEqual(rows, [])
+     }).pipe(Effect.provide(DatabaseClientTest)),
+   )
+ })
+diff --git a/kernel/data/__e2e__/chat/message.entity.e2e.ts b/kernel/data/__e2e__/chat/message.table.e2e.ts
+similarity index 100%
+rename from kernel/data/__e2e__/chat/message.entity.e2e.ts
+rename to kernel/data/__e2e__/chat/message.table.e2e.ts
+diff --git a/kernel/data/__e2e__/chat/run.entity.e2e.ts b/kernel/data/__e2e__/chat/run.table.e2e.ts
+similarity index 98%
+rename from kernel/data/__e2e__/chat/run.entity.e2e.ts
+rename to kernel/data/__e2e__/chat/run.table.e2e.ts
+index 3bd0a2dc..97d69951 100644
+--- a/kernel/data/__e2e__/chat/run.entity.e2e.ts
++++ b/kernel/data/__e2e__/chat/run.table.e2e.ts
+@@ -143,10 +143,16 @@ describe('runs', () => {
+       name: 'a failed Run without its failure',
+       row: { status: 'failed' },
+     },
++    {
++      check: 'runs_failure_check',
++      name: 'a queued Run holding a failure',
++      row: { failure: { cause: 'x' } },
++    },
+   ] as const)('refuses $name through $check', ({ row, check }) =>
+     Effect.gen(function* () {
+       const db = yield* DatabaseClient
+       yield* insertMessages
++
+       const error = yield* flipSqlError(
+         db.insert(runs).values(run('0192d4e0-7b3a-7c00-8000-000000000097', row)),
+       )
+diff --git a/kernel/data/__e2e__/user/user.table.e2e.ts b/kernel/data/__e2e__/user/user.table.e2e.ts
+index 2f639cf9..80ffc298 100644
+--- a/kernel/data/__e2e__/user/user.table.e2e.ts
++++ b/kernel/data/__e2e__/user/user.table.e2e.ts
+@@ -1,22 +1,21 @@
+ import { eq } from 'drizzle-orm'
+ 
+ import { assert, describe, it } from '@effect/vitest'
+-import { Effect, Schema } from 'effect'
++import { Effect } from 'effect'
+ 
+ import { flipSqlError } from '@app-template/packages/db/testing/e2e'
+-import { assertSchemaEquals } from '@app-template/packages/testing'
+ 
+ import { DatabaseClient } from '#kernel/data/database.client'
+-import { CredentialColumns, credentials, users } from '#kernel/data/user/user.table'
++import { credentials, users } from '#kernel/data/user/user.table'
+ import { DatabaseClientTest } from '#testing/data/e2e/database.test-layer'
+ 
+ const userId = '0192d4e0-7b3a-7c00-8000-0000000000e0'
+ 
+-const credential: CredentialColumns = {
++const credential = {
+   hash: 'a'.repeat(64),
+   kind: 'secret',
+   userId,
+-}
++} satisfies typeof credentials.$inferInsert
+ 
+ describe('credentials', () => {
+   it.effect('accepts a hash over every lower-case hex digit through its check', () =>
+@@ -51,7 +50,7 @@ describe('credentials', () => {
+       yield* db.delete(users).where(eq(users.id, userId))
+ 
+       const rows = yield* db.select().from(credentials)
+-      assertSchemaEquals(Schema.Array(CredentialColumns), rows, [])
++      assert.deepStrictEqual(rows, [])
+     }).pipe(Effect.provide(DatabaseClientTest)),
+   )
+ })
+diff --git a/kernel/data/__tests__/data-where.test.ts b/kernel/data/__tests__/data-where.test.ts
+index 7d482190..9a978831 100644
+--- a/kernel/data/__tests__/data-where.test.ts
++++ b/kernel/data/__tests__/data-where.test.ts
+@@ -46,15 +46,6 @@ describe('Where.encode', () => {
+     })
+   })
+ 
+-  it('keeps at compile time a bound the range requires as required', () => {
+-    const since: { readonly from: number; readonly to?: number } = { from: 1 }
+-
+-    const filter = Where.encode({ at: since })
+-
+-    const gte: number = filter.at.gte
+-    assert.strictEqual(gte, 1)
+-  })
+-
+   it('turns a DateTime into its Date, alone or as a bound of a range', () => {
+     const start = DateTime.makeUnsafe('2026-12-15T10:00:00.000Z')
+     const end = DateTime.makeUnsafe('2026-12-16T10:00:00.000Z')
+diff --git a/kernel/data/chat/chat.table.ts b/kernel/data/chat/chat.table.ts
+index eadff0e1..f020192d 100644
+--- a/kernel/data/chat/chat.table.ts
++++ b/kernel/data/chat/chat.table.ts
+@@ -1,9 +1,6 @@
+ import { sql } from 'drizzle-orm'
+-import { createSelectSchema } from 'drizzle-orm/effect-schema'
+ import { check, index, jsonb, snakeCase, text, unique, uuid } from 'drizzle-orm/pg-core'
+ 
+-import { Schema } from 'effect'
+-
+ import { DbColumn } from '@app-template/packages/db'
+ 
+ import { users } from '#kernel/data/user/user.table'
+@@ -12,11 +9,10 @@ import { users } from '#kernel/data/user/user.table'
+  * What a chat keeps of its context once compacted, as the column `context` holds it: the
+  * latest summary of the messages a reply no longer sends, and the message its replies send from.
+  */
+-export const ChatContext = Schema.Struct({
+-  compacted: Schema.String,
+-  headMessageId: Schema.String,
+-})
+-export type ChatContext = typeof ChatContext.Type
++export interface ChatContext {
++  readonly compacted: string
++  readonly headMessageId: string
++}
+ 
+ export const chats = snakeCase.table(
+   'chats',
+@@ -41,7 +37,3 @@ export const chats = snakeCase.table(
+     unique('chats_id_user_id_unique').on(table.id, table.userId),
+   ],
+ )
+-
+-/** The columns of a chat, which its entity extends. */
+-export const ChatColumns = createSelectSchema(chats, { context: () => ChatContext })
+-export type ChatColumns = typeof ChatColumns.Type
+diff --git a/kernel/data/chat/message.table.ts b/kernel/data/chat/message.table.ts
+index 9e7364df..cde854ce 100644
+--- a/kernel/data/chat/message.table.ts
++++ b/kernel/data/chat/message.table.ts
+@@ -44,6 +44,5 @@ export const messages = snakeCase.table(
+   ],
+ )
+ 
+-/** The columns of a message, as the entities of its neighbours nest them. */
+ export const MessageColumns = createSelectSchema(messages)
+ export type MessageColumns = typeof MessageColumns.Type
+diff --git a/kernel/data/chat/run.table.ts b/kernel/data/chat/run.table.ts
+index 5093c53f..ba498172 100644
+--- a/kernel/data/chat/run.table.ts
++++ b/kernel/data/chat/run.table.ts
+@@ -103,6 +103,5 @@ const runJsonColumns = {
+   usage: () => RunUsage,
+ }
+ 
+-/** The columns of a Run: what its reads return and the entities of its neighbours nest. */
+ export const RunColumns = createSelectSchema(runs, runJsonColumns)
+ export type RunColumns = typeof RunColumns.Type
+diff --git a/kernel/data/database.client.ts b/kernel/data/database.client.ts
+index b1ad6556..fd966714 100644
+--- a/kernel/data/database.client.ts
++++ b/kernel/data/database.client.ts
+@@ -2,6 +2,7 @@ import type * as PgDrizzle from 'drizzle-orm/effect-postgres'
+ 
+ import { PgClient } from '@effect/sql-pg'
+ import { Config, Context, Duration, Effect, Layer, type Redacted } from 'effect'
++import type { SqlClient, SqlError } from 'effect/sql'
+ 
+ import { Connect, type ConnectResource } from '@alchemy.run/aws/RDS/Connect'
+ import { ConnectHttp } from '@alchemy.run/aws/RDS/ConnectHttp'
+@@ -45,7 +46,9 @@ export class DatabaseClient extends Context.Service<
+    * CA read from a file in every process: Bun takes no `NODE_EXTRA_CA_CERTS` from an env file. It
+    * goes when a process trusts floci's CA without that file.
+    */
+-  static readonly layerClientFromUrl = (url: Config.Config<Redacted.Redacted<string>>) =>
++  static readonly layerClientFromUrl = (
++    url: Config.Config<Redacted.Redacted<string>>,
++  ): Layer.Layer<PgClient.PgClient | SqlClient.SqlClient, Config.ConfigError | SqlError.SqlError> =>
+     PgClient.layerConfig({ ssl: Config.succeed({ rejectUnauthorized: false }), url })
+ 
+   /**
+diff --git a/kernel/data/file/index.ts b/kernel/data/file/index.ts
+index c3a64bae..65822eca 100644
+--- a/kernel/data/file/index.ts
++++ b/kernel/data/file/index.ts
+@@ -1,2 +1,8 @@
+-export * from '#kernel/data/file/file.entity'
+-export * from '#kernel/data/file/file.repository'
++export type {
++  DownloadedFileEntity,
++  FileEntity,
++  FileEntityDownloadWhere,
++  FileEntityInsert,
++  FileEntityWhere,
++} from '#kernel/data/file/file.entity'
++export { FileRepository } from '#kernel/data/file/file.repository'
+diff --git a/kernel/data/index.ts b/kernel/data/index.ts
+index a9cf4399..f38184fc 100644
+--- a/kernel/data/index.ts
++++ b/kernel/data/index.ts
+@@ -1,9 +1,12 @@
+ export * from '#kernel/data/chat/index'
+ export { EntityOrder } from '#kernel/data/data-entity-order'
+-export * from '#kernel/data/data-migrations'
+ export { Where, type WhereRange, type WhereValue } from '#kernel/data/data-where'
+-export * from '#kernel/data/database.client'
++export {
++  type AuroraDatabaseAccess,
++  type AuroraDatabaseResource,
++  DatabaseClient,
++} from '#kernel/data/database.client'
+ export * from '#kernel/data/file/index'
+ export * from '#kernel/data/llm/index'
+-export * from '#kernel/data/relations'
++export type { SelectOptionsOf } from '#kernel/data/relations'
+ export * from '#kernel/data/user/index'
+diff --git a/kernel/data/user/user.table.ts b/kernel/data/user/user.table.ts
+index 6da91d81..d0079659 100644
+--- a/kernel/data/user/user.table.ts
++++ b/kernel/data/user/user.table.ts
+@@ -1,5 +1,4 @@
+ import { sql } from 'drizzle-orm'
+-import { createSelectSchema } from 'drizzle-orm/effect-schema'
+ import { check, pgEnum, snakeCase, text, uuid } from 'drizzle-orm/pg-core'
+ 
+ import { DbColumn } from '@app-template/packages/db'
+@@ -30,7 +29,3 @@ export const credentials = snakeCase.table(
+   },
+   (table) => [check('credentials_hash_check', sql`${table.hash} ~ ${secretHashPattern.source}`)],
+ )
+-
+-/** The columns of a credential, the row its insert takes whole. */
+-export const CredentialColumns = createSelectSchema(credentials)
+-export type CredentialColumns = typeof CredentialColumns.Type
+diff --git a/kernel/llm/index.ts b/kernel/llm/index.ts
+index 7a234456..9ab0e09e 100644
+--- a/kernel/llm/index.ts
++++ b/kernel/llm/index.ts
+@@ -1,2 +1,2 @@
+-export * from '#kernel/llm/llm.client'
+-export * from '#kernel/llm/llm-call'
++export { LlmClient } from '#kernel/llm/llm.client'
++export { LlmCall } from '#kernel/llm/llm-call'
+diff --git a/kernel/llm/llm-call.ts b/kernel/llm/llm-call.ts
+index f64fa426..c43752d0 100644
+--- a/kernel/llm/llm-call.ts
++++ b/kernel/llm/llm-call.ts
+@@ -1,4 +1,4 @@
+-import { Duration, Effect, Predicate, Schedule } from 'effect'
++import { Duration, Effect, Match, Predicate, Schedule } from 'effect'
+ import type { AiError, Response } from 'effect/ai'
+ 
+ import { LlmError } from '#kernel/llm/llm.model'
+@@ -44,7 +44,28 @@ export class LlmCall {
+    * whether or not an answer comes back, so a resend may be billed twice.
+    */
+   static readonly isTransportError = ({ reason }: AiError.AiError) =>
+-    reason._tag === 'NetworkError' && reason.reason === 'TransportError'
++    Match.valueTags(reason, {
++      AuthenticationError: () => false,
++      ContentPolicyError: () => false,
++      InternalProviderError: () => false,
++      InvalidOutputError: () => false,
++      InvalidRequestError: () => false,
++      InvalidResponseError: () => false,
++      InvalidToolResultError: () => false,
++      InvalidUserInputError: () => false,
++      NetworkError: ({ reason }) =>
++        ({ EncodeError: false, InvalidUrlError: false, TransportError: true })[reason],
++      QuotaExhaustedError: () => false,
++      RateLimitError: () => false,
++      StructuredOutputError: () => false,
++      ToolConfigurationError: () => false,
++      ToolNotFoundError: () => false,
++      ToolParameterValidationError: () => false,
++      ToolResultEncodingError: () => false,
++      ToolkitRequiredError: () => false,
++      UnknownError: () => false,
++      UnsupportedSchemaError: () => false,
++    })
+ 
+   private static readonly isWorthRetrying = Predicate.and(
+     (error: AiError.AiError) => LlmCall.isRetryableSoon(error),
+diff --git a/kernel/package.json b/kernel/package.json
+index 7b042c8d..6a842305 100644
+--- a/kernel/package.json
++++ b/kernel/package.json
+@@ -19,16 +19,13 @@
+     "@alchemy.run/aws": "catalog:alchemy",
+     "@alchemy.run/sql": "catalog:alchemy",
+     "@app-template/packages": "workspace:*",
+-    "@effect-aws/client-s3": "catalog:effect-aws",
+-    "@effect-aws/client-sqs": "catalog:effect-aws",
+     "@effect/ai-anthropic": "catalog:effect",
+-    "@effect/platform-bun": "catalog:effect",
+     "@effect/sql-pg": "catalog:effect",
+     "drizzle-orm": "catalog:drizzle",
+-    "effect": "catalog:effect",
+-    "type-fest": "catalog:runtime"
++    "effect": "catalog:effect"
+   },
+   "devDependencies": {
++    "@effect-aws/client-s3": "catalog:effect-aws",
+     "@effect/vitest": "catalog:effect",
+     "vitest": "catalog:tools"
+   }
+diff --git a/runtime/__tests__/common/app-env.test.ts b/runtime/__tests__/common/app-env.test.ts
+index 03691e6a..0976f25e 100644
+--- a/runtime/__tests__/common/app-env.test.ts
++++ b/runtime/__tests__/common/app-env.test.ts
+@@ -15,16 +15,21 @@ const { test } = Test.make({ providers: AppEnvResource.provider() })
+ /** The script that hands the database's URL of `.alchemy/app.env` to the Postgres MCP server. */
+ const postgresMcp = fileURLToPath(new URL('../../../.misc/claude/postgres-mcp.sh', import.meta.url))
+ 
++/** The env file's path in a folder of its own, whose name holds a space, as a tree's folder may. */
++const envFilePath = Effect.gen(function* () {
++  const fs = yield* FileSystem.FileSystem
++  const path = yield* Path.Path
++  const folder = yield* fs.makeTempDirectoryScoped({ prefix: 'env file-' })
++  return path.join(folder, 'app.env')
++})
++
+ describe('AppEnvResource.File', () => {
+   test.provider(
+     'writes values Bun reads back as they were, # and a space included, for its owner alone',
+     (stack) =>
+       Effect.gen(function* () {
+         const fs = yield* FileSystem.FileSystem
+-        const path = yield* Path.Path
+-        // A tree's folder may hold a space.
+-        const folder = yield* fs.makeTempDirectoryScoped({ prefix: 'env file-' })
+-        const file = path.join(folder, 'app.env')
++        const file = yield* envFilePath
+         const databaseUrl =
+           'postgresql://app:p%40ss%2Fw%3Ard%23@db.example:5432/app_template?sslmode=verify-full'
+         const password = 'p#a ss'
+@@ -36,6 +41,7 @@ describe('AppEnvResource.File', () => {
+             path: file,
+           }),
+         )
++
+         const read = yield* Effect.sync(() => {
+           const script = `console.log(JSON.stringify(['DATABASE_URL', 'PASSWORD'].map((key) => process.env[key])))`
+           const run = Bun.spawnSync(['bun', `--env-file=${file}`, '-e', script])
+@@ -43,15 +49,30 @@ describe('AppEnvResource.File', () => {
+         })
+         const info = yield* fs.stat(file)
+         const text = yield* fs.readFileString(file)
+-        yield* stack.destroy()
+-        const left = yield* fs.exists(file)
+-
+         assert.deepStrictEqual(read, [databaseUrl, password])
+         assert.strictEqual(info.mode & 0o777, 0o600)
+         assert.match(text, /^# Written for stage app_tree\n/)
+-        assert.isFalse(left)
+       }),
+   )
++
++  test.provider('removes the file on a destroy', (stack) =>
++    Effect.gen(function* () {
++      const fs = yield* FileSystem.FileSystem
++      const file = yield* envFilePath
++      yield* stack.deploy(
++        AppEnvResource.File('env', {
++          env: { PORT: '3000' },
++          header: 'Written for stage app_tree',
++          path: file,
++        }),
++      )
++
++      yield* stack.destroy()
++
++      const left = yield* fs.exists(file)
++      assert.isFalse(left)
++    }),
++  )
+ })
+ 
+ describe('.misc/claude/postgres-mcp.sh', () => {
+diff --git a/runtime/__tests__/common/app-process.test.ts b/runtime/__tests__/common/app-process.test.ts
+new file mode 100644
+index 00000000..1cbe6ce6
+--- /dev/null
++++ b/runtime/__tests__/common/app-process.test.ts
+@@ -0,0 +1,51 @@
++import { fileURLToPath } from 'node:url'
++
++import { BunFileSystem } from '@effect/platform-bun'
++import { assert, describe, it } from '@effect/vitest'
++import { Effect, FileSystem } from 'effect'
++
++import { AppEnvResource } from '#runtime/common/app-env'
++import { AppProcess } from '#runtime/common/app-process'
++
++const root = fileURLToPath(new URL('../../../', import.meta.url))
++
++const ports = AppEnvResource.buildPorts(0)
++
++const processes = [
++  { app: 'api', inspectorPort: ports.apiInspector },
++  { app: 'workers', inspectorPort: ports.workersInspector },
++] as const
++
++describe('AppProcess.buildCommand', () => {
++  it.effect.each(processes)(
++    "gives $app the words its dev script holds, the script's port aside",
++    ({ app, inspectorPort }) =>
++      Effect.gen(function* () {
++        const fs = yield* FileSystem.FileSystem
++        const manifest = yield* fs.readFileString(`${root}apps/${app}/package.json`)
++        const { scripts } = JSON.parse(manifest) as { readonly scripts: { readonly dev: string } }
++
++        const command = AppProcess.buildCommand(app, { inspectorPort })
++
++        const script = scripts.dev.replace('${INSPECT_PORT:-0}', String(inspectorPort))
++        assert.includeMembers(script.split(' '), command.split(' '))
++      }).pipe(Effect.provide(BunFileSystem.layer)),
++  )
++})
++
++describe('Makefile', () => {
++  it.effect.each(processes)(
++    "gives $app started by hand the inspector's port the stack gives it",
++    ({ app, inspectorPort }) =>
++      Effect.gen(function* () {
++        const fs = yield* FileSystem.FileSystem
++
++        const makefile = yield* fs.readFileString(`${root}Makefile`)
++
++        assert.include(
++          makefile,
++          `\tcd apps/${app} && $(if $(TREE_PORT_BASE),INSPECT_PORT=$$(( $(TREE_PORT_BASE) + ${inspectorPort} )) )bun run dev\n`,
++        )
++      }).pipe(Effect.provide(BunFileSystem.layer)),
++  )
++})
+diff --git a/runtime/__tests__/testing/e2e/e2e.test-setup.ts b/runtime/__tests__/testing/e2e/e2e.test-setup.ts
+index d0943334..86f809ac 100644
+--- a/runtime/__tests__/testing/e2e/e2e.test-setup.ts
++++ b/runtime/__tests__/testing/e2e/e2e.test-setup.ts
+@@ -8,7 +8,7 @@ import { DEFAULT_FLOCI_PORT } from '@alchemy.run/aws/Local/Floci'
+ import * as Core from '@alchemy.run/test/Core'
+ 
+ import { AlchemyStage } from '@app-template/kernel/config'
+-import { migrationsFolder } from '@app-template/kernel/data'
++import { migrationsFolder } from '@app-template/kernel/data/migrations'
+ // The clients' module, whose `ProvidedContext` declares the `awsEndpoint` this setup provides.
+ import type {} from '@app-template/packages/aws/testing/e2e'
+ import { DbMigration } from '@app-template/packages/db'
+diff --git a/runtime/app.e2e.stack.ts b/runtime/app.e2e.stack.ts
+index cdb24e3e..0eb84269 100644
+--- a/runtime/app.e2e.stack.ts
++++ b/runtime/app.e2e.stack.ts
+@@ -3,7 +3,7 @@ import { Effect } from 'effect'
+ import * as AWS from '@alchemy.run/aws'
+ import * as Alchemy from 'alchemy'
+ 
+-import { projectName } from '#runtime/common/resource-name'
++import { projectName } from '#runtime/common/project-name'
+ import { Database } from '#runtime/resources/database.resource'
+ import { AuroraDatabase } from '#runtime/templates/aurora-database.template'
+ 
+diff --git a/runtime/app.stack.ts b/runtime/app.stack.ts
+index 6ca1bde8..fe8dec1b 100644
+--- a/runtime/app.stack.ts
++++ b/runtime/app.stack.ts
+@@ -10,8 +10,9 @@ import { AppQueues } from '@app-template/queues'
+ 
+ import { WebSite } from '#runtime/apps/web.app'
+ import { AppEnvResource } from '#runtime/common/app-env'
++import { AppProcess } from '#runtime/common/app-process'
+ import { CurrentStage } from '#runtime/common/current-stage'
+-import { projectName } from '#runtime/common/resource-name'
++import { projectName } from '#runtime/common/project-name'
+ import { Database } from '#runtime/resources/database.resource'
+ import { SQSQueue } from '#runtime/templates/sqs-queue.template'
+ 
+@@ -61,36 +62,33 @@ const databaseOutputByKind = {
+   deploy: ({ endpoint }: AppDatabase) => ({ endpoint }),
+   dev: ({ url, endpoint }: AppDatabase) => ({
+     endpoint,
+-    url: url.pipe(Output.map(Redacted.value)),
++    url: url.pipe(Output.map((secret) => Redacted.value(secret))),
+   }),
+ } as const satisfies Record<StageKind, (database: AppDatabase) => unknown>
+ 
+ /**
+- * `dev`: the api and the worker as processes, each a `Command.Dev` of its entry under
+- * `bun --watch` with Bun's inspector on its own port of the tree's and a fixed path, so its address
+- * holds across the restart a save makes, over the root's `.env` (the worker's Anthropic key),
+- * which Bun reads only when named (`bunfig.toml`'s `env = false`), and the record of settings
+- * `.alchemy/app.env` holds too; the web's Vite proxies `/api` to the api's process. The entries are named, never
+- * imported: `alchemy dev` plans again on a save of a file the stack loaded, and in this shape it
+- * loads no app.
++ * `dev`: the api and the worker as processes, each a `Command.Dev` of its `AppProcess` command with
++ * Bun's inspector on its own port of the tree's, over the root's `.env` (the worker's Anthropic key)
++ * and the record of settings `.alchemy/app.env` holds too; the web's Vite proxies `/api` to the
++ * api's process. The entries are named, never imported: `alchemy dev` plans again on a save of a
++ * file the stack loaded, and in this shape it loads no app.
+  *
+  * WORKAROUND(no issue): Alchemy splits a command on whitespace, so each runs from its app's folder
+  * by a relative path, as a tree's folder may hold a space; it goes when a command takes an
+  * argument list.
+  */
+ const AppsDev = Effect.fn('AppsDev')(function* (resources: Resources) {
+-  const { env, ports, apiUrl, path } = yield* AppEnvResource.write(resources)
+   const { resolve } = yield* Path.Path
+-  const bun = 'bun --env-file=../../.env --watch'
++  const { env, ports, apiUrl, path } = yield* AppEnvResource.declare(resources)
+ 
+   yield* Command.Dev('api-dev', {
+-    command: `${bun} --inspect=localhost:${ports.apiInspector}/api api.main.ts`,
++    command: AppProcess.buildCommand('api', { inspectorPort: ports.apiInspector }),
+     cwd: resolve(import.meta.dir, '../apps/api'),
+     env,
+     port: ports.api,
+   })
+   yield* Command.Dev('workers-dev', {
+-    command: `${bun} --inspect=localhost:${ports.workersInspector}/workers workers.main.ts`,
++    command: AppProcess.buildCommand('workers', { inspectorPort: ports.workersInspector }),
+     cwd: resolve(import.meta.dir, '../apps/workers'),
+     env,
+   })
+@@ -105,7 +103,7 @@ const AppsDev = Effect.fn('AppsDev')(function* (resources: Resources) {
+  * `make web-dev`), each under a debugger or not, on the addresses this returns.
+  */
+ const AppsLocal = Effect.fn('AppsLocal')(function* (resources: Resources) {
+-  const { ports, apiUrl, path } = yield* AppEnvResource.write(resources)
++  const { ports, apiUrl, path } = yield* AppEnvResource.declare(resources)
+   return {
+     apps: { api: { url: apiUrl }, web: { url: `http://localhost:${ports.web}/` } },
+     files: { appEnv: { path } },
+@@ -141,7 +139,6 @@ const AppsLambda = Effect.fn('AppsLambda')(function* (_: Resources) {
+   }
+ })
+ 
+-/** The apps by the shape the stage runs. */
+ const appsByShape = {
+   deploy: AppsLambda,
+   dev: AppsDev,
+diff --git a/runtime/apps/api-deadline.ts b/runtime/apps/api-deadline.ts
+new file mode 100644
+index 00000000..a6d4989e
+--- /dev/null
++++ b/runtime/apps/api-deadline.ts
+@@ -0,0 +1,8 @@
++import { Duration } from 'effect'
++
++/**
++ * How long the api may work on a request before its Lambda cuts it: past the 45 s a connection may
++ * wait for a database that wakes. The edge waits as long for the answer, as a write the api commits
++ * after the edge gave up looks failed.
++ */
++export const apiDeadline = Duration.seconds(60)
+diff --git a/runtime/apps/api.app.ts b/runtime/apps/api.app.ts
+index 0faac5b0..47b28615 100644
+--- a/runtime/apps/api.app.ts
++++ b/runtime/apps/api.app.ts
+@@ -1,4 +1,4 @@
+-import { Deferred, Duration, Effect, Layer } from 'effect'
++import { Deferred, Effect, Layer } from 'effect'
+ import { HttpEffect, HttpMiddleware, HttpRouter, type HttpServerResponse } from 'effect/http'
+ 
+ import * as Lambda from '@alchemy.run/aws/Lambda'
+@@ -9,6 +9,7 @@ import type { StageKind } from '@app-template/kernel/config'
+ import { DatabaseClient } from '@app-template/kernel/data'
+ import { AppQueues } from '@app-template/queues'
+ 
++import { apiDeadline } from '#runtime/apps/api-deadline'
+ import { CurrentStage } from '#runtime/common/current-stage'
+ import { Database } from '#runtime/resources/database.resource'
+ import { SQSQueue } from '#runtime/templates/sqs-queue.template'
+@@ -57,9 +58,9 @@ const runAsRequestRoot = Effect.fnUntraced(function* <E, R>(
+ 
+ /**
+  * The Lambda that serves the api's routes on its Function URL, under `make app-start MODE=stack` in
+- * floci and on a deploy on AWS alike. A request is cut at `timeout`, past the 45 s its connection may wait for a database that wakes; at
+- * 128 MB, Lambda's default, its init is killed (floci: exit 137). Its props are an Effect for the
+- * database's `lambdaEnv`, which orders its update after the migrations.
++ * floci and on a deploy on AWS alike. At 128 MB, Lambda's default, its init is killed (floci: exit
++ * 137). Its props are an Effect for the database's `lambdaEnv`, which orders its update after the
++ * migrations.
+  *
+  * WORKAROUND(alchemy-run/alchemy#3753): a `Function`, not a `WebFunction`, as Alchemy's bundle
+  * leaves `@aws-sdk/*` out, which a Web Function's runtime does not provide; a `WebFunction` once
+@@ -75,7 +76,7 @@ export default class ApiFunction extends Lambda.Function<ApiFunction>()(
+       functionUrl: true,
+       main: import.meta.url,
+       memorySize: 256,
+-      timeout: Duration.seconds(60),
++      timeout: apiDeadline,
+     }
+   }),
+   Effect.gen(function* () {
+diff --git a/runtime/apps/web.app.ts b/runtime/apps/web.app.ts
+index 30cdd42f..e43b929a 100644
+--- a/runtime/apps/web.app.ts
++++ b/runtime/apps/web.app.ts
+@@ -1,4 +1,4 @@
+-import { Effect, Option, Path, Struct } from 'effect'
++import { Duration, Effect, Option, Path, Struct } from 'effect'
+ 
+ import * as AWS from '@alchemy.run/aws'
+ import * as Output from 'alchemy/Output'
+@@ -9,6 +9,7 @@ import { ConfigFields } from '@app-template/packages/config'
+ import { apiRoute } from '@app-template/packages/ui'
+ import { WebEnv } from '@app-template/packages/ui/config'
+ 
++import { apiDeadline } from '#runtime/apps/api-deadline'
+ import { AppEnvResource } from '#runtime/common/app-env'
+ import { CurrentStage } from '#runtime/common/current-stage'
+ 
+@@ -33,12 +34,8 @@ const buildWebMemo = ({ resolve }: Path.Path) => ({
+   lockfile: true,
+ })
+ 
+-/**
+- * How long the edge waits for the api's answer: as long as the api's Lambda may run, 60 s, past
+- * the 45 s it may wait for a database that wakes. The Router's origin waits 20 s alone, and a
+- * write the api commits after the edge gave up looks failed.
+- */
+-const apiOrigin = { timeouts: { readTimeout: 60 } } as const
++/** The api as the Router's origin, which waits 20 s for an answer unless told longer. */
++const apiOrigin = { timeouts: { readTimeout: Duration.toSeconds(apiDeadline) } }
+ 
+ /** What the web's site takes: the api's address, which it sends `/api` to. */
+ interface WebProps {
+@@ -55,8 +52,8 @@ interface WebProps {
+  */
+ const WebDeploy = Effect.fn('WebDeploy')(function* ({ apiUrl }: WebProps) {
+   const stage = yield* Stage
+-  const domain = yield* AlchemyStage.config.DOMAIN
+   const path = yield* Path.Path
++  const domain = yield* AlchemyStage.config.DOMAIN
+ 
+   const router = yield* AWS.Website.Router('router', {
+     domain: Option.getOrNull(
+@@ -104,8 +101,8 @@ const WebDevEnv = WebEnv.schema.mapFields(Struct.pick(['API_PROXY_URL']))
+  * `Set-Cookie`.
+  */
+ const WebDev = Effect.fn('WebDev')(function* ({ apiUrl }: WebProps) {
+-  const base = yield* AlchemyStage.config.PORT_BASE
+   const path = yield* Path.Path
++  const base = yield* AlchemyStage.config.PORT_BASE
+   return yield* AWS.Website.EffectUI('web', {
+     ...buildWebProps(path),
+     /*
+@@ -124,7 +121,6 @@ const WebDev = Effect.fn('WebDev')(function* ({ apiUrl }: WebProps) {
+   })
+ })
+ 
+-/** The web's site by the stage's kind. */
+ const webByKind = { deploy: WebDeploy, dev: WebDev } as const satisfies Record<StageKind, unknown>
+ 
+ /** The one origin the browser reaches the web and the api on, by the stage's kind. */
+diff --git a/runtime/common/app-env.ts b/runtime/common/app-env.ts
+index 65d36e40..d4a1e1a0 100644
+--- a/runtime/common/app-env.ts
++++ b/runtime/common/app-env.ts
+@@ -99,14 +99,14 @@ export class AppEnvResource {
+    * whatever they are, the database's URL, each queue's URL by its name, and the ports and the
+    * address the web's Vite proxies `/api` to.
+    */
+-  static readonly write = Effect.fn('AppEnvResource.write')(function* ({
++  static readonly declare = Effect.fn('AppEnvResource.declare')(function* ({
+     databases,
+     queues,
+   }: AppEnvSources) {
+     const stage = yield* Stage
++    const { resolve } = yield* Path.Path
+     const base = yield* AlchemyStage.config.PORT_BASE
+     const dotAlchemy = yield* dotAlchemyDirectory
+-    const { resolve } = yield* Path.Path
+ 
+     const ports = AppEnvResource.buildPorts(base)
+     const apiUrl = `http://localhost:${ports.api}`
+@@ -120,8 +120,9 @@ export class AppEnvResource {
+           AWS_ACCESS_KEY_ID: 'test',
+           AWS_ENDPOINT_URL: DEFAULT_LOCAL_ENDPOINT,
+           AWS_REGION: FLOCI_REGION,
+-          // Floci takes any secret; a short or common word would have the redactor of Alchemy's
+-          // `Command` cut every word holding it out of the api's and the worker's output.
++          // WORKAROUND(no issue): floci takes any secret, but the redactor of Alchemy's `Command`
++          // cuts a secret's text out of any word of the api's and the worker's output, so a short
++          // or common one garbles their logs. Any text serves once it cuts whole words alone.
+           AWS_SECRET_ACCESS_KEY: Redacted.make('floci-secret-access-key'),
+           DATABASE_URL,
+           PORT: ports.api,
+diff --git a/runtime/common/app-process.ts b/runtime/common/app-process.ts
+new file mode 100644
+index 00000000..483ad272
+--- /dev/null
++++ b/runtime/common/app-process.ts
+@@ -0,0 +1,14 @@
++/** An app a tree's stage runs as a process under Bun, from the app's folder in `apps/`. */
++export class AppProcess {
++  /**
++   * The command that runs `<app>.main.ts` under `bun --watch`, over the root's `.env`, which Bun
++   * reads only when named (`bunfig.toml`'s `env = false`), its inspector on `inspectorPort` at the
++   * path `/<app>`, so a debugger's address holds across the restart a save makes. The app's `dev`
++   * script holds the same words, for a start by hand.
++   */
++  static readonly buildCommand = (
++    app: 'api' | 'workers',
++    { inspectorPort }: { readonly inspectorPort: number },
++  ): string =>
++    `bun --env-file=../../.env --watch --inspect=localhost:${inspectorPort}/${app} ${app}.main.ts`
++}
+diff --git a/runtime/common/project-name.ts b/runtime/common/project-name.ts
+new file mode 100644
+index 00000000..f75354ab
+--- /dev/null
++++ b/runtime/common/project-name.ts
+@@ -0,0 +1,2 @@
++/** The project's name, which names its stacks. */
++export const projectName = 'app-template' as const
+diff --git a/runtime/common/resource-name.ts b/runtime/common/resource-name.ts
+deleted file mode 100644
+index 62586834..00000000
+--- a/runtime/common/resource-name.ts
++++ /dev/null
+@@ -1,7 +0,0 @@
+-/** The project's name, which names its stacks. */
+-export const projectName = 'app-template' as const
+-
+-export class ResourceName {
+-  /** A queue's dead-letter queue, named from the queue's own name. */
+-  static readonly buildDeadLetter = (queue: string): string => `${queue}-dlq`
+-}
+diff --git a/runtime/templates/aurora-database.template.ts b/runtime/templates/aurora-database.template.ts
+index c399875c..10d5e895 100644
+--- a/runtime/templates/aurora-database.template.ts
++++ b/runtime/templates/aurora-database.template.ts
+@@ -10,38 +10,26 @@ import * as Random from 'alchemy/Random'
+ import { EffectClass } from '#runtime/common/effect-class'
+ 
+ /**
+- * A cluster's host, which Alchemy types optional and sets once the cluster is available: decoded
+- * as the stack reads it, so a deploy that got none dies naming it and never builds a URL of
+- * `undefined`.
++ * WORKAROUND(no issue): Alchemy types a cluster's host and port `| undefined`, though both are set
++ * once the cluster is available: each is decoded as the stack reads it, so a deploy that got none
++ * dies naming it and never builds a URL of `undefined`. The decodes go when the types do.
+  */
+ const ClusterEndpoint = Schema.String.annotate({ identifier: 'the cluster endpoint' })
+-/** A cluster's port, optional and decoded as its host is. */
+ const ClusterPort = Schema.Number.annotate({ identifier: 'the cluster port' })
+ 
+-/** The name of a cluster's master user. */
+ const masterUsername = 'app'
+ 
+-/** A cluster's master user. */
+-export interface MasterUser {
+-  readonly username: string
+-  readonly password: Redacted.Redacted<string>
+-}
+-
+-/** The cluster's master user, as the JSON of its secret holds it. */
+-const MasterUser = Schema.fromJsonString(
+-  Schema.Struct({ password: Schema.String, username: Schema.String }),
+-)
++const MasterUser = Schema.Struct({
++  password: Schema.RedactedFromValue(Schema.String),
++  username: Schema.String,
++})
++type MasterUser = typeof MasterUser.Type
+ 
+ /** What a cluster's master user is written as: its secret's JSON and its URL. */
+ export class AuroraMasterUser {
+   /** The JSON of a cluster's secret, which `RDS.Connect` reads, holding its master user. */
+   static readonly buildSecretString = (user: MasterUser) =>
+-    Redacted.make(
+-      Schema.encodeSync(MasterUser)({
+-        password: Redacted.value(user.password),
+-        username: user.username,
+-      }),
+-    )
++    Redacted.make(Schema.encodeSync(Schema.fromJsonString(MasterUser))(user))
+ 
+   /** The URL of `user` on the database `databaseName` at `host:port`, its certificate verified. */
+   static readonly buildDatabaseUrl = ({
+diff --git a/runtime/templates/sqs-queue.template.ts b/runtime/templates/sqs-queue.template.ts
+index 0af7ed9d..adb2324c 100644
+--- a/runtime/templates/sqs-queue.template.ts
++++ b/runtime/templates/sqs-queue.template.ts
+@@ -5,13 +5,11 @@ import * as SQS from '@alchemy.run/aws/SQS'
+ import type { QueueClass } from '@app-template/packages/aws/queue'
+ 
+ import { EffectClass } from '#runtime/common/effect-class'
+-import { ResourceName } from '#runtime/common/resource-name'
+ 
+ /**
+  * The template of `queue`'s SQS queue with its dead-letter queue, by its class's name and
+- * delivery: `yield* SQSQueue(queue)` declares the dead-letter queue
+- * (`ResourceName.buildDeadLetter`) and the queue, which hands a message to it once delivered
+- * `maxReceiveCount` times unacknowledged, and returns the queue.
++ * delivery: `yield* SQSQueue(queue)` declares the dead-letter queue and the queue, which hands a
++ * message to it once delivered `maxReceiveCount` times unacknowledged, and returns the queue.
+  *
+  * Every site that declares a queue calls this one function, as Alchemy keeps the props of a
+  * logical id's first declaration and passes over a later one's without a word
+@@ -19,7 +17,7 @@ import { ResourceName } from '#runtime/common/resource-name'
+  */
+ export const SQSQueue = ({ queueName, visibilityTimeout, maxReceiveCount }: QueueClass) => {
+   const queue = Effect.gen(function* () {
+-    const deadLetter = yield* SQS.Queue(ResourceName.buildDeadLetter(queueName), {})
++    const deadLetter = yield* SQS.Queue(`${queueName}-dlq`, {})
+     return yield* SQS.Queue(queueName, {
+       redrivePolicy: { deadLetterTargetArn: deadLetter.queueArn, maxReceiveCount },
+       visibilityTimeout,

@@ -1,0 +1,38 @@
+diff --git a/application/supporting/usage/services/user-llm-usage-calculator.ts b/application/supporting/usage/services/user-llm-usage-calculator.ts
+index 8ab3ddcc5a8a51c9cacd7233a974bba789c2b332..7d1c7305cd1fa61616c0fc125f400868ff77108d 100644
+--- a/application/supporting/usage/services/user-llm-usage-calculator.ts
++++ b/application/supporting/usage/services/user-llm-usage-calculator.ts
+@@ -21,8 +21,6 @@ export class UserLlmUsageCalculator extends Context.Service<
+     const limit = yield* UserLlmUsageLimit
+ 
+     const getCurrent = Effect.fn('UserLlmUsageCalculator.getCurrent')(function* (userId: UserId) {
+-      yield* Effect.annotateCurrentSpan({ userId })
+-
+       const period = yield* periods.getCurrent(userId)
+       const totals = yield* usages.sum({
+         createdAt: { from: period.startedAt, to: period.endsAt },
+diff --git a/application/supporting/usage/services/user-llm-usage-limiter.ts b/application/supporting/usage/services/user-llm-usage-limiter.ts
+index c066e08d41c888298bbddb76d98d81a4aeee2017..317499821e407c089f861635bc8d69ec8f107bbe 100644
+--- a/application/supporting/usage/services/user-llm-usage-limiter.ts
++++ b/application/supporting/usage/services/user-llm-usage-limiter.ts
+@@ -25,7 +25,6 @@ export class UserLlmUsageLimiter extends Context.Service<
+     const ensureBelowLimit = Effect.fn('UserLlmUsageLimiter.ensureBelowLimit')(function* (
+       userId: UserId,
+     ) {
+-      yield* Effect.annotateCurrentSpan({ userId })
+       if (Option.isNone(limit)) return
+ 
+       const usage = yield* calculator.getCurrent(userId)
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index a559debec4805d66c2bc92990c0eb268e9eaf0b9..f7805afb588dc4de6a36ef7fbc36f3ca8abda919 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -972,7 +972,7 @@ Limits:
+ - Cache writes split 5 m / 1 h on the wire.
+ - Rows are summed by `createdAt` but stamped by `periodStartedAt`: a usage whose period was read
+   before `endsAt` and inserted after counts in no period (Design, Hunt, claimed) —
+-  `application/supporting/usage/services/user-llm-usage-calculator.ts:26-30`;
++  `application/supporting/usage/services/user-llm-usage-calculator.ts:24-28`;
+   the one method that returns the period and its totals for the check and the route, which the
+   line asked of L7, is L6's `UserLlmUsageCalculator.getCurrent`.
+ - One usage check for chat: a facade `ensureWithinLimits` in usage that runs the user's spend and

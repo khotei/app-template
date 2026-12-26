@@ -1,0 +1,92 @@
+diff --git a/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts b/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts
+index 9f264da..a3c74a5 100644
+--- a/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts
++++ b/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts
+@@ -22,9 +22,9 @@ const recordLlmPrices = (stored: Effect.Effect<ReadonlyArray<LlmPrice>>) => {
+   const inserts = Ref.makeUnsafe<ReadonlyArray<LlmPriceFields>>([])
+   const wheres = Ref.makeUnsafe<ReadonlyArray<LlmPricesWhere>>([])
+   const layer = Layer.mock(LlmPriceRepository, {
+-    insert: (fields) =>
+-      Ref.update(inserts, (all) => Arr.append(all, fields)).pipe(
+-        Effect.as(new LlmPrice({ ...storedSonnet, ...fields })),
++    insertMany: (fields) =>
++      Ref.update(inserts, (all) => Arr.appendAll(all, fields)).pipe(
++        Effect.as(Arr.map(fields, (price) => new LlmPrice({ ...storedSonnet, ...price }))),
+       ),
+     selectLatest: (where) =>
+       Ref.update(wheres, (all) => Arr.append(all, where)).pipe(Effect.andThen(stored)),
+diff --git a/application/supporting/usage/infra/data/llm-price.repository.ts b/application/supporting/usage/infra/data/llm-price.repository.ts
+index 1d1b4d1..86d18f5 100644
+--- a/application/supporting/usage/infra/data/llm-price.repository.ts
++++ b/application/supporting/usage/infra/data/llm-price.repository.ts
+@@ -1,6 +1,6 @@
+ import { desc } from 'drizzle-orm'
+ 
+-import { Array as Arr, Context, Effect, Layer, Struct, type Types } from 'effect'
++import { Array as Arr, Context, Effect, Layer, Option, Struct, type Types } from 'effect'
+ 
+ import { DatabaseClient, llmPrices, Where } from '@app-template/kernel/data'
+ import { DbFilter, DbQuery } from '@app-template/packages/db'
+@@ -28,6 +28,13 @@ export class LlmPriceRepository extends Context.Service<
+      * dies when the database refuses a column.
+      */
+     readonly insert: (fields: LlmPriceFields) => Effect.Effect<LlmPrice, LlmPriceVersionTakenError>
++    /**
++     * Stores each price `fields` make in one statement and returns them in their order; fails, naming
++     * the first of them whose version its model already has, the others of them stored.
++     */
++    readonly insertMany: (
++      fields: Arr.NonEmptyReadonlyArray<LlmPriceFields>,
++    ) => Effect.Effect<Arr.NonEmptyReadonlyArray<LlmPrice>, LlmPriceVersionTakenError>
+     /** The latest version of the price of the model `where` names. */
+     readonly getOne: (where: LlmPriceWhere) => Effect.Effect<LlmPrice, LlmPriceNotFoundError>
+     /** The latest version of the price of each model `where` names, a model with none left out. */
+@@ -68,6 +75,25 @@ export class LlmPriceRepository extends Context.Service<
+           )
+         return new LlmPrice(set)
+       }),
++      insertMany: Effect.fn('LlmPriceRepository.insertMany')(function* (fields) {
++        const made = yield* Effect.forEach(fields, (price) =>
++          SchemaRowCodec.makeInsert(LlmPrice)(price),
++        )
++
++        const stored = yield* db
++          .insert(llmPrices)
++          .values(Arr.map(made, ({ row }) => row))
++          .onConflictDoNothing({ target: [llmPrices.model, llmPrices.version] })
++          .returning({ id: llmPrices.id })
++          .pipe(DbQuery.orDie)
++        const taken = Arr.findFirst(made, ({ set }) => !stored.some(({ id }) => id === set.id))
++        if (Option.isSome(taken)) {
++          return yield* new LlmPriceVersionTakenError(
++            Struct.pick(taken.value.set, ['model', 'version']),
++          )
++        }
++        return Arr.map(made, ({ set }) => new LlmPrice(set))
++      }),
+       selectLatest: Effect.fn('LlmPriceRepository.selectLatest')(
+         (where) =>
+           db
+diff --git a/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts b/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts
+index 6ba1d54..c68cc45 100644
+--- a/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts
++++ b/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts
+@@ -1,4 +1,4 @@
+-import { Context, Effect, Layer } from 'effect'
++import { Array as Arr, Context, Effect, Layer } from 'effect'
+ 
+ import { DbTransaction } from '@app-template/packages/db'
+ 
+@@ -32,9 +32,9 @@ export class RefreshLlmPriceUseCase extends Context.Service<
+       const stored = yield* prices.selectLatest({ model: llmModels })
+       const listed = yield* page.read()
+ 
+-      return yield* Effect.forEach(LlmPriceChanges.diff(listed, stored), (price) =>
+-        prices.insert(price),
+-      ).pipe(transaction.run)
++      const changes = LlmPriceChanges.diff(listed, stored)
++      if (!Arr.isReadonlyArrayNonEmpty(changes)) return []
++      return yield* prices.insertMany(changes).pipe(transaction.run)
+     })
+ 
+     return { refresh }

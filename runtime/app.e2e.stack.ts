@@ -3,7 +3,7 @@ import { Effect } from 'effect'
 import * as AWS from '@alchemy.run/aws'
 import * as Alchemy from 'alchemy'
 
-import { projectName } from '#runtime/common/resource-name'
+import { projectName } from '#runtime/common/project-name'
 import { Database } from '#runtime/resources/database.resource'
 import { AuroraDatabase } from '#runtime/templates/aurora-database.template'
 

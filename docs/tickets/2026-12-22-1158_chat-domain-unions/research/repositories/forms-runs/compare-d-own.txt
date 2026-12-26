@@ -1,0 +1,9 @@
+OWN D | O1 the stored chat, a whole model, given to insert again (type cast): DIED (duplicate key value violates unique constraint "chats_pkey"); rows 1
+OWN D | O1b a list, one new and one id already stored: DIED (duplicate key value violates unique constraint "chats_pkey"); rows 1
+OWN D | O2 set names the field the where guards (title B where title A): first WROTE, the same call again DIED (NoSuchElementError: NoSuchElementError); title=B context=null
+OWN D | O3 a list naming one chat twice, no guard: WROTE; title=Y context=null
+OWN D | O3b the same with both guarded by the title read: in a transaction DIED (NoSuchElementError: NoSuchElementError), title=Y context=null; outside DIED (NoSuchElementError: NoSuchElementError), title=P context=null
+OWN D | O4 a whole chat holding a failed Run, given as the set: WROTE; the stored Run is queued
+OWN D | O5 a whole chat read before the cut, given as the set for a rename: title=Rename context=null
+OWN D | O6 a list of two queued Runs for a busy chat: DIED (duplicate key value violates unique constraint "runs_chat_id_active_index")
+OWN D | O7 a whole new model through D's insert at run time (type cast): WROTE; fields that differ between model and row read back: none

@@ -1,31 +1,49 @@
-import { describe, it } from '@effect/vitest'
-import { Effect, Option } from 'effect'
+import { assert, describe, it } from '@effect/vitest'
+import { Result } from 'effect'
 
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
 import { ChatPolicy } from '#chat/domain/chat/chat-policy'
+import type { Chat } from '#chat/domain/chat/chat.model'
 import { RunActiveError } from '#chat/domain/run/run.model'
-import { RunId } from '#chat/domain/run/run.util'
-
-const id = RunId.make('0192d4e0-7b3a-7c00-8000-000000000001')
+import {
+  chat,
+  completedRun,
+  failedRun,
+  queuedRun,
+  startedRun,
+  withNewest,
+} from '#testing/chat/chat.test-fixture'
 
 describe('ChatPolicy.ensureNoActiveRun', () => {
-  it.effect('takes a chat no ask has reached', () => ChatPolicy.ensureNoActiveRun(Option.none()))
+  it.each<{ readonly name: string; readonly chat: Chat }>([
+    { chat, name: 'a chat no ask has reached' },
+    { chat: withNewest(completedRun), name: 'a chat whose newest Run is completed' },
+    { chat: withNewest(failedRun), name: 'a chat whose newest Run is failed' },
+  ])('passes $name, handing nothing back', ({ chat }) => {
+    assert.deepStrictEqual(ChatPolicy.ensureNoActiveRun(chat), Result.void)
+  })
 
-  it.effect.each([{ status: 'done' }, { status: 'failed' }] as const)(
-    'takes a chat whose newest Run is $status',
-    ({ status }) => ChatPolicy.ensureNoActiveRun(Option.some({ id, status })),
+  it.each([{ newest: queuedRun }, { newest: startedRun }])(
+    'refuses a chat whose newest Run is $newest.status with RunActiveError, naming that Run',
+    ({ newest }) => {
+      const refused = ChatPolicy.ensureNoActiveRun(withNewest(newest))
+
+      assertSchemaEquals(
+        RunActiveError,
+        Result.merge(refused),
+        new RunActiveError({ id: newest.id }),
+      )
+    },
   )
+})
 
-  it.effect.each([{ status: 'queued' }, { status: 'generating' }] as const)(
-    'refuses a chat whose newest Run is $status with RunActiveError, naming that Run',
-    ({ status }) =>
-      Effect.gen(function* () {
-        const error = yield* ChatPolicy.ensureNoActiveRun(Option.some({ id, status })).pipe(
-          Effect.flip,
-        )
+describe('ChatPolicy.isNew', () => {
+  it('reads a chat with no user message as new', () => {
+    assert.isTrue(ChatPolicy.isNew(chat))
+  })
 
-        assertSchemaEquals(RunActiveError, error, new RunActiveError({ id }))
-      }),
-  )
+  it('reads a chat with a Run as not new', () => {
+    assert.isFalse(ChatPolicy.isNew(withNewest(queuedRun)))
+  })
 })

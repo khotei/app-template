@@ -1,0 +1,16 @@
+PROBE drafts | I1 insert of a failed Run: answered FailedRun cause=529 overloaded; getOne answers FailedRun, same=true; row status=failed failure={"cause":"529 overloaded"} usage=null
+PROBE drafts | I2 insert with an id already stored: DIED (effect/sql/SqlError: PgConnection: Query failed)
+PROBE drafts | I3 list insert of three messages, by place, no sort: 0: answered user/One, its id's row holds user/One | 1: answered user/Two, its id's row holds user/Two | 2: answered user/Three, its id's row holds user/Three; time rows=3
+PROBE drafts | L1 list update of five, the third misses its guard, inside a transaction: DIED (NoSuchElementError: NoSuchElementError); rows null null Rival null null
+PROBE drafts | L1 list update of five, the third misses its guard, outside a transaction: DIED (NoSuchElementError: NoSuchElementError); rows New0 New1 Rival null null
+PROBE drafts | P1x40 two titles at once on two connections, 40 chats: writers per chat 1
+PROBE drafts | P3x40 rename and automatic title at once on two connections, 40 chats: rows title=ByUser context=null
+PROBE drafts | U1 a set with title: undefined, under a cast: WROTE; row title=null context=cut
+PROBE drafts | X1 cut context, then the rename [rival after the read, 0 millis apart] | second write WROTE | row: title=ByUser context=cut
+PROBE drafts | X1 cut context, then the rename [rival after the read, 1 second apart] | second write WROTE | row: title=ByUser context=cut
+PROBE drafts | X1 cut context, then the rename [rival before the read, 0 millis apart] | second write WROTE | row: title=ByUser context=cut
+PROBE drafts | X1 cut context, then the rename [rival before the read, 1 second apart] | second write WROTE | row: title=ByUser context=cut
+PROBE drafts | X2 title, then the cut context [rival after the read, 0 millis apart] | second write WROTE | row: title=ByLlm context=cut
+PROBE drafts | X2 title, then the cut context [rival after the read, 1 second apart] | second write WROTE | row: title=ByLlm context=cut
+PROBE drafts | X2 title, then the cut context [rival before the read, 0 millis apart] | second write WROTE | row: title=ByLlm context=cut
+PROBE drafts | X2 title, then the cut context [rival before the read, 1 second apart] | second write WROTE | row: title=ByLlm context=cut

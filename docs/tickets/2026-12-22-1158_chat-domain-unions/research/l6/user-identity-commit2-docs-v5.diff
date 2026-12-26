@@ -1,0 +1,543 @@
+diff --git a/application/CLAUDE.md b/application/CLAUDE.md
+index 0a5ab8d..386989d 100644
+--- a/application/CLAUDE.md
++++ b/application/CLAUDE.md
+@@ -4,7 +4,7 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
+ 
+ ## Modules
+ 
+-- A module `application/<type>/<module>/` in chat's layout, which a new module takes, holds
++- A module `application/<type>/<module>/` holds, each folder where it has such a unit,
+   `domain/` (its `index.ts` the model entry; a folder per model, `<model>/`: `.model` with its
+   errors, `.util` with its id and value schemas, which imports `effect`,
+   `@app-template/packages/schema` and other `.util` files, never a model, rule groups
+@@ -13,18 +13,13 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
+   the folder naming the kind), `infra/` (`data/` the repositories of the tables it writes,
+   `queues/` with `<module>.events.ts`, `<module>.queues.ts` and the entry `/queues`,
+   `adapters/`, `settings/`) and its entry `index.ts`.
+-- `user` holds `domain/`, `data/` (entities and repositories) and `services/facade/` (what the root
+-  `index.ts` exports), its service a `.service`; a file added to it follows its layout, and a queue
+-  of any module sits in its `infra/queues/`. `__tests__/` mirrors a module, its support entry
+-  `/testing`. Only an entry is an `index.ts`, and every module's root one imports no workspace and
+-  no `@effect/*` package.
+-- Inside chat's layout, `domain/` imports none of its other folders; `infra/` imports its
++- `__tests__/` mirrors a module, its support entry `/testing`. Only an entry is an `index.ts`, and
++  every module's root one imports no workspace and no `@effect/*` package.
++- Inside a module, `domain/` imports none of its other folders; `infra/` imports its
+   `domain/`; `services/` import `domain/`, `infra/data/` and `infra/settings/`, and
+   `infra/queues/` or `infra/adapters/` only in a role service a process provides one for;
+   `use-cases/` import those and `services/`; `controllers/` import those and `use-cases/`.
+-- Inside user's layout, `domain/` and `data/` import none of its other folders; `services/` import
+-  `domain/` and `data/`.
+-- Only a module's `data/` or `infra/data/` imports `drizzle-orm`; of the workspaces it imports only
++- Only a module's `infra/data/` imports `drizzle-orm`; of the workspaces it imports only
+   `@app-template/kernel/data` and `@app-template/packages/{db,schema}`, and no `@effect/*`
+   package. `services/`, `use-cases/` and `controllers/` import no `@effect/*` package, of
+   `@app-template/kernel/llm` only `/llm/model`, neither `@app-template/kernel/config` nor
+@@ -58,7 +53,7 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
+   nothing (`get<Value>`); `Reader`, it reads stored records as they are and hands them on, deriving
+   nothing (`read`); `Summariser`, it asks the language model for a summary and returns it
+   (`summarise`). No role: a setting, a package's or kernel part's `.client`, a script's
+-  `<topic>.service.ts`; user's Store is the older form of a repository.
++  `<topic>.service.ts`.
+ - Rule groups by kind: `<Model>Policy` (`ensure…`, `is…`, `build…` of what they compare);
+   `<Model>Factory` (the moves, named for the act, and `build…`, an act's outcome included);
+   `<Model><Value>` for one value (`build`, or the value's own verb: `<Model>Cutter.cut`); a domain
+@@ -67,8 +62,9 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
+ - A wire error's status sits on its class (`httpApiStatus`, the third argument of
+   `Schema.TaggedError`); a class without it, or with it misspelt, serves `500` and passes tsc.
+ - Aggregates: chat's `Chat` with `Message` and `Run`, each command's writes in its use case and a
+-  plain act in its controller; user's `User` with its credential by `UserStore.create`; usage
+-  appends each `LlmUsage` alone, and its price refresh's writes sit in its use case.
++  plain act in its controller; user's `User` with its credential, written by
++  `RegisterUserUseCase`; usage appends each `LlmUsage` alone, and its price refresh's writes sit in
++  its use case.
+ - A per-stage setting sits in its module's `infra/settings/`, its layer `layerFromConfig`, left open
+   by every service layer and provided by the process's composition root.
+ 
+@@ -77,7 +73,7 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
+ - A transaction opens only through `DbTransaction.run` (`packages/db`), piped on the writes or as
+   the `Effect.fn`'s last argument; a `run` inside a `run` is a savepoint of the outer one. Of
+   `@app-template/packages/db` a service takes `DbTransaction` alone.
+-- A repository, and in user a Store, codes rows only through `SchemaRowCodec`
++- A repository codes rows only through `SchemaRowCodec`
+   (`packages/schema`: `decodeOne`, `decodeMany`, `decodeUnknownOne`, `decodeUnknownMany`,
+   `makeInsert`, `makeUpdate`, which renews `updatedAt`); `SchemaCodec` is never called at a
+   repository or a service.
+@@ -95,11 +91,8 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
+ 
+ ## Data
+ 
+-- Chat's and usage's repositories answer the model through `SchemaRowCodec`, with no entity; their
+-  where is typed over the model's fields.
+-- In user's `data/`: `<Name>Entity` with its `Where`, and `<Name>Repository`, whose where is
+-  Drizzle's filter, its key required by `Keyed` (one member per key). Besides packages, an entity
+-  imports only tables and entities, never a model.
++- A module's repository answers the model through `SchemaRowCodec`; its where is typed over the
++  model's fields, a condition on a child row under its relation's name.
+ - The kernel's `Where.encode` turns a where of the model into Drizzle's filter (none →
+   `{ isNull: true }`, a list → `{ in }`, a range → `{ gte, lte }`, a `DateTime` → a `Date`), and
+   `DbFilter.encode` renders it for a core-builder statement; orders share the kernel's
+@@ -108,6 +101,6 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
+ ## Tests
+ 
+ - Test support: a recorder `record<Thing>()` → `{ …, layer }`, a repository's
+-  `record<Entity>Writes(…)`; `DbTransaction.layerTest`; `packages/testing` holds
++  `record<Model>Writes(…)`; `DbTransaction.layerTest`; `packages/testing` holds
+   `assertSchemaEquals` (a `Schema` error or a stored row encoded through its schema and compared
+   by `assert.deepStrictEqual`), `epoch` (the `TestClock`'s 0), `isUuidV7` and `recordLogs`.
+diff --git a/docs/knowledge/architecture.md b/docs/knowledge/architecture.md
+index 822d33d..f1a60e6 100644
+--- a/docs/knowledge/architecture.md
++++ b/docs/knowledge/architecture.md
+@@ -19,17 +19,16 @@ Every dependency points inward, from the boundary to the behaviour to the data:
+ - **The data**, `kernel/data`, the one source of truth over the database and the bucket:
+   `DatabaseClient` over every table and relation, the migrations, and the bucket's repository in
+   the data layer's own types; a table's repository lives in the module that writes it,
+-  in its `data/` (`infra/data/` in chat's layout). It takes its clients from the context.
++  in its `infra/data/`. It takes its clients from the context.
+ - **The behaviour**, `application/`: the modules, each in the folder of its subdomain type,
+   `core/`, `supporting/` or `generic/` ([Subdomain types](#subdomain-types)), and, above them, a use
+   case per flow over modules, `application/use-cases/<verb>-<object>.use-case.ts`, none yet
+-  ([A use case](#a-use-case)). A module is cut as `chat` is, the layout a new module takes: its
++  ([A use case](#a-use-case)). Every module takes one cut, the folders it has units for: its
+   `domain/` holds its models, errors, pure rules and the utils they share; its `use-cases/` a
+   class per command; its `controllers/` a class per actor, for the reads and the plain acts; its
+   `services/` the classes with I/O its use cases share, each named for its role; its `infra/` the
+   repositories (`data/`), its events and a queue's class per event (`queues/`), the services over a
+-  client (`adapters/`, the chat's assistant) and its settings (`settings/`). `user` keeps an
+-  older cut: `services/`, `data/` and its model's `<Model>Store` over its repository
++  client (`adapters/`, the chat's assistant) and its settings (`settings/`)
+   ([dependencies-point-one-way](../../.claude/rules/principles/imports.md#dependencies-point-one-way));
+   at its root, the module's public surface:
+   `index.ts`, its entry, re-exporting the services another part calls, and `domain/index.ts`,
+@@ -86,9 +85,9 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
+ |---|---|---|---|---|---|---|---|
+ | a module's `domain/` | ✗; `/testing` in its tests only | ✓ | ✗ | ✗ | ✗ | `schema`; `testing` in its tests only | review |
+ | a module's `services/`, `use-cases/` and `controllers/` | ✗; another module's entry only | ✓ | ✗ | ✓, but `DatabaseClient` and the relations | `/llm/model` only, which loads no client | `schema`, and `db`'s `DbTransaction` alone | review |
+-| a module's `queues/` and `adapters/`, under `infra/` in chat's layout | ✗, its own entry too | ✓ | ✗ | ✓ | ✓ | ✓ | `import/no-cycle` on a cycle, else review |
++| a module's `queues/` and `adapters/`, under `infra/` | ✗, its own entry too | ✓ | ✗ | ✓ | ✓ | ✓ | `import/no-cycle` on a cycle, else review |
+ | a module's `domain/index.ts` | ✗; of its module only a model folder's `.model`, `-state` and `.util` files, never a rule group but a `-state` | ✗ | ✗ | ✗ | ✗ | `schema` only | review |
+-| a module's `index.ts`, its entry | ✗; of its module only a file of `services/facade/`, or in chat's layout its use cases, controllers, settings, services another part takes and the adapters a process provides (`infra/adapters/`), never a file of the domain or a queue | ✗ | ✗ | ✗ | ✗ | ✗ | review |
++| a module's `index.ts`, its entry | ✗; of its module only its use cases, controllers, settings, services another part takes and the adapters a process provides (`infra/adapters/`), never a file of the domain or a queue | ✗ | ✗ | ✗ | ✗ | ✗ | review |
+ | `use-cases`, which the first use case creates | ✓, every layer; `/testing` in its tests only | ✓ | — | its tests only | `/llm/model`'s errors only | ✓ | review |
+ | `kernel/data` | ✗ | ✗ | ✗ | — | ✗ | ✓ | TS2307, a module, `use-cases`; a part of the kernel: `import/no-cycle` on a cycle, else review |
+ | rest of `kernel` | ✗ | ✗ | ✗ | ✓ | ✓, the parts below it | ✓ | TS2307, a module, `use-cases`; a part above or beside it: `import/no-cycle` on a cycle, else review |
+@@ -165,7 +164,7 @@ Each edge is a relation of DDD's context map, in the words of
+ | Edge | Kind | What crosses it |
+ |---|---|---|
+ | `chat` → `usage` | open-host service | the metering of chat's model calls and, before an ask or a retry, the checks of a user's limit and of the global budget, in usage's published language: an owner, a purpose, a model, each check's refusal (429) |
+-| `identity` → `user` | customer–supplier | `UserStore`, a user by its credential and a registration, shaped for identity's need |
++| `identity` → `user` | customer–supplier | `UserReader`, a user by its credential, and `RegisterUserUseCase`, a registration, shaped for identity's need |
+ | `chat` → `user`, `usage` → `user` | conformist | `UserId` alone, as user declares it |
+ 
+ Usage reads the kernel's language-model calls through an anti-corruption layer of its own:
+@@ -227,7 +226,7 @@ concurrent flow is accepted ([database.md › Guards](database.md#guards)).
+ | Module | Aggregate, root first | Its invariants | The one way in for its writes |
+ |---|---|---|---|
+ | `chat` | `Chat`, with `Message` and `Run` | one active Run per chat; a user message never stored without its Run; a Run `completed` only with its reply | `AskMessageUseCase`, `RetryMessageUseCase` and `ReplyToMessageUseCase` write Message and Run, a Run's move by its factory and `RunRepository.update`; `UserChatController`, `TitleChatUseCase` and the reply's cut the chat's own fields |
+-| `user` | `User`, with its credential | a user never stored without its credential | `UserStore.create` |
++| `user` | `User`, with its credential | a user never stored without its credential | `RegisterUserUseCase` |
+ | `usage` | each `LlmUsage`, each `LlmPrice` | none across rows: a usage is appended alone | the meter, through `LlmUsageRepository.insert`; `RefreshLlmPriceUseCase` |
+ 
+ | DDD's block | Our unit | Its box |
+@@ -236,7 +235,7 @@ concurrent flow is accepted ([database.md › Guards](database.md#guards)).
+ | Entity | a stored `Model.Class` | `domain/<model>/<model>.model.ts` |
+ | Aggregate | the models of the table above, each command's writes in its use case | `domain/` and `use-cases/` |
+ | Domain service | a rule group over two or more models, owned by none of them: pure, named `<FirstModel><Operation>` (`ChatAsk`) | `domain/<first-model>/` |
+-| Repository | `<Name>Repository`, one kind of record, which takes and answers models; in `user` the older pair, a `<Model>Store` over an entity's repository | `infra/data/`; `services/` over `data/` |
++| Repository | `<Name>Repository`, one kind of record, which takes and answers models | `infra/data/` |
+ | Factory | a static of `<Model>Factory` (`RunFactory.queue`), or the model's insert variant | `domain/` |
+ | Application service | a use case for a command, a `Controller` for an actor's reads and plain acts, a service of a role | `use-cases/`, `controllers/`, `services/` |
+ | Domain event | `<Object><PastVerb>`, ids only, sent after the commit | `infra/queues/<module>.events.ts` |
+@@ -328,11 +327,11 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
+ | the app's queues and their handlers | `apps/queues/queues.ts` | `AppQueues = Queues.make(<Queue>, …).handle(…).provide(…)`, every module's queues, each read through its `/queues` entry, which the stack creates the queues, `QUEUE_URLS` and the workers' Lambdas from (`AppQueues.queues`) and the api sends to; `.handle(<Queue>, <handler>)` per queue and `.provide(…)` of the services they read, each by its `layer` ([unit-closes-over-its-own-dependencies](../../.claude/rules/principles/services.md#unit-closes-over-its-own-dependencies)), each queue handled once by tsc; the workers run each pair, a poll or a Lambda per queue |
+ | service over a client, the module's one assistant, a method per output it asks a language model for (a reply, a summary, a title), holding a language model per output with its request settings and its prompts in a class of statics, with its `static layer` and no port in front | `application/core/chat/infra/adapters/chat-assistant.llm.ts` | `ChatAssistant` with `ChatAssistantPrompt`, its reply returning the domain's message text and Run usage; each method piping the kernel's `LlmCall.ask` and failing with its `LlmError` ([ai.md](ai.md)) |
+ | service over a client of an outside page, with the page's parse as a pure static beside it, its `static layer` leaving the `HttpClient` to the host | `application/supporting/usage/infra/adapters/llm-price-page.client.ts` | `LlmPricePageClient.read()`, the prices Anthropic's pricing page lists, which dies on a page `LlmPricePage.decode(markdown)` refuses for a cell or a model it cannot read |
+-| tables, entities, relations: a table with the values its checks declare and its `<Name>Columns` ([database.md](database.md)); an entity, the one shape its reads return, with the types its repository's verbs take ([invariant-held-by-the-database](../../.claude/rules/data/tables.md#invariant-held-by-the-database)) | `kernel/data/chat/chat.table.ts`, `application/generic/user/data/user.entity.ts`; `kernel/data/relations.ts` | `chats`, `UserEntity`, `relations` |
+-| repository and entity, in the module that writes the table; the bucket's in the kernel | `application/generic/user/data/user.repository.ts`, `user.entity.ts`; `application/supporting/usage/infra/data/llm-usage.repository.ts`; `application/core/chat/infra/data/chat.repository.ts`; `kernel/data/file/file.repository.ts` | `UserRepository` over `DatabaseClient`; `ChatRepository`; `FileRepository` over `S3Bucket` |
++| tables, entities, relations: a table with the values its checks declare and its `<Name>Columns` ([database.md](database.md)); an entity, the bucket's alone, the one shape its reads return, with the types its repository's verbs take ([invariant-held-by-the-database](../../.claude/rules/data/tables.md#invariant-held-by-the-database)) | `kernel/data/chat/chat.table.ts`, `kernel/data/file/file.entity.ts`; `kernel/data/relations.ts` | `chats`, `FileEntity`, `relations` |
++| repository, in the module that writes the table; the bucket's, over its entity, in the kernel | `application/generic/user/infra/data/user.repository.ts`; `application/supporting/usage/infra/data/llm-usage.repository.ts`; `application/core/chat/infra/data/chat.repository.ts`; `kernel/data/file/file.repository.ts` | `UserRepository` over `DatabaseClient`; `ChatRepository`; `FileRepository` over `S3Bucket` |
+ | database client and migrations | `kernel/data/database.client.ts`, `kernel/data/data-migrations.ts` | `DatabaseClient`, over the `PgClient` in the context ([database.md](database.md)), with the client's layer for each host: `layerClientFromUrl(url)`, a process's pool for its life, and `layerClientFromAurora(aurora)`, a Lambda's `PgClient` and `SqlClient` over Alchemy's `RDS.Connect` to the cluster the effect declares, on the database its static `databaseName` names, checking the certificate as its static `ssl` decides, a pool per invocation |
+-| database tools any app could use | `packages/db/` | `DbTransaction`, with its doubles `DbTransaction.layerTest` and `layerTestAround(…)`, `DbClient` (the client's factory), `DbColumn` (the shared columns), `Keyed`, `DbFilter`, `DbQuery` (a query's failure as its `SqlError`) |
+-| a service's where as its repository's filter; the orders a read sorts by | `kernel/data/data-where.ts`, `data-entity-order.ts` | `Where`, `EntityOrder` |
++| database tools any app could use | `packages/db/` | `DbTransaction`, with its doubles `DbTransaction.layerTest` and `layerTestAround(…)`, `DbClient` (the client's factory), `DbColumn` (the shared columns), `DbFilter`, `DbQuery` (a query's failure as its `SqlError`) |
++| a where of model values, as Drizzle's filter object; the orders a read sorts by | `kernel/data/data-where.ts`, `data-entity-order.ts` | `Where`, `EntityOrder` |
+ | the queues: a queue's class with its send, an app's list of queues and its handlers, and the hosts that run them | `packages/aws/queue/message-queue.ts`, `queues.ts`, `queue-poll.ts`, `sqs-event.ts` | `MessageQueue.Class<Self>()(name, { message, visibilityTimeout, maxReceiveCount })`, a queue's class: the `Context.Service` of its send; `MessageQueue.buildSend` and `buildConsume`, a queue's send over a host's and its run of a handler on a batch; `MessageQueue.layerClientFromConfig(config)`, the SQS client a process builds at the address, region and credentials its config reads (floci's `WORKAROUND` once); `Queues.make(<Queue>, …)`, an app's list: `classes`, the queues in the list's order, `decodeUrls` and the environment's URLs read by the list's names, the hosts' sends `layerSendFromUrls(urls)` and `layerSendFromBinding(declare)` (over Alchemy's `SQS.SendMessage`), and `handle`, which starts `QueueHandlers`, a list of pairs of a queue and its handler (`HandledQueue`): `handle`, `provide`, `poll(urls)`, a process's long polls of every queue (`QueuePoll.poll`, each batch handed to its handler and deleted after), `map`, each pair, `fromConfig`, the pair a variable names, and a pair's `consume(declare, leaves)`, a Lambda's, on Alchemy's event source, the services built once on its init's scope ([aws.md](aws.md#queues)) |
+ | codecs whose failed encode or decode is a defect; a model's row coding, a read's rows into the model and a variant's make with its row, whose refused make dies; the id format's schema; a tagged union of models; the field a variant of a stored union never fills | `packages/schema/` | `SchemaCodec`, `SchemaRowCodec`, `SchemaId.build`, `SchemaUnion.toTagged`, `SchemaField.Never` |
+ | HTTP group | `apps/rest-api/chat/chat.http.ts` | `ChatHttp` (`HttpApiGroup`) |
+@@ -487,9 +486,8 @@ starts with its entry ([Add a module](#add-a-module)), which the model's imports
+    `<entity>.table.ts` (the table) and an `index.ts`, re-exported by `kernel/data/index.ts`; in the
+    module that writes it, `application/<type>/<module>/infra/data/`: `<entity>.repository.ts`
+    (`<Name>Repository` over `DatabaseClient`, which takes and answers the model, coding its rows
+-   through `SchemaRowCodec`; a module of the older cut keeps `<entity>.entity.ts` beside it in
+-   `data/`); the table in `kernel/data/relations.ts` when a relational query reads or nests
+-   it ([database.md › Repositories](database.md#repositories)); the repository's layer is provided
++   through `SchemaRowCodec`); the table in `kernel/data/relations.ts` when a relational query reads
++   or nests it ([database.md › Repositories](database.md#repositories)); the repository's layer is provided
+    by the `layer` of the service that reads it ([layers-are-statics-of-their-service](../../.claude/rules/effect/layers.md#layers-are-statics-of-their-service));
+    the one `init` migration regenerated ([database.md](database.md#migrations)). What a table and an
+    entity may import and declare: [kernel/CLAUDE.md](../../kernel/CLAUDE.md). Ownership is a field
+diff --git a/docs/knowledge/database.md b/docs/knowledge/database.md
+index 5a13099..e12c624 100644
+--- a/docs/knowledge/database.md
++++ b/docs/knowledge/database.md
+@@ -8,24 +8,23 @@ domain model, how the schema changes, and how tests get a database. The code:
+ `DatabaseClient.layerClientFromAurora`,
+ Alchemy's `SQL.PostgresLayer` over `RDS.Connect`, in a Lambda's init; the data layer, `kernel/data/`
+ (the client `DatabaseClient`, made by `DbClient.create(relations)` over the `PgClient` in the
+-context, the tables, their entities, the migrations and the repositories over them); and a module's
++context, the tables, the migrations, and the bucket's entity and repository); and a module's
+ models, each the codec of its own row. Drizzle runs on `@effect/sql-pg` and
+ is reached only through Effect: every query is an `Effect`, never a promise.
+ 
+ ## Schema and entity files
+ 
+ The data layer, `kernel/data/<topic>/`, declares each table in `<name>.table.ts`, with its
+-columns' schema `<Name>Columns` (`createSelectSchema(<table>)`) where a neighbour's entity nests
+-it; its entities, the schemas read from it, sit in `<name>.entity.ts` in the `data/` of the module
+-that writes the table, except chat's, whose repositories speak its models and keep the shape of a
+-read's row in their own file; what each may import:
+-[kernel/CLAUDE.md](../../kernel/CLAUDE.md), and for a module's `data/`,
++columns' schema `<Name>Columns` (`createSelectSchema(<table>)`) where a neighbour's row nests
++it; the repository in the `infra/data/` of the module that writes the table speaks its models and
++keeps the shape of a read's row in its own file; what each may import:
++[kernel/CLAUDE.md](../../kernel/CLAUDE.md), and for a module's `infra/data/`,
+ [application/CLAUDE.md](../../application/CLAUDE.md).
+-The tables form a DAG and import no entity, so a read's row nests a neighbour's `<Name>Columns`
++The tables form a DAG, so a read's row nests a neighbour's `<Name>Columns`
+ from the table file without a cycle: a chat's and a message's nest `RunColumns`. A Run nests
+ nothing, so its row is `RunColumns` itself and its messages are the ids it holds.
+ The tables are the one declaration of the schema: the migrations are generated from them and
+-the entities derived from them.
++a read's row type derived from them.
+ 
+ - **Names.** A table is declared with `snakeCase.table` from `drizzle-orm/pg-core`, so the
+   `camelCase` keys in code (`createdAt`) become `snake_case` columns (`created_at`) with no name
+@@ -43,13 +42,12 @@ the entities derived from them.
+   `chats_title_check` a non-empty title with no space at either end; `messages_text_check` a
+   text that is not spaces alone), so a row written by hand cannot break the rule it states. A model
+   that holds the value declares it again on its side and checks the rule there too, often with
+-  more, never importing the table's
+-  ([one-source-per-fact](../../.claude/rules/principles/simplicity.md#one-source-per-fact)); a
+-  value no model holds,
+-  such as the hash its service computes, has the check alone. drizzle-kit inlines the values
++  more, never importing the table's (`UserSecretHash` the hash's pattern)
++  ([one-source-per-fact](../../.claude/rules/principles/simplicity.md#one-source-per-fact)).
++  drizzle-kit inlines the values
+   into the DDL, so a changed literal, pattern or limit changes the schema, and
+   `make migration-check` fails until a migration exists.
+-- **A check holds a business rule, not the model's form.** Each repository of `chats`,
++- **A check holds a business rule, not the model's form.** Each repository of `users`, `chats`,
+   `messages`, `runs`, `llm_prices` and `llm_usages` encodes the row it writes through
+   `SchemaRowCodec`, which runs
+   the model's schema, and each read decodes by it; what that schema holds of a value's form takes
+@@ -89,19 +87,13 @@ the entities derived from them.
+ 
+ ## Entities and models
+ 
+-An entity file (user's) lays its entity over the table's columns, in the data layer's
+-own types (`string`, `string | null`, `Date`), beside the `<Name>EntityWhere` its reads filter by.
+-Such a repository's `insert` takes the
+-table's full row, its `<Name>Columns` (the entity itself where it nests nothing), so a row that
+-leaves a column out fails typecheck. An entity is the shape every read returns, one level deep.
+-
+-Chat's and usage's repositories speak their models instead, and keep the row on their side of the
+-crossing: an
++A module's repository speaks its models, and keeps the row on its side of the crossing: an
+ insert takes the fields of any record of its model, those it mints left out (`RunFields<S>`,
+ `MessageFields<A>`, `ChatFields`, `LlmUsageFields`), as the domain's rules build them or a caller
+ writes them, and
+ answers what it stored, its id and times minted inside: a Run's the variant its fields' status
+-names, decoded from the row it stored, a message's its fields with them, a chat's the `Chat`. A read
++names, decoded from the row it stored, a message's its fields with them, a chat's the `Chat`, and
++a user's, whose every field is minted, takes nothing and answers the `User`. A read
+ takes a where typed over the model's fields (`ChatWhere`, `RunWhere`, `MessagesWhere`), and the
+ caller passes the rules it reads by (a count's statuses, a read's order); it encodes the where, and
+ decodes its rows into the model, a chat's and a message's nesting their Run, whose row nests
+@@ -113,13 +105,13 @@ before the decode.
+ 
+ A model is the codec of its own row: a `Model.Class` that declares each stored value as its row
+ holds it, a nullable column as `Schema.OptionFromNullOr(…)` and a timestamp as a `Date`
+-(`Model.DateTimeInsertFromDate`, `Model.DateTimeUpdateFromDate`), so its encoded side is its entity
++(`Model.DateTimeInsertFromDate`, `Model.DateTimeUpdateFromDate`), so its encoded side is that row
+ and its type side is what the rules read. No mapper sits between them: the unit that crosses to
+-storage (user's Store, or a repository that speaks models) codes a row through
++storage, the repository, codes a row through
+ the statics of `SchemaRowCodec` (`@app-template/packages/schema`), which take the model: a read's through
+ `decodeOne` or `decodeMany`, a write's through `makeInsert` or `makeUpdate` over its variant
+ ([storage-crossed-in-one-place](../../.claude/rules/data/models.md#storage-crossed-in-one-place)). A
+-read decodes the entity with the model in the read's shape, whose nested models decode their own
++read decodes the row with the model in the read's shape, whose nested models decode their own
+ rows. A write builds and encodes a variant: `insert` makes the id and both times, `update` holds
+ only the fields an update may set and moves `updatedAt`, and neither holds a nested record, which is
+ a field of the select variant alone ([effect-model-variants](../../.claude/rules/data/models.md#effect-model-variants)):
+@@ -134,15 +126,13 @@ return yield* Effect.fromOption(found, () => new ChatNotFoundError({ id: where.i
+ 
+ - A model's encoded side is the row of its one table. A second stored form of a model brings
+   back a mapper of its own, which lays the model's schemas over that form's columns.
+-- User's Store writes a model encoded through `SchemaRowCodec.makeInsert` into the row the
+-  repository's `insert` takes, the table's full row, so a column the model lacks fails typecheck
+-  at that insert; a read drops it. Chat's and usage's repositories encode the same way inside their
+-  `insert`. A
+-  value already in the data layer's types (brands, literals) is passed as is:
+-  `UserRepository.insertCredential` takes the credential's row `{ hash, kind, userId }` with no
+-  codec, its caller setting `userId` from the user's row.
++- A repository's `insert` encodes a model through `SchemaRowCodec.makeInsert` into the table's full
++  row, so a column the model lacks fails typecheck at that insert; a read drops it. A row no model
++  declares, stored with its parent's, is written as it is given, its values in the data layer's
++  types already (brands, literals): `UserRepository.insertCredential` takes the credential's
++  `{ hash, kind, userId }` with no codec and answers it, its caller setting `userId` from the user.
+ - A `jsonb` column carries its shape's type (`jsonb().$type<RunFailure>()`),
+-  declared as a schema beside the table, so the row Drizzle returns fits the entity.
++  declared as a schema beside the table, so the row Drizzle returns fits the model's encoded side.
+ 
+ ## Relations
+ 
+@@ -169,19 +159,19 @@ never a condition built on the `chats` constant.
+ 
+ ## Repositories
+ 
+-A repository is a `Layer` over `DatabaseClient` in its entity's `.repository.ts` (its verbs:
++A repository is a `Layer` over `DatabaseClient` in its model's `.repository.ts` (its verbs:
+ [verb-marks-the-kind-of-work](../../.claude/rules/principles/names.md#verb-marks-the-kind-of-work)),
+-in the `data/` of the module that writes its table (user's `UserRepository`), or in
++in the `infra/data/` of the module that writes its table (user's `UserRepository`), or in
+ `kernel/data/file/`, `FileRepository` over the bucket's objects ([aws.md › Files](aws.md#files)).
+-User's and the bucket's speak entities: they take a table's row (the bucket a
+-`<Name>EntityInsert`) and a `<Name>EntityWhere` and return `<Name>Entity`, and a module's service
+-calls one directly, with no port in front, and codes its rows through its models (`UserStore` over
+-`UserRepository`). Chat's and usage's speak their models, as [above](#entities-and-models): a
+-`getOne` answers the model or fails the record's not-found by its key (`ChatNotFoundError { id }`),
++The bucket's speaks entities: it takes a `FileEntityInsert` and a `FileEntityWhere` and returns
++`FileEntity`. A module's speaks its models, as [above](#entities-and-models), and its use cases,
++controllers and services call it directly, with no port in front: a `getOne` answers the model or
++fails the record's not-found by its key (`ChatNotFoundError { id }`; `UserNotFoundError` carries
++none, as its key is a secret's hash),
+ and a write answers what it wrote (an insert what it stored, a Run's update the Run it stored, a
+ chat's its `updatedAt`). Rows of
+-several tables that commit together are a method each, which their service commits in one
+-transaction ([Transactions](#transactions)), as `UserStore` does a user and its credential
++several tables that commit together are a method each, which their use case commits in one
++transaction ([Transactions](#transactions)), as `RegisterUserUseCase` does a user and its credential
+ ([write-opens-no-transaction](../../.claude/rules/data/repositories.md#write-opens-no-transaction)).
+ Every method ends with `DbQuery.orDie` from
+ `@app-template/packages/db`.
+@@ -191,8 +181,8 @@ its fields from that row, and a read decodes the rows into models; a mapping fai
+ variant refuses included, dies as a `Schema.SchemaError`, whose message is the issue's text, so no
+ caller settles it.
+ 
+-A `where` has two forms, one on each side of the crossing. What a caller hands a service, or a
+-repository that speaks models, is model
++A `where` has two forms, one on each side of the crossing. What a caller hands a service or a
++repository is model
+ values alone: a branded id, an `Option` for a field that may be null (`{ id, title: Option.none() }`
+ is a chat still untitled), a list for one of several (`status: activeRunStatuses`). It is one plain
+ type whose key is a required field, and so is the owner on a type only a call on a user's behalf
+@@ -201,9 +191,8 @@ a narrowing a caller may leave out is an absent key, never an `Option`
+ nor an `undefined`
+ ([absence-spelled-by-its-kind](../../.claude/rules/effect/schemas.md#absence-spelled-by-its-kind)).
+ What reaches Drizzle is its filter object, which `Where.encode(where)` of
+-`@app-template/kernel/data` makes of that where, in the service over an entity's repository or
+-inside a repository that speaks models: an `Option` of none becomes `{ isNull: true }`, of some its
+-value, a list
++`@app-template/kernel/data` makes of that where inside the repository: an `Option` of
++none becomes `{ isNull: true }`, of some its value, a list
+ `{ in:
+ […] }`, a range (`WhereRange`, `{ from, to }`) its bounds `{ gte, lte }` with either left out, a
+ `DateTime` a `Date`, any other value stays itself (`db.query.chats.findFirst({ where:
+@@ -212,7 +201,7 @@ a caller asks any of
+ those three ways is typed `WhereValue<T>`. Every field of the value becomes a condition, so a caller
+ writes its where as a literal of the type's fields, which the compiler checks, and never hands a
+ record whole. So Drizzle's operators appear in that one function, never
+-in a service, a handler or a use case, and in chat and usage no code above `infra/data/` calls it.
++in a service, a handler or a use case, and no code above `infra/data/` calls it.
+ Neither an
+ `undefined` field, which
+ `exactOptionalPropertyTypes` ([tooling.md › TypeScript](tooling.md#typescript)) refuses at `make
+@@ -228,17 +217,18 @@ a read of one table with neither goes through the core builder
+ (`db.select().from(<table>)`), and so do the writes
+ (`db.insert`, `db.update`, `db.delete`). A relational read of at most one row is a `findFirst`,
+ which emits the `limit 1` itself, even where a key makes the row unique, so the query states its
+-intent; the row it finds is the entity as Drizzle types it, returned with no decode, and
++intent; the row it finds goes to the model's decode, and
+ `Option.fromUndefinedOr` turns the `undefined` of none into `Option.none()`. A core-builder read
+ of one row takes the head of its many (`Arr.head`). A filter on a relation (`{ credentials: {
+ kind, hash } }`) renders as `exists (…)`.
+ 
+ A write of some fields under a condition takes a set and a where whose key is required, so no
+-write compiles that names no row (`ChatWhere`). Chat's and usage's take model
++write compiles that names no row (`ChatWhere`). A repository takes model
+ types declared in the repository's file: a `<Model>Where` that names one record by its id, with
+ its user and, below a chat, its chat required, narrowed to one variant of the model by a type
+ parameter where a read needs one; a `<Model>UpdateWhere` that names a record by its id alone,
+-under the statuses it may still be in; and a `<Models>Where` for a read of many or a count, keyed
++under the statuses it may still be in; a `UserWhere`, a user by a credential it holds; and a
++`<Models>Where` for a read of many or a count, keyed
+ by the user. An update's set, the fields it changes and never the id, which the where names, is
+ declared beside what makes it: the model's factory where it makes one for each act, else the
+ repository whose callers write it.
+@@ -246,10 +236,7 @@ No repository lists the columns an update may write: an update sets the row the
+ variant encodes, its id dropped (`Struct.omit(made.row, ['id'])`), so a chat's writes the fields
+ of its `ChatSet` and a Run's the whole variant its
+ factory made, each with `updatedAt`; the repositories' e2e proves the columns written.
+-An entity's `where` type is the table's filter with its key required, `Keyed<TableFilter<typeof <table>>,
+-<Name>Columns, '<key>'>` from `@app-template/packages/db`, over the data layer's
+-`FilterOf<'<table>'>` where the read is a relational query; a read that finds by either of two
+-keys names both, and its `where` must hold one. A relational query takes it as it
++A relational query takes the filter `Where.encode` makes as it
+ is, and a core-builder statement as `DbFilter.encode(<table>, where)`, which renders the same
+ object as that statement's condition. There a filter that names nothing matches no row
+ (`` sql`false` ``), so no write goes without its `WHERE`; the key each `where` type requires
+@@ -326,9 +313,10 @@ the
+ `SQL.PostgresLayer` in a Lambda and `PgClientTest` in the e2e, so it runs
+ on the connection `DatabaseClient` uses), the one way to open a transaction. A `run` inside a `run`
+ is a savepoint of the outer one: it rolls back alone on its own failure and commits with the outer
+-([its e2e](../../packages/db/__e2e__/db-transaction.e2e.ts)). A service whose writes commit together
++([its e2e](../../packages/db/__e2e__/db-transaction.e2e.ts)). A use case whose writes commit together
+ passes `transaction.run` as the last argument of the function that holds them, or pipes it on them
+-inside a longer flow: a new user and its credential, `AskMessageUseCase.ask`'s
++inside a longer flow: `RegisterUserUseCase.register`'s the user and its credential,
++`AskMessageUseCase.ask`'s
+ the user's message and its queued Run, `ReplyToMessageUseCase.reply`'s the cut of the chat's
+ context and the reply with the Run's `completed`, written once the language model's calls end, so no
+ transaction or pooled connection waits on them. Every repository call inside joins the transaction
+@@ -441,8 +429,8 @@ cluster ([Tests](#tests)).
+ 
+ ## Tests
+ 
+-A repository's e2e runs on `DatabaseClientTest`, in entities, its parent rows written through
+-`DatabaseClient`. An entity's e2e checks, in entities only, what the schema itself refuses (a check,
++A repository's e2e runs on `DatabaseClientTest`, in models, its parent rows written through
++`DatabaseClient`. A table's e2e checks, in its rows, what the schema itself refuses (a check,
+ a foreign key, a partial unique index) and reads the `SqlError` of a refused statement with
+ `flipSqlError`. Each [guard](#guards) the database adds, and each constraint and each delete action
+ of its [foreign keys](#schema-and-entity-files), has its e2e case
+diff --git a/docs/knowledge/glossary.md b/docs/knowledge/glossary.md
+index f6ba6f8..fbc8d2f 100644
+--- a/docs/knowledge/glossary.md
++++ b/docs/knowledge/glossary.md
+@@ -244,7 +244,7 @@ _Avoid_: Interface (TypeScript's `interface` keeps it), API
+ 
+ **Record**:
+ One stored instance of a model: a row of its table, or an object in the bucket with its metadata,
+-read and written as its entity. Not SQS's record (an `SqsEvent`'s `Records`), written *SQS
++read and written through one repository. Not SQS's record (an `SqsEvent`'s `Records`), written *SQS
+ record*; not a fake that keeps the
+ calls it takes (`record<Thing>()`); TypeScript's `Record` is the library's.
+ _Avoid_: Document, item, row (its table's encoded form)
+@@ -253,30 +253,22 @@ _Avoid_: Document, item, row (its table's encoded form)
+ Postgres and its tables, where every table's records live, reached through
+ `DatabaseClient`; each table's records through one repository, in the module that writes it
+ (`ChatRepository`). Not the bucket.
+-_Avoid_: Store (a module's service), storage, persistence
++_Avoid_: Store, storage, persistence
+ 
+ **Bucket**:
+ The S3 bucket that holds files' bytes as objects under their keys, uploaded by `S3Bucket` and
+ read and written through `FileRepository` in the data layer; it joins no transaction. Not the
+ database.
+-_Avoid_: Store (a module's service), storage, object store, database (for the bucket)
+-
+-**Store**:
+-`<Model>Store`, in user alone: the older form of a repository, a service over the model's
+-repository that codes its rows and holds no rule. A new module has none: its repository takes and
+-answers the models itself. Not where the records live, which is the database or the bucket.
+-_Avoid_: DAO, manager
++_Avoid_: Store, storage, object store, database (for the bucket)
+ 
+ **Entity**:
+-In user, a record as the data layer reads and writes it, derived from its table in the
+-data layer's own types (`UserEntity`, with its `Where`): the one shape every read of its table
+-returns, nesting a neighbour's `<Name>Columns` one level deep, and the encoded side of the model
+-that decodes it. Chat, whose cut a new module takes, and usage declare none: their repositories take
+-and answer their models. DDD's entity is a stored model here.
++A record of the bucket as the data layer reads and writes it, in the data layer's own types
++(`FileEntity`, with its `Insert` and `Where`). A table's record has none: its repository takes and
++answers its model. DDD's entity is a stored model here.
+ _Avoid_: Model, row type, record class, DTO
+ 
+ **Data layer**:
+-The ring at the centre, `kernel/data`: the database's and the bucket's records, in entities. It
++The ring at the centre, `kernel/data`: the database's and the bucket's records. It
+ holds no rule and knows no module; every module reads and writes it.
+ _Avoid_: Persistence layer, DAL, repository layer, shared domain
+ 
+@@ -321,15 +313,7 @@ entry, `@app-template/application/<module>/domain` (`<module>/domain/index.ts`),
+ from `domain/`, the ids, models, errors and the group a wire shape reads, and so loads no service,
+ table or kernel file. Each entry is the `index.ts` of the folder its specifier names, `/queues` and
+ `/testing` too.
+-_Avoid_: Public API, contract (the API contract keeps the word), gateway, SDK, facade (the
+-folder its services sit in)
+-
+-**Facade**:
+-In user, the `services/facade/` folder, the module's open contract: the services its entry
+-exports, each with the units that share its intent
+-([files-sit-with-what-changes-with-them](../../.claude/rules/principles/modules.md#files-sit-with-what-changes-with-them)).
+-A folder only, never a role or a class's suffix: a service in it keeps its role's name.
+-_Avoid_: Public folder, api folder
++_Avoid_: Public API, contract (the API contract keeps the word), gateway, SDK, facade
+ 
+ **Service role**: The last word of a module's service's name, `[<Actor>]<Model>[<Aspect>]<Role>`,
+ one of a closed list (`Controller`, `Repository`, `Limiter`, `Meter`, `Authenticator`,
+@@ -359,7 +343,7 @@ _Avoid_: Shared service, API, gateway
+ 
+ **Customer–supplier**:
+ An edge where the upstream module shapes a service for one downstream module's need (a user by
+-its credential, for the module that signs in), and changes it only with that need.
++its credential, for the module that recognises them), and changes it only with that need.
+ _Avoid_: Client–server, consumer
+ 
+ **Conformist**:
+@@ -500,8 +484,7 @@ Manager, helper, application service, business logic, service layer
+ question or statement, in its module's data folder (the bucket's in `kernel/data/file/`)
+ ([one-repository-per-record](../../.claude/rules/principles/records.md#one-repository-per-record)).
+ It takes and answers models: `getOne` answers the model or its not-found, and a write answers what
+-it wrote. It holds no rule and opens no transaction. In user, the older form, it speaks
+-entities and a `<Model>Store` over it speaks models. DDD's repository covers a whole aggregate; ours
++it wrote. It holds no rule and opens no transaction. DDD's repository covers a whole aggregate; ours
+ one kind of record.
+ _Avoid_: DAO, gateway, Store
+ 
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index 37327e1..ebcbf17 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -736,9 +736,9 @@ compiled or run.
+ - (2026-12-23) A message's text as a branded schema (about 14 signatures of the chat module take a
+   plain `string`; every constructor fed one changes, and the summary's text needs its check): to
+   weigh with the token counts and `Nanousd`, one pass over the branded values.
+-- (2026-12-23) Identity's `UserSecret` has no schema (any cookie text is hashed and looked up), and
+-  a credential's hash keeps its format in Postgres alone; drawn by the survey of value objects,
+-  for the lab of the other modules.
++- (2026-12-23) Identity's `UserSecret` has no schema, where `invariant-lives-in-the-schema` asks a
++  brand of a value a use case takes: any cookie text is hashed and looked up; drawn by the survey
++  of value objects, to settle with a message's text above.
+ 
+ ### From `context-window`
+ 
+@@ -1108,8 +1108,6 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
+   exports (`module-publishes-a-small-surface`); it can go now, as the lint override over a
+   module's services' tests that kept it went with `bun-lint` —
+   `application/core/chat/__tests__/testing/chat.test-layer.ts:31` — open
+-- L12: a case with no blank line before its act, not on the list —
+-  `application/generic/user/__e2e__/data/user.repository.e2e.ts:92-102` — open
+ - L9: `PgDrizzle.DefaultServices` looks like a layer that never acts, the `EffectLogger` layer
+   beside it replacing it; the Shape's claim, not run — `packages/db/db.client.ts:14` — open
+ - L6: the anchored `paths:` (`/Makefile`, `/package.json`, `/*.ts`) were probed in the main tree
+diff --git a/kernel/CLAUDE.md b/kernel/CLAUDE.md
+index 7dd812f..16433f6 100644
+--- a/kernel/CLAUDE.md
++++ b/kernel/CLAUDE.md
+@@ -23,9 +23,8 @@ queue's class (`MessageQueue.Class`).
+ 
+ - One data layer for every module: every table, with foreign keys across modules, in
+   `kernel/data` and the `public` schema; never a schema or typed Drizzle per module. A table is
+-  `data/<topic>/<entity>.table.ts`, in `relations` when a relational query reads or nests it; its
+-  repository (and, in user, its entity) sits in the module that writes it. drizzle-kit
+-  reads only `kernel/data/*/*.table.ts`.
++  `data/<topic>/<model>.table.ts`, in `relations` when a relational query reads or nests it; its
++  repository sits in the module that writes it. drizzle-kit reads only `kernel/data/*/*.table.ts`.
+ - The data layer speaks its own types: besides packages, a table imports only tables, never a
+   model. So a `check`'s limit or pattern, and a JSON column's shape, are declared in the table's
+   file.

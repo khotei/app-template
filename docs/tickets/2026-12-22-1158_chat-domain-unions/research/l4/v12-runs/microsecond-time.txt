@@ -1,0 +1,1 @@
+a price whose updated_at holds microseconds, the page listing 2010: refresh 1: died NoSuchElementError: NoSuchElementError; refresh 2: died NoSuchElementError: NoSuchElementError; stored [{"i":2000}]

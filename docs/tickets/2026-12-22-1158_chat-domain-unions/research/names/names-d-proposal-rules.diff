@@ -1,0 +1,95 @@
+diff --git a/.claude/rules/effect/modules.md b/.claude/rules/effect/modules.md
+index 20f4419..11417f3 100644
+--- a/.claude/rules/effect/modules.md
++++ b/.claude/rules/effect/modules.md
+@@ -99,8 +99,8 @@ paths:
+ ### pure-code-returns-plain-values
+ - **Subject:** a computation that reads no service and performs no effect (a builder, a mapper, a
+   business rule over values, a check that refuses).
+-- **Requirement:** it returns its value, not an `Effect`; a check that refuses returns a `Result`
+-  of the value it hands back and its failure, which a generator raises by
++- **Requirement:** it returns its value, not an `Effect`; one that refuses returns a `Result` of
++  its value (a check's is void) and its failure, which a generator raises by
+   `yield* Effect.fromResult(…)`.
+ - **Applicability:** code written with Effect 4. A function whose type another API fixes as
+   effectful (a service's shape, a framework's handler) stays effectful, whatever its body.
+diff --git a/.claude/rules/principles/business-rules.md b/.claude/rules/principles/business-rules.md
+index d4e3dd3..bfd29c4 100644
+--- a/.claude/rules/principles/business-rules.md
++++ b/.claude/rules/principles/business-rules.md
+@@ -19,10 +19,12 @@ paths:
+ - **Requirement:** a business rule is a pure function of the values passed in (the time and ids
+   included), typed over the fields it reads (a pick of them, or the union, or its variant, it acts
+   on), never the model's class where one of those serves, and built from small pieces of one
+-  condition or one step each, so an act that can refuse is a check and a build apart, the build
+-  taking what the check hands back (`OrderReorder.decide(order)` →
+-  `OrderReorder.ensureAllowed(order)`, then `OrderReorder.buildFields(shipped)`), and a choice
+-  between outcomes hands back, with each outcome its caller stores, the next value to write. It
++  condition or one step each, so an act that can refuse is a check that hands back nothing and a
++  build, composed by one function that answers what the act stores or its refusal
++  (`OrderPolicy.ensureOpen(order)`, then `OrderReorder.buildFields(order)` →
++  `OrderReorder.buildFields(order)`, which calls the check); where the build needs the variant a
++  check would narrow, that function's total match over the union is the check. A choice between
++  outcomes hands back, with each outcome its caller stores, the next value to write. It
+   sits in a group named for its kind or its act, which the model never imports, however few its
+   callers: a piece other code calls is exported from the group, a piece only the group calls is an
+   unexported function beside it. The unit that writes reads what the rule needs, composes its
+@@ -59,9 +61,9 @@ paths:
+   or as the union of the variants whose moves share one target
+   (`cancel(open: DraftOrder | SentOrder): CancelledOrder`), and returns the variant it reaches,
+   so a move from a status the set does not allow fails to compile. The write that stores it takes
+-  the move's result and sets nothing beside it but the times its model stamps. The check before a
+-  move fails with a typed failure named for what refuses (`OrderShippedError`) and hands back the
+-  record narrowed to the variant the move takes.
++  the move's result and sets nothing beside it but the times its model stamps. A move is called in
++  the arm of a total match that holds its variant, and an arm with no move fails with a typed
++  failure named for what refuses (`OrderShippedError`).
+ - **Applicability:** a status field with a closed set of moves; other decisions are plain business
+   rules. A record whose fields do not differ by status, and so is no union, keeps its status as a
+   field, and its move is a pure function that checks the status it leaves against the closed set
+diff --git a/.claude/rules/principles/names.md b/.claude/rules/principles/names.md
+index 1b3b784..fb3bc39 100644
+--- a/.claude/rules/principles/names.md
++++ b/.claude/rules/principles/names.md
+@@ -67,9 +67,9 @@ paths:
+   is that kind's, and a verb below never names another kind of work (a `get` that writes, a
+   `build` that reads).
+   - **Pure:** `build` derives a domain value from others (a total, a label, a list with one item
+-    added, the fields a write stores); `ensure` checks a condition and fails when it does not hold,
+-    handing back nothing or the value it checked, narrowed by the check (an optional value made
+-    present, a union's variant); `diff(wanted, stored)` returns what to create and what to update;
++    added, the fields a write stores), or refuses where a rule forbids it; `ensure` checks a
++    condition and fails when it does not hold, handing back nothing; `diff(wanted, stored)` returns
++    what to create and what to update;
+     `is`/`has` is a predicate; `get<Field>` reads one field off a value it is given, a default for
+     its absence included.
+   - **Impure fresh value:** `generate`.
+@@ -86,7 +86,8 @@ paths:
+     `selectMany` reads by any filter (`selectMany({ customerId, status: ['paid'] })`).
+   - **Domain act:** its own verb (`ship`, `cancel`) in place of this list.
+ - **Applicability:** functions and methods. A service's `ensure<Condition>` reads what the pure
+-  check needs, calls it and writes nothing. A role's own verbs hold for its methods in place of
++  check needs, calls it and writes nothing. An `ensure` written as a step of a pipe hands on the
++  subject the pipe gave it. A role's own verbs hold for its methods in place of
+   this list. Classes, types and files are named for their role, and a value that is no function
+   and a library's dependency-injection construction (a layer, a provider) by their own rules, all
+   outside this rule.
+diff --git a/application/CLAUDE.md b/application/CLAUDE.md
+index 4b84e01..cb83b52 100644
+--- a/application/CLAUDE.md
++++ b/application/CLAUDE.md
+@@ -63,10 +63,10 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
+   package's or kernel part's `.client`, a script's `<topic>.service.ts`; user's and usage's Stores
+   are the older form of a repository.
+ - Rule groups by kind: `<Model>Policy` (`ensure…`, `is…`, `build…` of what they compare);
+-  `<Model>Factory` (the moves, named for the act, and `build…`, an act's outcome included);
+-  `<Model><Value>` for one value (`build`, or the value's own verb: `<Model>Cutter.cut`); a domain
+-  service `<FirstModel><Operation>` over several models (`ensureAllowed`, `is…`, `build…`, the
+-  act's verb); in usage also `<Model>State`.
++  `<Model>Factory` (the moves, named for the act); `<Model><Value>` for one value (`build`, or the
++  value's own verb: `<Model>Cutter.cut`); a domain service `<FirstModel><Operation>` over several
++  models, composing an act's checks and moves (`build…`, a `Result` where the act can be refused,
++  an act's outcome included; the act's verb); in usage also `<Model>State`.
+ - A wire error's status sits on its class (`httpApiStatus`, the third argument of
+   `Schema.TaggedError`); a class without it, or with it misspelt, serves `500` and passes tsc.
+ - Aggregates: chat's `Chat` with `Message` and `Run`, each command's writes in its use case and a

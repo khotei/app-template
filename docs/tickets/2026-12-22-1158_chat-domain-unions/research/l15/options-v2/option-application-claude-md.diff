@@ -1,0 +1,30 @@
+diff --git a/.claude/rules/data/models.md b/.claude/rules/data/models.md
+index 607b6b46..2767570b 100644
+--- a/.claude/rules/data/models.md
++++ b/.claude/rules/data/models.md
+@@ -66,8 +66,9 @@ paths:
+   each field is declared by the variant helper for its kind:
+   - an id the insert generates: `Model.UuidV7Insert(OrderId)`;
+   - the times: `Model.DateTimeInsertFromDate` (created), `Model.DateTimeUpdateFromDate` (updated);
+-  - a field the insert alone sets: `CustomerId.pipe(insertOnly)`, by one shared modifier,
+-    `insertOnly = Model.FieldExcept(['update', 'jsonUpdate'])`, never by the call at the field;
++  - a field the insert alone sets: `CustomerId.pipe(insertOnly)`, by the one shared modifier the
++    project's instructions name, `insertOnly = Model.FieldExcept(['update', 'jsonUpdate'])`, never
++    by the call at the field;
+   - a field the API may not serve, a secret included: `Model.Sensitive`;
+   - a record of another table a read fills: `Model.FieldOnly(['select'])`.
+ 
+diff --git a/application/CLAUDE.md b/application/CLAUDE.md
+index 724ae4c2..9fee7295 100644
+--- a/application/CLAUDE.md
++++ b/application/CLAUDE.md
+@@ -77,7 +77,8 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
+   `decodeMany`, `decodeUnknownOne`, `decodeUnknownMany`, `encodeInsert`, `makeUpdate`, which renews
+   `updatedAt`); `SchemaCodec` is never called at a repository or a service.
+ - A union of `Model.Class`es is tagged by `SchemaUnion.toTagged(<tag>)`, a column a variant never
+-  fills is `SchemaField.Never`; a new record's id and times are `SchemaModel.generateMinted`'s.
++  fills is `SchemaField.Never`, one the insert alone sets is piped through
++  `SchemaField.insertOnly`; a new record's id and times are `SchemaModel.generateMinted`'s.
+ - Every queue message is an event with a queue of its own, carrying ids only; another module's
+   listener runs inside that event's one handler; no command message and no outbox until the owner
+   says so, so a send lost to a crash after the commit is the accepted gap.

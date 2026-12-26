@@ -1,0 +1,64 @@
+diff --git a/apps/queues/queues.ts b/apps/queues/app.queues.ts
+similarity index 100%
+rename from apps/queues/queues.ts
+rename to apps/queues/app.queues.ts
+diff --git a/apps/queues/index.ts b/apps/queues/index.ts
+index 5de6944e..819f340f 100644
+--- a/apps/queues/index.ts
++++ b/apps/queues/index.ts
+@@ -1 +1 @@
+-export { AppQueues, AppQueueUrls } from '#queues/queues'
++export { AppQueues, AppQueueUrls } from '#queues/app.queues'
+diff --git a/docs/knowledge/architecture.md b/docs/knowledge/architecture.md
+index a0eaa96c..19faa9ed 100644
+--- a/docs/knowledge/architecture.md
++++ b/docs/knowledge/architecture.md
+@@ -323,7 +323,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
+ | a module's events | `application/core/chat/infra/queues/chat.events.ts` | the events, each a `Schema.TaggedClass` of ids (`UserMessageCreated`, `MessageRetried`, `ChatInitialized`) |
+ | a module's queues, one per event | `application/core/chat/infra/queues/chat.queues.ts` | each a class on `MessageQueue.Class` over its event (`UserMessageCreatedQueue` on `user-message-created`, `MessageRetriedQueue` on `message-retried`, each 15 minutes' visibility; `ChatInitializedQueue` on `chat-initialized`, 2 minutes; 3 deliveries each), each the service of its send, which a service yields in its `make` and the api's root provides |
+ | a module's queue messages' handlers | `apps/queues/chat/chat-initialized.handler.ts`, `reply-to-message.handler.ts` | `<Message>Handler.handle`, one message's handling ended in one tail, what it skips and logs, over the module's services through its entry; `ReplyToMessageHandler.handle`, the one handler of both reply messages, `UserMessageCreated` and `MessageRetried`, which ask the same work |
+-| the app's queues and their handlers | `apps/queues/queues.ts` | `AppQueues = Queues.make(<Queue>, …).handle(…).provide(…)`, every module's queues, each read through its `/queues` entry, which the stack creates the queues, `QUEUE_URLS` and the workers' Lambdas from (`AppQueues.queues`) and the api sends to; `.handle(<Queue>, <handler>)` per queue and `.provide(…)` of the services they read, each by its `layer` ([unit-closes-over-its-own-dependencies](../../.claude/rules/principles/services.md#unit-closes-over-its-own-dependencies)), each queue handled once by tsc; the workers run each pair, a poll or a Lambda per queue |
++| the app's queues and their handlers | `apps/queues/app.queues.ts` | `AppQueues = Queues.make(<Queue>, …).handle(…).provide(…)`, every module's queues, each read through its `/queues` entry, which the stack creates the queues, `QUEUE_URLS` and the workers' Lambdas from (`AppQueues.queues`) and the api sends to; `.handle(<Queue>, <handler>)` per queue and `.provide(…)` of the services they read, each by its `layer` ([unit-closes-over-its-own-dependencies](../../.claude/rules/principles/services.md#unit-closes-over-its-own-dependencies)), each queue handled once by tsc; the workers run each pair, a poll or a Lambda per queue |
+ | service over a client, the module's one assistant, a method per output it asks a language model for (a reply, a summary, a title), holding a language model per output with its request settings and its prompts in a class of statics, with its `static layer` and no port in front | `application/core/chat/infra/adapters/chat-assistant.llm.ts` | `ChatAssistant` with `ChatAssistantPrompt`, its reply returning the domain's message text and Run usage; each method piping the kernel's `LlmCall.ask` and failing with its `LlmError` ([ai.md](ai.md)) |
+ | service over a client of an outside page, with the page's parse as a pure static beside it, its `static layer` leaving the `HttpClient` to the host | `application/supporting/usage/infra/adapters/llm-price-page.client.ts` | `LlmPricePageClient.read()`, the prices Anthropic's pricing page lists, `LlmPricePage.decode(markdown)`, a `Result` failed on a cell or a model it cannot read, of which the client dies |
+ | tables, relations: a table with the values its checks declare and its `<Name>Columns`, where a repository types a read's row by it ([database.md](database.md)) ([invariant-held-by-the-database](../../.claude/rules/data/tables.md#invariant-held-by-the-database)) | `kernel/data/chat/run.table.ts`; `kernel/data/relations.ts` | `runs`, `RunColumns`, `relations` |
+diff --git a/docs/knowledge/aws.md b/docs/knowledge/aws.md
+index 245a15d0..cf6d0801 100644
+--- a/docs/knowledge/aws.md
++++ b/docs/knowledge/aws.md
+@@ -192,7 +192,7 @@ bindings hand the Lambdas.
+ One template declares every queue, `SQSQueue(queue)` (`runtime/templates/sqs-queue.template.ts`):
+ the queue with a redrive policy to its dead-letter queue, `<name>-dlq`, under flat logical ids, from
+ the queue's class. The stack calls it for each queue of the app's list, `AppQueues`
+-(`apps/queues/queues.ts`, `Effect.forEach` over `AppQueues.queues.classes`), in every shape, and
++(`apps/queues/app.queues.ts`, `Effect.forEach` over `AppQueues.queues.classes`), in every shape, and
+ outputs each queue's URL
+ with its name, which the processes' `QUEUE_URLS` lists; the api's send binds the resource `SQSQueue`
+ declares for each queue (`AppQueues.queues.layerSendFromBinding((queue) => SQSQueue(queue))`), and each
+@@ -215,7 +215,7 @@ lifecycle rule, as none would run in a test's life.
+    class (`MessageQueue.Class`, with the queue's name and delivery) to its
+    `queues/<module>.queues.ts`, both by name to `queues/index.ts`, and the queue
+    to `AppQueues`; typecheck then asks for its handler there
+-   (`apps/queues/queues.ts`, the handler in `apps/queues/<module>/`), and
++   (`apps/queues/app.queues.ts`, the handler in `apps/queues/<module>/`), and
+    nothing else: its queue, dead-letter queue, worker Lambda, the api's binding and `QUEUE_URLS`
+    are derived. A new module adds its queues' entry (`./<module>/queues` in
+    `application/package.json`) and its services' layer, which `AppQueues` provides.
+@@ -259,7 +259,7 @@ export class ShipOrderQueue extends MessageQueue.Class<ShipOrderQueue>()('ship-o
+ 
+ `packages/aws/queue/message-queue.ts` gives the class its send and a batch's run of a handler;
+ `packages/aws/queue/queues.ts` lists an app's queues, `AppQueues = Queues.make(<Queue>, …)`
+-(`apps/queues/queues.ts`), and derives every other piece from that list, so no code
++(`apps/queues/app.queues.ts`), and derives every other piece from that list, so no code
+ reads a queue, a sender, a handler or a URL by a string:
+ 
+ - **Send.** The class is the `Context.Service` of its send: a module's service yields it in its
+@@ -296,7 +296,7 @@ A process decodes `QUEUE_URLS` once, as `AppQueueUrls.layerFromConfig` builds, b
+ (`AppQueues.queues.decodeUrls`, a `ConfigError` naming a queue it lacks), and a worker Lambda reads
+ its queue from `WORKER_QUEUE` by them (`AppQueues.fromConfig`, a `ConfigError` for another value). A
+ module's `queues/<module>.events.ts` holds its events, and its `queues/<module>.queues.ts` their
+-queues; `apps/queues/<module>/` holds their handlers, and `AppQueues` (`apps/queues/queues.ts`)
++queues; `apps/queues/<module>/` holds their handlers, and `AppQueues` (`apps/queues/app.queues.ts`)
+ hands each queue its handler, which the workers alone run (`WorkersApp.pollQueues`,
+ `runtime/apps/workers.app.ts`): TS2307 refuses another app in the api but the contracts, and in
+ `runtime` a subpath of the workers their `exports` lack, while review refuses their `/testing`

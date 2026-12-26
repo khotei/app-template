@@ -1,0 +1,49 @@
+diff --git a/Makefile b/Makefile
+index 5f2c578e..c5f225ff 100644
+--- a/Makefile
++++ b/Makefile
+@@ -166,8 +166,14 @@ review-rules: ## List the rules that bind the diff from BASE (default HEAD), or
+ lint: ## Lint with bun lint, GitHub's annotations in CI, then check the format with bun fmt
+ 	@bun lint $(if $(GITHUB_ACTIONS),-f github); status=$$?; bun fmt --check && exit $$status
+ 
+-fmt: ## Format with bun fmt, apply bun lint's fixes and suggestions, then format again; object keys are placed by hand, as sort-keys has no fix
+-	bun fmt; bun lint --fix --fix-suggestions; status=$$?; bun fmt && exit $$status
++# A finding of these rules has more than one fix, and the one suggested changes what the code does:
++# make lint reports it and a person chooses. `x == undefined` made `===` no longer matches null, and
++# `x!.y` made `x?.y` hands on an undefined where it threw.
++FMT_LEAVES = eqeqeq @typescript-eslint/no-non-null-assertion
++
++fmt: ## Format with bun fmt, apply bun lint's fixes and suggestions, then format again; the findings of sort-keys and of FMT_LEAVES are fixed by hand
++	bun fmt; bun lint --fix --fix-suggestions $(FMT_LEAVES:%=--rule '%: off'); status=$$?; \
++		bun fmt && exit $$status
+ 
+ # The Effect compiler by its own path, so the gate holds on an install whose prepare did not patch
+ # tsc; not bun check, which ignores tsconfig plugins and so misses every Effect diagnostic.
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index 6f8fbf21..ce42053f 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -1167,9 +1167,6 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
+ 
+ The lab's folder is `docs/tickets/2026-12-19-1057_bun-lint/`.
+ 
+-- `make fmt` rewrites `x == undefined` and `x == void 0` to `===`, as `eqeqeq` ignores `null`
+-  alone; written `== null`, both values match (the Hunt pass of the lab's L2.9, shown) —
+-  `bunfig.toml`, the `fmt` recipe of the `Makefile`.
+ - The fix of `consistent-type-imports` turns an import used only as a type into `import type`,
+   which under `verbatimModuleSyntax` no longer loads the module at run time; a module imported
+   for its side effect and named only in a type would lose it. Claimed, not run; the tree has 0
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index 5fdf7176..090dd349 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -24,6 +24,9 @@ few staged files. A type-aware rule named in `[lint.rules]` builds it even witho
+ those of the key's rules that refuse Effect's forms or find nothing useful in the tree are turned
+ off there, each with its reason. These rules see Promises; an Effect left unrun stays the Effect
+ language service's, in `make typecheck`.
++`make fmt` applies `bun lint`'s fixes and suggestions, but those of the rules that `FMT_LEAVES` of
++the `Makefile` lists: a finding of theirs has more than one fix, and the one suggested changes what
++the code does, so `make lint` reports it and a person chooses.
+ `.misc/lint/` keeps markdownlint's and ShellCheck's configs and the rule filter, for what serves
+ the repo and not the template's code. `make doc-lint` hands `markdownlint-cli2` its config with
+ `--config`, so an editor's markdownlint, which looks for a config by name, does not apply the

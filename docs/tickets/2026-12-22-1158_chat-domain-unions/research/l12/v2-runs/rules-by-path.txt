@@ -1,0 +1,35 @@
+39 lines, the same | application/generic/identity/__tests__/services/identity-authenticator.test.ts
+36 lines, the same | application/generic/identity/services/identity-authenticator.ts
+39 lines, the same | application/generic/user/__e2e__/infra/data/user.repository.e2e.ts
+39 lines, the same | application/generic/user/__tests__/services/user-reader.test.ts
+37 lines, the same | application/generic/user/infra/data/user.repository.ts
+36 lines, the same | application/generic/user/services/user-reader.ts
+39 lines, the same | application/supporting/usage/__e2e__/infra/data/llm-price.repository.e2e.ts
+39 lines, the same | application/supporting/usage/__e2e__/infra/data/llm-usage.repository.e2e.ts
+39 lines, the same | application/supporting/usage/__e2e__/use-cases/refresh-llm-price.use-case.e2e.ts
+39 lines, the same | application/supporting/usage/__tests__/infra/adapters/llm-price-page.client.test.ts
+39 lines, the same | application/supporting/usage/__tests__/infra/settings/llm-usage-global-budget.test.ts
+39 lines, the same | application/supporting/usage/__tests__/infra/settings/user-llm-usage-limit.test.ts
+39 lines, the same | application/supporting/usage/__tests__/services/llm-usage-global-budget-limiter.test.ts
+39 lines, the same | application/supporting/usage/__tests__/services/llm-usage-period-calculator.test.ts
+39 lines, the same | application/supporting/usage/__tests__/services/user-llm-usage-calculator.test.ts
+39 lines, the same | application/supporting/usage/__tests__/services/user-llm-usage-limiter.test.ts
+39 lines, the same | application/supporting/usage/__tests__/services/user-llm-usage-meter.test.ts
+39 lines, the same | application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts
+33 lines, the same | application/supporting/usage/infra/adapters/llm-price-page.client.ts
+37 lines, the same | application/supporting/usage/infra/data/llm-price.repository.ts
+37 lines, the same | application/supporting/usage/infra/data/llm-usage.repository.ts
+DIFFERS | application/supporting/usage/infra/settings/llm-usage-global-budget.ts
+< .claude/rules/data/models.md
+< .claude/rules/data/repositories.md
+< .claude/rules/data/tables.md
+DIFFERS | application/supporting/usage/infra/settings/user-llm-usage-limit.ts
+< .claude/rules/data/models.md
+< .claude/rules/data/repositories.md
+< .claude/rules/data/tables.md
+36 lines, the same | application/supporting/usage/services/llm-usage-global-budget-limiter.ts
+36 lines, the same | application/supporting/usage/services/llm-usage-period-calculator.ts
+36 lines, the same | application/supporting/usage/services/user-llm-usage-calculator.ts
+36 lines, the same | application/supporting/usage/services/user-llm-usage-limiter.ts
+36 lines, the same | application/supporting/usage/services/user-llm-usage-meter.ts
+36 lines, the same | application/supporting/usage/use-cases/refresh-llm-price.use-case.ts

@@ -1,0 +1,41 @@
+PROBE drafts | C1 title First, then title Second [rival after the read, 0 millis apart] | second write DIED (no row) | row: title=First context=null
+PROBE drafts | C1 title First, then title Second [rival after the read, 1 second apart] | second write DIED (no row) | row: title=First context=null
+PROBE drafts | C1 title First, then title Second [rival before the read, 0 millis apart] | second write REFUSED BEFORE THE WRITE (ChatNotFoundError) | row: title=First context=null
+PROBE drafts | C1 title First, then title Second [rival before the read, 1 second apart] | second write REFUSED BEFORE THE WRITE (ChatNotFoundError) | row: title=First context=null
+PROBE drafts | C2 rename, then the title [rival after the read, 0 millis apart] | second write DIED (no row) | row: title=ByUser context=null
+PROBE drafts | C2 rename, then the title [rival after the read, 1 second apart] | second write DIED (no row) | row: title=ByUser context=null
+PROBE drafts | C2 rename, then the title [rival before the read, 0 millis apart] | second write REFUSED BEFORE THE WRITE (ChatNotFoundError) | row: title=ByUser context=null
+PROBE drafts | C2 rename, then the title [rival before the read, 1 second apart] | second write REFUSED BEFORE THE WRITE (ChatNotFoundError) | row: title=ByUser context=null
+PROBE drafts | C3 title, then the rename [rival after the read, 0 millis apart] | second write WROTE | row: title=ByUser context=null
+PROBE drafts | C3 title, then the rename [rival after the read, 1 second apart] | second write WROTE | row: title=ByUser context=null
+PROBE drafts | C3 title, then the rename [rival before the read, 0 millis apart] | second write WROTE | row: title=ByUser context=null
+PROBE drafts | C3 title, then the rename [rival before the read, 1 second apart] | second write WROTE | row: title=ByUser context=null
+PROBE drafts | C4 rename, then the cut context [rival after the read, 0 millis apart] | second write WROTE | row: title=ByUser context=cut
+PROBE drafts | C4 rename, then the cut context [rival after the read, 1 second apart] | second write WROTE | row: title=ByUser context=cut
+PROBE drafts | C4 rename, then the cut context [rival before the read, 0 millis apart] | second write WROTE | row: title=ByUser context=cut
+PROBE drafts | C4 rename, then the cut context [rival before the read, 1 second apart] | second write WROTE | row: title=ByUser context=cut
+PROBE drafts | C5 cut context, then the title [rival after the read, 0 millis apart] | second write WROTE | row: title=ByLlm context=cut
+PROBE drafts | C5 cut context, then the title [rival after the read, 1 second apart] | second write WROTE | row: title=ByLlm context=cut
+PROBE drafts | C5 cut context, then the title [rival before the read, 0 millis apart] | second write WROTE | row: title=ByLlm context=cut
+PROBE drafts | C5 cut context, then the title [rival before the read, 1 second apart] | second write WROTE | row: title=ByLlm context=cut
+PROBE drafts | C6 rename to Other, then a rename to the title read, Kept [rival after the read, 0 millis apart] | second write WROTE | row: title=Kept context=null
+PROBE drafts | C6 rename to Other, then a rename to the title read, Kept [rival after the read, 1 second apart] | second write WROTE | row: title=Kept context=null
+PROBE drafts | C6 rename to Other, then a rename to the title read, Kept [rival before the read, 0 millis apart] | second write WROTE | row: title=Kept context=null
+PROBE drafts | C6 rename to Other, then a rename to the title read, Kept [rival before the read, 1 second apart] | second write WROTE | row: title=Kept context=null
+PROBE drafts | M1 rename a chat whose updated_at has microseconds, no rival; read as 2026-12-24T10:00:00.123Z | second write WROTE | row: title=ByUser context=null
+PROBE drafts | P1 two titles at once on two connections, live clock: 1 of 2 wrote | second write DIED (no row) | row: title=A context=null
+PROBE drafts | P2 two starts at once on two connections, live clock: 1 of 2 wrote | second write DIED (no row) | row: started
+PROBE drafts | R1 complete a Run meanwhile failed as abandoned [rival after the read, 0 millis apart] | second write DIED (no row) | row: failed
+PROBE drafts | R1 complete a Run meanwhile failed as abandoned [rival after the read, 1 second apart] | second write DIED (no row) | row: failed
+PROBE drafts | R1 complete a Run meanwhile failed as abandoned [rival before the read, 0 millis apart] | second write REFUSED BEFORE THE WRITE (RunNotFoundError) | row: failed
+PROBE drafts | R1 complete a Run meanwhile failed as abandoned [rival before the read, 1 second apart] | second write REFUSED BEFORE THE WRITE (RunNotFoundError) | row: failed
+PROBE drafts | R2 second delivery read the Run started: the domain answers Abandoned
+PROBE drafts | R2 second delivery read the Run started: the domain answers Abandoned
+PROBE drafts | R2 two deliveries start one queued Run [rival after the read, 0 millis apart] | second write DIED (no row) | row: started
+PROBE drafts | R2 two deliveries start one queued Run [rival after the read, 1 second apart] | second write DIED (no row) | row: started
+PROBE drafts | R2 two deliveries start one queued Run [rival before the read, 0 millis apart] | second write WROTE | row: failed
+PROBE drafts | R2 two deliveries start one queued Run [rival before the read, 1 second apart] | second write WROTE | row: failed
+PROBE drafts | R3 a refused send fails a Run a worker started [rival after the read, 0 millis apart] | second write DIED (no row) | row: started
+PROBE drafts | R3 a refused send fails a Run a worker started [rival after the read, 1 second apart] | second write DIED (no row) | row: started
+PROBE drafts | R4 a refused send fails a Run a worker completed [rival after the read, 0 millis apart] | second write DIED (no row) | row: completed
+PROBE drafts | R4 a refused send fails a Run a worker completed [rival after the read, 1 second apart] | second write DIED (no row) | row: completed

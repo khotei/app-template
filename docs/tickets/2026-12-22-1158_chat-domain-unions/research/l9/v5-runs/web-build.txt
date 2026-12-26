@@ -1,0 +1,14 @@
+Vite's own build of apps/web by its config (`vite build`, no Alchemy, no deploy), in one clone at one path, on four trees: BASE, commits 11 and 12, the last commit. Commit 12 is the one that edits bun.lock. Before each build: the root node_modules made anew by `bun install --frozen-lockfile`, dist/ gone. The hash is the sha256 of the sorted list of sha256 and path of each file of dist/.
+
+base: install exit 0, bun.lock f9299e88d375
+   vite build exit 0
+   3 files, fe3129c0874026e5
+c11: install exit 0, bun.lock f9299e88d375
+   vite build exit 0
+   3 files, fe3129c0874026e5
+c12: install exit 0, bun.lock 0870d5478be0
+   vite build exit 0
+   3 files, fe3129c0874026e5
+final: install exit 0, bun.lock 0870d5478be0
+   vite build exit 0
+   3 files, fe3129c0874026e5

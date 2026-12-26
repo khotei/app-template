@@ -1,0 +1,3175 @@
+diff --git a/.claude/rules/data/repositories.md b/.claude/rules/data/repositories.md
+index a218df2..d750def 100644
+--- a/.claude/rules/data/repositories.md
++++ b/.claude/rules/data/repositories.md
+@@ -90,10 +90,7 @@ paths:
+ - **Requirement:** it is made from a read right before the write (`{ ...order, note }`), after any
+   call to the outside and inside the transaction where one is open; where a rival's change must
+   win or must stop the write, the update states that column as read as its condition.
+-- **Applicability:** a record a move of its status made is written under the status it left. A copy
+-  written under its own update time as read, where every writer renews that time, may be older than
+-  a call to the outside: a change since has moved the time, so the write stops
+-  (`orders.update(order, { updatedAt: [order.updatedAt] })`).
++- **Applicability:** a record a move of its status made is written under the status it left.
+ - **Purpose:** the write puts back every column as the copy holds it, so the older the copy, the
+   more changes of others it undoes; one made between that read and the write is still lost, but
+   for a column the condition names.
+diff --git a/.claude/rules/effect/errors.md b/.claude/rules/effect/errors.md
+index 72fb134..512d9d8 100644
+--- a/.claude/rules/effect/errors.md
++++ b/.claude/rules/effect/errors.md
+@@ -95,11 +95,7 @@ paths:
+   call inside it is `Effect.interruptible` on its own, and the tail that ends started work
+   (`Effect.onError`) wraps every step after the start.
+ - **Applicability:** Effect 4 code that follows up a write; a flow with nothing after its write
+-  needs none. A start's own read and write sit inside the region of the flow that calls them. A
+-  step before the flow's first write, inside its uninterruptible `Effect.fn`, may be
+-  `Effect.interruptible` on its own: an interrupt that arrived earlier in the flow then ends it
+-  there, before any write.
++  needs none. A start's own read and write sit inside the region of the flow that calls them.
+ - **Purpose:** an interrupt (a shutdown, a timeout, a caller's abort) waits for the region to
+-  end, so it never lands between a write and its follow-up; only the long call and a step before
+-  the first write stay cancellable.
++  end, so it never lands between a write and its follow-up; only the long call stays cancellable.
+ - **Tier:** strict
+diff --git a/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
+index 9b1afe9..03dc9db 100644
+--- a/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
+@@ -4,7 +4,6 @@ import { Array as Arr, Cause, DateTime, Effect, Exit, Layer, Option, Order, Sche
+ import { UserId } from '@app-template/application/user/domain'
+ import { DatabaseClient, EntityOrder, users } from '@app-template/kernel/data'
+ import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
+-import { DbTransaction } from '@app-template/packages/db'
+ import { SchemaModel } from '@app-template/packages/schema'
+ import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
+ 
+@@ -23,7 +22,6 @@ const RepositoriesTest = Layer.mergeAll(
+   ChatRepository.layer,
+   MessageRepository.layer,
+   RunRepository.layer,
+-  DbTransaction.layer,
+ ).pipe(Layer.provideMerge(DatabaseClientTest))
+ 
+ const userCreatedAt = DateTime.toDateUtc(DateTime.makeUnsafe(0))
+@@ -182,7 +180,7 @@ describe('ChatRepository', () => {
+           yield* chats.update(titled(older, trip))
+ 
+           assert.deepStrictEqual(
+-            yield* chats.select({ userId: ada }, { orderBy: EntityOrder.buildNewestFirst }),
++            yield* chats.select({ userId: ada }, { orderBy: EntityOrder.latest }),
+             [newer, new Chat({ ...older, title: Option.some(trip), updatedAt: epoch })],
+           )
+         }).pipe(Effect.provide(RepositoriesTest)),
+@@ -195,7 +193,7 @@ describe('ChatRepository', () => {
+         const both = [yield* storeChat(ada), yield* storeChat(ada)]
+ 
+         assert.deepStrictEqual(
+-          yield* chats.select({ userId: ada }, { orderBy: EntityOrder.buildNewestFirst }),
++          yield* chats.select({ userId: ada }, { orderBy: EntityOrder.latest }),
+           Arr.sort(
+             both,
+             Order.mapInput(Order.flip(Order.String), (chat: Chat) => chat.id),
+@@ -270,7 +268,7 @@ describe('ChatRepository', () => {
+ 
+   describe('update', () => {
+     it.effect(
+-      'writes the chat whole, over a title a rival wrote since it was read, and returns it with the time it wrote and the Run it was handed',
++      'writes the title and the context, and returns the chat with the time it wrote and the Run it was handed',
+       () =>
+         Effect.gen(function* () {
+           const chats = yield* ChatRepository
+@@ -278,10 +276,10 @@ describe('ChatRepository', () => {
+           const stored = yield* storeChat(ada, DateTime.makeUnsafe(-1000))
+           const asked = yield* storeAsked(stored)
+           const read = yield* chats.getOne(keyOf(stored))
+-          yield* chats.update(titled(stored, trip))
+           const cut = new Chat({
+             ...read,
+             context: Option.some({ compacted: 'They spoke of a photo.', headMessageId: asked.id }),
++            title: Option.some(trip),
+           })
+ 
+           const written = yield* chats.update(cut)
+@@ -325,31 +323,6 @@ describe('ChatRepository', () => {
+       }).pipe(Effect.provide(RepositoriesTest)),
+     )
+ 
+-    it.effect(
+-      'of a list holds its where for each chat: the first refused dies, those before it taken back by a transaction alone',
+-      () =>
+-        Effect.gen(function* () {
+-          const chats = yield* ChatRepository
+-          const transaction = yield* DbTransaction
+-          yield* seedUsers(ada)
+-          const first = yield* storeChat(ada)
+-          const created = yield* createChat(ada)
+-          const named = yield* chats.insert(titled(created, trip))
+-          const update = chats.update([titled(first, lisbon), titled(named, lisbon)], {
+-            title: Option.none(),
+-          })
+-
+-          const together = yield* transaction.run(update).pipe(Effect.exit)
+-          const takenBack = yield* chats.getOne(keyOf(first))
+-          const alone = yield* Effect.exit(update)
+-
+-          assert.isTrue(Exit.hasDies(together) && Exit.hasDies(alone))
+-          assertSchemaEquals(Chat, takenBack, first)
+-          assertSchemaEquals(Chat, yield* chats.getOne(keyOf(first)), titled(first, lisbon))
+-          assertSchemaEquals(Chat, yield* chats.getOne(keyOf(named)), named)
+-        }).pipe(Effect.provide(RepositoriesTest)),
+-    )
+-
+     it.effect("of an unknown chat or of another user's dies rather than create one", () =>
+       Effect.gen(function* () {
+         const chats = yield* ChatRepository
+diff --git a/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts
+index 9086da5..4f89125 100644
+--- a/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts
+@@ -23,7 +23,7 @@ import {
+ } from '#chat/domain/message/message.model'
+ import { MessageId } from '#chat/domain/message/message.util'
+ import { RunFactory } from '#chat/domain/run/run-factory'
+-import { type ActiveRun, type FailedRun, QueuedRun } from '#chat/domain/run/run.model'
++import { type FailedRun, QueuedRun } from '#chat/domain/run/run.model'
+ import { RunId } from '#chat/domain/run/run.util'
+ import { MessageRepository } from '#chat/infra/data/message.repository'
+ import { RunRepository } from '#chat/infra/data/run.repository'
+@@ -172,7 +172,7 @@ describe('MessageRepository', () => {
+ 
+         assert.deepStrictEqual(inserted, [asked, reply])
+         assert.deepStrictEqual(
+-          yield* messages.select({ chatId, userId }, { orderBy: EntityOrder.inCreationOrder }),
++          yield* messages.select({ chatId, userId }, { orderBy: EntityOrder.earliest }),
+           [new UserMessage({ ...asked, run: completed }), reply],
+         )
+       }).pipe(Effect.provide(RepositoriesTest)),
+@@ -218,7 +218,7 @@ describe('MessageRepository', () => {
+ 
+         assert.deepStrictEqual(
+           Arr.map(
+-            yield* messages.select({ chatId, userId }, { orderBy: EntityOrder.inCreationOrder }),
++            yield* messages.select({ chatId, userId }, { orderBy: EntityOrder.earliest }),
+             ({ id }) => id,
+           ),
+           [question, followUp],
+@@ -240,7 +240,7 @@ describe('MessageRepository', () => {
+             id: { from: Arr.getUnsafe(asked, 1).id, to: Arr.getUnsafe(asked, 2).id },
+             userId,
+           },
+-          { orderBy: EntityOrder.inCreationOrder },
++          { orderBy: EntityOrder.earliest },
+         )
+ 
+         assert.deepStrictEqual(
+@@ -260,7 +260,7 @@ describe('MessageRepository', () => {
+           const reply = yield* storeReply(question)
+ 
+           assert.deepStrictEqual(
+-            yield* messages.select({ chatId, userId }, { orderBy: EntityOrder.inCreationOrder }),
++            yield* messages.select({ chatId, userId }, { orderBy: EntityOrder.earliest }),
+             [new UserMessage({ ...question, run: reply.run }), reply],
+           )
+         }).pipe(Effect.provide(RepositoriesTest)),
+@@ -318,52 +318,5 @@ describe('MessageRepository', () => {
+           )
+         }).pipe(Effect.provide(RepositoriesTest)),
+     )
+-
+-    it.effect.each<{
+-      readonly activate: (queued: QueuedRun) => ActiveRun
+-      readonly failedAt: ReadonlyArray<number>
+-      readonly name: string
+-    }>([
+-      {
+-        activate: (queued) => queued,
+-        failedAt: [1000],
+-        name: 'a queued one, its refused ask dated by a clock ahead',
+-      },
+-      {
+-        activate: (queued) => queued,
+-        failedAt: [-1000, 1000],
+-        name: 'a queued one, a rival retry refused while it waited',
+-      },
+-      {
+-        activate: (queued) => RunFactory.moveToStarted(queued),
+-        failedAt: [1000],
+-        name: 'one a dead worker left started',
+-      },
+-    ])(
+-      "reads a user's message with its active Run, not with a failed one dated later: $name",
+-      ({ activate, failedAt }) =>
+-        Effect.gen(function* () {
+-          const messages = yield* MessageRepository
+-          const runs = yield* RunRepository
+-          yield* seed
+-          const created = yield* createAsked(chatId, 'Hi')
+-          const asked = yield* messages.insert(created)
+-          const failed = yield* Effect.forEach(failedAt, (at) =>
+-            SchemaModel.generateMinted(QueuedRun).pipe(
+-              Effect.map((minted) => {
+-                const createdAt = DateTime.makeUnsafe(at)
+-                const queued = RunFactory.createFirstRun(asked, { ...minted, createdAt })
+-                return RunFactory.moveToFailed(queued, Cause.fail('529 overloaded'))
+-              }),
+-            ),
+-          )
+-          const active = activate(asked.run)
+-          yield* runs.insert([active, ...failed])
+-
+-          const read = yield* messages.getOne({ author: 'user', chatId, id: asked.id, userId })
+-
+-          assert.deepStrictEqual(read, new UserMessage({ ...asked, run: active }))
+-        }).pipe(Effect.provide(RepositoriesTest)),
+-    )
+   })
+ })
+diff --git a/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts
+index bcd3544..28af2f4 100644
+--- a/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts
+@@ -1,6 +1,5 @@
+ import { assert, describe, it } from '@effect/vitest'
+ import { Array as Arr, Cause, DateTime, Effect, Exit, Layer, Struct } from 'effect'
+-import { SqlError } from 'effect/sql'
+ 
+ import { UserId } from '@app-template/application/user/domain'
+ import {
+@@ -11,7 +10,6 @@ import {
+   users,
+ } from '@app-template/kernel/data'
+ import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
+-import { DbTransaction } from '@app-template/packages/db'
+ import { SchemaModel } from '@app-template/packages/schema'
+ import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
+ 
+@@ -29,9 +27,7 @@ import {
+ } from '#chat/domain/run/run.model'
+ import { RunRepository } from '#chat/infra/data/run.repository'
+ 
+-const RepositoryTest = Layer.merge(RunRepository.layer, DbTransaction.layer).pipe(
+-  Layer.provideMerge(DatabaseClientTest),
+-)
++const RepositoryTest = RunRepository.layer.pipe(Layer.provideMerge(DatabaseClientTest))
+ 
+ const seededAt = DateTime.toDateUtc(DateTime.makeUnsafe('2026-11-09T00:00:00.123Z'))
+ 
+@@ -368,70 +364,25 @@ describe('RunRepository', () => {
+         }).pipe(Effect.provide(RepositoryTest)),
+     )
+ 
+-    it.effect('with no where writes a failed Run over the one a rival failed', () =>
++    it.effect('of a list writes each Run, in the order given', () =>
+       Effect.gen(function* () {
+         const runs = yield* RunRepository
+         yield* seed
+         const created = yield* createQueued
+-        const queued = yield* runs.insert(created)
+-        yield* runs.update(RunFactory.moveToFailed(queued, overloaded))
+-        const later = RunFactory.moveToFailed(queued, Cause.fail('SQS is unavailable'))
+-
+-        const written = yield* runs.update(later)
+-
+-        assert.deepStrictEqual(written, later)
+-        assert.deepStrictEqual(yield* runs.getOne(keyOf(queued)), later)
+-      }).pipe(Effect.provide(RepositoryTest)),
+-    )
+-
+-    it.effect('with no where dies failing a Run a rival completed, which stays completed', () =>
+-      Effect.gen(function* () {
+-        const runs = yield* RunRepository
+-        yield* seed
+-        const created = yield* createQueued
+-        const started = yield* runs.insert(RunFactory.moveToStarted(created))
+-        const completed = yield* runs.update(
+-          RunFactory.moveToCompleted(started, { assistantMessageId: replyId, usage }),
+-        )
++        const older = RunFactory.moveToFailed(created, overloaded)
++        const newer = yield* createQueued
++        yield* runs.insert([older, newer])
++        const newerFailed = RunFactory.moveToFailed(newer, overloaded)
++        const olderAgain = RunFactory.moveToFailed(created, Cause.fail('SQS is unavailable'))
+ 
+-        const defect = yield* runs
+-          .update(RunFactory.moveToFailed(started, overloaded))
+-          .pipe(Effect.catchDefect((died) => Effect.succeed(died)))
++        const written = yield* runs.update([newerFailed, olderAgain])
+ 
+-        assert(SqlError.isSqlError(defect))
+-        assert.instanceOf(defect.reason, SqlError.ConstraintError)
+-        assert.include(String(defect.reason.cause), 'runs_assistant_message_id_check')
+-        assert.deepStrictEqual(yield* runs.getOne(keyOf(started)), completed)
++        assert.deepStrictEqual(written, [newerFailed, olderAgain])
++        assert.deepStrictEqual(yield* runs.getOne(keyOf(newer)), newerFailed)
++        assert.deepStrictEqual(yield* runs.getOne(keyOf(created)), olderAgain)
+       }).pipe(Effect.provide(RepositoryTest)),
+     )
+ 
+-    it.effect(
+-      'of a list writes each Run in the order given, its where held for each: the first refused dies, those before it taken back by a transaction alone',
+-      () =>
+-        Effect.gen(function* () {
+-          const runs = yield* RunRepository
+-          const transaction = yield* DbTransaction
+-          yield* seed
+-          const created = yield* createQueued
+-          const older = RunFactory.moveToFailed(created, overloaded)
+-          const newer = yield* createQueued
+-          yield* runs.insert([older, newer])
+-          const newerFailed = RunFactory.moveToFailed(newer, overloaded)
+-          const update = runs.update([newerFailed, older], { status: ['queued'] })
+-
+-          const together = yield* transaction.run(update).pipe(Effect.exit)
+-          const takenBack = yield* runs.getOne(keyOf(newer))
+-          const alone = yield* Effect.exit(update)
+-          const leftWritten = yield* runs.getOne(keyOf(newer))
+-          const written = yield* runs.update([newerFailed, older])
+-
+-          assert.isTrue(Exit.hasDies(together) && Exit.hasDies(alone))
+-          assert.deepStrictEqual(takenBack, newer)
+-          assert.deepStrictEqual(leftWritten, newerFailed)
+-          assert.deepStrictEqual(written, [newerFailed, older])
+-        }).pipe(Effect.provide(RepositoryTest)),
+-    )
+-
+     it.effect('to completed stores the reply and its usage, read back as the completed Run', () =>
+       Effect.gen(function* () {
+         const runs = yield* RunRepository
+diff --git a/application/core/chat/__tests__/controllers/user-chat-controller.test.ts b/application/core/chat/__tests__/controllers/user-chat-controller.test.ts
+index d7eeb3a..6482784 100644
+--- a/application/core/chat/__tests__/controllers/user-chat-controller.test.ts
++++ b/application/core/chat/__tests__/controllers/user-chat-controller.test.ts
+@@ -98,7 +98,7 @@ describe('UserChatController', () => {
+ 
+         assert.deepStrictEqual(listed, [chat])
+         assert.deepStrictEqual(yield* Ref.get(reads), [
+-          { options: { orderBy: EntityOrder.buildNewestFirst }, where: { userId: owner } },
++          { options: { orderBy: EntityOrder.latest }, where: { userId: owner } },
+         ])
+       }).pipe(
+         Effect.provide(
+@@ -199,7 +199,7 @@ describe('UserChatController', () => {
+           assert.deepStrictEqual(yield* Ref.get(reads), [
+             { id: chat.id, userId: owner },
+             {
+-              options: { orderBy: EntityOrder.inCreationOrder },
++              options: { orderBy: EntityOrder.earliest },
+               where: { chatId: chat.id, userId: owner },
+             },
+           ])
+diff --git a/application/core/chat/__tests__/domain/run/run.model.test.ts b/application/core/chat/__tests__/domain/run/run.model.test.ts
+index cb1be70..3f83e5b 100644
+--- a/application/core/chat/__tests__/domain/run/run.model.test.ts
++++ b/application/core/chat/__tests__/domain/run/run.model.test.ts
+@@ -95,7 +95,7 @@ describe('RunNotFoundError', () => {
+   it.each([
+     { text: `no Run ${queuedRun.id}`, where: { id: queuedRun.id } },
+     {
+-      text: `no active Run for message ${queuedRun.userMessageId}`,
++      text: `the newest Run of message ${queuedRun.userMessageId} is not active`,
+       where: { userMessageId: queuedRun.userMessageId },
+     },
+   ])('says "$text"', ({ text, where }) => {
+diff --git a/application/core/chat/__tests__/services/chat-context-reader.test.ts b/application/core/chat/__tests__/services/chat-context-reader.test.ts
+index 018142c..35963c1 100644
+--- a/application/core/chat/__tests__/services/chat-context-reader.test.ts
++++ b/application/core/chat/__tests__/services/chat-context-reader.test.ts
+@@ -70,7 +70,7 @@ describe('ChatContextReader', () => {
+           assert.deepStrictEqual(current, { context: asked.context, messages: [firstMessage] })
+           assert.deepStrictEqual(yield* repositories.chatReads, [{ id: chatId, userId: owner }])
+           assert.deepStrictEqual(yield* repositories.messageReads, [
+-            { options: { orderBy: EntityOrder.inCreationOrder }, where: read },
++            { options: { orderBy: EntityOrder.earliest }, where: read },
+           ])
+         }).pipe(Effect.provide(layerChatTest(repositories.mocks)))
+       },
+diff --git a/application/core/chat/__tests__/use-cases/ask-message.use-case.test.ts b/application/core/chat/__tests__/use-cases/ask-message.use-case.test.ts
+index b82f459..6831f3e 100644
+--- a/application/core/chat/__tests__/use-cases/ask-message.use-case.test.ts
++++ b/application/core/chat/__tests__/use-cases/ask-message.use-case.test.ts
+@@ -1,6 +1,5 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Array as Arr, DateTime, Effect, Fiber, Layer, Option, Ref, Struct } from 'effect'
+-import { TestClock } from 'effect/testing'
++import { Array as Arr, DateTime, Effect, Layer, Option, Ref, Struct } from 'effect'
+ 
+ import { LlmUsageGlobalBudgetLimiter, UserLlmUsageLimiter } from '@app-template/application/usage'
+ import { LlmUsageLimitReachedError } from '@app-template/application/usage/domain'
+@@ -11,7 +10,6 @@ import { type Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
+ import { AskedMessage, UserMessage } from '#chat/domain/message/message.model'
+ import { RunLimit } from '#chat/domain/run-limit/run-limit.model'
+ import { FailedRun, QueuedRun, type Run, RunActiveError } from '#chat/domain/run/run.model'
+-import type { RunUpdateWhere } from '#chat/infra/data/run.repository'
+ import { ChatInitialized, UserMessageCreated } from '#chat/infra/queues/chat.events'
+ import { AskMessageUseCase } from '#chat/use-cases/ask-message.use-case'
+ import { chatQueues, layerRefusingQueueTest } from '#testing/chat/chat-queue.test-fake'
+@@ -198,41 +196,6 @@ describe('AskMessageUseCase', () => {
+       },
+     )
+ 
+-    it.effect(
+-      "a refused send whose Run a worker finished meanwhile dies on the write's guard, failing no later Run",
+-      () => {
+-        const unwritten = 'no run was updated'
+-        const guards = Ref.makeUnsafe<ReadonlyArray<RunUpdateWhere | undefined>>([])
+-        // The Run stored is no longer queued, so the guarded write touches no row.
+-        const runs = recordRunWrites({
+-          guard: (where) =>
+-            Ref.update(guards, (all) => Arr.append(all, where)).pipe(
+-              Effect.andThen(Effect.die(unwritten)),
+-            ),
+-        })
+-        return Effect.gen(function* () {
+-          const defect = yield* ask('And in Porto?').pipe(
+-            Effect.andThen(Effect.die('the ask succeeded')),
+-            Effect.catchDefect((died) => Effect.succeed(died)),
+-          )
+-
+-          assert.strictEqual(defect, unwritten)
+-          assert.deepStrictEqual(yield* Ref.get(guards), [{ status: ['queued'] }])
+-        }).pipe(
+-          Effect.provide(
+-            layerChatTest(
+-              {
+-                chats: chatsReading(answeredChat),
+-                messages: recordMessageWrites().mock,
+-                runs: runs.mock,
+-              },
+-              { ...limitsPassing, queue: layerRefusingQueueTest() },
+-            ),
+-          ),
+-        )
+-      },
+-    )
+-
+     it.effect('interrupted while SQS refuses its event still fails the Run', () => {
+       const held = holdCall()
+       const runs = recordRunWrites()
+@@ -419,42 +382,6 @@ describe('AskMessageUseCase', () => {
+       },
+     )
+ 
+-    it.effect(
+-      'whose limits take a second to check stores the message and its Run as created after them',
+-      () => {
+-        const held = holdCall()
+-        const messages = recordMessageWrites()
+-        const runs = recordRunWrites()
+-        return Effect.gen(function* () {
+-          const asking = yield* Effect.forkChild(ask('Hello'))
+-          yield* held.reached
+-          yield* TestClock.adjust('1 second')
+-          yield* held.release
+-          yield* Fiber.join(asking)
+-
+-          const checkedAt = DateTime.makeUnsafe(1000)
+-          assert.deepStrictEqual(
+-            {
+-              messages: Arr.map(yield* messages.inserts, ({ createdAt }) => createdAt),
+-              runs: Arr.map(yield* runs.inserts, ({ createdAt }) => createdAt),
+-            },
+-            { messages: [checkedAt], runs: [checkedAt] },
+-          )
+-        }).pipe(
+-          Effect.provide(
+-            layerChatTest(
+-              { chats: chatsReading(answeredChat), messages: messages.mock, runs: runs.mock },
+-              {
+-                budgets: budgetsPassing,
+-                queue: recordMessages(chatQueues).layer,
+-                usages: Layer.mock(UserLlmUsageLimiter, { ensureBelowLimit: () => held.hold }),
+-              },
+-            ),
+-          ),
+-        )
+-      },
+-    )
+-
+     it.effect(
+       'of a user past their spend fails with LlmUsageLimitReachedError, storing nothing',
+       () => {
+@@ -502,65 +429,5 @@ describe('AskMessageUseCase', () => {
+           ),
+         ),
+     )
+-
+-    it.effect('interrupted while its chat is read stores nothing and sends no event', () => {
+-      const held = holdCall()
+-      const messages = recordMessageWrites()
+-      const runs = recordRunWrites()
+-      const events = recordMessages(chatQueues)
+-      return Effect.gen(function* () {
+-        yield* interruptWhileHeld(held, ask('Hello'))
+-
+-        assert.deepStrictEqual(
+-          {
+-            messages: yield* messages.inserts,
+-            runs: yield* runs.inserts,
+-            sent: yield* events.sent,
+-          },
+-          { messages: [], runs: [], sent: [] },
+-        )
+-      }).pipe(
+-        Effect.provide(
+-          layerChatTest(
+-            {
+-              chats: { getOne: () => held.hold.pipe(Effect.as(answeredChat)) },
+-              messages: messages.mock,
+-              runs: runs.mock,
+-            },
+-            { ...limitsPassing, queue: events.layer },
+-          ),
+-        ),
+-      )
+-    })
+-
+-    it.effect('interrupted while a limit is checked stores nothing and sends no event', () => {
+-      const held = holdCall()
+-      const messages = recordMessageWrites()
+-      const runs = recordRunWrites()
+-      const events = recordMessages(chatQueues)
+-      return Effect.gen(function* () {
+-        yield* interruptWhileHeld(held, ask('Hello'))
+-
+-        assert.deepStrictEqual(
+-          {
+-            messages: yield* messages.inserts,
+-            runs: yield* runs.inserts,
+-            sent: yield* events.sent,
+-          },
+-          { messages: [], runs: [], sent: [] },
+-        )
+-      }).pipe(
+-        Effect.provide(
+-          layerChatTest(
+-            { chats: chatsReading(answeredChat), messages: messages.mock, runs: runs.mock },
+-            {
+-              budgets: budgetsPassing,
+-              queue: events.layer,
+-              usages: Layer.mock(UserLlmUsageLimiter, { ensureBelowLimit: () => held.hold }),
+-            },
+-          ),
+-        ),
+-      )
+-    })
+   })
+ })
+diff --git a/application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts b/application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts
+index dfe28db..ee084d7 100644
+--- a/application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts
++++ b/application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts
+@@ -745,66 +745,6 @@ describe('ReplyToMessageUseCase', () => {
+       },
+     )
+ 
+-    it.effect(
+-      'whose chat is deleted after the reply and before its summary asks and bills the summary, then dies on the chat it reads for the cut and on failing the Run, both gone',
+-      () => {
+-        // Once the chat is deleted, a read of it finds none, and a write of the Run it took along
+-        // finds no row.
+-        const runGone = 'the Run went with its chat'
+-        const deleted = Ref.makeUnsafe(false)
+-        // The user deletes the chat while the assistant replies.
+-        const assistant = recordChatAssistant({
+-          reply: Ref.set(deleted, true).pipe(Effect.as(sure)),
+-          summary: Effect.succeed('A summary.'),
+-        })
+-        const meter = recordBilledOwners()
+-        const repositories = replyRepositories({
+-          guard: () =>
+-            Ref.get(deleted).pipe(
+-              Effect.flatMap((isDeleted) => (isDeleted ? Effect.die(runGone) : Effect.void)),
+-            ),
+-          history: [long, longReply, short],
+-        })
+-        return Effect.gen(function* () {
+-          const exit = yield* reply.pipe(Effect.exit)
+-
+-          const [chatGone, ...gone] = defectsOf(exit)
+-          assertSchemaEquals(ChatNotFoundError, chatGone, new ChatNotFoundError({ id: chatId }))
+-          assert.deepStrictEqual(gone, [runGone])
+-          assert.deepStrictEqual(
+-            Arr.map(yield* meter.billed, (bill) => bill.owner),
+-            [
+-              { purpose: LlmUsagePurpose.make('reply'), userId: owner },
+-              { purpose: LlmUsagePurpose.make('summary'), userId: owner },
+-            ],
+-          )
+-          assert.lengthOf(yield* assistant.summarised, 1)
+-          assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), ['queued → started'])
+-          assert.deepStrictEqual(yield* repositories.messages.inserts, [])
+-        }).pipe(
+-          Effect.provide(
+-            layerChatTest(
+-              {
+-                ...repositories.mocks,
+-                chats: {
+-                  ...repositories.mocks.chats,
+-                  getOne: (where) =>
+-                    Ref.get(deleted).pipe(
+-                      Effect.flatMap((isDeleted) =>
+-                        isDeleted
+-                          ? Effect.fail(new ChatNotFoundError({ id: where.id }))
+-                          : repositories.chatReads.mock.getOne(where),
+-                      ),
+-                    ),
+-                },
+-              },
+-              { assistant: assistant.layer, chatContextTokensLimit: 150, meter: meter.layer },
+-            ),
+-          ),
+-        )
+-      },
+-    )
+-
+     it.effect("prompts with the chat's messages in order, billed to the Run's user", () => {
+       const assistant = recordChatAssistant({ reply: Effect.succeed(sure) })
+       const meter = recordBilledOwners()
+@@ -966,7 +906,7 @@ describe('ReplyToMessageUseCase', () => {
+     })
+ 
+     it.effect(
+-      'of a message with no active Run fails RunNotFoundError, writing nothing and asking no assistant',
++      'of a message whose newest Run is not active fails RunNotFoundError, writing nothing and asking no assistant',
+       () => {
+         const assistant = recordChatAssistant({ reply: Effect.succeed(sure) })
+         const reads = Ref.makeUnsafe<ReadonlyArray<MessageWhere>>([])
+diff --git a/application/core/chat/__tests__/use-cases/retry-message.use-case.test.ts b/application/core/chat/__tests__/use-cases/retry-message.use-case.test.ts
+index 278b3b2..816db20 100644
+--- a/application/core/chat/__tests__/use-cases/retry-message.use-case.test.ts
++++ b/application/core/chat/__tests__/use-cases/retry-message.use-case.test.ts
+@@ -1,6 +1,5 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Array as Arr, DateTime, Effect, Fiber, Layer, Option, Ref } from 'effect'
+-import { TestClock } from 'effect/testing'
++import { Array as Arr, DateTime, Effect, Layer, Option, Ref } from 'effect'
+ 
+ import { LlmUsageGlobalBudgetLimiter, UserLlmUsageLimiter } from '@app-template/application/usage'
+ import { LlmUsageLimitReachedError } from '@app-template/application/usage/domain'
+@@ -247,34 +246,6 @@ describe('RetryMessageUseCase', () => {
+       },
+     )
+ 
+-    it.effect('whose limits take a second to check stores the Run as created after them', () => {
+-      const held = holdCall()
+-      const runs = recordRunWrites()
+-      return Effect.gen(function* () {
+-        const retrying = yield* Effect.forkChild(retry())
+-        yield* held.reached
+-        yield* TestClock.adjust('1 second')
+-        yield* held.release
+-        yield* Fiber.join(retrying)
+-
+-        assert.deepStrictEqual(
+-          Arr.map(yield* runs.inserts, ({ createdAt }) => createdAt),
+-          [DateTime.makeUnsafe(1000)],
+-        )
+-      }).pipe(
+-        Effect.provide(
+-          layerChatTest(
+-            { chats: chatsReading(retriableChat), runs: runs.mock },
+-            {
+-              budgets: budgetsPassing,
+-              queue: recordMessages(chatQueues).layer,
+-              usages: Layer.mock(UserLlmUsageLimiter, { ensureBelowLimit: () => held.hold }),
+-            },
+-          ),
+-        ),
+-      )
+-    })
+-
+     it.effect(
+       'of a user past their spend fails with LlmUsageLimitReachedError, storing nothing',
+       () => {
+@@ -318,54 +289,5 @@ describe('RetryMessageUseCase', () => {
+           ),
+         ),
+     )
+-
+-    it.effect('interrupted while its chat is read stores nothing and sends no event', () => {
+-      const held = holdCall()
+-      const runs = recordRunWrites()
+-      const events = recordMessages(chatQueues)
+-      return Effect.gen(function* () {
+-        yield* interruptWhileHeld(held, retry())
+-
+-        assert.deepStrictEqual(
+-          { runs: yield* runs.inserts, sent: yield* events.sent },
+-          { runs: [], sent: [] },
+-        )
+-      }).pipe(
+-        Effect.provide(
+-          layerChatTest(
+-            {
+-              chats: { getOne: () => held.hold.pipe(Effect.as(retriableChat)) },
+-              runs: runs.mock,
+-            },
+-            { ...limitsPassing, queue: events.layer },
+-          ),
+-        ),
+-      )
+-    })
+-
+-    it.effect('interrupted while a limit is checked stores nothing and sends no event', () => {
+-      const held = holdCall()
+-      const runs = recordRunWrites()
+-      const events = recordMessages(chatQueues)
+-      return Effect.gen(function* () {
+-        yield* interruptWhileHeld(held, retry())
+-
+-        assert.deepStrictEqual(
+-          { runs: yield* runs.inserts, sent: yield* events.sent },
+-          { runs: [], sent: [] },
+-        )
+-      }).pipe(
+-        Effect.provide(
+-          layerChatTest(
+-            { chats: chatsReading(retriableChat), runs: runs.mock },
+-            {
+-              budgets: budgetsPassing,
+-              queue: events.layer,
+-              usages: Layer.mock(UserLlmUsageLimiter, { ensureBelowLimit: () => held.hold }),
+-            },
+-          ),
+-        ),
+-      )
+-    })
+   })
+ })
+diff --git a/application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts b/application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts
+index f783eee..fd924ee 100644
+--- a/application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts
++++ b/application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts
+@@ -1,5 +1,5 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Array as Arr, Cause, Effect, Option, Ref } from 'effect'
++import { Array as Arr, Effect, Option, Ref } from 'effect'
+ 
+ import { LlmUsagePurpose } from '@app-template/application/usage/domain'
+ import { recordBilledOwners } from '@app-template/application/usage/testing'
+@@ -8,7 +8,7 @@ import { assertSchemaEquals, recordLogs } from '@app-template/packages/testing'
+ 
+ import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
+ import { MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
+-import type { ChatUpdateWhere, ChatWhere } from '#chat/infra/data/chat.repository'
++import type { ChatWhere } from '#chat/infra/data/chat.repository'
+ import type { MessageWhere } from '#chat/infra/data/message.repository'
+ import { TitleChatUseCase } from '#chat/use-cases/title-chat.use-case'
+ import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
+@@ -18,9 +18,6 @@ import { layerChatTest } from '#testing/chat/chat.test-layer'
+ 
+ const stranger = UserId.make('0192d4e0-7b3a-7c00-8000-000000000011')
+ 
+-/** What a write dies with whose row took a title since it was read. */
+-const rowTitled = new Cause.NoSuchElementError()
+-
+ describe('TitleChatUseCase', () => {
+   describe('title', () => {
+     it.effect(
+@@ -145,42 +142,6 @@ describe('TitleChatUseCase', () => {
+       },
+     )
+ 
+-    it.effect(
+-      "renamed by its user between the job's read and its write, dies and leaves the user's title",
+-      () => {
+-        const assistant = recordChatAssistant({
+-          title: Effect.succeed(ChatTitle.make('Lisbon weekend')),
+-        })
+-        const wheres = Ref.makeUnsafe<ReadonlyArray<ChatUpdateWhere | undefined>>([])
+-        return Effect.gen(function* () {
+-          const titles = yield* TitleChatUseCase
+-          const defect = yield* titles
+-            .title({ chatId, id: firstMessage.id, userId: owner })
+-            .pipe(Effect.catchDefect((died) => Effect.succeed(died)))
+-
+-          assert.strictEqual(defect, rowTitled)
+-          assert.deepStrictEqual(yield* Ref.get(wheres), [{ title: Option.none() }])
+-        }).pipe(
+-          Effect.provide(
+-            layerChatTest(
+-              {
+-                chats: {
+-                  getOne: () => Effect.succeed(chat),
+-                  // The row holds a title by now, so the guarded write touches none.
+-                  update: (_: Chat | ReadonlyArray<Chat>, where?: ChatUpdateWhere) =>
+-                    Ref.update(wheres, (all) => Arr.append(all, where)).pipe(
+-                      Effect.andThen(Effect.die(rowTitled)),
+-                    ),
+-                },
+-                messages: stubMessageRead(() => Effect.succeed(firstMessage)),
+-              },
+-              { assistant: assistant.layer, meter: recordBilledOwners().layer },
+-            ),
+-          ),
+-        )
+-      },
+-    )
+-
+     it.effect(
+       'when its read finds no untitled chat, one titled or deleted before it, fails ChatNotFoundError after the billed ask, writing no title',
+       () => {
+diff --git a/application/core/chat/controllers/user-chat-controller.ts b/application/core/chat/controllers/user-chat-controller.ts
+index 7eacef7..e9b84ba 100644
+--- a/application/core/chat/controllers/user-chat-controller.ts
++++ b/application/core/chat/controllers/user-chat-controller.ts
+@@ -54,10 +54,7 @@ export class UserChatController extends Context.Service<
+     /** The user's chats, the newest created first. */
+     readonly listChats: (where: UserChatsWhere) => Effect.Effect<ReadonlyArray<Chat>>
+     readonly getChat: (where: UserChatWhere) => Effect.Effect<Chat, ChatNotFoundError>
+-    /**
+-     * Sets the title of the user's chat, read right before the write that stores it whole; dies
+-     * when the chat is deleted between the two.
+-     */
++    /** Sets the title of the user's chat, read right before the write that stores it whole. */
+     readonly renameChat: (
+       where: UserChatWhere,
+       title: ChatTitle,
+@@ -102,7 +99,7 @@ export class UserChatController extends Context.Service<
+     const listChats = Effect.fn('UserChatController.listChats')(function* ({
+       userId,
+     }: UserChatsWhere) {
+-      return yield* chats.select({ userId }, { orderBy: EntityOrder.buildNewestFirst })
++      return yield* chats.select({ userId }, { orderBy: EntityOrder.latest })
+     })
+ 
+     const getChat = Effect.fn('UserChatController.getChat')(function* ({
+@@ -134,10 +131,7 @@ export class UserChatController extends Context.Service<
+       userId,
+     }: UserChatWhere) {
+       const chat = yield* chats.getOne({ id, userId })
+-      return yield* messages.select(
+-        { chatId: chat.id, userId },
+-        { orderBy: EntityOrder.inCreationOrder },
+-      )
++      return yield* messages.select({ chatId: chat.id, userId }, { orderBy: EntityOrder.earliest })
+     })
+ 
+     const getMessage = Effect.fn('UserChatController.getMessage')(function* ({
+diff --git a/application/core/chat/domain/chat/chat.model.ts b/application/core/chat/domain/chat/chat.model.ts
+index be66f4c..0ff8feb 100644
+--- a/application/core/chat/domain/chat/chat.model.ts
++++ b/application/core/chat/domain/chat/chat.model.ts
+@@ -38,10 +38,7 @@ export class Chat extends Model.Class<Chat>('Chat')({
+   context: Schema.OptionFromNullOr(ChatContext).pipe(Model.Sensitive),
+   createdAt: Model.DateTimeInsertFromDate,
+   id: Model.UuidV7Insert(ChatId),
+-  /**
+-   * The newest Run by its time, read with the chat and never written; none before its first ask. It
+-   * is not always the active one: a failed Run dated later hides it here, never on its message.
+-   */
++  /** The newest Run, read with the chat and never written; none before its first ask. */
+   run: Schema.OptionFromNullOr(Run).pipe(
+     Schema.withConstructorDefault(Effect.succeedNone),
+     Model.FieldOnly(['select']),
+diff --git a/application/core/chat/domain/message/message.model.ts b/application/core/chat/domain/message/message.model.ts
+index 31eb333..a6ab9d4 100644
+--- a/application/core/chat/domain/message/message.model.ts
++++ b/application/core/chat/domain/message/message.model.ts
+@@ -37,7 +37,7 @@ const messageFields = {
+ export class UserMessage extends Model.Class<UserMessage>('UserMessage')({
+   ...messageFields,
+   author: Schema.tag('user'),
+-  /** Its active Run, or its newest when none is active, read with it and never written. */
++  /** Its newest Run, read with it and never written. */
+   run: Run.pipe(Model.FieldOnly(['select'])),
+ }) {}
+ export class AssistantMessage extends Model.Class<AssistantMessage>('AssistantMessage')({
+diff --git a/application/core/chat/domain/run/run-pickup.ts b/application/core/chat/domain/run/run-pickup.ts
+index 8107ca0..046b79d 100644
+--- a/application/core/chat/domain/run/run-pickup.ts
++++ b/application/core/chat/domain/run/run-pickup.ts
+@@ -14,7 +14,7 @@ import {
+ /** What a Run becomes at its pickup: started, or failed as abandoned. */
+ export type RunPickupOutcome = FailedRun | StartedRun
+ 
+-/** The moment a worker takes the active Run of a user's message to answer it. */
++/** The moment a worker takes the newest Run of a user's message to answer it. */
+ export class RunPickup {
+   /**
+    * A queued `run` started; one found already started abandoned: failed, with the text of
+diff --git a/application/core/chat/domain/run/run.model.ts b/application/core/chat/domain/run/run.model.ts
+index 53d7921..1918633 100644
+--- a/application/core/chat/domain/run/run.model.ts
++++ b/application/core/chat/domain/run/run.model.ts
+@@ -40,7 +40,7 @@ export class RunNotFoundError extends Schema.TaggedError<RunNotFoundError>()(
+       Match.when({ id: Match.defined }, ({ id }) => `no Run ${id}`),
+       Match.when(
+         { userMessageId: Match.defined },
+-        ({ userMessageId }) => `no active Run for message ${userMessageId}`,
++        ({ userMessageId }) => `the newest Run of message ${userMessageId} is not active`,
+       ),
+       Match.exhaustive,
+     )
+diff --git a/application/core/chat/infra/data/chat.repository.ts b/application/core/chat/infra/data/chat.repository.ts
+index 0a0cbb2..4bb4794 100644
+--- a/application/core/chat/infra/data/chat.repository.ts
++++ b/application/core/chat/infra/data/chat.repository.ts
+@@ -28,7 +28,7 @@ export type ChatKey = Types.Simplify<Pick<Chat, 'id' | 'userId'>>
+ export type ChatWhere = Types.Simplify<ChatKey & Partial<Pick<Chat, 'title'>>>
+ 
+ /** Every read nests the chat's newest Run. */
+-const withNewestRun = { run: { orderBy: EntityOrder.buildNewestFirst } } as const
++const withNewestRun = { run: { orderBy: EntityOrder.latest } } as const
+ 
+ const pickKey = (chat: ChatKey): ChatKey => Struct.pick(chat, ['id', 'userId'])
+ 
+@@ -43,11 +43,9 @@ export class ChatRepository extends Context.Service<
+     /**
+      * Writes the chat whole on its own row, found by its id and user, while the row holds what
+      * `where` states, if it states anything; returns it with `updatedAt` moved to now, and dies
+-     * when it writes nothing, its row deleted or changed meanwhile. A title or context another
+-     * writer changed since the chat was read is overwritten, so its caller reads it right before.
++     * when it writes nothing. The last writer wins, so its caller reads the chat right before.
+      *
+-     * A list is one statement a chat, in its order, `where` holding for each; it dies at the first
+-     * that writes nothing, and only its caller's transaction takes back those before it.
++     * A list is one statement a chat, in its order, `where` holding for each.
+      */
+     readonly update: {
+       (chat: Chat, where?: ChatUpdateWhere): Effect.Effect<Chat>
+diff --git a/application/core/chat/infra/data/message.repository.ts b/application/core/chat/infra/data/message.repository.ts
+index c0b3e9e..5846825 100644
+--- a/application/core/chat/infra/data/message.repository.ts
++++ b/application/core/chat/infra/data/message.repository.ts
+@@ -1,5 +1,3 @@
+-import { desc, inArray } from 'drizzle-orm'
+-
+ import { Array as Arr, Context, Effect, Layer, Match, Option, Predicate, type Types } from 'effect'
+ 
+ import {
+@@ -16,7 +14,6 @@ import { DbQuery } from '@app-template/packages/db'
+ import { type InsertOf, SchemaRowCodec } from '@app-template/packages/schema'
+ 
+ import { Message, MessageNotFoundError } from '#chat/domain/message/message.model'
+-import { activeRunStatuses } from '#chat/domain/run/run.model'
+ 
+ /** A message an insert stores: a user's or an assistant's less its Run, a row of its own. */
+ export type MessageInsert = InsertOf<typeof Message>
+@@ -48,10 +45,7 @@ type MessageRead = Types.Simplify<
+   }
+ >
+ 
+-/**
+- * A message's row with the Run its author reads it with: a user's active, else its newest, an
+- * assistant's own.
+- */
++/** A message's row with the Run its author reads it with: a user's newest, an assistant's own. */
+ const toRow = ({ assistantMessageRun, userMessageRun, ...message }: MessageRead) => ({
+   ...message,
+   run: Match.value(message).pipe(
+@@ -62,19 +56,10 @@ const toRow = ({ assistantMessageRun, userMessageRun, ...message }: MessageRead)
+   ),
+ })
+ 
+-/**
+- * A user message's active Run, else its newest: by time alone, a failed Run dated later, by a rival
+- * retry or another clock, would hide the queued one from its worker.
+- */
+-const buildActiveThenNewestFirst: SelectOptionsOf<'runs'>['orderBy'] = (run) => [
+-  desc(inArray(run.status, activeRunStatuses)),
+-  ...EntityOrder.buildNewestFirst(run),
+-]
+-
+-/** Every read nests the Runs `toRow` picks from. */
++/** Every read nests the Runs `toRow` picks from, a user message's newest first. */
+ const withRuns = {
+   assistantMessageRun: true,
+-  userMessageRun: { orderBy: buildActiveThenNewestFirst },
++  userMessageRun: { orderBy: EntityOrder.latest },
+ } as const
+ 
+ export class MessageRepository extends Context.Service<
+diff --git a/application/core/chat/infra/data/run.repository.ts b/application/core/chat/infra/data/run.repository.ts
+index 3c41cf3..b6a9583 100644
+--- a/application/core/chat/infra/data/run.repository.ts
++++ b/application/core/chat/infra/data/run.repository.ts
+@@ -42,11 +42,9 @@ export class RunRepository extends Context.Service<
+     /**
+      * Writes the columns the Run's status fills on its own row, found by its id, while the row is in
+      * one of `where`'s statuses, if it states them; returns the Run as stored, `updatedAt` moved to
+-     * now, and dies when it writes nothing. With no `where` it writes over a rival's move, but for a
+-     * Run the rival finished: the table's checks refuse it any other status, and the write dies.
++     * now, and dies when it writes nothing.
+      *
+-     * A list is one statement a Run, in its order, `where` holding for each; it dies at the first
+-     * that writes nothing, and only its caller's transaction takes back those before it.
++     * A list is one statement a Run, in its order, `where` holding for each.
+      */
+     readonly update: {
+       <T extends Run>(run: T, where?: RunUpdateWhere): Effect.Effect<RunOf<T>>
+diff --git a/application/core/chat/services/chat-context-reader.ts b/application/core/chat/services/chat-context-reader.ts
+index 59ed459..80fce83 100644
+--- a/application/core/chat/services/chat-context-reader.ts
++++ b/application/core/chat/services/chat-context-reader.ts
+@@ -43,7 +43,7 @@ export class ChatContextReader extends Context.Service<
+             onSome: ({ headMessageId }) => ({ id: { from: headMessageId } }),
+           }),
+         },
+-        { orderBy: EntityOrder.inCreationOrder },
++        { orderBy: EntityOrder.earliest },
+       )
+       return { context, messages: stored }
+     })
+diff --git a/application/core/chat/use-cases/ask-message.use-case.ts b/application/core/chat/use-cases/ask-message.use-case.ts
+index 4f9b453..ba8e632 100644
+--- a/application/core/chat/use-cases/ask-message.use-case.ts
++++ b/application/core/chat/use-cases/ask-message.use-case.ts
+@@ -63,33 +63,22 @@ export class AskMessageUseCase extends Context.Service<
+     }, transaction.run)
+ 
+     /**
+-     * Uninterruptible but for the limits' check: a client's abort after the Run commits would leave
+-     * it queued with no event, its chat busy and its retry refused. An interrupt that arrives
+-     * before the limits' check returns, during the chat's read included, ends the ask there with
+-     * nothing stored and nothing sent; from the transaction on, the ask runs to its end.
++     * Uninterruptible whole: a client's abort after the Run commits would leave it queued with no
++     * event, its chat busy and its retry refused.
+      */
+     const ask = Effect.fn('AskMessageUseCase.ask')(function* (
+       where: AskMessageWhere,
+       text: string,
+     ) {
+       const chat = yield* chats.getOne({ id: where.id, userId: where.userId })
+-      const createMessage = Effect.all({
++      const minted = yield* Effect.all({
+         message: SchemaModel.generateMinted(UserMessage),
+         run: SchemaModel.generateMinted(QueuedRun),
+-      }).pipe(
+-        Effect.flatMap((minted) =>
+-          Effect.fromResult(MessageAdmission.createUserMessage(chat, { minted, text })),
+-        ),
++      })
++      const message = yield* Effect.fromResult(
++        MessageAdmission.createUserMessage(chat, { minted, text }),
+       )
+-
+-      /*
+-       * Made twice. First for its refusal alone, as the chat's comes before a limit's; then, once
+-       * the limits are checked, for the message stored: a Run dated before that wait could be older
+-       * than one a rival stored during it, and a chat is read with its newest Run.
+-       */
+-      yield* createMessage
+-      yield* limiter.ensureWithinLimits(where.userId).pipe(Effect.interruptible)
+-      const message = yield* createMessage
++      yield* limiter.ensureWithinLimits(where.userId)
+       yield* storeMessage(message)
+ 
+       const ids = { ...Struct.pick(message, ['chatId', 'userId']), messageId: message.id }
+diff --git a/application/core/chat/use-cases/reply-to-message.use-case.ts b/application/core/chat/use-cases/reply-to-message.use-case.ts
+index b93f8f8..5c0306c 100644
+--- a/application/core/chat/use-cases/reply-to-message.use-case.ts
++++ b/application/core/chat/use-cases/reply-to-message.use-case.ts
+@@ -51,8 +51,8 @@ export class ReplyToMessageUseCase extends Context.Service<
+      * with the assistant's message, its chat's context cut first when the reply passes its limit,
+      * or `failed` with the full text of what ended it, no reply stored: a summary that fails, an
+      * interrupt and `RunStartedError`, for a Run some worker started, included. A message not
+-     * found in that chat of that user fails `MessageNotFoundError`, and one with no active Run
+-     * `RunNotFoundError`, both unwritten.
++     * found in that chat of that user fails `MessageNotFoundError`, and one whose newest Run is not
++     * active `RunNotFoundError`, both unwritten.
+      */
+     readonly reply: (
+       where: ReplyMessageWhere,
+diff --git a/application/core/chat/use-cases/retry-message.use-case.ts b/application/core/chat/use-cases/retry-message.use-case.ts
+index 7ca4407..f642b09 100644
+--- a/application/core/chat/use-cases/retry-message.use-case.ts
++++ b/application/core/chat/use-cases/retry-message.use-case.ts
+@@ -47,24 +47,12 @@ export class RetryMessageUseCase extends Context.Service<
+     const limiter = yield* RunLimiter
+     const retries = yield* MessageRetriedQueue
+ 
+-    /**
+-     * Uninterruptible but for the limits' check, as the ask: an interrupt that arrives before the
+-     * limits' check returns, during the chat's read included, ends the retry there with nothing
+-     * stored and nothing sent; from the insert on, the retry runs to its end.
+-     */
++    /** Uninterruptible whole, as the ask. */
+     const retry = Effect.fn('RetryMessageUseCase.retry')(function* (where: RetryMessageWhere) {
+       const chat = yield* chats.getOne({ id: where.id, userId: where.userId })
+-      const createRun = SchemaModel.generateMinted(QueuedRun).pipe(
+-        Effect.flatMap((minted) => Effect.fromResult(RunRetry.createQueuedRun(chat, minted))),
+-      )
+-
+-      /*
+-       * Made twice, as the ask's message: first for its refusal alone, which comes before a
+-       * limit's; then for the Run stored, dated after the limits' wait so it is the chat's newest.
+-       */
+-      yield* createRun
+-      yield* limiter.ensureWithinLimits(where.userId).pipe(Effect.interruptible)
+-      const queued = yield* createRun
++      const minted = yield* SchemaModel.generateMinted(QueuedRun)
++      const queued = yield* Effect.fromResult(RunRetry.createQueuedRun(chat, minted))
++      yield* limiter.ensureWithinLimits(where.userId)
+       yield* runs.insert(queued)
+ 
+       const event = new MessageRetried({
+diff --git a/application/core/chat/use-cases/title-chat.use-case.ts b/application/core/chat/use-cases/title-chat.use-case.ts
+index 2c018bb..4be98a8 100644
+--- a/application/core/chat/use-cases/title-chat.use-case.ts
++++ b/application/core/chat/use-cases/title-chat.use-case.ts
+@@ -28,9 +28,7 @@ export class TitleChatUseCase extends Context.Service<
+      * Titles the user's chat from its first message, which `where` names by its id, chat and user
+      * as the event does, while the chat is untitled; a message not found fails
+      * `MessageNotFoundError`, and a chat titled or gone once the assistant has proposed its title
+-     * `ChatNotFoundError`. One titled or deleted between that read and the write dies, its title
+-     * left; the event is delivered again, which for a titled chat asks the assistant once more before
+-     * it ends at that read.
++     * `ChatNotFoundError`.
+      */
+     readonly title: (
+       where: TitleChatWhere,
+diff --git a/application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts b/application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts
+index e70a667..311b3ee 100644
+--- a/application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts
++++ b/application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts
+@@ -39,19 +39,5 @@ describe('RegisterUserUseCase', () => {
+         assert.deepStrictEqual(yield* readIds, { holders: [ada.id], users: [ada.id] })
+       }).pipe(Effect.provide(RegisterUserTest)),
+     )
+-
+-    it.effect('of two at once with one credential stores one user and dies in the other', () =>
+-      Effect.gen(function* () {
+-        const registrations = yield* RegisterUserUseCase
+-
+-        const register = registrations.register(adaCredential).pipe(Effect.exit)
+-        const exits = yield* Effect.all([register, register], { concurrency: 'unbounded' })
+-
+-        const registered = Arr.getSomes(Arr.map(exits, (exit) => Exit.getSuccess(exit)))
+-        assert.lengthOf(registered, 1)
+-        const ids = Arr.map(registered, ({ id }) => id)
+-        assert.deepStrictEqual(yield* readIds, { holders: ids, users: ids })
+-      }).pipe(Effect.provide(RegisterUserTest)),
+-    )
+   })
+ })
+diff --git a/application/supporting/usage/__e2e__/infra/data/llm-price.repository.e2e.ts b/application/supporting/usage/__e2e__/infra/data/llm-price.repository.e2e.ts
+index dc20969..8631484 100644
+--- a/application/supporting/usage/__e2e__/infra/data/llm-price.repository.e2e.ts
++++ b/application/supporting/usage/__e2e__/infra/data/llm-price.repository.e2e.ts
+@@ -1,9 +1,8 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Array as Arr, DateTime, Effect, Exit, Layer, Order, Schema } from 'effect'
++import { Array as Arr, Effect, Exit, Layer, Order, Schema } from 'effect'
+ 
+ import { DatabaseClient, llmPrices } from '@app-template/kernel/data'
+ import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
+-import { DbTransaction } from '@app-template/packages/db'
+ import { SchemaRowCodec } from '@app-template/packages/schema'
+ import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
+ 
+@@ -12,9 +11,7 @@ import { LlmPrice, LlmPriceNotFoundError } from '#usage/domain/llm-price/llm-pri
+ import { LlmPriceId } from '#usage/domain/llm-price/llm-price.util'
+ import { LlmPriceRepository } from '#usage/infra/data/llm-price.repository'
+ 
+-const RepositoryTest = Layer.mergeAll(LlmPriceRepository.layer, DbTransaction.layer).pipe(
+-  Layer.provideMerge(DatabaseClientTest),
+-)
++const RepositoryTest = LlmPriceRepository.layer.pipe(Layer.provideMerge(DatabaseClientTest))
+ 
+ /** The price of a model the app no longer calls. */
+ const goneOpus = new LlmPrice({
+@@ -148,58 +145,16 @@ describe('LlmPriceRepository', () => {
+       }).pipe(Effect.provide(RepositoryTest)),
+     )
+ 
+-    it.effect('of a price changed at another time than its where names dies and leaves it', () =>
++    it.effect('of a price no row holds dies and writes nothing', () =>
+       Effect.gen(function* () {
+         const prices = yield* LlmPriceRepository
+-        yield* prices.insert(storedSonnet)
++        yield* prices.insert(storedHaiku)
+ 
+-        const readEarlier = DateTime.subtract(storedSonnet.updatedAt, { seconds: 1 })
+-        const exit = yield* prices
+-          .update(dearerSonnet, { updatedAt: [readEarlier] })
+-          .pipe(Effect.exit)
++        const exit = yield* prices.update(dearerSonnet).pipe(Effect.exit)
+ 
+         assert.isTrue(Exit.hasDies(exit))
+-        assertSchemaEquals(Schema.Array(LlmPrice), yield* readPrices, [storedSonnet])
+-      }).pipe(Effect.provide(RepositoryTest)),
+-    )
+-
+-    it.effect('of a price under a where leaves another price changed at the time it names', () =>
+-      Effect.gen(function* () {
+-        const prices = yield* LlmPriceRepository
+-        yield* prices.insert([storedHaiku, storedSonnet])
+-
+-        const written = yield* prices.update(dearerSonnet, { updatedAt: [storedSonnet.updatedAt] })
+-
+-        assertSchemaEquals(Schema.Array(LlmPrice), yield* readPrices, [storedHaiku, written])
++        assertSchemaEquals(Schema.Array(LlmPrice), yield* readPrices, [storedHaiku])
+       }).pipe(Effect.provide(RepositoryTest)),
+     )
+-
+-    it.effect(
+-      'of a list holds its where for each price: the first refused dies, those before it taken back by a transaction alone',
+-      () =>
+-        Effect.gen(function* () {
+-          const prices = yield* LlmPriceRepository
+-          const transaction = yield* DbTransaction
+-          const laterHaiku = new LlmPrice({
+-            ...storedHaiku,
+-            updatedAt: DateTime.add(storedHaiku.updatedAt, { days: 1 }),
+-          })
+-          yield* prices.insert([laterHaiku, storedSonnet])
+-          const update = prices.update([dearerSonnet, dearerHaiku], {
+-            updatedAt: [storedSonnet.updatedAt],
+-          })
+-
+-          const together = yield* transaction.run(update).pipe(Effect.exit)
+-          const takenBack = yield* readPrices
+-          const alone = yield* Effect.exit(update)
+-
+-          assert.isTrue(Exit.hasDies(together) && Exit.hasDies(alone))
+-          assertSchemaEquals(Schema.Array(LlmPrice), takenBack, [laterHaiku, storedSonnet])
+-          assertSchemaEquals(Schema.Array(LlmPrice), yield* readPrices, [
+-            laterHaiku,
+-            new LlmPrice({ ...dearerSonnet, updatedAt: epoch }),
+-          ])
+-        }).pipe(Effect.provide(RepositoryTest)),
+-    )
+   })
+ })
+diff --git a/application/supporting/usage/__e2e__/infra/data/llm-usage.repository.e2e.ts b/application/supporting/usage/__e2e__/infra/data/llm-usage.repository.e2e.ts
+index 9bb67bf..7f3b7bd 100644
+--- a/application/supporting/usage/__e2e__/infra/data/llm-usage.repository.e2e.ts
++++ b/application/supporting/usage/__e2e__/infra/data/llm-usage.repository.e2e.ts
+@@ -228,7 +228,7 @@ describe('LlmUsageRepository', () => {
+ 
+         const found = yield* usages.select(
+           { createdAt: { from }, periodStartedAt: { from }, userId },
+-          { limit: 1, orderBy: EntityOrder.inCreationOrder },
++          { limit: 1, orderBy: EntityOrder.earliest },
+         )
+ 
+         assertSchemaEquals(Schema.Array(LlmUsage), found, selected)
+@@ -245,10 +245,7 @@ describe('LlmUsageRepository', () => {
+         yield* seedUsers
+         yield* usages.insert([firstInPeriod, nextPeriod, laterInPeriod])
+ 
+-        const found = yield* usages.select(
+-          { userId },
+-          { limit: 1, orderBy: EntityOrder.buildNewestFirst },
+-        )
++        const found = yield* usages.select({ userId }, { limit: 1, orderBy: EntityOrder.latest })
+ 
+         assertSchemaEquals(Schema.Array(LlmUsage), found, [nextPeriod])
+       }).pipe(Effect.provide(RepositoryTest)),
+diff --git a/application/supporting/usage/__e2e__/use-cases/refresh-llm-price.use-case.e2e.ts b/application/supporting/usage/__e2e__/use-cases/refresh-llm-price.use-case.e2e.ts
+index 04ac7fd..9e45789 100644
+--- a/application/supporting/usage/__e2e__/use-cases/refresh-llm-price.use-case.e2e.ts
++++ b/application/supporting/usage/__e2e__/use-cases/refresh-llm-price.use-case.e2e.ts
+@@ -1,13 +1,12 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Array as Arr, Deferred, Effect, Exit, Layer, Number as Num, Order, Ref } from 'effect'
++import { Effect, Exit, Layer } from 'effect'
+ 
+ import { DatabaseClient, llmPrices } from '@app-template/kernel/data'
+ import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
+ import { DbTransaction } from '@app-template/packages/db'
+-import { epoch } from '@app-template/packages/testing'
+ 
+-import { haiku, sonnet, storedHaiku, storedSonnet } from '#testing/usage/llm-price.test-fixture'
+-import { type LlmModelPrice, LlmPrice } from '#usage/domain/llm-price/llm-price.model'
++import { haiku, sonnet, storedHaiku } from '#testing/usage/llm-price.test-fixture'
++import type { LlmModelPrice } from '#usage/domain/llm-price/llm-price.model'
+ import { LlmPricePageClient } from '#usage/infra/adapters/llm-price-page.client'
+ import { LlmPriceRepository } from '#usage/infra/data/llm-price.repository'
+ import { RefreshLlmPriceUseCase } from '#usage/use-cases/refresh-llm-price.use-case'
+@@ -15,15 +14,6 @@ import { RefreshLlmPriceUseCase } from '#usage/use-cases/refresh-llm-price.use-c
+ /** Haiku's price past the column's `integer`, which Postgres refuses. */
+ const refusedHaiku = { ...haiku, outputNanousd: 3_000_000_000 }
+ 
+-/** Sonnet's price as stored, last changed at the test clock's now, another time than Haiku's. */
+-const currentSonnet = new LlmPrice({ ...storedSonnet, updatedAt: epoch })
+-
+-/** Both models' prices after a rise, and each as a rival refresh stores it. */
+-const dearerHaiku = { ...haiku, inputNanousd: 110 }
+-const dearerSonnet = { ...sonnet, inputNanousd: 2_010 }
+-const rivalHaiku = new LlmPrice({ ...storedHaiku, inputNanousd: 120 })
+-const rivalSonnet = new LlmPrice({ ...storedSonnet, inputNanousd: 2_020 })
+-
+ /** The input price of each model with one stored, by model. */
+ const readInputPrices = Effect.gen(function* () {
+   const db = yield* DatabaseClient
+@@ -33,54 +23,19 @@ const readInputPrices = Effect.gen(function* () {
+     .orderBy(llmPrices.model)
+ })
+ 
+-/** The refresh over Postgres and a page that lists `listed`, `meanwhile` run as it is read. */
+-const refreshLlmPriceUseCaseOver = (
+-  listed: ReadonlyArray<LlmModelPrice>,
+-  meanwhile: (prices: LlmPriceRepository['Service']) => Effect.Effect<unknown> = () => Effect.void,
+-) =>
++/** The refresh over Postgres and a page that lists `listed`. */
++const refreshLlmPriceUseCaseOver = (listed: ReadonlyArray<LlmModelPrice>) =>
+   RefreshLlmPriceUseCase.layerNoDeps.pipe(
+     Layer.provide([
+       DbTransaction.layer,
+-      Layer.effect(
+-        LlmPricePageClient,
+-        Effect.gen(function* () {
+-          const prices = yield* LlmPriceRepository
+-          return { read: () => meanwhile(prices).pipe(Effect.as(listed)) }
+-        }),
+-      ),
++      Layer.mock(LlmPricePageClient, { read: () => Effect.succeed(listed) }),
+     ]),
+     Layer.provideMerge(LlmPriceRepository.layer),
+     Layer.provideMerge(DatabaseClientTest),
+   )
+ 
+-/** Holds a reader of the page until a second reads it too, so both have read the stored prices. */
+-function holdForSecond() {
+-  const readers = Ref.makeUnsafe(0)
+-  const second = Deferred.makeUnsafe<void>()
+-  return Ref.updateAndGet(readers, (count) => Num.increment(count)).pipe(
+-    Effect.flatMap((count) =>
+-      count < 2 ? Deferred.await(second) : Deferred.succeed(second, undefined),
+-    ),
+-  )
+-}
+-
+ describe('RefreshLlmPriceUseCase', () => {
+   describe('refresh', () => {
+-    it.effect('updates every price that differs, each last changed at its own time', () =>
+-      Effect.gen(function* () {
+-        const refreshes = yield* RefreshLlmPriceUseCase
+-        const prices = yield* LlmPriceRepository
+-        yield* prices.insert([storedHaiku, currentSonnet])
+-
+-        yield* refreshes.refresh()
+-
+-        assert.deepStrictEqual(yield* readInputPrices, [
+-          { inputNanousd: dearerHaiku.inputNanousd, model: haiku.model },
+-          { inputNanousd: dearerSonnet.inputNanousd, model: sonnet.model },
+-        ])
+-      }).pipe(Effect.provide(refreshLlmPriceUseCaseOver([dearerSonnet, dearerHaiku]))),
+-    )
+-
+     it.effect('dies and stores no new price when Postgres refuses a changed one', () =>
+       Effect.gen(function* () {
+         const refreshes = yield* RefreshLlmPriceUseCase
+@@ -95,74 +50,5 @@ describe('RefreshLlmPriceUseCase', () => {
+         ])
+       }).pipe(Effect.provide(refreshLlmPriceUseCaseOver([sonnet, refusedHaiku]))),
+     )
+-
+-    it.effect('dies and changes no price when a rival updates one while the page is read', () =>
+-      Effect.gen(function* () {
+-        const refreshes = yield* RefreshLlmPriceUseCase
+-        const prices = yield* LlmPriceRepository
+-        yield* prices.insert([storedHaiku, storedSonnet])
+-
+-        const exit = yield* refreshes.refresh().pipe(Effect.exit)
+-
+-        assert.isTrue(Exit.hasDies(exit))
+-        assert.deepStrictEqual(yield* readInputPrices, [
+-          { inputNanousd: storedHaiku.inputNanousd, model: haiku.model },
+-          { inputNanousd: rivalSonnet.inputNanousd, model: sonnet.model },
+-        ])
+-      }).pipe(
+-        Effect.provide(
+-          refreshLlmPriceUseCaseOver([dearerHaiku, dearerSonnet], (prices) =>
+-            prices.update(rivalSonnet),
+-          ),
+-        ),
+-      ),
+-    )
+-
+-    it.effect(
+-      'dies and changes no price when a rival updates one at the time another was read',
+-      () =>
+-        Effect.gen(function* () {
+-          const refreshes = yield* RefreshLlmPriceUseCase
+-          const prices = yield* LlmPriceRepository
+-          yield* prices.insert([storedHaiku, currentSonnet])
+-
+-          const exit = yield* refreshes.refresh().pipe(Effect.exit)
+-
+-          assert.isTrue(Exit.hasDies(exit))
+-          assert.deepStrictEqual(yield* readInputPrices, [
+-            { inputNanousd: rivalHaiku.inputNanousd, model: haiku.model },
+-            { inputNanousd: currentSonnet.inputNanousd, model: sonnet.model },
+-          ])
+-        }).pipe(
+-          Effect.provide(
+-            refreshLlmPriceUseCaseOver([dearerHaiku, dearerSonnet], (prices) =>
+-              prices.update(rivalHaiku),
+-            ),
+-          ),
+-        ),
+-    )
+-
+-    it.effect.each([
+-      { listed: dearerSonnet, name: 'raise a stored price', stored: [storedSonnet] },
+-      { listed: sonnet, name: 'create a price', stored: [] },
+-    ])('of two at once that $name stores one and dies in the other', ({ listed, stored }) => {
+-      const second = holdForSecond()
+-      return Effect.gen(function* () {
+-        const refreshes = yield* RefreshLlmPriceUseCase
+-        const prices = yield* LlmPriceRepository
+-        yield* prices.insert(stored)
+-        const refresh = refreshes.refresh().pipe(
+-          Effect.as('stored'),
+-          Effect.catchDefect(() => Effect.succeed('died')),
+-        )
+-
+-        const outcomes = yield* Effect.all([refresh, refresh], { concurrency: 'unbounded' })
+-
+-        assert.deepStrictEqual(Arr.sort(outcomes, Order.String), ['died', 'stored'])
+-        assert.deepStrictEqual(yield* readInputPrices, [
+-          { inputNanousd: listed.inputNanousd, model: sonnet.model },
+-        ])
+-      }).pipe(Effect.provide(refreshLlmPriceUseCaseOver([listed], () => second)))
+-    })
+   })
+ })
+diff --git a/application/supporting/usage/__tests__/services/llm-usage-period-calculator.test.ts b/application/supporting/usage/__tests__/services/llm-usage-period-calculator.test.ts
+index 6f28c61..410bd5c 100644
+--- a/application/supporting/usage/__tests__/services/llm-usage-period-calculator.test.ts
++++ b/application/supporting/usage/__tests__/services/llm-usage-period-calculator.test.ts
+@@ -50,7 +50,7 @@ describe('LlmUsagePeriodCalculator', () => {
+         assert.deepStrictEqual(current, period)
+         assert.deepStrictEqual(yield* Ref.get(reads), [
+           {
+-            options: { limit: 1, orderBy: EntityOrder.inCreationOrder },
++            options: { limit: 1, orderBy: EntityOrder.earliest },
+             where: {
+               createdAt: { from: openFrom },
+               periodStartedAt: { from: openFrom },
+diff --git a/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts b/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts
+index 9f2ac4d..45b61f6 100644
+--- a/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts
++++ b/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts
+@@ -1,5 +1,5 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Array as Arr, Effect, Exit, Layer, Ref, Result, UndefinedOr } from 'effect'
++import { Array as Arr, Effect, Exit, Layer, Ref, Result } from 'effect'
+ 
+ import { DbTransaction } from '@app-template/packages/db'
+ import { epoch, isUuidV7 } from '@app-template/packages/testing'
+@@ -7,43 +7,33 @@ import { epoch, isUuidV7 } from '@app-template/packages/testing'
+ import { haiku, sonnet, storedHaiku, storedSonnet } from '#testing/usage/llm-price.test-fixture'
+ import { type LlmModelPrice, LlmPrice } from '#usage/domain/llm-price/llm-price.model'
+ import { LlmPricePageClient } from '#usage/infra/adapters/llm-price-page.client'
+-import {
+-  LlmPriceRepository,
+-  type LlmPriceUpdateWhere,
+-} from '#usage/infra/data/llm-price.repository'
++import { LlmPriceRepository } from '#usage/infra/data/llm-price.repository'
+ import { RefreshLlmPriceUseCase } from '#usage/use-cases/refresh-llm-price.use-case'
+ 
+ /** Haiku's price as stored, at an older output price. */
+ const olderHaiku = new LlmPrice({ ...storedHaiku, outputNanousd: 400 })
++/** Sonnet's, likewise. */
++const olderSonnet = new LlmPrice({ ...storedSonnet, outputNanousd: 9_000 })
+ 
+ /**
+  * A recorder standing in for `LlmPriceRepository` over the prices `stored`: it keeps each price an
+- * insert is handed and answers it, and each update with its where, answering the price with `epoch`
+- * as its `updatedAt`.
++ * insert or an update is handed, an insert answering it, an update with `epoch` as its `updatedAt`.
+  */
+ function recordLlmPriceWrites(stored: ReadonlyArray<LlmPrice>) {
+   const inserts = Ref.makeUnsafe<ReadonlyArray<LlmPrice>>([])
+-  const updates = Ref.makeUnsafe<
+-    ReadonlyArray<{ readonly price: LlmPrice; readonly where?: LlmPriceUpdateWhere }>
+-  >([])
++  const updates = Ref.makeUnsafe<ReadonlyArray<LlmPrice>>([])
+ 
+-  const updateOne = (price: LlmPrice, where?: LlmPriceUpdateWhere) =>
+-    Ref.update(updates, (all) =>
+-      Arr.append(all, { price, ...UndefinedOr.map(where, (given) => ({ where: given })) }),
+-    ).pipe(Effect.as(new LlmPrice({ ...price, updatedAt: epoch })))
++  const updateOne = (price: LlmPrice) =>
++    Ref.update(updates, (all) => Arr.append(all, price)).pipe(
++      Effect.as(new LlmPrice({ ...price, updatedAt: epoch })),
++    )
+ 
+-  function update(price: LlmPrice, where?: LlmPriceUpdateWhere): Effect.Effect<LlmPrice>
+-  function update(
+-    prices: ReadonlyArray<LlmPrice>,
+-    where?: LlmPriceUpdateWhere,
+-  ): Effect.Effect<ReadonlyArray<LlmPrice>>
++  function update(price: LlmPrice): Effect.Effect<LlmPrice>
++  function update(prices: ReadonlyArray<LlmPrice>): Effect.Effect<ReadonlyArray<LlmPrice>>
+   function update(
+     given: LlmPrice | ReadonlyArray<LlmPrice>,
+-    where?: LlmPriceUpdateWhere,
+   ): Effect.Effect<LlmPrice | ReadonlyArray<LlmPrice>> {
+-    return 'id' in given
+-      ? updateOne(given, where)
+-      : Effect.forEach(given, (price) => updateOne(price, where))
++    return 'id' in given ? updateOne(given) : Effect.forEach(given, (price) => updateOne(price))
+   }
+ 
+   return {
+@@ -75,7 +65,7 @@ const refreshLlmPriceUseCaseOver = (
+ describe('RefreshLlmPriceUseCase', () => {
+   describe('refresh', () => {
+     it.effect(
+-      'creates the price of a model with none, updates one that differs while it is as read, and returns both',
++      'creates the price of a model with none, updates one that differs, and returns both',
+       () => {
+         const prices = recordLlmPriceWrites([olderHaiku])
+         return Effect.gen(function* () {
+@@ -93,9 +83,7 @@ describe('RefreshLlmPriceUseCase', () => {
+             ),
+           )
+           assert.lengthOf(created, 1)
+-          assert.deepStrictEqual(yield* prices.updates, [
+-            { price: storedHaiku, where: { updatedAt: [olderHaiku.updatedAt] } },
+-          ])
++          assert.deepStrictEqual(yield* prices.updates, [storedHaiku])
+           assert.deepStrictEqual(refreshed, {
+             created,
+             updated: [new LlmPrice({ ...storedHaiku, updatedAt: epoch })],
+@@ -124,6 +112,20 @@ describe('RefreshLlmPriceUseCase', () => {
+       )
+     })
+ 
++    it.effect('updates the price of every model that differs', () => {
++      const prices = recordLlmPriceWrites([olderHaiku, olderSonnet])
++      return Effect.gen(function* () {
++        const refreshes = yield* RefreshLlmPriceUseCase
++
++        yield* refreshes.refresh()
++
++        assert.deepStrictEqual(yield* prices.updates, [storedSonnet, storedHaiku])
++        assert.deepStrictEqual(yield* prices.inserts, [])
++      }).pipe(
++        Effect.provide(refreshLlmPriceUseCaseOver(prices.mock, Effect.succeed([sonnet, haiku]))),
++      )
++    })
++
+     it.effect('writes nothing when no listed price differs', () => {
+       const prices = recordLlmPriceWrites([storedSonnet, storedHaiku])
+       return Effect.gen(function* () {
+@@ -139,19 +141,14 @@ describe('RefreshLlmPriceUseCase', () => {
+       )
+     })
+ 
+-    it.effect('writes nothing when the page cannot be read', () => {
+-      const prices = recordLlmPriceWrites([])
+-      return Effect.gen(function* () {
++    it.effect('reads no stored price and writes none when the page cannot be read', () =>
++      Effect.gen(function* () {
+         const refreshes = yield* RefreshLlmPriceUseCase
+ 
+         const exit = yield* refreshes.refresh().pipe(Effect.exit)
+ 
+         assert.deepStrictEqual(Exit.findDefect(exit), Result.succeed('the page is gone'))
+-        assert.deepStrictEqual(yield* prices.inserts, [])
+-        assert.deepStrictEqual(yield* prices.updates, [])
+-      }).pipe(
+-        Effect.provide(refreshLlmPriceUseCaseOver(prices.mock, Effect.die('the page is gone'))),
+-      )
+-    })
++      }).pipe(Effect.provide(refreshLlmPriceUseCaseOver({}, Effect.die('the page is gone')))),
++    )
+   })
+ })
+diff --git a/application/supporting/usage/infra/data/llm-price.repository.ts b/application/supporting/usage/infra/data/llm-price.repository.ts
+index 30ca8b3..72e5221 100644
+--- a/application/supporting/usage/infra/data/llm-price.repository.ts
++++ b/application/supporting/usage/infra/data/llm-price.repository.ts
+@@ -12,11 +12,6 @@ export type LlmPriceInsert = InsertOf<typeof LlmPrice>
+ /** A model's price, its one row. */
+ export type LlmPriceWhere = Types.Simplify<Pick<LlmPrice, 'model'>>
+ 
+-/** The times a price's row may still have last changed at for an update to write it, beside its id. */
+-export interface LlmPriceUpdateWhere {
+-  readonly updatedAt: ReadonlyArray<LlmPrice['updatedAt']>
+-}
+-
+ export class LlmPriceRepository extends Context.Service<
+   LlmPriceRepository,
+   {
+@@ -29,20 +24,13 @@ export class LlmPriceRepository extends Context.Service<
+       <P extends LlmPriceInsert>(prices: ReadonlyArray<P>): Effect.Effect<ReadonlyArray<P>>
+     }
+     /**
+-     * Writes the price's four token prices on its own row, found by its id, while the row last
+-     * changed at one of `where`'s times, if it states them; returns the price with `updatedAt`
+-     * moved to now, and dies when it writes nothing. With no `where` it writes over whatever a
+-     * rival left.
+-     *
+-     * A list is one statement a price, in its order, `where` holding for each; it dies at the first
+-     * that writes nothing, and only its caller's transaction takes back those before it.
++     * Writes the price's four token prices on its own row, found by its id, and returns the price
++     * with `updatedAt` moved to now; dies when it writes nothing. A list is one statement a price,
++     * in its order.
+      */
+     readonly update: {
+-      (price: LlmPrice, where?: LlmPriceUpdateWhere): Effect.Effect<LlmPrice>
+-      (
+-        prices: ReadonlyArray<LlmPrice>,
+-        where?: LlmPriceUpdateWhere,
+-      ): Effect.Effect<ReadonlyArray<LlmPrice>>
++      (price: LlmPrice): Effect.Effect<LlmPrice>
++      (prices: ReadonlyArray<LlmPrice>): Effect.Effect<ReadonlyArray<LlmPrice>>
+     }
+     /** The price of the model `where` names. */
+     readonly getOne: (where: LlmPriceWhere) => Effect.Effect<LlmPrice, LlmPriceNotFoundError>
+@@ -53,13 +41,13 @@ export class LlmPriceRepository extends Context.Service<
+   make: Effect.gen(function* () {
+     const db = yield* DatabaseClient
+ 
+-    const updateOne = Effect.fnUntraced(function* (price: LlmPrice, where?: LlmPriceUpdateWhere) {
++    const updateOne = Effect.fnUntraced(function* (price: LlmPrice) {
+       const { row, set } = yield* SchemaRowCodec.makeUpdate(LlmPrice)(price)
+ 
+       yield* db
+         .update(llmPrices)
+         .set(Struct.omit(row, ['id']))
+-        .where(DbFilter.encode(llmPrices, Where.encode({ ...where, id: price.id })))
++        .where(DbFilter.encode(llmPrices, Where.encode({ id: price.id })))
+         .returning({ id: llmPrices.id })
+         .pipe(
+           Effect.filterOrFail((rows) => Arr.isReadonlyArrayNonEmpty(rows)),
+@@ -70,22 +58,17 @@ export class LlmPriceRepository extends Context.Service<
+ 
+     const updateGiven = Effect.fn('LlmPriceRepository.update')(function* (
+       given: LlmPrice | ReadonlyArray<LlmPrice>,
+-      where?: LlmPriceUpdateWhere,
+     ) {
+-      if ('id' in given) return yield* updateOne(given, where)
+-      return yield* Effect.forEach(given, (price) => updateOne(price, where))
++      if ('id' in given) return yield* updateOne(given)
++      return yield* Effect.forEach(given, (price) => updateOne(price))
+     })
+ 
+-    function update(price: LlmPrice, where?: LlmPriceUpdateWhere): Effect.Effect<LlmPrice>
+-    function update(
+-      prices: ReadonlyArray<LlmPrice>,
+-      where?: LlmPriceUpdateWhere,
+-    ): Effect.Effect<ReadonlyArray<LlmPrice>>
++    function update(price: LlmPrice): Effect.Effect<LlmPrice>
++    function update(prices: ReadonlyArray<LlmPrice>): Effect.Effect<ReadonlyArray<LlmPrice>>
+     function update(
+       given: LlmPrice | ReadonlyArray<LlmPrice>,
+-      where?: LlmPriceUpdateWhere,
+     ): Effect.Effect<LlmPrice | ReadonlyArray<LlmPrice>> {
+-      return updateGiven(given, where)
++      return updateGiven(given)
+     }
+ 
+     return {
+diff --git a/application/supporting/usage/services/llm-usage-period-calculator.ts b/application/supporting/usage/services/llm-usage-period-calculator.ts
+index d997055..4863ff9 100644
+--- a/application/supporting/usage/services/llm-usage-period-calculator.ts
++++ b/application/supporting/usage/services/llm-usage-period-calculator.ts
+@@ -28,7 +28,7 @@ export class LlmUsagePeriodCalculator extends Context.Service<
+       // The `createdAt` bound keeps the read on the `(user_id, created_at)` index.
+       const first = yield* usages.select(
+         { createdAt: { from: openFrom }, periodStartedAt: { from: openFrom }, userId },
+-        { limit: 1, orderBy: EntityOrder.inCreationOrder },
++        { limit: 1, orderBy: EntityOrder.earliest },
+       )
+ 
+       return LlmUsagePeriodState.buildCurrent(
+diff --git a/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts b/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts
+index 47cea23..b475b3b 100644
+--- a/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts
++++ b/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts
+@@ -21,7 +21,7 @@ export class RefreshLlmPriceUseCase extends Context.Service<
+     /**
+      * Stores the prices the pricing page lists today: creates the row of a model with none,
+      * updates one whose prices differ, and returns them; dies, writing nothing, when the page
+-     * cannot be read or another refresh stored a price it writes meanwhile.
++     * cannot be read.
+      */
+     readonly refresh: () => Effect.Effect<LlmPriceRefresh>
+   }
+@@ -31,32 +31,23 @@ export class RefreshLlmPriceUseCase extends Context.Service<
+     const page = yield* LlmPricePageClient
+     const transaction = yield* DbTransaction
+ 
+-    /*
+-     * Both reads come before the transaction opens, so none waits on the network, and the stored
+-     * prices before the page. Where another refresh stored a price this one writes meanwhile, the
+-     * write finds its row changed, or its model with a row, and dies: a lost race, which no caller
+-     * settles. A rival's change to a price found equal to the page waits for the next refresh.
+-     */
++    // The page is read before the transaction opens, so no transaction waits on the network.
+     const refresh = Effect.fn('RefreshLlmPriceUseCase.refresh')(function* () {
+-      const current = yield* prices.select()
+       const listed = yield* page.read()
+ 
+-      const { create, update } = LlmPriceChanges.diff(listed, current)
+-      const creations = yield* Effect.forEach(create, (price) =>
+-        SchemaModel.generateMinted(LlmPrice).pipe(
+-          Effect.map((minted) => new LlmPrice({ ...minted, ...price })),
+-        ),
+-      )
++      return yield* Effect.gen(function* () {
++        const current = yield* prices.select()
++
++        const { create, update } = LlmPriceChanges.diff(listed, current)
++        const creations = yield* Effect.forEach(create, (price) =>
++          SchemaModel.generateMinted(LlmPrice).pipe(
++            Effect.map((minted) => new LlmPrice({ ...minted, ...price })),
++          ),
++        )
+ 
+-      return yield* Effect.all({
+-        created: prices.insert(creations),
+-        /*
+-         * Each under its own time: under a list of them all, a price a rival changed at the very
+-         * time another holds would be written over.
+-         */
+-        updated: Effect.forEach(update, (price) =>
+-          prices.update(price, { updatedAt: [price.updatedAt] }),
+-        ),
++        const created = yield* prices.insert(creations)
++        const updated = yield* prices.update(update)
++        return { created, updated }
+       }).pipe(transaction.run)
+     })
+ 
+diff --git a/apps/queues/__tests__/chat/reply-to-message.handler.test.ts b/apps/queues/__tests__/chat/reply-to-message.handler.test.ts
+index 4f5753e..9f82ac5 100644
+--- a/apps/queues/__tests__/chat/reply-to-message.handler.test.ts
++++ b/apps/queues/__tests__/chat/reply-to-message.handler.test.ts
+@@ -62,7 +62,7 @@ describe('ReplyToMessageHandler.handle', () => {
+       error: new RunNotFoundError({ where: { userMessageId: queuedRun.userMessageId } }),
+       level: 'Info',
+       message: 'reply skipped',
+-      name: 'a message with no active Run',
++      name: 'a message whose newest Run is not active',
+     },
+     {
+       error: new MessageNotFoundError({ id: queuedRun.userMessageId }),
+diff --git a/apps/queues/chat/chat-initialized.handler.ts b/apps/queues/chat/chat-initialized.handler.ts
+index b00485a..311b659 100644
+--- a/apps/queues/chat/chat-initialized.handler.ts
++++ b/apps/queues/chat/chat-initialized.handler.ts
+@@ -6,9 +6,7 @@ import type { ChatInitialized } from '@app-template/application/chat/queues'
+ export class ChatInitializedHandler {
+   /**
+    * Titles the user's chat from the event's first message; a message not found, a chat gone or
+-   * titled meanwhile, or an assistant error, is logged and skipped. A chat titled or deleted
+-   * between the job's last read and its write makes the job die, and the event's next delivery
+-   * skips it.
++   * titled meanwhile, or an assistant error, is logged and skipped.
+    */
+   static readonly handle = Effect.fn('ChatInitializedHandler.handle')(
+     function* (event: ChatInitialized) {
+diff --git a/docs/knowledge/ai.md b/docs/knowledge/ai.md
+index 910dc83..f95fddd 100644
+--- a/docs/knowledge/ai.md
++++ b/docs/knowledge/ai.md
+@@ -144,16 +144,15 @@ usage, keyed to the user it is billed to ([glossary.md › Usage](glossary.md#us
+    undercount every limit.
+ 4. A model's price is one row, changed in place; no history is kept, as each usage keeps its own
+    cost. `make llm-prices` runs the prices' refresh on the tree's stage
+-   (`RefreshLlmPriceUseCase`): it reads the stored prices, then Anthropic's pricing page as Markdown
+-   (`LlmPricePageClient`), the first table under `## Model pricing`. `LlmPriceChanges.diff` compares
+-   the two: a model with no price is created, one whose four token prices differ is updated, an
+-   equal one is left. Both
+-   writes are one transaction, after which a request is billed at the new price. A cell or a model
+-   the page's parse cannot read ends the run with nothing written, as does another refresh that
+-   stored a price this run writes meanwhile ([database.md › Guards](database.md#guards)). Only
+-   the 5-minute cache write is stored, the one the app asks for; no tier is: a title reads its
+-   first message's opening 2 000 characters (`MessageText.buildOpening`), so its prompt stays far
+-   below the 100 000 tokens past which Haiku costs more.
++   (`RefreshLlmPriceUseCase`): it reads Anthropic's pricing page as Markdown
++   (`LlmPricePageClient`), the first table under `## Model pricing`, then the stored prices, which
++   `LlmPriceChanges.diff` compares with it: a model with no price is created, one whose four token
++   prices differ is updated, an equal one is left. That read and both writes are one transaction,
++   after which a request is billed at the new price. A cell or a model the page's parse cannot read
++   ends the run with nothing written. Only the 5-minute cache write is stored, the one the app asks
++   for; no tier is: a title reads its first message's opening 2 000 characters
++   (`MessageText.buildOpening`), so its prompt stays far below the 100 000 tokens past which Haiku
++   costs more.
+ 
+ ## Failures and retries
+ 
+diff --git a/docs/knowledge/database.md b/docs/knowledge/database.md
+index 7744a68..2eac957 100644
+--- a/docs/knowledge/database.md
++++ b/docs/knowledge/database.md
+@@ -95,8 +95,8 @@ read takes a where typed over the model's fields (`ChatWhere`, `RunWhere`, `Mess
+ and the caller passes the rules it reads by (a count's statuses, a read's order); it encodes the
+ where, and decodes its rows into the model, a chat's and a message's nesting their Run, whose row
+ nests nothing. Where a read's shape is not the model's encoded side, the repository's file holds the
+-function from the one to the other: a message's Run comes from two relations, the active one, else
+-the newest, that answers a user's message and the one that wrote an assistant's, so `toRow` in
++function from the one to the other: a message's Run comes from two relations, the newest that
++answers a user's message and the one that wrote an assistant's, so `toRow` in
+ `message.repository.ts` keeps the one its author has and the repository maps every read through it
+ before the decode.
+ 
+@@ -146,7 +146,7 @@ states it with `orderBy`. A relational query returns nested rows, which a
+ repository decodes into the model that nests them:
+ 
+ ```ts
+-const run = { orderBy: EntityOrder.buildNewestFirst }
++const run = { orderBy: EntityOrder.latest }
+ const rows = yield* db.query.chats.findMany({ with: { run } })
+ // rows: [{ id, userId, …, run: { id, chatId, status, … } | null }]
+ ```
+@@ -155,9 +155,8 @@ A repository whose model nests a relation reads its rows `with` the top-level re
+ in one relational query, and never a nested `with`: `Chat.run` and `Message.run` are model
+ fields another table holds, read and never written by their own writes. A `one` relation over
+ many rows (a chat's Runs) is ordered by the read, as above, since a relation holds no order and
+-renders `limit 1`; a user message's Runs are ordered the active one first, then the newest. A
+-relational query aliases its table, so its `where` is the filter object, which the query renders on
+-that alias, never a condition built on the `chats` constant.
++renders `limit 1`. A relational query aliases its table, so its `where` is the filter object, which
++the query renders on that alias, never a condition built on the `chats` constant.
+ 
+ ## Repositories
+ 
+@@ -193,7 +192,7 @@ narrowing a caller may leave out is an absent key, never an `Option` nor an `und
+ What reaches Drizzle is its filter object, which `Where.encode(where)` of
+ `@app-template/kernel/data` makes of that where, inside the repository: an `Option` of none becomes
+ `{ isNull: true }`, of some its value, a list `{ in: […] }`, a range (`WhereRange`, `{ from, to }`)
+-its bounds `{ gte, lte }` with either left out, a `DateTime` a `Date`, in a list or a range too, any
++its bounds `{ gte, lte }` with either left out, a `DateTime` a `Date`, a range's bound too, any
+ other value stays itself (`db.query.chats.findMany({ where: Where.encode(where) })`); a field a
+ caller asks any of those three ways is typed `WhereValue<T>`. Every field of the value becomes a
+ condition, so a caller writes its where as a literal of the type's fields, which the compiler
+@@ -223,10 +222,10 @@ The where types of chat's and usage's repositories are model types
+ declared in the repository's file: a `<Model>Where` that names one record by its id, with its user
+ and, below a chat, its chat required, narrowed to one variant of the model by a type parameter where
+ a read needs one; a `<Model>UpdateWhere` that holds only what the row must still hold (a Run's
+-statuses, a chat's title, the time a price last changed at), as the record handed to the update
+-names its own row; and a `<Models>Where` for a read of many or a count, keyed by the user. A price
+-is named by its model (`LlmPriceWhere`), the refresh reads them all with no where, and a sum of
+-usages is keyed by the user or, for every user's, by the time they start from (`LlmUsageSumWhere`).
++statuses, a chat's title), as the record handed to the update names its own row; and a
++`<Models>Where` for a read of many or a count, keyed by the user. A price is named by its model
++(`LlmPriceWhere`), the refresh reads them all with no where, and a sum of usages is keyed by the
++user or, for every user's, by the time they start from (`LlmUsageSumWhere`).
+ No repository lists the columns an update may write: an update sets the row the model's update
+ variant encodes, its id dropped (`Struct.omit(row, ['id'])`), so a chat's writes its title and its
+ context, a price's its four token prices and a Run's its status with the columns that status fills,
+@@ -261,26 +260,14 @@ decodes the first and dies on none by `Effect.fromOption` and `Effect.orDie`:
+ - **Update under a `where`.** `RunRepository.update(run, where?)` writes the Run a factory made
+   of the Run as read, `updatedAt` moved to now, `WHERE id = … AND status IN (…)`: the id is the
+   Run's own, and each caller passes the status it was read in
+-  (`runs.update(started, { status: [queued.status] })`). No type asks for that `where`: a call
+-  without it writes over a rival's move, but for a Run the rival finished, which the table's checks
+-  refuse any other status; the use case's own cases hold that it is passed. The update
++  (`runs.update(started, { status: [queued.status] })`). No type asks for that `where`: the use
++  case's own cases hold that it is passed. The update
+   answers the Run as stored, the row the statement returns decoded as its variant. So a write
+   whose expected status another worker has left, or whose Run is gone, changes nothing and dies,
+   in the repository. The reply's tail fails the Run its start wrote, by that write's status, so on
+   a Run finished meanwhile it dies too and leaves the Run as the other writer left it. A Run's
+   completion writes the assistant's message, then moves the Run to `completed` naming it, in one
+   transaction, so a lost race keeps no reply.
+-- **Update of the prices a refresh read.** `LlmPriceRepository.update(price, where?)` writes a price
+-  by its id, `WHERE id = … AND updated_at IN (…)`: the refresh hands each price alone, under the
+-  time it read that price at, and every update moves its row's `updated_at`, so a price changed
+-  since the read is not written over. A refresh reads the stored prices, then the page, then
+-  writes, so of two at once the second waits for the first's row, finds its time gone and dies; one
+-  that creates a price the other has just created is refused by `llm_prices_model_index`. Either
+-  way it is rolled back whole, `make llm-prices` prints the defect and fails (the script exits 1,
+-  `make` 2), and a rerun stores what still differs. As with a Run, no type asks for that `where`,
+-  and the refresh's own cases hold it. A model holds a time to the millisecond, so a row written by
+-  hand with `now()` never matches the time read, and each refresh that changes its price dies until
+-  its `updated_at` is one a model can hold.
+ - **A message is never changed.** `MessageRepository` has no `update`: a user's message is
+   finished when the user asks, an assistant's when its Run writes it. The Run names its reply:
+   `runs_assistant_message_id_check` holds that a Run names one exactly when it is `completed`, and
+@@ -294,13 +281,8 @@ decodes the first and dies on none by `Effect.fromOption` and `Effect.orDie`:
+   [concurrent-rule-is-a-guard-in-the-write](../../.claude/rules/principles/writes.md#concurrent-rule-is-a-guard-in-the-write).
+ - **Update of a chat, whole.** `ChatRepository.update(chat, where?)` writes the title and the
+   context of the chat it is handed, by the chat's id and user, and answers it with the `updatedAt`
+-  it wrote. Its caller reads the chat right before, so the copy is as new as it can be. The
+-  automatic title adds the `where` `{ title: Option.none() }`: a rename that lands between its
+-  read and its write wins and the update dies, so the event is delivered again: that delivery asks
+-  the language model for a title once more, finds no untitled chat and is logged as skipped. A
+-  rename whose chat is deleted in that same moment responds with 500. What no `where` closes: a
+-  reply's cut and a rename, or the automatic title, whose reads and writes cross in those
+-  milliseconds each put back the column the other changed, and the second to commit wins both.
++  it wrote. The last writer wins, so its caller reads the chat right before. The automatic title
++  adds the `where` `{ title: Option.none() }`, so it never replaces a title the user gave.
+ 
+ `ChatRepository.delete(chat)` is one statement: the chat's messages and Runs go by the cascade, and
+ `UserChatController.deleteChat` is all the api's delete calls. It takes the controller's filter of
+@@ -366,6 +348,11 @@ nothing consumes the dead-letter queue
+ ([aws.md › Queues](aws.md#queues)). Such a Run stays active until it is repaired by hand. No sweep
+ over active Runs exists: by age alone it could not tell a dead Run from one waiting in a backlog.
+ 
++One such Run shows by another sign: a retry's, dated before another Run of its message that has
++already ended. Its worker reads the ended Run and skips the reply, and the chat reads by it too,
++`failed` or `idle`, while every next ask dies on `runs_chat_id_active_index`, a bare `500`
++([roadmap.md › From `chat-domain-unions`](roadmap.md#from-chat-domain-unions)).
++
+ ## The sends
+ 
+ A queue message is an event, and no table holds it: the record of its work (the Run, the
+diff --git a/docs/knowledge/glossary.md b/docs/knowledge/glossary.md
+index 41061fd..182421a 100644
+--- a/docs/knowledge/glossary.md
++++ b/docs/knowledge/glossary.md
+@@ -106,9 +106,9 @@ is written with the call it repeats (*the model call's retries*) and never alone
+ _Avoid_: Rerun, resend, regenerate
+ 
+ **Pickup**:
+-The moment a worker takes the active Run of a user's message to answer it
++The moment a worker takes the newest Run of a user's message to answer it
+ (`RunPickup.startOrAbandonRun`): a queued Run is started; one found already started is abandoned: it
+-is stored as failed. A message with no active Run is refused (`RunNotFoundError`).
++is stored as failed. A completed or failed Run is refused (`RunNotFoundError`).
+ _Avoid_: Claim, receive (SQS's), start (a move to `started` alone)
+ 
+ **Reply**:
+@@ -125,18 +125,16 @@ _Avoid_: Stage (a deployment's name, [aws.md](aws.md#the-resources)), state, in-
+ streaming, generating, done
+ 
+ **Active Run**:
+-A Run that is not yet terminal (`queued` or `started`). A chat has at most one. A user message is
+-read with its active Run, or with its newest when none is active, as a failed Run may be dated
+-later than the active one (a rival retry, another instance's clock). A reply reads its user
+-message, in its chat and of its user: one with no active Run fails `RunNotFoundError` by that
+-message, and one gone with its chat `MessageNotFoundError`.
++A Run that is not yet terminal (`queued` or `started`). A chat has at most one. A reply reads its
++user message, in its chat and of its user, with its newest Run: one no longer active (completed or
++failed) fails `RunNotFoundError` by that message, and a message gone with its chat
++`MessageNotFoundError`.
+ _Avoid_: Pending run, current reply
+ 
+ **Chat state**:
+ What the chat's newest Run makes of it: `queued` while that Run is active,
+ `failed` after it failed, else `idle`, also before the first ask. Read with the chat, never
+-stored. The newest Run is the newest by its time, so not always the active one: a failed Run dated
+-later hides it here, never on its message. An ask is refused while its newest Run is active
++stored. An ask is refused while its newest Run is active
+ (`RunActiveError`, naming that Run). A value is written in code font, or as a word before chat
+ (a failed chat).
+ _Avoid_: Busy as a state, chat status; a Run's status (`started`)
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index a559deb..69f68dd 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -631,13 +631,15 @@ moves it into its own `Later` and deletes it here.
+   only, where retries hit the same window.
+ - (2026-11-13) A retry reads the chat's newest Run, then inserts a new Run of that Run's message;
+   an ask of a newer message whose Run commits and fails between the two lets the insert pass the
+-  active Run's index, so an older message holds the chat's newest Run, against the premise that
++  active Run's index, so an older message has the chat's active Run, against the premise that
+   only the newest user message gets one (`RetryMessageUseCase.retry`'s read of the chat, then
+   its `runs.insert`,
+-  `application/core/chat/use-cases/retry-message.use-case.ts`).
+-  Claimed by a review, not reproduced: it needs an ask, a retry and a failure in one gap of
+-  milliseconds. Ways out to weigh: the insert also refuses a Run of a message older than the
+-  chat's newest, or a row lock on the chat before the check.
++  `application/core/chat/use-cases/retry-message.use-case.ts`). The retry's Run is dated before the
++  limits are checked, so an ask that lands during that check keeps the chat's newest Run, and the
++  chat reads `failed` while the older message's retry is active: a worker still answers it, and
++  until then a further ask dies on `runs_chat_id_active_index`, a bare `500`. It needs an ask, a
++  retry and a failure within that check. Ways out to weigh: the insert also refuses a Run of a
++  message older than the chat's newest, or a row lock on the chat before the check.
+ - (2026-11-13) `GET /chats/:chatId/messages` reads the chat, then its messages in a second query
+   (`UserChatController.listMessages`,
+   `application/core/chat/controllers/user-chat-controller.ts`), so a delete between
+@@ -740,38 +742,53 @@ compiled or run.
+ 
+ ### From `chat-domain-unions`
+ 
+-- (2026-12-25) A retry of a message that is already answered is accepted in a rare case, so the
+-  assistant replies to it again and the user is billed again. `RetryMessageUseCase.retry`
+-  (`application/core/chat/use-cases/retry-message.use-case.ts`) judges the chat's newest Run by
+-  time (`withNewestRun` in `application/core/chat/infra/data/chat.repository.ts`), and each api
+-  process dates a Run by its own clock before it stores it, so a Run stored after a failed one can
+-  be dated before it. While that Run is active, an ask or a retry dies on
+-  `runs_chat_id_active_index`; once its reply is stored, the chat still reads as failed, and a
+-  retry passes. Shown by real calls of the controller, the use cases and the repositories over a
+-  Postgres, with SQS's send and the provider stubbed
+-  ([later-failed-run.md](../tickets/2026-12-22-1158_chat-domain-unions/research/l11/later-failed-run.md)):
+-  - one api's clock ahead of another's by more than the time from the failed Run's making to its
+-    retry's, with an offset of five seconds the probe set; each further retry passes too, until a
+-    Run is dated past the failed one (read from the code, not run there);
+-  - two retries of one message that overlap on one clock, the second's Run stored and failed
+-    between the first's date and its insert: once in 150 trials of four at once with every packet
+-    delayed, never in 800 trials without the delay, half the sends refused in each;
+-  - two retries that overlap, the first stored from its stale read after the second's Run
+-    completed: two replies with no date involved, shown with a pause put into the first.
+-
+-  Left by the owner as a rare case: as far as is known, instances' clocks differ by milliseconds
+-  (not measured). Ways out to weigh:
+-  - a retry's Run dated after the Run it follows: closes the first path, leaves both overlaps;
++- (2026-12-25) A chat is blocked for good in a rare case: a retry's queued Run is dated before
++  another Run of its message that has already ended, so no worker answers it. A message is read with
++  its newest Run by time (`withRuns` in
++  `application/core/chat/infra/data/message.repository.ts`), and each api process dates a Run by its
++  own clock, before it checks the limits and stores the Run. The worker then reads the ended Run,
++  fails `RunNotFoundError`, logs `reply skipped` at Info and acknowledges the event. The Run stays
++  `queued`, so each later ask of the chat dies on `runs_chat_id_active_index`, a bare `500`, as does
++  a retry the chat's newest Run allows, until the chat is deleted or the Run is ended by hand.
++  With the limit on a user's active Runs on (`USER_ACTIVE_RUNS_LIMIT`, off by default), it also
++  holds one of its user's places in all their chats. Nothing stored is lost, and the Run left queued
++  bills nothing. Two ways there, by section 1 of
++  [later-failed-run.md](../tickets/2026-12-22-1158_chat-domain-unions/research/l11/later-failed-run.md),
++  its section 3 telling the end:
++  - one api's clock ahead of another's by more than the time from the ended Run's making to its
++    retry's;
++  - two retries of one message that overlap on one clock, the second's Run stored and ended between
++    the first's date and its insert, a gap that holds the check of the limits.
++
++  Left by the owner as a rare case. Ways out to weigh:
++  - the message read with its active Run before its newest, as `chat-domain-unions` had it for a
++    while: the Run is answered, a second time where its rival had answered the message, and the chat
++    can still read as failed, so a further retry is then accepted; each reply is billed;
++  - the worker's Run read by its message and an active status, one more query, with the same costs;
++  - a retry's Run dated after the Run it follows: closes the first way there, leaves the second;
+   - the retry in one transaction that locks the chat's row and reads the chat again before its
+-    insert: closes both overlaps, leaves the first path; with the way above, every path run is
+-    closed. It reverses
++    insert: closes the second, leaves the first; with the way above, both are closed. It reverses
+     [concurrent-rule-is-a-guard-in-the-write](../../.claude/rules/principles/writes.md#concurrent-rule-is-a-guard-in-the-write),
+     as [`active-runs-hardening`](#39-active-runs-hardening) does for a user's limit, which plans a
+     transaction in the retry too;
+-  - a Run's time from the database's clock: closes the first two paths, leaves the third, against
+-    the standard that times come from the app's clock
++  - a Run's time from the database's clock at its insert: the chat is blocked neither way, but a
++    retry stored after its rival completed is answered and billed again; against the standard that
++    times come from the app's clock
+     ([database.md › Schema and entity files](database.md#schema-and-entity-files)).
+ 
++- (2026-12-25) Two overlapping asks of one chat leave the first out of order in a rare case. An ask
++  dates its message and its Run before it checks the limits (`AskMessageUseCase.ask` in
++  `application/core/chat/use-cases/ask-message.use-case.ts`), so where a second ask is stored and
++  its Run ends during that check, the first is stored after it and dated before it. Until the first's
++  Run ends, the chat reads by the second's, and a further ask dies on `runs_chat_id_active_index`, a
++  bare `500` in place of `RunActiveError`'s `409`. Should the first's reply fail, its message cannot
++  be retried (`RunNotRetryableError`), as its Run is not the chat's newest; the user can ask again.
++  That failure is likely where the second was answered: the first's reply is asked with a context
++  that ends on the assistant's message, which Claude 4.6 and later refuse with a `400` by the
++  provider's docs ([Prefill not supported](https://platform.claude.com/docs/en/api/errors)), not run
++  here. Left as a rare case. Way out: the message and its Run dated after the check of the
++  limits, the chat's own refusal still before it.
++
+ ### From `context-window`
+ 
+ - (2026-11-26) A chat that passes the model's window fails its Run as any other failure, and its
+@@ -807,9 +824,8 @@ compiled or run.
+ - Drizzle 1.0.0-rc.6's `bulkInsert`, `bulkUpdate`, `pipeline` and `parallel` exist only on
+   `drizzle-orm/postgres` and its `drizzle-orm/postgres/effect` driver, not on our
+   `drizzle-orm/effect-postgres` (`repos/drizzle/changelogs/drizzle-orm/1.0.0-rc.6.md`).
+-  The price refresh writes many prices one statement each (`Effect.forEach` over
+-  `LlmPriceRepository.update`), as each has a guard of its own, and a repository's `update` of a
+-  list does the same. Way out: move to `postgres/effect` and `bulkUpdate` once that loop costs.
++  A repository's `update` of a list writes each record by a statement of its own, as the price
++  refresh does. Way out: move to `postgres/effect` and `bulkUpdate` once that loop costs.
+ 
+ ### From the pattern audit of 2026-12-09
+ 
+@@ -848,7 +864,7 @@ Left open by the lab, each with its place:
+ - recorders hold their `Ref` outside a layer, so a shared `layer(…)` block would share calls
+   (Effect's `ai-docs/src/09_testing/20_layer-tests.ts:16`) — `chat-assistant.test-fake.ts:23`
+ - reads of a repository recorded in each file's own `Ref`; a shared read recorder waits on the
+-  [D:ai] in L2 — `title-chat.use-case.test.ts:38`
++  [D:ai] in L2 — `title-chat.use-case.test.ts:35`
+ 
+ ### From `ddd-structure`
+ 
+@@ -901,7 +917,7 @@ row, the first three below.
+ - A usage insert that dies after a title was answered dies the title's handler, so the queue
+   delivers it again: up to 3 billed requests, no row, no title; the reply's Run fails once and
+   stops (Hunt, shown) — `user-llm-usage-meter.ts:83`,
+-  `apps/queues/chat/chat-initialized.handler.ts:13-27`. On a transport error the cause holds two
++  `apps/queues/chat/chat-initialized.handler.ts:11-25`. On a transport error the cause holds two
+   defects, the raw `AiError` one of them, so `LlmCall.failAsLlmError`
+   (`kernel/llm/llm-call.ts`) maps nothing, the reply's handler skips its `LlmError` branch
+   and dies, and a title is redelivered (Hunt of the recut, shown).
+@@ -932,10 +948,7 @@ Prices:
+ 
+ - A price's `updated_at` is when `make llm-prices` saw it, not when Anthropic applied it; exact
+   reconciliation needs the release notes' date (L3).
+-- A daily run of `make llm-prices` on a schedule, for prices changed between deploys (L3). A
+-  refresh that loses a race to another stores nothing and fails with a defect (the script exits
+-  1, `make` 2): the schedule gives that case its sentence, and chooses whether it reruns by
+-  itself.
++- A daily run of `make llm-prices` on a schedule, for prices changed between deploys (L3).
+ - `make llm-prices` reaches only the tree's stage through `.alchemy/app.env`; a deployed stage
+   (`prod`, `pr-<n>`) and CI have no such file, so a deployed stage holds no price and each billed
+   request there logs `usage priced by defaults` (Design of L2's Shape, shown). Way out (the owner,
+@@ -1001,7 +1014,7 @@ The chat and usage code:
+ 
+ - `LlmError` crosses `ReplyToMessageUseCase` and `TitleChatUseCase`, against the check on the
+   types of a module's entry — `application/core/chat/infra/adapters/chat-assistant.llm.ts:172`,
+-  `use-cases/reply-to-message.use-case.ts:53`, `title-chat.use-case.ts:39`.
++  `use-cases/reply-to-message.use-case.ts:53`, `title-chat.use-case.ts:37`.
+ - Outside the module only review keeps `AskMessageUseCase` out of its entry, and TS2307 refuses
+   its file (Hunt) — `ask-message.use-case.ts`, its `layerNoDeps`. Every construction of the ask
+   now requires the Runs' limiter, so none runs without the limits; an operation added to the use
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index 54d6d30..921f9a6 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -370,14 +370,12 @@ must (one from the shell's environment does not), and without `DIR` it offers a
+ `git worktree list`; both prompts need a terminal, and without one the command fails instead. Before
+ the reset it refuses a tree `git worktree remove` would keep (the main tree, a locked one,
+ uncommitted work, a folder git does not list), the tree it runs in and a tree that holds another
+-worktree, which the removal would take with it, and stops where git fails. A tree with an
+-initialised submodule is no such refusal: it is reset, then git keeps it. All of it is checked again
+-once the prompt is answered, and once more after the reset, when a tree it refuses stays with its
+-stage gone. The reset is of the stage in the tree's `.env`, whatever `STAGE` make's
+-command line sets, and runs on the floci that serves (Alchemy's `ALCHEMY_FLOCI_EXTERNAL=1`); it
+-neither starts nor recreates the container, which would empty every tree's stage: with floci down, a
+-tree whose stage still holds resources stays until floci serves again (`docker start alchemy-floci`,
+-or a `make app-start`).
++worktree, which the removal would take with it, and stops where git fails. All of it is checked
++again after the reset, when a tree it refuses stays with its stage gone. The reset is of the stage
++in the tree's `.env`, whatever `STAGE` make's command line sets, and runs on the floci that serves
++(Alchemy's `ALCHEMY_FLOCI_EXTERNAL=1`); it neither starts nor recreates the container, which would
++empty every tree's stage: with floci down, a tree whose stage still holds resources stays until
++floci serves again (`docker start alchemy-floci`, or a `make app-start`).
+ 
+ ## Environment
+ 
+diff --git a/kernel/data/__tests__/data-where.test.ts b/kernel/data/__tests__/data-where.test.ts
+index a9e38f9..9a97883 100644
+--- a/kernel/data/__tests__/data-where.test.ts
++++ b/kernel/data/__tests__/data-where.test.ts
+@@ -46,11 +46,11 @@ describe('Where.encode', () => {
+     })
+   })
+ 
+-  it('turns a DateTime into its Date, alone, in a list or as a bound of a range', () => {
++  it('turns a DateTime into its Date, alone or as a bound of a range', () => {
+     const start = DateTime.makeUnsafe('2026-12-15T10:00:00.000Z')
+     const end = DateTime.makeUnsafe('2026-12-16T10:00:00.000Z')
+ 
+-    const filter = Where.encode({ at: start, during: { from: start, to: end }, on: [start, end] })
++    const filter = Where.encode({ at: start, during: { from: start, to: end } })
+ 
+     assert.deepStrictEqual(filter, {
+       at: new Date('2026-12-15T10:00:00.000Z'),
+@@ -58,7 +58,6 @@ describe('Where.encode', () => {
+         gte: new Date('2026-12-15T10:00:00.000Z'),
+         lte: new Date('2026-12-16T10:00:00.000Z'),
+       },
+-      on: { in: [new Date('2026-12-15T10:00:00.000Z'), new Date('2026-12-16T10:00:00.000Z')] },
+     })
+   })
+ })
+diff --git a/kernel/data/data-entity-order.ts b/kernel/data/data-entity-order.ts
+index e93d018..8eef7b7 100644
+--- a/kernel/data/data-entity-order.ts
++++ b/kernel/data/data-entity-order.ts
+@@ -1,15 +1,8 @@
+-import { type AnyColumn, desc } from 'drizzle-orm'
+-
+ /** The orders a read sorts rows by, on the `createdAt` and `id` every table holds. */
+ export class EntityOrder {
+-  /**
+-   * A callback: a read that puts a term of its own first spreads this one's result after it, in a
+-   * list.
+-   */
+-  static readonly buildNewestFirst = (row: {
+-    readonly createdAt: AnyColumn
+-    readonly id: AnyColumn
+-  }) => [desc(row.createdAt), desc(row.id)]
++  /** The newest first. */
++  static readonly latest = { createdAt: 'desc', id: 'desc' } as const
+ 
+-  static readonly inCreationOrder = { createdAt: 'asc', id: 'asc' } as const
++  /** In creation order, the oldest first. */
++  static readonly earliest = { createdAt: 'asc', id: 'asc' } as const
+ }
+diff --git a/kernel/data/data-where.ts b/kernel/data/data-where.ts
+index e85917a..669f13e 100644
+--- a/kernel/data/data-where.ts
++++ b/kernel/data/data-where.ts
+@@ -6,8 +6,7 @@ export type WhereRange<A> = { readonly from?: A; readonly to?: A }
+ /** What a where may ask of a field of `A`: the value itself, any of a list, or a range. */
+ export type WhereValue<A> = A | ReadonlyArray<A> | WhereRange<A>
+ 
+-/** One value of a list or a range. */
+-type EncodedWhereItem<A> = A extends DateTime.DateTime ? Date : A
++type EncodedWhereBound<A> = A extends DateTime.DateTime ? Date : A
+ 
+ type EncodedWhereValue<Value> =
+   // `Struct.lambda` types the encoder's own result by this over `unknown`, which its match returns.
+@@ -21,11 +20,13 @@ type EncodedWhereValue<Value> =
+         : Value extends DateTime.DateTime
+           ? Date
+           : Value extends ReadonlyArray<infer A>
+-            ? { in: Array<EncodedWhereItem<A>> }
++            ? { in: Array<A> }
+             : [keyof Value] extends ['from' | 'to']
+               ? // Mapped over the range's own keys, so a bound it requires stays required.
+                 {
+-                  [K in keyof Value as K extends 'from' ? 'gte' : 'lte']: EncodedWhereItem<Value[K]>
++                  [K in keyof Value as K extends 'from' ? 'gte' : 'lte']: EncodedWhereBound<
++                    Value[K]
++                  >
+                 }
+               : Value
+ 
+@@ -40,8 +41,8 @@ const isWhereRange = Predicate.and(
+ )
+ 
+ // Drizzle's filter on a timestamp takes a `Date`, which a model's `DateTime` is not.
+-const encodeWhereItem = (item: unknown) =>
+-  DateTime.isDateTime(item) ? DateTime.toDateUtc(item) : item
++const encodeWhereBound = (bound: unknown) =>
++  DateTime.isDateTime(bound) ? DateTime.toDateUtc(bound) : bound
+ 
+ const encodeWhereValue = Struct.lambda<EncodeWhereValue>((value) =>
+   Match.value(value).pipe(
+@@ -55,13 +56,13 @@ const encodeWhereValue = Struct.lambda<EncodeWhereValue>((value) =>
+     ),
+     Match.when(
+       (value: unknown) => Arr.isArray(value),
+-      (values) => ({ in: Arr.map(values, (value) => encodeWhereItem(value)) }),
++      (values) => ({ in: Arr.copy(values) }),
+     ),
+     Match.when(
+       (value: unknown) => isWhereRange(value),
+       ({ from, to }) => ({
+-        ...UndefinedOr.map(from, (gte) => ({ gte: encodeWhereItem(gte) })),
+-        ...UndefinedOr.map(to, (lte) => ({ lte: encodeWhereItem(lte) })),
++        ...UndefinedOr.map(from, (gte) => ({ gte: encodeWhereBound(gte) })),
++        ...UndefinedOr.map(to, (lte) => ({ lte: encodeWhereBound(lte) })),
+       }),
+     ),
+     Match.orElse((other) => other),
+@@ -72,8 +73,8 @@ const encodeWhereValue = Struct.lambda<EncodeWhereValue>((value) =>
+ export class Where {
+   /**
+    * `where` as the filter object Drizzle takes: an `Option` of none is a column that is
+-   * null, a `DateTime` its `Date`, alone, in a list or as a bound, a list any of its values, a
+-   * `WhereRange` the values between its bounds, any other value itself.
++   * null, a `DateTime` its `Date`, alone or as a bound, a list any of its values, a `WhereRange`
++   * the values between its bounds, any other value itself.
+    */
+   static readonly encode = <TWhere extends object>(where: TWhere) =>
+     Struct.map(where, encodeWhereValue)
+diff --git a/kernel/data/relations.ts b/kernel/data/relations.ts
+index bb40218..d67dfe3 100644
+--- a/kernel/data/relations.ts
++++ b/kernel/data/relations.ts
+@@ -18,7 +18,7 @@ export const relations = defineRelations(
+     messages: {
+       // An assistant's message: the Run that wrote it.
+       assistantMessageRun: r.one.runs({ from: r.messages.id, to: r.runs.assistantMessageId }),
+-      // A user's message: one of the Runs that answer it, picked by the read's order.
++      // A user's message: the newest of the Runs that answer it, ordered by the read.
+       userMessageRun: r.one.runs({ from: r.messages.id, to: r.runs.userMessageId }),
+     },
+     users: {
+diff --git a/packages/aws/queue/__tests__/queue-poll.test.ts b/packages/aws/queue/__tests__/queue-poll.test.ts
+index f40e6dd..7b94191 100644
+--- a/packages/aws/queue/__tests__/queue-poll.test.ts
++++ b/packages/aws/queue/__tests__/queue-poll.test.ts
+@@ -32,8 +32,6 @@ const buildConsume =
+ const queueUrl = 'http://sqs.test/000000000000/pinged-a1b2'
+ const receiveRefused = new Cause.TimeoutError('receive refused')
+ const deleteRefused = new Cause.TimeoutError('delete refused')
+-const hideRefused = new Cause.TimeoutError('hide refused')
+-const hideDefect = 'hide died'
+ 
+ /** A message of the queue whose body is `ping`. */
+ const buildMessage = (ping: string) => ({
+@@ -72,8 +70,8 @@ const refuseEntries = (
+ /**
+  * A recorder standing in for SQS: hands out `batches` in order, then waits on the next receive for
+  * good, and records each call in `asked`; a batch of `'fail'` is a receive that fails, a delete of
+- * the message `undeletable` fails, as does a hide of the message `unhidable`, a hide of the message
+- * `defective` dies, and a hide or a delete refuses the entry of the message `refused`.
++ * the message `undeletable` fails, and a hide or a delete refuses the entry of the message
++ * `refused`.
+  */
+ const layerSqsTest = (
+   batches: ReadonlyArray<Array<ReturnType<typeof buildMessage>> | 'fail'>,
+@@ -90,18 +88,7 @@ const layerSqsTest = (
+           url: QueueUrl,
+           visibility: Entries[0]?.VisibilityTimeout,
+         }),
+-      ).pipe(
+-        Effect.andThen(
+-          Arr.some(Entries, ({ ReceiptHandle }) => ReceiptHandle === 'receipt-defective')
+-            ? Effect.die(hideDefect)
+-            : Effect.void,
+-        ),
+-        Effect.andThen(
+-          Arr.some(Entries, ({ ReceiptHandle }) => ReceiptHandle === 'receipt-unhidable')
+-            ? Effect.fail(hideRefused)
+-            : Effect.succeed({ $metadata: {}, Failed: refuseEntries(Entries), Successful: [] }),
+-        ),
+-      ),
++      ).pipe(Effect.as({ $metadata: {}, Failed: refuseEntries(Entries), Successful: [] })),
+     deleteMessageBatch: ({ QueueUrl, Entries = [] }) =>
+       Ref.update(asked, (all) =>
+         Arr.append(all, {
+@@ -343,64 +330,6 @@ describe('QueuePoll.poll', () => {
+     }).pipe(Effect.provide(logger))
+   })
+ 
+-  it.effect('deletes the acknowledged messages when the hide of the failed ones fails', () => {
+-    const { logs, layer: logger } = recordLogs()
+-    return Effect.gen(function* () {
+-      const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
+-      const consume = () => Effect.succeed({ batchItemFailures: [{ itemIdentifier: 'unhidable' }] })
+-
+-      const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
+-        Effect.provide(
+-          layerSqsTest(
+-            [[buildMessage('unhidable'), buildMessage('p1'), buildMessage('p2')]],
+-            asked,
+-          ),
+-        ),
+-        Effect.forkChild,
+-      )
+-      yield* Effect.yieldNow.pipe(Effect.repeat({ times: 200 }))
+-      yield* Fiber.interrupt(polling)
+-
+-      assert.deepStrictEqual(
+-        Arr.filter(yield* Ref.get(asked), ({ action }) => action === 'delete'),
+-        [
+-          {
+-            action: 'delete',
+-            ids: ['0', '1'],
+-            receipts: ['receipt-p1', 'receipt-p2'],
+-            url: queueUrl,
+-          },
+-        ],
+-      )
+-      assert.deepStrictEqual(
+-        Arr.map(logs, (line) => Struct.pick(line, ['level', 'message'])),
+-        [{ level: 'Warn', message: 'messages not hidden' }],
+-      )
+-      assert.strictEqual(logs[0]?.error, hideRefused)
+-    }).pipe(Effect.provide(logger))
+-  })
+-
+-  it.effect('ends with the defect of a hide that dies, deleting nothing', () =>
+-    Effect.gen(function* () {
+-      const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
+-      const consume = () => Effect.succeed({ batchItemFailures: [{ itemIdentifier: 'defective' }] })
+-
+-      const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
+-        Effect.provide(layerSqsTest([[buildMessage('defective'), buildMessage('p1')]], asked)),
+-        Effect.forkChild,
+-      )
+-      yield* Effect.yieldNow.pipe(Effect.repeat({ times: 200 }))
+-      yield* Fiber.interrupt(polling)
+-
+-      const exit = yield* Fiber.await(polling)
+-      assert.deepStrictEqual(
+-        Arr.filter(yield* Ref.get(asked), ({ action }) => action === 'delete'),
+-        [],
+-      )
+-      assert.deepStrictEqual(Exit.findDefect(exit), Result.succeed(hideDefect))
+-    }),
+-  )
+-
+   it.effect("names a batch call's entries by their messages' indexes in the call", () =>
+     Effect.gen(function* () {
+       const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
+@@ -429,11 +358,11 @@ describe('QueuePoll.poll', () => {
+         Arr.filterMap(calls, (call) =>
+           call.action === 'receive'
+             ? Result.failVoid
+-            : Result.succeed(Struct.pick(call, ['action', 'ids'])),
++            : Result.succeed(Struct.pick(call, ['action', 'ids', 'receipts'])),
+         ),
+         [
+-          { action: 'hide', ids: ['0'] },
+-          { action: 'delete', ids: ['0', '1'] },
++          { action: 'hide', ids: ['0'], receipts: ['receipt-retried'] },
++          { action: 'delete', ids: ['0', '1'], receipts: ['receipt-p1', 'receipt-p2'] },
+         ],
+       )
+     }),
+diff --git a/packages/aws/queue/queue-poll.ts b/packages/aws/queue/queue-poll.ts
+index 01183af..e031a1f 100644
+--- a/packages/aws/queue/queue-poll.ts
++++ b/packages/aws/queue/queue-poll.ts
+@@ -93,15 +93,13 @@ export class QueuePoll {
+    * Runs `consume` on each batch of the queue at `queueUrl`, then deletes the batch's messages but
+    * those it reports failed, which it hands back for the queue's own visibility, as a Lambda's
+    * event source does; a batch whose delete fails comes back after `visibilitySeconds`, as does a
+-   * message whose delete SQS refuses. The delete follows once the hide for the queue's visibility
+-   * has settled, a failed one included, and nothing hides the batch again meanwhile; the messages a
+-   * failed one was for come back after `visibilitySeconds` too. A failed receive is logged and
+-   * tried again after `receiveRetry`, a failed delete or such a hide logged, and each message SQS
+-   * refuses to delete or to hide for the queue's visibility logged with SQS's reason; a refusal to
+-   * hide a batch again while it is handled is not logged, as the final hide or the batch's
+-   * redelivery shows it. A refused read of the queue's visibility, or one with no visibility, is a
+-   * defect. It receives the next batch while earlier ones are handled, up to `batchesInFlight`; its
+-   * end interrupts those still running.
++   * message whose delete SQS refuses. A failed receive is logged and tried again after
++   * `receiveRetry`, a failed delete logged, and each message SQS refuses to delete or to hide for
++   * the queue's visibility logged with SQS's reason; a refusal to hide a batch again while it is
++   * handled is not logged, as the final hide or the batch's redelivery shows it. A refused read of
++   * the queue's visibility, or one with no visibility, is a defect. It receives the next batch
++   * while earlier ones are handled, up to `batchesInFlight`; its end interrupts those still
++   * running.
+    */
+   static readonly poll = Effect.fnUntraced(function* <R>(
+     queueUrl: string,
+@@ -152,7 +150,6 @@ export class QueuePoll {
+       if (Arr.isReadonlyArrayNonEmpty(retried)) {
+         yield* hide(retried, queueVisibility).pipe(
+           Effect.tap((response) => logRefused('message not hidden', retried, response)),
+-          Effect.ignore({ log: 'Warn', message: 'messages not hidden' }),
+         )
+       }
+       if (Arr.isReadonlyArrayEmpty(done)) return
+diff --git a/packages/config/__tests__/config-toggle.test.ts b/packages/config/__tests__/config-toggle.test.ts
+index 34afe20..b7b58e8 100644
+--- a/packages/config/__tests__/config-toggle.test.ts
++++ b/packages/config/__tests__/config-toggle.test.ts
+@@ -8,12 +8,7 @@ import { ConfigToggle } from '#config/config-toggle'
+ const count = ConfigToggle.build('COUNT_ENABLED', Config.schema(Schema.FiniteFromString, 'COUNT'))
+ 
+ describe('ConfigToggle.build', () => {
+-  /*
+-   * No variable is `undefined`, as a process's environment with none has no node at its root,
+-   * where `{}` is a record to read.
+-   */
+   it.effect.each([
+-    { env: undefined, name: 'no variable is set' },
+     { env: { COUNT: 'abc' }, name: 'the toggle is unset' },
+     { env: { COUNT: 'abc', COUNT_ENABLED: 'false' }, name: 'the toggle is false' },
+   ])('gives none while $name, reading no setting', ({ env }) =>
+diff --git a/packages/config/__tests__/writer/config-writer.test.ts b/packages/config/__tests__/writer/config-writer.test.ts
+index 6b9a1f3..795c1e5 100644
+--- a/packages/config/__tests__/writer/config-writer.test.ts
++++ b/packages/config/__tests__/writer/config-writer.test.ts
+@@ -12,16 +12,12 @@ import {
+   FileSystem,
+   Layer,
+   pipe,
+-  PlatformError,
+   Record as Rec,
+   Redacted,
+-  Ref,
+   Schema,
+   Struct,
+ } from 'effect'
+ 
+-import { recordLogs } from '@app-template/packages/testing'
+-
+ import type { ConfigEntries } from '#config/config-fields'
+ import { ConfigWriter } from '#config/writer/config-writer'
+ 
+@@ -223,75 +219,8 @@ describe('ConfigWriter', () => {
+       }).pipe(Effect.provide(BunFileSystem.layer)),
+     )
+ 
+-    it.effect('removes its temporary file once the write an interrupt met has ended', () =>
++    it.effect("fails with the write's own error where the folder is absent", () =>
+       Effect.gen(function* () {
+-        const calls = yield* Ref.make<
+-          ReadonlyArray<{ readonly call: 'removed' | 'written'; readonly path: string }>
+-        >([])
+-        const reached = yield* Deferred.make<void>()
+-        const release = yield* Deferred.make<void>()
+-        const holdingWrite = FileSystem.layerNoop({
+-          remove: (path) => Ref.update(calls, (all) => Arr.append(all, { call: 'removed', path })),
+-          writeFileString: (path) =>
+-            Deferred.succeed(reached, undefined).pipe(
+-              Effect.andThen(Deferred.await(release)),
+-              Effect.andThen(
+-                Ref.update(calls, (all) => Arr.append(all, { call: 'written', path })),
+-              ),
+-            ),
+-        })
+-
+-        const writing = yield* write({ path: 'app.env' }, { PORT: '3010' }).pipe(
+-          Effect.provide(holdingWrite),
+-          Effect.forkChild,
+-        )
+-        yield* Deferred.await(reached)
+-        const interrupting = yield* Fiber.interrupt(writing).pipe(
+-          Effect.forkChild({ startImmediately: true }),
+-        )
+-        yield* Deferred.succeed(release, undefined)
+-        yield* Fiber.join(interrupting)
+-
+-        const made = yield* Ref.get(calls)
+-        assert.deepStrictEqual(
+-          Arr.map(made, ({ call }) => call),
+-          ['written', 'removed'],
+-        )
+-        assert.strictEqual(made[1]?.path, made[0]?.path)
+-      }),
+-    )
+-
+-    it.effect('warns of a temporary file it could not remove, failing with its own error', () => {
+-      const { logs, layer: logger } = recordLogs()
+-      return Effect.gen(function* () {
+-        const refuse = (method: string) =>
+-          PlatformError.systemError({ _tag: 'PermissionDenied', method, module: 'FileSystem' })
+-        const chmodRefused = refuse('chmod')
+-        const removeRefused = refuse('remove')
+-
+-        const error = yield* write({ path: 'app.env' }, { PORT: '3010' }).pipe(
+-          Effect.provide(
+-            FileSystem.layerNoop({
+-              chmod: () => Effect.fail(chmodRefused),
+-              remove: () => Effect.fail(removeRefused),
+-              writeFileString: () => Effect.void,
+-            }),
+-          ),
+-          Effect.flip,
+-        )
+-
+-        assert.strictEqual(error, chmodRefused)
+-        assert.deepStrictEqual(
+-          Arr.map(logs, (line) => Struct.pick(line, ['level', 'message'])),
+-          [{ level: 'Warn', message: 'temporary settings file not removed' }],
+-        )
+-        assert.strictEqual(logs[0]?.error, removeRefused)
+-      }).pipe(Effect.provide(logger))
+-    })
+-
+-    it.effect('warns of nothing when its temporary file was never made', () => {
+-      const { logs, layer: logger } = recordLogs()
+-      return Effect.gen(function* () {
+         const fs = yield* FileSystem.FileSystem
+         const folder = yield* fs.makeTempDirectoryScoped()
+ 
+@@ -299,15 +228,12 @@ describe('ConfigWriter', () => {
+           Effect.flip,
+         )
+ 
+-        assert.instanceOf(error.reason, PlatformError.SystemError)
+         assert.deepStrictEqual(Struct.pick(error.reason, ['_tag', 'method']), {
+           _tag: 'NotFound',
+           method: 'writeFile',
+         })
+-        assert.isTrue(String(error.reason.pathOrDescriptor).startsWith(`${folder}/absent/app.env.`))
+-        assert.deepStrictEqual(logs, [])
+-      }).pipe(Effect.provide([BunFileSystem.layer, logger]))
+-    })
++      }).pipe(Effect.provide(BunFileSystem.layer)),
++    )
+ 
+     it.effect('leaves the file readable and writable by its owner alone', () =>
+       Effect.gen(function* () {
+diff --git a/packages/config/writer/config-writer.ts b/packages/config/writer/config-writer.ts
+index 39c5ed0..2d8ab77 100644
+--- a/packages/config/writer/config-writer.ts
++++ b/packages/config/writer/config-writer.ts
+@@ -100,16 +100,10 @@ export class ConfigWriter extends Context.Service<
+ 
+       // Created at 0600, so the secret is never readable by others, even before its `chmod`.
+       yield* fs.writeFileString(temporary, text, { mode: 0o600 }).pipe(
+-        // An interrupted write is not awaited, so its file could land after the removal.
+-        Effect.uninterruptible,
+         Effect.andThen(fs.chmod(temporary, 0o600)),
+         Effect.andThen(fs.rename(temporary, path)),
+         // On an interrupt or a defect too, as the file holds the secrets.
+-        Effect.onError(() =>
+-          fs
+-            .remove(temporary, { force: true })
+-            .pipe(Effect.ignore({ log: 'Warn', message: 'temporary settings file not removed' })),
+-        ),
++        Effect.onError(() => fs.remove(temporary).pipe(Effect.ignore)),
+       )
+     })
+ 
+diff --git a/packages/schema/__tests__/schema-field.test.ts b/packages/schema/__tests__/schema-field.test.ts
+index 23af72d..f131f25 100644
+--- a/packages/schema/__tests__/schema-field.test.ts
++++ b/packages/schema/__tests__/schema-field.test.ts
+@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
+ import { Effect, Option, Schema, Struct } from 'effect'
+ import { Model } from 'effect/schema'
+ 
+-import { issuePathsOf, issuesOf } from '@app-template/packages/testing'
++import { issuePathsOf } from '@app-template/packages/testing'
+ 
+ import { SchemaField } from '#schema/schema-field'
+ import { SchemaRowCodec } from '#schema/schema-row-codec'
+@@ -29,19 +29,6 @@ describe('SchemaField.Never', () => {
+     assert.deepStrictEqual(placed.carrier, Option.none())
+   })
+ 
+-  it.effect('refuses a value a variant is built with, naming the column', () =>
+-    Effect.gen(function* () {
+-      const issue = yield* PlacedOrder.makeEffect({
+-        // @ts-expect-error a placed order takes no carrier
+-        carrier: Option.some('post'),
+-        id: 'order-1',
+-        status: 'placed',
+-      }).pipe(Effect.flip)
+-
+-      assert.deepStrictEqual(issuePathsOf(new Schema.SchemaError(issue)), [['carrier', 'value']])
+-    }),
+-  )
+-
+   it.effect('writes null on insert and decodes null back to none', () =>
+     Effect.gen(function* () {
+       const placed = new PlacedOrder({ id: 'order-1', status: 'placed' })
+@@ -54,7 +41,7 @@ describe('SchemaField.Never', () => {
+     }),
+   )
+ 
+-  it.effect('refuses a row that fills it, naming the column and what it expects', () =>
++  it.effect('refuses a row that fills it, naming the column', () =>
+     Effect.gen(function* () {
+       const row = { carrier: 'post', id: 'order-1', status: 'placed' }
+ 
+@@ -63,12 +50,7 @@ describe('SchemaField.Never', () => {
+       )
+ 
+       assert.isTrue(Schema.isSchemaError(defect))
+-      assert.deepStrictEqual(issuesOf(defect), [
+-        {
+-          message: 'Expected null, as this variant never fills the column',
+-          path: ['value', 'carrier'],
+-        },
+-      ])
++      assert.deepStrictEqual(issuePathsOf(defect), [['value', 'carrier']])
+     }),
+   )
+ 
+diff --git a/packages/schema/__tests__/schema-model.test.ts b/packages/schema/__tests__/schema-model.test.ts
+index 9c5ef96..d8912c0 100644
+--- a/packages/schema/__tests__/schema-model.test.ts
++++ b/packages/schema/__tests__/schema-model.test.ts
+@@ -9,18 +9,11 @@ import { SchemaModel } from '#schema/schema-model'
+ 
+ const OrderId = SchemaId.build('OrderId')
+ 
+-/**
+- * An order whose insert mints its id and times; `status` defaults on a read too, and `source`,
+- * which the insert alone holds, has a default as well.
+- */
++/** An order whose insert mints its id and times; `status` defaults on a read too. */
+ class Order extends Model.Class<Order>('Order')({
+   createdAt: Model.DateTimeInsertFromDate,
+   id: Model.UuidV7Insert(OrderId),
+   shippedTo: Schema.String.pipe(Model.FieldOnly(['select'])),
+-  source: Schema.String.pipe(
+-    Schema.withConstructorDefault(Effect.succeed('web')),
+-    Model.FieldOnly(['insert']),
+-  ),
+   status: Schema.Literals(['placed', 'shipped']).pipe(
+     Schema.withConstructorDefault(Effect.succeed('placed' as const)),
+   ),
+@@ -35,7 +28,7 @@ class Refund extends Model.Class<Refund>('Refund')({
+ }) {}
+ 
+ describe('SchemaModel.generateMinted', () => {
+-  it.effect('generates id and times alone, no starting value, relation or insert-only field', () =>
++  it.effect('generates id and times alone, no starting value or relation', () =>
+     Effect.gen(function* () {
+       const minted = yield* SchemaModel.generateMinted(Order)
+ 
+diff --git a/packages/schema/schema-field.ts b/packages/schema/schema-field.ts
+index 0ed7bfd..18aacb3 100644
+--- a/packages/schema/schema-field.ts
++++ b/packages/schema/schema-field.ts
+@@ -9,8 +9,6 @@ export class SchemaField {
+    * that `null`.
+    */
+   static readonly Never = Schema.OptionFromNullOr(Schema.Never).pipe(
+-    // On the encoded side, which a row's decode reads; the library's own text is `never | null`.
+-    Schema.annotateEncoded({ expected: 'null, as this variant never fills the column' }),
+     Schema.withConstructorDefault(Effect.succeedNone),
+     Model.FieldOnly(['select', 'insert']),
+   )
+diff --git a/packages/schema/schema-model.ts b/packages/schema/schema-model.ts
+index 3d93b5f..70e4d0a 100644
+--- a/packages/schema/schema-model.ts
++++ b/packages/schema/schema-model.ts
+@@ -1,13 +1,4 @@
+-import {
+-  Array as Arr,
+-  Effect,
+-  pipe,
+-  Predicate,
+-  Record as Rec,
+-  Schema,
+-  Struct,
+-  type Types,
+-} from 'effect'
++import { Array as Arr, Effect, pipe, Predicate, Schema, Struct, type Types } from 'effect'
+ import type { Model } from 'effect/schema'
+ 
+ /** A model whose insert variant is a struct, as a `Model.Class`'s is. */
+@@ -21,7 +12,7 @@ type Defaulted = { readonly '~type.constructor.default': 'with-default' }
+ /**
+  * The keys an insert's variant generates, an id and the times: its constructor fills the field and
+  * the select variant's, which a read fills from the row, does not. A field both variants hold, with
+- * a starting value on its insert alone, counts as generated; one the insert alone holds does not.
++ * a starting value on its insert alone, counts as generated.
+  */
+ type MintedKeys<M extends InsertableModel> = {
+   [K in keyof M['fields'] & keyof M['insert']['fields']]: M['insert']['fields'][K] extends Defaulted
+@@ -49,17 +40,12 @@ export type InsertOf<M> = M extends InsertableModel
+ const isDefaulted = (field: Schema.Constraint | undefined) =>
+   Predicate.isNotUndefined(field?.ast.context?.constructorDefault)
+ 
+-/** The minted keys at run time, by the same rule. */
++/** The minted keys at run time; a default of the insert alone, which no model has, would be one. */
+ const buildMintedKeys = <M extends InsertableModel>(model: M) =>
+   pipe(
+     model.insert.fields,
+     Struct.keys,
+-    Arr.filter(
+-      (key) =>
+-        Rec.has(model.fields, key) &&
+-        isDefaulted(model.insert.fields[key]) &&
+-        !isDefaulted(model.fields[key]),
+-    ),
++    Arr.filter((key) => isDefaulted(model.insert.fields[key]) && !isDefaulted(model.fields[key])),
+   )
+ 
+ export class SchemaModel {
+@@ -68,8 +54,8 @@ export class SchemaModel {
+    * so a pure function makes the whole record of them.
+    *
+    * WORKAROUND(no issue): `Struct.pick` types what it keeps by the literal keys it is given, and
+-   * these are picked at run time by the rule `MintedKeys` states, so the answer's type is asserted.
+-   * It goes when a pick by keys known at run time alone can be typed.
++   * these are picked at run time, so the answer's type is asserted. It goes when a pick by keys
++   * known at run time alone can be typed.
+    */
+   static readonly generateMinted = <M extends InsertableModel>(
+     model: M,
+diff --git a/scripts/__tests__/worktree/create-worktree.command.test.ts b/scripts/__tests__/worktree/create-worktree.command.test.ts
+index 169173e..b12e564 100644
+--- a/scripts/__tests__/worktree/create-worktree.command.test.ts
++++ b/scripts/__tests__/worktree/create-worktree.command.test.ts
+@@ -415,27 +415,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
+     }),
+   )
+ 
+-  it.effect('refuses a file that takes the name while git renames the branch', () =>
+-    Effect.gen(function* () {
+-      const fs = yield* FileSystem.FileSystem
+-      const { folder, stdout } = yield* makeWorktree
+-      const spawner = yield* recordSpawner(0, stdout)
+-      const LateFileTest = Layer.succeed(FileSystem.FileSystem, {
+-        ...fs,
+-        symlink: (from, to) =>
+-          fs.writeFileString(to, 'late').pipe(Effect.andThen(fs.symlink(from, to))),
+-      })
+-
+-      const failure = yield* runCli(['--app', 'app', '--name', 'x']).pipe(
+-        Effect.provide([spawner.layer, LateFileTest]),
+-        Effect.flip,
+-      )
+-
+-      assert.instanceOf(failure, WorktreeNameTakenError)
+-      assert.strictEqual(failure.path, `${folder}/x`)
+-    }),
+-  )
+-
+   it.effect('refuses a main tree with no .env, before it changes anything', () =>
+     Effect.gen(function* () {
+       const fs = yield* FileSystem.FileSystem
+diff --git a/scripts/__tests__/worktree/remove-worktree.command.test.ts b/scripts/__tests__/worktree/remove-worktree.command.test.ts
+index 73304d7..fbdf72d 100644
+--- a/scripts/__tests__/worktree/remove-worktree.command.test.ts
++++ b/scripts/__tests__/worktree/remove-worktree.command.test.ts
+@@ -1,18 +1,7 @@
+ import { BunFileSystem } from '@effect/platform-bun'
+ import { assert, layer } from '@effect/vitest'
+-import {
+-  Array as Arr,
+-  Effect,
+-  FileSystem,
+-  Layer,
+-  Option,
+-  Path,
+-  type PlatformError,
+-  Struct,
+-  Terminal,
+-} from 'effect'
++import { Array as Arr, Effect, FileSystem, Layer, Option, Path, Struct } from 'effect'
+ import { CliError, Command } from 'effect/cli'
+-import { ChildProcessSpawner } from 'effect/process'
+ import { TestConsole } from 'effect/testing'
+ 
+ import { ConfirmationRefusedError, ConfirmationRequiredError } from '#scripts/scripts-confirm'
+@@ -35,7 +24,6 @@ import { layerTerminalTest } from '#testing/terminal.test-fake'
+ /** The reset of `tree`'s own stage: on the floci that serves, nothing of make's line handed on. */
+ const buildReset = (tree: string) => [
+   'ALCHEMY_FLOCI_EXTERNAL=1',
+-  'GNUMAKEFLAGS=',
+   'MAKEFLAGS=',
+   'make',
+   '-C',
+@@ -80,33 +68,6 @@ const makeWorktrees = Effect.gen(function* () {
+   return { a, folder, stdout }
+ })
+ 
+-/** What another process changes on the disk while the command runs. */
+-type Change = Effect.Effect<void, PlatformError.PlatformError>
+-
+-type Recorder = { readonly layer: Layer.Layer<ChildProcessSpawner.ChildProcessSpawner> }
+-
+-/** A scripted terminal: `change` happens while the question waits, before its `y`. */
+-const layerPromptTest = (change: Change) =>
+-  Layer.effect(
+-    Terminal.Terminal,
+-    Effect.map(Terminal.Terminal, (terminal) =>
+-      Terminal.make({ ...terminal, display: () => Effect.orDie(change) }),
+-    ),
+-  ).pipe(Layer.provideMerge(layerTerminalTest(['y'])))
+-
+-/** The spawner a case records by, `change` happening while the reset it is asked for runs. */
+-const layerResetTest = (spawner: Recorder, change: Change) =>
+-  Layer.effect(
+-    ChildProcessSpawner.ChildProcessSpawner,
+-    Effect.map(ChildProcessSpawner.ChildProcessSpawner, (recorder) =>
+-      ChildProcessSpawner.make((command) =>
+-        command._tag === 'StandardCommand' && command.command === 'make'
+-          ? Effect.andThen(change, recorder.spawn(command))
+-          : recorder.spawn(command),
+-      ),
+-    ),
+-  ).pipe(Layer.provide(spawner.layer))
+-
+ /** Runs `removeWorktree` with `argv` over the real services, each over the leaves a case provides. */
+ const runCli = (argv: ReadonlyArray<string>) =>
+   Command.runWith(removeWorktree, { version: '0.0.0' })(argv).pipe(
+@@ -131,7 +92,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+           ['git', '-C', a, 'status', '--porcelain', '--untracked-files=normal'],
+         ]
+         assert.deepStrictEqual(yield* spawner.calls, [
+-          ...checks,
+           ...checks,
+           buildReset(a),
+           ...checks,
+@@ -380,31 +340,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+     }),
+   )
+ 
+-  it.effect('refuses a tree given work while its prompt waited, before its reset', () =>
+-    Effect.gen(function* () {
+-      const { a, stdout } = yield* makeWorktrees
+-      const spawner = yield* recordSpawner(0, {
+-        ...stdout,
+-        [`git -C ${a} status --porcelain --untracked-files=normal`]: ['', '?? late.txt\n'],
+-      })
+-
+-      const failure = yield* runCli(['--dir', a]).pipe(
+-        Effect.provide(Layer.merge(spawner.layer, layerTerminalTest(['y']))),
+-        Effect.flip,
+-      )
+-
+-      assert.instanceOf(failure, WorktreeDirtyError)
+-      assert.strictEqual(failure.dir, a)
+-      assert.deepStrictEqual(
+-        Arr.filter(
+-          yield* spawner.calls,
+-          (argv) => Arr.contains(argv, 'make') || Arr.contains(argv, 'remove'),
+-        ),
+-        [],
+-      )
+-    }),
+-  )
+-
+   it.effect.each([
+     { late: ['HEAD 3c4d', 'branch refs/heads/wt/late'], named: 'its branch wt/late stays' },
+     { late: ['HEAD 3c4d', 'detached'], named: 'git branch <name> 3c4d keeps its commits' },
+@@ -415,15 +350,12 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+       const spawner = yield* recordSpawner(0, {
+         ...stdout,
+         'git worktree list --porcelain -z': [
+-          asked,
+           asked,
+           printWorktrees([[`worktree ${a}`, ...row.late]]),
+         ],
+       })
+ 
+-      yield* runCli(['--dir', a]).pipe(
+-        Effect.provide(Layer.merge(spawner.layer, layerTerminalTest(['y']))),
+-      )
++      yield* runCli(['--dir', a, '--yes']).pipe(Effect.provide(spawner.layer))
+ 
+       assert.include(String(yield* TestConsole.logLines), row.named)
+     }),
+@@ -438,7 +370,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+         const alone = [`worktree ${a}`, 'HEAD 1a2b', 'branch refs/heads/wt/a']
+         return {
+           'git worktree list --porcelain -z': [
+-            printWorktrees([alone]),
+             printWorktrees([alone]),
+             printWorktrees([alone, [`worktree ${a}/nested/c`, 'HEAD 1a2b', 'detached']]),
+           ],
+@@ -450,7 +381,7 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+       error: WorktreeDirtyError,
+       fields: (a: string) => ({ dir: a }),
+       printed: (a: string) => ({
+-        [`git -C ${a} status --porcelain --untracked-files=normal`]: ['', '', '?? late.txt\n'],
++        [`git -C ${a} status --porcelain --untracked-files=normal`]: ['', '?? late.txt\n'],
+       }),
+     },
+   ])('keeps a tree given $change during its reset', ({ error, fields, printed }) =>
+@@ -476,110 +407,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+     }),
+   )
+ 
+-  it.effect('removes the tree confirmed where the link given is moved while the prompt waits', () =>
+-    Effect.gen(function* () {
+-      const fs = yield* FileSystem.FileSystem
+-      const { a, folder, stdout } = yield* makeWorktrees
+-      const spawner = yield* recordSpawner(0, stdout)
+-      const MovedLinkTest = layerPromptTest(
+-        fs.remove(`${folder}/a-name`).pipe(Effect.andThen(fs.symlink('b', `${folder}/a-name`))),
+-      )
+-
+-      yield* runCli(['--dir', `${folder}/a-name`]).pipe(
+-        Effect.provide([spawner.layer, MovedLinkTest]),
+-      )
+-
+-      assert.deepStrictEqual(
+-        Arr.filter(
+-          yield* spawner.calls,
+-          (argv) => Arr.contains(argv, 'make') || Arr.contains(argv, 'remove'),
+-        ),
+-        [buildReset(a), ['git', 'worktree', 'remove', a]],
+-      )
+-    }),
+-  )
+-
+-  it.effect.each([
+-    {
+-      destroyed: () => [],
+-      doubles: (spawner: Recorder, swap: Change) =>
+-        Layer.merge(spawner.layer, layerPromptTest(swap)),
+-      moment: 'while its prompt waits',
+-    },
+-    {
+-      destroyed: (a: string) => [buildReset(a)],
+-      doubles: (spawner: Recorder, swap: Change) =>
+-        Layer.merge(layerResetTest(spawner, swap), layerTerminalTest(['y'])),
+-      moment: 'during its reset',
+-    },
+-  ])('refuses a tree whose folder a link to another takes $moment', ({ destroyed, doubles }) =>
+-    Effect.gen(function* () {
+-      const fs = yield* FileSystem.FileSystem
+-      const { a, folder, stdout } = yield* makeWorktrees
+-      const spawner = yield* recordSpawner(0, {
+-        ...stdout,
+-        [`git -C ${folder}/b rev-parse --path-format=absolute --git-dir --git-common-dir`]:
+-          '/repo/.git/worktrees/b\n/repo/.git\n',
+-      })
+-      const swap = fs.remove(a, { recursive: true }).pipe(Effect.andThen(fs.symlink('b', a)))
+-
+-      const failure = yield* runCli(['--dir', a]).pipe(
+-        Effect.provide(doubles(spawner, swap)),
+-        Effect.flip,
+-      )
+-
+-      assert.instanceOf(failure, WorktreeNotFoundError)
+-      assert.strictEqual(failure.dir, a)
+-      assert.deepStrictEqual(
+-        Arr.filter(
+-          yield* spawner.calls,
+-          (argv) => Arr.contains(argv, 'make') || Arr.contains(argv, 'remove'),
+-        ),
+-        destroyed(a),
+-      )
+-    }),
+-  )
+-
+-  it.effect('stops where the folder that holds the links cannot be read, before its reset', () =>
+-    Effect.gen(function* () {
+-      const fs = yield* FileSystem.FileSystem
+-      const { a, folder, stdout } = yield* makeWorktrees
+-      const spawner = yield* recordSpawner(0, stdout)
+-      const UnreadableFolderTest = Layer.succeed(FileSystem.FileSystem, {
+-        ...fs,
+-        readDirectory: () => fs.readDirectory(`${folder}/nope`),
+-      })
+-
+-      const failure = yield* runCli(['--dir', a, '--yes']).pipe(
+-        Effect.provide([spawner.layer, UnreadableFolderTest]),
+-        Effect.flip,
+-      )
+-
+-      assert.strictEqual(failure._tag, 'PlatformError')
+-      assert.deepStrictEqual(
+-        Arr.filter(
+-          yield* spawner.calls,
+-          (argv) => Arr.contains(argv, 'make') || Arr.contains(argv, 'remove'),
+-        ),
+-        [],
+-      )
+-    }),
+-  )
+-
+-  it.effect('reports the removal where the link naming the tree goes during its reset', () =>
+-    Effect.gen(function* () {
+-      const fs = yield* FileSystem.FileSystem
+-      const { a, folder, stdout } = yield* makeWorktrees
+-      const spawner = yield* recordSpawner(0, stdout)
+-
+-      yield* runCli(['--dir', a, '--yes']).pipe(
+-        Effect.provide(layerResetTest(spawner, fs.remove(`${folder}/a-name`))),
+-      )
+-
+-      assert.include(String(yield* TestConsole.logLines), 'its branch wt/a stays')
+-    }),
+-  )
+-
+   it.effect('keeps a tree whose reset fails, as it does with no floci serving', () =>
+     Effect.gen(function* () {
+       const fs = yield* FileSystem.FileSystem
+@@ -629,41 +456,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+     }),
+   )
+ 
+-  it.effect.each([
+-    {
+-      defect: (a: string) => `git printed no common dir of ${a}`,
+-      missing: 'the common dir',
+-      printed: (a: string) => ({
+-        [`git -C ${a} rev-parse --path-format=absolute --git-dir --git-common-dir`]:
+-          '/repo/.git/worktrees/a\n',
+-      }),
+-    },
+-    {
+-      defect: () => 'git listed a worktree without its path or its commit',
+-      missing: 'the path of a tree it lists',
+-      printed: () => ({ 'git worktree list --porcelain -z': printWorktrees([['HEAD 1a2b']]) }),
+-    },
+-  ])('dies where git leaves out $missing, before its reset', ({ defect, printed }) =>
+-    Effect.gen(function* () {
+-      const { a, stdout } = yield* makeWorktrees
+-      const spawner = yield* recordSpawner(0, { ...stdout, ...printed(a) })
+-
+-      const died = yield* runCli(['--dir', a, '--yes']).pipe(
+-        Effect.provide(spawner.layer),
+-        Effect.catchDefect((defect) => Effect.succeed(defect)),
+-      )
+-
+-      assert.strictEqual(died, defect(a))
+-      assert.deepStrictEqual(
+-        Arr.filter(
+-          yield* spawner.calls,
+-          (argv) => Arr.contains(argv, 'make') || Arr.contains(argv, 'remove'),
+-        ),
+-        [],
+-      )
+-    }),
+-  )
+-
+   it.effect('fails without --yes and without a terminal to ask, before its reset', () =>
+     Effect.gen(function* () {
+       const { folder, a, stdout } = yield* makeWorktrees
+diff --git a/scripts/__tests__/worktree/worktree-state.test.ts b/scripts/__tests__/worktree/worktree-state.test.ts
+index 8f7502f..b441bf3 100644
+--- a/scripts/__tests__/worktree/worktree-state.test.ts
++++ b/scripts/__tests__/worktree/worktree-state.test.ts
+@@ -60,13 +60,4 @@ describe('WorktreeState.buildLinked', () => {
+       Option.some([new Worktree({ ...worktree, head: '1a2b', tree: '/trees/a' })]),
+     )
+   })
+-
+-  it.each([
+-    { entry: ['HEAD 1a2b', 'detached'], lacked: 'path' },
+-    { entry: ['worktree /trees/b', 'detached'], lacked: 'commit' },
+-  ])('builds nothing of a list with an entry that lacks its $lacked', ({ entry }) => {
+-    const printed = printWorktrees([['worktree /trees/a', 'HEAD 1a2b', 'detached'], entry])
+-
+-    assert.deepStrictEqual(WorktreeState.buildLinked(printed), Option.none())
+-  })
+ })
+diff --git a/scripts/worktree/remove-worktree.command.ts b/scripts/worktree/remove-worktree.command.ts
+index 8bbea49..c6d093a 100644
+--- a/scripts/worktree/remove-worktree.command.ts
++++ b/scripts/worktree/remove-worktree.command.ts
+@@ -37,11 +37,14 @@ export const removeWorktree = Command.make('remove-worktree', { dir, yes }, (fla
+   Effect.gen(function* () {
+     const worktrees = yield* WorktreeService
+ 
+-    const { tree } = yield* worktrees.getRemovable(flags.dir)
+-    yield* Confirmation.ask(`Remove ${tree} and destroy its stage, its dev data with it?`, {
+-      confirmed: flags.yes,
+-    })
+-    const removed = yield* worktrees.remove(tree)
++    const worktree = yield* worktrees.getRemovable(flags.dir)
++    yield* Confirmation.ask(
++      `Remove ${worktree.tree} and destroy its stage, its dev data with it?`,
++      {
++        confirmed: flags.yes,
++      },
++    )
++    const removed = yield* worktrees.remove(worktree)
+ 
+     yield* Console.log(describeRemoved(removed))
+   }),
+diff --git a/scripts/worktree/worktree.service.ts b/scripts/worktree/worktree.service.ts
+index 4ef6171..3fd733e 100644
+--- a/scripts/worktree/worktree.service.ts
++++ b/scripts/worktree/worktree.service.ts
+@@ -95,14 +95,15 @@ export class WorktreeService extends Context.Service<
+       dir: string,
+     ) => Effect.Effect<Worktree, ProgramError | WorktreeKeptError>
+     /**
+-     * Destroys the stage named in the `.env` of the worktree at `tree`, a real path, on the floci
+-     * that serves, which it neither starts nor recreates, removes the worktree and the symlinks
+-     * naming it, and hands back what it removed; its branch stays. It checks the worktree as
+-     * `getRemovable` does, and that no link took the folder's place, before the stage goes, as it
+-     * may have changed while a person was asked, and again before git removes it: a tree refused
+-     * then is kept, its stage gone, and one taken is handed back as that last check read it.
++     * Destroys the stage named in the `.env` of `worktree`, which `getRemovable` answered, on the
++     * floci that serves, which it neither starts nor recreates, removes the worktree and the
++     * symlinks naming it, and hands back what it removed; its branch stays. Once the stage is gone
++     * it checks the worktree again as `getRemovable` does, as it may have changed since: a tree
++     * refused then is kept, and one taken is handed back as that check read it.
+      */
+-    readonly remove: (tree: string) => Effect.Effect<Worktree, ProgramError | WorktreeKeptError>
++    readonly remove: (
++      worktree: Worktree,
++    ) => Effect.Effect<Worktree, ProgramError | WorktreeKeptError>
+   }
+ >()('@app-template/scripts/worktree/WorktreeService', {
+   make: Effect.gen(function* () {
+@@ -273,19 +274,7 @@ export class WorktreeService extends Context.Service<
+       return worktree
+     })
+ 
+-    /** The worktree at `tree`, its real path, a removal may take; refused where a link took its place. */
+-    const getRemovableAt = (tree: string) =>
+-      getRemovable(tree).pipe(
+-        Effect.filterOrFail(
+-          (worktree) => worktree.tree === tree,
+-          () => new WorktreeNotFoundError({ dir: tree }),
+-        ),
+-      )
+-
+-    const remove = Effect.fn('WorktreeService.remove')(function* (tree: string) {
+-      yield* getRemovableAt(tree)
+-
+-      // Read before the tree goes: a read that fails after it would hide what was removed.
++    const remove = Effect.fn('WorktreeService.remove')(function* ({ tree }: Worktree) {
+       const folder = path.dirname(tree)
+       const entries = yield* fs.readDirectory(folder)
+       const links = yield* Effect.filter(
+@@ -304,18 +293,17 @@ export class WorktreeService extends Context.Service<
+        * own, it uses the one that serves, and fails where none does. The variable goes when Alchemy
+        * keeps a running floci.
+        *
+-       * `MAKEFLAGS`, and `GNUMAKEFLAGS` from GNU Make 4, hand a nested make the flags and variables
+-       * of make's command line: a `STAGE` there would reset that stage in place of the tree's, and
+-       * `-i` would pass a failed reset.
++       * `MAKEFLAGS` hands a nested make the flags and variables of make's command line: a `STAGE`
++       * there would reset that stage in place of the tree's, and `-i` would pass a failed reset.
+        */
+       yield* programs.run('make', ['-C', tree, 'reset'], {
+-        env: { ALCHEMY_FLOCI_EXTERNAL: '1', GNUMAKEFLAGS: '', MAKEFLAGS: '' },
++        env: { ALCHEMY_FLOCI_EXTERNAL: '1', MAKEFLAGS: '' },
+       })
+ 
+       // Git would delete a worktree added inside the tree, and a file the user's config hides.
+-      const worktree = yield* getRemovableAt(tree)
++      const worktree = yield* getRemovable(tree)
+       yield* programs.run('git', ['worktree', 'remove', tree])
+-      yield* Effect.forEach(links, (link) => fs.remove(link, { force: true }), { discard: true })
++      yield* Effect.forEach(links, (link) => fs.remove(link), { discard: true })
+ 
+       return worktree
+     })

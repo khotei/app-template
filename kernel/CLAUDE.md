@@ -7,7 +7,8 @@ is in `packages/`, and the kernel configures it; a package takes what is this ap
 queue's class (`MessageQueue.Class`).
 
 - Parts in order: `/config` and `/data` at the bottom, `/data` importing no part; `/llm` above them
-  through `/config`'s entry. `data/`'s tests and e2e take of the kernel only `/config`.
+  through `/config`'s entry. `data/`'s unit and integration tests take of the kernel only
+  `/config`.
 - A host's layer of a kernel client (a Lambda's `RDS.Connect`) is a static on the client's class.
 - A function that fixes this app's numbers or names this app's error over a library's API (a retry
   policy, an error mapping) is in the kernel part of that library; it is a package's once its
@@ -24,8 +25,8 @@ queue's class (`MessageQueue.Class`).
 - One data layer for every module: every table, with foreign keys across modules, in
   `kernel/data` and the `public` schema; never a schema or typed Drizzle per module. A table is
   `data/<topic>/<entity>.table.ts`, in `relations` when a relational query reads or nests it; its
-  entity and repository sit in the module that writes it. drizzle-kit reads only
-  `kernel/data/*/*.table.ts`.
+  repository sits in the module that writes it. drizzle-kit
+  reads only `kernel/data/*/*.table.ts`.
 - The data layer speaks its own types: besides packages, a table imports only tables, never a
   model. So a `check`'s limit or pattern, and a JSON column's shape, are declared in the table's
   file.

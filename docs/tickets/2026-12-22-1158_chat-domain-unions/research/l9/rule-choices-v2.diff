@@ -1,0 +1,30 @@
+diff --git a/.claude/rules/effect/modules.md b/.claude/rules/effect/modules.md
+index 20f44191b6..07151a51e7 100644
+--- a/.claude/rules/effect/modules.md
++++ b/.claude/rules/effect/modules.md
+@@ -55,6 +55,9 @@ paths:
+   - The language's own operators and property reads (`text.length`, `a + b`, `a < b`) stay, and
+     so does a global function no module repeats (`Math.ceil`).
+   - A lone default stays `??`; a branch on a `null` that a library returns stays a ternary.
++  - A choice of behaviour over a key's literal (a stage, a status) whose every arm takes the same
++    arguments, or none, is a table that only selects a function or a value a later step runs,
++    outside the `Match.value` clause.
+   - A condition whose later part reads what an earlier part proved present
+     (`hasProperty(order, 'lines') && hasProperty(order.lines, 'total')`) is one predicate, written
+     with `&&`: `Predicate.and` hands its second predicate the first one's input, not its
+diff --git a/.claude/rules/principles/choices.md b/.claude/rules/principles/choices.md
+index 268fd050f3..16d76b8302 100644
+--- a/.claude/rules/principles/choices.md
++++ b/.claude/rules/principles/choices.md
+@@ -48,6 +48,11 @@ paths:
+     failing on every other case, choose nothing.
+   - A table read in two places or more is a named constant; one read at one place may be indexed
+     at once.
++  - Behaviour over a key's literal whose every arm takes the same arguments, or none, is a table
++    checked total, as data is: its rows are the functions themselves, or values a later step runs
++    (an effect, a config), none called or run while the table is built, and the flow that asks for
++    a row calls or runs it (`Match.value(stage).pipe(Match.when('dev', () => preview(site)), …)` →
++    `{ dev: preview, prod: publish }[stage](site)`).
+   - A key whose set is open (any name a user or a deploy chooses) may end in a default arm; a step
+     each caller writes for itself over open data is outside this rule.
+ - **Purpose:** a new case fails the type check until its arm or row exists, and so does a wrong

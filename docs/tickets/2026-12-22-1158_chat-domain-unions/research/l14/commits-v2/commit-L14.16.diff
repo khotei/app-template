@@ -1,0 +1,178 @@
+diff --git a/packages/config/__tests__/config-toggle.test.ts b/packages/config/__tests__/config-toggle.test.ts
+index 34afe20..b7b58e8 100644
+--- a/packages/config/__tests__/config-toggle.test.ts
++++ b/packages/config/__tests__/config-toggle.test.ts
+@@ -8,12 +8,7 @@ import { ConfigToggle } from '#config/config-toggle'
+ const count = ConfigToggle.build('COUNT_ENABLED', Config.schema(Schema.FiniteFromString, 'COUNT'))
+ 
+ describe('ConfigToggle.build', () => {
+-  /*
+-   * No variable is `undefined`, as a process's environment with none has no node at its root,
+-   * where `{}` is a record to read.
+-   */
+   it.effect.each([
+-    { env: undefined, name: 'no variable is set' },
+     { env: { COUNT: 'abc' }, name: 'the toggle is unset' },
+     { env: { COUNT: 'abc', COUNT_ENABLED: 'false' }, name: 'the toggle is false' },
+   ])('gives none while $name, reading no setting', ({ env }) =>
+diff --git a/packages/schema/__tests__/schema-field.test.ts b/packages/schema/__tests__/schema-field.test.ts
+index 23af72d..f131f25 100644
+--- a/packages/schema/__tests__/schema-field.test.ts
++++ b/packages/schema/__tests__/schema-field.test.ts
+@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
+ import { Effect, Option, Schema, Struct } from 'effect'
+ import { Model } from 'effect/schema'
+ 
+-import { issuePathsOf, issuesOf } from '@app-template/packages/testing'
++import { issuePathsOf } from '@app-template/packages/testing'
+ 
+ import { SchemaField } from '#schema/schema-field'
+ import { SchemaRowCodec } from '#schema/schema-row-codec'
+@@ -29,19 +29,6 @@ describe('SchemaField.Never', () => {
+     assert.deepStrictEqual(placed.carrier, Option.none())
+   })
+ 
+-  it.effect('refuses a value a variant is built with, naming the column', () =>
+-    Effect.gen(function* () {
+-      const issue = yield* PlacedOrder.makeEffect({
+-        // @ts-expect-error a placed order takes no carrier
+-        carrier: Option.some('post'),
+-        id: 'order-1',
+-        status: 'placed',
+-      }).pipe(Effect.flip)
+-
+-      assert.deepStrictEqual(issuePathsOf(new Schema.SchemaError(issue)), [['carrier', 'value']])
+-    }),
+-  )
+-
+   it.effect('writes null on insert and decodes null back to none', () =>
+     Effect.gen(function* () {
+       const placed = new PlacedOrder({ id: 'order-1', status: 'placed' })
+@@ -54,7 +41,7 @@ describe('SchemaField.Never', () => {
+     }),
+   )
+ 
+-  it.effect('refuses a row that fills it, naming the column and what it expects', () =>
++  it.effect('refuses a row that fills it, naming the column', () =>
+     Effect.gen(function* () {
+       const row = { carrier: 'post', id: 'order-1', status: 'placed' }
+ 
+@@ -63,12 +50,7 @@ describe('SchemaField.Never', () => {
+       )
+ 
+       assert.isTrue(Schema.isSchemaError(defect))
+-      assert.deepStrictEqual(issuesOf(defect), [
+-        {
+-          message: 'Expected null, as this variant never fills the column',
+-          path: ['value', 'carrier'],
+-        },
+-      ])
++      assert.deepStrictEqual(issuePathsOf(defect), [['value', 'carrier']])
+     }),
+   )
+ 
+diff --git a/packages/schema/__tests__/schema-model.test.ts b/packages/schema/__tests__/schema-model.test.ts
+index 9c5ef96..d8912c0 100644
+--- a/packages/schema/__tests__/schema-model.test.ts
++++ b/packages/schema/__tests__/schema-model.test.ts
+@@ -9,18 +9,11 @@ import { SchemaModel } from '#schema/schema-model'
+ 
+ const OrderId = SchemaId.build('OrderId')
+ 
+-/**
+- * An order whose insert mints its id and times; `status` defaults on a read too, and `source`,
+- * which the insert alone holds, has a default as well.
+- */
++/** An order whose insert mints its id and times; `status` defaults on a read too. */
+ class Order extends Model.Class<Order>('Order')({
+   createdAt: Model.DateTimeInsertFromDate,
+   id: Model.UuidV7Insert(OrderId),
+   shippedTo: Schema.String.pipe(Model.FieldOnly(['select'])),
+-  source: Schema.String.pipe(
+-    Schema.withConstructorDefault(Effect.succeed('web')),
+-    Model.FieldOnly(['insert']),
+-  ),
+   status: Schema.Literals(['placed', 'shipped']).pipe(
+     Schema.withConstructorDefault(Effect.succeed('placed' as const)),
+   ),
+@@ -35,7 +28,7 @@ class Refund extends Model.Class<Refund>('Refund')({
+ }) {}
+ 
+ describe('SchemaModel.generateMinted', () => {
+-  it.effect('generates id and times alone, no starting value, relation or insert-only field', () =>
++  it.effect('generates id and times alone, no starting value or relation', () =>
+     Effect.gen(function* () {
+       const minted = yield* SchemaModel.generateMinted(Order)
+ 
+diff --git a/packages/schema/schema-field.ts b/packages/schema/schema-field.ts
+index 0ed7bfd..18aacb3 100644
+--- a/packages/schema/schema-field.ts
++++ b/packages/schema/schema-field.ts
+@@ -9,8 +9,6 @@ export class SchemaField {
+    * that `null`.
+    */
+   static readonly Never = Schema.OptionFromNullOr(Schema.Never).pipe(
+-    // On the encoded side, which a row's decode reads; the library's own text is `never | null`.
+-    Schema.annotateEncoded({ expected: 'null, as this variant never fills the column' }),
+     Schema.withConstructorDefault(Effect.succeedNone),
+     Model.FieldOnly(['select', 'insert']),
+   )
+diff --git a/packages/schema/schema-model.ts b/packages/schema/schema-model.ts
+index 3d93b5f..70e4d0a 100644
+--- a/packages/schema/schema-model.ts
++++ b/packages/schema/schema-model.ts
+@@ -1,13 +1,4 @@
+-import {
+-  Array as Arr,
+-  Effect,
+-  pipe,
+-  Predicate,
+-  Record as Rec,
+-  Schema,
+-  Struct,
+-  type Types,
+-} from 'effect'
++import { Array as Arr, Effect, pipe, Predicate, Schema, Struct, type Types } from 'effect'
+ import type { Model } from 'effect/schema'
+ 
+ /** A model whose insert variant is a struct, as a `Model.Class`'s is. */
+@@ -21,7 +12,7 @@ type Defaulted = { readonly '~type.constructor.default': 'with-default' }
+ /**
+  * The keys an insert's variant generates, an id and the times: its constructor fills the field and
+  * the select variant's, which a read fills from the row, does not. A field both variants hold, with
+- * a starting value on its insert alone, counts as generated; one the insert alone holds does not.
++ * a starting value on its insert alone, counts as generated.
+  */
+ type MintedKeys<M extends InsertableModel> = {
+   [K in keyof M['fields'] & keyof M['insert']['fields']]: M['insert']['fields'][K] extends Defaulted
+@@ -49,17 +40,12 @@ export type InsertOf<M> = M extends InsertableModel
+ const isDefaulted = (field: Schema.Constraint | undefined) =>
+   Predicate.isNotUndefined(field?.ast.context?.constructorDefault)
+ 
+-/** The minted keys at run time, by the same rule. */
++/** The minted keys at run time; a default of the insert alone, which no model has, would be one. */
+ const buildMintedKeys = <M extends InsertableModel>(model: M) =>
+   pipe(
+     model.insert.fields,
+     Struct.keys,
+-    Arr.filter(
+-      (key) =>
+-        Rec.has(model.fields, key) &&
+-        isDefaulted(model.insert.fields[key]) &&
+-        !isDefaulted(model.fields[key]),
+-    ),
++    Arr.filter((key) => isDefaulted(model.insert.fields[key]) && !isDefaulted(model.fields[key])),
+   )
+ 
+ export class SchemaModel {
+@@ -68,8 +54,8 @@ export class SchemaModel {
+    * so a pure function makes the whole record of them.
+    *
+    * WORKAROUND(no issue): `Struct.pick` types what it keeps by the literal keys it is given, and
+-   * these are picked at run time by the rule `MintedKeys` states, so the answer's type is asserted.
+-   * It goes when a pick by keys known at run time alone can be typed.
++   * these are picked at run time, so the answer's type is asserted. It goes when a pick by keys
++   * known at run time alone can be typed.
+    */
+   static readonly generateMinted = <M extends InsertableModel>(
+     model: M,

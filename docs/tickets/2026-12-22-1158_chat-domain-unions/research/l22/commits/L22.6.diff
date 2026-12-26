@@ -1,0 +1,58 @@
+diff --git a/Makefile b/Makefile
+index b71adc4d..5f2c578e 100644
+--- a/Makefile
++++ b/Makefile
+@@ -146,12 +146,15 @@ sh-lint: ## Lint the git hooks and the shell scripts outside repos/ and docs/tic
+ 	@git ls-files -z -co --exclude-standard -- '*.sh' '.husky/*' ':!:repos/' ':!:docs/tickets/' | xargs -0 \
+ 		docker run --rm -v "$(CURDIR):/mnt" -w /mnt $(SHELLCHECK_IMAGE) --rcfile .misc/lint/shellcheckrc
+ 
+-# The folders of .claude/ are listed: a glob over all of it walks .claude/worktrees/, every tree's
+-# node_modules and repos/ with it, before any exclude applies.
+-link-check: ## Check the relative links of README.md, docs/ and .claude/ with lychee (Docker running)
+-	@docker run --rm -v "$(CURDIR):/input:ro" -w /input $(LYCHEE_IMAGE) --offline --no-progress \
+-		README.md 'docs/**/*.md' '.claude/*.md' '.claude/agents/**/*.md' '.claude/rules/**/*.md' \
+-		'.claude/skills/**/*.md'
++LYCHEE = docker run --rm -v "$(CURDIR):/input:ro" -w /input $(LYCHEE_IMAGE) --offline --no-progress
++
++# git lists the files, as a glob walks node_modules/ and .claude/worktrees/ before any exclude
++# applies. .github/ stays out: the PR template's links are placeholders. A ticket is a record, and
++# its links to a heading that has since gone stay as they were written, so its anchors go unread.
++link-check: ## Check the Markdown's relative links and, outside docs/tickets/, their anchors with lychee (Docker running)
++	@git ls-files -z -co --exclude-standard -- '*.md' ':!:.github/' ':!:repos/' ':!:docs/tickets/' | \
++		xargs -0 $(LYCHEE) --include-fragments
++	@$(LYCHEE) 'docs/tickets/**/*.md'
+ 
+ # /lab passes the parent of the step's first round as BASE and hands the list to the Rules
+ # reviewer.
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index 401896cc..ade3cff5 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -685,13 +685,6 @@ moves it into its own `Later` and deletes it here.
+   bound that must stay above the worker's timeout as either changes. The owner refused a rule by age
+   for a Run the api leaves queued (`queue-events` above); this entry, for the worker's start, is the
+   owner's (2026-11-21).
+-- (2026-11-22) `make link-check` passes a relative link whose `#anchor` names no heading: lychee
+-  runs without `--include-fragments`, so it checks the file alone. An agent's wrong anchor stayed
+-  green on 2026-11-22, and a probe link to a heading no doc held passed. The pinned
+-  lychee 0.24.2 has `--include-fragments`, which catches the probe and today fails 22 anchors, all
+-  in `docs/tickets/` (roadmap entries since removed, headings since renamed). Ways out to weigh:
+-  the flag, with those links fixed or `docs/tickets/` left out of it; or an anchor rule in
+-  `.misc/lint/markdownlint-cli2.mjs`, whose built-in `MD051` checks only a link within its file.
+ 
+ ### From the sweep of `chat-domain-unions`
+ 
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index 86e6919d..7d2f0a01 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -30,6 +30,9 @@ the repo and not the template's code. `make doc-lint` hands `markdownlint-cli2`
+ repo's rules; `make sh-lint` hands ShellCheck its config with `--rcfile` for the same reason.
+ It reads the `*.sh` outside `repos/` and `docs/tickets/`, and the git hooks of `.husky/`, each hook
+ naming its shell by a `# shellcheck shell=sh` line, as Husky runs it by `sh` and it has no shebang.
++`make link-check` reads every Markdown file outside `repos/` and `.github/`, the folders' `CLAUDE.md`
++among them: each relative link names a file that exists and, outside `docs/tickets/`, its `#anchor`
++a heading of it. A ticket keeps its links as they were written, so its anchors are not checked.
+ Markdown is markdownlint's alone: `bun fmt` ignores `**/*.md`.
+ 
+ One unit file, or the tests whose name matches, through vitest itself (`vitest` without `run`

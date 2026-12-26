@@ -1,0 +1,27 @@
+## run.update one answers a list
+   compiler: accepts
+   unit red: 0 | integration red: ["dies once a rival's write moved the Run from the status it was read in, writing nothing", "queued → failed stores the factory's Run but for updatedAt, moved to now, under the status it was read in, and", "queued → started stores the factory's Run but for updatedAt, moved to now, under the status it was read in, an", 'reads a completed Run by its id', "started → completed stores the factory's Run but for updatedAt, moved to now, under the status it was read in,", "started → failed stores the factory's Run but for updatedAt, moved to now, under the status it was read in, an", 'to completed stores the reply and its usage, read back as the completed Run', 'writes neither the id nor a column only the insert sets, though its set holds others, and answers the Run stor']
+## run.update list answers one
+   compiler: accepts
+   unit red: 0 | integration red: ['of a list writes each Run and returns them in the order given, none of an empty one, and all or none in a tran']
+## run.update list answers it reversed
+   compiler: accepts
+   unit red: 0 | integration red: ['of a list writes each Run and returns them in the order given, none of an empty one, and all or none in a tran']
+## run.update list answers the first alone
+   compiler: accepts
+   unit red: 0 | integration red: ['of a list writes each Run and returns them in the order given, none of an empty one, and all or none in a tran']
+## run.update answers any variant (no narrowing)
+   compiler: REFUSES error TS2375: Type 'Effect<(CompletedRun | FailedRun | QueuedRun | StartedRun)[], never, never>' is not assignable to type 'Effect<readonly RunOf<T>[] | RunOf<T>, never, never>' with 'exactOptionalPropertyTypes: true'. Consider ad
+   unit red: 0 | integration red: []
+## run.update answers another variant
+   compiler: REFUSES error TS2375: Type 'Effect<FailedRun[], never, never>' is not assignable to type 'Effect<readonly RunOf<T>[] | RunOf<T>, never, never>' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the targe
+   unit red: 0 | integration red: ["dies once a rival's write moved the Run from the status it was read in, writing nothing", "narrowed to a user's, reads a user's message with its newest Run, and fails MessageNotFoundError by its id for", 'of a list writes each Run and returns them in the order given, none of an empty one, and all or none in a tran', "queued → started stores the factory's Run but for updatedAt, moved to now, under the status it was read in, an", 'reads a completed Run by its id', "reads a user's message with the newest Run that answers it, a reply with the Run that wrote it", "started → completed stores the factory's Run but for updatedAt, moved to now, under the status it was read in,", "started → failed stores the factory's Run but for updatedAt, moved to now, under the status it was read in, an", 'to completed stores the reply and its usage, read back as the completed Run', 'writes neither the id nor a column only the insert sets, though its set holds others, and answers the Run stor']
+## run.update answers the model handed, not the row
+   compiler: REFUSES error TS2375: Type 'Effect<T[], never, never>' is not assignable to type 'Effect<readonly RunOf<T>[] | RunOf<T>, never, never>' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's prop
+   unit red: 0 | integration red: ["dies once a rival's write moved the Run from the status it was read in, writing nothing", 'of a list writes each Run and returns them in the order given, none of an empty one, and all or none in a tran', "queued → failed stores the factory's Run but for updatedAt, moved to now, under the status it was read in, and", "queued → started stores the factory's Run but for updatedAt, moved to now, under the status it was read in, an", "started → completed stores the factory's Run but for updatedAt, moved to now, under the status it was read in,", "started → failed stores the factory's Run but for updatedAt, moved to now, under the status it was read in, an", 'writes neither the id nor a column only the insert sets, though its set holds others, and answers the Run stor']
+## run.update drops the status guard
+   compiler: accepts
+   unit red: 0 | integration red: ["dies once a rival's write moved the Run from the status it was read in, writing nothing", 'of a list writes each Run and returns them in the order given, none of an empty one, and all or none in a tran']
+## run.update guards on the id of `to`
+   compiler: accepts
+   unit red: 0 | integration red: ['writes neither the id nor a column only the insert sets, though its set holds others, and answers the Run stor']

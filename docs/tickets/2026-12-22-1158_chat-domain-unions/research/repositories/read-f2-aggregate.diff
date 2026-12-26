@@ -1,0 +1,439 @@
+diff --git a/application/supporting/usage/__e2e__/infra/data/llm-usage.repository.e2e.ts b/application/supporting/usage/__e2e__/infra/data/llm-usage.repository.e2e.ts
+index 17f1ff65..63fb3463 100644
+--- a/application/supporting/usage/__e2e__/infra/data/llm-usage.repository.e2e.ts
++++ b/application/supporting/usage/__e2e__/infra/data/llm-usage.repository.e2e.ts
+@@ -1,5 +1,5 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Array as Arr, DateTime, Effect, Layer, Option, Schema } from 'effect'
++import { Array as Arr, DateTime, Effect, Layer, Option, Order, Schema } from 'effect'
+ import { TestClock } from 'effect/testing'
+ 
+ import { UserId } from '@app-template/application/user/domain'
+@@ -7,7 +7,10 @@ import { DatabaseClient, EntityOrder, users } from '@app-template/kernel/data'
+ import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
+ import { assertSchemaEquals, isUuidV7 } from '@app-template/packages/testing'
+ 
+-import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
++import {
++  LlmUsageGroup,
++  LlmUsageTotals,
++} from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
+ import type { LlmUsageFields } from '#usage/domain/llm-usage/llm-usage-pricing'
+ import { LlmUsage, LlmUsagePurpose } from '#usage/domain/llm-usage/llm-usage.model'
+ import { LlmUsageRepository } from '#usage/infra/data/llm-usage.repository'
+@@ -105,7 +108,7 @@ describe('LlmUsageRepository', () => {
+     )
+   })
+ 
+-  describe('sum', () => {
++  describe('aggregate', () => {
+     it.effect.each([
+       {
+         name: "a user's usages in the range, past another period's and another user's",
+@@ -151,7 +154,67 @@ describe('LlmUsageRepository', () => {
+         const usages = yield* LlmUsageRepository
+         yield* seedUsages
+ 
+-        assertSchemaEquals(LlmUsageTotals, yield* usages.sum(where), totals)
++        assertSchemaEquals(Schema.Array(LlmUsageGroup), yield* usages.aggregate(where), [
++          new LlmUsageGroup({ totals }),
++        ])
++      }).pipe(Effect.provide(RepositoryTest)),
++    )
++  })
++
++  describe('aggregate, grouped', () => {
++    it.effect("totals each model of the user's usages in the range, past another period's", () =>
++      Effect.gen(function* () {
++        const usages = yield* LlmUsageRepository
++        yield* seedUsages
++        yield* insertAt(firstPeriod, { ...answered, costNanousd: 7, model: 'claude-opus-4-1' })
++
++        const groups = yield* usages.aggregate(
++          { createdAt: { from: firstPeriod, to: at('2026-12-16T10:00:00.000Z') }, userId: ada },
++          { groupBy: ['model'] },
++        )
++
++        assertSchemaEquals(
++          Schema.Array(LlmUsageGroup),
++          Arr.sortWith(groups, ({ totals }) => totals.calls, Order.flip(Order.Number)),
++          [
++            new LlmUsageGroup({
++              model: 'claude-haiku-5-5',
++              totals: new LlmUsageTotals({
++                cacheReadTokens: 6,
++                cacheWriteTokens: 8,
++                calls: 2,
++                costNanousd: 3_000,
++                inputTokens: 2,
++                outputTokens: 4,
++              }),
++            }),
++            new LlmUsageGroup({
++              model: 'claude-opus-4-1',
++              totals: new LlmUsageTotals({
++                cacheReadTokens: 3,
++                cacheWriteTokens: 4,
++                calls: 1,
++                costNanousd: 7,
++                inputTokens: 1,
++                outputTokens: 2,
++              }),
++            }),
++          ],
++        )
++      }).pipe(Effect.provide(RepositoryTest)),
++    )
++
++    it.effect('is empty where it selects no usage', () =>
++      Effect.gen(function* () {
++        const usages = yield* LlmUsageRepository
++        yield* seedUsages
++
++        const groups = yield* usages.aggregate(
++          { createdAt: { from: at('2026-12-17T00:00:00.000Z') } },
++          { groupBy: ['model'] },
++        )
++
++        assert.deepStrictEqual(groups, [])
+       }).pipe(Effect.provide(RepositoryTest)),
+     )
+   })
+diff --git a/application/supporting/usage/__tests__/services/llm-usage-global-budget-limiter.test.ts b/application/supporting/usage/__tests__/services/llm-usage-global-budget-limiter.test.ts
+index 18f406e0..52e8b741 100644
+--- a/application/supporting/usage/__tests__/services/llm-usage-global-budget-limiter.test.ts
++++ b/application/supporting/usage/__tests__/services/llm-usage-global-budget-limiter.test.ts
+@@ -3,7 +3,7 @@ import { Array as Arr, DateTime, Effect, Layer, Option, Ref } from 'effect'
+ 
+ import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
+ 
+-import { noTotals, oneUsd } from '#testing/usage/llm-usage.test-fixture'
++import { asOneGroup, noTotals, oneUsd } from '#testing/usage/llm-usage.test-fixture'
+ import { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-global-budget/llm-usage-global-budget.model'
+ import type { LlmUsageLimit } from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
+ import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
+@@ -45,8 +45,10 @@ describe('LlmUsageGlobalBudgetLimiter', () => {
+         Effect.provide(
+           llmUsageGlobalBudgetLimiterOver(
+             {
+-              sum: (where) =>
+-                Ref.update(wheres, (all) => Arr.append(all, where)).pipe(Effect.as(noTotals)),
++              aggregate: (where) =>
++                Ref.update(wheres, (all) => Arr.append(all, where)).pipe(
++                  Effect.as(asOneGroup(noTotals)),
++                ),
+             },
+             Option.some(oneUsd),
+           ),
+@@ -71,8 +73,10 @@ describe('LlmUsageGlobalBudgetLimiter', () => {
+         Effect.provide(
+           llmUsageGlobalBudgetLimiterOver(
+             {
+-              sum: () =>
+-                Effect.succeed(new LlmUsageTotals({ ...noTotals, costNanousd: 1_000_000_000 })),
++              aggregate: () =>
++                Effect.succeed(
++                  asOneGroup(new LlmUsageTotals({ ...noTotals, costNanousd: 1_000_000_000 })),
++                ),
+             },
+             Option.some(oneUsd),
+           ),
+diff --git a/application/supporting/usage/__tests__/services/user-llm-usage-calculator.test.ts b/application/supporting/usage/__tests__/services/user-llm-usage-calculator.test.ts
+index 860a05d0..f0dcf8ff 100644
+--- a/application/supporting/usage/__tests__/services/user-llm-usage-calculator.test.ts
++++ b/application/supporting/usage/__tests__/services/user-llm-usage-calculator.test.ts
+@@ -1,7 +1,13 @@
+ import { assert, describe, it } from '@effect/vitest'
+ import { Array as Arr, DateTime, Effect, Layer, Option, Ref } from 'effect'
+ 
+-import { firstUsage, oneUsd, startedAt, user } from '#testing/usage/llm-usage.test-fixture'
++import {
++  asOneGroup,
++  firstUsage,
++  oneUsd,
++  startedAt,
++  user,
++} from '#testing/usage/llm-usage.test-fixture'
+ import type { LlmUsageLimit } from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
+ import { LlmUsagePeriod } from '#usage/domain/llm-usage-period/llm-usage-period.model'
+ import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
+@@ -73,9 +79,11 @@ describe('UserLlmUsageCalculator', () => {
+         Effect.provide(
+           userLlmUsageCalculatorOver(
+             {
++              aggregate: (where) =>
++                Ref.update(wheres, (all) => Arr.append(all, where)).pipe(
++                  Effect.as(asOneGroup(totals)),
++                ),
+               selectOne: () => Effect.succeedSome(firstUsage),
+-              sum: (where) =>
+-                Ref.update(wheres, (all) => Arr.append(all, where)).pipe(Effect.as(totals)),
+             },
+             limit,
+           ),
+diff --git a/application/supporting/usage/__tests__/services/user-llm-usage-limiter.test.ts b/application/supporting/usage/__tests__/services/user-llm-usage-limiter.test.ts
+index f5c60030..66d94729 100644
+--- a/application/supporting/usage/__tests__/services/user-llm-usage-limiter.test.ts
++++ b/application/supporting/usage/__tests__/services/user-llm-usage-limiter.test.ts
+@@ -3,7 +3,13 @@ import { DateTime, Effect, Layer, Option } from 'effect'
+ 
+ import { assertSchemaEquals } from '@app-template/packages/testing'
+ 
+-import { firstUsage, noTotals, oneUsd, user } from '#testing/usage/llm-usage.test-fixture'
++import {
++  asOneGroup,
++  firstUsage,
++  noTotals,
++  oneUsd,
++  user,
++} from '#testing/usage/llm-usage.test-fixture'
+ import {
+   type LlmUsageLimit,
+   LlmUsageLimitReachedError,
+@@ -47,7 +53,10 @@ describe('UserLlmUsageLimiter', () => {
+       }).pipe(
+         Effect.provide(
+           userLlmUsageLimiterOver(
+-            { selectOne: () => Effect.succeedNone, sum: () => Effect.succeed(noTotals) },
++            {
++              aggregate: () => Effect.succeed(asOneGroup(noTotals)),
++              selectOne: () => Effect.succeedNone,
++            },
+             Option.some(oneUsd),
+           ),
+         ),
+@@ -73,18 +82,20 @@ describe('UserLlmUsageLimiter', () => {
+           Effect.provide(
+             userLlmUsageLimiterOver(
+               {
+-                selectOne: () => Effect.succeedSome(firstUsage),
+-                sum: () =>
++                aggregate: () =>
+                   Effect.succeed(
+-                    new LlmUsageTotals({
+-                      cacheReadTokens: 300,
+-                      cacheWriteTokens: 60,
+-                      calls: 3,
+-                      costNanousd: 1_020_000_000,
+-                      inputTokens: 30,
+-                      outputTokens: 15,
+-                    }),
++                    asOneGroup(
++                      new LlmUsageTotals({
++                        cacheReadTokens: 300,
++                        cacheWriteTokens: 60,
++                        calls: 3,
++                        costNanousd: 1_020_000_000,
++                        inputTokens: 30,
++                        outputTokens: 15,
++                      }),
++                    ),
+                   ),
++                selectOne: () => Effect.succeedSome(firstUsage),
+               },
+               Option.some(oneUsd),
+             ),
+diff --git a/application/supporting/usage/__tests__/testing/llm-usage.test-fixture.ts b/application/supporting/usage/__tests__/testing/llm-usage.test-fixture.ts
+index 871eabe3..3950b109 100644
+--- a/application/supporting/usage/__tests__/testing/llm-usage.test-fixture.ts
++++ b/application/supporting/usage/__tests__/testing/llm-usage.test-fixture.ts
+@@ -3,7 +3,10 @@ import { DateTime } from 'effect'
+ import { UserId } from '@app-template/application/user/domain'
+ 
+ import { LlmUsageLimit } from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
+-import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
++import {
++  LlmUsageGroup,
++  LlmUsageTotals,
++} from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
+ import { LlmUsage, LlmUsagePurpose } from '#usage/domain/llm-usage/llm-usage.model'
+ import { LlmUsageId } from '#usage/domain/llm-usage/llm-usage.util'
+ 
+@@ -42,3 +45,6 @@ export const noTotals = new LlmUsageTotals({
+ 
+ /** A fixture: a limit of one dollar, in nanousd. */
+ export const oneUsd = LlmUsageLimit.make(1_000_000_000)
++
++/** A fixture: what a read that groups by no field answers of usages of `totals`. */
++export const asOneGroup = (totals: LlmUsageTotals) => [new LlmUsageGroup({ totals })]
+diff --git a/application/supporting/usage/domain/llm-usage-totals/llm-usage-totals.model.ts b/application/supporting/usage/domain/llm-usage-totals/llm-usage-totals.model.ts
+index 089d2496..c674b374 100644
+--- a/application/supporting/usage/domain/llm-usage-totals/llm-usage-totals.model.ts
++++ b/application/supporting/usage/domain/llm-usage-totals/llm-usage-totals.model.ts
+@@ -1,5 +1,6 @@
+ import { Schema } from 'effect'
+ 
++import { LlmUsage } from '#usage/domain/llm-usage/llm-usage.model'
+ import { Nanousd } from '#usage/domain/llm-usage/llm-usage.util'
+ 
+ /** The totals of the usages a read selects, zero of each where it selects none. */
+@@ -13,3 +14,15 @@ export class LlmUsageTotals extends Schema.Class<LlmUsageTotals>('LlmUsageTotals
+ }) {}
+ 
+ export type LlmUsageTotalsFields = Schema.Struct.Type<typeof LlmUsageTotals.fields>
++
++/**
++ * The totals of one group of the usages a read selects, with the fields it groups by; the group of
++ * a read that names no field is every usage it selects.
++ */
++export class LlmUsageGroup extends Schema.Class<LlmUsageGroup>('LlmUsageGroup')({
++  model: Schema.optionalKey(LlmUsage.fields.model),
++  outcome: Schema.optionalKey(LlmUsage.fields.outcome),
++  purpose: Schema.optionalKey(LlmUsage.fields.purpose),
++  totals: LlmUsageTotals,
++  userId: Schema.optionalKey(LlmUsage.fields.userId),
++}) {}
+diff --git a/application/supporting/usage/infra/data/llm-usage.repository.ts b/application/supporting/usage/infra/data/llm-usage.repository.ts
+index 59cf39ad..67803f90 100644
+--- a/application/supporting/usage/infra/data/llm-usage.repository.ts
++++ b/application/supporting/usage/infra/data/llm-usage.repository.ts
+@@ -1,7 +1,7 @@
+ import { type Column, count, type SQL, sql, sum } from 'drizzle-orm'
+ import type { SetRequired } from 'type-fest'
+ 
+-import { Array as Arr, Context, Effect, Layer, Option, type Types } from 'effect'
++import { Array as Arr, Context, Effect, Layer, Option, Struct, type Types } from 'effect'
+ 
+ import {
+   DatabaseClient,
+@@ -13,7 +13,7 @@ import {
+ import { DbFilter, DbQuery } from '@app-template/packages/db'
+ import { SchemaRowCodec } from '@app-template/packages/schema'
+ 
+-import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
++import { LlmUsageGroup } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
+ import type { LlmUsageFields } from '#usage/domain/llm-usage/llm-usage-pricing'
+ import { LlmUsage } from '#usage/domain/llm-usage/llm-usage.model'
+ 
+@@ -25,7 +25,7 @@ export type LlmUsageWhere = Types.Simplify<
+   }
+ >
+ 
+-/** A sum's usages: one user's, or every user's created from a time. */
++/** An aggregate's usages: one user's, or every user's created from a time. */
+ export type LlmUsagesWhere =
+   | LlmUsageWhere
+   | {
+@@ -36,7 +36,7 @@ export type LlmUsagesWhere =
+ /** A column's sum over the rows, zero where there are none, as a number. */
+ const sumOrZero = (column: Column): SQL<number> => sql`coalesce(${sum(column)}, 0)`.mapWith(Number)
+ 
+-/** The totals `sum` reads, one row whatever it selects. */
++/** The totals `aggregate` reads of each group. */
+ const totals = {
+   cacheReadTokens: sumOrZero(llmUsages.cacheReadTokens),
+   cacheWriteTokens: sumOrZero(llmUsages.cacheWriteTokens),
+@@ -46,6 +46,16 @@ const totals = {
+   outputTokens: sumOrZero(llmUsages.outputTokens),
+ }
+ 
++/** The fields `aggregate` may group by. */
++const groups = {
++  model: llmUsages.model,
++  outcome: llmUsages.outcome,
++  purpose: llmUsages.purpose,
++  userId: llmUsages.userId,
++}
++
++export type LlmUsageAggregateOptions = { readonly groupBy: ReadonlyArray<keyof typeof groups> }
++
+ export class LlmUsageRepository extends Context.Service<
+   LlmUsageRepository,
+   {
+@@ -54,8 +64,15 @@ export class LlmUsageRepository extends Context.Service<
+      * `costEstimated` is not `outcome === 'timeout'`, or when no user holds `userId`.
+      */
+     readonly insert: (fields: LlmUsageFields) => Effect.Effect<LlmUsage>
+-    /** The totals of the usages `where` selects, zero of each where it selects none. */
+-    readonly sum: (where: LlmUsagesWhere) => Effect.Effect<LlmUsageTotals>
++    /**
++     * The totals of the usages `where` selects, one group for each value of the fields `options`
++     * names, in no stated order; with none, the one group of them all, zero of each where it
++     * selects none.
++     */
++    readonly aggregate: (
++      where: LlmUsagesWhere,
++      options?: LlmUsageAggregateOptions,
++    ) => Effect.Effect<ReadonlyArray<LlmUsageGroup>>
+     /** The first usage `where` selects, in the order `options` names. */
+     readonly selectOne: (
+       where: LlmUsageWhere,
+@@ -66,6 +83,16 @@ export class LlmUsageRepository extends Context.Service<
+   make: Effect.gen(function* () {
+     const db = yield* DatabaseClient
+     return {
++      aggregate: Effect.fn('LlmUsageRepository.aggregate')(
++        (where, { groupBy } = { groupBy: [] }) =>
++          db
++            .select({ ...Struct.pick(groups, groupBy), totals })
++            .from(llmUsages)
++            .where(DbFilter.encode(llmUsages, Where.encode(where)))
++            .groupBy(...Arr.map(groupBy, (field) => groups[field])),
++        DbQuery.orDie,
++        Effect.flatMap((rows) => SchemaRowCodec.decodeUnknownMany(LlmUsageGroup)(rows)),
++      ),
+       insert: Effect.fn('LlmUsageRepository.insert')(function* (fields) {
+         const { row, set } = yield* SchemaRowCodec.makeInsert(LlmUsage)(fields)
+ 
+@@ -78,16 +105,6 @@ export class LlmUsageRepository extends Context.Service<
+         DbQuery.orDie,
+         Effect.flatMap((row) => SchemaRowCodec.decodeOne(LlmUsage)(Option.fromUndefinedOr(row))),
+       ),
+-      sum: Effect.fn('LlmUsageRepository.sum')(
+-        (where) =>
+-          db
+-            .select(totals)
+-            .from(llmUsages)
+-            .where(DbFilter.encode(llmUsages, Where.encode(where))),
+-        // An aggregate with no `GROUP BY` returns one row, whatever it selects.
+-        Effect.map((rows) => new LlmUsageTotals(Arr.getUnsafe(rows, 0))),
+-        DbQuery.orDie,
+-      ),
+     }
+   }),
+ }) {
+diff --git a/application/supporting/usage/services/llm-usage-global-budget-limiter.ts b/application/supporting/usage/services/llm-usage-global-budget-limiter.ts
+index 23c2dcd5..f7c827c6 100644
+--- a/application/supporting/usage/services/llm-usage-global-budget-limiter.ts
++++ b/application/supporting/usage/services/llm-usage-global-budget-limiter.ts
+@@ -1,4 +1,4 @@
+-import { Context, DateTime, Effect, Layer, Option } from 'effect'
++import { Array as Arr, Context, DateTime, Effect, Layer, Option } from 'effect'
+ 
+ import { LlmUsageGlobalBudgetTermState } from '#usage/domain/llm-usage-global-budget-term/llm-usage-global-budget-term-state'
+ import type { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-global-budget/llm-usage-global-budget.model'
+@@ -27,7 +27,9 @@ export class LlmUsageGlobalBudgetLimiter extends Context.Service<
+ 
+         const now = yield* DateTime.now
+         const term = LlmUsageGlobalBudgetTermState.buildCurrent(now)
+-        const totals = yield* usages.sum({ createdAt: { from: term.startedAt } })
++        const groups = yield* usages.aggregate({ createdAt: { from: term.startedAt } })
++        // A read that groups by no field answers one group.
++        const { totals } = Arr.getUnsafe(groups, 0)
+ 
+         yield* Effect.fromResult(
+           LlmUsageTotalsPolicy.ensureBelowBudget(totals, { budget: budget.value, term }),
+diff --git a/application/supporting/usage/services/user-llm-usage-calculator.ts b/application/supporting/usage/services/user-llm-usage-calculator.ts
+index 8ab3ddcc..05404e33 100644
+--- a/application/supporting/usage/services/user-llm-usage-calculator.ts
++++ b/application/supporting/usage/services/user-llm-usage-calculator.ts
+@@ -1,4 +1,4 @@
+-import { Context, Effect, Layer } from 'effect'
++import { Array as Arr, Context, Effect, Layer } from 'effect'
+ 
+ import type { UserId } from '@app-template/application/user/domain'
+ 
+@@ -24,10 +24,12 @@ export class UserLlmUsageCalculator extends Context.Service<
+       yield* Effect.annotateCurrentSpan({ userId })
+ 
+       const period = yield* periods.getCurrent(userId)
+-      const totals = yield* usages.sum({
++      const groups = yield* usages.aggregate({
+         createdAt: { from: period.startedAt, to: period.endsAt },
+         userId,
+       })
++      // A read that groups by no field answers one group.
++      const { totals } = Arr.getUnsafe(groups, 0)
+ 
+       return UserLlmUsageState.build(totals, { limit, period })
+     })

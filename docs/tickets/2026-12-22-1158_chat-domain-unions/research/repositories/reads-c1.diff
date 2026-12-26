@@ -1,0 +1,1039 @@
+diff --git a/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
+index 5663ea7a..21599c8a 100644
+--- a/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
+@@ -179,6 +179,21 @@ describe('ChatRepository', () => {
+         )
+       }).pipe(Effect.provide(RepositoriesTest)),
+     )
++
++    it.effect('of one in an order reads the first chat of that order', () =>
++      Effect.gen(function* () {
++        const chats = yield* ChatRepository
++        yield* seedUsers(ada)
++        yield* chats.insert({ userId: ada })
++        yield* TestClock.adjust('1 second')
++        const newer = yield* chats.insert({ userId: ada })
++
++        assert.deepStrictEqual(
++          yield* chats.selectMany({ userId: ada }, { limit: 1, orderBy: EntityOrder.newestFirst }),
++          [newer],
++        )
++      }).pipe(Effect.provide(RepositoriesTest)),
++    )
+   })
+ 
+   describe('delete', () => {
+diff --git a/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts
+index 4f9658a1..5fbd95d1 100644
+--- a/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts
+@@ -192,6 +192,10 @@ describe('MessageRepository', () => {
+               new AssistantMessage({ ...reply, run: completed }),
+             ],
+           )
++          assert.deepStrictEqual(
++            yield* messages.selectMany({ author: 'assistant', chatId, userId }),
++            [new AssistantMessage({ ...reply, run: completed })],
++          )
+         }).pipe(Effect.provide(RepositoriesTest)),
+     )
+   })
+diff --git a/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts
+index 416e21b4..a24d5a2e 100644
+--- a/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts
+@@ -6,6 +6,7 @@ import { UserId } from '@app-template/application/user/domain'
+ import {
+   chats,
+   DatabaseClient,
++  EntityOrder,
+   type MessageColumns,
+   messages as messageTable,
+   users,
+@@ -253,6 +254,25 @@ describe('RunRepository', () => {
+     )
+   })
+ 
++  describe('selectMany', () => {
++    it.effect("reads the user's Runs of a status, in the order asked, at most the limit", () =>
++      Effect.gen(function* () {
++        const runs = yield* RunRepository
++        yield* seed
++        const failure = { cause: '529 overloaded' }
++        const older = yield* runs.insert({ ...fields, failure, status: 'failed' })
++        yield* TestClock.adjust('1 second')
++        const newer = yield* runs.insert({ ...fields, failure, status: 'failed' })
++        yield* runs.insert(fields)
++
++        const where = { status: ['failed'], userId } as const
++        const orderBy = EntityOrder.newestFirst
++        assert.deepStrictEqual(yield* runs.selectMany(where, { orderBy }), [newer, older])
++        assert.deepStrictEqual(yield* runs.selectMany(where, { limit: 1, orderBy }), [newer])
++      }).pipe(Effect.provide(RepositoryTest)),
++    )
++  })
++
+   describe('update', () => {
+     it.effect.each(arrows)(
+       "$name stores the factory's Run but for updatedAt, moved to now, under the status it was read in, and answers the Run stored",
+diff --git a/application/core/chat/infra/data/chat.repository.ts b/application/core/chat/infra/data/chat.repository.ts
+index bbdf5e52..21f7d65f 100644
+--- a/application/core/chat/infra/data/chat.repository.ts
++++ b/application/core/chat/infra/data/chat.repository.ts
+@@ -1,6 +1,6 @@
+ import type { RequireAtLeastOne } from 'type-fest'
+ 
+-import { Array as Arr, Context, Effect, Layer, Option, Struct, type Types } from 'effect'
++import { Array as Arr, Context, Effect, Layer, Struct, type Types } from 'effect'
+ 
+ import {
+   chats,
+@@ -19,8 +19,8 @@ export type ChatFields = Types.Simplify<
+   Omit<(typeof Chat)['insert']['~type.make.in'], 'createdAt' | 'id' | 'updatedAt'>
+ >
+ 
+-/** A read of many names the user whose chats it reads. */
+-export type ChatsWhere = Types.Simplify<Pick<Chat, 'userId'>>
++/** A read of many names the user whose chats it reads, narrowed by the rest. */
++export type ChatsWhere = Types.Simplify<Partial<Pick<Chat, 'id' | 'title'>> & Pick<Chat, 'userId'>>
+ 
+ /** What an update writes: the fields of a chat it changes, never its id, which the where names. */
+ export type ChatSet = RequireAtLeastOne<Pick<Chat, 'context' | 'title'>>
+@@ -43,7 +43,7 @@ export class ChatRepository extends Context.Service<
+     readonly update: (set: ChatSet, where: ChatWhere) => Effect.Effect<Pick<Chat, 'updatedAt'>>
+     /** The chat `where` names, with its newest Run. */
+     readonly getOne: (where: ChatWhere) => Effect.Effect<Chat, ChatNotFoundError>
+-    /** The chats `where` finds, in the order `options` names; with none, in no stated order. */
++    /** The chats `where` finds, at most `options`' limit, in its order; with none, in no stated order. */
+     readonly selectMany: (
+       where: ChatsWhere,
+       options?: SelectOptionsOf<'chats'>,
+@@ -57,6 +57,14 @@ export class ChatRepository extends Context.Service<
+ >()('@app-template/application/core/chat/infra/data/ChatRepository', {
+   make: Effect.gen(function* () {
+     const db = yield* DatabaseClient
++
++    const selectMany = Effect.fn('ChatRepository.selectMany')(
++      (where: ChatsWhere, options?: SelectOptionsOf<'chats'>) =>
++        db.query.chats.findMany({ ...options, where: Where.encode(where), with: withNewestRun }),
++      DbQuery.orDie,
++      Effect.flatMap((rows) => SchemaRowCodec.decodeUnknownMany(Chat)(rows)),
++    )
++
+     return {
+       delete: Effect.fn('ChatRepository.delete')(
+         (where) =>
+@@ -68,25 +76,18 @@ export class ChatRepository extends Context.Service<
+         Effect.asVoid,
+         DbQuery.orDie,
+       ),
+-      getOne: Effect.fn('ChatRepository.getOne')(function* (where) {
+-        const row = yield* DbQuery.orDie(
+-          db.query.chats.findFirst({ where: Where.encode(where), with: withNewestRun }),
+-        )
+-        const found = yield* SchemaRowCodec.decodeUnknownOne(Chat)(Option.fromUndefinedOr(row))
+-        return yield* Effect.fromOption(found, () => new ChatNotFoundError({ id: where.id }))
+-      }),
++      getOne: Effect.fn('ChatRepository.getOne')(
++        (where) => selectMany(where, { limit: 1 }),
++        Effect.head,
++        (found, where) => Effect.mapError(found, () => new ChatNotFoundError({ id: where.id })),
++      ),
+       insert: Effect.fn('ChatRepository.insert')(function* (fields) {
+         const { row, set } = yield* SchemaRowCodec.makeInsert(Chat)(fields)
+ 
+         yield* DbQuery.orDie(db.insert(chats).values(row))
+         return new Chat(set)
+       }),
+-      selectMany: Effect.fn('ChatRepository.selectMany')(
+-        (where, options) =>
+-          db.query.chats.findMany({ ...options, where: Where.encode(where), with: withNewestRun }),
+-        DbQuery.orDie,
+-        Effect.flatMap((rows) => SchemaRowCodec.decodeUnknownMany(Chat)(rows)),
+-      ),
++      selectMany,
+       update: Effect.fn('ChatRepository.update')(function* (set, where) {
+         const made = yield* SchemaRowCodec.makeUpdate(Chat)({ ...set, id: where.id })
+ 
+diff --git a/application/core/chat/infra/data/message.repository.ts b/application/core/chat/infra/data/message.repository.ts
+index 75d71aa3..404903b0 100644
+--- a/application/core/chat/infra/data/message.repository.ts
++++ b/application/core/chat/infra/data/message.repository.ts
+@@ -4,8 +4,6 @@ import {
+   Effect,
+   Layer,
+   Match,
+-  Option,
+-  pipe,
+   Predicate,
+   Schema,
+   Struct,
+@@ -20,7 +18,7 @@ import {
+   type RunColumns,
+   type SelectOptionsOf,
+   Where,
+-  type WhereRange,
++  type WhereValue,
+ } from '@app-template/kernel/data'
+ import { DbQuery } from '@app-template/packages/db'
+ import { SchemaRowCodec } from '@app-template/packages/schema'
+@@ -28,16 +26,15 @@ import { SchemaRowCodec } from '@app-template/packages/schema'
+ import type { MessageFields } from '#chat/domain/message/message.model'
+ import { Message, MessageNotFoundError } from '#chat/domain/message/message.model'
+ 
+-/** A read of many names the chat and its user, narrowed by the ids from or to one. */
+-export type MessagesWhere = Types.Simplify<
+-  Pick<Message, 'chatId' | 'userId'> & { readonly id?: WhereRange<Message['id']> }
+->
+-
+ /** The author a read narrows to: left out while it reads either, required once it names one. */
+ type MessageAuthorWhere<A extends Message['author']> = [Message['author']] extends [A]
+   ? { readonly author?: A }
+   : { readonly author: A }
+ 
++/** A read of many names the chat and its user, narrowed by the messages' ids and their author. */
++export type MessagesWhere<A extends Message['author'] = Message['author']> = MessageAuthorWhere<A> &
++  Types.Simplify<Pick<Message, 'chatId' | 'userId'> & { readonly id?: WhereValue<Message['id']> }>
++
+ /** A message by its id, in its chat, of its user, narrowed by its author. */
+ export type MessageWhere<A extends Message['author'] = Message['author']> = MessageAuthorWhere<A> &
+   Types.Simplify<Pick<Message, 'chatId' | 'id' | 'userId'>>
+@@ -88,51 +85,46 @@ export class MessageRepository extends Context.Service<
+       where: MessageWhere<A>,
+     ) => Effect.Effect<(typeof Message.cases)[A]['Type'], MessageNotFoundError>
+     /**
+-     * The messages where `where` holds, in the order `options` names; with none, in no stated
+-     * order.
++     * The messages where `where` holds, as the variant of the author it names, at most `options`'
++     * limit, in its order; with none, in no stated order.
+      */
+-    readonly selectMany: (
+-      where: MessagesWhere,
++    readonly selectMany: <A extends Message['author'] = Message['author']>(
++      where: MessagesWhere<A>,
+       options?: SelectOptionsOf<'messages'>,
+-    ) => Effect.Effect<ReadonlyArray<Message>>
++    ) => Effect.Effect<ReadonlyArray<(typeof Message.cases)[A]['Type']>>
+   }
+ >()('@app-template/application/core/chat/infra/data/MessageRepository', {
+   make: Effect.gen(function* () {
+     const db = yield* DatabaseClient
++
++    const selectMany = Effect.fn('MessageRepository.selectMany')(function* <
++      A extends Message['author'] = Message['author'],
++    >(where: MessagesWhere<A>, options?: SelectOptionsOf<'messages'>) {
++      // WORKAROUND(no issue): Drizzle's filter type does not resolve over a generic author, so the
++      // where is widened to either author; remove once `Where.encode(where)` compiles over `A`.
++      const read: MessagesWhere = where
++      const rows = yield* DbQuery.orDie(
++        db.query.messages.findMany({ ...options, where: Where.encode(read), with: withRuns }),
++      )
++      return yield* SchemaRowCodec.decodeUnknownMany(
++        Message.pipe(Schema.refine(hasAuthor(where.author))),
++      )(Arr.map(rows, (row) => toRow(row)))
++    })
++
+     return {
+-      getOne: Effect.fn('MessageRepository.getOne')(function* <
+-        A extends Message['author'] = Message['author'],
+-      >(where: MessageWhere<A>) {
+-        // WORKAROUND(no issue): Drizzle's filter type does not resolve over a generic author, so the
+-        // where is widened to either author; remove once `Where.encode(where)` compiles over `A`.
+-        const read: MessageWhere = where
+-        const row = yield* DbQuery.orDie(
+-          db.query.messages.findFirst({ where: Where.encode(read), with: withRuns }),
+-        )
+-        const found = yield* SchemaRowCodec.decodeUnknownOne(
+-          Message.pipe(Schema.refine(hasAuthor(where.author))),
+-        )(
+-          pipe(
+-            row,
+-            Option.fromUndefinedOr,
+-            Option.map((stored) => toRow(stored)),
+-          ),
+-        )
+-        return yield* Effect.fromOption(found, () => new MessageNotFoundError({ id: where.id }))
+-      }),
++      getOne: Effect.fn('MessageRepository.getOne')(
++        <A extends Message['author'] = Message['author']>(where: MessageWhere<A>) =>
++          selectMany<A>(where, { limit: 1 }),
++        Effect.head,
++        (found, where) => Effect.mapError(found, () => new MessageNotFoundError({ id: where.id })),
++      ),
+       insert: Effect.fn('MessageRepository.insert')(function* <F extends MessageFields>(fields: F) {
+         const { row, set } = yield* SchemaRowCodec.makeInsert(Message.cases[fields.author])(fields)
+ 
+         yield* DbQuery.orDie(db.insert(messages).values(row))
+         return { ...fields, ...Struct.pick(set, ['createdAt', 'id']) }
+       }),
+-      selectMany: Effect.fn('MessageRepository.selectMany')(
+-        (where, options) =>
+-          db.query.messages.findMany({ ...options, where: Where.encode(where), with: withRuns }),
+-        Effect.map((rows) => Arr.map(rows, (row) => toRow(row))),
+-        DbQuery.orDie,
+-        Effect.flatMap((rows) => SchemaRowCodec.decodeUnknownMany(Message)(rows)),
+-      ),
++      selectMany,
+     }
+   }),
+ }) {
+diff --git a/application/core/chat/infra/data/run.repository.ts b/application/core/chat/infra/data/run.repository.ts
+index e8c8f8ad..f19ad3af 100644
+--- a/application/core/chat/infra/data/run.repository.ts
++++ b/application/core/chat/infra/data/run.repository.ts
+@@ -1,16 +1,23 @@
+-import { count, type TableFilter } from 'drizzle-orm'
++import { count } from 'drizzle-orm'
+ 
+ import { Array as Arr, Context, Effect, Layer, Option, Struct, type Types } from 'effect'
+ 
+-import { DatabaseClient, runs, Where, type WhereValue } from '@app-template/kernel/data'
++import {
++  DatabaseClient,
++  runs,
++  type SelectOptionsOf,
++  Where,
++  type WhereValue,
++} from '@app-template/kernel/data'
+ import { DbFilter, DbQuery } from '@app-template/packages/db'
+ import { SchemaRowCodec } from '@app-template/packages/schema'
+ 
+ import { Run, type RunFields, RunNotFoundError } from '#chat/domain/run/run.model'
+ 
+-/** A count names the user whose Runs it counts, narrowed by their statuses. */
++/** A count or a read of many names the user whose Runs it finds, narrowed by the rest. */
+ export type RunsWhere = Types.Simplify<
+-  Pick<Run, 'userId'> & { readonly status?: WhereValue<Run['status']> }
++  Partial<Pick<Run, 'chatId' | 'id'>> &
++    Pick<Run, 'userId'> & { readonly status?: WhereValue<Run['status']> }
+ >
+ 
+ /** A Run of a user's chat by its id. */
+@@ -42,6 +49,11 @@ export class RunRepository extends Context.Service<
+       where: RunUpdateWhere,
+     ) => Effect.Effect<(typeof Run.cases)[T['status']]['Type']>
+     readonly getOne: (where: RunWhere) => Effect.Effect<Run, RunNotFoundError>
++    /** The Runs `where` finds, at most `options`' limit, in its order; with none, in no stated order. */
++    readonly selectMany: (
++      where: RunsWhere,
++      options?: SelectOptionsOf<'runs'>,
++    ) => Effect.Effect<ReadonlyArray<Run>>
+     /** How many Runs `where` selects. */
+     readonly count: (where: RunsWhere) => Effect.Effect<number>
+   }
+@@ -49,8 +61,12 @@ export class RunRepository extends Context.Service<
+   make: Effect.gen(function* () {
+     const db = yield* DatabaseClient
+ 
+-    const selectFirst = (filter: TableFilter<typeof runs>) =>
+-      db.select().from(runs).where(DbFilter.encode(runs, filter)).limit(1)
++    const selectMany = Effect.fn('RunRepository.selectMany')(
++      (where: RunsWhere, options?: SelectOptionsOf<'runs'>) =>
++        db.query.runs.findMany({ ...options, where: Where.encode(where) }),
++      DbQuery.orDie,
++      Effect.flatMap((rows) => SchemaRowCodec.decodeUnknownMany(Run)(rows)),
++    )
+ 
+     return {
+       count: Effect.fn('RunRepository.count')(
+@@ -63,14 +79,12 @@ export class RunRepository extends Context.Service<
+         Effect.map((rows) => Arr.getUnsafe(rows, 0).count),
+         DbQuery.orDie,
+       ),
+-      getOne: Effect.fn('RunRepository.getOne')(function* (where) {
+-        const rows = yield* DbQuery.orDie(selectFirst(Where.encode(where)))
+-        const found = yield* SchemaRowCodec.decodeUnknownOne(Run)(Arr.head(rows))
+-        return yield* Effect.fromOption(
+-          found,
+-          () => new RunNotFoundError({ where: { id: where.id } }),
+-        )
+-      }),
++      getOne: Effect.fn('RunRepository.getOne')(
++        (where) => selectMany(where, { limit: 1 }),
++        Effect.head,
++        (found, where) =>
++          Effect.mapError(found, () => new RunNotFoundError({ where: { id: where.id } })),
++      ),
+       insert: Effect.fn('RunRepository.insert')(function* <F extends RunFields>(fields: F) {
+         const { row } = yield* SchemaRowCodec.makeInsert(Run.cases[fields.status])(fields)
+ 
+@@ -83,6 +97,7 @@ export class RunRepository extends Context.Service<
+         )
+         return yield* Effect.fromOption(made).pipe(Effect.orDie)
+       }),
++      selectMany,
+       update: Effect.fn('RunRepository.update')(function* <T extends Run>(
+         set: T,
+         where: RunUpdateWhere,
+diff --git a/application/generic/user/__e2e__/data/user.repository.e2e.ts b/application/generic/user/__e2e__/data/user.repository.e2e.ts
+index cb0d8b3a..e7c55f72 100644
+--- a/application/generic/user/__e2e__/data/user.repository.e2e.ts
++++ b/application/generic/user/__e2e__/data/user.repository.e2e.ts
+@@ -1,5 +1,5 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { DateTime, Effect, Formatter, Layer, Option, Schema } from 'effect'
++import { DateTime, Effect, Formatter, Layer, Schema } from 'effect'
+ import { SqlError } from 'effect/sql'
+ 
+ import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
+@@ -17,7 +17,7 @@ const credential = (hex: string): UserEntityCredential => ({
+   kind: 'secret',
+ })
+ 
+-const SelectedUser = Schema.Option(UserEntity)
++const SelectedUser = Schema.Array(UserEntity)
+ 
+ const UserRepositoryDatabaseTest = UserRepository.layer.pipe(Layer.provide(DatabaseClientTest))
+ 
+@@ -29,11 +29,11 @@ describe('UserRepository', () => {
+ 
+       yield* users.insert(ada)
+       yield* users.insertCredential({ ...credential('a'), userId: ada.id })
+-      const byId = yield* users.selectOne({ id: ada.id })
+-      const byCredential = yield* users.selectOne({ credentials: credential('a') })
++      const byId = yield* users.selectMany({ id: ada.id })
++      const byCredential = yield* users.selectMany({ credentials: credential('a') })
+ 
+-      assertSchemaEquals(SelectedUser, byId, Option.some(ada))
+-      assertSchemaEquals(SelectedUser, byCredential, Option.some(ada))
++      assertSchemaEquals(SelectedUser, byId, [ada])
++      assertSchemaEquals(SelectedUser, byCredential, [ada])
+     }).pipe(Effect.provide(UserRepositoryDatabaseTest)),
+   )
+ 
+@@ -44,13 +44,13 @@ describe('UserRepository', () => {
+ 
+       yield* users.insert(ada)
+       yield* users.insertCredential({ ...credential('a'), userId: ada.id })
+-      const byCredential = yield* users.selectOne({ credentials: credential('b') })
+-      const byId = yield* users.selectOne({
++      const byCredential = yield* users.selectMany({ credentials: credential('b') })
++      const byId = yield* users.selectMany({
+         id: '0192d4e0-7b3a-7c00-8000-000000000019',
+       })
+ 
+-      assert.deepStrictEqual(byCredential, Option.none())
+-      assert.deepStrictEqual(byId, Option.none())
++      assert.deepStrictEqual(byCredential, [])
++      assert.deepStrictEqual(byId, [])
+     }).pipe(Effect.provide(UserRepositoryDatabaseTest)),
+   )
+   it.effect("selects none for an id with another user's credential", () =>
+@@ -64,9 +64,9 @@ describe('UserRepository', () => {
+       yield* users.insert(bob)
+       yield* users.insertCredential({ ...credential('b'), userId: bob.id })
+ 
+-      const selected = yield* users.selectOne({ credentials: credential('b'), id: ada.id })
++      const selected = yield* users.selectMany({ credentials: credential('b'), id: ada.id })
+ 
+-      assert.deepStrictEqual(selected, Option.none())
++      assert.deepStrictEqual(selected, [])
+     }).pipe(Effect.provide(UserRepositoryDatabaseTest)),
+   )
+ 
+diff --git a/application/generic/user/__tests__/services/facade/user-store.service.test.ts b/application/generic/user/__tests__/services/facade/user-store.service.test.ts
+index d81d39a6..470d6f07 100644
+--- a/application/generic/user/__tests__/services/facade/user-store.service.test.ts
++++ b/application/generic/user/__tests__/services/facade/user-store.service.test.ts
+@@ -1,5 +1,5 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { DateTime, Effect, Option } from 'effect'
++import { DateTime, Effect } from 'effect'
+ 
+ import { epoch, isUuidV7 } from '@app-template/packages/testing'
+ 
+@@ -30,8 +30,8 @@ describe('UserStore', () => {
+       }).pipe(
+         Effect.provide(
+           layerUserTest({
+-            selectOne: (where) =>
+-              Effect.sync(() => wheres.push(where)).pipe(Effect.as(Option.some(storedUser))),
++            selectMany: (where) =>
++              Effect.sync(() => wheres.push(where)).pipe(Effect.as([storedUser])),
+           }),
+         ),
+       )
+@@ -44,7 +44,7 @@ describe('UserStore', () => {
+         const error = yield* users.getOne({ credentials: credential }).pipe(Effect.flip)
+ 
+         assert.instanceOf(error, UserNotFoundError)
+-      }).pipe(Effect.provide(layerUserTest({ selectOne: () => Effect.succeedNone }))),
++      }).pipe(Effect.provide(layerUserTest({ selectMany: () => Effect.succeed([]) }))),
+     )
+   })
+ 
+diff --git a/application/generic/user/data/user.repository.ts b/application/generic/user/data/user.repository.ts
+index 62c05b74..4052dc3b 100644
+--- a/application/generic/user/data/user.repository.ts
++++ b/application/generic/user/data/user.repository.ts
+@@ -1,9 +1,10 @@
+-import { Context, Effect, Layer, Option } from 'effect'
++import { Context, Effect, Layer } from 'effect'
+ 
+ import {
+   type CredentialColumns,
+   credentials,
+   DatabaseClient,
++  type SelectOptionsOf,
+   users,
+ } from '@app-template/kernel/data'
+ import { DbQuery } from '@app-template/packages/db'
+@@ -16,7 +17,10 @@ export class UserRepository extends Context.Service<
+     /** A user is never stored without its credential: its caller commits both in one transaction. */
+     readonly insert: (user: UserEntity) => Effect.Effect<void>
+     readonly insertCredential: (credential: CredentialColumns) => Effect.Effect<void>
+-    readonly selectOne: (where: UserEntityWhere) => Effect.Effect<Option.Option<UserEntity>>
++    readonly selectMany: (
++      where: UserEntityWhere,
++      options?: SelectOptionsOf<'users'>,
++    ) => Effect.Effect<ReadonlyArray<UserEntity>>
+   }
+ >()('@app-template/application/generic/user/data/UserRepository', {
+   make: Effect.gen(function* () {
+@@ -30,9 +34,8 @@ export class UserRepository extends Context.Service<
+         (credential: CredentialColumns) => db.insert(credentials).values(credential),
+         DbQuery.orDie,
+       ),
+-      selectOne: Effect.fn('UserRepository.selectOne')(
+-        (where: UserEntityWhere) => db.query.users.findFirst({ where }),
+-        Effect.map((row) => Option.fromUndefinedOr(row)),
++      selectMany: Effect.fn('UserRepository.selectMany')(
++        (where, options) => db.query.users.findMany({ ...options, where }),
+         DbQuery.orDie,
+       ),
+     }
+diff --git a/application/generic/user/services/facade/user-store.service.ts b/application/generic/user/services/facade/user-store.service.ts
+index aa312482..cbd5b987 100644
+--- a/application/generic/user/services/facade/user-store.service.ts
++++ b/application/generic/user/services/facade/user-store.service.ts
+@@ -33,9 +33,10 @@ export class UserStore extends Context.Service<
+     const transaction = yield* DbTransaction
+ 
+     const getOne = Effect.fn('UserStore.getOne')(
+-      (where: UserWhere) => users.selectOne(Where.encode(where)),
+-      Effect.flatMap((row) => SchemaRowCodec.decodeOne(User)(row)),
+-      Effect.flatMap((found) => Effect.fromOption(found, () => new UserNotFoundError())),
++      (where: UserWhere) => users.selectMany(Where.encode(where), { limit: 1 }),
++      Effect.flatMap((rows) => SchemaRowCodec.decodeMany(User)(rows)),
++      Effect.head,
++      Effect.mapError(() => new UserNotFoundError()),
+     )
+ 
+     // A user is never stored without its credential, so both commit together.
+diff --git a/application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts b/application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts
+index fd8bdab5..85fddc2f 100644
+--- a/application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts
++++ b/application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts
+@@ -1,5 +1,5 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Array as Arr, DateTime, Effect, Exit, Layer, Option, Order, Schema } from 'effect'
++import { Array as Arr, DateTime, Effect, Exit, Layer, Order, Schema } from 'effect'
+ 
+ import { DatabaseClient, LlmPriceColumns, llmPrices } from '@app-template/kernel/data'
+ import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
+@@ -50,29 +50,29 @@ describe('LlmPriceRepository', () => {
+     }).pipe(Effect.provide(RepositoryTest)),
+   )
+ 
+-  it.effect("selectOne returns the row of the where's model, past another model's", () =>
++  it.effect("selectMany returns the row of the where's model, past another model's", () =>
+     Effect.gen(function* () {
+       const prices = yield* LlmPriceRepository
+       yield* prices.insert([haiku, sonnet])
+ 
+-      const selected = yield* prices.selectOne({ model: 'claude-sonnet-5-5' })
++      const selected = yield* prices.selectMany({ model: 'claude-sonnet-5-5' })
+ 
+-      assertSchemaEquals(Schema.Array(LlmPriceColumns), Option.toArray(selected), [sonnet])
++      assertSchemaEquals(Schema.Array(LlmPriceColumns), selected, [sonnet])
+     }).pipe(Effect.provide(RepositoryTest)),
+   )
+ 
+-  it.effect('selectOne of a model no row holds returns none', () =>
++  it.effect('selectMany of a model no row holds returns no row', () =>
+     Effect.gen(function* () {
+       const prices = yield* LlmPriceRepository
+       yield* prices.insert([haiku])
+ 
+-      const selected = yield* prices.selectOne({ model: 'claude-sonnet-5-5' })
++      const selected = yield* prices.selectMany({ model: 'claude-sonnet-5-5' })
+ 
+-      assert.isTrue(Option.isNone(selected))
++      assert.deepStrictEqual(selected, [])
+     }).pipe(Effect.provide(RepositoryTest)),
+   )
+ 
+-  it.effect('selectMany returns every row', () =>
++  it.effect('selectMany with no where returns every row', () =>
+     Effect.gen(function* () {
+       const prices = yield* LlmPriceRepository
+       yield* prices.insert([sonnet, haiku])
+diff --git a/application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts b/application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts
+index a1f96e03..99367c14 100644
+--- a/application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts
++++ b/application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts
+@@ -1,5 +1,5 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { DateTime, Effect, Layer, Option, Schema } from 'effect'
++import { DateTime, Effect, Layer, Schema } from 'effect'
+ 
+ import {
+   DatabaseClient,
+@@ -195,17 +195,17 @@ describe('LlmUsageRepository', () => {
+ 
+   it.effect.each([
+     {
+-      first: Option.some(nextPeriod),
++      first: [nextPeriod],
+       from: at('2026-12-15T11:00:00.000Z'),
+       name: "the earliest row of the open period, past the earlier period's",
+     },
+     {
+-      first: Option.some(firstInPeriod),
++      first: [firstInPeriod],
+       from: at('2026-12-15T10:00:00.000Z'),
+       name: "the earliest row of a period, past a later one's",
+     },
+-    { first: Option.none(), from: at('2026-12-17T00:00:00.000Z'), name: 'none past every row' },
+-  ])('selectOne in creation order returns $name', ({ from, first }) =>
++    { first: [], from: at('2026-12-17T00:00:00.000Z'), name: 'none past every row' },
++  ])('selectMany of one in creation order returns $name', ({ from, first }) =>
+     Effect.gen(function* () {
+       const usages = yield* LlmUsageRepository
+       const db = yield* DatabaseClient
+@@ -219,16 +219,12 @@ describe('LlmUsageRepository', () => {
+         { discard: true },
+       )
+ 
+-      const selected = yield* usages.selectOne(
++      const selected = yield* usages.selectMany(
+         { createdAt: { gte: from }, periodStartedAt: { gte: from }, userId },
+-        { orderBy: EntityOrder.inCreationOrder },
++        { limit: 1, orderBy: EntityOrder.inCreationOrder },
+       )
+ 
+-      assertSchemaEquals(
+-        Schema.Array(LlmUsageColumns),
+-        Option.toArray(selected),
+-        Option.toArray(first),
+-      )
++      assertSchemaEquals(Schema.Array(LlmUsageColumns), selected, first)
+     }).pipe(Effect.provide(RepositoryTest)),
+   )
+ })
+diff --git a/application/supporting/usage/__tests__/services/facade/llm-price-refresher.service.test.ts b/application/supporting/usage/__tests__/services/facade/llm-price-refresher.service.test.ts
+index f7157c96..09b03ba8 100644
+--- a/application/supporting/usage/__tests__/services/facade/llm-price-refresher.service.test.ts
++++ b/application/supporting/usage/__tests__/services/facade/llm-price-refresher.service.test.ts
+@@ -92,8 +92,8 @@ describe('LlmPriceRefresher.refresh', () => {
+       Effect.provide(
+         refreshOver(
+           {
+-            selectMany: () => Effect.succeed([sonnetRow, olderHaikuRow]),
+-            selectOne: () => Effect.succeedSome(olderHaikuRow),
++            selectMany: (where) =>
++              Effect.succeed(where === undefined ? [sonnetRow, olderHaikuRow] : [olderHaikuRow]),
+             update: (set, where) => Ref.update(updates, (all) => Arr.append(all, { set, where })),
+           },
+           { read: () => Effect.succeed([sonnet, haiku]) },
+diff --git a/application/supporting/usage/__tests__/services/facade/user-llm-usage-calculator/user-llm-usage-calculator.service.test.ts b/application/supporting/usage/__tests__/services/facade/user-llm-usage-calculator/user-llm-usage-calculator.service.test.ts
+index 43617277..bb1cd140 100644
+--- a/application/supporting/usage/__tests__/services/facade/user-llm-usage-calculator/user-llm-usage-calculator.service.test.ts
++++ b/application/supporting/usage/__tests__/services/facade/user-llm-usage-calculator/user-llm-usage-calculator.service.test.ts
+@@ -77,7 +77,7 @@ describe('UserLlmUsageCalculator', () => {
+         Effect.provide(
+           userLlmUsageCalculatorOver(
+             {
+-              selectOne: () => Effect.succeedSome(firstUsage),
++              selectMany: () => Effect.succeed([firstUsage]),
+               sum: (where) =>
+                 Ref.update(wheres, (all) => Arr.append(all, where)).pipe(Effect.as(totals)),
+             },
+diff --git a/application/supporting/usage/__tests__/services/facade/user-llm-usage-limiter.service.test.ts b/application/supporting/usage/__tests__/services/facade/user-llm-usage-limiter.service.test.ts
+index dd33ac20..ad8d3128 100644
+--- a/application/supporting/usage/__tests__/services/facade/user-llm-usage-limiter.service.test.ts
++++ b/application/supporting/usage/__tests__/services/facade/user-llm-usage-limiter.service.test.ts
+@@ -62,7 +62,7 @@ describe('UserLlmUsageLimiter', () => {
+       }).pipe(
+         Effect.provide(
+           userLlmUsageLimiterOver(
+-            { selectOne: () => Effect.succeedNone, sum: () => Effect.succeed(noTotals) },
++            { selectMany: () => Effect.succeed([]), sum: () => Effect.succeed(noTotals) },
+             Option.some(oneUsd),
+           ),
+         ),
+@@ -88,7 +88,7 @@ describe('UserLlmUsageLimiter', () => {
+           Effect.provide(
+             userLlmUsageLimiterOver(
+               {
+-                selectOne: () => Effect.succeedSome(firstUsage),
++                selectMany: () => Effect.succeed([firstUsage]),
+                 sum: () =>
+                   Effect.succeed({
+                     cacheReadTokens: 300,
+diff --git a/application/supporting/usage/__tests__/services/facade/user-llm-usage-meter.service.test.ts b/application/supporting/usage/__tests__/services/facade/user-llm-usage-meter.service.test.ts
+index b35f3bf9..5493bf71 100644
+--- a/application/supporting/usage/__tests__/services/facade/user-llm-usage-meter.service.test.ts
++++ b/application/supporting/usage/__tests__/services/facade/user-llm-usage-meter.service.test.ts
+@@ -111,8 +111,8 @@ const timedOut: Respond = (request) =>
+ 
+ /**
+  * The meter over the usage and price services, a usage repository whose `insert` appends each row
+- * to `rows` and whose `selectOne` finds `open`, the first usage of the user's open period, a
+- * price repository whose `selectOne` finds the row of `prices` of the model its where names, and
++ * to `rows` and whose `selectMany` finds `open`, the first usage of the user's open period, a
++ * price repository whose `selectMany` finds the row of `prices` of the model its where names, and
+  * the language model's client a key builds, whose `HttpClient` responds by `respond`.
+  */
+ const userLlmUsageMeterOver = (
+@@ -133,11 +133,11 @@ const userLlmUsageMeterOver = (
+       Layer.provide([
+         Layer.mock(LlmUsageRepository, {
+           insert: (row) => Ref.update(rows, (all) => Arr.append(all, row)),
+-          selectOne: () => Effect.succeed(open),
++          selectMany: () => Effect.succeed(Option.toArray(open)),
+         }),
+         Layer.mock(LlmPriceRepository, {
+-          selectOne: (where) =>
+-            Effect.succeed(Arr.findFirst(prices, (price) => price.model === where.model)),
++          selectMany: (where) =>
++            Effect.succeed(Arr.filter(prices, (price) => price.model === where?.model)),
+         }),
+       ]),
+     ),
+diff --git a/application/supporting/usage/__tests__/services/llm-price/llm-price-store.service.test.ts b/application/supporting/usage/__tests__/services/llm-price/llm-price-store.service.test.ts
+index 2a27e4ab..c33c59c4 100644
+--- a/application/supporting/usage/__tests__/services/llm-price/llm-price-store.service.test.ts
++++ b/application/supporting/usage/__tests__/services/llm-price/llm-price-store.service.test.ts
+@@ -125,7 +125,7 @@ describe('LlmPriceStore', () => {
+         }).pipe(
+           Effect.provide(
+             llmPriceServiceOver({
+-              selectOne: () => Effect.succeedSome(sonnetEntity),
++              selectMany: () => Effect.succeed([sonnetEntity]),
+               update: (set, where) => Ref.update(updates, (all) => Arr.append(all, { set, where })),
+             }),
+           ),
+diff --git a/application/supporting/usage/__tests__/services/llm-usage-period/llm-usage-period-calculator.service.test.ts b/application/supporting/usage/__tests__/services/llm-usage-period/llm-usage-period-calculator.service.test.ts
+index c6fdaae4..76e7bc1b 100644
+--- a/application/supporting/usage/__tests__/services/llm-usage-period/llm-usage-period-calculator.service.test.ts
++++ b/application/supporting/usage/__tests__/services/llm-usage-period/llm-usage-period-calculator.service.test.ts
+@@ -53,8 +53,10 @@ describe('LlmUsagePeriodCalculator', () => {
+       }).pipe(
+         Effect.provide(
+           llmUsagePeriodCalculatorOver({
+-            selectOne: (where) =>
+-              Ref.update(wheres, (all) => Arr.append(all, where)).pipe(Effect.as(first)),
++            selectMany: (where) =>
++              Ref.update(wheres, (all) => Arr.append(all, where)).pipe(
++                Effect.as(Option.toArray(first)),
++              ),
+           }),
+         ),
+       )
+diff --git a/application/supporting/usage/__tests__/services/llm-usage/llm-usage-store.service.test.ts b/application/supporting/usage/__tests__/services/llm-usage/llm-usage-store.service.test.ts
+index fbfd5f89..931467f2 100644
+--- a/application/supporting/usage/__tests__/services/llm-usage/llm-usage-store.service.test.ts
++++ b/application/supporting/usage/__tests__/services/llm-usage/llm-usage-store.service.test.ts
+@@ -154,15 +154,17 @@ describe('LlmUsageStore', () => {
+         assert.deepStrictEqual(found, first)
+         assert.deepStrictEqual(yield* Ref.get(reads), [
+           {
+-            options: { orderBy: EntityOrder.inCreationOrder },
++            options: { limit: 1, orderBy: EntityOrder.inCreationOrder },
+             where: { periodStartedAt: { gte: DateTime.toDateUtc(epoch) }, userId: user },
+           },
+         ])
+       }).pipe(
+         Effect.provide(
+           llmUsageServiceOver({
+-            selectOne: (where, options) =>
+-              Ref.update(reads, (all) => Arr.append(all, { options, where })).pipe(Effect.as(row)),
++            selectMany: (where, options) =>
++              Ref.update(reads, (all) => Arr.append(all, { options, where })).pipe(
++                Effect.as(Option.toArray(row)),
++              ),
+           }),
+         ),
+       )
+diff --git a/application/supporting/usage/data/llm-price.entity.ts b/application/supporting/usage/data/llm-price.entity.ts
+index fa522b1e..d2654703 100644
+--- a/application/supporting/usage/data/llm-price.entity.ts
++++ b/application/supporting/usage/data/llm-price.entity.ts
+@@ -1,13 +1,12 @@
+-import type { TableFilter } from 'drizzle-orm'
+ import type { RequireAtLeastOne } from 'type-fest'
+ 
+ import type { Types } from 'effect'
+ 
+-import type { LlmPriceColumns, llmPrices } from '@app-template/kernel/data'
++import type { FilterOf, LlmPriceColumns } from '@app-template/kernel/data'
+ import type { Keyed } from '@app-template/packages/db'
+ 
+ /** A price nests nothing, so every read returns its `LlmPriceColumns`. A read of one row and a write find it by its model. */
+-export type LlmPriceEntityWhere = Keyed<TableFilter<typeof llmPrices>, LlmPriceColumns, 'model'>
++export type LlmPriceEntityWhere = Keyed<FilterOf<'llmPrices'>, LlmPriceColumns, 'model'>
+ 
+ /** What `LlmPriceRepository` builds its statements from. */
+ export class LlmPriceStatement {
+diff --git a/application/supporting/usage/data/llm-price.repository.ts b/application/supporting/usage/data/llm-price.repository.ts
+index 2cc83ccf..ed05cd9c 100644
+--- a/application/supporting/usage/data/llm-price.repository.ts
++++ b/application/supporting/usage/data/llm-price.repository.ts
+@@ -1,6 +1,11 @@
+-import { Array as Arr, Context, Effect, Layer, type Option, Struct } from 'effect'
++import { Array as Arr, Context, Effect, Layer, Struct, UndefinedOr } from 'effect'
+ 
+-import { DatabaseClient, type LlmPriceColumns, llmPrices } from '@app-template/kernel/data'
++import {
++  DatabaseClient,
++  type LlmPriceColumns,
++  llmPrices,
++  type SelectOptionsOf,
++} from '@app-template/kernel/data'
+ import { DbFilter, DbQuery } from '@app-template/packages/db'
+ 
+ import {
+@@ -16,11 +21,11 @@ export class LlmPriceRepository extends Context.Service<
+     readonly insert: (prices: Arr.NonEmptyReadonlyArray<LlmPriceColumns>) => Effect.Effect<void>
+     /** Writes the fields of `set` a price may change on its model's row; dies when it writes nothing. */
+     readonly update: (set: LlmPriceEntitySet, where: LlmPriceEntityWhere) => Effect.Effect<void>
+-    readonly selectOne: (
+-      where: LlmPriceEntityWhere,
+-    ) => Effect.Effect<Option.Option<LlmPriceColumns>>
+-    /** Every row. */
+-    readonly selectMany: () => Effect.Effect<ReadonlyArray<LlmPriceColumns>>
++    /** The rows `where` finds, every row with none. */
++    readonly selectMany: (
++      where?: LlmPriceEntityWhere,
++      options?: SelectOptionsOf<'llmPrices'>,
++    ) => Effect.Effect<ReadonlyArray<LlmPriceColumns>>
+   }
+ >()('@app-template/application/supporting/usage/data/LlmPriceRepository', {
+   make: Effect.gen(function* () {
+@@ -31,12 +36,11 @@ export class LlmPriceRepository extends Context.Service<
+         DbQuery.orDie,
+       ),
+       selectMany: Effect.fn('LlmPriceRepository.selectMany')(
+-        () => db.select().from(llmPrices),
+-        DbQuery.orDie,
+-      ),
+-      selectOne: Effect.fn('LlmPriceRepository.selectOne')(
+-        (where) => db.select().from(llmPrices).where(DbFilter.encode(llmPrices, where)).limit(1),
+-        Effect.map((rows) => Arr.head(rows)),
++        (where, options) =>
++          db.query.llmPrices.findMany({
++            ...options,
++            ...UndefinedOr.map(where, (where) => ({ where })),
++          }),
+         DbQuery.orDie,
+       ),
+       update: Effect.fn('LlmPriceRepository.update')(
+diff --git a/application/supporting/usage/data/llm-usage.repository.ts b/application/supporting/usage/data/llm-usage.repository.ts
+index 79165128..ba4d0391 100644
+--- a/application/supporting/usage/data/llm-usage.repository.ts
++++ b/application/supporting/usage/data/llm-usage.repository.ts
+@@ -1,6 +1,7 @@
+ import { type Column, count, type SQL, sql, sum } from 'drizzle-orm'
++import type { SetRequired } from 'type-fest'
+ 
+-import { Array as Arr, Context, Effect, Layer, Option } from 'effect'
++import { Array as Arr, Context, Effect, Layer } from 'effect'
+ 
+ import {
+   DatabaseClient,
+@@ -35,11 +36,11 @@ export class LlmUsageRepository extends Context.Service<
+     readonly insert: (usage: LlmUsageColumns) => Effect.Effect<void>
+     /** The totals of the rows where `where` holds, zero of each where none does. */
+     readonly sum: (where: LlmUsageEntitySelectWhere) => Effect.Effect<LlmUsageEntityTotals>
+-    /** The first row where `where` holds, in the order `options` names. */
+-    readonly selectOne: (
++    /** The rows where `where` holds, in the order `options` names, at most its limit. */
++    readonly selectMany: (
+       where: LlmUsageEntitySelectWhere,
+-      options: SelectOptionsOf<'llmUsages'>,
+-    ) => Effect.Effect<Option.Option<LlmUsageColumns>>
++      options: SetRequired<SelectOptionsOf<'llmUsages'>, 'orderBy'>,
++    ) => Effect.Effect<ReadonlyArray<LlmUsageColumns>>
+   }
+ >()('@app-template/application/supporting/usage/data/LlmUsageRepository', {
+   make: Effect.gen(function* () {
+@@ -49,9 +50,8 @@ export class LlmUsageRepository extends Context.Service<
+         (usage) => db.insert(llmUsages).values(usage),
+         DbQuery.orDie,
+       ),
+-      selectOne: Effect.fn('LlmUsageRepository.selectOne')(
+-        (where, { orderBy }) => db.query.llmUsages.findFirst({ orderBy, where }),
+-        Effect.map((row) => Option.fromUndefinedOr(row)),
++      selectMany: Effect.fn('LlmUsageRepository.selectMany')(
++        (where, options) => db.query.llmUsages.findMany({ ...options, where }),
+         DbQuery.orDie,
+       ),
+       sum: Effect.fn('LlmUsageRepository.sum')(
+diff --git a/application/supporting/usage/services/llm-price/llm-price-store.service.ts b/application/supporting/usage/services/llm-price/llm-price-store.service.ts
+index c700fe81..168a5bf4 100644
+--- a/application/supporting/usage/services/llm-price/llm-price-store.service.ts
++++ b/application/supporting/usage/services/llm-price/llm-price-store.service.ts
+@@ -48,12 +48,11 @@ export class LlmPriceStore extends Context.Service<
+     })
+ 
+     const getOne = Effect.fn('LlmPriceStore.getOne')(
+-      (where: LlmPriceWhere) => prices.selectOne(Where.encode(where)),
+-      Effect.flatMap((row) => SchemaRowCodec.decodeOne(LlmPrice)(row)),
++      (where: LlmPriceWhere) => prices.selectMany(Where.encode(where), { limit: 1 }),
++      Effect.flatMap((rows) => SchemaRowCodec.decodeMany(LlmPrice)(rows)),
++      Effect.head,
+       (found, where) =>
+-        Effect.flatMap(found, (price) =>
+-          Effect.fromOption(price, () => new LlmPriceNotFoundError({ model: where.model })),
+-        ),
++        Effect.mapError(found, () => new LlmPriceNotFoundError({ model: where.model })),
+     )
+ 
+     const update = Effect.fn('LlmPriceStore.update')((updated: ReadonlyArray<LlmModelPrice>) =>
+diff --git a/application/supporting/usage/services/llm-usage/llm-usage-store.service.ts b/application/supporting/usage/services/llm-usage/llm-usage-store.service.ts
+index ec4b1819..cd51ee5c 100644
+--- a/application/supporting/usage/services/llm-usage/llm-usage-store.service.ts
++++ b/application/supporting/usage/services/llm-usage/llm-usage-store.service.ts
+@@ -1,6 +1,6 @@
+ import type { SetRequired } from 'type-fest'
+ 
+-import { Context, Effect, Layer, type Option, type Types } from 'effect'
++import { Array as Arr, Context, Effect, Layer, type Option, type Types } from 'effect'
+ 
+ import { EntityOrder, Where, type WhereRange } from '@app-template/kernel/data'
+ import { SchemaRowCodec } from '@app-template/packages/schema'
+@@ -52,7 +52,11 @@ export class LlmUsageStore extends Context.Service<
+ 
+     const getFirst = Effect.fn('LlmUsageStore.getFirst')(
+       (where: Types.Simplify<SetRequired<LlmUsageWhere, 'userId'>>) =>
+-        usages.selectOne(Where.encode(where), { orderBy: EntityOrder.inCreationOrder }),
++        usages.selectMany(Where.encode(where), {
++          limit: 1,
++          orderBy: EntityOrder.inCreationOrder,
++        }),
++      Effect.map((rows) => Arr.head(rows)),
+       Effect.flatMap((row) => SchemaRowCodec.decodeOne(LlmUsage)(row)),
+     )
+ 
+diff --git a/kernel/data/__e2e__/file/file.repository.e2e.ts b/kernel/data/__e2e__/file/file.repository.e2e.ts
+index 541ca39b..6593d530 100644
+--- a/kernel/data/__e2e__/file/file.repository.e2e.ts
++++ b/kernel/data/__e2e__/file/file.repository.e2e.ts
+@@ -50,15 +50,13 @@ describe('FileRepository on layerS3BucketTest', () => {
+         }),
+     )
+ 
+-    it.effect("selectOne signs a URL that serves files/<id> from the endpoint's host", () =>
++    it.effect("selectMany signs a URL that serves files/<id> from the endpoint's host", () =>
+       Effect.gen(function* () {
+         const files = yield* FileRepository
+         const id = fileId(4)
+         yield* files.insert(file(id))
+ 
+-        const { url } = yield* files
+-          .selectOne({ id })
+-          .pipe(Effect.flatMap((found) => Effect.fromOption(found)))
++        const { url } = yield* files.selectMany({ id }).pipe(Effect.head)
+ 
+         assert.strictEqual(url.host, new URL(inject('awsEndpoint')).host)
+         assert.isTrue(url.pathname.endsWith(`/files/${id}`))
+@@ -108,16 +106,6 @@ describe('FileRepository on layerS3BucketTest', () => {
+       }),
+     )
+ 
+-    it.effect('selectOne of a missing id is none', () =>
+-      Effect.gen(function* () {
+-        const files = yield* FileRepository
+-
+-        const found = yield* files.selectOne({ id: unknownId })
+-
+-        assert.deepStrictEqual(found, Option.none())
+-      }),
+-    )
+-
+     it.effect('delete removes every file it names and skips a missing id', () =>
+       Effect.gen(function* () {
+         const files = yield* FileRepository
+@@ -128,11 +116,7 @@ describe('FileRepository on layerS3BucketTest', () => {
+ 
+         yield* files.delete({ id: [first, second, unknownId] })
+ 
+-        const found = yield* Effect.all([
+-          files.selectOne({ id: first }),
+-          files.selectOne({ id: second }),
+-        ])
+-        assert.deepStrictEqual(found, [Option.none(), Option.none()])
++        assert.deepStrictEqual(yield* files.selectMany({ id: [first, second] }), [])
+       }),
+     )
+   })
+diff --git a/kernel/data/file/file.repository.ts b/kernel/data/file/file.repository.ts
+index 0f517cf2..3a2ac858 100644
+--- a/kernel/data/file/file.repository.ts
++++ b/kernel/data/file/file.repository.ts
+@@ -45,8 +45,7 @@ export class FileRepository extends Context.Service<
+   {
+     /** Writes the bytes and returns their count; fails with the stream's error and leaves nothing behind. */
+     readonly insert: <E>(file: FileEntityInsert<E>) => Effect.Effect<number, E>
+-    /** A `HeadObject`, no bytes read. */
+-    readonly selectOne: (where: FileEntityWhere) => Effect.Effect<Option.Option<FileEntity>>
++    /** A `HeadObject` a file, no bytes read. */
+     readonly selectMany: (where: FileEntityWhere) => Effect.Effect<ReadonlyArray<FileEntity>>
+     /** A `GetObject`, the metadata with the bytes. */
+     readonly download: (
+@@ -98,10 +97,6 @@ export class FileRepository extends Context.Service<
+       selectMany: Effect.fn('FileRepository.selectMany')((where: FileEntityWhere) =>
+         selectMany(where),
+       ),
+-      selectOne: Effect.fn('FileRepository.selectOne')(
+-        (where: FileEntityWhere) => selectMany(where),
+-        Effect.map((files) => Arr.head(files)),
+-      ),
+     }
+   }),
+ }) {
+diff --git a/kernel/data/relations.ts b/kernel/data/relations.ts
+index 6df37d2a..8d15bc8b 100644
+--- a/kernel/data/relations.ts
++++ b/kernel/data/relations.ts
+@@ -9,11 +9,12 @@ import type { Types } from 'effect'
+ import { chats } from '#kernel/data/chat/chat.table'
+ import { messages } from '#kernel/data/chat/message.table'
+ import { runs } from '#kernel/data/chat/run.table'
++import { llmPrices } from '#kernel/data/llm/llm-price.table'
+ import { llmUsages } from '#kernel/data/llm/llm-usage.table'
+ import { credentials, users } from '#kernel/data/user/user.table'
+ 
+ export const relations = defineRelations(
+-  { chats, credentials, llmUsages, messages, runs, users },
++  { chats, credentials, llmPrices, llmUsages, messages, runs, users },
+   (r) => ({
+     chats: {
+       // One of many, so a read orders it: one lateral join.
+@@ -37,7 +38,8 @@ export type FilterOf<Name extends keyof typeof relations> = RelationsFilter<
+   typeof relations
+ >
+ 
+-/** The order a relational read of the table `Name` takes, besides its `where`. */
++/** What a relational read of the table `Name` takes besides its `where`: its order, and how many rows at most. */
+ export type SelectOptionsOf<Name extends keyof typeof relations> = Types.Simplify<{
+-  readonly orderBy: DBQueryConfigRelationsOrderBy<(typeof relations)[Name], typeof relations>
++  readonly limit?: number
++  readonly orderBy?: DBQueryConfigRelationsOrderBy<(typeof relations)[Name], typeof relations>
+ }>
+diff --git a/packages/testing/schema.test-util.ts b/packages/testing/schema.test-util.ts
+index de0790e7..faced9aa 100644
+--- a/packages/testing/schema.test-util.ts
++++ b/packages/testing/schema.test-util.ts
+@@ -42,8 +42,7 @@ export const issuesOf = (error: unknown): unknown =>
+     : error
+ 
+ /**
+- * A stub of a repository's `selectOne`: a read that finds `value`, as the row of `model` it
+- * returns.
++ * A stub of a read of one: it finds `value`, as the row of `model` it returns.
+  */
+ export const encodeRow =
+   <Model extends Schema.Constraint>(model: Model) =>

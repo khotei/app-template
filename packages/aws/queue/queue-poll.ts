@@ -61,7 +61,7 @@ const logRefused = (
           reason: Message,
         }),
       ),
-    { discard: true },
+    { concurrency: 1, discard: true },
   )
 
 /** A queue's long poll in a process, as a Lambda's event source hands it batches. */
@@ -174,7 +174,10 @@ export class QueuePoll {
           // The retry never ends, so no failure is left: the type keeps SQS's, which this drops.
           Effect.orDie,
         )
-      if (Arr.isReadonlyArrayEmpty(Messages)) return yield* inFlight.release(1)
+      if (Arr.isReadonlyArrayEmpty(Messages)) {
+        yield* inFlight.release(1)
+        return
+      }
       yield* FiberSet.run(
         handling,
         handleBatch(Messages).pipe(

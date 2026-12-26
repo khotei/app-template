@@ -1,0 +1,1467 @@
+diff --git a/application/core/chat/__tests__/testing/chat-queue.test-fake.ts b/application/core/chat/__tests__/testing/chat-queue.test-fake.ts
+index 0903e972..0e7a2414 100644
+--- a/application/core/chat/__tests__/testing/chat-queue.test-fake.ts
++++ b/application/core/chat/__tests__/testing/chat-queue.test-fake.ts
+@@ -24,6 +24,13 @@ export type ChatQueueServices = QueueServices<typeof chatQueues>
+ export const layerRefusingQueueTest = (before: Effect.Effect<void> = Effect.void) =>
+   layerMessageQueueTest(chatQueues, () =>
+     before.pipe(
+-      Effect.andThen(Effect.fail(new QueueError({ cause: new Error('SQS is unavailable') }))),
++      Effect.andThen(
++        Effect.fail(
++          new QueueError({
++            cause: new Error('SQS is unavailable'),
++            queue: UserMessageCreatedQueue.queueName,
++          }),
++        ),
++      ),
+     ),
+   )
+diff --git a/application/core/chat/infra/data/run.repository.ts b/application/core/chat/infra/data/run.repository.ts
+index e8c8f8ad..5c64d490 100644
+--- a/application/core/chat/infra/data/run.repository.ts
++++ b/application/core/chat/infra/data/run.repository.ts
+@@ -78,9 +78,9 @@ export class RunRepository extends Context.Service<
+         // WORKAROUND(no issue): no constructor picked by a generic status compiles (`new
+         // Run.cases[s](set)` is TS2351, `.make(set)` TS2684), so the stored row is decoded by the
+         // variant its status picks; remove once either call compiles over `F['status']`.
+-        const made = yield* SchemaRowCodec.decodeUnknownOne(Run.cases[fields.status])(
+-          Option.some(row),
+-        )
++        const made = yield* SchemaRowCodec.decodeUnknownOne<
++          (typeof Run.cases)[F['status']]['Type']
++        >(Run.cases[fields.status])(Option.some(row))
+         return yield* Effect.fromOption(made).pipe(Effect.orDie)
+       }),
+       update: Effect.fn('RunRepository.update')(function* <T extends Run>(
+@@ -96,9 +96,9 @@ export class RunRepository extends Context.Service<
+             .where(DbFilter.encode(runs, Where.encode(where)))
+             .returning(),
+         )
+-        const written = yield* SchemaRowCodec.decodeUnknownOne(Run.cases[set.status])(
+-          Arr.head(rows),
+-        )
++        const written = yield* SchemaRowCodec.decodeUnknownOne<
++          (typeof Run.cases)[T['status']]['Type']
++        >(Run.cases[set.status])(Arr.head(rows))
+         return yield* Effect.fromOption(written).pipe(Effect.orDie)
+       }),
+     }
+diff --git a/packages/aws/__tests__/testing/e2e/queue.test-util.ts b/packages/aws/__tests__/testing/e2e/queue.test-util.ts
+index 17445d91..305d9f0a 100644
+--- a/packages/aws/__tests__/testing/e2e/queue.test-util.ts
++++ b/packages/aws/__tests__/testing/e2e/queue.test-util.ts
+@@ -6,12 +6,16 @@ import { generateStage } from '#testing/aws/e2e/aws.test-util'
+ 
+ /**
+  * A helper: a queue named `name`, of a stage no other test holds, on the e2e run's floci, over the
+- * `SQSService` in context, deleted when the scope closes; its URL.
++ * `SQSService` in context, deleted when the scope closes; its URL. `Attributes` holds what a case
++ * needs otherwise than SQS sets it.
+  */
+-export const createQueue = Effect.fnUntraced(function* (name: string) {
++export const createQueue = Effect.fnUntraced(function* (
++  name: string,
++  { Attributes }: { readonly Attributes?: { readonly VisibilityTimeout: string } } = {},
++) {
+   const sqs = yield* SQSService
+   const { QueueUrl: url } = yield* Effect.acquireRelease(
+-    sqs.createQueue({ QueueName: `${generateStage()}-${name}` }),
++    sqs.createQueue({ Attributes, QueueName: `${generateStage()}-${name}` }),
+     ({ QueueUrl: created }) => sqs.deleteQueue({ QueueUrl: created }).pipe(Effect.orDie),
+   )
+   return yield* Effect.fromNullishOr(url)
+diff --git a/packages/aws/queue/__e2e__/queue-poll.e2e.ts b/packages/aws/queue/__e2e__/queue-poll.e2e.ts
+index 59e929f3..5a262ea7 100644
+--- a/packages/aws/queue/__e2e__/queue-poll.e2e.ts
++++ b/packages/aws/queue/__e2e__/queue-poll.e2e.ts
+@@ -3,23 +3,13 @@ import { SQSService } from '@effect-aws/client-sqs'
+ import { assert, describe, it } from '@effect/vitest'
+ import { Array as Arr, Effect, Queue as EffectQueue, Ref } from 'effect'
+ 
+-import { generateStage, SqsClientTest } from '@app-template/packages/aws/testing/e2e'
+-
+ import { QueuePoll } from '#aws/queue/queue-poll'
+ import type { SqsEvent } from '#aws/queue/sqs-event'
++import { SqsClientTest } from '#testing/aws/e2e/aws.test-layer'
++import { createQueue } from '#testing/aws/e2e/queue.test-util'
+ 
+-/**
+- * A queue of the test's own, deleted with its scope. Its visibility is 0 s, so a message the
+- * receiver left undeleted is received again on its next receive.
+- */
+-const createQueue = Effect.gen(function* () {
+-  const sqs = yield* SQSService
+-  const { QueueUrl } = yield* Effect.acquireRelease(
+-    sqs.createQueue({ Attributes: { VisibilityTimeout: '0' }, QueueName: generateStage() }),
+-    ({ QueueUrl }) => sqs.deleteQueue({ QueueUrl }).pipe(Effect.orDie),
+-  )
+-  return yield* Effect.fromNullishOr(QueueUrl)
+-})
++/** No visibility, so a message the receiver left undeleted is received again on its next receive. */
++const redelivering = { Attributes: { VisibilityTimeout: '0' } }
+ 
+ const readBodies = (event: SqsEvent) => Arr.map(event.Records, ({ body }) => body)
+ 
+@@ -28,7 +18,7 @@ describe('QueuePoll.poll', () => {
+   it.live('runs consume on each batch of the queue at the URL, then deletes the batch', () =>
+     Effect.gen(function* () {
+       const sqs = yield* SQSService
+-      const url = yield* createQueue
++      const url = yield* createQueue('polled', redelivering)
+       const batches = yield* EffectQueue.unbounded<SqsEvent>()
+ 
+       yield* QueuePoll.poll(url, (event) =>
+@@ -46,7 +36,7 @@ describe('QueuePoll.poll', () => {
+   it.live('leaves a message its consume reported failed, so the queue delivers it again', () =>
+     Effect.gen(function* () {
+       const sqs = yield* SQSService
+-      const url = yield* createQueue
++      const url = yield* createQueue('polled', redelivering)
+       const batches = yield* EffectQueue.unbounded<SqsEvent>()
+       const failFirst = yield* Ref.make(true)
+ 
+diff --git a/packages/aws/queue/__tests__/message-queue.test.ts b/packages/aws/queue/__tests__/message-queue.test.ts
+index 124ceb0c..93186398 100644
+--- a/packages/aws/queue/__tests__/message-queue.test.ts
++++ b/packages/aws/queue/__tests__/message-queue.test.ts
+@@ -6,12 +6,10 @@ import {
+   Cause,
+   Config,
+   ConfigProvider,
+-  Duration,
+   Effect,
+   Layer,
+   Order,
+   Ref,
+-  Schema,
+   Struct,
+ } from 'effect'
+ 
+@@ -20,40 +18,19 @@ import { issuePathsOf, recordLogs } from '@app-template/packages/testing'
+ import { MessageQueue } from '#aws/queue/message-queue'
+ import { QueueError } from '#aws/queue/queue-error'
+ import { Queues } from '#aws/queue/queues'
+-
+-const delivery = { maxReceiveCount: 3, visibilityTimeout: Duration.seconds(30) }
+-
+-class Pinged extends Schema.TaggedClass<Pinged>()('Pinged', {
+-  chatId: Schema.String,
+-  messageId: Schema.String,
+-}) {}
+-
+-class Ponged extends Schema.TaggedClass<Ponged>()('Ponged', { ping: Schema.String }) {}
+-
+-class PingedQueue extends MessageQueue.Class<PingedQueue>()('pinged', {
+-  message: Pinged,
+-  ...delivery,
+-}) {}
+-
+-class PongedQueue extends MessageQueue.Class<PongedQueue>()('ponged', {
+-  message: Ponged,
+-  ...delivery,
+-}) {}
++import {
++  buildPingedBody,
++  Pinged,
++  PingedQueue,
++  Ponged,
++  PongedQueue,
++  urls,
++} from '#testing/aws/queue/queue.test-fixture'
+ 
+ const pinged = new Pinged({ chatId: 'c1', messageId: 'm1' })
+ 
+-/** Sends `pinged` through `PingedQueue`'s service in context. */
+-const sendPinged = Effect.gen(function* () {
+-  const pings = yield* PingedQueue
+-  return yield* pings.send(pinged)
+-})
+-
+ const buildRecord = (messageId: string, body: string) => ({ body, messageId })
+ 
+-/** The body of a `Pinged` of `messageId`. */
+-const buildPinged = (messageId: string) =>
+-  JSON.stringify({ _tag: 'Pinged', chatId: 'c1', messageId })
+-
+ type Sent = ReadonlyArray<{ readonly url: string | undefined; readonly body: string | undefined }>
+ 
+ /** SQS recording the URL and the body of each message sent in `sent`. */
+@@ -65,8 +42,6 @@ const layerSqsSendsTest = (sent: Ref.Ref<Sent>) =>
+       ),
+   })
+ 
+-const urls = { pinged: 'http://sqs.test/0/pinged', ponged: 'http://sqs.test/0/ponged' }
+-
+ describe('MessageQueue.Class service', () => {
+   it.effect("sends each message, encoded by its schema, to its queue's URL", () =>
+     Effect.gen(function* () {
+@@ -93,14 +68,17 @@ describe('MessageQueue.Class service', () => {
+   )
+ 
+   it.effect(
+-    "fails a send SQS refuses with a QueueError of its cause, logged under the message's ids",
++    "fails a send SQS's client fails with a QueueError of its cause that names the queue, logged under the message's ids",
+     () => {
+       const { logs, layer: logger } = recordLogs('queue', 'chatId', 'messageId')
+       return Effect.gen(function* () {
+         const refusal = new Cause.TimeoutError('SQS is unavailable')
+         const sqs = Layer.mock(SQSService, { sendMessage: () => Effect.fail(refusal) })
+ 
+-        const error = yield* sendPinged.pipe(
++        const error = yield* Effect.gen(function* () {
++          const pings = yield* PingedQueue
++          yield* pings.send(pinged)
++        }).pipe(
+           Effect.provide(
+             Queues.make(PingedQueue)
+               .layerSendFromUrls({ pinged: urls.pinged })
+@@ -111,6 +89,7 @@ describe('MessageQueue.Class service', () => {
+ 
+         assert.instanceOf(error, QueueError)
+         assert.strictEqual(error.cause, refusal)
++        assert.strictEqual(error.message, 'a send to the queue pinged failed')
+         assert.deepStrictEqual(
+           Arr.map(logs, (line) => Struct.pick(line, ['level', 'message', 'annotations'])),
+           [
+@@ -152,7 +131,10 @@ describe('MessageQueue.buildConsume', () => {
+       )
+ 
+       const response = yield* consume({
+-        Records: [buildRecord('a', buildPinged('ok')), buildRecord('b', buildPinged('boom'))],
++        Records: [
++          buildRecord('a', buildPingedBody('ok')),
++          buildRecord('b', buildPingedBody('boom')),
++        ],
+       })
+ 
+       assert.deepStrictEqual(response, { batchItemFailures: [{ itemIdentifier: 'b' }] })
+@@ -168,7 +150,10 @@ describe('MessageQueue.buildConsume', () => {
+       )
+ 
+       const response = yield* consume({
+-        Records: [buildRecord('a', buildPinged('boom')), buildRecord('b', buildPinged('ok'))],
++        Records: [
++          buildRecord('a', buildPingedBody('boom')),
++          buildRecord('b', buildPingedBody('ok')),
++        ],
+       })
+ 
+       assert.deepStrictEqual(response, { batchItemFailures: [{ itemIdentifier: 'a' }] })
+diff --git a/packages/aws/queue/__tests__/queue-poll.test.ts b/packages/aws/queue/__tests__/queue-poll.test.ts
+index 47f9cc34..e1f4d8d0 100644
+--- a/packages/aws/queue/__tests__/queue-poll.test.ts
++++ b/packages/aws/queue/__tests__/queue-poll.test.ts
+@@ -224,6 +224,73 @@ describe('QueuePoll.poll', () => {
+     }).pipe(Effect.provide(logger))
+   })
+ 
++  it.effect('handles ten batches at once, and receives the eleventh once one of them ends', () =>
++    Effect.gen(function* () {
++      const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
++      const release = yield* Deferred.make<void>()
++      const consume = buildConsume((ping) =>
++        ping === 'p1' ? Deferred.await(release) : Effect.never,
++      )
++      const batches = Arr.makeBy(11, (index) => [buildMessage(`p${index + 1}`)])
++      // The loop never waits on the clock here, so it has gone as far as it can within these turns.
++      const countReceives = Effect.yieldNow.pipe(
++        Effect.repeat({ times: 200 }),
++        Effect.andThen(Ref.get(asked)),
++        Effect.map((calls) => Arr.countBy(calls, ({ action }) => action === 'receive')),
++      )
++
++      const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
++        Effect.provide(layerSqsTest(batches, asked)),
++        Effect.forkChild,
++      )
++      const held = yield* countReceives
++      yield* Deferred.succeed(release, undefined)
++      const released = yield* countReceives
++      yield* Fiber.interrupt(polling)
++
++      assert.deepStrictEqual({ held, released }, { held: 10, released: 11 })
++    }),
++  )
++
++  it.effect('waits five seconds between receives that keep failing, never longer', () =>
++    Effect.gen(function* () {
++      const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
++      const countReceives = Ref.get(asked).pipe(Effect.map((calls) => calls.length))
++
++      const polling = yield* QueuePoll.poll(
++        queueUrl,
++        buildConsume(() => Effect.void),
++      ).pipe(Effect.provide(layerSqsTest(Arr.replicate('fail', 7), asked)), Effect.forkChild)
++      // The waits below five seconds are 0.5, 1, 2 and 4, so the fifth receive fails at 7.5.
++      yield* TestClock.adjust('12499 millis')
++      const before = yield* countReceives
++      yield* TestClock.adjust('1 millis')
++      const after = yield* countReceives
++      yield* Fiber.interrupt(polling)
++
++      assert.deepStrictEqual({ after, before }, { after: 6, before: 5 })
++    }),
++  )
++
++  it.effect("hands a message its consume reported failed back for the queue's own visibility", () =>
++    Effect.gen(function* () {
++      const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
++      const consume = () => Effect.succeed({ batchItemFailures: [{ itemIdentifier: 'retried' }] })
++
++      const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
++        Effect.provide(layerSqsTest([[buildMessage('retried')]], asked)),
++        Effect.forkChild,
++      )
++      yield* TestClock.adjust('1 second')
++      yield* Fiber.interrupt(polling)
++
++      assert.deepStrictEqual(
++        Arr.filter(yield* Ref.get(asked), ({ action }) => action === 'hide'),
++        [{ action: 'hide', ids: ['0'], url: queueUrl, visibility: 900 }],
++      )
++    }),
++  )
++
+   it.effect('handles the next batch after a delete fails, logging its failure', () => {
+     const { logs, layer: logger } = recordLogs()
+     return Effect.gen(function* () {
+diff --git a/packages/aws/queue/__tests__/queues.test.ts b/packages/aws/queue/__tests__/queues.test.ts
+index 7b7c7fbe..1da8da57 100644
+--- a/packages/aws/queue/__tests__/queues.test.ts
++++ b/packages/aws/queue/__tests__/queues.test.ts
+@@ -8,7 +8,6 @@ import {
+   ConfigProvider,
+   Context,
+   Deferred,
+-  Duration,
+   Effect,
+   Fiber,
+   Layer,
+@@ -21,29 +20,17 @@ import {
+ 
+ import { issuePathsOf, recordLogs } from '@app-template/packages/testing'
+ 
+-import { MessageQueue } from '#aws/queue/message-queue'
+ import { HandledQueue, Queues } from '#aws/queue/queues'
+ import { layerSqsDeliveringOnceTest } from '#testing/aws/queue/queue.test-fake'
+-
+-const delivery = { maxReceiveCount: 3, visibilityTimeout: Duration.seconds(30) }
+-
+-class Pinged extends Schema.TaggedClass<Pinged>()('Pinged', { id: Schema.String }) {}
+-class Ponged extends Schema.TaggedClass<Ponged>()('Ponged', { id: Schema.String }) {}
+-
+-class PingedQueue extends MessageQueue.Class<PingedQueue>()('pinged', {
+-  message: Pinged,
+-  ...delivery,
+-}) {}
+-
+-class PongedQueue extends MessageQueue.Class<PongedQueue>()('ponged', {
+-  message: Ponged,
+-  ...delivery,
+-}) {}
++import {
++  buildPingedBody,
++  PingedQueue,
++  PongedQueue,
++  urls,
++} from '#testing/aws/queue/queue.test-fixture'
+ 
+ const TestQueues = Queues.make(PingedQueue, PongedQueue)
+ 
+-const urls = { pinged: 'http://sqs.test/0/pinged', ponged: 'http://sqs.test/0/ponged' }
+-
+ /** A service the handlers read, as a module's services. */
+ class Replies extends Context.Service<Replies, { readonly label: string }>()(
+   '@app-template/packages/aws/queue/__tests__/Replies',
+@@ -77,13 +64,13 @@ describe('HandledQueue.poll', () => {
+       const seen = yield* Deferred.make<string>()
+       const handled = new HandledQueue(
+         PingedQueue,
+-        Effect.fnUntraced(function* ({ id }) {
++        Effect.fnUntraced(function* ({ messageId }) {
+           const { label } = yield* Replies
+-          yield* Deferred.succeed(seen, `${label} ping ${id}`)
++          yield* Deferred.succeed(seen, `${label} ping ${messageId}`)
+         }),
+         RepliesTest,
+       )
+-      const bodies = new Map([[urls.pinged, JSON.stringify({ _tag: 'Pinged', id: 'm1' })]])
++      const bodies = new Map([[urls.pinged, buildPingedBody('m1')]])
+ 
+       const polling = yield* handled
+         .poll(urls.pinged)
+@@ -197,7 +184,7 @@ describe('HandledQueue.buildConsume', () => {
+               runs,
+               (scope, run) =>
+                 consume({
+-                  Records: [{ body: JSON.stringify({ _tag: 'Pinged', id: 'm1' }), messageId: 'a' }],
++                  Records: [{ body: buildPingedBody('m1'), messageId: 'a' }],
+                 }).pipe(
+                   Effect.provideService(Scope.Scope, scope),
+                   Effect.annotateLogs({ run: String(run) }),
+diff --git a/packages/aws/queue/__tests__/testing/queue.test-fixture.ts b/packages/aws/queue/__tests__/testing/queue.test-fixture.ts
+new file mode 100644
+index 00000000..6e7c86bd
+--- /dev/null
++++ b/packages/aws/queue/__tests__/testing/queue.test-fixture.ts
+@@ -0,0 +1,33 @@
++import { Duration, Schema } from 'effect'
++
++import { MessageQueue } from '#aws/queue/message-queue'
++
++const delivery = { maxReceiveCount: 3, visibilityTimeout: Duration.seconds(30) }
++
++/** A fixture: the message of `PingedQueue`, of two ids, as a module's message. */
++export class Pinged extends Schema.TaggedClass<Pinged>()('Pinged', {
++  chatId: Schema.String,
++  messageId: Schema.String,
++}) {}
++
++/** A fixture: the message of `PongedQueue`, of another field than `Pinged`'s. */
++export class Ponged extends Schema.TaggedClass<Ponged>()('Ponged', { ping: Schema.String }) {}
++
++/** A fixture: the first queue of a test's list. */
++export class PingedQueue extends MessageQueue.Class<PingedQueue>()('pinged', {
++  message: Pinged,
++  ...delivery,
++}) {}
++
++/** A fixture: the second queue of a test's list. */
++export class PongedQueue extends MessageQueue.Class<PongedQueue>()('ponged', {
++  message: Ponged,
++  ...delivery,
++}) {}
++
++/** A fixture: each test queue's URL, by its name. */
++export const urls = { pinged: 'http://sqs.test/0/pinged', ponged: 'http://sqs.test/0/ponged' }
++
++/** A fixture: the body of a `Pinged` of `messageId`, as its queue holds it. */
++export const buildPingedBody = (messageId: string) =>
++  JSON.stringify({ _tag: 'Pinged', chatId: 'c1', messageId })
+diff --git a/packages/aws/queue/index.ts b/packages/aws/queue/index.ts
+index 84e42e98..08474765 100644
+--- a/packages/aws/queue/index.ts
++++ b/packages/aws/queue/index.ts
+@@ -9,11 +9,5 @@ export {
+   type QueueStatics,
+ } from '#aws/queue/message-queue'
+ export { QueueError } from '#aws/queue/queue-error'
+-export {
+-  type ByQueue,
+-  type Handled,
+-  type HandledQueue,
+-  type QueueHandlers,
+-  Queues,
+-} from '#aws/queue/queues'
++export { type ByQueue, type QueueHandlers, Queues } from '#aws/queue/queues'
+ export type { SqsBatchResponse, SqsEvent } from '#aws/queue/sqs-event'
+diff --git a/packages/aws/queue/message-queue.ts b/packages/aws/queue/message-queue.ts
+index 7af29c7a..f6de8455 100644
+--- a/packages/aws/queue/message-queue.ts
++++ b/packages/aws/queue/message-queue.ts
+@@ -21,8 +21,8 @@ export type QueueMessageSchema = Schema.Codec<object, unknown>
+ /** A queue's service, which its class is the key of: the send of its message. */
+ export interface QueueSend<A> {
+   /**
+-   * Sends `message`, encoded by its schema, to the queue; a send the queue refuses is logged under
+-   * the queue's name and the message's fields, and fails with its `QueueError`.
++   * Sends `message`, encoded by its schema, to the queue; a send that fails is logged under the
++   * queue's name and the message's fields, and fails with its `QueueError`.
+    */
+   readonly send: (message: A) => Effect.Effect<void, QueueError>
+ }
+diff --git a/packages/aws/queue/queue-error.ts b/packages/aws/queue/queue-error.ts
+index 6e460fe3..78356e42 100644
+--- a/packages/aws/queue/queue-error.ts
++++ b/packages/aws/queue/queue-error.ts
+@@ -1,3 +1,11 @@
+ import { Data } from 'effect'
+ 
+-export class QueueError extends Data.TaggedError('QueueError')<{ readonly cause: unknown }> {}
++/** The queue may hold the message all the same, as a send that timed out fails so too. */
++export class QueueError extends Data.TaggedError('QueueError')<{
++  readonly cause: unknown
++  readonly queue: string
++}> {
++  override get message() {
++    return `a send to the queue ${this.queue} failed`
++  }
++}
+diff --git a/packages/aws/queue/queues.ts b/packages/aws/queue/queues.ts
+index 6275ec4d..52005d97 100644
+--- a/packages/aws/queue/queues.ts
++++ b/packages/aws/queue/queues.ts
+@@ -3,20 +3,25 @@ import { SQSService } from '@effect-aws/client-sqs'
+ import {
+   Array as Arr,
+   Config,
+-  ConfigProvider,
+   Context,
+   Effect,
+   Layer,
+   type Record,
+   Schema,
++  type Scope,
+ } from 'effect'
+ 
+ import type { Queue as SqsQueue } from '@alchemy.run/aws/SQS/Queue'
+-import { consumeQueueMessages } from '@alchemy.run/aws/SQS/QueueEventSource'
++import { consumeQueueMessages, type QueueEventSource } from '@alchemy.run/aws/SQS/QueueEventSource'
+ import { SendMessage } from '@alchemy.run/aws/SQS/SendMessage'
+ import { SendMessageHttp } from '@alchemy.run/aws/SQS/SendMessageHttp'
+ 
+-import { type MessageOf, MessageQueue, type QueueClass } from '#aws/queue/message-queue'
++import {
++  type MessageOf,
++  MessageQueue,
++  type QueueClass,
++  type QueueServices,
++} from '#aws/queue/message-queue'
+ import { QueueError } from '#aws/queue/queue-error'
+ import { QueuePoll } from '#aws/queue/queue-poll'
+ 
+@@ -24,8 +29,10 @@ import { QueuePoll } from '#aws/queue/queue-poll'
+ type QueueNames<Q extends ReadonlyArray<QueueClass>> = Q[number]['queueName']
+ 
+ /**
+- * The name of `queue`, typed as its class's own: a property read on a list's element widens it to
+- * `string`, which indexes no record by the list's names.
++ * The name of `queue`, typed as its class's own.
++ *
++ * WORKAROUND(no issue): tsc widens a property read on a list's element to `string`, which indexes
++ * no record by the list's names. It goes when such a read keeps the element's own literal.
+  */
+ const getQueueName = <K extends QueueClass>(queue: K): K['queueName'] => queue.queueName
+ 
+@@ -80,12 +87,6 @@ type HandledOf<Q extends ReadonlyArray<QueueClass>, E, R, S> = Q[number] extends
+     : never
+   : never
+ 
+-/** A queue with its handler of the handlers `T`, one per queue, each its own class's. */
+-export type Handled<T> =
+-  T extends QueueHandlers<infer Q, infer _H, infer E, infer R, infer S>
+-    ? HandledOf<Q, E, R, S>
+-    : never
+-
+ /**
+  * The context the handlers read: `services` built in the caller's scope, over the caller's own
+  * context, which holds what `services` leaves open.
+@@ -103,7 +104,7 @@ const buildContext = Effect.fnUntraced(function* <S, E, R>(services: Layer.Layer
+  * WORKAROUND(no issue): tsc cannot see that `R` is within `ROut | Exclude<R, ROut>` while `R` is
+  * open, so the handler is typed again by a cast.
+  */
+-const provideHandle = <A, S, R, ROut, RIn>(
++const toProvidedHandle = <A, S, R, ROut, RIn>(
+   handle: (message: A) => Effect.Effect<unknown, never, R | S>,
+ ) => handle as (message: A) => Effect.Effect<unknown, never, Exclude<R, ROut> | RIn | ROut | S>
+ 
+@@ -134,7 +135,7 @@ export class HandledQueue<K extends QueueClass, E, R, S> {
+   provide<ROut, E2, RIn>(layer: Layer.Layer<ROut, E2, RIn>) {
+     return new HandledQueue<K, E | E2, Exclude<R, ROut> | RIn, ROut | S>(
+       this.queue,
+-      provideHandle<MessageOf<K>, S, R, ROut, RIn>(this.handle),
++      toProvidedHandle<MessageOf<K>, S, R, ROut, RIn>(this.handle),
+       this.services.pipe(Layer.provideMerge(layer)),
+     )
+   }
+@@ -145,7 +146,7 @@ export class HandledQueue<K extends QueueClass, E, R, S> {
+    * queue's name. SQS's failures no handler settles are defects, so the error is the services'
+    * alone.
+    */
+-  poll(url: string) {
++  poll(url: string): Effect.Effect<void, E, Exclude<R, Scope.Scope> | SQSService> {
+     return buildContext(this.services).pipe(
+       Effect.flatMap((context) => QueuePoll.poll(url, this.buildConsume(context))),
+       Effect.annotateLogs({ queue: this.queue.queueName }),
+@@ -161,15 +162,14 @@ export class HandledQueue<K extends QueueClass, E, R, S> {
+   consume<RQ, ROut, E2, RIn>(
+     declare: (queue: K) => Effect.Effect<SqsQueue, never, RQ>,
+     leaves: Layer.Layer<ROut, E2, RIn>,
+-  ) {
++  ): Effect.Effect<void, E | E2, Exclude<R, ROut> | QueueEventSource | RIn | RQ | Scope.Scope> {
+     const handled = this.provide(leaves)
+-    return Effect.gen(function* () {
+-      const context = yield* buildContext(handled.services)
+-      const consume = handled.buildConsume(context)
+-      return yield* consumeQueueMessages(declare(handled.queue), { batchSize: 1 }, (event) =>
+-        consume(event),
+-      )
+-    })
++    return buildContext(handled.services).pipe(
++      Effect.map((context) => handled.buildConsume(context)),
++      Effect.flatMap((consume) =>
++        consumeQueueMessages(declare(handled.queue), { batchSize: 1 }, (event) => consume(event)),
++      ),
++    )
+   }
+ }
+ 
+@@ -184,15 +184,6 @@ const toHandledOf = <Q extends ReadonlyArray<QueueClass>, E, R, S>(
+   handled: HandledQueue<Q[number], E, R, S>,
+ ) => handled as unknown as HandledOf<Q, E, R, S>
+ 
+-/**
+- * WORKAROUND(no issue): `Complete<Q, H, E, R, S>` is `QueueHandlers<Q, QueueNames<Q>, E, R, S>`
+- * whenever a call on it typechecks; tsc cannot resolve the conditional while `H` is open inside
+- * the class.
+- */
+-const toQueueHandlers = <Q extends ReadonlyArray<QueueClass>, H extends string, E, R, S>(
+-  handlers: Complete<Q, H, E, R, S>,
+-) => handlers as unknown as QueueHandlers<Q, QueueNames<Q>, E, R, S>
+-
+ /**
+  * The handlers of a list's queues, a list of pairs of a queue and its handler, built a queue at a
+  * time (`handle`), then given the services they read (`provide`), built once per host of a pair:
+@@ -233,7 +224,9 @@ export class QueueHandlers<const Q extends ReadonlyArray<QueueClass>, H extends
+    * Gives the handlers added so far the services of `layer`, built once by each pair's host: a
+    * module's services by their `layer`, the leaves they reach left to the host.
+    */
+-  provide<ROut, E2, RIn>(layer: Layer.Layer<ROut, E2, RIn>) {
++  provide<ROut, E2, RIn>(
++    layer: Layer.Layer<ROut, E2, RIn>,
++  ): QueueHandlers<Q, H, E | E2, Exclude<R, ROut> | RIn, ROut | S> {
+     const services = this.services.pipe(Layer.provideMerge(layer))
+     return new QueueHandlers<Q, H, E | E2, Exclude<R, ROut> | RIn, ROut | S>(
+       this.queues,
+@@ -242,7 +235,7 @@ export class QueueHandlers<const Q extends ReadonlyArray<QueueClass>, H extends
+         (handled) =>
+           new HandledQueue<Q[number], E | E2, Exclude<R, ROut> | RIn, ROut | S>(
+             handled.queue,
+-            provideHandle<MessageOf<Q[number]>, S, R, ROut, RIn>(handled.handle),
++            toProvidedHandle<MessageOf<Q[number]>, S, R, ROut, RIn>(handled.handle),
+             services,
+           ),
+       ),
+@@ -254,16 +247,22 @@ export class QueueHandlers<const Q extends ReadonlyArray<QueueClass>, H extends
+    * `build` of each queue with its handler, as the stack declares a Lambda for each and a process
+    * polls each.
+    */
+-  map<X>(this: Complete<Q, H, E, R, S>, build: (handled: HandledOf<Q, E, R, S>) => X) {
+-    return Arr.map(toQueueHandlers(this).handled, (handled) => build(toHandledOf(handled)))
++  map<X>(
++    this: Complete<Q, H, E, R, S> & this,
++    build: (handled: HandledOf<Q, E, R, S>) => X,
++  ): Array<X> {
++    return Arr.map(this.handled, (handled) => build(toHandledOf(handled)))
+   }
+ 
+   /**
+    * The queue with its handler that the variable `key` names, as each worker Lambda's one entry
+    * picks its own: a name of no queue fails with a `ConfigError` listing the names.
+    */
+-  fromConfig(this: Complete<Q, H, E, R, S>, key: string) {
+-    const { handled } = toQueueHandlers(this)
++  fromConfig(
++    this: Complete<Q, H, E, R, S> & this,
++    key: string,
++  ): Config.Config<HandledOf<Q, E, R, S>> {
++    const { handled } = this
+     return Config.Literals(
+       Arr.map(handled, (each) => getQueueName(each.queue)),
+       key,
+@@ -272,9 +271,8 @@ export class QueueHandlers<const Q extends ReadonlyArray<QueueClass>, H extends
+         Arr.findFirst(handled, (each) => each.queue.queueName === name).pipe(
+           Effect.fromOption,
+           Effect.map((each) => toHandledOf(each)),
+-          Effect.mapError(
+-            () => new Config.ConfigError(new ConfigProvider.SourceError({ message: name })),
+-          ),
++          // `Config.Literals` admits only a name of the list.
++          Effect.orDie,
+         ),
+       ),
+     )
+@@ -289,12 +287,10 @@ export class QueueHandlers<const Q extends ReadonlyArray<QueueClass>, H extends
+ export class Queues<const Q extends ReadonlyArray<QueueClass>> {
+   private constructor(readonly classes: Q) {}
+ 
+-  static make<const Q extends ReadonlyArray<QueueClass>>(...queues: OneQueueEach<Q>): Queues<Q> {
+-    /*
+-     * WORKAROUND(no issue): `OneQueueEach<Q>` is `Q` whenever the call typechecks, which tsc
+-     * cannot see while `Q` is open.
+-     */
+-    return new Queues(queues as Q)
++  static make<const Q extends ReadonlyArray<QueueClass>>(
++    ...queues: OneQueueEach<Q> & Q
++  ): Queues<Q> {
++    return new Queues<Q>(queues)
+   }
+ 
+   /** The handlers, the first one `queue`'s; `QueueHandlers.handle` adds the rest. */
+@@ -312,7 +308,9 @@ export class Queues<const Q extends ReadonlyArray<QueueClass>> {
+    * The URL of each queue in `urls`, a record the environment holds by name, decoded once as a
+    * process starts: a queue it lacks fails with a `ConfigError` naming it.
+    */
+-  decodeUrls(urls: Config.Config<Record.ReadonlyRecord<string, string>>) {
++  decodeUrls(
++    urls: Config.Config<Record.ReadonlyRecord<string, string>>,
++  ): Config.Config<ByQueue<Q, string>> {
+     const list: ReadonlyArray<Q[number]> = this.classes
+     const decode = Schema.decodeUnknownEffect(
+       Schema.Record(Schema.Literals(Arr.map(list, (queue) => getQueueName(queue))), Schema.String),
+@@ -326,7 +324,7 @@ export class Queues<const Q extends ReadonlyArray<QueueClass>> {
+ 
+   /**
+    * The sends of every queue, each over the send of one body `buildSendBody` builds for its queue,
+-   * whose refusal fails the send with a `QueueError` of its cause.
++   * whose failure fails the send with a `QueueError` of its cause.
+    */
+   private layerSend<EB, E, R>(
+     buildSendBody: (
+@@ -339,7 +337,7 @@ export class Queues<const Q extends ReadonlyArray<QueueClass>> {
+           MessageQueue.buildSend(queue, (body) =>
+             sendBody(body).pipe(
+               Effect.asVoid,
+-              Effect.mapError((cause) => new QueueError({ cause })),
++              Effect.mapError((cause) => new QueueError({ cause, queue: queue.queueName })),
+             ),
+           ),
+         ),
+@@ -348,7 +346,7 @@ export class Queues<const Q extends ReadonlyArray<QueueClass>> {
+   }
+ 
+   /** The sends of every queue in a process: over the `SQSService` in context, each at its URL. */
+-  layerSendFromUrls(urls: ByQueue<Q, string>) {
++  layerSendFromUrls(urls: ByQueue<Q, string>): Layer.Layer<QueueServices<Q>, never, SQSService> {
+     return this.layerSend(
+       Effect.fnUntraced(function* (queue) {
+         const sqs = yield* SQSService
+@@ -363,7 +361,9 @@ export class Queues<const Q extends ReadonlyArray<QueueClass>> {
+    * `declare` declares for it, which grants the Lambda `sqs:SendMessage` on it and reads its URL
+    * where it runs.
+    */
+-  layerSendFromBinding<RQ>(declare: (queue: Q[number]) => Effect.Effect<SqsQueue, never, RQ>) {
++  layerSendFromBinding<RQ>(
++    declare: (queue: Q[number]) => Effect.Effect<SqsQueue, never, RQ>,
++  ): Layer.Layer<QueueServices<Q>, never, Exclude<Exclude<RQ, Scope.Scope>, SendMessage>> {
+     return this.layerSend(
+       Effect.fnUntraced(function* (queue) {
+         const sendMessage = yield* SendMessage(yield* declare(queue))
+diff --git a/packages/aws/s3/__e2e__/s3.client.e2e.ts b/packages/aws/s3/__e2e__/s3.client.e2e.ts
+index 0c203946..66dd0761 100644
+--- a/packages/aws/s3/__e2e__/s3.client.e2e.ts
++++ b/packages/aws/s3/__e2e__/s3.client.e2e.ts
+@@ -3,10 +3,11 @@ import { S3Service } from '@effect-aws/client-s3'
+ import { assert, describe, layer } from '@effect/vitest'
+ import { Array as Arr, Bytes, Deferred, Effect, Fiber, Option, Stream } from 'effect'
+ 
+-import { generateStage, layerS3BucketTest } from '@app-template/packages/aws/testing/e2e'
+ import { breakAfter, StreamBrokenError } from '@app-template/packages/testing'
+ 
+ import { S3Bucket } from '#aws/s3/s3.client'
++import { generateStage } from '#testing/aws/e2e/aws.test-util'
++import { layerS3BucketTest } from '#testing/aws/e2e/bucket.test-layer'
+ 
+ const mebibyte = 1024 * 1024
+ const partSize = 5 * mebibyte
+diff --git a/packages/aws/s3/s3.client.ts b/packages/aws/s3/s3.client.ts
+index 308ab634..c9dd10b6 100644
+--- a/packages/aws/s3/s3.client.ts
++++ b/packages/aws/s3/s3.client.ts
+@@ -15,6 +15,7 @@ import {
+   Sink,
+   Stream,
+   String as Str,
++  UndefinedOr,
+ } from 'effect'
+ 
+ export interface PutOptions {
+@@ -57,18 +58,17 @@ class ObjectMetadata {
+   }: {
+     readonly ContentType?: string | undefined
+     readonly ContentDisposition?: string | undefined
+-  }) =>
+-    Effect.fromNullishOr(ContentType).pipe(
+-      Effect.map((contentType): ObjectHead => ({
++  }): Option.Option<ObjectHead> =>
++    Option.fromNullishOr(ContentType).pipe(
++      Option.map((contentType) => ({
+         contentType,
+         fileName: ObjectMetadata.buildInlineFileName(ContentDisposition),
+       })),
+     )
+ 
+   static readonly build = ({ contentType, fileName }: PutOptions) => ({
+-    ContentDisposition: Option.fromNullishOr(fileName).pipe(
+-      Option.map((name) => ObjectMetadata.buildInlineDisposition(name)),
+-      Option.getOrUndefined,
++    ContentDisposition: UndefinedOr.map(fileName, (name) =>
++      ObjectMetadata.buildInlineDisposition(name),
+     ),
+     ContentType: contentType,
+   })
+@@ -179,7 +179,7 @@ export class S3Bucket extends Context.Service<
+ 
+     const buildObjectRef = (key: string) => ({ Bucket: bucket, Key: key })
+ 
+-    function createUpload(key: string, options: PutOptions) {
++    function buildUpload(key: string, options: PutOptions) {
+       const ref = buildObjectRef(key)
+       const headers = ObjectMetadata.build(options)
+ 
+@@ -246,7 +246,7 @@ export class S3Bucket extends Context.Service<
+       content: Stream.Stream<Uint8Array, E>,
+       options: PutOptions,
+     ) {
+-      const upload = createUpload(key, options)
++      const upload = buildUpload(key, options)
+       const state = yield* content.pipe(
+         ObjectUpload.cutParts,
+         Stream.runFoldEffect(
+@@ -260,7 +260,10 @@ export class S3Bucket extends Context.Service<
+     const download = Effect.fn('S3Bucket.download')(
+       (key: string) => s3.getObject(buildObjectRef(key)),
+       Effect.flatMap((object) =>
+-        Effect.all({ blob: readBody(object), head: ObjectMetadata.decode(object) }),
++        Effect.all({
++          blob: readBody(object),
++          head: Effect.fromOption(ObjectMetadata.decode(object)),
++        }),
+       ),
+       Effect.asSome,
+       Effect.catchTag('NoSuchKey', () => Effect.succeedNone),
+@@ -269,7 +272,7 @@ export class S3Bucket extends Context.Service<
+ 
+     const head = Effect.fn('S3Bucket.head')(
+       (key: string) => s3.headObject(buildObjectRef(key)),
+-      Effect.flatMap((object) => ObjectMetadata.decode(object)),
++      Effect.flatMap((object) => Effect.fromOption(ObjectMetadata.decode(object))),
+       Effect.asSome,
+       Effect.catchTag('NotFound', () => Effect.succeedNone),
+       Effect.orDie,
+diff --git a/packages/config/__tests__/writer/config-writer.test.ts b/packages/config/__tests__/writer/config-writer.test.ts
+index f8aec4dc..1bdbe8ab 100644
+--- a/packages/config/__tests__/writer/config-writer.test.ts
++++ b/packages/config/__tests__/writer/config-writer.test.ts
+@@ -1,6 +1,8 @@
+ import { BunFileSystem } from '@effect/platform-bun'
+ import { assert, describe, it } from '@effect/vitest'
+ import {
++  Arbitrary,
++  Array as Arr,
+   Config,
+   ConfigProvider,
+   Deferred,
+@@ -8,11 +10,17 @@ import {
+   Fiber,
+   FileSystem,
+   Layer,
++  pipe,
++  PlatformError,
+   Record as Rec,
+   Redacted,
++  Ref,
++  Schema,
+   Struct,
+ } from 'effect'
+ 
++import { recordLogs } from '@app-template/packages/testing'
++
+ import type { ConfigEntries } from '#config/config-fields'
+ import { ConfigWriter } from '#config/writer/config-writer'
+ 
+@@ -33,6 +41,65 @@ const values = {
+ /** `values`, the database's URL a secret. */
+ const entries: ConfigEntries = { ...values, DATABASE_URL: Redacted.make(databaseUrl) }
+ 
++/**
++ * Values of the pieces a dotenv reader treats apart, those the writer refuses included: a blank, a
++ * quote, a comment, a line that looks like a setting, a line break, a character outside ASCII.
++ */
++const settingValue = Arbitrary.array(
++  Arbitrary.schema(
++    Schema.Literals([
++      'a',
++      '1',
++      ' ',
++      '\t',
++      "'",
++      '`',
++      '#',
++      '=',
++      '\n',
++      '\nKEY=',
++      '\0',
++      '\u2028',
++      '\uFEFF',
++      '🙂',
++      '$',
++      '"',
++      '\\',
++      '\r',
++    ]),
++  ),
++  { maxLength: 4 },
++).pipe(Arbitrary.map((pieces) => Arr.join(pieces, '')))
++
++/** What Bun, as it starts a process, and Effect read of the file at `path` under `keys`. */
++const readBack = Effect.fnUntraced(function* (path: string, keys: ReadonlyArray<string>) {
++  const fs = yield* FileSystem.FileSystem
++  const text = yield* fs.readFileString(path)
++  const script = `console.log(JSON.stringify(Object.fromEntries(${JSON.stringify(keys)}.map((key) => [key, process.env[key]]))))`
++  const byBun = yield* Effect.sync(
++    () =>
++      JSON.parse(
++        Bun.spawnSync([process.execPath, `--env-file=${path}`, '-e', script], {
++          env: {},
++        }).stdout.toString(),
++      ) as unknown,
++  )
++  const byEffect = yield* pipe(
++    keys,
++    Arr.map((key) => [key, Config.String(key)] as const),
++    Rec.fromEntries,
++    Config.all,
++  ).parse(ConfigProvider.fromDotEnvContents(text))
++  return { byBun, byEffect }
++})
++
++/** Whether the writer takes `value`, by its own check. */
++const isAccepted = (value: string) =>
++  ConfigWriter.ensureWritable({ V: value }).pipe(
++    Effect.as(true),
++    Effect.catchDefect(() => Effect.succeed(false)),
++  )
++
+ /** Writes `entries` through the writer of `target`. */
+ const write = Effect.fnUntraced(
+   function* (_target: { readonly path: string; readonly header?: string }, entries: ConfigEntries) {
+@@ -56,19 +123,7 @@ describe('ConfigWriter', () => {
+ 
+           const listing = yield* fs.readDirectory(folder)
+           const text = yield* fs.readFileString(path)
+-          const keys = Struct.keys(values)
+-          const script = `console.log(JSON.stringify(Object.fromEntries(${JSON.stringify(keys)}.map((key) => [key, process.env[key]]))))`
+-          const readByBun = yield* Effect.sync(
+-            () =>
+-              JSON.parse(
+-                Bun.spawnSync([process.execPath, `--env-file=${path}`, '-e', script], {
+-                  env: {},
+-                }).stdout.toString(),
+-              ) as unknown,
+-          )
+-          const readByEffect = yield* Config.all(
+-            Rec.map(values, (_, key) => Config.String(key)),
+-          ).parse(ConfigProvider.fromDotEnvContents(text))
++          const read = yield* readBack(path, Struct.keys(values))
+           assert.strictEqual(
+             text,
+             [
+@@ -85,9 +140,31 @@ describe('ConfigWriter', () => {
+             ].join('\n'),
+           )
+           assert.deepStrictEqual(listing, ['app.env'])
+-          assert.deepStrictEqual(readByBun, values)
+-          assert.deepStrictEqual(readByEffect, values)
++          assert.deepStrictEqual(read, { byBun: values, byEffect: values })
++        }).pipe(Effect.provide(BunFileSystem.layer)),
++    )
++
++    it.effect.prop(
++      'writes any value it accepts, of the pieces a reader treats apart, as Bun and Effect read it back',
++      { values: Arbitrary.array(settingValue, { minLength: 20 }) },
++      ({ values }) =>
++        Effect.gen(function* () {
++          const fs = yield* FileSystem.FileSystem
++          const path = `${yield* fs.makeTempDirectoryScoped()}/app.env`
++          const accepted = yield* Effect.filter(values, (value) => isAccepted(value))
++          const generated = Rec.fromEntries(
++            Arr.map(accepted, (value, index) => [`V_${index}`, value] as const),
++          )
++
++          yield* write({ path }, generated)
++
++          assert.deepStrictEqual(yield* readBack(path, Struct.keys(generated)), {
++            byBun: generated,
++            byEffect: generated,
++          })
+         }).pipe(Effect.provide(BunFileSystem.layer)),
++      // Each run starts a process, Bun's reader, so the runs are few and the values of each many.
++      { arbitrary: { runs: 25 } },
+     )
+ 
+     it.effect.each([
+@@ -114,7 +191,7 @@ describe('ConfigWriter', () => {
+       }).pipe(Effect.provide(BunFileSystem.layer)),
+     )
+ 
+-    it.effect('leaves no file behind when interrupted while it writes', () =>
++    it.effect('leaves no file behind when interrupted after its write, before the rename', () =>
+       Effect.gen(function* () {
+         const reached = yield* Deferred.make<void>()
+         const holdingChmod = Layer.effect(
+@@ -141,6 +218,83 @@ describe('ConfigWriter', () => {
+       }).pipe(Effect.provide(BunFileSystem.layer)),
+     )
+ 
++    it.effect('removes its temporary file once the write an interrupt met has ended', () =>
++      Effect.gen(function* () {
++        const calls = yield* Ref.make<ReadonlyArray<'removed' | 'written'>>([])
++        const reached = yield* Deferred.make<void>()
++        const release = yield* Deferred.make<void>()
++        const holdingWrite = FileSystem.layerNoop({
++          remove: () => Ref.update(calls, (all) => Arr.append(all, 'removed')),
++          writeFileString: () =>
++            Deferred.succeed(reached, undefined).pipe(
++              Effect.andThen(Deferred.await(release)),
++              Effect.andThen(Ref.update(calls, (all) => Arr.append(all, 'written'))),
++            ),
++        })
++
++        const writing = yield* write({ path: 'app.env' }, { PORT: '3010' }).pipe(
++          Effect.provide(holdingWrite),
++          Effect.forkChild,
++        )
++        yield* Deferred.await(reached)
++        const interrupting = yield* Fiber.interrupt(writing).pipe(
++          Effect.forkChild({ startImmediately: true }),
++        )
++        yield* Deferred.succeed(release, undefined)
++        yield* Fiber.join(interrupting)
++
++        assert.deepStrictEqual(yield* Ref.get(calls), ['written', 'removed'])
++      }),
++    )
++
++    it.effect('warns of a temporary file it could not remove, failing with its own error', () => {
++      const { logs, layer: logger } = recordLogs()
++      return Effect.gen(function* () {
++        const refuse = (method: string) =>
++          PlatformError.systemError({ _tag: 'PermissionDenied', method, module: 'FileSystem' })
++        const chmodRefused = refuse('chmod')
++        const removeRefused = refuse('remove')
++
++        const error = yield* write({ path: 'app.env' }, { PORT: '3010' }).pipe(
++          Effect.provide(
++            FileSystem.layerNoop({
++              chmod: () => Effect.fail(chmodRefused),
++              remove: () => Effect.fail(removeRefused),
++              writeFileString: () => Effect.void,
++            }),
++          ),
++          Effect.flip,
++        )
++
++        assert.strictEqual(error, chmodRefused)
++        assert.deepStrictEqual(
++          Arr.map(logs, (line) => Struct.pick(line, ['level', 'message'])),
++          [{ level: 'Warn', message: 'temporary settings file not removed' }],
++        )
++        assert.strictEqual(logs[0]?.error, removeRefused)
++      }).pipe(Effect.provide(logger))
++    })
++
++    it.effect('warns of nothing when its temporary file was never made', () => {
++      const { logs, layer: logger } = recordLogs()
++      return Effect.gen(function* () {
++        const fs = yield* FileSystem.FileSystem
++        const folder = yield* fs.makeTempDirectoryScoped()
++
++        const error = yield* write({ path: `${folder}/absent/app.env` }, { PORT: '3010' }).pipe(
++          Effect.flip,
++        )
++
++        assert.instanceOf(error.reason, PlatformError.SystemError)
++        assert.deepStrictEqual(Struct.pick(error.reason, ['_tag', 'method']), {
++          _tag: 'NotFound',
++          method: 'writeFile',
++        })
++        assert.isTrue(String(error.reason.pathOrDescriptor).startsWith(`${folder}/absent/app.env.`))
++        assert.deepStrictEqual(logs, [])
++      }).pipe(Effect.provide([BunFileSystem.layer, logger]))
++    })
++
+     it.effect('leaves the file readable and writable by its owner alone', () =>
+       Effect.gen(function* () {
+         const fs = yield* FileSystem.FileSystem
+diff --git a/packages/config/config-fields.ts b/packages/config/config-fields.ts
+index 3ff19a4a..9dd15538 100644
+--- a/packages/config/config-fields.ts
++++ b/packages/config/config-fields.ts
+@@ -1,8 +1,7 @@
+ import {
+   Config,
+   Effect,
+-  Option,
+-  pipe,
++  Predicate,
+   Record as Rec,
+   type Redacted,
+   Schema,
+@@ -38,15 +37,24 @@ export class ConfigFields {
+     ),
+   )
+ 
+-  /** One `Config` per field, at its key, so a reader reads only the settings it takes. */
++  /**
++   * One `Config` per field, at its key, so a reader reads only the settings it takes.
++   *
++   * WORKAROUND(no issue): `Rec.map` widens a generic record's keys to `string` and gives them all
++   * one value type, so the cast asserts each field's key and the type its `Config` reads. It goes
++   * when `Rec.map` keeps the keys.
++   */
+   static readonly build = <F extends ConfigFieldsOf>(schema: Schema.Struct<F>) =>
+     Rec.map(schema.fields, (field, key) => Config.schema(field, key)) as unknown as {
+       readonly [K in keyof F]: Config.Config<F[K]['Type']>
+     }
+ 
+   /** Each field's key, for a text that names it. */
+-  static readonly buildKeys = <F extends ConfigFieldsOf>(schema: Schema.Struct<F>) =>
+-    Rec.map(schema.fields, (_, key) => key) as { readonly [K in keyof F]: K }
++  static readonly buildKeys = <K extends string>({
++    fields,
++  }: {
++    readonly fields: Readonly<Record<K, ConfigField>>
++  }): Readonly<Record<K, string>> => Rec.map(fields, (_, key) => key)
+ 
+   /**
+    * The entries a whole value of the declaration writes. A value its codecs refuse is a defect: it
+@@ -54,15 +62,18 @@ export class ConfigFields {
+    */
+   static readonly encode = <F extends ConfigFieldsOf>(schema: Schema.Struct<F>) => {
+     const encodeValue = SchemaCodec.encode(schema)
+-    // The keys `Rec` widens to `string` are restored; the values keep their encoded types.
++    /*
++     * WORKAROUND(no issue): `Rec.filter` widens a generic record's keys to `string` and gives them
++     * all one value type, so the cast asserts each field's key and its encoded type: the values
++     * keep theirs. It goes when a filter over a generic record keeps each key with its own value
++     * type.
++     */
+     return (value: Schema.Struct<F>['Type']): Effect.Effect<ConfigEntriesOf<F>> =>
+       encodeValue(value).pipe(
+         Effect.map(
+           (encoded) =>
+-            pipe(
+-              encoded as Readonly<Record<string, unknown>>,
+-              Rec.map((setting) => Option.fromUndefinedOr(setting)),
+-              Rec.getSomes,
++            Rec.filter(encoded, (setting) =>
++              Predicate.isNotUndefined(setting),
+             ) as ConfigEntriesOf<F>,
+         ),
+       )
+diff --git a/packages/config/writer/config-writer.ts b/packages/config/writer/config-writer.ts
+index cc9b70a5..39c5ed06 100644
+--- a/packages/config/writer/config-writer.ts
++++ b/packages/config/writer/config-writer.ts
+@@ -4,12 +4,15 @@ import {
+   Effect,
+   FileSystem,
+   Layer,
++  Match,
+   Order,
+   pipe,
+   type PlatformError,
++  Predicate,
+   Random,
+   Record as Rec,
+   Redacted,
++  Result,
+   UndefinedOr,
+ } from 'effect'
+ 
+@@ -29,17 +32,35 @@ const bareValue = /^[A-Za-z0-9_.:/@%?=&,+-]+$/
+  */
+ const unwritableValue = /^$|[$"\\\r]/
+ 
+-/** The line of one setting; a value the readers would read back changed dies naming its key alone. */
+-const toDotEnvLine = ([key, value]: readonly [string, Redacted.Redacted<string> | string]) => {
+-  const text = Redacted.isRedacted(value) ? Redacted.value(value) : value
++type ConfigEntry = readonly [key: string, value: ConfigEntries[string]]
++
++/**
++ * The line of one setting; a value the readers would read back changed is refused by a text that
++ * names its key alone.
++ */
++const toDotEnvLine = ([key, value]: ConfigEntry): Result.Result<string, string> => {
++  const text = Match.value(value).pipe(
++    Match.when(
++      (candidate: unknown) => Predicate.isString(candidate),
++      (plain) => plain,
++    ),
++    Match.when(
++      (candidate: unknown) => Redacted.isRedacted(candidate),
++      (secret) => Redacted.value(secret),
++    ),
++    Match.exhaustive,
++  )
+   if (unwritableValue.test(text))
+-    return Effect.die(
++    return Result.fail(
+       `${key}: a value that is empty or holds $, ", \\ or a carriage return reads back changed`,
+     )
+-  return Effect.succeed(bareValue.test(text) ? `${key}=${text}` : `${key}="${text}"`)
++  return Result.succeed(bareValue.test(text) ? `${key}=${text}` : `${key}="${text}"`)
+ }
+ 
+-const byKey = Order.mapInput(Order.String, ([key]: readonly [string, unknown]) => key)
++const toDotEnvLines = (entries: ReadonlyArray<ConfigEntry>) =>
++  Result.all(Arr.map(entries, (entry) => toDotEnvLine(entry)))
++
++const byKey = Order.mapInput(Order.String, ([key]: ConfigEntry) => key)
+ 
+ /**
+  * Writes settings to the file its layer names, as Effect's `ConfigProvider` reads them from the
+@@ -68,7 +89,7 @@ export class ConfigWriter extends Context.Service<
+ 
+     const write = Effect.fn('ConfigWriter.write')(function* (entries: ConfigEntries) {
+       const sorted = pipe(entries, Rec.toEntries, Arr.sort(byKey))
+-      const lines = yield* Effect.forEach(sorted, (entry) => toDotEnvLine(entry))
++      const lines = yield* Effect.fromResult(toDotEnvLines(sorted)).pipe(Effect.orDie)
+       const headerLines = UndefinedOr.match(header, {
+         onDefined: (comment) => [`# ${comment}`],
+         onUndefined: () => [],
+@@ -79,10 +100,16 @@ export class ConfigWriter extends Context.Service<
+ 
+       // Created at 0600, so the secret is never readable by others, even before its `chmod`.
+       yield* fs.writeFileString(temporary, text, { mode: 0o600 }).pipe(
++        // An interrupted write is not awaited, so its file could land after the removal.
++        Effect.uninterruptible,
+         Effect.andThen(fs.chmod(temporary, 0o600)),
+         Effect.andThen(fs.rename(temporary, path)),
+         // On an interrupt or a defect too, as the file holds the secrets.
+-        Effect.onError(() => fs.remove(temporary).pipe(Effect.ignore)),
++        Effect.onError(() =>
++          fs
++            .remove(temporary, { force: true })
++            .pipe(Effect.ignore({ log: 'Warn', message: 'temporary settings file not removed' })),
++        ),
+       )
+     })
+ 
+@@ -101,9 +128,5 @@ export class ConfigWriter extends Context.Service<
+    * before its write refuses a value before them.
+    */
+   static readonly ensureWritable = (entries: ConfigEntries): Effect.Effect<void> =>
+-    pipe(
+-      entries,
+-      Rec.toEntries,
+-      Effect.forEach((entry) => toDotEnvLine(entry), { discard: true }),
+-    )
++    Effect.fromResult(toDotEnvLines(Rec.toEntries(entries))).pipe(Effect.asVoid, Effect.orDie)
+ }
+diff --git a/packages/db/db-filter.ts b/packages/db/db-filter.ts
+index 3a8683e1..1d652ae1 100644
+--- a/packages/db/db-filter.ts
++++ b/packages/db/db-filter.ts
+@@ -29,8 +29,9 @@ export class DbFilter {
+     filter: TableFilter<TTable>,
+   ): SQL =>
+     /*
+-     * Drizzle's own queries hand it a table's filter the same way: its type for any table's filter
+-     * takes no plain value, so no filter of a table is assignable to it.
++     * WORKAROUND(no issue): Drizzle's type for any table's filter takes no plain value, so no
++     * filter of a table is assignable to it; its own queries hand it one the same way. It goes
++     * when `relationsFilterToSQL` takes a table's own filter.
+      */
+     UndefinedOr.match(relationsFilterToSQL(table, filter as AnyTableFilter).sql, {
+       onDefined: (chunks) => new SQL(chunks),
+diff --git a/packages/db/db-transaction.ts b/packages/db/db-transaction.ts
+index 265be20f..89e478bd 100644
+--- a/packages/db/db-transaction.ts
++++ b/packages/db/db-transaction.ts
+@@ -4,7 +4,11 @@ import { SqlClient } from 'effect/sql'
+ export class DbTransaction extends Context.Service<
+   DbTransaction,
+   {
+-    /** Runs `self` in one transaction; its own `SqlError` is a defect. */
++    /**
++     * Runs `self` in one transaction. Under `DbTransaction.layer` a `SqlError` is a defect, the
++     * transaction's own and one `self` fails with, which the type still carries: a catch of it past
++     * `run` never runs there, though it does under the two test layers, which hand it on.
++     */
+     readonly run: <A, E, R>(self: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>
+   }
+ >()('@app-template/packages/db/DbTransaction', {
+diff --git a/packages/schema/__tests__/schema-field.test.ts b/packages/schema/__tests__/schema-field.test.ts
+index efb21dbe..5819fbb2 100644
+--- a/packages/schema/__tests__/schema-field.test.ts
++++ b/packages/schema/__tests__/schema-field.test.ts
+@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
+ import { Effect, Option, Schema, Struct } from 'effect'
+ import { Model } from 'effect/schema'
+ 
+-import { issuesOf } from '@app-template/packages/testing'
++import { issuePathsOf, issuesOf } from '@app-template/packages/testing'
+ 
+ import { SchemaField } from '#schema/schema-field'
+ import { SchemaRowCodec } from '#schema/schema-row-codec'
+@@ -23,16 +23,25 @@ class ShippedOrder extends Model.Class<ShippedOrder>('ShippedOrder')({
+ const Order = Model.Union([PlacedOrder, ShippedOrder])
+ 
+ describe('SchemaField.Never', () => {
+-  it('is none on a variant built without it, and refuses a value', () => {
++  it('is none on a variant built without it', () => {
+     const placed = new PlacedOrder({ id: 'order-1', status: 'placed' })
+ 
+     assert.deepStrictEqual(placed.carrier, Option.none())
+-    assert.throws(
+-      // @ts-expect-error a placed order takes no carrier
+-      () => new PlacedOrder({ carrier: Option.some('post'), id: 'order-1', status: 'placed' }),
+-    )
+   })
+ 
++  it.effect('refuses a value a variant is built with, naming the column', () =>
++    Effect.gen(function* () {
++      const issue = yield* PlacedOrder.makeEffect({
++        // @ts-expect-error a placed order takes no carrier
++        carrier: Option.some('post'),
++        id: 'order-1',
++        status: 'placed',
++      }).pipe(Effect.flip)
++
++      assert.deepStrictEqual(issuePathsOf(new Schema.SchemaError(issue)), [['carrier', 'value']])
++    }),
++  )
++
+   it.effect('writes null on insert and decodes null back to none', () =>
+     Effect.gen(function* () {
+       const { row } = yield* SchemaRowCodec.makeInsert(PlacedOrder)({
+diff --git a/packages/schema/__tests__/schema-row-codec.test.ts b/packages/schema/__tests__/schema-row-codec.test.ts
+index dbeb99ed..eca1447d 100644
+--- a/packages/schema/__tests__/schema-row-codec.test.ts
++++ b/packages/schema/__tests__/schema-row-codec.test.ts
+@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
+ import { Cause, DateTime, Effect, Equal, Option, Schema } from 'effect'
+ import { Model } from 'effect/schema'
+ 
+-import { epoch, issuesOf, isUuidV7 } from '@app-template/packages/testing'
++import { epoch, issuePathsOf, issuesOf, isUuidV7 } from '@app-template/packages/testing'
+ 
+ import { SchemaCodec } from '#schema/schema-codec'
+ import { SchemaId } from '#schema/schema-id'
+@@ -80,7 +80,7 @@ describe('SchemaRowCodec.decodeOne and decodeMany', () => {
+       const decoded = SchemaRowCodec.decodeOne(Order)(Option.some(drifted))
+       const defect = yield* decoded.pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
+ 
+-      assert.isTrue(Schema.isSchemaError(defect))
++      assert.deepStrictEqual(issuePathsOf(defect), [['value', 'createdAt']])
+     }),
+   )
+ })
+diff --git a/packages/schema/schema-codec.ts b/packages/schema/schema-codec.ts
+index a9647609..0ee06303 100644
+--- a/packages/schema/schema-codec.ts
++++ b/packages/schema/schema-codec.ts
+@@ -4,11 +4,17 @@ import { Effect, Schema } from 'effect'
+ export class SchemaCodec {
+   static readonly encode = <Codec extends Schema.Constraint>(codec: Codec) => {
+     const encode = Schema.encodeEffect(codec)
+-    return (value: Codec['Type']) => encode(value).pipe(Effect.orDie)
++    return (
++      value: Codec['Type'],
++    ): Effect.Effect<Codec['Encoded'], never, Codec['EncodingServices']> =>
++      encode(value).pipe(Effect.orDie)
+   }
+ 
+   static readonly decode = <Codec extends Schema.Constraint>(codec: Codec) => {
+     const decode = Schema.decodeEffect(codec)
+-    return (encoded: Codec['Encoded']) => decode(encoded).pipe(Effect.orDie)
++    return (
++      encoded: Codec['Encoded'],
++    ): Effect.Effect<Codec['Type'], never, Codec['DecodingServices']> =>
++      decode(encoded).pipe(Effect.orDie)
+   }
+ }
+diff --git a/packages/schema/schema-row-codec.ts b/packages/schema/schema-row-codec.ts
+index 986a5388..c523a934 100644
+--- a/packages/schema/schema-row-codec.ts
++++ b/packages/schema/schema-row-codec.ts
+@@ -71,10 +71,16 @@ const makeRowWith = <Variant extends Schema.Top>(variant: Variant) =>
+     Effect.orDie,
+   )
+ 
++/** What an update writes of its variant's value or row `A`: the keys its input holds, and `K`. */
++type Written<A, K> = Types.Simplify<Partial<A> & Pick<A, Extract<K, keyof A>>>
++
+ /**
+  * Of an update's value, keeps the keys `input` holds and the `renewed` ones, whatever the input:
+- * the list is built once, for the value and its row alike. The type of a model's variant left
+- * generic names none of its keys, so the type of what is kept is asserted.
++ * the list is built once, for the value and its row alike.
++ *
++ * WORKAROUND(no issue): `Struct.pick` types what it keeps by the literal keys it is given, and tsc
++ * knows no key of a model's variant left generic, so that type is asserted. It goes when a pick by
++ * keys known at run time alone can be typed.
+  */
+ const keepWritten = <K extends string>(input: object, renewed: ReadonlyArray<K>) => {
+   const written: ReadonlyArray<string> = [...Struct.keys(input), ...renewed]
+@@ -84,7 +90,7 @@ const keepWritten = <K extends string>(input: object, renewed: ReadonlyArray<K>)
+       Struct.keys,
+       Arr.filter((key) => Arr.contains(written, key)),
+     )
+-    return Struct.pick(value, kept) as Types.Simplify<Partial<A> & Pick<A, Extract<K, keyof A>>>
++    return Struct.pick(value, kept) as Written<A, K>
+   }
+ }
+ 
+@@ -94,10 +100,18 @@ const keepWritten = <K extends string>(input: object, renewed: ReadonlyArray<K>)
+  */
+ export class SchemaRowCodec {
+   /** Decodes the row of a read of one, none when the database found none. */
+-  static readonly decodeOne = <M extends Model.Any>(model: M) =>
++  static readonly decodeOne = <M extends Model.Any>(
++    model: M,
++  ): ((
++    row: Option.Option<M['Encoded']>,
++  ) => Effect.Effect<Option.Option<M['Type']>, never, M['DecodingServices']>) =>
+     SchemaCodec.decode(Schema.Option(model))
+ 
+-  static readonly decodeMany = <M extends Model.Any>(model: M) =>
++  static readonly decodeMany = <M extends Model.Any>(
++    model: M,
++  ): ((
++    rows: ReadonlyArray<M['Encoded']>,
++  ) => Effect.Effect<ReadonlyArray<M['Type']>, never, M['DecodingServices']>) =>
+     SchemaCodec.decode(Schema.Array(model))
+ 
+   /**
+@@ -105,18 +119,25 @@ export class SchemaRowCodec {
+    * no row's type matches: the caller's own type checks the row, then the decode checks it.
+    */
+   static readonly decodeUnknownOne =
+-    <S extends Schema.Top & { readonly DecodingServices: never }>(model: S) =>
+-    (row: Option.Option<unknown>): Effect.Effect<Option.Option<S['Type']>> =>
++    <A>(model: Schema.Top & { readonly DecodingServices: never; readonly Type: A }) =>
++    (row: Option.Option<unknown>): Effect.Effect<Option.Option<A>> =>
+       Schema.decodeUnknownEffect(Schema.Option(model))(row).pipe(Effect.orDie)
+ 
+   static readonly decodeUnknownMany =
+-    <S extends Schema.Top & { readonly DecodingServices: never }>(model: S) =>
+-    (rows: ReadonlyArray<unknown>): Effect.Effect<ReadonlyArray<S['Type']>> =>
++    <A>(model: Schema.Top & { readonly DecodingServices: never; readonly Type: A }) =>
++    (rows: ReadonlyArray<unknown>): Effect.Effect<ReadonlyArray<A>> =>
+       Schema.decodeUnknownEffect(Schema.Array(model))(rows).pipe(Effect.orDie)
+ 
+   /** Makes a new record through the insert variant, its id and times its defaults: `{ set, row }`. */
+-  static readonly makeInsert = <M extends Model.Any>(model: M) =>
+-    makeRowWith<M['insert']>(model.insert)
++  static readonly makeInsert = <M extends Model.Any>(
++    model: M,
++  ): ((
++    input: M['insert']['~type.make.in'],
++  ) => Effect.Effect<
++    { readonly row: M['insert']['Encoded']; readonly set: M['insert']['Type'] },
++    never,
++    M['insert']['EncodingServices']
++  >) => makeRowWith<M['insert']>(model.insert)
+ 
+   /**
+    * Makes an update through the update variant: `set` and `row` hold the fields the input holds
+@@ -130,7 +151,14 @@ export class SchemaRowCodec {
+       input: Omit<M['update']['~type.make.in'], Renewed<M>> & {
+         readonly [K in Renewed<M>]?: unknown
+       },
+-    ) {
++    ): Effect.fn.Return<
++      {
++        readonly row: Written<M['update']['Encoded'], Renewed<M>>
++        readonly set: Written<M['update']['Type'], Renewed<M>>
++      },
++      never,
++      M['update']['EncodingServices']
++    > {
+       const { set, row } = yield* make(Struct.omit(input, renewed))
+       const keep = keepWritten(input, renewed)
+       return { row: keep(row), set: keep(set) }

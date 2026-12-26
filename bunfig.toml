@@ -16,28 +16,102 @@ typeAware = true
   "error",
   { ignoredTypeNames = ["Error", "RegExp", "URL", "URLSearchParams", "Redacted"] },
 ]
+"@typescript-eslint/no-deprecated" = "error"
 "@typescript-eslint/no-empty-object-type" = ["error", { allowInterfaces = "with-single-extends" }]
+"@typescript-eslint/no-import-type-side-effects" = "error"
 "@typescript-eslint/no-non-null-assertion" = "error"
+"@typescript-eslint/no-unnecessary-condition" = [
+  "error",
+  { allowConstantLoopConditions = "only-allowed-literals" },
+]
+"@typescript-eslint/prefer-nullish-coalescing" = "error"
 # The tree's async functions that await nothing are test stubs of fetch, and Effect code writes no async.
 "@typescript-eslint/require-await" = "off"
 "@typescript-eslint/sort-type-constituents" = ["error", { caseSensitive = true }]
 # It refuses the destructure of a method an Effect service declares by signature.
 "@typescript-eslint/unbound-method" = "off"
 "array-callback-return" = "error"
+"bun/no-restricted-text" = [
+  "error",
+  { patterns = [
+    { pattern = '((eslint|oxlint)-disable|@effect-diagnostics|\beslint\s+[^\s:]+\s*:)(?!.*\s--\s+\S)', in = ["comments"], message = "a directive that silences a check says why after ` -- `" },
+    { pattern = 'WORKAROUND(?!\((no issue|[\w.-]+/[\w.-]+#\d+(, [\w.-]+/[\w.-]+#\d+)*)\):)', in = ["comments"], message = "write WORKAROUND(<owner>/<repo>#<number>): or WORKAROUND(no issue):" },
+    { pattern = '\b(TODO|FIXME)\b', in = ["comments"], message = "open work goes to the Later list, never into a comment" },
+  ] },
+]
 "eqeqeq" = ["error", "always", { null = "ignore" }]
 "import/no-commonjs" = "error"
 "import/no-cycle" = "error"
+# A devDependency is imported by tests and by a tool's config alone; the root's are linked for every
+# workspace, so tsc passes an import of one that its workspace never declares.
+"import/no-extraneous-dependencies" = [
+  "error",
+  { devDependencies = [
+    "**/__tests__/**",
+    "**/__e2e__/**",
+    "apps/e2e/**",
+    "apps/web/vite.config.ts",
+    "vitest.config.ts",
+  ] },
+]
+# A zone whose path names no folder refuses nothing and says nothing.
+# WORKAROUND(no issue): an `except` beside a glob in `from` is matched against the absolute path,
+# where ** enters no dotted folder, so in a worktree, under .claude/, it excepts nothing. An `except`
+# here goes with a folder alone, until the linter matches it from the root.
 "import/no-restricted-paths" = [
   "error",
   { zones = [
     { target = "./apps/web", from = "./packages", except = ["./ui"], message = "the web ships to the browser: of the workspace it imports packages/ui alone" },
+    { target = "./application/*/*/domain/**", from = "./application/*/*/{*,!(domain)/**}", message = "domain/ imports no other folder of a module: of another module, its /domain entry" },
+    { target = "./application/*/*/domain/**", from = "./kernel", message = "domain/ never imports the kernel: a value its table declares, the model declares again" },
+    { target = "./application/*/*/domain/**", from = "./packages", except = ["./schema"], message = "of the packages domain/ imports schema alone" },
+    { target = "./application/*/*/domain/**", from = "./node_modules/.bun/!(effect@*|type-fest@*)/**", message = "of the libraries domain/ imports effect, and type-fest for types" },
+    { target = "./application/*/*/infra/**", from = "./application/*/*/!(domain|infra|__*__)/**", message = "infra/ imports its domain/, never a layer above it" },
+    { target = "./application/*/*/services/**", from = "./application/*/*/!(domain|infra|services|__*__)/**", message = "services/ import domain/ and infra/, never a layer above them" },
+    { target = "./application/*/*/use-cases/**", from = "./application/*/*/!(domain|infra|services|use-cases|__*__)/**", message = "use-cases/ import domain/, infra/ and services/, never a layer above them" },
+    { target = "./application/*/*/infra/data/**", from = "./kernel/{!(data)/**,data/data-migrations.ts}", message = "of the kernel infra/data/ imports /data alone, never its /migrations" },
+    { target = "./application/*/*/infra/data/**", from = "./packages", except = ["./db", "./schema"], message = "of the packages infra/data/ imports db and schema alone" },
+    { target = "./application/*/*/{services,use-cases,controllers}/**", from = ["./kernel/{config/**,data/data-migrations.ts,llm/!(llm.model).ts}", "./packages/aws/queue/**"], message = "a service, a use case and a controller import of the kernel /data and /llm/model: a setting, a queue and a model's call come through infra/" },
+    { target = "./application/*/*/index.ts", from = ["./kernel", "./packages"], message = "a module's entry imports no workspace" },
+    { target = "./application/{core,supporting,generic}/*/{*,infra/{*,!(data)/**},!(domain|infra|__*__)/**}", from = "./node_modules/.bun/drizzle-orm@*/**", message = "only a module's infra/data/ imports drizzle-orm" },
+    { target = "./application/*/*/{index.ts,{infra/data,services,use-cases,controllers}/**}", from = "./node_modules/.bun/@effect+*/**", message = "a module's entry, infra/data/, services/, use-cases/ and controllers/ import no @effect/* package" },
+    { target = "./application/generic", from = ["./application/core", "./application/supporting"], message = "a generic module imports no core and no supporting module" },
+    { target = "./application/supporting", from = "./application/core", message = "a supporting module imports no core module" },
+    { target = "./application/*/user/**", from = "./application/*/!(user)/**", message = "user imports no module" },
+    { target = "./application/core", from = "./application/{generic,supporting}/**/!(index).ts", message = "of another module import an entry, never a file behind it" },
+    { target = "./application/supporting", from = "./application/generic/**/!(index).ts", message = "of another module import an entry, never a file behind it" },
+    { target = "./application/generic/!(user)/**", from = "./application/generic/user/**/!(index).ts", message = "of user import an entry, never a file behind it" },
+    { target = "./kernel/config", from = "./kernel", except = ["./config"], message = "kernel/config is at the bottom: it imports no kernel part" },
+    { target = "./kernel/data", from = "./kernel", except = ["./data", "./config"], message = "kernel/data imports no kernel part" },
+    { target = "./kernel/data", from = "./packages/aws/queue", message = "kernel/data imports no queue" },
+    { target = "./kernel/data/{*,!(__tests__|__e2e__)/**}", from = "./kernel/config", message = "kernel/data imports no kernel part: its tests alone take /config" },
+    { target = "./kernel/data/*/*.table.ts", from = "./kernel/data/**/!(*.table).ts", message = "of the data layer a table imports tables alone" },
+    { target = "./packages/schema", from = "./packages", except = ["./schema", "./testing"], message = "schema is the lowest package" },
+    { target = "./packages/config", from = "./packages", except = ["./config", "./schema", "./testing"], message = "of the packages config imports schema alone" },
+    { target = "./apps/rest-api/{*,!(__tests__|__e2e__)/**}", from = "./application/*/*/{*,!(domain)/**}", message = "of a module the API contract imports the /domain entry alone" },
+    { target = ["./{application/{core,supporting,generic}/*,apps/!(e2e),kernel/*,runtime,scripts}/{*,!(__tests__|__e2e__)/**}", "./packages/!(testing)/{*,!(__tests__|__e2e__)/*}"], from = ["./**/__tests__/**", "./packages/testing/**"], message = "production code imports no test support" },
+    { target = "./**/__tests__/**/*.test.ts", from = "./**/__tests__/testing/e2e/**", message = "a unit test never imports /testing/e2e, whose support needs a backend" },
   ] },
 ]
-"no-restricted-imports" = [
-  "error",
-  { patterns = [
+"no-new" = "error"
+"no-param-reassign" = ["error", { props = true }]
+# The client is refused in kernel/llm too: an override for that folder would replace the whole list,
+# so its one home and each test that asks it say so by a disable with its reason.
+"no-restricted-imports" = ["error", {
+  paths = [
+    { name = "@effect/ai-anthropic", importNames = ["AnthropicClient"], message = "take the client from LlmClient.layerClientFromConfig of kernel/llm: one built elsewhere sends requests no usage records" },
+    { name = "@effect/ai-anthropic/AnthropicClient", message = "take the client from LlmClient.layerClientFromConfig of kernel/llm: one built elsewhere sends requests no usage records" },
+    { name = "@effect/ai-anthropic/Generated", message = "take the client from LlmClient.layerClientFromConfig of kernel/llm: one built elsewhere sends requests no usage records" },
+  ],
+  patterns = [
     { regex = "^\\.\\.?/", message = "import by the part's alias, #<part>/…, never a relative path" },
-  ] },
+  ],
+}]
+"no-restricted-properties" = [
+  "error",
+  { object = "Generated", property = "make", message = "take the client from LlmClient.layerClientFromConfig of kernel/llm: one built elsewhere sends requests no usage records" },
+  { object = "Math", property = "max", message = "write Num.max, or Arr.max with an Order over a list" },
+  { object = "Math", property = "min", message = "write Num.min, or Arr.min with an Order over a list" },
 ]
 "no-restricted-syntax" = [
   "error",
@@ -48,9 +122,27 @@ typeAware = true
     CallExpression[callee.object.name=/^vi(test)?$/][callee.property.name=/^(mock|doMock|unmock|doUnmock|importActual|importMock)$/] > Literal.arguments:first-child[value=/^[.]/], \
     CallExpression[callee.object.name=/^vi(test)?$/][callee.property.name=/^(mock|doMock|unmock|doUnmock|importActual|importMock)$/] > TemplateLiteral.arguments:first-child > TemplateElement:first-child[value.raw=/^[.]/]\
     """, message = "import by the part's alias, #<part>/…, never a relative path" },
+  { selector = "CallExpression[callee.object.name='Effect'][callee.property.name='all'] > CallExpression.arguments:first-child[callee.property.name='map'][callee.object.name!=/^(Record|Struct|Tuple)$/]", message = "write Effect.forEach over the list" },
+  { selector = "CallExpression[callee.object.name='Effect'][callee.property.name=/^log/] CallExpression[callee.object.name='JSON'][callee.property.name='stringify']", message = "write a log's text by Formatter: JSON.stringify throws on a cycle and on a bigint" },
+  { selector = "ThrowStatement", message = "raise a failure some caller settles as a typed error, `return yield* new …Error` or Result.fail, and one none settles as a defect, Effect.die" },
+  { selector = "TryStatement[handler]", message = "write Effect.try or Result.try over the call that throws" },
+  { selector = "[superClass.name=/Error$/]", message = "extend Schema.TaggedError for an error that reaches the wire, Data.TaggedError for any other" },
+  { selector = "TSEnumDeclaration", message = "write a closed set as Schema.Literals" },
+  # `this` is the class only where the nearest function around it is the static method's own.
+  { selector = """\
+    MethodDefinition[static=true] ThisExpression:not(:is(FunctionDeclaration, FunctionExpression, PropertyDefinition) :is(FunctionDeclaration, FunctionExpression, PropertyDefinition) ThisExpression), \
+    :is(FunctionDeclaration, FunctionExpression, PropertyDefinition) MethodDefinition[static=true] ThisExpression:not(:is(FunctionDeclaration, FunctionExpression, PropertyDefinition) :is(FunctionDeclaration, FunctionExpression, PropertyDefinition) :is(FunctionDeclaration, FunctionExpression, PropertyDefinition) ThisExpression)\
+    """, message = "a static names its class: held as a value, it loses `this`" },
+  { selector = "TSIntersectionType > :is(TSFunctionType, TSTypeLiteral:has(> TSCallSignatureDeclaration)) ~ :is(TSFunctionType, TSTypeLiteral:has(> TSCallSignatureDeclaration))", message = "write overloads as the call signatures of one object type: a lint fix sorts an intersection" },
+  { selector = """\
+    MemberExpression[object.property.name=/^(effect|live)$/][property.name=/^(only|skip)$/], \
+    MemberExpression[object.name=/^(describe|effect|it|live|test)$/][property.name='skip'], \
+    CallExpression:is([callee.name=/^(describe|effect|it|live|test)$/], [callee.object.name=/^(describe|it)$/][callee.property.name!='prop']) > ObjectExpression > Property[key.name=/^(only|skip)$/]\
+    """, message = "a case is never left out of the run, by its own skip or by another's `only`" },
 ]
 "no-self-compare" = "error"
 "no-unreachable" = "error"
+"oxc/const-comparisons" = "error"
 "sort-keys" = "error"
 "sort-vars" = "error"
 "unicorn/no-abusive-eslint-disable" = "error"

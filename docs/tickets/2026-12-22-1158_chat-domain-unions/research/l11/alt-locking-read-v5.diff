@@ -1,0 +1,1514 @@
+diff --git a/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
+index 5228658f..fbe0cd3c 100644
+--- a/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
+@@ -1,5 +1,17 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Array as Arr, Cause, DateTime, Effect, Exit, Layer, Option, Order, Schema } from 'effect'
++import {
++  Array as Arr,
++  Cause,
++  DateTime,
++  Deferred,
++  Effect,
++  Exit,
++  Layer,
++  Option,
++  Order,
++  Schema,
++  Struct,
++} from 'effect'
+ import { TestClock } from 'effect/testing'
+ 
+ import { UserId } from '@app-template/application/user/domain'
+@@ -106,7 +118,6 @@ describe('ChatRepository', () => {
+           yield* chats.insert([])
+ 
+           assert.deepStrictEqual(inserted, [named, untitled])
+-          assertSchemaEquals(Chat, yield* chats.getOne(keyOf(named)), named)
+           assertSchemaEquals(Chat, yield* chats.getOne(keyOf(untitled)), untitled)
+           assert.lengthOf(yield* chats.select({ userId: ada }), 2)
+         }).pipe(Effect.provide(RepositoriesTest)),
+@@ -276,6 +287,43 @@ describe('ChatRepository', () => {
+     )
+   })
+ 
++  describe('getOne forUpdate', () => {
++    it.live("holds the chat's row until its transaction ends, so a rival's title is kept", () =>
++      Effect.gen(function* () {
++        const chats = yield* ChatRepository
++        const transaction = yield* DbTransaction
++        yield* seedUsers(ada)
++        const stored = yield* storeChat(ada)
++        const asked = yield* storeAsked(stored)
++        const held = yield* Deferred.make<void>()
++        const write = (change: (chat: Chat) => Chat) =>
++          chats.getOne(keyOf(stored), { forUpdate: true }).pipe(
++            Effect.tap(() => Deferred.succeed(held, undefined)),
++            Effect.delay('20 millis'),
++            Effect.flatMap((chat) => chats.update(change(chat))),
++            transaction.run,
++          )
++        const context = Option.some({ compacted: 'A photo.', headMessageId: asked.id })
++
++        yield* Effect.all(
++          [
++            write((chat) => titled(chat, trip)),
++            Deferred.await(held).pipe(
++              Effect.andThen(write((chat) => new Chat({ ...chat, context }))),
++            ),
++          ],
++          { concurrency: 'unbounded' },
++        )
++
++        const now = yield* chats.getOne(keyOf(stored))
++        assert.deepStrictEqual(Struct.pick(now, ['context', 'title']), {
++          context,
++          title: Option.some(trip),
++        })
++      }).pipe(Effect.provide(RepositoriesTest)),
++    )
++  })
++
+   describe('update', () => {
+     it.effect(
+       'writes the chat whole, over a title a rival wrote since it was read, and returns it with the time it wrote and the Run it was handed',
+@@ -304,24 +352,6 @@ describe('ChatRepository', () => {
+         }).pipe(Effect.provide(RepositoriesTest)),
+     )
+ 
+-    it.effect(
+-      'where the chat is untitled fails ChatNotFoundError on a titled one, writing nothing',
+-      () =>
+-        Effect.gen(function* () {
+-          const chats = yield* ChatRepository
+-          yield* seedUsers(ada)
+-          const stored = yield* storeChat(ada)
+-          const named = yield* chats.update(titled(stored, trip))
+-
+-          const error = yield* chats
+-            .update(titled(stored, lisbon), { title: Option.none() })
+-            .pipe(Effect.flip)
+-
+-          assertSchemaEquals(ChatNotFoundError, error, new ChatNotFoundError({ id: stored.id }))
+-          assertSchemaEquals(Chat, yield* chats.getOne(keyOf(stored)), named)
+-        }).pipe(Effect.provide(RepositoriesTest)),
+-    )
+-
+     it.effect('of a list writes each chat, in the order given, and nothing of an empty one', () =>
+       Effect.gen(function* () {
+         const chats = yield* ChatRepository
+@@ -340,28 +370,25 @@ describe('ChatRepository', () => {
+     )
+ 
+     it.effect(
+-      'of a list holds its where for each chat: the first refused fails, those before it taken back by a transaction alone',
++      'of a list fails at the first chat whose row is gone, those before it taken back by a transaction alone',
+       () =>
+         Effect.gen(function* () {
+           const chats = yield* ChatRepository
+           const transaction = yield* DbTransaction
+           yield* seedUsers(ada)
+           const first = yield* storeChat(ada)
+-          const named = yield* chats.insert(titled(yield* createChat(ada), trip))
+-          const update = chats.update([titled(first, lisbon), titled(named, lisbon)], {
+-            title: Option.none(),
+-          })
++          const gone = yield* createChat(ada)
++          const update = chats.update([titled(first, lisbon), titled(gone, lisbon)])
+ 
+           const together = yield* transaction.run(update).pipe(Effect.flip)
+           const takenBack = yield* chats.getOne(keyOf(first))
+           const alone = yield* Effect.flip(update)
+ 
+           for (const error of [together, alone]) {
+-            assertSchemaEquals(ChatNotFoundError, error, new ChatNotFoundError({ id: named.id }))
++            assertSchemaEquals(ChatNotFoundError, error, new ChatNotFoundError({ id: gone.id }))
+           }
+           assertSchemaEquals(Chat, takenBack, first)
+           assertSchemaEquals(Chat, yield* chats.getOne(keyOf(first)), titled(first, lisbon))
+-          assertSchemaEquals(Chat, yield* chats.getOne(keyOf(named)), named)
+         }).pipe(Effect.provide(RepositoriesTest)),
+     )
+ 
+diff --git a/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts
+index c08174fd..ea1e9328 100644
+--- a/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts
+@@ -281,7 +281,7 @@ describe('RunRepository', () => {
+ 
+   describe('update', () => {
+     it.effect.each(arrows)(
+-      "$name stores the factory's Run but for updatedAt, moved to now, under the status it was read in, and answers the Run stored",
++      "$name stores the factory's Run but for updatedAt, moved to now, and answers the Run stored",
+       ({ arrow }) =>
+         Effect.gen(function* () {
+           const runs = yield* RunRepository
+@@ -289,7 +289,7 @@ describe('RunRepository', () => {
+           const { from, to } = yield* arrow
+           yield* TestClock.adjust('1 second')
+ 
+-          const written = yield* runs.update(to, { status: [from.status] })
++          const written = yield* runs.update(to)
+ 
+           const stored = yield* runs.getOne(keyOf(from))
+           assert.deepStrictEqual(Struct.omit(stored, ['updatedAt']), Struct.omit(to, ['updatedAt']))
+@@ -299,27 +299,6 @@ describe('RunRepository', () => {
+         }).pipe(Effect.provide(RepositoryTest)),
+     )
+ 
+-    it.effect(
+-      "dies once a rival's write moved the Run from the status it was read in, writing nothing",
+-      () =>
+-        Effect.gen(function* () {
+-          const runs = yield* RunRepository
+-          yield* seed
+-          const queued = yield* runs.insert(yield* createQueued)
+-          const failed = RunFactory.moveToFailed(queued, overloaded)
+-          yield* runs.update(failed, { status: [queued.status] })
+-
+-          const exit = yield* runs
+-            .update(RunFactory.moveToFailed(queued, Cause.fail('SQS is unavailable')), {
+-              status: [queued.status],
+-            })
+-            .pipe(Effect.exit)
+-
+-          assert.isTrue(Exit.hasDies(exit))
+-          assert.deepStrictEqual(yield* runs.getOne(keyOf(queued)), failed)
+-        }).pipe(Effect.provide(RepositoryTest)),
+-    )
+-
+     it.effect(
+       'writes no column only the insert sets, though the Run holds others, and answers the Run stored',
+       () =>
+@@ -333,7 +312,7 @@ describe('RunRepository', () => {
+             userMessageId: replyId,
+           })
+ 
+-          const written = yield* runs.update(started, { status: [queued.status] })
++          const written = yield* runs.update(started)
+ 
+           assert.deepStrictEqual(written, yield* runs.getOne(keyOf(queued)))
+           const row = yield* rowOf(queued.id)
+@@ -349,7 +328,7 @@ describe('RunRepository', () => {
+         }).pipe(Effect.provide(RepositoryTest)),
+     )
+ 
+-    it.effect('with no where writes over the status a rival left', () =>
++    it.effect('writes over the status a rival left', () =>
+       Effect.gen(function* () {
+         const runs = yield* RunRepository
+         yield* seed
+@@ -365,7 +344,7 @@ describe('RunRepository', () => {
+     )
+ 
+     it.effect(
+-      'of a list writes each Run in the order given, its where held for each: one refused dies, and a transaction takes the others back',
++      'of a list writes each Run in the order given, one whose row is gone dies, and a transaction takes the others back',
+       () =>
+         Effect.gen(function* () {
+           const runs = yield* RunRepository
+@@ -375,10 +354,9 @@ describe('RunRepository', () => {
+           const newer = yield* createQueued
+           yield* runs.insert([older, newer])
+           const failed = [RunFactory.moveToFailed(newer, overloaded), older]
++          const gone = RunFactory.moveToFailed(yield* createQueued, overloaded)
+ 
+-          const exit = yield* runs
+-            .update(failed, { status: ['queued'] })
+-            .pipe(transaction.run, Effect.exit)
++          const exit = yield* runs.update([...failed, gone]).pipe(transaction.run, Effect.exit)
+           const kept = yield* runs.getOne(keyOf(newer))
+           const written = yield* runs.update(failed)
+ 
+@@ -399,7 +377,7 @@ describe('RunRepository', () => {
+           usage,
+         })
+ 
+-        yield* runs.update(completed, { status: [started.status] })
++        yield* runs.update(completed)
+ 
+         const row = yield* rowOf(started.id)
+         assert.deepStrictEqual(
+diff --git a/application/core/chat/__tests__/controllers/user-chat-controller.test.ts b/application/core/chat/__tests__/controllers/user-chat-controller.test.ts
+index 35b35d62..74a34b5e 100644
+--- a/application/core/chat/__tests__/controllers/user-chat-controller.test.ts
++++ b/application/core/chat/__tests__/controllers/user-chat-controller.test.ts
+@@ -155,7 +155,7 @@ describe('UserChatController', () => {
+           const renamed = yield* userChats.renameChat({ id: chat.id, userId: owner }, lisbonWeekend)
+ 
+           assert.deepStrictEqual(renamed, new Chat({ ...named, updatedAt: epoch }))
+-          assert.deepStrictEqual(yield* chats.updates, [{ chat: named, where: undefined }])
++          assert.deepStrictEqual(yield* chats.updates, [{ chat: named }])
+         }).pipe(Effect.provide(layerChatTest({ chats: chats.mock })))
+       },
+     )
+diff --git a/application/core/chat/__tests__/domain/run/run-policy.test.ts b/application/core/chat/__tests__/domain/run/run-policy.test.ts
+index df3166c0..bf371828 100644
+--- a/application/core/chat/__tests__/domain/run/run-policy.test.ts
++++ b/application/core/chat/__tests__/domain/run/run-policy.test.ts
+@@ -1,7 +1,8 @@
+ import { assert, describe, it } from '@effect/vitest'
++import { DateTime, Option } from 'effect'
+ 
+ import { RunPolicy } from '#chat/domain/run/run-policy'
+-import type { Run } from '#chat/domain/run/run.model'
++import { QueuedRun, type Run } from '#chat/domain/run/run.model'
+ import { completedRun, failedRun, queuedRun, startedRun } from '#testing/chat/chat.test-fixture'
+ 
+ describe('RunPolicy.isActive', () => {
+@@ -25,3 +26,12 @@ describe('RunPolicy.isRetryable', () => {
+     assert.strictEqual(RunPolicy.isRetryable(run), retryable)
+   })
+ })
++
++describe('RunPolicy.filterUnmoved', () => {
++  it('answers the Run its row holds while it is in the status read, and none once moved', () => {
++    const current = new QueuedRun({ ...queuedRun, updatedAt: DateTime.makeUnsafe(1000) })
++
++    assert.deepStrictEqual(RunPolicy.filterUnmoved(current, queuedRun), Option.some(current))
++    assert.deepStrictEqual(RunPolicy.filterUnmoved(startedRun, queuedRun), Option.none())
++  })
++})
+diff --git a/application/core/chat/__tests__/testing/chat-repository.test-fake.ts b/application/core/chat/__tests__/testing/chat-repository.test-fake.ts
+index 046c2b90..8a48086b 100644
+--- a/application/core/chat/__tests__/testing/chat-repository.test-fake.ts
++++ b/application/core/chat/__tests__/testing/chat-repository.test-fake.ts
+@@ -1,15 +1,14 @@
+-import { Array as Arr, Effect, type Layer, Option, Predicate, Ref, Struct } from 'effect'
++import { Array as Arr, Effect, type Layer, Option, Predicate, Ref, Schema, Struct } from 'effect'
+ 
+ import { epoch } from '@app-template/packages/testing'
+ 
+ import { Chat } from '#chat/domain/chat/chat.model'
+ import type { Message, MessageNotFoundError } from '#chat/domain/message/message.model'
+-import { Run } from '#chat/domain/run/run.model'
++import { Run, type RunNotFoundError } from '#chat/domain/run/run.model'
+ import type {
+   ChatInsert,
+   ChatKey,
+   ChatRepository,
+-  ChatUpdateWhere,
+   ChatWhere,
+ } from '#chat/infra/data/chat.repository'
+ import type {
+@@ -17,7 +16,7 @@ import type {
+   MessageRepository,
+   MessageWhere,
+ } from '#chat/infra/data/message.repository'
+-import type { RunInsert, RunUpdateWhere } from '#chat/infra/data/run.repository'
++import type { RunInsert, RunWhere } from '#chat/infra/data/run.repository'
+ 
+ /** A recorder's insert: runs `before`, then keeps each record it is handed and answers them. */
+ function recordInserts<I extends object>(before: Effect.Effect<void> = Effect.void) {
+@@ -41,28 +40,18 @@ export function recordChatWrites(
+   reads: Layer.PartialEffectful<Pick<ChatRepository['Service'], 'getOne' | 'select'>> = {},
+ ) {
+   const { insert, inserts } = recordInserts<ChatInsert>()
+-  const updates = Ref.makeUnsafe<
+-    ReadonlyArray<{ readonly chat: Chat; readonly where: ChatUpdateWhere | undefined }>
+-  >([])
++  const updates = Ref.makeUnsafe<ReadonlyArray<{ readonly chat: Chat }>>([])
+   const deletes = Ref.makeUnsafe<ReadonlyArray<ChatKey>>([])
+ 
+-  const updateOne = (chat: Chat, where?: ChatUpdateWhere) =>
+-    Ref.update(updates, (all) => Arr.append(all, { chat, where })).pipe(
++  const updateOne = (chat: Chat) =>
++    Ref.update(updates, (all) => Arr.append(all, { chat })).pipe(
+       Effect.as(new Chat({ ...chat, updatedAt: epoch })),
+     )
+ 
+-  function update(chat: Chat, where?: ChatUpdateWhere): Effect.Effect<Chat>
+-  function update(
+-    chats: ReadonlyArray<Chat>,
+-    where?: ChatUpdateWhere,
+-  ): Effect.Effect<ReadonlyArray<Chat>>
+-  function update(
+-    given: Chat | ReadonlyArray<Chat>,
+-    where?: ChatUpdateWhere,
+-  ): Effect.Effect<Chat | ReadonlyArray<Chat>> {
+-    return 'id' in given
+-      ? updateOne(given, where)
+-      : Effect.forEach(given, (chat) => updateOne(chat, where))
++  function update(chat: Chat): Effect.Effect<Chat>
++  function update(chats: ReadonlyArray<Chat>): Effect.Effect<ReadonlyArray<Chat>>
++  function update(given: Chat | ReadonlyArray<Chat>): Effect.Effect<Chat | ReadonlyArray<Chat>> {
++    return 'id' in given ? updateOne(given) : Effect.forEach(given, (chat) => updateOne(chat))
+   }
+ 
+   return {
+@@ -124,25 +113,24 @@ export function recordMessageWrites(
+ 
+ /**
+  * A recorder standing in for `RunRepository`'s writes: it keeps each Run an insert is handed, runs
+- * `before` first, and answers it; it keeps each update once `guard`, which stands for the row that
+- * meets its `where`, has passed it, and answers its Run with `epoch` as its `updatedAt`; a read
+- * dies on its first call.
++ * `before` first, and answers it; it keeps each update and answers
++ * its Run with `epoch` as its `updatedAt`; its read answers the Run last written under the id, else
++ * `stored`'s, once `guard`, which stands for the row the read holds, has passed it.
+  */
+ export function recordRunWrites({
+   before,
+   guard = () => Effect.void,
++  stored,
+ }: {
+   readonly before?: Effect.Effect<void>
+-  readonly guard?: ((where: RunUpdateWhere | undefined) => Effect.Effect<void>) | undefined
++  readonly guard?: (() => Effect.Effect<void>) | undefined
++  readonly stored?: ((where: RunWhere) => Effect.Effect<Run, RunNotFoundError>) | undefined
+ } = {}) {
+   const { insert, inserts } = recordInserts<RunInsert>(before)
+-  const updates = Ref.makeUnsafe<
+-    ReadonlyArray<{ readonly run: Run; readonly where: RunUpdateWhere | undefined }>
+-  >([])
++  const updates = Ref.makeUnsafe<ReadonlyArray<{ readonly run: Run }>>([])
+ 
+-  const updateOne = <T extends Run>(run: T, where?: RunUpdateWhere) =>
+-    guard(where).pipe(
+-      Effect.andThen(Ref.update(updates, (all) => Arr.append(all, { run, where }))),
++  const updateOne = <T extends Run>(run: T) =>
++    Ref.update(updates, (all) => Arr.append(all, { run })).pipe(
+       Effect.andThen(Run.makeEffect({ ...run, updatedAt: epoch })),
+       Effect.map(Option.liftPredicate(Run.isAnyOf([Struct.get(run, 'status')]))),
+       Effect.flatMap((written) => Effect.fromOption(written)),
+@@ -151,20 +139,25 @@ export function recordRunWrites({
+ 
+   function update<T extends Run>(
+     run: T,
+-    where?: RunUpdateWhere,
+   ): Effect.Effect<Extract<Run, { readonly status: T['status'] }>>
+   function update<T extends Run>(
+     runs: ReadonlyArray<T>,
+-    where?: RunUpdateWhere,
+   ): Effect.Effect<ReadonlyArray<Extract<Run, { readonly status: T['status'] }>>>
+-  function update(
+-    given: ReadonlyArray<Run> | Run,
+-    where?: RunUpdateWhere,
+-  ): Effect.Effect<ReadonlyArray<Run> | Run> {
+-    return 'id' in given
+-      ? updateOne(given, where)
+-      : Effect.forEach(given, (run) => updateOne(run, where))
++  function update(given: ReadonlyArray<Run> | Run): Effect.Effect<ReadonlyArray<Run> | Run> {
++    return 'id' in given ? updateOne(given) : Effect.forEach(given, (run) => updateOne(run))
+   }
+ 
+-  return { inserts, mock: { insert, update }, updates: Ref.get(updates) }
++  /** The Run as the last write kept left it, else as `stored` answers it. */
++  const getOne = Effect.fnUntraced(function* (where: RunWhere) {
++    yield* guard()
++    const written = Arr.appendAll(
++      Arr.filter(yield* inserts, (given) => Schema.is(Run)(given)),
++      Arr.map(yield* Ref.get(updates), ({ run }) => Run.make({ ...run, updatedAt: epoch })),
++    )
++    const last = Arr.findLast(written, (run) => run.id === where.id)
++    if (Option.isSome(last)) return last.value
++    return yield* stored?.(where) ?? Effect.die(new Error('no Run was stored'))
++  })
++
++  return { inserts, mock: { getOne, insert, update }, updates: Ref.get(updates) }
+ }
+diff --git a/application/core/chat/__tests__/testing/chat.test-util.ts b/application/core/chat/__tests__/testing/chat.test-util.ts
+index 9b1c7d9c..892f0a58 100644
+--- a/application/core/chat/__tests__/testing/chat.test-util.ts
++++ b/application/core/chat/__tests__/testing/chat.test-util.ts
+@@ -38,9 +38,9 @@ export const interruptWhileHeld = Effect.fnUntraced(function* <R>(
+   yield* Fiber.join(interrupting)
+ })
+ 
+-/** A helper: each Run update of `updates` as the statuses its guard reads, then the one it writes. */
++/** A helper: each Run update of `updates` by the status it writes. */
+ export const runMoves = (updates: Effect.Success<ReturnType<typeof recordRunWrites>['updates']>) =>
+-  Arr.map(updates, ({ run, where }) => `${Arr.join(where?.status ?? [], ' | ')} → ${run.status}`)
++  Arr.map(updates, ({ run }) => run.status)
+ 
+ /** A helper: the row of a `model`'s `value` as a read finds it, its columns overwritten by `columns`. */
+ export const rowOf =
+diff --git a/application/core/chat/__tests__/use-cases/ask-message.use-case.test.ts b/application/core/chat/__tests__/use-cases/ask-message.use-case.test.ts
+index 1eb812d0..9011d66f 100644
+--- a/application/core/chat/__tests__/use-cases/ask-message.use-case.test.ts
++++ b/application/core/chat/__tests__/use-cases/ask-message.use-case.test.ts
+@@ -11,7 +11,6 @@ import { type Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
+ import { AskedMessage, UserMessage } from '#chat/domain/message/message.model'
+ import { RunLimit } from '#chat/domain/run-limit/run-limit.model'
+ import { FailedRun, QueuedRun, type Run, RunActiveError } from '#chat/domain/run/run.model'
+-import type { RunUpdateWhere } from '#chat/infra/data/run.repository'
+ import { ChatInitialized, UserMessageCreated } from '#chat/infra/queues/chat.events'
+ import { AskMessageUseCase } from '#chat/use-cases/ask-message.use-case'
+ import { chatQueues, layerRefusingQueueTest } from '#testing/chat/chat-queue.test-fake'
+@@ -177,7 +176,7 @@ describe('AskMessageUseCase', () => {
+           assert.instanceOf(asked.run, FailedRun)
+           assert.include(asked.run.failure.cause, 'SQS is unavailable')
+           const failed = new FailedRun({ ...asked.run, updatedAt: DateTime.makeUnsafe(1000) })
+-          assert.deepStrictEqual(updates, [{ run: failed, where: { status: ['queued'] } }])
++          assert.deepStrictEqual(updates, [{ run: failed }])
+           assert.strictEqual(failed.id, stored?.id)
+           assert.deepStrictEqual(asked.run.updatedAt, epoch)
+         }).pipe(
+@@ -196,16 +195,12 @@ describe('AskMessageUseCase', () => {
+     )
+ 
+     it.effect(
+-      "a refused send whose Run a worker finished meanwhile dies on the write's guard, failing no later Run",
++      'a refused send whose Run a worker finished meanwhile dies on the read that holds its row, failing no later Run',
+       () => {
+         const unwritten = 'no run was updated'
+-        const guards = Ref.makeUnsafe<ReadonlyArray<RunUpdateWhere | undefined>>([])
+-        // The Run stored is no longer queued, so the guarded write touches no row.
++        // The Run stored is no longer queued, so the read that holds its row dies.
+         const runs = recordRunWrites({
+-          guard: (where) =>
+-            Ref.update(guards, (all) => Arr.append(all, where)).pipe(
+-              Effect.andThen(Effect.die(unwritten)),
+-            ),
++          guard: () => Effect.die(unwritten),
+         })
+         return Effect.gen(function* () {
+           const defect = yield* ask('And in Porto?').pipe(
+@@ -214,7 +209,6 @@ describe('AskMessageUseCase', () => {
+           )
+ 
+           assert.strictEqual(defect, unwritten)
+-          assert.deepStrictEqual(yield* Ref.get(guards), [{ status: ['queued'] }])
+         }).pipe(
+           Effect.provide(
+             layerChatTest(
+@@ -236,7 +230,7 @@ describe('AskMessageUseCase', () => {
+       return Effect.gen(function* () {
+         yield* interruptWhileHeld(held, ask('And in Porto?'))
+ 
+-        assert.deepStrictEqual(runMoves(yield* runs.updates), ['queued → failed'])
++        assert.deepStrictEqual(runMoves(yield* runs.updates), ['failed'])
+       }).pipe(
+         Effect.provide(
+           layerChatTest(
+diff --git a/application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts b/application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts
+index bf1fae2f..a74f1e0b 100644
+--- a/application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts
++++ b/application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts
+@@ -120,7 +120,15 @@ function replyRepositories({
+   readonly asked?: Chat
+   readonly guard?: NonNullable<Parameters<typeof recordRunWrites>[0]>['guard']
+ } = {}) {
+-  const runWrites = recordRunWrites({ guard })
++  const runWrites = recordRunWrites({
++    guard,
++    // The Run a delivery read with its message, as its row holds it.
++    stored: ({ chatId, userId }) =>
++      messages.getOne({ author: 'user', chatId, id: firstMessage.id, userId }).pipe(
++        Effect.map(({ run }) => run),
++        Effect.orDie,
++      ),
++  })
+   const chatReads = recordChatReads(asked)
+   const chatWrites = recordChatWrites(chatReads.mock)
+   const messageWrites = recordMessageWrites({
+@@ -174,9 +182,9 @@ const lastFailureOf = (updates: ReadonlyArray<{ readonly run: Run }>) =>
+     Option.getOrElse(() => ''),
+   )
+ 
+-/** Each of `updates` by its row: the Run's id and the statuses it may still be in. */
+-const rowsOf = (updates: ReadonlyArray<{ readonly run: Run; readonly where: unknown }>) =>
+-  Arr.map(updates, ({ run, where }) => ({ id: run.id, where }))
++/** The Run each of `updates` writes, by its id. */
++const rowsOf = (updates: ReadonlyArray<{ readonly run: Run }>) =>
++  Arr.map(updates, ({ run }) => run.id)
+ 
+ /** What the event of `run` names: its user message, chat and user. */
+ const eventOf = (run: Run) => ({ chatId: run.chatId, id: run.userMessageId, userId: run.userId })
+@@ -206,11 +214,9 @@ describe('ReplyToMessageUseCase', () => {
+           yield* TestClock.adjust('500 millis')
+           yield* Fiber.join(running)
+ 
+-          assert.deepStrictEqual(runMoves(asked), ['queued → started'])
+-          assert.deepStrictEqual(rowsOf(asked), [
+-            { id: queuedRun.id, where: { status: ['queued'] } },
+-          ])
+-          assert.deepStrictEqual(halfway, ['queued → started'])
++          assert.deepStrictEqual(runMoves(asked), ['started'])
++          assert.deepStrictEqual(rowsOf(asked), [queuedRun.id])
++          assert.deepStrictEqual(halfway, ['started'])
+           const [replied] = yield* repositories.messages.inserts
+           const assistantMessageId = MessageId.make(replied?.id ?? 'no reply was stored')
+           const completed = new CompletedRun({ ...completedRun, assistantMessageId })
+@@ -226,7 +232,6 @@ describe('ReplyToMessageUseCase', () => {
+           )
+           assert.deepStrictEqual((yield* repositories.runs.updates).at(-1), {
+             run: completed,
+-            where: { status: ['started'] },
+           })
+           assert.deepStrictEqual(yield* repositories.chats.updates, [])
+           assert.deepStrictEqual(logs, [])
+@@ -276,7 +281,7 @@ describe('ReplyToMessageUseCase', () => {
+ 
+         const updates = yield* repositories.runs.updates
+         assert.deepStrictEqual(defectsOf(exit), [providerExploded])
+-        assert.deepStrictEqual(runMoves(updates), ['queued → started', 'started → failed'])
++        assert.deepStrictEqual(runMoves(updates), ['started', 'failed'])
+         assert.include(lastFailureOf(updates), providerExploded)
+       }).pipe(
+         Effect.provide(
+@@ -299,7 +304,7 @@ describe('ReplyToMessageUseCase', () => {
+ 
+         assert.strictEqual(
+           pipe(yield* repositories.runs.updates, runMoves, Arr.last, Option.getOrThrow),
+-          'started → failed',
++          'failed',
+         )
+       }).pipe(
+         Effect.provide(
+@@ -319,10 +324,7 @@ describe('ReplyToMessageUseCase', () => {
+       return Effect.gen(function* () {
+         yield* interruptWhileHeld(held, reply)
+ 
+-        assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), [
+-          'queued → started',
+-          'started → failed',
+-        ])
++        assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), ['started', 'failed'])
+       }).pipe(
+         Effect.provide(
+           layerChatTest(repositories.mocks, {
+@@ -346,10 +348,7 @@ describe('ReplyToMessageUseCase', () => {
+       return Effect.gen(function* () {
+         yield* interruptWhileHeld(held, reply)
+ 
+-        assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), [
+-          'queued → started',
+-          'started → completed',
+-        ])
++        assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), ['started', 'completed'])
+       }).pipe(
+         Effect.provide(
+           layerChatTest(
+@@ -389,10 +388,8 @@ describe('ReplyToMessageUseCase', () => {
+           assert.deepStrictEqual(Struct.pick(error, ['id']), {
+             id: startedRun.id,
+           })
+-          assert.deepStrictEqual(runMoves(updates), ['started → failed'])
+-          assert.deepStrictEqual(rowsOf(updates), [
+-            { id: startedRun.id, where: { status: ['started'] } },
+-          ])
++          assert.deepStrictEqual(runMoves(updates), ['failed'])
++          assert.deepStrictEqual(rowsOf(updates), [startedRun.id])
+           assert.match(
+             lastFailureOf(updates),
+             new RegExp(
+@@ -415,7 +412,7 @@ describe('ReplyToMessageUseCase', () => {
+           assertSchemaEquals(Schema.Array(ChatNotFoundError), defectsOf(exit), [
+             new ChatNotFoundError({ id: chatId }),
+           ])
+-          assert.deepStrictEqual(runMoves(updates), ['queued → started', 'started → failed'])
++          assert.deepStrictEqual(runMoves(updates), ['started', 'failed'])
+           assert.match(
+             lastFailureOf(updates),
+             new RegExp(`^ChatNotFoundError: no chat ${chatId} of the user(\n|$)`),
+@@ -465,7 +462,6 @@ describe('ReplyToMessageUseCase', () => {
+                 ...renamed,
+                 context: Option.some({ compacted: 'A summary.', headMessageId: short.id }),
+               }),
+-              where: undefined,
+             },
+           ])
+           assert.deepStrictEqual(yield* assistant.summarised, [[long, longReply]])
+@@ -475,8 +471,8 @@ describe('ReplyToMessageUseCase', () => {
+             { id: chatId, userId: owner },
+           ])
+           assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), [
+-            'queued → started',
+-            'started → completed',
++            'started',
++            'completed',
+           ])
+           assert.lengthOf(yield* repositories.messages.inserts, 1)
+         }).pipe(
+@@ -507,13 +503,12 @@ describe('ReplyToMessageUseCase', () => {
+         yield* reply
+ 
+         assert.deepStrictEqual(counted, [
+-          { answers: 1, summaries: 1 }, // at the transaction's open
++          { answers: 0, summaries: 0 }, // at the open of the start's transaction
++          { answers: 0, summaries: 0 }, // at its close
++          { answers: 1, summaries: 1 }, // at the open of the end's
+           { answers: 1, summaries: 1 }, // at its close
+         ])
+-        assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), [
+-          'queued → started',
+-          'started → completed',
+-        ])
++        assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), ['started', 'completed'])
+       }).pipe(
+         Effect.provide(
+           layerChatTest(repositories.mocks, {
+@@ -545,12 +540,14 @@ describe('ReplyToMessageUseCase', () => {
+           yield* reply
+ 
+           assert.deepStrictEqual(counted, [
+-            { chatWrites: 0, messageWrites: 0, runWrites: 1 }, // at the transaction's open
++            { chatWrites: 0, messageWrites: 0, runWrites: 0 }, // at the open of the start's transaction
++            { chatWrites: 0, messageWrites: 0, runWrites: 1 }, // at its close
++            { chatWrites: 0, messageWrites: 0, runWrites: 1 }, // at the open of the end's
+             { chatWrites: 1, messageWrites: 1, runWrites: 2 }, // at its close
+           ])
+           assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), [
+-            'queued → started',
+-            'started → completed',
++            'started',
++            'completed',
+           ])
+         }).pipe(
+           Effect.provide(
+@@ -589,9 +586,12 @@ describe('ReplyToMessageUseCase', () => {
+           const exit = yield* reply.pipe(Effect.exit)
+ 
+           assert.include(defectsOf(exit), rivalMoved)
+-          assert.deepStrictEqual(counted, [{ chatWrites: 0, messageWrites: 0 }])
+-          assert.lengthOf(yield* repositories.chats.updates, 1)
+-          assert.lengthOf(yield* repositories.messages.inserts, 1)
++          assert.deepStrictEqual(counted, [
++            { chatWrites: 0, messageWrites: 0 }, // at the open of the start's transaction
++            { chatWrites: 0, messageWrites: 0 }, // at its close
++            { chatWrites: 0, messageWrites: 0 }, // at the open of the end's, which dies
++            { chatWrites: 1, messageWrites: 0 }, // at the open of the failure's, which dies too
++          ])
+         }).pipe(
+           Effect.provide(
+             layerChatTest(repositories.mocks, {
+@@ -636,10 +636,7 @@ describe('ReplyToMessageUseCase', () => {
+           ])
+           assert.deepStrictEqual(yield* repositories.chats.updates, [])
+           assert.deepStrictEqual(yield* repositories.messages.inserts, [])
+-          assert.strictEqual(
+-            pipe(updates, runMoves, Arr.last, Option.getOrThrow),
+-            'started → failed',
+-          )
++          assert.strictEqual(pipe(updates, runMoves, Arr.last, Option.getOrThrow), 'failed')
+           assert.include(lastFailureOf(updates), assistantOverloaded.message)
+         }).pipe(
+           Effect.provide(
+@@ -663,10 +660,7 @@ describe('ReplyToMessageUseCase', () => {
+         const exit = yield* reply.pipe(Effect.exit)
+ 
+         assert.deepStrictEqual(defectsOf(exit), [providerExploded])
+-        assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), [
+-          'queued → started',
+-          'started → failed',
+-        ])
++        assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), ['started', 'failed'])
+         assert.deepStrictEqual(yield* repositories.chats.updates, [])
+         assert.deepStrictEqual(yield* repositories.messages.inserts, [])
+       }).pipe(
+@@ -705,13 +699,23 @@ describe('ReplyToMessageUseCase', () => {
+               ),
+           }).mock,
+           messages: recordMessageWrites({
+-            ...stubMessageRead(() => Effect.succeed(firstMessage)),
++            ...stubMessageRead(() =>
++              Ref.get(messageWheres).pipe(
++                Effect.map((all) =>
++                  Arr.isReadonlyArrayEmpty(all)
++                    ? firstMessage
++                    : new UserMessage({ ...firstMessage, run: retried }),
++                ),
++              ),
++            ),
+             select: (where) =>
+               Ref.updateAndGet(messageWheres, (all) => Arr.append(all, where)).pipe(
+                 Effect.map((all) => Arr.getUnsafe([history, [answered]], all.length - 1)),
+               ),
+           }).mock,
+-          runs: recordRunWrites().mock,
++          runs: recordRunWrites({
++            stored: ({ id }) => Effect.succeed(id === retried.id ? retried : queuedRun),
++          }).mock,
+         }
+         return Effect.gen(function* () {
+           yield* reply
+@@ -776,7 +780,7 @@ describe('ReplyToMessageUseCase', () => {
+             [LlmUsagePurpose.make('reply'), LlmUsagePurpose.make('summary')],
+           )
+           assert.lengthOf(yield* assistant.summarised, 1)
+-          assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), ['queued → started'])
++          assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), ['started'])
+           assert.deepStrictEqual(yield* repositories.messages.inserts, [])
+         }).pipe(
+           Effect.provide(
+@@ -842,7 +846,7 @@ describe('ReplyToMessageUseCase', () => {
+           const exit = yield* Fiber.join(running)
+ 
+           assert.include(defectsOf(exit), rivalMoved)
+-          assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), ['queued → started'])
++          assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), ['started'])
+           assert.deepStrictEqual(logs, [])
+         }).pipe(
+           Effect.provide([
+@@ -914,7 +918,7 @@ describe('ReplyToMessageUseCase', () => {
+           assert.instanceOf(ownError, RunStartedError)
+           assert.deepStrictEqual(Struct.pick(ownError, ['id']), { id: retried.id })
+           assert.include(defectsOf(againExit), rivalMoved)
+-          assert.deepStrictEqual(runMoves(updates), ['queued → started', 'started → failed'])
++          assert.deepStrictEqual(runMoves(updates), ['started', 'failed'])
+           assert.deepStrictEqual(
+             Arr.map(updates, ({ run }) => run.id),
+             [retried.id, retried.id],
+@@ -951,7 +955,7 @@ describe('ReplyToMessageUseCase', () => {
+         const exit = yield* Fiber.join(running)
+ 
+         assert.include(defectsOf(exit), rivalMoved)
+-        assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), ['queued → started'])
++        assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), ['started'])
+       }).pipe(
+         Effect.provide(
+           layerChatTest(repositories.mocks, {
+@@ -982,9 +986,12 @@ describe('ReplyToMessageUseCase', () => {
+             error,
+             new RunNotFoundError({ where: { userMessageId: firstMessage.id } }),
+           )
+-          assert.deepStrictEqual(yield* Ref.get(reads), [
+-            { author: 'user', chatId, id: firstMessage.id, userId: owner },
+-          ])
++          assert.deepStrictEqual((yield* Ref.get(reads)).at(0), {
++            author: 'user',
++            chatId,
++            id: firstMessage.id,
++            userId: owner,
++          })
+           assert.deepStrictEqual(yield* repositories.runs.updates, [])
+           assert.deepStrictEqual(yield* repositories.chats.updates, [])
+           assert.deepStrictEqual(yield* repositories.messages.inserts, [])
+diff --git a/application/core/chat/__tests__/use-cases/retry-message.use-case.test.ts b/application/core/chat/__tests__/use-cases/retry-message.use-case.test.ts
+index 4ff37da1..372e3e44 100644
+--- a/application/core/chat/__tests__/use-cases/retry-message.use-case.test.ts
++++ b/application/core/chat/__tests__/use-cases/retry-message.use-case.test.ts
+@@ -10,7 +10,6 @@ import { assertSchemaEquals, epoch, isUuidV7 } from '@app-template/packages/test
+ import { type Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
+ import { RunLimit } from '#chat/domain/run-limit/run-limit.model'
+ import { FailedRun, QueuedRun, type Run, RunNotRetryableError } from '#chat/domain/run/run.model'
+-import type { RunUpdateWhere } from '#chat/infra/data/run.repository'
+ import { MessageRetried } from '#chat/infra/queues/chat.events'
+ import { RetryMessageUseCase } from '#chat/use-cases/retry-message.use-case'
+ import { chatQueues, layerRefusingQueueTest } from '#testing/chat/chat-queue.test-fake'
+@@ -139,7 +138,7 @@ describe('RetryMessageUseCase', () => {
+           assert.instanceOf(sent, FailedRun)
+           assert.include(sent.failure.cause, 'SQS is unavailable')
+           const failed = new FailedRun({ ...sent, updatedAt: DateTime.makeUnsafe(1000) })
+-          assert.deepStrictEqual(updates, [{ run: failed, where: { status: ['queued'] } }])
++          assert.deepStrictEqual(updates, [{ run: failed }])
+           assert.strictEqual(failed.id, stored?.id)
+           assert.deepStrictEqual(sent.updatedAt, epoch)
+         }).pipe(
+@@ -154,16 +153,12 @@ describe('RetryMessageUseCase', () => {
+     )
+ 
+     it.effect(
+-      "a refused send whose Run a worker finished meanwhile dies on the write's guard, failing no later Run",
++      'a refused send whose Run a worker finished meanwhile dies on the read that holds its row, failing no later Run',
+       () => {
+         const unwritten = 'no run was updated'
+-        const guards = Ref.makeUnsafe<ReadonlyArray<RunUpdateWhere | undefined>>([])
+-        // The Run stored is no longer queued, so the guarded write touches no row.
++        // The Run stored is no longer queued, so the read that holds its row dies.
+         const runs = recordRunWrites({
+-          guard: (where) =>
+-            Ref.update(guards, (all) => Arr.append(all, where)).pipe(
+-              Effect.andThen(Effect.die(unwritten)),
+-            ),
++          guard: () => Effect.die(unwritten),
+         })
+         return Effect.gen(function* () {
+           const defect = yield* retry().pipe(
+@@ -172,7 +167,6 @@ describe('RetryMessageUseCase', () => {
+           )
+ 
+           assert.strictEqual(defect, unwritten)
+-          assert.deepStrictEqual(yield* Ref.get(guards), [{ status: ['queued'] }])
+         }).pipe(
+           Effect.provide(
+             layerChatTest(
+diff --git a/application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts b/application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts
+index a7c86c5c..dfc29eb0 100644
+--- a/application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts
++++ b/application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts
+@@ -8,7 +8,7 @@ import { assertSchemaEquals, recordLogs } from '@app-template/packages/testing'
+ 
+ import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
+ import { MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
+-import type { ChatUpdateWhere, ChatWhere } from '#chat/infra/data/chat.repository'
++import type { ChatWhere } from '#chat/infra/data/chat.repository'
+ import type { MessageWhere } from '#chat/infra/data/message.repository'
+ import { TitleChatUseCase } from '#chat/use-cases/title-chat.use-case'
+ import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
+@@ -46,7 +46,6 @@ describe('TitleChatUseCase', () => {
+           assert.deepStrictEqual(yield* chats.updates, [
+             {
+               chat: new Chat({ ...chat, title: Option.some(lisbonWeekend) }),
+-              where: { title: Option.none() },
+             },
+           ])
+           assert.deepStrictEqual(yield* assistant.texts, ['Plan a weekend in Lisbon'])
+@@ -138,42 +137,6 @@ describe('TitleChatUseCase', () => {
+       },
+     )
+ 
+-    it.effect(
+-      "renamed by its user between the job's read and its write, fails ChatNotFoundError and leaves the user's title",
+-      () => {
+-        const assistant = recordChatAssistant({
+-          title: Effect.succeed(ChatTitle.make('Lisbon weekend')),
+-        })
+-        const wheres = Ref.makeUnsafe<ReadonlyArray<ChatUpdateWhere | undefined>>([])
+-        return Effect.gen(function* () {
+-          const titles = yield* TitleChatUseCase
+-          const error = yield* titles
+-            .title({ chatId, id: firstMessage.id, userId: owner })
+-            .pipe(Effect.flip)
+-
+-          assertSchemaEquals(ChatNotFoundError, error, new ChatNotFoundError({ id: chatId }))
+-          assert.deepStrictEqual(yield* Ref.get(wheres), [{ title: Option.none() }])
+-        }).pipe(
+-          Effect.provide(
+-            layerChatTest(
+-              {
+-                chats: {
+-                  getOne: () => Effect.succeed(chat),
+-                  // The row holds a title by now, so the guarded write touches none.
+-                  update: (_: Chat | ReadonlyArray<Chat>, where?: ChatUpdateWhere) =>
+-                    Ref.update(wheres, (all) => Arr.append(all, where)).pipe(
+-                      Effect.andThen(Effect.fail(new ChatNotFoundError({ id: chatId }))),
+-                    ),
+-                },
+-                messages: stubMessageRead(() => Effect.succeed(firstMessage)),
+-              },
+-              { assistant: assistant.layer, meter: recordBilledOwners().layer },
+-            ),
+-          ),
+-        )
+-      },
+-    )
+-
+     it.effect(
+       'when its read finds no untitled chat, one titled or deleted before it, fails ChatNotFoundError after the billed ask, writing no title',
+       () => {
+diff --git a/application/core/chat/controllers/user-chat-controller.ts b/application/core/chat/controllers/user-chat-controller.ts
+index 3f4bbdab..bcf069d1 100644
+--- a/application/core/chat/controllers/user-chat-controller.ts
++++ b/application/core/chat/controllers/user-chat-controller.ts
+@@ -5,6 +5,7 @@ import type {
+   LlmUsageLimitReachedError,
+ } from '@app-template/application/usage/domain'
+ import { EntityOrder } from '@app-template/kernel/data'
++import { DbTransaction } from '@app-template/packages/db'
+ import { SchemaModel } from '@app-template/packages/schema'
+ 
+ import { Chat, type ChatNotFoundError, type ChatTitle } from '#chat/domain/chat/chat.model'
+@@ -85,6 +86,7 @@ export class UserChatController extends Context.Service<
+     const chats = yield* ChatRepository
+     const messages = yield* MessageRepository
+     const runs = yield* RunRepository
++    const transaction = yield* DbTransaction
+     const asks = yield* AskMessageUseCase
+     const retries = yield* RetryMessageUseCase
+ 
+@@ -112,9 +114,9 @@ export class UserChatController extends Context.Service<
+       { id, userId }: UserChatWhere,
+       title: ChatTitle,
+     ) {
+-      const chat = yield* chats.getOne({ id, userId })
++      const chat = yield* chats.getOne({ id, userId }, { forUpdate: true })
+       return yield* chats.update(new Chat({ ...chat, title: Option.some(title) }))
+-    })
++    }, transaction.run)
+ 
+     const deleteChat = Effect.fn('UserChatController.deleteChat')(function* ({
+       id,
+@@ -188,6 +190,7 @@ export class UserChatController extends Context.Service<
+       ChatRepository.layer,
+       MessageRepository.layer,
+       RunRepository.layer,
++      DbTransaction.layer,
+     ]),
+   )
+ }
+diff --git a/application/core/chat/domain/run/run-policy.ts b/application/core/chat/domain/run/run-policy.ts
+index b6dc6e39..439e1777 100644
+--- a/application/core/chat/domain/run/run-policy.ts
++++ b/application/core/chat/domain/run/run-policy.ts
+@@ -1,3 +1,5 @@
++import { Option, Struct } from 'effect'
++
+ import { activeRunStatuses, Run } from '#chat/domain/run/run.model'
+ 
+ /** Which Runs a reply may take up and a retry may follow. */
+@@ -5,6 +7,10 @@ export class RunPolicy {
+   /** A Run still in flight. */
+   static readonly isActive = Run.isAnyOf(activeRunStatuses)
+ 
++  /** The Run `current` while it is in the status `read` was in; none once a rival moved it. */
++  static readonly filterUnmoved = <T extends Run>(current: Run, read: T) =>
++    Option.liftPredicate(current, Run.isAnyOf([Struct.get(read, 'status')]))
++
+   /** A Run that left its user message with no reply. */
+   static readonly isRetryable = Run.isAnyOf(['failed'])
+ }
+diff --git a/application/core/chat/infra/data/chat.repository.ts b/application/core/chat/infra/data/chat.repository.ts
+index 6022c5e9..e6d75910 100644
+--- a/application/core/chat/infra/data/chat.repository.ts
++++ b/application/core/chat/infra/data/chat.repository.ts
+@@ -18,15 +18,17 @@ export type ChatInsert = InsertOf<typeof Chat>
+ /** A read of many names the user whose chats it reads. */
+ export type ChatsWhere = Types.Simplify<Pick<Chat, 'userId'>>
+ 
+-/** What a chat's row must still hold for an update to write it, beside the chat's own id and user. */
+-export type ChatUpdateWhere = Types.Simplify<Pick<Chat, 'title'>>
+-
+ /** What finds one chat's row, which every chat holds. */
+ export type ChatKey = Types.Simplify<Pick<Chat, 'id' | 'userId'>>
+ 
+ /** A chat by its id, of its user, narrowed by the rest. */
+ export type ChatWhere = Types.Simplify<ChatKey & Partial<Pick<Chat, 'title'>>>
+ 
++/** `forUpdate` holds the row, as an update of it would, until the caller's transaction ends. */
++export interface ChatReadOptions {
++  readonly forUpdate?: boolean
++}
++
+ /** Every read nests the chat's newest Run. */
+ const withNewestRun = { run: { orderBy: EntityOrder.newestFirst } } as const
+ 
+@@ -41,24 +43,23 @@ export class ChatRepository extends Context.Service<
+       <C extends ChatInsert>(chats: ReadonlyArray<C>): Effect.Effect<ReadonlyArray<C>>
+     }
+     /**
+-     * Writes the chat whole on its own row, found by its id and user, while the row holds what
+-     * `where` states, if it states anything; returns it with `updatedAt` moved to now. With no such
+-     * row, one deleted or changed meanwhile, it writes nothing and fails `ChatNotFoundError`. A
+-     * title or context another writer changed since the chat was read is overwritten, so its caller
+-     * reads it right before.
++     * Writes the chat whole on its own row, found by its id and user, and returns it with
++     * `updatedAt` moved to now; fails `ChatNotFoundError` when the row is gone. What another writer
++     * changed since the chat was read is overwritten, so its caller reads it `forUpdate` in the
++     * transaction that writes it.
+      *
+-     * A list is one statement a chat, in its order, `where` holding for each; it fails at the first
+-     * that writes nothing, and only its caller's transaction takes back those before it.
++     * A list is one statement a chat, in its order; it fails at the first whose row is gone, and
++     * only its caller's transaction takes back those before it.
+      */
+     readonly update: {
+-      (chat: Chat, where?: ChatUpdateWhere): Effect.Effect<Chat, ChatNotFoundError>
+-      (
+-        chats: ReadonlyArray<Chat>,
+-        where?: ChatUpdateWhere,
+-      ): Effect.Effect<ReadonlyArray<Chat>, ChatNotFoundError>
++      (chat: Chat): Effect.Effect<Chat, ChatNotFoundError>
++      (chats: ReadonlyArray<Chat>): Effect.Effect<ReadonlyArray<Chat>, ChatNotFoundError>
+     }
+     /** The chat `where` names, with its newest Run. */
+-    readonly getOne: (where: ChatWhere) => Effect.Effect<Chat, ChatNotFoundError>
++    readonly getOne: (
++      where: ChatWhere,
++      options?: ChatReadOptions,
++    ) => Effect.Effect<Chat, ChatNotFoundError>
+     /** The chats `where` finds, in the order `options` names; with none, in no stated order. */
+     readonly select: (
+       where: ChatsWhere,
+@@ -83,17 +84,14 @@ export class ChatRepository extends Context.Service<
+         Effect.flatMap((rows) => SchemaRowCodec.decodeUnknownMany(Chat)(rows)),
+       )
+ 
+-    const updateOne = Effect.fn('ChatRepository.update')(function* (
+-      chat: Chat,
+-      where?: ChatUpdateWhere,
+-    ) {
++    const updateOne = Effect.fn('ChatRepository.update')(function* (chat: Chat) {
+       const { row, set } = yield* SchemaRowCodec.makeUpdate(Chat)(chat)
+ 
+       const written = yield* DbQuery.orDie(
+         db
+           .update(chats)
+           .set(Struct.omit(row, ['id']))
+-          .where(DbFilter.encode(chats, Where.encode({ ...where, ...pickKey(chat) })))
++          .where(DbFilter.encode(chats, Where.encode(pickKey(chat))))
+           .returning({ id: chats.id }),
+       )
+       if (Arr.isReadonlyArrayEmpty(written)) return yield* new ChatNotFoundError({ id: chat.id })
+@@ -101,18 +99,14 @@ export class ChatRepository extends Context.Service<
+       return new Chat({ ...chat, updatedAt: set.updatedAt })
+     })
+ 
+-    function update(chat: Chat, where?: ChatUpdateWhere): Effect.Effect<Chat, ChatNotFoundError>
++    function update(chat: Chat): Effect.Effect<Chat, ChatNotFoundError>
+     function update(
+       chats: ReadonlyArray<Chat>,
+-      where?: ChatUpdateWhere,
+     ): Effect.Effect<ReadonlyArray<Chat>, ChatNotFoundError>
+     function update(
+       given: Chat | ReadonlyArray<Chat>,
+-      where?: ChatUpdateWhere,
+     ): Effect.Effect<Chat | ReadonlyArray<Chat>, ChatNotFoundError> {
+-      return 'id' in given
+-        ? updateOne(given, where)
+-        : Effect.forEach(given, (chat) => updateOne(chat, where))
++      return 'id' in given ? updateOne(given) : Effect.forEach(given, (chat) => updateOne(chat))
+     }
+ 
+     return {
+@@ -126,7 +120,17 @@ export class ChatRepository extends Context.Service<
+         Effect.asVoid,
+         DbQuery.orDie,
+       ),
+-      getOne: Effect.fn('ChatRepository.getOne')(function* (where) {
++      getOne: Effect.fn('ChatRepository.getOne')(function* (where, options) {
++        // The relational read takes no lock, so a statement of its own locks the row first.
++        if (options?.forUpdate === true) {
++          yield* DbQuery.orDie(
++            db
++              .select({ id: chats.id })
++              .from(chats)
++              .where(DbFilter.encode(chats, Where.encode(pickKey(where))))
++              .for('no key update'),
++          )
++        }
+         const found = yield* read(where, { limit: 1 })
+         return yield* Effect.fromOption(
+           Arr.head(found),
+diff --git a/application/core/chat/infra/data/run.repository.ts b/application/core/chat/infra/data/run.repository.ts
+index e47b4564..de3fc27e 100644
+--- a/application/core/chat/infra/data/run.repository.ts
++++ b/application/core/chat/infra/data/run.repository.ts
+@@ -19,9 +19,9 @@ export type RunsWhere = Types.Simplify<
+ /** A Run of a user's chat by its id. */
+ export type RunWhere = Types.Simplify<Pick<Run, 'chatId' | 'id' | 'userId'>>
+ 
+-/** The statuses a Run's row may still be in for an update to write it, beside the Run's own id. */
+-export interface RunUpdateWhere {
+-  readonly status: ReadonlyArray<Run['status']>
++/** `forUpdate` holds the row, as an update of it would, until the caller's transaction ends. */
++export interface RunReadOptions {
++  readonly forUpdate?: boolean
+ }
+ 
+ /** The variant of the status `T` holds. */
+@@ -40,21 +40,21 @@ export class RunRepository extends Context.Service<
+       <T extends RunInsert>(runs: ReadonlyArray<T>): Effect.Effect<ReadonlyArray<T>>
+     }
+     /**
+-     * Writes the Run whole on its own row, found by its id, while the row is in one of `where`'s
+-     * statuses, if it states them; returns the Run as stored, `updatedAt` moved to now, and dies
+-     * when it writes nothing. With no `where` it writes over whatever status a rival left.
++     * Writes the Run whole on its own row, found by its id, and returns it as stored; dies when the
++     * row is gone. The status another writer left there is overwritten, so its caller reads the Run
++     * `forUpdate` in the transaction that writes it.
+      *
+-     * A list is one statement a Run, in its order, `where` holding for each; it dies at the first
+-     * that writes nothing, and only its caller's transaction takes back those before it.
++     * A list is one statement a Run, in its order; it dies at the first whose row is gone, and only
++     * its caller's transaction takes back those before it.
+      */
+     readonly update: {
+-      <T extends Run>(run: T, where?: RunUpdateWhere): Effect.Effect<RunOf<T>>
+-      <T extends Run>(
+-        runs: ReadonlyArray<T>,
+-        where?: RunUpdateWhere,
+-      ): Effect.Effect<ReadonlyArray<RunOf<T>>>
++      <T extends Run>(run: T): Effect.Effect<RunOf<T>>
++      <T extends Run>(runs: ReadonlyArray<T>): Effect.Effect<ReadonlyArray<RunOf<T>>>
+     }
+-    readonly getOne: (where: RunWhere) => Effect.Effect<Run, RunNotFoundError>
++    readonly getOne: (
++      where: RunWhere,
++      options?: RunReadOptions,
++    ) => Effect.Effect<Run, RunNotFoundError>
+     /** How many Runs `where` selects. */
+     readonly count: (where: RunsWhere) => Effect.Effect<number>
+   }
+@@ -62,17 +62,14 @@ export class RunRepository extends Context.Service<
+   make: Effect.gen(function* () {
+     const db = yield* DatabaseClient
+ 
+-    const updateOne = Effect.fn('RunRepository.update')(function* <T extends Run>(
+-      run: T,
+-      where?: RunUpdateWhere,
+-    ) {
++    const updateOne = Effect.fn('RunRepository.update')(function* <T extends Run>(run: T) {
+       const { row } = yield* SchemaRowCodec.makeUpdate(Run.cases[run.status])(run)
+ 
+       const rows = yield* DbQuery.orDie(
+         db
+           .update(runs)
+           .set(Struct.omit(row, ['id']))
+-          .where(DbFilter.encode(runs, Where.encode({ ...where, id: run.id })))
++          .where(DbFilter.encode(runs, Where.encode({ id: run.id })))
+           .returning(),
+       )
+       const written = yield* SchemaRowCodec.decodeUnknownOne(Run)(Arr.head(rows))
+@@ -81,18 +78,12 @@ export class RunRepository extends Context.Service<
+       ).pipe(Effect.orDie)
+     })
+ 
+-    function update<T extends Run>(run: T, where?: RunUpdateWhere): Effect.Effect<RunOf<T>>
+-    function update<T extends Run>(
+-      runs: ReadonlyArray<T>,
+-      where?: RunUpdateWhere,
+-    ): Effect.Effect<ReadonlyArray<RunOf<T>>>
++    function update<T extends Run>(run: T): Effect.Effect<RunOf<T>>
++    function update<T extends Run>(runs: ReadonlyArray<T>): Effect.Effect<ReadonlyArray<RunOf<T>>>
+     function update<T extends Run>(
+       given: ReadonlyArray<T> | T,
+-      where?: RunUpdateWhere,
+     ): Effect.Effect<ReadonlyArray<RunOf<T>> | RunOf<T>> {
+-      return 'id' in given
+-        ? updateOne(given, where)
+-        : Effect.forEach(given, (run) => updateOne(run, where))
++      return 'id' in given ? updateOne(given) : Effect.forEach(given, (run) => updateOne(run))
+     }
+ 
+     return {
+@@ -106,13 +97,14 @@ export class RunRepository extends Context.Service<
+         Effect.map((rows) => Arr.getUnsafe(rows, 0).count),
+         DbQuery.orDie,
+       ),
+-      getOne: Effect.fn('RunRepository.getOne')(function* (where) {
++      getOne: Effect.fn('RunRepository.getOne')(function* (where, options) {
++        const query = db
++          .select()
++          .from(runs)
++          .where(DbFilter.encode(runs, Where.encode(where)))
++          .limit(1)
+         const rows = yield* DbQuery.orDie(
+-          db
+-            .select()
+-            .from(runs)
+-            .where(DbFilter.encode(runs, Where.encode(where)))
+-            .limit(1),
++          options?.forUpdate === true ? query.for('no key update') : query,
+         )
+         const found = yield* SchemaRowCodec.decodeUnknownOne(Run)(Arr.head(rows))
+         return yield* Effect.fromOption(
+diff --git a/application/core/chat/use-cases/ask-message.use-case.ts b/application/core/chat/use-cases/ask-message.use-case.ts
+index 278f4330..4d833ae4 100644
+--- a/application/core/chat/use-cases/ask-message.use-case.ts
++++ b/application/core/chat/use-cases/ask-message.use-case.ts
+@@ -13,7 +13,8 @@ import { MessageAdmission } from '#chat/domain/message/message-admission'
+ import { type AskedMessage, UserMessage } from '#chat/domain/message/message.model'
+ import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
+ import { RunFactory } from '#chat/domain/run/run-factory'
+-import { QueuedRun, type RunActiveError } from '#chat/domain/run/run.model'
++import { RunPolicy } from '#chat/domain/run/run-policy'
++import { QueuedRun, type Run, type RunActiveError } from '#chat/domain/run/run.model'
+ import { ChatRepository } from '#chat/infra/data/chat.repository'
+ import { MessageRepository } from '#chat/infra/data/message.repository'
+ import { RunRepository } from '#chat/infra/data/run.repository'
+@@ -56,6 +57,18 @@ export class AskMessageUseCase extends Context.Service<
+     const userMessages = yield* UserMessageCreatedQueue
+     const initializations = yield* ChatInitializedQueue
+ 
++    /** `read` again, its row held; dies once another writer moved it from the status it was in. */
++    const hold = <T extends Run>(read: T) =>
++      runs.getOne(Struct.pick(read, ['chatId', 'id', 'userId']), { forUpdate: true }).pipe(
++        Effect.flatMap((current) => Effect.fromOption(RunPolicy.filterUnmoved(current, read))),
++        Effect.orDie,
++      )
++
++    /** Fails the queued Run no worker heard of. */
++    const failRun = Effect.fnUntraced(function* (queued: QueuedRun, cause: Cause.Cause<unknown>) {
++      return yield* runs.update(RunFactory.moveToFailed(yield* hold(queued), cause))
++    }, transaction.run)
++
+     /** Stores the user's message, then the Run it queued, whose row references it. */
+     const storeMessage = Effect.fnUntraced(function* (message: AskedMessage) {
+       yield* messages.insert(message)
+@@ -86,15 +99,12 @@ export class AskMessageUseCase extends Context.Service<
+       const ids = { ...Struct.pick(message, ['chatId', 'userId']), messageId: message.id }
+       /*
+        * Unheard, the Run would stay queued: SQS's refusal fails it as stored, with its full text.
+-       * One a worker finished meanwhile, as SQS took the event after all, dies on the write's guard.
++       * One a worker finished meanwhile, as SQS took the event after all, dies on the read that
++       * holds its row.
+        */
+       const sent = yield* userMessages.send(new UserMessageCreated(ids)).pipe(
+         Effect.as(message.run),
+-        Effect.catchTag('QueueError', (error) =>
+-          runs.update(RunFactory.moveToFailed(message.run, Cause.fail(error)), {
+-            status: [message.run.status],
+-          }),
+-        ),
++        Effect.catchTag('QueueError', (error) => failRun(message.run, Cause.fail(error))),
+       )
+       const userMessage = new UserMessage({ ...message, run: sent })
+       if (!ChatPolicy.isNew(chat)) return userMessage
+diff --git a/application/core/chat/use-cases/reply-to-message.use-case.ts b/application/core/chat/use-cases/reply-to-message.use-case.ts
+index 541ef9dd..0dda2c1e 100644
+--- a/application/core/chat/use-cases/reply-to-message.use-case.ts
++++ b/application/core/chat/use-cases/reply-to-message.use-case.ts
+@@ -1,4 +1,4 @@
+-import { Context, Effect, Layer, Option, type Types } from 'effect'
++import { type Cause, Context, Effect, Layer, Option, Struct, type Types } from 'effect'
+ 
+ import { UserLlmUsageMeter } from '@app-template/application/usage'
+ import { LlmUsagePurpose } from '@app-template/application/usage/domain'
+@@ -17,6 +17,7 @@ import {
+ } from '#chat/domain/message/message.model'
+ import { RunFactory } from '#chat/domain/run/run-factory'
+ import { RunPickup } from '#chat/domain/run/run-pickup'
++import { RunPolicy } from '#chat/domain/run/run-policy'
+ import {
+   type Run,
+   type RunNotFoundError,
+@@ -73,25 +74,36 @@ export class ReplyToMessageUseCase extends Context.Service<
+     const meter = yield* UserLlmUsageMeter
+     const chatContextTokensLimit = yield* ChatContextTokensLimit
+ 
++    /** `read` again, its row held; dies once another writer moved it from the status it was in. */
++    const hold = <T extends Run>(read: T) =>
++      runs.getOne(Struct.pick(read, ['chatId', 'id', 'userId']), { forUpdate: true }).pipe(
++        Effect.flatMap((current) => Effect.fromOption(RunPolicy.filterUnmoved(current, read))),
++        Effect.orDie,
++      )
++
++    const startRun = Effect.fnUntraced(function* (newest: Run) {
++      const next = yield* Effect.fromResult(RunPickup.startOrAbandonRun(yield* hold(newest)))
++      return yield* runs.update(next)
++    }, transaction.run)
++
++    const failRun = Effect.fnUntraced(function* (started: StartedRun, cause: Cause.Cause<unknown>) {
++      yield* runs.update(RunFactory.moveToFailed(yield* hold(started), cause))
++    }, transaction.run)
++
+     /**
+      * Runs `work` with the Run `newest` started: a queued Run starts, a started one fails as
+      * abandoned with `RunStartedError`, and any outcome of `work` but success, an interrupt
+-     * included, fails the Run it started. The first write is guarded by the status the Run was read
+-     * in, the last by the one the first wrote.
++     * included, fails the Run it started. Each write holds the Run's row from the read
++     * before it.
+      */
+     const withRun = Effect.fn('ReplyToMessageUseCase.withRun')(function* <A, E, R>(
+       newest: Run,
+       work: (started: StartedRun) => Effect.Effect<A, E, R>,
+     ) {
+-      const next = yield* Effect.fromResult(RunPickup.startOrAbandonRun(newest))
+-      const started = yield* runs.update(next, { status: [newest.status] })
++      const started = yield* startRun(newest)
+       if (started.status === 'failed') return yield* new RunStartedError({ id: started.id })
+ 
+-      return yield* work(started).pipe(
+-        Effect.onError((cause) =>
+-          runs.update(RunFactory.moveToFailed(started, cause), { status: [started.status] }),
+-        ),
+-      )
++      return yield* work(started).pipe(Effect.onError((cause) => failRun(started, cause)))
+     })
+ 
+     /**
+@@ -122,7 +134,10 @@ export class ReplyToMessageUseCase extends Context.Service<
+ 
+     /** Keeps `context` on the chat of `started`, read here so the write holds its title of now. */
+     const cutChat = Effect.fnUntraced(function* (started: StartedRun, context: ChatContext) {
+-      const chat = yield* chats.getOne({ id: started.chatId, userId: started.userId })
++      const chat = yield* chats.getOne(
++        { id: started.chatId, userId: started.userId },
++        { forUpdate: true },
++      )
+       yield* chats.update(new Chat({ ...chat, context: Option.some(context) }))
+     })
+ 
+@@ -136,17 +151,18 @@ export class ReplyToMessageUseCase extends Context.Service<
+         readonly context: Option.Option<ChatContext>
+       },
+     ) {
++      // The chat's row is held before the Run's, the order every transaction that holds both takes.
+       yield* Effect.transposeOption(Option.map(context, (next) => cutChat(started, next)))
+ 
+       const { createdAt, id } = yield* SchemaModel.generateMinted(AssistantMessage)
+-      const completed = RunFactory.moveToCompleted(started, {
++      const completed = RunFactory.moveToCompleted(yield* hold(started), {
+         assistantMessageId: id,
+         usage: answered.usage,
+       })
+       yield* messages.insert(
+         MessageFactory.createAssistantMessage(completed, { createdAt, text: answered.text }),
+       )
+-      yield* runs.update(completed, { status: [started.status] })
++      yield* runs.update(completed)
+     }, transaction.run)
+ 
+     /**
+diff --git a/application/core/chat/use-cases/retry-message.use-case.ts b/application/core/chat/use-cases/retry-message.use-case.ts
+index 9526ede3..35b06d23 100644
+--- a/application/core/chat/use-cases/retry-message.use-case.ts
++++ b/application/core/chat/use-cases/retry-message.use-case.ts
+@@ -4,11 +4,13 @@ import type {
+   LlmUsageGlobalBudgetReachedError,
+   LlmUsageLimitReachedError,
+ } from '@app-template/application/usage/domain'
++import { DbTransaction } from '@app-template/packages/db'
+ import { SchemaModel } from '@app-template/packages/schema'
+ 
+ import type { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
+ import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
+ import { RunFactory } from '#chat/domain/run/run-factory'
++import { RunPolicy } from '#chat/domain/run/run-policy'
+ import { RunRetry } from '#chat/domain/run/run-retry'
+ import { QueuedRun, type Run, type RunNotRetryableError } from '#chat/domain/run/run.model'
+ import { ChatRepository } from '#chat/infra/data/chat.repository'
+@@ -45,8 +47,21 @@ export class RetryMessageUseCase extends Context.Service<
+     const chats = yield* ChatRepository
+     const runs = yield* RunRepository
+     const limiter = yield* RunLimiter
++    const transaction = yield* DbTransaction
+     const retries = yield* MessageRetriedQueue
+ 
++    /** `read` again, its row held; dies once another writer moved it from the status it was in. */
++    const hold = <T extends Run>(read: T) =>
++      runs.getOne(Struct.pick(read, ['chatId', 'id', 'userId']), { forUpdate: true }).pipe(
++        Effect.flatMap((current) => Effect.fromOption(RunPolicy.filterUnmoved(current, read))),
++        Effect.orDie,
++      )
++
++    /** Fails the queued Run no worker heard of. */
++    const failRun = Effect.fnUntraced(function* (queued: QueuedRun, cause: Cause.Cause<unknown>) {
++      return yield* runs.update(RunFactory.moveToFailed(yield* hold(queued), cause))
++    }, transaction.run)
++
+     /**
+      * Uninterruptible but for the limits' check, as the ask: an interrupt that arrives before the
+      * limits' check returns, during the chat's read included, ends the retry there with nothing
+@@ -65,15 +80,12 @@ export class RetryMessageUseCase extends Context.Service<
+       })
+       /*
+        * Unheard, the Run would stay queued: SQS's refusal fails it as stored, with its full text.
+-       * One a worker finished meanwhile, as SQS took the event after all, dies on the write's guard.
++       * One a worker finished meanwhile, as SQS took the event after all, dies on the read that
++       * holds its row.
+        */
+       return yield* retries.send(event).pipe(
+         Effect.as(queued),
+-        Effect.catchTag('QueueError', (error) =>
+-          runs.update(RunFactory.moveToFailed(queued, Cause.fail(error)), {
+-            status: [queued.status],
+-          }),
+-        ),
++        Effect.catchTag('QueueError', (error) => failRun(queued, Cause.fail(error))),
+       )
+     }, Effect.uninterruptible)
+ 
+@@ -82,6 +94,11 @@ export class RetryMessageUseCase extends Context.Service<
+ }) {
+   static readonly layerNoDeps = Layer.effect(this, this.make)
+   static readonly layer = this.layerNoDeps.pipe(
+-    Layer.provide([RunLimiter.layer, ChatRepository.layer, RunRepository.layer]),
++    Layer.provide([
++      RunLimiter.layer,
++      ChatRepository.layer,
++      RunRepository.layer,
++      DbTransaction.layer,
++    ]),
+   )
+ }
+diff --git a/application/core/chat/use-cases/title-chat.use-case.ts b/application/core/chat/use-cases/title-chat.use-case.ts
+index 62f304f6..b3a4c611 100644
+--- a/application/core/chat/use-cases/title-chat.use-case.ts
++++ b/application/core/chat/use-cases/title-chat.use-case.ts
+@@ -2,8 +2,9 @@ import { Context, Effect, Layer, Option, type Types } from 'effect'
+ 
+ import { UserLlmUsageMeter } from '@app-template/application/usage'
+ import { LlmUsagePurpose } from '@app-template/application/usage/domain'
++import { DbTransaction } from '@app-template/packages/db'
+ 
+-import { Chat, type ChatNotFoundError } from '#chat/domain/chat/chat.model'
++import { Chat, type ChatNotFoundError, type ChatTitle } from '#chat/domain/chat/chat.model'
+ import type { Message, MessageNotFoundError } from '#chat/domain/message/message.model'
+ import { MessageText } from '#chat/domain/message/message.util'
+ import {
+@@ -11,7 +12,7 @@ import {
+   type ChatAssistantError,
+   type ChatAssistantPurpose,
+ } from '#chat/infra/adapters/chat-assistant.llm'
+-import { ChatRepository } from '#chat/infra/data/chat.repository'
++import { type ChatKey, ChatRepository } from '#chat/infra/data/chat.repository'
+ import { MessageRepository } from '#chat/infra/data/message.repository'
+ 
+ /**
+@@ -42,8 +43,15 @@ export class TitleChatUseCase extends Context.Service<
+     const chats = yield* ChatRepository
+     const messages = yield* MessageRepository
+     const assistant = yield* ChatAssistant
++    const transaction = yield* DbTransaction
+     const meter = yield* UserLlmUsageMeter
+ 
++    /** Titles the chat while it is untitled, its row held, so a rename by the user always wins. */
++    const titleChat = Effect.fnUntraced(function* (where: ChatKey, proposed: ChatTitle) {
++      const chat = yield* chats.getOne({ ...where, title: Option.none() }, { forUpdate: true })
++      yield* chats.update(new Chat({ ...chat, title: Option.some(proposed) }))
++    }, transaction.run)
++
+     const title = Effect.fn('TitleChatUseCase.title')(function* (where: TitleChatWhere) {
+       const first = yield* messages.getOne({
+         chatId: where.chatId,
+@@ -57,10 +65,7 @@ export class TitleChatUseCase extends Context.Service<
+         }),
+       )
+ 
+-      // Only the user's untitled chat takes the title, so a rename by the user always wins.
+-      const untitled = { title: Option.none() }
+-      const chat = yield* chats.getOne({ ...untitled, id: where.chatId, userId: where.userId })
+-      yield* chats.update(new Chat({ ...chat, title: Option.some(proposed) }), untitled)
++      yield* titleChat({ id: where.chatId, userId: where.userId }, proposed)
+     })
+ 
+     return { title }
+@@ -68,6 +73,11 @@ export class TitleChatUseCase extends Context.Service<
+ }) {
+   static readonly layerNoDeps = Layer.effect(this, this.make)
+   static readonly layer = this.layerNoDeps.pipe(
+-    Layer.provide([ChatRepository.layer, MessageRepository.layer, UserLlmUsageMeter.layer]),
++    Layer.provide([
++      ChatRepository.layer,
++      MessageRepository.layer,
++      DbTransaction.layer,
++      UserLlmUsageMeter.layer,
++    ]),
+   )
+ }
+diff --git a/.claude/rules/principles/writes.md b/.claude/rules/principles/writes.md
+index de808309..6ab2a42a 100644
+--- a/.claude/rules/principles/writes.md
++++ b/.claude/rules/principles/writes.md
+@@ -56,20 +56,21 @@ paths:
+ - **Tier:** strict.
+ 
+ ### concurrent-rule-is-a-guard-in-the-write
+-- **Subject:** a rule that a rival writer could break between a read and a write, and the write
+-  that must hold it. A guard is the condition a write states so that the database refuses it when
+-  what was read has changed.
+-- **Requirement:** the writing statement holds the rule as its guard: a conditional insert under a
+-  unique index, or an update conditioned on the status the record must still be in, as its caller
+-  read it (`UPDATE orders SET status = 'paid' WHERE id = $1 AND status = 'pending'`). Never a lock:
+-  neither one held in the process nor a row lock a read takes (`SELECT … FOR UPDATE`).
++- **Subject:** a rule that a rival writer could break between a read and a write, the read the rule
++  is checked on, and the write that must hold it.
++- **Requirement:** the read holds the row until the write commits: one transaction opens, reads the
++  record under a row lock (`SELECT … FOR NO KEY UPDATE`), checks the rule on what that read
++  answered, its status against the one an earlier read showed included, and writes it whole. A
++  rule on a record not yet stored is held by an insert under a unique index. Never a lock held in
++  the process.
+ - **Applicability:** stored state with more than one possible writer; a single writer needs no
+-  guard.
+-  - A rule that no single statement can hold, such as a count across records, takes no lock: a
+-    concurrent overshoot is accepted.
+-  - What a write does when its guard changes no row, which fields it sets, a constraint the table
+-    declares, and a typed answer to a lost race are outside this rule.
+-- **Purpose:** checks stay pure functions over a plain read and no row is held while other work
+-  runs: the database stays the last judge. A check made only before the write lets a rival writer
+-  break the rule in between, and a lock held in one process stops no other instance.
++  lock.
++  - The transaction makes no call to the outside, and holds the rows of two records in one order
++    everywhere, the owning record's first.
++  - A rule across records, such as a count, takes no lock: a concurrent overshoot is accepted.
++  - What a constraint of the table declares, and a typed answer to a lost race, are outside this
++    rule.
++- **Purpose:** the rule stays one pure function over a read no rival can change, and a write of the
++  whole record puts back no column a rival changed. A lock held in one process stops no other
++  instance; a row held while the outside is awaited stops every other writer of it.
+ - **Tier:** strict.

@@ -1,0 +1,26 @@
+:recycle: refactor(chat-domain-unions): L12.4 Name the price refresh as a use case
+
+LlmPriceRefresher becomes RefreshLlmPriceUseCase in
+refresh-llm-price.use-case.ts, its tests' files with it, as every other
+use case is <Verb><Object>UseCase (name-carries-its-role), on the
+owner's yes to question 2 of the step (request.md, part 414). Its one
+method stays `refresh`, and make llm-prices prints what it printed.
+
+What an operator sees: the span is RefreshLlmPriceUseCase.refresh, so
+the stack a defect of make llm-prices prints names it so.
+
+The role Refresher leaves the list in application/CLAUDE.md and its copy
+in the glossary, as no service holds it.
+
+Decision: the class and its span take the new name together, as a span
+is <Service>.<method>. Cost: a search of old output finds the old name.
+
+Seen: <make check of this commit>.
+
+Reading order: index.ts, the use case, its two tests,
+refresh-llm-price.command.ts, application/CLAUDE.md, then
+docs/knowledge.
+
+Refs: docs/tickets/2026-12-22-1158_chat-domain-unions/
+
+Co-Authored-By: Claude Code <noreply@anthropic.com>

@@ -1,0 +1,242 @@
+diff --git a/application/core/chat/controllers/user-chat-controller.ts b/application/core/chat/controllers/user-chat-controller.ts
+index e9b84ba1..0bec8730 100644
+--- a/application/core/chat/controllers/user-chat-controller.ts
++++ b/application/core/chat/controllers/user-chat-controller.ts
+@@ -1,16 +1,12 @@
+ import { Context, Effect, Layer, Option, type Types } from 'effect'
+ 
+-import type {
+-  LlmUsageGlobalBudgetReachedError,
+-  LlmUsageLimitReachedError,
+-} from '@app-template/application/usage/domain'
+ import { EntityOrder } from '@app-template/kernel/data'
+ import { SchemaModel } from '@app-template/packages/schema'
+ 
+ import { ChatFactory } from '#chat/domain/chat/chat-factory'
+ import { Chat, type ChatNotFoundError, type ChatTitle } from '#chat/domain/chat/chat.model'
+ import type { Message, MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
+-import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
++import type { AskLimitError } from '#chat/domain/run-limit/run-limit.model'
+ import type {
+   Run,
+   RunActiveError,
+@@ -38,10 +34,6 @@ export type UserMessageWhere = Types.Simplify<Pick<Message, 'chatId' | 'id' | 'u
+ /** A Run by its id in its chat, of the user `userId` names. */
+ export type UserRunWhere = Types.Simplify<Pick<Run, 'chatId' | 'id' | 'userId'>>
+ 
+-/** The limits on an ask, each a refusal of a new Run. */
+-type AskLimitError =
+-  LlmUsageGlobalBudgetReachedError | LlmUsageLimitReachedError | RunLimitReachedError
+-
+ /**
+  * A user's chats, their messages and Runs, as their owner sees them: another user's chat, message
+  * or Run is not found.
+diff --git a/application/core/chat/domain/index.ts b/application/core/chat/domain/index.ts
+index 4197c5b0..d48b9b79 100644
+--- a/application/core/chat/domain/index.ts
++++ b/application/core/chat/domain/index.ts
+@@ -17,4 +17,4 @@ export {
+   RunStartedError,
+ } from '#chat/domain/run/run.model'
+ export { RunId } from '#chat/domain/run/run.util'
+-export { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
++export { type AskLimitError, RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
+diff --git a/application/core/chat/domain/run-limit/run-limit.model.ts b/application/core/chat/domain/run-limit/run-limit.model.ts
+index ce07d644..997bfa2e 100644
+--- a/application/core/chat/domain/run-limit/run-limit.model.ts
++++ b/application/core/chat/domain/run-limit/run-limit.model.ts
+@@ -1,5 +1,9 @@
+ import { Schema } from 'effect'
+ 
++import type {
++  LlmUsageGlobalBudgetReachedError,
++  LlmUsageLimitReachedError,
++} from '@app-template/application/usage/domain'
+ import { UserId } from '@app-template/application/user/domain'
+ 
+ /** The most Runs a user may have active at once. */
+@@ -16,3 +20,7 @@ export class RunLimitReachedError extends Schema.TaggedError<RunLimitReachedErro
+     return `the user ${this.userId} has as many active Runs as their limit`
+   }
+ }
++
++/** An ask or a retry refused by any limit on one: the user's spend, the budget, the active Runs. */
++export type AskLimitError =
++  LlmUsageGlobalBudgetReachedError | LlmUsageLimitReachedError | RunLimitReachedError
+diff --git a/application/core/chat/services/run-limiter.ts b/application/core/chat/services/run-limiter.ts
+index ba4d5edf..8b0f7c91 100644
+--- a/application/core/chat/services/run-limiter.ts
++++ b/application/core/chat/services/run-limiter.ts
+@@ -1,14 +1,10 @@
+ import { Context, Effect, Layer, Option } from 'effect'
+ 
+ import { LlmUsageGlobalBudgetLimiter, UserLlmUsageLimiter } from '@app-template/application/usage'
+-import type {
+-  LlmUsageGlobalBudgetReachedError,
+-  LlmUsageLimitReachedError,
+-} from '@app-template/application/usage/domain'
+ import type { UserId } from '@app-template/application/user/domain'
+ 
+ import { RunLimitPolicy } from '#chat/domain/run-limit/run-limit-policy'
+-import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
++import type { AskLimitError } from '#chat/domain/run-limit/run-limit.model'
+ import { activeRunStatuses } from '#chat/domain/run/run.model'
+ import { RunRepository } from '#chat/infra/data/run.repository'
+ import { UserRunLimit } from '#chat/infra/settings/user-run-limit'
+@@ -17,12 +13,7 @@ import { UserRunLimit } from '#chat/infra/settings/user-run-limit'
+ export class RunLimiter extends Context.Service<
+   RunLimiter,
+   {
+-    readonly ensureWithinLimits: (
+-      userId: UserId,
+-    ) => Effect.Effect<
+-      void,
+-      LlmUsageGlobalBudgetReachedError | LlmUsageLimitReachedError | RunLimitReachedError
+-    >
++    readonly ensureWithinLimits: (userId: UserId) => Effect.Effect<void, AskLimitError>
+   }
+ >()('@app-template/application/core/chat/services/RunLimiter', {
+   make: Effect.gen(function* () {
+diff --git a/application/core/chat/use-cases/ask-message.use-case.ts b/application/core/chat/use-cases/ask-message.use-case.ts
+index ba8e6327..33667e42 100644
+--- a/application/core/chat/use-cases/ask-message.use-case.ts
++++ b/application/core/chat/use-cases/ask-message.use-case.ts
+@@ -1,9 +1,5 @@
+ import { Cause, Context, Effect, Layer, Struct, type Types } from 'effect'
+ 
+-import type {
+-  LlmUsageGlobalBudgetReachedError,
+-  LlmUsageLimitReachedError,
+-} from '@app-template/application/usage/domain'
+ import { DbTransaction } from '@app-template/packages/db'
+ import { SchemaModel } from '@app-template/packages/schema'
+ 
+@@ -11,7 +7,7 @@ import { ChatPolicy } from '#chat/domain/chat/chat-policy'
+ import type { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
+ import { MessageAdmission } from '#chat/domain/message/message-admission'
+ import { type AskedMessage, UserMessage } from '#chat/domain/message/message.model'
+-import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
++import type { AskLimitError } from '#chat/domain/run-limit/run-limit.model'
+ import { RunFactory } from '#chat/domain/run/run-factory'
+ import { QueuedRun, type RunActiveError } from '#chat/domain/run/run.model'
+ import { ChatRepository } from '#chat/infra/data/chat.repository'
+@@ -37,14 +33,7 @@ export class AskMessageUseCase extends Context.Service<
+     readonly ask: (
+       where: AskMessageWhere,
+       text: string,
+-    ) => Effect.Effect<
+-      UserMessage,
+-      | ChatNotFoundError
+-      | LlmUsageGlobalBudgetReachedError
+-      | LlmUsageLimitReachedError
+-      | RunActiveError
+-      | RunLimitReachedError
+-    >
++    ) => Effect.Effect<UserMessage, AskLimitError | ChatNotFoundError | RunActiveError>
+   }
+ >()('@app-template/application/core/chat/use-cases/AskMessageUseCase', {
+   make: Effect.gen(function* () {
+diff --git a/application/core/chat/use-cases/retry-message.use-case.ts b/application/core/chat/use-cases/retry-message.use-case.ts
+index f642b092..e4a9f352 100644
+--- a/application/core/chat/use-cases/retry-message.use-case.ts
++++ b/application/core/chat/use-cases/retry-message.use-case.ts
+@@ -1,13 +1,9 @@
+ import { Cause, Context, Effect, Layer, Struct, type Types } from 'effect'
+ 
+-import type {
+-  LlmUsageGlobalBudgetReachedError,
+-  LlmUsageLimitReachedError,
+-} from '@app-template/application/usage/domain'
+ import { SchemaModel } from '@app-template/packages/schema'
+ 
+ import type { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
+-import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
++import type { AskLimitError } from '#chat/domain/run-limit/run-limit.model'
+ import { RunFactory } from '#chat/domain/run/run-factory'
+ import { RunRetry } from '#chat/domain/run/run-retry'
+ import { QueuedRun, type Run, type RunNotRetryableError } from '#chat/domain/run/run.model'
+@@ -31,14 +27,7 @@ export class RetryMessageUseCase extends Context.Service<
+      */
+     readonly retry: (
+       where: RetryMessageWhere,
+-    ) => Effect.Effect<
+-      Run,
+-      | ChatNotFoundError
+-      | LlmUsageGlobalBudgetReachedError
+-      | LlmUsageLimitReachedError
+-      | RunLimitReachedError
+-      | RunNotRetryableError
+-    >
++    ) => Effect.Effect<Run, AskLimitError | ChatNotFoundError | RunNotRetryableError>
+   }
+ >()('@app-template/application/core/chat/use-cases/RetryMessageUseCase', {
+   make: Effect.gen(function* () {
+diff --git a/apps/rest-api/chat/chat.http.ts b/apps/rest-api/chat/chat.http.ts
+index e040a7b2..416a9038 100644
+--- a/apps/rest-api/chat/chat.http.ts
++++ b/apps/rest-api/chat/chat.http.ts
+@@ -2,6 +2,7 @@ import { Schema } from 'effect'
+ import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from 'effect/http-api'
+ 
+ import {
++  type AskLimitError,
+   ChatId,
+   ChatNotFoundError,
+   ChatTitle,
+@@ -23,6 +24,13 @@ import { ApiChat, ApiMessage, ApiRun, ApiUserMessage } from '#rest-api/chat/chat
+ 
+ const chatPath = { chatId: ChatId }
+ 
++/** The refusals of the limits on an ask, which an ask and a retry answer alike. */
++const askLimitErrors = [
++  LlmUsageLimitReachedError,
++  LlmUsageGlobalBudgetReachedError,
++  RunLimitReachedError,
++] as const satisfies ReadonlyArray<Schema.Schema<AskLimitError>>
++
+ export class ChatHttp extends HttpApiGroup.make('chats').add(
+   HttpApiEndpoint.post('create', '/chats', { success: ApiChat.pipe(HttpApiSchema.status(201)) }),
+   HttpApiEndpoint.get('list', '/chats', { success: Schema.Array(ApiChat) }),
+@@ -47,13 +55,7 @@ export class ChatHttp extends HttpApiGroup.make('chats').add(
+     success: Schema.Array(ApiMessage),
+   }),
+   HttpApiEndpoint.post('askMessage', '/chats/:chatId/messages', {
+-    error: [
+-      ChatNotFoundError,
+-      RunActiveError,
+-      LlmUsageLimitReachedError,
+-      LlmUsageGlobalBudgetReachedError,
+-      RunLimitReachedError,
+-    ],
++    error: [ChatNotFoundError, RunActiveError, ...askLimitErrors],
+     params: chatPath,
+     payload: Schema.Struct({
+       // In code points, as the published `maxLength` counts, not in UTF-16 units.
+@@ -62,13 +64,7 @@ export class ChatHttp extends HttpApiGroup.make('chats').add(
+     success: ApiUserMessage.pipe(HttpApiSchema.status(202)),
+   }),
+   HttpApiEndpoint.post('retryMessage', '/chats/:chatId/runs', {
+-    error: [
+-      ChatNotFoundError,
+-      RunNotRetryableError,
+-      LlmUsageLimitReachedError,
+-      LlmUsageGlobalBudgetReachedError,
+-      RunLimitReachedError,
+-    ],
++    error: [ChatNotFoundError, RunNotRetryableError, ...askLimitErrors],
+     params: chatPath,
+     success: ApiRun.pipe(HttpApiSchema.status(202)),
+   }),
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index 64eb8d1e..e41e7396 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -990,7 +990,7 @@ Limits:
+   line asked of L7, is L6's `UserLlmUsageCalculator.getCurrent`.
+ - One usage check for chat: a facade `ensureWithinLimits` in usage that runs the user's spend and
+   the global budget as one call, in place of the two `RunLimiter.ensureWithinLimits` makes today
+-  (`application/core/chat/services/run-limiter.ts:37-39`; the
++  (`application/core/chat/services/run-limiter.ts:28-30`; the
+   owner, 2026-12-16).
+ - The global budget's own brand: `LlmUsageGlobalBudget` holds the user's `LlmUsageLimit`
+   (`application/supporting/usage/infra/settings/llm-usage-global-budget.ts:11-14`),

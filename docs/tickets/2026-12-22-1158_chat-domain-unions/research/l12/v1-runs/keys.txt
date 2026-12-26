@@ -1,0 +1,35 @@
+# Service and reference keys: every key of the tree, the count and the duplicates, before and after
+80b4c5cc: 50 keys, 0 twice
+HEAD: 50 keys, 0 twice
+# the keys that change
+< '@app-template/application/generic/identity/services/facade/IdentityAuthenticator'
+< '@app-template/application/generic/user/data/UserRepository'
+< '@app-template/application/generic/user/services/facade/UserReader'
+> '@app-template/application/generic/identity/services/IdentityAuthenticator'
+> '@app-template/application/generic/user/infra/data/UserRepository'
+> '@app-template/application/generic/user/services/UserReader'
+< '@app-template/application/supporting/usage/adapters/LlmPricePageClient'
+< '@app-template/application/supporting/usage/data/LlmPriceRepository'
+< '@app-template/application/supporting/usage/data/LlmUsageRepository'
+< '@app-template/application/supporting/usage/services/facade/llm-usage-global-budget-limiter/LlmUsageGlobalBudget'
+< '@app-template/application/supporting/usage/services/facade/llm-usage-global-budget-limiter/LlmUsageGlobalBudgetLimiter'
+< '@app-template/application/supporting/usage/services/facade/LlmPriceRefresher'
+< '@app-template/application/supporting/usage/services/facade/user-llm-usage-calculator/UserLlmUsageCalculator'
+< '@app-template/application/supporting/usage/services/facade/user-llm-usage-calculator/UserLlmUsageLimit'
+< '@app-template/application/supporting/usage/services/facade/UserLlmUsageLimiter'
+< '@app-template/application/supporting/usage/services/facade/UserLlmUsageMeter'
+< '@app-template/application/supporting/usage/services/llm-usage-period/LlmUsagePeriodCalculator'
+> '@app-template/application/supporting/usage/infra/adapters/LlmPricePageClient'
+> '@app-template/application/supporting/usage/infra/data/LlmPriceRepository'
+> '@app-template/application/supporting/usage/infra/data/LlmUsageRepository'
+> '@app-template/application/supporting/usage/infra/settings/LlmUsageGlobalBudget'
+> '@app-template/application/supporting/usage/infra/settings/UserLlmUsageLimit'
+> '@app-template/application/supporting/usage/services/LlmUsageGlobalBudgetLimiter'
+> '@app-template/application/supporting/usage/services/LlmUsagePeriodCalculator'
+> '@app-template/application/supporting/usage/services/UserLlmUsageCalculator'
+> '@app-template/application/supporting/usage/services/UserLlmUsageLimiter'
+> '@app-template/application/supporting/usage/services/UserLlmUsageMeter'
+> '@app-template/application/supporting/usage/use-cases/LlmPriceRefresher'
+# keys whose folder is not the declaring file folder (after)
+# a reader of a key by its string or its .key, outside a declaration
+# a key in the snapshot, the generated client, a migration, a manifest or an env example

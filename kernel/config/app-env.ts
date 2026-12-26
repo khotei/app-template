@@ -1,10 +1,13 @@
-import { Config, Effect, Option, Redacted, Schema, SchemaTransformation, Struct } from 'effect'
+import { Config, Effect, Option, Schema, SchemaTransformation, Struct } from 'effect'
 
 import { ConfigFields } from '@app-template/packages/config'
-import { WebEnv } from '@app-template/packages/ui'
+import { WebEnv } from '@app-template/packages/ui/config'
 
 /** The file's name in the tree's `.alchemy/`. */
 export const appEnvFileName = 'app.env'
+
+/** The file's path from the tree's root, in Alchemy's folder, for a reader that runs there. */
+export const appEnvFilePath = `.alchemy/${appEnvFileName}`
 
 /**
  * The settings every process of a tree's stage is handed, each field named as its key and read
@@ -53,18 +56,11 @@ export class AppEnv {
 
   static readonly config = ConfigFields.build(this.schema)
 
-  static readonly key = ConfigFields.buildKeys(this.schema)
-
-  /**
-   * The SQS client's address, region and credentials; the secret leaves its `Redacted` here alone,
-   * as the client takes it plain.
-   */
+  /** The SQS client's address, region and credentials, the secret still `Redacted`. */
   static readonly awsClient = Config.all({
     credentials: Config.all({
       accessKeyId: this.config.AWS_ACCESS_KEY_ID,
-      secretAccessKey: this.config.AWS_SECRET_ACCESS_KEY.pipe(
-        Config.map((secret) => Redacted.value(secret)),
-      ),
+      secretAccessKey: this.config.AWS_SECRET_ACCESS_KEY,
     }),
     endpoint: this.config.AWS_ENDPOINT_URL,
     region: this.config.AWS_REGION,
@@ -81,7 +77,7 @@ export class AppEnv {
     yield* Effect.logInfo(
       Option.match(file, {
         onNone: () =>
-          'no .alchemy/app.env loaded (make app-start writes it); reading the environment',
+          `no ${appEnvFilePath} loaded (make app-start writes it); reading the environment`,
         onSome: (path) => `settings from ${path}`,
       }),
     )

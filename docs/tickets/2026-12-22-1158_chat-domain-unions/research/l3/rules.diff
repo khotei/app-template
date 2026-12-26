@@ -1,0 +1,1511 @@
+--- a/.claude/CLAUDE.md
++++ b/.claude/CLAUDE.md
+@@ -61,15 +61,15 @@
+   `.test-fixture` `.test-util` `.test-fake` `.test-layer` `.test-setup`; entries keep `index.ts`,
+   `main.ts`, `<app>.layer.ts`, `<app>.main.ts`.
+ - A Run is the work of answering one user message (`runs`), never a job or task; Effect's `run*`
+-  and `DbTransaction`'s `run` never take a Run as object. Its status is `queued` or `generating`
+-  (active, one per chat), `done` or `failed`; a chat's state is derived, never stored.
++  and `DbTransaction`'s `run` never take a Run as object. Its status is `queued` or `started`
++  (active, one per chat), `completed` or `failed`; a chat's state is derived, never stored.
+ - A message is what the user or the assistant says in a chat; a queue message, a provider's
+   message and an error's `message` keep their qualifier. The user asks, the assistant replies
+   (never a response); a failed Run is retried by a new Run, a repeated call is `Effect.retry`.
+ - Context is what a reply sends the language model; Effect's `Context` keeps its name. A user is
+   an anonymous browser recognised by its user secret, never an account or a session. A usage is
+   one billed request; a usage recorder is no test recorder; a model is a domain model, the
+-  language model is `LanguageModel` or `llm…`.
++  language model is `LanguageModel` or `llm…`. A constant is camelCase, never `MAX_RETRIES`.
+ - A service's or a context reference's key has the package scope `@app-template`.
+ - A workaround's marker is `WORKAROUND(<owner>/<repo>#<number>):`, several references
+   comma-separated, or `WORKAROUND(no issue):`; `git grep -n "WORKAROUND("` lists them all.
+@@ -78,15 +78,15 @@
+   one included with its cost stated, then Bun's API, then a `node:` module or another package. The
+   data layer is the exception: Drizzle over `@effect/sql-pg`, which Effect SQL replaces only after
+   the two are built side by side and compared.
+-- Domain-driven design is written in Effect's forms: a service is a `Context.Service` with its
+-  `Layer`, an error a tagged error, a model a `Schema` class or a `Model.Class`.
++- Domain-driven design is written in Effect's forms: a module's service is a `Context.Service`
++  with its `Layer`, an error a tagged error, a model a `Schema` class or a `Model.Class`.
+ - Every resource the app uses is declared in the Alchemy stack of `runtime/` and created by it, for
+   a tree's stage, the e2e run and a deploy; a step by hand, or provisioning glue beside the stack,
+   is a deviation its design names with its cost.
+-- Unit tests sit in a part's `__tests__/` mirroring its source, e2e in `__e2e__/` (a module's at
+-  `__e2e__/data/`), flows through the api in `apps/e2e`; shared test support in the part's
+-  `__tests__/testing/`, e2e support in its `__tests__/testing/e2e/`. Vitest runs a file's cases
+-  concurrently, and `describe(name, { concurrent: false }, …)` runs a suite's cases in turn.
++- Unit tests sit in a part's `__tests__/` and e2e in its `__e2e__/`, each mirroring its source,
++  flows through the api in `apps/e2e`; shared test support in the part's `__tests__/testing/`,
++  e2e support in its `__tests__/testing/e2e/`. Vitest runs a file's cases concurrently, and
++  `describe(name, { concurrent: false }, …)` runs a suite's cases in turn.
+ - A test file's parts, in order: imports, constants, fixture variants, doubles, a `<flow>`
+   function per operation of the unit under test, then `describe('<Unit>')` with a
+   `describe('<method>')` each; a static group's test is `describe('<Group>.<fn>')`.
+--- a/.claude/rules/data/models.md
++++ b/.claude/rules/data/models.md
+@@ -39,9 +39,9 @@
+ 
+ ### storage-crossed-in-one-place
+ - **Subject:** code that moves a value between the domain and storage: a record to its row and
+-  back, a service's where to the storage's filter.
++  back, a caller's where to the storage's filter.
+ - **Requirement:** each crossing goes through the one shared function for its direction, which
+-  takes the model or the where as it is. Nothing between the service's where and the storage's
++  takes the model or the where as it is. Nothing between the caller's where and the storage's
+   filter copies, picks or tests the where's fields, and no code above the crossing encodes a row,
+   decodes one or writes a storage operator.
+ - **Applicability:** code that reads or writes storage through a model, through the shared
+@@ -49,7 +49,8 @@
+   - A model stored in a second form (another table) crosses to it through a function of its own
+     for that form; the model's own function stays the row of its one table.
+   - A read model is built by its constructor over the storage's row.
+-  - A value already in the storage's own types, or one that never reaches storage, crosses nothing.
++  - A value already in the storage's own types (an order or a limit given as the storage's typed
++    read option), or one that never reaches storage, crosses nothing.
+   - A where written as a literal of values a unit holds, by a caller for a service or by a service
+     for its storage (a record key and the status it read), is a where of its own, handed to the
+     crossing as it is.
+@@ -61,14 +62,23 @@
+ ### effect-model-variants
+ - **Subject:** the declaration of a stored record's model and its fields in Effect's `Model`
+   module (`effect/schema`).
+-- **Requirement:** a stored record is a `Model.Class`, a record no table holds a `Schema.Class`;
+-  each field is declared by the variant helper for its kind:
++- **Requirement:** a stored record is a `Model.Class`, or, where its fields differ by status, a
++  `Model.Union` of one `Model.Class` per status; a record no table holds is a `Schema.Class`; each
++  field is declared by the variant helper for its kind:
+   - an id the insert generates: `Model.UuidV7Insert(OrderId)`;
+   - the times: `Model.DateTimeInsertFromDate` (created), `Model.DateTimeUpdateFromDate` (updated);
+   - a field the insert alone sets: `CustomerId.pipe(Model.FieldExcept(['update', 'jsonUpdate']))`,
+     written inline;
+   - a field the API may not serve, a secret included: `Model.Sensitive`;
+   - a record of another table a read fills: `Model.FieldOnly(['select'])`.
++
++  A union by status is a `Model.Class` per status, each spreading first one plain object that
++  declares every column, a column its status never fills as the never-filled field the project's
++  instructions name, and then declaring again under the same key each column its status fills;
++  never a class's `extend` nor a function that returns a class. The union is `Model.Union` of the
++  classes, tagged by the function the project's instructions name, which keeps the variant
++  schemas (`.json`) that `Schema.toTaggedUnion` alone drops from the union's type; a subset of the
++  variants is a union of its classes built the same way.
+ 
+   Ids and times come only from these variants, never from a service (`DateTime.now`, a generator
+   of its own), and no rule compares a new record's two times.
+--- a/.claude/rules/data/repositories.md
++++ b/.claude/rules/data/repositories.md
+@@ -16,23 +16,24 @@
+ - **Subject:** a repository's methods, what each takes and what each returns. A where is a
+   question as data: an object each of whose fields is a condition on one field of the record. A
+   record key is a field whose value names the records a question is about (the record's id, its
+-  parent's id).
+-- **Requirement:** each method takes its question as a where and answers in the entity's one shape:
++  parent's id, or the user the records belong to).
++- **Requirement:** each method takes its question as a where and answers in the model's one shape,
++  decoded:
+   - one method per kind of statement: select one, select many, insert, update, delete, count,
+     totals (sums over the rows the where selects);
+-  - a read or a write takes a where typed from the entity, one of its record keys required as a
++  - a read or a write takes a where typed from the model, one of its record keys required as a
+     value or a list of values, or, for a read over every user's records, the bound that narrows it
+     (a lower time), so no where matches every row; reads by either of several record keys take one
+     where type whose members each require one record key;
+-  - an insert takes the table's whole row type, never a partial one;
+-  - every read returns the entity's one shape: a related record is a field the same query fills,
++  - an insert takes the model's insert fields whole, never a partial one;
++  - every read returns the model, decoded: a related record is a field the same query fills,
+     one level deep, and a related record picked from several rows states its order in the read;
+   - the storage answers the question whole: no filter runs in code after the read.
+ - **Applicability:**
+   - an order or a limit is an option of a read and never changes its return type;
+   - a value derived for each record (a signed URL) is a field every read fills;
+   - a payload few callers need (an object's bytes) gets one method of its own, which returns the
+-    entity extended with it;
++    model extended with it;
+   - a totals read returns its read model's row, and a count a number;
+   - a table whose rows belong to no user (a catalogue: one row per currency or per product
+     offered) takes a where as any table does, a read naming the keys it needs, except for the one
+@@ -40,22 +41,24 @@
+     list): that read takes no where, and its comparison is no filter after the read;
+   - how a select-one reports absence, and who calls it not found, is outside this rule, as are the
+     rows a write reaches and the transaction around it.
+-- **Purpose:** a new question adds no method and no answer type, and a caller decodes one type
+-  whatever it asked. A column an insert leaves out fails the type check. No caller sees rows it
++- **Purpose:** a new question adds no method and no answer type, and a caller gets one decoded
++  type whatever it asked. A column an insert leaves out fails the type check. No caller sees rows it
+   must drop, and a filter after a read with a limit returns fewer rows than asked. A single-row
+   relation over many rows returns whichever row the database meets first, so an unstated order
+   is a wrong answer, not a slow one.
+ - **Tier:** strict: a record key (a value or a list) or the bound required, so no where matches
+-  every row; a single-row relation's order stated; the whole row on insert; no filter after a
+-  read with a limit; form: one method per kind of statement, the one shape every read returns, no
+-  filter after any other read.
++  every row; a single-row relation's order stated; the model's insert fields whole on insert; no
++  filter after a read with a limit; form: one method per kind of statement, the one shape every
++  read returns, no filter after any other read.
+ 
+ ### write-names-its-rows
+ - **Subject:** a repository write: which rows it reaches, what it returns, and what a missing row
+   means.
+-- **Requirement:** it reaches only the rows its record key names; it returns nothing; and when it
+-  changes no row it names, it fails as a defect, which no caller catches to answer a refusal or a
+-  success.
++- **Requirement:** it reaches only the rows its record key names; an insert or an update returns
++  the record as stored where the statement returns all of the model (`OrderRepository.update` →
++  `ShippedOrder`), else the fields it generated, with an insert's given fields
++  (`{ updatedAt }`), and a delete returns nothing; when it changes no row it names, it fails as a
++  defect, which no caller catches to answer a refusal or a success.
+ - **Applicability:** relational writes. A condition a write adds beyond its record key (the status
+   it read) narrows the same rows, and a miss under it is the same defect. A write to object storage
+   is idempotent and never fails on a missing object. A write that measures what it stores (the
+@@ -64,8 +67,8 @@
+   outside it too.
+ - **Purpose:** a write never reaches rows it did not name. The caller checked the rule first, so a
+   missing row means a lost race or a gone record, not an answer a caller should branch on.
+-- **Tier:** strict: the rows it reaches, and a miss failing as a defect no caller catches; form: it
+-  returns nothing.
++- **Tier:** strict: the rows it reaches, and a miss failing as a defect no caller catches; form:
++  what it returns.
+ 
+ ### write-opens-no-transaction
+ - **Subject:** a repository write, and the transaction around it.
+--- a/.claude/rules/effect/errors.md
++++ b/.claude/rules/effect/errors.md
+@@ -95,7 +95,11 @@
+   call inside it is `Effect.interruptible` on its own, and the tail that ends started work
+   (`Effect.onError`) wraps every step after the start.
+ - **Applicability:** Effect 4 code that follows up a write; a flow with nothing after its write
+-  needs none. A start's own read and write sit inside the region of the flow that calls them.
++  needs none. A start's own read and write sit inside the region of the flow that calls them. A
++  step before the flow's first write, inside its uninterruptible `Effect.fn`, may be
++  `Effect.interruptible` on its own: an interrupt that arrived earlier in the flow then ends it
++  there, before any write.
+ - **Purpose:** an interrupt (a shutdown, a timeout, a caller's abort) waits for the region to
+-  end, so it never lands between a write and its follow-up; only the long call stays cancellable.
++  end, so it never lands between a write and its follow-up; only the long call and a step before
++  the first write stay cancellable.
+ - **Tier:** strict
+--- a/.claude/rules/effect/functions.md
++++ b/.claude/rules/effect/functions.md
+@@ -15,18 +15,17 @@
+ - **Requirement:**
+   - It is `Effect.fn('<Holder>.<name>')`, which opens a tracing span, when it is a service's
+     method other than a wrap's own implementation of an operation, a handler's operation for one
+-    route or one message, a status move, the step a wrap adds, or a step a process or a
+-    deployment runs once from start to end (applying migrations, declaring a stack's resources).
+-    Every other is `Effect.fnUntraced`, among them a check (a pure business rule that refuses), a
+-    helper (a function that computes, reads or selects a value for the function that calls it),
+-    a loop that runs for its process's life (a consumer's poll), a construction (a service's
+-    `make`, a handler group's builder), a wrap's own implementation of an operation, and a test's
+-    helper.
++    route or one message, a step that writes a status move, the step a wrap adds, or a step a
++    process or a deployment runs once from start to end (applying migrations, declaring a
++    stack's resources). Every other is `Effect.fnUntraced`, among them a helper (a function that
++    computes, reads or selects a value for the function that calls it), a loop that runs for its
++    process's life (a consumer's poll), a construction (a service's `make`, a handler group's
++    builder), a wrap's own implementation of an operation, and a test's helper.
+   - `<Holder>` is the class or constant that holds the function, left out where none does;
+     `<name>` is the operation as its callers call it. The variable that holds the function takes
+-    the same name, except a reserved word (`const remove = Effect.fn('OrderStore.delete')`) and an
+-    implementation handed to a builder that installs it under the operation's name, which is
+-    named for its own act (`const recordCharge = Effect.fn('PaymentGateway.charge')`).
++    the same name, except a reserved word (`const remove = Effect.fn('OrderRepository.delete')`)
++    and an implementation handed to a builder that installs it under the operation's name, which
++    is named for its own act (`const recordCharge = Effect.fn('PaymentGateway.charge')`).
+   - Where its type is stated, it is `Effect.fn.Return<A, E, R>` on its generator, never on the
+     variable that holds it.
+   - Its body is a generator or, in `Effect.fn` alone, a lambda over the one call it starts from;
+@@ -49,24 +48,24 @@
+     further steps (`(self) => self.pipe(Effect.retry(policy))`), is a step of a pipe, as the
+     library's own combinators are, and stays a plain function.
+   - An operation written inline in the object a test hands to `Layer.mock`
+-    (`Layer.mock(OrderStore, { getOne: (where) => … })`) stays a lambda, as the library's own
++    (`Layer.mock(OrderRepository, { getOne: (where) => … })`) stays a lambda, as the library's own
+     example of `Layer.mock` writes it; a double built as a whole implementation, which returns
+     its service's shape from a construction, follows this rule as any service does.
+   - A function that returns a function, a class, a `Layer` or a stream is outside this rule, even
+     where what it returns runs as an effect once yielded. An arrow whose body is `Effect.gen` is
+     inside it, a piped one as the one-call item above says.
+ - **Purpose:** one form reads alike everywhere. A trace shows once each operation a caller
+-  invokes, each status move and each step a process or a deployment runs: a check's failure and a
+-  helper's work show on the span of the function that runs them, a wrap's own operation calls an
+-  inner method that opens its own span, and a loop for a process's life would hold one span open
+-  that long while each piece of work it runs opens its own. The span's name finds the operation
+-  its caller called, and the stated type sits on the generator, the form the library's own
+-  guide shows (`function* (n: number): Effect.fn.Return<string, SomeError>`).
++  invokes, each written status move and each step a process or a deployment runs: a check's
++  failure and a helper's work show on the span of the function that runs them, a wrap's own
++  operation calls an inner method that opens its own span, and a loop for a process's life would
++  hold one span open that long while each piece of work it runs opens its own. The span's name
++  finds the operation its caller called, and the stated type sits on the generator, the form the
++  library's own guide shows (`function* (n: number): Effect.fn.Return<string, SomeError>`).
+ - **Tier:** form
+ 
+ ### effect-generator-form
+ - **Subject:** Effect code whose later steps read several earlier values, or that takes a
+-  service from the context (`yield* OrderStore`).
++  service from the context (`yield* OrderRepository`).
+ - **Requirement:** it is a generator (`Effect.gen`, or the body of `Effect.fn`), never
+   `Effect.Do`. Each step is a `yield*`. A service is read by `yield*` at the top of the generator
+   that uses it, before any other statement, an early return included, never by `use`, `useSync`
+--- a/.claude/rules/effect/layers.md
++++ b/.claude/rules/effect/layers.md
+@@ -32,7 +32,7 @@
+     process picks) has `layer = Layer.effect(this, <its construction>)` alone, never a
+     `layerNoDeps` equal to it;
+   - a variant of it (another implementation, a wrap, a setting read from configuration):
+-    `static layer<Variant>` (`layerWithLimit`, `layerFromConfig`), and `layer<Variant>NoDeps` for
++    `static layer<Variant>` (`layerMetered`, `layerFromConfig`), and `layer<Variant>NoDeps` for
+     its open twin; its double that tests in more than one file use: `static layerTest`, a second
+     one `layerTest<Variant>`;
+   - a library's client: statics of a class of ours named for that client, one per source of its
+@@ -54,7 +54,7 @@
+ 
+   A static `Layer` whose construction takes options is a function of them (`layer(options)`).
+ - **Applicability:** Effect 4 `Layer`s. A service whose only closed construction is a wrap has no
+-  `layer`: the wrap's variant keeps its name (`layerWithLimit`) and is not renamed `layer`.
++  `layer`: the wrap's variant keeps its name (`layerMetered`) and is not renamed `layer`.
+ - **Purpose:** the wiring sits with what it builds, a variant beside its class needs no file that
+   imports the class back (a cycle), a double sits with what it stands in for, and a runner's word
+   never names what it runs.
+@@ -77,7 +77,7 @@
+ - **Subject:** a wrap of an Effect service.
+ - **Requirement:** it is a `Layer` of the same service's tag, built over the inner
+   implementation's open construction (`Layer.provide(this.layerNoDeps)`): it reads that
+-  implementation by `yield*` and provides the tag again (`OrderAggregator.of({ … })`), so every
++  implementation by `yield*` and provides the tag again (`PaymentGateway.of({ … })`), so every
+   holder of its `Layer` gets the wrapped service and the inner `make` stays unedited.
+ - **Applicability:** Effect 4 services wrapped for every holder. A unit composed over a service for
+   some of its callers is a service of its own, under its own tag.
+@@ -90,29 +90,23 @@
+ ```ts
+ static readonly layerNoDeps = Layer.effect(this, this.make)
+ 
+-static readonly layerWithLimitNoDeps = Layer.effect(
++static readonly layerMeteredNoDeps = Layer.effect(
+   this,
+   Effect.gen(function* () {
+-    const inner = yield* OrderAggregator
+-    const orders = yield* OrderStore
+-    const ensureWithinQuota = Effect.fn('OrderAggregator.ensureWithinQuota')(
+-      (customerId: CustomerId) => orders.count({ customerId, status: 'placed' }),
+-      Effect.flatMap((open) => OrderPolicy.ensureWithinQuota(open)),
+-    )
+-    const place = Effect.fnUntraced(function* (order: Order) {
+-      yield* ensureWithinQuota(order.customerId)
+-      return yield* inner.place(order)
++    const inner = yield* PaymentGateway
++    const meter = yield* CallMeter
++    const charge = Effect.fnUntraced(function* (payment: Payment) {
++      yield* meter.count('charge')
++      return yield* inner.charge(payment)
+     })
+-    const reorder = Effect.fnUntraced(function* (order: Order) {
+-      yield* ensureWithinQuota(order.customerId)
+-      return yield* inner.reorder(order)
++    const refund = Effect.fnUntraced(function* (payment: Payment) {
++      yield* meter.count('refund')
++      return yield* inner.refund(payment)
+     })
+-    return OrderAggregator.of({ place, reorder })
++    return PaymentGateway.of({ charge, refund })
+   }),
+ ).pipe(Layer.provide(this.layerNoDeps))
+ 
+-// the only closed construction, so no holder reaches the Aggregator without the limit
+-static readonly layerWithLimit = this.layerWithLimitNoDeps.pipe(
+-  Layer.provide([OrderStore.layer, OrderLineStore.layer, UnitOfWork.layer]),
+-)
++// the only closed construction, so no holder reaches the gateway unmetered
++static readonly layerMetered = this.layerMeteredNoDeps.pipe(Layer.provide(CallMeter.layer))
+ ```
+--- a/.claude/rules/effect/modules.md
++++ b/.claude/rules/effect/modules.md
+@@ -25,8 +25,13 @@
+     (`Predicate.isString`, `Predicate.hasProperty`) by its function; a predicate of one value made
+     of two predicates of that value `Predicate.and` or `Predicate.or`, never `&&` or `||` between
+     their calls; a check that narrows or maps `Filter`;
+-    a choice over a tagged union's variants `Match.valueTags`, whose arms, keyed by tag, the
+-    library checks total; a choice of three arms or more over conditions `Match`; sorting and
++    a total choice of behaviour over a closed set: over a `Data.taggedEnum`'s value its `$match`,
++    over another `_tag` union `Match.valueTags`; over another discriminator the union's own
++    `match` that `Schema.toTaggedUnion` adds, else `Match.discriminatorsExhaustive`; over a
++    literal `Match.value` with a `Match.when` per literal and `Match.exhaustive`; over an
++    `Option` or a `Result` `Option.match`, `Result.match` (`Match.orElse`, `Match.orElseAbsurd`,
++    `Match.option`, `Match.result`, a union's `matchOrElse` and a `Match.not` arm are the
++    library's default arms); a choice of three arms or more over conditions `Match`; sorting and
+     extremes `Order`; sameness `Equivalence`, a value with a schema by `Schema.toEquivalence(…)`,
+     never `===` on records; merging two values of one type by a rule of how they combine
+     `Combiner`, folding many `Reducer`, never an accumulator loop or `reduce`; success or failure
+@@ -36,8 +41,10 @@
+     `Partial` or an intersection of object types wrapped in `Types.Simplify`;
+   - **effect operations:** an effect per element of a list `Effect.forEach`, with
+     `{ discard: true }` where its results are not read, never `Effect.all` over the list mapped
+-    to effects; a check on a piped effect's result `Effect.filterOrFail` over a named predicate
+-    (`(order) => !OrderPolicy.isShipped(order)`); an absence that fails `Effect.fromOption`;
++    to effects; a refusal of the domain on a piped effect's result `Effect.flatMap` into
++    `Effect.fromResult` of the check, and a check of open data (an outside answer, a row count)
++    `Effect.filterOrFail` over a named predicate (`(page) => Arr.isArrayNonEmpty(page.items)`);
++    an absence that fails `Effect.fromOption`;
+     failures settled by tag `Effect.catchTag` or `catchTags`, kinds under one `reason`
+     `Effect.catchReason` or `catchReasons`; a `Cause` read by its predicates and finders, never
+     by walking it.
+@@ -55,15 +62,14 @@
+     declared under a name, which this clause binds:
+     `const isActive = (order: Order) => isPaid(order) && isOpen(order)` →
+     `const isActive = Predicate.and((order: Order) => isPaid(order), (order: Order) => isOpen(order))`.
+-  - A choice by a literal of a closed set (a status, a stage) is no `Match`: the literal selects
+-    a row of a table keyed by the set.
+   - `Types.Simplify` maps an object type's keys and drops call and construct signatures: an inline
+     parameter type, a `satisfies` target, an `interface … extends`, a generic helper's own mapped
+     or conditional type, an alias whose own expression is another named generic or a union (its
+     members are wrapped each), and an intersection with a type that has signatures or with a
+     library's own interface (an `Effect`, a class) take none.
+-  - A generator returns early on `Option.isSome` or `Option.isNone`, and a condition its body
+-    tests ends it by an early return, not by `filterOrFail`.
++  - A generator leaves early on `Option.isNone` or `Option.isSome` where that side only leaves,
++    and a condition over open data that only leaves ends it by an early return, not by
++    `filterOrFail`.
+   - A `for … of` around `yield*` stays where the loop exits early.
+   - `Struct.pick` copies own fields only: a value a class computes by a getter is set by hand.
+   - A test's assertion takes the comparator its runner offers for its kind of value; it is no
+@@ -89,11 +95,13 @@
+ - **Tier:** form
+ 
+ ### pure-code-returns-plain-values
+-- **Subject:** a computation that cannot fail, reads no service and performs no effect (a
+-  builder, a mapper, a business rule over values).
+-- **Requirement:** it returns its value, not an `Effect`.
++- **Subject:** a computation that reads no service and performs no effect (a builder, a mapper, a
++  business rule over values, a check that refuses).
++- **Requirement:** it returns its value, not an `Effect`; a check that refuses returns a `Result`
++  of the value it hands back and its failure, which a generator raises by
++  `yield* Effect.fromResult(…)`.
+ - **Applicability:** code written with Effect 4. A function whose type another API fixes as
+   effectful (a service's shape, a framework's handler) stays effectful, whatever its body.
+ - **Purpose:** an effect around a value that cannot fail makes every caller yield for nothing and
+-  hides that the code is pure.
++  hides that the code is pure; a check as a `Result` is tested as a value.
+ - **Tier:** form
+--- a/.claude/rules/effect/schemas.md
++++ b/.claude/rules/effect/schemas.md
+@@ -16,11 +16,16 @@
+ - **Requirement:** it is declared on the value's Effect schema, in the form for its kind, so that
+   construction and every decode enforce it:
+   - a check is a schema check (`Schema.isTrimmed()`, `Schema.isPattern(…)`);
+-  - a brand is `Schema.brand`, never the `Brand` module, and a constrained value a port or a use
+-    case takes (a file name, a size) is branded;
+-  - a closed set is `Schema.Literals([...])`; a subset tested on a value is `.pick([...])` of it,
+-    tested with `Schema.is(Subset)`; a list of its members passed on as data is typed against
+-    the set (`as const satisfies ReadonlyArray<OrderStatus>`);
++  - a rule of the domain that two fields or more share (a text's bound, a code's pattern) is a
++    named schema each field reuses (`const OrderCode = Schema.String.check(…)`); a check one field
++    alone holds may stay inline on that field;
++  - a brand is `Schema.brand`, never the `Brand` module, where two values of one primitive could
++    be mixed (an id with another, an amount with its limit) or a port or a use case takes the
++    value (a file name, a size);
++  - a closed set is `Schema.Literals([...])`; a subset named in the code is `.pick([...])` of it,
++    and a subset of a union's variants, whose discriminator no `Literals` declares, is outside
++    this clause; a list of its members passed on as data is typed against the set
++    (`as const satisfies ReadonlyArray<OrderStatus>`);
+   - a default is the schema's constructor default, never a builder's.
+ 
+   A value past its schema's decode is not checked again by hand.
+@@ -37,7 +42,7 @@
+   is checked on one path and skipped on another, which builds an invalid value.
+ - **Tier:** strict: the check, the brand, the closed set and the default declared on the schema
+   (else another path builds an invalid value); form: which spelling holds them (`Schema.brand`,
+-  `Literals`, `.pick`, the typed list).
++  `Literals`, `.pick`, the typed list, a shared rule's named schema), the schema's name and file.
+ 
+ ### absence-spelled-by-its-kind
+ - **Subject:** a value that may be absent.
+--- /dev/null
++++ b/.claude/rules/principles/arguments.md
+@@ -0,0 +1,55 @@
++---
++paths:
++  - "application/**/*.ts"
++  - "apps/**/*.ts"
++  - "kernel/**/*.ts"
++  - "packages/**/*.ts"
++  - "runtime/**/*.ts"
++  - "scripts/**/*.ts"
++---
++
++# Arguments: shapes from the model
++
++### argument-shapes-derive-from-the-model
++- **Subject:** the type of an object that a module's service, use case, actor's unit or repository
++  takes, and the literal its caller writes. A record key is a field that names the records a
++  question is about.
++- **Requirement:** the type is derived from the model's own field declarations.
++  - New or changed fields: the model's create variant, a pick of the update variant's fields, or
++    of the model's where the variant holds them alike; a domain function's result as it is typed.
++  - A filter holds model values alone (a branded id, an optional value, a list, a range), picked
++    from the model whose records the method reads and keyed by that model's own id where it reads
++    one record: `Pick<OrderLine, 'orderId' | 'customerId'>` to read the order →
++    `Pick<Order, 'id' | 'customerId'>`. Its record key is required, so no filter matches every
++    record; the user the records belong to is required on a type that only that user's calls
++    take. A value that filters nothing (a text to store, a page) is an argument of its own.
++  - Names: the repository's `<Model>Where` for one record, `<Models>Where` for many,
++    `<Model><Method>Where` where a method needs another (`OrderCountWhere`); an actor's unit's or
++    a service's `<Aspect><Model>Where`, `<Aspect><Models>Where` for a read of many
++    (`CustomerOrdersWhere`), its `<Aspect>` the actor or aspect its class adds to the model's
++    name; a use case's `<Verb><Object>Where` (`CancelOrderWhere`). The fields a repository's
++    insert takes are `<Model>Fields`, the model's insert variant without what the repository
++    mints. Only what no derivation gives is a type of its own, named as that unit's filter is,
++    with the method in place of `Where` (`OrderCreate`).
++  - Each such type is declared in the file of the unit that takes it, never in the model's file.
++  - A caller writes the filter as a literal of the fields it filters by, never as a whole record
++    passed in.
++- **Applicability:** the methods of those units.
++  - A question over every user's records (a total across the whole system) has no record key: its
++    filter requires the bound that narrows it (a lower time) in the key's place, so it still
++    matches no more than that bound selects.
++  - A filter of a unit that faces an actor is picked from the model, never from the repository's
++    filter.
++  - A shape a domain function makes or takes is a domain value: declared in its model's file where
++    two or more groups make or take it, or a group and an adapter share it (`OrderFields`, built
++    by `OrderFactory` and `OrderReorder`, in the order's model file), else in that group's file.
++  - What a repository's where must hold beyond its derivation and its name (a record key or a
++    bound), how an omitted narrowing is spelled, and how a filter crosses to storage, are outside
++    this rule.
++- **Purpose:** the model's field list is the one author of every shape a method takes, and every
++  field a filter lists becomes a condition, so a whole record passed in would filter by each of
++  its fields. A filter keyed by the record it reads says which record answers a not-found. The
++  model's file says what the concept is, not how a unit is called.
++- **Tier:** strict: a filter's record key, or over every user's records its bound, and the user on
++  a type only that user's calls take are required; a caller passes a literal, never a whole
++  record; form: the derivation, the type names, the declaring file.
+--- a/.claude/rules/principles/business-rules.md
++++ b/.claude/rules/principles/business-rules.md
+@@ -8,43 +8,73 @@
+   - "scripts/**/*.ts"
+ ---
+ 
+-# Business rules: pure functions, checked status moves
++# Business rules: pure functions, typed status moves, unions by status
+ 
+ ### business-rule-is-pure
+-- **Subject:** a business rule (a check that refuses, a choice between outcomes, a cost, a move, a
+-  state), and any unit that could hold one: the record owner, a model, a handler, a use case. A
+-  state is what a record's values say of it, derived on read and never stored.
++- **Subject:** a business rule (a check that refuses, a choice between outcomes, a cost, a status
++  move, a state), a rule group over two or more models owned by none of them (a domain service,
++  its functions statics, no service of the context), and any unit that could hold one: a
++  repository, a model, a handler, a use case. A state is what a record's values say of it,
++  derived on read and never stored.
+ - **Requirement:** a business rule is a pure function of the values passed in (the time and ids
+-  included), typed over the fields it reads (a pick of them, or the model's whole field type for a
+-  move), never the model's class, and built from small pieces of one condition or one step each.
+-  It sits beside its model in a group named for its kind, which the model never imports, however
+-  few its callers: a piece other code calls is exported from the group, a piece only the group
+-  calls is an unexported function beside it. The service that writes reads what the rule needs,
+-  calls it and writes; the record owner and the model hold no rule.
++  included), typed over the fields it reads (a pick of them, or the variant of a union it acts
++  on), never the model's class where one of those serves, and built from small pieces of one
++  condition or one step each. It sits in a group named for its kind, which the model never
++  imports, however few its callers: a piece other code calls is exported from the group, a piece
++  only the group calls is an unexported function beside it. The unit that writes reads what the
++  rule needs, calls it and writes; the repository and the model hold no rule, and a rule group
++  over several models reads nothing.
+ - **Applicability:** the domain's decisions. Storage's own constraints (a column type, a check, a
+-  unique index), formatting and wiring are no business rules. A stored lifecycle field is a status,
+-  never a state.
++  unique index), formatting and wiring are no business rules. A stored lifecycle field is a
++  status, never a state. Where a group's file sits is outside this rule.
++  - Making a value decides a rule where it refuses, sets or moves a status, computes by a rule of
++    the domain a value none of its inputs holds (a total, a price), or chooses between outcomes;
++    a value made otherwise (copied, picked, wrapped in its field's type, or converted to another
++    unit: `toCents(amount)`) is no rule and is made by its caller as any other step
++    (`OrderFactory.note(text)` → `{ note: Option.some(text) }`).
+ - **Purpose:** a pure piece is tested with plain values and no setup, and a new rule combines
+-  tested pieces; a rule changes in its group and in the service that calls it, never in the
+-  record owner, and any plain value with those fields can be passed to it. A rule held in a
+-  handler is skipped by every other caller of the service, and one held in the record owner or
+-  the model binds every write of the record, those it does not govern included.
+-- **Tier:** strict: a rule is a pure function in its module's group, never in the record owner,
+-  the model or a handler; form: a pick or the whole field type, the pieces' size, the group's name
+-  and where an unexported piece sits
++  tested pieces; a rule changes in its group and in the unit that calls it, never in the
++  repository, and any plain value with those fields can be passed to it. A rule held in a handler
++  is skipped by every other caller, and one held in the repository or the model binds every write
++  of the record, those it does not govern included.
++- **Tier:** strict: a rule is a pure function in its module's group, never in the repository, the
++  model or a handler; form: a pick or a variant, the pieces' size, the group's name and where an
++  unexported piece sits.
+ 
+-### status-move-is-a-checked-transition
++### status-move-is-a-typed-function
+ - **Subject:** a change of a record's status, and the write that stores it. A status is a stored
+-  lifecycle field with a closed set of moves; a move is a pure transition from the status read to
+-  the next; a refusal is a typed failure a user can reach, from a check before a write.
+-- **Requirement:** a move takes the record as it was read and returns the next one, checked against
+-  one table of allowed moves; a move the table refuses is a defect; the write that stores a move
+-  takes the record as read with the move's result; a refusal a user can reach is a check of its own
+-  before the move, failing with a typed failure named for what refuses (`OrderShippedError`).
+-- **Applicability:** status fields with a closed set of moves; other decisions are plain business
+-  rules.
+-- **Purpose:** callers move a record they just read or moved, so a refused move means a bug; the
+-  write that gets the record as read can be conditioned on the status read, so a rival's move
+-  loses; a user's refusal gets a typed answer instead of a crash.
+-- **Tier:** strict: moves checked against one table, the write taking the record as read, a
+-  refusal a user can reach typed; form: the refusal's name
++  lifecycle field with a closed set of moves; a move is one allowed change from one status to the
++  next, an arrow of the life cycle; a refusal is a typed failure a user can reach, from a check
++  before a write.
++- **Requirement:** each move is one pure function that takes the record as the variant it leaves,
++  or as the union of the variants whose moves share one target
++  (`cancel(open: DraftOrder | SentOrder): CancelledOrder`), and returns the variant it reaches,
++  so a move from a status the set does not allow fails to compile. The write that stores it takes
++  the move's result and sets nothing the move did not return. A refusal a user can reach is a
++  check of its own before the move, failing with a typed failure named for what refuses
++  (`OrderShippedError`), and handing back the record narrowed to the variant the move takes.
++- **Applicability:** a status field with a closed set of moves, on a record typed as a union by
++  that status; other decisions are plain business rules. A record whose fields do not differ by
++  status, and so is no union, keeps its status as a field, and its change is a plain rule.
++- **Purpose:** a caller holds the record in the status it read, so a move from another status is
++  a type error, not a defect found in a run; a user's refusal gets a typed answer instead of a
++  crash.
++- **Tier:** strict: a move typed from its variant, the write taking its result, a refusal a user
++  can reach typed; form: the refusal's name.
++
++### fields-by-status-are-a-union
++- **Subject:** a model whose fields differ by its status: a field one status fills and another
++  leaves empty, or one whose kind of value changes with it.
++- **Requirement:** the model is a union of one variant per status, discriminated by the status,
++  each variant declaring the fields its status holds as present and keeping every other field as
++  one that never holds a value; never one record whose fields are each optional and whose status
++  says which are filled.
++- **Applicability:** a model with a status field, stored or decoded into the domain; a schema of
++  the wire, whose variant leaves out a key its status never fills, is outside this rule. A field
++  every status holds alike is declared once and shared by every variant. How a choice over the
++  variants is written is outside this rule.
++- **Purpose:** a reader of a variant gets its fields present without a check, a status that should
++  fill a field cannot be built without it, and a new status fails the type check at every choice
++  over the variants.
++- **Tier:** strict: one variant per status, a field its status never fills kept, holding no value;
++  form: how the shared fields are declared.
+--- /dev/null
++++ b/.claude/rules/principles/choices.md
+@@ -0,0 +1,58 @@
++---
++paths:
++  - "application/**/*.ts"
++  - "apps/**/*.ts"
++  - "kernel/**/*.ts"
++  - "packages/**/*.ts"
++  - "runtime/**/*.ts"
++  - "scripts/**/*.ts"
++---
++
++# Choices: total over a closed set
++
++### choice-over-a-closed-set-is-total
++- **Subject:** behaviour or a value that varies by a case of a closed set: a key's literal (a
++  stage, a status, a kind), a union's variants, an optional value's presence, a result's success
++  or failure; the codebase's own set or a library's.
++- **Requirement:** one choice names every case, and the type checker refuses it while a case lacks
++  its arm; never a default arm, a branch on one case, or a chain of `if`s over the set.
++  - Behaviour, an arm that calls something or reads its own case's fields, is a match with an arm
++    per case, written at the choice (a label read from each variant's fields →
++    `Order.match(order, { draft: …, sent: … })`).
++  - A value, a row that holds data and calls nothing, is a table keyed by the set's literal union
++    and checked total (`status === 'paid' ? 0 : fee` →
++    `{ draft: fee, sent: fee, paid: 0 }[status]`): a literal checked against a record of the union
++    (`as const satisfies Record<Stage, Row>`), or an object literal indexed at once by a value of
++    the union; never a map built from entries whose keys widen to a string.
++  - An optional value or a result whose either side gives the value the flow goes on with is
++    that type's own total match, an arm for each side.
++- **Applicability:** wherever a closed set selects the variant.
++  - A branch on one case (`if (order.status === 'draft')`, a ternary, a predicate
++    `kind === 'x'`) and a test of membership in a subset are choices: every other case, a new one
++    included, takes the other side unseen.
++  - An `if` with an early return stands where one side of a choice of two (an optional's
++    presence, a result's sides, a union's two variants) only leaves the flow (a refusal raised,
++    an absence or a value returned) and the other goes on.
++  - A condition over open data (a comparison, a flag computed from a count or read from a
++    setting) is no closed set, and its two sides may branch (`if (open >= limit) … else …`); a
++    flag that restates a case of the set (`order.isPaid` beside `order.status`) is a branch on
++    that case.
++  - A combinator of the type that handles both sides in one call (a lone default `??`, a map or a
++    flat map that passes the other side on unchanged, a fold to one value) chooses nothing, and a
++    ternary on a `null` a library returns is the language's form of that choice; a default for
++    absence is a choice where it stands for a case (`Option.isSome(s) ? label(s.value) : 'none'`
++    → `Option.match(s, { onNone: …, onSome: … })`).
++  - A find or a filter that picks the items of one case out of a collection, a list of cases
++    passed on as data, a test's assertion that a value is of one case, and a refinement that
++    narrows a decoded value to the variants its caller named (`Order.isAnyOf(statuses)`), each
++    failing on every other case, choose nothing.
++  - A table read in two places or more is a named constant; one read at one place may be indexed
++    at once.
++  - A key whose set is open (any name a user or a deploy chooses) may end in a default arm; a step
++    each caller writes for itself over open data is outside this rule.
++- **Purpose:** a new case fails the type check until its arm or row exists, and so does a wrong
++  name; without the total form it falls to a default or to the other side of a branch and runs
++  the wrong behaviour unseen. One form per kind of choice leaves the writer and the reviewer
++  nothing to differ on.
++- **Tier:** strict: a choice over a closed set is total, never a default arm or a branch on one
++  case but the early return of a choice of two; form: match or table, the rows' layout.
+--- a/.claude/rules/principles/deliveries.md
++++ b/.claude/rules/principles/deliveries.md
+@@ -71,3 +71,14 @@
+   started is outside this rule.
+ - **Purpose:** a redelivery neither repeats harm nor writes twice.
+ - **Tier:** strict.
++
++### domain-returns-no-event
++- **Subject:** a business rule, a rule group over several models or a model, whose outcome
++  another module or a later step learns of by an event.
++- **Requirement:** it returns the domain's value (the record's next fields, a refusal) and never
++  builds, returns, collects or sends an event.
++- **Applicability:** events of the system's own records. Which unit builds and sends the event, and
++  when, is outside this rule.
++- **Purpose:** the domain stays pure, tested with plain values, and imports no event; an event is
++  built where the write it reports is known to commit.
++- **Tier:** strict.
+--- a/.claude/rules/principles/failures.md
++++ b/.claude/rules/principles/failures.md
+@@ -42,20 +42,20 @@
+   unions.
+ 
+ ### not-found-is-a-value-below-its-reader
+-- **Subject:** an absence from a repository, a port or another data source, and the record owner
+-  that reads it.
+-- **Requirement:** the source returns the absence as a value (an empty option, an id left out of a
+-  list). The record owner turns it into one not-found failure that carries the record key of its
+-  read alone (`OrderNotFoundError { id }`), the same failure whichever record key the read takes.
++- **Subject:** an absence from a repository, a port or another data source, and the read that
++  meets it.
++- **Requirement:** a read whose absence is an answer returns it as a value (an empty option, an id
++  left out of a list); a read of one named record whose absence fails its caller (a repository's
++  `getOne`) raises one not-found failure that carries the record key of its read alone
++  (`OrderNotFoundError { id }`), the same failure whichever record key it takes.
+ - **Applicability:** every read whose absence fails its caller.
+   - A read by a credential fails without the record key: the key would echo the credential into
+     every log and failed record that carries the failure.
+   - A read whose absence is an answer (the earliest record, if any) stays a value to its caller.
+-- **Purpose:** the source answers what it holds, and the unit that owns the records says what an
+-  absence means; a credential carried as the key would reach every log and failed record that
+-  carries the failure.
++- **Purpose:** a read that names one record says what its absence means; a credential carried as the
++  key would reach every log and failed record that carries the failure.
+ - **Tier:** strict: a not-found from a read by a credential never carries the credential; form:
+-  which unit turns the absence into a failure, and the key it carries otherwise.
++  which read raises it, and the key it carries otherwise.
+ 
+ ### failures-handled-once-in-a-tail
+ - **Subject:** where a flow settles its failures, and every step before that place. A tail is the
+--- a/.claude/rules/principles/flows.md
++++ b/.claude/rules/principles/flows.md
+@@ -8,7 +8,7 @@
+   - "scripts/**/*.ts"
+ ---
+ 
+-# Flows at a boundary: the handler, one unit per actor, argument shapes
++# Flows at a boundary: the handler, one unit per actor
+ 
+ ### transport-stays-in-the-handler
+ - **Subject:** the boundary between a transport and the application: the handler that receives
+@@ -54,19 +54,18 @@
+ - **Subject:** the reads and plain acts one actor makes on an aggregate: the unit that serves
+   them, the handlers that call it, and any service added for one of its children. The actor is the
+   kind of caller whose records a unit serves (a customer, an administrator).
+-- **Requirement:** each actor and aggregate root has one unit (`CustomerOrderController`: `getOne`,
+-  `list`, `getLines`, `cancel`) that serves that actor's reads and plain acts on the root and its
+-  children.
++- **Requirement:** each actor and aggregate root has one unit (`CustomerOrderController`:
++  `getOrder`, `listOrders`, `listLines`, `cancelOrder`) that serves that actor's reads and plain
++  acts on the root and its children.
+   - A new operation of that actor is a method of this unit, never a service per child.
+   - Where the actor's records are its own (a customer's), every read it makes filters by the user
+     the records belong to; an actor that reads every user's records (an administrator) filters by
+     none. Where a missing root must fail as not found, the root is read first.
+-  - A plain act, one call of one service of its module, is forwarded to that service.
++  - A plain act, one write of one record with no rule, is forwarded to its repository.
+ - **Applicability:** an aggregate that an actor's records make up; an aggregate no actor's records
+   make up has no such unit. A command that orders more than one call (a check and a write, writes
+-  of several records, a send) is not forwarded through this unit: the handler calls that command's
+-  own service after this unit's read. This unit is a service of its module, not a transport's
+-  controller.
++  of several records, a send) is forwarded to its use case as one call. This unit is a service of
++  its module, not a transport's controller.
+ - **Purpose:** every read and act of the actor passes the check of whose records they are in one
+   unit, never in a handler, so no endpoint skips it, and a handler group depends on one unit per
+   resource. A read that skips that filter serves one user's records to another, and a child read
+@@ -74,46 +73,3 @@
+ - **Tier:** strict: every read of an actor's own records filters by the user they belong to, and
+   a root that must fail as not found is read first; form: one unit per actor and root, a new
+   operation a method of it, a plain act forwarded through it.
+-
+-### argument-shapes-derive-from-the-model
+-- **Subject:** the type of an object that a domain service's method takes, and the literal its
+-  caller writes. A domain service is a module's service that owns its model's records, or one
+-  composed over their record owner. A record key is a field whose value names the records a
+-  question is about (the record's id, its parent's id).
+-- **Requirement:** the type is derived from the model's own field declarations.
+-  - New or changed fields: the model's create variant, or a pick of the update variant's fields,
+-    or of the model's where the variant holds them alike.
+-  - A filter holds model values alone (a branded id, an optional value, a list, a range). Its
+-    record key is required, so no filter matches every record; the user the records belong to is
+-    required on a type that only that user's calls take.
+-  - The record owner's filter is `<Model>Where`, a pick of the model's fields; a method that needs
+-    more narrows it in place (a record key made required, a smaller pick), or takes
+-    `<Model><Method>Where`, `<Method>` the word that tells the method apart (`OrderCountWhere` for
+-    `count`, `OrderManyWhere` for `getMany`). Any other service of the module names its own filter
+-    `<Aspect><Model>Where`, its `<Aspect>` the actor or aspect its class adds to the model's name,
+-    else the verb its role's noun is made from (`CustomerOrderWhere` for
+-    `CustomerOrderController`, `AggregateOrderWhere` for `OrderAggregator`).
+-  - Only what no derivation gives is a type of its own, named as that service's filter is, with
+-    the method in place of `Where`: the record owner's `<Model><Method>` (`OrderCreate`), another
+-    service's `<Aspect><Model><Method>` (`AggregateOrderComplete`).
+-  - Each such type is declared in the file of the service that takes it, never in the model's
+-    file.
+-  - A caller writes the filter as a literal of the fields it filters by, never as a whole record
+-    passed in.
+-- **Applicability:** the methods of domain services; a type no service's method takes (one only a
+-  business rule takes) is outside this rule.
+-  - A question over every user's records (a total across the whole system) has no record key: its
+-    filter requires the bound that narrows it (a lower time) in the key's place, so it still
+-    matches no more than that bound selects.
+-  - A filter of a unit that faces an actor is picked from the model, never from its record owner's
+-    filter.
+-  - A shape that a business rule or an adapter takes as well is a domain value, declared in its
+-    model's file; the file clause binds a type only the module's services take.
+-  - How an omitted narrowing is spelled, and how a filter crosses to storage, are outside this
+-    rule.
+-- **Purpose:** the model's field list is the one author of every shape a method takes, and every
+-  field a filter lists becomes a condition, so a whole record passed in would filter by each of its
+-  fields. The model's file says what the concept is, not how a service is called.
+-- **Tier:** strict: a filter's record key, or over every user's records its bound, and the user on
+-  a type only that user's calls take are required; a caller passes a literal, never a whole
+-  record; form: the derivation, the type names, the declaring file.
+--- a/.claude/rules/principles/functions.md
++++ b/.claude/rules/principles/functions.md
+@@ -8,7 +8,7 @@
+   - "scripts/**/*.ts"
+ ---
+ 
+-# Functions: a precedent copied, readable parameters, presets, total tables
++# Functions: a precedent copied, readable parameters, presets
+ 
+ ### new-abstraction-copies-its-precedent
+ - **Subject:** a new abstraction other code plugs into (a registry or group of handlers, a
+@@ -77,32 +77,3 @@
+   before a retry hides the failures the retry reads).
+ - **Tier:** strict: the order typed, and no plumbing function of the preset added again after it;
+   form: plumbing functions and a preset rather than a flag
+-
+-### variation-by-a-closed-key-is-a-total-table
+-- **Subject:** behaviour or a value that varies by a key from a closed set (a stage, a status, a
+-  kind, a mode), the codebase's own or a library's.
+-- **Requirement:** a table keyed by the set's literal union and checked total by the type checker:
+-  a literal checked against a record of the union (`as const satisfies Record<Stage, Row>`), or an
+-  object literal indexed at once by a value of the union (`{ draft: a, sent: b }[invoice.status]`);
+-  never a map built from entries whose keys widen to a string. Its rows are typed in full; what
+-  varies sits in the row (a level, a limit, a function the row holds), never in a choice the code
+-  makes between two calls, a branch on one member, or a chain of `if`s on the key.
+-- **Applicability:** only where a closed key selects the variant.
+-  - A branch on one member (`if (mode === 'x')`, a ternary, a predicate `kind === 'x'`) is a
+-    choice on the key: every other member, a new one included, takes the other side unseen. A
+-    match with an arm per member of a literal key, even one a library checks exhaustive, is a
+-    choice between calls too: its arms are the table's rows. A match over a tagged union's
+-    variants whose arms are one object keyed by the tags and checked total, each arm reading its
+-    own variant's fields (which one row type cannot give), is such a table. A test that picks the
+-    items of one member out of a collection (a find, a filter) selects data, not behaviour, and
+-    is outside this rule.
+-  - A table read at one place, whose rows are values that place picks, may be an object literal
+-    indexed at once by the union; a table read in two places or more, or one whose rows are
+-    functions, is a named constant checked against a record of the union.
+-  - A key whose set is open (any name a user or a deploy chooses), and a step each caller writes
+-    for itself over open data, are outside this rule.
+-- **Purpose:** a new key fails the type check until its row exists, and so does a wrong name;
+-  without the table it falls to a default or to the other side of a branch, and runs the wrong
+-  behaviour unseen.
+-- **Tier:** strict: a new key fails the type check, never falls to a default or to the other side
+-  of a branch; form: which total form, and the rows' layout
+--- a/.claude/rules/principles/imports.md
++++ b/.claude/rules/principles/imports.md
+@@ -16,7 +16,7 @@
+   that is no module (a platform part, a package). An entry is a file of a module or shared part
+   whose named exports are all that outside code may import.
+ - **Requirement:** outside code takes only names an entry exports, never a file behind it, a
+-  mapper, a check or move group, or a namespace import of an entry. Each entry exports by name,
++  mapper, a rule group, or a namespace import of an entry. Each entry exports by name,
+   never by wildcard, serves one kind of reader, and gains a name only when a reader of that kind
+   takes it; a name is exported by one entry.
+ - **Applicability:** every import from outside the module or shared part: from another module, a
+--- a/.claude/rules/principles/module-flows.md
++++ b/.claude/rules/principles/module-flows.md
+@@ -29,11 +29,11 @@
+ ### cross-module-flow-is-one-use-case
+ - **Subject:** a command whose own writes span two or more modules in an order (place an order,
+   then reserve its stock), wherever its calls are written: a handler, a module's service, a chain
+-  of events. A use case is the unit above two or more modules that orders their writes in one
+-  request or delivery.
++  of events. Its use case sits above the modules and orders their writes in one request or
++  delivery.
+ - **Requirement:** one use case runs it synchronously, called only by a handler: it calls each
+-  module's published service in turn, holds only the order of those calls, and calls no other use
+-  case; no transaction spans two modules.
++  module's published unit in turn (a module's own use case included), holds only the order of
++  those calls, and calls no other use case above modules; no transaction spans two modules.
+ - **Applicability:** writes of two or more modules that must happen in order within one request or
+   delivery.
+   - No such flow: a read alone; a check another module answers before one module's own flow; a
+--- a/.claude/rules/principles/modules.md
++++ b/.claude/rules/principles/modules.md
+@@ -34,10 +34,11 @@
+ - **Subject:** an edge to a system outside the process: a port's values and errors, those of a
+   service over a client that has no port, and every caller that could see past it.
+ - **Requirement:** they are the domain's types and errors, never the client's; the client's answer
+-  is decoded into the domain's schema at the edge, and an answer that lacks a field fails there.
++  is decoded into the domain's values at the edge, and an answer that lacks a field fails there.
+ - **Applicability:** every such edge. An adapter implements a port, or a service, over a client;
+-  inside it the client's types are free. A repository, which answers in its storage's own shape
+-  for the record owner above it to decode, is no such edge; the record owner's methods are.
++  inside it the client's types are free. A repository is such an edge over its storage. An answer
++  only the edge reads (a provider's text with its cost) is declared by no model of the domain:
++  the edge's own schema, built from the domain's field schemas, decodes it.
+   Whether the edge has an interface of its own in front of it is not decided here.
+ - **Purpose:** the domain names no client, so another implementation fits the same edge, and a
+   changed upstream answer fails at the edge, not deep in a flow.
+@@ -45,17 +46,14 @@
+ 
+ ### files-sit-with-what-changes-with-them
+ - **Subject:** any file added to or moved inside a module, and its test.
+-- **Requirement:** inside the domain's folder and inside the services' folder, the files of one
+-  model sit in a folder named for that model (its schema, its rules and its id in the domain's;
+-  the services over its records that the module keeps inside, in the services'); the services the
+-  module publishes sit apart from them, together in one folder of their own; a service and its
+-  setting sit together; a test's path mirrors the path of the file it tests, under the test folder
+-  the project's instructions name.
++- **Requirement:** inside the domain's folder, the files of one model sit in a folder named for
++  that model (its schema, its rules and its id); a test's path mirrors the path of the file it
++  tests, under the test folder the project's instructions name.
+ - **Applicability:** files inside a module, under the folder names the project's instructions
+-  give. The folders of a module's connections out (its data access, its adapters, its queues) are
+-  not covered here. A file that serves several models sits with the most specific model its name
+-  starts with, else with the model that declares what it takes. A setting several services read
+-  sits beside the lowest of them, the one the others are built over.
+-- **Purpose:** the services the module publishes are found in one place, a model's files are found
+-  by its name, and what changes for one reason changes in one folder.
++  give. The folders of a module's flows (its use cases, its actor's units, its services) and of
++  its connections out (its data access, adapters, queues, settings) are those the project's
++  instructions name. A file that serves several models sits with the most specific model its name
++  starts with, else with the model that declares what it takes.
++- **Purpose:** a model's files are found by its name, and what changes for one reason changes in
++  one folder.
+ - **Tier:** form
+--- a/.claude/rules/principles/names.md
++++ b/.claude/rules/principles/names.md
+@@ -18,8 +18,8 @@
+   list the project's instructions name.
+ - **Requirement:**
+   - A type or class is `PascalCase` `<Name><Role>`, its last noun the role it plays
+-    (`OrderNotFoundError`, `OrderStore`, `PlaceOrderUseCase`, `OrderShippedHandler`).
+-  - A file is `kebab-case` `<name>.<suffix>` plus the language's extension (`order-store.service.ts`);
++    (`OrderNotFoundError`, `OrderRepository`, `PlaceOrderUseCase`, `OrderShippedHandler`).
++  - A file is `kebab-case` `<name>.<suffix>` plus the language's extension (`order.repository.ts`);
+     its suffix comes from the project's closed list, and `<name>` is singular like its folder.
+   - A service inside a module is `[<Actor>]<Model>[<Aspect>]<Role>`. Its role is the noun of the
+     first row, of the table below and then of the project's own roles, whose "Picked when" is yes,
+@@ -35,7 +35,7 @@
+     `Archive`); its file's suffix says it is a resource.
+   - A handler is named for the message it handles or for the work its messages share
+     (`OrderShippedHandler`, `NotifyCustomerHandler`).
+-  - A flow over modules is `<Verb><Object>UseCase`, its one method that verb. A client of an
++  - A use case is `<Verb><Object>UseCase`, its one method that verb. A client of an
+     outside system is `<System>Client`. A setting takes no role.
+   - An adapter, a service over an outside system's client that its module calls, is named for the
+     party that system plays in the domain (`PaymentGateway`); its methods are the acts or outputs
+@@ -44,6 +44,8 @@
+     makes (`RedisCache`); its instances are named for their role.
+   - A class a framework declares for one operation of a contract (one endpoint's query) is named
+     for that operation (`GetOrder`).
++  - A file in a folder the project's instructions name for one kind of unit takes the suffix
++    they give that folder, which may be none (`services/order-notifier.ts`).
+   - A file that no suffix fits is `<part>-<what>`, named for the package, folder or process it
+     belongs to, or the kebab form of the one name it exports. Entry files, a tool's config and
+     generated files keep the names their tool expects.
+@@ -52,10 +54,8 @@
+ 
+   | Role | Picked when (first yes) | Verbs |
+   |---|---|---|
+-  | `Controller` | it serves one actor's reads and plain acts on an aggregate, for a handler | `getOne`, `list`, `get<Child>`, `get<Child>s`, the act it forwards |
+-  | `Aggregator` | it is the one writer of an aggregate of two or more models | `create<Child>`, a move's verb (`ship`, `cancel`), the verb of the command it writes (`reorder`) |
+-  | `Store` | it is the record owner of one model's records | `getOne`, `getMany`, `getFirst`, `list`, `count`, `sum`, `create`, `update`, `delete` |
+-  | `Repository` | it is the data access object of one table or one object store, under its record owner | a kind of statement's verb (`selectOne`, `selectMany`, `insert`, `update`, `delete`, `count`, `sum`); `download` for the bytes an object store holds; the verb with the child's noun for a statement over a child table its parent's storage holds (`insertLine`) |
++  | `Controller` | it serves one actor's reads and plain acts on an aggregate, for a handler | `get<Model>`, `list<Model>s`, a plain act's verb with its model (`rename<Model>`), the command it forwards (`cancelOrder`) |
++  | `Repository` | it reads and writes one kind of record, of one table or one object store | a kind of statement's verb (`selectOne`, `selectMany`, `insert`, `update`, `delete`, `count`, `sum`); `getOne` for a read of one record whose absence fails; `download` for the bytes an object store holds; the verb with the child's noun for a statement over a child table its parent's storage holds (`insertLine`) |
+ - **Purpose:** the name says what kind of unit a caller holds, what it may do and what a file may
+   import, and a method outside its role's verbs shows a unit doing another role's work (one
+   responsibility per role, one reason to change).
+@@ -67,17 +67,19 @@
+   is that kind's, and a verb below never names another kind of work (a `get` that writes, a
+   `build` that reads).
+   - **Pure:** `build` derives a domain value from others (a total, a label, a list with one item
+-    added); `ensure` checks a condition and fails when it does not hold, handing back nothing or
+-    the value it checked, narrowed by the check (an optional value made present);
+-    `diff(wanted, stored)` returns what to create and what to update; `is`/`has` is a predicate;
+-    `get<Field>` reads one field off a value it is given, a default for its absence included.
++    added, the fields a write stores); `ensure` checks a condition and fails when it does not hold,
++    handing back nothing or the value it checked, narrowed by the check (an optional value made
++    present, a union's variant); `diff(wanted, stored)` returns what to create and what to update;
++    `is`/`has` is a predicate; `get<Field>` reads one field off a value it is given, a default for
++    its absence included.
+   - **Impure fresh value:** `generate`.
+   - **Reads of the system's own stored records:**
+     - `get…` reads one named thing (`getOne`, a child, a stored payload, a value derived in one
+-      place) and fails with a not-found failure where it can be absent; `getMany(where)` reads
+-      the records a where finds;
++      place) and fails with a not-found failure where it can be absent; `getMany(where)` reads by
++      any other filter (`getMany({ status: ['paid'], customerId })`);
+     - `getFirst` returns an optional, and its absence is an answer;
+-    - `list` takes no where: every record, those of the one user it is given, or a browsed page;
++    - `list` reads every record under the one user or parent it is given, or a browsed page
++      (`listLines({ orderId })`);
+     - `count` and `sum` read totals (`sum<By>` for a grouping).
+   - **Writes:** `create` stores a new record, `update` never creates, `delete` removes. A
+     one-field write is named for its intent (`rename`).
+--- a/.claude/rules/principles/records.md
++++ b/.claude/rules/principles/records.md
+@@ -8,55 +8,54 @@
+   - "scripts/**/*.ts"
+ ---
+ 
+-# Records: one owner, a module's flow in its service, a method's own rules
++# Records: one repository, a command in its use case, a method's own rules
+ 
+-### one-owner-per-record
+-- **Subject:** any code that reads or writes a kind of stored record. The record owner is the one
+-  unit that owns a kind of record: its reads, its writes and how its rows are coded. A repository
+-  is the data access object of one table or one object store, the storage: it reads and writes one
+-  kind of record in its stored shape, the entity, typed from the table and never the domain model,
+-  which decodes it; what domain-driven design calls a repository is the record owner over it. An
+-  aggregate is two or more kinds of record under one root, held together by one invariant; its
+-  root is the record whose id every other record of it carries.
+-- **Requirement:** each kind of record has one record owner, and no code reaches those records past
+-  it: a unit composed over the record owner reads and writes them only through it. Each record
+-  under an aggregate's root is written only by the aggregate's one writer, a unit over the records'
+-  owners whose each method is one act of the aggregate.
++### one-repository-per-record
++- **Subject:** any code that reads or writes a kind of stored record. A repository is the one unit
++  that reads and writes one kind of stored record. An aggregate is two or more kinds of record
++  under one root, held together by one invariant; its root is the record whose id every other
++  record of it carries.
++- **Requirement:** each kind of record has one repository, and no code reaches those records past
++  it.
+ - **Applicability:**
+   - Inside the module that holds the records. Across modules, another module may read the records
+     with a read of its own; a write goes only through what the owning module publishes.
+   - A record held as a field of another model is read with it, never written through it.
+-  - A write of the root alone stays with the root's record owner; readers read through the
+-    record owner of each kind; a model of one kind of record needs no aggregate writer.
+   - A stored row that no model declares and that is written only with its parent's record, in that
+     record's own write (a credential stored with its user, the join row of a link), is part of the
+-    parent's kind of record, and its table part of the parent's storage: the parent's record
+-    owner owns it, and the parent's repository reads and writes it. Written apart from that write,
+-    it is a kind of its own.
+-  - How a writer's writes commit together is not decided here. A test reaches records as its case
+-    needs.
+-- **Purpose:** a change of a record's shape, or of a check on its write, lands in one unit, no write
+-  skips it, and every write to an aggregate is listed in one place, so its invariant holds
+-  whichever command writes it.
+-- **Tier:** strict
++    parent's kind of record: the parent's repository reads and writes it. Written apart from that
++    write, it is a kind of its own.
++  - Which unit orders an aggregate's writes is outside this rule. A test reaches records as its
++    case needs.
++- **Purpose:** a change of a record's shape lands in one unit and no read or write skips it.
++- **Tier:** strict.
+ 
+-### module-flow-in-its-own-service
+-- **Subject:** the calls of one module's command, wherever they are written: in the module's
+-  service, a handler, or a use case. A command is a request to change the system's state, as a
+-  handler receives it.
+-- **Requirement:** the order of the command's calls over the module's units, its transaction, the
+-  events it sends and the module's rules it applies sit in a service of that module, composed over
+-  the record owners and the aggregate's writer; no handler and no use case orders those calls,
+-  opens that transaction, sends those events or applies those rules.
+-- **Applicability:** a command whose own writes stay in one module.
+-  - Part of the flow: a check it asks of another module first, and the event it sends.
+-  - Not part of it: a handler's read that resolves what the caller names, before it calls the
+-    flow.
+-  - A command whose writes span two modules is not one module's flow; each module's part of it
+-    still is.
+-- **Purpose:** a caller can neither bypass nor reorder the module's rules, transaction and sends,
+-  and a module's flow is found in the module.
+-- **Tier:** strict
++### command-runs-in-its-use-case
++- **Subject:** the calls of one command, wherever they are written: a handler, an actor's unit, a
++  module's service, a use case. A command is a request to change the system's state, as a handler
++  receives it; a use case is the unit that runs one command; a plain act is one write of one
++  record with no rule (a rename).
++- **Requirement:** one use case, named for the command, holds the order of the command's calls
++  over the repositories and services it uses, its transaction, the business rules it applies and
++  the events it sends; no handler, actor's unit or repository orders those calls, opens that
++  transaction, sends those events or applies those rules. Every write of an aggregate's records
++  but a plain act's is a step of such a use case.
++  - Its main function makes the reads the command's checks judge and has the domain check them; a
++    write, or a group of writes one transaction holds, takes the values the main function prepared
++    and reads no record the checks judged (a build that needs what an earlier write of the group
++    minted stays in that group).
++- **Applicability:** every command.
++  - Part of the flow: a check another module answers first, and the event it sends.
++  - Not part of it: a plain act.
++  - A step that holds the command's work inside a record's status (it starts the record, then
++    fails it on an error) checks and writes that record itself.
++  - A command whose writes span two modules is outside this rule; the part each module runs is a
++    command of that module.
++- **Purpose:** a caller can neither bypass nor reorder the command's rules, transaction and sends;
++  a command is found by its name, and every write to an aggregate that a rule governs is listed in
++  the use cases of its commands, so its invariant holds whichever command writes it.
++- **Tier:** strict: no handler or actor's unit applies a command's rules or orders its writes;
++  form: the use case's name, where its reads and writes sit.
+ 
+ ### method-applies-its-own-rules
+ - **Subject:** a method that changes or decides on a record, the rules of that record's model, and
+@@ -66,8 +65,8 @@
+ - **Applicability:** every such method, whoever calls it.
+   - Who may act on a record is settled by the read that hands the record over (a read filtered by
+     the user the records belong to); a method that takes the record relies on that read alone.
+-  - A record owner's plain write is no such method: it holds no rule, and the method composed over
+-    it applies the rules and hands it their result.
++  - A repository's write is no such method: it holds no rule, and the use case over it applies the
++    rules and hands it their result.
+   - What the write itself states so a concurrent writer cannot break a rule is not decided here.
+ - **Purpose:** a method stays right whoever calls it, in whatever order; one that relies on an
+   earlier call accepts a bad change when a new caller skips that call.
+--- a/.claude/rules/principles/services.md
++++ b/.claude/rules/principles/services.md
+@@ -46,6 +46,8 @@
+     construction of the unwrapped unit stays.
+   - An operation handed a computation passes that computation's requirements through and adds
+     none. A per-call value with a default is no requirement.
++  - A static that writes or reads through a repository it is handed
++    (`OrderNotifier.notify(orders, id)`) → a service built over the repository.
+   - A unit a framework builds from a declared contract (a handler group) has no construction of
+     its own: the process's assembly provides it the closed construction of each service it calls,
+     kept apart from it so its test gives it doubles.
+--- a/.claude/rules/principles/simplicity.md
++++ b/.claude/rules/principles/simplicity.md
+@@ -64,6 +64,8 @@
+     model's rule; what the storage must declare is outside this rule.
+   - A narrower list a lower layer keeps as its own check (the columns a write may set) is no copy.
+   - A variant built for another host from other inputs is no copy.
++  - Each flow may write its own recovery over the record it stored (a refused send that fails
++    it), the move the recovery applies defined once.
+   - A test's expected value is no copy: a test states by value the outputs it expects, so a
+     changed source fails it.
+ - **Purpose:** each copy is one more place to keep in step, and copies drift; a fact kept in one
+--- a/.claude/rules/principles/steps.md
++++ b/.claude/rules/principles/steps.md
+@@ -16,12 +16,12 @@
+ - **Requirement:** its steps read in the order they run, never inside out: no call takes as its
+   subject the result of a call that does work or can fail (`ship(getOne(id))`), no ternary nests
+   in another; where later steps read several earlier values, one step a line with its value named,
+-  and a refused case leaves by an early return.
++  and a refused case leaves by an early return, or by raising the refusal a check hands back.
+ - **Applicability:**
+   - A one-step transformation is one expression.
+   - What serves a step without being logic is no step.
+   - A value read by one call or by one returned value alone may be computed inside it
+-    (`update(order, OrderMove.ship(order))`,
++    (`orders.update(OrderFactory.ship(order), where)`,
+     `return { order, invoice: yield* invoices.create(order) }`); the call's subject, the value it
+     acts on, never is, unless it is a pure function's value, one that does no work and cannot fail
+     (`archive.download(InvoiceKey.build(id))`).
+@@ -50,13 +50,18 @@
+   named function expression in its pipeline (`pipe(lines, function buildTotals(lines) { … })`), or
+   an unexported declaration in the same file, in the scope that holds the flow or at the file's top
+   level (a function, or a constant that holds the step as a value), named for what the step does.
+-  A step used in two places becomes a declaration.
++  A step used in two places becomes a declaration; a pure one called from a second file, its
++  callers in one part, is made once in a file named for its subject, in the folder of the callers
++  that the others may import, never in a file or folder named for being shared (`utils`,
++  `helpers`, `common`). A single call of a library's function that holds no value of its own
++  (`Option.some(x)`) is no such step and is written at each call.
+ - **Applicability:**
+   - A piece of a business rule is not covered here: where it sits, however few its callers, is
+     the business rules' matter.
+   - A step that carries plumbing of its own region (interruptibility, a transaction) may be
+     declared apart, however few its callers, or stay in its flow.
+-  - The recovery at a flow's tail is no step of it: it sits at the flow's end, written at its
+-    catch or declared apart and called from there.
++  - A recovery a flow makes over the record it stored, at its tail or at the step whose failure
++    it catches, is no step of it: it is written at its catch or declared apart and called from
++    there.
+ - **Purpose:** the flow reads whole, without a jump to a distant name used once.
+ - **Tier:** form
+--- a/.claude/rules/principles/units.md
++++ b/.claude/rules/principles/units.md
+@@ -12,7 +12,8 @@
+ 
+ ### unit-keeps-one-purpose
+ - **Subject:** any unit a change adds or edits. A unit is a function, a business rule, a service
+-  or a use case; its purpose is what it is for.
++  or a use case; its purpose is what it is for, a check that decides whether its operation runs
++  included, whatever the check reads.
+ - **Requirement:** it holds exactly one purpose. A fix, or more of that same purpose (one more
+   field of its model, one more filter of its read, a write of its own records it lacked), edits
+   it; behaviour of another purpose arrives as a new unit around or over it; a new unit that would
+@@ -30,31 +31,33 @@
+ ### wrap-or-compose-by-who-needs-it
+ - **Subject:** a unit that adds behaviour to an existing one, and every operation of a unit that
+   gets such behaviour.
+-- **Requirement:** where every holder must get the behaviour (a check every call passes, an
+-  audit, a retry, a meter on each call), it is a wrap: a unit of the same interface installed
+-  where the old one is provided, so no holder reaches the old one without it; where an operation
+-  added later must get the behaviour too (a limit, a meter on each call), the wrap implements every
++- **Requirement:** where every holder must get the behaviour (an audit, a retry, a meter on each
++  call), it is a wrap: a unit of the same interface installed where the old one is provided, so
++  no holder reaches the old one without it; where an operation
++  added later must get the behaviour too (a meter on each call), the wrap implements every
+   operation of the interface by name and forwards none implicitly. Where only some callers need
+   it, it is a composed unit: a new unit over the old one, named for what it adds, while the other
+   callers keep the old one.
+ - **Applicability:** behaviour that is not the unit's own purpose.
+   - Behaviour that is the unit's own purpose is outside this rule, even when every holder needs
+-    it. A check is the unit's own purpose only when the operation's input and the record or
+-    aggregate it acts on decide it; a check that refuses by a total over other records (a quota
+-    or a budget, even one counted over records of the kind the unit writes) or by another
+-    module's answer is never the unit's own purpose.
++    it: a check that decides whether the operation runs is such behaviour, whatever it reads (the
++    record the operation acts on, a total over other records such as a quota or a budget, another
++    module's answer). A wrap of an application unit adds only what changes how each call runs,
++    never whether it is allowed.
++  - A transport's pipeline that recognises or refuses the caller before any handler runs (a
++    middleware) is outside this rule.
+   - A wrap whose behaviour belongs to named operations only, so an operation added later needs
+     none of it (an audit of a delete), may forward the others implicitly.
+   - An order of calls over several units is a composed unit too.
+   - Which constructions of the wrapped unit remain is not decided here.
+-- **Purpose:** a check every caller must pass cannot be forgotten by a caller, and an operation
++- **Purpose:** what every holder must get cannot be forgotten by a caller, and an operation
+   added to the interface later fails to compile in the wrap until the wrap says what it gets; a
+   capability some callers want costs the others nothing.
+ - **Tier:** strict
+ 
+ ```diff
+-- return { ...inner, charge }       // a `refund` added later skips the limit
+-+ return { charge, refund }         // each operation states its check
++- return { ...inner, charge }       // a `refund` added later goes unmetered
+++ return { charge, refund }         // each operation states its meter
+ ```
+ 
+ ### variation-is-a-value
+--- a/.claude/rules/principles/words.md
++++ b/.claude/rules/principles/words.md
+@@ -25,10 +25,10 @@
+   - **A name that will not come** is reported as a design finding, never settled with a vaguer
+     word.
+ - **Applicability:** exported functions, methods, types and errors. A private one-line helper is
+-  judged at its call site. `process`, `handle`, `manage`, `data` and `helper` fail as the name of
+-  what a unit does; the one method a framework or a role's interface calls a unit by keeps that
+-  word (a message handler's `handle`). Where a step is written, in the body or apart under a name,
+-  is not decided here; a step written in place counts as one step.
++  judged at its call site. `process`, `handle`, `manage`, `decide`, `data` and `helper` fail as the
++  name of what a unit does; the one method a framework or a role's interface calls a unit by keeps
++  that word (a message handler's `handle`). Where a step is written, in the body or apart under a
++  name, is not decided here; a step written in place counts as one step.
+ - **Purpose:** a reader acts on the call, not the body: the name, the parameters, the result and
+   the errors are all a reader trusts, so a write or a send the name hides runs where its caller
+   believed it only read or computed.
+--- a/.claude/rules/principles/writes.md
++++ b/.claude/rules/principles/writes.md
+@@ -36,8 +36,8 @@
+   - Every check that can refuse runs before the flow's first write.
+   - The writes commit in one transaction of this module, opened through the codebase's one way to
+     open a transaction, which the project's instructions name.
+-  - A check over the aggregate the flow writes runs in the unit that writes it, and reads inside
+-    that transaction.
++  - A check over the aggregate the flow writes runs in the unit that writes it; the read it judges
++    may run before the transaction opens.
+ - **Applicability:** relational rows.
+   - No call to the outside (a language model, a remote API) runs inside the transaction; its
+     answer is stored afterwards, in a transaction of its own. When a message is sent is outside
+@@ -51,8 +51,8 @@
+     the rows stored before it) runs after that write, inside the same transaction.
+   - A write's own guard may repeat a check the flow made.
+   - It does not cover writes that span two modules, nor whether a race may pass a check.
+-- **Purpose:** a refused flow leaves nothing behind, a check judges what its commit will see, and
+-  no transaction holds rows through a call to the outside.
++- **Purpose:** a refused flow leaves nothing behind, a rival that changes what a check read is the
++  write's guard's matter, and no transaction holds rows through a call to the outside.
+ - **Tier:** strict.
+ 
+ ### concurrent-rule-is-a-guard-in-the-write
+--- a/.claude/rules/tests/effect.md
++++ b/.claude/rules/tests/effect.md
+@@ -22,8 +22,8 @@
+     `layer(…, { excludeTestServices: true })`) only for a case about time moving or a case over
+     the whole assembled application; `it.effect.each` for a table of cases; `it.effect.prop` for
+     a property;
+-  - the effect reads its services from the context (`const orders = yield* OrderStore`) under the
+-    `Layer`s the case provides;
++  - the effect reads its services from the context (`const orders = yield* OrderRepository`) under
++    the `Layer`s the case provides;
+   - a value the code takes comes as a `Layer`'s argument or a provided `Context.Reference`; a value
+     read through `Config` comes from `ConfigProvider.fromUnknown({ … })` provided to the case;
+   - a failure or a defect the case checks is read as a value inside the case: by `Effect.flip`,
+@@ -49,10 +49,10 @@
+ ### effect-double-is-a-layer
+ - **Subject:** a double in a unit test of Effect services.
+ - **Requirement:** the double is a `Layer` of the service it replaces:
+-  `Layer.mock(OrderStore, { … })` (`Layer.mock(OrderStore, {})` when the case calls none of its
+-  methods), or a recorder that keeps its calls in a `Ref`. It is given to the unit under test, and
+-  to each unit of its module that runs for real, each built by its open construction (the `Layer`
+-  that leaves its dependencies open, `layerNoDeps` in Effect's naming).
++  `Layer.mock(OrderRepository, { … })` (`Layer.mock(OrderRepository, {})` when the case calls
++  none of its methods), or a recorder that keeps its calls in a `Ref`. It is given to the unit
++  under test, and to each unit of its module that runs for real, each built by its open
++  construction (the `Layer` that leaves its dependencies open, `layerNoDeps` in Effect's naming).
+ - **Applicability:** Effect 4 services that declare a `Layer` with their dependencies open beside
+   the one that provides them. A `Layer` that provides its own dependencies is not the one a unit
+   test builds. A logger a case installs to capture the lines it asserts is no double: the runtime,
+@@ -88,8 +88,8 @@
+     (`assert.deepStrictEqual(Struct.pick(error, ['id', 'status']), { id, status })`), and
+     `assert.strictEqual` on a field `Struct.pick` does not copy (an `Error`'s `message`);
+   - a row or rows a storage read returns, in a test over a real backend: the actual and the
+-    expected encoded through the read's shape (`Schema.Array(OrderEntity)`,
+-    `Schema.Option(OrderEntity)`), compared as an error of a `Schema` class is;
++    expected encoded through the read's shape (`Schema.Array(Order)`, `Schema.Option(Order)`),
++    compared as an error of a `Schema` class is;
+   - a model or plain data built in the test, returned by the unit or recorded by a double, and a
+     body read off the wire, an error's `_tag` in it included, compared to a literal:
+     `assert.deepStrictEqual`, or `assert.deepInclude` for the fields a case is about.
+--- a/.claude/rules/typescript/typescript.md
++++ b/.claude/rules/typescript/typescript.md
+@@ -28,6 +28,8 @@
+   - a factory named for what it makes, each call declaring or returning one instance: a class a
+     caller extends, a resource a deployment stack declares, a component a UI framework renders,
+     one per element of a list;
++  - a schema that a group of schemas exports (`MoneySchemas.Cents`), a static of that group, a
++    group of one member included;
+   - a list, a lookup table or an object literal;
+   - a value written once, inline, at its only use, which no declaration holds.
+ 
+@@ -54,9 +56,9 @@
+   (`static readonly blank = this.build('')`); for an instance member, whose `this` is the
+   instance; nor for a static a base class declares to act on whichever subclass it is called on.
+ - **Purpose:** a static written as a method, a `function` or a generator loses `this` once it is
+-  held as a value (`{ ship: OrderMove.ship }` in a table) and fails at the call; only an arrow
+-  keeps it. Naming the class works in every form, so neither the writer nor the reviewer has to
+-  know which form a static has, and any static may be held as a value.
++  held as a value (passed as a callback, `Arr.map(paid, OrderFactory.ship)`) and fails at the
++  call; only an arrow keeps it. Naming the class works in every form, so neither the writer nor
++  the reviewer has to know which form a static has, and any static may be held as a value.
+ - **Tier:** strict: a static written as a method, a `function` or a generator never names `this`
+   (held as a value, it fails at the call and the compiler accepts it); form: a static arrow that
+   names `this`, which keeps `this` bound to the class.
+@@ -74,6 +76,18 @@
+   reorders an intersection's members, aliases by their names, and the lint passes after it,
+   while it leaves an object type's call signatures in place.
+ - **Tier:** strict.
++
++### generic-carries-the-variant
++- **Subject:** a function whose answer's type depends on which variant of a union its argument is
++  (a read whose where names a status, an insert of one variant's fields).
++- **Requirement:** it carries that variant by a type parameter bound by the union
++  (`insert<F extends OrderFields>(fields: F): Effect<F & Pick<Order, 'id'>>`), never by an
++  overload per variant or by a wide answer the caller narrows.
++- **Applicability:** TypeScript 7. A function whose answer's type is one whatever variant it is
++  given takes the union itself.
++- **Purpose:** the caller gets the variant it passed with no cast and no check of its own, and a
++  new variant needs no new overload.
++- **Tier:** form.
+ 
+ ### read-key-order-is-stated
+ - **Subject:** an object literal whose keys a library reads in their order (a sort's priority in
+--- a/application/CLAUDE.md
++++ b/application/CLAUDE.md
+@@ -4,25 +4,41 @@
+ 
+ ## Modules
+ 
+-- A module `application/<type>/<module>/` holds `domain/` (its `index.ts` the model entry; a folder
+-  per model, `<model>/`: `.model` with its errors, `.util` with its id and value schemas, which
+-  imports `effect`, `@app-template/packages/schema` and other `.util` files, never a model, rule
+-  groups `<model>-<kind>.ts`, ports `.port.ts`), `services/facade/` (what `index.ts`, its entry,
+-  exports; the entry imports no workspace and no `@effect/*` package) and `services/<model>/`,
+-  `data/` (entities and repositories of the tables it writes),
+-  `queues/` (`<module>.events.ts`, `<module>.queues.ts`; entry `/queues`) and `adapters/` (all I/O);
+-  `__tests__/` mirrors it, its support entry `/testing`. Only an entry is an `index.ts`.
+-- Inside a module, `domain/` and `data/` import none of its other folders; `queues/` and
+-  `adapters/` import its `domain/`, never `services/`; `services/` import `domain/` and `data/`,
+-  and `queues/` or `adapters/` only in a role service a process provides one for. Only `data/`
+-  imports `drizzle-orm`; of the workspaces it imports only `@app-template/kernel/data` and
+-  `@app-template/packages/{db,schema}`, and no `@effect/*` package. `services/` import no
+-  `@effect/*` package, of `@app-template/kernel/llm` only `/llm/model`, neither
+-  `@app-template/kernel/config` nor `@app-template/packages/aws/queue`, and of
+-  `@app-template/kernel/data` no `Database…` name, `relations` or `migrationsFolder`.
++- A module `application/<type>/<module>/` in chat's layout, which a new module takes, holds
++  `domain/` (its `index.ts` the model entry; a folder per model, `<model>/`: `.model` with its
++  errors, `.util` with its id and value schemas, which imports `effect`,
++  `@app-template/packages/schema` and other `.util` files, never a model, rule groups
++  `<model>-<kind>.ts`, a domain service `<first-model>-<operation>.ts`), `use-cases/`
++  (`<verb>-<object>.use-case.ts`), `controllers/`, `services/` (a file `<name>.ts`, no suffix,
++  its folder naming the kind), `infra/` (`data/` the repositories of the tables it writes,
++  `queues/` with `<module>.events.ts`, `<module>.queues.ts` and the entry `/queues`,
++  `adapters/`, `settings/`) and its entry `index.ts`.
++- `user` and `usage` hold `domain/`, `data/` (entities and repositories) and `services/facade/`
++  (what the root `index.ts` exports; it imports no workspace and no `@effect/*` package), usage
++  also `services/<model>/` and `adapters/`; `identity` holds `domain/` and `services/facade/`.
++  Their services are `.service`; a file added to one follows its module's layout, and a queue of
++  any module sits in its `infra/queues/`. `__tests__/` mirrors a module, its support entry
++  `/testing`. Only an entry is an `index.ts`.
++- Inside chat's layout, `domain/` imports none of its other folders; `infra/` imports its
++  `domain/`; `services/` import `domain/`, `infra/data/` and `infra/settings/`, and
++  `infra/queues/` or `infra/adapters/` only in a role service a process provides one for;
++  `use-cases/` import those and `services/`; `controllers/` import those and `use-cases/`.
++- Inside user's, usage's and identity's layout, `domain/` and `data/` import none of its other
++  folders; `adapters/` import its `domain/`, never `services/`; `services/` import `domain/` and
++  `data/`, and `adapters/` only in a role service a process provides one for.
++- Only a module's `data/` or `infra/data/` imports `drizzle-orm`; of the workspaces it imports only
++  `@app-template/kernel/data` and `@app-template/packages/{db,schema}`, and no `@effect/*`
++  package. `services/`, and chat's `use-cases/` and `controllers/`, import no `@effect/*` package,
++  of `@app-template/kernel/llm` only `/llm/model`, neither `@app-template/kernel/config` nor
++  `@app-template/packages/aws/queue`, and of `@app-template/kernel/data` no `Database…` name,
++  `relations` or `migrationsFolder`.
+ - `domain/` imports `effect`, another module's model entry, `@app-template/packages/schema` and
+   `type-fest` for types, nothing else; never the kernel, so a value its table declares (a limit,
+   an enum's values) the model declares again.
++- Every pure unit that holds a business rule or a model's value sits in `domain/`. A pure step
++  its callers share that holds neither is a `<subject>.util.ts` beside them, at the lowest layer
++  that holds one of them, importing what that folder may (a model's `.util`, the imports above);
++  one every module may use, a field's schema too, is a group of its subject's package (`schema`).
+ - `make typecheck` refuses the global `Date`, `crypto.randomUUID()`, `fetch` and `process.env`
+   anywhere in `application/`, and in `apps/rest-api` and `apps/queues`: time, ids, HTTP and
+   settings come through Effect's services.
+@@ -30,68 +46,68 @@
+   `@app-template/application/<module>` names no type; the manifest's `exports` and `imports` map
+   it.
+ - `user` holds the user's model and id and imports no module; `identity` imports `user`.
+-- The first use case creates `application/use-cases/<module>/<verb>-<object>.use-case.ts`, its
+-  manifest lines; none exists yet.
++- A use case of one module sits in its `use-cases/`; one over modules in
++  `application/use-cases/<verb>-<object>.use-case.ts`, with its manifest lines; none exists yet.
+ 
+ ## Roles and rules
+ 
+-- Service roles after `Controller`, `Aggregator`, `Store` and `Repository`, first yes wins:
+-  `Messager`, it accepts a command and orders its checks, its record and its send on a queue (the
+-  command's verb: `ask`, `retry`); `Replier`, it runs the work a delivered message asks for and
+-  ends that work's record (`reply`); `Generator`, it asks the language model for one output and
+-  stores it on a record (the output as a verb); `Refresher`, it syncs its records from an outside
+-  source (`refresh`); `Limiter`, another module or several services refuse work past a quota
+-  through it, writing nothing (`ensureBelow<Quota>`); `Meter`, it records the usage of the client
+-  calls made through it (`<verb>To(<payer>)`, `billTo`); `Authenticator`, it recognises a caller
+-  by a credential (`authenticate`, the verb of a credential's first use); `Calculator`, it derives
+-  a number, a sum or a window from records, writing nothing (`get<Value>`); `Builder`, it
+-  assembles another unit's input from records, writing nothing (`get<Value>`, or the verb of what
+-  it derives). No role: a setting in `services/`, a package's or kernel part's `.client`, a
+-  script's `<topic>.service.ts`.
+-- Rule groups by kind: `<Model>Policy` (`ensure…`, `is…`), `<Model>Move`, `<Model>State`,
+-  `<Model><Value>` (`build`). A refused move is `<Model>StatusInvalidError { id, from, to }`, a
+-  defect. A move is written `<Model>Store.update(<record>, yield* <Model>Move.<move>(<record>, …))`:
+-  the store conditions the write on the status of the record the caller read.
++- Service roles after `Controller` and `Repository`, first yes wins: `Refresher`, it syncs its
++  records from an outside source (`refresh`); `Limiter`, another module or several use cases or
++  services refuse work past a quota through it, writing nothing (`ensureBelow<Quota>`;
++  `ensureWithinLimits` where it checks several quotas); `Meter`, it records the usage of the
++  client calls made through it (`<verb>To(<payer>)`, `billTo`); `Authenticator`, it recognises a
++  caller by a credential (`authenticate`, the verb of a credential's first use); `Calculator`, it
++  derives a number, a sum or a window from records, writing nothing (`get<Value>`); `Reader`, it
++  reads stored records as they are and hands them on, deriving nothing (`read`); `Builder`, it
++  builds another unit's input from records by the domain's rules, writing nothing (`get<Value>`,
++  or the verb of what it builds); `Summariser`, it asks the language model for a summary and
++  returns it (`summarise`). No role: a setting, a package's or kernel part's `.client`, a
++  script's `<topic>.service.ts`; user's and usage's Stores are the older form of a repository.
++- Rule groups by kind: `<Model>Policy` (`ensure…`, `is…`); `<Model>Factory` (the moves, named for
++  the act, and `build…`); `<Model><Value>` for one value's computation (`build`, or the value's own
++  verb: `<Model>Cutter.cut`); a domain service `<FirstModel><Operation>` over two or more models
++  (`ensureAllowed`, `build…`, the act's verb); in usage also `<Model>State`.
+ - A wire error's status sits on its class (`httpApiStatus`, the third argument of
+   `Schema.TaggedError`); a class without it, or with it misspelt, serves `500` and passes tsc.
+-- Aggregates and their one writer: chat's `Chat` with `Message` and `Run` by `ChatAggregator` (the
+-  chat's own fields by `ChatStore`); user's `User` with its credential by `UserStore.create`; usage
++- Aggregates: chat's `Chat` with `Message` and `Run`, each command's writes in its use case and a
++  plain act in its controller; user's `User` with its credential by `UserStore.create`; usage
+   appends each row alone.
+-- `ChatAssistant`, in the chat's `adapters/`, is the module's one adapter to the language model:
+-  every call the chat makes to it, a method per output (`reply`, `summarise`, `proposeTitle`), its
+-  prompts the statics of `ChatAssistantPrompt` in the same file; no port in front of it.
+-- The assistant holds one `LanguageModel` per purpose and rebuilds each request from the database:
+-  `effect/ai`'s `Chat`, `Model`, `ResponseIdTracker` and `AnthropicConfig` are left out on purpose.
+-- A per-stage setting is a service beside the unit that reads it, its layer `layerFromConfig`,
+-  left open by every service layer and provided by the process's composition root.
++- A per-stage setting sits in chat's `infra/settings/`, and in usage beside the unit that reads it;
++  its layer `layerFromConfig`, left open by every service layer and provided by the process's
++  composition root.
+ 
+ ## Writes and messages
+ 
+ - A transaction opens only through `DbTransaction.run` (`packages/db`), piped on the writes or as
+   the `Effect.fn`'s last argument; a `run` inside a `run` is a savepoint of the outer one. Of
+   `@app-template/packages/db` a service takes `DbTransaction` alone.
+-- A service codes rows only through `SchemaRowCodec` (`packages/schema`: `decodeOne`, `decodeMany`,
++- A repository, and in user and usage a Store, codes rows only through `SchemaRowCodec`
++  (`packages/schema`: `decodeOne`, `decodeMany`, `decodeUnknownOne`, `decodeUnknownMany`,
+   `makeInsert`, `makeUpdate`, which renews `updatedAt`); `SchemaCodec` is never called at a
+-  service.
++  repository or a service.
++- A union of `Model.Class`es is tagged by `SchemaUnion.toTagged(<tag>)`, and a column a variant
++  never fills is `SchemaField.Never` (`packages/schema`).
+ - Every queue message is an event with a queue of its own, carrying ids only; another module's
+   listener runs inside that event's one handler; no command message and no outbox until the owner
+   says so, so a send lost to a crash after the commit is the accepted gap.
+ - A queue message's handler runs once per delivery, with no retry of its own; SQS delivers the
+   message again until `maxReceiveCount` (3), then moves it to its dead-letter queue.
+-- Split at the queue: the api's `<Model>Messager` stores a command and sends its events; the
+-  worker does each event's work in a service of its own.
++- Split at the queue: the api's use case stores a command and sends its events; the worker's use
++  case does each event's work.
+ - A queue's `send` logs its refusal before it fails, so a caller that settles the refusal (fails
+   its record) logs nothing of its own.
+ 
+ ## Data
+ 
+-- A module's `data/` holds `<Name>Entity` with its `Where` and `Set`, and `<Name>Repository`; an
+-  entity file's shaping values are statics of `<Name>Statement` (`setColumns`, the columns an
+-  update writes, the repository's own check; `buildEntity`) and, over a bucket, `<Name>Object`;
+-  orders share the kernel's `EntityOrder`. Besides packages, an entity imports only tables and
+-  entities, never a model.
+-- A repository's where is Drizzle's filter, its key required by `Keyed` (one member per key), a
+-  plain value, or `{ in: […] }` where a read takes several of one key; the kernel's
++- Chat's repositories answer the model through `SchemaRowCodec`, with no entity; their where is a
++  pick of the model, which the kernel's `Where.encode` turns into Drizzle's filter.
++- In user's and usage's `data/`: `<Name>Entity` with its `Where` and `Set`, and
++  `<Name>Repository`; an entity file's shaping values are statics of `<Name>Statement`
++  (`setColumns`, the columns an update writes, the repository's own check; `buildEntity`) and,
++  over a bucket, `<Name>Object`; orders share the kernel's `EntityOrder`. Besides packages, an
++  entity imports only tables and entities, never a model.
++- There, a repository's where is Drizzle's filter, its key required by `Keyed` (one member per
++  key), a plain value, or `{ in: […] }` where a read takes several of one key; the kernel's
+   `Where.encode` builds it from a service's where (none → `{ isNull: true }`, a list → `{ in }`,
+   a range → `{ gte, lte }`, a `DateTime` → a `Date`), and `DbFilter.encode` renders it for a
+   core-builder statement.
+--- /dev/null
++++ b/application/core/chat/CLAUDE.md
+@@ -0,0 +1,7 @@
++# chat
++
++- `ChatAssistant`, in `infra/adapters/`, is the module's one adapter to the language model: every
++  call the chat makes to it, a method per output (`reply`, `summarise`, `proposeTitle`), its
++  prompts the statics of `ChatAssistantPrompt` in the same file; no port in front of it.
++- The assistant holds one `LanguageModel` per purpose and rebuilds each request from the database:
++  `effect/ai`'s `Chat`, `Model`, `ResponseIdTracker` and `AnthropicConfig` are left out on purpose.
+--- a/kernel/CLAUDE.md
++++ b/kernel/CLAUDE.md
+@@ -24,8 +24,8 @@
+ - One data layer for every module: every table, with foreign keys across modules, in
+   `kernel/data` and the `public` schema; never a schema or typed Drizzle per module. A table is
+   `data/<topic>/<entity>.table.ts`, in `relations` when a relational query reads or nests it; its
+-  entity and repository sit in the module that writes it. drizzle-kit reads only
+-  `kernel/data/*/*.table.ts`.
++  repository (and, in user and usage, its entity) sits in the module that writes it. drizzle-kit
++  reads only `kernel/data/*/*.table.ts`.
+ - The data layer speaks its own types: besides packages, a table imports only tables, never a
+   model. So a `check`'s limit or pattern, and a JSON column's shape, are declared in the table's
+   file.

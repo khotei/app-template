@@ -1,0 +1,213 @@
+# The chat module's form as 56 traits (written by the audit of 2026-12-25 over the base at 8db0a381b7)
+
+ANSWER: the chat's form is the 46 traits below, each checkable from another module's files alone.
+
+SCOPE: I read all of chat's source, its test support and every domain and service test. Of the long use-case, adapter and e2e tests I read the head and the describe structure, not every case. Tree: a path outside the tree at 8db0a381b7. Anchors are relative to it; I opened no source file of usage, user or identity, only their file names. Nothing was run but reads.
+
+HOW TO READ `bindsWhen`:
+(1) Folder layout and suffix are a settled difference, not a finding. `application/CLAUDE.md:22-26`, as rewritten by research/l4/usage-rules-v12.diff and research/l6/user-identity-rules-v7.diff, keeps `data/`, `adapters/`, `services/facade/`, `services/<model>/` and the `.service` suffix in usage, user and identity. lab.md's `## Later` also records it ("`usage` and `user` keep `services/`, `data/` and the `.service` suffix"). So for those three, map `infra/data/` to `data/`, `infra/adapters/` to `adapters/`, `services/<name>.ts` to `services/facade/<name>.service.ts`, and check the content of each unit. Usage's settings sit beside the service that reads them, also a stated fact.
+(2) A trait whose subject a module lacks (table, queue, refusing command, actor) does not bind it.
+(3) Rule groups allowed beyond chat's kinds by the unlanded diffs: usage's `<Model>State` and `<Model>Changes` (`diff`).
+(4) Chat names its read of many `select`, as does the new rule text (domain-acts-rules-v5.diff, `repositories.md` and `names.md` parts); the brief's owner list also admits `selectMany`.
+
+WEAKEST TRAITS, where chat has two forms (see chatOwnDepartures): what an update's miss does, where value schemas sit, how minted ids are passed, where numeric constants sit, `describe` nesting of static groups, and a recorder's `mock` against `layer`. An auditor should not raise a finding in another module for taking either form there, except where a rule's text decides.
+
+UNVERIFIED: the reason I give for a chat difference is my reading unless a comment or rule is cited.
+
+## Traits
+
+- **T01** (folders): The module sits at `application/<core|supporting|generic>/<module>/`. Its top level holds only layer folders (`domain/`, `use-cases/`, `controllers/`, `services/`, `infra/`), `__tests__/`, `__e2e__/`, the entry `index.ts` and an optional `CLAUDE.md`. No loose source file sits at the root and no `utils/`, `types/`, `helpers/` or `errors/` folder exists.
+  - In the chat: `application/core/chat/index.ts:1; application/core/chat/CLAUDE.md:1`
+  - Binds: Every module, for the 'no loose file, no catch-all folder' part. The exact folder set binds a new module only: usage, user and identity keep `data/`, `adapters/`, `services/facade/` as settled. A folder exists only when it has a unit to hold.
+- **T02** (folders): `domain/` has one folder per model or value, in kebab-case (`chat/`, `message/`, `run/`, `run-limit/`, `chat-context/`), holding that model's `.model.ts`, its `.util.ts` if any, and its rule groups. No file but `index.ts` sits directly in `domain/`, and there is no folder by kind (`policies/`, `errors/`).
+  - In the chat: `application/core/chat/domain/run/run.model.ts:1; application/core/chat/domain/run-limit/run-limit-policy.ts:8`
+  - Binds: Every module.
+- **T03** (folders): Imports point inward. `domain/` imports `effect`, `@app-template/packages/schema`, `type-fest` types and another module's `/domain` entry only, never kernel, infra, services or a use case. Repositories import their domain; services import domain and data; use cases import those and services; controllers import those and use cases.
+  - In the chat: `application/core/chat/domain/message/message-factory.ts:1-12; application/core/chat/controllers/user-chat-controller.ts:10-23`
+  - Binds: Every module.
+- **T04** (files): Suffix by kind: `<model>.model.ts`, `<model>.util.ts`, `<model>.repository.ts`, `<verb>-<object>.use-case.ts`, `<module>.events.ts`, `<module>.queues.ts`, `<name>.llm.ts` for a language-model adapter (`.client.ts` for another outside client). Rule groups, controllers and settings have NO suffix: the file is the class name in kebab-case (`run-factory.ts` for `RunFactory`).
+  - In the chat: `application/core/chat/domain/run/run-factory.ts:20; application/core/chat/infra/data/run.repository.ts:30`
+  - Binds: Every module, for each kind it has. Services: no suffix in chat (`services/run-limiter.ts`), `.service.ts` in usage, user and identity by the settled layout. No `.entity.ts`, `.mapper.ts` or `-store` file in any module's data folder.
+- **T05** (files): One main class per file, and the file's kebab-case name is that class's name without the suffix's word. Types only that unit takes (its where, its parts, its outcome) are declared above the class in the same file, not in a types file.
+  - In the chat: `application/core/chat/domain/run/run-pickup.ts:15-18; application/core/chat/use-cases/title-chat.use-case.ts:21-24`
+  - Binds: Every module. A `.model.ts` holds the model, its variants, its value schemas and its errors together; `.events.ts` and `.queues.ts` hold the module's whole set.
+- **T06** (model): A stored record is a `Model.Class` from `effect/schema` in `<model>.model.ts`, declared once and field by field with its variants (`Model.UuidV7Insert(<Id>)`, `Model.DateTimeInsertFromDate`, `Model.DateTimeUpdateFromDate`, `Model.FieldExcept`, `Model.Sensitive`). There is no second hand-written row type, DTO or entity.
+  - In the chat: `application/core/chat/domain/chat/chat.model.ts:36-49; application/core/chat/domain/message/message.model.ts:21-48`
+  - Binds: A module with a stored record. A model with no id or update time of its own lacks those fields.
+- **T07** (model): A record whose fields differ by status or kind is a union: one `Model.Class` per variant named `<Variant><Model>` (`QueuedRun`, `UserMessage`), tag field `Schema.tag('<value>')`, joined by `Model.Union([...]).pipe(SchemaUnion.toTagged('<tag>'))` and exported as const plus same-named type. Subsets are unions built the same way (`ActiveRun`).
+  - In the chat: `application/core/chat/domain/run/run.model.ts:99-130; application/core/chat/domain/message/message.model.ts:50-53`
+  - Binds: A module with a model whose fields differ by status or fixed kind.
+- **T08** (model): Fields shared by a union's variants are one unexported object `<model>Fields` spread into each class, never `extend` nor a function. A column a variant never fills is `SchemaField.Never`, so every variant has every column.
+  - In the chat: `application/core/chat/domain/run/run.model.ts:69-91; application/core/chat/domain/message/message.model.ts:21-34`
+  - Binds: A module with a union model (T07).
+- **T09** (model): A related record a read fills is a field of the model available in the select variant only (`Model.FieldOnly(['select'])`), one level deep. An optional one is an `Option` with a none default by constructor; no write stores it.
+  - In the chat: `application/core/chat/domain/chat/chat.model.ts:41-45; application/core/chat/domain/message/message.model.ts:41-47`
+  - Binds: A module whose read nests another record in the model.
+- **T10** (model): An id is a branded schema built by `SchemaId.build('<Model>Id')` in `<model>.util.ts`, exported as const and same-named type. The `.util.ts` imports no model, so models refer to each other's ids without a cycle.
+  - In the chat: `application/core/chat/domain/run/run.util.ts:1-4; application/core/chat/domain/chat/chat.util.ts:3-4`
+  - Binds: A module that owns a model with a generated id.
+- **T11** (model): A plain value (not a row of its own) is a `Schema.Struct`, or a checked scalar with `Schema.brand('<Name>')`, exported as const plus `typeof X.Type`, with its limits stated as schema checks. It is not a bare TypeScript interface or number.
+  - In the chat: `application/core/chat/domain/run-limit/run-limit.model.ts:6-7; application/core/chat/domain/run/run.model.ts:19-26`
+  - Binds: A module with a value a model, a setting or a use case takes. The file is not checkable: see chatOwnDepartures on `.model` against `.util`.
+- **T12** (model): An absent value in the domain is an `Option` (`Schema.OptionFromNullOr`), never `null` or `undefined`; variants are read by the union's `match`, `isAnyOf` or `cases`, never by comparing the tag string in domain code.
+  - In the chat: `application/core/chat/domain/chat/chat.model.ts:38-46; application/core/chat/domain/chat/chat-policy.ts:15-24`
+  - Binds: A module with an optional field or a union. Chat's one tag comparison is in a use case (reply-to-message.use-case.ts:88).
+- **T13** (model): A model class holds fields only: no method, rule, computed property or factory static on it, and it imports no policy or factory.
+  - In the chat: `application/core/chat/domain/chat/chat.model.ts:36-49; application/core/chat/domain/run/run.model.ts:99-117`
+  - Binds: Every module with a model.
+- **T14** (repository): Each stored record has one `<Model>Repository`, a `Context.Service` in the module that writes its table, as the only code there that touches Drizzle and tables. No `<Model>Store`, no `<Name>Entity`, no `Database…` name outside the data folder.
+  - In the chat: `application/core/chat/infra/data/chat.repository.ts:35-73; application/core/chat/infra/data/run.repository.ts:30-62`
+  - Binds: A module that writes a table; folder `infra/data/`, or `data/` in usage and user.
+- **T15** (repository): Methods are named for the kind of statement and nothing else: `insert`, `update`, `delete`, `getOne`, `select`, `count` (`sum` where totals are read). No name carries a filter or the model (`getByUser`, `insertChat`), and only the statements a caller uses exist.
+  - In the chat: `application/core/chat/infra/data/chat.repository.ts:39-71; application/core/chat/infra/data/run.repository.ts:38-60`
+  - Binds: A module with a repository. `selectMany` is accepted beside `select`. An extra row of the same kind of record may take the verb with its noun, as user's settled `insertCredential`.
+- **T16** (repository): `insert` takes the WHOLE record its caller made, id and times included, typed `<Model>Insert = InsertOf<typeof Model>`; by overload one or a `ReadonlyArray`, and it answers what it was handed. It generates no id or time, an empty list writes nothing, and a list is one statement.
+  - In the chat: `application/core/chat/infra/data/chat.repository.ts:16,39-42,139-150; application/core/chat/infra/data/message.repository.ts:19,73-76`
+  - Binds: A module that inserts a record of a model. A list overload is owed only where a caller writes lists or the module follows chat's full interface; user's `insertCredential` is excepted.
+- **T17** (repository): `update` takes the whole next model (one or a list), finds the row by the model's own key, and takes an optional second argument `<Model>UpdateWhere` naming what the row must still hold. It answers the model with `updatedAt` renewed; it takes no patch, `Set` type or separate id.
+  - In the chat: `application/core/chat/infra/data/run.repository.ts:23-25,51-57; application/core/chat/infra/data/chat.repository.ts:22,53-59`
+  - Binds: A module that updates a stored record. What a miss does differs inside chat (see chatOwnDepartures).
+- **T18** (repository): `getOne(where)` answers the model, never an `Option` or null, and an absent row fails the model's typed `<Model>NotFoundError`, built from the where.
+  - In the chat: `application/core/chat/infra/data/chat.repository.ts:61,132-138; application/core/chat/infra/data/run.repository.ts:58,113-126`
+  - Binds: A module that reads one record by its key.
+- **T19** (repository): A read of many takes a where, and an optional `options` (`SelectOptionsOf<'<table>'>`) with an order from the kernel's `EntityOrder` chosen by the caller. It answers `ReadonlyArray<Model>`; filtering is in the query, never in code after it.
+  - In the chat: `application/core/chat/infra/data/chat.repository.ts:63-66; application/core/chat/infra/data/message.repository.ts:85-88`
+  - Binds: A module that reads several records.
+- **T20** (repository): Where types are picks of the model declared in the repository's file: `<Model>Where` for one, `<Models>Where` for many, `<Model>UpdateWhere` for an update's condition, written `Types.Simplify<Pick<Model, …>>`. Each requires a record key (id or `userId`); a list or range is `WhereValue` or `WhereRange` from the kernel.
+  - In the chat: `application/core/chat/infra/data/chat.repository.ts:18-28; application/core/chat/infra/data/run.repository.ts:14-25`
+  - Binds: A module with a repository. A read over all users requires a bounding time in place of the key; a where that no pick derives (user's credential) may be its own type.
+- **T21** (repository): Rows are coded only by `SchemaRowCodec` (`encodeInsert`, `makeUpdate`, `decodeUnknownMany`, `decodeUnknownOne`), wheres by `Where.encode` (with `DbFilter.encode` for core-builder statements), and database failures become defects by `DbQuery.orDie`. No signature shows a row, column type or `SqlError`.
+  - In the chat: `application/core/chat/infra/data/run.repository.ts:66-80,113-138; application/core/chat/infra/data/chat.repository.ts:77-99`
+  - Binds: A module with a repository. An unexported row-shaping step inside the file (`toRow`) is allowed.
+- **T22** (repository): A repository holds no business rule and opens no transaction: each write is one statement (an update of a list, one per record), and it never writes a nested related record.
+  - In the chat: `application/core/chat/infra/data/message.repository.ts:68-76; application/core/chat/infra/data/run.repository.ts:82-88`
+  - Binds: A module with a repository.
+- **T23** (factory): A model's new value or next variant that carries a rule is made by `<Model>Factory`, a class of `static readonly` pure functions in `domain/<model>/<model>-factory.ts`. It answers the model itself, never an `Effect`, a `Result` or a bag of fields, checks nothing and stores nothing.
+  - In the chat: `application/core/chat/domain/run/run-factory.ts:16-56; application/core/chat/domain/message/message-factory.ts:23-53`
+  - Binds: A module where making or moving a record sets something by rule (a status, a reference, a derived field). Chat makes a new `Chat` inline, as nothing is decided there (see chatOwnDepartures).
+- **T24** (factory): Factory verbs: `create<What>` makes a new value, `moveTo<Status>` makes the next variant and takes the variant it leaves. No `build…Fields`, `make…`, `new…`, or the use case's verb as a factory's method.
+  - In the chat: `application/core/chat/domain/run/run-factory.ts:22,34,44-55; application/core/chat/domain/chat-context/chat-context-factory.ts:9`
+  - Binds: A module with a factory; `moveTo…` only for a model with a status.
+- **T25** (factory): Ids and times enter a factory as an argument typed `Minted<typeof Model>`, which the calling use case or service generated by `SchemaModel.generateMinted(Model)`. No domain code generates an id or reads a clock, and no service calls a UUID or `DateTime.now` for a new record.
+  - In the chat: `application/core/chat/domain/run/run-factory.ts:22-31; application/core/chat/use-cases/ask-message.use-case.ts:76-83`
+  - Binds: A module that creates a record with a generated id or time.
+- **T26** (policy): Checks sit in `<Model>Policy`, a class of static pure functions in `domain/<model>/<model>-policy.ts`: `ensure<Condition>` answers `Result.Result<void, <Error>>` and hands no value back, `is<Condition>` answers a boolean or narrows the variant, `build<Value>` derives what they compare.
+  - In the chat: `application/core/chat/domain/chat/chat-policy.ts:7-28; application/core/chat/domain/run-limit/run-limit-policy.ts:8-15; application/core/chat/domain/run/run-policy.ts:4-10`
+  - Binds: A module with a rule that refuses or a condition others branch on.
+- **T27** (policy): Domain statics take the narrowest input: `Pick<Model, …>` or the one variant they act on, the subject first, then an object of named values where more are needed. They are never handed a service, a repository or a `where`.
+  - In the chat: `application/core/chat/domain/chat/chat-policy.ts:12-14; application/core/chat/domain/run-limit/run-limit-policy.ts:10-13`
+  - Binds: Every module with a policy, factory or other rule group.
+- **T28** (policy): An act that can refuse is ONE static of its own group, which applies the policy, calls the factory, and answers `Result.Result<Model, <Refusal>>`. The use case makes that one call and never composes check and build itself.
+  - In the chat: `application/core/chat/domain/message/message-admission.ts:10-19; application/core/chat/domain/run/run-retry.ts:11-25`
+  - Binds: A module with an act that a policy can refuse and that yields a value to store. A check that yields no value (a quota) is called by the service that reads for it.
+- **T29** (names): Such a group is named in the business's words for what it lets happen (`MessageAdmission`, `RunRetry`, `RunPickup`, `ChatContextCutter`), and its static says what comes out (`createUserMessage`, `createQueuedRun`, `startOrAbandonRun`, `cutIfDue`). No domain class ends in `Aggregate`, `Service`, `Manager` or `Helper`, nor repeats the use case's act.
+  - In the chat: `application/core/chat/domain/run/run-pickup.ts:18-24; application/core/chat/domain/message/message-admission.ts:10-12`
+  - Binds: A module with a combining group (T28). A derived value's group is `<Model><Value>` or `<Model>Builder` with `build`; usage also has `…State` and `…Changes`.
+- **T30** (policy): All of `domain/` is pure and synchronous: groups are classes of `static readonly` members, never `Context.Service`, never answering an `Effect`. A step only one group uses is an unexported function above the class in its file, not another export.
+  - In the chat: `application/core/chat/domain/chat-context/chat-context-cutter.ts:24-34,43-67,81; application/core/chat/domain/chat-context/chat-context-builder.ts:7-29`
+  - Binds: Every module.
+- **T31** (use-case): Each command is one `<Verb><Object>UseCase`, a `Context.Service` in `use-cases/<verb>-<object>.use-case.ts`, with exactly ONE public method, that verb (`ask`, `reply`, `retry`, `title`). Helper steps are unexported functions inside `make`.
+  - In the chat: `application/core/chat/use-cases/ask-message.use-case.ts:28-49,118; application/core/chat/use-cases/title-chat.use-case.ts:24-40,66`
+  - Binds: A module with a command: an act that applies rules, writes more than one record, or orders writes with outside calls. A plain one-record act sits in the controller (T34).
+- **T32** (use-case): A use case's method takes `<Verb><Object>Where`, a pick of the model declared in its own file, then other input as further arguments. The `userId` in the where scopes every read, and callers rebuild a literal of the named fields, never pass a whole record as a where.
+  - In the chat: `application/core/chat/use-cases/ask-message.use-case.ts:25,37-40,75; application/core/chat/use-cases/retry-message.use-case.ts:21,56`
+  - Binds: A use case that acts on an existing record. One that only creates (a registration) has no where. `Fields` is the controller's name for a new record's input (user-chat-controller.ts:26).
+- **T33** (use-case): The flow is: read whole models by the repository, call the domain act (`yield* Effect.fromResult(<Group>.<act>(…))`), check quotas, write whole models, then send the event. Several writes that must hold together share one `DbTransaction.run`, given as the last argument of the inner write step; no outside call or send is inside it.
+  - In the chat: `application/core/chat/use-cases/ask-message.use-case.ts:60-63,75-116; application/core/chat/use-cases/reply-to-message.use-case.ts:129-150`
+  - Binds: A module with a command that writes. Steps without a subject (no quota, no event, a single write needing no transaction: retry-message.use-case.ts:68) are absent.
+- **T34** (use-case): An edit is the model rebuilt from a read made right before the write (`new Model({ ...read, field })`) and handed whole to `update`. Where a rival's change must win, the condition read is stated as the update's where, such as the status the record left.
+  - In the chat: `application/core/chat/use-cases/title-chat.use-case.ts:60-63; application/core/chat/use-cases/reply-to-message.use-case.ts:87,92,124-127`
+  - Binds: A module that updates a stored record, in a use case, service or controller.
+- **T35** (controller): One actor's surface is `[<Actor>]<Model>Controller`, a `Context.Service` in `controllers/<name>.ts`. Methods are `get<Model>`, `list<Models>` or a verb with its model (`createChat`, `renameChat`, `deleteChat`); a command is forwarded to its use case under `<verb><Object>` with no logic of its own.
+  - In the chat: `application/core/chat/controllers/user-chat-controller.ts:48-83,157-169`
+  - Binds: A module that serves an actor's reads and plain acts on its model to a handler. A module other modules call through one role service has none.
+- **T36** (controller): The controller's argument types are declared and exported in its file as `<Actor><Model>Where`, `<Actor><Models>Where`, `<Actor><Model>Fields`, picks of the model that always hold `userId`. Another user's record is the model's `NotFoundError`, not a permission error.
+  - In the chat: `application/core/chat/controllers/user-chat-controller.ts:25-38,106-111`
+  - Binds: A module with a controller. A role service's where follows the same pattern, `<Aspect><Model>Where` (services/chat-context-reader.ts:12).
+- **T37** (service): An inner service is named `<Subject><Role>` with a role of the closed list and that role's verb: `Reader.read`, `Summariser.summarise`, `Limiter.ensureWithinLimits` or `ensureBelow<Quota>`, `Calculator.get<Value>`, `Meter.billTo`, `Authenticator.authenticate`, `Refresher.refresh`. No bare `<X>Service`, `Manager` or `Store`.
+  - In the chat: `application/core/chat/services/chat-context-reader.ts:24-30; application/core/chat/services/run-limiter.ts:17-27; application/core/chat/services/chat-context-summariser.ts:17-30`
+  - Binds: A module with a service. Identity's `recognise` beside `authenticate` is a recorded exception.
+- **T38** (service): An inner service does one role's work and leaves the command's writes to its caller: a reader derives nothing, a limiter reads and calls the pure `ensure…` by `Effect.fromResult`, a summariser returns the next value for its caller to store.
+  - In the chat: `application/core/chat/services/run-limiter.ts:46-50; application/core/chat/services/chat-context-summariser.ts:20-28,45`
+  - Binds: A module with a Reader, Limiter, Calculator or Summariser. A Refresher and a Meter write their own records by role.
+- **T39** (service): Every injectable unit is `class X extends Context.Service<X, { readonly method: … }>()('<key>', { make })`. The shape is written out in the class, and the key is `@app-template/application/<type>/<module>/<folders>/<Class>`, its file's folder path plus the class name.
+  - In the chat: `application/core/chat/services/run-limiter.ts:17-28; application/core/chat/infra/data/run.repository.ts:30-63`
+  - Binds: Every module with a service, repository, use case, controller, adapter or setting.
+- **T40** (service): Layers are statics: `layerNoDeps = Layer.effect(this, this.make)` and `layer`, which provides the module's own and imported units. What a process chooses (settings, adapters, queues, the database client) stays open. A unit whose every dependency is open has `layer` alone, with no equal `layerNoDeps`.
+  - In the chat: `application/core/chat/use-cases/retry-message.use-case.ts:91-94; application/core/chat/infra/data/chat.repository.ts:156`
+  - Binds: Every module with a service.
+- **T41** (service): In `make`, a dependency is bound to a plain noun (`chats`, `runs`, `limiter`, `transaction`), not `chatRepository`. A public method is an `Effect.fn('<Class>.<method>')` whose span name matches class and method, and `make` returns the object of public methods only.
+  - In the chat: `application/core/chat/use-cases/ask-message.use-case.ts:51-57,71,118; application/core/chat/services/chat-context-reader.ts:32-35,51`
+  - Binds: Every module with a service. A method that returns no effect is outside the `Effect.fn` part.
+- **T42** (errors): An error is declared in the `.model.ts` of the model it is about, as `<Model><Reason>Error`. One that reaches the wire is `Schema.TaggedError<X>()('X', { fields }, { httpApiStatus })`, its tag equal to the class name, fields limited to the record's key; one that never does is `Data.TaggedError`.
+  - In the chat: `application/core/chat/domain/chat/chat.model.ts:22-30; application/core/chat/domain/run/run.model.ts:50`
+  - Binds: A module with a failure a caller settles. Statuses in chat: 404 not found, 409 state conflict, 429 limit.
+- **T43** (errors): An error's text is an `override get message()` answering one lower-case sentence without a final period that names the record by its key (`no chat ${this.id} of the user`), never a `message` field in the schema.
+  - In the chat: `application/core/chat/domain/chat/chat.model.ts:27-29; application/core/chat/domain/run-limit/run-limit.model.ts:15-17`
+  - Binds: A module with an error. A refusal whose key the caller holds may leave the key out; two chat errors have no text (see chatOwnDepartures).
+- **T44** (entries): The root `index.ts` is explicit named re-exports only: units a process or another module builds on (controller, use cases a worker calls, adapter, setting) with their argument types. It exports no repository, policy, factory, inner service, or use case reached only through the controller, and no domain model.
+  - In the chat: `application/core/chat/index.ts:1-15`
+  - Binds: Every module. In usage, user and identity it exports `services/facade/` (user also its use case). It names no workspace or `@effect/*` package itself.
+- **T45** (entries): `domain/index.ts` (the `/domain` entry) is explicit named re-exports of what outsiders need: models, ids, value schemas and errors. Rule groups (`…Policy`, `…Factory`, `RunPickup`) and internal types are not exported.
+  - In the chat: `application/core/chat/domain/index.ts:1-20`
+  - Binds: Every module with a model another workspace or module reads. The manifest maps it as `./<module>/domain` (application/package.json:16).
+- **T46** (queues): Each event is a `Schema.TaggedClass` in `<module>.events.ts`, named for what happened in the past tense (`UserMessageCreated`) and carrying ids only. Each has its own `<Event>Queue` in `<module>.queues.ts`, `MessageQueue.Class` with the event's kebab-case name. `infra/queues/index.ts` is the `/queues` entry and re-exports both by name.
+  - In the chat: `application/core/chat/infra/queues/chat.events.ts:9-24; application/core/chat/infra/queues/chat.queues.ts:14-20; application/core/chat/infra/queues/index.ts:1-6`
+  - Binds: A module that sends or owns a queue message.
+- **T47** (service): An outside client is one class in the adapters folder named for what it is to the module (`ChatAssistant`), with a method per output. It re-types the provider's failures and shapes to the module's values inside the file and has no port interface in front of it; callers name its types through helpers such as `ChatAssistantError<'reply'>`.
+  - In the chat: `application/core/chat/infra/adapters/chat-assistant.llm.ts:105-124,197-208; application/core/chat/CLAUDE.md:3-5`
+  - Binds: A module that calls a language model or another outside client.
+- **T48** (service): A per-stage setting is a `Context.Service` whose value is a domain type (`Option<RunLimit>`), with `layerFromConfig` reading the environment by `Config.schema` of that type. No service reads `Config` or `process.env`, and the service layer that needs the setting leaves it open.
+  - In the chat: `application/core/chat/infra/settings/user-run-limit.ts:7-22; application/core/chat/services/run-limiter.ts:32,57-63`
+  - Binds: A module with a value that differs by stage. Folder `infra/settings/` in chat, beside its service in usage.
+- **T49** (tests): `__tests__/` and `__e2e__/` mirror the source path folder by folder with `.test.ts` or `.e2e.ts` added to the source file's name (`domain/run/run-policy.test.ts`). Unit tests cover rule groups, models with behaviour, services, use cases, the controller, adapters; repositories are covered in `__e2e__/` only, against a real database.
+  - In the chat: `application/core/chat/__tests__/domain/run/run-policy.test.ts:7; application/core/chat/__e2e__/infra/data/run.repository.e2e.ts:154`
+  - Binds: Every module. Chat has no test file for id `.util`s, events, queues, the constant setting, or the bare `chat-context.model.ts`, so their lack is no departure.
+- **T50** (tests): A test file runs in order: imports, constants, fixture variants, doubles, one function per operation of the unit named for it (`const ask = Effect.fnUntraced(…)`), then `describe('<Unit>')` with a `describe('<method>')` each. A static group's test is `describe('<Group>.<fn>')`. Case names are lower-case sentences of behaviour.
+  - In the chat: `application/core/chat/__tests__/use-cases/ask-message.use-case.test.ts:35-76; application/core/chat/__tests__/domain/run/run-policy.test.ts:7,18`
+  - Binds: Every module with tests. Two of chat's factory tests nest the static group (see chatOwnDepartures).
+- **T51** (tests): Shared test support sits only in `__tests__/testing/`, by kind: `<module>.test-fixture.ts` (models as values, variants as functions), `<subject>.test-fake.ts` (doubles), `<module>.test-layer.ts` (`layer<Module>Test` over doubles), `<module>.test-util.ts` (helpers). `testing/index.ts` is `export *` of each, the `/testing` entry.
+  - In the chat: `application/core/chat/__tests__/testing/index.ts:1-6; application/core/chat/__tests__/testing/chat.test-layer.ts:65`
+  - Binds: A module whose support two or more test files share; each kind only when it has content. `index.ts` and its manifest line only when another part imports the support.
+- **T52** (tests): Doubles are named for their kind: a recorder is `record<Thing>()` (a repository's `record<Model>Writes` and `record<Model>Reads`) keeping calls in `Ref`s, a stub `stub<Model>Read`, a canned layer `layer<What>Test`. A method the case leaves out dies on call. Shared fixtures are whole models built by the class constructor at `epoch`.
+  - In the chat: `application/core/chat/__tests__/testing/chat-repository.test-fake.ts:52,97,112,143; application/core/chat/__tests__/testing/chat.test-fixture.ts:41-48`
+  - Binds: A module with shared doubles or fixtures.
+- **T53** (names): Reading verbs are split by layer: repository `getOne` and `select`, controller `get<Model>` and `list<Models>`, Reader `read`. Storing is `insert` and `update` in a repository; `create` elsewhere means make or, in a controller, a new record. No `find`, `fetch`, `load`, `save`, `store` or `upsert` is a public method.
+  - In the chat: `application/core/chat/controllers/user-chat-controller.ts:52-72; application/core/chat/infra/data/chat.repository.ts:39-71; application/core/chat/services/chat-context-reader.ts:28`
+  - Binds: Every module with a repository, controller or reader. Unexported steps may use another verb (`storeMessage`, ask-message.use-case.ts:60).
+- **T54** (names): Type names follow the unit that takes them: `…Where` a filter, `…Insert` what an insert stores, `…UpdateWhere` an update's condition, `…Fields` a new record's input, `…Parts` what a factory assembles, `…Outcome` a union of results, `…Id` an id. No `Dto`, `Params`, `Input`, `Data`, `Set` or `I…` name.
+  - In the chat: `application/core/chat/domain/message/message-factory.ts:15; application/core/chat/domain/run/run-pickup.ts:15; application/core/chat/infra/data/run.repository.ts:12-25`
+  - Binds: Every module with such a type.
+- **T55** (docs): What a method promises (reads, writes, order, failures) is a `/** */` on its line in the service's shape; a comment at the implementation says only why (interrupts, a rival write). Domain groups, services, use cases, the controller and argument types each carry a one-sentence doc in the business's words.
+  - In the chat: `application/core/chat/use-cases/ask-message.use-case.ts:27-47,65-70; application/core/chat/domain/run/run-pickup.ts:17-23`
+  - Binds: Every module. Repository classes and some errors in chat have no class doc, so their lack is no departure; a method whose signature says all may have none (`getRun`).
+- **T56** (docs): The module's `CLAUDE.md`, where one exists, is a few lines of facts special to that module and repeats nothing of `application/CLAUDE.md`.
+  - In the chat: `application/core/chat/CLAUDE.md:1-8`
+  - Binds: A module with a fact of its own no code shows. A module without the file owes none.
+
+## Where the chat differs from itself
+
+- UPDATE'S MISS (weakens T17). `ChatRepository.update` fails the typed `ChatNotFoundError` (application/core/chat/infra/data/chat.repository.ts:54,96); `RunRepository.update` dies (application/core/chat/infra/data/run.repository.ts:52,77-79). The rule text `write-names-its-rows` asks for a defect, so Run's is the rule's form. Partly recorded in lab.md's Later, for a chat deleted meanwhile.
+- WHAT AN UPDATE ANSWERS FROM. Chat rebuilds the handed model with the new `updatedAt` (chat.repository.ts:98); Run decodes the returned row (run.repository.ts:74-79). Later records why: the update's statement cannot fill `Chat.run`.
+- UPDATE CONDITION'S TYPE (weakens T20). `ChatUpdateWhere` is a `Types.Simplify<Pick<…>>` (chat.repository.ts:22); `RunUpdateWhere` is an interface with a list of statuses (run.repository.ts:23-25). Only Chat has a separate exported `ChatKey` (chat.repository.ts:25).
+- READ FORM IN REPOSITORIES. Chat and Message share a `read` over `db.query…findMany` with nested relations (chat.repository.ts:77-84; message.repository.ts:94-102); Run uses the core builder in `getOne` (run.repository.ts:113-126). It follows from Run nesting nothing; either is fine elsewhere.
+- WHERE VALUE SCHEMAS SIT (weakens T11). application/CLAUDE.md says `.util` holds the id and value schemas, but chat's `.util`s hold ids and text steps only. `ChatTitle` is in chat.model.ts:14, `RunFailure` and `RunUsage` in run.model.ts:12,19, `RunLimit` in run-limit.model.ts:6. The text's pattern is in message.util.ts:9 while the text's schema is inline in message.model.ts:26-31.
+- NO FACTORY FOR `Chat` (weakens T23). A new chat is built inline in the controller (application/core/chat/controllers/user-chat-controller.ts:94-97), and edits by spread at user-chat-controller.ts:118, title-chat.use-case.ts:63, reply-to-message.use-case.ts:126, while messages, Runs and even the small `ChatContext` have factories. The new rule text asks a factory only where the making decides a rule, so inline creation of a record with no rule is not by itself a departure.
+- HOW MINTED IDS ARE PASSED (weakens T25). Three forms: `minted` as second positional argument (run-factory.ts:22-24), inside a parts object (message-factory.ts:15-28), and a bare `createdAt` with the id taken from the Run (message-factory.ts:41-44; reply-to-message.use-case.ts:141-148).
+- FACTORY AND ACT NAMES FOR ONE THING. `RunRetry.createQueuedRun` (run-retry.ts:16) calls `RunFactory.createRetryRun` (run-factory.ts:34): one names the variant made, the other the occasion. `createFirstRun` (run-factory.ts:22) is by occasion, `createUserMessage` (message-factory.ts:26) by variant.
+- WHAT A COMBINING GROUP ANSWERS (weakens T28). `MessageAdmission`, `RunRetry` and `RunPickup` answer a `Result`; `ChatContextCutter.cutIfDue` answers an `Option` of a cut that is no model (chat-context-cutter.ts:81-92). Not being due is no refusal, so an `Option` fits, but 'always a Result' is not chat's rule.
+- WHERE NUMERIC CONSTANTS SIT. A static of the group (`cutDueShare`, chat-context-policy.ts:17; `openingLength`, message.util.ts:14), an exported const of a file (`maxContextTokens`, chat-context-policy.ts:9; `maxTitleLength`, chat.model.ts:11), and an unexported const (`keepShare`, chat-context-cutter.ts:18).
+- ERRORS WITHOUT TEXT (weakens T43). `RunActiveError` and `RunNotRetryableError` have no `message` getter (run.model.ts:57-67), the other five errors do. `RunActiveError` carries an id its text could name, which `error-carries-what-its-readers-read` asks for.
+- ERROR KEY SHAPE. `ChatNotFoundError` and `MessageNotFoundError` carry `id` (chat.model.ts:22-24; message.model.ts:11-13); `RunNotFoundError` carries `where`, a union of two keys (run.model.ts:28-36), as it is also raised for a message with no active Run (run-pickup.ts:30).
+- INTERNAL ERROR AT THE MODEL ENTRY. `RunStartedError` is a `Data.TaggedError`, never on the wire (run.model.ts:50), yet is exported beside the wire errors (domain/index.ts:17). The class kind follows the rule; it is no licence for a wire error to be `Data.TaggedError`.
+- TWO KINDS OF SETTING (weakens T48). `UserRunLimit` is a `Context.Service` with `layerFromConfig` (infra/settings/user-run-limit.ts:8-21); `ChatContextTokensLimit` is a `Context.Reference<number>` with a default, plain number, no brand (infra/settings/chat-context-tokens-limit.ts:9-12). The second is read from no environment and only tests change it.
+- SPANS ON INNER STEPS. Private steps `withRun` and `completeRun` are named `Effect.fn` spans (reply-to-message.use-case.ts:82,129), while `answer`, `cutChat` (reply-to-message.use-case.ts:102,124) and `storeMessage` (ask-message.use-case.ts:60) are `Effect.fnUntraced`.
+- USE CASE WHERE NAME. `ReplyToMessageUseCase` takes `ReplyMessageWhere` (reply-to-message.use-case.ts:43), dropping the `To` of its class; the other three where names repeat the class exactly.
+- ONE LOCAL NAME, TWO UNITS. `retries` is the use case in the controller (user-chat-controller.ts:89) and the queue in the retry use case (retry-message.use-case.ts:48); `messages` against `userMessages` are a repository and a queue in ask-message.use-case.ts:52,56.
+- DESCRIBE NESTING OF STATIC GROUPS (weakens T50). `RunFactory` and `ChatContextFactory` tests nest `describe('<Group>')` over `describe('<fn>')` (__tests__/domain/run/run-factory.test.ts:20-21; __tests__/domain/chat-context/chat-context-factory.test.ts:6-7); every other static group, `MessageFactory` included (__tests__/domain/message/message-factory.test.ts:12,18), is flat `describe('<Group>.<fn>')`, the form the project's CLAUDE.md states.
+- RECORDERS' ANSWER (weakens T52). `recordChatAssistant` answers a `layer` (__tests__/testing/chat-assistant.test-fake.ts:41-46), the form application/CLAUDE.md states; `recordChatWrites`, `recordChatReads`, `recordMessageWrites` and `recordRunWrites` answer a `mock` object the test layer wraps (__tests__/testing/chat-repository.test-fake.ts:80-90,122-128,157,207).
+- FIXTURE IN A FAKE FILE. `chatQueues`, documented as 'A fixture', sits in chat-queue.test-fake.ts:12-17, not in chat.test-fixture.ts.
+- TEST LAYER. Services, use cases and the controller are tested over the shared `layerChatTest`, but the limiter's test builds its own `layerRunLimiterTest` (__tests__/services/run-limiter.test.ts:46-64).
+- E2E FORM. The layer constant is `RepositoriesTest` in two files and `RepositoryTest` in the third (chat.repository.e2e.ts:22; message.repository.e2e.ts:32; run.repository.e2e.ts:33); seeding is a function `seedUsers(...)` or a value `seed` (chat.repository.e2e.ts:38; run.repository.e2e.ts:81); only Run has a separate `describe('insert of a list')` (run.repository.e2e.ts:211).
+- HOW READ-BACK ROWS ARE COMPARED. `assertSchemaEquals` in places and `assert.deepStrictEqual` on models in others, within one file (chat.repository.e2e.ts:91 against 184-193). Already recorded in Later (form), so not a finding.
+- `DbQuery.orDie` is wrapped around a statement in some places and piped in others (chat.repository.ts:89,147 against 82,130). The wrapped form is already recorded in Later (form).

@@ -1,0 +1,94 @@
+diff --git a/application/generic/identity/__tests__/services/identity-authenticator.test.ts b/application/generic/identity/__tests__/services/identity-authenticator.test.ts
+index 8f117d858e9f5b1e685fd61f3e16064903614a14..b3267141067208044eadc0da433a4261da95b0be 100644
+--- a/application/generic/identity/__tests__/services/identity-authenticator.test.ts
++++ b/application/generic/identity/__tests__/services/identity-authenticator.test.ts
+@@ -13,7 +13,10 @@ import {
+ } from '@app-template/application/user/domain'
+ import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
+ 
+-import { IdentityClaims, IdentityUnknownError } from '#identity/domain/identity/identity.model'
++import {
++  IdentityClaims,
++  IdentityUnknownError,
++} from '#identity/domain/identity-claims/identity-claims.model'
+ import { IdentityAuthenticator } from '#identity/services/identity-authenticator'
+ 
+ const storedUser = new User({
+diff --git a/application/generic/identity/domain/identity/identity.model.ts b/application/generic/identity/domain/identity-claims/identity-claims.model.ts
+similarity index 66%
+rename from application/generic/identity/domain/identity/identity.model.ts
+rename to application/generic/identity/domain/identity-claims/identity-claims.model.ts
+index cb2842a4ed6b2c9b04e994a09c059f9f500fe122..9b355d0448978775bf0fb8b31775b31c13677720 100644
+--- a/application/generic/identity/domain/identity/identity.model.ts
++++ b/application/generic/identity/domain/identity-claims/identity-claims.model.ts
+@@ -1,4 +1,4 @@
+-import { type Redacted, Schema } from 'effect'
++import { Schema } from 'effect'
+ 
+ import { UserId } from '@app-template/application/user/domain'
+ 
+@@ -15,8 +15,3 @@ export class IdentityUnknownError extends Schema.TaggedError<IdentityUnknownErro
+   {},
+   { httpApiStatus: 401 },
+ ) {}
+-
+-/** The 32 random bytes a user is recognised by, as base64url; only its hash is stored. */
+-export type UserSecret = Redacted.Redacted<string>
+-
+-export const randomBytesPerSecret = 32
+diff --git a/application/generic/identity/domain/index.ts b/application/generic/identity/domain/index.ts
+index 72c8e64ee038a31c25ac110501eff4c446204617..dbc2e520e03b19f97252f71e9b6ef03271ce0fd9 100644
+--- a/application/generic/identity/domain/index.ts
++++ b/application/generic/identity/domain/index.ts
+@@ -1 +1,4 @@
+-export { IdentityClaims, IdentityUnknownError } from '#identity/domain/identity/identity.model'
++export {
++  IdentityClaims,
++  IdentityUnknownError,
++} from '#identity/domain/identity-claims/identity-claims.model'
+diff --git a/application/generic/identity/domain/identity/user-secret-bytes.ts b/application/generic/identity/domain/user-secret/user-secret-bytes.ts
+similarity index 80%
+rename from application/generic/identity/domain/identity/user-secret-bytes.ts
+rename to application/generic/identity/domain/user-secret/user-secret-bytes.ts
+index 477283ce0f56b0fadae9396e161a3133d9c31ed5..1db9d073e6d4b38780ebc44a69b2b9849e113749 100644
+--- a/application/generic/identity/domain/identity/user-secret-bytes.ts
++++ b/application/generic/identity/domain/user-secret/user-secret-bytes.ts
+@@ -1,6 +1,6 @@
+ import { Redacted } from 'effect'
+ 
+-import type { UserSecret } from '#identity/domain/identity/identity.model'
++import type { UserSecret } from '#identity/domain/user-secret/user-secret.model'
+ 
+ export class UserSecretBytes {
+   private static readonly encoder = new TextEncoder()
+diff --git a/application/generic/identity/domain/user-secret/user-secret.model.ts b/application/generic/identity/domain/user-secret/user-secret.model.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..269a61b8bf94c653711ebaf0bf8500b226b603f6
+--- /dev/null
++++ b/application/generic/identity/domain/user-secret/user-secret.model.ts
+@@ -0,0 +1,6 @@
++import type { Redacted } from 'effect'
++
++/** The 32 random bytes a user is recognised by, as base64url; only its hash is stored. */
++export type UserSecret = Redacted.Redacted<string>
++
++export const randomBytesPerSecret = 32
+diff --git a/application/generic/identity/services/identity-authenticator.ts b/application/generic/identity/services/identity-authenticator.ts
+index 4280a7d4564c2c656be529f0845773790b498da1..1d2bc7f1fea8be23e03b178148e1b36f2579660f 100644
+--- a/application/generic/identity/services/identity-authenticator.ts
++++ b/application/generic/identity/services/identity-authenticator.ts
+@@ -8,10 +8,12 @@ import { type UserCredential, UserSecretHash } from '@app-template/application/u
+ import {
+   IdentityClaims,
+   IdentityUnknownError,
++} from '#identity/domain/identity-claims/identity-claims.model'
++import { UserSecretBytes } from '#identity/domain/user-secret/user-secret-bytes'
++import {
+   randomBytesPerSecret,
+   type UserSecret,
+-} from '#identity/domain/identity/identity.model'
+-import { UserSecretBytes } from '#identity/domain/identity/user-secret-bytes'
++} from '#identity/domain/user-secret/user-secret.model'
+ 
+ export class IdentityAuthenticator extends Context.Service<
+   IdentityAuthenticator,

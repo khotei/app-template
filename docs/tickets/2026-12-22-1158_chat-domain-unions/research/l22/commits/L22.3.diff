@@ -1,0 +1,44 @@
+diff --git a/.husky/pre-commit b/.husky/pre-commit
+index 173be1ab..d1d3c1b5 100644
+--- a/.husky/pre-commit
++++ b/.husky/pre-commit
+@@ -1,3 +1,4 @@
++# shellcheck shell=sh
+ bun lint --staged
+ bun fmt --staged --check
+ make typecheck
+diff --git a/.husky/pre-push b/.husky/pre-push
+index b1c070a5..b721a02a 100644
+--- a/.husky/pre-push
++++ b/.husky/pre-push
+@@ -1 +1,2 @@
++# shellcheck shell=sh
+ make test
+diff --git a/Makefile b/Makefile
+index bc751e24..b71adc4d 100644
+--- a/Makefile
++++ b/Makefile
+@@ -142,8 +142,8 @@ doc-lint: ## Lint the Markdown outside docs/tickets: width, paths, rule filters,
+ SHELLCHECK_IMAGE = koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d
+ LYCHEE_IMAGE = lycheeverse/lychee:0.24.2@sha256:eaff3e0a13603c9a701accfcc84f44158bb77bf36ecfa4622b626056c3463892
+ 
+-sh-lint: ## Lint the shell scripts outside repos/ and docs/tickets/ with ShellCheck (Docker running)
+-	@git ls-files -z -co --exclude-standard -- '*.sh' ':!:repos/' ':!:docs/tickets/' | xargs -0 -r \
++sh-lint: ## Lint the git hooks and the shell scripts outside repos/ and docs/tickets/ with ShellCheck (Docker running)
++	@git ls-files -z -co --exclude-standard -- '*.sh' '.husky/*' ':!:repos/' ':!:docs/tickets/' | xargs -0 \
+ 		docker run --rm -v "$(CURDIR):/mnt" -w /mnt $(SHELLCHECK_IMAGE) --rcfile .misc/lint/shellcheckrc
+ 
+ # The folders of .claude/ are listed: a glob over all of it walks .claude/worktrees/, every tree's
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index f0a1cca3..8e495ba2 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -28,6 +28,8 @@ language service's, in `make typecheck`.
+ the repo and not the template's code. `make doc-lint` hands `markdownlint-cli2` its config with
+ `--config`, so an editor's markdownlint, which looks for a config by name, does not apply the
+ repo's rules; `make sh-lint` hands ShellCheck its config with `--rcfile` for the same reason.
++It reads the `*.sh` outside `repos/` and `docs/tickets/`, and the git hooks of `.husky/`, each hook
++naming its shell by a `# shellcheck shell=sh` line, as Husky runs it by `sh` and it has no shebang.
+ Markdown is markdownlint's alone: `bun fmt` ignores `**/*.md`.
+ 
+ One unit file, or the tests whose name matches, through vitest itself (`vitest` without `run`

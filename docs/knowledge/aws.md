@@ -4,8 +4,7 @@ How the app reaches S3 and SQS, locally and on AWS, and how the resources it nee
 created and tested. The code: `packages/aws` (two sub-entries, `queue` and `s3`, the queue's tags
 with their layers, over the SQS client and over Alchemy's bindings, and the client over S3, and
 in its e2e support the S3 and SQS clients on floci and a test's own bucket and queue) and
-`runtime/` (the Alchemy stack, its resources, the naming rule with the dead-letter suffix, the
-apps' Lambdas); the e2e support,
+`runtime/` (the Alchemy stack, its resources, the apps' Lambdas); the e2e support,
 [tooling.md › Tests](tooling.md#tests).
 
 ## The local stand-in
@@ -116,7 +115,7 @@ What the stack declares in each mode, the resources always the same rows (a swit
 URLs the stack wrote, a Lambda by Alchemy's bindings, and each way is a method of the same class, so
 the two hosts read as mirrors: the api's send `AppQueues.queues.layerSendFromUrls`
 (`ApiApp.layerProcess`, `apps/api/api.layer.ts`) or `AppQueues.queues.layerSendFromBinding`
-(`runtime/apps/api.app.ts`); the workers' receive a pair's `poll` (`WorkersApp.pollProcess`,
+(`runtime/apps/api.app.ts`); the workers' receive a pair's `poll` (`WorkersApp.pollQueues`,
 `apps/workers/workers.layer.ts`) or its `consume` (`runtime/apps/workers.app.ts`), each of
 `AppQueues.map`; the
 database's client `DatabaseClient.layerClientFromUrl` or `DatabaseClient.layerClientFromAurora`
@@ -144,15 +143,15 @@ root, and the e2e run's setup deploys there too. A stage CI deploys to AWS (`pro
 request's `pr-<n>`, in lower case) keeps it in `AWS.state()`, the state store picked by the stage's
 kind, so the CLI's `destroy` and `drift`, which run a floci stage in live mode, still read the
 tree's. A restart of floci, or of Docker, loses every resource of every stage while the states
-keep them: `make app-start` first runs `alchemy drift --repair` in the same `MODE`, which
-recreates the lost ones under
-the same names and applies the migrations again. floci runs on the image Alchemy pins: Alchemy
+keep them: `make app-start` first runs `alchemy drift --repair`, which recreates the lost ones
+from the props the state holds and applies the migrations again; where a repair fails, `make reset`
+is the way back (see [below](#when-the-stand-fails)). floci runs on the image Alchemy pins: Alchemy
 recreates the shared container when a run asks for another image (`ALCHEMY_FLOCI_IMAGE`), which
 wipes every stage ([runtime/CLAUDE.md](../../runtime/CLAUDE.md) says what to check before a run).
 
 | Target | Does |
 |---|---|
-| `make app-start [MODE=dev\|local\|stack]` | `alchemy drift --repair`, then `alchemy dev` on the tree's stage, both with `APP_MODE`: deploys what changed, the apps as the mode says, and watches; Ctrl-C stops the watch and the processes, the resources stay. In `stack` the scripts first remove `.alchemy/app.env`, for a file an earlier `Command.Exec` wrote, which the state does not hold. |
+| `make app-start [MODE=dev\|local\|stack]` | `alchemy drift --repair`, then `alchemy dev` on the tree's stage with `APP_MODE`: deploys what changed, the apps as the mode says, and watches; Ctrl-C stops the watch and the processes, the resources stay. In `stack` the scripts first remove `.alchemy/app.env`, for a file an earlier `Command.Exec` wrote, which the state does not hold. |
 | `make reset` | the scripts' `reset`: `alchemy destroy` of the tree's stage, each of its stacks by the file that declares it: the app stack, whose destroy removes `.alchemy/app.env`, and the e2e run's database, then removes that file if a destroy left it. A destroy plans no shape: it deletes every row the state holds. floci stays: it holds every tree's stage. |
 
 Credentials never pass through the configuration: a Lambda signs as the role its bindings
@@ -179,6 +178,7 @@ key, unless the state store is given `stateEncryption`, off by default.
 | an app started by hand logs `no .alchemy/app.env loaded`, then fails on a missing setting; the web's Vite fails naming `make app-start MODE=local` | `.alchemy/app.env` is missing: the stage last ran in `stack` mode, was reset, or never ran; run `make app-start MODE=local` |
 | a deploy fails midway | `alchemy dev` stays up and retries on the next file change; fix and save, or run `make app-start` again |
 | the api answers 500 and its log says `password authentication failed for user "app"` | the cluster keeps the password it was created with, and its secret now holds another: a stage whose secret changed after its cluster was made; `make reset`, then `make app-start`, at the cost of the tree's dev data |
+| after a restart of floci the repair fails with `InvalidVpcID.NotFound` | it recreates a resource with the lost VPC's id from the stored props (seen on the e2e stack); `make reset`, then the command again, at the cost of the tree's dev data |
 | you want a clean slate | `make reset`, then `make app-start`: a new database and queues |
 
 ## The resources
@@ -192,7 +192,7 @@ bindings hand the Lambdas.
 One template declares every queue, `SQSQueue(queue)` (`runtime/templates/sqs-queue.template.ts`):
 the queue with a redrive policy to its dead-letter queue, `<name>-dlq`, under flat logical ids, from
 the queue's class. The stack calls it for each queue of the app's list, `AppQueues`
-(`apps/queues/queues.ts`, `Effect.forEach` over `AppQueues.queues.classes`), in every shape, and
+(`apps/queues/app.queues.ts`, `Effect.forEach` over `AppQueues.queues.classes`), in every shape, and
 outputs each queue's URL
 with its name, which the processes' `QUEUE_URLS` lists; the api's send binds the resource `SQSQueue`
 declares for each queue (`AppQueues.queues.layerSendFromBinding((queue) => SQSQueue(queue))`), and each
@@ -215,7 +215,7 @@ lifecycle rule, as none would run in a test's life.
    class (`MessageQueue.Class`, with the queue's name and delivery) to its
    `queues/<module>.queues.ts`, both by name to `queues/index.ts`, and the queue
    to `AppQueues`; typecheck then asks for its handler there
-   (`apps/queues/queues.ts`, the handler in `apps/queues/<module>/`), and
+   (`apps/queues/app.queues.ts`, the handler in `apps/queues/<module>/`), and
    nothing else: its queue, dead-letter queue, worker Lambda, the api's binding and `QUEUE_URLS`
    are derived. A new module adds its queues' entry (`./<module>/queues` in
    `application/package.json`) and its services' layer, which `AppQueues` provides.
@@ -227,7 +227,7 @@ lifecycle rule, as none would run in a test's life.
 the context, under `files/<id>` (`FileObject.buildKey`): it holds only the keys, which its entity
 file declares, and the headers; the upload itself is `S3Bucket` in `packages/aws/s3`, which takes
 the bucket's name as an argument. No app provides either today and the stack declares no bucket:
-no module stores bytes since attachments were removed; the e2e proves
+no module stores bytes since attachments were removed; the integration tests prove
 both on a bucket of the test's own. The bucket joins no transaction, so a flow that writes a row
 and its bytes keeps the bytes before the row that binds them and deletes them once the rows are
 gone.
@@ -259,7 +259,7 @@ export class ShipOrderQueue extends MessageQueue.Class<ShipOrderQueue>()('ship-o
 
 `packages/aws/queue/message-queue.ts` gives the class its send and a batch's run of a handler;
 `packages/aws/queue/queues.ts` lists an app's queues, `AppQueues = Queues.make(<Queue>, …)`
-(`apps/queues/queues.ts`), and derives every other piece from that list, so no code
+(`apps/queues/app.queues.ts`), and derives every other piece from that list, so no code
 reads a queue, a sender, a handler or a URL by a string:
 
 - **Send.** The class is the `Context.Service` of its send: a module's service yields it in its
@@ -296,11 +296,11 @@ A process decodes `QUEUE_URLS` once, as `AppQueueUrls.layerFromConfig` builds, b
 (`AppQueues.queues.decodeUrls`, a `ConfigError` naming a queue it lacks), and a worker Lambda reads
 its queue from `WORKER_QUEUE` by them (`AppQueues.fromConfig`, a `ConfigError` for another value). A
 module's `queues/<module>.events.ts` holds its events, and its `queues/<module>.queues.ts` their
-queues; `apps/queues/<module>/` holds their handlers, and `AppQueues` (`apps/queues/queues.ts`)
-hands each queue its handler, which the workers alone run (`WorkersApp.pollProcess`,
+queues; `apps/queues/<module>/` holds their handlers, and `AppQueues` (`apps/queues/app.queues.ts`)
+hands each queue its handler, which the workers alone run (`WorkersApp.pollQueues`,
 `runtime/apps/workers.app.ts`): TS2307 refuses another app in the api but the contracts, and in
-`runtime` a subpath of the workers their `exports` lack, while review refuses their `/testing`
-there; the stack's static graph loads the handlers through
+`runtime` a subpath of the workers their `exports` lack, while `import/no-restricted-paths`
+refuses their `/testing` there; the stack's static graph loads the handlers through
 `@app-template/queues`. tsc refuses a send of a message of another queue, a send with no host's
 service, two queues of one name in the list, a queue not in the list (`notInTheList`), handled twice
 (`handledTwice`) or left unhandled at a poll or a Lambda (`noHandlerFor`), a record of URLs missing
@@ -319,8 +319,8 @@ a queue, and a handler that takes another message or fails.
   queue `WORKER_QUEUE` names, which each Lambda's environment sets to its queue, read as one of the
   queues' names (`AppQueues.fromConfig`), so another value fails as a `ConfigError`. The
   Lambda opens a database pool per invocation, so a frozen environment keeps no socket. Where no
-  event source invokes it, the workers' process polls every queue at once (`WorkersApp.pollProcess`
-  of each, one pool for them all, `apps/workers/workers.main.ts`), each by `QueuePoll.poll` at its
+  event source invokes it, the workers' process polls every queue at once (`WorkersApp.pollQueues`,
+  one pool for them all, `apps/workers/workers.main.ts`), each by `QueuePoll.poll` at its
   URL in `QUEUE_URLS`, which receives 1 s at a time, up to 10 batches handled at once, so a long
   reply holds up no other message, and deletes as the event source does, every message of the batch
   but those `consume` reports failed, which it hands back for the queue's visibility. It hides a
@@ -329,7 +329,7 @@ a queue, and a handler that takes another message or fails.
   with a backoff of at most 5 s; the e2e's `layerWorkersTest` does the same on the test's own
   queues.
 - **The work's record keeps a queue message's work to one.** A queue's handler reads the record of
-  its work (the Run and the chat's title, through the chat's replier and title generator, which
+  its work (the Run and the chat's title, through `ReplyToMessageUseCase` and `TitleChatUseCase`, which
   report one settled, started or gone as a typed error) and skips work already settled; it ends its
   own work on any outcome but success, an interrupt included
   ([database.md › Stuck Runs](database.md#stuck-runs)). A body that does not decode by the

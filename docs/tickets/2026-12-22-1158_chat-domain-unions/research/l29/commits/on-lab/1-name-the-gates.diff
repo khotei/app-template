@@ -1,0 +1,162 @@
+diff --git a/.claude/CLAUDE.md b/.claude/CLAUDE.md
+index 7850a05c..66137e38 100644
+--- a/.claude/CLAUDE.md
++++ b/.claude/CLAUDE.md
+@@ -30,8 +30,8 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
+ - Everything runs through `make <target>` (`make help`) from the one root `Makefile`, on the tree
+   it runs in: that tree's `.env`, stage and ports. A new worktree runs `make worktree NAME=<name>`
+   in it first, which installs it and writes them.
+-- `make check` runs every gate, the cheapest first; CI runs each but the e2e as a job of the
+-  matrix in `.github/workflows/ci.yml`, which lists them by hand.
++- `make check` runs every gate; CI runs each but the e2e as a job of the matrix in
++  `.github/workflows/ci.yml`, which lists them by hand.
+ - Tests: `make test-unit` (no Docker); one unit file by
+   `bun --bun vitest run --project unit <path> -t <name>`, as `bun test` skips vitest's projects.
+   `make test-e2e` (Docker running) is the one e2e run, one per tree at a time, on the tree's stage.
+@@ -93,7 +93,7 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
+ 
+ ## Instructions and work
+ 
+-- A `CLAUDE.md` holds at most 120 lines and a rule file 120, checked by `make doc-lint`.
++- A `CLAUDE.md` holds at most 120 lines and a rule file 120, checked by `make docs`.
+ - The share of the loaded lines a cut for the load alone must remove: a fifth.
+ - The open work is the `Later` list: a lab's in its `lab.md`, else the roadmap's in
+   `docs/knowledge/roadmap.md`.
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 1db887be..58269277 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -28,12 +28,10 @@ jobs:
+       matrix:
+         gate:
+           - api-client-check
+-          - lint
+           - typecheck
+-          - link-check
+           - migration-check
+-          - sh-lint
+-          - doc-lint
++          - lint
++          - docs
+           - test-unit
+     steps:
+       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+diff --git a/.misc/lint/markdownlint-cli2.mjs b/.misc/lint/markdownlint-cli2.mjs
+index 1d8232c2..ce5612d5 100644
+--- a/.misc/lint/markdownlint-cli2.mjs
++++ b/.misc/lint/markdownlint-cli2.mjs
+@@ -1,4 +1,4 @@
+-// The doc lint (`make doc-lint`): the Markdown outside docs/tickets/ and repos/, held to the width
++// The doc lint (`make docs`): the Markdown outside docs/tickets/ and repos/, held to the width
+ // and to the four rules below; every other markdownlint rule is off.
+ import { execFileSync } from 'node:child_process'
+ import { existsSync, readFileSync } from 'node:fs'
+@@ -21,7 +21,7 @@ function git(...args) {
+ // as LIMITS_LINE once its numbers become <n>. A reworded line stops the run, naming the line.
+ const LIMITS_RULE = '.claude/CLAUDE.md'
+ const LIMITS_LINE =
+-  '- A `CLAUDE.md` holds at most <n> lines and a rule file <n>, checked by `make doc-lint`.'
++  '- A `CLAUDE.md` holds at most <n> lines and a rule file <n>, checked by `make docs`.'
+ const limitsLines = readFileSync(resolve(root, LIMITS_RULE), 'utf8')
+   .split('\n')
+   .filter((line) => line.replace(/[0-9]+/g, '<n>') === LIMITS_LINE)
+diff --git a/.misc/lint/shellcheckrc b/.misc/lint/shellcheckrc
+index 63a14db2..e6389627 100644
+--- a/.misc/lint/shellcheckrc
++++ b/.misc/lint/shellcheckrc
+@@ -1,4 +1,4 @@
+-# The shell lint (`make sh-lint`), handed to ShellCheck with --rcfile, so an editor's ShellCheck,
++# The shell lint (in `make lint`), handed to ShellCheck with --rcfile, so an editor's ShellCheck,
+ # which looks for .shellcheckrc by name, does not apply it.
+ 
+ # Every optional check, the masked return of a command substitution (SC2312) among them: a
+diff --git a/Makefile b/Makefile
+index 96c7f571..45cd84ea 100644
+--- a/Makefile
++++ b/Makefile
+@@ -7,7 +7,7 @@ SHELL = /bin/bash -o pipefail
+ .DEFAULT_GOAL := help
+ 
+ .PHONY: help setup reset worktree worktree-remove app-start app-deploy api-dev workers-dev llm-prices \
+-  web-dev check doc-lint sh-lint link-check review-rules lint fmt \
++  web-dev check docs review-rules lint fmt \
+   typecheck test test-unit test-e2e outdated vendor-effect vendor-drizzle vendor-alchemy \
+   migration migration-check api-snapshot api-client-check
+ 
+@@ -132,26 +132,21 @@ workers-dev: ## Run the workers as a process by hand, on the settings make app-s
+ web-dev: ## Run the web's Vite by hand on the port past the tree's base, /api to the api's process
+ 	cd apps/web && bun run dev
+ 
+-check: api-client-check lint typecheck link-check migration-check sh-lint doc-lint test ## Run every gate, the cheapest first
+-
+-# Its scope and rules are .misc/lint/markdownlint-cli2.mjs; a reworded limits line stops it with 2.
+-doc-lint: ## Lint the Markdown outside docs/tickets: width, paths, rule filters, file limits
+-	@bunx markdownlint-cli2 --config .misc/lint/markdownlint-cli2.mjs
++check: api-client-check typecheck migration-check lint docs test ## Run every gate
+ 
+ # Each image by version and by the digest of its multi-arch index, so a moved tag changes nothing.
+ SHELLCHECK_IMAGE = koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d
+ LYCHEE_IMAGE = lycheeverse/lychee:0.24.2@sha256:eaff3e0a13603c9a701accfcc84f44158bb77bf36ecfa4622b626056c3463892
+ 
+-sh-lint: ## Lint the git hooks and the shell scripts outside repos/ and docs/tickets/ with ShellCheck (Docker running)
+-	@git ls-files -z -co --exclude-standard -- '*.sh' '.husky/*' ':!:repos/' ':!:docs/tickets/' | xargs -0 \
+-		docker run --rm -v "$(CURDIR):/mnt" -w /mnt $(SHELLCHECK_IMAGE) --rcfile .misc/lint/shellcheckrc
+-
+ LYCHEE = docker run --rm -v "$(CURDIR):/input:ro" -w /input $(LYCHEE_IMAGE) --offline --no-progress
+ 
+ # git lists the files, as a glob walks node_modules/ and .claude/worktrees/ before any exclude
+ # applies. .github/ stays out: the PR template's links are placeholders. A ticket is a record, and
+ # its links to a heading that has since gone stay as they were written, so its anchors go unread.
+-link-check: ## Check the Markdown's relative links and, outside docs/tickets/, their anchors with lychee (Docker running)
++# markdownlint's scope and rules are .misc/lint/markdownlint-cli2.mjs; a reworded limits line stops
++# it with 2.
++docs: ## Lint the Markdown outside docs/tickets/, then check its links and, in docs/tickets/, its links to files (Docker running)
++	@bunx markdownlint-cli2 --config .misc/lint/markdownlint-cli2.mjs
+ 	@git ls-files -z -co --exclude-standard -- '*.md' ':!:.github/' ':!:repos/' ':!:docs/tickets/' | \
+ 		xargs -0 $(LYCHEE) --include-fragments
+ 	@$(LYCHEE) 'docs/tickets/**/*.md'
+@@ -163,8 +158,10 @@ BASE = HEAD
+ review-rules: ## List the rules that bind the diff from BASE (default HEAD), or the files of PATHS: no paths: filter, or one they match
+ 	@bun .misc/lint/rule-filters.mjs $(if $(PATHS),--paths $(PATHS),'$(BASE)')
+ 
+-lint: ## Lint with bun lint, GitHub's annotations in CI, then check the format with bun fmt
++lint: ## Lint the code, check its format, then lint the shell scripts and the git hooks (Docker running)
+ 	@bun lint $(if $(GITHUB_ACTIONS),-f github); status=$$?; bun fmt --check && exit $$status
++	@git ls-files -z -co --exclude-standard -- '*.sh' '.husky/*' ':!:repos/' ':!:docs/tickets/' | xargs -0 \
++		docker run --rm -v "$(CURDIR):/mnt" -w /mnt $(SHELLCHECK_IMAGE) --rcfile .misc/lint/shellcheckrc
+ 
+ # A finding of these rules has more than one fix, and the one suggested changes what the code does:
+ # make lint reports it and a person chooses. `x == undefined` made `===` no longer matches null,
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index 2f8322a4..5956d262 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -7,9 +7,9 @@ the rest in [Catalogs](#catalogs); a doc says "the pinned version" and never rep
+ ## Commands
+ 
+ Everything runs through the root `Makefile` (GNU Make 3.81, the macOS default). There is no
+-`Makefile` in any workspace. Beyond Bun, one tool is a prerequisite: Docker, for `make test-e2e`
+-and `make app-start`; `make check` needs only Docker, and `make setup` and `make test-unit` need
+-none.
++`Makefile` in any workspace. Beyond Bun, one tool is a prerequisite: Docker, for `make test-e2e`,
++`make app-start`, and `make lint` and `make docs`, which run ShellCheck and lychee from their images;
++`make check` needs only Docker, and `make setup` and `make test-unit` need none.
+ 
+ `make help` lists every target with what it does; a recipe, and why it is so, is in the
+ `Makefile`. `make check` runs every gate, in the order its recipe lists, before every commit and
+@@ -41,12 +41,12 @@ may change it (`signal.aborted`), a browser API a page may lack, JSON cast to a
+ `message.failed || force`, where `??` would change the answer, as `false ?? true` is `false`: it is
+ written `message.failed === true || force`.
+ `.misc/lint/` keeps markdownlint's and ShellCheck's configs and the rule filter, for what serves
+-the repo and not the template's code. `make doc-lint` hands `markdownlint-cli2` its config with
++the repo and not the template's code. `make docs` hands `markdownlint-cli2` its config with
+ `--config`, so an editor's markdownlint, which looks for a config by name, does not apply the
+-repo's rules; `make sh-lint` hands ShellCheck its config with `--rcfile` for the same reason.
++repo's rules; `make lint` hands ShellCheck its config with `--rcfile` for the same reason.
+ It reads the `*.sh` outside `repos/` and `docs/tickets/`, and the git hooks of `.husky/`, each hook
+ naming its shell by a `# shellcheck shell=sh` line, as Husky runs it by `sh` and it has no shebang.
+-`make link-check` reads every Markdown file outside `repos/` and `.github/`, the folders' `CLAUDE.md`
++`make docs` also reads every Markdown file outside `repos/` and `.github/`, the folders' `CLAUDE.md`
+ among them: each relative link names a file that exists and, outside `docs/tickets/`, its `#anchor`
+ a heading of it. A ticket keeps its links as they were written, so its anchors are not checked.
+ Markdown is markdownlint's alone: `bun fmt` ignores `**/*.md`.

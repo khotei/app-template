@@ -1,0 +1,109 @@
+diff --git a/packages/aws/queue/__tests__/queue-poll.test.ts b/packages/aws/queue/__tests__/queue-poll.test.ts
+index e1f4d8d..6b4d4c9 100644
+--- a/packages/aws/queue/__tests__/queue-poll.test.ts
++++ b/packages/aws/queue/__tests__/queue-poll.test.ts
+@@ -32,6 +32,7 @@ const buildConsume =
+ const queueUrl = 'http://sqs.test/000000000000/pinged-a1b2'
+ const receiveRefused = new Cause.TimeoutError('receive refused')
+ const deleteRefused = new Cause.TimeoutError('delete refused')
++const hideRefused = new Cause.TimeoutError('hide refused')
+ 
+ /** A message of the queue whose body is `ping`. */
+ const buildMessage = (ping: string) => ({
+@@ -66,8 +67,8 @@ const refuseEntries = (
+ /**
+  * A recorder standing in for SQS: hands out `batches` in order, then waits on the next receive for
+  * good, and records each call in `asked`; a batch of `'fail'` is a receive that fails, a delete of
+- * the message `undeletable` fails, and a hide or a delete refuses the entry of the message
+- * `refused`.
++ * the message `undeletable` fails, as does a hide of the message `unhidable`, and a hide or a delete
++ * refuses the entry of the message `refused`.
+  */
+ const layerSqsTest = (
+   batches: ReadonlyArray<Array<ReturnType<typeof buildMessage>> | 'fail'>,
+@@ -83,7 +84,13 @@ const layerSqsTest = (
+           url: QueueUrl,
+           visibility: Entries[0]?.VisibilityTimeout,
+         }),
+-      ).pipe(Effect.as({ $metadata: {}, Failed: refuseEntries(Entries), Successful: [] })),
++      ).pipe(
++        Effect.andThen(
++          Arr.some(Entries, ({ ReceiptHandle }) => ReceiptHandle === 'receipt-unhidable')
++            ? Effect.fail(hideRefused)
++            : Effect.succeed({ $metadata: {}, Failed: refuseEntries(Entries), Successful: [] }),
++        ),
++      ),
+     deleteMessageBatch: ({ QueueUrl, Entries = [] }) =>
+       Ref.update(asked, (all) =>
+         Arr.append(all, {
+@@ -316,6 +323,36 @@ describe('QueuePoll.poll', () => {
+     }).pipe(Effect.provide(logger))
+   })
+ 
++  it.effect('deletes the acknowledged messages when the hide of the failed ones fails', () => {
++    const { logs, layer: logger } = recordLogs()
++    return Effect.gen(function* () {
++      const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
++      const consume = () => Effect.succeed({ batchItemFailures: [{ itemIdentifier: 'unhidable' }] })
++
++      const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
++        Effect.provide(
++          layerSqsTest(
++            [[buildMessage('unhidable'), buildMessage('p1'), buildMessage('p2')]],
++            asked,
++          ),
++        ),
++        Effect.forkChild,
++      )
++      yield* TestClock.adjust('1 second')
++      yield* Fiber.interrupt(polling)
++
++      assert.deepStrictEqual(
++        Arr.filter(yield* Ref.get(asked), ({ action }) => action === 'delete'),
++        [{ action: 'delete', ids: ['0', '1'], url: queueUrl }],
++      )
++      assert.deepStrictEqual(
++        Arr.map(logs, (line) => Struct.pick(line, ['level', 'message'])),
++        [{ level: 'Warn', message: 'messages not hidden' }],
++      )
++      assert.strictEqual(logs[0]?.error, hideRefused)
++    }).pipe(Effect.provide(logger))
++  })
++
+   it.effect("names a batch call's entries by their messages' indexes in the call", () =>
+     Effect.gen(function* () {
+       const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
+diff --git a/packages/aws/queue/queue-poll.ts b/packages/aws/queue/queue-poll.ts
+index e031a1f..484aab8 100644
+--- a/packages/aws/queue/queue-poll.ts
++++ b/packages/aws/queue/queue-poll.ts
+@@ -93,13 +93,14 @@ export class QueuePoll {
+    * Runs `consume` on each batch of the queue at `queueUrl`, then deletes the batch's messages but
+    * those it reports failed, which it hands back for the queue's own visibility, as a Lambda's
+    * event source does; a batch whose delete fails comes back after `visibilitySeconds`, as does a
+-   * message whose delete SQS refuses. A failed receive is logged and tried again after
+-   * `receiveRetry`, a failed delete logged, and each message SQS refuses to delete or to hide for
+-   * the queue's visibility logged with SQS's reason; a refusal to hide a batch again while it is
+-   * handled is not logged, as the final hide or the batch's redelivery shows it. A refused read of
+-   * the queue's visibility, or one with no visibility, is a defect. It receives the next batch
+-   * while earlier ones are handled, up to `batchesInFlight`; its end interrupts those still
+-   * running.
++   * message whose delete SQS refuses. A failed hide for the queue's visibility holds up no delete:
++   * the messages it was for come back after `visibilitySeconds` too. A failed receive is logged and
++   * tried again after `receiveRetry`, a failed delete or such a hide logged, and each message SQS
++   * refuses to delete or to hide for the queue's visibility logged with SQS's reason; a refusal to
++   * hide a batch again while it is handled is not logged, as the final hide or the batch's
++   * redelivery shows it. A refused read of the queue's visibility, or one with no visibility, is a
++   * defect. It receives the next batch while earlier ones are handled, up to `batchesInFlight`; its
++   * end interrupts those still running.
+    */
+   static readonly poll = Effect.fnUntraced(function* <R>(
+     queueUrl: string,
+@@ -150,6 +151,7 @@ export class QueuePoll {
+       if (Arr.isReadonlyArrayNonEmpty(retried)) {
+         yield* hide(retried, queueVisibility).pipe(
+           Effect.tap((response) => logRefused('message not hidden', retried, response)),
++          Effect.ignore({ log: 'Warn', message: 'messages not hidden' }),
+         )
+       }
+       if (Arr.isReadonlyArrayEmpty(done)) return

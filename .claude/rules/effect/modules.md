@@ -25,19 +25,31 @@ paths:
     (`Predicate.isString`, `Predicate.hasProperty`) by its function; a predicate of one value made
     of two predicates of that value `Predicate.and` or `Predicate.or`, never `&&` or `||` between
     their calls; a check that narrows or maps `Filter`;
-    a choice over a tagged union's variants `Match.valueTags`, whose arms, keyed by tag, the
-    library checks total; a choice of three arms or more over conditions `Match`; sorting and
+    a total choice of behaviour over a closed set: over a `_tag` union, a `Data.taggedEnum`
+    included, `Match.valueTags`; over another discriminator the union's own `match` that
+    `Schema.toTaggedUnion` adds, else `Match.discriminatorsExhaustive`; over a literal, or a
+    union with no discriminator, `Match.value` with a `Match.when` per case and
+    `Match.exhaustive`; over an `Option` or a `Result` `Option.match`, `Result.match`
+    (`Match.orElse`, `Match.orElseAbsurd`, `Match.option`, `Match.result`, a union's
+    `matchOrElse`, a `Match.not` arm and the `orElse` argument of `Effect.catchTag`, `catchTags`,
+    `catchReason` and `catchReasons` are the library's default arms); a choice of three arms
+    or more over conditions `Match`; a setting read only while its toggle is on: the one reader the
+    project's instructions name, else `Config.flatMap` over the toggle with `Boolean.match` in it,
+    never a union of the two shapes; sorting and
     extremes `Order`; sameness `Equivalence`, a value with a schema by `Schema.toEquivalence(…)`,
     never `===` on records; merging two values of one type by a rule of how they combine
     `Combiner`, folding many `Reducer`, never an accumulator loop or `reduce`; success or failure
-    as data `Result`; text for a log `Formatter`, never `JSON.stringify`; composing `Function`;
+    as data `Result`; a value a predicate keeps or refuses the `liftPredicate` of `Option` or
+    `Result`; text for a log `Formatter`, never `JSON.stringify`; composing `Function`;
   - **types:** a utility type from `Types`, then from the utility-type library the project's
     instructions name; a named type alias whose own expression is a `Pick`, an `Omit`, a
     `Partial` or an intersection of object types wrapped in `Types.Simplify`;
   - **effect operations:** an effect per element of a list `Effect.forEach`, with
     `{ discard: true }` where its results are not read, never `Effect.all` over the list mapped
-    to effects; a check on a piped effect's result `Effect.filterOrFail` over a named predicate
-    (`(order) => !OrderPolicy.isShipped(order)`); an absence that fails `Effect.fromOption`;
+    to effects; a refusal of the domain on a piped effect's result `Effect.flatMap` into
+    `Effect.fromResult` of the check, and a check of open data (an outside answer, a row count)
+    `Effect.filterOrFail` over a named predicate (`(page) => Arr.isReadonlyArrayNonEmpty(page.items)`);
+    an absence that fails `Effect.fromOption`;
     failures settled by tag `Effect.catchTag` or `catchTags`, kinds under one `reason`
     `Effect.catchReason` or `catchReasons`; a `Cause` read by its predicates and finders, never
     by walking it.
@@ -46,6 +58,8 @@ paths:
   - The language's own operators and property reads (`text.length`, `a + b`, `a < b`) stay, and
     so does a global function no module repeats (`Math.ceil`).
   - A lone default stays `??`; a branch on a `null` that a library returns stays a ternary.
+  - A choice written as a table keyed by the literal, its rows functions or effects included, is
+    outside the `Match.value` clause; whether a choice is a match or a table is not decided here.
   - A condition whose later part reads what an earlier part proved present
     (`hasProperty(order, 'lines') && hasProperty(order.lines, 'total')`) is one predicate, written
     with `&&`: `Predicate.and` hands its second predicate the first one's input, not its
@@ -55,15 +69,14 @@ paths:
     declared under a name, which this clause binds:
     `const isActive = (order: Order) => isPaid(order) && isOpen(order)` →
     `const isActive = Predicate.and((order: Order) => isPaid(order), (order: Order) => isOpen(order))`.
-  - A choice by a literal of a closed set (a status, a stage) is no `Match`: the literal selects
-    a row of a table keyed by the set.
   - `Types.Simplify` maps an object type's keys and drops call and construct signatures: an inline
     parameter type, a `satisfies` target, an `interface … extends`, a generic helper's own mapped
     or conditional type, an alias whose own expression is another named generic or a union (its
     members are wrapped each), and an intersection with a type that has signatures or with a
     library's own interface (an `Effect`, a class) take none.
-  - A generator returns early on `Option.isSome` or `Option.isNone`, and a condition its body
-    tests ends it by an early return, not by `filterOrFail`.
+  - A generator leaves early on `Option.isNone` or `Option.isSome` where that side only leaves,
+    and a condition over open data that only leaves ends it by an early return, not by
+    `filterOrFail`.
   - A `for … of` around `yield*` stays where the loop exits early.
   - `Struct.pick` copies own fields only: a value a class computes by a getter is set by hand.
   - A test's assertion takes the comparator its runner offers for its kind of value; it is no
@@ -89,11 +102,13 @@ paths:
 - **Tier:** form
 
 ### pure-code-returns-plain-values
-- **Subject:** a computation that cannot fail, reads no service and performs no effect (a
-  builder, a mapper, a business rule over values).
-- **Requirement:** it returns its value, not an `Effect`.
+- **Subject:** a computation that reads no service and performs no effect (a builder, a mapper, a
+  business rule over values, a check that refuses).
+- **Requirement:** it returns its value, not an `Effect`; one that refuses returns a `Result`
+  of what it answers, if anything, and its failure, which a generator raises by
+  `yield* Effect.fromResult(…)`.
 - **Applicability:** code written with Effect 4. A function whose type another API fixes as
   effectful (a service's shape, a framework's handler) stays effectful, whatever its body.
 - **Purpose:** an effect around a value that cannot fail makes every caller yield for nothing and
-  hides that the code is pure.
+  hides that the code is pure; a check as a `Result` is tested as a value.
 - **Tier:** form

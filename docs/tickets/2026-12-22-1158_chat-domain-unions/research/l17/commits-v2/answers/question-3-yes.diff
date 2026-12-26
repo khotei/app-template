@@ -1,0 +1,40 @@
+diff --git a/apps/e2e/api/chat.e2e.ts b/apps/e2e/api/chat.e2e.ts
+index 6b8d59e2..0a9886c9 100644
+--- a/apps/e2e/api/chat.e2e.ts
++++ b/apps/e2e/api/chat.e2e.ts
+@@ -164,15 +164,12 @@ describe('a fault or a limit one process meets, through the api', () => {
+   )
+ 
+   it.live(
+-    "a user whose reply reached their spend limit is refused the next ask, and another user's passes",
++    'a user whose reply reached their spend limit is refused the next ask',
+     () =>
+       Effect.gen(function* () {
+         const api = yield* ApiClient
+-        const stranger = yield* StrangerApiClient
+         yield* api.identity.recognise()
+-        yield* stranger.identity.recognise()
+         const chat = yield* api.chats.create()
+-        const strangerChat = yield* stranger.chats.create()
+         const asked = yield* api.chats.askMessage({
+           params: { chatId: chat.id },
+           payload: { text: 'Hello' },
+@@ -189,10 +186,6 @@ describe('a fault or a limit one process meets, through the api', () => {
+           .pipe(Effect.flip)
+ 
+         const reloaded = yield* api.chats.listMessages({ params: { chatId: chat.id } })
+-        const strangerAsked = yield* stranger.chats.askMessage({
+-          params: { chatId: strangerChat.id },
+-          payload: { text: 'Hello' },
+-        })
+         assert.instanceOf(refused, LlmUsageLimitReachedError)
+         assertSchemaEquals(
+           LlmUsageLimitReachedError,
+@@ -203,7 +196,6 @@ describe('a fault or a limit one process meets, through the api', () => {
+           Arr.map(reloaded, ({ text }) => text),
+           ['Hello', scriptedAnswers.reply],
+         )
+-        assert.strictEqual(strangerAsked.run.status, 'queued')
+       }).pipe(Effect.provide(layerStandTest({ userLlmUsageLimit: LlmUsageLimit.make(1) }))),
+     caseTimeout,
+   )

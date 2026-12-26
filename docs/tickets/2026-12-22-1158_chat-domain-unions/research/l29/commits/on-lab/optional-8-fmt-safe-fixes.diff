@@ -1,0 +1,65 @@
+diff --git a/.claude/rules/principles/comments.md b/.claude/rules/principles/comments.md
+index 9f7a17ba..5bbd0807 100644
+--- a/.claude/rules/principles/comments.md
++++ b/.claude/rules/principles/comments.md
+@@ -44,7 +44,7 @@ paths:
+   - A test-support export's doc names its role (a test client, a stub, a recorder, a scripted
+     sequence, a fixture, a helper) and what it stands in for or builds, which a test's writer
+     cannot get from its name.
+-  - Where a lint fix sorts the members of a type (Bun 1.5's `bun lint --fix-suggestions` with
++  - Where a lint fix sorts the members of a type (Bun 1.5's `bun lint --fix` with
+     `@typescript-eslint/sort-type-constituents`), a comment on a union or an intersection sits on
+     its declaration, above it, never before or between its members:
+     `type OrderStatus = 'draft' /* not sent yet */ | 'sent'` →
+@@ -54,8 +54,9 @@ paths:
+   - The upstream reference a workaround names is no ticket id and no history of the change.
+ - **Purpose:** a comment that restates code goes stale with it and is acted on with full
+   confidence, while a "why" does not; every workaround is found by one search and removed at the
+-  release that fixes it. The fix that sorts a type's members deletes a comment between them, or
+-  leaves one that stood before the first member before another, and the lint passes after it.
++  release that fixes it. The fix that sorts a type's members leaves a comment that stood before the
++  first member before another, and its suggestion deletes one between them; the lint passes after
++  either.
+ - **Tier:** form
+ 
+ ```diff
+diff --git a/Makefile b/Makefile
+index 2fd3314f..a17c3909 100644
+--- a/Makefile
++++ b/Makefile
+@@ -153,16 +153,9 @@ lint: ## Lint the code, check its format, then lint the shell scripts and the gi
+ 	bun fmt --check
+ 	docker run --rm -v "$(CURDIR):/mnt" -w /mnt $(SHELLCHECK_IMAGE) $(SHELL_FILES)
+ 
+-# A finding of these rules has more than one fix, and the one suggested changes what the code does:
+-# make lint reports it and a person chooses. `x == undefined` made `===` no longer matches null,
+-# `x!.y` made `x?.y` hands on an undefined where it threw, `||` made `??` keeps a 0 and an empty
+-# text, and `x?.y` made `x.y` throws where the type is wrong.
+-FMT_LEAVES = eqeqeq @typescript-eslint/no-non-null-assertion \
+-  @typescript-eslint/no-unnecessary-condition @typescript-eslint/prefer-nullish-coalescing
+-
+-fmt: ## Format with bun fmt, apply bun lint's fixes and suggestions, then format again; the findings of sort-keys and of FMT_LEAVES are fixed by hand
+-	bun fmt; bun lint --fix --fix-suggestions $(FMT_LEAVES:%=--rule '%: off'); status=$$?; \
+-		bun fmt && exit $$status
++fmt: ## Apply bun lint's safe fixes, then format with bun fmt; make lint names what is left to fix by hand
++	-bun lint --fix
++	bun fmt
+ 
+ # The patched tsc @effect/tsgo ships, whether or not prepare patched node_modules; not bun check,
+ # which ignores tsconfig plugins and so misses every Effect diagnostic.
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index 05cc52d3..e29734c9 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -24,9 +24,8 @@ few staged files. A type-aware rule named in `[lint.rules]` builds it even witho
+ those of the key's rules that refuse Effect's forms or find nothing useful in the tree are turned
+ off there, each with its reason. These rules see Promises; an Effect left unrun stays the Effect
+ language service's, in `make typecheck`.
+-`make fmt` applies `bun lint`'s fixes and suggestions, but those of the rules that `FMT_LEAVES` of
+-the `Makefile` lists: a finding of theirs has more than one fix, and the one suggested changes what
+-the code does, so `make lint` reports it and a person chooses.
++`make fmt` applies `bun lint`'s fixes and not its suggestions, some of which change what the code
++does: `make lint` reports those findings, an unused import among them, and a person chooses.
+ It does write an import used only as a type as `import type`, and Vite then no longer loads the
+ module, which Bun loads in neither form: a module loaded for its side effect is a bare
+ `import '<module>'`.

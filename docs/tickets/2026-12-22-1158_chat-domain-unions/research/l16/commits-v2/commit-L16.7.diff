@@ -1,0 +1,118 @@
+diff --git a/application/generic/identity/services/identity-authenticator.ts b/application/generic/identity/services/identity-authenticator.ts
+index 1d2bc7f1fea8be23e03b178148e1b36f2579660f..4922b2163c71036d74a53dcf8150b9eaa42c5377 100644
+--- a/application/generic/identity/services/identity-authenticator.ts
++++ b/application/generic/identity/services/identity-authenticator.ts
+@@ -15,6 +15,7 @@ import {
+   type UserSecret,
+ } from '#identity/domain/user-secret/user-secret.model'
+ 
++/** Says who sends a request, by the user secret it carries. */
+ export class IdentityAuthenticator extends Context.Service<
+   IdentityAuthenticator,
+   {
+diff --git a/application/generic/user/__tests__/testing/user.test-fixture.ts b/application/generic/user/__tests__/testing/user.test-fixture.ts
+index adb6a7f375293179f9a89eee7766882351aec990..77736fc666744cafa1d29e68952188a49c5e2a51 100644
+--- a/application/generic/user/__tests__/testing/user.test-fixture.ts
++++ b/application/generic/user/__tests__/testing/user.test-fixture.ts
+@@ -3,7 +3,10 @@ import { DateTime } from 'effect'
+ import { User, type UserCredential, UserSecretHash } from '#user/domain/user/user.model'
+ import { UserId } from '#user/domain/user/user.util'
+ 
+-/** A fixture: Ada, a stored user. */
++/**
++ * A fixture: Ada, a stored user, made at a time with milliseconds, not at `epoch`, so a read of her
++ * from Postgres shows that the column keeps them.
++ */
+ export const ada = new User({
+   createdAt: DateTime.makeUnsafe('2026-10-18T00:00:00.123Z'),
+   id: UserId.make('0192d4e0-7b3a-7c00-8000-000000000010'),
+diff --git a/application/generic/user/domain/user/user.model.ts b/application/generic/user/domain/user/user.model.ts
+index 32702814b1a64c315ba71c90dc5e541af88d27de..db594304a81c7580d5f849ac29a29f05f53a3a98 100644
+--- a/application/generic/user/domain/user/user.model.ts
++++ b/application/generic/user/domain/user/user.model.ts
+@@ -3,6 +3,7 @@ import { Model } from 'effect/schema'
+ 
+ import { UserId } from '#user/domain/user/user.util'
+ 
++/** An anonymous browser, as `users` holds it: no account, as there is nothing to sign in to. */
+ export class User extends Model.Class<User>('User')({
+   createdAt: Model.DateTimeInsertFromDate,
+   id: Model.UuidV7Insert(UserId),
+@@ -14,7 +15,10 @@ export const UserSecretHash = Schema.String.check(Schema.isPattern(/^[0-9a-f]{64
+ )
+ export type UserSecretHash = typeof UserSecretHash.Type
+ 
+-/** What a user is recognised by, as stored: the hash of a secret, never the secret. */
++/**
++ * What a user is recognised by, as stored: the hash of a secret, never the secret. A type alone, as
++ * no path decodes one: its kind is a literal the code writes, and its hash has a schema of its own.
++ */
+ export interface UserCredential {
+   readonly kind: 'secret'
+   readonly hash: UserSecretHash
+diff --git a/application/supporting/usage/domain/llm-usage-totals/llm-usage-totals.model.ts b/application/supporting/usage/domain/llm-usage-totals/llm-usage-totals.model.ts
+index 677e5fe6de6cdeb68b2a4d36e688b0465bc2f5c1..ce52f9602ecaa606e380e999f9cce172307fdc1e 100644
+--- a/application/supporting/usage/domain/llm-usage-totals/llm-usage-totals.model.ts
++++ b/application/supporting/usage/domain/llm-usage-totals/llm-usage-totals.model.ts
+@@ -6,6 +6,7 @@ import { Nanousd } from '#usage/domain/llm-usage/llm-usage.util'
+ export class LlmUsageTotals extends Schema.Class<LlmUsageTotals>('LlmUsageTotals')({
+   cacheReadTokens: Schema.Natural,
+   cacheWriteTokens: Schema.Natural,
++  /** How many usages, each one billed request; named `calls` as `GET /usage` serves it. */
+   calls: Schema.Natural,
+   costNanousd: Nanousd,
+   inputTokens: Schema.Natural,
+diff --git a/application/supporting/usage/domain/llm-usage/llm-usage-cost.ts b/application/supporting/usage/domain/llm-usage/llm-usage-cost.ts
+index ac590d35bd499c47c34506207190f396e31c2396..9603c2a396a4e35dc4abed4575785be7e1c28c0f 100644
+--- a/application/supporting/usage/domain/llm-usage/llm-usage-cost.ts
++++ b/application/supporting/usage/domain/llm-usage/llm-usage-cost.ts
+@@ -3,7 +3,7 @@ import type { Types } from 'effect'
+ import type { LlmTokenPrices } from '#usage/domain/llm-price/llm-price.model'
+ import type { LlmUsage } from '#usage/domain/llm-usage/llm-usage.model'
+ 
+-/** What a call of a language model cost at its model's price, in billionths of a dollar. */
++/** What a billed request cost at its model's price, in billionths of a dollar. */
+ export class LlmUsageCost {
+   static readonly build = (
+     usage: Types.Simplify<
+@@ -17,7 +17,7 @@ export class LlmUsageCost {
+     usage.outputTokens * price.outputNanousd
+ 
+   /**
+-   * A call with no answer, priced from what it sent: each byte of the request as an input token
++   * A request with no answer, priced from what it sent: each byte of the request as an input token
+    * and `maxTokens` as output, as the provider bills it unseen and the overcount errs toward the
+    * owner's budget.
+    */
+diff --git a/application/supporting/usage/domain/llm-usage/llm-usage.model.ts b/application/supporting/usage/domain/llm-usage/llm-usage.model.ts
+index a10388f8150764b1f9c3707e8230fbd56e933203..f24a90b3a97804d42969cbd52fb8bdd5bbd13d1b 100644
+--- a/application/supporting/usage/domain/llm-usage/llm-usage.model.ts
++++ b/application/supporting/usage/domain/llm-usage/llm-usage.model.ts
+@@ -13,9 +13,9 @@ export const LlmUsagePurpose = Schema.NonEmptyString.pipe(Schema.brand('LlmUsage
+ export type LlmUsagePurpose = typeof LlmUsagePurpose.Type
+ 
+ /**
+- * One billed call of a language model, as `llm_usages` holds it: the user it is billed to, what
+- * it was asked for, how it ended (Anthropic's `stop_reason`, or `timeout` when no answer came),
+- * its tokens and its price. A call with no answer is priced from what it sent, `costEstimated`.
++ * One billed request of a language model, as `llm_usages` holds it: the user it is billed to, what
++ * it was asked for, how it ended (Anthropic's `stop_reason`, or `timeout` when no answer came), its
++ * tokens and its price. One with no answer is priced from what it sent, `costEstimated`.
+  */
+ export class LlmUsage extends Model.Class<LlmUsage>('LlmUsage')({
+   cacheReadTokens: Schema.Natural.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+diff --git a/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts b/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts
+index 47cea23f6cef6f11c6a7e7aa03a08c9fcfd1d301..e3d9ba72183bde19f1e0234bb5e8da51a0bbff0e 100644
+--- a/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts
++++ b/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts
+@@ -64,6 +64,10 @@ export class RefreshLlmPriceUseCase extends Context.Service<
+   }),
+ }) {
+   static readonly layerNoDeps = Layer.effect(this, this.make)
++  /**
++   * Closed over its page client too, an adapter of this module that takes no setting, so a process
++   * has nothing to pick; the shared `HttpClient` and `DatabaseClient` stay open.
++   */
+   static readonly layer = this.layerNoDeps.pipe(
+     Layer.provide([LlmPriceRepository.layer, DbTransaction.layer, LlmPricePageClient.layer]),
+   )

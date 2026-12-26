@@ -1,0 +1,199 @@
+diff --git a/.claude/rules/data/models.md b/.claude/rules/data/models.md
+index ea0f2ac8..607b6b46 100644
+--- a/.claude/rules/data/models.md
++++ b/.claude/rules/data/models.md
+@@ -66,8 +66,8 @@ paths:
+   each field is declared by the variant helper for its kind:
+   - an id the insert generates: `Model.UuidV7Insert(OrderId)`;
+   - the times: `Model.DateTimeInsertFromDate` (created), `Model.DateTimeUpdateFromDate` (updated);
+-  - a field the insert alone sets: `CustomerId.pipe(Model.FieldExcept(['update', 'jsonUpdate']))`,
+-    written inline;
++  - a field the insert alone sets: `CustomerId.pipe(insertOnly)`, by one shared modifier,
++    `insertOnly = Model.FieldExcept(['update', 'jsonUpdate'])`, never by the call at the field;
+   - a field the API may not serve, a secret included: `Model.Sensitive`;
+   - a record of another table a read fills: `Model.FieldOnly(['select'])`.
+ 
+@@ -99,7 +99,7 @@ paths:
+ ```ts
+ const orderFields = {
+   createdAt: Model.DateTimeInsertFromDate,
+-  customerId: CustomerId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
++  customerId: CustomerId.pipe(insertOnly), // the project's one shared modifier
+   id: Model.UuidV7Insert(OrderId),
+   review: Schema.OptionFromNullOr(Review).pipe(
+     Schema.withConstructorDefault(Effect.succeedNone), // an order is stored before its review
+diff --git a/application/core/chat/domain/chat/chat.model.ts b/application/core/chat/domain/chat/chat.model.ts
+index 0ff8feb3..39f8b0da 100644
+--- a/application/core/chat/domain/chat/chat.model.ts
++++ b/application/core/chat/domain/chat/chat.model.ts
+@@ -2,6 +2,7 @@ import { Effect, Schema } from 'effect'
+ import { Model } from 'effect/schema'
+ 
+ import { UserId } from '@app-template/application/user/domain'
++import { SchemaField } from '@app-template/packages/schema'
+ 
+ import { ChatContext } from '#chat/domain/chat-context/chat-context.model'
+ import { ChatId } from '#chat/domain/chat/chat.util'
+@@ -45,5 +46,5 @@ export class Chat extends Model.Class<Chat>('Chat')({
+   ),
+   title: Schema.OptionFromNullOr(ChatTitle),
+   updatedAt: Model.DateTimeUpdateFromDate,
+-  userId: UserId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
++  userId: UserId.pipe(SchemaField.insertOnly),
+ }) {}
+diff --git a/application/core/chat/domain/message/message.model.ts b/application/core/chat/domain/message/message.model.ts
+index a6ab9d42..d279b948 100644
+--- a/application/core/chat/domain/message/message.model.ts
++++ b/application/core/chat/domain/message/message.model.ts
+@@ -2,7 +2,7 @@ import { Schema, Struct, type Types } from 'effect'
+ import { Model } from 'effect/schema'
+ 
+ import { UserId } from '@app-template/application/user/domain'
+-import { SchemaUnion } from '@app-template/packages/schema'
++import { SchemaField, SchemaUnion } from '@app-template/packages/schema'
+ 
+ import { ChatId } from '#chat/domain/chat/chat.util'
+ import { MessageId, MessageText, textPattern } from '#chat/domain/message/message.util'
+@@ -19,7 +19,7 @@ export class MessageNotFoundError extends Schema.TaggedError<MessageNotFoundErro
+ }
+ 
+ const messageFields = {
+-  chatId: ChatId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
++  chatId: ChatId.pipe(SchemaField.insertOnly),
+   createdAt: Model.DateTimeInsertFromDate,
+   id: Model.UuidV7Insert(MessageId),
+   /** Finished text: a user's as asked, an assistant's as the Run that wrote it ended with. */
+@@ -30,7 +30,7 @@ const messageFields = {
+     }),
+   ),
+   /** The owner of the message's chat. */
+-  userId: UserId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
++  userId: UserId.pipe(SchemaField.insertOnly),
+ }
+ 
+ /** A message as `messages` holds it, read with its Run; a message is never changed. */
+diff --git a/application/core/chat/domain/run/run.model.ts b/application/core/chat/domain/run/run.model.ts
+index 1918633a..e9da26e9 100644
+--- a/application/core/chat/domain/run/run.model.ts
++++ b/application/core/chat/domain/run/run.model.ts
+@@ -75,13 +75,13 @@ export class RunNotRetryableError extends Schema.TaggedError<RunNotRetryableErro
+ }
+ 
+ const runFields = {
+-  chatId: ChatId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
++  chatId: ChatId.pipe(SchemaField.insertOnly),
+   createdAt: Model.DateTimeInsertFromDate,
+   id: Model.UuidV7Insert(RunId),
+   updatedAt: Model.DateTimeUpdateFromDate,
+   /** The owner of the Run's chat. */
+-  userId: UserId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+-  userMessageId: MessageId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
++  userId: UserId.pipe(SchemaField.insertOnly),
++  userMessageId: MessageId.pipe(SchemaField.insertOnly),
+ }
+ 
+ /**
+diff --git a/docs/knowledge/architecture.md b/docs/knowledge/architecture.md
+index 19faa9ed..cc7293c8 100644
+--- a/docs/knowledge/architecture.md
++++ b/docs/knowledge/architecture.md
+@@ -332,7 +332,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
+ | database tools any app could use | `packages/db/` | `DbTransaction`, with its doubles `DbTransaction.layerTest` and `layerTestAround(…)`, `DbClient` (the client's factory), `DbColumn` (the shared columns), `DbFilter`, `DbQuery` (a query's failure as its `SqlError`) |
+ | a repository's where as Drizzle's filter; the orders a read sorts by | `kernel/data/data-where.ts`, `data-entity-order.ts` | `Where`, `EntityOrder` |
+ | the queues: a queue's class with its send, an app's list of queues and its handlers, and the hosts that run them | `packages/aws/queue/message-queue.ts`, `queues.ts`, `queue-poll.ts`, `sqs-event.ts` | `MessageQueue.Class<Self>()(name, { message, visibilityTimeout, maxReceiveCount })`, a queue's class: the `Context.Service` of its send; `MessageQueue.buildSend` and `buildConsume`, a queue's send over a host's and its run of a handler on a batch; `MessageQueue.layerClientFromConfig(config)`, the SQS client a process builds at the address, region and credentials its config reads (floci's `WORKAROUND` once); `Queues.make(<Queue>, …)`, an app's list: `classes`, the queues in the list's order, `decodeUrls` and the environment's URLs read by the list's names, the hosts' sends `layerSendFromUrls(urls)` and `layerSendFromBinding(declare)` (over Alchemy's `SQS.SendMessage`), and `handle`, which starts `QueueHandlers`, a list of pairs of a queue and its handler (`HandledQueue`): `handle`, `provide`, `map`, each pair, `fromConfig`, the pair a variable names, a pair's `poll(url)`, a process's long poll of its queue (`QueuePoll.poll`, each batch handed to its handler and deleted after), and its `consume(declare, leaves)`, a Lambda's, on Alchemy's event source, the services built once on its init's scope ([aws.md](aws.md#queues)) |
+-| codecs whose failed encode or decode is a defect; a model's row coding, a read's rows into the model and a variant's make with its row, whose refused make dies; the id format's schema; a tagged union of models; the field a variant of a stored union never fills; a new record's id and times, and what an insert of a model takes | `packages/schema/` | `SchemaCodec`, `SchemaRowCodec`, `SchemaId.build`, `SchemaUnion.toTagged`, `SchemaField.Never`, `SchemaModel.generateMinted`, `InsertOf` |
++| codecs whose failed encode or decode is a defect; a model's row coding, a read's rows into the model and a variant's make with its row, whose refused make dies; the id format's schema; a tagged union of models; the field a variant of a stored union never fills, and the field an insert alone sets; a new record's id and times, and what an insert of a model takes | `packages/schema/` | `SchemaCodec`, `SchemaRowCodec`, `SchemaId.build`, `SchemaUnion.toTagged`, `SchemaField.Never`, `SchemaField.insertOnly`, `SchemaModel.generateMinted`, `InsertOf` |
+ | HTTP group | `apps/rest-api/chat/chat.http.ts` | `ChatHttp` (`HttpApiGroup`) |
+ | a module's wire shapes; the request's | `apps/rest-api/chat/chat-api.model.ts`; `apps/rest-api/request/request-api.model.ts` | `ApiChat` (`Chat.json.mapFields(…)`), `ApiRun`, `ApiMessage`; `RequestIssue`, `RequestInvalidError` |
+ | the API contract: the groups assembled, the middlewares' definitions with the keys they provide; its entry, what the api reads; its snapshot; the client its tests and the e2e send with | `apps/rest-api/api.http.ts`, `apps/rest-api/identity/identity.middleware.ts`, `apps/rest-api/request/request.middleware.ts`; `apps/rest-api/index.ts`; `apps/rest-api/openapi.json`; `apps/rest-api/__tests__/testing/rest-api.test-layer.ts` | `Api`; `IdentityMiddleware`, which provides identity's `IdentityClaims` under the key `Identity`; `SchemaErrors`; `ApiClient`, `StrangerApiClient`, `layerApiClientTest` |
+diff --git a/packages/schema/__tests__/schema-field.test.ts b/packages/schema/__tests__/schema-field.test.ts
+index f131f257..136ef8a0 100644
+--- a/packages/schema/__tests__/schema-field.test.ts
++++ b/packages/schema/__tests__/schema-field.test.ts
+@@ -19,6 +19,12 @@ class ShippedOrder extends Model.Class<ShippedOrder>('ShippedOrder')({
+   status: Schema.tag('shipped'),
+ }) {}
+ 
++/** A line of an order: the order it belongs to is set by the insert alone. */
++class OrderLine extends Model.Class<OrderLine>('OrderLine')({
++  id: Schema.String,
++  orderId: Schema.String.pipe(SchemaField.insertOnly),
++}) {}
++
+ /** The rows of `orders`, a placed or a shipped order by the status it holds. */
+ const Order = Model.Union([PlacedOrder, ShippedOrder])
+ 
+@@ -77,3 +83,28 @@ describe('SchemaField.Never', () => {
+     )
+   })
+ })
++
++describe('SchemaField.insertOnly', () => {
++  it('leaves its column out of the two variants of an update alone', () => {
++    const holds = (fields: Schema.Struct.Fields) => Struct.keys(fields).includes('orderId')
++
++    assert.deepStrictEqual(
++      {
++        insert: holds(OrderLine.insert.fields),
++        json: holds(OrderLine.json.fields),
++        jsonCreate: holds(OrderLine.jsonCreate.fields),
++        jsonUpdate: holds(OrderLine.jsonUpdate.fields),
++        select: holds(OrderLine.fields),
++        update: holds(OrderLine.update.fields),
++      },
++      {
++        insert: true,
++        json: true,
++        jsonCreate: true,
++        jsonUpdate: false,
++        select: true,
++        update: false,
++      },
++    )
++  })
++})
+diff --git a/packages/schema/__tests__/schema-row-codec.test.ts b/packages/schema/__tests__/schema-row-codec.test.ts
+index 3ced327a..fec5d045 100644
+--- a/packages/schema/__tests__/schema-row-codec.test.ts
++++ b/packages/schema/__tests__/schema-row-codec.test.ts
+@@ -5,6 +5,7 @@ import { Model } from 'effect/schema'
+ import { epoch, issuePathsOf, issuesOf } from '@app-template/packages/testing'
+ 
+ import { SchemaCodec } from '#schema/schema-codec'
++import { SchemaField } from '#schema/schema-field'
+ import { SchemaId } from '#schema/schema-id'
+ import { SchemaRowCodec } from '#schema/schema-row-codec'
+ 
+@@ -13,7 +14,7 @@ const CustomerId = SchemaId.build('CustomerId')
+ 
+ class Order extends Model.Class<Order>('Order')({
+   createdAt: Model.DateTimeInsertFromDate,
+-  customerId: CustomerId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
++  customerId: CustomerId.pipe(SchemaField.insertOnly),
+   id: Model.UuidV7Insert(OrderId),
+   note: Schema.OptionFromNullOr(Schema.String.check(Schema.isNonEmpty())).pipe(
+     Schema.withConstructorDefault(Effect.succeedNone),
+@@ -39,7 +40,7 @@ const order = new Order({
+ /** A refund of `order`: a second member of the union a ledger reads, apart by its status. */
+ class Refund extends Model.Class<Refund>('Refund')({
+   createdAt: Model.DateTimeInsertFromDate,
+-  customerId: CustomerId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
++  customerId: CustomerId.pipe(SchemaField.insertOnly),
+   id: Model.UuidV7Insert(OrderId),
+   status: Schema.Literal('refunded'),
+   updatedAt: Model.DateTimeUpdateFromDate,
+diff --git a/packages/schema/schema-field.ts b/packages/schema/schema-field.ts
+index 18aacb37..45effd44 100644
+--- a/packages/schema/schema-field.ts
++++ b/packages/schema/schema-field.ts
+@@ -12,4 +12,10 @@ export class SchemaField {
+     Schema.withConstructorDefault(Effect.succeedNone),
+     Model.FieldOnly(['select', 'insert']),
+   )
++
++  /**
++   * The modifier of a column the insert alone sets, as a record's owner: every variant holds it but
++   * the row and the json of an update.
++   */
++  static readonly insertOnly = Model.FieldExcept(['update', 'jsonUpdate'])
+ }

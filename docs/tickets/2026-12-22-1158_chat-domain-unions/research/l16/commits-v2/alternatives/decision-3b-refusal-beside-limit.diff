@@ -1,0 +1,112 @@
+diff --git a/application/supporting/usage/__tests__/domain/llm-usage-totals/llm-usage-totals-policy.test.ts b/application/supporting/usage/__tests__/domain/llm-usage-totals/llm-usage-totals-policy.test.ts
+index a8be89d9103ed3535d05ed2df9950934c1d407ed..39abfb379c89a44aa4bda92a3526296fd06f5cb8 100644
+--- a/application/supporting/usage/__tests__/domain/llm-usage-totals/llm-usage-totals-policy.test.ts
++++ b/application/supporting/usage/__tests__/domain/llm-usage-totals/llm-usage-totals-policy.test.ts
+@@ -4,8 +4,10 @@ import { DateTime, Result } from 'effect'
+ import { assertSchemaEquals } from '@app-template/packages/testing'
+ 
+ import { oneUsd } from '#testing/usage/llm-usage.test-fixture'
+-import { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-global-budget/llm-usage-global-budget.model'
+-import { LlmUsageLimitReachedError } from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
++import {
++  LlmUsageGlobalBudgetReachedError,
++  LlmUsageLimitReachedError,
++} from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
+ import { LlmUsageTotalsPolicy } from '#usage/domain/llm-usage-totals/llm-usage-totals-policy'
+ 
+ const period = { endsAt: DateTime.makeUnsafe('2026-12-16T10:00:00.000Z') }
+diff --git a/application/supporting/usage/__tests__/services/llm-usage-global-budget-limiter.test.ts b/application/supporting/usage/__tests__/services/llm-usage-global-budget-limiter.test.ts
+index 12f1f58290935ccdb0d393387770f60733fabf27..309036f5e5d036cd93426b012272c390c0ce574c 100644
+--- a/application/supporting/usage/__tests__/services/llm-usage-global-budget-limiter.test.ts
++++ b/application/supporting/usage/__tests__/services/llm-usage-global-budget-limiter.test.ts
+@@ -5,8 +5,10 @@ import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
+ 
+ import { recordLlmUsageSums } from '#testing/usage/llm-usage-repository.test-fake'
+ import { noTotals, oneUsd } from '#testing/usage/llm-usage.test-fixture'
+-import { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-global-budget/llm-usage-global-budget.model'
+-import type { LlmUsageLimit } from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
++import {
++  LlmUsageGlobalBudgetReachedError,
++  type LlmUsageLimit,
++} from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
+ import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
+ import { LlmUsageRepository } from '#usage/infra/data/llm-usage.repository'
+ import { LlmUsageGlobalBudget } from '#usage/infra/settings/llm-usage-global-budget'
+diff --git a/application/supporting/usage/domain/index.ts b/application/supporting/usage/domain/index.ts
+index b441426c63ef6f888e5a2712f8dc9853cf079dba..276c2144f9e9d750cd8cfb6f4816a66932302727 100644
+--- a/application/supporting/usage/domain/index.ts
++++ b/application/supporting/usage/domain/index.ts
+@@ -1,8 +1,8 @@
+ export { LlmPrice } from '#usage/domain/llm-price/llm-price.model'
+ export { LlmUsagePurpose } from '#usage/domain/llm-usage/llm-usage.model'
+ export { LlmModel, NanousdFromUsd } from '#usage/domain/llm-usage/llm-usage.util'
+-export { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-global-budget/llm-usage-global-budget.model'
+ export {
++  LlmUsageGlobalBudgetReachedError,
+   LlmUsageLimit,
+   LlmUsageLimitFromUsd,
+   LlmUsageLimitReachedError,
+diff --git a/application/supporting/usage/domain/llm-usage-global-budget/llm-usage-global-budget.model.ts b/application/supporting/usage/domain/llm-usage-global-budget/llm-usage-global-budget.model.ts
+deleted file mode 100644
+index f8dbd5772cf4fbb37baca3593e0586c9301072b3..0000000000000000000000000000000000000000
+--- a/application/supporting/usage/domain/llm-usage-global-budget/llm-usage-global-budget.model.ts
++++ /dev/null
+@@ -1,12 +0,0 @@
+-import { DateTime, Schema } from 'effect'
+-
+-/** An ask refused: every user's spend in the term reached the global budget, until `renewsAt`. */
+-export class LlmUsageGlobalBudgetReachedError extends Schema.TaggedError<LlmUsageGlobalBudgetReachedError>()(
+-  'LlmUsageGlobalBudgetReachedError',
+-  { renewsAt: Schema.DateTimeUtc },
+-  { httpApiStatus: 429 },
+-) {
+-  override get message() {
+-    return `every user's spend reached the global budget until ${DateTime.formatIso(this.renewsAt)}`
+-  }
+-}
+diff --git a/application/supporting/usage/domain/llm-usage-limit/llm-usage-limit.model.ts b/application/supporting/usage/domain/llm-usage-limit/llm-usage-limit.model.ts
+index afcf184fc8ddbab6b4ea46a63d5212f62fabca54..732207e668a7c5396a39c4fa524bf484a1db3e69 100644
+--- a/application/supporting/usage/domain/llm-usage-limit/llm-usage-limit.model.ts
++++ b/application/supporting/usage/domain/llm-usage-limit/llm-usage-limit.model.ts
+@@ -21,3 +21,14 @@ export class LlmUsageLimitReachedError extends Schema.TaggedError<LlmUsageLimitR
+     return `the user's spend reached their limit until ${DateTime.formatIso(this.renewsAt)}`
+   }
+ }
++
++/** An ask refused: every user's spend in the term reached the global budget, until `renewsAt`. */
++export class LlmUsageGlobalBudgetReachedError extends Schema.TaggedError<LlmUsageGlobalBudgetReachedError>()(
++  'LlmUsageGlobalBudgetReachedError',
++  { renewsAt: Schema.DateTimeUtc },
++  { httpApiStatus: 429 },
++) {
++  override get message() {
++    return `every user's spend reached the global budget until ${DateTime.formatIso(this.renewsAt)}`
++  }
++}
+diff --git a/application/supporting/usage/domain/llm-usage-totals/llm-usage-totals-policy.ts b/application/supporting/usage/domain/llm-usage-totals/llm-usage-totals-policy.ts
+index d67eb2ec29ffb00dd46eb51d9d0c8eca8420c1d9..a84d10d469993adcba28cd113de692ae3eacbc27 100644
+--- a/application/supporting/usage/domain/llm-usage-totals/llm-usage-totals-policy.ts
++++ b/application/supporting/usage/domain/llm-usage-totals/llm-usage-totals-policy.ts
+@@ -1,8 +1,8 @@
+ import { Result } from 'effect'
+ 
+ import type { LlmUsageGlobalBudgetTerm } from '#usage/domain/llm-usage-global-budget-term/llm-usage-global-budget-term.model'
+-import { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-global-budget/llm-usage-global-budget.model'
+ import {
++  LlmUsageGlobalBudgetReachedError,
+   type LlmUsageLimit,
+   LlmUsageLimitReachedError,
+ } from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
+diff --git a/application/supporting/usage/services/llm-usage-global-budget-limiter.ts b/application/supporting/usage/services/llm-usage-global-budget-limiter.ts
+index 23c2dcd50926c8bf4d3a1047cad6c2e92ae1d55c..2f22e762c35a2bd1f227a4bcba979112f27f1bc3 100644
+--- a/application/supporting/usage/services/llm-usage-global-budget-limiter.ts
++++ b/application/supporting/usage/services/llm-usage-global-budget-limiter.ts
+@@ -1,7 +1,7 @@
+ import { Context, DateTime, Effect, Layer, Option } from 'effect'
+ 
+ import { LlmUsageGlobalBudgetTermState } from '#usage/domain/llm-usage-global-budget-term/llm-usage-global-budget-term-state'
+-import type { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-global-budget/llm-usage-global-budget.model'
++import type { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
+ import { LlmUsageTotalsPolicy } from '#usage/domain/llm-usage-totals/llm-usage-totals-policy'
+ import { LlmUsageRepository } from '#usage/infra/data/llm-usage.repository'
+ import { LlmUsageGlobalBudget } from '#usage/infra/settings/llm-usage-global-budget'

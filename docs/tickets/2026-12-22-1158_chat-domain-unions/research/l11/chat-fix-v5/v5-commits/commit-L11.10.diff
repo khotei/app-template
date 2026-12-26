@@ -1,0 +1,272 @@
+diff --git a/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts
+index 7f4c8557f226cf2e926023eeb6f38b550032402f..62fb957a75896fd71ddfe8bbb3ed44470467b44d 100644
+--- a/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts
+@@ -164,12 +164,12 @@ describe('MessageRepository', () => {
+         const question = MessageId.make('0192d4e0-7b3a-7c00-8000-000000000052')
+         const followUp = MessageId.make('0192d4e0-7b3a-7c00-8000-000000000051')
+         /*
+-         * Seeded by row: `generateMinted` makes ids in creation order, which would hide the order
+-         * read.
++         * Seeded by row, the later first: `generateMinted` makes ids in creation order, which would
++         * hide the order read, as would rows stored in it.
+          */
+         yield* db.insert(messageTable).values([
+-          { author: 'user', chatId, createdAt: parentCreatedAt, id: question, text: 'Hi', userId },
+           { author: 'user', chatId, createdAt: later, id: followUp, text: 'And?', userId },
++          { author: 'user', chatId, createdAt: parentCreatedAt, id: question, text: 'Hi', userId },
+         ])
+         yield* db.insert(runTable).values(
+           Arr.map(
+diff --git a/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts
+index ceac8089bd8821a29e917fd2f51c5797353dc061..06bde8be210fabc70f3dac7f54078393d3df454e 100644
+--- a/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts
+@@ -1,5 +1,5 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Cause, DateTime, Effect, Exit, Layer, Struct } from 'effect'
++import { Array as Arr, Cause, DateTime, Effect, Exit, Layer, Struct } from 'effect'
+ import { SqlError } from 'effect/sql'
+ import { TestClock } from 'effect/testing'
+ 
+@@ -39,6 +39,7 @@ const seededAt = DateTime.toDateUtc(DateTime.makeUnsafe('2026-11-09T00:00:00.123
+ const userId = UserId.make('0192d4e0-7b3a-7c00-8000-0000000000a0')
+ const strangerId = UserId.make('0192d4e0-7b3a-7c00-8000-0000000000af')
+ const chatId = ChatId.make('0192d4e0-7b3a-7c00-8000-0000000000a1')
++const otherChatId = ChatId.make('0192d4e0-7b3a-7c00-8000-0000000000a3')
+ const userMessageId = MessageId.make('0192d4e0-7b3a-7c00-8000-0000000000a2')
+ const replyId = MessageId.make('0192d4e0-7b3a-7c00-8000-0000000000a9')
+ 
+@@ -73,17 +74,19 @@ const createQueued = SchemaModel.generateMinted(QueuedRun).pipe(
+   Effect.map((minted) => RunFactory.createFirstRun(userMessageOfRun, minted)),
+ )
+ 
+-/** The user, the chat, the user message a Run answers, and the assistant's reply to it. */
++/** The user and two chats of theirs, in one the user message a Run answers and the reply to it. */
+ const seed = Effect.gen(function* () {
+   const db = yield* DatabaseClient
+   yield* db.insert(users).values({ createdAt: seededAt, id: userId })
+-  yield* db.insert(chats).values({
+-    createdAt: seededAt,
+-    id: chatId,
+-    title: null,
+-    updatedAt: seededAt,
+-    userId,
+-  })
++  yield* db.insert(chats).values(
++    Arr.map([chatId, otherChatId], (id) => ({
++      createdAt: seededAt,
++      id,
++      title: null,
++      updatedAt: seededAt,
++      userId,
++    })),
++  )
+   yield* db
+     .insert(messageTable)
+     .values([userMessage, { ...userMessage, author: 'assistant', id: replyId, text: 'Hello' }])
+@@ -243,7 +246,7 @@ describe('RunRepository', () => {
+ 
+   describe('getOne', () => {
+     it.effect(
+-      "reads a Run by its id in its chat for its owner, and fails RunNotFoundError by its id alone for a stranger's",
++      "reads a Run by its id in its chat for its owner, and fails RunNotFoundError by its id alone for another chat's or another user's",
+       () =>
+         Effect.gen(function* () {
+           const runs = yield* RunRepository
+@@ -252,16 +255,21 @@ describe('RunRepository', () => {
+           const queued = yield* runs.insert(created)
+ 
+           const owned = yield* runs.getOne(keyOf(queued))
++          const elsewhere = yield* runs
++            .getOne({ ...keyOf(queued), chatId: otherChatId })
++            .pipe(Effect.flip)
+           const foreign = yield* runs
+             .getOne({ ...keyOf(queued), userId: strangerId })
+             .pipe(Effect.flip)
+ 
+           assert.deepStrictEqual(owned, queued)
+-          assertSchemaEquals(
+-            RunNotFoundError,
+-            foreign,
+-            new RunNotFoundError({ where: { id: queued.id } }),
+-          )
++          for (const error of [elsewhere, foreign]) {
++            assertSchemaEquals(
++              RunNotFoundError,
++              error,
++              new RunNotFoundError({ where: { id: queued.id } }),
++            )
++          }
+         }).pipe(Effect.provide(RepositoryTest)),
+     )
+ 
+diff --git a/application/core/chat/__tests__/domain/run/run-factory.test.ts b/application/core/chat/__tests__/domain/run/run-factory.test.ts
+index 89bd74953adfb8d806a4596446ff0977e449a6f2..9ad1478544abacde5e84a1a9d6fc4b44eff1846d 100644
+--- a/application/core/chat/__tests__/domain/run/run-factory.test.ts
++++ b/application/core/chat/__tests__/domain/run/run-factory.test.ts
+@@ -8,6 +8,8 @@ import {
+   firstMessage,
+   queuedRun,
+   queuedRunMinted,
++  retriedRun,
++  retriedRunMinted,
+   runUsage,
+   startedRun,
+ } from '#testing/chat/chat.test-fixture'
+@@ -26,7 +28,7 @@ describe('RunFactory', () => {
+ 
+   describe('createRetryRun', () => {
+     it('makes a new queued Run of the user message the failed Run left with no reply', () => {
+-      assert.deepStrictEqual(RunFactory.createRetryRun(failedRun, queuedRunMinted), queuedRun)
++      assert.deepStrictEqual(RunFactory.createRetryRun(failedRun, retriedRunMinted), retriedRun)
+     })
+   })
+ 
+diff --git a/application/core/chat/__tests__/domain/run/run-retry.test.ts b/application/core/chat/__tests__/domain/run/run-retry.test.ts
+index 6e687a73d26cd678ce202d344497c9693ab3a5c1..c4a4da51c4c4ebe47f87e82ef42b16eba6cea082 100644
+--- a/application/core/chat/__tests__/domain/run/run-retry.test.ts
++++ b/application/core/chat/__tests__/domain/run/run-retry.test.ts
+@@ -10,16 +10,16 @@ import {
+   chat,
+   completedRun,
+   failedRun,
+-  queuedRun,
+-  queuedRunMinted,
++  retriedRun,
++  retriedRunMinted,
+   withNewest,
+ } from '#testing/chat/chat.test-fixture'
+ 
+ describe('RunRetry.createQueuedRun', () => {
+   it("answers a new queued Run of the failed newest Run's user message", () => {
+     assert.deepStrictEqual(
+-      RunRetry.createQueuedRun(withNewest(failedRun), queuedRunMinted),
+-      Result.succeed(queuedRun),
++      RunRetry.createQueuedRun(withNewest(failedRun), retriedRunMinted),
++      Result.succeed(retriedRun),
+     )
+   })
+ 
+@@ -27,7 +27,7 @@ describe('RunRetry.createQueuedRun', () => {
+     { chat, name: 'a chat no ask has reached' },
+     { chat: withNewest(completedRun), name: 'a chat whose newest Run has not failed' },
+   ])('answers no Run for $name, refused with RunNotRetryableError', ({ chat }) => {
+-    const refused = RunRetry.createQueuedRun(chat, queuedRunMinted)
++    const refused = RunRetry.createQueuedRun(chat, retriedRunMinted)
+ 
+     assertSchemaEquals(RunNotRetryableError, Result.merge(refused), new RunNotRetryableError())
+   })
+diff --git a/application/core/chat/__tests__/services/run-limiter.test.ts b/application/core/chat/__tests__/services/run-limiter.test.ts
+index 5b0f196c1e98a94f4661a2908c8ff3a95ed5e3c0..5cdec564aa246afedbd0509ebfb412fac97391e1 100644
+--- a/application/core/chat/__tests__/services/run-limiter.test.ts
++++ b/application/core/chat/__tests__/services/run-limiter.test.ts
+@@ -87,21 +87,23 @@ describe('RunLimiter', () => {
+       ),
+     )
+ 
+-    it.effect('past the global budget fails with LlmUsageGlobalBudgetReachedError', () =>
+-      Effect.gen(function* () {
+-        const error = yield* ensureWithinLimits().pipe(Effect.flip)
++    it.effect(
++      'past the global budget fails with LlmUsageGlobalBudgetReachedError, with no Run limit set',
++      () =>
++        Effect.gen(function* () {
++          const error = yield* ensureWithinLimits().pipe(Effect.flip)
+ 
+-        assert.strictEqual(error, budgetReached)
+-      }).pipe(
+-        Effect.provide(
+-          layerRunLimiterTest({
+-            budgets: budgetsRefusing,
+-            runs: { count: () => Effect.succeed(0) },
+-            usages: usagesPassing,
+-            userRunLimit: oneRun,
+-          }),
++          assert.strictEqual(error, budgetReached)
++        }).pipe(
++          Effect.provide(
++            layerRunLimiterTest({
++              budgets: budgetsRefusing,
++              runs: {},
++              usages: usagesPassing,
++              userRunLimit: Option.none(),
++            }),
++          ),
+         ),
+-      ),
+     )
+ 
+     it.effect(
+diff --git a/application/core/chat/__tests__/testing/chat.test-fixture.ts b/application/core/chat/__tests__/testing/chat.test-fixture.ts
+index 135d381751c88dc88a87796619dfdc06e7dc6b2d..adf524c14f7b1bbdd2e3444b80fd246c450ccf38 100644
+--- a/application/core/chat/__tests__/testing/chat.test-fixture.ts
++++ b/application/core/chat/__tests__/testing/chat.test-fixture.ts
+@@ -84,6 +84,16 @@ export const failedRun = new FailedRun({
+   status: 'failed',
+ })
+ 
++/** A fixture: the Run a retry of `failedRun` queues, a second later. */
++export const retriedRun = new QueuedRun({
++  ...queuedRun,
++  createdAt: DateTime.makeUnsafe(1000),
++  id: RunId.make('0192d4e0-7b3a-7c00-8000-000000000033'),
++  updatedAt: DateTime.makeUnsafe(1000),
++})
++/** A fixture: the id and times `retriedRun` was made with. */
++export const retriedRunMinted = Struct.pick(retriedRun, ['createdAt', 'id', 'updatedAt'])
++
+ /** A fixture: `queuedRun` as read before `epoch`, so the Run a write returns at `epoch` differs. */
+ export const readQueued = new QueuedRun({ ...queuedRun, updatedAt: DateTime.makeUnsafe(-1000) })
+ 
+diff --git a/application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts b/application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts
+index a317e9bdc88b6dc536b7fc7b683f928e40fbb98f..dfe28db1b5a759dcdc0950f83210c90fb3cb233c 100644
+--- a/application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts
++++ b/application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts
+@@ -772,8 +772,11 @@ describe('ReplyToMessageUseCase', () => {
+           assertSchemaEquals(ChatNotFoundError, chatGone, new ChatNotFoundError({ id: chatId }))
+           assert.deepStrictEqual(gone, [runGone])
+           assert.deepStrictEqual(
+-            Arr.map(yield* meter.billed, ({ owner }) => owner.purpose),
+-            [LlmUsagePurpose.make('reply'), LlmUsagePurpose.make('summary')],
++            Arr.map(yield* meter.billed, (bill) => bill.owner),
++            [
++              { purpose: LlmUsagePurpose.make('reply'), userId: owner },
++              { purpose: LlmUsagePurpose.make('summary'), userId: owner },
++            ],
+           )
+           assert.lengthOf(yield* assistant.summarised, 1)
+           assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), ['queued → started'])
+diff --git a/application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts b/application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts
+index a7c86c5c07f185db71da05d9061f6305f2805db2..9b9d38058dea6387413436da93ce5391a88f37ed 100644
+--- a/application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts
++++ b/application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts
+@@ -24,6 +24,10 @@ describe('TitleChatUseCase', () => {
+       "titles the user's untitled chat from the one message its ids name, reading and writing the chat only while it is untitled",
+       () => {
+         const lisbonWeekend = ChatTitle.make('Lisbon weekend')
++        const read = new Chat({
++          ...chat,
++          context: Option.some({ compacted: 'A summary.', headMessageId: firstMessage.id }),
++        })
+         const assistant = recordChatAssistant({ title: Effect.succeed(lisbonWeekend) })
+         const meter = recordBilledOwners()
+         const { logs, layer: logger } = recordLogs()
+@@ -31,7 +35,7 @@ describe('TitleChatUseCase', () => {
+         const chatReads = Ref.makeUnsafe<ReadonlyArray<ChatWhere>>([])
+         const chats = recordChatWrites({
+           getOne: (where) =>
+-            Ref.update(chatReads, (all) => Arr.append(all, where)).pipe(Effect.as(chat)),
++            Ref.update(chatReads, (all) => Arr.append(all, where)).pipe(Effect.as(read)),
+         })
+         return Effect.gen(function* () {
+           const titles = yield* TitleChatUseCase
+@@ -45,7 +49,7 @@ describe('TitleChatUseCase', () => {
+           ])
+           assert.deepStrictEqual(yield* chats.updates, [
+             {
+-              chat: new Chat({ ...chat, title: Option.some(lisbonWeekend) }),
++              chat: new Chat({ ...read, title: Option.some(lisbonWeekend) }),
+               where: { title: Option.none() },
+             },
+           ])

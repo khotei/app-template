@@ -1,0 +1,30 @@
+diff --git a/.claude/rules/effect/modules.md b/.claude/rules/effect/modules.md
+index 126e0777..6240ecbe 100644
+--- a/.claude/rules/effect/modules.md
++++ b/.claude/rules/effect/modules.md
+@@ -33,8 +33,9 @@ paths:
+     (`Match.orElse`, `Match.orElseAbsurd`, `Match.option`, `Match.result`, a union's
+     `matchOrElse`, a `Match.not` arm and the `orElse` argument of `Effect.catchTag`, `catchTags`,
+     `catchReason` and `catchReasons` are the library's default arms); a choice of three arms
+-    or more over conditions `Match`; a setting read only while its toggle is on `Config.flatMap`
+-    over the toggle with `Boolean.match` in it, never a union of the two shapes; sorting and
++    or more over conditions `Match`; a setting read only while its toggle is on the one reader the
++    project's instructions name, else `Config.flatMap` over the toggle with `Boolean.match` in it,
++    never a union of the two shapes; sorting and
+     extremes `Order`; sameness `Equivalence`, a value with a schema by `Schema.toEquivalence(…)`,
+     never `===` on records; merging two values of one type by a rule of how they combine
+     `Combiner`, folding many `Reducer`, never an accumulator loop or `reduce`; success or failure
+diff --git a/application/CLAUDE.md b/application/CLAUDE.md
+index 959057d7..c04bed2a 100644
+--- a/application/CLAUDE.md
++++ b/application/CLAUDE.md
+@@ -67,7 +67,8 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
+   plain act in its controller; usage appends each row alone. User's `User`, its credential a row
+   of the same kind of record, is written by `RegisterUserUseCase`.
+ - A per-stage setting sits in `infra/settings/`; its layer `layerFromConfig`, left open by every
+-  service layer and provided by the process's composition root.
++  service layer and provided by the process's composition root; `ConfigToggle.build`
++  (`packages/config`) reads one behind a toggle.
+ 
+ ## Writes and messages
+ 

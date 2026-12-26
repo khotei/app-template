@@ -1,0 +1,313 @@
+diff --git a/application/generic/identity/__tests__/services/identity-authenticator.test.ts b/application/generic/identity/__tests__/services/identity-authenticator.test.ts
+index b3267141067208044eadc0da433a4261da95b0be..6a66aa1c4f7e8e1f305ae53ae9f4d3893a894547 100644
+--- a/application/generic/identity/__tests__/services/identity-authenticator.test.ts
++++ b/application/generic/identity/__tests__/services/identity-authenticator.test.ts
+@@ -44,7 +44,7 @@ function recordRegistrations() {
+  * `IdentityAuthenticator` over user's read and its registration, each a `Layer.mock` of the method
+  * a case lets it call; one left out dies.
+  */
+-const identityAuthenticatorOver = (
++const layerIdentityAuthenticatorTest = (
+   users: Layer.PartialEffectful<UserReader['Service']>,
+   registrations: Layer.PartialEffectful<RegisterUserUseCase['Service']> = {},
+ ) =>
+@@ -69,7 +69,7 @@ describe('IdentityAuthenticator', () => {
+         assert.deepStrictEqual(claims, new IdentityClaims({ userId: storedUser.id }))
+       }).pipe(
+         Effect.provide(
+-          identityAuthenticatorOver({
++          layerIdentityAuthenticatorTest({
+             read: (credential) =>
+               Ref.update(reads, (all) => Arr.append(all, credential)).pipe(Effect.as(storedUser)),
+           }),
+@@ -86,7 +86,7 @@ describe('IdentityAuthenticator', () => {
+         assertSchemaEquals(IdentityUnknownError, error, new IdentityUnknownError())
+       }).pipe(
+         Effect.provide(
+-          identityAuthenticatorOver({ read: () => Effect.fail(new UserNotFoundError()) }),
++          layerIdentityAuthenticatorTest({ read: () => Effect.fail(new UserNotFoundError()) }),
+         ),
+       ),
+     )
+@@ -105,7 +105,7 @@ describe('IdentityAuthenticator', () => {
+         assert.deepStrictEqual(yield* registrations.credentials, [])
+       }).pipe(
+         Effect.provide(
+-          identityAuthenticatorOver(
++          layerIdentityAuthenticatorTest(
+             { read: () => Effect.succeed(storedUser) },
+             { register: registrations.register },
+           ),
+@@ -137,7 +137,7 @@ describe('IdentityAuthenticator', () => {
+           ])
+         }).pipe(
+           Effect.provide(
+-            identityAuthenticatorOver(
++            layerIdentityAuthenticatorTest(
+               { read: () => Effect.fail(new UserNotFoundError()) },
+               { register: registrations.register },
+             ),
+@@ -161,7 +161,7 @@ describe('IdentityAuthenticator', () => {
+         )
+       }).pipe(
+         Effect.provide(
+-          identityAuthenticatorOver(
++          layerIdentityAuthenticatorTest(
+             { read: () => Effect.fail(new UserNotFoundError()) },
+             { register: registrations.register },
+           ),
+@@ -180,7 +180,7 @@ describe('IdentityAuthenticator', () => {
+         assert.deepStrictEqual(yield* registrations.credentials, [])
+       }).pipe(
+         Effect.provide(
+-          identityAuthenticatorOver(
++          layerIdentityAuthenticatorTest(
+             { read: () => Effect.die('the database is gone') },
+             { register: registrations.register },
+           ),
+diff --git a/application/generic/user/__tests__/use-cases/register-user.use-case.test.ts b/application/generic/user/__tests__/use-cases/register-user.use-case.test.ts
+index 4140db55da618a726a68429de1c0ae13ab4ad88b..65811a5a9433f263e40cbf73f7b0b797854df5d4 100644
+--- a/application/generic/user/__tests__/use-cases/register-user.use-case.test.ts
++++ b/application/generic/user/__tests__/use-cases/register-user.use-case.test.ts
+@@ -32,7 +32,7 @@ function recordUserWrites() {
+   }
+ }
+ 
+-const registerUserUseCaseOver = (users: Layer.PartialEffectful<UserRepository['Service']>) =>
++const layerRegisterUserUseCaseTest = (users: Layer.PartialEffectful<UserRepository['Service']>) =>
+   RegisterUserUseCase.layerNoDeps.pipe(
+     Layer.provide([Layer.mock(UserRepository, users), DbTransaction.layerTest]),
+   )
+@@ -54,7 +54,7 @@ describe('RegisterUserUseCase', () => {
+             { user },
+             { credential: { ...adaCredential, userId: user.id } },
+           ])
+-        }).pipe(Effect.provide(registerUserUseCaseOver(users.mock)))
++        }).pipe(Effect.provide(layerRegisterUserUseCaseTest(users.mock)))
+       },
+     )
+ 
+@@ -67,7 +67,7 @@ describe('RegisterUserUseCase', () => {
+         const second = yield* registrations.register(adaCredential)
+ 
+         assert.notStrictEqual(second.id, first.id)
+-      }).pipe(Effect.provide(registerUserUseCaseOver(users.mock)))
++      }).pipe(Effect.provide(layerRegisterUserUseCaseTest(users.mock)))
+     })
+   })
+ })
+diff --git a/application/supporting/usage/__tests__/infra/adapters/llm-price-page.client.test.ts b/application/supporting/usage/__tests__/infra/adapters/llm-price-page.client.test.ts
+index 4f2f573502a0924e826ecfa159302e7843aa2beb..e37a64727ad2141c59f146e5f975e528ad8dee8c 100644
+--- a/application/supporting/usage/__tests__/infra/adapters/llm-price-page.client.test.ts
++++ b/application/supporting/usage/__tests__/infra/adapters/llm-price-page.client.test.ts
+@@ -35,7 +35,7 @@ const page = [
+ const sonnetRow = '| Claude Sonnet 5.5 | $2 / MTok |'
+ 
+ /** The client whose every request is answered by a page of `markdown`. */
+-const llmPricePageClientOver = (markdown: string) =>
++const layerLlmPricePageClientTest = (markdown: string) =>
+   LlmPricePageClient.layer.pipe(
+     Layer.provide(
+       Layer.succeed(
+@@ -139,7 +139,7 @@ describe('LlmPricePageClient', () => {
+             'no row of claude-sonnet-5-5 in the first table under "## Model pricing" of the pricing page',
+           ),
+         )
+-      }).pipe(Effect.provide(llmPricePageClientOver('# Pricing'))),
++      }).pipe(Effect.provide(layerLlmPricePageClientTest('# Pricing'))),
+     )
+   })
+ })
+diff --git a/application/supporting/usage/__tests__/services/llm-usage-global-budget-limiter.test.ts b/application/supporting/usage/__tests__/services/llm-usage-global-budget-limiter.test.ts
+index c9b34a6020755fcc125967c0446758400067dca3..b4effea223accc71fb32180f71f8461d1557daee 100644
+--- a/application/supporting/usage/__tests__/services/llm-usage-global-budget-limiter.test.ts
++++ b/application/supporting/usage/__tests__/services/llm-usage-global-budget-limiter.test.ts
+@@ -11,7 +11,7 @@ import { LlmUsageRepository, type LlmUsageSumWhere } from '#usage/infra/data/llm
+ import { LlmUsageGlobalBudget } from '#usage/infra/settings/llm-usage-global-budget'
+ import { LlmUsageGlobalBudgetLimiter } from '#usage/services/llm-usage-global-budget-limiter'
+ 
+-const llmUsageGlobalBudgetLimiterOver = (
++const layerLlmUsageGlobalBudgetLimiterTest = (
+   usages: Layer.PartialEffectful<LlmUsageRepository['Service']>,
+   budget: Option.Option<LlmUsageLimit>,
+ ) =>
+@@ -30,7 +30,7 @@ describe('LlmUsageGlobalBudgetLimiter', () => {
+         const budgets = yield* LlmUsageGlobalBudgetLimiter
+ 
+         yield* budgets.ensureBelowBudget()
+-      }).pipe(Effect.provide(llmUsageGlobalBudgetLimiterOver({}, Option.none()))),
++      }).pipe(Effect.provide(layerLlmUsageGlobalBudgetLimiterTest({}, Option.none()))),
+     )
+ 
+     it.effect("totals every user's usages created since the term's start", () => {
+@@ -43,7 +43,7 @@ describe('LlmUsageGlobalBudgetLimiter', () => {
+         assert.deepStrictEqual(yield* Ref.get(wheres), [{ createdAt: { from: epoch } }])
+       }).pipe(
+         Effect.provide(
+-          llmUsageGlobalBudgetLimiterOver(
++          layerLlmUsageGlobalBudgetLimiterTest(
+             {
+               sum: (where) =>
+                 Ref.update(wheres, (all) => Arr.append(all, where)).pipe(Effect.as(noTotals)),
+@@ -69,7 +69,7 @@ describe('LlmUsageGlobalBudgetLimiter', () => {
+         )
+       }).pipe(
+         Effect.provide(
+-          llmUsageGlobalBudgetLimiterOver(
++          layerLlmUsageGlobalBudgetLimiterTest(
+             {
+               sum: () =>
+                 Effect.succeed(new LlmUsageTotals({ ...noTotals, costNanousd: 1_000_000_000 })),
+diff --git a/application/supporting/usage/__tests__/services/llm-usage-period-calculator.test.ts b/application/supporting/usage/__tests__/services/llm-usage-period-calculator.test.ts
+index 6f28c619958521ec5220b9812e5561367e61482c..0ec88be7a2e0ebfa40e89f68091a6e7521e976f6 100644
+--- a/application/supporting/usage/__tests__/services/llm-usage-period-calculator.test.ts
++++ b/application/supporting/usage/__tests__/services/llm-usage-period-calculator.test.ts
+@@ -10,7 +10,7 @@ import { LlmUsageRepository, type LlmUsagesWhere } from '#usage/infra/data/llm-u
+ import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period-calculator'
+ 
+ /** The service over a repository that implements only what the case gives. */
+-const llmUsagePeriodCalculatorOver = (
++const layerLlmUsagePeriodCalculatorTest = (
+   usages: Layer.PartialEffectful<LlmUsageRepository['Service']>,
+ ) =>
+   LlmUsagePeriodCalculator.layerNoDeps.pipe(Layer.provide(Layer.mock(LlmUsageRepository, usages)))
+@@ -60,7 +60,7 @@ describe('LlmUsagePeriodCalculator', () => {
+         ])
+       }).pipe(
+         Effect.provide(
+-          llmUsagePeriodCalculatorOver({
++          layerLlmUsagePeriodCalculatorTest({
+             select: (where, options) =>
+               Ref.update(reads, (all) => Arr.append(all, { options, where })).pipe(
+                 Effect.as(found),
+diff --git a/application/supporting/usage/__tests__/services/user-llm-usage-calculator.test.ts b/application/supporting/usage/__tests__/services/user-llm-usage-calculator.test.ts
+index ad1bef4fb97f94d37c041ccc8e37f71bddefbbdf..71ca6a2a8feeb7f304b1a2a451526d6c3a07695e 100644
+--- a/application/supporting/usage/__tests__/services/user-llm-usage-calculator.test.ts
++++ b/application/supporting/usage/__tests__/services/user-llm-usage-calculator.test.ts
+@@ -27,7 +27,7 @@ const totals = new LlmUsageTotals({
+   outputTokens: 15,
+ })
+ 
+-const userLlmUsageCalculatorOver = (
++const layerUserLlmUsageCalculatorTest = (
+   usages: Layer.PartialEffectful<LlmUsageRepository['Service']>,
+   limit: Option.Option<LlmUsageLimit>,
+ ) =>
+@@ -71,7 +71,7 @@ describe('UserLlmUsageCalculator', () => {
+         ])
+       }).pipe(
+         Effect.provide(
+-          userLlmUsageCalculatorOver(
++          layerUserLlmUsageCalculatorTest(
+             {
+               select: () => Effect.succeed([firstUsage]),
+               sum: (where) =>
+diff --git a/application/supporting/usage/__tests__/services/user-llm-usage-limiter.test.ts b/application/supporting/usage/__tests__/services/user-llm-usage-limiter.test.ts
+index 5b10c2fe640a13bd7539369a3d331878aa07a316..22f23250dd00111fe259165e8b963605f7aaf813 100644
+--- a/application/supporting/usage/__tests__/services/user-llm-usage-limiter.test.ts
++++ b/application/supporting/usage/__tests__/services/user-llm-usage-limiter.test.ts
+@@ -15,7 +15,7 @@ import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period-calcu
+ import { UserLlmUsageCalculator } from '#usage/services/user-llm-usage-calculator'
+ import { UserLlmUsageLimiter } from '#usage/services/user-llm-usage-limiter'
+ 
+-const userLlmUsageLimiterOver = (
++const layerUserLlmUsageLimiterTest = (
+   usages: Layer.PartialEffectful<LlmUsageRepository['Service']>,
+   limit: Option.Option<LlmUsageLimit> = Option.none(),
+ ) =>
+@@ -36,7 +36,7 @@ describe('UserLlmUsageLimiter', () => {
+         const userUsages = yield* UserLlmUsageLimiter
+ 
+         yield* userUsages.ensureBelowLimit(user)
+-      }).pipe(Effect.provide(userLlmUsageLimiterOver({}))),
++      }).pipe(Effect.provide(layerUserLlmUsageLimiterTest({}))),
+     )
+ 
+     it.effect('of a user with no open period passes', () =>
+@@ -46,7 +46,7 @@ describe('UserLlmUsageLimiter', () => {
+         yield* userUsages.ensureBelowLimit(user)
+       }).pipe(
+         Effect.provide(
+-          userLlmUsageLimiterOver(
++          layerUserLlmUsageLimiterTest(
+             { select: () => Effect.succeed([]), sum: () => Effect.succeed(noTotals) },
+             Option.some(oneUsd),
+           ),
+@@ -71,7 +71,7 @@ describe('UserLlmUsageLimiter', () => {
+           )
+         }).pipe(
+           Effect.provide(
+-            userLlmUsageLimiterOver(
++            layerUserLlmUsageLimiterTest(
+               {
+                 select: () => Effect.succeed([firstUsage]),
+                 sum: () =>
+diff --git a/application/supporting/usage/__tests__/services/user-llm-usage-meter.test.ts b/application/supporting/usage/__tests__/services/user-llm-usage-meter.test.ts
+index b5d65893f7b85fa66806b071dadcffcc051a7565..b7b5424afa2853cdb0727d598ec05689235c2723 100644
+--- a/application/supporting/usage/__tests__/services/user-llm-usage-meter.test.ts
++++ b/application/supporting/usage/__tests__/services/user-llm-usage-meter.test.ts
+@@ -87,7 +87,7 @@ const timedOut: Respond = (request) =>
+  * `getOne`, Sonnet's price unless the case gives another, and the language model's client a key
+  * builds, whose `HttpClient` responds by `respond`.
+  */
+-const userLlmUsageMeterOver = (
++const layerUserLlmUsageMeterTest = (
+   rows: Ref.Ref<ReadonlyArray<LlmUsage>>,
+   respond: Respond,
+   {
+@@ -198,7 +198,7 @@ describe('UserLlmUsageMeter', () => {
+           assert.lengthOf(written, 1)
+         }).pipe(
+           Effect.provide(
+-            userLlmUsageMeterOver(rows, respond, {
++            layerUserLlmUsageMeterTest(rows, respond, {
+               select: () => TestClock.adjust('1 second').pipe(Effect.as([])),
+             }),
+           ),
+@@ -229,7 +229,7 @@ describe('UserLlmUsageMeter', () => {
+           assert.deepStrictEqual(logs, [])
+         }).pipe(
+           Effect.provide([
+-            userLlmUsageMeterOver(rows, answered, {
++            layerUserLlmUsageMeterTest(rows, answered, {
+               getOne: (where) =>
+                 Ref.update(reads, (all) => Arr.append(all, where)).pipe(Effect.as(price)),
+             }),
+@@ -265,7 +265,7 @@ describe('UserLlmUsageMeter', () => {
+           assert.strictEqual(logs[0]?.error, notFound)
+         }).pipe(
+           Effect.provide([
+-            userLlmUsageMeterOver(rows, answered, { getOne: () => Effect.fail(notFound) }),
++            layerUserLlmUsageMeterTest(rows, answered, { getOne: () => Effect.fail(notFound) }),
+             logger,
+           ]),
+         )
+@@ -289,7 +289,7 @@ describe('UserLlmUsageMeter', () => {
+             Arr.map(yield* Ref.get(rows), ({ purpose }) => purpose),
+             ['reply', 'summary'],
+           )
+-        }).pipe(Effect.provide(userLlmUsageMeterOver(rows, answered)))
++        }).pipe(Effect.provide(layerUserLlmUsageMeterTest(rows, answered)))
+       },
+     )
+ 
+@@ -303,7 +303,7 @@ describe('UserLlmUsageMeter', () => {
+ 
+         assert.include(String(defect), 'a request of claude-sonnet-5-5 a usage cannot hold')
+         assert.deepStrictEqual(yield* Ref.get(rows), [])
+-      }).pipe(Effect.provide(userLlmUsageMeterOver(rows, () => Effect.succeed(message(null)))))
++      }).pipe(Effect.provide(layerUserLlmUsageMeterTest(rows, () => Effect.succeed(message(null)))))
+     })
+ 
+     it.effect('of a user with an open period writes the request in it', () => {
+@@ -317,7 +317,9 @@ describe('UserLlmUsageMeter', () => {
+         )
+       }).pipe(
+         Effect.provide(
+-          userLlmUsageMeterOver(rows, answered, { select: () => Effect.succeed([firstUsage]) }),
++          layerUserLlmUsageMeterTest(rows, answered, {
++            select: () => Effect.succeed([firstUsage]),
++          }),
+         ),
+       )
+     })

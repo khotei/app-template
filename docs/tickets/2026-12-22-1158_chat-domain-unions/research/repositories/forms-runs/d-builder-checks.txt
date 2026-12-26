@@ -1,0 +1,12 @@
+$ effect-tsgo -b
+exit 0
+$ bun lint
+✓ No problems in 371 files [2.00s]
+$ bun fmt --check
+All 407 files are formatted.
+$ unit, three paths
+      Tests  232 passed (232)
+$ unit, whole
+      Tests  560 passed (560)
+$ integration, three repositories
+      Tests  38 passed (38)

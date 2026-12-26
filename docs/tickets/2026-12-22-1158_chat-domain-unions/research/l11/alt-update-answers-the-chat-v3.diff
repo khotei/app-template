@@ -1,0 +1,64 @@
+diff --git a/application/core/chat/controllers/user-chat-controller.ts b/application/core/chat/controllers/user-chat-controller.ts
+index 4bff3723..48cc60c2 100644
+--- a/application/core/chat/controllers/user-chat-controller.ts
++++ b/application/core/chat/controllers/user-chat-controller.ts
+@@ -7,7 +7,7 @@ import type {
+ import { EntityOrder } from '@app-template/kernel/data'
+ 
+ import {
+-  Chat,
++  type Chat,
+   ChatDraft,
+   type ChatNotFoundError,
+   type ChatTitle,
+@@ -116,9 +116,7 @@ export class UserChatController extends Context.Service<
+       title: ChatTitle,
+     ) {
+       const chat = yield* chats.getOne({ id, userId })
+-      const renamed = { title: Option.some(title) }
+-      const { updatedAt } = yield* chats.update(renamed, { id: chat.id, userId })
+-      return new Chat({ ...chat, ...renamed, updatedAt })
++      return yield* chats.update({ title: Option.some(title) }, { id: chat.id, userId })
+     })
+ 
+     const deleteChat = Effect.fn('UserChatController.deleteChat')(function* ({
+diff --git a/application/core/chat/infra/data/chat.repository.ts b/application/core/chat/infra/data/chat.repository.ts
+index b72f86d3..d328fb8b 100644
+--- a/application/core/chat/infra/data/chat.repository.ts
++++ b/application/core/chat/infra/data/chat.repository.ts
+@@ -35,10 +35,10 @@ export class ChatRepository extends Context.Service<
+     /** Stores the chat `fields` make, its id and times minted here, and returns it. */
+     readonly insert: (fields: ChatFields) => Effect.Effect<Chat>
+     /**
+-     * Writes `set` on the chat `where` names, `updatedAt` moved to now, and returns that time;
+-     * dies when it writes nothing.
++     * Writes `set` on the chat `where` names, `updatedAt` moved to now, and returns the chat, read
++     * again with its newest Run; dies when it writes nothing.
+      */
+-    readonly update: (set: ChatSet, where: ChatWhere) => Effect.Effect<Pick<Chat, 'updatedAt'>>
++    readonly update: (set: ChatSet, where: ChatWhere) => Effect.Effect<Chat>
+     /** The chat `where` names, with its newest Run. */
+     readonly getOne: (where: ChatWhere) => Effect.Effect<Chat, ChatNotFoundError>
+     /** The chats `where` finds, in the order `options` names; with none, in no stated order. */
+@@ -55,6 +55,10 @@ export class ChatRepository extends Context.Service<
+ >()('@app-template/application/core/chat/infra/data/ChatRepository', {
+   make: Effect.gen(function* () {
+     const db = yield* DatabaseClient
++    const read = (where: ChatWhere) =>
++      db.query.chats
++        .findFirst({ where: Where.encode(where), with: withNewestRun })
++        .pipe(DbQuery.orDie)
+     return {
+       delete: Effect.fn('ChatRepository.delete')(
+         (where) =>
+@@ -97,7 +101,9 @@ export class ChatRepository extends Context.Service<
+             Effect.filterOrFail((rows) => Arr.isReadonlyArrayNonEmpty(rows)),
+             DbQuery.orDie,
+           )
+-        return { updatedAt: made.set.updatedAt }
++        const row = yield* read({ id: where.id, userId: where.userId })
++        const found = yield* SchemaRowCodec.decodeUnknownOne(Chat)(Option.fromUndefinedOr(row))
++        return yield* Effect.fromOption(found).pipe(Effect.orDie)
+       }),
+     }
+   }),

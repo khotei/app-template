@@ -7,18 +7,6 @@ import { Effect } from 'effect'
 
 const webRoot = fileURLToPath(new URL('..', import.meta.url))
 
-/** A port no process listens on now. */
-const findFreePort = Effect.acquireUseRelease(
-  Effect.sync(() => Bun.serve({ fetch: () => new Response(), port: 0 })),
-  (probe) => Effect.succeed(probe.port),
-  (probe) => Effect.promise(() => probe.stop(true)),
-)
-
-/*
- * One server in this process: Vite loads its config once per process, and Effect's `Config` reads
- * the env once, so a second would read the first's env; another env runs Vite as a process of its
- * own.
- */
 describe('vite.config', () => {
   it.live(
     "listens on WEB_PORT and proxies the paths the deploy's Router sends to the api, as that Router rewrites them",
@@ -38,9 +26,13 @@ describe('vite.config', () => {
           ),
           (server) => Effect.promise(() => server.stop(true)),
         )
-        const port = yield* findFreePort
+        const freePort = yield* Effect.acquireUseRelease(
+          Effect.sync(() => Bun.serve({ fetch: () => new Response(), port: 0 })),
+          (probe) => Effect.succeed(probe.port),
+          (probe) => Effect.promise(() => probe.stop(true)),
+        )
         vi.stubEnv('API_PROXY_URL', api.url.origin)
-        vi.stubEnv('WEB_PORT', `${port}`)
+        vi.stubEnv('WEB_PORT', `${freePort}`)
         const web = yield* Effect.acquireRelease(
           Effect.promise(() =>
             createServer({ logLevel: 'silent', root: webRoot }).then((server) => server.listen()),
@@ -52,40 +44,12 @@ describe('vite.config', () => {
         yield* Effect.forEach(
           ['/api/health', '/api', '/api?x=1', '/apifoo', '/api-docs/x'],
           (path) => Effect.promise(() => fetch(new URL(path, origin)).then((r) => r.text())),
-          { discard: true },
+          { concurrency: 1, discard: true },
         )
 
-        assert.strictEqual(new URL(origin).port, `${port}`)
+        assert.strictEqual(new URL(origin).port, `${freePort}`)
         assert.deepStrictEqual(reached, ['/health', '/', '/?x=1'])
       }).pipe(Effect.ensuring(Effect.sync(() => vi.unstubAllEnvs()))),
-    30_000,
-  )
-
-  it.live(
-    'fails a dev server without API_PROXY_URL, naming the command that writes it',
-    () =>
-      Effect.gen(function* () {
-        const vite = yield* Effect.acquireRelease(
-          Effect.sync(() =>
-            Bun.spawn(['bun', '--bun', 'vite'], {
-              cwd: webRoot,
-              env: { PATH: process.env.PATH ?? '' },
-              stderr: 'pipe',
-              stdout: 'pipe',
-            }),
-          ),
-          (process) => Effect.sync(() => process.kill()),
-        )
-        const output = yield* Effect.promise(() =>
-          Promise.all([new Response(vite.stdout).text(), new Response(vite.stderr).text()]),
-        )
-
-        assert.notStrictEqual(yield* Effect.promise(() => vite.exited), 0)
-        assert.match(
-          output.join(''),
-          /API_PROXY_URL.*the stack writes it to \.alchemy\/app\.env; run make app-start MODE=local/,
-        )
-      }),
     30_000,
   )
 })

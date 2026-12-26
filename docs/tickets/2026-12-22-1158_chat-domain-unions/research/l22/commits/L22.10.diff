@@ -1,0 +1,31 @@
+diff --git a/.husky/pre-push b/.husky/pre-push
+index b721a02a..103faa64 100644
+--- a/.husky/pre-push
++++ b/.husky/pre-push
+@@ -1,2 +1,4 @@
+ # shellcheck shell=sh
++make sh-lint
++make doc-lint
+ make test
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index b72a82af..ac5d73ca 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -717,7 +717,7 @@ patches the `tsc` binary with the Effect language service (`tsc --version` repor
+ | Hook | Runs | Why there |
+ |---|---|---|
+ | `pre-commit` | `bun lint --staged`, then `bun fmt --staged --check`, then `make typecheck` | fast checks, the type check last, after the cheaper checks; only staged files are linted and format-checked, and nothing is rewritten |
+-| `pre-push` | `make test` | tests are slower, so they run once per push |
++| `pre-push` | `make sh-lint`, then `make doc-lint`, then `make test` | tests are slower, so they run once per push, after the two lints of what `pre-commit` does not read |
+ 
+ Never skip a hook with `--no-verify`. CI runs the same checks, so a skipped hook fails there.
+ 
+@@ -746,7 +746,7 @@ own repository.
+ | CI's `lint` job is red but shows only `::warning` annotations | `maxWarnings = 0` in `bunfig.toml` fails warnings too | fix each finding as an error |
+ | `bun fmt --check`: `<n> files need formatting. Run bun fmt to fix them.` | a file's format differs from `bun fmt`'s, its import groups out of order or without blank lines between them included | `make fmt` |
+ | a commit is rejected after `bun lint`, `bun fmt` or `tsc` output | the `pre-commit` hook failed | fix the reported error, `git add`, and commit again |
+-| a push is rejected after test output | the `pre-push` hook failed | fix the tests; never use `--no-verify` |
++| a push is rejected after ShellCheck, markdownlint or test output | the `pre-push` hook failed | fix the script, the doc or the tests; never use `--no-verify` |
+ | `<file>:<line> - error TS377001: … effect(floatingEffect)`, or another `effect(<rule>)` | the Effect language service flags a misuse; the name in parentheses is the rule | fix the code (here: yield or assign the Effect). A rule's severity is set in the plugin's `diagnosticSeverity` in `tsconfig.base.json` |
+ | CI `Install`: `lockfile had changes, but lockfile is frozen` | `package.json` or a catalog changed without `bun install` | run `bun install` locally and commit `bun.lock` |
+ | `make app-start` fails with a `ConfigError` for `ANTHROPIC_API_KEY` | the tree has no `.env`, which the CLI skips unsaid, or its key is empty | `make setup` (in a worktree, `make worktree`), then set the key |

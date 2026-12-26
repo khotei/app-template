@@ -1,0 +1,220 @@
+diff --git a/.claude/rules/data/repositories.md b/.claude/rules/data/repositories.md
+index a0b6aef..c72a6ad 100644
+--- a/.claude/rules/data/repositories.md
++++ b/.claude/rules/data/repositories.md
+@@ -32,6 +32,7 @@ paths:
+   - the storage answers the question whole: no filter runs in code after the read.
+ - **Applicability:**
+   - an order or a limit is an option of a read and never changes its return type;
++  - a read whose where names a union's variant answers that variant, which is the model's shape;
+   - a value derived for each record (a signed URL) is a field every read fills;
+   - a payload few callers need (an object's bytes) gets one method of its own, which returns the
+     model extended with it;
+diff --git a/.claude/rules/effect/functions.md b/.claude/rules/effect/functions.md
+index 373f396..ba4081a 100644
+--- a/.claude/rules/effect/functions.md
++++ b/.claude/rules/effect/functions.md
+@@ -24,8 +24,9 @@ paths:
+   - `<Holder>` is the class or constant that holds the function, left out where none does;
+     `<name>` is the operation as its callers call it. The variable that holds the function takes
+     the same name, except a reserved word (`const remove = Effect.fn('OrderRepository.delete')`)
+-    and an implementation handed to a builder that installs it under the operation's name, which
+-    is named for its own act (`const recordCharge = Effect.fn('PaymentGateway.charge')`).
++    and, named for its own act, an implementation a builder installs under the operation's name
++    (`const recordCharge = Effect.fn('PaymentGateway.charge')`) or a plain function of several
++    signatures calls (`const insertMany = Effect.fn('OrderRepository.insert')`).
+   - Where its type is stated, it is `Effect.fn.Return<A, E, R>` on its generator, never on the
+     variable that holds it.
+   - Its body is a generator or, in `Effect.fn` alone, a lambda over the one call it starts from;
+diff --git a/.claude/rules/principles/choices.md b/.claude/rules/principles/choices.md
+index 268fd05..12a53f5 100644
+--- a/.claude/rules/principles/choices.md
++++ b/.claude/rules/principles/choices.md
+@@ -39,8 +39,9 @@ paths:
+     that case.
+   - A combinator of the type that handles both sides in one call (a lone default `??`, a map or a
+     flat map that passes the other side on unchanged, a fold to one value) chooses nothing, and a
+-    ternary on a `null` a library returns is the language's form of that choice; a default for
+-    absence is a choice where it stands for a case (`Option.isSome(s) ? label(s.value) : 'none'`
++    ternary on a `null` a library returns, or on which shape of its overloads an argument has, is
++    the language's form of that choice; a default for absence is a choice where it stands for a
++    case (`Option.isSome(s) ? label(s.value) : 'none'`
+     → `Option.match(s, { onNone: …, onSome: … })`).
+   - A find or a filter that picks the items of one case out of a collection, a list of cases
+     passed on as data, a test's assertion that a value is of one case, and a refinement that
+diff --git a/.claude/rules/principles/units.md b/.claude/rules/principles/units.md
+index cf2cbd1..f204006 100644
+--- a/.claude/rules/principles/units.md
++++ b/.claude/rules/principles/units.md
+@@ -71,6 +71,9 @@ paths:
+   - A write that sets other values on each record is one call per record, and that pass may read
+     each record by its key for its own write: the clause binds the read or the delete of a set a
+     caller needs, not the read one write needs.
++  - A variant whose answer is of another type than the others', or may fail where they never do,
++    is outside this rule: the language's idiom settles its signature, a method of its own
++    included.
+ - **Purpose:** the interface stays deep: few methods to learn, one question each, and a new variant
+   adds no name.
+ - **Tier:** form
+diff --git a/.claude/rules/typescript/signatures.md b/.claude/rules/typescript/signatures.md
+new file mode 100644
+index 0000000..b9aca54
+--- /dev/null
++++ b/.claude/rules/typescript/signatures.md
+@@ -0,0 +1,110 @@
++---
++paths:
++  - "application/**/*.ts"
++  - "apps/**/*.ts"
++  - "kernel/**/*.ts"
++  - "packages/**/*.ts"
++  - "runtime/**/*.ts"
++  - "scripts/**/*.ts"
++---
++
++# TypeScript: a function's signature by its answer, a wrong answer refused, its overloads
++
++### answer-type-follows-the-argument
++- **Subject:** the signature of a function whose argument comes in more than one form: a union's
++  variants, one record or a list of them, a key among several.
++- **Requirement:** it takes the first form below whose question is answered yes:
++  1. **One union parameter, one answer type:** is the answer's type, its failure included, the
++     same for every form; or, where no form adds an absence or a failure, does no caller outside
++     tests, as it stands, read a field only the narrower type has or pass the answer where that
++     type is asked for?
++  2. **Two named functions:** does one form promise an absence or a failure the other never has
++     (Effect 4's `Arr.head`, an `Option`, and `Arr.headNonEmpty`, the item)?
++  3. **One type parameter bound by the union:** is the answer's type written from the argument's:
++     the argument with fields added
++     (`build<F extends OrderFields>(fields: F, id: OrderId): F & Pick<Order, 'id'>`), the variants
++     its discriminant names (`Extract<Order, { status: S }>`, as the guard of Effect 4's tagged
++     union answers, `Order.isAnyOf(['shipped'])`), the fields its keys name (`Pick<Order, K>`)?
++     - The parameter takes the union as its default where one caller names a variant and another
++       names none.
++     - It serves one or a list too, with no overload, where the answer is computed from either and
++       is itself neither (Effect 4's `Effect.catchTag`, given one tag or a list of tags).
++  4. **Overloads**, one per shape, the narrower first (Effect 4's `Arr.filter`, a refinement
++     before a predicate): are there two or three shapes that are no variants of one union (one
++     record or a list), each passed by a caller outside tests that knows which it holds?
++     - A caller that holds either adds a last signature over their union.
++     - Where the item is itself a union whose variant the answer follows, each signature carries
++       the type parameter of step 3: a signature may be generic and overloaded at once.
++  5. **None of these:** over a union's variants, one union parameter and the wide answer, which
++     the caller narrows by the union's own match or guard, never a function per variant; over
++     other shapes, a named function for each shape a caller outside tests passes.
++
++  A form of step 3 or 4 stands only while no caller checks or casts its answer back to the form it
++  passed, or names the type argument by hand (`getOne<'shipped'>(where)`), and while its body
++  meets the signature with no cast, or with one predicate or cast on the value it returns; else
++  the next question is asked.
++- **Applicability:** TypeScript 7. Whether a need is another question than the function answers,
++  and whether a function takes a list at all, are outside this rule.
++- **Purpose:** a caller that names a form gets that form's type with no check or cast of its own,
++  one that names none is served by the same function, and a new variant needs no new signature. A
++  narrower type no caller reads costs its predicate, its conditional type and its workaround for
++  nothing.
++- **Tier:** form.
++
++```diff
++- getOne: (where: OrderWhere) => Effect.Effect<Order, OrderNotFoundError>   // who asked for a shipped one checks again for its carrier
+++ getOne: <S extends Order['status'] = Order['status']>(
+++   where: OrderWhere<S>,
+++ ) => Effect.Effect<Extract<Order, { status: S }>, OrderNotFoundError>
++- insert: (
++-   fields: OrderFields | ReadonlyArray<OrderFields>,
++- ) => Effect.Effect<Order | ReadonlyArray<Order>>   // who stored one shipped order checks for a list, then for the carrier
+++ insert: {
+++   <F extends OrderFields>(fields: F): Effect.Effect<F & Pick<Order, 'id'>>
+++   <F extends OrderFields>(
+++     fields: ReadonlyArray<F>,
+++   ): Effect.Effect<ReadonlyArray<F & Pick<Order, 'id'>>>
+++ }
++- build: <S extends Order['status']>(order: Extract<Order, { status: S }>) => string   // a label is a string for every status
+++ build: (order: Order) => string
++```
++
++### wrong-answer-is-refused
++- **Subject:** a function whose answer's type follows the form of its argument (a union's variant,
++  one record or a list, a key), and a body of it that answers another form's value.
++- **Requirement:** such a body is refused: by the compiler, through a spelling of the answer it
++  checks, where a right body compiles under one with no cast; elsewhere by a test of the value
++  answered to each variant a caller outside tests passes and to each shape an overload takes.
++
++  | The answer's spelling | A body that answers another form's value |
++  |---|---|
++  | `Extract<Order, { status: S }>`, `S` a type parameter or `F['status']` of one | refused; a right one narrows by the union's guard, `Order.isAnyOf([status])` |
++  | the type parameter, alone or with fields added (`F & Pick<Order, 'id'>`) | refused, but for a spread that sets one of `F`'s own fields again |
++  | one index or a pick by the type parameter (`Order[K]`, `Pick<Order, K>`, `OrderByStatus[S]`) | refused, but where one value fits every key's type (two text fields); a right one reads the same object, and a decoded value needs a cast |
++  | the member itself (`<A>(model: { readonly Type: A }) => A`) | refused |
++  | call signatures of an object type, none generic | refused, as is a right one that answers their union |
++  | a member read off a type parameter (`M['Type']`, `F['status']`), or by two indexes (`(typeof Order.cases)[S]['Type']`) | accepted |
++  | a function's overload declarations, or generic call signatures | accepted where it answers one shape for another |
++  | any of these under a cast, behind a predicate of the codebase's own, or through a guard whose type argument is named by hand (`Order.isAnyOf<F['status']>(…)`) | accepted |
++- **Applicability:** TypeScript 7. A test's double or helper takes no test of its own.
++- **Purpose:** the caller trusts the type with no check of its own, so a wrong value the compiler
++  let through fails there or is stored. The body under a function's overload declarations is
++  checked only against the union of its answers: a list returned for one record compiles.
++- **Tier:** strict: a wrong body refused by one of the two; form: the compiler before a test.
++
++### overloads-are-call-signatures
++- **Subject:** the type of a function with more than one signature (its overloads).
++- **Requirement:** it is the call signatures of one object type, or a function's overload
++  declarations; never an intersection of function types, written inline or by their aliases:
++  `((id: OrderId) => Order) & ((id: string) => unknown)` →
++  `{ (id: OrderId): Order; (id: string): unknown }`.
++- **Applicability:** TypeScript 7, where a lint fix sorts the members of a type (Bun 1.5's
++  `bun lint --fix` with `@typescript-eslint/sort-type-constituents`); an intersection whose
++  members hold no call signature, or one alone, is outside it.
++  - Where a library's wrapper keeps one signature alone (Effect 4's `Effect.fn`), a method with
++    several is a `function`'s overload declarations, whose body hands each shape to one wrapped
++    function.
++- **Purpose:** the order of overloads decides which signature `ReturnType` reads; the fix
++  reorders an intersection's members, aliases by their names, and the lint passes after it,
++  while it leaves an object type's call signatures in place.
++- **Tier:** strict.
+diff --git a/.claude/rules/typescript/typescript.md b/.claude/rules/typescript/typescript.md
+index 0f877ae..cff4150 100644
+--- a/.claude/rules/typescript/typescript.md
++++ b/.claude/rules/typescript/typescript.md
+@@ -8,7 +8,7 @@ paths:
+   - "scripts/**/*.ts"
+ ---
+ 
+-# TypeScript: where a named function or fixed value lives, how a static reaches its class, overloads, a key order a library reads
++# TypeScript: where a named function or fixed value lives, how a static reaches its class, a key order a library reads
+ 
+ ### operations-grouped-by-meaning
+ - **Subject:** an exported function that is no service's method, and a single fixed value written
+@@ -63,32 +63,6 @@ paths:
+   (held as a value, it fails at the call and the compiler accepts it); form: a static arrow that
+   names `this`, which keeps `this` bound to the class.
+ 
+-### overloads-are-call-signatures
+-- **Subject:** the type of a function with more than one signature (its overloads).
+-- **Requirement:** it is the call signatures of one object type, or a function's overload
+-  declarations; never an intersection of function types, written inline or by their aliases:
+-  `((id: OrderId) => Order) & ((id: string) => unknown)` →
+-  `{ (id: OrderId): Order; (id: string): unknown }`.
+-- **Applicability:** TypeScript 7, where a lint fix sorts the members of a type (Bun 1.5's
+-  `bun lint --fix` with `@typescript-eslint/sort-type-constituents`); an intersection whose
+-  members hold no call signature, or one alone, is outside it.
+-- **Purpose:** the order of overloads decides which signature `ReturnType` reads; the fix
+-  reorders an intersection's members, aliases by their names, and the lint passes after it,
+-  while it leaves an object type's call signatures in place.
+-- **Tier:** strict.
+-
+-### generic-carries-the-variant
+-- **Subject:** a function whose answer's type depends on which variant of a union its argument is
+-  (a read whose where names a status, an insert of one variant's fields).
+-- **Requirement:** it carries that variant by a type parameter bound by the union
+-  (`insert<F extends OrderFields>(fields: F): F & Pick<Order, 'id'>`), never by an
+-  overload per variant or by a wide answer the caller narrows.
+-- **Applicability:** TypeScript 7. A function whose answer's type is one whatever variant it is
+-  given, or none of whose callers names a variant, takes the union itself.
+-- **Purpose:** the caller gets the variant it passed with no cast and no check of its own, and a
+-  new variant needs no new overload.
+-- **Tier:** form.
+-
+ ### read-key-order-is-stated
+ - **Subject:** an object literal whose keys a library reads in their order (a sort's priority in
+   Drizzle 1's relational `orderBy`, the order Effect 4's `Effect.all` runs effects in over an

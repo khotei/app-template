@@ -22,8 +22,8 @@ paths:
     `layer(…, { excludeTestServices: true })`) only for a case about time moving or a case over
     the whole assembled application; `it.effect.each` for a table of cases; `it.effect.prop` for
     a property;
-  - the effect reads its services from the context (`const orders = yield* OrderStore`) under the
-    `Layer`s the case provides;
+  - the effect reads its services from the context (`const orders = yield* OrderRepository`) under
+    the `Layer`s the case provides;
   - a value the code takes comes as a `Layer`'s argument or a provided `Context.Reference`; a value
     read through `Config` comes from `ConfigProvider.fromUnknown({ … })` provided to the case;
   - a failure or a defect the case checks is read as a value inside the case: by `Effect.flip`,
@@ -47,16 +47,17 @@ paths:
 - **Tier:** form.
 
 ### effect-double-is-a-layer
-- **Subject:** a double in a unit test of Effect services.
+- **Subject:** a double in a test of Effect services.
 - **Requirement:** the double is a `Layer` of the service it replaces:
-  `Layer.mock(OrderStore, { … })` (`Layer.mock(OrderStore, {})` when the case calls none of its
-  methods), or a recorder that keeps its calls in a `Ref`. It is given to the unit under test, and
-  to each unit of its module that runs for real, each built by its open construction (the `Layer`
-  that leaves its dependencies open, `layerNoDeps` in Effect's naming).
+  `Layer.mock(OrderRepository, { … })` (`Layer.mock(OrderRepository, {})` when the case calls
+  none of its methods), or a recorder that keeps its calls in a `Ref`. It is given to the unit
+  under test, and to each unit of its module that runs for real, each built by its open
+  construction (the `Layer` that leaves its dependencies open, `layerNoDeps` in Effect's naming).
 - **Applicability:** Effect 4 services that declare a `Layer` with their dependencies open beside
   the one that provides them. A `Layer` that provides its own dependencies is not the one a unit
-  test builds. A logger a case installs to capture the lines it asserts is no double: the runtime,
-  not the unit, hands it the lines, and the case reads them as plain data.
+  test builds; a test over a real backend may build it where it leaves the doubled service open. A
+  logger a case installs to capture the lines it asserts is no double: the runtime, not the unit,
+  hands it the lines, and the case reads them as plain data.
 - **Purpose:**
   - `Layer.mock` makes each method it is not given die with `UnimplementedError`, so a call the
     flow should not make fails the case;
@@ -87,12 +88,13 @@ paths:
     data: `assert.strictEqual` on one field, `assert.deepStrictEqual` on a `Struct.pick` of several
     (`assert.deepStrictEqual(Struct.pick(error, ['id', 'status']), { id, status })`), and
     `assert.strictEqual` on a field `Struct.pick` does not copy (an `Error`'s `message`);
-  - a row or rows a storage read returns, in a test over a real backend: the actual and the
-    expected encoded through the read's shape (`Schema.Array(OrderEntity)`,
-    `Schema.Option(OrderEntity)`), compared as an error of a `Schema` class is;
-  - a model or plain data built in the test, returned by the unit or recorded by a double, and a
-    body read off the wire, an error's `_tag` in it included, compared to a literal:
-    `assert.deepStrictEqual`, or `assert.deepInclude` for the fields a case is about.
+  - a row or rows a storage read or an update returns, in a test over a real backend: the actual and
+    the expected encoded through their shape (`Schema.Array(Order)`, `Schema.Option(Order)`),
+    compared as an error of a `Schema` class is;
+  - a model or plain data built in the test, returned by the unit (over a real backend, the rows of
+    a storage read or an update are the item above) or recorded by a double, and a body read off the
+    wire, an error's `_tag` in it included, compared to a literal: `assert.deepStrictEqual`, or
+    `assert.deepInclude` for the fields a case is about.
 
   Never `Equal.equals` (`assertEquals`) on an error, `assert.deepStrictEqual` on an `Error`
   itself, or the `_tag` string of an error class the codebase declares outside a body read off

@@ -1,0 +1,138 @@
+diff --git a/packages/config/__tests__/writer/config-writer.test.ts b/packages/config/__tests__/writer/config-writer.test.ts
+index 6b9a1f3..795c1e5 100644
+--- a/packages/config/__tests__/writer/config-writer.test.ts
++++ b/packages/config/__tests__/writer/config-writer.test.ts
+@@ -12,16 +12,12 @@ import {
+   FileSystem,
+   Layer,
+   pipe,
+-  PlatformError,
+   Record as Rec,
+   Redacted,
+-  Ref,
+   Schema,
+   Struct,
+ } from 'effect'
+ 
+-import { recordLogs } from '@app-template/packages/testing'
+-
+ import type { ConfigEntries } from '#config/config-fields'
+ import { ConfigWriter } from '#config/writer/config-writer'
+ 
+@@ -223,75 +219,8 @@ describe('ConfigWriter', () => {
+       }).pipe(Effect.provide(BunFileSystem.layer)),
+     )
+ 
+-    it.effect('removes its temporary file once the write an interrupt met has ended', () =>
++    it.effect("fails with the write's own error where the folder is absent", () =>
+       Effect.gen(function* () {
+-        const calls = yield* Ref.make<
+-          ReadonlyArray<{ readonly call: 'removed' | 'written'; readonly path: string }>
+-        >([])
+-        const reached = yield* Deferred.make<void>()
+-        const release = yield* Deferred.make<void>()
+-        const holdingWrite = FileSystem.layerNoop({
+-          remove: (path) => Ref.update(calls, (all) => Arr.append(all, { call: 'removed', path })),
+-          writeFileString: (path) =>
+-            Deferred.succeed(reached, undefined).pipe(
+-              Effect.andThen(Deferred.await(release)),
+-              Effect.andThen(
+-                Ref.update(calls, (all) => Arr.append(all, { call: 'written', path })),
+-              ),
+-            ),
+-        })
+-
+-        const writing = yield* write({ path: 'app.env' }, { PORT: '3010' }).pipe(
+-          Effect.provide(holdingWrite),
+-          Effect.forkChild,
+-        )
+-        yield* Deferred.await(reached)
+-        const interrupting = yield* Fiber.interrupt(writing).pipe(
+-          Effect.forkChild({ startImmediately: true }),
+-        )
+-        yield* Deferred.succeed(release, undefined)
+-        yield* Fiber.join(interrupting)
+-
+-        const made = yield* Ref.get(calls)
+-        assert.deepStrictEqual(
+-          Arr.map(made, ({ call }) => call),
+-          ['written', 'removed'],
+-        )
+-        assert.strictEqual(made[1]?.path, made[0]?.path)
+-      }),
+-    )
+-
+-    it.effect('warns of a temporary file it could not remove, failing with its own error', () => {
+-      const { logs, layer: logger } = recordLogs()
+-      return Effect.gen(function* () {
+-        const refuse = (method: string) =>
+-          PlatformError.systemError({ _tag: 'PermissionDenied', method, module: 'FileSystem' })
+-        const chmodRefused = refuse('chmod')
+-        const removeRefused = refuse('remove')
+-
+-        const error = yield* write({ path: 'app.env' }, { PORT: '3010' }).pipe(
+-          Effect.provide(
+-            FileSystem.layerNoop({
+-              chmod: () => Effect.fail(chmodRefused),
+-              remove: () => Effect.fail(removeRefused),
+-              writeFileString: () => Effect.void,
+-            }),
+-          ),
+-          Effect.flip,
+-        )
+-
+-        assert.strictEqual(error, chmodRefused)
+-        assert.deepStrictEqual(
+-          Arr.map(logs, (line) => Struct.pick(line, ['level', 'message'])),
+-          [{ level: 'Warn', message: 'temporary settings file not removed' }],
+-        )
+-        assert.strictEqual(logs[0]?.error, removeRefused)
+-      }).pipe(Effect.provide(logger))
+-    })
+-
+-    it.effect('warns of nothing when its temporary file was never made', () => {
+-      const { logs, layer: logger } = recordLogs()
+-      return Effect.gen(function* () {
+         const fs = yield* FileSystem.FileSystem
+         const folder = yield* fs.makeTempDirectoryScoped()
+ 
+@@ -299,15 +228,12 @@ describe('ConfigWriter', () => {
+           Effect.flip,
+         )
+ 
+-        assert.instanceOf(error.reason, PlatformError.SystemError)
+         assert.deepStrictEqual(Struct.pick(error.reason, ['_tag', 'method']), {
+           _tag: 'NotFound',
+           method: 'writeFile',
+         })
+-        assert.isTrue(String(error.reason.pathOrDescriptor).startsWith(`${folder}/absent/app.env.`))
+-        assert.deepStrictEqual(logs, [])
+-      }).pipe(Effect.provide([BunFileSystem.layer, logger]))
+-    })
++      }).pipe(Effect.provide(BunFileSystem.layer)),
++    )
+ 
+     it.effect('leaves the file readable and writable by its owner alone', () =>
+       Effect.gen(function* () {
+diff --git a/packages/config/writer/config-writer.ts b/packages/config/writer/config-writer.ts
+index 39c5ed0..2d8ab77 100644
+--- a/packages/config/writer/config-writer.ts
++++ b/packages/config/writer/config-writer.ts
+@@ -100,16 +100,10 @@ export class ConfigWriter extends Context.Service<
+ 
+       // Created at 0600, so the secret is never readable by others, even before its `chmod`.
+       yield* fs.writeFileString(temporary, text, { mode: 0o600 }).pipe(
+-        // An interrupted write is not awaited, so its file could land after the removal.
+-        Effect.uninterruptible,
+         Effect.andThen(fs.chmod(temporary, 0o600)),
+         Effect.andThen(fs.rename(temporary, path)),
+         // On an interrupt or a defect too, as the file holds the secrets.
+-        Effect.onError(() =>
+-          fs
+-            .remove(temporary, { force: true })
+-            .pipe(Effect.ignore({ log: 'Warn', message: 'temporary settings file not removed' })),
+-        ),
++        Effect.onError(() => fs.remove(temporary).pipe(Effect.ignore)),
+       )
+     })
+ 

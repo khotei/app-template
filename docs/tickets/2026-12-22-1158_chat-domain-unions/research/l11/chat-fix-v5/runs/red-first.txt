@@ -1,0 +1,12 @@
+== RunActiveError's case over today's class
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |unit| application/core/chat/__tests__/domain/run/run.model.test.ts > RunActiveError > says which Run of the chat is still active
+- Expected
++ Received
+- the chat's newest Run 0192d4e0-7b3a-7c00-8000-000000000031 is still active
+      Tests  1 failed | 19 passed (20)
+== ChatFactory.createChat's case over a placeholder body
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |unit| application/core/chat/__tests__/controllers/user-chat-controller.test.ts > UserChatController > createChat > inserts an untitled chat with a UUIDv7 id at the clock time, and returns it
+ FAIL  |unit| application/core/chat/__tests__/domain/chat/chat-factory.test.ts > ChatFactory > createChat > makes an untitled chat of the user, with no context cut and no Run
+      Tests  2 failed | 47 passed (49)

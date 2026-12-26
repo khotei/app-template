@@ -1,0 +1,140 @@
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index ea2c8b09..e9ec0a9f 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -983,8 +983,8 @@ The chat and usage code:
+ - `LlmUsageCost.buildEstimated`, a builder over no field of the model (`business-rule-is-pure`,
+   judgement) —
+   `application/supporting/usage/domain/llm-usage/llm-usage-cost.ts:24`.
+-- Older than the lab, from L1's Shape review: `toUnfinishedError`, `toLlmError` not verb-first by
+-  the list (`kernel/llm/llm-call.ts:26,32`); a predicate inline in
++- Older than the lab, from L1's Shape review: `toLlmError` not verb-first by
++  the list (`kernel/llm/llm-call.ts:20`); a predicate inline in
+   `filterOrFail` (`application/core/chat/infra/adapters/chat-assistant.llm.ts:149`); `ApiLeavesLayer`
+   outside `ApiApp` (`apps/api/api.layer.ts:49`), two rule lines apart (the workers' leaves now
+   sit in `WorkersApp.layer`); a failed Run's text keeps an `AiError`'s message alone, not its kind
+diff --git a/kernel/llm/__tests__/llm-call.test.ts b/kernel/llm/__tests__/llm-call.test.ts
+index 68d43fa6..169ac308 100644
+--- a/kernel/llm/__tests__/llm-call.test.ts
++++ b/kernel/llm/__tests__/llm-call.test.ts
+@@ -1,5 +1,5 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Array as Arr, Clock, Duration, Effect, Fiber, Ref } from 'effect'
++import { Array as Arr, Clock, Duration, Effect, Fiber, Ref, Result } from 'effect'
+ import { AiError, type Response } from 'effect/ai'
+ import { TestClock } from 'effect/testing'
+ 
+@@ -140,24 +140,16 @@ describe('LlmCall.failAsLlmError', () => {
+ })
+ 
+ describe('LlmCall.ensureFinished', () => {
+-  it.effect('an answer the language model finished passes as it is', () =>
+-    Effect.gen(function* () {
+-      const answer = yield* LlmCall.ensureFinished(
+-        Effect.succeed({ finishReason: 'stop' as const }),
+-      )
+-
+-      assert.deepStrictEqual(answer, { finishReason: 'stop' })
+-    }),
+-  )
++  it('an answer the language model finished passes, handing nothing back', () => {
++    assert.deepStrictEqual(LlmCall.ensureFinished({ finishReason: 'stop' }), Result.void)
++  })
+ 
+-  it.effect('an unfinished answer fails as an LlmError naming its finish reason', () =>
+-    Effect.gen(function* () {
+-      const error = yield* LlmCall.ensureFinished(finishedFor('length')).pipe(Effect.flip)
++  it('an unfinished answer is refused with an LlmError naming its finish reason', () => {
++    const error = Result.merge(LlmCall.ensureFinished({ finishReason: 'length' }))
+ 
+-      assert.instanceOf(error, LlmError)
+-      assert.strictEqual(error.message, 'the model stopped with finish reason length')
+-    }),
+-  )
++    assert.instanceOf(error, LlmError)
++    assert.strictEqual(error.message, 'the model stopped with finish reason length')
++  })
+ })
+ 
+ describe('LlmCall.ask', () => {
+@@ -167,7 +159,7 @@ describe('LlmCall.ask', () => {
+         LlmCall.ask(request),
+       )
+ 
+-      yield* answer
++      assert.deepStrictEqual(yield* answer, { finishReason: 'stop' })
+       assert.deepStrictEqual(sentAt, [0, 1_000])
+     }),
+   )
+diff --git a/kernel/llm/llm-call.ts b/kernel/llm/llm-call.ts
+index c43752d0..21f5d145 100644
+--- a/kernel/llm/llm-call.ts
++++ b/kernel/llm/llm-call.ts
+@@ -1,4 +1,4 @@
+-import { Duration, Effect, Match, Predicate, Schedule } from 'effect'
++import { Duration, Effect, Match, Predicate, Result, Schedule } from 'effect'
+ import type { AiError, Response } from 'effect/ai'
+ 
+ import { LlmError } from '#kernel/llm/llm.model'
+@@ -17,18 +17,6 @@ export class LlmCall {
+     unknown: false,
+   } as const satisfies Record<Response.FinishReason, boolean>
+ 
+-  private static readonly isFinished = ({
+-    finishReason,
+-  }: {
+-    readonly finishReason: Response.FinishReason
+-  }) => LlmCall.finishes[finishReason]
+-
+-  private static readonly toUnfinishedError = ({
+-    finishReason,
+-  }: {
+-    readonly finishReason: Response.FinishReason
+-  }) => new LlmError({ message: `the model stopped with finish reason ${finishReason}` })
+-
+   private static readonly toLlmError = ({ message }: AiError.AiError) => new LlmError({ message })
+ 
+   private static readonly getRetryAfter = ({ retryAfter }: AiError.AiError) =>
+@@ -101,20 +89,17 @@ export class LlmCall {
+   ): Effect.Effect<A, LlmError, R> =>
+     request.pipe(Effect.mapError((error) => LlmCall.toLlmError(error)))
+ 
+-  /** `answer` failed as an `LlmError` when the language model did not finish it. */
+-  static readonly ensureFinished = <
+-    A extends { readonly finishReason: Response.FinishReason },
+-    E,
+-    R,
+-  >(
+-    answer: Effect.Effect<A, E, R>,
+-  ): Effect.Effect<A, E | LlmError, R> =>
+-    answer.pipe(
+-      Effect.filterOrFail(
+-        (answer) => LlmCall.isFinished(answer),
+-        (answer) => LlmCall.toUnfinishedError(answer),
+-      ),
+-    )
++  /** An answer the language model did not finish is an `LlmError` naming its finish reason. */
++  static readonly ensureFinished = ({
++    finishReason,
++  }: {
++    readonly finishReason: Response.FinishReason
++  }): Result.Result<void, LlmError> =>
++    LlmCall.finishes[finishReason]
++      ? Result.void
++      : Result.fail(
++          new LlmError({ message: `the model stopped with finish reason ${finishReason}` }),
++        )
+ 
+   /**
+    * The app's default policy for a call, its pieces in their one order tsc admits: `request`
+@@ -125,5 +110,9 @@ export class LlmCall {
+   static readonly ask = <A extends { readonly finishReason: Response.FinishReason }, R>(
+     request: Effect.Effect<A, AiError.AiError, R>,
+   ): Effect.Effect<A, LlmError, R> =>
+-    request.pipe(LlmCall.retry, LlmCall.failAsLlmError, LlmCall.ensureFinished)
++    request.pipe(
++      LlmCall.retry,
++      LlmCall.failAsLlmError,
++      Effect.tap((answer) => Effect.fromResult(LlmCall.ensureFinished(answer))),
++    )
+ }

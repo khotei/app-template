@@ -1,0 +1,41 @@
+import { Context, DateTime, Effect, Layer, Option } from 'effect'
+
+import type { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-budget/llm-usage-budget.model'
+import { LlmUsageGlobalBudgetTermState } from '#usage/domain/llm-usage-global-budget-term/llm-usage-global-budget-term-state'
+import { LlmUsageTotalsPolicy } from '#usage/domain/llm-usage-totals/llm-usage-totals-policy'
+import { LlmUsageRepository } from '#usage/infra/data/llm-usage.repository'
+import { LlmUsageGlobalBudget } from '#usage/infra/settings/llm-usage-global-budget'
+
+/** Every user's usages, as the global budget counts them. */
+export class LlmUsageGlobalBudgetLimiter extends Context.Service<
+  LlmUsageGlobalBudgetLimiter,
+  {
+    /**
+     * Passes while every user's spend in the current term is below the budget, and always while
+     * no budget is set, reading nothing.
+     */
+    readonly ensureBelowBudget: Effect.Effect<void, LlmUsageGlobalBudgetReachedError>
+  }
+>()('@app-template/application/supporting/usage/services/LlmUsageGlobalBudgetLimiter', {
+  make: Effect.gen(function* () {
+    const usages = yield* LlmUsageRepository
+    const budget = yield* LlmUsageGlobalBudget
+
+    const ensureBelowBudget = Effect.gen(function* () {
+      if (Option.isNone(budget)) return
+
+      const now = yield* DateTime.now
+      const term = LlmUsageGlobalBudgetTermState.buildCurrent(now)
+      const totals = yield* usages.sum({ createdAt: { from: term.startedAt } })
+
+      yield* Effect.fromResult(
+        LlmUsageTotalsPolicy.ensureBelowBudget(totals, { budget: budget.value, term }),
+      )
+    }).pipe(Effect.withSpan('LlmUsageGlobalBudgetLimiter.ensureBelowBudget'))
+
+    return { ensureBelowBudget }
+  }),
+}) {
+  static readonly layerNoDeps = Layer.effect(this, this.make)
+  static readonly layer = this.layerNoDeps.pipe(Layer.provide(LlmUsageRepository.layer))
+}

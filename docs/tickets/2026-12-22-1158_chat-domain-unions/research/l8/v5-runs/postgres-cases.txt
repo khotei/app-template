@@ -1,0 +1,9 @@
+Carried over from the fourth revision: ran over its source, over 1b3e00b3bf. packages/ outside rows 6 and 7 (schema/schema-codec.ts, schema/schema-row-codec.ts) did not change since, and those two
+files transpiled by Bun are the same JavaScript as the fourth revision's: only their types and comments changed.
+
+packages/db/__e2e__, application/**/__e2e__ and kernel/data/__e2e__/{chat,llm,user} on a postgres:18.6-alpine container of my own,
+the template migrated by DbMigration.apply; one of the cases is a probe of mine (row 9): a catch of SqlError past DbTransaction.run
+never runs over DbTransaction.layer (the effect dies) and runs over DbTransaction.layerTest. BASE is 1b3e00b3bf.
+BASE: exit 0  Test Files 18 passed (18)  Tests 135 passed (135) 
+C4: exit 0  Test Files 18 passed (18)  Tests 135 passed (135) 
+C6: exit 0  Test Files 18 passed (18)  Tests 135 passed (135) 

@@ -1,0 +1,1139 @@
+# Tests by level: the findings, each with its second reader's verdict
+
+The audit of the tests by level (`request.md`, part 262), run 2026-12-23 on
+`refactor/chat-domain-unions-L4` at `f0ec6f42c6` as a workflow of eleven agents on `opus high`
+(2,390,445 tokens, 236 tool calls): two `researcher`s for the sources and for the project's
+rules and costs, a `researcher` an area for the inventory, each followed by a second reader
+told to refute its findings, and a `shaper` for the plan. It changed nothing in the tree. Kept
+as the agents returned it; the decisions on it are in `lab.md`, not here.
+
+---
+
+## Counts, by area
+
+chat: 231 cases for chat. Unit (pure): 95 cases in 16 files, 36 failure (38%). Unit on doubles: 96 cases in 9 files, 58 failure (60%). Together 191 unit cases, 94 failure (49%). Integration (real Postgres, repositories only): 31 cases in 3 files, 10 failure (32%). System (apps/e2e/api/chat.e2e.ts): 9 cases, 6 failure (67%). There is no integration test of any chat service or use case.
+
+So the number of cases falls with the level, as the owner wants, but the failure share does not rise steadily: it dips at integration, because that level holds only repository statements. Across levels I found no pure duplicate; the overlaps are partial.
+
+How shown: `bun --bun vitest run --project unit application/core/chat apps/api/__tests__/chat apps/queues/__tests__` gave 28 files, 229 passed: 191 for chat, 27 for chat.handler, 11 for the queue handlers. Per-file unit counts come from that run's verbose output. Integration and system counts are read from the text, table rows expanded. Success or failure is my reading of each case: a refusal, an error, a death, an interrupt or a refused rival counts as failure.
+
+Repeats inside one level, not listed as duplicates: run.repository.e2e.ts:178 with kernel/data/__e2e__/chat/run.entity.e2e.ts:105 (second active Run); run.repository.e2e.ts:325 and :237 with the started-to-completed row of :257; chat.repository.e2e.ts:185 with the kernel's cascade cases.; not read: Not run: every integration and system test (make test-e2e was forbidden), so all facts about them are read. No gap was reproduced; each is an absence found by reading the cases, and the breaks are read from the code.
+
+Not read: the bodies of usage's tests (case names of the meter's unit test and of the usage repository's e2e only), so a usage-side proof of chat-gap-2 is unverified; kernel/llm's tests; most of apps/api/__tests__/chat/chat.handler.test.ts beyond what the comparisons needed, so whether a successful DELETE or GET /chats has a case is unverified; the rest of apps/rest-api/chat; the Later section of lab.md in full (searched, and the matching entries read); docs/knowledge/roadmap.md before line 501 and after about line 1000. 'new' therefore means not found by those searches.
+
+No outside source on testing levels was consulted: the levels are the owner's as given in the task.
+
+The working tree was not changed by this audit. An untracked file, docs/tickets/2026-12-22-1158_chat-domain-unions/research/l4/usage-shape-review.md, appeared during the session and is not mine.
+
+usage-user-identity: Area as it stands: 26 files, 106 cases, 27 of them failure cases (25%). Counted: the 22 unit files and their 83 cases by a run (`bun --bun vitest run --project unit …`: 83 passed); the 4 e2e files by reading. Success or failure is my reading of each case.
+
+- unit: 11 files, 44 cases, 14 failure (32%)
+- unit on doubles: 11 files, 39 cases, 8 failure (21%); 36 of them services, 3 the /usage handler
+- integration: 3 files, 21 cases, 4 failure (19%)
+- system: 1 file, 2 cases, 1 failure (50%)
+- end to end: none
+
+So the share of failures falls from unit to integration, where the owner wants it to grow; two system cases are too few to read a trend from. No system case touches usage at all: no billing, no limit, no GET /usage.
+
+The main session's reading of the levels holds for this area, with one correction: `__tests__/` holds two kinds, and about half of its cases (39 of 83) run services or a handler on doubles, where neither a transaction nor SQL is real.
+
+Not counted here, other readers' parts: kernel/data/__e2e__/llm and /user (this area's constraints), apps/api identity handler, apps/e2e/api/chat.e2e.ts.
+
+What research/l4/usage-draft.diff changes (read, not applied): both Store test files go (9 cases) and their id, time and decoding checks move into the repositories' e2e; price repository 6 to 5 cases, usage repository 8 to 7; one new integration case, the refresh's rollback; usage's integration goes 14 to 13 cases with failures 1 to 3. The refresher's 3 cases become 2 of a use case, one of which creates a price; the price diff goes 7 to 8. It closes usage-gap-6, usage-gap-11 and usage-mis-3, and removes usage-mis-4 with its file. It does not close usage-gap-1 or usage-gap-5. The lab is revising that draft now (lab.md:691 adds the budget's refusal), so these numbers are of the file as committed. A separate draft for user and identity, research/l6/user-identity-draft.diff, was only skimmed: it adds unit cases for the hash's edges and does not touch apps/e2e.; not read: Not run: every e2e case (as the brief forbids); all statements about them are read. The gaps marked 'run in a copy' were shown by changing one line at a time in a temp copy of commit 9467f2c and running the unit project for application, apps/api and kernel (56 files, 351 cases, green before each change). HEAD moved to e4b175e meanwhile; `git diff --stat` shows docs only, so the results hold. I did not run the scripts' and runtime's unit tests against those changes; no test file there names the price refresh by its file name.
+
+Read only in part: apps/api chat handler test, the chat's use-case tests, lab.md and the roadmap (searched and read around the hits), usage-shape-review.md (searched). A gap I call new could still be recorded there in other words.
+
+One slip to report: while building the temp copy I wrote by mistake into the real tree's git-ignored node_modules. Two stray symlinks appeared there: node_modules/.bun/vitest@5.1.0+7ce3fd7e4aa1ca12/node_modules/vitest/vitest and node_modules/.bun/drizzle-kit@1.0.0-rc.6+108d0e51e42df2bd/node_modules/drizzle-kit/drizzle-kit. I identified them by their creation time, removed those two alone, and a unit run in the tree passes after it (7 of 7 in application/generic). Similar self-links dated 24 November were there before and are left. No tracked file was changed by me. An earlier attempt to copy node_modules whole hit the machine's open-file limit around 22:00 to 22:10, which may have disturbed other agents running then. My temp copies are removed.
+
+kernel-packages: Unit: 16 files, 115 cases (ran: 115 passed); 68 success, 47 failure, 41 %. Of these, 29 cases in 5 files run a client over a double of its SDK (SQS, S3, Anthropic's HTTP); 17 of the 29 are failures, 59 %. No file here tests a service or use case over doubles. Integration: 12 files, 71 cases (read, not run); 27 success, 44 failure, 62 %. By backend: Postgres 50 cases in 9 files, floci 21 in 3. System and end to end: none in this area. So the failure share already grows with the level. No pure duplicate was found; 2 are partly so. The classing of success and failure is mine: a case that shows both counts as a failure, a delete's cascade as a success, and a retry that ends in an answer as a success.; not read: LIMIT BROKEN, please tell the owner: my first socket probe of gap-1 probably called the real Anthropic API, which the brief forbids. My rewrite of the URL ran before the client added its own host, and my local server saw 0 requests in both modes while the call came back with InvalidResponseError. That was at least 2 requests (one per mode), with the made-up key 'k' and a body of only 'Hi' and the model name: no real key, nothing about the project, and nothing should be billed under an invalid key. I did not capture the URL, so the host is an inference. I reran it with global fetch pinned to 127.0.0.1; the figures in gap-1 come from that run.
+
+Also touched the tree: my vitest run with the json reporter wrote .vitest/json/output.json into the working tree; I checked it was my run (115 tests) and removed the file and its folder. The probe folder in the scratchpad is removed.
+
+Not run: every integration and system case, as the brief forbids make test-e2e; what they prove is read from their text and the source. Whether floci enforces a signed URL's expiry or a redrive policy was not checked.
+
+Not read whole: lab.md's Later and the roadmap were searched by keyword, with the matching parts read, so a gap marked new could be listed in other words. Test files outside kernel/ and packages/ were read only where a duplicate or gap touched them (apps/e2e whole, the repositories' e2e in part).
+
+One thing for the owner's levels: kernel/data/__e2e__/file/file.repository.e2e.ts repeats much of s3.client.e2e.ts (name encoding, head, missing key, delete). Both are integration, so it is not in the duplicates.
+
+A rule that bears on any cut: backend-behaviour-proven-on-the-backend (strict) asks for a case per constraint, so the 38 table cases of kernel/data cannot shrink without changing it.
+
+apps-runtime-scripts: Answer: this area holds 175 cases in 27 files. The top level is already mostly failure cases, but its faults are all Postgres refusals or races, and the largest hole is that nothing proves spend against its limit over a real database.
+
+Cases per level, with the share of failure cases:
+- Unit alone, no double: 51 cases in 9 files, 12 failures (24%).
+- Unit on doubles (handlers, script commands, web over a stubbed fetch): 107 cases in 14 files, 59 failures (55%).
+- Several real local pieces inside the unit project, no Docker (vite.config.test.ts, app-env.test.ts): 6 cases in 2 files, 1 failure (17%).
+- Integration with a real database or queue: 0 cases in this area; those sit in application/, kernel/ and packages/.
+- System (apps/e2e): 11 cases in 2 files, 8 failures (73%).
+- End to end through a client: 0; nothing drives a browser.
+
+Unit project in total: 164 cases, 72 failures (44%).
+
+Evidence: `bun --bun vitest run --project unit apps/ runtime/ scripts/` gave 164 passed of 164 in 25 files, counts per file taken from its JSON report. The 11 system cases were counted by reading. Success or failure was judged by reading each case. chat.e2e.ts:237 (recovery by a retry) counts as a failure case because it breaks Postgres first.
+
+The main session's reading of today's levels holds, with three corrections. The handlers' unit cases run a real HTTP server over mocked services. The system level mocks the language model, turns all limits off and runs both apps in one process, not as deployed. The folder __tests__ also holds a few tests that start real processes. Rules bearing on a change: backend-behaviour-proven-on-the-backend forbids entering at a use case over a real database (see apps-mis-1), and docs/knowledge/testing.md:18-28 describes two kinds of test, not four levels.
+
+Line references to roadmap.md are to docs/knowledge/roadmap.md; a bare file name in a field is in the folder of the path before it or of the file named in this report.; not read: All 27 test files of the area were read whole, with their source and the test support they use. Not run: any e2e case, so everything said of chat.e2e.ts, identity.e2e.ts and the repository e2e files is read. No gap was shown by a probe or by breaking the code; each comes from reading the code and searching the tracked tests.
+
+Of the lower-level files in other parts, I read whole or in part only those the duplicates cite; of the rest I read case names. In application/supporting/usage I read the names of the repository, price-page and meter tests, not the calculator and limiter tests, so check the 'no level proves it' of apps-gap-1 against that reader's report. I read lab.md's Later list whole, and of roadmap.md the sections on hardening, deployment, dev-as-deploy, active Runs, queues, reply runs and spend limits, the rest by search. .github/workflows was read only for the CI gate list.
+
+Two side effects to know of. My unit run's JSON reporter wrote .vitest/json/output.json into the working tree; I moved that file to /private/tmp/claude-501/s/081770698815/scratchpad/audit-apps/output.json and removed the two empty folders, and git status shows no trace of it. I also redirected output to /private/tmp/claude-501/s/081770698815/scratchpad/unit.json, a name another reader (the chat part, 229 tests) used at the same moment in the shared scratchpad: the start of that file is now damaged, so that reader should rerun their count rather than read it.
+
+
+## Duplicates kept after the second reading: 43
+
+- **chat-dup-1**
+  - Upper: apps/e2e/api/chat.e2e.ts:69 reload lists the message and its reply
+  - Lower: application/core/chat/__e2e__/infra/data/message.repository.e2e.ts:164 selectMany nests each message's Run; application/core/chat/__tests__/controllers/user-chat-controller.test.ts:188 listMessages
+  - The same: The list's order and nested Run.
+  - Beyond the lower: Only the list route over rows the worker wrote, which chat.e2e.ts:237 also ends with.
+  - The reader's rating: partly
+  - Second reader: partly
+  - What is true: Near-duplicate, and only while chat.e2e.ts:237 stays. Order, authors and nested Run are proven on Postgres by the repository case, and :237 ends with the same list route over rows a worker wrote. Deleting :69 loses the list after a first ask (:237 lists after a retry) and the 'completed' status inside the list's wire body, which :237 does not compare there. If both :69 and :237 went, nothing would show the list route over real rows.
+- **chat-dup-2**
+  - Upper: apps/e2e/api/chat.e2e.ts:142 another user's delete is ChatNotFoundError and removes nothing
+  - Lower: application/core/chat/__tests__/controllers/user-chat-controller.test.ts:233 (deleteChat row); application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts:78 and :242
+  - The same: The owner filter of the read and of the delete.
+  - Beyond the lower: Two real cookies resolved to two users through the real api. It is the only two-user case in this file, so it is worth keeping as the security case.
+  - The reader's rating: partly
+  - Second reader: partly
+  - What is true: Do not delete it. The owner filter of the read and of the delete is proven lower. This case alone proves that two real cookies resolve to two users through the api, that DELETE /chats/:id hands on the caller's own user, and its ChatNotFoundError on the wire. The handler's unit file has no DELETE case at all. It is also the only two-user case over the whole stand.
+- **chat-dup-3**
+  - Upper: apps/e2e/api/chat.e2e.ts:341 a refused chat delete keeps every row
+  - Lower: application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts:185 delete removes the chat with its messages and Runs
+  - The same: The delete is one statement with its cascade.
+  - Beyond the lower: A bare 500 on the wire. That one statement is atomic is Postgres's own guarantee, which test-checks-a-requirement says takes no case.
+  - The reader's rating: partly
+  - Second reader: partly
+  - What is true: Not proven lower: chat.repository.e2e.ts:185 shows a delete that succeeds, never one that is refused. Deleting :341 loses the only proof that a refused chat delete keeps every row (red if the delete became several statements without a transaction), and the bare 500 on that route. The reason given for dropping it is wrong: the rules count a rollback of the code's own statements as the code's behaviour, and atomicity as a case to have. What holds: it can be proven lower, at ChatRepository.delete.
+- **chat-dup-4**
+  - Upper: apps/e2e/api/chat.e2e.ts:284 two retries at once
+  - Lower: application/core/chat/__e2e__/infra/data/run.repository.e2e.ts:178 dies on a second active Run; kernel/data/__e2e__/chat/run.entity.e2e.ts:105 runs_chat_id_active_index
+  - The same: The partial unique index refuses the second active Run.
+  - Beyond the lower: A real race through the retry's flow. The lower cases insert one after another.
+  - The reader's rating: partly
+  - Second reader: partly
+  - What is true: Keep it. The index's refusal is proven lower, but by inserts one after another. The race of two retries is proven only here: one queued, one refused, two Runs in all. The backend rule asks for a race by rival requests sent at once. The neighbouring race at :100 goes through the ask, not the retry.
+- **chat-dup-8**
+  - Upper: apps/e2e/api/chat.e2e.ts:237 a retry after a failed Run is answered
+  - Lower: application/core/chat/__tests__/use-cases/retry-message.use-case.test.ts:81
+  - The same: A retry queues a new Run and sends MessageRetried.
+  - Beyond the lower: MessageRetried's own queue delivers it to the worker, which answers. It is the only case of that queue's wiring.
+  - The reader's rating: partly
+  - Second reader: partly
+  - What is true: Keep it. The insert and the send of MessageRetried are proven lower. Only this case shows the message-retried queue delivering to its handler and the worker answering the new Run, the old Run staying failed, and the reloaded user message carrying the retry's Run. The race at :284 also sends to that queue but does not require an answer.
+- **chat-dup-10**
+  - Upper: application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts:80 of a first message of 3 000 characters asks from its first 2 000
+  - Lower: application/core/chat/__tests__/domain/message/message.util.test.ts:6 (3 000 to 2 000 row)
+  - The same: The same input and the same bound.
+  - Beyond the lower: Only that the use case calls MessageText.buildOpening; a long text in the case at :23 would show it.
+  - The reader's rating: partly
+  - Second reader: partly
+  - What is true: The bound is repeated with the same input. But :80 is the only proof that the use case cuts the text before asking: the case at :23 sends 24 characters, which pass whole with or without buildOpening. It may go only if :23 takes a long text in the same change.
+- **chat-dup-11**
+  - Upper: application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts:358 of a Run some worker started fails it
+  - Lower: application/core/chat/__tests__/domain/run/run-factory.test.ts:58
+  - The same: The RunStartedError and its text on the failed Run.
+  - Beyond the lower: The guarded write and the error handed on to the handler.
+  - The reader's rating: partly
+  - Second reader: partly
+  - What is true: The error, its id and its text on the failed Run are repeated from the factory's case. The upper case alone proves that the abandoned Run is written failed, guarded by its id and 'started', and that RunStartedError reaches the caller. Keep the case; only its text match is repetition.
+- **chat-dup-12**
+  - Upper: application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts:416, :574 and :649 (cut and summary cases)
+  - Lower: application/core/chat/__tests__/domain/chat-context/chat-context-cutter.test.ts:81 and :156; application/core/chat/__tests__/domain/chat-context/chat-context-builder.test.ts:14
+  - The same: Where the cut falls and the summary's lead text.
+  - Beyond the lower: The context written with the reply, the summary's billing, and a failed summary failing the Run.
+  - The reader's rating: partly
+  - Second reader: partly
+  - What is true: The cut's position and the summary's lead text are repeated. The three cases alone show the chat's context update handed to the repository once with the reply (:416), a failed summary failing the Run with nothing stored (:574), and the next reply reading from the stored head (:649). One part of 'beyond' is wrong: none of the three asserts the summary's billing. That is asserted at :714 and in the summariser's own test.
+- **chat-dup-13**
+  - Upper: application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts:939 (a Run no longer active)
+  - Lower: application/core/chat/__tests__/domain/run/run-policy.test.ts:21
+  - The same: A finished Run is refused.
+  - Beyond the lower: No model asked and nothing written, so a redelivery is safe.
+  - The reader's rating: partly
+  - Second reader: partly
+  - What is true: The refusal of a completed Run is repeated. The use case's case alone shows that the policy is called before any write or model call (no Run, chat or message write, no assistant asked), and that the message is read under its author, chat and user.
+- **chat-dup-14**
+  - Upper: application/core/chat/__tests__/use-cases/ask-message.use-case.test.ts:134; application/core/chat/__tests__/use-cases/retry-message.use-case.test.ts:109
+  - Lower: application/core/chat/__tests__/domain/chat/chat-ask.test.ts:38; application/core/chat/__tests__/domain/chat/chat-retry.test.ts:26
+  - The same: The chat's own refusal.
+  - Beyond the lower: The refusal comes before the limits, with nothing stored or sent.
+  - The reader's rating: partly
+  - Second reader: partly
+  - What is true: The chat's own refusal is repeated. The use cases alone show that it comes before a limit the user has also reached, and that nothing is stored or sent. Keep both.
+- **chat-dup-15**
+  - Upper: application/core/chat/__tests__/use-cases/ask-message.use-case.test.ts:421; application/core/chat/__tests__/use-cases/retry-message.use-case.test.ts:254
+  - Lower: application/core/chat/__tests__/services/run-limiter.test.ts:73
+  - The same: The spend limit's refusal passes through.
+  - Beyond the lower: Nothing stored and nothing sent past the limit.
+  - The reader's rating: partly
+  - Second reader: partly
+  - What is true: The limit's error passing through is repeated. The use cases alone show that a refused limit stops the ask and the retry before any insert. 'Nothing sent' is not asserted: it holds only because the default queue double dies on a send.
+- **chat-dup-16**
+  - Upper: application/core/chat/__tests__/services/run-limiter.test.ts:107 (user at the Run limit)
+  - Lower: application/core/chat/__tests__/domain/run-limit/run-limit-policy.test.ts:19
+  - The same: A count equal to the limit is refused.
+  - Beyond the lower: The count is asked for this user in the active statuses.
+  - The reader's rating: partly
+  - Second reader: partly
+  - What is true: The refusal at a count equal to the limit is repeated. The 'beyond' names the wrong case: that the count is asked for this user in the active statuses is asserted at :148, not at :107, whose count ignores its argument. What :107 alone proves is that the limiter hands the count to the policy and fails with its refusal; :148 would stay green if that check were removed.
+- **chat-dup-17**
+  - Upper: application/core/chat/__e2e__/infra/data/run.repository.e2e.ts:237 reads a completed Run by its id
+  - Lower: application/core/chat/__tests__/domain/run/run.model.test.ts:36 round-trip property
+  - The same: The completed row decodes into its variant.
+  - Beyond the lower: The real jsonb and timestamp columns. The arrow rows at run.repository.e2e.ts:257 already read a completed Run back, so this one repeats inside its own level too.
+  - The reader's rating: partly
+  - Second reader: partly
+  - What is true: Not a duplicate of the unit property, which touches no real column. It is a duplicate inside its own level: the 'started → completed' row at :257 and the case at :325 both read a completed Run back through getOne from the real columns. Deleting :237 loses only the insert of an already completed Run, which no production path makes. Safe to delete while :257 and :325 stay.
+- **chat-dup-19**
+  - Upper: apps/api/__tests__/chat/chat.handler.test.ts:81 and :334 (bad text, bad title)
+  - Lower: application/core/chat/__tests__/domain/message/message.model.test.ts:16 and :24; application/core/chat/__tests__/domain/chat/chat.model.test.ts:29
+  - The same: Blank, U+0000 and overlong values are refused.
+  - Beyond the lower: Status 400 and the field's path on the wire; one row per route would show it.
+  - The reader's rating: partly
+  - Second reader: partly
+  - What is true: Blank and U+0000 are repeated; an overlong value is not: neither handler case sends one. The upper cases alone show the 400, and at :81 the body naming the field. :334 is the only handler case of a refused title and asserts the status alone. Reducing to one row per route is sound only if the title's row and the text's row both stay.
+- **usage-dup-1**
+  - Upper: apps/e2e/api/identity.e2e.ts:10 'get answers the identity recognise gave' (system)
+  - Lower: identity-authenticator.service.test.ts:24 and :58 (hash looked up, claims returned); user.repository.e2e.ts:25 (found by its credential); apps/api/__tests__/identity/identity.handler.test.ts:33 and :81 (cookie set, identity read back)
+  - The same: A recognised user's cookie leads back to the same user id.
+  - Beyond the lower: Only the wiring of the real cookie, digest and Postgres in one chain. The journeys of apps/e2e/api/chat.e2e.ts (:28, :69) already need that wiring: they call recognise, then act as that user.
+  - The reader's rating: partly
+  - Second reader: partly
+  - What is true: The parts are proven below, as cited. Deleting the case would leave unproved, over the real stack, that GET /identity works and returns the same user id recognise gave. The chat journeys prove only that the cookie recognise sets authenticates later calls. None compares user ids and none calls GET /identity. The rating 'partly' holds.
+- **usage-dup-3**
+  - Upper: user-llm-usage-meter.service.test.ts:231, two rows 'writes its cost at its model's row' (service on doubles)
+  - Lower: llm-usage-cost.test.ts:14 'prices each kind of token at its price'
+  - The same: The cost arithmetic, restated as literals (210_000 and 14_000).
+  - Beyond the lower: That the price row of the request's own model is the one used. Already listed: docs/knowledge/roadmap.md:1046.
+  - The reader's rating: partly
+  - Second reader: partly
+  - What is true: The arithmetic is restated as literals, but the pair also proves that the price row of the request's own model is used. The Haiku row is the only case showing that. The remedy is the roadmap's (expect LlmUsageCost.build(...)), not deletion.
+- **usage-dup-4**
+  - Upper: user-llm-usage-meter.service.test.ts:170, two rows: answered, cut by a timeout (service on doubles)
+  - Lower: llm-usage-pricing.test.ts:27 and :55; kernel/llm/__tests__/llm.client.test.ts:112 and :146
+  - The same: The mapping of an answered and an unanswered request to a usage's fields.
+  - Beyond the lower: That client, recorder, meter and repository are joined, and the owner is attached. It leaves the cost out (:223), the one field that would show the estimate's inputs were passed: see usage-gap-5.
+  - The reader's rating: partly
+  - Second reader: partly
+  - What is true: The field mapping repeats lower cases. What only these two rows prove is that the client, recorder, meter and repository are joined, that the row carries the owner's userId, and that an unanswered request is written at all. Keep both. The omitted cost is usage-gap-5.
+- **usage-dup-5**
+  - Upper: user-llm-usage-meter.service.test.ts:317 'of a user with an open period writes the request in it' (service on doubles)
+  - Lower: llm-usage-period-calculator.service.test.ts:24, first row; llm-usage-period-state.test.ts:19, first row
+  - The same: The open period is found from its first usage.
+  - Beyond the lower: That the meter stamps that start on the row it writes.
+  - The reader's rating: partly
+  - Second reader: partly
+  - What is true: Finding the open period is proven below. That the meter stamps that period's start on its row, when it differs from now, is proven only here. In the :170 rows the period starts at now, so the two values are equal. Keep it.
+- **usage-dup-6**
+  - Upper: llm-usage-period-calculator.service.test.ts:33, row 'a new period at now when none is open' (service on doubles)
+  - Lower: llm-usage-period-state.test.ts:28, row 'a new period at now when none is open'
+  - The same: No open usage gives a period from now to 24 hours later.
+  - Beyond the lower: Nothing: the where it also asserts is the same as in the first row of its own table.
+  - The reader's rating: pure duplicate
+  - Second reader: confirmed
+  - What is true: A pure duplicate row. The service has no branch of its own for 'none', the domain case proves the same period, and the row's where is the one the table's first row asserts. Other service cases also pass through 'none open', so dropping this row leaves nothing unproved.
+- **usage-dup-7**
+  - Upper: user-llm-usage-calculator.service.test.ts:50, row 'with the limit off' (service on doubles)
+  - Lower: user-llm-usage-state.test.ts:32 'the whole spend under no limit'
+  - The same: With no limit the spend is the totals' cost.
+  - Beyond the lower: That the service passes an unset limit through; the where it asserts is the first row's.
+  - The reader's rating: partly
+  - Second reader: partly
+  - What is true: The domain rule is the same, and the where is the first row's. The row alone proves that the calculator hands an unset limit on as unset.
+- **usage-dup-9**
+  - Upper: user-llm-usage-limit.test.ts:30 and llm-usage-global-budget.test.ts:33, 'gives the dollars the owner sets, in nanousd'
+  - Lower: llm-usage-limit.model.test.ts:7 'decodes dollars as whole nanousd'
+  - The same: Dollars as text become nanousd.
+  - Beyond the lower: The environment keys and the toggle that turns the setting on. All three are unit level.
+  - The reader's rating: partly
+  - Second reader: partly
+  - What is true: The dollars-to-nanousd conversion is repeated. Each upper case is also the success case of its own keys and of the toggle being on. The other cases of those files cover only off, unset and invalid settings. Keep both.
+- **usage-dup-10**
+  - Upper: llm-price-refresher.service.test.ts:60 'updates only the model whose stored prices differ' (service on doubles)
+  - Lower: llm-price-policy.test.ts:35 (the diff); llm-price-store.service.test.ts:91 (the update's set and where)
+  - The same: Which model differs, and the exact set and where of its update.
+  - Beyond the lower: That the refresh passes the diff's result to the store and returns it. Already listed: docs/knowledge/roadmap.md:1051.
+  - The reader's rating: partly
+  - Second reader: partly
+  - What is true: Which model differs, and the set and where of the update, are owned below. The case alone proves that the refresh hands the diff's update list to the store and returns the result. Trim the set and where assertion as the roadmap says; do not delete the case.
+- **kernel-packages-dup-1**
+  - Upper: packages/aws/queue/__e2e__/queue-poll.e2e.ts:28 'runs consume on each batch of the queue at the URL, then deletes the batch'
+  - Lower: packages/aws/queue/__tests__/queue-poll.test.ts:119 'runs consume on each batch of the queue at the URL given'
+  - The same: Consume is run with the body of a message received from the URL given.
+  - Beyond the lower: A real receive and a real delete: the queue's visibility is 0 s, so an undeleted 'first' would come back as the second batch. If one goes, it is the lower case, which only checks calls to a double.
+  - The reader's rating: partly
+  - Second reader: partly
+  - What is true: Both cases run consume on a message received from the URL given, and only the upper case does a real receive. But the upper case does NOT prove the delete: its queue has visibility 0 s, yet QueuePoll.poll receives with VisibilityTimeout 30, which overrides it, so an undeleted 'first' stays hidden and 'second' still arrives second. The lower case also asserts that every recorded call names the queue's URL; it does not assert that a delete was made. The only delete assertion in the file is on a double, at queue-poll.test.ts:252. So neither case replaces the other: deleting the upper loses the real receive, and deleting the lower loses the check that every call names the URL. The real delete is unproved by both.
+- **kernel-packages-dup-2**
+  - Upper: packages/aws/queue/__e2e__/queue-poll.e2e.ts:46 'leaves a message its consume reported failed, so the queue delivers it again'
+  - Lower: packages/aws/queue/__tests__/queue-poll.test.ts:252 "names a batch call's entries by their messages' indexes in the call"
+  - The same: A record reported failed is hidden and not deleted.
+  - Beyond the lower: The real redelivery. The lower case proves the split of a mixed batch, which the upper never sends.
+  - The reader's rating: not a duplicate
+  - Second reader: confirmed
+  - What is true: The rating 'not a duplicate' is right. The upper proves a real redelivery: poll hands the message back at the queue's own visibility of 0 s. The lower proves the split of a mixed batch into one hide and one delete, with entry ids by index; the upper sends one message only.
+- **kernel-packages-dup-3**
+  - Upper: packages/aws/s3/__e2e__/s3.client.e2e.ts:126 'deleteMany removes the keys asked for, skips a missing one, and keeps the rest'
+  - Lower: packages/aws/s3/__tests__/s3.client.test.ts:45 'asks to delete $name'
+  - The same: Both send DeleteObjects for the keys asked.
+  - Beyond the lower: Objects really go, and a missing key is no error. The lower case proves the split at 1000 keys.
+  - The reader's rating: not a duplicate
+  - Second reader: confirmed
+  - What is true: The rating 'not a duplicate' is right. Only the upper shows that objects go, that a missing key is no error and that the others stay. Only the lower shows no request for no key, 1000 keys in one request and 1001 in two.
+- **kernel-packages-dup-4**
+  - Upper: runtime/__tests__/common/app-env.test.ts:19 'writes values Bun reads back as they were, # and a space included, for its owner alone' (another reader's area)
+  - Lower: packages/config/__tests__/writer/config-writer.test.ts:47 and :144
+  - The same: The header line, values holding '#' and a space read back by a Bun child process, and mode 0600.
+  - Beyond the lower: The Alchemy resource calls the writer on deploy, takes a Redacted value, and deletes the file on destroy. The read-back and mode assertions could go.
+  - The reader's rating: partly
+  - Second reader: partly
+  - What is true: The overlap is real, and the mode assertion can go: the writer's cases at :144 and :155 prove 0600. The read-back cannot simply go. It is the only assertion that the resource's env values reach the file through Alchemy, the Redacted one unwrapped; without it the header and the delete would still pass with wrong or missing values. If it is removed, a plain check of the file's content must stay in its place. It also reads values the writer's case does not hold (a URL with %-escapes, '#' with no space before it, a folder with a space in its path).
+- **kernel-packages-dup-5**
+  - Upper: apps/e2e/api/chat.e2e.ts:101 'of two concurrent asks of one chat, one is stored and the other is refused, keeping nothing' (another reader's area)
+  - Lower: kernel/data/__e2e__/chat/run.entity.e2e.ts:105 'refuses a second active Run in a chat through the partial unique index'
+  - The same: A second active Run of one chat is not stored.
+  - Beyond the lower: The race through HTTP, and the loser's message rolled back with its Run.
+  - The reader's rating: not a duplicate
+  - Second reader: confirmed
+  - What is true: The rating 'not a duplicate' is right. The upper proves the race through HTTP and that one user message is left; the lower proves the index by name. The upper does not always reach the index: the loser may read the winner's Run and be refused with RunActiveError, having written nothing. So the lower is the only sure proof of the index, and the loser's rollback is exercised only in the runs where both pass the check.
+- **kernel-packages-dup-6**
+  - Upper: apps/e2e/api/identity.e2e.ts:24 'a recognise whose credential is refused stores no user' (another reader's area)
+  - Lower: packages/db/__e2e__/db-transaction.e2e.ts:57 'a run inside a run rolls back with the outer'
+  - The same: A failure inside a transaction takes the earlier write back.
+  - Beyond the lower: That this flow puts both writes in one transaction, and that a defect (a write Postgres refuses) rolls back too; the lower cases raise only typed failures.
+  - The reader's rating: not a duplicate
+  - Second reader: confirmed
+  - What is true: The rating 'not a duplicate' is right. The upper proves that recognise puts the user and its credential in one transaction, that a write Postgres refuses takes the user back, and the 500. The lower knows no flow, and the rollbacks it asserts come from Effect.fail alone. The fourth lower case (:71) raises a SqlError but checks only that it becomes a defect, not what was kept.
+- **apps-dup-1**
+  - Upper: apps/e2e/api/chat.e2e.ts:341 'a refused chat delete keeps every row'
+  - Lower: application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts:185 'removes the chat with its messages and Runs...' and :242 'of an unknown chat or of another user's dies and removes nothing'
+  - The same: The delete's scope, its cascade, and that a delete that fails leaves the chat.
+  - Beyond the lower: A refusal by a foreign key the test itself adds. The delete is one SQL statement (application/core/chat/infra/data/chat.repository.ts:61-70), so keeping every row is Postgres's own guarantee; what is left is a 500 on the wire. It pays for a full reply and title first.
+  - The reader's rating: partly
+  - Second reader: partly
+  - What is true: The delete's scope and cascade are proven at the repository. A delete Postgres refuses part-way is proven nowhere else: the lower :242 only covers a where that matches no row, so no cascade starts. Without the upper case, two things go unproved: that the route answers 500 on a refused delete, and that the refusal takes back the cascade over messages and Runs. The second is Postgres's own guarantee only while the delete stays one statement. If it were split into several statements outside a transaction, this is the only case that would go red. The setup cost claim (a full reply and title first) is true.
+- **apps-dup-2**
+  - Upper: apps/e2e/api/identity.e2e.ts:10 'get answers the identity recognise gave'
+  - Lower: apps/api/__tests__/identity/identity.handler.test.ts:63 and :81 (the cookie, the identity); application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts:24 and :69; application/generic/user/__e2e__/data/user.repository.e2e.ts:25 'selects an inserted user back by its id and by its credential'
+  - The same: A secret issued is recognised later as the same user: each step is proven below.
+  - Beyond the lower: The steps joined over real Postgres. Every case of chat.e2e.ts already does this: it recognises, then calls routes that answer 401 without a known cookie.
+  - The reader's rating: partly
+  - Second reader: partly
+  - What is true: Each step is proven below, and every chat case does send a recognised cookie to routes behind the identity middleware. No other case compares the user id recognise returned with the one a later request authenticates to, over real Postgres: the chat cases call recognise and discard its result. Deleting the case loses that equality and the only successful GET /identity on the real stack. The loss is small, as the parts are covered on doubles and at the repository.
+- **apps-dup-3**
+  - Upper: apps/e2e/api/chat.e2e.ts:142 'another user's delete of a chat is ChatNotFoundError and removes nothing'
+  - Lower: application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts:78 (a stranger's read fails ChatNotFoundError) and :242 (a stranger's delete removes nothing); application/core/chat/__tests__/controllers/user-chat-controller.test.ts:171 'reads the chat, then removes it, both under its owner'
+  - The same: The refusal and that nothing is removed.
+  - Beyond the lower: That the DELETE route hands on the identity's user id, with two real cookies. The delete route has no handler case, so one handler case would cover that part.
+  - The reader's rating: partly
+  - Second reader: partly
+  - What is true: The refusal and the kept row are proven below. More than the identity's user id would go unproved: (1) DELETE answering 404 ChatNotFoundError on the wire, since the handler's 404 case covers only GET chat and GET messages; (2) two real cookies resolving to two different users, since this is the only case that uses StrangerApiClient. One handler case covers (1) and the handed-on user id, but not (2), because the handler double authenticates any secret as owner. Do not delete the case before that handler case exists.
+- **apps-dup-4**
+  - Upper: apps/e2e/api/chat.e2e.ts:69 'a reload after the reply lists the chat's two messages with the Run that answered'
+  - Lower: application/core/chat/__e2e__/infra/data/message.repository.e2e.ts:164 (each message with its Run) and :97 (creation order); apps/api/__tests__/chat/chat.handler.test.ts:276 (the route)
+  - The same: The two messages, their order and the Run each carries, read from real Postgres.
+  - Beyond the lower: That the worker's own writes give those rows. The journey at :28 already runs the same ask and could hold this as one more read; :237 also reloads the list.
+  - The reader's rating: partly
+  - Second reader: partly
+  - What is true: The overlap is real, and the closest duplicate is the system case at :237, not the lower ones. That case also reloads the list and asserts both authors, their order and the Run id each carries, over the worker's own writes. What only :69 asserts is `status: completed` on each listed message's Run, and a first Run rather than a retried one. Little goes unproved if it is folded into the journey at :28 or dropped while :237 stays. If :237 were cut too, the worker's rows read through the list route would lose their proof.
+- **apps-dup-5**
+  - Upper: apps/e2e/api/chat.e2e.ts:284 'of two concurrent retries of one failed chat, one is queued and the other refused'
+  - Lower: application/core/chat/__e2e__/infra/data/run.repository.e2e.ts:178 'dies on a second active Run of one chat, storing none'; kernel/data/__e2e__/chat/run.entity.e2e.ts:105 (the partial unique index); application/core/chat/__tests__/use-cases/retry-message.use-case.test.ts:109 (the typed refusal)
+  - The same: The index lets one active Run through. A retry makes one insert, so there is no rollback to add.
+  - Beyond the lower: Requests truly sent at once. The case accepts a typed 409 or any 500 as 'refused', so it does not say which path refused. The same index is raced at :100.
+  - The reader's rating: partly
+  - Second reader: partly
+  - What is true: The facts hold: a retry makes one insert, the index is proven at the repository and the table, the same index is raced at :100, and the case accepts a typed 409 or any 500. Deleting it leaves no race of two retries at any level: retry-message.use-case.test.ts has no rival case. The strict rule backend-behaviour-proven-on-the-backend asks for rival requests sent at once, and :100 meets that for this index only through the ask. What would be lost is the retry path under the race, not the guard itself.
+- **apps-dup-6**
+  - Upper: apps/e2e/api/chat.e2e.ts:100 'of two concurrent asks of one chat, one is stored and the other is refused, keeping nothing'
+  - Lower: application/core/chat/__e2e__/infra/data/run.repository.e2e.ts:178 and kernel/data/__e2e__/chat/run.entity.e2e.ts:105
+  - The same: The second active Run is refused by the index.
+  - Beyond the lower: The loser's message, stored before its Run, is rolled back in a real race. No lower case proves that; keep it.
+  - The reader's rating: not a duplicate
+  - Second reader: confirmed
+  - What is true: Not a duplicate; keep it. It is the only case where two asks race, and its assertion of one user message shows the loser kept nothing. One limit: the loser may be refused by its read (RunActiveError) before it writes anything, so a given run does not always exercise the rollback. The deterministic proof of the ask's rollback is :163.
+- **apps-dup-7**
+  - Upper: apps/e2e/api/chat.e2e.ts:163 'an ask whose Run is refused leaves no message and no chat change'
+  - Lower: application/core/chat/__tests__/use-cases/ask-message.use-case.test.ts:76 (one transaction, on a double); packages/db/__e2e__/db-transaction.e2e.ts:57 (a failed run rolls back)
+  - The same: The ask's two writes sit in one transaction, and a transaction rolls back.
+  - Beyond the lower: The ask's own rollback on real Postgres. It needs no queue or worker (see apps-mis-1).
+  - The reader's rating: not a duplicate
+  - Second reader: confirmed
+  - What is true: Not a duplicate. The use case test shows both writes sit between the transaction double's open and close, and the db test shows a transaction rolls back a probe row. Only this case shows the ask's own message gone when its Run is refused by Postgres.
+- **apps-dup-8**
+  - Upper: apps/e2e/api/chat.e2e.ts:201 'a Run whose move to completed Postgres refuses ends failed with its chat and keeps no reply'
+  - Lower: application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts:798 (a refused completion takes its message back, on doubles) and :495 (one transaction)
+  - The same: A refused completion keeps no reply.
+  - Beyond the lower: The real rollback, and that the Run is then written failed after the transaction was refused, so the chat is not stuck.
+  - The reader's rating: not a duplicate
+  - Second reader: confirmed
+  - What is true: Not a duplicate, and the lower case proves less than the reader says. The case at :798 is named 'taking its message back' but asserts only the defect, the Run's moves and no logs, nothing about the message. In it a rival settled the Run, so no failure is written. The system case is the only proof that a refused completion keeps no reply and that the Run is then written failed outside the refused transaction.
+- **apps-dup-9**
+  - Upper: apps/e2e/api/chat.e2e.ts:237 'a retry after a failed Run is answered by the worker, and a reload shows the reply'
+  - Lower: application/core/chat/__tests__/use-cases/retry-message.use-case.test.ts:81 (the new Run and its event); application/core/chat/__e2e__/infra/data/message.repository.e2e.ts:164 (the newest Run is the one read)
+  - The same: What the retry stores and which Run a message then shows.
+  - Beyond the lower: The only case where the message-retried queue is consumed (wired at apps/queues/queues.ts:30), and that a chat recovers from a failure. Keep it.
+  - The reader's rating: not a duplicate
+  - Second reader: confirmed
+  - What is true: Not a duplicate; keep it. It is the only case that proves the message-retried queue is consumed and that a chat recovers from a failed Run. The race at :284 also sends to that queue but accepts a Run that is still active, so it does not prove consumption.
+- **apps-dup-10**
+  - Upper: apps/api/__tests__/chat/chat.handler.test.ts:81 (rows 'a blank text', 'a text not a string') and :334 (two U+0000 rows)
+  - Lower: application/core/chat/__tests__/domain/message/message.model.test.ts:16 and :24; application/core/chat/__tests__/domain/chat/chat.model.test.ts:29
+  - The same: Which text and title are refused.
+  - Beyond the lower: A refused payload is a 400 that names the field, before any service is called: one row shows it. The other three repeat the domain rule.
+  - The reader's rating: partly
+  - Second reader: partly
+  - What is true: Only two POST rows repeat a domain rule: the blank text and the U+0000 text. 'The other three repeat the domain rule' is wrong for the rest. 'A text not a string' is in no domain test, though it is the schema library's check. The PATCH title row is the only case showing that the rename route refuses a bad title with 400: it is another route with its own payload schema (Schema.Trim into ChatTitle). Keep one POST row that names the field and the PATCH row; one of the blank and U+0000 POST rows can go.
+- **apps-dup-11**
+  - Upper: scripts/__tests__/stage/reset.command.test.ts:26, deploy-app.command.test.ts:27 and :39, start-app.command.test.ts:44 and :57, test-e2e.command.test.ts:20
+  - Lower: scripts/__tests__/stage/stage-command.test.ts:11, :28, :37, :46
+  - The same: The exact arguments of drift, dev, deploy and destroy, in order.
+  - Beyond the lower: The binary's path, --stage as one token, APP_MODE in the environment, and that the commands really run. Here the lower file adds nothing the upper ones lack, so stage-command.test.ts is the one to cut.
+  - The reader's rating: partly
+  - Second reader: confirmed
+  - What is true: True in the direction stated: stage-command.test.ts asserts nothing the command tests lack, so cutting it leaves no argument, order, stage or APP_MODE unproved. The upper cases must stay. One cost: the form rule rule-tested-once-at-its-lowest-unit names the lowest unit as a rule's home, so this cut goes against that rule's text and is a choice to make knowingly.
+- **apps-dup-12**
+  - Upper: scripts/__tests__/stage/start-app.command.test.ts:86, reset.command.test.ts:62, deploy-app.command.test.ts:51 (six refusal rows)
+  - Lower: scripts/__tests__/stage/stage-policy.test.ts:18; kernel/config/__tests__/config-stage.test.ts:6
+  - The same: Which stage is refused for which kind of command.
+  - Beyond the lower: That nothing was spawned, and the message names the right command. One row per command shows both; the second row of each repeats the rule. As a guard against destroying prod, the repetition may be wanted.
+  - The reader's rating: partly
+  - Second reader: partly
+  - What is true: It holds for start-app and reset: their rows are prod and pr-12, and the second repeats the kind rule already shown at the policy and in config-stage. It does not hold for deploy-app: its two rows both name a tree's stage and differ in where it comes from, the .env or the flag. No other case shows that a deploy given no flag refuses the .env's stage. Each command must keep at least one row, as it alone shows that command calls the check before it spawns anything.
+- **apps-dup-13**
+  - Upper: scripts/__tests__/worktree/remove-worktree.command.test.ts:139 (five refusal rows)
+  - Lower: scripts/__tests__/worktree/worktree-policy.test.ts:47, :73, :88, :101, :123
+  - The same: Each refusal and its fields.
+  - Beyond the lower: That each check is really called before the reset, which destroys a stage. Each row guards one call, so all five earn their place; the matching policy cases could go instead.
+  - The reader's rating: partly
+  - Second reader: confirmed
+  - What is true: True as stated: all five command rows must stay, since each is the only proof that its check runs before the reset. The five matching policy refusals assert the same error classes and fields, so cutting those five would lose nothing. The policy's pass cases, the prefix case (/trees/ab), the one-line git dirs case and ensureStage are not duplicated by these rows. As in apps-dup-11, the form rule names the lowest unit as the home of a rule.
+- **apps-dup-14**
+  - Upper: scripts/__tests__/worktree/create-worktree.command.test.ts:92 (.env mode 0600), :388 (a key the file cannot hold), :146 (a port base one step on)
+  - Lower: packages/config/__tests__/writer/config-writer.test.ts:144 and :93; scripts/__tests__/worktree/worktree-setup.test.ts:23
+  - The same: :92 repeats the file mode and :146 the port arithmetic; :388 repeats the writer's refusal text.
+  - Beyond the lower: :388 adds that the refusal comes before the branch is renamed. :92 and :146 add only that the service uses the writer and the main tree's base, which :52 and :128 already show.
+  - The reader's rating: partly
+  - Second reader: partly
+  - What is true: The overlap with the lower tests is real, but ':92 and :146 add only what :52 and :128 already show' is wrong. :92 is the only case showing the worktree's .env, which holds the API key, is private: if the service wrote the same text with a plain writeFileString, :52, :128 and :388 would stay green. :146 is the only case whose main tree has a base other than 3000: a service that ignored the main tree's value and used 3000 would pass :52 and :128. :388 is described correctly: it adds that the refusal comes before any change. All three should stay.
+- **apps-dup-15**
+  - Upper: runtime/__tests__/common/app-env.test.ts:19 'writes values Bun reads back as they were...'
+  - Lower: packages/config/__tests__/writer/config-writer.test.ts:47 and :144
+  - The same: Quoting, Bun's read back, the header line, mode 0600.
+  - Beyond the lower: The Alchemy resource's life: a deploy writes the file, a destroy removes it. The read back through a Bun child process could go.
+  - The reader's rating: partly
+  - Second reader: partly
+  - What is true: The quoting, Bun's read back, the header and the mode are proven at the writer. The Bun read back is also the only assertion that the resource writes its values at all, a Redacted one included; the rest of the case checks the mode, the header line and the removal. It can go only if an assertion of the file's text replaces it. The folder with a space in its path is also only here.
+
+## Gaps kept after the second reading: 57
+
+- **chat-gap-1**
+  - Where: application/core/chat/use-cases/reply-to-message.use-case.ts:120-144 (completeRun)
+  - What breaks: A reply that also cuts the context: Postgres refuses the Run's completion, or its guard misses, after chats.update({ context }) ran in the same transaction.
+  - Expected: The context rolls back with the reply. Otherwise the chat loses its older messages behind a summary of a reply that was never stored.
+  - Level: integration
+  - Why critical: Lost data, silent. No level runs a cut on Postgres: the stand's assistant has no 'summarise' and the default limit is 1 000 000 tokens (stand.test-layer.ts:28-31, chat-context-policy.ts:9).
+  - Known: new
+  - Second reader: partly
+  - What is true: True: no case runs a cut on Postgres. But both halves are proven apart: a unit case shows the context update, the reply and the Run's end inside one transaction, and chat.e2e.ts:201 shows that same transaction rolled back on Postgres when the completion is refused. So the break needs a code change. The harm is overstated: the cut deletes no message and summarises stored older messages, not the lost reply. A context kept wrongly would shorten what the model is sent, not lose the chat's messages.
+- **chat-gap-2**
+  - Where: application/core/chat/use-cases/reply-to-message.use-case.ts:101-108 (meter.billTo) and :120-144
+  - What breaks: The provider answers and bills, then Postgres refuses the reply's write.
+  - Expected: One usage row for the paid call stays, although the reply is rolled back and the Run ends failed.
+  - Level: integration
+  - Why critical: Money. The stand mocks ChatAssistant whole, so no chat flow writes a usage row at system level; the unit cases double the meter. Needs the real ChatAssistant over a doubled HttpClient.
+  - Known: new (related, inside the meter: docs/knowledge/roadmap.md:881 and :889)
+  - Second reader: partly
+  - What is true: True: no case shows the usage row surviving a refused completion, and no chat flow writes a usage row in the stand. The expected outcome is what the code does: the usage is recorded as the request ends, before the completion's transaction opens. That order can be shown lower than the level named: a unit case already shows the transaction opening only after the reply and the summary were answered, though it does not read the meter. Only the row staying on Postgres needs a backend.
+- **chat-gap-3**
+  - Where: application/core/chat/services/run-limiter.ts:34-49, wired at apps/api/api.layer.ts:64
+  - What breaks: A user at a limit asks through the assembled api; the limit's layer is missing or miswired.
+  - Expected: 429 with the limit's error, no message, no Run, no event.
+  - Level: system (one case: only the assembled api shows the wiring)
+  - Why critical: Money. The stand sets all three limits to none (stand.test-layer.ts:55-57); below it each limiter is a double.
+  - Known: new (the overshoot by parallel asks is accepted: docs/knowledge/roadmap.md:509)
+  - Second reader: partly
+  - What is true: True: the stand sets all three limits to none, so no assembled case refuses an ask by a limit. Not true: that a missing layer can slip through (UserRunLimit is a Context.Service with no default, so it stays an open requirement of the process), or that a stand case would prove api.layer.ts:64. The stand builds ApiRoutesLayer over ApiServicesLayer and never ApiApp.layer. The parts are each proven: the setting's read, the count on Postgres, the limiter, and the 429 bodies. What one system case would add is the real limiter over real rows behind the route.
+- **chat-gap-4**
+  - Where: application/core/chat/use-cases/reply-to-message.use-case.ts:143 (guarded update)
+  - What breaks: A rival settles the Run while the assistant answers, so the completion's update matches no row.
+  - Expected: The reply's row is rolled back and the rival's status stands.
+  - Level: integration
+  - Why critical: A reply shown under a failed Run, or two replies to one message. Doubles only today (reply-to-message.use-case.test.ts:534, :798).
+  - Known: already listed: docs/knowledge/roadmap.md:646
+  - Second reader: confirmed
+  - What is true: No case on Postgres settles the Run by a rival while the assistant answers; only doubles do, and the roadmap lists it. The expected outcome matches the code: an update that matches no row dies inside the transaction. Its two parts are proven apart: a missed guard dies (run.repository.e2e.ts:276), and a defect in that transaction rolls the reply back (chat.e2e.ts:201). Under the present rule the case enters through the api, as the roadmap says, not at the use case.
+- **chat-gap-5**
+  - Where: application/core/chat/use-cases/reply-to-message.use-case.ts:75-82 (start, guarded by status)
+  - What breaks: SQS delivers one event twice at once and both handlings read the Run queued.
+  - Expected: Exactly one starts the Run and asks the model; the other dies on the guard without a call.
+  - Level: integration
+  - Why critical: The model is paid twice. The guard is shown by one sequential write (run.repository.e2e.ts:276) and by doubles (reply test :828), never by a race.
+  - Known: new (a neighbour, a copy that finds the Run already started, is listed: docs/knowledge/roadmap.md:680)
+  - Second reader: confirmed
+  - What is true: No case races two starts of one Run; the only races are of asks and of retries. The guard is shown by one sequential write and by doubles. The rule asks for a race by rivals sent at once. The lowest level is integration at RunRepository.update (two 'queued → started' writes at once, one wins), which the present rule allows; that a losing start asks no model is already proven by the unit case at :828.
+- **chat-gap-6**
+  - Where: application/core/chat/use-cases/reply-to-message.use-case.ts:76-80 (Abandoned)
+  - What breaks: A worker process dies mid-reply and SQS delivers the event again.
+  - Expected: The started Run ends failed, no second model call, and a retry is then answered.
+  - Level: system
+  - Why critical: A state the user cannot leave: the chat refuses every ask while a Run is active. Doubles only (reply test :346, :358).
+  - Known: new (the start's ambiguity is listed: docs/knowledge/roadmap.md:680)
+  - Second reader: partly
+  - What is true: True: no case has the assembled worker receive an event for a Run left 'started'. Not true: that this rests on doubles only. The 'started → failed' write is proven on Postgres, and a retry after a failed Run is answered through the real stand. The unit cases prove the abandon, its guard and no model call. The state is not one the user cannot leave, since the code handles it. The missing part is only the assembly, and seeding a started Run would show it without killing a process.
+- **chat-gap-8**
+  - Where: application/core/chat/use-cases/retry-message.use-case.ts:68-77
+  - What breaks: The client aborts a retry while SQS is refusing its event.
+  - Expected: The Run is still failed. The ask has this case (ask-message.use-case.test.ts:233), the retry has none.
+  - Level: unit on doubles
+  - Why critical: A Run stuck queued. test-checks-a-requirement (strict) asks for an interrupt inside each shielded span; the retry's cases are at :196, :298 and :322.
+  - Known: new
+  - Second reader: partly
+  - What is true: True: the ask has a case interrupted while SQS refuses, and the retry has none; unit is the right level. Not true: that the strict rule is unmet. The retry is one uninterruptible span, and the case at :196 already interrupts inside it while the insert is held, so removing the shield turns it red. The break cannot happen in today's code. The missing case would only catch the shield being narrowed around the refused send.
+- **chat-gap-9**
+  - Where: application/core/chat/use-cases/title-chat.use-case.ts:62-63
+  - What breaks: The user renames the chat between the title's getOne and its update.
+  - Expected: The user's title stands. Today the update dies, so SQS redelivers and the title is asked and billed again before getOne ends it.
+  - Level: unit on doubles for the use case's outcome; the write's refusal is already at chat.repository.e2e.ts:290
+  - Why critical: Money, small, and an error log for a normal act. No level states what should happen.
+  - Known: new
+  - Second reader: partly
+  - What is true: The behaviour is described right: the update dies, SQS delivers again, and the title is asked and billed again before getOne ends it; no use-case case covers that window. Not true: that no level states what should happen. The knowledge doc states it: the rename wins and 'the title's handling dies and fails'. That the user's title stands is already proven on Postgres. The use case's own doc says otherwise (ChatNotFoundError for a chat found titled when the title is written), so the outcome needs a decision before a test.
+- **chat-gap-10**
+  - Where: application/core/chat/use-cases/reply-to-message.use-case.ts:85-90 and :120-144
+  - What breaks: The user deletes the chat while the worker answers, on real Postgres.
+  - Expected: No orphan row, and the redelivery ends as MessageNotFoundError with no second model call.
+  - Level: integration
+  - Why critical: A common act of a user that ends in a defect and a redelivery. Doubles only (reply test :714).
+  - Known: new
+  - Second reader: partly
+  - What is true: True: no case deletes a chat during a reply on real Postgres, and the unit case covers only the path with a cut. But the expected outcomes are proven apart: the foreign key refuses a message whose chat is gone, so an orphan reply cannot be stored; after a delete the message's read fails MessageNotFoundError; and that error ends the reply with no write and no model call. Only the chain as one flow is unrun.
+- **chat-gap-11**
+  - Where: application/core/chat/use-cases/ask-message.use-case.ts:70-101
+  - What breaks: The client aborts the HTTP request while the ask's transaction is open.
+  - Expected: The commit and the send both finish, or nothing is stored.
+  - Level: integration (a real transaction interrupted from outside)
+  - Why critical: A Run queued with no event. Doubles only (ask test :254); no abort case was found in apps/api or apps/e2e (git grep for abort and interrupt).
+  - Known: new
+  - Second reader: partly
+  - What is true: True: no case interrupts a real transaction, or aborts a request, in apps/api, apps/e2e or packages/db. But the break cannot happen as the code stands: the whole ask is uninterruptible, and the library's transaction runs its body under `restore`, which gives back the caller's own mask, here uninterruptible. The unit cases already interrupt inside the transaction and find the events sent. An integration case would mostly prove the library's mask, which the rules say takes no case.
+- **chat-gap-12**
+  - Where: application/core/chat/use-cases/reply-to-message.use-case.ts:85-90; application/core/chat/infra/queues/chat.queues.ts
+  - What breaks: Postgres is down while the Run is being failed, or the process dies between commit and send; the dead-letter queue is read by nothing.
+  - Expected: Undecided: today the Run stays active for good and the chat refuses every ask.
+  - Level: system, once the behaviour is decided
+  - Why critical: A state the user cannot leave.
+  - Known: already listed: docs/knowledge/roadmap.md:562 and lab.md:1293
+  - Second reader: confirmed
+  - What is true: Already listed at both places cited, and the code agrees: with Postgres down the write that fails the Run dies too, the event ends in the dead-letter queue, and nothing reads that queue. The Run stays active until repaired by hand. No test is due until the owner decides the behaviour. The death between commit and send belongs to the ask's and the retry's code, not to the lines cited.
+- **chat-gap-13**
+  - Where: application/core/chat/use-cases/ask-message.use-case.ts:94-99
+  - What breaks: The ask dies after its commit and before ChatInitialized is sent, or a stale newness read sends it twice.
+  - Expected: Undecided: today the chat is never titled, or is titled from the second message.
+  - Level: unit on doubles
+  - Why critical: Low harm (a title), but permanent.
+  - Known: already listed: docs/knowledge/roadmap.md:599 and :593
+  - Second reader: confirmed
+  - What is true: Already listed at both lines, and the code agrees: if the guarded 'failed' write after a refused send dies, ChatInitialized is never sent, and every later ask sees a chat with a Run. A stale read of newness can send it twice, which titles from the second message only if the first title is not written yet. The unit case at :197 uses a chat that is not new, so it does not show this. A unit test fits a death inside the ask, not a crash of the process. No test is due until the behaviour is decided.
+- **chat-gap-14**
+  - Where: application/core/chat/use-cases/retry-message.use-case.ts:55-58
+  - What breaks: A newer ask commits and fails between the retry's read and its insert; or two requests race.
+  - Expected: Undecided: the older message gets the newest Run; the loser of a race gets a bare 500, not 409.
+  - Level: integration
+  - Why critical: Wrong conversation order; a wrong status to the user.
+  - Known: already listed: docs/knowledge/roadmap.md:630 and :613, lab.md:1298
+  - Second reader: partly
+  - What is true: The first half holds: a newer ask that commits and fails between the retry's read and its insert has no case; the roadmap calls it claimed by a review and not reproduced. The second half is no missing proof: both races already run through the api and accept today's bare 500 as a refusal. What is open there is a decision (409 or 500), not a test.
+- **usage-gap-1**
+  - Where: application/supporting/usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget-limiter.service.ts:34
+  - What breaks: The check of the global budget is removed or its result dropped. Run in a copy: with the line deleted, 351 of 351 unit cases (application, apps/api, kernel) stay green. No system case sets a budget (apps/e2e/testing/stand.test-layer.ts:55-57 sets all three limits to none).
+  - Expected: With every user's spend at the budget, ensureBelowBudget fails LlmUsageGlobalBudgetReachedError, renewing at the next UTC midnight.
+  - Level: unit on doubles
+  - Why critical: Money: it is the only bound on the whole service's daily spend.
+  - Known: already decided, not in Later or the roadmap: lab.md:691 (D3, the budget limiter's test gains the refusal case). research/l4/usage-draft.diff as it stands does not have it.
+  - Second reader: confirmed
+  - What is true: No case shows the budget limiter refusing. The policy is tested alone, and chat's cases use a doubled limiter that fails by script. The expected outcome is what the code does today, and a unit case on doubles is the lowest level that shows it. The draft of the step still lacks it.
+- **usage-gap-2**
+  - Where: application/supporting/usage/services/facade/user-llm-usage-meter.service.ts:77 (writes) with user-llm-usage-limiter.service.ts:31 and llm-usage-global-budget-limiter.service.ts:32 (read)
+  - What breaks: What the meter writes is not what the limiters count: a period stamp, a time bound or a user that differs between the write and the read. Each half is tested against its own canned rows; no case bills a request and then checks a limit on one real Postgres.
+  - Expected: A user billed up to the limit is refused at the next ask with 429, and no message or Run is stored; another user passes.
+  - Level: integration (meter, calculator and limiter over one Postgres). backend-behaviour-proven-on-the-backend refuses an entry between the repository and the public API, so by today's rule it is a system case through the api; the same question is open at lab.md:696 (R1).
+  - Why critical: Money: a limit that never trips looks green at every level.
+  - Known: new
+  - Second reader: partly
+  - What is true: True: no case bills a request and then checks a limit on one real Postgres, and the rule today leaves the public API as the entry. Overstated: 'a limit that never trips looks green at every level'. The drifts it names (period stamp, time bound, user) each turn a unit case red today, because both halves are pinned by literals. What is left unproved is the join itself, a mismatch both sets of literals agree on. A system case also needs the stand of usage-gap-3, since today's stand bills nothing and sets no limit.
+- **usage-gap-3**
+  - Where: apps/workers/workers.layer.ts:42-45 and application/core/chat/use-cases/reply-to-message.use-case.ts:101-108
+  - What breaks: A reply through the worker leaves no usage row, or its row is rolled back with the reply. The system stand replaces ChatAssistant whole (apps/e2e/testing/stand.test-layer.ts:28), so no system case ever writes llm_usages. The billing sits outside completeRun's transaction (read); no case holds it there.
+  - Expected: A reply whose completion Postgres refuses (the state of apps/e2e/api/chat.e2e.ts:202) still keeps its one usage row, since the provider has billed it.
+  - Level: system, with the real assistant and metered client over a scripted HttpClient
+  - Why critical: Money: billed requests that no limit counts.
+  - Known: new
+  - Second reader: partly
+  - What is true: True: no system case writes a usage row, because the stand replaces ChatAssistant whole, so no request reaches the recorder. False: 'no case holds it there'. A unit case holds that completeRun's transaction opens only after the assistant has answered and summarised. What is unproved is the real chain and the row surviving a real rollback, for which the system level is right. A stand with its own assistant layer would still not cover the wiring at workers.layer.ts:42-45, unless it uses WorkersApp.layer.
+- **usage-gap-4**
+  - Where: application/generic/identity/services/facade/identity-authenticator.service.ts:62 (recognise) and :44 (authenticate)
+  - What breaks: The read of the user dies, as when Postgres is down. Run in a copy: with catchTag widened to every failure, in either method, 351 of 351 unit cases stay green. identity.e2e.ts:24 breaks the credential's write, not the read, so it would not show it either (read).
+  - Expected: The defect goes on as a 500. recognise registers nobody and sets no new cookie; authenticate is not a 401.
+  - Level: unit on doubles
+  - Why critical: A state that cannot be left: a new cookie replaces the user's secret, and their chats are out of reach for good.
+  - Known: new
+  - Second reader: confirmed
+  - What is true: No case shows a defect of the user's read passing through authenticate or recognise. Today the code behaves as expected, so the case would guard against a wider catch. A new secret would then be set as the cookie in place of the user's. The defect passing is a unit case on doubles; the 500 itself is the api's.
+- **usage-gap-5**
+  - Where: application/supporting/usage/services/facade/user-llm-usage-meter.service.ts:50-59
+  - What breaks: The bytes and max_tokens of an unanswered request are lost on their way to the pricing. Run in a copy: with both set to 0, 351 of 351 unit cases stay green, as the timeout's case omits costNanousd (user-llm-usage-meter.service.test.ts:223).
+  - Expected: A request cut by a timeout is stored at its estimated cost, not at zero.
+  - Level: unit on doubles: assert the cost in the existing timeout row
+  - Why critical: Money: a cut request the provider may bill would count as free.
+  - Known: new; the draft's meter test still omits the cost
+  - Second reader: confirmed
+  - What is true: The meter's hand-over of bytes and maxTokens to the pricing is unproved. The client's case proves they reach the recorder, and the pricing's case prices them, but nothing joins the two. Asserting the cost in the timeout row closes it at unit level. The draft still omits the cost.
+- **usage-gap-6**
+  - Where: application/supporting/usage/services/facade/llm-price-refresher.service.ts:47
+  - What breaks: Postgres refuses the second write of a refresh. Run in a copy: with transaction.run removed, 351 of 351 unit cases stay green.
+  - Expected: The refresh dies and no price of it is stored.
+  - Level: integration; no api route reaches the refresh, so no system case can hold it
+  - Why critical: Money, and a half-written set of prices.
+  - Known: not in Later or the roadmap; drafted in research/l4/usage-draft.diff (__e2e__/use-cases/refresh-llm-price.use-case.e2e.ts), its entry point open at lab.md:696 (R1)
+  - Second reader: confirmed
+  - What is true: The refresh's atomicity has no case, and only a real Postgres can show it. One detail for whoever writes it: today `create` is a single insert statement of all new prices, so the case must refuse a write after another one, such as an update after an insert or a second update. The draft's scenario (two creates on an empty table) fits only the draft's one insert per price; on today's code it would not depend on the transaction. An entry at the script's command is the other option lab.md names.
+- **usage-gap-7**
+  - Where: application/supporting/usage/services/facade/user-llm-usage-meter.service.ts:77
+  - What breaks: The insert of a usage dies. Run in a copy: with its failure swallowed, 351 of 351 unit cases stay green.
+  - Expected: The billed call dies, as the class's doc says a request billed with no row would undercount every limit.
+  - Level: unit on doubles
+  - Why critical: Money: a billed request lost with no sign of it.
+  - Known: already listed for the behaviour's consequences: docs/knowledge/roadmap.md:889; the missing case is new
+  - Second reader: confirmed
+  - What is true: No case shows the call dying when the usage's insert dies. For an answered request the expected outcome is today's behaviour, and a unit case on doubles shows it. For an unanswered request the exit holds two defects, the client's error too, so a case there must look through the whole cause.
+- **usage-gap-8**
+  - Where: application/supporting/usage/services/facade/user-llm-usage-meter.service.ts:67-75
+  - What breaks: The read of the price dies: only LlmPriceNotFoundError falls back to the code's price.
+  - Expected: To be decided first: today an answered reply loses its row and its Run fails.
+  - Level: unit on doubles
+  - Why critical: Money: a billed answer with no row.
+  - Known: already listed: docs/knowledge/roadmap.md:881
+  - Second reader: confirmed
+  - What is true: Today a price read that dies kills the answered call with no row written, as only LlmPriceNotFoundError falls back. No case fixes either outcome, and the wanted one is an open decision already on the roadmap.
+- **usage-gap-9**
+  - Where: application/supporting/usage/services/facade/user-llm-usage-calculator/user-llm-usage-calculator.service.ts:29-32
+  - What breaks: A usage whose period was read before the period's end and inserted after it: it is summed by createdAt but stamped by periodStartedAt.
+  - Expected: The usage counts in one period.
+  - Level: integration
+  - Why critical: Money: a spend no period counts.
+  - Known: already listed: docs/knowledge/roadmap.md:968
+  - Second reader: confirmed
+  - What is true: The break can happen, by reading the code; it was not run. A row stamped with the old period but created after its end is outside that period's sum, and the next period starts at a later usage, so no user period counts it. The global budget still does, as it sums by createdAt over the UTC day. It is a known defect to decide on, not only a missing case.
+- **usage-gap-10**
+  - Where: application/core/chat/services/run-limiter.ts:37-39
+  - What breaks: Asks sent at once all read the same spend and all pass.
+  - Expected: Today an accepted overshoot; exact once active-runs-hardening is built.
+  - Level: system or integration (a race over a real Postgres)
+  - Why critical: Money: a budget passed by many asks together.
+  - Known: already listed: docs/knowledge/roadmap.md, ticket 39, 'Asks sent together cannot pass a budget together' (:523)
+  - Second reader: confirmed
+  - What is true: Asks sent together can all read the same spend and pass. The code says so in its comment, and the overshoot is accepted until roadmap ticket 39. There is no outcome to prove before that ticket is built; the race then needs a real Postgres.
+- **usage-gap-11**
+  - Where: application/supporting/usage/services/facade/llm-price-refresher.service.ts:42
+  - What breaks: The refresh does not create the price of a model with none. Run in a copy: with an empty list passed to create, 351 of 351 unit cases stay green, as every refresher case has created: [].
+  - Expected: On an empty table both prices are inserted and returned.
+  - Level: unit on doubles
+  - Why critical: Money, softened: a model with no row is billed at the code's default price, with a warning.
+  - Known: new; closed by the draft (__tests__/use-cases/refresh-llm-price.use-case.test.ts)
+  - Second reader: confirmed
+  - What is true: No refresher case has a model to create, so dropping the create goes unseen. A unit case on doubles shows it. The draft closes it with one created and one updated price rather than an empty table, which is enough for this break.
+- **usage-gap-12**
+  - Where: application/supporting/usage/adapters/llm-price-page.client.ts:130-137
+  - What breaks: The pricing page answers with an error status. Run in a copy: with filterStatusOk removed, 351 of 351 unit cases stay green.
+  - Expected: read dies on a status that is not 2xx, and no body of an error page is decoded.
+  - Level: unit, over a scripted HttpClient
+  - Why critical: Low to medium: the decode refuses most wrong pages by itself.
+  - Known: already listed: docs/knowledge/roadmap.md:1049
+  - Second reader: confirmed
+  - What is true: LlmPricePageClient.read has no case at all; its test file covers only LlmPricePage.decode. The non-2xx refusal is therefore unproved, and a scripted HttpClient at unit level is the right place. Already on the roadmap.
+- **usage-gap-13**
+  - Where: application/supporting/usage/adapters/llm-price-page.client.ts:25
+  - What breaks: The page shows '$0 / MTok': it passes the pattern and stores a free model.
+  - Expected: To be decided: whether a zero price is refused.
+  - Level: unit
+  - Why critical: Money: a free model never reaches any limit.
+  - Known: already listed: docs/knowledge/roadmap.md:936
+  - Second reader: confirmed
+  - What is true: A '$0 / MTok' cell is accepted and read as a price of 0, and no case says whether it should be. One correction: a single zero cell makes only that kind of token free; the model is wholly free only if all four are zero. The outcome is the owner's decision, already on the roadmap.
+- **usage-gap-14**
+  - Where: application/supporting/usage/services/facade/user-llm-usage-meter.service.ts:40 and :51
+  - What breaks: A request of a model the app does not list. Run in a copy: with the decode replaced by a cast, for an answered or an unanswered request, 351 of 351 unit cases stay green; only the missing stop reason has a case (:304).
+  - Expected: The call dies naming the model, as the class's doc says.
+  - Level: unit on doubles
+  - Why critical: Low: the app calls two models, both listed.
+  - Known: new
+  - Second reader: confirmed
+  - What is true: The unlisted-model refusal has no case, for an answered or an unanswered request. The expected outcome is today's behaviour, and unit level on doubles is right. On a timeout the exit holds two defects, the client's error and the one naming the model, so an assertion on a single caught defect fails there.
+- **usage-gap-15**
+  - Where: application/supporting/usage/services/facade/llm-price-refresher.service.ts:37-47
+  - What breaks: Two refreshes at once on an empty table. The unique index is proven (kernel/data/__e2e__/llm/llm-price.table.e2e.ts:46); the refresh's own outcome is not.
+  - Expected: One stores both prices, the other dies and leaves nothing of its own.
+  - Level: integration (a race)
+  - Why critical: Low: the refresh is a command run by hand today.
+  - Known: new
+  - Second reader: partly
+  - What is true: True: the refresh's own outcome under a race has no case; only the unique index has one. The expected outcome is too narrow. If the second refresh lists after the first commits, it finds both rows and succeeds with nothing to write, so 'the other dies' does not always hold. A case must assert what holds whichever wins: one row per model. Priority is low, as the guard itself is proven.
+- **kernel-packages-gap-1**
+  - Where: kernel/llm/llm-call.ts:46-52, kernel/llm/llm.client.ts:65-95
+  - What breaks: The connection is cut after the 200's headers, in the middle of the body.
+  - Expected: The request counts as possibly billed: one usage recorded, and no resend. Today it is resent and never recorded. Ran a probe against a local socket server: 3 requests, 0 usages, InvalidOutputError.
+  - Level: unit (HttpClient double whose body stream errors)
+  - Why critical: Money: up to three billed requests that no limit counts.
+  - Known: already listed: docs/knowledge/roadmap.md:885
+  - Second reader: confirmed
+  - What is true: The break happens as described and no case covers it: a body cut after the 200's headers is an InvalidOutputError, which is retryable and is not isTransportError, so it is sent three times and no usage is recorded. Unit is the right level. The nearest cases cut the request before any response.
+- **kernel-packages-gap-2**
+  - Where: kernel/llm/llm.client.ts:86-95
+  - What breaks: A complete 200 whose body the generated schema refuses, such as a new stop_reason.
+  - Expected: A usage is recorded, since the provider billed it. Probe: 1 request, 0 usages, InvalidResponseError.
+  - Level: unit
+  - Why critical: Money: a new stop_reason at the provider would leave every such reply unbilled to its user.
+  - Known: already listed: docs/knowledge/roadmap.md:872 (the owner keeps it open)
+  - Second reader: confirmed
+  - What is true: A complete 200 with an unknown stop_reason fails as InvalidResponseError after one request and records no usage. No case covers it, and unit is the right level. The expected outcome is the roadmap's proposed way out, not today's behaviour, and the owner keeps the case open, so a test of it waits for that decision.
+- **kernel-packages-gap-3**
+  - Where: packages/aws/queue/queue-poll.ts:138-144
+  - What breaks: A message is handled for longer than the 30 s visibility, on a real queue; or one re-hide is refused, which the loop ignores.
+  - Expected: The queue does not deliver it a second time while it is handled, and one refused re-hide does not stop the next. Only the calls to a double are checked today (queue-poll.test.ts:178).
+  - Level: integration for the visibility (a case of over 30 s, unless the visibility becomes an option of poll); unit for the refused re-hide
+  - Why critical: A second delivery finds the Run started and fails it as abandoned (application/core/chat/domain/run/run-factory.ts:58-67), so a reply already paid for is lost.
+  - Known: new
+  - Second reader: confirmed
+  - What is true: No case shows on a real queue that a message handled past 30 s is delivered once, nor that the loop goes on after a refused re-hide. The code does both today. The levels are right: visibilitySeconds and rehideEvery are fixed statics, so the integration case takes over 30 s and needs a timeout of its own, as the e2e project's is 30 s. The harm is as stated: a second delivery fails the started Run, and the first handling's completion is guarded on 'started'.
+- **kernel-packages-gap-4**
+  - Where: packages/aws/queue/queues.ts:161 (HandledQueue.consume), :366 (layerSendFromBinding); kernel/data/database.client.ts:59 (layerClientFromAurora)
+  - What breaks: Anything in the Lambda path: the send through Alchemy's binding, the event source's batch and its batchItemFailures, the pool opened per invocation.
+  - Expected: A message sent by the api's Lambda reaches the worker's Lambda, a failed record is delivered again, and an invocation leaves no connection open.
+  - Level: system (MODE=stack on floci), as every test runs the process path
+  - Why critical: This is the only path a deploy runs, and no test calls any of the three (git grep over test files).
+  - Known: already listed in part: docs/knowledge/roadmap.md:144 (built, never run on AWS); the missing test is new
+  - Second reader: confirmed
+  - What is true: No project test calls HandledQueue.consume, layerSendFromBinding or layerClientFromAurora, and those are what the Lambda files use; the e2e stand runs the process path. A system test in MODE=stack on floci is the lowest level that shows the three wired. What each one wraps (Alchemy's binding, its event source, a pool closed per invocation) is Alchemy's own behaviour, so the case is a journey over the wiring and needs no separate proof that no connection stays open.
+- **kernel-packages-gap-5**
+  - Where: packages/aws/queue/message-queue.ts:145-174, runtime/templates/sqs-queue.template.ts:20-26
+  - What breaks: A message fails on every delivery: its body does not decode, or its handler always dies.
+  - Expected: After maxReceiveCount deliveries it moves to the dead-letter queue and stops being delivered. No test makes a queue with a redrive policy; the test helper createQueue sets none.
+  - Level: integration (SQS on floci, a queue with the template's redrive policy)
+  - Why critical: A poison message would loop, or be lost, and its Run stays active, a state its chat cannot leave.
+  - Known: already listed in part: docs/knowledge/roadmap.md:569 (nothing reads the dead-letter queue); the missing test is new
+  - Second reader: partly
+  - What is true: True: no test makes a queue with a redrive policy, and both queue helpers set none. But the parts the code decides are already proved: an undecodable body or a dying handler is reported failed, and a failed record is left for redelivery. Moving a message after maxReceiveCount is SQS's own behaviour. The one unproved piece of the project's code is that the SQSQueue template sets the policy; a test that builds a queue with a copy of the policy would not prove that, only one that deploys the template would. The harm is also narrower than stated: a reply handler whose work dies fails its own Run, so a Run stays active for an undecodable body or an unavailable database, and the dead-letter queue does not end that Run either, as nothing reads it.
+- **kernel-packages-gap-6**
+  - Where: kernel/data/chat/run.table.ts:62
+  - What breaks: A queued, started or completed Run is written with a failure.
+  - Expected: runs_failure_check refuses it. Only the other direction (failed without a failure) has a case, run.entity.e2e.ts:141; the two sibling checks are tested both ways.
+  - Level: integration (one more row of the existing table)
+  - Why critical: Half of the check could be dropped unseen, leaving rows whose status and failure disagree.
+  - Known: new
+  - Second reader: confirmed
+  - What is true: runs_failure_check has only the case of a failed Run without a failure. No case writes a failure on a Run of another status, while the two sibling checks have both directions. One more row of the same table at integration level is the lowest proof.
+- **kernel-packages-gap-7**
+  - Where: kernel/llm/llm.client.ts:26,41-44
+  - What breaks: The 10-minute idle limit stops reaching fetch, for instance after an Effect upgrade.
+  - Expected: The request runs with timeout 600000. No test reads FetchHttpClient.RequestInit.
+  - Level: unit (the HttpClient double reads the RequestInit in context)
+  - Why critical: By the code's own comment, Bun would then cut a long reply at 360 s: the request is billed, the reply lost.
+  - Known: new
+  - Second reader: confirmed
+  - What is true: No test reads FetchHttpClient.RequestInit, and an HttpClient double can read it, so unit is the right level. It works today. Such a case shows that the limit is in the context fetch's client reads; it does not show that Bun honours it.
+- **kernel-packages-gap-8**
+  - Where: packages/aws/queue/queue-poll.ts:75,109,163
+  - What breaks: More batches arrive than the loop may hold at once.
+  - Expected: The 11th receive waits until one of 10 batches ends. Probe with a double: 10 receives, then none, so it works today.
+  - Level: unit
+  - Why critical: Without the limit messages wait unhandled while their visibility runs, or a full queue opens unbounded handlers, each a billed call.
+  - Known: new (roadmap.md:731 lists only where the number lives)
+  - Second reader: confirmed
+  - What is true: No test covers the limit of 10 batches; the nearest case shows only that a second batch is handled beside a first. Unit is the right level, and the limit works today.
+- **kernel-packages-gap-9**
+  - Where: packages/aws/queue/queue-poll.ts:187-188, packages/aws/queue/message-queue.ts:145-174
+  - What breaks: The worker is stopped while it handles a batch.
+  - Expected: The handler is interrupted, the message is neither deleted nor reported done, and the queue delivers it again.
+  - Level: unit for no delete; integration for the redelivery
+  - Why critical: A delete on the way out would lose the message for good on every restart or deploy.
+  - Known: already listed for buildConsume: docs/knowledge/roadmap.md:607; the poll's side is new
+  - Second reader: confirmed
+  - What is true: No case asserts what an interrupted poll leaves: the cases that interrupt it assert other things, and :178 asserts only the hides. Today nothing is deleted and the queue gives the message back after about 30 s, so the integration case takes over 30 s. The harm is smaller for a reply interrupted cleanly, since the use case fails its Run anyway; a lost message matters for a title, and for a reply whose Run had not started.
+- **kernel-packages-gap-10**
+  - Where: packages/db/db-transaction.ts:13-16
+  - What breaks: The work inside a transaction is interrupted, or dies.
+  - Expected: Everything written is rolled back. The four cases raise only typed failures; a defect is covered only at the system level (chat.e2e.ts:163, identity.e2e.ts:24), an interrupt at none.
+  - Level: integration
+  - Why critical: A half-written flow after a client's abort or a worker's stop.
+  - Known: new
+  - Second reader: partly
+  - What is true: True: the four cases raise only typed failures, a defect's rollback is shown only at system level, and an interrupt's nowhere. But rolling back on any exit but success is Effect's withTransaction; DbTransaction.run adds only a catchTag of SqlError, so the break needs a change in the library or a rewrite of run. The harm is overstated for the chat: ask and reply are uninterruptible from their first write, so a client's abort or a worker's stop does not land inside their transactions. It can land in UserStore.create and the price refresh, which are interruptible, and both roll back today.
+- **kernel-packages-gap-12**
+  - Where: packages/aws/queue/message-queue.ts:100-106, kernel/config/app-env.ts:34-39,62-71
+  - What breaks: The client is built from good settings: useQueueUrlAsEndpoint false, the unwrapped secret, QUEUE_URLS split into names and URLs.
+  - Expected: A send goes to the configured endpoint, and each queue gets its URL. The system tests build their own client and URL record, so they bypass this.
+  - Level: integration (SQS on floci through layerClientFromConfig)
+  - Why critical: If wrong, neither process can send or poll at all; it is seen at once when the app starts, so less urgent.
+  - Known: already listed: docs/knowledge/roadmap.md:1126 (the client's success path); the QUEUE_URLS parse is new
+  - Second reader: partly
+  - What is true: True: only layerClientFromConfig's failing config is tested, the stand builds its own SQS client and passes its URLs as a ready record, and no test parses AppEnv's QUEUE_URLS. The level is right only for the client, as useQueueUrlAsEndpoint false works around floci's https URLs. The split of QUEUE_URLS into names and URLs is a pure config parse, so its lowest level is unit. The step after it, the decode by the list's names, is already tested.
+- **kernel-packages-gap-13**
+  - Where: packages/aws/s3/s3.client.ts:186-239
+  - What breaks: S3 refuses a part or the completion of a multipart upload.
+  - Expected: The upload is aborted and the put dies. Every case today breaks the content's stream, never S3. Probe with a double: both abort and die, so it works today.
+  - Level: unit (S3 double that refuses one call)
+  - Why critical: Open uploads are billed and hold data; no app stores files yet, so low until files return.
+  - Known: new
+  - Second reader: confirmed
+  - What is true: No case has S3 refuse a part or the completion; every failing case breaks or interrupts the content's stream. Unit with an S3 double is the lowest level. Today both refusals abort the upload and die. No app stores files now, so the priority is low.
+- **kernel-packages-gap-14**
+  - Where: packages/aws/s3/s3.client.ts:134-141,291-304
+  - What breaks: DeleteObjects answers 200 with Errors, so S3 kept some keys.
+  - Expected: deleteMany dies instead of reporting success. Probe with a double: it dies, so it works today.
+  - Level: unit
+  - Why critical: A user's file believed deleted would stay; no app stores files yet.
+  - Known: new
+  - Second reader: confirmed
+  - What is true: No case returns Errors from DeleteObjects: the unit double answers success and the e2e deletes keys S3 accepts. Unit is the right level. Today deleteMany dies on it.
+- **kernel-packages-gap-15**
+  - Where: packages/aws/s3/s3.client.ts:278-289, kernel/data/file/file.repository.ts:14
+  - What breaks: A signed URL is opened, or opened after its 5 minutes.
+  - Expected: It serves the bytes with their media type, then stops. No case fetches the URL. Whether floci enforces the expiry was not checked.
+  - Level: integration for the serve; unit (TestClock, X-Amz-Expires in the URL) for the lifetime
+  - Why critical: Security: the only limit on who reads a file; no app stores files yet.
+  - Known: new
+  - Second reader: confirmed
+  - What is true: No case fetches a signed URL or reads its lifetime. The levels are right: integration for the serve, unit for the 5 minutes, since signing sends no request and takes its date from the Clock. The question the reader left open is answered: floci at the pinned image does enforce the expiry, so S3Bucket.signUrl with a short lifetime could also show the refusal at integration.
+- **apps-gap-1**
+  - Where: apps/e2e/testing/stand.test-layer.ts:28-31 and :55-57 (the stand); application/supporting/usage/services/facade/user-llm-usage-meter.service.ts:66-79 (the write); application/core/chat/services/run-limiter.ts:37-48 (the check)
+  - What breaks: A user replies until their spend passes the limit. The stand mocks ChatAssistant whole, so no billed request reaches the meter, and it turns all three limits off. No test over a real database goes from an answered reply to an llm_usages row to the next ask's 429; each link is tested alone, the services on doubles.
+  - Expected: The reply leaves one usage row priced from llm_prices, the next ask past the limit is 429 with nothing stored, and a reply billed and then refused by Postgres keeps its usage row.
+  - Level: integration (usage and chat services over real Postgres, a fake HttpClient behind LlmClient); then one system case with a limit on
+  - Why critical: Money: a broken join between the meter, the period and the limiter spends with no bound while every test stays green.
+  - Known: new
+  - Second reader: confirmed
+  - What is true: No test over a real database goes from an answered reply to an llm_usages row to a refused ask. The stand mocks ChatAssistant whole, so no request reaches the meter, and sets all three limits to none. The meter, limiter and calculator tests use layerNoDeps over doubled repositories, and the usage e2e covers the repository alone. The expected outcome matches the code: the limits are checked before any write, and the bill is written outside the completion's transaction, so a refused completion keeps it. An unpriced model is billed at the code's default price, so the test must seed llm_prices. Today's strict backend rule forbids entering at a service between the backend and the api, so the integration level named needs that rule changed; under today's rule only the system case is allowed.
+- **apps-gap-2**
+  - Where: runtime/app.stack.ts:64-70 (databaseOutputByKind)
+  - What breaks: The deploy row is changed to return the database URL as the dev row does, or the two rows are swapped.
+  - Expected: A deploy's outputs hold the endpoint alone, never the URL with the master password; a tree's stage holds the URL.
+  - Level: unit (the table is not exported today)
+  - Why critical: Security: stack outputs are printed, so the master password would reach CI's log.
+  - Known: new
+  - Second reader: confirmed
+  - What is true: No test reads databaseOutputByKind, and the type allows either row to return anything, so a swap compiles. The deploy command prints the stack's outputs, so the password would reach whatever log runs the deploy. No workflow in the repository runs a deploy today, so 'CI's log' is a future exposure, not a present one. A unit test needs the table exported.
+- **apps-gap-3**
+  - Where: runtime/apps/api.app.ts:47-56 (runAsRequestRoot) and :84
+  - What breaks: The api runs as a Lambda, where a bare handler skips the handlers that add the identity's cookie. No test builds this handler: the handler and e2e tests serve through HttpRouter.serve.
+  - Expected: POST /identity through this handler answers with Set-Cookie; a handler that dies answers 500 and does not hang on the Deferred; the invocation's deadline still interrupts it.
+  - Level: unit (the function over a small HTTP effect)
+  - Why critical: Without the cookie each visit makes a new user, and the earlier user's chats are out of reach for good. It guards an upstream bug and is meant to be deleted at an upgrade.
+  - Known: new (the workaround is listed at roadmap.md:491, its missing test is not)
+  - Second reader: confirmed
+  - What is true: No test builds this handler; every api test serves through HttpRouter.serve. The three expected outcomes are what the function does: in a probe of the same body against effect 4.2.1, a handler run bare lost the header an appended handler sets, the wrapped one kept it, a handler that dies gave 500, and a 300 ms deadline over a never-ending handler ended it at about 300 ms. The function is not exported today, so a unit test needs that.
+- **apps-gap-4**
+  - Where: apps/queues/chat/reply-to-message.handler.ts:14 over application/core/chat/use-cases/reply-to-message.use-case.ts:75-91 and :143
+  - What breaks: SQS delivers one message twice, or a rival settles the Run before the completion is written. Unit cases show it on doubles, and the repository shows its guard alone; nothing runs two deliveries over real Postgres.
+  - Expected: One reply is stored, the other delivery changes nothing and leaves no message.
+  - Level: integration (the reply use case over real Postgres)
+  - Why critical: SQS delivers at least once: a doubled reply is a doubled charge, or a live Run is failed.
+  - Known: already listed: roadmap.md:646 (the lost completion race) and :680 (a copy delivered while the first is handled)
+  - Second reader: partly
+  - What is true: Nothing runs two deliveries, or a rival's settlement, over real Postgres, and the roadmap lists both. The expected outcome is right only for a second delivery after the Run ended (RunNotFoundError, nothing written) and for two deliveries that both read the Run queued (one start loses the guard and dies). It is wrong for a copy that arrives while the first is still answering: today that copy fails the live Run, the first's completion then dies on the guard, and no reply is stored. A test written to the stated outcome would be red against known behaviour. The use case over Postgres is also an entry today's strict backend rule forbids.
+- **apps-gap-5**
+  - Where: application/core/chat/use-cases/ask-message.use-case.ts:101 and retry-message.use-case.ts:77, reached from apps/api/chat/chat.handler.ts:14
+  - What breaks: The browser closes the connection while POST /chats/:chatId/messages is storing the Run. The use case is shown uninterruptible by a fiber interrupt on doubles; no test drops a real connection.
+  - Expected: The message and its Run are stored, the event is sent, the worker answers; or nothing at all is stored.
+  - Level: system
+  - Why critical: A Run left queued with no event keeps the chat refusing every ask, a state the user cannot leave.
+  - Known: new
+  - Second reader: partly
+  - What is true: True: no test drops a real connection, and a drop does reach the use case, since the Bun server interrupts the request's fiber on abort and HttpRouter routes are interruptible. The expected outcome is also right. But the code's own part is already proven one level down by interrupts at every point: during the chat's read and the limits' check nothing is stored, and while the Run is stored or SQS refuses, the ask runs to its end; the retry has the same kind of cases. A system case would add mainly that Effect's server turns a disconnect into an interrupt. So system is not the lowest level that proves the behaviour, and the stuck Run is not unguarded today.
+- **apps-gap-6**
+  - Where: apps/e2e/testing/stand.test-layer.ts:28-31 and :40-49
+  - What breaks: The two failures most likely in production, the model failing and SQS refusing a send. All five fault-injecting system cases (chat.e2e.ts:163, :201, :237, :284, :341) alter Postgres; the scripted assistant cannot fail and no case takes a queue away.
+  - Expected: Model fails: the Run is failed, the message is not delivered again, a retry works. Queue gone: the ask answers 202 with a failed Run, and the chat can be retried.
+  - Level: system, one case each; the parts are proven on doubles at ask-message.use-case.test.ts:167 and reply-to-message.use-case.test.ts:249
+  - Why critical: It is the promise that a chat always leaves a failure, and the kind of breaking case the owner asks of the top level.
+  - Known: new
+  - Second reader: partly
+  - What is true: True: the scripted assistant cannot fail, no case takes a queue away, and all five fault cases in chat.e2e.ts alter Postgres. The expected outcomes match the code. But system is not the lowest level: the refused send is proven at ask :167 and retry :133, the handler ending on LlmError at the handler test, and a failed Run then retried through the whole system at chat.e2e.ts:237. The cited reply :249 shows a defect, which the queue redelivers, not the model failing with LlmError; the closest LlmError case at the use case is the failed summary at :574. What stays unproved is the join: a reply's own LlmError ending in a failed Run in Postgres with its message deleted, and a refused send answered 202 with a failed Run.
+- **apps-gap-7**
+  - Where: scripts/worktree/worktree.service.ts:219-220 (remove)
+  - What breaks: make reset fails after the checks passed. The recorder gives every child one exit code, so remove-worktree.command.test.ts:188 shows only the first git check failing.
+  - Expected: The command ends with that exit code and git worktree remove does not run.
+  - Level: unit on doubles (a spawner that fails one named command)
+  - Why critical: The tree holds its stage's only state, in .alchemy/. Removing it after a failed reset orphans the stage's resources, and that cannot be undone.
+  - Known: new
+  - Second reader: confirmed
+  - What is true: No case fails make reset after the checks passed. The recorder gives every child one exit code, so a non-zero code stops at the first git read, before the reset. The expected outcome is what the code does today: programs.run fails with ChildExitError and the git worktree remove line is not reached. Unit on doubles is the right level and needs a spawner that fails one named command. The stage's state is local to the tree and ignored by git, so its loss is real.
+- **apps-gap-8**
+  - Where: runtime/templates/sqs-queue.template.ts:20-27; the stand's queues are made without it at packages/aws/__tests__/testing/e2e/queue.test-util.ts:14
+  - What breaks: A message whose handler always dies. No test declares or uses the redrive policy, so a lost maxReceiveCount or a wrong dead-letter ARN is unseen.
+  - Expected: After maxReceiveCount deliveries the message is in <queue>-dlq and is delivered no more.
+  - Level: integration (the declared queue on the emulator)
+  - Why critical: Without it a poisoned message is delivered until SQS's retention ends; for a title each delivery may pay for a model request.
+  - Known: new (that nothing reads the dead-letter queue is listed at roadmap.md:569)
+  - Second reader: partly
+  - What is true: True: no test declares the queue through SQSQueue or reads a redrive policy, so a lost maxReceiveCount or a wrong dead-letter ARN is unseen. What the code owns is that declaration. That SQS then moves a message after that many receives is the service's guarantee, which the form part of test-checks-a-requirement excludes, so a check of the declared queue's RedrivePolicy proves the code's part without waiting out deliveries. The harm is also narrower than stated: a reply whose handler dies has its Run failed, so its next delivery is skipped and acknowledged. The messages that keep coming back are those that do not decode, or whose handler cannot reach the database. Whether the emulator applies redrive was not checked.
+- **apps-gap-9**
+  - Where: apps/rest-api/chat/chat.http.ts:59 (isMaxLength(20_000))
+  - What breaks: A text of 20,001 characters. The snapshot (openapi.json:482) shows that the number is declared; no case sends a text at either edge.
+  - Expected: 20,000 characters are accepted; 20,001 are 400 RequestInvalidError naming text, before a service is asked.
+  - Level: unit on doubles (handler)
+  - Why critical: The bound is held by the api's contract alone (roadmap.md:757) and limits what one ask sends to a paid model. The rule test-checks-a-requirement asks for both edges of a limit.
+  - Known: new
+  - Second reader: confirmed
+  - What is true: No case sends a text of 20,000 or 20,001 characters, and the strict part of test-checks-a-requirement asks for both edges of a limit. The handler over doubles is the right level. The risk is low: the OpenAPI snapshot test already goes red if the bound is changed or removed, so only the enforcement at the edge is unproved. The bound is on one message, not on all an ask sends the model, as earlier messages go with it.
+- **apps-gap-10**
+  - Where: application/core/chat/use-cases/reply-to-message.use-case.ts:85-90; packages/aws/queue/message-queue.ts:153-157
+  - What breaks: The database is down while a reply is handled, a body no longer decodes, or the api dies between commit and send.
+  - Expected: No behaviour is decided yet: today the Run stays active and the chat refuses every ask.
+  - Level: integration once the behaviour is decided
+  - Why critical: A state the user cannot leave; it also takes a place in the user's active-Runs limit.
+  - Known: already listed: roadmap.md:562
+  - Second reader: partly
+  - What is true: The three causes are real, listed in the roadmap and deferred by the owner, and such a Run also counts toward the user's active Runs. 'Today the Run stays active' holds for a body that does not decode and for a dead api process. For a database outage it holds only if the outage lasts through all three deliveries: a delivery that finds the database back replies to a queued Run or fails a started one. With no behaviour decided there is no outcome to assert, so this is an open design item, not a test that can be written now.
+- **apps-gap-11**
+  - Where: packages/aws/queue/queue-poll.ts:187; apps/workers/workers.main.ts:16-29
+  - What breaks: The worker is stopped while a reply is in flight.
+  - Expected: The Run ends failed, the message is not acknowledged, and its next delivery is skipped because no Run is active.
+  - Level: integration (the poll and the reply use case over Postgres and the queue)
+  - Why critical: It happens on every deploy: a Run left started blocks its chat.
+  - Known: already listed: roadmap.md:605 (the interrupt of a queue's consume)
+  - Second reader: partly
+  - What is true: True: no test interrupts the poll with a reply in flight. The use case failing its Run on an interrupt and the handler logging it are proven on doubles; that the message is then left undeleted and its next delivery skipped is unproved together. 'It happens on every deploy' is wrong for this code: QueuePoll and workers.main.ts run only as a tree's dev process, and a deploy runs the workers as Lambdas on an event source, with no poll. The roadmap entry cited covers only the consume's interrupt, not this whole path.
+- **apps-gap-12**
+  - Where: apps/api/identity/identity.handler.ts:30-41
+  - What breaks: A page on another site posts a form to POST /identity; the visitor's Lax cookie is not sent, so a new user replaces theirs.
+  - Expected: The request is refused and no cookie is set.
+  - Level: unit on doubles (handler), once the refusal exists
+  - Why critical: Security: the visitor's chats are out of reach for good.
+  - Known: already listed: roadmap.md:325
+  - Second reader: confirmed
+  - What is true: The break is in the code: recognise answers any request without a valid cookie with a new user and its cookie, and nothing in the api checks where a request comes from. The roadmap lists it with the same expected outcome. It is a missing feature first: the refusal does not exist, so its handler case lands with the change that adds it.
+- **apps-gap-13**
+  - Where: runtime/apps/api.app.ts:17-20 (secureCookieByKind); apps/api/identity/identity.handler.ts:13-16
+  - What breaks: The deploy row, or the reference's default, becomes false. The handler test always passes the value itself.
+  - Expected: With nothing provided the cookie is Secure, and a deploy's stage gives true.
+  - Level: unit (the default through the handler)
+  - Why critical: Security: the cookie is the user's only credential and could travel over plain http.
+  - Known: new
+  - Second reader: confirmed
+  - What is true: No test reads the reference's default or secureCookieByKind: every api test layer provides the value itself. The two parts differ in weight. The deploy row decides the real cookie. The default is reached by no host today, as the Lambda and the process both provide a value, so its test guards only a future host. That a true value makes the cookie Secure is already proven. The table needs exporting for a unit test.
+- **apps-gap-14**
+  - Where: apps/api/chat/chat.handler.ts:49-52 (list), :21-24 (create), :25-28 (delete)
+  - What breaks: GET /chats is called successfully by no test at any level: its only case is the 401 (chat.handler.test.ts:63). create and delete have no handler case and run only in the system tests.
+  - Expected: The list answers 200 with the chats of the cookie's user, in the controller's order.
+  - Level: unit on doubles (handler)
+  - Why critical: A contract the web will read first, and a read scoped to one user. The controller's required userId lowers the risk.
+  - Known: new
+  - Second reader: confirmed
+  - What is true: GET /chats succeeds in no test at any level: its only calls are the two 401 checks. create and delete have no handler case, so their status and the user id they hand on are shown only by the system cases. The order and the scope to one user are proven below, at the controller and the repository, so the open part is the route: status 200, the array on the wire and the cookie's user id. Handler over doubles is the lowest level for that.
+- **apps-gap-15**
+  - Where: scripts/llm-price/refresh-llm-price.command.ts:13-39
+  - What breaks: The one script with no test: a failed page read, prices unchanged, or no .alchemy/app.env.
+  - Expected: It prints each created and updated price or 'unchanged', and a failure stores nothing and ends non-zero.
+  - Level: unit on doubles (command)
+  - Why critical: Money: stored prices decide every user's cost. The refresher service itself is tested, so only the command's own part is open.
+  - Known: already listed in part: roadmap.md:934 (the missing env file); the missing test is new
+  - Second reader: partly
+  - What is true: True: this is the only command with no test, and its printed lines, its 'unchanged' line and its layer wiring are unproved. That a failed page read stores nothing is already proven at the refresher. The level named is not reachable as the code stands: the command builds the refresher's real layer, the database client and FetchHttpClient inside itself, so a unit test on doubles needs that moved out first. For a missing app.env the behaviour today is the platform's NotFound, which the roadmap lists.
+
+## Misplaced cases kept after the second reading: 21
+
+- **chat-move-1**
+  - Where: apps/e2e/api/chat.e2e.ts:163, :201, :284
+  - Why: Each builds a stand of its own (api, worker, a queue per event) to prove one transaction or one index of a single use case. CONFLICT WITH A RULE: backend-behaviour-proven-on-the-backend (strict, .claude/rules/tests/backend.md) lets a backend test enter only at code that talks to the backend or at the public API, 'never at a unit between them', which is exactly an integration test of a use case. Moving them needs that rule changed on the owner's word.
+  - Move to: integration, at the use case's real layer over Postgres with the queue and assistant doubled. Keep one rollback and one race (:100) at system. If the rule stays, they stay.
+  - Second reader: partly
+  - What is true: The facts hold: each of the three builds its own stand (api, worker, three queues) to prove one use case's transaction or index, and the rule does bar an entry at the use case. But they are not misplaced under the rule in force: they need real Postgres, and the public API is the entry it allows for a flow. They also prove more than one transaction or index: :163 shows the 500, :201 the worker's delivery ending in a failed Run the api serves, :284 the retry's race through the route. They stay unless the owner changes the rule.
+- **chat-move-2**
+  - Where: apps/e2e/api/chat.e2e.ts:341 a refused chat delete keeps every row
+  - Why: The delete is one statement, so what it proves is Postgres's own atomicity.
+  - Move to: Drop, or integration at ChatRepository.delete, which the current rule allows.
+  - Second reader: partly
+  - What is true: Moving it to ChatRepository.delete is allowed by the present rule and is the lowest level that can prove it. Dropping it is not supported: no other case refuses a chat's delete, and the rules count the rollback of the code's own statement as the code's behaviour. After a move, the bare 500 on DELETE would have no case; a refused write's 500 stays shown on other routes.
+- **chat-move-3**
+  - Where: application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts:798
+  - Why: Its name claims the reply's message is taken back, but over DbTransaction's double nothing is rolled back; it asserts the Run's moves and the logs only (assertion-sees-what-it-claims).
+  - Move to: Rename to what it sees, and prove the rollback at integration (chat-gap-4). Entering at the use case needs the rule change of chat-move-1.
+  - Second reader: confirmed
+  - What is true: The name promises 'taking its message back', and nothing in the case looks at messages. It asserts the rival's defect, the single 'queued → started' move and no logs, over a transaction double that undoes nothing. Rename it and keep it: it is the reaction to a lost race on a reply with no cut. The real rollback in that race is chat-gap-4.
+- **chat-move-4**
+  - Where: application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts:534, :714, :828; ask-message.use-case.test.ts:197; retry-message.use-case.test.ts:161
+  - Why: A missed guard or a deleted chat is imitated by a repository double scripted to die. They prove what the use case does after the die, not that Postgres refuses.
+  - Move to: Keep as unit cases of the reaction; add one integration case each for :714 and :828 (chat-gap-10, chat-gap-5).
+  - Second reader: partly
+  - What is true: The description is right: each scripts a repository double to die and proves what the use case does next. So they are not misplaced: they touch no infrastructure and are correct unit cases. That a missed write dies is already proven on Postgres for a Run whose status moved and for a chat not found. Of the two additions proposed, the race of two starts (:828) is a real gap; the deleted chat (:714) is mostly proven in parts already (see chat-gap-10).
+- **chat-move-5**
+  - Where: application/core/chat/__e2e__/infra/data/message.repository.e2e.ts:76
+  - Why: At its level but weak: it asserts the value insert returned and never reads the stored row back.
+  - Move to: Stay at integration; assert a read-back.
+  - Second reader: partly
+  - What is true: True: the case asserts only the value insert returned and is at the right level. But the read-back it lacks is already in the same file: other cases insert through the repository and compare getOne and selectMany with the inserted message whole. Adding one here would repeat them, and it would first need a Run, since a user's message without one does not decode.
+- **chat-move-6**
+  - Where: application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts:80
+  - Why: Repeats the 3 000 to 2 000 bound of message.util.test.ts:6 (rule-tested-once-at-its-lowest-unit, form).
+  - Move to: Drop, folding a long text into the case at :23.
+  - Second reader: confirmed
+  - What is true: It repeats the 3 000 to 2 000 bound of the lower case, against rule-tested-once-at-its-lowest-unit (form). Its level is right; the repetition is the fault. Drop it only together with giving the case at :23 a text over 2 000 characters: that is the only thing that shows the use case cuts the text, as :23's present text is 24 characters.
+- **usage-mis-1**
+  - Where: apps/e2e/api/identity.e2e.ts:24 'a recognise whose credential is refused stores no user'
+  - Why: It needs Postgres alone, yet takes a whole stand of its own: queues, the worker and the HTTP server. What only it proves is UserStore.create's transaction.
+  - Move to: Option A: integration, over UserStore and a real Postgres; cheaper, but backend-behaviour-proven-on-the-backend refuses an entry between the repository and the public API, so the rule needs a detail (the same question as R1, lab.md:696). Option B: leave it as it is, within the rule, at the system level's price.
+  - Second reader: partly
+  - What is true: True: the transaction it proves needs only Postgres, so the whole stand costs more than it must, and it is the only proof of that transaction. Not true that it is misplaced under today's rules: an atomicity case may enter only at code that talks to the backend or at the public API, so the api is the permitted entry. Option A needs the rule changed first; option B is compliant as it stands. It must not be dropped.
+- **usage-mis-2**
+  - Where: apps/e2e/api/identity.e2e.ts:10 'get answers the identity recognise gave'
+  - Why: A success case of a stand of its own; its parts are proven below, and the chat's journeys already depend on the same chain (usage-dup-1).
+  - Move to: Option A: drop it. Option B: fold its one assertion into the first journey of apps/e2e/api/chat.e2e.ts:28. The cost of either: a break of identity then shows as a chat journey's failure.
+  - Second reader: partly
+  - What is true: True: it is a success case with a stand of its own, and most of what it needs is proven below or by the chat journeys. Option A would lose something: it is the only case of GET /identity over the real stack and the only one comparing its user id with recognise's. Option B keeps both, at the cost the reader names. The rules allow such a journey, so this is a matter of cost, not of a wrong level.
+- **usage-mis-3**
+  - Where: application/supporting/usage/__tests__/services/facade/llm-price-refresher.service.test.ts:105 'leaves the row of a model the page no longer lists, as stored'
+  - Why: It is a pure rule of LlmPricePolicy.diff, proven only through the service on doubles; llm-price-policy.test.ts has no case of a stored model the list lacks.
+  - Move to: unit, application/supporting/usage/__tests__/domain/llm-price/llm-price-policy.test.ts; the draft does this ('leaves a stored model the list lacks')
+  - Second reader: confirmed
+  - What is true: It touches no infrastructure and proves a rule of LlmPricePolicy.diff through the service on doubles, while the policy's own test lacks the case. It is the only case holding that rule today, so the domain case has to be added before this one goes. The draft does both.
+- **usage-mis-4**
+  - Where: application/supporting/usage/__tests__/services/llm-usage/llm-usage-store.service.test.ts:129 and :144, rows 'the earliest usage the where selects' and 'none where it selects none'
+  - Why: The names claim what only Postgres can show; the repository double returns a canned row whatever the where. What the case does prove is the where and the order handed over, and the decoding.
+  - Move to: Rename them for what is handed over; the claim itself is already held by llm-usage.repository.e2e.ts:196. The draft deletes this file.
+  - Second reader: confirmed
+  - What is true: The two row names claim a selection only Postgres makes, while the double returns the row it was given. The cases truly prove the where and order handed over, and the decoding of a row or of none. So this is a naming fault: rename, do not delete for this reason. The real selection is held by the repository's e2e, and the draft deletes the file.
+- **kernel-packages-misplaced-1**
+  - Where: packages/aws/queue/__tests__/queue-poll.test.ts:178 'hides a batch for a short time … so a stopped process gives it back soon'
+  - Why: The double shows only that the calls ask for 30 s. That the queue keeps the message hidden, and gives it back after a stop, is SQS's behaviour.
+  - Move to: Keep the call check at unit under a title that says only that; prove the outcome at integration (gap-3).
+  - Second reader: confirmed
+  - What is true: The case runs over a recorder and asserts only that the receive and the two later hides ask for 30 s. Its title claims an outcome ('so a stopped process gives it back soon') that only the queue shows. The call check is sound at unit under a narrower title.
+- **kernel-packages-misplaced-2**
+  - Where: kernel/data/__e2e__/file/file.repository.e2e.ts:53 "selectOne signs a URL that serves files/<id> from the endpoint's host"
+  - Why: It asserts the host and the path and never opens the URL, so 'serves' is not shown.
+  - Move to: Stay at integration and fetch the URL (gap-15).
+  - Second reader: confirmed
+  - What is true: The title says the URL 'serves' the file, but the case checks only the host and the end of the path and never opens it. The level is right, so this is a title wider than its assertion, not a case at the wrong level; fetching the URL would make it true.
+- **kernel-packages-misplaced-3**
+  - Where: packages/db/__e2e__/db.client.e2e.ts:33 'logs a statement with its parameters at $level' (2 cases)
+  - Why: It proves a log level and two annotations. Each case creates and drops a database for a rule Postgres does not decide.
+  - Move to: Unit, if a PgClient double stays plain; I did not try it. Otherwise keep the Info row, which guards against printing every statement in production.
+  - Second reader: confirmed
+  - What is true: The two cases prove only that DbClient.create logs at Debug, with the query and its params, and nothing at Info; Postgres decides none of it, and each row creates and drops a database. The move to unit is practical: a PgClient double with one method is enough.
+- **kernel-packages-misplaced-4**
+  - Where: packages/db/__e2e__/db-migrate.e2e.ts:25 'applies the folder it is given once, a second call applying nothing'
+  - Why: Applying once is Drizzle's guarantee, which test-checks-a-requirement excludes. The e2e setup already applies the real folder by the same function before every run (runtime/__tests__/testing/e2e/e2e.test-setup.ts:57).
+  - Move to: Remove, or turn it into what the code adds: a broken migration fails with the SqlError and not the Drizzle wrapper (packages/db/db-migrate.ts:26).
+  - Second reader: confirmed
+  - What is true: Applying a migration once is Drizzle's behaviour, and DbMigration.apply adds only the deferred read of the folder and the unwrapping of the error. The e2e setup already applies the real folder through the same function on every run, to a freshly made database, so no other test makes a second call; that second call shows only Drizzle's guarantee. The replacement proposed is real behaviour of the code and has no case today.
+- **kernel-packages-misplaced-5**
+  - Where: kernel/data/__e2e__/llm/llm-usage.table.e2e.ts:89 'takes a purpose its caller names, which no list of the database holds'
+  - Why: It proves that a constraint is absent: a text column takes text. It guards only against someone adding an enum.
+  - Move to: Remove, or keep as the accepted edge of the purpose check.
+  - Second reader: partly
+  - What is true: It does prove that no constraint closes the purpose, and an insert of a non-empty purpose succeeds in other cases already. But it guards a requirement the model states: a new caller adds a purpose with no change in usage. The purposes I found stored by the other usage e2e cases are the app's own ('reply', 'title'), so an enum of today's purposes would pass them and fail only here. It is also at the right level, as only the database shows it. Keeping it holds; removing it would drop the only proof of that requirement in the database.
+- **apps-mis-1**
+  - Where: apps/e2e/api/chat.e2e.ts:163 'an ask whose Run is refused leaves no message and no chat change'
+  - Why: It proves one use case's transaction on Postgres. It needs no HTTP, queue or worker, yet builds a whole stand.
+  - Move to: Integration: AskMessageUseCase over real Postgres with a recorded queue. Today's strict rule backend-behaviour-proven-on-the-backend forbids it: a test enters 'at code that talks to the backend ... or at the public API, never at a unit between them'. The owner's integration level (services, use cases with a real database) needs that rule changed first.
+  - Second reader: confirmed
+  - What is true: The claim under test is the ask's transaction on Postgres, and no queue or worker takes part. The rule is quoted correctly and today forbids entering at the use case, so under today's rules the case is where it must be. If it moves, it moves whole: it is the only proof of the ask's rollback on a refused Run (see apps-dup-7). The bare 500 it also asserts is asserted by other system cases.
+- **apps-mis-2**
+  - Where: apps/e2e/api/identity.e2e.ts:24 'a recognise whose credential is refused stores no user'
+  - Why: It proves UserStore.create's transaction (application/generic/user/services/facade/user-store.service.ts:42-48) and nothing of HTTP or queues.
+  - Move to: Integration: UserStore over real Postgres. The same rule stands in the way.
+  - Second reader: confirmed
+  - What is true: It proves that UserStore.create keeps no user when its credential is refused; the only HTTP it adds is a bare 500, which chat.e2e.ts also asserts. The same rule forbids entering at UserStore today. It must be moved, not dropped: the unit test checks only the order of the two writes, and the user repository's e2e runs no transaction, so nothing else proves this rollback.
+- **apps-mis-3**
+  - Where: apps/e2e/api/chat.e2e.ts:341 'a refused chat delete keeps every row'
+  - Why: A single-statement delete, refused by a table the test adds; it waits for a whole reply and title first.
+  - Move to: Integration at ChatRepository.delete, which today's rules already allow, or removal: what it adds is Postgres's own guarantee.
+  - Second reader: partly
+  - What is true: The first destination is right: the refused delete can be proven at ChatRepository.delete, an entry today's rule allows, with no reply or title to wait for. The second, removal, is not free: no lower case makes Postgres refuse the delete, so removal leaves unproved that a refused delete dies and keeps the chat's messages and Runs. Move it, then drop the system case.
+- **apps-mis-4**
+  - Where: apps/e2e/api/chat.e2e.ts:142 'another user's delete of a chat is ChatNotFoundError and removes nothing'
+  - Why: The refusal and the kept row are proven at the repository; what is left is which user id the route hands on.
+  - Move to: Unit on doubles: a DELETE case in apps/api/__tests__/chat/chat.handler.test.ts. Trade-off: one cross-user case through the whole system is also a fair security check to keep.
+  - Second reader: partly
+  - What is true: The refusal and the kept row are proven at the repository and the controller. What is left is more than the handed-on user id: DELETE's 404 body on the wire, which a handler case can take, and two real cookies resolving to two users, which it cannot, as the handler's identity double accepts any secret as owner. This is the only cross-user case through the system, so moving it whole loses that check; adding the handler case and keeping this one loses nothing.
+- **apps-mis-5**
+  - Where: apps/web/__tests__/vite.config.test.ts:24, :65 and :101
+  - Why: They start a real Vite server, a child process and a full dependency bundle inside the unit project: 2.7 s in my run, the slowest file of the 25. By the owner's levels these are several real pieces together.
+  - Move to: Integration, if that level may hold tests with no Docker; otherwise they stay as a named exception.
+  - Second reader: partly
+  - What is true: The three cases do start a real Vite server beside a Bun server, a child process and a dependency bundle, so by the owner's levels they are several real pieces together. They reach no database, queue or emulator, so by the project's own definition (a unit test reaches no real backend) they are unit tests today and break no rule. The 2.7 s was not reproduced: three runs of the file alone took 0.57 to 0.68 s. It was still the slowest of the 25 files when each ran alone, the next being chat.handler.test.ts at 0.52 s.
+- **apps-mis-6**
+  - Where: runtime/__tests__/common/app-env.test.ts:58; scripts/__tests__/worktree/worktree-setup.test.ts:37 (five rows)
+  - Why: They look for a line of text in a shell script and in the Makefile. The line can be there while the script reads the wrong value, so they claim more than they show.
+  - Move to: Unit that runs the script's own sed or grep line on a temporary file, as app-env.test.ts already runs Bun; or keep them as a check that a key's name did not drift.
+  - Second reader: partly
+  - What is true: The weakness is real: both look for a line's text and never run it, so a wrong read of the value stays green. The app-env case claims 'reads the database URL' while it checks only that the sed names the key. But they are not at the wrong level: they touch only the file system and the proposed destination is still unit. What they do prove is that a key renamed in TypeScript turns red where the shell script or the Makefile still uses the old name, and nothing else proves that. So strengthen or rename them; do not move or delete them.
+
+## Refuted by the second reading: 11
+
+- **chat-dup-5**
+  - Kind: duplicates
+  - Upper: apps/e2e/api/chat.e2e.ts:100 two asks at once
+  - Lower: application/core/chat/__e2e__/infra/data/run.repository.e2e.ts:178; kernel/data/__e2e__/chat/run.entity.e2e.ts:105
+  - Claim: The same index refuses the second Run.
+  - What is true: Not a duplicate; the reader's own rating is right. No lower case races two asks or shows the loser's message rolled back with its refused Run. The message's rollback on a refused Run insert is also shown at the same level by :163, but without a race.
+- **chat-dup-6**
+  - Kind: duplicates
+  - Upper: apps/e2e/api/chat.e2e.ts:163 an ask whose Run is refused leaves no message
+  - Lower: application/core/chat/__tests__/use-cases/ask-message.use-case.test.ts:76 stores the message and Run in one transaction
+  - Claim: The two writes belong to one transaction.
+  - What is true: Not a duplicate; the reader's own rating is right. The unit case shows only that both writes happen between the transaction's open and close. The rollback of the ask's message, and the chat left unchanged, are proven only by the upper case.
+- **chat-dup-7**
+  - Kind: duplicates
+  - Upper: apps/e2e/api/chat.e2e.ts:201 a Run whose move to completed is refused ends failed and keeps no reply
+  - Lower: application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts:534 and :798
+  - Claim: The Run is failed after its completion dies.
+  - What is true: Not a duplicate, and the 'same' line is false. The two unit cases show the opposite outcome: a rival settled the Run, so the flow fails no Run. No unit case was found in which the completion's write dies and the Run is then stored failed. The upper case is the only proof of that, of the reply's real rollback, and of the failed status written outside the rolled back transaction.
+- **chat-dup-9**
+  - Kind: duplicates
+  - Upper: apps/e2e/api/chat.e2e.ts:28 a user's message is answered and titled by the worker
+  - Lower: application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts:184; application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts:23
+  - Claim: The happy outcome of each use case.
+  - What is true: Not a duplicate; the reader's own rating is right. It is the journey: api, Postgres, two queues and the worker. It is also the only case that shows ChatInitialized delivered and a title stored by the assembled app; :341 only polls for a title as setup.
+- **chat-dup-18**
+  - Kind: duplicates
+  - Upper: application/core/chat/__e2e__/infra/data/run.repository.e2e.ts:257 the four arrows
+  - Lower: application/core/chat/__tests__/domain/run/run-factory.test.ts:15, :21 and :33
+  - Claim: The same four moves.
+  - What is true: Not a duplicate; the reader's own rating is right. The unit cases build each next variant. Only this table shows that Postgres accepts each move's row under its guard, that updatedAt moves, and that the write answers what is stored.
+- **chat-gap-7**
+  - Kind: gaps
+  - Where: application/core/chat/use-cases/ask-message.use-case.ts:84-92 and application/core/chat/use-cases/retry-message.use-case.ts:68-76
+  - What breaks: SQS refuses the send after the Run is committed.
+  - What is true: The two facts it calls 'shown by doubles only' are proven on Postgres. The 'queued → failed' row built by RunFactory.fail is written under the guard and read back, and a chat whose Run failed from queued then takes a new Run. The use cases' unit cases prove that a refused send makes exactly that write and returns the failed Run. What is unrun is only the chain with a refusing queue over real Postgres, which adds no unproven constraint or write.
+- **chat-gap-15**
+  - Kind: gaps
+  - Where: application/core/chat/infra/adapters/chat-assistant.llm.ts:155-170
+  - What breaks: The provider's answer lacks a token count or the model's name.
+  - What is true: The break cannot reach the adapter's decode at the pinned library. An answer without input_tokens, output_tokens, usage or model is refused by the library's own response decode, and the call fails with LlmError after one request. An absent or null cache-read count is read as 0 and the reply succeeds. So the expected LlmError already happens, but by the library's guarantee, which takes no case; the comment at :155 describes a branch such an answer does not reach. The adapter's own decode of the answer is exercised by the blank-text rows.
+- **usage-dup-2**
+  - Kind: duplicates
+  - Upper: apps/e2e/api/identity.e2e.ts:24 'a recognise whose credential is refused stores no user' (system)
+  - Lower: user-store.service.test.ts:52 (the two writes in order); packages/db/__e2e__/db-transaction.e2e.ts:57 (a run rolls back)
+  - Claim: Both speak of the user's and the credential's writes going together.
+  - What is true: It is not a duplicate, so the reader's rating is right. It is the only proof that UserStore.create runs both writes in one transaction. The unit case runs over DbTransaction.layerTest, which opens none, and db-transaction.e2e.ts proves only the transaction unit itself. Keep it.
+- **usage-dup-8**
+  - Kind: duplicates
+  - Upper: user-llm-usage-limiter.service.test.ts:72 'of a user who spent their limit in their period fails' (service on doubles)
+  - Lower: llm-usage-totals-policy.test.ts:25, two rows
+  - Claim: A spend past the limit is LlmUsageLimitReachedError, renewing at the period's end.
+  - What is true: It is not a duplicate, so the reader's rating is right. It is the only case showing that the limiter applies the policy, with the calculator's totals and period. Keep it.
+- **usage-dup-11**
+  - Kind: duplicates
+  - Upper: llm-usage.repository.e2e.ts:196, three rows of selectOne (integration)
+  - Lower: llm-usage-store.service.test.ts:119, three rows of getFirst
+  - Claim: Names alike: the earliest usage, or none.
+  - What is true: It is not a duplicate, so the reader's rating is right. The e2e proves order and range as Postgres applies them. The unit case proves the where and order handed over and the row's decoding, over a canned row.
+- **kernel-packages-gap-11**
+  - Kind: gaps
+  - Where: kernel/config/app-env.ts:23,26,45
+  - What breaks: DATABASE_URL or ANTHROPIC_API_KEY loses its Redacted.
+  - What is true: The two keys have no case of their own, but the break cannot land unseen: dropping Redacted from either field fails the type check, because its consumers take a Redacted. DatabaseClient.layerClientFromUrl takes Config<Redacted<string>>, and LlmClient.layerClientFromKey takes Redacted. Two more rows would repeat what the type checker already guarantees.

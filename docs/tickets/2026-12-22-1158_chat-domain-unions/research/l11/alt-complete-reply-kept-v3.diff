@@ -1,0 +1,78 @@
+diff --git a/application/core/chat/__tests__/domain/message/message-reply.test.ts b/application/core/chat/__tests__/domain/message/message-reply.test.ts
+new file mode 100644
+index 00000000..3afdc6c6
+--- /dev/null
++++ b/application/core/chat/__tests__/domain/message/message-reply.test.ts
+@@ -0,0 +1,20 @@
++import { assert, describe, it } from '@effect/vitest'
++
++import { MessageReply } from '#chat/domain/message/message-reply'
++import {
++  runUsage,
++  startedRun,
++  sureMessage,
++  sureMessageStored,
++} from '#testing/chat/chat.test-fixture'
++
++describe('MessageReply.complete', () => {
++  it("completes the Run, naming the assistant's message and holding its usage", () => {
++    const replied = MessageReply.complete(startedRun, {
++      message: sureMessageStored,
++      usage: runUsage,
++    })
++
++    assert.deepStrictEqual(replied, sureMessage)
++  })
++})
+diff --git a/application/core/chat/domain/message/message-reply.ts b/application/core/chat/domain/message/message-reply.ts
+new file mode 100644
+index 00000000..750dc6b7
+--- /dev/null
++++ b/application/core/chat/domain/message/message-reply.ts
+@@ -0,0 +1,19 @@
++import { AssistantMessage } from '#chat/domain/message/message.model'
++import { RunFactory } from '#chat/domain/run/run-factory'
++import type { RunUsage, StartedRun } from '#chat/domain/run/run.model'
++
++/** The assistant's reply in a chat. */
++export class MessageReply {
++  /** The assistant's message `message`, its Run `started` completed by it at `usage`. */
++  static readonly complete = (
++    started: StartedRun,
++    reply: { readonly message: Omit<AssistantMessage, 'run'>; readonly usage: RunUsage },
++  ): AssistantMessage =>
++    new AssistantMessage({
++      ...reply.message,
++      run: RunFactory.complete(started, {
++        assistantMessageId: reply.message.id,
++        usage: reply.usage,
++      }),
++    })
++}
+diff --git a/application/core/chat/use-cases/reply-to-message.use-case.ts b/application/core/chat/use-cases/reply-to-message.use-case.ts
+index b1d322ed..f63f72be 100644
+--- a/application/core/chat/use-cases/reply-to-message.use-case.ts
++++ b/application/core/chat/use-cases/reply-to-message.use-case.ts
+@@ -8,6 +8,7 @@ import { ChatContextBuilder } from '#chat/domain/chat-context/chat-context-build
+ import { ChatContextCutter } from '#chat/domain/chat-context/chat-context-cutter'
+ import type { ChatContext } from '#chat/domain/chat-context/chat-context.model'
+ import { MessageFactory } from '#chat/domain/message/message-factory'
++import { MessageReply } from '#chat/domain/message/message-reply'
+ import type { MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
+ import { RunFactory } from '#chat/domain/run/run-factory'
+ import { RunStart } from '#chat/domain/run/run-start'
+@@ -138,12 +139,9 @@ export class ReplyToMessageUseCase extends Context.Service<
+       const message = yield* messages.insert(
+         MessageFactory.draftAssistantMessage(started, answered.text),
+       )
+-      const completed = RunFactory.complete(started, {
+-        assistantMessageId: message.id,
+-        usage: answered.usage,
+-      })
++      const replied = MessageReply.complete(started, { message, usage: answered.usage })
+ 
+-      yield* runs.update(completed, { id: started.id, status: [started.status] })
++      yield* runs.update(replied.run, { id: started.id, status: [started.status] })
+     }, transaction.run)
+ 
+     /**

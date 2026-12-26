@@ -1,5 +1,10 @@
 {
-  "files": [],
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "./node_modules/.cache/tsc/root"
+  },
+  "include": ["*"],
   "references": [
     { "path": "./application" },
     { "path": "./kernel" },

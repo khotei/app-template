@@ -1,0 +1,32 @@
+Carried over from the fourth revision: ran over its commits 1 to 3, whose diffs this revision keeps byte for byte.
+
+Each commit's tests over the source of the commit before it (commits 4 to 6 change no case).
+
+commit-1's config-writer.test.ts over the BASE's source:
+  12 cases, 2 red
+  red: ConfigWriter > write > removes its temporary file once the write an interrupt met has ended
+  red: ConfigWriter > write > warns of a temporary file it could not remove, failing with its own error
+
+commit-2's message-queue.test.ts over commit-1's source:
+  6 cases, 1 red
+  red: MessageQueue.Class service > fails a send SQS's client fails with a QueueError of its cause that names the queue, logged under the message's ids
+
+commit-3 changes tests alone, over commit-2's source: green, as it guards what stands; each new case's red body is in wrong-bodies.txt:
+  89 cases, 0 red
+
+the cases commit-3 makes stricter, under a wrong body, before (commit-2) and after (commit-3):
+C2, SchemaField.Never over Schema.String:
+  4 cases, 2 red
+  red: SchemaField.Never > is none on a variant built without it, and refuses a value
+  red: SchemaField.Never > refuses a row that fills it, naming the column and what it expects
+C2, decodeOne that decodes no row:
+  16 cases, 1 red
+  red: SchemaRowCodec.decodeOne and decodeMany > decode the rows a read returns into the model
+C3, SchemaField.Never over Schema.String:
+  5 cases, 2 red
+  red: SchemaField.Never > refuses a value a variant is built with, naming the column
+  red: SchemaField.Never > refuses a row that fills it, naming the column and what it expects
+C3, decodeOne that decodes no row:
+  16 cases, 2 red
+  red: SchemaRowCodec.decodeOne and decodeMany > decode the rows a read returns into the model
+  red: SchemaRowCodec.decodeOne and decodeMany > dies on a row of another shape

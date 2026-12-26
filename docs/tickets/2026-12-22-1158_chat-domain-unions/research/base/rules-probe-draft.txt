@@ -1,0 +1,666 @@
+The module the probe's agent wrote from the proposed rules alone, with no module of the tree
+to read: the draft its judge read (rules-carry-the-form.md, the group "probe"). Kept as text:
+it was never compiled, linted or run, and is no code of the tree.
+
+===== CHOICES.md =====
+# Choices no written line decided (rules read as proposed)
+
+- C1 Combining group: one `Notebook` for all three acts, over one group per act; `act-that-refuses-is-one-static` says "a static of a combining group" but neither how acts are cut into groups nor how the group is named beyond application/CLAUDE.md's "business words for what it lets be made". `NoteShelf`, `NoteDraft` considered. `Notebook` is a word the domain did not have.
+- C2 `Notebook` statics are `createNote`, `editNote`, `archiveNote`; `verb-marks-the-kind-of-work` allows `create<What>` and a domain act's own verb but not whether the model's noun follows (`archive` or `archiveNote`).
+- C3 The policy's predicate is `isActive`, one for edit and archive, over `isEditable` and `isArchivable`; the example (`isReorderable`) names the act, "names the variants" in the text suggests the status. Looked in `act-that-refuses-is-one-static`.
+- C4 The narrow-or-refuse line is written twice in `Notebook` (edit, archive), over a shared unexported function; looked in `step-used-once-stays-in-its-flow`, `one-source-per-fact`: a one-line refusal could be either.
+- C5 The predicate is `Note.isAnyOf(['active'])`, over `Note.guards.active`, which checks the class instance and would refuse the plain object `NoteRepository.update` answers; no line says which of the union's helpers a policy uses.
+- C6 The factory returns class instances (`new ActiveNote({ ...note, text })`), over a plain spread; `fixture-is-a-default-and-its-variants` shows the constructor for tests, `update-takes-the-record-just-read` shows a plain spread, no line decides for a factory.
+- C7 `NoteFactory.editText` as the name of a build that moves no status: the list gives `create<What>` and `moveTo<Status>` alone; `build…`, `replaceText`, `withText` considered. Looked in `verb-marks-the-kind-of-work`, application/CLAUDE.md "Rule groups by kind".
+- C8 The archived time is `DateTime.now` read in the use case and passed to `moveToArchived` (see U1); a constructor default on the field and reusing the renewed `updatedAt` considered.
+- C9 `archivedAt` in the archived variant is a hand-made `Model.Field` with four variants (Date in the row, string in json); `effect-model-variants` lists helpers for created, updated, id, secret, relation, insert-only, and none for a domain time.
+- C10 One error, `NoteArchivedError`, for both "edit an archived note" and "archive it again"; looked in `error-channel-holds-what-callers-settle` ("one flat class per distinct settlement"): both are the same 409.
+- C11 Statuses 404, 409, 409; the limit could be 422 or 429. application/CLAUDE.md says where a status sits, no line says which refusal takes which.
+- C12 `ActiveNoteLimitError` carries `limit` alone and leaves the user's id out (allowed by `error-carries-what-its-readers-read`); an error with no field and a fixed text considered, but the number would be a second copy, as the model may not import the policy.
+- C13 The limit is counted by the create use case itself, over a `NoteLimiter` service; the `Limiter` row asks for several users of the quota, there is one.
+- C14 The quota's argument: the policy takes a `number` of active notes, over a branded count or the list of notes; looked in `business-rule-is-pure`, `parameters-readable-at-the-call`.
+- C15 "Trimmed" is a check that refuses outer space (`Schema.isTrimmed()`), over a decode that trims for the user; `invariant-lives-in-the-schema` shows the check, not when to transform.
+- C16 `NoteText` is branded, since a use case takes it (`invariant-lives-in-the-schema`); its limit 2000 is an inline literal at its only use (`operations-grouped-by-meaning`).
+- C17 `notes_text_check` holds "no space at either end, not empty"; the 2000 limit takes no check (`invariant-held-by-the-database` puts a length with the schema). It allows a text the model refuses (a tab at an end), accepted by "never refuses a value the code accepts".
+- C18 Notes die with their user (`ON DELETE CASCADE`): no total over a past period sums them.
+- C19 One index `(user_id, created_at desc, id desc)`, none for the count of active notes: a partial index over the active rows considered. No line says when a read earns an index.
+- C20 The list answers every note, active and archived, newest first, with no status filter, no page and no limit; the request named none. `behaviour-only-as-asked` against an unbounded answer: an owner's question.
+- C21 `NoteWhere` requires `userId` beside `id`, since every caller is that user's; an optional `userId` considered. `repository-question-is-a-where` asks for one record key only, `argument-shapes-derive-from-the-model` for the user "on a type that only that user's calls take", unclear for a repository's type.
+- C22 `NoteUpdateWhere` requires the status, over an optional one: `write-names-its-rows` calls the condition "its caller's choice" and leaves its type outside.
+- C23 Two rival edits: the last wins, and an archive writes back the text it read, so an edit between its read and its write is lost; a condition on `updatedAt` as read would stop it. `update-takes-the-record-just-read` leaves the choice to "where a rival's change must win or must stop the write", which the request does not say.
+- C24 A lost race (a double archive at once) is a defect, so a 500; a typed answer is added behaviour by `write-names-its-rows`.
+- C25 The miss of an update is `Effect.die(new Error(text))`; a class for that defect considered. No line gives a defect its form.
+- C26 `update` picks the coder per variant by `Note.match` (`SchemaRowCodec.makeUpdate` takes one `Model.Class`, no union) and answers `{ ...note, updatedAt }`, a plain object that keeps the type `N` without a cast; decoding a `returning()` row considered, which would answer the wide `Note`. Found only in `packages/schema`'s source: no written line says how a union is updated.
+- C27 The union's read decodes with `decodeUnknownOne`/`decodeUnknownMany`; application/CLAUDE.md lists the names without saying that a union takes the `Unknown` ones. The doc on the code said it.
+- C28 `count` uses Drizzle's `$count` with `DbFilter.encode`; no line names it.
+- C29 `select` takes a required `{ orderBy }` typed by the kernel's `SelectOptionsOf<'notes'>`; found in the kernel's source, named by no line.
+- C30 The use case's input is `CreateNoteFields`, over `NoteCreate` or `CreateNoteInput`: `argument-shapes-derive-from-the-model` names an actor's unit's fields and a use case's where, and not a use case's fields.
+- C31 One shape (`text`, `userId`) is declared three times, `NoteFields`, `CreateNoteFields`, `UserNoteFields`, since each type is declared in the file of the unit that takes it; one shared type considered.
+- C32 `NoteFields` sits in the factory's file with `Notebook` importing it; it is taken by two groups, made by none.
+- C33 The controller is `UserNoteController`, its methods with the model's noun (`editNote`), the use cases' without (`edit`), as the `Controller` row and "its one method that verb" say; its field holding a use case is named for the act (`createNote`), which no line gives.
+- C34 The controller forwards all three commands and the root entry exports it alone; whether an entry also exports the use cases (as user's does) was decided by "a handler calls one unit".
+- C35 `Minted<…>` is generated in the use case after the count and passed to the act; whether a refused create should generate an id first is not said (harmless).
+- C36 The three `it.effect` cases; that the quota's where gets a case of its own rather than a second assertion in the first is my cut, `case-reads-whole` allows both.
+- C37 The recorder is a plain function over `Ref.makeUnsafe`, as `packages/aws/queue`'s is, over an effect that makes its `Ref`s; `effect-double-is-a-layer` says only "a `Ref`".
+- C38 The refusal case takes a stub without `insert` rather than the recorder: an insert would die by `Layer.mock`, so "stores nothing" is shown by the case not dying, with no assertion that says so. An empty `inserted` list considered.
+- C39 Support for one test file stays in the file, though application/CLAUDE.md names `record<Entity>Writes(…)` as shared support; a second file (edit, archive) would move it to `__tests__/testing/`.
+- C40 The error's import path and names from the user module (`UserId` in `@app-template/application/user/domain`) are assumed: that module was not to be read.
+- C41 The internal alias `#notes/…` is formed from ".claude/CLAUDE.md: from inside, by `#<part>/…`"; the manifest was not read.
+
+# Rules unclear, or two that pulled apart
+
+- U1 `effect-model-variants` ("ids and times come only from these variants' own defaults … never from a service (`DateTime.now`)") against `business-rule-is-pure` ("the time and ids included" are passed in) and `status-move-is-a-typed-function` (the write "sets nothing beside it but the times its model stamps"): a time a status move fixes is neither created nor updated. Read literally, the strict line forbids the only plain way to get it. Took `DateTime.now` in the use case.
+- U2 `repository-question-is-a-where` ("an insert and an update take one record or a list by overloads") against `minimal-inside-each-unit` (code no production path reads is dead) and `behaviour-only-as-asked`: no flow here writes a list. Wrote the single form only; a reviewer reading the first line would raise it.
+- U3 `business-rule-is-pure` (a copy with a field replaced is no rule, made by its caller) against `act-that-refuses-is-one-static` (the value a check lets be made is made in a factory): the edited note is both. Took the factory.
+- U4 `choice-over-a-closed-set-is-total` (a branch on one case is refused) against `act-that-refuses-is-one-static` (a predicate of the policy narrows): settled only by the "early return of a choice of two" exemption, so a third status would turn both of `Notebook`'s `if`s into breaks at once, unseen by the type check.
+- U5 `invariant-lives-in-the-schema` and application/CLAUDE.md place id and value schemas in `.util`, whose name suffix `step-used-once-stays-in-its-flow` bans as a word (`utils`); clear once both are read, odd at first.
+- U6 `act-that-refuses-is-one-static`: "A check that lets no value be made (a quota) is called by the service that reads for it" reads as if every quota leaves the act; here the quota guards the making of a note. Read it as "a check with no value behind it" and kept the quota inside `Notebook.createNote`.
+- U7 `effect-function-form`: is a test's flow function (`Effect.gen` that takes the service, calls its one method, piped through `provide`) "one call piped through what it provides", so a plain function, or an `Effect.fnUntraced`? Took the plain one.
+- U8 `write-names-its-rows` ("an insert returns what it was handed") with `argument-shapes…` (`NoteInsert`) and `generic-carries-the-variant`: the insert is generic though one variant alone is ever inserted; the exemption is for functions "none of whose callers names a variant", and the caller does.
+- U9 `name-carries-its-role` (a file's name is singular "like its folder") and the module's given name `notes`, plural: kept the folder as asked, the kernel's topic folder is `note`.
+- U10 The task asks for the table under the module; kernel/CLAUDE.md puts every table in `kernel/data/<topic>/`, where alone drizzle-kit reads it, and forbids it to import a model. Wrote it at `rules-probe/kernel/data/note/`.
+- U11 kernel/CLAUDE.md: a table goes in `relations` "when a relational query reads or nests it"; the neighbours' `<X>Columns` schema exports are explained by no line. Left out, as nothing reads one ("with no entity").
+- U12 `test-checks-a-requirement` (a limit at both edges) and `rule-tested-once-at-its-lowest-unit` put the 99/100 edge in a policy test; the task allows one test file, so it is owed, not written.
+
+# Owed by a real change, not written here
+
+- O1 `kernel/data/relations.ts` (`notes` in `defineRelations`), `kernel/data/index.ts` (`export * from '#kernel/data/note/index'`), the regenerated migration, `application/package.json`'s `exports` and `imports` lines, the subdomain line and the `Notebook` group in application/CLAUDE.md, the glossary's words.
+- O2 Tests: `note-policy`, `note-factory` and `notebook` units, the edit and archive use cases, and the repository and table over a real Postgres (round trip per variant, each check, the cascade, the status guard's race).
+- O3 What helped beyond the rules: the kernel's and packages' source was open to this probe, and it holds sibling tables, `FileRepository`, a recorder and `epoch`. C5, C26 to C29 and C37, and the table's layout, come from there and not from a written line.
+
+===== application/supporting/notes/__tests__/use-cases/create-note.use-case.test.ts =====
+import { assert, describe, it } from '@effect/vitest'
+import { Array as Arr, Effect, Layer, Ref } from 'effect'
+
+import { UserId } from '@app-template/application/user/domain'
+import { assertSchemaEquals, epoch, isUuidV7 } from '@app-template/packages/testing'
+
+import { ActiveNote, ActiveNoteLimitError } from '#notes/domain/note/note.model'
+import { NoteId, NoteText } from '#notes/domain/note/note.util'
+import { type NoteInsert, NoteRepository, type NotesWhere } from '#notes/infra/data/note.repository'
+import { type CreateNoteFields, CreateNoteUseCase } from '#notes/use-cases/create-note.use-case'
+
+const note = new ActiveNote({
+  createdAt: epoch,
+  id: NoteId.make('0192d4e0-7b3a-7c00-8000-000000000001'),
+  status: 'active',
+  text: NoteText.make('Buy oat milk'),
+  updatedAt: epoch,
+  userId: UserId.make('0192d4e0-7b3a-7c00-8000-000000000002'),
+})
+
+const fields: CreateNoteFields = { text: note.text, userId: note.userId }
+
+/** A recorder standing in for the notes' storage, which holds `activeCount` active notes. */
+const recordNoteWrites = (activeCount: number) => {
+  const counted = Ref.makeUnsafe<ReadonlyArray<NotesWhere>>([])
+  const inserted = Ref.makeUnsafe<ReadonlyArray<NoteInsert>>([])
+  const layer = Layer.mock(NoteRepository, {
+    count: (where) =>
+      Ref.update(counted, (all) => Arr.append(all, where)).pipe(Effect.as(activeCount)),
+    insert: (made) => Ref.update(inserted, (all) => Arr.append(all, made)).pipe(Effect.as(made)),
+  })
+  return { counted: Ref.get(counted), inserted: Ref.get(inserted), layer }
+}
+
+/** A stub of the notes' storage, which holds `activeCount` active notes and dies on a write. */
+const layerNoteCountTest = (activeCount: number) =>
+  Layer.mock(NoteRepository, { count: () => Effect.succeed(activeCount) })
+
+const create = (notes: Layer.Layer<NoteRepository>) =>
+  Effect.gen(function* () {
+    const createNote = yield* CreateNoteUseCase
+    return yield* createNote.create(fields)
+  }).pipe(Effect.provide(CreateNoteUseCase.layerNoDeps.pipe(Layer.provide(notes))))
+
+describe('CreateNoteUseCase', () => {
+  describe('create', () => {
+    it.effect('stores the text as a new active note of the user and answers it', () =>
+      Effect.gen(function* () {
+        const writes = recordNoteWrites(0)
+
+        const created = yield* create(writes.layer)
+
+        const inserted = yield* writes.inserted
+        assert.isTrue(isUuidV7(created.id))
+        assert.deepStrictEqual(created, new ActiveNote({ ...note, id: created.id }))
+        assert.deepStrictEqual(inserted, [created])
+      }),
+    )
+
+    it.effect("counts the user's active notes alone against the limit", () =>
+      Effect.gen(function* () {
+        const writes = recordNoteWrites(0)
+
+        yield* create(writes.layer)
+
+        const counted = yield* writes.counted
+        assert.deepStrictEqual(counted, [{ status: 'active', userId: note.userId }])
+      }),
+    )
+
+    it.effect('refuses a user at the limit and stores nothing', () =>
+      Effect.gen(function* () {
+        const notes = layerNoteCountTest(100)
+
+        const error = yield* create(notes).pipe(Effect.flip)
+
+        assertSchemaEquals(ActiveNoteLimitError, error, new ActiveNoteLimitError({ limit: 100 }))
+      }),
+    )
+  })
+})
+
+===== application/supporting/notes/controllers/user-note-controller.ts =====
+import { Context, Effect, Layer } from 'effect'
+
+import { EntityOrder } from '@app-template/kernel/data'
+
+import type {
+  ActiveNote,
+  ActiveNoteLimitError,
+  ArchivedNote,
+  Note,
+  NoteArchivedError,
+  NoteNotFoundError,
+} from '#notes/domain/note/note.model'
+import type { NoteText } from '#notes/domain/note/note.util'
+import { NoteRepository } from '#notes/infra/data/note.repository'
+import { ArchiveNoteUseCase } from '#notes/use-cases/archive-note.use-case'
+import { CreateNoteUseCase } from '#notes/use-cases/create-note.use-case'
+import { EditNoteUseCase } from '#notes/use-cases/edit-note.use-case'
+
+export type UserNoteWhere = Pick<Note, 'id' | 'userId'>
+
+export type UserNotesWhere = Pick<Note, 'userId'>
+
+export type UserNoteFields = Pick<Note, 'text' | 'userId'>
+
+/** A user's reads and acts on their own notes: another user's note is not found. */
+export class UserNoteController extends Context.Service<
+  UserNoteController,
+  {
+    readonly archiveNote: (
+      where: UserNoteWhere,
+    ) => Effect.Effect<ArchivedNote, NoteArchivedError | NoteNotFoundError>
+    readonly createNote: (fields: UserNoteFields) => Effect.Effect<ActiveNote, ActiveNoteLimitError>
+    readonly editNote: (
+      where: UserNoteWhere,
+      text: NoteText,
+    ) => Effect.Effect<ActiveNote, NoteArchivedError | NoteNotFoundError>
+    readonly getNote: (where: UserNoteWhere) => Effect.Effect<Note, NoteNotFoundError>
+    /** Active and archived alike, newest first. */
+    readonly listNotes: (where: UserNotesWhere) => Effect.Effect<ReadonlyArray<Note>>
+  }
+>()('@app-template/application/supporting/notes/controllers/UserNoteController', {
+  make: Effect.gen(function* () {
+    const notes = yield* NoteRepository
+    const archiveNote = yield* ArchiveNoteUseCase
+    const createNote = yield* CreateNoteUseCase
+    const editNote = yield* EditNoteUseCase
+
+    return {
+      archiveNote: Effect.fn('UserNoteController.archiveNote')((where: UserNoteWhere) =>
+        archiveNote.archive(where),
+      ),
+      createNote: Effect.fn('UserNoteController.createNote')((fields: UserNoteFields) =>
+        createNote.create(fields),
+      ),
+      editNote: Effect.fn('UserNoteController.editNote')((where: UserNoteWhere, text: NoteText) =>
+        editNote.edit(where, text),
+      ),
+      getNote: Effect.fn('UserNoteController.getNote')((where: UserNoteWhere) =>
+        notes.getOne(where),
+      ),
+      listNotes: Effect.fn('UserNoteController.listNotes')((where: UserNotesWhere) =>
+        notes.select(where, { orderBy: EntityOrder.newestFirst }),
+      ),
+    }
+  }),
+}) {
+  static readonly layerNoDeps = Layer.effect(this, this.make)
+
+  static readonly layer = this.layerNoDeps.pipe(
+    Layer.provide([ArchiveNoteUseCase.layer, CreateNoteUseCase.layer, EditNoteUseCase.layer]),
+    Layer.provide(NoteRepository.layer),
+  )
+}
+
+===== application/supporting/notes/domain/index.ts =====
+export {
+  ActiveNote,
+  ActiveNoteLimitError,
+  ArchivedNote,
+  Note,
+  NoteArchivedError,
+  NoteNotFoundError,
+} from '#notes/domain/note/note.model'
+export { NoteId, NoteText } from '#notes/domain/note/note.util'
+
+===== application/supporting/notes/domain/note/note-factory.ts =====
+import type { DateTime } from 'effect'
+
+import type { Minted } from '@app-template/packages/schema'
+
+import { ActiveNote, ArchivedNote } from '#notes/domain/note/note.model'
+import type { NoteText } from '#notes/domain/note/note.util'
+
+/** What a user gives of a new note. */
+export type NoteFields = Pick<ActiveNote, 'text' | 'userId'>
+
+export class NoteFactory {
+  static readonly createActive = (fields: NoteFields, minted: Minted<typeof ActiveNote>) =>
+    new ActiveNote({ ...minted, status: 'active', text: fields.text, userId: fields.userId })
+
+  static readonly editText = (note: ActiveNote, text: NoteText) => new ActiveNote({ ...note, text })
+
+  static readonly moveToArchived = (note: ActiveNote, archivedAt: DateTime.Utc) =>
+    new ArchivedNote({ ...note, archivedAt, status: 'archived' })
+}
+
+===== application/supporting/notes/domain/note/note-policy.ts =====
+import { Result } from 'effect'
+
+import { ActiveNoteLimitError, Note } from '#notes/domain/note/note.model'
+
+export class NotePolicy {
+  /** How many active notes one user may have. */
+  static readonly maxActive = 100
+
+  /** An active note alone may change: be edited or archived. */
+  static readonly isActive = Note.isAnyOf(['active'])
+
+  /** `activeCount` is the user's active notes before the one to be made. */
+  static readonly ensureBelowActiveLimit = (
+    activeCount: number,
+  ): Result.Result<void, ActiveNoteLimitError> =>
+    activeCount < NotePolicy.maxActive
+      ? Result.void
+      : Result.fail(new ActiveNoteLimitError({ limit: NotePolicy.maxActive }))
+}
+
+===== application/supporting/notes/domain/note/note.model.ts =====
+import { Schema } from 'effect'
+import { Model } from 'effect/schema'
+
+import { UserId } from '@app-template/application/user/domain'
+import { SchemaField, SchemaUnion } from '@app-template/packages/schema'
+
+import { NoteId, NoteText } from '#notes/domain/note/note.util'
+
+const noteFields = {
+  archivedAt: SchemaField.Never,
+  createdAt: Model.DateTimeInsertFromDate,
+  id: Model.UuidV7Insert(NoteId),
+  text: NoteText,
+  updatedAt: Model.DateTimeUpdateFromDate,
+  userId: UserId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+}
+
+export class ActiveNote extends Model.Class<ActiveNote>('ActiveNote')({
+  ...noteFields,
+  status: Schema.tag('active'),
+}) {}
+
+export class ArchivedNote extends Model.Class<ArchivedNote>('ArchivedNote')({
+  ...noteFields,
+  archivedAt: Model.Field({
+    insert: Schema.DateTimeUtcFromDate,
+    json: Schema.DateTimeUtcFromString,
+    select: Schema.DateTimeUtcFromDate,
+    update: Schema.DateTimeUtcFromDate,
+  }),
+  status: Schema.tag('archived'),
+}) {}
+
+/** A user's note. Archived, it takes no further change. */
+export const Note = Model.Union([ActiveNote, ArchivedNote]).pipe(SchemaUnion.toTagged('status'))
+export type Note = typeof Note.Type
+
+/** The user has no note under this id. */
+export class NoteNotFoundError extends Schema.TaggedError<NoteNotFoundError>()(
+  'NoteNotFoundError',
+  { id: NoteId },
+  { httpApiStatus: 404 },
+) {
+  override get message() {
+    return `no note ${this.id}`
+  }
+}
+
+/** The note is archived, so it can be neither edited nor archived again. */
+export class NoteArchivedError extends Schema.TaggedError<NoteArchivedError>()(
+  'NoteArchivedError',
+  { id: NoteId },
+  { httpApiStatus: 409 },
+) {
+  override get message() {
+    return `note ${this.id} is archived`
+  }
+}
+
+/** The user already has as many active notes as one user may; archiving one makes room. */
+export class ActiveNoteLimitError extends Schema.TaggedError<ActiveNoteLimitError>()(
+  'ActiveNoteLimitError',
+  { limit: Schema.Int },
+  { httpApiStatus: 409 },
+) {
+  override get message() {
+    return `the user already has ${this.limit} active notes`
+  }
+}
+
+===== application/supporting/notes/domain/note/note.util.ts =====
+import { Schema } from 'effect'
+
+import { SchemaId } from '@app-template/packages/schema'
+
+export const NoteId = SchemaId.build('NoteId')
+export type NoteId = typeof NoteId.Type
+
+/** The text a user wrote. One with space at either end is refused, never trimmed for them. */
+export const NoteText = Schema.String.check(
+  Schema.isTrimmed(),
+  Schema.isNonEmpty(),
+  Schema.isMaxLength(2000),
+).pipe(Schema.brand('NoteText'))
+export type NoteText = typeof NoteText.Type
+
+===== application/supporting/notes/domain/note/notebook.ts =====
+import { type DateTime, pipe, Result } from 'effect'
+
+import type { Minted } from '@app-template/packages/schema'
+
+import { NoteFactory, type NoteFields } from '#notes/domain/note/note-factory'
+import { NotePolicy } from '#notes/domain/note/note-policy'
+import { type ActiveNote, type Note, NoteArchivedError } from '#notes/domain/note/note.model'
+import type { NoteText } from '#notes/domain/note/note.util'
+
+/** What a user's notebook lets be made of its notes: a new one, an edited one, an archived one. */
+export class Notebook {
+  static readonly createNote = (
+    fields: NoteFields,
+    {
+      activeCount,
+      minted,
+    }: { readonly activeCount: number; readonly minted: Minted<typeof ActiveNote> },
+  ) =>
+    pipe(
+      NotePolicy.ensureBelowActiveLimit(activeCount),
+      Result.map(() => NoteFactory.createActive(fields, minted)),
+    )
+
+  static readonly editNote = (note: Note, text: NoteText) => {
+    if (!NotePolicy.isActive(note)) return Result.fail(new NoteArchivedError({ id: note.id }))
+    return Result.succeed(NoteFactory.editText(note, text))
+  }
+
+  static readonly archiveNote = (note: Note, archivedAt: DateTime.Utc) => {
+    if (!NotePolicy.isActive(note)) return Result.fail(new NoteArchivedError({ id: note.id }))
+    return Result.succeed(NoteFactory.moveToArchived(note, archivedAt))
+  }
+}
+
+===== application/supporting/notes/index.ts =====
+export {
+  UserNoteController,
+  type UserNoteFields,
+  type UserNotesWhere,
+  type UserNoteWhere,
+} from '#notes/controllers/user-note-controller'
+
+===== application/supporting/notes/infra/data/note.repository.ts =====
+import { Array as Arr, Context, Effect, Layer, Option, type Types } from 'effect'
+
+import { DatabaseClient, notes, type SelectOptionsOf, Where } from '@app-template/kernel/data'
+import { DbFilter, DbQuery } from '@app-template/packages/db'
+import { type InsertOf, SchemaRowCodec } from '@app-template/packages/schema'
+
+import { ActiveNote, ArchivedNote, Note, NoteNotFoundError } from '#notes/domain/note/note.model'
+
+export type NoteWhere = Pick<Note, 'id' | 'userId'>
+
+export type NotesWhere = Types.Simplify<Partial<Pick<Note, 'status'>> & Pick<Note, 'userId'>>
+
+export type NoteInsert = InsertOf<typeof Note>
+
+/** The status the note was read in, which a rival's change must not have moved. */
+export type NoteUpdateWhere = Pick<Note, 'status'>
+
+export class NoteRepository extends Context.Service<
+  NoteRepository,
+  {
+    readonly count: (where: NotesWhere) => Effect.Effect<number>
+    readonly getOne: (where: NoteWhere) => Effect.Effect<Note, NoteNotFoundError>
+    readonly insert: <N extends NoteInsert>(note: N) => Effect.Effect<N>
+    readonly select: (
+      where: NotesWhere,
+      options: SelectOptionsOf<'notes'>,
+    ) => Effect.Effect<ReadonlyArray<Note>>
+    /** Writes every column an update may set; dies when no note has its id and `where`'s status. */
+    readonly update: <N extends Note>(note: N, where: NoteUpdateWhere) => Effect.Effect<N>
+  }
+>()('@app-template/application/supporting/notes/infra/data/NoteRepository', {
+  make: Effect.gen(function* () {
+    const db = yield* DatabaseClient
+
+    const decodeOne = SchemaRowCodec.decodeUnknownOne(Note)
+    const decodeMany = SchemaRowCodec.decodeUnknownMany(Note)
+    const encodeInsert = SchemaRowCodec.encodeInsert(Note)
+    const makeActiveUpdate = SchemaRowCodec.makeUpdate(ActiveNote)
+    const makeArchivedUpdate = SchemaRowCodec.makeUpdate(ArchivedNote)
+
+    return {
+      count: Effect.fn('NoteRepository.count')(
+        (where: NotesWhere) => db.$count(notes, DbFilter.encode(notes, Where.encode(where))),
+        DbQuery.orDie,
+      ),
+      getOne: Effect.fn('NoteRepository.getOne')(
+        (where: NoteWhere) => db.query.notes.findFirst({ where: Where.encode(where) }),
+        DbQuery.orDie,
+        Effect.flatMap((row) => decodeOne(Option.fromUndefinedOr(row))),
+        (read, { id }) =>
+          Effect.flatMap(read, (note) =>
+            Effect.fromOption(note, () => new NoteNotFoundError({ id })),
+          ),
+      ),
+      insert: Effect.fn('NoteRepository.insert')(function* <N extends NoteInsert>(note: N) {
+        const row = yield* encodeInsert(note)
+        yield* db.insert(notes).values(row).pipe(DbQuery.orDie)
+        return note
+      }),
+      select: Effect.fn('NoteRepository.select')(
+        (where: NotesWhere, options: SelectOptionsOf<'notes'>) =>
+          db.query.notes.findMany({ ...options, where: Where.encode(where) }),
+        DbQuery.orDie,
+        Effect.flatMap((rows) => decodeMany(rows)),
+      ),
+      update: Effect.fn('NoteRepository.update')(function* <N extends Note>(
+        note: N,
+        where: NoteUpdateWhere,
+      ) {
+        const { row, set } = yield* Note.match(note, {
+          active: (active) => makeActiveUpdate(active),
+          archived: (archived) => makeArchivedUpdate(archived),
+        })
+        const updated = yield* db
+          .update(notes)
+          .set(row)
+          .where(DbFilter.encode(notes, Where.encode({ ...where, id: note.id })))
+          .returning({ id: notes.id })
+          .pipe(DbQuery.orDie)
+        if (Arr.isReadonlyArrayEmpty(updated)) {
+          return yield* Effect.die(new Error(`no ${where.status} note ${note.id} to update`))
+        }
+
+        return { ...note, updatedAt: set.updatedAt }
+      }),
+    }
+  }),
+}) {
+  static readonly layer = Layer.effect(this, this.make)
+}
+
+===== application/supporting/notes/use-cases/archive-note.use-case.ts =====
+import { Context, DateTime, Effect, Layer } from 'effect'
+
+import type {
+  ArchivedNote,
+  Note,
+  NoteArchivedError,
+  NoteNotFoundError,
+} from '#notes/domain/note/note.model'
+import { Notebook } from '#notes/domain/note/notebook'
+import { NoteRepository } from '#notes/infra/data/note.repository'
+
+export type ArchiveNoteWhere = Pick<Note, 'id' | 'userId'>
+
+export class ArchiveNoteUseCase extends Context.Service<
+  ArchiveNoteUseCase,
+  {
+    readonly archive: (
+      where: ArchiveNoteWhere,
+    ) => Effect.Effect<ArchivedNote, NoteArchivedError | NoteNotFoundError>
+  }
+>()('@app-template/application/supporting/notes/use-cases/ArchiveNoteUseCase', {
+  make: Effect.gen(function* () {
+    const notes = yield* NoteRepository
+
+    const archive = Effect.fn('ArchiveNoteUseCase.archive')(function* (where: ArchiveNoteWhere) {
+      const note = yield* notes.getOne(where)
+      const archivedAt = yield* DateTime.now
+      const archived = yield* Effect.fromResult(Notebook.archiveNote(note, archivedAt))
+      return yield* notes.update(archived, { status: note.status })
+    })
+
+    return { archive }
+  }),
+}) {
+  static readonly layerNoDeps = Layer.effect(this, this.make)
+
+  static readonly layer = this.layerNoDeps.pipe(Layer.provide(NoteRepository.layer))
+}
+
+===== application/supporting/notes/use-cases/create-note.use-case.ts =====
+import { Context, Effect, Layer } from 'effect'
+
+import { SchemaModel } from '@app-template/packages/schema'
+
+import { ActiveNote, type ActiveNoteLimitError } from '#notes/domain/note/note.model'
+import { Notebook } from '#notes/domain/note/notebook'
+import { NoteRepository } from '#notes/infra/data/note.repository'
+
+export type CreateNoteFields = Pick<ActiveNote, 'text' | 'userId'>
+
+export class CreateNoteUseCase extends Context.Service<
+  CreateNoteUseCase,
+  {
+    readonly create: (fields: CreateNoteFields) => Effect.Effect<ActiveNote, ActiveNoteLimitError>
+  }
+>()('@app-template/application/supporting/notes/use-cases/CreateNoteUseCase', {
+  make: Effect.gen(function* () {
+    const notes = yield* NoteRepository
+
+    const create = Effect.fn('CreateNoteUseCase.create')(function* (fields: CreateNoteFields) {
+      // Two creates at once may both pass the limit: no lock holds a count, an accepted overshoot.
+      const activeCount = yield* notes.count({ status: 'active', userId: fields.userId })
+      const minted = yield* SchemaModel.generateMinted(ActiveNote)
+      const note = yield* Effect.fromResult(Notebook.createNote(fields, { activeCount, minted }))
+      return yield* notes.insert(note)
+    })
+
+    return { create }
+  }),
+}) {
+  static readonly layerNoDeps = Layer.effect(this, this.make)
+
+  static readonly layer = this.layerNoDeps.pipe(Layer.provide(NoteRepository.layer))
+}
+
+===== application/supporting/notes/use-cases/edit-note.use-case.ts =====
+import { Context, Effect, Layer } from 'effect'
+
+import type {
+  ActiveNote,
+  Note,
+  NoteArchivedError,
+  NoteNotFoundError,
+} from '#notes/domain/note/note.model'
+import type { NoteText } from '#notes/domain/note/note.util'
+import { Notebook } from '#notes/domain/note/notebook'
+import { NoteRepository } from '#notes/infra/data/note.repository'
+
+export type EditNoteWhere = Pick<Note, 'id' | 'userId'>
+
+export class EditNoteUseCase extends Context.Service<
+  EditNoteUseCase,
+  {
+    readonly edit: (
+      where: EditNoteWhere,
+      text: NoteText,
+    ) => Effect.Effect<ActiveNote, NoteArchivedError | NoteNotFoundError>
+  }
+>()('@app-template/application/supporting/notes/use-cases/EditNoteUseCase', {
+  make: Effect.gen(function* () {
+    const notes = yield* NoteRepository
+
+    const edit = Effect.fn('EditNoteUseCase.edit')(function* (
+      where: EditNoteWhere,
+      text: NoteText,
+    ) {
+      const note = yield* notes.getOne(where)
+      const edited = yield* Effect.fromResult(Notebook.editNote(note, text))
+      return yield* notes.update(edited, { status: note.status })
+    })
+
+    return { edit }
+  }),
+}) {
+  static readonly layerNoDeps = Layer.effect(this, this.make)
+
+  static readonly layer = this.layerNoDeps.pipe(Layer.provide(NoteRepository.layer))
+}
+
+===== kernel/data/note/index.ts =====
+export * from '#kernel/data/note/note.table'
+
+===== kernel/data/note/note.table.ts =====
+import { sql } from 'drizzle-orm'
+import { check, index, pgEnum, snakeCase, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+
+import { DbColumn } from '@app-template/packages/db'
+
+import { users } from '#kernel/data/user/user.table'
+
+export const noteStatuses = ['active', 'archived'] as const
+
+export const noteStatus = pgEnum('note_status', noteStatuses)
+
+export const notes = snakeCase.table(
+  'notes',
+  {
+    id: DbColumn.id(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    text: text().notNull(),
+    status: noteStatus().notNull(),
+    /** Null while the note is active. */
+    archivedAt: timestamp({ withTimezone: true }),
+    createdAt: DbColumn.createdAt(),
+    updatedAt: DbColumn.updatedAt(),
+  },
+  (table) => [
+    check('notes_text_check', sql`${table.text} = btrim(${table.text}) and ${table.text} <> ''`),
+    check(
+      'notes_archived_at_check',
+      sql`(${table.status} = 'archived') = (${table.archivedAt} is not null)`,
+    ),
+    // A user's notes newest first; the count of the active ones reads it by its first column.
+    index('notes_user_id_created_at_id_index').on(
+      table.userId,
+      table.createdAt.desc().nullsFirst(),
+      table.id.desc().nullsFirst(),
+    ),
+  ],
+)

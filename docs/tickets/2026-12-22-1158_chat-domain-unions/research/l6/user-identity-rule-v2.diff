@@ -1,0 +1,13 @@
+diff --git a/.claude/rules/principles/records.md b/.claude/rules/principles/records.md
+index 175b405..48e2dfc 100644
+--- a/.claude/rules/principles/records.md
++++ b/.claude/rules/principles/records.md
+@@ -53,6 +53,8 @@ paths:
+     fails it on an error) checks and writes that record itself.
+   - A command whose writes span two modules is outside this rule; the part each module runs is a
+     command of that module.
++  - A use case of one module that needs another module's command calls that module's use case, as
++    a use case above modules does; inside one module a use case calls no other use case.
+ - **Purpose:** a caller can neither bypass nor reorder the command's rules, transaction and sends;
+   a command is found by its name, and every write to an aggregate that a rule governs is listed in
+   the use cases of its commands, so its invariant holds whichever command writes it.

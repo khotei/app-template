@@ -1,0 +1,6 @@
+# The chat's fix, its draft v2 (chat-form-fix-shape-v2.diff), applied over L13's base, then L12's four commits merged into it
+Auto-merging docs/knowledge/database.md
+Auto-merging docs/knowledge/glossary.md
+Auto-merging docs/knowledge/roadmap.md
+Merge made by the 'ort' strategy.
+conflicted: 

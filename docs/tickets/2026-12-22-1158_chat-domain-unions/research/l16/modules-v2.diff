@@ -1,0 +1,1385 @@
+diff --git a/application/generic/identity/__tests__/services/identity-authenticator.test.ts b/application/generic/identity/__tests__/services/identity-authenticator.test.ts
+index 8f117d858e9f5b1e685fd61f3e16064903614a14..6a66aa1c4f7e8e1f305ae53ae9f4d3893a894547 100644
+--- a/application/generic/identity/__tests__/services/identity-authenticator.test.ts
++++ b/application/generic/identity/__tests__/services/identity-authenticator.test.ts
+@@ -13,7 +13,10 @@ import {
+ } from '@app-template/application/user/domain'
+ import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
+ 
+-import { IdentityClaims, IdentityUnknownError } from '#identity/domain/identity/identity.model'
++import {
++  IdentityClaims,
++  IdentityUnknownError,
++} from '#identity/domain/identity-claims/identity-claims.model'
+ import { IdentityAuthenticator } from '#identity/services/identity-authenticator'
+ 
+ const storedUser = new User({
+@@ -41,7 +44,7 @@ function recordRegistrations() {
+  * `IdentityAuthenticator` over user's read and its registration, each a `Layer.mock` of the method
+  * a case lets it call; one left out dies.
+  */
+-const identityAuthenticatorOver = (
++const layerIdentityAuthenticatorTest = (
+   users: Layer.PartialEffectful<UserReader['Service']>,
+   registrations: Layer.PartialEffectful<RegisterUserUseCase['Service']> = {},
+ ) =>
+@@ -66,7 +69,7 @@ describe('IdentityAuthenticator', () => {
+         assert.deepStrictEqual(claims, new IdentityClaims({ userId: storedUser.id }))
+       }).pipe(
+         Effect.provide(
+-          identityAuthenticatorOver({
++          layerIdentityAuthenticatorTest({
+             read: (credential) =>
+               Ref.update(reads, (all) => Arr.append(all, credential)).pipe(Effect.as(storedUser)),
+           }),
+@@ -83,7 +86,7 @@ describe('IdentityAuthenticator', () => {
+         assertSchemaEquals(IdentityUnknownError, error, new IdentityUnknownError())
+       }).pipe(
+         Effect.provide(
+-          identityAuthenticatorOver({ read: () => Effect.fail(new UserNotFoundError()) }),
++          layerIdentityAuthenticatorTest({ read: () => Effect.fail(new UserNotFoundError()) }),
+         ),
+       ),
+     )
+@@ -102,7 +105,7 @@ describe('IdentityAuthenticator', () => {
+         assert.deepStrictEqual(yield* registrations.credentials, [])
+       }).pipe(
+         Effect.provide(
+-          identityAuthenticatorOver(
++          layerIdentityAuthenticatorTest(
+             { read: () => Effect.succeed(storedUser) },
+             { register: registrations.register },
+           ),
+@@ -134,7 +137,7 @@ describe('IdentityAuthenticator', () => {
+           ])
+         }).pipe(
+           Effect.provide(
+-            identityAuthenticatorOver(
++            layerIdentityAuthenticatorTest(
+               { read: () => Effect.fail(new UserNotFoundError()) },
+               { register: registrations.register },
+             ),
+@@ -158,7 +161,7 @@ describe('IdentityAuthenticator', () => {
+         )
+       }).pipe(
+         Effect.provide(
+-          identityAuthenticatorOver(
++          layerIdentityAuthenticatorTest(
+             { read: () => Effect.fail(new UserNotFoundError()) },
+             { register: registrations.register },
+           ),
+@@ -177,7 +180,7 @@ describe('IdentityAuthenticator', () => {
+         assert.deepStrictEqual(yield* registrations.credentials, [])
+       }).pipe(
+         Effect.provide(
+-          identityAuthenticatorOver(
++          layerIdentityAuthenticatorTest(
+             { read: () => Effect.die('the database is gone') },
+             { register: registrations.register },
+           ),
+diff --git a/application/generic/identity/domain/identity/identity.model.ts b/application/generic/identity/domain/identity-claims/identity-claims.model.ts
+similarity index 66%
+rename from application/generic/identity/domain/identity/identity.model.ts
+rename to application/generic/identity/domain/identity-claims/identity-claims.model.ts
+index cb2842a4ed6b2c9b04e994a09c059f9f500fe122..9b355d0448978775bf0fb8b31775b31c13677720 100644
+--- a/application/generic/identity/domain/identity/identity.model.ts
++++ b/application/generic/identity/domain/identity-claims/identity-claims.model.ts
+@@ -1,4 +1,4 @@
+-import { type Redacted, Schema } from 'effect'
++import { Schema } from 'effect'
+ 
+ import { UserId } from '@app-template/application/user/domain'
+ 
+@@ -15,8 +15,3 @@ export class IdentityUnknownError extends Schema.TaggedError<IdentityUnknownErro
+   {},
+   { httpApiStatus: 401 },
+ ) {}
+-
+-/** The 32 random bytes a user is recognised by, as base64url; only its hash is stored. */
+-export type UserSecret = Redacted.Redacted<string>
+-
+-export const randomBytesPerSecret = 32
+diff --git a/application/generic/identity/domain/index.ts b/application/generic/identity/domain/index.ts
+index 72c8e64ee038a31c25ac110501eff4c446204617..dbc2e520e03b19f97252f71e9b6ef03271ce0fd9 100644
+--- a/application/generic/identity/domain/index.ts
++++ b/application/generic/identity/domain/index.ts
+@@ -1 +1,4 @@
+-export { IdentityClaims, IdentityUnknownError } from '#identity/domain/identity/identity.model'
++export {
++  IdentityClaims,
++  IdentityUnknownError,
++} from '#identity/domain/identity-claims/identity-claims.model'
+diff --git a/application/generic/identity/domain/identity/user-secret-bytes.ts b/application/generic/identity/domain/user-secret/user-secret-bytes.ts
+similarity index 80%
+rename from application/generic/identity/domain/identity/user-secret-bytes.ts
+rename to application/generic/identity/domain/user-secret/user-secret-bytes.ts
+index 477283ce0f56b0fadae9396e161a3133d9c31ed5..1db9d073e6d4b38780ebc44a69b2b9849e113749 100644
+--- a/application/generic/identity/domain/identity/user-secret-bytes.ts
++++ b/application/generic/identity/domain/user-secret/user-secret-bytes.ts
+@@ -1,6 +1,6 @@
+ import { Redacted } from 'effect'
+ 
+-import type { UserSecret } from '#identity/domain/identity/identity.model'
++import type { UserSecret } from '#identity/domain/user-secret/user-secret.model'
+ 
+ export class UserSecretBytes {
+   private static readonly encoder = new TextEncoder()
+diff --git a/application/generic/identity/domain/user-secret/user-secret.model.ts b/application/generic/identity/domain/user-secret/user-secret.model.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..269a61b8bf94c653711ebaf0bf8500b226b603f6
+--- /dev/null
++++ b/application/generic/identity/domain/user-secret/user-secret.model.ts
+@@ -0,0 +1,6 @@
++import type { Redacted } from 'effect'
++
++/** The 32 random bytes a user is recognised by, as base64url; only its hash is stored. */
++export type UserSecret = Redacted.Redacted<string>
++
++export const randomBytesPerSecret = 32
+diff --git a/application/generic/identity/services/identity-authenticator.ts b/application/generic/identity/services/identity-authenticator.ts
+index 4280a7d4564c2c656be529f0845773790b498da1..4922b2163c71036d74a53dcf8150b9eaa42c5377 100644
+--- a/application/generic/identity/services/identity-authenticator.ts
++++ b/application/generic/identity/services/identity-authenticator.ts
+@@ -8,11 +8,14 @@ import { type UserCredential, UserSecretHash } from '@app-template/application/u
+ import {
+   IdentityClaims,
+   IdentityUnknownError,
++} from '#identity/domain/identity-claims/identity-claims.model'
++import { UserSecretBytes } from '#identity/domain/user-secret/user-secret-bytes'
++import {
+   randomBytesPerSecret,
+   type UserSecret,
+-} from '#identity/domain/identity/identity.model'
+-import { UserSecretBytes } from '#identity/domain/identity/user-secret-bytes'
++} from '#identity/domain/user-secret/user-secret.model'
+ 
++/** Says who sends a request, by the user secret it carries. */
+ export class IdentityAuthenticator extends Context.Service<
+   IdentityAuthenticator,
+   {
+diff --git a/application/generic/user/__e2e__/infra/data/user.repository.e2e.ts b/application/generic/user/__e2e__/infra/data/user.repository.e2e.ts
+index f866f5b1c6b945469a2807ce2f64254ec50f3158..fe09301f643da33302f08db904d68d0b84b07088 100644
+--- a/application/generic/user/__e2e__/infra/data/user.repository.e2e.ts
++++ b/application/generic/user/__e2e__/infra/data/user.repository.e2e.ts
+@@ -4,7 +4,7 @@ import { assert, describe, it } from '@effect/vitest'
+ import { DateTime, Effect, Exit, Layer, Schema } from 'effect'
+ import { SqlError } from 'effect/sql'
+ 
+-import { credentials, DatabaseClient, users } from '@app-template/kernel/data'
++import { credentials, DatabaseClient, users as userTable } from '@app-template/kernel/data'
+ import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
+ import { SchemaRowCodec } from '@app-template/packages/schema'
+ import { assertSchemaEquals } from '@app-template/packages/testing'
+@@ -34,7 +34,7 @@ const bobCredential: UserCredential = {
+ /** Every stored user, by id. */
+ const readUsers = Effect.gen(function* () {
+   const db = yield* DatabaseClient
+-  const rows = yield* db.select().from(users).orderBy(users.id)
++  const rows = yield* db.select().from(userTable).orderBy(userTable.id)
+   return yield* SchemaRowCodec.decodeMany(User)(rows)
+ })
+ 
+@@ -42,9 +42,9 @@ describe('UserRepository', () => {
+   describe('insert', () => {
+     it.effect('of a user stores it whole and returns it', () =>
+       Effect.gen(function* () {
+-        const repository = yield* UserRepository
++        const users = yield* UserRepository
+ 
+-        const inserted = yield* repository.insert(ada)
++        const inserted = yield* users.insert(ada)
+ 
+         assert.strictEqual(inserted, ada)
+         assertSchemaEquals(Schema.Array(User), yield* readUsers, [ada])
+@@ -53,9 +53,9 @@ describe('UserRepository', () => {
+ 
+     it.effect('of a list stores each and returns them in its order', () =>
+       Effect.gen(function* () {
+-        const repository = yield* UserRepository
++        const users = yield* UserRepository
+ 
+-        const inserted = yield* repository.insert([bob, ada])
++        const inserted = yield* users.insert([bob, ada])
+ 
+         assert.deepStrictEqual(inserted, [bob, ada])
+         assertSchemaEquals(Schema.Array(User), yield* readUsers, [ada, bob])
+@@ -64,18 +64,18 @@ describe('UserRepository', () => {
+ 
+     it.effect('of an empty list stores nothing and returns none', () =>
+       Effect.gen(function* () {
+-        const repository = yield* UserRepository
++        const users = yield* UserRepository
+ 
+-        assert.deepStrictEqual(yield* repository.insert([]), [])
++        assert.deepStrictEqual(yield* users.insert([]), [])
+       }).pipe(Effect.provide(RepositoryTest)),
+     )
+ 
+     it.effect('of a list with an id a user has dies and stores none of it', () =>
+       Effect.gen(function* () {
+-        const repository = yield* UserRepository
+-        yield* repository.insert(ada)
++        const users = yield* UserRepository
++        yield* users.insert(ada)
+ 
+-        const exit = yield* repository.insert([bob, ada]).pipe(Effect.exit)
++        const exit = yield* users.insert([bob, ada]).pipe(Effect.exit)
+ 
+         assert.isTrue(Exit.hasDies(exit))
+         assertSchemaEquals(Schema.Array(User), yield* readUsers, [ada])
+@@ -86,12 +86,12 @@ describe('UserRepository', () => {
+   describe('insertCredential', () => {
+     it.effect('stores the credential with its user and returns nothing', () =>
+       Effect.gen(function* () {
+-        const repository = yield* UserRepository
++        const users = yield* UserRepository
+         const db = yield* DatabaseClient
+-        yield* repository.insert(ada)
++        yield* users.insert(ada)
+ 
+         const credential = { ...adaCredential, userId: ada.id }
+-        const answered = yield* repository.insertCredential(credential)
++        const answered = yield* users.insertCredential(credential)
+ 
+         const rows = yield* db.select().from(credentials)
+         assert.isUndefined(answered)
+@@ -101,11 +101,11 @@ describe('UserRepository', () => {
+ 
+     it.effect('dies with a UniqueViolation on a credential another user holds', () =>
+       Effect.gen(function* () {
+-        const repository = yield* UserRepository
+-        yield* repository.insert([ada, bob])
+-        yield* repository.insertCredential({ ...adaCredential, userId: ada.id })
++        const users = yield* UserRepository
++        yield* users.insert([ada, bob])
++        yield* users.insertCredential({ ...adaCredential, userId: ada.id })
+ 
+-        const defect = yield* repository
++        const defect = yield* users
+           .insertCredential({ ...adaCredential, userId: bob.id })
+           .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
+ 
+@@ -117,9 +117,9 @@ describe('UserRepository', () => {
+ 
+     it.effect('dies on a credential of a user no row holds, through its key', () =>
+       Effect.gen(function* () {
+-        const repository = yield* UserRepository
++        const users = yield* UserRepository
+ 
+-        const defect = yield* repository
++        const defect = yield* users
+           .insertCredential({ ...adaCredential, userId: ada.id })
+           .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
+ 
+@@ -133,12 +133,12 @@ describe('UserRepository', () => {
+   describe('getOne', () => {
+     it.effect("is the user that holds the credential, past another's", () =>
+       Effect.gen(function* () {
+-        const repository = yield* UserRepository
+-        yield* repository.insert([ada, bob])
+-        yield* repository.insertCredential({ ...adaCredential, userId: ada.id })
+-        yield* repository.insertCredential({ ...bobCredential, userId: bob.id })
++        const users = yield* UserRepository
++        yield* users.insert([ada, bob])
++        yield* users.insertCredential({ ...adaCredential, userId: ada.id })
++        yield* users.insertCredential({ ...bobCredential, userId: bob.id })
+ 
+-        const found = yield* repository.getOne({ credentials: bobCredential })
++        const found = yield* users.getOne({ credentials: bobCredential })
+ 
+         assertSchemaEquals(User, found, bob)
+       }).pipe(Effect.provide(RepositoryTest)),
+@@ -146,11 +146,11 @@ describe('UserRepository', () => {
+ 
+     it.effect("of a credential no user holds fails UserNotFoundError, past another's", () =>
+       Effect.gen(function* () {
+-        const repository = yield* UserRepository
+-        yield* repository.insert(ada)
+-        yield* repository.insertCredential({ ...adaCredential, userId: ada.id })
++        const users = yield* UserRepository
++        yield* users.insert(ada)
++        yield* users.insertCredential({ ...adaCredential, userId: ada.id })
+ 
+-        const error = yield* repository.getOne({ credentials: bobCredential }).pipe(Effect.flip)
++        const error = yield* users.getOne({ credentials: bobCredential }).pipe(Effect.flip)
+ 
+         assert.instanceOf(error, UserNotFoundError)
+         assert.strictEqual(error.message, 'no user holds the credential')
+diff --git a/application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts b/application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts
+index e70a667188b33e8514ef923a881c4fad17954562..33aabc881cca5b4fa3d616454ff5a3f7b7bd8688 100644
+--- a/application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts
++++ b/application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts
+@@ -1,7 +1,7 @@
+ import { assert, describe, it } from '@effect/vitest'
+ import { Array as Arr, Effect, Exit, Layer } from 'effect'
+ 
+-import { credentials, DatabaseClient, users } from '@app-template/kernel/data'
++import { credentials, DatabaseClient, users as userTable } from '@app-template/kernel/data'
+ import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
+ import { DbTransaction } from '@app-template/packages/db'
+ 
+@@ -20,7 +20,7 @@ const readIds = Effect.gen(function* () {
+   const db = yield* DatabaseClient
+   return {
+     holders: Arr.map(yield* db.select().from(credentials), ({ userId }) => userId),
+-    users: Arr.map(yield* db.select().from(users), ({ id }) => id),
++    users: Arr.map(yield* db.select().from(userTable), ({ id }) => id),
+   }
+ })
+ 
+@@ -29,9 +29,9 @@ describe('RegisterUserUseCase', () => {
+     it.effect('of a credential another user holds dies and stores no user', () =>
+       Effect.gen(function* () {
+         const registrations = yield* RegisterUserUseCase
+-        const repository = yield* UserRepository
+-        yield* repository.insert(ada)
+-        yield* repository.insertCredential({ ...adaCredential, userId: ada.id })
++        const users = yield* UserRepository
++        yield* users.insert(ada)
++        yield* users.insertCredential({ ...adaCredential, userId: ada.id })
+ 
+         const exit = yield* registrations.register(adaCredential).pipe(Effect.exit)
+ 
+diff --git a/application/generic/user/__tests__/testing/user.test-fixture.ts b/application/generic/user/__tests__/testing/user.test-fixture.ts
+index adb6a7f375293179f9a89eee7766882351aec990..77736fc666744cafa1d29e68952188a49c5e2a51 100644
+--- a/application/generic/user/__tests__/testing/user.test-fixture.ts
++++ b/application/generic/user/__tests__/testing/user.test-fixture.ts
+@@ -3,7 +3,10 @@ import { DateTime } from 'effect'
+ import { User, type UserCredential, UserSecretHash } from '#user/domain/user/user.model'
+ import { UserId } from '#user/domain/user/user.util'
+ 
+-/** A fixture: Ada, a stored user. */
++/**
++ * A fixture: Ada, a stored user, made at a time with milliseconds, not at `epoch`, so a read of her
++ * from Postgres shows that the column keeps them.
++ */
+ export const ada = new User({
+   createdAt: DateTime.makeUnsafe('2026-10-18T00:00:00.123Z'),
+   id: UserId.make('0192d4e0-7b3a-7c00-8000-000000000010'),
+diff --git a/application/generic/user/__tests__/use-cases/register-user.use-case.test.ts b/application/generic/user/__tests__/use-cases/register-user.use-case.test.ts
+index 4140db55da618a726a68429de1c0ae13ab4ad88b..65811a5a9433f263e40cbf73f7b0b797854df5d4 100644
+--- a/application/generic/user/__tests__/use-cases/register-user.use-case.test.ts
++++ b/application/generic/user/__tests__/use-cases/register-user.use-case.test.ts
+@@ -32,7 +32,7 @@ function recordUserWrites() {
+   }
+ }
+ 
+-const registerUserUseCaseOver = (users: Layer.PartialEffectful<UserRepository['Service']>) =>
++const layerRegisterUserUseCaseTest = (users: Layer.PartialEffectful<UserRepository['Service']>) =>
+   RegisterUserUseCase.layerNoDeps.pipe(
+     Layer.provide([Layer.mock(UserRepository, users), DbTransaction.layerTest]),
+   )
+@@ -54,7 +54,7 @@ describe('RegisterUserUseCase', () => {
+             { user },
+             { credential: { ...adaCredential, userId: user.id } },
+           ])
+-        }).pipe(Effect.provide(registerUserUseCaseOver(users.mock)))
++        }).pipe(Effect.provide(layerRegisterUserUseCaseTest(users.mock)))
+       },
+     )
+ 
+@@ -67,7 +67,7 @@ describe('RegisterUserUseCase', () => {
+         const second = yield* registrations.register(adaCredential)
+ 
+         assert.notStrictEqual(second.id, first.id)
+-      }).pipe(Effect.provide(registerUserUseCaseOver(users.mock)))
++      }).pipe(Effect.provide(layerRegisterUserUseCaseTest(users.mock)))
+     })
+   })
+ })
+diff --git a/application/generic/user/domain/user/user.model.ts b/application/generic/user/domain/user/user.model.ts
+index 32702814b1a64c315ba71c90dc5e541af88d27de..db594304a81c7580d5f849ac29a29f05f53a3a98 100644
+--- a/application/generic/user/domain/user/user.model.ts
++++ b/application/generic/user/domain/user/user.model.ts
+@@ -3,6 +3,7 @@ import { Model } from 'effect/schema'
+ 
+ import { UserId } from '#user/domain/user/user.util'
+ 
++/** An anonymous browser, as `users` holds it: no account, as there is nothing to sign in to. */
+ export class User extends Model.Class<User>('User')({
+   createdAt: Model.DateTimeInsertFromDate,
+   id: Model.UuidV7Insert(UserId),
+@@ -14,7 +15,10 @@ export const UserSecretHash = Schema.String.check(Schema.isPattern(/^[0-9a-f]{64
+ )
+ export type UserSecretHash = typeof UserSecretHash.Type
+ 
+-/** What a user is recognised by, as stored: the hash of a secret, never the secret. */
++/**
++ * What a user is recognised by, as stored: the hash of a secret, never the secret. A type alone, as
++ * no path decodes one: its kind is a literal the code writes, and its hash has a schema of its own.
++ */
+ export interface UserCredential {
+   readonly kind: 'secret'
+   readonly hash: UserSecretHash
+diff --git a/application/supporting/usage/__tests__/domain/llm-usage-budget/llm-usage-budget.model.test.ts b/application/supporting/usage/__tests__/domain/llm-usage-budget/llm-usage-budget.model.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..c9f4e35ff82345f11258dc3f1af1af309713985e
+--- /dev/null
++++ b/application/supporting/usage/__tests__/domain/llm-usage-budget/llm-usage-budget.model.test.ts
+@@ -0,0 +1,23 @@
++import { assert, describe, it } from '@effect/vitest'
++import { Effect, Schema } from 'effect'
++
++import { LlmUsageBudgetFromUsd } from '#usage/domain/llm-usage-budget/llm-usage-budget.model'
++
++describe('LlmUsageBudgetFromUsd', () => {
++  it.effect('takes one nanousd, the least a budget allows', () =>
++    Effect.gen(function* () {
++      const budget = yield* Schema.decodeUnknownEffect(LlmUsageBudgetFromUsd)('0.000000001')
++
++      assert.strictEqual(budget, 1)
++    }),
++  )
++
++  it.effect('refuses a budget of zero dollars, which would refuse every ask', () =>
++    Effect.gen(function* () {
++      const error = yield* Schema.decodeUnknownEffect(LlmUsageBudgetFromUsd)('0').pipe(Effect.flip)
++
++      assert.instanceOf(error, Schema.SchemaError)
++      assert.strictEqual(error.message, 'Expected a value greater than 0')
++    }),
++  )
++})
+diff --git a/application/supporting/usage/__tests__/domain/llm-usage-totals/llm-usage-totals-policy.test.ts b/application/supporting/usage/__tests__/domain/llm-usage-totals/llm-usage-totals-policy.test.ts
+index baf2dd3e4cdd0f49d290438b3ad7c8c4591c3919..fb2fd32755a959a81112c46b3ab41c669e1433e4 100644
+--- a/application/supporting/usage/__tests__/domain/llm-usage-totals/llm-usage-totals-policy.test.ts
++++ b/application/supporting/usage/__tests__/domain/llm-usage-totals/llm-usage-totals-policy.test.ts
+@@ -3,23 +3,18 @@ import { DateTime, Result } from 'effect'
+ 
+ import { assertSchemaEquals } from '@app-template/packages/testing'
+ 
+-import { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-global-budget/llm-usage-global-budget.model'
+-import {
+-  LlmUsageLimit,
+-  LlmUsageLimitReachedError,
+-} from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
++import { oneUsd, oneUsdBudget } from '#testing/usage/llm-usage.test-fixture'
++import { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-budget/llm-usage-budget.model'
++import { LlmUsageLimitReachedError } from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
+ import { LlmUsageTotalsPolicy } from '#usage/domain/llm-usage-totals/llm-usage-totals-policy'
+ 
+-/** One dollar, in nanousd. */
+-const limit = LlmUsageLimit.make(1_000_000_000)
+-
+ const period = { endsAt: DateTime.makeUnsafe('2026-12-16T10:00:00.000Z') }
+ 
+ describe('LlmUsageTotalsPolicy.ensureBelowLimit', () => {
+   it('passes a spend a nanousd under the limit', () => {
+     const checked = LlmUsageTotalsPolicy.ensureBelowLimit(
+       { costNanousd: 999_999_999 },
+-      { limit, period },
++      { limit: oneUsd, period },
+     )
+ 
+     assert.deepStrictEqual(checked, Result.void)
+@@ -29,7 +24,10 @@ describe('LlmUsageTotalsPolicy.ensureBelowLimit', () => {
+     { costNanousd: 1_000_000_000, name: 'a spend at the limit' },
+     { costNanousd: 1_020_000_000, name: 'a spend past it' },
+   ])("fails $name, renewing at the period's end", ({ costNanousd }) => {
+-    const checked = LlmUsageTotalsPolicy.ensureBelowLimit({ costNanousd }, { limit, period })
++    const checked = LlmUsageTotalsPolicy.ensureBelowLimit(
++      { costNanousd },
++      { limit: oneUsd, period },
++    )
+ 
+     assertSchemaEquals(
+       LlmUsageLimitReachedError,
+@@ -45,7 +43,7 @@ describe('LlmUsageTotalsPolicy.ensureBelowBudget', () => {
+   it('passes a spend a nanousd under the budget', () => {
+     const checked = LlmUsageTotalsPolicy.ensureBelowBudget(
+       { costNanousd: 999_999_999 },
+-      { budget: limit, term },
++      { budget: oneUsdBudget, term },
+     )
+ 
+     assert.deepStrictEqual(checked, Result.void)
+@@ -54,7 +52,7 @@ describe('LlmUsageTotalsPolicy.ensureBelowBudget', () => {
+   it("fails a spend at the budget, renewing at the term's end", () => {
+     const checked = LlmUsageTotalsPolicy.ensureBelowBudget(
+       { costNanousd: 1_000_000_000 },
+-      { budget: limit, term },
++      { budget: oneUsdBudget, term },
+     )
+ 
+     assertSchemaEquals(
+diff --git a/application/supporting/usage/__tests__/domain/llm-usage/llm-usage-cost.test.ts b/application/supporting/usage/__tests__/domain/llm-usage/llm-usage-cost.test.ts
+index c36037a729fa0254b92c311b527f1dbbed4427d8..f1978cb6a5d91c508301d1d56f6ef3d5ed727283 100644
+--- a/application/supporting/usage/__tests__/domain/llm-usage/llm-usage-cost.test.ts
++++ b/application/supporting/usage/__tests__/domain/llm-usage/llm-usage-cost.test.ts
+@@ -1,20 +1,13 @@
+ import { assert, describe, it } from '@effect/vitest'
+ 
++import { tokenPrices } from '#testing/usage/llm-price.test-fixture'
+ import { LlmUsageCost } from '#usage/domain/llm-usage/llm-usage-cost'
+ 
+-/** A price of each kind of token apart from the others, so a rate taken for another shows. */
+-const price = {
+-  cacheReadNanousd: 100,
+-  cacheWriteNanousd: 2_500,
+-  inputNanousd: 2_000,
+-  outputNanousd: 10_000,
+-}
+-
+ describe('LlmUsageCost.build', () => {
+   it('prices each kind of token at its price', () => {
+     const cost = LlmUsageCost.build(
+       { cacheReadTokens: 100, cacheWriteTokens: 20, inputTokens: 10, outputTokens: 5 },
+-      price,
++      tokenPrices,
+     )
+ 
+     assert.strictEqual(cost, 130_000)
+@@ -28,7 +21,7 @@ describe('LlmUsageCost.buildEstimated', () => {
+   ])(
+     'prices $bytes bytes as input and $maxTokens tokens as output',
+     ({ bytes, maxTokens, cost }) => {
+-      assert.strictEqual(LlmUsageCost.buildEstimated({ bytes, maxTokens }, price), cost)
++      assert.strictEqual(LlmUsageCost.buildEstimated({ bytes, maxTokens }, tokenPrices), cost)
+     },
+   )
+ })
+diff --git a/application/supporting/usage/__tests__/domain/llm-usage/llm-usage-pricing.test.ts b/application/supporting/usage/__tests__/domain/llm-usage/llm-usage-pricing.test.ts
+index d6ccbd6e7fbe53c4901d3fef7ae527cf15e0f8ba..627e51d8931bfbcc6b8cc1697cffaecdfc3f2735 100644
+--- a/application/supporting/usage/__tests__/domain/llm-usage/llm-usage-pricing.test.ts
++++ b/application/supporting/usage/__tests__/domain/llm-usage/llm-usage-pricing.test.ts
+@@ -1,6 +1,7 @@
+ import { assert, describe, it } from '@effect/vitest'
+ import { DateTime } from 'effect'
+ 
++import { tokenPrices } from '#testing/usage/llm-price.test-fixture'
+ import { user } from '#testing/usage/llm-usage.test-fixture'
+ import { type LlmBilledRequest, LlmUsagePricing } from '#usage/domain/llm-usage/llm-usage-pricing'
+ import { LlmUsage, LlmUsagePurpose } from '#usage/domain/llm-usage/llm-usage.model'
+@@ -14,14 +15,6 @@ const minted = {
+   id: LlmUsageId.make('0192d4e0-7b3a-7c00-8000-0000000000c1'),
+ }
+ 
+-/** A price of each kind of token apart from the others, so a rate taken for another shows. */
+-const price = {
+-  cacheReadNanousd: 100,
+-  cacheWriteNanousd: 2_500,
+-  inputNanousd: 2_000,
+-  outputNanousd: 10_000,
+-}
+-
+ describe('LlmUsagePricing.createLlmUsage', () => {
+   it.each<{
+     readonly name: string
+@@ -86,7 +79,10 @@ describe('LlmUsagePricing.createLlmUsage', () => {
+   ])(
+     'makes $name, in the period it was billed in, of the id and time it is handed',
+     ({ request, usage }) => {
+-      assert.deepStrictEqual(LlmUsagePricing.createLlmUsage(request, { minted, price }), usage)
++      assert.deepStrictEqual(
++        LlmUsagePricing.createLlmUsage(request, { minted, price: tokenPrices }),
++        usage,
++      )
+     },
+   )
+ })
+diff --git a/application/supporting/usage/__tests__/domain/user-llm-usage/user-llm-usage-state.test.ts b/application/supporting/usage/__tests__/domain/user-llm-usage/user-llm-usage-state.test.ts
+index 00e7efda11008b377d4db10d5fc3df388a9e5f19..62a64843bbc6741b6054a3f982a56773462a04e2 100644
+--- a/application/supporting/usage/__tests__/domain/user-llm-usage/user-llm-usage-state.test.ts
++++ b/application/supporting/usage/__tests__/domain/user-llm-usage/user-llm-usage-state.test.ts
+@@ -13,14 +13,14 @@ const period = new LlmUsagePeriod({
+ })
+ 
+ /** The totals of six calls costing $0.0632. */
+-const totals = {
++const totals = new LlmUsageTotals({
+   cacheReadTokens: 0,
+   cacheWriteTokens: 0,
+   calls: 6,
+   costNanousd: 63_200_000,
+   inputTokens: 5_120,
+   outputTokens: 2_400,
+-}
++})
+ 
+ describe('UserLlmUsageState.build', () => {
+   it.each([
+@@ -33,7 +33,7 @@ describe('UserLlmUsageState.build', () => {
+   ])('builds $name, the totals as they came', ({ limit, spentNanousd }) => {
+     assert.deepStrictEqual(
+       UserLlmUsageState.build(totals, { limit, period }),
+-      new UserLlmUsage({ limit, period, spentNanousd, totals: new LlmUsageTotals(totals) }),
++      new UserLlmUsage({ limit, period, spentNanousd, totals }),
+     )
+   })
+ })
+diff --git a/application/supporting/usage/__tests__/infra/adapters/llm-price-page.client.test.ts b/application/supporting/usage/__tests__/infra/adapters/llm-price-page.client.test.ts
+index 4f2f573502a0924e826ecfa159302e7843aa2beb..e37a64727ad2141c59f146e5f975e528ad8dee8c 100644
+--- a/application/supporting/usage/__tests__/infra/adapters/llm-price-page.client.test.ts
++++ b/application/supporting/usage/__tests__/infra/adapters/llm-price-page.client.test.ts
+@@ -35,7 +35,7 @@ const page = [
+ const sonnetRow = '| Claude Sonnet 5.5 | $2 / MTok |'
+ 
+ /** The client whose every request is answered by a page of `markdown`. */
+-const llmPricePageClientOver = (markdown: string) =>
++const layerLlmPricePageClientTest = (markdown: string) =>
+   LlmPricePageClient.layer.pipe(
+     Layer.provide(
+       Layer.succeed(
+@@ -139,7 +139,7 @@ describe('LlmPricePageClient', () => {
+             'no row of claude-sonnet-5-5 in the first table under "## Model pricing" of the pricing page',
+           ),
+         )
+-      }).pipe(Effect.provide(llmPricePageClientOver('# Pricing'))),
++      }).pipe(Effect.provide(layerLlmPricePageClientTest('# Pricing'))),
+     )
+   })
+ })
+diff --git a/application/supporting/usage/__tests__/services/llm-usage-global-budget-limiter.test.ts b/application/supporting/usage/__tests__/services/llm-usage-global-budget-limiter.test.ts
+index c9b34a6020755fcc125967c0446758400067dca3..447f43ac8e2c8f1b07d07f1f0b229d4be7384b7a 100644
+--- a/application/supporting/usage/__tests__/services/llm-usage-global-budget-limiter.test.ts
++++ b/application/supporting/usage/__tests__/services/llm-usage-global-budget-limiter.test.ts
+@@ -1,19 +1,22 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Array as Arr, DateTime, Effect, Layer, Option, Ref } from 'effect'
++import { DateTime, Effect, Layer, Option } from 'effect'
+ 
+ import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
+ 
+-import { noTotals, oneUsd } from '#testing/usage/llm-usage.test-fixture'
+-import { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-global-budget/llm-usage-global-budget.model'
+-import type { LlmUsageLimit } from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
++import { recordLlmUsageSums } from '#testing/usage/llm-usage-repository.test-fake'
++import { noTotals, oneUsdBudget } from '#testing/usage/llm-usage.test-fixture'
++import {
++  type LlmUsageBudget,
++  LlmUsageGlobalBudgetReachedError,
++} from '#usage/domain/llm-usage-budget/llm-usage-budget.model'
+ import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
+-import { LlmUsageRepository, type LlmUsageSumWhere } from '#usage/infra/data/llm-usage.repository'
++import { LlmUsageRepository } from '#usage/infra/data/llm-usage.repository'
+ import { LlmUsageGlobalBudget } from '#usage/infra/settings/llm-usage-global-budget'
+ import { LlmUsageGlobalBudgetLimiter } from '#usage/services/llm-usage-global-budget-limiter'
+ 
+-const llmUsageGlobalBudgetLimiterOver = (
++const layerLlmUsageGlobalBudgetLimiterTest = (
+   usages: Layer.PartialEffectful<LlmUsageRepository['Service']>,
+-  budget: Option.Option<LlmUsageLimit>,
++  budget: Option.Option<LlmUsageBudget>,
+ ) =>
+   LlmUsageGlobalBudgetLimiter.layerNoDeps.pipe(
+     Layer.provide([
+@@ -22,43 +25,36 @@ const llmUsageGlobalBudgetLimiterOver = (
+     ]),
+   )
+ 
++const ensureBelowBudget = Effect.fnUntraced(function* () {
++  const budgets = yield* LlmUsageGlobalBudgetLimiter
++  return yield* budgets.ensureBelowBudget()
++})
++
+ describe('LlmUsageGlobalBudgetLimiter', () => {
+   describe('ensureBelowBudget', () => {
+     // The repository's mock implements nothing, so a read would die.
+     it.effect('under no budget passes, reading no usage', () =>
+-      Effect.gen(function* () {
+-        const budgets = yield* LlmUsageGlobalBudgetLimiter
+-
+-        yield* budgets.ensureBelowBudget()
+-      }).pipe(Effect.provide(llmUsageGlobalBudgetLimiterOver({}, Option.none()))),
++      ensureBelowBudget().pipe(
++        Effect.provide(layerLlmUsageGlobalBudgetLimiterTest({}, Option.none())),
++      ),
+     )
+ 
+     it.effect("totals every user's usages created since the term's start", () => {
+-      const wheres = Ref.makeUnsafe<ReadonlyArray<LlmUsageSumWhere>>([])
++      const usages = recordLlmUsageSums(noTotals)
+       return Effect.gen(function* () {
+-        const budgets = yield* LlmUsageGlobalBudgetLimiter
++        yield* ensureBelowBudget()
+ 
+-        yield* budgets.ensureBelowBudget()
+-
+-        assert.deepStrictEqual(yield* Ref.get(wheres), [{ createdAt: { from: epoch } }])
++        assert.deepStrictEqual(yield* usages.sums, [{ createdAt: { from: epoch } }])
+       }).pipe(
+         Effect.provide(
+-          llmUsageGlobalBudgetLimiterOver(
+-            {
+-              sum: (where) =>
+-                Ref.update(wheres, (all) => Arr.append(all, where)).pipe(Effect.as(noTotals)),
+-            },
+-            Option.some(oneUsd),
+-          ),
++          layerLlmUsageGlobalBudgetLimiterTest(usages.mock, Option.some(oneUsdBudget)),
+         ),
+       )
+     })
+ 
+     it.effect("of a spend at the budget fails, renewing at the term's end", () =>
+       Effect.gen(function* () {
+-        const budgets = yield* LlmUsageGlobalBudgetLimiter
+-
+-        const error = yield* budgets.ensureBelowBudget().pipe(Effect.flip)
++        const error = yield* ensureBelowBudget().pipe(Effect.flip)
+ 
+         assertSchemaEquals(
+           LlmUsageGlobalBudgetReachedError,
+@@ -69,12 +65,12 @@ describe('LlmUsageGlobalBudgetLimiter', () => {
+         )
+       }).pipe(
+         Effect.provide(
+-          llmUsageGlobalBudgetLimiterOver(
++          layerLlmUsageGlobalBudgetLimiterTest(
+             {
+               sum: () =>
+                 Effect.succeed(new LlmUsageTotals({ ...noTotals, costNanousd: 1_000_000_000 })),
+             },
+-            Option.some(oneUsd),
++            Option.some(oneUsdBudget),
+           ),
+         ),
+       ),
+diff --git a/application/supporting/usage/__tests__/services/llm-usage-period-calculator.test.ts b/application/supporting/usage/__tests__/services/llm-usage-period-calculator.test.ts
+index 6f28c619958521ec5220b9812e5561367e61482c..0ec88be7a2e0ebfa40e89f68091a6e7521e976f6 100644
+--- a/application/supporting/usage/__tests__/services/llm-usage-period-calculator.test.ts
++++ b/application/supporting/usage/__tests__/services/llm-usage-period-calculator.test.ts
+@@ -10,7 +10,7 @@ import { LlmUsageRepository, type LlmUsagesWhere } from '#usage/infra/data/llm-u
+ import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period-calculator'
+ 
+ /** The service over a repository that implements only what the case gives. */
+-const llmUsagePeriodCalculatorOver = (
++const layerLlmUsagePeriodCalculatorTest = (
+   usages: Layer.PartialEffectful<LlmUsageRepository['Service']>,
+ ) =>
+   LlmUsagePeriodCalculator.layerNoDeps.pipe(Layer.provide(Layer.mock(LlmUsageRepository, usages)))
+@@ -60,7 +60,7 @@ describe('LlmUsagePeriodCalculator', () => {
+         ])
+       }).pipe(
+         Effect.provide(
+-          llmUsagePeriodCalculatorOver({
++          layerLlmUsagePeriodCalculatorTest({
+             select: (where, options) =>
+               Ref.update(reads, (all) => Arr.append(all, { options, where })).pipe(
+                 Effect.as(found),
+diff --git a/application/supporting/usage/__tests__/services/user-llm-usage-calculator.test.ts b/application/supporting/usage/__tests__/services/user-llm-usage-calculator.test.ts
+index ad1bef4fb97f94d37c041ccc8e37f71bddefbbdf..dc380bbb2d6c236d0051f836d094122fcf0d4407 100644
+--- a/application/supporting/usage/__tests__/services/user-llm-usage-calculator.test.ts
++++ b/application/supporting/usage/__tests__/services/user-llm-usage-calculator.test.ts
+@@ -1,12 +1,13 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Array as Arr, DateTime, Effect, Layer, Option, Ref } from 'effect'
++import { DateTime, Effect, Layer, Option } from 'effect'
+ 
++import { recordLlmUsageSums } from '#testing/usage/llm-usage-repository.test-fake'
+ import { firstUsage, oneUsd, startedAt, user } from '#testing/usage/llm-usage.test-fixture'
+ import type { LlmUsageLimit } from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
+ import { LlmUsagePeriod } from '#usage/domain/llm-usage-period/llm-usage-period.model'
+ import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
+ import { UserLlmUsage } from '#usage/domain/user-llm-usage/user-llm-usage.model'
+-import { LlmUsageRepository, type LlmUsageSumWhere } from '#usage/infra/data/llm-usage.repository'
++import { LlmUsageRepository } from '#usage/infra/data/llm-usage.repository'
+ import { UserLlmUsageLimit } from '#usage/infra/settings/user-llm-usage-limit'
+ import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period-calculator'
+ import { UserLlmUsageCalculator } from '#usage/services/user-llm-usage-calculator'
+@@ -27,7 +28,7 @@ const totals = new LlmUsageTotals({
+   outputTokens: 15,
+ })
+ 
+-const userLlmUsageCalculatorOver = (
++const layerUserLlmUsageCalculatorTest = (
+   usages: Layer.PartialEffectful<LlmUsageRepository['Service']>,
+   limit: Option.Option<LlmUsageLimit>,
+ ) =>
+@@ -45,7 +46,7 @@ describe('UserLlmUsageCalculator', () => {
+       { limit: Option.some(oneUsd), name: 'under a limit of $1' },
+       { limit: Option.none(), name: 'with the limit off' },
+     ])("is the user's open period and the totals read over its range, $name", ({ limit }) => {
+-      const wheres = Ref.makeUnsafe<ReadonlyArray<LlmUsageSumWhere>>([])
++      const usages = recordLlmUsageSums(totals)
+       return Effect.gen(function* () {
+         const calculator = yield* UserLlmUsageCalculator
+ 
+@@ -60,7 +61,7 @@ describe('UserLlmUsageCalculator', () => {
+             totals,
+           }),
+         )
+-        assert.deepStrictEqual(yield* Ref.get(wheres), [
++        assert.deepStrictEqual(yield* usages.sums, [
+           {
+             createdAt: {
+               from: period.startedAt,
+@@ -71,12 +72,8 @@ describe('UserLlmUsageCalculator', () => {
+         ])
+       }).pipe(
+         Effect.provide(
+-          userLlmUsageCalculatorOver(
+-            {
+-              select: () => Effect.succeed([firstUsage]),
+-              sum: (where) =>
+-                Ref.update(wheres, (all) => Arr.append(all, where)).pipe(Effect.as(totals)),
+-            },
++          layerUserLlmUsageCalculatorTest(
++            { ...usages.mock, select: () => Effect.succeed([firstUsage]) },
+             limit,
+           ),
+         ),
+diff --git a/application/supporting/usage/__tests__/services/user-llm-usage-limiter.test.ts b/application/supporting/usage/__tests__/services/user-llm-usage-limiter.test.ts
+index 5b10c2fe640a13bd7539369a3d331878aa07a316..66c33bd566122bebcf05181e302218004a50ad59 100644
+--- a/application/supporting/usage/__tests__/services/user-llm-usage-limiter.test.ts
++++ b/application/supporting/usage/__tests__/services/user-llm-usage-limiter.test.ts
+@@ -15,7 +15,7 @@ import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period-calcu
+ import { UserLlmUsageCalculator } from '#usage/services/user-llm-usage-calculator'
+ import { UserLlmUsageLimiter } from '#usage/services/user-llm-usage-limiter'
+ 
+-const userLlmUsageLimiterOver = (
++const layerUserLlmUsageLimiterTest = (
+   usages: Layer.PartialEffectful<LlmUsageRepository['Service']>,
+   limit: Option.Option<LlmUsageLimit> = Option.none(),
+ ) =>
+@@ -28,25 +28,22 @@ const userLlmUsageLimiterOver = (
+     ]),
+   )
+ 
++const ensureBelowLimit = Effect.fnUntraced(function* () {
++  const userUsages = yield* UserLlmUsageLimiter
++  return yield* userUsages.ensureBelowLimit(user)
++})
++
+ describe('UserLlmUsageLimiter', () => {
+   describe('ensureBelowLimit', () => {
+     // The repository's mock implements nothing, so a read would die.
+     it.effect('of a user under no limit passes, reading no usage', () =>
+-      Effect.gen(function* () {
+-        const userUsages = yield* UserLlmUsageLimiter
+-
+-        yield* userUsages.ensureBelowLimit(user)
+-      }).pipe(Effect.provide(userLlmUsageLimiterOver({}))),
++      ensureBelowLimit().pipe(Effect.provide(layerUserLlmUsageLimiterTest({}))),
+     )
+ 
+     it.effect('of a user with no open period passes', () =>
+-      Effect.gen(function* () {
+-        const userUsages = yield* UserLlmUsageLimiter
+-
+-        yield* userUsages.ensureBelowLimit(user)
+-      }).pipe(
++      ensureBelowLimit().pipe(
+         Effect.provide(
+-          userLlmUsageLimiterOver(
++          layerUserLlmUsageLimiterTest(
+             { select: () => Effect.succeed([]), sum: () => Effect.succeed(noTotals) },
+             Option.some(oneUsd),
+           ),
+@@ -58,9 +55,7 @@ describe('UserLlmUsageLimiter', () => {
+       "of a user who spent their limit in their period fails, renewing at the period's end",
+       () =>
+         Effect.gen(function* () {
+-          const userUsages = yield* UserLlmUsageLimiter
+-
+-          const error = yield* userUsages.ensureBelowLimit(user).pipe(Effect.flip)
++          const error = yield* ensureBelowLimit().pipe(Effect.flip)
+ 
+           assertSchemaEquals(
+             LlmUsageLimitReachedError,
+@@ -71,7 +66,7 @@ describe('UserLlmUsageLimiter', () => {
+           )
+         }).pipe(
+           Effect.provide(
+-            userLlmUsageLimiterOver(
++            layerUserLlmUsageLimiterTest(
+               {
+                 select: () => Effect.succeed([firstUsage]),
+                 sum: () =>
+diff --git a/application/supporting/usage/__tests__/services/user-llm-usage-meter.test.ts b/application/supporting/usage/__tests__/services/user-llm-usage-meter.test.ts
+index b5d65893f7b85fa66806b071dadcffcc051a7565..b7b5424afa2853cdb0727d598ec05689235c2723 100644
+--- a/application/supporting/usage/__tests__/services/user-llm-usage-meter.test.ts
++++ b/application/supporting/usage/__tests__/services/user-llm-usage-meter.test.ts
+@@ -87,7 +87,7 @@ const timedOut: Respond = (request) =>
+  * `getOne`, Sonnet's price unless the case gives another, and the language model's client a key
+  * builds, whose `HttpClient` responds by `respond`.
+  */
+-const userLlmUsageMeterOver = (
++const layerUserLlmUsageMeterTest = (
+   rows: Ref.Ref<ReadonlyArray<LlmUsage>>,
+   respond: Respond,
+   {
+@@ -198,7 +198,7 @@ describe('UserLlmUsageMeter', () => {
+           assert.lengthOf(written, 1)
+         }).pipe(
+           Effect.provide(
+-            userLlmUsageMeterOver(rows, respond, {
++            layerUserLlmUsageMeterTest(rows, respond, {
+               select: () => TestClock.adjust('1 second').pipe(Effect.as([])),
+             }),
+           ),
+@@ -229,7 +229,7 @@ describe('UserLlmUsageMeter', () => {
+           assert.deepStrictEqual(logs, [])
+         }).pipe(
+           Effect.provide([
+-            userLlmUsageMeterOver(rows, answered, {
++            layerUserLlmUsageMeterTest(rows, answered, {
+               getOne: (where) =>
+                 Ref.update(reads, (all) => Arr.append(all, where)).pipe(Effect.as(price)),
+             }),
+@@ -265,7 +265,7 @@ describe('UserLlmUsageMeter', () => {
+           assert.strictEqual(logs[0]?.error, notFound)
+         }).pipe(
+           Effect.provide([
+-            userLlmUsageMeterOver(rows, answered, { getOne: () => Effect.fail(notFound) }),
++            layerUserLlmUsageMeterTest(rows, answered, { getOne: () => Effect.fail(notFound) }),
+             logger,
+           ]),
+         )
+@@ -289,7 +289,7 @@ describe('UserLlmUsageMeter', () => {
+             Arr.map(yield* Ref.get(rows), ({ purpose }) => purpose),
+             ['reply', 'summary'],
+           )
+-        }).pipe(Effect.provide(userLlmUsageMeterOver(rows, answered)))
++        }).pipe(Effect.provide(layerUserLlmUsageMeterTest(rows, answered)))
+       },
+     )
+ 
+@@ -303,7 +303,7 @@ describe('UserLlmUsageMeter', () => {
+ 
+         assert.include(String(defect), 'a request of claude-sonnet-5-5 a usage cannot hold')
+         assert.deepStrictEqual(yield* Ref.get(rows), [])
+-      }).pipe(Effect.provide(userLlmUsageMeterOver(rows, () => Effect.succeed(message(null)))))
++      }).pipe(Effect.provide(layerUserLlmUsageMeterTest(rows, () => Effect.succeed(message(null)))))
+     })
+ 
+     it.effect('of a user with an open period writes the request in it', () => {
+@@ -317,7 +317,9 @@ describe('UserLlmUsageMeter', () => {
+         )
+       }).pipe(
+         Effect.provide(
+-          userLlmUsageMeterOver(rows, answered, { select: () => Effect.succeed([firstUsage]) }),
++          layerUserLlmUsageMeterTest(rows, answered, {
++            select: () => Effect.succeed([firstUsage]),
++          }),
+         ),
+       )
+     })
+diff --git a/application/supporting/usage/__tests__/testing/llm-price.test-fixture.ts b/application/supporting/usage/__tests__/testing/llm-price.test-fixture.ts
+index 189aa9439a35ba8295823c01a2fb6468d742ca2c..6274b7c1668da836a5d44680a324e77e9527b529 100644
+--- a/application/supporting/usage/__tests__/testing/llm-price.test-fixture.ts
++++ b/application/supporting/usage/__tests__/testing/llm-price.test-fixture.ts
+@@ -4,9 +4,21 @@ import {
+   type LlmModelPrice,
+   LlmPrice,
+   llmPriceDefaults,
++  type LlmTokenPrices,
+ } from '#usage/domain/llm-price/llm-price.model'
+ import { LlmPriceId } from '#usage/domain/llm-price/llm-price.util'
+ 
++/**
++ * A fixture: a price of each kind of token apart from the others, so a rate taken for another
++ * shows.
++ */
++export const tokenPrices = {
++  cacheReadNanousd: 100,
++  cacheWriteNanousd: 2_500,
++  inputNanousd: 2_000,
++  outputNanousd: 10_000,
++} as const satisfies LlmTokenPrices
++
+ /** A fixture: Sonnet's price, as the pricing page lists it. */
+ export const sonnet = {
+   model: 'claude-sonnet-5-5',
+diff --git a/application/supporting/usage/__tests__/testing/llm-usage-repository.test-fake.ts b/application/supporting/usage/__tests__/testing/llm-usage-repository.test-fake.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..57d817e294a62aae4d58aec564e71c1ed4923d11
+--- /dev/null
++++ b/application/supporting/usage/__tests__/testing/llm-usage-repository.test-fake.ts
+@@ -0,0 +1,19 @@
++import { Array as Arr, Effect, Ref } from 'effect'
++
++import type { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
++import type { LlmUsageSumWhere } from '#usage/infra/data/llm-usage.repository'
++
++/**
++ * A recorder standing in for `LlmUsageRepository`'s sum: each sum answers `found`, and it keeps the
++ * where of each, so a case sees whose usages, and from when, a service totals.
++ */
++export function recordLlmUsageSums(found: LlmUsageTotals) {
++  const sums = Ref.makeUnsafe<ReadonlyArray<LlmUsageSumWhere>>([])
++  return {
++    mock: {
++      sum: (where: LlmUsageSumWhere) =>
++        Ref.update(sums, (all) => Arr.append(all, where)).pipe(Effect.as(found)),
++    },
++    sums: Ref.get(sums),
++  }
++}
+diff --git a/application/supporting/usage/__tests__/testing/llm-usage.test-fixture.ts b/application/supporting/usage/__tests__/testing/llm-usage.test-fixture.ts
+index 871eabe3421cb089bc0d944a421ce1689b639a3e..f7210a17af377fc86c7990edc66012584b7236e1 100644
+--- a/application/supporting/usage/__tests__/testing/llm-usage.test-fixture.ts
++++ b/application/supporting/usage/__tests__/testing/llm-usage.test-fixture.ts
+@@ -2,6 +2,7 @@ import { DateTime } from 'effect'
+ 
+ import { UserId } from '@app-template/application/user/domain'
+ 
++import { LlmUsageBudget } from '#usage/domain/llm-usage-budget/llm-usage-budget.model'
+ import { LlmUsageLimit } from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
+ import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
+ import { LlmUsage, LlmUsagePurpose } from '#usage/domain/llm-usage/llm-usage.model'
+@@ -42,3 +43,6 @@ export const noTotals = new LlmUsageTotals({
+ 
+ /** A fixture: a limit of one dollar, in nanousd. */
+ export const oneUsd = LlmUsageLimit.make(1_000_000_000)
++
++/** A fixture: a global budget of one dollar, in nanousd. */
++export const oneUsdBudget = LlmUsageBudget.make(1_000_000_000)
+diff --git a/application/supporting/usage/domain/index.ts b/application/supporting/usage/domain/index.ts
+index b441426c63ef6f888e5a2712f8dc9853cf079dba..7cff8cd8d7f73063525ff5acfd66570e926e6a86 100644
+--- a/application/supporting/usage/domain/index.ts
++++ b/application/supporting/usage/domain/index.ts
+@@ -1,7 +1,7 @@
+ export { LlmPrice } from '#usage/domain/llm-price/llm-price.model'
+ export { LlmUsagePurpose } from '#usage/domain/llm-usage/llm-usage.model'
+ export { LlmModel, NanousdFromUsd } from '#usage/domain/llm-usage/llm-usage.util'
+-export { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-global-budget/llm-usage-global-budget.model'
++export { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-budget/llm-usage-budget.model'
+ export {
+   LlmUsageLimit,
+   LlmUsageLimitFromUsd,
+diff --git a/application/supporting/usage/domain/llm-price/llm-price.model.ts b/application/supporting/usage/domain/llm-price/llm-price.model.ts
+index 700be2d1a991abe222c58db0822d9cee984a47ab..d03679926a5a37ade6466e7c319a8621a7887959 100644
+--- a/application/supporting/usage/domain/llm-price/llm-price.model.ts
++++ b/application/supporting/usage/domain/llm-price/llm-price.model.ts
+@@ -16,6 +16,8 @@ export type LlmTokenPrices = typeof LlmTokenPrices.Type
+ 
+ /** A language model's price as `llm_prices` holds it, one row per model, changed in place. */
+ export class LlmPrice extends Model.Class<LlmPrice>('LlmPrice')({
++  ...LlmTokenPrices.fields,
++  createdAt: Model.DateTimeInsertFromDate,
+   id: Model.UuidV7Insert(LlmPriceId),
+   /**
+    * Text, as stored and as a usage's model is: a new model needs no migration, and a row of a
+@@ -23,8 +25,6 @@ export class LlmPrice extends Model.Class<LlmPrice>('LlmPrice')({
+    * price's, `LlmModelPrice`.
+    */
+   model: Schema.String.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+-  ...LlmTokenPrices.fields,
+-  createdAt: Model.DateTimeInsertFromDate,
+   updatedAt: Model.DateTimeUpdateFromDate,
+ }) {}
+ 
+diff --git a/application/supporting/usage/domain/llm-usage-budget/llm-usage-budget.model.ts b/application/supporting/usage/domain/llm-usage-budget/llm-usage-budget.model.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..bde5189820be6b55dcf5007938860b87c6f7794f
+--- /dev/null
++++ b/application/supporting/usage/domain/llm-usage-budget/llm-usage-budget.model.ts
+@@ -0,0 +1,26 @@
++import { DateTime, Schema } from 'effect'
++
++import { Nanousd, NanousdFromUsd } from '#usage/domain/llm-usage/llm-usage.util'
++
++/**
++ * The most all users' spend together may reach in a term before an ask is refused, in billionths of
++ * a dollar.
++ */
++export const LlmUsageBudget = Nanousd.check(Schema.isGreaterThan(0)).pipe(
++  Schema.brand('LlmUsageBudget'),
++)
++export type LlmUsageBudget = typeof LlmUsageBudget.Type
++
++/** A budget written in dollars (`"5"`), as the owner sets it, exact to the nanousd. */
++export const LlmUsageBudgetFromUsd = NanousdFromUsd.pipe(Schema.decodeTo(LlmUsageBudget))
++
++/** An ask refused: every user's spend in the term reached the global budget, until `renewsAt`. */
++export class LlmUsageGlobalBudgetReachedError extends Schema.TaggedError<LlmUsageGlobalBudgetReachedError>()(
++  'LlmUsageGlobalBudgetReachedError',
++  { renewsAt: Schema.DateTimeUtc },
++  { httpApiStatus: 429 },
++) {
++  override get message() {
++    return `every user's spend reached the global budget until ${DateTime.formatIso(this.renewsAt)}`
++  }
++}
+diff --git a/application/supporting/usage/domain/llm-usage-global-budget/llm-usage-global-budget.model.ts b/application/supporting/usage/domain/llm-usage-global-budget/llm-usage-global-budget.model.ts
+deleted file mode 100644
+index f8dbd5772cf4fbb37baca3593e0586c9301072b3..0000000000000000000000000000000000000000
+--- a/application/supporting/usage/domain/llm-usage-global-budget/llm-usage-global-budget.model.ts
++++ /dev/null
+@@ -1,12 +0,0 @@
+-import { DateTime, Schema } from 'effect'
+-
+-/** An ask refused: every user's spend in the term reached the global budget, until `renewsAt`. */
+-export class LlmUsageGlobalBudgetReachedError extends Schema.TaggedError<LlmUsageGlobalBudgetReachedError>()(
+-  'LlmUsageGlobalBudgetReachedError',
+-  { renewsAt: Schema.DateTimeUtc },
+-  { httpApiStatus: 429 },
+-) {
+-  override get message() {
+-    return `every user's spend reached the global budget until ${DateTime.formatIso(this.renewsAt)}`
+-  }
+-}
+diff --git a/application/supporting/usage/domain/llm-usage-limit/llm-usage-limit.model.ts b/application/supporting/usage/domain/llm-usage-limit/llm-usage-limit.model.ts
+index afcf184fc8ddbab6b4ea46a63d5212f62fabca54..82f983358dc0bca0fa4bafbe57400d1129112b6f 100644
+--- a/application/supporting/usage/domain/llm-usage-limit/llm-usage-limit.model.ts
++++ b/application/supporting/usage/domain/llm-usage-limit/llm-usage-limit.model.ts
+@@ -2,7 +2,10 @@ import { DateTime, Schema } from 'effect'
+ 
+ import { Nanousd, NanousdFromUsd } from '#usage/domain/llm-usage/llm-usage.util'
+ 
+-/** The most a spend may reach before an ask is refused, in billionths of a dollar. */
++/**
++ * The most a user's spend may reach in a period before an ask is refused, in billionths of a
++ * dollar.
++ */
+ export const LlmUsageLimit = Nanousd.check(Schema.isGreaterThan(0)).pipe(
+   Schema.brand('LlmUsageLimit'),
+ )
+diff --git a/application/supporting/usage/domain/llm-usage-totals/llm-usage-totals-policy.ts b/application/supporting/usage/domain/llm-usage-totals/llm-usage-totals-policy.ts
+index d67eb2ec29ffb00dd46eb51d9d0c8eca8420c1d9..c857fb8a8860ac61154f2b6ce61981fad053ff02 100644
+--- a/application/supporting/usage/domain/llm-usage-totals/llm-usage-totals-policy.ts
++++ b/application/supporting/usage/domain/llm-usage-totals/llm-usage-totals-policy.ts
+@@ -1,7 +1,10 @@
+ import { Result } from 'effect'
+ 
++import {
++  type LlmUsageBudget,
++  LlmUsageGlobalBudgetReachedError,
++} from '#usage/domain/llm-usage-budget/llm-usage-budget.model'
+ import type { LlmUsageGlobalBudgetTerm } from '#usage/domain/llm-usage-global-budget-term/llm-usage-global-budget-term.model'
+-import { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-global-budget/llm-usage-global-budget.model'
+ import {
+   type LlmUsageLimit,
+   LlmUsageLimitReachedError,
+@@ -39,7 +42,7 @@ export class LlmUsageTotalsPolicy {
+       budget,
+       term,
+     }: {
+-      readonly budget: LlmUsageLimit
++      readonly budget: LlmUsageBudget
+       readonly term: Pick<LlmUsageGlobalBudgetTerm, 'endsAt'>
+     },
+   ): Result.Result<void, LlmUsageGlobalBudgetReachedError> =>
+diff --git a/application/supporting/usage/domain/llm-usage-totals/llm-usage-totals.model.ts b/application/supporting/usage/domain/llm-usage-totals/llm-usage-totals.model.ts
+index 089d24964853d7fb28a55a9975e38d264f95c1d5..ce52f9602ecaa606e380e999f9cce172307fdc1e 100644
+--- a/application/supporting/usage/domain/llm-usage-totals/llm-usage-totals.model.ts
++++ b/application/supporting/usage/domain/llm-usage-totals/llm-usage-totals.model.ts
+@@ -6,10 +6,9 @@ import { Nanousd } from '#usage/domain/llm-usage/llm-usage.util'
+ export class LlmUsageTotals extends Schema.Class<LlmUsageTotals>('LlmUsageTotals')({
+   cacheReadTokens: Schema.Natural,
+   cacheWriteTokens: Schema.Natural,
++  /** How many usages, each one billed request; named `calls` as `GET /usage` serves it. */
+   calls: Schema.Natural,
+   costNanousd: Nanousd,
+   inputTokens: Schema.Natural,
+   outputTokens: Schema.Natural,
+ }) {}
+-
+-export type LlmUsageTotalsFields = Schema.Struct.Type<typeof LlmUsageTotals.fields>
+diff --git a/application/supporting/usage/domain/llm-usage/llm-usage-cost.ts b/application/supporting/usage/domain/llm-usage/llm-usage-cost.ts
+index ac590d35bd499c47c34506207190f396e31c2396..9603c2a396a4e35dc4abed4575785be7e1c28c0f 100644
+--- a/application/supporting/usage/domain/llm-usage/llm-usage-cost.ts
++++ b/application/supporting/usage/domain/llm-usage/llm-usage-cost.ts
+@@ -3,7 +3,7 @@ import type { Types } from 'effect'
+ import type { LlmTokenPrices } from '#usage/domain/llm-price/llm-price.model'
+ import type { LlmUsage } from '#usage/domain/llm-usage/llm-usage.model'
+ 
+-/** What a call of a language model cost at its model's price, in billionths of a dollar. */
++/** What a billed request cost at its model's price, in billionths of a dollar. */
+ export class LlmUsageCost {
+   static readonly build = (
+     usage: Types.Simplify<
+@@ -17,7 +17,7 @@ export class LlmUsageCost {
+     usage.outputTokens * price.outputNanousd
+ 
+   /**
+-   * A call with no answer, priced from what it sent: each byte of the request as an input token
++   * A request with no answer, priced from what it sent: each byte of the request as an input token
+    * and `maxTokens` as output, as the provider bills it unseen and the overcount errs toward the
+    * owner's budget.
+    */
+diff --git a/application/supporting/usage/domain/llm-usage/llm-usage.model.ts b/application/supporting/usage/domain/llm-usage/llm-usage.model.ts
+index a10388f8150764b1f9c3707e8230fbd56e933203..f24a90b3a97804d42969cbd52fb8bdd5bbd13d1b 100644
+--- a/application/supporting/usage/domain/llm-usage/llm-usage.model.ts
++++ b/application/supporting/usage/domain/llm-usage/llm-usage.model.ts
+@@ -13,9 +13,9 @@ export const LlmUsagePurpose = Schema.NonEmptyString.pipe(Schema.brand('LlmUsage
+ export type LlmUsagePurpose = typeof LlmUsagePurpose.Type
+ 
+ /**
+- * One billed call of a language model, as `llm_usages` holds it: the user it is billed to, what
+- * it was asked for, how it ended (Anthropic's `stop_reason`, or `timeout` when no answer came),
+- * its tokens and its price. A call with no answer is priced from what it sent, `costEstimated`.
++ * One billed request of a language model, as `llm_usages` holds it: the user it is billed to, what
++ * it was asked for, how it ended (Anthropic's `stop_reason`, or `timeout` when no answer came), its
++ * tokens and its price. One with no answer is priced from what it sent, `costEstimated`.
+  */
+ export class LlmUsage extends Model.Class<LlmUsage>('LlmUsage')({
+   cacheReadTokens: Schema.Natural.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+diff --git a/application/supporting/usage/domain/user-llm-usage/user-llm-usage-state.ts b/application/supporting/usage/domain/user-llm-usage/user-llm-usage-state.ts
+index 2a56cca862ce0873c669e8ff4e9994d7f1499627..cde74d4fac34d60b8d72f77fc756d6b9f4a6d18b 100644
+--- a/application/supporting/usage/domain/user-llm-usage/user-llm-usage-state.ts
++++ b/application/supporting/usage/domain/user-llm-usage/user-llm-usage-state.ts
+@@ -1,11 +1,8 @@
+-import { Number as Num, Option, type Schema } from 'effect'
++import { Number as Num, Option } from 'effect'
+ 
+ import type { LlmUsageLimit } from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
+-import { LlmUsagePeriod } from '#usage/domain/llm-usage-period/llm-usage-period.model'
+-import {
+-  LlmUsageTotals,
+-  type LlmUsageTotalsFields,
+-} from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
++import type { LlmUsagePeriod } from '#usage/domain/llm-usage-period/llm-usage-period.model'
++import type { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
+ import { UserLlmUsage } from '#usage/domain/user-llm-usage/user-llm-usage.model'
+ 
+ /** What a period's totals and the limit say of a user's usage. */
+@@ -15,22 +12,22 @@ export class UserLlmUsageState {
+    * the totals as they came.
+    */
+   static readonly build = (
+-    totals: LlmUsageTotalsFields,
++    totals: LlmUsageTotals,
+     {
+       period,
+       limit,
+     }: {
+-      readonly period: Schema.Struct.Type<typeof LlmUsagePeriod.fields>
++      readonly period: LlmUsagePeriod
+       readonly limit: Option.Option<LlmUsageLimit>
+     },
+   ) =>
+     new UserLlmUsage({
+       limit,
+-      period: new LlmUsagePeriod(period),
++      period,
+       spentNanousd: Option.match(limit, {
+         onNone: () => totals.costNanousd,
+         onSome: (most) => Num.min(totals.costNanousd, most),
+       }),
+-      totals: new LlmUsageTotals(totals),
++      totals,
+     })
+ }
+diff --git a/application/supporting/usage/infra/settings/llm-usage-global-budget.ts b/application/supporting/usage/infra/settings/llm-usage-global-budget.ts
+index d1b718912e68b1e050d5fe3df88dde6b609bc727..fdbb703b1f44cdce015918e2683115835f30e618 100644
+--- a/application/supporting/usage/infra/settings/llm-usage-global-budget.ts
++++ b/application/supporting/usage/infra/settings/llm-usage-global-budget.ts
+@@ -3,14 +3,14 @@ import { Config, Context, Layer, type Option } from 'effect'
+ import { ConfigToggle } from '@app-template/packages/config'
+ 
+ import {
+-  type LlmUsageLimit,
+-  LlmUsageLimitFromUsd,
+-} from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
++  type LlmUsageBudget,
++  LlmUsageBudgetFromUsd,
++} from '#usage/domain/llm-usage-budget/llm-usage-budget.model'
+ 
+ /** What all users together may spend in a term before an ask is refused: none bounds nothing. */
+ export class LlmUsageGlobalBudget extends Context.Service<
+   LlmUsageGlobalBudget,
+-  Option.Option<LlmUsageLimit>
++  Option.Option<LlmUsageBudget>
+ >()('@app-template/application/supporting/usage/infra/settings/LlmUsageGlobalBudget') {
+   /**
+    * The owner's two keys, `GLOBAL_BUDGET_PER_DAY_USD` required once
+@@ -20,7 +20,7 @@ export class LlmUsageGlobalBudget extends Context.Service<
+     this,
+     ConfigToggle.build(
+       'GLOBAL_BUDGET_PER_DAY_ENABLED',
+-      Config.schema(LlmUsageLimitFromUsd, 'GLOBAL_BUDGET_PER_DAY_USD'),
++      Config.schema(LlmUsageBudgetFromUsd, 'GLOBAL_BUDGET_PER_DAY_USD'),
+     ),
+   )
+ }
+diff --git a/application/supporting/usage/services/llm-usage-global-budget-limiter.ts b/application/supporting/usage/services/llm-usage-global-budget-limiter.ts
+index 23c2dcd50926c8bf4d3a1047cad6c2e92ae1d55c..37de8a9fe1c077d8de33a64927b9edf0fa6ab53b 100644
+--- a/application/supporting/usage/services/llm-usage-global-budget-limiter.ts
++++ b/application/supporting/usage/services/llm-usage-global-budget-limiter.ts
+@@ -1,7 +1,7 @@
+ import { Context, DateTime, Effect, Layer, Option } from 'effect'
+ 
++import type { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-budget/llm-usage-budget.model'
+ import { LlmUsageGlobalBudgetTermState } from '#usage/domain/llm-usage-global-budget-term/llm-usage-global-budget-term-state'
+-import type { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-global-budget/llm-usage-global-budget.model'
+ import { LlmUsageTotalsPolicy } from '#usage/domain/llm-usage-totals/llm-usage-totals-policy'
+ import { LlmUsageRepository } from '#usage/infra/data/llm-usage.repository'
+ import { LlmUsageGlobalBudget } from '#usage/infra/settings/llm-usage-global-budget'
+diff --git a/application/supporting/usage/services/user-llm-usage-calculator.ts b/application/supporting/usage/services/user-llm-usage-calculator.ts
+index 8ab3ddcc5a8a51c9cacd7233a974bba789c2b332..7d1c7305cd1fa61616c0fc125f400868ff77108d 100644
+--- a/application/supporting/usage/services/user-llm-usage-calculator.ts
++++ b/application/supporting/usage/services/user-llm-usage-calculator.ts
+@@ -21,8 +21,6 @@ export class UserLlmUsageCalculator extends Context.Service<
+     const limit = yield* UserLlmUsageLimit
+ 
+     const getCurrent = Effect.fn('UserLlmUsageCalculator.getCurrent')(function* (userId: UserId) {
+-      yield* Effect.annotateCurrentSpan({ userId })
+-
+       const period = yield* periods.getCurrent(userId)
+       const totals = yield* usages.sum({
+         createdAt: { from: period.startedAt, to: period.endsAt },
+diff --git a/application/supporting/usage/services/user-llm-usage-limiter.ts b/application/supporting/usage/services/user-llm-usage-limiter.ts
+index c066e08d41c888298bbddb76d98d81a4aeee2017..317499821e407c089f861635bc8d69ec8f107bbe 100644
+--- a/application/supporting/usage/services/user-llm-usage-limiter.ts
++++ b/application/supporting/usage/services/user-llm-usage-limiter.ts
+@@ -25,7 +25,6 @@ export class UserLlmUsageLimiter extends Context.Service<
+     const ensureBelowLimit = Effect.fn('UserLlmUsageLimiter.ensureBelowLimit')(function* (
+       userId: UserId,
+     ) {
+-      yield* Effect.annotateCurrentSpan({ userId })
+       if (Option.isNone(limit)) return
+ 
+       const usage = yield* calculator.getCurrent(userId)
+diff --git a/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts b/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts
+index 47cea23f6cef6f11c6a7e7aa03a08c9fcfd1d301..e3d9ba72183bde19f1e0234bb5e8da51a0bbff0e 100644
+--- a/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts
++++ b/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts
+@@ -64,6 +64,10 @@ export class RefreshLlmPriceUseCase extends Context.Service<
+   }),
+ }) {
+   static readonly layerNoDeps = Layer.effect(this, this.make)
++  /**
++   * Closed over its page client too, an adapter of this module that takes no setting, so a process
++   * has nothing to pick; the shared `HttpClient` and `DatabaseClient` stay open.
++   */
+   static readonly layer = this.layerNoDeps.pipe(
+     Layer.provide([LlmPriceRepository.layer, DbTransaction.layer, LlmPricePageClient.layer]),
+   )
+diff --git a/docs/knowledge/glossary.md b/docs/knowledge/glossary.md
+index 41061fd0ca29bf6c04ae14eef86e6ffdcbc486f2..c7e17c646c2627c45b781c2e66e21a3fb8dc5d63 100644
+--- a/docs/knowledge/glossary.md
++++ b/docs/knowledge/glossary.md
+@@ -202,8 +202,8 @@ _Avoid_: Window (the roadmap's word), day, cycle
+ **Limit** (a user's):
+ What a user may spend in a period before an ask or a retry is refused (`UserLlmUsageLimit`, none
+ unless the owner enables it); an ask under it may end past it, and the next is refused with
+-`LlmUsageLimitReachedError` until the period renews. Its amount is a `LlmUsageLimit` in nanousd,
+-which the global budget takes too. Not the global budget, which bounds every user at once.
++`LlmUsageLimitReachedError` until the period renews. Its amount is a `LlmUsageLimit` in nanousd.
++Not the global budget, which bounds every user at once.
+ _Avoid_: Allowance, quota, credit, budget
+ 
+ **UserLlmUsage**:
+@@ -215,7 +215,7 @@ _Avoid_: Quota, balance, consumption
+ 
+ **Global budget**:
+ What all users together may spend in a term, a UTC day from 00:00 to the next, before every ask
+-or retry is refused (`LlmUsageGlobalBudget`, a `LlmUsageLimit` in nanousd, none unless the owner
++or retry is refused (`LlmUsageGlobalBudget`, a `LlmUsageBudget` in nanousd, none unless the owner
+ enables it); the next is refused with `LlmUsageGlobalBudgetReachedError` until the term renews.
+ Not a user's limit, which bounds one user in their period.
+ _Avoid_: Service's budget, daily budget, limit (a user's), quota
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index a559debec4805d66c2bc92990c0eb268e9eaf0b9..ec1d44ba8e903f400edb27aa63a613bff70704c5 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -972,16 +972,13 @@ Limits:
+ - Cache writes split 5 m / 1 h on the wire.
+ - Rows are summed by `createdAt` but stamped by `periodStartedAt`: a usage whose period was read
+   before `endsAt` and inserted after counts in no period (Design, Hunt, claimed) —
+-  `application/supporting/usage/services/user-llm-usage-calculator.ts:26-30`;
++  `application/supporting/usage/services/user-llm-usage-calculator.ts:24-28`;
+   the one method that returns the period and its totals for the check and the route, which the
+   line asked of L7, is L6's `UserLlmUsageCalculator.getCurrent`.
+ - One usage check for chat: a facade `ensureWithinLimits` in usage that runs the user's spend and
+   the global budget as one call, in place of the two `RunLimiter.ensureWithinLimits` makes today
+   (`application/core/chat/services/run-limiter.ts:37-39`; the
+   owner, 2026-12-16).
+-- The global budget's own brand: `LlmUsageGlobalBudget` holds the user's `LlmUsageLimit`
+-  (`application/supporting/usage/infra/settings/llm-usage-global-budget.ts:11-14`),
+-  so a budget and a user's limit pass for each other (the owner, 2026-12-16).
+ - The limits changed at runtime without a deploy: a flag service (AWS AppConfig, LaunchDarkly,
+   OpenFeature) or an own admin page, raised by the owner 2026-12-13. Research of 2026-12-13: when
+   the owner needs such a change twice, a row in Postgres read through a service with a TTL cache

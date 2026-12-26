@@ -1,0 +1,362 @@
+diff --git a/application/supporting/usage/__tests__/domain/llm-usage-totals/llm-usage-totals-policy.test.ts b/application/supporting/usage/__tests__/domain/llm-usage-totals/llm-usage-totals-policy.test.ts
+index baf2dd3e4cdd0f49d290438b3ad7c8c4591c3919..a8be89d9103ed3535d05ed2df9950934c1d407ed 100644
+--- a/application/supporting/usage/__tests__/domain/llm-usage-totals/llm-usage-totals-policy.test.ts
++++ b/application/supporting/usage/__tests__/domain/llm-usage-totals/llm-usage-totals-policy.test.ts
+@@ -3,23 +3,18 @@ import { DateTime, Result } from 'effect'
+ 
+ import { assertSchemaEquals } from '@app-template/packages/testing'
+ 
++import { oneUsd } from '#testing/usage/llm-usage.test-fixture'
+ import { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-global-budget/llm-usage-global-budget.model'
+-import {
+-  LlmUsageLimit,
+-  LlmUsageLimitReachedError,
+-} from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
++import { LlmUsageLimitReachedError } from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
+ import { LlmUsageTotalsPolicy } from '#usage/domain/llm-usage-totals/llm-usage-totals-policy'
+ 
+-/** One dollar, in nanousd. */
+-const limit = LlmUsageLimit.make(1_000_000_000)
+-
+ const period = { endsAt: DateTime.makeUnsafe('2026-12-16T10:00:00.000Z') }
+ 
+ describe('LlmUsageTotalsPolicy.ensureBelowLimit', () => {
+   it('passes a spend a nanousd under the limit', () => {
+     const checked = LlmUsageTotalsPolicy.ensureBelowLimit(
+       { costNanousd: 999_999_999 },
+-      { limit, period },
++      { limit: oneUsd, period },
+     )
+ 
+     assert.deepStrictEqual(checked, Result.void)
+@@ -29,7 +24,10 @@ describe('LlmUsageTotalsPolicy.ensureBelowLimit', () => {
+     { costNanousd: 1_000_000_000, name: 'a spend at the limit' },
+     { costNanousd: 1_020_000_000, name: 'a spend past it' },
+   ])("fails $name, renewing at the period's end", ({ costNanousd }) => {
+-    const checked = LlmUsageTotalsPolicy.ensureBelowLimit({ costNanousd }, { limit, period })
++    const checked = LlmUsageTotalsPolicy.ensureBelowLimit(
++      { costNanousd },
++      { limit: oneUsd, period },
++    )
+ 
+     assertSchemaEquals(
+       LlmUsageLimitReachedError,
+@@ -45,7 +43,7 @@ describe('LlmUsageTotalsPolicy.ensureBelowBudget', () => {
+   it('passes a spend a nanousd under the budget', () => {
+     const checked = LlmUsageTotalsPolicy.ensureBelowBudget(
+       { costNanousd: 999_999_999 },
+-      { budget: limit, term },
++      { budget: oneUsd, term },
+     )
+ 
+     assert.deepStrictEqual(checked, Result.void)
+@@ -54,7 +52,7 @@ describe('LlmUsageTotalsPolicy.ensureBelowBudget', () => {
+   it("fails a spend at the budget, renewing at the term's end", () => {
+     const checked = LlmUsageTotalsPolicy.ensureBelowBudget(
+       { costNanousd: 1_000_000_000 },
+-      { budget: limit, term },
++      { budget: oneUsd, term },
+     )
+ 
+     assertSchemaEquals(
+diff --git a/application/supporting/usage/__tests__/domain/llm-usage/llm-usage-cost.test.ts b/application/supporting/usage/__tests__/domain/llm-usage/llm-usage-cost.test.ts
+index c36037a729fa0254b92c311b527f1dbbed4427d8..f1978cb6a5d91c508301d1d56f6ef3d5ed727283 100644
+--- a/application/supporting/usage/__tests__/domain/llm-usage/llm-usage-cost.test.ts
++++ b/application/supporting/usage/__tests__/domain/llm-usage/llm-usage-cost.test.ts
+@@ -1,20 +1,13 @@
+ import { assert, describe, it } from '@effect/vitest'
+ 
++import { tokenPrices } from '#testing/usage/llm-price.test-fixture'
+ import { LlmUsageCost } from '#usage/domain/llm-usage/llm-usage-cost'
+ 
+-/** A price of each kind of token apart from the others, so a rate taken for another shows. */
+-const price = {
+-  cacheReadNanousd: 100,
+-  cacheWriteNanousd: 2_500,
+-  inputNanousd: 2_000,
+-  outputNanousd: 10_000,
+-}
+-
+ describe('LlmUsageCost.build', () => {
+   it('prices each kind of token at its price', () => {
+     const cost = LlmUsageCost.build(
+       { cacheReadTokens: 100, cacheWriteTokens: 20, inputTokens: 10, outputTokens: 5 },
+-      price,
++      tokenPrices,
+     )
+ 
+     assert.strictEqual(cost, 130_000)
+@@ -28,7 +21,7 @@ describe('LlmUsageCost.buildEstimated', () => {
+   ])(
+     'prices $bytes bytes as input and $maxTokens tokens as output',
+     ({ bytes, maxTokens, cost }) => {
+-      assert.strictEqual(LlmUsageCost.buildEstimated({ bytes, maxTokens }, price), cost)
++      assert.strictEqual(LlmUsageCost.buildEstimated({ bytes, maxTokens }, tokenPrices), cost)
+     },
+   )
+ })
+diff --git a/application/supporting/usage/__tests__/domain/llm-usage/llm-usage-pricing.test.ts b/application/supporting/usage/__tests__/domain/llm-usage/llm-usage-pricing.test.ts
+index d6ccbd6e7fbe53c4901d3fef7ae527cf15e0f8ba..627e51d8931bfbcc6b8cc1697cffaecdfc3f2735 100644
+--- a/application/supporting/usage/__tests__/domain/llm-usage/llm-usage-pricing.test.ts
++++ b/application/supporting/usage/__tests__/domain/llm-usage/llm-usage-pricing.test.ts
+@@ -1,6 +1,7 @@
+ import { assert, describe, it } from '@effect/vitest'
+ import { DateTime } from 'effect'
+ 
++import { tokenPrices } from '#testing/usage/llm-price.test-fixture'
+ import { user } from '#testing/usage/llm-usage.test-fixture'
+ import { type LlmBilledRequest, LlmUsagePricing } from '#usage/domain/llm-usage/llm-usage-pricing'
+ import { LlmUsage, LlmUsagePurpose } from '#usage/domain/llm-usage/llm-usage.model'
+@@ -14,14 +15,6 @@ const minted = {
+   id: LlmUsageId.make('0192d4e0-7b3a-7c00-8000-0000000000c1'),
+ }
+ 
+-/** A price of each kind of token apart from the others, so a rate taken for another shows. */
+-const price = {
+-  cacheReadNanousd: 100,
+-  cacheWriteNanousd: 2_500,
+-  inputNanousd: 2_000,
+-  outputNanousd: 10_000,
+-}
+-
+ describe('LlmUsagePricing.createLlmUsage', () => {
+   it.each<{
+     readonly name: string
+@@ -86,7 +79,10 @@ describe('LlmUsagePricing.createLlmUsage', () => {
+   ])(
+     'makes $name, in the period it was billed in, of the id and time it is handed',
+     ({ request, usage }) => {
+-      assert.deepStrictEqual(LlmUsagePricing.createLlmUsage(request, { minted, price }), usage)
++      assert.deepStrictEqual(
++        LlmUsagePricing.createLlmUsage(request, { minted, price: tokenPrices }),
++        usage,
++      )
+     },
+   )
+ })
+diff --git a/application/supporting/usage/__tests__/services/llm-usage-global-budget-limiter.test.ts b/application/supporting/usage/__tests__/services/llm-usage-global-budget-limiter.test.ts
+index b4effea223accc71fb32180f71f8461d1557daee..12f1f58290935ccdb0d393387770f60733fabf27 100644
+--- a/application/supporting/usage/__tests__/services/llm-usage-global-budget-limiter.test.ts
++++ b/application/supporting/usage/__tests__/services/llm-usage-global-budget-limiter.test.ts
+@@ -1,13 +1,14 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Array as Arr, DateTime, Effect, Layer, Option, Ref } from 'effect'
++import { DateTime, Effect, Layer, Option } from 'effect'
+ 
+ import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
+ 
++import { recordLlmUsageSums } from '#testing/usage/llm-usage-repository.test-fake'
+ import { noTotals, oneUsd } from '#testing/usage/llm-usage.test-fixture'
+ import { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-global-budget/llm-usage-global-budget.model'
+ import type { LlmUsageLimit } from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
+ import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
+-import { LlmUsageRepository, type LlmUsageSumWhere } from '#usage/infra/data/llm-usage.repository'
++import { LlmUsageRepository } from '#usage/infra/data/llm-usage.repository'
+ import { LlmUsageGlobalBudget } from '#usage/infra/settings/llm-usage-global-budget'
+ import { LlmUsageGlobalBudgetLimiter } from '#usage/services/llm-usage-global-budget-limiter'
+ 
+@@ -22,43 +23,34 @@ const layerLlmUsageGlobalBudgetLimiterTest = (
+     ]),
+   )
+ 
++const ensureBelowBudget = Effect.fnUntraced(function* () {
++  const budgets = yield* LlmUsageGlobalBudgetLimiter
++  return yield* budgets.ensureBelowBudget()
++})
++
+ describe('LlmUsageGlobalBudgetLimiter', () => {
+   describe('ensureBelowBudget', () => {
+     // The repository's mock implements nothing, so a read would die.
+     it.effect('under no budget passes, reading no usage', () =>
+-      Effect.gen(function* () {
+-        const budgets = yield* LlmUsageGlobalBudgetLimiter
+-
+-        yield* budgets.ensureBelowBudget()
+-      }).pipe(Effect.provide(layerLlmUsageGlobalBudgetLimiterTest({}, Option.none()))),
++      ensureBelowBudget().pipe(
++        Effect.provide(layerLlmUsageGlobalBudgetLimiterTest({}, Option.none())),
++      ),
+     )
+ 
+     it.effect("totals every user's usages created since the term's start", () => {
+-      const wheres = Ref.makeUnsafe<ReadonlyArray<LlmUsageSumWhere>>([])
++      const usages = recordLlmUsageSums(noTotals)
+       return Effect.gen(function* () {
+-        const budgets = yield* LlmUsageGlobalBudgetLimiter
+-
+-        yield* budgets.ensureBelowBudget()
++        yield* ensureBelowBudget()
+ 
+-        assert.deepStrictEqual(yield* Ref.get(wheres), [{ createdAt: { from: epoch } }])
++        assert.deepStrictEqual(yield* usages.sums, [{ createdAt: { from: epoch } }])
+       }).pipe(
+-        Effect.provide(
+-          layerLlmUsageGlobalBudgetLimiterTest(
+-            {
+-              sum: (where) =>
+-                Ref.update(wheres, (all) => Arr.append(all, where)).pipe(Effect.as(noTotals)),
+-            },
+-            Option.some(oneUsd),
+-          ),
+-        ),
++        Effect.provide(layerLlmUsageGlobalBudgetLimiterTest(usages.mock, Option.some(oneUsd))),
+       )
+     })
+ 
+     it.effect("of a spend at the budget fails, renewing at the term's end", () =>
+       Effect.gen(function* () {
+-        const budgets = yield* LlmUsageGlobalBudgetLimiter
+-
+-        const error = yield* budgets.ensureBelowBudget().pipe(Effect.flip)
++        const error = yield* ensureBelowBudget().pipe(Effect.flip)
+ 
+         assertSchemaEquals(
+           LlmUsageGlobalBudgetReachedError,
+diff --git a/application/supporting/usage/__tests__/services/user-llm-usage-calculator.test.ts b/application/supporting/usage/__tests__/services/user-llm-usage-calculator.test.ts
+index 71ca6a2a8feeb7f304b1a2a451526d6c3a07695e..dc380bbb2d6c236d0051f836d094122fcf0d4407 100644
+--- a/application/supporting/usage/__tests__/services/user-llm-usage-calculator.test.ts
++++ b/application/supporting/usage/__tests__/services/user-llm-usage-calculator.test.ts
+@@ -1,12 +1,13 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Array as Arr, DateTime, Effect, Layer, Option, Ref } from 'effect'
++import { DateTime, Effect, Layer, Option } from 'effect'
+ 
++import { recordLlmUsageSums } from '#testing/usage/llm-usage-repository.test-fake'
+ import { firstUsage, oneUsd, startedAt, user } from '#testing/usage/llm-usage.test-fixture'
+ import type { LlmUsageLimit } from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
+ import { LlmUsagePeriod } from '#usage/domain/llm-usage-period/llm-usage-period.model'
+ import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
+ import { UserLlmUsage } from '#usage/domain/user-llm-usage/user-llm-usage.model'
+-import { LlmUsageRepository, type LlmUsageSumWhere } from '#usage/infra/data/llm-usage.repository'
++import { LlmUsageRepository } from '#usage/infra/data/llm-usage.repository'
+ import { UserLlmUsageLimit } from '#usage/infra/settings/user-llm-usage-limit'
+ import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period-calculator'
+ import { UserLlmUsageCalculator } from '#usage/services/user-llm-usage-calculator'
+@@ -45,7 +46,7 @@ describe('UserLlmUsageCalculator', () => {
+       { limit: Option.some(oneUsd), name: 'under a limit of $1' },
+       { limit: Option.none(), name: 'with the limit off' },
+     ])("is the user's open period and the totals read over its range, $name", ({ limit }) => {
+-      const wheres = Ref.makeUnsafe<ReadonlyArray<LlmUsageSumWhere>>([])
++      const usages = recordLlmUsageSums(totals)
+       return Effect.gen(function* () {
+         const calculator = yield* UserLlmUsageCalculator
+ 
+@@ -60,7 +61,7 @@ describe('UserLlmUsageCalculator', () => {
+             totals,
+           }),
+         )
+-        assert.deepStrictEqual(yield* Ref.get(wheres), [
++        assert.deepStrictEqual(yield* usages.sums, [
+           {
+             createdAt: {
+               from: period.startedAt,
+@@ -72,11 +73,7 @@ describe('UserLlmUsageCalculator', () => {
+       }).pipe(
+         Effect.provide(
+           layerUserLlmUsageCalculatorTest(
+-            {
+-              select: () => Effect.succeed([firstUsage]),
+-              sum: (where) =>
+-                Ref.update(wheres, (all) => Arr.append(all, where)).pipe(Effect.as(totals)),
+-            },
++            { ...usages.mock, select: () => Effect.succeed([firstUsage]) },
+             limit,
+           ),
+         ),
+diff --git a/application/supporting/usage/__tests__/services/user-llm-usage-limiter.test.ts b/application/supporting/usage/__tests__/services/user-llm-usage-limiter.test.ts
+index 22f23250dd00111fe259165e8b963605f7aaf813..66c33bd566122bebcf05181e302218004a50ad59 100644
+--- a/application/supporting/usage/__tests__/services/user-llm-usage-limiter.test.ts
++++ b/application/supporting/usage/__tests__/services/user-llm-usage-limiter.test.ts
+@@ -28,23 +28,20 @@ const layerUserLlmUsageLimiterTest = (
+     ]),
+   )
+ 
++const ensureBelowLimit = Effect.fnUntraced(function* () {
++  const userUsages = yield* UserLlmUsageLimiter
++  return yield* userUsages.ensureBelowLimit(user)
++})
++
+ describe('UserLlmUsageLimiter', () => {
+   describe('ensureBelowLimit', () => {
+     // The repository's mock implements nothing, so a read would die.
+     it.effect('of a user under no limit passes, reading no usage', () =>
+-      Effect.gen(function* () {
+-        const userUsages = yield* UserLlmUsageLimiter
+-
+-        yield* userUsages.ensureBelowLimit(user)
+-      }).pipe(Effect.provide(layerUserLlmUsageLimiterTest({}))),
++      ensureBelowLimit().pipe(Effect.provide(layerUserLlmUsageLimiterTest({}))),
+     )
+ 
+     it.effect('of a user with no open period passes', () =>
+-      Effect.gen(function* () {
+-        const userUsages = yield* UserLlmUsageLimiter
+-
+-        yield* userUsages.ensureBelowLimit(user)
+-      }).pipe(
++      ensureBelowLimit().pipe(
+         Effect.provide(
+           layerUserLlmUsageLimiterTest(
+             { select: () => Effect.succeed([]), sum: () => Effect.succeed(noTotals) },
+@@ -58,9 +55,7 @@ describe('UserLlmUsageLimiter', () => {
+       "of a user who spent their limit in their period fails, renewing at the period's end",
+       () =>
+         Effect.gen(function* () {
+-          const userUsages = yield* UserLlmUsageLimiter
+-
+-          const error = yield* userUsages.ensureBelowLimit(user).pipe(Effect.flip)
++          const error = yield* ensureBelowLimit().pipe(Effect.flip)
+ 
+           assertSchemaEquals(
+             LlmUsageLimitReachedError,
+diff --git a/application/supporting/usage/__tests__/testing/llm-price.test-fixture.ts b/application/supporting/usage/__tests__/testing/llm-price.test-fixture.ts
+index 189aa9439a35ba8295823c01a2fb6468d742ca2c..6274b7c1668da836a5d44680a324e77e9527b529 100644
+--- a/application/supporting/usage/__tests__/testing/llm-price.test-fixture.ts
++++ b/application/supporting/usage/__tests__/testing/llm-price.test-fixture.ts
+@@ -4,9 +4,21 @@ import {
+   type LlmModelPrice,
+   LlmPrice,
+   llmPriceDefaults,
++  type LlmTokenPrices,
+ } from '#usage/domain/llm-price/llm-price.model'
+ import { LlmPriceId } from '#usage/domain/llm-price/llm-price.util'
+ 
++/**
++ * A fixture: a price of each kind of token apart from the others, so a rate taken for another
++ * shows.
++ */
++export const tokenPrices = {
++  cacheReadNanousd: 100,
++  cacheWriteNanousd: 2_500,
++  inputNanousd: 2_000,
++  outputNanousd: 10_000,
++} as const satisfies LlmTokenPrices
++
+ /** A fixture: Sonnet's price, as the pricing page lists it. */
+ export const sonnet = {
+   model: 'claude-sonnet-5-5',
+diff --git a/application/supporting/usage/__tests__/testing/llm-usage-repository.test-fake.ts b/application/supporting/usage/__tests__/testing/llm-usage-repository.test-fake.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..57d817e294a62aae4d58aec564e71c1ed4923d11
+--- /dev/null
++++ b/application/supporting/usage/__tests__/testing/llm-usage-repository.test-fake.ts
+@@ -0,0 +1,19 @@
++import { Array as Arr, Effect, Ref } from 'effect'
++
++import type { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
++import type { LlmUsageSumWhere } from '#usage/infra/data/llm-usage.repository'
++
++/**
++ * A recorder standing in for `LlmUsageRepository`'s sum: each sum answers `found`, and it keeps the
++ * where of each, so a case sees whose usages, and from when, a service totals.
++ */
++export function recordLlmUsageSums(found: LlmUsageTotals) {
++  const sums = Ref.makeUnsafe<ReadonlyArray<LlmUsageSumWhere>>([])
++  return {
++    mock: {
++      sum: (where: LlmUsageSumWhere) =>
++        Ref.update(sums, (all) => Arr.append(all, where)).pipe(Effect.as(found)),
++    },
++    sums: Ref.get(sums),
++  }
++}

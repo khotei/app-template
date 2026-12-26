@@ -1,14 +1,15 @@
-export { ChatAssistant } from '#chat/adapters/chat-assistant.llm'
-export { ChatMessager } from '#chat/services/facade/chat-messager/chat-messager.service'
-export { UserRunLimit } from '#chat/services/facade/chat-messager/user-run-limit'
-export { ChatReplier, type ReplyChatWhere } from '#chat/services/facade/chat-replier.service'
-export {
-  ChatTitleGenerator,
-  type TitleChatWhere,
-} from '#chat/services/facade/chat-title-generator.service'
 export {
   UserChatController,
+  type UserChatFields,
+  type UserChatsWhere,
   type UserChatWhere,
   type UserMessageWhere,
   type UserRunWhere,
-} from '#chat/services/facade/user-chat-controller.service'
+} from '#chat/controllers/user-chat-controller'
+export { ChatAssistant } from '#chat/infra/adapters/chat-assistant.llm'
+export {
+  type ReplyToMessageWhere,
+  ReplyToMessageUseCase,
+} from '#chat/use-cases/reply-to-message.use-case'
+export { type TitleChatWhere, TitleChatUseCase } from '#chat/use-cases/title-chat.use-case'
+export { UserRunLimit } from '#chat/infra/settings/user-run-limit'

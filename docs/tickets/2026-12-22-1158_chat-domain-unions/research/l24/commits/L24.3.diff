@@ -1,0 +1,106 @@
+diff --git a/Makefile b/Makefile
+index c5f225ff..96c7f571 100644
+--- a/Makefile
++++ b/Makefile
+@@ -167,9 +167,11 @@ lint: ## Lint with bun lint, GitHub's annotations in CI, then check the format w
+ 	@bun lint $(if $(GITHUB_ACTIONS),-f github); status=$$?; bun fmt --check && exit $$status
+ 
+ # A finding of these rules has more than one fix, and the one suggested changes what the code does:
+-# make lint reports it and a person chooses. `x == undefined` made `===` no longer matches null, and
+-# `x!.y` made `x?.y` hands on an undefined where it threw.
+-FMT_LEAVES = eqeqeq @typescript-eslint/no-non-null-assertion
++# make lint reports it and a person chooses. `x == undefined` made `===` no longer matches null,
++# `x!.y` made `x?.y` hands on an undefined where it threw, `||` made `??` keeps a 0 and an empty
++# text, and `x?.y` made `x.y` throws where the type is wrong.
++FMT_LEAVES = eqeqeq @typescript-eslint/no-non-null-assertion \
++  @typescript-eslint/no-unnecessary-condition @typescript-eslint/prefer-nullish-coalescing
+ 
+ fmt: ## Format with bun fmt, apply bun lint's fixes and suggestions, then format again; the findings of sort-keys and of FMT_LEAVES are fixed by hand
+ 	bun fmt; bun lint --fix --fix-suggestions $(FMT_LEAVES:%=--rule '%: off'); status=$$?; \
+diff --git a/bunfig.toml b/bunfig.toml
+index 21b72eee..66fd9749 100644
+--- a/bunfig.toml
++++ b/bunfig.toml
+@@ -17,13 +17,27 @@ typeAware = true
+   { ignoredTypeNames = ["Error", "RegExp", "URL", "URLSearchParams", "Redacted"] },
+ ]
+ "@typescript-eslint/no-empty-object-type" = ["error", { allowInterfaces = "with-single-extends" }]
++"@typescript-eslint/no-import-type-side-effects" = "error"
+ "@typescript-eslint/no-non-null-assertion" = "error"
++"@typescript-eslint/no-unnecessary-condition" = [
++  "error",
++  { allowConstantLoopConditions = "only-allowed-literals" },
++]
++"@typescript-eslint/prefer-nullish-coalescing" = "error"
+ # The tree's async functions that await nothing are test stubs of fetch, and Effect code writes no async.
+ "@typescript-eslint/require-await" = "off"
+ "@typescript-eslint/sort-type-constituents" = ["error", { caseSensitive = true }]
+ # It refuses the destructure of a method an Effect service declares by signature.
+ "@typescript-eslint/unbound-method" = "off"
+ "array-callback-return" = "error"
++"bun/no-restricted-text" = [
++  "error",
++  { patterns = [
++    { pattern = '((eslint|oxlint)-disable|@effect-diagnostics)(?!.*\s--\s+\S)', in = ["comments"], message = "a directive that silences a check says why after ` -- `" },
++    { pattern = 'WORKAROUND(?!\((no issue|[\w.-]+/[\w.-]+#\d+(, [\w.-]+/[\w.-]+#\d+)*)\):)', in = ["comments"], message = "write WORKAROUND(<owner>/<repo>#<number>): or WORKAROUND(no issue):" },
++    { pattern = '\b(TODO|FIXME)\b', in = ["comments"], message = "open work goes to the Later list, never into a comment" },
++  ] },
++]
+ "eqeqeq" = ["error", "always", { null = "ignore" }]
+ "import/no-commonjs" = "error"
+ "import/no-cycle" = "error"
+@@ -33,6 +47,8 @@ typeAware = true
+     { target = "./apps/web", from = "./packages", except = ["./ui"], message = "the web ships to the browser: of the workspace it imports packages/ui alone" },
+   ] },
+ ]
++"no-new" = "error"
++"no-param-reassign" = ["error", { props = true }]
+ "no-restricted-imports" = [
+   "error",
+   { patterns = [
+@@ -51,6 +67,7 @@ typeAware = true
+ ]
+ "no-self-compare" = "error"
+ "no-unreachable" = "error"
++"oxc/const-comparisons" = "error"
+ "sort-keys" = "error"
+ "sort-vars" = "error"
+ "unicorn/no-abusive-eslint-disable" = "error"
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index ce42053f..73fe5b19 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -1167,13 +1167,6 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
+ 
+ The lab's folder is `docs/tickets/2026-12-19-1057_bun-lint/`.
+ 
+-- The fix of `consistent-type-imports` turns an import used only as a type into `import type`,
+-  which under `verbatimModuleSyntax` no longer loads the module at run time; a module imported
+-  for its side effect and named only in a type would lose it. Claimed, not run; the tree has 0
+-  findings — `bunfig.toml`.
+-- `// @effect-diagnostics-next-line <name>:off` silences an Effect diagnostic for one line
+-  (probes on `strictBooleanExpressions`, the lab's L6.9), and no gate or rule holds such a
+-  comment; the tree has none (`git grep effect-diagnostics`) — `tsconfig.base.json`.
+ - Not run in the lab's L5: a deploy to an existing stage, where the Aurora master-user secret is
+   rewritten with the same values in another key order (read from Alchemy's code); the SQL text
+   of a multi-key relational filter before and after the key sort.
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index 090dd349..5cd192b3 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -27,6 +27,15 @@ language service's, in `make typecheck`.
+ `make fmt` applies `bun lint`'s fixes and suggestions, but those of the rules that `FMT_LEAVES` of
+ the `Makefile` lists: a finding of theirs has more than one fix, and the one suggested changes what
+ the code does, so `make lint` reports it and a person chooses.
++It does write an import used only as a type as `import type`, and Vite then no longer loads the
++module, which Bun loads in neither form: a module loaded for its side effect is a bare
++`import '<module>'`.
++A comment that silences a lint rule or an Effect diagnostic says why after ` -- `, on its own line:
++`// eslint-disable-next-line <rule> -- <why>`. `bun/no-restricted-text` refuses one that does not, a
++`WORKAROUND` in another form than its marker's, and a `TODO`; it reads the comments of the code
++`bun lint` reads, not the `Makefile`'s nor a configuration's. `no-unnecessary-condition`
++trusts the types and so refuses two sound checks, each kept by such a comment: of a `let` that only
++a callback sets, and of a property read again after a call that may change it (`signal.aborted`).
+ `.misc/lint/` keeps markdownlint's and ShellCheck's configs and the rule filter, for what serves
+ the repo and not the template's code. `make doc-lint` hands `markdownlint-cli2` its config with
+ `--config`, so an editor's markdownlint, which looks for a config by name, does not apply the

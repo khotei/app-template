@@ -56,14 +56,17 @@ _Avoid_: Context (below), log, transcript
 What a chat's reply sends the language model: the chat's messages from a stored head, which a
 cut moves to a later message once the last prompt and its reply pass a share of the tokens
 limit, opened by the summary the cut wrote of the messages before it. Its rules are
-`ChatContextPolicy` and `ChatContextTokenizer`; the model's context window is written whole. Not
-Effect's `Context` module (`Context.Service`), which every service file imports.
+`ChatContextPolicy` (whether a cut is due), `ChatContextCutter` (the cut a reply calls for: what
+is summarised and what remains) and `ChatContextBuilder` (what is sent); `ChatContextReader`
+reads it once per reply, and `ChatContextSummariser` writes the cut's summary; the model's
+context window is written whole. Not Effect's `Context` module (`Context.Service`), which every
+service file imports.
 _Avoid_: History (above), window (the model's), prompt
 
 **Message**:
 What the user or the assistant says once in a chat: finished text, and no status. A user's
 message is stored when the user asks; an assistant's message is written by the Run that answers,
-once it is done, and the Run names it. Not a queue message (the event a `Messager` sends), an
+once it is completed, and the Run names it. Not a queue message (the event a use case sends), an
 error's or a log line's `message`, nor a provider's message (`Prompt.MessageEncoded`, Anthropic's
 Messages API), each written with its qualifier or its library's name.
 _Avoid_: Prompt, completion, turn
@@ -71,18 +74,24 @@ _Avoid_: Prompt, completion, turn
 **Ask**:
 What the user does to a chat: their message stored with a queued Run, then its event sent
 (`UserMessageCreated`), which the reply hears, and a new chat's `ChatInitialized`
-(`POST /chats/:chatId/messages`, `ChatMessager.ask`). A chat no ask has
+(`POST /chats/:chatId/messages`, `AskMessageUseCase.ask`). A chat no ask has
 reached is new and `idle`; an ask is refused while the chat's newest Run is active
 (`RunActiveError`). The same verb names a Run
 asking the assistant for its reply and the assistant asking the language model (`LlmCall.ask`): one
 act, asking for an answer. Never an event put on its queue, which is a send.
 _Avoid_: Send (an event's, below), submit, post
 
+**Admission**:
+The chat's own rule that lets a user's message in: the chat has no active Run
+(`MessageAdmission.createUserMessage`, refused with `RunActiveError`). Not the user's limits, which
+an ask checks right after it (`RunLimiter`).
+_Avoid_: Admission for a limit or a budget, permission
+
 **Run**:
-The work of answering one user message: its status, its failure and, once done, its usage (the
+The work of answering one user message: its status, its failure and, once completed, its usage (the
 model that answered, the tokens of the prompt and of the reply, and how many of the prompt's the
-cache served and stored). An ask creates one, queued; the workers start it (`generating`) and,
-once it is done, writes the assistant's message.
+cache served and stored). An ask creates one, queued; the workers start it (`started`) and,
+once it is completed, writes the assistant's message.
 Capitalised in prose; in code `Run`, and `run` or `runs` for a value or the table. Not the verb
 *run* (Effect's `run*`, `DbTransaction`'s `run`, a test that runs), which never takes a Run as its
 object; *a run* as a noun only qualified (a test run, a dry run).
@@ -90,38 +99,45 @@ _Avoid_: Job, task, attempt
 
 **Retry**:
 A new Run of the message a failed Run answered, which the user asks for (`POST
-/chats/:chatId/runs`, `ChatMessager.retry`), its event `MessageRetried`; only a chat's newest
-Run, once failed, can be retried (`RunPolicy.ensureRetryable`, `RunNotRetryableError`). Not a
+/chats/:chatId/runs`, `RetryMessageUseCase.retry`), its event `MessageRetried`; only a chat's newest
+Run, once failed, can be retried (`RunNotRetryableError`). Not a
 call repeated after its failure (`Effect.retry`, a `Schedule`, a provider's `retryAfter`), which
 is written with the call it repeats (*the model call's retries*) and never alone.
 _Avoid_: Rerun, resend, regenerate
 
+**Pickup**:
+The moment a worker takes the newest Run of a user's message to answer it
+(`RunPickup.startOrAbandonRun`): a queued Run is started; one found already started is abandoned: it
+is stored as failed. A completed or failed Run is refused (`RunNotFoundError`).
+_Avoid_: Claim, receive (SQS's), start (a move to `started` alone)
+
 **Reply**:
 What the assistant answers to a user's message: the text a Run asks the assistant for and, once
-the Run is done, the assistant's message that holds it. Never the Run, which is the work.
+the Run is completed, the assistant's message that holds it. Never the Run, which is the work.
 _Avoid_: Response (an HTTP response keeps the word), completion
 
 **Run status**:
-Where a Run is, as `runs` stores it: `queued` (the chat has asked for it), `generating` (the
-assistant reads the chat and writes; the text appears whole when it is done), `done`, or
+Where a Run is, as `runs` stores it: `queued` (the chat has asked for it), `started` (the
+assistant reads the chat and writes; the text appears whole when it is completed), `completed`, or
 `failed` (the assistant gave up or declined; the Run keeps the full text of what ended it, off
-the wire). The last two are terminal: a Run in either is settled.
-_Avoid_: Stage (a deployment's name, [aws.md](aws.md#the-resources)), state, completed, in-progress,
-pending, streaming
+the wire). The last two are terminal: a Run in either is finished (`FinishedRun`).
+_Avoid_: Stage (a deployment's name, [aws.md](aws.md#the-resources)), state, in-progress, pending,
+streaming, generating, done
 
 **Active Run**:
-A Run that is not yet terminal (`queued` or `generating`). A chat has at most one. A read of a
-user message's active Run, in its chat and of its user, that finds none (its Run done, failed or
-gone with its chat) fails `RunNotFoundError` by that message.
+A Run that is not yet terminal (`queued` or `started`). A chat has at most one. A reply reads its
+user message, in its chat and of its user, with its newest Run: one no longer active (completed or
+failed) fails `RunNotFoundError` by that message, and a message gone with its chat
+`MessageNotFoundError`.
 _Avoid_: Pending run, current reply
 
 **Chat state**:
-What the chat's newest Run makes of it (`ChatState.build`): `queued` while that Run is active,
+What the chat's newest Run makes of it: `queued` while that Run is active,
 `failed` after it failed, else `idle`, also before the first ask. Read with the chat, never
-stored; the wire's `state` of a chat. An ask is refused while its newest Run is active
+stored. An ask is refused while its newest Run is active
 (`RunActiveError`, naming that Run). A value is written in code font, or as a word before chat
 (a failed chat).
-_Avoid_: Busy as a state, chat status; a Run's status (`generating`)
+_Avoid_: Busy as a state, chat status; a Run's status (`started`)
 
 **Title**:
 The few words that stand for a chat in the user's chat list. The assistant proposes them from
@@ -171,7 +187,7 @@ _Avoid_: Reporter, sink
 What bills the language model's requests of the calls it wraps to an owner, `billTo(owner)`: the
 kernel's `LlmUsageMeter`, generic over the owner, which a module extends with its own, as the
 `usage` module's `UserLlmUsageMeter.billTo({ userId, purpose })`, implemented over
-`LlmUsageStore` by `LlmUsageMeter.make`, which a chat service pipes on its call to the
+`LlmUsageRepository` by `LlmUsageMeter.make`, which a chat service pipes on its call to the
 assistant.
 _Avoid_: Payer, billee, billing
 
@@ -184,8 +200,8 @@ _Avoid_: Window (the roadmap's word), day, cycle
 **Limit** (a user's):
 What a user may spend in a period before an ask or a retry is refused (`UserLlmUsageLimit`, none
 unless the owner enables it); an ask under it may end past it, and the next is refused with
-`LlmUsageLimitReachedError` until the period renews. Its amount is a `LlmUsageLimit` in nanousd,
-which the global budget takes too. Not the global budget, which bounds every user at once.
+`LlmUsageLimitReachedError` until the period renews. Its amount is a `LlmUsageLimit` in nanousd.
+Not the global budget, which bounds every user at once.
 _Avoid_: Allowance, quota, credit, budget
 
 **UserLlmUsage**:
@@ -197,14 +213,14 @@ _Avoid_: Quota, balance, consumption
 
 **Global budget**:
 What all users together may spend in a term, a UTC day from 00:00 to the next, before every ask
-or retry is refused (`LlmUsageGlobalBudget`, a `LlmUsageLimit` in nanousd, none unless the owner
+or retry is refused (`LlmUsageGlobalBudget`, a `LlmUsageBudget` in nanousd, none unless the owner
 enables it); the next is refused with `LlmUsageGlobalBudgetReachedError` until the term renews.
 Not a user's limit, which bounds one user in their period.
 _Avoid_: Service's budget, daily budget, limit (a user's), quota
 
 **Sum** (the verb):
 A read of the totals of the records a `where` selects, returning their read model
-(`LlmUsageStore.sum`, totals of usage); a grouping is `sum<By>` of its own.
+(`LlmUsageRepository.sum`, totals of usage); a grouping is `sum<By>` of its own.
 _Avoid_: aggregate (the verb), total, summarise
 
 ## Architecture language
@@ -229,7 +245,7 @@ a process's `<app>.main.ts`, its *main*.
 _Avoid_: Barrel, entry point, public API
 
 **Unit**: A piece of code with one purpose that a change edits or composes: a model's function, a
-domain service, a util or a use case
+rule group, a repository, a util or a use case
 ([unit-keeps-one-purpose](../../.claude/rules/principles/units.md#unit-keeps-one-purpose)). A *unit
 test* is its own term. _Avoid_: Part (a folder others import), component, building block
 
@@ -240,8 +256,8 @@ _Avoid_: Interface (TypeScript's `interface` keeps it), API
 
 **Record**:
 One stored instance of a model: a row of its table, or an object in the bucket with its metadata,
-read and written as its entity. Not SQS's record (an `SqsEvent`'s `Records`), written *SQS
-record*; not a fake that keeps the
+read and written as its model, the bucket's as its entity. Not SQS's record (an `SqsEvent`'s
+`Records`), written *SQS record*; not a fake that keeps the
 calls it takes (`record<Thing>()`); TypeScript's `Record` is the library's.
 _Avoid_: Document, item, row (its table's encoded form)
 
@@ -249,30 +265,22 @@ _Avoid_: Document, item, row (its table's encoded form)
 Postgres and its tables, where every table's records live, reached through
 `DatabaseClient`; each table's records through one repository, in the module that writes it
 (`ChatRepository`). Not the bucket.
-_Avoid_: Store (a module's service), storage, persistence
+_Avoid_: Store, storage, persistence
 
 **Bucket**:
 The S3 bucket that holds files' bytes as objects under their keys, uploaded by `S3Bucket` and
 read and written through `FileRepository` in the data layer; it joins no transaction. Not the
 database.
-_Avoid_: Store (a module's service), storage, object store, database (for the bucket)
-
-**Store**:
-The domain service over one model's records, their only owner, over the model's repository:
-`<Model>Store`, the domain service a model starts with, which the services of a purpose past it
-compose (see Domain service). Not where the records live, which is the database or the bucket.
-_Avoid_: Repository (the data layer's access), DAO, manager
+_Avoid_: Store, storage, object store, database (for the bucket)
 
 **Entity**:
-A record as the data layer reads and writes it, derived from its table in the data layer's own
-types (`ChatEntity`, with its `Where` and `Set`): the one shape every read of its table
-returns, nesting a neighbour's `<Name>Columns` one level deep. Where a read's shape differs, the
-entity is built from the read in the entity file, or in its repository's file when that
-repository alone builds it. Never a model; it is a model's encoded side, which the model decodes.
+The bucket's record as `FileRepository` reads and writes it, in the data layer's own types
+(`FileEntity`, with its `Where`), as no module holds its model yet. A module's record has none: its
+repository takes and answers the model. DDD's entity is a stored model here.
 _Avoid_: Model, row type, record class, DTO
 
 **Data layer**:
-The ring at the centre, `kernel/data`: the database's and the bucket's records, in entities. It
+The ring at the centre, `kernel/data`: the tables, their relations and the bucket's records. It
 holds no rule and knows no module; every module reads and writes it.
 _Avoid_: Persistence layer, DAL, repository layer, shared domain
 
@@ -303,7 +311,7 @@ _Avoid_: Tier, class
 **Layer**:
 Effect's `Layer`, the value that builds a service over its dependencies, always in code font or
 a `layer…` name (`<Service>.layer`, `layerChatTest`). A module's folders `domain/`, `services/`,
-`queues/` and `adapters/` are *a module's layers*, always with the module named
+`infra/queues/` and `infra/adapters/` are *a module's layers*, always with the module named
 ([dependencies-point-one-way](../../.claude/rules/principles/imports.md#dependencies-point-one-way));
 the data layer is a ring.
 _Avoid_: Tier, level
@@ -317,27 +325,19 @@ entry, `@app-template/application/<module>/domain` (`<module>/domain/index.ts`),
 from `domain/`, the ids, models, errors and the group a wire shape reads, and so loads no service,
 table or kernel file. Each entry is the `index.ts` of the folder its specifier names, `/queues` and
 `/testing` too.
-_Avoid_: Public API, contract (the API contract keeps the word), gateway, SDK, facade (the
-folder its services sit in)
-
-**Facade**:
-A module's `services/facade/` folder, its open contract: the services and settings its entry
-exports, each with the units that share its intent
-([files-sit-with-what-changes-with-them](../../.claude/rules/principles/modules.md#files-sit-with-what-changes-with-them)).
-A folder only, never a role or a class's suffix: a service in it keeps its role's name.
-_Avoid_: Public folder, api folder
+_Avoid_: Public API, contract (the API contract keeps the word), gateway, SDK, facade
 
 **Service role**: The last word of a module's service's name, `[<Actor>]<Model>[<Aspect>]<Role>`,
-one of a closed list (`Controller`, `Aggregator`, `Store`, `Messager`, `Replier`, `Generator`,
-`Refresher`, `Limiter`, `Meter`, `Authenticator`, `Calculator`, `Builder`), each picked by the first
-question its row answers yes:
-[name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role). A new role
-is a row there and its verb in `verb-marks-the-kind-of-work`. Guard names no role (a check by
-configuration). _Avoid_: Facade, `Service` alone, manager, handler (an app's)
+one of a closed list (`Controller`, `Repository`, `Limiter`, `Meter`, `Authenticator`, `Calculator`,
+`Reader`, `Summariser`), each picked by the first question its row answers
+yes: [name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role) and
+[application/CLAUDE.md](../../application/CLAUDE.md). A use case is named for its command, not by a
+role. Guard names no role (a check by configuration). _Avoid_: Facade, `Service` alone, manager,
+handler (an app's)
 
 **Controller**:
-`<Actor><Root>Controller`: one actor's operations on an aggregate root and its children, for a
-handler; GRASP's controller
+`<Actor><Root>Controller`: one actor's reads and plain acts on an aggregate root and its children,
+for a handler, which it hands a command to that command's use case; GRASP's controller
 ([one-unit-per-actor-and-aggregate](../../.claude/rules/principles/flows.md#one-unit-per-actor-and-aggregate)).
 Not a web framework's controller, which the api's handler is.
 _Avoid_: Facade, user service, application service
@@ -355,7 +355,7 @@ _Avoid_: Shared service, API, gateway
 
 **Customer–supplier**:
 An edge where the upstream module shapes a service for one downstream module's need (a user by
-its credential, for the module that signs in), and changes it only with that need.
+its credential, for the module that recognises one), and changes it only with that need.
 _Avoid_: Client–server, consumer
 
 **Conformist**:
@@ -376,14 +376,15 @@ modules' model entries, and the OpenAPI document its test writes from it,
 `apps/rest-api/openapi.json`, from which the web's client is generated. Never a module's entry.
 _Avoid_: DTO layer, SDK, wire schemas, shared domain
 
-**Use case**: One scenario that calls the domain services of several modules in order, each module's
-writes committing in its own transaction; what a handler calls when a flow is more than one service
-method and no one service owns it ([which
-flow](../../.claude/rules/principles/module-flows.md#cross-module-flow-is-one-use-case)). It holds
-only its flow, the order of the calls, what it skips and logs; each module's rules, records and
-events stay in its models and services, and an order over one module's services is that module's
-service named for its role (see Service role). _Avoid_: Interactor, orchestrator, workflow,
-application service, job
+**Use case**: The unit that runs one command, `<Verb><Object>UseCase`, its one method the command's
+verb: the order of its reads, the domain's checks, its writes, in one transaction where they belong
+together, and its events
+([command-runs-in-its-use-case](../../.claude/rules/principles/records.md#command-runs-in-its-use-case)).
+A module's own sits in its `use-cases/`; one over several modules sits above them and calls their
+entries in order, each module's writes committing in its own transaction ([which
+flow](../../.claude/rules/principles/module-flows.md#cross-module-flow-is-one-use-case)). A plain
+act (a rename, a delete) needs none. _Avoid_: Interactor, orchestrator, workflow, application
+service, job
 
 **Boundary**:
 The outer ring, everything that touches the world outside the process.
@@ -391,60 +392,60 @@ _Avoid_: Edge, shell, outer layer, infrastructure layer
 
 **Aggregate** (DDD's):
 The models whose records change together under one invariant: a chat with its messages and
-Runs, a user. Its root is the model whose id each of its records carries (the chat). Each model of
-it has its own domain services: `<Model>Store` and those composed over it. DDD's aggregate; its
-records are read through its models' `<Model>Store`s and written through them, or, where the
-aggregate has an Aggregator, the models' under the root through it alone.
+Runs. Its root is the model whose id each of its records carries (the chat). Each kind of
+its records has one repository, and each command's writes over them are one use case's, those that
+belong together in one transaction.
 _Avoid_: Entity group, aggregate root
 
-**Aggregator**:
-`<Root>Aggregator` (`ChatAggregator`): the one writer of an aggregate's models under its root,
-each method one of the aggregate's acts with its rules, committed in one transaction
-([one-owner-per-record](../../.claude/rules/principles/records.md#one-owner-per-record)). Not a log
-or metrics aggregator.
-_Avoid_: Aggregate service, `Aggregate<Root>Service`
-
 **Model**:
-The class of a domain concept as its module sees it, its fields alone (`Chat`, `Message`), its
-rules in the groups beside it: a stored record's is a `Model.Class`, one no table holds a `Schema.Class`
+The class of a domain concept as its module sees it, its fields alone (`Chat`, `Message`), its rules
+in the groups beside it: a stored record's is a `Model.Class`, one no table holds a `Schema.Class`
 (`IdentityClaims`). A stored model's encoded side is the row of its one table (`null`, a `Date`);
-the
-rules read its type side only. Its variants are the shapes one field list gives each use: the
-class what a read decodes, `insert` and `update` what a write encodes, `json` what the api
-serves; a record read with it from another table is a field of the class alone
-(`Chat.run: Option<Run>`). Not
-the language model, which keeps both words in prose and is `LanguageModel` or `llm…` in code
-(`LlmError`, `LlmCall`).
+the rules read its type side only. One field list gives each use its shape: the class what a read
+decodes, `insert` and `update` what a write encodes, `json` what the api serves (Effect calls these
+the model's variants; see Variant for ours); a record read with it from another table is a field of
+the class alone (`Chat.run: Option<Run>`). Not the language model, which keeps both words in prose
+and is `LanguageModel` or `llm…` in code (`LlmError`, `LlmCall`).
 _Avoid_: Entity, DTO, row
 
+**Variant**:
+One case of a model whose fields differ by its status or its kind, a `Model.Class` of its own
+(`QueuedRun`, `UserMessage`); the model is their union, and a function that acts on one case takes
+its variant
+([fields-by-status-are-a-union](../../.claude/rules/principles/business-rules.md#fields-by-status-are-a-union)).
+Not the shapes `Model.Class` derives for a write or the wire (`insert`, `json`), written *the insert
+variant*.
+_Avoid_: Subtype, kind, case class
+
 **Rule**:
-A business rule: a pure function over values passed in, a static of its model's group of its
-kind (a Policy, a Move, a State), in a file of its own in `domain/<model>/` (`run-policy.ts`); a
-service composed over a `<Model>Store`, or a use case, reads, calls it and writes. Not a lint
-rule, written *lint rule*, nor a file of `.claude/rules/`, the toolkit's rule.
+A business rule: a pure function over values passed in, a static of a group in the domain, a model's
+by its kind (a Policy, a Factory, a State) or a combining group's; the unit that runs the command
+reads, calls it and writes. A check that can refuse and the making that follows it are two rules,
+which a combining group's static runs as one. Not a lint rule, written *lint rule*, nor a file of
+`.claude/rules/`, the toolkit's rule.
 _Avoid_: validator, business logic
 
 **State**:
-What a record's values say of it, derived and never stored: a static of `<Model>State`
-(`ChatState.build`, `RunState.isActive`). A status is what a record stores (`Run.status`); a
-chat has a state, a Run a status. Not an HTTP status (`{ httpApiStatus: 404 }`), written *HTTP
-status*, nor the health check's `status: 'ok'` on the wire, nor a tool's (`git status`).
+What a record's values say of it, derived on read and never stored (a chat's, from its newest Run; a
+user's usage against its limits, `UserLlmUsageState.build`). A status is what a record stores
+(`Run.status`); a chat has a state, a Run a status. Not an HTTP status (`{ httpApiStatus: 404 }`),
+written *HTTP status*, nor the health check's `status: 'ok'` on the wire, nor a tool's (`git
+status`).
 _Avoid_: Status for a derived value, stage
 
 **Policy**:
-A model's checks before a write, `<Model>Policy`, each an `ensure<Rule>` that fails with a
-refusal or passes, returning nothing (`ChatPolicy.ensureNoActiveRun`); a check that returns its
-record
-is generic over it (`RunPolicy.ensureUnstarted`). Not the language model's call policy
-(`LlmCall`, its retries and finish reasons), nor SQS's `RedrivePolicy`.
+A model's checks before a write, `<Model>Policy`, each an `ensure<Rule>`, a `Result` that is a
+refusal or nothing, or an `is<Rule>`, which may narrow the record to the variants it admits
+(`RunPolicy.isRetryable`), with the `build<Value>` they compare. Not the language model's call
+policy (`LlmCall`, its retries and finish reasons), nor SQS's `RedrivePolicy`.
 _Avoid_: Guard (a check by configuration), validator
 
 **Move**:
 A record's change of status to an allowed next one: a pure transition, a static of the model's
-`<Model>Move` named for the act (`RunMove.start`, `RunMove.complete`, `RunMove.fail`), which
-`<Model>Store.update` writes under the status the record was read in
-(`runs.update(run, yield* RunMove.start(run))`). A move the table of `<Model>Move` refuses dies
-(`RunStatusInvalidError`).
+factory named for the status it reaches (`RunFactory.moveToStarted`, `moveToCompleted`,
+`moveToFailed`), which takes only the variant its arrow starts at, so an arrow the life cycle lacks
+fails typecheck; `RunRepository.update` writes the Run it makes, its where the status the record was
+read in (`runs.update(RunFactory.moveToStarted(queued), { status: [queued.status] })`).
 _Avoid_: Transition (the move's pure half), state change
 
 **Refusal**:
@@ -461,43 +462,45 @@ The condition a write carries is a *write guard* ([database.md](database.md#guar
 _Avoid_: Fitness test, architecture test
 
 **Util**:
-A model's `<model>.util.ts`: its branded id, and the value schemas and pure steps of its values
-that the module's code shares (`MessageId`, `MessageText.isBlank`, `Nanousd`). It imports no
-model, so two models' files reach each other's ids without a cycle. A refusal or a move is a
-model's rule group, however short.
+A `<subject>.util.ts`: a model's (`<model>.util.ts`), its branded id, its pure text steps and the
+values several models read (`MessageId`, `MessageText`, `Nanousd`), which imports no model, so two
+models' files reach each other's ids without a cycle; or a pure step several units share that holds
+no business rule, beside them. A refusal or a move is a rule of the domain, however short.
 _Avoid_: Helper, lib, common, shared
 
 **Port**:
 A contract the domain declares for what it needs from outside the process, in the domain's
-words, with no layer of its own, for a need with several implementations or a domain service
+words, with no layer of its own, for a need with several implementations or a rule group
 that reaches out; a table's or the bucket's repository is the data layer's, and a service in
-`adapters/` with one implementation (the assistant) is its own contract, so neither is a port. Not
-a TCP port, which the code names by its library (`Config.Port`, `url.port`) and prose calls *a
-TCP port*.
+`infra/adapters/` with one implementation (the assistant) is its own contract, so neither is a
+port. Not a TCP port, which the code names by its library (`Config.Port`, `url.port`) and prose
+calls *a TCP port*.
 _Avoid_: Interface, client, gateway, driver, store
 
 **Adapter**:
-An implementation of a port over a client: in a module's `adapters/`, where none stands today,
+An implementation of a port over a client: in a module's `infra/adapters/`, where none stands today,
 as the assistant is a service of its own (`ChatAssistant`); the SQS layer of `packages/aws/queue`
-for a module's queues' classes (`queues/`).
+for a module's queues' classes (`infra/queues/`).
 _Avoid_: Implementation, provider, store, DAO (a repository)
 
-**Domain service**: The owner of one model's rules, or of one operation that belongs to no model:
-every write a rule guards goes through it. A model starts with a Store over its repository (see
-Store); a purpose past it is a service composed over it, named for its role (see Service role). The
-last grouping of a module's logic before a handler or use case is a service of a role over the
-Stores (the chat's `ChatMessager`), or a Controller, which serves one actor's reads and plain acts
-on an aggregate: its place in
-[port-speaks-the-domain](../../.claude/rules/principles/modules.md#port-speaks-the-domain), its name
-in [name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role). A Store
-is what DDD calls its model's repository: callers get and store records through it as models.
-_Avoid_: Manager, helper, application service, business logic, service layer
+**Combining group**: A rule group whose statics apply policies and call factories, named in business
+words for what it lets be made: over one record, given with the records read under it, or over
+several records or values, it answers the model a factory made or the refusal of a policy. A group
+over several records or values that calls no factory answers the value made of them
+(`ChatContextCutter`). Either reads and writes nothing and has no layer
+([act-that-refuses-is-one-static](../../.claude/rules/principles/business-rules.md#act-that-refuses-is-one-static)).
+What reads and writes is a use case, or a service named for its role (see Service role). _Avoid_:
+Manager, helper, application service, business logic, service layer
 
 **Repository**:
-`<Name>Repository`, one table's or the bucket's access to one kind of record, in entities, a
-method per verb, in the module's `data/` (the bucket's in `kernel/data/file/`): DDD's data access
-object (DAO), never DDD's repository, which is a `<Model>Store`.
-_Avoid_: DAO, gateway, Store (a module's service over it)
+`<Name>Repository`, the one unit that reads and writes one kind of stored record, a method per
+kind of statement, in its module's data folder (the bucket's in `kernel/data/file/`)
+([one-repository-per-record](../../.claude/rules/principles/records.md#one-repository-per-record)).
+It takes and answers models: `getOne` answers the model or its not-found, and a write of one answers
+what it wrote. It holds no rule and opens no transaction. The bucket's speaks its entity. DDD's
+repository covers a whole aggregate; ours one kind of record, with the rows no model declares that
+are stored with it (a user's credential).
+_Avoid_: DAO, gateway, Store
 
 **Read model**:
 A shape a query builds straight from the database's rows across records, read for an answer alone,
@@ -507,9 +510,8 @@ _Avoid_: View model, projection, report
 
 **Composition**:
 How the code grows: a change edits a unit only to fix it or extend the purpose it was made for; any
-other change is a new unit that wraps it (the same interface, for every holder) or composes it
-(a new name built from it, for the callers that need what it adds), for models, services, utils
-and use cases alike. Rule:
+other change is a new unit that wraps it (the same interface, for every holder: a meter on each
+call) or composes it (a new name built from it, for the callers that need what it adds). Rule:
 [wrap-or-compose-by-who-needs-it](../../.claude/rules/principles/units.md#wrap-or-compose-by-who-needs-it).
 _Avoid_: Layering (an Effect `Layer` is the wiring, not the unit), inheritance, decoration
 
@@ -613,9 +615,26 @@ A test over mocks of the repositories and fakes of the other leaves (the assista
 (`Queue`), the files), needing no process outside the test runner.
 _Avoid_: Fast test, isolated test, mock test
 
-**E2E test**:
-A test over the e2e stack its run deploys into floci (Postgres) and floci's SQS and S3.
-_Avoid_: Integration test, system test, functional test
+**Integration test**:
+A test of real units over the e2e run's Postgres, S3 or SQS, entering below the assembled app: at
+a repository, a table or a package's client, for one. It sits in its part's `__e2e__/`.
+_Avoid_: E2E test, database test
+
+**System test**:
+A test that enters the assembled app through the api, the api's and the workers' layers running in
+one test process over the e2e run's Postgres and SQS. It sits in `apps/e2e`.
+_Avoid_: E2E test, functional test
+
+**End-to-end test**:
+A test that drives the app through a client a person uses, such as the web in a browser. The app
+has none yet.
+_Avoid_: E2E test, browser test
+
+**E2E run**:
+One run of `make test-e2e`: the integration and the system tests, over the e2e stack it deploys into
+floci (Postgres) and floci's SQS and S3. `e2e` in the name of a folder, a file, an entry or a stack
+means this run, not the end-to-end level, and "the e2e tests" are the tests of both levels it runs.
+_Avoid_: Integration run
 
 **Leaf**:
 A service of this app with none of this app's below it, which reaches outside the process: a
@@ -627,7 +646,8 @@ The test implementation of a leaf in a `.test-fake.ts`, over a `Ref`, one per se
 the whole promise of what it stands for, or also keeping the calls it takes; its names and what
 it returns:
 [layers-are-statics-of-their-service](../../.claude/rules/effect/layers.md#layers-are-statics-of-their-service).
-A service's plain double is the `layerTest` static of its class (`DbTransaction.layerTest`).
+A service's double that runs the work as it is, or holds the plain value a test hands it, is the
+`layerTest` static of its class (`DbTransaction.layerTest`).
 Fowler's *fake*, or his *spy* when it records.
 _Avoid_: Memory layer, stub, in-memory repository, double (for one of these)
 
@@ -643,9 +663,9 @@ The part a test belongs to (a module, a kernel part, a package) or an app, whose
 _Avoid_: Scope, domain, feature
 
 **Seam**:
-A unit's public interface a test calls: a domain function, a domain service, a use case, a
+A unit's public interface a test calls: a domain function, a rule group, a use case, a
 handler. A rule's test sits at the lowest seam that owns it.
-_Avoid_: Layer (for this), boundary, level
+_Avoid_: Layer (for this), boundary, level (a test's: unit, integration, system or end-to-end)
 
 **Library seam**:
 The place a library gives to swap its behaviour without editing the code that calls it

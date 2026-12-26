@@ -31,7 +31,7 @@ health panel.
 
 <img src=".misc/readme/how-it-works.svg"
   alt="One message: the api stores it with its queued Run in one transaction and sends its events
-  after the commit; the worker moves the Run to generating, then to done with the
+  after the commit; the worker moves the Run to started, then to completed with the
   assistant's message, or to failed; a retry is a new Run"
   width="830">
 
@@ -55,7 +55,7 @@ make app-start  # the stack into floci (Postgres migrated, the queues), the api 
 
 `.env` needs your `ANTHROPIC_API_KEY`; `.env.example` leaves the key empty.
 The language models are named in `apps/workers/workers.layer.ts`, and the tokens a
-chat's context may hold in `application/core/chat/services/chat/chat-context-builder/chat-context-tokens-limit.ts`.
+chat's context may hold in `application/core/chat/domain/chat-context/chat-context-policy.ts`.
 
 <img src=".misc/readme/infrastructure.svg"
   alt="The local stand under make app-start: apps/web, apps/api and apps/workers as processes on
@@ -111,7 +111,7 @@ curl -s -c jar -X POST localhost:3001/api/identity
 curl -s -b jar -X POST localhost:3001/api/chats
 curl -s -b jar -X POST localhost:3001/api/chats/<chatId>/messages \
   -H 'content-type: application/json' -d '{"text":"Hello"}'
-# repeat while the Run is queued or generating: once done, its assistantMessageId names the reply
+# repeat while the Run is queued or started: once completed, its assistantMessageId names the reply
 curl -s -b jar localhost:3001/api/chats/<chatId>/runs/<runId>
 curl -s -b jar localhost:3001/api/chats/<chatId>/messages/<assistantMessageId>
 # the reload: the chat's messages, each with its Run
@@ -132,7 +132,7 @@ changes it.
 | `application/` | the behaviour: the modules `chat`, `user`, `identity` and `usage`, each with the services its entry exports and its tables' repositories, and above them, once a flow orders two modules' writes, its use case in `application/use-cases/<module>/`, a folder the first one creates |
 | `kernel/` | the settings and the language model's client (`config`, `llm`) and `kernel/data`: every table and migration, and the bucket's repository |
 | `packages/` | generic tools that know no app: database, S3 and queue clients, the codecs and the id schema (`schema`), UI, test helpers |
-| `runtime/` | the Alchemy stacks (`app.stack.ts`, `app.e2e.stack.ts`); in `apps/`, each app as the stack declares it: the api's and the worker's Lambdas with their inits, the web's site; in `templates/`, the kinds of resource, which know no app (`AuroraDatabase`); in `resources/`, their instances, this app's resources named for their role: the database (each queue by `SQSQueue` for each queue of the app's list); in `common/`, the templates' base class, the processes' env file and the resources' naming rule |
+| `runtime/` | the Alchemy stacks (`app.stack.ts`, `app.e2e.stack.ts`); in `apps/`, each app as the stack declares it: the api's and the worker's Lambdas with their inits, the web's site; in `templates/`, the kinds of resource, which know no app (`AuroraDatabase`); in `resources/`, their instances, this app's resources named for their role: the database (each queue by `SQSQueue` for each queue of the app's list); in `common/`, the templates' base class, the processes' commands and env file, and the project's name |
 | `docs/knowledge/` | how the system works today, for a person to read: architecture, data, AWS, AI, telemetry, tooling, testing, process, glossary, roadmap |
 | `docs/tickets/` | one folder per open ticket: its `lab.md` (intent, steps, shapes, decisions); a finished ticket's folder is removed and stays in `git log` |
 | `.claude/` | the agent toolkit: the project's `CLAUDE.md`, skills, agents, hooks, rules and settings |
@@ -165,16 +165,19 @@ The rules a change most often breaks:
 From a model's rules up to a handler, each kind of code is built on the ones before it:
 
 <img src=".misc/readme/module-design.svg"
-  alt="The cut of chat: handler, a service by its role, a Model store over the data
-  layer's repositories, and the models' rules and moves; beside it, where a change goes:
+  alt="The cut of chat: handler, a controller or use case, the services they call over its
+  repositories, and the models' rules and factories; beside it, where a change goes:
   edit, wrap, compose or a role-named service"
   width="830">
 
-Rules and moves are plain functions, `<Model>Store` owns one model's records, and a purpose a
-unit was not made for is a new unit that wraps or composes it, never an edit of it:
-[unit-keeps-one-purpose](.claude/rules/principles/units.md#unit-keeps-one-purpose), [one-owner-per-record](.claude/rules/principles/records.md#one-owner-per-record).
+Rules and moves are plain functions, one repository reads and writes one kind of record, a use case
+runs one command, and a purpose a unit was not made for is a new unit that wraps or composes it,
+never an edit of it:
+[unit-keeps-one-purpose](.claude/rules/principles/units.md#unit-keeps-one-purpose),
+[one-repository-per-record](.claude/rules/principles/records.md#one-repository-per-record),
+[command-runs-in-its-use-case](.claude/rules/principles/records.md#command-runs-in-its-use-case).
 
-One name crosses the rings: a model's files read from the data outward, table, entity and
+One name crosses the rings: a model's files read from the data outward, table and
 repository, then model and service, then the api's HTTP group and handler. Every file of `chat`:
 [architecture.md › Where things live](docs/knowledge/architecture.md#where-things-live). Why each
 boundary holds: the Purpose of each rule in `.claude/rules/`; why a past choice was made: the
@@ -252,10 +255,10 @@ Each addition has a checklist, written from the data outward and test first:
 - a dependency or a workspace: [tooling.md › Dependencies](docs/knowledge/tooling.md#dependencies).
 
 <img src=".misc/readme/patterns.svg"
-  alt="Six shapes from chat: a guarded move through RunStore.update, a rule keyed by a table, the
-  writes in one transaction with the sends after it, errors handled once at a flow's end,
-  a method uninterruptible but for its answer, and Layer.mock of the repositories in unit
-  suites"
+  alt="Six shapes from chat: a guarded move through RunRepository.update, a move typed by its source
+  and target, the writes in one transaction with the sends after it, errors handled once at a
+  flow's end, a method uninterruptible but for its answer, and Layer.mock of the repositories in
+  unit suites"
   width="830">
 
 New code repeats these six shapes from `chat`, each shortened from its file.

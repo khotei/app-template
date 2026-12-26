@@ -1,0 +1,236 @@
+== before the pickup fix
+
+
+stdout | application/core/chat/__probe__/x/pickup.probe.ts > F1 > race: retry A waits for its pool while retry B is stored, refused and failed
+rows before delivery [
+ {
+  "createdAt": "1970-01-01T00:00:05.000Z",
+  "status": "queued"
+ },
+ {
+  "createdAt": "1970-01-01T00:00:10.000Z",
+  "failure": "QueueError: a send to the queue user-message-created failed",
+  "status": "failed"
+ }
+]
+
+stdout | application/core/chat/__probe__/x/pickup.probe.ts > F1 > race: retry A waits for its pool while retry B is stored, refused and failed
+handler exit "success"
+handler logs [
+ [
+  "Info",
+  "reply skipped"
+ ]
+]
+
+stdout | application/core/chat/__probe__/x/pickup.probe.ts > F1 > race: retry A waits for its pool while retry B is stored, refused and failed
+rows after delivery [
+ {
+  "createdAt": "1970-01-01T00:00:05.000Z",
+  "status": "queued"
+ },
+ {
+  "createdAt": "1970-01-01T00:00:10.000Z",
+  "failure": "QueueError: a send to the queue user-message-created failed",
+  "status": "failed"
+ }
+]
+
+stdout | application/core/chat/__probe__/x/pickup.probe.ts > F1 > race: retry A waits for its pool while retry B is stored, refused and failed
+later ask [
+ "runs_chat_id_active_index"
+]
+
+stdout | application/core/chat/__probe__/x/pickup.probe.ts > F1 > race: retry A waits for its pool while retry B is stored, refused and failed
+later retry [
+ "runs_chat_id_active_index"
+]
+
+stdout | application/core/chat/__probe__/x/pickup.probe.ts > F1 > race: retry A waits for its pool while retry B is stored, refused and failed
+rows at the end [
+ {
+  "createdAt": "1970-01-01T00:00:05.000Z",
+  "status": "queued"
+ },
+ {
+  "createdAt": "1970-01-01T00:00:10.000Z",
+  "failure": "QueueError: a send to the queue user-message-created failed",
+  "status": "failed"
+ }
+]
+
+stdout | application/core/chat/__probe__/x/pickup.probe.ts > F1 > race: retry A waits for its pool while retry B is stored, refused and failed
+[08:46:02.999] ERROR (#1): Error [AssertionError]: expected [ 'queued' ] to deeply equal []
+  actual: [ 'queued' ],
+  expected: [],
+  showDiff: true,
+  operator: 'deepStrictEqual',
+  [cause]: undefined
+}
+
+stdout | application/core/chat/__probe__/x/pickup.probe.ts > F1
+rows while A waits [
+ {
+  "createdAt": "1970-01-01T00:00:00.000Z",
+  "failure": "QueueError: a send to the queue user-message-created failed",
+  "status": "failed"
+ }
+]
+
+stdout | application/core/chat/__probe__/x/pickup.probe.ts > F1
+B answered "failed"
+
+stdout | application/core/chat/__probe__/x/pickup.probe.ts > F1
+A answered "queued"
+
+stdout | application/core/chat/__probe__/x/pickup.probe.ts > F1
+rows before delivery [
+ {
+  "createdAt": "1970-01-01T00:00:00.000Z",
+  "failure": "QueueError: a send to the queue user-message-created failed",
+  "status": "failed"
+ },
+ {
+  "createdAt": "1970-01-01T00:00:01.000Z",
+  "status": "queued"
+ },
+ {
+  "createdAt": "1970-01-01T00:00:02.000Z",
+  "failure": "QueueError: a send to the queue user-message-created failed",
+  "status": "failed"
+ }
+]
+
+stdout | application/core/chat/__probe__/x/pickup.probe.ts > F1
+handler exit "success"
+handler logs [
+ [
+  "Info",
+  "reply skipped"
+ ]
+]
+
+stdout | application/core/chat/__probe__/x/pickup.probe.ts > F1
+rows after delivery [
+ {
+  "createdAt": "1970-01-01T00:00:00.000Z",
+  "failure": "QueueError: a send to the queue user-message-created failed",
+  "status": "failed"
+ },
+ {
+  "createdAt": "1970-01-01T00:00:01.000Z",
+  "status": "queued"
+ },
+ {
+  "createdAt": "1970-01-01T00:00:02.000Z",
+  "failure": "QueueError: a send to the queue user-message-created failed",
+  "status": "failed"
+ }
+]
+
+stdout | application/core/chat/__probe__/x/pickup.probe.ts > F1
+later ask [
+ "runs_chat_id_active_index"
+]
+
+stdout | application/core/chat/__probe__/x/pickup.probe.ts > F1
+later retry [
+ "runs_chat_id_active_index"
+]
+
+stdout | application/core/chat/__probe__/x/pickup.probe.ts > F1
+rows at the end [
+ {
+  "createdAt": "1970-01-01T00:00:00.000Z",
+  "failure": "QueueError: a send to the queue user-message-created failed",
+  "status": "failed"
+ },
+ {
+  "createdAt": "1970-01-01T00:00:01.000Z",
+  "status": "queued"
+ },
+ {
+  "createdAt": "1970-01-01T00:00:02.000Z",
+  "failure": "QueueError: a send to the queue user-message-created failed",
+  "status": "failed"
+ }
+]
+
+stdout | application/core/chat/__probe__/x/pickup.probe.ts > F1
+[08:46:03.268] ERROR (#6): Error [AssertionError]: expected [ 'queued' ] to deeply equal []
+  actual: [ 'queued' ],
+  expected: [],
+  showDiff: true,
+  operator: 'deepStrictEqual',
+  [cause]: undefined
+}
+
+ ❯ |unit| application/core/chat/__probe__/x/pickup.probe.ts (2 tests | 2 failed) 441ms
+   ❯ F1 (2)
+     × sequential: ask fails on a clock 5 s ahead, the retry runs on another clock 174ms
+     × race: retry A waits for its pool while retry B is stored, refused and failed 439ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| application/core/chat/__probe__/x/pickup.probe.ts > F1 > sequential: ask fails on a clock 5 s ahead, the retry runs on another clock
+AssertionError: expected [ 'queued' ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "queued",
++ ]
+
+ ❯ assertAnswered application/core/chat/__probe__/x/pickup.probe.ts:107:10
+ ❯ <anonymous> application/core/chat/__probe__/x/pickup.probe.ts:122:7
+ ❯ ~effect/Effect/successCont node_modules/.bun/effect@4.2.1/node_modules/effect/src/internal/effect.ts:1587:28
+ ❯ runLoop node_modules/.bun/effect@4.2.1/node_modules/effect/src/internal/effect.ts:741:34
+ ❯ evaluate node_modules/.bun/effect@4.2.1/node_modules/effect/src/internal/effect.ts:665:23
+ ❯ evaluate node_modules/.bun/effect@4.2.1/node_modules/effect/src/internal/effect.ts:646:29
+ ❯ <anonymous> node_modules/.bun/effect@4.2.1/node_modules/effect/src/internal/effect.ts:1287:17
+ ❯ <anonymous> node_modules/.bun/@effect+sql-pg@4.2.1+5a9dfbd81439c91b/node_modules/@effect/sql-pg/src/PgConnection.ts:1970:7
+ ❯ complete node_modules/.bun/@effect+sql-pg@4.2.1+5a9dfbd81439c91b/node_modules/@effect/sql-pg/src/PgConnection.ts:1776:10
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |unit| application/core/chat/__probe__/x/pickup.probe.ts > F1 > race: retry A waits for its pool while retry B is stored, refused and failed
+AssertionError: expected [ 'queued' ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "queued",
++ ]
+
+ ❯ assertAnswered application/core/chat/__probe__/x/pickup.probe.ts:107:10
+ ❯ <anonymous> application/core/chat/__probe__/x/pickup.probe.ts:167:7
+ ❯ ~effect/Effect/successCont node_modules/.bun/effect@4.2.1/node_modules/effect/src/internal/effect.ts:1587:28
+ ❯ runLoop node_modules/.bun/effect@4.2.1/node_modules/effect/src/internal/effect.ts:741:34
+ ❯ evaluate node_modules/.bun/effect@4.2.1/node_modules/effect/src/internal/effect.ts:665:23
+ ❯ evaluate node_modules/.bun/effect@4.2.1/node_modules/effect/src/internal/effect.ts:646:29
+ ❯ <anonymous> node_modules/.bun/effect@4.2.1/node_modules/effect/src/internal/effect.ts:1287:17
+ ❯ <anonymous> node_modules/.bun/@effect+sql-pg@4.2.1+5a9dfbd81439c91b/node_modules/@effect/sql-pg/src/PgConnection.ts:1970:7
+ ❯ complete node_modules/.bun/@effect+sql-pg@4.2.1+5a9dfbd81439c91b/node_modules/@effect/sql-pg/src/PgConnection.ts:1776:10
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed (2)
+   Start at  08:46:02
+   Duration  1.08s (tests 65%, import 35%)
+
+error: "vitest" exited with code 1
+== with it
+
+
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  08:46:03
+   Duration  1.06s (tests 65%, import 34%)
+

@@ -1,0 +1,73 @@
+diff --git a/docs/knowledge/architecture.md b/docs/knowledge/architecture.md
+index 1b8f632e..a6461d16 100644
+--- a/docs/knowledge/architecture.md
++++ b/docs/knowledge/architecture.md
+@@ -646,6 +646,8 @@ for a handler).
+ 
+ Every guard is configuration of a tool the repo has, never test code of its own: a fitness test
+ is code to keep, and drifts, and a rule held once, by the one tool that can see it, stays read.
++`scripts/__tests__/lint-zones.test.ts` guards no import: it fails when a zone names a folder, a file
++or a library's folder that is gone, as such a zone refuses nothing and says nothing.
+ Beside them, `make typecheck` refuses `Date.now`, `new Date`, `crypto.randomUUID`, `fetch` and
+ `process.env` anywhere in `application/`, `apps/rest-api/` and `apps/queues/`. Symptoms and fixes:
+ [tooling.md › Troubleshooting](tooling.md#troubleshooting).
+diff --git a/scripts/__tests__/lint-zones.test.ts b/scripts/__tests__/lint-zones.test.ts
+new file mode 100644
+index 00000000..4155c1e6
+--- /dev/null
++++ b/scripts/__tests__/lint-zones.test.ts
+@@ -0,0 +1,54 @@
++import { fileURLToPath } from 'node:url'
++
++import { assert, describe, it } from '@effect/vitest'
++import { Effect, Schema } from 'effect'
++
++const root = fileURLToPath(new URL('../../', import.meta.url))
++
++const Paths = Schema.Union([Schema.String, Schema.Array(Schema.String)])
++
++/** What `bunfig.toml` says of the zones: beside each `target` and `from`, a zone's other keys go unread. */
++const LintConfig = Schema.Struct({
++  lint: Schema.Struct({
++    rules: Schema.Struct({
++      'import/no-restricted-paths': Schema.Tuple([
++        Schema.Literal('error'),
++        Schema.Struct({ zones: Schema.Array(Schema.Struct({ from: Paths, target: Paths })) }),
++      ]),
++    }),
++  }),
++})
++
++/** Each glob the braces of one stand for, the innermost opened first. */
++const expandBraces = (glob: string): ReadonlyArray<string> => {
++  const [braces, names] = /\{([^{}]*)\}/.exec(glob) ?? []
++  return braces == null || names == null
++    ? [glob]
++    : names.split(',').flatMap((name) => expandBraces(glob.replace(braces, () => name)))
++}
++
++const scan = (glob: string) =>
++  Array.from(new Bun.Glob(glob).scanSync({ cwd: root, onlyFiles: false }))
++
++describe('bunfig.toml', () => {
++  it.effect('names in the zones of its lint only folders and files that stand', () =>
++    Effect.gen(function* () {
++      const config = yield* Effect.promise(() => Bun.file(`${root}bunfig.toml`).text())
++      const { lint } = yield* Schema.decodeUnknownEffect(LintConfig)(Bun.TOML.parse(config))
++      const files = [
++        ...scan('{application,apps,kernel,packages,runtime,scripts}/**/*.ts'),
++        ...scan('node_modules/.bun/*').map((library) => `${library}/node_modules`),
++      ]
++
++      const dead = lint.rules['import/no-restricted-paths'][1].zones
++        .flatMap(({ from, target }) => [target, from].flat())
++        .flatMap((path) => expandBraces(path.replace(/^\.\//, '')))
++        .filter((path) => {
++          const [itself, inside] = [new Bun.Glob(path), new Bun.Glob(`${path}/**`)]
++          return !files.some((file) => itself.match(file) || inside.match(file))
++        })
++
++      assert.deepStrictEqual(dead, [])
++    }),
++  )
++})

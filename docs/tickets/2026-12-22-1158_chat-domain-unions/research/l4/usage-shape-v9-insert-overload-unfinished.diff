@@ -1,0 +1,164 @@
+diff --git a/application/supporting/usage/domain/llm-price/llm-price.model.ts b/application/supporting/usage/domain/llm-price/llm-price.model.ts
+index ceb25a607e..913d159220 100644
+--- a/application/supporting/usage/domain/llm-price/llm-price.model.ts
++++ b/application/supporting/usage/domain/llm-price/llm-price.model.ts
+@@ -1,4 +1,4 @@
+-import { Data, Schema, type Types } from 'effect'
++import { Array as Arr, Data, Schema, type Types } from 'effect'
+ import { Model } from 'effect/schema'
+ 
+ import { LlmPriceId } from '#usage/domain/llm-price/llm-price.util'
+@@ -50,13 +50,16 @@ export class LlmPriceNotFoundError extends Data.TaggedError('LlmPriceNotFoundErr
+   }
+ }
+ 
+-/** A rival insert stored this version of the model's price first. */
++/**
++ * An insert was refused whole, as a rival had stored one of its prices' versions first: it names
++ * every price it was to store, since the database says which is taken only in its message's text.
++ */
+ export class LlmPriceVersionTakenError extends Data.TaggedError('LlmPriceVersionTakenError')<{
+-  readonly model: string
+-  readonly version: number
++  readonly prices: Arr.NonEmptyReadonlyArray<Pick<LlmPrice, 'model' | 'version'>>
+ }> {
+   override get message() {
+-    return `version ${this.version} of the price of ${this.model} is taken`
++    const versions = Arr.map(this.prices, ({ model, version }) => `version ${version} of ${model}`)
++    return `a price is taken: ${Arr.join(versions, ' or ')}`
+   }
+ }
+ 
+diff --git a/application/supporting/usage/infra/data/llm-price.repository.ts b/application/supporting/usage/infra/data/llm-price.repository.ts
+index 1d1b4d159b..30ec577552 100644
+--- a/application/supporting/usage/infra/data/llm-price.repository.ts
++++ b/application/supporting/usage/infra/data/llm-price.repository.ts
+@@ -2,7 +2,7 @@ import { desc } from 'drizzle-orm'
+ 
+ import { Array as Arr, Context, Effect, Layer, Struct, type Types } from 'effect'
+ 
+-import { DatabaseClient, llmPrices, Where } from '@app-template/kernel/data'
++import { DatabaseClient, llmPrices, llmPricesVersionIndex, Where } from '@app-template/kernel/data'
+ import { DbFilter, DbQuery } from '@app-template/packages/db'
+ import { SchemaRowCodec } from '@app-template/packages/schema'
+ 
+@@ -23,11 +23,17 @@ export class LlmPriceRepository extends Context.Service<
+   LlmPriceRepository,
+   {
+     /**
+-     * Stores the price `fields` make beside its model's earlier ones, its id and time minted here,
+-     * and returns it; fails, storing nothing, when the model already has a price of its version, and
+-     * dies when the database refuses a column.
++     * Stores the price `fields` make, or each price a list of them makes, in one statement beside
++     * the models' earlier ones, the ids and times minted here, and returns what it stored in the
++     * order given; fails, storing nothing, when a model already has a price of its version, and
++     * dies, storing nothing, when the database refuses a column.
+      */
+-    readonly insert: (fields: LlmPriceFields) => Effect.Effect<LlmPrice, LlmPriceVersionTakenError>
++    readonly insert: {
++      (fields: LlmPriceFields): Effect.Effect<LlmPrice, LlmPriceVersionTakenError>
++      (
++        fields: Arr.NonEmptyReadonlyArray<LlmPriceFields>,
++      ): Effect.Effect<Arr.NonEmptyReadonlyArray<LlmPrice>, LlmPriceVersionTakenError>
++    }
+     /** The latest version of the price of the model `where` names. */
+     readonly getOne: (where: LlmPriceWhere) => Effect.Effect<LlmPrice, LlmPriceNotFoundError>
+     /** The latest version of the price of each model `where` names, a model with none left out. */
+@@ -36,6 +42,46 @@ export class LlmPriceRepository extends Context.Service<
+ >()('@app-template/application/supporting/usage/infra/data/LlmPriceRepository', {
+   make: Effect.gen(function* () {
+     const db = yield* DatabaseClient
++
++    const insertMany = Effect.fn('LlmPriceRepository.insert')(function* (
++      fields: Arr.NonEmptyReadonlyArray<LlmPriceFields>,
++    ) {
++      const made = yield* Effect.forEach(fields, (price) =>
++        SchemaRowCodec.makeInsert(LlmPrice)(price),
++      )
++
++      yield* db
++        .insert(llmPrices)
++        .values(Arr.map(made, ({ row }) => row))
++        .pipe(
++          Effect.catchTag('EffectDrizzleQueryError', (error) => DbQuery.unwrapError(error)),
++          Effect.catchReason(
++            'SqlError',
++            'UniqueViolation',
++            ({ constraint }, error) =>
++              constraint === llmPricesVersionIndex
++                ? Effect.fail(
++                    new LlmPriceVersionTakenError({
++                      prices: Arr.map(fields, (price) => Struct.pick(price, ['model', 'version'])),
++                    }),
++                  )
++                : Effect.die(error),
++            (_, error) => Effect.die(error),
++          ),
++        )
++      return Arr.map(made, ({ set }) => new LlmPrice(set))
++    })
++
++    function insert(fields: LlmPriceFields): Effect.Effect<LlmPrice, LlmPriceVersionTakenError>
++    function insert(
++      fields: Arr.NonEmptyReadonlyArray<LlmPriceFields>,
++    ): Effect.Effect<Arr.NonEmptyReadonlyArray<LlmPrice>, LlmPriceVersionTakenError>
++    function insert(fields: Arr.NonEmptyReadonlyArray<LlmPriceFields> | LlmPriceFields) {
++      return 'model' in fields
++        ? Effect.map(insertMany([fields]), (prices) => Arr.headNonEmpty(prices))
++        : insertMany(fields)
++    }
++
+     return {
+       getOne: Effect.fn('LlmPriceRepository.getOne')(function* (where) {
+         const rows = yield* db
+@@ -51,23 +97,7 @@ export class LlmPriceRepository extends Context.Service<
+           () => new LlmPriceNotFoundError({ model: where.model }),
+         )
+       }),
+-      insert: Effect.fn('LlmPriceRepository.insert')(function* (fields) {
+-        const { row, set } = yield* SchemaRowCodec.makeInsert(LlmPrice)(fields)
+-
+-        yield* db
+-          .insert(llmPrices)
+-          .values(row)
+-          .onConflictDoNothing({ target: [llmPrices.model, llmPrices.version] })
+-          .returning({ id: llmPrices.id })
+-          .pipe(
+-            DbQuery.orDie,
+-            Effect.filterOrFail(
+-              (rows) => Arr.isReadonlyArrayNonEmpty(rows),
+-              () => new LlmPriceVersionTakenError(Struct.pick(set, ['model', 'version'])),
+-            ),
+-          )
+-        return new LlmPrice(set)
+-      }),
++      insert,
+       selectLatest: Effect.fn('LlmPriceRepository.selectLatest')(
+         (where) =>
+           db
+diff --git a/kernel/data/llm/llm-price.table.ts b/kernel/data/llm/llm-price.table.ts
+index a3bf91716c..18ecdad533 100644
+--- a/kernel/data/llm/llm-price.table.ts
++++ b/kernel/data/llm/llm-price.table.ts
+@@ -4,6 +4,9 @@ import { check, integer, snakeCase, text, uniqueIndex } from 'drizzle-orm/pg-cor
+ 
+ import { DbColumn } from '@app-template/packages/db'
+ 
++/** The name of the index that lets a model have each version of its price once. */
++export const llmPricesVersionIndex = 'llm_prices_model_version_index'
++
+ /**
+  * Each language model's price of a token, in billionths of a dollar: a row per price it has had,
+  * never changed, the latest version its price now.
+@@ -28,10 +31,7 @@ export const llmPrices = snakeCase.table(
+     check('llm_prices_cache_read_nanousd_check', sql`${table.cacheReadNanousd} >= 0`),
+     check('llm_prices_output_nanousd_check', sql`${table.outputNanousd} >= 0`),
+     // One row per version of a model's price: two refreshes at once cannot both store the next.
+-    uniqueIndex('llm_prices_model_version_index').on(
+-      table.model,
+-      table.version.desc().nullsFirst(),
+-    ),
++    uniqueIndex(llmPricesVersionIndex).on(table.model, table.version.desc().nullsFirst()),
+   ],
+ )
+ 

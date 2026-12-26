@@ -1,0 +1,37 @@
+--- f1/message.repository.orig.ts	2026-12-25 08:33:56
++++ application/core/chat/infra/data/message.repository.ts	2026-12-25 08:34:26
+@@ -1,8 +1,10 @@
++import { desc, inArray } from 'drizzle-orm'
++
+ import { Array as Arr, Context, Effect, Layer, Match, Option, Predicate, type Types } from 'effect'
+ 
+ import {
++  activeRunStatuses,
+   DatabaseClient,
+-  EntityOrder,
+   type MessageColumns,
+   messages,
+   type RunColumns,
+@@ -56,10 +58,20 @@
+   ),
+ })
+ 
+-/** Every read nests the Runs `toRow` picks from, a user message's newest first. */
++/**
++ * A user message's active Run, else its newest: by time alone, a failed Run dated later by a rival
++ * or by another clock would hide the queued one from its worker.
++ */
++const activeThenNewestFirst: SelectOptionsOf<'runs'>['orderBy'] = (run) => [
++  desc(inArray(run.status, activeRunStatuses)),
++  desc(run.createdAt),
++  desc(run.id),
++]
++
++/** Every read nests the Runs `toRow` picks from. */
+ const withRuns = {
+   assistantMessageRun: true,
+-  userMessageRun: { orderBy: EntityOrder.newestFirst },
++  userMessageRun: { orderBy: activeThenNewestFirst },
+ } as const
+ 
+ export class MessageRepository extends Context.Service<

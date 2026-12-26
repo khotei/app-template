@@ -1,0 +1,41 @@
+diff --git a/apps/web/vite.config.ts b/apps/web/vite.config.ts
+index 98de3607..b9ddc10d 100644
+--- a/apps/web/vite.config.ts
++++ b/apps/web/vite.config.ts
+@@ -1,6 +1,6 @@
+-import { type ConfigEnv, defineConfig, type Plugin, type ServerOptions } from 'vite'
++import { defineConfig, type Plugin } from 'vite'
+ 
+-import { Config, ConfigProvider, Effect, Option } from 'effect'
++import { Config, ConfigProvider, Effect, Match, Option } from 'effect'
+ import { plugin } from 'effect/ui/html/HtmlServerVite'
+ 
+ import { apiRoute } from '@app-template/packages/ui'
+@@ -73,15 +73,6 @@ const buildApiProxy = (target: string) => ({
+   },
+ })
+ 
+-/**
+- * The dev server's options by Vite's command: its port and the api's proxy under `serve`, Vite's
+- * defaults under `build`. Each row is a function, so `vite build` never reads the api's address.
+- */
+-const serverByCommand = {
+-  build: () => ({}),
+-  serve: () => ({ ...listen, proxy: buildApiProxy(Effect.runSync(apiProxyUrl)) }),
+-} as const satisfies Record<ConfigEnv['command'], () => ServerOptions>
+-
+ /**
+  * The web: under `make app-start` Vite's dev server, which Alchemy's `AWS.Website.EffectUI`
+  * starts (`runtime/apps/web.app.ts`), or `bun run dev` by hand, and whose server renders the page from `server/main.ts`; on a
+@@ -91,5 +82,10 @@ const serverByCommand = {
+ export default defineConfig(({ command }) => ({
+   build: { outDir: 'dist/client' },
+   plugins: [plugin({ entry: '/server/main.ts', serverOutDir: 'dist/server' }), reloadOnServerSave],
+-  server: serverByCommand[command](),
++  // The proxy is read under `serve` alone, so `vite build` never asks for the api's address.
++  server: Match.value(command).pipe(
++    Match.when('build', () => ({})),
++    Match.when('serve', () => ({ ...listen, proxy: buildApiProxy(Effect.runSync(apiProxyUrl)) })),
++    Match.exhaustive,
++  ),
+ }))

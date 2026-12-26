@@ -1,1 +1,1 @@
-export { type AppQueue, AppQueues, AppQueueUrls } from '#queues/queues'
+export { AppQueues, AppQueueUrls } from '#queues/app.queues'

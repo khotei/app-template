@@ -1,0 +1,10 @@
+== this draft: the chat's three repository files, on a Postgres of its own
+ Test Files  3 passed (3)
+      Tests  39 passed (39)
+== this draft's cases over today's ChatRepository
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |unit| application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts > ChatRepository > update > where the chat is untitled dies on a titled one, writing nothing
+ FAIL  |unit| application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts > ChatRepository > update > of a list holds its where for each chat: the first refused dies, those before it taken back by a transaction alone
+ FAIL  |unit| application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts > ChatRepository > update > of an unknown chat or of another user's dies rather than create one
+ Test Files  1 failed | 2 passed (3)
+      Tests  3 failed | 36 passed (39)

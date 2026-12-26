@@ -1,0 +1,33 @@
+diff --git a/application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts b/application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts
+new file mode 100644
+index 0000000..a18b418
+--- /dev/null
++++ b/application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts
+@@ -0,0 +1,27 @@
++import { assert, describe, it } from '@effect/vitest'
++import { Effect, Exit, Layer } from 'effect'
++
++import { DatabaseClient, users } from '@app-template/kernel/data'
++import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
++
++import { credential } from '#testing/user/user.test-fixture'
++import { RegisterUserUseCase } from '#user/use-cases/register-user.use-case'
++
++const RegisterTest = RegisterUserUseCase.layer.pipe(Layer.provideMerge(DatabaseClientTest))
++
++describe('RegisterUserUseCase', () => {
++  describe('register', () => {
++    it.effect('of a credential another user holds stores no second user', () =>
++      Effect.gen(function* () {
++        const db = yield* DatabaseClient
++        const registrations = yield* RegisterUserUseCase
++        const ada = yield* registrations.register(credential)
++
++        const exit = yield* registrations.register(credential).pipe(Effect.exit)
++
++        assert.isTrue(Exit.hasDies(exit))
++        assert.deepStrictEqual(yield* db.select({ id: users.id }).from(users), [{ id: ada.id }])
++      }).pipe(Effect.provide(RegisterTest)),
++    )
++  })
++})
