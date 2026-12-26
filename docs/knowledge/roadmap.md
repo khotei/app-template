@@ -920,11 +920,9 @@ row, the first three below.
 - The metered client passes the generated `client` and `streamRequest` through unmetered; nothing
   calls them today (`AnthropicLanguageModel.ts:805,814` calls `createMessage` and
   `createMessageStream` only) — `kernel/llm/llm.client.ts:79-80`.
-- A host can still build an unmetered client from the library's `AnthropicClient.layer` and bill
-  with no row written; only the workers' manifest, which lacks `@effect/ai-anthropic`
-  (`apps/workers/package.json`), stops it today; a ban on `AnthropicClient` outside `kernel/llm`
-  by `no-restricted-imports`' `importNames` in the `[lint]` of `bunfig.toml` would refuse it
-  (Hunt of the recut, shown) — `apps/workers/workers.layer.ts:36-39`.
+- The ban on a client built outside `kernel/llm` (the `[lint]` of `bunfig.toml`) does not see
+  one reached by an `import()` of `@effect/ai-anthropic` or by its `Generated` under another name,
+  whose requests write no row; nothing does either today.
 - `LlmRequestUsage.stopReason` carries the wire's `null` into code; an `Option` per
   `absence-spelled-by-its-kind` (judgement) — `kernel/llm/llm-request-usage.ts:17`.
 - The fallback to the code's price as a unit of its own, not a `catchTag` inside the meter's
@@ -1128,8 +1126,6 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
   only; an agent in `.claude/worktrees/<name>/` may not load `check-change-seen-failing` and the
   comment rules on that tree's root files; the Outside pass's claim, not run —
   `.claude/rules/tests/checks.md:4`, `.claude/rules/principles/comments.md` — open
-- L3: `ConfigWriter.ensureWritable` has no case of its own; its refusal is tested at `write` and
-  its order at the command — `packages/config/writer/config-writer.ts` — open
 - L5: `LlmError` compared by part of its message with no class check, in a table of three asks;
   whether the rule's "text a person reads" case covers it —
   `application/core/chat/__tests__/infra/adapters/chat-assistant.llm.test.ts:322` — open

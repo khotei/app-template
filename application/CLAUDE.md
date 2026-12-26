@@ -33,9 +33,6 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
   that holds neither and several files of a module share is a `<subject>.util.ts`, placed by
   `step-used-once-stays-in-its-flow`, importing what its folder may; one every module may use, a
   field's schema too, is a group of its subject's package (`schema`).
-- `make typecheck` refuses the global `Date`, `crypto.randomUUID()`, `fetch` and `process.env`
-  anywhere in `application/`, and in `apps/rest-api` and `apps/queues`: time, ids, HTTP and
-  settings come through Effect's services.
 - Subdomain types: core `chat`; supporting `usage`; generic `user`, `identity`. The specifier
   `@app-template/application/<module>` names no type; the manifest's `exports` and `imports` map
   it.

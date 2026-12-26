@@ -5037,3 +5037,15 @@ Sent on 2026-12-26 at about 10:45 (the machine's clock), quoting another line of
 > - Между модулями: импортируется вход модуля (index.ts, /domain), а не файл за ним; модуль не импортирует модуль менее стабильного типа (generic не берёт core). i believe support too.
 >
 > same rule high can import low, but not oposite
+
+## Part 503 — the owner: the migrations' gate with no text of the project's own (verbatim)
+
+Sent on 2026-12-26 at about 10:50 (the machine's clock), quoting the recipe the session had shown
+for `migration-check`:
+
+>  @bunx drizzle-kit generate … --explain --output json | grep '"status":"no_changes"' || { \
+> +               echo 'The table files differ from kernel/data/migrations, or the check failed (then its error is above).'; \
+> +               echo 'If they differ, delete that folder and run make migration NAME=init (docs/knowledge/database.md › Migrations).'; \
+> +               exit 1; \
+>
+> No make it right without custom output, init its only internal "hook" for current development flow until we didn't deploy.
