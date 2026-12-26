@@ -5112,3 +5112,12 @@ TypeScript 7.1.2 and of `Spy`:
 Sent on 2026-12-26 at about 12:49 (the machine's clock), right after part 510:
 
 > now, base is ready?
+
+## Part 512 — the owner: apply both upgrades to the base (verbatim)
+
+Sent on 2026-12-26 at about 12:55 (the machine's clock), while the session checked whether the base
+is ready; its last line quotes the session's explanation of TS2883 ("Сам `apps/api` этот пакет в
+зависимостях не объявляет"):
+
+> Could you run&apply these upgrades to base? I assume it should simplify logic spy and new ts?
+> пакет в зависимостях не объявляет - do it.
