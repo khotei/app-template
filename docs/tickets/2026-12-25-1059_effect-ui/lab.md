@@ -389,26 +389,19 @@ L7, L12 and L13 are in each size, the other seven in medium and full.
 | L18 | Speed · visible: the same on `l18-speed`: the count of rows one keystroke builds | minimal | learn | built, waits for the owner |
 | L19 | Server and hydration · visible: the served HTML, then a click the page answers | minimal | learn | built, waits for the owner |
 | L20 | A slice of his own · visible: his own tests green, and the page | minimal | learn | built, waits for the owner |
-| L21 | The lessons' site · visible: `/` under `make ui-learning-dev`: a menu of all the lessons, a lesson live beside its code and its references | minimal | build | opened, its Shape drawn and reviewed, not settled by the owner |
+| L21 | The lessons' site · visible: `/` under `make ui-learning-dev`: a menu of all the lessons, a lesson live beside its code and its references | minimal | build | built, waits for the owner |
 
-Resume: L1 to L16 are built, reviewed and merged here and in the owner's tree
-`effect-ui-practice`; each waits for his word and no step is closed. On his word "Build all
-lessons … web site" L17 to L20 and the site, L21, are opened and their Shapes drawn, reviewed and
-revised (the workflow `effect-ui-plans-L17-L21`); each draft lies in the scratchpad's
-`effect-ui-drafts/<folder>/`, the site's with pictures in `shots/`, which the session looked at.
-All five are built at once, each one run of the workflow `effect-ui-build-lesson` with its
-number: L17 in `effect-ui-L7-L9-compound-kit`, L18 in `effect-ui-L10-L11-split-mounts`, L19 in
-`effect-ui-L12-L14-data`, L20 in `effect-ui-L15-L16-app`, the site in `effect-ui-L21-site`. When
-one returns: read its result whole, merge its tree's branch here by the scratchpad's `merge.sh`
-(the app's three lists joined in the lessons' order; `main.ts` by hand where L17, L19 and a later
-row meet), `make check`, its Notes and Output, a push, the owner's tree fast-forwarded. The site
-is merged last: its tree first takes this branch forward, and an `implementer` there adds the
-rows of L17 to L20 to `site/course.ts` and removes L17's handling of `/`, as the site's brief
-says. All trees are under `/Users/v/lab/app-template/.claude/worktrees/`. The session's shell
-stays in this tree, where the `implementer`'s hook runs `make check` at each handback. Still his:
-the answers to L1 (the `[D:ai]` in its Notes, `[Q:ai] 1`, the budget, Fit's `Decisions:` 4), each
-`[D:ai]` of the Notes of L3, L12, L13 and L14, each lesson's budget, and the picks of L7 to L21
-(Assumed 70 to 219). Reread the lab skill
+Resume: L1 to L20 and the site, L21, are built, reviewed and merged here and in the owner's tree
+`effect-ui-practice`; each waits for his word and no step is closed. Nothing is being built. All
+trees are under `/Users/v/lab/app-template/.claude/worktrees/`; the five build trees
+(`effect-ui-L7-L9-compound-kit`, `effect-ui-L10-L11-split-mounts`, `effect-ui-L12-L14-data`,
+`effect-ui-L15-L16-app`, `effect-ui-L21-site`) hold nothing this branch lacks and go at the lab's
+close. Still his: the answers to L1 (the `[D:ai]` in its Notes, `[Q:ai] 1`, the budget, Fit's
+`Decisions:` 4), each `[D:ai]` of the Notes of L3, L12, L13, L14, L17, L18 and L21, a new
+development dependency (`happy-dom`, L19's `Decisions:` 3), two lines of rules (Later:
+`callback-is-a-lambda`, and L14's `[D:ai]` on `name-carries-its-role`), each step's budget, and
+the picks of L7 to L21 (Assumed 70 to 219). The lab's PR, #180, stays a draft until his word, the
+lab's close and `review all`. The session's shell stays in this tree. Reread the lab skill
 at `/Users/v/lab/app-template/.claude/skills/lab/`: `SKILL.md` first, then `step.md` and
 `review.md`; this tree's copy of the skill is older and is not the one to follow.
 
@@ -7609,8 +7602,103 @@ Assumed, decided:
 For `Later`: an outline of a file's STEPs, a copy button on the commands, line numbers, dark colours, search and saved progress, the menu opening on the current lesson.
 
 ### Notes
+- `[N:ai]` Built by one `implementer` (`opus high`) as `L21.2` to `L21.6` from the `shaper`'s
+  draft, on a tree that held lessons 1 to 16; read by four passes (Intent, Rules, Hunt and a
+  Design pass over the built screens) and corrected as `L21.7`: 33 findings fixed, 2 declined
+  with their evidence. That run of the workflow `effect-ui-build-lesson`: 6 agents, 1,363,576
+  tokens, 4,108 seconds. Then joined with lessons 17 to 20 in the site's tree (the workflow
+  `effect-ui-site-join`: an `implementer`, `opus high`, a Hunt and a Rules pass, a fix; 4 agents,
+  837,358 tokens, 3,304 seconds): `L21.8` merged the lab's branch forward, `L21.9` corrected two
+  lessons' comments the site made false, `L21.10` ended the join's 6 findings.
+- `[N:ai]` What the review found by runs and the fix mended, each with a test seen red first or
+  seen in headless Chrome: Space on a lesson in the menu closed it and opened nothing; a double
+  click on "next" went two lessons on (the links now take no pointer for 0.5 s after a step); one
+  failed read of the files ended the stream until a reload; a save during the first read was
+  lost; an address of a lesson's form with no lesson was an empty page; a string in double
+  quotes was cut at its apostrophe; the label left its lesson when the menu scrolled.
+- `[N:ai]` Where the site now differs from the Shape above:
+  - States: the unreadable files say "The files cannot be read. Check that make ui-learning-dev
+    runs: the next save shows them again.", and the page recovers by itself; an unknown address
+    has an h1 "No lesson has this address", "Pick one from Lessons above." and a link "Every
+    question of the course".
+  - `Decisions:` 9: the middleware's test asks for three other paths, each of which fails when
+    the folder check is removed, and for an `index.html`, which L19 has.
+  - `site/lesson-address.ts` has `getLessonFolder`, the one place that takes the folder from a
+    path; `CourseMenu` has a message `ReleasedSpace` and requires the Router's `Push`; strings in
+    the code have a colour of their own, `--color-string`; a neighbour's `.ts` stands before
+    every `.css` in the tabs.
+  - The join: `LessonTable.toLessonPath`, its `describe`, the row "no lesson at the root" and
+    L17's rewrite of `/` are gone. L17's folder is the table's key itself, `[chatAppFolder]`,
+    first in the table as `sort-keys` asks, under `satisfies Record<PageFolder, unknown>`: so
+    L17's `Decisions:` 8 and the declined computed key of its Notes are out of date. The rows of
+    L18 and L20 in `site/course.ts` differ from the draft's: L18's guide gains
+    `04_data/fixtures/NoteSync.ts` and its answer says a virtual list builds only the rows on
+    screen; L20's answer says the tests are expected to fail until he writes the component.
+  - `/l19-server` under `make ui-learning-dev` lands on the lesson's page of the site, which
+    names its command; a case holds that command to the `Makefile`'s target.
+- `[D:ai]` Left to the owner by the site's review, each with the fix pass's recommendation; none
+  is made:
+  1. "Edit" stands over the live lesson and always names the main file, also with a CSS tab
+     picked (`screen-ranks-its-elements`, form). (a) Move the command between the tabs and the
+     code, following the picked file: one more parameter of `Code`, a changed layout and test.
+     (b) Leave it. Recommended: a.
+  2. L12, L13 and L14 send the reader to `apps/ui-learning/api/`, and the site shows none of it.
+     (a) A reference group "The lessons' api" with `nvim` paths: a field on `Lesson`. (b) Serve
+     those files as tabs: the middleware's folder check, a case never deferred, gets wider. (c)
+     Leave it. Recommended: a.
+  3. Nothing on the site says which lesson each of its parts shows, and `Query.StreamService`,
+     the `Context.Reference` of `Saves` and `Router.subscription` are explained nowhere in it.
+     (a) A line at the head of each file and two at each construct, about 20 lines over a budget
+     already passed. (b) Leave it, as the Shape has the site's comments say why. Recommended: a.
+  4. `site.css`, 532 lines, holds the look of five components. (a) Split it by component. (b)
+     Leave one file. Recommended: a, as a move alone.
+  5. Whether a lesson has a server of its own is asked in three functions of `lesson-page.ts`
+     and once in the CSS. (a) Decide it once in the page. (b) Leave it. No wrong result shown.
+  6. Seven lessons have no example app, and the page shows no group for them without saying so.
+     (a) A line "No example app shows this". (b) Leave it. Recommended: b.
+  7. After "next" by Enter the focus is on the page's body, as the library's Router does after
+     a followed link. (a) `autofocus` on the question. (b) Leave it. Recommended: b until a
+     screen reader has been tried.
+  8. After L17 is used in the frame, Back walks the frame's steps first. (a) Leave it, named in
+     Later. (b) L17's Router in the frame writes no history, and Back inside the lesson, which
+     it teaches, no longer works there. Recommended: a.
+  9. A save of L17's code restarts the frame at `/l17-routes`. (a) Keep that: L17's exercise is
+     done with the lesson opened alone, as its comment now says. (b) The site keeps the frame's
+     address over a reload: a new behaviour. Recommended: a.
+- `[N:ai]` For the lab's PR: `L21.5` lands the lesson page without its CSS and points at a
+  `site/main.ts` that `L21.6` brings; one line of `L21.6`'s body is 122 characters wide;
+  `L21.7`'s body claims one history entry for Enter and a typed title, where only Space was
+  counted; `L21.8`'s body says three rows differ from the draft, where two do.
+- `[N:ai]` The conflicts `L21.8` resolved are read by `git show --remerge-diff 63c04db896`:
+  `main.ts`, `lesson-table.util.ts`, `vite.config.ts`, `package.json`, `styles.css`.
+- `[N:ai]` The budget: 2,476 lines against 2,470 before the join, nothing cut.
+- `[N:ai]` Seen by the session: `make check` in the lab's tree on the merged tree of `L21.11`,
+  after `bun install`, exit 0, 923 unit tests passed and 16 expected to fail in 125 files, 127
+  e2e; `bun --bun vitest run --project unit apps/ui-learning/site`, 129 passed in 7 files; five
+  pictures of the built site at 1280 and 390 px (a lesson's page, the unknown address, the menu
+  with twenty lessons at both widths, L19's page). Under `make ui-learning-dev` in the lab's
+  tree, by `curl`: `/`, `/lessons/l06-headless` and `/l19-server` answer the site's page,
+  `/__lesson-files/l20-slice` the lesson's four files, `lesson.localhost` answers 200, and
+  `/__lesson-files/api`, a path with an encoded `..` and one with raw dots above the app's root
+  answer the site's page, never a file's text. The pages in a browser were seen by the agents
+  in headless Chrome; Safari, Firefox, a touch device and a screen reader were not run.
 
 ### Output
+
+Proposed, for the owner's word:
+
+- `apps/ui-learning/site/`: the site at `/` under `make ui-learning-dev`, written in `effect/ui`
+  with what the lessons teach: a header with a menu of the twenty lessons in four groups, each
+  lesson's question beside it on hover and by the arrows; a start page of the questions; a page
+  a lesson with the lesson live in a frame, its files as on disk in tabs, the commands to edit
+  and test it, and its references in groups (the guide, example apps, the library's files it
+  cites, API pages). A save in nvim changes the code on the page and keeps what was typed in the
+  live lesson.
+- A lesson alone, with the devtools, stays at `/<folder>`. L19 has a server of its own: its page
+  names `make ui-learning-server-dev`.
+- Run it: `make ui-learning-dev`, then `/` at the `localhost` address it prints (the frame needs
+  `localhost`, not `127.0.0.1`); `bun --bun vitest run --project unit apps/ui-learning/site`
+  (129 passed).
 
 ## Knowledge
 
@@ -7749,7 +7837,8 @@ For `Later`: an outline of a file's STEPs, a copy button on the commands, line n
   `apps/ui-learning/l06-headless/reply-card.ts:298` — open
 - In a window narrower than 367 px the first two lessons scroll sideways: their input lacks the
   `min-width: 0` that L13's got (seen by L13's Hunt pass at 360 px) —
-  `apps/ui-learning/l01-loop/ask-box.css:11`, `apps/ui-learning/l02-command/ask-panel.css:11` — open
+  `apps/ui-learning/l01-loop/ask-box.css:11`, `apps/ui-learning/l02-command/ask-panel.css:11` —
+  closed by `L21.2`: both inputs have it
 - In a window under about 540 px wide and 290 to 430 px high a double click on "Delete messages"
   also confirms, and Enter twice on either answer of the dialog asks again in any window; the
   lesson names both in a ⚠️ — `apps/ui-learning/l09-kit/app-kit.ts` — open
@@ -7761,3 +7850,16 @@ For `Later`: an outline of a file's STEPs, a copy button on the commands, line n
 - The site: an outline of a file's STEPs, a copy button on the commands, line numbers, dark
   colours, search and saved progress, the menu opening on the current lesson —
   `apps/ui-learning/site/` — open
+- `/l19-server/`, with a slash at the end, is an empty page under `make ui-learning-dev`: Vite
+  serves the lesson's own `index.html` there, whose script that server does not have (the
+  builder's reading, not traced); nothing on the site links there —
+  `apps/ui-learning/l19-server/index.html:11` — open
+- In a 390 px window with a permanent scrollbar the open menu's right edge lies 10 px under the
+  scrollbar; with a touch screen's scrollbars it fits — `apps/ui-learning/site/site.css:142` — open
+- After L17 is used in the site's frame, Back first walks the frame's own steps: three presses
+  show L17's list before the fourth leaves the lesson — `apps/ui-learning/site/lesson-page.ts:60`
+  — open
+- A save of the main file of L16 or of L17 reloads the site too, not the frame alone: the open
+  answer closes, the code goes back to its top, and L17 starts again at its list. L16's file
+  exports a Layer, which is no component, so Vite reloads every page —
+  `apps/ui-learning/l16-atoms/inbox.ts`, `apps/ui-learning/site/main.ts:18` — open
