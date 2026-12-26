@@ -1,9 +1,10 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, DateTime, Effect, Layer, Option, Ref, Struct } from 'effect'
+import { Array as Arr, DateTime, Effect, Layer, Option, Struct } from 'effect'
+import { Spy } from 'effect/testing'
 
 import { UserLlmUsageLimiter } from '@app-template/application/usage'
 import { layerMessageQueueTest, recordMessages } from '@app-template/packages/aws/queue/testing'
-import { assertSchemaEquals, isUuidV7, recordLogs } from '@app-template/packages/testing'
+import { assertSchemaEquals, isUuidV7, ranWith, recordLogs } from '@app-template/packages/testing'
 
 import { ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import { AskedMessage, UserMessage } from '#chat/domain/message/message.model'
@@ -227,16 +228,14 @@ describe('AskMessageUseCase', () => {
     it.effect(
       "a new chat's ask whose user message's send SQS refuses still tries its chat's event, and returns the message",
       () => {
-        let tried = 0
-        const refusing = layerRefusingQueueTest(
-          Effect.sync(() => {
-            tried += 1
-          }),
-        )
+        const tried = Spy.effect(Effect.void)
         return Effect.gen(function* () {
           const asked = yield* ask('Plan a weekend in Lisbon')
 
-          assert.deepStrictEqual([tried, asked.text], [2, 'Plan a weekend in Lisbon'])
+          assert.deepStrictEqual(
+            [Spy.runs(tried).length, asked.text],
+            [2, 'Plan a weekend in Lisbon'],
+          )
         }).pipe(
           Effect.provide(
             layerChatTest(
@@ -245,7 +244,7 @@ describe('AskMessageUseCase', () => {
                 messages: recordMessageWrites().mock,
                 runs: recordRunWrites().mock,
               },
-              { ...limitsPassing, queue: refusing },
+              { ...limitsPassing, queue: layerRefusingQueueTest(tried) },
             ),
           ),
         )
@@ -306,12 +305,11 @@ describe('AskMessageUseCase', () => {
     it.effect(
       "reads the chat, then checks the limits with the owner, then stores the user's message and its Run in one transaction, then sends the message's event",
       () => {
-        const calls = Ref.makeUnsafe<ReadonlyArray<string>>([])
-        const record = (call: string) => Ref.update(calls, (all) => Arr.append(all, call))
+        const record = Spy.effect((_call: string) => Effect.void)
         return Effect.gen(function* () {
           yield* ask('Hello')
 
-          assert.deepStrictEqual(yield* Ref.get(calls), [
+          assert.deepStrictEqual(yield* ranWith(record), [
             'chat read',
             `spend of ${owner}`,
             'transaction', // at its open

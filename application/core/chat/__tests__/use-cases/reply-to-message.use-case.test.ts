@@ -14,11 +14,17 @@ import {
   Struct,
   UndefinedOr,
 } from 'effect'
-import { TestClock } from 'effect/testing'
+import { Spy, TestClock } from 'effect/testing'
 
 import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 import { recordBilledOwners } from '@app-template/application/usage/testing'
-import { assertSchemaEquals, epoch, isUuidV7, recordLogs } from '@app-template/packages/testing'
+import {
+  assertSchemaEquals,
+  epoch,
+  isUuidV7,
+  ranWith,
+  recordLogs,
+} from '@app-template/packages/testing'
 
 import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
 import {
@@ -723,12 +729,12 @@ describe('ReplyToMessageUseCase', () => {
       () => {
         const assistant = recordChatAssistant({ reply: Effect.succeed(sure) })
         const repositories = replyRepositories()
-        const runWrites = Ref.makeUnsafe(0)
+        const update = Spy.effect((_run: unknown) => Effect.die(rivalMoved))
         return Effect.gen(function* () {
           const exit = yield* reply.pipe(Effect.exit)
 
           assert.deepStrictEqual(defectsOf(exit), [rivalMoved])
-          assert.strictEqual(yield* Ref.get(runWrites), 1)
+          assert.lengthOf(yield* ranWith(update), 1)
           assert.deepStrictEqual(yield* assistant.contexts, [])
         }).pipe(
           Effect.provide(
@@ -736,13 +742,7 @@ describe('ReplyToMessageUseCase', () => {
               {
                 ...repositories.mocks,
                 // The rival started the Run right after this reply read it queued.
-                runs: {
-                  ...repositories.runs.mock,
-                  update: () =>
-                    Ref.update(runWrites, (count) => Num.increment(count)).pipe(
-                      Effect.andThen(Effect.die(rivalMoved)),
-                    ),
-                },
+                runs: { ...repositories.runs.mock, update },
               },
               { assistant: assistant.layer },
             ),
@@ -833,14 +833,10 @@ describe('ReplyToMessageUseCase', () => {
       'of a message whose newest Run is not active fails RunNotFoundError, writing nothing and asking no assistant',
       () => {
         const assistant = recordChatAssistant({ reply: Effect.succeed(sure) })
-        const reads = Ref.makeUnsafe<ReadonlyArray<MessageWhere>>([])
-        const repositories = replyRepositories({
-          messages: stubMessageRead((where) =>
-            Ref.update(reads, (all) => Arr.append(all, where)).pipe(
-              Effect.as(new UserMessage({ ...firstMessage, run: completedRun })),
-            ),
-          ),
-        })
+        const getMessage = Spy.effect((_where: MessageWhere) =>
+          Effect.succeed(new UserMessage({ ...firstMessage, run: completedRun })),
+        )
+        const repositories = replyRepositories({ messages: stubMessageRead(getMessage) })
         return Effect.gen(function* () {
           const error = yield* reply.pipe(Effect.flip)
 
@@ -849,7 +845,7 @@ describe('ReplyToMessageUseCase', () => {
             error,
             new RunNotFoundError({ where: { userMessageId: firstMessage.id } }),
           )
-          assert.deepStrictEqual(yield* Ref.get(reads), [
+          assert.deepStrictEqual(yield* ranWith(getMessage), [
             { author: 'user', chatId, id: firstMessage.id, userId: owner },
           ])
           assert.deepStrictEqual(yield* repositories.runs.updates, [])

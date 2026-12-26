@@ -1,9 +1,10 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, DateTime, Effect, Exit, Layer, Option, Ref } from 'effect'
+import { DateTime, Effect, Exit, Layer, Option } from 'effect'
+import { Spy } from 'effect/testing'
 
 import { LlmUsageGlobalBudgetLimiter } from '@app-template/application/usage'
 import { LlmUsageGlobalBudgetReachedError } from '@app-template/application/usage/domain'
-import { assertSchemaEquals } from '@app-template/packages/testing'
+import { assertSchemaEquals, ranWith } from '@app-template/packages/testing'
 
 import { RunLimit, RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
 import type { RunsWhere } from '#chat/infra/data/run.repository'
@@ -112,22 +113,17 @@ describe('RunLimiter', () => {
     )
 
     it.effect("counts the user's active Runs, passing under the limit", () => {
-      const wheres = Ref.makeUnsafe<ReadonlyArray<RunsWhere>>([])
+      const count = Spy.effect((_where: RunsWhere) => Effect.succeed(0))
       return Effect.gen(function* () {
         yield* ensureWithinLimits()
 
-        assert.deepStrictEqual(yield* Ref.get(wheres), [
+        assert.deepStrictEqual(yield* ranWith(count), [
           { status: ['queued', 'started'], userId: owner },
         ])
       }).pipe(
         Effect.provide(
           layerChatTest(
-            {
-              runs: {
-                count: (where) =>
-                  Ref.update(wheres, (all) => Arr.append(all, where)).pipe(Effect.as(0)),
-              },
-            },
+            { runs: { count } },
             { budgets: BudgetsPassingTest, usages: UsagesPassingTest, userRunLimit: oneRun },
           ),
         ),

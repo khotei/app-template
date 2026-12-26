@@ -1,18 +1,22 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Effect, Option, Ref } from 'effect'
+import { Effect, Option } from 'effect'
+import { Spy } from 'effect/testing'
 
 import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 import { recordBilledOwners } from '@app-template/application/usage/testing'
 import { UserId } from '@app-template/application/user/domain'
-import { assertSchemaEquals, recordLogs } from '@app-template/packages/testing'
+import { assertSchemaEquals, ranWith, recordLogs } from '@app-template/packages/testing'
 
 import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
 import { MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
-import type { ChatWhere } from '#chat/infra/data/chat.repository'
 import type { MessageWhere } from '#chat/infra/data/message.repository'
 import { TitleChatUseCase } from '#chat/use-cases/title-chat.use-case'
 import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
-import { recordChatWrites, stubMessageRead } from '#testing/chat/chat-repository.test-fake'
+import {
+  recordChatReads,
+  recordChatWrites,
+  stubMessageRead,
+} from '#testing/chat/chat-repository.test-fake'
 import { chat, chatId, firstMessage, owner } from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 
@@ -35,20 +39,17 @@ describe('TitleChatUseCase', () => {
         const assistant = recordChatAssistant({ title: Effect.succeed(lisbonWeekend) })
         const meter = recordBilledOwners()
         const { logs, layer: logger } = recordLogs()
-        const reads = Ref.makeUnsafe<ReadonlyArray<MessageWhere>>([])
-        const chatReads = Ref.makeUnsafe<ReadonlyArray<ChatWhere>>([])
-        const chats = recordChatWrites({
-          getOne: (where) =>
-            Ref.update(chatReads, (all) => Arr.append(all, where)).pipe(Effect.as(read)),
-        })
+        const getMessage = Spy.effect((_where: MessageWhere) => Effect.succeed(long))
+        const chatReads = recordChatReads(read)
+        const chats = recordChatWrites(chatReads.mock)
         return Effect.gen(function* () {
           const titles = yield* TitleChatUseCase
           yield* titles.title({ chatId, id: firstMessage.id, userId: owner })
 
-          assert.deepStrictEqual(yield* Ref.get(reads), [
+          assert.deepStrictEqual(yield* ranWith(getMessage), [
             { chatId, id: firstMessage.id, userId: owner },
           ])
-          assert.deepStrictEqual(yield* Ref.get(chatReads), [
+          assert.deepStrictEqual(yield* chatReads.reads, [
             { id: chatId, title: Option.none(), userId: owner },
           ])
           assert.deepStrictEqual(yield* chats.updates, [
@@ -68,12 +69,7 @@ describe('TitleChatUseCase', () => {
         }).pipe(
           Effect.provide([
             layerChatTest(
-              {
-                chats: chats.mock,
-                messages: stubMessageRead((where) =>
-                  Ref.update(reads, (all) => Arr.append(all, where)).pipe(Effect.as(long)),
-                ),
-              },
+              { chats: chats.mock, messages: stubMessageRead(getMessage) },
               { assistant: assistant.layer, meter: meter.layer },
             ),
             logger,
@@ -88,7 +84,9 @@ describe('TitleChatUseCase', () => {
         const assistant = recordChatAssistant({
           title: Effect.succeed(ChatTitle.make('Lisbon weekend')),
         })
-        const reads = Ref.makeUnsafe<ReadonlyArray<MessageWhere>>([])
+        const getMessage = Spy.effect((where: MessageWhere) =>
+          Effect.fail(new MessageNotFoundError({ id: where.id })),
+        )
         return Effect.gen(function* () {
           const titles = yield* TitleChatUseCase
           const error = yield* titles
@@ -100,20 +98,14 @@ describe('TitleChatUseCase', () => {
             error,
             new MessageNotFoundError({ id: firstMessage.id }),
           )
-          assert.deepStrictEqual(yield* Ref.get(reads), [
+          assert.deepStrictEqual(yield* ranWith(getMessage), [
             { chatId, id: firstMessage.id, userId: stranger },
           ])
           assert.deepStrictEqual(yield* assistant.texts, [])
         }).pipe(
           Effect.provide(
             layerChatTest(
-              {
-                messages: stubMessageRead((where) =>
-                  Ref.update(reads, (all) => Arr.append(all, where)).pipe(
-                    Effect.andThen(Effect.fail(new MessageNotFoundError({ id: where.id }))),
-                  ),
-                ),
-              },
+              { messages: stubMessageRead(getMessage) },
               { assistant: assistant.layer },
             ),
           ),

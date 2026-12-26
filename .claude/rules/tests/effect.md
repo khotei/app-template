@@ -50,7 +50,7 @@ paths:
 - **Subject:** a double in a test of Effect services.
 - **Requirement:** the double is a `Layer` of the service it replaces:
   `Layer.mock(OrderRepository, { … })` (`Layer.mock(OrderRepository, {})` when the case calls
-  none of its methods), or a recorder that keeps its calls in a `Ref`. It is given to the unit
+  none of its methods), or the layer a recorder hands back. It is given to the unit
   under test, and to each unit of its module that runs for real, each built by its open
   construction (the `Layer` that leaves its dependencies open, `layerNoDeps` in Effect's naming).
 - **Applicability:** Effect 4 services that declare a `Layer` with their dependencies open beside
@@ -61,10 +61,9 @@ paths:
 - **Purpose:**
   - `Layer.mock` makes each method it is not given die with `UnimplementedError`, so a call the
     flow should not make fails the case;
-  - a `Layer` that provides its own dependencies ignores a double given from outside;
-  - every recorder takes one form, read with `yield*` like any other value the case reads.
+  - a `Layer` that provides its own dependencies ignores a double given from outside.
 - **Tier:** strict: a double reaches the units under test through their open construction; form:
-  `Layer.mock` or a recorder in a `Ref`.
+  `Layer.mock` or a recorder's layer.
 
 ### effect-app-layer-fresh-in-a-test
 - **Subject:** an application's whole `Layer`, built in a test that also builds some of the same
