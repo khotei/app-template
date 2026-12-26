@@ -23,7 +23,7 @@ const root = document.getElementById('root')
 if (root === null) throw new Error('#root is missing from index.html')
 
 /*
- * Each lesson at `/<folder>`, the last one at `/` too.
+ * Each lesson at `/<folder>`. `/` turns into the last one's address.
  *
  * ⚛️ `createRoot(root).render(…)`.
  * 🔬 A mount is a Layer: the lesson is on the page while the Layer is up, and `launch` keeps it up:
@@ -50,7 +50,12 @@ const lessons = {
   'l16-atoms': BrowserHost.mount(Inbox, {}, root).pipe(Layer.provide(MessageFeedLayer)),
 }
 
-const lesson = LessonTable.pick(lessons, location.pathname)
-if (Option.isNone(lesson)) throw new Error(`No lesson at ${location.pathname}`)
+// A lesson may read its own URL. Only `/` is rewritten: a write drops the search and the history's
+// state, by which a lesson's Router restores its page.
+const path = LessonTable.toLessonPath(lessons, location.pathname)
+if (path !== location.pathname) history.replaceState(null, '', path)
+
+const lesson = LessonTable.pick(lessons, path)
+if (Option.isNone(lesson)) throw new Error(`No lesson at ${path}`)
 
 lesson.value.pipe(Layer.launch, Effect.runFork)
