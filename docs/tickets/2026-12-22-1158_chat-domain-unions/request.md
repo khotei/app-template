@@ -4972,3 +4972,25 @@ Sent on 2026-12-26 at about 10:27, right after part 493:
 Sent on 2026-12-26 at about 10:28:
 
 > what is the state? left "tests" and "strict lint"
+
+## Part 496 — the owner: explain the zone left open, and how drizzle-kit is configured right (verbatim)
+
+Sent on 2026-12-26 at about 10:33 (the machine's clock), quoting two lines of the session's reports:
+
+> Оставил как есть: любой *.layer.ts в корне приложения может импортировать kernel/data, а не только <app>.layer.ts. Чинить — значит вписать имена приложений в зону.
+>
+> Explain.
+> --
+>
+> About "Это две защиты от поведения самого drizzle-kit, а не от нашего кода."
+> How it should be configure "right"?
+
+## Part 497 — the owner: OK to the four questions (verbatim)
+
+Sent on 2026-12-26 at about 10:31 (the machine's clock), on the session's report of the state, which
+ended in four questions, each a change of an instruction: (1) two lines of the rules on a
+developer's tool and its tests; (2) the line of `.claude/CLAUDE.md` that names `make doc-lint`;
+(3) `make fmt` without the suggested fixes and their list, with the clause of `comment-says-why`;
+(4) the three lines of `application/CLAUDE.md` on the ambient globals.
+
+> Четыре вопроса - OK

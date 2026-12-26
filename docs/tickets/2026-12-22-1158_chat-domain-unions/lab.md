@@ -380,7 +380,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: 2026-12-26, the owner present (parts 397 to 495). The lab's branch
+Resume: 2026-12-26, the owner present (parts 397 to 497). The lab's branch
 `refactor/chat-domain-unions` holds every step built so far, L17 the last (#187); draft
 PR #173 into `main`, not to be merged until he says so (its checks after #187: 9 success,
 1 skipped); the worktree `chat-domain-unions-base` still holds `L8.11`'s tree. The lab's
@@ -11636,9 +11636,8 @@ holds one of these files is made true; a `CLAUDE.md` or a rule that says so is r
   `git branch -m`), and the one line on the mode stays. So 79 cases go and 46 stay,
   503 unit cases after; the Shape's rows of those two cases read "goes" at its
   build. He is told both costs.
-- [Q:ai] Decision 5 stays his, as it edits two rules: without the two lines
-  `test-checks-a-requirement` and `behaviour-lands-with-its-failing-test` order
-  such tests again at the next change of a tool.
+- [N:ai] Decision 5 is yes (part 497): the two rule lines are built as a round of
+  this step after its three commits, `cases.md` being at its limit of 120 lines.
 - [N:ai] Drawn against `286bfb19b3`; the lab's branch has since taken #195 and
   #196, and L23 changed `docs/knowledge/architecture.md` and `tooling.md`, which
   this step's two doc edits touch too: its build applies them on the head.
@@ -15598,6 +15597,24 @@ Seconds, three runs each, before and after in turn, load 12 to 18, caches warm:
 - [D] 2026-12-26, part 492, "We should parallel CI for max performance", on L29's
   decision 5: CI keeps a job a gate, in parallel, under the gates' new names; the
   one job of `make -k check` is not built.
+- [D] 2026-12-26, part 493, "YES" to "Убираю ShellCheck совсем?"; part 494, "and
+  verify that they work corrent on worktrees": each build of the gates shows them
+  in its worktree, green on the clean tree and red on a planted break, the git
+  hooks running there.
+- [D] 2026-12-26, part 497, "Четыре вопроса - OK", to four changes of an
+  instruction, each put as a diff or a line: (1) `test-checks-a-requirement` and
+  `behaviour-lands-with-its-failing-test` each take an Applicability by which a
+  developer's tool takes a case only where its break ends in no error and loses or
+  exposes something, a rule of `cases.md` moving to a neighbour file for the
+  120-line limit; (2) `.claude/CLAUDE.md`'s line on the limit names `make docs`
+  once L29 renames the target; (3) `make fmt` runs `bun lint --fix` and `bun fmt`
+  with no suggested fixes and no list of exceptions, and `comment-says-why` loses
+  its clause on a lint fix that sorts a type's members; (4) the three lines of
+  `application/CLAUDE.md` on `Date`, `crypto.randomUUID()`, `fetch` and
+  `process.env` go with L25. With parts 489 to 492 this settles every decision of
+  L25, L26, L28 and L29: L25's question 2 and L26's question 2 take the stricter
+  side (part 489), L26's question 1 leaves `Effect.Do` and the four `Object.*` to
+  L25.
 
 ## Later
 
