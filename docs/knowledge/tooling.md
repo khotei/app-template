@@ -37,10 +37,9 @@ A comment that silences a lint rule or an Effect diagnostic says why after ` -- 
 trusts the types and so refuses a sound check wherever a value can be other than its type says, each
 kept by such a comment: a `let` that only a callback sets, a property read again after a call that
 may change it (`signal.aborted`), a browser API a page may lack, JSON cast to a type.
-`prefer-nullish-coalescing` lets a logical OR of booleans that may be absent pass, by its option
-`ignorePrimitives`, as in `message.failed || force` a `??` would change the answer: `false ?? true`
-is `false`. So `o.on || true`, always true, passes too, and so does an OR on a type that holds a
-boolean beside a number or a text, which silently replaces a stored 0 or an empty text.
+`prefer-nullish-coalescing` also refuses a logical OR of booleans that may be absent,
+`message.failed || force`, where `??` would change the answer, as `false ?? true` is `false`: it is
+written `message.failed === true || force`.
 `.misc/lint/` keeps markdownlint's and ShellCheck's configs and the rule filter, for what serves
 the repo and not the template's code. `make doc-lint` hands `markdownlint-cli2` its config with
 `--config`, so an editor's markdownlint, which looks for a config by name, does not apply the
