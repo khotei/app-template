@@ -41,8 +41,9 @@
     // to Schema.Class: a tagged class or error is told apart by its _tag. From
     // allOfMapToForEach to onExitFailureToOnError each holds a form the Effect rules ask for.
     // globalTimers, globalConsole and globalRandom repeat in plain code what their InEffect twins
-    // hold. The last override holds the ban on ambient time, ids, fetch and the environment of
-    // application/CLAUDE.md and, for the API contract, apps/CLAUDE.md.
+    // hold. A test, apps/e2e whole, may build a date or an id of its own, so tests are exempt from
+    // the ban on the ambient date, id, fetch and environment, but for those of application/ and the
+    // two contracts, which need none.
     "plugins": [
       {
         "name": "@effect/language-service",
@@ -91,7 +92,15 @@
           "globalTimers": "error",
           "globalConsole": "error",
           "globalRandom": "error",
-          "errorPayloadShadowsName": "error"
+          "errorPayloadShadowsName": "error",
+          "globalDate": "error",
+          "globalDateInEffect": "error",
+          "cryptoRandomUUID": "error",
+          "cryptoRandomUUIDInEffect": "error",
+          "globalFetch": "error",
+          "globalFetchInEffect": "error",
+          "processEnv": "error",
+          "processEnvInEffect": "error"
         },
         "brandedSchemaClasses": ["Class"],
         "includeSuggestionsInTsc": false,
@@ -110,17 +119,18 @@
             "options": { "diagnosticSeverity": { "yieldInCallArgument": "off" } }
           },
           {
-            "include": ["application/**/*.ts", "apps/rest-api/**/*.ts", "apps/queues/**/*.ts"],
+            "include": ["**/__tests__/**/*.ts", "**/__e2e__/**/*.ts", "apps/e2e/**/*.ts"],
+            "exclude": ["application/**/*.ts", "apps/rest-api/**/*.ts", "apps/queues/**/*.ts"],
             "options": {
               "diagnosticSeverity": {
-                "globalDate": "error",
-                "globalDateInEffect": "error",
-                "cryptoRandomUUID": "error",
-                "cryptoRandomUUIDInEffect": "error",
-                "globalFetch": "error",
-                "globalFetchInEffect": "error",
-                "processEnv": "error",
-                "processEnvInEffect": "error"
+                "globalDate": "off",
+                "globalDateInEffect": "off",
+                "cryptoRandomUUID": "off",
+                "cryptoRandomUUIDInEffect": "off",
+                "globalFetch": "off",
+                "globalFetchInEffect": "off",
+                "processEnv": "off",
+                "processEnvInEffect": "off"
               }
             }
           }

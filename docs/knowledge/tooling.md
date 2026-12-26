@@ -696,6 +696,15 @@ version.
   the rules ask, and review holds what passes, among others: an `Effect.all` over
   `Arr.map(ids, …)`, a loop that names what it yields before it pushes it, an `Effect.catchTag` that
   logs and fails again, an `Effect.onExit` over `Exit.match`, and `Object.assign`.
+- **The global `Date`, `crypto.randomUUID()`, `fetch` and `process.env` are refused in every folder,**
+  by `globalDate`, `cryptoRandomUUID`, `globalFetch`, `processEnv` and the `…InEffect` twin of each,
+  all `off` by default: time, ids, HTTP and settings come through Effect's `Clock`, `DateTime`,
+  `SecureRandom`, `HttpClient` and `Config`. `new Date(0)` is refused too, though it reads no clock.
+  Tests may use them, all of `apps/e2e` among them, but for those of `application/`,
+  `apps/rest-api/` and `apps/queues/`. Review holds what passes, among others: `Bun.env`, the `env`
+  of `node:process`, `const { PORT } = process.env`, `{ ...process.env }`, `Bun.fetch`,
+  `performance.now()`, `Date.parse`, `Bun.randomUUIDv7()`, a `randomUUID` destructured from `crypto`
+  and that of `node:crypto`.
 - **`noImplicitReturns` is on:** a function that returns a value on one path and ends on another
   with none is refused (TS7030), a generator's body too. A bare `return` that leaves early passes; a
   step whose value nobody reads is a line of its own before it.
