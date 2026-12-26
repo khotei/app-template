@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Effect } from 'effect'
 
-import { ChatController } from '#ui-learning/api/chat.service'
+import { ChatController } from '#ui-learning/api/chat-controller.service'
 
 describe('ChatController', () => {
   describe('list', () => {

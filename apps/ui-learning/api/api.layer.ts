@@ -9,9 +9,9 @@ import {
 } from 'effect/http'
 import { HttpApiBuilder } from 'effect/http-api'
 
+import { ChatController } from '#ui-learning/api/chat-controller.service'
 import { ChatHandler } from '#ui-learning/api/chat.handler'
 import { Api } from '#ui-learning/api/chat.http'
-import { ChatController } from '#ui-learning/api/chat.service'
 
 const ApiRoutesLayer = HttpApiBuilder.layer(Api).pipe(
   Layer.provide(ChatHandler),

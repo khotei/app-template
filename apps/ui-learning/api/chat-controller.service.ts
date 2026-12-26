@@ -11,8 +11,8 @@ import {
   type Types,
 } from 'effect'
 
-import { ChatPolicy } from '#ui-learning/api/chat-policy'
 import type { ChatId, ChatView, FoundChat, Run } from '#ui-learning/api/chat.model'
+import { RunState } from '#ui-learning/api/run-state'
 
 interface StoredChat {
   readonly runs: ReadonlyArray<Run>
@@ -78,7 +78,7 @@ export class ChatController extends Context.Service<
           return {
             runs: Arr.map(runs, (run) => ({
               ask: run.ask,
-              reply: ChatPolicy.isActive(run, now) ? Option.none() : Option.some(run.reply),
+              reply: RunState.isActive(run, now) ? Option.none() : Option.some(run.reply),
             })),
             title,
           }

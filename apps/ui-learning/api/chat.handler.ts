@@ -1,8 +1,8 @@
 import { Effect } from 'effect'
 import { HttpApiBuilder } from 'effect/http-api'
 
+import { ChatController } from '#ui-learning/api/chat-controller.service'
 import { Api } from '#ui-learning/api/chat.http'
-import { ChatController } from '#ui-learning/api/chat.service'
 
 export const ChatHandler = HttpApiBuilder.group(
   Api,

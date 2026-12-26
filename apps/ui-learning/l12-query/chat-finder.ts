@@ -25,8 +25,8 @@ import { ChatId } from '#ui-learning/api/chat.model'
  *   QueryClientProvider              nothing: each mounted page has a cache of its own
  *
  * Read this file from STEP 1 to STEP 7 and make the change at the end. The api it calls is in
- * `../api`: `chat.http.ts` says what can be asked, `chat.service.ts` answers. The markers and `ui/`
- * are explained at the top of the first two lessons.
+ * `../api`: `chat.http.ts` says what can be asked, `chat-controller.service.ts` answers. The
+ * markers and `ui/` are explained at the top of the first two lessons.
  *
  * The api lives in the page, so its calls never show in the browser's Network tab. The assistant
  * needs 20 seconds for its reply in "Layers", counted from the load: reload the page to see it
