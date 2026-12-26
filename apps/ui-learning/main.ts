@@ -23,7 +23,8 @@ const root = document.getElementById('root')
 if (root === null) throw new Error('#root is missing from index.html')
 
 /*
- * Each lesson at `/<folder>`, the last one at `/` too.
+ * Each lesson at `/<folder>`, the last one at `/` too. `l19-server` is not here, as its page comes
+ * from a server of its own: `make ui-learning-server-dev`.
  *
  * ⚛️ `createRoot(root).render(…)`.
  * 🔬 A mount is a Layer: the lesson is on the page while the Layer is up, and `launch` keeps it up:
