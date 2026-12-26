@@ -93,7 +93,9 @@ paths:
 - **Requirement:** it is made from a read right before the write (`new PlacedOrder({ ...order, note
   })`), after any call to the outside and inside the transaction where one is open; where a rival's
   change must win or must stop the write, the update states that column as read as its condition.
-- **Applicability:** a record a move of its status made is written under the status it left.
+- **Applicability:** a record a move of its status made is written under the status it left, which
+  stands for that read where only such moves change the record (`the order read again after the
+  payment, then shipped` → `orders.update(shipped, { status: [paid.status] })`).
 - **Purpose:** the write puts back every column as the copy holds it, so the older the copy, the
   more changes of others it undoes; one made between that read and the write is still lost, but
   for a column the condition names.
