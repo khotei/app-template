@@ -1,11 +1,13 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect } from 'effect'
+import { Effect, Layer, Number as Num, Ref } from 'effect'
+import { HttpClient } from 'effect/http'
 import { TestClock } from 'effect/testing'
 import { HtmlLocator, HtmlPlay } from 'effect/ui/html/testing'
-import { type Case, Locator, TestHost } from 'effect/ui/testing'
+import { Case, Locator, TestHost } from 'effect/ui/testing'
 
 import { ChatDeskCases } from '#testing/l20-slice/chat-desk.test-fixture'
-import type { ChatDesk } from '#ui-learning/l20-slice/chat-desk'
+import { PageHttpClientLayer } from '#ui-learning/api/api.layer'
+import { ChatDesk } from '#ui-learning/l20-slice/chat-desk'
 
 const alert = HtmlLocator.role('alert')
 const askButton = HtmlLocator.role('button', { name: 'Ask' })
@@ -18,8 +20,23 @@ const chats = {
   models: HtmlLocator.role('button', { name: 'Models' }),
 }
 const list = HtmlLocator.role('list', { name: 'Chats' })
-const replying = Locator.text('The assistant is replying…')
+const replying = Locator.text('The assistant is replying…').pipe(Locator.inside(chat))
 const tryAgain = HtmlLocator.role('button', { name: 'Try again' })
+
+// The page's own api, with a count of the calls sent to it, by a query or by any other way.
+const layerCountedHttpClientTest = (calls: Ref.Ref<number>) =>
+  Layer.effect(
+    HttpClient.HttpClient,
+    Effect.gen(function* () {
+      const client = yield* HttpClient.HttpClient
+      return HttpClient.transform(client, (answer) =>
+        Effect.andThen(
+          Ref.update(calls, (count) => Num.increment(count)),
+          answer,
+        ),
+      )
+    }),
+  ).pipe(Layer.provide(PageHttpClientLayer))
 
 // A chat picked, and its first read answered or lost. The api takes 400 ms for the list, and as
 // long again for the chat.
@@ -38,8 +55,8 @@ const openedOn = Effect.fnUntraced(function* (
  * Each test is `.fails` until you write what it asks for: it is green while it fails, and once it
  * passes the runner says "Expect test to fail". Take `.fails` off the one you work on.
  *
- * ⚛️ They click, type and read the page, and no test reads your Model, so a desk in one component
- *    and a desk in five pass alike.
+ * ⚛️ They click, type and read the page, and one counts the calls to the api. No test reads your
+ *    Model, so a desk in one component and a desk in five pass alike.
  */
 describe('ChatDesk', () => {
   // STEP 1
@@ -107,16 +124,20 @@ describe('ChatDesk', () => {
   // STEP 3
   it.effect.fails('shows the reply once it comes, and then stops asking', () =>
     Effect.gen(function* () {
-      const play = yield* openedOn(ChatDeskCases.live, chats.layers)
+      const calls = yield* Ref.make(0)
+      const { counted } = Case.make(ChatDesk, {
+        counted: { layer: layerCountedHttpClientTest(calls) },
+      })
+      const play = yield* openedOn(counted, chats.layers)
       yield* play.expect(replying).toExist()
 
       // The assistant needs 20 seconds for this one, counted from the load.
       yield* TestClock.adjust('22 seconds')
 
       yield* play.expect(chat).toHaveText(/It says how a service is made/)
-      const before = play.root.fetches().length
+      const before = yield* Ref.get(calls)
       yield* TestClock.adjust('10 seconds')
-      assert.strictEqual(play.root.fetches().length, before)
+      assert.strictEqual(yield* Ref.get(calls), before)
     }).pipe(Effect.provide(TestHost.layer())),
   )
 
@@ -251,6 +272,7 @@ describe('ChatDesk', () => {
 
       yield* play.click(askButton)
       yield* play.click(chats.models)
+      yield* play.expect(asked).toBeAbsent()
       yield* play.type(box, 'Explain views')
       yield* play.click(askButton)
       yield* TestClock.adjust('6 seconds')
