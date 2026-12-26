@@ -310,6 +310,7 @@ describe('ChatAssistant', () => {
 
         const failure = yield* Fiber.join(failing)
         assert.deepStrictEqual(yield* sentAt, expected.sentAt)
+        assert.instanceOf(failure, LlmError)
         assert.include(failure.message, expected.message)
       }).pipe(Effect.provide(layer))
     },
