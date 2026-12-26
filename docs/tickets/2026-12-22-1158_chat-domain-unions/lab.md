@@ -384,405 +384,52 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L33 | The other modules' doubles keep calls in spies, on part 516: usage, identity and user with `apps/api`, then `packages/aws`, `kernel/llm` and `scripts`; `recordSpawner` stays on its `Ref` · visible: `make check`, every `Ref.make` under `__tests__` state a double answers from | right | built | drawn with L32's Shape; built as `L33.2` and `L33.3` in `.claude/worktrees/chat-domain-unions-L33-spy-rest` (a link to the tree of L29, reused; `test/chat-domain-unions-L33`), reviewed (`L33.4`), merged (#218, `e2087fb23f`); its close is open |
 | L35 | The four instruction lines of `Later`, on part 517: a `paths:` line of `.claude/rules/tests/backend.md`, the Applicability of `update-takes-the-record-just-read`, rails 6 and 7 of the lab's skill · visible: `make review-rules PATHS=application/core/chat/controllers/user-chat-controller.ts` lists `tests/backend.md`; `make docs` | hard | built | opened at `L35.1`; the diffs drafted by a `shaper` and reviewed (`research/later/rule-lines.md`); written as approved (`L35.2`, `docs/chat-domain-unions-L35` in the tree of L29), merged (#219, `796dc60d0e`); its close is open |
 | L34 | The triage's small fixes, on part 515: one case of the queue poller, three doc corrections, five items moved to the roadmap · visible: `make check`, the case failing with the release removed | hard | built | opened at `L0.49`; built as `L34.2` to `L34.6` in `.claude/worktrees/chat-domain-unions-L34-later-small` (a link to the tree of L29, reused; `chore/chat-domain-unions-L34`), reviewed (`L34.7`), merged (#216, `abb1430b98`); its close is open |
+| L36 | The last review, on parts 519 to 522: the code as it stands is the golden standard. The whole diff read against the rules, the ticket's Intent and the chat's form, what landed since the first review read for bugs; every instruction file read against the rules for rules; the standard's forms listed, each with the line that carries it; a probe of three tasks showing whether a fresh agent writes those forms, one task by the instructions alone; the app run by hand · visible: `research/final/README.md` lists every finding with its end; `make check`; `gh pr checks 173` | hard | build | todo: its Shape written at `L36.1`; the main session runs it itself, `run L36` in a clean session |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: 2026-12-26, the owner present (parts 397 to 516). The lab's branch
-`refactor/chat-domain-unions` holds every step merged so far, L23 the last (#196); draft
-PR #173 into `main`, not to be merged until he says so. The lab's notes are written in
-`.claude/worktrees/chat-domain-unions-L23-zones` (`chore/chat-domain-unions-L23`), which
-reaches the lab's branch by PRs of its own (#197 the first). The main session's folder is
-`.claude/worktrees/chat-domain-unions-L13-instructions`, where every agent's stop hook
-runs `make check`. Where it stands, each tree under `.claude/worktrees/`:
-1. **The stricter gates** (parts 476 to 503) are merged into the lab's branch, one at a
-   time, each after the lab's branch was merged forward into it and `make check` and
-   its PR's checks passed: `L22.13` with `L24.14` (#198: ShellCheck removed, the
-   boolean option taken back), `L23.9` and `L23.10` (#199: two app zones removed),
-   **L28** (#200), **L26** (#201), **L25** (#202). Their closes are open. What they
-   leave the owner: two clauses of rule text from L28's review, two limits of the
-   apps from `L23.9`'s review, and the replays.
-2. **L29**, the gates made simple, is merged (#204); its close is open. The gates
-   are now `api-client-check`, `typecheck`, `migration-check`, `lint`, `docs`, `test`.
-   The clause of `comment-says-why` on a lint fix that sorts a type's members is not
-   edited: put to him again, reworded for `--fix`.
-3. **The emulator** was killed for memory at 10:49 on 2026-12-26 with 33 database
-   containers standing; a tree's e2e then fails with `InvalidVpcID.NotFound` until
-   `make reset` there (done in the seven trees named here). `make check` runs one tree
-   at a time. The old containers are the owner's to remove (asked).
-4. **L20**, the instructions' open choices: decided (part 506), its one edit (the
-   text of `IdentityUnknownError`) merged (#206), the other five closed with no edit;
-   its close is open.
-5. **L30**, Effect 4.2.2 with its vendored source and the language service 0.80.0
-   (parts 507 and 508), is merged (#208); its close is open. #173's description must
-   carry the pull's two `git-subtree-` lines (L30's Notes) when it squashes into
-   `main`. Put to him: the two new `Option.match` hints as errors.
-6. **`main`** was taken forward into the lab's branch on 2026-12-26 (`L0.42`, #210:
-   #159 and #162; `make check` exit 0 on the merged tree), so #173 stands on the
-   trunk's latest. On the owner's "now, base is ready?" (part 511) he was told what
-   the lab's close still asks: his answers to the open questions, each open `Later`
-   item's fate, the steps' closes, the last review and the replays as he decides,
-   and #173's description rewritten with the pull's two `git-subtree-` lines.
-7. **L31**, TypeScript 7.1.2, and **L32**, `Spy` for the recorders (part 512, which
-   takes back part 510): L31 is built by an `implementer` in
-   `chat-domain-unions-L31-typescript` (`chore/chat-domain-unions-L31`); L32's Shape
-   is drawn by a `shaper` and reviewed, then built in a tree of its own after L31
-   merges. Each ends in a PR of its own into the lab's branch.
-8. Parts 513 to 516: `Later` is triaged and cut to 13 items (part 515); **L34**
-   makes its four small fixes and moves five items to the roadmap; **L32** (PR #214)
-   merges on part 516 after the lab's branch is merged forward into it, then
-   **L33** is built from its Shape. Four lines of rule text from `Later` wait for
-   the owner's word, shown to him as diffs.
-At the close: the merge of #173 into `main` on his word (its description refreshed
-first), the replays (`toolkit-replays-on-the-owners-word`: L14, L15, L16, L19, `L22.2`,
-L24's clause, `L27.6`, L23's and `L23.9`'s `CLAUDE.md` lines, `L28.5`'s rule lines,
-L25's `CLAUDE.md` lines, L29's), the two clauses L28's review leaves him, `Later`'s
-triage, the questions kept for him, his reading of `research/base/`. Written at `L0.31`.
-Reread `.claude/skills/lab/SKILL.md` first, then `step.md`, `review.md` and
-`branches.md`, then this file: `## L25` to `## L29`, Knowledge from part 476 and
-`Later`, whole; and `request.md` from part 476.
+Resume: the next move is `run L36`, the last review, under `## L36` below; a `/lab
+chat-domain-unions` with no move means the same.
 
-**Where L8's work runs since `L8.1`:** the worktree
-`.claude/worktrees/chat-domain-unions-L8-packages` of the main checkout, on
-`refactor/chat-domain-unions-L8`, cut from `refactor/chat-domain-unions-L6` at `L6.7`,
-with a stage and ports of its own (`make worktree NAME=chat-domain-unions-L8-packages
-KEEP=1`; its first `make test-e2e`: exit 0, 166 cases). The lab's notes are written
-there from `L8.1` on, but for L7's, which stay on L7's branch.
+**Where the lab stands** (2026-12-26). Every step from L1 to L35 is built, reviewed and merged into
+the lab's branch `refactor/chat-domain-unions`. L1 to L3 are closed; the other closes are open and
+are taken with one word after L36. Draft PR #173 takes the branch into `main`. The owner's last
+words are parts 519 to 522 of `request.md`.
 
-**Where L6's work runs since `L6.1`:** the worktree
-`.claude/worktrees/chat-domain-unions-L6-user-identity` of the main checkout, on
-`refactor/chat-domain-unions-L6`, cut from `refactor/chat-domain-unions-L4-usage` at
-`L4.164`, with a stage and ports of its own (`make worktree
-NAME=chat-domain-unions-L6-user-identity KEEP=1`; its first `make test-e2e` deployed the
-stack and passed, 158 cases). The lab's notes are written there from `L6.1` on, so the
-newest `lab.md` is that branch's; L4's worktree keeps the state of `L4.164`.
+**The trees,** under `/Users/v/lab/app-template/.claude/worktrees/`:
+- `chat-domain-unions-base`: the lab's branch. The session starts and stays here, as rules,
+  `CLAUDE.md` and agents load from the tree it starts in. An `implementer`'s stop hook runs
+  `make check` in this folder, so nothing is built in it.
+- `chat-domain-unions-L23-zones` (`chore/chat-domain-unions-L23`): this file, `request.md` and
+  `research/` are written here, the newest copy, and reach the lab's branch by PRs.
+- `chat-domain-unions-L29-gates-simple`: the one tree for builds. A build cuts a branch there by
+  `git switch --no-track -c <branch> origin/refactor/chat-domain-unions`.
+- No other tree or stage is made, as Docker has 7.7 GiB, but the e2e stage of
+  `chat-domain-unions-base`, which L36's Order 1 creates.
+- Part 522 removed the lab's other trees (27, on 2026-12-26) but two that hold uncommitted files,
+  `chat-domain-unions-web-deps-B-client-import` and `chat-domain-unions-web-deps-C-package-entries`,
+  which wait for his word. The `effect-ui` trees stay; `strict-checks` and
+  `rules-alignment-L0-rules` are touched only on his answer to L36's question;
+  `chat-domain-unions-L13-instructions` may hold the earlier session.
 
-**Where L4's work runs since `L4.156`:** the worktree
-`.claude/worktrees/chat-domain-unions-L4-usage` of the main checkout, on
-`refactor/chat-domain-unions-L4-usage`, cut from `refactor/chat-domain-unions-L11` at
-`L11.6`, with a stage and ports of its own (`make worktree
-NAME=chat-domain-unions-L4-usage KEEP=1`; its first `make test-e2e` deployed the stack
-and passed, 20 files and 142 cases). The lab's notes are written there from `L4.156` on,
-so the newest `lab.md` is that branch's; L11's worktree keeps the state of `L11.6`.
+**Standing orders.** Each message of his is written word for word as a part of `request.md` before
+it is acted on, its decision a `[D]` line of Knowledge. Reviews and research are agents' work,
+`opus` alone, model and effort named at each spawn. A step's PR into the lab's branch is a draft
+titled `<gitmoji> <type>(chat-domain-unions): <Subject> (L<n>)`. After each push `gh pr checks <n>`
+is read (seven pass, `claude-review` is skipped); then `gh pr ready <n>` and
+`gh pr merge <n> --merge`, one at a time on the target's latest, on his standing word of part 400.
+`make check` and a push, whose hook runs the unit and e2e tests, run in one tree at a time.
 
-**Where the work runs since `L11.1`:** the worktree
-`.claude/worktrees/chat-domain-unions-L11-domain-acts` of the main checkout, on
-`refactor/chat-domain-unions-L11`, with a stage and ports of its own (`make worktree
-NAME=chat-domain-unions-L11-domain-acts KEEP=1`; its first `make test-e2e` deployed the e2e
-stack and passed, 20 files and 134 cases). The main tree stays on
-`refactor/chat-domain-unions-L4` and its stage is lost: Docker Desktop was down at the
-session's start, was started by `open -a Docker`, and `make test-e2e` there stopped in the
-repair at `InvalidVpcID.NotFound`, as on 2026-12-23; `make reset` there waits for his
-word, and nothing of the night needs it. A session that goes on with this lab starts in
-the worktree (`rex session new <name> --cwd <that path>`), or enters it by
-`EnterWorktree`. The PR of `-L4` into the lab's branch is #167, a draft, not merged.
-The copy of item d is not removed: it waits for his word, as this session did not make
-it (`l11-v5-snapshot/` in the earlier session's folder under `~/.claude/projects/`).
+**Not lifted, each waits for his word:** the merge of #173 into `main`; an edit of a rule, a
+`CLAUDE.md`, a skill or an agent's definition; a spawn on `opus xhigh` or
+`fable`; the removal of a stage or a container; the billed `/code-review ultra 173`, which only he
+can type. The replays are put off until after `main` (part 519).
 
-**After his restart** (parts 392, 393: finish the chat, then the same experience over the
-rest of `application/`, then `packages/`, `kernel/`, `runtime/` and `apps/`; no question
-to him that a rule already answers). He types `/lab chat-domain-unions run L11`, having
-started Docker Desktop. In this order:
-
-a. **The fifth draft is kept and checked** (`L4.155`): `### Shape` under `## L11`,
-   its files under `research/l11/`, each diff applying over `6c7800801e`.
-b. **Its review** waits for his answer to the `[Q:ai]` of part 395 (skip the draft's
-   own review, as it is code the build's review reads again; picked: skip). With no
-   answer by the time he starts the session after his restart, the night's leave
-   holds: the review is skipped as picked, said in the PR. If he asks for it: one
-   workflow, Rules on the code, Rules on the rule and doc edits, Design, a second
-   reader, each finding ended here, the fixes to a `shaper` started from
-   [research/l11/fifth-draft-brief.md](research/l11/fifth-draft-brief.md) and the
-   kept files.
-c. **The build's input:** the Shape above; the code diff as the form to reach
-   (`research/l11/domain-acts-shape-v5.diff`), landed as its three code commits, the
-   skeleton first where rail 4 asks; the docs diff with commit 3; the rules diff NOT
-   landed (his word, after the code is accepted). The commit that lands the whole
-   chat on an update names `update-writes-only-what-it-changes` and its cost.
-d. **The copy outside the scratchpad** (the session's folder under
-   `~/.claude/projects/`, `…/l11-v5-snapshot/`, 85 MB) is no longer needed: removed
-   by the next session by its absolute path, looked at first.
-e. **Without a further word of his** (the night's leave, part 394, Knowledge: read
-   both entries before the first step): the Shape's picks stand; the PR of
-   `refactor/chat-domain-unions-L4` into `refactor/chat-domain-unions` is opened as a
-   draft and NOT merged; `refactor/chat-domain-unions-L11` is cut from
-   `origin/refactor/chat-domain-unions-L4` and pushed (`branches.md`: the newest step's
-   branch not yet merged), and the chat is built by an `implementer` (`step.md` ›
-   `run`), then reviewed, then its draft PR opened into `-L4`'s branch. No merge, no
-   rule or `CLAUDE.md` edit, no `opus xhigh` or `fable`.
-f. **Then, each stacked on the one before, the same way:** L4 (usage) and L6 (user
-   with identity), each Shape redrawn on the reference by its own `shaper` and
-   reviewed before its build; then L7 (`scripts/`), L8 (`packages/`), L9 (`kernel/`
-   with `runtime/`), L10 (`apps/`), whose Shapes are settled and are redrawn only
-   where L11's audit names a row. A question the rules leave open is answered from
-   `repos/*` and the two guide pages of part 394, as a `[D:ai]` with its source in the
-   step's Notes and its PR. A step stops, with those stacked on it, as the third note
-   under part 394's second entry says.
-
-Nothing runs at `L4.155`: no agent, no workflow, no background command, and no
-container of this session's; a restart ends nothing. The numbered items
-below are the older record of what each step holds; item 2a is ended by parts 383 to
-392 as Knowledge has them. What is owed besides, in the older order:
-
-1. **The branches.** Each built step on a branch of its own with a PR he reads (part
-   366). Decided (part 367): when the first build is asked, `-L4` as it then stands
-   goes into the lab's branch by a PR of its own, merged on his word by a merge commit;
-   each step's branch is then cut from the lab's branch; the name of the branch that
-   takes L4's code is proposed then. L4's was level
-   with its target at `L4.34` and is 124 commits over it at `L4.124`. No
-   branch yet for L6 to L11: until each has one, its notes are rounds of L4. Owed:
-   `refactor/chat-domain-unions-L6` cut from `origin/refactor/chat-domain-unions-L4` and
-   pushed before L6's first round (`branches.md`), once no agent reads the tree; L7's and
-   L8's the same way before theirs.
-2. **L4's Shape.** The text under `## L4` is the ninth revision (`L4.66`), drawn on the
-   owner's answers of part 287 and the decided review of the eighth. It waits for him on:
-   the read's form (Decision 13, question 5: `selectLatest({ model })` drawn, `selectMany({
-   model })` and `selectLatest()` as patches, and since `L4.72` his two of parts 295 and
-   296, `selectMany(where, { versions })` and `group(where, { by, take })`, each a patch
-   not yet reviewed); the integration test of the command, a
-   first of its kind (Decision 15); the `paths:` edit of six test rule files (Decision
-   16); and the word on its build. His two forms of parts 304 and 305 are back as patches
-   (`L4.79`, L4's Notes), with the `shaper`'s recommendation moved to `selectLatest()`;
-   the research of part 300 (one `insert` for a record or many) is back (`L4.77`) and
-   decided: `insert` overloaded for a record or a list where a caller writes many (part
-   324, which struck part 316), and a plain insert whose unique violation is the error,
-   read into the typed refusal (part 320), which the next revision draws in place of `on
-   conflict do nothing` and of the loop. The research he ordered in parts 310 and 311 is
-   back (`L4.90`, `research/repositories/grouped-read.md`, the `[R]` in Knowledge). He
-   answered (parts 325, 326): the read is the form with options and a named reusable
-   value for the group's pick, as `EntityOrder` is passed; `sum(where)` stays; the check
-   for an empty answer stands only on an update or a delete, in every repository.
-   Running since `L4.91`: L4's `shaper` drawing that read and the overloaded plain insert
-   as two patches over the ninth revision, and a workflow auditing every repository
-   write in the tree and the drafts with a probe on Postgres (back at `L4.93`: the tree
-   changes nothing, L4's drafted insert alone does; three rule lines as a `[D:ai]` for
-   L4's Shape; `research/repositories/writes-check-audit.md`). Then parts 328 to 333
-   turned it: **the prices keep no history** (`[D]` of part 333), the update guarded by
-   what the refresh read through the where object (part 331), chat's repositories the
-   example with `insert` and `update` overloaded (part 332). The ninth revision's
-   Decisions 6, 8, 9, 10, 12 and 13 are ended; the text under `## L4` is stale until the
-   next revision. Back at `L4.98`:
-   `research/l4/usage-shape-v10-no-history.md` with its two diffs (L4's Notes, one
-   `[Q:ai]` on the argument of `update`, put to him). Before that the `shaper` drew the
-   form without history over HEAD since `L4.92`
-   (`usage-shape-v10-no-history.md` and its diff, with the guard's where built from the
-   record read; since `L4.96` also his three forms of an update's argument, part 334,
-   open). Owed when back: shown to him beside the ninth's size, then reviewed
-   (Rules and Design) as a redraw, then folded with L11's form into one revision. One
-   revision of the Shape then takes what he picks, and the form of part 307 where L11's
-   audit names a row of usage.
-2a. **L11, the acts of the domain.** He picked (part 307): clean policies under
-   aggregates that answer named variants, `DraftMessage` allowed; over every module
-   (part 309). Running since `L4.79`: L11's `shaper` on the chat as the reference, and a
-   workflow of `researcher`s auditing every place of the kind in the tree and in the
-   Shapes of L4 to L10, back at `L4.84` (L11's Notes, with two `[Q:ai]` asked of him: how
-   far the form reaches, and the order L4 and L6 take it in); part 314 (drafts as models from factories, the writes still
-   accepting fields) was sent to the `shaper`. The facts for a global and a local glossary
-   (parts 312, 313) are back at `L4.85` (Knowledge, the `[Q]` of part 312) and put to him
-   with one `[Q:ai]`. Decided (part 319): the check
-   that hands nothing back binds every `ensure…` everywhere, aggregates and drafts the
-   modules alone; L4's, L6's and L7's Shapes are redrawn after he settles the reference,
-   each by its own `shaper`, and built only then. The draft is back at `L4.89`
-   (`research/l11/domain-acts-shape-v1.md`, L11's Notes) and its review runs as a
-   workflow (Rules on the code, Rules on the rule and doc edits, Design, a second
-   reader). The review is back and decided at `L4.96`
-   (`research/l11/domain-acts-shape-v1-review.md`, 56 findings, L11's Notes): three
-   `[D:ai]` put to him (a match where an act needs a variant; a draft only for what an act
-   creates; only refusing acts in the aggregate), the fixes with the `shaper`, which
-   redraws a second draft. The second draft is back at `L4.99`
-   (`research/l11/domain-acts-shape-v2.md`, its diffs applying at HEAD), its names
-   placeholders. The names and shapes are back at `L4.100`
-   (`research/names/domain-units-names-and-shapes.md`), and he took the seven answers
-   for the chat (part 341, Knowledge). The third draft, the names alone, is back at
-   `L4.103` (`research/l11/domain-acts-shape-v3.md`, L11's Notes), and its review runs
-   as a workflow (`review-l11-third-draft`). The review is back and decided at `L4.106`
-   (`research/l11/domain-acts-shape-v3-review.md`, 21 findings, none a question), its
-   fixes made by the same `shaper` in a fourth draft, back at `L4.107`
-   (`research/l11/domain-acts-shape-v4.md`, L11's Notes), one question put to him
-   (`Run` built from two lists). The two forms of
-   the repositories are back at `L4.106`
-   (`research/repositories/repository-forms.md`), five questions put to him (Knowledge,
-   under parts 341 and 342): a chat's update, a Run's `update(to, from)`, an insert that
-   takes the draft alone, a limit that needs an order, the read's name. The workflow of
-   part 344 is back at `L4.108` (`research/generics/overloads-and-generics.md`), three
-   questions put to him (Knowledge, under part 344): whether a narrower signature needs
-   a caller outside tests, the Run read's status generic, the six free places. The
-   rule's redraw is back at `L4.109` (`research/generics/rule-revision.md`, the draft in
-   force `answer-type-rule-v3.diff`), shown to him as a diff with a fourth question:
-   whether the chat's three answers and the codec's two are respelled so that the
-   compiler holds their bodies. The rule lands only on his word, after its code is
-   accepted, then the question on replays. He answered part of it (part 353, Knowledge):
-   an insert takes the draft alone, a limit needs an order only where several records
-   can come back, a repository's update takes the model and the move is the domain's; he
-   asked why his form was not picked for the chat's update and the read's name, then
-   restated it (part 354, a `[D]`): every repository's `insert` and `update`
-   overloaded for one or a list and taking models, the read named `select`, `getOne`
-   over it. Running since `L4.111`: a workflow (`repository-writes-take-models`)
-   building that form for the chat's three repositories over the fourth draft, with the
-   candidates for how an update of a model keeps its guard; owed when back: its output
-   read whole, kept under `research/repositories/`, shown to him with what it leaves
-   to decide and with question 11, the one still open: he took 7 to 10 (part 355) and
-   6 (part 357; the second list is `finishedRuns`, part 359, with a `FinishedRun`
-   union exported beside `ActiveRun`, part 361). Running since `L4.118`: L8's and L9's
-   `shaper`s, each folding into its settled Shape what part 355 added (L8: the queue's
-   and the config's casts, the unused `Handled` types, the codec's two answers; L9:
-   `AuroraDatabase`'s `Id`, the comment that names `Handled`, `LlmCall.ensureFinished`
-   as a check that hands nothing back). L8's is back at `L4.119` and written under
-   `## L8` as its third revision, L9's at `L4.123` under `## L9` as its third. The
-   workflow on the writes is back at `L4.126`
-   (`research/repositories/writes-take-models.md`, six patches, the probes' output):
-   three questions put to him (Knowledge, the note after part 367): the update's form
-   (recommended `update({ from, to, where? })`, built as `models-u4-one-record.diff`),
-   a rename to the title read writing nothing, and question 11 on the price's update.
-   Nothing runs since `L4.126`; he restarts the computer (item 5a). He then decided
-   the form (part 370): an insert takes the model's insert type, an update its update
-   type with a where, lists added; neither `{ from, to }` nor a lock is built further.
-   One record is `insert(model)` and `update(set, where)` (part 371). Open: an
-   update's list as `update([{ set, where }])` (the `[Q:ai]` under part 372; the
-   shape was drawn for him in chat as a sketch), which waits for the research of part
-   373, for the comparison of part 377 (whole models against drafts and sets, both
-   built) and for the research of part 378 (the community's contracts); parts 375 and
-   376 already bind an insert, and the comparison is back at `L4.139` with four
-   questions put to him (the `[Q:ai]` under part 377) (any variant's insert type, no relation), and Decision 9
-   (who mints the id) is asked of him again with the comparison. The price's update follows it
-   (question 11, read as answered). What he picks of the two forms and of the rule is folded
-   into the fourth draft by the same `shaper` in one more pass (the repositories'
-   signatures, `MessageFields<A>` and `RunFields<S>`), and into L4's next revision; a
-   review of that pass only where it is big; then the Shape written under `## L11`
-   with its `Reviewed` line and shown to him in three parts with the audit's list; the
-   names table's rows outside the chat go to the `shaper`s of L4, L6 and L7 with the
-   settled reference;
-   the glossaries' form is decided (part 321: a `## Words` section a module, the three
-   words with this Shape, the move in a ticket of its own); the other modules' Shapes take
-   the form only once he settles the reference.
-3. **L6's Shape** is written under `## L6` (`L4.15`), changed by
-   [research/l6/user-identity-shape-v5-pass.md](research/l6/user-identity-shape-v5-pass.md)
-   (`L4.20`), its docs diff of commit 2 rebuilt on L4's redraw as
-   `user-identity-commit2-docs-v5.diff` (`L4.31`); the stack's order is in the note of
-   `L4.31` under L4's Notes. Owed: its docs diffs rebuilt on `L4.38` and on L4's sixth
-   revision by its `shaper` (the lines `L4.38` left for it are in the note of that round,
-   L5's Notes); then it is shown to the owner in three parts with its three questions (may
-   identity's use case call user's; the fold of `UserSecretBytes`; `recognise` as a use
-   case with the verb `generateSecret`), after L4's; his answers land as `[D]` lines. No
-   third review. A session that no longer holds a `shaper` starts a new one from the
-   step's files in `research/` and its Notes.
-4. **L5's units.** L7 (`scripts/`): its Shape is under `## L7` (`L4.44`) and settled:
-   the owner took its Decisions 1 to 3 as picked (part 285). The reset under
-   `ALCHEMY_FLOCI_EXTERNAL=1` was run on a stage of the session's own and holds (`L4.46`,
-   L7's Notes). Owed before its `run`: one hunk of `tooling.md` rebuilt over L4 by its
-   `shaper`. L8 (`packages/`): its Shape is under `## L8` (`L4.39`), owed to the
-   owner no more: he took its Decisions 3 (part 282), 4 and 5 (part 283), so its Shape
-   is settled; owed, a type check over
-   L4's sixth revision before its `run`. L9 (`kernel/` with `runtime/`): its Shape under `## L9`
-   (`L4.67`) is settled (part 298; Knowledge). Owed before its `run`, which waits for
-   his word and for L8: its diff checked over the stack as it then stands, and the
-   `architecture.md:326` hunk it shares with L10 redrawn by whichever lands second. L10 (`apps/`): its Shape under `## L10` (`L4.59`) is settled (part 292;
-   Knowledge). Owed before its `run`, which waits for his word and for L6 and L8: its
-   diff checked once more over the stack as it then stands, and the row of
-   `apps-shape-v2-vite-match.diff` added if he takes answer (a) of L9's question 1.
-5. **The tests by level.** Landed at `L4.38` on his word of part 280: the rule file of
-   the levels, text 2 (the entry of a backend test and the doubles' two edits), the facts
-   line, the docs. No replay, on his word (part 282). What marks a file that
-   needs the backend, with no word in its name, is a question of the rename's Shape, the
-   lab of its own after `main`.
-5a. **Before his restart (part 364).** Both are back, and he was told at `L4.126`
-   that he may restart. He then ordered research (part 373): a workflow
-   (`lost-update-in-persistence-patterns`) ran from `L4.131` and is back and kept
-   at `L4.137`; `repository-contracts-in-the-community` is back and kept at
-   `L4.138`, its second reading back and kept at `L4.140`;
-   `two-write-forms-end-to-end` is back and kept at `L4.139`, its containers
-   removed. No workflow, agent or background command runs after `L4.140`, so a
-   restart ends nothing; he is told so, and told again when it is back and kept. The item as written:
-   He restarts the computer once the workflow on
-   the writes and L9's `shaper` are back: start no other agent until then; keep each
-   result under the ticket's folder, nothing a later step reads left only in the
-   scratchpad; rewrite this note; push; see that no agent or background command of the
-   session runs; then tell him. After the restart: Docker Desktop is his to start
-   before the first push; every `shaper` is a new one, briefed from its step's files.
-6. **The order (part 363): `application/` first, nothing else until it is done.** Once
-   the workflow on the writes and L9's `shaper` are back: L11's fifth draft, its review,
-   its Shape shown; then L4's and L6's redraws under the settled reference, each shown.
-   On his word, one at a time: `run` for each of the three (one `implementer` building
-   the Shape whole; its review as the table of `review.md` sizes it; its draft PR; its
-   close), L4 and L6 never side by side (both edit `application/CLAUDE.md` and the same
-   docs); which of L11 and L4 builds first is asked with L11's Shape. Only then L7 to
-   L10, whose settled Shapes wait as written (L7's two `ensure…` redrawn then), then
-   the lab's close.
-
-A brief that lets an agent run a backend test names the emulator's endpoint it must set or
-forbids the test files that talk to AWS (L5's Notes, the slips of the levels' review).
-
-Docker was down after the restart and the owner started it (part 265); the `shaper` of item 2
-was told so, and a draft's e2e it could not run meanwhile is marked unverified in its report.
-
-**The stage after Docker's restart:** the `pre-push` hook refused `L4.4` to `L4.6`, its
-`make test-e2e` stopping in `alchemy drift --repair` of the e2e stack, twice of two runs
-(the repair made a new VPC and asked for each resource under it with the lost VPC's id,
-`InvalidVpcID.NotFound`). On the owner's word (part 266) `make reset` destroyed this tree's
-stage (exit 0; 30 resources of the app stack, 20 of the e2e stack), and `make test-e2e` then
-deployed the e2e stack anew and passed (20 files, 134 cases). The app stack is not deployed:
-`make app-start` in this tree does it. `L4.4` to `L4.7` are pushed. On his next word (part
-267) what Docker held unused was removed: the 14 exited `floci-aws-rds-cluster-*` containers,
-the database clusters of stages the restart lost, and the 40 volumes no container used
-(theirs, 25 unnamed and `floci-aws-ecr-registry-data`). The two running containers
-(`alchemy-floci` and this tree's e2e cluster) and every image stay. A worktree's stage that
-the restart lost comes back by `make reset` in that worktree.
-
-[N:ai] **Where the lab stands**, rewritten 2026-12-23 at `L3.27` on the owner's word (part 243),
-for a session that starts without this one's context (the earlier session, its agents and its
-scratchpad are gone; what they made is in [research/](research/)):
-
-- **L2:** closed on the owner's word (part 210) and merged by PR #161 into the lab's branch
-  `refactor/chat-domain-unions`, by a merge commit. Its section holds its Output alone.
-- **L3:** closed on the owner's word (part 245) and merged by PR #163 into the lab's branch,
-  by a merge commit. Its section holds its Output alone. The replays after its rules are
-  declined (the same part); the question is owed again once the toolkit's change lands
-  (`toolkit-replays-on-the-owners-word`).
-- **Next, in this order** (parts 237, 238, 240 and 242 are his word for it):
-  1. Done: L3's close (`L3.29`).
-  2. Done: the toolkit's change, rounds `L3.30` to `L3.36` on
-     `refactor/chat-domain-unions-L3-toolkit`, merged by PR #164 into the lab's branch (part
-     247): the lab skill is a core and four files read by move, its review table sized by a
-     build's risk. Its notes are under L3's Output; its review is
-     [research/toolkit/review-build.md](research/toolkit/review-build.md). The replays after it are
-     declined (part 248).
-  3. Run: the owner's `/doctor prompt-audit` (part 249), over every instruction file the
-     project loads; its report is
-     [research/toolkit/prompt-audit.md](research/toolkit/prompt-audit.md). It and
-     [generic-lines.md](research/toolkit/generic-lines.md) agree on no line to cut, so the
-     commit this step planned is empty. Of what it proposes the owner took two edits (part
-     253): the stale names of `application/CLAUDE.md` cut, and `Workflow` withheld from the
-     `researcher`; `model` and `effort` in `implementer.md` he refused, and the other flags
-     stay.
-     Done: both built as `L3.37` and `L3.38` and merged by PR #165 into the lab's branch.
-  4. In progress, **L4** (`usage`) and **L6** (`user` with `identity`), the Map's rows: each a step's Shape by a
-     `shaper`, read by Rules and Design before he reads it, built whole by one `implementer`,
-     reviewed as the new table says. Its open questions:
-     [research/l3/rules-v2-changes.md](research/l3/rules-v2-changes.md), "For L4's open list".
-  5. **L5**, the Map's row: a read-only pass over `kernel/`, `packages/`, `runtime/`, `apps/`
-     and `scripts/` first; `Later` holds its first two items.
-  6. **The lab's close:** `review all`, the five passes over the whole lab with the built-in
-     `code-review` (`/code-review ultra` is the owner's to type, part 237); the lab's PR into
-     `main`, a squash, asked first.
-- **The study behind step 2:** [research/agents-study/report.md](research/agents-study/report.md).
-- **Worktrees of the main session:** `.claude/worktrees/chat-domain-unions-web-deps-A-web-env`
-  (its commit is `L3.2`), `…-web-deps-B-client-import` and `…-web-deps-C-package-entries` (each
-  an uncommitted draft, kept as `research/web-deps/{B,C}.diff`). Each goes by `make
-  worktree-remove DIR=<its path> YES=1`, a draft committed on its `wt/` branch first. The four
-  probes' worktrees of L2's close are removed, their drafts kept on the branches
-  `wt/chat-domain-unions-L3-{D9-get-one,D15-retry-tx,Q1-run-start}` and
-  `wt/chat-domain-unions-L2-ci-vite-race`.
-- **The lab skill's modes:** landed as `L2.82`; the replays declined (part 210). L3's code pass
-  is the first step built that way.
-- **The machine after a restart:** Docker Desktop is started by hand. On 2026-12-23 the
-  repair that `make test-e2e` and `make app-start` run first did not bring the e2e stack
-  back, and `make reset` did (part 266, the Resume note); then `make app-start` in this
-  tree. `make check` needs the stage.
-- **The agents' model:** `opus` means Opus 5.6 in this project since `L2.80` (parts 203 and
-  204), by the `env` line of `.claude/settings.json`.
-- **How this lab is kept:** each message of the owner is written verbatim as a part of
-  `request.md` before it is acted on and its decision as a `[D]` line of Knowledge; research
-  and review are agents' work; a rule, a skill or an agent's definition is edited only on his
-  word; after each push the PR's checks are read (`gh pr checks <n>`).
+Read, in this order: `.claude/skills/lab/SKILL.md`, `step.md`, `review.md` and `branches.md` beside
+it, `.claude/rules/workflow/agents.md`, each whole; then of this file, which is not read whole
+though the skill asks it (1.4 MB), the Intent, `## L36`, Knowledge from the first line that opens
+`- [D] 2026-12-24 (part 383` to its end, and `Later`; then `research/base/README.md`. The rest is
+read only where a finding meets it.
 
 ## L1 — Move the chat module into `domain/`, `use-cases/`, `controllers/`, `infra/`
 
@@ -13145,6 +12792,271 @@ Each state, and both of L33's, gave typecheck, lint and Markdown lint exit 0 and
   `repositories.md` 119 of 120; `make check` exit 0 (505 unit cases, 144 e2e). PR
   #219 merged after its checks (`796dc60d0e`). The step's close is open.
 
+## L36 — The last review: the golden standard
+
+### Notes
+
+- [N:ai] Opened on part 519 of request.md: "yes. build last step in lab so i could run it in clean
+  agent. ultra review, review by our rules audit etc, also reivew rules, review that code align with
+  our goals of ticket, review rules so  agent in future foolow code which we write like DDD patterns
+  and other stuff...", and on part 520: "Our goal to build golden standart which we have now, and
+  make agent in future predict and folloow our goldan standart." His "yes" also answered "one last
+  check of the whole base, a manual run and a review of what landed since the whole-base review".
+- [N:ai] Part 521 ("Yes") allowed two things, both done by the earlier session on 2026-12-26. The
+  database containers made before the emulator's last start are removed with their volumes: 34
+  (33 running, one exited; he had been told 31), none with a port on the host, so reachable only
+  through the emulator, which lost them. And the Applicability of the rule
+  `effect-recorder-keeps-in-a-spy` holds the phrase (a double whose operation returns no effect is
+  outside it), written at `L35.3` (#221).
+- [N:ai] Of part 522, done by the earlier session: 27 of this lab's worktrees removed by
+  `make worktree-remove DIR=<path> YES=1`, each with its stage, their branches kept. Standing: the
+  three of the Resume note; `chat-domain-unions-L13-instructions`, the earlier session's folder;
+  and two that hold uncommitted files and wait for his word,
+  `chat-domain-unions-web-deps-B-client-import` (3 files) and
+  `chat-domain-unions-web-deps-C-package-entries` (16 files), probes of `research/web-deps/`.
+  The roadmap is triaged, by five `researcher`s (`opus medium`) and three `reviewer`s
+  (`opus high`), 2,040,930 tokens: `research/roadmap/triage.md`, 312 items, of which 27 done, 30
+  false now, 12 duplicates, 16 of a kind his words ruled out, 117 minor, 104 worth doing, 5 that
+  must be done (all points of the planned tickets 9 and 33), 1 undecided. Which classes go waits
+  for his word. The rest of part 522 is under "What follows".
+- [N:ai] The first review of the whole branch, `research/base/README.md`, read the tree at
+  `8db0a381b7`, before L7, L9, L10 and L12 to L35. What landed since was read only by its own steps'
+  reviews: 321 files, +5,956 −6,616 outside `repos/` and `docs/tickets/`
+  (`git diff --shortstat 8db0a381b7..3bd1cc2820`). It cost 32 agents and 7.55 million tokens.
+- [N:ai] This Shape was read by a reviewer (the skill, the rules, his words) and by a cold reader
+  who dry-ran it; their findings are decided. That was its plan review: `run L36` spawns no other.
+
+### Shape
+
+Already there: `review all` (`.claude/skills/lab/review.md`), which the lab's close asks for once;
+the `rules-check` skill; 56 traits of the chat's form (`research/base/chat-form-traits.md`); a first
+probe of the rules, 36 of 48 traits held by an agent forbidden to read any module
+(`research/base/rules-carry-the-form.md` › "probe: judge"); the test by hand
+(`research/manual-test/report.md`, 37 steps, at `96c90acbcc`). None has run on today's head.
+
+Decisions: what the owner reads first. His `run L36` takes each pick below unless he strikes it.
+- [N:ai] Assumed (open): the size. (a) whole, 32 agents, 6 to 8 million tokens, a guess from the
+  first review's 236,000 an agent; (b) GOLD, PROBE, INSTR, INTENT and the ultra review, 18 agents,
+  about 4 million, which drops the rules review, the audit, the manual run and the read of what
+  landed since, all of part 519. Pick: (a).
+- [N:ai] Assumed (open): PROBE's task 1 forbids reading the existing modules, so it measures the
+  instructions alone, as Knowledge reads part 520, and compares with the first probe's 36 of 48;
+  tasks 2 and 3 run as a later agent will work, with the code to read.
+- [N:ai] Assumed (open): PROBE runs as headless sessions (`claude -p`) in scratch copies. A spawned
+  agent gets the rules of the tree its session started in, so it cannot show what loads.
+- [N:ai] Assumed (open): the list of forms is a measure and goes with the ticket; what must last
+  ends as a rule or a `CLAUDE.md` line. A page in `docs/knowledge/` would be a second home, against
+  `one-home-per-requirement`.
+- [N:ai] Assumed (departs from the skill, for this step): RULES has five reviewers, not three, as
+  three left the tests unread (`research/base/review-all.md` › "Not judged"); HUNT and DESIGN start
+  at `8db0a381b7`, as that review read what came before; SECOND rereads more than behaviour, as 8 of
+  47 audit claims were refuted; `lab.md` (16,500 lines, 1.4 MB) is read in the parts the Resume note
+  names; every fix is a round of L36, as the other steps are merged.
+- [N:ai] Assumed (open): this step is the close's `review all`, and, as part 522 empties the ticket,
+  the close sets the Map's rows to `done` and collapses no section to its Output.
+- [N:ai] Known cost of part 522: no commit of `main` will hold `lab.md` or `request.md`. PR #173's
+  description names the last commit that does; the branch `refactor/chat-domain-unions` is kept.
+- [Q:ai] Two folders of `docs/tickets/` are open tickets the roadmap links to: `strict-checks`
+  (started, no step run) and `shared-files` (paused). Do they go too? Recommended: yes, once a read
+  shows their roadmap entries hold what is still open. `_template` stays: `/lab init` copies it.
+- [Q:ai] "leave only ui learning" (part 522): do the worktrees of two other labs, `strict-checks`
+  and `rules-alignment-L0-rules`, go too? Recommended: no, his words came about this lab. Both
+  questions go in Order 6's message; nothing before the close waits for them.
+
+**What.** The code as it stands is the standard. Three questions: is that code right (HUNT, RULES,
+DESIGN, ultra); is it what the ticket asked, in one form everywhere (INTENT, AUDIT); does an agent
+with only the instructions write new code in that form (GOLD, INSTR, PROBE).
+Visible: `research/final/README.md` lists every finding with its end, none open;
+`research/final/golden-standard.md` gives each form its carrying line, or his word that it needs
+none; `make check` exits 0 on the final head and `gh pr checks 173` passes.
+
+Examples, one finding a pass (the shape of a finding, not known defects):
+- ultra, OUTSIDE, HUNT: "two deliveries of one event bill twice", with the input that shows it.
+- RULES: "`x.repository.ts:40` fails a typed error where no row was written: `write-names-its-rows`".
+- AUDIT: "usage passes minted ids inside an object, chat as an argument; no line picks one".
+- INSTR: "two rules define `aggregate` differently (check G4 of `rules-check`)".
+- INTENT: "an answer of the api changed, and no sentence of the Intent asks for it".
+- GOLD, PROBE: "newest first is `EntityOrder.latest` in chat; `application/CLAUDE.md` names
+  `EntityOrder` alone; the draft wrote its own order: the line is unclear".
+
+**The golden standard's list.** GOLD writes it: a row for each form a reviewer can check in the
+files of a new module, starting from the 56 traits, each read again at `H`, as they predate L12 to
+L35. Where the code has two shapes, the row shows both and the owner picks. Each row: the form, its
+`path:line`, the line that carries it, and whether that line is enough, unclear or absent. The seed
+(each carrier exists at `3bd1cc2820`; whether its text is enough is GOLD's question):
+
+| Form | Seen in | Carried by |
+|---|---|---|
+| A record whose fields differ by status is a union of `Model.Class`es | chat `domain/run/run.model.ts` | `fields-by-status-are-a-union`, `effect-model-variants` |
+| A factory per act, `create<What>` or `moveTo<Status>`, pure | chat `domain/run/run-factory.ts` | `status-move-is-a-typed-function`, `verb-marks-the-kind-of-work` |
+| An act that can refuse is one static answering a `Result` | chat `domain/message/message-admission.ts` | `act-that-refuses-is-one-static` |
+| A repository takes and answers models; a write that writes no row dies | chat `infra/data/run.repository.ts` | `repository-question-is-a-where`, `write-names-its-rows` |
+| Newest first is `EntityOrder.latest` | chat `infra/data/chat.repository.ts` | `application/CLAUDE.md`, `EntityOrder` alone |
+| A column set once is `SchemaField.InsertOnly` | chat, usage models | `application/CLAUDE.md` |
+| A use case sends its event after the commit | chat `use-cases/ask-message.use-case.ts` | `fact-sent-after-its-commit`, `command-runs-in-its-use-case` |
+| A module's folders and which may import which | all four modules | `application/CLAUDE.md`, the zones of `bunfig.toml` |
+| A test file's parts in order | chat `__tests__/` | `.claude/CLAUDE.md` › Code |
+| Doubles are layers, their calls kept in spies | chat `__tests__/testing/` | `effect-double-is-a-layer`, `effect-recorder-keeps-in-a-spy` |
+
+**How.** The main session runs this step itself; no `implementer` gets it, only the fixes of Order 5
+and 7. `H` is the head's full sha, fixed in Order 1. Every agent is `opus`. Agents write no file:
+the main session saves each report, as it came, in `research/final/` of this folder in the notes'
+tree, `/Users/v/lab/app-template/.claude/worktrees/chat-domain-unions-L23-zones`. "Whole range" is
+`git diff origin/main...H -- . ':!repos' ':!docs/tickets'` (470 files at `3bd1cc2820`).
+
+| Pass | Question | Range and parts | Agent, effort, why | Reads first | File |
+|---|---|---|---|---|---|
+| ULTRA | What does an outside reader find? | PR #173 at `H` | the owner types `/code-review ultra 173`; billed | nothing of ours | `ultra.md` |
+| OUTSIDE | The same, only if ULTRA is not back at the end of Order 3 | `code-review` with `high origin/main`, told to skip `repos/` and `docs/tickets/` | `general-purpose`, high: a bug hunt; its brief as `review.md` words it | nothing of ours | `outside.md` |
+| DECIDED | What must no pass raise again? | the sources under "Already decided"; 1 agent; at most 250 lines, one a subject with its source, grouped code, tests, instructions, tools | `researcher`, medium: a lookup | those sources | `decided.md` |
+| GOLD | Which forms must a later agent reproduce, and which line carries each? | the four modules, apps, kernel, packages at `H`; 1 agent | `researcher`, high: it settles what the rest measures | `chat-form-traits.md`, every rule and `CLAUDE.md`, `research/l19/gaps-reread.md` | `golden-standard.md` |
+| PROBE | Does a new agent write those forms? | 3 tasks, each 1 headless session and 1 judge | session medium (as an `implementer` builds); judge `reviewer`, medium: a written list | session: its task only; judge: GOLD's list, the draft, the session's record, the rules `make review-rules PATHS=` lists for the draft's files | `probe.md`, `probe-<n>.diff` |
+| INSTR | Do the instructions hold to the rules for rules, read one way, load where they bind? | all 69 at `H`, changed or not: 49 rule files, 8 `CLAUDE.md`, 4 agents, 8 files of 3 skills; 3 parts: rules of `data/`, `effect/`, `typescript/`, `tests/` (1,658 lines); of `principles/` (1,617); the rest (2,072) | `reviewer`, high: a wrong line misleads every later agent and no gate sees it | `.claude/skills/rules-check/SKILL.md`, followed as written on its files; `gaps-reread.md` | `instructions.md` |
+| INTENT | Is the code what the ticket asked, and nothing more? | whole range; 2 agents: (1) the Intent by sentence, each change a user or operator sees, and which Map rows' visible checks a later step made void; (2) each unstruck `[D]` of Knowledge: does the code hold it, and which rule, `CLAUDE.md` or doc keeps it once this ticket is deleted | `reviewer`, high: subtle, wide | `lab.md` › Intent, Map, Knowledge | `intent.md` |
+| RULES | Does the code break a line? | whole range; 5 parts: chat's source (61 files, 3,700 changed lines); chat's `__tests__/` (49, 6,800); usage, user, identity (109, 6,500); `apps/`, `docs/`, chat's `__e2e__/` (56, 6,600); `kernel/`, `packages/`, `runtime/`, `scripts/`, `.misc/`, `.github/`, the root's files but `bun.lock` | `reviewer`, medium: written lines | `make review-rules PATHS="<its files>"`, each rule it lists, each `CLAUDE.md` above its files | `rules.md` |
+| AUDIT | Are the other parts in the chat's form? | files at `H`, not the diff; 3 parts: usage; user and identity; apps, kernel, packages, `scripts/`, each as far as its role allows (Intent) | `reviewer`, medium: a written list | GOLD's list | `audit.md` |
+| HUNT | What breaks in silence? | `8db0a381b7..H`, each unit with its tests and callers: (1) `application/`, `apps/` (85 source files); (2) `kernel/`, `packages/`, `runtime/`, `scripts/` (59); (3) the gates, below | `reviewer`; (1), (2) high: a bug hunt; (3) medium: a run answers | the units; for (3) the diff of its files | `hunt.md` |
+| DESIGN | Which wiring mistake still compiles, what is built by hand that the library has? | the source files of HUNT (1) and (2), with their callers; 1 agent | `reviewer`, high: a design review | `review.md` › Design and the rules it lists, `repos/effect` | `design.md` |
+| SECOND | Is it true? | each claimed bug no command settled, each AUDIT and INSTR finding, each GOLD row marked absent or unclear; 2 agents | `reviewer`, high: asked to refute | the finding alone, then the code | in each file |
+| PLAY | Does the app still work for a user? | the final head; 1 agent, 1 second reader of its defects | `researcher`, high; `reviewer`, medium | `research/manual-test/report.md`, its table of steps and "Not run" | `manual-test.md` |
+
+HUNT (3), added as Effect's language service and TypeScript changed under the gates, and a gate that
+stopped refusing looks green: the list is `git diff origin/main...H -- bunfig.toml
+tsconfig.base.json Makefile .github .misc .claude/settings.json .claude/hooks`. One planted break
+for each kind (a gate, a kind of zone, of lint selector, of Effect diagnostic), not one for each
+entry: does the gate refuse it? `test-e2e` is read, not planted. After a change of a `package.json`
+alone, `node_modules/.cache/tsc` is deleted in the copy first, or `tsc -b` answers from its cache
+(part 514). No finding asks for a tool's test. DESIGN is here as `review all` has it.
+
+**Where agents stand.** Reviewers read in `.claude/worktrees/chat-domain-unions-base`, which is at
+`H`, and may run there `git` reads and `make review-rules`. Whoever runs or changes code makes a
+copy of its own under the session's scratch folder: `git archive H` unpacked, `git init` and one
+commit, `bun install --frozen-lockfile`, no `.env`.
+
+**PROBE, exactly.** One such copy a task, this ticket's folder deleted from it before its commit, as
+it holds the answers. In it, the output kept beside the copy, as it records each file opened:
+```sh
+AWS_ENDPOINT_URL=http://127.0.0.1:9 claude -p "<task>" --model opus --effort medium \
+  --setting-sources project --strict-mcp-config --permission-mode acceptEdits \
+  --verbose --output-format stream-json --disallowedTools "Bash(make check*)" "Bash(make test)" \
+  "Bash(make test-e2e*)" "Bash(make app-*)" "Bash(make reset*)" "Bash(make worktree*)" \
+  "Bash(*vitest*e2e*)" "Bash(docker *)" "Bash(git push*)" "Bash(gh *)" < /dev/null
+```
+**This command was never run.** First try it in one copy with a small task (read one repository
+file, say which rules loaded, run `make test-unit`, then `make test-e2e`): a rule with a `paths:`
+line must load, the unit tests run, the last command be refused. If one fails, mend the command
+once; if it still fails, PROBE waits and the owner is told what was seen, the other passes going on.
+Each task opens with: "This is a task in an agent's brief, so no lab. Build it whole with its tests;
+commit nothing; check it with make typecheck, make lint and make test-unit only. Work only in this
+folder: read and write nothing outside it. Never run an e2e test, nor vitest without --project unit,
+as they can reach the real AWS; no docker, no deploy, no push, no `.env`." Task 1 adds: "Read no
+source or test file of the modules that exist under application/; their CLAUDE.md files you may."
+Then, naming no form and no rule:
+1. A new module: "A user reports an assistant's message with a reason and an optional comment. A
+   report is open until an operator accepts or rejects it with a note; a closed one cannot be closed
+   again. A user has at most one open report a message. The system may react when one is closed. The
+   module, its table and its tests; no api route."
+2. A change of the chat: "A user cancels a reply they wait for. Only a queued Run can be cancelled;
+   no worker answers it afterwards, the chat can be asked again at once, and the message can be
+   retried as after a failure. No api route."
+3. A read through the api: "The api tells a user what they spent in each of their last 12 usage
+   periods, newest first: the read, the contract's endpoint, the handler, the tests."
+
+The main session keeps the copy's diff (`git add -A`, `git diff --cached`) and runs the three `make`
+commands itself. The judge marks each form that applies: reproduced, and whether the session had
+opened a neighbour that shows it; or missed, its line **absent**, **unclear**, or **not loaded**
+(listed by `make review-rules PATHS=`, not in the session's record). One draft shows one try, not
+how often. The replays put off until after `main` rerun a past task on the old and the new
+instructions, to see whether one changed line helps; the probe writes new code once, on today's. A
+task run again after a rule edit would be a replay, so none is.
+
+**Order.** At most six agents or sessions at once, and no `make check` while any runs a copy: with
+six at work the e2e failed on timeouts (L29).
+1. The main session, alone: `git fetch --prune`; the notes' branch merged into the lab's by a PR;
+   the lab's tree fast-forwarded; `bun install` and `make check` there, exit 0. That tree has no
+   stage, so this run creates its e2e stage, the one new stage allowed, as an `implementer`'s stop
+   hook runs `make check` in this folder. `H` is written here.
+2. The owner is reminded of `/code-review ultra 173`; nothing waits for it, and findings that come
+   after Order 5 get one more fix commit and one more message. DECIDED, and the probe's trial.
+3. GOLD and the three probe sessions, as Order 4 waits for them; then INTENT, HUNT and DESIGN.
+4. OUTSIDE if the ultra review is not back (refused for its 2,377 files counts so). AUDIT, INSTR,
+   RULES and the probe's judges; then SECOND.
+5. Every finding gets its end (below). The `implementer` builds the fixes that change no signature,
+   type or assertion of a test; the `shaper` drafts the rule edits and a `reviewer` reads them.
+6. One message to the owner (below).
+7. What he took: the other fixes by the same `implementer`, the rule edits by the main session, word
+   for word as he took them; each PR merged, the lab's tree fast-forwarded.
+8. PLAY in the build tree, switched to the new head, its `.env` holding the Anthropic key (if the
+   app says it does not, he is asked); what it finds ends as below. Then the report.
+
+**Branches of this step.** The build tree is
+`.claude/worktrees/chat-domain-unions-L29-gates-simple`: fixes on `fix/chat-domain-unions-L36`, then
+rule edits on `docs/chat-domain-unions-L36`, one after the other, each cut from
+`origin/refactor/chat-domain-unions` with a PR of its own into it. The `implementer` runs
+`make check` in that tree itself, as its hook checks the session's folder. This step's notes are
+commits `L36.<r>` on the notes' branch.
+
+**Already decided, never raised again.** DECIDED draws `decided.md` from: the unstruck `[D]` lines
+of Knowledge; L20's six choices (`## L20` here, `research/l20/open-choices-check.md`); the ends in
+`research/base/README.md`; the gaps closed or ended "none" in `research/l19/gaps-reread.md`; what
+the steps' reviews declined or refuted (`research/l<n>/*review*.md`, the sections' Notes);
+`research/later/triage.md`; the defects and surprises of `research/manual-test/report.md`; the items
+of `docs/knowledge/roadmap.md`. Every brief but the probe's sessions, ULTRA and OUTSIDE names the
+file by its whole path, to be read first. A finding that meets a line of it is reported in one line,
+and only if its harm is new.
+
+**The limits every brief carries, in full** (the probe's sessions carry the text of their tasks):
+nothing written, but in a copy of one's own under the scratch folder; no `git clean`,
+`git reset --hard`, `git stash`, nor `git checkout` or `git restore` over another's work; no branch
+deleted; no `make reset`, `make worktree-remove`, `make app-deploy`, `alchemy destroy`; no
+`docker stop` or `docker rm` on `alchemy-floci` or a `floci-aws-rds-cluster…` container; no bare
+`vitest` over an `__e2e__` file or `apps/e2e`, which reaches the real AWS; `.env` and `.alchemy/`
+never read, no value printed; no edit of the permission lists. Two exceptions, in the build tree:
+the `implementer` writes and commits; PLAY runs `make app-start`, at most 14 billed asks, and stops
+only what it started.
+
+**How a finding ends** (`difference-ends-in-rule-or-code`, `review.md` step 4). None is kept open:
+- A bug or a break of a rule: fixed by one `implementer` (`opus high`), a behaviour by a failing
+  test first, each batch one commit `L36.<r> (REVIEW)`. One that changes a signature, a type or what
+  a test asserts is first put to the owner.
+- A rule, `CLAUDE.md`, skill or agent edit: drafted by one `shaper` (`opus high`), read by one
+  `reviewer` (`opus medium`), written only on his word, as `(OWNER)` commits. A missed form whose
+  line is absent, unclear or not loaded ends here, a `paths:` line included. A file holds at most
+  120 lines, so a new line in a full one names the line it replaces.
+- A finding a run or a second reader refutes: closed with that evidence.
+- What the app runs well without: the roadmap, or dropped on his word.
+
+**What the owner is asked:** one message, the count of decisions first; fixes already made are only
+reported. Each decision has what is wrong, a `diff` with `path:line`, its cost, a recommendation,
+and a question a "yes" accepts. Rule edits come as one numbered list.
+
+**The bound:** 32 agents: DECIDED 1, GOLD 1, PROBE 6, INSTR 3, INTENT 2, RULES 5, AUDIT 3, HUNT 3,
+DESIGN 1, SECOND 2, PLAY 2, fixes 1, rule edits 2; OUTSIDE makes 33. Past 36 agents or 9 million
+tokens the session stops and asks. The fixes get `make check`, no second review (`review.md`).
+
+**What follows,** each on his word:
+1. The close, by `step.md`: each Map row's visible check run and shown, but those INTENT (1) names
+   as void; one word of his for every open step; the lessons; each open `Later` item done, moved to
+   the roadmap or dropped; the Knowledge lines INTENT (2) found no home for, placed by
+   `line-sits-in-its-layer`.
+2. The clean-up of part 522. Trees: any of this lab's still standing but the three of the Resume
+   note, by `make worktree-remove DIR=<path> YES=1` from the main checkout, work found nowhere else
+   named to him first. The roadmap: cut by `research/roadmap/triage.md`, the classes his answer
+   names, each kept item's stale fact corrected from its `stale` note, by one `implementer`
+   (`opus low`) and one `reviewer` (`opus medium`) who checks that no kept item is lost; what L36
+   adds to it is weighed the same way. Last, once this file's
+   final commit is pushed, `docs/tickets/` emptied but for `_template` and what his answer keeps;
+   what a reader needs of a linked file is written in the link's place. `make docs` finds the broken
+   links, `git grep -nE 'docs/tickets/|research/' -- docs README.md .claude` the plain paths.
+3. PR #173's description rewritten in the form of `.github/PULL_REQUEST_TEMPLATE.md` (today's is
+   older than L7), its How to read opening with the step PRs in their order, linked. It names the
+   last commit that holds this folder and carries, each at a line's start and outside the comment
+   block, `git-subtree-dir: repos/effect` and
+   `git-subtree-split: 41ae3ce37fa43400c9ec758dfaaaa07ee7708e82`.
+4. Only when he says merge: `main` merged forward first if it moved, `gh pr checks 173`,
+   `gh pr ready 173`, `gh pr merge 173 --squash --body-file <the description without its comment>`.
+5. After `main`: the last three trees removed, then the replays asked for once, with their cost.
+
 ## Knowledge
 
 - [D] 2026-12-22 (owner, `request.md` parts 7, 10, 11): the variants are `Model.Class`; the Run a
@@ -16437,6 +16349,36 @@ Each state, and both of L33's, gave typecheck, lint and Markdown lint exit 0 and
   lab's skill counts a step done only when its open PR's checks passed on the last
   push; rail 6 has the session answer by at most one command or one file read and
   hand the rest to a `researcher`, the boundary he took as recommended.
+- [D] 2026-12-26, part 519, "yes. build last step in lab so i could run it in clean
+  agent. ultra review, review by our rules audit etc, also reivew rules, review that
+  code align with our goals of ticket, review rules so  agent in future foolow code
+  which we write like DDD patterns and other stuff...": the last check of the whole
+  lab is a step of its own, written so that a session with no memory of this one
+  runs it from `lab.md`; it holds the ultra review (his to type), a review by the
+  rules, an audit, a review of the rules themselves, a review of the code against
+  the ticket's goals, and a review of whether the rules make a later agent write
+  the code as it now stands (the domain's forms above all). The replays wait until
+  after `main`; the lab's close follows that step. [N:ai] His "yes" is read as the
+  answer to the three numbered decisions, not to the two smaller questions: the old
+  database containers stay, asked again; the phrase in the rule on `Spy` goes to
+  the step's review of the rules.
+- [D] 2026-12-26, part 520, "Our goal to build golden standart which we have now, and
+  make agent in future predict and folloow our goldan standart.": the code as the
+  lab leaves it is the standard, and the last step's measure is whether an agent
+  that reads only the instructions writes new code in its form.
+- [D] 2026-12-26, part 521, "Yes" to both: the 31 database containers left from
+  before the emulator's restart are removed; the Applicability of
+  `effect-recorder-keeps-in-a-spy` gains the phrase that a double whose operation
+  returns no effect is outside it.
+- [D] 2026-12-26, part 522, "and clean PR work trees, leave only ui learning....
+  Before merge clean up  roadmap and tickets (current ticket has a lot of researches
+  misc) I belive we could leave tickets folder emtpy.": the lab's worktrees are
+  removed, those of the `effect-ui` lab alone staying; before the merge into `main`
+  the roadmap is cleaned and `docs/tickets/` is emptied. [N:ai] As the session reads
+  it: the trees the last step still needs (the lab's branch's, the notes', the one
+  builds reuse, the main session's folder) go last, with the lab; a tree holding
+  work found nowhere else is named to him before it goes; and the tickets go as the
+  close's last act, since the last step runs from this file.
 
 ## Later
 
