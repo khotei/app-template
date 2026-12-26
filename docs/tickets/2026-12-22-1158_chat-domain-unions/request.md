@@ -5076,3 +5076,16 @@ answer on L20's six choices:
 
 > Решение 1. Добавляю текст ошибке? OK
 > Решение 2. Закрываю остальные пять без правок? OK
+
+## Part 507 — the owner: upgrade Effect and vendor it (verbatim)
+
+Sent on 2026-12-26 at about 12:13 (the machine's clock), while L20's records were merging:
+
+> Look on latest effect upgrade it + vendor.
+> Check if there something meaningfull for us.
+
+## Part 508 — the owner: in a PR of its own into the base (verbatim)
+
+Sent on 2026-12-26 at about 12:14 (the machine's clock), right after part 507:
+
+> do it in separate PR into base
