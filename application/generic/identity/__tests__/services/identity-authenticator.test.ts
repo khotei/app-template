@@ -1,7 +1,8 @@
 import { BunCrypto } from '@effect/platform-bun'
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Effect, Exit, Layer, Redacted, Ref, Result } from 'effect'
+import { Array as Arr, Effect, Exit, Layer, Redacted, Result } from 'effect'
 import { Base64Url, Hex } from 'effect/encoding'
+import { Spy } from 'effect/testing'
 
 import { RegisterUserUseCase, UserReader } from '@app-template/application/user'
 import {
@@ -11,7 +12,7 @@ import {
   UserNotFoundError,
   UserSecretHash,
 } from '@app-template/application/user/domain'
-import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
+import { assertSchemaEquals, epoch, ranWith } from '@app-template/packages/testing'
 
 import {
   IdentityClaims,
@@ -32,12 +33,8 @@ const unknownSecretHash = UserSecretHash.make(
 
 /** A recorder standing in for user's registration: it keeps each credential, answering `storedUser`. */
 function recordRegistrations() {
-  const credentials = Ref.makeUnsafe<ReadonlyArray<UserCredential>>([])
-  return {
-    credentials: Ref.get(credentials),
-    register: (credential: UserCredential) =>
-      Ref.update(credentials, (all) => Arr.append(all, credential)).pipe(Effect.as(storedUser)),
-  }
+  const register = Spy.effect((_credential: UserCredential) => Effect.succeed(storedUser))
+  return { credentials: ranWith(register), register }
 }
 
 /**
@@ -59,22 +56,15 @@ const layerIdentityAuthenticatorTest = (
 describe('IdentityAuthenticator', () => {
   describe('authenticate', () => {
     it.effect('reads the user by the hex SHA-256 of the secret and answers its claims', () => {
-      const reads = Ref.makeUnsafe<ReadonlyArray<UserCredential>>([])
+      const read = Spy.effect((_credential: UserCredential) => Effect.succeed(storedUser))
       return Effect.gen(function* () {
         const service = yield* IdentityAuthenticator
 
         const claims = yield* service.authenticate(unknownSecret)
 
-        assert.deepStrictEqual(yield* Ref.get(reads), [{ hash: unknownSecretHash, kind: 'secret' }])
+        assert.deepStrictEqual(yield* ranWith(read), [{ hash: unknownSecretHash, kind: 'secret' }])
         assert.deepStrictEqual(claims, new IdentityClaims({ userId: storedUser.id }))
-      }).pipe(
-        Effect.provide(
-          layerIdentityAuthenticatorTest({
-            read: (credential) =>
-              Ref.update(reads, (all) => Arr.append(all, credential)).pipe(Effect.as(storedUser)),
-          }),
-        ),
-      )
+      }).pipe(Effect.provide(layerIdentityAuthenticatorTest({ read })))
     })
 
     it.effect('of an unknown secret is IdentityUnknownError', () =>

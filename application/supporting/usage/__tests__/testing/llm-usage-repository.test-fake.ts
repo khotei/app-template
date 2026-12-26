@@ -1,4 +1,7 @@
-import { Array as Arr, Effect, Ref } from 'effect'
+import { Effect } from 'effect'
+import { Spy } from 'effect/testing'
+
+import { ranWith } from '@app-template/packages/testing'
 
 import type { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
 import type { LlmUsageSumWhere } from '#usage/infra/data/llm-usage.repository'
@@ -8,12 +11,6 @@ import type { LlmUsageSumWhere } from '#usage/infra/data/llm-usage.repository'
  * where of each, so a case sees whose usages, and from when, a service totals.
  */
 export function recordLlmUsageSums(found: LlmUsageTotals) {
-  const sums = Ref.makeUnsafe<ReadonlyArray<LlmUsageSumWhere>>([])
-  return {
-    mock: {
-      sum: (where: LlmUsageSumWhere) =>
-        Ref.update(sums, (all) => Arr.append(all, where)).pipe(Effect.as(found)),
-    },
-    sums: Ref.get(sums),
-  }
+  const sum = Spy.effect((_where: LlmUsageSumWhere) => Effect.succeed(found))
+  return { mock: { sum }, sums: ranWith(sum) }
 }

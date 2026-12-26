@@ -15,6 +15,7 @@ paths:
   - "application/*/*/infra/data/**"
   - "application/**/use-cases/**"
   - "application/*/*/services/**"
+  - "application/*/*/controllers/**"
   - "packages/db/**"
   - "packages/aws/**"
 ---

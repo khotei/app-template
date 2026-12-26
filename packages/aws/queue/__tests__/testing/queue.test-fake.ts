@@ -1,4 +1,7 @@
-import { Array as Arr, Effect, Ref } from 'effect'
+import { Effect } from 'effect'
+import { Spy } from 'effect/testing'
+
+import { ranWith } from '@app-template/packages/testing'
 
 import { type MessageOf, MessageQueue, type QueueClass } from '#aws/queue/message-queue'
 import type { QueueError } from '#aws/queue/queue-error'
@@ -14,9 +17,6 @@ export const layerMessageQueueTest = <const Q extends ReadonlyArray<QueueClass>>
  * `sent`, in order.
  */
 export function recordMessages<const Q extends ReadonlyArray<QueueClass>>(queues: Q) {
-  const sent = Ref.makeUnsafe<ReadonlyArray<MessageOf<Q[number]>>>([])
-  const layer = layerMessageQueueTest(queues, (message) =>
-    Ref.update(sent, (all) => Arr.append(all, message)),
-  )
-  return { layer, sent: Ref.get(sent) }
+  const sent = Spy.effect((_message: MessageOf<Q[number]>) => Effect.void)
+  return { layer: layerMessageQueueTest(queues, sent), sent: ranWith(sent) }
 }

@@ -503,17 +503,17 @@ describe('ReplyToMessageUseCase', () => {
         summary: Effect.succeed('A summary.'),
       })
       const repositories = replyRepositories({ history: [long, longReply, short] })
-      const counted: Array<Record<string, number>> = []
+      const counted = Spy.effect((_at: Record<string, number>) => Effect.void)
       const count = Effect.gen(function* () {
         const answers = (yield* assistant.contexts).length
         const chatWrites = (yield* repositories.chats.updates).length
         const summaries = (yield* assistant.summarised).length
-        counted.push({ answers, chatWrites, summaries })
+        yield* counted({ answers, chatWrites, summaries })
       })
       return Effect.gen(function* () {
         yield* reply
 
-        assert.deepStrictEqual(counted, [
+        assert.deepStrictEqual(yield* ranWith(counted), [
           { answers: 1, chatWrites: 0, summaries: 1 }, // at the transaction's open
           { answers: 1, chatWrites: 1, summaries: 1 }, // at its close
         ])
