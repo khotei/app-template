@@ -54,10 +54,33 @@ typeAware = true
     "vitest.config.ts",
   ] },
 ]
+# A zone whose path names no folder refuses nothing and says nothing.
+# WORKAROUND(no issue): an `except` beside a glob in `from` is matched against the absolute path,
+# where ** enters no dotted folder, so in a worktree, under .claude/, it excepts nothing. An `except`
+# here goes with a folder alone, until the linter matches it from the root.
 "import/no-restricted-paths" = [
   "error",
   { zones = [
     { target = "./apps/web", from = "./packages", except = ["./ui"], message = "the web ships to the browser: of the workspace it imports packages/ui alone" },
+    { target = "./application/*/*/domain/**", from = "./application/*/*/{*,!(domain)/**}", message = "domain/ imports no other folder of a module: of another module, its /domain entry" },
+    { target = "./application/*/*/domain/**", from = "./kernel", message = "domain/ never imports the kernel: a value its table declares, the model declares again" },
+    { target = "./application/*/*/domain/**", from = "./packages", except = ["./schema"], message = "of the packages domain/ imports schema alone" },
+    { target = "./application/*/*/domain/**", from = "./node_modules/.bun/!(effect@*|type-fest@*)/**", message = "of the libraries domain/ imports effect, and type-fest for types" },
+    { target = "./application/*/*/infra/**", from = "./application/*/*/!(domain|infra|__*__)/**", message = "infra/ imports its domain/, never a layer above it" },
+    { target = "./application/*/*/services/**", from = "./application/*/*/!(domain|infra|services|__*__)/**", message = "services/ import domain/ and infra/, never a layer above them" },
+    { target = "./application/*/*/use-cases/**", from = "./application/*/*/!(domain|infra|services|use-cases|__*__)/**", message = "use-cases/ import domain/, infra/ and services/, never a layer above them" },
+    { target = "./application/*/*/infra/data/**", from = "./kernel/{!(data)/**,data/data-migrations.ts}", message = "of the kernel infra/data/ imports /data alone, never its /migrations" },
+    { target = "./application/*/*/infra/data/**", from = "./packages", except = ["./db", "./schema"], message = "of the packages infra/data/ imports db and schema alone" },
+    { target = "./application/*/*/{services,use-cases,controllers}/**", from = ["./kernel/{config/**,data/data-migrations.ts,llm/!(llm.model).ts}", "./packages/aws/queue/**"], message = "a service, a use case and a controller import of the kernel /data and /llm/model: a setting, a queue and a model's call come through infra/" },
+    { target = "./application/*/*/index.ts", from = ["./kernel", "./packages"], message = "a module's entry imports no workspace" },
+    { target = "./application/*/*/{index.ts,infra/!(data)/**,!(domain|infra|__*__)/**}", from = "./node_modules/.bun/drizzle-orm@*/**", message = "only a module's infra/data/ imports drizzle-orm" },
+    { target = "./application/*/*/{index.ts,{infra/data,services,use-cases,controllers}/**}", from = "./node_modules/.bun/@effect+*/**", message = "a module's entry, infra/data/, services/, use-cases/ and controllers/ import no @effect/* package" },
+    { target = "./application/generic", from = ["./application/core", "./application/supporting"], message = "a generic module imports no core and no supporting module" },
+    { target = "./application/supporting", from = "./application/core", message = "a supporting module imports no core module" },
+    { target = "./application/*/user/**", from = "./application/*/!(user)/**", message = "user imports no module" },
+    { target = "./application/core", from = "./application/{generic,supporting}/**/!(index).ts", message = "of another module import an entry, never a file behind it" },
+    { target = "./application/supporting", from = "./application/generic/**/!(index).ts", message = "of another module import an entry, never a file behind it" },
+    { target = "./application/generic/!(user)/**", from = "./application/generic/user/**/!(index).ts", message = "of user import an entry, never a file behind it" },
   ] },
 ]
 "no-new" = "error"

@@ -428,7 +428,7 @@ def architecture():
     rows = [
         ("`bun lint` `no-restricted-imports`, `no-restricted-syntax`", "a relative path"),
         ("`bun lint` `import/no-cycle`", "a cycle of imports"),
-        ("`bun lint` `import/no-restricted-paths`", "in `apps/web`, a package but `packages/ui`"),
+        ("`bun lint` `import/no-restricted-paths`", "a part its folder may not take"),
         ("isolated linker, `tsc -b`", "a workspace its `package.json` does not declare"),
     ]
     y = 110

@@ -82,11 +82,11 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 
 | From ↓ / may import → | another module | a model entry | `use-cases` | `kernel/data` | rest of `kernel` | `packages/*` | Refused by |
 |---|---|---|---|---|---|---|---|
-| a module's `domain/` | ✗; `/testing` in its tests only | ✓ | ✗ | ✗ | ✗ | `schema`; `testing` in its tests only | review |
-| a module's `services/`, `use-cases/` and `controllers/`, and its `infra/settings/` | ✗; another module's entry only | ✓ | ✗ | ✓, but `DatabaseClient` | `/llm/model` only, which loads no client | `schema`, `db`'s `DbTransaction` alone, and `config`'s `ConfigToggle` for a setting | review |
-| a module's `infra/queues/` and `infra/adapters/` | ✗, its own entry too | ✓ | ✗ | ✓ | ✓ | ✓ | `import/no-cycle` on a cycle, else review |
-| a module's `domain/index.ts` | ✗; of its module only a model folder's `.model`, `-state` and `.util` files, never a rule group but a `-state` | ✗ | ✗ | ✗ | ✗ | `schema` only | review |
-| a module's `index.ts`, its entry | ✗; of its module only its services, use cases, controllers, settings and adapters (`infra/adapters/`), never a file of the domain or a queue | ✗ | ✗ | ✗ | ✗ | ✗ | review |
+| a module's `domain/` | ✗; `/testing` in its tests only | ✓ | ✗ | ✗ | ✗ | `schema`; `testing` in its tests only | `import/no-restricted-paths`; review, `use-cases` and what its tests take |
+| a module's `services/`, `use-cases/` and `controllers/`, and its `infra/settings/` | ✗; another module's entry only | ✓ | ✗ | ✓, but `DatabaseClient` | `/llm/model` only, which loads no client | `schema`, `db`'s `DbTransaction` alone, and `config`'s `ConfigToggle` for a setting | `import/no-restricted-paths`, a file behind another module's entry and, but in `infra/settings/`, a part of the kernel but `/data` and `/llm/model`, and `aws/queue`; review, the rest of the ✗ |
+| a module's `infra/queues/` and `infra/adapters/` | ✗, its own entry too | ✓ | ✗ | ✓ | ✓ | ✓ | `import/no-restricted-paths`, a file behind another module's entry; `import/no-cycle` on a cycle, else review |
+| a module's `domain/index.ts` | ✗; of its module only a model folder's `.model`, `-state` and `.util` files, never a rule group but a `-state` | ✗ | ✗ | ✗ | ✗ | `schema` only | `import/no-restricted-paths`; review, `use-cases`, a rule group and a model entry |
+| a module's `index.ts`, its entry | ✗; of its module only its services, use cases, controllers, settings and adapters (`infra/adapters/`), never a file of the domain or a queue | ✗ | ✗ | ✗ | ✗ | ✗ | `import/no-restricted-paths`, the kernel and a package; review, the rest of the ✗ |
 | `use-cases`, which the first use case creates | ✓, every layer; `/testing` in its tests only | ✓ | — | its tests only | `/llm/model`'s errors only | ✓ | review |
 | `kernel/data` | ✗ | ✗ | ✗ | — | ✗ | ✓ | TS2307, a module, `use-cases`; a part of the kernel: `import/no-cycle` on a cycle, else review |
 | rest of `kernel` | ✗ | ✗ | ✗ | ✓ | ✓, the parts below it | ✓ | TS2307, a module, `use-cases`; a part above or beside it: `import/no-cycle` on a cycle, else review |
@@ -107,8 +107,8 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
   `controllers/` those and `use-cases/`; what each folder may take:
   [application/CLAUDE.md](../../application/CLAUDE.md). A module reaches its own files through
   `#<module>/…`, never its entry. A module's `domain/` takes another module only through its model
-  entry, and its other layers take the names of another module's entry or model entry; review holds
-  both
+  entry, and its other layers take the names of another module's entry or model entry; the zones of
+  `import/no-restricted-paths` hold the order of the layers and both of these
   ([module-publishes-a-small-surface](../../.claude/rules/principles/imports.md#module-publishes-a-small-surface)).
 - **The apps** never import each other or `runtime`, but the app's contracts, `apps/rest-api` in the
   api and `apps/queues` in the api and the workers:
@@ -198,8 +198,8 @@ language-model access has no module, only a client in `kernel/llm` and a transla
 that calls it. A type is revisited when the product starts to compete on it (a plan or tier sold
 on the limit moves `usage` toward core).
 
-The subdomain type sets the stable direction of an import, held by review: a module depends on one
-of a type at least as stable as its own, generic, then supporting, then core
+The subdomain type sets the stable direction of an import, held by `import/no-restricted-paths`: a
+module depends on one of a type at least as stable as its own, generic, then supporting, then core
 ([depend-toward-stability](../../.claude/rules/principles/module-edges.md#depend-toward-stability)).
 Whatever the direction, a module takes another only through its entry
 ([module-publishes-a-small-surface](../../.claude/rules/principles/imports.md#module-publishes-a-small-surface)),
@@ -615,8 +615,11 @@ Rule: [domain-lives-in-modules](../../.claude/rules/principles/modules.md#domain
    `./<module>/queues` (`infra/queues/index.ts`) and its queues in the app's list, `apps/queues`
    ([aws.md › Adding a resource](aws.md#adding-a-resource)). The folder's one `tsconfig.json`
    project already includes it, and `bun install` links nothing new.
-3. **No lint entry.** A new module adds no line to `bunfig.toml`: `tsc -b` and review hold its
-   imports ([Boundary guards](#boundary-guards)), and review holds both entries
+3. **A lint line only beside a module of its type.** The zones of `bunfig.toml` take a new module by
+   its folders, with no line ([Boundary guards](#boundary-guards)). Where its type already has a
+   module, each of the two that the other may import adds a zone, as `user`'s: the other modules of
+   the type its `target`, its files but an `index.ts` its `from`; until then review alone keeps one
+   to the other's entries
    ([module-publishes-a-small-surface](../../.claude/rules/principles/imports.md#module-publishes-a-small-surface)).
 4. **The workspaces that import it** declare `@app-template/application` in their `package.json`;
    the browser is none: the web's manifest refuses the module (TS2307) with no edit.
@@ -636,7 +639,7 @@ for a handler).
 |---|---|---|
 | `bun lint` `no-restricted-imports` and `no-restricted-syntax`, in the `[lint.rules]` of `bunfig.toml` | a `./` or `../` path: in `import` and `export … from` (the first); in `import()`, a type's `import('…')`, `vi.mock` and its kin (the second) | `make lint`, `pre-commit`, CI |
 | `bun lint` `import/no-cycle` | a cycle of value imports: two files, two modules, a kernel part and one that imports it, a module and its own entry | the same |
-| `bun lint` `import/no-restricted-paths`, one zone | in `apps/web`, a file of `packages/` other than `packages/ui`, by `import`, `export … from`, `export *` and `import()` | the same |
+| `bun lint` `import/no-restricted-paths`, a zone per line of a `CLAUDE.md` or a rule it holds | a file its folder may not import, by `import`, `import type`, `export … from`, `export *`, `import()` and `require()`: in `apps/web`, a package other than `packages/ui`; in a module, a layer above, a part of the kernel, a package or a library its layer may not take, a module of a less stable type, a file behind another module's entry | the same |
 | `bun lint` `import/no-extraneous-dependencies` | a value import of one of the root's `devDependencies` that the importer's `package.json` does not list (any other package it does not list is TS2307), and of a workspace's own devDependency outside its tests and a tool's config | the same |
 | the isolated linker with `tsc -b` | an import of a workspace the importer's `package.json` does not declare: the TS2307 cells of [Dependency rules](#dependency-rules) | TS2307 in `make typecheck` and at runtime |
 | `composite` project references (`rootDir: "."`), one project per workspace | a path that reaches into an unreferenced workspace's files; a cycle of references between workspaces | TS6059 / TS6307 / TS6202 in `make typecheck` |
@@ -659,4 +662,8 @@ code named inside an expression in the web's code, `export type X =
 import('@app-template/packages/db').DbTransaction`, passes the web's zone, which does not see
 `import()` inside a type, and `tsc -b`, as the web declares `@app-template/packages` for `ui`:
 the type is erased, so nothing reaches the browser, but the client then depends on the shape of
-server code, and only review refuses it.
+server code, and only review refuses it. No zone sees that form, an `import x = require('…')`, typed
+or not, an `import()` of a template literal, a `vi.mock`, a Node built-in, or which names an import
+takes (`DbTransaction` alone of `packages/db`); an undeclared workspace or library resolves to no
+file, so TS2307 refuses it and no zone does, but for the root's `devDependencies`, which every
+workspace resolves and `import/no-extraneous-dependencies` refuses.

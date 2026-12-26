@@ -46,8 +46,8 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
 - The checks that refuse code: `package.json` `exports`, Bun's isolated linker, `tsc -b` references,
   `bun lint` by the `[lint]` of `bunfig.toml`, the Effect language service's `diagnosticSeverity` in
   `tsconfig.base.json`, and `make check`'s `migration-check` and `api-client-check`. A constraint
-  beyond them is a rule held by review; the zone of `import/no-restricted-paths` holds only the
-  folders its paths name, so a moved folder leaves it unseen.
+  beyond them is a rule held by review; the zones of `import/no-restricted-paths` hold only the
+  folders their paths name: a moved folder, or a file behind a same-type module's entry, may pass.
 - `make review-rules PATHS=<files>` lists the rules that load on those files, which need not exist
   yet; `BASE=<ref>` lists those that bind the diff from it. `git ls-files ':(glob)<pattern>'`,
   a leading `/` dropped, lists the files a `paths:` pattern with a slash matches, as the loader
