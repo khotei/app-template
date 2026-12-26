@@ -2,7 +2,7 @@ import { Case } from 'effect/ui/testing'
 
 import { MessageHistory, type MessageHistoryModel } from '#ui-learning/l18-speed/message-history'
 
-/** The messages of the four small cases, the newest on top. */
+/** Fixture: the messages of the four small cases, the newest on top. */
 export const threeMessages = [
   { id: 'm3', isPinned: false, text: 'Three' },
   { id: 'm2', isPinned: false, text: 'Two' },

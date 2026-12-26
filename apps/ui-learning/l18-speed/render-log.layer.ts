@@ -22,6 +22,9 @@ import { Renderer } from 'effect/ui'
  *    `console.count('MessageItem')` into it for a moment.
  * ⚠️ The devtools do not show this: their list has no line for a view that ran.
  *
+ * In a test `scene.expectLazyReused()` fails when a lazy row is built again with nothing changed,
+ * and says why: "reuses each lazy row while nothing has changed" calls it.
+ *
  * An app gives real budgets, `{ flush: '16 millis', view: '16 millis' }`, and then hears only of
  * what a user can feel. No test sees this file: it reports, and draws nothing.
  */

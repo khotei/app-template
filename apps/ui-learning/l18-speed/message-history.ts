@@ -109,8 +109,9 @@ const PlainRows = (h: H, messages: Messages) =>
  *    Three values, `h.lazy(Row, message.id, message.isPinned, message.text)`, keep the row for a
  *    copy too, as `===` compares a text by what it says. With many fields keep the object instead,
  *    in `update`, STEP 7.
- * ⚠️ Two lists in one view that both pass `message` first take the place from each other, and rows
- *    are built on every key. Only such a test as "reuses each lazy row …" says so.
+ * ⚠️ Two lists in one view that pass the same `message` first, each to a function of its own: the
+ *    first keeps its rows, and the second builds all of its own on every key. Where its rows show
+ *    no number, only such a test as "reuses each lazy row …" says so.
  * 🧪 Write the function in the call, `h.lazy((h: H, message: Message) => HistoryRow(h, message),
  *    message)`: three tests of a lazy list fail, "a key builds …", "a pin builds …" and "reuses
  *    each lazy row while nothing has changed". On the page "lazy" is now as "plain".
@@ -168,13 +169,17 @@ const ComponentRows = (h: H, messages: Messages) =>
  *
  * ⚛️ `useVirtualizer` of TanStack Virtual.
  * 🔬 `ui/kit/VirtualList.ts › TrackVirtualList` is a mount on the `ul`, as in the eleventh lesson:
- *    it follows the scroll and measures the rows. `itemSize` is the guess for one not measured yet.
+ *    it follows the scroll and measures the rows. `itemSize` is the guess until the first rows are
+ *    measured. From then on their average is the guess for the others.
  *    `item` also gives a row its place among all 5,000, `aria-posinset` and `aria-setsize`.
  * ⚡ The only one of the four that also saves the first drawing. A scroll runs the view of
  *    `VirtualList` alone. A key runs that of `MessageHistory` and this one too, as a headless
  *    component runs with its caller. So its few rows are built each time, which costs next to
  *    nothing.
  * ⚠️ The other rows are not in the page, so the browser's own search does not find them.
+ * ⚠️ One tall row on top raises that average and moves the place of all the others. Click "Refresh"
+ *    ten times, scroll "plain" to the middle and click "virtual": the list jumps by some 350
+ *    messages.
  * ⚠️ `scrollContainer` says what scrolls: the nearest element around the list that can. Without it
  *    the list follows the page, and the box below its first rows is empty. No test sees that, as
  *    the test's host has no layout.
@@ -255,7 +260,9 @@ export const MessageHistory = Html.component({
     /*
      * ⚠️ All copies, so every lazy row is built for one new text. A query's answer is no better:
      *    each refetch hands the view new objects, even where nothing changed. React Query's
-     *    `structuralSharing` has no counterpart here, and your change is a small one of your own.
+     *    `structuralSharing` has no counterpart here. Your change is a small one of your own, for
+     *    messages that come to `update`. The view reads a query's rows from the cache, past
+     *    `update`: there the three values of STEP 4 keep a row, or a component does.
      */
     ReceivedMessages: ($, { messages }) => $.evolve({ messages }),
     // ⚡ The draft stands here so that a key runs the long view. In a child of its own a key runs
@@ -335,4 +342,5 @@ export const MessageHistory = Html.component({
  * Comparing by place is enough here. In a list that gains messages on top every place shifts, and
  * the old one is found by its id: `applyChange` in
  * `repos/effect/ai-docs/src/90_ui/04_data/fixtures/NoteSync.ts` does it with a `Map` and a version.
+ * It runs inside a query whose answers are a stream, so the view gets the rows already kept.
  */

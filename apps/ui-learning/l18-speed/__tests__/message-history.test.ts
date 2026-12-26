@@ -81,8 +81,8 @@ describe('MessageHistory', { concurrent: false }, () => {
   it.effect('takes a pin back by the button that set it, its word the same', () =>
     Effect.gen(function* () {
       const { play } = yield* openThree('plain')
-
       yield* play.click(pinTwo)
+
       yield* play.click(pinTwo)
 
       yield* play.expect(pinTwo).toHaveAttribute('aria-pressed', 'false')
