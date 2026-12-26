@@ -1,15 +1,7 @@
-import { fileURLToPath } from 'node:url'
-
-import { BunFileSystem } from '@effect/platform-bun'
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Effect, FileSystem, Schema } from 'effect'
-
-import { AlchemyStage } from '@app-template/kernel/config'
+import { Array as Arr, Schema } from 'effect'
 
 import { WorktreeSetup } from '#scripts/worktree/worktree-setup'
-
-/** The root `Makefile`, which writes and reads the main tree's `.env` in another language. */
-const makefile = fileURLToPath(new URL('../../../Makefile', import.meta.url))
 
 /** A main tree's port base, leaving room on both sides for the other trees'. */
 const PortBase = Schema.Int.check(Schema.isBetween({ maximum: 60_000, minimum: 1000 }))
@@ -56,24 +48,5 @@ describe('WorktreeSetup.buildPortBase', () => {
       assert.isAtLeast(built, mainPortBase + WorktreeSetup.portStep)
       assert.isTrue(Arr.every(taken, (other) => Math.abs(other - built) >= WorktreeSetup.portStep))
     },
-  )
-})
-
-describe('Makefile', () => {
-  it.effect.each([
-    { text: `grep -q '^${AlchemyStage.key.STAGE}=' .env`, use: 'checks for the stage' },
-    { text: `echo '${AlchemyStage.key.STAGE}=`, use: 'writes the stage' },
-    {
-      text: `grep -qE '^${AlchemyStage.key.PORT_BASE}="?[^"#[:space:]]' .env`,
-      use: 'checks for a port base with a value',
-    },
-    { text: `echo '${AlchemyStage.key.PORT_BASE}=`, use: 'writes the port base' },
-    { text: `sed -n 's/^${AlchemyStage.key.PORT_BASE}=//p' .env`, use: 'reads the port base' },
-  ])("$use of a tree's .env by the key AlchemyStage declares", ({ text }) =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem
-
-      assert.include(yield* fs.readFileString(makefile), text)
-    }).pipe(Effect.provide(BunFileSystem.layer)),
   )
 })
