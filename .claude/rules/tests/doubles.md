@@ -64,8 +64,9 @@ paths:
 - **Requirement:** the calls are kept in a spy (`Spy.effect`), read by its runs (`Spy.runs`), never
   by its calls (`Spy.calls`, `Spy.args`). The spy is the double's method, or takes what the method
   keeps, where that is not its one argument as handed (a write its guard has passed, each row of a
-  list, several arguments as named fields, one order over two methods). A `Ref` holds only what
-  the double answers from, a history of calls included:
+  list, several arguments as named fields, one order over two methods), where the double holds the
+  method only when the case answers it, or where the rows of a table share one spy. A `Ref` holds
+  only what the double answers from, a history of calls included:
   `Ref.update(reads, (all) => Arr.append(all, where))` beside `Effect.succeed(order)` → a spy;
   beside `[first, second][reads.length]` → the same `Ref`, which the case then reads.
 - **Applicability:** Effect 4 from 4.2.2, which marks `Spy` unstable.

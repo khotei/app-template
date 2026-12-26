@@ -39,7 +39,10 @@ function recordInserts<I extends object>(before: Effect.Effect<void> = Effect.vo
     insert: <G extends I | ReadonlyArray<I>>(given: G) =>
       before.pipe(
         Effect.andThen(
-          Effect.forEach(Arr.ensure<I>(given), (record) => inserts(record), { concurrency: 1 }),
+          Effect.forEach(Arr.ensure<I>(given), (record) => inserts(record), {
+            concurrency: 1,
+            discard: true,
+          }),
         ),
         Effect.as(given),
       ),
