@@ -1,9 +1,5 @@
 # Human interface for the monorepo. Recipes stay GNU Make 3.81 compatible (the macOS default).
 
-# A pipe fails when any command in it does: a gate whose list of files failed has checked nothing.
-# The option sits in SHELL, as Make 3.81 reads no .SHELLFLAGS.
-SHELL = /bin/bash -o pipefail
-
 .DEFAULT_GOAL := help
 
 .PHONY: help setup reset worktree worktree-remove app-start app-deploy api-dev workers-dev llm-prices \
@@ -88,9 +84,8 @@ api-snapshot: ## Rewrite the API contract's OpenAPI snapshot from its code, then
 	bun --bun vitest run --project unit apps/rest-api/__tests__/openapi.test.ts -u
 	$(API_CLIENT) > shared/api.generated.ts
 
-api-client-check: ## Fail when the web's client differs from what the API contract's snapshot generates
-	@$(API_CLIENT) | cmp -s - shared/api.generated.ts || \
-		{ echo 'The web client is stale: run make api-snapshot and commit it' >&2; exit 1; }
+api-client-check: ## Fail when the web's client differs from what the API contract's snapshot generates: run make api-snapshot
+	$(API_CLIENT) | diff shared/api.generated.ts -
 
 # The scripts' CLI (scripts/CLAUDE.md), run at the root, where it reads the tree's .env.
 SCRIPTS = bun scripts/main.ts
@@ -134,15 +129,17 @@ LYCHEE_IMAGE = lycheeverse/lychee:0.24.2@sha256:eaff3e0a13603c9a701accfcc84f4415
 LYCHEE = docker run --rm -v "$(CURDIR):/input:ro" -w /input $(LYCHEE_IMAGE) --offline --no-progress
 
 # git lists the files, as a glob walks node_modules/ and .claude/worktrees/ before any exclude
-# applies. .github/ stays out: the PR template's links are placeholders. A ticket is a record, and
-# its links to a heading that has since gone stay as they were written, so its anchors go unread.
+# applies. .github/ stays out: the PR template's links are placeholders.
+DOC_FILES = $(shell git ls-files -co --exclude-standard '*.md' ':!:.github/' ':!:repos/' ':!:docs/tickets/')
+
+# A ticket is a record, and its links to a heading that has since gone stay as they were written, so
+# its anchors go unread.
 # markdownlint's scope and rules are .misc/lint/markdownlint-cli2.mjs; a reworded limits line stops
 # it with 2.
 docs: ## Lint the Markdown outside docs/tickets/, then check its links and, in docs/tickets/, its links to files (Docker running)
-	@bunx markdownlint-cli2 --config .misc/lint/markdownlint-cli2.mjs
-	@git ls-files -z -co --exclude-standard -- '*.md' ':!:.github/' ':!:repos/' ':!:docs/tickets/' | \
-		xargs -0 $(LYCHEE) --include-fragments
-	@$(LYCHEE) 'docs/tickets/**/*.md'
+	bunx markdownlint-cli2 --config .misc/lint/markdownlint-cli2.mjs
+	@$(LYCHEE) --include-fragments $(DOC_FILES)
+	$(LYCHEE) 'docs/tickets/**/*.md'
 
 # /lab passes the parent of the step's first round as BASE and hands the list to the Rules
 # reviewer.
@@ -152,7 +149,8 @@ review-rules: ## List the rules that bind the diff from BASE (default HEAD), or 
 	@bun .misc/lint/rule-filters.mjs $(if $(PATHS),--paths $(PATHS),'$(BASE)')
 
 lint: ## Lint with bun lint, GitHub's annotations in CI, then check the format with bun fmt
-	@bun lint $(if $(GITHUB_ACTIONS),-f github); status=$$?; bun fmt --check && exit $$status
+	bun lint $(if $(GITHUB_ACTIONS),-f github)
+	bun fmt --check
 
 # A finding of these rules has more than one fix, and the one suggested changes what the code does:
 # make lint reports it and a person chooses. `x == undefined` made `===` no longer matches null,
