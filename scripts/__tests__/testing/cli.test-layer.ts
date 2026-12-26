@@ -15,6 +15,9 @@ export const NoDotEnvTest = FileSystem.layerNoop({})
 export const layerDotEnvTest = (content: string) =>
   FileSystem.layerNoop({ readFileString: () => Effect.succeed(content) })
 
+/** A stub of the file system: a tree whose `.env` names its own stage, `app-template_main`. */
+export const StageDotEnvTest = layerDotEnvTest('STAGE="app-template_main"\n')
+
 /**
  * A fixture: the environment a command runs in under `Command.runWith`, over the tree's file
  * system: no terminal to ask unless a case provides one.

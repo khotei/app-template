@@ -26,12 +26,6 @@ import { RetryMessageUseCase } from '#chat/use-cases/retry-message.use-case'
 import { TitleChatUseCase } from '#chat/use-cases/title-chat.use-case'
 import { chatQueues, type ChatQueueServices } from '#testing/chat/chat-queue.test-fake'
 
-/**
- * For a case that reads what a transaction holds (`DbTransaction.layerTestAround`): a service's test
- * reaches the package's class through this file.
- */
-export { DbTransaction }
-
 /** What each repository returns in a case, as `Layer.mock` takes it; a method left out dies. */
 export interface ChatRepositoryMocks {
   readonly chats?: Layer.PartialEffectful<ChatRepository['Service']>

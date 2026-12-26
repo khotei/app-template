@@ -34,66 +34,70 @@ const layerSqsSendsTest = (sent: (message: Sent) => Effect.Effect<void>) =>
       sent({ body: MessageBody, url: QueueUrl }).pipe(Effect.as({ $metadata: {} })),
   })
 
-describe('MessageQueue.Class service', () => {
-  it.effect("sends each message, encoded by its schema, to its queue's URL", () =>
-    Effect.gen(function* () {
-      const sent = Spy.effect((_message: Sent) => Effect.void)
+describe('MessageQueue.Class', () => {
+  describe('send', () => {
+    it.effect("sends each message, encoded by its schema, to its queue's URL", () =>
+      Effect.gen(function* () {
+        const sent = Spy.effect((_message: Sent) => Effect.void)
 
-      yield* Effect.gen(function* () {
-        const pings = yield* PingedQueue
-        const pongs = yield* PongedQueue
-        yield* pings.send(pinged)
-        yield* pongs.send(new Ponged({ ping: 'p1' }))
-      }).pipe(
-        Effect.provide(
-          Queues.make(PingedQueue, PongedQueue)
-            .layerSendFromUrls(urls)
-            .pipe(Layer.provide(layerSqsSendsTest(sent))),
-        ),
-      )
-
-      assert.deepStrictEqual(yield* ranWith(sent), [
-        { body: '{"_tag":"Pinged","chatId":"c1","messageId":"m1"}', url: urls.pinged },
-        { body: '{"_tag":"Ponged","ping":"p1"}', url: urls.ponged },
-      ])
-    }),
-  )
-
-  it.effect(
-    "fails a send SQS's client fails with a QueueError of its cause that names the queue, logged under the message's ids",
-    () => {
-      const { logs, layer: logger } = recordLogs('queue', 'chatId', 'messageId')
-      return Effect.gen(function* () {
-        const refusal = new Cause.TimeoutError('SQS is unavailable')
-        const sqs = Layer.mock(SQSService, { sendMessage: () => Effect.fail(refusal) })
-
-        const error = yield* Effect.gen(function* () {
+        yield* Effect.gen(function* () {
           const pings = yield* PingedQueue
+          const pongs = yield* PongedQueue
           yield* pings.send(pinged)
+          yield* pongs.send(new Ponged({ ping: 'p1' }))
         }).pipe(
           Effect.provide(
-            Queues.make(PongedQueue, PingedQueue).layerSendFromUrls(urls).pipe(Layer.provide(sqs)),
+            Queues.make(PingedQueue, PongedQueue)
+              .layerSendFromUrls(urls)
+              .pipe(Layer.provide(layerSqsSendsTest(sent))),
           ),
-          Effect.flip,
         )
 
-        assert.instanceOf(error, QueueError)
-        assert.strictEqual(error.cause, refusal)
-        assert.strictEqual(error.message, 'a send to the queue pinged failed')
-        assert.deepStrictEqual(
-          Arr.map(logs, (line) => Struct.pick(line, ['level', 'message', 'annotations'])),
-          [
-            {
-              annotations: { chatId: 'c1', messageId: 'm1', queue: 'pinged' },
-              level: 'Error',
-              message: 'message not queued',
-            },
-          ],
-        )
-        assert.strictEqual(logs[0]?.error, error)
-      }).pipe(Effect.provide(logger))
-    },
-  )
+        assert.deepStrictEqual(yield* ranWith(sent), [
+          { body: '{"_tag":"Pinged","chatId":"c1","messageId":"m1"}', url: urls.pinged },
+          { body: '{"_tag":"Ponged","ping":"p1"}', url: urls.ponged },
+        ])
+      }),
+    )
+
+    it.effect(
+      "fails a send SQS's client fails with a QueueError of its cause that names the queue, logged under the message's ids",
+      () => {
+        const { logs, layer: logger } = recordLogs('queue', 'chatId', 'messageId')
+        return Effect.gen(function* () {
+          const refusal = new Cause.TimeoutError('SQS is unavailable')
+          const sqs = Layer.mock(SQSService, { sendMessage: () => Effect.fail(refusal) })
+
+          const error = yield* Effect.gen(function* () {
+            const pings = yield* PingedQueue
+            yield* pings.send(pinged)
+          }).pipe(
+            Effect.provide(
+              Queues.make(PongedQueue, PingedQueue)
+                .layerSendFromUrls(urls)
+                .pipe(Layer.provide(sqs)),
+            ),
+            Effect.flip,
+          )
+
+          assert.instanceOf(error, QueueError)
+          assert.strictEqual(error.cause, refusal)
+          assert.strictEqual(error.message, 'a send to the queue pinged failed')
+          assert.deepStrictEqual(
+            Arr.map(logs, (line) => Struct.pick(line, ['level', 'message', 'annotations'])),
+            [
+              {
+                annotations: { chatId: 'c1', messageId: 'm1', queue: 'pinged' },
+                level: 'Error',
+                message: 'message not queued',
+              },
+            ],
+          )
+          assert.strictEqual(logs[0]?.error, error)
+        }).pipe(Effect.provide(logger))
+      },
+    )
+  })
 })
 
 describe('MessageQueue.layerClientFromConfig', () => {

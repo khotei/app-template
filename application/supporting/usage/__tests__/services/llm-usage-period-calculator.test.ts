@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { DateTime, Effect, Layer } from 'effect'
+import { DateTime, Effect, Layer, type Types } from 'effect'
 import { Spy, TestClock } from 'effect/testing'
 
 import { EntityOrder, type SelectOptionsOf } from '@app-template/kernel/data'
@@ -38,7 +38,9 @@ describe('LlmUsagePeriodCalculator', () => {
     ])("is $name, one read among the user's usages of the last 24 hours", ({ found, period }) => {
       const reads = Spy.effect(
         (_read: {
-          readonly options: SelectOptionsOf<'llmUsages'> & { readonly limit: number }
+          readonly options: Types.Simplify<
+            SelectOptionsOf<'llmUsages'> & { readonly limit: number }
+          >
           readonly where: LlmUsagesWhere
         }) => Effect.void,
       )

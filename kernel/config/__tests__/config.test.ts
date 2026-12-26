@@ -3,7 +3,7 @@ import { ConfigProvider, Effect } from 'effect'
 
 import { logLevel } from '#kernel/config/config'
 
-describe('config', () => {
+describe('logLevel', () => {
   it.effect('applies the defaults', () =>
     Effect.gen(function* () {
       assert.strictEqual(yield* logLevel, 'Info')

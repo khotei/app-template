@@ -29,8 +29,8 @@ const caseTimeout = 60_000
 /** Past what a chat's title costs and below what its reply does: only a reply's bill reaches it. */
 const replySpendLimit = LlmUsageLimit.make(50_000)
 
-/** Whether a Run has ended, so a poll of it stops. */
-const isSettled = ApiRun.match({
+/** Whether a Run is finished, so a poll of it stops. */
+const isFinished = ApiRun.match({
   completed: () => true,
   failed: () => true,
   queued: () => false,
@@ -52,10 +52,10 @@ describe('the journey over both app layers', { concurrent: false }, () => {
             payload: { text: 'Hello' },
           })
 
-          const settled = yield* api.chats
+          const finished = yield* api.chats
             .getRun({ params: { chatId: chat.id, runId: asked.run.id } })
             .pipe(
-              Effect.repeat({ schedule: pollSchedule, until: (run) => isSettled(run) }),
+              Effect.repeat({ schedule: pollSchedule, until: (run) => isFinished(run) }),
               Effect.timeout(pollTimeout),
             )
           const titled = yield* api.chats
@@ -66,9 +66,9 @@ describe('the journey over both app layers', { concurrent: false }, () => {
             )
           const reloaded = yield* api.chats.listMessages({ params: { chatId: chat.id } })
           assert.strictEqual(chat.userId, user.userId)
-          assert.strictEqual(settled.status, 'completed')
+          assert.strictEqual(finished.status, 'completed')
           assert.deepStrictEqual(titled.title, Option.some<string>(scriptedAnswers.title))
-          assert.deepStrictEqual(titled.run, Option.some(settled))
+          assert.deepStrictEqual(titled.run, Option.some(finished))
           assert.deepStrictEqual(
             Arr.map(reloaded, ({ author, run, text }) => ({ author, runId: run.id, text })),
             [
@@ -121,22 +121,22 @@ describe('a fault or a limit one process meets, through the api', () => {
         const failed = yield* api.chats
           .getRun({ params: { chatId: chat.id, runId: asked.run.id } })
           .pipe(
-            Effect.repeat({ schedule: pollSchedule, until: (run) => isSettled(run) }),
+            Effect.repeat({ schedule: pollSchedule, until: (run) => isFinished(run) }),
             Effect.timeout(pollTimeout),
           )
         yield* Ref.set(isRefusing, false)
 
         const retried = yield* api.chats.retryMessage({ params: { chatId: chat.id } })
 
-        const settled = yield* api.chats
+        const finished = yield* api.chats
           .getRun({ params: { chatId: chat.id, runId: retried.id } })
           .pipe(
-            Effect.repeat({ schedule: pollSchedule, until: (run) => isSettled(run) }),
+            Effect.repeat({ schedule: pollSchedule, until: (run) => isFinished(run) }),
             Effect.timeout(pollTimeout),
           )
         const reloaded = yield* api.chats.listMessages({ params: { chatId: chat.id } })
         assert.strictEqual(failed.status, 'failed')
-        assert.strictEqual(settled.status, 'completed')
+        assert.strictEqual(finished.status, 'completed')
         assert.deepStrictEqual(
           Arr.map(reloaded, ({ author, run }) => ({ author, runId: run.id })),
           [
@@ -180,7 +180,7 @@ describe('a fault or a limit one process meets, through the api', () => {
         yield* api.chats
           .getRun({ params: { chatId: chat.id, runId: asked.run.id } })
           .pipe(
-            Effect.repeat({ schedule: pollSchedule, until: (run) => isSettled(run) }),
+            Effect.repeat({ schedule: pollSchedule, until: (run) => isFinished(run) }),
             Effect.timeout(pollTimeout),
           )
 

@@ -89,7 +89,7 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
   cases at once, and `describe(name, { concurrent: false }, …)` runs a suite's in turn.
 - A test file's parts, in order: imports, constants, fixture variants, doubles, any function that
   builds or runs the unit over them, then `describe('<Unit>')` with a `describe('<method>')` each;
-  a static group's test is `describe('<Group>.<fn>')`.
+  a static group's is `describe('<Group>.<fn>')`; an api group, a command, a table by its own name.
 
 ## Instructions and work
 

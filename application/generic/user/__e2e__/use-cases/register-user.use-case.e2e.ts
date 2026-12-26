@@ -3,14 +3,12 @@ import { Array as Arr, Effect, Exit, Layer } from 'effect'
 
 import { credentials, DatabaseClient, users as userTable } from '@app-template/kernel/data'
 import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
-import { DbTransaction } from '@app-template/packages/db'
 
 import { ada, adaCredential } from '#testing/user/user.test-fixture'
 import { UserRepository } from '#user/infra/data/user.repository'
 import { RegisterUserUseCase } from '#user/use-cases/register-user.use-case'
 
-const RegisterUserTest = RegisterUserUseCase.layerNoDeps.pipe(
-  Layer.provide(DbTransaction.layer),
+const RegisterUserTest = RegisterUserUseCase.layer.pipe(
   Layer.provideMerge(UserRepository.layer),
   Layer.provideMerge(DatabaseClientTest),
 )
@@ -18,10 +16,9 @@ const RegisterUserTest = RegisterUserUseCase.layerNoDeps.pipe(
 /** The id of every stored user, and the user each stored credential names. */
 const readIds = Effect.gen(function* () {
   const db = yield* DatabaseClient
-  return {
-    holders: Arr.map(yield* db.select().from(credentials), ({ userId }) => userId),
-    users: Arr.map(yield* db.select().from(userTable), ({ id }) => id),
-  }
+  const held = yield* db.select().from(credentials)
+  const stored = yield* db.select().from(userTable)
+  return { holders: Arr.map(held, ({ userId }) => userId), users: Arr.map(stored, ({ id }) => id) }
 })
 
 describe('RegisterUserUseCase', () => {

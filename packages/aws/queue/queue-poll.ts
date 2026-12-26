@@ -169,7 +169,7 @@ export class QueuePoll {
           WaitTimeSeconds: 1,
         })
         .pipe(
-          Effect.tapError((error) => Effect.logWarning('Receiving again', Cause.fail(error))),
+          Effect.tapError((error) => Effect.logWarning('queue receive failed', Cause.fail(error))),
           Effect.retry(QueuePoll.receiveRetry),
           // The retry never ends, so no failure is left: the type keeps SQS's, which this drops.
           Effect.orDie,
@@ -181,7 +181,7 @@ export class QueuePoll {
       yield* FiberSet.run(
         handling,
         handleBatch(Messages).pipe(
-          Effect.ignore({ log: 'Warn', message: 'The queue delivers the batch again' }),
+          Effect.ignore({ log: 'Warn', message: 'queue batch not settled' }),
           Effect.ensuring(inFlight.release(1)),
         ),
       )

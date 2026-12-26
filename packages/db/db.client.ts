@@ -5,8 +5,8 @@ import type { PgClient } from '@effect/sql-pg'
 import { Effect, Layer } from 'effect'
 
 export class DbClient {
-  /** Creates a Drizzle database over `relations` on the `PgClient` in the context. */
-  static readonly create = <TRelations extends AnyRelations>(
+  /** A Drizzle database over `relations` on the `PgClient` in the context. */
+  static readonly make = <TRelations extends AnyRelations>(
     relations: TRelations,
   ): Effect.Effect<PgDrizzle.EffectPgDatabase<TRelations>, never, PgClient.PgClient> =>
     PgDrizzle.make({ relations }).pipe(

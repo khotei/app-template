@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { check, integer, snakeCase, text, uniqueIndex } from 'drizzle-orm/pg-core'
+import { check, integer, snakeCase, text, unique } from 'drizzle-orm/pg-core'
 
 import { DbColumn } from '@app-template/packages/db'
 
@@ -23,6 +23,6 @@ export const llmPrices = snakeCase.table(
     check('llm_prices_cache_read_nanousd_check', sql`${table.cacheReadNanousd} >= 0`),
     check('llm_prices_output_nanousd_check', sql`${table.outputNanousd} >= 0`),
     // One row per model, changed in place: two imports at once cannot both create one.
-    uniqueIndex('llm_prices_model_index').on(table.model),
+    unique('llm_prices_model_unique').on(table.model),
   ],
 )

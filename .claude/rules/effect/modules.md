@@ -42,8 +42,8 @@ paths:
     decides it; a value a predicate keeps or drops `Option.liftPredicate`; text for a log
     `Formatter`, never `JSON.stringify`; composing `Function`;
   - **types:** a utility type from `Types`, then from the utility-type library the project's
-    instructions name; a named type alias whose own expression is a `Pick`, an `Omit`, a
-    `Partial` or an intersection of object types wrapped in `Types.Simplify`;
+    instructions name; an intersection of object types, and a named type alias whose own
+    expression is a `Pick`, an `Omit` or a `Partial`, wrapped in `Types.Simplify`;
   - **effect operations:** an effect per element of a list `Effect.forEach` (`Effect.validate` where
     each runs though one fails, `Effect.partition` where the failures are part of the answer), with
     `{ discard: true }` where its results are not read, never `Effect.all` over the list mapped to
@@ -71,10 +71,10 @@ paths:
     `const isActive = (order: Order) => isPaid(order) && isOpen(order)` →
     `const isActive = Predicate.and((order: Order) => isPaid(order), (order: Order) => isOpen(order))`.
   - `Types.Simplify` maps an object type's keys and drops call and construct signatures: an inline
-    parameter type, a `satisfies` target, an `interface … extends`, a generic helper's own mapped
-    or conditional type, an alias whose own expression is another named generic or a union (its
-    members are wrapped each), and an intersection with a type that has signatures or with a
-    library's own interface (an `Effect`, a class) take none.
+    `Pick`, `Omit` or `Partial` alone, a `satisfies` target, an `interface … extends`, a generic
+    helper's own mapped or conditional type, alone or in an intersection, an alias of another
+    named generic or of a union (its members are wrapped each), and an intersection with a type
+    that has signatures or with a library's own interface (an `Effect`, a class) take none.
   - A generator leaves early on `Option.isNone` or `Option.isSome` where that side only leaves,
     and a condition over open data that only leaves ends it by an early return, not by
     `filterOrFail`.

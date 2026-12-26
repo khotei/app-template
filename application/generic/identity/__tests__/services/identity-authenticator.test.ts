@@ -34,23 +34,22 @@ const unknownSecretHash = UserSecretHash.make(
 /** A recorder standing in for user's registration: it keeps each credential, answering `storedUser`. */
 function recordRegistrations() {
   const register = Spy.effect((_credential: UserCredential) => Effect.succeed(storedUser))
-  return { credentials: ranWith(register), register }
+  return {
+    credentials: ranWith(register),
+    layer: Layer.mock(RegisterUserUseCase, { register }),
+  }
 }
 
 /**
- * `IdentityAuthenticator` over user's read and its registration, each a `Layer.mock` of the method
- * a case lets it call; one left out dies.
+ * `IdentityAuthenticator` over user's read, a `Layer.mock` of the method a case lets it call, and
+ * its registration; one left out dies.
  */
 const layerIdentityAuthenticatorTest = (
   users: Layer.PartialEffectful<UserReader['Service']>,
-  registrations: Layer.PartialEffectful<RegisterUserUseCase['Service']> = {},
+  registrations = Layer.mock(RegisterUserUseCase, {}),
 ) =>
   IdentityAuthenticator.layerNoDeps.pipe(
-    Layer.provide([
-      Layer.mock(UserReader, users),
-      Layer.mock(RegisterUserUseCase, registrations),
-      BunCrypto.layer,
-    ]),
+    Layer.provide([Layer.mock(UserReader, users), registrations, BunCrypto.layer]),
   )
 
 describe('IdentityAuthenticator', () => {
@@ -97,7 +96,7 @@ describe('IdentityAuthenticator', () => {
         Effect.provide(
           layerIdentityAuthenticatorTest(
             { read: () => Effect.succeed(storedUser) },
-            { register: registrations.register },
+            registrations.layer,
           ),
         ),
       )
@@ -129,7 +128,7 @@ describe('IdentityAuthenticator', () => {
           Effect.provide(
             layerIdentityAuthenticatorTest(
               { read: () => Effect.fail(new UserNotFoundError()) },
-              { register: registrations.register },
+              registrations.layer,
             ),
           ),
         )
@@ -153,7 +152,7 @@ describe('IdentityAuthenticator', () => {
         Effect.provide(
           layerIdentityAuthenticatorTest(
             { read: () => Effect.fail(new UserNotFoundError()) },
-            { register: registrations.register },
+            registrations.layer,
           ),
         ),
       )
@@ -172,7 +171,7 @@ describe('IdentityAuthenticator', () => {
         Effect.provide(
           layerIdentityAuthenticatorTest(
             { read: () => Effect.die('the database is gone') },
-            { register: registrations.register },
+            registrations.layer,
           ),
         ),
       )

@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Cause, DateTime, Effect, Equal, Option, Schema } from 'effect'
+import { Array as Arr, DateTime, Effect, Option, Schema } from 'effect'
 import { Model } from 'effect/schema'
 
 import { epoch, issuePathsOf, issuesOf } from '@app-template/packages/testing'
@@ -67,9 +67,10 @@ describe('SchemaRowCodec.decodeOne and decodeMany', () => {
       const [many] = yield* SchemaRowCodec.decodeMany(Order)([row])
 
       assert.instanceOf(Option.getOrThrow(one), Order)
-      assert.isTrue(Equal.equals(Option.getOrThrow(one), order))
-      assert.isTrue(Option.isNone(none))
-      assert.isTrue(Equal.equals(many, order))
+      assert.deepStrictEqual(one, Option.some(order))
+      assert.deepStrictEqual(none, Option.none())
+      assert.instanceOf(many, Order)
+      assert.deepStrictEqual(many, order)
     }),
   )
 
@@ -97,7 +98,7 @@ describe('SchemaRowCodec.decodeUnknownOne', () => {
       const decoded = yield* SchemaRowCodec.decodeUnknownOne(Entry)(Option.some(row))
 
       assert.strictEqual(Option.getOrThrow(decoded).constructor, member)
-      assert.isTrue(Equal.equals(Option.getOrThrow(decoded), value))
+      assert.deepStrictEqual(decoded, Option.some(value))
     }),
   )
 
@@ -125,7 +126,11 @@ describe('SchemaRowCodec.decodeUnknownMany', () => {
 
       const decoded = yield* SchemaRowCodec.decodeUnknownMany(Entry)(rows)
 
-      // A strict deep equality compares prototypes too, so each row's member is checked with it.
+      // A deep equality compares no prototype, so each row's member is checked apart.
+      assert.deepStrictEqual(
+        Arr.map(decoded, (entry) => entry.constructor),
+        [Refund, Order],
+      )
       assert.deepStrictEqual(decoded, [refund, order])
     }),
   )
@@ -158,16 +163,13 @@ describe('SchemaRowCodec.encodeInsert', () => {
 
   it.effect('dies on a value its variant refuses', () =>
     Effect.gen(function* () {
-      const cause = yield* SchemaRowCodec.encodeInsert(Order)({
+      const defect = yield* SchemaRowCodec.encodeInsert(Order)({
         ...order,
         note: Option.some(''),
-      }).pipe(Effect.sandbox, Effect.flip)
+      }).pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
 
-      assert.isTrue(Cause.hasDies(cause))
-      assert.strictEqual(
-        Cause.pretty(cause),
-        'SchemaError: Expected a value with a length of at least 1\n  at ["note"]["value"]',
-      )
+      assert.isTrue(Schema.isSchemaError(defect))
+      assert.deepStrictEqual(issuePathsOf(defect), [['note', 'value']])
     }),
   )
 })
@@ -223,16 +225,12 @@ describe('SchemaRowCodec.makeUpdate', () => {
       const update = SchemaRowCodec.makeUpdate(Order)
 
       // @ts-expect-error status is kept, so it takes only a status
-      const cause = yield* update({ id: order.id, status: 'lost' }).pipe(
-        Effect.sandbox,
-        Effect.flip,
+      const defect = yield* update({ id: order.id, status: 'lost' }).pipe(
+        Effect.catchDefect((defect) => Effect.succeed(defect)),
       )
 
-      assert.isTrue(Cause.hasDies(cause))
-      assert.strictEqual(
-        Cause.pretty(cause),
-        'SchemaError: Expected "placed" | "shipped"\n  at ["status"]',
-      )
+      assert.isTrue(Schema.isSchemaError(defect))
+      assert.deepStrictEqual(issuePathsOf(defect), [['status']])
     }),
   )
 

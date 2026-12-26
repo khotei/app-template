@@ -4,6 +4,7 @@ import { Spy } from 'effect/testing'
 
 import { UserLlmUsageLimiter } from '@app-template/application/usage'
 import { layerMessageQueueTest, recordMessages } from '@app-template/packages/aws/queue/testing'
+import { DbTransaction } from '@app-template/packages/db'
 import { assertSchemaEquals, isUuidV7, ranWith, recordLogs } from '@app-template/packages/testing'
 
 import { ChatNotFoundError } from '#chat/domain/chat/chat.model'
@@ -34,7 +35,7 @@ import {
   startedRun,
   withNewest,
 } from '#testing/chat/chat.test-fixture'
-import { DbTransaction, layerChatTest } from '#testing/chat/chat.test-layer'
+import { layerChatTest } from '#testing/chat/chat.test-layer'
 import { holdCall, idsOf, interruptWhileHeld, runMoves } from '#testing/chat/chat.test-util'
 
 /** A chat an ask has reached before. */

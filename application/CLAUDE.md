@@ -64,7 +64,7 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
 - The one aggregate is chat's `Chat` with `Message` and `Run`, each command's writes in its use
   case and a plain act in its controller; usage appends each usage alone and refreshes its prices
   in one transaction. User's `User`, its credential a row of the same kind of record, is written by
-  `RegisterUserUseCase`.
+  the module's one use case.
 - A per-stage setting sits in `infra/settings/`; its layer `layerFromConfig`, left open by every
   service layer and provided by the process's composition root; `ConfigToggle.build`
   (`packages/config`) reads one behind a toggle.

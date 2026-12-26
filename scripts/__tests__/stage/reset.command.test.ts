@@ -11,11 +11,11 @@ import {
   layerStageCliTest,
   NoDotEnvTest,
   recordRemovals,
+  StageDotEnvTest,
 } from '#testing/cli.test-layer'
 import { recordSpawner } from '#testing/spawner.test-fake'
 
 const stage = '--stage=app-template_main'
-const treeDotEnv = layerDotEnvTest('STAGE="app-template_main"\n')
 
 const runCli = Command.runWith(reset, { version: '0.0.0' })
 
@@ -24,7 +24,7 @@ describe('reset', () => {
     Effect.gen(function* () {
       const spawner = yield* recordSpawner()
 
-      yield* runCli([]).pipe(Effect.provide(layerStageCliTest(spawner, treeDotEnv)))
+      yield* runCli([]).pipe(Effect.provide(layerStageCliTest(spawner, StageDotEnvTest)))
 
       assert.deepStrictEqual(yield* spawner.calls, [
         [...alchemy, 'destroy', '-c', 'runtime/app.stack.ts', '--yes', stage],

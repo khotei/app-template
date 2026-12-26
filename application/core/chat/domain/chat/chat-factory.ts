@@ -1,4 +1,4 @@
-import { Option } from 'effect'
+import { Option, type Types } from 'effect'
 
 import { SchemaModel } from '@app-template/packages/schema'
 
@@ -14,7 +14,9 @@ export class ChatFactory {
    * untitled, given no context it was never cut.
    */
   static readonly buildChat = (
-    fields: Partial<Pick<Chat, 'context' | 'run' | 'title'>> &
-      Pick<Chat, 'createdAt' | 'id' | 'updatedAt' | 'userId'>,
+    fields: Types.Simplify<
+      Partial<Pick<Chat, 'context' | 'run' | 'title'>> &
+        Pick<Chat, 'createdAt' | 'id' | 'updatedAt' | 'userId'>
+    >,
   ): Chat => new Chat({ context: Option.none(), title: Option.none(), ...fields })
 }

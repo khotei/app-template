@@ -155,10 +155,7 @@ describe('LlmClient.layerClientFromKey', () => {
       )
 
       const defect = yield* exit.pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
-      assert.strictEqual(
-        defect,
-        'LlmClient.recordRequests records no request of a streamed message',
-      )
+      assert.strictEqual(defect, 'LlmClient records no request of a streamed message')
       assert.deepStrictEqual(sentBytes, [])
     }),
   )

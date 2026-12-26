@@ -63,7 +63,7 @@ export class LlmUsageRepository extends Context.Service<
     /** At most `limit` of the usages `where` finds, the first in the order `options` names. */
     readonly select: (
       where: LlmUsagesWhere,
-      options: SelectOptionsOf<'llmUsages'> & { readonly limit: number },
+      options: Types.Simplify<SelectOptionsOf<'llmUsages'> & { readonly limit: number }>,
     ) => Effect.Effect<ReadonlyArray<LlmUsage>>
     /** The totals of the usages `where` finds, zero of each where it finds none. */
     readonly sum: (where: LlmUsageSumWhere) => Effect.Effect<LlmUsageTotals>

@@ -4,10 +4,8 @@ import { CliError, Command } from 'effect/cli'
 
 import { StageKindError } from '#scripts/stage/stage.model'
 import { startApp } from '#scripts/stage/start-app.command'
-import { layerDotEnvTest, layerStageCliTest } from '#testing/cli.test-layer'
+import { layerStageCliTest, StageDotEnvTest } from '#testing/cli.test-layer'
 import { recordSpawner } from '#testing/spawner.test-fake'
-
-const treeDotEnv = layerDotEnvTest('STAGE="app-template_main"\n')
 
 const runCli = Command.runWith(startApp, { version: '0.0.0' })
 
@@ -17,7 +15,7 @@ describe('start-app', () => {
       const spawner = yield* recordSpawner()
 
       const error = yield* runCli(['-s', 'prod']).pipe(
-        Effect.provide(layerStageCliTest(spawner, treeDotEnv)),
+        Effect.provide(layerStageCliTest(spawner, StageDotEnvTest)),
         Effect.flip,
       )
 

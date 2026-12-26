@@ -8,8 +8,10 @@ import { ChatInitialized, MessageRetried, UserMessageCreated } from '#chat/infra
 const maxReceiveCount = 3
 
 /**
- * How a reply's queue delivers: its visibility is the longest a Lambda may run here (Alchemy
- * beta.88 caps one at 900 s; AWS allows 1,800 s), as a reply may take minutes.
+ * How a reply's queue delivers: with a long visibility, as a reply may take minutes.
+ *
+ * WORKAROUND(no issue): Alchemy beta.88 caps a Lambda's timeout at 900 s, where AWS allows
+ * 1,800 s, so the visibility stays at that cap. It can rise once Alchemy raises its own.
  */
 const replyDelivery = { maxReceiveCount, visibilityTimeout: Duration.minutes(15) }
 

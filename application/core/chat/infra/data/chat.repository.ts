@@ -40,7 +40,9 @@ export interface ChatUpdate {
 
 /** The chats an update wrote no row of: each gone, another user's, or not as its `where` states. */
 export class ChatsNotUpdatedError extends Data.TaggedError('ChatsNotUpdatedError')<{
-  readonly missed: ReadonlyArray<Pick<Chat, 'id'> & { readonly where?: ChatUpdateWhere }>
+  readonly missed: ReadonlyArray<
+    Types.Simplify<Pick<Chat, 'id'> & { readonly where?: ChatUpdateWhere }>
+  >
 }> {
   // A title is its user's own words, so the text says only whether the row was to hold one.
   override get message() {
@@ -110,7 +112,7 @@ export class ChatRepository extends Context.Service<
 
     const read = (
       where: ChatWhere | ChatsWhere,
-      options?: Partial<SelectOptionsOf<'chats'>> & { readonly limit?: number },
+      options?: Types.Simplify<Partial<SelectOptionsOf<'chats'>> & { readonly limit?: number }>,
     ) =>
       db.query.chats.findMany({ ...options, where: Where.encode(where), with: withNewestRun }).pipe(
         DbQuery.orDie,

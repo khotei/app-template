@@ -4,7 +4,6 @@ import { SqlError } from 'effect/sql'
 
 import { DatabaseClient, llmPrices } from '@app-template/kernel/data'
 import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
-import { DbTransaction } from '@app-template/packages/db'
 
 import { haiku, sonnet, storedHaiku } from '#testing/usage/llm-price.test-fixture'
 import type { LlmModelPrice } from '#usage/domain/llm-price/llm-price.model'
@@ -26,11 +25,8 @@ const readInputPrices = Effect.gen(function* () {
 
 /** The refresh over Postgres and a page that lists `listed`. */
 const layerRefreshLlmPriceUseCaseTest = (listed: ReadonlyArray<LlmModelPrice>) =>
-  RefreshLlmPriceUseCase.layerNoDeps.pipe(
-    Layer.provide([
-      DbTransaction.layer,
-      Layer.mock(LlmPricePageClient, { read: Effect.succeed(listed) }),
-    ]),
+  RefreshLlmPriceUseCase.layer.pipe(
+    Layer.provide(Layer.mock(LlmPricePageClient, { read: Effect.succeed(listed) })),
     Layer.provideMerge(LlmPriceRepository.layer),
     Layer.provideMerge(DatabaseClientTest),
   )

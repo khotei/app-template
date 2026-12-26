@@ -3,6 +3,19 @@ import type { AiError, Response } from 'effect/ai'
 
 import { LlmError } from '#kernel/llm/llm.model'
 
+const toLlmError = ({ message }: AiError.AiError) => new LlmError({ message })
+
+const getRetryAfter = ({ retryAfter }: AiError.AiError) => retryAfter ?? Duration.zero
+
+/** A `retryAfter` over 30 s, such as a daily token limit's, would outlast the handling. */
+const isRetryableSoon = (error: AiError.AiError) =>
+  error.isRetryable && Duration.isLessThanOrEqualTo(getRetryAfter(error), Duration.seconds(30))
+
+const isWorthRetrying = Predicate.and(
+  (error: AiError.AiError) => isRetryableSoon(error),
+  (error: AiError.AiError) => !LlmCall.isTransportError(error),
+)
+
 /** This app's policy for a call to a language model: its retries, its errors, its finish. */
 export class LlmCall {
   /** Whether an answer that ended for each reason is finished: a normal stop alone is. */
@@ -16,16 +29,6 @@ export class LlmCall {
     'tool-calls': false,
     unknown: false,
   } as const satisfies Record<Response.FinishReason, boolean>
-
-  private static readonly toLlmError = ({ message }: AiError.AiError) => new LlmError({ message })
-
-  private static readonly getRetryAfter = ({ retryAfter }: AiError.AiError) =>
-    retryAfter ?? Duration.zero
-
-  /** A `retryAfter` over 30 s, such as a daily token limit's, would outlast the handling. */
-  private static readonly isRetryableSoon = (error: AiError.AiError) =>
-    error.isRetryable &&
-    Duration.isLessThanOrEqualTo(LlmCall.getRetryAfter(error), Duration.seconds(30))
 
   /**
    * A request cut on its way, a timeout among them, may have reached the provider, which bills it
@@ -56,16 +59,11 @@ export class LlmCall {
       UnsupportedSchemaError: () => false,
     })
 
-  private static readonly isWorthRetrying = Predicate.and(
-    (error: AiError.AiError) => LlmCall.isRetryableSoon(error),
-    (error: AiError.AiError) => !LlmCall.isTransportError(error),
-  )
-
   /** 1, 2 … s apart, each wait at least the provider's `retryAfter`. */
   private static readonly retrySchedule = Schedule.exponential('1 second').pipe(
     Schedule.setInputType<AiError.AiError>(),
     Schedule.modifyDelay(({ input, duration }) =>
-      Effect.succeed(Duration.max(duration, LlmCall.getRetryAfter(input))),
+      Effect.succeed(Duration.max(duration, getRetryAfter(input))),
     ),
   )
 
@@ -80,15 +78,14 @@ export class LlmCall {
       Effect.retry({
         schedule: LlmCall.retrySchedule,
         times: 2,
-        while: (error) => LlmCall.isWorthRetrying(error),
+        while: (error) => isWorthRetrying(error),
       }),
     )
 
   /** `request`'s failure as the one `LlmError` a caller names, its message kept for operators. */
   static readonly failAsLlmError = <A, R>(
     request: Effect.Effect<A, AiError.AiError, R>,
-  ): Effect.Effect<A, LlmError, R> =>
-    request.pipe(Effect.mapError((error) => LlmCall.toLlmError(error)))
+  ): Effect.Effect<A, LlmError, R> => request.pipe(Effect.mapError((error) => toLlmError(error)))
 
   /** An answer the language model did not finish is an `LlmError` naming its finish reason. */
   static readonly ensureFinished = ({

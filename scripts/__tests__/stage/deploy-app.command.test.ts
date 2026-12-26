@@ -5,7 +5,7 @@ import { CliError, Command } from 'effect/cli'
 import { deployApp } from '#scripts/stage/deploy-app.command'
 import { StageKindError } from '#scripts/stage/stage.model'
 import { alchemy } from '#testing/alchemy.test-util'
-import { layerDotEnvTest, layerStageCliTest, NoDotEnvTest } from '#testing/cli.test-layer'
+import { layerStageCliTest, NoDotEnvTest, StageDotEnvTest } from '#testing/cli.test-layer'
 import { recordSpawner } from '#testing/spawner.test-fake'
 
 const stack = ['-c', 'runtime/app.stack.ts']
@@ -47,10 +47,9 @@ describe('deploy-app', () => {
   ])("refuses $name tree's stage, naming make app-start, and runs nothing", ({ argv }) =>
     Effect.gen(function* () {
       const spawner = yield* recordSpawner()
-      const tree = layerDotEnvTest('STAGE="app-template_main"\n')
 
       const error = yield* runCli(argv).pipe(
-        Effect.provide(layerStageCliTest(spawner, tree)),
+        Effect.provide(layerStageCliTest(spawner, StageDotEnvTest)),
         Effect.flip,
       )
 

@@ -703,7 +703,7 @@ moves it into its own `Later` and deletes it here.
   `REPEATABLE READ` transaction: `Transaction` opens with a plain `BEGIN`, so Postgres's default
   `READ COMMITTED` gives each statement its own snapshot.
 - (2026-11-13) Errors without context: the assistant's errors only `error.message`
-  (`LlmCall.toLlmError` in `kernel/llm/llm-call.ts`). Left: the lab's step for it was skipped.
+  (`toLlmError` in `kernel/llm/llm-call.ts`). Left: the lab's step for it was skipped.
   First check, by a live run, which of an error's fields reach the api's and the worker's logs and
   spans.
 
@@ -762,10 +762,9 @@ compiled or run.
   an option of `poll` its caller in `apps/workers` passes; the number there, or a setting.
 
 - (2026-12-23) Values with no one owner cross the modules: a count of tokens is Effect's
-  `Schema.Natural` in `usage` and in `chat`, where each declared its own "an integer at least 0"
-  before, the kernel still declares a copy that accepts a negative, and `Nanousd` is that same
-  `Schema.Natural`, so money and tokens mix unseen by the types. `UserId`, the one id that
-  crosses modules, has an owner (`user`) and is taken as declared
+  `Schema.Natural` in `usage`, in `chat` and in the kernel's column of a Run's usage, and
+  `Nanousd` is that same `Schema.Natural`, so money and tokens mix unseen by the types. `UserId`,
+  the one id that crosses modules, has an owner (`user`) and is taken as declared
   (the conformist edge of [architecture.md](architecture.md)). To settle with a survey in the lab
   of the other modules: a shared kernel for such values in `packages/schema`, which a domain may
   import, or the copies kept; the guide the owner named asks that a shared kernel stay tiny. It
@@ -988,8 +987,8 @@ row, the first three below.
 
 - A billed 200 the provider fails to decode leaves no row: a `stop_reason` the generated schema
   does not know fails as `InvalidResponseError`, which `isUnanswered` does not count, so nobody
-  records it (Hunt of L1's piece 4, shown) — `kernel/llm/llm.client.ts:98-106`
-  (`LlmClient.recordRequests`). Way out: record every failure after a 2xx.
+  records it (Hunt of L1's piece 4, shown) — `kernel/llm/llm.client.ts:63-74`
+  (`recordRequests`). Way out: record every failure after a 2xx.
 - A `compaction` answer (`BetaStopReason`), billed, dies in the meter with no row, as
   `LlmUsage.outcome` lacks it (`application/supporting/usage/domain/llm-usage/llm-usage.model.ts:35-44`,
   decoded at `services/user-llm-usage-meter.ts:42`). Way out:
@@ -1002,7 +1001,7 @@ row, the first three below.
 - A 200 whose body is cut mid-read surfaces as `InvalidOutputError`, which `LlmCall.ask`
   retries: each billed send is resent up to three times and none is reported (Hunt probe:
   `sends=3 reports=[]`); the first line covers only the missing row —
-  `kernel/llm/llm-call.ts` (`isWorthRetrying`), `llm.client.ts:98-106`.
+  `kernel/llm/llm-call.ts` (`isWorthRetrying`), `llm.client.ts:63-74`.
 - A usage insert that dies after a title was answered dies the title's handler, so the queue
   delivers it again: up to 3 billed requests, no row, no title; the reply's Run fails once and
   stops (Hunt, shown) — `user-llm-usage-meter.ts:83`,
@@ -1012,17 +1011,17 @@ row, the first three below.
   and dies, and a title is redelivered (Hunt of the recut, shown).
 - A report that dies while its caller is cut by `Effect.timeout` is lost: the exit is the timeout
   alone, no row, nobody learns; no app caller times a reply out today —
-  `kernel/llm/llm.client.ts:84` (`LlmClient.recordRequests`).
+  `kernel/llm/llm.client.ts:49` (`recordRequests`).
 - A recorder that blocks inside the client's `onExit` (an insert that never returns) holds the
   answered reply and an interrupt, so the workers' stop waits on Postgres (Hunt of the recut,
-  shown: the interrupt not back after 2 s) — `kernel/llm/llm.client.ts:84`,
+  shown: the interrupt not back after 2 s) — `kernel/llm/llm.client.ts:49`,
   `user-llm-usage-meter.ts:34`. Way out: a timeout in the record, a choice the Intent
   does not name.
 - A lower bound for an interrupted call needs the raw stream's events — `kernel/llm`.
 - `StructuredOutputError.usage` filled upstream, so no telemetry hook is needed — upstream.
 - The metered client passes the generated `client` and `streamRequest` through unmetered; nothing
   calls them today (`AnthropicLanguageModel.ts:805,814` calls `createMessage` and
-  `createMessageStream` only) — `kernel/llm/llm.client.ts:79-80`.
+  `createMessageStream` only) — `kernel/llm/llm.client.ts:47,80`.
 - The ban on a client built outside `kernel/llm` (the `[lint]` of `bunfig.toml`) does not see
   one reached by an `import()` of `@effect/ai-anthropic` or by its `Generated` under another name,
   whose requests write no row; nothing does either today.
@@ -1112,11 +1111,11 @@ The chat and usage code:
   judgement) —
   `application/supporting/usage/domain/llm-usage/llm-usage-cost.ts:24`.
 - Older than the lab, from L1's Shape review: `toLlmError` not verb-first by
-  the list (`kernel/llm/llm-call.ts:20`); a predicate inline in
+  the list (`kernel/llm/llm-call.ts:6`); a predicate inline in
   `filterOrFail` (`application/core/chat/infra/adapters/chat-assistant.llm.ts:149`); `ApiLeavesLayer`
   outside `ApiApp` (`apps/api/api.layer.ts:49`), two rule lines apart (the workers' leaves now
   sit in `WorkersApp.layer`); a failed Run's text keeps an `AiError`'s message alone, not its kind
-  (`llm-call.ts:20`).
+  (`llm-call.ts:6`).
 
 The docs:
 

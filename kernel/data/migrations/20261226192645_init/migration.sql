@@ -42,7 +42,7 @@ CREATE TABLE "runs" (
 --> statement-breakpoint
 CREATE TABLE "llm_prices" (
 	"id" uuid PRIMARY KEY DEFAULT uuidv7(),
-	"model" text NOT NULL,
+	"model" text NOT NULL CONSTRAINT "llm_prices_model_unique" UNIQUE,
 	"input_nanousd" integer NOT NULL,
 	"cache_write_nanousd" integer NOT NULL,
 	"cache_read_nanousd" integer NOT NULL,
@@ -95,7 +95,6 @@ CREATE INDEX "messages_chat_id_created_at_index" ON "messages" ("chat_id","creat
 CREATE UNIQUE INDEX "runs_chat_id_active_index" ON "runs" ("chat_id") WHERE "status" in ('queued', 'started');--> statement-breakpoint
 CREATE INDEX "runs_chat_id_created_at_id_index" ON "runs" ("chat_id","created_at","id");--> statement-breakpoint
 CREATE INDEX "runs_user_message_id_created_at_index" ON "runs" ("user_message_id","created_at");--> statement-breakpoint
-CREATE UNIQUE INDEX "llm_prices_model_index" ON "llm_prices" ("model");--> statement-breakpoint
 CREATE INDEX "llm_usages_user_id_created_at_index" ON "llm_usages" ("user_id","created_at");--> statement-breakpoint
 CREATE INDEX "llm_usages_created_at_index" ON "llm_usages" ("created_at");--> statement-breakpoint
 ALTER TABLE "chats" ADD CONSTRAINT "chats_user_id_users_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE;--> statement-breakpoint

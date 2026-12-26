@@ -21,14 +21,6 @@ import { ranWith, recordLogs } from '@app-template/packages/testing'
 import { QueuePoll } from '#aws/queue/queue-poll'
 import type { SqsEvent } from '#aws/queue/sqs-event'
 
-/** A consume that runs `handle` on each record's body, every record acknowledged. */
-const buildConsume =
-  (handle: (body: string) => Effect.Effect<unknown>) =>
-  ({ Records }: SqsEvent) =>
-    Effect.forEach(Records, ({ body }) => handle(body), { concurrency: 1, discard: true }).pipe(
-      Effect.as({ batchItemFailures: [] }),
-    )
-
 const queueUrl = 'http://sqs.test/000000000000/pinged-a1b2'
 const receiveRefused = new Cause.TimeoutError('receive refused')
 const deleteRefused = new Cause.TimeoutError('delete refused')
@@ -115,6 +107,14 @@ const layerSqsTest = (
   })
 }
 
+/** A consume that runs `handle` on each record's body, every record acknowledged. */
+const buildConsume =
+  (handle: (body: string) => Effect.Effect<unknown>) =>
+  ({ Records }: SqsEvent) =>
+    Effect.forEach(Records, ({ body }) => handle(body), { concurrency: 1, discard: true }).pipe(
+      Effect.as({ batchItemFailures: [] }),
+    )
+
 describe('QueuePoll.poll', () => {
   it.effect('dies naming the queue when it reports no visibility, before any receive', () =>
     Effect.gen(function* () {
@@ -199,7 +199,7 @@ describe('QueuePoll.poll', () => {
       assert.strictEqual(ping, 'p1')
       assert.deepStrictEqual(
         Arr.map(logs, (line) => Struct.pick(line, ['level', 'message'])),
-        [{ level: 'Warn', message: 'Receiving again' }],
+        [{ level: 'Warn', message: 'queue receive failed' }],
       )
       assert.strictEqual(logs[0]?.error, receiveRefused)
     }).pipe(Effect.provide(logger))
@@ -317,7 +317,7 @@ describe('QueuePoll.poll', () => {
       assert.strictEqual(ping, 'p1')
       assert.deepStrictEqual(
         Arr.map(logs, (line) => Struct.pick(line, ['level', 'message'])),
-        [{ level: 'Warn', message: 'The queue delivers the batch again' }],
+        [{ level: 'Warn', message: 'queue batch not settled' }],
       )
       assert.strictEqual(logs[0]?.error, deleteRefused)
     }).pipe(Effect.provide(logger))

@@ -12,10 +12,9 @@ import {
   queuedRun,
   runUsage,
   startedRun,
+  summaryMessage,
   userMessageAt,
 } from '#testing/chat/chat.test-fixture'
-
-const summaryLead = 'Earlier messages of this conversation are not shown to you. A summary of them:'
 
 const chars = (length: number) => 'x'.repeat(length)
 
@@ -169,10 +168,7 @@ describe('ChatContextCutter.cutIfDue', () => {
       }),
       Option.some<ExpectedCut>({
         remain: Arr.drop(messages, 4),
-        toSummarise: [
-          { author: 'user', text: `${summaryLead}\n\nA summary.` },
-          ...Arr.take(messages, 4),
-        ],
+        toSummarise: [summaryMessage('A summary.'), ...Arr.take(messages, 4)],
       }),
     )
   })

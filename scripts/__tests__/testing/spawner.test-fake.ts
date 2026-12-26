@@ -7,7 +7,7 @@ type Answer = string | { readonly exitCode: number }
 /** One answer for every call, or a script, an answer a call. */
 type Answers = Answer | ReadonlyArray<Answer>
 
-const isScript = (answers: Answers): answers is ReadonlyArray<Answer> => Array.isArray(answers)
+const isScript = (answers: Answers): answers is ReadonlyArray<Answer> => Arr.isArray(answers)
 
 /**
  * A recorder standing in for ChildProcessSpawner that runs nothing: it records each command's
@@ -24,17 +24,19 @@ export const recordSpawner = Effect.fnUntraced(function* (
 
   const spawn = Effect.fnUntraced(function* (command: ChildProcess.Command) {
     if (command._tag !== 'StandardCommand') return yield* Effect.die('a piped command')
-    const argv = [command.command, ...command.args.map((arg) => String(arg))]
-    const variables = Rec.toEntries(command.options.env ?? {}).map(
+    const argv = [command.command, ...Arr.map(command.args, (arg) => String(arg))]
+    const variables = Arr.map(
+      Rec.toEntries(command.options.env ?? {}),
       ([name, value]) => `${name}=${String(value)}`,
     )
     const line = Arr.appendAll(variables, argv)
     const recorded = yield* Ref.getAndUpdate(calls, (lines) => Arr.append(lines, line))
 
-    const answered = answers[argv.join(' ')] ?? ''
-    const turn = Arr.countBy(recorded, (other) => other.join(' ') === line.join(' '))
+    const answered = answers[Arr.join(argv, ' ')] ?? ''
+    const turn = Arr.countBy(recorded, (other) => Arr.join(other, ' ') === Arr.join(line, ' '))
     const answer = isScript(answered) ? answered[turn] : answered
-    if (answer === undefined) return yield* Effect.die(`a call past the script: ${line.join(' ')}`)
+    if (answer === undefined)
+      return yield* Effect.die(`a call past the script: ${Arr.join(line, ' ')}`)
     const printed = Stream.encodeText(Stream.make(Predicate.isString(answer) ? answer : ''))
     const code = ChildProcessSpawner.ExitCode(
       Predicate.isString(answer) ? exitCode : answer.exitCode,
