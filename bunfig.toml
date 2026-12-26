@@ -34,7 +34,7 @@ typeAware = true
 "bun/no-restricted-text" = [
   "error",
   { patterns = [
-    { pattern = '((eslint|oxlint)-disable|@effect-diagnostics)(?!.*\s--\s+\S)', in = ["comments"], message = "a directive that silences a check says why after ` -- `" },
+    { pattern = '((eslint|oxlint)-disable|@effect-diagnostics|\beslint\s+[^\s:]+\s*:)(?!.*\s--\s+\S)', in = ["comments"], message = "a directive that silences a check says why after ` -- `" },
     { pattern = 'WORKAROUND(?!\((no issue|[\w.-]+/[\w.-]+#\d+(, [\w.-]+/[\w.-]+#\d+)*)\):)', in = ["comments"], message = "write WORKAROUND(<owner>/<repo>#<number>): or WORKAROUND(no issue):" },
     { pattern = '\b(TODO|FIXME)\b', in = ["comments"], message = "open work goes to the Later list, never into a comment" },
   ] },

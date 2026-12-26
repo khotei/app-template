@@ -79,7 +79,12 @@
             "options": { "diagnosticSeverity": { "anyUnknownInErrorContext": "off" } }
           },
           {
-            "include": ["**/__tests__/**/*.ts", "**/__e2e__/**/*.ts", "apps/e2e/**/*.ts"],
+            "include": [
+              "**/__tests__/**/*.ts",
+              "**/__e2e__/**/*.ts",
+              "apps/e2e/**/*.ts",
+              "packages/testing/**/*.ts"
+            ],
             "options": { "diagnosticSeverity": { "yieldInCallArgument": "off" } }
           },
           {
