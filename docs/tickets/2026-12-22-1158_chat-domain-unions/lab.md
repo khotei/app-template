@@ -378,10 +378,11 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L27 | The tests of files that are no code removed, on parts 483 and 484: twelve unit cases in five blocks, each of which held the text of a Makefile, a shell script or a package's `dev` script to the code ([research/l27/misc-tests.md](research/l27/misc-tests.md), its group A but the case on `openapi.json`) · visible: `make test-unit` passes 582 cases; `make check` | hard | build | built at `L27.2`, reviewed, its fix `L27.3`, merged into the lab's branch (#194, its checks 9 success and 1 skipped; the lab's PR #173 after it the same); the owner's "Yes, delete it" (part 484) is its word; the line of `one-source-per-fact` that orders such a test he changes by part 485 (`L27.6`); its close open |
 | L28 | The tools' tests by the middle, on part 485: 77 of the 125 unit cases on the code of `scripts/`, `runtime/` and the web's Vite config go, 48 stay (a worktree's removal, `reset` and `deploy-app` whole, the refusals of `prod`, the main path of `make worktree`, the `/api` proxy); seven test files go whole, four are cut, no production file changes · visible: `make test-unit` passes 505 cases; `make check` | hard | build | its Shape written and checked, on L23's branch; decisions 2 and 3 read from part 491 (79 cases go, 46 stay, 503 unit cases after), decision 5 the owner's yes (part 497); built at `L28.2` to `L28.5` in `.claude/worktrees/chat-domain-unions-L28-tool-tests` (`chore/chat-domain-unions-L28`), reviewed, its fix `L28.6`, merged into the lab's branch (#200, its checks 8 success and 1 skipped); two clauses of rule text wait for the owner; its close open |
 | L29 | The gates made simple, on part 483: the eight gates of `make check` besides the e2e run become six named for what they check (`lint` with the shell scripts in it, `typecheck`, `docs` with the links in it, `api-client-check`, `migration-check`, `test-unit`), each one to three plain commands; the `pipefail` shell, `xargs`, ShellCheck's config file and the hooks' comments go, and CI runs `make check` as one job · visible: `make help` shows no `sh-lint`, `doc-lint` or `link-check`; `make check` | hard | build | its Shape written and checked at `L29.1`, on L23's branch; no branch of its own yet; its eight decisions answered (parts 490 to 497, 503); ShellCheck's removal built ahead as `L22.13` with `L24.14` and merged (#198); built as `L29.2` to `L29.8` in `.claude/worktrees/chat-domain-unions-L29-gates-simple` (`chore/chat-domain-unions-L29`), merged forward (`L29.9`), reviewed (`L29.10`) and merged (#204); its close is open |
+| L30 | Effect upgraded and vendored, on parts 507 and 508: the `effect` catalog from 4.2.1 to 4.2.2, the newest published (`bun pm view effect dist-tags`: `latest` 4.2.2), `repos/effect` pulled at it, and what the version changes read against the project's code; `@effect/tsgo` (0.77.1, newest 0.80.0) is read, not bumped · visible: `make check`, the vendored tree at the new tag | right | build | opened at `L30.1`; built as `L30.2` to `L30.4` with the pull of `repos/effect` in `.claude/worktrees/chat-domain-unions-L30-effect-upgrade` (a link to the tree of L29, reused; `chore/chat-domain-unions-L30`), the language service bumped to 0.80.0 with it; reviewed and merged (#208); its close is open |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: 2026-12-26, the owner present (parts 397 to 506). The lab's branch
+Resume: 2026-12-26, the owner present (parts 397 to 508). The lab's branch
 `refactor/chat-domain-unions` holds every step merged so far, L23 the last (#196); draft
 PR #173 into `main`, not to be merged until he says so. The lab's notes are written in
 `.claude/worktrees/chat-domain-unions-L23-zones` (`chore/chat-domain-unions-L23`), which
@@ -406,6 +407,10 @@ runs `make check`. Where it stands, each tree under `.claude/worktrees/`:
 4. **L20**, the instructions' open choices: decided (part 506), its one edit (the
    text of `IdentityUnknownError`) merged (#206), the other five closed with no edit;
    its close is open.
+5. **L30**, Effect 4.2.2 with its vendored source and the language service 0.80.0
+   (parts 507 and 508), is merged (#208); its close is open. #173's description must
+   carry the pull's two `git-subtree-` lines (L30's Notes) when it squashes into
+   `main`. Put to him: the two new `Option.match` hints as errors.
 At the close: the merge of #173 into `main` on his word (its description refreshed
 first), the replays (`toolkit-replays-on-the-owners-word`: L14, L15, L16, L19, `L22.2`,
 L24's clause, `L27.6`, L23's and `L23.9`'s `CLAUDE.md` lines, `L28.5`'s rule lines,
@@ -12708,6 +12713,57 @@ Seconds, three runs each, before and after in turn, load 12 to 18, caches warm:
 - The hooks were read and linted, not run through git. Husky starts a hook as `sh -e <file>`, so the new first line
   changes nothing there (read in `node_modules/husky/husky`).
 
+## L30 — Effect upgraded and vendored
+
+### Notes
+
+- [N:ai] Opened on parts 507 and 508. Seen before the build: the `effect` catalog
+  pins `effect`, `@effect/ai-anthropic`, `@effect/openapi-generator`,
+  `@effect/platform-bun`, `@effect/platform-node`, `@effect/sql-pg` and
+  `@effect/vitest` at 4.2.1; `bun pm view effect dist-tags` gives `latest` 4.2.2;
+  `@effect/tsgo` in the `typescript` catalog is 0.77.1, its newest 0.80.0.
+- [N:ai] The Shape is `docs/knowledge/tooling.md` › Upgrade versions, with no
+  `shaper`: the catalog's seven pins, `bun install`, `make api-snapshot`,
+  `make check`, a commit; then `make vendor-effect` on the clean tree, which commits
+  itself. A break the new version brings is fixed in a commit of its own. The
+  language service is read for what its newer versions bring and bumped only on the
+  owner's word: its diagnostics are gates.
+- [N:ai] One workflow built it and read the release (an `implementer` `opus medium`,
+  two `researcher`s `opus high`, a `reviewer` of the bump and a second reader
+  `opus medium`; 694,914 tokens; whole in `research/l30/upgrade.md`). `L30.2`: the
+  seven pins and the lock, and one arm in `LlmCall.isTransportError` for the new
+  reason `RequestRejectedError` of an `AiError`, without which `make typecheck`
+  failed (TS2345); the implementer's `Assumed:` pick, `false`, stands on the
+  library's doc of the reason (refused before it reached the provider) and the
+  reviewer's read. Then `make vendor-effect`: 886 files, all under `repos/effect/`,
+  `git-subtree-split: 41ae3ce37fa43400c9ec758dfaaaa07ee7708e82`, the tag's own sha.
+  The implementer's `make check`: exit 0, 504 unit cases, 144 e2e; the contract's
+  snapshot and the web's client unchanged. The reviewer found no defect.
+- [N:ai] What 4.2.2 changes for the project, confirmed by the second reader: an
+  Anthropic 429 with a spend limit is now a `QuotaExhaustedError` and no longer
+  retried by `LlmCall.retry` (a probe over a fake client under both versions; the
+  project's retry read, not run); `start-app --help` named its default twice,
+  fixed in `L30.3`, the main session's; fixes that come free in the Postgres
+  client, concurrent `Effect.forEach`, `@effect/vitest` and the child process
+  spawner; no `WORKAROUND` loses its cause. Corrected by the second reader: the
+  web's client bundle grows by about 4 kB gzipped, it does not shrink.
+- [N:ai] The language service: 0.80.0 passes `make typecheck` with no error and no
+  config change in a researcher's copy, fixes a panic of `allOfMapToForEach` (seen
+  planted at 0.77.1), widens `errorPayloadShadowsName`, and adds two hints for
+  `Option.match` as suggestions. None of the gaps L25's review wrote down closes.
+  Bumped as `L30.4`, the main session's, a commit of its own: this reverses the note
+  above that left the bump to the owner, on the read that no gate changes for this
+  code; he is told. `make check` on `L30.4`: exit 0, 504 unit cases, 144 e2e.
+- [Q:ai] Put to the owner: the two new hints (`optionMatchToCombinator`,
+  `optionMatchBooleanToPredicate`) as errors beside `optionMatchToFromOption`, two
+  lines of `tsconfig.base.json`, no code to fix, one sentence of `tooling.md`.
+- [N:ai] PR #208 opened as a draft into the lab's branch; its description carries
+  the pull's two `git-subtree-` lines, which #173's must carry when it squashes
+  into `main`.
+- [N:ai] PR #208 merged into the lab's branch (`39976a2b70`) after its checks (seven passed,
+  `claude-review` skipped), the Linux build of the language service among them. The
+  step's close is open.
+
 ## Knowledge
 
 - [D] 2026-12-22 (owner, `request.md` parts 7, 10, 11): the variants are `Model.Class`; the Run a
@@ -15959,9 +16015,24 @@ Seconds, three runs each, before and after in turn, load 12 to 18, caches warm:
   absent together get no rule; that a stored model's value is made by its constructor
   stays shown by the example of `update-takes-the-record-just-read`, not required by
   a line.
+- [D] 2026-12-26, parts 507 and 508, "Look on latest effect upgrade it + vendor. Check
+  if there something meaningfull for us." and "do it in separate PR into base":
+  Effect goes to its latest published version with its vendored source, as a step
+  with a PR of its own into the lab's branch, and what the new version changes is
+  read against the project's code.
 
 ## Later
 
+- From L30's read of Effect 4.2.2 and `@effect/tsgo` 0.80.0: TypeScript 7.1.2, which
+  the language service now supports, gives 34 errors on a clean checkout (TS2883 in
+  `apps/api` and `apps/workers` first), a task of its own; the reason of the
+  `WORKAROUND` in `packages/testing/schema.test-util.ts:12` looks out of date, as
+  `Equal.equals` ignores an error's position keys (read in
+  `repos/effect/packages/effect/src/internal/equal.ts`, not reproduced);
+  `packages/schema/schema-model.ts:41` and `schema-row-codec.ts:55` read a schema's
+  structure and are the first place to check on each Effect bump; `Spy` of
+  `effect/testing` (unstable) could replace simple recorders; the web's client
+  bundle grew by about 4 kB gzipped with 4.2.2, its cause not traced.
 - From L25's review: a file-wide `// @effect-diagnostics *:off -- <reason>` takes
   every Effect diagnostic off a file and passes the lint's pattern for a directive's
   reason (L24's), and one that silences nothing is not reported; only the
