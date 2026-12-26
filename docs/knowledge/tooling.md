@@ -7,9 +7,9 @@ the rest in [Catalogs](#catalogs); a doc says "the pinned version" and never rep
 ## Commands
 
 Everything runs through the root `Makefile` (GNU Make 3.81, the macOS default). There is no
-`Makefile` in any workspace. Beyond Bun, one tool is a prerequisite: Docker, for `make test-e2e`
-and `make app-start`; `make check` needs only Docker, and `make setup` and `make test-unit` need
-none.
+`Makefile` in any workspace. Beyond Bun, one tool is a prerequisite: Docker, for `make test-e2e`,
+`make app-start` and `make docs`, which runs lychee from its image; `make check` needs only Docker,
+and `make setup` and `make test-unit` need none.
 
 `make help` lists every target with what it does; a recipe, and why it is so, is in the
 `Makefile`. `make check` runs every gate, in the order its recipe lists, before every commit and
@@ -24,9 +24,8 @@ few staged files. A type-aware rule named in `[lint.rules]` builds it even witho
 those of the key's rules that refuse Effect's forms or find nothing useful in the tree are turned
 off there, each with its reason. These rules see Promises; an Effect left unrun stays the Effect
 language service's, in `make typecheck`.
-`make fmt` applies `bun lint`'s fixes and suggestions, but those of the rules that `FMT_LEAVES` of
-the `Makefile` lists: a finding of theirs has more than one fix, and the one suggested changes what
-the code does, so `make lint` reports it and a person chooses.
+`make fmt` applies `bun lint`'s fixes and not its suggestions, some of which change what the code
+does: `make lint` reports those findings, an unused import among them, and a person chooses.
 It does write an import used only as a type as `import type`, and Vite then no longer loads the
 module, which Bun loads in neither form: a module loaded for its side effect is a bare
 `import '<module>'`.
@@ -48,11 +47,11 @@ name, so a form reached another way passes: among others, overloads intersected 
 list for its files, the ban on relative paths with it, so each exception to them is a comment in the
 code.
 `.misc/lint/` keeps markdownlint's config and the rule filter, for what serves the repo and not the
-template's code. `make doc-lint` hands `markdownlint-cli2` its config with `--config`, so an
+template's code. `make docs` hands `markdownlint-cli2` its config with `--config`, so an
 editor's markdownlint, which looks for a config by name, does not apply the repo's rules.
-`make link-check` reads every Markdown file outside `repos/` and `.github/`, the folders' `CLAUDE.md`
-among them: each relative link names a file that exists and, outside `docs/tickets/`, its `#anchor`
-a heading of it. A ticket keeps its links as they were written, so its anchors are not checked.
+`make docs` then checks the links of the Markdown outside `repos/`, `.github/` and `docs/tickets/`,
+the folders' `CLAUDE.md` among them: each relative link names a file that exists and its `#anchor` a
+heading of it. A ticket keeps its links as they were written, so none of them is checked.
 Markdown is markdownlint's alone: `bun fmt` ignores `**/*.md`.
 
 One unit file, or the tests whose name matches, through vitest itself (`vitest` without `run`
@@ -616,8 +615,8 @@ version.
   project that references what it imports; inside `kernel/`, `packages/` and `application/` one
   project holds every part, and `bun lint`'s zones and review tell the parts apart
   ([Boundary guards](architecture.md#boundary-guards)).
-- **The Effect compiler's `tsc -b` is the only typecheck gate,** started by its own path
-  (`effect-tsgo get-exe-path`), so it holds on an install whose `prepare` did not patch `tsc`.
+- **The Effect compiler's `tsc -b` is the only typecheck gate,** started as
+  `effect-tsgo tsc -b`, so it holds on an install whose `prepare` did not patch `tsc`.
   It walks the references, reports every type error, and runs the Effect language service,
   whose errors and warnings both fail it (`ignoreEffectWarningsInTscExitCode` stays
   `false`). `make typecheck`, `pre-commit` and CI all run it. `repos/` is never walked: no

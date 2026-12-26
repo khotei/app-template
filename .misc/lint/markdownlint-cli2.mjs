@@ -1,4 +1,4 @@
-// The doc lint (`make doc-lint`): the Markdown outside docs/tickets/ and repos/, held to the width
+// The doc lint (`make docs`): the Markdown outside docs/tickets/ and repos/, held to the width
 // and to the four rules below; every other markdownlint rule is off.
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
@@ -17,23 +17,11 @@ function git(...args) {
     .filter(Boolean)
 }
 
-// The limits are numbers in the root CLAUDE.md's limits line, their one home: the line that reads
-// as LIMITS_LINE once its numbers become <n>. A reworded line stops the run, naming the line.
-const LIMITS_RULE = '.claude/CLAUDE.md'
-const LIMITS_LINE =
-  '- A `CLAUDE.md` holds at most <n> lines and a rule file <n>, checked by `make doc-lint`.'
-const limitsLines = readFileSync(resolve(root, LIMITS_RULE), 'utf8')
-  .split('\n')
-  .filter((line) => line.replace(/[0-9]+/g, '<n>') === LIMITS_LINE)
-// eslint-disable-next-line no-restricted-syntax -- a plain script, which imports no Effect
-if (limitsLines.length !== 1) throw new Error(`${LIMITS_RULE} needs one line: ${LIMITS_LINE}`)
-const [claudeMdLimit, ruleLimit] = limitsLines[0].match(/[0-9]+/g).map(Number)
+// The most lines a CLAUDE.md or a rule file holds, read from the root CLAUDE.md, which states it.
+const claudeMd = readFileSync(resolve(root, '.claude/CLAUDE.md'), 'utf8')
+const maxLines = Number(/holds at most (\d+) lines/.exec(claudeMd)[1])
 
-const tracked = git('ls-files')
-const tops = [...new Set(tracked.map((file) => file.split('/')[0]))]
-// The globs walk only the tracked top-level folders, so an untracked tree (node_modules/, .git/)
-// is never read and a new tracked folder is linted.
-const folders = tops.filter((top) => tracked.some((file) => file.startsWith(`${top}/`)))
+const tops = [...new Set(git('ls-files').map((file) => file.split('/')[0]))]
 // A path is a span that starts at a tracked top-level entry and holds no placeholder, glob or
 // space.
 const PATH = new RegExp(
@@ -127,13 +115,13 @@ const overLimit = {
     'Over its limit: cut what line-earns-its-place refuses, else split as instruction-file-within-its-limit asks',
   function: (params, onError) => {
     const file = fileOf(params)
-    const limit = /(^|\/)CLAUDE[.]md$/.test(file) ? claudeMdLimit : RULE.test(file) ? ruleLimit : 0
+    if (!/(^|\/)CLAUDE[.]md$/.test(file) && !RULE.test(file)) return
     const lines = [...params.frontMatterLines, ...params.lines]
     const length = lines.at(-1) === '' ? lines.length - 1 : lines.length
-    if (limit && length > limit)
+    if (length > maxLines)
       onError({
-        detail: `${length} lines, over ${limit}`,
-        lineNumber: limit + 1 - params.frontMatterLines.length,
+        detail: `${length} lines, over ${maxLines}`,
+        lineNumber: maxLines + 1 - params.frontMatterLines.length,
       })
   },
   names: ['over-limit'],
@@ -156,8 +144,8 @@ export default {
   // The root file only: `true` searches the whole tree for .gitignore files, half of a run, and
   // the repo's other ones are all in repos/.
   gitignore: '.gitignore',
-  globs: ['*.md', ...folders.map((folder) => `${folder}/**/*.md`)],
-  ignores: ['docs/tickets/**', 'repos/**'],
+  globs: ['**/*.md'],
+  ignores: ['.git/**', 'docs/tickets/**', 'repos/**'],
   noBanner: true,
   noInlineConfig: true,
   noProgress: true,
