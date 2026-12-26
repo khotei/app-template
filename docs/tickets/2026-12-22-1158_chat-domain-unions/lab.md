@@ -16321,6 +16321,16 @@ Each state, and both of L33's, gave typecheck, lint and Markdown lint exit 0 and
 
 ## Later
 
+- [N:ai] Triaged on part 513 ("Could we filter out? Is all actual? Important?"),
+  against the code at `351f33e4aa`: the 112 entries below hold 305 separate items.
+  83 are done, 21 no longer true, 26 said twice (here or in the roadmap); of the 175
+  still open none is a must (no security hole, loss of stored data or wrong answer a
+  regular user reaches), 13 are worth doing, 143 are minor, and 19 are of a kind the
+  owner's words already ruled out (parts 425, 451, 491). Five researchers classified,
+  three reviewers tried to refute the 152 verdicts that take an item off or rule it
+  out and corrected four. Each item with its evidence:
+  [research/later/triage.md](research/later/triage.md). No entry below is changed
+  yet: what goes waits for the owner's word.
 - From L31's review: `@effect-aws/client-sqs` in `apps/api/package.json` and
   `@effect/sql-pg` in `apps/e2e/package.json` look unneeded (no file of either
   imports them and no TS2883 hangs on them; each removed alone in a copy, not both);
