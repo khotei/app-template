@@ -63,8 +63,7 @@ export class SchemaModel {
   static readonly generateMinted = <M extends InsertableModel>(
     model: M,
   ): Effect.Effect<Minted<M>> => {
-    const fields: Schema.Struct.Fields = model.insert.fields
-    const minted = Schema.Struct(Struct.pick(fields, buildMintedKeys(model)))
+    const minted = Schema.Struct(Struct.pick(model.insert.fields, buildMintedKeys(model)))
     return minted.makeEffect({}).pipe(Effect.orDie) as Effect.Effect<Minted<M>>
   }
 }

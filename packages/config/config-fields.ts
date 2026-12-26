@@ -45,7 +45,7 @@ export class ConfigFields {
    * when `Rec.map` keeps the keys.
    */
   static readonly build = <F extends ConfigFieldsOf>(schema: Schema.Struct<F>) =>
-    Rec.map(schema.fields, (field, key) => Config.schema(field, key)) as unknown as {
+    Rec.map(schema.fields, (field, key) => Config.schema(field, key)) as {
       readonly [K in keyof F]: Config.Config<F[K]['Type']>
     }
 
