@@ -12,6 +12,7 @@
     "#testing/l06-headless/*": "./l06-headless/__tests__/testing/*.ts",
     "#testing/l07-compound/*": "./l07-compound/__tests__/testing/*.ts",
     "#testing/l08-context/*": "./l08-context/__tests__/testing/*.ts",
+    "#testing/l09-kit/*": "./l09-kit/__tests__/testing/*.ts",
     "#testing/l10-big-component/*": "./l10-big-component/__tests__/testing/*.ts",
     "#testing/l11-mounts/*": "./l11-mounts/__tests__/testing/*.ts",
     "#testing/l12-query/*": "./l12-query/__tests__/testing/*.ts",

@@ -1,0 +1,105 @@
+/*
+ * STEP 3. The look of the pieces, and the only file that has it. A class says which element this
+ * is, and a data attribute, which the kit writes, says what state it is in.
+ *
+ * ⚛️ `data-[state=checked]:bg-primary` in a class string, and `AnimatePresence` for the way out.
+ * 🔬 `ui/kit/internal/transition.ts › transitionAttrs` writes `data-starting-style` for the first
+ *    frame, and `data-ending-style` while the dialog closes. `› settling` waits for the popup's
+ *    transitions to end, and only then does the dialog leave the page.
+ * ⚠️ It waits for the popup alone: a backdrop that fades longer is cut off.
+ * 🧪 Delete the two `[data-ending-style]` selectors: no test fails, as the test host applies no CSS.
+ *    On the page the dialog still fades in, and is gone at once when it closes.
+ * 🧪 Change `--color-accent` in the `:root` of `styles.css`: no test fails. Every switch that is on
+ *    changes its colour, and so do the lessons that read it, from the fourth on.
+ */
+.setting-switch {
+  align-items: center;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: 1fr auto;
+  overflow-wrap: anywhere;
+}
+
+.setting-switch__button {
+  background: var(--color-muted);
+  border: 0;
+  border-radius: 1rem;
+  padding: 0.125rem;
+  width: 2.5rem;
+}
+
+.setting-switch__button[data-checked] {
+  background: var(--color-accent);
+}
+
+.setting-switch__thumb {
+  background: var(--color-page);
+  border-radius: 1rem;
+  display: block;
+  height: 1.25rem;
+  transition: translate 150ms;
+  width: 1.25rem;
+}
+
+.setting-switch__thumb[data-checked] {
+  translate: 1rem;
+}
+
+.confirm-dialog__trigger,
+.confirm-dialog__cancel,
+.confirm-dialog__confirm {
+  background: none;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  color: inherit;
+  font: inherit;
+  padding: 0.25rem 0.75rem;
+}
+
+.confirm-dialog__trigger,
+.confirm-dialog__confirm {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.confirm-dialog__cancel {
+  margin-inline-end: 0.5rem;
+}
+
+.confirm-dialog__backdrop {
+  background: rgb(0 0 0 / 0.4);
+  inset: 0;
+  position: fixed;
+}
+
+/*
+ * The kit gives the popup no place: it would lie along the top edge of the window. The `viewport`
+ * part is there to place it, and scrolls where the window is lower than the popup.
+ */
+.confirm-dialog__viewport {
+  display: grid;
+  inset: 0;
+  overflow: auto;
+  place-items: center;
+  position: fixed;
+}
+
+.confirm-dialog__popup {
+  background: var(--color-page);
+  border-radius: var(--radius);
+  max-width: 24rem;
+  overflow-wrap: anywhere;
+  padding: 1rem;
+}
+
+.confirm-dialog__backdrop,
+.confirm-dialog__popup {
+  transition: opacity 200ms;
+}
+
+.confirm-dialog__backdrop[data-starting-style],
+.confirm-dialog__backdrop[data-ending-style],
+.confirm-dialog__popup[data-starting-style],
+.confirm-dialog__popup[data-ending-style] {
+  opacity: 0;
+}

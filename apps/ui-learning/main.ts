@@ -9,6 +9,7 @@ import { ChatPins } from '#ui-learning/l05-slots/chat-pins'
 import { ReplyCard } from '#ui-learning/l06-headless/reply-card'
 import { ChatDetails } from '#ui-learning/l07-compound/chat-details'
 import { ChatActions } from '#ui-learning/l08-context/chat-actions'
+import { ChatSettings } from '#ui-learning/l09-kit/chat-settings'
 import { ChatSwitcher } from '#ui-learning/l10-big-component/chat-switcher'
 import { TokenChart } from '#ui-learning/l11-mounts/token-chart'
 import { ChatFinder } from '#ui-learning/l12-query/chat-finder'
@@ -38,6 +39,7 @@ const lessons = {
   'l06-headless': BrowserHost.mount(ReplyCard, {}, root),
   'l07-compound': BrowserHost.mount(ChatDetails, {}, root),
   'l08-context': BrowserHost.mount(ChatActions, {}, root),
+  'l09-kit': BrowserHost.mount(ChatSettings, {}, root),
   'l10-big-component': BrowserHost.mount(ChatSwitcher, {}, root),
   'l11-mounts': BrowserHost.mount(TokenChart, {}, root),
   'l12-query': BrowserHost.mount(ChatFinder, {}, root),
