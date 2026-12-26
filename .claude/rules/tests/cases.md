@@ -45,6 +45,10 @@ paths:
     as any rule's do (a check over a limit: the last value accepted and the first refused); over
     which backend and through which entry those cases run is not covered here, nor at which unit
     a case sits.
+  - A stored model's decode is such an invariant where a part of it is the code's own: a union's
+    variants, a column that holds a record, a codec the code writes. One whose every field is a
+    library's codec (an id, a time, a number, a text) takes no property: the round trip of its
+    rows over the backend shows it.
   - A developer's tool (a script, a tool's configuration) takes a case only where its break ends in
     no error and loses or exposes something: unsaved work, a deployed environment, a secret; no
     other limit or invariant of it takes one.

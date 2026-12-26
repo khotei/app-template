@@ -72,7 +72,9 @@ paths:
     checked type held as possibly absent, spells no absence and is outside this rule.
   - Where the type admits an absence the code knows cannot occur (an element read by index after
     a length check, a value a library types as optional), the value is read as an `Option`
-    (`Arr.get`) or narrowed by a check the type checker follows, never by `!` or a cast.
+    (`Arr.get`), narrowed by a check the type checker follows, or read by the library's own
+    function that throws there (`Arr.getUnsafe(rows, 0)` on a count's one row), never by `!` or a
+    cast.
 - **Purpose:** `null`, `undefined` and `Option` never stand for each other, so a reader knows
   from the spelling which kind of absence a value has. A key set to `undefined` overwrites a
   present value in a spread, and a cast or `!` that drops an absence the type checker sees fails
