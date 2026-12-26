@@ -1,0 +1,49 @@
+/*
+ * The kit's `Field` writes `data-invalid` on each of its parts, so the rules read a state and no
+ * class of ours says "error".
+ */
+.share-form {
+  background: var(--color-page);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  max-width: 32rem;
+  overflow-wrap: anywhere;
+  padding: 1rem;
+}
+
+/* The last row stands empty until there is something to say, so nothing below it ever jumps. */
+.share-form__field {
+  display: grid;
+  gap: 0.25rem;
+  grid-template-rows: auto auto minmax(1.5rem, auto);
+}
+
+.share-form__field input {
+  border: 1px solid var(--color-muted);
+  border-radius: var(--radius);
+  font: inherit;
+  padding: 0.5rem;
+}
+
+.share-form__field input[data-invalid] {
+  border-color: var(--color-danger);
+}
+
+.share-form__field p {
+  color: var(--color-muted);
+  margin: 0;
+}
+
+.share-form [role='alert'] {
+  color: var(--color-danger);
+}
+
+.share-form button {
+  background: var(--color-accent);
+  border: 0;
+  border-radius: var(--radius);
+  color: var(--color-page);
+  font: inherit;
+  margin-top: 0.5rem;
+  padding: 0.5rem 1rem;
+}

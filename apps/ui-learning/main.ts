@@ -13,6 +13,7 @@ import { ChatSwitcher } from '#ui-learning/l10-big-component/chat-switcher'
 import { TokenChart } from '#ui-learning/l11-mounts/token-chart'
 import { ChatFinder } from '#ui-learning/l12-query/chat-finder'
 import { ChatAsks } from '#ui-learning/l13-write/chat-asks'
+import { ShareForm } from '#ui-learning/l14-form/share-form'
 import { AutosavedDraft } from '#ui-learning/l15-subscription/autosaved-draft'
 import { Inbox, MessageFeedLayer } from '#ui-learning/l16-atoms/inbox'
 import { LessonTable } from '#ui-learning/lesson-table.util'
@@ -42,6 +43,7 @@ const lessons = {
   'l11-mounts': BrowserHost.mount(TokenChart, {}, root),
   'l12-query': BrowserHost.mount(ChatFinder, {}, root),
   'l13-write': BrowserHost.mount(ChatAsks, {}, root),
+  'l14-form': BrowserHost.mount(ShareForm, {}, root),
   'l15-subscription': BrowserHost.mount(AutosavedDraft, {}, root),
   'l16-atoms': BrowserHost.mount(Inbox, {}, root).pipe(Layer.provide(MessageFeedLayer)),
 }
