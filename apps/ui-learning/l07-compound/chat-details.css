@@ -1,0 +1,55 @@
+/*
+ * The sections bring no style, and each part is found by what it carries: `aria-expanded` on a
+ * trigger, `role='region'` on a panel. So a section that another component draws looks the same, as
+ * long as it draws an `h3` around its trigger.
+ *
+ * ⚠️ What a caller puts in a panel stands inside `.chat-details` too, as in the fifth lesson's CSS:
+ *    `[aria-expanded]` alone would restyle the button of a menu drawn there. Hence `h3 >`.
+ * ⚠️ `hidden` is only the browser's `display: none`, which any `display` of yours beats. Give the
+ *    panel `display: grid` here, and a closed one shows.
+ */
+.chat-details {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  max-width: 32rem;
+}
+
+.chat-details h3 {
+  margin: 0;
+}
+
+.chat-details h3 > [aria-expanded] {
+  background: none;
+  border: 0;
+  display: flex;
+  font: inherit;
+  font-weight: normal;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  width: 100%;
+}
+
+.chat-details h3 > [aria-expanded]::after {
+  color: var(--color-muted);
+  content: '+' / ''; /* a sign to see, and nothing for a screen reader to say */
+}
+
+/* The open section leads: its title alone is bold and in the accent colour. */
+.chat-details h3 > [aria-expanded='true'] {
+  color: var(--color-accent);
+  font-weight: bold;
+}
+
+.chat-details h3 > [aria-expanded='true']::after {
+  content: '−' / '';
+}
+
+.chat-details [role='region'] {
+  padding: 0 1rem 1rem;
+}
+
+.chat-details textarea {
+  box-sizing: border-box;
+  font: inherit;
+  width: 100%;
+}
