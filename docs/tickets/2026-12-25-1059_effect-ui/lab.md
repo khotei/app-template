@@ -378,23 +378,30 @@ L7, L12 and L13 are in each size, the other seven in medium and full.
 | L14 | A form · visible: the same on `l14-form`: a refused submit, no error text in the Model | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
 | L15 | Work that lasts · visible: the same on `l15-subscription`: the autosave under `TestClock` | minimal | learn | built, waits for the owner |
 | L16 | State outside the tree · visible: the same on `l16-atoms`: a reader changed from outside | minimal | learn | built, waits for the owner |
+| L17 | Routes · visible: the same on `l17-routes`: a link, Back, an empty draft in another chat | minimal | learn | opened, its Shape in draft |
+| L18 | Speed · visible: the same on `l18-speed`: the count of rows one keystroke builds | minimal | learn | opened, its Shape in draft |
+| L19 | Server and hydration · visible: the served HTML, then a click the page answers | minimal | learn | opened, its Shape in draft |
+| L20 | A slice of his own · visible: his own tests green, and the page | minimal | learn | opened, its Shape in draft |
+| L21 | The lessons' site · visible: `/` under `make ui-learning-dev`: a menu of all the lessons, a lesson live beside its code and its references | minimal | build | opened, its Shape in draft |
 
-Resume: L1 to L6 are built, reviewed and merged here and in the owner's tree
-`effect-ui-practice`; each waits for his word and no step is closed. On his word "lets go to next
-10 lessons" L7 to L16 are opened, their Shapes written here unsettled, and built ahead. Move: `run`
-for each of the ten. A lesson is one run of the workflow `effect-ui-build-lesson` with its number
-(build from the draft in the session's scratchpad `effect-ui-drafts/<folder>/`, the Intent, Rules
-and Hunt passes, one fix commit), in its chain's tree under
-`/Users/v/lab/app-template/.claude/worktrees/`: `effect-ui-L7-L9-compound-kit` (L7, L8, L9),
-`effect-ui-L10-L11-split-mounts` (L10, L11), `effect-ui-L12-L14-data` (L12, L13, L14, with the
-lessons' api) and `effect-ui-L15-L16-app` (L15, L16). Four run at once, the first of each chain
-first. When one returns: read its result whole, merge its tree's branch here (the app's three
-lists joined by hand, in the lessons' order), `make check`, its Notes and Output, a push, the
-owner's tree fast-forwarded, this branch merged forward into that chain's tree, then the chain's
-next lesson is started. The session's shell stays in this tree, where the `implementer`'s hook
-runs `make check` at each handback. Still his: the answers to L1 (the `[D:ai]` in its Notes,
-`[Q:ai] 1`, the budget, Fit's `Decisions:` 4, the size), L3's `[D:ai]`, each lesson's budget, and
-the picks of L7 to L16 (Assumed 70 to 169).
+Resume: L1 to L8, L10 to L12, L15 and L16 are built, reviewed and merged here and in the
+owner's tree `effect-ui-practice`; each waits for his word and no step is closed. L9 is being
+built in `effect-ui-L7-L9-compound-kit` and L13 in `effect-ui-L12-L14-data`, whose first commit
+renames two units of the lessons' api (the `[D:ai]` of L12's Notes); L14 follows L13 there. Each
+is one run of the workflow `effect-ui-build-lesson` with its number. When one returns: read its
+result whole, merge its tree's branch here by the scratchpad's `merge.sh` (the app's three lists
+joined in the lessons' order), `make check`, its Notes and Output, a push, the owner's tree
+fast-forwarded, this branch merged forward into that chain's tree, then the chain's next lesson.
+On his word "Build all lessons … web site" L17 to L20 and the site, L21, are opened: their Shapes
+are drafted, reviewed and revised by the workflow `effect-ui-plans-L17-L21`, each draft left in
+the scratchpad's `effect-ui-drafts/<folder>/`, the site's with pictures in `shots/`. When it
+returns: the five sections go into this file, the session looks at the site's pictures, and the
+builds follow in the trees that are free (L17 before the site, as both change how `main.ts` picks
+a lesson; L20 after L14, as it stands on the api). All trees are under
+`/Users/v/lab/app-template/.claude/worktrees/`. The session's shell stays in this tree, where the
+`implementer`'s hook runs `make check` at each handback. Still his: the answers to L1 (the
+`[D:ai]` in its Notes, `[Q:ai] 1`, the budget, Fit's `Decisions:` 4), each `[D:ai]` of the Notes
+of L3, L8, L10, L11 and L12, each lesson's budget, and the picks of L7 to L16 (Assumed 70 to 169).
 Reread the lab skill
 at `/Users/v/lab/app-template/.claude/skills/lab/`: `SKILL.md` first, then `step.md` and
 `review.md`; this tree's copy of the skill is older and is not the one to follow.
@@ -6062,6 +6069,19 @@ Proposed, for the owner's word:
   `migration-check`) and the session runs `make check` whole at each merge, as four trees running
   the e2e at once on one emulator fail each other. Its cost: a build commit's e2e is seen only at
   the merge that brings it here.
+- `[D]` 2026-12-26, every lesson is built, and a site around them. The owner: "Build all lessons.
+  maybe create header with all lessons as drop down with lables hover ... Think how to design and
+  mark up it. It should be small app on effect ui (like learning app) which includes what we teach.
+  Web stie about effect ui with code examples to learn and intercat in live. Group put refences
+  links. I belive learning will be on code base with using nvim (editor) but you should care about
+  web site to make it more flexible and elegant to learn." Read by the session, not said by him:
+  the size is full, so L17 to L20 are opened and built ahead as the ten before them; the site is a
+  step of its own, L21, in `apps/ui-learning`, written in `effect/ui` with what the lessons teach:
+  a header with a menu of all the lessons in groups, a label on hover and on focus, a page a
+  lesson with the lesson live, its code as it stands on disk and its references in groups, and a
+  start page; a lesson stays a page of its own at `/<folder>`, as its comments about a save, the
+  devtools and the focus were seen there. Its Shape is drafted with pictures of each page, which
+  the session looks at before the build; he has not settled it, and each pick is his to strike.
 
 ## Later
 
