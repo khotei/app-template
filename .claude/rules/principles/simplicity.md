@@ -53,10 +53,11 @@ paths:
     domain stays in its module, and a reader the order keeps below the module keeps its own copy;
     so does a reader that cannot import the source at all (a file in another language, a tool's
     configuration, a library's value it does not export).
-  - Such a copy is compared with its source by a test (the same values accepted and refused),
-    unless the reader's type check, or a decode by the source's own definition on the way between
-    them, refuses every difference. A check that runs only later, on a value the copy has already
-    let through or refused, is no such comparison.
+  - Such a copy in code the product runs is compared with its source by a test (the same values
+    accepted and refused), unless the reader's type check, or a decode by the source's own
+    definition on the way between them, refuses every difference; a copy in a tool's
+    configuration, a script, a Makefile or a doc needs no such test. A check that runs only
+    later, on a value the copy has already let through or refused, is no such comparison.
   - Unlike that later check, a copy of a pattern a library keeps unexported needs no comparing
     test where every drift shows as a refusal at the first run: the library's of a value the
     copy let through, or the copy's own of a value the library would take.
@@ -68,7 +69,8 @@ paths:
   - A test's expected value is no copy: a test states by value the outputs it expects, so a
     changed source fails it.
 - **Purpose:** each copy is one more place to keep in step, and copies drift; a fact kept in one
-  place changes in one place, and a copy that cannot be avoided is caught by its comparison.
+  place changes in one place, and a copy the product's code cannot avoid is caught by its
+  comparison.
 - **Tier:** strict
 
 ### behaviour-only-as-asked
