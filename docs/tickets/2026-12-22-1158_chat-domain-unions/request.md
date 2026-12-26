@@ -5049,3 +5049,10 @@ for `migration-check`:
 > +               exit 1; \
 >
 > No make it right without custom output, init its only internal "hook" for current development flow until we didn't deploy.
+
+## Part 504 — the owner: asks the ticket's state (verbatim)
+
+Sent on 2026-12-26 at about 11:45 (the machine's clock), after the session's report of five merged
+steps, L29's build and four questions:
+
+> what is the state of the ticket?

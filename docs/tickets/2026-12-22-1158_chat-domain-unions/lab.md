@@ -12236,6 +12236,36 @@ diff applied: `make lint`, `bun fmt --check`, `make typecheck`, `make doc-lint`,
   built ones, one tree at a time, the e2e in about 20 seconds. The 31 database
   containers from before the restart still stand, unreachable by any stage: the
   owner's to remove.
+- [N:ai] Built whole by an `implementer` (`opus high`, 222,979 tokens) as `L29.2` to
+  `L29.8` on `chore/chat-domain-unions-L29` (cut from the lab's branch with #198) in
+  `.claude/worktrees/chat-domain-unions-L29-gates-simple`: 7 files, +52 −86, the
+  `Makefile` 188 lines. `check` runs `api-client-check`, `typecheck`,
+  `migration-check`, `lint`, `docs`, `test`, the cheapest first by its warm times
+  (0.1, 0.5, 0.5, 1.3, 2.8 seconds, the unit run 4.3); CI's matrix lists the six
+  names. Seen by it in that worktree: each gate 0 on the clean tree and 2 on its
+  plants; `migration-check` 0 clean and 2 on a column added, a column renamed, a
+  second `init` folder and a table file that throws, never waiting for input; the
+  limit lowered in `.claude/CLAUDE.md` alone refuses; a dead file link in a ticket
+  passes (was 2); the two git hooks and the stop hook run. Done otherwise than
+  drawn: `.git/**` joins the doc lint's ignores; the `CLAUDE.md` line sits in
+  `L29.4`; `GIT_DIR=/nonexistent make lint` exits 0, as `lint` asks git for no
+  file. `L29.4`'s message says "four commands" where there were three, corrected
+  in `L29.5`'s; one body line of `L29.2` and of `L29.8` is 73 characters.
+- [N:ai] `make fmt` and the clause of `comment-says-why`, by the implementer's
+  plants: the plain `--fix` deletes no comment, leaves a comment inside a line or
+  between two members with the lint red, and sorts the members under a comment
+  that stands on its own line above the first one, the lint then passing. So the
+  clause still names a real loss and the session's question in part 497 ("the
+  clause goes") rested on a false premise; the rule is not edited, and he is asked
+  again: reworded for `--fix`, not removed.
+- [N:ai] `L29.9` takes the lab's branch forward (#199 to #203); one conflict in
+  `.misc/lint/markdownlint-cli2.mjs`, L26's comment on a `throw` that `L29.7`
+  removed, resolved to L29's lines. `make check` by the main session on `L29.9`:
+  exit 0, 503 unit cases, 144 e2e. Its review, a workflow of three, runs.
+- [Q:ai] Put to the owner with the report of 11:40: the 31 database containers
+  from before the emulator's restart (remove them?); the clause above; the two
+  clauses of L28's review; one number in the limit's sentence of
+  `.claude/CLAUDE.md`.
 
 ### Shape
 
