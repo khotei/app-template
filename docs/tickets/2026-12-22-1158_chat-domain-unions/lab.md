@@ -380,7 +380,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L29 | The gates made simple, on part 483: the eight gates of `make check` besides the e2e run become six named for what they check (`lint` with the shell scripts in it, `typecheck`, `docs` with the links in it, `api-client-check`, `migration-check`, `test-unit`), each one to three plain commands; the `pipefail` shell, `xargs`, ShellCheck's config file and the hooks' comments go, and CI runs `make check` as one job · visible: `make help` shows no `sh-lint`, `doc-lint` or `link-check`; `make check` | hard | build | its Shape written and checked at `L29.1`, on L23's branch; no branch of its own yet; its eight decisions answered (parts 490 to 497, 503); ShellCheck's removal built ahead as `L22.13` with `L24.14` and merged (#198); built as `L29.2` to `L29.8` in `.claude/worktrees/chat-domain-unions-L29-gates-simple` (`chore/chat-domain-unions-L29`), merged forward (`L29.9`), reviewed (`L29.10`) and merged (#204); its close is open |
 | L30 | Effect upgraded and vendored, on parts 507 and 508: the `effect` catalog from 4.2.1 to 4.2.2, the newest published (`bun pm view effect dist-tags`: `latest` 4.2.2), `repos/effect` pulled at it, and what the version changes read against the project's code; `@effect/tsgo` (0.77.1, newest 0.80.0) is read, not bumped · visible: `make check`, the vendored tree at the new tag | right | build | opened at `L30.1`; built as `L30.2` to `L30.4` with the pull of `repos/effect` in `.claude/worktrees/chat-domain-unions-L30-effect-upgrade` (a link to the tree of L29, reused; `chore/chat-domain-unions-L30`), the language service bumped to 0.80.0 with it; reviewed and merged (#208); its close is open |
 | L31 | TypeScript 7.1.2, on part 512: the pin from 7.0.2 to 7.1.2, which `@effect/tsgo` 0.80.0 supports; each TS2883 mended by declaring the named package in the workspace that exports the value, as he chose; the errors that follow mended as the code's rules ask; each `WORKAROUND` that names `tsc` tried without its cause · visible: `make check`, `bunx effect-tsgo tsc --version` | right | build | opened at `L0.45`; built as `L31.2` in `.claude/worktrees/chat-domain-unions-L31-typescript` (a link to the tree of L29, reused; `chore/chat-domain-unions-L31`), reviewed (`L31.3`), five pieces of unneeded typing dropped (`L31.4`), merged (#212); its close is open |
-| L32 | `Spy` of `effect/testing` in place of the hand-written recorders, on part 512: the test doubles that keep their calls in a `Ref` take `Spy` where it makes them simpler, and the rule's line on a recorder's form follows · visible: `make check`, the lines of test support before and after | right | shape | opened at `L0.45`; its Shape is drawn first, with a real diff of each recorder |
+| L32 | `Spy` of `effect/testing` in place of the hand-written recorders, on part 512: the test doubles that keep their calls in a `Ref` take `Spy` where it makes them simpler, and the rule's line on a recorder's form follows · visible: `make check`, the lines of test support before and after | right | run | opened at `L0.45`; its Shape drawn and reviewed (`L32.1`): chat, its handlers in the apps, the helper `ranWith` and the rule, 90 lines less; built in `.claude/worktrees/chat-domain-unions-L32-spy` (a link to the tree of L29, reused; `test/chat-domain-unions-L32`); its merge waits for the owner's word on the rule's text; the other modules are a step L33 he has not yet allowed |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
@@ -12821,8 +12821,8 @@ Seconds, three runs each, before and after in turn, load 12 to 18, caches warm:
   remove node_modules and bun install". Tried in the tree of L29 on 7.1.2: the broken
   manifest, exit 2 and 23 errors; mended with the cache kept, 23 errors still; after
   `rm -rf node_modules` and `bun install`, `make typecheck` exit 0. The row of
-  `docs/knowledge/tooling.md` says so since `L31.7 (OWNER)`, PR #213 into the lab's
-  branch.
+  `docs/knowledge/tooling.md` says so since `L31.7 (OWNER)`, PR #213, merged into the
+  lab's branch (`70bf3037b6`) after its checks.
 
 ## L32 — Spy for the recorders
 
@@ -12835,6 +12835,221 @@ Seconds, three runs each, before and after in turn, load 12 to 18, caches warm:
   answer (a guard, a written time). Told to the owner before his word: the gain is
   the lines that keep the calls, the rule `effect-double-is-a-layer` names the `Ref`
   form and would change, and the module may change in a later patch.
+- [N:ai] The Shape, `L32.1`: one workflow drew and checked it (a `shaper` at
+  `opus high`, a Rules reviewer at `opus medium`, a Design reviewer at `opus high`,
+  the shaper again; 1,001,146 tokens; whole, with the 23 findings and how each was
+  decided, in `research/l32/shape.md`). The draft claimed 169 lines less, partly by
+  weaker assertions, and missed the arrays filled by `push` in the apps' tests; both
+  reviewers refused it as drawn and the revision below took 21 findings whole and
+  two in part. Built and green in the shaper's copy (typecheck, lint, 504 unit
+  cases), not under `make check`.
+- [N:ai] What the owner has not yet heard, so the build's PR waits for his word
+  before its merge: the rule edit is larger than the one line he was told of (a new
+  rule of 18 lines in `.claude/rules/tests/doubles.md`, loaded with every test and
+  naming an API marked unstable); half of part 506 is reversed (how a recorder keeps
+  its calls is now written); and the code outside chat follows only in a second step
+  across six modules, `[Q:ai]` below.
+
+### Shape
+
+**Verdict: Spy simplifies, modestly, and mostly in the cases.**
+
+| Built and green, `.ts` only | Files | Lines | Where the gain is |
+|---|---|---|---|
+| **L32**: chat, its handlers in `apps/`, the helper, the rule | 15 | +219 −309 (−90) | 11 test files −91; the support files +1 |
+| **L33**: the other modules | 18 | +202 −234 (−32) | 14 test files −29; 4 support files −3 |
+
+- **Shared recorders barely shrink.** Chat's two lose 11 lines, and the 12-line helper takes them back. Answering logic (guard, written time, `before`) stays whole.
+- **The first draft was wrong in two ways.** It showed −169, partly by making the assertions worse. It also missed a third way of keeping calls: arrays filled by `Effect.sync(() => void calls.push(…))` in the tests of `apps/api` and `apps/queues`.
+- **What a writer must know drops from two forms to one.** Today it is a `Ref` with `Arr.append`, or an array with `push`. After, it is `Spy.effect`, read by `ranWith`. A `Ref` means only "state the double answers from". After L33 all 11 `Ref.make…` lines under `__tests__` are of that kind.
+- **Expected values do not change.** `ranWith` hands back the kept values themselves, not tuples, and is read with `yield*`.
+
+I recommend building L32, then L33.
+
+#### Already there
+- `Spy` is in the pinned `effect` 4.2.2 (`repos/effect/packages/effect/src/testing/Spy.ts`), so no dependency is added.
+- No use of it in the project's code, rules or docs. Searched: `Spy|effect/testing`.
+
+#### Decisions
+
+**Rule and doc lines the step changes.** The Intent's No-gos ask your word for these.
+
+1. **`effect-double-is-a-layer`** (`.claude/rules/tests/effect.md`, 119 → 118 lines). How a recorder keeps its calls moves out into its own rule. The `Layer.mock(OrderRepository, {})` clause stays.
+   - Requirement: "or a recorder that keeps its calls in a `Ref`" → "or the layer a recorder hands back".
+   - Purpose: "every recorder takes one form, read with `yield*` …" goes.
+   - Tier: "`Layer.mock` or a recorder in a `Ref`" → "`Layer.mock` or a recorder's layer".
+
+2. **New rule in `.claude/rules/tests/doubles.md`** (87 → 105 lines). Its cost is 18 lines loaded with every test, naming an API marked unstable.
+   ```
+   ### effect-recorder-keeps-in-a-spy
+   - **Subject:** what a double in a test of Effect services holds: the calls it keeps for the case to
+     assert, and the state it answers from.
+   - **Requirement:** the calls are kept in a spy (`Spy.effect`), read by its runs (`Spy.runs`), never
+     by its calls (`Spy.calls`, `Spy.args`). The spy is the double's method, or takes what the method
+     keeps, where that is not its one argument as handed (a write its guard has passed, each row of a
+     list, several arguments as named fields, one order over two methods). A `Ref` holds only what
+     the double answers from, a history of calls included:
+     `Ref.update(reads, Arr.append(where))` beside `Effect.succeed(order)` → a spy; beside
+     `[first, second][reads.length]` → the same `Ref`, which the case then reads.
+   - **Applicability:** Effect 4 from 4.2.2, which marks `Spy` unstable.
+   - **Purpose:**
+     - a spy keeps calls in their order with no code of the double's own, and one form for every
+       recorder leaves its writer and its reader nothing to choose;
+     - `Spy.calls` and `Spy.args` list an effect that was built and never run, so a lost write passes,
+       and list once an effect that ran twice.
+   - **Tier:** strict: a spy is read by its runs; form: a spy or a `Ref`.
+   ```
+
+3. **`application/CLAUDE.md`**, Tests (stays 110 lines). "`packages/testing` holds" gains "`ranWith` (what each run of a one-argument spy was handed),". The recorder shapes `{ …, layer }` and `{ …, mock }` stay true.
+
+4. **Docs:**
+   - `docs/knowledge/testing.md`, row (3): "a Ref in the file" → "a Spy in the file".
+   - `docs/knowledge/glossary.md`, Fake: "over a `Ref`" → "over a `Spy`".
+   - `docs/knowledge/roadmap.md`: "recorders hold their `Ref`" → "their spies", its anchor → `:26`; the item on reads kept in each file's own `Ref` goes.
+   - L33 also drops "how a mock's calls are recorded" from the open item on one job done two ways, and moves the meter test's anchor to `:212-249`.
+
+`scripts/CLAUDE.md`, `cases.md`, `verdicts.md`, `source.md` and `architecture.md` need no edit.
+
+**Part 506 (L20's choice 4) is half reopened.** You closed it as "`recordSpawner` stays an effect and the recorder's construction stays unwritten".
+- The first half stands. `recordSpawner` counts its history to pick the next answer, so the new rule keeps it on a `Ref`, untouched.
+- The second half is reversed on your later word (part 512): how a recorder keeps its calls is now written.
+
+**First of its kind:** `ranWith` in `packages/testing`, searched `Spy|effect/testing`.
+```ts
+export const ranWith = <Args extends readonly [unknown], A, E, R>(
+  spy: (...args: Args) => Effect.Effect<A, E, R>,
+): Effect.Effect<ReadonlyArray<Args[0]>> =>
+  Effect.sync(() => Arr.map(Spy.runs(spy), ({ args: [handed] }) => handed))
+```
+
+**Choices made for you**
+
+- `[N:ai] Assumed:` **where the line between a spy and a `Ref` runs.**
+  - Options: (a) a spy keeps calls, a `Ref` holds what the double answers from; (b) a spy only where it is the whole method.
+  - Units: every recorder. Under (b) the write recorders and the order logs stay on `Ref`.
+  - Pick: (a), one question a writer can answer. It departs from no other rule.
+- `[N:ai] Assumed:` **how two arguments are read.**
+  - Options: tuples `[run, where]`; named fields `{ run, where }` handed to the spy.
+  - Units: the update recorders and the `select` spies.
+  - Pick: named fields, as `assertion-sees-what-it-claims` asks. `ranWith` refuses a spy of two arguments at typecheck, an optional second included.
+- `[N:ai] Assumed:` **`Ref`s and arrays inside one case are in scope.**
+  - Units in chat and its handlers: 17 `Ref`s, 11 arrays and one `let` counter go. Five `Ref`s in the unit tests stay, listed under How.
+  - Pick: yes, because that is where the gain is.
+- `[N:ai] Assumed:` **`scripts/` follows the same rule, in L33.**
+  - Options: exempt tools in the rule; convert `recordRemovals`.
+  - Pick: convert. It is +7 −7 in one file with no test edited, against one more line in a rule. Part 491 asks the simpler option, and here the two cost the same.
+
+`[Q:ai]` **After L32, may L33 cross modules in one step?** Rail 5 allows one module a step. L33 touches usage, identity, user, `packages/aws`, `kernel/llm` and `scripts`, for −32 lines of one form. I recommend yes. Divided by module it would be six steps. Without L33, the code outside chat contradicts the new rule.
+
+**Map rows**
+- **L32**, below.
+- **L33**, "The other modules' doubles keep calls in spies". Visible: every `Ref.make` under `__tests__` is state a double answers from. It is already built and green in the copy as two commits: application with `apps/api`, then packages, kernel and scripts.
+
+#### What
+
+Goal: a double keeps the calls a case asserts in a spy, read by its runs. Every case checks what it checked before.
+
+**Examples**
+- Given a spied `getOne`, When the controller reads a Run, Then `yield* ranWith(getOne)` is `[{ chatId, id, userId }]`. Seam: `UserChatController.getRun`.
+- Given a guard that dies, When the reply completes its Run, Then `runs.updates` lists the started write alone. Seam: `ReplyToMessageUseCase.reply`.
+- Given a title whose update is built and never run, When the case reads `chats.updates`, Then it is `[]` and the case fails. Seam: `TitleChatUseCase.title`.
+
+**Simplest recorder**
+```diff
+ export function recordChatReads(found: Chat) {
+-  const reads = Ref.makeUnsafe<ReadonlyArray<ChatWhere>>([])
+-  return {
+-    mock: {
+-      getOne: (where: ChatWhere) =>
+-        Ref.update(reads, (all) => Arr.append(all, where)).pipe(Effect.as(found)),
+-    },
+-    reads: Ref.get(reads),
+-  }
++  const getOne = Spy.effect((_where: ChatWhere) => Effect.succeed(found))
++  return { mock: { getOne }, reads: ranWith(getOne) }
+ }
+```
+
+**One that answers** (`recordRunWrites`): the guard still runs first, so a refused write is not kept.
+```diff
+-  const updates = Ref.makeUnsafe<
+-    ReadonlyArray<{ readonly run: Run; readonly where?: RunUpdateWhere }>
+-  >([])
++  const updates = Spy.effect(
++    (_update: { readonly run: Run; readonly where?: RunUpdateWhere }) => Effect.void,
++  )
+     guard(where).pipe(
+-      Effect.andThen(Ref.update(updates, (all) => Arr.append(all, { run, ...keepWhere(where) }))),
++      Effect.andThen(updates({ run, ...keepWhere(where) })),
+```
+
+**A case that reads calls**
+```diff
+-      const wheres = Ref.makeUnsafe<ReadonlyArray<RunWhere>>([])
++      const getOne = Spy.effect((_where: RunWhere) => Effect.succeed(queuedRun))
+-        assert.deepStrictEqual(yield* Ref.get(wheres), [
++        assert.deepStrictEqual(yield* ranWith(getOne), [
+           { chatId: chat.id, id: queuedRun.id, userId: owner },
+         ])
+-      }).pipe(
+-        Effect.provide(
+-          layerChatTest({
+-            runs: {
+-              getOne: (where) =>
+-                Ref.update(wheres, (all) => Arr.append(all, where)).pipe(Effect.as(queuedRun)),
+-            },
+-          }),
+-        ),
+-      )
++      }).pipe(Effect.provide(layerChatTest({ runs: { getOne } })))
+```
+
+#### How
+
+**L32** (lines at `ac39eec37f`; `T/` is `application/core/chat/__tests__/`). Fit (a) means Spy replaces the recorder whole. Fit (b) means it replaces the keeping and the answering stays.
+
+| Unit | Fit | Change | Neighbour |
+|---|---|---|---|
+| `packages/testing/spy.test-util.ts` `ranWith`, and its `index.ts` line | new | as above | file form `packages/testing/schema.test-util.ts:30`; use of Spy first of its kind |
+| `T/testing/chat-assistant.test-fake.ts` | b | three spies; an unanswered method is still left out, so `UnimplementedError` still names it | itself `:15` |
+| `T/testing/chat-repository.test-fake.ts` `recordInserts` | b | a spy takes each record; `before` still runs first | itself `:36` |
+| same, `recordChatWrites` | b | spies `updates`, `deletes` | itself `:53` |
+| same, `recordChatReads` | a | `getOne` is the spy | itself `:98` |
+| same, `recordRunWrites` | b | spy `updates`, after the guard | itself `:149` |
+| `T/controllers/user-chat-controller.test.ts` | – | seven `Ref`s → spies or `recordChatReads` | `chat-repository.test-fake.ts:98` |
+| `T/services/`: `chat-context-reader`, `run-limiter` | – | own `Ref`s → spies | same |
+| `T/use-cases/`: `ask-message`, `reply-to-message`, `retry-message`, `title-chat` | – | own `Ref`s and one `let` counter → spies | same |
+| `T/infra/adapters/chat-assistant.llm.test.ts` | – | the usage recorder → a spy | same |
+| `apps/api/__tests__/chat/chat.handler.test.ts` | – | nine arrays → spies | same |
+| `apps/queues/__tests__/chat/`: `chat-initialized.handler`, `reply-to-message.handler` | – | one array each → a spy | same |
+
+**Stay on `Ref` (c):**
+- In chat, five in the unit tests: `requests` (`chat-assistant.llm.test.ts:25`); `finished`, `chatReads`, `chatsRead` with `messageWheres`, and `found` (`reply-to-message.use-case.test.ts:146`, `:448`, `:620`, `:621`, `:760`). `chatsRead` and `messageWheres` are one case's pair, so the count of lines is six.
+- Elsewhere: `sentAt` (`llm-call.test.ts:46`), `left` (`queue-poll.test.ts:80`), `builds` (`queues.test.ts:64`), `recordSpawner`, and the cookie jar of `apps/rest-api`.
+
+**L33 recorders:** `recordLlmUsageSums`, `recordRemovals` and `recordMessages` are (a). `recordBilledOwners` is (b).
+
+#### Why, and the risks
+
+- **`Spy.args` would pass a lost write.** I built the title's update without running it.
+  - The `Spy.args` version passed 3 of 3; the runs version failed.
+  - `make typecheck` catches the bare dropped `yield*` (`floatingEffect`), but reported no error once the effect was assigned.
+  - Read by `Spy.args`, 11 of the 504 cases also fail on correct code.
+- **No case got weaker or stricter.** Over 22 mutations of chat's use cases, the base and the Spy version failed exactly the same cases each time.
+- **The API is unstable.** The project leans on `Spy.effect` everywhere, and on `Spy.runs` in the helper and one case. I expect a renamed export to fail typecheck and changed behaviour to fail the cases; neither was run.
+- **History lives outside Effect.** Vitest runs a file's cases at once, so a shared spy would mix them. A search found no spy at module level. The 25 changed test files ran 20 times with no failure (198 of 198 each). The hazard is the same as with `Ref.makeUnsafe`.
+- **`Layer.mock`** takes the spy as the method, and `{ …, mock }` stays.
+- **Laziness and order.** Nothing is kept until the effect runs. `before`, the guard and the written time keep their places.
+- **Behaviour added:** none, in production or in support.
+
+#### Build, in order
+
+1. `:white_check_mark: test(chat-domain-unions): L32.2 Keep the calls chat's doubles take in spies`: read `ranWith`, then the rule, chat's support, its tests, then the docs.
+2. `:white_check_mark: test(chat-domain-unions): L32.3 Spy on the calls chat's handlers make`: `apps/api` and `apps/queues`.
+
+Each state, and both of L33's, gave typecheck, lint and Markdown lint exit 0 and 504 cases passed. The numbers assume this Shape is `L32.1`.
+
+**Visible check:** `make test-unit` passes 504 cases, as before. `git grep -n "Ref.make" -- 'application/core/chat/**/__tests__/**'` lists six lines, each state a double answers from, and `git grep -n "\.push(" -- 'apps/api/__tests__/**' 'apps/queues/__tests__/**'` lists none.
 
 ## Knowledge
 
