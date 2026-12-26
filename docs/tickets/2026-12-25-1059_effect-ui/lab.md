@@ -377,7 +377,7 @@ L7, L12 and L13 are in each size, the other seven in medium and full.
 | L13 | A write the list learns of · visible: the same on `l13-write`: a 409 takes the text back | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
 | L14 | A form · visible: the same on `l14-form`: a refused submit, no error text in the Model | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
 | L15 | Work that lasts · visible: the same on `l15-subscription`: the autosave under `TestClock` | minimal | learn | built, waits for the owner |
-| L16 | State outside the tree · visible: the same on `l16-atoms`: a reader changed from outside | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
+| L16 | State outside the tree · visible: the same on `l16-atoms`: a reader changed from outside | minimal | learn | built, waits for the owner |
 
 Resume: L1 to L6 are built, reviewed and merged here and in the owner's tree
 `effect-ui-practice`; each waits for his word and no step is closed. On his word "lets go to next
@@ -5981,8 +5981,41 @@ Questions: none of its own.
 ### Notes
 
 - `[N:ai]` The plan's review, Rules and Design, before the owner reads it. Applied by the `shaper` in this Shape and in the drafted lesson: the Reference pins `vitest@5.1.0` (`library-facts-from-the-pinned-version`); `increment` is called by a lambda (`callback-is-a-lambda`); "Muted" has a test of its own and the exercise is two tests (`case-reads-whole`); `Mute`'s toggle is tested alone (`rule-tested-once-at-its-lowest-unit`); components and messages are exported and each has a neighbour (`one-concept-one-form`); 162 and 165 are decided by rules; the table of where a value lives is true for this page; the exercise says where its condition goes; STEP 3 explains `Atom.update` and why `AtomRegistry.layer` is no second registry; STEP 5 and STEP 6 say exactly what breaks. Declined: none.
+- `[N:ai]` Built as `L16.2` (an `implementer`, `opus medium`) from the `shaper`'s draft, byte for
+  byte, and corrected as `L16.3` on its Intent, Rules and Hunt passes: 12 findings fixed, none
+  declined, none left to the owner. One run of the workflow `effect-ui-build-lesson`: 5 agents,
+  723,623 tokens; the machine slept for about an hour of its 5,083 seconds. Where the lesson now
+  differs from the Shape above:
+  - The exercise's first pasted test ends by expecting the button "Go online": the answer that
+    keeps the online state twice, in the Model for the label and in an Atom for the feed, passed
+    the old test and now fails "counts no message while the user is offline".
+  - The mute's ⚡ stands in STEP 1 beside `Mute`, not in STEP 4: a mute runs the views of
+    `InboxStatus` and `MuteButton`, never that of `Inbox` (seen by the fix pass, by a log a view).
+  - STEP 3 says that `Effect.delay` waits first, and that `forkScoped` stops the feed when the
+    Layer closes, which no test sees: with `forkChild` or `forkDetach` all 6 pass.
+  - A ⚠️ on `.class('inbox')`, which no test sees; STEP 4's ⚠️ adds that the devtools' time travel
+    does not take the count back.
+  - STEP 2 cites `reactivity/AtomRegistry.ts › canBeRemoved`.
+  - "goes on counting …" sets the mute in what the case holds; the check before the act is gone.
+- `[N:ai]` The budget: 370 lines against 400.
+- `[N:ai]` Seen by the session: `make check` in the lab's tree at `L16.4`, exit 0, 676 unit tests
+  in 102 files and 127 e2e; `bun --bun vitest run --project unit apps/ui-learning/l16-atoms`, 6
+  passed. The page was seen by the agents in headless Chrome, not by the session; Safari, Firefox
+  and a screen reader were not run. Three lines no test sees: `forkScoped`, `.class('inbox')` and
+  the text of `name: 'Unread'`, which only the devtools show.
 
 ### Output
+
+Proposed, for the owner's word:
+
+- `apps/ui-learning/l16-atoms/`: `inbox.ts`, a count of unread messages that a feed outside the
+  tree writes and a mute the tree shares, read as STEP 1 to 5, its CSS, 6 tests and its workbench
+  cases.
+- The answer: state the tree owns is a provider's (`shares`), state that code outside the tree
+  writes is an Atom a component reads by `UiAtom.share`; the registry is a Layer given at the
+  mount, and an Atom nobody reads is forgotten unless it is kept alive.
+- Run it: `bun --bun vitest run --project unit apps/ui-learning/l16-atoms` (6 passed), and
+  `make ui-learning-dev`, then `/l16-atoms` and `/__workbench/`.
 
 ## Knowledge
 
