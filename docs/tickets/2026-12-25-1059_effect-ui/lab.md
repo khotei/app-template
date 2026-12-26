@@ -354,7 +354,8 @@ Every row is a `learn` step, minimal pass. Its tests run by
 ## Map
 
 No size is picked; L2 to L6 are in each of Options' three sizes, and are opened on the owner's
-word to build five lessons ahead.
+word to build five lessons ahead. L7 to L16 are opened on his word "lets go to next 10 lessons":
+L7, L12 and L13 are in each size, the other seven in medium and full.
 
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
@@ -364,14 +365,32 @@ word to build five lessons ahead.
 | L4 | Pieces without state, styled · visible: the same test command on `l04-view-functions`, and `/l04-view-functions`: two callers of one piece | minimal | learn | built, waits for the owner |
 | L5 | Holes: a part with slots · visible: the same test command on `l05-slots`, and `/l05-slots`: a click in the slot changes the caller | minimal | learn | built, waits for the owner |
 | L6 | Behaviour without markup · visible: the same test command on `l06-headless`, and `/l06-headless`: a pick from the menu, focus back | minimal | learn | built, waits for the owner |
+| L7 | Several parts, one unit · visible: the same test command on `l07-compound`, and `/l07-compound`: the second section closes the first | minimal | learn | opened, its Shape in draft |
+| L8 | A part that adapts to its place · visible: the same on `l08-context`: one button, full alone and short in a toolbar | minimal | learn | opened, its Shape in draft |
+| L9 | The kit, styled once · visible: the same on `l09-kit`: a delete confirmed; the styles on the workbench | minimal | learn | opened, its Shape in draft |
+| L10 | A big component, split · visible: the same on `l10-big-component`: a draft that survives a tab switch | minimal | learn | opened, its Shape in draft |
+| L11 | Elements it does not draw · visible: the same on `l11-mounts`: "Width …" follows a resize; the cleanup runs | minimal | learn | opened, its Shape in draft |
+| L12 | Server data · visible: the same on `l12-query`: polling stops when the Run ends | minimal | learn | opened, its Shape in draft |
+| L13 | A write the list learns of · visible: the same on `l13-write`: a 409 takes the text back | minimal | learn | opened, its Shape in draft |
+| L14 | A form · visible: the same on `l14-form`: a refused submit, no error text in the Model | minimal | learn | opened, its Shape in draft |
+| L15 | Work that lasts · visible: the same on `l15-subscription`: the autosave under `TestClock` | minimal | learn | opened, its Shape in draft |
+| L16 | State outside the tree · visible: the same on `l16-atoms`: a reader changed from outside | minimal | learn | opened, its Shape in draft |
 
-Resume: the five lessons built ahead on the owner's word, L2 to L6, are built, reviewed and
-fixed, merged here (`L2.5`, `L3+L4+L5.4`, `L6.4`) and in the owner's tree `effect-ui-practice`;
-each waits for his word like L1, and no step is closed. What the five lessons changed and improved
-is in the skill `learning-examples` of the repository terminal-stack, pushed to its open draft PR
-(its rounds `L1.5` to `L1.12`, `L2.4` to `L2.9` and `L0.3` there). Nothing runs until he speaks: his
-answers to L1 (the `[D:ai]` in its Notes, `[Q:ai] 1`, the budget, Fit's `Decisions:` 4, the size),
-L3's `[D:ai]`, each lesson's budget, and the word that opens L7.
+Resume: L1 to L6 are built, reviewed and merged here and in the owner's tree
+`effect-ui-practice`; each waits for his word and no step is closed. On his word "lets go to next
+10 lessons" L7 to L16 are opened and built ahead as L2 to L6 were. Move: `step` for each of the
+ten, then `run`. Their Shapes are drafted, reviewed and revised by the workflow
+`effect-ui-plans-L7-L16` (run `wf_775a6d9a-29c`), each with its lesson drafted and run, left for
+its builder under the session's scratchpad in `effect-ui-drafts/<folder>/`. When it returns: each
+section goes into this file, the four build trees take this branch forward, and one workflow
+builds four chains at once, each lesson with its three passes and one fix commit:
+`effect-ui-L7-L9-compound-kit` (L7, L8, L9), `effect-ui-L10-L11-split-mounts` (L10, L11),
+`effect-ui-L12-L14-data` (L12, L13, L14, with the lessons' api) and `effect-ui-L15-L16-app` (L15,
+L16), all under `/Users/v/lab/app-template/.claude/worktrees/`. A lesson is merged here and
+fast-forwarded into the owner's tree when its own fix commit lands, not when its chain ends. The
+session's shell stays in this tree, where the `implementer`'s hook runs `make check` at each
+handback. Still his: the answers to L1 (the `[D:ai]` in its Notes, `[Q:ai] 1`, the budget, Fit's
+`Decisions:` 4, the size), L3's `[D:ai]` and each lesson's budget.
 Reread the lab skill
 at `/Users/v/lab/app-template/.claude/skills/lab/`: `SKILL.md` first, then `step.md` and
 `review.md`; this tree's copy of the skill is older and is not the one to follow.
@@ -2754,6 +2773,14 @@ Proposed, for the owner's word:
   lessons ahead". Read by the session, not said by him: L2 to L6 are opened and built without his
   settling each Shape first, each on Fit's picks, each with its plan's and its build's reviews;
   what a review leaves to his word is gathered in the step's Notes and waits there.
+- `[D]` 2026-12-26, ten more lessons are built ahead. The owner: "lets go to next 10 lessons".
+  Read by the session, not said by him: L7 to L16 are opened as L2 to L6 were, each Shape built
+  before he settles it; they are built in four trees at once, a chain of two or three lessons a
+  tree, so that the first lands sooner; a builder runs in its tree the gates that need no Docker
+  (`make typecheck`, `lint`, `test-unit`, `doc-lint`, `link-check`, `sh-lint`, `api-client-check`,
+  `migration-check`) and the session runs `make check` whole at each merge, as four trees running
+  the e2e at once on one emulator fail each other. Its cost: a build commit's e2e is seen only at
+  the merge that brings it here.
 
 ## Later
 
@@ -2808,3 +2835,9 @@ Proposed, for the owner's word:
   headless component drawn once in a function of the app's own
   (`repos/effect/ai-docs/src/90_ui/11_kit/20_styled-wrappers.ts`); a bound child as a slot's
   content, which keeps its Model while the slot is not placed — this file, L6's Notes — open
+- After the emulator's container restarts, a tree that stored its stage's state hangs in
+  `make test-e2e`: the deploy makes a new VPC and the other resources ask for the old one
+  (`InvalidVpcID.NotFound`). Seen in this tree (a push waited 46 minutes in the hook) and in
+  `effect-ui-L3-L6-lessons`; a tree with no state passed in 22 seconds, and `make reset` in this
+  tree ended it. Not reset: the owner's tree `effect-ui-practice` and the two build trees of L2
+  and of L3 to L6 — `Makefile`, `reset` — open
