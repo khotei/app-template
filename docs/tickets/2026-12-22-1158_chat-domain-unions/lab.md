@@ -368,6 +368,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L17 | The tests by level, its part that changes what is proven ([research/test-levels/plan.md](research/test-levels/plan.md), rows T2 and T3): the chat's integration cases entering at its use cases over Postgres (ask, reply, retry), and the system suite cut to what only the whole backend shows, with the cases the audit found missing; on the owner's word of part 463, after L15 and L16 are merged and green. Both renames (`__e2e__/`, `apps/e2e/api/`) stay a lab of its own after `main` · visible: `make check`, the case counts by level before and after | hard | build | in progress: opened at `L17.1` in its own tree; built (`L17.7` to `L17.9`), reviewed to `L17.10`, merged into the lab's branch (#187); its close open |
 | L18 | The three Effect diagnostics the `bun-lint` lab left off ([roadmap › From `bun-lint`](../../knowledge/roadmap.md#from-bun-lint)): `missingConcurrencyOption` (46 places then, 19 outside tests), `unnecessaryEffectGen` (6) and `lazyEffect` (6), each a choice of form put to the owner, then the code brought to it and the diagnostic turned on in `tsconfig.base.json`; on the owner's yes of part 466, after the tests' step · visible: `make check` with the three on | hard | build | built, reviewed, fixed and merged into the lab's branch (#189); its close open |
 | L19 | The rules made able to carry the code the lab wrote: the gaps of the run on the rules of part 407 ([research/base/rules-carry-the-form.md](research/base/rules-carry-the-form.md), 126 standing then, none edited), each read again against the rules as L13 to L16 left them, then ended as an edit of a rule or a `CLAUDE.md` line put to the owner in groups, or dropped with its reason; on the owner's "ok" of part 470, right after the tests' step and before L18 · visible: `make doc-lint`, `make review-rules`, the list of gaps each with its end; then the replays, asked | right | build | merged into the lab's branch (#188); the five `[D:ai]` of its review answered (part 473) and built on the fix branch `refactor/chat-domain-unions-L19.29`, reviewed to `L19.34`, its fixes `L19.38` (part 478), merged into the lab's branch (#190); its close open |
+| L20 | The instructions' open choices: the six choices L19 left, checked against the code and the rules (part 505) and decided by the owner (part 506): `IdentityUnknownError` gets its text, five close with no edit · visible: `make check`, the error's unit case, the two cases of the api that hold the 401 body | right | build | opened at `L20.1`, its Shape the diff the owner took; built as `L20.2` in `.claude/worktrees/chat-domain-unions-L20-open-choices` (a link to the tree of L29, reused so that no new database container starts; `fix/chat-domain-unions-L20`), reviewed with no finding and merged (#206); its close is open |
 | L21 | The tests of usage, user, identity, the apps, the kernel and the packages brought to the levels L17 gave the chat ([research/l21/tests-audit.md](research/l21/tests-audit.md), 40 confirmed findings: 8 claims nothing proves, 4 cases that say more than they see, 22 repeats, 6 nits), on parts 474 to 476: tests, their support and docs alone, no production file · visible: `make check`, the case counts by level before and after | hard | build | opened at `L21.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L21-tests-levels`, `refactor/chat-domain-unions-L21`), its Shape written and checked; built (`L21.2`, `L21.4` to `L21.8`), reviewed to `L21.8`, its fixes `L21.10`, merged into the lab's branch (#191); its close open |
 | L22 | The gates repaired, the first group of the stricter gates ([research/lint-strict/research.md](research/lint-strict/research.md)), on parts 476 and 479: a recipe fails when its pipe does, each custom doc rule is on by its list, the root's config is type-checked, the git hooks are linted, links are checked to their heading, `.env.example` is held to the settings the code declares, CI's actions are pinned by commit; and the Applicability of `difference-ends-in-rule-or-code` for a gate the owner orders. No application code · visible: `make check`; `GIT_DIR=/nonexistent make sh-lint` exits 2 | hard | build | opened at `L22.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L22-gates`, `chore/chat-domain-unions-L22`), its Shape written and checked; built to `L22.8` (the rule's Applicability and six repairs), reviewed to `L22.8`, its fix `L22.10`, merged into the lab's branch (#192); the `.env.example` row with its `CLAUDE.md` line and three optional rows wait for the owner's word, to land as a fix of the step; its close open |
 | L23 | The import boundaries, the second group of the stricter gates, on parts 476 and 479: the import lines the `CLAUDE.md` files and two rules state become 31 zones of `import/no-restricted-paths` beside the web's one, each seen refusing a planted import; no application code · visible: `bun lint` exits 0 and refuses `@app-template/packages/db` in a file of the chat's `domain/` | hard | build | opened at `L23.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L23-zones`, `chore/chat-domain-unions-L23`), its Shape written and checked; the owner's answers in parts 482 and 485; built at `L23.2` to `L23.4` without the unit case on the zones' paths and the twelve more zones, reviewed, its fix `L23.6`, merged into the lab's branch (#196, its checks 9 success and 1 skipped); parts 499 and 501 built as `L23.9` on `chore/chat-domain-unions-L23.9` in `.claude/worktrees/chat-domain-unions-L24-bugfinders`, reviewed, its fix `L23.10`, merged (#199); its close open |
@@ -380,7 +381,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: 2026-12-26, the owner present (parts 397 to 505). The lab's branch
+Resume: 2026-12-26, the owner present (parts 397 to 506). The lab's branch
 `refactor/chat-domain-unions` holds every step merged so far, L23 the last (#196); draft
 PR #173 into `main`, not to be merged until he says so. The lab's notes are written in
 `.claude/worktrees/chat-domain-unions-L23-zones` (`chore/chat-domain-unions-L23`), which
@@ -402,9 +403,9 @@ runs `make check`. Where it stands, each tree under `.claude/worktrees/`:
    containers standing; a tree's e2e then fails with `InvalidVpcID.NotFound` until
    `make reset` there (done in the seven trees named here). `make check` runs one tree
    at a time. The old containers are the owner's to remove (asked).
-4. **L20**, the instructions' open choices, is not opened; its six choices were
-   checked against the code and the rules (part 505; L19's section, under "The
-   second step") and put to him: one edit proposed, five closes.
+4. **L20**, the instructions' open choices: decided (part 506), its one edit (the
+   text of `IdentityUnknownError`) merged (#206), the other five closed with no edit;
+   its close is open.
 At the close: the merge of #173 into `main` on his word (its description refreshed
 first), the replays (`toolkit-replays-on-the-owners-word`: L14, L15, L16, L19, `L22.2`,
 L24's clause, `L27.6`, L23's and `L23.9`'s `CLAUDE.md` lines, `L28.5`'s rule lines,
@@ -8879,6 +8880,61 @@ edit of the drawn text: R8 (only the reason for leaving `400` out was false) and
 - That an edited line changes what an agent does: no replay.
 - The count of 22 `Later` lines is a reading of the list by the first draft, not counted again.
 
+## L20 — The instructions' open choices
+
+### Notes
+
+- [N:ai] Drawn on 2026-12-24 as the second step of L19, six choices (L19's section,
+  "The second step: L20"); checked on 2026-12-26 on part 505, the note under that
+  heading and `research/l20/open-choices-check.md`.
+- [N:ai] Decided by the owner (part 506, Knowledge): choice 1 is built, choices 2 to 6
+  close with no edit. The roadmap's open item of L12 on the helpers that read a
+  table back (`seedUsers`, `readUsages`, `readPrices`) reads as answered by
+  choice 2 (both ways stay); it was not put to him by name, so it stays for the
+  triage of the open work at the lab's end.
+- [N:ai] The Shape is the diff the owner took, drawn by the main session from the
+  check's result, with no `shaper`: one getter, its case and one roadmap line.
+  Built in the tree of L29 under a link of this step's name, as a new tree would
+  start one more database container on a machine the emulator was killed on for
+  memory that morning.
+- [N:ai] Built and reviewed by one workflow (an `implementer`, then an Intent and
+  Rules and a Hunt `reviewer`, each `opus medium`; 368,324 tokens; whole in
+  `research/l20/build-review.md`). `L20.2` on `fix/chat-domain-unions-L20`: the
+  getter, its case (seen failing first: "expected '' to equal 'the request names no
+  known user'"), the roadmap's clause removed; 3 files, +15 −3; the implementer's
+  `make check` exit 0, 504 unit cases, 144 e2e. The review raised no finding. Seen
+  by a run in the readers' copies: the error encoded by its schema is `{ "_tag" }`
+  alone; the two cases of the api that hold the 401 body pass unedited;
+  `make api-client-check` exits 0 and the blobs of `openapi.json` and the generated
+  client equal the base's; with the getter removed, or its text changed, the new
+  case fails; `Cause.pretty` begins "IdentityUnknownError: the request names no
+  known user". By reading alone: an ordinary 401 logs no text today, and no code of
+  the web reads the error's message. Not seen: the text in a running process's
+  logs, which the roadmap's item keeps open.
+- [N:ai] The main session ran the five cheap gates on `L20.2` (exit 0) and pushed
+  (the pre-push hook: 504 unit cases, 144 e2e); PR #206 opened as a draft into the
+  lab's branch.
+- [N:ai] PR #206 merged into the lab's branch (`241bc5467f`) after its checks (seven passed,
+  `claude-review` skipped). The step's close is open.
+
+### Shape
+
+Already there: the error, its one production place
+(`application/generic/identity/services/identity-authenticator.ts`), the two cases of
+the api that hold its 401 body as `{ _tag }` alone.
+
+Decisions: none left; the owner took the text and the roadmap's reversal (part 506).
+
+| Unit | Change | Neighbour |
+|---|---|---|
+| `IdentityUnknownError`, `application/generic/identity/domain/identity-claims/identity-claims.model.ts` | `override get message()` returning `'the request names no known user'`; its fields and its status stay | `RunNotRetryableError`, `application/core/chat/domain/run/run.model.ts` |
+| its unit case, under `application/generic/identity/__tests__/domain/` | the text, compared whole, written and seen failing first | the texts' cases of `application/core/chat/__tests__/domain/run/run.model.test.ts` |
+| `docs/knowledge/roadmap.md`, "Errors without context" | the clause "`IdentityUnknownError` stays empty, so no secret reaches a reply or a log" goes; the rest of the item stays | none |
+
+Visible: `make check`; the wire is unchanged where `make api-client-check` passes and
+the cases 'GET /chats without a cookie is 401 IdentityUnknownError' and 'GET /identity
+with a forged cookie is 401 IdentityUnknownError' still read `{ _tag }` alone.
+
 ## L21 — The tests by level, beyond the chat
 
 ### Notes
@@ -15892,6 +15948,17 @@ Seconds, three runs each, before and after in turn, load 12 to 18, caches warm:
   text of the project's own; that a difference is mended by regenerating the one
   `init` stays a line of `docs/knowledge/database.md`, a habit of the time before
   the first deploy. Built with L29.
+- [D] 2026-12-26, part 506, "Решение 1. Добавляю текст ошибке? OK" and "Решение 2.
+  Закрываю остальные пять без правок? OK", on L20's six choices as checked that day
+  (`research/l20/open-choices-check.md`): `IdentityUnknownError` takes the fixed text
+  "the request names no known user" and the roadmap's clause that it stays empty
+  goes. The other five close with no edit of a rule or of code: a write's case may
+  read its row back by the repository's own read or by the test's own statement; a
+  guarded edit of one field gets no line until the code meets one; `recordSpawner`
+  stays an effect and the recorder's construction stays unwritten; fields present or
+  absent together get no rule; that a stored model's value is made by its constructor
+  stays shown by the example of `update-takes-the-record-just-read`, not required by
+  a line.
 
 ## Later
 
