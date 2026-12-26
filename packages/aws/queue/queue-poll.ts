@@ -174,7 +174,10 @@ export class QueuePoll {
           // The retry never ends, so no failure is left: the type keeps SQS's, which this drops.
           Effect.orDie,
         )
-      if (Arr.isReadonlyArrayEmpty(Messages)) return yield* inFlight.release(1)
+      if (Arr.isReadonlyArrayEmpty(Messages)) {
+        yield* inFlight.release(1)
+        return
+      }
       yield* FiberSet.run(
         handling,
         handleBatch(Messages).pipe(

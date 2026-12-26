@@ -651,6 +651,13 @@ version.
   `Effect.fn`, a class's static, an `Effect.fn` member of a service that states no shape, a
   function exported by `export { later }` or by `export default`, and a member of a
   `Context.Reference` pass.
+- **`yieldInCallArgument` is an error outside the tests:** a `yield*` that is itself an argument of
+  a call, `runAll(yield* buildStart(stage))`, is refused (TS377171): the step is named first, then
+  the call. Its default is `off`. One inside an object handed over, `store({ id: yield* nextId })`,
+  passes. The tests, `apps/e2e` whole among them, read a step inside their assertions.
+- **`noImplicitReturns` is on:** a function that returns a value on one path and ends on another
+  with none is refused (TS7030), a generator's body too. A bare `return` that leaves early passes; a
+  step whose value nobody reads is a line of its own before it.
 - **`exactOptionalPropertyTypes` is on,** as in Effect's own repository
   (`repos/effect/tsconfig.base.json`): `key?: T` means the key is absent, so an `undefined` handed
   to it fails `make typecheck` (TS2375, TS2379). A library's option that takes none is fixed at
