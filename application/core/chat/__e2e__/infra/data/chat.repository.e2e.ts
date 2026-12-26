@@ -297,11 +297,12 @@ describe('ChatRepository', () => {
         const stored = yield* storeChat(ada)
         const named = yield* chats.update(titled(stored, trip))
 
-        const exit = yield* chats
+        const defect = yield* chats
           .update(titled(stored, lisbon), { title: Option.none() })
-          .pipe(Effect.exit)
+          .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
 
-        assert.isTrue(Exit.hasDies(exit))
+        assert.instanceOf(defect, ChatsNotUpdatedError)
+        assert.deepStrictEqual(defect.missed, [{ id: stored.id, where: { title: Option.none() } }])
         assertSchemaEquals(Chat, yield* chats.getOne(keyOf(stored)), named)
       }).pipe(Effect.provide(RepositoriesTest)),
     )
@@ -388,12 +389,17 @@ describe('ChatRepository', () => {
         const stored = yield* storeChat(ada)
 
         const never = yield* newChat(ada)
-        const unknown = yield* chats.update(titled(never, trip)).pipe(Effect.exit)
+        const unknown = yield* chats
+          .update(titled(never, trip))
+          .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
         const foreign = yield* chats
           .update(new Chat({ ...titled(stored, trip), userId: bob }))
-          .pipe(Effect.exit)
+          .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
 
-        assert.isTrue(Exit.hasDies(unknown) && Exit.hasDies(foreign))
+        assert.instanceOf(unknown, ChatsNotUpdatedError)
+        assert.deepStrictEqual(unknown.missed, [{ id: never.id }])
+        assert.instanceOf(foreign, ChatsNotUpdatedError)
+        assert.deepStrictEqual(foreign.missed, [{ id: stored.id }])
         assertSchemaEquals(Schema.Array(Chat), yield* chats.select({ userId: ada }), [stored])
       }).pipe(Effect.provide(RepositoriesTest)),
     )

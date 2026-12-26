@@ -170,9 +170,12 @@ describe('LlmPriceRepository', () => {
         const prices = yield* LlmPriceRepository
         yield* prices.insert(storedHaiku)
 
-        const exit = yield* prices.update(dearerSonnet).pipe(Effect.exit)
+        const defect = yield* prices
+          .update(dearerSonnet)
+          .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
 
-        assert.isTrue(Exit.hasDies(exit))
+        assert.instanceOf(defect, LlmPricesNotUpdatedError)
+        assert.deepStrictEqual(defect.missed, [{ id: dearerSonnet.id }])
         assertSchemaEquals(Schema.Array(LlmPrice), yield* readPrices, [storedHaiku])
       }).pipe(Effect.provide(RepositoryTest)),
     )

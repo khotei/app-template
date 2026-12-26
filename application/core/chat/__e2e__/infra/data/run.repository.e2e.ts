@@ -301,13 +301,14 @@ describe('RunRepository', () => {
           const failed = RunFactory.moveToFailed(queued, overloaded)
           yield* runs.update(failed, { status: [queued.status] })
 
-          const exit = yield* runs
+          const defect = yield* runs
             .update(RunFactory.moveToFailed(queued, Cause.fail('SQS is unavailable')), {
               status: [queued.status],
             })
-            .pipe(Effect.exit)
+            .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
 
-          assert.isTrue(Exit.hasDies(exit))
+          assert.instanceOf(defect, RunsNotUpdatedError)
+          assert.deepStrictEqual(defect.missed, [{ id: queued.id, where: { status: ['queued'] } }])
           assertSchemaEquals(Run, yield* runs.getOne(keyOf(queued)), failed)
         }).pipe(Effect.provide(RepositoryTest)),
     )
