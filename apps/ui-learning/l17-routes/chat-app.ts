@@ -188,9 +188,9 @@ export const ChatApp = ChatAppDef.make({
             /*
              * `result` is the twelfth lesson's `AsyncResult` without `Success`: the page itself is
              * then here. A branch left out does not compile.
-             * ⚠️ `Failure` is also a page file that throws as it loads, with a silent console, and a
-             *    page that throws in its view, with the error in the console. To read either here,
-             *    write `Failure: ({ cause }) => Cause.pretty(cause)` for a moment.
+             * ⚠️ `Failure` is also a page file that throws as it loads, with a silent console, and
+             *    a page that throws in its view, with the error in the console. To read either
+             *    here, write `Failure: ({ cause }) => Cause.pretty(cause)` for a moment.
              */
             fallback: (result) =>
               h.p.children(
