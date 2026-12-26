@@ -36,7 +36,7 @@ export type AuroraDatabaseResource<R, RSsl> = Effect.Effect<AuroraDatabaseAccess
 export class DatabaseClient extends Context.Service<
   DatabaseClient,
   PgDrizzle.EffectPgDatabase<typeof relations>
->()('@app-template/kernel/data/DatabaseClient', { make: DbClient.create(relations) }) {
+>()('@app-template/kernel/data/DatabaseClient', { make: DbClient.make(relations) }) {
   static readonly layer = Layer.effect(this, this.make)
 
   /**

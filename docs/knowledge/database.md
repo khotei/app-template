@@ -2,12 +2,12 @@
 
 How the app stores its records in Postgres: where the tables are declared, how a row becomes a
 domain model, how the schema changes, and how tests get a database. The code:
-`@app-template/packages/db`, which knows no table (the client factory `DbClient.create`,
+`@app-template/packages/db`, which knows no table (the client factory `DbClient.make`,
 `DbTransaction`, the shared columns and the query helpers); `DatabaseClient.layerClientFromUrl` on
 `DATABASE_URL` in an app's `layerProcess` (`apps/<app>/<app>.layer.ts`),
 `DatabaseClient.layerClientFromAurora`,
 Alchemy's `SQL.PostgresLayer` over `RDS.Connect`, in a Lambda's init; the data layer, `kernel/data/`
-(the client `DatabaseClient`, made by `DbClient.create(relations)` over the `PgClient` in the
+(the client `DatabaseClient`, made by `DbClient.make(relations)` over the `PgClient` in the
 context, the tables and the migrations); a module's repositories over them; and its
 models, each the codec of its own row. Drizzle runs on `@effect/sql-pg` and
 is reached only through Effect: every query is an `Effect`, never a promise.

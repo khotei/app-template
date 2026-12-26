@@ -10,11 +10,11 @@ import { recordLogs } from '@app-template/packages/testing'
 
 import { DbClient } from '#db/db.client'
 
-describe('DbClient.create', () => {
+describe('DbClient.make', () => {
   it.effect('logs a statement with its parameters at Debug', () => {
     const { logs, layer: logger } = recordLogs('query', 'params')
     return Effect.gen(function* () {
-      const db = yield* DbClient.create(defineRelations({}))
+      const db = yield* DbClient.make(defineRelations({}))
 
       yield* db.execute(sql`select ${'hello'}::text as greeting`, 'objects').pipe(Effect.exit)
 
