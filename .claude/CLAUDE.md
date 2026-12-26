@@ -93,7 +93,7 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
 
 ## Instructions and work
 
-- A `CLAUDE.md` holds at most 120 lines and a rule file 120, checked by `make doc-lint`.
+- A `CLAUDE.md` holds at most 120 lines and a rule file 120, checked by `make docs`.
 - The share of the loaded lines a cut for the load alone must remove: a fifth.
 - The open work is the `Later` list: a lab's in its `lab.md`, else the roadmap's in
   `docs/knowledge/roadmap.md`.
