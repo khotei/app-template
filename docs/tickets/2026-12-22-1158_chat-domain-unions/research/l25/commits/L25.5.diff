@@ -1,0 +1,53 @@
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index 87436a1b..ae6061dd 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -672,6 +672,17 @@ version.
+   of `node:process`, `const { PORT } = process.env`, `{ ...process.env }`, `Bun.fetch`,
+   `performance.now()`, `Date.parse`, `Bun.randomUUIDv7()`, a `randomUUID` destructured from `crypto`
+   and that of `node:crypto`.
++- **`strictEffectProvide` is an error in `application/`, `kernel/`, `apps/rest-api/` and
++  `apps/queues/`, tests aside:** an `Effect.provide` of a layer there (TS377032) builds the layer
++  again at each run of the effect, unless the process has built that layer already; a unit's own
++  `layer` provides it once, by `Layer.provide`, never by an `Effect.provide` over its `make`
++  ([unit-closes-over-its-own-dependencies](../../.claude/rules/principles/services.md#unit-closes-over-its-own-dependencies),
++  [layers-are-statics-of-their-service](../../.claude/rules/effect/layers.md#layers-are-statics-of-their-service)).
++  Its default is `off`. It stays off where a process, a command or a resource is put together, the
++  api and the workers among them: it passes a provide whose next step is `BunRuntime.runMain` and
++  refuses one with `Effect.scoped` between. Review holds what passes, among others: a list of
++  layers (`Effect.provide([a, b])`), an `Effect.provide(layer)` kept in a constant, and a helper of
++  `packages/` that provides.
+ - **`exactOptionalPropertyTypes` is on,** as in Effect's own repository
+   (`repos/effect/tsconfig.base.json`): `key?: T` means the key is absent, so an `undefined` handed
+   to it fails `make typecheck` (TS2375, TS2379). A library's option that takes none is fixed at
+diff --git a/tsconfig.base.json b/tsconfig.base.json
+index dd4daa68..2918bac6 100644
+--- a/tsconfig.base.json
++++ b/tsconfig.base.json
+@@ -40,7 +40,8 @@
+     // globalConsole and globalRandom repeat in plain code what their InEffect twins hold. A test,
+     // apps/e2e whole, may build a date or an id of its own, so tests are exempt from the ban on the
+     // ambient date, id, fetch and environment, but for those of application/ and the two contracts,
+-    // which need none.
++    // which need none. strictEffectProvide holds where no file is a composition root, which
++    // provides its layers so.
+     "plugins": [
+       {
+         "name": "@effect/language-service",
+@@ -117,6 +118,16 @@
+                 "processEnvInEffect": "off"
+               }
+             }
++          },
++          {
++            "include": [
++              "application/**/*.ts",
++              "kernel/**/*.ts",
++              "apps/rest-api/**/*.ts",
++              "apps/queues/**/*.ts"
++            ],
++            "exclude": ["**/__tests__/**/*.ts", "**/__e2e__/**/*.ts"],
++            "options": { "diagnosticSeverity": { "strictEffectProvide": "error" } }
+           }
+         ]
+       }

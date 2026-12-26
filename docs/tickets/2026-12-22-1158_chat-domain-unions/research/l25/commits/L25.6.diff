@@ -1,0 +1,63 @@
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index 6f8fbf21..98c1bf7d 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -1176,7 +1176,8 @@ The lab's folder is `docs/tickets/2026-12-19-1057_bun-lint/`.
+   findings — `bunfig.toml`.
+ - `// @effect-diagnostics-next-line <name>:off` silences an Effect diagnostic for one line
+   (probes on `strictBooleanExpressions`, the lab's L6.9), and no gate or rule holds such a
+-  comment; the tree has none (`git grep effect-diagnostics`) — `tsconfig.base.json`.
++  comment; `git grep '@effect-diagnostics' -- '*.ts' ':!repos'` lists the
++  tree's — `tsconfig.base.json`.
+ - Not run in the lab's L5: a deploy to an existing stage, where the Aurora master-user secret is
+   rewritten with the same values in another key order (read from Alchemy's code); the SQL text
+   of a multi-key relational filter before and after the key sort.
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index ae6061dd..cb108d86 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -683,6 +683,13 @@ version.
+   refuses one with `Effect.scoped` between. Review holds what passes, among others: a list of
+   layers (`Effect.provide([a, b])`), an `Effect.provide(layer)` kept in a constant, and a helper of
+   `packages/` that provides.
++- **`globalJson` and `globalJsonInEffect` are errors in the same folders, tests aside:**
++  `JSON.parse` and `JSON.stringify` (TS377156, TS377157) throw past the error channel, and a parsed
++  value enters untyped. JSON is read and written through `Schema.fromJsonString`, a log's text by
++  `Formatter`. Their default is `off`. One line opts out by `// @effect-diagnostics-next-line`, with
++  its reason: `kernel/llm/llm.client.ts` counts the bytes of a request by its JSON, as the provider
++  is sent it. Review holds what passes, among others: `const { parse } = JSON` and a helper of
++  `packages/`.
+ - **`exactOptionalPropertyTypes` is on,** as in Effect's own repository
+   (`repos/effect/tsconfig.base.json`): `key?: T` means the key is absent, so an `undefined` handed
+   to it fails `make typecheck` (TS2375, TS2379). A library's option that takes none is fixed at
+diff --git a/kernel/llm/llm.client.ts b/kernel/llm/llm.client.ts
+index 2da7ef12..4141a2f4 100644
+--- a/kernel/llm/llm.client.ts
++++ b/kernel/llm/llm.client.ts
+@@ -88,6 +88,7 @@ export class LlmClient {
+               LlmClient.isUnanswered(cause)
+                 ? record({
+                     _tag: 'Unanswered',
++                    // @effect-diagnostics-next-line globalJson:off -- only its length is read
+                     bytes: new TextEncoder().encode(JSON.stringify(payload)).byteLength,
+                     maxTokens: payload.max_tokens,
+                     model: payload.model,
+diff --git a/tsconfig.base.json b/tsconfig.base.json
+index 2918bac6..d312e73e 100644
+--- a/tsconfig.base.json
++++ b/tsconfig.base.json
+@@ -127,7 +127,13 @@
+               "apps/queues/**/*.ts"
+             ],
+             "exclude": ["**/__tests__/**/*.ts", "**/__e2e__/**/*.ts"],
+-            "options": { "diagnosticSeverity": { "strictEffectProvide": "error" } }
++            "options": {
++              "diagnosticSeverity": {
++                "strictEffectProvide": "error",
++                "globalJson": "error",
++                "globalJsonInEffect": "error"
++              }
++            }
+           }
+         ]
+       }

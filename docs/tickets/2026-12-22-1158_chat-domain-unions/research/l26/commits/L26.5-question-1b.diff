@@ -1,0 +1,35 @@
+diff --git a/.misc/lint/markdownlint-cli2.mjs b/.misc/lint/markdownlint-cli2.mjs
+index aa03ddc9..85b4eff7 100644
+--- a/.misc/lint/markdownlint-cli2.mjs
++++ b/.misc/lint/markdownlint-cli2.mjs
+@@ -150,6 +150,7 @@ export default {
+     MD013: { code_blocks: false, headings: false, line_length: 100, tables: false },
+     default: false,
+     // `default: false` turns a custom rule off too, unsaid, unless its name is a key here.
++    // eslint-disable-next-line no-restricted-properties -- a plain script, which imports no Effect
+     ...Object.fromEntries(customRules.map(({ names: [name] }) => [name, true])),
+   },
+   customRules,
+diff --git a/bunfig.toml b/bunfig.toml
+index d68865dd..9bdf4013 100644
+--- a/bunfig.toml
++++ b/bunfig.toml
+@@ -50,6 +50,10 @@ typeAware = true
+   { object = "Generated", property = "make", message = "take the client from LlmClient.layerClientFromConfig of kernel/llm: one built elsewhere sends requests no usage records" },
+   { object = "Math", property = "max", message = "write Num.max, or Arr.max with an Order over a list" },
+   { object = "Math", property = "min", message = "write Num.min, or Arr.min with an Order over a list" },
++  { object = "Object", property = "entries", message = "write Record.toEntries" },
++  { object = "Object", property = "fromEntries", message = "write Record.fromEntries" },
++  { object = "Object", property = "keys", message = "write Struct.keys, or Record.keys over a record" },
++  { object = "Object", property = "values", message = "write Record.values" },
+ ]
+ "no-restricted-syntax" = [
+   "error",
+@@ -60,6 +64,7 @@ typeAware = true
+     CallExpression[callee.object.name=/^vi(test)?$/][callee.property.name=/^(mock|doMock|unmock|doUnmock|importActual|importMock)$/] > Literal.arguments:first-child[value=/^[.]/], \
+     CallExpression[callee.object.name=/^vi(test)?$/][callee.property.name=/^(mock|doMock|unmock|doUnmock|importActual|importMock)$/] > TemplateLiteral.arguments:first-child > TemplateElement:first-child[value.raw=/^[.]/]\
+     """, message = "import by the part's alias, #<part>/…, never a relative path" },
++  { selector = "MemberExpression[object.name='Effect'][property.name='Do']", message = "write a generator, Effect.gen or Effect.fn, never Effect.Do" },
+   { selector = "CallExpression[callee.object.name='Effect'][callee.property.name='all'] > CallExpression.arguments:first-child[callee.property.name='map'][callee.object.name!=/^(Record|Struct)$/]", message = "write Effect.forEach over the list" },
+   { selector = "CallExpression[callee.object.name='Effect'][callee.property.name=/^log/] CallExpression[callee.object.name='JSON'][callee.property.name='stringify']", message = "write a log's text by Formatter: JSON.stringify throws on a cycle and on a bigint" },
+   { selector = "ThrowStatement", message = "raise a failure some caller settles as a typed error, `return yield* new …Error` or Result.fail, and one none settles as a defect, Effect.die" },
