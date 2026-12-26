@@ -1,9 +1,33 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Effect } from 'effect'
+import { Array as Arr, Effect, Option } from 'effect'
+import { TestClock } from 'effect/testing'
 
 import { ChatController } from '#ui-learning/api/chat-controller.service'
 
 describe('ChatController', () => {
+  describe('ask', () => {
+    it.effect('has the reply to an ask 3 seconds later, and not before', () =>
+      Effect.gen(function* () {
+        const chats = yield* ChatController
+
+        yield* chats.ask('c1', 'Hi')
+        yield* TestClock.adjust('2999 millis')
+        const before = yield* chats.getOne('c1')
+        yield* TestClock.adjust('1 millis')
+        const after = yield* chats.getOne('c1')
+
+        assert.deepStrictEqual(
+          Arr.last(before.runs),
+          Option.some({ ask: 'Hi', reply: Option.none() }),
+        )
+        assert.deepStrictEqual(
+          Arr.last(after.runs),
+          Option.some({ ask: 'Hi', reply: Option.some('A reply to "Hi"') }),
+        )
+      }).pipe(Effect.provide(ChatController.layer)),
+    )
+  })
+
   describe('list', () => {
     it.effect.each([
       {

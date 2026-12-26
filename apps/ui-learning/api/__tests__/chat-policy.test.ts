@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect } from 'effect'
+import { Effect, Schema } from 'effect'
 
 import { ChatPolicy } from '#ui-learning/api/chat-policy'
 import { RunActiveError } from '#ui-learning/api/chat.model'
@@ -11,8 +11,11 @@ describe('ChatPolicy.ensureNoActiveRun', () => {
         ChatPolicy.ensureNoActiveRun('c1', [{ endsAt: 0 }, { endsAt: 1000 }], 999),
       )
 
-      assert.instanceOf(refusal, RunActiveError)
-      assert.strictEqual(refusal.message, 'the assistant is still at work on chat c1')
+      const encode = Schema.encodeEffect(RunActiveError)
+      assert.deepStrictEqual(
+        yield* encode(refusal),
+        yield* encode(new RunActiveError({ chatId: 'c1' })),
+      )
     }),
   )
 

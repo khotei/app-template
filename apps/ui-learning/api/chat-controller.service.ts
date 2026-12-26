@@ -85,12 +85,17 @@ export class ChatController extends Context.Service<
             endsAt: now + ChatController.askedRunMillis,
             reply: `A reply to "${text}"`,
           }
+          // The check and the write are one step: no other ask comes between, and a refusal writes
+          // nothing.
           yield* SynchronizedRef.updateEffect(chats, (all) =>
             ChatPolicy.ensureNoActiveRun(id, all[id].runs, now).pipe(
-              Effect.as({
-                ...all,
-                [id]: Struct.evolve(all[id], { runs: (runs) => Arr.append(runs, run) }),
-              }),
+              Effect.as(
+                Record.set(
+                  all,
+                  id,
+                  Struct.evolve(all[id], { runs: (runs) => Arr.append(runs, run) }),
+                ),
+              ),
             ),
           )
         }),

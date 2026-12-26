@@ -42,24 +42,15 @@ describe('PageHttpClientLayer', () => {
     }).pipe(Effect.provide(ApiTest)),
   )
 
-  it.effect('takes an ask, and has its reply 3 seconds later', () =>
+  it.effect('takes an ask, and answers with it when the chat is read next', () =>
     Effect.gen(function* () {
       const { chats } = yield* ApiClient
       const params = { chatId: 'c1' } as const
       yield* answered(chats.ask({ params, payload: { text: 'Hi' } }))
 
-      const waiting = yield* answered(chats.get({ params }))
-      yield* TestClock.adjust('3 seconds')
-      const replied = yield* answered(chats.get({ params }))
+      const chat = yield* answered(chats.get({ params }))
 
-      assert.deepStrictEqual(
-        Arr.last(waiting.runs),
-        Option.some({ ask: 'Hi', reply: Option.none() }),
-      )
-      assert.deepStrictEqual(
-        Arr.last(replied.runs),
-        Option.some({ ask: 'Hi', reply: Option.some('A reply to "Hi"') }),
-      )
+      assert.deepStrictEqual(Arr.last(chat.runs), Option.some({ ask: 'Hi', reply: Option.none() }))
     }).pipe(Effect.provide(ApiTest)),
   )
 

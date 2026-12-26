@@ -44,6 +44,10 @@ const chatArgs = { params: { chatId: 'c1' } } as const
  * STEP 2. The write: a Command made from the api's endpoint, which also says what it does to the
  * list. `update` runs it, and never hears of the list.
  *
+ * The api's half is in `../api`. `chat-policy.ts` refuses an ask with a `RunActiveError`, which
+ * `chat.model.ts` sends as a 409. `chat.http.ts` names it as the endpoint's `error`, so the client
+ * makes it again from the 409, and STEP 4 has it with its type.
+ *
  * ⚛️ `useMutation` with its `onMutate`, `onError` and `onSettled`: stop the reads, keep the old
  *    list, write a new one, put the old one back, invalidate. All five are the one `optimistic`.
  * 🔬 `ui/Query.ts › patchedViewOf`: the cache keeps the api's answer as it came, and lays the patch
@@ -96,7 +100,8 @@ const failedTexts = {
 } as const satisfies Record<typeof FailedReason.Type, string>
 
 // The twelfth lesson's "Try again". A chat that could not be read takes the form off the page too,
-// and with no poll nothing reads it again until the user comes back from another tab.
+// and with no poll nothing reads it again until the user comes back from another tab, or the
+// network does.
 const RetryChat = Command.make(
   '@app-template/apps/ui-learning/l13-write/RetryChat',
   { args: {} },
@@ -108,6 +113,8 @@ const RetryChat = Command.make(
  *
  * ⚛️ `useOptimistic`, or a copy of the list in `useState`. No ask of the list is here, nor a flag
  *    that one is on its way: both are the query's, STEP 5.
+ * ⚠️ `failed` holds one ask, and the next submit or failure takes its place. Send "a", "b" and "c"
+ *    within 3 seconds: "b" and "c" both leave the list, and the page ends up naming "c" alone.
  */
 export const ChatAsksModel = Schema.Struct({
   failed: Schema.Option(Schema.Struct({ ask: Schema.String, reason: FailedReason })),
@@ -135,9 +142,11 @@ export const ChatAsksNoDeps = Html.component({
    * STEP 4. `update` sends the ask, and hears only of a failure.
    *
    * ⚛️ `mutate(ask, { onError })`.
-   * 🔬 `ui/Command.ts › match`: made from an endpoint, `SendAsk` ends in the endpoint's own success
-   *    or error, and here each becomes an `effect/ui` message. The second lesson's `SendAsk` ended
-   *    in one already. Without `match`, `$.run` does not compile.
+   * 🔬 `ui/Command.ts › match`: made from an endpoint, `SendAsk` ends in the endpoint's success, in
+   *    its error, or in the `HttpApiClientError` that the client adds for a call that is lost or an
+   *    answer the endpoint does not declare: `ui/UiHttpApi.ts › Error`. Here each becomes an
+   *    `effect/ui` message. The second lesson's `SendAsk` ended in one already. Without `match`,
+   *    `$.run` does not compile.
    * A taken ask has nothing to tell `update`, as the list hears of it by itself. So it ends in
    * `Component.noop`, which sends nothing.
    *

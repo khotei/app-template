@@ -15,7 +15,7 @@ const chat: ChatView = {
 const GetChatTest = GetChat.toLayer(() => Effect.succeed(chat))
 
 // The first read is lost, and each later one is answered.
-const GetChatLostOnce = GetChat.toLayer(
+const GetChatLostOnceTest = GetChat.toLayer(
   Effect.gen(function* () {
     const reads = yield* Ref.make(0)
     return () =>
@@ -26,7 +26,7 @@ const GetChatLostOnce = GetChat.toLayer(
   }),
 )
 
-const SendAskWaiting = SendAsk.toLayer(() => Effect.never)
+const SendAskTest = SendAsk.toLayer(() => Effect.never)
 
 /** An ask typed and not sent: click "Ask", and the case's own `SendAsk` says what becomes of it. */
 const typed = { failed: Option.none(), text: 'What is a Command?' }
@@ -44,7 +44,7 @@ export const ChatAsksCases = Case.make(ChatAsksNoDeps, {
     ),
     model: typed,
   },
-  sending: { layer: Layer.merge(GetChatTest, SendAskWaiting), model: typed },
+  sending: { layer: Layer.merge(GetChatTest, SendAskTest), model: typed },
   unclear: {
     layer: Layer.merge(
       GetChatTest,
@@ -52,5 +52,5 @@ export const ChatAsksCases = Case.make(ChatAsksNoDeps, {
     ),
     model: typed,
   },
-  unloaded: { layer: Layer.merge(GetChatLostOnce, SendAskWaiting) },
+  unloaded: { layer: Layer.merge(GetChatLostOnceTest, SendAskTest) },
 })
