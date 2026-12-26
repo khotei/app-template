@@ -382,7 +382,8 @@ change a name that makes no stage Alchemy takes (a `.`, a `/`), a main tree with
 file or folder already named `<name>`; its first change is the branch's rename, so a name another
 branch has, or a detached HEAD, which git refuses there, leaves nothing behind; without `NAME` it
 asks on a terminal, and fails without one. Every step is safe to repeat, so a rerun finishes a run
-that stopped midway.
+that stopped midway; but it writes the tree's `.env` anew, with the main tree's `ANTHROPIC_API_KEY`,
+the stage and a port base alone, so any other line you added there is lost: keep a copy first.
 This target and the next read `git worktree list --porcelain -z`, which needs git 2.36 or newer.
 `make worktree-remove DIR=<path>` removes one, run from another tree whose `Makefile` has the
 target: the main tree, or, while the main tree is on a commit before the target (it stops with
@@ -844,6 +845,6 @@ own repository.
 | `<file>:<line> - error TS377001: … effect(floatingEffect)`, or another `effect(<rule>)` | the Effect language service flags a misuse; the name in parentheses is the rule | fix the code (here: yield or assign the Effect). A rule's severity is set in the plugin's `diagnosticSeverity` in `tsconfig.base.json` |
 | CI `Install`: `lockfile had changes, but lockfile is frozen` | `package.json` or a catalog changed without `bun install` | run `bun install` locally and commit `bun.lock` |
 | `make app-start` fails with a `ConfigError` for `ANTHROPIC_API_KEY` | the tree has no `.env`, which the CLI skips unsaid, or its key is empty | `make setup` (in a worktree, `make worktree`), then set the key |
-| `make app-start` fails with a `ConfigError` for `PORT_BASE` | the tree's `.env` predates the port base | `make setup` in the main tree; in a worktree, `make worktree NAME=<its name>` again, `KEEP=1` if it keeps its branch |
+| `make app-start` fails with a `ConfigError` for `PORT_BASE` | the tree's `.env` predates the port base | `make setup` in the main tree; in a worktree, `make worktree NAME=<its name>` again, `KEEP=1` if it keeps its branch; a line you added to its `.env` is lost ([Worktrees](#worktrees)) |
 | `… at ["LOG_LEVEL"]` | `LOG_LEVEL` is case-sensitive since the Effect config: `Info`, not `info` | write `LOG_LEVEL="Info"` in the tree's `.env`, or leave it out for `Info` |
 | `bun install` fails with a workspace path error | an explicit `workspaces` entry points to a folder that does not exist yet | create the folder first, then add the path |
