@@ -142,8 +142,8 @@ Decisions:
 
 ```text
 /<folder> ──main.ts──▶ that lesson        /__workbench/ ──▶ every lesson's cases
-query, Command ──ApiClient──▶ Fetch ──page──▶ ChatHandler ──▶ Chat ──▶ ChatPolicy
-                                    ──test──▶ scripted answers
+query, Command ──ApiClient──▶ HttpClient ──page──▶ ChatHandler ──▶ ChatController
+                                         ──test──▶ the same handlers, on the test's clock
 ```
 
 **Units beside the lessons**
@@ -157,22 +157,25 @@ query, Command ──ApiClient──▶ Fetch ──page──▶ ChatHandler �
 
   | File | Holds | Neighbour |
   |---|---|---|
-  | `chat.model.ts` | `Run`, `ChatView`, `RunActiveError` (409) | `application/core/chat/domain/run/run.model.ts` |
-  | `chat-policy.ts` | `ChatPolicy.isActive(run, now)`, `.ensureNoActiveRun(newest, now)`, pure | `application/core/chat/domain/chat/chat-policy.ts` |
-  | `chat.service.ts` | `Chat`: its Runs in a `Ref` made inside `layer`, one active Run seeded | `application/core/chat/services/` |
-  | `chat.http.ts` | `ChatHttp` and `Api`: read a chat, ask | `apps/rest-api/chat/chat.http.ts` |
-  | `chat.handler.ts` | `ChatHandler`, one call an endpoint | `apps/api/chat/chat.handler.ts:8` |
-  | `api.client.ts` | `ApiClient.layer`, `HttpApiClient.make` over `FetchHttpClient` | `apps/web/shared/api.client.ts` |
-  | `api.layer.ts` | `ApiFetchLayer`: `FetchHttpClient.Fetch` answered by the handlers | first of its kind, searched: `toWebHandler` in `apps`, `packages`, `runtime` |
+  | `chat.model.ts` | `ChatId`, `Run`, `ChatView`, `FoundChat`; `RunActiveError` (409) from L13 | `application/core/chat/domain/run/run.model.ts` |
+  | `chat-policy.ts` | `ChatPolicy.isActive(run, now)`, pure; `.ensureNoActiveRun` from L13 | `application/core/chat/domain/chat/chat-policy.ts` |
+  | `chat.service.ts` | `ChatController`: `getOne`, `list`; its Runs made inside `layer`, one active Run seeded for 20 s; `ask` from L13 | `application/core/chat/services/` |
+  | `chat.http.ts` | `ChatHttp` and `Api` over `chatsPath`: read a chat, search the titles; ask from L13 | `apps/rest-api/chat/chat.http.ts` |
+  | `chat.handler.ts` | `ChatHandler`, one call an endpoint | `apps/api/chat/chat.handler.ts:9` |
+  | `api.client.ts` | `ApiClient.layer`, `HttpApiClient.make` over an `HttpClient` | `apps/web/shared/api.client.ts` |
+  | `api.layer.ts` | `PageHttpClientLayer`: an `HttpClient` answered by the handlers, a handler's defect a status | first of its kind, searched: `toWebHandler` in `apps`, `packages`, `runtime` |
+
+  Redrawn at `L12.6` as L12 built it (its Assumed 123, 124 and 125); the rows before it named
+  `Chat`, `ApiFetchLayer` at `Fetch`, and an ask built with L12.
 
   What L12 and L13 need, and where each is proven:
 
   | State | On the page | In a test |
   |---|---|---|
-  | an active Run at the start | seeded by `Chat.layer` | a scripted answer |
-  | it completes, polling stops | 3 s after it started, by the clock | the second answer is idle; 10 s later still two calls |
-  | a failure, then a success | the page's `Fetch` fails the first read | a 503, then an answer |
-  | an ask during the Run is a 409 | the handlers | the real handlers through `ApiFetchLayer` |
+  | an active Run at the start | seeded by `ChatController.layer` | the same Layer, built on the test's clock |
+  | it completes, polling stops | 20 s after the load, by the clock | the clock moved past its end; later still no call more |
+  | a failure, then a success | the lesson's own Layer fails the first read | the fixture's Layer fails it, 400 ms an answer |
+  | an ask during the Run is a 409 | the handlers, from L13 | the real handlers through `PageHttpClientLayer` |
 
   The client's address is absolute, unlike the web's `/api`: under Bun a relative one needs a stubbed
   global `location`. Its calls do not show in the browser's Network tab.
@@ -370,7 +373,7 @@ L7, L12 and L13 are in each size, the other seven in medium and full.
 | L9 | The kit, styled once · visible: the same on `l09-kit`: a delete confirmed; the styles on the workbench | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
 | L10 | A big component, split · visible: the same on `l10-big-component`: a draft that survives a tab switch | minimal | learn | built, waits for the owner |
 | L11 | Elements it does not draw · visible: the same on `l11-mounts`: "Width …" follows a resize; the cleanup runs | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
-| L12 | Server data · visible: the same on `l12-query`: polling stops when the Run ends | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
+| L12 | Server data · visible: the same on `l12-query`: polling stops when the Run ends | minimal | learn | built, waits for the owner |
 | L13 | A write the list learns of · visible: the same on `l13-write`: a 409 takes the text back | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
 | L14 | A form · visible: the same on `l14-form`: a refused submit, no error text in the Model | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
 | L15 | Work that lasts · visible: the same on `l15-subscription`: the autosave under `TestClock` | minimal | learn | built, waits for the owner |
@@ -4691,8 +4694,59 @@ Assumed, decided:
 Questions: none of its own.
 
 ### Notes
+- `[N:ai]` Built as `L12.2`, the lessons' api, and `L12.3`, the lesson (an `implementer`, `opus
+  high`), from the `shaper`'s draft, and corrected as `L12.4` and `L12.5` on its Intent, Rules and
+  Hunt passes: 19 findings fixed, none declined. `L12.5` shortens one comment line of 101
+  characters that `L12.4` left, as no commit is amended. The Shape names no split and the build
+  made two commits, each reported green alone. One run of the workflow `effect-ui-build-lesson`: 5
+  agents, 870,442 tokens, 2,157 seconds. Where the lesson now differs from the Shape above:
+  - `api.layer.ts`: the Shape's `Effect.orDie` took the lesson off the page when a handler had a
+    bug. `HttpServerError.causeResponse` now makes a status of it, with a `logError` of the cause
+    that no test sees; "answers a request the api fails with a status, as a server does".
+  - The rows of the list have `.key(id)`, and the comment that said they need none is gone: "keeps
+    the focus on a chat that the new list has too".
+  - STEP 6: the empty branch says "Searching…" while `waiting`; `Initial` with no args has
+    `waiting` false, and `waiting` also covers the time held by `debounce`.
+  - The warning about an older answer moved from `SearchChats` to `GetChat`, with its limit of 5
+    minutes: "shows a chat read over a minute ago at once, and reads it again", and "answers a
+    title typed again within a minute with no new request".
+  - A new ⚠️: a pick from the old list during the 700 ms before the new one asks for a chat the
+    new list does not hold, and no button is marked.
+  - STEP 3: a request on its way is dropped and asked again by a click on "Trying again…".
+  - The api's `Run` is an interface, the search's filter is `ChatWhere`, and the search's three
+    tests stand in `api/__tests__/chat.service.test.ts`.
+  - False in the Shape: that a test or the compiler notices every deleted line. Without
+    `.class('chat-finder')` or `.class('chat-finder__ask')` all 25 tests stay green.
+  - `l13-ask.patch` no longer applies whole: `git apply --check` refuses `chat.service.ts` and
+    `api.layer.test.ts`, which L13's builder changes by hand.
+- `[D:ai]` Two names of the api differ from the product's (Rules, `one-concept-one-form`, form):
+  the file `chat.service.ts` holds `ChatController`, where the product names a service's file by
+  its class (`user-chat-controller.service.ts`), and `ChatPolicy.isActive` says a Run's state,
+  which the product has as `RunState.isActive` in `domain/run/run-state.ts`. (a) Rename the file to
+  `chat-controller.service.ts` and move `isActive` to `run-state.ts` with its test, `ChatPolicy`
+  arriving with L13's `ensureNoActiveRun`: one file more, and L13's and L14's additions follow.
+  (b) Leave both: he learns two places the product does not use. The build takes a, as L13's first
+  commit, before two more lessons stand on the names.
+- `[N:ai]` The budget: the lesson 711 lines against 710, the api 310 against 295, nothing cut.
+- `[N:ai]` Seen by the session: `make check` in the lab's tree at `L12.6`, exit 0, 658 unit tests
+  in 100 files and 127 e2e; `bun --bun vitest run --project unit apps/ui-learning/l12-query
+  apps/ui-learning/api`, 25 passed in 4 files. The page was seen by the agents in headless Chrome,
+  not by the session; Safari, Firefox, a screen reader and a real loss of network were not run,
+  and STEP 6's sentence on React Query's `isPending` is from memory.
 
 ### Output
+
+Proposed, for the owner's word:
+
+- `apps/ui-learning/api/`: the lessons' own api, a chat's Runs behind three endpoints, answered by
+  its handlers in the page and in a test, with no server.
+- `apps/ui-learning/l12-query/`: `chat-finder.ts`, a search of the chats and the picked chat
+  polled until its Run ends, read as STEP 1 to 7, its CSS, its tests and its workbench cases.
+- The answer: server data is a query the component lists, not state it copies; `h.queries` gives
+  an `AsyncResult` to match, `staleTime`, `debounce` and polling are the query's options, and the
+  client is a Layer the page and a test provide.
+- Run it: `bun --bun vitest run --project unit apps/ui-learning/l12-query apps/ui-learning/api`
+  (25 passed), and `make ui-learning-dev`, then `/l12-query` and `/__workbench/`.
 
 ## L13 — A write the list learns of
 
