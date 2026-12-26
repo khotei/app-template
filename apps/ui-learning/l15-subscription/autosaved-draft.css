@@ -1,0 +1,18 @@
+.autosaved-draft {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 32rem;
+}
+
+.autosaved-draft textarea {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  font: inherit;
+  min-height: 6rem;
+  padding: 0.5rem;
+}
+
+.autosaved-draft [role='status'] {
+  color: var(--color-muted);
+  margin: 0;
+}
