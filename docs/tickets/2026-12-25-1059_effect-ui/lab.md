@@ -373,7 +373,7 @@ L7, L12 and L13 are in each size, the other seven in medium and full.
 | L12 | Server data · visible: the same on `l12-query`: polling stops when the Run ends | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
 | L13 | A write the list learns of · visible: the same on `l13-write`: a 409 takes the text back | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
 | L14 | A form · visible: the same on `l14-form`: a refused submit, no error text in the Model | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
-| L15 | Work that lasts · visible: the same on `l15-subscription`: the autosave under `TestClock` | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
+| L15 | Work that lasts · visible: the same on `l15-subscription`: the autosave under `TestClock` | minimal | learn | built, waits for the owner |
 | L16 | State outside the tree · visible: the same on `l16-atoms`: a reader changed from outside | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
 
 Resume: L1 to L6 are built, reviewed and merged here and in the owner's tree
@@ -5432,7 +5432,7 @@ The 🧪 lines, each run, with every test that failed:
 | delete `isUnsaved(model) &&` | runs no timer once the text is as it was saved | type nothing: 2 seconds after it opens, it says "Saving…" |
 | in `SucceededSaveDraft` write `saved: $.model.draft` | saves what was typed while a save ran | type "Hi", and "!" about 2 seconds after "Saving…": it soon says "Saved", and "Hi!" never went out |
 
-In the devtools, after "Hi" and "Saved", the *Lifecycle* of the last row holds each timer:
+In the devtools, after "Hi" and "Saved", the *Lifecycle* of the top row holds each timer:
 
 - `autosave ["H"]`, stopped after 173 ms by the second key
 - `autosave ["Hi"]`, stopped after 5.0 s, once the save ended
@@ -5567,8 +5567,39 @@ Questions: none of its own.
   that checked before their act are divided; the save's 3 seconds have a test at both edges; a ⚠️
   names the text that goes out twice, another where a Stream takes its values from; a 🧪 shows why
   `saved` is no dep; the exercise's test types a text whose length says nothing of the time.
+- `[N:ai]` Built as `L15.2` (an `implementer`, `opus high`) from the `shaper`'s draft and
+  corrected as `L15.3` on its Intent, Rules and Hunt passes: 6 findings fixed, none declined. One
+  run of the workflow `effect-ui-build-lesson`: 5 agents, 717,904 tokens, 1,526 seconds. Where the
+  lesson now differs from the Shape above:
+  - STEP 5's ⚡ said nothing is left to repair after a reload. It holds only for a draft that still
+    differs; a new ⚠️ names the draft typed back to the saved text while a save runs: a save of the
+    file then reloads the page, which says "Saved" and saves nothing more (seen by the fix pass in
+    headless Chrome at 170 ms a key).
+  - STEP 1: "a text typed back to what was saved is saved" gained "if no save runs".
+  - STEP 3's ⚠️ also says that the timer stops when its component leaves the page and a running
+    save is cut with it (seen on a probe page); `Stream.ensuring` is explained as a `finally`.
+  - "calls an empty draft saved" also expects an empty box, as nothing saw what `init` puts there.
+  - The devtools show the newest row on top: this Shape's two "last row" are redrawn as "top row"
+    with this round, as the lesson says it.
+- `[N:ai]` The budget: 412 lines against 445.
+- `[N:ai]` Seen by the session: `make check` in the lab's tree at `L15.4`, exit 0, 617 unit tests
+  in 95 files and 127 e2e; `bun --bun vitest run --project unit
+  apps/ui-learning/l15-subscription`, 9 passed. The page was seen by the agents in headless
+  Chrome, not by the session. Not seen by anyone: a browser tab closed on an unsaved draft, a
+  screen reader on the status line, Safari and Firefox. The header's "eleventh lesson" and
+  "twelfth lesson" are true once L11 and L12 are merged.
 
 ### Output
+
+Proposed, for the owner's word:
+
+- `apps/ui-learning/l15-subscription/`: `autosaved-draft.ts`, a draft saved two seconds after the
+  last key, read as STEP 1 to 5, its CSS, 9 tests under `TestClock` and its workbench cases.
+- The answer: work that lasts is listed by `subscriptions` from the Model, not started in an
+  effect; the library starts a Stream when its key appears, stops it when the key is gone, and
+  the cleanup is the Stream's own.
+- Run it: `bun --bun vitest run --project unit apps/ui-learning/l15-subscription` (9 passed), and
+  `make ui-learning-dev`, then `/l15-subscription` and `/__workbench/`.
 
 ## L16 — State outside the tree
 
