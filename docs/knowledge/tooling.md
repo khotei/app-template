@@ -609,8 +609,8 @@ version.
   project that references what it imports; inside `kernel/`, `packages/` and `application/` one
   project holds every part, and `bun lint`'s zones and review tell the parts apart
   ([Boundary guards](architecture.md#boundary-guards)).
-- **The Effect compiler's `tsc -b` is the only typecheck gate,** started by its own path
-  (`effect-tsgo get-exe-path`), so it holds on an install whose `prepare` did not patch `tsc`.
+- **The Effect compiler's `tsc -b` is the only typecheck gate,** started as
+  `effect-tsgo tsc -b`, so it holds on an install whose `prepare` did not patch `tsc`.
   It walks the references, reports every type error, and runs the Effect language service,
   whose errors and warnings both fail it (`ignoreEffectWarningsInTscExitCode` stays
   `false`). `make typecheck`, `pre-commit` and CI all run it. `repos/` is never walked: no

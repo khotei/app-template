@@ -166,10 +166,10 @@ fmt: ## Format with bun fmt, apply bun lint's fixes and suggestions, then format
 	bun fmt; bun lint --fix --fix-suggestions $(FMT_LEAVES:%=--rule '%: off'); status=$$?; \
 		bun fmt && exit $$status
 
-# The Effect compiler by its own path, so the gate holds on an install whose prepare did not patch
-# tsc; not bun check, which ignores tsconfig plugins and so misses every Effect diagnostic.
+# The patched tsc @effect/tsgo ships, whether or not prepare patched node_modules; not bun check,
+# which ignores tsconfig plugins and so misses every Effect diagnostic.
 typecheck: ## Typecheck every workspace with Effect diagnostics
-	"$$(bunx effect-tsgo get-exe-path)" -b
+	bunx effect-tsgo tsc -b
 
 test: test-unit test-e2e ## Run the unit and the e2e tests
 
