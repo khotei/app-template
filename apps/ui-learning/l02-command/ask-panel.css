@@ -11,6 +11,7 @@
 .ask-panel input {
   flex: 1;
   font: inherit;
+  min-width: 0; /* a narrow window shrinks the box, and does not scroll sideways */
   padding: 0.5rem;
 }
 
