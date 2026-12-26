@@ -12,10 +12,14 @@ import { HttpApiBuilder } from 'effect/http-api'
 import { ChatController } from '#ui-learning/api/chat-controller.service'
 import { ChatHandler } from '#ui-learning/api/chat.handler'
 import { Api } from '#ui-learning/api/chat.http'
+import { ShareController } from '#ui-learning/api/share-controller.service'
+import { ShareHandler } from '#ui-learning/api/share.handler'
 
 const ApiRoutesLayer = HttpApiBuilder.layer(Api).pipe(
   Layer.provide(ChatHandler),
+  Layer.provide(ShareHandler),
   Layer.provide(ChatController.layer),
+  Layer.provide(ShareController.layer),
   Layer.provide(HttpServer.layerServices),
 )
 

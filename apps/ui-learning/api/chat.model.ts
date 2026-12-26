@@ -1,8 +1,15 @@
-import { Schema } from 'effect'
+import { pipe, Schema, String as Str } from 'effect'
 
 /** The chats the page starts with. A closed set: no lesson makes or deletes a chat. */
 export const ChatId = Schema.Literals(['c1', 'c2', 'c3'])
 export type ChatId = typeof ChatId.Type
+
+/** What an ask says: any text but spaces alone. */
+export const AskText = Schema.String.check(
+  Schema.makeFilter((text) => pipe(text, Str.trim, Str.isNonEmpty), {
+    expected: 'a string with a non-whitespace character',
+  }),
+)
 
 /** The work of answering one ask, as the api keeps it: `reply` is ready at `endsAt`, in ms. */
 export interface Run {
@@ -15,7 +22,7 @@ export interface Run {
 export const ChatView = Schema.Struct({
   runs: Schema.Array(
     Schema.Struct({
-      ask: Schema.String,
+      ask: AskText,
       reply: Schema.OptionFromNullOr(Schema.String),
     }),
   ),

@@ -4,6 +4,7 @@
   "type": "module",
   "imports": {
     "#ui-learning/*": "./*.ts",
+    "#testing/api/*": "./api/__tests__/testing/*.ts",
     "#testing/l01-loop/*": "./l01-loop/__tests__/testing/*.ts",
     "#testing/l02-command/*": "./l02-command/__tests__/testing/*.ts",
     "#testing/l03-children/*": "./l03-children/__tests__/testing/*.ts",
@@ -17,6 +18,7 @@
     "#testing/l11-mounts/*": "./l11-mounts/__tests__/testing/*.ts",
     "#testing/l12-query/*": "./l12-query/__tests__/testing/*.ts",
     "#testing/l13-write/*": "./l13-write/__tests__/testing/*.ts",
+    "#testing/l14-form/*": "./l14-form/__tests__/testing/*.ts",
     "#testing/l15-subscription/*": "./l15-subscription/__tests__/testing/*.ts",
     "#testing/l16-atoms/*": "./l16-atoms/__tests__/testing/*.ts"
   },

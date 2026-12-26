@@ -1,19 +1,13 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Effect, Fiber, Layer, Option } from 'effect'
-import { HttpClient } from 'effect/http'
+import { HttpClient, HttpClientRequest } from 'effect/http'
 import { TestClock } from 'effect/testing'
 
+import { answered } from '#testing/api/api-call.test-util'
 import { ApiClient } from '#ui-learning/api/api.client'
 import { PageHttpClientLayer } from '#ui-learning/api/api.layer'
 
 const ApiTest = ApiClient.layer.pipe(Layer.provideMerge(PageHttpClientLayer))
-
-// The api answers 400 ms later on the test's clock, so the clock moves while the call waits.
-const answered = Effect.fnUntraced(function* <A, E, R>(call: Effect.Effect<A, E, R>) {
-  const fiber = yield* Effect.forkChild(call)
-  yield* TestClock.adjust('400 millis')
-  return yield* Fiber.join(fiber)
-})
 
 describe('PageHttpClientLayer', () => {
   it.effect('answers a request from the handlers, 400 ms later', () =>
@@ -51,6 +45,26 @@ describe('PageHttpClientLayer', () => {
       const chat = yield* answered(chats.get({ params }))
 
       assert.deepStrictEqual(Arr.last(chat.runs), Option.some({ ask: 'Hi', reply: Option.none() }))
+    }).pipe(Effect.provide(ApiTest)),
+  )
+
+  // Past the client, which refuses by the same schema: this is a caller that is not the page.
+  it.effect.each([
+    { name: 'an empty ask', text: '' },
+    { name: 'an ask of spaces', text: '  ' },
+  ])('answers $name with a 400', ({ text }) =>
+    Effect.gen(function* () {
+      const client = yield* HttpClient.HttpClient
+
+      const response = yield* answered(
+        client.execute(
+          HttpClientRequest.post('http://api.test/chats/c1/messages').pipe(
+            HttpClientRequest.bodyJsonUnsafe({ text }),
+          ),
+        ),
+      )
+
+      assert.strictEqual(response.status, 400)
     }).pipe(Effect.provide(ApiTest)),
   )
 
