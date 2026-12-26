@@ -43,7 +43,9 @@ export interface RunUpdate<T extends Run = Run> {
 
 /** The Runs an update wrote no row of: each gone, or in none of the statuses `where` states. */
 export class RunsNotUpdatedError extends Data.TaggedError('RunsNotUpdatedError')<{
-  readonly missed: ReadonlyArray<Pick<Run, 'id'> & { readonly where?: RunUpdateWhere }>
+  readonly missed: ReadonlyArray<
+    Types.Simplify<Pick<Run, 'id'> & { readonly where?: RunUpdateWhere }>
+  >
 }> {
   override get message() {
     const runs = Arr.map(this.missed, ({ id, where }) =>

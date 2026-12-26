@@ -94,7 +94,7 @@ export class MessageRepository extends Context.Service<
 
     const read = (
       where: MessageWhere | MessagesWhere,
-      options?: Partial<SelectOptionsOf<'messages'>> & { readonly limit?: number },
+      options?: Types.Simplify<Partial<SelectOptionsOf<'messages'>> & { readonly limit?: number }>,
     ) =>
       db.query.messages.findMany({ ...options, where: Where.encode(where), with: withRuns }).pipe(
         Effect.map((rows) => Arr.map(rows, (row) => toRow(row))),

@@ -1,6 +1,16 @@
 import { SQSService } from '@effect-aws/client-sqs'
 
-import { Cause, type Config, Context, type Duration, Effect, Layer, Redacted, Schema } from 'effect'
+import {
+  Cause,
+  type Config,
+  Context,
+  type Duration,
+  Effect,
+  Layer,
+  Redacted,
+  Schema,
+  type Types,
+} from 'effect'
 
 import { SchemaCodec } from '@app-template/packages/schema'
 
@@ -80,7 +90,7 @@ export class MessageQueue {
     return <const Name extends string, S extends QueueMessageSchema>(
       // A `string` name is refused: a list tells its queues apart by their names' literals.
       name: string extends Name ? never : Name,
-      { message, ...delivery }: QueueDelivery & { readonly message: S },
+      { message, ...delivery }: Types.Simplify<QueueDelivery & { readonly message: S }>,
     ) =>
       Object.assign(
         Context.Service<Self, QueueSend<S['Type']>>()(
@@ -99,12 +109,14 @@ export class MessageQueue {
    */
   static readonly layerClientFromConfig = (
     config: Config.Config<
-      Required<Pick<SQSService.Config, 'endpoint' | 'region'>> & {
-        readonly credentials: {
-          readonly accessKeyId: string
-          readonly secretAccessKey: Redacted.Redacted
+      Types.Simplify<
+        Required<Pick<SQSService.Config, 'endpoint' | 'region'>> & {
+          readonly credentials: {
+            readonly accessKeyId: string
+            readonly secretAccessKey: Redacted.Redacted
+          }
         }
-      }
+      >
     >,
   ): Layer.Layer<SQSService, Config.ConfigError> =>
     config.pipe(
