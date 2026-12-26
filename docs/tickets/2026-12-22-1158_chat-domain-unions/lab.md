@@ -12849,6 +12849,25 @@ Seconds, three runs each, before and after in turn, load 12 to 18, caches warm:
   naming an API marked unstable); half of part 506 is reversed (how a recorder keeps
   its calls is now written); and the code outside chat follows only in a second step
   across six modules, `[Q:ai]` below.
+- [N:ai] Built and reviewed by one workflow (an `implementer` at `opus medium`, an
+  Intent and Rules reviewer at `opus medium`, a Hunt reviewer at `opus high`; 548,936
+  tokens; whole in `research/l32/build-review.md`). `L32.2` and `L32.3` are the
+  shaper's checked diff, applied whole, `make check` exit 0 before each (504 unit
+  cases, 144 e2e). In numbers: 15 `.ts` files, +222 −309; the rule and `CLAUDE.md`
+  files +23 −5. The Hunt found no test lost or weakened: the same 504 case names on
+  the base and the head, 65 mutations of chat's production code failing the same
+  cases on both, ten repeats without a flake. The other reviewer found three
+  defects, all taken in `L32.4 (REVIEW)`, the main session's: `discard: true` in the
+  insert recorder's loop; the new rule's sentence now names the two seats of a spy
+  the range uses and the text had left out (a method held only when a case answers
+  it, one spy the rows of a table share); and the evidence `L32.2`'s message lacked.
+  `make check` exit 0 on it.
+- [N:ai] PR #214 is open as a draft into the lab's branch and is NOT merged: it
+  waits for the owner's word on the new rule's text and on L33.
+- [Q:ai] After L32, may L33 (the doubles of usage, identity, user, `packages/aws`,
+  `kernel/llm` and `scripts`, built and green in the shaper's copy, 32 lines less)
+  cross modules in one step? Recommended: yes; divided by module it is six steps of
+  one form, and without it the code outside chat departs from the new rule.
 
 ### Shape
 
