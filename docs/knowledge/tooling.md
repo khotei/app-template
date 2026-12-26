@@ -24,6 +24,22 @@ few staged files. A type-aware rule named in `[lint.rules]` builds it even witho
 those of the key's rules that refuse Effect's forms or find nothing useful in the tree are turned
 off there, each with its reason. These rules see Promises; an Effect left unrun stays the Effect
 language service's, in `make typecheck`.
+`make fmt` applies `bun lint`'s fixes and suggestions, but those of the rules that `FMT_LEAVES` of
+the `Makefile` lists: a finding of theirs has more than one fix, and the one suggested changes what
+the code does, so `make lint` reports it and a person chooses.
+It does write an import used only as a type as `import type`, and Vite then no longer loads the
+module, which Bun loads in neither form: a module loaded for its side effect is a bare
+`import '<module>'`.
+A comment that silences a lint rule or an Effect diagnostic says why after ` -- `, on its own line:
+`// eslint-disable-next-line <rule> -- <why>`. `bun/no-restricted-text` refuses one that does not, a
+`WORKAROUND` in another form than its marker's, and a `TODO`; it reads the comments of the code
+`bun lint` reads, not the `Makefile`'s nor a TOML or JSON file's. `no-unnecessary-condition`
+trusts the types and so refuses a sound check wherever a value can be other than its type says, each
+kept by such a comment: a `let` that only a callback sets, a property read again after a call that
+may change it (`signal.aborted`), a browser API a page may lack, JSON cast to a type.
+`prefer-nullish-coalescing` also refuses a logical OR of booleans that may be absent,
+`message.failed || force`, where `??` would change the answer, as `false ?? true` is `false`: it is
+written `message.failed === true || force`.
 `.misc/lint/` keeps markdownlint's and ShellCheck's configs and the rule filter, for what serves
 the repo and not the template's code. `make doc-lint` hands `markdownlint-cli2` its config with
 `--config`, so an editor's markdownlint, which looks for a config by name, does not apply the
@@ -639,6 +655,25 @@ version.
   `Effect.fn`, a class's static, an `Effect.fn` member of a service that states no shape, a
   function exported by `export { later }` or by `export default`, and a member of a
   `Context.Reference` pass.
+- **`yieldInCallArgument` is an error outside the tests:** a `yield*` that is itself an argument of
+  a call, `runAll(yield* buildStart(stage))`, is refused (TS377171): the step is named first, then
+  the call. Its default is `off`. One inside an object handed over, `store({ id: yield* nextId })`,
+  passes. The tests, `apps/e2e` and `packages/testing` whole among them, read a step inside their
+  assertions.
+- **`schemaNumber` is an error everywhere, tests included:** `Schema.Number` takes `NaN` and
+  `Infinity`, so it is refused (TS377098) and written `Schema.Finite`, or with `isInt` or `isFinite`
+  (`Schema.Number.check(Schema.isInt())`); another check, `isBetween`, is still refused, though it
+  takes neither. Its default is `suggestion`.
+- **`schemaClassMissingBrand` is an error on `Schema.Class` alone:** a class with no brand is taken
+  for any other of the same fields, so each writes one as its second type argument (TS377141),
+  `Schema.Class<LlmUsagePeriod, { readonly brand: unique symbol }>`. The brand is a type alone, no
+  value holds it (`period.brand` compiles and is `undefined`), and a plain object of the class's
+  fields no longer stands for the class: build it with `new`. A parameter typed as a `Pick` of the
+  class still takes the other one. Its default is `suggestion`. It never reads a `Model.Class`, and
+  `brandedSchemaClasses` leaves out the tagged classes and errors, which their `_tag` tells apart.
+- **`noImplicitReturns` is on:** a function that returns a value on one path and ends on another
+  with none is refused (TS7030), a generator's body too. A bare `return` that leaves early passes; a
+  step whose value nobody reads is a line of its own before it.
 - **`exactOptionalPropertyTypes` is on,** as in Effect's own repository
   (`repos/effect/tsconfig.base.json`): `key?: T` means the key is absent, so an `undefined` handed
   to it fails `make typecheck` (TS2375, TS2379). A library's option that takes none is fixed at
@@ -651,7 +686,10 @@ version.
   declarations only, into that gitignored cache. Nothing emitted is ever committed.
 - **The isolated linker** (`linker = "isolated"`) links each workspace only to the packages it
   declares. An undeclared import fails at runtime and in `make typecheck` with TS2307. References
-  alone do not stop it.
+  alone do not stop it. The root's `devDependencies` are the exception, as every workspace finds
+  them: `bun lint` `import/no-extraneous-dependencies` refuses such an import, and one of a
+  workspace's own devDependency outside its tests and `apps/web/vite.config.ts`; it passes over an
+  `import type`.
 
 ### Claude Code's LSP
 

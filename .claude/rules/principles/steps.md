@@ -24,7 +24,8 @@ paths:
     (`orders.update(OrderFactory.moveToShipped(order), where)`,
     `return { order, invoice: yield* invoices.create(order) }`); the call's subject, the value it
     acts on, never is, unless it is a pure function's value, one that does no work and cannot fail
-    (`archive.download(InvoiceKey.build(id))`).
+    (`archive.download(InvoiceKey.build(id))`); nor is a `yield*` that is itself an argument of a
+    call, an assertion apart (`Option.some(yield* findOrder)`).
   - An assertion is no step of the flow it checks: the value it checks may be read and shaped
     inside its arguments.
 - **Purpose:** the code reads top to bottom as it runs, a step a line.

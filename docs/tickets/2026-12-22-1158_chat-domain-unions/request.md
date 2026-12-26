@@ -4808,3 +4808,82 @@ own is no such end" and lift his decision of 2026-12-15 that folders are held by
 alone; run the work as steps of this lab; keep L21 one step across four parts:
 
 > ok
+
+## Part 480 — the owner: asks for a report of the latest changes (verbatim)
+
+Sent on 2026-12-26 at about 07:58 (the machine's clock), after the report of L24's Shape, which
+asked three questions (a brand on six `Schema.Class` classes, a clause added to
+`flow-reads-in-run-order`, `no-new` in place of `oxc/missing-throw`) beside the nine still open of
+L22 and L23. The machine had slept from about 00:37 to 07:57, and the workflow that draws the
+Shapes of groups 4 and 5 with it:
+
+> report me about latest changes
+
+## Part 481 — the owner: the latest was the tests and the linter; what changed, decided, waits (verbatim)
+
+Sent on 2026-12-26 at about 08:01 (the machine's clock), while part 480 was being answered:
+
+> I believe latest was about tests and upgrade of oxlint. Report me about what was changed, what decisions, what is wating for my input.
+
+## Part 482 — the owner: explain L22, L23 and five decisions; yes to 5, 10, 11 and 12 (verbatim)
+
+Sent on 2026-12-26 at about 08:06 (the machine's clock), after the report of what changed, what was
+decided and the twelve decisions that wait for him. The block between the two rules is text he
+pasted from that report; decisions 6, 7 and 9 he does not name:
+
+> Шаг: L23 — границы импортов как зоны lint, what is this? Explain.
+> Починка проверок (L22) Explain.
+> - Мои, в починке проверок: actions/checkout в двух workflow Claude закреплён на v4 без подъёма до v7. Заказано закрепление, а  Explain
+> --
+>
+> 1. Тест, сверяющий .env.example с ключами кода. В файл добавляются APP_MODE, INSPECT_PORT, WORKER_QUEUE, а строка CLAUDE.md меняется. Тест не видит восемь ключей, которые читаются прямо по месту. Правлю так?
+> // .claude/CLAUDE.md:44-45
+> -   from; nothing checks it against the code.
+> +   from; a unit test holds it to the keys the code declares, nothing to one written where it is read.
+> 2. actionlint как проверка make workflow-lint. Отклонил пять подсаженных ошибок в ci.yml. Цена — третий Docker-образ, закреплённый по digest. Добавляю?
+> 3. make sh-lint и make doc-lint перед каждым push. Около 3 секунд. Добавляю?
+> 4. Unit-тест «матрица CI равна списку make check». Матрица написана руками, и забытая в ней проверка оставляет CI зелёным. Добавляю?
+>
+> Explain each, what code what issue
+> --
+>
+> 5. Корневой CLAUDE.md: строка говорит об одной зоне. Меняю так? -OK
+>
+> 8. Unit-тест на зону, чья папка исчезла. Если переименовать services/ в svc/, запрет молча пропадёт. Тест занимает 54 строки. Добавляю? - explain?
+>
+> 10. Brand на шести классах Schema.Class. Сегодня компилятор принимает Chat вместо IdentityClaims, потому что поля совпадают. Значения в рантайме не меняются. Добавляю? - OK
+>
+> 11-12 ok
+>
+> --
+
+## Part 483 — the owner: simpler gates, no test of a "misc", the actions' versions (verbatim)
+
+Sent on 2026-12-26 at about 08:22 (the machine's clock), after the explanation of L23, of L22, of
+the `actions/checkout` pin and of decisions 1 to 4 and 8. Each line that opens a block quotes that
+explanation or names one of its decisions:
+
+> Зона — это одна запись правила import/no-restricted-paths в bunfig.toml: - ok, i believe this is similar to what we had in biome?
+> --
+>
+> Что такое L22 — починка проверок - Review and look could we simplify it, maybe we did something wrong. I want simple scripts which will do make. wihtout siplititng sh not sh. lint, typescheck, docs. single scripts (makefile...) which works correct without workarounds.
+> actions/checkout@v7 did you upgrade verions? Why not, is it has benefits.
+> --
+>
+> 1. Тест на .env.example. Do we need it? I think this is overengenering. just update .env .env.example
+> And look maybe you created more overengenering test, I think things like this is not hard to take. wdyth?
+> We should test application code and not "miscs" like.
+> 2. actionlint. - same??
+> 4. same??
+> 8 same??
+> --
+
+## Part 484 — the owner: "Yes, delete it", of the tests of what is no application code (verbatim)
+
+Sent on 2026-12-26 at about 08:31 (the machine's clock), after the session's view that decisions 1,
+4 and 8 are tests of one kind and its note that an agent lists every such test. The first block is
+the paragraph of that answer he quotes:
+
+> Похожие тесты, написанные раньше, я уже видел: например, блоки describe('Makefile') в scripts/__tests__/worktree/worktree-setup.test.ts и describe('.misc/claude/postgres-mcp.sh') в runtime/__tests__/common/app-env.test.ts. Агент составляет полный список: кто какой блок добавил и что сломается молча, если его убрать. Удалять буду только по Вашему слову на этот список.
+>
+> Yes, delete it

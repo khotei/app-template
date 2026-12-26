@@ -366,7 +366,8 @@ export class Queues<const Q extends ReadonlyArray<QueueClass>> {
   ): Layer.Layer<QueueServices<Q>, never, Exclude<Exclude<RQ, Scope.Scope>, SendMessage>> {
     return this.layerSend(
       Effect.fnUntraced(function* (queue) {
-        const sendMessage = yield* SendMessage(yield* declare(queue))
+        const sqsQueue = yield* declare(queue)
+        const sendMessage = yield* SendMessage(sqsQueue)
         return (MessageBody: string) => sendMessage({ MessageBody })
       }),
     ).pipe(Layer.provide(SendMessageHttp))

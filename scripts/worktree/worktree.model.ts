@@ -99,12 +99,14 @@ export class WorktreeDirtyError extends Data.TaggedError('WorktreeDirtyError')<{
  * A linked worktree as git lists it: its folder `tree`, at the commit `head`, on its `branch`, none
  * on a detached HEAD, under its `lock`, whose reason git takes as optional.
  */
-export class Worktree extends Schema.Class<Worktree>('Worktree')({
-  branch: Schema.Option(Schema.String),
-  head: Schema.String,
-  lock: Schema.Option(Schema.Struct({ reason: Schema.Option(Schema.String) })),
-  tree: Schema.String,
-}) {}
+export class Worktree extends Schema.Class<Worktree, { readonly brand: unique symbol }>('Worktree')(
+  {
+    branch: Schema.Option(Schema.String),
+    head: Schema.String,
+    lock: Schema.Option(Schema.Struct({ reason: Schema.Option(Schema.String) })),
+    tree: Schema.String,
+  },
+) {}
 
 /** A tree's git dir, and the one its repository's trees share. */
 export interface WorktreeGitDirs {

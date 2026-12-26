@@ -166,8 +166,16 @@ review-rules: ## List the rules that bind the diff from BASE (default HEAD), or 
 lint: ## Lint with bun lint, GitHub's annotations in CI, then check the format with bun fmt
 	@bun lint $(if $(GITHUB_ACTIONS),-f github); status=$$?; bun fmt --check && exit $$status
 
-fmt: ## Format with bun fmt, apply bun lint's fixes and suggestions, then format again; object keys are placed by hand, as sort-keys has no fix
-	bun fmt; bun lint --fix --fix-suggestions; status=$$?; bun fmt && exit $$status
+# A finding of these rules has more than one fix, and the one suggested changes what the code does:
+# make lint reports it and a person chooses. `x == undefined` made `===` no longer matches null,
+# `x!.y` made `x?.y` hands on an undefined where it threw, `||` made `??` keeps a 0 and an empty
+# text, and `x?.y` made `x.y` throws where the type is wrong.
+FMT_LEAVES = eqeqeq @typescript-eslint/no-non-null-assertion \
+  @typescript-eslint/no-unnecessary-condition @typescript-eslint/prefer-nullish-coalescing
+
+fmt: ## Format with bun fmt, apply bun lint's fixes and suggestions, then format again; the findings of sort-keys and of FMT_LEAVES are fixed by hand
+	bun fmt; bun lint --fix --fix-suggestions $(FMT_LEAVES:%=--rule '%: off'); status=$$?; \
+		bun fmt && exit $$status
 
 # The Effect compiler by its own path, so the gate holds on an install whose prepare did not patch
 # tsc; not bun check, which ignores tsconfig plugins and so misses every Effect diagnostic.

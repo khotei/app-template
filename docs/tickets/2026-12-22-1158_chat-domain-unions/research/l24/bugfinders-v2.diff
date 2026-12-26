@@ -1,0 +1,495 @@
+diff --git a/.claude/rules/principles/steps.md b/.claude/rules/principles/steps.md
+index 78e77edc..8e559a4f 100644
+--- a/.claude/rules/principles/steps.md
++++ b/.claude/rules/principles/steps.md
+@@ -24,7 +24,8 @@ paths:
+     (`orders.update(OrderFactory.moveToShipped(order), where)`,
+     `return { order, invoice: yield* invoices.create(order) }`); the call's subject, the value it
+     acts on, never is, unless it is a pure function's value, one that does no work and cannot fail
+-    (`archive.download(InvoiceKey.build(id))`).
++    (`archive.download(InvoiceKey.build(id))`); nor is a `yield*` that is itself an argument of a
++    call, an assertion apart (`Option.some(yield* findOrder)`).
+   - An assertion is no step of the flow it checks: the value it checks may be read and shaped
+     inside its arguments.
+ - **Purpose:** the code reads top to bottom as it runs, a step a line.
+diff --git a/Makefile b/Makefile
+index 5f2c578e..96c7f571 100644
+--- a/Makefile
++++ b/Makefile
+@@ -166,8 +166,16 @@ review-rules: ## List the rules that bind the diff from BASE (default HEAD), or
+ lint: ## Lint with bun lint, GitHub's annotations in CI, then check the format with bun fmt
+ 	@bun lint $(if $(GITHUB_ACTIONS),-f github); status=$$?; bun fmt --check && exit $$status
+ 
+-fmt: ## Format with bun fmt, apply bun lint's fixes and suggestions, then format again; object keys are placed by hand, as sort-keys has no fix
+-	bun fmt; bun lint --fix --fix-suggestions; status=$$?; bun fmt && exit $$status
++# A finding of these rules has more than one fix, and the one suggested changes what the code does:
++# make lint reports it and a person chooses. `x == undefined` made `===` no longer matches null,
++# `x!.y` made `x?.y` hands on an undefined where it threw, `||` made `??` keeps a 0 and an empty
++# text, and `x?.y` made `x.y` throws where the type is wrong.
++FMT_LEAVES = eqeqeq @typescript-eslint/no-non-null-assertion \
++  @typescript-eslint/no-unnecessary-condition @typescript-eslint/prefer-nullish-coalescing
++
++fmt: ## Format with bun fmt, apply bun lint's fixes and suggestions, then format again; the findings of sort-keys and of FMT_LEAVES are fixed by hand
++	bun fmt; bun lint --fix --fix-suggestions $(FMT_LEAVES:%=--rule '%: off'); status=$$?; \
++		bun fmt && exit $$status
+ 
+ # The Effect compiler by its own path, so the gate holds on an install whose prepare did not patch
+ # tsc; not bun check, which ignores tsconfig plugins and so misses every Effect diagnostic.
+diff --git a/application/generic/identity/domain/identity-claims/identity-claims.model.ts b/application/generic/identity/domain/identity-claims/identity-claims.model.ts
+index 9b355d04..e61bfab1 100644
+--- a/application/generic/identity/domain/identity-claims/identity-claims.model.ts
++++ b/application/generic/identity/domain/identity-claims/identity-claims.model.ts
+@@ -6,7 +6,9 @@ import { UserId } from '@app-template/application/user/domain'
+  * What a request's credential claims: today the user's id, later a token's claims; the user's whole
+  * record is a `User`.
+  */
+-export class IdentityClaims extends Schema.Class<IdentityClaims>('IdentityClaims')({
++export class IdentityClaims extends Schema.Class<IdentityClaims, { readonly brand: unique symbol }>(
++  'IdentityClaims',
++)({
+   userId: UserId,
+ }) {}
+ 
+diff --git a/application/supporting/usage/domain/llm-usage-global-budget-term/llm-usage-global-budget-term.model.ts b/application/supporting/usage/domain/llm-usage-global-budget-term/llm-usage-global-budget-term.model.ts
+index 06751fb5..1f4fab43 100644
+--- a/application/supporting/usage/domain/llm-usage-global-budget-term/llm-usage-global-budget-term.model.ts
++++ b/application/supporting/usage/domain/llm-usage-global-budget-term/llm-usage-global-budget-term.model.ts
+@@ -4,9 +4,10 @@ import { Schema } from 'effect'
+  * The global budget's term of spend: a UTC day, from 00:00 to the next; every usage created in it is
+  * counted against the budget.
+  */
+-export class LlmUsageGlobalBudgetTerm extends Schema.Class<LlmUsageGlobalBudgetTerm>(
+-  'LlmUsageGlobalBudgetTerm',
+-)({
++export class LlmUsageGlobalBudgetTerm extends Schema.Class<
++  LlmUsageGlobalBudgetTerm,
++  { readonly brand: unique symbol }
++>('LlmUsageGlobalBudgetTerm')({
+   endsAt: Schema.DateTimeUtc,
+   startedAt: Schema.DateTimeUtc,
+ }) {}
+diff --git a/application/supporting/usage/domain/llm-usage-period/llm-usage-period.model.ts b/application/supporting/usage/domain/llm-usage-period/llm-usage-period.model.ts
+index d21ae4af..5f4ef97d 100644
+--- a/application/supporting/usage/domain/llm-usage-period/llm-usage-period.model.ts
++++ b/application/supporting/usage/domain/llm-usage-period/llm-usage-period.model.ts
+@@ -4,7 +4,9 @@ import { Schema } from 'effect'
+  * A user's window of spend: it opens at the first usage billed while none is open and ends 24
+  * hours later; every usage billed in it is counted against the limit.
+  */
+-export class LlmUsagePeriod extends Schema.Class<LlmUsagePeriod>('LlmUsagePeriod')({
++export class LlmUsagePeriod extends Schema.Class<LlmUsagePeriod, { readonly brand: unique symbol }>(
++  'LlmUsagePeriod',
++)({
+   endsAt: Schema.DateTimeUtc,
+   startedAt: Schema.DateTimeUtc,
+ }) {}
+diff --git a/application/supporting/usage/domain/llm-usage-totals/llm-usage-totals.model.ts b/application/supporting/usage/domain/llm-usage-totals/llm-usage-totals.model.ts
+index ce52f960..3ec022ec 100644
+--- a/application/supporting/usage/domain/llm-usage-totals/llm-usage-totals.model.ts
++++ b/application/supporting/usage/domain/llm-usage-totals/llm-usage-totals.model.ts
+@@ -3,7 +3,9 @@ import { Schema } from 'effect'
+ import { Nanousd } from '#usage/domain/llm-usage/llm-usage.util'
+ 
+ /** The totals of the usages a read selects, zero of each where it selects none. */
+-export class LlmUsageTotals extends Schema.Class<LlmUsageTotals>('LlmUsageTotals')({
++export class LlmUsageTotals extends Schema.Class<LlmUsageTotals, { readonly brand: unique symbol }>(
++  'LlmUsageTotals',
++)({
+   cacheReadTokens: Schema.Natural,
+   cacheWriteTokens: Schema.Natural,
+   /** How many usages, each one billed request; named `calls` as `GET /usage` serves it. */
+diff --git a/application/supporting/usage/domain/user-llm-usage/user-llm-usage.model.ts b/application/supporting/usage/domain/user-llm-usage/user-llm-usage.model.ts
+index 9ae5fcf5..013e375a 100644
+--- a/application/supporting/usage/domain/user-llm-usage/user-llm-usage.model.ts
++++ b/application/supporting/usage/domain/user-llm-usage/user-llm-usage.model.ts
+@@ -6,7 +6,9 @@ import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.
+ import { Nanousd } from '#usage/domain/llm-usage/llm-usage.util'
+ 
+ /** What a user spent in their current period, and their limit; the period's end is the renewal. */
+-export class UserLlmUsage extends Schema.Class<UserLlmUsage>('UserLlmUsage')({
++export class UserLlmUsage extends Schema.Class<UserLlmUsage, { readonly brand: unique symbol }>(
++  'UserLlmUsage',
++)({
+   limit: Schema.OptionFromNullOr(LlmUsageLimit),
+   period: LlmUsagePeriod,
+   spentNanousd: Nanousd,
+diff --git a/apps/api/__tests__/usage/usage.handler.test.ts b/apps/api/__tests__/usage/usage.handler.test.ts
+index 746043b1..9f4319f2 100644
+--- a/apps/api/__tests__/usage/usage.handler.test.ts
++++ b/apps/api/__tests__/usage/usage.handler.test.ts
+@@ -8,20 +8,20 @@ import type { UserId } from '@app-template/application/user/domain'
+ 
+ import { layerApiTest, ownerCookie, recognised } from '#testing/api.test-layer'
+ 
+-const period = {
++const period = UserLlmUsage.fields.period.make({
+   endsAt: DateTime.makeUnsafe('2026-12-17T09:14:03.120Z'),
+   startedAt: DateTime.makeUnsafe('2026-12-16T09:14:03.120Z'),
+-}
++})
+ 
+ /** The totals of six calls costing $0.0632. */
+-const totals = {
++const totals = UserLlmUsage.fields.totals.make({
+   cacheReadTokens: 0,
+   cacheWriteTokens: 0,
+   calls: 6,
+   costNanousd: 63_200_000,
+   inputTokens: 5_120,
+   outputTokens: 2_400,
+-}
++})
+ 
+ const wirePeriod = {
+   endsAt: '2026-12-17T09:14:03.120Z',
+diff --git a/apps/web/__tests__/vite.config.test.ts b/apps/web/__tests__/vite.config.test.ts
+index 1971803c..9cc7ea85 100644
+--- a/apps/web/__tests__/vite.config.test.ts
++++ b/apps/web/__tests__/vite.config.test.ts
+@@ -108,6 +108,7 @@ describe('main', () => {
+           ),
+         )
+ 
++        // eslint-disable-next-line @typescript-eslint/no-deprecated -- it bundles with no server
+         const { optimized } = yield* Effect.promise(() => optimizeDeps(config))
+ 
+         assert.containsAllKeys(optimized, ['effect', 'effect/ui/html'])
+diff --git a/bunfig.toml b/bunfig.toml
+index 21b72eee..ebe14993 100644
+--- a/bunfig.toml
++++ b/bunfig.toml
+@@ -16,23 +16,52 @@ typeAware = true
+   "error",
+   { ignoredTypeNames = ["Error", "RegExp", "URL", "URLSearchParams", "Redacted"] },
+ ]
++"@typescript-eslint/no-deprecated" = "error"
+ "@typescript-eslint/no-empty-object-type" = ["error", { allowInterfaces = "with-single-extends" }]
++"@typescript-eslint/no-import-type-side-effects" = "error"
+ "@typescript-eslint/no-non-null-assertion" = "error"
++"@typescript-eslint/no-unnecessary-condition" = [
++  "error",
++  { allowConstantLoopConditions = "only-allowed-literals" },
++]
++"@typescript-eslint/prefer-nullish-coalescing" = "error"
+ # The tree's async functions that await nothing are test stubs of fetch, and Effect code writes no async.
+ "@typescript-eslint/require-await" = "off"
+ "@typescript-eslint/sort-type-constituents" = ["error", { caseSensitive = true }]
+ # It refuses the destructure of a method an Effect service declares by signature.
+ "@typescript-eslint/unbound-method" = "off"
+ "array-callback-return" = "error"
++"bun/no-restricted-text" = [
++  "error",
++  { patterns = [
++    { pattern = '((eslint|oxlint)-disable|@effect-diagnostics)(?!.*\s--\s+\S)', in = ["comments"], message = "a directive that silences a check says why after ` -- `" },
++    { pattern = 'WORKAROUND(?!\((no issue|[\w.-]+/[\w.-]+#\d+(, [\w.-]+/[\w.-]+#\d+)*)\):)', in = ["comments"], message = "write WORKAROUND(<owner>/<repo>#<number>): or WORKAROUND(no issue):" },
++    { pattern = '\b(TODO|FIXME)\b', in = ["comments"], message = "open work goes to the Later list, never into a comment" },
++  ] },
++]
+ "eqeqeq" = ["error", "always", { null = "ignore" }]
+ "import/no-commonjs" = "error"
+ "import/no-cycle" = "error"
++# A devDependency is imported by tests and by a tool's config alone; the root's are linked for every
++# workspace, so tsc passes an import of one that its workspace never declares.
++"import/no-extraneous-dependencies" = [
++  "error",
++  { devDependencies = [
++    "**/__tests__/**",
++    "**/__e2e__/**",
++    "apps/e2e/**",
++    "apps/web/vite.config.ts",
++    "vitest.config.ts",
++  ] },
++]
+ "import/no-restricted-paths" = [
+   "error",
+   { zones = [
+     { target = "./apps/web", from = "./packages", except = ["./ui"], message = "the web ships to the browser: of the workspace it imports packages/ui alone" },
+   ] },
+ ]
++"no-new" = "error"
++"no-param-reassign" = ["error", { props = true }]
+ "no-restricted-imports" = [
+   "error",
+   { patterns = [
+@@ -51,6 +80,7 @@ typeAware = true
+ ]
+ "no-self-compare" = "error"
+ "no-unreachable" = "error"
++"oxc/const-comparisons" = "error"
+ "sort-keys" = "error"
+ "sort-vars" = "error"
+ "unicorn/no-abusive-eslint-disable" = "error"
+diff --git a/docs/knowledge/architecture.md b/docs/knowledge/architecture.md
+index 0f04fcf0..b04a4d7a 100644
+--- a/docs/knowledge/architecture.md
++++ b/docs/knowledge/architecture.md
+@@ -637,6 +637,7 @@ for a handler).
+ | `bun lint` `no-restricted-imports` and `no-restricted-syntax`, in the `[lint.rules]` of `bunfig.toml` | a `./` or `../` path: in `import` and `export … from` (the first); in `import()`, a type's `import('…')`, `vi.mock` and its kin (the second) | `make lint`, `pre-commit`, CI |
+ | `bun lint` `import/no-cycle` | a cycle of value imports: two files, two modules, a kernel part and one that imports it, a module and its own entry | the same |
+ | `bun lint` `import/no-restricted-paths`, one zone | in `apps/web`, a file of `packages/` other than `packages/ui`, by `import`, `export … from`, `export *` and `import()` | the same |
++| `bun lint` `import/no-extraneous-dependencies` | a value import of one of the root's `devDependencies` that the importer's `package.json` does not list (any other package it does not list is TS2307), and of a workspace's own devDependency outside its tests and a tool's config | the same |
+ | the isolated linker with `tsc -b` | an import of a workspace the importer's `package.json` does not declare: the TS2307 cells of [Dependency rules](#dependency-rules) | TS2307 in `make typecheck` and at runtime |
+ | `composite` project references (`rootDir: "."`), one project per workspace | a path that reaches into an unreferenced workspace's files; a cycle of references between workspaces | TS6059 / TS6307 / TS6202 in `make typecheck` |
+ 
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index 6f8fbf21..73fe5b19 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -1167,16 +1167,6 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
+ 
+ The lab's folder is `docs/tickets/2026-12-19-1057_bun-lint/`.
+ 
+-- `make fmt` rewrites `x == undefined` and `x == void 0` to `===`, as `eqeqeq` ignores `null`
+-  alone; written `== null`, both values match (the Hunt pass of the lab's L2.9, shown) —
+-  `bunfig.toml`, the `fmt` recipe of the `Makefile`.
+-- The fix of `consistent-type-imports` turns an import used only as a type into `import type`,
+-  which under `verbatimModuleSyntax` no longer loads the module at run time; a module imported
+-  for its side effect and named only in a type would lose it. Claimed, not run; the tree has 0
+-  findings — `bunfig.toml`.
+-- `// @effect-diagnostics-next-line <name>:off` silences an Effect diagnostic for one line
+-  (probes on `strictBooleanExpressions`, the lab's L6.9), and no gate or rule holds such a
+-  comment; the tree has none (`git grep effect-diagnostics`) — `tsconfig.base.json`.
+ - Not run in the lab's L5: a deploy to an existing stage, where the Aurora master-user secret is
+   rewritten with the same values in another key order (read from Alchemy's code); the SQL text
+   of a multi-key relational filter before and after the key sort.
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index 5fdf7176..8dddbc9a 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -24,6 +24,18 @@ few staged files. A type-aware rule named in `[lint.rules]` builds it even witho
+ those of the key's rules that refuse Effect's forms or find nothing useful in the tree are turned
+ off there, each with its reason. These rules see Promises; an Effect left unrun stays the Effect
+ language service's, in `make typecheck`.
++`make fmt` applies `bun lint`'s fixes and suggestions, but those of the rules that `FMT_LEAVES` of
++the `Makefile` lists: a finding of theirs has more than one fix, and the one suggested changes what
++the code does, so `make lint` reports it and a person chooses.
++It does write an import used only as a type as `import type`, and Vite then no longer loads the
++module, which Bun loads in neither form: a module loaded for its side effect is a bare
++`import '<module>'`.
++A comment that silences a lint rule or an Effect diagnostic says why after ` -- `, on its own line:
++`// eslint-disable-next-line <rule> -- <why>`. `bun/no-restricted-text` refuses one that does not, a
++`WORKAROUND` in another form than its marker's, and a `TODO`; it reads the comments of the code
++`bun lint` reads, not the `Makefile`'s nor a configuration's. `no-unnecessary-condition`
++trusts the types and so refuses two sound checks, each kept by such a comment: of a `let` that only
++a callback sets, and of a property read again after a call that may change it (`signal.aborted`).
+ `.misc/lint/` keeps markdownlint's and ShellCheck's configs and the rule filter, for what serves
+ the repo and not the template's code. `make doc-lint` hands `markdownlint-cli2` its config with
+ `--config`, so an editor's markdownlint, which looks for a config by name, does not apply the
+@@ -639,6 +651,24 @@ version.
+   `Effect.fn`, a class's static, an `Effect.fn` member of a service that states no shape, a
+   function exported by `export { later }` or by `export default`, and a member of a
+   `Context.Reference` pass.
++- **`yieldInCallArgument` is an error outside the tests:** a `yield*` that is itself an argument of
++  a call, `runAll(yield* buildStart(stage))`, is refused (TS377171): the step is named first, then
++  the call. Its default is `off`. One inside an object handed over, `store({ id: yield* nextId })`,
++  passes. The tests, `apps/e2e` whole among them, read a step inside their assertions.
++- **`schemaNumber` is an error everywhere, tests included:** `Schema.Number` takes `NaN` and
++  `Infinity`, so it is refused (TS377098) and written `Schema.Finite`, or with `isInt` or `isFinite`
++  (`Schema.Number.check(Schema.isInt())`); another check, `isBetween`, is still refused, though it
++  takes neither. Its default is `suggestion`.
++- **`schemaClassMissingBrand` is an error on `Schema.Class` alone:** a class with no brand is taken
++  for any other of the same fields, so each writes one as its second type argument (TS377141),
++  `Schema.Class<LlmUsagePeriod, { readonly brand: unique symbol }>`. The brand is a type alone, no
++  value holds it (`period.brand` compiles and is `undefined`), and a plain object of the class's
++  fields no longer stands for the class: build it with `new`. A parameter typed as a `Pick` of the
++  class still takes the other one. Its default is `suggestion`. It never reads a `Model.Class`, and
++  `brandedSchemaClasses` leaves out the tagged classes and errors, which their `_tag` tells apart.
++- **`noImplicitReturns` is on:** a function that returns a value on one path and ends on another
++  with none is refused (TS7030), a generator's body too. A bare `return` that leaves early passes; a
++  step whose value nobody reads is a line of its own before it.
+ - **`exactOptionalPropertyTypes` is on,** as in Effect's own repository
+   (`repos/effect/tsconfig.base.json`): `key?: T` means the key is absent, so an `undefined` handed
+   to it fails `make typecheck` (TS2375, TS2379). A library's option that takes none is fixed at
+@@ -651,7 +681,10 @@ version.
+   declarations only, into that gitignored cache. Nothing emitted is ever committed.
+ - **The isolated linker** (`linker = "isolated"`) links each workspace only to the packages it
+   declares. An undeclared import fails at runtime and in `make typecheck` with TS2307. References
+-  alone do not stop it.
++  alone do not stop it. The root's `devDependencies` are the exception, as every workspace finds
++  them: `bun lint` `import/no-extraneous-dependencies` refuses such an import, and one of a
++  workspace's own devDependency outside its tests and `apps/web/vite.config.ts`; it passes over an
++  `import type`.
+ 
+ ### Claude Code's LSP
+ 
+diff --git a/kernel/data/drizzle.config.ts b/kernel/data/drizzle.config.ts
+index 4b3c2ce0..f57654a1 100644
+--- a/kernel/data/drizzle.config.ts
++++ b/kernel/data/drizzle.config.ts
+@@ -1,3 +1,4 @@
++// eslint-disable-next-line import/no-extraneous-dependencies -- the root's, run by make migration
+ import { defineConfig } from 'drizzle-kit'
+ 
+ /**
+diff --git a/packages/aws/queue/queue-poll.ts b/packages/aws/queue/queue-poll.ts
+index 10fe7b39..4309f98e 100644
+--- a/packages/aws/queue/queue-poll.ts
++++ b/packages/aws/queue/queue-poll.ts
+@@ -174,7 +174,10 @@ export class QueuePoll {
+           // The retry never ends, so no failure is left: the type keeps SQS's, which this drops.
+           Effect.orDie,
+         )
+-      if (Arr.isReadonlyArrayEmpty(Messages)) return yield* inFlight.release(1)
++      if (Arr.isReadonlyArrayEmpty(Messages)) {
++        yield* inFlight.release(1)
++        return
++      }
+       yield* FiberSet.run(
+         handling,
+         handleBatch(Messages).pipe(
+diff --git a/packages/aws/queue/queues.ts b/packages/aws/queue/queues.ts
+index 651a677c..d65f30eb 100644
+--- a/packages/aws/queue/queues.ts
++++ b/packages/aws/queue/queues.ts
+@@ -366,7 +366,8 @@ export class Queues<const Q extends ReadonlyArray<QueueClass>> {
+   ): Layer.Layer<QueueServices<Q>, never, Exclude<Exclude<RQ, Scope.Scope>, SendMessage>> {
+     return this.layerSend(
+       Effect.fnUntraced(function* (queue) {
+-        const sendMessage = yield* SendMessage(yield* declare(queue))
++        const sqsQueue = yield* declare(queue)
++        const sendMessage = yield* SendMessage(sqsQueue)
+         return (MessageBody: string) => sendMessage({ MessageBody })
+       }),
+     ).pipe(Layer.provide(SendMessageHttp))
+diff --git a/packages/schema/__tests__/schema-row-codec.test.ts b/packages/schema/__tests__/schema-row-codec.test.ts
+index 556ef316..3666abbb 100644
+--- a/packages/schema/__tests__/schema-row-codec.test.ts
++++ b/packages/schema/__tests__/schema-row-codec.test.ts
+@@ -240,7 +240,7 @@ describe('SchemaRowCodec.makeUpdate', () => {
+     Effect.gen(function* () {
+       class Counter extends Model.Class<Counter>('Counter')({
+         id: Model.UuidV7Insert(OrderId),
+-        step: Schema.Number.pipe(
++        step: Schema.Finite.pipe(
+           Schema.withConstructorDefault(Effect.succeed(7)),
+           Model.FieldOnly(['update']),
+         ),
+@@ -258,9 +258,9 @@ describe('SchemaRowCodec.makeUpdate', () => {
+       class Task extends Model.Class<Task>('Task')({
+         id: Model.UuidV7Insert(OrderId),
+         priority: Model.Field({
+-          insert: Schema.Number,
+-          select: Schema.Number,
+-          update: Schema.Number.pipe(Schema.withConstructorDefault(Effect.succeed(0))),
++          insert: Schema.Finite,
++          select: Schema.Finite,
++          update: Schema.Finite.pipe(Schema.withConstructorDefault(Effect.succeed(0))),
+         }),
+         updatedAt: Model.DateTimeUpdateFromDate,
+       }) {}
+diff --git a/runtime/templates/aurora-database.template.ts b/runtime/templates/aurora-database.template.ts
+index 1fd8ac8c..dd07388d 100644
+--- a/runtime/templates/aurora-database.template.ts
++++ b/runtime/templates/aurora-database.template.ts
+@@ -15,6 +15,7 @@ import { EffectClass } from '#runtime/common/effect-class'
+  * dies naming it and never builds a URL of `undefined`. The decodes go when the types do.
+  */
+ const ClusterEndpoint = Schema.String.annotate({ identifier: 'the cluster endpoint' })
++// @effect-diagnostics-next-line schemaNumber:off -- the decode refuses an absent port alone
+ const ClusterPort = Schema.Number.annotate({ identifier: 'the cluster port' })
+ 
+ const masterUsername = 'app'
+diff --git a/scripts/stage/stage.service.ts b/scripts/stage/stage.service.ts
+index f22fdcaa..bb5b021c 100644
+--- a/scripts/stage/stage.service.ts
++++ b/scripts/stage/stage.service.ts
+@@ -87,7 +87,8 @@ export class StageService extends Context.Service<
+     const start = Effect.fn('StageService.start')(function* (stage: string, mode: AppMode) {
+       yield* Effect.fromResult(StagePolicy.ensureKind(stage, 'dev'))
+       yield* { dev: Effect.void, local: Effect.void, stack: removeAppEnv }[mode]
+-      yield* runAll(yield* StageCommand.buildStart(stage, mode))
++      const commands = yield* StageCommand.buildStart(stage, mode)
++      yield* runAll(commands)
+     })
+ 
+     const deploy = Effect.fn('StageService.deploy')(function* (
+diff --git a/scripts/worktree/worktree.model.ts b/scripts/worktree/worktree.model.ts
+index 18ccbb12..34692838 100644
+--- a/scripts/worktree/worktree.model.ts
++++ b/scripts/worktree/worktree.model.ts
+@@ -99,12 +99,14 @@ export class WorktreeDirtyError extends Data.TaggedError('WorktreeDirtyError')<{
+  * A linked worktree as git lists it: its folder `tree`, at the commit `head`, on its `branch`, none
+  * on a detached HEAD, under its `lock`, whose reason git takes as optional.
+  */
+-export class Worktree extends Schema.Class<Worktree>('Worktree')({
+-  branch: Schema.Option(Schema.String),
+-  head: Schema.String,
+-  lock: Schema.Option(Schema.Struct({ reason: Schema.Option(Schema.String) })),
+-  tree: Schema.String,
+-}) {}
++export class Worktree extends Schema.Class<Worktree, { readonly brand: unique symbol }>('Worktree')(
++  {
++    branch: Schema.Option(Schema.String),
++    head: Schema.String,
++    lock: Schema.Option(Schema.Struct({ reason: Schema.Option(Schema.String) })),
++    tree: Schema.String,
++  },
++) {}
+ 
+ /** A tree's git dir, and the one its repository's trees share. */
+ export interface WorktreeGitDirs {
+diff --git a/scripts/worktree/worktree.service.ts b/scripts/worktree/worktree.service.ts
+index 26197b5e..41c7a802 100644
+--- a/scripts/worktree/worktree.service.ts
++++ b/scripts/worktree/worktree.service.ts
+@@ -210,7 +210,8 @@ export class WorktreeService extends Context.Service<
+         ),
+       )
+ 
+-      const others = Arr.filter(yield* list, (other) => other.tree !== tree)
++      const worktrees = yield* list
++      const others = Arr.filter(worktrees, (other) => other.tree !== tree)
+       const otherDotEnvs = yield* Effect.forEach(
+         others,
+         (other) =>
+diff --git a/tsconfig.base.json b/tsconfig.base.json
+index 2b9c692d..a100bd73 100644
+--- a/tsconfig.base.json
++++ b/tsconfig.base.json
+@@ -23,6 +23,7 @@
+     "strict": true,
+     "skipLibCheck": true,
+     "noFallthroughCasesInSwitch": true,
++    "noImplicitReturns": true,
+     "noUncheckedIndexedAccess": true,
+     "noImplicitOverride": true,
+     "exactOptionalPropertyTypes": true,
+@@ -35,9 +36,11 @@
+     // typed channel makes; a test's effects are exempt, a production site opts out by a directive
+     // with its reason. preferEffectNumber fails tsc on numeric code effect/Number names (clamp,
+     // round, sums). missingConcurrencyOption, unnecessaryEffectGen and lazyEffect hold one form
+-    // each, tests included (docs/knowledge/tooling.md › TypeScript). The last override holds the
+-    // ban on ambient time, ids, fetch and the environment of application/CLAUDE.md and, for the API
+-    // contract, apps/CLAUDE.md.
++    // each, tests included (docs/knowledge/tooling.md › TypeScript). yieldInCallArgument is off in
++    // tests, whose assertions read a step inside. brandedSchemaClasses holds schemaClassMissingBrand
++    // to Schema.Class: a tagged class or error is told apart by its _tag. The last override
++    // holds the ban on ambient time, ids, fetch and the environment of application/CLAUDE.md and,
++    // for the API contract, apps/CLAUDE.md.
+     "plugins": [
+       {
+         "name": "@effect/language-service",
+@@ -63,14 +66,22 @@
+           "globalConsoleInEffect": "error",
+           "missingConcurrencyOption": "error",
+           "unnecessaryEffectGen": "error",
+-          "lazyEffect": "error"
++          "lazyEffect": "error",
++          "yieldInCallArgument": "error",
++          "schemaNumber": "error",
++          "schemaClassMissingBrand": "error"
+         },
++        "brandedSchemaClasses": ["Class"],
+         "includeSuggestionsInTsc": false,
+         "overrides": [
+           {
+             "include": ["**/__tests__/**/*.ts", "**/__e2e__/**/*.ts"],
+             "options": { "diagnosticSeverity": { "anyUnknownInErrorContext": "off" } }
+           },
++          {
++            "include": ["**/__tests__/**/*.ts", "**/__e2e__/**/*.ts", "apps/e2e/**/*.ts"],
++            "options": { "diagnosticSeverity": { "yieldInCallArgument": "off" } }
++          },
+           {
+             "include": ["application/**/*.ts", "apps/rest-api/**/*.ts", "apps/queues/**/*.ts"],
+             "options": {

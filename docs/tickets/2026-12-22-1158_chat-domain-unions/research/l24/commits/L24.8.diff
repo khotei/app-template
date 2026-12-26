@@ -1,0 +1,67 @@
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index bfe88a02..2ab8bc18 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -655,6 +655,10 @@ version.
+   a call, `runAll(yield* buildStart(stage))`, is refused (TS377171): the step is named first, then
+   the call. Its default is `off`. One inside an object handed over, `store({ id: yield* nextId })`,
+   passes. The tests, `apps/e2e` whole among them, read a step inside their assertions.
++- **`schemaNumber` is an error everywhere, tests included:** `Schema.Number` takes `NaN` and
++  `Infinity`, so it is refused (TS377098) and written `Schema.Finite`, or with `isInt` or `isFinite`
++  (`Schema.Number.check(Schema.isInt())`); another check, `isBetween`, is still refused, though it
++  takes neither. Its default is `suggestion`.
+ - **`noImplicitReturns` is on:** a function that returns a value on one path and ends on another
+   with none is refused (TS7030), a generator's body too. A bare `return` that leaves early passes; a
+   step whose value nobody reads is a line of its own before it.
+diff --git a/packages/schema/__tests__/schema-row-codec.test.ts b/packages/schema/__tests__/schema-row-codec.test.ts
+index 556ef316..3666abbb 100644
+--- a/packages/schema/__tests__/schema-row-codec.test.ts
++++ b/packages/schema/__tests__/schema-row-codec.test.ts
+@@ -240,7 +240,7 @@ describe('SchemaRowCodec.makeUpdate', () => {
+     Effect.gen(function* () {
+       class Counter extends Model.Class<Counter>('Counter')({
+         id: Model.UuidV7Insert(OrderId),
+-        step: Schema.Number.pipe(
++        step: Schema.Finite.pipe(
+           Schema.withConstructorDefault(Effect.succeed(7)),
+           Model.FieldOnly(['update']),
+         ),
+@@ -258,9 +258,9 @@ describe('SchemaRowCodec.makeUpdate', () => {
+       class Task extends Model.Class<Task>('Task')({
+         id: Model.UuidV7Insert(OrderId),
+         priority: Model.Field({
+-          insert: Schema.Number,
+-          select: Schema.Number,
+-          update: Schema.Number.pipe(Schema.withConstructorDefault(Effect.succeed(0))),
++          insert: Schema.Finite,
++          select: Schema.Finite,
++          update: Schema.Finite.pipe(Schema.withConstructorDefault(Effect.succeed(0))),
+         }),
+         updatedAt: Model.DateTimeUpdateFromDate,
+       }) {}
+diff --git a/runtime/templates/aurora-database.template.ts b/runtime/templates/aurora-database.template.ts
+index 1fd8ac8c..dd07388d 100644
+--- a/runtime/templates/aurora-database.template.ts
++++ b/runtime/templates/aurora-database.template.ts
+@@ -15,6 +15,7 @@ import { EffectClass } from '#runtime/common/effect-class'
+  * dies naming it and never builds a URL of `undefined`. The decodes go when the types do.
+  */
+ const ClusterEndpoint = Schema.String.annotate({ identifier: 'the cluster endpoint' })
++// @effect-diagnostics-next-line schemaNumber:off -- the decode refuses an absent port alone
+ const ClusterPort = Schema.Number.annotate({ identifier: 'the cluster port' })
+ 
+ const masterUsername = 'app'
+diff --git a/tsconfig.base.json b/tsconfig.base.json
+index 17351c66..949b823a 100644
+--- a/tsconfig.base.json
++++ b/tsconfig.base.json
+@@ -66,7 +66,8 @@
+           "missingConcurrencyOption": "error",
+           "unnecessaryEffectGen": "error",
+           "lazyEffect": "error",
+-          "yieldInCallArgument": "error"
++          "yieldInCallArgument": "error",
++          "schemaNumber": "error"
+         },
+         "includeSuggestionsInTsc": false,
+         "overrides": [

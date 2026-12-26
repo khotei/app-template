@@ -108,6 +108,7 @@ describe('main', () => {
           ),
         )
 
+        // eslint-disable-next-line @typescript-eslint/no-deprecated -- it bundles with no server
         const { optimized } = yield* Effect.promise(() => optimizeDeps(config))
 
         assert.containsAllKeys(optimized, ['effect', 'effect/ui/html'])

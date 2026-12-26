@@ -1,0 +1,95 @@
+diff --git a/.claude/rules/principles/steps.md b/.claude/rules/principles/steps.md
+index 78e77edc..8e559a4f 100644
+--- a/.claude/rules/principles/steps.md
++++ b/.claude/rules/principles/steps.md
+@@ -24,7 +24,8 @@ paths:
+     (`orders.update(OrderFactory.moveToShipped(order), where)`,
+     `return { order, invoice: yield* invoices.create(order) }`); the call's subject, the value it
+     acts on, never is, unless it is a pure function's value, one that does no work and cannot fail
+-    (`archive.download(InvoiceKey.build(id))`).
++    (`archive.download(InvoiceKey.build(id))`); nor is a `yield*` that is itself an argument of a
++    call, an assertion apart (`Option.some(yield* findOrder)`).
+   - An assertion is no step of the flow it checks: the value it checks may be read and shaped
+     inside its arguments.
+ - **Purpose:** the code reads top to bottom as it runs, a step a line.
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index 6ddff820..bfe88a02 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -651,6 +651,13 @@ version.
+   `Effect.fn`, a class's static, an `Effect.fn` member of a service that states no shape, a
+   function exported by `export { later }` or by `export default`, and a member of a
+   `Context.Reference` pass.
++- **`yieldInCallArgument` is an error outside the tests:** a `yield*` that is itself an argument of
++  a call, `runAll(yield* buildStart(stage))`, is refused (TS377171): the step is named first, then
++  the call. Its default is `off`. One inside an object handed over, `store({ id: yield* nextId })`,
++  passes. The tests, `apps/e2e` whole among them, read a step inside their assertions.
++- **`noImplicitReturns` is on:** a function that returns a value on one path and ends on another
++  with none is refused (TS7030), a generator's body too. A bare `return` that leaves early passes; a
++  step whose value nobody reads is a line of its own before it.
+ - **`exactOptionalPropertyTypes` is on,** as in Effect's own repository
+   (`repos/effect/tsconfig.base.json`): `key?: T` means the key is absent, so an `undefined` handed
+   to it fails `make typecheck` (TS2375, TS2379). A library's option that takes none is fixed at
+diff --git a/packages/aws/queue/queue-poll.ts b/packages/aws/queue/queue-poll.ts
+index 10fe7b39..4309f98e 100644
+--- a/packages/aws/queue/queue-poll.ts
++++ b/packages/aws/queue/queue-poll.ts
+@@ -174,7 +174,10 @@ export class QueuePoll {
+           // The retry never ends, so no failure is left: the type keeps SQS's, which this drops.
+           Effect.orDie,
+         )
+-      if (Arr.isReadonlyArrayEmpty(Messages)) return yield* inFlight.release(1)
++      if (Arr.isReadonlyArrayEmpty(Messages)) {
++        yield* inFlight.release(1)
++        return
++      }
+       yield* FiberSet.run(
+         handling,
+         handleBatch(Messages).pipe(
+diff --git a/tsconfig.base.json b/tsconfig.base.json
+index 2b9c692d..17351c66 100644
+--- a/tsconfig.base.json
++++ b/tsconfig.base.json
+@@ -23,6 +23,7 @@
+     "strict": true,
+     "skipLibCheck": true,
+     "noFallthroughCasesInSwitch": true,
++    "noImplicitReturns": true,
+     "noUncheckedIndexedAccess": true,
+     "noImplicitOverride": true,
+     "exactOptionalPropertyTypes": true,
+@@ -35,9 +36,10 @@
+     // typed channel makes; a test's effects are exempt, a production site opts out by a directive
+     // with its reason. preferEffectNumber fails tsc on numeric code effect/Number names (clamp,
+     // round, sums). missingConcurrencyOption, unnecessaryEffectGen and lazyEffect hold one form
+-    // each, tests included (docs/knowledge/tooling.md › TypeScript). The last override holds the
+-    // ban on ambient time, ids, fetch and the environment of application/CLAUDE.md and, for the API
+-    // contract, apps/CLAUDE.md.
++    // each, tests included (docs/knowledge/tooling.md › TypeScript). yieldInCallArgument is off in
++    // tests, whose assertions read a step inside. The last override holds the ban on ambient time,
++    // ids, fetch and the environment of application/CLAUDE.md and, for the API contract,
++    // apps/CLAUDE.md.
+     "plugins": [
+       {
+         "name": "@effect/language-service",
+@@ -63,7 +65,8 @@
+           "globalConsoleInEffect": "error",
+           "missingConcurrencyOption": "error",
+           "unnecessaryEffectGen": "error",
+-          "lazyEffect": "error"
++          "lazyEffect": "error",
++          "yieldInCallArgument": "error"
+         },
+         "includeSuggestionsInTsc": false,
+         "overrides": [
+@@ -71,6 +74,10 @@
+             "include": ["**/__tests__/**/*.ts", "**/__e2e__/**/*.ts"],
+             "options": { "diagnosticSeverity": { "anyUnknownInErrorContext": "off" } }
+           },
++          {
++            "include": ["**/__tests__/**/*.ts", "**/__e2e__/**/*.ts", "apps/e2e/**/*.ts"],
++            "options": { "diagnosticSeverity": { "yieldInCallArgument": "off" } }
++          },
+           {
+             "include": ["application/**/*.ts", "apps/rest-api/**/*.ts", "apps/queues/**/*.ts"],
+             "options": {

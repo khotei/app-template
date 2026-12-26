@@ -15,6 +15,7 @@ import { EffectClass } from '#runtime/common/effect-class'
  * dies naming it and never builds a URL of `undefined`. The decodes go when the types do.
  */
 const ClusterEndpoint = Schema.String.annotate({ identifier: 'the cluster endpoint' })
+// @effect-diagnostics-next-line schemaNumber:off -- the decode refuses an absent port alone
 const ClusterPort = Schema.Number.annotate({ identifier: 'the cluster port' })
 
 const masterUsername = 'app'

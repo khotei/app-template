@@ -1,0 +1,42 @@
+diff --git a/packages/aws/queue/queues.ts b/packages/aws/queue/queues.ts
+index 651a677c..d65f30eb 100644
+--- a/packages/aws/queue/queues.ts
++++ b/packages/aws/queue/queues.ts
+@@ -366,7 +366,8 @@ export class Queues<const Q extends ReadonlyArray<QueueClass>> {
+   ): Layer.Layer<QueueServices<Q>, never, Exclude<Exclude<RQ, Scope.Scope>, SendMessage>> {
+     return this.layerSend(
+       Effect.fnUntraced(function* (queue) {
+-        const sendMessage = yield* SendMessage(yield* declare(queue))
++        const sqsQueue = yield* declare(queue)
++        const sendMessage = yield* SendMessage(sqsQueue)
+         return (MessageBody: string) => sendMessage({ MessageBody })
+       }),
+     ).pipe(Layer.provide(SendMessageHttp))
+diff --git a/scripts/stage/stage.service.ts b/scripts/stage/stage.service.ts
+index f22fdcaa..bb5b021c 100644
+--- a/scripts/stage/stage.service.ts
++++ b/scripts/stage/stage.service.ts
+@@ -87,7 +87,8 @@ export class StageService extends Context.Service<
+     const start = Effect.fn('StageService.start')(function* (stage: string, mode: AppMode) {
+       yield* Effect.fromResult(StagePolicy.ensureKind(stage, 'dev'))
+       yield* { dev: Effect.void, local: Effect.void, stack: removeAppEnv }[mode]
+-      yield* runAll(yield* StageCommand.buildStart(stage, mode))
++      const commands = yield* StageCommand.buildStart(stage, mode)
++      yield* runAll(commands)
+     })
+ 
+     const deploy = Effect.fn('StageService.deploy')(function* (
+diff --git a/scripts/worktree/worktree.service.ts b/scripts/worktree/worktree.service.ts
+index 26197b5e..41c7a802 100644
+--- a/scripts/worktree/worktree.service.ts
++++ b/scripts/worktree/worktree.service.ts
+@@ -210,7 +210,8 @@ export class WorktreeService extends Context.Service<
+         ),
+       )
+ 
+-      const others = Arr.filter(yield* list, (other) => other.tree !== tree)
++      const worktrees = yield* list
++      const others = Arr.filter(worktrees, (other) => other.tree !== tree)
+       const otherDotEnvs = yield* Effect.forEach(
+         others,
+         (other) =>

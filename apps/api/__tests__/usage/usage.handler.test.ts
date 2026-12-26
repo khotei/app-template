@@ -8,20 +8,20 @@ import type { UserId } from '@app-template/application/user/domain'
 
 import { layerApiTest, ownerCookie, recognised } from '#testing/api.test-layer'
 
-const period = {
+const period = UserLlmUsage.fields.period.make({
   endsAt: DateTime.makeUnsafe('2026-12-17T09:14:03.120Z'),
   startedAt: DateTime.makeUnsafe('2026-12-16T09:14:03.120Z'),
-}
+})
 
 /** The totals of six calls costing $0.0632. */
-const totals = {
+const totals = UserLlmUsage.fields.totals.make({
   cacheReadTokens: 0,
   cacheWriteTokens: 0,
   calls: 6,
   costNanousd: 63_200_000,
   inputTokens: 5_120,
   outputTokens: 2_400,
-}
+})
 
 const wirePeriod = {
   endsAt: '2026-12-17T09:14:03.120Z',
