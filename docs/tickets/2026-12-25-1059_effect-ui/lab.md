@@ -5425,7 +5425,7 @@ The 🧪 lines, each run, with every test that failed:
 
 | Change | Fails | On the page |
 |---|---|---|
-| delete `mode: 'queue'` | starts a save only once the one before it has ended | type "Hi", and "!" as soon as it says "Saving…"; after "Saved", in the *Lifecycle* of the devtools' last row the second `SaveDraft` starts before the first has ended |
+| delete `mode: 'queue'` | starts a save only once the one before it has ended | type "Hi", and "!" as soon as it says "Saving…"; after "Saved", in the *Lifecycle* of the devtools' top row the second `SaveDraft` starts before the first has ended |
 | add `.pipe(Stream.ensuring(Effect.log('cleanup')))` after `Stream.fromEffect(…)` | none | the console prints "cleanup" at each key, for the timer of the key before, and once more as the last timer ends |
 | delete `model.draft, () =>` | saves once, two seconds after the last key; lists a timer …; starts a save …; saves what was typed … | a long sentence is saved 2 seconds after its first key, and what follows never is: the key stays `autosave`, and its Stream has ended |
 | give `make` `[model.draft, model.saved]` as deps | saves what was typed while a save ran; lists a timer for the draft while it is unsaved | type "Hi", and "!" about 2 seconds after "Saving…": "Not saved yet" then stays for 2 seconds, not 1, as the save that ends starts the pause again |
