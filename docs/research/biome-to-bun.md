@@ -168,10 +168,11 @@ dropped `Effect.log`, a dropped Promise and `const n: number = 'x'`:
 | `bun check` | TS2322 |
 | `bun lint --type-aware --type-check` | `no-floating-promises` on the Promise, TS2322 |
 
-`bun lint --env-info` names TypeScript 7.1.2 where the catalog pins 7.0.2. On a fresh tree
-`bun check` and `bunx --package typescript@7.1.2 tsc -b` give the same 21 errors, 6 of them
-TS2883 in the apps' layers (17 once `node_modules/.cache/tsc` exists), so they are the newer
-compiler's and will meet `@effect/tsgo` when it moves to 7.1.
+`bun lint --env-info` names TypeScript 7.1.2 where the catalog then pinned 7.0.2. On a fresh tree
+`bun check` and `bunx --package typescript@7.1.2 tsc -b` gave the same 21 errors, 6 of them
+TS2883 in the apps' layers (17 once `node_modules/.cache/tsc` exists), so they were the newer
+compiler's. The catalog pins 7.1.2 since 2026-12-26, and what mends a TS2883 is in
+[tooling.md › Troubleshooting](../knowledge/tooling.md#troubleshooting).
 
 **The formatter.** The settings that match `biome.base.json`, and the groups chosen:
 
