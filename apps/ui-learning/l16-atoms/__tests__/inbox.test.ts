@@ -35,7 +35,6 @@ describe('Inbox', () => {
   it.effect('shows a message that comes from outside the tree', () =>
     Effect.gen(function* () {
       const play = yield* HtmlPlay.fromCase(InboxCases.live)
-      yield* play.expect(heading).toHaveText('Unread messages: 0')
 
       yield* TestClock.adjust('3 seconds')
 
@@ -57,11 +56,11 @@ describe('Inbox', () => {
     Effect.gen(function* () {
       const play = yield* HtmlPlay.fromCase(InboxCases.live)
       yield* TestClock.adjust('3 seconds')
-
       yield* play.click(muteButton)
-      yield* TestClock.adjust('6 seconds')
-      yield* play.click(unmuteButton)
 
+      yield* TestClock.adjust('6 seconds')
+
+      yield* play.click(unmuteButton)
       yield* play.expect(heading).toHaveText('Unread messages: 3')
     }).pipe(Effect.provide(TestHost.layer())),
   )

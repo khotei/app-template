@@ -44,7 +44,8 @@ export const MuteMessage = UiSchema.TaggedEnum({ ToggledMute: {} })
  * value that an app's header and its settings both need.
  *
  * ⚛️ A Context provider in the root layout, or a small Zustand store.
- * ⚡ `value` hands out one boolean, so a reader runs again only when that changes.
+ * ⚡ `value` hands out one boolean, so a reader runs again only when that changes: a mute runs the
+ *    views of `InboxStatus` and `MuteButton`, never that of `Inbox`.
  */
 export const Mute = Html.component({
   message: MuteMessage,
@@ -57,7 +58,10 @@ export const Mute = Html.component({
   update: { ToggledMute: ($) => $.evolve({ isMuted: (isMuted) => !isMuted }) },
 })
 
-// A reader that also sends: what the user clicked goes on to `Mute` as it is.
+/*
+ * A reader that also sends: what the user clicked goes on to `Mute` as it is. `update` may be one
+ * function over every message of the component, in place of a table: here all go the same way.
+ */
 export const MuteButton = Html.component({
   message: MuteMessage,
   model: Schema.Struct({}),
@@ -78,8 +82,8 @@ export const MuteButton = Html.component({
  * ⚛️ Jotai's `atom(0)`. `useAtom` becomes two things: a line in `reads`, and the Command `set`.
  * 🔬 The Atom holds no value. It names one, which an `AtomRegistry` keeps, as Jotai's store does.
  * ⚠️ A registry forgets an Atom that nothing reads, and its next reader finds the first value
- *    again. `keepAlive` holds it: `canBeRemoved` in
- *    `repos/effect/packages/effect/src/reactivity/AtomRegistry.ts`.
+ *    again. `keepAlive` holds it:
+ *    `repos/effect/packages/effect/src/reactivity/AtomRegistry.ts › canBeRemoved`.
  * 🧪 Delete `.pipe(Atom.keepAlive)`: "goes on counting while no component shows the count" fails.
  *    On the page wait for a message, mute, and unmute: the count is 0.
  */
@@ -93,9 +97,9 @@ const Unread = UiAtom.share(unreadAtom, { name: 'Unread' })
  *
  * ⚛️ `store.setState(…)` called from a file that imports no React.
  * `Atom.update` writes nothing yet: it is an `Effect` that asks for the registry to write in.
- * `forever` starts the wait and the write again each time they end. `forkScoped` runs that beside
- * the page, and stops it when the Layer closes. `effectDiscard` makes a Layer of work that offers
- * no service.
+ * `Effect.delay` waits first, then runs what stands above it. `forever` starts the wait and the
+ * write again each time they end. `forkScoped` runs that beside the page, and stops it when the
+ * Layer closes, which no test sees. `effectDiscard` makes a Layer of work that offers no service.
  *
  * `provideMerge` gives the registry to the feed, and hands the same one on to whoever takes this
  * Layer: in `main.ts` that is the page.
@@ -129,7 +133,8 @@ export const UnreadCountMessage = UiSchema.TaggedEnum({ ClickedMarkRead: {} })
  * In the devtools a click on "Mark all read" is three rows of `UnreadCount[]`: `ClickedMarkRead`,
  * then `Unread.set` started and ended.
  * ⚠️ What the feed writes is no row at all: the count on the page changes, and the list does not
- *    say why. That is the price of a value that code outside may write.
+ *    say why. That is the price of a value that code outside may write. "Time travel" does not
+ *    take the count back either: beside an older row the page shows the count of now.
  */
 export const UnreadCount = Html.component({
   message: UnreadCountMessage,
@@ -181,7 +186,11 @@ export const InboxNoDeps = Html.component({
 
   update: ($) => $.model,
 
-  // Neither the count nor the mute is here, nor in a prop: each reader finds its own.
+  /*
+   * Neither the count nor the mute is here, nor in a prop: each reader finds its own.
+   * ⚠️ No test sees the CSS: without `.class('inbox')` they all pass, and on the page the frame is
+   *    gone.
+   */
   view: (h) => h.section.class('inbox').children(InboxStatus(h, {}), MuteButton(h, {})),
 })
 
@@ -221,6 +230,7 @@ export const Inbox = Component.provide(InboxNoDeps, [Mute])
  *
  *       yield* play.click(unmuteButton)
  *       yield* play.expect(heading).toHaveText('Unread messages: 1')
+ *       yield* play.expect(HtmlLocator.role('button', { name: 'Go online' })).toExist()
  *     }).pipe(Effect.provide(TestHost.layer())),
  *   )
  *
