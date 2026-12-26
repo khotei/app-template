@@ -5089,3 +5089,13 @@ Sent on 2026-12-26 at about 12:13 (the machine's clock), while L20's records wer
 Sent on 2026-12-26 at about 12:14 (the machine's clock), right after part 507:
 
 > do it in separate PR into base
+
+## Part 509 — the owner: explain two items left out of the upgrade (verbatim)
+
+Sent on 2026-12-26 at about 12:44 (the machine's clock), quoting two lines of the session's report
+on L30:
+
+> - TypeScript 7.1.2, который теперь поддерживает language service: на чистом checkout 34 ошибки.
+> - Spy из effect/testing вместо самописных recorder'ов: модуль помечен нестабильным.
+>
+> Explain
