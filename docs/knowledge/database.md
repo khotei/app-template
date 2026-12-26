@@ -112,9 +112,8 @@ read decodes the row with the model in the read's shape, whose nested models dec
 rows. A write encodes a variant: `insert` holds the id and both times, `update` the fields an
 update may set and moves `updatedAt`, and neither holds a nested record, which is a field of the
 select variant alone ([effect-model-variants](../../.claude/rules/data/models.md#effect-model-variants)).
-A repository takes the model itself: its caller makes it whole, its id and times from its
-factory's `generateFields` (`SchemaModel.generateFields` of the model where it has no factory), and
-an insert or an update takes one or a list:
+A repository takes the model itself, whole, as its factory makes it, a new one of the id and times
+of that factory's `generateFields`, and an insert or an update takes one or a list:
 
 ```ts
 const generated = yield* ChatFactory.generateFields

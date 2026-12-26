@@ -237,7 +237,7 @@ concurrent flow is accepted ([database.md › Guards](database.md#guards)).
 | Value object | a brand, a struct, literals, an unstored `Schema.Class` | `domain/<model>/<model>.model.ts`, an id in `<model>.util.ts` |
 | Entity | a stored `Model.Class` | `domain/<model>/<model>.model.ts` |
 | Aggregate | chat's models in the table above, each command's writes in its use case | `domain/` and `use-cases/` |
-| Domain service | a rule group, pure: a combining group, which applies policies and calls factories, named in business words for what it lets be made (`MessageAdmission`, `RunPickup`); or a group over several records or values that calls no factory, for the value made of them (`ChatContextCutter`, `LlmUsagePricing`) | `domain/<first-model>/` |
+| Domain service | a rule group, pure: a combining group, which applies policies and calls factories, named in business words for what it lets be made (`MessageAdmission`, `RunPickup`); or a group over several records or values that calls no factory, for the value made of them (`ChatContextCutter`) | `domain/<first-model>/` |
 | Repository | `<Name>Repository`, one kind of record, which takes and answers models | `infra/data/` |
 | Factory | a static of `<Model>Factory`, pure: a record, new or a copy with a field replaced (`ChatFactory.buildChat`), or a move (`RunFactory.moveToStarted`); beside them the one effect that generates a new record's id and times (`RunFactory.generateFields`) | `domain/` |
 | Application service | a use case for a command, a `Controller` for an actor's reads and plain acts, a service of a role | `use-cases/`, `controllers/`, `services/` |

@@ -24,8 +24,8 @@ paths:
     of values, or, for a read over every user's records, the bound that narrows it (a lower time),
     so no where matches every row; reads by either of several record keys take one where type whose
     members each require one record key;
-  - an insert takes the whole record of any variant, made by its caller, its id and times included,
-    less the relations a read alone fills, and requires each such field;
+  - an insert takes the whole record of any variant, made before the call, its id and times
+    included, less the relations a read alone fills, and requires each such field;
   - an insert and an update take one record or a list by overloads, an update that takes a condition
     also a list of records each with its own (`[{ order, where: { status: ['placed'] } }]`), whether
     or not a caller hands a list yet, and answer in kind, an empty list writing nothing;
@@ -92,9 +92,10 @@ paths:
 
 ### update-takes-the-record-just-read
 - **Subject:** the record a caller hands to an update, which writes its every column.
-- **Requirement:** it is made from a read right before the write (`new PlacedOrder({ ...order, note
-  })`), after any call to the outside and inside the transaction where one is open; where a rival's
-  change must win or must stop the write, the update states that column as read as its condition.
+- **Requirement:** it is made from a read right before the write
+  (`CustomerFactory.buildCustomer({ ...customer, phone })`), after any call to the outside and
+  inside the transaction where one is open; where a rival's change must win or must stop the write,
+  the update states that column as read as its condition.
 - **Applicability:** a record a move of its status made is written under the status it left, which
   stands for that read where only such moves change the record (`the order read again after the
   payment, then shipped` → `orders.update(shipped, { status: [paid.status] })`).

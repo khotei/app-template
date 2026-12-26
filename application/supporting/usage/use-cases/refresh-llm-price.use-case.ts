@@ -1,10 +1,10 @@
 import { Array as Arr, Context, Effect, Layer } from 'effect'
 
 import { DbTransaction } from '@app-template/packages/db'
-import { SchemaModel } from '@app-template/packages/schema'
 
 import { LlmPriceChanges } from '#usage/domain/llm-price/llm-price-changes'
-import { LlmPrice } from '#usage/domain/llm-price/llm-price.model'
+import { LlmPriceFactory } from '#usage/domain/llm-price/llm-price-factory'
+import type { LlmPrice } from '#usage/domain/llm-price/llm-price.model'
 import { LlmPricePageClient } from '#usage/infra/adapters/llm-price-page.client'
 import { LlmPriceRepository } from '#usage/infra/data/llm-price.repository'
 
@@ -42,12 +42,14 @@ export class RefreshLlmPriceUseCase extends Context.Service<
         const creations = yield* Effect.forEach(
           added,
           (price) =>
-            SchemaModel.generateFields(LlmPrice).pipe(
-              Effect.map((generated) => new LlmPrice({ ...generated, ...price })),
+            LlmPriceFactory.generateFields.pipe(
+              Effect.map((generated) => LlmPriceFactory.buildLlmPrice(price, generated)),
             ),
           { concurrency: 1 },
         )
-        const updates = Arr.map(changed, ([price, row]) => new LlmPrice({ ...row, ...price }))
+        const updates = Arr.map(changed, ([price, row]) =>
+          LlmPriceFactory.buildLlmPrice(price, row),
+        )
 
         const created = yield* prices.insert(creations)
         const updated = yield* prices.update(updates)

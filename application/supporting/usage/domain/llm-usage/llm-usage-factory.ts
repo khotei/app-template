@@ -1,5 +1,7 @@
 import { type Data, Match, Struct, type Types } from 'effect'
 
+import { SchemaModel } from '@app-template/packages/schema'
+
 import type { LlmTokenPrices } from '#usage/domain/llm-price/llm-price.model'
 import { LlmUsageCost } from '#usage/domain/llm-usage/llm-usage-cost'
 import { LlmUsage } from '#usage/domain/llm-usage/llm-usage.model'
@@ -32,8 +34,11 @@ export type LlmBilledRequest = Data.TaggedEnum<{
   >
 }>
 
-/** A billed request priced at its model's price. */
-export class LlmUsagePricing {
+/** New usages, each a billed request at its model's price. It checks nothing and stores nothing. */
+export class LlmUsageFactory {
+  /** The id and time of a new usage, other ones each time it runs. */
+  static readonly generateFields = SchemaModel.generateFields(LlmUsage)
+
   /** The new usage a billed request is stored as, whole. */
   static readonly buildLlmUsage = (
     request: LlmBilledRequest,
