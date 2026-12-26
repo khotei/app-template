@@ -18,6 +18,7 @@ describe('LessonTable.pick', () => {
       name: 'no lesson at an unknown folder',
       pathname: '/no-such-lesson',
     },
+    { expected: Option.none(), name: 'no lesson at the root', pathname: '/' },
   ])('picks $name', ({ expected, pathname }) => {
     assert.deepStrictEqual(LessonTable.pick(lessons, pathname), expected)
   })

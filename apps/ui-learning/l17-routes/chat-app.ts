@@ -18,7 +18,7 @@ import { ChatRoute, chatTitles } from '#ui-learning/l17-routes/chat-route'
  *   folders under `app/`             `Route.union`, a value                          STEP 1
  *   `lazy` and `<Suspense>`          `Component.lazy` and its `fallback`             STEP 2
  *   `usePathname()`                  `route` in the root's Model                     STEP 3
- *   `useSearchParams()`, `replace`   `route.search`, `Router.replace`                STEP 4
+ *   `useSearchParams()`, `replace`   `route.search`, `Router.replace`                STEP 4, 5
  *   `metadata`                       `head`                                          STEP 5
  *   `<Link>`                         `h.a` with an `href`                            STEP 5
  *
@@ -185,6 +185,13 @@ export const ChatApp = ChatAppDef.make({
       ChatRoute.match(route, {
         Chat: ({ params }) =>
           ChatPage(h, {
+            /*
+             * `result` is the twelfth lesson's `AsyncResult` without `Success`: the page itself is
+             * then here. A branch left out does not compile.
+             * ⚠️ `Failure` is also a page file that throws as it loads, with a silent console, and a
+             *    page that throws in its view, with the error in the console. To read either here,
+             *    write `Failure: ({ cause }) => Cause.pretty(cause)` for a moment.
+             */
             fallback: (result) =>
               h.p.children(
                 Match.valueTags(result, {
@@ -215,7 +222,7 @@ export const chatAppFolder = 'l17-routes'
  * address. A test and the workbench give `Router.memory`, with no browser under it.
  *
  * ⚛️ `<BrowserRouter basename="/l17-routes">`.
- * ⚠️ One for a document: with a second one the page stays empty, and the console says nothing.
+ * ⚠️ One for a document: a second one's page stays empty, and the console says nothing.
  *    Without any, `make typecheck` stops at the last line of `main.ts`.
  * ⚠️ In the workbench nobody hears a click on a link, so the browser follows it out of the
  *    workbench: a chat's link leads to an empty page.
@@ -249,6 +256,7 @@ export const ChatRouterLayer = BrowserRouter.layer({
  *       const router = yield* Router.Router
  *       const play = yield* playApp
  *       yield* play.submit(search)
+ *       yield* play.expect(HtmlLocator.role('heading')).toHaveText('Layers')
  *
  *       yield* router.back
  *

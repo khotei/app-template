@@ -12,7 +12,8 @@ export const chatTitles = {
 
 /*
  * STEP 1. Every address of the app, as one union. Each page is a tag with typed `params` and
- * `search`, and the union reads an address into such a value and writes the value back.
+ * `search`, and the union reads an address into such a value and writes the value back. It is a
+ * Schema too, so a route can stand in a Model and in an `effect/ui` message: STEP 3.
  *
  * ⚛️ The folder `app/chats/[chatId]/page.tsx`, `useParams()` that gives strings, and links written
  *    by hand as `/chats/${id}`. Here `ChatRoute.Chat.href({ params: { chatId: 'c9' } })` does not

@@ -24,6 +24,7 @@ describe('ChatApp', () => {
   it.effect.each([
     { title: 'Chats', url: '/' },
     { title: 'Models', url: '/chats/c1' },
+    { title: 'Commands', url: '/chats/c2' },
     { title: 'No such page', url: '/nope' },
   ])('gives the page at $url the title "$title"', ({ title, url }) =>
     Effect.gen(function* () {
@@ -38,6 +39,10 @@ describe('ChatApp', () => {
       const play = yield* playApp
 
       yield* play.expect(HtmlLocator.role('list')).toHaveText('ModelsCommandsLayers')
+      yield* play.expect(HtmlLocator.role('listitem')).toHaveCount(3)
+      yield* play
+        .expect(HtmlLocator.role('link', { name: 'Models' }))
+        .toHaveAttribute('href', '/chats/c1')
       yield* play
         .expect(HtmlLocator.role('link', { name: 'Layers' }))
         .toHaveAttribute('href', '/chats/c3')
@@ -63,6 +68,9 @@ describe('ChatApp', () => {
       yield* play
         .expect(HtmlLocator.role('link', { name: 'Models' }))
         .toHaveAttribute('href', '/chats/c1')
+      yield* play
+        .expect(HtmlLocator.role('link', { name: 'Layers' }))
+        .toHaveAttribute('href', '/chats/c3')
       yield* play
         .expect(HtmlLocator.role('link', { name: 'All chats' }))
         .toHaveAttribute('href', '/')
