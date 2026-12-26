@@ -5021,3 +5021,11 @@ Sent on 2026-12-26 at about 10:41 (the machine's clock), right after part 499:
 
 > runtime,scripts apps application kernel packages
 > maybe forgot something. We have some restictions in the middle or between, but in general high can import low
+
+## Part 501 — the owner: an api folder imports any module and its neighbours (verbatim)
+
+Sent on 2026-12-26 at about 10:43 (the machine's clock), quoting one line of the session's list of
+the limits that would stay after part 499:
+
+> - apps/api/chat/: берёт только вход чата, не другие модули и не соседние папки api.
+> It could import any applications if needed and nearest folders too.

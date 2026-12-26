@@ -380,7 +380,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: 2026-12-26, the owner present (parts 397 to 500). The lab's branch
+Resume: 2026-12-26, the owner present (parts 397 to 501). The lab's branch
 `refactor/chat-domain-unions` holds every step built so far, L17 the last (#187); draft
 PR #173 into `main`, not to be merged until he says so (its checks after #187: 9 success,
 1 skipped); the worktree `chat-domain-unions-base` still holds `L8.11`'s tree. The lab's
@@ -12030,7 +12030,7 @@ diff applied: `make lint`, `bun fmt --check`, `make typecheck`, `make doc-lint`,
   `migration-check` are for, one line of the report's list of what stays; the
   session answers from the recipe, `docs/knowledge/database.md` (the one `init`,
   never `--hints`) and the Design reviewer's plant of a renamed column (D2). The
-  eight decisions stay open. Part 487: he asks what the `docker run` line of the
+  eight decisions stay open (since settled by parts 490 to 497). Part 487: he asks what the `docker run` line of the
   drawn `lint` is; answered from the Makefile (ShellCheck 0.11.0 by its image, over
   the two hooks and the two shell scripts, 61 lines). Part 488: he asks why it is
   needed; the session answers that little needs it (no commit was found where
@@ -12057,6 +12057,24 @@ diff applied: `make lint`, `bun fmt --check`, `make typecheck`, `make doc-lint`,
   answers (`opus medium`) in `.claude/worktrees/chat-domain-unions-L27-misc-tests`
   on `chore/chat-domain-unions-L22.13`, cut from the lab's branch with #196.
   Part 495 asks the state of the tests and of the stricter lint; answered in chat.
+- [A:ai] Part 496, "How it should be configure "right"?", of `migration-check`: a
+  `researcher` and a second reader who tried to disprove it (`opus high` each,
+  319,059 tokens), from the pinned drizzle-kit 1.0.0-rc.6 and runs in scratch
+  copies ([research/l29/migration-check.md](research/l29/migration-check.md)). No
+  single plain command does the check at this pin: `generate --explain` exits 0 on
+  an added column, `check` compares the tables but only warns and exits 0, and no
+  flag, config key or CI variable changes either. The right form is one run in the
+  tool's JSON mode, which its own guide prescribes for scripts and which never
+  asks a question, with a `grep` for `"status":"no_changes"` and the project's own
+  line of advice. What goes from today's recipe: the second run in text mode, the
+  closed stdin (only the text mode asks, and only on a terminal: the session's
+  claim that it protects a hook or CI is refuted) and both `/dev/null` redirects.
+  The cost: a failure no longer prints the missing SQL. Seen by the second reader
+  as a make target: clean 0; a column added, a column renamed, a second init
+  folder and a table file that throws, each 2; none waits for input with stdin
+  closed, a silent pipe or a terminal. Neither recipe sees a valid second
+  migration or hand-edited SQL. L29's build takes this recipe in place of the
+  Shape's two-run one, by part 491.
 - [Q:ai] Before any code the owner reads decisions 1 to 8 of the Shape, put to him
   with the session's report: how far (B), ShellCheck as a line of `lint`, two names
   kept for the generated files' gates, the tickets' links unread, CI as one job, the
@@ -15628,6 +15646,13 @@ Seconds, three runs each, before and after in turn, load 12 to 18, caches warm:
   review on that zone. Part 500 confirms the reading: "runtime,scripts apps
   application kernel packages … We have some restictions in the middle or between,
   but in general high can import low".
+- [D] 2026-12-26, part 501, "It could import any applications if needed and nearest
+  folders too", on the listed limit of `apps/api/chat/` (its own files, the contract
+  and the chat module alone): that zone goes too, with the bullet of
+  `apps/CLAUDE.md` that states it for every api folder (`L23.10`). The zone of the
+  API contract (`apps/rest-api` takes a module's model entry alone) and the limits
+  inside a module and inside the kernel stand, he having read them in the same list
+  and named this one.
 
 ## Later
 
