@@ -20,6 +20,8 @@ import { BarChart, barWidth } from '#ui-learning/l11-mounts/bar-chart'
  *   the function an effect returns        Effect.acquireRelease, one for each thing made
  *   the list of dependencies              `args`, a Schema, and `changes`
  *   a callback prop kept in a ref         Mount.map, in the view
+ *   React 19's ref callback with cleanup  `.onMount(…)`: a mount gets a Stream of the view's args,
+ *                                         where an inline ref callback runs again on a render
  *
  * Read `bar-chart.ts` first, the library to be tied in, then this file from STEP 1 to STEP 5, then
  * `token-chart.css`, and make the change at the end. The markers and `ui/` are explained at the top
@@ -162,6 +164,7 @@ export const TokenChart = Html.component({
      * STEP 4. The view gives the mount to an element.
      *
      * ⚛️ `<div ref={ref} />`, and an `onResize` prop kept in a ref so the effect sees the newest.
+     *    React's own answer to that need is `useEffectEvent`.
      * 🔬 `ui/Mount.ts › map` turns what the body reports into an `effect/ui` message, and the
      *    runtime uses the function of the latest view: `ui/internal/mountRun.ts › send`.
      * ⚠️ The element belongs to both. Its attributes are the view's, as `aria-label` below. Its
