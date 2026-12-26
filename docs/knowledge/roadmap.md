@@ -905,10 +905,8 @@ Left open by the lab, each with its place:
 - `it.prop` types a `Model.Class` input as `unknown`; properties pass `Arbitrary.schema(<Model>)` —
   `application/core/chat/__tests__/domain/chat/chat.model.test.ts:16` (an upstream draft candidate)
 - `summarise` has no case showing it goes through `LlmCall.ask` — `chat-assistant.llm.test.ts:214`
-- recorders hold their `Ref` outside a layer, so a shared `layer(…)` block would share calls
-  (Effect's `ai-docs/src/09_testing/20_layer-tests.ts:16`) — `chat-assistant.test-fake.ts:23`
-- reads of a repository recorded in each file's own `Ref`; a shared read recorder waits on the
-  [D:ai] in L2 — `title-chat.use-case.test.ts:39`
+- recorders hold their spies outside a layer, so a shared `layer(…)` block would share calls
+  (Effect's `ai-docs/src/09_testing/20_layer-tests.ts:16`) — `chat-assistant.test-fake.ts:26`
 
 ### From `ddd-structure`
 

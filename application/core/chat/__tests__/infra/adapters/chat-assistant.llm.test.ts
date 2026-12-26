@@ -2,11 +2,12 @@ import { Generated } from '@effect/ai-anthropic'
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Clock, Effect, Fiber, Layer, Redacted, Ref, Schema } from 'effect'
 import { HttpClient, HttpClientResponse } from 'effect/http'
-import { TestClock } from 'effect/testing'
+import { Spy, TestClock } from 'effect/testing'
 
 import { LlmClient } from '@app-template/kernel/llm'
 import { LlmError, type LlmRequestUsage, LlmUsageMeter } from '@app-template/kernel/llm/model'
 import { buildAnthropicAnswer } from '@app-template/kernel/llm/testing'
+import { ranWith } from '@app-template/packages/testing'
 
 import { ChatTitle } from '#chat/domain/chat/chat.model'
 import type { ContextMessage } from '#chat/domain/message/message.model'
@@ -25,7 +26,7 @@ function recordAnthropic(respond: (sentBefore: number) => Response) {
   const requests = Ref.makeUnsafe<
     ReadonlyArray<{ readonly body: RequestBody; readonly at: number }>
   >([])
-  const recorded = Ref.makeUnsafe<ReadonlyArray<LlmRequestUsage>>([])
+  const recorder = Spy.effect((_usage: LlmRequestUsage) => Effect.void)
   const httpClient = HttpClient.make((request) => {
     const body =
       request.body._tag === 'Uint8Array'
@@ -48,9 +49,9 @@ function recordAnthropic(respond: (sentBefore: number) => Response) {
   return {
     bodies: Ref.get(requests).pipe(Effect.map((all) => Arr.map(all, ({ body }) => body))),
     layer,
-    recorder: (usage: LlmRequestUsage) => Ref.update(recorded, (all) => Arr.append(all, usage)),
+    recorder,
     sentAt: Ref.get(requests).pipe(Effect.map((all) => Arr.map(all, ({ at }) => at))),
-    usages: Ref.get(recorded),
+    usages: ranWith(recorder),
   }
 }
 

@@ -1,9 +1,10 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, DateTime, Effect, Layer, Option, Ref } from 'effect'
+import { Array as Arr, DateTime, Effect, Layer, Option } from 'effect'
+import { Spy } from 'effect/testing'
 
 import { UserLlmUsageLimiter } from '@app-template/application/usage'
 import { recordMessages } from '@app-template/packages/aws/queue/testing'
-import { assertSchemaEquals, isUuidV7 } from '@app-template/packages/testing'
+import { assertSchemaEquals, isUuidV7, ranWith } from '@app-template/packages/testing'
 
 import { ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import { RunLimit } from '#chat/domain/run-limit/run-limit.model'
@@ -134,14 +135,9 @@ describe('RetryMessageUseCase', () => {
       "a refused send whose Run a worker finished meanwhile dies on the write's guard, failing no later Run",
       () => {
         const unwritten = 'no run was updated'
-        const guards = Ref.makeUnsafe<ReadonlyArray<RunUpdateWhere | undefined>>([])
         // The Run stored is no longer queued, so the guarded write touches no row.
-        const runs = recordRunWrites({
-          guard: (where) =>
-            Ref.update(guards, (all) => Arr.append(all, where)).pipe(
-              Effect.andThen(Effect.die(unwritten)),
-            ),
-        })
+        const guard = Spy.effect((_where: RunUpdateWhere | undefined) => Effect.die(unwritten))
+        const runs = recordRunWrites({ guard })
         return Effect.gen(function* () {
           const defect = yield* retry().pipe(
             Effect.andThen(Effect.die('the retry succeeded')),
@@ -149,7 +145,7 @@ describe('RetryMessageUseCase', () => {
           )
 
           assert.strictEqual(defect, unwritten)
-          assert.deepStrictEqual(yield* Ref.get(guards), [{ status: ['queued'] }])
+          assert.deepStrictEqual(yield* ranWith(guard), [{ status: ['queued'] }])
         }).pipe(
           Effect.provide(
             layerChatTest(
@@ -190,12 +186,11 @@ describe('RetryMessageUseCase', () => {
     it.effect(
       'reads the chat, then checks the limits with the owner, then stores the new Run',
       () => {
-        const calls = Ref.makeUnsafe<ReadonlyArray<string>>([])
-        const record = (call: string) => Ref.update(calls, (all) => Arr.append(all, call))
+        const record = Spy.effect((_call: string) => Effect.void)
         return Effect.gen(function* () {
           yield* retry()
 
-          assert.deepStrictEqual(yield* Ref.get(calls), [
+          assert.deepStrictEqual(yield* ranWith(record), [
             'chat read',
             `spend of ${owner}`,
             'Run inserted',

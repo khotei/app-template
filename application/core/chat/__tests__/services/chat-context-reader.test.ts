@@ -1,8 +1,9 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Effect, Option, Ref, Schema } from 'effect'
+import { Effect, Option, Schema } from 'effect'
+import { Spy } from 'effect/testing'
 
 import { EntityOrder, type SelectOptionsOf } from '@app-template/kernel/data'
-import { assertSchemaEquals } from '@app-template/packages/testing'
+import { assertSchemaEquals, ranWith } from '@app-template/packages/testing'
 
 import { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import type { ChatWhere } from '#chat/infra/data/chat.repository'
@@ -17,28 +18,23 @@ const cut = Option.some({ compacted: 'A summary.', headMessageId: firstMessage.i
 
 /** The repositories a read meets, each read's where kept: the chat `found`, or none. */
 function contextRepositories(found: Option.Option<Chat>) {
-  const chatReads = Ref.makeUnsafe<ReadonlyArray<ChatWhere>>([])
-  const messageReads = Ref.makeUnsafe<
-    ReadonlyArray<{
+  const getOne = Spy.effect((read: ChatWhere) =>
+    Effect.fromOption(found, () => new ChatNotFoundError({ id: read.id })),
+  )
+  const select = Spy.effect(
+    (_read: {
       readonly options: SelectOptionsOf<'messages'> | undefined
       readonly where: MessagesWhere
-    }>
-  >([])
+    }) => Effect.succeed([firstMessage]),
+  )
   return {
-    chatReads: Ref.get(chatReads),
-    messageReads: Ref.get(messageReads),
+    chatReads: ranWith(getOne),
+    messageReads: ranWith(select),
     mocks: {
-      chats: {
-        getOne: (read: ChatWhere) =>
-          Ref.update(chatReads, (all) => Arr.append(all, read)).pipe(
-            Effect.andThen(Effect.fromOption(found, () => new ChatNotFoundError({ id: read.id }))),
-          ),
-      },
+      chats: { getOne },
       messages: {
         select: (read: MessagesWhere, options?: SelectOptionsOf<'messages'>) =>
-          Ref.update(messageReads, (all) => Arr.append(all, { options, where: read })).pipe(
-            Effect.as([firstMessage]),
-          ),
+          select({ options, where: read }),
       },
     },
   }

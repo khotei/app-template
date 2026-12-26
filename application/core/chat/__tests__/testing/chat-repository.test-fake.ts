@@ -5,12 +5,12 @@ import {
   type Layer,
   Option,
   Predicate,
-  Ref,
   Struct,
   UndefinedOr,
 } from 'effect'
+import { Spy } from 'effect/testing'
 
-import { epoch } from '@app-template/packages/testing'
+import { epoch, ranWith } from '@app-template/packages/testing'
 
 import { Chat } from '#chat/domain/chat/chat.model'
 import type { Message, MessageNotFoundError } from '#chat/domain/message/message.model'
@@ -34,14 +34,16 @@ const keepWhere = <W>(where: W | undefined) => UndefinedOr.map(where, (given) =>
 
 /** A recorder's insert: runs `before`, then keeps each record it is handed and answers them. */
 function recordInserts<I extends object>(before: Effect.Effect<void> = Effect.void) {
-  const inserts = Ref.makeUnsafe<ReadonlyArray<I>>([])
+  const inserts = Spy.effect((_record: I) => Effect.void)
   return {
     insert: <G extends I | ReadonlyArray<I>>(given: G) =>
       before.pipe(
-        Effect.andThen(Ref.update(inserts, (all) => Arr.appendAll(all, Arr.ensure<I>(given)))),
+        Effect.andThen(
+          Effect.forEach(Arr.ensure<I>(given), (record) => inserts(record), { concurrency: 1 }),
+        ),
         Effect.as(given),
       ),
-    inserts: Ref.get(inserts),
+    inserts: ranWith(inserts),
   }
 }
 
@@ -54,15 +56,13 @@ export function recordChatWrites(
   reads: Layer.PartialEffectful<Pick<ChatRepository['Service'], 'getOne' | 'select'>> = {},
 ) {
   const { insert, inserts } = recordInserts<ChatInsert>()
-  const updates = Ref.makeUnsafe<
-    ReadonlyArray<{ readonly chat: Chat; readonly where?: ChatUpdateWhere }>
-  >([])
-  const deletes = Ref.makeUnsafe<ReadonlyArray<ChatKey>>([])
+  const updates = Spy.effect(
+    (_update: { readonly chat: Chat; readonly where?: ChatUpdateWhere }) => Effect.void,
+  )
+  const deletes = Spy.effect((_chat: ChatKey) => Effect.void)
 
   const updateOne = (chat: Chat, where?: ChatUpdateWhere) =>
-    Ref.update(updates, (all) => Arr.append(all, { chat, ...keepWhere(where) })).pipe(
-      Effect.as(new Chat({ ...chat, updatedAt: epoch })),
-    )
+    updates({ chat, ...keepWhere(where) }).pipe(Effect.as(new Chat({ ...chat, updatedAt: epoch })))
 
   function update(chat: Chat, where?: ChatUpdateWhere): Effect.Effect<Chat>
   function update(
@@ -79,15 +79,15 @@ export function recordChatWrites(
   }
 
   return {
-    deletes: Ref.get(deletes),
+    deletes: ranWith(deletes),
     inserts,
     mock: {
       ...reads,
-      delete: (chat: ChatKey) => Ref.update(deletes, (all) => Arr.append(all, chat)),
+      delete: deletes,
       insert,
       update,
     },
-    updates: Ref.get(updates),
+    updates: ranWith(updates),
   }
 }
 
@@ -96,14 +96,8 @@ export function recordChatWrites(
  * keeps the where of each, so a case counts the reads a transaction holds.
  */
 export function recordChatReads(found: Chat) {
-  const reads = Ref.makeUnsafe<ReadonlyArray<ChatWhere>>([])
-  return {
-    mock: {
-      getOne: (where: ChatWhere) =>
-        Ref.update(reads, (all) => Arr.append(all, where)).pipe(Effect.as(found)),
-    },
-    reads: Ref.get(reads),
-  }
+  const getOne = Spy.effect((_where: ChatWhere) => Effect.succeed(found))
+  return { mock: { getOne }, reads: ranWith(getOne) }
 }
 
 /** A stub of `ChatRepository`'s one-chat read: `read` answers it. */
@@ -156,13 +150,13 @@ export function recordRunWrites({
   readonly writtenAt?: DateTime.Utc
 } = {}) {
   const { insert, inserts } = recordInserts<RunInsert>(before)
-  const updates = Ref.makeUnsafe<
-    ReadonlyArray<{ readonly run: Run; readonly where?: RunUpdateWhere }>
-  >([])
+  const updates = Spy.effect(
+    (_update: { readonly run: Run; readonly where?: RunUpdateWhere }) => Effect.void,
+  )
 
   const updateOne = <T extends Run>(run: T, where?: RunUpdateWhere) =>
     guard(where).pipe(
-      Effect.andThen(Ref.update(updates, (all) => Arr.append(all, { run, ...keepWhere(where) }))),
+      Effect.andThen(updates({ run, ...keepWhere(where) })),
       Effect.andThen(Run.makeEffect({ ...run, updatedAt: writtenAt })),
       Effect.flatMap((written) =>
         Effect.fromOption(
@@ -189,5 +183,5 @@ export function recordRunWrites({
       : Effect.forEach(given, (run) => updateOne(run, where), { concurrency: 1 })
   }
 
-  return { inserts, mock: { insert, update }, updates: Ref.get(updates) }
+  return { inserts, mock: { insert, update }, updates: ranWith(updates) }
 }

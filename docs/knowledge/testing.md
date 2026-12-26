@@ -66,7 +66,7 @@ the rule's question   the double
 ───────────────────   ──────────────────────────────────────────────────────
 (1)                   its library seam, in the test of the unit that calls it
 (2)                   a Mock: Layer.mock(<Leaf>, { … })
-(3)                   a record<Thing>() Fake, or a Ref in the file until shared
+(3)                   a record<Thing>() Fake, or a Spy in the file until shared
 (4)                   scripted reads in a Ref, as below
 none of them          an integration case, on the repository or at the use case
 ```
