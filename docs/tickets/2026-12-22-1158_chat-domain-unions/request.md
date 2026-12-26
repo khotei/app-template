@@ -5049,3 +5049,22 @@ for `migration-check`:
 > +               exit 1; \
 >
 > No make it right without custom output, init its only internal "hook" for current development flow until we didn't deploy.
+
+## Part 504 — the owner: asks the ticket's state (verbatim)
+
+Sent on 2026-12-26 at about 11:45 (the machine's clock), after the session's report of five merged
+steps, L29's build and four questions:
+
+> what is the state of the ticket?
+
+## Part 505 — the owner: what L20 is, and whether part of it is already solved (verbatim)
+
+Sent on 2026-12-26 at about 11:52 (the machine's clock), quoting the card of L20 from the session's
+state report:
+
+> Шаг: L20 — открытые вопросы инструкций
+> Что делает: разбор накопленных вопросов по правилам и CLAUDE.md
+> Состояние: не открыт
+>
+> what is it? Explain? Maybe something already solved.
+> ---
