@@ -127,7 +127,7 @@ typeAware = true
     CallExpression[callee.object.name=/^vi(test)?$/][callee.property.name=/^(mock|doMock|unmock|doUnmock|importActual|importMock)$/] > Literal.arguments:first-child[value=/^[.]/], \
     CallExpression[callee.object.name=/^vi(test)?$/][callee.property.name=/^(mock|doMock|unmock|doUnmock|importActual|importMock)$/] > TemplateLiteral.arguments:first-child > TemplateElement:first-child[value.raw=/^[.]/]\
     """, message = "import by the part's alias, #<part>/…, never a relative path" },
-  { selector = "CallExpression[callee.object.name='Effect'][callee.property.name='all'] > CallExpression.arguments:first-child[callee.property.name='map'][callee.object.name!=/^(Record|Struct)$/]", message = "write Effect.forEach over the list" },
+  { selector = "CallExpression[callee.object.name='Effect'][callee.property.name='all'] > CallExpression.arguments:first-child[callee.property.name='map'][callee.object.name!=/^(Record|Struct|Tuple)$/]", message = "write Effect.forEach over the list" },
   { selector = "CallExpression[callee.object.name='Effect'][callee.property.name=/^log/] CallExpression[callee.object.name='JSON'][callee.property.name='stringify']", message = "write a log's text by Formatter: JSON.stringify throws on a cycle and on a bigint" },
   { selector = "ThrowStatement", message = "raise a failure some caller settles as a typed error, `return yield* new …Error` or Result.fail, and one none settles as a defect, Effect.die" },
   { selector = "TryStatement[handler]", message = "write Effect.try or Result.try over the call that throws" },
@@ -141,8 +141,8 @@ typeAware = true
   { selector = "TSIntersectionType > :is(TSFunctionType, TSTypeLiteral:has(> TSCallSignatureDeclaration)) ~ :is(TSFunctionType, TSTypeLiteral:has(> TSCallSignatureDeclaration))", message = "write overloads as the call signatures of one object type: a lint fix sorts an intersection" },
   { selector = """\
     MemberExpression[object.property.name=/^(effect|live)$/][property.name=/^(only|skip)$/], \
-    MemberExpression[object.name=/^(describe|it)$/][property.name='skip'], \
-    CallExpression:is([callee.name=/^(describe|it)$/], [callee.object.name='it']) > ObjectExpression > Property[key.name=/^(only|skip)$/]\
+    MemberExpression[object.name=/^(describe|effect|it|live|test)$/][property.name='skip'], \
+    CallExpression:is([callee.name=/^(describe|effect|it|live|test)$/], [callee.object.name=/^(describe|it)$/][callee.property.name!='prop']) > ObjectExpression > Property[key.name=/^(only|skip)$/]\
     """, message = "a case is never left out of the run, by its own skip or by another's `only`" },
 ]
 "no-self-compare" = "error"
