@@ -7,7 +7,7 @@ SHELL = /bin/bash -o pipefail
 .DEFAULT_GOAL := help
 
 .PHONY: help setup reset worktree worktree-remove app-start app-deploy api-dev workers-dev llm-prices \
-  web-dev check doc-lint link-check review-rules lint fmt \
+  web-dev check docs review-rules lint fmt \
   typecheck test test-unit test-e2e outdated vendor-effect vendor-drizzle vendor-alchemy \
   migration migration-check api-snapshot api-client-check
 
@@ -126,11 +126,7 @@ workers-dev: ## Run the workers as a process by hand, on the settings make app-s
 web-dev: ## Run the web's Vite by hand on the port past the tree's base, /api to the api's process
 	cd apps/web && bun run dev
 
-check: api-client-check lint typecheck link-check migration-check doc-lint test ## Run every gate, the cheapest first
-
-# Its scope and rules are .misc/lint/markdownlint-cli2.mjs; a reworded limits line stops it with 2.
-doc-lint: ## Lint the Markdown outside docs/tickets: width, paths, rule filters, file limits
-	@bunx markdownlint-cli2 --config .misc/lint/markdownlint-cli2.mjs
+check: api-client-check typecheck migration-check lint docs test ## Run every gate, the cheapest first
 
 # The image by version and by the digest of its multi-arch index, so a moved tag changes nothing.
 LYCHEE_IMAGE = lycheeverse/lychee:0.24.2@sha256:eaff3e0a13603c9a701accfcc84f44158bb77bf36ecfa4622b626056c3463892
@@ -140,7 +136,10 @@ LYCHEE = docker run --rm -v "$(CURDIR):/input:ro" -w /input $(LYCHEE_IMAGE) --of
 # git lists the files, as a glob walks node_modules/ and .claude/worktrees/ before any exclude
 # applies. .github/ stays out: the PR template's links are placeholders. A ticket is a record, and
 # its links to a heading that has since gone stay as they were written, so its anchors go unread.
-link-check: ## Check the Markdown's relative links and, outside docs/tickets/, their anchors with lychee (Docker running)
+# markdownlint's scope and rules are .misc/lint/markdownlint-cli2.mjs; a reworded limits line stops
+# it with 2.
+docs: ## Lint the Markdown outside docs/tickets/, then check its links and, in docs/tickets/, its links to files (Docker running)
+	@bunx markdownlint-cli2 --config .misc/lint/markdownlint-cli2.mjs
 	@git ls-files -z -co --exclude-standard -- '*.md' ':!:.github/' ':!:repos/' ':!:docs/tickets/' | \
 		xargs -0 $(LYCHEE) --include-fragments
 	@$(LYCHEE) 'docs/tickets/**/*.md'

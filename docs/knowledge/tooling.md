@@ -7,9 +7,9 @@ the rest in [Catalogs](#catalogs); a doc says "the pinned version" and never rep
 ## Commands
 
 Everything runs through the root `Makefile` (GNU Make 3.81, the macOS default). There is no
-`Makefile` in any workspace. Beyond Bun, one tool is a prerequisite: Docker, for `make test-e2e`
-and `make app-start`; `make check` needs only Docker, and `make setup` and `make test-unit` need
-none.
+`Makefile` in any workspace. Beyond Bun, one tool is a prerequisite: Docker, for `make test-e2e`,
+`make app-start` and `make docs`, which runs lychee from its image; `make check` needs only Docker,
+and `make setup` and `make test-unit` need none.
 
 `make help` lists every target with what it does; a recipe, and why it is so, is in the
 `Makefile`. `make check` runs every gate, in the order its recipe lists, before every commit and
@@ -41,9 +41,9 @@ may change it (`signal.aborted`), a browser API a page may lack, JSON cast to a 
 `message.failed || force`, where `??` would change the answer, as `false ?? true` is `false`: it is
 written `message.failed === true || force`.
 `.misc/lint/` keeps markdownlint's config and the rule filter, for what serves the repo and not the
-template's code. `make doc-lint` hands `markdownlint-cli2` its config with `--config`, so an
+template's code. `make docs` hands `markdownlint-cli2` its config with `--config`, so an
 editor's markdownlint, which looks for a config by name, does not apply the repo's rules.
-`make link-check` reads every Markdown file outside `repos/` and `.github/`, the folders' `CLAUDE.md`
+`make docs` also reads every Markdown file outside `repos/` and `.github/`, the folders' `CLAUDE.md`
 among them: each relative link names a file that exists and, outside `docs/tickets/`, its `#anchor`
 a heading of it. A ticket keeps its links as they were written, so its anchors are not checked.
 Markdown is markdownlint's alone: `bun fmt` ignores `**/*.md`.

@@ -1326,7 +1326,7 @@ stays the idea here.
     derived from it; filtered and nested reads, the status-guarded update and the migrations are
     hand-written SQL. Drizzle, drizzle-kit, the kernel's tables, entities and relations go. Its
     trial is PR #52 (closed, head `dd5db3d6e8`): its journeys pass, its `make check` stops at
-    `doc-lint` on the docs it did not rewrite.
+    the doc lint on the docs it did not rewrite.
   - **Drizzle kept, two declarations.** The table and the domain model stay; the entity between
     them goes, its shapes taken from Drizzle's own types, and the repositories speak models if
     they move into their modules. Not tried: the domain's brands, `DateTime` and `Option` differ

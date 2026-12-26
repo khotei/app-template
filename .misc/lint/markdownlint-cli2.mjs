@@ -1,4 +1,4 @@
-// The doc lint (`make doc-lint`): the Markdown outside docs/tickets/ and repos/, held to the width
+// The doc lint (`make docs`): the Markdown outside docs/tickets/ and repos/, held to the width
 // and to the four rules below; every other markdownlint rule is off.
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
@@ -21,7 +21,7 @@ function git(...args) {
 // as LIMITS_LINE once its numbers become <n>. A reworded line stops the run, naming the line.
 const LIMITS_RULE = '.claude/CLAUDE.md'
 const LIMITS_LINE =
-  '- A `CLAUDE.md` holds at most <n> lines and a rule file <n>, checked by `make doc-lint`.'
+  '- A `CLAUDE.md` holds at most <n> lines and a rule file <n>, checked by `make docs`.'
 const limitsLines = readFileSync(resolve(root, LIMITS_RULE), 'utf8')
   .split('\n')
   .filter((line) => line.replace(/[0-9]+/g, '<n>') === LIMITS_LINE)
