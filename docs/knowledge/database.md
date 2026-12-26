@@ -383,7 +383,7 @@ at the pinned version: `repos/drizzle/drizzle-kit/skills/drizzle/migrations.md`.
 | Command | Does |
 |---|---|
 | `make migration NAME=<name>` | `drizzle-kit generate --config kernel/data/drizzle.config.ts` from the root, whose paths it resolves against the working directory: compares the table files with the last snapshot and writes `kernel/data/migrations/<timestamp>_<name>/` (`migration.sql`, `snapshot.json`); needs no database |
-| `make migration-check` | drizzle-kit's dry run (`generate --explain`): fails when the table files differ from the migrations, printing the missing SQL and how to regenerate `init`; it writes nothing |
+| `make migration-check` | drizzle-kit's dry run in JSON mode (`generate --explain --output json`): fails unless its status is `no_changes`, so when the table files differ from the migrations. It writes nothing, asks nothing and shows no SQL: the same command without `--output json` shows it |
 
 - **`make migration-check` is soft locally and strict in CI.** In `make check` it counts every
   folder in the tree, committed or not, so a step that adds a migration stays green before its

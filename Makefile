@@ -75,16 +75,10 @@ migration: ## Generate a migration from the entities, with no database: NAME=<na
 	@test -n "$(NAME)" || { echo 'usage: make migration NAME=<name>'; exit 1; }
 	bunx drizzle-kit generate --config $(DRIZZLE_CONFIG) --name $(NAME)
 
-# drizzle-kit's dry run: the JSON status decides, the text run shows the SQL, its stdin closed so a
-# rename is reported, not asked. Soft here, strict in CI: docs/knowledge/database.md › Migrations.
-# Not grep -q, which closes the pipe at its match: a writer cut short fails the pipe (141).
-migration-check: ## Fail when an entity changed without a migration
-	@bunx drizzle-kit generate --config $(DRIZZLE_CONFIG) --explain --output json 2>/dev/null | grep '"status":"no_changes"' >/dev/null || { \
-		bunx drizzle-kit generate --config $(DRIZZLE_CONFIG) --explain </dev/null; \
-		echo; echo 'The entities differ from kernel/data/migrations (above). Regenerate the one init:'; \
-		echo 'delete that folder and run make migration NAME=init (docs/knowledge/database.md › Migrations).'; \
-		exit 1; \
-	}
+# The status decides, as drizzle-kit's dry run exits 0 on a change; in JSON mode it never asks about
+# a rename. Soft here, strict in CI: docs/knowledge/database.md › Migrations.
+migration-check: ## Fail when the table files differ from the migrations (docs/knowledge/database.md › Migrations)
+	bunx drizzle-kit generate --config $(DRIZZLE_CONFIG) --explain --output json | grep '"status":"no_changes"'
 
 # The web's client, as @effect/openapi-generator's installed command writes it from the API
 # contract's snapshot; --no-install stops bunx from fetching a registry package of that name instead.
