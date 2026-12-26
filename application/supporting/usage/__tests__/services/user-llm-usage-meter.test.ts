@@ -1,19 +1,19 @@
 // eslint-disable-next-line no-restricted-imports -- it asks the client LlmClient builds
 import { AnthropicClient, type Generated } from '@effect/ai-anthropic'
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, DateTime, Effect, Layer, Redacted, Ref, Struct } from 'effect'
+import { Array as Arr, DateTime, Effect, Layer, Redacted, Struct } from 'effect'
 import {
   HttpClient,
   HttpClientError,
   type HttpClientRequest,
   HttpClientResponse,
 } from 'effect/http'
-import { TestClock } from 'effect/testing'
+import { Spy, TestClock } from 'effect/testing'
 
 import type { UserId } from '@app-template/application/user/domain'
 import { LlmClient } from '@app-template/kernel/llm'
 import { buildAnthropicAnswer } from '@app-template/kernel/llm/testing'
-import { epoch, isUuidV7, recordLogs } from '@app-template/packages/testing'
+import { epoch, isUuidV7, ranWith, recordLogs } from '@app-template/packages/testing'
 
 import { storedHaiku, storedSonnet } from '#testing/usage/llm-price.test-fixture'
 import { firstUsage, startedAt, user } from '#testing/usage/llm-usage.test-fixture'
@@ -64,14 +64,17 @@ const timedOut: Respond = (request) =>
     }),
   )
 
+/** A recorder of the rows a usage repository's insert is handed. */
+const recordUsages = () => Spy.effect((_row: LlmUsage) => Effect.void)
+
 /**
- * The meter over a usage repository whose `insert` appends each usage to `rows` and whose read is
+ * The meter over a usage repository whose `insert` keeps each usage in `rows` and whose read is
  * `select`, which finds no open period unless the case gives one, a price repository whose read is
  * `getOne`, Sonnet's price unless the case gives another, and the language model's client a key
  * builds, whose `HttpClient` responds by `respond`.
  */
 const layerUserLlmUsageMeterTest = (
-  rows: Ref.Ref<ReadonlyArray<LlmUsage>>,
+  rows: ReturnType<typeof recordUsages>,
   respond: Respond,
   {
     getOne = () => Effect.succeed(sonnetPrice),
@@ -87,9 +90,10 @@ const layerUserLlmUsageMeterTest = (
       Layer.provide([
         Layer.mock(LlmUsageRepository, {
           insert: <G extends LlmUsage | ReadonlyArray<LlmUsage>>(given: G) =>
-            Ref.update(rows, (all) => Arr.appendAll(all, Arr.ensure<LlmUsage>(given))).pipe(
-              Effect.as(given),
-            ),
+            Effect.forEach(Arr.ensure<LlmUsage>(given), (row) => rows(row), {
+              concurrency: 1,
+              discard: true,
+            }).pipe(Effect.as(given)),
           select,
         }),
         Layer.mock(LlmPriceRepository, { getOne }),
@@ -166,26 +170,26 @@ describe('UserLlmUsageMeter', () => {
     ])(
       "of the client's request writes $name, billed to its owner in their open period, made once that period is read",
       ({ respond, expected }) => {
-        const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsage>>([])
-        const readFor = Ref.makeUnsafe<ReadonlyArray<UserId>>([])
+        const rows = recordUsages()
+        const readFor = Spy.effect((_userId: UserId) => Effect.void)
         return Effect.gen(function* () {
           yield* sendBilledTo({ purpose: LlmUsagePurpose.make('reply'), userId: user }).pipe(
             Effect.exit,
           )
 
-          const written = yield* Ref.get(rows)
+          const written = yield* ranWith(rows)
           assert.isTrue(Arr.every(written, ({ id }) => isUuidV7(id)))
           assert.deepStrictEqual(
             written,
             Arr.map(written, ({ id }) => new LlmUsage({ ...expected, id })),
           )
           assert.lengthOf(written, 1)
-          assert.deepStrictEqual(yield* Ref.get(readFor), [user])
+          assert.deepStrictEqual(yield* ranWith(readFor), [user])
         }).pipe(
           Effect.provide(
             layerUserLlmUsageMeterTest(rows, respond, {
               select: ({ userId }) =>
-                Ref.update(readFor, (all) => Arr.append(all, userId)).pipe(
+                readFor(userId).pipe(
                   Effect.andThen(TestClock.adjust('1 second')),
                   Effect.as([firstUsage]),
                 ),
@@ -201,8 +205,8 @@ describe('UserLlmUsageMeter', () => {
     ] as const)(
       "of an answered request of $model writes its cost at its model's price",
       ({ model, cost, price }) => {
-        const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsage>>([])
-        const reads = Ref.makeUnsafe<ReadonlyArray<LlmPriceWhere>>([])
+        const rows = recordUsages()
+        const getOne = Spy.effect((_where: LlmPriceWhere) => Effect.succeed(price))
         const { logs, layer: logger } = recordLogs()
         return Effect.gen(function* () {
           yield* sendBilledTo(
@@ -211,34 +215,26 @@ describe('UserLlmUsageMeter', () => {
           )
 
           assert.deepStrictEqual(
-            Arr.map(yield* Ref.get(rows), (row) => row.costNanousd),
+            Arr.map(yield* ranWith(rows), (row) => row.costNanousd),
             [cost],
           )
-          assert.deepStrictEqual(yield* Ref.get(reads), [{ model }])
+          assert.deepStrictEqual(yield* ranWith(getOne), [{ model }])
           assert.deepStrictEqual(logs, [])
-        }).pipe(
-          Effect.provide([
-            layerUserLlmUsageMeterTest(rows, answered, {
-              getOne: (where) =>
-                Ref.update(reads, (all) => Arr.append(all, where)).pipe(Effect.as(price)),
-            }),
-            logger,
-          ]),
-        )
+        }).pipe(Effect.provide([layerUserLlmUsageMeterTest(rows, answered, { getOne }), logger]))
       },
     )
 
     it.effect(
       "of an answered request of a model with no price stored writes its cost at llmPriceDefaults' price and warns, naming the model",
       () => {
-        const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsage>>([])
+        const rows = recordUsages()
         const { logs, layer: logger } = recordLogs('model')
         const notFound = new LlmPriceNotFoundError({ model: 'claude-sonnet-5-5' })
         return Effect.gen(function* () {
           yield* sendBilledTo({ purpose: LlmUsagePurpose.make('reply'), userId: user })
 
           assert.deepStrictEqual(
-            Arr.map(yield* Ref.get(rows), (row) => row.costNanousd),
+            Arr.map(yield* ranWith(rows), (row) => row.costNanousd),
             [130_000],
           )
           assert.deepStrictEqual(
@@ -264,7 +260,7 @@ describe('UserLlmUsageMeter', () => {
     it.effect(
       "of a reply whose summary is billed inside it writes the reply's request to 'reply' and the summary's to 'summary'",
       () => {
-        const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsage>>([])
+        const rows = recordUsages()
         return Effect.gen(function* () {
           const meter = yield* UserLlmUsageMeter
 
@@ -275,7 +271,7 @@ describe('UserLlmUsageMeter', () => {
           }).pipe(meter.billTo({ purpose: LlmUsagePurpose.make('reply'), userId: user }))
 
           assert.deepStrictEqual(
-            Arr.map(yield* Ref.get(rows), ({ purpose }) => purpose),
+            Arr.map(yield* ranWith(rows), ({ purpose }) => purpose),
             ['reply', 'summary'],
           )
         }).pipe(Effect.provide(layerUserLlmUsageMeterTest(rows, answered)))
@@ -283,7 +279,7 @@ describe('UserLlmUsageMeter', () => {
     )
 
     it.effect('of an answer with no stop reason dies naming its model, writing nothing', () => {
-      const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsage>>([])
+      const rows = recordUsages()
       return Effect.gen(function* () {
         const defect = yield* sendBilledTo({
           purpose: LlmUsagePurpose.make('reply'),
@@ -291,7 +287,7 @@ describe('UserLlmUsageMeter', () => {
         }).pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
 
         assert.include(String(defect), 'a request of claude-sonnet-5-5 a usage cannot hold')
-        assert.deepStrictEqual(yield* Ref.get(rows), [])
+        assert.deepStrictEqual(yield* ranWith(rows), [])
       }).pipe(
         Effect.provide(
           layerUserLlmUsageMeterTest(rows, () =>

@@ -1139,7 +1139,7 @@ Tests:
   (`effect-test-is-an-effect`) — `kernel/llm/__tests__/llm.client.test.ts:103,117,154`.
 - The meter's test asserts the literal costs the cost test owns; expect `LlmUsageCost.build(…)`
   (`rule-tested-once-at-its-lowest-unit`, judgement) —
-  `application/supporting/usage/__tests__/services/user-llm-usage-meter.test.ts:209-254`.
+  `application/supporting/usage/__tests__/services/user-llm-usage-meter.test.ts:213-250`.
 - `LlmPricePageClient.read` is tested over a page it is answered, not for its URL or a non-200
   dying — `llm-price-page.client.ts:137-142`.
 - `NanousdFromUsd` has no test of its own: its decode is tested through `LlmUsageLimitFromUsd`

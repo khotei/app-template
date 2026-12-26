@@ -1,9 +1,11 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Duration, Effect, Layer, Option, Redacted, Ref } from 'effect'
+import { Array as Arr, Duration, Effect, Layer, Option, Redacted } from 'effect'
 import { Cookies, HttpClient } from 'effect/http'
+import { Spy } from 'effect/testing'
 
 import { owner } from '@app-template/application/chat/testing'
 import { IdentityClaims } from '@app-template/application/identity/domain'
+import { ranWith } from '@app-template/packages/testing'
 import { ApiClient, layerApiClientTest } from '@app-template/rest-api/testing'
 
 import {
@@ -85,7 +87,9 @@ describe('identity', () => {
   it.effect(
     "GET /identity is 200 with the identity of the user the cookie's secret names, setting no cookie",
     () => {
-      const secrets = Ref.makeUnsafe<ReadonlyArray<Redacted.Redacted<string>>>([])
+      const authenticate = Spy.effect((_secret: Redacted.Redacted<string>) =>
+        Effect.succeed(claims),
+      )
       return Effect.gen(function* () {
         const api = yield* ApiClient
 
@@ -94,23 +98,11 @@ describe('identity', () => {
         assert.strictEqual(response.status, 200)
         assert.strictEqual(yield* response.text, `{"userId":"${owner}"}`)
         assert.deepStrictEqual(
-          Arr.map(yield* Ref.get(secrets), (secret) => Redacted.value(secret)),
+          Arr.map(yield* ranWith(authenticate), (secret) => Redacted.value(secret)),
           [Cookies.get(ownerCookie, 'user_secret').pipe(Option.getOrThrow).value],
         )
         assert.isTrue(Cookies.get(response.cookies, 'user_secret').pipe(Option.isNone))
-      }).pipe(
-        Effect.provide(
-          layerApiTest(
-            {
-              identity: {
-                authenticate: (secret) =>
-                  Ref.update(secrets, (all) => Arr.append(all, secret)).pipe(Effect.as(claims)),
-              },
-            },
-            ownerCookie,
-          ),
-        ),
-      )
+      }).pipe(Effect.provide(layerApiTest({ identity: { authenticate } }, ownerCookie)))
     },
   )
 

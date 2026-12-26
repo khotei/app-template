@@ -1,9 +1,9 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, DateTime, Effect, Layer, Ref } from 'effect'
-import { TestClock } from 'effect/testing'
+import { DateTime, Effect, Layer } from 'effect'
+import { Spy, TestClock } from 'effect/testing'
 
 import { EntityOrder, type SelectOptionsOf } from '@app-template/kernel/data'
-import { epoch } from '@app-template/packages/testing'
+import { epoch, ranWith } from '@app-template/packages/testing'
 
 import { firstUsage, startedAt, user } from '#testing/usage/llm-usage.test-fixture'
 import { LlmUsagePeriod } from '#usage/domain/llm-usage-period/llm-usage-period.model'
@@ -36,12 +36,12 @@ describe('LlmUsagePeriodCalculator', () => {
         }),
       },
     ])("is $name, one read among the user's usages of the last 24 hours", ({ found, period }) => {
-      const reads = Ref.makeUnsafe<
-        ReadonlyArray<{
+      const reads = Spy.effect(
+        (_read: {
           readonly options: SelectOptionsOf<'llmUsages'> & { readonly limit: number }
           readonly where: LlmUsagesWhere
-        }>
-      >([])
+        }) => Effect.void,
+      )
       const openFrom = DateTime.makeUnsafe('1969-12-31T00:00:00.000Z')
       return Effect.gen(function* () {
         const periods = yield* LlmUsagePeriodCalculator
@@ -49,7 +49,7 @@ describe('LlmUsagePeriodCalculator', () => {
         const current = yield* periods.getCurrent(user)
 
         assert.deepStrictEqual(current, period)
-        assert.deepStrictEqual(yield* Ref.get(reads), [
+        assert.deepStrictEqual(yield* ranWith(reads), [
           {
             options: { limit: 1, orderBy: EntityOrder.earliest },
             where: {
@@ -64,7 +64,7 @@ describe('LlmUsagePeriodCalculator', () => {
           layerLlmUsagePeriodCalculatorTest({
             // A period starts at the instant it was asked for, however long the read takes.
             select: (where, options) =>
-              Ref.update(reads, (all) => Arr.append(all, { options, where })).pipe(
+              reads({ options, where }).pipe(
                 Effect.andThen(TestClock.adjust('1 second')),
                 Effect.as(found),
               ),
