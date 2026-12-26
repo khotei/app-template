@@ -1,7 +1,7 @@
 import { Schema } from 'effect'
 import { HttpApi, HttpApiEndpoint, HttpApiGroup } from 'effect/http-api'
 
-import { ChatId, ChatView, FoundChat, RunActiveError } from '#ui-learning/api/chat.model'
+import { AskText, ChatId, ChatView, FoundChat, RunActiveError } from '#ui-learning/api/chat.model'
 
 export const chatsPath = '/chats'
 
@@ -17,7 +17,7 @@ export class ChatHttp extends HttpApiGroup.make('chats').add(
   HttpApiEndpoint.post('ask', `${chatsPath}/:chatId/messages`, {
     error: RunActiveError,
     params: { chatId: ChatId },
-    payload: Schema.Struct({ text: Schema.String }),
+    payload: Schema.Struct({ text: AskText }),
   }),
 ) {}
 

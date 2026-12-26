@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Effect, Fiber, Layer, Option } from 'effect'
-import { HttpClient } from 'effect/http'
+import { HttpClient, HttpClientRequest } from 'effect/http'
 import { TestClock } from 'effect/testing'
 
 import { ApiClient } from '#ui-learning/api/api.client'
@@ -51,6 +51,26 @@ describe('PageHttpClientLayer', () => {
       const chat = yield* answered(chats.get({ params }))
 
       assert.deepStrictEqual(Arr.last(chat.runs), Option.some({ ask: 'Hi', reply: Option.none() }))
+    }).pipe(Effect.provide(ApiTest)),
+  )
+
+  // Past the client, which refuses by the same schema: this is a caller that is not the page.
+  it.effect.each([
+    { name: 'an empty ask', text: '' },
+    { name: 'an ask of spaces', text: '  ' },
+  ])('answers $name with a 400', ({ text }) =>
+    Effect.gen(function* () {
+      const client = yield* HttpClient.HttpClient
+
+      const response = yield* answered(
+        client.execute(
+          HttpClientRequest.post('http://api.test/chats/c1/messages').pipe(
+            HttpClientRequest.bodyJsonUnsafe({ text }),
+          ),
+        ),
+      )
+
+      assert.strictEqual(response.status, 400)
     }).pipe(Effect.provide(ApiTest)),
   )
 
