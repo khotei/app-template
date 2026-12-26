@@ -379,7 +379,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L28 | The tools' tests by the middle, on part 485: 77 of the 125 unit cases on the code of `scripts/`, `runtime/` and the web's Vite config go, 48 stay (a worktree's removal, `reset` and `deploy-app` whole, the refusals of `prod`, the main path of `make worktree`, the `/api` proxy); seven test files go whole, four are cut, no production file changes · visible: `make test-unit` passes 505 cases; `make check` | hard | build | its Shape written and checked, on L23's branch; decisions 2 and 3 read from part 491 (79 cases go, 46 stay, 503 unit cases after), decision 5 the owner's yes (part 497); built at `L28.2` to `L28.5` in `.claude/worktrees/chat-domain-unions-L28-tool-tests` (`chore/chat-domain-unions-L28`), reviewed, its fix `L28.6`, merged into the lab's branch (#200, its checks 8 success and 1 skipped); two clauses of rule text wait for the owner; its close open |
 | L29 | The gates made simple, on part 483: the eight gates of `make check` besides the e2e run become six named for what they check (`lint` with the shell scripts in it, `typecheck`, `docs` with the links in it, `api-client-check`, `migration-check`, `test-unit`), each one to three plain commands; the `pipefail` shell, `xargs`, ShellCheck's config file and the hooks' comments go, and CI runs `make check` as one job · visible: `make help` shows no `sh-lint`, `doc-lint` or `link-check`; `make check` | hard | build | its Shape written and checked at `L29.1`, on L23's branch; no branch of its own yet; its eight decisions answered (parts 490 to 497, 503); ShellCheck's removal built ahead as `L22.13` with `L24.14` and merged (#198); built as `L29.2` to `L29.8` in `.claude/worktrees/chat-domain-unions-L29-gates-simple` (`chore/chat-domain-unions-L29`), merged forward (`L29.9`), reviewed (`L29.10`) and merged (#204); its close is open |
 | L30 | Effect upgraded and vendored, on parts 507 and 508: the `effect` catalog from 4.2.1 to 4.2.2, the newest published (`bun pm view effect dist-tags`: `latest` 4.2.2), `repos/effect` pulled at it, and what the version changes read against the project's code; `@effect/tsgo` (0.77.1, newest 0.80.0) is read, not bumped · visible: `make check`, the vendored tree at the new tag | right | build | opened at `L30.1`; built as `L30.2` to `L30.4` with the pull of `repos/effect` in `.claude/worktrees/chat-domain-unions-L30-effect-upgrade` (a link to the tree of L29, reused; `chore/chat-domain-unions-L30`), the language service bumped to 0.80.0 with it; reviewed and merged (#208); its close is open |
-| L31 | TypeScript 7.1.2, on part 512: the pin from 7.0.2 to 7.1.2, which `@effect/tsgo` 0.80.0 supports; each TS2883 mended by declaring the named package in the workspace that exports the value, as he chose; the errors that follow mended as the code's rules ask; each `WORKAROUND` that names `tsc` tried without its cause · visible: `make check`, `bunx effect-tsgo tsc --version` | right | build | opened at `L0.45`; built in `.claude/worktrees/chat-domain-unions-L31-typescript` (a link to the tree of L29, reused; `chore/chat-domain-unions-L31`) |
+| L31 | TypeScript 7.1.2, on part 512: the pin from 7.0.2 to 7.1.2, which `@effect/tsgo` 0.80.0 supports; each TS2883 mended by declaring the named package in the workspace that exports the value, as he chose; the errors that follow mended as the code's rules ask; each `WORKAROUND` that names `tsc` tried without its cause · visible: `make check`, `bunx effect-tsgo tsc --version` | right | build | opened at `L0.45`; built as `L31.2` in `.claude/worktrees/chat-domain-unions-L31-typescript` (a link to the tree of L29, reused; `chore/chat-domain-unions-L31`), reviewed (`L31.3`), five pieces of unneeded typing dropped (`L31.4`), merged (#212); its close is open |
 | L32 | `Spy` of `effect/testing` in place of the hand-written recorders, on part 512: the test doubles that keep their calls in a `Ref` take `Spy` where it makes them simpler, and the rule's line on a recorder's form follows · visible: `make check`, the lines of test support before and after | right | shape | opened at `L0.45`; its Shape is drawn first, with a real diff of each recorder |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
@@ -12790,6 +12790,33 @@ Seconds, three runs each, before and after in turn, load 12 to 18, caches warm:
 - [N:ai] The owner's choice for TS2883 is the declared package, not a written type.
   The Shape is the upgrade procedure of `docs/knowledge/tooling.md`, with no
   `shaper`; a mend that asks a choice of design comes back as `BLOCKED:`.
+- [N:ai] One workflow built and read it (an `implementer`, a `reviewer` of the range
+  and a `researcher`, each `opus high`; 458,218 tokens; whole in
+  `research/l31/upgrade.md`). `L31.2`: the pin, and three entries moved from
+  `devDependencies` to `dependencies` (`@effect/sql-pg` in `apps/api` and
+  `apps/workers`, `@effect-aws/client-sqs` in `apps/e2e`); no source file. What the
+  owner had been told is corrected: the packages were declared, as development
+  dependencies, which 7.1.2 no longer counts. On the pin alone a clean build gave
+  34 errors, 6 of them TS2883; the 28 others followed from those; 9 TS2883 stood
+  behind in `apps/e2e/testing/stand.test-layer.ts`. The implementer's `make check`
+  on a clean build: exit 0, 504 unit cases, 144 e2e.
+- [N:ai] The review: three defects, all of text. The row `L31.2` wrote in
+  `tooling.md` gave a fix that does not clear the error while the compiler's cache
+  stands (microsoft/TypeScript#64838, open; seen in two copies), mended in
+  `L31.3 (REVIEW)`, the main session's, which also corrects two statements of
+  `L31.2`'s message: the move lifts the lint's ban on a value import of
+  `@effect/sql-pg` in the two apps' production code (seen refused before, passing
+  after), and the 7.0.2 run followed `tsc -b --clean`, not the cache's removal.
+- [N:ai] The owner's "I assume it should simplify logic" did not hold for the
+  compiler: the researcher removed each workaround that names it, and ten written
+  types, on 7.1.2 and on 7.0.2, and nothing compiles on the new one alone. Five
+  pieces of typing were never needed and go in `L31.4`, the main session's, from
+  the researcher's tried diffs: the helper `getQueueName` with its `WORKAROUND`,
+  two explicit generic lists, a typed constant, two double casts made single;
+  `make check` from a clean build: exit 0, 504 unit cases, 144 e2e. What 7.1.2
+  gives: a clean typecheck in about 2.5 s for 3.8 to 4.6 s, and the right TS2883.
+- [N:ai] PR #212 merged into the lab's branch (`351f33e4aa`) after its checks (seven passed,
+  `claude-review` skipped). The step's close is open.
 
 ## L32 — Spy for the recorders
 
@@ -16073,6 +16100,14 @@ Seconds, three runs each, before and after in turn, load 12 to 18, caches warm:
 
 ## Later
 
+- From L31's review: `@effect-aws/client-sqs` in `apps/api/package.json` and
+  `@effect/sql-pg` in `apps/e2e/package.json` look unneeded (no file of either
+  imports them and no TS2883 hangs on them; each removed alone in a copy, not both);
+  an incremental `tsc -b` keeps its answer after a change of `package.json` alone
+  (microsoft/TypeScript#64838), so a local `make typecheck` passes a dependency
+  taken away until `node_modules/.cache/tsc` goes, while CI builds cold; the value
+  import of `@effect/sql-pg` in `apps/api` and `apps/workers` is held by review
+  alone since `L31.2`.
 - From L30's read of Effect 4.2.2 and `@effect/tsgo` 0.80.0 (the first and the
   fourth wait for the merge into `main`, part 510): TypeScript 7.1.2, which
   the language service now supports, gives 34 errors on a clean checkout (TS2883 in
