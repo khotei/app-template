@@ -17,7 +17,7 @@ one entry: a target maps its variables to flags and leaves an empty one out.
   database's client on the `DATABASE_URL` of `.alchemy/app.env`. It imports no `runtime`, which
   loads every app's layer: a script runs Alchemy's CLI as a child process. Nothing imports
   `scripts`. Its manifest and TS2307 refuse a workspace other than `application`, `kernel` and
-  `packages`; review alone holds the rest, as any part of a listed workspace resolves.
+  `packages`; review holds the rest but test support, as any part of a listed workspace resolves.
 - A setting comes from a `Config` of the kernel's config, read from the tree's `.env` through
   `ConfigProvider.fromDotEnvContents` by the service that needs it; a flag given wins.
 - A child that holds the terminal (`alchemy dev`) runs in the foreground: `detached: false`, so
