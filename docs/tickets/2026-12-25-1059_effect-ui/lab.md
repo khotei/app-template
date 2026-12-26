@@ -365,16 +365,16 @@ L7, L12 and L13 are in each size, the other seven in medium and full.
 | L4 | Pieces without state, styled · visible: the same test command on `l04-view-functions`, and `/l04-view-functions`: two callers of one piece | minimal | learn | built, waits for the owner |
 | L5 | Holes: a part with slots · visible: the same test command on `l05-slots`, and `/l05-slots`: a click in the slot changes the caller | minimal | learn | built, waits for the owner |
 | L6 | Behaviour without markup · visible: the same test command on `l06-headless`, and `/l06-headless`: a pick from the menu, focus back | minimal | learn | built, waits for the owner |
-| L7 | Several parts, one unit · visible: the same test command on `l07-compound`, and `/l07-compound`: the second section closes the first | minimal | learn | opened, its Shape in draft |
-| L8 | A part that adapts to its place · visible: the same on `l08-context`: one button, full alone and short in a toolbar | minimal | learn | opened, its Shape in draft |
-| L9 | The kit, styled once · visible: the same on `l09-kit`: a delete confirmed; the styles on the workbench | minimal | learn | opened, its Shape in draft |
-| L10 | A big component, split · visible: the same on `l10-big-component`: a draft that survives a tab switch | minimal | learn | opened, its Shape in draft |
-| L11 | Elements it does not draw · visible: the same on `l11-mounts`: "Width …" follows a resize; the cleanup runs | minimal | learn | opened, its Shape in draft |
-| L12 | Server data · visible: the same on `l12-query`: polling stops when the Run ends | minimal | learn | opened, its Shape in draft |
-| L13 | A write the list learns of · visible: the same on `l13-write`: a 409 takes the text back | minimal | learn | opened, its Shape in draft |
-| L14 | A form · visible: the same on `l14-form`: a refused submit, no error text in the Model | minimal | learn | opened, its Shape in draft |
-| L15 | Work that lasts · visible: the same on `l15-subscription`: the autosave under `TestClock` | minimal | learn | opened, its Shape in draft |
-| L16 | State outside the tree · visible: the same on `l16-atoms`: a reader changed from outside | minimal | learn | opened, its Shape in draft |
+| L7 | Several parts, one unit · visible: the same test command on `l07-compound`, and `/l07-compound`: the second section closes the first | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
+| L8 | A part that adapts to its place · visible: the same on `l08-context`: one button, full alone and short in a toolbar | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
+| L9 | The kit, styled once · visible: the same on `l09-kit`: a delete confirmed; the styles on the workbench | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
+| L10 | A big component, split · visible: the same on `l10-big-component`: a draft that survives a tab switch | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
+| L11 | Elements it does not draw · visible: the same on `l11-mounts`: "Width …" follows a resize; the cleanup runs | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
+| L12 | Server data · visible: the same on `l12-query`: polling stops when the Run ends | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
+| L13 | A write the list learns of · visible: the same on `l13-write`: a 409 takes the text back | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
+| L14 | A form · visible: the same on `l14-form`: a refused submit, no error text in the Model | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
+| L15 | Work that lasts · visible: the same on `l15-subscription`: the autosave under `TestClock` | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
+| L16 | State outside the tree · visible: the same on `l16-atoms`: a reader changed from outside | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
 
 Resume: L1 to L6 are built, reviewed and merged here and in the owner's tree
 `effect-ui-practice`; each waits for his word and no step is closed. On his word "lets go to next
@@ -2736,6 +2736,3018 @@ Proposed, for the owner's word:
 - Run it: `bun --bun vitest run --project unit apps/ui-learning/l06-headless` (21 passed), and
   `make ui-learning-dev`, then `/l06-headless` and `/__workbench/`.
 
+## L7 — Several parts, one unit
+
+Learn step. Question: what do compound components become?
+
+Reference: the guide's `Tooltip`s, which share one provider's state. No example app holds only this, so the guide's file runs as it is inside a copy of `counter`, outside the repository (P2), from this worktree's root:
+
+```sh
+mkdir -p ~/effect-ui-examples
+cp -R repos/effect/examples/ui/counter ~/effect-ui-examples/shared
+cp repos/effect/examples/ui/tsconfig.base.json ~/effect-ui-examples/
+cp repos/effect/ai-docs/src/90_ui/05_state/40_shared-state.ts \
+  ~/effect-ui-examples/shared/src/FormatToolbar.ts
+cd ~/effect-ui-examples/shared
+sed -i '' 's/"workspace:[^"]*"/"4.2.1"/' package.json
+sed -i '' 's/Counter/FormatToolbar/g' src/main.ts
+bun install && bun add -d @effect/platform-node@4.2.1
+bun --bun vite           # press Tab twice: "Bold (Ctrl+B)", then "Italic (Ctrl+I)" in its place
+```
+
+When another process holds port 4774, Vite prints that the devtools "could not start", and the page runs without them. Read next: the anatomy at the top of `repos/effect/packages/effect/src/ui/kit/Accordion.ts`, then its `AccordionItem`; for one headless component over another, `repos/effect/ai-docs/src/90_ui/03_headless/20_composing-headless-components.ts`.
+
+Budget: reference (110 lines or so, one file) + 545 lines of ours, comments counted. The `shaper`'s draft ran at 495: component 281 (100 without comments and blank lines), test 147, CSS 55, cases 12.
+
+### Shape
+
+Drafted by the `shaper` in a temp copy at 4.2.1 and revised on its Rules and Design passes: type-checked, linted, tested, each 🧪 made and undone, each code line of the component deleted in turn, the page driven in headless Chrome. Built before the owner settles it, on his word to build ahead: each line that waits for him names the pick the build takes meanwhile.
+
+Already there:
+
+- The app, `/<folder>` for each lesson, the workbench (L1); a need carried in a component's type (L2); events up and `key` (L3); styling by attributes (L4); a headless component, `parts`, `p.id`, and the other form of a compound, a part that takes a value: `menu.item(h.button, text)` (L6).
+- **A button and content that opens, `CollapsiblePanel`** (L5, `apps/ui-learning/l05-slots/chat-pins.ts:50`), used for pinned messages too. It is not reused: it keeps its own `isOpen`, so two of them never close each other, and it owns its frame. STEP 2 says so.
+- No shared state in the project's own code, searched: `shares: {`, `reads: {`, `$.send(` in `apps`, `packages`, `kernel`, `application`, `runtime`.
+
+Decisions:
+
+1. L7 stands on Fit's picks he has not answered: Assumed 12 c, 13 b, 19 b, 22 a and 23 b. By the last the open section leads: its title alone is bold and in the accent colour, the closed titles are plain and the signs muted. With none open the two titles are equals. Judged on a blurred page with either section open.
+2. `comment-says-why` (form) is bent as in L1; its end is Fit's `[Q:ai] 3`.
+3. **An accordion written by hand bends a line of `.claude/CLAUDE.md`**, "The library for a capability is a module of `effect` or `@effect/*` where one serves": `effect/ui/kit`'s `Accordion` serves. As with L6's menu, the owner's words ask for it: "how to struct bit components splitted to sub components as single unit like compount components", and "how it works" (Assumed 71). Cost: a second accordion beside the kit's, without what 4 lists as left out.
+4. **The precedents' mechanisms** (`new-abstraction-copies-its-precedent`, strict), each copied or left with its reason:
+
+   | From | Copied | Left out, and why |
+   |---|---|---|
+   | the guide's `TooltipProvider` | the state is an ordinary Model; a small `value`; `receives` as facts; no parts of its own; a name of its own, as the name is the key in the type | `restore: false`: only a Router saves a Model for Back, and the lessons have none before L17. "Put normal components directly under a provider": `Section` is headless and stands there, yet it reads the group and is drawn again by each change anyway; STEP 4's ⚡ gives the advice for what is slow to draw |
+   | the kit's `Accordion` and `AccordionItem` | a root that shares, an item that reads and sends; the item named by its caller; `region`, `aria-labelledby`, `aria-expanded`, `type="button"`; a closed panel hidden, as under `keepMounted` | the caller's `value` and `Toggled` (Assumed 73); `multiple`, `disabled`, `orientation`, `index`, `aria-controls`, `Settled` and an animated height: no caller here asks (`behaviour-only-as-asked`); `data-open` and `data-closed`: the CSS reads `aria-expanded`; `hiddenUntilFound`: by its doc, the browser's find-in-page can then open a closed panel, and ours stays unfound; the shared value's `schema`: it encodes the value for the Wire, which no lesson here has |
+
+   When a group is missing, the library's own refusal serves: the type, then the console's sentence.
+5. First of its kind: a component that shares its state, `SectionGroup`, and one that reads it, `Section`. No data model, deployed contract or case never deferred.
+6. **The lesson shows less than its entry in `research/lessons.md`.** The part that takes a value is a table at the end that points at L6, not a second build (Assumed 70). `p.child` is one sentence and two sources to open (Assumed 72).
+7. **A save reloads the page**, as in L2, L5 and L6: `ui/html/internal/hotOn.ts › plain` swaps no component that shares or reads. Every Model survives, so an open section is open again. A save of the CSS does not reload.
+8. Open: Assumed 70, 72, 74, 77 and 78. Decided: 71, 73, 75 and 76.
+
+```text
+click on "Note" ─ClickedTrigger─▶ Section ─$.send─▶ SectionGroup ─▶ open: 'note'
+                                                         │
+every Section below it, wherever it is drawn ◀──shares───┘
+  its id is open  ─▶ its panel shows
+  any other id    ─▶ its panel hides, so opening one closes the one before
+
+ChatDetails ──▶ SectionGroup ──view──┬─▶ Section 'pinned'
+                                     └─▶ ChatNote ──▶ Section 'note'
+```
+
+| React | Here |
+|---|---|
+| `createContext` and its `Provider` | `SectionGroup`, `shares` |
+| `useContext` in each part | `Section`, `reads` |
+| the function the context hands down | `$.send(SectionGroup, …)`, `receives` |
+| "must be used within `<Accordion>`", thrown when it runs | a type, `Shared<'SectionGroup'>`, which `make typecheck` refuses |
+
+**The lesson**, `apps/ui-learning/l07-compound/`:
+
+| Unit | What it holds | Neighbour |
+|---|---|---|
+| `chat-details.ts` › `SectionGroup` | which section is open, and the rule "one at most"; STEP 1 | first of its kind, searched: `shares: {` outside `repos` and `docs`; its form, `repos/effect/ai-docs/src/90_ui/05_state/40_shared-state.ts`, `TooltipProvider` |
+| `chat-details.ts` › `Section` | a trigger and a panel, headless; reads the group, sends to it; STEP 2. Unlike `Menu` it hands its caller no `open`: the CSS draws the sign from `aria-expanded`, and no caller reads it | `apps/ui-learning/l06-headless/reply-card.ts:76`, `Menu`; by purpose, `apps/ui-learning/l05-slots/chat-pins.ts:50`, `CollapsiblePanel` |
+| `chat-details.ts` › `ChatNote` | a note with a state of its own, in a section; STEP 3 | `apps/ui-learning/l04-view-functions/draft-preview.ts:110` |
+| `chat-details.ts` › `ChatDetails` | the group, with a pinned message and the note in it; STEP 4 | `apps/ui-learning/l06-headless/reply-card.ts:228`, `ReplyCard` |
+| `chat-details.css` | `.chat-details`, its triggers found by `h3 > [aria-expanded]`, its panels by their role | `apps/ui-learning/l06-headless/reply-card.css:1` |
+| `__tests__/chat-details.test.ts` | ten tests: three of the group, four of a section, three of the page | `apps/ui-learning/l06-headless/__tests__/reply-card.test.ts:1` |
+| `__tests__/testing/chat-details.test-fixture.ts` | one case, `closed` | `apps/ui-learning/l06-headless/__tests__/testing/reply-card.test-fixture.ts:1` |
+
+Each component, its message and each Model with a field are exported, as in L1 to L5; the two empty Models are written inline, as in `apps/web/app/web-page.ts:16`.
+
+The app gains four lines: the alias `#testing/l07-compound/*` in `package.json`, an `@import` in `styles.css`, and in `main.ts` the import of `ChatDetails` and `'l07-compound': BrowserHost.mount(ChatDetails, {}, root)`, last in the table.
+
+```ts
+export const SectionGroupModel = Schema.Struct({ open: Schema.Option(Schema.String) })
+
+export const SectionGroupMessage = UiSchema.TaggedEnum({ ToggledSection: { id: Schema.String } })
+
+export const SectionGroup = Html.component({
+  message: SectionGroupMessage,
+  model: SectionGroupModel,
+  name: 'SectionGroup',
+  shares: { receives: ['ToggledSection'], value: ({ model }) => ({ open: model.open }) },
+}).make({
+  init: () => ({ open: Option.none() }),
+  update: {
+    ToggledSection: ($, { id }) =>
+      $.set({ open: Option.contains($.model.open, id) ? Option.none() : Option.some(id) }),
+  },
+})
+
+export const SectionMessage = UiSchema.TaggedEnum({ ClickedTrigger: {} })
+
+export const Section = Html.component({
+  message: SectionMessage,
+  model: Schema.Struct({}),
+  name: 'Section',
+  props: Schema.Struct({ id: Schema.String }),
+  reads: { group: SectionGroup },
+}).make({ init, parts, update })
+
+parts: (p) => {
+  const isOpen = Option.contains(p.reads.group.open, p.props.id)
+  const triggerId = p.id('trigger')
+  return {
+    panel: p.part('div', (b) =>
+      b.attrs({ 'aria-labelledby': triggerId, hidden: isOpen ? undefined : '', role: 'region' }),
+    ),
+    trigger: p.part('button', (b) =>
+      b
+        .id(triggerId)
+        .attrs({ 'aria-expanded': `${isOpen}`, type: 'button' })
+        .on('click', SectionMessage.ClickedTrigger()),
+    ),
+  }
+}
+update: {
+  ClickedTrigger: ($) =>
+    $.send(SectionGroup, SectionGroupMessage.ToggledSection({ id: $.props.id })),
+}
+
+export const ChatNoteModel = Schema.Struct({ text: Schema.String })
+export const ChatNoteMessage = UiSchema.TaggedEnum({ UpdatedText: { text: Schema.String } })
+export const ChatNote // UpdatedText: ($, { text }) => $.evolve({ text })
+// its view is one Section(h, { props: { id: 'note' }, view })
+
+export const ChatDetails // no message (Schema.Never), an empty Model; its view:
+SectionGroup(h, {
+  view: () => h.div.class('chat-details').children(Section(h, { … }), ChatNote(h, {})),
+})
+```
+
+Library constructs, under `repos/effect/packages/effect/src/ui/`: `Shared` `Component.ts:353`; `send` `Component.ts:918`, `:1051`; `Headless` `Component.ts:1705`; "only a headless component can share state" `Component.ts:4731`; `nearest` and `refresh` `internal/sharedRun.ts:128`, `:273`; `plain` `html/internal/hotOn.ts:229`; a test's `shared` and `sent` `testing/Steps.ts:454`, `:600`. `Option.contains`: `repos/effect/packages/effect/src/Option.ts:2183`.
+
+What each added thing is for:
+
+- `SectionGroup`: without it each section knows only itself, and opening one closes no other.
+- `Section` apart from the group: without it the ids, `aria-expanded` and `hidden` are written again for each section.
+- `ChatNote` as a component: it shows a section drawn where `ChatDetails` cannot see it, with a state of its own. Without it a part that takes a value would do, and shared state would have no reason.
+- `receives`: without it `$.send` does not compile.
+- `id`: which section is open, by name; the devtools show it (Assumed 78).
+- `hidden`: without it a closed panel shows. `role="region"` with `aria-labelledby`: gives the panel its trigger's name. `aria-expanded`: says the state, and the CSS finds the trigger by it. `type="button"`: without it a trigger in a form submits it.
+- The note's first text: with an empty note, `.value(model.text)` could be deleted with all checks green.
+- `h3 >` in the CSS: without it the button of L6's menu, drawn in the note's panel, becomes 446 px wide, `display: flex`, with a second sign (seen in Chrome). L5's CSS warns of the same.
+- `content: '+' / ''` in the CSS: seen in Chrome's accessibility tree, the trigger is named "Note", with no sign.
+
+What each step says, beside the code:
+
+| Step | ⚛️ replaces | 🔬 `ui/` source | ⚠️ trap |
+|---|---|---|---|
+| 1 `SectionGroup` | `createContext`, and a `Provider` with a `useState` | `internal/sharedRun.ts › refresh` | only a headless component can share; its caller can neither start with a section open nor learn which one is |
+| 2 `Section` | `useContext`, and the `throw` when it is `null` | `internal/sharedRun.ts › nearest`; `Component.ts › Shared` | nothing checks that two sections have two ids; a copy of the shared value in the Model would go stale; the type knows the group by its `name` alone |
+| 3 `ChatNote` | an `<Accordion.Item>` in a component of yours | none | it compiles with no group in sight: its type carries the need to whoever draws it |
+| 4 `ChatDetails` | `<Accordion>…</Accordion>` | `Component.ts › Headless` | a second `Section` beside the first needs a `key`, or the whole group fails to draw |
+
+- Step 2 also sets the lesson apart from L5: `CollapsiblePanel` keeps an `isOpen` of its own, and it was the whole frame, where `panel` here is only the part that opens. The word is the kit's.
+- ⚠️ Step 2, on the name: another component named `'SectionGroup'` compiles above a section, and the section stays blank. The console says "a different component with the same name is above it".
+- ⚡ Step 1: share little, as whatever changes in `value` draws every reader again.
+- ⚡ Step 4, counted on the page: a click on a trigger runs the group's `view` and both sections' `parts` and `view`, and neither `ChatDetails`' view nor `ChatNote`'s. A key typed in the note runs `ChatNote`'s view and its section, and not the group's. So what is slow to draw goes in a component with a `view`, as `ChatNote`: a click on a trigger skips it.
+- The file closes with the choice. One view draws every item and gives their list: a part with a value, as L6's menu and the library's `Tabs`. An item is drawn by another component, or has a state of its own: shared state, as here and in the library's `Accordion`.
+- ⚠️ in the CSS: `hidden` is only the browser's `display: none`, so `display: grid` on the panel shows a closed one (seen on the page). And the `h3 >` above, with its condition: a section drawn elsewhere looks the same as long as it draws an `h3` around its trigger.
+
+The 🧪 lines, each run, with every test that failed:
+
+| Change | Fails | On the page |
+|---|---|---|
+| in `ToggledSection`, write `$.set({ open: Option.some(id) })` | closes the section that is open | a section opens and closes the other, but a second click no longer closes it |
+| give the note the id `'pinned'` | closes the first section once the user opens one that another component drew | each click opens or closes both |
+| delete `hidden` | hides its panel while the group says another is open; closes the first section …; keeps what the user typed … | both panels always show, only the titles change |
+| in `ClickedTrigger`, write `$.model` for `$.send(…)` | asks the group to toggle it once the user clicks its trigger; the three tests of `ChatDetails` | a click changes nothing |
+| draw `ChatNote` beside the group | the three tests of `ChatDetails`, and `make typecheck` there and at `main.ts`: `Shared<"SectionGroup">` is missing | the note is gone; the console says that its section "reads the shared state of SectionGroup, and no SectionGroup is above it" |
+
+In the devtools: five instances. One click is two rows, `ClickedTrigger` of `Section[]`, then `ToggledSection` of `SectionGroup[]`, which names the section it was sent from.
+
+States: none open, or one of the two. Loading, partial and error do not exist, as nothing here waits.
+
+Examples:
+
+- `describe('SectionGroup')`: given no open section, the other one open, or this one open, when the group hears `ToggledSection`, then this one, this one and none is open. · `Story`, a table of three rows
+- `describe('Section')`: given a section alone, when the group's value names it, then its panel shows under its trigger's name and `aria-expanded` is `true`; when the value names another, then the panel is absent and `aria-expanded` is `false`. · `HtmlScene` with `scene.shared`, two tests
+- Given the same, when the user clicks its trigger, then the group is sent `ToggledSection` with its id. · the same scene, `scene.sent`
+- Given the same, then its trigger is of type `button`. · the same scene
+- `describe('ChatDetails')`: given the pinned message open, when the user opens the note, which another component drew, then the note shows and the pinned message is gone. · `HtmlPlay`
+- Given both closed, when the user opens the note, then it shows its first text. · `HtmlPlay`
+- Given a text typed in the note and its section closed, when the user opens it again, then the text is there. · `HtmlPlay`
+
+Visible check, from the tree's root:
+
+```sh
+bun --bun vitest run --project unit apps/ui-learning/l07-compound    # 10 passed
+make ui-learning-dev                                                 # open /l07-compound
+```
+
+- `/l07-compound`: open "Pinned message", then "Note": the first closes. Type in the note, close it, open it again. Then read *Messages* in the devtools.
+- `/__workbench/`: `ChatDetails/closed`.
+
+Your change, if `[Q:ai] 1` of L1 is a yes: a "Close" button that closes whichever section is open, disabled while none is. It is a new part of the unit, `CloseButton`, a component that reads the group and sends to it; no line of `SectionGroup` or `Section` changes. Paste this at the end of `describe('ChatDetails')`:
+
+```ts
+it.effect.each([
+  { ...pinned, name: 'the pinned message' },
+  { ...note, name: 'the note' },
+])('closes $name once the user clicks Close', ({ panel, trigger }) =>
+  Effect.gen(function* () {
+    const close = HtmlLocator.role('button', { name: 'Close' })
+    const play = yield* HtmlPlay.fromCase(ChatDetailsCases.closed)
+    yield* play.expect(close).toBeDisabled()
+    yield* play.click(trigger)
+    yield* play.expect(panel).toExist()
+
+    yield* play.click(close)
+
+    yield* play.expect(panel).toBeAbsent()
+    yield* play.expect(close).toBeDisabled()
+  }).pipe(Effect.provide(TestHost.layer())),
+)
+```
+
+Two rows red before, 12 passed with the honest answer. Red too: a button never disabled, one that closes only the note, one that toggles both ids, one that sends nothing, one inside a panel. A button beside a section's heading passes, and the file says so.
+
+Assumed, open; strike one to change it, the build takes the pick meanwhile:
+
+- `[N:ai] Assumed 70:` Are both forms of a compound built? (a) Shared state is built, and the part with a value is a table that points at L6's `menu.item(h.button, text)`. (b) Both, side by side, as `research/lessons.md` says. Pick: a; he has read and run the second form. Cost: no page shows one set of sections in both forms. Cost of b, not drafted: a second component with its own tests.
+- `[N:ai] Assumed 72:` Where is `p.child`, one headless component built over another? (a) One sentence at the end, the guide's file and the library's `AccordionItem` to open. (b) `Section` split over a headless `Disclosure`, as the library does. Pick: a, the least that answers the question; Fit's own line for L7 does not name it. Cost: he reads it and does not run it. It becomes a line of `Later`.
+- `[N:ai] Assumed 74:` What are the sections? (a) A chat's details, a pinned message and a note. (b) A FAQ, as in the library's doc, against Fit's Assumed 3. Pick: a. Cost: the pinned message is a fixed text.
+- `[N:ai] Assumed 77:` Which change does he write? (a) A `CloseButton`, a new reader and sender. (b) Several sections open at once, which turns the lesson's own tests red. Pick: a; it uses `reads` and `$.send` and leaves the group alone. Cost: he writes no `shares` himself.
+- `[N:ai] Assumed 78:` How does a section get its `id`? (a) A prop its caller types, as the kit's `AccordionItem` takes `value`. Cost: two sections with one id open together, which a ⚠️ and a 🧪 say. (b) Its own generated id, `p.id('trigger')`, as the guide's `Tooltip`. Gain: the prop, that ⚠️ and that 🧪 go, as two are never the same. Cost: the devtools show `_1b_ChatDetails_…-trigger` where they show `'note'`, two tests read the id off the trigger, and it leaves the kit's form. The Design pass ran b: it type-checks and the page behaves the same. Pick: a, for the name in the devtools and in a test. No rule settles it.
+
+Assumed, decided:
+
+- `[N:ai] Assumed 71:` Do we write an accordion, or take the kit's? (a) Write a small one. (b) Style `effect/ui/kit`'s. Pick: a, by the owner's words in `Decisions:` 3 (`two-rules-pull-apart`, step 1), and L9 is the kit's.
+- `[N:ai] Assumed 73:` Who owns which section is open? (a) The group's Model. (b) The caller, by a prop and an event, as the library's `Accordion`. Pick: a, by `behaviour-only-as-asked`: no caller here starts with one open or asks to hear of a change, as L6's Assumed 62 settled for its menu. Cost: the caller can do neither, and no workbench case can show an open section.
+- `[N:ai] Assumed 75:` One file or several? (a) One, four components read top to bottom. (b) `Section` and its group in their own file, as `name-carries-its-role` (form) leans. Pick: a: two neighbours agree on it, `l05-slots/chat-pins.ts` and `l06-headless/reply-card.ts` (`tier-sets-how-a-rule-is-read`); L5's and L6's own picks of it, Assumed 50 and 65, still wait for his word, and a no there changes this one. Cost: the file does not show that the group knows nothing of chats.
+- `[N:ai] Assumed 76:` What becomes of a closed panel? (a) It stays drawn, with `hidden`. (b) The part answers `undefined` and the caller draws nothing, as the kit does by default; L5's `CollapsiblePanel` takes its closed body off the page too (`apps/ui-learning/l05-slots/chat-pins.ts:95`). Pick: a, by `minimal-inside-each-unit`: no caller has to check. Cost: it departs from L5's form, a closed panel's content is drawn, and a `display` in the CSS shows it.
+
+Questions: none of its own.
+
+### Notes
+
+- `[N:ai]` The plan's review, Rules and Design, before the owner reads it. Applied by the `shaper` in this Shape and in the draft: the precedents' mechanisms are listed (`new-abstraction-copies-its-precedent`, strict); the note's text is written by `$.evolve`, and every message, component and Model with a field is exported (`one-concept-one-form`); the open section leads (`screen-ranks-its-elements`, by Fit's Assumed 23 b); L5's `CollapsiblePanel` is named; the type's blind spot, a second group of the same name, is a ⚠️; the CSS no longer restyles a menu drawn in a panel; the ⚡ of STEP 4 says what to do with it; Assumed 73 and 75 moved to decided, 78 to open. Not taken: a section that names itself, now Assumed 78 b, and one drawing for both sections, which the Design pass itself advises to leave.
+- `[N:ai]` For the lab's `Later`: "One headless component over another, `p.child` — `repos/effect/ai-docs/src/90_ui/03_headless/20_composing-headless-components.ts` — open", for L9 to weigh.
+
+### Output
+
+## L8 — A part that adapts to its place
+
+Learn step. Question: how does a part change by where it stands?
+
+Reference: the guide's nested groups. No example app nests a provider, so the guide's file runs inside a copy of `counter`, outside the repository (P2), from this worktree's root:
+
+```sh
+mkdir -p ~/effect-ui-examples
+cp -R repos/effect/examples/ui/counter ~/effect-ui-examples/groups
+cp repos/effect/examples/ui/tsconfig.base.json ~/effect-ui-examples/
+G=repos/effect/ai-docs/src/90_ui/05_state
+cp $G/50_nested-providers-and-reports.ts ~/effect-ui-examples/groups/src/SyncSettings.ts
+cd ~/effect-ui-examples/groups
+sed -i '' 's/"workspace:[^"]*"/"4.2.1"/' package.json
+sed -i '' -e 's/Counter/SyncSettings/g' -e 's/SyncSettings, {}/SyncSettings, { readOnly: false }/' src/main.ts
+bun install && bun add -d @effect/platform-node@4.2.1
+bun --bun vite
+# untick "Sync notes": the two boxes under it are greyed out and keep their ticks
+# then write readOnly: true in src/main.ts: all three are greyed out
+```
+
+Read next: `repos/effect/ai-docs/src/90_ui/05_state/40_shared-state.ts` (115 lines), then the example at the top of `repos/effect/packages/effect/src/ui/kit/Fieldset.ts`, the library's own nested group.
+
+Budget: reference (146 lines, one file) + 560 lines of ours, comments counted. The `shaper`'s draft came to 506: component 249, test 188, CSS 56, cases 13.
+
+### Shape
+
+Drafted by the `shaper` in a temp copy at 4.2.1 and revised on its Rules and Design passes: type-checked, linted, tested, each 🧪 made and undone, the page driven in headless Chrome. Built before the owner settles it, on his word to build ahead: each line that waits for him names the pick the build takes meanwhile.
+
+Already there:
+
+- The app, `/<folder>` for each lesson, the workbench (L1); events up and `key` (L3); a caller's class, CSS tokens and `data-` attributes (L4); slots (L5); a component with no `view` (L6); `shares` and a required read (L7, by Fit).
+- No shared state in the project's own code, searched: `shares:`, `reads:` in `apps` and `packages` (two prose comments, no use).
+
+Decisions:
+
+1. L8 stands on four picks of Fit he has not answered: Assumed 12 c, 13 b, 19 b and 23 b. Assumed 22 does not arise, as this Model has no missing value.
+2. `comment-says-why` is bent as in L1; its end is Fit's `[Q:ai] 3`.
+3. **A group written by hand bends a line of `.claude/CLAUDE.md`:** "The library for a capability is a module of `effect` or `@effect/*` where one serves". For `isDisabled` the kit's `Fieldset` serves, `Toolbar` shares a `disabled` too, and the browser has `<fieldset disabled>`. The lesson follows the owner's words instead: "how to make them reusable and adaptible to context", and "how it works". No kit part shares a size: the shared values of the 11 files that `grep -rl 'shares:' repos/effect/packages/effect/src/ui/kit` lists were read, and none is one. Cost: a second way to turn controls off beside the kit's. STEP 2 says what the browser has, and the closing comment names the kit's (Assumed 82).
+4. First of its kind: `ActionGroup`, a component that only shares a value, unless L7's root is built first; and `ActionButton`'s optional read. No data model, deployed contract or case never deferred.
+5. **The lesson leaves the guide in one place.** The guide says "Write `shares` before `reads`"; lint's `sort-keys` asks for the reverse. With the `schema`, which a group that reads its own kind needs in either order, both orders type-check, and the comment on `schema` says so.
+6. **A save reloads the page**, as in L5 and L6, and what is pinned and locked survives. A save of the CSS does not reload.
+7. Open: Assumed 80, 81, 86 and 88. Decided: 82, 83, 84, 85, 87 and 89.
+
+```text
+ChatActions
+├─ ActionButton ··················· no group above ─▶ "Lock chat"
+└─ ActionGroup { isDisabled }
+   ├─ ActionGroup { isCompact }
+   │  └─ ActionButton ············· short by the inner group, off by the outer ─▶ "Pin"
+   └─ ActionButton ················ off by the outer group ─▶ "Pin chat"
+
+click "Lock chat" ─▶ isLocked: true ─props─▶ outer group ─shares─▶ "Pin chat" off
+                                                  └─reads.outer─▶ inner group ─shares─▶ "Pin" off
+```
+
+| What the place changes | Tool |
+|---|---|
+| one part, whose caller knows the place | a prop |
+| text or behaviour, at any depth | a shared value |
+| only the look, at any depth | a CSS variable, set above and read below |
+
+**The lesson**, `apps/ui-learning/l08-context/`:
+
+| Unit | What it holds | Neighbour |
+|---|---|---|
+| `chat-actions.ts` › `ActionGroup` | the place's two facts, combined with the group around it; no markup; STEP 1 and 2 | L7's root once built; else first of its kind, searched: `shares:` in `apps`, `packages`; its form, `repos/effect/packages/effect/src/ui/kit/Fieldset.ts` |
+| `chat-actions.ts` › `ActionButton` | a button that reads a group or none; STEP 3 | `apps/ui-learning/l03-children/chat-row.ts:63` |
+| `chat-actions.ts` › `ChatActions` | the page: one button in three places; STEP 4 and 5 | `apps/ui-learning/l05-slots/chat-pins.ts:113` |
+| `chat-actions.css` | `.action-button`, which reads the variable; `.chat-actions__header`, which sets it | `apps/ui-learning/l05-slots/chat-pins.css:8` |
+| `__tests__/chat-actions.test.ts` | fifteen tests: four of the group, three of the button, eight of the page | `apps/ui-learning/l06-headless/__tests__/reply-card.test.ts:39` |
+| `__tests__/testing/chat-actions.test-fixture.ts` | three cases, `locked`, `pinned` and `unlocked` | `apps/ui-learning/l05-slots/__tests__/testing/chat-pins.test-fixture.ts:12` |
+
+The app gains four lines: the alias `#testing/l08-context/*` in `package.json`, an `@import` in `styles.css`, and in `main.ts` an import and `'l08-context': BrowserHost.mount(ChatActions, {}, root)`, last in the table.
+
+```ts
+// chat-actions.ts
+export const ActionGroup = Html.component({
+  message: Schema.Never,
+  model: Schema.Struct({}),
+  name: 'ActionGroup',
+  props: Schema.Struct({
+    isCompact: Schema.optionalKey(Schema.Boolean),
+    isDisabled: Schema.optionalKey(Schema.Boolean),
+  }),
+  reads: { outer: { optional: true, provider: 'self' } },
+  shares: {
+    schema: Schema.Struct({ isCompact: Schema.Boolean, isDisabled: Schema.Boolean }),
+    value: ({ props, reads }) => ({
+      isCompact: props.isCompact ?? false,
+      isDisabled: (props.isDisabled ?? false) || (reads.outer?.isDisabled ?? false),
+    }),
+  },
+}).make({ init: () => ({}), update: ($) => $.model })
+
+const ActionButtonMessage // ClickedButton {}
+const ActionButtonEvents  // Clicked {}
+export const ActionButton // props { target: String, verb: String }
+// reads: { group: { optional: true, provider: ActionGroup } }
+// view: const isCompact = group?.isCompact ?? false
+//   .attr('data-compact', isCompact ? '' : undefined)
+//   .disabled(group?.isDisabled ?? false)
+//   .children(isCompact ? verb : label)
+
+export const ChatActionsModel   // { isChatPinned, isLocked, isMessagePinned }, each Schema.Boolean
+export const ChatActionsMessage // ToggledLock {}, ToggledPinChat {}, ToggledPinMessage {}
+```
+
+Library constructs, under `repos/effect/packages/effect/src/`: `reads` and `shares` `ui/Component.ts:3805`, `:3843`; `optionalKey` `Schema.ts:2406`; `shared` of a `Scene` `ui/testing/Steps.ts:454`.
+
+What each added thing is for:
+
+- `ActionGroup`: without it the page passes `isLocked` and a size to every button, at every depth.
+- `isDisabled` and `isCompact`: the two ways a value meets a nested group, one passed on, one not.
+- `reads.outer`: without it a lock stops at the first inner group.
+- `schema`: without it the read of its own kind does not type-check, whichever of `reads` and `shares` stands first.
+- `optional: true` on the button: without it a button with no group ends, as "Lock chat" would.
+- "Lock chat" outside each group: the same button with no group above, and the one that must stay on.
+- "Pin chat": full and off at once, so a reader sees that the inner group's size does not leak out.
+- `verb` and `target`: the short text is a part of the whole one, so no text is written twice.
+- `aria-label`: a short button keeps its whole name.
+- `data-compact`: the padding goes by the same value as the text, so "this place is compact" is said once.
+- `chat-actions__header`: takes the frame off its button with no component told.
+
+What each step says, beside the code:
+
+| Step | ⚛️ replaces | 🔬 `ui/` source | ⚠️ trap |
+|---|---|---|---|
+| 1 the group | `createContext` and `<ActionGroupContext value={…}>` | `internal/sharedRun.ts › refresh`, as in L7, here from props and the group above | it adds no element, so there is nothing of it to style |
+| 2 a group in a group | a provider that calls `useContext` on its own context | `internal/sharedRun.ts › nearest` | an inner group hides the outer one whole and passes on only what it says itself; to turn controls off and no more, `<fieldset disabled>` does it |
+| 3 the button | `useContext`, and the default of `createContext` | `internal/sharedRun.ts › bindAll`; `› above` | an optional read is silent when the group is forgotten; what fills a slot reads a group around the panel, and never one that the panel's own view puts around the slot, as React's context would; a padding set by the caller's class would say "compact" twice |
+| 4 the page | `value={{ … }}` with no `useMemo`, which runs each consumer | `internal/equal.ts › sharedEqual` | none; ⚡ a click on "Pin" runs this view and one button's |
+| 5 the look | a theme in a React context (in the CSS file) | none | no test sees a look, as the test's host applies no CSS; in the CSS file: the variable goes by the element, so a slot's content and a nested group get it too |
+
+The 🧪 lines, each run, with every test that failed:
+
+| Change | Fails | On the page |
+|---|---|---|
+| delete `\|\| (reads.outer?.isDisabled ?? false)` | "turns a button off from two groups up"; "turns both pins off once the user locks the chat, and keeps its message" | after "Lock chat", "Pin chat" is off and "Pin" still works; the undo keeps the chat locked |
+| write `group: ActionGroup` in the button's `reads` | the eight tests of `describe('ChatActions')`; `make typecheck` too, in `main.ts` | "Lock chat" is gone, and the console says why |
+| delete `.attr('data-compact', …)` | "says less in a compact group, and keeps its whole name" | "Pin" is as high as "Pin chat": 36 px, from 24 |
+| put `console.log('button', label)` before the button's `return` | none | a click on "Pin" prints one line, one on "Lock chat" three |
+| delete `.class('chat-actions__header')` | "stands the lock's button in the header, which quiets it" | "Lock chat" has a frame like the others |
+| move the header into the first group's `div`, its button with `key: 'lock'` | "unlocks a locked chat, and keeps what is pinned" | after "Lock chat" the button that unlocks is off too, and no click on the page brings it back; the undo does |
+| delete the variable in the CSS | none | "Lock chat" has a frame, with no reload |
+
+In the devtools: six instances. A click on "Pin" is `ClickedButton` of `ActionButton[]`, then `ToggledPinMessage` of `ChatActions`. The first, opened, names the place: `ChatActions / ActionGroup[] / ActionGroup[] / ActionButton[]`.
+
+States: locked or unlocked; the chat and the message each pinned or not. Loading, partial and error do not exist, as nothing here waits.
+
+The screen (`screen-ranks-its-elements`, if Fit's Assumed 23 stays b), judged on a blurred page: the message leads, as the largest text; the two pins support it, each on what it pins; "Lock chat" stays quiet, in the chat's own frame, in its header and with no frame of its own. An off button is grey, so the quiet one is not taken for it.
+
+Examples:
+
+- Given a button in a compact group, itself in a disabled one, then it is off. · `HtmlPlay` over a two-group caller in the test file
+- Given a button in two groups, then the nearest one alone sets its text: compact says "Pin"; not compact inside a compact one says "Pin message"; two silent ones say "Pin message". · the same, a table of three rows
+- Given a button with no group above, then it says "Pin message" and is on. · `HtmlScene` over `ActionButton`
+- Given a compact group above, then it says "Pin", is marked compact for the CSS and is still named "Pin message". · the same scene, `shared`
+- Given a disabled group above, then it is off. · the same scene, `shared`
+- Given the page, then the message's button says "Pin" and the chat's "Pin chat". · `HtmlPlay`
+- Given the unlocked chat, when the user clicks "Lock chat", then both pins are off and the message stays. · `HtmlPlay`
+- Given a locked chat with its message pinned, when the user clicks "Unlock chat", then "Lock chat" is back, both pins are on and the message is still pinned. · `HtmlPlay`
+- Given the unlocked chat, when the user pins or unpins the message or the chat, then that one alone changes, and its button offers the way back. · `HtmlPlay`, a table of four rows over the whole Model
+- Given the page, then the lock's button stands in the header that quiets it. · `HtmlPlay`
+
+Visible check, from the tree's root:
+
+```sh
+bun --bun vitest run --project unit apps/ui-learning/l08-context    # 15 passed
+make ui-learning-dev                                                # open /l08-context
+```
+
+- `/l08-context`: compare the three buttons; click "Lock chat", then "Unlock chat", then "Pin"; read the last click in the devtools.
+- `/__workbench/`: `ChatActions/locked`, `ChatActions/pinned`, `ChatActions/unlocked`.
+
+Your change, if `[Q:ai] 1` of L1 is a yes: a group that does not say whether it is compact takes that from the group around it, and one that says so keeps its own word. It is one line of `ActionGroup`. The lesson also names the two sentences the change makes false, STEP 2's and the CSS file's, as his to correct. Paste this test at the end of `describe('ActionGroup')`; its first row fails:
+
+```ts
+it.effect.each([
+  { inner: {}, name: 'a silent group is compact too', text: 'Pin' },
+  { inner: { isCompact: false }, name: 'a group that says no is not', text: 'Pin message' },
+])('in a compact group, $name', ({ inner, text }) =>
+  Effect.gen(function* () {
+    const play = yield* drawInGroups({ inner, outer: { isCompact: true } })
+
+    yield* play.expect(buttons.pinMessage).toHaveText(text)
+  }).pipe(Effect.provide(TestHost.layer())),
+)
+```
+
+Assumed, open; strike one to change it, the build takes the pick meanwhile:
+
+- `[N:ai] Assumed 80:` What do the buttons do? (a) Pin a message, pin a chat, lock the chat. (b) Ask again, off while a Run is active. (c) The guide's sync settings, against Fit's Assumed 3. Pick: a; one click shows the lock reach both depths, with no data behind it. Cost: "lock" is a word of this lesson, not of the product. Cost of b: a Run that ends needs a Command.
+- `[N:ai] Assumed 81:` How do the two values meet a nested group? (a) `isDisabled` is passed on, `isCompact` is not. (b) Both are passed on. Pick: a; both behaviours stand side by side, and b is the change he writes. Cost: a silent group inside a compact one is full-sized until then.
+- `[N:ai] Assumed 86:` How does a button know its short text? (a) Two halves, `verb` and `target`. (b) `label` and `shortLabel`, which writes "Pin" twice (`one-source-per-fact`). (c) An icon. Pick: a. Cost: the short text is always the first word of the whole one. Cost of c: an icon to draw, which no lesson has.
+- `[N:ai] Assumed 88:` Which change does he write? (a) A silent group takes the size around it: one line, one file. (b) A second reader, a note "The chat is locked". Pick: a; it is the choice each nested provider meets. Cost: he writes no new component.
+
+Assumed, decided:
+
+- `[N:ai] Assumed 82:` Is `isDisabled` a shared value, or the browser's `<fieldset disabled>`? (a) A shared value. (b) The element, and the lesson shares only the size. Pick: a, by the owner's words quoted in `Decisions:` 3 (`two-rules-pull-apart`, step 1); the kit's `Fieldset` shares it the same way.
+- `[N:ai] Assumed 83:` Who makes the short button small, and what is the CSS variable for? (a) The caller's class sets the padding by a variable: "compact" is then said twice, and text and padding can disagree. (b) The button writes `data-compact` from the shared value, and the variable carries a look that no group speaks of, the header's quiet button. Pick: b, by `one-source-per-fact` (strict); the first draft had a. Cost: one attribute more, and the variable shows a frame, not a size.
+- `[N:ai] Assumed 84:` Does the group draw anything? (a) Nothing, like a React context's provider. (b) A `root` part with `role="group"` and a name. Pick: a, by `behaviour-only-as-asked`. Cost: a screen reader is not told that the buttons form a group; `role="toolbar"` would also owe arrow keys, which the kit's `Toolbar` has.
+- `[N:ai] Assumed 85:` One file or three? (a) One, the group above the button above the page. (b) A file for each, as `name-carries-its-role` (form) leans. Pick: a, as `chat-pins.ts` and `reply-card.ts` each hold two components, and as L6's Assumed 65.
+- `[N:ai] Assumed 87:` Does the lesson show what readers report to a group (`collects`) and a provider named by a key (`Component.sharedKey`)? The Reference's file uses the first and names the second. (a) No, a line of `Later`. (b) Yes, a count of pinned things. Pick: a, by `behaviour-only-as-asked`: it answers another question. Cost: he meets `collects` only in the Reference.
+- `[N:ai] Assumed 89:` Do the two layout classes, `chat-actions` and `chat-actions__chat`, get a test? (a) No; deleting either leaves every check green, and the page shows it. (b) A test that names each class, which restates the code. Pick: a, by `test-checks-a-requirement` (form), as L5 and L6 leave theirs. `chat-actions__header` is another case and has its test: it carries STEP 5's mechanism, as the classes L4 tests do.
+
+Questions: none of its own.
+
+### Notes
+
+- `[N:ai]` The plan's review, Rules and Design, before the owner reads it. Applied by the `shaper` in this Shape and its draft: "compact" was said twice, by a prop and by a class (`one-source-per-fact`); the bend of `.claude/CLAUDE.md` quoted no words of the owner and no search; a pin's test missed two wrong versions, and now compares the whole Model both ways; the button's "off" had no test of its own; `drawInGroups` took two parameters of one type; `Pressed…` became `Clicked` and `Toggled…`; the page ranked nothing; STEP 3 said a part reads its group "by where it was written", false for a button made in a `const` first; a 🧪 said that only the browser's reload helps, and the undo does; the order of `reads` and `shares` was unexplained against the guide; the Model of a component with no memory now has L7's form. Declined: a test for the slot trap, and a pin and an unpin in one case.
+
+### Output
+
+## L9 — The kit, styled once
+
+Learn step. Question: where does the design system live?
+
+Reference: the guide's `20_styled-wrappers.ts`, three wrappers over the kit and a settings form that uses them. It runs inside a copy of `counter`, outside the repository (P2), from this worktree's root:
+
+```sh
+mkdir -p ~/effect-ui-examples
+cp -R repos/effect/examples/ui/counter ~/effect-ui-examples/styled
+cp repos/effect/examples/ui/tsconfig.base.json ~/effect-ui-examples/
+cp repos/effect/ai-docs/src/90_ui/11_kit/20_styled-wrappers.ts \
+  ~/effect-ui-examples/styled/src/NoteSettings.ts
+cd ~/effect-ui-examples/styled
+sed -i '' 's/"workspace:[^"]*"/"4.2.1"/' package.json
+sed -i '' 's/Counter/NoteSettings/g' src/main.ts
+cat >> src/styles.css <<'CSS'
+.setting { display: flex; gap: 0.5rem; margin: 1rem }
+.switch { background: silver; border-radius: 1rem; padding: 2px; width: 2.5rem }
+.switch[data-checked] { background: green }
+.switch-thumb { background: white; border-radius: 1rem; display: block; height: 1rem; width: 1rem }
+.switch-thumb[data-checked] { translate: 1.25rem }
+.dialog-backdrop { background: rgb(0 0 0 / 0.4); inset: 0; position: fixed }
+.dialog-viewport { display: grid; inset: 0; place-items: center; position: fixed }
+.dialog-popup { background: white; padding: 1rem; transition: opacity 300ms }
+.dialog-popup[data-starting-style], .dialog-popup[data-ending-style] { opacity: 0 }
+CSS
+bun install && bun add -d @effect/platform-node@4.2.1
+bun --bun vite    # turn "Pinned" on; press "Help", then Escape: the dialog fades out
+```
+
+Read next: `repos/effect/ai-docs/src/90_ui/05_state/30_popups-and-modals.ts`, then the comments at the top of `repos/effect/packages/effect/src/ui/kit/Switch.ts` and `kit/AlertDialog.ts`.
+
+Budget: reference + 645 lines of ours, comments counted. The draft that ran is 586: `app-kit.ts` 175, `app-kit.css` 105, `chat-settings.ts` 137, `chat-settings.css` 8, tests 146, cases 15.
+
+### Shape
+
+Drafted by the `shaper` in a temp copy at 4.2.1, of the tree at `af791e92b6`, and revised on its Rules and Design passes in a second copy, of `813a9d5ada`: type-checked, linted, tested, each 🧪 made and undone, the page driven in headless Chrome. Built before the owner settles it, on his word to build ahead. The draft as it ran is `/private/tmp/claude-501/s/395084001246/scratchpad/effect-ui-drafts/l09-kit/`, with `WIRING.md` beside it.
+
+Already there:
+
+- A piece as a function of `h`, a variant as a data attribute, tokens in `:root` (L4); parts and a `view` closure (L6); `$.evolve` (L1); events by `onEmit` (L3).
+- A class of statics that groups functions: `apps/ui-learning/lesson-table.util.ts:4`.
+- No use of the kit's components in the project's own code. L6 takes only `ListNavigation`; `Switch`, `AlertDialog` and `Dialog` have no caller.
+
+Decisions:
+
+1. L9 stands on four picks of Fit he has not answered: Assumed 12 c, 13 b, 19 b and 22 a (no value is missing here).
+2. `comment-says-why` is bent as in L1; its end is Fit's `[Q:ai] 3`.
+3. First of its kind:
+   - `AppKit`, a group of view functions that a second file calls;
+   - a styled wrapper over a kit component, searched: `kit'` in `apps` and `packages`, which finds L6's `ListNavigation` alone.
+
+   No data model, deployed contract or case never deferred.
+4. **Two source files, where L4 to L6 have one.** The answer to the question is a file apart (Assumed 91).
+5. **One trap stays in the page, named in a ⚠️.** In a window so narrow and low that the two red buttons lie one over the other, a double click on the first also deletes. One on the second deletes too, and its second click lands on the trigger, so the dialog asks again, about 0 messages. Seen at 330 by 334 px, with the clicks 0, 150 and 250 ms apart; at 1000 px wide it never happened, down to a height of 110 px. The keyboard is safe: the focus goes to Cancel. It is L3's and L5's hazard again, and a line for `Later`.
+6. **A save of either `.ts` file reloads the page** and keeps the Model, so a dialog left open is open again: the devtools swap no component that draws a child's `view` (`ui/html/internal/hotOn.ts › reuses`). A save of the CSS shows at once, with no reload.
+7. **L6's file is not touched.** Its last comment says an app takes the library's own `Menu` "in a later lesson" (`apps/ui-learning/l06-headless/reply-card.ts:298`), and no lesson of Fit does. L9 names that menu in its own last comment. The three words in L6 wait in `Later`: Assumed 13 b keeps a lesson out of an earlier one's file, and that is the file his own L6 change goes into.
+8. Open: Assumed 90, 91, 92, 93, 96 and 98. Decided: 94, 95 and 97.
+
+```text
+effect/ui/kit   behaviour, ARIA, focus and data attributes, no look
+  │ parts
+  ▼
+AppKit          the app's markup and class names; app-kit.css, their look
+  │ SettingSwitch(h, …), ConfirmDialog(h, …)
+  ▼
+ChatSettings    a feature: what is on and what is asked
+
+click "Delete messages" ─▶ Dialog[] ─RequestedOpen─▶ onToggle(true) ─▶ ChatSettings: isDeleteOpen
+click Cancel, or Escape ─▶ Dialog[] ─RequestedClose─▶ onToggle(false) ─▶ fades out, then leaves
+click the red answer    ─────────────────────────────▶ ConfirmedDelete ─▶ 0 messages, closed
+```
+
+| React | Here |
+|---|---|
+| Radix, `@radix-ui/react-switch` | `effect/ui/kit` |
+| shadcn/ui, `components/ui/switch.tsx` | `AppKit.SettingSwitch` |
+| `data-[state=checked]:bg-primary` | `[data-checked]` in `app-kit.css` |
+| `AnimatePresence` | `[data-starting-style]`, `[data-ending-style]` and a CSS transition |
+
+**The lesson**, `apps/ui-learning/l09-kit/`:
+
+| Unit | What it holds | Neighbour |
+|---|---|---|
+| `app-kit.ts` › `AppKit.SettingSwitch` | the app's switch over the kit's; STEP 1 | `apps/ui-learning/l04-view-functions/draft-preview.ts:95`; its form, `repos/effect/ai-docs/src/90_ui/11_kit/20_styled-wrappers.ts:17` |
+| `app-kit.ts` › `AppKit.ConfirmDialog` | the app's question over the kit's `AlertDialog`; STEP 2 | first of its kind, searched: `kit'` in `apps`, `packages`; its form, `TextField` and `AppDialog` in the same guide file (`:38` on). It takes no `key` (Assumed 97) |
+| `app-kit.css` | the look of both, the only place that has it; STEP 3 | `apps/ui-learning/l04-view-functions/draft-preview.css:1` |
+| `chat-settings.ts` › `ChatSettings` | two settings and a delete, with no markup of a switch or a dialog; STEP 4 and 5 | `apps/ui-learning/l05-slots/chat-pins.ts:113` |
+| `chat-settings.css` | the card's own layout, one rule | `apps/ui-learning/l06-headless/reply-card.css` |
+| `__tests__/app-kit.test.ts` | ten tests of `AppKit` | `apps/ui-learning/l06-headless/__tests__/reply-card.test.ts:1` |
+| `__tests__/chat-settings.test.ts` | four tests of `ChatSettings` | the same |
+| `__tests__/testing/chat-settings.test-fixture.ts` | two cases, `confirming` and `resting` | `apps/ui-learning/l06-headless/__tests__/testing/reply-card.test-fixture.ts:12` |
+
+The app gains the alias `#testing/l09-kit/*`, two `@import` lines, the token `--color-danger: #b91c1c` in `:root`, and the lesson's import and line in `main.ts`.
+
+```ts
+// app-kit.ts
+export class AppKit {
+  static readonly SettingSwitch = <M>(
+    h: Html.H<M>,
+    { isOn, label, onToggle }: {
+      readonly isOn: boolean
+      readonly label: string
+      readonly onToggle: (isOn: boolean) => M
+    },
+  ) => Switch(h, { onToggle: ({ checked }) => onToggle(checked), props: { checked: isOn }, view })
+
+  static readonly ConfirmDialog = <M>(
+    h: Html.H<M>,
+    { action, isOpen, onConfirm, onToggle, question, warning }: {
+      readonly action: string
+      readonly isOpen: boolean
+      readonly onConfirm: M
+      readonly onToggle: (isOpen: boolean) => M
+      readonly question: string
+      readonly warning: string
+    },
+  ) =>
+    AlertDialog(h, {
+      onEmit: {
+        RequestedClose: () => onToggle(false),
+        RequestedOpen: () => onToggle(true),
+        Settled: () => undefined,
+      },
+      props: { open: isOpen },
+      // trigger; portal?.(backdrop, viewport(popup(title, description, Cancel, the red answer)))
+      view,
+    })
+}
+
+// chat-settings.ts
+export const ChatSettingsModel = Schema.Struct({
+  isArchived: Schema.Boolean,
+  isDeleteOpen: Schema.Boolean,
+  isNotifying: Schema.Boolean,
+  messageCount: Schema.Int,
+})
+
+export const ChatSettingsMessage = UiSchema.TaggedEnum({
+  ConfirmedDelete: {},
+  RequestedDeleteDialog: { isOpen: Schema.Boolean },
+  ToggledArchived: { isOn: Schema.Boolean },
+  ToggledNotify: { isOn: Schema.Boolean },
+})
+```
+
+Library constructs, under `repos/effect/packages/effect/src/ui/`: `Switch` in `kit/Switch.ts`, `AlertDialog` in `kit/AlertDialog.ts`, the parts, `viewport` among them, and `dismiss` in `kit/Dialog.ts`, `transitionAttrs` and `settling` in `kit/internal/transition.ts`, `reuses` in `html/internal/hotOn.ts`, `H` and a dialog's `.modal(b)` in `html/Html.ts`.
+
+What each added thing is for:
+
+- `AppKit`, a class of statics: `operations-grouped-by-meaning` asks it of a function another file calls. A feature finds each piece under one name.
+- The `label` around the switch: the switch has no other name, and nothing warns when it has none.
+- `onToggle` with a boolean, in both pieces: without it each feature maps the kit's own events again.
+- `portal(…)?.`: the part answers `undefined` while the dialog is closed.
+- `initialFocus` on Cancel: without it, whoever puts the red button first makes Enter pressed twice delete.
+- `description`: without it a screen reader is told the question and not its cost.
+- The backdrop: without it the page behind looks usable while it is not.
+- The `viewport`, the kit's part for the popup's place: without it the popup lies along the top edge of the window. With `overflow: auto` it scrolls in a window lower than the popup. Seen at 330 by 110 px: the title and the red button are both reached, where the first draft, centred by its margin, kept the button's lower edge out of reach.
+- `type="button"` on the red answer: the kit writes it on its own buttons, and without it a `ConfirmDialog` inside a form would submit the form.
+- `overflow-wrap: anywhere`, twice: without it a word of 300 letters pushed the row to 2,611 px in a 1,000 px window.
+
+What each step says, beside the code:
+
+| Step | ⚛️ replaces | 🔬 `ui/` source | ⚠️ trap |
+|---|---|---|---|
+| 1 `SettingSwitch` | the `Switch` shadcn/ui copies into a project | `kit/Switch.ts › Switch`, a function of `h`: no instance, no `key` | a `role` of yours is lost, before the part or after it; a `click` of yours fails the view; a switch without a name gets no warning |
+| 2 `ConfirmDialog` | `<AlertDialog open onOpenChange>` | `kit/AlertDialog.ts › AlertDialog`, the kit's headless `Dialog` with three props and the role fixed | two in one view need a `key` each, or the view fails, and the cure is an option in `AppKit`, not at the call; the double clicks of `Decisions:` 5 |
+| 3 the CSS | a class string by state; `AnimatePresence` | `kit/internal/transition.ts › transitionAttrs`, `› settling` | the kit waits for the popup alone, so a slower backdrop is cut off |
+| 4 the Model | `useState` for `open` and `onOpenChange` | `kit/Dialog.ts › dismiss` emits a request and closes nothing | the red button is the app's own, so each feature closes the dialog in `ConfirmedDelete`; the other form is `dialog.close(…)` around it, at two `effect/ui` messages a click (Assumed 98) |
+| 5 the view | a page made of `components/ui` | none | behind `isDeleteOpen ? … : null` the red button goes too, and the fade on the way out |
+
+- Step 2 holds the table of which popup to take, by who closes it:
+  - the browser, and nobody can refuse it: `.popover('auto', open)`;
+  - the caller, asked by any way out: `Dialog` or `Popover`;
+  - the caller, asked by all but a press outside: `AlertDialog`.
+
+  Two lines after it name the browser's own modal, `h.dialog.modal(open)`, and why the guide takes the kit's: the kit's leaves a toast usable.
+- ⚡ Step 2: the steps of the fade run the dialog's `view` and not the caller's. Seen by a log line in each: one opening and one closing drew `ChatSettings` twice and the dialog five times.
+- `chat-settings.ts` closes with the answer: the design system is a file of functions and its CSS, which imports no feature.
+  - In a larger app it is a folder: `components/` in the guide. For `apps/web` it would be `packages/ui`, the one workspace the web imports, and the comment says that is not decided.
+  - The library's menu that L6 names, tabs or a select join it the way `ConfirmDialog` did. A wrapper whose caller still draws the content is the guide's `AppDialog`.
+
+The 🧪 lines, each run and each seen on the page, with the only tests that failed:
+
+| Change | Fails | On the page |
+|---|---|---|
+| in `SettingSwitch`, delete the `onToggle` line | both rows of "turns … over and leaves the other switch" | a click changes nothing |
+| write the thumb's `h.span` without `parts.thumb(…)` | "marks setting-switch__thumb for the CSS while the switch is on" | the button changes its colour, the thumb stays on the left |
+| write `Dialog as AlertDialog` in the import | "says what the answer costs" and "asks before it deletes", by the role alone | a press outside closes the dialog, which no test sees |
+| write `() => undefined` for `RequestedClose` | "closes on Cancel, and confirms nothing" | neither Cancel nor Escape closes the dialog |
+| put `initialFocus` around the red button instead | "asks for the focus on Cancel" | Enter twice on "Delete messages": 0 messages |
+| in `ConfirmedDelete`, delete `isDeleteOpen: false` | "deletes the messages once the user confirms" | 0 messages, and the dialog stays |
+| delete the two `[data-ending-style]` selectors | none | the dialog still fades in, and is gone at once when it closes |
+| change `--color-accent` in `:root` | none | every switch that is on changes, and so do the lessons that read the token, from the fourth on |
+
+In the devtools: two instances, `ChatSettings` and `Dialog[]`; the switches and `AppKit` are nowhere. A click on "Delete messages" is `ClickedTrigger` of `Dialog[]`, then `RequestedDeleteDialog` of `ChatSettings`.
+
+States: each switch on or off; the dialog closed, open, or fading out while the page is usable again; 12 messages or 0. Loading, partial and error do not exist, as nothing here waits.
+
+The screen (`screen-ranks-its-elements`, if Fit's Assumed 23 stays b), judged on a blurred page:
+
+- At rest the chat's name and its count lead, as the largest and darkest words. The two switches support them, each on the row it acts on. "Delete messages" stays quieter, a thin red border and no fill.
+- With the dialog open the white popup is all that stands out over the dimmed page. Its question leads, the red answer is its one colour, and Cancel is quiet.
+- The track of a switch that is off is dark grey and weighs as much as one that is on. The lighter grey of the tokens would be hard to see on white, so it stays.
+
+Examples:
+
+- `AppKit.SettingSwitch`: given a switch that is on, then its button and its thumb each carry their class and `data-checked`. · `HtmlPlay`, a table of two rows
+- `AppKit.ConfirmDialog`: given the open dialog, then its trigger carries `data-popup-open`, and its backdrop, viewport and popup `data-open`. · `HtmlPlay`, a table of four rows
+- Given the same, then the dialog is described by its warning, and not by its question. · `HtmlPlay`, by the `id` the kit gives the described text alone
+- Given the same, then Cancel asks for the focus. · `HtmlPlay`, by the `autofocus` attribute, as the test host moves no focus
+- Given the same, when the user cancels, then the dialog is gone and the chat has 12 messages. · `HtmlPlay`
+- Given the same, then the red answer is a button that submits no form. · `HtmlPlay`, by its `type`
+- `ChatSettings`: given the settings at rest, when the user turns one switch, then it is turned and the other is as it was. · `HtmlPlay`, a table of two rows
+- Given the same, when the user clicks "Delete messages", then the question shows and the chat still has 12 messages. · `HtmlPlay`
+- Given the question, when the user confirms, then it is gone and the chat has 0 messages. · `HtmlPlay`
+
+`AppKit`'s tests go through `ChatSettings`, as a case takes a component and the pieces are functions.
+
+Visible check, from the tree's root:
+
+```sh
+bun --bun vitest run --project unit apps/ui-learning/l09-kit    # 14 passed
+make ui-learning-dev                                            # open /l09-kit
+```
+
+- `/l09-kit`: turn each switch by its words, then by Tab and Space. Press "Delete messages", then Escape; press it again and press the page outside, which does nothing; confirm. Then change `max-width` of `.confirm-dialog__popup` with the dialog open.
+- `/__workbench/`: `ChatSettings/confirming`, `ChatSettings/resting`, both styled.
+
+Your change, if `[Q:ai] 1` of L1 is a yes. An archived chat sends no notices. So while "Archived" is on, "Notify me of replies" can't be turned, and it keeps its value for later. The kit's `Switch` has the prop `disabled`. You decide what goes in `AppKit` and what stays in the feature, and give the look one rule in `app-kit.css`. Paste these into `describe('ChatSettings')`; the first fails, the second passes already and stays green only for a right answer:
+
+```ts
+it.effect('locks the notices of an archived chat, and keeps their value', () =>
+  Effect.gen(function* () {
+    const play = yield* HtmlPlay.fromCase(ChatSettingsCases.resting)
+
+    yield* play.click(HtmlLocator.role('switch', { name: 'Archived' }))
+
+    const notify = HtmlLocator.role('switch', { checked: true, name: 'Notify me of replies' })
+    yield* play.expect(notify).toBeDisabled()
+    // The button and its thumb: the kit's prop marks both, and the other switch has no mark.
+    yield* play.expect(Locator.attr('data-disabled')).toHaveCount(2)
+  }).pipe(Effect.provide(TestHost.layer())),
+)
+
+it.effect('gives the notices back once the chat is no longer archived', () =>
+  Effect.gen(function* () {
+    const play = yield* HtmlPlay.fromCase(ChatSettingsCases.resting)
+    yield* play.click(HtmlLocator.role('switch', { name: 'Archived' }))
+    yield* play.click(HtmlLocator.role('switch', { name: 'Archived' }))
+
+    yield* play.click(HtmlLocator.role('switch', { name: 'Notify me of replies' }))
+
+    yield* play
+      .expect(HtmlLocator.role('switch', { checked: false, name: 'Notify me of replies' }))
+      .toExist()
+  }).pipe(Effect.provide(TestHost.layer())),
+)
+```
+
+The tests can't see two things, and the file says so: the CSS rule, and where the reason went. An `AppKit` with an option `isArchived`, or a feature that draws the kit's `Switch` itself, would pass. In a right answer `app-kit.ts` still names no archive, and `chat-settings.ts` still imports nothing of `effect/ui/kit`.
+
+Assumed, open; strike one to change it, the build takes the pick meanwhile:
+
+- `[N:ai] Assumed 90:` Which kit components does the lesson wrap?
+  - (a) `Switch` and `AlertDialog`: one without a state and one with.
+  - (b) `Tabs` too, as the lesson's entry in `research/lessons.md` has it.
+  - (c) The kit's `Menu`, which L6's last comment promises "in a later lesson".
+
+  Pick: a, the least that shows both kinds. Cost: `Tabs` with `[data-active]` is not shown, and `Menu` is only named in the last comment, so L6's three words are wrong until `Later` cuts them. Cost of b or c: my guess is over 100 lines each, and no new idea.
+- `[N:ai] Assumed 91:` One file or two? (a) `app-kit.ts` and `chat-settings.ts`, each with its CSS. (b) One file, as L6. Pick: a; the file apart is the answer, and the feature's CSS shows it holds no look of a switch. Cost: four files to open, read in an order the header gives.
+- `[N:ai] Assumed 92:` What does a feature call? (a) A function that takes words, values and `effect/ui` messages, and draws everything. (b) The guide's `AppDialog`, a headless wrapper that adds classes and leaves the content to its caller. Pick: a, the plainest form for one fixed question. Cost: a dialog with a form in it needs b, which the lesson only points at.
+- `[N:ai] Assumed 93:` What is deleted? (a) The chat's messages, and the chat stays. (b) The chat itself. Pick: a; the button that opened the dialog is still there to take the focus back. Cost: asked again at 0 messages, the dialog asks about nothing. Cost of b: a second state of the page, and a place for the focus.
+- `[N:ai] Assumed 96:` Which change does he write? (a) A locked switch: an option in the kit, a rule in its CSS, the reason in the feature. (b) A second dialog, which makes the wrapper take a `key`. Pick: a; it asks where each half belongs. Cost: no test sees where he put the reason, only a sentence does, and the `key` stays a ⚠️ he only reads.
+- `[N:ai] Assumed 98:` Who closes the dialog after the red answer?
+  - (a) The feature, in `ConfirmedDelete`. The kit's own doc has it so: an answer other than closing is the consumer's button. Cost: a feature that forgets keeps the dialog open, and only its test tells.
+  - (b) The kit, by `dialog.close(…)` around that button in `AppKit`. No feature can forget. Cost: one click sends two `effect/ui` messages, `RequestedDeleteDialog` first (seen), and the lesson loses a 🧪 and the contrast it shows.
+
+  Pick: a, with b named in the ⚠️ of STEP 4.
+
+Assumed, decided:
+
+- `[N:ai] Assumed 94:` Are the pieces exported alone, as the guide's, or as statics of a group? (a) `AppKit.SettingSwitch`. (b) `SettingSwitch`. Pick: a, by `operations-grouped-by-meaning`, as L4's entry in `research/lessons.md` reads it: "a piece a second file uses is a static of a group". Cost: a call is a word longer than the library's own.
+- `[N:ai] Assumed 95:` How are the classes tested? (a) Four rows for the dialog and two for the switch look up each element by its class and the kit's mark. (b) Not at all, as the host applies no CSS. Pick: a, as L4's and L6's tests do where a class or an attribute is the claim: the CSS finds each element by its class, and the mark says the kit's part was put around it. Without the rows a deleted class passes unseen. Cost: a renamed class changes two files and a test.
+- `[N:ai] Assumed 97:` Does `ConfirmDialog` take a `key` now? (a) No, the ⚠️ says when it will. (b) An optional `key`, as the guide's `TextField`. Pick: a, by `behaviour-only-as-asked`: no caller has two. Cost: the second dialog in one view first meets the error, which names the cure.
+
+Questions: none of its own.
+
+### Notes
+
+### Output
+
+## L10 — A big component, split
+
+Learn step. Question: how is one large unit split?
+
+Reference: the guide's note tabs, whose editors are bound children, with its large `NoteEditor`
+written in pieces. No example app binds a child, so the guide's file runs with its fixtures inside a
+copy of `counter`, outside the repository (P2), from this worktree's root:
+
+```sh
+mkdir -p ~/effect-ui-examples
+cp -R repos/effect/examples/ui/counter ~/effect-ui-examples/note-tabs
+cp repos/effect/examples/ui/tsconfig.base.json ~/effect-ui-examples/
+G=repos/effect/ai-docs/src/90_ui
+cp -R $G/fixtures/components $G/fixtures/domain $G/fixtures/notes ~/effect-ui-examples/note-tabs/src/
+cp $G/02_composition/50_bound-children.ts ~/effect-ui-examples/note-tabs/src/NoteTabs.ts
+cd ~/effect-ui-examples/note-tabs
+sed -i '' -e 's/"workspace:[^"]*"/"4.2.1"/' \
+  -e 's|"private": true,|"private": true, "imports": { "#*": "./src/*.ts" },|' package.json
+cat > src/main.ts <<'TS'
+import { Effect, Layer } from "effect"
+import { FetchHttpClient } from "effect/http"
+import { BrowserHost } from "effect/ui/html"
+import { ActivityLog } from "#components/ActivityLog"
+import { NoteActivity } from "#components/NoteActivity"
+import { NoteTabs } from "./NoteTabs.ts"
+
+const notes = ["First", "Second"].map((title) => ({ id: title, title, body: "" }))
+
+BrowserHost.mount(NoteTabs, { notes }, document.getElementById("root")!).pipe(
+  Layer.provide([NoteActivity.toLayer(ActivityLog), FetchHttpClient.layer]),
+  Layer.launch,
+  Effect.runFork
+)
+TS
+bun install && bun add -d @effect/platform-node@4.2.1
+bun --bun vite     # type "abc" into First, open Second, then First: "abc" is there
+```
+
+There is no server behind it, so two seconds after a key the autosave fails with a 404 on the page,
+and the draft stays.
+
+Read next: `repos/effect/ai-docs/src/90_ui/fixtures/notes/components/NoteEditor.ts`, one component as
+a definition, slices, a fragment and a view; then
+`repos/effect/ai-docs/src/90_ui/02_composition/70_project-structure.ts`, the files of an app.
+
+Budget: reference (447 lines, two files) + 761 lines of ours, comments counted. The draft, as
+revised, came to 692: component 308, editor 49, tests 179, cases 24, CSS 132.
+
+### Shape
+
+Drafted by the `shaper` whole, comments included, in a temp copy at 4.2.1, and revised on its Rules
+and Design passes: type-checked, linted, tested, each 🧪 made and undone, the page driven in headless
+Chrome. Built before the owner settles it, on his word to build ahead: each line that waits for him
+names the pick the build takes meanwhile.
+
+Already there:
+
+- The app, `/<folder>` for each lesson, the workbench (L1); events, `onEmit` and `key` (L3); a piece
+  as a function of `h` (L4); the loss this lesson answers, a child that starts over when its parent
+  leaves it out (L5, STEP 3); the focus as a Command (L6).
+- No bound child, fragment or slice in the project's own code, searched: `Component\.child`,
+  `childMany`, `\.fragment\(`, `\$\.combine` outside `repos` and `docs`.
+
+Decisions:
+
+1. L10 stands on five picks of Fit he has not answered: Assumed 12 c, 13 b, 19 b, 22 a and 23 b.
+2. `comment-says-why` is bent as in L1; its end is Fit's `[Q:ai] 3`.
+3. First of its kind: a component whose definition stands apart from its `make`, and bound children.
+   No data model, deployed contract or case never deferred.
+4. **A save swaps this lesson in place**, unlike L5 and L6, and a hidden draft stays. The page reloads
+   when the save changes which children are bound or what stands around the editor.
+5. **Use in a hurry broke the first drafts, and the design changed three times:**
+   - The search emptied on a pick, so the list grew under the pointer and the second click of a double
+     click opened another chat. It now empties once a chat message is sent (Assumed 103); a ⚠️ in
+     STEP 3 says why, and a test holds it.
+   - On a narrow page the emptied search moved "Send" from under the pointer. The list now has a fixed
+     height.
+   - The scroll of one chat was carried into the next. The open chat's section now has the chat's id
+     as its `key`, and a test holds it.
+6. A fragment is named in PascalCase, `ChatNav`, by `one-concept-one-form`: so are L4's three pieces
+   called with `h` (`apps/ui-learning/l04-view-functions/draft-preview.ts:52`, `:68`, `:95`) and the
+   library's own example (`repos/effect/examples/ui/domains/src/App.ts:249`). Cost: the guide's
+   `NoteEditor`, which he reads beside it, writes `discardDialog`.
+7. Open: Assumed 100, 101, 102, 103, 105 and 106. Decided: 104 and 107 to 109.
+
+```text
+a key in the editor   ─▶ MessageEditor[c1] alone
+"Send"                ─▶ MessageEditor[c1] ──RequestedSend { text }──▶ onEmit(event, 'c1')
+                         ──RequestedSendMessage { id, text }──▶ addMessage = clearSearch + its own
+open another chat     ─▶ ClickedChat ─▶ view places MessageEditor[c3], c1 leaves the page and runs on
+
+ChatSwitcher ─┬─ ChatNav, ChatSection    fragments: calls, one Model for both
+              └─ MessageEditor[c1..c3]   bound: they start with the switcher, before any is shown
+```
+
+| What you cut out | What it becomes | Where |
+|---|---|---|
+| markup that reads the Model | a fragment, `Def.fragment(…)` | STEP 4 |
+| a long row of `update` | a slice, `Def.update('Tag', …)` | STEP 3 |
+| what two rows both do | an update function, `Def.update(…)`, joined by `$.combine` | STEP 3 |
+| a state nobody else reads | a child, in a file of its own | STEP 6 |
+| … that outlives its markup | a bound child, `Component.childMany` | STEP 2 |
+
+**The lesson**, `apps/ui-learning/l10-big-component/`:
+
+| Unit | What it holds | Neighbour |
+|---|---|---|
+| `chat-switcher.ts` › `ChatSwitcherDef` and its pieces | the definition with its bound children, `clearSearch`, `addMessage`, `findChats`, `findOpenChat`, `ChatNav`, `ChatSection`, `chatSwitcherView`; STEP 1 to 4 | first of its kind, searched: `\.fragment\(`, `Component\.child` outside `repos` and `docs`; its form, `repos/effect/ai-docs/src/90_ui/fixtures/notes/components/NoteEditor.ts:71` |
+| `chat-switcher.ts` › `ChatSwitcher` | `make`, which reads as a table of contents; STEP 5 | `apps/ui-learning/l03-children/chat-list.ts:37` |
+| `message-editor.ts` › `MessageEditor` | the child: a draft, and an event with its text; STEP 6 | `apps/ui-learning/l03-children/chat-row.ts:63` |
+| `chat-switcher.css`, `message-editor.css` | the page, and the editor | `apps/ui-learning/l03-children/chat-list.css:1`, `chat-row.css:1` |
+| `__tests__/chat-switcher.test.ts` | eleven tests of the whole component | `apps/ui-learning/l03-children/__tests__/chat-list.test.ts:1` |
+| `__tests__/message-editor.test.ts` | two tests of the editor's own rules | `apps/ui-learning/l03-children/__tests__/chat-row.test.ts:1` |
+| `__tests__/testing/chat-switcher.test-fixture.ts` | two cases, `open` and `start` | `apps/ui-learning/l06-headless/__tests__/testing/reply-card.test-fixture.ts:1` |
+
+The app gains five lines: the alias `#testing/l10-big-component/*` in `package.json`, two `@import` in
+`styles.css`, and in `main.ts` an import and
+`'l10-big-component': BrowserHost.mount(ChatSwitcher, {}, root)` in the table.
+
+```ts
+// message-editor.ts
+export const MessageEditorModel = Schema.Struct({ draft: Schema.String })
+export const MessageEditorMessage = UiSchema.TaggedEnum({
+  SubmittedDraft: {},
+  UpdatedDraft: { text: Schema.String },
+})
+export const MessageEditorEvents = UiSchema.TaggedEnum({ RequestedSend: { text: Schema.String } })
+export const MessageEditor = Html.component({ events, message, model, name }).make({ init, update, view })
+
+// chat-switcher.ts
+const Chat = Schema.Struct({
+  id: Schema.String,
+  messages: Schema.Array(Schema.String),
+  title: Schema.String,
+})
+export const ChatSwitcherModel = Schema.Struct({
+  chats: Schema.Array(Chat),
+  open: Schema.Option(Schema.String),
+  search: Schema.String,
+})
+export const ChatSwitcherMessage = UiSchema.TaggedEnum({
+  ClickedChat: { id: Schema.String },
+  ClickedClear: {},
+  RequestedSendMessage: { id: Schema.String, text: Schema.String },
+  UpdatedSearch: { text: Schema.String },
+})
+
+const ChatSwitcherDef = Html.component({
+  children: ({ model }) => ({
+    editors: Component.childMany(MessageEditor, {
+      keys: Arr.map(model.chats, ({ id }) => id),
+      onEmit: {
+        RequestedSend: ({ text }, id) => ChatSwitcherMessage.RequestedSendMessage({ id, text }),
+      },
+    }),
+  }),
+  message: ChatSwitcherMessage,
+  model: ChatSwitcherModel,
+  name: 'ChatSwitcher',
+})
+
+const clearSearch = ChatSwitcherDef.update(($) => $.evolve({ search: '' }))
+
+const addMessage = ChatSwitcherDef.update('RequestedSendMessage', ($, { id, text }) =>
+  $.combine(clearSearch, ($) =>
+    $.evolve({
+      chats: (chats) =>
+        Arr.map(chats, (chat) =>
+          chat.id === id
+            ? UiStruct.evolve(chat, { messages: (messages) => Arr.append(messages, text) })
+            : chat,
+        ),
+    }),
+  ),
+)
+
+const findChats = ({ chats, search }: ChatSwitcherModel) => /* title holds search, any case, trimmed */
+const findOpenChat = ({ chats, open }: ChatSwitcherModel) =>
+  Option.flatMap(open, (wanted) => Arr.findFirst(chats, ({ id }) => id === wanted))
+
+const ChatNav = ChatSwitcherDef.fragment((h, model: ChatSwitcherModel) => h.nav /* … */)
+const ChatSection = ChatSwitcherDef.fragment((h, { id, messages, title }: Chat) =>
+  h.section.key(id) /* title, messages, then */ .children(h.children.editors(id)),
+)
+const chatSwitcherView = ChatSwitcherDef.view((h, model) =>
+  h.div.class('chat-switcher').children(
+    ChatNav(h, model),
+    Option.match(findOpenChat(model), {
+      onNone: () => h.p.class('chat-switcher__empty').children('Pick a chat.'),
+      onSome: (chat) => ChatSection(h, chat),
+    }),
+  ),
+)
+
+export const ChatSwitcher = ChatSwitcherDef.make({
+  init, // three chats, none open, an empty search
+  update: {
+    ClickedChat: ($, { id }) => $.evolve({ open: Option.some(id) }),
+    ClickedClear: clearSearch,
+    RequestedSendMessage: addMessage,
+    UpdatedSearch: ($, { text }) => $.evolve({ search: text }),
+  },
+  view: chatSwitcherView,
+})
+```
+
+Library constructs, under `repos/effect/packages/effect/src/ui/`: `Definition` with `update`,
+`fragment`, `view` and `make` `Component.ts:2855`; `$.combine` `Component.ts:1095`; `childMany`
+`Component.ts:6219`; the runtime of a bound child `internal/boundRun.ts`; an element's `key`
+`internal/kernel.ts:1770`.
+
+What each added thing is for:
+
+- `search` and its box: a second part of the screen with a state of its own on the same Model. Without
+  it nothing here is big, and no two rows share a step.
+- `clearSearch`: what "Clear" does and what a sent chat message does, written once.
+- `addMessage` as a slice: the one long row. The two short rows stay in the table, which shows when a
+  row is worth cutting out.
+- `open` as an `Option`: the page starts with no chat open, and the owner's own change returns to that
+  state.
+- `findOpenChat`'s answer for an id that no chat has: "Pick a chat." shows, as for no chat open. The
+  types ask for an answer, as `Arr.findFirst` may find nothing. No row of the lesson leads there; a
+  half-done exercise does, and its test then fails. The comment names the case.
+- `.key(id)` on the open chat's section: without it another chat is drawn into the same elements, and
+  opens as far scrolled as the one before (seen).
+- `MessageEditor` in a file of its own: the child, and the one state no other part reads.
+- `isBlank`: without it an empty chat message is sent. It is copied, by Fit's Assumed 13.
+- `trim` and `toLowerCase` in `findChats`: without them a space alone empties the list, and "lay" does
+  not find Layers.
+- `aria-current`: tells a screen reader and the CSS which chat is open.
+- The fixed height of the messages in the CSS: without it a new chat message moves "Send" from under
+  the pointer, and a second click lands beside it (seen).
+- `flex-direction: column-reverse` on the messages: without it the newest chat message is out of sight
+  once they are taller than their 12rem.
+- The fixed height of the list of chats: without it, on a page up to 560 px wide, the emptied search
+  makes the list grow, "Send" moves, a second quick click misses it and the focus falls to the page's
+  body (seen by the Design pass; with it, the button stands still at 380, 560, 700 and 1100 px). Cost:
+  from the fifth chat on the list scrolls.
+- `flex-wrap` in the CSS: without it a page 380 px wide scrolls sideways (seen).
+
+What each step says, beside the code:
+
+| Step | ⚛️ replaces | 🔬 `ui/` source | ⚠️ trap |
+|---|---|---|---|
+| 1 the Model | state lifted to the parent | none | drafts kept here would run this whole view on every key |
+| 2 the definition | none | `Component.ts › Definition` | the pieces can't be typed from the finished component: its type is read off the view that calls them |
+| 2 the bound children | `<Activity mode="hidden">`, the other way round: the DOM goes, the Model and a running Command stay | `internal/boundRun.ts › diff` | what only the DOM knew is lost (the caret, the focus, a scroll); every one runs, shown or not, so not for a long list |
+| 3 `update` in pieces | a `useSearch` hook and Redux Toolkit's `createSlice`, each with a state of its own; a slice here has none, and its tag is the name of one `effect/ui` message | `Component.ts › UpdateProto` | the second function of `combine` needs its own `$`; no clearing on a pick |
+| 4 fragments | `const renderNav = () => …`, or a component `<ChatNav>` with three values and three callbacks | `Component.ts › Definition.fragment` | it fits this component alone; L4's `Html.H<M>` has no `h.children` |
+| 4 the open chat | `key={chat.id}` | `internal/kernel.ts › pairs` | `h.children.editors(title)` compiles and places nothing, in silence |
+| 5 `make` | none | none | none |
+| 6 the child | none, all of it from L1 and L3 | none | the parent can't read the draft |
+
+- The header of `chat-switcher.ts` holds the table of what goes where, the drawing of the instances,
+  and what a save does (`html/internal/hotOn.ts › keepsChildren`).
+- ⚡ STEP 4: fragments are cut for the reader, not for speed. With a chat open, a key in the search box
+  runs the view and both fragments. A key in the editor runs the editor's view alone.
+- STEP 4 also says that a bound child may fill a slot, and then outlives L5's closed panel. That
+  settles this half of a line of `Later`, the one on the owner's question of the three forms.
+- One line above `chatSwitcherView` says that `Def.view` types the view as `Def.fragment` does the
+  others.
+- STEP 5 says what the devtools' *Everything* list shows: four rows `Mounted` before any chat is open,
+  then `ClickedChat`, `Placed` and `Unplaced` for a switch.
+- The closing comment answers "its files": a piece stays in its component's file, a child has its own.
+  A file too long to read becomes a folder with imports one way, definition ◀── fragments ◀──
+  component. ⚠️ The pieces of `update` stay in the component's file: exported they run, and
+  `make typecheck` refuses them with TS4023, as the library does not export the type of their `$`.
+
+The 🧪 lines, each run, with the only test that failed:
+
+| Change | Fails | On the page |
+|---|---|---|
+| in `children`, `keys: Option.toArray(model.open)` | keeps the draft of a chat while another one is open | type "Half a" into Models, open Layers, then Models: the box is empty |
+| in `addMessage`, delete `clearSearch,` | empties the search once the user sends a message | search for "lay", open Layers, send "Hi": the list still shows Layers alone |
+| in `ChatSection`, delete `.key(id)` | draws another chat with elements of its own | send eight chat messages in Models and eight in Layers, scroll up and open Models: it is scrolled up too |
+| in `ChatSection`, an ordinary `MessageEditor(h, { key: …, onEmit: … })` with the key `plain ${id}` in place of `h.children.editors(id)` | keeps the draft of a chat while another one is open | the same loss as in the first |
+
+The ordinary child's key can't be `id`: the bound editor has it already, and with it six tests failed.
+
+States: no chat open or one open; the list whole, narrowed by a search, or empty when no title fits.
+Loading and error do not exist, as nothing here waits.
+
+Examples, the tests of `describe('ChatSwitcher')` by `HtmlPlay`, then of `describe('MessageEditor')`
+by `Story`:
+
+- Given the page as it starts, then three chats and "Pick a chat." show. · case `start`
+- Given it, when the user clicks Layers, then Layers alone is marked and its title shows. · case
+  `start`
+- Given "Half a" typed into Commands, when Layers and then Commands is opened, then the box holds
+  "Half a". · case `open`
+- Given the same draft, when Layers is opened, then its box is empty. · case `open`
+- Given Commands open, when Layers is opened, then its section is another element, as this host does
+  not scroll. · case `open`, `play.root.get`
+- Given Commands open with one chat message, when the user sends another, then it stands last in
+  Commands and nowhere else. · case `open`, the whole Model
+- Given the page as it starts, when the user searches for "lay" or " LAY ", then Layers shows and
+  Models does not. · a table of two rows
+- Given a search for "lay", when the user opens Layers, then the box still holds "lay". · case `start`
+- Given a search and a draft, when the user sends it, then the search is empty and every chat is back.
+  · case `open`
+- Given a search, when the user clicks Clear, then the box is empty. · case `start`
+- Given a draft, when it is submitted, then the box is empty and `RequestedSend` carries the text. ·
+  `Story`
+- Given a blank draft, when it is submitted, then the same Model comes back and nothing is sent. ·
+  `Story`
+
+Visible check, from the tree's root:
+
+```sh
+bun --bun vitest run --project unit apps/ui-learning/l10-big-component    # 13 passed
+make ui-learning-dev                                                      # open /l10-big-component
+```
+
+- `/l10-big-component`: open Models, type half a message, open Layers, then Models: the draft is
+  there. Then open *Everything* in the devtools.
+- `/__workbench/`: `ChatSwitcher/open`, `ChatSwitcher/start`.
+
+Your change, if `[Q:ai] 1` of L1 is a yes: a "Delete" button under the title of the open chat. The chat
+goes with its draft, no chat is open, and the search empties. It takes a new `effect/ui` message, a
+slice built with `$.combine`, its row, and the button in `ChatSection`. No line ends the editor: its
+key is gone, so the runtime does, and the devtools show `Unmounted` of `MessageEditor[c2]`. The closing
+comment also says that the test can't see whether he used `$.combine`, and, as a ⚠️, that after a
+Delete the focus falls to the page's body, where L6's `HtmlCommand.focus` would give it a place. Paste
+this test at the end of `describe` in `chat-switcher.test.ts`:
+
+```ts
+it.effect('deletes the open chat and empties the search', () =>
+  Effect.gen(function* () {
+    const play = yield* HtmlPlay.fromCase(ChatSwitcherCases.open)
+    yield* play.type(search, 'com')
+
+    yield* play.click(
+      HtmlLocator.role('button', { name: 'Delete' }).pipe(
+        Locator.inside(Locator.className('chat-switcher__chat')),
+      ),
+    )
+
+    assert.deepStrictEqual(play.root.model(), {
+      chats: [
+        { id: 'c1', messages: [], title: 'Models' },
+        { id: 'c3', messages: [], title: 'Layers' },
+      ],
+      open: Option.none(),
+      search: '',
+    })
+    yield* play.expect(Locator.text('Pick a chat.')).toExist()
+  }).pipe(Effect.provide(TestHost.layer())),
+)
+```
+
+Assumed, open; strike one to change it, the build takes the pick meanwhile:
+
+- `[N:ai] Assumed 100:` What is the big component? (a) A list of chats with a search, beside the open
+  chat and its editor. (b) The guide's note tabs, against Fit's Assumed 3. (c) One editor with a menu,
+  a dialog and an autosave, as the guide's `NoteEditor`. Pick: a, the screen he builds next. Cost: at
+  112 lines of code it is big in kind, not in size. Cost of c: Commands, a dialog and a subscription
+  in one lesson, the last not taught before L15.
+- `[N:ai] Assumed 101:` Tabs, or a list of chats? (a) A list, the open chat marked by `aria-current`.
+  (b) Tabs, which ask for the kit's `Tabs` by the line of `.claude/CLAUDE.md` on libraries. Pick: a,
+  nothing to learn twice. Cost: "a draft that survives a tab switch", in the Map's row and in Options',
+  becomes "a draft that survives another chat".
+- `[N:ai] Assumed 102:` How is the loss in an ordinary child shown? (a) By a 🧪 he makes. (b) Both
+  editors on the page, side by side. Pick: a. Cost: he types nine lines to see it, or one by the first
+  🧪. Cost of b: a page whose half is broken on purpose.
+- `[N:ai] Assumed 103:` What do two rows share, to show `$.combine`? (a) Emptying the search, by
+  "Clear" and by a sent chat message. (b) The same by a pick in the list; a double click then opens
+  another chat (seen). (c) Leave `combine` out. Pick: a. Cost: a search stays after a pick, until a
+  chat message is sent or "Clear".
+- `[N:ai] Assumed 105:` Does the page start with a chat open? (a) No, "Pick a chat." (b) Yes, Models.
+  Pick: a, as the empty state is one the user meets, and the exercise returns to it. Cost: one click
+  before the lesson's point shows.
+- `[N:ai] Assumed 106:` Which change does he write? (a) Delete, over all the pieces: an `effect/ui`
+  message, a slice, a fragment, a key that goes. (b) A mark beside each chat that has a draft, which
+  needs an event of the editor and a field of the parent. Pick: a, four places. Cost: how a hidden
+  child reports to its parent stays unpractised.
+
+Assumed, decided:
+
+- `[N:ai] Assumed 104:` Where do the pieces live? (a) In the component's file, as the guide's
+  `NoteEditor`; only the child has its own. (b) A file for the definition, one for the slices, one for
+  the fragments. Pick: a, by `step-used-once-stays-in-its-flow`, each piece being used in this file
+  alone, and the child's own file by `name-carries-its-role`. Cost: the split into files is told in a
+  comment and not shown. Cost of b: more files, pieces exported only to be imported once, and slices
+  that `make typecheck` refuses once they are exported (TS4023).
+- `[N:ai] Assumed 107:` `childMany`, or a `child` for each chat? (a) `childMany`, one key a chat. (b)
+  `child`, which binds one. Pick: a, by `one-source-per-fact`: the chats' ids are in the Model, and a
+  `child` written for each would list them a second time. Cost: `child` is not in the lesson.
+- `[N:ai] Assumed 108:` Do slices and fragments get tests of their own? (a) No, the component's tests
+  see what they do. (b) Yes. Pick: a, by `rule-tested-once-at-its-lowest-unit`, the component being the
+  lowest unit a test can reach, as the pieces are unexported.
+- `[N:ai] Assumed 109:` Does an empty search result say so? (a) No, the list is empty under the box
+  that holds the search. (b) A line "No chat found". Pick: a, by `behaviour-only-as-asked`. Cost: a
+  user may look for the reason a moment.
+
+Questions: none of its own.
+
+### Notes
+
+- `[N:ai]` The plan's review, Rules and Design, before the owner reads it. Applied by the `shaper` in
+  this Shape and in the draft: the open chat's section has a `key`, as one chat's scroll was carried
+  into the next; a test holds that a pick keeps the search; the list's height is fixed, where the
+  finding asked for a ⚠️ on the focus lost by a second quick click on "Send"; the view is a piece too,
+  with its lookup named, so `make` reads as a table of contents; the closing comment names the file
+  split that compiles; fragments are PascalCase; five sentences corrected (the button's place, the
+  slice against `createSlice`, a string that is no bound key, the ⚡ of STEP 4, what the exercise's
+  test can't see); 104 moved to decided with its true cost, 107 given its rule. Declined: none.
+
+### Output
+
+## L11 — Elements it does not draw
+
+Learn step. Question: what do `useRef` and an effect on a node become?
+
+Reference: the guide's editor, a widget tied in by a mount. The guide only declares the editor's library, so the commands add a small one on the browser's own `contentEditable`, inside a copy of `counter`, outside the repository (P2), from this worktree's root:
+
+```sh
+mkdir -p ~/effect-ui-examples
+cp -R repos/effect/examples/ui/counter ~/effect-ui-examples/editor
+cp repos/effect/examples/ui/tsconfig.base.json ~/effect-ui-examples/
+G=repos/effect/ai-docs/src/90_ui
+cp $G/07_browser/10_mounts.ts ~/effect-ui-examples/editor/src/NoteBody.ts
+cp $G/fixtures/domain/Note.ts ~/effect-ui-examples/editor/src/
+cd ~/effect-ui-examples/editor
+sed -i '' 's/"workspace:[^"]*"/"4.2.1"/' package.json
+sed -i '' 's|#domain/Note|./Note.ts|' src/NoteBody.ts
+sed -i '' 's/Counter/NoteBody/g; s/, {}, /, { note: { id: "n1", title: "Groceries", body: "milk" } }, /' src/main.ts
+cat > editor.js <<'JS'
+globalThis.createEditor = (node, text) => {
+  node.contentEditable = 'plaintext-only'
+  node.textContent = text
+  return {
+    destroy: () => node.replaceChildren(),
+    onChange: (report) => (node.oninput = () => report(node.textContent)),
+    setText: (next) => (node.textContent = next),
+    text: () => node.textContent,
+  }
+}
+JS
+sed -i '' 's|<script type="module"|<script src="/editor.js"></script><script type="module"|' index.html
+bun install && bun add -d @effect/platform-node@4.2.1
+bun -e 'import { Effect } from "effect"; import { editedAndReverted } from "./src/NoteBody.ts"
+await Effect.runPromise(Effect.scoped(editedAndReverted)); console.log("passed, with no editor")'
+bun --bun vite           # type after "milk", then click Revert: "milk" is back
+```
+
+Read next: the head of `repos/effect/packages/effect/src/ui/html/HtmlMount.ts`, a mount the library has ready, then `repos/effect/packages/effect/src/ui/internal/mountRun.ts`, which runs them all.
+
+Budget: reference (one guide file) + 600 lines of ours, comments counted: the draft that ran is 539 lines in five files and five lines of the app, plus a tenth. Without comments the draft is 288: component 88, stand-in library 15, test 133, CSS 46, cases 6.
+
+### Shape
+
+Drafted by the `shaper` in a temp copy, effect 4.2.1, and revised on its Rules and Design passes at `813a9d5ada`, comments included: type-checked, linted, tested, each 🧪 made and undone, the page driven in headless Chrome. Built before the owner settles it, on his word "lets go to next 10 lessons". The draft is kept in `/private/tmp/claude-501/s/395084001246/scratchpad/effect-ui-drafts/l11-mounts/`.
+
+Already there:
+
+- The app, `/<folder>` for each lesson, the workbench (L1); a Command as a value (L2); one act on a named element, a ref and `HtmlCommand.focus` (L6).
+- No mount and no size observer in the project's own code, searched: `onMount|Mount\.make|ResizeObserver|IntersectionObserver` in `apps packages application kernel runtime scripts`.
+- No chart in `effect/ui`, searched: `chart` in its installed source; only `Mount.ts` and `html/Canvas.ts` hold the word.
+
+Decisions:
+
+1. L11 stands on Fit's picks he has not answered: Assumed 12 c, 13 b, 19 b, 22 a and 23 b. By the last, the bars lead, the title and the caption support them, and "Hide" stays quiet on the card it acts on (seen on the page blurred). Another answer to 23 changes only the CSS.
+2. `comment-says-why` is bent as in L1; its end is Fit's `[Q:ai] 3`.
+3. First of its kind: `AttachChart`, a mount; `BarChart`, a stand-in for a library from npm; a mount's body run in a test. No data model, deployed contract or case never deferred.
+4. **It leaves its line in Fit in two places.** The width is fed to an `HtmlPlay` and not to a `Scene` (Assumed 114). `OnScreen`, which `research/lessons.md` lists among what the lesson shows, is in his own change and not in the lesson's code (Assumed 111).
+5. **A save swaps the component in place, and a running body keeps its old code** (seen). After a 🧪 inside a body he clicks Hide, then Show. A new field of the Model, as in his own change, reloads the page instead and starts it from `init` (seen). The file's header says both.
+6. Open: Assumed 110, 111, 112, 113, 114, 117 and 118. Decided: 115 and 116.
+
+```text
+view ─ h.div.onMount(AttachChart({ tokens })) ─▶ an empty div on the page ─▶ the body starts
+
+browser ─ new size ─▶ the body ─ width ─▶ ResizedBars ─▶ update ─▶ Model
+chart   ◀─── draw ─── the body ◀─ changes ─ { tokens } ◀─ view ◀─────┘
+
+Hide ─▶ the div goes ─▶ the body's Scope closes: the observer stops, the chart is destroyed
+```
+
+| React | Here |
+|---|---|
+| `useRef`, and `ref.current` in effects | the body's first argument, `node` |
+| `useEffect(() => { … }, [])` | `Mount.makeStream(name, { args }, body)` |
+| the function an effect returns | `Effect.acquireRelease`, one for each thing made |
+| the list of dependencies | `args`, a Schema, and `changes` |
+| a callback prop kept in a ref | `Mount.map`, in the view |
+
+**The lesson**, `apps/ui-learning/l11-mounts/`:
+
+| Unit | What it holds | Neighbour |
+|---|---|---|
+| `bar-chart.ts` › `BarChart`, `barWidth` | stands in for a chart library: `draw(values)`, `destroy()`; the width of one bar, a constant of the file as the view reads it too | first of its kind, searched: `chart` in `apps packages application kernel` |
+| `token-chart.ts` › `AttachChart` | the mount: makes the chart, passes on new args, watches the width, undoes both; STEP 1 and 2 | first of its kind, searched: `onMount\|Mount\.make`; its form, `repos/effect/ai-docs/src/90_ui/07_browser/10_mounts.ts` › `AttachEditor` |
+| `token-chart.ts` › `TokenChart` | the tokens of a chat's replies, as many bars as fit; Hide and Show; STEP 3 to 5 | `apps/ui-learning/l01-loop/ask-box.ts:63` |
+| `token-chart.css` | the card with a corner to drag, the bars, the caption | `apps/ui-learning/l05-slots/chat-pins.css:1` |
+| `__tests__/token-chart.test.ts` | eleven tests: four of `AttachChart`, seven of `TokenChart` | `apps/ui-learning/l06-headless/__tests__/reply-card.test.ts:1`; the stubbed global, `apps/web/__tests__/health-panel.test.ts:37` |
+| `__tests__/testing/token-chart.test-fixture.ts` | two cases, `hidden` and `shown` | `apps/ui-learning/l05-slots/__tests__/testing/chat-pins.test-fixture.ts:14` |
+
+The app gains the alias `#testing/l11-mounts/*` in `package.json`, an `@import` in `styles.css`, and in `main.ts` an import and `'l11-mounts': BrowserHost.mount(TokenChart, {}, root)` in the table.
+
+```ts
+// bar-chart.ts
+export const barWidth = 24
+
+export class BarChart {
+  constructor(node: HTMLElement)
+  draw(values: ReadonlyArray<number>): void
+  destroy(): void
+}
+
+// token-chart.ts, the heart of the lesson
+export const AttachChart = Mount.makeStream(
+  'AttachChart',
+  { args: { tokens: Schema.Array(Schema.Number) } },
+  (node: HTMLElement, _args, changes) =>
+    Stream.callback<number>(
+      Effect.fnUntraced(function* (widths) {
+        const chart = yield* Effect.acquireRelease(
+          Effect.sync(() => new BarChart(node)),
+          (made) => Effect.sync(() => made.destroy()),
+        )
+        yield* Stream.runForEach(changes, ({ tokens }) =>
+          Effect.sync(() => chart.draw(tokens)),
+        ).pipe(Effect.forkScoped)
+        yield* Effect.acquireRelease(
+          Effect.sync(() => {
+            const observer = new ResizeObserver((entries) => {
+              for (const { contentRect } of entries) {
+                Queue.offerUnsafe(widths, Math.floor(contentRect.width))
+              }
+            })
+            observer.observe(node)
+            return observer
+          }),
+          (observer) => Effect.sync(() => observer.disconnect()),
+        )
+      }),
+    ),
+)
+
+export const TokenChartModel = Schema.Struct({
+  isShown: Schema.Boolean,
+  width: Schema.Option(Schema.Number),
+})
+export const TokenChartMessage = UiSchema.TaggedEnum({
+  ClickedToggle: {},
+  ResizedBars: { width: Schema.Number },
+})
+
+// the view
+const tokens = Option.match(model.width, {
+  onNone: () => [],
+  onSome: (width) => Arr.takeRight(replyTokens, Math.floor(width / barWidth)),
+})
+h.button
+  .attr('aria-expanded', `${model.isShown}`)
+  .on('click', TokenChartMessage.ClickedToggle())
+  .children(model.isShown ? 'Hide' : 'Show')
+h.div
+  .class('token-chart__bars')
+  .attrs({ 'aria-label': `Tokens: ${tokens.join(', ')}`, role: 'img' })
+  .onMount(
+    AttachChart({ tokens }).pipe(Mount.map((width) => TokenChartMessage.ResizedBars({ width }))),
+  )
+```
+
+Library constructs, under `repos/effect/packages/effect/src/`: `makeStream` `ui/Mount.ts:512`, `map` `:583`, `run` `:666`; `onMount` `ui/View.ts:1693`; `OnScreen` `ui/html/HtmlMount.ts:147`; `Stream.callback` `Stream.ts:774`; `acquireRelease` `Effect.ts:7148`, `forkScoped` `:9440`; `Queue.offerUnsafe` `Queue.ts:747`; `mounted` and `expectMount` `ui/testing/Play.ts:160`, `:178`; `TestClock.adjust` `testing/TestClock.ts:665`.
+
+What each added thing is for:
+
+- `BarChart`: something that owns the inside of a node. Without it nothing is "not drawn by us", and `changes` has nothing to tell.
+- `args` and `changes`: without them the chart shows for good what it was given first, an empty list.
+- `Effect.forkScoped`: the line that reads `changes` never ends. Without the fork no line below it runs, and no width is ever reported. The type checker says nothing.
+- The width: what only the browser knows. It decides how many replies fit, so the report has a use.
+- `Math.floor`: a page may give 480.6; the caption would show the fraction.
+- `Option` for the width: before the first report there is none, and the view draws that too.
+- Hide and Show: the element leaves the page, which is when the cleanup runs.
+- `aria-expanded` on the button: without it a screen reader hears "Hide", and not that something is open.
+- `role` and `aria-label`: the library's bars say nothing to a screen reader.
+- `figcaption`: says how much of the chat is shown, and is what his own change watches.
+- `resize: horizontal` in the CSS: a corner to drag, so the width changes without the window.
+- `margin-inline-start: auto` on the button: it keeps "Hide" at the far end, and what his own change puts beside the title stays beside it.
+
+What each step says, beside the code:
+
+| Step | ⚛️ replaces | 🔬 `ui/` source | ⚠️ trap |
+|---|---|---|---|
+| header | the table above | `internal/mountRun.ts › attach` | after a save, a body that runs keeps its old code: Hide, then Show; a new field of the Model reloads the page |
+| 1 the mount | `useRef` with `useEffect`; no `null` to check | `Mount.ts › makeStream`, `› make` | the node's type is held by the compiler: with `HTMLCanvasElement`, `h.div.onMount(…)` does not compile |
+| 2 the body | the returned cleanup; the dependency list | `internal/mountRun.ts › stop`, `› update` | `_args` is what the body started with, and stays so |
+| 3 the Model | `useState` set by the effect | none | before the first report there is no width |
+| 4 `onMount` | `<div ref={ref} />`, `onResize` kept in a ref | `Mount.ts › map`; `internal/mountRun.ts › send` | the two below |
+| 5 when is it a mount | none | `html/HtmlMount.ts › OnScreen` | time travel runs no body, so the chart is empty there, unless the mount has a `paint` |
+
+- ⚠️ Step 4: the element's inside is the library's. With a child such as "Loading", drawn until there is a width, the chart wipes the child and the view then removes it. After a browser reload the whole component is gone, with `NotFoundError` in the console; the save alone shows nothing, as a width is known already. All tests stay green, as a test runs no body.
+- ⚠️ Step 4: an element takes one mount, and a second `onMount` throws. Two jobs on one element are two lines of one body, which holds because the line on `changes` is forked.
+- ⚡ Step 2: args are compared by their Schema. From 400 pixels to 350 the view runs at each width, and the chart draws twice.
+- Step 2 explains, in three lines each at most, what no earlier lesson does: `Stream` with `Stream.callback`, `Effect.acquireRelease`, `Effect.forkScoped`, and `Queue.offerUnsafe`, whose `Unsafe` says only that it acts outside any Effect.
+- Step 5 sets four needs apart: work as long as an element, a mount; one act on an element, a Command with a ref; a look that follows a width, CSS `@container`; whether an element is on the screen, `OnScreen`.
+
+The 🧪 lines, each run:
+
+| Change | Fails | On the page |
+|---|---|---|
+| `Effect.void` for the chart's `destroy`, or for the observer's `disconnect` | leaves nothing behind once its element goes | nothing: a leak has no look |
+| `Stream.take(changes, 1)` for `changes` | draws again once the view hands it other replies | after Hide and Show, drag: the caption counts on, the bars stay. After a browser reload, no bar |
+| delete `.pipe(Effect.forkScoped)` | reports the width of its element in whole pixels | after a browser reload: a title, "Hide" and an empty frame, no error |
+| delete `.onMount(…)` | five: hands the chart … (47 and 48), says how wide …, reads the tokens …, puts the chart back … | after a browser reload: a title, "Hide" and an empty frame, no error |
+| `` .key(`${tokens.length}`) `` after `h.div` | none, and the line says so | the devtools' "Everything": `MountEnded` and `MountStarted` at each new number of bars |
+
+In the devtools: one instance, `TokenChart`. Under "Everything", Hide is `ClickedToggle`, then `MountEnded AttachChart`; Show is `ClickedToggle`, `MountStarted AttachChart`, `ResizedBars`. Time travel paints no bars, and as it hides the page the chart reports a width of 0; Resume brings both back.
+
+States: shown or hidden; not measured yet or a width. Nothing here loads or fails.
+
+Examples:
+
+- `describe('AttachChart')`, the body on a stub node, by `Mount.run`:
+  - Given two replies, when the body starts, then a bar is drawn for each.
+  - Given a drawn chart, when the view hands other replies, then the same chart draws them.
+  - Given a watched node, when it becomes 480.6 wide, then 480 is reported, once.
+  - Given a drawn chart, when its element goes, then the node is empty and nothing is watched.
+- `describe('TokenChart')`, by `HtmlPlay`, where the test reports the width in place of the body:
+  - Given the chart shown, when 47 is reported, then it is handed the last reply; when 48, the last two.
+  - Given the same, when 48 is reported, then the caption reads "Width 48 px: the last 2 of 20 replies".
+  - Given the same, before any report, then there is no caption.
+  - Given the same, when 48 is reported, then the chart is named "Tokens: 130, 350".
+  - Given the chart shown and the button "Hide" expanded, when the user clicks it, then the chart is gone and the title stays.
+  - Given the chart hidden and the button "Show" not expanded, when the user clicks it, then the chart is back.
+
+Visible check, from the tree's root:
+
+```sh
+bun --bun vitest run --project unit apps/ui-learning/l11-mounts    # 11 passed
+make ui-learning-dev                                               # open /l11-mounts
+```
+
+- `/l11-mounts`: drag the card's lower right corner, "Width …" and the bars follow. Click Hide with the devtools open on "Everything": `MountEnded AttachChart` is the cleanup.
+- `/__workbench/`: `TokenChart/hidden`, `TokenChart/shown`.
+
+Your change, if `[Q:ai] 1` of L1 is a yes: "New" beside the title until the caption under the chart has been on the screen, as a chat marks a reply not read yet. It also stands there while the chart is hidden. Once read, it is read for good, whatever Hide, Show or a new width does. It takes `HtmlMount.OnScreen` on the caption, an `effect/ui` message with its row in `update`, and a field of the Model. Paste these lines at the end of `describe('TokenChart')`, import `HtmlMount`, and make them pass:
+
+```ts
+const caption = Locator.tag('figcaption')
+
+it.effect('says "New" until the caption has been on the screen', () =>
+  Effect.gen(function* () {
+    const play = yield* HtmlPlay.fromCase(TokenChartCases.shown)
+    yield* play.mounted(AttachChart, 480)
+    yield* play.mounted(caption, HtmlMount.OnScreen, false)
+
+    yield* play.click(HtmlLocator.role('button', { name: 'Hide' }))
+
+    yield* play.expect(Locator.text('New')).toExist()
+  }).pipe(Effect.provide(TestHost.layer())),
+)
+
+it.effect('drops "New" for good once the caption has been on the screen', () =>
+  Effect.gen(function* () {
+    const play = yield* HtmlPlay.fromCase(TokenChartCases.shown)
+    yield* play.mounted(AttachChart, 480)
+    yield* play.mounted(caption, HtmlMount.OnScreen, true)
+    yield* play.expect(Locator.text('New')).toBeAbsent()
+
+    yield* play.click(HtmlLocator.role('button', { name: 'Hide' }))
+    yield* play.click(HtmlLocator.role('button', { name: 'Show' }))
+    yield* play.mounted(AttachChart, 240)
+    yield* play.mounted(caption, HtmlMount.OnScreen, false)
+
+    yield* play.expect(Locator.text('New')).toBeAbsent()
+  }).pipe(Effect.provide(TestHost.layer())),
+)
+```
+
+To see it: a window about 200 px high, reload, and "New" stays until he scrolls to the caption.
+
+Assumed, open; strike one to change it, the build takes the pick meanwhile:
+
+- `[N:ai] Assumed 110:` What is the widget? (a) A class of 15 lines in the lesson's folder that stands in for a chart library. (b) A real library from npm: a dependency in a catalog, for one lesson. (c) The guide's editor: its text goes both ways, which is a form's subject (L14). Pick: a. Cost: he ties in no library he knows by name.
+- `[N:ai] Assumed 111:` Where does he meet `OnScreen`? (a) In his own change, and named in STEP 5. (b) In the lesson's code, a second mount with a message and a field. (c) In the Reference alone. Pick: a, the smaller lesson, and he writes the attaching himself. Cost: if he skips the change, he never sees it run.
+- `[N:ai] Assumed 112:` One mount or two? (a) One, that draws and reports, named one level up, `AttachChart`, as `name-and-body-say-one-thing` asks of a unit with two jobs and as the guide names its `AttachEditor`. (b) Two, on two elements: one measures, one draws. Pick: a; the chart's own width is what is needed, and an element takes one mount. Cost: the smallest mount, one that only reports, is not seen alone.
+- `[N:ai] Assumed 113:` What is the width for? (a) It decides how many replies are drawn. (b) It is only shown in the caption: a smaller view, and the chart's args then never change, so `changes` has nothing to tell and the lesson cannot show it. Pick: a. Cost: a few lines that count what fits.
+- `[N:ai] Assumed 114:` What drives the component's tests? (a) `HtmlPlay`. (b) A `Scene`, as Fit's line says: there each new mount must be named before the next step, so his `OnScreen` would break tests he did not touch. Pick: a. Cost: it departs from Fit's "a `Scene` fed a width".
+- `[N:ai] Assumed 117:` Which change does he write? (a) "New" until read, by `OnScreen`. (b) A click on a bar reported by the chart: the mount's result becomes a union, and the tests that feed a number change with it. Pick: a. Cost: to see it he must lower the window.
+- `[N:ai] Assumed 118:` How does he change the width? (a) The card's corner, by CSS `resize`, or the window. (b) The window alone: one CSS line and one sentence less, the smaller addition. Pick: a, as the devtools and the card then stay in view while he drags. Cost: the corner cannot be moved by the keyboard.
+
+Assumed, decided:
+
+- `[N:ai] Assumed 115:` How is the body tested, as no test host runs one? (a) By `Mount.run`, on a stub node and a stubbed `ResizeObserver`, as the library tests `OnScreen`. (b) Not at all: a lost cleanup or a dead `changes` would pass, which `behaviour-lands-with-its-failing-test` rules out. (c) In `happy-dom`, a new dependency, where `.claude/CLAUDE.md` takes a module of `effect` "where one serves". Pick: a. The stub follows `case-owns-its-environment`: put in place inside the case, restored after it, the suite in turn. Cost: about 40 lines of stub, the hardest part of the test file to read.
+- `[N:ai] Assumed 116:` Does the mount get a `paint`, so time travel shows the chart? (a) No, one ⚠️ names it. (b) Yes, one line that no test sees. Pick: a, by `behaviour-only-as-asked`: nothing asked for it. Cost: the chart is empty in time travel.
+
+Questions: none of its own.
+
+### Notes
+
+- `[N:ai]` The plan's review, Rules and Design, before the owner reads it. Applied by the `shaper` in this Shape: the mount is `AttachChart`, where the draft said `DrawBars` for a body that draws and reports; `barWidth` is a constant of its file; the line on `changes` is forked and stands before the observer, so a line after it runs and a test sees the fork go; the tests settle by `TestClock.adjust(0)`; the pasted tests refuse four wrong answers they let through, and "New" inside the title passes; "New" stands beside the title; the sentence on a save names the new field; Assumed 113 and 118 are open, 115 decided. Declined: `Stream.changes` over the widths, marked Speculative.
+
+### Output
+
+## L12 — Server data
+
+Learn step. Question: who fetches, polls and supplies the client?
+
+Reference: the `domains` example, a search as you type over a query. It runs as is, outside the repository (P2), from this worktree's root:
+
+```sh
+mkdir -p ~/effect-ui-examples
+cp -R repos/effect/examples/ui/domains repos/effect/examples/ui/tsconfig.base.json ~/effect-ui-examples/
+cd ~/effect-ui-examples/domains
+sed -i '' 's/"workspace:[^"]*"/"4.2.1"/' package.json
+bun install && bun add -d @effect/platform-node@4.2.1
+bunx --bun vitest run    # 12 passed
+bun --bun vite           # type "chat": the names show at once, the prices a moment later
+```
+
+Read `src/domains/queries/SearchDomains.ts` (18 lines). In `src/App.ts` read only the `queries` record and `RetrySearch`.
+
+Read next: `repos/effect/ai-docs/src/90_ui/04_data/10_component-queries.ts`.
+
+Budget, comments counted: 1,005 lines of ours.
+
+| Part | Draft | Plus a tenth |
+|---|---|---|
+| The lesson: component 313, CSS 65, test 207, cases 59 | 644 | 710 |
+| P4, the lessons' api: code 225, tests 41 | 266 | 295 |
+
+### Shape
+
+Drafted by the `shaper` in a temp copy at 4.2.1 and revised on its Rules and Design passes:
+
+- It is type-checked, linted, formatted and tested.
+- Each 🧪 was made and undone, on the tests and on the page.
+- Each code line of the lesson and of P4 was deleted in turn, and the tests or the compiler noticed every one.
+- The page was driven in headless Chrome.
+
+It is built before the owner settles it. Each line that waits for him names the pick the build takes meanwhile.
+
+Already there:
+
+- The app, `/<folder>` per lesson and the workbench (L1).
+- `Layer`, `toLayer`, `Command.Service` and `Component.provide` (L2).
+- `Component.noop` (L6).
+- One query component in the product, `apps/web/features/health/health-panel.ts:13`. It has no polling, debounce or retry.
+- The product's own names for a chat's rule, client and handlers. The lessons cannot import them (Fit's Assumed 15).
+
+Decisions:
+
+1. L12 stands on Fit's unanswered picks: Assumed 12 c, 13 b, 15 a, 19 b, 22 a, 23 b, and `[Q:ai] 3`.
+2. It departs from Fit's P4 table. Fit's lines change with it:
+   - **The page is cut from the network at `HttpClient`, not at `Fetch`** (Assumed 123), so `ApiFetchLayer` becomes `PageHttpClientLayer`.
+   - **The ask, its 409 and `ensureNoActiveRun` come with L13** (Assumed 125).
+   - `Chat` is named `ChatController`, by `name-carries-its-role`.
+   - The seeded Run lasts 20 s, not 3 (Assumed 122), and `Run` holds `endsAt`, not `startedAt`.
+   - A `search` endpoint is added (Assumed 124).
+   - The tests run over the real handlers, not scripted answers (Assumed 127).
+   - The failing first read is the lesson's own Layer, not P4's.
+3. First of its kind:
+   - `RetryChat`;
+   - `PageHttpClientLayer`;
+   - in the project's code, `refetchInterval`, `debounce` and `dropPrevious`.
+4. Data-model rows: the fields of `Run`, `ChatView` and `FoundChat`, in the page's memory only. No table, no deployed contract.
+5. Near `one-source-per-fact`, as Fit says: P4's `ChatPolicy` resembles the product's.
+6. **A save of the lesson's file reloads the page**, as `ui/html/internal/hotOn.ts › plain` swaps only a component with no Layer and no queries.
+   - The title and the picked chat come back, and the first read fails again.
+   - If the tab was hidden meanwhile, the chat is read again as he returns.
+   - The browser's own reload starts empty.
+7. Open: Assumed 120 to 125, 128 and 129. Decided: 126 and 127.
+
+```text
+type a title ─▶ Model ─▶ args ─300 ms─▶ SearchChats ─┬─▶ cache ─▶ h.queries ─▶ view
+pick a chat ──▶ Model ─▶ args ────────▶ GetChat ─────┘
+                                         ↺ each second, until the reply is there
+
+GetChat ─▶ ApiClient ─▶ HttpClient: FirstReadFailsLayer ─▶ PageHttpClientLayer ─▶ ChatHandler ─▶ ChatController
+```
+
+| React | Here |
+|---|---|
+| `queryKey` and `queryFn` | a class: its name, its args and an endpoint |
+| `useQuery(…)` | a line in the component's `queries` |
+| `enabled: false` | `args` returns `undefined` |
+| `placeholderData: keepPreviousData` | the default; `dropPrevious` turns it off |
+| `<Suspense fallback>` and an error boundary | branches of `AsyncResult.match` |
+| `useDeferredValue`, a debounced copy | `debounce` |
+| `QueryClientProvider` | nothing: each mounted page has a cache |
+
+**The lesson**, `apps/ui-learning/l12-query/`:
+
+| Unit | What it holds | Neighbour |
+|---|---|---|
+| `chat-finder.ts` › `SearchChats`, `GetChat` | the two questions; STEP 1, 2 | `apps/web/features/health/health-panel.ts:13` |
+| `chat-finder.ts` › `RetryChat` | "Try again"; STEP 3 | first of its kind, searched: `Command\.make` in `apps/ui-learning`; its form, `repos/effect/examples/ui/domains/src/App.ts › RetrySearch` |
+| `chat-finder.ts` › `ChatFinder` | Model, queries, view; STEP 4 to 6 | `apps/web/features/health/health-panel.ts:33` |
+| `chat-finder.ts` › `FirstReadFailsLayer`, `ChatFinderLayer` | who supplies the client; STEP 7 | `apps/ui-learning/l02-command/ask-panel.ts` › its Layer |
+| `chat-finder.css` | the chat leads, the list is quieter | `apps/ui-learning/l01-loop/ask-box.css:1` |
+| `__tests__/chat-finder.test.ts` | fourteen tests | `apps/ui-learning/l02-command/__tests__/ask-panel.test.ts` |
+| `__tests__/testing/chat-finder.test-fixture.ts` | four cases: `cut`, `nothing`, `start`, `unavailable` | `apps/ui-learning/l02-command/__tests__/testing/ask-panel.test-fixture.ts` |
+
+Where `ChatFinder` leaves its neighbour `HealthPanel`:
+
+- It reads by `AsyncResult.match`, where the neighbour uses `builder`. `match` asks for all three branches; `builder` compiles with one left out. STEP 6 says so.
+- `onFailure` drops the cause, as the page says one thing for each failure.
+- Both queries are exported, as the fixtures give them other answers.
+
+**P4, the lessons' api**, `apps/ui-learning/api/`, begun here:
+
+| File | Holds | Neighbour |
+|---|---|---|
+| `chat.model.ts` | `ChatId`, `Run`, `ChatView`, `FoundChat` | `application/core/chat/domain/run/run.model.ts` |
+| `chat-policy.ts` | `ChatPolicy.isActive` | `application/core/chat/domain/chat/chat-policy.ts:7` |
+| `chat.service.ts` | `ChatController`: three chats made inside `layer`, "Layers" with an active Run | `application/core/chat/services/` |
+| `chat.http.ts` | `chatsPath`, `ChatHttp`, `Api` | `apps/rest-api/chat/chat.http.ts` |
+| `chat.handler.ts` | `ChatHandler`, one call an endpoint | `apps/api/chat/chat.handler.ts:9` |
+| `api.client.ts` | `ApiClient.layer`, its `HttpClient` left open | `apps/web/shared/api.client.ts:9`, which closes it over `fetch` |
+| `api.layer.ts` | `PageHttpClientLayer`: an `HttpClient` the handlers answer, 400 ms an answer | first of its kind in the project, searched: `toWebHandler`, `HttpClient\.make`; its precedent is `HttpApiTest.groups`, below |
+| `__tests__/chat-policy.test.ts`, `__tests__/api.layer.test.ts` | two tests; three | `apps/ui-learning/__tests__/` |
+
+`PageHttpClientLayer` against its precedent, `http-api/HttpApiTest.ts › groups`:
+
+- **Copied:** `HttpRouter.toHttpEffect` over the api, `HttpServerRequest.fromClientRequest`, `HttpServerResponse.toClientResponse`, a scope for each request, `orDie`. A missing handler does not compile.
+- **Left out:** the scope kept open for a stream, the hook before a response, the placeholder for a group not chosen. No endpoint here streams, sets a cookie or lacks its handler.
+- **Added:** the 400 ms.
+- **Why not `groups` itself:** it hands back a finished client, so nothing could stand between that client and the handlers, and `ApiClient` would have no use.
+- **Why not `HttpRouter.toWebHandler`:** it makes a runtime of its own, which the test's clock would not reach (read, not run).
+
+| Endpoint | Used by |
+|---|---|
+| `search`, GET `/chats?title=` | L12 |
+| `get`, GET `/chats/:chatId` | L12, L13 |
+
+The app gains four lines: the alias `#testing/l12-query/*`, an `@import`, and in `main.ts` an import and `'l12-query': BrowserHost.mount(ChatFinder, {}, root)`.
+
+```ts
+// chat-finder.ts
+export class GetChat extends UiHttpApi.QueryService<GetChat>()(
+  '@app-template/apps/ui-learning/l12-query/GetChat',
+  {
+    api: Api,
+    client: ApiClient,
+    endpoint: 'get',
+    group: 'chats',
+    refetchInterval: (result) =>
+      AsyncResult.isSuccess(result) &&
+      Arr.some(result.value.runs, (run) => Option.isNone(run.reply))
+        ? '1 second'
+        : undefined,
+    staleTime: '1 minute',
+  },
+) {}
+
+const RetryChat = Command.make('…/RetryChat', { args: {} }, () =>
+  Effect.as(GetChat.invalidate(), Component.noop),
+)
+
+// Model: { chatId: Schema.Option(ChatId), title: Schema.String }
+// messages: ClickedChat { chatId }, ClickedRetry {}, UpdatedTitle { title }
+queries: {
+  chat: {
+    args: ({ model }) =>
+      Option.getOrUndefined(Option.map(model.chatId, (chatId) => ({ params: { chatId } }))),
+    dropPrevious: true,
+    query: GetChat,
+  },
+  found: {
+    args: ({ model }) => ({ query: { title: model.title } }),
+    debounce: '300 millis',
+    query: SearchChats,
+  },
+},
+
+const FirstReadFailsLayer = Layer.effect(
+  HttpClient.HttpClient,
+  Effect.gen(function* () {
+    let isFailing = true
+    return HttpClient.transform(yield* HttpClient.HttpClient, (answer, request) => {
+      if (!isFailing || !pipe(request.url, Str.includes(`${chatsPath}/`))) return answer
+      isFailing = false
+      return Effect.succeed(
+        HttpClientResponse.fromWeb(request, new Response(null, { status: 503 })),
+      )
+    })
+  }),
+)
+
+export const ChatFinderLayer = Layer.mergeAll(GetChat.layer, SearchChats.layer).pipe(
+  Layer.provide(ApiClient.layer),
+  Layer.provide(FirstReadFailsLayer),
+  Layer.provide(PageHttpClientLayer),
+)
+
+// api/chat.model.ts
+Run       = { ask: string; endsAt: number; reply: string }
+ChatView  = { runs: ReadonlyArray<{ ask: string; reply: Option<string> }>; title: string }
+FoundChat = { id: ChatId; title: string }
+
+// api/chat.service.ts, ChatController
+getOne: (id: ChatId) => Effect<ChatView>
+list:   (where: { title: string }) => Effect<ReadonlyArray<FoundChat>>
+
+// api/api.layer.ts
+export const PageHttpClientLayer = Layer.effect(
+  HttpClient.HttpClient,
+  Effect.gen(function* () {
+    const app = yield* HttpRouter.toHttpEffect(ApiRoutesLayer)
+    return HttpClient.make((request) =>
+      app.pipe(
+        Effect.map((response) => HttpServerResponse.toClientResponse(response, { request })),
+        Effect.provideService(
+          HttpServerRequest.HttpServerRequest,
+          HttpServerRequest.fromClientRequest(request),
+        ),
+        Effect.scoped,
+        Effect.orDie,
+        Effect.delay('400 millis'),
+      ),
+    )
+  }),
+)
+```
+
+Library constructs, under `repos/effect/packages/effect/src/`:
+
+- `ui/UiHttpApi.ts › QueryService`
+- `ui/Query.ts › isStale`, `intervalMs`, `paused`, `edgePass`, `invalidateEntry`
+- `ui/internal/queryRun.ts › wouldFetch`
+- `ui/internal/queries.ts › open`
+- `ui/Command.ts › make`
+- `reactivity/AsyncResult.ts › match`, `value`, `builder`
+- `http/HttpClient.ts › HttpClient`, `make`, `transform`
+- `http/HttpClientResponse.ts › fromWeb`
+- `http/HttpRouter.ts › toHttpEffect`
+- `http/HttpServerRequest.ts › fromClientRequest`
+- `http/HttpServerResponse.ts › toClientResponse`
+
+What each added thing is for:
+
+- `SearchChats`: without it nothing shows `debounce` or the old answer kept while a new one comes.
+- The search ignores case: without it "lay" does not find "Layers".
+- `staleTime`: the library requires it. A chat read again within a minute costs no request.
+- `RetryChat`: no timer retries a failure, so without it a failed chat waits until he leaves the tab and returns.
+- `dropPrevious`: without it the chat of the last pick stands under the new one's mark.
+- "No chat has this title.": without it an empty list is a blank page.
+- `aria-busy`, `aria-current`: said to a screen reader, and read by the CSS.
+- "Trying again…": without it a click on "Try again" shows nothing for 400 ms.
+- `FirstReadFailsLayer`: without it the page never fails. It is the lesson's own and not P4's, by `wrap-or-compose-by-who-needs-it`: only L12 needs the failure.
+- The 400 ms: without them no loading state is ever seen.
+- `chatsPath`: the routes and the failing read take the path from one place.
+
+What each step says, beside the code:
+
+| Step | ⚛️ replaces | 🔬 source | ⚠️ trap |
+|---|---|---|---|
+| 1 a query | `queryKey` and `queryFn`, which nothing keeps in step | `ui/UiHttpApi.ts › QueryService`; `ui/Query.ts › isStale` | an older answer still shows at once, a new one is fetched behind it |
+| 2 polling | the function form of `refetchInterval` | `ui/Query.ts › intervalMs`, `› paused` | a failure is an answer too and ends the poll. No timer asks again; a return to the tab or of the network does, `› edgePass` |
+| 3 "Try again" | `refetch()` | `ui/Query.ts › invalidateEntry` | none |
+| 4 the Model | an effect that copies `data` into state | none | a copy is a second truth: the poll changes the answer, the copy stays |
+| 5 `queries` | `useQuery` in the body | `ui/internal/queryRun.ts › wouldFetch` | none |
+| 6 the view | `<Suspense>`, an error boundary | `ui/internal/queries.ts › open`: other args keep the last good answer; after a failure they start from `Initial` | `waiting` is true during a poll too, so greying on it would blink each second. After a retry succeeds, nothing has the focus |
+| 7 the client | an `axios` instance and a module mock | `http/HttpClient.ts › HttpClient`; an app with a server gives `FetchHttpClient.layer` | none: the compiler asks for a missing client |
+
+The 🧪 lines, each run, with every test that failed:
+
+| Change | Fails | On the page |
+|---|---|---|
+| `refetchInterval` always `'1 second'` | "shows the reply once it comes, and then stops asking"; "stops asking once a poll fails" | a chat that could not be read comes by itself a second later; in *Everything* `FetchStarted` never ends |
+| delete `refetchInterval` | the same two | "The assistant is replying…" stays (seen 22 s on) |
+| delete `dropPrevious` | "takes the old chat away once another one is picked" | read "Models", pick "Commands": "Models" stays for 400 ms beside a marked "Commands" |
+| delete `debounce` | "searches once the typing stops" | "layers" typed at 175 ms a key: six `FetchStarted`, one with the line. With the line and 330 ms a key it is six as well, so the comment gives the limit |
+| delete `Layer.provide(PageHttpClientLayer)` | the compiler, in `main.ts` and the tests: "requires a service that is missing … `HttpClient`" | nothing shows, and the console says "Service not found: effect/HttpClient" |
+
+In the devtools, *Everything* shows a retry as `ClickedRetry`, `RetryChat started`, `FetchStarted …/GetChat`, `QueryChanged chat`, `RetryChat ended`, and `QueryChanged chat` once the answer is there. The Network tab shows no request.
+
+States:
+
+- **List:** loading, loaded, old list busy, empty, failed.
+- **Chat:** none picked, loading, failed, trying again, replying, replied.
+
+Examples, under `describe('ChatFinder')`, all through `HtmlPlay` with the test's clock. All but two run over the real handlers:
+
+- Given a page just opened, then it says "Loading the chats…", and 400 ms later lists all three.
+- Given two letters typed 299 ms apart, then one request goes, 300 ms after the last.
+- Given a letter typed, then the old list stays, `aria-busy`, until the new one is there.
+- Given "zzz" in the box, then "No chat has this title." shows.
+- Given an api that fails (`unavailable`, `toLayer`), then an alert says so.
+- Given no chat picked, then no chat is asked for.
+- Given a pick, then that button alone has `aria-current`.
+- Given the first read fails, then an alert says that the chat could not be read.
+- Given that failure, when the user tries again, then the button says "Trying again…", and the chat replaces the alert.
+- Given that failure, when the user leaves the tab and returns, then the chat is read again and shows.
+- Given a chat read, when another is picked, then the old one is gone and "Loading the chat…" shows.
+- Given a chat read less than a minute ago, when it is picked again, then it shows with no request.
+- Given a Run at work, then the reply appears once it is ready, and 10 s later no request more.
+- Given a poll that fails (`cut`, `toLayer`), then "Try again" shows and polling has stopped.
+
+P4's own tests:
+
+- `ChatPolicy.isActive` a moment before a Run's end and at it.
+- Search by an empty title, by a part of one, and in another case.
+
+Visible check, from the tree's root:
+
+```sh
+bun --bun vitest run --project unit apps/ui-learning/l12-query apps/ui-learning/api   # 19 passed
+make ui-learning-dev                                                                  # open /l12-query
+```
+
+- `/l12-query`: pick "Layers", click "Try again", and wait. The reply comes by itself 20 seconds after the load. Then type "lay".
+- `/__workbench/`: `ChatFinder/cut`, `/nothing`, `/start`, `/unavailable`.
+
+Your change, if `[Q:ai] 1` of L1 is a yes: when a poll fails, the chat you were reading leaves the page. Keep it there, beside the failure and its button. `AsyncResult.value(…)` hands back the last good answer, from a failure too. Paste these at the end of `describe`:
+
+```ts
+it.effect('keeps the chat on the page when a poll fails', () =>
+  Effect.gen(function* () {
+    const play = yield* HtmlPlay.fromCase(ChatFinderCases.cut)
+
+    yield* TestClock.adjust('1400 millis')
+
+    yield* play.expect(alert).toHaveText('This chat could not be read.Try again')
+    yield* play.expect(chat).toHaveText(/How does a Layer work\?/)
+  }).pipe(Effect.provide(TestHost.layer())),
+)
+
+it.effect('keeps the chat on the page while the user tries again', () =>
+  Effect.gen(function* () {
+    const play = yield* HtmlPlay.fromCase(ChatFinderCases.cut)
+    yield* TestClock.adjust('1400 millis')
+
+    yield* play.click(tryAgain)
+
+    yield* play.expect(alert).toHaveText('This chat could not be read.Trying again…')
+    yield* play.expect(chat).toHaveText(/How does a Layer work\?/)
+  }).pipe(Effect.provide(TestHost.layer())),
+)
+```
+
+Both are red on the draft and green on the honest answer. At least one is red on each of six wrong answers:
+
+- the chat gone while "Trying again…" shows (the second test alone sees it);
+- the chat in place of the failure;
+- the chat inside the alert;
+- polling through the failure;
+- `dropPrevious` deleted;
+- the button gone while the chat is kept.
+
+See it at `/__workbench/ChatFinder/cut`, two seconds after it opens.
+
+Assumed, open; strike one to change it, the build takes the pick meanwhile:
+
+- `[N:ai] Assumed 120:` One component or two?
+  - (a) One, with two queries. (b) A list and a chat, parent and child.
+  - Pick: a, the least that answers the question. Cost: he does not see two components share one cached answer.
+- `[N:ai] Assumed 121:` Is a child swapped by a Layer (`Feature.Service`) shown, as `research/lessons.md` planned?
+  - (a) No, a `Later` line. (b) Yes, a STEP 8.
+  - Pick: a, as the question is answered without it. Cost: he meets it only in `repos/effect/ai-docs/src/90_ui/02_composition/30_feature-services.ts`.
+- `[N:ai] Assumed 122:` How long does the seeded Run last?
+  - (a) 20 s. (b) 3 s, as in Fit.
+  - Pick: a; within 3 s nobody can pick the chat, meet the failure and retry, so no poll would be seen. Cost: a wait, and a reload to see it again.
+- `[N:ai] Assumed 123:` Where is the page cut from the network?
+  - (a) At `HttpClient`, which `ApiClient` leaves open. (b) At `Fetch`, as in Fit and in `apps/web/shared/api.client.ts`.
+  - Pick: a. A missing client does not compile, which answers "who supplies the client?". With b it compiles, and the page calls `http://api.test` for real. It also needs no `fetch` written by hand.
+  - Cost: `ApiClient` differs from the product's, which closes itself over `fetch`; L13 and L14 change one name each.
+- `[N:ai] Assumed 124:` What is searched?
+  - (a) The chats' titles, by an endpoint `search`. (b) Nothing; `debounce` is left out.
+  - Pick: a, as search as you type is in the research entry. Cost: one endpoint more than Fit, which L12 alone uses.
+- `[N:ai] Assumed 125:` Is `ask` built now, though L12's page never calls it?
+  - (a) Yes, with its tests, as Fit gives P4 to L12. (b) With L13.
+  - Pick: b. Until L13 nobody calls it, which `minimal-inside-each-unit` names dead code, and he is sent to read `../api` in this lesson. Cost: L13 changes six files of P4, 134 lines added and 19 removed with the tests; the patch is written and run.
+- `[N:ai] Assumed 128:` What shows while another chat loads?
+  - (a) "Loading the chat…", by `dropPrevious`. (b) The old chat, greyed.
+  - Pick: a; an old chat under a new mark is false, while an old list during a search is only late. Cost: a flash of text at each first pick.
+- `[N:ai] Assumed 129:` Which change does he write?
+  - (a) The chat kept beside a failed poll. (b) The search's own "Try again".
+  - Pick: a, about five lines, and a real defect of the draft. Cost: until he writes it, a failed poll takes the chat away.
+
+Assumed, decided:
+
+- `[N:ai] Assumed 126:` What is a chat's id?
+  - (a) One of three literals. (b) Any string, with a 404.
+  - Pick: a, by `behaviour-only-as-asked` and `invariant-lives-in-the-schema`: no lesson makes or deletes a chat.
+- `[N:ai] Assumed 127:` What do the tests stand on?
+  - (a) The real handlers on the test's clock, `toLayer` only for what they cannot do. (b) Scripted answers, as in Fit.
+  - Pick: a, by `double-is-the-plainest-for-its-job`. Cost: a break in P4 fails L12's tests too.
+
+Questions: none of its own.
+
+### Notes
+
+### Output
+
+## L13 — A write the list learns of
+
+Learn step. Question: how does the list learn of an ask?
+
+Reference: the guide's `40_command-results.ts`, a shared Command that says which query it outdates. No example app has one, so the guide's file and its services run inside a copy of `counter`, outside the repository (P2), from this worktree's root:
+
+```sh
+mkdir -p ~/effect-ui-examples
+cp -R repos/effect/examples/ui/counter ~/effect-ui-examples/duplicate-note
+cp repos/effect/examples/ui/tsconfig.base.json ~/effect-ui-examples/
+G=repos/effect/ai-docs/src/90_ui
+cp -R $G/fixtures/domain $G/fixtures/notes ~/effect-ui-examples/duplicate-note/src/
+cp $G/01_basics/40_command-results.ts ~/effect-ui-examples/duplicate-note/src/NoteList.ts
+cd ~/effect-ui-examples/duplicate-note
+sed -i '' 's/"workspace:[^"]*"/"4.2.1"/; s|"type": "module",|"type": "module", "imports": { "#*": "./src/*.ts" },|' package.json
+cat > src/main.ts <<'E'
+import { ListNotes } from "#notes/queries/ListNotes"
+import { Notes } from "#notes/services/Notes"
+import { Effect, Layer } from "effect"
+import { Component } from "effect/ui"
+import { BrowserHost } from "effect/ui/html"
+import { DuplicateNote, NoteListNoDeps } from "./NoteList.ts"
+
+const NotesMemory = Notes.layerMemory([{ id: "1", title: "Groceries", body: "Milk" }])
+const NoteList = Component.provide(
+  NoteListNoDeps,
+  Layer.mergeAll(ListNotes.layer, DuplicateNote.layer).pipe(Layer.provide(NotesMemory))
+)
+BrowserHost.mount(NoteList, {}, document.getElementById("root")!).pipe(Layer.launch, Effect.runFork)
+E
+bun install && bun add -d @effect/platform-node@4.2.1
+bun --bun vite           # click "Duplicate": "Groceries (copy)" joins the list, and "Duplicated" shows
+```
+
+Read next: `repos/effect/ai-docs/src/90_ui/04_data/30_stream-writes.ts`, the one guide with a patch (`optimistic`), there over a stream. Then `repos/effect/packages/effect/src/ui/Query.ts › Patch`.
+
+Budget: reference (103 lines, one file and its fixtures) + 595 lines of ours, comments counted. The draft that ran is 541: component 270 (109 of them code), tests 165, cases 55, CSS 51.
+
+### Shape
+
+Drafted by one `shaper`, revised by another on its Rules and Design passes, over L12's draft of `apps/ui-learning/api/`, which it takes as it is. In a temp copy of the tree at `813a9d5ada`: type-checked, linted, tested, each code line of the component deleted in turn, each 🧪 made and undone, the page driven in headless Chrome. Built before the owner settles it, on his word to build ahead: each line that waits for him names the pick the build takes meanwhile.
+
+Already there:
+
+- A Command that `update` returns, `mode: 'switch'`, `$.set(…).run(…)` and `Component.provide` (L2). `Component.noop` (L6).
+- From L12, built before this step: P4 with its `get` and `ask`, `GetChat` as a query, `AsyncResult.match`, `staleTime`, `RetryChat`.
+- No write that touches a query in the project's own code. Searched: `CommandService|optimistic` in tracked files outside `repos` and `docs`, no file.
+
+Decisions:
+
+1. L13 stands on five picks of Fit he has not answered: Assumed 12 c, 13 b, 15 a, 19 b and 22 a.
+2. `comment-says-why` is bent as in L1; its end is Fit's `[Q:ai] 3`.
+3. First of its kind: `SendAsk`, a Command made from an endpoint with a patch. No data model, deployed contract or case never deferred.
+4. **The page opens on the idle chat `c1`.** The first ask is taken, and a second within 3 seconds is refused by the api's own rule, however long he reads the code first (Assumed 130).
+5. **The form waits for the list.** The library drops a patch over a query with no answer yet, or a failed one, in silence (`ui/Query.ts › beginRun`), so a form always on the page would lose sight of an ask. The trap is a ⚠️ with a 🧪 (Assumed 132).
+6. **A failed read has a way back**, "Try again" (Assumed 134). Without it a read lost after an ask takes the list, the box and its text off the page until the user leaves the tab and returns.
+7. **`optimistic` alone, with no `invalidates`.** A patch already has its query read again, so a second line would say it twice (Assumed 131).
+8. The Model holds the page's own words for a failure, `Refused` and `Unclear`, never the client's class name (`port-speaks-the-domain`, strict).
+9. `styles.css` gains `--color-danger`, the line L9's draft also adds, same value and place (`one-source-per-fact`). The older literals in L2's and L3's CSS stay, by Fit's Assumed 13.
+10. Known and named, not fixed: the new row moves the form down, so the second press of a double click lands off the button and the button loses the focus. One ask is sent (Assumed 138).
+11. Open: Assumed 130, 132, 134, 135, 137, 138. Decided: 131, 133, 136, 139.
+
+```text
+submit ─▶ update ─SendAsk─┬─ a patch over GetChat's answer ─▶ the list shows the ask, at once
+                          └─▶ api ─┬─ taken ─▶ GetChat is read again, then the patch goes
+                                   └─ 409 ───▶ the patch goes, and GetChat is read again
+                                               └─ FailedSendAsk ─▶ update ─▶ "… did not take"
+```
+
+| React | Here |
+|---|---|
+| `useMutation(ask)` | `UiHttpApi.CommandService` over the endpoint |
+| `onMutate`: cancel reads, snapshot, `setQueryData` | `optimistic`, one function from the old value to the new |
+| `onError`: put the snapshot back | nothing: the cache kept the api's answer under the patch |
+| `onSettled`: `invalidateQueries` | implied by the patch |
+| `isPending` | `h.patched.chat` |
+| `mutate(ask, { onError })` | `Command.match` |
+
+**The lesson**, `apps/ui-learning/l13-write/`:
+
+| Unit | What it holds | Neighbour |
+|---|---|---|
+| `chat-asks.ts` › `GetChat` | the list as a query, no polling; STEP 1 | L12's own `GetChat`, `apps/ui-learning/l12-query/chat-finder.ts:74` in its draft |
+| `chat-asks.ts` › `chatArgs` | the one chat of the page, read by the query, the patch and the write | first of its kind, searched: `chatId` in `apps/ui-learning` at `813a9d5ada` |
+| `chat-asks.ts` › `SendAsk` | the write and its patch; STEP 2 | first of its kind, searched: `CommandService\|optimistic` outside `repos` and `docs`; its form, the example at `repos/effect/packages/effect/src/ui/UiHttpApi.ts:49` |
+| `chat-asks.ts` › `RetryChat` | the failed read, asked for again | L12's own `RetryChat`, `chat-finder.ts:100` in its draft |
+| `chat-asks.ts` › `ChatAsksNoDeps` | Model, update, view; STEP 3 to 5 | `apps/ui-learning/l02-command/ask-panel.ts:192` |
+| `chat-asks.ts` › `ChatAsksLayer`, `ChatAsks` | the wiring; STEP 6 | `apps/ui-learning/l02-command/ask-panel.ts:302` |
+| `chat-asks.css` | `.chat-asks` | `apps/ui-learning/l02-command/ask-panel.css:1` |
+| `__tests__/chat-asks.test.ts` | ten tests | `apps/ui-learning/l02-command/__tests__/ask-panel.test.ts:21` |
+| `__tests__/testing/chat-asks.test-fixture.ts` | five cases: `live`, `refused`, `sending`, `unclear`, `unloaded` | `apps/ui-learning/l02-command/__tests__/testing/ask-panel.test-fixture.ts:28` |
+
+The app gains the alias `#testing/l13-write/*`, an `@import` and `--color-danger` in `styles.css`, and an import and `'l13-write': BrowserHost.mount(ChatAsks, {}, root)`, last in `main.ts`'s table.
+
+```ts
+export class GetChat extends UiHttpApi.QueryService<GetChat>()(
+  '@app-template/apps/ui-learning/l13-write/GetChat',
+  { api: Api, client: ApiClient, endpoint: 'get', group: 'chats', staleTime: 'Infinity' },
+) {}
+
+const chatArgs = { params: { chatId: 'c1' } } as const
+
+export class SendAsk extends UiHttpApi.CommandService<SendAsk>()(
+  '@app-template/apps/ui-learning/l13-write/SendAsk',
+  {
+    api: Api,
+    client: ApiClient,
+    endpoint: 'ask',
+    group: 'chats',
+    optimistic: ({ payload }) => [
+      GetChat.patch(chatArgs, (chat) => ({
+        ...chat,
+        runs: Arr.append(chat.runs, { ask: payload.text, reply: Option.none() }),
+      })),
+    ],
+  },
+) {}
+
+const FailedReason = Schema.Literals(['Refused', 'Unclear'])
+const failedTexts = {
+  Refused: 'The assistant is still answering, and did not take',
+  Unclear: 'Something went wrong while sending',
+} as const satisfies Record<typeof FailedReason.Type, string>
+
+const RetryChat = Command.make(
+  '@app-template/apps/ui-learning/l13-write/RetryChat',
+  { args: {} },
+  () => Effect.as(GetChat.invalidate(), Component.noop),
+)
+
+export const ChatAsksModel = Schema.Struct({
+  failed: Schema.Option(Schema.Struct({ ask: Schema.String, reason: FailedReason })),
+  text: Schema.String,
+})
+export const ChatAsksMessage = UiSchema.TaggedEnum({
+  ClickedRetry: {},
+  FailedSendAsk: { ask: Schema.String, reason: FailedReason },
+  SubmittedAsk: {},
+  UpdatedText: { text: Schema.String },
+})
+
+// SubmittedAsk, the heart of `update`
+const ask = Str.trim($.model.text)
+if (Str.isEmpty(ask)) return $.model
+const send = Command.match(SendAsk.make({ ...chatArgs, payload: { text: ask } }), {
+  onFailure: ({ _tag }) =>
+    ChatAsksMessage.FailedSendAsk({
+      ask,
+      reason: ({ HttpApiClientError: 'Unclear', RunActiveError: 'Refused' } as const)[_tag],
+    }),
+  onSuccess: () => Component.noop,
+})
+return $.set({ failed: Option.none(), text: '' }).run(send)
+
+// view: the form sits inside onSuccess, "Sending…" and the refusal outside the match
+AsyncResult.match(h.queries.chat, { onFailure, onInitial, onSuccess: ({ value }) => [list, form] }),
+h.patched.chat ? h.p.attr('role', 'status').children('Sending…') : null,
+```
+
+Library constructs, under `repos/effect/packages/effect/src/ui/`: `optimistic` `UiHttpApi.ts:519`; `Patch` `Query.ts:1606`; `patchedViewOf` `Query.ts:5572`; `beginRun` `Query.ts:6805`; `make` `Command.ts:1267`; `match` `Command.ts:1724`; `QueryHelpers` (`h.patched`) `Component.ts:2157`.
+
+What each added thing is for:
+
+- `staleTime: 'Infinity'`: without it a return to the tab reads the chat again, and the list may move with no write. A test fails without it.
+- `chatArgs`: the api asks for the chat in three places, and a patch for another chat compiles and shows nothing.
+- `optimistic`: without it the list never learns of the ask.
+- `reply: Option.none()`: a patch builds the api's whole value, and this is true of a Run just asked.
+- `FailedReason` and `failedTexts`: a refusal and an unclear end read differently, as after the second the api may have the ask. An error added to the endpoint does not compile in STEP 4 until it has its word.
+- `failed` holds the ask's text: the box is empty by then, and the red line would not say which ask it means.
+- `failed: Option.none()` at a submit: without it the old refusal stays beside the new ask.
+- Trim and the blank check: without them spaces are sent as an ask.
+- `h.patched.chat`: the one sign that a row is not the api's yet.
+- `ClickedRetry` and `RetryChat`: the way back of `Decisions:` 6.
+- The case `unloaded`: its first read fails and the next is answered, the one place that shows the failure and the retry.
+
+What each step says, beside the code:
+
+| Step | ⚛️ replaces | 🔬 source | ⚠️ trap |
+|---|---|---|---|
+| 1 the list | none, L12's | none | none |
+| 2 the write and its patch | `useMutation` with `onMutate`, `onError`, `onSettled` | `ui/Query.ts › patchedViewOf`, `› Patch` | a patch also has its query read again; a patch names one answer by the query and its args, and with other args changes nothing you see |
+| 3 the Model | `useOptimistic`, a copy of the list in `useState` | none | none |
+| 4 `update` | `mutate(ask, { onError })` | `ui/Command.ts › match` | none |
+| 5 the view | `isPending`, passed to wherever the list is drawn | `ui/Component.ts › QueryHelpers` | `patched` is one for the whole list; the form waits for the list (`ui/Query.ts › beginRun`); the double click of `Decisions:` 10 |
+| 6 the Layer | none | none | a save reloads the page: his text and the refusal come back, and the old list for a moment. Then his asks are gone, as the api lives in the page. An ask on its way is cut, and the console says "interrupted in-flight Commands" |
+
+The 🧪 lines, each run, with every test that failed:
+
+| Change | Fails | On the page |
+|---|---|---|
+| `{ params: { chatId: 'c3' } }` for `chatArgs` in the patch | "shows the ask at once", "shows both of two asks sent in a hurry", "keeps the ask the api takes", "takes back the ask the api refuses, and says why" | the box empties, and the ask the api took never shows |
+| `invalidates: () => [GetChat]` in place of `optimistic` | the same but for "keeps the ask the api takes" | a taken ask shows 0.8 seconds late, with no "Sending…" |
+| add `mode: 'switch'` | "shows both of two asks sent in a hurry", "takes back the ask the api refuses, and says why", "takes the refusal away once the user asks again" | on `/__workbench/ChatAsks/sending`, at any pace: the second ask takes the first off the list |
+| `$.evolve({ text: '' })` in place of `$.set(…)` | "takes the refusal away once the user asks again" | the red line stays while the next ask is on its way |
+| move the form out, below the `match` | "offers the box once the chat is loaded" | on `/__workbench/ChatAsks/unloaded` ask "Hi": the box empties, and the ask is nowhere |
+
+In the devtools, oldest first, a refused ask is seven rows: `SubmittedAsk`, `QueryChanged chat`, `SendAsk` started, `QueryChanged chat`, `FailedSendAsk`, `SendAsk` ended, `QueryChanged chat`. A taken ask is six, with no `FailedSendAsk`.
+
+States: the chat loading, failed or loaded; no ask on its way, or one or more; the last ask refused, unclear or neither.
+
+Examples, all under `describe('ChatAsks')`, by `HtmlPlay` over the case named:
+
+- Given the page just opened, when the chat's answer comes, then the list shows "What is a Model?" and the box is there. · `live`, `TestClock`
+- Given a loaded chat, when the user leaves the tab for an hour and comes back, then the chat was read once. · `sending`, `TestHost.setVisible`
+- Given a chat that could not be read, when the user clicks "Try again", then the list shows and the failure goes. · `unloaded`
+- Given " Hi " typed, when the user clicks "Ask", then the list ends with "Hi", "Sending…" shows and the box is empty. · `sending`
+- Given one ask on its way, when the user sends another, then the list shows both. · `sending`
+- Given only spaces typed, when the user clicks "Ask", then nothing is sent. · `sending`
+- Given the idle chat, when the user asks "Hi", then 0.8 seconds later "Hi" stands and "Sending…" is gone. · `live`, the real handlers
+- Given "Hi" just asked, when the user asks "again", then both show at once, and 0.4 seconds later "again" is gone and the refusal quotes it. · `live`, the real handlers and their 409
+- Given a lost call, then the page says that something went wrong with that ask. · `unclear`
+- Given a refusal on the page, when the user asks again, then it goes. · `live`
+
+Visible check, from the tree's root:
+
+```sh
+bun --bun vitest run --project unit apps/ui-learning/l13-write    # 10 passed
+make ui-learning-dev                                              # open /l13-write
+```
+
+- `/l13-write`: ask "Hi", see "Sending…" and see it stay. Ask "again" within 3 seconds of it: it comes and goes, and the refusal quotes it. Wait 3 seconds and ask once more: taken, and the red line is gone.
+- `/__workbench/`: `ChatAsks/live`, `refused`, `sending`, `unclear`, `unloaded`. In the middle three click "Ask", in the last "Try again".
+
+Your change, if `[Q:ai] 1` of L1 is a yes: an ask that failed, whatever the reason, gives its text back to the box, unless the box already holds something. It is one row of `update`. The file ends with the tests to paste. The first two fail before the change, and the third guards what already works:
+
+```ts
+it.effect.each(['refused', 'unclear'] as const)('gives the text of the case %s back', (name) =>
+  Effect.gen(function* () {
+    const play = yield* HtmlPlay.fromCase(ChatAsksCases[name])
+
+    yield* play.click(askButton)
+
+    yield* play.expect(box).toHaveValue('What is a Command?')
+  }).pipe(Effect.provide(TestHost.layer())),
+)
+
+it.effect('keeps what the user typed meanwhile', () =>
+  Effect.gen(function* () {
+    const play = yield* opened
+    yield* play.type(box, 'first')
+    yield* play.click(askButton)
+    yield* play.type(box, 'second')
+    yield* play.click(askButton)
+    yield* play.type(box, 'third')
+
+    yield* TestClock.adjust('400 millis')
+
+    yield* play.expect(alert).toHaveText(/did not take "second"$/)
+    yield* play.expect(box).toHaveValue('third')
+  }).pipe(Effect.provide(TestHost.layer())),
+)
+```
+
+Assumed, open; strike one to change it, the build takes the pick meanwhile:
+
+- `[N:ai] Assumed 130:` Which chat does the page open, so that a refusal can be seen? (a) `c3`, whose Run L12 seeds for 20 seconds from the load: the first ask is refused, unless he read for longer. (b) `c1`, idle: the first ask is taken, a second within 3 seconds is refused. (c) A button that makes the next ask fail. Pick: b; it does not depend on when he opened the page, and the 409 is still the real handlers'. The Rules pass tagged the earlier form of this line decided, for a chat with an active Run; L12's times changed the options, so it is open again. Cost: each test of a refusal sends one ask first.
+- `[N:ai] Assumed 132:` What about an ask sent while there is no list? (a) No form until the list is there. (b) The form always there, the button disabled meanwhile. (c) The form always there, the silent drop only named. Pick: a, the fewest concepts; b adds a check nobody asked for (`behaviour-only-as-asked`), and c leaves a real defect. Cost: the form appears 0.4 seconds late.
+- `[N:ai] Assumed 134:` What follows a read of the chat that failed? (a) "Try again", with L12's `RetryChat`. (b) Only the sentence; a return to the tab reads the chat again. (c) The old list and the form kept by `AsyncResult.value`. Pick: a; b hides the way back, and in c the next ask's patch is dropped in silence. Cost: a message, a Command and a button that repeat L12.
+- `[N:ai] Assumed 135:` One text for a failed ask, or two? (a) Two, `Refused` and `Unclear`. (b) One, "Could not send". Pick: a, as after a refusal the api surely has not taken the ask, and after a lost call it may have. Cost: a closed set and a table of two words.
+- `[N:ai] Assumed 137:` Which change does he write? (a) A failed ask gives its text back, unless the box holds something. (b) A mark on each waiting row. (c) "Try again" on the refusal. Pick: a: one row of `update`, a mistake users feel, and easy wrong answers the tests catch. Cost: until he writes it, a refused text must be typed again; with two asks refused, only the first comes back.
+- `[N:ai] Assumed 138:` What of the double click that loses the button's focus? (a) A ⚠️. (b) The form above the list, so it never moves. (c) A focus asked for after each ask. Pick: a; b is no chat's layout, and c is behaviour nobody asked for (`behaviour-only-as-asked`). Cost: after a double click a keyboard user starts from the page's top.
+
+Assumed, decided:
+
+- `[N:ai] Assumed 131:` How does the list learn? (a) `optimistic` alone. (b) `invalidates` alone. (c) Both. Pick: a; Fit's proof, "a 409 that takes the text back", needs a patch, and the patch already implies the second read (`minimal-inside-each-unit`). Cost: `invalidates`, the commoner of the two, he meets in a ⚠️, a 🧪 and the Reference.
+- `[N:ai] Assumed 133:` May the list move with no write? (a) No: no poll, and `staleTime: 'Infinity'`. (b) It polls, as L12's does. (c) No poll, L12's `staleTime` of a minute. Pick: a, by `behaviour-only-as-asked`; under b or c a list that never heard of the write would heal itself, and the lesson would prove nothing. Cost: the replies are not on this page.
+- `[N:ai] Assumed 136:` What of two asks at once? (a) The library's default, both run, with one "Sending…" for the list. (b) `mode: 'switch'`. (c) a, with a mark on each waiting row. Pick: a, by `behaviour-only-as-asked`; b cuts the first ask for good, and c is a mark nobody asked for. Cost: he cannot tell which row is waiting.
+- `[N:ai] Assumed 139:` Which tests meet the real api? (a) The success and the 409, through `ApiFetchLayer` under `TestClock`; the rest script `SendAsk`. (b) All of them. (c) None. Pick: a, as Fit's table asks. Cost: those tests know the api's 400 ms.
+
+Questions: none of its own.
+
+### Notes
+
+- `[N:ai]` The plan's review, Rules and Design, before the owner reads it. Applied by the `shaper`: the lesson redrawn on L12's api as drafted; the page on the idle chat; a way back from a failed read; one constant for the chat's args, with a 🧪 on a patch that names another chat; the page's own words for a failure; two 🧪 moved to the workbench, where they show at any pace; the exercise's sentence made true for two failed asks. Declined: a slower api in the lesson's own Layer, as the workbench shows both 🧪 without it.
+- `[N:ai]` Unverified: the lesson beside the built L7 to L12; `make ui-learning-dev` itself, as the app's Vite ran on free ports; WebKit, Firefox and a screen reader; what the ⚛️ lines say of React and TanStack Query.
+
+### Output
+
+## L14 — A form
+
+Learn step. Question: where do a field's errors live?
+
+Reference: the sign-in form of the library's `auth` example, run as is outside the repository (P2), from this worktree's root:
+
+```sh
+mkdir -p ~/effect-ui-examples
+cp -R repos/effect/examples/ui/auth ~/effect-ui-examples/auth
+cp repos/effect/examples/ui/tsconfig.base.json ~/effect-ui-examples/
+cd ~/effect-ui-examples/auth
+sed -i '' 's/"workspace:[^"]*"/"4.2.1"/' package.json
+bun install
+bun --bun vite           # open /login: type "ab" as the email, then any email with a wrong password
+```
+
+"ab" shows "Please enter a valid email" while he types. A wrong password shows "Invalid credentials" under its field. "Sign In" stays disabled until the form is right.
+
+Read next: `repos/effect/ai-docs/src/90_ui/06_forms/10_validation.ts`, then `20_async-check.ts` beside it, whose submit the lesson changes.
+
+Budget: reference (`src/pages/login/LoginPage.ts`, 240 lines) + 855 lines of ours, comments counted: the draft's 777 and a tenth. Without comments the draft is 474: component 204, test 196, CSS 38, cases 36. Beside it the api gains 192 lines in new files, 114 of code and 78 of tests, and five in two of L12's files.
+
+### Shape
+
+Drafted by the `shaper` in a temp copy at 4.2.1 and revised on its Rules and Design passes, over L12's draft of the api with L13's write in it: type-checked, linted, tested, each 🧪 made and undone, the page driven in headless Chrome. Each line that waits for the owner names the pick the build takes meanwhile.
+
+Already there:
+
+- The app, `/<folder>` for each lesson, the workbench (L1); a Command, its Layer, `restore` and a table with a row per status (L2); a function in `evolve` (L3); refs, `HtmlCommand.focus` and headless parts (L6); the app's own kit (L9).
+- From L12: `ApiClient`, `PageHttpClientLayer`, `QueryService`, `debounce`. From L13: `CommandService`, `Command.match`, a 409.
+- No form with rules in the project's own code.
+
+Decisions:
+
+1. L14 stands on picks of Fit he has not answered: Assumed 12 c, 13 b, 15 a, 19 b and 22 a.
+2. `comment-says-why` is bent as in L1; its end is Fit's `[Q:ai] 3`.
+3. **The lesson leaves the guide in one place.** The guide's submit waits for the check on the server. Seen with that gate in our form: Enter pressed while the address is "Checking…" shares nothing, and nothing tells the user to press again. Ours asks the form's own rules alone, and the api decides (Assumed 142). The comment in STEP 4 names the guide's file.
+4. First of its kind: `Validation`, and the kit's `Form`, `Field` and `Input`. No deployed contract: `Share` lives in the page's memory.
+5. **P4 gains a unit of its own, the shares**, beside the chats (`unit-keeps-one-purpose`, form): no method of L12's reads a share, and none of the new ones reads a chat. Cost: five small files, and as many rows more in Fit's P4 table. Of L12's files only `Api` and the routes' Layer change.
+6. A save of the file reloads the page. The typed values and the error survive it; the focus does not.
+7. Open: Assumed 140 to 143 and 146 to 149. Decided: 144 and 145.
+
+```text
+a key ─ChangedField─▶ values ─┬─ validate ─────────────────────▶ the text under the field
+                              └─ IsAddressTaken, 0.3 s later ──▶ the same place
+submit ─▶ validate ─┬─ something wrong ─▶ shown, nothing is sent
+                    └─ all right ─▶ ShareChat ─┬─ shared ────▶ Shared, focus on its text
+                                               ├─ 409 ───────▶ reject, focus on the address
+                                               └─ no answer ─▶ Failed, "No answer came. Try again."
+```
+
+| What is wrong | Where it lives |
+|---|---|
+| the value breaks the form's rule | nowhere: `validate` works it out |
+| the address is taken, says the check | the query's cache |
+| the address is taken, says the share | the Model, `form.rejected`, until the user edits it |
+| the api gave no answer | the Model, as a status: it is no field's error |
+
+**The lesson**, `apps/ui-learning/l14-form/`:
+
+| Unit | What it holds | Neighbour |
+|---|---|---|
+| `share-form.ts` › `ShareValidation` | the rules, STEP 1 | first of its kind, searched: `Validation.make`; its form, `repos/effect/examples/ui/auth/src/pages/login/LoginPage.ts:17` |
+| `share-form.ts` › `IsAddressTaken`, `ShareChat` | the check and the write, STEP 3 | `apps/web/features/health/health-panel.ts:13`; L13's `SendAsk` |
+| `share-form.ts` › `ShareForm` | the component and its Layers, STEP 2, 4, 5, 6 | `apps/ui-learning/l02-command/ask-panel.ts:192`, `:304` |
+| `share-form.css` | `.share-form`, `.share-form__field` | `apps/ui-learning/l06-headless/reply-card.css` |
+| `__tests__/share-form.test.ts` | 19 tests | `apps/ui-learning/l02-command/__tests__/ask-panel.test.ts:7` |
+| `__tests__/testing/share-form.test-fixture.ts` | `share`; cases `empty`, `failed`, `refused`, `sharing`, `taken` | `apps/ui-learning/l02-command/__tests__/testing/ask-panel.test-fixture.ts:28` |
+
+**What P4 gains**, `apps/ui-learning/api/`:
+
+| File | Holds | Neighbour |
+|---|---|---|
+| `share.model.ts` | `ShareAddress`, `ShareTitle`, `Share`, `AddressTakenError` | L12's `chat.model.ts`; `application/core/chat/domain/chat/chat.model.ts:31` |
+| `share-policy.ts` | `SharePolicy.isAddressTaken(shares, address)`, pure | L12's `chat-policy.ts` |
+| `share.service.ts` | `ShareController`: a `Ref` of shares made inside `layer`, one seeded at `team-notes` | L12's `ChatController` |
+| `share.http.ts` | `ShareHttp`, the group `'shares'`: `isAddressTaken`, `share` | `apps/rest-api/chat/chat.http.ts:26` |
+| `share.handler.ts` | `ShareHandler`, one row an endpoint | `apps/api/chat/chat.handler.ts:9` |
+| `chat.http.ts`, `api.layer.ts` | `.add(ShareHttp)`; two `Layer.provide` rows | their own lines beside |
+| `__tests__/share.model.test.ts`, `share-policy.test.ts`, `share.handler.test.ts` | six addresses and three titles; two rows; a second share of one address is a 409 | L12's `api/__tests__/` |
+
+The app gains the alias `#testing/l14-form/*` in `package.json`, an `@import` in `styles.css`, `--color-danger` there unless L9 or L13 has put it, and an import and `'l14-form': BrowserHost.mount(ShareForm, {}, root)` in `main.ts`.
+
+```ts
+// api/share.model.ts
+export const ShareAddress = Schema.String.check(
+  Schema.isMinLength(3), Schema.isMaxLength(30), Schema.isPattern(/^[a-z0-9-]+$/),
+)
+export const ShareTitle = Schema.String.check(Schema.isPattern(/\S/))
+export const Share = Schema.Struct({ address: ShareAddress, title: ShareTitle })
+export class AddressTakenError extends Schema.TaggedError<AddressTakenError>()(
+  'AddressTakenError', { address: ShareAddress }, { httpApiStatus: 409 },
+) { /* message: `another chat has the address ${this.address}` */ }
+
+// api/share.http.ts
+HttpApiEndpoint.get('isAddressTaken', `${sharesPath}/:address/taken`, {
+  params: { address: ShareAddress }, success: Schema.Boolean,
+}),
+HttpApiEndpoint.post('share', sharesPath, {
+  error: AddressTakenError, payload: Share, success: Share,
+}),
+
+// api/share.service.ts, ShareController; `share` decides and writes in one Ref.modify
+readonly isAddressTaken: (address: string) => Effect.Effect<boolean>
+readonly share: (share: Share) => Effect.Effect<Share, AddressTakenError>
+
+// share-form.ts
+const isTitle = Schema.is(ShareTitle)
+
+export const ShareValidation = Validation.make(
+  {
+    address: {
+      required: 'Pick an address',
+      rules: [Validation.Rule.fromSchema(ShareAddress, 'Use 3 to 30 of a-z, 0-9 and -')],
+    },
+    title: { isEmpty: (text) => !isTitle(text), required: 'Give the chat a title' },
+  },
+  { mode: 'onChange' },
+)
+
+export const ShareStatus = UiSchema.TaggedEnum({
+  Editing: {}, Failed: {}, Shared: { share: Share }, Sharing: {},
+})
+export const ShareFormModel = Schema.Struct({ form: ShareValidation.State, status: ShareStatus })
+export const ShareFormMessage = UiSchema.TaggedEnum({
+  ChangedField: { name: FieldName, value: Schema.String },
+  FailedShareChat: {},
+  RejectedAddress: {},
+  SubmittedForm: {},
+  SucceededShareChat: { share: Share },
+})
+
+const validateShare = (
+  form: typeof ShareValidation.State.Type,
+  isTaken: AsyncResult.AsyncResult<boolean, unknown>,
+) =>
+  ShareValidation.validate(form, {
+    address: AsyncResult.match(isTaken, {
+      onFailure: () => undefined,
+      onInitial: () => AsyncResult.initial(),
+      onSuccess: ({ value, waiting }) => AsyncResult.success(value ? [takenText] : [], { waiting }),
+    }),
+  })
+
+// update, the heart of the lesson
+RejectedAddress: ($) =>
+  $.evolve({
+    form: (form) => ShareValidation.reject(form, { address: [takenText] }),
+    status: ShareStatus.Editing(),
+  }).run(FormFocusInvalid.make({ ref: FormRoot })),
+SubmittedForm: ($) => {
+  const submit = () =>
+    Option.match(ShareValidation.validate($.model.form).value, {
+      onNone: () =>
+        $.evolve({ form: (form) => ShareValidation.submit(form), status: ShareStatus.Editing() }),
+      onSome: (share) =>
+        $.evolve({ status: ShareStatus.Sharing() }).run(
+          Command.match(ShareChat.make({ payload: share }), {
+            onFailure: (error) =>
+              Match.valueTags(error, {
+                AddressTakenError: () => ShareFormMessage.RejectedAddress(),
+                HttpApiClientError: () => ShareFormMessage.FailedShareChat(),
+              }),
+            onSuccess: (shared) => ShareFormMessage.SucceededShareChat({ share: shared }),
+          }),
+        ),
+    })
+  return Match.valueTags($.model.status, {
+    Editing: () => submit(),
+    Failed: () => submit(),
+    Shared: () => $.model,
+    Sharing: () => $.model,
+  })
+},
+
+// view: a row per status, and a row per state of a field
+return Match.valueTags(model.status, {
+  Editing: () => drawForm({ isFailed: false, isSharing: false }),
+  Failed: () => drawForm({ isFailed: true, isSharing: false }),
+  Shared: ({ share }) => /* the shared text, with the ref SharedText */,
+  Sharing: () => drawForm({ isFailed: false, isSharing: true }),
+})
+```
+
+Library constructs, under `repos/effect/packages/effect/src/ui/`: `Validation.ts:773` `make`, `:222` `fromSchema`, `:299` `isEmpty`, `:262` `mode`, `:452` `Checks`, `:549` `reject`, `:564` `passes`, `:572` `validate`; `UiHttpApi.ts:420` `QueryService`, `:493` `CommandService`; `Command.ts:1724` `match`; `UiSchema.ts:185` `TaggedEnum`; `Component.ts:3773` `debounce`, `:5508` `provide`; `html/HtmlCommand.ts:249` `focus`; `kit/Form.ts:188` `focusInvalid`, `:229` `FormFocusInvalid`; `kit/Field.ts:372` `Field`, `:271` `fieldValidationProps`; `kit/Input.ts:144` `Input`.
+
+What each added thing is for:
+
+- `ShareAddress` and `ShareTitle` in the api's model: the form and the api refuse by one Schema each, so they can't disagree.
+- `isEmpty`: `required` counts characters, so without it the form lets a title of one space through.
+- `IsAddressTaken`: tells the user before the submit. `ShareChat`'s 409 still decides, as someone may take the address in between.
+- `{ waiting }`: without it the last address's answer shows under the next one.
+- `onFailure: () => undefined`: a check with no answer is no verdict, else "Checking…" stays for good.
+- `debounce` and `staleTime`: one request once the typing stops, none for an address asked about in the last 30 s.
+- The row `Sharing` of a submit: a second Enter would share twice, and the second is refused by the first. The row `Shared` holds the same for a shared chat; no form is drawn then, and a `Story` sees it.
+- `status: Editing` in `onNone`: without it "No answer came. Try again." stays beside a refusal of a share that was never sent.
+- `readonly` while sharing: without it a refusal lands on an address the api never saw.
+- `FormFocusInvalid` after a refusal, and the focus on the shared text: in both cases the user's place would be lost.
+- `Failed` and `restore`: a share with no answer, or cut by a save, would show "Sharing…" for good.
+
+What each step says, beside the code:
+
+| Step | ⚛️ replaces | 🔬 `ui/` source | ⚠️ trap |
+|---|---|---|---|
+| 1 rules | `register(name, rules)`, a Zod resolver | `Validation.ts › make` | three spaces pass `required`; `onBlur` shows nothing until a row of his calls `blur` |
+| 2 Model | `formState.errors`, a `useState` an error | `Validation.ts › State` | none; ⚡ no copy of what `validate` works out, so an edit has none to clear |
+| 3 the check | an `async` rule with its own debounce and late-answer flag | `Validation.ts › Checks` | a check may not fail: say what an error means |
+| 4 `update` | `handleSubmit`, `setError` in a `catch` | `Validation.ts › validate`; `kit/Form.ts › FormFocusInvalid` | a 409's text does go in the Model; without `.ref(FormRoot)` the focus finds nothing, in silence, and no test sees it; the guide's gate loses an early Enter; no answer is no refusal |
+| 5 view | `<Controller>`, `FormProvider`, `shouldFocusError` | `kit/Field.ts › Field`; `kit/Form.ts › focusInvalid` | `Field` decides nothing; the button is never `disabled`; in an app `drawField` stands in the app's own kit, as in L9 |
+| 6 Layers | none, as in L12 | none | none |
+
+The 🧪 lines, each run; keys 150 ms apart on the page:
+
+| Change | Tests that fail | On the page |
+|---|---|---|
+| delete `isEmpty: …` | takes a title of spaces for none | a title of one space passes, the client refuses to send it, and "No answer came" shows though nothing was asked |
+| `mode: 'onSubmit'` | shows what is wrong with the field the user types in, and with no other; three more | "ab" is not refused until a submit |
+| delete `, { waiting }` | never shows the answer to one address under another | after "team-notes" add "2": the old text stays about 0.7 s |
+| `AsyncResult.initial()` for `undefined` | takes a check that got no answer for no verdict | workbench only, `ShareForm/failed`: one more letter, and "Checking…" stays |
+| delete `debounce` | says that an address is taken once the user stops typing | "Checking…" is shorter |
+| in `RejectedAddress`, delete `form: …` | puts the refusal of the api under the address; drops the refusal of the api once the user edits the address | hardly seen, and the line says so: the check brings the same text, 0.3 s later at most |
+| in `RejectedAddress`, delete `.run(…)` | leads the user back to what the api refused | "team-notes", then Tab and Space within 0.7 s: the focus stays on the button. Later the check has marked the address, and `Form` finds it |
+| the guide's gate, `validateShare($.model.form, $.queries.isTaken).value` | shares before the check has answered; two more | Enter during "Checking…": it goes, nothing is shared |
+| `submit()` in the row `Sharing` | refuses a second share while one runs | Enter twice, fast: shared, then the form is back with "Another chat has this address" |
+| delete `.attr('readonly', …)` | keeps what the user typed as it is while the share runs | share "team-notes" and type on: the refusal lands on "team-notesab" |
+
+In the devtools: instances `ShareForm`, `Form[]`, `Field[title]` and `Field[address]`. A key is a `ChangedField`, with no text of an error. `RejectedAddress` is the one row that brings a text: one change in `form` and one in `status`. `Form.focusInvalid` follows it, started and ended; the same name stands once before, from `Form[]`, which runs it after every submit.
+
+States: empty, being typed in, checking, wrong, sharing, refused by the api, no answer, shared. There is no partial state.
+
+Examples, by the seam each uses:
+
+- Given an address of 2, 3, 30 or 31 characters, `my-chat-2` or `My chat`, then only 3, 30 and `my-chat-2` fit. Given a title, then an empty one and one of spaces do not fit. · `Schema.is`, two tables in `api/__tests__/share.model.test.ts`
+- Given a shared address, then it is taken, and the start of it is not. · `SharePolicy.isAddressTaken`
+- Given a share the api took, when the same address is shared again, then the answer is a 409 that names it. · `ApiClient` over `PageHttpClientLayer`
+- Given a title of spaces, when validated after a submit, then it says "Give the chat a title". · `ShareValidation.validate`
+- Given an empty form, when it is submitted, then nothing is sent and the Model holds no error text. · `Story`
+- Given a share that runs, or a chat already shared, when the form is submitted, then the Model is the same and nothing is sent. · `Story`, two rows
+- Given an empty form, when the user clicks Share, then both fields say what is missing. · `HtmlPlay`
+- Given an empty form, when the user types "ab" as the address, then only that field says what is wrong. · `HtmlPlay`
+- Given "team-notes" typed in two goes, when a second passes, then it is said to be taken, after one request. · `HtmlPlay`, `TestClock`, `play.root.fetches()`
+- Given that answer, when the user types on, then it is gone and "Checking…" shows. · the same
+- Given that answer, when the user leaves the address and comes back, then no second request is made. · the same
+- Given a check with no answer yet, when the user clicks Share, then the chat is shared and its text has the focus. · the same
+- Given a taken address shared at once, when the api refuses it, then the text is under the address and the button says "Share". · the same
+- Given that refusal, when the user edits the address, then it is gone. · case `taken`
+- Given a share that runs, when the api refuses its address, then the form is asked to focus what is wrong. · `Story`, `FormFocusInvalid`
+- Given an api that gives no answer, when the user shares, then "No answer came. Try again." shows and the values stay. · case `failed`
+- Given no answer, when the form is submitted again, then `ShareChat` is sent. · `Story`
+- Given no answer, when the user types "ab" as the address and shares, then the one alert is the address's. · case `failed`
+- Given the same api, when the user edits the address, then "Checking…" ends. · case `failed`, `TestClock`
+- Given a share that runs, then the address is `readonly`. · case `sharing`
+- Given a share that runs, when a save restores the Model, then the status is `Failed`. · `restore`, called directly
+
+Visible check, from the tree's root:
+
+```sh
+bun --bun vitest run --project unit apps/ui-learning/l14-form    # 19 passed
+make ui-learning-dev                                             # open /l14-form
+```
+
+- `/l14-form`: click Share on the empty form. Type "ab", then "team-notes" as the address and wait. Give a title, make the address free and press Enter. The browser's reload starts again.
+- `/__workbench/`: `ShareForm/empty`, `ShareForm/failed`, `ShareForm/refused`, `ShareForm/sharing`, `ShareForm/taken`.
+
+Your change, if `[Q:ai] 1` of L1 is a yes: a "Clear" button that puts the form back as it was at the start, and does nothing while a share runs. It takes one `effect/ui` message, its row and a button. The tests stand at the end of `share-form.ts`, to paste into `describe('ShareForm')`: "starts over from "…" once the user clicks Clear", a row each for `failed`, `refused` and `taken`, and "leaves a share that runs alone". All four fail without the change and pass on an honest answer. Seen red for seven wrong ones: no guard, a status left behind, the api's refusal and the try to submit left behind, the try alone left behind, values cleared by `change`, one field forgotten, a button that submits. The task says to refuse in `update` and not by `disabled`, as the test clicks the button.
+
+Assumed, open; strike one to change it, the build takes the pick meanwhile:
+
+- `[N:ai] Assumed 140:` What is the form for? (a) Sharing a chat at an address. (b) A new chat's title: one field, nothing for a server to check. (c) The guide's user handle, against Fit's Assumed 3. Pick: a. Cost: sharing is no feature of the product, and the api gains a group of two endpoints for it.
+- `[N:ai] Assumed 141:` Where does the server check the address? (a) As he types and again at the share. (b) At the share alone, one endpoint less. Checking as he types alone is out by `method-applies-its-own-rules`: it loses to a second user. Pick: a. Cost: "taken" can come from two places, and both are explained.
+- `[N:ai] Assumed 142:` Does a submit wait for the check? (a) No, the form's own rules decide and the api answers. (b) Yes, as the guide does; an early Enter is lost. (c) Yes, and it sends by itself once the check answers: one more status. Pick: a. Cost: an address already known as taken is still sent, one needless request.
+- `[N:ai] Assumed 143:` When does a field say what is wrong? (a) From its first edit, `onChange`. (b) Once he leaves it, `onBlur`, one more message. (c) After a submit, the library's default. Pick: a, as `auth` does. Cost: "Use 3 to 30…" shows at the first letter.
+- `[N:ai] Assumed 146:` What are the fields while a share runs? (a) `readonly`. (b) `disabled`, as `auth` does; seen in Chrome, the focus then falls to the page. (c) Editable; a refusal then lands on another address. Pick: a. Cost: a `readonly` field looks like any other.
+- `[N:ai] Assumed 147:` Where does "no answer" show? (a) A status of its own, under the button. (b) Under the address, which did nothing wrong. Showing nothing is out by `error-channel-holds-what-callers-settle`. Pick: a. Cost: the api may have shared the chat, and a second try then says the address is taken; a comment says so.
+- `[N:ai] Assumed 148:` Who moves the focus after the api's refusal? (a) The kit's `FormFocusInvalid` over the form, as `auth` does: it finds whatever field is wrong and selects its text. (b) `HtmlCommand.focus` on a ref of the address, as L6 does: the field is named twice, and a refusal of the title would need another line. Pick: a, by the line of `.claude/CLAUDE.md` on a library's module. Cost: the test's host has no page, so a test sees that the focus is asked for and not where it lands; with `.ref(FormRoot)` deleted every test stays green, which a ⚠️ in STEP 4 says. Under b a test sees both.
+- `[N:ai] Assumed 149:` Which change does he write? (a) "Clear". (b) `onBlur` for `onChange`, which rewrites tests that stand. Pick: a. Cost: it practises state and buttons, not a new rule.
+
+Assumed, decided:
+
+- `[N:ai] Assumed 144:` Where is the address's rule written? In one Schema shared with the api, by `invariant-lives-in-the-schema` and `one-source-per-fact`; the title's too. Only the wording is open: one text for all it refuses, the pick, or a text for each limit. Cost: "My chat" is not told which part of the rule it broke.
+- `[N:ai] Assumed 145:` Plain inputs or the kit's? `Form`, `Field` and `Input` of `effect/ui/kit`, by the line of `.claude/CLAUDE.md` on a library's module; L6 already showed what is underneath. Cost: three new names in STEP 5, and a feature that imports the kit straight, which L9 tells an app not to do; one line of STEP 5 says so.
+
+Questions: none of its own.
+
+### Notes
+
+- `[N:ai]` The plan's review, Rules and Design, before the owner reads it. Applied by the `shaper` in this Shape: branches on one status are tables with a row each (`variation-by-a-closed-key-is-a-total-table`); a blank title was refused by the form and taken by the api (`invariant-lives-in-the-schema`); "taken" was written twice, inside the service (`business-rule-is-pure`, `one-source-per-fact`); a share never kept, and no second try, left every test green (`behaviour-lands-with-its-failing-test`); "No answer came" stayed beside a refusal that sent nothing; the test of his own change passed for two wrong answers; one 🧪 promised on the page what only a test shows. The shares are a unit of their own. Declined: a table that makes the compiler ask for each field in the view, as the form has two.
+- `[N:ai]` Assumed 148 asked for the api's delay until this revision. That is settled with P4, whose 400 ms every lesson shares (Fit's Assumed 13), so the number now holds the focus.
+
+### Output
+
+## L15 — Work that lasts
+
+Learn step. Question: what becomes of an effect with a cleanup?
+
+Reference: `snake`, whose clock ticks only while the game is on. A copy outside the repository (P2),
+from this worktree's root:
+
+```sh
+mkdir -p ~/effect-ui-examples
+cp -R repos/effect/examples/ui/snake repos/effect/examples/ui/tsconfig.base.json ~/effect-ui-examples/
+cd ~/effect-ui-examples/snake
+sed -i '' 's/"workspace:[^"]*"/"4.2.1"/' package.json
+bun install && bun add -d @effect/platform-node@4.2.1
+bunx --bun vitest run    # 22 passed
+bun --bun vite           # Space starts the game, Space pauses it
+```
+
+In the devtools click "Show them" under the list: `gameClock` starts and stops with Space. The code
+is `subscriptions` at the end of `src/SnakeGameLogic.ts`.
+
+Read next: `repos/effect/ai-docs/src/90_ui/fixtures/notes/components/NoteEditor.ts`, its
+`subscriptions`, then its two tests, `10_testing/10_story.ts` and `10_testing/60_play.ts`.
+
+Budget: reference (247 lines, `src/SnakeGame.ts` and `src/SnakeGameLogic.ts`) + 445 lines of ours,
+comments counted. The `shaper`'s draft, as it ran, is 404: component 223 (61 without comments),
+test 149, CSS 18, cases 14.
+
+### Shape
+
+Drafted by the `shaper` in a temp copy at 4.2.1 and revised on its Rules and Design passes:
+type-checked, linted, tested, each 🧪 made and undone, the page driven in headless Chrome. Built
+before the owner settles it, on his word to build ahead: each open line names the pick the build
+takes meanwhile.
+
+Already there:
+
+- The app, `/<folder>` for each lesson, the workbench and `Story` (L1).
+- A Command, its `toLayer`, `NoDeps`, `Component.provide` and `TestClock` (L2).
+- `h.isRunning`, named but not used (L2).
+- No Subscription in the project's own code, searched: `Subscription\.`, `subscriptions` in `apps`,
+  `packages`, `application`.
+
+Decisions:
+
+1. L15 stands on four picks of Fit he has not answered: Assumed 12 c, 13 b, 19 b, and 22 a, though
+   its Model has no missing value.
+2. `comment-says-why` is bent as in L1; its end is Fit's `[Q:ai] 3`.
+3. First of its kind: the Subscription. No data model, deployed contract or case never deferred: the
+   server is made up and keeps nothing.
+4. **The lesson leaves the guide in two places.** `NoteEditor` counts `edits` in its Model and keys
+   the timer by the count; ours keys it by the draft itself, as React's `[draft]` does, so the Model
+   has two fields and nothing to keep in step (Assumed 152). `NoteEditor` saves through a service,
+   `Notes`; ours saves in the Command alone, as L2 does (Assumed 151).
+5. **A save of the file reloads the page**, as in L2, because the component has a Layer. The Model
+   comes back, the running save is cut, and the timer is listed again from the Model, so the draft
+   is saved. It needs no `restore`, where L2 did. The browser's own reload starts empty.
+6. Open: Assumed 150, 151, 153, 155 and 159. Decided: 152, 154, 156, 157 and 158.
+
+```text
+type 'H'  ─▶ draft 'H'   ─▶ autosave:"H"  ──✂ cut by the next key
+type 'i'  ─▶ draft 'Hi'  ─▶ autosave:"Hi" ── 2 s ──▶ RequestedSave ─▶ SaveDraft, a Command
+saved     ─▶ saved 'Hi'  ─▶ no timer, as the two are equal
+```
+
+| What you would say | What it is here |
+|---|---|
+| when it happens, do this once | a Command (L2) |
+| while it is so, keep doing this | a Subscription (L15) |
+| while this element is there | a mount (L11) |
+| show what the server has | a query (L12) |
+
+**The lesson**, `apps/ui-learning/l15-subscription/`:
+
+| Unit | What it holds | Neighbour |
+|---|---|---|
+| `autosaved-draft.ts` › `AutosavedDraftModel` | the text in the box, the text last confirmed; STEP 1 | `apps/ui-learning/l02-command/ask-panel.ts:57` |
+| › `SaveDraft` | the Command, a made-up save of 3 seconds, one at a time; STEP 2 | `apps/ui-learning/l02-command/ask-panel.ts:133` |
+| › `AutosavedDraftNoDeps`, `AutosavedDraft` | the component; STEP 3 to 5 | `apps/ui-learning/l02-command/ask-panel.ts:192` |
+| › its `subscriptions` | the timer, while the draft is unsaved; STEP 3 | first of its kind, searched: `Subscription\.`, `subscriptions` in `apps`, `packages`, `application`; its form, `NoteEditor.ts` above |
+| `autosaved-draft.css` | the box and the quiet status line | `apps/ui-learning/l05-slots/chat-pins.css:8` |
+| `__tests__/autosaved-draft.test.ts` | nine tests, and the save that writes down what it is told | `apps/ui-learning/l02-command/__tests__/ask-panel.test.ts:1`; the save's double, `apps/ui-learning/l02-command/__tests__/testing/ask-panel.test-fixture.ts:34` |
+| `__tests__/testing/autosaved-draft.test-fixture.ts` | two cases, `empty` and `unsaved` | `apps/ui-learning/l05-slots/__tests__/testing/chat-pins.test-fixture.ts:1` |
+
+The app gains the alias `#testing/l15-subscription/*` in `package.json`, an `@import` in
+`styles.css`, and an import and `'l15-subscription': BrowserHost.mount(AutosavedDraft, {}, root)`
+last in `main.ts`'s table.
+
+```ts
+export const AutosavedDraftModel = Schema.Struct({ draft: Schema.String, saved: Schema.String })
+
+const isUnsaved = ({ draft, saved }: typeof AutosavedDraftModel.Type) => draft !== saved
+
+export const AutosavedDraftMessage = UiSchema.TaggedEnum({
+  RequestedSave: {},
+  SucceededSaveDraft: { text: Schema.String },
+  UpdatedDraft: { text: Schema.String },
+})
+
+export class SaveDraft extends Command.Service<SaveDraft>()(
+  '@app-template/apps/ui-learning/l15-subscription/SaveDraft',
+  { args: { text: Schema.String }, mode: 'queue', success: AutosavedDraftMessage },
+) {
+  static readonly layer = this.toLayer(({ text }) =>
+    Effect.sleep('3 seconds').pipe(Effect.as(AutosavedDraftMessage.SucceededSaveDraft({ text }))),
+  )
+}
+
+const textId = 'autosaved-draft-text'
+
+// the heart of the lesson
+subscriptions: ({ model }) => [
+  isUnsaved(model) &&
+    Subscription.make('autosave', model.draft, () =>
+      Stream.fromEffect(
+        Effect.sleep('2 seconds').pipe(Effect.as(AutosavedDraftMessage.RequestedSave())),
+      ),
+    ),
+],
+
+update: {
+  RequestedSave: ($) => $.run(SaveDraft.make({ text: $.model.draft })),
+  SucceededSaveDraft: ($, { text }) => $.evolve({ saved: text }),
+  UpdatedDraft: ($, { text }) => $.evolve({ draft: text }),
+},
+
+// view, the status line
+h.p.attr('role', 'status').children(
+  Match.value(model).pipe(
+    Match.when(
+      () => h.isRunning(SaveDraft),
+      () => 'Saving…',
+    ),
+    Match.when(
+      (current) => isUnsaved(current),
+      () => 'Not saved yet',
+    ),
+    Match.orElse(() => 'Saved'),
+  ),
+)
+
+export const AutosavedDraft = Component.provide(AutosavedDraftNoDeps, SaveDraft.layer)
+```
+
+Library constructs, under `repos/effect/packages/effect/src/ui/`:
+
+- `Subscription.ts` › `make`
+- `internal/subscriptionRun.ts` › `reconcile`
+- `internal/subscriptions.ts` › `keyOf`
+- `Command.ts` › `Mode`
+- `View.ts` › `isRunning`
+- `html/HtmlSubscription.ts` › `shortcuts`
+- `testing/Story.ts`, its `subscriptions`
+
+What each added thing is for:
+
+- `saved` beside `draft`: "unsaved" is read off the two, so no flag can lie. It holds the text that
+  was sent, not the draft of the moment the answer came.
+- `mode: 'queue'`: without it a save that takes longer than the pause overlaps the next one, and the
+  older text may land last.
+- 3 seconds a save: longer than the pause, so he can type while one runs and see the queue.
+- `RequestedSave` without a cause or a text: `update` reads the newest draft, and his own change
+  sends the same message.
+- `textId`: the label and the box name one id, as a mistyped copy compiles and unlinks them.
+- `role="status"`: a screen reader hears "Saved" without a move of the focus, and a test finds the
+  line.
+- The case `unsaved`: the Model as a save of the file brings it back.
+
+What each step says, beside the code:
+
+| Step | ⚛️ replaces | 🔬 `ui/` source | ⚠️ trap |
+|---|---|---|---|
+| 1 the Model | an `isDirty` state set in one handler and cleared in another | none | none |
+| 2 the save | a chain of promises, a `savingRef` | `Command.ts › Mode`: without the queue two saves overlap, and the older text may reach the server last | `switch` would cut the running save, and nobody knows what the server kept |
+| 3 `subscriptions` | `useEffect` with `setTimeout`, `clearTimeout` and `[draft, saved]`, written out beside it | `internal/subscriptionRun.ts › reconcile`; `internal/subscriptions.ts › keyOf` | the four below |
+| 4 `update` | `clearTimeout` in each handler that changes the text | none | one text may go out twice, below |
+| 5 the view | `isPending` of a mutation | `View.ts › isRunning` | none; ⚡ nothing to repair after a reload |
+
+- ⚠️ STEP 3: no lint tells of a dep left out, as `exhaustive-deps` does, and a Stream whose key
+  stays keeps the values it started with. So the function inside `make` takes them from its
+  argument, never from `model`: `Subscription.make('chat', model.chatId, (chatId) => …)`.
+- ⚠️ STEP 3: `saved` is no dep, though React's lint asks for it: the `&&` reads it, the Stream
+  doesn't.
+- ⚠️ STEP 3: the save isn't in the Stream, or the next key would cut it half way.
+- ⚠️ STEP 3: no cleanup saves the last edit when the page closes: what isn't saved by then is lost.
+- ⚠️ STEP 4: `update` can't see that a text is being saved already, as only the view can ask
+  `h.isRunning`. Type "Hi", then "!" as soon as it says "Saving…", and delete it at once: "Hi" goes
+  out twice and "Saving…" stays for 6 seconds. Harmless, as a save writes the whole text
+  (Assumed 159).
+- ⚡ STEP 3: the list is made after every `effect/ui` message, so it stays cheap. The function inside
+  `make` runs only for a new key.
+- STEP 3 explains `Stream`, and STEP 5 `Match` over conditions, two lines each at most.
+
+The 🧪 lines, each run, with every test that failed:
+
+| Change | Fails | On the page |
+|---|---|---|
+| delete `mode: 'queue'` | starts a save only once the one before it has ended | type "Hi", and "!" as soon as it says "Saving…"; after "Saved", in the *Lifecycle* of the devtools' last row the second `SaveDraft` starts before the first has ended |
+| add `.pipe(Stream.ensuring(Effect.log('cleanup')))` after `Stream.fromEffect(…)` | none | the console prints "cleanup" at each key, for the timer of the key before, and once more as the last timer ends |
+| delete `model.draft, () =>` | saves once, two seconds after the last key; lists a timer …; starts a save …; saves what was typed … | a long sentence is saved 2 seconds after its first key, and what follows never is: the key stays `autosave`, and its Stream has ended |
+| give `make` `[model.draft, model.saved]` as deps | saves what was typed while a save ran; lists a timer for the draft while it is unsaved | type "Hi", and "!" about 2 seconds after "Saving…": "Not saved yet" then stays for 2 seconds, not 1, as the save that ends starts the pause again |
+| delete `isUnsaved(model) &&` | runs no timer once the text is as it was saved | type nothing: 2 seconds after it opens, it says "Saving…" |
+| in `SucceededSaveDraft` write `saved: $.model.draft` | saves what was typed while a save ran | type "Hi", and "!" about 2 seconds after "Saving…": it soon says "Saved", and "Hi!" never went out |
+
+In the devtools, after "Hi" and "Saved", the *Lifecycle* of the last row holds each timer:
+
+- `autosave ["H"]`, stopped after 173 ms by the second key
+- `autosave ["Hi"]`, stopped after 5.0 s, once the save ended
+
+States: saved (the empty draft too), not saved yet, saving. No error state, as this save cannot fail
+(Assumed 154).
+
+Examples, the nine tests under `describe('AutosavedDraft')`:
+
+- Given "H" and, a second later, "Hi", when 2 seconds pass without a key, then "Hi" alone is saved,
+  and not 1 ms sooner. · `HtmlPlay` over `SaveDraft` doubled, `TestClock`
+- Given an empty draft, when he types "Hi", then a timer for "Hi" is listed. · `Story`,
+  `story.subscriptions`
+- Given "Hi!" over a saved "Hi", when the text goes back to "Hi", then no timer is listed. · the
+  same
+- Given a save of "Hi" that runs, when "Hi!" is due too, then its save starts as the first ends, and
+  not 1 ms sooner. · the same double
+- Given "Hi!" typed 2 seconds into the save of "Hi", when 2 more pass, then "Hi!" is saved too. ·
+  the same double
+- Given an empty draft, then the line says "Saved". · `HtmlPlay` over the case `empty`
+- Given an empty draft, when he types, then the line says "Not saved yet", "Saving…" after 2
+  seconds, and "Saved" 3 seconds later, not 1 ms sooner. · the same case, the real Layer
+- Given an unsaved "Hi" in the Model, then the box shows it. · `HtmlPlay` over the case `unsaved`
+- Given a page that starts with an unsaved "Hi", when 5 seconds pass, then it is saved. · the same
+  case
+
+Visible check, from the tree's root:
+
+```sh
+bun --bun vitest run --project unit apps/ui-learning/l15-subscription    # 9 passed
+make ui-learning-dev                                                     # open /l15-subscription
+```
+
+- `/l15-subscription`: type "Hi", and watch the line under the box. Type on while it says "Saving…".
+  Type without a pause: it stays "Not saved yet".
+- `/__workbench/`: `AutosavedDraft/empty`, and `AutosavedDraft/unsaved`, which goes through all
+  three states.
+
+Your change, if `[Q:ai] 1` of L1 is a yes: a draft typed without a pause of 2 seconds is never
+saved. Save it too, 10 seconds after it became unsaved, and again while the typing goes on. It is
+one more Subscription in the list, with a name of its own, and no new `effect/ui` message. After a
+pause both timers may ask for the same text, and "Saving…" then lasts 6 seconds. Paste both tests at
+the end of `describe`. The first fails; the second passes already and has to stay so:
+
+```ts
+it.effect('saves about every ten seconds while the typing goes on', () =>
+  Effect.gen(function* () {
+    const { play, saves } = yield* playRecorded
+    // A new text each second, the number of that second, the first one now.
+    const typeOn = ({ from, to }: { from: number; to: number }) =>
+      Effect.forEach(Arr.range(from, to), (second) =>
+        play.type(box, `${second}`).pipe(Effect.andThen(TestClock.adjust('1 second'))),
+      )
+
+    yield* typeOn({ from: 1, to: 9 })
+    const afterNine = yield* Ref.get(saves)
+    yield* typeOn({ from: 10, to: 10 })
+    const afterTen = yield* Ref.get(saves)
+    yield* typeOn({ from: 11, to: 24 })
+
+    assert.deepStrictEqual(afterNine, [])
+    assert.deepStrictEqual(afterTen, ['10'])
+    assert.lengthOf(yield* Ref.get(saves), 2)
+  }).pipe(Effect.provide(TestHost.layer())),
+)
+
+it.effect('leaves a saved draft alone', () =>
+  Effect.gen(function* () {
+    const { play, saves } = yield* playRecorded
+    yield* play.type(box, 'Hi')
+
+    yield* TestClock.adjust('1 minute')
+
+    assert.deepStrictEqual(yield* Ref.get(saves), ['Hi'])
+  }).pipe(Effect.provide(TestHost.layer())),
+)
+```
+
+Assumed, open; strike one to change it, the build takes the pick meanwhile:
+
+- `[N:ai] Assumed 150:` What does the lesson save to? (a) A server made up in the lesson's file,
+  which only waits 3 seconds. (b) An endpoint of P4, which Fit's Assumed 15 picks for what the
+  lessons call. Pick: a, leaving that line, whose table lists only what L12 and L13 need; P4 is
+  built by L12 in another tree. Cost of a: nothing is really kept, and he writes no save over HTTP
+  here; L13 has one. Cost of b: L15 waits for L12, and P4 gains a draft that no other lesson reads.
+- `[N:ai] Assumed 151:` Is the save a Command alone, or a Command over a service? (a) Alone, as
+  L2's: a test gives the same `SaveDraft` another body, and its `mode` still holds. (b) Over a
+  service of the lesson's own, `DraftStore`, as the guide does for I/O; the first draft had it.
+  Pick: a, which folds that service into the Command: about 17 lines and five constructs less before
+  STEP 3, where the question is (`minimal-inside-each-unit`). Cost of a: he does not meet the
+  guide's form for I/O here; P4's services show it in L12 and L13.
+- `[N:ai] Assumed 153:` Which change does he write? (a) A save every 10 seconds under steady typing:
+  one entry in the list, and he has to pick its deps. (b) A warning as the page closes with an
+  unsaved draft. (c) Ctrl+S, which teaches `HtmlSubscription` more than the key. Pick: a. Cost: the
+  page's own events he meets only by name.
+- `[N:ai] Assumed 155:` How long do the pause and the save take? (a) The pause 2 seconds, as the
+  guide's, and the save 3. (b) The pause 2 seconds and the save under 1, as a real server. Pick: a:
+  only a save longer than the pause overlaps the next one, so the queue can be seen by hand. Cost:
+  "Saving…" stays long for such a small page.
+- `[N:ai] Assumed 159:` May one text go out twice? (a) Yes, named in a ⚠️ of STEP 4. (b) No: the
+  Model also holds the text last sent, and the timer is listed only for another one. Pick: a, as a
+  save writes the whole text and a second one changes nothing. Cost of a: a needless save, most
+  often in his own change, where both timers fire after a pause. Cost of b: a third field, which a
+  reload that cuts the save leaves wrong, so it needs a `restore`.
+
+Assumed, decided:
+
+- `[N:ai] Assumed 152:` What restarts the timer? (a) The draft as the dep, as React's `[draft]`. (b)
+  `edits`, a count in the Model, as the guide's `NoteEditor`. Pick: a, by
+  `minimal-inside-each-unit`: one field less and nothing to keep in step. Cost: the key is the whole
+  text, so for a long draft each timer's row in the devtools repeats it (seen with 300 characters).
+- `[N:ai] Assumed 154:` Can this save fail? (a) No. (b) Yes, with a "Not saved" line and a new try.
+  Pick: a, by `behaviour-only-as-asked`; L2 has the failed Command and L13 a refused write. Cost: he
+  does not see that after a failure the key stays, its Stream has ended, and nothing tries again
+  until the next key.
+- `[N:ai] Assumed 156:` Is the save in the Stream or in a Command? (a) A Command. (b) In the Stream,
+  one unit less. Pick: a, by `unit-keeps-one-purpose`; with b the next key cut the running save
+  (run).
+- `[N:ai] Assumed 157:` Does the Model say "saving"? (a) No, the view asks `h.isRunning`. (b) Yes,
+  as L2's `Waiting`. Pick: a, by `one-source-per-fact`; nothing in `update` reads it, and b needs a
+  `restore`.
+- `[N:ai] Assumed 158:` One Subscription, or a second one on the page's keys or size? Pick: one, by
+  `behaviour-only-as-asked`; the others are named in the header. The second is his change.
+
+Questions: none of its own.
+
+### Notes
+
+- `[N:ai]` The plan's review, Rules and Design, before the owner reads it. Applied by the `shaper`
+  in this Shape: the service `Drafts` is gone, and with it its name, its method's form and the
+  save's time written twice; the box's id is written once; the status line is a `Match`; three cases
+  that checked before their act are divided; the save's 3 seconds have a test at both edges; a ⚠️
+  names the text that goes out twice, another where a Stream takes its values from; a 🧪 shows why
+  `saved` is no dep; the exercise's test types a text whose length says nothing of the time.
+
+### Output
+
+## L16 — State outside the tree
+
+Learn step. Question: when is a component's state not enough?
+
+Reference: the guide's file on Atoms, in a copy of `counter` outside the repository (P2). No example app uses `UiAtom`. From this worktree's root:
+
+```sh
+mkdir -p ~/effect-ui-examples
+cp -R repos/effect/examples/ui/counter ~/effect-ui-examples/atoms
+cp repos/effect/examples/ui/tsconfig.base.json ~/effect-ui-examples/
+G=repos/effect/ai-docs/src/90_ui/05_state
+cp $G/60_sharing-atoms.ts ~/effect-ui-examples/atoms/src/main.ts
+cp $G/45_app-wide-providers.ts ~/effect-ui-examples/atoms/src/app-wide.test.ts
+cd ~/effect-ui-examples/atoms
+sed -i '' 's/"workspace:[^"]*"/"4.2.1"/' package.json
+sed -i '' 's/getElementById("app")/getElementById("root")/' src/main.ts
+sed -i '' 's/event.key === "d"/event.code === "KeyD"/' src/main.ts   # Option+D types "∂" on a Mac
+bun install && bun add -d @effect/platform-node@4.2.1 vitest@5.1.0
+bun --bun vitest run src/app-wide.test.ts   # 2 passed, after warnings about a missing tsconfig
+bun --bun vite           # click the star; press Alt+D: its class goes from star-light to star-dark
+```
+
+Read next: the header of `repos/effect/packages/effect/src/ui/UiAtom.ts`, then the documentation of `share` and `family` in it.
+
+Budget: reference (260 lines, two files) + 400 lines of ours, comments counted. The draft that ran came to 361 (component 246, test 81, CSS 24, case 10) and 4 lines of the app. A tenth is added.
+
+### Shape
+
+Drafted by the `shaper` in a temp copy at 4.2.1 and revised on its Rules and Design passes: type-checked, linted, formatted, tested, each 🧪 made and undone, the page driven in headless Chrome. Built before the owner settles it, on his word to build ahead. Each line that waits for him names the pick the build takes meanwhile.
+
+Already there:
+
+- The app, `/<folder>` for each lesson, the workbench (L1); a Command that `update` returns, a `Layer`, `Component.provide` with a Layer, `TestClock` (L2).
+- By their lines in Fit, not built yet: `shares`, `reads` and `$.send` (L7, L8), a query (L12), a Subscription (L15).
+- No Atom, registry or hosted provider in the project's own code, searched: `UiAtom`, `AtomRegistry`, `Component\.provide\(.*\[` outside `repos` and `docs`.
+
+Decisions:
+
+1. L16 stands on five picks of Fit he has not answered: Assumed 12 c, 13 b, 19 b, 22 a and 23 b.
+2. `comment-says-why` is bent as in L1; its end is Fit's `[Q:ai] 3`.
+3. First of its kind: an Atom shared with components, a provider hosted on the root, and a Layer that writes from outside the tree. No data model, deployed contract or case never deferred.
+4. **The lesson leaves the guide in one place.** The guide makes its registry at module level, as plain code writes it there. Ours comes from a Layer that the feed and the page share (Assumed 162).
+5. **The lesson says that its own page could do without both.** The Model of `Inbox` could hold the mute, and a Subscription in a hosted provider could be the feed. STEP 1 says the first, the closing comment the second, with when an Atom is right (Assumed 161 and 163).
+6. **A save reloads the page.** The devtools swap in place no component that reads, shares or hosts (`ui/html/internal/hotOn.ts › plain`). `Mute` comes back as it was and the count starts from 0. A save of the CSS does not reload.
+7. Open: Assumed 160, 161, 163, 167 and 168. Decided: 162, 164, 165 and 166.
+
+```text
+MessageFeedLayer ──+1 every 3 s──▶ unreadAtom ──▶ UnreadCount    outside writes, the tree reads
+                                       ▲               │
+                                       └──Unread.set───┘         the tree writes, outside reads
+
+MuteButton ──$.send──▶ Mute ──shares──▶ MuteButton, InboxStatus  the tree alone
+
+main.ts: BrowserHost.mount(Inbox) ◀──AtomRegistry── MessageFeedLayer
+```
+
+The lesson's answer. Take the first that fits:
+
+| Where a value lives | Take it when | Here |
+|---|---|---|
+| a component's Model | that component needs it, and its children get it by props | none |
+| a provider | components far apart need it: in a view for one unit, as L7's group, or hosted on the root for the whole app | `Mute`, hosted |
+| an Atom | code outside the tree reads and writes it too, or already keeps it in Atoms | the unread count |
+
+**The lesson**, `apps/ui-learning/l16-atoms/`:
+
+| Unit | What it holds | Neighbour |
+|---|---|---|
+| `inbox.ts` › `MuteModel`, `MuteMessage`, `Mute` | a provider that no view draws; STEP 1. `Html.component`, as every earlier lesson, where the guide has `Component.define` | `repos/effect/ai-docs/src/90_ui/05_state/45_app-wide-providers.ts:27`, and L7's group once built; the names, `apps/ui-learning/l05-slots/chat-pins.ts:36` |
+| `inbox.ts` › `MuteButton` | reads `Mute` and sends to it | the same guide file, `:39` |
+| `inbox.ts` › `unreadAtom`, `Unread` | the Atom and its shared key; STEP 2 | first of its kind, searched: `UiAtom` outside `repos` and `docs` |
+| `inbox.ts` › `MessageFeedLayer` | the code outside, with its registry; STEP 3 | `apps/ui-learning/l02-command/ask-panel.ts:302` for a Layer constant, given at the mount and not in `provide` (Assumed 168); the feed is first of its kind, searched: `effectDiscard` in `apps/ui-learning` |
+| `inbox.ts` › `UnreadCountMessage`, `UnreadCount`, `InboxStatus` | the Atom's reader, and what takes it off the page; STEP 4 and 5 | `apps/ui-learning/l03-children/chat-row.ts:37`, `:63` |
+| `inbox.ts` › `InboxNoDeps`, `Inbox` | the root, and the root which hosts `Mute`; STEP 6 | `AskPanelNoDeps` and `AskPanel`, `apps/ui-learning/l02-command/ask-panel.ts:192`, `:304` |
+| `inbox.css` | `.inbox`: the count leads, the buttons stay quiet | `apps/ui-learning/l05-slots/chat-pins.css:1` |
+| `__tests__/inbox.test.ts` | six tests, two of `Mute` and four of `Inbox` | `apps/ui-learning/l05-slots/__tests__/chat-pins.test.ts:45`; the `Story`, `apps/ui-learning/l01-loop/__tests__/ask-box.test.ts:21` |
+| `__tests__/testing/inbox.test-fixture.ts` | one case, `live` | `apps/ui-learning/l02-command/__tests__/testing/ask-panel.test-fixture.ts:33` |
+
+Components, messages and `MuteModel` are exported, as in L1 to L5. `unreadAtom` and `Unread` are not: nothing outside the file reads them.
+
+The app gains four lines: the alias `#testing/l16-atoms/*`, an `@import`, an import in `main.ts`, and the last row of its table.
+
+```ts
+// inbox.ts
+export const MuteModel = Schema.Struct({ isMuted: Schema.Boolean })
+
+export const Mute = Html.component({
+  message: MuteMessage, // { ToggledMute: {} }
+  model: MuteModel,
+  name: 'Mute',
+  shares: { receives: ['ToggledMute'], value: ({ model }) => model.isMuted },
+}).make({ init, update })
+
+// MuteButton: reads { isMuted: Mute }, update ($, message) => $.send(Mute, message)
+
+const unreadAtom = Atom.make(0).pipe(Atom.keepAlive)
+const Unread = UiAtom.share(unreadAtom, { name: 'Unread' })
+
+export const MessageFeedLayer = pipe(
+  Atom.update(unreadAtom, (count) => Num.increment(count)),
+  Effect.delay('3 seconds'),
+  Effect.forever,
+  Effect.forkScoped,
+  Layer.effectDiscard,
+  Layer.provideMerge(AtomRegistry.layer),
+)
+
+// UnreadCount: reads { unread: Unread }, update { ClickedMarkRead: ($) => $.run(Unread.set(0)) }
+// InboxStatus: reads { isMuted: Mute }
+view: (h) => (h.reads.isMuted ? h.h2.children('Muted') : UnreadCount(h, {})),
+// InboxNoDeps: draws InboxStatus and MuteButton, and names neither the count nor the mute
+
+export const Inbox = Component.provide(InboxNoDeps, [Mute])
+
+// main.ts
+'l16-atoms': BrowserHost.mount(Inbox, {}, root).pipe(Layer.provide(MessageFeedLayer)),
+
+// inbox.test-fixture.ts
+export const InboxCases = Case.make(Inbox, { live: { layer: MessageFeedLayer } })
+```
+
+Library constructs, under `repos/effect/packages/effect/src/`: `share` `ui/UiAtom.ts:130`; `make`, `keepAlive` and `update` `reactivity/Atom.ts:438`, `:1569`, `:2582`; `layer` and `layerOptions` `reactivity/AtomRegistry.ts:214`, `:188`; a list in `provide` `ui/Component.ts › hostProviders`; `mount` `ui/html/BrowserHost.ts:519`.
+
+What each added thing is for:
+
+- `Mute`: the state that an app's far parts share and no outside code touches. Without it nothing shows when an Atom is *not* the answer.
+- `InboxStatus`: it takes the count's only reader off the page. Without it `keepAlive` could be deleted unseen, and nothing would show that the count outlives every component.
+- `MessageFeedLayer`: the outside. Its clock makes the page change with no click, and a test move it.
+- "Mark all read": the write from the tree, which the feed then goes on from.
+- `keepAlive`: without it the count is 0 after a mute.
+- `provideMerge`: one registry for the feed and the page. With `provide` the page asks for one and does not compile.
+- The case's `layer`: a registry for each start, so no count passes from test to test.
+
+What each step says, beside the code:
+
+| Step | ⚛️ replaces | 🔬 source | ⚠️ trap |
+|---|---|---|---|
+| 1 `Mute` | a Context provider in the root layout, a small Zustand store | none | none; ⚡ `value` hands out one boolean, so a reader runs only when that changes |
+| 2 the Atom | Jotai's `atom(0)`; `useAtom` becomes a line in `reads` and the Command `set` | `reactivity/AtomRegistry.ts › canBeRemoved` | a registry forgets an Atom that nothing reads |
+| 3 the feed | `store.setState(…)` from a file that imports no React | none | two registries are two counts, and nothing says so; code with no Layer needs a registry it can import, as the guide makes |
+| 4 `UnreadCount` | `const [unread, setUnread] = useAtom(unreadAtom)` | `ui/UiAtom.ts › providerIn` | what the feed writes is no row in the devtools |
+| 5 `InboxStatus` | none | none | with the count and the feed inside `UnreadCount`, muting would stop the feed and lose the count |
+| 6 the root | `<MuteProvider><Inbox /></MuteProvider>` | `ui/internal/hostedRun.ts › start` | `Inbox` asks for a registry and never for the feed: with no Layer `make typecheck` stops at the last line of `main.ts`; with `AtomRegistry.layer` in the feed's place it passes, and the count stays 0 |
+
+- Step 1 says that on a page this small the Model of `Inbox`, two props and an event would do, and that `Mute` stands for a value that an app's header and its settings both need.
+- Step 3 says that `Atom.update` writes nothing yet, as it is an `Effect` that asks for a registry, and explains in a line each `forever`, `forkScoped`, `effectDiscard` and `provideMerge`.
+- Step 4: ⚡ a message that comes runs the view of `UnreadCount` and no other. A mute runs `InboxStatus` and `MuteButton`, never `Inbox`.
+- Step 6 says that the feed could stand in the list of `provide` too, and is given in `main.ts` as it is no part of the inbox.
+
+The 🧪 lines, each run, with the only tests that failed:
+
+| Change | Fails | On the page |
+|---|---|---|
+| delete `.pipe(Atom.keepAlive)` | goes on counting while no component shows the count | wait for a message, mute, unmute: the count is 0 |
+| in STEP 6 write `[Mute, AtomRegistry.layerOptions()]` | the three in which a message comes: shows a message …, goes on counting …, writes the count … | the count stays 0, with no error in the console |
+| in `ClickedMarkRead` write `$.model` for `$.run(…)` | writes the count that the feed goes on from | the button does nothing |
+
+The second line also says why `[Mute, AtomRegistry.layer]` changes nothing: Effect builds one Layer value once for a mount, and that is the feed's own.
+
+In the devtools: `Inbox`, and below it `Mute[%provider]`, `InboxStatus[]` with `UnreadCount[]`, and `MuteButton[]`. "Mark all read" is three rows of `UnreadCount[]`: `ClickedMarkRead`, then `Unread.set` started and ended.
+
+States: a count from 0 up, or muted. Loading, partial and error do not exist: the feed is made up and cannot fail.
+
+Examples. In `describe('Mute')`, by a `Story`, a table of two rows:
+
+- Given an inbox that is not muted, when the mute is toggled, then it is muted; given a muted one, then it is not.
+
+In `describe('Inbox')`, by `HtmlPlay` over `InboxCases.live` on the test's clock:
+
+- Given the inbox at "Unread messages: 0", when 3 seconds pass and nobody clicks, then it says "Unread messages: 1".
+- Given the inbox, when the user mutes, then it says "Muted" in place of the count.
+- Given one unread message, when the user mutes, two more come and the user unmutes, then it says "Unread messages: 3".
+- Given two unread messages, when the user clicks "Mark all read", then it says 0, and 3 seconds later 1.
+
+Visible check, from the tree's root:
+
+```sh
+bun --bun vitest run --project unit apps/ui-learning/l16-atoms    # 6 passed
+make ui-learning-dev                                              # open /l16-atoms
+```
+
+- `/l16-atoms`: touch nothing for 4 seconds, and the count is 1. Click "Mute", wait 6 seconds, click "Unmute": it went on. Click "Mark all read": it goes on from 0.
+- `/__workbench/Inbox/live`: the same, alone.
+
+Your change, if `[Q:ai] 1` of L1 is a yes: a "Go offline" button. While the user is offline no message comes, and "Go online" lets them come again. A component writes this value and the feed reads it, so he must decide where it lives. It takes about ten lines: an Atom, its shared key, a line in `reads`, a message, its row, a button after "Mark all read", and a condition in the feed. The file says where the condition goes: above `Effect.delay`. Below, it skips the wait too, and offline `forever` keeps the processor busy (seen on the page: 1.83 s of work in 2 s, against 0.0003 s). Paste these tests at the end of `describe('Inbox')`:
+
+```ts
+it.effect('counts no message while the user is offline', () =>
+  Effect.gen(function* () {
+    const play = yield* HtmlPlay.fromCase(InboxCases.live)
+    yield* TestClock.adjust('3 seconds')
+    yield* play.click(HtmlLocator.role('button', { name: 'Go offline' }))
+    yield* play.click(muteButton)
+
+    yield* TestClock.adjust('6 seconds')
+
+    yield* play.click(unmuteButton)
+    yield* play.expect(heading).toHaveText('Unread messages: 1')
+  }).pipe(Effect.provide(TestHost.layer())),
+)
+
+it.effect('counts again once the user is back online', () =>
+  Effect.gen(function* () {
+    const play = yield* HtmlPlay.fromCase(InboxCases.live)
+    yield* play.click(HtmlLocator.role('button', { name: 'Go offline' }))
+    yield* TestClock.adjust('6 seconds')
+
+    yield* play.click(HtmlLocator.role('button', { name: 'Go online' }))
+
+    yield* TestClock.adjust('3 seconds')
+    yield* play.expect(heading).toHaveText('Unread messages: 1')
+  }).pipe(Effect.provide(TestHost.layer())),
+)
+```
+
+Both are red before the change and green on the honest answer. Each wrong answer fails at least one:
+
+| Wrong answer | "no message while offline" | "again once back online" |
+|---|---|---|
+| a feed that never asks | red | red |
+| the condition below the delay, or on both sides of it | red | red |
+| the count frozen in a Model | red | red |
+| the Atom without `keepAlive` | red | green |
+| a feed that ends when the user goes offline | red | green |
+| a button that never says "Go online", or never sets it back | green | red |
+
+A button beside "Mute", with no `keepAlive`, is green on both, and right: its reader never leaves the page.
+
+Assumed, open; strike one to change it, the build takes the pick meanwhile:
+
+- `[N:ai] Assumed 160:` What lives outside the tree? (a) A count of unread messages, written by a made-up socket. (b) The guide's theme, written by a shortcut. (c) A draft written by another tab. Pick: a. The page changes with no click, and a test moves it by the clock. Cost: the socket is a timer. b and c need a browser's `document` in a unit test.
+- `[N:ai] Assumed 161:` Does the lesson admit that its feed could be a Subscription in a provider? (a) Yes, in its closing comment, with when an Atom is right: the code outside is not his to move into the tree, or already keeps its state in Atoms. (b) No. Pick: a; without it he would take an Atom for each socket. Cost: the example is weaker than its rule. The Design pass built that version: it passed the three tests the draft had then, and kept the count over a save.
+- `[N:ai] Assumed 163:` Is the hosted provider here at all, or the Atom alone? (a) Both, as `research/lessons.md` says. (b) The Atom alone, about 50 lines less. (c) Both, on a page with a header and settings that need the mute, so that props would not do; two components more. Pick: a; the question is which to take, and one of them alone cannot show it. Cost: five components in one file, and a mute that the Model of `Inbox` could hold on this page, which STEP 1 says.
+- `[N:ai] Assumed 167:` Which change does he write? (a) "Go offline", which the feed reads. (b) A second reader of the count. Pick: a; it makes him choose the place, and no component's state will do. Cost: about ten lines, two tests to paste, a trap in the feed that the file has to name, and a rule of CSS for the gap between two buttons.
+- `[N:ai] Assumed 168:` Where is the feed given? (a) At the mount in `main.ts`, and in the case. (b) In the list of `Component.provide`, beside `Mute`, as L2 gives its Layer: `main.ts` and the case are then as plain as the other lessons', and all six tests pass. Pick: a; it shows code outside the tree, and that `Inbox` still asks for a registry. Cost: one row of `main.ts` unlike the others, and nothing refuses a mount that gives a registry and no feed.
+
+Assumed, decided:
+
+- `[N:ai] Assumed 162:` Who makes the registry? (a) A Layer that the feed and the page share. (b) `AtomRegistry.make()` at module level, as the guide has it. Pick: a, by `case-owns-its-environment` (one registry of the module would pass the count from case to case) and `service-only-for-what-the-context-gives`. Cost: plain code with no Layer cannot reach it, which a ⚠️ says with the guide's file.
+- `[N:ai] Assumed 164:` Are the parts tested one by one? (a) `Mute`'s toggle alone, by a `Story`, and the rest through the page. (b) All through the page. (c) A `Scene` for each reader too, with `.shared(…)`. Pick: a, by `rule-tested-once-at-its-lowest-unit`: the toggle is stated whole in `Mute`, while the feed with the count, the count kept while nothing reads it, and the write the feed goes on from are each what two parts do together.
+- `[N:ai] Assumed 165:` Is `UiAtom.family`, one Atom a chat, shown? (a) No, only read in the Reference. (b) A count for each chat. Pick: a, by `behaviour-only-as-asked`: neither Fit nor `research/lessons.md` names it. Cost: the form an inbox of many chats needs is read, not run.
+- `[N:ai] Assumed 166:` Does `share` get a `schema`? (a) No. (b) `Schema.Number`, as the guide has it. Pick: a, by `behaviour-only-as-asked`. It only encodes the value for the log, and no test or page changes without it.
+
+Unused: 169.
+
+Questions: none of its own.
+
+### Notes
+
+- `[N:ai]` The plan's review, Rules and Design, before the owner reads it. Applied by the `shaper` in this Shape and in the drafted lesson: the Reference pins `vitest@5.1.0` (`library-facts-from-the-pinned-version`); `increment` is called by a lambda (`callback-is-a-lambda`); "Muted" has a test of its own and the exercise is two tests (`case-reads-whole`); `Mute`'s toggle is tested alone (`rule-tested-once-at-its-lowest-unit`); components and messages are exported and each has a neighbour (`one-concept-one-form`); 162 and 165 are decided by rules; the table of where a value lives is true for this page; the exercise says where its condition goes; STEP 3 explains `Atom.update` and why `AtomRegistry.layer` is no second registry; STEP 5 and STEP 6 say exactly what breaks. Declined: none.
+
+### Output
+
 ## Knowledge
 
 - `[D]` 2026-12-25, the form of a lesson: its code is written for the owner, commented step by
@@ -2841,3 +5853,13 @@ Proposed, for the owner's word:
   `effect-ui-L3-L6-lessons`; a tree with no state passed in 22 seconds, and `make reset` in this
   tree ended it. Not reset: the owner's tree `effect-ui-practice` and the two build trees of L2
   and of L3 to L6 — `Makefile`, `reset` — open
+- One headless component over another, `p.child` —
+  `G/03_headless/20_composing-headless-components.ts` — open, L7's Assumed 72
+- What readers report to a provider, `collects`, and `Component.sharedKey` —
+  `G/05_state/50_nested-providers-and-reports.ts` — open, L8 names neither
+- A child swapped by a Layer, `Feature.Service` — `G/02_composition/30_feature-services.ts` — open,
+  L12's Assumed 121
+- `Validation`'s `checklist`, rules across two fields — `G/06_forms/` — open, L14 teaches neither
+- L6's last comment says an app takes the library's `Menu` "in a later lesson", and no lesson
+  does: the words are cut once the owner is done with his change there —
+  `apps/ui-learning/l06-headless/reply-card.ts:298` — open
