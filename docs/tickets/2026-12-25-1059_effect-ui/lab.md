@@ -386,7 +386,7 @@ L7, L12 and L13 are in each size, the other seven in medium and full.
 | L15 | Work that lasts · visible: the same on `l15-subscription`: the autosave under `TestClock` | minimal | learn | built, waits for the owner |
 | L16 | State outside the tree · visible: the same on `l16-atoms`: a reader changed from outside | minimal | learn | built, waits for the owner |
 | L17 | Routes · visible: the same on `l17-routes`: a link, Back, an empty draft in another chat | minimal | learn | built, waits for the owner |
-| L18 | Speed · visible: the same on `l18-speed`: the count of rows one keystroke builds | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
+| L18 | Speed · visible: the same on `l18-speed`: the count of rows one keystroke builds | minimal | learn | built, waits for the owner |
 | L19 | Server and hydration · visible: the served HTML, then a click the page answers | minimal | learn | opened, its Shape drawn and reviewed, not settled by the owner |
 | L20 | A slice of his own · visible: his own tests green, and the page | minimal | learn | built, waits for the owner |
 | L21 | The lessons' site · visible: `/` under `make ui-learning-dev`: a menu of all the lessons, a lesson live beside its code and its references | minimal | build | opened, its Shape drawn and reviewed, not settled by the owner |
@@ -6768,8 +6768,50 @@ Questions: none of its own.
 
   Declined: none.
 - `[N:ai]` For the lab's `Later`: "`callback-is-a-lambda` against `h.lazy(HistoryRow, message)`: the library compares the function by `===`, so a lambda at the call builds every row; the rule needs one Applicability line, 'a function the library compares by identity is passed by its name' — `apps/ui-learning/l18-speed/message-history.ts`, `.claude/rules/effect/functions.md` — open, on the owner's word".
+- `[N:ai]` Built by one `implementer` (`opus high`) as `L18.2`, the lesson's code byte for byte
+  the `shaper`'s draft, three of its comments corrected by runs, and corrected again as `L18.3` on
+  its Intent, Rules and Hunt passes: 8 findings fixed, none declined. One run of the workflow
+  `effect-ui-build-lesson`: 5 agents, 947,337 tokens, 2,464 seconds. Where the lesson now differs
+  from the Shape above:
+  - `Decisions:` 5: without the `export` on `MessageItem` a save reloads only while "component"
+    is on (two saves under each of three lists), not at each save.
+  - The STEP 8 row: the devtools' open panel was not seen to slow a flush (medians of 15 keys,
+    closed then open: plain 10.2 and 10.5 ms, lazy 2.3 and 2.1). The line now says only that the
+    devtools' list has no line for a view that ran, and three lines name
+    `scene.expectLazyReused()`, as `Decisions:` 2 asks.
+  - The STEP 4 row: of two lazy lists with a row function each, the first keeps its rows and only
+    the second builds all of its own on every key; they do not "take the place from each other".
+  - STEP 6: `itemSize` is the guess until the first rows are measured, then their average is. A
+    new ⚠️ names a jump the lesson does not mend: after a tall row, a switch to "virtual" from
+    the middle of "plain" went from "Message 2501" to "Message 2846" at three window widths.
+  - STEP 7: the exercise's cure is for messages that come to `update`; a query's rows go from the
+    cache to the view past `update`, where the three values of STEP 4 or a component keep a row.
+  - The 20 ms for "plain" and "lazy" are a click from "virtual"; clicked from each other the two
+    take 9 to 16 ms.
+- `[D:ai]` STEP 4 does not warn that a lazy row can show old data: a row function that reads
+  `h.props` or `h.isRunning` from the `h` it is handed keeps the old value on screen, with no type
+  error (the library's own doc of `lazy` says so, and the Intent pass saw it in a probe). No row
+  of this lesson does it. (a) A ⚠️ of two lines in STEP 4. (b) Leave it out. The build takes b, as
+  the Shape draws no such trap; the fix pass recommends a, as this trap alone shows wrong data.
+- `[N:ai]` The budget: 653 lines against 705.
+- `[N:ai]` Seen by the session: `make check` in the lab's tree at `L18.4`, exit 0, 786 unit tests
+  passed and 16 expected to fail in 116 files, 127 e2e; `bun --bun vitest run --project unit
+  apps/ui-learning/l18-speed`, 18 passed. The page and each number of milliseconds were seen by
+  the agents in headless Chrome on this machine, not by the session.
 
 ### Output
+
+Proposed, for the owner's word:
+
+- `apps/ui-learning/l18-speed/`: `message-history.ts`, one page that draws the same 5,000
+  messages four ways (plain, `h.lazy`, a component a row, the kit's `VirtualList`), each row
+  showing when it was built, read as STEP 1 to 8; `render-log.layer.ts`, the library's log of
+  slow phases; the CSS, 18 tests and the workbench cases.
+- The answer: a view runs again on every change of its Model, and what is cheap is what it is
+  handed unchanged: `h.lazy` skips a row whose function and arguments are the same objects, a
+  component a row keeps the others out of an update, and a virtual list builds only what shows.
+- Run it: `bun --bun vitest run --project unit apps/ui-learning/l18-speed` (18 passed), and
+  `make ui-learning-dev`, then `/l18-speed` and `/__workbench/`.
 
 ## L19 — Server and hydration
 
