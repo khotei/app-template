@@ -23,14 +23,15 @@ export type MessagesWhere = Types.Simplify<
   Pick<Message, 'chatId' | 'userId'> & { readonly id?: WhereRange<Message['id']> }
 >
 
-/** The author a read narrows to: left out while it reads either, required once it names one. */
-type MessageAuthorWhere<A extends Message['author']> = [Message['author']] extends [A]
-  ? { readonly author?: A }
-  : { readonly author: A }
+/** A message by its id, in its chat, of its user. */
+type MessageKey = Types.Simplify<Pick<Message, 'chatId' | 'id' | 'userId'>>
 
-/** A message by its id, in its chat, of its user, narrowed by its author. */
-export type MessageWhere<A extends Message['author'] = Message['author']> = MessageAuthorWhere<A> &
-  Types.Simplify<Pick<Message, 'chatId' | 'id' | 'userId'>>
+/** A message by its key, its author left out while a read takes either, required to narrow to one. */
+export type MessageWhere<A extends Message['author'] = Message['author']> = [
+  Message['author'],
+] extends [A]
+  ? Types.Simplify<MessageKey & { readonly author?: A }>
+  : Types.Simplify<MessageKey & { readonly author: A }>
 
 /** Whether a message is by `author`; any message when none is named. */
 const hasAuthor =
