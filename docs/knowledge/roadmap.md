@@ -833,16 +833,16 @@ compiled or run.
   rules on a word, `domain-lives-in-modules` (a module has its own words) and the one that asks one
   word a concept across the codebase.
 
-- (2026-12-26) `make worktree NAME=<name> KEEP=1` in a second tree, with a name another tree took,
-  ends well and says nothing unless a file or folder beside it bears that name, and both trees'
-  `.env` hold one `STAGE` (seen in a scratch repository), though each is meant to have its own.
-  `setUp` in `scripts/worktree/worktree.service.ts` reads the other trees' `.env` for their port
-  base alone; without `KEEP=1` git refuses the second branch `wt/<name>`. A link `<name>` already
-  there is kept, so it still leads to the first tree, and `make worktree-remove` by that link offers
-  the first one's removal. By reading, a reset of one tree leaves the other's database: each tree's
-  `.alchemy/` holds its own state, and a cluster's name ends in a random id. The owner's word: no
-  check for now. Ways out: refuse a stage another tree's `.env` holds, or leave the names to whoever
-  gives them.
+- (2026-12-26) `make worktree NAME=<name>` in a second tree, with a name another tree took and
+  `KEEP=1` on either of the two, ends well and says nothing unless a file or folder beside it bears
+  that name, and both trees' `.env` hold one `STAGE` (seen in a scratch repository), though each is
+  meant to have its own. `setUp` in `scripts/worktree/worktree.service.ts` reads the other trees'
+  `.env` for their port base alone; git refuses the second branch `wt/<name>` only where both trees
+  were made without `KEEP=1`. A link `<name>` already there is kept, so it still leads to the first
+  tree, and `make worktree-remove` by that link offers the first one's removal. By reading, a reset
+  of one tree leaves the other's database: each tree's `.alchemy/` holds its own state, and a
+  cluster's name ends in a random id. The owner's word: no check for now. Ways out: refuse a stage
+  another tree's `.env` holds, or leave the names to whoever gives them.
 
 - (2026-12-26) After a deploy is cut off midway (Ctrl-C, a failure), `make app-start` and
   `make test-e2e` can stop before the deploy that would recover it. Both run `alchemy drift --repair`
@@ -872,12 +872,13 @@ compiled or run.
 
 - (2026-12-26) After a failed reply the user may ask something new instead of retrying, and the
   model is then sent both questions as one user turn: `ChatContextReader.read` hands over every
-  message, the unanswered one included, and `groupMessages` of Effect's `AnthropicLanguageModel` joins
-  neighbours of one role as text blocks of one turn. The prompt says "Answer the last user message"
-  (`application/core/chat/infra/adapters/chat-assistant.llm.ts`), so the reply may answer the old
-  question too. How the model weighs the two texts needs a live call and was not run; left until one
-  shows it. Ways out: leave an unanswered message out of the context, which also hides it from a
-  later question about it; mark it as unanswered; or say in the prompt what such a turn means.
+  message from the context's head, the unanswered one included, and `groupMessages` of Effect's
+  `AnthropicLanguageModel` joins neighbours of one role as text blocks of one turn. The prompt says
+  "Answer the last user message" (`application/core/chat/infra/adapters/chat-assistant.llm.ts`), so
+  the reply may answer the old question too. How the model weighs the two texts needs a live call
+  and was not run; left until one shows it. Ways out: leave an unanswered message out of the
+  context, which also hides it from a later question about it; mark it as unanswered; or say in the
+  prompt what such a turn means.
 
 ### From `context-window`
 
