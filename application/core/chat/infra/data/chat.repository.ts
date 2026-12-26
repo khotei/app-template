@@ -47,7 +47,7 @@ export class ChatsNotUpdatedError extends Data.TaggedError('ChatsNotUpdatedError
     const chats = Arr.map(this.missed, ({ id, where }) =>
       UndefinedOr.match(where, {
         onDefined: ({ title }) =>
-          `${id} (while ${Option.isSome(title) ? 'titled as read' : 'untitled'})`,
+          `${id} (while ${Option.match(title, { onNone: () => 'untitled', onSome: () => 'titled as read' })})`,
         onUndefined: () => id,
       }),
     )
@@ -143,10 +143,10 @@ export class ChatRepository extends Context.Service<
         if (Predicate.hasProperty(given, 'id')) return yield* updateOne(given, where)
         return yield* Effect.validate(
           given,
-          (listed) =>
-            Predicate.hasProperty(listed, 'chat')
-              ? updateOne(listed.chat, listed.where)
-              : updateOne(listed, where),
+          (listed) => {
+            if (Predicate.hasProperty(listed, 'chat')) return updateOne(listed.chat, listed.where)
+            return updateOne(listed, where)
+          },
           { concurrency: 1 },
         )
       },

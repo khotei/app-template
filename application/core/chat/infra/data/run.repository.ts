@@ -127,10 +127,10 @@ export class RunRepository extends Context.Service<
         if (Predicate.hasProperty(given, 'id')) return yield* updateOne(given, where)
         return yield* Effect.validate(
           given,
-          (listed) =>
-            Predicate.hasProperty(listed, 'run')
-              ? updateOne(listed.run, listed.where)
-              : updateOne(listed, where),
+          (listed) => {
+            if (Predicate.hasProperty(listed, 'run')) return updateOne(listed.run, listed.where)
+            return updateOne(listed, where)
+          },
           { concurrency: 1 },
         )
       },

@@ -1,4 +1,5 @@
 export * from '#testing/clock.test-fixture'
+export * from '#testing/insert.test-fake'
 export * from '#testing/log.test-fake'
 export * from '#testing/png.test-fixture'
 export * from '#testing/schema.test-util'

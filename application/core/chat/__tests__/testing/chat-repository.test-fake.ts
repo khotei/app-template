@@ -41,10 +41,10 @@ export function recordChatWrites(
   const updateOne = (chat: Chat, where?: ChatUpdateWhere) =>
     updates({ chat, ...keepWhere(where) }).pipe(Effect.as(new Chat({ ...chat, updatedAt: epoch })))
 
-  const updateListed = (listed: Chat | ChatUpdate, where?: ChatUpdateWhere) =>
-    Predicate.hasProperty(listed, 'chat')
-      ? updateOne(listed.chat, listed.where)
-      : updateOne(listed, where)
+  const updateListed = (listed: Chat | ChatUpdate, where?: ChatUpdateWhere) => {
+    if (Predicate.hasProperty(listed, 'chat')) return updateOne(listed.chat, listed.where)
+    return updateOne(listed, where)
+  }
 
   function update(chat: Chat, where?: ChatUpdateWhere): Effect.Effect<Chat>
   function update(updates: ReadonlyArray<ChatUpdate>): Effect.Effect<ReadonlyArray<Chat>>
@@ -149,10 +149,10 @@ export function recordRunWrites({
       Effect.orDie,
     )
 
-  const updateListed = <T extends Run>(listed: RunUpdate<T> | T, where?: RunUpdateWhere) =>
-    Predicate.hasProperty(listed, 'run')
-      ? updateOne(listed.run, listed.where)
-      : updateOne(listed, where)
+  const updateListed = <T extends Run>(listed: RunUpdate<T> | T, where?: RunUpdateWhere) => {
+    if (Predicate.hasProperty(listed, 'run')) return updateOne(listed.run, listed.where)
+    return updateOne(listed, where)
+  }
 
   function update<T extends Run>(run: T, where?: RunUpdateWhere): Effect.Effect<RunOf<T>>
   function update<T extends ReadonlyArray<Run>>(updates: {

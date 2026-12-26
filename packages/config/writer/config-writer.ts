@@ -121,5 +121,5 @@ export class ConfigWriter extends Context.Service<
    * before its write refuses a value before them.
    */
   static readonly ensureWritable = (entries: ConfigEntries): Effect.Effect<void> =>
-    Effect.asVoid(toDotEnvLines(Rec.toEntries(entries)))
+    toDotEnvLines(Rec.toEntries(entries)).pipe(Effect.asVoid)
 }

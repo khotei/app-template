@@ -504,8 +504,9 @@ starts with its entry ([Add a module](#add-a-module)), which the model's imports
    the unit tests above it mock it ([tooling.md › Tests](tooling.md#tests)).
 2. **The model.** `application/<type>/<module>/domain/<entity>/`: `<entity>.util.ts` (its id),
    `<entity>.model.ts` (a `Model.Class`, its fields by `effect-model-variants`, its rules in a class
-   per kind beside it, `<entity>-policy.ts` or `<entity>-factory.ts`, which read no clock; a limit,
-   a pattern or an enum's values declared on its side, never imported from its table,
+   per kind beside it, `<entity>-policy.ts` or `<entity>-factory.ts`, which read no clock but for
+   the factory's `generateFields`; a limit, a pattern or an enum's values declared on its side,
+   never imported from its table,
    [one-source-per-fact](../../.claude/rules/principles/simplicity.md#one-source-per-fact); each
    stored value declared as its row holds it, so the model is its row's codec and needs no mapper,
    [database.md › Entities and models](database.md#entities-and-models); its errors in the same
