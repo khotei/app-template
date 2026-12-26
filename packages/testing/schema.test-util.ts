@@ -1,5 +1,5 @@
 import { assert } from '@effect/vitest'
-import { Array as Arr, Effect, Schema, SchemaIssue } from 'effect'
+import { Array as Arr, Effect, type Option, Schema, SchemaIssue } from 'effect'
 
 import { SchemaCodec } from '@app-template/packages/schema'
 
@@ -43,9 +43,7 @@ export const issuesOf = (error: unknown): unknown =>
 
 /** A helper: a read of one row that finds `value`, encoded as `model`'s row. */
 export const encodeRow =
-  <Model extends Schema.Constraint>(model: Model) =>
-  (value: Model['Type']) =>
-  () =>
-    SchemaCodec.encode<Model['Type'], Model['Encoded'], Model['EncodingServices']>(model)(
-      value,
-    ).pipe(Effect.asSome)
+  <A, I, R>(model: Schema.ConstraintCodec<A, I, unknown, R>) =>
+  (value: A) =>
+  (): Effect.Effect<Option.Option<I>, never, R> =>
+    SchemaCodec.encode(model)(value).pipe(Effect.asSome)

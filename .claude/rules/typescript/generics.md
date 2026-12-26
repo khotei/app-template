@@ -8,7 +8,7 @@ paths:
   - "scripts/**/*.ts"
 ---
 
-# TypeScript: a type parameter that carries a variant
+# TypeScript: a type parameter that carries a variant or a converted type
 
 ### generic-carries-the-variant
 - **Subject:** a function whose answer's type depends on which variant of a union its argument is (a
@@ -32,3 +32,20 @@ paths:
 - **Purpose:** the caller gets the variant it passed with no cast and no check of its own, and a new
   variant needs no new overload or class. Without that constructor a wrong variant compiles.
 - **Tier:** strict: that constructor; form: the rest.
+
+### converted-type-has-its-own-parameter
+- **Subject:** a generic function that turns a value of one type into another (a part picked out of
+  the argument is no conversion) and states the type of its answer.
+- **Requirement:** the answer's type is a type parameter of its own, which the argument fixes, not
+  one read off another parameter
+  (`<F extends AnyFormat>(format: F) => (value: F['In']): F['Out']` →
+  `<In, Out>(format: Format<In, Out>) => (value: In): Out`). The input's type may stay read off the
+  argument.
+- **Applicability:** TypeScript 7. Not where a body that answers its input unconverted fails to
+  compile already: the answer is concrete, is a conditional type (`Extract` included), or has a
+  bound the input's type does not fit (`In: number`, `Out: string`; but `In: string`,
+  `Out: unknown` compiles). Nor for an answer typed key by key or held by a cast, where a test
+  checks it; nor where each caller would have to write the type arguments.
+- **Purpose:** an answer read off a parameter is checked against that parameter's bound alone, so a
+  body that returns its input unconverted compiles, and the caller reads it as the converted type.
+- **Tier:** form.
