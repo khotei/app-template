@@ -833,6 +833,53 @@ compiled or run.
   rules on a word, `domain-lives-in-modules` (a module has its own words) and the one that asks one
   word a concept across the codebase.
 
+- (2026-12-26) `make worktree NAME=<name>` in a second tree, with a name another tree took and
+  `KEEP=1` on either of the two, ends well and says nothing unless a file or folder beside it bears
+  that name, and both trees' `.env` hold one `STAGE` (seen in a scratch repository), though each is
+  meant to have its own. `setUp` in `scripts/worktree/worktree.service.ts` reads the other trees'
+  `.env` for their port base alone; git refuses the second branch `wt/<name>` only where both trees
+  were made without `KEEP=1`. A link `<name>` already there is kept, so it still leads to the first
+  tree, and `make worktree-remove` by that link offers the first one's removal. By reading, a reset
+  of one tree leaves the other's database: each tree's `.alchemy/` holds its own state, and a
+  cluster's name ends in a random id. The owner's word: no check for now. Ways out: refuse a stage
+  another tree's `.env` holds, or leave the names to whoever gives them.
+
+- (2026-12-26) After a deploy is cut off midway (Ctrl-C, a failure), `make app-start` and
+  `make test-e2e` can stop before the deploy that would recover it. Both run `alchemy drift --repair`
+  first (`StageCommand.buildStart`, `buildRepairE2e` in `scripts/stage/stage-command.ts`), which exits
+  with 3 where a resource was left mid-flight (`EXIT_DRIFT_UNCHECKED`,
+  `repos/alchemy/packages/alchemy/src/Cli/commands/drift.ts`), and `ProgramService.run` fails on any
+  code but 0. A rerun, which [aws.md](aws.md#when-the-stand-fails) advises, stops the same way, and
+  what is left is `make reset`, at the cost of the tree's dev data. Read, not run; left as found by
+  the lab's last triage. Ways out: the scripts go on to the deploy on code 3, or wait until the
+  repair itself goes ([`dev-as-deploy`](#37-dev-as-deploy)).
+
+- (2026-12-26) When a queue message's handler dies, the line `queue message failed`
+  (`MessageQueue.buildConsume` in `packages/aws/queue/message-queue.ts`) names the queue and SQS's
+  message id, not the chat, the message or the user, so an operator cannot tell whose reply failed:
+  the handlers annotate the ids inside their own effect (`apps/queues/chat/`, the same three lines in
+  both), and the line is logged outside it. Left as it loses no work. Way out: `buildConsume`
+  annotates the decoded message's fields, as `buildSend` does, and the handlers drop theirs; a queue
+  message holds ids alone, never a text.
+
+- (2026-12-26) A chat created with its first message and an optional title by one request, a later
+  change by the owner's word of 2026-12-23. Today `POST /chats` takes nothing
+  (`apps/rest-api/chat/chat.http.ts`, `UserChatController.createChat`), so a client creates an empty
+  chat, then asks in it, and an ask that is refused or never sent leaves the chat empty. It changes
+  the api's contract, so it costs least before the chat's page ([`web-app`](#7-web-app)). To settle:
+  whether the chat stays when a limit refuses the ask, and whether `ChatInitialized`, which has the
+  assistant propose a title, is still sent for a chat that came with one.
+
+- (2026-12-26) After a failed reply the user may ask something new instead of retrying, and the
+  model is then sent both questions as one user turn: `ChatContextReader.read` hands over every
+  message from the context's head, the unanswered one included, and `groupMessages` of Effect's
+  `AnthropicLanguageModel` joins neighbours of one role as text blocks of one turn. The prompt says
+  "Answer the last user message" (`application/core/chat/infra/adapters/chat-assistant.llm.ts`), so
+  the reply may answer the old question too. How the model weighs the two texts needs a live call
+  and was not run; left until one shows it. Ways out: leave an unanswered message out of the
+  context, which also hides it from a later question about it; mark it as unanswered; or say in the
+  prompt what such a turn means.
+
 ### From `context-window`
 
 - (2026-11-26) A chat that passes the model's window fails its Run as any other failure, and its
@@ -905,10 +952,8 @@ Left open by the lab, each with its place:
 - `it.prop` types a `Model.Class` input as `unknown`; properties pass `Arbitrary.schema(<Model>)` —
   `application/core/chat/__tests__/domain/chat/chat.model.test.ts:16` (an upstream draft candidate)
 - `summarise` has no case showing it goes through `LlmCall.ask` — `chat-assistant.llm.test.ts:214`
-- recorders hold their `Ref` outside a layer, so a shared `layer(…)` block would share calls
-  (Effect's `ai-docs/src/09_testing/20_layer-tests.ts:16`) — `chat-assistant.test-fake.ts:23`
-- reads of a repository recorded in each file's own `Ref`; a shared read recorder waits on the
-  [D:ai] in L2 — `title-chat.use-case.test.ts:39`
+- recorders hold their spies outside a layer, so a shared `layer(…)` block would share calls
+  (Effect's `ai-docs/src/09_testing/20_layer-tests.ts:16`) — `chat-assistant.test-fake.ts:26`
 
 ### From `ddd-structure`
 

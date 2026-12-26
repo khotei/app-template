@@ -239,6 +239,24 @@ describe('QueuePoll.poll', () => {
     }),
   )
 
+  it.effect('handles a message received after more empty receives than batches in flight', () =>
+    Effect.gen(function* () {
+      const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
+      const handled = yield* Ref.make<ReadonlyArray<string>>([])
+      const consume = buildConsume((ping) => Ref.update(handled, (all) => Arr.append(all, ping)))
+      const batches = [...Arr.makeBy(11, () => []), [buildMessage('p1')]]
+
+      const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
+        Effect.provide(layerSqsTest(batches, asked)),
+        Effect.forkChild,
+      )
+      yield* Effect.yieldNow.pipe(Effect.repeat({ times: 200 }))
+      yield* Fiber.interrupt(polling)
+
+      assert.deepStrictEqual(yield* Ref.get(handled), ['p1'])
+    }),
+  )
+
   it.effect('waits five seconds between receives that keep failing, never longer', () =>
     Effect.gen(function* () {
       const asked = yield* Ref.make<ReadonlyArray<Asked>>([])

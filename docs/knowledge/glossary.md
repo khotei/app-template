@@ -642,7 +642,7 @@ repository, an assistant, the queue's sender, the transaction.
 _Avoid_: Edge, terminal service
 
 **Fake**:
-The test implementation of a leaf in a `.test-fake.ts`, over a `Ref`, one per service, keeping
+The test implementation of a leaf in a `.test-fake.ts`, over a `Spy`, one per service, keeping
 the whole promise of what it stands for, or also keeping the calls it takes; its names and what
 it returns:
 [layers-are-statics-of-their-service](../../.claude/rules/effect/layers.md#layers-are-statics-of-their-service).
