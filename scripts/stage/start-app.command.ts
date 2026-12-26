@@ -14,7 +14,7 @@ const treeStage = stage.pipe(
 
 const mode = Flag.Literals('mode', AppMode.literals).pipe(
   Flag.withDescription(
-    `How the stage runs the apps: dev, the api and the worker as processes the stack starts; local, the resources alone, the apps started by hand; stack, the api and the worker as Lambdas in floci. Default: ${defaultAppMode}`,
+    `How the stage runs the apps: dev, the api and the worker as processes the stack starts; local, the resources alone, the apps started by hand; stack, the api and the worker as Lambdas in floci`,
   ),
   Flag.withDefault(defaultAppMode),
 )

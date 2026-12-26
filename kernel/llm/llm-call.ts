@@ -45,6 +45,7 @@ export class LlmCall {
         ({ EncodeError: false, InvalidUrlError: false, TransportError: true })[reason],
       QuotaExhaustedError: () => false,
       RateLimitError: () => false,
+      RequestRejectedError: () => false,
       StructuredOutputError: () => false,
       ToolConfigurationError: () => false,
       ToolNotFoundError: () => false,
