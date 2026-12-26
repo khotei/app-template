@@ -12,6 +12,14 @@ describe('LlmUsageLimitFromUsd', () => {
     }),
   )
 
+  it.effect('takes one nanousd, the least a limit allows', () =>
+    Effect.gen(function* () {
+      const limit = yield* Schema.decodeUnknownEffect(LlmUsageLimitFromUsd)('0.000000001')
+
+      assert.strictEqual(limit, 1)
+    }),
+  )
+
   it.effect.each([
     { message: 'Expected a value greater than 0', name: 'zero', usd: '0' },
     { message: 'Expected an integer', name: 'a price finer than a nanousd', usd: '0.0000000001' },
