@@ -93,7 +93,7 @@ export class AppKit {
    *   outside
    *
    * The browser's own modal, `h.dialog.modal(open)`, shuts off all outside it, a toast too. The
-   * kit's leaves a toast usable, so the library's guide takes the kit's.
+   * kit's leaves the kit's own toast usable, so the library's guide takes the kit's.
    *
    * ⚛️ `<AlertDialog open onOpenChange>` of shadcn/ui, with its elements written once.
    * 🔬 `ui/kit/AlertDialog.ts › AlertDialog` is the kit's `Dialog`, a headless component, with
@@ -150,13 +150,17 @@ export class AppKit {
                 dialog.description(h.p).children(warning),
                 /*
                  * Two parts on one button: a part takes a builder and gives it back. The focus
-                 * goes to the harmless answer, so Enter pressed twice deletes nothing.
+                 * goes to the harmless answer, so Enter twice on the button that opens the dialog
+                 * deletes nothing.
                  * 🧪 Put `initialFocus` around the other button instead: "asks for the focus on
-                 *    Cancel" fails. On the page press Enter twice on the red button: 0 messages.
-                 * ⚠️ The mouse has no such guard. In a window so narrow and low, about 330 by
-                 *    334 px, that the red buttons lie one over the other, a double click on the
-                 *    first deletes. One on the second deletes too, and then asks again, about 0
-                 *    messages.
+                 *    Cancel" fails. On the page, with the dialog closed, press Enter twice on
+                 *    "Delete messages": 0 messages.
+                 * ⚠️ Either answer gives the focus back to the button that opens the dialog, so
+                 *    Enter twice on an answer asks again: after the red one, about 0 messages.
+                 * ⚠️ The mouse has no such guard. In a window under about 540 px wide and 290 to
+                 *    430 px high a part of the red answer can lie over the button that opens the
+                 *    dialog. A double click there deletes, and with the dialog open deletes and
+                 *    asks again.
                  */
                 dialog
                   .initialFocus(dialog.close(h.button.class('confirm-dialog__cancel')))

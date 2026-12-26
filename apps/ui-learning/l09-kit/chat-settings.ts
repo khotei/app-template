@@ -38,14 +38,14 @@ export const ChatSettings = Html.component({
 
   update: {
     /*
-     * ⚠️ The red button is this app's own, so the kit does not hear it, and each feature closes the
-     *    dialog itself. With `dialog.close(…)` around that button in `AppKit` the kit would ask for
-     *    the close, and one click would send two `effect/ui` messages.
+     * ⚠️ The red answer is this app's own button, so the kit does not hear it, and each feature
+     *    closes the dialog itself. With `dialog.close(…)` around that button in `AppKit` the kit
+     *    would ask for the close, and one click would send two `effect/ui` messages.
      * 🧪 Delete `isDeleteOpen: false`: "deletes the messages once the user confirms" fails. On the
      *    page the chat has 0 messages, and the dialog stays.
      */
     ConfirmedDelete: ($) => $.evolve({ isDeleteOpen: false, messageCount: 0 }),
-    // To refuse a close, say while a delete is running, return `$.model`.
+    // To refuse a close, say while a delete is running, return `$.model` where `isOpen` is false.
     RequestedDeleteDialog: ($, { isOpen }) => $.evolve({ isDeleteOpen: isOpen }),
     ToggledArchived: ($, { isOn }) => $.evolve({ isArchived: isOn }),
     ToggledNotify: ($, { isOn }) => $.evolve({ isNotifying: isOn }),
@@ -56,8 +56,8 @@ export const ChatSettings = Html.component({
    * `effect/ui` message. Its one class is its own layout.
    *
    * ⚠️ `ConfirmDialog` is called on every run, open or closed. Behind a condition,
-   *    `model.isDeleteOpen ? … : null`, its red button would go too, and with the dialog's
-   *    instance the fade on the way out.
+   *    `model.isDeleteOpen ? … : null`, the button that opens the dialog would go too, so nothing
+   *    could open it, and with the dialog's instance the fade on the way out.
    *
    * In the devtools the page is two instances, `ChatSettings` and `Dialog[]`: the switches and
    * `AppKit` are nowhere, as they are only calls. A click on "Delete messages" is `ClickedTrigger`

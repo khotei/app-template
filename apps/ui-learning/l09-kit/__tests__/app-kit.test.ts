@@ -44,12 +44,11 @@ describe('AppKit.ConfirmDialog', () => {
     Effect.gen(function* () {
       const play = yield* HtmlPlay.fromCase(ChatSettingsCases.confirming)
 
-      yield* play.expect(HtmlLocator.role('alertdialog')).toHaveAttribute('aria-describedby')
-      yield* play.expect(HtmlLocator.role('alertdialog')).toHaveText(/You cannot undo this/)
-      // The kit gives an id to the text that describes the dialog, and to no other.
+      // The kit gives the question an id too: the one the dialog is described by is the warning's.
+      const dialog = play.root.get(HtmlLocator.role('alertdialog'))
       yield* play
-        .expect(Locator.text('The chat stays, empty. You cannot undo this.'))
-        .toHaveAttribute('id')
+        .expect(Locator.attr('id', dialog.attrs?.['aria-describedby']))
+        .toHaveText('The chat stays, empty. You cannot undo this.')
     }).pipe(Effect.provide(TestHost.layer())),
   )
 
