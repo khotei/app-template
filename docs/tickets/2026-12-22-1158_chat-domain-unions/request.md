@@ -4922,3 +4922,34 @@ of the drawn `lint` recipe:
 Sent on 2026-12-26, after the session's answer to part 487 (what the line is):
 
 > docker run … $(SHELLCHECK_IMAGE) $(SHELL_FILES) why we need this?
+
+## Part 489 — the owner: the stricter linter is better for an agent (verbatim)
+
+Sent on 2026-12-26 at about 10:22 (the machine's clock), quoting the session's report of the second
+cost of the option `ignorePrimitives` (part 485's fourth yes, built as `L24.13`):
+
+> - Вторая цена опции lint, которую нашло ревью. Кроме o.on || true, теперь проходит || на типе boolean | number или boolean | string, и сохранённый 0 или пустая строка молча заменяются. Таких строк в коде сейчас нет. Если это меняет Ваше «да» — скажите, верну как было. the stricted linter then better for agent
+
+## Part 490 — the owner: yes, delete everything like that (verbatim)
+
+Sent on 2026-12-26 at about 10:23, quoting the first line of the session's answer to part 488 (that
+ShellCheck is hardly needed and the session would remove it):
+
+> По-честному — почти не нужна, и я бы её убрал.
+> YEs, delete everything like that
+
+## Part 491 — the owner: the simplest and the minimal, for the tools and their tests (verbatim)
+
+Sent on 2026-12-26 at about 10:24 (the machine's clock), with no quotation, while the session
+wrote the Shape of the tools' tests (L28) into the notes:
+
+> The simpliest the miniaml this things then better and testing too. for thigs which we dicussed for "tools" don't need to overengenering
+
+## Part 492 — the owner: CI stays parallel (verbatim)
+
+Sent on 2026-12-26 at about 10:25, quoting decision 5 of the session's report on the simpler gates
+(L29):
+
+> 5. CI запускает make -k check одной задачей вместо матрицы из восьми имён. Списка, который ведут руками, больше нет. Цена: на PR одно красное имя, а какая проверка упала — в логе; проверки идут по очереди, CI станет медленнее (на сколько — не измерено, локально они занимают около 10 секунд). Обязательных проверок по имени в настройках GitHub нет: ветки не защищены, в единственном ruleset только правило pull_request. Одна задача?
+>
+> We should parallel CI for max performance

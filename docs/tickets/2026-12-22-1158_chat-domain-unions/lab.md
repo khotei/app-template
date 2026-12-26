@@ -375,11 +375,12 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L25 | The Effect diagnostics, the fourth group of the stricter gates, on parts 476 and 479: 31 names of the Effect language service become errors of `make typecheck` (thirteen forms the Effect rules ask for, seven ways around Effect, the ambient date, id, `fetch` and environment refused in every folder but tests, raw JSON and a layer provided to one operation kept out of the modules, the kernel and the two contracts), one comment the only code change · visible: `make typecheck` refuses `Date.now()` in `kernel/config/`; `make check` | hard | build | its Shape written and checked at `L25.1`, on L23's branch; no branch of its own yet; three lines of `application/CLAUDE.md` and two questions are the owner's before its code |
 | L26 | The selectors, the fifth group of the stricter gates, on parts 476 and 479: seven selectors of `no-restricted-syntax`, `Math.min` and `Math.max`, and the Anthropic client outside `kernel/llm`, fifteen entries of `bunfig.toml`, five comments the only code change · visible: `make lint` refuses an `enum`; `make check` | hard | build | its Shape written and checked at `L26.1`, on L23's branch; no branch of its own yet; two questions are the owner's before its code |
 | L27 | The tests of files that are no code removed, on parts 483 and 484: twelve unit cases in five blocks, each of which held the text of a Makefile, a shell script or a package's `dev` script to the code ([research/l27/misc-tests.md](research/l27/misc-tests.md), its group A but the case on `openapi.json`) · visible: `make test-unit` passes 582 cases; `make check` | hard | build | built at `L27.2`, reviewed, its fix `L27.3`, merged into the lab's branch (#194, its checks 9 success and 1 skipped; the lab's PR #173 after it the same); the owner's "Yes, delete it" (part 484) is its word; the line of `one-source-per-fact` that orders such a test he changes by part 485 (`L27.6`); its close open |
+| L28 | The tools' tests by the middle, on part 485: 77 of the 125 unit cases on the code of `scripts/`, `runtime/` and the web's Vite config go, 48 stay (a worktree's removal, `reset` and `deploy-app` whole, the refusals of `prod`, the main path of `make worktree`, the `/api` proxy); seven test files go whole, four are cut, no production file changes · visible: `make test-unit` passes 505 cases; `make check` | hard | build | its Shape written and checked, on L23's branch; decisions 2 and 3 read from part 491 (79 cases go, 46 stay, 503 unit cases after), decision 5 the owner's; its build runs in `.claude/worktrees/chat-domain-unions-L28-tool-tests` (`chore/chat-domain-unions-L28`) |
 | L29 | The gates made simple, on part 483: the eight gates of `make check` besides the e2e run become six named for what they check (`lint` with the shell scripts in it, `typecheck`, `docs` with the links in it, `api-client-check`, `migration-check`, `test-unit`), each one to three plain commands; the `pipefail` shell, `xargs`, ShellCheck's config file and the hooks' comments go, and CI runs `make check` as one job · visible: `make help` shows no `sh-lint`, `doc-lint` or `link-check`; `make check` | hard | build | its Shape written and checked at `L29.1`, on L23's branch; no branch of its own yet; eight decisions are the owner's before its code |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: 2026-12-26, the owner present (parts 397 to 488). The lab's branch
+Resume: 2026-12-26, the owner present (parts 397 to 492). The lab's branch
 `refactor/chat-domain-unions` holds every step built so far, L17 the last (#187); draft
 PR #173 into `main`, not to be merged until he says so (its checks after #187: 9 success,
 1 skipped); the worktree `chat-domain-unions-base` still holds `L8.11`'s tree. The lab's
@@ -11608,6 +11609,390 @@ holds one of these files is made true; a `CLAUDE.md` or a rule that says so is r
 
 **The visible check:** `make test-unit` passes 582 cases (594 before); `make check`.
 
+## L28 — The tools' tests, by the middle
+
+### Notes
+
+- [N:ai] Opened on part 485's second yes: of the 125 unit cases on the tools' own
+  code (`scripts/`, `runtime/`, the web's Vite config; group B of
+  [research/l27/misc-tests.md](research/l27/misc-tests.md)) the 39 the list would
+  drop go, of the 46 it calls his all go but the refusals of `prod`, the main path
+  of `make worktree` and the `/api` proxy, and the 40 it keeps stay.
+- [N:ai] The Shape is a workflow's: a `shaper` (`opus high`), then Rules
+  (`opus medium`) and Design (`opus high`) with plants, then the shaper's revise;
+  4 agents, 853,652 tokens; 14 findings, each taken
+  ([research/l28/shape-check.md](research/l28/shape-check.md)). The check changed
+  the count (79 go in the first draft, 77 now) and two facts the owner was told:
+  "held twice" is not true of 5 of the 39 once his second row is applied too, and
+  the breaks left are not "mostly loud": five say nothing (decision 3).
+- [N:ai] Three decisions of the Shape were the owner's: 2 (two cases and one
+  assertion of `create-worktree` stay beyond the three the list names: the refused
+  rename, `--keep`, the `.env`'s mode), 3 (the cases that held the five quiet
+  breaks go) and 5 (two rule lines, so that the next change of a tool owes no such
+  test). Part 491 came before they were put to him and is read as deciding 2 and 3
+  by the smaller option: the five quiet breaks' cases go; of decision 2 the two
+  cases go (33 lines: a second tree given a taken name may hold the first one's
+  local stage; `KEEP=1` broken would rename a lab's branch, mended by
+  `git branch -m`), and the one line on the mode stays. So 79 cases go and 46 stay,
+  503 unit cases after; the Shape's rows of those two cases read "goes" at its
+  build. He is told both costs.
+- [Q:ai] Decision 5 stays his, as it edits two rules: without the two lines
+  `test-checks-a-requirement` and `behaviour-lands-with-its-failing-test` order
+  such tests again at the next change of a tool.
+- [N:ai] Drawn against `286bfb19b3`; the lab's branch has since taken #195 and
+  #196, and L23 changed `docs/knowledge/architecture.md` and `tooling.md`, which
+  this step's two doc edits touch too: its build applies them on the head.
+
+### Shape
+
+Drawn on part 485, read-only, by a `shaper` (`opus high`), against `286bfb19b3`, and revised on its check
+([research/l28/shape-check.md](research/l28/shape-check.md)). "Seen" means run in the shaper's own copy. The diff is
+`research/l28/tool-tests-v2.diff`, a commit a file in `research/l28/commits/`.
+
+**What.** 77 of the 125 unit cases on the tools' own code go; 48 stay: a worktree's removal, `reset`
+and `deploy-app` whole and untouched, the refusals of `prod`, the main path of `make worktree`, the
+`/api` proxy, the stage's pick and the database's address. Seven test files go whole, four are cut.
+No production file changes.
+
+**Examples:**
+
+- `make test-unit`: 582 cases in 95 files before, 505 in 88 after (both seen).
+- `StageService.reset` with its `ensureKind` (`scripts/stage/stage.service.ts`) moved after the
+  destroys: red after, in
+  `reset > refuses a stage of a deploy before it runs anything, naming make app-deploy` (seen).
+- `getRemovable` without `ensureHoldsNone`, so a removal would take another tree's unsaved work: red
+  after, in four cases of `remove-worktree` (seen).
+- A worktree's `.env` written before git takes its new branch name, so a refused name leaves the tree
+  on another tree's stage: red after, in
+  `create-worktree > leaves no link and no .env where git refuses the branch's rename` (seen).
+
+**Already there:** the 40 cases of the list's "Keep" table, as they stand; the 0600 mode of what
+`ConfigWriter` writes and its refusal of a value that reads back changed, in
+`packages/config/__tests__/writer/config-writer.test.ts`; the kinds of a stage, in
+`kernel/config/__tests__/config-stage.test.ts`.
+
+**Decisions:** three wait for a word: 2, 3 and 5.
+
+1. **Two strict rules and one form clause are bent, on his word of part 485.** The commits name them.
+   - `removed-case-leaves-its-claim-proven` (strict): of the 77 cases, 35 leave each break they held
+     to a staying case; 42 leave at least one break to none. Of the 42, 33 break loudly or lose
+     nothing, and 9 leave a break that says nothing (decision 3).
+   - `test-checks-a-requirement` (strict, a limit at its edges and an invariant by a property):
+     `buildPortBase` loses both. Cost: two trees may get overlapping ports, met as a port in use.
+   - `rule-tested-once-at-its-lowest-unit` (form): the small units' cases go and the commands' stay.
+     Cost: a broken policy is red in a command's case, which does not name the unit.
+   - The list's "held twice" is not true of 5 of its 39 "Drop" cases once the second row is applied
+     too: `buildStart`, `buildRepairE2e` and the three refusals of `ensureStage` lose their second
+     holder with `start-app`, `test-e2e` and `create-worktree`. They still go, by his two rows.
+2. **[Q:ai] `create-worktree` keeps two cases and gains one assertion beyond the three the list
+   names.** His second row removes the arguments' checks and the write of the env file; each of these
+   three breaks passes the unit cases, the type check and the lint without them (the review's plants)
+   and says nothing at the command. Drawn as kept.
+   **Do all three stay?** A no to one takes out its lines alone.
+
+   | What stays | The break it refuses (each planted, red) | Without it |
+   |---|---|---|
+   | `leaves no link and no .env where git refuses the branch's rename`, 20 lines | the `.env` written before the rename, or git's refusal passed over | a second tree given a taken name holds the first one's `STAGE`; a reset of one would then take the other's data (the `.env` was seen by the review in a scratch repository; the reset is read) |
+   | `keeps the branch with --keep`, 13 lines | `KEEP=1` renames the branch all the same | it is the main path of every lab (`.claude/skills/lab/init.md:10`) and part of the repair of an `.env` (`docs/knowledge/tooling.md:788`): the ticket's branch becomes `wt/<name>`, and `git push -u` would publish it so |
+   | one line in the main path's case, in place of the 11-line case on the mode | the tree's `.env` left at 0644 | the file with `ANTHROPIC_API_KEY` can be read by the machine's other users; `ConfigWriter`'s cases hold the writer, not that `setUp` uses it |
+
+   ```diff
+   // scripts/__tests__/worktree/create-worktree.command.test.ts, "renames the branch wt/<name>, …"
+   -    "… its stage and its port base",
+   +    "… its stage and its port base, for its owner alone",
+              'ANTHROPIC_API_KEY=sk-test\nPORT_BASE=3010\nSTAGE=app_x\n',
+            )
+   +        assert.strictEqual((yield* fs.stat(`${tree}/.env`)).mode & 0o777, 0o600)
+   ```
+3. **[Q:ai] Five breaks are quiet after the step: no error at the command, no gate red (each planted:
+   the unit cases of the tools, the web and the config, `make typecheck` and `bun lint` pass).** The list said "mostly loud". None deletes
+   work or a stage or shows the Anthropic key, so I recommend that all go. **Do all five go?**
+
+   | Break | What happens |
+   |---|---|
+   | `make app-start` runs another mode or command | `MODE=local` or `stack` runs as `dev`, seen only by what starts. With `deploy` in place of `dev`, Alchemy plans the tree's stage outside `dev`, then asks to approve the plan and without a terminal changes nothing (`repos/alchemy/packages/alchemy/src/Cli/commands/deploy.ts:203`, read) |
+   | `make test-e2e` hands the run no `STAGE` | it deploys to Alchemy's `test_<user>` stage (`runtime/__tests__/testing/e2e/e2e.test-setup.ts:78`, read), so two trees' runs rebuild one template database |
+   | `make app-start MODE=stack` leaves an old `.alchemy/app.env` | an app started by hand reads stale settings; needs both the stack's removal and the script's to break |
+   | the stack writes `.alchemy/app.env` at 0644 | floci's local addresses and the database's local password are readable by others; the file holds no Anthropic key (read) |
+   | `make worktree` replaces a link that has the name and leads to another tree | the short name then leads to this tree; git refuses the name first where the other's branch still has it, so it takes `KEEP=1` or a renamed branch |
+
+   A sixth may be quiet: two trees' ports that overlap in part, one's api on the other's web port. A
+   server on `localhost` starts beside one of Bun's on every address, with no error (seen in a probe;
+   that the api and Vite bind so was not run). It takes a port base set by hand.
+4. **Two claims of cases that go move to cases that stay, in files this step cuts anyway.**
+   `reset.command.test.ts` is not touched.
+   - "The flag wins over the `.env`" is one line of `StageService.resolve`, which every stage command
+     calls; broken, `make reset STAGE=<other>` would destroy this tree's stage. `start-app`'s refusal
+     of `prod` now runs in a tree whose `.env` names a stage: red under that break, and green under
+     it with the old fixture (both seen).
+   - "A second run keeps the tree's own port base": the shared fixture now lists the tree, as git
+     does, so `finishes on a second run as on the first` is red under that break, and green under it
+     without the line (both seen).
+
+   ```diff
+   // scripts/__tests__/stage/start-app.command.test.ts
+   +const treeDotEnv = layerDotEnvTest('STAGE="app-template_main"\n')
+   …
+   -        Effect.provide(layerStageCliTest(spawner, NoDotEnvTest)),
+   +        Effect.provide(layerStageCliTest(spawner, treeDotEnv)),
+   ```
+
+   ```diff
+   // scripts/__tests__/worktree/create-worktree.command.test.ts, makeWorktree
+        'git rev-parse --show-toplevel': `${tree}\n`,
+   +    'git worktree list --porcelain -z': printWorktrees([
+   +      [`worktree ${tree}`, 'HEAD 1a2b', 'detached'],
+   +    ]),
+   ```
+5. **[Q:ai] No rule line becomes false, but two strict rules will order such tests again.** Not drawn
+   in the diff: two lines for the branch that changes `one-source-per-fact`. **Do I hand them to that
+   branch?** I recommend yes; without them the next change in `scripts/` owes the tests this step
+   removes. Cost: `cases.md` holds its limit of 120 lines already, so that branch also moves one of
+   its rules to another file of the folder.
+
+   ```diff
+   // .claude/rules/tests/cases.md, test-checks-a-requirement, Applicability
+   +  - A developer's tool (a script, a tool's configuration) takes a case only where its break ends in
+   +    no error and loses or exposes something: unsaved work, a deployed environment, a secret; no
+   +    other limit or invariant of it takes one.
+   // .claude/rules/tests/source.md, behaviour-lands-with-its-failing-test, Applicability
+   +  A change of a developer's tool whose break ends in an error, or loses and exposes nothing, owes
+   +  no test.
+   ```
+6. **Two sentences of `docs/knowledge/` are made true, with the commit that makes them false.** Taken
+   with the Shape's yes. The last point of `scripts/CLAUDE.md` (`:38`), which the list named, stays
+   true as it reads, so it is not touched.
+
+   ```diff
+   // docs/knowledge/architecture.md:654
+   -guard sees either: the case `main` of
+   -`apps/web/__tests__/vite.config.test.ts` shows only the crash of Vite's dependency bundling on two
+   -entries that differ by letter case alone, not the boundary, and a check of what the browser's
+   -bundle holds is the web framework's work. A type of server
+   -code named inside an expression in the web's code, `export type X =
+   +guard sees either: a check of what the browser's bundle holds is the web framework's work. A type of
+   +server code named inside an expression in the web's code, `export type X =
+   ```
+
+   ```diff
+   // docs/knowledge/tooling.md:132, the row "task layer"
+   -each command through `Command.runWith`, over a fake spawner …
+   +the commands of a stage and of a worktree, through `Command.runWith`, over a fake spawner …
+   ```
+7. **[N:ai] Assumed: "keep a handful" of `create-worktree`** is the three the list names, beside the
+   main tree's refusal and decision 2's two.
+   - `renames the branch wt/<name>, links <name> …`: the main path he named.
+   - `finishes on a second run as on the first`: the documented repair of a tree's `.env`
+     (`docs/knowledge/tooling.md:788`).
+   - `refuses a directory that takes the name, …`: "the taken name". Its break is loud, a branch
+     renamed before the refusal, so it stays on the list's word alone. Options: keep it beside the
+     rename git refuses; read "the taken name" as that one and drop this, 21 lines. Pick: keep, as
+     the title is the list's own words.
+8. **[N:ai] Assumed: two shared supports stay in `scripts/__tests__/testing/`** though one test file
+   now reads each: `recordRemovals` (`reset`) and `layerTerminalTest` (`remove-worktree`). Options:
+   leave them; move each into its one reader, as `test-support-lives-with-its-users` (form) would
+   place a new one. Pick: leave, as moving edits files he keeps whole.
+9. **[N:ai] Assumed: the comment above `describe('vite.config')` goes**, as it explains why a second
+   server runs as a process of its own, and no second server is left.
+10. **[N:ai] Assumed: a fault of the code found beside the step goes to `Later`, not into it.**
+    `make worktree NAME=<name> KEEP=1` in a second tree gives it the first tree's stage, exit 0 and
+    nothing said, as with `KEEP=1` git refuses no name (seen by the script in a scratch repository:
+    both `.env` hold `STAGE=app_x`). Options: `Later`; a round of this step, which changes production
+    code of the tools. Pick: `Later`.
+11. **Left without a reader:** no production function, no test-support file, no dependency
+    (searched: each exported name and each static of `scripts/` and `runtime/`). The local fixtures of
+    the cut files go with them.
+12. **Decided by the list alone:** 104 of the 125 cases. The other 21 are `create-worktree`'s (2, 7).
+
+**The cases.** "Seen" is a break planted in a copy with this diff applied, the named case red. "Read"
+is from the code. A holder's file is the command it names.
+
+`scripts/__tests__/stage/stage-command.test.ts`, whole (5 go)
+
+| Case | | Break it held | After |
+|---|---|---|---|
+| `StageCommand.buildStart` > repairs the app stack's drift on the stage, then runs dev on it in the mode | goes | the repair, the `dev` command or the mode lost | mode, `dev` lost or swapped for `deploy`: **nothing: quiet** (decision 3); repair: nothing: loud after a floci restart, at the first use of a lost resource (`stage-command.ts:37`, read) |
+| `StageCommand.buildDeploy` > … --yes false | goes | `--yes` passed unasked | seen: `deploy-app > deploys prod`, `deploys pr-12` |
+| `StageCommand.buildDeploy` > … --yes true | goes | `--yes` not passed | seen: `deploy-app > approves the deploy's plan with --yes` |
+| `StageCommand.buildReset` > destroys the stage's app stack, then the e2e run's database | goes | a destroy or its `--yes` lost | seen: `reset > destroys the stage's app stack, then its e2e stack` |
+| `StageCommand.buildRepairE2e` > repairs the e2e stack's drift on the stage | goes | the repair, or its stack | nothing: loud after a floci restart, the e2e run fails (`stage-command.ts:69`, read) |
+
+`scripts/__tests__/stage/stage-policy.test.ts`, whole (6 go)
+
+| Case | | Break it held | After |
+|---|---|---|---|
+| `StagePolicy.ensureKind` > passes app-template_main to a dev command | goes | a tree's stage refused | seen: `reset > destroys the stage's app stack, …` and three more |
+| … > passes prod to a deploy command; passes pr-12 to a deploy command | go (2) | a deploy's stage refused | seen: `deploy-app > deploys prod`, `deploys pr-12` |
+| … > refuses prod to a dev command | goes | `prod` reaches `reset`, `start-app`, `test-e2e` | seen: each command's `refuses a stage of a deploy …` |
+| … > refuses pr-12 to a dev command | goes | the same; `pr-<n>` taken for a tree's stage | seen: the same three; `AlchemyStage.buildKind > pr-12 runs deploy` (kernel) |
+| … > refuses app-template_main to a deploy command | goes | a tree's stage deployed to AWS | seen: `deploy-app > refuses the .env's tree's stage …`, `refuses a flag naming tree's stage …` |
+
+`scripts/__tests__/stage/start-app.command.test.ts`, cut (8 go, 1 stays)
+
+| Case | | Break it held | After |
+|---|---|---|---|
+| takes the flag over the .env and runs the stage as drift then dev, in dev mode | goes | the `.env` wins over the flag; the commands | flag: seen: `start-app > refuses a stage of a deploy …`, over a tree's `.env` (decision 4); commands: as `buildStart` |
+| takes the .env's STAGE without a flag and runs dev in --mode local; … --mode stack | go (2) | the `.env` unread; the mode lost | `.env`: `reset > destroys the stage's app stack, …` reads its stage from it; mode: **nothing: quiet** (decision 3) |
+| removes the tree's env file in --mode stack | goes | a stale `.alchemy/app.env` | **nothing: quiet** (decision 3) |
+| removes the tree's env file in --mode dev: [] | goes | the file removed in `dev` | nothing is lost: the stack writes it on every apply (`runtime/common/app-env.ts:67`, read) |
+| fails naming how to set a stage, given no flag and no .env | goes | the advice | nothing: loud at any stage command, `NotFound` on `.env` (seen) |
+| fails naming how to set a stage, given no flag and a .env without STAGE | goes | the refusal | nothing in the tests; dropped, `make typecheck` exits 2 (seen) |
+| ends with a child's exit code and spawns nothing after it | goes | a failed child passed over, its code lost | seen: `reset > ends with a failed destroy's exit code, …` |
+| refuses a stage of a deploy before it runs anything, naming make app-deploy | stays, over a tree's `.env` | - | `prod` would run on floci's `dev`; the flag lost to the `.env` would reset another stage than the one asked |
+
+`scripts/__tests__/stage/test-e2e.command.test.ts`, cut (2 go, 1 stays)
+
+| Case | | Break it held | After |
+|---|---|---|---|
+| repairs the stage's e2e stack, then runs the e2e tests with STAGE set to it | goes | the repair or `STAGE` lost | `STAGE`: **nothing: quiet** (decision 3); repair: as `buildRepairE2e` |
+| ends with a failed repair's exit code and runs no tests | goes | a failed repair passed over | seen: `reset > ends with a failed destroy's exit code, …` |
+| refuses a stage of a deploy before it runs anything, naming make app-deploy | stays | - | a repair would run on `prod` |
+
+`scripts/__tests__/llm-price/refresh-llm-price.command.test.ts`, whole (1 goes)
+
+| Case | | Break it held | After |
+|---|---|---|---|
+| refuses a tree with no .alchemy/app.env, naming make app-start | goes | the advice | nothing: loud at `make llm-prices`, `NotFound` on `.alchemy/app.env` (seen) |
+
+`scripts/__tests__/worktree/worktree-policy.test.ts`, whole (16 go); the holders are
+`remove-worktree`'s but where another is named
+
+| Case | | Break it held | After |
+|---|---|---|---|
+| `ensureStage` > passes the stage app_x; passes the stage app-template_feature-1 | go (2) | a good name refused | seen: `create-worktree > renames the branch …` and its five others |
+| `ensureStage` > refuses the stage app_my.feature; _x; app x | go (3) | a name Alchemy refuses is written | nothing: loud at `make app-start`: Alchemy's `--stage` takes the same pattern (`repos/alchemy/packages/alchemy/src/Cli/commands/flags.ts:44`, read) |
+| `ensureLinked` > passes a linked worktree | goes | a linked tree refused | seen: 25 cases, `resets its own stage …` first |
+| `ensureLinked` > refuses the main tree | goes | the main tree set up or removed | seen: `refuses the main tree …`; `create-worktree > refuses the main tree, …` |
+| `ensureUnlocked` > passes a worktree with no lock | goes | each tree refused | seen: 17 cases, `resets its own stage …` first |
+| `ensureUnlocked` > refuses a lock with a reason | goes | a locked tree's stage destroyed | seen: `refuses a locked tree before its reset, given --yes` |
+| `ensureUnlocked` > refuses a lock with none | goes | the same, for a lock without a reason | seen: `refuses a locked tree whose link has the name of a tree gone from the disk` |
+| `ensureOutside` > passes a tree the command runs outside | goes | each tree refused | seen: 19 cases, `resets its own stage …` first |
+| `ensureOutside` > refuses the tree the command runs in | goes | the tree removed from under the command | seen: `refuses the tree it runs in …` |
+| `ensureHoldsNone` > passes a tree that holds no other worktree, beside one sharing its prefix | goes | tree `x` taken to hold its neighbour `xy` | nothing: loud at `make worktree-remove`, `WorktreeNestedError`; nothing is removed |
+| `ensureHoldsNone` > refuses a tree that holds another worktree | goes | the held tree's unsaved work deleted | seen: `refuses a tree that holds another worktree …` and three more |
+| `ensureClean` > passes a tree whose status is empty | goes | each tree refused | seen: 13 cases, `resets its own stage …` first |
+| `ensureClean` > refuses a tree with uncommitted work | goes | unsaved work deleted | seen: `refuses a tree with a file git does not track, …`, `keeps a tree given a file git does not track during its reset` |
+
+`scripts/__tests__/worktree/worktree-state.test.ts`, whole (8 go); the holders are
+`remove-worktree`'s
+
+| Case | | Break it held | After |
+|---|---|---|---|
+| `buildGitDirs` > builds the git dirs of both lines | goes | the two dirs swapped | seen: `create-worktree > renames the branch …` and four more |
+| `buildGitDirs` > builds the git dirs of one line | goes | one line read as two | nothing: git 2.54.0 prints both lines (seen) or exits non-zero, which `stops where git fails on the tree, …` holds |
+| `isLinked` > tells a linked worktree; tells the main tree | go (2) | the two confused | seen: 25 cases; `refuses the main tree …` |
+| `buildLinked` > builds a tree on a branch | goes | the main tree listed; `refs/heads/` kept | seen: `removes the worktree picked from git worktree list …`; `resets its own stage …` |
+| `buildLinked` > builds a detached tree | goes | the main tree listed | seen: `removes the worktree picked …`; a tree on no branch: `names the commit a removed tree on no branch stood at` |
+| `buildLinked` > builds a tree locked for a reason of two lines | goes | the lock missed; the second line lost | lock: seen: `refuses a locked tree …`; second line: nothing: the refusal shows the first line alone |
+| `buildLinked` > builds a tree locked for none | goes | a lock without a reason missed | seen: `refuses a locked tree whose link has the name of a tree gone from the disk` |
+
+`scripts/__tests__/worktree/worktree-setup.test.ts`, whole (10 go)
+
+| Case | | Break it held | After |
+|---|---|---|---|
+| `buildStage` > builds the stage <app>_<name> | goes | another stage name | seen: `create-worktree > renames the branch …`, `finishes on a second run …` |
+| `buildBranch` > builds the branch wt/<name> | goes | another branch name | seen: `create-worktree > renames the branch …` |
+| `buildPortBase` > … no tree in [] holds | goes | the search starts at the main tree's base | seen: `create-worktree > renames the branch …`, `finishes on a second run …` |
+| `buildPortBase` > the six rows with a base taken; keeps a step from every base taken, … | go (7) | overlapping ports | nothing: loud at `make app-start` while both trees run: a port in use (equal bases: seen for two of Bun's servers, `EADDRINUSE`; the web's port is strict, `runtime/apps/web.app.ts:115`, read); a partial overlap, only from a base set by hand, may be quiet (decision 3) |
+
+`scripts/__tests__/worktree/create-worktree.command.test.ts`, cut (16 go, 6 stay)
+
+| Case | | Break it held | After |
+|---|---|---|---|
+| renames the branch wt/<name>, links <name> to the tree and writes its .env: …, for its owner alone | stays, with the mode's assertion | - | the main path: a wrong stage or key in the `.env`, or a key others can read, is not reported |
+| finishes on a second run as on the first | stays, git's list holding the tree | - | the main path run again, the way to repair a `.env`; a moved port base is not reported |
+| keeps the tree's port base on a second run where git lists the tree by another path; … a tree gone from the disk … | go (2) | the tree's own base taken for another's | the base: seen: `finishes on a second run as on the first` (decision 4); the real path: seen: `remove-worktree > removes a tree git lists by another path` |
+| leaves the tree's .env readable and writable by its owner alone | goes | the key readable by others | seen: `create-worktree > renames the branch …`, by its new assertion (decision 2) |
+| writes the main tree's key as Effect reads it, given an export line | goes | the key missed | nothing: loud at the worker's start, which reads the key as it is built (`kernel/llm/llm.client.ts:49`, read) |
+| … given an empty key | goes | an empty key written | nothing: loud at `make worktree`: the writer dies naming the key (`config-writer.ts:65`, read) |
+| gives the tree a port base no other linked tree's .env holds | goes | overlapping ports | as `buildPortBase` |
+| gives the tree a port base a step past the one the main tree's .env holds | goes | the main tree's own base ignored | as `buildPortBase` |
+| refuses a main tree whose .env holds no port base, … | goes | the refusal | nothing in the tests; dropped, `make typecheck` exits 2 (seen) |
+| refuses a main tree whose .env holds a port base that is no port, … | goes | the refusal | the same (seen) |
+| refuses another tree's .env whose port base is no port, … | goes | that base passed over | dropped, the same (seen); swallowed, loud at that tree's own `make app-start`, a `ConfigError` for `PORT_BASE` (read) |
+| links nothing beside a tree whose folder already has the name | goes | a link on the tree's own path | nothing: loud at `make worktree`, `WorktreeNameTakenError` (seen) |
+| keeps the branch with --keep | stays | - | a lab's ticket branch renamed is not reported (decision 2) |
+| asks for the name on a terminal when none is given | goes | no prompt | nothing: loud at `make worktree`: the CLI fails on the missing flag (seen) |
+| refuses the main tree, the source of every .env, before it changes anything | stays | - | the main `.env` would be written over, its other secrets lost |
+| refuses a name that makes no stage, before it changes anything | goes | as `ensureStage`'s refusals | the same |
+| keeps a link that already holds the name, wherever it points | goes | a second run refused; a link to another tree refused or replaced | a link to its own tree: seen: `finishes on a second run as on the first`; to another tree: nothing: refused, loud; replaced, **quiet** (decision 3; both seen green) |
+| refuses a directory that takes the name, before it changes anything | stays | - | none: loud, the branch renamed before the refusal; the list's "taken name" (decision 7) |
+| leaves no link and no .env where git refuses the branch's rename | stays | - | two trees on one stage, by a `.env` written before the rename or a refusal passed over (decision 2) |
+| refuses a main tree with no .env, before it changes anything | goes | the advice | nothing: loud at `make worktree`, `NotFound` on the main `.env` (seen) |
+| dies on a main tree's key the .env cannot hold, before it changes anything | goes | the check before the rename | nothing: loud at `make worktree`: the writer dies with the same text, after the rename (seen) |
+
+`runtime/__tests__/common/app-env.test.ts`, whole (3 go)
+
+| Case | | Break it held | After |
+|---|---|---|---|
+| `AppEnvResource.File` > writes its env under its header, each value whole, for its owner alone | goes | the mode, the values, the header | mode: **nothing: quiet** (decision 3): `ConfigWriter`'s cases hold the writer alone; values: its cases; header: nothing: a comment line lost |
+| `AppEnvResource.File` > removes the file on a destroy | goes | a stale file | on `make reset` the script removes it too, seen held by `reset > removes the tree's env file once the stage is destroyed`; on a switch to `MODE=stack`: **nothing: quiet** (decision 3) |
+| `AppEnvResource.buildPorts` > gives a tree's api, web and the two processes' inspectors the four ports from its base | goes | two processes on one port | nothing: loud at `make app-start`, `EADDRINUSE` (the list's) |
+
+`apps/web/__tests__/vite.config.test.ts`, cut (2 go, 1 stays)
+
+| Case | | Break it held | After |
+|---|---|---|---|
+| `vite.config` > listens on WEB_PORT and proxies the paths … | stays | - | each `/api` call of the page; `apiRoute.rewrite`, which the deployed Router reads too, has no other test |
+| `vite.config` > fails a dev server without API_PROXY_URL, naming the command that writes it | goes | the advice | nothing: loud at Vite's start: it still exits non-zero, `failed to load config` (seen) |
+| `main` > has the dependencies of every module it reaches bundled by Vite from an empty cache | goes | `effect/schema` reached beside `effect/Schema` | nothing: loud on an empty cache alone, "Cannot destructure property 'exportsData'" (seen in the case); a warm machine shows nothing; the comment of `packages/ui/index.ts` names the cause |
+
+Untouched, whole: `remove-worktree.command.test.ts` (25), `reset.command.test.ts` (5),
+`deploy-app.command.test.ts` (5), `current-stage.test.ts` (2), `aurora-database.template.test.ts`
+(2). With this diff applied 37 breaks were planted on what the 48 hold, each red in a case that
+stays: a removal's five checks dropped one by one, the check after the reset, git's list
+compared as printed, a hidden untracked file, no confirmation, another tree's link, `MAKEFLAGS` and
+the serving floci; `prod` checked too late in `reset`, `start-app` and `test-e2e`; `--yes` passed
+unasked; a tree's stage let into `deploy-app`; the flag unread or lost; `make worktree` on the main
+tree, forced over a branch or over a folder; the pick always `dev`; `sslmode`; the proxy. The first
+draft's plants on the same untouched files were red too, `--force`, a failed git read, the pick always
+`deploy` and the secret's JSON among them; those four were not planted again.
+
+**Files:**
+
+- Removed whole (413 lines): `scripts/__tests__/llm-price/refresh-llm-price.command.test.ts`,
+  `scripts/__tests__/stage/stage-command.test.ts`, `scripts/__tests__/stage/stage-policy.test.ts`,
+  `scripts/__tests__/worktree/worktree-policy.test.ts`,
+  `scripts/__tests__/worktree/worktree-setup.test.ts`,
+  `scripts/__tests__/worktree/worktree-state.test.ts`, `runtime/__tests__/common/app-env.test.ts`.
+- Cut: `scripts/__tests__/stage/start-app.command.test.ts` (132 to 30 lines),
+  `scripts/__tests__/stage/test-e2e.command.test.ts` (63 to 28),
+  `scripts/__tests__/worktree/create-worktree.command.test.ts` (465 to 172),
+  `apps/web/__tests__/vite.config.test.ts` (118 to 55), each with the constants and imports only its
+  gone cases read.
+- Test support: no file goes; each of the five in `scripts/__tests__/testing/` keeps a reader.
+- Docs: `docs/knowledge/architecture.md:654`, `docs/knowledge/tooling.md:132`, each diff above.
+
+**Commits:** each was applied in turn, and `make lint`, `bun fmt --check`, `make typecheck`,
+`make doc-lint`, `make link-check` and `make test-unit` exited 0 on each.
+
+| Commit | Files | Unit cases after | Its message names |
+|---|---|---|---|
+| `:fire: chore(chat-domain-unions): L28.2 Cut the scripts' argument and port cases` | `start-app`, `test-e2e`, `create-worktree`, `refresh-llm-price`, `buildPortBase`'s block of `worktree-setup`, `tooling.md` | 547 | part 485; `removed-case-leaves-its-claim-proven`: 29 of its 35 cases leave a break to no case, the quiet ones by name (the mode or command of `app-start`, the e2e run's `STAGE`, the old `app.env`, the replaced link); `test-checks-a-requirement` and its cost; the two claims moved (decision 4) and the mode's |
+| `:fire: chore(chat-domain-unions): L28.3 Remove the scripts' cases held twice` | `stage-command`, `stage-policy`, `worktree-policy`, `worktree-state`, the rest of `worktree-setup` | 510 | part 485; `rule-tested-once-at-its-lowest-unit` and its cost; the holder of each claim, by the tables; `removed-case-leaves-its-claim-proven`: 8 of its 37 cases leave a break to no case: `buildStart` (quiet: the mode or the command), `buildRepairE2e` (loud: the e2e run after a floci restart), the three refusals of `ensureStage` (loud: Alchemy refuses the name), the shared prefix (loud: a removal refused), the one-line git dirs and the second line of a lock's reason (nothing lost) |
+| `:fire: chore(chat-domain-unions): L28.4 Cut the web config and app.env cases` | `vite.config.test.ts`, `app-env.test.ts`, `architecture.md` | 505 | part 485; `removed-case-leaves-its-claim-proven`: each of its 5 cases leaves a break to no case: Vite's crash on an empty cache and its missing setting, two processes on one port (loud); the old `app.env` and its mode (quiet) |
+
+Together: 13 files, 19 lines added, 928 removed (the tests alone: 16 and 922).
+
+**The visible check:** `make test-unit` passes 505 cases (582 before); `make check`. With the whole
+diff applied: `make lint`, `bun fmt --check`, `make typecheck`, `make doc-lint`, `make link-check` and
+`make test-unit` each exited 0.
+
+**Not verified:**
+
+- `make check` whole, the e2e run, `make worktree`, `make app-start` and `make reset`: not allowed
+  here, so none was run.
+- Every "read" above. Among them: what a resource lost to a floci restart shows at first use, two
+  trees on one port in a real start, the worker's start without its key, Alchemy's refusal of a bad
+  stage name and its question before a `deploy`, a reset of one of two trees on one stage.
+- "Seen" of a loud break with no holder (the advice lost, a dropped refusal that `make typecheck`
+  refuses, git's one-line print, Vite's exit without `API_PROXY_URL`) is the first draft's run, not
+  repeated; what a broken order of `make worktree` leaves in a real repository is the review's.
+- `EADDRINUSE` on a shared inspector port, and Vite's exit on an empty cache outside the test: the
+  list's runs, not repeated.
+- That a deploy or a database would behave as the kept cases say: they check the arguments and the
+  URL alone.
+
 ## L29 — The gates made simple
 
 ### Notes
@@ -11651,7 +12036,21 @@ holds one of these files is made true; a `CLAUDE.md` or a rule that says so is r
   the two hooks and the two shell scripts, 61 lines). Part 488: he asks why it is
   needed; the session answers that little needs it (no commit was found where
   ShellCheck forced a fix, by the map) and advises option (d) of decision 2, no
-  ShellCheck, against the Shape's pick (a); the decision stays his.
+  ShellCheck, against the Shape's pick (a); the decision stays his. Part 490: "YEs,
+  delete everything like that": decision 2 is (d), ShellCheck goes with all that
+  exists for it alone (its image, the target, its config file, the hooks' and the
+  script's `# shellcheck` lines, CI's job, the docs' lines), built ahead of the rest
+  of this step as `L22.13`. Read by the map
+  ([research/l29/gates.md](research/l29/gates.md)), no other gate is like it: each
+  other caught a real defect (lychee a dead anchor, markdownlint's four own rules a
+  path or a limit); the one built-in rule with no catch found, MD013 (prose over 100
+  wide), is one line and is named to him, not removed. The Shape's commits that put
+  ShellCheck's line into `lint` are redrawn at its build. Part 489 (the option of
+  `prefer-nullish-coalescing` goes) is built with it as `L24.14`. Part 492:
+  decision 5 is no, CI stays a job a gate in parallel. Decisions 1, 3, 4, 6, 7 and
+  8 are still open; part 491 names the measure (the simpler option), and the two
+  that edit an instruction (7, two lines of `.claude/CLAUDE.md`; 8, a line of
+  `comment-says-why`) wait for his word on their text.
 - [Q:ai] Before any code the owner reads decisions 1 to 8 of the Shape, put to him
   with the session's report: how far (B), ShellCheck as a line of `lint`, two names
   kept for the generated files' gates, the tickets' links unread, CI as one job, the
@@ -15172,9 +15571,35 @@ Seconds, three runs each, before and after in turn, load 12 to 18, caches warm:
   lets a logical or of booleans pass; (5) `actions/checkout` goes to v7.0.1 in the
   two Claude workflows. He gave the word before the review of `L27.2` corrected the
   cost of that step, which the next report tells him.
+- [D] 2026-12-26, part 489, "the stricted linter then better for agent", on the
+  second cost of the option of `prefer-nullish-coalescing` (an OR on a type that
+  holds a boolean beside a number or a text passes): the option goes, the rule
+  stands as L24 set it. It strikes the fourth yes of part 485 above.
+- [D] 2026-12-26, part 490, "YEs, delete everything like that", on the session's
+  "hardly needed, and I would remove it" of ShellCheck: ShellCheck goes with all
+  that exists for it alone. Read by the map of the gates, no other gate is like it;
+  the session names the one rule with no catch found (MD013) and removes nothing
+  more on this word.
+- [D] 2026-12-26, part 491, "The simpliest the miniaml this things then better and
+  testing too. for thigs which we dicussed for "tools" don't need to
+  overengenering". Read as the measure for each open choice on the tools and their
+  tests: the simpler and smaller option is taken without a further question, a
+  choice that edits a rule or a `CLAUDE.md` line still put to him. By it L28 goes
+  by the letter of his list (decision 3: the cases of the five quiet breaks go;
+  decision 2: the two cases beyond the list go, the one line on the `.env`'s mode
+  stays, as it stands before the Anthropic key readable by others).
+- [D] 2026-12-26, part 492, "We should parallel CI for max performance", on L29's
+  decision 5: CI keeps a job a gate, in parallel, under the gates' new names; the
+  one job of `make -k check` is not built.
 
 ## Later
 
+- From L28's Shape: `make worktree NAME=<name> KEEP=1` in a second tree gives it the
+  first tree's stage, exit 0 and nothing said, as with `KEEP=1` git refuses no name
+  (seen by the shaper in a scratch repository: both `.env` hold `STAGE=app_x`); a
+  fault of the tools' production code, found beside the step. The one integration
+  case on a tool, `packages/db/__e2e__/db-migrate.e2e.ts` (group C of the list), was
+  not put to the owner.
 - From L23's review: zone 26 lets any `*.layer.ts` at an app's root import
   `kernel/data`, not the app's own `<app>.layer.ts` alone (`bunfig.toml`, the zone
   whose message is "of an app only its <app>.layer.ts imports kernel/data"); holding

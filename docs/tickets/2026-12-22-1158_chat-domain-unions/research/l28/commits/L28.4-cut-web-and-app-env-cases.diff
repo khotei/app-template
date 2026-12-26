@@ -1,0 +1,184 @@
+diff --git a/apps/web/__tests__/vite.config.test.ts b/apps/web/__tests__/vite.config.test.ts
+index 9cc7ea85..0c7b6e27 100644
+--- a/apps/web/__tests__/vite.config.test.ts
++++ b/apps/web/__tests__/vite.config.test.ts
+@@ -1,18 +1,12 @@
+ import { fileURLToPath } from 'node:url'
+ 
+-import { createServer, optimizeDeps, resolveConfig } from 'vite'
++import { createServer } from 'vite'
+ 
+-import { NodeFileSystem } from '@effect/platform-node'
+ import { assert, describe, it, vi } from '@effect/vitest'
+-import { Effect, FileSystem } from 'effect'
++import { Effect } from 'effect'
+ 
+ const webRoot = fileURLToPath(new URL('..', import.meta.url))
+ 
+-/*
+- * One server in this process: Vite loads its config once per process, and Effect's `Config` reads
+- * the env once, so a second would read the first's env; another env runs Vite as a process of its
+- * own.
+- */
+ describe('vite.config', () => {
+   it.live(
+     "listens on WEB_PORT and proxies the paths the deploy's Router sends to the api, as that Router rewrites them",
+@@ -58,61 +52,4 @@ describe('vite.config', () => {
+       }).pipe(Effect.ensuring(Effect.sync(() => vi.unstubAllEnvs()))),
+     30_000,
+   )
+-
+-  it.live(
+-    'fails a dev server without API_PROXY_URL, naming the command that writes it',
+-    () =>
+-      Effect.gen(function* () {
+-        const vite = yield* Effect.acquireRelease(
+-          Effect.sync(() =>
+-            Bun.spawn(['bun', '--bun', 'vite'], {
+-              cwd: webRoot,
+-              env: { PATH: process.env.PATH ?? '' },
+-              stderr: 'pipe',
+-              stdout: 'pipe',
+-            }),
+-          ),
+-          (process) => Effect.sync(() => process.kill()),
+-        )
+-        const output = yield* Effect.promise(() =>
+-          Promise.all([new Response(vite.stdout).text(), new Response(vite.stderr).text()]),
+-        )
+-
+-        assert.notStrictEqual(yield* Effect.promise(() => vite.exited), 0)
+-        assert.match(
+-          output.join(''),
+-          /API_PROXY_URL.*the stack writes it to \.alchemy\/app\.env; run make app-start MODE=local/,
+-        )
+-      }),
+-    30_000,
+-  )
+-})
+-
+-describe('main', () => {
+-  /*
+-   * Red with "Cannot destructure property 'exportsData'": the page reaches two entries that differ
+-   * by letter case alone, as `effect/schema` beside the generated client's `effect/Schema`
+-   * (vitejs/vite#23757). Without the config file, which Vite loads once per process and the first
+-   * case loads.
+-   */
+-  it.live(
+-    'has the dependencies of every module it reaches bundled by Vite from an empty cache',
+-    () =>
+-      Effect.gen(function* () {
+-        const fs = yield* FileSystem.FileSystem
+-        const cacheDir = yield* fs.makeTempDirectoryScoped()
+-        const config = yield* Effect.promise(() =>
+-          resolveConfig(
+-            { cacheDir, configFile: false, logLevel: 'silent', root: webRoot },
+-            'serve',
+-          ),
+-        )
+-
+-        // eslint-disable-next-line @typescript-eslint/no-deprecated -- it bundles with no server
+-        const { optimized } = yield* Effect.promise(() => optimizeDeps(config))
+-
+-        assert.containsAllKeys(optimized, ['effect', 'effect/ui/html'])
+-      }).pipe(Effect.provide(NodeFileSystem.layer)),
+-    30_000,
+-  )
+ })
+diff --git a/docs/knowledge/architecture.md b/docs/knowledge/architecture.md
+index b04a4d7a..d442bbe7 100644
+--- a/docs/knowledge/architecture.md
++++ b/docs/knowledge/architecture.md
+@@ -651,11 +651,8 @@ Beside `effect`, the page of `apps/web` imports only its generated client, which
+ `effect`, and the index of `packages/ui`; `packages/ui/config` is for code outside the page, as
+ `vite.config.ts`. So a server import reaches the browser through that index growing one, and
+ `packages/config` with `packages/schema` through a file of the page importing `ui/config`, and no
+-guard sees either: the case `main` of
+-`apps/web/__tests__/vite.config.test.ts` shows only the crash of Vite's dependency bundling on two
+-entries that differ by letter case alone, not the boundary, and a check of what the browser's
+-bundle holds is the web framework's work. A type of server
+-code named inside an expression in the web's code, `export type X =
++guard sees either: a check of what the browser's bundle holds is the web framework's work. A type of
++server code named inside an expression in the web's code, `export type X =
+ import('@app-template/packages/db').DbTransaction`, passes the web's zone, which does not see
+ `import()` inside a type, and `tsc -b`, as the web declares `@app-template/packages` for `ui`:
+ the type is erased, so nothing reaches the browser, but the client then depends on the shape of
+diff --git a/runtime/__tests__/common/app-env.test.ts b/runtime/__tests__/common/app-env.test.ts
+deleted file mode 100644
+index ecc09793..00000000
+--- a/runtime/__tests__/common/app-env.test.ts
++++ /dev/null
+@@ -1,73 +0,0 @@
+-import { assert, describe, it } from '@effect/vitest'
+-import { Effect, FileSystem, Path, Redacted } from 'effect'
+-
+-import * as Test from '@alchemy.run/test/Vitest'
+-
+-import { AppEnvResource } from '#runtime/common/app-env'
+-
+-const { test } = Test.make({ providers: AppEnvResource.provider() })
+-
+-/** The env file's path in a folder of its own, whose name holds a space, as a tree's folder may. */
+-const envFilePath = Effect.gen(function* () {
+-  const fs = yield* FileSystem.FileSystem
+-  const path = yield* Path.Path
+-  const folder = yield* fs.makeTempDirectoryScoped({ prefix: 'env file-' })
+-  return path.join(folder, 'app.env')
+-})
+-
+-describe('AppEnvResource.File', () => {
+-  test.provider('writes its env under its header, each value whole, for its owner alone', (stack) =>
+-    Effect.gen(function* () {
+-      const fs = yield* FileSystem.FileSystem
+-      const file = yield* envFilePath
+-      const databaseUrl =
+-        'postgresql://app:p%40ss%2Fw%3Ard%23@db.example:5432/app_template?sslmode=verify-full'
+-
+-      yield* stack.deploy(
+-        AppEnvResource.File('env', {
+-          env: { DATABASE_URL: Redacted.make(databaseUrl), PASSWORD: 'p#a ss' },
+-          header: 'Written for stage app_tree',
+-          path: file,
+-        }),
+-      )
+-
+-      const info = yield* fs.stat(file)
+-      const text = yield* fs.readFileString(file)
+-      assert.strictEqual(
+-        text,
+-        `# Written for stage app_tree\nDATABASE_URL=${databaseUrl}\nPASSWORD="p#a ss"\n`,
+-      )
+-      assert.strictEqual(info.mode & 0o777, 0o600)
+-    }),
+-  )
+-
+-  test.provider('removes the file on a destroy', (stack) =>
+-    Effect.gen(function* () {
+-      const fs = yield* FileSystem.FileSystem
+-      const file = yield* envFilePath
+-      yield* stack.deploy(
+-        AppEnvResource.File('env', {
+-          env: { PORT: '3000' },
+-          header: 'Written for stage app_tree',
+-          path: file,
+-        }),
+-      )
+-
+-      yield* stack.destroy()
+-
+-      const left = yield* fs.exists(file)
+-      assert.isFalse(left)
+-    }),
+-  )
+-})
+-
+-describe('AppEnvResource.buildPorts', () => {
+-  it("gives a tree's api, web and the two processes' inspectors the four ports from its base", () => {
+-    assert.deepStrictEqual(AppEnvResource.buildPorts(3030), {
+-      api: 3030,
+-      apiInspector: 3032,
+-      web: 3031,
+-      workersInspector: 3033,
+-    })
+-  })
+-})
