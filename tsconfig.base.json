@@ -37,9 +37,10 @@
     // with its reason. preferEffectNumber fails tsc on numeric code effect/Number names (clamp,
     // round, sums). missingConcurrencyOption, unnecessaryEffectGen and lazyEffect hold one form
     // each, tests included (docs/knowledge/tooling.md › TypeScript). yieldInCallArgument is off in
-    // tests, whose assertions read a step inside. The last override holds the ban on ambient time,
-    // ids, fetch and the environment of application/CLAUDE.md and, for the API contract,
-    // apps/CLAUDE.md.
+    // tests, whose assertions read a step inside. brandedSchemaClasses holds schemaClassMissingBrand
+    // to Schema.Class: a tagged class or error is told apart by its _tag. The last override
+    // holds the ban on ambient time, ids, fetch and the environment of application/CLAUDE.md and,
+    // for the API contract, apps/CLAUDE.md.
     "plugins": [
       {
         "name": "@effect/language-service",
@@ -67,8 +68,10 @@
           "unnecessaryEffectGen": "error",
           "lazyEffect": "error",
           "yieldInCallArgument": "error",
-          "schemaNumber": "error"
+          "schemaNumber": "error",
+          "schemaClassMissingBrand": "error"
         },
+        "brandedSchemaClasses": ["Class"],
         "includeSuggestionsInTsc": false,
         "overrides": [
           {

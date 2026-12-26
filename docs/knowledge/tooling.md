@@ -659,6 +659,13 @@ version.
   `Infinity`, so it is refused (TS377098) and written `Schema.Finite`, or with `isInt` or `isFinite`
   (`Schema.Number.check(Schema.isInt())`); another check, `isBetween`, is still refused, though it
   takes neither. Its default is `suggestion`.
+- **`schemaClassMissingBrand` is an error on `Schema.Class` alone:** a class with no brand is taken
+  for any other of the same fields, so each writes one as its second type argument (TS377141),
+  `Schema.Class<LlmUsagePeriod, { readonly brand: unique symbol }>`. The brand is a type alone, no
+  value holds it (`period.brand` compiles and is `undefined`), and a plain object of the class's
+  fields no longer stands for the class: build it with `new`. A parameter typed as a `Pick` of the
+  class still takes the other one. Its default is `suggestion`. It never reads a `Model.Class`, and
+  `brandedSchemaClasses` leaves out the tagged classes and errors, which their `_tag` tells apart.
 - **`noImplicitReturns` is on:** a function that returns a value on one path and ends on another
   with none is refused (TS7030), a generator's body too. A bare `return` that leaves early passes; a
   step whose value nobody reads is a line of its own before it.
