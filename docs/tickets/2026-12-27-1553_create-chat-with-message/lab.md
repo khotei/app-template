@@ -253,15 +253,19 @@ curl -s -b jar -X POST localhost:3001/api/chats -H 'content-type: application/js
                                                 # 400, path ["message"]
 ```
 
-Resume: L0, `init`, waiting for the owner's one answer: the size, the `Assumed:` lines and the
-`[Q:ai]`. Reread `SKILL.md`, `init.md`, `step.md`, `branches.md`.
+Resume: L0, `init`, waiting for the owner's size, minimal or medium, and his word on the `Assumed:`
+lines. Reread `SKILL.md`, `init.md`, `step.md`, `branches.md`.
 
 ## Knowledge
+
+- `[D]` 2026-12-27 A create sent twice makes two chats; nothing guards against it: "if a person sent
+  the request twice, then that is it, as with messages". It answers Fit's `[Q:ai]` and leaves out the
+  size full, whose L2 is that guard.
 
 ## Later
 
 - A create sent twice makes two chats and two bills; way out: an optional client-made `id`, a repeat
-  of which answers the chat already stored — `CreateChatUseCase` — open
+  of which answers the chat already stored — `CreateChatUseCase` — dropped: the owner's word, above
 - `TitleChatUseCase` pays the model before it reads whether the chat is titled, so a rename made
   meanwhile, or a second delivery, is billed for nothing — `title-chat.use-case.ts:54`, `:62` — open
 - `run` is nullable on `Chat` and `ApiChat`, though every new chat has one; way out: required on
