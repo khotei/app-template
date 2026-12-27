@@ -561,12 +561,6 @@ moves it into its own `Later` and deletes it here.
   three repositories, their rule's text with it; Drizzle is looked at again when a release past
   1.0.0-rc.6 is published.
 
-- (2026-12-26) The two places that name a repository's read of sums disagree: `repositories.md`
-  calls the method kind `totals` (`.claude/rules/data/repositories.md:21`), `names.md` gives the
-  verb `sum` (`.claude/rules/principles/names.md:58`, `:87`), and the code says `sum`
-  (`LlmUsageRepository.sum`). An agent that adds such a read may take either name. Way out: `sum`
-  in `repositories.md` too, on the owner's word.
-
 - (2026-12-26) A chat's title, or a message's text, that holds half of an emoji's pair (a lone
   surrogate, `"\ud83d"` in the request's JSON) passes the schema: `textPattern`
   (`application/core/chat/domain/message/message.util.ts:9`) refuses the NUL character alone, for

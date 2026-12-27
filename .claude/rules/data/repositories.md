@@ -18,7 +18,7 @@ paths:
   parent's id, or the user the records belong to).
 - **Requirement:** each method takes its question as a where and answers in the model's one shape,
   decoded:
-  - one method per kind of statement: select, insert, update, delete, count, totals (sums over the
+  - one method per kind of statement: select, insert, update, delete, count, sum (the totals of the
     rows the where selects), and `getOne`, the select with a limit of one whose absence fails;
   - a read takes a where typed from the model, one of its record keys required as a value or a list
     of values, or, for a read over every user's records, the bound that narrows it (a lower time),
@@ -38,7 +38,7 @@ paths:
   - a value derived for each record (a signed URL) is a field every read fills;
   - a payload few callers need (an object's bytes) gets one method of its own, which returns the
     model extended with it;
-  - a totals read returns its read model's row, and a count a number;
+  - a sum returns its read model's row, and a count a number;
   - a table whose rows belong to no user (a catalogue: one row per currency or per product
     offered) takes a where as any table does, a read naming the keys it needs, except for the one
     reader that compares the catalogue whole against its source (a sync from a supplier's price
