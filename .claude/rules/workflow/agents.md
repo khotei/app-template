@@ -1,4 +1,4 @@
-# Agents: the model and effort of each spawn, and what none destroys or shows
+# Agents: what goes to one, the model and effort of each spawn, and what none destroys or shows
 
 ### agent-model-fits-the-task
 - **Subject:** the model and effort of each agent a session spawns: an implementer, a shaper, a
@@ -33,6 +33,19 @@
   `fable` spends the subscription's limits fastest, so the owner weighs each against its gain.
 - **Tier:** strict: `opus` or `fable`, never `sonnet`, and `opus xhigh` or `fable` only on the
   owner's word; form: the notch the table gives.
+
+### review-and-research-go-to-an-agent
+- **Subject:** a review (of a change, a plan or a text) and a research question (one of fact, about
+  the code, a library or a tool), in a planned change or outside one.
+- **Requirement:** a spawned agent does it, not the main session by its own reading or commands.
+- **Applicability:**
+  - The main session itself runs the command or reads the lines that check a claim an agent
+    returned, and answers what one command or the read of one file settles (a branch's state, a
+    setting's value), but no survey (the places a rename would change), however few its commands.
+  - It binds the main session alone: a spawned agent reads what its own brief needs.
+- **Purpose:** an author rereads own work with the blind spots that wrote it, and wide reading
+  fills the context the main session needs for its decisions and its talk with the owner.
+- **Tier:** strict.
 
 ### destroy-or-expose-only-on-the-owners-word
 - **Subject:** what a session, and each agent it spawns, may destroy or expose, and the brief that
