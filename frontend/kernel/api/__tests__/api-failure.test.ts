@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Layer } from 'effect'
+import { Effect, Layer, Schema } from 'effect'
 import {
   HttpClient,
   HttpClientError,
@@ -9,17 +9,21 @@ import {
 
 import { ApiFailure } from '#kernel/api/api-failure'
 import { ApiClient } from '#kernel/api/api.client'
-import type { ApiError } from '#kernel/api/api.model'
+import { ApiError } from '#kernel/api/api.model'
 
 type Answer = Effect.Effect<Response, HttpClientError.HttpClientError>
 
-/** The failure health's call ends in, as `toApiError` says it, over an api that gives `answer`. */
+const encodeApiError = Schema.encodeSync(ApiError)
+
+/** What health's call ends in over an api that gives `answer`, and what `toApiError` makes of it. */
 const failHealth = (answer: (request: HttpClientRequest.HttpClientRequest) => Answer) =>
   Effect.gen(function* () {
     const api = yield* ApiClient
 
     return yield* api.health.get().pipe(
-      Effect.catchTag(ApiFailure.tags, (failure) => ApiFailure.toApiError(failure)),
+      Effect.catchTag(ApiFailure.tags, (failure) =>
+        Effect.fail({ error: ApiFailure.toApiError(failure), failure }),
+      ),
       Effect.flip,
     )
   }).pipe(
@@ -52,36 +56,62 @@ describe('ApiFailure.toApiError', () => {
             reason: new HttpClientError.TransportError({ request }),
           }),
         ),
-      name: 'an api that is not reached is unavailable',
+      name: 'an api that is not reached',
       reason: 'unavailable',
     },
     {
       answer: () => Effect.succeed(new Response('down', { status: 503 })),
-      name: 'an answer of a status the contract does not declare is unavailable',
+      name: 'a status the contract does not declare',
       reason: 'unavailable',
     },
     {
-      answer: () =>
-        Effect.succeed(Response.json({ _tag: 'RequestInvalidError', issues: [] }, { status: 400 })),
-      name: 'a refusal of the request is refused',
-      reason: 'refused',
-    },
-    {
       answer: () => Effect.succeed(Response.json({ status: 'busy' })),
-      name: 'an answer of another shape is unexpected',
+      name: 'an answer of another shape',
       reason: 'unexpected',
     },
     {
       answer: () =>
         Effect.succeed(new Response('<html>', { headers: { 'content-type': 'application/json' } })),
-      name: 'an answer that is no JSON is unexpected',
+      name: 'an answer that is no JSON',
       reason: 'unexpected',
     },
-  ])('$name', ({ answer, reason }) =>
+  ])("$name is $reason, with the client's own message", ({ answer, reason }) =>
     Effect.gen(function* () {
-      const error = yield* failHealth(answer)
+      const { error, failure } = yield* failHealth(answer)
 
-      assert.strictEqual(error.reason, reason)
+      assert.deepStrictEqual(
+        encodeApiError(error),
+        encodeApiError(new ApiError({ message: failure.message, reason })),
+      )
+    }),
+  )
+
+  it.effect.each([
+    {
+      issues: [
+        { message: 'Expected a string with a non-whitespace character', path: ['message', 'text'] },
+        { message: 'Missing key', path: ['title'] },
+      ],
+      message:
+        'the api refused the request (message.text: Expected a string with a non-whitespace character; title: Missing key)',
+      name: 'of two fields, one nested,',
+    },
+    {
+      issues: [{ message: 'Expected a valid JSON body', path: [] }],
+      message: 'the api refused the request (Expected a valid JSON body)',
+      name: 'of the whole body',
+    },
+    { issues: [], message: 'the api refused the request', name: 'that lists no issue' },
+  ])('a refusal $name is refused, its message saying what was', ({ issues, message }) =>
+    Effect.gen(function* () {
+      const { error } = yield* failHealth(() =>
+        Effect.succeed(Response.json({ _tag: 'RequestInvalidError', issues }, { status: 400 })),
+      )
+
+      assert.deepStrictEqual(
+        encodeApiError(error),
+        encodeApiError(new ApiError({ message, reason: 'refused' })),
+      )
     }),
   )
 })
