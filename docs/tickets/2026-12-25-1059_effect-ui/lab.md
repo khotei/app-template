@@ -390,19 +390,22 @@ L7, L12 and L13 are in each size, the other seven in medium and full.
 | L19 | Server and hydration · visible: the served HTML, then a click the page answers | minimal | learn | built, waits for the owner |
 | L20 | A slice of his own · visible: his own tests green, and the page | minimal | learn | built, waits for the owner |
 | L21 | The lessons' site · visible: `/` under `make ui-learning-dev`: a menu of all the lessons, a lesson live beside its code and its references | minimal | build | built, waits for the owner |
+| L22 | The site's code coloured, the library's source beside it · visible: `/lessons/l01-loop` under `make ui-learning-dev`: the code in colour with its line numbers, and each sentence that cites the library over the lines it cites | minimal | build | built, waits for the owner |
 
-Resume: L1 to L20 and the site, L21, are built, reviewed and merged here and in the owner's tree
-`effect-ui-practice`; each waits for his word and no step is closed. Nothing is being built. All
-trees are under `/Users/v/lab/app-template/.claude/worktrees/`; the five build trees
-(`effect-ui-L7-L9-compound-kit`, `effect-ui-L10-L11-split-mounts`, `effect-ui-L12-L14-data`,
-`effect-ui-L15-L16-app`, `effect-ui-L21-site`) hold nothing this branch lacks and go at the lab's
-close. Still his: the answers to L1 (the `[D:ai]` in its Notes, `[Q:ai] 1`, the budget, Fit's
-`Decisions:` 4), each `[D:ai]` of the Notes of L3, L12, L13, L14, L17, L18 and L21, a new
-development dependency (`happy-dom`, L19's `Decisions:` 3), two lines of rules (Later:
-`callback-is-a-lambda`, and L14's `[D:ai]` on `name-carries-its-role`), each step's budget, and
-the picks of L7 to L21 (Assumed 70 to 219). The lab's PR, #180, stays a draft until his word, the
-lab's close and `review all`. The session's shell stays in this tree. Reread the lab skill
-at `/Users/v/lab/app-template/.claude/skills/lab/`: `SKILL.md` first, then `step.md` and
+Resume: L1 to L20, the site, L21, and its code step, L22, are built, reviewed and merged here and
+in the owner's tree `effect-ui-practice`; each waits for his word and no step is closed. Nothing
+is being built. All trees are under `/Users/v/lab/app-template/.claude/worktrees/`; the five
+build trees (`effect-ui-L7-L9-compound-kit`, `effect-ui-L10-L11-split-mounts`,
+`effect-ui-L12-L14-data`, `effect-ui-L15-L16-app`, `effect-ui-L21-site`) hold nothing this branch
+lacks and go at the lab's close. Still his: the answers to L1 (the `[D:ai]` in its Notes,
+`[Q:ai] 1`, the budget, Fit's `Decisions:` 4), each `[D:ai]` of the Notes of L3, L12, L13, L14,
+L17, L18, L21 (4 to 9) and L22, a new development dependency (`happy-dom`, L19's `Decisions:`
+3), two lines of rules (Later: `callback-is-a-lambda`, and L14's `[D:ai]` on
+`name-carries-its-role`), each step's budget, and the picks of L7 to L22 (Assumed 70 to 228).
+For the site his word of 2026-12-27 holds (Knowledge): what is cheap is added, what needs a lot
+of code is not. The lab's PR, #180, stays a draft until his word, the lab's close and `review
+all`. The session's shell stays in this tree. Reread the lab skill at
+`/Users/v/lab/app-template/.claude/skills/lab/`: `SKILL.md` first, then `step.md` and
 `review.md`; this tree's copy of the skill is older and is not the one to follow.
 
 ## L1 — The loop
@@ -7700,6 +7703,317 @@ Proposed, for the owner's word:
   `localhost`, not `127.0.0.1`); `bun --bun vitest run --project unit apps/ui-learning/site`
   (129 passed).
 
+## L22 — The site's code coloured, the library's source beside it
+
+Build step. Visible: `/lessons/l01-loop` under `make ui-learning-dev`: the code in colour with its line numbers, and below it each sentence that cites the library over the lines it cites.
+
+The owner, in his words:
+
+- "maybe add some highlighter or LSP which will work inside website?", and to the proposal of Shiki: "1. Подсветка. YES."
+- On "Read on": "This is very good thing", then "maybe inline or reference to direct code examples/source codes too with some comments on". To the proposal (a card for each cited place: the lesson's own sentence, the library's lines, a link to GitHub, no new text): "ok".
+- "ok, let's do without over-engenering. Put everything we can wihtout deep trash code, if something is cheap apply, if it needed a lot of code don't need."
+
+Budget: 950 added lines with comments: the draft's 860 and a tenth. TypeScript 415 (100 go), CSS 126, tests and cases 319. `bun.lock` apart.
+
+### Shape
+
+Drafted by the `shaper` in a temp copy of `0ab1bafa24`. It was type-checked, linted, tested (`bun --bun vitest run --project unit apps/ui-learning`: 419 passed, 16 expected to fail) and driven in headless Chrome at 1280x800 and 390x844.
+
+- Draft: `/private/tmp/claude-501/s/395084001246/scratchpad/effect-ui-drafts/site-L22/`
+- Pictures: `/private/tmp/claude-501/s/395084001246/scratchpad/l22/shots/`, `draft-l01-1280.png`, `draft-l01-390.png`, `draft-l07-1280.png`, with every addition in them
+
+Already there:
+
+- The plugin that reads a lesson's folder, `site/lesson-files-plugin.ts:9`, and the query that reads it again after a save, `site/lesson-files.ts:48`.
+- The search for the cited files of the library, `site/code-text.ts:24`, and the groups of links, `site/references.ts:26`.
+- Shiki on a Vite server in the library's own example: `repos/effect/examples/ui/launch/vite.config.ts`, `src/components/Code.ts` there.
+- `CodeText.split` (comments and strings in two colours) goes: Shiki replaces it.
+
+Decisions:
+
+1. **The citations, all read by a run:** 152 in the 20 lessons.
+
+   | Form | Count | What it becomes |
+   |---|---|---|
+   | `file.ts:<line>` | 17, all in `l01-loop/ask-box.ts` | a card each |
+   | `file.ts › name` | 128 | 120 a card, 8 a link as today |
+   | `file.ts` | 7 | a link as today |
+
+   No line is wrong, so no lesson's comment changes. The 51 files the cards show equal GitHub's at the tag `effect@4.2.1`.
+2. **Lines alone would give cards to one lesson of twenty.** So a name is looked up too, by `findDeclaration`, 10 lines of the plugin. This goes past "those without a line stay links": the `[Q:ai]` below.
+3. **One new package, `shiki@4.8.2`,** a dev dependency in the catalog `tools`, imported by the plugin alone. `vite build` of the draft holds no `textmate`, `oniguruma`, `codeToTokens` or theme name; the open page loaded 50 files, none of them Shiki's.
+4. **No new address on the dev server.** The browser still asks for a lesson's folder and nothing else. The library's path comes only from the lesson's text, by a pattern that admits no dot, no `%` and no start but `http/`, `reactivity/` or `ui/`. Case never deferred: a test tries raw dots, an encoded slash, an absolute path and another folder of `repos/`. Two loosened patterns were run, and between them each of the four failed.
+5. **No cache.** The largest lesson, `l14-form`, takes 37 to 40 ms with its cards, the others 12 to 43 ms. The first request after a start took 290 ms.
+6. **All eight additions fit.** New lines of code, net of the lines they replace:
+
+   | Addition | Cap | Measured |
+   |---|---|---|
+   | 1 line numbers | 15 | 0, a CSS counter |
+   | 2 outline of the STEPs | 50 | 33 |
+   | 3 the workbench's cases | 80 | 42 |
+   | 4 Edit names the picked file | 20 | 5 |
+   | 5 copy a command | 30 | 28 (48 added, 20 replaced) |
+   | 6 link back from a lesson alone | 20 | 9 |
+   | 7 the lessons' api files | 30 | 11 |
+   | 8 which lesson teaches what | comments | 9 comment lines |
+
+   The copy button is the closest to its cap, so it is the first to drop.
+7. First of their kind here: the excerpt, the `select`, the clipboard Command. Data-model row: `LessonCode`, which the dev server sends and nothing stores.
+8. Open: `[Q:ai]` one; `[N:ai] Assumed` 220 to 228.
+
+```
+lesson's files ─┬─ colour (Shiki) ───────────────────────────────▶ files
+                ├─ buildCitations ─▶ readExcerpt ─┬─ found ──────▶ excerpts ─▶ cards
+                │                   repos/effect ─┘  not found ──▶ sources  ─▶ links, as today
+                ├─ buildCases, from the fixtures ────────────────▶ cases    ─▶ the select
+                └─ buildApiFiles, from the imports ──────────────▶ api      ─▶ paths
+all of it ─▶ /__lesson-files/<folder> ─▶ GetLessonFiles ─▶ the page
+```
+
+#### What
+
+- Every file of a lesson is coloured by its language: `.ts`, `.css`, `.html`.
+- "Read on" ends with "The library's source, where the lesson speaks of it": a sentence, then up to 8 lines for each place it cites, the cited line marked, `ui/View.ts:562` over them as a link to GitHub.
+- The eight additions of Decision 6.
+
+Examples:
+
+- Given `const a = 'b' // c` in a lesson, when its files are asked for, then its pieces come in five colours, and a CSS file's in three. · the plugin over a real Vite server and a folder of the test's own
+- Given a comment that cites `ui/View.ts:6`, then the excerpt starts at line 4, and at line 4 for `:4`, as the end of a doc is no lead. · the same
+- Given `ui/View.ts › make` where a function above holds another `make`, then the file's own one is shown. · the same
+- Given a cited file, or a name in it, that is not there, then the citation is a link and the rest of the page stands. · the same
+- Given a comment that cites `ui/../../../secret.ts:1`, `ui/..%2F..%2Fsecret.ts:1`, `/tmp/ui/secret.ts:1` or `repos/alchemy/ui/secret.ts:1`, then it is no citation. · unit test of `CodeText`
+- Given a sentence over two lines of a comment, or after an empty one, or in a table's cell, then the caption is that sentence alone. · unit test of `CodeText`
+- Given two citations in one sentence, then one sentence stands over two excerpts. · `HtmlPlay`
+- Given a save, then the new line shows, in colour, and the page is not reloaded. · Chrome, seen on L1; the query's test as today
+- Given `STEP 1. The row: one line.` on line 2, then a link "1. The row" leads to `#line-2`. · `HtmlPlay`; the scroll, in Chrome
+- Given the case `ChatRow/renaming` picked, then the frame shows it, and "The lesson" brings the lesson back. · `HtmlPlay`; in Chrome all 57 cases opened, and three picks added no step to the history
+- Given another file picked, then Edit names it. · `HtmlPlay`
+- Given "Copy" pressed, then the button says "Copied"; refused by the browser, it still says "Copy". · Chrome, both seen
+- Given a lesson opened alone, then a link leads to its page of the site, and in the frame there is none. · Chrome, both seen
+- Given a lesson that imports `#ui-learning/api/chat.http`, then "Read on" names `api/chat.http.ts`. · `HtmlPlay` for the group; no unit test of the search
+
+#### How
+
+Rows, all still to build, in `apps/ui-learning/`:
+
+| Unit | What changes | Neighbour |
+|---|---|---|
+| `package.json`, root catalog `tools` | `shiki` | `vite`, in the same catalog |
+| `site/lesson-files-plugin.ts` | `colour`, `findDeclaration`, `readExcerpt`, `readLesson` | itself, `:9`; `repos/effect/examples/ui/launch/vite.config.ts` |
+| `site/code-text.ts` | `buildCitations`, `buildCases`, `buildApiFiles`; `buildSources` takes citations; `split` goes | itself, `:24` |
+| `site/lesson-files.ts` | `LessonCode` in place of the list of files | itself, `:8` |
+| `site/code-lines.ts`, new | the lines of a `pre`; the steps of a file | `repos/effect/examples/ui/launch/src/components/Code.ts`; in the app first of its kind, searched: `Lines`, `codeToTokens` |
+| `site/references.ts` | `Card`, `Caption`, the api's files | itself, `Group`, `:26` |
+| `site/lesson-page.ts` | `Outline`, `Cases`, the copied command, the picked file in Edit | itself, `Commands`, `:31`; `h.select` and `clipboard` first of their kind, searched: `h\.select`, `clipboard` |
+| `main.ts` | the link back, outside a frame | itself, `DevToolsLayer`, `:74` |
+| `site/site.css`, `styles.css` | numbers, cards, outline; `--color-string` goes, nothing reads it | themselves |
+
+What goes from the plugin to the page:
+
+```ts
+// lesson-files.ts
+const CodeLines = Schema.Array(Schema.Array(Schema.Struct({ color: Schema.String, text: Schema.String })))
+export const LessonFile = Schema.Struct({ lines: CodeLines, path: Schema.String })
+export const Excerpt = Schema.Struct({ caption: Schema.String, cited: Schema.Number, first: Schema.Number, lines: CodeLines, path: Schema.String })
+export const Source = Schema.Struct({ names: Schema.Array(Schema.String), path: Schema.String })
+export const LessonCode = Schema.Struct({
+  api: Schema.Array(Schema.String),
+  cases: Schema.Array(Schema.String),      // '<Component>/<key>'
+  excerpts: Schema.Array(Excerpt),
+  files: Schema.NonEmptyArray(LessonFile),
+  sources: Schema.Array(Source),
+})
+```
+
+Signatures:
+
+```ts
+// lesson-files-plugin.ts
+const colour: (text: string, lang: 'css' | 'html' | 'ts') => Effect<CodeLines>
+  // codeToTokensBase, node_modules/shiki/dist/bundle-full.d.mts:18
+const findDeclaration: (lines: ReadonlyArray<string>, name: string) => Option<number>
+const readExcerpt: (library: string, citation: Citation) => Effect<Excerpt, PlatformError | NoSuchElementError, FileSystem>
+const readLesson: ({ folder, root }) => Effect<LessonCode, PlatformError, FileSystem>
+  // Effect.partition splits what is shown from what stays a link, Effect.ts:584
+// code-text.ts
+interface Citation { caption: string; line: Option<number>; name: Option<string>; path: string }
+static buildCitations(text: string): ReadonlyArray<Citation>
+static buildCases(text: string): ReadonlyArray<string>
+static buildApiFiles(text: string): ReadonlyArray<string>
+static buildSources(citations: ReadonlyArray<Citation>)
+// code-lines.ts
+export const Lines: <M>(h: Html.H<M>, lines: CodeLines, options?: { anchor?: string; cited?: number })
+export const findSteps: (lines: CodeLines) => ReadonlyArray<{ line: number; title: string }>
+// references.ts
+export const References: <M>(h, lesson, cited: Pick<LessonCode, 'api' | 'excerpts' | 'sources'>)
+// lesson-page.ts
+LessonPageModel = { caseName: Option<string>, copied: Option<string>, picked: Option<string> }
+LessonPageMessage = ClickedCopy | CopiedCommand | PickedCase | PickedFile
+const CopyText = Command.make(key, { args: { text } }, ...)   // ui/Command.ts:1267; Component.noop, ui/Component.ts:241
+```
+
+`Effect.ts` and `ui/` are under `repos/effect/packages/effect/src/`.
+
+Layout at 1280 px, as in the pictures:
+
+```
+Edit nvim … Copy           ┌ ask-box.ts | .css | .test.ts | .test-fixture.ts ┐
+Test bun …  Copy           │ 1. The Model  2. The messages  3. The component │
+Open alone, workbench      │  1 import { pipe, Schema } from 'effect'        │
+Shown [The lesson      ▾]  │  2 import { UiSchema } from 'effect/ui'         │
+┌ the lesson, live ┐       │  …                                              │
+└──────────────────┘       └─────────────────────────────────────────────────┘
+Read on:  The guide | Example apps | The library, links | The lessons' api | API pages
+The library's source, where the lesson speaks of it
+  sentence                                   sentence
+  [ui/UiSchema.ts:220, 6 lines]              [ui/internal/kernel.ts:1097, 8 lines]
+```
+
+- **Cards** stand last, open, in two columns, and in one at 390 px. The most is L1 with 17: its page is 3,789 px high at 1280 and 6,659 px at 390. Everything else on the page stands above them.
+- **Colours:** Shiki's `github-light-default` as it is, on the site's white. The lowest of its eight contrasts is 5.36:1, and 4.87:1 on the marked line.
+- **Outline:** wraps at 1280 px and scrolls sideways at 390. A pick stops the step's line under the header, so the next step can be picked.
+
+States:
+
+- **A file being read:** "Reading the files…", as today. "Read on" shows the guide and the examples meanwhile, and "Shown" holds the lesson alone.
+- **Files that cannot be read:** today's sentence; no card, no case.
+- **A card whose source is missing** (a file or a name gone after a bump): no card, the link of today.
+- **A citation with no line:** its declaration's line if the file has one, else the link.
+- **A lesson with a server of its own (L19):** no "Shown", as it has no frame. **A file with no STEP:** no outline.
+
+#### Why
+
+What is lost without each: the colours, the owner's "YES". The cards, the library's code a reader now leaves the page for. Line numbers, the place a comment or an error names. The outline, the way through files of up to 451 lines. The cases, the states (a failed ask, an empty list) that the live lesson reaches only by hand. Edit, the right file for the editor. Copy, one press for a line that breaks in two on the page. The link back, the only way from a lesson alone to its page but the address bar. The api's files, code that lessons 12 to 20 call and their pages do not show. The lines at the head of the site's files, the lesson to read before that file.
+
+- `[Q:ai]` Do places cited by name get cards too? (a) Yes: 137 cards over all 20 lessons, for 10 lines of code. Cost: some show little, as `ui/Component.ts › Headless` shows only type parameters. (b) Only the 17 with a line: L1 alone has cards, the other nineteen stay as today. Recommended: a.
+- `[N:ai] Assumed:` 220. Where the cards stand. (a) Last in "Read on", open. (b) Folded under a "Show". Cost: a press for each visit. (c) Under the code, before the guide. Cost: L1's guide starts some 2,500 px lower. Recommended: a.
+- `[N:ai] Assumed:` 221. What a card shows. (a) Up to 8 lines, two of them before a cited line, ending at an empty line. (b) The whole declaration. Cost: hundreds of lines for some, and an end to find by parsing. Recommended: a.
+- `[N:ai] Assumed:` 222. The theme. (a) `github-light-default` as it is. (b) `github-light`, as the library's example has. Cost: one colour at 3.49:1 to replace. (c) Shiki's CSS variables in the site's own colours. Cost: eight tokens to choose, types and functions in one colour. Recommended: a.
+- `[N:ai] Assumed:` 223. The outline's links. (a) `#line-<n>`, by the browser's own scroll. Cost: each pick is a step for Back. (b) A Command that scrolls. Cost: some 15 lines more. Recommended: a.
+- `[N:ai] Assumed:` 224. How the cases are found. (a) By their form in the fixture's text, `Case.make(X, { key: … })`. Cost: one written another way is missed; today all 57 are found. (b) From the workbench's modules. Cost: the site imports the lessons, and a save of one reloads it. Recommended: a.
+- `[N:ai] Assumed:` 225. How a case is picked. (a) The browser's `select`. (b) The kit's `Select`. Cost: some 30 lines of parts and CSS. Recommended: a.
+- `[N:ai] Assumed:` 226. When the browser refuses the clipboard. (a) The button goes on saying "Copy"; a click on the command still selects it. (b) "Couldn't copy". Cost: a message and a state, over the cap. Recommended: a.
+- `[N:ai] Assumed:` 227. The link back. (a) Built by hand in `main.ts`, outside the lesson. (b) A component around each lesson. Cost: the devtools and the counts in the comments change. Recommended: a.
+- `[N:ai] Assumed:` 228. Which files name a lesson. (a) The nine that use `effect/ui`. (b) All thirteen. Cost: four lines that say "none". Recommended: a.
+
+`Later`, once built:
+
+- The line "The site: an outline of a file's STEPs, a copy button…" keeps: dark colours, search, saved progress, the menu opening on the current lesson.
+- The line of the second pass drops the link back from `/<folder>`.
+- New: an editor in the page; type hints on the code; tests run from the page; a difference view; the devtools' log beside the lesson; a link that opens a file at a line in the editor (nvim in a terminal needs a bridge); notes for the guide's and the examples' links.
+
+Visible check: `make ui-learning-dev`, then `/lessons/l01-loop` and `/lessons/l12-query`; `bun --bun vitest run --project unit apps/ui-learning/site`.
+
+### Notes
+- `[N:ai]` Opened and built in one run on the owner's words above, its Shape not settled by him:
+  drafted by a `shaper` (`opus high`) in a temp copy, built by one `implementer` (`opus high`)
+  as `L22.2` to `L22.12`, an addition a commit, read by three passes (Intent `opus medium`,
+  Rules `opus medium`, Hunt `opus high`) and corrected as `L22.13`: 26 findings fixed, 4
+  declined with their reason, 5 put to the owner. That run of the workflow
+  `effect-ui-site-code-step`: 6 agents, 1,198,310 tokens, 3,939 seconds. `L22.14`, by an
+  `implementer` (`opus low`, 77,820 tokens, 82 seconds), made the four renames the Rules pass
+  asked for and the fix pass had put to the owner; the session took them as the rules' own
+  answer, no choice of his. `L22.15` merged the build tree's branch here with no conflict.
+- `[N:ai]` What the review found by runs and the fix mended, each with a test seen red first:
+  - A case never deferred: a symbolic link inside a lesson's folder, or inside the library,
+    was followed out of it, in the reader of L21 too. A file is now read only where its real
+    path lies in its own folder (`readInside`, `site/lesson-files-plugin.ts`).
+  - A cited line past the file's end, line 0 or an empty line drew a false card; it stays a
+    link.
+  - A type of the same name was shown before its value: the cards of `TaggedEnum`, `Service`
+    and `HttpClient` moved to the value (lines 185, 1403 and 170).
+  - A cited member (`Definition.fragment`, `VoidElement.class`) showed its owner's type
+    parameters; it stays a link.
+  - Three captions that were a citation alone (L5 `patchList`, L14 `make`, L19 `adopt`) carry
+    the lesson's sentence beside it.
+  - A refused second copy left "Copied" on the button; the focus ring of a card's code was cut
+    by its frame.
+- `[N:ai]` Where the site now differs from the Shape above:
+  - 135 cards and 17 links over the 20 lessons, where `Decisions:` 1 counts 137 and 15.
+  - The group of links that no card shows is headed "More of the library it cites".
+  - Names: `CodeText.buildSteps`, the option `marked` of `Lines`, the query `GetLessonCode`,
+    the file `site/lines.ts`.
+  - The link back is `LessonBack.add` in `lesson-back.util.ts`, with a test in happy-dom, where
+    Assumed 227 builds it by hand in `main.ts`.
+  - A piece of code without a colour is a defect, not an empty string; a refused copy keeps
+    its cause and is logged; the line counter starts on `.lesson pre`; a step's title in the
+    outline ends at a comma too; two lines stand before a cited line, one for a citation of
+    line 2.
+- `[N:ai]` The eight additions against their caps, in new lines of TypeScript at `L22.12`,
+  tests and CSS apart:
+
+  | Addition | Written | Replaced | Cap |
+  |---|---|---|---|
+  | 1 line numbers, `L22.5` | 1 | 1 | 15 |
+  | 2 outline of the STEPs, `L22.6` | 40 | 3 | 50 |
+  | 3 the workbench's cases, `L22.7` | 55 | 8 | 80 |
+  | 4 Edit names the picked file, `L22.8` | 7 | 4 | 20 |
+  | 5 copy a command, `L22.9` | 42 | 16 | 30 |
+  | 6 link back from a lesson alone, `L22.10` | 17 | 5 | 20 |
+  | 7 the lessons' api files, `L22.11` | 16 | 2 | 30 |
+  | 8 which lesson teaches what, `L22.12` | 9 comment lines | 0 | comments |
+
+  All eight are built. The copy button passes its cap as lines written and fits it only net
+  of the lines it replaces; the brief's "left out whole" was not applied to it.
+- `[N:ai]` The budget: 1,217 lines added and 239 removed in `apps/ui-learning/` and the root
+  `package.json` (`git diff --shortstat 0ab1bafa24..6ca93bd86b`, `bun.lock`'s 90 apart),
+  against the Shape's 950: 985 at `L22.12`, the rest the fix pass's tests and guards.
+- `[N:ai]` L21's `[D:ai]` 1, 2 and 3 are made here on the owner's "if something is cheap
+  apply": Edit follows the picked file (`L22.8`), "The lessons' api" names the files a lesson
+  imports (`L22.11`), and nine site files name the lesson to read first (`L22.12`). The two
+  lines at each construct that `[D:ai]` 3 also names are not written.
+- `[D:ai]` Left to the owner, each as built, with the recommendation; none blocks the step:
+  1. The copy button is over its cap as lines written (42 against 30). (a) Keep it. (b) Drop
+     it, by a hand merge: no addition reverts without a conflict after `L22.13`. Recommended:
+     a, as it works and is tested.
+  2. Places cited by name have cards, the Shape's `[Q:ai]`, some 10 lines of code. (a) Keep
+     them, 118 cards beside the 17 with a line. (b) Only the 17 with a line, all in L1.
+     Recommended: a.
+  3. Five cards show type parameters alone: `Headless` twice on L6 and once on L7,
+     `Definition` on L10, `renderToHtml` on L19. (a) Leave them, as each links to its line.
+     (b) Make such a citation a link. (c) Cite the useful line in the lesson, which changes a
+     lesson's text. Recommended: a.
+  4. Assumed 220 to 226 and 228 stand as built.
+- `[N:ai]` For the lab's PR: the body of `L22.2` says three cases of colour were seen red
+  where two of three fail, and one of its lines is 75 characters wide; the body of `L22.9`
+  says the commit can be dropped alone, where its revert conflicts; the body of `L22.13`
+  lists the followed link under `L22.2`, where L21's reader already had it; the body of
+  `L22.7` says the list's keys were not seen, and a typed letter was seen to pick a case
+  later; `L22.14` carries its agent's own trailer.
+- `[N:ai]` Not run by anyone: the list of cases opened by the arrow keys (headless Chrome draws
+  no native list); Safari, Firefox, a touch device, a screen reader; a save driven in a browser
+  after the fix pass. A card shows the vendored text, which differs from the installed
+  `effect` in some files of `src/ui` (a line of Later).
+- `[N:ai]` Seen by the session: `make check` in the lab's tree on the merged tree of `L22.15`,
+  after `bun install`, exit 0, 979 unit tests passed and 16 expected to fail in 126 files, 127
+  e2e in 20 files; `git grep -n shiki` finds one import, in `site/lesson-files-plugin.ts`;
+  six of the build's and the fix's pictures (L1's code and its cards, L2's moved cards at 1280
+  and 390 px, L12's api group and cards, a lesson alone with its link back). Under `make
+  ui-learning-dev` in the owner's tree at `L22.15`, by a script and `curl --path-as-is`: the
+  twenty lessons answer 135 excerpts, 17 citations left as links and 57 cases, every piece of
+  every file with a colour; L12 names four api files; eleven paths above a lesson's folder
+  (raw and encoded dots, `//etc/passwd`, `repos/effect` and `repos/alchemy`, `api`, `site`)
+  answer the site's 696-byte page, never a file's text, and a lesson's folder that is not there
+  answers 500. The bundle without Shiki, the timings, the contrasts and every act in a browser
+  are the agents' reports.
+
+### Output
+
+Proposed, for the owner's word:
+
+- A lesson's page of the site shows its files coloured as an editor does (Shiki, in the dev
+  server's plugin; the page loads no highlighter), with line numbers and, over the code, an
+  outline of the file's STEPs.
+- "Read on" ends with "The library's source, where the lesson speaks of it": each sentence of
+  the lesson that cites the library, over up to 8 vendored lines of the place it cites, linked
+  to the same line on GitHub at `effect@4.2.1`. 135 cards over the twenty lessons.
+- Beside the live lesson: "Shown" puts one of the lesson's workbench cases in the frame; Edit
+  names the picked file; each command has a Copy button. "Read on" names the `api/` files a
+  lesson imports. A lesson opened alone at `/<folder>` has a link to its page of the site.
+- Run it: `make ui-learning-dev`, then `/lessons/l01-loop` and `/lessons/l12-query`;
+  `bun --bun vitest run --project unit apps/ui-learning/site`.
+
 ## Knowledge
 
 - `[D]` 2026-12-25, the form of a lesson: its code is written for the owner, commented step by
@@ -7758,6 +8072,15 @@ Proposed, for the owner's word:
   start page; a lesson stays a page of its own at `/<folder>`, as its comments about a save, the
   devtools and the focus were seen there. Its Shape is drafted with pictures of each page, which
   the session looks at before the build; he has not settled it, and each pick is his to strike.
+- `[D]` 2026-12-27, the site takes what is cheap and leaves what needs a lot of code. The owner:
+  "ok, let's do without over-engenering. Put everything we can wihtout deep trash code, if
+  something is cheap apply, if it needed a lot of code don't need." Before it, on a highlighter:
+  "1. Подсветка. YES."; on "Read on": "This is very good thing", then "maybe inline or reference
+  to direct code examples/source codes too with some comments on", and "ok" to a card for each
+  place a lesson cites. Read by the session, not said by him: an addition to the site is built
+  without a question of its own when it fits a cap of new lines of code that the session sets
+  for it and brings no package, and is a line of `Later` otherwise; L22 is built so, its Shape
+  not settled by him first.
 
 ## Later
 
@@ -7847,9 +8170,9 @@ Proposed, for the owner's word:
   function the library compares by identity is passed by its name" —
   `apps/ui-learning/l18-speed/message-history.ts`, `.claude/rules/effect/functions.md` — open, on
   the owner's word
-- The site: an outline of a file's STEPs, a copy button on the commands, line numbers, dark
-  colours, search and saved progress, the menu opening on the current lesson —
-  `apps/ui-learning/site/` — open
+- The site: dark colours, search, saved progress, the menu opening on the current lesson —
+  `apps/ui-learning/site/` — open; the outline of a file's STEPs, the copy button and the line
+  numbers are built by `L22.6`, `L22.9` and `L22.5`
 - `/l19-server/`, with a slash at the end, is an empty page under `make ui-learning-dev`: Vite
   serves the lesson's own `index.html` there, whose script that server does not have (the
   builder's reading, not traced); nothing on the site links there —
@@ -7868,4 +8191,21 @@ Proposed, for the owner's word:
   live lesson in view), and a link from a lesson opened alone at `/<folder>` back to its page of
   the site, as the owner first took that address for the site. The owner on 2026-12-27, after
   opening `/lessons/<folder>`: "so current thing is good", "don't need to chaange for now" —
-  `apps/ui-learning/site/lesson-page.ts`, `apps/ui-learning/main.ts` — open
+  `apps/ui-learning/site/lesson-page.ts`, `apps/ui-learning/main.ts` — open; the link back is
+  built by `L22.10`
+- Left out of the site on the owner's word of 2026-12-27, "if it needed a lot of code don't
+  need": an editor in the page; type hints on the code; tests run from the page; a difference
+  view; the devtools' log beside the lesson; a link that opens a file at a line in the editor
+  (nvim in a terminal needs a bridge); notes for the guide's and the examples' links —
+  `apps/ui-learning/site/` — open
+- After a pick in the outline, Back moves the page and not the code: each pick is a step of the
+  history (L22's Assumed 223) — `apps/ui-learning/site/lesson-page.ts`, `Outline` — open
+- Five cards show type parameters alone (`Headless` on L6 and L7, `Definition` on L10,
+  `renderToHtml` on L19), and a few captions say little beyond their citation, as
+  `ui/UiStruct.ts › applyFields` "calls it" on L3 — `apps/ui-learning/site/lesson-files-plugin.ts`,
+  `findDeclaration`; `apps/ui-learning/site/code-text.ts` — open, L22's `[D:ai]` 3
+- The walk of a lesson's folder goes into a linked folder and lists its names, though it reads
+  none of its files; a link to a very large folder would make the answer slow —
+  `apps/ui-learning/site/lesson-files-plugin.ts`, `readFiles` — open
+- The run over the 19 lessons opened alone logged two plain `log: Object` lines in the console,
+  not traced (L22's build) — `apps/ui-learning/main.ts` — open
