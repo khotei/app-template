@@ -2,7 +2,15 @@ import { codeToTokensBase } from 'shiki'
 import type { Plugin } from 'vite'
 
 import { BunFileSystem } from '@effect/platform-bun'
-import { Array as Arr, Effect, FileSystem, Option, Order, String as Str } from 'effect'
+import {
+  Array as Arr,
+  Effect,
+  FileSystem,
+  Number as Num,
+  Option,
+  Order,
+  String as Str,
+} from 'effect'
 
 import { type Citation, CodeText } from '#ui-learning/site/code-text'
 import { lessonFilesPath, lessonFolder, savedEvent } from '#ui-learning/site/lesson-address'
@@ -41,20 +49,34 @@ const readFiles = Effect.fnUntraced(function* (folder: string) {
   return Arr.getSomes(files)
 })
 
+const findDeclaration = (lines: ReadonlyArray<string>, name: string) => {
+  const declaration = `(?:export )?(?:declare )?(?:abstract )?(?:class|const|function|interface|type) ${name}\\b`
+  const find = (pattern: RegExp) => Arr.findFirstIndex(lines, (line) => pattern.test(line))
+  // The file's own before one of the same name inside a function.
+  return Option.orElse(find(new RegExp(`^${declaration}`)), () =>
+    find(new RegExp(`^ +${declaration}`)),
+  )
+}
+
 const shownLines = 8
 
-/** What a card shows of the library. Fails where the file is not found, or no line of it is cited. */
+/** What a card shows of the library. Fails where the file, or the name in it, is not found. */
 const readExcerpt = Effect.fnUntraced(function* (
   library: string,
-  { caption, line, path }: Citation,
+  { caption, line, name, path }: Citation,
 ) {
   const fs = yield* FileSystem.FileSystem
-  const cited = yield* Effect.fromOption(line)
   const source = Str.split(yield* fs.readFileString(`${library}/${path}`), '\n')
-  // Two lines lead to the cited one, but not the end of a doc.
-  const lead = Arr.dropWhile(Arr.takeRight(source.slice(0, cited - 1), 2), (text) =>
-    /^\s*\*/.test(text),
+  const cited = yield* Effect.fromOption(
+    Option.orElse(line, () =>
+      Option.flatMap(name, (declared) =>
+        Option.map(findDeclaration(source, declared), Num.increment),
+      ),
+    ),
   )
+  // Two lines lead to a cited one, but not the end of a doc. A declaration leads itself.
+  const before = Option.isSome(line) ? Arr.takeRight(source.slice(0, cited - 1), 2) : []
+  const lead = Arr.dropWhile(before, (text) => /^\s*\*/.test(text))
   const rest = Arr.takeWhile(source.slice(cited - 1), (text) => Str.isNonEmpty(text))
   const lines = yield* colour(Arr.join(Arr.take([...lead, ...rest], shownLines), '\n'), 'ts')
   return { caption, cited, first: cited - lead.length, lines, path } satisfies Excerpt

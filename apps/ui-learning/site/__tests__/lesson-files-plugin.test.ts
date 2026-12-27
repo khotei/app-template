@@ -24,6 +24,10 @@ export const attr = (name: string) => {
 }
 
 const make = 2
+
+namespace Element {
+  export const reset = 3
+}
 `
 
 /** A dev server with the plugin alone, over a folder that holds one lesson and one other folder. */
@@ -103,20 +107,31 @@ describe('lessonFilesPlugin', () => {
   )
 
   it.effect.each([
-    { expected: { cited: 6, first: 4, last: '}' }, line: 6, name: 'from two lines before it' },
     {
-      expected: { cited: 4, first: 4, last: '}' },
-      line: 4,
-      name: 'without the end of the doc before it',
+      cited: '`ui/View.ts:6`',
+      expected: { cited: 6, first: 4, last: '}' },
+      name: 'a line, from two lines before it',
     },
-  ])('shows the source at a cited line, $name', ({ expected, line }) =>
+    {
+      cited: '`ui/View.ts:4`',
+      expected: { cited: 4, first: 4, last: '}' },
+      name: 'a line, without the end of the doc before it',
+    },
+    {
+      cited: '`ui/View.ts › make`',
+      expected: { cited: 11, first: 11, last: 'const make = 2' },
+      name: "a name, from the file's own declaration of it",
+    },
+    {
+      cited: '`ui/View.ts › reset`',
+      expected: { cited: 14, first: 14, last: '}' },
+      name: 'a name that is declared inside another',
+    },
+  ])('shows the source at $name', ({ cited: citation, expected }) =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem
       const { get, root } = yield* served
-      yield* fs.writeFileString(
-        `${root}/l01-loop/ask-box.ts`,
-        `// It stops: \`ui/View.ts:${line}\`.`,
-      )
+      yield* fs.writeFileString(`${root}/l01-loop/ask-box.ts`, `// It stops: ${citation}.`)
 
       const { text } = yield* get('l01-loop')
 
