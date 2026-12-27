@@ -2,8 +2,9 @@ import { Effect } from 'effect'
 
 import { ChatPolicy } from '#chat/domain/chat/chat-policy'
 import type { Chat } from '#chat/domain/chat/chat.model'
-import { MessageFactory, type UserMessageParts } from '#chat/domain/message/message-factory'
+import { MessageFactory } from '#chat/domain/message/message-factory'
 import type { UserMessage } from '#chat/domain/message/message.model'
+import { RunFactory } from '#chat/domain/run/run-factory'
 import type { QueuedRun, RunActiveError } from '#chat/domain/run/run.model'
 
 /** A user's message let into its chat by the chat's own rule, not by the user's limits. */
@@ -11,9 +12,25 @@ export class MessageAdmission {
   /** The user's message in `chat` with its queued Run; `RunActiveError` while one is active. */
   static readonly buildUserMessage = (
     chat: Pick<Chat, 'id' | 'run' | 'userId'>,
-    parts: UserMessageParts,
+    {
+      generated,
+      text,
+    }: {
+      readonly generated: {
+        readonly message: Pick<UserMessage, 'createdAt' | 'id'>
+        readonly run: Pick<QueuedRun, 'createdAt' | 'id' | 'updatedAt'>
+      }
+      readonly text: string
+    },
   ): Effect.Effect<UserMessage<QueuedRun>, RunActiveError> =>
     ChatPolicy.ensureNoActiveRun(chat).pipe(
-      Effect.map(() => MessageFactory.buildAskedMessage(chat, parts)),
+      Effect.map(() => {
+        const { createdAt, id } = generated.message
+        const queued = RunFactory.buildQueuedRun(
+          { chatId: chat.id, id, userId: chat.userId },
+          generated.run,
+        )
+        return MessageFactory.buildUserMessage(queued, { createdAt, text })
+      }),
     )
 }
