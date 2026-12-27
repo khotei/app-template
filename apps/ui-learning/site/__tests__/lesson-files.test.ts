@@ -46,7 +46,7 @@ const opened = Effect.gen(function* () {
   return { answers, disk, open, save }
 })
 
-describe('GetLessonFiles', () => {
+describe('GetLessonCode', () => {
   it.effect('reads the files at once, and again after a save', () =>
     Effect.gen(function* () {
       const { disk, open, save } = yield* opened

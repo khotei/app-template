@@ -2,10 +2,10 @@
 import { Array as Arr, Result, String as Str } from 'effect'
 import type { Html } from 'effect/ui/html'
 
-import { Lines } from '#ui-learning/site/code-lines'
 import type { Lesson } from '#ui-learning/site/course'
 import { appFolder, libraryFolder } from '#ui-learning/site/lesson-address'
 import type { Excerpt, LessonCode, Source } from '#ui-learning/site/lesson-files'
+import { Lines } from '#ui-learning/site/lines'
 
 /** The release `repos/effect` holds, by its tag. */
 export const effectTag = 'effect@4.2.1'
@@ -65,7 +65,7 @@ const Card = <M>(h: Html.H<M>, excerpts: Arr.NonEmptyReadonlyArray<Excerpt>) =>
             .attr('href', `${toUrl(`${libraryFolder}${path}`)}#L${cited}`)
             .children(`${path}:${cited}`),
         ),
-        h.pre.style({ '--first': `${first}` }).children(Lines(h, lines, { cited: cited - first })),
+        h.pre.style({ '--first': `${first}` }).children(Lines(h, lines, { marked: cited - first })),
       ),
     ),
   )

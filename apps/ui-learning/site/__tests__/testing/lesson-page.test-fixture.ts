@@ -3,7 +3,7 @@ import { Case } from 'effect/ui/testing'
 
 import { Course, type Lesson } from '#ui-learning/site/course'
 import {
-  GetLessonFiles,
+  GetLessonCode,
   type LessonCode,
   type LessonFile,
   LessonFilesError,
@@ -65,12 +65,12 @@ const code: LessonCode = {
  */
 export const LessonPageCases = Case.make(LessonPageNoDeps, {
   live: {
-    layer: GetLessonFiles.toLayer(() => Stream.succeed(code)),
+    layer: GetLessonCode.toLayer(() => Stream.succeed(code)),
     props: getProps('l03-children'),
   },
-  loading: { layer: GetLessonFiles.toLayer(() => Stream.never), props: getProps('l03-children') },
+  loading: { layer: GetLessonCode.toLayer(() => Stream.never), props: getProps('l03-children') },
   ownServer: {
-    layer: GetLessonFiles.toLayer(() =>
+    layer: GetLessonCode.toLayer(() =>
       Stream.succeed({ ...nothingFound, files: [toFile('next.ts', 'next')] }),
     ),
     props: {
@@ -88,13 +88,13 @@ export const LessonPageCases = Case.make(LessonPageNoDeps, {
     },
   },
   picked: {
-    layer: GetLessonFiles.toLayer(() => Stream.succeed(code)),
+    layer: GetLessonCode.toLayer(() => Stream.succeed(code)),
     model: { caseName: Option.none(), copied: Option.none(), picked: Option.some('chat-list.ts') },
     props: getProps('l03-children'),
   },
   // The picked file goes after a second, as in an editor's rename.
   renamed: {
-    layer: GetLessonFiles.toLayer(() =>
+    layer: GetLessonCode.toLayer(() =>
       Stream.concat(
         Stream.succeed(code),
         Stream.fromEffect(
@@ -106,7 +106,7 @@ export const LessonPageCases = Case.make(LessonPageNoDeps, {
     props: getProps('l03-children'),
   },
   unavailable: {
-    layer: GetLessonFiles.toLayer(() =>
+    layer: GetLessonCode.toLayer(() =>
       Stream.fail(new LessonFilesError({ cause: 'refused', folder: 'l03-children' })),
     ),
     props: getProps('l03-children'),

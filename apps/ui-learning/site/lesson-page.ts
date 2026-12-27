@@ -5,11 +5,11 @@ import { Command, Component, UiSchema } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 import { Tabs } from 'effect/ui/kit'
 
-import { Lines } from '#ui-learning/site/code-lines'
 import { CodeText } from '#ui-learning/site/code-text'
 import { Lesson } from '#ui-learning/site/course'
 import { appFolder } from '#ui-learning/site/lesson-address'
-import { GetLessonFiles, type LessonFile } from '#ui-learning/site/lesson-files'
+import { GetLessonCode, type LessonFile } from '#ui-learning/site/lesson-files'
+import { Lines } from '#ui-learning/site/lines'
 import { References } from '#ui-learning/site/references'
 
 export const LessonPageModel = Schema.Struct({
@@ -113,7 +113,7 @@ const lineAnchor = 'line-'
 
 // A row over the code: its links move the code and the page to the step's line.
 const Outline = (h: H, { lines }: LessonFile) => {
-  const steps = CodeText.findSteps(lines)
+  const steps = CodeText.buildSteps(lines)
   return Arr.isReadonlyArrayNonEmpty(steps)
     ? h.nav
         .class('lesson__steps')
@@ -172,7 +172,7 @@ export const LessonPageNoDeps = Html.component({
   name: 'LessonPage',
   props: Schema.Struct({ lesson: Lesson, lessonOrigin: Schema.String }),
   queries: {
-    files: { args: ({ props }) => ({ folder: props.lesson.folder }), query: GetLessonFiles },
+    files: { args: ({ props }) => ({ folder: props.lesson.folder }), query: GetLessonCode },
   },
 }).make({
   init: () => ({ caseName: Option.none(), copied: Option.none(), picked: Option.none() }),
@@ -236,4 +236,4 @@ export const LessonPageNoDeps = Html.component({
   },
 })
 
-export const LessonPage = Component.provide(LessonPageNoDeps, GetLessonFiles.layer)
+export const LessonPage = Component.provide(LessonPageNoDeps, GetLessonCode.layer)

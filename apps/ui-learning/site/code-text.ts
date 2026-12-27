@@ -74,7 +74,7 @@ export class CodeText {
     )
 
   /** The steps that the comments number, each by the first words of its line. */
-  static readonly findSteps = (lines: CodeLines) =>
+  static readonly buildSteps = (lines: CodeLines) =>
     Arr.filterMap(lines, (tokens, index) => {
       const text = Arr.join(
         Arr.map(tokens, (token) => token.text),
