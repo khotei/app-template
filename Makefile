@@ -72,8 +72,8 @@ migration: ## Generate a migration from the entities, with no database: NAME=<na
 	bunx drizzle-kit generate --config $(DRIZZLE_CONFIG) --name $(NAME)
 
 # Two runs: the first shows drizzle-kit's own text, the missing SQL or its report of a rename, but
-# exits 0 on a plain change, so the second's JSON status decides. Its stdin is closed, else a rename
-# asks on a terminal. Soft here, strict in CI: docs/knowledge/database.md › Migrations.
+# exits 0 on a plain change, so the second's JSON status decides. The first's stdin is closed, else
+# a rename asks on a terminal. Soft here, strict in CI: docs/knowledge/database.md › Migrations.
 migration-check: ## Fail when the table files differ from the migrations (docs/knowledge/database.md › Migrations)
 	bunx drizzle-kit generate --config $(DRIZZLE_CONFIG) --explain </dev/null
 	bunx drizzle-kit generate --config $(DRIZZLE_CONFIG) --explain --output json | grep '"status":"no_changes"'
