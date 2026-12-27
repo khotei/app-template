@@ -64,7 +64,9 @@ export class CreateChatUseCase extends Context.Service<
         { concurrency: 1 },
       )
       const chat = ChatFactory.buildChat({ ...generated.chat, title, userId })
-      const message = MessageFactory.buildAskedMessage(chat, { generated, text })
+      const { createdAt, id } = generated.message
+      const queued = RunFactory.buildQueuedRun({ chatId: chat.id, id, userId }, generated.run)
+      const message = MessageFactory.buildUserMessage(queued, { createdAt, text })
       yield* storeChat(chat, message)
 
       const ids = { ...Struct.pick(message, ['chatId', 'userId']), messageId: message.id }

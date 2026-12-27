@@ -4,7 +4,6 @@ import { Effect, Struct } from 'effect'
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
 import { MessageAdmission } from '#chat/domain/message/message-admission'
-import type { UserMessageParts } from '#chat/domain/message/message-factory'
 import { RunActiveError } from '#chat/domain/run/run.model'
 import {
   chat,
@@ -18,7 +17,7 @@ import {
 const userMessageParts = {
   generated: { message: Struct.pick(firstMessage, ['createdAt', 'id']), run: queuedRunGenerated },
   text: firstMessage.text,
-} satisfies UserMessageParts
+}
 
 describe('MessageAdmission.buildUserMessage', () => {
   it.effect("answers the user's message with its queued Run in a chat with no Run in work", () =>
