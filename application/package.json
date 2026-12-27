@@ -27,7 +27,6 @@
   "dependencies": {
     "@app-template/kernel": "workspace:*",
     "@app-template/packages": "workspace:*",
-    "@effect-aws/client-sqs": "catalog:effect-aws",
     "@effect/ai-anthropic": "catalog:effect",
     "drizzle-orm": "catalog:drizzle",
     "effect": "catalog:effect",

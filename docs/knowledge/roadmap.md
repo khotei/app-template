@@ -108,13 +108,11 @@ graph LR
   first, which the per-signal `OTEL_EXPORTER_OTLP_<SIGNAL>_{ENDPOINT,HEADERS}` variables then
   point there; Transaction
   Search, the keys and the log group must exist first; nothing was sent to a real account), and,
-  once an exporter is installed,
-  getting an invocation's telemetry out before Lambda freezes (Effect's exporter batches on an
-  interval and the server span closes after the response; the reliable patterns are a flush
-  before the response to the worker's invoke, which `OtlpExporter.Flusher` gives in three
-  lines, a flush after it held by an `INVOKE`-registered process, or the Collector extension
-  copied into the image, since no ADOT layer exists for `provided.al2023`; the shutdown window is
-  2 s with LWA, below the exporter's 3 s default).
+  once an exporter is installed, getting an invocation's telemetry out before Lambda freezes: an
+  exporter given through Alchemy's `Telemetry` is flushed as each invocation ends, before its
+  answer is released, for at most the exporter's `shutdownTimeout` (10 s for Alchemy's own OTLP
+  destinations, 3 s by Effect's default), past which the rest is dropped unlogged; so the time it
+  adds and what it loses are to be measured.
 - **Inherits from the security audit (2026-11-27).** What only the AWS stack can close, each read
   from AWS's documentation on that date and none run, as no stack was deployed:
   - **An edge in front of the api.** AWS WAF attaches to a CloudFront distribution, an ALB or a
@@ -187,9 +185,6 @@ graph LR
   that chat's delete, whose row goes by the cascade; the redesign says what does.
 - **Left in the generic core, for the redesign to keep or drop.** `FileRepository.selectMany` and
   `FileEntity`'s metadata have no reader outside their own integration test.
-- **Status.** Paused: attachments removed (2026-11-19), to be rethought. Its lab had built the end
-  of the expiry and the reuse of a library file (L1, L2), both gone with the attachments; the
-  upload into a chat was half done. A new lab starts from this entry.
 
 ### 18. `assistant-files`
 
@@ -320,8 +315,8 @@ graph LR
   exactly under parallel asks:
   [concurrent-rule-is-a-guard-in-the-write](../../.claude/rules/principles/writes.md#concurrent-rule-is-a-guard-in-the-write)
   accepts a concurrent overshoot of a count across records. `spend-limits` ships a user's limit
-  as a plain count before the ask's transaction (its L5), which parallel asks overshoot; the owner
-  moved the rest here (2026-12-16: "Max services runs, max users runs with fixed concurrency and
+  as a plain count before the ask's transaction, which parallel asks overshoot; the owner moved
+  the rest here (2026-12-16: "Max services runs, max users runs with fixed concurrency and
   performance issue").
 - **Scope.**
   - **The service's limit** (`SERVICE_ACTIVE_RUNS_LIMIT`, 20, with its toggle): a count of
@@ -425,9 +420,8 @@ graph LR
 
 What a ticket's `Later` leaves unresolved at its PR: edge cases, error paths, hardening, open
 questions. One section per ticket; each item says what goes wrong, with its file and symbol, why
-it was left, and the ways out to weigh. A design audit has a section too, whose findings no
-verifier has checked stand by title alone, marked so, until one does. A ticket that takes an item
-moves it into its own `Later` and deletes it here.
+it was left, and the ways out to weigh. A design audit has a section too. A ticket that takes an
+item moves it into its own `Later` and deletes it here.
 
 ### From `queue-events`
 
@@ -453,7 +447,7 @@ moves it into its own `Later` and deletes it here.
     but no handler runs
     in a dead process.
 
-  Since `spend-limits` L5 each such Run also takes a place in the user's active-Runs limit
+  Each such Run also takes a place in the user's active-Runs limit
   (`USER_ACTIVE_RUNS_LIMIT`), so that many of them refuse every ask of the user with `429`
   `RunLimitReachedError`, naming no chat. Deferred by the owner on 2026-12-16 ("We will solve
   it, deffer for now"). Ways out to weigh: a retry of the failure's write inside the process, the
@@ -618,19 +612,19 @@ row, the first below.
 
 - A billed 200 the provider fails to decode leaves no row: a `stop_reason` the generated schema
   does not know fails as `InvalidResponseError`, which `isUnanswered` does not count, so nobody
-  records it (Hunt of L1's piece 4, shown) — `kernel/llm/llm.client.ts:53-62`
-  (`recordRequests`). Way out: record every failure after a 2xx.
+  records it (shown) — `kernel/llm/llm.client.ts:53-62` (`recordRequests`). Way out: record every
+  failure after a 2xx.
 - A 200 whose body is cut mid-read surfaces as `InvalidOutputError`, which `LlmCall.ask`
-  retries: each billed send is resent up to three times and none is reported (Hunt probe:
+  retries: each billed send is resent up to three times and none is reported (a probe:
   `sends=3 reports=[]`); the first line covers only the missing row —
   `kernel/llm/llm-call.ts` (`isWorthRetrying`), `llm.client.ts:53-62`.
 
 Prices:
 
-- A daily run of `make llm-prices` on a schedule, for prices changed between deploys (L3).
+- A daily run of `make llm-prices` on a schedule, for prices changed between deploys.
 - `make llm-prices` reaches only the tree's stage through `.alchemy/app.env`; a deployed stage
   (`prod`, `pr-<n>`) and CI have no such file, so a deployed stage holds no price and each billed
-  request there logs `usage priced by defaults` (Design of L2's Shape, shown). Way out (the owner,
+  request there logs `usage priced by defaults` (shown). Way out (the owner,
   2026-12-15): the command takes the stage, as `deploy-app` does (`StagePolicy.ensureKind`), and
   reads that stage's database address and secret from its Alchemy state, the way the deploy's
   `direct` migrations reach Aurora, never from GitHub's environment — `scripts/llm-price/refresh-llm-price.command.ts`,
@@ -649,11 +643,9 @@ Limits:
   a key, an SDK held open in Lambda); an own page not before a second operator. The owner chose
   AWS AppConfig, later ("AWS AppConfig write it for later"): a hosted configuration profile
   declared by Alchemy, read through a limits layer with a cache of at least the 60 s poll
-  interval, env the fallback. The lab planned one `UsageLimits` service read per ask, its env
-  layer the one a later source replaces; it built three settings instead, each a
-  `Context.Service` whose `layerFromConfig` reads env at the api's start
-  (`apps/api/api.layer.ts:62-66`); read per ask instead, AppConfig's source would change no
-  reader's shape (Design of L4's Shape, speculative).
+  interval, env the fallback. The limits are three settings, each a `Context.Service` whose
+  `layerFromConfig` reads env at the api's start (`apps/api/api.layer.ts:62-66`); read per ask
+  instead, AppConfig's source would change no reader's shape (speculative).
 
 The docs:
 
@@ -667,9 +659,8 @@ The docs:
 
 ### From `rules-alignment`
 
-- For `lab-team-harness`, from the close's Outside pass run once with a base alone, claimed, no
-  line read against them: the lab skill's Outside pass hands `code-review` a base where the skill
-  takes a range (`<base>..<end>`) — open
+- The lab skill's Outside pass hands `code-review` a `<level> <base>`, a base alone, where the skill
+  takes a range (`<base>..<end>`): claimed, not checked.
 
 ## Ideas to weigh
 
@@ -717,9 +708,8 @@ For `aws-deployment` (9), and the decision
   `effect`); the library creates its own table (`CREATE TABLE IF NOT EXISTS`), outside the one
   Drizzle migration ([database.md › Migrations](database.md#migrations)); the queued body
   is `TEXT`, not `jsonb`, so a search of a queued event by what it is about needs an index of
-  ours; it
-  reverses `aws-local` D1.
-- **Rejected already.** Postgres locally and SQS on AWS: `aws-local` D1 refused two queue
+  ours; it reverses `aws-local`'s choice of SQS locally too.
+- **Rejected already.** Postgres locally and SQS on AWS: `aws-local` refused two queue
   semantics under one interface.
 - **Check before deciding.** A test over Postgres that a rolled-back send leaves no queued event;
   the lines of code and tests it would delete; the cost of an always-on ECS worker against
@@ -788,13 +778,9 @@ became `Model.Class` over the kept tables
 place of Drizzle
 stays the idea here.
 
-- **What the trial found.** A table's row was declared three times: the Drizzle table
-  (`kernel/data/chat/run.table.ts`), the entity beside it (`run.entity.ts`, gone since: the nested
-  read, the
-  `where` types, the columns an update may write) and the domain model
-  (`application/core/chat/domain/run/run.model.ts`), with `SchemaRowCodec` between them in every service,
-  now in the repositories.
-  Most of what a version on Effect alone removed sat on those seams, not in Drizzle's queries.
+- **What the trial found.** Most of what a version on Effect alone removed sat on the seams between
+  a record's declarations (its table, an entity beside it, its domain model), not in Drizzle's
+  queries.
 - **The two versions to compare,** the second largely what the code now is, so the first is left
   to build, on Message and Run first, proved by the
   journeys in `apps/e2e/` passing unchanged:

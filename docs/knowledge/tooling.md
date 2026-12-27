@@ -207,9 +207,7 @@ Which suite runs where:
   A save of an app's file restarts its process, with no plan: the api answered with its new code
   408 ms after the save in `dev` and 398 ms in `local`, at the median of five; in `stack` the
   stack loads the apps' code, so a save plans the stack again (`Plan ready` 2.3 to 4.4 s) and
-  swaps the Lambda's code, the api's new answer 3.95 s after the save
-  ([research › Verification of the run
-  modes](../research/alchemy-native-apps.md#verification-of-the-run-modes-one-tree-and-two)). A
+  swaps the Lambda's code, the api's new answer 3.95 s after the save. A
   switch of mode on one stage deletes and creates the apps' rows alone; the resources keep their
   data. Ctrl-C stops the watch and the processes. `make app-start STAGE=<name>` runs another
   tree's stage on floci, and refuses `prod` and a pull request's `pr-<n>`: those are
@@ -339,38 +337,29 @@ Which suite runs where:
   does not stop the app: Bun prints the banner and runs, and the address reaches the other
   listener (a `WebSocket` to it failed with `Expected 101 status code: 200`). A Lambda under
   `MODE=stack` runs in a container floci starts on Docker's bridge, its ports unpublished, so the
-  host reaches no inspector but through a relay container
-  ([research/alchemy-native-apps.md](../research/alchemy-native-apps.md)). A breakpoint is also
-  hit in an in-process stand, the e2e's `layerStandTest` ([Tests](#tests)), or a unit test. A
-  breakpoint set from an editor has not been run.
+  host reaches no inspector but through a relay container. A breakpoint is also hit in an in-process
+  stand, the e2e's `layerStandTest` ([Tests](#tests)), or a unit test. A breakpoint set from an
+  editor has not been run.
 
 ### Worktrees
 
-A worktree is a full copy of the environment with a stage of its own, and two stages run on the one
-floci side by side (a run of two showed it), and two trees run `make app-start` at once, each on
-its own ports.
-Each owns its `node_modules` (`bun install`) and its stage, `<app name>_<tree name>`
-(`app-template_main` in the main tree, `app-template_<name>` in a worktree), whose resources, the
+A worktree is a full copy of the environment. Every tree shares the one `alchemy-floci` container
+and Docker, and nothing else, so two trees run `make app-start` at once, each on its own ports, and
+`make test-e2e` at once, each on its own e2e stack (a run of two showed both).
+Each owns its `node_modules` (`bun install`), its `.alchemy/` with the stage's state and `app.env`,
+and its stage, `<app name>_<tree name>` (`app-template_main` in the main tree,
+`app-template_<name>` in a worktree), whose resources, the queues, the database cluster and the
 api's URL included, Alchemy names after it; the tree's stacks, the app stack and the e2e's, share
-the stage and differ by name, and every tree shares the one floci container. The stage is `STAGE`
-in the tree's `.env`, which the scripts that `make app-start`, `make reset` and `make test-e2e` call
-read themselves and pass to Alchemy as `--stage`, a `STAGE=<name>` on make's
-command line winning; `make setup` writes the main tree's. A worktree's `.env` holds the main
-tree's secrets (`ANTHROPIC_API_KEY`), its stage and its port base, `PORT_BASE`, the first port
-whose next port the web listens on under `make app-start`, the two past it the debuggers:
-`make setup` writes the main tree's, 3000, and `make worktree` the first, by steps of 10 past it,
-at least 10 away from every other tree's, so two trees run `make app-start` at once.
-
-What two trees share and what each owns, as a run of two showed it, one in `dev` and the other
-in `dev` or `stack` ([research › Two
-trees](../research/alchemy-native-apps.md#two-trees)): they share the `alchemy-floci` container
-and Docker, and nothing else. Each owns its stage, so its own queues and database cluster
-under names Alchemy derives from it; its ports, `PORT_BASE` to `PORT_BASE + 3` (3030 to
-3033 and 3040 to 3043 in that run); its `.env`, `.alchemy/` with the stage's state and
-`app.env`, and `node_modules`. A cookie of one tree is unknown to the other (401
-`IdentityUnknownError`), a message sent in one is handled by that tree's worker alone, a save
-restarts that tree's process alone, and `make test-e2e` runs in both at once, each on its own e2e
-stack. Run a target from inside the tree it is for: `make` reads that tree's `.env`.
+the stage and differ by name. The stage is `STAGE` in the tree's `.env`, which the scripts that
+`make app-start`, `make reset` and `make test-e2e` call read themselves and pass to Alchemy as
+`--stage`, a `STAGE=<name>` on make's command line winning; `make setup` writes the main tree's.
+A worktree's `.env` holds the main tree's secrets (`ANTHROPIC_API_KEY`), its stage and its port
+base, `PORT_BASE`, the first port whose next port the web listens on under `make app-start`, the
+two past it the debuggers: `make setup` writes the main tree's, 3000, and `make worktree` the
+first, by steps of 10 past it, at least 10 away from every other tree's. A cookie of one tree is
+unknown to the other (401 `IdentityUnknownError`), a message sent in one is handled by that tree's
+worker alone, and a save restarts that tree's process alone. Run a target from inside the tree it
+is for: `make` reads that tree's `.env`.
 
 `make worktree NAME=<name>`, run inside the new worktree, writes the worktree's `.env`. It renames
 the worktree's branch `wt/<name>`; with `KEEP=1` the branch keeps its name, for a lab's worktree,

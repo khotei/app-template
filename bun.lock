@@ -19,7 +19,6 @@
       "dependencies": {
         "@app-template/kernel": "workspace:*",
         "@app-template/packages": "workspace:*",
-        "@effect-aws/client-sqs": "catalog:effect-aws",
         "@effect/ai-anthropic": "catalog:effect",
         "drizzle-orm": "catalog:drizzle",
         "effect": "catalog:effect",
@@ -38,7 +37,6 @@
         "@app-template/packages": "workspace:*",
         "@app-template/queues": "workspace:*",
         "@app-template/rest-api": "workspace:*",
-        "@effect-aws/client-sqs": "catalog:effect-aws",
         "@effect/platform-bun": "catalog:effect",
         "@effect/sql-pg": "catalog:effect",
         "effect": "catalog:effect",
@@ -60,7 +58,6 @@
         "@app-template/queues": "workspace:*",
         "@app-template/rest-api": "workspace:*",
         "@app-template/workers": "workspace:*",
-        "@effect/sql-pg": "catalog:effect",
         "@effect/vitest": "catalog:effect",
         "effect": "catalog:effect",
       },
@@ -112,9 +109,6 @@
         "@effect/sql-pg": "catalog:effect",
         "effect": "catalog:effect",
       },
-      "devDependencies": {
-        "@effect/vitest": "catalog:effect",
-      },
     },
     "kernel": {
       "name": "@app-template/kernel",
@@ -154,9 +148,7 @@
       "dependencies": {
         "@alchemy.run/aws": "catalog:alchemy",
         "@alchemy.run/frontend-frameworks": "catalog:alchemy",
-        "@alchemy.run/sql": "catalog:alchemy",
         "@app-template/api": "workspace:*",
-        "@app-template/application": "workspace:*",
         "@app-template/kernel": "workspace:*",
         "@app-template/packages": "workspace:*",
         "@app-template/queues": "workspace:*",
