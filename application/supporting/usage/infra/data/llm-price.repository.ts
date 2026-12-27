@@ -1,7 +1,7 @@
-import { Array as Arr, Context, Data, Effect, Layer, Predicate, Struct, type Types } from 'effect'
+import { Array as Arr, Context, Data, Effect, Layer, Struct, type Types } from 'effect'
 
 import { DatabaseClient, llmPrices, Where } from '@app-template/kernel/data'
-import { DbFilter, DbQuery } from '@app-template/packages/db'
+import { DbFilter, DbQuery, DbUpdate } from '@app-template/packages/db'
 import { type InsertOf, SchemaRowCodec } from '@app-template/packages/schema'
 
 import { LlmPrice, LlmPriceNotFoundError } from '#usage/domain/llm-price/llm-price.model'
@@ -74,12 +74,9 @@ export class LlmPriceRepository extends Context.Service<
     })
 
     const updateGiven = Effect.fn('LlmPriceRepository.update')(
-      function* (given: LlmPrice | ReadonlyArray<LlmPrice>) {
-        if (Predicate.hasProperty(given, 'id')) return yield* updateOne(given)
-        return yield* Effect.validate(given, (price) => updateOne(price), { concurrency: 1 })
-      },
-      Effect.mapError((missed) => new LlmPricesNotUpdatedError({ missed: Arr.ensure(missed) })),
-      Effect.orDie,
+      (given: LlmPrice | ReadonlyArray<LlmPrice>) =>
+        DbUpdate.updateEach(given, (price) => updateOne(price)),
+      DbUpdate.orDieNotUpdated((missed) => new LlmPricesNotUpdatedError({ missed })),
     )
 
     function update(price: LlmPrice): Effect.Effect<LlmPrice>

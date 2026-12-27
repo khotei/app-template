@@ -14,7 +14,7 @@ import {
 } from 'effect'
 
 import { DatabaseClient, runs, Where, type WhereValue } from '@app-template/kernel/data'
-import { DbFilter, DbQuery } from '@app-template/packages/db'
+import { DbFilter, DbQuery, DbUpdate } from '@app-template/packages/db'
 import { type InsertOf, SchemaRowCodec } from '@app-template/packages/schema'
 
 import { Run, RunNotFoundError } from '#chat/domain/run/run.model'
@@ -122,22 +122,15 @@ export class RunRepository extends Context.Service<
     })
 
     const updateGiven = Effect.fn('RunRepository.update')(
-      function* <T extends Run>(
+      <T extends Run>(
         given: ReadonlyArray<RunUpdate<T> | T> | T,
         where: RunUpdateWhere | undefined,
-      ) {
-        if (Predicate.hasProperty(given, 'id')) return yield* updateOne(given, where)
-        return yield* Effect.validate(
-          given,
-          (listed) => {
-            if (Predicate.hasProperty(listed, 'run')) return updateOne(listed.run, listed.where)
-            return updateOne(listed, where)
-          },
-          { concurrency: 1 },
-        )
-      },
-      Effect.mapError((missed) => new RunsNotUpdatedError({ missed: Arr.ensure(missed) })),
-      Effect.orDie,
+      ) =>
+        DbUpdate.updateEach(given, (each) => {
+          if (Predicate.hasProperty(each, 'run')) return updateOne(each.run, each.where)
+          return updateOne(each, where)
+        }),
+      DbUpdate.orDieNotUpdated((missed) => new RunsNotUpdatedError({ missed })),
     )
 
     function update<T extends Run>(run: T, where?: RunUpdateWhere): Effect.Effect<RunOf<T>>
