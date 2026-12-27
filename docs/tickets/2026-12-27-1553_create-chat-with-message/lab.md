@@ -287,6 +287,9 @@ redrawn.
   sends or the interruption. Fixed: four texts and one missing case. To `Later`: the race below. To
   the PR's description: the two system cases whose expectation changed, and what shows that no caller
   outside this repository breaks.
+- `[DO]` 2026-12-27, on PR 238: "maybe if (isuntitled) { ... } show that this logic grouped?" and, of
+  `buildAskedMessage`, "Interface is not align with others ... And maybe inline it? Without creation
+  of interface." The first is built in L1.8, the second in L1.9.
 
 ## L2 — A chat titled before its event is handled costs no title call
 
@@ -316,6 +319,12 @@ Examples:
 - `[D]` 2026-12-27 A push never skips the pre-push hook: "let us not skip it". It replaces his word
   for one push without it, which L0 and L1 used. The e2e cannot run in the cloud session, so L2's
   push is made from the owner's computer.
+- `[N:ai]` `review all` ran over L0.1 to L2.3 before the steps merge, so its fixes land in the steps:
+  Intent, Hunt, Rules, Design and Outside. No bug in the code. Fixed in L1.11, L1.12 and L2.6: five
+  stale lines, a default no caller used, a read written twice. L1.13 adds the proof of two claims no
+  case held: the asked message's own time, and that a create's three ids differ. To `Later`: one
+  builder of the events' ids. To the lab PR's description: a few pushed bodies run to 74 characters,
+  past the 72 asked.
 
 ## Knowledge
 
@@ -327,16 +336,19 @@ Examples:
   the new way." The `Assumed:` picks of Fit stand with it.
 - `[D]` 2026-12-27 The branches and PRs are the lab's own: "open pull requests on GitHub and start
   implementing; the full flow that we have in the lab"; "the lab prescribes the branch names".
+- `[D]` 2026-12-27 The regression runs once, "at the end, not on a given step, when all the code is
+  ready", on the owner's computer with the real key: the rows of the use cases and the contract.
 
 ## Later
 
 - A create sent twice makes two chats and two bills; way out: an optional client-made `id`, a repeat
   of which answers the chat already stored — `CreateChatUseCase` — dropped: the owner's word, above
-- `TitleChatUseCase` pays the model before it reads whether the chat is titled —
-  `title-chat.use-case.ts:54` — L2
 - A create whose event SQS took but answered as refused, while a worker already moved its Run, dies on
   the write's guard: a 500 with the chat stored, whose id the client never got, and no title asked.
   The ask has the same race, but there the client holds the chat's id —
-  `create-chat.use-case.ts:76` — open
+  `create-chat.use-case.ts:80` — open
 - `run` is nullable on `Chat` and `ApiChat`, though every new chat has one; way out: required on
   both, once no empty chat is stored — `chat.model.ts:43` — open
+- The ids of an event are taken from a stored message by hand in three flows; way out: one builder
+  beside the events, from the Run — `create-chat.use-case.ts:72`, `ask-message.use-case.ts:73`,
+  `retry-message.use-case.ts:45` — open
