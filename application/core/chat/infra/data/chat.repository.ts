@@ -18,7 +18,7 @@ import {
   type SelectOptionsOf,
   Where,
 } from '@app-template/kernel/data'
-import { DbFilter, DbQuery } from '@app-template/packages/db'
+import { DbFilter, DbQuery, DbUpdate } from '@app-template/packages/db'
 import { type InsertOf, SchemaRowCodec } from '@app-template/packages/schema'
 
 import { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
@@ -138,22 +138,12 @@ export class ChatRepository extends Context.Service<
     })
 
     const updateGiven = Effect.fn('ChatRepository.update')(
-      function* (
-        given: Chat | ReadonlyArray<Chat | ChatUpdate>,
-        where: ChatUpdateWhere | undefined,
-      ) {
-        if (Predicate.hasProperty(given, 'id')) return yield* updateOne(given, where)
-        return yield* Effect.validate(
-          given,
-          (listed) => {
-            if (Predicate.hasProperty(listed, 'chat')) return updateOne(listed.chat, listed.where)
-            return updateOne(listed, where)
-          },
-          { concurrency: 1 },
-        )
-      },
-      Effect.mapError((missed) => new ChatsNotUpdatedError({ missed: Arr.ensure(missed) })),
-      Effect.orDie,
+      (given: Chat | ReadonlyArray<Chat | ChatUpdate>, where: ChatUpdateWhere | undefined) =>
+        DbUpdate.updateEach(given, (each) => {
+          if (Predicate.hasProperty(each, 'chat')) return updateOne(each.chat, each.where)
+          return updateOne(each, where)
+        }),
+      DbUpdate.orDieNotUpdated((missed) => new ChatsNotUpdatedError({ missed })),
     )
 
     function update(chat: Chat, where?: ChatUpdateWhere): Effect.Effect<Chat>
