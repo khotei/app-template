@@ -495,16 +495,13 @@ tests hold most of the wire.
   In a run 18 requests were refused with 400 and no issue held the value sent.
 - `[N:ai]` A bot's users, security: the last redraw of Fit dropped "a bot one per chat user, each with
   its own cookie jar" by mistake; the row on `RecognisedApiClient` and L2's tests hold it again.
-- `[D:ai]` What went with the snapshot is more than "What goes" says. Each change below was made
-  alone in the contract, over the unit tests, and failed none: the path of `POST /identity` and its
-  method, the method of `GET /health`, `run` on a user's message, an error added to the lists of
-  `getRun` and the ask. The first is seen by two runs. Held, by a handler's test or the web's: the
-  request fields, statuses and bounds tried, the cookie's name, the paths of the ask, the retry,
-  `getRun`, `GET /chats`, `/usage` and `/health`. Not tried: the paths of `GET /identity` and of the
-  chat's `get`, `rename`, `delete`, `listMessages` and `getMessage`. A: a case each for
-  `POST /identity`, health's method and a user message's `run`, over a raw request, and the error
-  lists are left to review. B: all of it goes to `Later`. Recommended: A, before L1 merges, as
-  `removed-case-leaves-its-claim-proven` (strict) asks and L2 builds on `POST /identity`.
+- `[N:ai]` What went with the snapshot was more than "What goes" says: the path and the method of
+  `POST /identity`, the method of `GET /health` and `run` on a user's message, each changed alone,
+  failed no unit test. L1.7 holds them, as `removed-case-leaves-its-claim-proven` (strict) asks, by
+  raw requests in the handlers' tests; every other path and method of the 14 endpoints was probed and
+  already failed a case. Lost for good: an error added to an endpoint's list, which the compiler
+  alone refuses, and only where the frontend calls that endpoint.
+- `[N:ai] Reviewed to L1.7`: Rules alone, as test-only; its one finding on the code is fixed in L1.8.
 
 ## Knowledge
 
@@ -599,3 +596,5 @@ tests hold most of the wire.
   `apps/api/request/request-middleware.layer.ts` — open, for L2
 - A text with a lone surrogate passes the contract; what the database does with it was not tried —
   `ApiUserMessageFields` in the contract's `chat-api.model.ts` — open
+- An endpoint added later needs a raw request in a case of its own, as a call by the client built
+  from the contract moves with it; nothing checks that — `apps/api/__tests__/` — open
