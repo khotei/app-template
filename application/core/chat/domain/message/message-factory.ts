@@ -1,4 +1,4 @@
-import { Struct } from 'effect'
+import { Effect, Struct, type Types } from 'effect'
 
 import { SchemaModel } from '@app-template/packages/schema'
 
@@ -10,31 +10,43 @@ export class MessageFactory {
   /** The id and time of a new message of either author, other ones each time it runs. */
   static readonly generateFields = SchemaModel.generateFields(UserMessage)
 
-  /** The user's message `run` answers, said at `createdAt` in that Run's chat, `run` its Run. */
+  /** The user's message `run` answers, said in that Run's chat now or at `createdAt`, `run` its Run. */
   static readonly buildUserMessage = <R extends Run>(
     run: R,
-    { createdAt, text }: Pick<UserMessage, 'createdAt' | 'text'>,
-  ): UserMessage<R> =>
-    new UserMessage({
-      ...Struct.pick(run, ['chatId', 'userId']),
-      author: 'user',
-      createdAt,
-      id: run.userMessageId,
-      run,
-      text,
-    })
+    fields: Types.Simplify<Partial<Pick<UserMessage, 'createdAt'>> & Pick<UserMessage, 'text'>>,
+  ): Effect.Effect<UserMessage<R>> =>
+    MessageFactory.generateFields.pipe(
+      Effect.map(
+        ({ createdAt }) =>
+          new UserMessage({
+            createdAt,
+            ...fields,
+            ...Struct.pick(run, ['chatId', 'userId']),
+            author: 'user',
+            id: run.userMessageId,
+            run,
+          }),
+      ),
+    )
 
-  /** The assistant's message `completed` names, said at `createdAt` in the chat of that Run. */
+  /** The assistant's message `completed` names, said in the chat of that Run now or at `createdAt`. */
   static readonly buildAssistantMessage = (
     completed: CompletedRun,
-    { createdAt, text }: Pick<AssistantMessage, 'createdAt' | 'text'>,
-  ): AssistantMessage =>
-    new AssistantMessage({
-      ...Struct.pick(completed, ['chatId', 'userId']),
-      author: 'assistant',
-      createdAt,
-      id: completed.assistantMessageId,
-      run: completed,
-      text,
-    })
+    fields: Types.Simplify<
+      Partial<Pick<AssistantMessage, 'createdAt'>> & Pick<AssistantMessage, 'text'>
+    >,
+  ): Effect.Effect<AssistantMessage> =>
+    MessageFactory.generateFields.pipe(
+      Effect.map(
+        ({ createdAt }) =>
+          new AssistantMessage({
+            createdAt,
+            ...fields,
+            ...Struct.pick(completed, ['chatId', 'userId']),
+            author: 'assistant',
+            id: completed.assistantMessageId,
+            run: completed,
+          }),
+      ),
+    )
 }

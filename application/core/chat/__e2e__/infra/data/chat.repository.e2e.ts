@@ -1,5 +1,16 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Cause, DateTime, Effect, Exit, Layer, Option, Order, Schema } from 'effect'
+import {
+  Array as Arr,
+  Cause,
+  DateTime,
+  Effect,
+  Exit,
+  Layer,
+  Option,
+  Order,
+  Schema,
+  Struct,
+} from 'effect'
 
 import { UserId } from '@app-template/application/user/domain'
 import { DatabaseClient, EntityOrder, users } from '@app-template/kernel/data'
@@ -39,11 +50,7 @@ const seedUsers = Effect.fnUntraced(function* (...ids: ReadonlyArray<UserId>) {
 
 /** A new untitled chat of `userId`, made at `createdAt`, not stored. */
 const newChat = (userId: UserId, createdAt: DateTime.Utc = epoch) =>
-  ChatFactory.generateFields.pipe(
-    Effect.map((generated) =>
-      ChatFactory.buildChat({ ...generated, createdAt, updatedAt: createdAt, userId }),
-    ),
-  )
+  ChatFactory.buildChat({ createdAt, title: Option.none(), updatedAt: createdAt, userId })
 
 const storeChat = Effect.fnUntraced(function* (userId: UserId, createdAt: DateTime.Utc = epoch) {
   const chats = yield* ChatRepository
@@ -55,12 +62,9 @@ const storeChat = Effect.fnUntraced(function* (userId: UserId, createdAt: DateTi
 const storeAsked = Effect.fnUntraced(function* (chat: Chat) {
   const messages = yield* MessageRepository
   const runs = yield* RunRepository
-  const { createdAt, id } = yield* MessageFactory.generateFields
-  const generated = yield* RunFactory.generateFields
-  const queued = RunFactory.buildQueuedRun({ chatId: chat.id, id, userId: chat.userId }, generated)
-  const asked = yield* messages.insert(
-    MessageFactory.buildUserMessage(queued, { createdAt, text: 'Hi' }),
-  )
+  const queued = yield* RunFactory.buildQueuedRun({ chatId: chat.id, userId: chat.userId })
+  const message = yield* MessageFactory.buildUserMessage(queued, { text: 'Hi' })
+  const asked = yield* messages.insert(message)
   yield* runs.insert(asked.run)
   return asked
 })
@@ -150,11 +154,11 @@ describe('ChatRepository', () => {
         const first = yield* storeAsked(asked)
         const failed = RunFactory.moveToFailed(first.run, Cause.fail('529 overloaded'))
         yield* runs.update(failed)
-        const generated = yield* RunFactory.generateFields
-        const createdAt = DateTime.makeUnsafe(1000)
-        const newer = yield* runs.insert(
-          RunFactory.buildRetryRun(failed, { ...generated, createdAt }),
-        )
+        const retry = yield* RunFactory.buildQueuedRun({
+          ...Struct.pick(failed, ['chatId', 'userId', 'userMessageId']),
+          createdAt: DateTime.makeUnsafe(1000),
+        })
+        const newer = yield* runs.insert(retry)
 
         assertSchemaEquals(
           Chat,

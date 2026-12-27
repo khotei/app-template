@@ -437,10 +437,10 @@ item moves it into its own `Later` and deletes it here.
     (`MessageQueue.buildConsume` in `packages/aws/queue/message-queue.ts`), every delivery fails
     its handler or kills its process, or the queue drops its messages (a purge, a replaced queue,
     SQS's retention, 4 days by default and unset in `SQSQueue`);
-  - the api dies between the commit and the reply's send (`AskMessageUseCase.ask` and
-    `RetryMessageUseCase.retry` in `application/core/chat/use-cases/`, their sends
-    of `UserMessageCreated` and `MessageRetried`): a send SQS refuses fails the Run, and a
-    client's abort leaves it sent
+  - the api dies between the commit and the reply's send (`CreateChatUseCase.create`,
+    `AskMessageUseCase.ask` and `RetryMessageUseCase.retry` in `application/core/chat/use-cases/`,
+    their sends of `UserMessageCreated` and `MessageRetried`): a send SQS refuses fails the Run, and
+    a client's abort leaves it sent
     ([effect-write-to-its-follow-up-uninterruptible](../../.claude/rules/effect/errors.md#effect-write-to-its-follow-up-uninterruptible)),
     but no handler runs
     in a dead process.
@@ -597,8 +597,7 @@ item moves it into its own `Later` and deletes it here.
   stage picks, which skips the HTTP. The owner's word of 2026-12-26: later, not now.
 
 - No case renames a chat over the real database, through its controller or the api
-  (`UserChatController.renameChat`, `application/core/chat/controllers/user-chat-controller.ts:103`;
-  `PATCH /chats/:chatId`, `apps/rest-api/chat/chat.http.ts:42`); the rule is
+  (`UserChatController.renameChat`; `PATCH /chats/:chatId`); the rule is
   [backend-behaviour-proven-on-the-backend](../../.claude/rules/tests/backend.md#backend-behaviour-proven-on-the-backend).
   The controller's and the handler's cases run over doubles, and the repository's write of a title
   has its own on the database. The owner moved it here at the lab's close. Way out: a rename in the

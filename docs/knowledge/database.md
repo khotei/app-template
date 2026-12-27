@@ -112,14 +112,15 @@ read decodes the row with the model in the read's shape, whose nested models dec
 rows. A write encodes a variant: `insert` holds the id and both times, `update` the fields an
 update may set and moves `updatedAt`, and neither holds a nested record, which is a field of the
 select variant alone ([effect-model-variants](../../.claude/rules/data/models.md#effect-model-variants)).
-A repository takes the model itself, whole, as its factory makes it, a new one of the id and times
-of that factory's `generateFields`, and an insert or an update takes one or a list:
+A repository takes the model itself, whole, as its factory makes it, a new one with the id and times
+that factory generates, and an insert or an update takes one or a list:
 
 ```ts
-const generated = yield* ChatFactory.generateFields
-const chat = yield* chats.insert(ChatFactory.buildChat({ ...generated, userId }))
+const created = yield* ChatFactory.buildChat({ title: Option.none(), userId }) // a new id and times
+const chat = yield* chats.insert(created)
 yield* chats.insert([first, second]) // one statement
-const renamed = yield* chats.update(ChatFactory.buildChat({ ...chat, title: Option.some(title) }))
+const named = yield* ChatFactory.buildChat({ ...chat, title: Option.some(title) }) // the chat's own
+const renamed = yield* chats.update(named)
 yield* runs.update(started, { status: ['queued'] }) // while its row is still queued
 yield* chats.update([first, second]) // one statement a chat, in the caller's transaction if any
 yield* runs.update([
@@ -311,8 +312,9 @@ is a savepoint of the outer one: it rolls back alone on its own failure and comm
 ([its integration test](../../packages/db/__e2e__/db-transaction.e2e.ts)). A use case or service
 whose writes commit together passes `transaction.run` as the last argument of the function that
 holds them, or pipes it on them inside a longer flow: `RegisterUserUseCase.register`'s a new user
-and its credential, `AskMessageUseCase.ask`'s
-the user's message and its queued Run, `ReplyToMessageUseCase.reply`'s the cut of the chat's
+and its credential, `CreateChatUseCase.create`'s a new chat, its first message and that message's
+queued Run, `AskMessageUseCase.ask`'s the user's message and its queued Run,
+`ReplyToMessageUseCase.reply`'s the cut of the chat's
 context and the reply with the Run's `completed`, written once the language model's calls end, so no
 transaction or pooled connection waits on them. Every repository call inside joins the transaction
 through the connection `@effect/sql` keeps in the fiber's context, so no repository takes a
@@ -332,9 +334,9 @@ brackets its caller; every move is written under the status read ([Guards](#guar
 
 ```mermaid
 stateDiagram-v2
-  [*] --> queued: RunFactory.buildQueuedRun, buildRetryRun (AskMessageUseCase, RetryMessageUseCase)
+  [*] --> queued: RunFactory.buildQueuedRun, buildRetryRun (CreateChatUseCase, AskMessageUseCase, RetryMessageUseCase)
   queued --> started: RunFactory.moveToStarted (the reply)
-  queued --> failed: RunFactory.moveToFailed (the ask's or the retry's refused send)
+  queued --> failed: RunFactory.moveToFailed (the create's, the ask's or the retry's refused send)
   started --> completed: RunFactory.moveToCompleted (the reply)
   started --> failed: RunFactory.moveToFailed (the reply's tail; its start, on a Run some
   worker started)
@@ -375,9 +377,11 @@ chat's title) is the one the worker reads
 - **A send SQS refuses** is logged with its event's ids: its chat's, its user's and its message's.
   For the reply's two, `UserMessageCreated` and `MessageRetried`, the use case that sent it also
   fails the Run sent through `RunFactory.moveToFailed` and `RunRepository.update`, by its id, with
-  the queue's error's full text as its failure, and the request responds with `202` and that failed
-  Run, a retry's alone, an ask's inside its message; the message is stored and shown failed with its
-  retry, `POST /chats/:chatId/runs`. `ChatInitialized`'s send only logs it. A send that never
+  the queue's error's full text as its failure, and the request responds as if it was sent, with
+  that failed Run: a retry's alone and an ask's inside its message, with `202`, a create's inside its
+  chat, with `201`; the message is stored and shown failed with its retry,
+  `POST /chats/:chatId/runs`, which a client sends in place of a second create. `ChatInitialized`'s
+  send only logs it. A send that never
   happens after the commit: [Stuck Runs](#stuck-runs).
 
 ## Migrations

@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Cause, DateTime, Effect, Layer, Schema } from 'effect'
+import { Array as Arr, Cause, DateTime, Effect, Layer, Schema, Struct } from 'effect'
 
 import { UserId } from '@app-template/application/user/domain'
 import {
@@ -65,13 +65,13 @@ const newAsked = Effect.fnUntraced(function* (
   text: string,
   createdAt: DateTime.Utc = epoch,
 ) {
-  const { id } = yield* MessageFactory.generateFields
-  const generated = yield* RunFactory.generateFields
-  const queued = RunFactory.buildQueuedRun(
-    { chatId: inChat, id, userId },
-    { ...generated, createdAt, updatedAt: createdAt },
-  )
-  return MessageFactory.buildUserMessage(queued, { createdAt, text })
+  const queued = yield* RunFactory.buildQueuedRun({
+    chatId: inChat,
+    createdAt,
+    updatedAt: createdAt,
+    userId,
+  })
+  return yield* MessageFactory.buildUserMessage(queued, { createdAt, text })
 })
 
 /** A user's message in `inChat` and its Run, failed so the chat takes another; read back with it. */
@@ -94,10 +94,9 @@ const storeReply = Effect.fnUntraced(function* (question: { readonly run: Failed
   const messages = yield* MessageRepository
   const runs = yield* RunRepository
   const { id } = yield* MessageFactory.generateFields
-  const generated = yield* RunFactory.generateFields
   const createdAt = secondLater
-  const retry = RunFactory.buildRetryRun(question.run, {
-    ...generated,
+  const retry = yield* RunFactory.buildQueuedRun({
+    ...Struct.pick(question.run, ['chatId', 'userId', 'userMessageId']),
     createdAt,
     updatedAt: createdAt,
   })
@@ -105,9 +104,11 @@ const storeReply = Effect.fnUntraced(function* (question: { readonly run: Failed
     assistantMessageId: id,
     usage,
   })
-  const reply = yield* messages.insert(
-    MessageFactory.buildAssistantMessage(completed, { createdAt, text: 'Hello' }),
-  )
+  const message = yield* MessageFactory.buildAssistantMessage(completed, {
+    createdAt,
+    text: 'Hello',
+  })
+  const reply = yield* messages.insert(message)
   yield* runs.insert(completed)
   return reply
 })
@@ -149,7 +150,7 @@ describe('MessageRepository', () => {
           assistantMessageId: id,
           usage,
         })
-        const reply = MessageFactory.buildAssistantMessage(completed, {
+        const reply = yield* MessageFactory.buildAssistantMessage(completed, {
           createdAt: secondLater,
           text: 'Hello',
         })

@@ -29,8 +29,8 @@ paths:
     (`as const satisfies ReadonlyArray<OrderStatus>`);
   - a default is the schema's own, its constructor's or, for a key an input may leave out, its
     decode's (`Schema.withDecodingDefault`), never a builder's; the stored value a new record alone
-    starts with (a customer with no phone yet) is no default, and what states it is outside this
-    clause.
+    starts with (a customer with no phone yet, the id and times generated for it) is no default,
+    and what states it is outside this clause.
 
   A value past its schema's decode is not checked again by hand.
 - **Applicability:** a value's own constraints, under Effect 4's `Schema`. A rule that relates

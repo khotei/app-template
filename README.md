@@ -23,15 +23,15 @@ copied and changed.
 
 ## ✨ What the example does
 
-A user, an anonymous browser, gets a secret in a cookie, creates chats, asks in them, and the assistant
-answers. A user's message starts a Run, the work of answering it, which the client polls, reads
-back with the chat's messages after a reload, and retries as a new Run once it failed. The worker
-also titles a new chat. The language model is Anthropic's. The browser UI still shows only the
-health panel.
+A user, an anonymous browser, gets a secret in a cookie, creates a chat with its first message, asks
+further in it, and the assistant answers. A user's message starts a Run, the work of answering it,
+which the client polls, reads back with the chat's messages after a reload, and retries as a new Run
+once it failed. The worker also titles a chat created with no title. The language model is
+Anthropic's. The browser UI still shows only the health panel.
 
 <img src=".misc/readme/how-it-works.svg"
-  alt="One message: the api stores it with its queued Run in one transaction and sends its events
-  after the commit; the worker moves the Run to started, then to completed with the
+  alt="One message: the api stores a new chat with it and its queued Run in one transaction and
+  sends its events after the commit; the worker moves the Run to started, then to completed with the
   assistant's message, or to failed; a retry is a new Run"
   width="830">
 
@@ -108,12 +108,15 @@ A whole chat from the shell, with the cookie kept in a jar:
 
 ```sh
 curl -s -c jar -X POST localhost:3001/api/identity
-curl -s -b jar -X POST localhost:3001/api/chats
-curl -s -b jar -X POST localhost:3001/api/chats/<chatId>/messages \
-  -H 'content-type: application/json' -d '{"text":"Hello"}'
+# a new chat with its first message, whose Run it answers with; a "title" beside "message" is optional
+curl -s -b jar -X POST localhost:3001/api/chats \
+  -H 'content-type: application/json' -d '{"message":{"text":"Hello"}}'
 # repeat while the Run is queued or started: once completed, its assistantMessageId names the reply
 curl -s -b jar localhost:3001/api/chats/<chatId>/runs/<runId>
 curl -s -b jar localhost:3001/api/chats/<chatId>/messages/<assistantMessageId>
+# the next message
+curl -s -b jar -X POST localhost:3001/api/chats/<chatId>/messages \
+  -H 'content-type: application/json' -d '{"text":"And again?"}'
 # the reload: the chat's messages, each with its Run
 curl -s -b jar localhost:3001/api/chats/<chatId>/messages
 ```

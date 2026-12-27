@@ -244,7 +244,7 @@ class Fig:
 # ==========================================================================================
 def how_it_works():
     f = Fig("how-it-works", "One message, from the ask to the reply",
-            "The api stores the user's message with its queued Run in one transaction and sends "
+            "The api stores a new chat, its first message and the queued Run in one transaction and sends "
             "the events after the commit; the worker moves the Run to started, then to completed "
             "with the assistant's message, or to failed. A retry is a new Run.")
     f.text(28, 42, "One message, from the ask to the reply", "h")
@@ -254,13 +254,13 @@ def how_it_works():
     f.text(28, 84, "In the api, one request", "b", accent="bnd")
     y1 = 98
     hs = [
-        f.box(xs[0], y1, bw, "neu", "1 · The browser asks",
-              ["`POST /chats/:chatId/messages`", "with `{ \"text\": \"Hello\" }`", ("m", "the cookie names the user")], h=126),
+        f.box(xs[0], y1, bw, "neu", "1 · A first message",
+              ["`POST /chats` with", "`{\"message\":{\"text\":\"Hello\"}}`", ("m", "the cookie names the user")], h=126),
         f.box(xs[1], y1, bw, "bnd", "2 · One transaction",
-              ["`AskMessageUseCase.ask` stores the user's message and its `queued` Run together"], h=126),
+              ["`CreateChatUseCase.create` stores the chat, its first message and its `queued` Run together"], h=126),
         f.box(xs[2], y1, bw, "bnd", "3 · After the commit",
-              ["sends `UserMessageCreated` to SQS, and `ChatInitialized` on a chat's first message",
-               "responds `202` with the message"], h=126),
+              ["sends `UserMessageCreated` to SQS, and `ChatInitialized` for an untitled chat",
+               "responds `201` with the chat"], h=126),
     ]
     for i in range(2):
         f.arrow([(xs[i] + bw, y1 + 63), (xs[i + 1], y1 + 63)])
