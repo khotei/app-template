@@ -123,7 +123,7 @@ describe('TitleChatUseCase', () => {
     )
 
     it.effect(
-      'of a chat titled or deleted before the ask fails ChatNotFoundError, asking, billing and writing nothing',
+      'of a chat already titled fails ChatNotFoundError, asking, billing and writing nothing',
       () => {
         const assistant = recordChatAssistant({ title: Effect.succeed(lisbonWeekend) })
         const meter = recordBilledOwners()
