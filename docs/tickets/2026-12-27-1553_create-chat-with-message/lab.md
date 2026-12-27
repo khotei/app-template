@@ -279,7 +279,15 @@ redrawn.
 ### Notes
 
 - `[N:ai]` The e2e run needs the floci image, which this session's network refuses: the step's
-  integration case and system cases are written here and run where Docker can pull it.
+  integration case and system cases are written here and run where Docker can pull it. The create's
+  integration case passed on a throwaway Postgres 18 with the repository's migrations, and fails with
+  the transaction removed.
+- `[N:ai] Assumed:` the limits run before the ids are generated, though the ask and the retry
+  generate first: only their admission needs the parts before the limits. No rule settles it.
+- `[N:ai]` Reviewed to L1.4: Intent, Hunt, Rules, Design and Outside. No bug in the transaction, the
+  sends or the interruption. Fixed: four texts and one missing case. To `Later`: the race below. To
+  the PR's description: the two system cases whose expectation changed, and what shows that no caller
+  outside this repository breaks.
 
 ## L2 — A chat titled before its event is handled costs no title call
 
@@ -318,5 +326,9 @@ Examples:
   of which answers the chat already stored — `CreateChatUseCase` — dropped: the owner's word, above
 - `TitleChatUseCase` pays the model before it reads whether the chat is titled —
   `title-chat.use-case.ts:54` — L2
+- A create whose event SQS took but answered as refused, while a worker already moved its Run, dies on
+  the write's guard: a 500 with the chat stored, whose id the client never got, and no title asked.
+  The ask has the same race, but there the client holds the chat's id —
+  `create-chat.use-case.ts:76` — open
 - `run` is nullable on `Chat` and `ApiChat`, though every new chat has one; way out: required on
   both, once no empty chat is stored — `chat.model.ts:43` — open
