@@ -9,28 +9,14 @@ import type { QueuedRun, RunActiveError } from '#chat/domain/run/run.model'
 
 /** A user's message let into its chat by the chat's own rule, not by the user's limits. */
 export class MessageAdmission {
-  /** The user's message in `chat` with its queued Run; `RunActiveError` while one is active. */
-  static readonly buildUserMessage = (
+  /** The user's new message in `chat` with its queued Run; `RunActiveError` while one is active. */
+  static readonly buildUserMessage = Effect.fnUntraced(function* (
     chat: Pick<Chat, 'id' | 'run' | 'userId'>,
-    {
-      generated,
-      text,
-    }: {
-      readonly generated: {
-        readonly message: Pick<UserMessage, 'createdAt' | 'id'>
-        readonly run: Pick<QueuedRun, 'createdAt' | 'id' | 'updatedAt'>
-      }
-      readonly text: string
-    },
-  ): Effect.Effect<UserMessage<QueuedRun>, RunActiveError> =>
-    ChatPolicy.ensureNoActiveRun(chat).pipe(
-      Effect.map(() => {
-        const { createdAt, id } = generated.message
-        const queued = RunFactory.buildQueuedRun(
-          { chatId: chat.id, id, userId: chat.userId },
-          generated.run,
-        )
-        return MessageFactory.buildUserMessage(queued, { createdAt, text })
-      }),
-    )
+    text: string,
+  ): Effect.fn.Return<UserMessage<QueuedRun>, RunActiveError> {
+    yield* ChatPolicy.ensureNoActiveRun(chat)
+
+    const run = yield* RunFactory.buildQueuedRun({ chatId: chat.id, userId: chat.userId })
+    return yield* MessageFactory.buildUserMessage(run, { text })
+  })
 }

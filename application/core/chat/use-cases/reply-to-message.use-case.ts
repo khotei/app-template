@@ -118,7 +118,8 @@ export class ReplyToMessageUseCase extends Context.Service<
     /** Keeps `context` on the chat of `started`, read here so the write holds its title of now. */
     const cutChat = Effect.fnUntraced(function* (started: StartedRun, context: ChatContext) {
       const chat = yield* chats.getOne({ id: started.chatId, userId: started.userId })
-      yield* chats.update(ChatFactory.buildChat({ ...chat, context: Option.some(context) }))
+      const cut = yield* ChatFactory.buildChat({ ...chat, context: Option.some(context) })
+      yield* chats.update(cut)
     })
 
     const completeRun = Effect.fn('ReplyToMessageUseCase.completeRun')(function* (
@@ -133,14 +134,13 @@ export class ReplyToMessageUseCase extends Context.Service<
     ) {
       yield* Effect.transposeOption(Option.map(context, (next) => cutChat(started, next)))
 
-      const { createdAt, id } = yield* MessageFactory.generateFields
+      const { id } = yield* MessageFactory.generateFields
       const completed = RunFactory.moveToCompleted(started, {
         assistantMessageId: id,
         usage: answered.usage,
       })
-      yield* messages.insert(
-        MessageFactory.buildAssistantMessage(completed, { createdAt, text: answered.text }),
-      )
+      const message = yield* MessageFactory.buildAssistantMessage(completed, answered)
+      yield* messages.insert(message)
       yield* runs.update(completed, { status: [started.status] })
     }, transaction.run)
 

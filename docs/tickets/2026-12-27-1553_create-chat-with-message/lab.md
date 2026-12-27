@@ -124,8 +124,8 @@ POST /chats   { "title"?: string, "message": { "text": string } }
 |---|---|---|
 | `CreateChatUseCase` | new: limits; chat, message and Run in one transaction; then the message's event; then, for an untitled chat, `ChatInitialized`, tried whether the queue took or refused the first; uninterruptible whole | `use-cases/ask-message.use-case.ts:24` |
 | `ChatPolicy.isUntitled` | new, over `Pick<Chat, 'title'>`: whether the title's event is sent; in place of `isNew`; comment `:7` | `ChatPolicy.isNew`, `domain/chat/chat-policy.ts:25` |
-| `MessageFactory` | unchanged: the create makes the queued Run, then the message from it, by `RunFactory.buildQueuedRun` and `buildUserMessage`; L1.9 | itself |
-| `MessageAdmission.buildUserMessage` | its policy, then the same two makings, as before the lab; the type of its parts in its signature, no `UserMessageParts`; L1.9 | `RunRetry.buildQueuedRun`, `domain/run/run-retry.ts` |
+| `ChatFactory.buildChat`, `RunFactory.buildQueuedRun`, `buildRetryRun`, `MessageFactory.build…` | each an Effect that runs its `generateFields` for the id and times its fields lack, a field given winning; a copy hands the whole record; the create makes the queued Run, then the message from it; L1.14 | `generateFields` beside them |
+| `MessageAdmission.buildUserMessage` | takes the chat and the text: its policy, then the same two makings; no `UserMessageParts`; L1.14 | `RunRetry.buildQueuedRun`, `domain/run/run-retry.ts` |
 | `UserChatController.createChat` | forwards the command; comments `:21`, `:43` | its `askMessage` |
 | `AskMessageUseCase` | loses the `ChatInitialized` branch (`:89`) and that queue; doc `:28-31` | `RetryMessageUseCase`, one send |
 | `Chat.run`, `ChatInitialized` | comments only: `chat.model.ts:42`, no Run only in a chat stored empty; `chat.events.ts`, the chat was created untitled | themselves |
@@ -135,7 +135,8 @@ POST /chats   { "title"?: string, "message": { "text": string } }
 | `create-chat.use-case.test.ts` | both events in order; the title's event still tried when the message's is refused; an interrupt during the store still sends both; a refused initialization logged at Info; a refused message event answers the chat with its Run failed; a limit's refusal stores nothing; a titled chat sends one event; the chat returned holds its Run |
 | `create-chat.use-case.e2e.ts` | Postgres refuses the Run: no chat and no message stay (`__e2e__/use-cases/ask-message.use-case.e2e.ts:30`) |
 | `ask-message.use-case.test.ts`, `user-chat-controller.test.ts` | lose the four new-chat cases and `createChat`'s, which move to the create's file |
-| `message-factory.test.ts`, `message-admission.test.ts` | the factory's cases as before the lab; the refusal and one pass stay, the parts' type gone; L1.9 |
+| `chat-factory.test.ts`, `run-factory.test.ts`, `message-factory.test.ts`, `message-admission.test.ts` | each build generates what it is not given and keeps what it is; a message holds its own time, not its Run's; the admission's refusal and one pass stay; L1.14 |
+| the cases of the rename, the title, the cut reply, the create's and the ask's refused send | the copy keeps its record's id and times; L1.14 |
 | `chat-policy.test.ts`, `chat.test-layer.ts` | `isUntitled` both ways in place of `isNew`; the new use case |
 
 ```ts
@@ -185,6 +186,8 @@ readonly createChat: (fields: UserChatFields, text: string) => Effect.Effect<Cha
   a create, so `act-that-refuses-is-one-static` stands.
   Redrawn by the owner's word, L1.9: (c) no unit, the create and the admission each make the queued
   Run, then its message; the factory's makings all take a Run. Cost: the two calls stand twice.
+  Again, L1.14: the builds generate the ids and times they are not given, so neither caller makes a
+  list of them first. Cost: a copy that leaves its id out compiles; the copies' cases hold it.
 - `[N:ai] Assumed:` is `ChatInitialized` sent for a chat given a title? (a) No, the create skips
   it. (b) Yes, and `TitleChatUseCase` reads the chat before it asks the model. (c) Both. Pick: (a);
   (b) changes a second use case nobody asked to change. Cost: the event's name says less than its
@@ -346,9 +349,15 @@ Examples:
 - A create whose event SQS took but answered as refused, while a worker already moved its Run, dies on
   the write's guard: a 500 with the chat stored, whose id the client never got, and no title asked.
   The ask has the same race, but there the client holds the chat's id —
-  `create-chat.use-case.ts:80` — open
+  `create-chat.use-case.ts:71` — open
 - `run` is nullable on `Chat` and `ApiChat`, though every new chat has one; way out: required on
   both, once no empty chat is stored — `chat.model.ts:43` — open
 - The ids of an event are taken from a stored message by hand in three flows; way out: one builder
-  beside the events, from the Run — `create-chat.use-case.ts:72`, `ask-message.use-case.ts:73`,
+  beside the events, from the Run — `create-chat.use-case.ts:63`, `ask-message.use-case.ts:66`,
   `retry-message.use-case.ts:45` — open
+- The builds of a user, a usage and the prices still take `generated`, where chat's generate the id
+  and times they are not given; way out: the same optional fields — `RegisterUserUseCase`,
+  `UserLlmUsageMeter`, `RefreshLlmPriceUseCase` — open
+- Two factories spread last an argument whose type names no `id`, so a value passed with one would
+  replace the record's unseen; no call passes one; way out: set the named fields one by one —
+  `RunFactory.moveToCompleted`, `LlmPriceFactory.buildLlmPrice` — open

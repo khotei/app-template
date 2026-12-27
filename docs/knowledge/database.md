@@ -112,14 +112,15 @@ read decodes the row with the model in the read's shape, whose nested models dec
 rows. A write encodes a variant: `insert` holds the id and both times, `update` the fields an
 update may set and moves `updatedAt`, and neither holds a nested record, which is a field of the
 select variant alone ([effect-model-variants](../../.claude/rules/data/models.md#effect-model-variants)).
-A repository takes the model itself, whole, as its factory makes it, a new one of the id and times
-of that factory's `generateFields`, and an insert or an update takes one or a list:
+A repository takes the model itself, whole, as its factory makes it, a new one with the id and times
+that factory generates, and an insert or an update takes one or a list:
 
 ```ts
-const generated = yield* ChatFactory.generateFields
-const chat = yield* chats.insert(ChatFactory.buildChat({ ...generated, userId }))
+const created = yield* ChatFactory.buildChat({ title: Option.none(), userId }) // a new id and times
+const chat = yield* chats.insert(created)
 yield* chats.insert([first, second]) // one statement
-const renamed = yield* chats.update(ChatFactory.buildChat({ ...chat, title: Option.some(title) }))
+const named = yield* ChatFactory.buildChat({ ...chat, title: Option.some(title) }) // the chat's own
+const renamed = yield* chats.update(named)
 yield* runs.update(started, { status: ['queued'] }) // while its row is still queued
 yield* chats.update([first, second]) // one statement a chat, in the caller's transaction if any
 yield* runs.update([

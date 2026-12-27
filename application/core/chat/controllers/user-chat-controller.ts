@@ -86,10 +86,10 @@ export class UserChatController extends Context.Service<
     const retries = yield* RetryMessageUseCase
 
     const createChat = Effect.fn('UserChatController.createChat')(function* (
-      { title, userId }: UserChatFields,
+      fields: UserChatFields,
       text: string,
     ) {
-      return yield* creations.create({ title, userId }, text)
+      return yield* creations.create(fields, text)
     })
 
     const listChats = Effect.fn('UserChatController.listChats')(function* ({
@@ -110,7 +110,8 @@ export class UserChatController extends Context.Service<
       title: ChatTitle,
     ) {
       const chat = yield* chats.getOne({ id, userId })
-      return yield* chats.update(ChatFactory.buildChat({ ...chat, title: Option.some(title) }))
+      const renamed = yield* ChatFactory.buildChat({ ...chat, title: Option.some(title) })
+      return yield* chats.update(renamed)
     })
 
     const deleteChat = Effect.fn('UserChatController.deleteChat')(function* ({

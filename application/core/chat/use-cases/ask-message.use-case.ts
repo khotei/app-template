@@ -59,14 +59,7 @@ export class AskMessageUseCase extends Context.Service<
       text: string,
     ) {
       const chat = yield* chats.getOne({ id: where.id, userId: where.userId })
-      const generated = yield* Effect.all(
-        {
-          message: MessageFactory.generateFields,
-          run: RunFactory.generateFields,
-        },
-        { concurrency: 1 },
-      )
-      const admitted = yield* MessageAdmission.buildUserMessage(chat, { generated, text })
+      const admitted = yield* MessageAdmission.buildUserMessage(chat, text)
       yield* limiter.ensureWithinLimits(where.userId)
       const message = yield* storeMessage(admitted)
 
@@ -83,7 +76,7 @@ export class AskMessageUseCase extends Context.Service<
           }),
         ),
       )
-      return MessageFactory.buildUserMessage(sent, message)
+      return yield* MessageFactory.buildUserMessage(sent, message)
     }, Effect.uninterruptible)
 
     return { ask }

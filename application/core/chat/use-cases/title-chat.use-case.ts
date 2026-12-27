@@ -69,10 +69,8 @@ export class TitleChatUseCase extends Context.Service<
       )
 
       const chat = yield* getUntitledChat
-      yield* chats.update(
-        ChatFactory.buildChat({ ...chat, title: Option.some(proposed) }),
-        untitled,
-      )
+      const titled = yield* ChatFactory.buildChat({ ...chat, title: Option.some(proposed) })
+      yield* chats.update(titled, untitled)
     })
 
     return { title }
