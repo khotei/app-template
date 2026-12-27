@@ -1,7 +1,7 @@
 ---
 paths:
   - "apps/web/**/*.ts"
-  - "packages/ui/**/*.ts"
+  - "frontend/**/*.ts"
 ---
 
 # Effect UI: a query's args, model, outcomes and poll, pages, an optimistic change

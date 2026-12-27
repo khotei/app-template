@@ -3,7 +3,6 @@ paths:
   - "apps/web/app/**"
   - "apps/web/features/**"
   - "apps/web/index.html"
-  - "packages/ui/**"
 ---
 
 # A user interface: what a screen ranks and where its controls sit

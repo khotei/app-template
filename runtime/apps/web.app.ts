@@ -17,19 +17,22 @@ import { CurrentStage } from '#runtime/common/current-stage'
  * What `AWS.Website.EffectUI` takes of the web: its folder, where Vite reads its config, and the
  * server entry effect's plugin emits, to run.
  */
-const buildWebProps = ({ resolve }: Path.Path) =>
+const buildSiteProps = ({ resolve }: Path.Path) =>
   ({ output: 'server', rootDir: resolve(import.meta.dir, '../../apps/web') }) as const
 
 /**
  * What the build's hash reads beside its root, as the stack rebuilds the web only when the hash
- * changes: the folders of `packages/` the web imports, and the lockfile, which an `include` drops
- * by default. A glob of `packages/` whole would also hash its `node_modules`, which the lockfile pins.
+ * changes: each folder the page is built from, down to the models behind the api's contract, and
+ * the lockfile, which an `include` drops by default. A glob of a workspace whole would also hash
+ * its `node_modules`, which the lockfile pins.
  */
 const buildWebMemo = ({ resolve }: Path.Path) => ({
   include: [
     '**/*',
-    resolve(import.meta.dir, '../../packages/ui/**'),
-    resolve(import.meta.dir, '../../packages/config/**'),
+    resolve(import.meta.dir, '../../frontend/{core,supporting,generic,kernel}/**'),
+    resolve(import.meta.dir, '../../application/public/**'),
+    resolve(import.meta.dir, '../../application/*/*/domain/**'),
+    resolve(import.meta.dir, '../../packages/{config,schema,ui}/**'),
   ],
   lockfile: true,
 })
@@ -64,7 +67,7 @@ const WebDeploy = Effect.fn('WebDeploy')(function* ({ apiUrl }: WebProps) {
     },
   })
   yield* AWS.Website.EffectUI('web', {
-    ...buildWebProps(path),
+    ...buildSiteProps(path),
     /*
      * WORKAROUND(alchemy-run/alchemy#4103): the fields a site attached by path alone reads; the
      * whole Router fails to type under `exactOptionalPropertyTypes`, as its `bindTargets` may hold
@@ -104,7 +107,7 @@ const WebDev = Effect.fn('WebDev')(function* ({ apiUrl }: WebProps) {
   const path = yield* Path.Path
   const base = yield* AlchemyStage.config.PORT_BASE
   return yield* AWS.Website.EffectUI('web', {
-    ...buildWebProps(path),
+    ...buildSiteProps(path),
     /*
      * WORKAROUND(no issue): the port set here and in Vite's config from WEB_PORT, as a start by
      * hand sets it: Alchemy picks the port before Vite loads its config, an ephemeral one unless

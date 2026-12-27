@@ -560,11 +560,12 @@ its package symlink and checks its sources either way.
 4. Add the path to the root `tsconfig.json` `references`.
 5. Run `bun install` and `make check`.
 
-Code the browser imports is a package, a folder of `packages/`, never a workspace of its own,
-since the web declares no workspace of the app but `packages`. What such a package may hold is in
-[packages/CLAUDE.md](../../packages/CLAUDE.md), and what it adds to the web's lint zone and its
-build in [apps/CLAUDE.md](../../apps/CLAUDE.md); a new module, kernel part or other package adds
-nothing there ([Boundary guards](architecture.md#boundary-guards)).
+Code the browser imports sits in `frontend/`, where it serves any interface, or in a folder of
+`packages/`, where it knows no app, never in a workspace of its own: the web declares no workspace
+of the app but those two. What each may hold is in [frontend/CLAUDE.md](../../frontend/CLAUDE.md) and
+[packages/CLAUDE.md](../../packages/CLAUDE.md), and what a new package adds to the web's lint zone
+and its build in [apps/CLAUDE.md](../../apps/CLAUDE.md)
+([Boundary guards](architecture.md#boundary-guards)).
 
 ### Add a package
 
@@ -582,9 +583,7 @@ are reached by the package's alias, `#<name>/<sub>/…`, its test support by
 
 1. `make outdated` lists what is behind.
 2. Edit the version in the root `catalogs`. It is the only place a version lives.
-3. Run `bun install`, then `make check`, and commit `package.json` with `bun.lock`; after an
-   `effect` bump, run `make api-snapshot` before `make check`: the contract's snapshot and the web's
-   client both come from effect's code.
+3. Run `bun install`, then `make check`, and commit `package.json` with `bun.lock`.
 4. After an `effect`, `drizzle` or `alchemy` catalog bump, run `make vendor-effect`,
    `make vendor-drizzle` or `make vendor-alchemy` on the now clean tree. `git subtree` refuses
    any uncommitted change, so the bump and the vendoring are two commits of the same PR.

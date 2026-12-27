@@ -67,8 +67,7 @@ read:  Order { …, latestShipment: Option<Shipment> }
 3. Use cases, `ship-order.use-case.ts:30-58`, 50 lines: do all checks precede the first write?
 4. API, `order.http.ts:40-70` and its mapper, 40 lines: does `cause` stay off the wire?
 
-Skip: the regenerated migration (the table file states it), the OpenAPI snapshot, the tests'
-fixture renames.
+Skip: the regenerated migration (the table file states it), the tests' fixture renames.
 
 **Decisions.** The order's busy state is read from its newest Shipment, not stored: rejected a
 column moved by both writers, which two transactions would have to keep in step; cost, one

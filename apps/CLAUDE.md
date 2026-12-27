@@ -10,8 +10,8 @@ which runs as no process; and `e2e`, a test app. The API contract is
   imports only modules' entries and `/queues`, model entries, `/config` and `packages/aws/queue`.
 - An app's layers are one class, `<App>App` in `<app>.layer.ts`: `layer`, the same on every host,
   leaves open what only the host knows (the queue's sender, the database's client, the platform),
-  which a host variant or a Lambda's init in `runtime/` closes; `<app>.main.ts` adds only what a
-  process's root owns alone.
+  which a host variant or a Lambda's init in `runtime/` closes; the web's takes the `document`
+  its server entry hands it. `<app>.main.ts` adds only what a process's root owns alone.
 - A process's `<App>App.layerProcess` reads what the stack hands it through `AppEnv` of
   `@app-template/kernel/config`; a Lambda reads its bindings.
 - An app class's statics are bundled whole into every Lambda, so the class holds no host-only
@@ -24,14 +24,16 @@ which runs as no process; and `e2e`, a test app. The API contract is
 
 ## The web
 
-- The web declares no workspace of the app but `packages`, and of it imports only
-  `@app-template/packages/ui` and, in `vite.config.ts` alone, its `/config`: a `packages` folder it
-  starts to import also joins the `except` of the web's zone in the `[lint]` of `bunfig.toml`, and
-  the `memo` of the web's build in `runtime`, or a deploy keeps the old web.
-- Its client is generated from the API contract's OpenAPI snapshot, which it reads by path, and
-  checked in; `make api-snapshot` rewrites both.
-- A web feature that asks the api is provided with `{ server: false }`: the server never builds
-  `ApiClient`, which resolves `/api` on the browser's origin.
+- The web declares `frontend` and `packages`, no other workspace of the app: of `packages` it
+  imports only `@app-template/packages/ui` and, in `vite.config.ts` alone, its `/config`. A
+  `packages` folder it starts to import joins the `except` of the web's zone in the `[lint]` of
+  `bunfig.toml`.
+- The `memo` of the web's build in `runtime` lists the folders the page is built from: one it does
+  not list leaves the old web on a deploy.
+- A feature is the view over a logic of `frontend/`, exported as `<Name>NoDeps` and, provided with
+  the layers of its queries and commands over `ApiClientLayer`, as `<Name>`, with
+  `{ server: false }`: the server never builds that client, which resolves `/api` on the browser's
+  origin.
 
 ## The e2e app
 

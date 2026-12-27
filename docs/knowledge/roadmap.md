@@ -54,14 +54,14 @@ A ticket's branches, their merges and where its rounds stay:
 - **Scope.** `apps/web` grown from its one page, with no framework beside `effect/ui`:
   - routes for the chat list and a chat (`Route`, `BrowserRouter` in the browser,
     `HtmlServerHttp.layerHttp` on the server, which answers an unknown URL 404);
-  - the api's reads as `Query` services over the web's generated client, a reply's message
+  - the api's reads as `Query` services over `frontend/`'s `ApiClient`, a reply's message
     polled by `refetchInterval` until it is terminal; an ask, a retry and a delete as
     `Command`s that invalidate or write the queries they change;
   - the ask's form on `Validation`, a reply's text through `Markdown`, which renders no raw HTML;
   - components from `effect/ui/kit`, which ships them unstyled, with the app's styles in
     `packages/ui`;
   - tests at the component's seam on `effect/ui/testing` and `effect/ui/html/testing`.
-- **Fallback.** TanStack Start on React 19, `@effect/atom-react` over the generated client and
+- **Fallback.** TanStack Start on React 19, `@effect/atom-react` over `frontend/`'s client and
   Chakra UI v3, taken in place of `effect/ui` only when a run shows it falling short of the
   Goal, and on the owner's word: every module of `effect/ui` is `@stability experimental`.
 - **Out of scope.** Authentication; mobile; i18n; the client bundle from S3
@@ -239,7 +239,7 @@ A ticket's branches, their merges and where its rounds stay:
   [`web-app`](#7-web-app); a secret's rotation and revocation, which
   wait for [Authentication with Jose](#authentication-with-jose).
 - **Open questions for its Shape.** Which request `recognise` refuses (a required
-  header, visible in the contract and needing `make api-snapshot`, or `Sec-Fetch-Site`); the body
+  header, visible in the contract, or `Sec-Fetch-Site`); the body
   limit's value, 256 KiB holding 20 000 characters as escaped JSON.
 - **Status.** Planned.
 
@@ -827,16 +827,3 @@ For `aws-deployment` (9).
 - **Check before deciding.** The diffs of this version and one on Drizzle, on one slice; a guard
   against the migrator's skip; one task (a column and a filter on it) given to an agent on
   each, its errors and time to green counted.
-
-### A shared protocol package for the web
-
-From a review of the Effect structure (2026-11-25), deferred by the owner to the end; not started.
-
-- **The option.** A package of the protocol alone (the models, the errors and the `HttpApi`, on
-  `effect` only) that the web imports, in place of the client generated from the OpenAPI document.
-- **What it would reverse.** Today nothing of `application/` reaches the browser: the web reads the
-  api through its generated client. Part of the option is built: the contract is a part of its own,
-  `application/public/rest-api`, which imports of a module its `/domain` entry alone. The package
-  differs from the twin contract rejected before by sharing the domain's own models through a pure
-  entry.
-- **Check first.** A plan shown to the owner, and the owner's word, before any change.

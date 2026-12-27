@@ -5,15 +5,15 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
 
 ## Folders
 
-- Outer to inner: `runtime/` → `apps/`, `scripts/` → `application/` (`public/`, use cases, modules
-  in `core/`, `supporting/`, `generic/`) → `kernel/` → `packages/`. A part imports only parts at or
-  inward of its place; each folder's `CLAUDE.md` gives the order inside it.
+- Outer to inner: `runtime/` → `apps/`, `scripts/` → `frontend/` → `application/` (`public/`, use
+  cases, modules in `core/`, `supporting/`, `generic/`) → `kernel/` → `packages/`. A part imports
+  only parts at or inward of its place; each folder's `CLAUDE.md` gives the order inside it.
 - Alchemy is imported only in `runtime/`, and in `kernel/` and `packages/` by a file's subpath
   (`@alchemy.run/<pkg>/<Service>/<File>`) inside a static of a client's or a queue list's class, a
   resource and the type that describes it being that static's argument.
 - From outside, a part is reached as `@app-template/<workspace>/<part>` and its `/config`,
-  `/domain`, `/queues`, `/writer`, `/testing`, `/testing/e2e` entries; from inside, by `#<part>/…`
-  (`#kernel/<part>/…` in the kernel), its test support by `#testing/<part>/…`.
+  `/domain`, `/logic`, `/queues`, `/writer`, `/testing`, `/testing/e2e` entries; from inside, by
+  `#<part>/…` (`#kernel/<part>/…` in a kernel), its test support by `#testing/<part>/…`.
 - `repos/` holds the vendored libraries' sources, read-only; every other tracked folder is the
   project's own. A worktree is a copy under `.claude/worktrees/<name>/`.
 - Pinned sources: Effect `repos/effect` (start at `LLMS.md`; a v3 name in `migration/v3-to-v4.md`),
@@ -45,9 +45,9 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
   from; nothing checks it against the code.
 - The checks that refuse code: `package.json` `exports`, Bun's isolated linker, `tsc -b` references,
   `bun lint` by the `[lint]` of `bunfig.toml`, the Effect language service's `diagnosticSeverity` in
-  `tsconfig.base.json`, and `make check`'s `migration-check` and `api-client-check`. A constraint
-  beyond them is a rule held by review; the zones of `import/no-restricted-paths` hold only the
-  folders their paths name: a moved folder, or a file behind a same-type module's entry, may pass.
+  `tsconfig.base.json`, and `make check`'s `migration-check`. A constraint beyond them is a rule
+  held by review; the zones of `import/no-restricted-paths` hold only the folders their paths name:
+  a moved folder, or a file behind a same-type module's entry, may pass.
 - `make review-rules PATHS=<files>` lists the rules that load on those files, which need not exist
   yet; `BASE=<ref>` lists those that bind the diff from it. `git ls-files ':(glob)<pattern>'`,
   a leading `/` dropped, lists the files a `paths:` pattern with a slash matches, as the loader

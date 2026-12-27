@@ -5,7 +5,7 @@
 .PHONY: help setup reset worktree worktree-remove app-start app-deploy api-dev workers-dev llm-prices \
   web-dev check docs review-rules lint fmt \
   typecheck test test-unit test-e2e outdated vendor-effect vendor-drizzle vendor-alchemy \
-  migration migration-check api-snapshot api-client-check
+  migration migration-check
 
 DRIZZLE_CONFIG = kernel/data/drizzle.config.ts
 
@@ -78,17 +78,6 @@ migration-check: ## Fail when the table files differ from the migrations (docs/k
 	bunx drizzle-kit generate --config $(DRIZZLE_CONFIG) --explain </dev/null
 	bunx drizzle-kit generate --config $(DRIZZLE_CONFIG) --explain --output json | grep '"status":"no_changes"'
 
-# The web's client, as @effect/openapi-generator's installed command writes it from the API
-# contract's snapshot; --no-install stops bunx from fetching a registry package of that name instead.
-API_CLIENT = cd apps/web && bunx --no-install --bun openapigen -s ../../application/public/rest-api/openapi.json -n Api -f httpapi
-
-api-snapshot: ## Rewrite the API contract's OpenAPI snapshot from its code, then the web's client from it
-	bun --bun vitest run --project unit application/public/rest-api/__tests__/openapi.test.ts -u
-	$(API_CLIENT) > shared/api.generated.ts
-
-api-client-check: ## Fail when the web's client differs from what the API contract's snapshot generates: run make api-snapshot
-	$(API_CLIENT) | diff shared/api.generated.ts -
-
 # The scripts' CLI (scripts/CLAUDE.md), run at the root, where it reads the tree's .env.
 SCRIPTS = bun scripts/main.ts
 
@@ -123,7 +112,7 @@ workers-dev: ## Run the workers as a process by hand, on the settings make app-s
 web-dev: ## Run the web's Vite by hand on the port past the tree's base, /api to the api's process
 	cd apps/web && bun run dev
 
-check: api-client-check typecheck migration-check lint docs test ## Run every gate, the cheapest first
+check: typecheck migration-check lint docs test ## Run every gate, the cheapest first
 
 # The image by version and by the digest of its multi-arch index, so a moved tag changes nothing.
 LYCHEE_IMAGE = lycheeverse/lychee:0.24.2@sha256:eaff3e0a13603c9a701accfcc84f44158bb77bf36ecfa4622b626056c3463892

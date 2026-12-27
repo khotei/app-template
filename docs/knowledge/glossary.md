@@ -373,8 +373,8 @@ _Avoid_: Adapter (a port's implementation), mapper, wrapper
 **API contract**:
 The api's HTTP surface, `application/public/rest-api`: the one `Api` (`api.http.ts`) of the
 groups the api serves, each in its module's folder, from the domain's schemas, taken through the
-modules' model entries, and the OpenAPI document its test writes from it, `openapi.json` beside it,
-from which the web's client is generated. Never a module's entry.
+modules' model entries, never a module's entry. The api serves it, and `frontend/` builds its client
+from it.
 _Avoid_: DTO layer, SDK, wire schemas, shared domain
 
 **Use case**: The unit that runs one command, `<Verb><Object>UseCase`, its one method the command's
@@ -529,8 +529,14 @@ handler runs), processor, endpoint, queue consumer
 
 **Kernel**:
 The workspace `kernel/`: the data layer at its centre, and around it the tools of `packages/*`
-configured for this app. It holds no business rule and knows no module.
+configured for this app. It holds no business rule and knows no module. The frontend has a kernel of
+its own, `frontend/kernel/`, always written with its owner.
 _Avoid_: Shared kernel, common, core, shared, utils, platform
+
+**Frontend**:
+The workspace `frontend/`: what any interface does with the api, in modules cut as a backend's are,
+over a kernel of its own. An interface (the web) adds its views and its start-up.
+_Avoid_: Client (the api's), UI (for the workspace), web, shared
 
 **Package**:
 A folder under `packages/`, imported as `@app-template/packages/<name>`: a tool configured by

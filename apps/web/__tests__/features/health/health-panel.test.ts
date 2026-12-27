@@ -1,52 +1,74 @@
-import { afterEach, assert, describe, it, vi } from '@effect/vitest'
-import { Effect } from 'effect'
-import { FetchHttpClient } from 'effect/http'
+import { describe, it } from '@effect/vitest'
+import { Effect, Layer } from 'effect'
+import { HttpClient, HttpClientResponse } from 'effect/http'
+import { Component } from 'effect/ui'
+import { HtmlLocator, HtmlPlay, HtmlScene } from 'effect/ui/html/testing'
 import { TestHost } from 'effect/ui/testing'
 
-import { buildFetch } from '#testing/fetch.test-fake'
-import { HealthPanel } from '#web/features/health/health-panel'
+import { GetHealth } from '@app-template/frontend/health/logic'
+import { ApiClient, ApiError } from '@app-template/frontend/kernel/api'
 
-afterEach(() => {
-  vi.unstubAllGlobals()
-})
+import { HealthPanelNoDeps } from '#web/features/health/health-panel'
 
-// In turn, as each row stubs the global `location` and the hook removes every stub.
-describe('HealthPanel', { concurrent: false }, () => {
-  it.effect.each([
+const status = HtmlLocator.role('status')
+
+/** An api that answers every call with a 503, which its contract does not declare. */
+const downApiLayer = ApiClient.layer({ baseUrl: 'https://api.test' }).pipe(
+  Layer.provide(
+    Layer.succeed(
+      HttpClient.HttpClient,
+      HttpClient.make((request) =>
+        Effect.succeed(HttpClientResponse.fromWeb(request, new Response('down', { status: 503 }))),
+      ),
+    ),
+  ),
+)
+
+describe('HealthPanel', () => {
+  it.effect('says it is checking, then the status the api answers', () =>
+    Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(HealthPanelNoDeps, {})
+
+      scene
+        .expect(status)
+        .toHaveText('API status: checking…')
+        .loaded('health', { status: 'ok' })
+        .expect(status)
+        .toHaveText('API status: ok')
+    }),
+  )
+
+  it.effect.each<{ reason: ApiError['reason']; text: string }>([
+    { reason: 'refused', text: 'API status unknown: the api refused the health check.' },
     {
-      answer: () => Response.json({ status: 'ok' }),
-      name: 'the status the api answers',
-      text: 'API status: ok',
-    },
-    {
-      answer: () => Response.json({ _tag: 'RequestInvalidError', issues: [] }, { status: 400 }),
-      name: 'that the api refused the check',
-      text: 'API status unknown: the api refused the health check.',
-    },
-    {
-      answer: () => new Response('down', { status: 503 }),
-      name: 'that the api answered with an error',
+      reason: 'unavailable',
       text: 'API unavailable: it could not be reached or answered with an error.',
     },
     {
-      answer: () => Response.json({ status: 'busy' }),
-      name: 'that the answer had an unexpected shape',
+      reason: 'unexpected',
       text: 'API status unknown: the api answered in an unexpected shape.',
     },
-  ])('shows $name', ({ answer, text }) =>
+  ])('says a check that failed as $reason', ({ reason, text }) =>
     Effect.gen(function* () {
-      vi.stubGlobal('location', new URL('https://web.test/'))
+      const scene = yield* HtmlScene.make(HealthPanelNoDeps, {})
 
-      const root = yield* TestHost.mount(HealthPanel, {})
-      yield* TestHost.settle
+      scene
+        .loadFailed('health', new ApiError({ message: '', reason }))
+        .expect(status)
+        .toHaveText(text)
+    }),
+  )
 
-      assert.strictEqual(root.text(), text)
-    }).pipe(
-      Effect.provide(TestHost.layer()),
-      Effect.provideService(
-        FetchHttpClient.Fetch,
-        buildFetch(async () => answer()),
-      ),
-    ),
+  it.effect('says that an api answering with an error is unavailable', () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(
+        Component.provide(HealthPanelNoDeps, GetHealth.layer.pipe(Layer.provide(downApiLayer))),
+        {},
+      )
+
+      yield* play
+        .expect(status)
+        .toHaveText('API unavailable: it could not be reached or answered with an error.')
+    }).pipe(Effect.provide(TestHost.layer())),
   )
 })

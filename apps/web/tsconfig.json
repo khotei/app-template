@@ -6,5 +6,5 @@
     "outDir": "../../node_modules/.cache/tsc/web"
   },
   "include": ["**/*.ts"],
-  "references": [{ "path": "../../packages" }]
+  "references": [{ "path": "../../frontend" }, { "path": "../../packages" }]
 }

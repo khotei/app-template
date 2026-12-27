@@ -1,10 +1,9 @@
 ---
 paths:
   - "apps/web/**/*.ts"
-  - "packages/ui/**/*.ts"
 ---
 
-# Effect UI in a browser: controls, popups, keys, focus, forms, foreign text
+# Effect UI in a browser: controls, popups, keys, focus, foreign text
 
 ### control-is-native-or-from-the-kit
 - **Subject:** an element a user acts on.
@@ -65,18 +64,6 @@ paths:
 - **Purpose:** the browser drops a lost focus to the page's top, and whoever uses the keyboard starts
   over.
 - **Tier:** form.
-
-### form-errors-are-computed
-- **Subject:** the errors of a form with rules on its fields.
-- **Requirement:** the Model holds the form's `Validation.State`, never its errors; one function
-  computes the fields from it and from the result of each query that checks a field
-  (`validate(state, checks)`), which the view draws and `update` asks before it sends. A server's
-  refusal of the write is put in by `reject`.
-- **Applicability:** `Validation` of effect/ui in Effect 4. A single field that must only be filled
-  needs none.
-- **Purpose:** a stored error outlives the edit that fixed it, and a second set of rules in `update`
-  lets through what the view refuses.
-- **Tier:** strict.
 
 ### foreign-markdown-parsed-leniently
 - **Subject:** Markdown the project did not write: a language model's reply, a user's text.
