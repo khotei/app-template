@@ -551,15 +551,15 @@ moves it into its own `Later` and deletes it here.
   prompt what such a turn means.
 
 - (2026-12-26) A repository's `update` of a list writes each record by a statement of its own, one
-  after another (`RunRepository.update`, `application/core/chat/infra/data/run.repository.ts:136`;
-  `ChatRepository.update`, `LlmPriceRepository.update`). The one caller with a list is the refresh
-  of the prices, two models today, so nothing is slow. One statement for the whole list (Drizzle's
-  `update … from` over the rows as one JSON parameter) ran on an in-process PostgreSQL, not on the
-  project's database. It changes the contract: a row the database refuses then refuses the whole
-  list, where today those before it stay written, and of one record given twice either may win,
-  where today the later does. Way out, once a caller hands tens of records: that statement in the
-  three repositories, their rule's text with it; Drizzle is looked at again when a release past
-  1.0.0-rc.6 is published.
+  after another (`DbUpdate.updateEach`, `packages/db/db-update.ts`, called by
+  `RunRepository.update`, `ChatRepository.update` and `LlmPriceRepository.update`). The one caller
+  with a list is the refresh of the prices, two models today, so nothing is slow. One statement for
+  the whole list (Drizzle's `update … from` over the rows as one JSON parameter) ran on an
+  in-process PostgreSQL, not on the project's database. It changes the contract: a row the database
+  refuses then refuses the whole list, where today those before it stay written, and of one record
+  given twice either may win, where today the later does. Way out, once a caller hands tens of
+  records: that statement in the three repositories, their rule's text with it; Drizzle is looked at
+  again when a release past 1.0.0-rc.6 is published.
 
 - (2026-12-26) A chat's title, or a message's text, that holds half of an emoji's pair (a lone
   surrogate, `"\ud83d"` in the request's JSON) passes the schema: `textPattern`

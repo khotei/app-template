@@ -178,7 +178,8 @@ price's the record with its new `updatedAt`). Rows of several tables that commit
 method each, which their use case commits in one transaction ([Transactions](#transactions)), as
 `RegisterUserUseCase` does a user and its credential
 ([write-opens-no-transaction](../../.claude/rules/data/repositories.md#write-opens-no-transaction)).
-Every method ends with `DbQuery.orDie` from `@app-template/packages/db`.
+Every method ends with `DbQuery.orDie` from `@app-template/packages/db`, but an `update` of one
+record or a list, whose statements each do and which ends with `DbUpdate.orDieNotUpdated`.
 
 The models are the codecs on either side: a write encodes the model into the row, the set takes
 its fields from that row, and a read decodes the rows into models; a mapping failure, a value a
@@ -250,9 +251,9 @@ statement that writes. The caller checks the rule first, so a write the guard re
 a race: every repository's `insert`, `update` and `delete` dies when Postgres refuses it, and an
 update or a delete also when it touches no row. A write whose `RETURNING` holds only the id fails
 on an empty list by `Effect.filterOrFail` on `Arr.isReadonlyArrayNonEmpty`; an update that answers
-its whole row decodes the first and fails on none by `Effect.fromOption`. An update dies of its
-repository's `<Models>NotUpdatedError`, which names each record it missed and the `where` it was
-under, a delete of a `NoSuchElementError`:
+its whole row decodes the first and fails on none by `Effect.fromOption`. An update dies, through
+`DbUpdate.orDieNotUpdated`, of its repository's `<Models>NotUpdatedError`, which names each record
+it missed and the `where` it was under, a delete of a `NoSuchElementError`:
 
 - **Insert under a partial unique index.** `RunRepository.insert` is a plain insert, so a second
   active Run in a chat fails on the index and dies. `AskMessageUseCase.ask` reads the chat with

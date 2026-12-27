@@ -8,14 +8,13 @@ disable-model-invocation: true
 Orchestrate the move in `$ARGUMENTS` from the main session: you read, decide, verify by command,
 write `lab.md`, commit and talk with the owner; agents draft each Shape, review it and build the
 code, each spawned with the model and effort of
-`agent-model-fits-the-task`. An agent is spawned where author and checker must differ
-(`shaper` → reviewers, `implementer` → reviewers) or the work would fill your context (code,
-probes, a wide search); a lookup by one command, a read of one file, a finding's decision or a
-line of `lab.md` you do yourself. Knowledge passes through you: each brief carries what earlier
-agents settled (the Shape, the decided findings, the declined ones, the owner's words quoted), and
-an agent that holds a context is continued by `SendMessage`, not started fresh. The owner leads:
-the intent, the shape, the decisions, the order of moves, a stop at any time in any words. You
-keep the rails; only the owner's explicit word lifts one, for one step.
+`agent-model-fits-the-task`. A review and a research question go to an agent as
+`review-and-research-go-to-an-agent` says, and so do a Shape's draft, code and probes; a finding's
+decision or a line of `lab.md` you do yourself. Knowledge passes through you: each brief carries
+what earlier agents settled (the Shape, the decided findings, the declined ones, the owner's words
+quoted), and an agent that holds a context is continued by `SendMessage`, not started fresh. The
+owner leads: the intent, the shape, the decisions, the order of moves, a stop at any time in any
+words. You keep the rails; only the owner's explicit word lifts one, for one step.
 
 A workflow's result reaches you cut after its first ~8,000 characters, the whole in the file its
 notice names. So its script returns, in this order: the answer as it stands after its checkers; a
@@ -72,11 +71,11 @@ can pick these. Before you decide on a finding or settle a draft, read it whole 
    (**Branches**). The owner's "don't commit" holds until their next "commit", which covers only
    what exists then. Said while a build runs, it goes to the `implementer` at once, which
    finishes the unit in hand, leaves it uncommitted and reports.
-6. **Facts are yours, decisions the owner's.** Answer a question by at most one command or
-   one file read, else hand it to a `researcher`; ask the owner only to decide. A claim is held to
-   `claim-only-what-was-seen`, a library's to `library-facts-from-the-pinned-version`. A claim an
-   owner's decision to delete or reverse work rests on is first checked by a `researcher`, given
-   the claim alone.
+6. **Facts are yours, decisions the owner's.** A question of fact is answered as
+   `review-and-research-go-to-an-agent` says, by a `researcher` where it goes to an agent; ask the
+   owner only to decide. A claim is held to `claim-only-what-was-seen`, a library's to
+   `library-facts-from-the-pinned-version`. A claim an owner's decision to delete or reverse work
+   rests on is first checked by a `researcher`, given the claim alone.
 7. **Done is visible:** a command or link the owner can repeat, `make check` green, where a
    PR is open its checks passed on the last push (`gh pr checks <n>`), and the step's review
    settled; a case seen only on a stub is not fixed.
