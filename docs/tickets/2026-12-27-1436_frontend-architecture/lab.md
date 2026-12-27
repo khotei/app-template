@@ -233,8 +233,8 @@ credential on disk. To `Later`: a bot, mobile.
 | L4 | Later: the items of the open list the owner picks | hard | build | todo |
 
 Resume: `init`, paused on the owner's word until the lab that lets a chat be created with its first
-message is done, as it changes `chats.create` of the contract. The name of the folder over
-`rest-api` is on a card (recommended: `application/public`). Then the `shaper`'s unreviewed redraw of
+message is done, as it changes `chats.create` of the contract. The contract's place is
+`application/public/rest-api`. Then the `shaper`'s unreviewed redraw of
 Fit and L1's Shape, `/mnt/project-files/frontend-architecture/l1-draft.md`, is brought up to the new
 contract and Knowledge, reviewed by Rules and Design, written here and shown to the owner before any
 code. Until then Fit and the Map's paths above show the place he turned down, `apps/frontend`. Reread
@@ -279,8 +279,9 @@ code. Until then Fit and the Map's paths above show the place he turned down, `a
 - `[A:ai]` In a copy of the tree, an own `ChatId` branded with the same name passes to the client
   without a cast; branded otherwise it is refused (TS2322). A model whose `title` is another type, or
   that asks a field the api lacks, is refused in the repository (TS2345, TS2741).
-- `[D]` 2026-12-27 `common` is reopened: it "suggests that other modules import from it", and here it
-  is the other way round. The rest of "The layout" stands.
+- `[D]` 2026-12-27 The contract's folder is `application/public/rest-api`, picked on a card, over
+  `common` in "The layout": `common` "suggests that other modules import from it", and here it is the
+  other way round. `public/` holds what `application` gives outward, and no module imports it.
 - `[D]` 2026-12-27 Another lab goes first: "finish the round, commit the lab, and we do another lab
   before this one".
 
