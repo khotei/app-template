@@ -232,9 +232,9 @@ credential on disk. To `Later`: a bot, mobile.
 | L3 | The web's chat: create, ask, see the reply · `make app-start`, in a browser | minimal | build | todo |
 | L4 | Later: the items of the open list the owner picks | hard | build | todo |
 
-Resume: `init` holds the size and both `[Q:ai]` answers. Fit goes back to a `shaper` for the two
-structure lines in Knowledge, once the owner settles the layout, and its redraw is reviewed; then
-`step` opens L1. Reread `SKILL.md`, `init.md`, `step.md`, `branches.md`.
+Resume: `init`, the layout settled: a `shaper` redraws Fit by Knowledge and drafts L1's Shape, both
+reviewed by Rules and Design, then shown to the owner before any code. Reread `SKILL.md`, `init.md`,
+`step.md`, `review.md`, `branches.md`.
 
 ## Knowledge
 
@@ -247,7 +247,13 @@ structure lines in Knowledge, once the owner settles the layout, and its redraw 
 - `[D]` 2026-12-27 The OpenAPI snapshot goes with the generated client: "Yes, we delete it, if we can
   use the native client built from the REST API". Over Fit's "`openapi.json` stays".
 - `[D]` 2026-12-27 The shared logic is not in `apps/`: "apps are for applications, and the frontend
-  is a shared logic for them". Over Fit's place, `apps/frontend`; the new one is asked on a card.
+  is a shared logic for them". Over Fit's place, `apps/frontend`.
+- `[D]` 2026-12-27 The contract moves from `apps/rest-api` to `application/rest-api`, and the shared
+  UI logic sits beside it in `application/ui/<module>`, over the ready client the contract gives. The
+  owner takes it as a trade-off: the contract "is not application", but so the order of imports
+  holds, and "we write it once and forget it, but when the api changes". Struck on the way: a root
+  `frontend/` (he does not want it in the root), a hand-written `ChatApi` interface (it repeats what
+  the client gives), `apps/common/`.
 - `[D]` 2026-12-27 A frontend module has its own services and policies: "there will be own services
   there too, some own policies".
 - `[D]` 2026-12-27 The frontend's structure is familiar to whoever works on the backend, with its own
