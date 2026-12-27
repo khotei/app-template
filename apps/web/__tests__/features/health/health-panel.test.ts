@@ -13,7 +13,7 @@ import { HealthPanelNoDeps } from '#web/features/health/health-panel'
 const status = HtmlLocator.role('status')
 
 /** An api that answers every call with a 503, which its contract does not declare. */
-const downApiLayer = ApiClient.layer({ baseUrl: 'https://api.test' }).pipe(
+const DownApiClientTest = ApiClient.layer({ baseUrl: 'https://api.test' }).pipe(
   Layer.provide(
     Layer.succeed(
       HttpClient.HttpClient,
@@ -62,7 +62,10 @@ describe('HealthPanel', () => {
   it.effect('says that an api answering with an error is unavailable', () =>
     Effect.gen(function* () {
       const play = yield* HtmlPlay.make(
-        Component.provide(HealthPanelNoDeps, GetHealth.layer.pipe(Layer.provide(downApiLayer))),
+        Component.provide(
+          HealthPanelNoDeps,
+          GetHealth.layer.pipe(Layer.provide(DownApiClientTest)),
+        ),
         {},
       )
 

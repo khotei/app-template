@@ -35,8 +35,8 @@ paths:
     fields or behaviour and some caller handles them as one.
   - A wrap installed under its service's own name declares the failures it adds on the service's
     shared shape; the inner implementation's type is then wider than its body.
-  - Outside this item: a throw in a program's entry, before its runtime starts, which ends it as
-    the defect would.
+  - A throw in a program's entry, before its runtime starts, which ends it as the defect would, is
+    outside this rule.
 - **Purpose:** only a failure some branch reads is typed, a settled failure is never a defect
   retried forever, a refusal carries its reason to the caller and the log, and a new failure is a
   compile error at each caller that leaves it out.

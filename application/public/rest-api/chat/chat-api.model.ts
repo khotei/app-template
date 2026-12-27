@@ -33,7 +33,7 @@ export const ApiUserMessage = UserMessage.json
 
 /** What a request says of a user's message. */
 export const ApiUserMessageFields = Schema.Struct({
-  // In code points, as the published `maxLength` counts, not in UTF-16 units.
+  // In code points, not in UTF-16 units.
   text: UserMessage.fields.text.check(Schema.isMaxCodePoints(20_000)),
 })
 

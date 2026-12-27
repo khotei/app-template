@@ -287,17 +287,18 @@ _Avoid_: Persistence layer, DAL, repository layer, shared domain
 
 **Application**:
 The ring of the behaviour, under `application/`: the modules and, above them, the use cases that
-compose them. It holds every business rule; the data layer stores what it
-decides, the boundary connects it to the world, and the apps run it. Not the whole template,
-which is *the template*.
+compose them, and `public/`, what the api and its callers read alike. It holds every business rule;
+the data layer stores what it decides, the boundary connects it to the world, and the apps run it.
+Not the whole template, which is *the template*.
 _Avoid_: Application layer, app (a process under `apps/`), business layer
 
 **Module**:
 A business capability whose mission fits one sentence, a folder of `application/<type>/` with one
 entry, `@app-template/application/<module>`. Its records live in the data layer. Never one per
 table or per aggregate. DDD's bounded context: its models and words are its own, and another
-module reaches them only through its entry. Not an Effect module (`Array`, `Schema`), written *an
-Effect module*.
+module reaches them only through its entry. A module of the frontend, always written with its owner,
+is what any interface does with one capability, a folder of `frontend/<type>/` with models of its
+own and no records. Not an Effect module (`Array`, `Schema`), written *an Effect module*.
 _Avoid_: Component, core, slice, feature folder, service
 
 **Subdomain type**:

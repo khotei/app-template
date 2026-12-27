@@ -86,8 +86,8 @@ A ticket's branches, their merges and where its rounds stay:
   the user cookie the api's `IdentityMiddleware` reads to provide the request's
   `IdentityClaims` under `Identity`.
 - **What the browser's bundle holds** is this ticket's to check: `make check` reads no bundle,
-  and only the web's lint zone and its manifest hold the browser's imports (the
-  owner's word, 2026-11-25).
+  and the browser's imports are held by the web's lint zone and its manifest, and by the zones over
+  `frontend/`, `application/public/` and a module's `domain/` (the owner's word, 2026-11-25).
 
 ### 9. `aws-deployment`
 

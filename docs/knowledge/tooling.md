@@ -96,11 +96,12 @@ share. Why:
   [backend-behaviour-proven-on-the-backend](../../.claude/rules/tests/backend.md#backend-behaviour-proven-on-the-backend).
 - **A folder per level, beside the source.** Each part keeps its unit tests in its own `__tests__/`
   and its integration tests in `__e2e__/`: a module (`application/<type>/<module>/__tests__/`,
-  `application/<type>/<module>/__e2e__/`), a kernel part
-  (`kernel/<part>/__tests__/`, `kernel/<part>/__e2e__/`), a package or a package's sub-entry
-  (`packages/aws/queue/__e2e__/`), and an app, `runtime` and `scripts` at their top; the test app
-  `apps/e2e` holds the system tests. A test mirrors its source path there, and a suite with no
-  source is named for what it checks. Why:
+  `application/<type>/<module>/__e2e__/`), a kernel part (`kernel/<part>/__tests__/`,
+  `kernel/<part>/__e2e__/`), a module or a kernel part of the frontend
+  (`frontend/<type>/<module>/__tests__/`, `frontend/kernel/<part>/__tests__/`, unit tests alone), a
+  package or a package's sub-entry (`packages/aws/queue/__e2e__/`), and an app, `runtime` and
+  `scripts` at their top; the test app `apps/e2e` holds the system tests. A test mirrors its source
+  path there, and a suite with no source is named for what it checks. Why:
   [test-support-lives-with-its-users](../../.claude/rules/tests/doubles.md#test-support-lives-with-its-users).
 - **Test support in `__tests__/testing/`,** the files ending in a `.test-<role>` suffix
   ([name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role)), imported
@@ -131,6 +132,7 @@ Which suite runs where:
 | flow | `application/<type>/<module>/__e2e__/use-cases/` | Postgres (`DatabaseClientTest`): a race or a rollback of a use case's writes together, its repositories real, its outside client or its queue doubled |
 | boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an adapter's suite in `application/<type>/<module>/__tests__/infra/adapters/` | the e2e run's floci; the assistant over a recording client |
 | tools | `kernel/<part>/__tests__/`, `packages/<package>/__tests__/` | memory only |
+| frontend | `frontend/kernel/<part>/__tests__/`, `frontend/<type>/<module>/__tests__/` | memory only: the api's real client over a double of `HttpClient` |
 | apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutesLayer`), served by `BunHttpServer.layerTest`, and the queue handlers (directly, `apps/queues/__tests__/<module>/`), over `Layer.mock` of the service each reads; no unit suite builds a service's `layer`, which the assembled suites do |
 | task layer | `scripts/__tests__/` | the commands of a stage and of a worktree, through `Command.runWith`, over a fake spawner that records each argv after the variables it sets and answers it as a case says, by a text or an exit code, one for every call or a script of them (`recordSpawner`), a file system that holds the tree's `.env` or a temporary folder of worktrees, and a terminal pressing a case's keys (`layerTerminalTest`) |
 | assembled | `apps/e2e/api/`: the journey, another user's refusal and the faults that cross a process, each a request to the api | both app layers in one runtime (`layerStandTest`) |
@@ -601,8 +603,8 @@ version.
 
 - **Project references.** The root `tsconfig.json` holds the root folder's own files
   (`vitest.config.ts`) and references every other project, one per workspace. Each is a `composite`
-  project that references what it imports; inside `kernel/`, `packages/` and `application/` one
-  project holds every part, and `bun lint`'s zones and review tell the parts apart
+  project that references what it imports; inside `kernel/`, `packages/`, `application/` and
+  `frontend/` one project holds every part, and `bun lint`'s zones and review tell the parts apart
   ([Boundary guards](architecture.md#boundary-guards)).
 - **The Effect compiler's `tsc -b` is the only typecheck gate,** started as
   `effect-tsgo tsc -b`, so it holds on an install whose `prepare` did not patch `tsc`.
@@ -691,20 +693,21 @@ version.
   Outside the tests a loop with the `yield*` inside its push prints `yieldInCallArgument` on that
   line too: `Effect.forEach` answers both, while naming the yield first silences both and leaves the
   loop.
-- **The global `Date`, `crypto.randomUUID()`, `fetch` and `process.env` are refused in every folder,**
-  by `globalDate`, `cryptoRandomUUID`, `globalFetch`, `processEnv` and the `…InEffect` twin of each,
-  all `off` by default: time, ids, HTTP and settings come through Effect's `Clock`, `DateTime`,
-  `SecureRandom`, `HttpClient` and `Config`. `new Date(0)` is refused too, though it reads no clock.
-  Tests may use them, all of `apps/e2e` among them, but for those of `application/`
-  and `apps/queues/`. Review holds what passes, among others: `Bun.env`, the `env`
-  of `node:process`, `const { PORT } = process.env`, `{ ...process.env }`, `Bun.fetch`,
+- **The global `Date`, `crypto.randomUUID()`, `fetch` and `process.env` are refused in every
+  folder,** by `globalDate`, `cryptoRandomUUID`, `globalFetch`, `processEnv` and the `…InEffect`
+  twin of each, all `off` by default: time, ids, HTTP and settings come through Effect's `Clock`,
+  `DateTime`, `SecureRandom`, `HttpClient` and `Config`. `new Date(0)` is refused too, though it
+  reads no clock. Tests may use them, all of `apps/e2e` among them, but for those of `application/`,
+  `apps/queues/` and `frontend/`. Review holds what passes, among others: `Bun.env`, the `env` of
+  `node:process`, `const { PORT } = process.env`, `{ ...process.env }`, `Bun.fetch`,
   `performance.now()`, `Date.parse`, `Bun.randomUUIDv7()`, a `randomUUID` destructured from `crypto`
-  and that of `node:crypto`, and in `apps/web` `window.fetch` and `window.setTimeout`, with
-  their `self.` forms.
-- **`strictEffectProvide` is an error in `application/`, `kernel/` and `apps/`, tests, `apps/e2e`
-  and each `<app>.main.ts` aside:** an `Effect.provide` of a layer there (TS377032) builds the
-  layer again at each run of the effect, unless the process has built that layer already; a unit's
-  own `layer` provides it once, by `Layer.provide`, never by an `Effect.provide` over its `make`
+  and that of `node:crypto`, and in `apps/web` `window.fetch` and `window.setTimeout`, with their
+  `self.` forms.
+- **`strictEffectProvide` is an error in `application/`, `frontend/`, `kernel/` and `apps/`, tests,
+  `apps/e2e` and each `<app>.main.ts` aside:** an `Effect.provide` of a layer there (TS377032)
+  builds the layer again at each run of the effect, unless the process has built that layer already;
+  a unit's own `layer` provides it once, by `Layer.provide`, never by an `Effect.provide` over its
+  `make`
   ([unit-closes-over-its-own-dependencies](../../.claude/rules/principles/services.md#unit-closes-over-its-own-dependencies),
   [layers-are-statics-of-their-service](../../.claude/rules/effect/layers.md#layers-are-statics-of-their-service)).
   Its default is `off`. It stays off where a process, a command or a resource is put together: it

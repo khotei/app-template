@@ -22,9 +22,10 @@ const buildSiteProps = ({ resolve }: Path.Path) =>
 
 /**
  * What the build's hash reads beside its root, as the stack rebuilds the web only when the hash
- * changes: each folder the page is built from, down to the models behind the api's contract, and
- * the lockfile, which an `include` drops by default. A glob of a workspace whole would also hash
- * its `node_modules`, which the lockfile pins.
+ * changes: each folder the page is built from, down to the models behind the api's contract, the
+ * manifests whose `exports` and `imports` pick its files, and the lockfile, which an `include`
+ * drops by default. A glob of a workspace whole would also hash its `node_modules`, which the
+ * lockfile pins.
  */
 const buildWebMemo = ({ resolve }: Path.Path) => ({
   include: [
@@ -33,6 +34,7 @@ const buildWebMemo = ({ resolve }: Path.Path) => ({
     resolve(import.meta.dir, '../../application/public/**'),
     resolve(import.meta.dir, '../../application/*/*/domain/**'),
     resolve(import.meta.dir, '../../packages/{config,schema,ui}/**'),
+    resolve(import.meta.dir, '../../{frontend,application,packages}/package.json'),
   ],
   lockfile: true,
 })

@@ -12,7 +12,24 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('WebPage', () => {
+// In turn, as each case stubs the global `location` and the hook removes every stub.
+describe('WebPage', { concurrent: false }, () => {
+  it.effect('says the status the api answers', () =>
+    Effect.gen(function* () {
+      vi.stubGlobal('location', new URL('https://web.test/'))
+
+      const play = yield* HtmlPlay.make(WebPage, { route: WebRoute.Home() })
+
+      yield* play.expect(HtmlLocator.role('status')).toHaveText('API status: ok')
+    }).pipe(
+      Effect.provide(TestHost.layer()),
+      Effect.provideService(
+        FetchHttpClient.Fetch,
+        buildFetch(async () => Response.json({ status: 'ok' })),
+      ),
+    ),
+  )
+
   it.effect('says in an alert that the health check itself broke', () =>
     Effect.gen(function* () {
       vi.stubGlobal('location', new URL('https://web.test/'))

@@ -30,10 +30,8 @@ which runs as no process; and `e2e`, a test app. The API contract is
   `bunfig.toml`.
 - The `memo` of the web's build in `runtime` lists the folders the page is built from: one it does
   not list leaves the old web on a deploy.
-- A feature is the view over a logic of `frontend/`, exported as `<Name>NoDeps` and, provided with
-  the layers of its queries and commands over `ApiClientLayer`, as `<Name>`, with
-  `{ server: false }`: the server never builds that client, which resolves `/api` on the browser's
-  origin.
+- A feature is the view over a logic of `frontend/`, provided with `{ server: false }`: the server
+  never builds the api's client, which resolves `/api` on the browser's origin.
 
 ## The e2e app
 
