@@ -178,7 +178,8 @@ price's the record with its new `updatedAt`). Rows of several tables that commit
 method each, which their use case commits in one transaction ([Transactions](#transactions)), as
 `RegisterUserUseCase` does a user and its credential
 ([write-opens-no-transaction](../../.claude/rules/data/repositories.md#write-opens-no-transaction)).
-Every method ends with `DbQuery.orDie` from `@app-template/packages/db`.
+Every method ends with `DbQuery.orDie` from `@app-template/packages/db`, but an `update` of one
+record or a list, whose statements each do and which ends with `DbUpdate.orDieNotUpdated`.
 
 The models are the codecs on either side: a write encodes the model into the row, the set takes
 its fields from that row, and a read decodes the rows into models; a mapping failure, a value a
@@ -250,9 +251,9 @@ statement that writes. The caller checks the rule first, so a write the guard re
 a race: every repository's `insert`, `update` and `delete` dies when Postgres refuses it, and an
 update or a delete also when it touches no row. A write whose `RETURNING` holds only the id fails
 on an empty list by `Effect.filterOrFail` on `Arr.isReadonlyArrayNonEmpty`; an update that answers
-its whole row decodes the first and fails on none by `Effect.fromOption`. An update dies of its
-repository's `<Models>NotUpdatedError`, which names each record it missed and the `where` it was
-under, a delete of a `NoSuchElementError`:
+its whole row decodes the first and fails on none by `Effect.fromOption`. An update dies, through
+`DbUpdate.orDieNotUpdated`, of its repository's `<Models>NotUpdatedError`, which names each record
+it missed and the `where` it was under, a delete of a `NoSuchElementError`:
 
 - **Insert under a partial unique index.** `RunRepository.insert` is a plain insert, so a second
   active Run in a chat fails on the index and dies. `AskMessageUseCase.ask` reads the chat with
@@ -388,7 +389,7 @@ at the pinned version: `repos/drizzle/drizzle-kit/skills/drizzle/migrations.md`.
 | Command | Does |
 |---|---|
 | `make migration NAME=<name>` | `drizzle-kit generate --config kernel/data/drizzle.config.ts` from the root, whose paths it resolves against the working directory: compares the table files with the last snapshot and writes `kernel/data/migrations/<timestamp>_<name>/` (`migration.sql`, `snapshot.json`); needs no database |
-| `make migration-check` | drizzle-kit's dry run in JSON mode (`generate --explain --output json`): fails unless its status is `no_changes`, so when the table files differ from the migrations. It writes nothing, asks nothing and shows no SQL: the same command without `--output json` shows it for a change that is no rename |
+| `make migration-check` | two dry runs of drizzle-kit that write nothing and ask nothing: `generate --explain` prints the SQL the migrations lack, or its report of a rename; the same with `--output json` fails unless its status is `no_changes`, so when the table files differ from the migrations |
 
 - **`make migration-check` is soft locally and strict in CI.** In `make check` it counts every
   folder in the tree, committed or not, so a step that adds a migration stays green before its

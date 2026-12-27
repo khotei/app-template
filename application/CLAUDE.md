@@ -74,7 +74,7 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
 - A transaction opens only through `DbTransaction.run` (`packages/db`), piped on the writes or as
   the `Effect.fn`'s last argument; a `run` inside a `run` is a savepoint of the outer one. Of
   `@app-template/packages/db` a service takes `DbTransaction` alone.
-- A repository codes rows only through `SchemaRowCodec` (`packages/schema`: `decodeOne`,
+- A repository codes a model's rows only through `SchemaRowCodec` (`packages/schema`: `decodeOne`,
   `decodeMany`, `decodeUnknownOne`, `decodeUnknownMany`, `encodeInsert`, `makeUpdate`, which renews
   `updatedAt`); `SchemaCodec` is never called at a repository or a service.
 - A repository's statement turns its failure into a defect by the `orDie` of `packages/db`: past
