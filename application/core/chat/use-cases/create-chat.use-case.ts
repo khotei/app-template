@@ -51,12 +51,12 @@ export class CreateChatUseCase extends Context.Service<
 
     /** Uninterruptible whole, as the ask. */
     const create = Effect.fn('CreateChatUseCase.create')(function* (
-      { title, userId }: CreateChatFields,
+      fields: CreateChatFields,
       text: string,
     ) {
-      yield* limiter.ensureWithinLimits(userId)
-      const chat = yield* ChatFactory.buildChat({ title, userId })
-      const run = yield* RunFactory.buildQueuedRun({ chatId: chat.id, userId })
+      yield* limiter.ensureWithinLimits(fields.userId)
+      const chat = yield* ChatFactory.buildChat(fields)
+      const run = yield* RunFactory.buildQueuedRun({ chatId: chat.id, userId: chat.userId })
       const message = yield* MessageFactory.buildUserMessage(run, { text })
       yield* storeChat(chat, message)
 

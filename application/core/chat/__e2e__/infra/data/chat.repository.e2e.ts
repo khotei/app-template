@@ -130,21 +130,6 @@ describe('ChatRepository', () => {
         }).pipe(Effect.provide(RepositoriesTest)),
     )
 
-    it.effect('where the chat is untitled fails ChatNotFoundError on a titled one', () =>
-      Effect.gen(function* () {
-        const chats = yield* ChatRepository
-        yield* seedUsers(ada)
-        const stored = yield* storeChat(ada)
-        yield* chats.update(titled(stored, trip))
-
-        const error = yield* chats
-          .getOne({ ...keyOf(stored), title: Option.none() })
-          .pipe(Effect.flip)
-
-        assertSchemaEquals(ChatNotFoundError, error, new ChatNotFoundError({ id: stored.id }))
-      }).pipe(Effect.provide(RepositoriesTest)),
-    )
-
     it.effect('reads a chat with its newest Run', () =>
       Effect.gen(function* () {
         const chats = yield* ChatRepository
@@ -187,6 +172,42 @@ describe('ChatRepository', () => {
             [newer, new Chat({ ...older, title: Option.some(trip), updatedAt: epoch })],
           )
         }).pipe(Effect.provide(RepositoriesTest)),
+    )
+
+    it.effect(
+      'reads one chat by its id while it is untitled, none once it is titled or by a stranger',
+      () =>
+        Effect.gen(function* () {
+          const chats = yield* ChatRepository
+          yield* seedUsers(ada, bob)
+          const stored = yield* storeChat(ada)
+          yield* storeChat(ada)
+          const untitled = { ...keyOf(stored), title: Option.none() }
+
+          const before = yield* chats.select(untitled, { limit: 1 })
+          const foreign = yield* chats.select({ ...untitled, userId: bob }, { limit: 1 })
+          yield* chats.update(titled(stored, trip))
+          const after = yield* chats.select(untitled, { limit: 1 })
+
+          assertSchemaEquals(Schema.Array(Chat), before, [stored])
+          assert.deepStrictEqual(foreign, [])
+          assert.deepStrictEqual(after, [])
+        }).pipe(Effect.provide(RepositoriesTest)),
+    )
+
+    it.effect('answers at most the limit it is given', () =>
+      Effect.gen(function* () {
+        const chats = yield* ChatRepository
+        yield* seedUsers(ada)
+        const newer = yield* storeChat(ada, DateTime.makeUnsafe(-1000))
+        yield* storeChat(ada, DateTime.makeUnsafe(-2000))
+
+        assertSchemaEquals(
+          Schema.Array(Chat),
+          yield* chats.select({ userId: ada }, { limit: 1, orderBy: EntityOrder.latest }),
+          [newer],
+        )
+      }).pipe(Effect.provide(RepositoriesTest)),
     )
 
     it.effect('orders chats created in one instant by id, the greater first', () =>

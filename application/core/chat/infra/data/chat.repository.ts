@@ -26,8 +26,13 @@ import { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
 /** A chat an insert stores: a chat less its newest Run, which no write of a chat holds. */
 export type ChatInsert = InsertOf<typeof Chat>
 
-/** A read of many names the user whose chats it reads. */
-export type ChatsWhere = Types.Simplify<Pick<Chat, 'userId'>>
+/** A read of many names the user whose chats it reads, narrowed by the rest. */
+export type ChatsWhere = Types.Simplify<Partial<Pick<Chat, 'id' | 'title'>> & Pick<Chat, 'userId'>>
+
+/** The order of a read of many, and the most chats it answers. */
+export type ChatsSelectOptions = Types.Simplify<
+  Partial<SelectOptionsOf<'chats'>> & { readonly limit?: number }
+>
 
 /** What a chat's row must still hold for an update to write it, beside the chat's own id and user. */
 export type ChatUpdateWhere = Types.Simplify<Pick<Chat, 'title'>>
@@ -60,8 +65,8 @@ export class ChatsNotUpdatedError extends Data.TaggedError('ChatsNotUpdatedError
 /** What finds one chat's row, which every chat holds. */
 export type ChatKey = Types.Simplify<Pick<Chat, 'id' | 'userId'>>
 
-/** A chat by its id, of its user, narrowed by the rest. */
-export type ChatWhere = Types.Simplify<ChatKey & Partial<Pick<Chat, 'title'>>>
+/** A chat by its id, of its user. */
+export type ChatWhere = ChatKey
 
 /** Every read nests the chat's newest Run. */
 const withNewestRun = { run: { orderBy: EntityOrder.latest } } as const
@@ -95,10 +100,13 @@ export class ChatRepository extends Context.Service<
     }
     /** The chat `where` names, with its newest Run. */
     readonly getOne: (where: ChatWhere) => Effect.Effect<Chat, ChatNotFoundError>
-    /** The chats `where` finds, in the order `options` names; with none, in no stated order. */
+    /**
+     * The chats `where` finds, at most `limit` of them, in the order `options` names; with none,
+     * in no stated order.
+     */
     readonly select: (
       where: ChatsWhere,
-      options?: SelectOptionsOf<'chats'>,
+      options?: ChatsSelectOptions,
     ) => Effect.Effect<ReadonlyArray<Chat>>
     /**
      * Removes the chat, found by its id and user, with its messages and Runs, in one statement; dies
@@ -110,10 +118,7 @@ export class ChatRepository extends Context.Service<
   make: Effect.gen(function* () {
     const db = yield* DatabaseClient
 
-    const read = (
-      where: ChatWhere | ChatsWhere,
-      options?: Types.Simplify<Partial<SelectOptionsOf<'chats'>> & { readonly limit?: number }>,
-    ) =>
+    const read = (where: ChatsWhere, options?: ChatsSelectOptions) =>
       db.query.chats.findMany({ ...options, where: Where.encode(where), with: withNewestRun }).pipe(
         DbQuery.orDie,
         Effect.flatMap((rows) => SchemaRowCodec.decodeUnknownMany(Chat)(rows)),

@@ -1,10 +1,10 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Cause, Effect, Option, Struct } from 'effect'
+import { Array as Arr, Cause, DateTime, Effect, Option, Struct } from 'effect'
 
 import { isUuidV7 } from '@app-template/packages/testing'
 
 import { RunFactory } from '#chat/domain/run/run-factory'
-import { QueuedRun } from '#chat/domain/run/run.model'
+import { FailedRun, QueuedRun } from '#chat/domain/run/run.model'
 import {
   chatId,
   completedRun,
@@ -56,9 +56,16 @@ describe('RunFactory.buildQueuedRun', () => {
 describe('RunFactory.buildRetryRun', () => {
   it.effect('makes a new queued Run of the user message the failed Run left with no reply', () =>
     Effect.gen(function* () {
-      const retry = yield* RunFactory.buildRetryRun(failedRun)
+      // Older than the retry, so one that kept the failed Run's times differs.
+      const failed = new FailedRun({
+        ...failedRun,
+        createdAt: DateTime.makeUnsafe(-2000),
+        updatedAt: DateTime.makeUnsafe(-1000),
+      })
 
-      assert.isTrue(isUuidV7(retry.id) && retry.id !== failedRun.id)
+      const retry = yield* RunFactory.buildRetryRun(failed)
+
+      assert.isTrue(isUuidV7(retry.id) && retry.id !== failed.id)
       assert.deepStrictEqual(retry, new QueuedRun({ ...queuedRun, id: retry.id }))
     }),
   )

@@ -328,8 +328,9 @@ fails.
   with a backoff of at most 5 s; the e2e's `layerWorkersTest` does the same on the test's own
   queues.
 - **The work's record keeps a queue message's work to one.** A queue's handler reads the record of
-  its work (the Run and the chat's title, through `ReplyToMessageUseCase` and `TitleChatUseCase`, which
-  report one settled, started or gone as a typed error) and skips work already settled; it ends its
+  its work (the Run and the chat's title, through `ReplyToMessageUseCase`, which reports one settled,
+  started or gone as a typed error, and `TitleChatUseCase`, which ends with success on a chat titled
+  already or gone) and skips work already settled; it ends its
   own work on any outcome but success, an interrupt included
   ([database.md › Stuck Runs](database.md#stuck-runs)). A body that does not decode by the
   queue's message schema is logged and reported failed, unrun, so its third delivery leaves it in

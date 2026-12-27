@@ -241,8 +241,8 @@ caller.
 
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
-| L1 | A chat is created with its first message, and nothing can create an empty one · visible: `make test-e2e`, and the requests below | minimal | build | in progress |
-| L2 | A chat titled before its event is handled costs no title call · visible: `bun --bun vitest run --project unit application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts` | minimal | build | todo |
+| L1 | A chat is created with its first message, and nothing can create an empty one · visible: `make test-e2e`, and the requests below | minimal | build | done |
+| L2 | A chat titled before its event is handled costs no title call · visible: `bun --bun vitest run --project unit application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts` | minimal | build | done |
 
 ```sh
 curl -s -c jar -X POST localhost:3001/api/identity
@@ -253,63 +253,28 @@ curl -s -b jar -X POST localhost:3001/api/chats -H 'content-type: application/js
                                                 # 400, path ["message"]
 ```
 
-Resume: L1, `run`, the step whole. Each step is a branch and a PR into the lab's, as `branches.md`
-says. Reread `SKILL.md`, `step.md`, `review.md`, `branches.md`.
+Resume: the lab's `close`: the visible checks, the regression once, then its PR, whose description says
+that a few pushed bodies run past the 72 characters asked, to 75. Reread `SKILL.md`, `step.md`, `review.md`, `branches.md`.
 
 ## L1 — A chat is created with its first message
 
-Examples:
-
-- Given a user with no chat, when they create one with `{ message: { text: "Hello" } }`, then the
-  chat, the message and a queued Run are stored, `UserMessageCreated` then `ChatInitialized` are
-  sent, and the answer is 201 with that Run · `CreateChatUseCase.create`, `chats.create`
-- Given a title, when the chat is created, then it holds the title and `UserMessageCreated` alone is
-  sent · `CreateChatUseCase.create`
-- Given a user past a limit, when they create a chat, then it is refused 429 and nothing is stored ·
-  `CreateChatUseCase.create`, `chats.create`
-- Given a queue that refuses the message's event, when the chat is created, then it is answered with
-  its Run failed, and a retry works as after an ask · `CreateChatUseCase.create`
-- Given a database that refuses the Run, when the chat is created, then no chat and no message
-  stay · `create-chat.use-case.e2e.ts`
-- Given no `message`, when a create is sent, then it is 400 at `["message"]` · `chats.create`
-
-### Shape
-
-Fit's tables, wire, signatures and the picks of its `Assumed:` lines, as reviewed and settled, none
-redrawn.
-
-### Notes
-
-- `[N:ai]` The e2e run needs the floci image, which this session's network refuses: the step's
-  integration case and system cases are written here and run where Docker can pull it. The create's
-  integration case passed on a throwaway Postgres 18 with the repository's migrations, and fails with
-  the transaction removed.
-- `[N:ai] Assumed:` the limits run before the ids are generated, though the ask and the retry
-  generate first: only their admission needs the parts before the limits. No rule settles it.
-- `[N:ai]` Reviewed to L1.4: Intent, Hunt, Rules, Design and Outside. No bug in the transaction, the
-  sends or the interruption. Fixed: four texts and one missing case. To `Later`: the race below. To
-  the PR's description: the two system cases whose expectation changed, and what shows that no caller
-  outside this repository breaks.
+Output: `POST /chats` takes `{ title?, message: { text } }` and answers 201 with the chat and its Run;
+`CreateChatUseCase` checks the user's limits, stores the chat, the message and the Run in one
+transaction, then sends `UserMessageCreated` and, for an untitled chat, `ChatInitialized`. The old
+create, `ChatPolicy.isNew` and the ask's new-chat branch are gone, the messages API unchanged. Chat's
+`build…` generate the id and times they are not given. Four rules changed for that,
+`business-rule-is-pure`, `verb-marks-the-kind-of-work`, `pure-code-returns-plain-values` and
+`invariant-lives-in-the-schema`, and one for a value passed whole, `parameters-readable-at-the-call`.
 
 ## L2 — A chat titled before its event is handled costs no title call
 
-Examples:
-
-- Given a chat renamed before its `ChatInitialized` is handled, or a second delivery after the title
-  was written, when the event is handled, then `ChatNotFoundError` ends it with no model call and
-  nothing billed · `TitleChatUseCase.title`
-- Given a chat renamed while the model proposes, when the proposal comes, then the user's title
-  stays · `TitleChatUseCase.title`
-
-### Shape
-
-`Already there:` the read of the untitled chat, right before the write (`title-chat.use-case.ts:62`).
-`Decisions:` none.
-
-| Unit | Change | Neighbour |
-|---|---|---|
-| `TitleChatUseCase.title` | reads the untitled chat after the message and before `proposeTitle`; the read right before the write stays, as `update-takes-the-record-just-read` asks | its own second read |
-| `title-chat.use-case.test.ts` | the case "after the billed ask" splits in two: no untitled chat before the ask, nothing asked or billed; none after it, billed and nothing written | itself |
+Output: `TitleChatUseCase.title` reads the untitled chat before the billed ask and again right before
+the guarded write, by its `getUntitled`; a chat titled already, or titled or gone during the ask, ends
+the event with success and no line in the log, and `title skipped` stays for a message gone and for the
+assistant's error. `flow-reads-in-run-order` asks for steps under a condition inside its `if`,
+and `choice-over-a-closed-set-is-total`, `effect-module-for-the-shape` and `minimal-inside-each-unit`
+allow it. Reviewed to L2.12, the owner's rounds L1.14, L1.15 and L2.9 to L2.11 in it: Intent, Hunt and
+Rules, no bug in the code; fixed in L2.13. L2.14 came after, on the owner's word.
 
 ## Knowledge
 
@@ -321,22 +286,45 @@ Examples:
   the new way." The `Assumed:` picks of Fit stand with it.
 - `[D]` 2026-12-27 The branches and PRs are the lab's own: "open pull requests on GitHub and start
   implementing; the full flow that we have in the lab"; "the lab prescribes the branch names".
+- `[D]` 2026-12-27 The regression runs once, "at the end, not on a given step, when all the code is
+  ready", on the owner's computer with the real key: the rows of the use cases and the contract.
+- `[D]` 2026-12-27 A push never skips the pre-push hook: "let us not skip it". It replaces his word
+  for one push without it, which L0 and L1 used. The e2e cannot run in the cloud session, so a push
+  is made from the owner's computer.
+- `[D]` 2026-12-27 A `build…` runs its factory's `generateFields` for the id and times its fields lack;
+  `generateFields` stays, and no `generate<Model>` stands beside a build: "why we need both build and
+  generate??"
+- `[D]` 2026-12-27 A value that satisfies a parameter is passed whole: "this should be a rule".
+- `[D]` 2026-12-27 Steps bound to a condition stand inside its `if`: "this the rule if if and code are
+  binded wrap like this".
+- `[D]` 2026-12-27 L1 and L2 merge into the lab's branch: "and then merge prs into single base".
+- `[D]` 2026-12-27 The title's use case reads the untitled chat by a `select` with a limit of one, not
+  by a `getOne` whose failure is turned into none: "is it possible to put title: null into where?",
+  ".pipe(Effect.option) ??? select limit 1?".
 
 ## Later
 
 - A create sent twice makes two chats and two bills; way out: an optional client-made `id`, a repeat
   of which answers the chat already stored — `CreateChatUseCase` — dropped: the owner's word, above
-- `TitleChatUseCase` pays the model before it reads whether the chat is titled —
-  `title-chat.use-case.ts:54` — L2
 - A create whose event SQS took but answered as refused, while a worker already moved its Run, dies on
   the write's guard: a 500 with the chat stored, whose id the client never got, and no title asked.
   The ask has the same race, but there the client holds the chat's id —
   `create-chat.use-case.ts:71` — open
 - `run` is nullable on `Chat` and `ApiChat`, though every new chat has one; way out: required on
   both, once no empty chat is stored — `chat.model.ts:43` — open
+- The ids of an event are taken from a stored message by hand in three flows; way out: one builder
+  beside the events, from the Run — `create-chat.use-case.ts:63`, `ask-message.use-case.ts:66`,
+  `retry-message.use-case.ts:45` — open
 - The builds of a user, a usage and the prices still take `generated`, where chat's generate the id
   and times they are not given; way out: the same optional fields — `RegisterUserUseCase`,
   `UserLlmUsageMeter`, `RefreshLlmPriceUseCase` — open
 - Two factories spread last an argument whose type names no `id`, so a value passed with one would
   replace the record's unseen; no call passes one; way out: set the named fields one by one —
   `RunFactory.moveToCompleted`, `LlmPriceFactory.buildLlmPrice` — open
+- Steps under a condition still follow a bare `return` on its opposite; way out: the steps inside the
+  `if`, for the poll's empty receive an `if … else` — `RunLimiter`, `LlmUsageGlobalBudgetLimiter`,
+  `UserLlmUsageLimiter`, `QueuePoll` (the empty delete, the empty receive), `Confirmation.ask` — open
+- Two cases of a refused send move the clock a second, to show an answer that took new times, where
+  `case-owns-its-environment` moves one only for a delay or an expiry; way out: the rule names a case
+  about which of two times a value keeps, on the owner's word — `create-chat.use-case.test.ts`,
+  `ask-message.use-case.test.ts` — open

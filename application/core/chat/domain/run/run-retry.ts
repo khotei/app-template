@@ -17,5 +17,5 @@ export class RunRetry {
     Effect.fromOption(
       Option.filter(chat.run, (run) => RunPolicy.isRetryable(run)),
       () => new RunNotRetryableError(),
-    ).pipe(Effect.flatMap(RunFactory.buildRetryRun))
+    ).pipe(Effect.flatMap((failed) => RunFactory.buildRetryRun(failed)))
 }

@@ -66,14 +66,13 @@ paths:
 - **Requirement:** the name starts with a verb; where its work is one of the kinds below, the verb
   is that kind's, and a verb below never names another kind of work (a `get` that writes, a
   `build` that reads).
-  - **Pure:** `build` makes a domain value from others and stores nothing (a total, a label, a new
-    record from its fields, whose id and times the build may generate where they are not given, the
-    one thing a `build` does that is not pure). In a group of the domain's rules that makes a model
-    (a factory, or a group that runs the checks of an act and calls one for the new record it
-    answers) it is `build<What>`, `<What>` the model or the variant made, or, for a further
-    function of the group that makes the same variant, its occasion (`buildDraftInvoice`, then
-    `buildCorrectedInvoice`, both a draft); elsewhere what follows `build` is free (`buildLabel`).
-    `ensure` checks a condition, fails when it does not hold and hands back nothing,
+  - **Pure, but for a new record's id and times:** `build` makes a domain value from others and
+    stores nothing (a total, a label, a new record from its fields). In a group of the domain's
+    rules that makes a model (a factory, or a group that runs the checks of an act and calls one for
+    the new record it answers) it is `build<What>`, `<What>` the model or the variant made, or, for
+    a further function of the group that makes the same variant, its occasion (`buildDraftInvoice`,
+    then `buildCorrectedInvoice`, both a draft); elsewhere what follows `build` is free
+    (`buildLabel`). `ensure` checks a condition, fails when it does not hold and hands back nothing,
     its caller going on with the value it had (an order the check hands back → the order the caller
     holds); `diff(wanted, stored)` returns what the wanted values add and what they change;
     `is`/`has` is a predicate, which may narrow the value to the variants it names; `get<Field>`
