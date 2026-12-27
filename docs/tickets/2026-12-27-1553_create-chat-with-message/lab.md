@@ -124,8 +124,8 @@ POST /chats   { "title"?: string, "message": { "text": string } }
 |---|---|---|
 | `CreateChatUseCase` | new: limits; chat, message and Run in one transaction; then the message's event; then, for an untitled chat, `ChatInitialized`, tried whether the queue took or refused the first; uninterruptible whole | `use-cases/ask-message.use-case.ts:24` |
 | `ChatPolicy.isUntitled` | new, over `Pick<Chat, 'title'>`: whether the title's event is sent; in place of `isNew`; comment `:7` | `ChatPolicy.isNew`, `domain/chat/chat-policy.ts:25` |
-| `MessageFactory.buildAskedMessage` | new: the half of the admission that refuses nothing; its doc says an ask reaches it only through `MessageAdmission`; `UserMessageParts` moves with it; comment `:8` | `RunFactory.buildQueuedRun`, `domain/run/run-factory.ts:25` |
-| `MessageAdmission.buildUserMessage` | its policy, then `buildAskedMessage` | `RunRetry.buildQueuedRun`, `domain/run/run-retry.ts` |
+| `MessageFactory` | unchanged: the create makes the queued Run, then the message from it, by `RunFactory.buildQueuedRun` and `buildUserMessage`; L1.9 | itself |
+| `MessageAdmission.buildUserMessage` | its policy, then the same two makings, as before the lab; the type of its parts in its signature, no `UserMessageParts`; L1.9 | `RunRetry.buildQueuedRun`, `domain/run/run-retry.ts` |
 | `UserChatController.createChat` | forwards the command; comments `:21`, `:43` | its `askMessage` |
 | `AskMessageUseCase` | loses the `ChatInitialized` branch (`:89`) and that queue; doc `:28-31` | `RetryMessageUseCase`, one send |
 | `Chat.run`, `ChatInitialized` | comments only: `chat.model.ts:42`, no Run only in a chat stored empty; `chat.events.ts`, the chat was created untitled | themselves |
@@ -135,7 +135,7 @@ POST /chats   { "title"?: string, "message": { "text": string } }
 | `create-chat.use-case.test.ts` | both events in order; the title's event still tried when the message's is refused; an interrupt during the store still sends both; a refused initialization logged at Info; a refused message event answers the chat with its Run failed; a limit's refusal stores nothing; a titled chat sends one event; the chat returned holds its Run |
 | `create-chat.use-case.e2e.ts` | Postgres refuses the Run: no chat and no message stay (`__e2e__/use-cases/ask-message.use-case.e2e.ts:30`) |
 | `ask-message.use-case.test.ts`, `user-chat-controller.test.ts` | lose the four new-chat cases and `createChat`'s, which move to the create's file |
-| `message-factory.test.ts`, `message-admission.test.ts` | `buildAskedMessage`'s case; the refusal and one pass stay, an import moves |
+| `message-factory.test.ts`, `message-admission.test.ts` | the factory's cases as before the lab; the refusal and one pass stay, the parts' type gone; L1.9 |
 | `chat-policy.test.ts`, `chat.test-layer.ts` | `isUntitled` both ways in place of `isNew`; the new use case |
 
 ```ts
@@ -152,9 +152,6 @@ export type CreateChatFields = Types.Simplify<Pick<Chat, 'title' | 'userId'>>
 readonly create: (fields: CreateChatFields, text: string) => Effect.Effect<Chat, AskLimitError>
 // domain/chat/chat-policy.ts
 static readonly isUntitled: (chat: Pick<Chat, 'title'>) => boolean
-// domain/message/message-factory.ts
-static readonly buildAskedMessage: (
-  chat: Pick<Chat, 'id' | 'userId'>, parts: UserMessageParts) => UserMessage<QueuedRun>
 // controllers/user-chat-controller.ts; UserChatFields = Pick<Chat, 'title' | 'userId'>
 readonly createChat: (fields: UserChatFields, text: string) => Effect.Effect<Chat, AskLimitError>
 ```
@@ -186,6 +183,8 @@ readonly createChat: (fields: UserChatFields, text: string) => Effect.Effect<Cha
 - `[N:ai] Assumed:` what builds a new chat's message? (a) `buildAskedMessage`, called by both; (b)
   the admission, its impossible `RunActiveError` turned into a defect. Pick: (a): no policy refuses
   a create, so `act-that-refuses-is-one-static` stands.
+  Redrawn by the owner's word, L1.9: (c) no unit, the create and the admission each make the queued
+  Run, then its message; the factory's makings all take a Run. Cost: the two calls stand twice.
 - `[N:ai] Assumed:` is `ChatInitialized` sent for a chat given a title? (a) No, the create skips
   it. (b) Yes, and `TitleChatUseCase` reads the chat before it asks the model. (c) Both. Pick: (a);
   (b) changes a second use case nobody asked to change. Cost: the event's name says less than its
