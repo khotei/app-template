@@ -54,8 +54,13 @@ export class TitleChatUseCase extends Context.Service<
 
       // Only the user's untitled chat takes the title, so a rename by the user always wins.
       const untitled = { title: Option.none() }
-      // Read before the billed ask too, so a chat already titled is billed nothing.
-      yield* chats.getOne({ ...untitled, id: where.chatId, userId: where.userId })
+      /*
+       * Reads anew each time it runs: before the billed ask, so a chat already titled is billed
+       * nothing, and right before the write, as the chat may change during the ask.
+       */
+      const getUntitledChat = chats.getOne({ ...untitled, id: where.chatId, userId: where.userId })
+
+      yield* getUntitledChat
       const proposed = yield* assistant.proposeTitle(MessageText.buildOpening(first.text)).pipe(
         meter.billTo({
           purpose: LlmUsagePurpose.make('title' satisfies ChatAssistantPurpose),
@@ -63,7 +68,7 @@ export class TitleChatUseCase extends Context.Service<
         }),
       )
 
-      const chat = yield* chats.getOne({ ...untitled, id: where.chatId, userId: where.userId })
+      const chat = yield* getUntitledChat
       yield* chats.update(
         ChatFactory.buildChat({ ...chat, title: Option.some(proposed) }),
         untitled,
