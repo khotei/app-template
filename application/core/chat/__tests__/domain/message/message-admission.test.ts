@@ -3,7 +3,8 @@ import { Effect, Struct } from 'effect'
 
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
-import { MessageAdmission, type UserMessageParts } from '#chat/domain/message/message-admission'
+import { MessageAdmission } from '#chat/domain/message/message-admission'
+import type { UserMessageParts } from '#chat/domain/message/message-factory'
 import { RunActiveError } from '#chat/domain/run/run.model'
 import {
   chat,
