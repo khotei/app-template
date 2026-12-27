@@ -87,6 +87,12 @@ const TitleObject = Schema.Struct({
 })
 
 /**
+ * An answer's text without U+0000, which the database refuses in a message's text and in a chat's
+ * context, so no billed answer is lost for it.
+ */
+const dropNul = (text: string) => Str.replaceAll(text, '\u0000', '')
+
+/**
  * The reply's answer: its text without the U+0000 a message's `text` refuses, as a reply is not
  * refused for it.
  */
@@ -95,7 +101,7 @@ const ReplyAnswer = Schema.Struct({
     Schema.decodeTo(
       AssistantMessage.fields.text,
       SchemaTransformation.transform({
-        decode: (text) => Str.replaceAll(text, '\u0000', ''),
+        decode: (text) => dropNul(text),
         encode: (text) => text,
       }),
     ),
@@ -183,7 +189,7 @@ export class ChatAssistant extends Context.Service<
       (messages: ReadonlyArray<ContextMessage>) =>
         summaryModel.generateText({ prompt: [ChatAssistantPrompt.buildSummaryRequest(messages)] }),
       LlmCall.ask,
-      Effect.map(({ text }) => text),
+      Effect.map(({ text }) => dropNul(text)),
       Effect.filterOrFail(
         (summary) => !MessageText.isBlank(summary),
         () => new LlmError({ message: 'a blank summary' }),
