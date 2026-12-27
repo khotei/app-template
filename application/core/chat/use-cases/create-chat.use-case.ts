@@ -81,12 +81,12 @@ export class CreateChatUseCase extends Context.Service<
         ),
       )
       const created = ChatFactory.buildChat({ ...chat, run: Option.some(sent) })
-      if (!ChatPolicy.isUntitled(created)) return created
-
-      // A refusal ends nothing here: the create goes on, the chat untitled.
-      yield* initializations
-        .send(new ChatInitialized(ids))
-        .pipe(Effect.ignore({ log: 'Info', message: 'chat initialization skipped' }))
+      if (ChatPolicy.isUntitled(created)) {
+        // A refusal ends nothing here: the create goes on, the chat untitled.
+        yield* initializations
+          .send(new ChatInitialized(ids))
+          .pipe(Effect.ignore({ log: 'Info', message: 'chat initialization skipped' }))
+      }
       return created
     }, Effect.uninterruptible)
 
