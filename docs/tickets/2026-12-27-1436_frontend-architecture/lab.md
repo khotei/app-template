@@ -472,6 +472,33 @@ tests hold most of the wire.
   the frontend's, a backend's model or a renderer enters the shared part;
 - without the memo's lines, a deploy keeps the old web after a change there.
 
+### Notes
+
+- `[N:ai] Reviewed to L1.2`: Intent, Rules in three parts, Hunt, Design and Outside; the fixes are
+  L1.3. Outside read this file alone and raised nothing on the code.
+- `[N:ai]` Where the build departs from the rows above, each kept by the review: `GetHealth` leaves
+  through `/health/logic`, as the zone refuses it in `/health`; the zone over `queries/`, `commands/`
+  and `logic/` refuses every subfolder of effect/ui; that zone's neighbour and the two of `public/`
+  hold a file at the folder's top too; the memo also reads the manifests of `frontend`, `application`
+  and `packages`; the web declares `@effect/platform-bun` and the frontend `@effect/vitest`, for
+  tests; the panel's classes are gone, the base `health` among them; `web-page.test.ts` also reads
+  "API status: ok" through the composed panel.
+- `[N:ai]` The table of the panel's texts stays in `health-panel.test.ts`, where the Shape's row puts
+  it, against `rule-tested-once-at-its-lowest-unit` (form), which asks for it beside `HealthText`.
+  Cost: a text that breaks turns the web's suite red, not the frontend's.
+- `[D:ai]` The text of a refusal. `ApiFailure` turns `RequestInvalidError` into `ApiError` with
+  `message: ''`, as the row says, so which fields the api refused is lost to a log and to a reader,
+  against `error-carries-what-its-readers-read` (strict); and no test reads `message` at all. A: the
+  refusal's `message` lists its issues, and the test compares the message too; the row "empty for a
+  refusal" is redrawn. B: it stays empty, the rule bent by the owner's word. Recommended: A, before
+  L1 merges, as L2's asks are the first calls a user's text can have refused.
+- `[D:ai]` A bot's users, for L2, security. Fit's row on `RecognisedApiClient` says "an interface
+  holds one `Layer` constant"; the Fit before it added "a bot one per chat user, each with its own
+  cookie jar". Built as the row now reads, a bot asks `POST /identity` once, and everyone who writes
+  to it is one user of the api: each reads the others' chats, on one spend limit. A: the constant
+  holds for an interface with one user, and a bot builds one client and one jar per chat user. B: a
+  bot is left out of L2. Recommended: A, before L2's Shape is drawn.
+
 ## Knowledge
 
 - `[D]` 2026-12-27 The size is minimal: L1 to L3 of Options, picked by the owner on a decision card.
@@ -528,9 +555,35 @@ tests hold most of the wire.
   status, its Run has — `docs/knowledge/roadmap.md:57` — open
 - A lint zone that names only existing folders passes a new one in silence — `bunfig.toml` — open
 - `HealthPanel` has no arm for a defect, so `render()` throws it inside the view; shown by a run —
-  `apps/web/features/health/health-panel.ts:42` — open, for L1
-- The rest of the audit of `apps/web` against the rules is in L1's rows — open until it is built
+  `apps/web/features/health/health-panel.ts:42` — done in L1
+- The rest of the audit of `apps/web` against the rules is in L1's rows — done in L1
 - The ask's 20,000 bound sits in the contract; whether it is the chat's rule, whose home is
   `domain/`, is unsettled — `ApiUserMessageFields` in the contract's `chat-api.model.ts` — open
 - An interface released apart from the api needs its wire held against the released one —
   `application/public/rest-api` — open
+- A request the contract's schema refuses before it is sent, a text past 20,000 code points, ends as
+  `ApiError` `unexpected`, "the api answered in an unexpected shape"; shown by a run over
+  `chats.create` — `frontend/kernel/api/api-failure.ts` — open, for L2's Shape
+- `ApiError` drops the client's `cause`, and nothing logs it, so a page older than the api's contract
+  fails with no trace outside itself — `frontend/kernel/api/api-failure.ts` — open, for L2
+- Each caller joins `ApiFailure.tags` and `toApiError` by hand; one pipe step in their place typed in
+  a probe, at the cost of a guard tsc does not check — `frontend/kernel/api/api-failure.ts` — open,
+  for L2's Shape
+- A tab polls for good on an answer of another shape: `MessageRead.mayPass` asks again on
+  `unexpected`, and `ListMessages` has no bound — Fit, "Through `chat`" — open, for L2's Shape
+- A chat created after its user left `/` is named nowhere, as no screen lists chats and
+  `AskFormLogic` then emits nothing — Fit, "Through `chat`" — open, for L2's Shape
+- "Try again" is a new `key` on `ChatScreen`, which holds the form, so it empties what the user typed
+  — Fit, "In `apps/web/`" — open, for L3's Shape
+- A child placed with no `fallback` compiles, and a defect in it draws nothing: `ChatScreen` needs a
+  test of its own, as `web-page.test.ts` is health's — Fit, "In `apps/web/`" — open, for L3
+- No test holds that Vite's proxy uses `apiRoute` (its key, `rewrite`, `target`) nor that Vite listens
+  on `WEB_PORT`; with `rewrite` deleted the types, the lint and the unit tests passed —
+  `apps/web/vite.config.ts` — open
+- The zones let pass: test support from a file directly in `application/public/`, `frontend/kernel/`
+  or `frontend/<type>/`; `effect/ui` and `effect/sql` in `application/public/`; `use-cases/`, a folder
+  not there yet, importing `public/`. Only its manifest keeps the kernel, the apps and other packages
+  out of `frontend/` — `bunfig.toml` — open, the last for L2, which adds `packages`
+- Two e2e runs of one tree at once fail with `template database "e2e_template" does not exist`, as
+  each drops it at its start; seen once, a session's `make check` beside the implementer's stop hook,
+  which runs it too — `runtime/__tests__/testing/e2e/e2e.test-setup.ts` — open
