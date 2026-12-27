@@ -417,12 +417,23 @@ body:has(.site) {
   outline-offset: -2px;
 }
 
+/* A line of code is a box of its own, so that the mark on a cited one reaches the edge. */
+.code-line {
+  display: block;
+  min-width: 100%;
+  width: max-content;
+}
+
+.code-line[data-cited] {
+  background: var(--color-quiet);
+}
+
 .references h2 {
   font-size: var(--text-lead);
   margin: 0 0 1rem;
 }
 
-.references > div {
+.references__groups {
   display: grid;
   gap: 2rem;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
@@ -455,6 +466,52 @@ body:has(.site) {
 
 .references code {
   margin-inline-start: 0.5rem;
+}
+
+/* The lesson's sentences, each over the lines of the library it speaks of. */
+.references__source {
+  margin-block-start: 3rem;
+}
+
+.references__source ul {
+  gap: 2rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 32rem), 1fr));
+}
+
+.references__source li {
+  align-content: start;
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.references__source li p {
+  color: inherit;
+  margin: 0;
+}
+
+.references__source li p code {
+  margin: 0;
+}
+
+.references__source figure {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  margin: 0;
+  overflow: hidden;
+}
+
+.references__source figcaption {
+  border-block-end: 1px solid var(--color-line);
+  padding: 0.25rem 0.75rem;
+}
+
+.references__source pre {
+  font-size: 0.75rem;
+  line-height: 1.6;
+  margin: 0;
+  overflow-x: auto;
+  padding: 0.5rem;
 }
 
 /* The title is still read out, and the arrow stands for it. */

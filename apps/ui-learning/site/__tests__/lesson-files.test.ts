@@ -12,6 +12,7 @@ const alert = HtmlLocator.role('alert')
 const code = HtmlLocator.role('tabpanel')
 
 const toCode = (text: string): LessonCode => ({
+  excerpts: [],
   files: [{ lines: [[{ color: '#1f2328', text }]], path: 'ask-box.ts' }],
   sources: [],
 })

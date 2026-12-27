@@ -24,6 +24,22 @@ const toFile = (path: string, text: string): LessonFile => ({
 const chatRow = toFile('chat-row.ts', '/*\n * STEP 1. The row: one line.\n */')
 
 const code: LessonCode = {
+  excerpts: [
+    {
+      caption: 'Equal props, `ui/internal/kernel.ts:1770`, and `ui/View.ts:562`.',
+      cited: 1770,
+      first: 1770,
+      lines: [[{ color: '#cf222e', text: 'export const pairs' }]],
+      path: 'ui/internal/kernel.ts',
+    },
+    {
+      caption: 'Equal props, `ui/internal/kernel.ts:1770`, and `ui/View.ts:562`.',
+      cited: 562,
+      first: 561,
+      lines: [[{ color: '#1f2328', text: '): void => {' }], [{ color: '#cf222e', text: '  if' }]],
+      path: 'ui/View.ts',
+    },
+  ],
   files: [
     toFile('__tests__/chat-row.test.ts', "describe('ChatRow', () => {})"),
     toFile('chat-list.css', '.chat-list {}'),
@@ -45,7 +61,7 @@ export const LessonPageCases = Case.make(LessonPageNoDeps, {
   loading: { layer: GetLessonFiles.toLayer(() => Stream.never), props: getProps('l03-children') },
   ownServer: {
     layer: GetLessonFiles.toLayer(() =>
-      Stream.succeed({ files: [toFile('next.ts', 'next')], sources: [] }),
+      Stream.succeed({ excerpts: [], files: [toFile('next.ts', 'next')], sources: [] }),
     ),
     props: {
       lesson: {

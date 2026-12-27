@@ -1,30 +1,56 @@
-import { Array as Arr, pipe, Record, Result } from 'effect'
+import { Array as Arr, Option, pipe, Record, Result, String as Str } from 'effect'
+
+/** A place in the library that a lesson's comment names, by its line or by what is declared there. */
+export interface Citation {
+  /** The comment's sentence around it. */
+  readonly caption: string
+  readonly line: Option.Option<number>
+  readonly name: Option.Option<string>
+  /** Under `repos/effect/packages/effect/src/`, and never out of it. */
+  readonly path: string
+}
 
 /** What the comments of a lesson's files say, found in their text. */
 export class CodeText {
   /*
-   * In the lessons' comments `ui/` stands for the folder that `repos/…/src/` spells out. A name may
-   * follow on the comment's next line, and one with no file before it is of the file cited last.
+   * In the lessons' comments `ui/` stands for the folder that `repos/…/src/` spells out. A name with
+   * no file before it is of the file cited last. A path holds no dot but the one of `.ts`, so none
+   * leads out of the library.
    */
   private static readonly cited =
-    /`(?:repos\/effect\/packages\/effect\/src\/)?((?:http|reactivity|ui)\/[\w/]+\.ts)(?: ›[\s*]+(\w+))?|`› (\w+)/g
+    /`(?:repos\/effect\/packages\/effect\/src\/)?((?:http|reactivity|ui)\/[\w/]+\.ts)(?::(\d+)| › (\w+))?|`› (\w+)/g
 
-  /** Each file of the library that the text cites, by its path, with the names it cites in it. */
-  static readonly buildSources = (text: string) => {
-    const [, citations] = Arr.mapAccum(
-      text.matchAll(CodeText.cited),
-      '',
-      (last, [, path = last, name, further]) => [path, { name: name ?? further, path }],
+  // A sentence goes on over a comment's lines, but not over an empty one or a table's columns.
+  private static readonly joint = /\n *\* +(?=\S)|(?<=\/\/.*)\n *\/\/ +/g
+  private static readonly end = /\n(?: *\*)?|(?<=[.?]) +| {3,}|(?=[⚛🔬⚠🧪⚡])|\/\*+ *|\/\/ (?=\S)/u
+
+  /** Each citation of the text, in its order. */
+  static readonly buildCitations = (text: string): ReadonlyArray<Citation> => {
+    const found = Arr.flatMap(text.replace(CodeText.joint, ' ').split(CodeText.end), (sentence) =>
+      Arr.map([...sentence.matchAll(CodeText.cited)], ([, path, line, name, further]) => ({
+        caption: Str.trim(sentence),
+        line: Option.map(Option.fromNullishOr(line), (digits) => Number(digits)),
+        name: Option.fromNullishOr(name ?? further),
+        path,
+      })),
     )
-    return pipe(
+    const [, citations] = Arr.mapAccum(found, '', (last, { path = last, ...citation }) => [
+      path,
+      { ...citation, path },
+    ])
+    return citations
+  }
+
+  /** Each file of the citations, by its path, with the names they cite in it. */
+  static readonly buildSources = (citations: ReadonlyArray<Citation>) =>
+    pipe(
       Arr.groupBy(citations, ({ path }) => path),
       Record.toEntries,
       Arr.map(([path, cited]) => ({
         names: Arr.dedupe(
-          Arr.filterMap(cited, ({ name }) => Result.fromNullishOr(name, () => undefined)),
+          Arr.filterMap(cited, ({ name }) => Result.fromOption(name, () => undefined)),
         ),
         path,
       })),
     )
-  }
 }

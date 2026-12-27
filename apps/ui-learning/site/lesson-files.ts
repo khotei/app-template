@@ -14,11 +14,23 @@ export type CodeLines = typeof CodeLines.Type
 const LessonFile = Schema.Struct({ lines: CodeLines, path: Schema.String })
 export type LessonFile = typeof LessonFile.Type
 
-/** A file of the library that the lesson cites, with the names it cites there. */
+/** A few lines of the library's source, around the one that a sentence of the lesson speaks of. */
+const Excerpt = Schema.Struct({
+  caption: Schema.String,
+  /** The numbers, in the file, of the line it speaks of and of the first one here. */
+  cited: Schema.Number,
+  first: Schema.Number,
+  lines: CodeLines,
+  path: Schema.String,
+})
+export type Excerpt = typeof Excerpt.Type
+
+/** A file of the library that the lesson cites and no excerpt shows, with the names it cites there. */
 const Source = Schema.Struct({ names: Schema.Array(Schema.String), path: Schema.String })
 export type Source = typeof Source.Type
 
 export const LessonCode = Schema.Struct({
+  excerpts: Schema.Array(Excerpt),
   files: Schema.NonEmptyArray(LessonFile),
   sources: Schema.Array(Source),
 })

@@ -4,9 +4,9 @@ import type { Plugin } from 'vite'
 import { BunFileSystem } from '@effect/platform-bun'
 import { Array as Arr, Effect, FileSystem, Option, Order, String as Str } from 'effect'
 
-import { CodeText } from '#ui-learning/site/code-text'
+import { type Citation, CodeText } from '#ui-learning/site/code-text'
 import { lessonFilesPath, lessonFolder, savedEvent } from '#ui-learning/site/lesson-address'
-import type { LessonFile } from '#ui-learning/site/lesson-files'
+import type { Excerpt, LessonFile } from '#ui-learning/site/lesson-files'
 
 const languages = ['css', 'html', 'ts'] as const
 
@@ -41,6 +41,25 @@ const readFiles = Effect.fnUntraced(function* (folder: string) {
   return Arr.getSomes(files)
 })
 
+const shownLines = 8
+
+/** What a card shows of the library. Fails where the file is not found, or no line of it is cited. */
+const readExcerpt = Effect.fnUntraced(function* (
+  library: string,
+  { caption, line, path }: Citation,
+) {
+  const fs = yield* FileSystem.FileSystem
+  const cited = yield* Effect.fromOption(line)
+  const source = Str.split(yield* fs.readFileString(`${library}/${path}`), '\n')
+  // Two lines lead to the cited one, but not the end of a doc.
+  const lead = Arr.dropWhile(Arr.takeRight(source.slice(0, cited - 1), 2), (text) =>
+    /^\s*\*/.test(text),
+  )
+  const rest = Arr.takeWhile(source.slice(cited - 1), (text) => Str.isNonEmpty(text))
+  const lines = yield* colour(Arr.join(Arr.take([...lead, ...rest], shownLines), '\n'), 'ts')
+  return { caption, cited, first: cited - lead.length, lines, path } satisfies Excerpt
+})
+
 const readLesson = Effect.fnUntraced(function* ({
   folder,
   root,
@@ -49,16 +68,21 @@ const readLesson = Effect.fnUntraced(function* ({
   const files = yield* Effect.forEach(texts, ({ lang, path, text }) =>
     Effect.map(colour(text, lang), (lines): LessonFile => ({ lines, path })),
   )
-  const code = Arr.join(
-    Arr.map(texts, ({ text }) => text),
-    '\n',
+  const [excerpts, unshown] = yield* Effect.partition(
+    Arr.flatMap(texts, ({ text }) => CodeText.buildCitations(text)),
+    (citation) =>
+      Effect.mapError(
+        readExcerpt(`${root}/../../repos/effect/packages/effect/src`, citation),
+        () => citation,
+      ),
   )
-  return { files, sources: CodeText.buildSources(code) }
+  return { excerpts, files, sources: CodeText.buildSources(unshown) }
 })
 
 /**
- * Hands the site a lesson's files as they are on the disk, coloured, and tells it when one is saved.
- * Only a lesson's folder is answered, so no other file of the machine can be asked for.
+ * Hands the site a lesson's files as they are on the disk, coloured, with the lines of the library
+ * they cite, and tells it when a file is saved. Only a lesson's folder is answered, and a citation
+ * is a path in the library alone, so no other file of the machine can be asked for.
  */
 export const lessonFilesPlugin = (): Plugin => ({
   configureServer: ({ config, middlewares, watcher, ws }) => {

@@ -13,10 +13,27 @@ const decodeCode = Schema.decodeEffect(Schema.fromJsonString(LessonCode))
 const toText = (lines: CodeLines) =>
   lines.map((tokens) => tokens.map(({ text }) => text).join('')).join('\n')
 
+const view = `/**
+ * A doc.
+ */
+export const attr = (name: string) => {
+  const make = 1
+  if (name === '') return
+  // On.
+  return make
+}
+
+const make = 2
+`
+
 /** A dev server with the plugin alone, over a folder that holds one lesson and one other folder. */
 const served = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem
-  const root = yield* fs.makeTempDirectoryScoped()
+  const repository = yield* fs.makeTempDirectoryScoped()
+  const root = `${repository}/apps/ui-learning`
+  const library = `${repository}/repos/effect/packages/effect/src/ui`
+  yield* fs.makeDirectory(library, { recursive: true })
+  yield* fs.writeFileString(`${library}/View.ts`, view)
   yield* fs.makeDirectory(`${root}/l01-loop/__tests__`, { recursive: true })
   yield* fs.writeFileString(`${root}/l01-loop/ask-box.ts`, 'the component')
   yield* fs.writeFileString(`${root}/l01-loop/ask-box.css`, 'the look')
@@ -82,6 +99,72 @@ describe('lessonFilesPlugin', () => {
       const { files } = yield* decodeCode(answer.text)
       const pieces = files.filter(({ path }) => path === file).flatMap(({ lines }) => lines.flat())
       assert.deepInclude(pieces, piece)
+    }).pipe(Effect.provide(BunFileSystem.layer)),
+  )
+
+  it.effect.each([
+    { expected: { cited: 6, first: 4, last: '}' }, line: 6, name: 'from two lines before it' },
+    {
+      expected: { cited: 4, first: 4, last: '}' },
+      line: 4,
+      name: 'without the end of the doc before it',
+    },
+  ])('shows the source at a cited line, $name', ({ expected, line }) =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const { get, root } = yield* served
+      yield* fs.writeFileString(
+        `${root}/l01-loop/ask-box.ts`,
+        `// It stops: \`ui/View.ts:${line}\`.`,
+      )
+
+      const { text } = yield* get('l01-loop')
+
+      const { excerpts, sources } = yield* decodeCode(text)
+      assert.deepStrictEqual(
+        excerpts.map(({ cited, first, lines }) => ({
+          cited,
+          first,
+          last: toText(lines).split('\n').at(-1),
+        })),
+        [expected],
+      )
+      assert.deepStrictEqual(sources, [])
+    }).pipe(Effect.provide(BunFileSystem.layer)),
+  )
+
+  it.effect('shows eight lines at most', () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const { get, root } = yield* served
+      const long = Array.from({ length: 12 }, (_, index) => `f(${index + 1})`).join('\n')
+      yield* fs.writeFileString(`${root}/../../repos/effect/packages/effect/src/ui/View.ts`, long)
+      yield* fs.writeFileString(`${root}/l01-loop/ask-box.ts`, '// It stops: `ui/View.ts:3`.')
+
+      const { text } = yield* get('l01-loop')
+
+      const { excerpts } = yield* decodeCode(text)
+      assert.deepStrictEqual(
+        excerpts.map(({ lines }) => toText(lines).split('\n')),
+        [['f(1)', 'f(2)', 'f(3)', 'f(4)', 'f(5)', 'f(6)', 'f(7)', 'f(8)']],
+      )
+    }).pipe(Effect.provide(BunFileSystem.layer)),
+  )
+
+  it.effect.each([
+    { cited: '`ui/Gone.ts:3`', source: { names: [], path: 'ui/Gone.ts' } },
+    { cited: '`ui/View.ts › gone`', source: { names: ['gone'], path: 'ui/View.ts' } },
+    { cited: '`ui/View.ts`', source: { names: [], path: 'ui/View.ts' } },
+  ])('keeps a citation it shows no line of as a source: $cited', ({ cited, source }) =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const { get, root } = yield* served
+      yield* fs.writeFileString(`${root}/l01-loop/ask-box.ts`, `// It stops: ${cited}.`)
+
+      const { text } = yield* get('l01-loop')
+
+      const { excerpts, sources } = yield* decodeCode(text)
+      assert.deepStrictEqual({ excerpts, sources }, { excerpts: [], sources: [source] })
     }).pipe(Effect.provide(BunFileSystem.layer)),
   )
 

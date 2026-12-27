@@ -111,6 +111,9 @@ describe('LessonPage', () => {
         .toHaveAttribute('href', `${effect}/ai-docs/src/90_ui/02_composition/10_children.ts`)
       yield* play.expect(link('counters')).toHaveAttribute('href', `${effect}/examples/ui/counters`)
       yield* play
+        .expect(link('ui/View.ts:562'))
+        .toHaveAttribute('href', `${effect}/packages/effect/src/ui/View.ts#L562`)
+      yield* play
         .expect(link('ui/View.ts'))
         .toHaveAttribute('href', `${effect}/packages/effect/src/ui/View.ts`)
       yield* play
@@ -127,6 +130,9 @@ describe('LessonPage', () => {
             'Example appsrepos/effect/examples/ui/counters',
             'The library, where the lesson cites itrepos/effect/packages/effect/src/ui/View.tsChild',
             'API pageseffect.websiteui/View',
+            'The library’s source, where the lesson speaks of itrepos/effect/packages/effect/src/',
+            'Equal props, ui/internal/kernel.ts:1770, and ui/View.ts:562.',
+            'ui/internal/kernel.ts:1770export const pairs ui/View.ts:562): void => { if',
           ].join(''),
         )
     }).pipe(Effect.provide(TestHost.layer())),
