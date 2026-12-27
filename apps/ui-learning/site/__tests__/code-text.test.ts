@@ -80,3 +80,25 @@ describe('CodeText.buildSources', () => {
     ])
   })
 })
+
+describe('CodeText.findSteps', () => {
+  it.each([
+    { line: ' * STEP 1. The Model: everything.', title: '1. The Model' },
+    { line: '  // STEP 4. `update`, and more', title: '4. update' },
+    { line: ' * STEP 5. Who runs again?', title: '5. Who runs again' },
+    { line: ' * STEP 6. The code outside it stands', title: '6. The code outside it stands' },
+  ])('titles "$line" by its first words', ({ line, title }) => {
+    const lines = [[], [{ color: '', text: line }]]
+
+    assert.deepStrictEqual(CodeText.findSteps(lines), [{ line: 2, title }])
+  })
+
+  it.each([
+    ' *    STEP 1.',
+    ' * STEP 2.',
+    ' * the `id` in `onEmit`, STEP 8.',
+    ' * holds "fail". STEP 8 shows it.',
+  ])('skips "%s", which only speaks of a step', (line) => {
+    assert.deepStrictEqual(CodeText.findSteps([[{ color: '', text: line }]]), [])
+  })
+})

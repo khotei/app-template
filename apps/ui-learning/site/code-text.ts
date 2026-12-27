@@ -1,5 +1,7 @@
 import { Array as Arr, Option, pipe, Record, Result, String as Str } from 'effect'
 
+import type { CodeLines } from '#ui-learning/site/lesson-files'
+
 /** A place in the library that a lesson's comment names, by its line or by what is declared there. */
 export interface Citation {
   /** The comment's sentence around it. */
@@ -53,4 +55,17 @@ export class CodeText {
         path,
       })),
     )
+
+  /** The steps that the comments number, each by the first words of its line. */
+  static readonly findSteps = (lines: CodeLines) =>
+    Arr.filterMap(lines, (tokens, index) => {
+      const text = Arr.join(
+        Arr.map(tokens, (token) => token.text),
+        '',
+      )
+      const step = /^\s*(?:\*|\/\/) STEP (\d+\. .+?)(?:[,.:?](?=\s|$)|$)/.exec(text)
+      return step?.[1] === undefined
+        ? Result.failVoid
+        : Result.succeed({ line: index + 1, title: step[1].replaceAll('`', '') })
+    })
 }

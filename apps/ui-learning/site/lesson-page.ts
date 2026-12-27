@@ -5,6 +5,7 @@ import { Html } from 'effect/ui/html'
 import { Tabs } from 'effect/ui/kit'
 
 import { Lines } from '#ui-learning/site/code-lines'
+import { CodeText } from '#ui-learning/site/code-text'
 import { Lesson } from '#ui-learning/site/course'
 import { GetLessonFiles, type LessonFile } from '#ui-learning/site/lesson-files'
 import { References } from '#ui-learning/site/references'
@@ -64,6 +65,19 @@ const Live = (h: H, { folder, ownServer, title }: Lesson, origin: string) =>
           `This lesson has a server of its own, so it is not live here. Run the command above, then open /${folder} at the address it prints.`,
         )
 
+// A row over the code: its links move the code and the page to the step's line.
+const Outline = (h: H, { lines }: LessonFile) => {
+  const steps = CodeText.findSteps(lines)
+  return Arr.isReadonlyArrayNonEmpty(steps)
+    ? h.nav
+        .class('lesson__steps')
+        .attr('aria-label', 'Steps of this file')
+        .children(
+          Arr.map(steps, ({ line, title }) => h.a.attr('href', `#line-${line}`).children(title)),
+        )
+    : null
+}
+
 const Code = (h: H, files: Arr.NonEmptyReadonlyArray<LessonFile>, shown: LessonFile) =>
   Tabs(h, {
     onEmit: { Selected: ({ value }) => LessonPageMessage.PickedFile({ path: value }) },
@@ -83,8 +97,11 @@ const Code = (h: H, files: Arr.NonEmptyReadonlyArray<LessonFile>, shown: LessonF
                 .children(Str.replace(/^__tests__\/(testing\/)?/, '')(path)),
             ),
           ),
+        Outline(h, shown),
         // The kit keys it by its value, so another file starts at its top.
-        tabs.panel({ element: h.pre, value: shown.path })?.children(Lines(h, shown.lines)),
+        tabs
+          .panel({ element: h.pre, value: shown.path })
+          ?.children(Lines(h, shown.lines, { anchor: 'line-' })),
       ),
   })
 

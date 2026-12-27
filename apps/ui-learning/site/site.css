@@ -403,6 +403,31 @@ body:has(.site) {
   color: inherit;
 }
 
+.lesson__steps {
+  border-block-end: 1px solid var(--color-line);
+  display: flex;
+  flex: none;
+  font-size: var(--text-small);
+  gap: 0.25rem 1.25rem;
+  overflow-x: auto;
+  padding: 0.5rem 1rem;
+  white-space: nowrap;
+}
+
+.lesson__steps a {
+  color: var(--color-muted);
+  text-decoration: none;
+}
+
+.lesson__steps a:hover {
+  text-decoration: underline;
+}
+
+/* A step's line stops under the header, the tabs and the steps, so the next one can be picked. */
+html:has(.lesson__steps) {
+  scroll-padding-block-start: 9.5rem;
+}
+
 .lesson__code pre {
   flex: 1;
   font-size: 0.75rem;
@@ -410,6 +435,7 @@ body:has(.site) {
   margin: 0;
   overflow: auto;
   padding: 1rem 0.75rem;
+  scroll-padding-inline: 0.75rem;
   tab-size: 2;
 }
 
@@ -562,6 +588,10 @@ body:has(.site) {
 
   .lesson__bench:has(iframe) .lesson__code {
     max-height: none;
+  }
+
+  .lesson__steps {
+    flex-wrap: wrap;
   }
 }
 

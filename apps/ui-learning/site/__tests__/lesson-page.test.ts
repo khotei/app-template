@@ -33,6 +33,15 @@ describe('LessonPage', () => {
     }).pipe(Effect.provide(TestHost.layer())),
   )
 
+  it.effect('leads to the line of each step', () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.fromCase(LessonPageCases.live)
+
+      yield* play.expect(link('1. The row')).toHaveAttribute('href', '#line-2')
+      yield* play.expect(Locator.attr('id', 'line-2')).toHaveText('* STEP 1. The row: one line.')
+    }).pipe(Effect.provide(TestHost.layer())),
+  )
+
   it.effect('shows the file the user picks', () =>
     Effect.gen(function* () {
       const play = yield* HtmlPlay.fromCase(LessonPageCases.live)
