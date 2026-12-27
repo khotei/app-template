@@ -183,6 +183,21 @@ describe('lessonFilesPlugin', () => {
     }).pipe(Effect.provide(BunFileSystem.layer)),
   )
 
+  it.effect('names a file of the api once, whichever files of the lesson import it', () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const { get, root } = yield* served
+      const text = "import { ChatId } from '#ui-learning/api/chat.model'"
+      yield* fs.writeFileString(`${root}/l01-loop/ask-box.ts`, text)
+      yield* fs.writeFileString(`${root}/l01-loop/__tests__/ask-box.test.ts`, text)
+
+      const answer = yield* get('l01-loop')
+
+      const { api } = yield* decodeCode(answer.text)
+      assert.deepStrictEqual(api, ['api/chat.model.ts'])
+    }).pipe(Effect.provide(BunFileSystem.layer)),
+  )
+
   it.effect('leaves out a file that is gone once it is read', () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem

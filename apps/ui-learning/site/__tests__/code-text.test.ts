@@ -119,3 +119,15 @@ describe('CodeText.buildCases', () => {
     assert.deepStrictEqual(CodeText.buildCases(text), expected)
   })
 })
+
+describe('CodeText.buildApiFiles', () => {
+  it('finds each file of the api that the text imports, and none of a lesson', () => {
+    const text = [
+      "import { ApiClient } from '#ui-learning/api/api.client'",
+      "import type { ChatId } from '#ui-learning/api/chat.model'",
+      "import { ChatRow } from '#ui-learning/l03-children/chat-row'",
+    ].join('\n')
+
+    assert.deepStrictEqual(CodeText.buildApiFiles(text), ['api/api.client.ts', 'api/chat.model.ts'])
+  })
+})

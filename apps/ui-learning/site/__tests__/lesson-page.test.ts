@@ -212,6 +212,7 @@ describe('LessonPage', () => {
             '05_state/20_resetting-a-draft.ts',
             'Example appsrepos/effect/examples/ui/counters',
             'The library, where the lesson cites itrepos/effect/packages/effect/src/ui/View.tsChild',
+            'The lessons’ api, for the editorapps/ui-learning/api/chat.http.ts',
             'API pageseffect.websiteui/View',
             'The library’s source, where the lesson speaks of itrepos/effect/packages/effect/src/',
             'Equal props, ui/internal/kernel.ts:1770, and ui/View.ts:562.',

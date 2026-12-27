@@ -30,6 +30,8 @@ const Source = Schema.Struct({ names: Schema.Array(Schema.String), path: Schema.
 export type Source = typeof Source.Type
 
 export const LessonCode = Schema.Struct({
+  /** The files of the lessons' api that the lesson imports, from `apps/ui-learning/`. */
+  api: Schema.Array(Schema.String),
   /** The lesson's cases, `<Component>/<key>`, each at that path of the workbench. */
   cases: Schema.Array(Schema.String),
   excerpts: Schema.Array(Excerpt),

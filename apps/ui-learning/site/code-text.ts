@@ -56,6 +56,10 @@ export class CodeText {
       })),
     )
 
+  /** The files of the lessons' api that the text imports. */
+  static readonly buildApiFiles = (text: string) =>
+    Arr.map([...text.matchAll(/'#ui-learning\/(api\/[\w.-]+)'/g)], ([, path]) => `${path}.ts`)
+
   /** The names of the workbench's cases that the text of a fixture makes, `<Component>/<key>`. */
   static readonly buildCases = (text: string) =>
     Arr.flatMap(

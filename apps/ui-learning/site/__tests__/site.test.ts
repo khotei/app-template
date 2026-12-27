@@ -26,6 +26,7 @@ const SameFilesTest = Layer.succeed(
       HttpClientResponse.fromWeb(
         request,
         Response.json({
+          api: [],
           cases: [],
           excerpts: [],
           files: [

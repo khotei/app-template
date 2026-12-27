@@ -24,6 +24,7 @@ const toFile = (path: string, text: string): LessonFile => ({
 const chatRow = toFile('chat-row.ts', '/*\n * STEP 1. The row: one line.\n */')
 
 const code: LessonCode = {
+  api: ['api/chat.http.ts'],
   cases: ['ChatRow/renaming', 'ChatRow/resting'],
   excerpts: [
     {
@@ -62,7 +63,13 @@ export const LessonPageCases = Case.make(LessonPageNoDeps, {
   loading: { layer: GetLessonFiles.toLayer(() => Stream.never), props: getProps('l03-children') },
   ownServer: {
     layer: GetLessonFiles.toLayer(() =>
-      Stream.succeed({ cases: [], excerpts: [], files: [toFile('next.ts', 'next')], sources: [] }),
+      Stream.succeed({
+        api: [],
+        cases: [],
+        excerpts: [],
+        files: [toFile('next.ts', 'next')],
+        sources: [],
+      }),
     ),
     props: {
       lesson: {

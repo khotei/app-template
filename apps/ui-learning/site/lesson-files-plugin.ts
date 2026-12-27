@@ -99,6 +99,7 @@ const readLesson = Effect.fnUntraced(function* ({
       ),
   )
   return {
+    api: Arr.dedupe(Arr.flatMap(texts, ({ text }) => CodeText.buildApiFiles(text))),
     cases: Arr.flatMap(texts, ({ text }) => CodeText.buildCases(text)),
     excerpts,
     files,

@@ -74,7 +74,7 @@ const Card = <M>(h: Html.H<M>, excerpts: Arr.NonEmptyReadonlyArray<Excerpt>) =>
 export const References = <M>(
   h: Html.H<M>,
   { examples, guide }: Lesson,
-  { excerpts, sources }: Pick<LessonCode, 'excerpts' | 'sources'>,
+  { api, excerpts, sources }: Pick<LessonCode, 'api' | 'excerpts' | 'sources'>,
 ) => {
   const apiPages = buildApiPages([...excerpts, ...sources])
   return h.section.class('references').children(
@@ -87,6 +87,13 @@ export const References = <M>(
         sources,
         title: 'The library, where the lesson cites it',
       }),
+      Arr.isReadonlyArrayNonEmpty(api)
+        ? h.section.children(
+            h.h3.children('The lessons’ api, for the editor'),
+            h.p.children('apps/ui-learning/'),
+            h.ul.children(Arr.map(api, (path) => h.li.children(path))),
+          )
+        : null,
       Arr.isReadonlyArrayNonEmpty(apiPages)
         ? h.section.children(
             h.h3.children('API pages'),

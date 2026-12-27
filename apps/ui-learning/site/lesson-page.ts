@@ -216,7 +216,7 @@ export const LessonPageNoDeps = Html.component({
       References(
         h,
         lesson,
-        Option.getOrElse(read, () => ({ excerpts: [], sources: [] })),
+        Option.getOrElse(read, () => ({ api: [], excerpts: [], sources: [] })),
       ),
     )
   },
