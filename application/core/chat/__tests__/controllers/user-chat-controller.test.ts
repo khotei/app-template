@@ -8,7 +8,7 @@ import { assertSchemaEquals, epoch, ranWith } from '@app-template/packages/testi
 
 import { UserChatController } from '#chat/controllers/user-chat-controller'
 import { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
-import type { ChatsWhere, ChatWhere } from '#chat/infra/data/chat.repository'
+import type { ChatsSelectOptions, ChatsWhere, ChatWhere } from '#chat/infra/data/chat.repository'
 import type { MessagesWhere, MessageWhere } from '#chat/infra/data/message.repository'
 import type { RunWhere } from '#chat/infra/data/run.repository'
 import {
@@ -55,10 +55,8 @@ describe('UserChatController', () => {
   describe('listChats', () => {
     it.effect("reads the user's chats, the newest first", () => {
       const select = Spy.effect(
-        (_read: {
-          readonly options: SelectOptionsOf<'chats'> | undefined
-          readonly where: ChatsWhere
-        }) => Effect.succeed([chat]),
+        (_read: { readonly options: ChatsSelectOptions | undefined; readonly where: ChatsWhere }) =>
+          Effect.succeed([chat]),
       )
       return Effect.gen(function* () {
         const userChats = yield* UserChatController

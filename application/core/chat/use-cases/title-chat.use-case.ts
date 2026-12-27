@@ -1,11 +1,9 @@
-import { Context, Effect, Layer, Option, type Types } from 'effect'
+import { Array as Arr, Context, Effect, Layer, Option, type Types } from 'effect'
 
 import { UserLlmUsageMeter } from '@app-template/application/usage'
 import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 
 import { ChatFactory } from '#chat/domain/chat/chat-factory'
-import { ChatPolicy } from '#chat/domain/chat/chat-policy'
-import type { ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import type { Message, MessageNotFoundError } from '#chat/domain/message/message.model'
 import { MessageText } from '#chat/domain/message/message.util'
 import {
@@ -28,16 +26,13 @@ export class TitleChatUseCase extends Context.Service<
   {
     /**
      * Titles the user's chat from its first message, which `where` names by its id, chat and user
-     * as the event does; a chat titled already, or during the ask, keeps its title. A message not
-     * found, as when its chat was deleted, fails `MessageNotFoundError`, and a chat gone since the
-     * message was read `ChatNotFoundError`.
+     * as the event does; a chat titled already, or during the ask, keeps its title, and one gone
+     * since the message was read is left. A message not found, as when its chat was deleted, fails
+     * `MessageNotFoundError`.
      */
     readonly title: (
       where: TitleChatWhere,
-    ) => Effect.Effect<
-      void,
-      ChatAssistantError<'proposeTitle'> | ChatNotFoundError | MessageNotFoundError
-    >
+    ) => Effect.Effect<void, ChatAssistantError<'proposeTitle'> | MessageNotFoundError>
   }
 >()('@app-template/application/core/chat/use-cases/TitleChatUseCase', {
   make: Effect.gen(function* () {
@@ -46,13 +41,11 @@ export class TitleChatUseCase extends Context.Service<
     const assistant = yield* ChatAssistant
     const meter = yield* UserLlmUsageMeter
 
-    /** The user's chat as stored now, none once it has a title; a chat gone fails. */
+    /** The user's chat as stored now, while it is untitled; none once it has a title or is gone. */
     const getUntitled = (where: Pick<TitleChatWhere, 'chatId' | 'userId'>) =>
       chats
-        .getOne({ id: where.chatId, userId: where.userId })
-        .pipe(
-          Effect.map((chat) => Option.liftPredicate(chat, (read) => ChatPolicy.isUntitled(read))),
-        )
+        .select({ id: where.chatId, title: Option.none(), userId: where.userId }, { limit: 1 })
+        .pipe(Effect.map((found) => Arr.head(found)))
 
     const title = Effect.fn('TitleChatUseCase.title')(function* (where: TitleChatWhere) {
       const first = yield* messages.getOne({

@@ -269,12 +269,12 @@ create, `ChatPolicy.isNew` and the ask's new-chat branch are gone, the messages 
 ## L2 — A chat titled before its event is handled costs no title call
 
 Output: `TitleChatUseCase.title` reads the untitled chat before the billed ask and again right before
-the guarded write; a chat titled already, or renamed during the ask, ends the event with success and no
-line in the log, and `title skipped` stays for a chat or a message gone and for the assistant's error.
-`ChatWhere` holds no title. `flow-reads-in-run-order` asks for steps under a condition inside its `if`,
+the guarded write, by its `getUntitled`; a chat titled already, or titled or gone during the ask, ends
+the event with success and no line in the log, and `title skipped` stays for a message gone and for the
+assistant's error. `flow-reads-in-run-order` asks for steps under a condition inside its `if`,
 and `choice-over-a-closed-set-is-total`, `effect-module-for-the-shape` and `minimal-inside-each-unit`
 allow it. Reviewed to L2.12, the owner's rounds L1.14, L1.15 and L2.9 to L2.11 in it: Intent, Hunt and
-Rules, no bug in the code; fixed in L2.13.
+Rules, no bug in the code; fixed in L2.13. L2.14 came after, on the owner's word.
 
 ## Knowledge
 
@@ -298,6 +298,9 @@ Rules, no bug in the code; fixed in L2.13.
 - `[D]` 2026-12-27 Steps bound to a condition stand inside its `if`: "this the rule if if and code are
   binded wrap like this".
 - `[D]` 2026-12-27 L1 and L2 merge into the lab's branch: "and then merge prs into single base".
+- `[D]` 2026-12-27 The title's use case reads the untitled chat by a `select` with a limit of one, not
+  by a `getOne` whose failure is turned into none: "is it possible to put title: null into where?",
+  ".pipe(Effect.option) ??? select limit 1?".
 
 ## Later
 

@@ -3,7 +3,7 @@ import { Array as Arr, Effect, Layer, Struct } from 'effect'
 import { Spy } from 'effect/testing'
 
 import { TitleChatUseCase } from '@app-template/application/chat'
-import { ChatNotFoundError, MessageNotFoundError } from '@app-template/application/chat/domain'
+import { MessageNotFoundError } from '@app-template/application/chat/domain'
 import { ChatInitialized } from '@app-template/application/chat/queues'
 import { chatId, firstMessage, owner } from '@app-template/application/chat/testing'
 import { LlmError } from '@app-template/kernel/llm/model'
@@ -16,9 +16,8 @@ const chatInitialized = new ChatInitialized({ chatId, messageId: firstMessage.id
 const title = ChatInitializedHandler.handle(chatInitialized)
 
 /** The title use case answering every title with `answer`. */
-const layerTitleChatUseCaseTest = (
-  answer: Effect.Effect<void, ChatNotFoundError | LlmError | MessageNotFoundError>,
-) => Layer.mock(TitleChatUseCase, { title: () => answer })
+const layerTitleChatUseCaseTest = (answer: Effect.Effect<void, LlmError | MessageNotFoundError>) =>
+  Layer.mock(TitleChatUseCase, { title: () => answer })
 
 describe('ChatInitializedHandler.handle', () => {
   it.effect("asks the title of the event's message, its chat and its user", () => {
@@ -33,11 +32,6 @@ describe('ChatInitializedHandler.handle', () => {
   })
 
   it.effect.each([
-    {
-      error: new ChatNotFoundError({ id: chatId }),
-      level: 'Info',
-      name: 'a chat gone meanwhile',
-    },
     {
       error: new MessageNotFoundError({ id: firstMessage.id }),
       level: 'Info',
