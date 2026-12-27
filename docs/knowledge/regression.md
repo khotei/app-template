@@ -10,11 +10,11 @@ The rows that show what a change touches; after an upgrade, every row:
 
 | The change touches | Rows |
 |---|---|
-| a use case, a repository or a table of the chat | S1–S8, R1, R2, R11, F1–F5, E1, E2 |
+| a use case, a repository or a table of the chat | S1–S8, R1, R2, R11, F1–F5, E1, E2, E8 |
 | the identity or the user | S1, S12, R6, R7 |
 | the assistant, its prompts or `kernel/llm` | S3–S5, F1, F3, E6 |
 | the usage, a price or a limit | S3, S9, S10, R3–R5, R12, F3, F4, E6 |
-| the api's contract or its handlers | S1–S8, S10–S12, R1–R11, E1, E3–E5, E7 |
+| the api's contract or its handlers | S1–S8, S10–S12, R1–R11, E1, E3–E5, E7, E8 |
 | the web | S11 |
 | a line of the logs | F1, F3–F6 |
 | a queue, its handler or its poll | S3–S5, F1–F5, M1–M3 |
@@ -43,7 +43,7 @@ under `/api`: the port past the tree's `PORT_BASE`, which is 3000 in the main tr
   stage of every tree ([runtime/CLAUDE.md](../../runtime/CLAUDE.md)).
 
 **Cost.** Every ask and every retry reaches a billed provider, and an ask that titles its chat sends
-a second, small request. The table's *Asks* column counts them: 13 for every row that can be run.
+a second, small request. The table's *Asks* column counts them: 14 for every row that can be run.
 An interrupted reply is charged to its user at the worst case, about $0.16 (E6).
 
 The first terminal, where Ctrl-C stops the app. The log holds the database's password, which the
@@ -153,6 +153,7 @@ after it. A limit is switched on in the shell of the start, never in `.env`
 | E5 | A wrong method, or no such route | `req a PUT /chats`; `req a GET /nothing` | 404 with an empty body, which is Effect's router's | 0 | holds, 2026-12-26 |
 | E6 | The usage of an interrupted reply | `req a GET /usage` before F3's ask and after its restart | one call more, `spentUsd` up by about $0.16, before the retry: an [estimate by design](ai.md#each-requests-usage), as no answer told the tokens | 0 | holds, 2026-12-26 |
 | E7 | No content type, and an unknown field | `curl -s -b "$RUN/a.jar" -w '\n%{http_code}\n' -X PATCH "$API/chats/$CHAT" -H 'content-type:' -d '{"title":"My parrot"}'`; `req a PATCH "/chats/$CHAT" -d '{"title":"My parrot","color":"green"}'` | 200 for both: a body with no type is read as JSON, and the field is ignored | 0 | holds, 2026-12-25, the missing type seen on an ask |
+| E8 | An ask its client aborts, then a second ask | [the abort](#the-abort), in a chat with no active Run | `[000` for the first, 409 `RunActiveError` for the second, its `id` the first's Run: the aborted ask goes on to its end, so its message is stored, answered and billed, and the second's is not | 1 | not run yet: composed from the code, where each use case is uninterruptible whole |
 
 ### Modes
 
@@ -227,6 +228,16 @@ kill -9 "$WORKER"
 
 ```sh
 ask a "$CHAT" 'One' & ask a "$CHAT" 'Two' & wait
+```
+
+### The abort
+
+The first curl gives up after 20 ms, and the pause leaves the first ask time to store its Run. `[000`
+printed first shows the abort. `[202` there means the ask ended before it: lower `-m`. `[000`, then
+`[202` for the second, means the abort came before the ask had begun: raise `-m`.
+
+```sh
+req a POST "/chats/$CHAT/messages" -d '{"text":"One"}' -m 0.02; sleep 0.2; ask a "$CHAT" 'Two'
 ```
 
 ### The logs
