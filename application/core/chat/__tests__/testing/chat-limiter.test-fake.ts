@@ -18,7 +18,9 @@ export const UsagesRefusingTest = Layer.mock(UserLlmUsageLimiter, {
   ensureBelowLimit: () => Effect.fail(limitReached),
 })
 
-/** A stub of usage's budget limiter passing every ask and retry, as under the global budget. */
+/**
+ * A stub of usage's budget limiter passing every create, ask and retry, as under the global budget.
+ */
 export const BudgetsPassingTest = Layer.mock(LlmUsageGlobalBudgetLimiter, {
   ensureBelowBudget: Effect.void,
 })

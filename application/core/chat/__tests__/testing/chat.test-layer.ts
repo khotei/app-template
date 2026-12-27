@@ -21,6 +21,7 @@ import { ChatContextReader } from '#chat/services/chat-context-reader'
 import { ChatContextSummariser } from '#chat/services/chat-context-summariser'
 import { RunLimiter } from '#chat/services/run-limiter'
 import { AskMessageUseCase } from '#chat/use-cases/ask-message.use-case'
+import { CreateChatUseCase } from '#chat/use-cases/create-chat.use-case'
 import { ReplyToMessageUseCase } from '#chat/use-cases/reply-to-message.use-case'
 import { RetryMessageUseCase } from '#chat/use-cases/retry-message.use-case'
 import { TitleChatUseCase } from '#chat/use-cases/title-chat.use-case'
@@ -77,6 +78,7 @@ export const layerChatTest = (
   UserChatController.layerNoDeps.pipe(
     Layer.provideMerge(
       Layer.mergeAll(
+        CreateChatUseCase.layerNoDeps,
         AskMessageUseCase.layerNoDeps,
         RetryMessageUseCase.layerNoDeps,
         ReplyToMessageUseCase.layerNoDeps,

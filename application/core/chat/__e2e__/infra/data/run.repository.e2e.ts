@@ -18,7 +18,7 @@ import { RunFactory } from '#chat/domain/run/run-factory'
 import {
   type ActiveRun,
   FailedRun,
-  QueuedRun,
+  type QueuedRun,
   Run,
   RunNotFoundError,
   StartedRun,
@@ -49,7 +49,7 @@ const userMessage = {
 const overloaded = Cause.fail('529 overloaded')
 
 /** `userMessage` as its Run names it. */
-const userMessageOfRun = { chatId, id: userMessageId, userId }
+const userMessageOfRun = { chatId, userId, userMessageId }
 
 /** A second before `epoch`, the time an update writes: when an arrow's Run was made. */
 const madeAt = DateTime.makeUnsafe(-1000)
@@ -63,14 +63,14 @@ const usage = {
 }
 
 /** A new queued Run of `userMessage`, not stored. */
-const newQueued = RunFactory.generateFields.pipe(
-  Effect.map((generated) => RunFactory.buildQueuedRun(userMessageOfRun, generated)),
-)
+const newQueued = RunFactory.buildQueuedRun(userMessageOfRun)
 
 /** A queued Run of `userMessage` made at `madeAt`, not stored. */
-const newEarlier = newQueued.pipe(
-  Effect.map((queued) => new QueuedRun({ ...queued, createdAt: madeAt, updatedAt: madeAt })),
-)
+const newEarlier = RunFactory.buildQueuedRun({
+  ...userMessageOfRun,
+  createdAt: madeAt,
+  updatedAt: madeAt,
+})
 
 /** The user and two chats of theirs, in one the user message a Run answers and the reply to it. */
 const seed = Effect.gen(function* () {

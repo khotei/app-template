@@ -3,6 +3,7 @@ import { Schema, Struct } from 'effect'
 import {
   AssistantMessage,
   Chat,
+  ChatTitle,
   CompletedRun,
   Run,
   UserMessage,
@@ -23,9 +24,18 @@ export const ApiChat = Chat.json
   .mapFields((fields) => Struct.assign(fields, { run: Schema.OptionFromNullOr(ApiRun) }))
   .annotate({ identifier: 'ApiChat' })
 
+/** A chat's title as a request gives it, trimmed before it is checked. */
+export const ApiChatTitle = Schema.Trim.pipe(Schema.decodeTo(ChatTitle))
+
 export const ApiUserMessage = UserMessage.json
   .mapFields((fields) => Struct.assign(fields, { run: ApiRun }))
   .annotate({ identifier: 'ApiUserMessage' })
+
+/** What a request says of a user's message. */
+export const ApiUserMessageFields = Schema.Struct({
+  // In code points, as the published `maxLength` counts, not in UTF-16 units.
+  text: UserMessage.fields.text.check(Schema.isMaxCodePoints(20_000)),
+})
 
 const ApiAssistantMessage = AssistantMessage.json
   .mapFields((fields) => Struct.assign(fields, { run: ApiCompletedRun }))

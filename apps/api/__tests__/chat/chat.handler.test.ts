@@ -19,6 +19,7 @@ import {
   completedRun,
   failedRun,
   firstMessage,
+  lisbonWeekend,
   owner,
   queuedRun,
   startedRun,
@@ -85,31 +86,59 @@ describe('chats', () => {
   )
 
   it.effect.each([
-    { body: { text: '  ' }, field: 'text', method: 'post', name: 'a blank text', path: askPath },
+    { body: { text: '  ' }, issue: ['text'], method: 'post', name: 'a blank text', path: askPath },
     {
       body: { text: 'a'.repeat(20_001) },
-      field: 'text',
+      issue: ['text'],
       method: 'post',
       name: 'a text of 20,001 letters',
       path: askPath,
     },
     {
       body: { text: '😀'.repeat(20_001) },
-      field: 'text',
+      issue: ['text'],
       method: 'post',
       name: 'a text of 20,001 emoji',
       path: askPath,
     },
     {
       body: { title: 'a\u0000b' },
-      field: 'title',
+      issue: ['title'],
       method: 'patch',
       name: 'a title holding U+0000',
       path: `/chats/${chat.id}`,
     },
+    {
+      body: {},
+      issue: ['message'],
+      method: 'post',
+      name: 'no message for a new chat',
+      path: '/chats',
+    },
+    {
+      body: { message: { text: '  ' } },
+      issue: ['message', 'text'],
+      method: 'post',
+      name: 'a blank first message',
+      path: '/chats',
+    },
+    {
+      body: { message: hello, title: '  ' },
+      issue: ['title'],
+      method: 'post',
+      name: 'a blank title for a new chat',
+      path: '/chats',
+    },
+    {
+      body: { message: hello, title: null },
+      issue: ['title'],
+      method: 'post',
+      name: 'a null title for a new chat',
+      path: '/chats',
+    },
   ] as const)(
     'a payload with $name is 400 RequestInvalidError naming the field, before a service is asked',
-    ({ body, field, method, path }) =>
+    ({ body, issue, method, path }) =>
       Effect.gen(function* () {
         const http = yield* HttpClient.HttpClient
 
@@ -121,9 +150,26 @@ describe('chats', () => {
         assert.strictEqual(response.status, 400)
         assert.deepStrictEqual(
           Arr.map(error.issues, ({ path }) => path),
-          [[field]],
+          [issue],
         )
       }).pipe(Effect.provide(asOwner())),
+  )
+
+  it.effect('POST /chats with no body is 400 RequestInvalidError, before a service is asked', () =>
+    Effect.gen(function* () {
+      const http = yield* HttpClient.HttpClient
+
+      const response = yield* http.post('/chats')
+
+      const error = yield* response.json.pipe(
+        Effect.flatMap((json) => Schema.decodeUnknownEffect(RequestInvalidError)(json)),
+      )
+      assert.strictEqual(response.status, 400)
+      assert.deepStrictEqual(
+        Arr.map(error.issues, ({ path }) => path),
+        [[]],
+      )
+    }).pipe(Effect.provide(asOwner())),
   )
 
   it.effect(
@@ -231,6 +277,16 @@ describe('chats', () => {
     },
     {
       mocks: {
+        userChats: { createChat: () => Effect.fail(limitReached) },
+      } satisfies ApiServiceMocks,
+      name: 'a create past the limit is 429 LlmUsageLimitReachedError',
+      options: { body: HttpBody.jsonUnsafe({ message: hello }) },
+      path: '/chats',
+      status: 429,
+      wire: { _tag: 'LlmUsageLimitReachedError', renewsAt: limitRenewsAt },
+    },
+    {
+      mocks: {
         userChats: { askMessage: () => Effect.fail(limitReached) },
       } satisfies ApiServiceMocks,
       name: 'an ask past the limit is 429 LlmUsageLimitReachedError',
@@ -251,6 +307,16 @@ describe('chats', () => {
     },
     {
       mocks: {
+        userChats: { createChat: () => Effect.fail(budgetReached) },
+      } satisfies ApiServiceMocks,
+      name: 'a create past the global budget is 429 LlmUsageGlobalBudgetReachedError',
+      options: { body: HttpBody.jsonUnsafe({ message: hello }) },
+      path: '/chats',
+      status: 429,
+      wire: { _tag: 'LlmUsageGlobalBudgetReachedError', renewsAt: budgetRenewsAt },
+    },
+    {
+      mocks: {
         userChats: { askMessage: () => Effect.fail(budgetReached) },
       } satisfies ApiServiceMocks,
       name: 'an ask past the global budget is 429 LlmUsageGlobalBudgetReachedError',
@@ -268,6 +334,16 @@ describe('chats', () => {
       path: `/chats/${chat.id}/runs`,
       status: 429,
       wire: { _tag: 'LlmUsageGlobalBudgetReachedError', renewsAt: budgetRenewsAt },
+    },
+    {
+      mocks: {
+        userChats: { createChat: () => Effect.fail(runLimitReached) },
+      } satisfies ApiServiceMocks,
+      name: 'a create past the active Runs limit is 429 RunLimitReachedError',
+      options: { body: HttpBody.jsonUnsafe({ message: hello }) },
+      path: '/chats',
+      status: 429,
+      wire: { _tag: 'RunLimitReachedError', userId: owner },
     },
     {
       mocks: {
@@ -398,24 +474,40 @@ describe('chats', () => {
     )
   })
 
-  it.effect("POST /chats creates the user's chat, and is 201 with it", () => {
-    const createChat = Spy.effect((_fields: unknown) => Effect.succeed(chat))
-    return Effect.gen(function* () {
-      const api = yield* ApiClient
+  it.effect.each([
+    { body: { message: hello }, name: 'with no title', title: Option.none() },
+    {
+      body: { message: hello, title: ` ${lisbonWeekend} ` },
+      name: 'with the title sent, trimmed,',
+      title: Option.some(lisbonWeekend),
+    },
+  ])(
+    "POST /chats $name creates the user's chat from its first message, and is 201 with its Run",
+    ({ body, title }) => {
+      const createChat = Spy.effect((_created: unknown) => Effect.succeed(withNewest(queuedRun)))
+      return Effect.gen(function* () {
+        const http = yield* HttpClient.HttpClient
 
-      const [created, response] = yield* api.chats.create({ responseMode: 'decoded-and-response' })
+        const response = yield* http.post('/chats', { body: HttpBody.jsonUnsafe(body) })
 
-      assert.strictEqual(response.status, 201)
-      assert.strictEqual(created.id, chat.id)
-      assert.deepStrictEqual(yield* ranWith(createChat), [{ userId: owner }])
-    }).pipe(
-      Effect.provide(
-        asOwner({
-          userChats: { createChat },
-        }),
-      ),
-    )
-  })
+        assert.strictEqual(response.status, 201)
+        assert.nestedInclude(yield* response.json, {
+          id: chat.id,
+          'run.id': queuedRun.id,
+          'run.status': 'queued',
+        })
+        assert.deepStrictEqual(yield* ranWith(createChat), [
+          { text: 'Hello', title, userId: owner },
+        ])
+      }).pipe(
+        Effect.provide(
+          asOwner({
+            userChats: { createChat: (fields, text) => createChat({ ...fields, text }) },
+          }),
+        ),
+      )
+    },
+  )
 
   it.effect("DELETE /chats/:chatId deletes the user's chat, and is 204", () => {
     const deleteChat = Spy.effect((_where: unknown) => Effect.void)
@@ -572,7 +664,7 @@ describe('chats', () => {
       ),
   )
 
-  it.effect('a chat before its first ask reaches the wire with a null Run', () =>
+  it.effect('a chat stored with no message reaches the wire with a null Run', () =>
     Effect.gen(function* () {
       const http = yield* HttpClient.HttpClient
 

@@ -450,8 +450,14 @@ describe('ReplyToMessageUseCase', () => {
           reply: Effect.succeed(sure),
           summary: Effect.succeed('A summary.'),
         })
-        // The user renames the chat while the assistant answers.
-        const renamed = new Chat({ ...chat, title: Option.some(ChatTitle.make('Lisbon')) })
+        // The user renames the chat while the assistant answers; older than the write, so a cut
+        // chat that took new times differs.
+        const renamed = new Chat({
+          ...chat,
+          createdAt: DateTime.makeUnsafe(-2000),
+          title: Option.some(ChatTitle.make('Lisbon')),
+          updatedAt: DateTime.makeUnsafe(-1000),
+        })
         const chatReads = Ref.makeUnsafe<ReadonlyArray<ChatWhere>>([])
         const repositories = replyRepositories({ history: [long, longReply, short] })
         const mocks = {

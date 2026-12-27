@@ -1,8 +1,8 @@
-import { Cause, Struct } from 'effect'
+import { Cause, Effect, Struct, type Types } from 'effect'
 
 import { SchemaModel } from '@app-template/packages/schema'
 
-import type { UserMessage } from '#chat/domain/message/message.model'
+import { MessageFactory } from '#chat/domain/message/message-factory'
 import type { MessageId } from '#chat/domain/message/message.util'
 import {
   type ActiveRun,
@@ -14,35 +14,28 @@ import {
 } from '#chat/domain/run/run.model'
 
 /**
- * Runs, one function each: `build…` makes a new one, handed what `generateFields` generates;
+ * Runs, one function each: `build…` makes a new one, generating the ids and times it is not given;
  * `moveTo…` makes the next variant of the one it is given. It checks nothing and stores nothing.
  */
 export class RunFactory {
   /** The id and times of a new Run, other ones each time it runs. */
   static readonly generateFields = SchemaModel.generateFields(QueuedRun)
 
-  /** The first Run of a user message. */
-  static readonly buildQueuedRun = (
-    message: Pick<UserMessage, 'chatId' | 'id' | 'userId'>,
-    generated: Pick<QueuedRun, 'createdAt' | 'id' | 'updatedAt'>,
-  ): QueuedRun =>
-    new QueuedRun({
-      ...generated,
-      ...Struct.pick(message, ['chatId', 'userId']),
-      status: 'queued',
-      userMessageId: message.id,
-    })
+  /** A new Run in a chat, of the user message `userMessageId` names, a new one's id if not given. */
+  static readonly buildQueuedRun = Effect.fnUntraced(function* (
+    fields: Types.Simplify<
+      Partial<Pick<QueuedRun, 'createdAt' | 'id' | 'updatedAt' | 'userMessageId'>> &
+        Pick<QueuedRun, 'chatId' | 'userId'>
+    >,
+  ): Effect.fn.Return<QueuedRun> {
+    const { id: userMessageId } = yield* MessageFactory.generateFields
+    const generated = yield* RunFactory.generateFields
+    return new QueuedRun({ userMessageId, ...generated, ...fields, status: 'queued' })
+  })
 
   /** The next Run of the user message `failed` left with no reply. */
-  static readonly buildRetryRun = (
-    failed: FailedRun,
-    generated: Pick<QueuedRun, 'createdAt' | 'id' | 'updatedAt'>,
-  ): QueuedRun =>
-    new QueuedRun({
-      ...generated,
-      ...Struct.pick(failed, ['chatId', 'userId', 'userMessageId']),
-      status: 'queued',
-    })
+  static readonly buildRetryRun = (failed: FailedRun): Effect.Effect<QueuedRun> =>
+    RunFactory.buildQueuedRun(Struct.pick(failed, ['chatId', 'userId', 'userMessageId']))
 
   static readonly moveToStarted = (queued: QueuedRun): StartedRun =>
     new StartedRun({ ...queued, status: 'started' })

@@ -13,10 +13,9 @@ export class RunRetry {
    */
   static readonly buildQueuedRun = (
     chat: Pick<Chat, 'run'>,
-    generated: Pick<QueuedRun, 'createdAt' | 'id' | 'updatedAt'>,
   ): Effect.Effect<QueuedRun, RunNotRetryableError> =>
     Effect.fromOption(
       Option.filter(chat.run, (run) => RunPolicy.isRetryable(run)),
       () => new RunNotRetryableError(),
-    ).pipe(Effect.map((failed) => RunFactory.buildRetryRun(failed, generated)))
+    ).pipe(Effect.flatMap((failed) => RunFactory.buildRetryRun(failed)))
 }

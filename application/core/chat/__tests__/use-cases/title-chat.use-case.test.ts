@@ -1,21 +1,18 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Option, Struct } from 'effect'
+import { DateTime, Effect, Number as Num, Option, Ref, Struct } from 'effect'
 import { Spy } from 'effect/testing'
 
 import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 import { recordBilledOwners } from '@app-template/application/usage/testing'
 import { assertSchemaEquals, ranWith, recordLogs } from '@app-template/packages/testing'
 
-import { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
+import { Chat } from '#chat/domain/chat/chat.model'
 import { MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
+import type { ChatsSelectOptions, ChatsWhere } from '#chat/infra/data/chat.repository'
 import type { MessageWhere } from '#chat/infra/data/message.repository'
 import { TitleChatUseCase } from '#chat/use-cases/title-chat.use-case'
 import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
-import {
-  recordChatReads,
-  recordChatWrites,
-  stubMessageRead,
-} from '#testing/chat/chat-repository.test-fake'
+import { recordChatWrites, stubMessageRead } from '#testing/chat/chat-repository.test-fake'
 import {
   chat,
   chatId,
@@ -26,6 +23,23 @@ import {
 } from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 
+/** A stub of the chat's read: `first` answers the first one, `later` each one after it. */
+function stubChatReadsInTurn({
+  first,
+  later,
+}: {
+  readonly first: ReadonlyArray<Chat>
+  readonly later: ReadonlyArray<Chat>
+}) {
+  const count = Ref.makeUnsafe(0)
+  return {
+    select: () =>
+      Ref.getAndUpdate(count, (earlier) => Num.increment(earlier)).pipe(
+        Effect.map((earlier) => (earlier === 0 ? first : later)),
+      ),
+  }
+}
+
 describe('TitleChatUseCase', () => {
   describe('title', () => {
     it.effect(
@@ -35,16 +49,26 @@ describe('TitleChatUseCase', () => {
           ...firstMessage,
           text: `${'a'.repeat(2_000)}${'b'.repeat(1_000)}`,
         })
+        // Older than the write, so a titled chat that took new times differs.
         const read = new Chat({
           ...chat,
           context: Option.some({ compacted: 'A summary.', headMessageId: firstMessage.id }),
+          createdAt: DateTime.makeUnsafe(-2000),
+          updatedAt: DateTime.makeUnsafe(-1000),
         })
         const assistant = recordChatAssistant({ title: Effect.succeed(lisbonWeekend) })
         const meter = recordBilledOwners()
         const { logs, layer: logger } = recordLogs()
         const getMessage = Spy.effect((_where: MessageWhere) => Effect.succeed(long))
-        const chatReads = recordChatReads(read)
-        const chats = recordChatWrites(chatReads.mock)
+        const getChats = Spy.effect(
+          (_read: {
+            readonly options: ChatsSelectOptions | undefined
+            readonly where: ChatsWhere
+          }) => Effect.succeed([read]),
+        )
+        const chats = recordChatWrites({
+          select: (where, options) => getChats({ options, where }),
+        })
         return Effect.gen(function* () {
           const titles = yield* TitleChatUseCase
 
@@ -53,8 +77,13 @@ describe('TitleChatUseCase', () => {
           assert.deepStrictEqual(yield* ranWith(getMessage), [
             { chatId, id: firstMessage.id, userId: owner },
           ])
-          assert.deepStrictEqual(yield* chatReads.reads, [
-            { id: chatId, title: Option.none(), userId: owner },
+          const untitled = {
+            options: { limit: 1 },
+            where: { id: chatId, title: Option.none(), userId: owner },
+          }
+          assert.deepStrictEqual(yield* ranWith(getChats), [
+            untitled, // before the billed ask
+            untitled, // right before the write
           ])
           assert.deepStrictEqual(yield* chats.updates, [
             {
@@ -74,7 +103,7 @@ describe('TitleChatUseCase', () => {
           Effect.provide([
             layerChatTest(
               {
-                chats: Struct.pick(chats.mock, ['getOne', 'update']),
+                chats: Struct.pick(chats.mock, ['select', 'update']),
                 messages: stubMessageRead(getMessage),
               },
               { assistant: assistant.layer, meter: meter.layer },
@@ -122,21 +151,81 @@ describe('TitleChatUseCase', () => {
     )
 
     it.effect(
-      'when its read finds no untitled chat, one titled or deleted before it, fails ChatNotFoundError after the billed ask, writing no title',
+      'of a chat titled, or gone since its message was read, succeeds, asking, billing and writing nothing',
       () => {
         const assistant = recordChatAssistant({ title: Effect.succeed(lisbonWeekend) })
         const meter = recordBilledOwners()
-        const chats = recordChatWrites({
-          getOne: (where) => Effect.fail(new ChatNotFoundError({ id: where.id })),
-        })
+        const chats = recordChatWrites({ select: () => Effect.succeed([]) })
         return Effect.gen(function* () {
           const titles = yield* TitleChatUseCase
 
-          const error = yield* titles
-            .title({ chatId, id: firstMessage.id, userId: owner })
-            .pipe(Effect.flip)
+          yield* titles.title({ chatId, id: firstMessage.id, userId: owner })
 
-          assertSchemaEquals(ChatNotFoundError, error, new ChatNotFoundError({ id: chatId }))
+          assert.deepStrictEqual(
+            {
+              asked: yield* assistant.texts,
+              billed: yield* meter.billed,
+              updates: yield* chats.updates,
+            },
+            { asked: [], billed: [], updates: [] },
+          )
+        }).pipe(
+          Effect.provide(
+            layerChatTest(
+              {
+                chats: Struct.pick(chats.mock, ['select', 'update']),
+                messages: stubMessageRead(() => Effect.succeed(firstMessage)),
+              },
+              { assistant: assistant.layer, meter: meter.layer },
+            ),
+          ),
+        )
+      },
+    )
+
+    it.effect('of a chat whose context a reply cut during the ask keeps that context', () => {
+      const cut = new Chat({
+        ...chat,
+        context: Option.some({ compacted: 'A summary.', headMessageId: firstMessage.id }),
+      })
+      const assistant = recordChatAssistant({ title: Effect.succeed(lisbonWeekend) })
+      const meter = recordBilledOwners()
+      const chats = recordChatWrites(stubChatReadsInTurn({ first: [chat], later: [cut] }))
+      return Effect.gen(function* () {
+        const titles = yield* TitleChatUseCase
+
+        yield* titles.title({ chatId, id: firstMessage.id, userId: owner })
+
+        assert.deepStrictEqual(yield* chats.updates, [
+          {
+            chat: new Chat({ ...cut, title: Option.some(lisbonWeekend) }),
+            where: { title: Option.none() },
+          },
+        ])
+      }).pipe(
+        Effect.provide(
+          layerChatTest(
+            {
+              chats: Struct.pick(chats.mock, ['select', 'update']),
+              messages: stubMessageRead(() => Effect.succeed(firstMessage)),
+            },
+            { assistant: assistant.layer, meter: meter.layer },
+          ),
+        ),
+      )
+    })
+
+    it.effect(
+      'of a chat titled or deleted during the ask succeeds after the billed ask, writing no title',
+      () => {
+        const assistant = recordChatAssistant({ title: Effect.succeed(lisbonWeekend) })
+        const meter = recordBilledOwners()
+        const chats = recordChatWrites(stubChatReadsInTurn({ first: [chat], later: [] }))
+        return Effect.gen(function* () {
+          const titles = yield* TitleChatUseCase
+
+          yield* titles.title({ chatId, id: firstMessage.id, userId: owner })
+
           assert.deepStrictEqual(yield* chats.updates, [])
           assert.deepStrictEqual(yield* assistant.texts, ['Plan a weekend in Lisbon'])
           assert.deepStrictEqual(yield* meter.billed, [
@@ -149,7 +238,7 @@ describe('TitleChatUseCase', () => {
           Effect.provide(
             layerChatTest(
               {
-                chats: Struct.pick(chats.mock, ['getOne', 'update']),
+                chats: Struct.pick(chats.mock, ['select', 'update']),
                 messages: stubMessageRead(() => Effect.succeed(firstMessage)),
               },
               { assistant: assistant.layer, meter: meter.layer },

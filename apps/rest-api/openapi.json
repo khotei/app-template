@@ -47,7 +47,60 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "LlmUsageLimitReachedError | LlmUsageGlobalBudgetReachedError | RunLimitReachedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/LlmUsageLimitReachedErrorEncoded"
+                    },
+                    {
+                      "$ref": "#/components/schemas/LlmUsageGlobalBudgetReachedErrorEncoded"
+                    },
+                    {
+                      "$ref": "#/components/schemas/RunLimitReachedErrorEncoded"
+                    }
+                  ]
+                }
+              }
+            }
           }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "message": {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string",
+                        "pattern": "^[^\\0]*$",
+                        "maxLength": 20000
+                      }
+                    },
+                    "required": [
+                      "text"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "title": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "message"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": true
         }
       },
       "get": {

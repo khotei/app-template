@@ -29,7 +29,7 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
 - `domain/` imports `effect`, another module's model entry, `@app-template/packages/schema` and
   `type-fest` for types, nothing else; never the kernel, so a value its table declares (a limit,
   an enum's values) the model declares again.
-- Every pure unit that holds a business rule or a model's value sits in `domain/`. A pure step
+- Every rule group, and every pure unit that holds a model's value, sits in `domain/`. A pure step
   that holds neither and several files of a module share is a `<subject>.util.ts`, placed by
   `step-used-once-stays-in-its-flow`, importing what its folder may; one every module may use, a
   field's schema too, is a group of its subject's package (`schema`).
@@ -53,10 +53,11 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
   (`summarise`). No role: a setting, a package's or kernel part's `.client`, a script's
   `<topic>.service.ts`.
 - Rule groups by kind: `<Model>Policy` (`ensure…`, `is…`, `build…` of what they compare);
-  `<Model>Factory`, pure (`build<What>`, `moveTo<Status>`) but for `generateFields`,
-  `SchemaModel.generateFields` run for its model; `<Model><Value>` for one value (`build…`); in
-  usage also `<Model>State`, and `<Model>Changes` for what a listing changes of the stored records
-  (`diff`). A group that cuts a list of records is `<Model>Cutter`.
+  `<Model>Factory`: `generateFields`, `SchemaModel.generateFields` run for its model, `build<What>`,
+  which in chat runs it for the id and times it is not given and elsewhere takes them, and
+  `moveTo<Status>`; `<Model><Value>` for one value (`build…`); in usage also `<Model>State`, and
+  `<Model>Changes` for what a listing changes of the stored records (`diff`). A group that cuts a
+  list of records is `<Model>Cutter`.
 - A wire error's status sits on its class (`httpApiStatus`, the third argument of
   `Schema.TaggedError`): `404` a record not found, `409` a record whose state refuses, `429` a
   limit reached, `401` an unknown caller; a class without it, or with it misspelt, serves `500`

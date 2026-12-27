@@ -26,13 +26,15 @@ const keepWhere = <W>(where: W | undefined) => UndefinedOr.map(where, (given) =>
 
 /**
  * A recorder standing in for `ChatRepository`: its reads are `reads`; it keeps what each insert,
- * update and delete is handed, an insert answering it and an update the chat with `epoch` as its
- * `updatedAt`; a read left out dies on its first call.
+ * update and delete is handed, an insert running `before` first and answering what it was handed,
+ * an update answering the chat with `epoch` as its `updatedAt`; a read left out dies on its first
+ * call.
  */
 export function recordChatWrites(
   reads: Layer.PartialEffectful<Pick<ChatRepository['Service'], 'getOne' | 'select'>> = {},
+  { before }: { readonly before?: Effect.Effect<void> } = {},
 ) {
-  const { insert, inserts } = recordInserts<ChatInsert>()
+  const { insert, inserts } = recordInserts<ChatInsert>(before)
   const updates = Spy.effect(
     (_update: { readonly chat: Chat; readonly where?: ChatUpdateWhere }) => Effect.void,
   )

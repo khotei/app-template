@@ -75,8 +75,8 @@ paths:
     helper's own mapped or conditional type, alone or in an intersection, an alias of another
     named generic or of a union (its members are wrapped each), and an intersection with a type
     that has signatures or with a library's own interface (an `Effect`, a class) take none.
-  - A generator leaves early on `Option.isNone` or `Option.isSome` where that side only leaves,
-    and a condition over open data that only leaves ends it by an early return, not by
+  - In a generator an `if` on `Option.isNone` or `Option.isSome` stands where one side does
+    nothing or only leaves, and a refusal over open data leaves by an early return, not by
     `filterOrFail`.
   - A `for … of` around `yield*` stays where the loop exits early.
   - `Struct.pick` copies own fields only: a value a class computes by a getter is set by hand.
@@ -103,8 +103,8 @@ paths:
 - **Tier:** form
 
 ### pure-code-returns-plain-values
-- **Subject:** a computation that reads no service and performs no effect (a builder, a mapper, a
-  business rule over values, a check that refuses).
+- **Subject:** a computation that reads no service and performs no effect (a builder that
+  generates nothing, a mapper, a business rule over values, a check that refuses).
 - **Requirement:** it returns its value, not an `Effect`; one that can refuse returns an effect
   that only succeeds with what it answers, if anything, or fails with its refusal, or, where no
   caller settles that refusal, dies of it; its caller yields it as it is

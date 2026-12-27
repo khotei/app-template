@@ -15,11 +15,12 @@ paths:
   between variants of one design.
 - **Requirement:** "minimal" means the plainest form, judged inside each unit: the fewest concepts
   (a library's function that names the shape it handles counts as one concept, as the
-  hand-written form it replaces does), the flattest nesting, each step's input in plain sight, a
-  complication's cause removed rather than moved, and no dead code. Never fewer lines, callers or
-  names: a fold of a unit into its caller or the unit below, a merge of two units or a dropped
-  pass-through is proposed to the codebase's owner, naming the purpose each unit holds and where
-  it lives afterwards, never made in passing.
+  hand-written form it replaces does), the flattest nesting (steps inside the `if` they hang
+  on are none to flatten), each step's input in plain sight, a complication's cause removed rather
+  than moved, and no dead code. Never fewer lines, callers or names: a fold of a unit into its
+  caller or the unit below, a merge of two units or a dropped pass-through is proposed to the
+  codebase's owner, naming the purpose each unit holds and where it lives afterwards, never made
+  in passing.
 - **Applicability:**
   - Dead code is code, a field, an error or a type that no production path, caller of the API or
     operator reads and no published interface offers on purpose. It goes with its tests and
