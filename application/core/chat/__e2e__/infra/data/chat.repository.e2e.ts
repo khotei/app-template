@@ -41,7 +41,13 @@ const seedUsers = Effect.fnUntraced(function* (...ids: ReadonlyArray<UserId>) {
 const newChat = (userId: UserId, createdAt: DateTime.Utc = epoch) =>
   ChatFactory.generateFields.pipe(
     Effect.map((generated) =>
-      ChatFactory.buildChat({ ...generated, createdAt, updatedAt: createdAt, userId }),
+      ChatFactory.buildChat({
+        ...generated,
+        createdAt,
+        title: Option.none(),
+        updatedAt: createdAt,
+        userId,
+      }),
     ),
   )
 

@@ -1,9 +1,10 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Struct } from 'effect'
+import { DateTime, Effect } from 'effect'
 
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
 import { MessageAdmission } from '#chat/domain/message/message-admission'
+import { UserMessage } from '#chat/domain/message/message.model'
 import { RunActiveError } from '#chat/domain/run/run.model'
 import {
   chat,
@@ -13,9 +14,12 @@ import {
   withNewest,
 } from '#testing/chat/chat.test-fixture'
 
-/** What `firstMessage` is made of, its ids and times those of it and its Run. */
+/** Past the Run's own time, so a message that took that one differs. */
+const createdAt = DateTime.makeUnsafe(1000)
+
+/** What `firstMessage`, said at `createdAt`, is made of. */
 const userMessageParts = {
-  generated: { message: Struct.pick(firstMessage, ['createdAt', 'id']), run: queuedRunGenerated },
+  generated: { message: { createdAt, id: firstMessage.id }, run: queuedRunGenerated },
   text: firstMessage.text,
 }
 
@@ -24,7 +28,7 @@ describe('MessageAdmission.buildUserMessage', () => {
     Effect.gen(function* () {
       const admitted = yield* MessageAdmission.buildUserMessage(chat, userMessageParts)
 
-      assert.deepStrictEqual(admitted, firstMessage)
+      assert.deepStrictEqual(admitted, new UserMessage({ ...firstMessage, createdAt }))
     }),
   )
 

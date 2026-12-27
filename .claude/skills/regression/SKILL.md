@@ -25,8 +25,9 @@ holds each scenario, its commands, what must be seen and what is known to differ
    `HEAD`; nothing given: `diff`. A row marked `not run` joins only when what its reason names has
    changed; one marked `not run yet` joins. Add the rows a chosen one builds on. Done when the rows
    stand in an order that needs the fewest starts, their *Asks* summed.
-2. **The cap.** `asks=<n>`, else 14 billed asks a regression run, a retry counted as one. Over it,
-   drop rows, named in the report. Done when the sum is within it; count as you go and stop at it.
+2. **The cap.** `asks=<n>`, else the total the document's *Cost* paragraph names, in billed asks a
+   regression run, a retry counted as one. Over it, drop rows, named in the report. Done when the
+   sum is within it; count as you go and stop at it.
 3. **The start.** Note `git rev-parse --short HEAD` and `docker ps --format '{{.Names}}'`. A key is
    set when `grep -cE '^<KEY>="?[^"[:space:]]' .env` counts it. Start nothing while
    `ALCHEMY_FLOCI_IMAGE` is set, or while the running floci's image differs from the one Alchemy

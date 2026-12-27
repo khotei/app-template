@@ -45,9 +45,7 @@ describe('the journey over both app layers', { concurrent: false }, () => {
         Effect.gen(function* () {
           const api = yield* ApiClient
           const user = yield* api.identity.recognise()
-
           const chat = yield* api.chats.create({ payload: { message: { text: 'Hello' } } })
-
           const first = yield* Effect.fromOption(chat.run)
           const finished = yield* api.chats
             .getRun({ params: { chatId: chat.id, runId: first.id } })
@@ -61,10 +59,12 @@ describe('the journey over both app layers', { concurrent: false }, () => {
               Effect.repeat({ schedule: pollSchedule, until: (read) => Option.isSome(read.title) }),
               Effect.timeout(pollTimeout),
             )
+
           const asked = yield* api.chats.askMessage({
             params: { chatId: chat.id },
             payload: { text: 'And again?' },
           })
+
           yield* api.chats
             .getRun({ params: { chatId: chat.id, runId: asked.run.id } })
             .pipe(

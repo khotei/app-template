@@ -597,8 +597,7 @@ item moves it into its own `Later` and deletes it here.
   stage picks, which skips the HTTP. The owner's word of 2026-12-26: later, not now.
 
 - No case renames a chat over the real database, through its controller or the api
-  (`UserChatController.renameChat`, `application/core/chat/controllers/user-chat-controller.ts:103`;
-  `PATCH /chats/:chatId`, `apps/rest-api/chat/chat.http.ts:42`); the rule is
+  (`UserChatController.renameChat`; `PATCH /chats/:chatId`); the rule is
   [backend-behaviour-proven-on-the-backend](../../.claude/rules/tests/backend.md#backend-behaviour-proven-on-the-backend).
   The controller's and the handler's cases run over doubles, and the repository's write of a title
   has its own on the database. The owner moved it here at the lab's close. Way out: a rename in the

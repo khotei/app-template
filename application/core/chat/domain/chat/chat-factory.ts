@@ -10,13 +10,13 @@ export class ChatFactory {
   static readonly generateFields = SchemaModel.generateFields(Chat)
 
   /**
-   * A chat of `fields`: a new one's, or those of a chat with one replaced. Given no title it is
-   * untitled, given no context it was never cut.
+   * A chat of `fields`: a new one's, or those of a chat with one replaced. Given no context it
+   * was never cut.
    */
   static readonly buildChat = (
     fields: Types.Simplify<
-      Partial<Pick<Chat, 'context' | 'run' | 'title'>> &
-        Pick<Chat, 'createdAt' | 'id' | 'updatedAt' | 'userId'>
+      Partial<Pick<Chat, 'context' | 'run'>> &
+        Pick<Chat, 'createdAt' | 'id' | 'title' | 'updatedAt' | 'userId'>
     >,
-  ): Chat => new Chat({ context: Option.none(), title: Option.none(), ...fields })
+  ): Chat => new Chat({ context: Option.none(), ...fields })
 }

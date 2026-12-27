@@ -54,6 +54,7 @@ describe('CreateChatUseCase', () => {
           const [run] = yield* runs.inserts
           assert.instanceOf(run, QueuedRun)
           assert.isTrue(isUuidV7(created.id) && isUuidV7(run.id) && isUuidV7(run.userMessageId))
+          assert.lengthOf(Arr.dedupe([created.id, run.id, run.userMessageId]), 3)
           assert.deepStrictEqual(
             run,
             new QueuedRun({
