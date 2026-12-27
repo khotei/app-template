@@ -38,12 +38,12 @@ const known = {
 describe('identity', () => {
   it.effect('POST /identity is 201 with an HttpOnly, Lax, one-year cookie and no Secure', () =>
     Effect.gen(function* () {
-      const api = yield* ApiClient
+      const http = yield* HttpClient.HttpClient
 
-      const [, response] = yield* api.identity.recognise({ responseMode: 'decoded-and-response' })
+      const response = yield* http.post('/identity')
 
-      const cookie = Cookies.get(response.cookies, 'user_secret').pipe(Option.getOrThrow)
       assert.strictEqual(response.status, 201)
+      const cookie = Cookies.get(response.cookies, 'user_secret').pipe(Option.getOrThrow)
       assert.strictEqual(cookie.value, freshSecret)
       assert.deepStrictEqual(cookie.options, issuedCookie)
     }).pipe(Effect.provide(layerApiTest({ identity: newcomer }))),

@@ -1,16 +1,18 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Effect } from 'effect'
-
-import { ApiClient } from '@app-template/application/public/rest-api/testing'
+import { HttpClient } from 'effect/http'
 
 import { layerApiTest } from '#testing/api.test-layer'
 
 describe('health', () => {
-  it.effect('GET /health is ok', () =>
+  it.effect('GET /health is 200 with the status ok', () =>
     Effect.gen(function* () {
-      const api = yield* ApiClient
+      const http = yield* HttpClient.HttpClient
 
-      assert.deepStrictEqual(yield* api.health.get(), { status: 'ok' })
+      const response = yield* http.get('/health')
+
+      assert.strictEqual(response.status, 200)
+      assert.deepStrictEqual(yield* response.json, { status: 'ok' })
     }).pipe(Effect.provide(layerApiTest())),
   )
 })

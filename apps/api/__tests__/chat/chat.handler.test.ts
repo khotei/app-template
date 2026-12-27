@@ -177,16 +177,18 @@ describe('chats', () => {
     () => {
       const askMessage = Spy.effect((_asked: unknown) => Effect.succeed(asked))
       return Effect.gen(function* () {
-        const api = yield* ApiClient
+        const http = yield* HttpClient.HttpClient
 
-        const [message, response] = yield* api.chats.askMessage({
-          params: { chatId: chat.id },
-          payload: hello,
-          responseMode: 'decoded-and-response',
-        })
+        const response = yield* http.post(askPath, { body: HttpBody.jsonUnsafe(hello) })
 
         assert.strictEqual(response.status, 202)
-        assert.deepInclude(message, { author: 'user', id: asked.id, text: 'Hello' })
+        assert.nestedInclude(yield* response.json, {
+          author: 'user',
+          id: asked.id,
+          'run.id': queuedRun.id,
+          'run.status': 'queued',
+          text: 'Hello',
+        })
         assert.deepStrictEqual(yield* ranWith(askMessage), [
           { id: chat.id, text: 'Hello', userId: owner },
         ])
