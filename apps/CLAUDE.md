@@ -1,13 +1,13 @@
 # apps
 
 The processes' code: `api` (HTTP), `workers` (queue messages) and `web` (an `effect/ui` page the
-server renders and the browser hydrates); the app's contracts, `rest-api` (HTTP) and `queues`
-(`AppQueues`, one chain: the queues, each listed once, their handlers in `queues/<module>/` and
-the services those read), which run as no process; and `e2e`, a test app.
+server renders and the browser hydrates); the app's contract `queues` (`AppQueues`, one chain:
+the queues, each listed once, their handlers in `queues/<module>/` and the services those read),
+which runs as no process; and `e2e`, a test app. The API contract is
+`@app-template/application/public/rest-api`.
 
-- Apps import no app but the contracts: the api takes `rest-api` and `queues`, the workers
-  `queues`; a contract imports no app. `apps/queues` imports only modules' entries and `/queues`,
-  model entries, `/config` and `packages/aws/queue`.
+- Apps import no app but `queues`, which the api and the workers take and which imports no app. It
+  imports only modules' entries and `/queues`, model entries, `/config` and `packages/aws/queue`.
 - An app's layers are one class, `<App>App` in `<app>.layer.ts`: `layer`, the same on every host,
   leaves open what only the host knows (the queue's sender, the database's client, the platform),
   which a host variant or a Lambda's init in `runtime/` closes; `<app>.main.ts` adds only what a
@@ -21,20 +21,6 @@ the services those read), which run as no process; and `e2e`, a test app.
 - Dev reload, from a save in a process under `make app-start` to the change shown, is near
   0.35 s, and its limit is a rise below 0.15 s; `@alchemy.run/aws` imported whole cost about 1 s
   in one measure, not repeated.
-
-## The API contract
-
-- `rest-api` holds each group in its module's folder, and the api its handlers in a folder of the
-  same name. A group takes the domain's schemas as they are: an endpoint or a middleware lists the bare
-  error class, and a model goes on the wire only as its `<Model>.json` (an unstored
-  `Schema.Class` model as `Schema.Struct(<Model>.fields)`), never the class, with
-  `.mapFields(…)` where the wire adds or swaps a field, named by an `identifier` (`Api<Model>`).
-- `rest-api` imports only `effect`, a module's model entry
-  (`@app-template/application/<module>/domain`) and its own files, its tests aside; never a
-  module's entry, which loads its services and the data layer.
-- A group whose every endpoint needs a user joins `Api`'s first `.add(…)`; otherwise the second,
-  with `.middleware(IdentityMiddleware)` per endpoint: a middleware reaches only groups added
-  before it.
 
 ## The web
 

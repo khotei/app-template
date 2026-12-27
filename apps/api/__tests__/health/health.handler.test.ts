@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Effect } from 'effect'
 
-import { ApiClient } from '@app-template/rest-api/testing'
+import { ApiClient } from '@app-template/application/public/rest-api/testing'
 
 import { layerApiTest } from '#testing/api.test-layer'
 

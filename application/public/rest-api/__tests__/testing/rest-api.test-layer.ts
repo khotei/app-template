@@ -9,7 +9,7 @@ import { Api } from '#rest-api/api.http'
  * and the e2e.
  */
 export class ApiClient extends Context.Service<ApiClient, HttpApiClient.ForApi<typeof Api>>()(
-  '@app-template/apps/rest-api/__tests__/testing/ApiClient',
+  '@app-template/application/public/rest-api/__tests__/testing/ApiClient',
 ) {
   static readonly layer = (baseUrl: string): Layer.Layer<ApiClient, never, HttpClient.HttpClient> =>
     Layer.effect(ApiClient, HttpApiClient.make(Api, { baseUrl }))
@@ -46,7 +46,7 @@ export const layerApiClientTest = (baseUrl = '', cookies = Cookies.empty) =>
 export class StrangerApiClient extends Context.Service<
   StrangerApiClient,
   HttpApiClient.ForApi<typeof Api>
->()('@app-template/apps/rest-api/__tests__/testing/StrangerApiClient') {
+>()('@app-template/application/public/rest-api/__tests__/testing/StrangerApiClient') {
   static readonly layer = (
     baseUrl: string,
   ): Layer.Layer<StrangerApiClient, never, HttpClient.HttpClient> =>

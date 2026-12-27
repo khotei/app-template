@@ -26,13 +26,13 @@ import {
   sureMessage,
   withNewest,
 } from '@app-template/application/chat/testing'
+import { RequestInvalidError } from '@app-template/application/public/rest-api'
+import { ApiClient } from '@app-template/application/public/rest-api/testing'
 import {
   LlmUsageGlobalBudgetReachedError,
   LlmUsageLimitReachedError,
 } from '@app-template/application/usage/domain'
 import { assertSchemaEquals, ranWith } from '@app-template/packages/testing'
-import { RequestInvalidError } from '@app-template/rest-api'
-import { ApiClient } from '@app-template/rest-api/testing'
 
 import {
   type ApiServiceMocks,

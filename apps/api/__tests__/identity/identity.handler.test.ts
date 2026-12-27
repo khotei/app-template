@@ -5,8 +5,8 @@ import { Spy } from 'effect/testing'
 
 import { owner } from '@app-template/application/chat/testing'
 import { IdentityClaims } from '@app-template/application/identity/domain'
+import { ApiClient, layerApiClientTest } from '@app-template/application/public/rest-api/testing'
 import { ranWith } from '@app-template/packages/testing'
-import { ApiClient, layerApiClientTest } from '@app-template/rest-api/testing'
 
 import {
   layerApiServerTest,

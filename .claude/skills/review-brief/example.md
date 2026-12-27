@@ -54,7 +54,7 @@ read:  Order { …, latestShipment: Option<Shipment> }
 **Contracts.**
 
 ```diff
-// apps/rest-api/order/order.http.ts
+// application/public/rest-api/order/order.http.ts
 - POST /orders/:orderId/ship → 202 ApiOrder { status: 'shipped' }
 + POST /orders/:orderId/ship → 202 ApiShipment { status: 'queued', order }
 ```

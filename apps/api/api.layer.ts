@@ -4,6 +4,7 @@ import { HttpApiBuilder } from 'effect/http-api'
 
 import { UserChatController, UserRunLimit } from '@app-template/application/chat'
 import { IdentityAuthenticator } from '@app-template/application/identity'
+import { Api } from '@app-template/application/public/rest-api'
 import {
   LlmUsageGlobalBudget,
   UserLlmUsageCalculator,
@@ -13,7 +14,6 @@ import { AppEnv, MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 import { DatabaseClient } from '@app-template/kernel/data'
 import { MessageQueue } from '@app-template/packages/aws/queue'
 import { AppQueues, AppQueueUrls } from '@app-template/queues'
-import { Api } from '@app-template/rest-api'
 
 import { ChatHandler } from '#api/chat/chat.handler'
 import { HealthHandler } from '#api/health/health.handler'

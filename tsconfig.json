@@ -9,7 +9,6 @@
     { "path": "./application" },
     { "path": "./kernel" },
     { "path": "./packages" },
-    { "path": "./apps/rest-api" },
     { "path": "./apps/queues" },
     { "path": "./apps/api" },
     { "path": "./apps/workers" },

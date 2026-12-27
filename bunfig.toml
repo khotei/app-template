@@ -88,8 +88,11 @@ typeAware = true
     { target = "./kernel/data/*/*.table.ts", from = "./kernel/data/**/!(*.table).ts", message = "of the data layer a table imports tables alone" },
     { target = "./packages/schema", from = "./packages", except = ["./schema", "./testing"], message = "schema is the lowest package" },
     { target = "./packages/config", from = "./packages", except = ["./config", "./schema", "./testing"], message = "of the packages config imports schema alone" },
-    { target = "./apps/rest-api/{*,!(__tests__|__e2e__)/**}", from = "./application/*/*/{*,!(domain)/**}", message = "of a module the API contract imports the /domain entry alone" },
-    { target = ["./{application/{core,supporting,generic}/*,apps/!(e2e),kernel/*,runtime,scripts}/{*,!(__tests__|__e2e__)/**}", "./packages/!(testing)/{*,!(__tests__|__e2e__)/*}"], from = ["./**/__tests__/**", "./packages/testing/**"], message = "production code imports no test support" },
+    { target = "./application/{core,supporting,generic}/**", from = "./application/public", message = "a module never imports application/public, which sits above it" },
+    { target = "./application/public", from = ["./kernel", "./packages"], message = "public/ is read by a browser too: of the workspaces it imports a module's /domain entry alone" },
+    { target = "./application/public/{*,*/{*,!(__tests__|__e2e__)/**}}", from = "./application/{core,supporting,generic}/*/{*,!(domain)/**,domain/{!(index).ts,*/**}}", message = "of a module public/ imports the /domain entry alone" },
+    { target = "./application/public/{*,*/{*,!(__tests__|__e2e__)/**}}", from = "./node_modules/.bun/!(effect@*)/**", message = "of the libraries public/ imports effect alone" },
+    { target = ["./{application/{core,supporting,generic,public}/*,apps/!(e2e),kernel/*,runtime,scripts}/{*,!(__tests__|__e2e__)/**}", "./packages/!(testing)/{*,!(__tests__|__e2e__)/*}"], from = ["./**/__tests__/**", "./packages/testing/**"], message = "production code imports no test support" },
     { target = "./**/__tests__/**/*.test.ts", from = "./**/__tests__/testing/e2e/**", message = "a unit test never imports /testing/e2e, whose support needs a backend" },
   ] },
 ]
@@ -161,7 +164,7 @@ ignorePatterns = [
   "repos/**",
   "**/*.md",
   "kernel/data/migrations/**",
-  "apps/rest-api/openapi.json",
+  "application/public/rest-api/openapi.json",
   "apps/web/shared/api.generated.ts",
 ]
 

@@ -80,10 +80,10 @@ migration-check: ## Fail when the table files differ from the migrations (docs/k
 
 # The web's client, as @effect/openapi-generator's installed command writes it from the API
 # contract's snapshot; --no-install stops bunx from fetching a registry package of that name instead.
-API_CLIENT = cd apps/web && bunx --no-install --bun openapigen -s ../rest-api/openapi.json -n Api -f httpapi
+API_CLIENT = cd apps/web && bunx --no-install --bun openapigen -s ../../application/public/rest-api/openapi.json -n Api -f httpapi
 
 api-snapshot: ## Rewrite the API contract's OpenAPI snapshot from its code, then the web's client from it
-	bun --bun vitest run --project unit apps/rest-api/__tests__/openapi.test.ts -u
+	bun --bun vitest run --project unit application/public/rest-api/__tests__/openapi.test.ts -u
 	$(API_CLIENT) > shared/api.generated.ts
 
 api-client-check: ## Fail when the web's client differs from what the API contract's snapshot generates: run make api-snapshot

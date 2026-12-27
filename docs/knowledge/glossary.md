@@ -371,10 +371,10 @@ stop reason as strings) into the module's usage record.
 _Avoid_: Adapter (a port's implementation), mapper, wrapper
 
 **API contract**:
-The api's HTTP surface, the workspace `apps/rest-api`: the one `Api` (`api.http.ts`) of the
+The api's HTTP surface, `application/public/rest-api`: the one `Api` (`api.http.ts`) of the
 groups the api serves, each in its module's folder, from the domain's schemas, taken through the
-modules' model entries, and the OpenAPI document its test writes from it,
-`apps/rest-api/openapi.json`, from which the web's client is generated. Never a module's entry.
+modules' model entries, and the OpenAPI document its test writes from it, `openapi.json` beside it,
+from which the web's client is generated. Never a module's entry.
 _Avoid_: DTO layer, SDK, wire schemas, shared domain
 
 **Use case**: The unit that runs one command, `<Verb><Object>UseCase`, its one method the command's

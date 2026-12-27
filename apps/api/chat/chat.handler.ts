@@ -2,7 +2,7 @@ import { Effect, Option } from 'effect'
 import { HttpApiBuilder } from 'effect/http-api'
 
 import { UserChatController } from '@app-template/application/chat'
-import { Api, Identity } from '@app-template/rest-api'
+import { Api, Identity } from '@app-template/application/public/rest-api'
 
 export const ChatHandler = HttpApiBuilder.group(
   Api,

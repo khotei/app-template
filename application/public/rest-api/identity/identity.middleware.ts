@@ -8,13 +8,13 @@ import {
 
 /** The key under which `IdentityMiddleware` provides the request's claims to the handlers. */
 export class Identity extends Context.Service<Identity, IdentityClaims>()(
-  '@app-template/apps/rest-api/identity/Identity',
+  '@app-template/application/public/rest-api/identity/Identity',
 ) {}
 
 export class IdentityMiddleware extends HttpApiMiddleware.Service<
   IdentityMiddleware,
   { provides: Identity }
->()('@app-template/apps/rest-api/identity/IdentityMiddleware', {
+>()('@app-template/application/public/rest-api/identity/IdentityMiddleware', {
   error: IdentityUnknownError,
   security: { cookie: HttpApiSecurity.apiKey({ in: 'cookie', key: 'user_secret' }) },
 }) {}

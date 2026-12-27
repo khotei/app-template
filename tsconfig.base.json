@@ -42,8 +42,8 @@
     // allOfMapToForEach to onExitFailureToOnError each holds a form the Effect rules ask for.
     // globalTimers, globalConsole and globalRandom repeat in plain code what their InEffect twins
     // hold. A test, apps/e2e whole, may build a date or an id of its own, so tests are exempt from
-    // the ban on the ambient date, id, fetch and environment, but for those of application/ and the
-    // two contracts, which need none. strictEffectProvide is off where a process, a command or a
+    // the ban on the ambient date, id, fetch and environment, but for those of application/ and
+    // apps/queues, which need none. strictEffectProvide is off where a process, a command or a
     // resource is put together, which provides its layers so.
     "plugins": [
       {
@@ -124,7 +124,7 @@
           },
           {
             "include": ["**/__tests__/**/*.ts", "**/__e2e__/**/*.ts", "apps/e2e/**/*.ts"],
-            "exclude": ["application/**/*.ts", "apps/rest-api/**/*.ts", "apps/queues/**/*.ts"],
+            "exclude": ["application/**/*.ts", "apps/queues/**/*.ts"],
             "options": {
               "diagnosticSeverity": {
                 "globalDate": "off",

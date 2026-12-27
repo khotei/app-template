@@ -1,6 +1,7 @@
 # application
 
-The behaviour ring: the modules and, once a flow orders modules' writes, the use cases over them.
+The behaviour ring: the modules and, once a flow orders modules' writes, the use cases over them;
+and above both `public/`, what several sides share.
 
 ## Modules
 
@@ -36,6 +37,10 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
 - Subdomain types: core `chat`; supporting `usage`; generic `user`, `identity`. The specifier
   `@app-template/application/<module>` names no type; the manifest's `exports` and `imports` map
   it.
+- `public/<part>/` holds what the api and its callers read alike, today the API contract,
+  `rest-api`; its specifier is `@app-template/application/public/<part>`, its alias `#<part>/…`. It
+  is no module, holds no business rule and no model, imports a module's model entry alone, and no
+  module imports it.
 - `user` holds the user's model and id and imports no module; `identity` imports `user`.
 - A use case of one module sits in its `use-cases/`; one over modules in
   `application/use-cases/<verb>-<object>.use-case.ts`, with its manifest lines; none exists yet.

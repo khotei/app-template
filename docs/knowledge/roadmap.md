@@ -76,8 +76,8 @@ A ticket's branches, their merges and where its rounds stay:
   - The styles: the kit draws no style and Chakra UI is React's; plain CSS from `packages/ui` or
     a CSS library with no runtime.
   - A long chat: `GET /chats` and `GET /chats/:chatId/messages` return the whole list
-    (`apps/rest-api/chat/chat.http.ts`), so `VirtualList` from the kit, cursor pagination in the
-    api, or both.
+    (`application/public/rest-api/chat/chat.http.ts`), so `VirtualList` from the kit, cursor
+    pagination in the api, or both.
 - **Inherits from `chat-core` and `llm-providers` (2026-10-29).** The api streams nothing and a
   reply arrives whole, so the client polls the assistant message, or its Run
   (`GET /chats/:chatId/runs/:runId`), until its status is terminal
@@ -666,11 +666,10 @@ The docs:
 
 - Two of the README's images draw the older folders (`.misc/readme/build.py`). The rings
   (`architecture`) list "tables, entities, repositories" in the data box and `queues/` and
-  `adapters/` at a module's root, their boundary lacks `apps/rest-api` and `apps/queues`, and
-  their modules line lacks `usage`, which needs a layout
-  change. "How a module is cut" (`module_design`) names `queues/` and `adapters/` without
-  `infra/`, and gives an order of calls inside one module to "a role-named service", not to a use
-  case.
+  `adapters/` at a module's root, their boundary lacks `apps/queues`, their behaviour
+  `application/public/`, and their modules line `usage`, which needs a layout change. "How a module
+  is cut" (`module_design`) names `queues/` and `adapters/` without `infra/`, and gives an order of
+  calls inside one module to "a role-named service", not to a use case.
 
 ### From `rules-alignment`
 
@@ -835,9 +834,9 @@ From a review of the Effect structure (2026-11-25), deferred by the owner to the
 
 - **The option.** A package of the protocol alone (the models, the errors and the `HttpApi`, on
   `effect` only) that the web imports, in place of the client generated from the OpenAPI document.
-- **What it would reverse.** Today nothing of `application/` reaches the browser: the web reads
-  the api through its generated client. Part of the option is built: the contract is a workspace
-  of its own, `apps/rest-api`, which imports of a module its `/domain` entry alone. The package
-  differs from the twin contract rejected
-  before by sharing the domain's own models through a pure entry.
+- **What it would reverse.** Today nothing of `application/` reaches the browser: the web reads the
+  api through its generated client. Part of the option is built: the contract is a part of its own,
+  `application/public/rest-api`, which imports of a module its `/domain` entry alone. The package
+  differs from the twin contract rejected before by sharing the domain's own models through a pure
+  entry.
 - **Check first.** A plan shown to the owner, and the owner's word, before any change.
