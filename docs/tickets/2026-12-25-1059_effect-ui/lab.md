@@ -7863,3 +7863,9 @@ Proposed, for the owner's word:
   answer closes, the code goes back to its top, and L17 starts again at its list. L16's file
   exports a Layer, which is no component, so Vite reloads every page —
   `apps/ui-learning/l16-atoms/inbox.ts`, `apps/ui-learning/site/main.ts:18` — open
+- A second pass of the site, not started: the lessons by group always on screen, a lesson's page
+  read as a lesson (the head comment as text, each STEP a section with its code beside it, the
+  live lesson in view), and a link from a lesson opened alone at `/<folder>` back to its page of
+  the site, as the owner first took that address for the site. The owner on 2026-12-27, after
+  opening `/lessons/<folder>`: "so current thing is good", "don't need to chaange for now" —
+  `apps/ui-learning/site/lesson-page.ts`, `apps/ui-learning/main.ts` — open
