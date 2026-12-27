@@ -237,12 +237,10 @@ caller.
 
 ## Map
 
-Drawn for medium, until the owner picks.
-
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
-| L1 | A chat is created with its first message, and nothing can create an empty one · visible: `make test-e2e`, and the requests below | minimal | build | todo |
-| L2 | Later: the items of the open list the owner picks | hard | build | todo |
+| L1 | A chat is created with its first message, and nothing can create an empty one · visible: `make test-e2e`, and the requests below | minimal | build | in progress |
+| L2 | A chat titled before its event is handled costs no title call · visible: `bun --bun vitest run --project unit application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts` | minimal | build | todo |
 
 ```sh
 curl -s -c jar -X POST localhost:3001/api/identity
@@ -253,20 +251,70 @@ curl -s -b jar -X POST localhost:3001/api/chats -H 'content-type: application/js
                                                 # 400, path ["message"]
 ```
 
-Resume: L0, `init`, waiting for the owner's size, minimal or medium, and his word on the `Assumed:`
-lines. Reread `SKILL.md`, `init.md`, `step.md`, `branches.md`.
+Resume: L1, `run`, the step whole. Every step is built on the session's one branch, with one PR to
+`main`. Reread `SKILL.md`, `step.md`, `review.md`.
+
+## L1 — A chat is created with its first message
+
+Examples:
+
+- Given a user with no chat, when they create one with `{ message: { text: "Hello" } }`, then the
+  chat, the message and a queued Run are stored, `UserMessageCreated` then `ChatInitialized` are
+  sent, and the answer is 201 with that Run · `CreateChatUseCase.create`, `chats.create`
+- Given a title, when the chat is created, then it holds the title and `UserMessageCreated` alone is
+  sent · `CreateChatUseCase.create`
+- Given a user past a limit, when they create a chat, then it is refused 429 and nothing is stored ·
+  `CreateChatUseCase.create`, `chats.create`
+- Given a queue that refuses the message's event, when the chat is created, then it is answered with
+  its Run failed, and a retry works as after an ask · `CreateChatUseCase.create`
+- Given a database that refuses the Run, when the chat is created, then no chat and no message
+  stay · `create-chat.use-case.e2e.ts`
+- Given no `message`, when a create is sent, then it is 400 at `["message"]` · `chats.create`
+
+### Shape
+
+Fit's tables, wire, signatures and the picks of its `Assumed:` lines, as reviewed and settled, none
+redrawn.
+
+### Notes
+
+- `[N:ai]` The e2e run needs the floci image, which this session's network refuses: the step's
+  integration case and system cases are written here and run where Docker can pull it.
+
+## L2 — A chat titled before its event is handled costs no title call
+
+Examples:
+
+- Given a chat renamed before its `ChatInitialized` is handled, or a second delivery after the title
+  was written, when the event is handled, then `ChatNotFoundError` ends it with no model call and
+  nothing billed · `TitleChatUseCase.title`
+- Given a chat renamed while the model proposes, when the proposal comes, then the user's title
+  stays · `TitleChatUseCase.title`
+
+### Shape
+
+`Already there:` the read of the untitled chat, right before the write (`title-chat.use-case.ts:62`).
+`Decisions:` none.
+
+| Unit | Change | Neighbour |
+|---|---|---|
+| `TitleChatUseCase.title` | reads the untitled chat after the message and before `proposeTitle`; the read right before the write stays, as `update-takes-the-record-just-read` asks | its own second read |
+| `title-chat.use-case.test.ts` | the case "after the billed ask" splits in two: no untitled chat before the ask, nothing asked or billed; none after it, billed and nothing written | itself |
 
 ## Knowledge
 
 - `[D]` 2026-12-27 A create sent twice makes two chats; nothing guards against it: "if a person sent
-  the request twice, then that is it, as with messages". It answers Fit's `[Q:ai]` and leaves out the
-  size full, whose L2 is that guard.
+  the request twice, then that is it, as with messages". It answers Fit's `[Q:ai]` and leaves out
+  full's step for that guard.
+- `[D]` 2026-12-27 The size is full, less that guard: medium as L1, then the title's early read as L2.
+  "We do the full one. We do not need the old create chat, and all the rest: a new chat is created
+  the new way." The `Assumed:` picks of Fit stand with it.
 
 ## Later
 
 - A create sent twice makes two chats and two bills; way out: an optional client-made `id`, a repeat
   of which answers the chat already stored — `CreateChatUseCase` — dropped: the owner's word, above
-- `TitleChatUseCase` pays the model before it reads whether the chat is titled, so a rename made
-  meanwhile, or a second delivery, is billed for nothing — `title-chat.use-case.ts:54`, `:62` — open
+- `TitleChatUseCase` pays the model before it reads whether the chat is titled —
+  `title-chat.use-case.ts:54` — L2
 - `run` is nullable on `Chat` and `ApiChat`, though every new chat has one; way out: required on
   both, once no empty chat is stored — `chat.model.ts:43` — open
