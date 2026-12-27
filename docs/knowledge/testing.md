@@ -19,6 +19,9 @@ This section tells which kind of test a behaviour needs. The kinds are four leve
 - an end-to-end test drives the app through a client a person uses, such as the web; there is none
   yet.
 
+What no level reaches, the running app over the real provider, is tried by hand:
+[regression.md](regression.md).
+
 Each seam has the test of what it adds, and a rule is tested once, at the lowest seam that owns it
 ([rule-tested-once-at-its-lowest-unit](../../.claude/rules/tests/levels.md#rule-tested-once-at-its-lowest-unit)):
 
