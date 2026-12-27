@@ -60,8 +60,8 @@ export class ChatsNotUpdatedError extends Data.TaggedError('ChatsNotUpdatedError
 /** What finds one chat's row, which every chat holds. */
 export type ChatKey = Types.Simplify<Pick<Chat, 'id' | 'userId'>>
 
-/** A chat by its id, of its user, narrowed by the rest. */
-export type ChatWhere = Types.Simplify<ChatKey & Partial<Pick<Chat, 'title'>>>
+/** A chat by its id, of its user. */
+export type ChatWhere = ChatKey
 
 /** Every read nests the chat's newest Run. */
 const withNewestRun = { run: { orderBy: EntityOrder.latest } } as const

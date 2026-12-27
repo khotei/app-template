@@ -189,7 +189,7 @@ caller settles it.
 
 A `where` has two forms, one on each side of the crossing. What a caller hands a service or a
 repository is model values alone: a branded id, an `Option` for a field that may
-be null (`{ id, title: Option.none() }` is a chat still untitled), a list for one of several
+be null (`{ title: Option.none() }`, a chat still untitled), a list for one of several
 (`status: activeRunStatuses`). It is a plain type whose key is a required field, or a union where
 one of two keys serves (`LlmUsageSumWhere`), and so is the owner on a type only a call on a user's
 behalf takes (a `Pick` of the model's key and owner, `ChatWhere`'s `Pick<Chat, 'id' | 'userId'>`); a

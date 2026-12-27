@@ -5,8 +5,8 @@ import type { ChatInitialized } from '@app-template/application/chat/queues'
 
 export class ChatInitializedHandler {
   /**
-   * Titles the user's chat from the event's first message; a message not found, a chat gone or
-   * titled meanwhile, or an assistant error, is logged and skipped.
+   * Titles the user's chat from the event's first message; a message not found, a chat gone
+   * meanwhile, or an assistant error, is logged and skipped.
    */
   static readonly handle = Effect.fn('ChatInitializedHandler.handle')(
     function* (event: ChatInitialized) {
@@ -18,7 +18,7 @@ export class ChatInitializedHandler {
       })
     },
     Effect.catchTags({
-      // The chat was deleted, or its user titled it meanwhile.
+      // The chat was deleted since its message was read.
       ChatNotFoundError: (error) => Effect.logInfo('title skipped', Cause.fail(error)),
       LlmError: (error) => Effect.logWarning('title skipped', Cause.fail(error)),
       MessageNotFoundError: (error) => Effect.logInfo('title skipped', Cause.fail(error)),

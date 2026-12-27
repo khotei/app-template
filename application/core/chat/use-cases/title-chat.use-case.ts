@@ -4,6 +4,7 @@ import { UserLlmUsageMeter } from '@app-template/application/usage'
 import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 
 import { ChatFactory } from '#chat/domain/chat/chat-factory'
+import { ChatPolicy } from '#chat/domain/chat/chat-policy'
 import type { ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import type { Message, MessageNotFoundError } from '#chat/domain/message/message.model'
 import { MessageText } from '#chat/domain/message/message.util'
@@ -27,9 +28,9 @@ export class TitleChatUseCase extends Context.Service<
   {
     /**
      * Titles the user's chat from its first message, which `where` names by its id, chat and user
-     * as the event does, while the chat is untitled; a message not found, as when its chat was
-     * deleted, fails `MessageNotFoundError`, and a chat titled, or gone since the message was read,
-     * `ChatNotFoundError`.
+     * as the event does; a chat titled already, or during the ask, keeps its title. A message not
+     * found, as when its chat was deleted, fails `MessageNotFoundError`, and a chat gone since the
+     * message was read `ChatNotFoundError`.
      */
     readonly title: (
       where: TitleChatWhere,
@@ -52,25 +53,24 @@ export class TitleChatUseCase extends Context.Service<
         userId: where.userId,
       })
 
-      // Only the user's untitled chat takes the title, so a rename by the user always wins.
-      const untitled = { title: Option.none() }
-      /*
-       * Reads anew each time it runs: before the billed ask, so a chat already titled is billed
-       * nothing, and right before the write, as the chat may change during the ask.
-       */
-      const getUntitledChat = chats.getOne({ ...untitled, id: where.chatId, userId: where.userId })
+      const found = yield* chats.getOne({ id: where.chatId, userId: where.userId })
+      if (ChatPolicy.isUntitled(found)) {
+        // Only an untitled chat is worth the billed ask.
+        const proposed = yield* assistant.proposeTitle(MessageText.buildOpening(first.text)).pipe(
+          meter.billTo({
+            purpose: LlmUsagePurpose.make('title' satisfies ChatAssistantPurpose),
+            userId: where.userId,
+          }),
+        )
 
-      yield* getUntitledChat
-      const proposed = yield* assistant.proposeTitle(MessageText.buildOpening(first.text)).pipe(
-        meter.billTo({
-          purpose: LlmUsagePurpose.make('title' satisfies ChatAssistantPurpose),
-          userId: where.userId,
-        }),
-      )
-
-      const chat = yield* getUntitledChat
-      const titled = yield* ChatFactory.buildChat({ ...chat, title: Option.some(proposed) })
-      yield* chats.update(titled, untitled)
+        // Read again, as the user or a reply may have changed the chat during the ask.
+        const chat = yield* chats.getOne({ id: where.chatId, userId: where.userId })
+        if (ChatPolicy.isUntitled(chat)) {
+          // Written only while still untitled, so a rename by the user always wins.
+          const titled = yield* ChatFactory.buildChat({ ...chat, title: Option.some(proposed) })
+          yield* chats.update(titled, { title: Option.none() })
+        }
+      }
     })
 
     return { title }

@@ -130,21 +130,6 @@ describe('ChatRepository', () => {
         }).pipe(Effect.provide(RepositoriesTest)),
     )
 
-    it.effect('where the chat is untitled fails ChatNotFoundError on a titled one', () =>
-      Effect.gen(function* () {
-        const chats = yield* ChatRepository
-        yield* seedUsers(ada)
-        const stored = yield* storeChat(ada)
-        yield* chats.update(titled(stored, trip))
-
-        const error = yield* chats
-          .getOne({ ...keyOf(stored), title: Option.none() })
-          .pipe(Effect.flip)
-
-        assertSchemaEquals(ChatNotFoundError, error, new ChatNotFoundError({ id: stored.id }))
-      }).pipe(Effect.provide(RepositoriesTest)),
-    )
-
     it.effect('reads a chat with its newest Run', () =>
       Effect.gen(function* () {
         const chats = yield* ChatRepository

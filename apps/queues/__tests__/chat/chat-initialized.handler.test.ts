@@ -36,7 +36,7 @@ describe('ChatInitializedHandler.handle', () => {
     {
       error: new ChatNotFoundError({ id: chatId }),
       level: 'Info',
-      name: 'a chat gone or titled meanwhile',
+      name: 'a chat gone meanwhile',
     },
     {
       error: new MessageNotFoundError({ id: firstMessage.id }),

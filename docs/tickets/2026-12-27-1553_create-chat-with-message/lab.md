@@ -299,20 +299,23 @@ redrawn.
 Examples:
 
 - Given a chat renamed before its `ChatInitialized` is handled, or a second delivery after the title
-  was written, when the event is handled, then `ChatNotFoundError` ends it with no model call and
-  nothing billed · `TitleChatUseCase.title`
+  was written, when the event is handled, then it ends with no model call, nothing billed and no
+  line in the log · `TitleChatUseCase.title`
+- Given a chat deleted before the title is written, when the event is handled, then it ends in one
+  `title skipped` · `TitleChatUseCase.title`, `ChatInitializedHandler.handle`
 - Given a chat renamed while the model proposes, when the proposal comes, then the user's title
   stays · `TitleChatUseCase.title`
 
 ### Shape
 
-`Already there:` the read of the untitled chat, right before the write (`title-chat.use-case.ts:62`).
+`Already there:` the read of the untitled chat, right before the write (`title-chat.use-case.ts:67`).
 `Decisions:` none.
 
 | Unit | Change | Neighbour |
 |---|---|---|
-| `TitleChatUseCase.title` | reads the untitled chat after the message and before `proposeTitle`; the read right before the write stays, as `update-takes-the-record-just-read` asks | its own second read |
-| `title-chat.use-case.test.ts` | the case "after the billed ask" splits in two: no untitled chat before the ask, nothing asked or billed; none after it, billed and nothing written | itself |
+| `TitleChatUseCase.title` | reads the chat after the message, and asks for a title only inside `if (ChatPolicy.isUntitled(…))`; the read right before the write stays, as `update-takes-the-record-just-read` asks, its write inside the same check and under its guard; L2.10 | the create's `ChatPolicy.isUntitled` |
+| `title-chat.use-case.test.ts` | a titled chat: nothing asked, billed or written, and it succeeds; one renamed during the ask: billed, nothing written, and it succeeds; one gone before or during the ask fails; L2.10 | itself |
+| `ChatWhere` | loses its `title`, which no read names any more, with its integration case; L2.10 | `RunWhere`, `infra/data/run.repository.ts:31` |
 
 ### Notes
 
@@ -328,6 +331,9 @@ Examples:
   case held: the asked message's own time, and that a create's three ids differ. To `Later`: one
   builder of the events' ids. To the lab PR's description: a few pushed bodies run to 74 characters,
   past the 72 asked.
+- `[DO]` 2026-12-27, on PR 239, of the read that filtered by no title: "Maybe instead of it get chat,
+  look on title if empty set before immediately update?" Built in L2.10: the title is checked in
+  code, at both reads.
 - `[DO]` 2026-12-27, on PR 239, of the title's code: "if (ChatPolicy.isUntitled(chat)) { ... } group
   and comment", then "this the rule if if and code are binded wrap like this". The rule is L2.9.
 
