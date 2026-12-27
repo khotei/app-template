@@ -16,7 +16,8 @@ paths:
   one that never reaches the wire is a `Data.TaggedError`.
 - **Applicability:** errors declared in the codebase with Effect 4; a library's errors stay its
   own. An error a transport only prints as text (a command line's message) is not encoded, so it
-  is a `Data.TaggedError`.
+  is a `Data.TaggedError`. One a library encodes by a schema it asks for (the `error` of an
+  effect/ui query or `Command`) reaches the wire.
 - **Purpose:** a wire error is encoded by its schema and served as it is, with the status its
   class carries, and an internal error cannot be encoded by accident.
 - **Tier:** strict
