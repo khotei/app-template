@@ -308,12 +308,12 @@ Examples:
 
 ### Shape
 
-`Already there:` the read of the untitled chat, right before the write (`title-chat.use-case.ts:67`).
+`Already there:` the read of the untitled chat, right before the write (`title-chat.use-case.ts:75`).
 `Decisions:` none.
 
 | Unit | Change | Neighbour |
 |---|---|---|
-| `TitleChatUseCase.title` | reads the chat after the message, and asks for a title only inside `if (ChatPolicy.isUntitled(…))`; the read right before the write stays, as `update-takes-the-record-just-read` asks, its write inside the same check and under its guard; L2.10 | the create's `ChatPolicy.isUntitled` |
+| `TitleChatUseCase.title` | its `getUntitled` reads the chat and answers it while untitled, none once titled; it runs after the message, the title asked for only where a chat is there, and again right before the write, as `update-takes-the-record-just-read` asks, the write under its guard; L2.11 | the create's `ChatPolicy.isUntitled` |
 | `title-chat.use-case.test.ts` | a titled chat: nothing asked, billed or written, and it succeeds; one renamed during the ask: billed, nothing written, and it succeeds; one gone before or during the ask fails; L2.10 | itself |
 | `ChatWhere` | loses its `title`, which no read names any more, with its integration case; L2.10 | `RunWhere`, `infra/data/run.repository.ts:31` |
 
@@ -336,6 +336,9 @@ Examples:
   code, at both reads.
 - `[DO]` 2026-12-27, on PR 239, of the title's code: "if (ChatPolicy.isUntitled(chat)) { ... } group
   and comment", then "this the rule if if and code are binded wrap like this". The rule is L2.9.
+- `[DO]` 2026-12-27, of the read written twice in L2.10: "maybe wirte/create getUntitiled and check if
+  exists". Built in L2.11.
+- `[DO]` 2026-12-27, of L1 and L2: "and then merge prs into single base", the lab's branch.
 
 ## Knowledge
 

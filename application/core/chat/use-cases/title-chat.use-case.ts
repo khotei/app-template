@@ -46,6 +46,14 @@ export class TitleChatUseCase extends Context.Service<
     const assistant = yield* ChatAssistant
     const meter = yield* UserLlmUsageMeter
 
+    /** The user's chat as stored now, none once it has a title; a chat gone fails. */
+    const getUntitled = (where: Pick<TitleChatWhere, 'chatId' | 'userId'>) =>
+      chats
+        .getOne({ id: where.chatId, userId: where.userId })
+        .pipe(
+          Effect.map((chat) => Option.liftPredicate(chat, (read) => ChatPolicy.isUntitled(read))),
+        )
+
     const title = Effect.fn('TitleChatUseCase.title')(function* (where: TitleChatWhere) {
       const first = yield* messages.getOne({
         chatId: where.chatId,
@@ -53,8 +61,8 @@ export class TitleChatUseCase extends Context.Service<
         userId: where.userId,
       })
 
-      const found = yield* chats.getOne({ id: where.chatId, userId: where.userId })
-      if (ChatPolicy.isUntitled(found)) {
+      const found = yield* getUntitled(where)
+      if (Option.isSome(found)) {
         // Only an untitled chat is worth the billed ask.
         const proposed = yield* assistant.proposeTitle(MessageText.buildOpening(first.text)).pipe(
           meter.billTo({
@@ -64,10 +72,13 @@ export class TitleChatUseCase extends Context.Service<
         )
 
         // Read again, as the user or a reply may have changed the chat during the ask.
-        const chat = yield* chats.getOne({ id: where.chatId, userId: where.userId })
-        if (ChatPolicy.isUntitled(chat)) {
+        const untitled = yield* getUntitled(where)
+        if (Option.isSome(untitled)) {
           // Written only while still untitled, so a rename by the user always wins.
-          const titled = yield* ChatFactory.buildChat({ ...chat, title: Option.some(proposed) })
+          const titled = yield* ChatFactory.buildChat({
+            ...untitled.value,
+            title: Option.some(proposed),
+          })
           yield* chats.update(titled, { title: Option.none() })
         }
       }
