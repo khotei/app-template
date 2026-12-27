@@ -73,12 +73,11 @@ _Avoid_: Prompt, completion, turn
 
 **Ask**:
 What the user does to a chat: their message stored with a queued Run, then its event sent
-(`UserMessageCreated`), which the reply hears, and a new chat's `ChatInitialized`
-(`POST /chats/:chatId/messages`, `AskMessageUseCase.ask`). A chat is created by its first ask, a
-*create* (`POST /chats`, `CreateChatUseCase.create`): the chat stored with that message and its Run,
-and refused by the user's limits alone. A chat no ask has
-reached is new and `idle`; an ask is refused while the chat's newest Run is active
-(`RunActiveError`). The same verb names a Run
+(`UserMessageCreated`), which the reply hears (`POST /chats/:chatId/messages`,
+`AskMessageUseCase.ask`). It is refused while the chat's newest Run is active (`RunActiveError`). A
+chat is created by its first ask, a *create* (`POST /chats`, `CreateChatUseCase.create`): the chat
+stored with that message and its Run, refused by the user's limits alone, and given no title, its
+`ChatInitialized` sent too. The same verb names a Run
 asking the assistant for its reply and the assistant asking the language model (`LlmCall.ask`): one
 act, asking for an answer. Never an event put on its queue, which is a send.
 _Avoid_: Send (an event's, below), submit, post
@@ -135,7 +134,7 @@ _Avoid_: Pending run, current reply
 
 **Chat state**:
 What the chat's newest Run makes of it: `queued` while that Run is active,
-`failed` after it failed, else `idle`, also before the first ask. Read with the chat, never
+`failed` after it failed, else `idle`. Read with the chat, never
 stored. An ask is refused while its newest Run is active
 (`RunActiveError`, naming that Run). A value is written in code font, or as a word before chat
 (a failed chat).
@@ -569,8 +568,9 @@ its fact (`OrderPlaced`, not `ShipOrder`). Not SQS's event (`SqsEvent`), the bat
 receives. _Avoid_: Notification, signal, message (the chat's word), job, command
 
 **Initialized**:
-Of a chat: it got its first user message (`ChatInitialized`, which names that message, its chat and
-its user, and which the title hears). Not the chat's creation, which stores no message.
+Of a chat: it was created with its first message and no title (`ChatInitialized`, which names that
+message, its chat and its user, and which the title hears). Not every chat's creation: one created
+with a title sends no such event.
 _Avoid_: Started, first message created
 
 **Queue message**:

@@ -2,7 +2,6 @@ import { Cause, Context, Effect, Layer, Struct, type Types } from 'effect'
 
 import { DbTransaction } from '@app-template/packages/db'
 
-import { ChatPolicy } from '#chat/domain/chat/chat-policy'
 import type { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import { MessageAdmission } from '#chat/domain/message/message-admission'
 import { MessageFactory } from '#chat/domain/message/message-factory'
@@ -13,8 +12,8 @@ import type { QueuedRun, RunActiveError } from '#chat/domain/run/run.model'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
-import { ChatInitialized, UserMessageCreated } from '#chat/infra/queues/chat.events'
-import { ChatInitializedQueue, UserMessageCreatedQueue } from '#chat/infra/queues/chat.queues'
+import { UserMessageCreated } from '#chat/infra/queues/chat.events'
+import { UserMessageCreatedQueue } from '#chat/infra/queues/chat.queues'
 import { RunLimiter } from '#chat/services/run-limiter'
 
 /** The chat the user asks in, by its id, of the user `userId` names. */
@@ -27,8 +26,8 @@ export class AskMessageUseCase extends Context.Service<
     /**
      * Asks the chat `where` names for a reply to `text`: reads the chat, checks it, then the limits
      * on an ask, then stores the message with its queued Run in one transaction, then sends the
-     * message's event, and a new chat's initialization, whose refusal the ask ignores; returns the
-     * message with the Run sent, or failed with the full text of SQS's refusal.
+     * message's event; returns the message with the Run sent, or failed with the full text of SQS's
+     * refusal.
      */
     readonly ask: (
       where: AskMessageWhere,
@@ -43,7 +42,6 @@ export class AskMessageUseCase extends Context.Service<
     const limiter = yield* RunLimiter
     const transaction = yield* DbTransaction
     const userMessages = yield* UserMessageCreatedQueue
-    const initializations = yield* ChatInitializedQueue
 
     /** Stores the message, then its Run, whose row references it; answers the message once stored. */
     const storeMessage = Effect.fnUntraced(function* (admitted: UserMessage<QueuedRun>) {
@@ -85,14 +83,7 @@ export class AskMessageUseCase extends Context.Service<
           }),
         ),
       )
-      const userMessage = MessageFactory.buildUserMessage(sent, message)
-      if (!ChatPolicy.isNew(chat)) return userMessage
-
-      // A refusal ends nothing here: the ask goes on, the chat untitled.
-      yield* initializations
-        .send(new ChatInitialized(ids))
-        .pipe(Effect.ignore({ log: 'Info', message: 'chat initialization skipped' }))
-      return userMessage
+      return MessageFactory.buildUserMessage(sent, message)
     }, Effect.uninterruptible)
 
     return { ask }

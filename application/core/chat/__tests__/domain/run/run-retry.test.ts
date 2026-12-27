@@ -25,7 +25,7 @@ describe('RunRetry.buildQueuedRun', () => {
   )
 
   it.effect.each<{ readonly name: string; readonly chat: Chat }>([
-    { chat, name: 'a chat no ask has reached' },
+    { chat, name: 'a chat stored with no message' },
     { chat: withNewest(completedRun), name: 'a chat whose newest Run has not failed' },
   ])('answers no Run for $name, refused with RunNotRetryableError', ({ chat }) =>
     Effect.gen(function* () {

@@ -647,7 +647,7 @@ describe('chats', () => {
       ),
   )
 
-  it.effect('a chat before its first ask reaches the wire with a null Run', () =>
+  it.effect('a chat stored with no message reaches the wire with a null Run', () =>
     Effect.gen(function* () {
       const http = yield* HttpClient.HttpClient
 

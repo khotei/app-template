@@ -18,7 +18,7 @@ import {
 
 describe('ChatPolicy.ensureNoActiveRun', () => {
   it.effect.each<{ readonly name: string; readonly chat: Chat }>([
-    { chat, name: 'a chat no ask has reached' },
+    { chat, name: 'a chat stored with no message' },
     { chat: withNewest(completedRun), name: 'a chat whose newest Run is completed' },
     { chat: withNewest(failedRun), name: 'a chat whose newest Run is failed' },
   ])('passes $name, handing nothing back', ({ chat }) =>
@@ -36,16 +36,6 @@ describe('ChatPolicy.ensureNoActiveRun', () => {
         assertSchemaEquals(RunActiveError, error, new RunActiveError({ id: newest.id }))
       }),
   )
-})
-
-describe('ChatPolicy.isNew', () => {
-  it('reads a chat with no user message as new', () => {
-    assert.isTrue(ChatPolicy.isNew(chat))
-  })
-
-  it('reads a chat with a Run as not new', () => {
-    assert.isFalse(ChatPolicy.isNew(withNewest(queuedRun)))
-  })
 })
 
 describe('ChatPolicy.isUntitled', () => {
