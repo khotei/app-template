@@ -1,15 +1,16 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect } from 'effect'
+import { Effect, Option } from 'effect'
 
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
 import { ChatPolicy } from '#chat/domain/chat/chat-policy'
-import type { Chat } from '#chat/domain/chat/chat.model'
+import { Chat } from '#chat/domain/chat/chat.model'
 import { RunActiveError } from '#chat/domain/run/run.model'
 import {
   chat,
   completedRun,
   failedRun,
+  lisbonWeekend,
   queuedRun,
   startedRun,
   withNewest,
@@ -44,5 +45,15 @@ describe('ChatPolicy.isNew', () => {
 
   it('reads a chat with a Run as not new', () => {
     assert.isFalse(ChatPolicy.isNew(withNewest(queuedRun)))
+  })
+})
+
+describe('ChatPolicy.isUntitled', () => {
+  it('reads a chat with no title as untitled', () => {
+    assert.isTrue(ChatPolicy.isUntitled(chat))
+  })
+
+  it('reads a chat with a title as not untitled', () => {
+    assert.isFalse(ChatPolicy.isUntitled(new Chat({ ...chat, title: Option.some(lisbonWeekend) })))
   })
 })
