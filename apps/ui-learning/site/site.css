@@ -647,3 +647,10 @@ html:has(.lesson__steps) {
     display: none;
   }
 }
+
+/* On a lesson opened alone, over it. */
+.lesson-back {
+  color: var(--color-accent);
+  display: block;
+  margin-block-end: 1.5rem;
+}

@@ -70,14 +70,26 @@ const lessons = {
   'l20-slice': BrowserHost.mount(ChatDesk, {}, root).pipe(Layer.provide(PageHttpClientLayer)),
 } satisfies Record<PageFolder, unknown>
 
+const isAlone = window.top === window
+
 // None in the site's frame, where the open panel would cover the whole lesson.
-const DevToolsLayer = window.top === window ? DevTools.layer() : Layer.empty
+const DevToolsLayer = isAlone ? DevTools.layer() : Layer.empty
+
+const folder = getLessonFolder(location.pathname)
+const lessonPage = SiteRoute.Lesson.href({ params: { folder } })
 
 Option.match(LessonTable.pick(lessons, location.pathname), {
   // The site says what an address with no lesson is, and how to run one with a server of its own.
-  onNone: () => {
-    const folder = getLessonFolder(location.pathname)
-    location.replace(SiteRoute.Lesson.href({ params: { folder } }))
+  onNone: () => location.replace(lessonPage),
+  onSome: (lesson) => {
+    if (isAlone) {
+      // Outside the root, so that the lesson and what its comments say of the page stay as they are.
+      const back = document.createElement('a')
+      back.className = 'lesson-back'
+      back.href = lessonPage
+      back.textContent = '← The lesson’s page'
+      root.before(back)
+    }
+    return lesson.pipe(Layer.provide(DevToolsLayer), Layer.launch, Effect.runFork)
   },
-  onSome: (lesson) => lesson.pipe(Layer.provide(DevToolsLayer), Layer.launch, Effect.runFork),
 })
