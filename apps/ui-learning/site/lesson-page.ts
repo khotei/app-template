@@ -1,3 +1,4 @@
+// Lesson 12 teaches the query on the page, lesson 2 the Command, lesson 9 the kit part.
 import { Array as Arr, Effect, Option, Order, Schema, String as Str } from 'effect'
 import { AsyncResult } from 'effect/reactivity'
 import { Command, Component, UiSchema } from 'effect/ui'

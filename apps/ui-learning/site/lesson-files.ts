@@ -1,3 +1,4 @@
+// Lesson 12 teaches the query. This one reads a stream, which no lesson does.
 import { Context, Effect, Queue, Schema, Stream } from 'effect'
 import { HttpClient, HttpClientResponse } from 'effect/http'
 import { Query } from 'effect/ui'

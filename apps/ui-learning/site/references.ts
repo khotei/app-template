@@ -1,3 +1,4 @@
+// Lesson 4 teaches the function that returns markup.
 import { Array as Arr, Result, String as Str } from 'effect'
 import type { Html } from 'effect/ui/html'
 

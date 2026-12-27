@@ -1,3 +1,4 @@
+// Lesson 9 teaches the kit part, here a menu, and lesson 17 the Command that goes to a page.
 import { Array as Arr, Option, Schema } from 'effect'
 import { Command, Router, UiSchema } from 'effect/ui'
 import { Html } from 'effect/ui/html'
