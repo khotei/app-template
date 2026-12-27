@@ -1,6 +1,7 @@
 # Frontend architecture
 
-Flow: lab · Branch: `claude/project-thread-3gyx22`
+Flow: lab · Branch: `feat/frontend-architecture` · Worktree:
+`/Users/v/lab/app-template/.claude/worktrees/frontend-architecture`
 
 ## Intent
 
@@ -80,121 +81,120 @@ list and a chat: read, create, delete, ask, retry, over `chats.*` and `identity.
 
 ## Fit
 
-A new shared part, `apps/frontend`, holds what any interface does with the api, cut by module, each
-module in two entries: one free of effect/ui, for a bot too, and `/ui`, for screens. A screen adds
-a render and an `HttpClient`; a bot adds its flow and an `HttpClient` per chat user.
+`frontend/` holds what any interface does with the api, cut as `application/` is, over a kernel of
+its own. An interface (the web, later a terminal or a bot) adds its render and its start-up.
+
+```text
+frontend/                            a workspace: application, packages (from L2), effect
+  core|supporting|generic/<module>/
+    domain/    the model, its state, its policies, its refusals   as a backend module's
+    infra/     repositories: the model from the api's answer      as infra/data/
+    services/  a flow with no screen                              as a backend module's
+    texts/     what the user reads                                the frontend's own
+    queries/   reads, over effect/ui                              as controllers/
+    commands/  acts, over effect/ui                               as use-cases/
+    logic/     a screen's state with no view                      the frontend's own
+    index.ts, domain/index.ts, logic/index.ts, __tests__/
+  kernel/api/  the api's client and its one error                 as kernel/llm/
+application/public/rest-api/         the contract, moved from apps/rest-api
+```
+
+Order: `apps` → `frontend` → `application/public` → modules' `/domain` → `packages/schema`. Inside a
+module: `domain` ← `infra` ← `services`, `texts` ← `queries` ← `commands` ← `logic`. Entries, none
+naming the type: `/<module>` and `/<module>/domain`, free of effect/ui, for a bot too;
+`/<module>/logic`, for a screen.
 
 `Already there:` the contract's client methods, effect/ui's `Router`, a cookie jar over `HttpClient`
-(`apps/rest-api/__tests__/testing/rest-api.test-layer.ts:26`). No `.logic(`, `CommandService` or
-`Component.define`, searched in `apps packages application kernel`.
+(`rest-api.test-layer.ts:26`); no `.logic(` nor `Command.Service`.
 
 ### Across the layers
 
-Order in `apps/`: `rest-api` ← `frontend` ← `web`, later a terminal or a bot.
-
-- **`apps/frontend/`**, no process, no `DOM` lib; declares `rest-api`, `application`, `effect`.
-  Neighbour: `apps/queues/app.queues.ts:32`. Entries: `/api`, `/<module>`, `/<module>/ui`, and
-  `/testing` (`__tests__/testing/index.ts`, `layerHttpClientTest(respond)`, an api in memory).
-- **`ApiClient`**, `api/api.client.ts`, from `apps/web/shared/api.client.ts:9`: `layer({ baseUrl })`,
-  `HttpClient` left open.
-- **First contact**, `ApiClient.layerRecognised({ baseUrl })`, same file: the client once
-  `POST /identity` answered; `FirstContactError` else. Composed, not in `layer`: a screen has one
-  user, a bot one per chat user, each with its own cookie jar. **Security:** an interface holds it
-  as one module constant, since two values make two users, and no server builds it, since visitors
-  would share one user. First of its kind, searched: `recognise` in `apps/web`. Test:
-  `__tests__/api/api.client.test.ts`, two components over one constant, one `POST /identity`.
-- **Health**, moved from `apps/web/features/health/health-panel.ts`: `ui/queries/get-health.ts`
-  (`:13`), `texts/health-text.ts` (`:20`, `:31`), `ui/logic/health-panel-logic.ts` (`:33`). It takes
-  the plain `layer`: it needs no user.
-- **The web's manifest**: `application` (for `ChatId` in a route), `frontend`, `packages`, `effect`.
-- **Lint zones**, `bunfig.toml`, each seen refusing: `frontend` outside `ui/` and its tests takes no
-  `effect/ui`; `frontend` takes no `effect/ui/html`; `:91` widened to `frontend` and `web`:
-  `/domain` alone.
-- **References**: `tsconfig.json` (`apps/frontend`); `apps/frontend/tsconfig.json` (`application`,
-  `rest-api`); `apps/web/tsconfig.json` (`application`, `frontend`).
-- **The web build's memo**, `runtime/apps/web.app.ts:28`: also the code folders of `frontend` and
-  `rest-api`, each module's `domain/`, `packages/schema`.
-- **Out goes the generated client**: `api.generated.ts`, `api-client-check` (Makefile, `ci.yml:30`,
-  `.claude/CLAUDE.md:48`), the client half of `api-snapshot`, `bunfig.toml:8`, `:165`,
-  `package.json:46`, the web's devDependency. `openapi.json` stays.
-- **Instructions**: `apps/CLAUDE.md` (`:8`, "The frontend", "The web"), `application/CLAUDE.md:57-58`
-  (`<Model>State` in chat too), `packages/CLAUDE.md:10` (what the page reaches, not only imports),
-  `docs/knowledge/architecture.md:46`, `:130`, the glossary's Frontend.
+- **The contract** (L1), `application/public/rest-api/`: the workspace dissolves into `application`,
+  entries `./public/rest-api` and its `/testing`. `public/` holds no business rule and no model.
+- **`ApiClient`** (L1), `frontend/kernel/api/`, from `api.client.ts:9`: `HttpClient` left open.
+- **`ApiError`**, **`ApiFailure`** (L1), beside it: one error, its `reason` `refused`, `unavailable`
+  or `unexpected`, and the tags it settles. Neighbour: `kernel/llm/llm-call.ts:6`.
+- **Health** (L1), `frontend/generic/health/`, from `apps/web/features/health/health-panel.ts:13`,
+  `:20`, `:33`: a query, a logic, texts. No model stands for its answer, so no repository.
+- **`RecognisedApiClient`** (L2), `frontend/generic/identity/services/recognised-api-client.ts`:
+  `Layer<RecognisedApiClient, ApiError, ApiClient>`, the client once `POST /identity` answered; the
+  repositories ask for it, so a chat over the plain client does not compile. Its static `failures`
+  is the one table of what a call of it ends in, the 401 as `IdentityUnknownError` of the module's
+  `domain/`. **Security:** an interface holds one `Layer` constant, as two make two users, and no
+  server builds it. First of its kind, searched: `recognise` in `apps/web`.
+- **Lint zones** (`bunfig.toml`), eight, each in L1's rows; L2 adds three: of `packages` the
+  frontend takes `schema` (and `testing` in tests); in `core/` and `supporting/` only `infra/` reads
+  the contract; `domain/` takes no other folder.
+- **The web build's memo** (L1), `runtime/apps/web.app.ts:28`: also what the page is now built from.
+  **Out go** the generated client, the snapshot and their two `make` targets.
 
 ### Through `chat`
 
-- **`ChatState`**, `domain/chat/chat-state.ts`, exported from `/domain`: `build({ run })`, a total
-  table over the Run's four statuses, and `isAskable(state)`, a total table over the states.
-  `ChatStateName`, a `Schema.Literals`, in `chat.model.ts`. Neighbour: `user-llm-usage-state.ts:9`.
-  Test: `chat-state.test.ts`, each status, `isAskable` held against `RunPolicy.isActive`.
-- **`ApiAskText`**, `rest-api/chat/chat-api.model.ts`: the ask's text with its 20,000 bound, moved
-  from `chat.http.ts` and exported, with `ApiMessage`.
+In `frontend/core/chat/` (L2), the models and refusals being data-model rows:
 
-In `apps/frontend/chat/`, `texts` ← `ask-admission`, `services` ← `ui/{queries ← commands ← logic}`:
+- **Ids**, `domain/{chat/chat,message/message,run/run}.util.ts`: `SchemaId.build('ChatId')`,
+  `'MessageId'`, `'RunId'`. Neighbour: `application/core/chat/domain/chat/chat.util.ts:3`.
+- **`Chat`**, `domain/chat/chat.model.ts`, a class: `id` alone; and `ChatStateName`: `idle`,
+  `queued`, `failed`. **`Run`**, `domain/run/run.model.ts`, a class: `id`, `status`.
+- **`Message`**, `domain/message/message.model.ts`: a union of the classes `UserMessage` and
+  `AssistantMessage`, each `id`, `text`, `run`.
+- **`AskText`**, `domain/ask/ask.model.ts`, branded: some text, no NUL, at most 20,000 code points.
+- **Refusals**, own `Schema.TaggedError`s, each with its model: `ChatNotFoundError { id }`,
+  `RunActiveError`, and the union `AskLimitError` of `RunLimitReachedError` and the two of the
+  spend, with `renewsAt`.
+- **`RunPolicy.hasEnded(run)`**, `domain/run/run-policy.ts`: the one policy of a Run's end.
+- **`ChatState.build(messages)`**, `domain/chat/chat-state.ts`, by the last message's Run.
+  Neighbour: `application/supporting/usage/domain/user-llm-usage/user-llm-usage-state.ts:9`.
+- **`ChatRepository.create({ text })`**, the ask of a new chat, and **`MessageRepository.ask`**,
+  **`.select`**, `infra/`: the models' constructors are the whole mapping, so a status, an author or
+  a brand that differs fails `tsc` there.
+- **`MessageRead.mayPass(error)`**, `infra/message-read.ts`, a total table: a gone chat, a refused
+  call and an unknown user end a read; an api unavailable or unexpected is asked again.
+- **`ReplyReader`**, `services/`: `read({ chatId, runId })`, the `AssistantMessage` or
+  `RunFailedError`; it waits by both tables, its caller's `Effect.timeout` ends it. First of its
+  kind.
+- **`AskRefusalText`**, **`ChatStateText`**, `texts/`: every refusal; every state, `failed` too.
+- **`ListMessages`**, `queries/`, over `select`, polls by both tables, as `health-panel.ts:13` asks.
+- **`CreateChat`**, **`AskMessage`**, **`RefetchMessages`**, `commands/`: the ask invalidates its
+  chat's `ListMessages`; the third does that alone, for "Try again".
+- **`AskAdmission`**, `logic/ask-admission.ts`, one function `update` and the view read: `Ready`
+  with its `AskText`, `Empty`, `Invalid` with its error, `Replying`, `Sending`, `Unknown`; the
+  field's rule is `AskText` itself, in a `Validation` (`form-errors-are-computed`).
+- **`AskFormLogic`**, `logic/`, `chatId: Option<ChatId>`: with none it runs `CreateChat` and emits
+  `CreatedChat`, with one `AskMessage`. Its Model holds a draft per chat, each with its delivery
+  `Idle`, `Sending` or `Failed({ refusal })`: a draft outlives the leaving of its chat, and a late
+  answer settles its own alone. A create answered after its user left emits nothing.
+- **`ChatMessagesLogic`**, `logic/`: its `chatId`'s messages, and `RequestedRefetch`. Both logics
+  read the messages with `dropPrevious: true`.
+- **Tests**: statuses, authors and the text's three rules, each at its edge, against the contract;
+  `Story`s of the form; a bot past a 503; the flow under a second renderer.
 
-- **`texts/ask-refusal-text.ts`**: `AskRefusalText.build(refusal)`, every refusal by its tag, no
-  default. Neighbour: `health-panel.ts:20`. Test: a row per tag.
-- **`ask-admission.ts`**: `AskAdmission.isAdmitted({ state, text })`, read by the form and a bot. The
-  rule stays the domain's (`domain-lives-in-modules`); it only joins it to the contract's schema,
-  which the domain cannot import. Test: state by text.
-- **`services/reply-reader.ts`**: `ReplyReader.read({ chatId, runId })`, waits for the Run to end;
-  the reply, or `ReplyFailedError`; past a transport failure it reads again. Beside it
-  `reply-poll.ts`, the wait per chat state, which `ListMessages` reads too. First of its kind,
-  searched: `Effect.repeat` in `apps`. Test: a bot's ask to the reply, past a 503, and a failed Run.
-- **`ui/queries/list-messages.ts`**: polls while its newest message's Run makes the chat `queued`,
-  read off the last messages that arrived, so a failed poll is followed by the next. Neighbour:
-  `health-panel.ts:13`. Test: `list-messages.test.ts`, the reply shown past a 503, then no request.
-- **`ui/commands/{create-chat,ask-message}.ts`**: an ask invalidates `ListMessages`. First of their
-  kind, searched: `CommandService`.
-- **`ui/logic/{new-chat,chat-messages,ask-form}-logic.ts`**: Model, messages, update, events. A host
-  cannot add events, so `NewChatLogic` declares `CreatedChat`. `AskFormLogic` drops its draft when
-  `chatId` changes and ignores the old chat's late answer. Tests: a `Story` each.
-- **`ui/chat-requests.layer.ts`**: `ChatRequestsLayer`, the queries and commands, `ApiClient` open.
-  Neighbour: `apps/api/api.layer.ts:38`.
+In `apps/web/` (L3):
 
-In `apps/web/`:
+- **`ChatScreen`**, `features/chat/chat-screen.ts`, holds the messages, keyed by their chat, and the
+  form, and alone provides `RecognisedApiClient`, `{ server: false }` and `onFailure`: a failed
+  first contact is said in its view, and "Try again" is a new `key` from the page.
+- **Its views**, `features/chat/{ask-form,chat-messages}.ts`: a failed poll keeps the messages and
+  says so beside them; a reply's arrival is said in a `role="status"`; Enter leaves a composing key
+  alone; a reply is parsed by `MarkdownParser.parseMarkdownLenient(text, { islands: {} })`.
+- **The flow**, `app/web-route.ts:4`: `/` and `/chats/:chatId` draw the one `ChatScreen`, not keyed
+  by the path as `child-keyed-by-what-it-stands-for` asks of a page, so the drafts stay;
+  `CreatedChat` navigates by `WebRoute.Chat.href`; a lost user starts over by a page load at `/`.
 
-- **`shared/api-client.layer.ts`**: `ApiClientLayer` and `RecognisedApiClientLayer`, on `/api` over
-  the browser's fetch. `api.client.test.ts`'s claim, `/api` on the page's origin, lands in
-  `__tests__/shared/api-client.layer.test.ts`.
-- **Views**, `features/chat/{new-chat,chat-messages,ask-form,chat-page}.ts`; a failed poll keeps the
-  messages on screen, a failed first contact says so. `health-panel.test.ts` keeps the ok and one
-  failure; its other failures land in `health-text.test.ts`.
-- **Routes**, `app/web-route.ts:4`: `/chats/:chatId` beside `/`; on `CreatedChat` the web navigates.
-- Left to the roadmap's `web-app`: messages in the server's HTML. The server sends the first state.
+### Decisions and assumptions
 
-### Assumed
-
-- `[N:ai] Assumed:` the place: `apps/frontend`, or a root ring. Pick `apps/`: a ring also moves the
-  contract (31 files name it) and rescopes the 38 rule files with an `apps/**` pattern.
-- `[N:ai] Assumed:` the name: `client` or `frontend`. Pick `frontend`: a client is a library's object
-  here (`one-concept-one-form`). One of its users is called an interface, never a frontend.
-- `[N:ai] Assumed:` effect/ui binds screens alone. A bot, or a React web, reuses `/api`, `/<module>`
-  and the domain, not `/ui`.
-- `[N:ai] Assumed:` the second interface in a test: OpenTUI, a dev dependency with a native binary,
-  or a plain vocabulary over `TestHost`. Pick the plain one; both were run.
-- `[N:ai] Assumed:` routes stay the web's: a URL belongs to one interface.
-
-### Questions
-
-- `[Q:ai]` May the **contract** reach the browser, in place of the generated client? Cost: the page
-  shows the stored models' field lists, about 5 kB gzip more. Recommendation: yes.
-- `[Q:ai]` May a module's **`/domain`** be imported by the frontend and the web? It reverses "Nothing
-  of `application/` reaches the browser"; the contract already loads it. Recommendation: yes, else
-  `ChatState` and `ChatId` get a second home. Services stay refused by the zone.
-
-### Evidence
-
-Probes in a copy of the tree. One chat logic showed the reply past a 503 and then stopped polling
-under `Html` on `TestHost`, under OpenTUI and under a plain vocabulary; a bot without effect/ui read
-the same reply. In headless Chromium on `vite dev`, against a faked api, the page did too. The copy's
-unit project: 527 passed.
-
-`[N:ai]` Unverified: the memo's globs; `NewChatLogic`'s navigation; two tabs opened at once; the real
-api; a phone; the reload on a save in `apps/frontend`. In the probe a failed poll still hid the
-messages for a second, which the row on views asks to fix.
+- `Chat` loses `title` and `run`, which the owner approved with `id`: the form and the poll read the
+  Run off the messages, and no screen of L2 or L3 shows a title. Both return with the chat list.
+- `[N:ai] Assumed:` one `AskFormLogic`, or `NewChatLogic` beside it. Pick one: a create is an ask,
+  so two would repeat the drafts, the delivery and the refusals.
+- `[N:ai] Assumed:` the ask's rules are repeated in `AskText`, or read off the contract in `infra/`.
+  Pick the copy: the form judges a text before it is sent, and a test compares both.
+- `[N:ai] Assumed:` a bot takes the repositories and `ReplyReader`; or commands, which do not
+  type-check outside a renderer. The test's second renderer is a plain one.
 
 ## Options
+
+Minimal was picked; the rows as they now stand are the Map's. Below, as first shown.
 
 **Minimal (recommended): ask in one chat and see the reply.**
 
@@ -227,18 +227,250 @@ credential on disk. To `Later`: a bot, mobile.
 
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
-| L1 | Open `apps/frontend` with health, over the contract; the generated client goes · `make check`, then `make app-start`: `/` shows "API status: ok" | minimal | build | todo |
-| L2 | The chat's shared part: a second host and a bot both read the reply · `bun --bun vitest run --project unit apps/frontend/__tests__/chat` | minimal | build | todo |
-| L3 | The web's chat: create, ask, see the reply · `make app-start`, in a browser | minimal | build | todo |
+| L1 | Move the contract to `application/public/rest-api`; open `frontend/` with health over it; the generated client and the snapshot go; the web's audit is fixed · `make check`, then `make app-start`: `/` shows "API status: ok" | minimal | build | in progress |
+| L2 | The chat's shared part: a second renderer and a bot both ask in a new chat and read the reply · `bun --bun vitest run --project unit frontend/core/chat` | minimal | build | todo |
+| L3 | The web's chat: ask, land in the new chat, see the reply, ask again · `make app-start`, in a browser | minimal | build | todo |
 | L4 | Later: the items of the open list the owner picks | hard | build | todo |
 
-Resume: `init`, paused on the owner's word until the lab that lets a chat be created with its first
-message is done, as it changes `chats.create` of the contract. The contract's place is
-`application/public/rest-api`. Then the `shaper`'s unreviewed redraw of
-Fit and L1's Shape, `/mnt/project-files/frontend-architecture/l1-draft.md`, is brought up to the new
-contract, Knowledge and the Rules audit beside it, `audit.md`, reviewed by Rules and Design, written here and shown to the owner before any
-code. Until then Fit and the Map's paths above show the place he turned down, `apps/frontend`. Reread
-`SKILL.md`, `init.md`, `step.md`, `review.md`, `branches.md`.
+Resume: L1 runs on `feat/frontend-architecture-L1`, its Shape settled by the owner ("yes start"),
+built whole by one `implementer`; then its review, his go for the PR's merge, and `close L1`. Reread
+`SKILL.md`, `step.md`, `review.md`, `branches.md`.
+
+## L1 — The contract moves, `frontend/` opens with health
+
+**Goal:** the contract sits in `application/public/rest-api`, `frontend/` opens with health over it,
+the generated client and the snapshot go, and the audit's findings on the web are fixed.
+
+### Shape
+
+`Already there:` the panel, its texts and the browser's client, in `apps/web`. The api's handler
+tests hold most of the wire.
+
+`Decisions:`
+
+- **Rules changed**, on the owner's order; no rule's text changes but for the last line here:
+  - `callback-is-a-lambda` and `pipeable-function-takes-its-subject-last` move to a new
+    `effect/callbacks.md`. `effect/functions.md` and `effect/modules.md` stand at 120 lines, their
+    limit, and each gains a `paths:` line.
+  - `form-errors-are-computed` moves whole from `ui/browser.md` to `ui/updates.md`, for `logic/`.
+  - 43 rule files gain `frontend/…` in `paths:`, else only the always-loaded ones bind the new code.
+    Two more follow the contract's move, and `ui/browser.md` and `ui/screens.md` lose `packages/ui`.
+  - `[D]` `error-channel-holds-what-callers-settle` gains in its Applicability "a throw in a
+    program's entry, before its runtime starts, which ends it as the defect would", for
+    `apps/web/app/main.ts:10-12`.
+- **Lines reversed by the owner's word:** the order in `.claude/CLAUDE.md:8`; "Nothing of
+  `application/` reaches the browser" (`architecture.md:46`); "The web declares no workspace of the
+  app but `packages`" (`apps/CLAUDE.md:41`). Cost: the page goes from 157.29 to 161.45 kB gzip and
+  carries four modules' models.
+- **What goes**, which commit 2's message names: with the snapshot, an error added to an endpoint's
+  list, which no test catches now (seven other wire changes failed one); with `vite.config.test.ts`,
+  the listen on `WEB_PORT`; and a save's reload, 157 to 268 ms before, 164 to 315 after. For
+  `Later`: "An interface released apart from the api needs its wire held against the released one —
+  `application/public/rest-api` — open".
+- `first of its kind`: the workspace, an error's reason, `HealthPanelLogic`, `HealthText`. No
+  data-model row; no case of a kind never deferred.
+
+#### Commit 1: the contract moved, the snapshot still green
+
+- **Files**: `git mv apps/rest-api application/public/rest-api`, its `package.json` and
+  `tsconfig.json` deleted. `git mv` takes the ignored `node_modules` along: delete that one,
+  `bun install` after.
+- **`application/package.json`**. Neighbours: `#testing/chat/*`, `./chat/testing`. `imports`:
+  `"#rest-api/*": "./public/rest-api/*.ts"`,
+  `"#testing/rest-api/*": "./public/rest-api/__tests__/testing/*.ts"`; `exports`:
+  `"./public/rest-api": "./public/rest-api/index.ts"`,
+  `"./public/rest-api/testing": "./public/rest-api/__tests__/testing/index.ts"`.
+- **Importers**: `@app-template/rest-api` → `@app-template/application/public/rest-api`, in
+  `apps/api` seven sources and four tests, in `apps/e2e` two files; the dependency and the reference
+  leave both apps, the reference also the root's `tsconfig.json:12`.
+- **Service keys**, five, take the new path (`service-key-is-unique-by-its-path`):
+  `identity.middleware.ts:11`, `:17`, `request.middleware.ts:6`, `rest-api.test-layer.ts:12`, `:49`.
+- **Paths**: `tsconfig.base.json:127` drops `apps/rest-api/**`, which `application/**` covers, its
+  comment (`:45-46`) with it; `Makefile:83`, `:86` and `bunfig.toml:164` follow, until commit 2.
+- **Zones**, in place of `bunfig.toml:91`, over `public/` whole, so its next folder is held too:
+
+  | target | from | message |
+  |---|---|---|
+  | `./application/{core,supporting,generic}/**` | `./application/public` | a module never imports application/public, which sits above it |
+  | `./application/public` | `./kernel`, `./packages` | public/ is read by a browser too: of the workspaces it imports a module's /domain entry alone |
+  | `./application/public/*/{*,!(__tests__\|__e2e__)/**}` | `./application/{core,supporting,generic}/*/{*,!(domain)/**,domain/{!(index).ts,*/**}}` | of a module public/ imports the /domain entry alone |
+  | the same | `./node_modules/.bun/!(effect@*)/**` | of the libraries public/ imports effect alone |
+
+  The test-support zone (`:92`) reads `application/{core,supporting,generic,public}/*`.
+- **Rules' `paths:`**: `data/models.md:11`, `principles/deployed-names.md:6` →
+  `application/public/rest-api/**`.
+- **Instructions and docs**, here because the Markdown lint refuses a path the tree lacks:
+  - `application/public/rest-api/CLAUDE.md` takes `apps/CLAUDE.md:25-37`;
+  - `application/CLAUDE.md:3`, `:7`, `:36-38` gain `public/`: what several sides share, no module,
+    no rule, imported by no module;
+  - `.claude/CLAUDE.md:8-10` gains `public/`, on the same number of lines (it stands at 120);
+    `apps/CLAUDE.md:4`, `:8`; `.claude/skills/review-brief/example.md:57`; `README.md:134`;
+  - `architecture.md` 40-42, 57, 71, 94, 95, 101, 114, 267, 342-344, 534, 538, 655; `glossary.md`
+    374-377; `tooling.md` 122, 700; `roadmap.md`, "7. `web-app`" (a long chat) and Later's "The
+    docs:".
+
+#### Commit 2: `frontend/` with health, the generated client gone
+
+- **The workspace.** Neighbours: `kernel/{package,tsconfig}.json`; a part between the apps and
+  `application/` is the first of its kind, searched: `git ls-files '*package.json'`. Its
+  `tsconfig.json` references `../application`, no DOM lib; the root's two list it, and
+  `tsconfig.base.json:127` excludes `frontend/**/*.ts`, whose tests need no date, id or fetch.
+  `imports`: `"#health/*": "./generic/health/*.ts"`, `"#kernel/*": "./kernel/*.ts"`; `exports`:
+  `"./health": "./generic/health/index.ts"`,
+  `"./health/logic": "./generic/health/logic/index.ts"`, `"./kernel/api": "./kernel/api/index.ts"`;
+  `dependencies`: `"@app-template/application": "workspace:*"`, `"effect": "catalog:effect"`.
+- **`ApiClient`**, `frontend/kernel/api/api.client.ts`. Neighbour, which it replaces:
+  `apps/web/shared/api.client.ts:9`. `make`: `HttpApiClient.ts` of `effect/http-api`.
+
+  ```ts
+  class ApiClient extends Context.Service<ApiClient, HttpApiClient.ForApi<typeof Api>>()(
+    '@app-template/frontend/kernel/api/ApiClient',
+  ) {
+    static readonly layer: (options: {
+      readonly baseUrl: string
+    }) => Layer.Layer<ApiClient, never, HttpClient.HttpClient>
+  }
+  ```
+
+- **`ApiError`**, `frontend/kernel/api/api.model.ts`. Neighbour: `kernel/llm/llm.model.ts:10`; its
+  reason is the first of its kind, searched: `reason: Schema\.(Literals|Union)`. A
+  `Schema.TaggedError` (`wire-error-is-a-schema-tagged-error`) of `reason`, the three literals
+  `refused`, `unavailable` and `unexpected`, which the texts read, and `message: Schema.String`, the
+  client's report, empty for a refusal.
+- **`ApiFailure`**, `frontend/kernel/api/api-failure.ts`. Neighbour: `kernel/llm/llm-call.ts:6`. A
+  `Match.valueTags` with no default: `HttpClientError` → `unavailable`, `RequestInvalidError` →
+  `refused`, `SchemaError` → `unexpected`. A comment says why `HttpClientError` whole: a status the
+  contract does not declare, a 503, comes as its `DecodeError` (`HttpApiClient.ts:1643`). By
+  `Effect.catchTag(ApiFailure.tags, …)` (`Effect.ts:2918`) an endpoint keeps its declared errors.
+
+  ```ts
+  type ApiCallFailure = HttpClientError.HttpClientError | RequestInvalidError | Schema.SchemaError
+  class ApiFailure {
+    static readonly tags: readonly ['HttpClientError', 'RequestInvalidError', 'SchemaError']
+    static readonly toApiError: (failure: ApiCallFailure) => ApiError
+  }
+  ```
+
+- **`GetHealth`**, `frontend/generic/health/queries/get-health.ts`. Neighbour: `health-panel.ts:13`.
+  `Query.Service`: `Query.ts:529`. Its `layer` is an `Effect.gen` that yields the client.
+
+  ```ts
+  class GetHealth extends Query.Service<GetHealth>()(
+    '@app-template/frontend/generic/health/queries/GetHealth',
+    { error: ApiError, staleTime: 'Infinity',
+      success: Schema.Struct({ status: Schema.Literal('ok') }) },
+  ) {
+    static readonly layer: Layer.Layer<GetHealth, never, ApiClient>
+  }
+  ```
+
+- **`HealthPanelLogic`**, `frontend/generic/health/logic/health-panel-logic.ts`. First of its kind,
+  searched: `\.logic\(|Component\.define`. `Component.define({ message: Schema.Never, model:
+  Schema.Struct({}), name: 'HealthPanel', queries: { health: { args: () => ({}), query: GetHealth }
+  } }).logic({ init: () => ({}), update: ($) => $.model })`.
+- **`HealthText`**, `frontend/generic/health/texts/health-text.ts`, from `health-panel.ts:18-31`:
+  `buildStatus({ status })`, `buildFailure({ reason })`, a total table over the reasons; beside the
+  class the constants `healthCheckingText` and, new, `healthBrokenText`, "API status unknown: the
+  check itself failed." First of its kind, searched: `class \w+Text`.
+- **`ApiClientLayer`**, `apps/web/shared/api-client.layer.ts`:
+  `ApiClient.layer({ baseUrl: apiRoute.prefix })` over `FetchHttpClient.layer`, its comment kept.
+- **`HealthPanelNoDeps`, `HealthPanel`**, `apps/web/features/health/health-panel.ts:33-68`: the view
+  alone, one `h.p` with `role="status"`, its text by `AsyncResult.matchWithError`
+  (`repos/effect/packages/effect/src/reactivity/AsyncResult.ts:642`); then the same
+  `Component.provide` with `{ server: false }`. States: ideal, "API status: ok"; loading, "API
+  status: checking…", which the server draws too; error, the three texts; a broken check,
+  `healthBrokenText`; empty and partial none.
+- **`WebPage`**, `apps/web/app/web-page.ts:23`: its `fallback` draws `healthBrokenText` in a
+  `role="alert"`. The server never draws it, so the checking text is written once, in the panel.
+- **The web's manifest** gains `@app-template/frontend` and its reference, not `application`: a
+  service entry, the contract and a file behind an entry stay TS2307 for the web.
+- **The memo**, `runtime/apps/web.app.ts:28`: beside `**/*`,
+  `frontend/{core,supporting,generic,kernel}/**`, `application/public/**`,
+  `application/*/*/domain/**`, `packages/{config,schema,ui}/**`. `:20` `buildWebProps` →
+  `buildSiteProps`.
+- **Zones**, new, and `frontend/*/*` in the test-support zone:
+
+  | target | from | message |
+  |---|---|---|
+  | `./frontend/**` | `./application/{core,supporting,generic}/**` | of application/ the frontend imports public/ alone: its models are its own |
+  | `./frontend/kernel/**` | `./frontend/{core,supporting,generic}/**` | the frontend's kernel imports no module |
+  | `./frontend/*/*/{*,!(queries\|commands\|logic\|__tests__)/**}` | `./frontend/*/*/{queries,commands,logic}/**`, `./node_modules/.bun/effect@*/node_modules/effect/**/ui/**` | only queries/, commands/ and logic/ import effect/ui: the rest serves an interface with no screen too |
+  | `./frontend/*/*/{queries,commands,logic}/**` | `./node_modules/.bun/effect@*/node_modules/effect/**/ui/html/**` | a logic imports no renderer: the interface adds the view |
+
+  Held by review: the order `queries` ← `commands` ← `logic`, a file behind another module's entry.
+- **Deleted**: `openapi.json`, `openapi.test.ts`, `api.generated.ts`, `api.client.ts`,
+  `packages/ui/ui-class-name.ts`, `apps/web/__tests__/vite.config.test.ts`; the `WORKAROUND` note of
+  `packages/ui/index.ts`; `Makefile:8`, `:81-90`, `:126`; `ci.yml:30`; `bunfig.toml:8`, `:164-165`;
+  `package.json:46`, `:48` and the web's two devDependencies (`@effect/openapi-generator`,
+  `@effect/platform-node`).
+- **Tests**:
+  - `frontend/kernel/api/__tests__/api-failure.test.ts`, `ApiFailure.toApiError`: the real client
+    over an `HttpClient` double; not reached, a 503, a refusal, another shape, no JSON. It compares
+    `error.reason`, as `assert.deepStrictEqual` passes on two errors whose reasons differ;
+  - `health-panel.test.ts`, by role `status`: a Scene, checking then ok; a table of Scenes, a row a
+    reason; an `HtmlPlay` over `GetHealth.layer` and an api that answers 503;
+  - `web-page.test.ts`: over a `fetch` that answers no `Response`, on which the client dies, the
+    role `alert` reads `healthBrokenText`; the second user of `fetch.test-fake.ts`;
+  - `packages/ui/__tests__/ui-api-route.test.ts`: three paths sent on and how, three left;
+  - `web.layer.test.ts`: `BunFileSystem`, and `serveRoutes` an `Effect.map`;
+  - `api-client.layer.test.ts`, renamed from `api.client.test.ts`, its claim unchanged.
+- **Rules' `paths:`**, in this commit, as the lint refuses a filter that matches no file:
+  - `frontend/**/*.ts`: the 27 files with both `application/**/*.ts` and `apps/**/*.ts`, less
+    `deliveries.md` and `writes.md`; and the new `callbacks.md`;
+  - `frontend/**/__tests__/**`: `tests/{cases,doubles,effect,levels,verdicts}.md`, `ui/tests.md`;
+  - `frontend/**/*.ts` in place of `packages/ui/**/*.ts`:
+    `ui/{state,updates,data,commands,composition,server}.md`;
+  - `frontend/**/CLAUDE.md`: `layers-and-form.md`, `set-and-loading.md`, `toolkit.md`;
+    `frontend/package.json` and `frontend/tsconfig.json`: `tests/checks.md`.
+- **Instructions**: `frontend/CLAUDE.md` (the folders and their order, the entries, each module's
+  subdomain type, the model as the source, what each part imports, `ApiClient` left open, no suffix
+  for a file of `queries/`, `commands/`, `logic/`, `texts/` or `services/`; L2 adds the Repository
+  over the api, its verbs, and the noun `Reader`); `.claude/CLAUDE.md:8-10`, `:14-16` (`/logic`),
+  `:48`, no line added; `apps/CLAUDE.md:11-13` (the web's `document` is closed by `server/main.ts`),
+  `:41-48`; `packages/CLAUDE.md:4-6`, `:10`.
+- **Docs**: `architecture.md` 42-46, 98 and a row for `frontend`, 130, 344, 361, 542-545, 629,
+  659-663; `glossary.md` 374-377, 530 (the frontend has a kernel of its own) and an entry Frontend;
+  `README.md`'s folders; `tooling.md` 586; `roadmap.md`, "7. `web-app`" (Scope, Fallback), "33.
+  `security-hardening`" (`make api-snapshot`), and "A shared protocol package for the web" removed.
+
+`Examples:`
+
+- The move changes no wire. Given the contract in `application/public/rest-api`, when its document
+  is written, then it equals the snapshot. Seam: `openapi.test.ts`, in commit 1.
+- The page shows the api's health. Given an answer `{ status: 'ok' }`, when it arrives, then the
+  status reads "API status: ok". Seam: `HealthPanelNoDeps` in a Scene.
+- A failure is told by its reason. Given an api that answers 503, when health is asked, then the
+  error is `ApiError` `unavailable`. Seam: `ApiFailure.toApiError` over the real client.
+- The server asks no api. Given no api, when it renders `/`, then the panel reads "API status:
+  checking…" and the state holds no query. Seam: `web.layer.test.ts`.
+- A broken check is said. Given a `fetch` the client dies on, when `/` is drawn, then an alert reads
+  "API status unknown: the check itself failed." Seam: `WebPage` in a Play.
+
+`Visible check:` `make check`, then `make app-start`: `/` shows "API status: ok".
+
+`Assumed:`
+
+- `[N:ai] Assumed:` a defect of the check is said by the parent's `fallback`, where it arrives; or
+  by the panel, whose `onDefect` it never reaches, though `matchWithError` asks for the arm.
+- `[N:ai] Assumed:` every `HttpClientError` is `unavailable`, as today, an undeclared 404 among
+  them; or by its status. Pick the whole kind, as L2's poll outlives a passing one.
+- `[N:ai] Assumed:` `ui/*.md` drop `packages/ui`, which holds `apiRoute` alone; or keep it for a
+  later kit. Pick the drop (`rule-loads-where-it-can-be-broken`); a kit brings the line back.
+- `[N:ai] Assumed:` the entry is `./public/rest-api`, or `./rest-api`. Pick the first: it is no
+  module, and the word tells a reader so.
+- `[N:ai] Assumed:` health's answer is a struct in the query's file, or a model in `domain/`. Pick
+  the struct: nothing else reads it.
+- `[N:ai] Assumed:` two `ApiClient`s stay, the frontend's and the contract's test one
+  (`rest-api.test-layer.ts:11`), which cannot import the first; or the api's tests build their own.
+
+**What each addition saves** (`behaviour-only-as-asked`):
+
+- without `role="status"`, whoever does not see the page never hears the answer
+  (`change-unasked-is-announced`);
+- without the `fallback`'s text, a broken check reads "checking…" for good;
+- without `public/`'s zones, the contract can load Drizzle or a service into every reader; without
+  the frontend's, a backend's model or a renderer enters the shared part;
+- without the memo's lines, a deploy keeps the old web after a change there.
 
 ## Knowledge
 
@@ -284,6 +516,11 @@ code. Until then Fit and the Map's paths above show the place he turned down, `a
   other way round. `public/` holds what `application` gives outward, and no module imports it.
 - `[D]` 2026-12-27 Another lab goes first: "finish the round, commit the lab, and we do another lab
   before this one".
+- `[D]` 2026-12-27 The contract to build on is `main`'s: `POST /chats` takes the first message and
+  answers the chat with its Run; the empty create is gone (PR 240). The owner's "after 240 start
+  effect ui".
+- `[D]` 2026-12-27 A branch and its PR are named by the project's rule, and no push skips the
+  pre-push hook.
 
 ## Later
 
@@ -292,7 +529,8 @@ code. Until then Fit and the Map's paths above show the place he turned down, `a
 - A lint zone that names only existing folders passes a new one in silence — `bunfig.toml` — open
 - `HealthPanel` has no arm for a defect, so `render()` throws it inside the view; shown by a run —
   `apps/web/features/health/health-panel.ts:42` — open, for L1
-- The rest of the audit of `apps/web` against the rules, 14 findings, for L1 — `audit.md`, named in
-  `Resume:` — open
+- The rest of the audit of `apps/web` against the rules is in L1's rows — open until it is built
 - The ask's 20,000 bound sits in the contract; whether it is the chat's rule, whose home is
-  `domain/`, is unsettled — `apps/rest-api/chat/chat.http.ts:62` — open
+  `domain/`, is unsettled — `ApiUserMessageFields` in the contract's `chat-api.model.ts` — open
+- An interface released apart from the api needs its wire held against the released one —
+  `application/public/rest-api` — open
