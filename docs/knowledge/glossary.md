@@ -76,10 +76,10 @@ What the user does to a chat: their message stored with a queued Run, then its e
 (`UserMessageCreated`), which the reply hears (`POST /chats/:chatId/messages`,
 `AskMessageUseCase.ask`). It is refused while the chat's newest Run is active (`RunActiveError`). A
 chat is created by its first ask, a *create* (`POST /chats`, `CreateChatUseCase.create`): the chat
-stored with that message and its Run, refused by the user's limits alone, and given no title, its
-`ChatInitialized` sent too. The same verb names a Run
-asking the assistant for its reply and the assistant asking the language model (`LlmCall.ask`): one
-act, asking for an answer. Never an event put on its queue, which is a send.
+stored with that message and its Run, refused only by the user's limits or a spent global budget,
+and given no title, its `ChatInitialized` sent too. The same verb names a Run asking the assistant
+for its reply and the assistant asking the language model (`LlmCall.ask`): one act, asking for an
+answer. Never an event put on its queue, which is a send.
 _Avoid_: Send (an event's, below), submit, post
 
 **Admission**:
