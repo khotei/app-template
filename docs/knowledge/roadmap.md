@@ -22,7 +22,7 @@ graph LR
   PR --> R2["roadmap row and entry<br/>deleted"]
 ```
 
-The steps of a merged ticket stay in its PRs' commit lists; its branches and their merges are in
+A ticket's branches, their merges and where its rounds stay:
 [lab.md › Roadmap and history](./lab.md#roadmap-and-history).
 
 - **Order below is the default, dependencies are the law.** A ticket may start when no ticket in
@@ -598,24 +598,24 @@ item moves it into its own `Later` and deletes it here.
 
 - No case renames a chat over the real database, through its controller or the api
   (`UserChatController.renameChat`, `application/core/chat/controllers/user-chat-controller.ts:103`;
-  `PATCH /chats/:chatId`, `apps/rest-api/chat/chat.http.ts:42`), though
-  [backend-behaviour-proven-on-the-backend](../../.claude/rules/tests/backend.md#backend-behaviour-proven-on-the-backend),
-  which loads on `controllers/`, lets a review ask for one of a read and the write that follows it.
+  `PATCH /chats/:chatId`, `apps/rest-api/chat/chat.http.ts:42`); the rule is
+  [backend-behaviour-proven-on-the-backend](../../.claude/rules/tests/backend.md#backend-behaviour-proven-on-the-backend).
   The controller's and the handler's cases run over doubles, and the repository's write of a title
   has its own on the database. The owner moved it here at the lab's close. Way out: a rename in the
   journey of `apps/e2e/api/chat.e2e.ts`, or a case of the controller over the real repository.
 
-- No e2e case has the database refuse a statement inside a list, which the repositories' docs say
-  ends the list there by its own defect, with no miss named: `RunRepository.update`
-  (`application/core/chat/infra/data/run.repository.ts:129`), `ChatRepository.update`
-  (`chat.repository.ts:142`) and `LlmPriceRepository.update`
+- No e2e case has the database refuse a statement in the middle of a list (the price refresh's case,
+  `refresh-llm-price.use-case.e2e.ts`, refuses the only one of a list of one, in a transaction),
+  which the repositories' docs say ends the list there by its own defect, with no miss named:
+  `RunRepository.update` (`application/core/chat/infra/data/run.repository.ts:129`),
+  `ChatRepository.update` (`chat.repository.ts:142`) and `LlmPriceRepository.update`
   (`application/supporting/usage/infra/data/llm-price.repository.ts:78`), each by
   `DbUpdate.updateEach` (`packages/db/db-update.ts:12`), whose unit case ends a list at a defect of
   a double. The owner moved it here at the lab's close. Way out: a list whose middle record its
   table refuses, the one before it found written and the one after it not.
 
 - No e2e case hands one Run twice in a list (`RunRepository.update`,
-  `application/core/chat/infra/data/run.repository.ts:129`), the one outcome a caller could see of
+  `application/core/chat/infra/data/run.repository.ts:129`), an outcome a caller sees of
   `concurrency: 1` in `DbUpdate.updateEach` (`packages/db/db-update.ts:17`): the later of the two is
   stored. A unit case holds only that each record starts once the one before it ended. The owner
   moved it here at the lab's close. Way out: one Run in two states in one list, the later read back.
@@ -791,9 +791,8 @@ For `aws-deployment` (9).
 
 - **The option.** The data layer on `effect/sql` alone: one `Model.Class` a table, the row, the
   insert row, the update set and the wire shape derived from it, its reads, guarded updates and
-  migrations hand-written SQL. Drizzle stays until this version and one on Drizzle are built side
-  by side and compared. Most of what a trial on Effect alone removed sat on the seams between a
-  record's declarations (its table, an entity beside it, its domain model), not in Drizzle's
+  migrations hand-written SQL. Most of what a trial on Effect alone removed sat on the seams between
+  a record's declarations (its table, an entity beside it, its domain model), not in Drizzle's
   queries.
 - **Facts, checked 2026-12-27 on 4.2.2,** each module `@stability unstable`. `effect/sql` builds a
   query from fragments alone (`sql.and`, `sql.in`, `sql.insert`) and generates no migration from a
@@ -803,8 +802,15 @@ For `aws-deployment` (9).
   statement a call. `Model.UuidV7Insert` reads random bytes past the `SecureRandom` service; an
   insert stamps `createdAt` and `updatedAt` by two reads of the clock; a constructor default fills
   an omitted field in the `update` variant too.
-- **Check before deciding.** The two diffs on one slice; a guard against the migrator's skip; one
-  task (a column and a filter on it) given to an agent on each, its errors and time to green counted.
+- **What it would cost for good.** Column names are checked by Postgres at a test's run, not by the
+  compiler; no migration is generated, so `make migration` and `make migration-check` go; enum
+  values, limits and an index's predicate are written twice, with nothing tying them.
+- **Today.** The domain models the tables store are `Model.Class` already, a user's credential alone
+  a plain type, and no entity stands between table and model but `kernel/data/file/file.entity.ts`,
+  so of the two versions only the one on Effect alone is left to build.
+- **Check before deciding.** The diffs of this version and one on Drizzle, on one slice; a guard
+  against the migrator's skip; one task (a column and a filter on it) given to an agent on
+  each, its errors and time to green counted.
 
 ### A shared protocol package for the web
 
