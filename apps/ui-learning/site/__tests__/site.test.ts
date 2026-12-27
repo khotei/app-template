@@ -26,6 +26,7 @@ const SameFilesTest = Layer.succeed(
       HttpClientResponse.fromWeb(
         request,
         Response.json({
+          cases: [],
           excerpts: [],
           files: [
             { lines: [[{ color: '', text: 'a' }]], path: 'a.ts' },

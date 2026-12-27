@@ -56,6 +56,14 @@ export class CodeText {
       })),
     )
 
+  /** The names of the workbench's cases that the text of a fixture makes, `<Component>/<key>`. */
+  static readonly buildCases = (text: string) =>
+    Arr.flatMap(
+      [...text.matchAll(/Case\.make\((\w+?)(?:NoDeps)?, \{([\s\S]*?)\n?\}\)$/gm)],
+      ([, component, cases = '']) =>
+        Arr.map([...cases.matchAll(/^ {1,2}(\w+):/gm)], ([, key]) => `${component}/${key}`),
+    )
+
   /** The steps that the comments number, each by the first words of its line. */
   static readonly findSteps = (lines: CodeLines) =>
     Arr.filterMap(lines, (tokens, index) => {

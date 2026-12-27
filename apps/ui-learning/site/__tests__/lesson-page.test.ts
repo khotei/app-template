@@ -6,6 +6,7 @@ import { Locator, TestHost } from 'effect/ui/testing'
 
 import { LessonPageCases } from '#testing/site/lesson-page.test-fixture'
 
+const cases = HtmlLocator.role('combobox', { name: 'Shown' })
 const code = HtmlLocator.role('tabpanel')
 const files = HtmlLocator.role('tablist', { name: 'Files' })
 const frame = Locator.tag('iframe')
@@ -98,6 +99,20 @@ describe('LessonPage', () => {
     }).pipe(Effect.provide(TestHost.layer())),
   )
 
+  it.effect('shows a case of the workbench in place of the lesson, and the lesson again', () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.fromCase(LessonPageCases.live)
+
+      yield* play.change(cases, 'ChatRow/renaming')
+      yield* play
+        .expect(frame)
+        .toHaveAttribute('src', 'http://lesson.localhost/__workbench/ChatRow/renaming')
+      yield* play.change(cases, '')
+
+      yield* play.expect(frame).toHaveAttribute('src', 'http://lesson.localhost/l03-children')
+    }).pipe(Effect.provide(TestHost.layer())),
+  )
+
   it.effect('gives the commands that edit and test the lesson', () =>
     Effect.gen(function* () {
       const play = yield* HtmlPlay.fromCase(LessonPageCases.live)
@@ -170,6 +185,7 @@ describe('LessonPage', () => {
           'This lesson has a server of its own, so it is not live here. Run the command above, then open /l21-next at the address it prints.',
         )
       yield* play.expect(frame).toBeAbsent()
+      yield* play.expect(cases).toBeAbsent()
       yield* play.expect(link('Open the lesson alone, with the devtools')).toBeAbsent()
     }).pipe(Effect.provide(TestHost.layer())),
   )

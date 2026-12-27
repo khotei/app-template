@@ -30,6 +30,8 @@ const Source = Schema.Struct({ names: Schema.Array(Schema.String), path: Schema.
 export type Source = typeof Source.Type
 
 export const LessonCode = Schema.Struct({
+  /** The lesson's cases, `<Component>/<key>`, each at that path of the workbench. */
+  cases: Schema.Array(Schema.String),
   excerpts: Schema.Array(Excerpt),
   files: Schema.NonEmptyArray(LessonFile),
   sources: Schema.Array(Source),

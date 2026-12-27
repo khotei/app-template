@@ -98,7 +98,12 @@ const readLesson = Effect.fnUntraced(function* ({
         () => citation,
       ),
   )
-  return { excerpts, files, sources: CodeText.buildSources(unshown) }
+  return {
+    cases: Arr.flatMap(texts, ({ text }) => CodeText.buildCases(text)),
+    excerpts,
+    files,
+    sources: CodeText.buildSources(unshown),
+  }
 })
 
 /**

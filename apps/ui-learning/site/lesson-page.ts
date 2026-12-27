@@ -11,11 +11,16 @@ import { GetLessonFiles, type LessonFile } from '#ui-learning/site/lesson-files'
 import { References } from '#ui-learning/site/references'
 
 export const LessonPageModel = Schema.Struct({
+  /** The workbench's case in the frame. Without one, the lesson itself. */
+  caseName: Schema.Option(Schema.String),
   /** The path of the file the user picked. Until then, and once it is gone, the first one shows. */
   picked: Schema.Option(Schema.String),
 })
 
-export const LessonPageMessage = UiSchema.TaggedEnum({ PickedFile: { path: Schema.String } })
+export const LessonPageMessage = UiSchema.TaggedEnum({
+  PickedCase: { name: Schema.String },
+  PickedFile: { path: Schema.String },
+})
 
 type H = Html.H<typeof LessonPageMessage.Type>
 
@@ -56,9 +61,10 @@ const Links = (h: H, { folder, ownServer }: Lesson) =>
  * The lesson runs at its own address, in a frame, so that what its comments say of a save and of
  * the focus stays true. `site/main.ts` says why the frame has its own origin.
  */
-const Live = (h: H, { folder, ownServer, title }: Lesson, origin: string) =>
+const Live = (h: H, { folder, ownServer, title }: Lesson, address: string) =>
   ownServer === undefined
-    ? h.iframe.attrs({ src: `${origin}/${folder}`, title: `${title}, live` })
+    ? // By its address, as a frame that is sent to another one adds a step to the page's history.
+      h.iframe.key(address).attrs({ src: address, title: `${title}, live` })
     : h.p
         .class('lesson__note')
         .children(
@@ -77,6 +83,18 @@ const Outline = (h: H, { lines }: LessonFile) => {
         )
     : null
 }
+
+const Cases = (h: H, names: ReadonlyArray<string>, shown: Option.Option<string>) =>
+  h.label.class('lesson__cases').children(
+    'Shown',
+    h.select
+      .value(Option.getOrElse(shown, () => ''))
+      .on('change', ({ value }) => LessonPageMessage.PickedCase({ name: value }))
+      .children(
+        h.option.attr('value', '').children('The lesson'),
+        Arr.map(names, (name) => h.option.attr('value', name).children(name)),
+      ),
+  )
 
 const Code = (h: H, files: Arr.NonEmptyReadonlyArray<LessonFile>, shown: LessonFile) =>
   Tabs(h, {
@@ -115,20 +133,34 @@ export const LessonPageNoDeps = Html.component({
     files: { args: ({ props }) => ({ folder: props.lesson.folder }), query: GetLessonFiles },
   },
 }).make({
-  init: () => ({ picked: Option.none() }),
+  init: () => ({ caseName: Option.none(), picked: Option.none() }),
 
-  update: { PickedFile: ($, { path }) => $.set({ picked: Option.some(path) }) },
+  update: {
+    PickedCase: ($, { name }) =>
+      $.evolve({ caseName: Option.liftPredicate(name, (text) => Str.isNonEmpty(text)) }),
+    PickedFile: ($, { path }) => $.evolve({ picked: Option.some(path) }),
+  },
 
-  view: (h, { picked }) => {
+  view: (h, { caseName, picked }) => {
     const { lesson, lessonOrigin } = h.props
     const read = AsyncResult.value(h.queries.files)
+    const cases = Option.match(read, { onNone: () => [], onSome: (code) => code.cases })
+    const live = Option.match(caseName, {
+      onNone: () => lesson.folder,
+      onSome: (name) => `__workbench/${name}`,
+    })
     return h.article.class('lesson').children(
       h.h1.children(lesson.question),
       h.details.children(h.summary.children('Show the answer'), h.p.children(lesson.answer)),
       h.div.class('lesson__bench').children(
         h.div
           .class('lesson__live')
-          .children(Commands(h, lesson), Links(h, lesson), Live(h, lesson, lessonOrigin)),
+          .children(
+            Commands(h, lesson),
+            Links(h, lesson),
+            lesson.ownServer === undefined ? Cases(h, cases, caseName) : null,
+            Live(h, lesson, `${lessonOrigin}/${live}`),
+          ),
         AsyncResult.match(h.queries.files, {
           onFailure: () =>
             h.p

@@ -24,6 +24,7 @@ const toFile = (path: string, text: string): LessonFile => ({
 const chatRow = toFile('chat-row.ts', '/*\n * STEP 1. The row: one line.\n */')
 
 const code: LessonCode = {
+  cases: ['ChatRow/renaming', 'ChatRow/resting'],
   excerpts: [
     {
       caption: 'Equal props, `ui/internal/kernel.ts:1770`, and `ui/View.ts:562`.',
@@ -61,7 +62,7 @@ export const LessonPageCases = Case.make(LessonPageNoDeps, {
   loading: { layer: GetLessonFiles.toLayer(() => Stream.never), props: getProps('l03-children') },
   ownServer: {
     layer: GetLessonFiles.toLayer(() =>
-      Stream.succeed({ excerpts: [], files: [toFile('next.ts', 'next')], sources: [] }),
+      Stream.succeed({ cases: [], excerpts: [], files: [toFile('next.ts', 'next')], sources: [] }),
     ),
     props: {
       lesson: {
@@ -79,7 +80,7 @@ export const LessonPageCases = Case.make(LessonPageNoDeps, {
   },
   picked: {
     layer: GetLessonFiles.toLayer(() => Stream.succeed(code)),
-    model: { picked: Option.some('chat-list.ts') },
+    model: { caseName: Option.none(), picked: Option.some('chat-list.ts') },
     props: getProps('l03-children'),
   },
   // The picked file goes after a second, as in an editor's rename.
@@ -92,7 +93,7 @@ export const LessonPageCases = Case.make(LessonPageNoDeps, {
         ),
       ),
     ),
-    model: { picked: Option.some('chat-list.ts') },
+    model: { caseName: Option.none(), picked: Option.some('chat-list.ts') },
     props: getProps('l03-children'),
   },
   unavailable: {

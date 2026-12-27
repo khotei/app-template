@@ -102,3 +102,20 @@ describe('CodeText.findSteps', () => {
     assert.deepStrictEqual(CodeText.findSteps([[{ color: '', text: line }]]), [])
   })
 })
+
+describe('CodeText.buildCases', () => {
+  it.each([
+    {
+      expected: ['AskPanel/empty', 'AskPanel/failed'],
+      name: 'over its lines',
+      text: 'export const A = Case.make(AskPanelNoDeps, {\n  empty: {},\n  failed: {\n    layer: a,\n  },\n})\n',
+    },
+    {
+      expected: ['ChatList/loaded'],
+      name: 'on one line',
+      text: 'export const A = Case.make(ChatList, { loaded: {} })\n',
+    },
+  ])('names the cases of a fixture written $name', ({ expected, text }) => {
+    assert.deepStrictEqual(CodeText.buildCases(text), expected)
+  })
+})
