@@ -5,28 +5,30 @@ import { HtmlLocator, HtmlPlay } from 'effect/ui/html/testing'
 import { TestHost } from 'effect/ui/testing'
 
 import { Course } from '#ui-learning/site/course'
-import { type LessonFile, Saves } from '#ui-learning/site/lesson-files'
+import { type LessonCode, Saves } from '#ui-learning/site/lesson-files'
 import { LessonPage } from '#ui-learning/site/lesson-page'
 
 const alert = HtmlLocator.role('alert')
 const code = HtmlLocator.role('tabpanel')
 
+const toCode = (text: string): LessonCode => ({
+  files: [{ lines: [[{ color: '#1f2328', text }]], path: 'ask-box.ts' }],
+  sources: [],
+})
+
 /** The page over a dev server that answers one URL, with what the disk holds when it is asked. */
 const opened = Effect.gen(function* () {
-  const disk = yield* Ref.make({
-    files: [{ path: 'ask-box.ts', text: 'one' }] satisfies ReadonlyArray<LessonFile>,
-    status: 200,
-  })
+  const disk = yield* Ref.make({ code: toCode('one'), status: 200 })
   const answers = yield* Latch.make(true)
   const saves = yield* PubSub.unbounded<void>()
   const DevServerTest = Layer.succeed(
     HttpClient.HttpClient,
     HttpClient.make((request) =>
-      Effect.map(Ref.get(disk), ({ files, status }) =>
+      Effect.map(Ref.get(disk), ({ code: answer, status }) =>
         HttpClientResponse.fromWeb(
           request,
           request.url === 'http://localhost/__lesson-files/l01-loop'
-            ? Response.json(files, { status })
+            ? Response.json(answer, { status })
             : new Response(null, { status: 404 }),
         ),
       ).pipe(Effect.tap(answers.await)),
@@ -37,7 +39,7 @@ const opened = Effect.gen(function* () {
     lessonOrigin: 'http://lesson.localhost',
   }).pipe(Effect.provide([DevServerTest, Layer.succeed(Saves, Stream.fromPubSub(saves))]))
   const save = (text: string, status = 200) =>
-    Ref.set(disk, { files: [{ path: 'ask-box.ts', text }], status }).pipe(
+    Ref.set(disk, { code: toCode(text), status }).pipe(
       Effect.andThen(PubSub.publish(saves, undefined)),
     )
   return { answers, disk, open, save }
@@ -50,7 +52,7 @@ describe('GetLessonFiles', () => {
       const play = yield* open
       yield* play.expect(code).toHaveText('one')
 
-      yield* Ref.update(disk, ({ status }) => ({ files: [], status }))
+      yield* Ref.update(disk, ({ status }) => ({ code: toCode('unread'), status }))
       yield* play.expect(code).toHaveText('one')
       yield* save('two')
 

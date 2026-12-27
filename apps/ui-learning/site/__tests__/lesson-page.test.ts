@@ -19,18 +19,17 @@ describe('LessonPage', () => {
       const play = yield* HtmlPlay.fromCase(LessonPageCases.live)
 
       yield* play.expect(files).toHaveText('chat-row.tschat-list.tschat-list.csschat-row.test.ts')
-      yield* play
-        .expect(code)
-        .toHaveText("import { Html } from 'effect/ui/html' // `ui/View.ts › Child`")
+      yield* play.expect(code).toHaveText('/* * STEP 1. The row: one line. */')
     }).pipe(Effect.provide(TestHost.layer())),
   )
 
-  it.effect('marks the comments and the strings of the code', () =>
+  it.effect('gives each piece of the code its colour', () =>
     Effect.gen(function* () {
       const play = yield* HtmlPlay.fromCase(LessonPageCases.live)
 
-      yield* play.expect(Locator.attr('data-kind', 'comment')).toHaveText('// `ui/View.ts › Child`')
-      yield* play.expect(Locator.attr('data-kind', 'string')).toHaveText("'effect/ui/html'")
+      yield* play
+        .expect(Locator.text(' * STEP 1. The row: one line.'))
+        .toHaveAttribute('style', 'color:#59636e')
     }).pipe(Effect.provide(TestHost.layer())),
   )
 
@@ -40,7 +39,7 @@ describe('LessonPage', () => {
 
       yield* play.click(HtmlLocator.role('tab', { name: 'chat-list.ts' }))
 
-      yield* play.expect(code).toHaveText('// STEP 4')
+      yield* play.expect(code).toHaveText('// the list')
     }).pipe(Effect.provide(TestHost.layer())),
   )
 
@@ -50,7 +49,7 @@ describe('LessonPage', () => {
 
       yield* play.keydown(HtmlLocator.role('tab', { name: 'chat-row.ts' }), 'ArrowRight')
 
-      yield* play.expect(code).toHaveText('// STEP 4')
+      yield* play.expect(code).toHaveText('// the list')
     }).pipe(Effect.provide(TestHost.layer())),
   )
 
@@ -67,13 +66,11 @@ describe('LessonPage', () => {
   it.effect('goes back to the main file once the picked one is gone', () =>
     Effect.gen(function* () {
       const play = yield* HtmlPlay.fromCase(LessonPageCases.renamed)
-      yield* play.expect(code).toHaveText('// STEP 4')
+      yield* play.expect(code).toHaveText('// the list')
 
       yield* TestClock.adjust('1 second')
 
-      yield* play
-        .expect(code)
-        .toHaveText("import { Html } from 'effect/ui/html' // `ui/View.ts › Child`")
+      yield* play.expect(code).toHaveText('/* * STEP 1. The row: one line. */')
     }).pipe(Effect.provide(TestHost.layer())),
   )
 

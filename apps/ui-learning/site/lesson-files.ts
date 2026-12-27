@@ -4,9 +4,25 @@ import { Query } from 'effect/ui'
 
 import { lessonFilesPath, savedEvent } from '#ui-learning/site/lesson-address'
 
+/** Lines of code, each cut into pieces of one colour. The dev server colours them, never the page. */
+const CodeLines = Schema.Array(
+  Schema.Array(Schema.Struct({ color: Schema.String, text: Schema.String })),
+)
+export type CodeLines = typeof CodeLines.Type
+
 /** One file of a lesson, its path from the lesson's folder. */
-export const LessonFile = Schema.Struct({ path: Schema.String, text: Schema.String })
+const LessonFile = Schema.Struct({ lines: CodeLines, path: Schema.String })
 export type LessonFile = typeof LessonFile.Type
+
+/** A file of the library that the lesson cites, with the names it cites there. */
+const Source = Schema.Struct({ names: Schema.Array(Schema.String), path: Schema.String })
+export type Source = typeof Source.Type
+
+export const LessonCode = Schema.Struct({
+  files: Schema.NonEmptyArray(LessonFile),
+  sources: Schema.Array(Source),
+})
+export type LessonCode = typeof LessonCode.Type
 
 export class LessonFilesError extends Schema.TaggedError<LessonFilesError>()('LessonFilesError', {
   cause: Schema.Defect(),
@@ -50,7 +66,7 @@ export class GetLessonFiles extends Query.StreamService<GetLessonFiles>()(
   {
     args: { folder: Schema.String },
     error: LessonFilesError,
-    success: Schema.NonEmptyArray(LessonFile),
+    success: LessonCode,
   },
 ) {
   static readonly layer = this.toLayer(
@@ -63,7 +79,7 @@ export class GetLessonFiles extends Query.StreamService<GetLessonFiles>()(
         Stream.merge(Stream.succeed(undefined), saves).pipe(
           Stream.mapEffect(() =>
             client.get(`${lessonFilesPath}/${folder}`).pipe(
-              Effect.flatMap(HttpClientResponse.schemaBodyJson(Schema.NonEmptyArray(LessonFile))),
+              Effect.flatMap(HttpClientResponse.schemaBodyJson(LessonCode)),
               Effect.mapError((cause) => new LessonFilesError({ cause, folder })),
             ),
           ),

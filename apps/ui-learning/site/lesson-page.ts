@@ -4,7 +4,7 @@ import { Component, UiSchema } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 import { Tabs } from 'effect/ui/kit'
 
-import { CodeText } from '#ui-learning/site/code-text'
+import { Lines } from '#ui-learning/site/code-lines'
 import { Lesson } from '#ui-learning/site/course'
 import { GetLessonFiles, type LessonFile } from '#ui-learning/site/lesson-files'
 import { References } from '#ui-learning/site/references'
@@ -84,13 +84,7 @@ const Code = (h: H, files: Arr.NonEmptyReadonlyArray<LessonFile>, shown: LessonF
             ),
           ),
         // The kit keys it by its value, so another file starts at its top.
-        tabs
-          .panel({ element: h.pre, value: shown.path })
-          ?.children(
-            Arr.map(CodeText.split(shown.text), ({ kind, text }) =>
-              h.span.attr('data-kind', kind).children(text),
-            ),
-          ),
+        tabs.panel({ element: h.pre, value: shown.path })?.children(Lines(h, shown.lines)),
       ),
   })
 
@@ -110,11 +104,7 @@ export const LessonPageNoDeps = Html.component({
 
   view: (h, { picked }) => {
     const { lesson, lessonOrigin } = h.props
-    const read = AsyncResult.getOrElse(h.queries.files, (): ReadonlyArray<LessonFile> => [])
-    const code = Arr.join(
-      Arr.map(read, ({ text }) => text),
-      '\n',
-    )
+    const read = AsyncResult.value(h.queries.files)
     return h.article.class('lesson').children(
       h.h1.children(lesson.question),
       h.details.children(h.summary.children('Show the answer'), h.p.children(lesson.answer)),
@@ -131,7 +121,7 @@ export const LessonPageNoDeps = Html.component({
               ),
           onInitial: () => h.p.children('Reading the files…'),
           onSuccess: ({ value }) => {
-            const files = Arr.sort(value, buildReadingOrder(lesson.main))
+            const files = Arr.sort(value.files, buildReadingOrder(lesson.main))
             const shown = Arr.findFirst(files, ({ path }) => Option.contains(picked, path))
             return Code(
               h,
@@ -141,7 +131,11 @@ export const LessonPageNoDeps = Html.component({
           },
         }),
       ),
-      References(h, lesson, code),
+      References(
+        h,
+        lesson,
+        Option.match(read, { onNone: () => [], onSome: ({ sources }) => sources }),
+      ),
     )
   },
 })

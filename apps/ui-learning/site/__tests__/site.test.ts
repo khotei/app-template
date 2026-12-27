@@ -25,10 +25,13 @@ const SameFilesTest = Layer.succeed(
     Effect.succeed(
       HttpClientResponse.fromWeb(
         request,
-        Response.json([
-          { path: 'a.ts', text: 'a' },
-          { path: 'b.ts', text: 'b' },
-        ]),
+        Response.json({
+          files: [
+            { lines: [[{ color: '', text: 'a' }]], path: 'a.ts' },
+            { lines: [[{ color: '', text: 'b' }]], path: 'b.ts' },
+          ],
+          sources: [],
+        }),
       ),
     ),
   ).pipe(HttpClient.mapRequest(HttpClientRequest.prependUrl('http://localhost'))),

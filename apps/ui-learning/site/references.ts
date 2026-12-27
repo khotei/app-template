@@ -1,17 +1,11 @@
 import { Array as Arr, Result, String as Str } from 'effect'
 import type { Html } from 'effect/ui/html'
 
-import { CodeText } from '#ui-learning/site/code-text'
 import type { Lesson } from '#ui-learning/site/course'
+import type { Source } from '#ui-learning/site/lesson-files'
 
 /** The release `repos/effect` holds, by its tag. */
 export const effectTag = 'effect@4.2.1'
-
-interface Source {
-  /** What the lesson cites in the file. */
-  readonly names: ReadonlyArray<string>
-  readonly path: string
-}
 
 const toSources = (paths: ReadonlyArray<string>): ReadonlyArray<Source> =>
   Arr.map(paths, (path) => ({ names: [], path }))
@@ -51,8 +45,11 @@ const buildApiPages = (sources: ReadonlyArray<Source>) =>
   )
 
 /** Where to read on. A path is the file under `repos/effect`, its link the same file on the web. */
-export const References = <M>(h: Html.H<M>, { examples, guide }: Lesson, code: string) => {
-  const sources = CodeText.buildSources(code)
+export const References = <M>(
+  h: Html.H<M>,
+  { examples, guide }: Lesson,
+  sources: ReadonlyArray<Source>,
+) => {
   const apiPages = buildApiPages(sources)
   return h.section.class('references').children(
     h.h2.children('Read on'),

@@ -417,14 +417,6 @@ body:has(.site) {
   outline-offset: -2px;
 }
 
-.lesson__code [data-kind='comment'] {
-  color: var(--color-muted);
-}
-
-.lesson__code [data-kind='string'] {
-  color: var(--color-string);
-}
-
 .references h2 {
   font-size: var(--text-lead);
   margin: 0 0 1rem;

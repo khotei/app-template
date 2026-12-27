@@ -5,10 +5,13 @@ import { assert, describe, it } from '@effect/vitest'
 import { Effect, FileSystem, Schema } from 'effect'
 
 import { savedEvent } from '#ui-learning/site/lesson-address'
-import { LessonFile } from '#ui-learning/site/lesson-files'
+import { type CodeLines, LessonCode } from '#ui-learning/site/lesson-files'
 import { lessonFilesPlugin } from '#ui-learning/site/lesson-files-plugin'
 
-const decodeFiles = Schema.decodeEffect(Schema.fromJsonString(Schema.Array(LessonFile)))
+const decodeCode = Schema.decodeEffect(Schema.fromJsonString(LessonCode))
+
+const toText = (lines: CodeLines) =>
+  lines.map((tokens) => tokens.map(({ text }) => text).join('')).join('\n')
 
 /** A dev server with the plugin alone, over a folder that holds one lesson and one other folder. */
 const served = Effect.gen(function* () {
@@ -51,12 +54,34 @@ describe('lessonFilesPlugin', () => {
 
       const { text } = yield* get('l01-loop')
 
-      assert.deepStrictEqual(yield* decodeFiles(text), [
-        { path: '__tests__/ask-box.test.ts', text: 'the test' },
-        { path: 'ask-box.css', text: 'the look' },
-        { path: 'ask-box.ts', text: 'the component' },
-        { path: 'index.html', text: 'the page' },
-      ])
+      const { files } = yield* decodeCode(text)
+      assert.deepStrictEqual(
+        files.map(({ lines, path }) => ({ path, text: toText(lines) })),
+        [
+          { path: '__tests__/ask-box.test.ts', text: 'the test' },
+          { path: 'ask-box.css', text: 'the look' },
+          { path: 'ask-box.ts', text: 'the component' },
+          { path: 'index.html', text: 'the page' },
+        ],
+      )
+    }).pipe(Effect.provide(BunFileSystem.layer)),
+  )
+
+  it.effect.each([
+    { file: 'ask-box.ts', piece: { color: '#CF222E', text: 'const' }, text: 'const a = 1' },
+    { file: 'ask-box.css', piece: { color: '#CF222E', text: 'px' }, text: 'a { top: 1px }' },
+    { file: 'index.html', piece: { color: '#59636E', text: '<!-- a -->' }, text: '<!-- a -->' },
+  ])('colours $file by its own language', ({ file, piece, text }) =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const { get, root } = yield* served
+      yield* fs.writeFileString(`${root}/l01-loop/${file}`, text)
+
+      const answer = yield* get('l01-loop')
+
+      const { files } = yield* decodeCode(answer.text)
+      const pieces = files.filter(({ path }) => path === file).flatMap(({ lines }) => lines.flat())
+      assert.deepInclude(pieces, piece)
     }).pipe(Effect.provide(BunFileSystem.layer)),
   )
 
@@ -68,7 +93,7 @@ describe('lessonFilesPlugin', () => {
 
       const { text } = yield* get('l01-loop')
 
-      const files = yield* decodeFiles(text)
+      const { files } = yield* decodeCode(text)
       assert.deepStrictEqual(
         files.map(({ path }) => path),
         ['__tests__/ask-box.test.ts', 'ask-box.css', 'ask-box.ts', 'index.html'],
