@@ -236,7 +236,7 @@ Resume: `init`, paused on the owner's word until the lab that lets a chat be cre
 message is done, as it changes `chats.create` of the contract. The contract's place is
 `application/public/rest-api`. Then the `shaper`'s unreviewed redraw of
 Fit and L1's Shape, `/mnt/project-files/frontend-architecture/l1-draft.md`, is brought up to the new
-contract and Knowledge, reviewed by Rules and Design, written here and shown to the owner before any
+contract, Knowledge and the Rules audit beside it, `audit.md`, reviewed by Rules and Design, written here and shown to the owner before any
 code. Until then Fit and the Map's paths above show the place he turned down, `apps/frontend`. Reread
 `SKILL.md`, `init.md`, `step.md`, `review.md`, `branches.md`.
 
@@ -290,3 +290,9 @@ code. Until then Fit and the Map's paths above show the place he turned down, `a
 - The roadmap's `web-app` says a reply's message is polled "until it is terminal"; a message has no
   status, its Run has — `docs/knowledge/roadmap.md:57` — open
 - A lint zone that names only existing folders passes a new one in silence — `bunfig.toml` — open
+- `HealthPanel` has no arm for a defect, so `render()` throws it inside the view; shown by a run —
+  `apps/web/features/health/health-panel.ts:42` — open, for L1
+- The rest of the audit of `apps/web` against the rules, 14 findings, for L1 — `audit.md`, named in
+  `Resume:` — open
+- The ask's 20,000 bound sits in the contract; whether it is the chat's rule, whose home is
+  `domain/`, is unsettled — `apps/rest-api/chat/chat.http.ts:62` — open
