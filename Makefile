@@ -71,9 +71,11 @@ migration: ## Generate a migration from the entities, with no database: NAME=<na
 	@test -n "$(NAME)" || { echo 'usage: make migration NAME=<name>'; exit 1; }
 	bunx drizzle-kit generate --config $(DRIZZLE_CONFIG) --name $(NAME)
 
-# The status decides, as drizzle-kit's dry run exits 0 on a change; in JSON mode it never asks about
-# a rename. Soft here, strict in CI: docs/knowledge/database.md › Migrations.
+# Two runs: the first shows drizzle-kit's own text, the missing SQL or its report of a rename, but
+# exits 0 on a plain change, so the second's JSON status decides. Its stdin is closed, else a rename
+# asks on a terminal. Soft here, strict in CI: docs/knowledge/database.md › Migrations.
 migration-check: ## Fail when the table files differ from the migrations (docs/knowledge/database.md › Migrations)
+	bunx drizzle-kit generate --config $(DRIZZLE_CONFIG) --explain </dev/null
 	bunx drizzle-kit generate --config $(DRIZZLE_CONFIG) --explain --output json | grep '"status":"no_changes"'
 
 # The web's client, as @effect/openapi-generator's installed command writes it from the API
