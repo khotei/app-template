@@ -138,6 +138,14 @@ describe('LessonPage', () => {
     }).pipe(Effect.provide(TestHost.layer())),
   )
 
+  it.effect('numbers the lines of a source from the first one it shows', () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.fromCase(LessonPageCases.live)
+
+      yield* play.expect(Locator.attr('style', '--first:561')).toHaveText('): void => { if')
+    }).pipe(Effect.provide(TestHost.layer())),
+  )
+
   it.effect('says how to run a lesson that has a server of its own, and runs none', () =>
     Effect.gen(function* () {
       const play = yield* HtmlPlay.fromCase(LessonPageCases.ownServer)

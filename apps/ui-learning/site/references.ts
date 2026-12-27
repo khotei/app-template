@@ -65,7 +65,7 @@ const Card = <M>(h: Html.H<M>, excerpts: Arr.NonEmptyReadonlyArray<Excerpt>) =>
             .attr('href', `${toUrl(`${libraryFolder}${path}`)}#L${cited}`)
             .children(`${path}:${cited}`),
         ),
-        h.pre.children(Lines(h, lines, { cited: cited - first })),
+        h.pre.style({ '--first': `${first}` }).children(Lines(h, lines, { cited: cited - first })),
       ),
     ),
   )

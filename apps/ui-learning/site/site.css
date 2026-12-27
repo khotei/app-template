@@ -417,11 +417,26 @@ body:has(.site) {
   outline-offset: -2px;
 }
 
+.lesson pre {
+  counter-reset: line calc(var(--first, 1) - 1);
+}
+
 /* A line of code is a box of its own, so that the mark on a cited one reaches the edge. */
 .code-line {
   display: block;
   min-width: 100%;
   width: max-content;
+}
+
+/* The number is no part of the text, so a copied line comes without it. */
+.code-line::before {
+  color: var(--color-muted);
+  content: counter(line) / '';
+  counter-increment: line;
+  display: inline-block;
+  margin-inline-end: 0.75rem;
+  min-width: 3ch;
+  text-align: end;
 }
 
 .code-line[data-cited] {
