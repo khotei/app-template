@@ -25,6 +25,7 @@ import { ChatRoute } from '#ui-learning/l17-routes/chat-route'
 import { MessageHistory } from '#ui-learning/l18-speed/message-history'
 import { RenderLogLayer } from '#ui-learning/l18-speed/render-log.layer'
 import { ChatDesk } from '#ui-learning/l20-slice/chat-desk'
+import { LessonBack } from '#ui-learning/lesson-back.util'
 import { LessonTable } from '#ui-learning/lesson-table.util'
 import type { PageFolder } from '#ui-learning/site/course'
 import { getLessonFolder } from '#ui-learning/site/lesson-address'
@@ -70,14 +71,19 @@ const lessons = {
   'l20-slice': BrowserHost.mount(ChatDesk, {}, root).pipe(Layer.provide(PageHttpClientLayer)),
 } satisfies Record<PageFolder, unknown>
 
+const isAlone = window.top === window
+
 // None in the site's frame, where the open panel would cover the whole lesson.
-const DevToolsLayer = window.top === window ? DevTools.layer() : Layer.empty
+const DevToolsLayer = isAlone ? DevTools.layer() : Layer.empty
+
+const folder = getLessonFolder(location.pathname)
+const lessonPage = SiteRoute.Lesson.href({ params: { folder } })
 
 Option.match(LessonTable.pick(lessons, location.pathname), {
   // The site says what an address with no lesson is, and how to run one with a server of its own.
-  onNone: () => {
-    const folder = getLessonFolder(location.pathname)
-    location.replace(SiteRoute.Lesson.href({ params: { folder } }))
+  onNone: () => location.replace(lessonPage),
+  onSome: (lesson) => {
+    if (isAlone) LessonBack.add(root, lessonPage)
+    return lesson.pipe(Layer.provide(DevToolsLayer), Layer.launch, Effect.runFork)
   },
-  onSome: (lesson) => lesson.pipe(Layer.provide(DevToolsLayer), Layer.launch, Effect.runFork),
 })

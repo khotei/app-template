@@ -5,6 +5,7 @@ import { Router } from 'effect/ui'
 import { HtmlLocator, HtmlPlay } from 'effect/ui/html/testing'
 import { Locator, TestHost } from 'effect/ui/testing'
 
+import { nothingFound } from '#testing/site/lesson-page.test-fixture'
 import { course, type Lesson } from '#ui-learning/site/course'
 import { Site } from '#ui-learning/site/site'
 import { SiteRoute } from '#ui-learning/site/site-route'
@@ -25,10 +26,13 @@ const SameFilesTest = Layer.succeed(
     Effect.succeed(
       HttpClientResponse.fromWeb(
         request,
-        Response.json([
-          { path: 'a.ts', text: 'a' },
-          { path: 'b.ts', text: 'b' },
-        ]),
+        Response.json({
+          ...nothingFound,
+          files: [
+            { lines: [[{ color: '', text: 'a' }]], path: 'a.ts' },
+            { lines: [[{ color: '', text: 'b' }]], path: 'b.ts' },
+          ],
+        }),
       ),
     ),
   ).pipe(HttpClient.mapRequest(HttpClientRequest.prependUrl('http://localhost'))),

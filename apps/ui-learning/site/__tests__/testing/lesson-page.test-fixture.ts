@@ -1,8 +1,13 @@
-import { type Array as Arr, Effect, Option, Stream } from 'effect'
+import { Array as Arr, Effect, Option, Stream } from 'effect'
 import { Case } from 'effect/ui/testing'
 
 import { Course, type Lesson } from '#ui-learning/site/course'
-import { GetLessonFiles, type LessonFile, LessonFilesError } from '#ui-learning/site/lesson-files'
+import {
+  GetLessonCode,
+  type LessonCode,
+  type LessonFile,
+  LessonFilesError,
+} from '#ui-learning/site/lesson-files'
 import { LessonPageNoDeps } from '#ui-learning/site/lesson-page'
 
 const getProps = (folder: string) => ({
@@ -10,17 +15,49 @@ const getProps = (folder: string) => ({
   lessonOrigin: 'http://lesson.localhost',
 })
 
-const chatRow = {
-  path: 'chat-row.ts',
-  text: "import { Html } from 'effect/ui/html' // `ui/View.ts › Child`",
-}
+/** A file as the dev server sends it, each line in one piece. */
+const toFile = (path: string, text: string): LessonFile => ({
+  lines: Arr.map(text.split('\n'), (line) => [{ color: '#59636e', text: line }]),
+  path,
+})
 
-const files: Arr.NonEmptyReadonlyArray<LessonFile> = [
-  { path: '__tests__/chat-row.test.ts', text: "describe('ChatRow', () => {})" },
-  { path: 'chat-list.css', text: '.chat-list {}' },
-  { path: 'chat-list.ts', text: '// STEP 4' },
-  chatRow,
-]
+const chatRow = toFile('chat-row.ts', '/*\n * STEP 1. The row: one line.\n */')
+
+/** Fixture: what the dev server finds in a lesson that cites nothing and has no case. */
+export const nothingFound = {
+  api: [],
+  cases: [],
+  excerpts: [],
+  sources: [],
+} satisfies Omit<LessonCode, 'files'>
+
+const code: LessonCode = {
+  api: ['api/chat.http.ts'],
+  cases: ['ChatRow/renaming', 'ChatRow/resting'],
+  excerpts: [
+    {
+      caption: 'Equal props, `ui/internal/kernel.ts:1770`, and `ui/View.ts:562`.',
+      cited: 1770,
+      first: 1770,
+      lines: [[{ color: '#cf222e', text: 'export const pairs' }]],
+      path: 'ui/internal/kernel.ts',
+    },
+    {
+      caption: 'Equal props, `ui/internal/kernel.ts:1770`, and `ui/View.ts:562`.',
+      cited: 562,
+      first: 561,
+      lines: [[{ color: '#1f2328', text: '): void => {' }], [{ color: '#cf222e', text: '  if' }]],
+      path: 'ui/View.ts',
+    },
+  ],
+  files: [
+    toFile('__tests__/chat-row.test.ts', "describe('ChatRow', () => {})"),
+    toFile('chat-list.css', '.chat-list {}'),
+    toFile('chat-list.ts', '// the list'),
+    chatRow,
+  ],
+  sources: [{ names: ['Child'], path: 'ui/View.ts' }],
+}
 
 /**
  * A lesson's page by what the disk holds, `/__workbench/LessonPage/<key>`. No server is at the
@@ -28,12 +65,14 @@ const files: Arr.NonEmptyReadonlyArray<LessonFile> = [
  */
 export const LessonPageCases = Case.make(LessonPageNoDeps, {
   live: {
-    layer: GetLessonFiles.toLayer(() => Stream.succeed(files)),
+    layer: GetLessonCode.toLayer(() => Stream.succeed(code)),
     props: getProps('l03-children'),
   },
-  loading: { layer: GetLessonFiles.toLayer(() => Stream.never), props: getProps('l03-children') },
+  loading: { layer: GetLessonCode.toLayer(() => Stream.never), props: getProps('l03-children') },
   ownServer: {
-    layer: GetLessonFiles.toLayer(() => Stream.succeed([{ path: 'next.ts', text: 'next' }])),
+    layer: GetLessonCode.toLayer(() =>
+      Stream.succeed({ ...nothingFound, files: [toFile('next.ts', 'next')] }),
+    ),
     props: {
       lesson: {
         answer: 'Here.',
@@ -49,23 +88,25 @@ export const LessonPageCases = Case.make(LessonPageNoDeps, {
     },
   },
   picked: {
-    layer: GetLessonFiles.toLayer(() => Stream.succeed(files)),
-    model: { picked: Option.some('chat-list.ts') },
+    layer: GetLessonCode.toLayer(() => Stream.succeed(code)),
+    model: { caseName: Option.none(), copied: Option.none(), picked: Option.some('chat-list.ts') },
     props: getProps('l03-children'),
   },
   // The picked file goes after a second, as in an editor's rename.
   renamed: {
-    layer: GetLessonFiles.toLayer(() =>
+    layer: GetLessonCode.toLayer(() =>
       Stream.concat(
-        Stream.succeed(files),
-        Stream.fromEffect(Effect.delay(Effect.succeed([chatRow] as const), '1 second')),
+        Stream.succeed(code),
+        Stream.fromEffect(
+          Effect.delay(Effect.succeed({ ...code, files: [chatRow] as const }), '1 second'),
+        ),
       ),
     ),
-    model: { picked: Option.some('chat-list.ts') },
+    model: { caseName: Option.none(), copied: Option.none(), picked: Option.some('chat-list.ts') },
     props: getProps('l03-children'),
   },
   unavailable: {
-    layer: GetLessonFiles.toLayer(() =>
+    layer: GetLessonCode.toLayer(() =>
       Stream.fail(new LessonFilesError({ cause: 'refused', folder: 'l03-children' })),
     ),
     props: getProps('l03-children'),

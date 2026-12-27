@@ -1,60 +1,86 @@
 import { assert, describe, it } from '@effect/vitest'
+import { Option } from 'effect'
 
 import { CodeText } from '#ui-learning/site/code-text'
 
-describe('CodeText.split', () => {
+describe('CodeText.buildCitations', () => {
   it.each([
     {
-      expected: [
-        { kind: 'code', text: 'a(' },
-        { kind: 'string', text: "'b'" },
-        { kind: 'code', text: ') ' },
-        { kind: 'comment', text: '// c' },
-        { kind: 'code', text: '\nd' },
-      ],
-      name: 'a string and a comment from the code',
-      text: "a('b') // c\nd",
+      caption: 'It runs once: `ui/View.ts:9`.',
+      name: 'a sentence that a comment carries over its lines',
+      text: '  /*\n   * Before. It runs\n   * once: `ui/View.ts:9`.\n   */\n  init()',
     },
     {
-      expected: [
-        { kind: 'code', text: '' },
-        { kind: 'comment', text: "/* it's\n one */" },
-        { kind: 'code', text: ' a' },
-      ],
-      name: 'no string out of an apostrophe in a comment',
-      text: "/* it's\n one */ a",
+      caption: '🔬 It stops: `ui/View.ts:9`.',
+      name: 'a sentence from the marker that opens it',
+      text: '// ⚛️ As in JSX\n// 🔬 It stops: `ui/View.ts:9`.\nconst a = 1',
     },
     {
-      expected: [
-        { kind: 'code', text: '' },
-        { kind: 'string', text: "'http://a'" },
-        { kind: 'code', text: '' },
-      ],
-      name: 'no comment out of a URL in a string',
-      text: "'http://a'",
+      caption: 'A save reloads, `ui/View.ts:9`.',
+      name: 'a sentence after an empty line of the comment',
+      text: '/*\n * The title\n *\n * A save reloads, `ui/View.ts:9`.\n */',
     },
     {
-      expected: [
-        { kind: 'code', text: '' },
-        { kind: 'string', text: String.raw`'it\'s'` },
-        { kind: 'code', text: ' a' },
-      ],
-      name: 'a string at its own end, past an escaped quote',
-      text: String.raw`'it\'s' a`,
+      caption: 'It runs once: `ui/View.ts:9`.',
+      name: 'a sentence that goes on over two one-line comments',
+      text: '// Before. It runs\n// once: `ui/View.ts:9`.\ninit()',
     },
     {
-      expected: [
-        { kind: 'code', text: '' },
-        { kind: 'string', text: '"the chat\'s"' },
-        { kind: 'code', text: ', ' },
-        { kind: 'string', text: "'a'" },
-        { kind: 'code', text: '' },
-      ],
-      name: 'no string out of an apostrophe in double quotes',
-      text: `"the chat's", 'a'`,
+      caption: 'Rows are paired by place. `ui/View.ts:9`.',
+      name: 'the sentence before a citation that stands alone',
+      text: '/*\n * Before. Rows are paired by place.\n * `ui/View.ts:9`.\n */',
     },
-  ])('cuts $name', ({ expected, text }) => {
-    assert.deepStrictEqual(CodeText.split(text), expected)
+    {
+      caption: '🔬 `ui/View.ts:9`. `Rule` there has the ready ones.',
+      name: 'the sentence after a citation that opens its mark',
+      text: '/*\n * ⚛️ As in JSX.\n * 🔬 `ui/View.ts:9`. `Rule` there has the ready ones. After.\n */',
+    },
+    {
+      caption: 'a mount: `ui/View.ts:9`',
+      name: "a table's cell",
+      text: '/*\n *   on the screen      a mount: `ui/View.ts:9`\n */',
+    },
+  ])('captions a line with $name', ({ caption, text }) => {
+    assert.deepStrictEqual(CodeText.buildCitations(text), [
+      { caption, line: Option.some(9), name: Option.none(), path: 'ui/View.ts' },
+    ])
+  })
+
+  it.each([
+    { expected: 'make', name: 'after its file', text: '`ui/View.ts › make`' },
+    {
+      expected: 'make',
+      name: "on the comment's next line",
+      text: '/*\n * `ui/View.ts ›\n *   make`\n */',
+    },
+    { expected: 'Outlet.key', name: 'with its member', text: '`ui/View.ts › Outlet.key`' },
+  ])('finds the name that stands $name', ({ expected, text }) => {
+    const [citation] = CodeText.buildCitations(text)
+
+    assert.deepStrictEqual(citation?.name, Option.some(expected))
+  })
+
+  it('takes a name that stands without its file for one of the file before', () => {
+    const text = '`ui/Mount.ts › makeStream` reports many times. And `› make` once.'
+
+    assert.deepStrictEqual(
+      CodeText.buildCitations(text).map(({ name, path }) => ({ name, path })),
+      [
+        { name: Option.some('makeStream'), path: 'ui/Mount.ts' },
+        { name: Option.some('make'), path: 'ui/Mount.ts' },
+      ],
+    )
+  })
+
+  it.each([
+    '`ui/../../../secret.ts:1`',
+    '`ui/..%2F..%2Fsecret.ts:1`',
+    '`/tmp/ui/secret.ts:1`',
+    '`repos/alchemy/ui/secret.ts:1`',
+    '`repos/effect/ai-docs/src/90_ui/01_basics/20_naming.ts`',
+    '`ask-box.ts`',
+  ])('finds none in %s, which is no file of the library', (text) => {
+    assert.deepStrictEqual(CodeText.buildCitations(text), [])
   })
 })
 
@@ -63,32 +89,65 @@ describe('CodeText.buildSources', () => {
     const text = [
       '`ui/Component.ts › Headless`, `ui/kit/Menu.ts`, `ui/Component.ts › provide`,',
       '`ui/Component.ts › Headless`, `ui/internal/kernel.ts:912`,',
-      '`repos/effect/packages/effect/src/http/HttpClient.ts › HttpClient`,',
-      '`repos/effect/ai-docs/src/90_ui/01_basics/20_naming.ts`, `ask-box.ts`',
+      '`repos/effect/packages/effect/src/http/HttpClient.ts › HttpClient`',
     ].join('\n')
 
-    assert.deepStrictEqual(CodeText.buildSources(text), [
+    assert.deepStrictEqual(CodeText.buildSources(CodeText.buildCitations(text)), [
       { names: ['Headless', 'provide'], path: 'ui/Component.ts' },
       { names: [], path: 'ui/kit/Menu.ts' },
       { names: [], path: 'ui/internal/kernel.ts' },
       { names: ['HttpClient'], path: 'http/HttpClient.ts' },
     ])
   })
+})
 
-  it('takes a name that stands without its file for one of the file before', () => {
-    const text = '`ui/Mount.ts › makeStream` reports many times, and `› make` once. `ui/View.ts`'
+describe('CodeText.buildSteps', () => {
+  it.each([
+    { line: ' * STEP 1. The Model: everything.', title: '1. The Model' },
+    { line: '  // STEP 4. `update`, and more', title: '4. update' },
+    { line: ' * STEP 5. Who runs again?', title: '5. Who runs again' },
+    { line: ' * STEP 6. The code outside it stands', title: '6. The code outside it stands' },
+  ])('titles "$line" by its first words', ({ line, title }) => {
+    const lines = [[], [{ color: '', text: line }]]
 
-    assert.deepStrictEqual(CodeText.buildSources(text), [
-      { names: ['makeStream', 'make'], path: 'ui/Mount.ts' },
-      { names: [], path: 'ui/View.ts' },
-    ])
+    assert.deepStrictEqual(CodeText.buildSteps(lines), [{ line: 2, title }])
   })
 
-  it('finds the name on the next line of a comment', () => {
-    const text = '/*\n * a mount: `ui/html/HtmlMount.ts ›\n *   OnScreen`\n */'
+  it.each([
+    ' *    STEP 1.',
+    ' * STEP 2.',
+    ' * the `id` in `onEmit`, STEP 8.',
+    ' * holds "fail". STEP 8 shows it.',
+  ])('skips "%s", which only speaks of a step', (line) => {
+    assert.deepStrictEqual(CodeText.buildSteps([[{ color: '', text: line }]]), [])
+  })
+})
 
-    assert.deepStrictEqual(CodeText.buildSources(text), [
-      { names: ['OnScreen'], path: 'ui/html/HtmlMount.ts' },
-    ])
+describe('CodeText.buildCases', () => {
+  it.each([
+    {
+      expected: ['AskPanel/empty', 'AskPanel/failed'],
+      name: 'over its lines',
+      text: 'export const A = Case.make(AskPanelNoDeps, {\n  empty: {},\n  failed: {\n    layer: a,\n  },\n})\n',
+    },
+    {
+      expected: ['ChatList/loaded'],
+      name: 'on one line',
+      text: 'export const A = Case.make(ChatList, { loaded: {} })\n',
+    },
+  ])('names the cases of a fixture written $name', ({ expected, text }) => {
+    assert.deepStrictEqual(CodeText.buildCases(text), expected)
+  })
+})
+
+describe('CodeText.buildApiFiles', () => {
+  it('finds each file of the api that the text imports, and none of a lesson', () => {
+    const text = [
+      "import { ApiClient } from '#ui-learning/api/api.client'",
+      "import type { ChatId } from '#ui-learning/api/chat.model'",
+      "import { ChatRow } from '#ui-learning/l03-children/chat-row'",
+    ].join('\n')
+
+    assert.deepStrictEqual(CodeText.buildApiFiles(text), ['api/api.client.ts', 'api/chat.model.ts'])
   })
 })

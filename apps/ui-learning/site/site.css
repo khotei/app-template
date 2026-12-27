@@ -324,6 +324,20 @@ body:has(.site) {
   margin: 0;
 }
 
+.lesson__cases {
+  align-items: center;
+  color: var(--color-muted);
+  display: flex;
+  font-size: var(--text-small);
+  gap: 0.75rem;
+}
+
+.lesson__cases select {
+  flex: 1;
+  font: inherit;
+  min-width: 0;
+}
+
 .lesson iframe {
   border: 1px solid var(--color-line);
   border-radius: var(--radius);
@@ -352,6 +366,15 @@ body:has(.site) {
 
 .lesson__live dd {
   margin: 0;
+}
+
+.lesson__live dd button {
+  background: none;
+  border: 0;
+  color: var(--color-accent);
+  cursor: pointer;
+  font: inherit;
+  padding: 0 0.5rem;
 }
 
 /* One click takes the whole line, to paste it in a terminal. */
@@ -403,6 +426,31 @@ body:has(.site) {
   color: inherit;
 }
 
+.lesson__steps {
+  border-block-end: 1px solid var(--color-line);
+  display: flex;
+  flex: none;
+  font-size: var(--text-small);
+  gap: 0.25rem 1.25rem;
+  overflow-x: auto;
+  padding: 0.5rem 1rem;
+  white-space: nowrap;
+}
+
+.lesson__steps a {
+  color: var(--color-muted);
+  text-decoration: none;
+}
+
+.lesson__steps a:hover {
+  text-decoration: underline;
+}
+
+/* A step's line stops under the header, the tabs and the steps, so the next one can be picked. */
+html:has(.lesson__steps) {
+  scroll-padding-block-start: 9.5rem;
+}
+
 .lesson__code pre {
   flex: 1;
   font-size: 0.75rem;
@@ -410,6 +458,7 @@ body:has(.site) {
   margin: 0;
   overflow: auto;
   padding: 1rem 0.75rem;
+  scroll-padding-inline: 0.75rem;
   tab-size: 2;
 }
 
@@ -417,12 +466,30 @@ body:has(.site) {
   outline-offset: -2px;
 }
 
-.lesson__code [data-kind='comment'] {
-  color: var(--color-muted);
+.lesson pre {
+  counter-reset: line calc(var(--first, 1) - 1);
 }
 
-.lesson__code [data-kind='string'] {
-  color: var(--color-string);
+/* A line of code is a box of its own, so that the mark on a cited one reaches the edge. */
+.code-line {
+  display: block;
+  min-width: 100%;
+  width: max-content;
+}
+
+/* The number is no part of the text, so a copied line comes without it. */
+.code-line::before {
+  color: var(--color-muted);
+  content: counter(line) / '';
+  counter-increment: line;
+  display: inline-block;
+  margin-inline-end: 0.75rem;
+  min-width: 3ch;
+  text-align: end;
+}
+
+.code-line[data-cited] {
+  background: var(--color-quiet);
 }
 
 .references h2 {
@@ -430,7 +497,7 @@ body:has(.site) {
   margin: 0 0 1rem;
 }
 
-.references > div {
+.references__groups {
   display: grid;
   gap: 2rem;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
@@ -463,6 +530,56 @@ body:has(.site) {
 
 .references code {
   margin-inline-start: 0.5rem;
+}
+
+/* The lesson's sentences, each over the lines of the library it speaks of. */
+.references__source {
+  margin-block-start: 3rem;
+}
+
+.references__source ul {
+  gap: 2rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 32rem), 1fr));
+}
+
+.references__source li {
+  align-content: start;
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.references__source li p {
+  color: inherit;
+  margin: 0;
+}
+
+.references__source li p code {
+  margin: 0;
+}
+
+.references__source figure {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  margin: 0;
+  overflow: hidden;
+}
+
+.references__source figcaption {
+  border-block-end: 1px solid var(--color-line);
+  padding: 0.25rem 0.75rem;
+}
+
+.references__source pre {
+  font-size: 0.75rem;
+  line-height: 1.6;
+  margin: 0;
+  overflow-x: auto;
+  padding: 0.5rem;
+}
+
+.references__source pre:focus-visible {
+  outline-offset: -2px;
 }
 
 /* The title is still read out, and the arrow stands for it. */
@@ -499,6 +616,10 @@ body:has(.site) {
   .lesson__bench:has(iframe) .lesson__code {
     max-height: none;
   }
+
+  .lesson__steps {
+    flex-wrap: wrap;
+  }
 }
 
 /* Beside the menu, level with the lesson pointed at. */
@@ -529,4 +650,11 @@ body:has(.site) {
   .course-menu__question:empty {
     display: none;
   }
+}
+
+/* On a lesson opened alone, over it. */
+.lesson-back {
+  color: var(--color-accent);
+  display: block;
+  margin-block-end: 1.5rem;
 }

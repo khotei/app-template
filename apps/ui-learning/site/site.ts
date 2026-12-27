@@ -1,3 +1,4 @@
+// Lesson 17 teaches the page by its route and its title, lesson 3 the children.
 import { Option, Schema } from 'effect'
 import { Head, Router, UiSchema } from 'effect/ui'
 import { Html } from 'effect/ui/html'

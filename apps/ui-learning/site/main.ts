@@ -1,3 +1,4 @@
+// Lesson 17 teaches the props that come from the address.
 import { Effect, Layer } from 'effect'
 import { FetchHttpClient } from 'effect/http'
 import { Router } from 'effect/ui'
