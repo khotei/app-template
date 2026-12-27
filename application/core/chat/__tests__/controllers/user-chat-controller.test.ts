@@ -96,10 +96,12 @@ describe('UserChatController', () => {
     it.effect(
       "writes the chat as read but for its title, on whatever title it has, and returns it with that write's time",
       () => {
-        // Older than the write, so a renamed chat that kept the read's time differs.
+        // Older than the write, so a renamed chat that kept the read's time, or took a new one as
+        // its creation's, differs.
         const read = new Chat({
           ...chat,
           context: Option.some({ compacted: 'A summary.', headMessageId: firstMessage.id }),
+          createdAt: DateTime.makeUnsafe(-2000),
           updatedAt: DateTime.makeUnsafe(-1000),
         })
         const named = new Chat({ ...read, title: Option.some(lisbonWeekend) })

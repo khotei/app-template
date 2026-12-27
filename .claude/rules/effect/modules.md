@@ -103,8 +103,8 @@ paths:
 - **Tier:** form
 
 ### pure-code-returns-plain-values
-- **Subject:** a computation that reads no service and performs no effect (a builder, a mapper, a
-  business rule over values, a check that refuses).
+- **Subject:** a computation that reads no service and performs no effect (a builder that
+  generates nothing, a mapper, a business rule over values, a check that refuses).
 - **Requirement:** it returns its value, not an `Effect`; one that can refuse returns an effect
   that only succeeds with what it answers, if anything, or fails with its refusal, or, where no
   caller settles that refusal, dies of it; its caller yields it as it is

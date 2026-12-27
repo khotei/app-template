@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, DateTime, Effect, Layer, Option } from 'effect'
-import { Spy } from 'effect/testing'
+import { Spy, TestClock } from 'effect/testing'
 
 import { UserLlmUsageLimiter } from '@app-template/application/usage'
 import { layerMessageQueueTest, recordMessages } from '@app-template/packages/aws/queue/testing'
@@ -122,6 +122,8 @@ describe('AskMessageUseCase', () => {
       () => {
         // Past `epoch`, when the Run is stored, so a Run answered as it was stored differs.
         const writtenAt = DateTime.makeUnsafe(1000)
+        // The message is answered past the time it was stored at, so one that took a new time differs.
+        const refusedLater = TestClock.adjust('1 second')
         const runs = recordRunWrites({ writtenAt })
         const messages = recordMessageWrites()
         return Effect.gen(function* () {
@@ -156,7 +158,7 @@ describe('AskMessageUseCase', () => {
                 messages: messages.mock,
                 runs: runs.mock,
               },
-              { ...limitsPassing, queue: layerRefusingQueueTest() },
+              { ...limitsPassing, queue: layerRefusingQueueTest(refusedLater) },
             ),
           ),
         )

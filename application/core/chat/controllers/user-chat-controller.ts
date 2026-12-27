@@ -110,7 +110,8 @@ export class UserChatController extends Context.Service<
       title: ChatTitle,
     ) {
       const chat = yield* chats.getOne({ id, userId })
-      return yield* chats.update(ChatFactory.buildChat({ ...chat, title: Option.some(title) }))
+      const renamed = yield* ChatFactory.buildChat({ ...chat, title: Option.some(title) })
+      return yield* chats.update(renamed)
     })
 
     const deleteChat = Effect.fn('UserChatController.deleteChat')(function* ({

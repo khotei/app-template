@@ -1,41 +1,41 @@
 import { assert, describe, it } from '@effect/vitest'
-import { DateTime, Effect } from 'effect'
+import { Effect } from 'effect'
 
-import { assertSchemaEquals } from '@app-template/packages/testing'
+import { assertSchemaEquals, isUuidV7 } from '@app-template/packages/testing'
 
 import { MessageAdmission } from '#chat/domain/message/message-admission'
 import { UserMessage } from '#chat/domain/message/message.model'
-import { RunActiveError } from '#chat/domain/run/run.model'
+import { QueuedRun, RunActiveError } from '#chat/domain/run/run.model'
 import {
   chat,
   firstMessage,
-  queuedRunGenerated,
+  queuedRun,
   startedRun,
   withNewest,
 } from '#testing/chat/chat.test-fixture'
 
-/** Past the Run's own time, so a message that took that one differs. */
-const createdAt = DateTime.makeUnsafe(1000)
-
-/** What `firstMessage`, said at `createdAt`, is made of. */
-const userMessageParts = {
-  generated: { message: { createdAt, id: firstMessage.id }, run: queuedRunGenerated },
-  text: firstMessage.text,
-}
-
 describe('MessageAdmission.buildUserMessage', () => {
   it.effect("answers the user's message with its queued Run in a chat with no Run in work", () =>
     Effect.gen(function* () {
-      const admitted = yield* MessageAdmission.buildUserMessage(chat, userMessageParts)
+      const admitted = yield* MessageAdmission.buildUserMessage(chat, firstMessage.text)
 
-      assert.deepStrictEqual(admitted, new UserMessage({ ...firstMessage, createdAt }))
+      const { id, run } = admitted
+      assert.isTrue(isUuidV7(id) && isUuidV7(run.id))
+      assert.deepStrictEqual(
+        admitted,
+        new UserMessage({
+          ...firstMessage,
+          id,
+          run: new QueuedRun({ ...queuedRun, id: run.id, userMessageId: id }),
+        }),
+      )
     }),
   )
 
   it.effect('answers no message in a chat with an active Run, refused with RunActiveError', () =>
     Effect.gen(function* () {
       const error = yield* Effect.flip(
-        MessageAdmission.buildUserMessage(withNewest(startedRun), userMessageParts),
+        MessageAdmission.buildUserMessage(withNewest(startedRun), firstMessage.text),
       )
 
       assertSchemaEquals(RunActiveError, error, new RunActiveError({ id: startedRun.id }))

@@ -55,18 +55,9 @@ export class CreateChatUseCase extends Context.Service<
       text: string,
     ) {
       yield* limiter.ensureWithinLimits(userId)
-      const generated = yield* Effect.all(
-        {
-          chat: ChatFactory.generateFields,
-          message: MessageFactory.generateFields,
-          run: RunFactory.generateFields,
-        },
-        { concurrency: 1 },
-      )
-      const chat = ChatFactory.buildChat({ ...generated.chat, title, userId })
-      const { createdAt, id } = generated.message
-      const queued = RunFactory.buildQueuedRun({ chatId: chat.id, id, userId }, generated.run)
-      const message = MessageFactory.buildUserMessage(queued, { createdAt, text })
+      const chat = yield* ChatFactory.buildChat({ title, userId })
+      const run = yield* RunFactory.buildQueuedRun({ chatId: chat.id, userId })
+      const message = yield* MessageFactory.buildUserMessage(run, { text })
       yield* storeChat(chat, message)
 
       const ids = { ...Struct.pick(message, ['chatId', 'userId']), messageId: message.id }
@@ -82,7 +73,7 @@ export class CreateChatUseCase extends Context.Service<
           }),
         ),
       )
-      const created = ChatFactory.buildChat({ ...chat, run: Option.some(sent) })
+      const created = yield* ChatFactory.buildChat({ ...chat, run: Option.some(sent) })
       if (ChatPolicy.isUntitled(created)) {
         // A refusal ends nothing here: the create goes on, the chat untitled.
         yield* initializations

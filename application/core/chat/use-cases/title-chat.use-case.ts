@@ -61,10 +61,8 @@ export class TitleChatUseCase extends Context.Service<
       // Only the user's untitled chat takes the title, so a rename by the user always wins.
       const untitled = { title: Option.none() }
       const chat = yield* chats.getOne({ ...untitled, id: where.chatId, userId: where.userId })
-      yield* chats.update(
-        ChatFactory.buildChat({ ...chat, title: Option.some(proposed) }),
-        untitled,
-      )
+      const titled = yield* ChatFactory.buildChat({ ...chat, title: Option.some(proposed) })
+      yield* chats.update(titled, untitled)
     })
 
     return { title }

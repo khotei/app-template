@@ -1,4 +1,4 @@
-import { Option, type Types } from 'effect'
+import { Effect, Option, type Types } from 'effect'
 
 import { SchemaModel } from '@app-template/packages/schema'
 
@@ -10,13 +10,16 @@ export class ChatFactory {
   static readonly generateFields = SchemaModel.generateFields(Chat)
 
   /**
-   * A chat of `fields`: a new one's, or those of a chat with one replaced. Given no context it
-   * was never cut.
+   * A chat of `fields`: a new one's, whose id and times are generated, or a whole chat with one
+   * replaced, which keeps its own. Given no context it was never cut.
    */
   static readonly buildChat = (
     fields: Types.Simplify<
-      Partial<Pick<Chat, 'context' | 'run'>> &
-        Pick<Chat, 'createdAt' | 'id' | 'title' | 'updatedAt' | 'userId'>
+      Partial<Pick<Chat, 'context' | 'createdAt' | 'id' | 'run' | 'updatedAt'>> &
+        Pick<Chat, 'title' | 'userId'>
     >,
-  ): Chat => new Chat({ context: Option.none(), ...fields })
+  ): Effect.Effect<Chat> =>
+    ChatFactory.generateFields.pipe(
+      Effect.map((generated) => new Chat({ context: Option.none(), ...generated, ...fields })),
+    )
 }

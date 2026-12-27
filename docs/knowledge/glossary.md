@@ -419,11 +419,11 @@ variant*.
 _Avoid_: Subtype, kind, case class
 
 **Rule**:
-A business rule: a pure function over values passed in, a static of a group in the domain, a model's
-by its kind (a Policy, a Factory, a State) or a combining group's; the unit that runs the command
-reads, calls it and writes. A check that can refuse and the making that follows it are two rules,
-which a combining group's static runs as one. Not a lint rule, written *lint rule*, nor a file of
-`.claude/rules/`, the toolkit's rule.
+A business rule: a pure function over values passed in, but for the id and times a factory's build
+may generate; a static of a group in the domain, a model's by its kind (a Policy, a Factory, a
+State) or a combining group's; the unit that runs the command reads, calls it and writes. A check
+that can refuse and the making that follows it are two rules, which a combining group's static runs
+as one. Not a lint rule, written *lint rule*, nor a file of `.claude/rules/`, the toolkit's rule.
 _Avoid_: validator, business logic
 
 **State**:

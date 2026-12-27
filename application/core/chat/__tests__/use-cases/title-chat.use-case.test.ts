@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Option, Struct } from 'effect'
+import { DateTime, Effect, Option, Struct } from 'effect'
 import { Spy } from 'effect/testing'
 
 import { LlmUsagePurpose } from '@app-template/application/usage/domain'
@@ -35,9 +35,12 @@ describe('TitleChatUseCase', () => {
           ...firstMessage,
           text: `${'a'.repeat(2_000)}${'b'.repeat(1_000)}`,
         })
+        // Older than the write, so a titled chat that took new times differs.
         const read = new Chat({
           ...chat,
           context: Option.some({ compacted: 'A summary.', headMessageId: firstMessage.id }),
+          createdAt: DateTime.makeUnsafe(-2000),
+          updatedAt: DateTime.makeUnsafe(-1000),
         })
         const assistant = recordChatAssistant({ title: Effect.succeed(lisbonWeekend) })
         const meter = recordBilledOwners()
