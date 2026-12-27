@@ -70,6 +70,5 @@ Part of the lab skill. A section or a move named here and not headed here is in
   check and show the output, `review all`, propose where each line of Knowledge goes (a
   requirement or a fact where `line-sits-in-its-layer` places it, an account for people to
   `docs/knowledge/`), ask each
-  open `Later` item's fate, mark the slug's roadmap row done with a link to the folder and cut its
-  entry's section, propose the lessons, and commit as the next `L0` round; its PR opens as
-  **Branches** says.
+  open `Later` item's fate, delete the slug's roadmap row and its entry's section, propose the
+  lessons, and commit as the next `L0` round; its PR opens as **Branches** says.
