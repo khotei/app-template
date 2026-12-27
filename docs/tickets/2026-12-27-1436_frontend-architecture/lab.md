@@ -120,8 +120,10 @@ naming the type: `/<module>` and `/<module>/domain`, free of effect/ui, for a bo
   `Layer<RecognisedApiClient, ApiError, ApiClient>`, the client once `POST /identity` answered; the
   repositories ask for it, so a chat over the plain client does not compile. Its static `failures`
   is the one table of what a call of it ends in, the 401 as `IdentityUnknownError` of the module's
-  `domain/`. **Security:** an interface holds one `Layer` constant, as two make two users, and no
-  server builds it. First of its kind, searched: `recognise` in `apps/web`.
+  `domain/`. **Security:** an interface with one user (the web, a terminal) holds one `Layer`
+  constant, as two make two users, and no server builds it; a bot holds one client per chat user,
+  each with its own cookie jar, as one shared client makes every person who writes to it one user of
+  the api, who sees the others' chats. First of its kind, searched: `recognise` in `apps/web`.
 - **Lint zones** (`bunfig.toml`), eight, each in L1's rows; L2 adds three: of `packages` the
   frontend takes `schema` (and `testing` in tests); in `core/` and `supporting/` only `infra/` reads
   the contract; `domain/` takes no other folder.
@@ -167,7 +169,8 @@ In `frontend/core/chat/` (L2), the models and refusals being data-model rows:
 - **`ChatMessagesLogic`**, `logic/`: its `chatId`'s messages, and `RequestedRefetch`. Both logics
   read the messages with `dropPrevious: true`.
 - **Tests**: statuses, authors and the text's three rules, each at its edge, against the contract;
-  `Story`s of the form; a bot past a 503; the flow under a second renderer.
+  `Story`s of the form; a bot past a 503; two users of a bot, two `POST /identity`, neither reading
+  the other's chat; the flow under a second renderer.
 
 In `apps/web/` (L3):
 
@@ -336,7 +339,8 @@ tests hold most of the wire.
   reason is the first of its kind, searched: `reason: Schema\.(Literals|Union)`. A
   `Schema.TaggedError` (`wire-error-is-a-schema-tagged-error`) of `reason`, the three literals
   `refused`, `unavailable` and `unexpected`, which the texts read, and `message: Schema.String`, the
-  client's report, empty for a refusal.
+  client's report or, for a refusal, each refused field's path and issue, never a value sent
+  (L1.5).
 - **`ApiFailure`**, `frontend/kernel/api/api-failure.ts`. Neighbour: `kernel/llm/llm-call.ts:6`. A
   `Match.valueTags` with no default: `HttpClientError` → `unavailable`, `RequestInvalidError` →
   `refused`, `SchemaError` → `unexpected`. A comment says why `HttpClientError` whole: a status the
@@ -486,18 +490,21 @@ tests hold most of the wire.
 - `[N:ai]` The table of the panel's texts stays in `health-panel.test.ts`, where the Shape's row puts
   it, against `rule-tested-once-at-its-lowest-unit` (form), which asks for it beside `HealthText`.
   Cost: a text that breaks turns the web's suite red, not the frontend's.
-- `[D:ai]` The text of a refusal. `ApiFailure` turns `RequestInvalidError` into `ApiError` with
-  `message: ''`, as the row says, so which fields the api refused is lost to a log and to a reader,
-  against `error-carries-what-its-readers-read` (strict); and no test reads `message` at all. A: the
-  refusal's `message` lists its issues, and the test compares the message too; the row "empty for a
-  refusal" is redrawn. B: it stays empty, the rule bent by the owner's word. Recommended: A, before
-  L1 merges, as L2's asks are the first calls a user's text can have refused.
-- `[D:ai]` A bot's users, for L2, security. Fit's row on `RecognisedApiClient` says "an interface
-  holds one `Layer` constant"; the Fit before it added "a bot one per chat user, each with its own
-  cookie jar". Built as the row now reads, a bot asks `POST /identity` once, and everyone who writes
-  to it is one user of the api: each reads the others' chats, on one spend limit. A: the constant
-  holds for an interface with one user, and a bot builds one client and one jar per chat user. B: a
-  bot is left out of L2. Recommended: A, before L2's Shape is drawn.
+- `[N:ai]` The text of a refusal, applied in L1.5 as `error-carries-what-its-readers-read` (strict)
+  asks: `message` lists each refused field's path and issue. "Empty for a refusal" was the draft's.
+  In a run 18 requests were refused with 400 and no issue held the value sent.
+- `[N:ai]` A bot's users, security: the last redraw of Fit dropped "a bot one per chat user, each with
+  its own cookie jar" by mistake; the row on `RecognisedApiClient` and L2's tests hold it again.
+- `[D:ai]` What went with the snapshot is more than "What goes" says. Each change below was made
+  alone in the contract, over the unit tests, and failed none: the path of `POST /identity` and its
+  method, the method of `GET /health`, `run` on a user's message, an error added to the lists of
+  `getRun` and the ask. The first is seen by two runs. Held, by a handler's test or the web's: the
+  request fields, statuses and bounds tried, the cookie's name, the paths of the ask, the retry,
+  `getRun`, `GET /chats`, `/usage` and `/health`. Not tried: the paths of `GET /identity` and of the
+  chat's `get`, `rename`, `delete`, `listMessages` and `getMessage`. A: a case each for
+  `POST /identity`, health's method and a user message's `run`, over a raw request, and the error
+  lists are left to review. B: all of it goes to `Later`. Recommended: A, before L1 merges, as
+  `removed-case-leaves-its-claim-proven` (strict) asks and L2 builds on `POST /identity`.
 
 ## Knowledge
 
@@ -587,3 +594,8 @@ tests hold most of the wire.
 - Two e2e runs of one tree at once fail with `template database "e2e_template" does not exist`, as
   each drops it at its start; seen once, a session's `make check` beside the implementer's stop hook,
   which runs it too — `runtime/__tests__/testing/e2e/e2e.test-setup.ts` — open
+- No test holds that a refusal's issues leave out the value sent, which `reportInput` in the api's
+  parse options would put there and `ApiError.message` pass on —
+  `apps/api/request/request-middleware.layer.ts` — open, for L2
+- A text with a lone surrogate passes the contract; what the database does with it was not tried —
+  `ApiUserMessageFields` in the contract's `chat-api.model.ts` — open
