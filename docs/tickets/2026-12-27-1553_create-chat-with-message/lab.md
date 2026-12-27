@@ -253,8 +253,10 @@ curl -s -b jar -X POST localhost:3001/api/chats -H 'content-type: application/js
                                                 # 400, path ["message"]
 ```
 
-Resume: the lab's `close`: the visible checks, the regression once, then its PR, whose description says
-that a few pushed bodies run past the 72 characters asked, to 75. Reread `SKILL.md`, `step.md`, `review.md`, `branches.md`.
+Closed: both steps are in `feat/create-chat-with-message`, whose PR to `main` lands as one squash.
+The regression ran once on the merged code, 14 of 14 billed asks: S1 to S8, S10 to S12, R1 to R11, F1 to
+F6, E1 and E3 to E8. No difference comes from this lab; F3 is judged in part, as it and seven more rows
+ran on processes started by hand, after `make app-start` would not start again (the roadmap's Later).
 
 ## L1 — A chat is created with its first message
 
@@ -300,6 +302,8 @@ Rules, no bug in the code; fixed in L2.13. L2.14 came after, on the owner's word
   binded wrap like this". For a flow that has nothing to do, found before its work starts, a return at
   once, of the title's first read: "this could be imidiate return".
 - `[D]` 2026-12-27 L1 and L2 merge into the lab's branch: "and then merge prs into single base".
+- `[D]` 2026-12-27 After the regression the lab's PR lands on `main`: "merge into base and run
+  regression after", "create pr of base", "and squash it to main".
 - `[D]` 2026-12-27 The title's use case reads the untitled chat by a `select` with a limit of one, not
   by a `getOne` whose failure is turned into none: "is it possible to put title: null into where?",
   ".pipe(Effect.option) ??? select limit 1?".
@@ -311,22 +315,22 @@ Rules, no bug in the code; fixed in L2.13. L2.14 came after, on the owner's word
 - A create whose event SQS took but answered as refused, while a worker already moved its Run, dies on
   the write's guard: a 500 with the chat stored, whose id the client never got, and no title asked.
   The ask has the same race, but there the client holds the chat's id —
-  `create-chat.use-case.ts:71` — open
+  `create-chat.use-case.ts:71` — to the roadmap
 - `run` is nullable on `Chat` and `ApiChat`, though every new chat has one; way out: required on
-  both, once no empty chat is stored — `chat.model.ts:43` — open
+  both, once no empty chat is stored — `chat.model.ts:43` — to the roadmap
 - The ids of an event are taken from a stored message by hand in three flows; way out: one builder
   beside the events, from the Run — `create-chat.use-case.ts:63`, `ask-message.use-case.ts:66`,
-  `retry-message.use-case.ts:45` — open
+  `retry-message.use-case.ts:45` — to the roadmap
 - The builds of a user, a usage and the prices still take `generated`, where chat's generate the id
   and times they are not given; way out: the same optional fields — `RegisterUserUseCase`,
-  `UserLlmUsageMeter`, `RefreshLlmPriceUseCase` — open
+  `UserLlmUsageMeter`, `RefreshLlmPriceUseCase` — to the roadmap
 - Two factories spread last an argument whose type names no `id`, so a value passed with one would
   replace the record's unseen; no call passes one; way out: set the named fields one by one —
-  `RunFactory.moveToCompleted`, `LlmPriceFactory.buildLlmPrice` — open
+  `RunFactory.moveToCompleted`, `LlmPriceFactory.buildLlmPrice` — to the roadmap
 - Steps under a condition still follow a bare `return` on its opposite, after a call to SQS; way out:
   the steps inside the `if`, for the empty receive an `if … else` — `QueuePoll` (the empty delete, the
-  empty receive) — open
+  empty receive) — to the roadmap
 - Two cases of a refused send move the clock a second, to show an answer that took new times, where
   `case-owns-its-environment` moves one only for a delay or an expiry; way out: the rule names a case
   about which of two times a value keeps, on the owner's word — `create-chat.use-case.test.ts`,
-  `ask-message.use-case.test.ts` — open
+  `ask-message.use-case.test.ts` — to the roadmap

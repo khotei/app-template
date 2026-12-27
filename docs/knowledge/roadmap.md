@@ -512,8 +512,10 @@ item moves it into its own `Later` and deletes it here.
   with 3 where a resource was left mid-flight (`EXIT_DRIFT_UNCHECKED`,
   `repos/alchemy/packages/alchemy/src/Cli/commands/drift.ts`), and `ProgramService.run` fails on any
   code but 0. A rerun, which [aws.md](aws.md#when-the-stand-fails) advises, stops the same way, and
-  what is left is `make reset`, at the cost of the tree's dev data. Read, not run; left as found by
-  the lab's last triage. Ways out: the scripts go on to the deploy on code 3, or wait until the
+  what is left is `make reset`, at the cost of the tree's dev data. Left as found by the lab's last
+  triage. Seen on 2026-12-27: a Ctrl-C a few seconds after the health answered, before the log said
+  `[workers-dev] updated`, and each later `make app-start` exited with 3, while `make test-e2e`
+  passed in the same tree. Ways out: the scripts go on to the deploy on code 3, or wait until the
   repair itself goes ([`dev-as-deploy`](#37-dev-as-deploy)).
 
 - (2026-12-26) When a queue message's handler dies, the line `queue message failed`
@@ -523,14 +525,6 @@ item moves it into its own `Later` and deletes it here.
   both), and the line is logged outside it. Left as it loses no work. Way out: `buildConsume`
   annotates the decoded message's fields, as `buildSend` does, and the handlers drop theirs; a queue
   message holds ids alone, never a text.
-
-- (2026-12-26) A chat created with its first message and an optional title by one request, a later
-  change by the owner's word of 2026-12-23. Today `POST /chats` takes nothing
-  (`apps/rest-api/chat/chat.http.ts`, `UserChatController.createChat`), so a client creates an empty
-  chat, then asks in it, and an ask that is refused or never sent leaves the chat empty. It changes
-  the api's contract, so it costs least before the chat's page ([`web-app`](#7-web-app)). To settle:
-  whether the chat stays when a limit refuses the ask, and whether `ChatInitialized`, which has the
-  assistant propose a title, is still sent for a chat that came with one.
 
 - (2026-12-26) After a failed reply the user may ask something new instead of retrying, and the
   model is then sent both questions as one user turn: `ChatContextReader.read` hands over every
@@ -682,6 +676,30 @@ The docs:
 
 - The lab skill's Outside pass hands `code-review` a `<level> <base>`, a base alone, where the skill
   takes a range (`<base>..<end>`): claimed, not checked.
+
+### From `create-chat-with-message`
+
+- A create whose event SQS took but answered as refused, while a worker already moved its Run, dies
+  on the write's guard: a 500 with the chat stored, whose id the client never got, and no title
+  asked. An ask has the same race, but there the client holds the chat's id. Read, not run
+  (`CreateChatUseCase.create`, `AskMessageUseCase.ask`).
+- `run` is nullable on `Chat` and `ApiChat`, though every new chat has one. Way out: required on both,
+  once no empty chat is stored.
+- The ids of an event are taken from a stored message by hand in three flows (the create, the ask, the
+  retry). Way out: one builder beside the events, from the Run.
+- The builds of a user, a usage and the prices still take `generated`, where chat's generate the id
+  and times they are not given (`RegisterUserUseCase`, `UserLlmUsageMeter`, `RefreshLlmPriceUseCase`).
+  Way out: the same optional fields.
+- Two factories spread last an argument whose type names no `id`, so a value passed with one would
+  replace the record's unseen; no call passes one (`RunFactory.moveToCompleted`,
+  `LlmPriceFactory.buildLlmPrice`). Way out: set the named fields one by one.
+- Steps under a condition follow a bare `return` on its opposite after a call to SQS, in `QueuePoll`
+  (the empty delete, the empty receive), against `flow-reads-in-run-order`. Way out: the steps inside
+  the `if`, for the empty receive an `if … else`.
+- Two cases of a refused send move the clock a second, to show an answer that took new times
+  (`create-chat.use-case.test.ts`, `ask-message.use-case.test.ts`), where `case-owns-its-environment`
+  moves one only for a delay or an expiry. Way out: the rule names a case about which of two times a
+  value keeps, on the owner's word.
 
 ## Ideas to weigh
 
