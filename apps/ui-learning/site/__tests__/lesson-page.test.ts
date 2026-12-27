@@ -1,4 +1,4 @@
-import { describe, it } from '@effect/vitest'
+import { assert, describe, it, vi } from '@effect/vitest'
 import { Effect } from 'effect'
 import { TestClock } from 'effect/testing'
 import { HtmlLocator, HtmlPlay } from 'effect/ui/html/testing'
@@ -13,6 +13,13 @@ const frame = Locator.tag('iframe')
 const references = Locator.className('references')
 
 const link = (name: string) => HtmlLocator.role('link', { name })
+
+// The Command reads the browser's own clipboard, which no service stands before.
+const useClipboard = (writeText: (text: string) => Promise<void>) =>
+  Effect.acquireRelease(
+    Effect.sync(() => vi.stubGlobal('navigator', { clipboard: { writeText } })),
+    () => Effect.sync(() => vi.unstubAllGlobals()),
+  )
 
 describe('LessonPage', () => {
   it.effect('opens on the main file, its neighbours next, code before looks, the tests last', () =>
@@ -123,7 +130,7 @@ describe('LessonPage', () => {
       yield* play
         .expect(Locator.tag('dl'))
         .toHaveText(
-          'Editnvim apps/ui-learning/l03-children/chat-row.tsTestbun --bun vitest run --project unit apps/ui-learning/l03-children',
+          'Editnvim apps/ui-learning/l03-children/chat-row.tsCopyTestbun --bun vitest run --project unit apps/ui-learning/l03-childrenCopy',
         )
     }).pipe(Effect.provide(TestHost.layer())),
   )
@@ -139,6 +146,43 @@ describe('LessonPage', () => {
         .toHaveText(/^Editnvim apps\/ui-learning\/l03-children\/chat-list\.ts/)
     }).pipe(Effect.provide(TestHost.layer())),
   )
+
+  // In turn, as each case puts its own clipboard in the one global place.
+  describe('copying a command', { concurrent: false }, () => {
+    const copyTest = HtmlLocator.role('button', { name: 'Copy the command Test' })
+    const command = 'bun --bun vitest run --project unit apps/ui-learning/l03-children'
+
+    it.effect('takes the whole command, and says so on its button alone', () =>
+      Effect.gen(function* () {
+        const written: Array<string> = []
+        yield* useClipboard(async (text) => void written.push(text))
+        const play = yield* HtmlPlay.fromCase(LessonPageCases.live)
+
+        yield* play.click(copyTest)
+
+        yield* play
+          .expect(Locator.tag('dl'))
+          .toHaveText(/chat-row\.tsCopyTestbun .+l03-childrenCopied$/)
+        assert.deepStrictEqual(written, [command])
+      }).pipe(Effect.provide(TestHost.layer())),
+    )
+
+    it.effect('goes on offering it when the browser refuses', () =>
+      Effect.gen(function* () {
+        const asked: Array<string> = []
+        yield* useClipboard((text) => {
+          asked.push(text)
+          return Promise.reject(new Error('refused'))
+        })
+        const play = yield* HtmlPlay.fromCase(LessonPageCases.live)
+
+        yield* play.click(copyTest)
+
+        yield* play.expect(copyTest).toHaveText('Copy')
+        assert.deepStrictEqual(asked, [command])
+      }).pipe(Effect.provide(TestHost.layer())),
+    )
+  })
 
   it.effect('links the guide, the examples, and what the code cites with its API page', () =>
     Effect.gen(function* () {
@@ -192,7 +236,7 @@ describe('LessonPage', () => {
       yield* play
         .expect(Locator.tag('dl'))
         .toHaveText(
-          'Editnvim apps/ui-learning/l21-next/next.tsTestbun --bun vitest run --project unit apps/ui-learning/l21-nextRunmake next',
+          'Editnvim apps/ui-learning/l21-next/next.tsCopyTestbun --bun vitest run --project unit apps/ui-learning/l21-nextCopyRunmake nextCopy',
         )
       yield* play
         .expect(Locator.className('lesson__note'))

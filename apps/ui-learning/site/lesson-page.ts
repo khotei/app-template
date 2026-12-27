@@ -1,6 +1,6 @@
-import { Array as Arr, Option, Order, Schema, String as Str } from 'effect'
+import { Array as Arr, Effect, Option, Order, Schema, String as Str } from 'effect'
 import { AsyncResult } from 'effect/reactivity'
-import { Component, UiSchema } from 'effect/ui'
+import { Command, Component, UiSchema } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 import { Tabs } from 'effect/ui/kit'
 
@@ -13,16 +13,31 @@ import { References } from '#ui-learning/site/references'
 export const LessonPageModel = Schema.Struct({
   /** The workbench's case in the frame. Without one, the lesson itself. */
   caseName: Schema.Option(Schema.String),
+  /** The command that was copied last. */
+  copied: Schema.Option(Schema.String),
   /** The path of the file the user picked. Until then, and once it is gone, the first one shows. */
   picked: Schema.Option(Schema.String),
 })
 
 export const LessonPageMessage = UiSchema.TaggedEnum({
+  ClickedCopy: { text: Schema.String },
+  CopiedCommand: { text: Schema.String },
   PickedCase: { name: Schema.String },
   PickedFile: { path: Schema.String },
 })
 
 type H = Html.H<typeof LessonPageMessage.Type>
+
+const CopyText = Command.make(
+  '@app-template/apps/ui-learning/site/CopyText',
+  { args: { text: Schema.String } },
+  ({ text }) =>
+    // A browser may refuse, and then the button goes on saying "Copy".
+    Effect.tryPromise({ catch: () => null, try: () => navigator.clipboard.writeText(text) }).pipe(
+      Effect.as(LessonPageMessage.CopiedCommand({ text })),
+      Effect.orElseSucceed(() => Component.noop),
+    ),
+)
 
 const buildFolderPath = ({ folder }: Lesson) => `apps/ui-learning/${folder}`
 
@@ -34,18 +49,31 @@ const buildReadingOrder = (main: string) =>
     return Str.endsWith('.css')(path) ? 2 : 1
   })
 
-const Commands = (h: H, lesson: Lesson, edited: string) =>
-  h.dl.children(
-    h.dt.children('Edit'),
-    h.dd.children(h.code.children(`nvim ${buildFolderPath(lesson)}/${edited}`)),
-    h.dt.children('Test'),
-    h.dd.children(
-      h.code.children(`bun --bun vitest run --project unit ${buildFolderPath(lesson)}`),
-    ),
-    lesson.ownServer === undefined
-      ? null
-      : [h.dt.children('Run'), h.dd.children(h.code.children(lesson.ownServer))],
+interface CommandsOptions {
+  readonly copied: Option.Option<string>
+  readonly edited: string
+}
+
+const Commands = (h: H, lesson: Lesson, { copied, edited }: CommandsOptions) => {
+  const Row = (name: 'Edit' | 'Run' | 'Test', text: string) => {
+    const label = Option.contains(copied, text) ? 'Copied' : 'Copy'
+    return [
+      h.dt.children(name),
+      h.dd.children(
+        h.code.children(text),
+        h.button
+          .attr('aria-label', `${label} the command ${name}`)
+          .on('click', LessonPageMessage.ClickedCopy({ text }))
+          .children(label),
+      ),
+    ]
+  }
+  return h.dl.children(
+    Row('Edit', `nvim ${buildFolderPath(lesson)}/${edited}`),
+    Row('Test', `bun --bun vitest run --project unit ${buildFolderPath(lesson)}`),
+    lesson.ownServer === undefined ? null : Row('Run', lesson.ownServer),
   )
+}
 
 const Links = (h: H, { folder, ownServer }: Lesson) =>
   h.p.children(
@@ -133,15 +161,17 @@ export const LessonPageNoDeps = Html.component({
     files: { args: ({ props }) => ({ folder: props.lesson.folder }), query: GetLessonFiles },
   },
 }).make({
-  init: () => ({ caseName: Option.none(), picked: Option.none() }),
+  init: () => ({ caseName: Option.none(), copied: Option.none(), picked: Option.none() }),
 
   update: {
+    ClickedCopy: ($, { text }) => $.run(CopyText.make({ text })),
+    CopiedCommand: ($, { text }) => $.evolve({ copied: Option.some(text) }),
     PickedCase: ($, { name }) =>
       $.evolve({ caseName: Option.liftPredicate(name, (text) => Str.isNonEmpty(text)) }),
     PickedFile: ($, { path }) => $.evolve({ picked: Option.some(path) }),
   },
 
-  view: (h, { caseName, picked }) => {
+  view: (h, { caseName, copied, picked }) => {
     const { lesson, lessonOrigin } = h.props
     const read = AsyncResult.value(h.queries.files)
     const cases = Option.match(read, { onNone: () => [], onSome: (code) => code.cases })
@@ -160,7 +190,7 @@ export const LessonPageNoDeps = Html.component({
         h.div
           .class('lesson__live')
           .children(
-            Commands(h, lesson, edited),
+            Commands(h, lesson, { copied, edited }),
             Links(h, lesson),
             lesson.ownServer === undefined ? Cases(h, cases, caseName) : null,
             Live(h, lesson, `${lessonOrigin}/${live}`),

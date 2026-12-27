@@ -368,6 +368,15 @@ body:has(.site) {
   margin: 0;
 }
 
+.lesson__live dd button {
+  background: none;
+  border: 0;
+  color: var(--color-accent);
+  cursor: pointer;
+  font: inherit;
+  padding: 0 0.5rem;
+}
+
 /* One click takes the whole line, to paste it in a terminal. */
 .lesson__live dd code {
   overflow-wrap: anywhere;

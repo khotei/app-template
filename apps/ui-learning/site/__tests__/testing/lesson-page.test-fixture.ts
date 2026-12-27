@@ -80,7 +80,7 @@ export const LessonPageCases = Case.make(LessonPageNoDeps, {
   },
   picked: {
     layer: GetLessonFiles.toLayer(() => Stream.succeed(code)),
-    model: { caseName: Option.none(), picked: Option.some('chat-list.ts') },
+    model: { caseName: Option.none(), copied: Option.none(), picked: Option.some('chat-list.ts') },
     props: getProps('l03-children'),
   },
   // The picked file goes after a second, as in an editor's rename.
@@ -93,7 +93,7 @@ export const LessonPageCases = Case.make(LessonPageNoDeps, {
         ),
       ),
     ),
-    model: { caseName: Option.none(), picked: Option.some('chat-list.ts') },
+    model: { caseName: Option.none(), copied: Option.none(), picked: Option.some('chat-list.ts') },
     props: getProps('l03-children'),
   },
   unavailable: {
