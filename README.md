@@ -12,7 +12,7 @@ the worked example; what a new project inherits is around it:
 - 🧱 **A stack wired end to end.** Postgres through Drizzle and events in SQS, declared with
   Alchemy and emulated locally by floci, a language model behind a service of the module that
   uses it. The data layer's `FileRepository` over S3 is tested on a bucket of each test's own,
-  but no app wires it, and the stack declares no bucket, since attachments were removed.
+  but no app wires it, and the stack declares no bucket.
 - 🤖 **A development process run with AI agents.** Every change of substance runs through one
   skill, `/lab`: you set the intent and the shape, agents find the facts, write test first and
   review in a fresh context, and every round is a green commit you read alone. The reasoning is

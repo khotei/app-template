@@ -14,9 +14,7 @@ One stack, `runtime/app.stack.ts`, runs under `make app-start` on the tree's sta
 lives too, and under `make app-deploy` on `prod` or `pr-<n>`. It declares the resources once,
 then the apps by the stage's shape: a deploy's, the api and the worker as Lambdas on AWS; a
 tree's by `MODE`, the api and the worker as processes (`dev`), started by hand (`local`), or
-Lambdas in floci (`stack`) ([tooling.md › Run and debug](tooling.md#run-and-debug)). What runs
-showed against Alchemy's docs, with the costs:
-[research/alchemy-native-apps.md](../research/alchemy-native-apps.md).
+Lambdas in floci (`stack`) ([tooling.md › Run and debug](tooling.md#run-and-debug)).
 `make app-start` refuses a deploy's stage and `make app-deploy` a tree's (`AlchemyStage.buildKind`
 of `@app-template/kernel/config`). Under `alchemy dev` every AWS resource of the stack has a local
 provider over floci, the AWS emulator Alchemy starts once per machine as the container
@@ -185,10 +183,10 @@ key, unless the state store is given `stateEncryption`, off by default.
 ## The resources
 
 `runtime/resources/` declares each resource the stack holds, named for its role
-([runtime/CLAUDE.md](../../runtime/CLAUDE.md)): the database and the queues; no bucket since the
-attachments were removed ([Files](#files)). On the stack a resource's logical id is the name its
-declaration gives, and Alchemy builds the physical name after the stack and the stage, which the
-bindings hand the Lambdas.
+([runtime/CLAUDE.md](../../runtime/CLAUDE.md)): the database and the queues, and no bucket
+([Files](#files)). On the stack a resource's logical id is the name its declaration gives, and
+Alchemy builds the physical name after the stack and the stage, which the bindings hand the
+Lambdas.
 
 One template declares every queue, `SQSQueue(queue)` (`runtime/templates/sqs-queue.template.ts`):
 the queue with a redrive policy to its dead-letter queue, `<name>-dlq`, under flat logical ids, from
@@ -227,11 +225,10 @@ lifecycle rule, as none would run in a test's life.
 `FileRepository`, in the data layer, stores a file's bytes in the bucket of the `S3Bucket` in
 the context, under `files/<id>` (`FileObject.buildKey`): it holds only the keys, which its entity
 file declares, and the headers; the upload itself is `S3Bucket` in `packages/aws/s3`, which takes
-the bucket's name as an argument. No app provides either today and the stack declares no bucket:
-no module stores bytes since attachments were removed; the integration tests prove
-both on a bucket of the test's own. The bucket joins no transaction, so a flow that writes a row
-and its bytes keeps the bytes before the row that binds them and deletes them once the rows are
-gone.
+the bucket's name as an argument. No app provides either today and the stack declares no bucket,
+as no module stores bytes; the integration tests prove both on a bucket of the test's own. The
+bucket joins no transaction, so a flow that writes a row and its bytes keeps the bytes before the
+row that binds them and deletes them once the rows are gone.
 
 - **Upload.** The file streams in and is never buffered whole: up to 5 MiB it is one `PutObject`,
   above that a multipart upload in 5 MiB parts. The latest part is held back until the stream

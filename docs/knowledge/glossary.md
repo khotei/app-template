@@ -195,7 +195,7 @@ _Avoid_: Payer, billee, billing
 A user's window of spend (`LlmUsagePeriod`): it opens at the first usage billed while none is
 open and ends 24 hours later; each usage keeps its start, the earliest of those open, and
 `LlmUsagePeriodCalculator.getCurrent` decides the current one for every caller.
-_Avoid_: Window (the roadmap's word), day, cycle
+_Avoid_: Window, day, cycle
 
 **Limit** (a user's):
 What a user may spend in a period before an ask or a retry is refused (`UserLlmUsageLimit`, none
