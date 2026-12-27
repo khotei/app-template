@@ -182,13 +182,12 @@ describe('chats', () => {
         const response = yield* http.post(askPath, { body: HttpBody.jsonUnsafe(hello) })
 
         assert.strictEqual(response.status, 202)
-        assert.nestedInclude(yield* response.json, {
-          author: 'user',
-          id: asked.id,
-          'run.id': queuedRun.id,
-          'run.status': 'queued',
-          text: 'Hello',
-        })
+        const wire = yield* response.json
+        const { run } = yield* Schema.decodeUnknownEffect(Schema.Struct({ run: Schema.Unknown }))(
+          wire,
+        )
+        assert.deepInclude(wire, { author: 'user', id: asked.id, text: 'Hello' })
+        assert.deepInclude(run, { id: queuedRun.id, status: 'queued' })
         assert.deepStrictEqual(yield* ranWith(askMessage), [
           { id: chat.id, text: 'Hello', userId: owner },
         ])
