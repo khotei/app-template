@@ -232,12 +232,23 @@ credential on disk. To `Later`: a bot, mobile.
 | L3 | The web's chat: create, ask, see the reply · `make app-start`, in a browser | minimal | build | todo |
 | L4 | Later: the items of the open list the owner picks | hard | build | todo |
 
-Resume: `init` holds the size and waits for the owner's answer to Fit's two `[Q:ai]`; L1's Shape
-rests on both. Then `step` opens L1. Reread `SKILL.md`, `init.md`, `step.md`, `branches.md`.
+Resume: `init` holds the size and both `[Q:ai]` answers. Fit goes back to a `shaper` for the two
+structure lines in Knowledge, once the owner settles the layout, and its redraw is reviewed; then
+`step` opens L1. Reread `SKILL.md`, `init.md`, `step.md`, `branches.md`.
 
 ## Knowledge
 
 - `[D]` 2026-12-27 The size is minimal: L1 to L3 of Options, picked by the owner on a decision card.
+- `[D]` 2026-12-27 The frontend uses the contract `apps/rest-api` directly, and may import a
+  module's `/domain`, on the condition that they carry no backend infrastructure. "I am not against
+  importing the domains"; "I am not against using the REST API directly". Shown by a bundle of the
+  contract in a copy of the tree: 41 files, `apps/rest-api`, four `/domain` entries and
+  `packages/schema`, of the libraries `effect` alone.
+- `[D]` 2026-12-27 A frontend module has its own services and policies: "there will be own services
+  there too, some own policies".
+- `[D]` 2026-12-27 The frontend's structure is familiar to whoever works on the backend, with its own
+  kernel and packages; what starts an interface and its settings may differ between the web and a
+  terminal. "A person who starts with the frontend gets the same experience."
 
 ## Later
 
