@@ -110,7 +110,9 @@ graph LR
   Search, the keys and the log group must exist first; nothing was sent to a real account), and,
   once an exporter is installed, getting an invocation's telemetry out before Lambda freezes: an
   exporter given through Alchemy's `Telemetry` is flushed as each invocation ends, before its
-  answer is released, so what the flush adds to a response's time is to be measured.
+  answer is released, for at most the exporter's `shutdownTimeout` (10 s for Alchemy's own OTLP
+  destinations, 3 s by Effect's default), past which the rest is dropped unlogged; so the time it
+  adds and what it loses are to be measured.
 - **Inherits from the security audit (2026-11-27).** What only the AWS stack can close, each read
   from AWS's documentation on that date and none run, as no stack was deployed:
   - **An edge in front of the api.** AWS WAF attaches to a CloudFront distribution, an ALB or a

@@ -122,7 +122,7 @@ behaviour:
 
 | | A process (`dev`, `local`) | A Lambda (`stack`, a deploy) |
 |---|---|---|
-| the database's pool | one for the process's life, on `DATABASE_URL` | one per invocation, the secret read through `RDS.Connect` first, closed as the invocation settles |
+| the database's pool | one for the process's life, on `DATABASE_URL` | one per invocation, the secret read through `RDS.Connect` first, closed as the invocation settles; a warm `GET /chats` took about 160 ms in `stack` against about 4 ms as a process in `dev` (medians of 30 runs), the Lambda's whole cost on floci, the pool's within it |
 | the certificate | unchecked | unchecked on floci, checked against the runtime's CA bundle on a deploy |
 | the queues' receive | every queue polled at once over one pool, each pair's `poll` by its loop (`QueuePoll.poll`) over a build of its handler's services, its logs under its queue's name: long polls of 1 s, up to 10 batches at once, each hidden 30 s at a time while it runs, so a stopped process gives its batch back within 30 s | a Lambda per queue, its event source one message per invocation; a failed or killed one comes back after its queue's visibility (15 minutes for a reply, 2 for a title) |
 | a send | the SQS client to the queue's URL, from `QUEUE_URLS` decoded by the list's names, sent to floci's endpoint (`MessageQueue.layerClientFromConfig(AppEnv.awsClient)`, `useQueueUrlAsEndpoint: false`, a `WORKAROUND`: floci's queue URLs are https, its endpoint http) | `SQS.SendMessage` bound to each queue, which grants `sqs:SendMessage` on it alone |
@@ -182,10 +182,10 @@ key, unless the state store is given `stateEncryption`, off by default.
 
 ## The resources
 
-`runtime/resources/` declares each resource the stack holds, named for its role
-([runtime/CLAUDE.md](../../runtime/CLAUDE.md)): the database and the queues, and no bucket
-([Files](#files)). On the stack a resource's logical id is the name its declaration gives, and
-Alchemy builds the physical name after the stack and the stage, which the bindings hand the
+The stack holds the database, declared in `runtime/resources/` and named for its role
+([runtime/CLAUDE.md](../../runtime/CLAUDE.md)), and the queues, by the template below; it holds no
+bucket ([Files](#files)). On the stack a resource's logical id is the name its declaration gives,
+and Alchemy builds the physical name after the stack and the stage, which the bindings hand the
 Lambdas.
 
 One template declares every queue, `SQSQueue(queue)` (`runtime/templates/sqs-queue.template.ts`):

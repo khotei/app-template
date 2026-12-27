@@ -356,10 +356,10 @@ the stage and differ by name. The stage is `STAGE` in the tree's `.env`, which t
 A worktree's `.env` holds the main tree's secrets (`ANTHROPIC_API_KEY`), its stage and its port
 base, `PORT_BASE`, the first port whose next port the web listens on under `make app-start`, the
 two past it the debuggers: `make setup` writes the main tree's, 3000, and `make worktree` the
-first, by steps of 10 past it, at least 10 away from every other tree's. A cookie of one tree is unknown
-to the other (401 `IdentityUnknownError`), a message sent in one is handled by that tree's worker
-alone, and a save restarts that tree's process alone. Run a target from inside the tree it is for:
-`make` reads that tree's `.env`.
+first, by steps of 10 past it, at least 10 away from every other tree's. A cookie of one tree is
+unknown to the other (401 `IdentityUnknownError`), a message sent in one is handled by that tree's
+worker alone, and a save restarts that tree's process alone. Run a target from inside the tree it
+is for: `make` reads that tree's `.env`.
 
 `make worktree NAME=<name>`, run inside the new worktree, writes the worktree's `.env`. It renames
 the worktree's branch `wt/<name>`; with `KEEP=1` the branch keeps its name, for a lab's worktree,
