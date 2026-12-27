@@ -437,10 +437,10 @@ item moves it into its own `Later` and deletes it here.
     (`MessageQueue.buildConsume` in `packages/aws/queue/message-queue.ts`), every delivery fails
     its handler or kills its process, or the queue drops its messages (a purge, a replaced queue,
     SQS's retention, 4 days by default and unset in `SQSQueue`);
-  - the api dies between the commit and the reply's send (`AskMessageUseCase.ask` and
-    `RetryMessageUseCase.retry` in `application/core/chat/use-cases/`, their sends
-    of `UserMessageCreated` and `MessageRetried`): a send SQS refuses fails the Run, and a
-    client's abort leaves it sent
+  - the api dies between the commit and the reply's send (`CreateChatUseCase.create`,
+    `AskMessageUseCase.ask` and `RetryMessageUseCase.retry` in `application/core/chat/use-cases/`,
+    their sends of `UserMessageCreated` and `MessageRetried`): a send SQS refuses fails the Run, and
+    a client's abort leaves it sent
     ([effect-write-to-its-follow-up-uninterruptible](../../.claude/rules/effect/errors.md#effect-write-to-its-follow-up-uninterruptible)),
     but no handler runs
     in a dead process.

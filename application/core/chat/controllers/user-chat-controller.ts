@@ -16,10 +16,11 @@ import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
 import { AskMessageUseCase } from '#chat/use-cases/ask-message.use-case'
+import { CreateChatUseCase } from '#chat/use-cases/create-chat.use-case'
 import { RetryMessageUseCase } from '#chat/use-cases/retry-message.use-case'
 
-/** A new chat's owner. */
-export type UserChatFields = Types.Simplify<Pick<Chat, 'userId'>>
+/** A new chat's owner, and the title they gave it, if any. */
+export type UserChatFields = Types.Simplify<Pick<Chat, 'title' | 'userId'>>
 
 /** The user whose chats a read lists. */
 export type UserChatsWhere = Types.Simplify<Pick<Chat, 'userId'>>
@@ -40,8 +41,11 @@ export type UserRunWhere = Types.Simplify<Pick<Run, 'chatId' | 'id' | 'userId'>>
 export class UserChatController extends Context.Service<
   UserChatController,
   {
-    /** A new untitled chat of the user. */
-    readonly createChat: (fields: UserChatFields) => Effect.Effect<Chat>
+    /** A new chat of the user, `text` its first message, whose Run it is returned with. */
+    readonly createChat: (
+      fields: UserChatFields,
+      text: string,
+    ) => Effect.Effect<Chat, AskLimitError>
     /** The user's chats, the newest created first. */
     readonly listChats: (where: UserChatsWhere) => Effect.Effect<ReadonlyArray<Chat>>
     readonly getChat: (where: UserChatWhere) => Effect.Effect<Chat, ChatNotFoundError>
@@ -77,14 +81,15 @@ export class UserChatController extends Context.Service<
     const chats = yield* ChatRepository
     const messages = yield* MessageRepository
     const runs = yield* RunRepository
+    const creations = yield* CreateChatUseCase
     const asks = yield* AskMessageUseCase
     const retries = yield* RetryMessageUseCase
 
-    const createChat = Effect.fn('UserChatController.createChat')(function* ({
-      userId,
-    }: UserChatFields) {
-      const generated = yield* ChatFactory.generateFields
-      return yield* chats.insert(ChatFactory.buildChat({ ...generated, userId }))
+    const createChat = Effect.fn('UserChatController.createChat')(function* (
+      { title, userId }: UserChatFields,
+      text: string,
+    ) {
+      return yield* creations.create({ title, userId }, text)
     })
 
     const listChats = Effect.fn('UserChatController.listChats')(function* ({
@@ -172,6 +177,7 @@ export class UserChatController extends Context.Service<
   static readonly layerNoDeps = Layer.effect(this, this.make)
   static readonly layer = this.layerNoDeps.pipe(
     Layer.provide([
+      CreateChatUseCase.layer,
       AskMessageUseCase.layer,
       RetryMessageUseCase.layer,
       ChatRepository.layer,

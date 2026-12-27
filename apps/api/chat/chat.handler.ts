@@ -1,4 +1,4 @@
-import { Effect } from 'effect'
+import { Effect, Option } from 'effect'
 import { HttpApiBuilder } from 'effect/http-api'
 
 import { UserChatController } from '@app-template/application/chat'
@@ -18,9 +18,12 @@ export const ChatHandler = HttpApiBuilder.group(
           payload.text,
         )
       }),
-      create: Effect.fn('ChatHandler.create')(function* () {
+      create: Effect.fn('ChatHandler.create')(function* ({ payload }) {
         const identity = yield* Identity
-        return yield* userChats.createChat({ userId: identity.userId })
+        return yield* userChats.createChat(
+          { title: Option.fromUndefinedOr(payload.title), userId: identity.userId },
+          payload.message.text,
+        )
       }),
       delete: Effect.fn('ChatHandler.delete')(function* ({ params }) {
         const identity = yield* Identity

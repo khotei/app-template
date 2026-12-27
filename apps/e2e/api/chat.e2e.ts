@@ -20,7 +20,7 @@ const pollSchedule = Schedule.spaced('100 millis')
 const pollTimeout = Duration.seconds(15)
 
 /**
- * What a case that polls the worker twice, or polls it over a stand of its own, may take, in
+ * What a case that polls the worker more than once, or over a stand of its own, may take, in
  * milliseconds: past the stand's start and its polls' time together, so a poll that runs out
  * reports itself before vitest ends the case. One poll over the shared stand fits vitest's limit.
  */
@@ -40,20 +40,17 @@ const isFinished = ApiRun.match({
 describe('the journey over both app layers', { concurrent: false }, () => {
   layer(layerStandTest(), { excludeTestServices: true, timeout: '60 seconds' })((it) => {
     it.effect(
-      "a new user's message is answered and titled by the worker, and a reload lists both messages",
+      "a new user's chat is created with its first message, answered and titled by the worker, its next ask is answered, and a reload lists every message",
       () =>
         Effect.gen(function* () {
           const api = yield* ApiClient
           const user = yield* api.identity.recognise()
-          const chat = yield* api.chats.create()
 
-          const asked = yield* api.chats.askMessage({
-            params: { chatId: chat.id },
-            payload: { text: 'Hello' },
-          })
+          const chat = yield* api.chats.create({ payload: { message: { text: 'Hello' } } })
 
+          const first = yield* Effect.fromOption(chat.run)
           const finished = yield* api.chats
-            .getRun({ params: { chatId: chat.id, runId: asked.run.id } })
+            .getRun({ params: { chatId: chat.id, runId: first.id } })
             .pipe(
               Effect.repeat({ schedule: pollSchedule, until: (run) => isFinished(run) }),
               Effect.timeout(pollTimeout),
@@ -64,6 +61,16 @@ describe('the journey over both app layers', { concurrent: false }, () => {
               Effect.repeat({ schedule: pollSchedule, until: (read) => Option.isSome(read.title) }),
               Effect.timeout(pollTimeout),
             )
+          const asked = yield* api.chats.askMessage({
+            params: { chatId: chat.id },
+            payload: { text: 'And again?' },
+          })
+          yield* api.chats
+            .getRun({ params: { chatId: chat.id, runId: asked.run.id } })
+            .pipe(
+              Effect.repeat({ schedule: pollSchedule, until: (run) => isFinished(run) }),
+              Effect.timeout(pollTimeout),
+            )
           const reloaded = yield* api.chats.listMessages({ params: { chatId: chat.id } })
           assert.strictEqual(chat.userId, user.userId)
           assert.strictEqual(finished.status, 'completed')
@@ -72,7 +79,9 @@ describe('the journey over both app layers', { concurrent: false }, () => {
           assert.deepStrictEqual(
             Arr.map(reloaded, ({ author, run, text }) => ({ author, runId: run.id, text })),
             [
-              { author: 'user', runId: asked.run.id, text: 'Hello' },
+              { author: 'user', runId: first.id, text: 'Hello' },
+              { author: 'assistant', runId: first.id, text: scriptedAnswers.reply },
+              { author: 'user', runId: asked.run.id, text: 'And again?' },
               { author: 'assistant', runId: asked.run.id, text: scriptedAnswers.reply },
             ],
           )
@@ -86,14 +95,16 @@ describe('the journey over both app layers', { concurrent: false }, () => {
         const stranger = yield* StrangerApiClient
         yield* api.identity.recognise()
         yield* stranger.identity.recognise()
-        const chat = yield* api.chats.create()
+        const chat = yield* api.chats.create({ payload: { message: { text: 'Hello' } } })
 
         const refused = yield* stranger.chats
           .delete({ params: { chatId: chat.id } })
           .pipe(Effect.flip)
 
+        // By its id alone: the worker answers and titles the chat meanwhile.
+        const kept = yield* api.chats.get({ params: { chatId: chat.id } })
         assertSchemaEquals(ChatNotFoundError, refused, new ChatNotFoundError({ id: chat.id }))
-        assert.deepStrictEqual(yield* api.chats.get({ params: { chatId: chat.id } }), chat)
+        assert.strictEqual(kept.id, chat.id)
       }),
     )
   })
@@ -113,13 +124,10 @@ describe('a fault or a limit one process meets, through the api', () => {
       return Effect.gen(function* () {
         const api = yield* ApiClient
         yield* api.identity.recognise()
-        const chat = yield* api.chats.create()
-        const asked = yield* api.chats.askMessage({
-          params: { chatId: chat.id },
-          payload: { text: 'Hello' },
-        })
+        const chat = yield* api.chats.create({ payload: { message: { text: 'Hello' } } })
+        const first = yield* Effect.fromOption(chat.run)
         const failed = yield* api.chats
-          .getRun({ params: { chatId: chat.id, runId: asked.run.id } })
+          .getRun({ params: { chatId: chat.id, runId: first.id } })
           .pipe(
             Effect.repeat({ schedule: pollSchedule, until: (run) => isFinished(run) }),
             Effect.timeout(pollTimeout),
@@ -149,20 +157,17 @@ describe('a fault or a limit one process meets, through the api', () => {
     caseTimeout,
   )
 
-  it.live('an ask whose event the queue refuses is answered with its Run failed', () =>
+  it.live("a create whose message's event the queue refuses is answered with its Run failed", () =>
     Effect.gen(function* () {
       const api = yield* ApiClient
       yield* api.identity.recognise()
-      const chat = yield* api.chats.create()
 
-      const asked = yield* api.chats.askMessage({
-        params: { chatId: chat.id },
-        payload: { text: 'Hello' },
-      })
+      const chat = yield* api.chats.create({ payload: { message: { text: 'Hello' } } })
 
+      const run = yield* Effect.fromOption(chat.run)
       const reloaded = yield* api.chats.get({ params: { chatId: chat.id } })
-      assert.strictEqual(asked.run.status, 'failed')
-      assert.deepStrictEqual(reloaded.run, Option.some(asked.run))
+      assert.strictEqual(run.status, 'failed')
+      assert.deepStrictEqual(reloaded.run, Option.some(run))
     }).pipe(Effect.provide(layerStandTest({ refusedQueue: UserMessageCreatedQueue.queueName }))),
   )
 
@@ -172,13 +177,10 @@ describe('a fault or a limit one process meets, through the api', () => {
       Effect.gen(function* () {
         const api = yield* ApiClient
         yield* api.identity.recognise()
-        const chat = yield* api.chats.create()
-        const asked = yield* api.chats.askMessage({
-          params: { chatId: chat.id },
-          payload: { text: 'Hello' },
-        })
+        const chat = yield* api.chats.create({ payload: { message: { text: 'Hello' } } })
+        const first = yield* Effect.fromOption(chat.run)
         yield* api.chats
-          .getRun({ params: { chatId: chat.id, runId: asked.run.id } })
+          .getRun({ params: { chatId: chat.id, runId: first.id } })
           .pipe(
             Effect.repeat({ schedule: pollSchedule, until: (run) => isFinished(run) }),
             Effect.timeout(pollTimeout),
