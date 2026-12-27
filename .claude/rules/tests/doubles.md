@@ -30,7 +30,8 @@ paths:
   service is. A command-line command's test runs the service the command calls for real, over the
   doubles of that service's boundaries, where that service holds no client of its own; one that
   holds a client is doubled as a handler's services are. A test over a real backend is not covered
-  here, nor which kind of double a boundary takes.
+  here, nor which kind of double a boundary takes. A value a test hands a state's pure function
+  (`update`) as its input, a command's result or a child's event, doubles no unit.
 - **Purpose:** the unit's real behaviour runs with its real neighbours, the outside cut at the one
   unit that holds its client, and a change inside another module breaks none of this module's
   tests. A doubled inner unit drifts from the real one, so the test stays green over a broken

@@ -175,6 +175,7 @@ key, unless the state store is given `stateEncryption`, off by default.
 | `make app-start` fails on the api's or the web's port | another process listens on the tree's base or the port past it: an app started by hand, a `make app-start` of a tree with the same `PORT_BASE`, or a process its run left; stop it, or give the tree a free base |
 | an app started by hand logs `no .alchemy/app.env loaded`, then fails on a missing setting; the web's Vite fails naming `make app-start MODE=local` | `.alchemy/app.env` is missing: the stage last ran in `stack` mode, was reset, or never ran; run `make app-start MODE=local` |
 | a deploy fails midway | `alchemy dev` stays up and retries on the next file change; fix and save, or run `make app-start` again |
+| `make app-start` exits with `Error 3` right after its repair, each time | an earlier start was stopped before `[workers-dev] updated`, and the repair skips a resource left mid-flight ([roadmap.md](roadmap.md#from-chat-domain-unions)); `make reset`, then `make app-start`, at the cost of the tree's dev data |
 | the api answers 500 and its log says `password authentication failed for user "app"` | the cluster keeps the password it was created with, and its secret now holds another: a stage whose secret changed after its cluster was made; `make reset`, then `make app-start`, at the cost of the tree's dev data |
 | after a restart of floci the repair fails with `InvalidVpcID.NotFound` | it recreates a resource with the lost VPC's id from the stored props (seen on the e2e stack); `make reset`, then the command again, at the cost of the tree's dev data |
 | a `git push`, `make check` or `make test-e2e` hangs | the e2e run's `alchemy drift --repair` may not return after floci restarted without its resources, as when Docker killed it for memory with many trees' stages up (seen with 33 database containers in 7.7 GiB); stop the command, `make reset`, then run it again, at the cost of the tree's dev data; `make worktree-remove` destroys the stage of a tree you no longer use ([tooling.md › Worktrees](tooling.md#worktrees)), and the database containers from before the restart stay up, reached by no stage, until removed by hand |
@@ -328,8 +329,9 @@ fails.
   with a backoff of at most 5 s; the e2e's `layerWorkersTest` does the same on the test's own
   queues.
 - **The work's record keeps a queue message's work to one.** A queue's handler reads the record of
-  its work (the Run and the chat's title, through `ReplyToMessageUseCase` and `TitleChatUseCase`, which
-  report one settled, started or gone as a typed error) and skips work already settled; it ends its
+  its work (the Run and the chat's title, through `ReplyToMessageUseCase`, which reports one settled,
+  started or gone as a typed error, and `TitleChatUseCase`, which reports its message gone so and ends
+  with success on a chat titled already or gone since) and skips work already settled; it ends its
   own work on any outcome but success, an interrupt included
   ([database.md › Stuck Runs](database.md#stuck-runs)). A body that does not decode by the
   queue's message schema is logged and reported failed, unrun, so its third delivery leaves it in

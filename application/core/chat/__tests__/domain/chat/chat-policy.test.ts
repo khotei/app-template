@@ -1,15 +1,16 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect } from 'effect'
+import { Effect, Option } from 'effect'
 
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
 import { ChatPolicy } from '#chat/domain/chat/chat-policy'
-import type { Chat } from '#chat/domain/chat/chat.model'
+import { Chat } from '#chat/domain/chat/chat.model'
 import { RunActiveError } from '#chat/domain/run/run.model'
 import {
   chat,
   completedRun,
   failedRun,
+  lisbonWeekend,
   queuedRun,
   startedRun,
   withNewest,
@@ -17,7 +18,7 @@ import {
 
 describe('ChatPolicy.ensureNoActiveRun', () => {
   it.effect.each<{ readonly name: string; readonly chat: Chat }>([
-    { chat, name: 'a chat no ask has reached' },
+    { chat, name: 'a chat stored with no message' },
     { chat: withNewest(completedRun), name: 'a chat whose newest Run is completed' },
     { chat: withNewest(failedRun), name: 'a chat whose newest Run is failed' },
   ])('passes $name, handing nothing back', ({ chat }) =>
@@ -37,12 +38,12 @@ describe('ChatPolicy.ensureNoActiveRun', () => {
   )
 })
 
-describe('ChatPolicy.isNew', () => {
-  it('reads a chat with no user message as new', () => {
-    assert.isTrue(ChatPolicy.isNew(chat))
+describe('ChatPolicy.isUntitled', () => {
+  it('reads a chat with no title as untitled', () => {
+    assert.isTrue(ChatPolicy.isUntitled(chat))
   })
 
-  it('reads a chat with a Run as not new', () => {
-    assert.isFalse(ChatPolicy.isNew(withNewest(queuedRun)))
+  it('reads a chat with a title as not untitled', () => {
+    assert.isFalse(ChatPolicy.isUntitled(new Chat({ ...chat, title: Option.some(lisbonWeekend) })))
   })
 })

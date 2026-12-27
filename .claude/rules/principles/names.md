@@ -66,8 +66,8 @@ paths:
 - **Requirement:** the name starts with a verb; where its work is one of the kinds below, the verb
   is that kind's, and a verb below never names another kind of work (a `get` that writes, a
   `build` that reads).
-  - **Pure:** `build` makes a domain value from others and stores nothing (a total, a label, a new
-    record from its fields, its generated id and times among them). In a group of the domain's pure
+  - **Pure, but for a new record's id and times:** `build` makes a domain value from others and
+    stores nothing (a total, a label, a new record from its fields). In a group of the domain's
     rules that makes a model (a factory, or a group that runs the checks of an act and calls one for
     the new record it answers) it is `build<What>`, `<What>` the model or the variant made, or, for
     a further function of the group that makes the same variant, its occasion (`buildDraftInvoice`,
@@ -77,7 +77,7 @@ paths:
     holds); `diff(wanted, stored)` returns what the wanted values add and what they change;
     `is`/`has` is a predicate, which may narrow the value to the variants it names; `get<Field>`
     reads one field off a value it is given, a default for its absence included.
-  - **Impure fresh value:** `generate`.
+  - **Impure fresh value:** `generate`, where the fresh values alone are the answer.
   - **Reads of the system's own stored records:**
     - `get…` reads one named thing (`getOne`, a child, a stored payload, a value derived in one
       place) and fails with a not-found failure where it can be absent;
@@ -103,13 +103,14 @@ paths:
     (`head`, `put`); a combinator that runs the computation it is given with a value provided,
     `with<Thing>`, as a library's `withSpan`; a fallback `or<Outcome>`, as a library's `orDie`; a
     builder of one schema declaration named for what it declares (`createdAt()`), as a library
-    names its own column builders (`timestamp()`). A plain verb for a technical step no kind
-    above names stays (`split`, `join`, `describe` for a value's text, `read` for an outside
-    source: a page, a file, a process's output).
+    names its own column builders (`timestamp()`); a component or a view function of an interface,
+    called to draw one instance of itself, named for what it draws (`PriceTag(h)`). A plain verb
+    for a technical step no kind above names stays (`split`, `join`, `describe` for a value's text,
+    `read` for an outside source: a page, a file, a process's output).
   - A test's own helper is named for what it gives: an input, an environment, or a value it reads
     off the outcome (`asCustomer(doubles)`, `placedAt(time)`, `totalsOf(rows)`).
   - A conversion of a value into another type that stands for the same thing (a library's error
     into the codebase's own, a cast the type checker needs) is named `to<Result>`, as libraries
     name their conversions (`toArray`).
-- **Purpose:** a reader tells a pure function, a read and a write apart by the verb alone.
+- **Purpose:** a reader tells a value made, a read and a write apart by the verb alone.
 - **Tier:** form.

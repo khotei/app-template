@@ -17,7 +17,7 @@ export class UserMessageCreated extends Schema.TaggedClass<UserMessageCreated>()
 /** The user retried the reply to their message `messageId`, in the chat `chatId`, of `userId`. */
 export class MessageRetried extends Schema.TaggedClass<MessageRetried>()('MessageRetried', ids) {}
 
-/** The chat `chatId`, of the user `userId`, got its first user message, `messageId`. */
+/** The user `userId` created the chat `chatId` with no title, `messageId` its first message. */
 export class ChatInitialized extends Schema.TaggedClass<ChatInitialized>()(
   'ChatInitialized',
   ids,

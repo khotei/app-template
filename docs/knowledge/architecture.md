@@ -164,7 +164,7 @@ Each edge is a relation of DDD's context map, in the words of
 
 | Edge | Kind | What crosses it |
 |---|---|---|
-| `chat` → `usage` | open-host service | the metering of chat's model calls and, before an ask or a retry, the checks of a user's limit and of the global budget, in usage's published language: an owner, a purpose, a model, each check's refusal (429) |
+| `chat` → `usage` | open-host service | the metering of chat's model calls and, before a create, an ask or a retry, the checks of a user's limit and of the global budget, in usage's published language: an owner, a purpose, a model, each check's refusal (429) |
 | `identity` → `user` | customer–supplier | `UserReader`, a user by its credential, and `RegisterUserUseCase`, a registration, shaped for identity's need |
 | `chat` → `user`, `usage` → `user` | conformist | `UserId` alone, as user declares it |
 
@@ -228,7 +228,7 @@ concurrent flow is accepted ([database.md › Guards](database.md#guards)).
 
 | Module | Records, an aggregate's root first | Its invariants | The one way in for its writes |
 |---|---|---|---|
-| `chat` | `Chat`, with `Message` and `Run` | one active Run per chat; a user message never stored without its Run; a Run `completed` only with its reply | `AskMessageUseCase`, `RetryMessageUseCase` and `ReplyToMessageUseCase` write Message and Run, a Run's move by its factory and `RunRepository.update`; `UserChatController`, `TitleChatUseCase` and the reply's cut the chat's own fields |
+| `chat` | `Chat`, with `Message` and `Run` | one active Run per chat; a chat never created without its first message; a user message never stored without its Run; a Run `completed` only with its reply | `CreateChatUseCase` writes a new Chat with its Message and Run; `AskMessageUseCase`, `RetryMessageUseCase` and `ReplyToMessageUseCase` write Message and Run, a Run's move by its factory and `RunRepository.update`; `UserChatController`, `TitleChatUseCase` and the reply's cut the chat's own fields |
 | `user` | `User`, with its credential | a user never stored without its credential | `RegisterUserUseCase` |
 | `usage` | each `LlmUsage`, each `LlmPrice` | none across rows: a usage is appended alone | the meter, through `LlmUsageRepository.insert`; `RefreshLlmPriceUseCase` |
 
@@ -237,9 +237,9 @@ concurrent flow is accepted ([database.md › Guards](database.md#guards)).
 | Value object | a brand, a struct, literals, an unstored `Schema.Class` | `domain/<model>/<model>.model.ts`, an id in `<model>.util.ts` |
 | Entity | a stored `Model.Class` | `domain/<model>/<model>.model.ts` |
 | Aggregate | chat's models in the table above, each command's writes in its use case | `domain/` and `use-cases/` |
-| Domain service | a rule group, pure: a combining group, which applies policies and calls factories, named in business words for what it lets be made (`MessageAdmission`, `RunPickup`); or a group over several records or values that calls no factory, for the value made of them (`ChatContextCutter`) | `domain/<first-model>/` |
+| Domain service | a rule group, pure but for the id and times of a new record it answers: a combining group, which applies policies and calls factories, named in business words for what it lets be made (`MessageAdmission`, `RunPickup`); or a group over several records or values that calls no factory, for the value made of them (`ChatContextCutter`) | `domain/<first-model>/` |
 | Repository | `<Name>Repository`, one kind of record, which takes and answers models | `infra/data/` |
-| Factory | a static of `<Model>Factory`, pure: a record, new or a copy with a field replaced (`ChatFactory.buildChat`), or a move (`RunFactory.moveToStarted`); beside them the one effect that generates a new record's id and times (`RunFactory.generateFields`) | `domain/` |
+| Factory | a static of `<Model>Factory`: a record, new or a copy with a field replaced, by an effect that generates the id and times it is not given (`ChatFactory.buildChat`), or by a pure function handed them (`UserFactory`, usage's); or a move, pure (`RunFactory.moveToStarted`); beside them the effect that generates the id and times alone (`RunFactory.generateFields`) | `domain/` |
 | Application service | a use case for a command, a `Controller` for an actor's reads and plain acts, a service of a role | `use-cases/`, `controllers/`, `services/` |
 | Domain event | `<Object><PastVerb>`, ids only, sent after the commit | `infra/queues/<module>.events.ts` |
 | Read model | a `Schema.Class` a service's totals read builds | `domain/` |
@@ -480,7 +480,7 @@ export class PlaceOrderUseCase extends Context.Service<
   transaction, and a check another module answers before a flow is a call from the exported
   service that runs the flow; an
   event states a fact any module's handler in the workers may listen to (a user's message, which
-  the reply hears; a chat's first, which the title hears). Rule:
+  the reply hears; the first message of a chat created untitled, which the title hears). Rule:
   [cross-module-flow-is-one-use-case](../../.claude/rules/principles/module-flows.md#cross-module-flow-is-one-use-case).
 
 ## Add a new entity
@@ -506,8 +506,8 @@ starts with its entry ([Add a module](#add-a-module)), which the model's imports
 2. **The model.** `application/<type>/<module>/domain/<entity>/`: `<entity>.util.ts` (its id),
    `<entity>.model.ts` (a `Model.Class`, its fields by `effect-model-variants`, its rules in a class
    per kind beside it, `<entity>-policy.ts` or `<entity>-factory.ts`, which read no clock but for
-   the factory's `generateFields`; a limit, a pattern or an enum's values declared on its side,
-   never imported from its table,
+   a new record's id and times, in the factory; a limit, a pattern or an enum's values declared on
+   its side, never imported from its table,
    [one-source-per-fact](../../.claude/rules/principles/simplicity.md#one-source-per-fact); each
    stored value declared as its row holds it, so the model is its row's codec and needs no mapper,
    [database.md › Entities and models](database.md#entities-and-models); its errors in the same

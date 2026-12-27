@@ -4,11 +4,11 @@ import { Spy } from 'effect/testing'
 
 import type { UserId } from '@app-template/application/user/domain'
 import { EntityOrder, type SelectOptionsOf } from '@app-template/kernel/data'
-import { assertSchemaEquals, epoch, isUuidV7, ranWith } from '@app-template/packages/testing'
+import { assertSchemaEquals, epoch, ranWith } from '@app-template/packages/testing'
 
 import { UserChatController } from '#chat/controllers/user-chat-controller'
 import { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
-import type { ChatsWhere, ChatWhere } from '#chat/infra/data/chat.repository'
+import type { ChatsSelectOptions, ChatsWhere, ChatWhere } from '#chat/infra/data/chat.repository'
 import type { MessagesWhere, MessageWhere } from '#chat/infra/data/message.repository'
 import type { RunWhere } from '#chat/infra/data/run.repository'
 import {
@@ -52,32 +52,11 @@ const strangerCalls: ReadonlyArray<{
 ]
 
 describe('UserChatController', () => {
-  describe('createChat', () => {
-    /*
-     * The id's random bits come from `globalThis.crypto`, past any `SecureRandom` a test provides,
-     * so the case asserts its form, not its value.
-     */
-    it.effect('inserts an untitled chat with a UUIDv7 id at the clock time, and returns it', () => {
-      const chats = recordChatWrites()
-      return Effect.gen(function* () {
-        const userChats = yield* UserChatController
-
-        const created = yield* userChats.createChat({ userId: owner })
-
-        assert.isTrue(isUuidV7(created.id))
-        assert.deepStrictEqual(created, new Chat({ ...chat, id: created.id }))
-        assert.deepStrictEqual(yield* chats.inserts, [created])
-      }).pipe(Effect.provide(layerChatTest({ chats: Struct.pick(chats.mock, ['insert']) })))
-    })
-  })
-
   describe('listChats', () => {
     it.effect("reads the user's chats, the newest first", () => {
       const select = Spy.effect(
-        (_read: {
-          readonly options: SelectOptionsOf<'chats'> | undefined
-          readonly where: ChatsWhere
-        }) => Effect.succeed([chat]),
+        (_read: { readonly options: ChatsSelectOptions | undefined; readonly where: ChatsWhere }) =>
+          Effect.succeed([chat]),
       )
       return Effect.gen(function* () {
         const userChats = yield* UserChatController
@@ -115,10 +94,12 @@ describe('UserChatController', () => {
     it.effect(
       "writes the chat as read but for its title, on whatever title it has, and returns it with that write's time",
       () => {
-        // Older than the write, so a renamed chat that kept the read's time differs.
+        // Older than the write, so a renamed chat that kept the read's time, or took a new one as
+        // its creation's, differs.
         const read = new Chat({
           ...chat,
           context: Option.some({ compacted: 'A summary.', headMessageId: firstMessage.id }),
+          createdAt: DateTime.makeUnsafe(-2000),
           updatedAt: DateTime.makeUnsafe(-1000),
         })
         const named = new Chat({ ...read, title: Option.some(lisbonWeekend) })

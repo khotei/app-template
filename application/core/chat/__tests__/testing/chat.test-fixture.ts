@@ -1,4 +1,4 @@
-import { DateTime, Option, Struct } from 'effect'
+import { DateTime, Option } from 'effect'
 
 import { UserId } from '@app-template/application/user/domain'
 import { LlmError } from '@app-template/kernel/llm/model'
@@ -69,8 +69,6 @@ export const queuedRun = new QueuedRun({
   userId: owner,
   userMessageId: messageId,
 })
-/** A fixture: the id and times `queuedRun` was made with. */
-export const queuedRunGenerated = Struct.pick(queuedRun, ['createdAt', 'id', 'updatedAt'])
 /** A fixture: `queuedRun` started. */
 export const startedRun = new StartedRun({ ...queuedRun, status: 'started' })
 /** A fixture: `queuedRun` answered by the assistant's message `…32`, of `runUsage`. */
@@ -94,8 +92,6 @@ export const retriedRun = new QueuedRun({
   id: RunId.make('0192d4e0-7b3a-7c00-8000-000000000033'),
   updatedAt: DateTime.makeUnsafe(1000),
 })
-/** A fixture: the id and times `retriedRun` was made with. */
-export const retriedRunGenerated = Struct.pick(retriedRun, ['createdAt', 'id', 'updatedAt'])
 
 /** A fixture: the first message of `chat`, the one its title reads, with its queued Run. */
 export const firstMessage = new UserMessage({

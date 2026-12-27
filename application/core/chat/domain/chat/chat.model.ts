@@ -39,7 +39,7 @@ export class Chat extends Model.Class<Chat>('Chat')({
   context: Schema.OptionFromNullOr(ChatContext).pipe(Model.Sensitive),
   createdAt: Model.DateTimeInsertFromDate,
   id: Model.UuidV7Insert(ChatId),
-  /** The newest Run, read with the chat and never written; none before its first ask. */
+  /** The newest Run, read with the chat and never written; none only in a chat stored empty. */
   run: Schema.OptionFromNullOr(Run).pipe(
     Schema.withConstructorDefault(Effect.succeedNone),
     Model.FieldOnly(['select']),

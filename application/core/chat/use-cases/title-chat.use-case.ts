@@ -1,10 +1,9 @@
-import { Context, Effect, Layer, Option, type Types } from 'effect'
+import { Array as Arr, Context, Effect, Layer, Option, type Types } from 'effect'
 
 import { UserLlmUsageMeter } from '@app-template/application/usage'
 import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 
 import { ChatFactory } from '#chat/domain/chat/chat-factory'
-import type { ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import type { Message, MessageNotFoundError } from '#chat/domain/message/message.model'
 import { MessageText } from '#chat/domain/message/message.util'
 import {
@@ -27,16 +26,13 @@ export class TitleChatUseCase extends Context.Service<
   {
     /**
      * Titles the user's chat from its first message, which `where` names by its id, chat and user
-     * as the event does, while the chat is untitled; a message not found fails
-     * `MessageNotFoundError`, and a chat titled or gone once the assistant has proposed its title
-     * `ChatNotFoundError`.
+     * as the event does; a chat titled already, or during the ask, keeps its title, and one gone
+     * since the message was read is left. A message not found, as when its chat was deleted, fails
+     * `MessageNotFoundError`.
      */
     readonly title: (
       where: TitleChatWhere,
-    ) => Effect.Effect<
-      void,
-      ChatAssistantError<'proposeTitle'> | ChatNotFoundError | MessageNotFoundError
-    >
+    ) => Effect.Effect<void, ChatAssistantError<'proposeTitle'> | MessageNotFoundError>
   }
 >()('@app-template/application/core/chat/use-cases/TitleChatUseCase', {
   make: Effect.gen(function* () {
@@ -45,12 +41,23 @@ export class TitleChatUseCase extends Context.Service<
     const assistant = yield* ChatAssistant
     const meter = yield* UserLlmUsageMeter
 
+    /** The user's chat as stored now, while it is untitled; none once it has a title or is gone. */
+    const getUntitled = (where: Pick<TitleChatWhere, 'chatId' | 'userId'>) =>
+      chats
+        .select({ id: where.chatId, title: Option.none(), userId: where.userId }, { limit: 1 })
+        .pipe(Effect.map((found) => Arr.head(found)))
+
     const title = Effect.fn('TitleChatUseCase.title')(function* (where: TitleChatWhere) {
       const first = yield* messages.getOne({
         chatId: where.chatId,
         id: where.id,
         userId: where.userId,
       })
+
+      const found = yield* getUntitled(where)
+      // Only an untitled chat is worth the billed ask.
+      if (Option.isNone(found)) return
+
       const proposed = yield* assistant.proposeTitle(MessageText.buildOpening(first.text)).pipe(
         meter.billTo({
           purpose: LlmUsagePurpose.make('title' satisfies ChatAssistantPurpose),
@@ -58,13 +65,16 @@ export class TitleChatUseCase extends Context.Service<
         }),
       )
 
-      // Only the user's untitled chat takes the title, so a rename by the user always wins.
-      const untitled = { title: Option.none() }
-      const chat = yield* chats.getOne({ ...untitled, id: where.chatId, userId: where.userId })
-      yield* chats.update(
-        ChatFactory.buildChat({ ...chat, title: Option.some(proposed) }),
-        untitled,
-      )
+      // Read again, as the user or a reply may have changed the chat during the ask.
+      const untitled = yield* getUntitled(where)
+      if (Option.isSome(untitled)) {
+        // Written only while still untitled, so a rename by the user always wins.
+        const titled = yield* ChatFactory.buildChat({
+          ...untitled.value,
+          title: Option.some(proposed),
+        })
+        yield* chats.update(titled, { title: Option.none() })
+      }
     })
 
     return { title }

@@ -73,12 +73,13 @@ _Avoid_: Prompt, completion, turn
 
 **Ask**:
 What the user does to a chat: their message stored with a queued Run, then its event sent
-(`UserMessageCreated`), which the reply hears, and a new chat's `ChatInitialized`
-(`POST /chats/:chatId/messages`, `AskMessageUseCase.ask`). A chat no ask has
-reached is new and `idle`; an ask is refused while the chat's newest Run is active
-(`RunActiveError`). The same verb names a Run
-asking the assistant for its reply and the assistant asking the language model (`LlmCall.ask`): one
-act, asking for an answer. Never an event put on its queue, which is a send.
+(`UserMessageCreated`), which the reply hears (`POST /chats/:chatId/messages`,
+`AskMessageUseCase.ask`). It is refused while the chat's newest Run is active (`RunActiveError`). A
+chat is created by its first ask, a *create* (`POST /chats`, `CreateChatUseCase.create`): the chat
+stored with that message and its Run, refused only by the user's limits or a spent global budget,
+and given no title, its `ChatInitialized` sent too. The same verb names a Run asking the assistant
+for its reply and the assistant asking the language model (`LlmCall.ask`): one act, asking for an
+answer. Never an event put on its queue, which is a send.
 _Avoid_: Send (an event's, below), submit, post
 
 **Admission**:
@@ -133,7 +134,7 @@ _Avoid_: Pending run, current reply
 
 **Chat state**:
 What the chat's newest Run makes of it: `queued` while that Run is active,
-`failed` after it failed, else `idle`, also before the first ask. Read with the chat, never
+`failed` after it failed, else `idle`. Read with the chat, never
 stored. An ask is refused while its newest Run is active
 (`RunActiveError`, naming that Run). A value is written in code font, or as a word before chat
 (a failed chat).
@@ -198,10 +199,10 @@ open and ends 24 hours later; each usage keeps its start, the earliest of those 
 _Avoid_: Window, day, cycle
 
 **Limit** (a user's):
-What a user may spend in a period before an ask or a retry is refused (`UserLlmUsageLimit`, none
-unless the owner enables it); an ask under it may end past it, and the next is refused with
-`LlmUsageLimitReachedError` until the period renews. Its amount is a `LlmUsageLimit` in nanousd.
-Not the global budget, which bounds every user at once.
+What a user may spend in a period before a create, an ask or a retry is refused
+(`UserLlmUsageLimit`, none unless the owner enables it); an ask under it may end past it, and the
+next is refused with `LlmUsageLimitReachedError` until the period renews. Its amount is a
+`LlmUsageLimit` in nanousd. Not the global budget, which bounds every user at once.
 _Avoid_: Allowance, quota, credit, budget
 
 **UserLlmUsage**:
@@ -212,10 +213,10 @@ dollars and tokens. Not one row of `llm_usages` (a usage, `LlmUsage`).
 _Avoid_: Quota, balance, consumption
 
 **Global budget**:
-What all users together may spend in a term, a UTC day from 00:00 to the next, before every ask
-or retry is refused (`LlmUsageGlobalBudget`, a `LlmUsageBudget` in nanousd, none unless the owner
-enables it); the next is refused with `LlmUsageGlobalBudgetReachedError` until the term renews.
-Not a user's limit, which bounds one user in their period.
+What all users together may spend in a term, a UTC day from 00:00 to the next, before every create,
+ask or retry is refused (`LlmUsageGlobalBudget`, a `LlmUsageBudget` in nanousd, none unless the
+owner enables it); the next is refused with `LlmUsageGlobalBudgetReachedError` until the term
+renews. Not a user's limit, which bounds one user in their period.
 _Avoid_: Service's budget, daily budget, limit (a user's), quota
 
 **Sum** (the verb):
@@ -418,11 +419,11 @@ variant*.
 _Avoid_: Subtype, kind, case class
 
 **Rule**:
-A business rule: a pure function over values passed in, a static of a group in the domain, a model's
-by its kind (a Policy, a Factory, a State) or a combining group's; the unit that runs the command
-reads, calls it and writes. A check that can refuse and the making that follows it are two rules,
-which a combining group's static runs as one. Not a lint rule, written *lint rule*, nor a file of
-`.claude/rules/`, the toolkit's rule.
+A business rule: a pure function over values passed in, but for the id and times a factory's build
+may generate; a static of a group in the domain, a model's by its kind (a Policy, a Factory, a
+State) or a combining group's; the unit that runs the command reads, calls it and writes. A check
+that can refuse and the making that follows it are two rules, which a combining group's static runs
+as one. Not a lint rule, written *lint rule*, nor a file of `.claude/rules/`, the toolkit's rule.
 _Avoid_: validator, business logic
 
 **State**:
@@ -567,8 +568,9 @@ its fact (`OrderPlaced`, not `ShipOrder`). Not SQS's event (`SqsEvent`), the bat
 receives. _Avoid_: Notification, signal, message (the chat's word), job, command
 
 **Initialized**:
-Of a chat: it got its first user message (`ChatInitialized`, which names that message, its chat and
-its user, and which the title hears). Not the chat's creation, which stores no message.
+Of a chat: it was created with its first message and no title (`ChatInitialized`, which names that
+message, its chat and its user, and which the title hears). Not every chat's creation: one created
+with a title sends no such event.
 _Avoid_: Started, first message created
 
 **Queue message**:
