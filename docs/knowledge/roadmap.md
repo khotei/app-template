@@ -569,7 +569,10 @@ moves it into its own `Later` and deletes it here.
   U+FFFD, while `ChatRepository.update` and `MessageRepository.insert` return what they were
   handed: the rename and the ask answer the text as sent, and the next read another. The pattern
   and the change by UTF-8 were run, not a request over the database. Left as only a character
-  already broken changes. Way out: the pattern refuses a lone surrogate too.
+  already broken changes. A summary that holds one is not changed but refused:
+  `ChatContext.compacted` is stored in a `jsonb` column, so the cut's write dies and the finished,
+  billed reply is not stored (read, not run). Way out: the pattern refuses a lone surrogate too; a
+  summary, which no pattern checks, loses one in the adapter as it loses U+0000.
 
 - (2026-12-26) A worker killed during a reply (`kill -9`, seen by hand under `make app-start`,
   [regression.md](regression.md#known-deviations), F4). Nothing restarts it and no line says so:

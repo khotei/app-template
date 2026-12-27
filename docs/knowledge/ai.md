@@ -86,7 +86,8 @@ out, the summary of an earlier cut put first among them, and the cut context ope
 user message. Those messages go as one user message, a transcript in `<conversation>`, each in a
 `<message author="…">`, with the request to summarise it after: sent as turns, with the request
 one more user turn, `@effect/ai-anthropic` folded the request into a last user message, and the
-model took it for the user's words.
+model took it for the user's words. The summary loses its U+0000 as the reply does, since the
+`jsonb` column of the chat's context refuses it.
 
 Only then the answer is stored and the Run ends `completed`, so a Run is completed only with its chat's
 context cut; the chat stays busy meanwhile, so no message of the user arrives during the call. The

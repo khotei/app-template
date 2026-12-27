@@ -210,6 +210,15 @@ describe('ChatAssistant', () => {
       },
     )
 
+    it.effect("drops each U+0000 of its text, which the chat's context cannot store", () => {
+      const { layer } = recordAnthropic(() =>
+        buildAnthropicAnswer('They\u0000 spoke of a\u0000 cat.'),
+      )
+      return Effect.gen(function* () {
+        assert.strictEqual(yield* summarise(hi), 'They spoke of a cat.')
+      }).pipe(Effect.provide(layer))
+    })
+
     it.effect('fails LlmError on a blank summary', () => {
       const { layer } = recordAnthropic(() => buildAnthropicAnswer('  '))
       return Effect.gen(function* () {
