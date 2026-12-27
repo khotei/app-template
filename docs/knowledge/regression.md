@@ -254,6 +254,11 @@ then `[202` for the second, means the abort came before the ask had begun: raise
 gives `[000` and then the 409, and the first is never seen as `[202`, that is a difference to report,
 not a timing to tune. So is a Run that the 409 named and that never completes.
 
+The last line aborts a create, and is read by the list, as no second request follows it. `[000`, with
+a new chat first in the list, shows the abort. `[201` means the create ended before it: lower `-m`.
+`[000` with no new chat in the list means the abort came before the create had begun: raise `-m`. A
+new chat whose Run never completes is a difference to report.
+
 ### The logs
 
 Counts alone: a line may hold what must not be shown.

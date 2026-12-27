@@ -155,6 +155,23 @@ describe('chats', () => {
       }).pipe(Effect.provide(asOwner())),
   )
 
+  it.effect('POST /chats with no body is 400 RequestInvalidError, before a service is asked', () =>
+    Effect.gen(function* () {
+      const http = yield* HttpClient.HttpClient
+
+      const response = yield* http.post('/chats')
+
+      const error = yield* response.json.pipe(
+        Effect.flatMap((json) => Schema.decodeUnknownEffect(RequestInvalidError)(json)),
+      )
+      assert.strictEqual(response.status, 400)
+      assert.deepStrictEqual(
+        Arr.map(error.issues, ({ path }) => path),
+        [[]],
+      )
+    }).pipe(Effect.provide(asOwner())),
+  )
+
   it.effect(
     "POST /chats/:chatId/messages asks the user's chat, and is 202 with the message and its Run",
     () => {

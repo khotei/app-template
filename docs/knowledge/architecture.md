@@ -164,7 +164,7 @@ Each edge is a relation of DDD's context map, in the words of
 
 | Edge | Kind | What crosses it |
 |---|---|---|
-| `chat` → `usage` | open-host service | the metering of chat's model calls and, before an ask or a retry, the checks of a user's limit and of the global budget, in usage's published language: an owner, a purpose, a model, each check's refusal (429) |
+| `chat` → `usage` | open-host service | the metering of chat's model calls and, before a create, an ask or a retry, the checks of a user's limit and of the global budget, in usage's published language: an owner, a purpose, a model, each check's refusal (429) |
 | `identity` → `user` | customer–supplier | `UserReader`, a user by its credential, and `RegisterUserUseCase`, a registration, shaped for identity's need |
 | `chat` → `user`, `usage` → `user` | conformist | `UserId` alone, as user declares it |
 
@@ -480,7 +480,7 @@ export class PlaceOrderUseCase extends Context.Service<
   transaction, and a check another module answers before a flow is a call from the exported
   service that runs the flow; an
   event states a fact any module's handler in the workers may listen to (a user's message, which
-  the reply hears; a chat's first, which the title hears). Rule:
+  the reply hears; the first message of a chat created untitled, which the title hears). Rule:
   [cross-module-flow-is-one-use-case](../../.claude/rules/principles/module-flows.md#cross-module-flow-is-one-use-case).
 
 ## Add a new entity

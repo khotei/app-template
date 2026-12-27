@@ -10,7 +10,7 @@ import { UserId } from '@app-template/application/user/domain'
 export const RunLimit = Schema.Int.check(Schema.isGreaterThan(0)).pipe(Schema.brand('RunLimit'))
 export type RunLimit = typeof RunLimit.Type
 
-/** An ask or a retry refused: the user `userId` has as many active Runs as their limit. */
+/** A create, an ask or a retry refused: the user `userId` has as many active Runs as their limit. */
 export class RunLimitReachedError extends Schema.TaggedError<RunLimitReachedError>()(
   'RunLimitReachedError',
   { userId: UserId },
@@ -21,6 +21,9 @@ export class RunLimitReachedError extends Schema.TaggedError<RunLimitReachedErro
   }
 }
 
-/** An ask or a retry refused by any limit on one: the user's spend, the budget, the active Runs. */
+/**
+ * A create, an ask or a retry refused by any limit on one: the user's spend, the budget, the
+ * active Runs.
+ */
 export type AskLimitError =
   LlmUsageGlobalBudgetReachedError | LlmUsageLimitReachedError | RunLimitReachedError
