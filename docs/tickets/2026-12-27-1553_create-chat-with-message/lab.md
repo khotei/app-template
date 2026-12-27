@@ -240,7 +240,7 @@ caller.
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
 | L1 | A chat is created with its first message, and nothing can create an empty one · visible: `make test-e2e`, and the requests below | minimal | build | in progress |
-| L2 | A chat titled before its event is handled costs no title call · visible: `bun --bun vitest run --project unit application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts` | minimal | build | todo |
+| L2 | A chat titled before its event is handled costs no title call · visible: `bun --bun vitest run --project unit application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts` | minimal | build | in progress |
 
 ```sh
 curl -s -c jar -X POST localhost:3001/api/identity
@@ -251,7 +251,7 @@ curl -s -b jar -X POST localhost:3001/api/chats -H 'content-type: application/js
                                                 # 400, path ["message"]
 ```
 
-Resume: L1, `run`, the step whole. Each step is a branch and a PR into the lab's, as `branches.md`
+Resume: L2, `close`, after L1's. Each step is a branch and a PR into the lab's, as `branches.md`
 says. Reread `SKILL.md`, `step.md`, `review.md`, `branches.md`.
 
 ## L1 — A chat is created with its first message
@@ -308,6 +308,15 @@ Examples:
 |---|---|---|
 | `TitleChatUseCase.title` | reads the untitled chat after the message and before `proposeTitle`; the read right before the write stays, as `update-takes-the-record-just-read` asks | its own second read |
 | `title-chat.use-case.test.ts` | the case "after the billed ask" splits in two: no untitled chat before the ask, nothing asked or billed; none after it, billed and nothing written | itself |
+
+### Notes
+
+- `[N:ai]` Reviewed to L2.1: Intent, Hunt and Rules. No bug in the code. Fixed in L2.2: a test's name
+  and two comments, which said that a chat deleted before its event is handled reaches this read; its
+  message is gone with it, so `MessageNotFoundError` comes first, as before.
+- `[D]` 2026-12-27 A push never skips the pre-push hook: "let us not skip it". It replaces his word
+  for one push without it, which L0 and L1 used. The e2e cannot run in the cloud session, so L2's
+  push is made from the owner's computer.
 
 ## Knowledge
 
