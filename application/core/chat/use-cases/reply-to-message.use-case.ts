@@ -139,9 +139,7 @@ export class ReplyToMessageUseCase extends Context.Service<
         assistantMessageId: id,
         usage: answered.usage,
       })
-      const message = yield* MessageFactory.buildAssistantMessage(completed, {
-        text: answered.text,
-      })
+      const message = yield* MessageFactory.buildAssistantMessage(completed, answered)
       yield* messages.insert(message)
       yield* runs.update(completed, { status: [started.status] })
     }, transaction.run)

@@ -337,3 +337,6 @@ Examples:
 - The builds of a user, a usage and the prices still take `generated`, where chat's generate the id
   and times they are not given; way out: the same optional fields — `RegisterUserUseCase`,
   `UserLlmUsageMeter`, `RefreshLlmPriceUseCase` — open
+- Two factories spread last an argument whose type names no `id`, so a value passed with one would
+  replace the record's unseen; no call passes one; way out: set the named fields one by one —
+  `RunFactory.moveToCompleted`, `LlmPriceFactory.buildLlmPrice` — open

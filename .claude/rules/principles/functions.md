@@ -25,12 +25,20 @@ paths:
 - **Tier:** strict
 
 ### parameters-readable-at-the-call
-- **Subject:** a function's parameters.
+- **Subject:** a function's parameters, and the values a call hands them.
 - **Requirement:** the smallest whole values that hold what it reads (the nested record, not its
   holder), at most two of them positional; a third parameter or any flag goes into one trailing
   options object, destructured where it is taken: `cancelOrder(order, { reason, refund })`. No two
-  positional parameters share a type, so that a swap at the call fails to compile.
+  positional parameters share a type, so that a swap at the call fails to compile. A parameter
+  may ask for only some fields of a value; a call that holds a value with those fields passes it
+  whole, never a literal that picks them again
+  (`buildLabel({ city: address.city, street: address.street })` → `buildLabel(address)`).
 - **Applicability:**
+  - A literal stays where every field handed counts, as the compiler refuses no further field of a
+    value passed by its name: a filter, a log's annotations, and an argument the function spreads
+    into a record or stores, where the value holds a field of that record the call does not mean to
+    give (`buildOrder({ customerId: order.customerId })` for that customer's next order, as the
+    whole order would hand on its id).
   - More positional parameters where their types are distinct, so no two can swap unseen
     (`placeOrder(customerId, cartId, input)`).
   - Two positional parameters may share a type only where they are one kind of value in a time
@@ -42,10 +50,12 @@ paths:
   - An options object in place of fewer positional parameters is no break. A function written as
     one step of a pipe orders its parameters for the pipe.
 - **Purpose:** a call reads without its signature, a third argument is read by its name so it
-  cannot swap unseen, and any caller holding the value can call it.
+  cannot swap unseen, and any caller holding the value can call it, with no list of fields to keep
+  in step with the parameter's.
 - **Tier:** strict, outside test code: no two positional parameters of one type that can swap
-  unseen; form: the two-positional limit, the options object, the smallest whole value, and the
-  whole rule in test code, which writes no data a system keeps
+  unseen, and the literal for an argument spread into a record; form: the two-positional limit, the
+  options object, the smallest whole value, the value passed whole, and the whole rule in test
+  code, which writes no data a system keeps
 
 ### composed-function-states-its-type
 - **Subject:** the type of a function, or of a service's method, that another module composes, and

@@ -86,10 +86,10 @@ export class UserChatController extends Context.Service<
     const retries = yield* RetryMessageUseCase
 
     const createChat = Effect.fn('UserChatController.createChat')(function* (
-      { title, userId }: UserChatFields,
+      fields: UserChatFields,
       text: string,
     ) {
-      return yield* creations.create({ title, userId }, text)
+      return yield* creations.create(fields, text)
     })
 
     const listChats = Effect.fn('UserChatController.listChats')(function* ({
