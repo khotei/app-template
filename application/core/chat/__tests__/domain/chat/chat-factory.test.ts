@@ -18,7 +18,10 @@ const used = new Chat({
 
 describe('ChatFactory.buildChat', () => {
   it('makes a new chat of the user, untitled, with no context cut and no Run', () => {
-    assert.deepStrictEqual(ChatFactory.buildChat({ ...generated, userId: owner }), chat)
+    assert.deepStrictEqual(
+      ChatFactory.buildChat({ ...generated, title: Option.none(), userId: owner }),
+      chat,
+    )
   })
 
   it("replaces a chat's title alone", () => {
