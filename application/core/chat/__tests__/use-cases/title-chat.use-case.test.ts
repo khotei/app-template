@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Option, Struct } from 'effect'
+import { Effect, Number as Num, Option, Ref, Struct } from 'effect'
 import { Spy } from 'effect/testing'
 
 import { LlmUsagePurpose } from '@app-template/application/usage/domain'
@@ -54,7 +54,8 @@ describe('TitleChatUseCase', () => {
             { chatId, id: firstMessage.id, userId: owner },
           ])
           assert.deepStrictEqual(yield* chatReads.reads, [
-            { id: chatId, title: Option.none(), userId: owner },
+            { id: chatId, title: Option.none(), userId: owner }, // before the billed ask
+            { id: chatId, title: Option.none(), userId: owner }, // right before the write
           ])
           assert.deepStrictEqual(yield* chats.updates, [
             {
@@ -122,12 +123,58 @@ describe('TitleChatUseCase', () => {
     )
 
     it.effect(
-      'when its read finds no untitled chat, one titled or deleted before it, fails ChatNotFoundError after the billed ask, writing no title',
+      'of a chat titled or deleted before the ask fails ChatNotFoundError, asking, billing and writing nothing',
       () => {
         const assistant = recordChatAssistant({ title: Effect.succeed(lisbonWeekend) })
         const meter = recordBilledOwners()
         const chats = recordChatWrites({
           getOne: (where) => Effect.fail(new ChatNotFoundError({ id: where.id })),
+        })
+        return Effect.gen(function* () {
+          const titles = yield* TitleChatUseCase
+
+          const error = yield* titles
+            .title({ chatId, id: firstMessage.id, userId: owner })
+            .pipe(Effect.flip)
+
+          assertSchemaEquals(ChatNotFoundError, error, new ChatNotFoundError({ id: chatId }))
+          assert.deepStrictEqual(
+            {
+              asked: yield* assistant.texts,
+              billed: yield* meter.billed,
+              updates: yield* chats.updates,
+            },
+            { asked: [], billed: [], updates: [] },
+          )
+        }).pipe(
+          Effect.provide(
+            layerChatTest(
+              {
+                chats: Struct.pick(chats.mock, ['getOne', 'update']),
+                messages: stubMessageRead(() => Effect.succeed(firstMessage)),
+              },
+              { assistant: assistant.layer, meter: meter.layer },
+            ),
+          ),
+        )
+      },
+    )
+
+    it.effect(
+      'of a chat titled or deleted during the ask fails ChatNotFoundError after the billed ask, writing no title',
+      () => {
+        const assistant = recordChatAssistant({ title: Effect.succeed(lisbonWeekend) })
+        const meter = recordBilledOwners()
+        const chatsRead = Ref.makeUnsafe(0)
+        const chats = recordChatWrites({
+          getOne: (where) =>
+            Ref.getAndUpdate(chatsRead, (count) => Num.increment(count)).pipe(
+              Effect.flatMap((earlier) =>
+                earlier === 0
+                  ? Effect.succeed(chat)
+                  : Effect.fail(new ChatNotFoundError({ id: where.id })),
+              ),
+            ),
         })
         return Effect.gen(function* () {
           const titles = yield* TitleChatUseCase

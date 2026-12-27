@@ -28,8 +28,8 @@ export class TitleChatUseCase extends Context.Service<
     /**
      * Titles the user's chat from its first message, which `where` names by its id, chat and user
      * as the event does, while the chat is untitled; a message not found fails
-     * `MessageNotFoundError`, and a chat titled or gone once the assistant has proposed its title
-     * `ChatNotFoundError`.
+     * `MessageNotFoundError`, and a chat titled or gone, before the assistant is asked or by the
+     * time it has proposed the title, `ChatNotFoundError`.
      */
     readonly title: (
       where: TitleChatWhere,
@@ -51,6 +51,11 @@ export class TitleChatUseCase extends Context.Service<
         id: where.id,
         userId: where.userId,
       })
+
+      // Only the user's untitled chat takes the title, so a rename by the user always wins.
+      const untitled = { title: Option.none() }
+      // Read before the billed ask too, so a chat already titled or gone is billed nothing.
+      yield* chats.getOne({ ...untitled, id: where.chatId, userId: where.userId })
       const proposed = yield* assistant.proposeTitle(MessageText.buildOpening(first.text)).pipe(
         meter.billTo({
           purpose: LlmUsagePurpose.make('title' satisfies ChatAssistantPurpose),
@@ -58,8 +63,6 @@ export class TitleChatUseCase extends Context.Service<
         }),
       )
 
-      // Only the user's untitled chat takes the title, so a rename by the user always wins.
-      const untitled = { title: Option.none() }
       const chat = yield* chats.getOne({ ...untitled, id: where.chatId, userId: where.userId })
       yield* chats.update(
         ChatFactory.buildChat({ ...chat, title: Option.some(proposed) }),
