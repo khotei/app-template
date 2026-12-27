@@ -22,8 +22,5 @@
     "@effect/platform-bun": "catalog:effect",
     "@effect/sql-pg": "catalog:effect",
     "effect": "catalog:effect"
-  },
-  "devDependencies": {
-    "@effect/vitest": "catalog:effect"
   }
 }
