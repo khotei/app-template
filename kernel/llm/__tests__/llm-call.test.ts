@@ -140,19 +140,15 @@ describe('LlmCall.failAsLlmError', () => {
 })
 
 describe('LlmCall.ensureFinished', () => {
-  it.effect('an answer the language model finished passes as it is', () =>
+  it.effect('an answer the language model finished passes, handing nothing back', () =>
     Effect.gen(function* () {
-      const answer = yield* LlmCall.ensureFinished(
-        Effect.succeed({ finishReason: 'stop' as const }),
-      )
-
-      assert.deepStrictEqual(answer, { finishReason: 'stop' })
+      assert.isUndefined(yield* LlmCall.ensureFinished({ finishReason: 'stop' }))
     }),
   )
 
-  it.effect('an unfinished answer fails as an LlmError naming its finish reason', () =>
+  it.effect('an unfinished answer is refused with an LlmError naming its finish reason', () =>
     Effect.gen(function* () {
-      const error = yield* LlmCall.ensureFinished(finishedFor('length')).pipe(Effect.flip)
+      const error = yield* LlmCall.ensureFinished({ finishReason: 'length' }).pipe(Effect.flip)
 
       assert.instanceOf(error, LlmError)
       assert.strictEqual(error.message, 'the model stopped with finish reason length')
@@ -167,7 +163,7 @@ describe('LlmCall.ask', () => {
         LlmCall.ask(request),
       )
 
-      yield* answer
+      assert.deepStrictEqual(yield* answer, { finishReason: 'stop' })
       assert.deepStrictEqual(sentAt, [0, 1_000])
     }),
   )

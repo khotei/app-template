@@ -16,9 +16,6 @@
       "path": "../apps/workers"
     },
     {
-      "path": "../application"
-    },
-    {
       "path": "../kernel"
     },
     {

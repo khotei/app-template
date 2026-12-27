@@ -5,21 +5,15 @@ import { ChatAssistant } from '@app-template/application/chat'
 import { AppEnv, MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 import { DatabaseClient } from '@app-template/kernel/data'
 import { LlmClient } from '@app-template/kernel/llm'
-import { type AppQueue, AppQueueUrls } from '@app-template/queues'
-
-/** A queue of `AppQueues` with its handler, as `AppQueues.map` gives each. */
-interface WorkersHandled<A, E, R> {
-  readonly queue: AppQueue
-  readonly poll: (url: string) => Effect.Effect<A, E, R>
-}
+import { AppQueues, AppQueueUrls } from '@app-template/queues'
 
 /**
- * The workers' layers, the one every host builds on and the process's, and a queue's poll in a
+ * The workers' layers, the one every host builds on and the process's, and the queues' polls in a
  * process. A Lambda's layer and receive are its entry's.
  */
 export class WorkersApp {
   /**
-   * The platform the workers' handlers (`AppQueues`) leave open: the database's client over
+   * The platform the queues' handlers (`AppQueues`) leave open: the database's client over
    * the pool and the assistant over Anthropic's client, and the log level `LOG_LEVEL` names,
    * which the handlers' runs read, as each runs in its consumer's fiber; each reads its settings
    * from the environment as it is built. It leaves open the pool, which a Lambda opens per
@@ -27,7 +21,7 @@ export class WorkersApp {
    */
   static readonly layer = Layer.mergeAll(
     /*
-     * The assistant the workers' handlers ask, over Anthropic's client with the key of
+     * The assistant the queues' handlers ask, over Anthropic's client with the key of
      * `ANTHROPIC_API_KEY`, read as it is built, which is metered: each request is handed to the
      * recorder its caller provides, the chat's usage meter in the handlers. The title's model
      * must accept `thinking: { type: 'disabled' }`, which Sonnet 5.5 rejects
@@ -56,15 +50,18 @@ export class WorkersApp {
   )
 
   /**
-   * The handler of `handled`'s queue polled in a process at its URL, which `AppQueueUrls` holds:
-   * one queue's long poll, as an event source hands that queue's Lambda its batch. The process's
-   * entry runs it for each queue of `AppQueues`, over `layerProcess` built once, so the
-   * queues share one pool, and over the settings the stack writes; the e2e over its own.
+   * Every queue of `AppQueues` polled in a process, all at once, each by its handler at its URL in
+   * `AppQueueUrls`, as an event source hands each queue's Lambda its batch. The process's entry
+   * runs it over `layerProcess` built once, so the queues share one pool, and over the settings the
+   * stack writes; the e2e over its own.
    */
-  static readonly pollProcess = Effect.fnUntraced(function* <A, E, R>(
-    handled: WorkersHandled<A, E, R>,
-  ) {
+  static readonly pollQueues = Effect.gen(function* () {
     const urls = yield* AppQueueUrls
-    return yield* handled.poll(urls[handled.queue.queueName])
+    return yield* Effect.forEach(
+      // By `map`, not `handled`: `map` takes only a list whose every queue has its handler.
+      AppQueues.map((handled) => handled),
+      (handled) => handled.poll(urls[handled.queue.queueName]),
+      { concurrency: 'unbounded', discard: true },
+    )
   })
 }

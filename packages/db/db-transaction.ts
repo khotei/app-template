@@ -4,7 +4,11 @@ import { SqlClient } from 'effect/sql'
 export class DbTransaction extends Context.Service<
   DbTransaction,
   {
-    /** Runs `self` in one transaction; its own `SqlError` is a defect. */
+    /**
+     * Runs `self` in one transaction. Under `DbTransaction.layer` a `SqlError` is a defect, the
+     * transaction's own and one `self` fails with, which the type still carries: a catch of it past
+     * `run` never runs there, though it does under the two test layers, which hand it on.
+     */
     readonly run: <A, E, R>(self: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>
   }
 >()('@app-template/packages/db/DbTransaction', {

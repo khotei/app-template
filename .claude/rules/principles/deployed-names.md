@@ -1,6 +1,7 @@
 ---
 paths:
-  - "application/*/*/queues/**"
+  - "application/*/*/domain/**/*.model.ts"
+  - "application/*/*/infra/queues/**"
   - "apps/queues/**"
   - "apps/rest-api/**"
   - "kernel/data/**"

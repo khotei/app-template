@@ -39,6 +39,7 @@ paths:
     failed.
   - A refusal sent back to the caller whose own identity is the record key may leave that key
     out of its fields and its text: the caller holds it.
+  - A refusal of a request whose fields list what was refused (its issues) needs no text.
   - Which key a failure for an absent record carries, and whether it carries one, is outside
     this rule; its text names the key it carries, else what failed.
 - **Purpose:** every log and record of the error says what failed and for which record, so the line
@@ -61,9 +62,10 @@ paths:
     wrong, which the error's own text says:
     `Effect.catchTags({ OrderShippedError: (error) =>
     Effect.logInfo('shipment skipped', Cause.fail(error)) })`.
-  - A delivery handler's tail ends each expected error by its tag (`Effect.catchTags`) and lets a
-    defect through: never `Effect.catchCause`, `Effect.catchDefect`, a catch of every error, or
-    `Effect.ignore`.
+  - A delivery handler's tail ends each expected error by its tag (`Effect.catchTags`) and lets all
+    else through: never `Effect.catchCause`, `Effect.catchDefect` or `Effect.ignoreCause`, which
+    settle a defect, nor a catch of every error or `Effect.ignore`, which settle an error the tail
+    does not name.
   - The ids every line of a flow shares are annotated once, at its end (`Effect.annotateLogs`); a
     value only one line names is annotated on that line.
 - **Applicability:** Effect 4 flows.
@@ -84,16 +86,17 @@ paths:
 - **Purpose:** a reader finds where a failure is logged and where it is settled, each in one
   place, and the level and the text tell the outcome; in a delivery, a defect returns the message
   for redelivery or a dead letter, and an expected failure ends exactly once.
-- **Tier:** strict: a delivery handler's tail never swallows a defect (`catchCause`, a catch of
-  every error, `ignore`); form: the taps, the levels, the text and where ids are annotated.
+- **Tier:** strict: a delivery handler's tail settles no defect and no error it does not name;
+  form: the taps, the levels, the text and where ids are annotated.
 
 ### effect-write-to-its-follow-up-uninterruptible
 - **Subject:** an Effect flow that writes a status a later step must follow up: a commit and the
   send that announces it, a start and the tail that ends its work.
 - **Requirement:** the region from that write through its follow-up is uninterruptible as a
-  whole: `Effect.uninterruptible` is the last argument of the flow's `Effect.fn`, a long outside
-  call inside it is `Effect.interruptible` on its own, and the tail that ends started work
-  (`Effect.onError`) wraps every step after the start.
+  whole: `Effect.uninterruptible` is the last argument of the flow's `Effect.fn`, or the last step
+  of its pipe before its span, where the flow is an effect itself; a long outside call inside it is
+  `Effect.interruptible` on its own, and the tail that ends started work (`Effect.onError`) wraps
+  every step after the start.
 - **Applicability:** Effect 4 code that follows up a write; a flow with nothing after its write
   needs none. A start's own read and write sit inside the region of the flow that calls them.
 - **Purpose:** an interrupt (a shutdown, a timeout, a caller's abort) waits for the region to

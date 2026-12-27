@@ -1,5 +1,4 @@
 import { sql } from 'drizzle-orm'
-import { createSelectSchema } from 'drizzle-orm/effect-schema'
 import {
   bigint,
   boolean,
@@ -73,6 +72,3 @@ export const llmUsages = snakeCase.table(
     index('llm_usages_created_at_index').on(table.createdAt),
   ],
 )
-
-export const LlmUsageColumns = createSelectSchema(llmUsages)
-export type LlmUsageColumns = typeof LlmUsageColumns.Type

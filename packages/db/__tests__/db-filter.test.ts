@@ -7,10 +7,10 @@ import { DbFilter } from '#db/db-filter'
 
 const orders = pgTable('orders', { id: DbColumn.id(), note: text() })
 
-describe('DbFilter.encode', () => {
-  const render = (filter: Parameters<typeof DbFilter.encode<typeof orders>>[1]) =>
-    new QueryBuilder().select().from(orders).where(DbFilter.encode(orders, filter)).toSQL()
+const render = (filter: Parameters<typeof DbFilter.encode<typeof orders>>[1]) =>
+  new QueryBuilder().select().from(orders).where(DbFilter.encode(orders, filter)).toSQL()
 
+describe('DbFilter.encode', () => {
   it('renders the conditions of a filter', () => {
     assert.deepStrictEqual(render({ id: 'a' }), {
       params: ['a'],

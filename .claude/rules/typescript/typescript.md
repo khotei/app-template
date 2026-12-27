@@ -25,9 +25,11 @@ paths:
   - test support, whose place follows the tests that use it;
   - an unexported function, whose place follows how many flows use it;
   - a construction that provides a service to its dependants, whose form follows that service;
-  - a factory named for what it makes, each call declaring or returning one instance: a class a
+  - a function named for what it makes, each call declaring or returning one instance: a class a
     caller extends, a resource a deployment stack declares, a component a UI framework renders,
     one per element of a list;
+  - a schema that a group of schemas exports (`MoneySchemas.Cents`), a static of that group, a
+    group of one member included;
   - a list, a lookup table or an object literal;
   - a value written once, inline, at its only use, which no declaration holds.
 
@@ -39,8 +41,8 @@ paths:
 - **Tier:** form
 
 ```diff
-- export const buildOrderLabel = (order: OrderFields) => …   // found only by a search
-+ export class OrderLabel { static readonly build = (order: OrderFields) => … }
+- export const buildOrderLabel = (order: Pick<Order, 'id'>) => …   // found only by a search
++ export class OrderLabel { static readonly build = (order: Pick<Order, 'id'>) => … }
 ```
 
 ### static-calls-static-by-class-name
@@ -54,7 +56,7 @@ paths:
   (`static readonly blank = this.build('')`); for an instance member, whose `this` is the
   instance; nor for a static a base class declares to act on whichever subclass it is called on.
 - **Purpose:** a static written as a method, a `function` or a generator loses `this` once it is
-  held as a value (`{ ship: OrderMove.ship }` in a table) and fails at the call; only an arrow
+  held as a value (`const { moveToShipped } = OrderFactory`) and fails at the call; only an arrow
   keeps it. Naming the class works in every form, so neither the writer nor the reviewer has to
   know which form a static has, and any static may be held as a value.
 - **Tier:** strict: a static written as a method, a `function` or a generator never names `this`

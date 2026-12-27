@@ -7,7 +7,6 @@
 # with "BLOCKED:", plain or behind Markdown markers (`**BLOCKED:**`, `## BLOCKED:`), passes, so a
 # stuck agent can still say why. Red goes out as a JSON decision on stdout, never as stderr with
 # exit 2: a stderr that says "No such file or directory" reads as a broken hook and lets it stop.
-# shellcheck disable=SC2016 # the quoted text is a program for bun; the shell expands none of it
 input=$(cat)
 cwd=$(INPUT=$input bun -e '
   const input = JSON.parse(process.env.INPUT)

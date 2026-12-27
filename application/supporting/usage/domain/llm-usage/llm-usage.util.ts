@@ -11,10 +11,8 @@ export const llmModels = ['claude-sonnet-5-5', 'claude-haiku-5-5'] as const
 export const LlmModel = Schema.Literals(llmModels)
 export type LlmModel = typeof LlmModel.Type
 
-export const NonNegativeInt = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
-
 /** A sum of money in billionths of a dollar: a usage's cost and a token's price alike. */
-export const Nanousd = NonNegativeInt
+export const Nanousd = Schema.Natural
 
 const nanousdPerUsd = BigDecimal.fromBigInt(1_000_000_000n)
 

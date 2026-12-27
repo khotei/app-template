@@ -4,9 +4,11 @@ import {
   Effect,
   FileSystem,
   Layer,
+  Match,
   Order,
   pipe,
   type PlatformError,
+  Predicate,
   Random,
   Record as Rec,
   Redacted,
@@ -29,9 +31,24 @@ const bareValue = /^[A-Za-z0-9_.:/@%?=&,+-]+$/
  */
 const unwritableValue = /^$|[$"\\\r]/
 
-/** The line of one setting; a value the readers would read back changed dies naming its key alone. */
-const toDotEnvLine = ([key, value]: readonly [string, Redacted.Redacted<string> | string]) => {
-  const text = Redacted.isRedacted(value) ? Redacted.value(value) : value
+type ConfigEntry = readonly [key: string, value: ConfigEntries[string]]
+
+/**
+ * The line of one setting; dies on a value the readers would read back changed, by a text that
+ * names its key alone.
+ */
+const toDotEnvLine = ([key, value]: ConfigEntry): Effect.Effect<string> => {
+  const text = Match.value(value).pipe(
+    Match.when(
+      (candidate: unknown) => Predicate.isString(candidate),
+      (plain) => plain,
+    ),
+    Match.when(
+      (candidate: unknown) => Redacted.isRedacted(candidate),
+      (secret) => Redacted.value(secret),
+    ),
+    Match.exhaustive,
+  )
   if (unwritableValue.test(text))
     return Effect.die(
       `${key}: a value that is empty or holds $, ", \\ or a carriage return reads back changed`,
@@ -39,7 +56,10 @@ const toDotEnvLine = ([key, value]: readonly [string, Redacted.Redacted<string> 
   return Effect.succeed(bareValue.test(text) ? `${key}=${text}` : `${key}="${text}"`)
 }
 
-const byKey = Order.mapInput(Order.String, ([key]: readonly [string, unknown]) => key)
+const toDotEnvLines = (entries: ReadonlyArray<ConfigEntry>) =>
+  Effect.forEach(entries, (entry) => toDotEnvLine(entry), { concurrency: 1 })
+
+const byKey = Order.mapInput(Order.String, ([key]: ConfigEntry) => key)
 
 /**
  * Writes settings to the file its layer names, as Effect's `ConfigProvider` reads them from the
@@ -68,7 +88,7 @@ export class ConfigWriter extends Context.Service<
 
     const write = Effect.fn('ConfigWriter.write')(function* (entries: ConfigEntries) {
       const sorted = pipe(entries, Rec.toEntries, Arr.sort(byKey))
-      const lines = yield* Effect.forEach(sorted, (entry) => toDotEnvLine(entry))
+      const lines = yield* toDotEnvLines(sorted)
       const headerLines = UndefinedOr.match(header, {
         onDefined: (comment) => [`# ${comment}`],
         onUndefined: () => [],
@@ -101,9 +121,5 @@ export class ConfigWriter extends Context.Service<
    * before its write refuses a value before them.
    */
   static readonly ensureWritable = (entries: ConfigEntries): Effect.Effect<void> =>
-    pipe(
-      entries,
-      Rec.toEntries,
-      Effect.forEach((entry) => toDotEnvLine(entry), { discard: true }),
-    )
+    toDotEnvLines(Rec.toEntries(entries)).pipe(Effect.asVoid)
 }

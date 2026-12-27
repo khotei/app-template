@@ -2,10 +2,10 @@ import { BunHttpServer } from '@effect/platform-bun'
 import { Effect, Layer } from 'effect'
 import { Cookies, HttpRouter } from 'effect/http'
 
-import { ChatMessager, UserChatController } from '@app-template/application/chat'
+import { UserChatController } from '@app-template/application/chat'
 import { owner } from '@app-template/application/chat/testing'
 import { IdentityAuthenticator } from '@app-template/application/identity'
-import { IdentityClaims } from '@app-template/application/identity/domain'
+import { IdentityClaims, IdentityUnknownError } from '@app-template/application/identity/domain'
 import { UserLlmUsageCalculator } from '@app-template/application/usage'
 import { layerApiClientTest } from '@app-template/rest-api/testing'
 
@@ -33,7 +33,6 @@ export const ApiServerTest = serveTest(
 export interface ApiServiceMocks {
   readonly identity?: Layer.PartialEffectful<IdentityAuthenticator['Service']>
   readonly userChats?: Layer.PartialEffectful<UserChatController['Service']>
-  readonly messager?: Layer.PartialEffectful<ChatMessager['Service']>
   readonly calculator?: Layer.PartialEffectful<UserLlmUsageCalculator['Service']>
 }
 
@@ -45,26 +44,30 @@ export interface ApiServiceMocks {
  * there.
  */
 export const layerApiServerTest = (
-  { identity = {}, userChats = {}, messager = {}, calculator = {} }: ApiServiceMocks = {},
+  { identity = {}, userChats = {}, calculator = {} }: ApiServiceMocks = {},
   { secureCookie = false }: { readonly secureCookie?: boolean } = {},
 ) =>
   serveTest(ApiRoutesLayer.pipe(Layer.provide(Layer.succeed(SecureCookie, secureCookie)))).pipe(
     Layer.provide([
       Layer.mock(IdentityAuthenticator, identity),
       Layer.mock(UserChatController, userChats),
-      Layer.mock(ChatMessager, messager),
       Layer.mock(UserLlmUsageCalculator, calculator),
     ]),
   )
 
-/** A fixture: the cookie of a browser that signed in before, as `owner`, whom `signedIn` finds. */
+/** A fixture: the cookie of a browser recognised before as `owner`, whom `recognised` finds. */
 export const ownerCookie = Cookies.fromSetCookie(
   'user_secret=q3Jx0V8m2bZ9yT_4kW-1sN7uP5oA6dLcE0fG8hI2jK4',
 )
 
 /** A stub of `IdentityAuthenticator`: it authenticates any secret as `owner`. */
-export const signedIn = {
+export const recognised = {
   authenticate: () => Effect.succeed(new IdentityClaims({ userId: owner })),
+} satisfies ApiServiceMocks['identity']
+
+/** A stub of `IdentityAuthenticator`: it knows no secret. */
+export const unrecognised = {
+  authenticate: () => Effect.fail(new IdentityUnknownError()),
 } satisfies ApiServiceMocks['identity']
 
 /**

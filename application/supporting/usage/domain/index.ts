@@ -1,7 +1,7 @@
 export { LlmPrice } from '#usage/domain/llm-price/llm-price.model'
 export { LlmUsagePurpose } from '#usage/domain/llm-usage/llm-usage.model'
 export { LlmModel, NanousdFromUsd } from '#usage/domain/llm-usage/llm-usage.util'
-export { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-global-budget/llm-usage-global-budget.model'
+export { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-budget/llm-usage-budget.model'
 export {
   LlmUsageLimit,
   LlmUsageLimitFromUsd,

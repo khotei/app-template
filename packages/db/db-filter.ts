@@ -7,16 +7,7 @@ import {
   type TableFilter,
 } from 'drizzle-orm'
 
-import { type Types, UndefinedOr } from 'effect'
-
-/**
- * `Filter`, the object a query takes as its `where`, with `Key` named by its one value: a write
- * takes one key, and a read that finds by either of several takes them all, one of which the
- * where must name.
- */
-export type Keyed<Filter, Row, Key extends keyof Filter & keyof Row> = Key extends unknown
-  ? Types.Simplify<Omit<Filter, Key> & Pick<Row, Key>>
-  : never
+import { UndefinedOr } from 'effect'
 
 export class DbFilter {
   /**
@@ -29,8 +20,9 @@ export class DbFilter {
     filter: TableFilter<TTable>,
   ): SQL =>
     /*
-     * Drizzle's own queries hand it a table's filter the same way: its type for any table's filter
-     * takes no plain value, so no filter of a table is assignable to it.
+     * WORKAROUND(no issue): Drizzle's type for any table's filter takes no plain value, so no
+     * filter of a table is assignable to it; its own queries hand it one the same way. It goes
+     * when `relationsFilterToSQL` takes a table's own filter.
      */
     UndefinedOr.match(relationsFilterToSQL(table, filter as AnyTableFilter).sql, {
       onDefined: (chunks) => new SQL(chunks),

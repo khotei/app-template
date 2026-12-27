@@ -10,38 +10,30 @@ import * as Random from 'alchemy/Random'
 import { EffectClass } from '#runtime/common/effect-class'
 
 /**
- * A cluster's host, which Alchemy types optional and sets once the cluster is available: decoded
- * as the stack reads it, so a deploy that got none dies naming it and never builds a URL of
- * `undefined`.
+ * WORKAROUND(no issue): Alchemy types a cluster's host and port `| undefined`, though both are set
+ * once the cluster is available: each is decoded as the stack reads it, so a deploy that got none
+ * dies naming it and never builds a URL of `undefined`. The decodes go when the types do.
  */
 const ClusterEndpoint = Schema.String.annotate({ identifier: 'the cluster endpoint' })
-/** A cluster's port, optional and decoded as its host is. */
+// @effect-diagnostics-next-line schemaNumber:off -- the decode refuses an absent port alone
 const ClusterPort = Schema.Number.annotate({ identifier: 'the cluster port' })
 
-/** The name of a cluster's master user. */
 const masterUsername = 'app'
 
-/** A cluster's master user. */
-export interface MasterUser {
-  readonly username: string
-  readonly password: Redacted.Redacted<string>
-}
+/** The cluster's Postgres, by its major version. */
+const postgresVersion = '18'
 
-/** The cluster's master user, as the JSON of its secret holds it. */
-const MasterUser = Schema.fromJsonString(
-  Schema.Struct({ password: Schema.String, username: Schema.String }),
-)
+const MasterUser = Schema.Struct({
+  password: Schema.RedactedFromValue(Schema.String),
+  username: Schema.String,
+})
+type MasterUser = typeof MasterUser.Type
 
 /** What a cluster's master user is written as: its secret's JSON and its URL. */
 export class AuroraMasterUser {
   /** The JSON of a cluster's secret, which `RDS.Connect` reads, holding its master user. */
   static readonly buildSecretString = (user: MasterUser) =>
-    Redacted.make(
-      Schema.encodeSync(MasterUser)({
-        password: Redacted.value(user.password),
-        username: user.username,
-      }),
-    )
+    Redacted.make(Schema.encodeSync(Schema.fromJsonString(MasterUser))(user))
 
   /** The URL of `user` on the database `databaseName` at `host:port`, its certificate verified. */
   static readonly buildDatabaseUrl = ({
@@ -82,7 +74,7 @@ export interface AuroraDatabaseProps<RCapacity, RSsl> {
 /**
  * The template of an Aurora database on Postgres, an instance declared as
  * `class <Name> extends AuroraDatabase(id, props) {}` (`EffectClass`): `yield* <Name>` declares
- * an Aurora Serverless v2 cluster on Postgres 18 with its network, its master user in a secret,
+ * an Aurora Serverless v2 cluster with its network, its master user in a secret,
  * the password an `Alchemy.Random` the stage's state keeps, and returns the cluster's parts with
  * `url`, the master user's URL, on floci and AWS alike, and `lambdaEnv`, what a Lambda that
  * connects sets. Its instance gives what differs by where it runs, `capacity` and `ssl`, as
@@ -90,8 +82,8 @@ export interface AuroraDatabaseProps<RCapacity, RSsl> {
  * (`DatabaseClient.layerClientFromAurora`), the database's name and `ssl`, its certificate check,
  * and `capacity`, which a cluster shaped as another reads.
  */
-export const AuroraDatabase = <const Id extends string, RCapacity, RSsl>(
-  id: Id,
+export const AuroraDatabase = <RCapacity, RSsl>(
+  id: string,
   { databaseName, migrations, capacity, ssl }: AuroraDatabaseProps<RCapacity, RSsl>,
 ) => {
   const database = Effect.gen(function* () {
@@ -124,10 +116,10 @@ export const AuroraDatabase = <const Id extends string, RCapacity, RSsl>(
       // A consumer connects over Postgres's protocol through its pool, never the Data API.
       dataApi: false,
       databaseName,
-      engineVersion: '18',
+      engineVersion: postgresVersion,
       instance: { dbInstanceClass: 'db.serverless', publiclyAccessible: true },
-      // Postgres 18 needs its parameter group's family named, or floci starts its default 16.
-      parameterGroup: { family: 'aurora-postgresql18' },
+      // Its parameter group's family is named, or floci starts its default, Postgres 16.
+      parameterGroup: { family: `aurora-postgresql${postgresVersion}` },
       // The secret given whole: Aurora's own `secretString` takes no output.
       secret: { resource: secret },
       securityGroupIds: [access.groupId],

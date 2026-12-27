@@ -1,8 +1,4 @@
-import {
-  type DBQueryConfigRelationsOrderBy,
-  defineRelations,
-  type RelationsFilter,
-} from 'drizzle-orm'
+import { type DBQueryConfigRelationsOrderBy, defineRelations } from 'drizzle-orm'
 
 import type { Types } from 'effect'
 
@@ -20,22 +16,16 @@ export const relations = defineRelations(
       run: r.one.runs({ from: r.chats.id, to: r.runs.chatId }),
     },
     messages: {
-      // A user's message: the newest of the Runs that answer it, ordered by the read.
-      newestRun: r.one.runs({ from: r.messages.id, to: r.runs.userMessageId }),
       // An assistant's message: the Run that wrote it.
-      replyOf: r.one.runs({ from: r.messages.id, to: r.runs.assistantMessageId }),
+      assistantMessageRun: r.one.runs({ from: r.messages.id, to: r.runs.assistantMessageId }),
+      // A user's message: the newest of the Runs that answer it, ordered by the read.
+      userMessageRun: r.one.runs({ from: r.messages.id, to: r.runs.userMessageId }),
     },
     users: {
       credentials: r.many.credentials({ from: r.users.id, to: r.credentials.userId }),
     },
   }),
 )
-
-/** What a relational query of the table `Name` takes as its `where`: its columns and relations. */
-export type FilterOf<Name extends keyof typeof relations> = RelationsFilter<
-  (typeof relations)[Name],
-  typeof relations
->
 
 /** The order a relational read of the table `Name` takes, besides its `where`. */
 export type SelectOptionsOf<Name extends keyof typeof relations> = Types.Simplify<{

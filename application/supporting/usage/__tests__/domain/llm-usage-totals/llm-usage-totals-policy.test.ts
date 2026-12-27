@@ -1,45 +1,43 @@
-import { describe, it } from '@effect/vitest'
+import { assert, describe, it } from '@effect/vitest'
 import { DateTime, Effect } from 'effect'
 
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
-import { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-global-budget/llm-usage-global-budget.model'
-import {
-  LlmUsageLimit,
-  LlmUsageLimitReachedError,
-} from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
+import { oneUsd, oneUsdBudget } from '#testing/usage/llm-usage.test-fixture'
+import { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-budget/llm-usage-budget.model'
+import { LlmUsageLimitReachedError } from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
 import { LlmUsageTotalsPolicy } from '#usage/domain/llm-usage-totals/llm-usage-totals-policy'
-
-/** One dollar, in nanousd. */
-const limit = LlmUsageLimit.make(1_000_000_000)
 
 const period = { endsAt: DateTime.makeUnsafe('2026-12-16T10:00:00.000Z') }
 
-describe('LlmUsageTotalsPolicy.ensureBelow', () => {
+describe('LlmUsageTotalsPolicy.ensureBelowLimit', () => {
   it.effect('passes a spend a nanousd under the limit', () =>
     Effect.gen(function* () {
-      yield* LlmUsageTotalsPolicy.ensureBelow({ costNanousd: 999_999_999 }, { limit, period })
+      const passed = yield* LlmUsageTotalsPolicy.ensureBelowLimit(
+        { costNanousd: 999_999_999 },
+        { limit: oneUsd, period },
+      )
+
+      assert.isUndefined(passed)
     }),
   )
 
   it.effect.each([
     { costNanousd: 1_000_000_000, name: 'a spend at the limit' },
     { costNanousd: 1_020_000_000, name: 'a spend past it' },
-  ])(
-    "fails $name with LlmUsageLimitReachedError, renewing at the period's end",
-    ({ costNanousd }) =>
-      Effect.gen(function* () {
-        const error = yield* LlmUsageTotalsPolicy.ensureBelow(
-          { costNanousd },
-          { limit, period },
-        ).pipe(Effect.flip)
+  ])("fails $name, renewing at the period's end", ({ costNanousd }) =>
+    Effect.gen(function* () {
+      const error = yield* LlmUsageTotalsPolicy.ensureBelowLimit(
+        { costNanousd },
+        { limit: oneUsd, period },
+      ).pipe(Effect.flip)
 
-        assertSchemaEquals(
-          LlmUsageLimitReachedError,
-          error,
-          new LlmUsageLimitReachedError({ renewsAt: period.endsAt }),
-        )
-      }),
+      assertSchemaEquals(
+        LlmUsageLimitReachedError,
+        error,
+        new LlmUsageLimitReachedError({ renewsAt: period.endsAt }),
+      )
+    }),
   )
 })
 
@@ -48,27 +46,30 @@ describe('LlmUsageTotalsPolicy.ensureBelowBudget', () => {
 
   it.effect('passes a spend a nanousd under the budget', () =>
     Effect.gen(function* () {
-      yield* LlmUsageTotalsPolicy.ensureBelowBudget(
+      const passed = yield* LlmUsageTotalsPolicy.ensureBelowBudget(
         { costNanousd: 999_999_999 },
-        { budget: limit, term },
+        { budget: oneUsdBudget, term },
       )
+
+      assert.isUndefined(passed)
     }),
   )
 
-  it.effect(
-    "fails a spend at the budget with LlmUsageGlobalBudgetReachedError, renewing at the term's end",
-    () =>
-      Effect.gen(function* () {
-        const error = yield* LlmUsageTotalsPolicy.ensureBelowBudget(
-          { costNanousd: 1_000_000_000 },
-          { budget: limit, term },
-        ).pipe(Effect.flip)
+  it.effect.each([
+    { costNanousd: 1_000_000_000, name: 'a spend at the budget' },
+    { costNanousd: 1_020_000_000, name: 'a spend past it' },
+  ])("fails $name, renewing at the term's end", ({ costNanousd }) =>
+    Effect.gen(function* () {
+      const error = yield* LlmUsageTotalsPolicy.ensureBelowBudget(
+        { costNanousd },
+        { budget: oneUsdBudget, term },
+      ).pipe(Effect.flip)
 
-        assertSchemaEquals(
-          LlmUsageGlobalBudgetReachedError,
-          error,
-          new LlmUsageGlobalBudgetReachedError({ renewsAt: term.endsAt }),
-        )
-      }),
+      assertSchemaEquals(
+        LlmUsageGlobalBudgetReachedError,
+        error,
+        new LlmUsageGlobalBudgetReachedError({ renewsAt: term.endsAt }),
+      )
+    }),
   )
 })

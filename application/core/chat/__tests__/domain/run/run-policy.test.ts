@@ -1,55 +1,27 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Option, Struct } from 'effect'
-
-import { assertSchemaEquals } from '@app-template/packages/testing'
 
 import { RunPolicy } from '#chat/domain/run/run-policy'
-import { RunNotRetryableError, RunStartedError, type RunStatus } from '#chat/domain/run/run.model'
-import { RunId } from '#chat/domain/run/run.util'
+import type { Run } from '#chat/domain/run/run.model'
+import { completedRun, failedRun, queuedRun, startedRun } from '#testing/chat/chat.test-fixture'
 
-const id = RunId.make('0192d4e0-7b3a-7c00-8000-000000000001')
-
-const newestAt = (status: RunStatus) => Option.some({ status })
-
-describe('RunPolicy.ensureUnstarted', () => {
-  it.effect('returns a queued Run', () =>
-    Effect.gen(function* () {
-      const queued = { id, status: 'queued' } as const
-
-      assert.strictEqual(yield* RunPolicy.ensureUnstarted(queued), queued)
-    }),
-  )
-
-  it.effect('refuses a generating Run with RunStartedError, naming the Run', () =>
-    Effect.gen(function* () {
-      const error = yield* RunPolicy.ensureUnstarted({ id, status: 'generating' }).pipe(Effect.flip)
-
-      assert.instanceOf(error, RunStartedError)
-      assert.deepStrictEqual(Struct.pick(error, ['id']), { id })
-    }),
-  )
+describe('RunPolicy.isActive', () => {
+  it.each<{ readonly run: Run; readonly active: boolean }>([
+    { active: true, run: queuedRun },
+    { active: true, run: startedRun },
+    { active: false, run: completedRun },
+    { active: false, run: failedRun },
+  ])('is $active of a $run.status Run', ({ active, run }) => {
+    assert.strictEqual(RunPolicy.isActive(run), active)
+  })
 })
 
-describe('RunPolicy.ensureRetryable', () => {
-  it.effect('returns a failed newest Run', () =>
-    Effect.gen(function* () {
-      const failed = { status: 'failed' } as const
-
-      const newest = yield* RunPolicy.ensureRetryable(Option.some(failed))
-
-      assert.strictEqual(newest, failed)
-    }),
-  )
-
-  it.effect.each([
-    { name: 'no Run', newest: Option.none() },
-    { name: 'a done Run', newest: newestAt('done') },
-    { name: 'a queued Run', newest: newestAt('queued') },
-  ])('refuses $name with RunNotRetryableError', ({ newest }) =>
-    Effect.gen(function* () {
-      const error = yield* RunPolicy.ensureRetryable(newest).pipe(Effect.flip)
-
-      assertSchemaEquals(RunNotRetryableError, error, new RunNotRetryableError())
-    }),
-  )
+describe('RunPolicy.isRetryable', () => {
+  it.each<{ readonly run: Run; readonly retryable: boolean }>([
+    { retryable: false, run: queuedRun },
+    { retryable: false, run: startedRun },
+    { retryable: false, run: completedRun },
+    { retryable: true, run: failedRun },
+  ])('is $retryable of a $run.status Run', ({ retryable, run }) => {
+    assert.strictEqual(RunPolicy.isRetryable(run), retryable)
+  })
 })

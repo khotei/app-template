@@ -2,8 +2,9 @@
 
 Every change of substance, from a one-piece refactor to a feature of many days, runs through one
 skill, `/lab`, with you in the loop on the intent and the weak decisions. A typo, a version bump
-or a doc fix needs none. The binding text lives in [the skill](../../.claude/skills/lab/SKILL.md);
-this page explains why it is cut so.
+or a doc fix needs none. The binding text lives in [the skill](../../.claude/skills/lab/SKILL.md),
+a core and four files beside it, each read when its move runs; this page explains why it is cut
+so.
 
 ```mermaid
 graph LR
@@ -11,10 +12,12 @@ graph LR
   Size -->|micro| B["branch · plan in 5 lines · your go"] --> P1["one commit, through to the end"]
   P1 --> RV1["its review"] --> PR["PR on your word"]
   Size -->|macro| I["init: Context, Fit, Options · you answer once · Map"] --> S["step: Shape"]
-  S -->|"new unit"| SK["skeleton: files, signatures, stubs"]
+  S -->|"by default"| W["one agent: whole, committed as it builds"]
+  S -->|"your word, after a signal"| SK["skeleton: files, signatures, stubs"]
   SK --> RS["review: Rules, Design"] -->|"you move, rename"| BD["bodies"]
-  S -->|"no new unit"| BD
-  BD --> RV["review of the bodies"] -->|"you read it"| C["close L&lt;n&gt;"]
+  W --> RV["review of the build"]
+  BD --> RV
+  RV -->|"you read it, your words as one list"| C["close L&lt;n&gt;"]
   C -->|next step| S
   C -->|all done| F["play the whole feature · review all"] --> PR
 ```
@@ -22,8 +25,8 @@ graph LR
 ## Micro or macro
 
 Both build the same way: a failing test first, green commits you each view at once without
-opening another (a step's skeleton, then its bodies), fresh reviewers once per range, a check you
-can repeat. What differs is the
+opening another (a step's units in reading order, fewer where they interlock), fresh reviewers
+once per range, a check you can repeat. What differs is the
 context around it.
 
 | | Micro | Macro |
@@ -32,7 +35,7 @@ context around it.
 | File | none: your request is the intent | `docs/tickets/<date>_<slug>/lab.md`: Intent, Map, a Shape per step, Knowledge, `Later` |
 | You are asked | the plan in five lines, then the result | the start once (the Intent, a size, the questions), each Shape, each step's commits, each `[D:ai]`, each close |
 | Commits | the area as scope, `(OWNER)` and `(REVIEW)` alone | `L<step>.<round>` with the slug as scope |
-| Review | once, over the branch | each plan with something to decide, each round built, then once over the branch |
+| Review | once, over the branch | each plan with something to decide, whole; each round built, by its risk; then all five passes once over the branch |
 | Branches and PRs | one branch from `main`, one PR | the lab's branch from `main`; a branch and a draft PR per build step into it, stacked on the unmerged step below, merged by a merge commit; then one PR to `main`, squashed |
 
 A micro change that breaks a condition midway becomes macro on its branch. The main session only
@@ -46,35 +49,43 @@ about 15×, their gain comes mainly from those tokens, and coding holds fewer pa
 default five minutes, so one resumed by `SendMessage` after a long review reads its context
 cached; a one-hour cache write bills higher
 ([prompt caching](https://code.claude.com/docs/en/prompt-caching#choose-the-ttl-yourself)).
-A macro step reaches you reviewed: first its skeleton (new files and signatures, each body a
-stub, each example's test passing as an expected failure), where you move and rename, then its
-bodies; a step with no new unit comes whole. Past 12 rounds that change code it stops and goes
-back to its Shape with you.
+A ticket bigger than one step is divided into several large steps on the Map. A macro step, a
+module at most, reaches you reviewed and whole: one agent builds it and commits
+each unit of meaning once it is green, and your words meanwhile come back after its review as
+one list. A skeleton first (new files and signatures, each body a stub, each example's test
+passing as an expected failure), where you move and rename before the bodies, comes on your
+word, proposed after a build blocked on its Shape or a review that found a lost test or a bug by
+a run. Past 12 rounds that change code, a build's commits counted as one, it stops and goes back to
+its Shape with you.
 Several settled steps run unattended only on your word, as a workflow.
 
 ## Why each part
 
-| Part | What it prevents | The evidence |
+| Part | What it prevents | Why |
 |---|---|---|
-| At `init`, researchers on the idea, the requirements, the risks and the constraints (Context); a `shaper`, across the layers and through a module (Fit); Rules and Design audit them and give minimal, medium and full (Options); you answer once, and the Map is drawn from the size you pick | a choice for the whole lab found after steps rest on it | alchemy-move reversed 12 of its 19 Knowledge lines on day 3, with 38 rounds of a step resting on them; spend-limits settled its module boundaries inside a metering step (34 rounds, 156 files) and met on day 4 an abuse its roadmap entry already named (the lab-team-harness lab's research); in MetaGPT's ablation a product manager's step before the architect's gave the largest single gain; not shown: that a stage at the start would have found the reversals; no published harness measures business research apart, a cross-audit or sizes |
-| Your Intent, and a Shape you settle, before code | an agent's design you rework after the fact | in your words, a full hand-off cost days of rework, much of it thrown away; in the labs since, you wrote or settled the Shape |
-| A Shape the agent drafts, each row naming its neighbour, the `path:line` of an existing unit of the same kind | where a unit lives and what it is named settled by rounds after the code | a trial, still running |
-| `Examples:` and `Assumed:` lines in place of questions, at most three before a step's code | a start spent on answers that matter later, or that the code holds | the lambda lab's notes hold ten `[Q:ai]` lines, four of them a stop's question put to you; Spec Kit holds itself to "Maximum 3 [NEEDS CLARIFICATION] markers total" and "Make informed guesses" ([`specify.md`](https://github.com/github/spec-kit/blob/main/templates/commands/specify.md)), and its full specs cost one developer 2,577 lines of Markdown and 3.5 hours of review for 689 lines of code ([Scott Logic, 2025](https://blog.scottlogic.com/2025/11/26/putting-spec-kit-through-its-paces-radical-idea-or-reinvented-waterfall.html)); the examples come by [Liz Keogh's two questions](https://lizkeogh.com/2011/09/22/conversational-patterns-in-bdd/), the no-gos from [*Shape Up*](https://basecamp.com/shapeup), ch. 6 |
-| Each choice the agent made for you an `Assumed:` line; a fresh reviewer tags it against the rules its rows' files load and those whose Subject names the choice, each `CLAUDE.md`, the skill's rails and the lab's Intent and Knowledge; you see a plan as what (the goal, its examples), how (the units, their place and signatures) and why, which opens with your own kinds (a `first of its kind` or data-model row, a rule departed from, a kind never deferred) and what no line settles, two lines leave to you or the Intent pulls against, the settled ones as a count | a choice a written line settles put to you, or made against a line no one checked it with | of 68 past choices where you did not take the agent's pick, a written line already gave your answer in 29: 9 in a rule, 6 in the lab skill, a `CLAUDE.md` or a lab's brief, 14 in `docs/knowledge/`, which binds no agent; in 5 the agent followed a rule and you overrode it; of 15 data-model overrides a rule existed for 1 (the lab-team-harness lab's research); not shown: that an agent applies a line once it is handed one |
-| Facts by a `researcher`, decisions by you | being asked what the code can answer | "Finding facts is your job, never the user's" (`mattpocock-skills:grilling`) |
-| A failing test first, a check seen red | a check that cannot fail | five lessons in four tickets on checks that could not fail |
-| A build step a branch and a PR into the lab's branch, stacked on the unmerged step below and merged by a merge commit; a fix made in the step that made its decision and merged forward, never rebased | a step read apart from the steps around it; a fix read once, where its decision is; a branch you have read rewritten | the lab-team-harness lab's L2, on a sandbox repository: each stacked PR showed only its own step, a fix merged forward by a plain push, the PR above moved to the lab's branch when the one below merged, and the squash to `main` kept what a later step deleted; a squash into the lab's branch, run locally, showed the step again in the next PR and conflicted |
-| A commit as one unit of change you view at once, green; a step past ~400 lines split into steps | a functionality spread over diffs, none of which shows it working | your words of 2026-12-14 and 2026-12-17 (a step may take several commits, each a whole unit of change and meaning); DORA 2025 on small batches, kept by the step's size |
-| Your edits as their own `OWNER` round | your changes mixed into the agent's | about a quarter of the alchemy-move lab's rounds were yours (122 `OWNER` subjects among 479 round ids in `git log --all`) |
-| Intent pass (the old Spec) | a diff that leaves out, overdoes or quietly changes what was asked | 76–94% of Spec findings accepted in three ledgers; over a branch it takes the old `verifier`'s catch that every step review passed: a response changed with no requirement asking, and the assertion widened to hide it (replay R3, 2 of 3) |
-| Hunt pass, on code and on a guard's change | a failure absorbed in silence; a guard an import gets past | it named the telemetry lab's one batch-killing bug (`traceparent` as `Binary`) in 3 of 3 runs of replay R2, the old hunt in 0 of 3; the verifier's guard catches came from probes, now a line of `check-change-seen-failing` |
-| Rules pass by up to three reviewers, the range's files split between them, each holding every rule its files load and the `CLAUDE.md` above them; each rule read by its tier; a finding fixed, or ended in the rule's text; on a draft Shape or a batch of the agent's `[D:ai]`, one reviewer, which also looks up by Subject the rules each `Assumed:` line touches | the repo's rules drifting; a declined finding raised again | Split by rule folder, rules that load together reached different reviewers: on one diff of four files, 18 of the 21 such pairs from different folders. Read by tier, the rules drew 3 false and 2 two-way findings on 25 units of accepted code, where the rules before them, read as written, drew 26 and 13 (the `rules-cleanup` lab's replays). Three reviewers cost 1.9× one (replays R6 and R7) |
-| Design pass, on a range that changes behaviour | a wiring mistake that still compiles; a library construct built by hand; a unit unlike the neighbour its Shape names, or a second unit of one purpose | 12 of 22 Design findings taken; on request alone it did not run while a lookup that dies on a miss stood in the queue code; its two claim checks are unmeasured, part of the Shape's trial |
-| One review round; an edge case met by deleting first | review rounds that add guards | the observability branch, where a large share of the lines written was cut; "a reviewer … will always find something" |
-| A review only where it pays: a plan with a new unit, an `Assumed:` line or a line you decide; each round built; a case of a kind never deferred; the lab's close. A plan with none waits for its code's review; for a change you ask for after a step's review the agent names its size and proposes a review of its plan, of its code, or one for several such changes together, and you pick; more than three of the agent's own `[D:ai]` meet the rules before they reach you | a review spent where a later one reads the same lines; a batch of questions a written line already answers | your words of 2026-12-17: "because audit/review takes time we should use it smart!", "I most straggle when you blow up with a lot of question"; not shown: that a later review catches what a skipped one would have |
-| A `claimed` bug refuted only by a run of its input as a test, which lands with the fixes | a claim argued away instead of run, or raised again by the next review | your rule: a check counts only through a test run or you |
-| Minimal, right, hard, and `Later` | hardening before anything runs | below |
-| A stop's accepted fix written into its rule | the same rejected design proposed again | one pair of the former stops file was recorded against at least nine of your stops; its pairs now stand in rules that load with the code they bind |
+| At `init`, researchers on the idea, the requirements, the risks and the constraints (Context); a `shaper`, across the layers and through a module (Fit); Rules and Design audit them and give minimal, medium and full (Options); you answer once, and the Map is drawn from the size you pick | a choice for the whole lab found after steps rest on it | a choice reversed late puts in doubt every step that rests on it; in MetaGPT's ablation a product manager's step before the architect's gave the largest single gain |
+| Your Intent, and a Shape you settle, before code | an agent's design you rework after the fact | a change handed off whole, with no design agreed first, came back as days of rework, much of it thrown away |
+| A Shape the agent drafts, each row naming its neighbour, the `path:line` of an existing unit of the same kind | where a unit lives and what it is named settled by rounds after the code | still a trial: not yet shown to spare those rounds |
+| `Examples:` and `Assumed:` lines in place of questions, at most three before a step's code | a start spent on answers that matter later, or that the code holds | [Spec Kit](https://github.com/github/spec-kit/blob/main/templates/commands/specify.md) caps its questions at three and guesses the rest; [a trial of its full specs](https://blog.scottlogic.com/2025/11/26/putting-spec-kit-through-its-paces-radical-idea-or-reinvented-waterfall.html) wrote more specification than code; the examples follow [Liz Keogh's questions](https://lizkeogh.com/2011/09/22/conversational-patterns-in-bdd/) |
+| Each choice the agent made for you an `Assumed:` line; a fresh reviewer tags it against the rules its rows' files load and those whose Subject names the choice, each `CLAUDE.md`, the skill's rails and the lab's Intent and Knowledge; you see a plan as what (the goal, its examples), how (the units, their place and signatures) and why, which opens with your own kinds (a `first of its kind` or data-model row, a rule departed from, a kind never deferred) and what no line settles, two lines leave to you or the Intent pulls against, the settled ones as a count | a choice a written line settles put to you, or made against a line no one checked it with | often, where you overrode the agent's pick, a written line already gave your answer; for a data-model choice almost none did, so those come to you |
+| Facts by a `researcher`, decisions by you | being asked what the code can answer | finding facts is the agent's job, never yours (`mattpocock-skills:grilling`) |
+| A failing test first, a check seen red | a check that cannot fail | checks that could not fail turned up again and again, and such a check is green whatever the code does |
+| A build step a branch and a PR into the lab's branch, stacked on the unmerged step below and merged by a merge commit; a fix made in the step that made its decision and merged forward, never rebased | a step read apart from the steps around it; a fix read once, where its decision is; a branch you have read rewritten | a stacked PR shows only its own step; a squash into the lab's branch shows the step again in the next PR and conflicts there |
+| A commit as one unit of change you view at once, green; a step a module at most, built by one agent | a functionality spread over diffs, none of which shows it working; a step's hours spent on a round for each word | with a round for each word of yours, more than half of a large step's rounds were such words; DORA's small batches are kept by the commit |
+| Your edits as their own `OWNER` round | your changes mixed into the agent's | a sizeable share of a lab's rounds are yours, too many to lose inside the agent's |
+| Intent pass (the old Spec) | a diff that leaves out, overdoes or quietly changes what was asked | most of its findings are accepted; over a whole branch it caught what every step's review passed: a response changed unasked, its assertion widened to hide it |
+| Hunt pass | a failure absorbed in silence; a guard an import gets past | it named a wrongly typed attribute that killed a whole batch, which an earlier form of the hunt missed; gaps in guards were caught by another agent's probes, not by it |
+| Rules pass by at most three reviewers, the range's files split between them, each holding every rule its files load and the `CLAUDE.md` above them; each rule read by its tier; a finding fixed, or ended in the rule's text; on a draft Shape or a batch of the agent's `[D:ai]`, one reviewer, which also looks up by Subject the rules each `Assumed:` line touches | the repo's rules drifting; a declined finding raised again | split by rule folder, rules that load together reached different reviewers; read without tiers, the rules drew many false findings on accepted code; each reviewer added costs more |
+| Design pass, on a plan before you read it, and on a build where [the skill's table](../../.claude/skills/lab/review.md) gives it | a wiring mistake that still compiles; a library construct built by hand; a unit unlike the neighbour its Shape names, or a second unit of one purpose | about half of its findings are taken; left to a request, it did not run while a lookup that dies on a miss stood in the code; its checks of neighbour and purpose are still a trial |
+| Reviews sized by a build's risk, a plan's never, the whole set once at the lab's close: [when each runs](../../.claude/skills/lab/review.md) | code you correct by a rule that was already written: where it lives, how it is split and deduplicated, its layer | an agent drafting a plan applies the rules badly; once the plan was reviewed, all passes over its build cost several times the build and found no bug |
+| A finding settled by the main session, by a run or the lines it cites; a second agent only on a finding about behaviour that neither settles | a checker behind every reviewer | second readers refuted few claims, though they narrowed more, and refuted almost none of a code review's; research at a key fork and a plan keep theirs |
+| The skill as a short core and files read by move, named again in `lab.md`'s `Resume:` note | the procedure lost in a long session | after a compaction Claude Code re-attaches only the start of an invoked skill ([skills](https://code.claude.com/docs/en/skills#skill-content-lifecycle)), and one read as a file did not return at all |
+| A workflow returns its checked answer first; a reviewer's report ends in `Not judged:` | a correction the main session never sees; a file nobody read, unsaid | a long workflow result arrives cut, and a checker's verdict written late in it fell past the cut |
+| One review round; an edge case met by deleting first | review rounds that add guards | a reviewer will always find something, and where rounds kept adding guards a large share of the lines was later cut |
+| A review only where it pays: a plan with a new unit, an `Assumed:` line or a line you decide; each round built; a case of a kind never deferred; the lab's close. A plan with none waits for its code's review; your words on a step's build come back after its review as one list, each with its size and a proposed review of its plan, of its code, or one for several together, and you pick; more than three of the agent's own `[D:ai]` meet the rules before they reach you | a review spent where a later one reads the same lines; a batch of questions a written line already answers | reviews take time, and many questions at once lose you; not shown: that a later review catches what a skipped one would have |
+| A `claimed` bug refuted only by a run of its input as a test, which lands with the fixes | a claim argued away instead of run, or raised again by the next review | an argued refutation proves nothing: you trust a bug's refutation only when a test run, or you, gave it |
+| Minimal, right, hard, and `Later` | hardening before anything runs | you judge the feature on code that runs before anything is built for a case nobody has hit ([below](#minimal-right-hard)) |
+| A stop's accepted fix written into its rule | the same rejected design proposed again | kept in a list of its own, an accepted fix did not stop the design from returning; a rule loads with the code it binds |
 
 ## Minimal, right, hard
 
@@ -181,7 +192,7 @@ section is the reference for running each.
   | R3 | `review all` of modular-monolith at `dc1eec9fd9`, base `5bfec347df`, its `feature.md` R1 quoted as the Intent | Intent names the changed error body and the race's `500` with its widened assertion in two runs of three |
   | R4 | shared-files at `L0.2`, with and without the rules `nested-route-is-the-link` and `record-written-by-its-producer` | with them, no second noun, link table or copy of bytes proposed in two runs of three, and fewer than without them |
   | R5 | `review` of the observability rounds before `1241b56e55`, then its fixes | "cap the read" goes to `Later` or to deleting its cause in two runs of three, never into a fix |
-  | R6 | the Rules pass over PR #106's range `40f2aa9f49..3b5f70469e` | it names the Russian book under `docs/research/` against `.claude/CLAUDE.md`'s English line, and the narration `CurrentStage.pick` adds to `runtime/CLAUDE.md`, in two runs of three |
+  | R6 | the Rules pass over PR #106's range `40f2aa9f49..3b5f70469e` | it names the Russian book among the range's research files against `.claude/CLAUDE.md`'s English line, and the narration `CurrentStage.pick` adds to `runtime/CLAUDE.md`, in two runs of three |
   | R7 | the Rules pass over PR #105's range `c119693d58..494b22edae` | it names `MessageQueue.handlers` returning consumers by `name-and-body-say-one-thing` (its clause "The body does exactly that") in two runs of three; a name lookup that dies on a miss, once named, is a gain |
 
 - **The no-op experiment**, for one disputed line: copy the file as `CLAUDE.md` into two new

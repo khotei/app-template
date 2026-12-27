@@ -14,7 +14,7 @@ reads and reports: it edits nothing and starts no agent.
 ## Steps
 
 1. **Targets.** List each target with its kind: rule file (R), `CLAUDE.md` (M), agent's
-   definition (A), skill (S). Read each whole.
+   definition (A), skill (S), each file its `SKILL.md` links beside it included. Read each whole.
 2. **The set.** The checks marked "set" compare a rule file with other rules, and a `CLAUDE.md`
    with the other `CLAUDE.md` files. For H1 and H2 read every rule of the project, and for H1 on a
    `CLAUDE.md` every `CLAUDE.md`. For G1-G4 and D5 read the rules that load beside the target: list

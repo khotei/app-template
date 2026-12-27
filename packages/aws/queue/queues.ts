@@ -3,31 +3,30 @@ import { SQSService } from '@effect-aws/client-sqs'
 import {
   Array as Arr,
   Config,
-  ConfigProvider,
   Context,
   Effect,
   Layer,
   type Record,
   Schema,
+  type Scope,
 } from 'effect'
 
 import type { Queue as SqsQueue } from '@alchemy.run/aws/SQS/Queue'
-import { consumeQueueMessages } from '@alchemy.run/aws/SQS/QueueEventSource'
+import { consumeQueueMessages, type QueueEventSource } from '@alchemy.run/aws/SQS/QueueEventSource'
 import { SendMessage } from '@alchemy.run/aws/SQS/SendMessage'
 import { SendMessageHttp } from '@alchemy.run/aws/SQS/SendMessageHttp'
 
-import { type MessageOf, MessageQueue, type QueueClass } from '#aws/queue/message-queue'
+import {
+  type MessageOf,
+  MessageQueue,
+  type QueueClass,
+  type QueueServices,
+} from '#aws/queue/message-queue'
 import { QueueError } from '#aws/queue/queue-error'
 import { QueuePoll } from '#aws/queue/queue-poll'
 
 /** The names of the queues `Q` lists. */
 type QueueNames<Q extends ReadonlyArray<QueueClass>> = Q[number]['queueName']
-
-/**
- * The name of `queue`, typed as its class's own: a property read on a list's element widens it to
- * `string`, which indexes no record by the list's names.
- */
-const getQueueName = <K extends QueueClass>(queue: K): K['queueName'] => queue.queueName
 
 /** A value per queue of `Q`, by its name: every name, so a read of one never misses. */
 export type ByQueue<Q extends ReadonlyArray<QueueClass>, X> = {
@@ -64,8 +63,8 @@ type Admitted<Q extends ReadonlyArray<QueueClass>, H extends string, K extends Q
   : { readonly notInTheList: K['queueName'] }
 
 /**
- * The handlers as `poll`, `map` and `fromConfig` require them: every queue handled, or an object
- * whose one key names the queues left without a handler, which the call's error shows.
+ * The handlers as `map` and `fromConfig` require them: every queue handled, or an object whose one
+ * key names the queues left without a handler, which the call's error shows.
  */
 type Complete<Q extends ReadonlyArray<QueueClass>, H extends string, E, R, S> = [
   Exclude<QueueNames<Q>, H>,
@@ -79,12 +78,6 @@ type HandledOf<Q extends ReadonlyArray<QueueClass>, E, R, S> = Q[number] extends
     ? HandledQueue<K, E, R, S>
     : never
   : never
-
-/** A queue with its handler of the handlers `T`, one per queue, each its own class's. */
-export type Handled<T> =
-  T extends QueueHandlers<infer Q, infer _H, infer E, infer R, infer S>
-    ? HandledOf<Q, E, R, S>
-    : never
 
 /**
  * The context the handlers read: `services` built in the caller's scope, over the caller's own
@@ -103,7 +96,7 @@ const buildContext = Effect.fnUntraced(function* <S, E, R>(services: Layer.Layer
  * WORKAROUND(no issue): tsc cannot see that `R` is within `ROut | Exclude<R, ROut>` while `R` is
  * open, so the handler is typed again by a cast.
  */
-const provideHandle = <A, S, R, ROut, RIn>(
+const toProvidedHandle = <A, S, R, ROut, RIn>(
   handle: (message: A) => Effect.Effect<unknown, never, R | S>,
 ) => handle as (message: A) => Effect.Effect<unknown, never, Exclude<R, ROut> | RIn | ROut | S>
 
@@ -134,7 +127,7 @@ export class HandledQueue<K extends QueueClass, E, R, S> {
   provide<ROut, E2, RIn>(layer: Layer.Layer<ROut, E2, RIn>) {
     return new HandledQueue<K, E | E2, Exclude<R, ROut> | RIn, ROut | S>(
       this.queue,
-      provideHandle<MessageOf<K>, S, R, ROut, RIn>(this.handle),
+      toProvidedHandle<MessageOf<K>, S, R, ROut, RIn>(this.handle),
       this.services.pipe(Layer.provideMerge(layer)),
     )
   }
@@ -145,7 +138,7 @@ export class HandledQueue<K extends QueueClass, E, R, S> {
    * queue's name. SQS's failures no handler settles are defects, so the error is the services'
    * alone.
    */
-  poll(url: string) {
+  poll(url: string): Effect.Effect<void, E, Exclude<R, Scope.Scope> | SQSService> {
     return buildContext(this.services).pipe(
       Effect.flatMap((context) => QueuePoll.poll(url, this.buildConsume(context))),
       Effect.annotateLogs({ queue: this.queue.queueName }),
@@ -161,15 +154,14 @@ export class HandledQueue<K extends QueueClass, E, R, S> {
   consume<RQ, ROut, E2, RIn>(
     declare: (queue: K) => Effect.Effect<SqsQueue, never, RQ>,
     leaves: Layer.Layer<ROut, E2, RIn>,
-  ) {
+  ): Effect.Effect<void, E | E2, Exclude<R, ROut> | QueueEventSource | RIn | RQ | Scope.Scope> {
     const handled = this.provide(leaves)
-    return Effect.gen(function* () {
-      const context = yield* buildContext(handled.services)
-      const consume = handled.buildConsume(context)
-      return yield* consumeQueueMessages(declare(handled.queue), { batchSize: 1 }, (event) =>
-        consume(event),
-      )
-    })
+    return buildContext(handled.services).pipe(
+      Effect.map((context) => handled.buildConsume(context)),
+      Effect.flatMap((consume) =>
+        consumeQueueMessages(declare(handled.queue), { batchSize: 1 }, (event) => consume(event)),
+      ),
+    )
   }
 }
 
@@ -182,16 +174,7 @@ export class HandledQueue<K extends QueueClass, E, R, S> {
  */
 const toHandledOf = <Q extends ReadonlyArray<QueueClass>, E, R, S>(
   handled: HandledQueue<Q[number], E, R, S>,
-) => handled as unknown as HandledOf<Q, E, R, S>
-
-/**
- * WORKAROUND(no issue): `Complete<Q, H, E, R, S>` is `QueueHandlers<Q, QueueNames<Q>, E, R, S>`
- * whenever a call on it typechecks; tsc cannot resolve the conditional while `H` is open inside
- * the class.
- */
-const toQueueHandlers = <Q extends ReadonlyArray<QueueClass>, H extends string, E, R, S>(
-  handlers: Complete<Q, H, E, R, S>,
-) => handlers as unknown as QueueHandlers<Q, QueueNames<Q>, E, R, S>
+) => handled as HandledOf<Q, E, R, S>
 
 /**
  * The handlers of a list's queues, a list of pairs of a queue and its handler, built a queue at a
@@ -218,7 +201,7 @@ export class QueueHandlers<const Q extends ReadonlyArray<QueueClass>, H extends 
     handle: (message: MessageOf<K>) => Effect.Effect<unknown, never, RH>,
   ): QueueHandlers<Q, H | K['queueName'], E, R | RH, S> {
     const added = new HandledQueue<K, E, R | RH, S>(queue, handle, this.services)
-    return new QueueHandlers<Q, H | K['queueName'], E, R | RH, S>(
+    return new QueueHandlers(
       this.queues,
       /*
        * WORKAROUND(no issue): `K` is a queue of `Q` whenever the call typechecks (`Admitted`),
@@ -233,16 +216,18 @@ export class QueueHandlers<const Q extends ReadonlyArray<QueueClass>, H extends 
    * Gives the handlers added so far the services of `layer`, built once by each pair's host: a
    * module's services by their `layer`, the leaves they reach left to the host.
    */
-  provide<ROut, E2, RIn>(layer: Layer.Layer<ROut, E2, RIn>) {
+  provide<ROut, E2, RIn>(
+    layer: Layer.Layer<ROut, E2, RIn>,
+  ): QueueHandlers<Q, H, E | E2, Exclude<R, ROut> | RIn, ROut | S> {
     const services = this.services.pipe(Layer.provideMerge(layer))
-    return new QueueHandlers<Q, H, E | E2, Exclude<R, ROut> | RIn, ROut | S>(
+    return new QueueHandlers(
       this.queues,
       Arr.map(
         this.handled,
         (handled) =>
           new HandledQueue<Q[number], E | E2, Exclude<R, ROut> | RIn, ROut | S>(
             handled.queue,
-            provideHandle<MessageOf<Q[number]>, S, R, ROut, RIn>(handled.handle),
+            toProvidedHandle<MessageOf<Q[number]>, S, R, ROut, RIn>(handled.handle),
             services,
           ),
       ),
@@ -254,27 +239,32 @@ export class QueueHandlers<const Q extends ReadonlyArray<QueueClass>, H extends 
    * `build` of each queue with its handler, as the stack declares a Lambda for each and a process
    * polls each.
    */
-  map<X>(this: Complete<Q, H, E, R, S>, build: (handled: HandledOf<Q, E, R, S>) => X) {
-    return Arr.map(toQueueHandlers(this).handled, (handled) => build(toHandledOf(handled)))
+  map<X>(
+    this: Complete<Q, H, E, R, S> & this,
+    build: (handled: HandledOf<Q, E, R, S>) => X,
+  ): Array<X> {
+    return Arr.map(this.handled, (handled) => build(toHandledOf(handled)))
   }
 
   /**
    * The queue with its handler that the variable `key` names, as each worker Lambda's one entry
    * picks its own: a name of no queue fails with a `ConfigError` listing the names.
    */
-  fromConfig(this: Complete<Q, H, E, R, S>, key: string) {
-    const { handled } = toQueueHandlers(this)
+  fromConfig(
+    this: Complete<Q, H, E, R, S> & this,
+    key: string,
+  ): Config.Config<HandledOf<Q, E, R, S>> {
+    const { handled } = this
     return Config.Literals(
-      Arr.map(handled, (each) => getQueueName(each.queue)),
+      Arr.map(handled, (each) => each.queue.queueName),
       key,
     ).pipe(
       Config.mapEffect((name) =>
         Arr.findFirst(handled, (each) => each.queue.queueName === name).pipe(
           Effect.fromOption,
           Effect.map((each) => toHandledOf(each)),
-          Effect.mapError(
-            () => new Config.ConfigError(new ConfigProvider.SourceError({ message: name })),
-          ),
+          // `Config.Literals` admits only a name of the list.
+          Effect.orDie,
         ),
       ),
     )
@@ -289,12 +279,10 @@ export class QueueHandlers<const Q extends ReadonlyArray<QueueClass>, H extends 
 export class Queues<const Q extends ReadonlyArray<QueueClass>> {
   private constructor(readonly classes: Q) {}
 
-  static make<const Q extends ReadonlyArray<QueueClass>>(...queues: OneQueueEach<Q>): Queues<Q> {
-    /*
-     * WORKAROUND(no issue): `OneQueueEach<Q>` is `Q` whenever the call typechecks, which tsc
-     * cannot see while `Q` is open.
-     */
-    return new Queues(queues as Q)
+  static make<const Q extends ReadonlyArray<QueueClass>>(
+    ...queues: OneQueueEach<Q> & Q
+  ): Queues<Q> {
+    return new Queues<Q>(queues)
   }
 
   /** The handlers, the first one `queue`'s; `QueueHandlers.handle` adds the rest. */
@@ -312,10 +300,14 @@ export class Queues<const Q extends ReadonlyArray<QueueClass>> {
    * The URL of each queue in `urls`, a record the environment holds by name, decoded once as a
    * process starts: a queue it lacks fails with a `ConfigError` naming it.
    */
-  decodeUrls(urls: Config.Config<Record.ReadonlyRecord<string, string>>) {
-    const list: ReadonlyArray<Q[number]> = this.classes
+  decodeUrls(
+    urls: Config.Config<Record.ReadonlyRecord<string, string>>,
+  ): Config.Config<ByQueue<Q, string>> {
     const decode = Schema.decodeUnknownEffect(
-      Schema.Record(Schema.Literals(Arr.map(list, (queue) => getQueueName(queue))), Schema.String),
+      Schema.Record(
+        Schema.Literals(Arr.map(this.classes, (queue) => queue.queueName)),
+        Schema.String,
+      ),
     )
     return urls.pipe(
       Config.mapEffect((record) =>
@@ -326,7 +318,7 @@ export class Queues<const Q extends ReadonlyArray<QueueClass>> {
 
   /**
    * The sends of every queue, each over the send of one body `buildSendBody` builds for its queue,
-   * whose refusal fails the send with a `QueueError` of its cause.
+   * whose failure fails the send with a `QueueError` of its cause.
    */
   private layerSend<EB, E, R>(
     buildSendBody: (
@@ -339,7 +331,7 @@ export class Queues<const Q extends ReadonlyArray<QueueClass>> {
           MessageQueue.buildSend(queue, (body) =>
             sendBody(body).pipe(
               Effect.asVoid,
-              Effect.mapError((cause) => new QueueError({ cause })),
+              Effect.mapError((cause) => new QueueError({ cause, queue: queue.queueName })),
             ),
           ),
         ),
@@ -348,11 +340,12 @@ export class Queues<const Q extends ReadonlyArray<QueueClass>> {
   }
 
   /** The sends of every queue in a process: over the `SQSService` in context, each at its URL. */
-  layerSendFromUrls(urls: ByQueue<Q, string>) {
+  layerSendFromUrls(urls: ByQueue<Q, string>): Layer.Layer<QueueServices<Q>, never, SQSService> {
     return this.layerSend(
       Effect.fnUntraced(function* (queue) {
         const sqs = yield* SQSService
-        const QueueUrl = urls[getQueueName(queue)]
+        const name: QueueNames<Q> = queue.queueName
+        const QueueUrl = urls[name]
         return (MessageBody: string) => sqs.sendMessage({ MessageBody, QueueUrl })
       }),
     )
@@ -363,10 +356,13 @@ export class Queues<const Q extends ReadonlyArray<QueueClass>> {
    * `declare` declares for it, which grants the Lambda `sqs:SendMessage` on it and reads its URL
    * where it runs.
    */
-  layerSendFromBinding<RQ>(declare: (queue: Q[number]) => Effect.Effect<SqsQueue, never, RQ>) {
+  layerSendFromBinding<RQ>(
+    declare: (queue: Q[number]) => Effect.Effect<SqsQueue, never, RQ>,
+  ): Layer.Layer<QueueServices<Q>, never, Exclude<Exclude<RQ, Scope.Scope>, SendMessage>> {
     return this.layerSend(
       Effect.fnUntraced(function* (queue) {
-        const sendMessage = yield* SendMessage(yield* declare(queue))
+        const sqsQueue = yield* declare(queue)
+        const sendMessage = yield* SendMessage(sqsQueue)
         return (MessageBody: string) => sendMessage({ MessageBody })
       }),
     ).pipe(Layer.provide(SendMessageHttp))

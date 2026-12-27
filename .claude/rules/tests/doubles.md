@@ -50,13 +50,33 @@ paths:
   Each double holds only the operations the case's flow may call, so any other call fails the
   case. No double interprets a query or stores data to read it back: a case asserts what a write
   was handed, never a read-back.
-- **Applicability:** doubles in unit tests. Which boundaries are doubled, and a double's form in
-  one library, are not covered here.
+- **Applicability:** every double, in a unit test or in a test over a real backend. Which
+  boundaries are doubled, and a double's form in one library, are not covered here.
 - **Purpose:** one job has one kind of double, so a reader learns one vocabulary; a call the flow
   should not make fails loudly; and no double grows into a second database that drifts from the
   real one.
 - **Tier:** strict: no double interprets a query or stores data to read it back, and each holds
   only the flow's operations; form: which kind a boundary takes, by the list's order.
+
+### effect-recorder-keeps-in-a-spy
+- **Subject:** what a double in a test of Effect services holds: the calls it keeps for the case to
+  assert, and the state it answers from.
+- **Requirement:** the calls are kept in a spy (`Spy.effect`), read by its runs (`Spy.runs`), never
+  by its calls (`Spy.calls`, `Spy.args`). The spy is the double's method, or takes what the method
+  keeps, where that is not its one argument as handed (a write its guard has passed, each row of a
+  list, several arguments as named fields, one order over two methods), where the double holds the
+  method only when the case answers it, or where the rows of a table share one spy. A `Ref` holds
+  only what the double answers from, a history of calls included:
+  `Ref.update(reads, (all) => Arr.append(all, where))` beside `Effect.succeed(order)` → a spy;
+  beside `[first, second][reads.length]` → the same `Ref`, which the case then reads.
+- **Applicability:** Effect 4 from 4.2.2, which marks `Spy` unstable. Not a double whose operation
+  returns no effect (a `fetch`, a server's handler): its call is its run.
+- **Purpose:**
+  - a spy keeps calls in their order with no code of the double's own, and one form for every
+    recorder leaves its writer and its reader nothing to choose;
+  - `Spy.calls` and `Spy.args` list an effect that was built and never run, so a lost write passes,
+    and list once an effect that ran twice.
+- **Tier:** strict: a spy is read by its runs; form: a spy or a `Ref`.
 
 ### test-support-lives-with-its-users
 - **Subject:** test support (a helper, a double, a fixture or a fixture variant in test code):

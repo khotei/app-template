@@ -1,6 +1,8 @@
-import { Array as Arr, Deferred, Effect, Fiber, Schema } from 'effect'
+import { Array as Arr, Deferred, Effect, Fiber, Option, type Schema } from 'effect'
 
-import { RunStatus } from '#chat/domain/run/run.model'
+import { encodeRow } from '@app-template/packages/testing'
+
+import type { Run } from '#chat/domain/run/run.model'
 import type { recordRunWrites } from '#testing/chat/chat-repository.test-fake'
 
 /**
@@ -37,11 +39,25 @@ export const interruptWhileHeld = Effect.fnUntraced(function* <R>(
   yield* Fiber.join(interrupting)
 })
 
-/**
- * A helper: each Run write of `updates` as the status its guard read, then the status it writes.
- */
+/** A helper: each Run update of `updates` as the statuses its guard reads, then the one it writes. */
 export const runMoves = (updates: Effect.Success<ReturnType<typeof recordRunWrites>['updates']>) =>
-  Arr.map(
-    updates,
-    ({ set, where }) => `${Schema.decodeUnknownSync(RunStatus)(where.status)} → ${set.status}`,
-  )
+  Arr.map(updates, ({ run, where }) => `${Arr.join(where?.status ?? [], ' | ')} → ${run.status}`)
+
+/** A helper: the fields of each event that names `run`'s user message. */
+export const idsOf = (run: Run) => ({
+  chatId: run.chatId,
+  messageId: run.userMessageId,
+  userId: run.userId,
+})
+
+/** A helper: the row of a `model`'s `value` as a read finds it, its columns overwritten by `columns`. */
+export const rowOf =
+  <Model extends Schema.ConstraintCodec<unknown, object>>(model: Model) =>
+  (value: Model['Type'], columns: object = {}) =>
+    encodeRow(model)(value)().pipe(
+      Effect.map((row) => Option.map(row, (found) => ({ ...found, ...columns }))),
+    )
+
+/** A helper: the defect a decode dies with, read off as it is. */
+export const defectOf = (decoded: Effect.Effect<unknown>) =>
+  decoded.pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))

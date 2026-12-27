@@ -5,6 +5,9 @@
   "imports": {
     "#testing/*": "./testing/*.ts"
   },
+  "dependencies": {
+    "@effect-aws/client-sqs": "catalog:effect-aws"
+  },
   "devDependencies": {
     "@app-template/api": "workspace:*",
     "@app-template/application": "workspace:*",
@@ -13,8 +16,6 @@
     "@app-template/queues": "workspace:*",
     "@app-template/rest-api": "workspace:*",
     "@app-template/workers": "workspace:*",
-    "@effect-aws/client-sqs": "catalog:effect-aws",
-    "@effect/sql-pg": "catalog:effect",
     "@effect/vitest": "catalog:effect",
     "effect": "catalog:effect"
   }

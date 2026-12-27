@@ -34,10 +34,11 @@ paths:
 - **Subject:** an edge to a system outside the process: a port's values and errors, those of a
   service over a client that has no port, and every caller that could see past it.
 - **Requirement:** they are the domain's types and errors, never the client's; the client's answer
-  is decoded into the domain's schema at the edge, and an answer that lacks a field fails there.
+  is decoded into the domain's values at the edge, and an answer that lacks a field fails there.
 - **Applicability:** every such edge. An adapter implements a port, or a service, over a client;
-  inside it the client's types are free. A repository, which answers in its storage's own shape
-  for the record owner above it to decode, is no such edge; the record owner's methods are.
+  inside it the client's types are free. A repository is such an edge over its storage. An answer
+  only the edge reads (a carrier's label with its price) is declared by no model of the domain:
+  the edge's own schema, built from the domain's field schemas, decodes it.
   Whether the edge has an interface of its own in front of it is not decided here.
 - **Purpose:** the domain names no client, so another implementation fits the same edge, and a
   changed upstream answer fails at the edge, not deep in a flow.
@@ -45,17 +46,14 @@ paths:
 
 ### files-sit-with-what-changes-with-them
 - **Subject:** any file added to or moved inside a module, and its test.
-- **Requirement:** inside the domain's folder and inside the services' folder, the files of one
-  model sit in a folder named for that model (its schema, its rules and its id in the domain's;
-  the services over its records that the module keeps inside, in the services'); the services the
-  module publishes sit apart from them, together in one folder of their own; a service and its
-  setting sit together; a test's path mirrors the path of the file it tests, under the test folder
-  the project's instructions name.
+- **Requirement:** inside the domain's folder, the files of one model sit in a folder named for
+  that model (its schema, its rules and its id); a test's path mirrors the path of the file it
+  tests, under the test folder the project's instructions name.
 - **Applicability:** files inside a module, under the folder names the project's instructions
-  give. The folders of a module's connections out (its data access, its adapters, its queues) are
-  not covered here. A file that serves several models sits with the most specific model its name
-  starts with, else with the model that declares what it takes. A setting several services read
-  sits beside the lowest of them, the one the others are built over.
-- **Purpose:** the services the module publishes are found in one place, a model's files are found
-  by its name, and what changes for one reason changes in one folder.
+  give. The folders of a module's flows (its use cases, its actor's units, its services) and of
+  its connections out (its data access, adapters, queues, settings) are those the project's
+  instructions name. A file that serves several models sits with the most specific model its name
+  starts with, else with the model that declares what it takes.
+- **Purpose:** a model's files are found by its name, and what changes for one reason changes in
+  one folder.
 - **Tier:** form

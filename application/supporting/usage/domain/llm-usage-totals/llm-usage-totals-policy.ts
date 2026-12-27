@@ -1,7 +1,10 @@
-import { Effect, type Types } from 'effect'
+import { Effect } from 'effect'
 
+import {
+  type LlmUsageBudget,
+  LlmUsageGlobalBudgetReachedError,
+} from '#usage/domain/llm-usage-budget/llm-usage-budget.model'
 import type { LlmUsageGlobalBudgetTerm } from '#usage/domain/llm-usage-global-budget-term/llm-usage-global-budget-term.model'
-import { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-global-budget/llm-usage-global-budget.model'
 import {
   type LlmUsageLimit,
   LlmUsageLimitReachedError,
@@ -15,37 +18,35 @@ export class LlmUsageTotalsPolicy {
    * A new call takes a spend below `limit`; one at it or past it is `LlmUsageLimitReachedError`,
    * renewing at the end of the `period` it was spent in.
    */
-  static readonly ensureBelow = Effect.fnUntraced(function* (
-    totals: Types.Simplify<Pick<LlmUsageTotals, 'costNanousd'>>,
+  static readonly ensureBelowLimit = (
+    totals: Pick<LlmUsageTotals, 'costNanousd'>,
     {
       limit,
       period,
     }: {
       readonly limit: LlmUsageLimit
-      readonly period: Types.Simplify<Pick<LlmUsagePeriod, 'endsAt'>>
+      readonly period: Pick<LlmUsagePeriod, 'endsAt'>
     },
-  ) {
-    if (totals.costNanousd >= limit) {
-      return yield* new LlmUsageLimitReachedError({ renewsAt: period.endsAt })
-    }
-  })
+  ): Effect.Effect<void, LlmUsageLimitReachedError> =>
+    totals.costNanousd >= limit
+      ? Effect.fail(new LlmUsageLimitReachedError({ renewsAt: period.endsAt }))
+      : Effect.void
 
   /**
    * A new call takes every user's spend below `budget`; one at it or past it is
    * `LlmUsageGlobalBudgetReachedError`, renewing at the end of the `term` it was spent in.
    */
-  static readonly ensureBelowBudget = Effect.fnUntraced(function* (
-    totals: Types.Simplify<Pick<LlmUsageTotals, 'costNanousd'>>,
+  static readonly ensureBelowBudget = (
+    totals: Pick<LlmUsageTotals, 'costNanousd'>,
     {
       budget,
       term,
     }: {
-      readonly budget: LlmUsageLimit
-      readonly term: Types.Simplify<Pick<LlmUsageGlobalBudgetTerm, 'endsAt'>>
+      readonly budget: LlmUsageBudget
+      readonly term: Pick<LlmUsageGlobalBudgetTerm, 'endsAt'>
     },
-  ) {
-    if (totals.costNanousd >= budget) {
-      return yield* new LlmUsageGlobalBudgetReachedError({ renewsAt: term.endsAt })
-    }
-  })
+  ): Effect.Effect<void, LlmUsageGlobalBudgetReachedError> =>
+    totals.costNanousd >= budget
+      ? Effect.fail(new LlmUsageGlobalBudgetReachedError({ renewsAt: term.endsAt }))
+      : Effect.void
 }

@@ -14,6 +14,9 @@ export type StageKind = typeof StageKind.Type
 export const AppMode = Schema.Literals(['dev', 'local', 'stack'])
 export type AppMode = typeof AppMode.Type
 
+/** The mode a tree's stage runs in when neither `make app-start` nor `APP_MODE` names one. */
+export const defaultAppMode = 'dev' satisfies AppMode
+
 /**
  * How this app reads an Alchemy stage: its name, its kind and the settings it runs with, which the
  * stack and the scripts read of the tree's `.env` or the scripts' environment, and the scripts
@@ -22,10 +25,10 @@ export type AppMode = typeof AppMode.Type
 export class AlchemyStage {
   static readonly schema = Schema.Struct({
     /**
-     * How the stack runs a tree's stage, which the scripts set; `dev` unless set. A deploy's stage
-     * runs its own shape whatever it holds.
+     * How the stack runs a tree's stage, which the scripts set; `defaultAppMode` unless set. A
+     * deploy's stage runs its own shape whatever it holds.
      */
-    APP_MODE: AppMode.pipe(Schema.withDecodingDefault(Effect.succeed('dev' as const))),
+    APP_MODE: AppMode.pipe(Schema.withDecodingDefault(Effect.succeed(defaultAppMode))),
     /**
      * The domain a deploy serves the app on, `buildHostName` naming each stage's host in it; absent,
      * a deploy serves it on its CloudFront domain alone.
@@ -55,6 +58,8 @@ export class AlchemyStage {
     /^(prod|pr-\d+)$/.test(stage) ? 'deploy' : 'dev'
 
   /** The host a deploy stage serves the app on in `domain`: `prod` the domain, `pr-<n>` below it. */
-  static readonly buildHostName = (stage: string, { domain }: { readonly domain: string }) =>
-    stage === 'prod' ? domain : `${stage}.${domain}`
+  static readonly buildHostName = (
+    stage: string,
+    { domain }: { readonly domain: string },
+  ): string => (stage === 'prod' ? domain : `${stage}.${domain}`)
 }

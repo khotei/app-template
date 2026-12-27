@@ -3,7 +3,8 @@ import { type ConfigEnv, defineConfig, type Plugin, type ServerOptions } from 'v
 import { Config, ConfigProvider, Effect, Option } from 'effect'
 import { plugin } from 'effect/ui/html/HtmlServerVite'
 
-import { apiRoute, WebEnv } from '@app-template/packages/ui'
+import { apiRoute } from '@app-template/packages/ui'
+import { WebEnv } from '@app-template/packages/ui/config'
 
 /**
  * Reloads the open page on a save of a module the server renders it from.
@@ -40,7 +41,8 @@ const apiProxyUrl = WebEnv.config.API_PROXY_URL.pipe(
  * stack's start is, so a taken port fails it rather than moving it.
  *
  * WORKAROUND(no issue): the stack passes the same port itself, as Alchemy picks it before Vite
- * reads this config (`runtime/apps/web.app.ts`).
+ * reads this config (`runtime/apps/web.app.ts`); its copy there goes when Alchemy reads the port
+ * from this config.
  */
 const webPort = Effect.runSync(WebEnv.config.WEB_PORT)
 

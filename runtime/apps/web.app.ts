@@ -1,4 +1,4 @@
-import { Effect, Option, Path, Struct } from 'effect'
+import { Duration, Effect, Option, Path, Struct } from 'effect'
 
 import * as AWS from '@alchemy.run/aws'
 import * as Output from 'alchemy/Output'
@@ -6,8 +6,10 @@ import { Stage } from 'alchemy/Stage'
 
 import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
 import { ConfigFields } from '@app-template/packages/config'
-import { apiRoute, WebEnv } from '@app-template/packages/ui'
+import { apiRoute } from '@app-template/packages/ui'
+import { WebEnv } from '@app-template/packages/ui/config'
 
+import { apiDeadline } from '#runtime/apps/api-deadline'
 import { AppEnvResource } from '#runtime/common/app-env'
 import { CurrentStage } from '#runtime/common/current-stage'
 
@@ -32,12 +34,8 @@ const buildWebMemo = ({ resolve }: Path.Path) => ({
   lockfile: true,
 })
 
-/**
- * How long the edge waits for the api's answer: as long as the api's Lambda may run, 60 s, past
- * the 45 s it may wait for a database that wakes. The Router's origin waits 20 s alone, and a
- * write the api commits after the edge gave up looks failed.
- */
-const apiOrigin = { timeouts: { readTimeout: 60 } } as const
+/** The api as the Router's origin, which waits 20 s for an answer unless told longer. */
+const apiOrigin = { timeouts: { readTimeout: Duration.toSeconds(apiDeadline) } }
 
 /** What the web's site takes: the api's address, which it sends `/api` to. */
 interface WebProps {
@@ -54,8 +52,8 @@ interface WebProps {
  */
 const WebDeploy = Effect.fn('WebDeploy')(function* ({ apiUrl }: WebProps) {
   const stage = yield* Stage
-  const domain = yield* AlchemyStage.config.DOMAIN
   const path = yield* Path.Path
+  const domain = yield* AlchemyStage.config.DOMAIN
 
   const router = yield* AWS.Website.Router('router', {
     domain: Option.getOrNull(
@@ -103,8 +101,8 @@ const WebDevEnv = WebEnv.schema.mapFields(Struct.pick(['API_PROXY_URL']))
  * `Set-Cookie`.
  */
 const WebDev = Effect.fn('WebDev')(function* ({ apiUrl }: WebProps) {
-  const base = yield* AlchemyStage.config.PORT_BASE
   const path = yield* Path.Path
+  const base = yield* AlchemyStage.config.PORT_BASE
   return yield* AWS.Website.EffectUI('web', {
     ...buildWebProps(path),
     /*
@@ -123,7 +121,6 @@ const WebDev = Effect.fn('WebDev')(function* ({ apiUrl }: WebProps) {
   })
 })
 
-/** The web's site by the stage's kind. */
 const webByKind = { deploy: WebDeploy, dev: WebDev } as const satisfies Record<StageKind, unknown>
 
 /** The one origin the browser reaches the web and the api on, by the stage's kind. */

@@ -1,6 +1,7 @@
+// eslint-disable-next-line no-restricted-imports -- it asks the client LlmClient builds
 import { AnthropicClient, type Generated } from '@effect/ai-anthropic'
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Effect, Fiber, Layer, Redacted, Ref } from 'effect'
+import { Effect, Fiber, Layer, Redacted } from 'effect'
 import type { AiError } from 'effect/ai'
 import {
   HttpClient,
@@ -8,11 +9,14 @@ import {
   type HttpClientRequest,
   HttpClientResponse,
 } from 'effect/http'
-import { TestClock } from 'effect/testing'
+import { Spy, TestClock } from 'effect/testing'
+
+import { ranWith } from '@app-template/packages/testing'
 
 import type { LlmRequestUsage } from '#kernel/llm/llm-request-usage'
 import { LlmUsageMeter } from '#kernel/llm/llm-usage-meter'
 import { LlmClient } from '#kernel/llm/llm.client'
+import { buildAnthropicAnswer } from '#testing/llm/anthropic.test-fake'
 
 type Respond = (
   request: HttpClientRequest.HttpClientRequest,
@@ -23,26 +27,6 @@ const payload = {
   messages: [{ content: 'Hi', role: 'user' }],
   model: 'claude-sonnet-5-5',
 } satisfies typeof Generated.BetaCreateMessageParams.Encoded
-
-/** A Messages API response, its usage the four counts a call is billed by. */
-const answered = () =>
-  Response.json({
-    content: [{ text: 'Hello', type: 'text' }],
-    id: 'msg_test',
-    model: 'claude-sonnet-5-5',
-    role: 'assistant',
-    stop_reason: 'end_turn',
-    stop_sequence: null,
-    type: 'message',
-    usage: {
-      cache_creation: null,
-      cache_creation_input_tokens: 20,
-      cache_read_input_tokens: 100,
-      input_tokens: 10,
-      output_tokens: 5,
-      service_tier: null,
-    },
-  })
 
 const overloaded = () =>
   Response.json(
@@ -76,10 +60,10 @@ const askMetered = Effect.fnUntraced(function* (
   respond: Respond,
   ask: (client: AnthropicClient.Service) => Effect.Effect<unknown, AiError.AiError>,
 ) {
-  const recorded = Ref.makeUnsafe<ReadonlyArray<LlmRequestUsage>>([])
-  const sentBytes = Ref.makeUnsafe<ReadonlyArray<number>>([])
+  const recorded = Spy.effect((_usage: LlmRequestUsage) => Effect.void)
+  const sentBytes = Spy.effect((_bytes: number) => Effect.void)
   const httpClient = HttpClient.make((request) =>
-    Ref.update(sentBytes, (all) => Arr.append(all, bytesOf(request))).pipe(
+    sentBytes(bytesOf(request)).pipe(
       Effect.andThen(respond(request)),
       Effect.map((response) => HttpClientResponse.fromWeb(request, response)),
     ),
@@ -91,9 +75,7 @@ const askMetered = Effect.fnUntraced(function* (
     const client = yield* AnthropicClient.AnthropicClient
     return yield* ask(client)
   }).pipe(
-    LlmUsageMeter.withRequestUsageRecorder((usage) =>
-      Ref.update(recorded, (all) => Arr.append(all, usage)),
-    ),
+    LlmUsageMeter.withRequestUsageRecorder(recorded),
     Effect.provide(layer),
     Effect.timeout('10 minutes'),
     Effect.forkChild,
@@ -103,8 +85,8 @@ const askMetered = Effect.fnUntraced(function* (
 
   return {
     exit: yield* Fiber.await(asking),
-    sentBytes: yield* Ref.get(sentBytes),
-    usages: yield* Ref.get(recorded),
+    sentBytes: yield* ranWith(sentBytes),
+    usages: yield* ranWith(recorded),
   }
 })
 
@@ -113,7 +95,10 @@ describe('LlmClient.layerClientFromKey', () => {
     "createMessage answered hands the caller's recorder one answered usage, with the four token counts and the stop reason",
     () =>
       Effect.gen(function* () {
-        const { usages } = yield* askMetered(() => Effect.succeed(answered()), createMessage)
+        const { usages } = yield* askMetered(
+          () => Effect.succeed(buildAnthropicAnswer('Hello')),
+          createMessage,
+        )
 
         assert.deepStrictEqual(usages, [
           {
@@ -170,10 +155,7 @@ describe('LlmClient.layerClientFromKey', () => {
       )
 
       const defect = yield* exit.pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
-      assert.strictEqual(
-        defect,
-        'LlmClient.recordRequests records no request of a streamed message',
-      )
+      assert.strictEqual(defect, 'LlmClient records no request of a streamed message')
       assert.deepStrictEqual(sentBytes, [])
     }),
   )

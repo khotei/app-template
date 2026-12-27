@@ -29,7 +29,7 @@ const runAdmin = (url: string, statement: string) =>
  * test's `TestClock` a `setTime` far ahead hangs the next statement, so the pool gets the live
  * clock.
  */
-const LiveClock = Layer.sync(Clock.Clock, () => Clock.Clock.defaultValue())
+const LiveClockTest = Layer.sync(Clock.Clock, () => Clock.Clock.defaultValue())
 
 /**
  * A test client: a `PgClient` on a fresh database copied from the migrated template, dropped when
@@ -46,7 +46,7 @@ export const PgClientTest = Layer.unwrap(
     )
 
     return PgClient.layer({ url: buildDatabaseUrl(adminUrl, database) }).pipe(
-      Layer.provide(LiveClock),
+      Layer.provide(LiveClockTest),
     )
   }),
 )

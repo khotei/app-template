@@ -18,11 +18,11 @@ describe('LlmUsagePeriodState.buildOpenFrom', () => {
 describe('LlmUsagePeriodState.buildCurrent', () => {
   it.each([
     {
-      name: 'the open period, ending 24 hours after its start',
-      openStartedAt: Option.some(DateTime.makeUnsafe('2026-12-15T10:00:00.000Z')),
+      name: 'the open period up to a millisecond before its end, 24 hours after its start',
+      openStartedAt: Option.some(DateTime.makeUnsafe('2026-12-14T20:00:00.001Z')),
       period: new LlmUsagePeriod({
-        endsAt: DateTime.makeUnsafe('2026-12-16T10:00:00.000Z'),
-        startedAt: DateTime.makeUnsafe('2026-12-15T10:00:00.000Z'),
+        endsAt: DateTime.makeUnsafe('2026-12-15T20:00:00.001Z'),
+        startedAt: DateTime.makeUnsafe('2026-12-14T20:00:00.001Z'),
       }),
     },
     {

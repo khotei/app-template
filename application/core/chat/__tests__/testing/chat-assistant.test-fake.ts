@@ -1,11 +1,12 @@
-import { Array as Arr, Effect, Layer, Ref, UndefinedOr } from 'effect'
+import { Effect, flow, Layer, UndefinedOr } from 'effect'
+import { Spy } from 'effect/testing'
 
 import type { LlmError } from '@app-template/kernel/llm/model'
+import { ranWith } from '@app-template/packages/testing'
 
-import { ChatAssistant } from '#chat/adapters/chat-assistant.llm'
-import type { AssistantReply } from '#chat/domain/assistant-reply/assistant-reply.model'
 import type { ChatTitle } from '#chat/domain/chat/chat.model'
 import type { ContextMessage } from '#chat/domain/message/message.model'
+import { ChatAssistant, type ChatAssistantAnswer } from '#chat/infra/adapters/chat-assistant.llm'
 
 /**
  * A recorder standing in for `ChatAssistant`: it returns `reply` for every reply, `summary` for
@@ -18,31 +19,24 @@ export function recordChatAssistant({
   summary,
   title,
 }: {
-  readonly reply?: Effect.Effect<AssistantReply, LlmError>
+  readonly reply?: Effect.Effect<ChatAssistantAnswer<'reply'>, LlmError>
   readonly summary?: Effect.Effect<string, LlmError>
   readonly title?: Effect.Effect<ChatTitle, LlmError>
 } = {}) {
-  const contexts = Ref.makeUnsafe<ReadonlyArray<ReadonlyArray<ContextMessage>>>([])
-  const summarised = Ref.makeUnsafe<ReadonlyArray<ReadonlyArray<ContextMessage>>>([])
-  const texts = Ref.makeUnsafe<ReadonlyArray<string>>([])
+  const contexts = Spy.effect((_context: ReadonlyArray<ContextMessage>) => Effect.void)
+  const summarised = Spy.effect((_context: ReadonlyArray<ContextMessage>) => Effect.void)
+  const texts = Spy.effect((_text: string) => Effect.void)
   const layer = Layer.mock(ChatAssistant, {
-    ...UndefinedOr.map(reply, (answer) => ({
-      reply: (context: ReadonlyArray<ContextMessage>) =>
-        Ref.update(contexts, (all) => Arr.append(all, context)).pipe(Effect.andThen(answer)),
-    })),
+    ...UndefinedOr.map(reply, (answer) => ({ reply: flow(contexts, Effect.andThen(answer)) })),
     ...UndefinedOr.map(summary, (answer) => ({
-      summarise: (context: ReadonlyArray<ContextMessage>) =>
-        Ref.update(summarised, (all) => Arr.append(all, context)).pipe(Effect.andThen(answer)),
+      summarise: flow(summarised, Effect.andThen(answer)),
     })),
-    ...UndefinedOr.map(title, (answer) => ({
-      proposeTitle: (text: string) =>
-        Ref.update(texts, (all) => Arr.append(all, text)).pipe(Effect.andThen(answer)),
-    })),
+    ...UndefinedOr.map(title, (answer) => ({ proposeTitle: flow(texts, Effect.andThen(answer)) })),
   })
   return {
-    contexts: Ref.get(contexts),
+    contexts: ranWith(contexts),
     layer,
-    summarised: Ref.get(summarised),
-    texts: Ref.get(texts),
+    summarised: ranWith(summarised),
+    texts: ranWith(texts),
   }
 }

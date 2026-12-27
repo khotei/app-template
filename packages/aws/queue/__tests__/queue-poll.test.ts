@@ -14,20 +14,12 @@ import {
   Result,
   Struct,
 } from 'effect'
-import { TestClock } from 'effect/testing'
+import { Spy, TestClock } from 'effect/testing'
 
-import { recordLogs } from '@app-template/packages/testing'
+import { ranWith, recordLogs } from '@app-template/packages/testing'
 
 import { QueuePoll } from '#aws/queue/queue-poll'
 import type { SqsEvent } from '#aws/queue/sqs-event'
-
-/** A consume that runs `handle` on each record's body, every record acknowledged. */
-const buildConsume =
-  (handle: (body: string) => Effect.Effect<unknown>) =>
-  ({ Records }: SqsEvent) =>
-    Effect.forEach(Records, ({ body }) => handle(body), { discard: true }).pipe(
-      Effect.as({ batchItemFailures: [] }),
-    )
 
 const queueUrl = 'http://sqs.test/000000000000/pinged-a1b2'
 const receiveRefused = new Cause.TimeoutError('receive refused')
@@ -40,12 +32,16 @@ const buildMessage = (ping: string) => ({
   ReceiptHandle: `receipt-${ping}`,
 })
 
-/** A call SQS took: its action, the queue's URL, the visibility it asked for, its entries' ids. */
+/**
+ * A call SQS took: its action, the queue's URL, the visibility it asked for, its entries' ids and
+ * the receipts of the messages they name.
+ */
 interface Asked {
   readonly action: 'delete' | 'hide' | 'receive'
   readonly url: string | undefined
   readonly visibility?: number | undefined
   readonly ids?: ReadonlyArray<string | undefined>
+  readonly receipts?: ReadonlyArray<string | undefined>
 }
 
 /** The entries of a batch call that SQS refuses: the one of the message `refused`. */
@@ -71,27 +67,25 @@ const refuseEntries = (
  */
 const layerSqsTest = (
   batches: ReadonlyArray<Array<ReturnType<typeof buildMessage>> | 'fail'>,
-  asked: Ref.Ref<ReadonlyArray<Asked>>,
+  asked: (call: Asked) => Effect.Effect<void>,
 ) => {
   const left = Ref.makeUnsafe(batches)
   return Layer.mock(SQSService, {
     changeMessageVisibilityBatch: ({ QueueUrl, Entries = [] }) =>
-      Ref.update(asked, (all) =>
-        Arr.append(all, {
-          action: 'hide',
-          ids: Arr.map(Entries, ({ Id }) => Id),
-          url: QueueUrl,
-          visibility: Entries[0]?.VisibilityTimeout,
-        }),
-      ).pipe(Effect.as({ $metadata: {}, Failed: refuseEntries(Entries), Successful: [] })),
+      asked({
+        action: 'hide',
+        ids: Arr.map(Entries, ({ Id }) => Id),
+        receipts: Arr.map(Entries, ({ ReceiptHandle }) => ReceiptHandle),
+        url: QueueUrl,
+        visibility: Entries[0]?.VisibilityTimeout,
+      }).pipe(Effect.as({ $metadata: {}, Failed: refuseEntries(Entries), Successful: [] })),
     deleteMessageBatch: ({ QueueUrl, Entries = [] }) =>
-      Ref.update(asked, (all) =>
-        Arr.append(all, {
-          action: 'delete',
-          ids: Arr.map(Entries, ({ Id }) => Id),
-          url: QueueUrl,
-        }),
-      ).pipe(
+      asked({
+        action: 'delete',
+        ids: Arr.map(Entries, ({ Id }) => Id),
+        receipts: Arr.map(Entries, ({ ReceiptHandle }) => ReceiptHandle),
+        url: QueueUrl,
+      }).pipe(
         Effect.andThen(
           Arr.some(Entries, ({ ReceiptHandle }) => ReceiptHandle === 'receipt-undeletable')
             ? Effect.fail(deleteRefused)
@@ -101,9 +95,7 @@ const layerSqsTest = (
     getQueueAttributes: () =>
       Effect.succeed({ $metadata: {}, Attributes: { VisibilityTimeout: '900' } }),
     receiveMessage: ({ QueueUrl, VisibilityTimeout }) =>
-      Ref.update(asked, (all) =>
-        Arr.append(all, { action: 'receive', url: QueueUrl, visibility: VisibilityTimeout }),
-      ).pipe(
+      asked({ action: 'receive', url: QueueUrl, visibility: VisibilityTimeout }).pipe(
         Effect.andThen(Ref.modify(left, (all) => [Arr.head(all), Arr.drop(all, 1)])),
         Effect.flatMap((found) => Effect.fromOption(found)),
         Effect.catch(() => Effect.never),
@@ -115,26 +107,15 @@ const layerSqsTest = (
   })
 }
 
+/** A consume that runs `handle` on each record's body, every record acknowledged. */
+const buildConsume =
+  (handle: (body: string) => Effect.Effect<unknown>) =>
+  ({ Records }: SqsEvent) =>
+    Effect.forEach(Records, ({ body }) => handle(body), { concurrency: 1, discard: true }).pipe(
+      Effect.as({ batchItemFailures: [] }),
+    )
+
 describe('QueuePoll.poll', () => {
-  it.effect('runs consume on each batch of the queue at the URL given', () =>
-    Effect.gen(function* () {
-      const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
-      const handled = yield* Deferred.make<string>()
-      const consume = buildConsume((ping) => Deferred.succeed(handled, ping))
-
-      const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
-        Effect.provide(layerSqsTest([[buildMessage('p1')]], asked)),
-        Effect.forkChild,
-      )
-      const ping = yield* Deferred.await(handled)
-      yield* Fiber.interrupt(polling)
-
-      assert.strictEqual(ping, 'p1')
-      const urls = Arr.map(yield* Ref.get(asked), ({ url }) => url)
-      assert.deepStrictEqual(Arr.dedupe(urls), [queueUrl])
-    }),
-  )
-
   it.effect('dies naming the queue when it reports no visibility, before any receive', () =>
     Effect.gen(function* () {
       const exit = yield* QueuePoll.poll(
@@ -158,7 +139,7 @@ describe('QueuePoll.poll', () => {
 
   it.effect('handles a later batch while an earlier batch is still being handled', () =>
     Effect.gen(function* () {
-      const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
+      const asked = Spy.effect((_call: Asked) => Effect.void)
       const handled = yield* Deferred.make<string>()
       const consume = buildConsume((ping) =>
         ping === 'slow' ? Effect.never : Deferred.succeed(handled, ping),
@@ -179,7 +160,7 @@ describe('QueuePoll.poll', () => {
     'hides a batch for a short time and hides it again while it is handled, so a stopped process gives it back soon',
     () =>
       Effect.gen(function* () {
-        const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
+        const asked = Spy.effect((_call: Asked) => Effect.void)
         const consume = buildConsume(() => Effect.never)
 
         const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
@@ -189,7 +170,7 @@ describe('QueuePoll.poll', () => {
         yield* TestClock.adjust('25 seconds')
         yield* Fiber.interrupt(polling)
 
-        const calls = yield* Ref.get(asked)
+        const calls = yield* ranWith(asked)
         const received = Arr.filter(calls, ({ action }) => action === 'receive')
         const hidden = Arr.filter(calls, ({ action }) => action === 'hide')
         assert.isTrue(Arr.every(received, ({ visibility }) => visibility === 30))
@@ -203,7 +184,7 @@ describe('QueuePoll.poll', () => {
   it.effect('receives again after a receive fails, logging its failure', () => {
     const { logs, layer: logger } = recordLogs()
     return Effect.gen(function* () {
-      const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
+      const asked = Spy.effect((_call: Asked) => Effect.void)
       const handled = yield* Deferred.make<string>()
       const consume = buildConsume((ping) => Deferred.succeed(handled, ping))
 
@@ -218,16 +199,109 @@ describe('QueuePoll.poll', () => {
       assert.strictEqual(ping, 'p1')
       assert.deepStrictEqual(
         Arr.map(logs, (line) => Struct.pick(line, ['level', 'message'])),
-        [{ level: 'Warn', message: 'Receiving again' }],
+        [{ level: 'Warn', message: 'queue receive failed' }],
       )
       assert.strictEqual(logs[0]?.error, receiveRefused)
     }).pipe(Effect.provide(logger))
   })
 
+  it.effect('handles ten batches at once, and receives the eleventh once one of them ends', () =>
+    Effect.gen(function* () {
+      const asked = Spy.effect((_call: Asked) => Effect.void)
+      const release = yield* Deferred.make<void>()
+      const consume = buildConsume((ping) =>
+        ping === 'p1' ? Deferred.await(release) : Effect.never,
+      )
+      const batches = Arr.makeBy(11, (index) => [buildMessage(`p${index + 1}`)])
+      // The loop never waits on the clock here, so it has gone as far as it can within these turns.
+      const countReceives = Effect.yieldNow.pipe(
+        Effect.repeat({ times: 200 }),
+        Effect.andThen(ranWith(asked)),
+        Effect.map((calls) => Arr.countBy(calls, ({ action }) => action === 'receive')),
+      )
+
+      const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
+        Effect.provide(layerSqsTest(batches, asked)),
+        Effect.forkChild,
+      )
+      const held = yield* countReceives
+      yield* Deferred.succeed(release, undefined)
+      const released = yield* countReceives
+      yield* Fiber.interrupt(polling)
+
+      assert.deepStrictEqual({ held, released }, { held: 10, released: 11 })
+    }),
+  )
+
+  it.effect('handles a message received after more empty receives than batches in flight', () =>
+    Effect.gen(function* () {
+      const asked = Spy.effect((_call: Asked) => Effect.void)
+      const handled = Spy.effect((_ping: string) => Effect.void)
+      const consume = buildConsume(handled)
+      const batches = [...Arr.makeBy(11, () => []), [buildMessage('p1')]]
+
+      const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
+        Effect.provide(layerSqsTest(batches, asked)),
+        Effect.forkChild,
+      )
+      yield* Effect.yieldNow.pipe(Effect.repeat({ times: 200 }))
+      yield* Fiber.interrupt(polling)
+
+      assert.deepStrictEqual(yield* ranWith(handled), ['p1'])
+    }),
+  )
+
+  it.effect('waits five seconds between receives that keep failing, never longer', () =>
+    Effect.gen(function* () {
+      const asked = Spy.effect((_call: Asked) => Effect.void)
+      const countReceives = ranWith(asked).pipe(Effect.map((calls) => calls.length))
+
+      const polling = yield* QueuePoll.poll(
+        queueUrl,
+        buildConsume(() => Effect.void),
+      ).pipe(Effect.provide(layerSqsTest(Arr.replicate('fail', 7), asked)), Effect.forkChild)
+      // The waits below five seconds are 0.5, 1, 2 and 4, so the fifth receive fails at 7.5.
+      yield* TestClock.adjust('12499 millis')
+      const before = yield* countReceives
+      yield* TestClock.adjust('1 millis')
+      const after = yield* countReceives
+      yield* Fiber.interrupt(polling)
+
+      assert.deepStrictEqual({ after, before }, { after: 6, before: 5 })
+    }),
+  )
+
+  it.effect("hands a message its consume reported failed back for the queue's own visibility", () =>
+    Effect.gen(function* () {
+      const asked = Spy.effect((_call: Asked) => Effect.void)
+      const consume = () => Effect.succeed({ batchItemFailures: [{ itemIdentifier: 'retried' }] })
+
+      const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
+        Effect.provide(layerSqsTest([[buildMessage('retried')]], asked)),
+        Effect.forkChild,
+      )
+      yield* Effect.yieldNow.pipe(Effect.repeat({ times: 200 }))
+      yield* Fiber.interrupt(polling)
+
+      assert.deepStrictEqual(
+        Arr.filter(yield* ranWith(asked), ({ action }) => action === 'hide'),
+        [
+          {
+            action: 'hide',
+            ids: ['0'],
+            receipts: ['receipt-retried'],
+            url: queueUrl,
+            visibility: 900,
+          },
+        ],
+      )
+    }),
+  )
+
   it.effect('handles the next batch after a delete fails, logging its failure', () => {
     const { logs, layer: logger } = recordLogs()
     return Effect.gen(function* () {
-      const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
+      const asked = Spy.effect((_call: Asked) => Effect.void)
       const handled = yield* Deferred.make<string>()
       const consume = buildConsume((ping) =>
         ping === 'undeletable' ? Effect.void : Deferred.succeed(handled, ping),
@@ -243,15 +317,15 @@ describe('QueuePoll.poll', () => {
       assert.strictEqual(ping, 'p1')
       assert.deepStrictEqual(
         Arr.map(logs, (line) => Struct.pick(line, ['level', 'message'])),
-        [{ level: 'Warn', message: 'The queue delivers the batch again' }],
+        [{ level: 'Warn', message: 'queue batch not settled' }],
       )
       assert.strictEqual(logs[0]?.error, deleteRefused)
     }).pipe(Effect.provide(logger))
   })
 
-  it.effect("names a batch call's entries by their messages' indexes in the call", () =>
+  it.effect('names its queue in a receive, hide and delete, and entries by message index', () =>
     Effect.gen(function* () {
-      const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
+      const asked = Spy.effect((_call: Asked) => Effect.void)
       const consume = ({ Records }: SqsEvent) =>
         Effect.succeed({
           batchItemFailures: pipe(
@@ -268,7 +342,7 @@ describe('QueuePoll.poll', () => {
         Effect.forkChild,
       )
       const calls = yield* Effect.yieldNow.pipe(
-        Effect.andThen(Ref.get(asked)),
+        Effect.andThen(ranWith(asked)),
         Effect.repeat({ until: (calls) => Arr.some(calls, ({ action }) => action === 'delete') }),
       )
       yield* Fiber.interrupt(polling)
@@ -277,13 +351,14 @@ describe('QueuePoll.poll', () => {
         Arr.filterMap(calls, (call) =>
           call.action === 'receive'
             ? Result.failVoid
-            : Result.succeed(Struct.pick(call, ['action', 'ids'])),
+            : Result.succeed(Struct.pick(call, ['action', 'ids', 'receipts'])),
         ),
         [
-          { action: 'hide', ids: ['0'] },
-          { action: 'delete', ids: ['0', '1'] },
+          { action: 'hide', ids: ['0'], receipts: ['receipt-retried'] },
+          { action: 'delete', ids: ['0', '1'], receipts: ['receipt-p1', 'receipt-p2'] },
         ],
       )
+      assert.deepStrictEqual(Arr.dedupe(Arr.map(calls, ({ url }) => url)), [queueUrl])
     }),
   )
 
@@ -295,7 +370,7 @@ describe('QueuePoll.poll', () => {
     ({ retried, logged }) => {
       const { logs, layer: logger } = recordLogs('queueMessageId', 'code', 'reason')
       return Effect.gen(function* () {
-        const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
+        const asked = Spy.effect((_call: Asked) => Effect.void)
         const consume = ({ Records }: SqsEvent) =>
           Effect.succeed({
             batchItemFailures: Arr.filterMap(Records, ({ messageId }) =>

@@ -25,10 +25,10 @@ paths:
   - **A name that will not come** is reported as a design finding, never settled with a vaguer
     word.
 - **Applicability:** exported functions, methods, types and errors. A private one-line helper is
-  judged at its call site. `process`, `handle`, `manage`, `data` and `helper` fail as the name of
-  what a unit does; the one method a framework or a role's interface calls a unit by keeps that
-  word (a message handler's `handle`). Where a step is written, in the body or apart under a name,
-  is not decided here; a step written in place counts as one step.
+  judged at its call site. `process`, `handle`, `manage`, `decide`, `data` and `helper` fail as the
+  name of what a unit does; the one method a framework or a role's interface calls a unit by keeps
+  that word (a message handler's `handle`). Where a step is written, in the body or apart under a
+  name, is not decided here; a step written in place counts as one step.
 - **Purpose:** a reader acts on the call, not the body: the name, the parameters, the result and
   the errors are all a reader trusts, so a write or a send the name hides runs where its caller
   believed it only read or computed.

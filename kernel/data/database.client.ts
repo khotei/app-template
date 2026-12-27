@@ -2,6 +2,7 @@ import type * as PgDrizzle from 'drizzle-orm/effect-postgres'
 
 import { PgClient } from '@effect/sql-pg'
 import { Config, Context, Duration, Effect, Layer, type Redacted } from 'effect'
+import type { SqlClient, SqlError } from 'effect/sql'
 
 import { Connect, type ConnectResource } from '@alchemy.run/aws/RDS/Connect'
 import { ConnectHttp } from '@alchemy.run/aws/RDS/ConnectHttp'
@@ -35,7 +36,7 @@ export type AuroraDatabaseResource<R, RSsl> = Effect.Effect<AuroraDatabaseAccess
 export class DatabaseClient extends Context.Service<
   DatabaseClient,
   PgDrizzle.EffectPgDatabase<typeof relations>
->()('@app-template/kernel/data/DatabaseClient', { make: DbClient.create(relations) }) {
+>()('@app-template/kernel/data/DatabaseClient', { make: DbClient.make(relations) }) {
   static readonly layer = Layer.effect(this, this.make)
 
   /**
@@ -45,7 +46,9 @@ export class DatabaseClient extends Context.Service<
    * CA read from a file in every process: Bun takes no `NODE_EXTRA_CA_CERTS` from an env file. It
    * goes when a process trusts floci's CA without that file.
    */
-  static readonly layerClientFromUrl = (url: Config.Config<Redacted.Redacted<string>>) =>
+  static readonly layerClientFromUrl = (
+    url: Config.Config<Redacted.Redacted<string>>,
+  ): Layer.Layer<PgClient.PgClient | SqlClient.SqlClient, Config.ConfigError | SqlError.SqlError> =>
     PgClient.layerConfig({ ssl: Config.succeed({ rejectUnauthorized: false }), url })
 
   /**

@@ -99,14 +99,14 @@ export class AppEnvResource {
    * whatever they are, the database's URL, each queue's URL by its name, and the ports and the
    * address the web's Vite proxies `/api` to.
    */
-  static readonly write = Effect.fn('AppEnvResource.write')(function* ({
+  static readonly declare = Effect.fn('AppEnvResource.declare')(function* ({
     databases,
     queues,
   }: AppEnvSources) {
     const stage = yield* Stage
+    const { resolve } = yield* Path.Path
     const base = yield* AlchemyStage.config.PORT_BASE
     const dotAlchemy = yield* dotAlchemyDirectory
-    const { resolve } = yield* Path.Path
 
     const ports = AppEnvResource.buildPorts(base)
     const apiUrl = `http://localhost:${ports.api}`
@@ -120,8 +120,12 @@ export class AppEnvResource {
           AWS_ACCESS_KEY_ID: 'test',
           AWS_ENDPOINT_URL: DEFAULT_LOCAL_ENDPOINT,
           AWS_REGION: FLOCI_REGION,
-          // Floci takes any secret; a short or common word would have the redactor of Alchemy's
-          // `Command` cut every word holding it out of the api's and the worker's output.
+          /*
+           * WORKAROUND(no issue): floci takes any secret, but the redactor of Alchemy's `Command`
+           * cuts a secret's text, whatever its length, out of any word the api and the worker
+           * print, so a short or common one garbles their logs. Any text serves once it cuts whole
+           * words alone.
+           */
           AWS_SECRET_ACCESS_KEY: Redacted.make('floci-secret-access-key'),
           DATABASE_URL,
           PORT: ports.api,

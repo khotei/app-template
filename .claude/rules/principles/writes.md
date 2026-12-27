@@ -34,14 +34,14 @@ paths:
 - **Subject:** the checks and writes of one module's flow, and the unit that orders them.
 - **Requirement:** a refused flow writes nothing, and an accepted one commits whole.
   - Every check that can refuse runs before the flow's first write.
-  - The writes commit in one transaction of this module, opened through the codebase's one way to
-    open a transaction, which the project's instructions name.
-  - A check over the aggregate the flow writes runs in the unit that writes it, and reads inside
-    that transaction.
+  - Writes that belong together commit in one transaction of this module, opened through the
+    codebase's one way to open a transaction, which the project's instructions name. A write that
+    commits alone is that one statement, with no transaction opened.
+  - A check over the aggregate the flow writes runs in the unit that writes it; the read it judges
+    may run before the transaction opens.
 - **Applicability:** relational rows.
   - No call to the outside (a language model, a remote API) runs inside the transaction; its
-    answer is stored afterwards, in a transaction of its own. When a message is sent is outside
-    this rule.
+    answer is stored afterwards. When a message is sent is outside this rule.
   - Object storage joins no transaction: its bytes are kept before the row that binds them, and
     deleted once the rows are gone.
   - A check over records beyond the one aggregate the flow writes (another module's answer, a
@@ -51,8 +51,8 @@ paths:
     the rows stored before it) runs after that write, inside the same transaction.
   - A write's own guard may repeat a check the flow made.
   - It does not cover writes that span two modules, nor whether a race may pass a check.
-- **Purpose:** a refused flow leaves nothing behind, a check judges what its commit will see, and
-  no transaction holds rows through a call to the outside.
+- **Purpose:** a refused flow leaves nothing behind, a rival that changes what a check read is the
+  write's guard's matter, and no transaction holds rows through a call to the outside.
 - **Tier:** strict.
 
 ### concurrent-rule-is-a-guard-in-the-write
@@ -67,8 +67,8 @@ paths:
   guard.
   - A rule that no single statement can hold, such as a count across records, takes no lock: a
     concurrent overshoot is accepted.
-  - What a write does when its guard changes no row, which fields it sets, a constraint the table
-    declares, and a typed answer to a lost race are outside this rule.
+  - What a write does when its guard changes no row, which fields it sets, and a constraint the
+    table declares are outside this rule.
 - **Purpose:** checks stay pure functions over a plain read and no row is held while other work
   runs: the database stays the last judge. A check made only before the write lets a rival writer
   break the rule in between, and a lock held in one process stops no other instance.

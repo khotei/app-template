@@ -50,10 +50,5 @@ export class StrangerApiClient extends Context.Service<
   static readonly layer = (
     baseUrl: string,
   ): Layer.Layer<StrangerApiClient, never, HttpClient.HttpClient> =>
-    Layer.effect(
-      StrangerApiClient,
-      Effect.gen(function* () {
-        return yield* ApiClient
-      }),
-    ).pipe(Layer.provide(layerApiClientTest(baseUrl)))
+    Layer.effect(StrangerApiClient, ApiClient).pipe(Layer.provide(layerApiClientTest(baseUrl)))
 }

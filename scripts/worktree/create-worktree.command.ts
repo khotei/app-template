@@ -22,7 +22,7 @@ const keep = Flag.Boolean('keep').pipe(
 export const createWorktree = Command.make('create-worktree', { app, keep, name }, (flags) =>
   Effect.gen(function* () {
     const worktrees = yield* WorktreeService
-    yield* worktrees.create(flags)
+    yield* worktrees.setUp(flags)
   }),
 ).pipe(
   Command.withDescription(

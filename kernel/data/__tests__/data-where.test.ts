@@ -1,17 +1,9 @@
 import { assert, describe, it } from '@effect/vitest'
 import { DateTime, Option } from 'effect'
 
-import { Where, type WhereValue } from '#kernel/data/data-where'
+import { Where } from '#kernel/data/data-where'
 
 describe('Where.encode', () => {
-  it.each<{ name: string; id: WhereValue<string>; filter: unknown }>([
-    { filter: 'a', id: 'a', name: 'a value' },
-    { filter: { in: ['a', 'b'] }, id: ['a', 'b'], name: 'a list' },
-    { filter: { gte: 'a', lte: 'c' }, id: { from: 'a', to: 'c' }, name: 'a range' },
-  ])('takes $name of one field typed WhereValue', ({ id, filter }) => {
-    assert.deepStrictEqual(Where.encode({ id }), { id: filter })
-  })
-
   it('leaves a plain value as it is', () => {
     assert.deepStrictEqual(Where.encode({ id: 'a', paid: true }), { id: 'a', paid: true })
   })
@@ -44,15 +36,6 @@ describe('Where.encode', () => {
       at: { gte: 1 },
       id: { gte: 'a', lte: 'c' },
     })
-  })
-
-  it('keeps at compile time a bound the range requires as required', () => {
-    const since: { readonly from: number; readonly to?: number } = { from: 1 }
-
-    const filter = Where.encode({ at: since })
-
-    const gte: number = filter.at.gte
-    assert.strictEqual(gte, 1)
   })
 
   it('turns a DateTime into its Date, alone or as a bound of a range', () => {

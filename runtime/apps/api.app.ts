@@ -1,4 +1,4 @@
-import { Deferred, Duration, Effect, Layer } from 'effect'
+import { Deferred, Effect, Layer } from 'effect'
 import { HttpEffect, HttpMiddleware, HttpRouter, type HttpServerResponse } from 'effect/http'
 
 import * as Lambda from '@alchemy.run/aws/Lambda'
@@ -9,6 +9,7 @@ import type { StageKind } from '@app-template/kernel/config'
 import { DatabaseClient } from '@app-template/kernel/data'
 import { AppQueues } from '@app-template/queues'
 
+import { apiDeadline } from '#runtime/apps/api-deadline'
 import { CurrentStage } from '#runtime/common/current-stage'
 import { Database } from '#runtime/resources/database.resource'
 import { SQSQueue } from '#runtime/templates/sqs-queue.template'
@@ -57,9 +58,9 @@ const runAsRequestRoot = Effect.fnUntraced(function* <E, R>(
 
 /**
  * The Lambda that serves the api's routes on its Function URL, under `make app-start MODE=stack` in
- * floci and on a deploy on AWS alike. A request is cut at `timeout`, past the 45 s its connection may wait for a database that wakes; at
- * 128 MB, Lambda's default, its init is killed (floci: exit 137). Its props are an Effect for the
- * database's `lambdaEnv`, which orders its update after the migrations.
+ * floci and on a deploy on AWS alike. At 128 MB, Lambda's default, its init is killed (floci: exit
+ * 137). Its props are an Effect for the database's `lambdaEnv`, which orders its update after the
+ * migrations.
  *
  * WORKAROUND(alchemy-run/alchemy#3753): a `Function`, not a `WebFunction`, as Alchemy's bundle
  * leaves `@aws-sdk/*` out, which a Web Function's runtime does not provide; a `WebFunction` once
@@ -75,7 +76,7 @@ export default class ApiFunction extends Lambda.Function<ApiFunction>()(
       functionUrl: true,
       main: import.meta.url,
       memorySize: 256,
-      timeout: Duration.seconds(60),
+      timeout: apiDeadline,
     }
   }),
   Effect.gen(function* () {

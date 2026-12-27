@@ -16,7 +16,7 @@ paths:
   that is no module (a platform part, a package). An entry is a file of a module or shared part
   whose named exports are all that outside code may import.
 - **Requirement:** outside code takes only names an entry exports, never a file behind it, a
-  mapper, a check or move group, or a namespace import of an entry. Each entry exports by name,
+  mapper, a rule group, or a namespace import of an entry. Each entry exports by name,
   never by wildcard, serves one kind of reader, and gains a name only when a reader of that kind
   takes it; a name is exported by one entry.
 - **Applicability:** every import from outside the module or shared part: from another module, a

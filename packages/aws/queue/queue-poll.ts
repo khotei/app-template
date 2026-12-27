@@ -61,7 +61,7 @@ const logRefused = (
           reason: Message,
         }),
       ),
-    { discard: true },
+    { concurrency: 1, discard: true },
   )
 
 /** A queue's long poll in a process, as a Lambda's event source hands it batches. */
@@ -169,16 +169,19 @@ export class QueuePoll {
           WaitTimeSeconds: 1,
         })
         .pipe(
-          Effect.tapError((error) => Effect.logWarning('Receiving again', Cause.fail(error))),
+          Effect.tapError((error) => Effect.logWarning('queue receive failed', Cause.fail(error))),
           Effect.retry(QueuePoll.receiveRetry),
           // The retry never ends, so no failure is left: the type keeps SQS's, which this drops.
           Effect.orDie,
         )
-      if (Arr.isReadonlyArrayEmpty(Messages)) return yield* inFlight.release(1)
+      if (Arr.isReadonlyArrayEmpty(Messages)) {
+        yield* inFlight.release(1)
+        return
+      }
       yield* FiberSet.run(
         handling,
         handleBatch(Messages).pipe(
-          Effect.ignore({ log: 'Warn', message: 'The queue delivers the batch again' }),
+          Effect.ignore({ log: 'Warn', message: 'queue batch not settled' }),
           Effect.ensuring(inFlight.release(1)),
         ),
       )

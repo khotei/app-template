@@ -1,0 +1,162 @@
+import { assert, describe, it } from '@effect/vitest'
+import { Effect, Option, Struct } from 'effect'
+import { Spy } from 'effect/testing'
+
+import { LlmUsagePurpose } from '@app-template/application/usage/domain'
+import { recordBilledOwners } from '@app-template/application/usage/testing'
+import { assertSchemaEquals, ranWith, recordLogs } from '@app-template/packages/testing'
+
+import { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
+import { MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
+import type { MessageWhere } from '#chat/infra/data/message.repository'
+import { TitleChatUseCase } from '#chat/use-cases/title-chat.use-case'
+import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
+import {
+  recordChatReads,
+  recordChatWrites,
+  stubMessageRead,
+} from '#testing/chat/chat-repository.test-fake'
+import {
+  chat,
+  chatId,
+  firstMessage,
+  lisbonWeekend,
+  owner,
+  stranger,
+} from '#testing/chat/chat.test-fixture'
+import { layerChatTest } from '#testing/chat/chat.test-layer'
+
+describe('TitleChatUseCase', () => {
+  describe('title', () => {
+    it.effect(
+      "titles the user's untitled chat from the first 2 000 characters of the one message its ids name, reading and writing the chat only while it is untitled",
+      () => {
+        const long = new UserMessage({
+          ...firstMessage,
+          text: `${'a'.repeat(2_000)}${'b'.repeat(1_000)}`,
+        })
+        const read = new Chat({
+          ...chat,
+          context: Option.some({ compacted: 'A summary.', headMessageId: firstMessage.id }),
+        })
+        const assistant = recordChatAssistant({ title: Effect.succeed(lisbonWeekend) })
+        const meter = recordBilledOwners()
+        const { logs, layer: logger } = recordLogs()
+        const getMessage = Spy.effect((_where: MessageWhere) => Effect.succeed(long))
+        const chatReads = recordChatReads(read)
+        const chats = recordChatWrites(chatReads.mock)
+        return Effect.gen(function* () {
+          const titles = yield* TitleChatUseCase
+
+          yield* titles.title({ chatId, id: firstMessage.id, userId: owner })
+
+          assert.deepStrictEqual(yield* ranWith(getMessage), [
+            { chatId, id: firstMessage.id, userId: owner },
+          ])
+          assert.deepStrictEqual(yield* chatReads.reads, [
+            { id: chatId, title: Option.none(), userId: owner },
+          ])
+          assert.deepStrictEqual(yield* chats.updates, [
+            {
+              chat: new Chat({ ...read, title: Option.some(lisbonWeekend) }),
+              where: { title: Option.none() },
+            },
+          ])
+          assert.deepStrictEqual(yield* assistant.texts, ['a'.repeat(2_000)])
+          assert.deepStrictEqual(yield* meter.billed, [
+            {
+              answer: lisbonWeekend,
+              owner: { purpose: LlmUsagePurpose.make('title'), userId: owner },
+            },
+          ])
+          assert.deepStrictEqual(logs, [])
+        }).pipe(
+          Effect.provide([
+            layerChatTest(
+              {
+                chats: Struct.pick(chats.mock, ['getOne', 'update']),
+                messages: stubMessageRead(getMessage),
+              },
+              { assistant: assistant.layer, meter: meter.layer },
+            ),
+            logger,
+          ]),
+        )
+      },
+    )
+
+    it.effect(
+      "of ids whose message its read finds none of, another user's, fails MessageNotFoundError, without asking",
+      () => {
+        const assistant = recordChatAssistant({
+          title: Effect.succeed(lisbonWeekend),
+        })
+        const getMessage = Spy.effect((where: MessageWhere) =>
+          Effect.fail(new MessageNotFoundError({ id: where.id })),
+        )
+        return Effect.gen(function* () {
+          const titles = yield* TitleChatUseCase
+
+          const error = yield* titles
+            .title({ chatId, id: firstMessage.id, userId: stranger })
+            .pipe(Effect.flip)
+
+          assertSchemaEquals(
+            MessageNotFoundError,
+            error,
+            new MessageNotFoundError({ id: firstMessage.id }),
+          )
+          assert.deepStrictEqual(yield* ranWith(getMessage), [
+            { chatId, id: firstMessage.id, userId: stranger },
+          ])
+          assert.deepStrictEqual(yield* assistant.texts, [])
+        }).pipe(
+          Effect.provide(
+            layerChatTest(
+              { messages: stubMessageRead(getMessage) },
+              { assistant: assistant.layer },
+            ),
+          ),
+        )
+      },
+    )
+
+    it.effect(
+      'when its read finds no untitled chat, one titled or deleted before it, fails ChatNotFoundError after the billed ask, writing no title',
+      () => {
+        const assistant = recordChatAssistant({ title: Effect.succeed(lisbonWeekend) })
+        const meter = recordBilledOwners()
+        const chats = recordChatWrites({
+          getOne: (where) => Effect.fail(new ChatNotFoundError({ id: where.id })),
+        })
+        return Effect.gen(function* () {
+          const titles = yield* TitleChatUseCase
+
+          const error = yield* titles
+            .title({ chatId, id: firstMessage.id, userId: owner })
+            .pipe(Effect.flip)
+
+          assertSchemaEquals(ChatNotFoundError, error, new ChatNotFoundError({ id: chatId }))
+          assert.deepStrictEqual(yield* chats.updates, [])
+          assert.deepStrictEqual(yield* assistant.texts, ['Plan a weekend in Lisbon'])
+          assert.deepStrictEqual(yield* meter.billed, [
+            {
+              answer: lisbonWeekend,
+              owner: { purpose: LlmUsagePurpose.make('title'), userId: owner },
+            },
+          ])
+        }).pipe(
+          Effect.provide(
+            layerChatTest(
+              {
+                chats: Struct.pick(chats.mock, ['getOne', 'update']),
+                messages: stubMessageRead(() => Effect.succeed(firstMessage)),
+              },
+              { assistant: assistant.layer, meter: meter.layer },
+            ),
+          ),
+        )
+      },
+    )
+  })
+})

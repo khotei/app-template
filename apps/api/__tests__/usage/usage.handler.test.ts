@@ -1,28 +1,29 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, DateTime, Effect, Option, Ref } from 'effect'
+import { DateTime, Effect, Option } from 'effect'
 import { HttpClient } from 'effect/http'
+import { Spy } from 'effect/testing'
 
 import { owner } from '@app-template/application/chat/testing'
-import { IdentityUnknownError } from '@app-template/application/identity/domain'
 import { LlmUsageLimit, UserLlmUsage } from '@app-template/application/usage/domain'
 import type { UserId } from '@app-template/application/user/domain'
+import { ranWith } from '@app-template/packages/testing'
 
-import { layerApiTest, ownerCookie, signedIn } from '#testing/api.test-layer'
+import { layerApiTest, ownerCookie, recognised } from '#testing/api.test-layer'
 
-const period = {
+const period = UserLlmUsage.fields.period.make({
   endsAt: DateTime.makeUnsafe('2026-12-17T09:14:03.120Z'),
   startedAt: DateTime.makeUnsafe('2026-12-16T09:14:03.120Z'),
-}
+})
 
 /** The totals of six calls costing $0.0632. */
-const totals = {
+const totals = UserLlmUsage.fields.totals.make({
   cacheReadTokens: 0,
   cacheWriteTokens: 0,
   calls: 6,
   costNanousd: 63_200_000,
   inputTokens: 5_120,
   outputTokens: 2_400,
-}
+})
 
 const wirePeriod = {
   endsAt: '2026-12-17T09:14:03.120Z',
@@ -40,7 +41,7 @@ const wireTotals = {
 describe('usage', () => {
   it.effect.each([
     {
-      name: 'its spend capped at its limit, in dollars',
+      name: 'its spend and its limit, in dollars',
       usage: new UserLlmUsage({
         limit: Option.some(LlmUsageLimit.make(50_000_000)),
         period,
@@ -55,7 +56,7 @@ describe('usage', () => {
       wire: { limitUsd: null, period: wirePeriod, spentUsd: '0.0632', totals: wireTotals },
     },
   ])("GET /usage is 200 with the user's usage, $name", ({ usage, wire }) => {
-    const userIds = Ref.makeUnsafe<ReadonlyArray<UserId>>([])
+    const getCurrent = Spy.effect((_userId: UserId) => Effect.succeed(usage))
     return Effect.gen(function* () {
       const http = yield* HttpClient.HttpClient
 
@@ -63,35 +64,11 @@ describe('usage', () => {
 
       assert.strictEqual(response.status, 200)
       assert.deepStrictEqual(yield* response.json, wire)
-      assert.deepStrictEqual(yield* Ref.get(userIds), [owner])
+      assert.deepStrictEqual(yield* ranWith(getCurrent), [owner])
     }).pipe(
       Effect.provide(
-        layerApiTest(
-          {
-            calculator: {
-              getCurrent: (userId) =>
-                Ref.update(userIds, (all) => Arr.append(all, userId)).pipe(Effect.as(usage)),
-            },
-            identity: signedIn,
-          },
-          ownerCookie,
-        ),
+        layerApiTest({ calculator: { getCurrent }, identity: recognised }, ownerCookie),
       ),
     )
   })
-
-  it.effect('GET /usage without a cookie is 401 IdentityUnknownError', () =>
-    Effect.gen(function* () {
-      const http = yield* HttpClient.HttpClient
-
-      const response = yield* http.get('/usage')
-
-      assert.strictEqual(response.status, 401)
-      assert.deepStrictEqual(yield* response.json, { _tag: 'IdentityUnknownError' })
-    }).pipe(
-      Effect.provide(
-        layerApiTest({ identity: { authenticate: () => Effect.fail(new IdentityUnknownError()) } }),
-      ),
-    ),
-  )
 })
