@@ -23,11 +23,19 @@ export const attr = (name: string) => {
   return make
 }
 
-const make = 2
+const makeStream = 2
+
+const make = 3
 
 namespace Element {
-  export const reset = 3
+  export const reset = 4
 }
+
+export interface Slot {}
+
+export const Slot = 5
+
+export type Name = string
 `
 
 /** A dev server with the plugin alone, over a folder that holds one lesson and one other folder. */
@@ -65,7 +73,7 @@ const served = Effect.gen(function* () {
       const response = await fetch(`${vite.resolvedUrls?.local[0]}__lesson-files/${path}`)
       return { status: response.status, text: await response.text() }
     })
-  return { get, root, vite }
+  return { get, library, root, vite }
 })
 
 describe('lessonFilesPlugin', () => {
@@ -108,6 +116,16 @@ describe('lessonFilesPlugin', () => {
 
   it.effect.each([
     {
+      cited: '`ui/View.ts:1`',
+      expected: { cited: 1, first: 1, last: '  return make' },
+      name: 'the first line, which none leads to',
+    },
+    {
+      cited: '`ui/View.ts:2`',
+      expected: { cited: 2, first: 1, last: '  return make' },
+      name: 'the second line, from the one before it',
+    },
+    {
       cited: '`ui/View.ts:6`',
       expected: { cited: 6, first: 4, last: '}' },
       name: 'a line, from two lines before it',
@@ -119,12 +137,22 @@ describe('lessonFilesPlugin', () => {
     },
     {
       cited: '`ui/View.ts › make`',
-      expected: { cited: 11, first: 11, last: 'const make = 2' },
+      expected: { cited: 13, first: 13, last: 'const make = 3' },
       name: "a name, from the file's own declaration of it",
     },
     {
+      cited: '`ui/View.ts › Slot`',
+      expected: { cited: 21, first: 21, last: 'export const Slot = 5' },
+      name: 'a value, not at the type of its name',
+    },
+    {
+      cited: '`ui/View.ts › Name`',
+      expected: { cited: 23, first: 23, last: 'export type Name = string' },
+      name: 'a type that no value shares its name with',
+    },
+    {
       cited: '`ui/View.ts › reset`',
-      expected: { cited: 14, first: 14, last: '}' },
+      expected: { cited: 16, first: 16, last: '}' },
       name: 'a name that is declared inside another',
     },
   ])('shows the source at $name', ({ cited: citation, expected }) =>
@@ -137,22 +165,26 @@ describe('lessonFilesPlugin', () => {
 
       const { excerpts, sources } = yield* decodeCode(text)
       assert.deepStrictEqual(
-        excerpts.map(({ cited, first, lines }) => ({
+        excerpts.map(({ caption, cited, first, lines }) => ({
+          caption,
           cited,
           first,
           last: toText(lines).split('\n').at(-1),
         })),
-        [expected],
+        [{ caption: `It stops: ${citation}.`, ...expected }],
       )
       assert.deepStrictEqual(sources, [])
     }).pipe(Effect.provide(BunFileSystem.layer)),
   )
 
-  it.effect('shows eight lines at most', () =>
+  it.effect.each([
+    { length: 8, name: 'all eight of a source that has no more' },
+    { length: 9, name: 'eight of a source that has nine' },
+  ])('shows $name', ({ length }) =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem
       const { get, root } = yield* served
-      const long = Array.from({ length: 12 }, (_, index) => `f(${index + 1})`).join('\n')
+      const long = Array.from({ length }, (_, index) => `f(${index + 1})`).join('\n')
       yield* fs.writeFileString(`${root}/../../repos/effect/packages/effect/src/ui/View.ts`, long)
       yield* fs.writeFileString(`${root}/l01-loop/ask-box.ts`, '// It stops: `ui/View.ts:3`.')
 
@@ -169,12 +201,18 @@ describe('lessonFilesPlugin', () => {
   it.effect.each([
     { cited: '`ui/Gone.ts:3`', source: { names: [], path: 'ui/Gone.ts' } },
     { cited: '`ui/View.ts › gone`', source: { names: ['gone'], path: 'ui/View.ts' } },
+    { cited: '`ui/View.ts › Slot.key`', source: { names: ['Slot.key'], path: 'ui/View.ts' } },
     { cited: '`ui/View.ts`', source: { names: [], path: 'ui/View.ts' } },
+    { cited: '`ui/View.ts:0`', source: { names: [], path: 'ui/View.ts' } },
+    { cited: '`ui/View.ts:10`', source: { names: [], path: 'ui/View.ts' } },
+    { cited: '`ui/View.ts:99`', source: { names: [], path: 'ui/View.ts' } },
+    { cited: '`ui/Linked.ts:1`', source: { names: [], path: 'ui/Linked.ts' } },
   ])('keeps a citation it shows no line of as a source: $cited', ({ cited, source }) =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem
-      const { get, root } = yield* served
+      const { get, library, root } = yield* served
       yield* fs.writeFileString(`${root}/l01-loop/ask-box.ts`, `// It stops: ${cited}.`)
+      yield* fs.symlink(`${root}/api/l02-copy/chat.ts`, `${library}/Linked.ts`)
 
       const { text } = yield* get('l01-loop')
 
@@ -195,6 +233,39 @@ describe('lessonFilesPlugin', () => {
 
       const { api } = yield* decodeCode(answer.text)
       assert.deepStrictEqual(api, ['api/chat.model.ts'])
+    }).pipe(Effect.provide(BunFileSystem.layer)),
+  )
+
+  it.effect("names the workbench's cases that a fixture of the lesson makes", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const { get, root } = yield* served
+      const text = 'export const A = Case.make(AskBox, { empty: {} })\n'
+      yield* fs.writeFileString(`${root}/l01-loop/__tests__/ask-box.test-fixture.ts`, text)
+
+      const answer = yield* get('l01-loop')
+
+      const { cases } = yield* decodeCode(answer.text)
+      assert.deepStrictEqual(cases, ['AskBox/empty'])
+    }).pipe(Effect.provide(BunFileSystem.layer)),
+  )
+
+  it.effect.each([
+    { link: 'chat.ts', name: 'a file', target: 'api/l02-copy/chat.ts' },
+    { link: 'copy', name: 'the files of a folder', target: 'api/l02-copy' },
+  ])('leaves out $name that a link reaches outside the lesson', ({ link, target }) =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const { get, root } = yield* served
+      yield* fs.symlink(`${root}/${target}`, `${root}/l01-loop/${link}`)
+
+      const { text } = yield* get('l01-loop')
+
+      const { files } = yield* decodeCode(text)
+      assert.deepStrictEqual(
+        files.map(({ path }) => path),
+        ['__tests__/ask-box.test.ts', 'ask-box.css', 'ask-box.ts', 'index.html'],
+      )
     }).pipe(Effect.provide(BunFileSystem.layer)),
   )
 

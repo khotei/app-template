@@ -21,6 +21,21 @@ describe('CodeText.buildCitations', () => {
       text: '/*\n * The title\n *\n * A save reloads, `ui/View.ts:9`.\n */',
     },
     {
+      caption: 'It runs once: `ui/View.ts:9`.',
+      name: 'a sentence that goes on over two one-line comments',
+      text: '// Before. It runs\n// once: `ui/View.ts:9`.\ninit()',
+    },
+    {
+      caption: 'Rows are paired by place. `ui/View.ts:9`.',
+      name: 'the sentence before a citation that stands alone',
+      text: '/*\n * Before. Rows are paired by place.\n * `ui/View.ts:9`.\n */',
+    },
+    {
+      caption: '🔬 `ui/View.ts:9`. `Rule` there has the ready ones.',
+      name: 'the sentence after a citation that opens its mark',
+      text: '/*\n * ⚛️ As in JSX.\n * 🔬 `ui/View.ts:9`. `Rule` there has the ready ones. After.\n */',
+    },
+    {
       caption: 'a mount: `ui/View.ts:9`',
       name: "a table's cell",
       text: '/*\n *   on the screen      a mount: `ui/View.ts:9`\n */',
@@ -32,12 +47,17 @@ describe('CodeText.buildCitations', () => {
   })
 
   it.each([
-    { name: 'after its file', text: '`ui/View.ts › make`' },
-    { name: "on the comment's next line", text: '/*\n * `ui/View.ts ›\n *   make`\n */' },
-  ])('finds the name that stands $name', ({ text }) => {
+    { expected: 'make', name: 'after its file', text: '`ui/View.ts › make`' },
+    {
+      expected: 'make',
+      name: "on the comment's next line",
+      text: '/*\n * `ui/View.ts ›\n *   make`\n */',
+    },
+    { expected: 'Outlet.key', name: 'with its member', text: '`ui/View.ts › Outlet.key`' },
+  ])('finds the name that stands $name', ({ expected, text }) => {
     const [citation] = CodeText.buildCitations(text)
 
-    assert.deepStrictEqual(citation?.name, Option.some('make'))
+    assert.deepStrictEqual(citation?.name, Option.some(expected))
   })
 
   it('takes a name that stands without its file for one of the file before', () => {

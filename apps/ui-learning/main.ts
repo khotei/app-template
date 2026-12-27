@@ -25,6 +25,7 @@ import { ChatRoute } from '#ui-learning/l17-routes/chat-route'
 import { MessageHistory } from '#ui-learning/l18-speed/message-history'
 import { RenderLogLayer } from '#ui-learning/l18-speed/render-log.layer'
 import { ChatDesk } from '#ui-learning/l20-slice/chat-desk'
+import { LessonBack } from '#ui-learning/lesson-back.util'
 import { LessonTable } from '#ui-learning/lesson-table.util'
 import type { PageFolder } from '#ui-learning/site/course'
 import { getLessonFolder } from '#ui-learning/site/lesson-address'
@@ -82,14 +83,7 @@ Option.match(LessonTable.pick(lessons, location.pathname), {
   // The site says what an address with no lesson is, and how to run one with a server of its own.
   onNone: () => location.replace(lessonPage),
   onSome: (lesson) => {
-    if (isAlone) {
-      // Outside the root, so that the lesson and what its comments say of the page stay as they are.
-      const back = document.createElement('a')
-      back.className = 'lesson-back'
-      back.href = lessonPage
-      back.textContent = '← The lesson’s page'
-      root.before(back)
-    }
+    if (isAlone) LessonBack.add(root, lessonPage)
     return lesson.pipe(Layer.provide(DevToolsLayer), Layer.launch, Effect.runFork)
   },
 })

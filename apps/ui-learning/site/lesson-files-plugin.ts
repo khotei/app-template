@@ -13,7 +13,12 @@ import {
 } from 'effect'
 
 import { type Citation, CodeText } from '#ui-learning/site/code-text'
-import { lessonFilesPath, lessonFolder, savedEvent } from '#ui-learning/site/lesson-address'
+import {
+  lessonFilesPath,
+  lessonFolder,
+  libraryFolder,
+  savedEvent,
+} from '#ui-learning/site/lesson-address'
 import type { Excerpt, LessonFile } from '#ui-learning/site/lesson-files'
 
 const languages = ['css', 'html', 'ts'] as const
@@ -21,17 +26,32 @@ const languages = ['css', 'html', 'ts'] as const
 type Language = (typeof languages)[number]
 
 const colour = (text: string, lang: Language) =>
-  Effect.map(
-    Effect.promise(() => codeToTokensBase(text, { lang, theme: 'github-light-default' })),
-    (lines) =>
-      Arr.map(lines, (tokens) =>
-        Arr.map(tokens, ({ color = '', content }) => ({ color, text: content })),
+  Effect.promise(() => codeToTokensBase(text, { lang, theme: 'github-light-default' })).pipe(
+    Effect.flatMap((lines) =>
+      Effect.forEach(lines, (tokens) =>
+        Effect.forEach(tokens, ({ color, content }) =>
+          Effect.map(Effect.fromNullishOr(color), (found) => ({ color: found, text: content })),
+        ),
       ),
+    ),
+    // The theme gives every piece a colour, though Shiki's type lets one have none.
+    Effect.orDie,
   )
+
+/** The text of a folder's file. Fails where a link leads from its path to any other. */
+const readInside = Effect.fnUntraced(function* (folder: string, path: string) {
+  const fs = yield* FileSystem.FileSystem
+  const root = yield* fs.realPath(folder)
+  const file = yield* fs
+    .realPath(`${folder}/${path}`)
+    .pipe(Effect.filterOrFail((real) => real === `${root}/${path}`))
+  return yield* fs.readFileString(file)
+})
 
 const readFiles = Effect.fnUntraced(function* (folder: string) {
   const fs = yield* FileSystem.FileSystem
-  const paths = Arr.sort(yield* fs.readDirectory(folder, { recursive: true }), Order.String)
+  const names = yield* fs.readDirectory(folder, { recursive: true })
+  const paths = Arr.sort(names, Order.String)
   const files = yield* Effect.forEach(
     Arr.flatMap(paths, (path) =>
       Arr.map(
@@ -40,8 +60,9 @@ const readFiles = Effect.fnUntraced(function* (folder: string) {
       ),
     ),
     ({ lang, path }) =>
-      fs.readFileString(`${folder}/${path}`).pipe(
+      readInside(folder, path).pipe(
         Effect.map((text) => Option.some({ lang, path, text })),
+        Effect.catchTag('NoSuchElementError', () => Effect.succeedNone),
         // An editor that saves by a rename takes the file away for a moment after it was listed.
         Effect.catchReason('PlatformError', 'NotFound', () => Effect.succeedNone),
       ),
@@ -50,34 +71,43 @@ const readFiles = Effect.fnUntraced(function* (folder: string) {
 })
 
 const findDeclaration = (lines: ReadonlyArray<string>, name: string) => {
-  const declaration = `(?:export )?(?:declare )?(?:abstract )?(?:class|const|function|interface|type) ${name}\\b`
-  const find = (pattern: RegExp) => Arr.findFirstIndex(lines, (line) => pattern.test(line))
-  // The file's own before one of the same name inside a function.
-  return Option.orElse(find(new RegExp(`^${declaration}`)), () =>
-    find(new RegExp(`^ +${declaration}`)),
+  const find = (indent: string, kinds: string) => {
+    const declaration = new RegExp(
+      `^${indent}(?:export )?(?:declare )?(?:abstract )?(?:${kinds}) ${name}\\b`,
+    )
+    return Arr.findFirstIndex(lines, (line) => declaration.test(line))
+  }
+  // The file's own before one inside a function, and a value before the type of its name.
+  return find('', 'class|const|function').pipe(
+    Option.orElse(() => find('', 'interface|type')),
+    Option.orElse(() => find(' +', 'class|const|function|interface|type')),
   )
 }
 
 const shownLines = 8
 
-/** What a card shows of the library. Fails where the file, or the name in it, is not found. */
+/** What a card shows of the library. Fails where the file, or the place in it, is not found. */
 const readExcerpt = Effect.fnUntraced(function* (
   library: string,
   { caption, line, name, path }: Citation,
 ) {
-  const fs = yield* FileSystem.FileSystem
-  const source = Str.split(yield* fs.readFileString(`${library}/${path}`), '\n')
+  const text = yield* readInside(library, path)
+  const source = Str.split(text, '\n')
   const cited = yield* Effect.fromOption(
     Option.orElse(line, () =>
       Option.flatMap(name, (declared) =>
-        Option.map(findDeclaration(source, declared), Num.increment),
+        Option.map(findDeclaration(source, declared), (index) => Num.increment(index)),
       ),
     ),
   )
+  // A line that is empty, or past the end once the library has moved on, has nothing to show.
+  yield* Effect.fromOption(
+    Option.filter(Arr.get(source, cited - 1), (line) => Str.isNonEmpty(line)),
+  )
   // Two lines lead to a cited one, but not the end of a doc. A declaration leads itself.
-  const before = Option.isSome(line) ? Arr.takeRight(source.slice(0, cited - 1), 2) : []
+  const before = Option.isSome(line) ? Arr.takeRight(Arr.take(source, cited - 1), 2) : []
   const lead = Arr.dropWhile(before, (text) => /^\s*\*/.test(text))
-  const rest = Arr.takeWhile(source.slice(cited - 1), (text) => Str.isNonEmpty(text))
+  const rest = Arr.takeWhile(Arr.drop(source, cited - 1), (text) => Str.isNonEmpty(text))
   const lines = yield* colour(Arr.join(Arr.take([...lead, ...rest], shownLines), '\n'), 'ts')
   return { caption, cited, first: cited - lead.length, lines, path } satisfies Excerpt
 })
@@ -93,9 +123,8 @@ const readLesson = Effect.fnUntraced(function* ({
   const [excerpts, unshown] = yield* Effect.partition(
     Arr.flatMap(texts, ({ text }) => CodeText.buildCitations(text)),
     (citation) =>
-      Effect.mapError(
-        readExcerpt(`${root}/../../repos/effect/packages/effect/src`, citation),
-        () => citation,
+      readExcerpt(`${root}/../../repos/effect/${libraryFolder}`, citation).pipe(
+        Effect.mapError(() => citation),
       ),
   )
   return {
@@ -109,8 +138,9 @@ const readLesson = Effect.fnUntraced(function* ({
 
 /**
  * Hands the site a lesson's files as they are on the disk, coloured, with the lines of the library
- * they cite, and tells it when a file is saved. Only a lesson's folder is answered, and a citation
- * is a path in the library alone, so no other file of the machine can be asked for.
+ * they cite, and tells it when a file is saved. Only a lesson's folder is answered, a citation is a
+ * path in the library alone, and a link out of either is not followed, so no other file of the
+ * machine can be asked for.
  */
 export const lessonFilesPlugin = (): Plugin => ({
   configureServer: ({ config, middlewares, watcher, ws }) => {

@@ -578,6 +578,10 @@ html:has(.lesson__steps) {
   padding: 0.5rem;
 }
 
+.references__source pre:focus-visible {
+  outline-offset: -2px;
+}
+
 /* The title is still read out, and the arrow stands for it. */
 @media (width < 60rem) {
   .site__steps span {

@@ -1,4 +1,4 @@
-import { Array as Arr, Option, pipe, Record, Result, String as Str } from 'effect'
+import { Array as Arr, Number as Num, Option, pipe, Record, Result, String as Str } from 'effect'
 
 import type { CodeLines } from '#ui-learning/site/lesson-files'
 
@@ -12,7 +12,7 @@ export interface Citation {
   readonly path: string
 }
 
-/** What the comments of a lesson's files say, found in their text. */
+/** What the site finds in the text of a lesson's files. */
 export class CodeText {
   /*
    * In the lessons' comments `ui/` stands for the folder that `repos/…/src/` spells out. A name with
@@ -20,26 +20,31 @@ export class CodeText {
    * leads out of the library.
    */
   private static readonly cited =
-    /`(?:repos\/effect\/packages\/effect\/src\/)?((?:http|reactivity|ui)\/[\w/]+\.ts)(?::(\d+)| › (\w+))?|`› (\w+)/g
+    /`(?:repos\/effect\/packages\/effect\/src\/)?((?:http|reactivity|ui)\/[\w/]+\.ts)(?::(\d+)| › ([\w.]+))?|`› ([\w.]+)/g
 
-  // A sentence goes on over a comment's lines, but not over an empty one or a table's columns.
+  /*
+   * A sentence goes on over a comment's lines, but not over an empty one or a table's columns. One
+   * that is a citation alone goes with the sentence before it, or after it where it opens a mark.
+   */
   private static readonly joint = /\n *\* +(?=\S)|(?<=\/\/.*)\n *\/\/ +/g
-  private static readonly end = /\n(?: *\*)?|(?<=[.?]) +| {3,}|(?=[⚛🔬⚠🧪⚡])|\/\*+ *|\/\/ (?=\S)/u
+  private static readonly end =
+    /\n(?: *\*)?|(?<=[.?])(?<!🔬 `[^`]*`\.) +(?!`[^`]*`\.)| {3,}|(?=[⚛🔬⚠🧪⚡])|\/\*+ *|\/\/ (?=\S)/u
 
   /** Each citation of the text, in its order. */
   static readonly buildCitations = (text: string): ReadonlyArray<Citation> => {
-    const found = Arr.flatMap(text.replace(CodeText.joint, ' ').split(CodeText.end), (sentence) =>
+    const joined = Str.replace(text, CodeText.joint, ' ')
+    const found = Arr.flatMap(joined.split(CodeText.end), (sentence) =>
       Arr.map([...sentence.matchAll(CodeText.cited)], ([, path, line, name, further]) => ({
         caption: Str.trim(sentence),
-        line: Option.map(Option.fromNullishOr(line), (digits) => Number(digits)),
+        line: Option.flatMap(Option.fromNullishOr(line), (digits) => Num.parse(digits)),
         name: Option.fromNullishOr(name ?? further),
-        path,
+        path: Option.fromNullishOr(path),
       })),
     )
-    const [, citations] = Arr.mapAccum(found, '', (last, { path = last, ...citation }) => [
-      path,
-      { ...citation, path },
-    ])
+    const [, citations] = Arr.mapAccum(found, '', (last, citation) => {
+      const path = Option.getOrElse(citation.path, () => last)
+      return [path, { ...citation, path }]
+    })
     return citations
   }
 
@@ -49,9 +54,7 @@ export class CodeText {
       Arr.groupBy(citations, ({ path }) => path),
       Record.toEntries,
       Arr.map(([path, cited]) => ({
-        names: Arr.dedupe(
-          Arr.filterMap(cited, ({ name }) => Result.fromOption(name, () => undefined)),
-        ),
+        names: Arr.dedupe(Arr.getSomes(Arr.map(cited, ({ name }) => name))),
         path,
       })),
     )
@@ -64,8 +67,10 @@ export class CodeText {
   static readonly buildCases = (text: string) =>
     Arr.flatMap(
       [...text.matchAll(/Case\.make\((\w+?)(?:NoDeps)?, \{([\s\S]*?)\n?\}\)$/gm)],
-      ([, component, cases = '']) =>
-        Arr.map([...cases.matchAll(/^ {1,2}(\w+):/gm)], ([, key]) => `${component}/${key}`),
+      ([, component, cases]) =>
+        cases === undefined
+          ? []
+          : Arr.map([...cases.matchAll(/^ {1,2}(\w+):/gm)], ([, key]) => `${component}/${key}`),
     )
 
   /** The steps that the comments number, each by the first words of its line. */
@@ -78,6 +83,6 @@ export class CodeText {
       const step = /^\s*(?:\*|\/\/) STEP (\d+\. .+?)(?:[,.:?](?=\s|$)|$)/.exec(text)
       return step?.[1] === undefined
         ? Result.failVoid
-        : Result.succeed({ line: index + 1, title: step[1].replaceAll('`', '') })
+        : Result.succeed({ line: index + 1, title: Str.replaceAll(step[1], '`', '') })
     })
 }

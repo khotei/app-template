@@ -23,6 +23,14 @@ const toFile = (path: string, text: string): LessonFile => ({
 
 const chatRow = toFile('chat-row.ts', '/*\n * STEP 1. The row: one line.\n */')
 
+/** Fixture: what the dev server finds in a lesson that cites nothing and has no case. */
+export const nothingFound = {
+  api: [],
+  cases: [],
+  excerpts: [],
+  sources: [],
+} satisfies Omit<LessonCode, 'files'>
+
 const code: LessonCode = {
   api: ['api/chat.http.ts'],
   cases: ['ChatRow/renaming', 'ChatRow/resting'],
@@ -63,13 +71,7 @@ export const LessonPageCases = Case.make(LessonPageNoDeps, {
   loading: { layer: GetLessonFiles.toLayer(() => Stream.never), props: getProps('l03-children') },
   ownServer: {
     layer: GetLessonFiles.toLayer(() =>
-      Stream.succeed({
-        api: [],
-        cases: [],
-        excerpts: [],
-        files: [toFile('next.ts', 'next')],
-        sources: [],
-      }),
+      Stream.succeed({ ...nothingFound, files: [toFile('next.ts', 'next')] }),
     ),
     props: {
       lesson: {

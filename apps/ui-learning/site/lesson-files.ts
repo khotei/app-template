@@ -72,7 +72,8 @@ export const Saves = Context.Reference<Stream.Stream<void>>(
 )
 
 /**
- * A lesson's files as they stand on the disk, and again after each save.
+ * A lesson's files as they stand on the disk, with what the site finds in them, and again after
+ * each save.
  *
  * They come by a request, not by an `import` of `ask-box.ts?raw`: Vite would then take the file for
  * a part of the site and reload every open page on its save, where the devtools swap a component in

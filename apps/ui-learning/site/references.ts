@@ -4,12 +4,11 @@ import type { Html } from 'effect/ui/html'
 
 import { Lines } from '#ui-learning/site/code-lines'
 import type { Lesson } from '#ui-learning/site/course'
+import { appFolder, libraryFolder } from '#ui-learning/site/lesson-address'
 import type { Excerpt, LessonCode, Source } from '#ui-learning/site/lesson-files'
 
 /** The release `repos/effect` holds, by its tag. */
 export const effectTag = 'effect@4.2.1'
-
-const libraryFolder = 'packages/effect/src/'
 
 const toUrl = (path: string) => `https://github.com/Effect-TS/effect/blob/${effectTag}/${path}`
 
@@ -86,12 +85,12 @@ export const References = <M>(
       Group(h, {
         folder: libraryFolder,
         sources,
-        title: 'The library, where the lesson cites it',
+        title: 'More of the library it cites',
       }),
       Arr.isReadonlyArrayNonEmpty(api)
         ? h.section.children(
             h.h3.children('The lessons’ api, for the editor'),
-            h.p.children('apps/ui-learning/'),
+            h.p.children(appFolder),
             h.ul.children(Arr.map(api, (path) => h.li.children(path))),
           )
         : null,

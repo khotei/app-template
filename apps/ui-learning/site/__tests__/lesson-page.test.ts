@@ -109,14 +109,23 @@ describe('LessonPage', () => {
     }).pipe(Effect.provide(TestHost.layer())),
   )
 
-  it.effect('shows a case of the workbench in place of the lesson, and the lesson again', () =>
+  it.effect('shows a case of the workbench in place of the lesson', () =>
     Effect.gen(function* () {
       const play = yield* HtmlPlay.fromCase(LessonPageCases.live)
 
       yield* play.change(cases, 'ChatRow/renaming')
+
       yield* play
         .expect(frame)
         .toHaveAttribute('src', 'http://lesson.localhost/__workbench/ChatRow/renaming')
+    }).pipe(Effect.provide(TestHost.layer())),
+  )
+
+  it.effect('shows the lesson again after a case', () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.fromCase(LessonPageCases.live)
+      yield* play.change(cases, 'ChatRow/renaming')
+
       yield* play.change(cases, '')
 
       yield* play.expect(frame).toHaveAttribute('src', 'http://lesson.localhost/l03-children')
@@ -182,6 +191,21 @@ describe('LessonPage', () => {
         assert.deepStrictEqual(asked, [command])
       }).pipe(Effect.provide(TestHost.layer())),
     )
+
+    it.effect('offers a copied command again when the browser refuses the next copy', () =>
+      Effect.gen(function* () {
+        const asked: Array<string> = []
+        yield* useClipboard((text) =>
+          asked.push(text) === 1 ? Promise.resolve() : Promise.reject(new Error('refused')),
+        )
+        const play = yield* HtmlPlay.fromCase(LessonPageCases.live)
+        yield* play.click(copyTest)
+
+        yield* play.click(HtmlLocator.role('button', { name: 'Copied the command Test' }))
+
+        yield* play.expect(copyTest).toHaveText('Copy')
+      }).pipe(Effect.provide(TestHost.layer())),
+    )
   })
 
   it.effect('links the guide, the examples, and what the code cites with its API page', () =>
@@ -211,7 +235,7 @@ describe('LessonPage', () => {
             '02_composition/10_children.ts05_state/10_who-owns-the-state.ts',
             '05_state/20_resetting-a-draft.ts',
             'Example appsrepos/effect/examples/ui/counters',
-            'The library, where the lesson cites itrepos/effect/packages/effect/src/ui/View.tsChild',
+            'More of the library it citesrepos/effect/packages/effect/src/ui/View.tsChild',
             'The lessons’ api, for the editorapps/ui-learning/api/chat.http.ts',
             'API pageseffect.websiteui/View',
             'The library’s source, where the lesson speaks of itrepos/effect/packages/effect/src/',
@@ -227,6 +251,18 @@ describe('LessonPage', () => {
       const play = yield* HtmlPlay.fromCase(LessonPageCases.live)
 
       yield* play.expect(Locator.attr('style', '--first:561')).toHaveText('): void => { if')
+    }).pipe(Effect.provide(TestHost.layer())),
+  )
+
+  it.effect('marks the line of a source that the sentence speaks of', () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.fromCase(LessonPageCases.live)
+
+      yield* play
+        .expect(
+          Locator.attr('data-cited', '').pipe(Locator.inside(Locator.attr('style', '--first:561'))),
+        )
+        .toHaveText('if')
     }).pipe(Effect.provide(TestHost.layer())),
   )
 

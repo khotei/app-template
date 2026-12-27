@@ -1,5 +1,5 @@
 // Lesson 12 teaches the query on the page, lesson 2 the Command, lesson 9 the kit part.
-import { Array as Arr, Effect, Option, Order, Schema, String as Str } from 'effect'
+import { Array as Arr, Cause, Effect, Option, Order, Schema, String as Str } from 'effect'
 import { AsyncResult } from 'effect/reactivity'
 import { Command, Component, UiSchema } from 'effect/ui'
 import { Html } from 'effect/ui/html'
@@ -8,6 +8,7 @@ import { Tabs } from 'effect/ui/kit'
 import { Lines } from '#ui-learning/site/code-lines'
 import { CodeText } from '#ui-learning/site/code-text'
 import { Lesson } from '#ui-learning/site/course'
+import { appFolder } from '#ui-learning/site/lesson-address'
 import { GetLessonFiles, type LessonFile } from '#ui-learning/site/lesson-files'
 import { References } from '#ui-learning/site/references'
 
@@ -33,14 +34,19 @@ const CopyText = Command.make(
   '@app-template/apps/ui-learning/site/CopyText',
   { args: { text: Schema.String } },
   ({ text }) =>
-    // A browser may refuse, and then the button goes on saying "Copy".
-    Effect.tryPromise({ catch: () => null, try: () => navigator.clipboard.writeText(text) }).pipe(
+    Effect.tryPromise({
+      catch: (cause) => new Cause.UnknownError(cause),
+      try: () => navigator.clipboard.writeText(text),
+    }).pipe(
       Effect.as(LessonPageMessage.CopiedCommand({ text })),
-      Effect.orElseSucceed(() => Component.noop),
+      // A browser may refuse, and then the button says "Copy".
+      Effect.catch((error) =>
+        Effect.as(Effect.logWarning('copy refused', Cause.fail(error)), Component.noop),
+      ),
     ),
 )
 
-const buildFolderPath = ({ folder }: Lesson) => `apps/ui-learning/${folder}`
+const buildFolderPath = ({ folder }: Lesson) => `${appFolder}${folder}`
 
 // The code before its look, as most lessons ask to read them.
 const buildReadingOrder = (main: string) =>
@@ -76,6 +82,8 @@ const Commands = (h: H, lesson: Lesson, { copied, edited }: CommandsOptions) => 
   )
 }
 
+const workbenchPath = '/__workbench/'
+
 const Links = (h: H, { folder, ownServer }: Lesson) =>
   h.p.children(
     ownServer === undefined
@@ -83,7 +91,7 @@ const Links = (h: H, { folder, ownServer }: Lesson) =>
           .attrs({ href: `/${folder}`, target: '_blank' })
           .children('Open the lesson alone, with the devtools')
       : null,
-    h.a.attrs({ href: '/__workbench/', target: '_blank' }).children('Open the workbench'),
+    h.a.attrs({ href: workbenchPath, target: '_blank' }).children('Open the workbench'),
   )
 
 /*
@@ -100,6 +108,9 @@ const Live = (h: H, { folder, ownServer, title }: Lesson, address: string) =>
           `This lesson has a server of its own, so it is not live here. Run the command above, then open /${folder} at the address it prints.`,
         )
 
+/** What the `id` of a line of the code begins with, before its number. */
+const lineAnchor = 'line-'
+
 // A row over the code: its links move the code and the page to the step's line.
 const Outline = (h: H, { lines }: LessonFile) => {
   const steps = CodeText.findSteps(lines)
@@ -108,7 +119,9 @@ const Outline = (h: H, { lines }: LessonFile) => {
         .class('lesson__steps')
         .attr('aria-label', 'Steps of this file')
         .children(
-          Arr.map(steps, ({ line, title }) => h.a.attr('href', `#line-${line}`).children(title)),
+          Arr.map(steps, ({ line, title }) =>
+            h.a.attr('href', `#${lineAnchor}${line}`).children(title),
+          ),
         )
     : null
 }
@@ -148,7 +161,7 @@ const Code = (h: H, files: Arr.NonEmptyReadonlyArray<LessonFile>, shown: LessonF
         // The kit keys it by its value, so another file starts at its top.
         tabs
           .panel({ element: h.pre, value: shown.path })
-          ?.children(Lines(h, shown.lines, { anchor: 'line-' })),
+          ?.children(Lines(h, shown.lines, { anchor: lineAnchor })),
       ),
   })
 
@@ -165,7 +178,7 @@ export const LessonPageNoDeps = Html.component({
   init: () => ({ caseName: Option.none(), copied: Option.none(), picked: Option.none() }),
 
   update: {
-    ClickedCopy: ($, { text }) => $.run(CopyText.make({ text })),
+    ClickedCopy: ($, { text }) => $.evolve({ copied: Option.none() }).run(CopyText.make({ text })),
     CopiedCommand: ($, { text }) => $.evolve({ copied: Option.some(text) }),
     PickedCase: ($, { name }) =>
       $.evolve({ caseName: Option.liftPredicate(name, (text) => Str.isNonEmpty(text)) }),
@@ -181,8 +194,8 @@ export const LessonPageNoDeps = Html.component({
     )
     const edited = Option.match(shown, { onNone: () => lesson.main, onSome: ({ path }) => path })
     const live = Option.match(caseName, {
-      onNone: () => lesson.folder,
-      onSome: (name) => `__workbench/${name}`,
+      onNone: () => `/${lesson.folder}`,
+      onSome: (name) => `${workbenchPath}${name}`,
     })
     return h.article.class('lesson').children(
       h.h1.children(lesson.question),
@@ -194,7 +207,7 @@ export const LessonPageNoDeps = Html.component({
             Commands(h, lesson, { copied, edited }),
             Links(h, lesson),
             lesson.ownServer === undefined ? Cases(h, cases, caseName) : null,
-            Live(h, lesson, `${lessonOrigin}/${live}`),
+            Live(h, lesson, `${lessonOrigin}${live}`),
           ),
         AsyncResult.match(h.queries.files, {
           onFailure: () =>

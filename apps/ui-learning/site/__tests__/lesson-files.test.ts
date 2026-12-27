@@ -4,6 +4,7 @@ import { HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/http'
 import { HtmlLocator, HtmlPlay } from 'effect/ui/html/testing'
 import { TestHost } from 'effect/ui/testing'
 
+import { nothingFound } from '#testing/site/lesson-page.test-fixture'
 import { Course } from '#ui-learning/site/course'
 import { type LessonCode, Saves } from '#ui-learning/site/lesson-files'
 import { LessonPage } from '#ui-learning/site/lesson-page'
@@ -12,11 +13,8 @@ const alert = HtmlLocator.role('alert')
 const code = HtmlLocator.role('tabpanel')
 
 const toCode = (text: string): LessonCode => ({
-  api: [],
-  cases: [],
-  excerpts: [],
+  ...nothingFound,
   files: [{ lines: [[{ color: '#1f2328', text }]], path: 'ask-box.ts' }],
-  sources: [],
 })
 
 /** The page over a dev server that answers one URL, with what the disk holds when it is asked. */
