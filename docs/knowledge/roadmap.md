@@ -662,11 +662,6 @@ The docs:
   `infra/`, and gives an order of calls inside one module to "a role-named service", not to a use
   case.
 
-### From `rules-cleanup`
-
-- `review-brief` gives Russian phrases literally in its steps 4 and 5, where it asks for the
-  owner's language — moved from the roadmap in L6.1 — open
-
 ### From `rules-alignment`
 
 - For `lab-team-harness`, from the close's Outside pass run once with a base alone, claimed, no
