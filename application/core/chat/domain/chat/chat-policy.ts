@@ -1,7 +1,8 @@
 import { Effect, Option } from 'effect'
 
 import type { Chat } from '#chat/domain/chat/chat.model'
-import { Run, RunActiveError } from '#chat/domain/run/run.model'
+import { RunPolicy } from '#chat/domain/run/run-policy'
+import { RunActiveError } from '#chat/domain/run/run.model'
 
 /** What a chat allows, and whether it is new, read off its newest Run. */
 export class ChatPolicy {
@@ -12,16 +13,13 @@ export class ChatPolicy {
   static readonly ensureNoActiveRun = (
     chat: Pick<Chat, 'run'>,
   ): Effect.Effect<void, RunActiveError> =>
-    Option.match(chat.run, {
-      onNone: () => Effect.void,
-      onSome: (newest) =>
-        Run.match(newest, {
-          completed: () => Effect.void,
-          failed: () => Effect.void,
-          queued: ({ id }) => Effect.fail(new RunActiveError({ id })),
-          started: ({ id }) => Effect.fail(new RunActiveError({ id })),
-        }),
-    })
+    Option.match(
+      Option.filter(chat.run, (newest) => RunPolicy.isActive(newest)),
+      {
+        onNone: () => Effect.void,
+        onSome: ({ id }) => Effect.fail(new RunActiveError({ id })),
+      },
+    )
 
   /** True while the chat has no message: every user message starts a Run, so none is newest. */
   static readonly isNew = (chat: Pick<Chat, 'run'>): boolean => Option.isNone(chat.run)
