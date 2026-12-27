@@ -22,13 +22,11 @@ graph LR
   PR --> R2["roadmap row and entry<br/>deleted"]
 ```
 
-- **One ticket = one branch `<type>/<slug>` cut from `main` = one PR to `main`, squashed;** a
-  macro's build steps are PRs into that branch, each merged by a merge commit.
-- **`main` is the only long-lived branch:** the steps of a merged ticket stay in its PRs' commit
-  lists and its `lab.md`; see [lab.md › Roadmap and history](./lab.md#roadmap-and-history).
+A ticket's branches, their merges and where its rounds stay:
+[lab.md › Roadmap and history](./lab.md#roadmap-and-history).
+
 - **Order below is the default, dependencies are the law.** A ticket may start when no ticket in
-  its `Depends on` is left in the table, as a done ticket's row is deleted. Two independent
-  tickets may run in parallel on separate branches.
+  its `Depends on` is left in the table; two independent ones may run in parallel.
 - **Facts expire.** Every `Facts` line carries the date it was checked; `/lab init` has a
   `researcher` re-check the ones it relies on.
 
@@ -598,6 +596,30 @@ item moves it into its own `Later` and deletes it here.
   into a Lambda too, which leaves the app's code as it ships, or a second layer of the client the
   stage picks, which skips the HTTP. The owner's word of 2026-12-26: later, not now.
 
+- No case renames a chat over the real database, through its controller or the api
+  (`UserChatController.renameChat`, `application/core/chat/controllers/user-chat-controller.ts:103`;
+  `PATCH /chats/:chatId`, `apps/rest-api/chat/chat.http.ts:42`); the rule is
+  [backend-behaviour-proven-on-the-backend](../../.claude/rules/tests/backend.md#backend-behaviour-proven-on-the-backend).
+  The controller's and the handler's cases run over doubles, and the repository's write of a title
+  has its own on the database. The owner moved it here at the lab's close. Way out: a rename in the
+  journey of `apps/e2e/api/chat.e2e.ts`, or a case of the controller over the real repository.
+
+- No e2e case has the database refuse a statement in the middle of a list (the price refresh's case,
+  `refresh-llm-price.use-case.e2e.ts`, refuses the only one of a list of one, in a transaction),
+  which the repositories' docs say ends the list there by its own defect, with no miss named:
+  `RunRepository.update` (`application/core/chat/infra/data/run.repository.ts:129`),
+  `ChatRepository.update` (`chat.repository.ts:142`) and `LlmPriceRepository.update`
+  (`application/supporting/usage/infra/data/llm-price.repository.ts:78`), each by
+  `DbUpdate.updateEach` (`packages/db/db-update.ts:12`), whose unit case ends a list at a defect of
+  a double. The owner moved it here at the lab's close. Way out: a list whose middle record its
+  table refuses, the one before it found written and the one after it not.
+
+- No e2e case hands one Run twice in a list (`RunRepository.update`,
+  `application/core/chat/infra/data/run.repository.ts:129`), an outcome a caller sees of
+  `concurrency: 1` in `DbUpdate.updateEach` (`packages/db/db-update.ts:17`): the later of the two is
+  stored. A unit case holds only that each record starts once the one before it ended. The owner
+  moved it here at the lab's close. Way out: one Run in two states in one list, the later read back.
+
 ### From `context-window`
 
 - (2026-11-26) A summary that fails discards a reply already generated,
@@ -767,66 +789,28 @@ For `aws-deployment` (9).
 
 ### Effect SQL and `Model.Class` in place of Drizzle
 
-For the data layer, and the rules
-[one-repository-per-record](../../.claude/rules/principles/records.md#one-repository-per-record) and
-[dependencies-point-one-way](../../.claude/rules/principles/imports.md#dependencies-point-one-way).
-Researched and tried on 2026-11-23
-against `effect@4.1.5` and `drizzle-orm@1.0.0-rc.6`; the owner kept Drizzle as it is, and wants
-two versions built side by side to review before deciding again. Since then the domain models
-became `Model.Class` over the kept tables
-([effect-model-variants](../../.claude/rules/data/models.md#effect-model-variants)); Effect SQL in
-place of Drizzle
-stays the idea here.
-
-- **What the trial found.** Most of what a version on Effect alone removed sat on the seams between
+- **The option.** The data layer on `effect/sql` alone: one `Model.Class` a table, the row, the
+  insert row, the update set and the wire shape derived from it, its reads, guarded updates and
+  migrations hand-written SQL. Most of what a trial on Effect alone removed sat on the seams between
   a record's declarations (its table, an entity beside it, its domain model), not in Drizzle's
   queries.
-- **The two versions to compare,** the second largely what the code now is, so the first is left
-  to build, on Message and Run first, proved by the
-  journeys in `apps/e2e/` passing unchanged:
-  - **Effect alone.** One `Model.Class` per table in its module's domain; the row a read decodes,
-    the insert row with its id and stamps, the update set and the wire shape (`<Model>.json`) are
-    derived from it; filtered and nested reads, the status-guarded update and the migrations are
-    hand-written SQL. Drizzle, drizzle-kit, the kernel's tables, entities and relations go. Its
-    trial is PR #52 (closed, head `dd5db3d6e8`): its journeys pass, its `make check` stops at
-    the doc lint on the docs it did not rewrite.
-  - **Drizzle kept, two declarations.** The table and the domain model stay; the entity between
-    them is gone, but for `kernel/data/file/file.entity.ts`, and the repositories sit in their
-    modules and speak models. The domain's brands, `DateTime` and `Option` differ
-    from the row's strings, `Date` and `null`, so a field is still named twice, and the kernel
-    may not import a module's domain.
-- **Facts, checked 2026-11-23.**
-  - Drizzle here already runs on `@effect/sql-pg`'s `PgClient` and its transactions, and Effect's
-    own v3-to-v4 guide sends query building to Drizzle's Effect integration
-    (`repos/effect/migration/v3-to-v4.md`, `@effect/sql-drizzle/Pg`). `effect/sql` has no query
-    builder beyond fragments (`sql.and`, `sql.or`, `sql.in`, `sql.insert`, `sql.update`) and
-    generates no migration from a schema.
-  - `SqlModel.makeRepository` derives insert, update, find and delete of one row by its id, where
-    the modules' repositories have 22 methods. Its update matches by id alone, so a guarded move
-    is hand-written, as Effect's own cluster storage writes it
-    (`UPDATE … WHERE <state> RETURNING`).
-  - Effect's `Migrator` skips, without an error, a migration whose id is at or below the highest
-    applied one, so a branch's migration merged late is lost on a database that moved on; an id
-    must fit an `integer`; `@effect/sql-pg` takes one statement per call.
-  - With Drizzle kept, `Model.Class` gives a model its insert defaults, its update set and its
-    json variants; the row's shape the table already gives (`createSelectSchema`).
-  - `Model.UuidV7Insert` reads random bytes past the `SecureRandom` service, so a test cannot
-    fix an id; an insert stamps `createdAt` and `updatedAt` by two reads of the clock; a
-    constructor default applies in the `update` variant too, so an omitted field is written.
-  - A span's annotations never reach a log line: `Effect.annotateLogs` cannot give way to them.
-- **Effect alone would bring.** One declaration per table; no codec step in a repository; the wire
-  shapes and the list of updatable columns derived; the query that runs readable in the
-  repository; one library fewer.
-- **Effect alone would cost.** Column names checked by Postgres at a test's run, not by the
-  compiler; hand-written migrations with `make migration` and `make migration-check` gone, and
-  enum values, limits and the active index's predicate written twice with nothing tying them;
-  every module used (`effect/sql`, `effect/schema` `Model`, `PgMigrator`) `@stability unstable`;
-  the statements' `Debug` log gone; four decisions and three rules rewritten.
-- **Check before deciding.** The two versions' diffs side by side on the same slice; a guard
-  against the migrator's silent skip (ids checked in CI, or a drift check by
-  `drizzle-kit push --explain` against a migrated database, which the trial saw work); one task
-  ("add a column and a filter on it") given to an agent on each version, counting its errors and
-  the time to green.
+- **Facts, checked 2026-12-27 on 4.2.2,** each module `@stability unstable`. `effect/sql` builds a
+  query from fragments alone (`sql.and`, `sql.in`, `sql.insert`) and generates no migration from a
+  schema. `SqlModel.makeRepository` updates one row by its id alone, so a guarded update is
+  hand-written. `Migrator` skips, without an error, a migration whose id is at or below the highest
+  applied one, so one merged late is lost on a database that moved on. `@effect/sql-pg` takes one
+  statement a call. `Model.UuidV7Insert` reads random bytes past the `SecureRandom` service; an
+  insert stamps `createdAt` and `updatedAt` by two reads of the clock; a constructor default fills
+  an omitted field in the `update` variant too.
+- **What it would cost for good.** Column names are checked by Postgres at a test's run, not by the
+  compiler; no migration is generated, so `make migration` and `make migration-check` go; enum
+  values, limits and an index's predicate are written twice, with nothing tying them.
+- **Today.** The domain models the tables store are `Model.Class` already, a user's credential alone
+  a plain type, and no entity stands between table and model but `kernel/data/file/file.entity.ts`,
+  so of the two versions only the one on Effect alone is left to build.
+- **Check before deciding.** The diffs of this version and one on Drizzle, on one slice; a guard
+  against the migrator's skip; one task (a column and a filter on it) given to an agent on
+  each, its errors and time to green counted.
 
 ### A shared protocol package for the web
 
