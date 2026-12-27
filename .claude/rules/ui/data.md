@@ -4,7 +4,7 @@ paths:
   - "packages/ui/**/*.ts"
 ---
 
-# Effect UI: a query's model, outcomes and poll, a Command's reach, repeat and result
+# Effect UI: a query's args, model, outcomes and poll, pages, an optimistic change
 
 ### interface-work-by-its-lifetime
 - **Subject:** work an effect/ui component starts outside its pure functions: a read, a write, a
@@ -16,7 +16,8 @@ paths:
     values whose change starts it over;
   - work tied to one element: a `Mount`.
 - **Applicability:** effect/ui in Effect 4. A read whose answer is one act's result (a file the user
-  picked, a check before a write) is a Command.
+  picked) is a Command. One element takes one Mount, and a component one listener per document
+  event: what several need of it is joined in that one.
 - **Purpose:** the cache shares a query between components, refetches it and lets the server render
   it, while a Command's answer kept in the Model is none of these; a Subscription and a Mount end
   with what they served, and a Command started in their place runs on.
@@ -33,6 +34,21 @@ paths:
   fits neither: its `success` is always the endpoint's, and its `error` always holds the client's.
 - **Purpose:** the cache, an optimistic patch and every view then hold the interface's model, and a
   changed api stops compiling in the repository alone, not in each view.
+- **Tier:** strict.
+
+### query-asks-by-its-args
+- **Subject:** when a component's query asks, and what for.
+- **Requirement:** its `args` function answers it from what it is given, the Model, the props, the
+  other queries' results and `reads`: `undefined` while there is nothing to ask (no record picked, a
+  text its own rules refuse, a query it depends on not answered yet), and `debounce` on the
+  component's `queries` item where a user types what it reads. No handler starts its first read or
+  waits for it; one only asks again after a failure, or for a list's next page.
+- **Applicability:** effect/ui in Effect 4. A server's check of what is typed is such a query, not a
+  Command; the write checks again on the server.
+- **Purpose:** the cache keeps each answer under what it answers, so a slow answer for an earlier
+  text never replaces the present one's, as a Command's answer in the Model would. Until the
+  present one loads, the earlier answer is still there under `waiting: true`, and is no verdict on
+  the new text.
 - **Tier:** strict.
 
 ### query-result-drawn-in-every-outcome
@@ -65,49 +81,26 @@ paths:
   dropped connection ends the poll for good, and the page shows ended work as under way.
 - **Tier:** strict.
 
-### command-names-the-queries-it-stales
-- **Subject:** a `Command` whose work changes what a query answers.
-- **Requirement:** it declares that change: `invalidates` with each query, one cached answer of it or
-  `Query.Tag` it makes stale, or `writes` where its success holds the query's new value.
-- **Applicability:** effect/ui in Effect 4. A query that follows the source by a stream, or polls
-  until the change shows, needs neither.
-- **Purpose:** a query on the screen does not refetch by its age alone, so without this the user
-  acts and sees the old data until something else refetches it.
+### optimistic-change-is-a-patch
+- **Subject:** a change shown before the server confirms it: a sent message, a renamed row.
+- **Requirement:** the Command declares it, `optimistic`, as the query's `patch`; the Model keeps no
+  copy of it. The patch is computed from the Command's `args` alone, an id it shows included, and
+  answers the same when the value already holds the change (it sets a field, or appends only an id
+  that is absent).
+- **Applicability:** effect/ui in Effect 4.
+  - A patch applies only over a query's success. Where the user must see the change after a failed
+    fetch too, the view draws it from the Model while the Command runs.
+  - A query of pages runs the patch on each page held, as `(page, index)`, with no count of them: a
+    new record goes into the page whose index is 0, the list being read newest first.
+- **Purpose:** the cache drops the patch when the write fails and holds it until the server's answer
+  arrives, so nothing flickers; a copy in the Model shows the message twice, or for ever.
 - **Tier:** strict.
 
-### command-issued-by-who-outlives-it
-- **Subject:** the component whose `update` runs a `Command`.
-- **Requirement:** it stays mounted until the work ends: a row's optimistic delete is issued by the
-  list, a save that must survive leaving the page by the layout around it, to which the child emits
-  an event; or the parent binds the child by `children`, so it lives while the view leaves it out.
-- **Applicability:** effect/ui in Effect 4. Work that is worthless once its component is gone (a
-  check of a name while it is typed) belongs to that component.
-- **Purpose:** unmounting an instance interrupts its running Commands, drops its queued ones and
-  delivers no result, so a row that removes itself cancels its own delete, with no error.
+### paged-list-is-not-polled
+- **Subject:** a list read page by page: a `Query.InfiniteService`.
+- **Requirement:** it has no `refetchInterval`. What must stay fresh (the newest records, a reply
+  under way) is a query of its own, joined to the pages where the view reads both.
+- **Applicability:** effect/ui in Effect 4. A list short enough to read whole is one plain query.
+- **Purpose:** each refetch reads every page held again, one after another from the first: a poll
+  of a list scrolled thirty pages back sends thirty requests a tick.
 - **Tier:** strict.
-
-### repeated-command-states-its-mode
-- **Subject:** a `Command` a user can issue again while an earlier run of it is going.
-- **Requirement:** what the second run does is decided, by the first that fits:
-  - only one may run: the Model says it is under way and `update` runs nothing while it holds;
-  - a read of which only the last answer counts (a check of what is typed): `mode: 'switch'`;
-  - a write, each run in order: `mode: 'queue'`, with `group` naming the args that part one record's
-    runs from another's; never `'switch'`, whose cut run may have reached the server.
-- **Applicability:** effect/ui in Effect 4. Runs that do not touch each other (two uploads) keep the
-  default, `'concurrent'`. A disabled button is what the user sees, not the guard. That the server
-  refuses a repeat is outside this rule.
-- **Purpose:** runs are concurrent by default and no mode ignores a new one, so a double press sends
-  an order twice and two quick renames may land in the wrong order.
-- **Tier:** strict.
-
-### command-answers-in-its-readers-terms
-- **Subject:** the `success` and `error` of a `Command.Service`.
-- **Requirement:** declared in a file apart from its component, it answers its own result and its
-  typed error, and each component that runs it maps both by `Command.match`. Declared in the file of
-  the one component that runs it, it answers that component's messages, each typed failure turned
-  into one by `Effect.match`.
-- **Applicability:** effect/ui in Effect 4. Which of the two places a Command takes is the project's
-  layout, which its instructions name.
-- **Purpose:** a Command that answers one component's messages from a file of its own imports that
-  component back, a cycle, and no second component can run it.
-- **Tier:** strict: a Command in a file of its own answers no component's messages; form: the rest.

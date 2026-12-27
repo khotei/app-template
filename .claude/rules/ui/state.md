@@ -13,7 +13,8 @@ paths:
   1. an outside system's answer: the query's result (`h.queries`, `$.queries`);
   2. what a link or a reload must bring back (a search, a page's number): the route;
   3. what the parent sets or may refuse: a prop, whose change the child asks for by an event;
-  4. what several components of a subtree, or of the whole app, read: a provider that `shares` it;
+  4. what several components read: a provider that `shares` it, drawn around the subtree that reads
+     it, or hosted on the root where the whole app does;
   5. any other: the component's Model.
 
   A value that follows from held ones (a total, a filtered list, whether a form may be sent) is
@@ -25,6 +26,9 @@ paths:
     with its previous value, or by a new key. A prop read only in `init` is named `initial<Name>`.
   - The root holds the route in its Model, first from `Router.props`, then from
     `Router.subscription`; any other component takes it from the root as a prop.
+  - A `UiAtom` holds only what code outside the component tree also reads or writes.
+  - A parent acts on a child by a prop's value or a new key, never by a prop it counts up: a child
+    that mounts again would take the count for a new request.
 - **Purpose:** a copy goes stale with no error: a Model field filled from a query keeps the old
   answer after a refetch, and one filled from a prop in `init` never sees the prop change.
 - **Tier:** strict: no second copy, no derived value kept; form: which place holds it.
@@ -85,4 +89,15 @@ paths:
   it still equals what was sent; a failure keeps it and is said beside it.
 - **Applicability:** effect/ui in Effect 4. A secret is cleared as soon as it is sent.
 - **Purpose:** a refused or lost send otherwise takes the user's words with it.
+- **Tier:** strict.
+
+### draft-sits-above-what-its-user-leaves
+- **Subject:** where a draft is held when its user can leave the view and come back: a text typed for
+  one record while another is opened.
+- **Requirement:** the component that stays mounted holds it, by the record's id, and hands it to
+  the view as a prop; or the parent binds each open record's child by `Component.childMany`.
+- **Applicability:** effect/ui in Effect 4. A few records at a time are bound, never a long list: a
+  bound child runs its queries while hidden. A draft nobody would miss (a search) may be lost.
+- **Purpose:** a child keyed by its record goes with the switch, and what was typed goes with it,
+  with no error.
 - **Tier:** strict.

@@ -4,7 +4,7 @@ paths:
   - "packages/ui/**/*.ts"
 ---
 
-# Effect UI: logic without a renderer, layers, keys, pieces, controls, the server's page
+# Effect UI: logic without a renderer, layers, keys, pieces, URLs
 
 ### shared-logic-names-no-renderer
 - **Subject:** a component's logic that two interfaces draw, or that is kept apart from its view.
@@ -13,7 +13,11 @@ paths:
   its own `view` (`Html.component(OrderFormLogic).make({ view })`). The logic declares every prop,
   query and event, those only one renderer's parent listens to included.
 - **Applicability:** effect/ui in Effect 4. A renderer may add messages and Model fields of its own
-  (a focus, an animation), never a rule of what the user may do.
+  (a focus, an animation), never a rule of what the user may do: a guard is in the logic, not in a
+  button drawn disabled. The logic leaves to the renderer:
+  - focus, scroll, a selection, parsed Markdown, the names of keys;
+  - navigation: the logic emits an event. It relies on no unmount when the user leaves a screen, as
+    a terminal's or a phone's stack keeps the covered one running.
 - **Purpose:** a renderer cannot add an event or a query later, and one import of a renderer puts
   its elements in every other interface's build.
 - **Tier:** strict.
@@ -28,8 +32,10 @@ paths:
   - A service two components must share is one `Layer` value that both name, never a function that
     builds it called at each (`Session.layer({ url })` at both →
     `static readonly layerShop = Session.layer({ url })`, `Session.layerShop` at both).
-  - A `Layer` that can fail is provided with `onFailure`, whose message puts the failure in the
-    Model, and the view says it.
+  - A `Layer` that can fail is provided with `onFailure`, and the failure is said where it can be
+    drawn: by the view, from the Model, where none of the component's queries comes from that
+    `Layer`; else by the `fallback` its parent draws it with, as a query whose `Layer` failed fails
+    the component.
 - **Applicability:** effect/ui in Effect 4. A component that requires nothing is exported once, by
   its plain name. A logic several renderers draw leaves its requirements open; each renderer's
   component provides them.
@@ -43,7 +49,8 @@ paths:
   of another.
 - **Requirement:** it is the id of the record drawn, never its place in the list. A page is keyed by
   its route's path without the search (`printPath`).
-- **Applicability:** effect/ui in Effect 4. The one child of its component in a view needs no key. A
+- **Applicability:** effect/ui in Effect 4. The one child of its component in a view needs no key;
+  two branches that draw one component for two records do. A
   key is changed on purpose to start a child over. A logic several renderers draw relies on no
   renderer's key: it follows the record's id by `onPropsChange`.
 - **Purpose:** a child keeps its Model by its key: keyed by place, a removed row hands its draft to
@@ -51,30 +58,20 @@ paths:
 - **Tier:** strict.
 
 ### interface-piece-is-the-plainest-that-holds-it
-- **Subject:** a reusable piece of an interface.
+- **Subject:** a piece of an interface taken out of a view.
 - **Requirement:** it is the first of these that holds it:
-  1. it keeps no state and runs nothing: a view function, a constant named as a component is
-     (`PriceTag(h)`), `h` its first argument, that returns the builder its caller goes on with;
-  2. it keeps state and draws itself: a component;
-  3. its caller fills or draws its parts: a component with `slots`, then a headless one by `parts`.
-- **Applicability:** effect/ui in Effect 4.
+  1. it reads one component's queries, props or running work and no other draws it: a fragment of
+     that component (`<Name>Def.fragment((h, …) => …)`);
+  2. it keeps no state and runs nothing: a view function, a constant named as a component is
+     (`PriceTag(h)`), `h` its first argument, that takes the messages it sends and returns the
+     builder its caller goes on with;
+  3. it keeps state of its own and draws itself: a component;
+  4. its caller fills or draws its parts: a component with `slots`, then a headless one by `parts`.
+- **Applicability:** effect/ui in Effect 4. A page is such a piece too. A view's length alone makes
+  fragments, never a component.
 - **Purpose:** each step down costs its caller more: a key, an event's handler, a closure drawn
-  again at every render of the caller.
+  again at every render of the caller; and state cut in two must be handed back and forth.
 - **Tier:** form.
-
-### control-is-native-or-from-the-kit
-- **Subject:** an element a user acts on.
-- **Requirement:** it is the platform's own element (`h.button`, `h.a` with an `href`, `h.input`) or
-  a part of `effect/ui/kit`, never a plain box with a click handler
-  (`h.div.on('click', …)` → `h.button.on('click', …)`), and it has a name a screen reader says, by
-  its text, its label or `aria-label`. Where the platform's own element does the job (`h.select`),
-  it is taken; a popup the app draws (a dialog, a menu, a styled select, a tooltip) or tabs come
-  from the kit.
-- **Applicability:** effect/ui in Effect 4, in a browser. A widget the kit lacks is built headless,
-  with its own keys and ARIA.
-- **Purpose:** the platform and the kit bring focus, keys and the reader's announcements; a box
-  brings none, so whoever has no pointer cannot use it.
-- **Tier:** strict.
 
 ### url-printed-by-its-route
 - **Subject:** a URL of the interface, written in a link or a navigation.
@@ -84,11 +81,3 @@ paths:
 - **Purpose:** a renamed path or parameter fails the type check at every link, and what is printed
   is what the page parses back.
 - **Tier:** strict.
-
-### change-unasked-is-announced
-- **Subject:** text that appears with no act of the user on it: a reply that arrives, a failure.
-- **Requirement:** it is drawn inside an element with `role="status"`, on the page before its text,
-  or with `role="alert"` for a failure that stops the user.
-- **Applicability:** effect/ui in Effect 4, in a browser. The Router announces a navigation.
-- **Purpose:** whoever does not see the screen otherwise never learns that the answer came.
-- **Tier:** form.

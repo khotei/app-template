@@ -15,10 +15,12 @@ paths:
      Subscription on the clock, the Router): a `Play` (`HtmlPlay`), or `TestHost.mount` where the
      case only reads what is drawn.
 
-  A Story or a Scene is opened by `make`, never by `start`.
+  A Story or a Scene is opened by `make`, never by `start`. Logic several renderers draw has its
+  Stories once, over the logic.
 - **Applicability:** effect/ui in Effect 4. A Command's result, a query's answer and a child's event
   that a case hands a Story or a Scene are the inputs of `update`, not doubles of the units that
-  would send them.
+  would send them. No driver runs a Mount's body: what a Mount does is tested in a DOM. A Play's
+  `Layer`s stand over its host by `Layer.provideMerge(TestHost.layer())`, never beside it.
 - **Purpose:** a Story that fails points at one handler, a Play at a whole tree; a cursor from
   `make` fails the case that leaves a Command, a query or an event unanswered, and one from `start`
   passes it.
