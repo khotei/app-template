@@ -2,8 +2,8 @@
 
 The task layer's logic, one Effect CLI the root `Makefile` calls (`bun scripts/main.ts <command>`):
 `main.ts` lists the subcommands under one runtime, each in its `<command>.command.ts` in the folder
-of what it acts on (`stage/`, `worktree/`), its tests mirrored under `__tests__/`. Make stays the
-one entry: a target maps its variables to flags and leaves an empty one out.
+of what it acts on (`stage/`, `worktree/`, `llm-price/`), its tests mirrored under `__tests__/`.
+Make stays the one entry: a target maps its variables to flags and leaves an empty one out.
 
 - A command reads its flags, calls a service and reports, as a handler does: the values and the
   refusals they raise sit in `<topic>.model.ts` (a refusal of no one topic, in a file at the
