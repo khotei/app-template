@@ -1,6 +1,6 @@
 # Create a chat with its first message
 
-Flow: lab · Branch: `claude/project-thread-t0j8cr`
+Flow: lab · Branch: `feat/create-chat-with-message`
 
 ## Intent
 
@@ -251,8 +251,8 @@ curl -s -b jar -X POST localhost:3001/api/chats -H 'content-type: application/js
                                                 # 400, path ["message"]
 ```
 
-Resume: L1, `run`, the step whole. Every step is built on the session's one branch, with one PR to
-`main`. Reread `SKILL.md`, `step.md`, `review.md`.
+Resume: L1, `run`, the step whole. Each step is a branch and a PR into the lab's, as `branches.md`
+says. Reread `SKILL.md`, `step.md`, `review.md`, `branches.md`.
 
 ## L1 — A chat is created with its first message
 
@@ -309,6 +309,8 @@ Examples:
 - `[D]` 2026-12-27 The size is full, less that guard: medium as L1, then the title's early read as L2.
   "We do the full one. We do not need the old create chat, and all the rest: a new chat is created
   the new way." The `Assumed:` picks of Fit stand with it.
+- `[D]` 2026-12-27 The branches and PRs are the lab's own: "open pull requests on GitHub and start
+  implementing; the full flow that we have in the lab"; "the lab prescribes the branch names".
 
 ## Later
 
