@@ -81,6 +81,9 @@ describe('LessonPage', () => {
       yield* TestClock.adjust('1 second')
 
       yield* play.expect(code).toHaveText('/* * STEP 1. The row: one line. */')
+      yield* play
+        .expect(Locator.tag('dl'))
+        .toHaveText(/^Editnvim apps\/ui-learning\/l03-children\/chat-row\.ts/)
     }).pipe(Effect.provide(TestHost.layer())),
   )
 
@@ -122,6 +125,18 @@ describe('LessonPage', () => {
         .toHaveText(
           'Editnvim apps/ui-learning/l03-children/chat-row.tsTestbun --bun vitest run --project unit apps/ui-learning/l03-children',
         )
+    }).pipe(Effect.provide(TestHost.layer())),
+  )
+
+  it.effect('edits the file the user picked', () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.fromCase(LessonPageCases.live)
+
+      yield* play.click(HtmlLocator.role('tab', { name: 'chat-list.ts' }))
+
+      yield* play
+        .expect(Locator.tag('dl'))
+        .toHaveText(/^Editnvim apps\/ui-learning\/l03-children\/chat-list\.ts/)
     }).pipe(Effect.provide(TestHost.layer())),
   )
 

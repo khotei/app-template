@@ -34,10 +34,10 @@ const buildReadingOrder = (main: string) =>
     return Str.endsWith('.css')(path) ? 2 : 1
   })
 
-const Commands = (h: H, lesson: Lesson) =>
+const Commands = (h: H, lesson: Lesson, edited: string) =>
   h.dl.children(
     h.dt.children('Edit'),
-    h.dd.children(h.code.children(`nvim ${buildFolderPath(lesson)}/${lesson.main}`)),
+    h.dd.children(h.code.children(`nvim ${buildFolderPath(lesson)}/${edited}`)),
     h.dt.children('Test'),
     h.dd.children(
       h.code.children(`bun --bun vitest run --project unit ${buildFolderPath(lesson)}`),
@@ -145,6 +145,10 @@ export const LessonPageNoDeps = Html.component({
     const { lesson, lessonOrigin } = h.props
     const read = AsyncResult.value(h.queries.files)
     const cases = Option.match(read, { onNone: () => [], onSome: (code) => code.cases })
+    const shown = Option.flatMap(read, ({ files }) =>
+      Arr.findFirst(files, ({ path }) => Option.contains(picked, path)),
+    )
+    const edited = Option.match(shown, { onNone: () => lesson.main, onSome: ({ path }) => path })
     const live = Option.match(caseName, {
       onNone: () => lesson.folder,
       onSome: (name) => `__workbench/${name}`,
@@ -156,7 +160,7 @@ export const LessonPageNoDeps = Html.component({
         h.div
           .class('lesson__live')
           .children(
-            Commands(h, lesson),
+            Commands(h, lesson, edited),
             Links(h, lesson),
             lesson.ownServer === undefined ? Cases(h, cases, caseName) : null,
             Live(h, lesson, `${lessonOrigin}/${live}`),
@@ -171,7 +175,6 @@ export const LessonPageNoDeps = Html.component({
           onInitial: () => h.p.children('Reading the files…'),
           onSuccess: ({ value }) => {
             const files = Arr.sort(value.files, buildReadingOrder(lesson.main))
-            const shown = Arr.findFirst(files, ({ path }) => Option.contains(picked, path))
             return Code(
               h,
               files,
