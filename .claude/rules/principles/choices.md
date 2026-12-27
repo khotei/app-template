@@ -30,9 +30,9 @@ paths:
   - A branch on one case (`if (order.status === 'draft')`, a ternary, a predicate
     `kind === 'x'`) and a test of membership in a subset are choices: every other case, a new one
     included, takes the other side unseen.
-  - An `if` with an early return stands where one side of a choice of two (an optional's
-    presence, a result's sides, a union's two variants) only leaves the flow (a refusal raised,
-    an absence or a value returned) and the other goes on.
+  - An `if` stands where one side of a choice of two (an optional's presence, a result's sides, a
+    union's two variants) does nothing, or only leaves the flow (a refusal raised, an absence or a
+    value returned), and the other goes on.
   - A condition over open data (a comparison, a flag computed from a count or read from a
     setting) is no closed set, and its two sides may branch (`if (open >= limit) … else …`); a
     flag that restates a case of the set (`order.isPaid` beside `order.status`) is a branch on
@@ -63,4 +63,5 @@ paths:
   the wrong behaviour unseen. One form per kind of choice leaves the writer and the reviewer
   nothing to differ on.
 - **Tier:** strict: a choice over a closed set is total, never a default arm or a branch on one
-  case but the early return of a choice of two; form: match or table, the rows' layout.
+  case but the `if` of a choice of two whose other side does nothing or leaves; form: match or
+  table, the rows' layout.

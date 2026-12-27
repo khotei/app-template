@@ -75,8 +75,8 @@ paths:
     helper's own mapped or conditional type, alone or in an intersection, an alias of another
     named generic or of a union (its members are wrapped each), and an intersection with a type
     that has signatures or with a library's own interface (an `Effect`, a class) take none.
-  - A generator leaves early on `Option.isNone` or `Option.isSome` where that side only leaves,
-    and a condition over open data that only leaves ends it by an early return, not by
+  - In a generator an `if` on `Option.isNone` or `Option.isSome` stands where one side does
+    nothing or only leaves, and a refusal over open data leaves by an early return, not by
     `filterOrFail`.
   - A `for … of` around `yield*` stays where the loop exits early.
   - `Struct.pick` copies own fields only: a value a class computes by a getter is set by hand.

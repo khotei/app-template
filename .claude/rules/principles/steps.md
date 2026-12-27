@@ -15,8 +15,12 @@ paths:
   reads.
 - **Requirement:** its steps read in the order they run, never inside out: no call takes as its
   subject the result of a call that does work or can fail (`ship(getOne(id))`), no ternary nests
-  in another; where later steps read several earlier values, one step a line with its value named,
-  and a refused case leaves by an early return, or by yielding the check that fails with it.
+  in another; where later steps read several earlier values, one step a line with its value named.
+  A case the flow refuses, or answers at once with a ready value, leaves by an early return, or by
+  yielding the check that fails with it. Steps that run only under a condition stand inside its
+  `if`, never after a bare `return` on its opposite (`if (!isOpen(order)) return` →
+  `if (isOpen(order)) { … }`), a comment in the block saying why they hang on it where the code
+  does not.
 - **Applicability:**
   - A one-step transformation is one expression.
   - What serves a step without being logic is no step.
@@ -28,7 +32,8 @@ paths:
     call, an assertion apart (`Option.some(yield* findOrder)`).
   - An assertion is no step of the flow it checks: the value it checks may be read and shaped
     inside its arguments.
-- **Purpose:** the code reads top to bottom as it runs, a step a line.
+- **Purpose:** the code reads top to bottom as it runs, a step a line, and a block shows which steps
+  hang on a condition, which a bare `return` above them leaves the reader to find.
 - **Tier:** form
 
 ### plumbing-sits-on-the-step-it-serves

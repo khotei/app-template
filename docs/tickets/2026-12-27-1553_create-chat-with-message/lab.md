@@ -328,6 +328,8 @@ Examples:
   case held: the asked message's own time, and that a create's three ids differ. To `Later`: one
   builder of the events' ids. To the lab PR's description: a few pushed bodies run to 74 characters,
   past the 72 asked.
+- `[DO]` 2026-12-27, on PR 239, of the title's code: "if (ChatPolicy.isUntitled(chat)) { ... } group
+  and comment", then "this the rule if if and code are binded wrap like this". The rule is L2.9.
 
 ## Knowledge
 
@@ -361,3 +363,6 @@ Examples:
 - Two factories spread last an argument whose type names no `id`, so a value passed with one would
   replace the record's unseen; no call passes one; way out: set the named fields one by one —
   `RunFactory.moveToCompleted`, `LlmPriceFactory.buildLlmPrice` — open
+- Steps under a condition still follow a bare `return` on its opposite; way out: the steps inside the
+  `if`, for the poll's empty receive an `if … else` — `RunLimiter`, `LlmUsageGlobalBudgetLimiter`,
+  `UserLlmUsageLimiter`, `QueuePoll` (the empty delete, the empty receive), `Confirmation.ask` — open
