@@ -271,7 +271,8 @@ create, `ChatPolicy.isNew` and the ask's new-chat branch are gone, the messages 
 Output: `TitleChatUseCase.title` reads the untitled chat before the billed ask and again right before
 the guarded write, by its `getUntitled`; a chat titled already, or titled or gone during the ask, ends
 the event with success and no line in the log, and `title skipped` stays for a message gone and for the
-assistant's error. `flow-reads-in-run-order` asks for steps under a condition inside its `if`,
+assistant's error. `flow-reads-in-run-order` lets a flow with nothing to do return before its first
+write or outside call, and asks for steps under a later condition inside its `if`,
 and `choice-over-a-closed-set-is-total`, `effect-module-for-the-shape` and `minimal-inside-each-unit`
 allow it. Reviewed to L2.12, the owner's rounds L1.14, L1.15 and L2.9 to L2.11 in it: Intent, Hunt and
 Rules, no bug in the code; fixed in L2.13. L2.14 came after, on the owner's word.
@@ -296,7 +297,8 @@ Rules, no bug in the code; fixed in L2.13. L2.14 came after, on the owner's word
   generate??"
 - `[D]` 2026-12-27 A value that satisfies a parameter is passed whole: "this should be a rule".
 - `[D]` 2026-12-27 Steps bound to a condition stand inside its `if`: "this the rule if if and code are
-  binded wrap like this".
+  binded wrap like this". For a flow that has nothing to do, found before its work starts, a return at
+  once, of the title's first read: "this could be imidiate return".
 - `[D]` 2026-12-27 L1 and L2 merge into the lab's branch: "and then merge prs into single base".
 - `[D]` 2026-12-27 The title's use case reads the untitled chat by a `select` with a limit of one, not
   by a `getOne` whose failure is turned into none: "is it possible to put title: null into where?",
@@ -321,9 +323,9 @@ Rules, no bug in the code; fixed in L2.13. L2.14 came after, on the owner's word
 - Two factories spread last an argument whose type names no `id`, so a value passed with one would
   replace the record's unseen; no call passes one; way out: set the named fields one by one —
   `RunFactory.moveToCompleted`, `LlmPriceFactory.buildLlmPrice` — open
-- Steps under a condition still follow a bare `return` on its opposite; way out: the steps inside the
-  `if`, for the poll's empty receive an `if … else` — `RunLimiter`, `LlmUsageGlobalBudgetLimiter`,
-  `UserLlmUsageLimiter`, `QueuePoll` (the empty delete, the empty receive), `Confirmation.ask` — open
+- Steps under a condition still follow a bare `return` on its opposite, after a call to SQS; way out:
+  the steps inside the `if`, for the empty receive an `if … else` — `QueuePoll` (the empty delete, the
+  empty receive) — open
 - Two cases of a refused send move the clock a second, to show an answer that took new times, where
   `case-owns-its-environment` moves one only for a delay or an expiry; way out: the rule names a case
   about which of two times a value keeps, on the owner's word — `create-chat.use-case.test.ts`,

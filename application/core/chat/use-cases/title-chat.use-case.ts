@@ -55,25 +55,25 @@ export class TitleChatUseCase extends Context.Service<
       })
 
       const found = yield* getUntitled(where)
-      if (Option.isSome(found)) {
-        // Only an untitled chat is worth the billed ask.
-        const proposed = yield* assistant.proposeTitle(MessageText.buildOpening(first.text)).pipe(
-          meter.billTo({
-            purpose: LlmUsagePurpose.make('title' satisfies ChatAssistantPurpose),
-            userId: where.userId,
-          }),
-        )
+      // Only an untitled chat is worth the billed ask.
+      if (Option.isNone(found)) return
 
-        // Read again, as the user or a reply may have changed the chat during the ask.
-        const untitled = yield* getUntitled(where)
-        if (Option.isSome(untitled)) {
-          // Written only while still untitled, so a rename by the user always wins.
-          const titled = yield* ChatFactory.buildChat({
-            ...untitled.value,
-            title: Option.some(proposed),
-          })
-          yield* chats.update(titled, { title: Option.none() })
-        }
+      const proposed = yield* assistant.proposeTitle(MessageText.buildOpening(first.text)).pipe(
+        meter.billTo({
+          purpose: LlmUsagePurpose.make('title' satisfies ChatAssistantPurpose),
+          userId: where.userId,
+        }),
+      )
+
+      // Read again, as the user or a reply may have changed the chat during the ask.
+      const untitled = yield* getUntitled(where)
+      if (Option.isSome(untitled)) {
+        // Written only while still untitled, so a rename by the user always wins.
+        const titled = yield* ChatFactory.buildChat({
+          ...untitled.value,
+          title: Option.some(proposed),
+        })
+        yield* chats.update(titled, { title: Option.none() })
       }
     })
 
