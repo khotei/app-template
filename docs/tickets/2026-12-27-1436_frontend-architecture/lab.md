@@ -232,11 +232,13 @@ credential on disk. To `Later`: a bot, mobile.
 | L3 | The web's chat: create, ask, see the reply · `make app-start`, in a browser | minimal | build | todo |
 | L4 | Later: the items of the open list the owner picks | hard | build | todo |
 
-Resume: `init`, the layout settled; whether the frontend writes its core models or imports them from
-`application/core` is on a card (recommended: writes them; the ids alone come from `/domain`). It
-binds L2, not L1. A `shaper` redraws Fit and L1's Shape by Knowledge, both reviewed by Rules and
-Design, then shown to the owner before any code. Reread `SKILL.md`, `init.md`, `step.md`,
-`review.md`, `branches.md`.
+Resume: `init`, paused on the owner's word until the lab that lets a chat be created with its first
+message is done, as it changes `chats.create` of the contract. The name of the folder over
+`rest-api` is on a card (recommended: `application/public`). Then the `shaper`'s unreviewed redraw of
+Fit and L1's Shape, `/mnt/project-files/frontend-architecture/l1-draft.md`, is brought up to the new
+contract and Knowledge, reviewed by Rules and Design, written here and shown to the owner before any
+code. Until then Fit and the Map's paths above show the place he turned down, `apps/frontend`. Reread
+`SKILL.md`, `init.md`, `step.md`, `review.md`, `branches.md`.
 
 ## Knowledge
 
@@ -268,6 +270,19 @@ Design, then shown to the owner before any code. Reread `SKILL.md`, `init.md`, `
 - `[D]` 2026-12-27 A frontend module's core model is the source, in its `domain/`; a view, a screen's
   state and a request's body are computed from it. The api is a source like a database: a repository
   assembles the model from its answer, and the model does not depend on the contract.
+- `[D]` 2026-12-27 The frontend writes its core models, the ids with them, and imports none from
+  `application/core`: "the backend can change its models as it wants, and they will not always suit
+  the UI". The repository, over the api's client, maps the answer to the model, so that the model
+  "conflicts with what the REST API returns" when the two part. The models of a state, a cache or a
+  view are others, computed from the core ones. Over the `/domain` line above: the frontend itself
+  imports no model of a module.
+- `[A:ai]` In a copy of the tree, an own `ChatId` branded with the same name passes to the client
+  without a cast; branded otherwise it is refused (TS2322). A model whose `title` is another type, or
+  that asks a field the api lacks, is refused in the repository (TS2345, TS2741).
+- `[D]` 2026-12-27 `common` is reopened: it "suggests that other modules import from it", and here it
+  is the other way round. The rest of "The layout" stands.
+- `[D]` 2026-12-27 Another lab goes first: "finish the round, commit the lab, and we do another lab
+  before this one".
 
 ## Later
 
