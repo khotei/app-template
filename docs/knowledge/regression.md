@@ -153,7 +153,7 @@ after it. A limit is switched on in the shell of the start, never in `.env`
 | E5 | A wrong method, or no such route | `req a PUT /chats`; `req a GET /nothing` | 404 with an empty body, which is Effect's router's | 0 | holds, 2026-12-26 |
 | E6 | The usage of an interrupted reply | `req a GET /usage` before F3's ask and after its restart | one call more, `spentUsd` up by about $0.16, before the retry: an [estimate by design](ai.md#each-requests-usage), as no answer told the tokens | 0 | holds, 2026-12-26 |
 | E7 | No content type, and an unknown field | `curl -s -b "$RUN/a.jar" -w '\n%{http_code}\n' -X PATCH "$API/chats/$CHAT" -H 'content-type:' -d '{"title":"My parrot"}'`; `req a PATCH "/chats/$CHAT" -d '{"title":"My parrot","color":"green"}'` | 200 for both: a body with no type is read as JSON, and the field is ignored | 0 | holds, 2026-12-25, the missing type seen on an ask |
-| E8 | An ask its client aborts, then a second ask | [the abort](#the-abort), in a chat with no active Run | `[000` for the first, 409 `RunActiveError` for the second, its `id` the first's Run: the aborted ask goes on to its end, so its message is stored, answered and billed, and the second's is not | 1 | not run yet: composed from the code, where each use case is uninterruptible whole |
+| E8 | An ask its client aborts, then a second ask | [the abort](#the-abort), in a chat with no active Run | `[000` for the first, 409 `RunActiveError` for the second, its `id` the first's Run; then that Run `completed`, and a list that holds the first text and its reply and not the second text: the aborted ask goes on to its end | 1 | not run yet: composed from the code, where the ask is uninterruptible whole |
 
 ### Modes
 
@@ -232,13 +232,18 @@ ask a "$CHAT" 'One' & ask a "$CHAT" 'Two' & wait
 
 ### The abort
 
-The first curl gives up after 20 ms, and the pause leaves the first ask time to store its Run. `[000`
-printed first shows the abort. `[202` there means the ask ended before it: lower `-m`. `[000`, then
-`[202` for the second, means the abort came before the ask had begun: raise `-m`.
+The first curl gives up after 20 ms, and the pause leaves the first ask time to store its Run:
 
 ```sh
 req a POST "/chats/$CHAT/messages" -d '{"text":"One"}' -m 0.02; sleep 0.2; ask a "$CHAT" 'Two'
+follow a "$CHAT"   # until the Run whose id the 409 named is completed
+req a GET "/chats/$CHAT/messages"
 ```
+
+`[000` printed first shows the abort. `[202` there means the ask ended before it: lower `-m`. `[000`,
+then `[202` for the second, means the abort came before the ask had begun: raise `-m`. If no `-m`
+gives `[000` and then the 409, and the first is never seen as `[202`, that is a difference to report,
+not a timing to tune. So is a Run that the 409 named and that never completes.
 
 ### The logs
 
