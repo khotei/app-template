@@ -244,6 +244,10 @@ structure lines in Knowledge, once the owner settles the layout, and its redraw 
   importing the domains"; "I am not against using the REST API directly". Shown by a bundle of the
   contract in a copy of the tree: 41 files, `apps/rest-api`, four `/domain` entries and
   `packages/schema`, of the libraries `effect` alone.
+- `[D]` 2026-12-27 The OpenAPI snapshot goes with the generated client: "Yes, we delete it, if we can
+  use the native client built from the REST API". Over Fit's "`openapi.json` stays".
+- `[D]` 2026-12-27 The shared logic is not in `apps/`: "apps are for applications, and the frontend
+  is a shared logic for them". Over Fit's place, `apps/frontend`; the new one is asked on a card.
 - `[D]` 2026-12-27 A frontend module has its own services and policies: "there will be own services
   there too, some own policies".
 - `[D]` 2026-12-27 The frontend's structure is familiar to whoever works on the backend, with its own
