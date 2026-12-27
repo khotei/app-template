@@ -1,0 +1,63 @@
+---
+paths:
+  - "apps/web/**/*.ts"
+  - "packages/ui/**/*.ts"
+---
+
+# Effect UI: a Model's shape and the handlers that change it
+
+### exclusive-modes-are-one-field
+- **Subject:** states of a component that exclude each other: idle, sending, failed; which of its
+  popups is open.
+- **Requirement:** they are one field of the Model: a `UiSchema.TaggedEnum` whose cases carry their
+  own data, or `Schema.Literals` where no case has any; never a boolean for each
+  (`{ sending, failed, error }` → `{ delivery: Idle | Sending | Failed({ reason }) }`). The Model
+  itself stays a `Schema.Struct`.
+- **Applicability:** effect/ui in Effect 4. Facts that hold together (a menu open, a row picked) keep
+  a field each. What the view asks of `h.isRunning` or a query's result is no field.
+- **Purpose:** booleans allow a form both sending and failed, and each handler must remember to
+  clear the others; a union as the whole Model has no `$.evolve`, and a renderer cannot add a field
+  to it.
+- **Tier:** strict: one field; form: the union or the literals.
+
+### class-instance-is-rebuilt
+- **Subject:** a new value of a model declared as a class (`Schema.Class`, `Model.Class`) that a
+  Model or a query's patch holds.
+- **Requirement:** a function of the model builds it, by the class's constructor; never
+  `UiStruct.evolve` or a spread (`{ ...order, title }` → `Order.rename(order, title)`).
+- **Applicability:** effect/ui in Effect 4. A plain `Schema.Struct` is evolved or spread.
+- **Purpose:** both compile and hand back an object that is no instance: its getters answer
+  `undefined`, and the encoding that saves or ships the state fails.
+- **Tier:** strict.
+
+### step-reads-the-model-before-it
+- **Subject:** a value a handler reads from `$.model` after an earlier step of the same chain.
+- **Requirement:** it is computed first and given to each step that needs it, or the steps are one
+  `$.evolve` (`$.evolve({ page: 0 }).evolve({ from: $.model.page })` →
+  `$.evolve({ from: 0, page: 0 })`); `$.combine` where a later step is a handler of its own.
+- **Applicability:** effect/ui in Effect 4.
+- **Purpose:** `$.model` stays the Model from before the message through the whole chain, so the
+  later step stores the old value, and it compiles.
+- **Tier:** strict.
+
+### shared-transition-is-one-function
+- **Subject:** a change of the Model that several handlers of one component make.
+- **Requirement:** it is one pure function from the Model to the Model, outside the component, that
+  each of them ends in (`withSelectionCleared(model)`); a part of the Model with transitions of its
+  own (a player, a wizard's steps) is a file with its schema and those functions.
+- **Applicability:** effect/ui in Effect 4. State no other handler reads is a child component's.
+- **Purpose:** a handler written later forgets the common step, and the shared logic is tested with
+  no component around it.
+- **Tier:** form.
+
+### cancel-changes-the-model-itself
+- **Subject:** a user's cancel of a running `Command`.
+- **Requirement:** the component that issued the Command returns `Command.interrupt(<Command>)`,
+  with the `group` of the run where there are several, and in the same handler sets the Model to
+  the cancelled state; a child that draws the button emits an event. A success that still arrives
+  in that state changes nothing. Work the server goes on with is stopped by a Command of its own.
+- **Applicability:** effect/ui in Effect 4.
+- **Purpose:** an interrupt from another component stops nothing, with no error; a run cut before
+  its end sends no message, so a Model that waits for one says "sending" for good; and the
+  interrupt ends the interface's wait, not the server's work.
+- **Tier:** strict.
