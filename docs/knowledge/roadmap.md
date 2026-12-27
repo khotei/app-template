@@ -561,12 +561,6 @@ moves it into its own `Later` and deletes it here.
   three repositories, their rule's text with it; Drizzle is looked at again when a release past
   1.0.0-rc.6 is published.
 
-- (2026-12-26) The two places that name a repository's read of sums disagree: `repositories.md`
-  calls the method kind `totals` (`.claude/rules/data/repositories.md:21`), `names.md` gives the
-  verb `sum` (`.claude/rules/principles/names.md:58`, `:87`), and the code says `sum`
-  (`LlmUsageRepository.sum`). An agent that adds such a read may take either name. Way out: `sum`
-  in `repositories.md` too, on the owner's word.
-
 - (2026-12-26) A chat's title, or a message's text, that holds half of an emoji's pair (a lone
   surrogate, `"\ud83d"` in the request's JSON) passes the schema: `textPattern`
   (`application/core/chat/domain/message/message.util.ts:9`) refuses the NUL character alone, for
@@ -576,6 +570,36 @@ moves it into its own `Later` and deletes it here.
   handed: the rename and the ask answer the text as sent, and the next read another. The pattern
   and the change by UTF-8 were run, not a request over the database. Left as only a character
   already broken changes. Way out: the pattern refuses a lone surrogate too.
+
+- (2026-12-26) A worker killed during a reply (`kill -9`, seen by hand under `make app-start`,
+  [regression.md](regression.md#known-deviations), F4). Nothing restarts it and no line says so:
+  its Run stays `started`, and the chat refuses every ask and retry with 409 until the app is
+  started again. And the reply's request leaves no usage, so a user's limit and the global budget
+  miss it, though [ai.md](ai.md#each-requests-usage) promises a usage for every request the
+  provider may bill: `recordRequests` (`kernel/llm/llm.client.ts:46`) writes one only as the
+  request's effect exits, which a SIGKILL never lets it do (`GET /usage` counted the same calls
+  before and after). Whether the provider billed the request was not seen. Way out, not examined:
+  the delivery that finds the Run `started` and fails it also records the request's worst case, as
+  an interrupted one leaves.
+
+- (2026-12-26) `reply interrupted` never reached the terminal at Ctrl-C under `make app-start`
+  (seen by hand, [regression.md](regression.md#known-deviations), F3; the Run is failed correctly
+  after the next start), though the reply's handler logs it at Warning on an interrupt
+  (`apps/queues/chat/reply-to-message.handler.ts:32-35`). Why the line is lost was not examined.
+
+- (2026-12-26) A load stand: a load run that sends many asks from many users against a stub of the
+  language model's provider, so it costs nothing and can be repeated. Today every ask of the running
+  app is billed, so how the app behaves under load is unknown: the stress rows of
+  [regression.md](regression.md#stress) (many users at once, a backlog of a queue, a provider that
+  is slow or refuses, a restart under load, asks sent together near a limit) have never been run. It
+  needs a stub the stack can select, as `LlmClient.layerClientFromKey` (`kernel/llm/llm.client.ts`)
+  takes no address for the provider and the tests' scripted one
+  (`@app-template/kernel/llm/testing`) answers only inside a test's runtime; and a driver that makes
+  the users, asks, follows each Run and counts the statuses, the times, the queues' depth and the
+  Runs left active. Ways out for the stub: a small HTTP server and a setting for the provider's
+  address (`AnthropicClient.make` takes `apiUrl`), read beside the key, so the config hook binds it
+  into a Lambda too, which leaves the app's code as it ships, or a second layer of the client the
+  stage picks, which skips the HTTP. The owner's word of 2026-12-26: later, not now.
 
 ### From `context-window`
 
@@ -637,11 +661,6 @@ The docs:
   change. "How a module is cut" (`module_design`) names `queues/` and `adapters/` without
   `infra/`, and gives an order of calls inside one module to "a role-named service", not to a use
   case.
-
-### From `rules-cleanup`
-
-- `review-brief` gives Russian phrases literally in its steps 4 and 5, where it asks for the
-  owner's language — moved from the roadmap in L6.1 — open
 
 ### From `rules-alignment`
 

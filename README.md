@@ -133,7 +133,7 @@ changes it.
 | `kernel/` | the settings and the language model's client (`config`, `llm`) and `kernel/data`: every table and migration, and the bucket's repository |
 | `packages/` | generic tools that know no app: database, S3 and queue clients, the codecs and the id schema (`schema`), UI, test helpers |
 | `runtime/` | the Alchemy stacks (`app.stack.ts`, `app.e2e.stack.ts`); in `apps/`, each app as the stack declares it: the api's and the worker's Lambdas with their inits, the web's site; in `templates/`, the kinds of resource, which know no app (`AuroraDatabase`); in `resources/`, their instances, this app's resources named for their role: the database (each queue by `SQSQueue` for each queue of the app's list); in `common/`, the templates' base class, the processes' commands and env file, and the project's name |
-| `docs/knowledge/` | how the system works today, for a person to read: architecture, data, AWS, AI, telemetry, tooling, testing, process, glossary, roadmap |
+| `docs/knowledge/` | how the system works today, for a person to read: architecture, data, AWS, AI, telemetry, tooling, testing, regression, process, glossary, roadmap |
 | `docs/tickets/` | one folder per open ticket: its `lab.md` (intent, steps, shapes, decisions); a finished ticket's folder is removed and stays in `git log` |
 | `.claude/` | the agent toolkit: the project's `CLAUDE.md`, skills, agents, hooks, rules and settings |
 | `repos/` | the vendored libraries' sources at the pinned versions, to read rather than guess |
@@ -281,6 +281,7 @@ which order: [roadmap.md](docs/knowledge/roadmap.md).
 | How does the assistant ask the language model for a reply or a title? | [docs/knowledge/ai.md](docs/knowledge/ai.md) |
 | How do I follow one message through the api and the worker? | [docs/knowledge/observability.md](docs/knowledge/observability.md) |
 | Which kind of test does a behaviour need, which double does a case take, and what is not worth testing? | [docs/knowledge/testing.md](docs/knowledge/testing.md) |
+| What do I try by hand before a merge or after an upgrade, and what is known to differ? | [docs/knowledge/regression.md](docs/knowledge/regression.md) |
 | What do the domain words mean? | [docs/knowledge/glossary.md](docs/knowledge/glossary.md) |
 | How does a change get built, and why that way? | [docs/knowledge/lab.md](docs/knowledge/lab.md) |
 | What is built next, and in which order? | [docs/knowledge/roadmap.md](docs/knowledge/roadmap.md) |
