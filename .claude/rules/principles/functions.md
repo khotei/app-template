@@ -36,9 +36,9 @@ paths:
 - **Applicability:**
   - A literal stays where every field handed counts, as the compiler refuses no further field of a
     value passed by its name: a filter, a log's annotations, and an argument the function spreads
-    into a record or stores, where the value holds a field of that record the call does not mean to
-    give (`buildOrder({ customerId: order.customerId })` for that customer's next order, as the
-    whole order would hand on its id).
+    into a record or stores, where the function would take from the value a field of that record the
+    call does not mean to give (`buildOrder({ customerId: order.customerId })` for that customer's
+    next order, as the whole order would hand on its id); a field the function sets itself is none.
   - More positional parameters where their types are distinct, so no two can swap unseen
     (`placeOrder(customerId, cartId, input)`).
   - Two positional parameters may share a type only where they are one kind of value in a time

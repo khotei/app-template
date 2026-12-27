@@ -253,8 +253,8 @@ curl -s -b jar -X POST localhost:3001/api/chats -H 'content-type: application/js
                                                 # 400, path ["message"]
 ```
 
-Resume: the lab's `close`: the visible checks, the review of L1.14, L1.15 and L2.8 to L2.11, which no
-pass read, the regression once, then its PR. Reread `SKILL.md`, `step.md`, `review.md`, `branches.md`.
+Resume: the lab's `close`: the visible checks, the regression once, then its PR, whose description says
+that a few pushed bodies run past the 72 characters asked, to 75. Reread `SKILL.md`, `step.md`, `review.md`, `branches.md`.
 
 ## L1 — A chat is created with its first message
 
@@ -262,16 +262,19 @@ Output: `POST /chats` takes `{ title?, message: { text } }` and answers 201 with
 `CreateChatUseCase` checks the user's limits, stores the chat, the message and the Run in one
 transaction, then sends `UserMessageCreated` and, for an untitled chat, `ChatInitialized`. The old
 create, `ChatPolicy.isNew` and the ask's new-chat branch are gone, the messages API unchanged. Chat's
-`build…` generate the id and times they are not given. Two rules changed for that and a third for a
-value passed whole: `business-rule-is-pure`, `verb-marks-the-kind-of-work`,
-`parameters-readable-at-the-call`.
+`build…` generate the id and times they are not given. Four rules changed for that,
+`business-rule-is-pure`, `verb-marks-the-kind-of-work`, `pure-code-returns-plain-values` and
+`invariant-lives-in-the-schema`, and one for a value passed whole, `parameters-readable-at-the-call`.
 
 ## L2 — A chat titled before its event is handled costs no title call
 
 Output: `TitleChatUseCase.title` reads the untitled chat before the billed ask and again right before
 the guarded write; a chat titled already, or renamed during the ask, ends the event with success and no
 line in the log, and `title skipped` stays for a chat or a message gone and for the assistant's error.
-`ChatWhere` holds no title. `flow-reads-in-run-order` asks for steps under a condition inside its `if`.
+`ChatWhere` holds no title. `flow-reads-in-run-order` asks for steps under a condition inside its `if`,
+and `choice-over-a-closed-set-is-total`, `effect-module-for-the-shape` and `minimal-inside-each-unit`
+allow it. Reviewed to L2.12, the owner's rounds L1.14, L1.15 and L2.9 to L2.11 in it: Intent, Hunt and
+Rules, no bug in the code; fixed in L2.13.
 
 ## Knowledge
 
@@ -288,8 +291,9 @@ line in the log, and `title skipped` stays for a chat or a message gone and for 
 - `[D]` 2026-12-27 A push never skips the pre-push hook: "let us not skip it". It replaces his word
   for one push without it, which L0 and L1 used. The e2e cannot run in the cloud session, so a push
   is made from the owner's computer.
-- `[D]` 2026-12-27 One `build…` a model, which generates the id and times its fields lack, and no
-  `generate…` beside it: "why we need both build and generate??"
+- `[D]` 2026-12-27 A `build…` runs its factory's `generateFields` for the id and times its fields lack;
+  `generateFields` stays, and no `generate<Model>` stands beside a build: "why we need both build and
+  generate??"
 - `[D]` 2026-12-27 A value that satisfies a parameter is passed whole: "this should be a rule".
 - `[D]` 2026-12-27 Steps bound to a condition stand inside its `if`: "this the rule if if and code are
   binded wrap like this".
@@ -317,3 +321,7 @@ line in the log, and `title skipped` stays for a chat or a message gone and for 
 - Steps under a condition still follow a bare `return` on its opposite; way out: the steps inside the
   `if`, for the poll's empty receive an `if … else` — `RunLimiter`, `LlmUsageGlobalBudgetLimiter`,
   `UserLlmUsageLimiter`, `QueuePoll` (the empty delete, the empty receive), `Confirmation.ask` — open
+- Two cases of a refused send move the clock a second, to show an answer that took new times, where
+  `case-owns-its-environment` moves one only for a delay or an expiry; way out: the rule names a case
+  about which of two times a value keeps, on the owner's word — `create-chat.use-case.test.ts`,
+  `ask-message.use-case.test.ts` — open

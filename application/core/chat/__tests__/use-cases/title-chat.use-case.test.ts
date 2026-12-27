@@ -216,6 +216,40 @@ describe('TitleChatUseCase', () => {
       },
     )
 
+    it.effect('of a chat whose context a reply cut during the ask keeps that context', () => {
+      const cut = new Chat({
+        ...chat,
+        context: Option.some({ compacted: 'A summary.', headMessageId: firstMessage.id }),
+      })
+      const assistant = recordChatAssistant({ title: Effect.succeed(lisbonWeekend) })
+      const meter = recordBilledOwners()
+      const chats = recordChatWrites(
+        stubChatReadsInTurn({ first: Effect.succeed(chat), later: Effect.succeed(cut) }),
+      )
+      return Effect.gen(function* () {
+        const titles = yield* TitleChatUseCase
+
+        yield* titles.title({ chatId, id: firstMessage.id, userId: owner })
+
+        assert.deepStrictEqual(yield* chats.updates, [
+          {
+            chat: new Chat({ ...cut, title: Option.some(lisbonWeekend) }),
+            where: { title: Option.none() },
+          },
+        ])
+      }).pipe(
+        Effect.provide(
+          layerChatTest(
+            {
+              chats: Struct.pick(chats.mock, ['getOne', 'update']),
+              messages: stubMessageRead(() => Effect.succeed(firstMessage)),
+            },
+            { assistant: assistant.layer, meter: meter.layer },
+          ),
+        ),
+      )
+    })
+
     it.effect(
       'of a chat its user renamed during the ask succeeds after the billed ask, writing no title',
       () => {
