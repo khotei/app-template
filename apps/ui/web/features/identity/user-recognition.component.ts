@@ -14,29 +14,38 @@ import { Spinner } from '@app-template/web/kit/spinner.view'
 
 /** The page in its slot once the api knows the user; a spinner until then, or what went wrong. */
 export const UserRecognitionNoDeps = Html.component(UserRecognitionLogic).make({
-  view: (h, { state }) => {
-    const NotRecognised = (text: string) =>
-      PageFrame(h, {
-        content: [
-          h.div
-            .class('m-auto flex flex-col items-center gap-2 py-4')
-            .children(
-              InlineAlert(h, text),
-              Button(h).on('click', { _tag: 'RequestedRetry' }).children('Try again'),
-            ),
-        ],
-      })
-
-    return UserRecognitionState.match(state, {
-      CookieNotKept: () => NotRecognised(IdentityText.cookieNotKept),
-      NotRecognised: () => NotRecognised(IdentityText.notRecognised),
+  view: (h, { state }) =>
+    UserRecognitionState.match(state, {
+      CookieNotKept: () =>
+        PageFrame(h, {
+          content: [
+            h.div
+              .class('m-auto py-4')
+              .children(
+                InlineAlert(
+                  h,
+                  `${IdentityText.cookieNotKept} Allow them for this site, then reload the page.`,
+                ),
+              ),
+          ],
+        }),
+      NotRecognised: () =>
+        PageFrame(h, {
+          content: [
+            h.div
+              .class('m-auto flex flex-col items-center gap-2 py-4')
+              .children(
+                InlineAlert(h, `${IdentityText.notRecognised} Try again in a minute.`),
+                Button(h).on('click', { _tag: 'RequestedRetry' }).children('Try again'),
+              ),
+          ],
+        }),
       Recognised: () => h.slots.page,
       Recognising: () =>
         PageFrame(h, {
           content: [h.div.class('m-auto').children(Spinner(h, IdentityText.recognising))],
         }),
-    })
-  },
+    }),
 })
 
 /** The user recognised by the browser only: a server that renders the page has no user. */

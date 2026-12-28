@@ -2,7 +2,8 @@
 export class IdentityText {
   static readonly recognising = 'Loading…'
 
-  static readonly cookieNotKept = 'Your browser blocks cookies, so we cannot recognise you.'
+  static readonly cookieNotKept = 'Your browser blocks cookies.'
 
-  static readonly notRecognised = 'We could not recognise you.'
+  /** What stands where the page would when the api was lost, refused the call or broke. */
+  static readonly notRecognised = 'The app could not load.'
 }

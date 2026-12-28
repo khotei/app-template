@@ -5,6 +5,7 @@ import { ToasterRelay, ToastProvider } from 'effect/ui/kit'
 import { IdentityText } from '@app-template/ui/identity/domain'
 import { UserRecognition } from '@app-template/web/identity'
 import { InlineAlert } from '@app-template/web/kit/card.view'
+import { PageFrame } from '@app-template/web/kit/page-frame.view'
 import { Toasts } from '@app-template/web/kit/toasts.view'
 
 import { HomePage } from '#pages/home/home.page'
@@ -29,7 +30,12 @@ export const Pages = Html.component({
       view: (toastProvider) =>
         h.div.children(
           UserRecognition(h, {
-            fallback: () => InlineAlert(h, IdentityText.notRecognised),
+            fallback: () =>
+              PageFrame(h, {
+                content: [
+                  h.div.class('m-auto py-4').children(InlineAlert(h, IdentityText.notRecognised)),
+                ],
+              }),
             slots: { page: Page },
           }),
           ToasterRelay(h, {}),

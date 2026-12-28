@@ -110,10 +110,11 @@ describe('Pages', () => {
 
       yield* play
         .expect(alert)
-        .toHaveText('Your browser blocks cookies, so we cannot recognise you.')
+        .toHaveText('Your browser blocks cookies. Allow them for this site, then reload the page.')
 
       assert.deepStrictEqual(yield* calls, ['POST /identity', 'GET /identity'])
       yield* play.expect(anyNotice).toBeAbsent()
+      yield* play.expect(HtmlLocator.role('button')).toBeAbsent()
     }).pipe(Effect.provide(WebHostTest), Effect.provideService(FetchHttpClient.Fetch, fetch))
   })
 
@@ -124,7 +125,7 @@ describe('Pages', () => {
     })
     return Effect.gen(function* () {
       const play = yield* HtmlPlay.make(Root, { route: PagesRoute.Home() })
-      yield* play.expect(alert).toHaveText('We could not recognise you.')
+      yield* play.expect(alert).toHaveText('The app could not load. Try again in a minute.')
 
       yield* play.click(HtmlLocator.role('button', { name: 'Try again' }))
 
@@ -137,7 +138,7 @@ describe('Pages', () => {
     Effect.gen(function* () {
       const play = yield* HtmlPlay.make(Root, { route: PagesRoute.Home() })
 
-      yield* play.expect(alert).toHaveText('We could not recognise you.')
+      yield* play.expect(alert).toHaveText('The app could not load.')
     }).pipe(
       Effect.provide(WebHostTest),
       Effect.provideService(

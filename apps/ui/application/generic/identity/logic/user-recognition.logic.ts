@@ -1,4 +1,4 @@
-import { Schema } from 'effect'
+import { Match, Schema } from 'effect'
 import { Command, Component, UiSchema } from 'effect/ui'
 
 import { AuthenticateUser } from '#identity/commands/authenticate-user.command'
@@ -11,8 +11,8 @@ export const UserRecognitionState = UiSchema.TaggedEnum({
   Recognising: {},
 })
 
-const UserRecognitionMessage = UiSchema.TaggedEnum({
-  FailedAuthenticateUser: { isCookieKept: Schema.Boolean },
+export const UserRecognitionMessage = UiSchema.TaggedEnum({
+  FailedAuthenticateUser: { error: AuthenticateUser.error },
   RequestedRetry: {},
   SucceededAuthenticateUser: {},
 })
@@ -20,17 +20,15 @@ const UserRecognitionMessage = UiSchema.TaggedEnum({
 const authenticateUser = () =>
   AuthenticateUser.make().pipe(
     Command.match({
-      onFailure: ({ _tag }) =>
-        UserRecognitionMessage.FailedAuthenticateUser({
-          isCookieKept: _tag !== 'IdentityUnknownError',
-        }),
+      onFailure: (error) => UserRecognitionMessage.FailedAuthenticateUser({ error }),
       onSuccess: () => UserRecognitionMessage.SucceededAuthenticateUser(),
     }),
   )
 
 /**
  * Has the api know the user as it starts, and holds what stands in its `page` slot back until then,
- * without its view, which each interface adds.
+ * without its view, which each interface adds. Only a user not recognised is asked for again: a
+ * browser that blocks cookies answers the same, and each try would register one more user.
  */
 export const UserRecognitionLogic = Component.define({
   message: UserRecognitionMessage,
@@ -41,16 +39,23 @@ export const UserRecognitionLogic = Component.define({
 }).logic({
   init: ($) => $.set({ state: UserRecognitionState.Recognising() }).run(authenticateUser()),
   update: {
-    FailedAuthenticateUser: ($, { isCookieKept }) =>
+    FailedAuthenticateUser: ($, { error }) =>
       $.set({
-        state: isCookieKept
-          ? UserRecognitionState.NotRecognised()
-          : UserRecognitionState.CookieNotKept(),
+        state: Match.valueTags(error, {
+          HttpClientError: () => UserRecognitionState.NotRecognised(),
+          IdentityUnknownError: () => UserRecognitionState.CookieNotKept(),
+          RequestInvalidError: () => UserRecognitionState.NotRecognised(),
+          SchemaError: () => UserRecognitionState.NotRecognised(),
+        }),
       }),
     RequestedRetry: ($) =>
-      $.model.state._tag === 'Recognising'
-        ? $.model
-        : $.set({ state: UserRecognitionState.Recognising() }).run(authenticateUser()),
+      UserRecognitionState.match($.model.state, {
+        CookieNotKept: () => $.model,
+        NotRecognised: () =>
+          $.set({ state: UserRecognitionState.Recognising() }).run(authenticateUser()),
+        Recognised: () => $.model,
+        Recognising: () => $.model,
+      }),
     SucceededAuthenticateUser: ($) => $.set({ state: UserRecognitionState.Recognised() }),
   },
 })

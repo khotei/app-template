@@ -426,8 +426,10 @@ What gives way to the later steps:
   - `UserRecognition` runs `AuthenticateUser` as it starts, which sends `POST /identity`, then
     `GET /identity`, and holds the page in its slot back until both are answered. The browser shows
     no script an `HttpOnly` cookie, so the answers say whether it was kept, never a look at it.
-  - A 401 of the `GET`, right after the `POST`, is said as blocked cookies; any other failure as a
-    user not recognised; both with another try. So L4 has nothing left to build.
+  - A 401 of the `GET`, right after the `POST`, is said as blocked cookies, with what the user does
+    about it and no button, as a try changes nothing and registers one more user (the owner:
+    "what changes after try again?"). Any other failure is said as an app that could not load, with
+    another try. So L4 has nothing left to build.
   - Cost: the compiler no longer refuses a guarded call made outside the slot, which gets a 401; the
     server renders the spinner, not the page; nothing is drawn of a page while the api is lost.
 
@@ -463,6 +465,13 @@ What gives way to the later steps:
   asked again; the next guarded call works — open, for the chat's step
 - Two trees on one machine share the cookie, so opening tree B drops tree A's user —
   `apps/api/identity/identity.handler.ts:35` — open
+- Two cookies of the name `user_secret` in one browser, the wrong one sent first, keep the `GET` at
+  401 over a reload; the api makes no such pair, as it always writes the path `/` —
+  `apps/api/identity/identity.handler.ts` — open
+- The cause of a user not recognised is written nowhere: the page says it in words, the browser's
+  own network panel holds the rest — `apps/ui/application/generic/identity/commands/` — open
+- `Try again` goes while its work runs, so the focus it held is lost once it is back —
+  `apps/ui/web/features/identity/user-recognition.component.ts` — open
 - The page makes two calls as it opens, and the notice of a lost api follows the last answer: with
   `/health` 200 and `POST /identity` 500 (seen in Chromium) it stands beside "API status: ok", or is
   gone at once — `apps/ui/web/app/infra/api-http-client.layer.ts` — open; the listener of #247,

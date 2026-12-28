@@ -4,7 +4,7 @@ import { HttpClient, HttpClientResponse } from 'effect/http'
 import { Spy } from 'effect/testing'
 import { Query, Renderer } from 'effect/ui'
 
-import { ApiClient, IdentityUnknownError } from '@app-template/ui-kernel/api'
+import { ApiClient } from '@app-template/ui-kernel/api'
 
 import { AuthenticateUser } from '#identity/commands/authenticate-user.command'
 
@@ -56,7 +56,9 @@ describe('AuthenticateUser', () => {
 
       const error = yield* Effect.flip(authenticate({}))
 
-      assert.isTrue(Schema.is(IdentityUnknownError)(error))
+      assert.deepStrictEqual(yield* Schema.encodeEffect(AuthenticateUser.error)(error), {
+        _tag: 'IdentityUnknownError',
+      })
     }).pipe(Effect.provide(layer))
   })
 
