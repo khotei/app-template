@@ -3,7 +3,7 @@ import { Component, Subscription, UiSchema } from 'effect/ui'
 
 import { ApiClientEvent, ApiClientEvents } from '@app-template/ui-kernel/api-client'
 
-const ApiConnectionMessage = UiSchema.TaggedEnum({ AnsweredApi: {}, LostApi: {} })
+const ApiClientListenerMessage = UiSchema.TaggedEnum({ AnsweredApi: {}, LostApi: {} })
 
 const apiClientEvents = Subscription.make(
   'ApiClientEvents',
@@ -13,19 +13,19 @@ const apiClientEvents = Subscription.make(
         // A refusal is an answer too: only the api's own failure is a loss.
         RequestFailed: ({ status }) =>
           status === undefined || status >= 500
-            ? ApiConnectionMessage.LostApi()
-            : ApiConnectionMessage.AnsweredApi(),
-        RequestSucceeded: () => ApiConnectionMessage.AnsweredApi(),
+            ? ApiClientListenerMessage.LostApi()
+            : ApiClientListenerMessage.AnsweredApi(),
+        RequestSucceeded: () => ApiClientListenerMessage.AnsweredApi(),
       }),
     ),
   ),
 )
 
 /** Whether the api is lost, by its last call: the page's one state of it, which any piece reads. */
-export const ApiConnection = Component.define({
-  message: ApiConnectionMessage,
+export const ApiClientListener = Component.define({
+  message: ApiClientListenerMessage,
   model: Schema.Struct({ isLost: Schema.Boolean }),
-  name: 'ApiConnection',
+  name: 'ApiClientListener',
   restore: false,
   shares: ({ model }) => model.isLost,
 }).make({

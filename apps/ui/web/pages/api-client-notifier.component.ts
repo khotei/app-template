@@ -3,12 +3,12 @@ import { UiSchema, View } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 import { ToastProvider } from 'effect/ui/kit'
 
-import { ApiConnection } from '#pages/api-connection.component'
+import { ApiClientListener } from '#pages/api-client-listener.component'
 
 const noticeId = 'api-lost'
 
-const ApiLostNoticeMessage = UiSchema.TaggedEnum({
-  ChangedApiConnection: { isLost: Schema.Boolean },
+const ApiClientNotifierMessage = UiSchema.TaggedEnum({
+  ChangedApiLoss: { isLost: Schema.Boolean },
 })
 
 /**
@@ -16,20 +16,20 @@ const ApiLostNoticeMessage = UiSchema.TaggedEnum({
  * api turns to lost, so a poll that keeps failing does not bring it back once it is gone. It goes at
  * the next answer, or by itself, as where nothing asks again no answer would take it away.
  */
-export const ApiLostNotice = Html.component({
-  message: ApiLostNoticeMessage,
+export const ApiClientNotifier = Html.component({
+  message: ApiClientNotifierMessage,
   model: Schema.Struct({}),
-  name: 'ApiLostNotice',
+  name: 'ApiClientNotifier',
   reads: {
-    apiConnection: {
-      onChange: (isLost) => ApiLostNoticeMessage.ChangedApiConnection({ isLost }),
-      provider: ApiConnection,
+    apiClientListener: {
+      onChange: (isLost) => ApiClientNotifierMessage.ChangedApiLoss({ isLost }),
+      provider: ApiClientListener,
     },
   },
 }).make({
   init: () => ({}),
   update: {
-    ChangedApiConnection: ($, { isLost }) =>
+    ChangedApiLoss: ($, { isLost }) =>
       isLost
         ? $.send(ToastProvider, {
             _tag: 'RequestedAdd',

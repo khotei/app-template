@@ -5,8 +5,8 @@ import { ToastProvider } from 'effect/ui/kit'
 
 import { Toasts } from '@app-template/web/kit/toasts.view'
 
-import { ApiConnection } from '#pages/api-connection.component'
-import { ApiLostNotice } from '#pages/api-lost-notice.component'
+import { ApiClientListener } from '#pages/api-client-listener.component'
+import { ApiClientNotifier } from '#pages/api-client-notifier.component'
 import { HomePage } from '#pages/home/home.page'
 import { PagesRoute } from '#pages/pages.route'
 
@@ -28,9 +28,9 @@ export const Pages = Html.component({
         view: (toastProvider) =>
           h.div.children(
             PagesRoute.match(h.props.route, { Home: () => HomePage(h) }),
-            ApiLostNotice(h, {}),
+            ApiClientNotifier(h, {}),
             Toasts(h, toastProvider),
           ),
       }),
   })
-  .pipe(Component.provide([ApiConnection]))
+  .pipe(Component.provide([ApiClientListener]))
