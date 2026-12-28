@@ -430,6 +430,9 @@ What gives way to the later steps:
     about it and no button, as a try changes nothing and registers one more user (the owner:
     "what changes after try again?"). Any other failure is said as an app that could not load, with
     another try. So L4 has nothing left to build.
+  - `Pages` hands `UserRecognition` what each state shows, a slot for a state; the component keeps
+    when each stands, where, and `Try again`, whose message is its own and which no slot can send. A
+    slot left out is no error of the types: the state would show nothing.
   - Cost: the compiler no longer refuses a guarded call made outside the slot, which gets a 401; the
     server renders the spinner, not the page; nothing is drawn of a page while the api is lost.
 

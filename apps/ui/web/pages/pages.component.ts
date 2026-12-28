@@ -6,6 +6,7 @@ import { IdentityText } from '@app-template/ui/identity/domain'
 import { UserRecognition } from '@app-template/web/identity'
 import { InlineAlert } from '@app-template/web/kit/card.view'
 import { PageFrame } from '@app-template/web/kit/page-frame.view'
+import { Spinner } from '@app-template/web/kit/spinner.view'
 import { Toasts } from '@app-template/web/kit/toasts.view'
 
 import { HomePage } from '#pages/home/home.page'
@@ -36,7 +37,15 @@ export const Pages = Html.component({
                   h.div.class('m-auto py-4').children(InlineAlert(h, IdentityText.notRecognised)),
                 ],
               }),
-            slots: { page: Page },
+            slots: {
+              cookieNotKept: InlineAlert(
+                h,
+                `${IdentityText.cookieNotKept} Allow them for this site, then reload the page.`,
+              ),
+              notRecognised: InlineAlert(h, `${IdentityText.notRecognised} Try again in a minute.`),
+              page: Page,
+              recognising: Spinner(h, IdentityText.recognising),
+            },
           }),
           ToasterRelay(h, {}),
           Toasts(h, toastProvider),

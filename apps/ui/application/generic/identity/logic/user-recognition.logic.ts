@@ -26,16 +26,17 @@ const authenticateUser = () =>
   )
 
 /**
- * Has the api know the user as it starts, and holds what stands in its `page` slot back until then,
- * without its view, which each interface adds. Only a user not recognised is asked for again: a
- * browser that blocks cookies answers the same, and each try would register one more user.
+ * Has the api know the user as it starts, and holds what stands in its `page` slot back until then:
+ * a slot for each other state gives what shows meanwhile, and each interface adds the view. Only a
+ * user not recognised is asked for again: a browser that blocks cookies answers the same, and each
+ * try would register one more user.
  */
 export const UserRecognitionLogic = Component.define({
   message: UserRecognitionMessage,
   model: Schema.Struct({ state: UserRecognitionState }),
   name: 'UserRecognition',
   restore: false,
-  slots: ['page'],
+  slots: ['cookieNotKept', 'notRecognised', 'page', 'recognising'],
 }).logic({
   init: ($) => $.set({ state: UserRecognitionState.Recognising() }).run(authenticateUser()),
   update: {
