@@ -147,15 +147,17 @@ fmt: ## Apply bun lint's safe fixes, then format with bun fmt; make lint names w
 typecheck: ## Typecheck every workspace with Effect diagnostics
 	bunx effect-tsgo tsc -b
 
-test: test-unit test-e2e ## Run the unit and the e2e tests
+test: test-unit test-e2e ## Run the unit and the e2e tests: [CHANGED=<ref>, only the e2e tests its changes reach]
 
 test-unit: ## Run the unit tests under __tests__/ (no Docker)
 	bun --bun vitest run --project unit
 
 # The run's setup deploys the e2e stack to the tree's stage, where it stays up between runs. One
-# run per tree at a time.
-test-e2e: ## Run the e2e tests under __e2e__/ and apps/e2e/ on the tree's stage in floci (Docker running); prod and pr-<n> refused
-	$(SCRIPTS) test-e2e $(STAGE_ARG)
+# run per tree at a time. CHANGED counts only on make's command line, as STAGE does: one exported in
+# the shell would leave tests out unasked. The pre-push hook passes it; make check and CI run all.
+test-e2e: ## Run the e2e tests under __e2e__/ and apps/e2e/ on the tree's stage in floci (Docker running): [CHANGED=<ref>, only those its changes reach]; prod and pr-<n> refused
+	$(SCRIPTS) test-e2e $(STAGE_ARG) \
+		$(if $(filter command line,$(origin CHANGED)),$(if $(CHANGED),--changed "$(CHANGED)"))
 
 outdated: ## List outdated dependencies in every workspace
 	bun outdated --recursive

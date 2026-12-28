@@ -11,6 +11,16 @@ export default defineConfig({
      * need Vitest's loader; a relative import names its `.ts`, as Node's resolution wants.
      */
     experimental: { nodeLoader: false, viteModuleRunner: false },
+    /*
+     * What `--changed` runs every test for, as no import leads to it: Vitest's defaults, but a
+     * manifest of an interface (`apps/ui/*`), which no e2e test reads, and the migrations, which
+     * the e2e run applies from their files.
+     */
+    forceRerunTriggers: [
+      `${import.meta.dirname}/{,*/,apps/*/}package.json`,
+      '**/{vitest,vite}.config.*',
+      '**/kernel/data/migrations/**',
+    ],
     projects: [
       { test: { exclude, include: ['**/__tests__/**/*.test.ts'], name: 'unit', sequence } },
       {

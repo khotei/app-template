@@ -7,6 +7,7 @@ import {
   Layer,
   Option,
   type PlatformError,
+  String as Str,
 } from 'effect'
 
 import { AlchemyStage, appEnvFilePath, type AppMode } from '@app-template/kernel/config'
@@ -50,9 +51,14 @@ export class StageService extends Context.Service<
     /**
      * Repairs a tree's stage's e2e stack, then runs the e2e tests on it, which deploy the stack
      * themselves (their `globalSetup`), reading the stage from `STAGE`; refuses `prod` and
-     * `pr-<n>`.
+     * `pr-<n>`. With `changed`, a git ref, only the tests that import, directly or not, a file
+     * changed from it run, and the stack is repaired only for them; what else runs every test is
+     * `forceRerunTriggers` in `vitest.config.ts`.
      */
-    readonly testE2e: (stage: string) => Effect.Effect<void, ProgramError | StageKindError>
+    readonly testE2e: (
+      stage: string,
+      options: { readonly changed: Option.Option<string> },
+    ) => Effect.Effect<void, ProgramError | StageKindError>
   }
 >()('@app-template/scripts/stage/StageService', {
   make: Effect.gen(function* () {
@@ -105,11 +111,34 @@ export class StageService extends Context.Service<
       yield* removeAppEnv
     })
 
-    const testE2e = Effect.fn('StageService.testE2e')(function* (stage: string) {
+    const hasTestsReached = (changed: Option.Option<string>) =>
+      Option.match(changed, {
+        onNone: () => Effect.succeed(true),
+        onSome: (ref) =>
+          programs
+            .read('bun', [
+              ...['--bun', 'vitest', 'list', '--filesOnly', '--project', 'e2e'],
+              `--changed=${ref}`,
+            ])
+            .pipe(Effect.map(Str.isNonEmpty)),
+      })
+
+    const testE2e = Effect.fn('StageService.testE2e')(function* (
+      stage: string,
+      { changed }: { readonly changed: Option.Option<string> },
+    ) {
       yield* StagePolicy.ensureKind(stage, 'dev')
-      yield* runAll(StageCommand.buildRepairE2e(stage))
+      const isStackUsed = yield* hasTestsReached(changed)
+      if (isStackUsed) yield* runAll(StageCommand.buildRepairE2e(stage))
       const env = yield* ConfigFields.encode(StageE2eEnv)({ STAGE: Option.some(stage) })
-      yield* programs.run('bun', ['--bun', 'vitest', 'run', '--project', 'e2e'], { env })
+      const selection = Option.match(changed, {
+        onNone: () => [],
+        onSome: (ref) => [`--changed=${ref}`],
+      })
+      // With no test reached Vitest deploys nothing, says so and exits with 0.
+      yield* programs.run('bun', ['--bun', 'vitest', 'run', '--project', 'e2e', ...selection], {
+        env,
+      })
     })
 
     return { deploy, reset, resolve, start, testE2e }
