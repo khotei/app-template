@@ -69,6 +69,12 @@ repairs the tree's stage first and hands the run the stage as `STAGE`, and two r
 rebuild each other's template database. A bare `vitest --project e2e` deploys to Alchemy's own
 `test_<user>` stage instead.
 
+`CHANGED=<ref>` on `make test`, `make test-unit` or `make test-e2e` runs only the tests that import,
+directly or not, a file changed since the branch left `<ref>` or not committed yet; with no e2e test
+among them the stack is left alone. Vitest follows imports only, so `forceRerunTriggers` in
+`vitest.config.ts` names the files that run every test. The pre-push hook and a pull request's CI
+choose the tests so; `make check` and CI on `main` run them all, which catches a link neither shows.
+
 `bun --bun vitest run` runs both projects at once; `bun test` would instead start Bun's own test
 runner, which ignores the vitest projects and their setup.
 
@@ -811,7 +817,7 @@ patches the `tsc` binary with the Effect language service (`tsc --version` repor
 | Hook | Runs | Why there |
 |---|---|---|
 | `pre-commit` | `bun lint --staged`, then `bun fmt --staged --check`, then `make typecheck` | fast checks, the type check last, after the cheaper checks; only staged files are linted and format-checked, and nothing is rewritten |
-| `pre-push` | `make test` | tests are slower, so they run once per push |
+| `pre-push` | `make test`, its `CHANGED` at `origin/main` | tests are slower, so they run once per push, those the branch's changes reach |
 
 Never skip a hook with `--no-verify`. CI runs the same checks, so a skipped hook fails there.
 
@@ -825,7 +831,8 @@ its line in that matrix. The e2e job pulls floci's image and `postgres:18-alpine
 background from its first steps, while Bun installs, and logs how long the pull took. The
 workflow's token only reads the repository, each job stops at its `timeout-minutes`, and each action
 is named by its commit with its version beside it: a new version is both, read from the action's
-own repository.
+own repository. A pull request runs only the tests its changes against its base reach, a push to
+`main` all of them ([Commands](#commands)).
 
 ## Troubleshooting
 

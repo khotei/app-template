@@ -1,4 +1,5 @@
 import {
+  Array as Arr,
   type Config,
   ConfigProvider,
   Context,
@@ -7,6 +8,7 @@ import {
   Layer,
   Option,
   type PlatformError,
+  String as Str,
 } from 'effect'
 
 import { AlchemyStage, appEnvFilePath, type AppMode } from '@app-template/kernel/config'
@@ -50,9 +52,13 @@ export class StageService extends Context.Service<
     /**
      * Repairs a tree's stage's e2e stack, then runs the e2e tests on it, which deploy the stack
      * themselves (their `globalSetup`), reading the stage from `STAGE`; refuses `prod` and
-     * `pr-<n>`.
+     * `pr-<n>`. With `changed`, a git ref, only the tests the changes from it reach run; where they
+     * reach none, the stack is neither repaired nor deployed.
      */
-    readonly testE2e: (stage: string) => Effect.Effect<void, ProgramError | StageKindError>
+    readonly testE2e: (
+      stage: string,
+      changed: Option.Option<string>,
+    ) => Effect.Effect<void, ProgramError | StageKindError>
   }
 >()('@app-template/scripts/stage/StageService', {
   make: Effect.gen(function* () {
@@ -105,11 +111,23 @@ export class StageService extends Context.Service<
       yield* removeAppEnv
     })
 
-    const testE2e = Effect.fn('StageService.testE2e')(function* (stage: string) {
+    const testE2e = Effect.fn('StageService.testE2e')(function* (
+      stage: string,
+      changed: Option.Option<string>,
+    ) {
       yield* StagePolicy.ensureKind(stage, 'dev')
-      yield* runAll(StageCommand.buildRepairE2e(stage))
+      const changedArgs = Arr.map(Option.toArray(changed), (ref) => `--changed=${ref}`)
+      const selection = ['--project', 'e2e', ...changedArgs]
+      const files = yield* programs.read('bun', [
+        '--bun',
+        'vitest',
+        'list',
+        '--filesOnly',
+        ...selection,
+      ])
+      if (Str.isNonEmpty(files)) yield* runAll(StageCommand.buildRepairE2e(stage))
       const env = yield* ConfigFields.encode(StageE2eEnv)({ STAGE: Option.some(stage) })
-      yield* programs.run('bun', ['--bun', 'vitest', 'run', '--project', 'e2e'], { env })
+      yield* programs.run('bun', ['--bun', 'vitest', 'run', ...selection], { env })
     })
 
     return { deploy, reset, resolve, start, testE2e }
