@@ -9,7 +9,7 @@ import { HtmlServer } from 'effect/ui/html'
 import { layerHttp } from 'effect/ui/html/HtmlServerHttp'
 
 import { WebRoot } from '#app/root/web-root.component'
-import { WebRoute } from '#pages/web.route'
+import { PagesRoute } from '#pages/pages.route'
 import { buildFetch } from '#testing/fetch.test-fake'
 
 /** The api's address, which the page's client reads. */
@@ -41,7 +41,7 @@ describe('WebRoot', () => {
       const answer = yield* serveRoutes(
         layerHttp(WebRoot, {
           document: (rendered) => HtmlServer.document(template, rendered),
-          routes: WebRoute,
+          routes: PagesRoute,
         }),
       )
 
@@ -69,7 +69,7 @@ describe('WebRoot', () => {
     const requested: Array<string> = []
     return Effect.gen(function* () {
       const answer = yield* serveRoutes(
-        layerHttp(WebRoot, { document: (rendered) => rendered.html, routes: WebRoute }),
+        layerHttp(WebRoot, { document: (rendered) => rendered.html, routes: PagesRoute }),
       )
 
       const response = yield* answer(new Request('http://web.test/'))

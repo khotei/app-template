@@ -16,9 +16,9 @@
     entry provides neither. The server builds it too as it renders, so nothing in it calls the api or
     acts for a user at its start: a component drawn in the browser does;
   - `infra/`, what wraps a thing the browser gives, as the `HttpClient` over its `fetch`.
-- `pages/` holds the route union, a `.page` for each route, which draws components of features, and
-  their container, which draws the open route's page and what stands over every page (the notices).
-  It leaves open what its features call, for `app/root/` to close.
+- `pages/` holds the route union, a folder for each route with its `.page`, which draws components of
+  features, and the component over them, which draws the open route's page and what stands over every
+  page (the notices). It leaves open what its features call, for `app/root/` to close.
 - A feature `features/<name>/` is what changes together and could be removed alone, a flat folder
   told apart by suffix, reached by its `index.ts`. No feature imports another: a state two need is in
   `ui/application`, a look two need goes to `kit/`, and the page draws them side by side. A new

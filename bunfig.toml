@@ -77,8 +77,8 @@ selectors = [
   { zones = [
     { target = "./apps/ui", from = "./packages", except = ["./config"], message = "an interface may ship to the browser: of the packages it imports config alone" },
     { target = "./apps/ui", from = "./packages/config/writer", message = "an interface may ship to the browser: config/writer writes a file" },
-    { target = "./apps/ui/web/pages/web.route.ts", from = "./apps/ui/web/**", message = "every part of the web may import the routes, so they import none" },
-    { target = "./apps/ui/web/features/**", from = ["./apps/ui/web/app/**", "./apps/ui/web/pages/{!(web.route).ts,*/**}"], message = "of what stands above it a feature imports the routes alone" },
+    { target = "./apps/ui/web/pages/pages.route.ts", from = "./apps/ui/web/**", message = "every part of the web may import the routes, so they import none" },
+    { target = "./apps/ui/web/features/**", from = ["./apps/ui/web/app/**", "./apps/ui/web/pages/{!(pages.route).ts,*/**}"], message = "of what stands above it a feature imports the routes alone" },
     { target = "./apps/ui/web/features/health/**", from = "./apps/ui/web/features/!(health)/**", message = "a feature imports no other feature" },
     { target = "./apps/ui/web/pages/**", from = "./apps/ui/web/app/**", message = "app/ stands above pages/" },
     { target = "./apps/ui/web/{app,pages}/**", from = "./apps/ui/web/features/*/{!(index).ts,*/**}", message = "a feature is reached by its entry" },
