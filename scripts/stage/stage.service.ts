@@ -111,34 +111,27 @@ export class StageService extends Context.Service<
       yield* removeAppEnv
     })
 
-    const hasTestsReached = (changed: Option.Option<string>) =>
-      Option.match(changed, {
-        onNone: () => Effect.succeed(true),
-        onSome: (ref) =>
-          programs
-            .read('bun', [
-              ...['--bun', 'vitest', 'list', '--filesOnly', '--project', 'e2e'],
-              `--changed=${ref}`,
-            ])
-            .pipe(Effect.map(Str.isNonEmpty)),
-      })
-
     const testE2e = Effect.fn('StageService.testE2e')(function* (
       stage: string,
       { changed }: { readonly changed: Option.Option<string> },
     ) {
       yield* StagePolicy.ensureKind(stage, 'dev')
-      const isStackUsed = yield* hasTestsReached(changed)
-      if (isStackUsed) yield* runAll(StageCommand.buildRepairE2e(stage))
-      const env = yield* ConfigFields.encode(StageE2eEnv)({ STAGE: Option.some(stage) })
-      const selection = Option.match(changed, {
+      const changedArgs = Option.match(changed, {
         onNone: () => [],
         onSome: (ref) => [`--changed=${ref}`],
       })
-      // With no test reached Vitest deploys nothing, says so and exits with 0.
-      yield* programs.run('bun', ['--bun', 'vitest', 'run', '--project', 'e2e', ...selection], {
-        env,
-      })
+      const selection = ['--project', 'e2e', ...changedArgs]
+      const files = yield* programs.read('bun', [
+        '--bun',
+        'vitest',
+        'list',
+        '--filesOnly',
+        ...selection,
+      ])
+      if (Str.isNonEmpty(files)) yield* runAll(StageCommand.buildRepairE2e(stage))
+      const env = yield* ConfigFields.encode(StageE2eEnv)({ STAGE: Option.some(stage) })
+      // With no test selected Vitest deploys nothing, says so and exits with 0.
+      yield* programs.run('bun', ['--bun', 'vitest', 'run', ...selection], { env })
     })
 
     return { deploy, reset, resolve, start, testE2e }

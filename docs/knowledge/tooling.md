@@ -72,8 +72,8 @@ rebuild each other's template database. A bare `vitest --project e2e` deploys to
 `make test-e2e CHANGED=<ref>` runs only the e2e tests that import, directly or not, a file changed
 since the branch left `<ref>` or not committed yet, and leaves the stack alone when there are none.
 Vitest follows imports only, so `forceRerunTriggers` in `vitest.config.ts` names the files that run
-every test: a manifest outside `apps/ui`, a Vitest or Vite config, a migration. The unit tests, which
-take seconds, always run whole.
+every test, and CI, which always runs them all, catches what neither shows, as a change of `bun.lock`
+alone. The unit tests, which take seconds, always run whole.
 
 `bun --bun vitest run` runs both projects at once; `bun test` would instead start Bun's own test
 runner, which ignores the vitest projects and their setup.
@@ -817,7 +817,7 @@ patches the `tsc` binary with the Effect language service (`tsc --version` repor
 | Hook | Runs | Why there |
 |---|---|---|
 | `pre-commit` | `bun lint --staged`, then `bun fmt --staged --check`, then `make typecheck` | fast checks, the type check last, after the cheaper checks; only staged files are linted and format-checked, and nothing is rewritten |
-| `pre-push` | `make test CHANGED=origin/main` | tests are slower, so they run once per push: every unit test, and the e2e tests the branch's changes reach; CI runs them all |
+| `pre-push` | `make test`, its `CHANGED` at `origin/main` | tests are slower, so they run once per push: every unit test, and the e2e tests the branch's changes reach; CI runs them all |
 
 Never skip a hook with `--no-verify`. CI runs the same checks, so a skipped hook fails there.
 

@@ -1,1 +1,2 @@
-make test CHANGED=origin/main
+# With no origin/main yet, a new repository's first push, the ref is empty and every test runs.
+make test CHANGED=$(git rev-parse -q --verify origin/main)
