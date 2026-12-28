@@ -8,8 +8,8 @@ import { FetchHttpClient, HttpRouter, HttpServerRequest, HttpServerResponse } fr
 import { HtmlServer } from 'effect/ui/html'
 import { layerHttp } from 'effect/ui/html/HtmlServerHttp'
 
-import { WebRoot } from '#app/root/web-root.component'
-import { WebRoute } from '#pages/web.route'
+import { Root } from '#app/bootstrap/root.component'
+import { PagesRoute } from '#pages/pages.route'
 import { buildFetch } from '#testing/fetch.test-fake'
 
 /** The api's address, which the page's client reads. */
@@ -33,15 +33,15 @@ const serveRoutes = <E>(routes: Layer.Layer<never, E, HttpRouter.HttpRouter>) =>
       ),
   )
 
-describe('WebRoot', () => {
+describe('Root', () => {
   it.effect("fills the page into the web's document, under the ids the browser looks up", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem
       const template = yield* fs.readFileString(documentPath)
       const answer = yield* serveRoutes(
-        layerHttp(WebRoot, {
+        layerHttp(Root, {
           document: (rendered) => HtmlServer.document(template, rendered),
-          routes: WebRoute,
+          routes: PagesRoute,
         }),
       )
 
@@ -69,7 +69,7 @@ describe('WebRoot', () => {
     const requested: Array<string> = []
     return Effect.gen(function* () {
       const answer = yield* serveRoutes(
-        layerHttp(WebRoot, { document: (rendered) => rendered.html, routes: WebRoute }),
+        layerHttp(Root, { document: (rendered) => rendered.html, routes: PagesRoute }),
       )
 
       const response = yield* answer(new Request('http://web.test/'))

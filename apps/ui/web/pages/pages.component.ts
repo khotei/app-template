@@ -4,18 +4,18 @@ import { ToasterRelay, ToastProvider } from 'effect/ui/kit'
 
 import { Toasts } from '@app-template/web/kit/toasts.view'
 
-import { HomePage } from '#pages/home.page'
-import { WebRoute } from '#pages/web.route'
+import { HomePage } from '#pages/home/home.page'
+import { PagesRoute } from '#pages/pages.route'
 
 /**
  * The page of the open route, and over it the notices posted to the page's `Toaster`. What its
  * features call is left open, for `app/` to close.
  */
-export const PagesContainer = Html.component({
+export const Pages = Html.component({
   message: Schema.Never,
   model: Schema.Struct({}),
-  name: 'PagesContainer',
-  props: Schema.Struct({ route: WebRoute }),
+  name: 'Pages',
+  props: Schema.Struct({ route: PagesRoute }),
 }).make({
   init: () => ({}),
   update: ($) => $.model,
@@ -23,7 +23,7 @@ export const PagesContainer = Html.component({
     ToastProvider(h, {
       view: (toastProvider) =>
         h.div.children(
-          WebRoute.match(h.props.route, { Home: () => HomePage(h) }),
+          PagesRoute.match(h.props.route, { Home: () => HomePage(h) }),
           ToasterRelay(h, {}),
           Toasts(h, toastProvider),
         ),

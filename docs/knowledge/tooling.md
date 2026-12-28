@@ -47,8 +47,8 @@ name, so a form reached another way passes: among others, overloads intersected 
 list for its files, the ban on relative paths with it, so each exception to them is a comment in the
 code.
 The web's classes are checked by `eslint-plugin-better-tailwindcss`, a plugin of `bun lint` that asks
-Tailwind itself which classes `apps/ui/web/app/browser/styles.css` gives. Its settings name the web's
-folder as `cwd`: without it the plugin finds no Tailwind from the root, checks nothing and passes.
+Tailwind itself which classes `apps/ui/web/styles.css` gives. Its settings name the web's folder as
+`cwd`: without it the plugin finds no Tailwind from the root, checks nothing and passes.
 `.misc/lint/` keeps markdownlint's config and the rule filter, for what serves the repo and not the
 template's code. `make docs` hands `markdownlint-cli2` its config with `--config`, so an
 editor's markdownlint, which looks for a config by name, does not apply the repo's rules.
@@ -491,7 +491,7 @@ floci serves again (`docker start alchemy-floci`, or a `make app-start`).
 - **The interfaces' two keys,** `VITE_API_URL` and `WEB_PORT`, are read by `UiEnv.config` of
   `apps/ui/packages/config`, not through `AppEnv`: neither the api nor the workers read them, and no
   interface declares the kernel.
-  The page's client reads the first (`apps/ui/web/app/root/web-root.layer.ts`), which Vite
+  The page's client reads the first (`apps/ui/web/app/bootstrap/root.layer.ts`), which Vite
   bakes into the page, as it does every variable under `VITE_`, so no secret takes that prefix;
   `apps/ui/web/vite.config.ts` reads it too, so that a start or a build without it fails, and
   reads the second. The stack writes them with the processes' settings: `AppEnvResource.written`

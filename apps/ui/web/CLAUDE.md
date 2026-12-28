@@ -8,18 +8,17 @@
   features. One import goes up: a link anywhere is printed by the route union in `pages/`, so that
   file imports nothing of the web and is the one file of `pages/` a feature imports.
 - `app/` is the shell:
-  - `browser/`, the browser's entry and the styles, both linked by `index.html`, which stays at the
-    web's root: effect/ui's Vite plugin reads it at Vite's root, which Alchemy sets to this folder;
-  - `server/`, the entry that renders the page;
-  - `root/`, the one composition both entries draw: the pages over the layer that makes the web the
-    host of `ui/application`, which closes that part's ports over what the browser has (the api's
-    address, `fetch`), as a process's `layerProcess` does, with the settings Vite bakes in, so an
-    entry provides neither. The server builds it too as it renders, so nothing in it calls the api or
-    acts for a user at its start: a component drawn in the browser does;
+  - `bootstrap/`, the web's two entries, each a call of `web-bootstrap` of `ui/kernel` with the web's
+    root and routes: `browser.ts`, linked by `index.html`, and `server.ts`, which renders the page;
+    and beside them the root, the one composition both draw: the pages over the layer that makes the
+    web the host of `ui/application`, which closes that part's ports over what the browser has (the
+    api's address, `fetch`), as a process's `layerProcess` does, with the settings Vite bakes in, so
+    an entry provides neither. The server builds it too as it renders, so nothing in it calls the api
+    or acts for a user at its start: a component drawn in the browser does;
   - `infra/`, what wraps a thing the browser gives, as the `HttpClient` over its `fetch`.
-- `pages/` holds the route union, a `.page` for each route, which draws components of features, and
-  their container, which draws the open route's page and what stands over every page (the notices).
-  It leaves open what its features call, for `app/root/` to close.
+- `pages/` holds the route union, a folder for each route with its `.page`, which draws components of
+  features, and the component over them, which draws the open route's page and what stands over every
+  page (the notices). It leaves open what its features call, for the root in `app/bootstrap/` to close.
 - A feature `features/<name>/` is what changes together and could be removed alone, a flat folder
   told apart by suffix, reached by its `index.ts`. No feature imports another: a state two need is in
   `ui/application`, a look two need goes to `kit/`, and the page draws them side by side. A new
@@ -33,5 +32,7 @@
   effect/ui's kit gets its look there. It has no `index.ts`: a piece is `@app-template/web/kit/<file>`.
 - The server builds the page's layers as it renders, by the settings Vite bakes into the root: a page
   renders whatever the server's environment holds.
-- The page's styles and its `@theme` are `app/browser/styles.css`. Of a class the lint reads the strings
-  in `.class(…)` and in a constant named `…Look` or `…Looks`: one held by another name passes unread.
+- At the web's root are `index.html`, as effect/ui's Vite plugin reads it at Vite's root, which
+  Alchemy sets to this folder, and `styles.css` it links, the page's styles and its `@theme`. Of a
+  class the lint reads the strings in `.class(…)` and in a constant named `…Look` or `…Looks`: one
+  held by another name passes unread.

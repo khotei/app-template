@@ -63,7 +63,7 @@ replaces both. Alchemy names every resource after the stack, its logical id and 
 (`app-template-user-message-created-<stage>-<suffix>`), so two trees' stages share none.
 
 The web's page calls the api at the address the stack hands Vite as `VITE_API_URL`, which its client
-reads (`apps/ui/web/app/root/web-root.layer.ts`). On a deploy (`WebDeploy`) that is `/api`:
+reads (`apps/ui/web/app/bootstrap/root.layer.ts`). On a deploy (`WebDeploy`) that is `/api`:
 an `AWS.Website.Router`, one CloudFront distribution, sends `/api/*` to the api's Function URL with
 the prefix taken off (`/api/health` reaches the api as `/health`), waiting 60 s for its answer,
 which says `no-store` (`ApiRoutesLayer`), as the Router's cache key leaves the cookie out
