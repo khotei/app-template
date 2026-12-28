@@ -1,5 +1,5 @@
 import { BunCrypto } from '@effect/platform-bun'
-import { Config, Context, Effect, Layer, Option } from 'effect'
+import { Effect, Layer } from 'effect'
 import { HttpEffect, HttpRouter, HttpServerResponse } from 'effect/http'
 import { HttpApiBuilder } from 'effect/http-api'
 
@@ -20,34 +20,8 @@ import { ChatHandler } from '#api/chat/chat.handler'
 import { HealthHandler } from '#api/health/health.handler'
 import { IdentityMiddlewareLayer } from '#api/identity/identity-middleware.layer'
 import { IdentityHandler, SecureCookie } from '#api/identity/identity.handler'
-import { SchemaErrorsLayer } from '#api/request/request-middleware.layer'
+import { layerWebCors, SchemaErrorsLayer } from '#api/request/request-middleware.layer'
 import { UsageHandler } from '#api/usage/usage.handler'
-
-/**
- * The web's origin where it is not the api's, which every host says: the one other origin a browser
- * lets call the api with the identity's cookie and read its answers. `Option.none()` where page and
- * api share an origin, as on a deploy, and in a tree's `MODE=stack`, whose page does not reach the
- * api.
- */
-export class WebOrigin extends Context.Service<WebOrigin, Option.Option<string>>()(
-  '@app-template/apps/api/WebOrigin',
-) {
-  static readonly layerFromConfig = Layer.effect(
-    this,
-    Config.map(AppEnv.config.WEB_ORIGIN, (origin) => Option.some(origin)),
-  )
-}
-
-const WebOriginCorsLayer = Layer.unwrap(
-  Effect.gen(function* () {
-    const webOrigin = yield* WebOrigin
-    return Option.match(webOrigin, {
-      // Not `allowedOrigins: []`, which the library reads as any origin.
-      onNone: () => Layer.empty,
-      onSome: (origin) => HttpRouter.cors({ allowedOrigins: [origin], credentials: true }),
-    })
-  }),
-)
 
 /**
  * The api's routes, each handler group and middleware over the services it reads, left open, as a
@@ -63,7 +37,6 @@ export const ApiRoutesLayer = Layer.mergeAll(
     ),
     { global: true },
   ),
-  WebOriginCorsLayer,
 ).pipe(
   Layer.provide([HealthHandler, IdentityHandler, ChatHandler, UsageHandler]),
   Layer.provide([IdentityMiddlewareLayer, SchemaErrorsLayer]),
@@ -90,8 +63,8 @@ export class ApiApp {
   /**
    * The api's routes over their services, the platform, the three limits and the log level
    * `LOG_LEVEL` names, each read as it is built. It leaves open the leaves that differ by host: the
-   * queues' sends, the database's client, the HTTP platform, `WebOrigin`, and `SecureCookie` where
-   * the page is served over http.
+   * queues' sends, the database's client, the HTTP platform, and `SecureCookie` where the page is
+   * served over http.
    */
   static readonly layer = ApiRoutesLayer.pipe(
     Layer.provide(ApiServicesLayer),
@@ -106,12 +79,15 @@ export class ApiApp {
 
   /**
    * `layer` in a process, over the settings the stack writes (`AppEnv`): each queue's send at its
-   * URL (`AppQueueUrls`), one pool for the process's life, the web's origin, which Vite serves the
-   * page from, the cookie not `Secure`, as the page is served over http. It leaves open the HTTP
-   * server, which the process's entry gives: here it would join every Lambda's bundle, which
-   * imports this file.
+   * URL (`AppQueueUrls`), one pool for the process's life, the web's page let in from its own
+   * origin (`layerWebCors`), the cookie not `Secure`, as the page is served over http. It leaves
+   * open the HTTP server, which the process's entry gives: here it would join every Lambda's
+   * bundle, which imports this file.
    */
-  static readonly layerProcess = ApiApp.layer.pipe(
+  static readonly layerProcess = Layer.mergeAll(
+    ApiApp.layer,
+    layerWebCors(AppEnv.config.WEB_ORIGIN),
+  ).pipe(
     Layer.provide([
       Layer.unwrap(
         Effect.gen(function* () {
@@ -121,7 +97,6 @@ export class ApiApp {
       ).pipe(Layer.provide(AppQueueUrls.layerFromConfig)),
       DatabaseClient.layerClientFromUrl(AppEnv.config.DATABASE_URL),
       Layer.succeed(SecureCookie, false),
-      WebOrigin.layerFromConfig,
     ]),
     Layer.provide(MessageQueue.layerClientFromConfig(AppEnv.awsClient)),
   )

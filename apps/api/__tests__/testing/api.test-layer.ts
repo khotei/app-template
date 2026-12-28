@@ -1,5 +1,5 @@
 import { BunHttpServer } from '@effect/platform-bun'
-import { Effect, Layer, Option } from 'effect'
+import { Config, Effect, Layer, UndefinedOr } from 'effect'
 import { Cookies, HttpRouter } from 'effect/http'
 
 import { UserChatController } from '@app-template/application/chat'
@@ -9,8 +9,9 @@ import { IdentityClaims, IdentityUnknownError } from '@app-template/application/
 import { layerApiClientTest } from '@app-template/application/public/rest-api/testing'
 import { UserLlmUsageCalculator } from '@app-template/application/usage'
 
-import { ApiLeavesLayer, ApiRoutesLayer, ApiServicesLayer, WebOrigin } from '#api/api.layer'
+import { ApiLeavesLayer, ApiRoutesLayer, ApiServicesLayer } from '#api/api.layer'
 import { SecureCookie } from '#api/identity/identity.handler'
+import { layerWebCors } from '#api/request/request-middleware.layer'
 
 /** `app` served on an ephemeral TCP port, with an `HttpClient` in context that targets it. */
 const serveTest = <A, E, R>(app: Layer.Layer<A, E, R>) =>
@@ -25,7 +26,7 @@ export const ApiServerTest = serveTest(
   ApiRoutesLayer.pipe(
     Layer.provide(ApiServicesLayer),
     Layer.provide(ApiLeavesLayer),
-    Layer.provide([Layer.succeed(SecureCookie, false), Layer.succeed(WebOrigin, Option.none())]),
+    Layer.provide(Layer.succeed(SecureCookie, false)),
   ),
 )
 
@@ -48,16 +49,17 @@ export const layerApiServerTest = (
   { identity = {}, userChats = {}, calculator = {} }: ApiServiceMocks = {},
   {
     secureCookie = false,
-    webOrigin = Option.none(),
-  }: { readonly secureCookie?: boolean; readonly webOrigin?: Option.Option<string> } = {},
+    webOrigin,
+  }: { readonly secureCookie?: boolean; readonly webOrigin?: string } = {},
 ) =>
   serveTest(
-    ApiRoutesLayer.pipe(
-      Layer.provide([
-        Layer.succeed(SecureCookie, secureCookie),
-        Layer.succeed(WebOrigin, webOrigin),
-      ]),
-    ),
+    Layer.mergeAll(
+      ApiRoutesLayer,
+      UndefinedOr.match(webOrigin, {
+        onDefined: (origin) => layerWebCors(Config.succeed(origin)),
+        onUndefined: () => Layer.empty,
+      }),
+    ).pipe(Layer.provide(Layer.succeed(SecureCookie, secureCookie))),
   ).pipe(
     Layer.provide([
       Layer.mock(IdentityAuthenticator, identity),

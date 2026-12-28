@@ -1,4 +1,5 @@
-import { Array as Arr, Effect, Predicate, SchemaIssue } from 'effect'
+import { Array as Arr, Config, Effect, Layer, Predicate, SchemaIssue } from 'effect'
+import { HttpRouter } from 'effect/http'
 import { type HttpApiError, HttpApiMiddleware } from 'effect/http-api'
 
 import { RequestInvalidError, SchemaErrors } from '@app-template/application/public/rest-api'
@@ -30,3 +31,16 @@ export const SchemaErrorsLayer = HttpApiMiddleware.layerSchemaErrorTransform(
   SchemaErrors,
   (error) => Effect.fail(isRequestPart[error.kind] ? toRequestInvalidError(error) : error),
 )
+
+/**
+ * Lets the web's page, on the origin `webOrigin` reads as it is built, call the api with the
+ * identity's cookie and read its answers. For a process alone, whose page Vite serves from another
+ * origin. A Lambda leaves it out: on a deploy page and api share an origin, and under `MODE=stack`
+ * the page does not reach the api.
+ */
+export const layerWebCors = (webOrigin: Config.Config<string>) =>
+  Layer.unwrap(
+    Config.map(webOrigin, (origin) =>
+      HttpRouter.cors({ allowedOrigins: [origin], credentials: true }),
+    ),
+  )

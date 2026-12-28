@@ -1,10 +1,10 @@
-import { Deferred, Effect, Layer, Option } from 'effect'
+import { Deferred, Effect, Layer } from 'effect'
 import { HttpEffect, HttpMiddleware, HttpRouter, type HttpServerResponse } from 'effect/http'
 
 import * as Lambda from '@alchemy.run/aws/Lambda'
 import * as Http from 'alchemy/Http'
 
-import { ApiApp, SecureCookie, WebOrigin } from '@app-template/api'
+import { ApiApp, SecureCookie } from '@app-template/api'
 import type { StageKind } from '@app-template/kernel/config'
 import { DatabaseClient } from '@app-template/kernel/data'
 import { AppQueues } from '@app-template/queues'
@@ -32,7 +32,6 @@ const ApiAppLambda = ApiApp.layer.pipe(
     DatabaseClient.layerClientFromAurora(Database),
     Http.Platform,
     Layer.effect(SecureCookie, CurrentStage.pick(secureCookieByKind)),
-    Layer.succeed(WebOrigin, Option.none()),
   ]),
 )
 
