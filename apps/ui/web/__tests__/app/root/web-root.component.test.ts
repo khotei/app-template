@@ -8,10 +8,9 @@ import { FetchHttpClient, HttpRouter, HttpServerRequest, HttpServerResponse } fr
 import { HtmlServer } from 'effect/ui/html'
 import { layerHttp } from 'effect/ui/html/HtmlServerHttp'
 
-import { buildFetch } from '@app-template/ui-kernel/web-bootstrap/testing'
-
 import { WebRoot } from '#app/root/web-root.component'
 import { WebRoute } from '#pages/web.route'
+import { buildFetch } from '#testing/fetch.test-fake'
 
 /** The api's address, which the page's client reads. */
 const WebConfigTest = ConfigProvider.layer(

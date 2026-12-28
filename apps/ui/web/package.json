@@ -6,7 +6,8 @@
     "#app/*": "./app/*.ts",
     "#health/*": "./features/health/*.ts",
     "#kit/*": "./kit/*.ts",
-    "#pages/*": "./pages/*.ts"
+    "#pages/*": "./pages/*.ts",
+    "#testing/*": "./__tests__/testing/*.ts"
   },
   "exports": {
     "./health": "./features/health/index.ts",

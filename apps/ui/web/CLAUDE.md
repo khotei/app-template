@@ -16,8 +16,8 @@
     host of `ui/application`, which closes that part's ports over what the browser has (the api's
     address, `fetch`), as a process's `layerProcess` does, with the settings Vite bakes in, so an
     entry provides neither. The server builds it too as it renders, so nothing in it calls the api or
-    acts for a user at its start: a component drawn in the browser does. What wraps a thing the
-    browser gives, as the `HttpClient` over its `fetch`, is in `web-bootstrap`.
+    acts for a user at its start: a component drawn in the browser does;
+  - `infra/`, what wraps a thing the browser gives, as the `HttpClient` over its `fetch`.
 - `pages/` holds the route union, a `.page` for each route, which draws components of features, and
   their container, which draws the open route's page and what stands over every page (the notices).
   It leaves open what its features call, for `app/root/` to close.

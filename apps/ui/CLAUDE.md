@@ -12,11 +12,12 @@ The interfaces and what they share, each folder a workspace of its own.
   the client raises them. One `ApiClient` is one user: an interface that serves several builds one
   for each.
 - Its part `web-bootstrap` starts a web, any interface a browser draws: each web calls it with its own
-  root and routes, and only a web imports it. Four entries, as each runs in another place and one
-  import of the wrong one brings Vite or the server into the page: `/browser`, `layerWebBrowser`;
-  `/server`, `layerWebServer`, which takes the web's `index.html` from the module Vite alone gives,
-  so no test imports it; `/vite`, `webPlugin`, the web's whole Vite config but its settings; and
-  `/web-bootstrap` itself, the layers a web's root is composed of.
+  root and routes, and only a web imports it. Three entries and none over them, as each runs in
+  another place and one import of the wrong one brings Vite or the server into the page: `/browser`,
+  the page in the browser; `/server`, the page on the web's server, which takes the web's
+  `index.html` from the module Vite alone gives, so no test imports it; and `/vite`, the web's Vite
+  config as one plugin. What a web's root is composed of, its client of the api and its settings,
+  stays in the web, as another web may call no api.
 - The kernel's `tsconfig.json` has the DOM's types for `web-bootstrap`, so `tsc` passes `document` in
   `api` too: review keeps it out.
 - An error of the contract that `ApiError` holds is an export of `/api` too: the inferred type of a

@@ -1,7 +1,7 @@
 import tailwindcss from '@tailwindcss/vite'
 import type { Plugin, PluginOption } from 'vite'
 
-import { Config, ConfigProvider, Effect, Option } from 'effect'
+import { Option } from 'effect'
 import { plugin } from 'effect/ui/html/HtmlServerVite'
 
 /**
@@ -18,53 +18,31 @@ const reloadOnServerSave: Plugin = {
   name: 'app-template:reload-on-server-save',
 }
 
-interface WebPluginOptions {
-  /** The address the page calls the api at, which Vite bakes into the page's code. */
-  readonly apiUrl: Config.Config<string>
+export interface WebPluginOptions {
   /** The web's own port on a start by hand, Vite's when absent. */
-  readonly port: Config.Config<Option.Option<number>>
+  readonly port: Option.Option<number>
 }
 
-/** `apiUrl`, or how to get it where it is missing: Bun passes a missing `--env-file` over in silence. */
-const requireApiUrl = (apiUrl: Config.Config<string>) =>
-  apiUrl.pipe(
-    Config.orElse((error) =>
-      Config.fail(
-        new ConfigProvider.SourceError({
-          message: `${error.message}: the stack writes it to .alchemy/app.env; run make app-start MODE=local (or make app-start) on the tree's stage first`,
-        }),
-      ),
-    ),
-  )
-
 /**
- * The settings of a web's Vite: the client's folder; the api's address, asked here so that a start or
- * a build without it fails and not the page in the browser; and the web's port on a start by hand, strict, as the stack's start is, so a
- * taken port fails it rather than moving it. A port whoever starts Vite names wins.
+ * The settings of a web's Vite: the client's folder; and the web's port on a start by hand, strict,
+ * as the stack's start is, so a taken port fails it rather than moving it. A port whoever starts
+ * Vite names wins.
  *
  * WORKAROUND(no issue): the stack passes the same port itself, as Alchemy picks it before Vite
  * reads this config (`runtime/apps/web.app.ts`); its copy there goes when Alchemy reads the port
  * from this config.
  */
-const buildSettings = ({ apiUrl, port }: WebPluginOptions): Plugin => ({
-  config: ({ server }) =>
-    Effect.runPromise(
-      Effect.gen(function* () {
-        yield* requireApiUrl(apiUrl)
-        const ownPort = yield* port
-
-        return {
-          build: { outDir: 'dist/client' },
-          server: Option.match(
-            Option.filter(ownPort, () => server?.port === undefined),
-            {
-              onNone: () => ({}),
-              onSome: (value) => ({ port: value, strictPort: true }),
-            },
-          ),
-        }
-      }),
+const buildSettings = ({ port }: WebPluginOptions): Plugin => ({
+  config: ({ server }) => ({
+    build: { outDir: 'dist/client' },
+    server: Option.match(
+      Option.filter(port, () => server?.port === undefined),
+      {
+        onNone: () => ({}),
+        onSome: (value) => ({ port: value, strictPort: true }),
+      },
     ),
+  }),
   name: 'app-template:web-settings',
 })
 

@@ -491,8 +491,8 @@ floci serves again (`docker start alchemy-floci`, or a `make app-start`).
   interface declares the kernel.
   The page's client reads the first (`apps/ui/web/app/root/web-root.layer.ts`), which Vite
   bakes into the page, as it does every variable under `VITE_`, so no secret takes that prefix;
-  `apps/ui/web/vite.config.ts` hands both to `webPlugin` of `apps/ui/kernel/web-bootstrap`, which
-  reads the first too, so that a start or a build without it fails. The stack writes them with the processes' settings: `AppEnvResource.written`
+  `apps/ui/web/vite.config.ts` reads it too, so that a start or a build without it fails, and
+  reads the second. The stack writes them with the processes' settings: `AppEnvResource.written`
   joins the fields of `AppEnv.written` and `UiEnv.schema`. Under `make app-start` the stack hands
   Vite `VITE_API_URL` and its port itself, as Alchemy picks the port before Vite reads its config;
   `WEB_PORT` serves `make web-dev`, strict, so a taken port fails the start.

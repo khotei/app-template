@@ -1,7 +1,6 @@
 ---
 paths:
   - "apps/ui/web/**/*.ts"
-  - "apps/ui/kernel/web-bootstrap/**/*.ts"
 ---
 
 # Effect UI in a browser: controls, popups, keys, focus, foreign text

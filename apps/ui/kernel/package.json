@@ -4,15 +4,12 @@
   "type": "module",
   "sideEffects": false,
   "imports": {
-    "#kernel/*": "./*.ts",
-    "#testing/web-bootstrap/*": "./web-bootstrap/__tests__/testing/*.ts"
+    "#kernel/*": "./*.ts"
   },
   "exports": {
     "./api": "./api/index.ts",
-    "./web-bootstrap": "./web-bootstrap/index.ts",
     "./web-bootstrap/browser": "./web-bootstrap/web-browser.layer.ts",
     "./web-bootstrap/server": "./web-bootstrap/web-server.layer.ts",
-    "./web-bootstrap/testing": "./web-bootstrap/__tests__/testing/index.ts",
     "./web-bootstrap/vite": "./web-bootstrap/web-plugin.util.ts"
   },
   "dependencies": {

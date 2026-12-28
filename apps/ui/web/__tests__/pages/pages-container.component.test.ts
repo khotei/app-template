@@ -6,12 +6,12 @@ import { HtmlLocator, HtmlPlay } from 'effect/ui/html/testing'
 import { Locator, TestHost } from 'effect/ui/testing'
 
 import { ApiClient } from '@app-template/ui-kernel/api'
-import { buildFetch, buildFetchInTurn } from '@app-template/ui-kernel/web-bootstrap/testing'
 
 import { WebRoot } from '#app/root/web-root.component'
 import { WebRootLayer } from '#app/root/web-root.layer'
 import { PagesContainer } from '#pages/pages-container.component'
 import { WebRoute } from '#pages/web.route'
+import { buildFetch, buildFetchInTurn } from '#testing/fetch.test-fake'
 
 const apiUrl = 'http://api.test'
 
