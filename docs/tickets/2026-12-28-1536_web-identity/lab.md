@@ -433,6 +433,9 @@ What gives way to the later steps:
   - `Pages` hands `UserRecognition` what each state shows, a slot for a state, `Try again`
     among it, which draws the component under a new `key` and so starts it over; the component keeps
     only when each stands. A slot left out is no error of the types: the state would show nothing.
+  - Of #247, taken from `main`: the cookie's `credentials` moves to `RootLayer`, as `app/infra/` is
+    gone; `Pages` holds the attempt beside the clearing of the lost requests; a lost
+    `POST /identity` is said by the one notice and by the page's own text.
   - Cost: the compiler no longer refuses a guarded call made outside the slot, which gets a 401; the
     server renders the spinner, not the page; nothing is drawn of a page while the api is lost.
 
@@ -475,10 +478,6 @@ What gives way to the later steps:
   own network panel holds the rest — `apps/ui/application/generic/identity/commands/` — open
 - `Try again` goes while its work runs, so the focus it held is lost once it is back —
   `apps/ui/web/pages/pages.component.ts` — open
-- The page makes two calls as it opens, and the notice of a lost api follows the last answer: with
-  `/health` 200 and `POST /identity` 500 (seen in Chromium) it stands beside "API status: ok", or is
-  gone at once — `apps/ui/web/app/infra/api-http-client.layer.ts` — open; the listener of #247,
-  which follows each request on its own, ends it
 - A `POST /identity` that never ends keeps the spinner until a reload: it needs a time limit, no
   shorter than the api's own of 60 s —
   `apps/ui/application/generic/identity/commands/authenticate-user.command.ts` — open

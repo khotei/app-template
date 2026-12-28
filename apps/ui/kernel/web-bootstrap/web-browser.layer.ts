@@ -3,6 +3,8 @@ import type { Component, View } from 'effect/ui'
 import { Router } from 'effect/ui'
 import { type BrowserHost, BrowserRouter, type Html, HtmlHydrate } from 'effect/ui/html'
 
+import { ViteEnvLayer } from '#kernel/web-bootstrap/vite-env.layer'
+
 const PageState = Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown))
 
 /**
@@ -29,4 +31,4 @@ export const layerWebBrowser = <
     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- each web's `index.html` holds it
     document.getElementById('root')!,
     Schema.decodeUnknownSync(PageState)(document.getElementById('state')?.textContent),
-  ).pipe(Layer.provide(BrowserRouter.layer({ routes })))
+  ).pipe(Layer.provide([BrowserRouter.layer({ routes }), ViteEnvLayer]))

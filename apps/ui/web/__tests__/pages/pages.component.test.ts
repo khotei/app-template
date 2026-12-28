@@ -2,10 +2,11 @@ import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, ConfigProvider, Effect, Layer, Record } from 'effect'
 import { FetchHttpClient } from 'effect/http'
 import { Spy, TestClock } from 'effect/testing'
+import { Component } from 'effect/ui'
 import { HtmlLocator, HtmlPlay } from 'effect/ui/html/testing'
 import { Locator, TestHost } from 'effect/ui/testing'
 
-import { ApiClient } from '@app-template/ui-kernel/api'
+import { ApiClient, ApiClientEvent, ApiClientEvents } from '@app-template/ui-kernel/api-client'
 
 import { Root } from '#app/bootstrap/root.component'
 import { RootLayer } from '#app/bootstrap/root.layer'
@@ -66,6 +67,13 @@ const knownUser = (health: ReadonlyArray<() => Response>) => ({
 const status = HtmlLocator.role('status')
 const alert = HtmlLocator.role('alert')
 const anyNotice = HtmlLocator.role('alertdialog')
+
+const silent = buildFetch(() => Promise.withResolvers<Response>().promise)
+
+const lost = (path: string) =>
+  ApiClientEvent.RequestFailed({ method: 'GET', status: 500, url: `${apiUrl}${path}` })
+const answered = (path: string) =>
+  ApiClientEvent.RequestSucceeded({ method: 'GET', status: 200, url: `${apiUrl}${path}` })
 
 describe('Pages', () => {
   it.effect('makes the calls of the page once the api knows the user', () => {
@@ -176,7 +184,7 @@ describe('Pages', () => {
       return Effect.gen(function* () {
         const play = yield* HtmlPlay.make(Root, { route: PagesRoute.Home() })
 
-        yield* TestClock.adjust('9999 millis')
+        yield* TestClock.adjust('4999 millis')
         yield* play.expect(notice).toHaveCount(1)
         yield* TestClock.adjust('1 millis')
 
@@ -186,7 +194,20 @@ describe('Pages', () => {
     },
   )
 
-  it.effect('does not bring back at the next failure a notice the user closed', () => {
+  it.effect.each([
+    { count: 1, name: 'says a lost api at a 500', status: 500 },
+    { count: 0, name: 'raises no notice at a 499, which the api itself answered', status: 499 },
+  ])('$name', ({ count, status: code }) => {
+    const { fetch } = buildApi(knownUser([() => new Response(null, { status: code })]))
+    return Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(Root, { route: PagesRoute.Home() })
+
+      yield* play.expect(status).toHaveText('API status: unavailable')
+      yield* play.expect(notice).toHaveCount(count)
+    }).pipe(Effect.provide(WebHostTest), Effect.provideService(FetchHttpClient.Fetch, fetch))
+  })
+
+  it.effect('brings back at the next failure a notice the user closed', () => {
     const { fetch } = buildApi(knownUser([answerDown]))
     return Effect.gen(function* () {
       const api = yield* ApiClient
@@ -196,7 +217,7 @@ describe('Pages', () => {
 
       yield* Effect.exit(api.health.get())
 
-      yield* play.expect(notice).toBeAbsent()
+      yield* play.expect(notice).toHaveCount(1)
     }).pipe(Effect.provide(PagesServicesTest), Effect.provideService(FetchHttpClient.Fetch, fetch))
   })
 
@@ -211,5 +232,128 @@ describe('Pages', () => {
 
       yield* play.expect(notice).toBeAbsent()
     }).pipe(Effect.provide(PagesServicesTest), Effect.provideService(FetchHttpClient.Fetch, fetch))
+  })
+
+  it.effect(
+    'says a lost api where the services of the page are still building as it is drawn',
+    () => {
+      const { fetch } = buildApi(knownUser([answerDown]))
+      return Effect.gen(function* () {
+        const SlowRoot = Component.provide(
+          Pages,
+          Layer.unwrap(Effect.as(Effect.sleep('10 millis'), RootLayer)),
+        )
+        const play = yield* HtmlPlay.make(SlowRoot, { route: PagesRoute.Home() })
+
+        yield* TestClock.adjust('10 millis')
+
+        yield* play.expect(notice).toHaveCount(1)
+      }).pipe(Effect.provide(WebHostTest), Effect.provideService(FetchHttpClient.Fetch, fetch))
+    },
+  )
+
+  it.effect('says a loss from before the page was drawn', () =>
+    Effect.gen(function* () {
+      const events = yield* ApiClientEvents
+      yield* events.publish(
+        ApiClientEvent.RequestFailed({ method: 'GET', status: undefined, url: apiUrl }),
+      )
+
+      const play = yield* HtmlPlay.make(Pages, { route: PagesRoute.Home() })
+
+      yield* play.expect(notice).toHaveCount(1)
+    }).pipe(
+      Effect.provide(PagesServicesTest),
+      Effect.provideService(FetchHttpClient.Fetch, silent),
+    ),
+  )
+
+  it.effect('raises the notice again at a new loss', () => {
+    const { fetch } = buildApi(knownUser([answerDown, answerOk, answerDown]))
+    return Effect.gen(function* () {
+      const api = yield* ApiClient
+      const play = yield* HtmlPlay.make(Pages, { route: PagesRoute.Home() })
+      yield* Effect.exit(api.health.get())
+      yield* play.expect(notice).toBeAbsent()
+
+      yield* Effect.exit(api.health.get())
+
+      yield* play.expect(notice).toHaveCount(1)
+    }).pipe(Effect.provide(PagesServicesTest), Effect.provideService(FetchHttpClient.Fetch, fetch))
+  })
+
+  describe('with several requests', () => {
+    it.effect('keeps the notice of one lost request when another is answered', () =>
+      Effect.gen(function* () {
+        const events = yield* ApiClientEvents
+        const play = yield* HtmlPlay.make(Pages, { route: PagesRoute.Home() })
+
+        yield* events.publish(lost('/broken'))
+        yield* events.publish(answered('/fine'))
+
+        yield* play.expect(notice).toHaveCount(1)
+      }).pipe(
+        Effect.provide(PagesServicesTest),
+        Effect.provideService(FetchHttpClient.Fetch, silent),
+      ),
+    )
+
+    it.effect('keeps the notice closed until the broken request fails again', () =>
+      Effect.gen(function* () {
+        const events = yield* ApiClientEvents
+        const play = yield* HtmlPlay.make(Pages, { route: PagesRoute.Home() })
+        yield* events.publish(lost('/broken'))
+        yield* play.click(HtmlLocator.role('button', { name: 'Dismiss' }))
+        yield* events.publish(answered('/fine'))
+        yield* play.expect(notice).toBeAbsent()
+
+        yield* events.publish(lost('/broken'))
+
+        yield* play.expect(notice).toHaveCount(1)
+      }).pipe(
+        Effect.provide(PagesServicesTest),
+        Effect.provideService(FetchHttpClient.Fetch, silent),
+      ),
+    )
+
+    it.effect('does not bring the notice back when one of two lost requests is answered', () =>
+      Effect.gen(function* () {
+        const events = yield* ApiClientEvents
+        const play = yield* HtmlPlay.make(Pages, { route: PagesRoute.Home() })
+        yield* events.publish(lost('/one'))
+        yield* events.publish(lost('/other'))
+        yield* play.click(HtmlLocator.role('button', { name: 'Dismiss' }))
+        yield* play.expect(notice).toBeAbsent()
+
+        yield* events.publish(answered('/one'))
+
+        yield* play.expect(notice).toBeAbsent()
+      }).pipe(
+        Effect.provide(PagesServicesTest),
+        Effect.provideService(FetchHttpClient.Fetch, silent),
+      ),
+    )
+
+    it.effect('raises the notice at each loss after the last one went by itself', () =>
+      Effect.gen(function* () {
+        const events = yield* ApiClientEvents
+        const play = yield* HtmlPlay.make(Pages, { route: PagesRoute.Home() })
+        yield* events.publish(lost('/once'))
+        yield* play.expect(notice).toHaveCount(1)
+        yield* TestClock.adjust('5 seconds')
+        yield* play.expect(notice).toBeAbsent()
+
+        yield* events.publish(lost('/later'))
+        yield* play.expect(notice).toHaveCount(1)
+        yield* TestClock.adjust('5 seconds')
+        yield* play.expect(notice).toBeAbsent()
+        yield* events.publish(lost('/once'))
+
+        yield* play.expect(notice).toHaveCount(1)
+      }).pipe(
+        Effect.provide(PagesServicesTest),
+        Effect.provideService(FetchHttpClient.Fetch, silent),
+      ),
+    )
   })
 })

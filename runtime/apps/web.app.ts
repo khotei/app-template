@@ -30,7 +30,7 @@ const buildWebMemo = ({ resolve }: Path.Path) => ({
   include: [
     '**/*',
     resolve(import.meta.dir, '../../apps/ui/application/{core,supporting,generic}/**'),
-    resolve(import.meta.dir, '../../apps/ui/kernel/{api,web-bootstrap}/**'),
+    resolve(import.meta.dir, '../../apps/ui/kernel/{api-client,web-bootstrap}/**'),
     resolve(import.meta.dir, '../../apps/ui/packages/config/**'),
     resolve(import.meta.dir, '../../application/public/**'),
     resolve(import.meta.dir, '../../application/*/*/domain/**'),
