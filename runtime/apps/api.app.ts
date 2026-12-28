@@ -1,10 +1,10 @@
-import { Deferred, Effect, Layer } from 'effect'
+import { Deferred, Effect, Layer, Option } from 'effect'
 import { HttpEffect, HttpMiddleware, HttpRouter, type HttpServerResponse } from 'effect/http'
 
 import * as Lambda from '@alchemy.run/aws/Lambda'
 import * as Http from 'alchemy/Http'
 
-import { ApiApp, SecureCookie } from '@app-template/api'
+import { ApiApp, SecureCookie, WebOrigin } from '@app-template/api'
 import type { StageKind } from '@app-template/kernel/config'
 import { DatabaseClient } from '@app-template/kernel/data'
 import { AppQueues } from '@app-template/queues'
@@ -32,12 +32,13 @@ const ApiAppLambda = ApiApp.layer.pipe(
     DatabaseClient.layerClientFromAurora(Database),
     Http.Platform,
     Layer.effect(SecureCookie, CurrentStage.pick(secureCookieByKind)),
+    Layer.succeed(WebOrigin, Option.none()),
   ]),
 )
 
 /**
  * Runs `handler` as a request root, so each response it ends in passes the handlers appended to it
- * (the identity's cookie, `HttpApiBuilder.securitySetCookie`).
+ * (the identity's cookie, `HttpApiBuilder.securitySetCookie`, and `ApiRoutesLayer`'s `no-store`).
  *
  * WORKAROUND(alchemy-run/alchemy#4092): Alchemy beta.88 serves a Function URL on the bare effect,
  * which skips them (alchemy-run/alchemy#4079). Delete at the release that carries the fix.

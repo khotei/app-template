@@ -101,8 +101,8 @@ export class AppEnvResource {
    * Declares the `File` that holds the record of settings in `.alchemy/app.env`, written on every
    * apply and removed when a shape declares it no more. The record holds the file's path, which a
    * process logs at its start, floci's address and region for the AWS SDK, credentials floci takes
-   * whatever they are, the database's URL, each queue's URL by its name, the ports, and the api's
-   * address, which the web's page calls.
+   * whatever they are, the database's URL, each queue's URL by its name, the ports, the api's
+   * address, which the web's page calls, and that page's origin, which the api answers.
    */
   static readonly declare = Effect.fn('AppEnvResource.declare')(function* ({
     databases,
@@ -115,6 +115,7 @@ export class AppEnvResource {
 
     const ports = AppEnvResource.buildPorts(base)
     const apiUrl = `http://localhost:${ports.api}`
+    const webOrigin = `http://localhost:${ports.web}`
     const path = resolve(dotAlchemy, appEnvFileName)
     const env = pipe(
       Output.all(databases.app.url, Output.all(...Arr.map(queues, ({ url }) => url))),
@@ -137,6 +138,7 @@ export class AppEnvResource {
             Arr.zipWith(queues, urls, ({ name }, url) => [name, url] as const),
           ),
           VITE_API_URL: apiUrl,
+          WEB_ORIGIN: webOrigin,
           WEB_PORT: Option.some(ports.web),
         }),
       ),
@@ -147,6 +149,6 @@ export class AppEnvResource {
       header: `Written by the app stack of stage ${stage}; make app-start rewrites it, make reset removes it.`,
       path,
     })
-    return { apiUrl, env, path, ports }
+    return { apiUrl, env, path, ports, webOrigin }
   })
 }
