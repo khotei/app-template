@@ -4,7 +4,7 @@ import { defineConfig, type Plugin } from 'vite'
 import { Config, ConfigProvider, Effect, Option } from 'effect'
 import { plugin } from 'effect/ui/html/HtmlServerVite'
 
-import { WebEnv } from '#app/config/web-env'
+import { UiEnv } from '#app/config/ui-env'
 
 /**
  * Reloads the open page on a save of a module the server renders it from.
@@ -26,7 +26,7 @@ const reloadOnServerSave: Plugin = {
  * the page in the browser. Bun passes a missing `--env-file` over without a word.
  */
 Effect.runSync(
-  WebEnv.config.VITE_API_URL.pipe(
+  UiEnv.config.VITE_API_URL.pipe(
     Config.orElse((error) =>
       Config.fail(
         new ConfigProvider.SourceError({
@@ -45,7 +45,7 @@ Effect.runSync(
  * reads this config (`runtime/apps/web.app.ts`); its copy there goes when Alchemy reads the port
  * from this config.
  */
-const webPort = Effect.runSync(WebEnv.config.WEB_PORT)
+const webPort = Effect.runSync(UiEnv.config.WEB_PORT)
 
 const listen = Option.match(webPort, {
   onNone: () => ({}),

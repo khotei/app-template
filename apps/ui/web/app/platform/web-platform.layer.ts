@@ -3,7 +3,7 @@ import { Toaster } from 'effect/ui/kit'
 
 import { ApiClient } from '@app-template/ui/kernel/api'
 
-import { WebEnv } from '#app/config/web-env'
+import { UiEnv } from '#app/config/ui-env'
 import { ApiHttpClientLayer } from '#app/platform/api-http-client.layer'
 
 /**
@@ -22,5 +22,5 @@ export const PageConfigLayer = ConfigProvider.layer(ConfigProvider.fromUnknown(i
  * defect here, as Vite starts and builds nothing without it (`vite.config.ts`).
  */
 export const WebPlatformLayer = Layer.unwrap(
-  Effect.map(WebEnv.config.VITE_API_URL, (baseUrl) => ApiClient.layer({ baseUrl })),
+  Effect.map(UiEnv.config.VITE_API_URL, (baseUrl) => ApiClient.layer({ baseUrl })),
 ).pipe(Layer.orDie, Layer.provide(ApiHttpClientLayer), Layer.provideMerge(Toaster.layer))

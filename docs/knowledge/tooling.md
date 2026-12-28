@@ -485,13 +485,13 @@ floci serves again (`docker start alchemy-floci`, or a `make app-start`).
   # the stage that wrote the file against the tree's; another, or no file: make app-start MODE=local
   ```
 
-- **The web's two keys,** `VITE_API_URL` and `WEB_PORT`, are read by `WebEnv.config` of
+- **The web's two keys,** `VITE_API_URL` and `WEB_PORT`, are read by `UiEnv.config` of
   `apps/ui/web/app/config`, not through `AppEnv`: they are the web's alone, and it declares no kernel.
   The page's client reads the first (`apps/ui/web/app/platform/web-platform.layer.ts`), which Vite
   bakes into the page, as it does every variable under `VITE_`, so no secret takes that prefix;
   `apps/ui/web/vite.config.ts` reads it too, so that a start or a build without it fails, and
   reads the second. The stack writes them with the processes' settings: `AppEnvResource.written`
-  joins the fields of `AppEnv.written` and `WebEnv.schema`. Under `make app-start` the stack hands
+  joins the fields of `AppEnv.written` and `UiEnv.schema`. Under `make app-start` the stack hands
   Vite `VITE_API_URL` and its port itself, as Alchemy picks the port before Vite reads its config;
   `WEB_PORT` serves `make web-dev`, strict, so a taken port fails the start.
 - **Reading settings.** A service reads its settings from `Config` in its own layer, as it is
@@ -507,7 +507,7 @@ floci serves again (`docker start alchemy-floci`, or a `make app-start`).
   every field but `ANTHROPIC_API_KEY`, which the operator writes into the tree's `.env`, and each
   the scripts and the stack read of `.env`, a field of `AlchemyStage.schema` read by
   `AlchemyStage.config` (`AlchemyStage.config.PORT_BASE`); the web reads `VITE_API_URL` and
-  `WEB_PORT` by `WebEnv.config` of its own `/config`, since the web declares no kernel. A client
+  `WEB_PORT` by `UiEnv.config` of its own `/config`, since the web declares no kernel. A client
   of ours takes a `Config` its caller names (`<Client>.layerConfig(Config.String('<NAME>'))`),
   never a key of its own but a secret only the operator knows, which its construction reads beside
   a variant that takes the value, for tests (`LlmClient.layerClientFromConfig` reads

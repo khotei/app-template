@@ -6,7 +6,7 @@ import { Stage } from 'alchemy/Stage'
 
 import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
 import { ConfigFields } from '@app-template/packages/config'
-import { WebEnv } from '@app-template/web/config'
+import { UiEnv } from '@app-template/web/config'
 
 import { apiDeadline } from '#runtime/apps/api-deadline'
 import { AppEnvResource } from '#runtime/common/app-env'
@@ -48,7 +48,7 @@ interface WebProps {
 }
 
 /** What the stack hands Vite: the address the page calls the api at. */
-const WebSiteEnv = WebEnv.schema.mapFields(Struct.pick(['VITE_API_URL']))
+const WebSiteEnv = UiEnv.schema.mapFields(Struct.pick(['VITE_API_URL']))
 
 /**
  * The one origin the browser reaches on a deploy: a CloudFront `Router` that sends the api's paths

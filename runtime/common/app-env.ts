@@ -21,7 +21,7 @@ import { Stage } from 'alchemy/Stage'
 import { AlchemyStage, AppEnv, appEnvFileName } from '@app-template/kernel/config'
 import { type ConfigEntries, ConfigFields } from '@app-template/packages/config'
 import { ConfigWriter } from '@app-template/packages/config/writer'
-import { WebEnv } from '@app-template/web/config'
+import { UiEnv } from '@app-template/web/config'
 
 /** What the stack declared that a process of a tree's stage reaches. */
 interface AppEnvSources {
@@ -50,7 +50,7 @@ export interface AppEnvFile extends Resource<
  */
 export class AppEnvResource {
   /** What the stack writes: the processes' settings, all but the operator's, and the web's. */
-  static readonly written = AppEnv.written.mapFields(Struct.assign(WebEnv.schema.fields))
+  static readonly written = AppEnv.written.mapFields(Struct.assign(UiEnv.schema.fields))
 
   /**
    * The resource of an `AppEnvFile`, which `provider` writes on every apply and removes when the

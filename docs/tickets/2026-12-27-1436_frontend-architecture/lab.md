@@ -293,6 +293,7 @@ ticket and is checked against it first.
   with the modules in `ui/application` alone, over the same modules again in the web. The interfaces'
   kernel stays in `ui/application` and the web's settings in the web, on the owner's pick, until a
   second interface needs either.
+- L2.9, on the owner's word: the settings are the interfaces' (`UiEnv`), not the web's alone.
 
 ## Knowledge
 

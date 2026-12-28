@@ -1,1 +1,1 @@
-export { WebEnv } from '#app/config/web-env'
+export { UiEnv } from '#app/config/ui-env'
