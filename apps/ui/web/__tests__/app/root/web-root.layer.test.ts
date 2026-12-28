@@ -3,9 +3,9 @@ import { ConfigProvider, Effect, Layer } from 'effect'
 import { FetchHttpClient } from 'effect/http'
 
 import { ApiClient } from '@app-template/ui-kernel/api'
+import { buildFetch } from '@app-template/ui-kernel/web-bootstrap/testing'
 
 import { WebRootLayer } from '#app/root/web-root.layer'
-import { buildFetch } from '#testing/fetch.test-fake'
 
 describe('WebRootLayer', () => {
   it.effect('calls the api at the address the stack hands the web', () =>

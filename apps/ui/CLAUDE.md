@@ -6,11 +6,19 @@ The interfaces and what they share, each folder a workspace of its own.
   folder imports only those inward of it. An interface sits beside `web/` and imports no other. None
   imports the backend's `kernel/`.
 - `kernel/` (`@app-template/ui-kernel`) holds the tools configured for the interfaces. Of the
-  workspaces it imports `@app-template/application/public/…` alone, and no `effect/ui`, its tests
-  aside, as an interface with no screen takes it too.
+  workspaces it imports `@app-template/application/public/…` alone, and outside `web-bootstrap` no
+  `effect/ui`, its tests aside, as an interface with no screen takes it too.
 - Its part `api` holds the api's client and the union of the errors every call of it can end in, as
   the client raises them. One `ApiClient` is one user: an interface that serves several builds one
   for each.
+- Its part `web-bootstrap` starts a web, any interface a browser draws: each web calls it with its own
+  root and routes, and only a web imports it. Four entries, as each runs in another place and one
+  import of the wrong one brings Vite or the server into the page: `/browser`, `layerWebBrowser`;
+  `/server`, `layerWebServer`, which takes the web's `index.html` from the module Vite alone gives,
+  so no test imports it; `/vite`, `webPlugin`, the web's whole Vite config but its settings; and
+  `/web-bootstrap` itself, the layers a web's root is composed of.
+- The kernel's `tsconfig.json` has the DOM's types for `web-bootstrap`, so `tsc` passes `document` in
+  `api` too: review keeps it out.
 - An error of the contract that `ApiError` holds is an export of `/api` too: the inferred type of a
   query over it names that error, and `ui/application` declares no workspace but this one to name it
   from (TS2883).

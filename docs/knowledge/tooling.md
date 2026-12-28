@@ -136,7 +136,7 @@ Which suite runs where:
 | flow | `application/<type>/<module>/__e2e__/use-cases/` | Postgres (`DatabaseClientTest`): a race or a rollback of a use case's writes together, its repositories real, its outside client or its queue doubled |
 | boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an adapter's suite in `application/<type>/<module>/__tests__/infra/adapters/` | the e2e run's floci; the assistant over a recording client |
 | tools | `kernel/<part>/__tests__/`, `packages/<package>/__tests__/` | memory only |
-| the UI application | `apps/ui/kernel/<part>/__tests__/`, `apps/ui/application/<type>/<module>/__tests__/` | memory only: the api's real client over a double of `HttpClient` |
+| the UI application | `apps/ui/kernel/<part>/__tests__/`, `apps/ui/application/<type>/<module>/__tests__/` | memory only: the api's real client over a double of `HttpClient`, and Vite's config resolved with no server started |
 | apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutesLayer`), served by `BunHttpServer.layerTest`, and the queue handlers (directly, `apps/queues/__tests__/<module>/`), over `Layer.mock` of the service each reads; no unit suite builds a service's `layer`, which the assembled suites do |
 | task layer | `scripts/__tests__/` | the commands of a stage and of a worktree, through `Command.runWith`, over a fake spawner that records each argv after the variables it sets and answers it as a case says, by a text or an exit code, one for every call or a script of them (`recordSpawner`), a file system that holds the tree's `.env` or a temporary folder of worktrees, and a terminal pressing a case's keys (`layerTerminalTest`) |
 | assembled | `apps/e2e/api/`: the journey, another user's refusal and the faults that cross a process, each a request to the api | both app layers in one runtime (`layerStandTest`) |
@@ -491,8 +491,8 @@ floci serves again (`docker start alchemy-floci`, or a `make app-start`).
   interface declares the kernel.
   The page's client reads the first (`apps/ui/web/app/root/web-root.layer.ts`), which Vite
   bakes into the page, as it does every variable under `VITE_`, so no secret takes that prefix;
-  `apps/ui/web/vite.config.ts` reads it too, so that a start or a build without it fails, and
-  reads the second. The stack writes them with the processes' settings: `AppEnvResource.written`
+  `apps/ui/web/vite.config.ts` hands both to `webPlugin` of `apps/ui/kernel/web-bootstrap`, which
+  reads the first too, so that a start or a build without it fails. The stack writes them with the processes' settings: `AppEnvResource.written`
   joins the fields of `AppEnv.written` and `UiEnv.schema`. Under `make app-start` the stack hands
   Vite `VITE_API_URL` and its port itself, as Alchemy picks the port before Vite reads its config;
   `WEB_PORT` serves `make web-dev`, strict, so a taken port fails the start.

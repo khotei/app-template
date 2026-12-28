@@ -10,13 +10,14 @@
 - `app/` is the shell:
   - `browser/`, the browser's entry and the styles, both linked by `index.html`, which stays at the
     web's root: effect/ui's Vite plugin reads it at Vite's root, which Alchemy sets to this folder;
-  - `server/`, the entry that renders the page;
+  - `server/`, the entry that renders the page; both entries call `web-bootstrap` of `ui/kernel` with
+    the web's root and routes;
   - `root/`, the one composition both entries draw: the pages over the layer that makes the web the
     host of `ui/application`, which closes that part's ports over what the browser has (the api's
     address, `fetch`), as a process's `layerProcess` does, with the settings Vite bakes in, so an
     entry provides neither. The server builds it too as it renders, so nothing in it calls the api or
-    acts for a user at its start: a component drawn in the browser does;
-  - `infra/`, what wraps a thing the browser gives, as the `HttpClient` over its `fetch`.
+    acts for a user at its start: a component drawn in the browser does. What wraps a thing the
+    browser gives, as the `HttpClient` over its `fetch`, is in `web-bootstrap`.
 - `pages/` holds the route union, a `.page` for each route, which draws components of features, and
   their container, which draws the open route's page and what stands over every page (the notices).
   It leaves open what its features call, for `app/root/` to close.
