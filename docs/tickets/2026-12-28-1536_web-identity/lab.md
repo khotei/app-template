@@ -254,8 +254,8 @@ Examples:
 
     // api.layer.ts
     export const WebCorsLayer = Layer.unwrap(
-      Effect.map(AppEnv.config.WEB_ORIGIN, (web) =>
-        HttpRouter.cors({ allowedOrigins: [web], credentials: true }),
+      Effect.map(AppEnv.config.WEB_ORIGIN, (webOrigin) =>
+        HttpRouter.cors({ allowedOrigins: [webOrigin], credentials: true }),
       ),
     )
 
@@ -362,7 +362,7 @@ none"; its line on the chat's cookie closes with L2, which holds its second half
   `implementer` can end its run here: its gate needs Docker.
 - `[N:ai]` The review found no bug in the form's refusal, the origin or the cookie. Under
   `MODE=stack` the api names no origin where it answered `*`; no page reached it there before either.
-- `[N:ai]` Reviewed to L1.2.
+- `[N:ai]` Reviewed to L1.6.
 - The owner, 2026-12-28, on `WebOrigin` and `WebOriginCorsLayer`: "Maybe make it reusable? Plan
   abstraction in effect way. maybe inside packages or kernel", then of a list of origins in
   `packages/http`: "good, but are there effect package? Maybe we don't need to write own?", and "ok"
@@ -376,7 +376,8 @@ none"; its line on the chat's cookie closes with L2, which holds its second half
 ## Later
 
 - `WebCorsLayer`, and `no-store` as a named layer, move beside `SchemaErrorsLayer`, as the
-  api's other middlewares sit apart from what composes them — `apps/api/api.layer.ts` — open
+  api's other middlewares sit apart from what composes them; the origin is then passed in, as the
+  composition root alone reads the setting — `apps/api/api.layer.ts` — open
 - On a deploy CloudFront keeps a 500, 502, 503 or 504 for 10 s whatever its `cache-control`, by its
   guide, so one user's failed `GET` answers all; `ErrorCachingMinTTL: 0` stops it, for which the
   Router has no prop. Whether its key tells the api's `/usage` from the web's is to be checked on the

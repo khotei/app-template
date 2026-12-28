@@ -44,11 +44,11 @@ export const ApiRoutesLayer = Layer.mergeAll(
 
 /**
  * CORS for the web's page, whose origin on a tree's stage is not the api's: a browser lets that one
- * alone call the api with the identity's cookie and read its answers.
+ * alone read the answers to calls that carry the identity's cookie, and alone pass a preflight.
  */
 export const WebCorsLayer = Layer.unwrap(
-  Effect.map(AppEnv.config.WEB_ORIGIN, (web) =>
-    HttpRouter.cors({ allowedOrigins: [web], credentials: true }),
+  Effect.map(AppEnv.config.WEB_ORIGIN, (webOrigin) =>
+    HttpRouter.cors({ allowedOrigins: [webOrigin], credentials: true }),
   ),
 )
 
@@ -90,9 +90,9 @@ export class ApiApp {
   /**
    * `layer` in a process, over the settings the stack writes (`AppEnv`): each queue's send at its
    * URL (`AppQueueUrls`), one pool for the process's life, CORS for the origin Vite serves the page
-   * from (`WebCorsLayer`), the cookie not `Secure`, as the page is served over http. It leaves open the HTTP
-   * server, which the process's entry gives: here it would join every Lambda's bundle, which
-   * imports this file.
+   * from (`WebCorsLayer`), the cookie not `Secure`, as the page is served over http. It leaves open
+   * the HTTP server, which the process's entry gives: here it would join every Lambda's bundle,
+   * which imports this file.
    */
   static readonly layerProcess = Layer.merge(ApiApp.layer, WebCorsLayer).pipe(
     Layer.provide([
