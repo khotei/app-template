@@ -10,7 +10,7 @@ import { Query } from 'effect/ui'
 
 import { ApiClient, ApiError } from '@app-template/frontend/kernel/api'
 
-import { GetHealth } from '#health/queries/get-health'
+import { GetHealth } from '#health/queries/get-health.query'
 
 type AnswerRequest = (
   request: HttpClientRequest.HttpClientRequest,

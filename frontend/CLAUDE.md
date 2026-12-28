@@ -24,6 +24,6 @@ its start-up.
 - The kernel's part `api` holds the api's client and the union of the errors every call of it can
   end in, imports no module, and leaves the `HttpClient` to the interface, as each sends in its own
   way.
-- A file of `queries/`, `commands/`, `logic/`, `texts/` or `services/` has no suffix, its folder
-  naming the kind.
+- A file of `queries/` ends in `.query`, of `commands/` in `.command` (effect/ui's `Command`), of
+  `logic/` in `.logic`; one of `texts/` or `services/` has no suffix, its folder naming the kind.
 - A module is built by its lines in this folder's `package.json`: the `exports` entries and the alias.

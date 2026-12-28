@@ -6,7 +6,7 @@ import { Toaster, ToasterRelay, ToastProvider } from 'effect/ui/kit'
 import { healthBrokenText } from '@app-template/frontend/health'
 
 import { WebRoute } from '#web/app/web-route'
-import { HealthPanel } from '#web/features/health/health-panel'
+import { HealthPanel } from '#web/features/health/health-panel.component'
 import { ApiHttpClientLayer } from '#web/shared/api-http-client.layer'
 
 /**

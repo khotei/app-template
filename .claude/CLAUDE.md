@@ -57,9 +57,11 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
 
 - File suffixes, a closed list: `.model` `.util` `.service` `.use-case` `.events` `.queues` `.llm`
   `.table` `.entity` `.repository` `.client` `.http` `.middleware` `.handler` `.stack` `.template`
-  `.app` `.resource` `.layer` `.command` `.test` `.e2e` `.test-fixture` `.test-util` `.test-fake`
-  `.test-layer` `.test-setup`; entries keep `index.ts`, `main.ts`, `<app>.layer.ts`,
-  `<app>.main.ts`.
+  `.app` `.resource` `.layer` `.query` `.command` `.logic` `.view` `.component` `.test` `.e2e`
+  `.test-fixture` `.test-util` `.test-fake` `.test-layer` `.test-setup`; entries keep `index.ts`,
+  `main.ts`, `<app>.layer.ts`, `<app>.main.ts`. A `.component` has state or data of its own, a page
+  and one with slots or parts too; a `.view` is a drawing function, kind 2 of
+  `interface-piece-is-the-plainest-that-holds-it`; a `.logic` is a screen's state with no view.
 - A Run is the work of answering one user message (`runs`), never a job or task; Effect's `run*`
   and `DbTransaction`'s `run` never take a Run as object. Its status is `queued` or `started`
   (active, one per chat), `completed` or `failed`; a chat's state is derived, never stored.
@@ -73,11 +75,10 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
 - A service or reference key has scope `@app-template`; a literal constant is camelCase (`maxAge`).
 - A workaround's marker is `WORKAROUND(<owner>/<repo>#<number>):`, several references
   comma-separated, or `WORKAROUND(no issue):`; `git grep -n "WORKAROUND("` lists them all.
-- After Effect's `Types`, the utility-type library is `type-fest`.
 - The library for a capability is a module of `effect` or `@effect/*` where one serves, a heavier
   one included with its cost stated, then Bun's API, then a `node:` module or another package. The
   data layer is the exception: Drizzle over `@effect/sql-pg`, which Effect SQL replaces only after
-  the two are built side by side and compared.
+  the two are built side by side and compared. Utility types: Effect's `Types`, then `type-fest`.
 - Domain-driven design is written in Effect's forms: a module's service is a `Context.Service`
   with its `Layer`, an error a tagged error, a model a `Schema` class, a `Model.Class` or a union.
 - Every resource the app uses is declared in the Alchemy stack of `runtime/` and created by it, for
@@ -95,8 +96,7 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
 
 - A `CLAUDE.md` holds at most 120 lines and a rule file 120, checked by `make docs`.
 - The share of the loaded lines a cut for the load alone must remove: a fifth.
-- The open work is the `Later` list: a lab's in its `lab.md`, else the roadmap's in
-  `docs/knowledge/roadmap.md`.
+- The open work is the `Later` list, a lab's in its `lab.md`, else `docs/knowledge/roadmap.md`'s.
 - **A change of substance runs through the lab, `.claude/skills/lab/SKILL.md`: micro on a branch
   alone, macro with a `lab.md` in `docs/tickets/`.** The owner starts it with `/lab`; asked for
   such a change without it, the session follows that file, read again after a compaction, as if

@@ -7,7 +7,7 @@ import { Toaster } from 'effect/ui/kit'
 import { Locator, TestHost } from 'effect/ui/testing'
 
 import { buildFetch, buildFetchInTurn } from '#testing/fetch.test-fake'
-import { WebPage, WebPageNoDeps } from '#web/app/web-page'
+import { WebPage, WebPageNoDeps } from '#web/app/web-page.component'
 import { WebRoute } from '#web/app/web-route'
 import { ApiHttpClientLayer } from '#web/shared/api-http-client.layer'
 
