@@ -203,6 +203,219 @@ Resume: L2, `run`: its Shape is settled, its code is built and reviewed next. Re
 - A process that forgets `WebCorsLayer` compiles, and S11 of the regression alone shows it. A page
   opened at `127.0.0.1` is refused.
 
+## L2 — The user is known as the page opens
+
+### Shape
+
+Already there: `POST /identity`, which takes the header, and CORS with the cookie for the web's
+origin (L1); the guard on every call that needs a user
+(`application/public/rest-api/identity/identity.middleware.ts:14`); the web's one `ApiClient`, built
+once for the page (`apps/ui/web/app/bootstrap/root.layer.ts`); the notice of a lost api
+(`apps/ui/web/app/infra/api-http-client.layer.ts`).
+
+**What.** The user is known as the page opens, and any guarded call written later just works.
+
+Visible check, after `make app-start`, in a browser with no cookie of `localhost`: open
+`http://localhost:3001` with the network tab open. One `POST /identity` 201, then one
+`GET /identity` 200, and a cookie `user_secret`. A reload sends both again and shows the same
+`userId`. The page looks as before.
+
+Examples:
+
+- **The page has its user known as it opens.**
+  - Given a browser that opens the page, When the page is drawn there, Then the api gets
+    `POST /identity`, then `GET /identity`, once each. Seam: `pages.component.test.ts`, a
+    `Play` of `Root` over a recorded `fetch`.
+  - Given an api that refuses the user, When the page authenticates them, Then the page goes on and
+    one line `Warn`, "user not authenticated", is logged. Seam:
+    `authenticate-user.command.test.ts`, the Command's body through its `Layer`.
+- **A guarded call waits for its user, and one recognition serves them all.**
+  - Given a client whose user is not known yet, When two guarded calls are made at once, Then one
+    `POST /identity` goes before both. Seam: `api.client.test.ts`, the calls in a `Spy.effect`.
+  - Given a user the api knows, When a guarded call is made, Then no second `POST` is sent. Seam:
+    the same.
+  - Given two guarded calls that wait for one recognition, When the first is cancelled, Then the
+    second goes on over that same `POST`. Seam: the same.
+  - Given no user, When `/health` is asked, Then it alone is sent. Seam: the same.
+- **A recognition that fails is the guarded call's failure, and is not kept.**
+  - Given an api that answers the `POST` 503, When a guarded call is made, Then it fails with that
+    503 of the `POST`, and is not sent. Seam: the same.
+  - Given that failure, When the next guarded call is made, Then the `POST` is sent again. Seam: the
+    same.
+- **The cookie goes with each call.**
+  - Given the api on another origin, When the web calls it, Then `fetch` is handed
+    `credentials: 'include'`. Seam: `api-http-client.layer.test.ts`.
+
+**How.** Each row is still to build.
+
+| Unit and place | Change | Neighbour |
+|---|---|---|
+| `IdentityMiddleware`, `application/public/rest-api/identity/identity.middleware.ts:14` | `requiredForClient: true`, and a `clientError`: what `recognise` can end in | first of its kind, searched: `requiredForClient`, `clientError` |
+| `layerIdentityMiddleware`, `apps/ui/kernel/api/identity-middleware.layer.ts`, new | the client half: before a guarded call it waits for one shared `recognise` | its name and file from the server's half, `IdentityMiddlewareLayer`, `apps/api/identity/identity-middleware.layer.ts`; its body first of its kind, searched: `layerClient(` of `HttpApiMiddleware`, `cachedWithTTL` |
+| `ApiClient.layer`, `apps/ui/kernel/api/api.client.ts:11` | provides `layerIdentityMiddleware`; what it leaves open does not change | itself |
+| the test client `ApiClient`, `application/public/rest-api/__tests__/testing/rest-api.test-layer.ts:11` | a client half that sends a guarded call as it is, so a case says itself whether its user is known | itself |
+| `AuthenticateUser`, `apps/ui/application/generic/identity/commands/authenticate-user.command.ts`, new | the Command: a guarded `GET /identity`, its failure logged | first of its kind, searched: `Command.Service`; its body from `GetHealth`, `apps/ui/application/generic/health/queries/get-health.query.ts`; its log from `application/core/chat/use-cases/create-chat.use-case.ts:81` |
+| the module's entry, `apps/ui/application/generic/identity/logic/index.ts`, new, with its two lines in `apps/ui/application/package.json` | `@app-template/ui/identity/logic` | `generic/health/logic/index.ts` |
+| `UserRecognition`, `apps/ui/web/features/identity/user-recognition.component.ts`, new | the feature: runs the Command from `init`, draws an empty element; `UserRecognitionNoDeps` leaves its layer open | `HealthPanel`, `apps/ui/web/features/health/health-panel.component.ts:28`, whose `{ server: false }` it takes |
+| the feature's entry, `apps/ui/web/features/identity/index.ts`, new, its two lines in `apps/ui/web/package.json` and its zone in `bunfig.toml` | `@app-template/web/identity` | the lines of `health` in the same three places |
+| `Pages`, `apps/ui/web/pages/pages.component.ts:27` | draws `UserRecognition(h, {})` beside the page, over every route | itself, `ToasterRelay(h, {})` |
+| `ApiHttpClientLayer`, `apps/ui/web/app/infra/api-http-client.layer.ts:46` | `credentials: 'include'` | itself |
+| `apps/ui/kernel/package.json`, `bun.lock` | `@effect/vitest`, for the kernel's first test | `apps/ui/application/package.json` |
+
+    // identity.middleware.ts
+    export class IdentityMiddleware extends HttpApiMiddleware.Service<
+      IdentityMiddleware,
+      { clientError: RequestInvalidError | Schema.SchemaError; provides: Identity }
+    >()('@app-template/application/public/rest-api/identity/IdentityMiddleware', {
+      error: IdentityUnknownError,
+      requiredForClient: true,
+      security: { /* as today */ },
+    }) {}
+
+    // apps/ui/kernel/api/identity-middleware.layer.ts
+    export const layerIdentityMiddleware = (options: { readonly baseUrl: string }) =>
+      HttpApiMiddleware.layerClient(
+        IdentityMiddleware,
+        Effect.gen(function* () {
+          const httpClient = yield* HttpClient.HttpClient
+          const recognise = yield* HttpApiClient.endpoint(Api, {
+            ...options,
+            endpoint: 'recognise',
+            group: 'identity',
+            httpClient,
+          })
+          const recognised = yield* recognise({ headers: { 'x-requested-with': 'fetch' } }).pipe(
+            Effect.cachedWithTTL(Exit.match({ onFailure: () => 0, onSuccess: () => Infinity })),
+          )
+
+          return ({ next, request }) => Effect.andThen(recognised, next(request))
+        }),
+      )
+
+    // authenticate-user.command.ts
+    export class AuthenticateUser extends Command.Service<AuthenticateUser>()(
+      '@app-template/apps/ui/application/generic/identity/commands/AuthenticateUser',
+    ) {
+      static readonly layer = AuthenticateUser.toLayer(/* over ApiClient:
+        api.identity.get().pipe(Effect.ignore({ log: 'Warn', message: 'user not authenticated' })) */)
+    }
+
+    // user-recognition.component.ts
+    export const UserRecognitionNoDeps = Html.component({
+      message: Schema.Never,
+      model: Schema.Struct({}),
+      name: 'UserRecognition',
+    }).make({
+      init: ($) => $.set({}).run(AuthenticateUser.make()),
+      update: ($) => $.model,
+      view: (h) => h.div,
+    })
+    export const UserRecognition = Component.provide(
+      UserRecognitionNoDeps, AuthenticateUser.layer, { server: false })
+
+    // api-http-client.layer.ts
+    Layer.provide(Layer.succeed(FetchHttpClient.RequestInit, { credentials: 'include' })),
+
+    // bunfig.toml, after the zone of features/health
+    { target = "./apps/ui/web/features/identity/**", from = "./apps/ui/web/features/!(identity)/**",
+      message = "a feature imports no other feature" },
+
+The library, under `repos/effect/packages/effect/src/`: `HttpApiMiddleware.layerClient`
+(`http-api/HttpApiMiddleware.ts:626`) and `requiredForClient` (`:158`), `HttpApiClient.endpoint`
+(`http-api/HttpApiClient.ts:848`), `Effect.cachedWithTTL` (`Effect.ts:7813`), `Effect.ignore`
+(`Effect.ts:4610`), `FetchHttpClient.RequestInit` (`http/FetchHttpClient.ts:84`), `Command.Service`
+(`ui/Command.ts:1408`), `Component.provide` (`ui/Component.ts:5548`), `Renderer.Refs`
+(`ui/Renderer.ts:615`), which the runtime gives a Command and its test mocks. The server drops the
+Commands of `init` in silence (`ui/Command.ts:2038`).
+
+Test cases edited, for the commit's message, all in `pages.component.test.ts`. The page
+now calls the api twice at its start, the health check and the recognition; each case claims what it
+did, and none is dropped:
+
+- "says in an alert that the health check itself broke": its broken answer goes to `/health` alone,
+  as the test host fails a case whose component breaks, and it broke the recognition too;
+- "does not bring back at the next failure a notice the user closed": every call is answered 503, in
+  place of a list of two;
+- "takes the notice away once the api answers": its list has a second 503, for the recognition.
+
+The network stays their double, not the Command: a page's component closes its own Command, so no
+test can give it another, and no new support is needed. `buildFetchWithoutUser` is gone.
+
+Checks seen failing (`check-change-seen-failing`), each on one probe, reverted:
+
+- the Command's file behind its entry, imported from the web: TS2307, by both of its paths;
+- `@effect/vitest` in a production file of `apps/ui/kernel/api/`:
+  `import/no-extraneous-dependencies`;
+- `features/identity` importing `features/health`, and the other way: `import/no-restricted-paths`,
+  "a feature imports no other feature";
+- the feature's file behind its entry, from `pages/`: TS2307 by the package's name, and
+  `import/no-restricted-paths` by the alias.
+
+Docs: `architecture.md`, the rows of the web's features, of the client, of a module of
+`apps/ui/application/` and of the web's host; `regression.md`, a new S13, the visible check.
+
+What gives way to the later steps:
+
+- **L3**, the lock around `recognise`: `layerIdentityMiddleware` takes it before the cache, as a
+  port that `ApiClient.layer` leaves open and `RootLayer` closes. The four test files that build
+  `ApiClient.layer` give it too (`get-health.query`, `authenticate-user.command`, `api.client`,
+  `health-panel.component`). Its `Layer` over `navigator.locks` stands in the web, as review alone
+  keeps the DOM out of the kernel's `api` since #245. It reads `navigator.locks` at the call, never
+  as it is built, as the server builds the same layer.
+- **L4**, the line on blocked cookies: `AuthenticateUser` declares its answer in place of
+  `Effect.ignore`, and `UserRecognition` gets a Model and turns its empty element into the
+  `role="status"` line, which a screen reader needs on the page before its text. Its state goes to
+  `identity/logic/`. Neither `Pages` nor a file outside the feature and its module changes. A 401 of
+  this `GET`, right after its 201, means that the browser did not keep the cookie.
+- **L5**, a write after a 401: it grows in `layerIdentityMiddleware`, and no caller moves.
+  - Not by `Effect.cachedInvalidateWithTTL`: two calls answered 401 at two moments then make two
+    users (the Design pass's run). A `Ref` holds the current recognition, and a call replaces only
+    the one it waited for itself.
+  - For a write alone, or a browser that blocks cookies gets two users a page load.
+  - It needs a port of its own to say that the chats are gone, as `ui/kernel` imports no
+    `effect/ui`.
+
+**Why.** Decisions:
+
+- Rules departed from: none; two lines changed, the last of these.
+- **First of its kind: `requiredForClient`.** A client that does not say what it does before a
+  guarded call does not compile (TS2375, seen). Cost: the test client says it too.
+- **First of its kind: the client half.** Never deferred, as two recognitions at once make two users
+  and the later cookie drops the first. A success is kept for the client's life, a failure for
+  nobody. Cost: a cookie deleted while the page is open leaves guarded calls at 401 until a reload,
+  which L5 meets.
+- **First of its kind: a Command.** It makes the guarded `GET`, not the `POST`, so the client keeps
+  the one recognition, and the answer shows whether the cookie came back. Cost: one more request a
+  page load.
+- **Decided: the Command runs in a feature of its own, a component that draws one empty element.**
+  It is what `apps/ui/web/CLAUDE.md:16-17` asks: nothing in the root acts for a user at its start,
+  "a component drawn in the browser does". Its other form is a headless component with `shares`,
+  which `Pages` would host by `Component.provide(PagesNoDeps, [UserRecognition,
+  AuthenticateUser.layer])`. Both were built and run in Chromium
+  before #245, and both send one `POST` and one `GET`; the drawn one was run again after it.
+
+  | | Drawn, picked | Headless |
+  |---|---|---|
+  | An element | one empty `<div>` | none |
+  | A bug in the Command | the page stays whole: "API status: ok" | the whole page is blank |
+  | The feature line | `Pages` names the feature alone | `Pages` lists the Command's `Layer` too: a provider already given its `Layer` is refused by `tsc`, and fails at load |
+  | L4 | fills the element | needs a second component, which reads the share |
+
+- **`Effect.ignore`, not `Effect.ignoreCause`.** In this form a bug reaches its own feature alone,
+  and the runtime logs it at `Error` with its path. `ignoreCause` would log a bug as "user not
+  authenticated" at `Warn`, and swallow an interruption too.
+- **A failed one is logged, not said.** A lost api already has its notice; without the log line a
+  blocked cookie would leave no trace until L4.
+- **Two lines of a `CLAUDE.md` change, on the owner's word.** `apps/ui/application/CLAUDE.md` had the
+  api read by `infra/` alone, and a Command call a service or a repository. `AuthenticateUser` calls
+  the client as it is, since it keeps nothing of the answer and a repository would hold no model; the
+  line now says so. In `apps/ui/web/CLAUDE.md` a feature's component stands over a Command too.
+
+### Notes
+
+- The owner, 2026-12-28, shown this plan with the two lines of `CLAUDE.md` and "Reply 'build and
+  push'": "merge it into base, and continue".
+
 ## Knowledge
 
 - `[D]` 2026-12-28 The size is full: L1 to L5 of Options, picked by the owner on a decision card, over
