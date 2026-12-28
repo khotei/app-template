@@ -285,7 +285,9 @@ Examples:
             httpClient,
           })
           const recognised = yield* recognise({ headers: { 'x-requested-with': 'fetch' } }).pipe(
-            Effect.cachedWithTTL(Exit.match({ onFailure: () => 0, onSuccess: () => Infinity })),
+            Effect.cachedWithTTL((exit) =>
+              Exit.match(exit, { onFailure: () => 0, onSuccess: () => Infinity }),
+            ),
           )
 
           return ({ next, request }) => Effect.andThen(recognised, next(request))
@@ -404,7 +406,7 @@ What gives way to the later steps:
 - **`Effect.ignore`, not `Effect.ignoreCause`.** In this form a bug reaches its own feature alone,
   and the runtime logs it at `Error` with its path. `ignoreCause` would log a bug as "user not
   authenticated" at `Warn`, and swallow an interruption too.
-- **A failed one is logged, not said.** A lost api already has its notice; without the log line a
+- **A failed one is logged, not said.** An api lost to every call has its notice; without the log line a
   blocked cookie would leave no trace until L4.
 - **Two lines of a `CLAUDE.md` change, on the owner's word.** `apps/ui/application/CLAUDE.md` had the
   api read by `infra/` alone, and a Command call a service or a repository. `AuthenticateUser` calls
@@ -415,6 +417,11 @@ What gives way to the later steps:
 
 - The owner, 2026-12-28, shown this plan with the two lines of `CLAUDE.md` and "Reply 'build and
   push'": "merge it into base, and continue".
+- `[N:ai]` Built as L2.2 by the main session from the diff the Shape was tried with, as no
+  `implementer` can end its run here: its gate needs Docker.
+- `[N:ai]` The review (Intent, Rules, Hunt, Design, Outside) found no second user, no kept failure
+  and no call of the server's render. What it left open stands in `Later`.
+- `[N:ai]` Reviewed to L2.2.
 
 ## Knowledge
 
@@ -439,5 +446,17 @@ What gives way to the later steps:
   asked again; the next guarded call works — open, for the chat's step
 - Two trees on one machine share the cookie, so opening tree B drops tree A's user —
   `apps/api/identity/identity.handler.ts:35` — open
-- `prerender` in `apps/ui/web/app/server/main.ts` is empty and only silences three warnings of the
-  build; it goes if the owner says so — open
+- The page makes two calls as it opens, and the notice of a lost api follows the last answer: with
+  `/health` 200 and `POST /identity` 500 (seen in Chromium) it stands beside "API status: ok", or is
+  gone at once — `apps/ui/web/app/infra/api-http-client.layer.ts` — open, for L4, which gives this
+  failure its words
+- A `POST /identity` that never ends holds every guarded call until a reload, as they share it (seen
+  under `TestClock`): it needs a time limit, no shorter than the api's own of 60 s —
+  `apps/ui/kernel/api/identity-middleware.layer.ts` — open, for L3, whose lock would hold other tabs
+- Four test files build `ApiClient.layer` over a double of `HttpClient`, and three declare the same
+  `identity`: one stub in a `/testing` entry of `ui-kernel` gives both — open, for L3's first commit,
+  as its port goes to all four
+- The case "takes the notice away once the api answers" counts the page's calls, so the next feature
+  that asks at the start breaks it — `apps/ui/web/__tests__/pages/pages.component.test.ts` — open
+- `prerender` in `apps/ui/kernel/web-bootstrap/web-server.layer.ts` is empty and only
+  silences three warnings of the build; it goes if the owner says so — open

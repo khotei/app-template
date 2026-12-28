@@ -10,7 +10,8 @@ const lostNoticeId = 'api-lost'
  * lost, so a poll that keeps failing does not bring it back once it is gone. It goes at the next
  * answer, or by itself, as where nothing asks again no answer would take it away.
  *
- * The page's one api client sends with it: whether the api is lost is one state for all that call.
+ * The page's one api client sends with it, and the last answer decides for all its calls: of two
+ * made at once, one answered and one lost, the notice stays only where the lost one came last.
  */
 export const ApiHttpClientLayer = Layer.effect(
   HttpClient.HttpClient,

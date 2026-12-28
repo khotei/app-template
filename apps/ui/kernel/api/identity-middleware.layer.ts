@@ -21,7 +21,9 @@ export const layerIdentityMiddleware = (options: { readonly baseUrl: string }) =
         httpClient,
       })
       const recognised = yield* recognise({ headers: { 'x-requested-with': 'fetch' } }).pipe(
-        Effect.cachedWithTTL(Exit.match({ onFailure: () => 0, onSuccess: () => Infinity })),
+        Effect.cachedWithTTL((exit) =>
+          Exit.match(exit, { onFailure: () => 0, onSuccess: () => Infinity }),
+        ),
       )
 
       return ({ next, request }) => Effect.andThen(recognised, next(request))
