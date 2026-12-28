@@ -1,4 +1,5 @@
-import { Effect, Layer, Schema } from 'effect'
+import { Array as Arr, Effect, Layer, Option, Schema } from 'effect'
+import { AsyncResult } from 'effect/reactivity'
 import { Command } from 'effect/ui'
 
 import { ApiError } from '@app-template/ui-kernel/api-client'
@@ -27,7 +28,21 @@ export class AskMessage extends Command.Service<AskMessage>()(
   },
 ) {
   static readonly layerNoDeps = AskMessage.toLayer(
-    Effect.map(ChatRepository, () => (ask) => Effect.die(['todo', ask])),
+    Effect.gen(function* () {
+      const { askMessage } = yield* ChatRepository
+
+      return Effect.fnUntraced(function* (ask) {
+        const question = yield* askMessage(ask)
+        const read = yield* ListMessages.peek({ chatId: ask.chatId })
+
+        // A read that ended while the ask was out may hold the question already.
+        return Arr.unionWith(
+          Option.getOrElse(AsyncResult.value(read), () => []),
+          [question],
+          (one, other) => one.id === other.id,
+        )
+      })
+    }),
   )
   static readonly layer = AskMessage.layerNoDeps.pipe(Layer.provide(ChatRepository.layer))
 }

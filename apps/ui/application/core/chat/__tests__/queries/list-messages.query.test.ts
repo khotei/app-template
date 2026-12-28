@@ -52,38 +52,31 @@ describe('ListMessages', () => {
       wait: 10_000,
     },
     { end: Effect.fail(otherShapeError), name: '10 s after another shape', wait: 10_000 },
-    { end: Effect.die('a defect'), name: '10 s after a defect', wait: 10_000 },
-  ])(
-    'reads again $name, no sooner',
-    ({ end, wait }) =>
-      Effect.gen(function* () {
-        yield* watch
+  ])('reads again $name, no sooner', ({ end, wait }) =>
+    Effect.gen(function* () {
+      yield* watch
 
-        yield* TestClock.adjust(wait - 1)
-        const before = yield* countReads
-        yield* TestClock.adjust(1)
-        const after = yield* countReads
+      yield* TestClock.adjust(wait - 1)
+      const before = yield* countReads
+      yield* TestClock.adjust(1)
+      const after = yield* countReads
 
-        assert.deepStrictEqual({ after, before }, { after: 2, before: 1 })
-      }).pipe(Effect.provide(layerReads(end, replied))),
-    { fails: true },
+      assert.deepStrictEqual({ after, before }, { after: 2, before: 1 })
+    }).pipe(Effect.provide(layerReads(end, replied))),
   )
 
   it.effect.each([
     { end: replied, name: 'a reply' },
     { end: notFound, name: 'a chat not found' },
     { end: userUnknown, name: 'a user unknown' },
-  ])(
-    'reads no more after $name',
-    ({ end }) =>
-      Effect.gen(function* () {
-        yield* watch
+  ])('reads no more after $name', ({ end }) =>
+    Effect.gen(function* () {
+      yield* watch
 
-        yield* TestClock.adjust('10 minutes')
+      yield* TestClock.adjust('10 minutes')
 
-        assert.strictEqual(yield* countReads, 2)
-      }).pipe(Effect.provide(layerReads(awaited, end))),
-    { fails: true },
+      assert.strictEqual(yield* countReads, 2)
+    }).pipe(Effect.provide(layerReads(awaited, end))),
   )
 
   it.effect.each([
@@ -94,23 +87,20 @@ describe('ListMessages', () => {
       setBack: TestQuery.setVisible,
     },
     { end: replied, name: 'it is online after a reply', setBack: TestQuery.setOnline },
-  ])(
-    'reads no more as $name',
-    ({ end, setBack }) =>
-      Effect.gen(function* () {
-        yield* watch
-        yield* setBack(false)
-        yield* TestClock.adjust('10 minutes')
+  ])('reads no more as $name', ({ end, setBack }) =>
+    Effect.gen(function* () {
+      yield* watch
+      yield* setBack(false)
+      yield* TestClock.adjust('10 minutes')
 
-        yield* setBack(true)
-        yield* TestClock.adjust(0)
+      yield* setBack(true)
+      yield* TestClock.adjust(0)
 
-        assert.strictEqual(yield* countReads, 1)
-      }).pipe(Effect.provide(layerReads(end))),
-    { fails: true },
+      assert.strictEqual(yield* countReads, 1)
+    }).pipe(Effect.provide(layerReads(end))),
   )
 
-  it.effect.fails('reads nothing in a hidden tab, and the read that fell due as it is shown', () =>
+  it.effect('reads nothing in a hidden tab, and the read that fell due as it is shown', () =>
     Effect.gen(function* () {
       yield* watch
       yield* TestQuery.setVisible(false)

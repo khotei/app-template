@@ -13,7 +13,7 @@ const CreateChatTest = CreateChat.layerNoDeps.pipe(
 )
 
 describe('CreateChat', () => {
-  it.effect.fails('answers the id of the chat the question made', () =>
+  it.effect('answers the id of the chat the question made', () =>
     Effect.gen(function* () {
       const create = yield* CreateChat
 

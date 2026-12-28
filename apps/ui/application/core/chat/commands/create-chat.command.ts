@@ -19,7 +19,11 @@ export class CreateChat extends Command.Service<CreateChat>()(
   },
 ) {
   static readonly layerNoDeps = CreateChat.toLayer(
-    Effect.map(ChatRepository, () => (question) => Effect.die(['todo', question])),
+    Effect.gen(function* () {
+      const { create } = yield* ChatRepository
+
+      return create
+    }),
   )
   static readonly layer = CreateChat.layerNoDeps.pipe(Layer.provide(ChatRepository.layer))
 }

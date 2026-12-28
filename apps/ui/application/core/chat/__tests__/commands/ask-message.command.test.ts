@@ -34,17 +34,14 @@ describe('AskMessage', () => {
   it.effect.each([
     { messages: read, name: 'after the messages last read' },
     { messages: [...read, secondMessage], name: 'once, where a read already holds it' },
-  ])(
-    'answers the question the api took $name',
-    ({ messages }) =>
-      Effect.gen(function* () {
-        const ask = yield* AskMessage
-        yield* ListMessages.get({ chatId })
+  ])('answers the question the api took $name', ({ messages }) =>
+    Effect.gen(function* () {
+      const ask = yield* AskMessage
+      yield* ListMessages.get({ chatId })
 
-        const asked = yield* ask({ chatId, text: firstQuestion })
+      const asked = yield* ask({ chatId, text: firstQuestion })
 
-        assert.deepStrictEqual(asked, [...read, secondMessage])
-      }).pipe(Effect.provide(layerAskMessage(messages))),
-    { fails: true },
+      assert.deepStrictEqual(asked, [...read, secondMessage])
+    }).pipe(Effect.provide(layerAskMessage(messages))),
   )
 })
