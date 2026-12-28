@@ -30,10 +30,10 @@ paths:
 
 ### lost-api-is-said-once
 - **Subject:** who tells the user that the api was not reached or answered with a 5xx.
-- **Requirement:** the app, once: the `HttpClient` it gives the api's client publishes how each call
-  ended and knows no notice, one state over every page holds whether the api is lost, and one
-  component there follows that state. It raises one notice when calls turn from answered to lost, and
-  closes it when one is answered again or by itself after a while. No other component raises one; what
+- **Requirement:** the app, once: a function it gives the api's client publishes how each call ended
+  and knows no notice, one state over every page holds whether the api is lost, and one component
+  there follows that state. It raises one notice when calls turn from answered to lost, and closes it
+  when one is answered again or by itself after a while. No other component raises one; what
   a component draws of its own failed query is not decided here.
 - **Applicability:** effect/ui in Effect 4, in a browser; another interface says it by its own means.
   A 5xx counts though its endpoint declares it. An answer below 500 raises no notice, whatever its
