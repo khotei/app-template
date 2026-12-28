@@ -3,9 +3,9 @@ import { Component } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 import { ToastProvider } from 'effect/ui/kit'
 
+import { ApiClientListener } from '@app-template/ui/api-client/logic'
 import { Toasts } from '@app-template/web/kit/toasts.view'
 
-import { ApiClientListener } from '#pages/api-client-listener.component'
 import { ApiClientNotifier } from '#pages/api-client-notifier.component'
 import { HomePage } from '#pages/home/home.page'
 import { PagesRoute } from '#pages/pages.route'

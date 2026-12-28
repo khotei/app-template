@@ -3,16 +3,20 @@ import { Component, Subscription, UiSchema } from 'effect/ui'
 
 import { ApiClientEvents } from '@app-template/ui-kernel/api-client'
 
+/** A request the api left lost: it was not reached, or answered with a 5xx. */
+export const LostRequest = Schema.Struct({ method: Schema.String, url: Schema.String })
+export type LostRequest = typeof LostRequest.Type
+
 const ApiClientListenerMessage = UiSchema.TaggedEnum({
-  AnsweredRequest: { request: Schema.String },
-  LostRequest: { request: Schema.String },
+  AnsweredRequest: { request: LostRequest },
+  LostRequest: { request: LostRequest },
 })
 
 const apiClientEvents = Subscription.make(
   'ApiClientEvents',
   Stream.unwrap(Effect.map(ApiClientEvents, ({ subscribe }) => subscribe)).pipe(
     Stream.map(({ method, status, url }) => {
-      const request = `${method} ${url}`
+      const request = { method, url }
 
       // A refusal is an answer too: only the api's own failure is a loss.
       return status === undefined || status >= 500
@@ -24,11 +28,12 @@ const apiClientEvents = Subscription.make(
 
 /**
  * The requests the api left lost, each by its own last call, so one that is answered says nothing of
- * another: the page's one state of it, which any piece reads.
+ * another. An interface provides it once, over its root; any component under it reads the list and
+ * does with a loss what its own place asks.
  */
 export const ApiClientListener = Component.define({
   message: ApiClientListenerMessage,
-  model: Schema.Struct({ lost: Schema.Array(Schema.String) }),
+  model: Schema.Struct({ lost: Schema.Array(LostRequest) }),
   name: 'ApiClientListener',
   restore: false,
   shares: ({ model }) => model.lost,
@@ -36,7 +41,7 @@ export const ApiClientListener = Component.define({
   init: () => ({ lost: [] }),
   subscriptions: () => [apiClientEvents],
   update: {
-    AnsweredRequest: ($, { request }) => $.evolve({ lost: Arr.filter((lost) => lost !== request) }),
+    AnsweredRequest: ($, { request }) => $.evolve({ lost: Arr.difference([request]) }),
     LostRequest: ($, { request }) => $.evolve({ lost: Arr.union([request]) }),
   },
 })

@@ -4,9 +4,11 @@
   "type": "module",
   "sideEffects": false,
   "imports": {
+    "#api-client/*": "./generic/api-client/*.ts",
     "#health/*": "./generic/health/*.ts"
   },
   "exports": {
+    "./api-client/logic": "./generic/api-client/logic/index.ts",
     "./health/domain": "./generic/health/domain/index.ts",
     "./health/logic": "./generic/health/logic/index.ts"
   },

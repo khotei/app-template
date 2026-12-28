@@ -3,12 +3,12 @@ import { UiSchema, View } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 import { ToastProvider } from 'effect/ui/kit'
 
-import { ApiClientListener } from '#pages/api-client-listener.component'
+import { ApiClientListener, LostRequest } from '@app-template/ui/api-client/logic'
 
 const noticeId = 'api-lost'
 
 const ApiClientNotifierMessage = UiSchema.TaggedEnum({
-  ChangedLostRequests: { lost: Schema.Array(Schema.String) },
+  ChangedLostRequests: { lost: Schema.Array(LostRequest) },
 })
 
 /**
@@ -18,7 +18,7 @@ const ApiClientNotifierMessage = UiSchema.TaggedEnum({
  */
 export const ApiClientNotifier = Html.component({
   message: ApiClientNotifierMessage,
-  model: Schema.Struct({ lost: Schema.Array(Schema.String) }),
+  model: Schema.Struct({ lost: Schema.Array(LostRequest) }),
   name: 'ApiClientNotifier',
   reads: {
     apiClientListener: {

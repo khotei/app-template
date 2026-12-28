@@ -6,11 +6,12 @@ backend's `application/`. An interface is its host, as a process is the backend'
 ports, adds the views and starts up.
 
 - A module `apps/ui/application/<type>/<module>/` takes the type of the backend module of its name;
-  `health`, which has none, is generic. It holds, each folder only where it has files: `domain/`,
-  the models, policies, errors and the texts that say in words what they hold; `infra/`, the
-  repository, which builds a model from the api's answer; `queries/` and `commands/`, the reads and
-  the acts over effect/ui; `logic/`, a screen's state with no view. `services/` comes with the first
-  flow two Commands share.
+  `health` and `api-client`, which have none, are generic. It holds, each folder only where it has
+  files: `domain/`, the models, policies, errors and the texts that say in words what they hold;
+  `infra/`, the repository, which builds a model from the api's answer; `queries/` and `commands/`,
+  the reads and the acts over effect/ui; `logic/`, a screen's state with no view, or a state every
+  screen reads (`ApiClientListener`), which an interface provides once over its root. `services/`
+  comes with the first flow two Commands share.
 - Order inside a module: `domain/` ← `infra/` ← `services/` ← `queries/` ← `commands/` ← `logic/`.
   Of another module a file imports an entry.
 - The core model of a module is declared here, never taken from a backend's module: the api is read
