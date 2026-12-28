@@ -13,6 +13,7 @@
   "exports": {
     "./api-client/logic": "./generic/api-client/logic/index.ts",
     "./chat/domain": "./core/chat/domain/index.ts",
+    "./chat/logic": "./core/chat/logic/index.ts",
     "./chat/testing": "./core/chat/__tests__/testing/index.ts",
     "./health/domain": "./generic/health/domain/index.ts",
     "./health/logic": "./generic/health/logic/index.ts",
