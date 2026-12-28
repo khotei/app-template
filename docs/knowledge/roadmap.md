@@ -51,7 +51,7 @@ A ticket's branches, their merges and where its rounds stay:
   a chat's messages, an ask, a retry and a delete, a reply shown once it settles, each page
   rendered by the web's server and hydrated in the browser. Check: each route in a browser under
   `make app-start`, and its server HTML in a unit test.
-- **Scope.** `apps/ui/web` grown from its one page, with no framework beside `effect/ui`:
+- **Scope.** `apps/ui/web` grown from its form and its open chat, with no framework beside `effect/ui`:
   - routes for the chat list and a chat (`Route`, `BrowserRouter` in the browser,
     `HtmlServerHttp.layerHttp` on the server, which answers an unknown URL 404);
   - the api's reads as `Query` services over `apps/ui/kernel/`'s `ApiClient`, a reply's message
