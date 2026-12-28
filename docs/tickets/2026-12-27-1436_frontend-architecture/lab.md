@@ -462,11 +462,14 @@ ticket and is checked against it first.
 - Under `MODE=stack` the page cannot reach the api: floci answers the preflight at a Function URL
   itself, with no CORS header. Whether it honours the `cors` prop of Alchemy's Function URL was not
   tried — `runtime/apps/api.app.ts` — open
-- The zones let pass: test support from a file directly in `application/public/`, `apps/ui/kernel/`
-  or `apps/ui/application/<type>/`; `effect/ui` and `effect/sql` in `application/public/`; `use-cases/`, a folder
-  not there yet, importing `public/`; in `apps/ui/application/`, `domain/` importing `effect/http` or a
-  type written `import('…')`; a feature of the web whose own line is not added yet, importing another. Only its manifest keeps the kernel, the apps and other packages
-  out of `apps/ui/application/` — `bunfig.toml` — open, the last for L3, which adds `packages`
+- The zones let pass: test support from a file directly in `application/public/`, `apps/ui/kernel/`,
+  `apps/ui/packages/` or `apps/ui/application/<type>/`; `effect/ui` and `effect/sql` in
+  `application/public/`; `use-cases/`, a folder not there yet, importing `public/`; in
+  `apps/ui/application/`, `domain/` importing `effect/http` or a type written `import('…')`; a feature
+  of the web whose own line is not added yet, importing another. Only its manifest keeps the kernel
+  and the apps out of `apps/ui/application/` — `bunfig.toml` — open
+- `ui-kernel` exports `./api` alone, while a module's `domain/` may take only a model of it: an entry
+  `/api/model` comes with its first reader there — `apps/ui/kernel/package.json` — open
 - Two e2e runs of one tree at once fail with `template database "e2e_template" does not exist`, as
   each drops it at its start; seen once, a session's `make check` beside the implementer's stop hook,
   which runs it too — `runtime/__tests__/testing/e2e/e2e.test-setup.ts` — open

@@ -10,11 +10,11 @@ export const appEnvFilePath = `.alchemy/${appEnvFileName}`
 
 /**
  * The settings every process of a tree's stage is handed, each field named as its key and read
- * through `config`; a module's own setting is declared in its module, the web's two in the web. They
- * reach a process from two files Bun loads together: `.alchemy/app.env`, which the stack writes
- * (`runtime/common/app-env.ts`, also the record of a `Command.Dev`'s environment), and the tree's
- * `.env`, which the operator writes. One declaration serves both, as a reader takes a
- * key wherever it came from; only the stack's write tells them apart, by `written`.
+ * through `config`; a module's own setting is declared in its module, the interfaces' two in
+ * `apps/ui/packages`. They reach a process from two files Bun loads together: `.alchemy/app.env`,
+ * which the stack writes (`runtime/common/app-env.ts`, also the record of a `Command.Dev`'s
+ * environment), and the tree's `.env`, which the operator writes. One declaration serves both, as a
+ * reader takes a key wherever it came from; only the stack's write tells them apart, by `written`.
  */
 export class AppEnv {
   static readonly schema = Schema.Struct({
