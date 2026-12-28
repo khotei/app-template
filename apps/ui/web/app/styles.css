@@ -1,0 +1,99 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/geist/wght.css';
+@import '@fontsource-variable/geist-mono/wght.css';
+
+@theme {
+  --color-*: initial;
+  --color-background: #08080a;
+  --color-panel: #111113;
+  --color-card: #1a1a1d;
+  --color-card-hover: #242428;
+  --color-well: #0c0c0e;
+  --color-glass: #1c1c20;
+  --color-border: #29292d;
+  --color-border-strong: #808087;
+  --color-foreground: #f4f4f5;
+  --color-muted-foreground: #a9a9b2;
+  --color-subtle-foreground: #96969f;
+  --color-primary: #fafafa;
+  --color-on-primary: #08080a;
+  --color-accent: #a78bfa;
+  --color-danger: #fa8484;
+
+  --font-*: initial;
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+
+  --text-*: initial;
+  --text-headline: 1.75rem;
+  --text-headline--line-height: 2.25rem;
+  --text-headline--letter-spacing: -0.02em;
+  --text-headline--font-weight: 500;
+  --text-title: 1.25rem;
+  --text-title--line-height: 1.75rem;
+  --text-title--letter-spacing: -0.01em;
+  --text-title--font-weight: 600;
+  --text-lead: 1rem;
+  --text-lead--line-height: 1.625rem;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.5rem;
+  --text-label: 0.875rem;
+  --text-label--line-height: 1.25rem;
+  --text-label--font-weight: 500;
+  --text-code: 0.8125rem;
+  --text-code--line-height: 1.25rem;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-overline: 0.6875rem;
+  --text-overline--line-height: 1rem;
+  --text-overline--letter-spacing: 0.08em;
+  --text-overline--font-weight: 500;
+
+  --radius-*: initial;
+  --radius-sm: 0.5rem;
+  --radius-lg: 1.25rem;
+  --radius-xl: 1.625rem;
+  --radius-2xl: 2rem;
+
+  --shadow-*: initial;
+  --shadow-edge: inset 0 1px 0 rgb(255 255 255 / 0.07);
+  --shadow-rim:
+    inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 0 0 1px rgb(255 255 255 / 0.06),
+    0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-rim-glow: var(--shadow-rim), 0 0 20px rgb(167 139 250 / 0.35);
+  --shadow-raised:
+    inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 0 0 1px rgb(255 255 255 / 0.06),
+    0 2px 4px rgb(0 0 0 / 0.4), 0 24px 48px -12px rgb(0 0 0 / 0.6);
+  --shadow-well: inset 0 1px 2px rgb(0 0 0 / 0.6);
+  --shadow-primary: 0 1px 2px rgb(0 0 0 / 0.5), 0 0 28px rgb(255 255 255 / 0.14);
+  --shadow-primary-hover: 0 1px 2px rgb(0 0 0 / 0.5), 0 0 28px rgb(255 255 255 / 0.3);
+
+  --container-reading: 45rem;
+
+  --animate-*: initial;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+
+/** The light at the top of the page's panel. */
+@utility lit {
+  background-image:
+    radial-gradient(55% 60% at 50% 0%, rgb(255 255 255 / 0.07), transparent 70%),
+    radial-gradient(14% 70% at 50% 0%, rgb(255 255 255 / 0.05), transparent 72%);
+}

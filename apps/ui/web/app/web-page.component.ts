@@ -1,14 +1,16 @@
-import { Layer, Schema } from 'effect'
+import { Schema } from 'effect'
 import { Component } from 'effect/ui'
 import { Html } from 'effect/ui/html'
-import { Toaster, ToasterRelay, ToastProvider } from 'effect/ui/kit'
+import { ToasterRelay, ToastProvider } from 'effect/ui/kit'
 
 import { HealthText } from '@app-template/ui/health/domain'
 
+import { WebPlatformLayer } from '#web/app/web-platform.layer'
 import { WebRoute } from '#web/app/web-route'
 import { HealthPanel } from '#web/features/health/health-panel.component'
-import { ApiClientLayer } from '#web/shared/api-client.layer'
-import { ApiHttpClientLayer } from '#web/shared/api-http-client.layer'
+import { Notice } from '#web/shared/card.view'
+import { PageFrame } from '#web/shared/page-frame.view'
+import { Toasts } from '#web/shared/toasts.view'
 
 /**
  * The page: the health panel, which the server renders as still checking, or an alert in its place
@@ -25,27 +27,19 @@ export const WebPageNoDeps = Html.component({
   view: (h) =>
     ToastProvider(h, {
       view: (toastProvider) =>
-        h.div(
-          HealthPanel(h, { fallback: () => h.p.attr('role', 'alert').children(HealthText.broken) }),
+        h.div.children(
+          PageFrame(h, {
+            content: [
+              h.div
+                .class('m-auto py-4')
+                .children(HealthPanel(h, { fallback: () => Notice(h, HealthText.broken) })),
+            ],
+          }),
           ToasterRelay(h, {}),
-          toastProvider
-            .viewport(h.div.class('toasts'))
-            .children(
-              toastProvider.toasts.map((toast) =>
-                toastProvider
-                  .root({ element: h.div.class('toast'), toast })
-                  .children(
-                    toastProvider.title({ element: h.strong, toast }).children(toast.title),
-                    toastProvider.close({ element: h.button, toast }).children('Dismiss'),
-                  ),
-              ),
-            ),
+          Toasts(h, toastProvider),
         ),
     }),
 })
 
-/** The page over the api's one client, which every feature on it calls. */
-export const WebPage = Component.provide(
-  WebPageNoDeps,
-  ApiClientLayer.pipe(Layer.provide(ApiHttpClientLayer), Layer.provideMerge(Toaster.layer)),
-)
+/** The page over the browser, which every feature on it reaches. */
+export const WebPage = Component.provide(WebPageNoDeps, WebPlatformLayer)

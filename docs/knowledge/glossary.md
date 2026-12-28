@@ -537,7 +537,8 @@ _Avoid_: Shared kernel, common, core, shared, utils, platform
 
 **UI application**:
 The workspace `apps/ui/application/`: what any interface does with the api, in modules cut as a
-backend's are, over a kernel of its own. An interface (the web) adds its views and its start-up.
+backend's are, over a kernel of its own. An interface (the web) is its host: it closes the ports the
+UI application leaves open, adds its views and starts up.
 _Avoid_: Client (the api's), application (alone, the backend's), frontend, web, shared
 
 **Package**:

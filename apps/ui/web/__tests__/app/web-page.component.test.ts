@@ -3,16 +3,14 @@ import { ConfigProvider, Effect, Layer } from 'effect'
 import { FetchHttpClient } from 'effect/http'
 import { TestClock } from 'effect/testing'
 import { HtmlLocator, HtmlPlay } from 'effect/ui/html/testing'
-import { Toaster } from 'effect/ui/kit'
 import { Locator, TestHost } from 'effect/ui/testing'
 
 import { ApiClient } from '@app-template/ui/kernel/api'
 
 import { buildFetch, buildFetchInTurn } from '#testing/fetch.test-fake'
 import { WebPage, WebPageNoDeps } from '#web/app/web-page.component'
+import { WebPlatformLayer } from '#web/app/web-platform.layer'
 import { WebRoute } from '#web/app/web-route'
-import { ApiClientLayer } from '#web/shared/api-client.layer'
-import { ApiHttpClientLayer } from '#web/shared/api-http-client.layer'
 
 const apiUrl = 'http://api.test'
 
@@ -20,9 +18,9 @@ const apiUrl = 'http://api.test'
  * The notice while it is open. A closed one stays in the tree until its exit transition ends, which
  * no Play runs.
  */
-const notice = HtmlLocator.role('alertdialog', {
-  name: 'The API is not answering. Some data may be missing.',
-}).pipe(Locator.and(Locator.not(Locator.attr('data-ending-style'))))
+const notice = HtmlLocator.role('alertdialog', { name: "Can't reach the server" }).pipe(
+  Locator.and(Locator.not(Locator.attr('data-ending-style'))),
+)
 
 /** The page's host, with the api's address, which the page's client reads. */
 const WebHostTest = ConfigProvider.layer(ConfigProvider.fromUnknown({ VITE_API_URL: apiUrl })).pipe(
@@ -30,11 +28,7 @@ const WebHostTest = ConfigProvider.layer(ConfigProvider.fromUnknown({ VITE_API_U
 )
 
 /** The page's own services beside its host, for a case that calls the api again after the page. */
-const WebPageServicesTest = ApiClientLayer.pipe(
-  Layer.provide(ApiHttpClientLayer),
-  Layer.provideMerge(Toaster.layer),
-  Layer.provideMerge(WebHostTest),
-)
+const WebPageServicesTest = WebPlatformLayer.pipe(Layer.provideMerge(WebHostTest))
 
 const answerOk = async () => Response.json({ status: 'ok' })
 const answerDown = async () => new Response('down', { status: 503 })
@@ -70,13 +64,14 @@ describe('WebPage', () => {
     ),
   )
 
-  it.effect('says a lost api in a notice that stays, and the status as unavailable', () =>
+  it.effect('says a lost api in a notice that goes by itself, and the status as unavailable', () =>
     Effect.gen(function* () {
       const play = yield* HtmlPlay.make(WebPage, { route: WebRoute.Home() })
 
-      yield* TestClock.adjust('1 minute')
-
       yield* play.expect(notice).toHaveCount(1)
+      yield* TestClock.adjust('10 seconds')
+
+      yield* play.expect(notice).toBeAbsent()
       yield* play.expect(HtmlLocator.role('status')).toHaveText('API status: unavailable')
     }).pipe(
       Effect.provide(WebHostTest),

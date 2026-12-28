@@ -7,7 +7,21 @@ linker = "isolated"
 [lint]
 ignorePatterns = ["repos/**"]
 maxWarnings = 0
+plugins = ["eslint-plugin-better-tailwindcss"]
 typeAware = true
+
+# Of a class it reads the strings written in a call of `.class` and in a constant named `…Look` or
+# `…Looks`. Without `cwd` it finds no Tailwind from the root, checks nothing and passes.
+[lint.settings.better-tailwindcss]
+cwd = "./apps/ui/web"
+entryPoint = "./app/styles.css"
+selectors = [
+  { kind = "callee", name = "^class$", match = [{ type = "strings" }] },
+  { kind = "variable", name = "^.*[lL]ooks?$", match = [
+    { type = "strings" },
+    { type = "objectValues" },
+  ] },
+]
 
 [lint.rules]
 "@typescript-eslint/consistent-type-imports" = ["error", { disallowTypeAnnotations = false }]
@@ -62,6 +76,10 @@ typeAware = true
   "error",
   { zones = [
     { target = "./apps/ui/web", from = "./packages", except = ["./ui"], message = "the web ships to the browser: of the packages it imports ui/config alone" },
+    { target = "./apps/ui/web/shared", from = ["./apps/ui/web/app", "./apps/ui/web/features"], message = "shared/ imports no feature and nothing of app/" },
+    { target = "./apps/ui/web/shared", from = "./apps/ui/application/{core,supporting,generic}/**", message = "shared/ names no module of ui/application" },
+    { target = "./apps/ui/web/features", from = "./apps/ui/web/app", except = ["./web-route.ts"], message = "of app/ a feature imports the routes alone" },
+    { target = "./apps/ui/web/features/**", from = "./node_modules/.bun/effect@*/node_modules/effect/**/ui/kit/**", message = "a feature draws a part of the kit through shared/" },
     { target = "./application/*/*/domain/**", from = "./application/*/*/{*,!(domain)/**}", message = "domain/ imports no other folder of a module: of another module, its /domain entry" },
     { target = "./application/*/*/domain/**", from = "./kernel", message = "domain/ never imports the kernel: a value its table declares, the model declares again" },
     { target = "./application/*/*/domain/**", from = "./packages", except = ["./schema"], message = "of the packages domain/ imports schema alone" },
@@ -160,6 +178,10 @@ typeAware = true
 [[lint.overrides]]
 files = ["kernel/data/**/*.table.ts"]
 rules = { "sort-keys" = "off" }
+
+[[lint.overrides]]
+files = ["apps/ui/web/**/*.ts"]
+rules = { "better-tailwindcss/no-concatenated-classes" = "error", "better-tailwindcss/no-conflicting-classes" = "error", "better-tailwindcss/no-restricted-classes" = ["error", { restrict = [{ message = "a colour is a token of app/styles.css", pattern = '^.*\[(#|color:|(rgb|hsl|oklch|oklab|lch|lab|color)a?\().*$' }] }], "better-tailwindcss/no-unknown-classes" = "error" }
 
 [fmt]
 printWidth = 100

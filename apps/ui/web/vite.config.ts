@@ -1,3 +1,4 @@
+import tailwindcss from '@tailwindcss/vite'
 import { defineConfig, type Plugin } from 'vite'
 
 import { Config, ConfigProvider, Effect, Option } from 'effect'
@@ -20,7 +21,7 @@ const reloadOnServerSave: Plugin = {
 }
 
 /*
- * The api's address, which the page's client reads (`shared/api-client.layer.ts`) and Vite bakes
+ * The api's address, which the page's client reads (`app/web-platform.layer.ts`) and Vite bakes
  * into its code: read here so that a start or a build without it fails, with how to get it, and not
  * the page in the browser. Bun passes a missing `--env-file` over without a word.
  */
@@ -59,6 +60,10 @@ const listen = Option.match(webPort, {
  */
 export default defineConfig({
   build: { outDir: 'dist/client' },
-  plugins: [plugin({ entry: '/server/main.ts', serverOutDir: 'dist/server' }), reloadOnServerSave],
+  plugins: [
+    tailwindcss(),
+    plugin({ entry: '/server/main.ts', serverOutDir: 'dist/server' }),
+    reloadOnServerSave,
+  ],
   server: listen,
 })

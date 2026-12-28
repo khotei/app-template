@@ -1,6 +1,7 @@
 ---
 paths:
   - "apps/ui/web/**/*.ts"
+  - "apps/ui/web/**/*.css"
   - "apps/ui/web/index.html"
 ---
 

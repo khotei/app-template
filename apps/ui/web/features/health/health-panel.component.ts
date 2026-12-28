@@ -8,14 +8,17 @@ import { GetHealth, HealthPanelLogic } from '@app-template/ui/health/logic'
 /** The api's health as one line of text, a status a screen reader says when it changes. */
 export const HealthPanelNoDeps = Html.component(HealthPanelLogic).make({
   view: (h) =>
-    h.p.attr('role', 'status').children(
-      AsyncResult.matchWithError(h.queries.health, {
-        onDefect: () => HealthText.broken,
-        onError: () => HealthText.unavailable,
-        onInitial: () => HealthText.checking,
-        onSuccess: ({ value }) => HealthText.buildStatus(value),
-      }),
-    ),
+    h.p
+      .attr('role', 'status')
+      .class('text-lead text-muted-foreground')
+      .children(
+        AsyncResult.matchWithError(h.queries.health, {
+          onDefect: () => HealthText.broken,
+          onError: () => HealthText.unavailable,
+          onInitial: () => HealthText.checking,
+          onSuccess: ({ value }) => HealthText.buildStatus(value),
+        }),
+      ),
 })
 
 /**

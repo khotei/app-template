@@ -58,8 +58,8 @@ A ticket's branches, their merges and where its rounds stay:
     polled by `refetchInterval` until it is terminal; an ask, a retry and a delete as
     `Command`s that invalidate or write the queries they change;
   - the ask's form on `Validation`, a reply's text through `Markdown`, which renders no raw HTML;
-  - components from `effect/ui/kit`, which ships them unstyled; where the app's styles live is
-    open, below;
+  - components from `effect/ui/kit`, which ships them unstyled, each given its look in
+    `apps/ui/web/shared/` by Tailwind over the tokens of `apps/ui/web/app/styles.css`;
   - tests at the component's seam on `effect/ui/testing` and `effect/ui/html/testing`.
 - **Fallback.** TanStack Start on React 19, `@effect/atom-react` over `apps/ui/application/`'s
   client and Chakra UI v3, taken in place of `effect/ui` only when a run shows it falling short of
@@ -73,8 +73,6 @@ A ticket's branches, their merges and where its rounds stay:
     render `budget`.
   - Where state lives: `Query` for the api's data, a component's Model for its own, `UiAtom`
     for what components share; whether any `effect/reactivity` atom is needed at all.
-  - The styles: the kit draws no style and Chakra UI is React's; plain CSS from `packages/ui` or
-    a CSS library with no runtime.
   - A long chat: `GET /chats` and `GET /chats/:chatId/messages` return the whole list
     (`application/public/rest-api/chat/chat.http.ts`), so `VirtualList` from the kit, cursor
     pagination in the api, or both.

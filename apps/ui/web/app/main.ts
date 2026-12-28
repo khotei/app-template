@@ -3,8 +3,8 @@ import { Router } from 'effect/ui'
 import { BrowserRouter, HtmlHydrate } from 'effect/ui/html'
 
 import { WebPage } from '#web/app/web-page.component'
+import { PageConfigLayer } from '#web/app/web-platform.layer'
 import { WebRoute } from '#web/app/web-route'
-import { PageConfigLayer } from '#web/shared/page-config.layer'
 
 const PageState = Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown))
 

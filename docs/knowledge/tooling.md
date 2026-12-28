@@ -46,6 +46,9 @@ name, so a form reached another way passes: among others, overloads intersected 
 `JSON.stringify` put in a constant before the log call. An `overrides` entry replaces a rule's whole
 list for its files, the ban on relative paths with it, so each exception to them is a comment in the
 code.
+The web's classes are checked by `eslint-plugin-better-tailwindcss`, a plugin of `bun lint` that asks
+Tailwind itself which classes `apps/ui/web/app/styles.css` gives. Its settings name the web's folder
+as `cwd`: without it the plugin finds no Tailwind from the root, checks nothing and passes.
 `.misc/lint/` keeps markdownlint's config and the rule filter, for what serves the repo and not the
 template's code. `make docs` hands `markdownlint-cli2` its config with `--config`, so an
 editor's markdownlint, which looks for a config by name, does not apply the repo's rules.
@@ -484,7 +487,7 @@ floci serves again (`docker start alchemy-floci`, or a `make app-start`).
 
 - **The web's two keys,** `VITE_API_URL` and `WEB_PORT`, are read by `WebEnv.config` of
   `@app-template/packages/ui/config`, not through `AppEnv`: the web declares no kernel. The page's
-  client reads the first (`apps/ui/web/shared/api-client.layer.ts`), which Vite bakes into the page,
+  client reads the first (`apps/ui/web/app/web-platform.layer.ts`), which Vite bakes into the page,
   as it does every variable under `VITE_`, so no secret takes that prefix;
   `apps/ui/web/vite.config.ts` reads it too, so that a start or a build without it fails, and reads
   the second. `AppEnv.schema` takes `WebEnv.schema`'s fields, so the record the stack writes holds

@@ -1,6 +1,7 @@
 ---
 paths:
   - "apps/ui/web/**/*.ts"
+  - "apps/ui/web/**/*.css"
   - "apps/ui/web/index.html"
 ---
 
@@ -10,7 +11,7 @@ paths:
 - **Subject:** a class name written in the markup.
 - **Requirement:** it stands whole in the source, and the build knows it: a Tailwind utility the
   theme allows, or an `@utility` of the project's stylesheet. A class that depends on a value is
-  picked from whole names (`` `bg-${tone}` `` → `tones[tone]`).
+  picked from whole names (`` `bg-${tone}` `` → `toneLooks[tone]`).
 - **Applicability:** Tailwind CSS 4 through `@tailwindcss/vite`, whose scan reads the files under
   Vite's root as plain text. A class a change adds is looked for in the CSS the build writes;
   `group` and `peer` are markers it does not print.
@@ -24,10 +25,10 @@ paths:
   class strings, and what differs stands in the record alone, not in the shared classes too:
 
   ```ts
-  const tones = { primary: 'bg-primary text-on-primary', quiet: 'text-foreground' } as const
+  const toneLooks = { primary: 'bg-primary text-on-primary', quiet: 'text-foreground' } as const
 
-  export const PillButton = <M>(h: Html.H<M>, { tone }: { readonly tone: keyof typeof tones }) =>
-    h.button.class('h-11 rounded-full px-4', tones[tone])
+  export const PillButton = <M>(h: Html.H<M>, { tone }: { readonly tone: keyof typeof toneLooks }) =>
+    h.button.class('h-11 rounded-full px-4', toneLooks[tone])
   ```
 
 - **Applicability:** Tailwind CSS 4 with effect/ui in Effect 4.

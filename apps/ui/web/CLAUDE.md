@@ -5,9 +5,16 @@
   `except` of the web's zone in the `[lint]` of `bunfig.toml`.
 - The `memo` of the web's build in `runtime` lists the folders the page is built from: one it does
   not list leaves the old web on a deploy.
-- A feature is the view over a logic of `apps/ui/application/`, provided with `{ server: false }`,
-  so the browser alone asks the api, at the address a browser reaches it at.
-- The page provides the api's one client and the kit's `Toaster`. The server builds that client as
-  it renders, so the server's entry provides the settings the browser's does, the ones Vite bakes
-  in: a page renders whatever the server's environment holds.
-- The page's styles are the `<style>` of the web's `index.html`.
+- The web is the host of `ui/application` in a browser: the platform's layer in `app/` closes its
+  ports over what the browser has (the api's address, `fetch`), as a process's `layerProcess` does,
+  and the page's component provides it once.
+- A feature is the view over a logic of `ui/application`, with what the browser alone does (focus,
+  scroll, a link), provided with `{ server: false }`, so the browser alone asks the api, at the
+  address a browser reaches it at.
+- `shared/` holds the pieces any feature draws, which know none; a part of effect/ui's kit gets its
+  look there.
+- The server builds the page's layers as it renders, so its entry provides the settings the
+  browser's does, the ones Vite bakes in: a page renders whatever the server's environment holds.
+- The page's styles are `app/styles.css`: its tokens are the only colours, sizes and shadows a class
+  names. Of a class the lint reads the strings in `.class(…)` and in a constant named `…Look` or
+  `…Looks`.

@@ -7,7 +7,8 @@ const lostNoticeId = 'api-lost'
 /**
  * The browser's `HttpClient`, for the calls of the api, which says in one notice that the api is
  * lost: not reached, or answered with a 5xx. The notice is raised when calls turn from answered to
- * lost, so a poll that keeps failing does not bring it back once the user closed it.
+ * lost, so a poll that keeps failing does not bring it back once it is gone. It goes at the next
+ * answer, or by itself, as where nothing asks again no answer would take it away.
  *
  * The page's one api client sends with it: whether the api is lost is one state for all that call.
  */
@@ -25,8 +26,8 @@ export const ApiHttpClientLayer = Layer.effect(
         yield* toaster.add({
           id: lostNoticeId,
           priority: 'high',
-          timeout: 0,
-          title: 'The API is not answering. Some data may be missing.',
+          timeout: 10_000,
+          title: "Can't reach the server",
         })
       }
     })

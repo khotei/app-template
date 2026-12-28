@@ -5,9 +5,9 @@ import { FetchHttpClient } from 'effect/http'
 import { ApiClient } from '@app-template/ui/kernel/api'
 
 import { buildFetch } from '#testing/fetch.test-fake'
-import { ApiClientLayer } from '#web/shared/api-client.layer'
+import { WebPlatformLayer } from '#web/app/web-platform.layer'
 
-describe('ApiClientLayer', () => {
+describe('WebPlatformLayer', () => {
   it.effect('calls the api at the address the stack hands the web', () =>
     Effect.gen(function* () {
       const requested: Array<string> = []
@@ -16,14 +16,13 @@ describe('ApiClientLayer', () => {
         return Response.json({ status: 'ok' })
       })
 
-      const api = yield* ApiClient
-      yield* api.health.get().pipe(Effect.provideService(FetchHttpClient.Fetch, recordingFetch))
+      const { health } = yield* ApiClient
+      yield* health.get().pipe(Effect.provideService(FetchHttpClient.Fetch, recordingFetch))
 
       assert.deepStrictEqual(requested, ['http://api.test:3000/health'])
     }).pipe(
       Effect.provide(
-        ApiClientLayer.pipe(
-          Layer.provide(FetchHttpClient.layer),
+        WebPlatformLayer.pipe(
           Layer.provide(
             ConfigProvider.layer(
               ConfigProvider.fromUnknown({ VITE_API_URL: 'http://api.test:3000' }),
