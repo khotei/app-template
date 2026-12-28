@@ -9,7 +9,7 @@ const lostNoticeId = 'api-lost'
  * lost: not reached, or answered with a 5xx. The notice is raised when calls turn from answered to
  * lost, so a poll that keeps failing does not bring it back once the user closed it.
  *
- * The page provides it, once: whether the api is lost is one state for all that call it.
+ * The page's one api client sends with it: whether the api is lost is one state for all that call.
  */
 export const ApiHttpClientLayer = Layer.effect(
   HttpClient.HttpClient,

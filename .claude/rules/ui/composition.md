@@ -28,7 +28,8 @@ paths:
   - The component is exported twice: `<Name>NoDeps`, its requirements open, for a test; and
     `<Name>`, that one under `Component.provide` with its own `Layer`s.
   - A service that keeps state (a session, a socket) is provided by the component whose life it
-    shares, most often the root.
+    shares, most often the root; one the whole app calls (the api's client, the `HttpClient` under
+    it), by the root alone, and a component that calls it leaves it open.
   - A service two components must share is one `Layer` value that both name, never a function that
     builds it called at each (`Session.layer({ url })` at both →
     `static readonly layerShop = Session.layer({ url })`, `Session.layerShop` at both).

@@ -1,14 +1,17 @@
 import { describe, it } from '@effect/vitest'
 import { ConfigProvider, Effect, Layer } from 'effect'
-import { FetchHttpClient, HttpClient } from 'effect/http'
+import { FetchHttpClient } from 'effect/http'
 import { TestClock } from 'effect/testing'
 import { HtmlLocator, HtmlPlay } from 'effect/ui/html/testing'
 import { Toaster } from 'effect/ui/kit'
 import { Locator, TestHost } from 'effect/ui/testing'
 
+import { ApiClient } from '@app-template/frontend/kernel/api'
+
 import { buildFetch, buildFetchInTurn } from '#testing/fetch.test-fake'
 import { WebPage, WebPageNoDeps } from '#web/app/web-page.component'
 import { WebRoute } from '#web/app/web-route'
+import { ApiClientLayer } from '#web/shared/api-client.layer'
 import { ApiHttpClientLayer } from '#web/shared/api-http-client.layer'
 
 const apiUrl = 'http://api.test'
@@ -27,7 +30,8 @@ const WebHostTest = ConfigProvider.layer(ConfigProvider.fromUnknown({ VITE_API_U
 )
 
 /** The page's own services beside its host, for a case that calls the api again after the page. */
-const WebPageServicesTest = ApiHttpClientLayer.pipe(
+const WebPageServicesTest = ApiClientLayer.pipe(
+  Layer.provide(ApiHttpClientLayer),
   Layer.provideMerge(Toaster.layer),
   Layer.provideMerge(WebHostTest),
 )
@@ -82,12 +86,12 @@ describe('WebPage', () => {
 
   it.effect('does not bring back at the next failure a notice the user closed', () =>
     Effect.gen(function* () {
-      const http = yield* HttpClient.HttpClient
+      const api = yield* ApiClient
       const play = yield* HtmlPlay.make(WebPageNoDeps, { route: WebRoute.Home() })
       yield* play.click(HtmlLocator.role('button', { name: 'Dismiss' }))
       yield* play.expect(notice).toBeAbsent()
 
-      yield* http.get(apiUrl)
+      yield* Effect.exit(api.health.get())
 
       yield* play.expect(notice).toBeAbsent()
     }).pipe(
@@ -98,11 +102,11 @@ describe('WebPage', () => {
 
   it.effect('takes the notice away once the api answers', () =>
     Effect.gen(function* () {
-      const http = yield* HttpClient.HttpClient
+      const api = yield* ApiClient
       const play = yield* HtmlPlay.make(WebPageNoDeps, { route: WebRoute.Home() })
       yield* play.expect(notice).toExist()
 
-      yield* http.get(apiUrl)
+      yield* Effect.exit(api.health.get())
 
       yield* play.expect(notice).toBeAbsent()
     }).pipe(

@@ -7,6 +7,7 @@ import { healthBrokenText } from '@app-template/frontend/health'
 
 import { WebRoute } from '#web/app/web-route'
 import { HealthPanel } from '#web/features/health/health-panel.component'
+import { ApiClientLayer } from '#web/shared/api-client.layer'
 import { ApiHttpClientLayer } from '#web/shared/api-http-client.layer'
 
 /**
@@ -43,8 +44,8 @@ export const WebPageNoDeps = Html.component({
     }),
 })
 
-/** The page over the one `HttpClient` its api's clients share, which holds whether the api is lost. */
+/** The page over the api's one client, which every feature on it calls. */
 export const WebPage = Component.provide(
   WebPageNoDeps,
-  ApiHttpClientLayer.pipe(Layer.provideMerge(Toaster.layer)),
+  ApiClientLayer.pipe(Layer.provide(ApiHttpClientLayer), Layer.provideMerge(Toaster.layer)),
 )

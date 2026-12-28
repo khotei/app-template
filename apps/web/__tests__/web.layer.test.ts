@@ -2,11 +2,18 @@ import { fileURLToPath } from 'node:url'
 
 import { BunFileSystem } from '@effect/platform-bun'
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, FileSystem, type Layer } from 'effect'
-import { HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http'
+import type { Layer } from 'effect'
+import { ConfigProvider, Effect, FileSystem } from 'effect'
+import { FetchHttpClient, HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http'
 import { HtmlServer } from 'effect/ui/html'
 
+import { buildFetch } from '#testing/fetch.test-fake'
 import { WebApp } from '#web/web.layer'
+
+/** The api's address, which the page's client reads. */
+const WebConfigTest = ConfigProvider.layer(
+  ConfigProvider.fromUnknown({ VITE_API_URL: 'http://api.test' }),
+)
 
 const documentPath = fileURLToPath(new URL('../index.html', import.meta.url))
 
@@ -50,6 +57,28 @@ describe('WebApp.layer', () => {
           `<script type="application/json" id="state">\\{.*"~query":\\{\\}.*\\}</script></body>`,
         ),
       )
-    }).pipe(Effect.provide(BunFileSystem.layer)),
+    }).pipe(Effect.provide([BunFileSystem.layer, WebConfigTest])),
   )
+
+  it.effect('renders the page without a call of the api', () => {
+    const requested: Array<string> = []
+    return Effect.gen(function* () {
+      const answer = yield* serveRoutes(WebApp.layer({ document: (rendered) => rendered.html }))
+
+      const response = yield* answer(new Request('http://web.test/'))
+
+      const html = yield* Effect.promise(() => response.text())
+      assert.deepStrictEqual(requested, [])
+      assert.include(html, 'API status: checking…')
+    }).pipe(
+      Effect.provide(WebConfigTest),
+      Effect.provideService(
+        FetchHttpClient.Fetch,
+        buildFetch(async (input) => {
+          requested.push(new Request(input).url)
+          return Response.json({ status: 'ok' })
+        }),
+      ),
+    )
+  })
 })
