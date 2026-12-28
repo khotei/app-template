@@ -15,8 +15,8 @@ export const unreachedError = new HttpClientError.HttpClientError({
 /** A fixture: the client's own failure of an answer of another shape than the contract's. */
 export const otherShapeError = new Schema.SchemaError(new SchemaIssue.MissingKey(undefined))
 
-/** What the api answers one call. */
-export type ApiAnswer = () => Promise<Response>
+/** What the api answers one call, its `request` at hand for a case that reads what was sent. */
+export type ApiAnswer = (request: Request) => Promise<Response>
 
 /** A stub of one answer: `body` as JSON under `status`. */
 export const answerJson =
@@ -46,15 +46,17 @@ const answerUnscripted = async (call: string): Promise<Response> =>
  */
 export const scriptApi = (answers: Readonly<Record<string, ReadonlyArray<ApiAnswer>>>) => {
   const rest = Record.map(answers, (given) => [...given])
-  const send = Spy.make((call: string) => rest[call]?.shift()?.() ?? answerUnscripted(call))
+  const send = Spy.make(
+    (call: string, request: Request) => rest[call]?.shift()?.(request) ?? answerUnscripted(call),
+  )
 
   const fetch = Layer.succeed(
     FetchHttpClient.Fetch,
     // Bun types `fetch` with a `preconnect`, which no client calls.
     Object.assign(
       (input: RequestInfo | URL, init?: RequestInit) => {
-        const { method, url } = new Request(input, init)
-        return send(`${method} ${new URL(url).pathname}`)
+        const request = new Request(input, init)
+        return send(`${request.method} ${new URL(request.url).pathname}`, request)
       },
       { preconnect: () => {} },
     ),

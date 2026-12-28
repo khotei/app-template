@@ -1,0 +1,60 @@
+import type { RunStatus } from '#chat/domain/run/run.model'
+import { chatId, firstMessage, sureMessage } from '#testing/chat/chat.test-fixture'
+
+const at = '2026-12-28T10:00:00.000Z'
+const userId = '0192d4e0-7b3a-7c00-8000-000000000010'
+
+/** The fields a Run of a status fills. */
+const runEndings = {
+  completed: { assistantMessageId: sureMessage.id },
+  failed: {},
+  queued: {},
+  started: {},
+} as const satisfies Record<RunStatus, object>
+
+const apiRunAt = (status: RunStatus) => ({
+  assistantMessageId: null,
+  chatId,
+  createdAt: at,
+  id: '0192d4e0-7b3a-7c00-8000-000000000031',
+  status,
+  updatedAt: at,
+  userId,
+  userMessageId: firstMessage.id,
+  ...runEndings[status],
+})
+
+/** A fixture: the path of the chat's messages. */
+export const messagesPath = `/chats/${chatId}/messages`
+
+/** A fixture: the chat `firstMessage` opens, as the api answers its creation. */
+export const apiChat = {
+  createdAt: at,
+  id: chatId,
+  run: apiRunAt('queued'),
+  title: null,
+  updatedAt: at,
+  userId,
+}
+
+/** A fixture: `firstMessage` as the api answers it once its Run is `status`. */
+export const apiFirstMessageAt = (status: RunStatus) => ({
+  author: 'user',
+  chatId,
+  createdAt: at,
+  id: firstMessage.id,
+  run: apiRunAt(status),
+  text: firstMessage.text,
+  userId,
+})
+
+/** A fixture: `sureMessage` as the api answers it. */
+export const apiSureMessage = {
+  author: 'assistant',
+  chatId,
+  createdAt: at,
+  id: sureMessage.id,
+  run: apiRunAt('completed'),
+  text: sureMessage.text,
+  userId,
+}
