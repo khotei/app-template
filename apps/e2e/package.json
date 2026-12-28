@@ -14,7 +14,6 @@
     "@app-template/kernel": "workspace:*",
     "@app-template/packages": "workspace:*",
     "@app-template/queues": "workspace:*",
-    "@app-template/rest-api": "workspace:*",
     "@app-template/workers": "workspace:*",
     "@effect/vitest": "catalog:effect",
     "effect": "catalog:effect"

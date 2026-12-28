@@ -96,11 +96,12 @@ share. Why:
   [backend-behaviour-proven-on-the-backend](../../.claude/rules/tests/backend.md#backend-behaviour-proven-on-the-backend).
 - **A folder per level, beside the source.** Each part keeps its unit tests in its own `__tests__/`
   and its integration tests in `__e2e__/`: a module (`application/<type>/<module>/__tests__/`,
-  `application/<type>/<module>/__e2e__/`), a kernel part
-  (`kernel/<part>/__tests__/`, `kernel/<part>/__e2e__/`), a package or a package's sub-entry
-  (`packages/aws/queue/__e2e__/`), and an app, `runtime` and `scripts` at their top; the test app
-  `apps/e2e` holds the system tests. A test mirrors its source path there, and a suite with no
-  source is named for what it checks. Why:
+  `application/<type>/<module>/__e2e__/`), a kernel part (`kernel/<part>/__tests__/`,
+  `kernel/<part>/__e2e__/`), a module or a kernel part of the frontend
+  (`frontend/<type>/<module>/__tests__/`, `frontend/kernel/<part>/__tests__/`, unit tests alone), a
+  package or a package's sub-entry (`packages/aws/queue/__e2e__/`), and an app, `runtime` and
+  `scripts` at their top; the test app `apps/e2e` holds the system tests. A test mirrors its source
+  path there, and a suite with no source is named for what it checks. Why:
   [test-support-lives-with-its-users](../../.claude/rules/tests/doubles.md#test-support-lives-with-its-users).
 - **Test support in `__tests__/testing/`,** the files ending in a `.test-<role>` suffix
   ([name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role)), imported
@@ -119,8 +120,8 @@ share. Why:
   which a unit test never imports. The `apps/e2e` test app holds the system tests alone, the suites
   through the api in `apps/e2e/api/`, aliases its own support `#testing/*` (`apps/e2e/testing/`) and
   is the one workspace that imports the processes' `./testing`, so an app has no `__e2e__/` of its
-  own; the API contract's, the client (`@app-template/rest-api/testing`), the api's unit tests take
-  too.
+  own; the API contract's, the client (`@app-template/application/public/rest-api/testing`), the
+  api's unit tests take too.
 
 Which suite runs where:
 
@@ -131,6 +132,7 @@ Which suite runs where:
 | flow | `application/<type>/<module>/__e2e__/use-cases/` | Postgres (`DatabaseClientTest`): a race or a rollback of a use case's writes together, its repositories real, its outside client or its queue doubled |
 | boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an adapter's suite in `application/<type>/<module>/__tests__/infra/adapters/` | the e2e run's floci; the assistant over a recording client |
 | tools | `kernel/<part>/__tests__/`, `packages/<package>/__tests__/` | memory only |
+| frontend | `frontend/kernel/<part>/__tests__/`, `frontend/<type>/<module>/__tests__/` | memory only: the api's real client over a double of `HttpClient` |
 | apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutesLayer`), served by `BunHttpServer.layerTest`, and the queue handlers (directly, `apps/queues/__tests__/<module>/`), over `Layer.mock` of the service each reads; no unit suite builds a service's `layer`, which the assembled suites do |
 | task layer | `scripts/__tests__/` | the commands of a stage and of a worktree, through `Command.runWith`, over a fake spawner that records each argv after the variables it sets and answers it as a case says, by a text or an exit code, one for every call or a script of them (`recordSpawner`), a file system that holds the tree's `.env` or a temporary folder of worktrees, and a terminal pressing a case's keys (`layerTerminalTest`) |
 | assembled | `apps/e2e/api/`: the journey, another user's refusal and the faults that cross a process, each a request to the api | both app layers in one runtime (`layerStandTest`) |
@@ -200,9 +202,9 @@ Which suite runs where:
 
   | `MODE` | api and worker | web | `.alchemy/app.env` | who starts the apps |
   |---|---|---|---|---|
-  | `dev`, the default | processes, a `Command.Dev` each, `bun --watch`, inspector on | Vite, `/api` to the api's process | written | the stack |
-  | `local` | none the stack starts; yours are processes, inspector on | none the stack starts; yours is Vite, `/api` to the api's process | written | you: `make api-dev`, `make workers-dev`, `make web-dev` |
-  | `stack` | Lambdas in floci's runtime containers, no inspector | Vite, `/api` to the Function URL | removed | the stack |
+  | `dev`, the default | processes, a `Command.Dev` each, `bun --watch`, inspector on | Vite, its page calling the api's process | written | the stack |
+  | `local` | none the stack starts; yours are processes, inspector on | none the stack starts; yours is Vite, its page calling the api's process | written | you: `make api-dev`, `make workers-dev`, `make web-dev` |
+  | `stack` | Lambdas in floci's runtime containers, no inspector | Vite; the browser refuses its page's calls of the Function URL ([aws.md › The local stand-in](aws.md#the-local-stand-in)) | removed | the stack |
 
   A save of an app's file restarts its process, with no plan: the api answered with its new code
   408 ms after the save in `dev` and 398 ms in `local`, at the median of five; in `stack` the
@@ -435,7 +437,6 @@ floci serves again (`docker start alchemy-floci`, or a `make app-start`).
   ```sh
   # Written by the app stack of stage app-template_main; make app-start rewrites it, make reset
   removes it.
-  API_PROXY_URL=http://localhost:3000
   APP_ENV_FILE=/<tree>/.alchemy/app.env
   AWS_ACCESS_KEY_ID=test
   AWS_ENDPOINT_URL=http://localhost:4566
@@ -444,6 +445,7 @@ floci serves again (`docker start alchemy-floci`, or a `make app-start`).
   DATABASE_URL=postgresql://app:<password>@<cluster>.rds.localhost.floci.io:5432/app_template?sslmode=verify-full
   PORT=3000
   QUEUE_URLS=user-message-created=https://localhost:4566/000000000000/app-template-user-message-created-app-template-main-<suffix>,message-retried=…,chat-initialized=…
+  VITE_API_URL=http://localhost:3000
   WEB_PORT=3001
   ```
 
@@ -455,7 +457,7 @@ floci serves again (`docker start alchemy-floci`, or a `make app-start`).
   |---|---|
   | the api's process | `APP_ENV_FILE`, `PORT`, `DATABASE_URL`, `QUEUE_URLS`, and `AWS_ENDPOINT_URL`, `AWS_REGION` and the key pair (`AppEnv.awsClient`), through `AppEnv`; `LOG_LEVEL`, `USER_SPEND_LIMIT_ENABLED`, `USER_SPEND_LIMIT_USD`, `USER_ACTIVE_RUNS_LIMIT_ENABLED`, `USER_ACTIVE_RUNS_LIMIT`, `GLOBAL_BUDGET_PER_DAY_ENABLED` and `GLOBAL_BUDGET_PER_DAY_USD` from `.env`, if set |
   | the worker's process | `APP_ENV_FILE`, `DATABASE_URL`, `QUEUE_URLS`, the `AWS_*` alike; `ANTHROPIC_API_KEY` and `LOG_LEVEL` from `.env`, if set |
-  | the web's Vite | `API_PROXY_URL`, where it sends `/api`, and `WEB_PORT`, its port |
+  | the web's Vite | `VITE_API_URL`, the address the page calls the api at, and `WEB_PORT`, its port |
   | a Lambda | none of the file: the bindings' keys (the cluster's address, the secret's ARN, each bound queue's URL; a worker's `WORKER_QUEUE`), `NODE_EXTRA_CA_CERTS` and `SCHEMA_VERSION` from the database's `lambdaEnv`, and `ANTHROPIC_API_KEY` (the worker's), `USER_SPEND_LIMIT_ENABLED`, `USER_SPEND_LIMIT_USD`, `USER_ACTIVE_RUNS_LIMIT_ENABLED`, `USER_ACTIVE_RUNS_LIMIT`, `GLOBAL_BUDGET_PER_DAY_ENABLED` and `GLOBAL_BUDGET_PER_DAY_USD` (the api's), `LOG_LEVEL` copied from `.env` by Alchemy's config hook ([aws.md › The local stand-in](aws.md#the-local-stand-in)) |
   | Alchemy's CLI and the stack | `.env`, which it loads itself: `PORT_BASE`, `DOMAIN` through `AlchemyStage`, `AWS_PROFILE`; `APP_MODE`, which the scripts set |
   | the scripts | `STAGE` from `.env` through `AlchemyStage`, by `ConfigProvider.fromDotEnvContents` |
@@ -474,17 +476,20 @@ floci serves again (`docker start alchemy-floci`, or a `make app-start`).
   reaches the wrong database, queue or port:
 
   ```sh
-  env | grep -E '^(DATABASE_URL|QUEUE_URLS|PORT|API_PROXY_URL|WEB_PORT|AWS_[A-Z_]+)='
+  env | grep -E '^(DATABASE_URL|QUEUE_URLS|PORT|VITE_API_URL|WEB_PORT|AWS_[A-Z_]+)='
   # a line here wins under make api-dev: unset it
   head -1 .alchemy/app.env; grep -E '^(STAGE|PORT_BASE)=' .env
   # the stage that wrote the file against the tree's; another, or no file: make app-start MODE=local
   ```
 
-- **The web's two keys,** `API_PROXY_URL` and `WEB_PORT`, are read by `WebEnv.config` of
-  `@app-template/packages/ui/config` in `apps/web/vite.config.ts`, not through `AppEnv`: the web
-  declares no kernel. `AppEnv.schema` takes `WebEnv.schema`'s fields, so the record the stack
+- **The web's two keys,** `VITE_API_URL` and `WEB_PORT`, are read by `WebEnv.config` of
+  `@app-template/packages/ui/config`, not through `AppEnv`: the web declares no kernel. The page's
+  client reads the first (`apps/web/shared/api-client.layer.ts`), which Vite bakes into the page, as
+  it does every variable under `VITE_`, so no secret takes that prefix; `apps/web/vite.config.ts`
+  reads it too, so that a start or a build without it fails, and reads the second.
+  `AppEnv.schema` takes `WebEnv.schema`'s fields, so the record the stack
   writes holds them. Under `make app-start` the
-  stack hands Vite `API_PROXY_URL` and its port itself, as Alchemy picks the port before Vite
+  stack hands Vite `VITE_API_URL` and its port itself, as Alchemy picks the port before Vite
   reads its config; `WEB_PORT` serves `make web-dev`, strict, so a taken port fails the start.
 - **Reading settings.** A service reads its settings from `Config` in its own layer, as it is
   built: the app's layer (`ApiApp.layer`, `WorkersApp.layer`) closes its leaves on them
@@ -498,8 +503,8 @@ floci serves again (`docker start alchemy-floci`, or a `make app-start`).
   (`AppEnv.config.DATABASE_URL`): the stack's record encodes `AppEnv.written` whole, every field
   but `ANTHROPIC_API_KEY`, which the operator writes into the tree's `.env`, and each the scripts
   and the stack read of `.env`, a field of
-  `AlchemyStage.schema` read by `AlchemyStage.config` (`AlchemyStage.config.PORT_BASE`); the web's
-  Vite config reads `API_PROXY_URL` and `WEB_PORT` by `WebEnv.config` of `packages/ui/config`,
+  `AlchemyStage.schema` read by `AlchemyStage.config` (`AlchemyStage.config.PORT_BASE`); the web
+  reads `VITE_API_URL` and `WEB_PORT` by `WebEnv.config` of `packages/ui/config`,
   since the web declares no kernel. A client of ours takes a `Config` its caller names
   (`<Client>.layerConfig(Config.String('<NAME>'))`), never a key of its own but a secret only the
   operator knows, which its construction reads beside a variant that takes the value, for tests
@@ -560,11 +565,12 @@ its package symlink and checks its sources either way.
 4. Add the path to the root `tsconfig.json` `references`.
 5. Run `bun install` and `make check`.
 
-Code the browser imports is a package, a folder of `packages/`, never a workspace of its own,
-since the web declares no workspace of the app but `packages`. What such a package may hold is in
-[packages/CLAUDE.md](../../packages/CLAUDE.md), and what it adds to the web's lint zone and its
-build in [apps/CLAUDE.md](../../apps/CLAUDE.md); a new module, kernel part or other package adds
-nothing there ([Boundary guards](architecture.md#boundary-guards)).
+Code the browser imports sits in `frontend/`, where it serves any interface, or in a folder of
+`packages/`, where it knows no app, never in a workspace of its own: the web declares no workspace
+of the app but those two. What each may hold is in [frontend/CLAUDE.md](../../frontend/CLAUDE.md) and
+[packages/CLAUDE.md](../../packages/CLAUDE.md), and what a new package adds to the web's lint zone
+and its build in [apps/CLAUDE.md](../../apps/CLAUDE.md)
+([Boundary guards](architecture.md#boundary-guards)).
 
 ### Add a package
 
@@ -582,9 +588,7 @@ are reached by the package's alias, `#<name>/<sub>/…`, its test support by
 
 1. `make outdated` lists what is behind.
 2. Edit the version in the root `catalogs`. It is the only place a version lives.
-3. Run `bun install`, then `make check`, and commit `package.json` with `bun.lock`; after an
-   `effect` bump, run `make api-snapshot` before `make check`: the contract's snapshot and the web's
-   client both come from effect's code.
+3. Run `bun install`, then `make check`, and commit `package.json` with `bun.lock`.
 4. After an `effect`, `drizzle` or `alchemy` catalog bump, run `make vendor-effect`,
    `make vendor-drizzle` or `make vendor-alchemy` on the now clean tree. `git subtree` refuses
    any uncommitted change, so the bump and the vendoring are two commits of the same PR.
@@ -602,8 +606,8 @@ version.
 
 - **Project references.** The root `tsconfig.json` holds the root folder's own files
   (`vitest.config.ts`) and references every other project, one per workspace. Each is a `composite`
-  project that references what it imports; inside `kernel/`, `packages/` and `application/` one
-  project holds every part, and `bun lint`'s zones and review tell the parts apart
+  project that references what it imports; inside `kernel/`, `packages/`, `application/` and
+  `frontend/` one project holds every part, and `bun lint`'s zones and review tell the parts apart
   ([Boundary guards](architecture.md#boundary-guards)).
 - **The Effect compiler's `tsc -b` is the only typecheck gate,** started as
   `effect-tsgo tsc -b`, so it holds on an install whose `prepare` did not patch `tsc`.
@@ -692,20 +696,21 @@ version.
   Outside the tests a loop with the `yield*` inside its push prints `yieldInCallArgument` on that
   line too: `Effect.forEach` answers both, while naming the yield first silences both and leaves the
   loop.
-- **The global `Date`, `crypto.randomUUID()`, `fetch` and `process.env` are refused in every folder,**
-  by `globalDate`, `cryptoRandomUUID`, `globalFetch`, `processEnv` and the `…InEffect` twin of each,
-  all `off` by default: time, ids, HTTP and settings come through Effect's `Clock`, `DateTime`,
-  `SecureRandom`, `HttpClient` and `Config`. `new Date(0)` is refused too, though it reads no clock.
-  Tests may use them, all of `apps/e2e` among them, but for those of `application/`,
-  `apps/rest-api/` and `apps/queues/`. Review holds what passes, among others: `Bun.env`, the `env`
-  of `node:process`, `const { PORT } = process.env`, `{ ...process.env }`, `Bun.fetch`,
+- **The global `Date`, `crypto.randomUUID()`, `fetch` and `process.env` are refused in every
+  folder,** by `globalDate`, `cryptoRandomUUID`, `globalFetch`, `processEnv` and the `…InEffect`
+  twin of each, all `off` by default: time, ids, HTTP and settings come through Effect's `Clock`,
+  `DateTime`, `SecureRandom`, `HttpClient` and `Config`. `new Date(0)` is refused too, though it
+  reads no clock. Tests may use them, all of `apps/e2e` among them, but for those of `application/`,
+  `apps/queues/` and `frontend/`. Review holds what passes, among others: `Bun.env`, the `env` of
+  `node:process`, `const { PORT } = process.env`, `{ ...process.env }`, `Bun.fetch`,
   `performance.now()`, `Date.parse`, `Bun.randomUUIDv7()`, a `randomUUID` destructured from `crypto`
-  and that of `node:crypto`, and in `apps/web` `window.fetch` and `window.setTimeout`, with
-  their `self.` forms.
-- **`strictEffectProvide` is an error in `application/`, `kernel/` and `apps/`, tests, `apps/e2e`
-  and each `<app>.main.ts` aside:** an `Effect.provide` of a layer there (TS377032) builds the
-  layer again at each run of the effect, unless the process has built that layer already; a unit's
-  own `layer` provides it once, by `Layer.provide`, never by an `Effect.provide` over its `make`
+  and that of `node:crypto`, and in `apps/web` `window.fetch` and `window.setTimeout`, with their
+  `self.` forms.
+- **`strictEffectProvide` is an error in `application/`, `frontend/`, `kernel/` and `apps/`, tests,
+  `apps/e2e` and each `<app>.main.ts` aside:** an `Effect.provide` of a layer there (TS377032)
+  builds the layer again at each run of the effect, unless the process has built that layer already;
+  a unit's own `layer` provides it once, by `Layer.provide`, never by an `Effect.provide` over its
+  `make`
   ([unit-closes-over-its-own-dependencies](../../.claude/rules/principles/services.md#unit-closes-over-its-own-dependencies),
   [layers-are-statics-of-their-service](../../.claude/rules/effect/layers.md#layers-are-statics-of-their-service)).
   Its default is `off`. It stays off where a process, a command or a resource is put together: it
@@ -715,10 +720,9 @@ version.
 - **`globalJson` and `globalJsonInEffect` are errors in every folder, tests and `apps/e2e` aside:**
   `JSON.parse` and `JSON.stringify` (TS377156, TS377157) throw past the error channel, and a parsed
   value enters untyped. JSON is read and written through `Schema.fromJsonString`, a log's text by
-  `Formatter`. Their default is `off`. Two lines opt out by `// @effect-diagnostics-next-line`, each
+  `Formatter`. Their default is `off`. One line opts out by `// @effect-diagnostics-next-line`,
   with its reason: `kernel/llm/llm.client.ts` counts the bytes of a request by its JSON, as the
-  provider is sent it, and `apps/web/app/main.ts` reads the state its own server rendered. Review
-  holds what passes, among others: `const { parse } = JSON`.
+  provider is sent it. Review holds what passes, among others: `const { parse } = JSON`.
 - **`noImplicitReturns` is on:** a function that returns a value on one path and ends on another
   with none is refused (TS7030), a generator's body too. A bare `return` that leaves early passes; a
   step whose value nobody reads is a line of its own before it.

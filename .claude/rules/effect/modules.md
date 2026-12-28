@@ -2,13 +2,14 @@
 paths:
   - "application/**/*.ts"
   - "apps/**/*.ts"
+  - "frontend/**/*.ts"
   - "kernel/**/*.ts"
   - "packages/**/*.ts"
   - "runtime/**/*.ts"
   - "scripts/**/*.ts"
 ---
 
-# Effect: the module for a shape, a pipeable function, plain values
+# Effect: the module for a shape, plain values
 
 ### effect-module-for-the-shape
 - **Subject:** code over a value, or for a purpose, that an Effect module names. An Effect module
@@ -91,16 +92,6 @@ paths:
   fail the work it reports.
 - **Tier:** strict: never `===` on records, never `JSON.stringify` for a log's text (a wrong
   answer, a throw on a value it cannot print); form: every other clause.
-
-### pipeable-function-takes-its-subject-last
-- **Subject:** a function written to be one step of a pipe.
-- **Requirement:** its options come first and curried, its subject last and alone, so the partial
-  call is itself the step (`pipe(price, roundTo(cents))`); `dual` only where both call forms are
-  used.
-- **Applicability:** Effect 4's `pipe`, only where the partial call reads as a whole step. A
-  function a flow calls with its record (`ship(order, carrier)`) takes the record first.
-- **Purpose:** the partial call is the step a pipe takes, with no lambda around it.
-- **Tier:** form
 
 ### pure-code-returns-plain-values
 - **Subject:** a computation that reads no service and performs no effect (a builder that

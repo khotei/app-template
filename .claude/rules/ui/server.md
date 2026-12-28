@@ -1,7 +1,7 @@
 ---
 paths:
   - "apps/web/**/*.ts"
-  - "packages/ui/**/*.ts"
+  - "frontend/**/*.ts"
 ---
 
 # Effect UI on a server: services shared by visitors, a page's public state

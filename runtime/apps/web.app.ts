@@ -6,7 +6,6 @@ import { Stage } from 'alchemy/Stage'
 
 import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
 import { ConfigFields } from '@app-template/packages/config'
-import { apiRoute } from '@app-template/packages/ui'
 import { WebEnv } from '@app-template/packages/ui/config'
 
 import { apiDeadline } from '#runtime/apps/api-deadline'
@@ -17,19 +16,24 @@ import { CurrentStage } from '#runtime/common/current-stage'
  * What `AWS.Website.EffectUI` takes of the web: its folder, where Vite reads its config, and the
  * server entry effect's plugin emits, to run.
  */
-const buildWebProps = ({ resolve }: Path.Path) =>
+const buildSiteProps = ({ resolve }: Path.Path) =>
   ({ output: 'server', rootDir: resolve(import.meta.dir, '../../apps/web') }) as const
 
 /**
  * What the build's hash reads beside its root, as the stack rebuilds the web only when the hash
- * changes: the folders of `packages/` the web imports, and the lockfile, which an `include` drops
- * by default. A glob of `packages/` whole would also hash its `node_modules`, which the lockfile pins.
+ * changes: each folder the page is built from, down to the models behind the api's contract, the
+ * manifests whose `exports` and `imports` pick its files, and the lockfile, which an `include`
+ * drops by default. A glob of a workspace whole would also hash its `node_modules`, which the
+ * lockfile pins.
  */
 const buildWebMemo = ({ resolve }: Path.Path) => ({
   include: [
     '**/*',
-    resolve(import.meta.dir, '../../packages/ui/**'),
-    resolve(import.meta.dir, '../../packages/config/**'),
+    resolve(import.meta.dir, '../../frontend/{core,supporting,generic,kernel}/**'),
+    resolve(import.meta.dir, '../../application/public/**'),
+    resolve(import.meta.dir, '../../application/*/*/domain/**'),
+    resolve(import.meta.dir, '../../packages/{config,schema,ui}/**'),
+    resolve(import.meta.dir, '../../{frontend,application,packages}/package.json'),
   ],
   lockfile: true,
 })
@@ -37,18 +41,21 @@ const buildWebMemo = ({ resolve }: Path.Path) => ({
 /** The api as the Router's origin, which waits 20 s for an answer unless told longer. */
 const apiOrigin = { timeouts: { readTimeout: Duration.toSeconds(apiDeadline) } }
 
-/** What the web's site takes: the api's address, which it sends `/api` to. */
+/** What the web's site takes: the api's address, its process's or its Function URL. */
 interface WebProps {
   readonly apiUrl: Output.Output<string> | string
 }
+
+/** What the stack hands Vite: the address the page calls the api at. */
+const WebSiteEnv = WebEnv.schema.mapFields(Struct.pick(['VITE_API_URL']))
 
 /**
  * The one origin the browser reaches on a deploy: a CloudFront `Router` that sends the api's paths
  * to its Function URL and every other path to the web, `AWS.Website.EffectUI` attached to it, which
  * runs effect/ui's `vite build` of `apps/web`, serves each client file it wrote from S3 and every
- * other path from its server entry on a Lambda `WebFunction`. The page calls the api on its own
- * origin, so neither needs CORS nor the other's address. With `DOMAIN` set, the Router also serves
- * the stage's host in it, its certificate and records made in the domain's Route 53 hosted zone.
+ * other path from its server entry on a Lambda `WebFunction`. The page calls the api under `/api` on
+ * its own origin. With `DOMAIN` set, the Router also serves the stage's host in it, its certificate
+ * and records made in the domain's Route 53 hosted zone.
  */
 const WebDeploy = Effect.fn('WebDeploy')(function* ({ apiUrl }: WebProps) {
   const stage = yield* Stage
@@ -60,11 +67,11 @@ const WebDeploy = Effect.fn('WebDeploy')(function* ({ apiUrl }: WebProps) {
       Option.map(domain, (name) => AlchemyStage.buildHostName(stage, { domain: name })),
     ),
     routes: {
-      [apiRoute.pattern]: { origin: apiOrigin, rewrite: apiRoute.rewrite, url: apiUrl },
+      '/api/*': { origin: apiOrigin, rewrite: { regex: '^/api/?', to: '/' }, url: apiUrl },
     },
   })
   yield* AWS.Website.EffectUI('web', {
-    ...buildWebProps(path),
+    ...buildSiteProps(path),
     /*
      * WORKAROUND(alchemy-run/alchemy#4103): the fields a site attached by path alone reads; the
      * whole Router fails to type under `exactOptionalPropertyTypes`, as its `bindTargets` may hold
@@ -79,21 +86,17 @@ const WebDeploy = Effect.fn('WebDeploy')(function* ({ apiUrl }: WebProps) {
         'url',
       ]),
     },
+    env: yield* ConfigFields.encode(WebSiteEnv)({ VITE_API_URL: '/api' }),
     memo: buildWebMemo(path),
   })
 
   return router
 })
 
-/** What the stack hands Vite's dev server: the api's address, which it proxies `/api` to. */
-const WebDevEnv = WebEnv.schema.mapFields(Struct.pick(['API_PROXY_URL']))
-
 /**
- * The web on a tree's stage: Vite's dev server on the port past the tree's base, which takes the
- * api's address as `API_PROXY_URL` and passes the page's `/api` on to it
- * (`apps/web/vite.config.ts`), so the browser reaches both on one origin, as through the Router on
- * a deploy. Its port is the one `.alchemy/app.env` names for a start by hand, both from
- * `AppEnvResource.buildPorts`.
+ * The web on a tree's stage: Vite's dev server on the port past the tree's base, whose page calls
+ * the api at its own address, another origin than the page's. Its port is the one
+ * `.alchemy/app.env` names for a start by hand, both from `AppEnvResource.buildPorts`.
  *
  * WORKAROUND(alchemy-run/alchemy#4082, alchemy-run/alchemy#2197): no Router on floci, whose edge
  * answers 502 for an origin floci runs and keeps only the last `Set-Cookie` of a response; the
@@ -104,7 +107,7 @@ const WebDev = Effect.fn('WebDev')(function* ({ apiUrl }: WebProps) {
   const path = yield* Path.Path
   const base = yield* AlchemyStage.config.PORT_BASE
   return yield* AWS.Website.EffectUI('web', {
-    ...buildWebProps(path),
+    ...buildSiteProps(path),
     /*
      * WORKAROUND(no issue): the port set here and in Vite's config from WEB_PORT, as a start by
      * hand sets it: Alchemy picks the port before Vite loads its config, an ephemeral one unless
@@ -114,16 +117,14 @@ const WebDev = Effect.fn('WebDev')(function* ({ apiUrl }: WebProps) {
      */
     dev: { port: AppEnvResource.buildPorts(base).web, strictPort: true },
     env: Output.asOutput(apiUrl).pipe(
-      Output.mapEffect((API_PROXY_URL: string) =>
-        ConfigFields.encode(WebDevEnv)({ API_PROXY_URL }),
-      ),
+      Output.mapEffect((VITE_API_URL: string) => ConfigFields.encode(WebSiteEnv)({ VITE_API_URL })),
     ),
   })
 })
 
 const webByKind = { deploy: WebDeploy, dev: WebDev } as const satisfies Record<StageKind, unknown>
 
-/** The one origin the browser reaches the web and the api on, by the stage's kind. */
+/** The web, by the stage's kind. */
 export const WebSite = Effect.fn('WebSite')(function* (props: WebProps) {
   const web = yield* CurrentStage.pick(webByKind)
   return yield* web(props)

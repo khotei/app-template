@@ -1,19 +1,19 @@
 # application
 
-The behaviour ring: the modules and, once a flow orders modules' writes, the use cases over them.
+The behaviour ring: the modules and, once a flow orders modules' writes, the use cases over them;
+and above both `public/`, what several sides share.
 
 ## Modules
 
-- A module `application/<type>/<module>/` holds, each folder only where it has files,
-  `domain/` (its `index.ts` the model entry; a folder per model, `<model>/`: `.model` with its
-  values and errors; `.util` with its id, a branded UUID, its pure text steps and the values
-  several models read (a sum of money), which imports `effect`, `@app-template/packages/schema`
-  and other `.util` files, never a model; its rule groups, each file named for its class in
-  kebab-case), `use-cases/`
+- A module `application/<type>/<module>/` holds, each folder only where it has files, `domain/` (its
+  `index.ts` the model entry; a folder per model, `<model>/`: `.model` with its values and errors;
+  `.util` with its id, a branded UUID, its pure text steps and the values several models read (a sum
+  of money), which imports `effect`, `@app-template/packages/schema` and other `.util` files, never
+  a model; its rule groups, each file named for its class in kebab-case), `use-cases/`
   (`<verb>-<object>.use-case.ts`), `controllers/` and `services/` (a file `<name>.ts`, no suffix,
-  the folder naming the kind), `infra/` (`data/` the repositories of the tables it writes,
-  `queues/` with `<module>.events.ts`, `<module>.queues.ts` and the entry `/queues`,
-  `adapters/`, `settings/`) and its entry `index.ts`.
+  the folder naming the kind), `infra/` (`data/` the repositories of the tables it writes, `queues/`
+  with `<module>.events.ts`, `<module>.queues.ts` and the entry `/queues`, `adapters/`, `settings/`)
+  and its entry `index.ts`.
 - `__tests__/` mirrors a module, its support entry `/testing`. Only an entry is an `index.ts`,
   and every module's root one imports no workspace and no `@effect/*` package.
 - Inside a module, `domain/` imports none of its other folders; `infra/` imports its
@@ -36,6 +36,12 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
 - Subdomain types: core `chat`; supporting `usage`; generic `user`, `identity`. The specifier
   `@app-template/application/<module>` names no type; the manifest's `exports` and `imports` map
   it.
+- `public/<part>/` holds what the api and its callers read alike, today the API contract,
+  `rest-api`; its specifier is `@app-template/application/public/<part>`, its alias `#<part>/…`. It
+  is no module, and holds no business rule and no domain model, a wire shape being built from a
+  module's. Its tests aside, it imports only `effect`, a module's model entry and its own files; no
+  module imports it. Review holds what the zones let pass: a Node or Bun built-in, and a domain
+  model an entry of `public/` re-exports.
 - `user` holds the user's model and id and imports no module; `identity` imports `user`.
 - A use case of one module sits in its `use-cases/`; one over modules in
   `application/use-cases/<verb>-<object>.use-case.ts`, with its manifest lines; none exists yet.

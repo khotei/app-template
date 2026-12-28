@@ -26,13 +26,13 @@ import {
   sureMessage,
   withNewest,
 } from '@app-template/application/chat/testing'
+import { RequestInvalidError } from '@app-template/application/public/rest-api'
+import { ApiClient } from '@app-template/application/public/rest-api/testing'
 import {
   LlmUsageGlobalBudgetReachedError,
   LlmUsageLimitReachedError,
 } from '@app-template/application/usage/domain'
 import { assertSchemaEquals, ranWith } from '@app-template/packages/testing'
-import { RequestInvalidError } from '@app-template/rest-api'
-import { ApiClient } from '@app-template/rest-api/testing'
 
 import {
   type ApiServiceMocks,
@@ -177,16 +177,17 @@ describe('chats', () => {
     () => {
       const askMessage = Spy.effect((_asked: unknown) => Effect.succeed(asked))
       return Effect.gen(function* () {
-        const api = yield* ApiClient
+        const http = yield* HttpClient.HttpClient
 
-        const [message, response] = yield* api.chats.askMessage({
-          params: { chatId: chat.id },
-          payload: hello,
-          responseMode: 'decoded-and-response',
-        })
+        const response = yield* http.post(askPath, { body: HttpBody.jsonUnsafe(hello) })
 
         assert.strictEqual(response.status, 202)
-        assert.deepInclude(message, { author: 'user', id: asked.id, text: 'Hello' })
+        const wire = yield* response.json
+        const { run } = yield* Schema.decodeUnknownEffect(Schema.Struct({ run: Schema.Unknown }))(
+          wire,
+        )
+        assert.deepInclude(wire, { author: 'user', id: asked.id, text: 'Hello' })
+        assert.deepInclude(run, { id: queuedRun.id, status: 'queued' })
         assert.deepStrictEqual(yield* ranWith(askMessage), [
           { id: chat.id, text: 'Hello', userId: owner },
         ])

@@ -5,7 +5,7 @@
 .PHONY: help setup reset worktree worktree-remove app-start app-deploy api-dev workers-dev llm-prices \
   web-dev check docs review-rules lint fmt \
   typecheck test test-unit test-e2e outdated vendor-effect vendor-drizzle vendor-alchemy \
-  migration migration-check api-snapshot api-client-check
+  migration migration-check
 
 DRIZZLE_CONFIG = kernel/data/drizzle.config.ts
 
@@ -78,17 +78,6 @@ migration-check: ## Fail when the table files differ from the migrations (docs/k
 	bunx drizzle-kit generate --config $(DRIZZLE_CONFIG) --explain </dev/null
 	bunx drizzle-kit generate --config $(DRIZZLE_CONFIG) --explain --output json | grep '"status":"no_changes"'
 
-# The web's client, as @effect/openapi-generator's installed command writes it from the API
-# contract's snapshot; --no-install stops bunx from fetching a registry package of that name instead.
-API_CLIENT = cd apps/web && bunx --no-install --bun openapigen -s ../rest-api/openapi.json -n Api -f httpapi
-
-api-snapshot: ## Rewrite the API contract's OpenAPI snapshot from its code, then the web's client from it
-	bun --bun vitest run --project unit apps/rest-api/__tests__/openapi.test.ts -u
-	$(API_CLIENT) > shared/api.generated.ts
-
-api-client-check: ## Fail when the web's client differs from what the API contract's snapshot generates: run make api-snapshot
-	$(API_CLIENT) | diff shared/api.generated.ts -
-
 # The scripts' CLI (scripts/CLAUDE.md), run at the root, where it reads the tree's .env.
 SCRIPTS = bun scripts/main.ts
 
@@ -106,10 +95,10 @@ app-deploy: ## Deploy STAGE=prod or STAGE=pr-<n> to AWS, never a tree's stage: [
 	$(SCRIPTS) deploy-app $(STAGE_ARG) $(if $(filter command line,$(origin YES)),$(if $(filter 1,$(YES)),--yes))
 
 # An app started by hand, over the root .env and .alchemy/app.env, which make app-start MODE=local
-# writes, under bun --watch; the web on the port past the base, /api to the api. Bun takes its
-# own flags from BUN_OPTIONS: one after the script's name reaches the app, not Bun. The api's and
-# the workers' inspectors listen on the base's port plus 2 and plus 3, INSPECT_PORT, as make
-# app-start's processes do (AppEnvResource.buildPorts): without it, as without a PORT_BASE in
+# writes, under bun --watch; the web on the port past the base, its page calling the api's process.
+# Bun takes its own flags from BUN_OPTIONS: one after the script's name reaches the app, not Bun.
+# The api's and the workers' inspectors listen on the base's port plus 2 and plus 3, INSPECT_PORT,
+# as make app-start's processes do (AppEnvResource.buildPorts): without it, as without a PORT_BASE in
 # .env, a dev script takes a free port Bun picks again on each restart, so a debugger's address
 # would not hold across a save.
 TREE_PORT_BASE = $(shell sed -n 's/^PORT_BASE=//p' .env 2>/dev/null)
@@ -120,10 +109,10 @@ api-dev: ## Run the api as a process by hand, on the settings make app-start MOD
 workers-dev: ## Run the workers as a process by hand, on the settings make app-start MODE=local writes, its inspector on the tree's port base + 3
 	cd apps/workers && $(if $(TREE_PORT_BASE),INSPECT_PORT=$$(( $(TREE_PORT_BASE) + 3 )) )bun run dev
 
-web-dev: ## Run the web's Vite by hand on the port past the tree's base, /api to the api's process
+web-dev: ## Run the web's Vite by hand on the port past the tree's base, its page calling the api's process
 	cd apps/web && bun run dev
 
-check: api-client-check typecheck migration-check lint docs test ## Run every gate, the cheapest first
+check: typecheck migration-check lint docs test ## Run every gate, the cheapest first
 
 # The image by version and by the digest of its multi-arch index, so a moved tag changes nothing.
 LYCHEE_IMAGE = lycheeverse/lychee:0.24.2@sha256:eaff3e0a13603c9a701accfcc84f44158bb77bf36ecfa4622b626056c3463892

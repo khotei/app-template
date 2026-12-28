@@ -5,15 +5,15 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
 
 ## Folders
 
-- Outer to inner: `runtime/` → `apps/` and `scripts/` → `application/` (modules in `core/`,
-  `supporting/` and `generic/`, use cases above them) → `kernel/` → `packages/`. A part imports
+- Outer to inner: `runtime/` → `apps/`, `scripts/` → `frontend/` → `application/` (`public/`, use
+  cases, modules in `core/`, `supporting/`, `generic/`) → `kernel/` → `packages/`. A part imports
   only parts at or inward of its place; each folder's `CLAUDE.md` gives the order inside it.
 - Alchemy is imported only in `runtime/`, and in `kernel/` and `packages/` by a file's subpath
   (`@alchemy.run/<pkg>/<Service>/<File>`) inside a static of a client's or a queue list's class, a
   resource and the type that describes it being that static's argument.
 - From outside, a part is reached as `@app-template/<workspace>/<part>` and its `/config`,
-  `/domain`, `/queues`, `/writer`, `/testing`, `/testing/e2e` entries; from inside, by `#<part>/…`
-  (`#kernel/<part>/…` in the kernel), its test support by `#testing/<part>/…`.
+  `/domain`, `/logic`, `/queues`, `/writer`, `/testing`, `/testing/e2e` entries; from inside, by
+  `#<part>/…` (`#kernel/<part>/…` in a kernel), its test support by `#testing/<part>/…`.
 - `repos/` holds the vendored libraries' sources, read-only; every other tracked folder is the
   project's own. A worktree is a copy under `.claude/worktrees/<name>/`.
 - Pinned sources: Effect `repos/effect` (start at `LLMS.md`; a v3 name in `migration/v3-to-v4.md`),
@@ -45,9 +45,9 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
   from; nothing checks it against the code.
 - The checks that refuse code: `package.json` `exports`, Bun's isolated linker, `tsc -b` references,
   `bun lint` by the `[lint]` of `bunfig.toml`, the Effect language service's `diagnosticSeverity` in
-  `tsconfig.base.json`, and `make check`'s `migration-check` and `api-client-check`. A constraint
-  beyond them is a rule held by review; the zones of `import/no-restricted-paths` hold only the
-  folders their paths name: a moved folder, or a file behind a same-type module's entry, may pass.
+  `tsconfig.base.json`, and `make check`'s `migration-check`. A constraint beyond them is a rule
+  held by review; the zones of `import/no-restricted-paths` hold only the folders their paths name:
+  a moved folder, or a file behind a same-type module's entry, may pass.
 - `make review-rules PATHS=<files>` lists the rules that load on those files, which need not exist
   yet; `BASE=<ref>` lists those that bind the diff from it. `git ls-files ':(glob)<pattern>'`,
   a leading `/` dropped, lists the files a `paths:` pattern with a slash matches, as the loader
@@ -57,9 +57,11 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
 
 - File suffixes, a closed list: `.model` `.util` `.service` `.use-case` `.events` `.queues` `.llm`
   `.table` `.entity` `.repository` `.client` `.http` `.middleware` `.handler` `.stack` `.template`
-  `.app` `.resource` `.layer` `.command` `.test` `.e2e` `.test-fixture` `.test-util` `.test-fake`
-  `.test-layer` `.test-setup`; entries keep `index.ts`, `main.ts`, `<app>.layer.ts`,
-  `<app>.main.ts`.
+  `.app` `.resource` `.layer` `.query` `.command` `.logic` `.view` `.component` `.test` `.e2e`
+  `.test-fixture` `.test-util` `.test-fake` `.test-layer` `.test-setup`; entries keep `index.ts`,
+  `main.ts`, `<app>.layer.ts`, `<app>.main.ts`. A `.component` has state or data of its own, a page
+  and one with slots or parts too; a `.view` is a drawing function, kind 2 of
+  `interface-piece-is-the-plainest-that-holds-it`.
 - A Run is the work of answering one user message (`runs`), never a job or task; Effect's `run*`
   and `DbTransaction`'s `run` never take a Run as object. Its status is `queued` or `started`
   (active, one per chat), `completed` or `failed`; a chat's state is derived, never stored.
@@ -73,11 +75,10 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
 - A service or reference key has scope `@app-template`; a literal constant is camelCase (`maxAge`).
 - A workaround's marker is `WORKAROUND(<owner>/<repo>#<number>):`, several references
   comma-separated, or `WORKAROUND(no issue):`; `git grep -n "WORKAROUND("` lists them all.
-- After Effect's `Types`, the utility-type library is `type-fest`.
 - The library for a capability is a module of `effect` or `@effect/*` where one serves, a heavier
   one included with its cost stated, then Bun's API, then a `node:` module or another package. The
   data layer is the exception: Drizzle over `@effect/sql-pg`, which Effect SQL replaces only after
-  the two are built side by side and compared.
+  the two are built side by side and compared. Utility types: Effect's `Types`, then `type-fest`.
 - Domain-driven design is written in Effect's forms: a module's service is a `Context.Service`
   with its `Layer`, an error a tagged error, a model a `Schema` class, a `Model.Class` or a union.
 - Every resource the app uses is declared in the Alchemy stack of `runtime/` and created by it, for
@@ -95,8 +96,7 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
 
 - A `CLAUDE.md` holds at most 120 lines and a rule file 120, checked by `make docs`.
 - The share of the loaded lines a cut for the load alone must remove: a fifth.
-- The open work is the `Later` list: a lab's in its `lab.md`, else the roadmap's in
-  `docs/knowledge/roadmap.md`.
+- The open work is the `Later` list, a lab's in its `lab.md`, else `docs/knowledge/roadmap.md`'s.
 - **A change of substance runs through the lab, `.claude/skills/lab/SKILL.md`: micro on a branch
   alone, macro with a `lab.md` in `docs/tickets/`.** The owner starts it with `/lab`; asked for
   such a change without it, the session follows that file, read again after a compaction, as if

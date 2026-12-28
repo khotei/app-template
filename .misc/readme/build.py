@@ -337,14 +337,13 @@ def infrastructure():
     f.box(620, r1, 210, "neu", "Anthropic API", [("m", "the language model")], h=h1)
     # row 2: the processes
     r2, h2 = 214, 96
-    f.box(28, r2, 150, "bnd", "`apps/web` :3001", ["Vite", "proxies /api"], h=h2)
+    f.box(28, r2, 150, "bnd", "`apps/web` :3001", ["Vite", "the page"], h=h2)
     f.box(240, r2, 230, "bnd", "`apps/api` :3000", ["a process", ("m", "`bun --watch`")], h=h2)
     f.box(600, r2, 230, "bnd", "`apps/workers`", ["a process", ("m", "`bun --watch`")], h=h2)
     # arrows between rows 1 and 2
     f.arrow([(103, r1 + h1), (103, r2)])
     f.label(111, (r1 + h1 + r2) / 2 + 5, "HTTP", anchor="start")
-    f.arrow([(178, r2 + 48), (240, r2 + 48)])
-    f.label(209, r2 + 40, "/api")
+    f.arrow([(178, r1 + 48), (209, r1 + 48), (209, r2 + 48), (240, r2 + 48)])
     f.arrow([(355, r1 + h1), (355, r2)])
     f.label(363, (r1 + h1 + r2) / 2 + 5, "attaches", anchor="start")
     f.arrow([(470, r1 + 32), (612, r1 + 32), (612, r2)])

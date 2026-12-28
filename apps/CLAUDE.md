@@ -1,17 +1,17 @@
 # apps
 
 The processes' code: `api` (HTTP), `workers` (queue messages) and `web` (an `effect/ui` page the
-server renders and the browser hydrates); the app's contracts, `rest-api` (HTTP) and `queues`
-(`AppQueues`, one chain: the queues, each listed once, their handlers in `queues/<module>/` and
-the services those read), which run as no process; and `e2e`, a test app.
+server renders and the browser hydrates); the app's contract `queues` (`AppQueues`, one chain:
+the queues, each listed once, their handlers in `queues/<module>/` and the services those read),
+which runs as no process; and `e2e`, a test app. The API contract is
+`@app-template/application/public/rest-api`.
 
-- Apps import no app but the contracts: the api takes `rest-api` and `queues`, the workers
-  `queues`; a contract imports no app. `apps/queues` imports only modules' entries and `/queues`,
-  model entries, `/config` and `packages/aws/queue`.
+- Apps import no app but `queues`, which the api and the workers take and which imports no app. It
+  imports only modules' entries and `/queues`, model entries, `/config` and `packages/aws/queue`.
 - An app's layers are one class, `<App>App` in `<app>.layer.ts`: `layer`, the same on every host,
   leaves open what only the host knows (the queue's sender, the database's client, the platform),
-  which a host variant or a Lambda's init in `runtime/` closes; `<app>.main.ts` adds only what a
-  process's root owns alone.
+  which a host variant or a Lambda's init in `runtime/` closes; the web's takes the `document`
+  its server entry hands it. `<app>.main.ts` adds only what a process's root owns alone.
 - A process's `<App>App.layerProcess` reads what the stack hands it through `AppEnv` of
   `@app-template/kernel/config`; a Lambda reads its bindings.
 - An app class's statics are bundled whole into every Lambda, so the class holds no host-only
@@ -22,30 +22,19 @@ the services those read), which run as no process; and `e2e`, a test app.
   0.35 s, and its limit is a rise below 0.15 s; `@alchemy.run/aws` imported whole cost about 1 s
   in one measure, not repeated.
 
-## The API contract
-
-- `rest-api` holds each group in its module's folder, and the api its handlers in a folder of the
-  same name. A group takes the domain's schemas as they are: an endpoint or a middleware lists the bare
-  error class, and a model goes on the wire only as its `<Model>.json` (an unstored
-  `Schema.Class` model as `Schema.Struct(<Model>.fields)`), never the class, with
-  `.mapFields(…)` where the wire adds or swaps a field, named by an `identifier` (`Api<Model>`).
-- `rest-api` imports only `effect`, a module's model entry
-  (`@app-template/application/<module>/domain`) and its own files, its tests aside; never a
-  module's entry, which loads its services and the data layer.
-- A group whose every endpoint needs a user joins `Api`'s first `.add(…)`; otherwise the second,
-  with `.middleware(IdentityMiddleware)` per endpoint: a middleware reaches only groups added
-  before it.
-
 ## The web
 
-- The web declares no workspace of the app but `packages`, and of it imports only
-  `@app-template/packages/ui` and, in `vite.config.ts` alone, its `/config`: a `packages` folder it
-  starts to import also joins the `except` of the web's zone in the `[lint]` of `bunfig.toml`, and
-  the `memo` of the web's build in `runtime`, or a deploy keeps the old web.
-- Its client is generated from the API contract's OpenAPI snapshot, which it reads by path, and
-  checked in; `make api-snapshot` rewrites both.
-- A web feature that asks the api is provided with `{ server: false }`: the server never builds
-  `ApiClient`, which resolves `/api` on the browser's origin.
+- The web declares `frontend` and `packages`, no other workspace of the app: of `packages` it
+  imports only `@app-template/packages/ui/config`. A `packages` folder it starts to import joins the
+  `except` of the web's zone in the `[lint]` of `bunfig.toml`.
+- The `memo` of the web's build in `runtime` lists the folders the page is built from: one it does
+  not list leaves the old web on a deploy.
+- A feature is the view over a logic of `frontend/`, provided with `{ server: false }`, so the
+  browser alone asks the api, at the address a browser reaches it at.
+- The page provides the api's one client and the kit's `Toaster`. The server builds that client as
+  it renders, so the server's entry provides the settings the browser's does, the ones Vite bakes
+  in: a page renders whatever the server's environment holds.
+- The page's styles are the `<style>` of the web's `index.html`.
 
 ## The e2e app
 
