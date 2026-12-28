@@ -3,8 +3,8 @@ import { Toaster } from 'effect/ui/kit'
 
 import { ApiClient } from '@app-template/ui/kernel/api'
 
-import { WebEnv } from '#web/config/web-env'
-import { ApiHttpClientLayer } from '#web/shared/api-http-client.layer'
+import { WebEnv } from '#app/config/web-env'
+import { ApiHttpClientLayer } from '#app/platform/api-http-client.layer'
 
 /**
  * The settings Vite hands the page, for the browser's entry and the server's. A build holds them, so

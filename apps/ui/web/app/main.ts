@@ -2,9 +2,9 @@ import { Effect, Layer, Schema } from 'effect'
 import { Router } from 'effect/ui'
 import { BrowserRouter, HtmlHydrate } from 'effect/ui/html'
 
-import { WebPage } from '#web/app/web-page.component'
-import { PageConfigLayer } from '#web/app/web-platform.layer'
-import { WebRoute } from '#web/app/web-route'
+import { WebRoute } from '#app/pages/web.route'
+import { PageConfigLayer } from '#app/platform/web-platform.layer'
+import { WebPage } from '#app/web-page.component'
 
 const PageState = Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown))
 

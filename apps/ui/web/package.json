@@ -3,11 +3,15 @@
   "private": true,
   "type": "module",
   "imports": {
-    "#web/*": "./*.ts",
+    "#app/*": "./app/*.ts",
+    "#health/*": "./features/health/*.ts",
+    "#kit/*": "./kit/*.ts",
     "#testing/*": "./__tests__/testing/*.ts"
   },
   "exports": {
-    "./config": "./config/index.ts"
+    "./config": "./app/config/index.ts",
+    "./health": "./features/health/index.ts",
+    "./kit/*": "./kit/*.ts"
   },
   "scripts": {
     "dev": "bun --env-file=../../../.env --env-file=../../../.alchemy/app.env --bun vite"

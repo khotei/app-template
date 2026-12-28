@@ -7,10 +7,10 @@ import { Locator, TestHost } from 'effect/ui/testing'
 
 import { ApiClient } from '@app-template/ui/kernel/api'
 
+import { WebRoute } from '#app/pages/web.route'
+import { WebPlatformLayer } from '#app/platform/web-platform.layer'
+import { WebPage, WebPageNoDeps } from '#app/web-page.component'
 import { buildFetch, buildFetchInTurn } from '#testing/fetch.test-fake'
-import { WebPage, WebPageNoDeps } from '#web/app/web-page.component'
-import { WebPlatformLayer } from '#web/app/web-platform.layer'
-import { WebRoute } from '#web/app/web-route'
 
 const apiUrl = 'http://api.test'
 

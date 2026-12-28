@@ -4,8 +4,8 @@ import { FetchHttpClient } from 'effect/http'
 
 import { ApiClient } from '@app-template/ui/kernel/api'
 
+import { WebPlatformLayer } from '#app/platform/web-platform.layer'
 import { buildFetch } from '#testing/fetch.test-fake'
-import { WebPlatformLayer } from '#web/app/web-platform.layer'
 
 describe('WebPlatformLayer', () => {
   it.effect('calls the api at the address the stack hands the web', () =>

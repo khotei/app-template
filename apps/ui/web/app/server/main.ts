@@ -4,8 +4,8 @@ import { document } from 'virtual:effect/ui/document'
 
 import { Layer } from 'effect'
 
-import { PageConfigLayer } from '#web/app/web-platform.layer'
-import { WebApp } from '#web/web.layer'
+import { PageConfigLayer } from '#app/platform/web-platform.layer'
+import { WebApp } from '#app/server/web.layer'
 
 export default WebApp.layer({ document }).pipe(Layer.provide(PageConfigLayer))
 

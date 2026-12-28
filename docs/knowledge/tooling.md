@@ -486,9 +486,9 @@ floci serves again (`docker start alchemy-floci`, or a `make app-start`).
   ```
 
 - **The web's two keys,** `VITE_API_URL` and `WEB_PORT`, are read by `WebEnv.config` of
-  `apps/ui/web/config`, not through `AppEnv`: they are the web's alone, and it declares no kernel.
-  The page's client reads the first (`apps/ui/web/app/web-platform.layer.ts`), which Vite bakes
-  into the page, as it does every variable under `VITE_`, so no secret takes that prefix;
+  `apps/ui/web/app/config`, not through `AppEnv`: they are the web's alone, and it declares no kernel.
+  The page's client reads the first (`apps/ui/web/app/platform/web-platform.layer.ts`), which Vite
+  bakes into the page, as it does every variable under `VITE_`, so no secret takes that prefix;
   `apps/ui/web/vite.config.ts` reads it too, so that a start or a build without it fails, and
   reads the second. The stack writes them with the processes' settings: `AppEnvResource.written`
   joins the fields of `AppEnv.written` and `WebEnv.schema`. Under `make app-start` the stack hands

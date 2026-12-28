@@ -186,7 +186,7 @@ In `apps/web/` (L3):
 - **Its views**, `features/chat/{ask-form,chat-messages}.*`: a failed poll keeps the messages and
   says so beside them; a reply's arrival is said in a `role="status"`; Enter leaves a composing key
   alone; a reply is parsed by `MarkdownParser.parseMarkdownLenient(text, { islands: {} })`.
-- **The flow**, `app/web-route.ts:4`: `/` and `/chats/:chatId` draw the one `ChatScreen`, not keyed
+- **The flow**, `app/pages/web.route.ts:4`: `/` and `/chats/:chatId` draw the one `ChatScreen`, not keyed
   by the path as `child-keyed-by-what-it-stands-for` asks of a page, so the drafts stay;
   `CreatedChat` navigates by `WebRoute.Chat.href`; a lost user starts over by a page load at `/`.
 
@@ -271,11 +271,11 @@ ticket and is checked against it first.
   (`@app-template/web`), beside which a terminal would sit.
 - `ui/application` has the forms of the backend's `application/`: `domain/` (models, policies, errors,
   texts), `infra/`, `queries/`, `commands/`, `logic/`. Health is there as its one module.
-- `ui/web` is its host in a browser: `app/web-platform.layer.ts` closes what the shared part leaves
-  open, once; `shared/` holds the pieces that know no feature; `features/` the views.
+- `ui/web` is its host in a browser: `app/`, the shell with `pages/`, `platform/`, `config/` and
+  `server/`; `features/`, each composing modules of `ui/application`; `kit/`, which knows no feature.
 - The page is drawn by Tailwind over the tokens of the owner's design, in `app/styles.css`.
 - Seventeen rules are new in `.claude/rules/ui/`, two moved to `freshness.md`, and six changed.
-- The lint holds the order of the folders of a module, keeps the web's `shared/` free of features, and
+- The lint holds the order of the folders of a module, keeps the web's `kit/` free of features, and
   refuses a class Tailwind does not know and a colour written by hand. Each ban was seen to refuse a
   planted file; the forms that pass are in `Later`.
 - Not in it: identity, the chat, a terminal.
@@ -288,6 +288,11 @@ ticket and is checked against it first.
 - L2.7, on the owner's review of the PR: the web's settings move from `packages/ui/config` to
   `apps/ui/web/config`, and `packages/ui` is gone. The kernel no longer declares them; the stack joins
   them to the processes' as it writes `.alchemy/app.env`.
+- L2.8, on the owner's ask for a clear structure of the web: five layouts were built on a copy with the
+  planned chat, and current guides were read. The owner took the smallest, `app/`, `features/`, `kit/`,
+  with the modules in `ui/application` alone, over the same modules again in the web. The interfaces'
+  kernel stays in `ui/application` and the web's settings in the web, on the owner's pick, until a
+  second interface needs either.
 
 ## Knowledge
 
@@ -442,14 +447,14 @@ ticket and is checked against it first.
   any origin though that page needs none — `runtime/apps/web.app.ts`, `apps/api/api.layer.ts` — open
 - The chat's cookie does not cross two origins under CORS `*`: it needs the web's exact origin and
   `credentials: true` on the api, and `credentials: 'include'` in the web's client —
-  `apps/api/api.layer.ts`, `apps/ui/web/shared/api-http-client.layer.ts` — open, for the identity ticket
+  `apps/api/api.layer.ts`, `apps/ui/web/app/platform/api-http-client.layer.ts` — open, for the identity ticket
 - Under `MODE=stack` the page cannot reach the api: floci answers the preflight at a Function URL
   itself, with no CORS header. Whether it honours the `cors` prop of Alchemy's Function URL was not
   tried — `runtime/apps/api.app.ts` — open
 - The zones let pass: test support from a file directly in `application/public/`, `apps/ui/application/kernel/`
   or `apps/ui/application/<type>/`; `effect/ui` and `effect/sql` in `application/public/`; `use-cases/`, a folder
   not there yet, importing `public/`; in `apps/ui/application/`, `domain/` importing `effect/http` or a
-  type written `import('…')`; one feature of the web importing another. Only its manifest keeps the kernel, the apps and other packages
+  type written `import('…')`; a feature of the web whose own line is not added yet, importing another. Only its manifest keeps the kernel, the apps and other packages
   out of `apps/ui/application/` — `bunfig.toml` — open, the last for L3, which adds `packages`
 - Two e2e runs of one tree at once fail with `template database "e2e_template" does not exist`, as
   each drops it at its start; seen once, a session's `make check` beside the implementer's stop hook,
@@ -462,19 +467,19 @@ ticket and is checked against it first.
 - An endpoint added later needs a raw request in a case of its own, as a call by the client built
   from the contract moves with it; nothing checks that — `apps/api/__tests__/` — open
 - The notice flips while one endpoint fails and another answers, as each settled call moves the one
-  state; with L2's poll that is every few seconds — `apps/ui/web/shared/api-http-client.layer.ts` — open,
+  state; with L2's poll that is every few seconds — `apps/ui/web/app/platform/api-http-client.layer.ts` — open,
   for L3's Shape
 - The browser asks for `/favicon.ico` and logs a 404 on each load, as the web has none —
   `apps/ui/web/index.html` — open
 - A page whose layer fails on the server is sent as a 200 with no content; `layerHttp` takes a
-  `status`, not tried — `apps/ui/web/web.layer.ts` — open
+  `status`, not tried — `apps/ui/web/app/server/web.layer.ts` — open
 - No test holds that `main.ts` looks up the ids the server writes, nor that the server's entry
   provides `PageConfigLayer`: only a run of the built web shows them — `apps/ui/web/app/main.ts`,
-  `apps/ui/web/server/main.ts` — open
+  `apps/ui/web/app/server/main.ts` — open
 - After an outage the panel keeps "unavailable" until its tab is shown again —
   `apps/ui/application/generic/health/` — open
 - A time a user reads needs their zone, which the web gives by `DateTime.layerCurrentZoneLocal` in
-  `app/web-platform.layer.ts`; it joins with the first text that shows one — open, for L3
+  `app/platform/web-platform.layer.ts`; it joins with the first text that shows one — open, for L3
 - "Lost" is told in one place of the web, by a status of 500 and above; the chat needs the same answer
   for a poll and a refusal: one pure predicate in `apps/ui/application/kernel/api/`, the errors staying
   raw (L1.10) — open, for L3

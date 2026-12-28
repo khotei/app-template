@@ -8,7 +8,7 @@ import { TestHost } from 'effect/ui/testing'
 import { GetHealth } from '@app-template/ui/health/logic'
 import { ApiClient } from '@app-template/ui/kernel/api'
 
-import { HealthPanelNoDeps } from '#web/features/health/health-panel.component'
+import { HealthPanelNoDeps } from '#health/health-panel.component'
 
 const status = HtmlLocator.role('status')
 

@@ -4,7 +4,7 @@ import { defineConfig, type Plugin } from 'vite'
 import { Config, ConfigProvider, Effect, Option } from 'effect'
 import { plugin } from 'effect/ui/html/HtmlServerVite'
 
-import { WebEnv } from '#web/config/web-env'
+import { WebEnv } from '#app/config/web-env'
 
 /**
  * Reloads the open page on a save of a module the server renders it from.
@@ -21,7 +21,7 @@ const reloadOnServerSave: Plugin = {
 }
 
 /*
- * The api's address, which the page's client reads (`app/web-platform.layer.ts`) and Vite bakes
+ * The api's address, which the page's client reads (`app/platform/web-platform.layer.ts`) and Vite bakes
  * into its code: read here so that a start or a build without it fails, with how to get it, and not
  * the page in the browser. Bun passes a missing `--env-file` over without a word.
  */
@@ -55,14 +55,14 @@ const listen = Option.match(webPort, {
 /**
  * The web: under `make app-start` Vite's dev server, which Alchemy's `AWS.Website.EffectUI`
  * starts (`runtime/apps/web.app.ts`), or `bun run dev` by hand, and whose server renders the page
- * from `server/main.ts`; on a deploy `vite build`, which the same resource runs and which writes
+ * from `app/server/main.ts`; on a deploy `vite build`, which the same resource runs and which writes
  * the client to `dist/client` and that entry's handler to `dist/server`.
  */
 export default defineConfig({
   build: { outDir: 'dist/client' },
   plugins: [
     tailwindcss(),
-    plugin({ entry: '/server/main.ts', serverOutDir: 'dist/server' }),
+    plugin({ entry: '/app/server/main.ts', serverOutDir: 'dist/server' }),
     reloadOnServerSave,
   ],
   server: listen,

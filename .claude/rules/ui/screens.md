@@ -1,8 +1,9 @@
 ---
 paths:
-  - "apps/ui/web/app/**"
-  - "apps/ui/web/features/**"
-  - "apps/ui/web/shared/**"
+  - "apps/ui/web/**/*.component.ts"
+  - "apps/ui/web/**/*.page.ts"
+  - "apps/ui/web/**/*.view.ts"
+  - "apps/ui/web/app/styles.css"
   - "apps/ui/web/index.html"
 ---
 

@@ -4,8 +4,8 @@ import { FetchHttpClient, HttpClient } from 'effect/http'
 import { Spy } from 'effect/testing'
 import { Toaster } from 'effect/ui/kit'
 
+import { ApiHttpClientLayer } from '#app/platform/api-http-client.layer'
 import { buildFetchInTurn } from '#testing/fetch.test-fake'
-import { ApiHttpClientLayer } from '#web/shared/api-http-client.layer'
 
 const apiUrl = 'http://api.test'
 

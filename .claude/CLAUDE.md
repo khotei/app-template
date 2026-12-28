@@ -57,11 +57,11 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
 
 - File suffixes, a closed list: `.model` `.util` `.service` `.use-case` `.events` `.queues` `.llm`
   `.table` `.entity` `.repository` `.client` `.http` `.middleware` `.handler` `.stack` `.template`
-  `.app` `.resource` `.layer` `.query` `.command` `.logic` `.view` `.component` `.test` `.e2e`
-  `.test-fixture` `.test-util` `.test-fake` `.test-layer` `.test-setup`; entries keep `index.ts`,
-  `main.ts`, `<app>.layer.ts`, `<app>.main.ts`. A `.component` has state or data of its own, a page
-  and one with slots or parts too; a `.view` is a drawing function, kind 2 of
-  `interface-piece-is-the-plainest-that-holds-it`.
+  `.app` `.resource` `.layer` `.query` `.command` `.logic` `.view` `.component` `.page` `.route`
+  `.test` `.e2e` `.test-fixture` `.test-util` `.test-fake` `.test-layer` `.test-setup`; entries keep
+  `index.ts`, `main.ts`, `<app>.layer.ts`, `<app>.main.ts`. A `.component` has state, data, slots or
+  parts of its own; a `.page` is what one route draws, `.route` the route union; a `.view` is a
+  drawing function, kind 2 of `interface-piece-is-the-plainest-that-holds-it`.
 - A Run is the work of answering one user message (`runs`), never a job or task; Effect's `run*`
   and `DbTransaction`'s `run` never take a Run as object. Its status is `queued` or `started`
   (active, one per chat), `completed` or `failed`; a chat's state is derived, never stored.

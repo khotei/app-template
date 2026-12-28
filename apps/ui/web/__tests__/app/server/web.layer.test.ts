@@ -7,15 +7,15 @@ import { ConfigProvider, Effect, FileSystem } from 'effect'
 import { FetchHttpClient, HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http'
 import { HtmlServer } from 'effect/ui/html'
 
+import { WebApp } from '#app/server/web.layer'
 import { buildFetch } from '#testing/fetch.test-fake'
-import { WebApp } from '#web/web.layer'
 
 /** The api's address, which the page's client reads. */
 const WebConfigTest = ConfigProvider.layer(
   ConfigProvider.fromUnknown({ VITE_API_URL: 'http://api.test' }),
 )
 
-const documentPath = fileURLToPath(new URL('../index.html', import.meta.url))
+const documentPath = fileURLToPath(new URL('../../../index.html', import.meta.url))
 
 /** `routes`' handler: one app for every request it answers. */
 const serveRoutes = <E>(routes: Layer.Layer<never, E, HttpRouter.HttpRouter>) =>
