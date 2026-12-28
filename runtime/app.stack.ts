@@ -108,9 +108,9 @@ const AppsDev = Effect.fn('AppsDev')(function* (resources: Resources) {
  * `make web-dev`), each under a debugger or not, on the addresses this returns.
  */
 const AppsLocal = Effect.fn('AppsLocal')(function* (resources: Resources) {
-  const { ports, apiUrl, path } = yield* AppEnvResource.declare(resources)
+  const { apiUrl, path, webOrigin } = yield* AppEnvResource.declare(resources)
   return {
-    apps: { api: { url: apiUrl }, web: { url: `http://localhost:${ports.web}/` } },
+    apps: { api: { url: apiUrl }, web: { url: `${webOrigin}/` } },
     files: { appEnv: { path } },
   }
 })

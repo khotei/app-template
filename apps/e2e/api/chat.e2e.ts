@@ -4,7 +4,11 @@ import { Array as Arr, Duration, Effect, Option, Ref, Schedule } from 'effect'
 import { ChatNotFoundError } from '@app-template/application/chat/domain'
 import { UserMessageCreatedQueue } from '@app-template/application/chat/queues'
 import { ApiRun } from '@app-template/application/public/rest-api'
-import { ApiClient, StrangerApiClient } from '@app-template/application/public/rest-api/testing'
+import {
+  ApiClient,
+  recognition,
+  StrangerApiClient,
+} from '@app-template/application/public/rest-api/testing'
 import { LlmUsageLimit, LlmUsageLimitReachedError } from '@app-template/application/usage/domain'
 import { buildAnthropicAnswer, buildAnthropicRefusal } from '@app-template/kernel/llm/testing'
 import { assertSchemaEquals } from '@app-template/packages/testing'
@@ -44,7 +48,7 @@ describe('the journey over both app layers', { concurrent: false }, () => {
       () =>
         Effect.gen(function* () {
           const api = yield* ApiClient
-          const user = yield* api.identity.recognise()
+          const user = yield* api.identity.recognise(recognition)
           const chat = yield* api.chats.create({ payload: { message: { text: 'Hello' } } })
           const first = yield* Effect.fromOption(chat.run)
           const finished = yield* api.chats
@@ -93,8 +97,8 @@ describe('the journey over both app layers', { concurrent: false }, () => {
       Effect.gen(function* () {
         const api = yield* ApiClient
         const stranger = yield* StrangerApiClient
-        yield* api.identity.recognise()
-        yield* stranger.identity.recognise()
+        yield* api.identity.recognise(recognition)
+        yield* stranger.identity.recognise(recognition)
         const chat = yield* api.chats.create({ payload: { message: { text: 'Hello' } } })
 
         const refused = yield* stranger.chats
@@ -123,7 +127,7 @@ describe('a fault or a limit one process meets, through the api', () => {
       )
       return Effect.gen(function* () {
         const api = yield* ApiClient
-        yield* api.identity.recognise()
+        yield* api.identity.recognise(recognition)
         const chat = yield* api.chats.create({ payload: { message: { text: 'Hello' } } })
         const first = yield* Effect.fromOption(chat.run)
         const failed = yield* api.chats
@@ -160,7 +164,7 @@ describe('a fault or a limit one process meets, through the api', () => {
   it.live("a create whose message's event the queue refuses is answered with its Run failed", () =>
     Effect.gen(function* () {
       const api = yield* ApiClient
-      yield* api.identity.recognise()
+      yield* api.identity.recognise(recognition)
 
       const chat = yield* api.chats.create({ payload: { message: { text: 'Hello' } } })
 
@@ -176,7 +180,7 @@ describe('a fault or a limit one process meets, through the api', () => {
     () =>
       Effect.gen(function* () {
         const api = yield* ApiClient
-        yield* api.identity.recognise()
+        yield* api.identity.recognise(recognition)
         const chat = yield* api.chats.create({ payload: { message: { text: 'Hello' } } })
         const first = yield* Effect.fromOption(chat.run)
         yield* api.chats

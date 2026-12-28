@@ -11,10 +11,10 @@ The rows that show what a change touches; after an upgrade, every row:
 | The change touches | Rows |
 |---|---|
 | a use case, a repository or a table of the chat | S1–S8, R1, R2, R11, F1–F5, E1, E2, E8 |
-| the identity or the user | S1, S12, R6, R7 |
+| the identity or the user | S1, S11, S12, R6, R7, R13 |
 | the assistant, its prompts or `kernel/llm` | S3–S5, F1, F3, E6 |
 | the usage, a price or a limit | S3, S9, S10, R3–R5, R12, F3, F4, E6 |
-| the api's contract or its handlers | S1–S8, S10–S12, R1–R11, E1, E3–E5, E7, E8 |
+| the api's contract or its handlers | S1–S8, S10–S12, R1–R11, R13, E1, E3–E5, E7, E8 |
 | the web | S11 |
 | a line of the logs | F1, F3–F6 |
 | a queue, its handler or its poll | S3–S5, F1–F5, M1–M3 |
@@ -65,7 +65,8 @@ API=http://localhost:$BASE   # under MODE=stack the apps.api.url the start print
 
 # enter <user>: recognises the browser <user>, whose cookie its jar keeps
 enter() {
-  curl -s -m 30 -b "$RUN/$1.jar" -c "$RUN/$1.jar" -w '\n[%{http_code}]\n' -X POST "$API/identity"
+  curl -s -m 30 -b "$RUN/$1.jar" -c "$RUN/$1.jar" -w '\n[%{http_code}]\n' -X POST "$API/identity" \
+    -H 'x-requested-with: fetch'
 }
 
 # req <user> <method> <path> [curl's options]: the body, then the status and the time
@@ -102,7 +103,7 @@ log's level is the code's: under `make app-start` the terminal shows every line 
 
 | Id | Scenario | How | Must be seen | Asks | Status |
 |---|---|---|---|---|---|
-| S1 | A browser is recognised | `enter a` twice, then `req a GET /identity` | 201 with the same `userId` both times, then 200; the jar's line of `user_secret` starts with `#HttpOnly_` | 0 | holds, 2026-12-27 |
+| S1 | A browser is recognised | `enter a` twice, then `req a GET /identity` | 201 with the same `userId` both times, then 200; the jar's line of `user_secret` starts with `#HttpOnly_` | 0 | holds, 2026-12-28 |
 | S2 | A new chat with its first message | `create a 'My parrot is called Kiwi. Greet it.'`, its `id` kept as `CHAT` | 201 with `title` null and `run` `queued` | 1 | holds, 2026-12-27 |
 | S3 | The first reply | `follow a "$CHAT"`, then `req a GET "/chats/$CHAT/messages"` | the Run `queued`, `started`, `completed`; two messages; the reply is the message the Run's `assistantMessageId` names; until S9 has stored prices on the stage, one `usage priced by defaults` (Warning) for each billed request | 0 | holds, 2026-12-27 |
 | S4 | The title | the same `follow`; then `req a POST /chats -d '{"title":" Trip ","message":{"text":"Hi"}}'`, S8's spare chat, and a `follow` of it | a title of at most 120 characters, proposed once, for the chat created with none; `Trip` from the 201 on for the other | 1 | holds, 2026-12-27 |
@@ -112,8 +113,8 @@ log's level is the code's: under `make app-start` the terminal shows every line 
 | S8 | A delete | `req a DELETE "/chats/<id>"` of S4's spare chat, twice, a read between | 204; 404 `ChatNotFoundError` on the read and on the second delete; gone from the list | 0 | holds, 2026-12-27 |
 | S9 | The prices | `make llm-prices` twice, with the app up | `created` or `updated` a line per model where the page differs from the stage, then `unchanged` | 0 | holds, 2026-12-26 |
 | S10 | The usage | `req a GET /usage` before S2's `create` and once S3's `follow` shows its Run completed and its title; again before S5's `ask` and once its Run is completed | 200 with `limitUsd`, `period`, `spentUsd` and `totals`; `calls` grows by two over the create with no title, the reply's request and the title's, and by one over the ask, the reply's; the tokens grow with them | 0 | holds, 2026-12-27 |
-| S11 | The web's page, and the api read from its origin | `curl -s -o /dev/null -w '%{http_code} %{content_type}\n' "http://localhost:$((BASE + 1))/"`, and the same with `/nothing`; `req a GET /health -D - -H "origin: http://localhost:$((BASE + 1))"` | 200 `text/html`; 404 for `/nothing`, no page of the web; 200 `{"status":"ok"}` with `access-control-allow-origin: *` | 0 | holds, 2026-12-28 |
-| S12 | A cookie nobody knows, at the recognition | `curl -s -w '\n[%{http_code}]\n' -c "$RUN/d.jar" -X POST "$API/identity" -H 'cookie: user_secret=made-up'`, then `req d GET /identity` | 201 with a new `userId` and a fresh cookie, not 401; then 200 with that `userId` | 0 | holds, 2026-12-27 |
+| S11 | The web's page, and the api read from its origin | `curl -s -o /dev/null -w '%{http_code} %{content_type}\n' "http://localhost:$((BASE + 1))/"`, and the same with `/nothing`; `req a GET /health -D - -H "origin: http://localhost:$((BASE + 1))"` | 200 `text/html`; 404 for `/nothing`, no page of the web; 200 `{"status":"ok"}` with `access-control-allow-origin` that origin, `access-control-allow-credentials: true` and `cache-control: no-store`; under `MODE=stack` the last alone | 0 | holds, 2026-12-28 |
+| S12 | A cookie nobody knows, at the recognition | `curl -s -w '\n[%{http_code}]\n' -c "$RUN/d.jar" -X POST "$API/identity" -H 'x-requested-with: fetch' -H 'cookie: user_secret=made-up'`, then `req d GET /identity` | 201 with a new `userId` and a fresh cookie, not 401; then 200 with that `userId` | 0 | holds, 2026-12-28 |
 
 ### Refusals
 
@@ -135,6 +136,7 @@ start, never in `.env` ([the starts](#the-starts)).
 | R10 | An unknown id, and an id of no shape | a chat, a message and a Run read by a random UUID; an ask, a retry, a rename and a delete on a chat of a random UUID; `req a GET /chats/abc` | 404 with the tag of what is missing, `ChatNotFoundError` for the four writes; 400 `RequestInvalidError`, its issue's `message` `Expected a UUID` and its `path` the parameter's name | 0 | holds, 2026-12-27 |
 | R11 | An ask and a second retry while a retry's Run is active | right after F2's retry, in its chat: the same retry again, and an `ask` | 409 `RunNotRetryableError` for the retry, 409 `RunActiveError` for the ask | 0 | holds, 2026-12-27, on processes started by hand |
 | R12 | A limit switched on wrongly | `USER_SPEND_LIMIT_ENABLED=true make app-start` with `USER_SPEND_LIMIT_USD` neither in the shell nor in `.env`; then `USER_SPEND_LIMIT_ENABLED=maybe make app-start`; each to a log of its own | the api fails at its start with a `ConfigError` | 0 | not run yet: only read in the code |
+| R13 | A form of another site at the recognition | `curl -s -D - -X POST "$API/identity" -d ''` | 400 `RequestInvalidError`, its issue's `path` `x-requested-with`; no `set-cookie` | 0 | holds, 2026-12-28 |
 
 ### Failures and logs
 

@@ -1,5 +1,5 @@
 import { BunHttpServer } from '@effect/platform-bun'
-import { Effect, Layer } from 'effect'
+import { type Config, Effect, Layer } from 'effect'
 import { Cookies, HttpRouter } from 'effect/http'
 
 import { UserChatController } from '@app-template/application/chat'
@@ -38,16 +38,27 @@ export interface ApiServiceMocks {
 
 /**
  * A helper: the api on an ephemeral TCP port, its routes over `Layer.mock` of each service they
- * read, its cookie not `Secure` unless `secureCookie`. Its `HttpClient` targets that TCP port.
+ * read, answering no other origin unless `cors` does, its cookie not `Secure` unless
+ * `secureCookie`. Its `HttpClient` targets that TCP port.
  *
  * A real server, not `HttpApiTest`: its client takes no cookie jar, and a defect is no response
  * there.
  */
 export const layerApiServerTest = (
   { identity = {}, userChats = {}, calculator = {} }: ApiServiceMocks = {},
-  { secureCookie = false }: { readonly secureCookie?: boolean } = {},
+  {
+    cors = Layer.empty,
+    secureCookie = false,
+  }: {
+    readonly cors?: Layer.Layer<never, Config.ConfigError, HttpRouter.HttpRouter>
+    readonly secureCookie?: boolean
+  } = {},
 ) =>
-  serveTest(ApiRoutesLayer.pipe(Layer.provide(Layer.succeed(SecureCookie, secureCookie)))).pipe(
+  serveTest(
+    Layer.merge(ApiRoutesLayer, cors).pipe(
+      Layer.provide(Layer.succeed(SecureCookie, secureCookie)),
+    ),
+  ).pipe(
     Layer.provide([
       Layer.mock(IdentityAuthenticator, identity),
       Layer.mock(UserChatController, userChats),
