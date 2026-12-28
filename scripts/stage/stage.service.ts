@@ -1,4 +1,5 @@
 import {
+  Array as Arr,
   type Config,
   ConfigProvider,
   Context,
@@ -51,13 +52,12 @@ export class StageService extends Context.Service<
     /**
      * Repairs a tree's stage's e2e stack, then runs the e2e tests on it, which deploy the stack
      * themselves (their `globalSetup`), reading the stage from `STAGE`; refuses `prod` and
-     * `pr-<n>`. With `changed`, a git ref, only the tests that import, directly or not, a file
-     * changed from it run, and the stack is repaired only for them; what else runs every test is
-     * `forceRerunTriggers` in `vitest.config.ts`.
+     * `pr-<n>`. With `changed`, a git ref, only the tests the changes from it reach run; where they
+     * reach none, the stack is neither repaired nor deployed.
      */
     readonly testE2e: (
       stage: string,
-      options: { readonly changed: Option.Option<string> },
+      changed: Option.Option<string>,
     ) => Effect.Effect<void, ProgramError | StageKindError>
   }
 >()('@app-template/scripts/stage/StageService', {
@@ -113,13 +113,10 @@ export class StageService extends Context.Service<
 
     const testE2e = Effect.fn('StageService.testE2e')(function* (
       stage: string,
-      { changed }: { readonly changed: Option.Option<string> },
+      changed: Option.Option<string>,
     ) {
       yield* StagePolicy.ensureKind(stage, 'dev')
-      const changedArgs = Option.match(changed, {
-        onNone: () => [],
-        onSome: (ref) => [`--changed=${ref}`],
-      })
+      const changedArgs = Arr.map(Option.toArray(changed), (ref) => `--changed=${ref}`)
       const selection = ['--project', 'e2e', ...changedArgs]
       const files = yield* programs.read('bun', [
         '--bun',
@@ -130,7 +127,6 @@ export class StageService extends Context.Service<
       ])
       if (Str.isNonEmpty(files)) yield* runAll(StageCommand.buildRepairE2e(stage))
       const env = yield* ConfigFields.encode(StageE2eEnv)({ STAGE: Option.some(stage) })
-      // With no test selected Vitest deploys nothing, says so and exits with 0.
       yield* programs.run('bun', ['--bun', 'vitest', 'run', ...selection], { env })
     })
 

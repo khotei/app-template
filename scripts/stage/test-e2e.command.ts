@@ -16,7 +16,7 @@ export const testE2e = Command.make('test-e2e', { changed, stage }, (flags) =>
     const stages = yield* StageService
 
     const name = yield* stages.resolve(flags.stage)
-    yield* stages.testE2e(name, { changed: flags.changed })
+    yield* stages.testE2e(name, flags.changed)
   }),
 ).pipe(
   Command.withDescription(
