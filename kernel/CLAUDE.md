@@ -15,7 +15,7 @@ queue's class (`MessageQueue.Class`).
   numbers are options and its error the library's own.
 - A `Config` two places read is declared once in `config/`; a value the stack or the operator
   writes for every process is a field of `AppEnv.schema`, the stack writing `AppEnv.written`, with
-  the web's own settings, to `.alchemy/app.env` and the operator `ANTHROPIC_API_KEY` to `.env`;
+  the interfaces' settings, to `.alchemy/app.env` and the operator `ANTHROPIC_API_KEY` to `.env`;
   one the stack and the scripts read of `.env` a field of `AlchemyStage.schema`; each read by the
   declaration's `config`.
 - `LlmClient.layerClientFromConfig` reads `ANTHROPIC_API_KEY`, `layerClientFromKey` takes it, for

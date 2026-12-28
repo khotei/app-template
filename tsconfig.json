@@ -12,6 +12,8 @@
     { "path": "./apps/queues" },
     { "path": "./apps/api" },
     { "path": "./apps/workers" },
+    { "path": "./apps/ui/packages" },
+    { "path": "./apps/ui/kernel" },
     { "path": "./apps/ui/application" },
     { "path": "./apps/ui/web" },
     { "path": "./apps/e2e" },

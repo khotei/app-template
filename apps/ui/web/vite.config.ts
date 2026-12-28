@@ -4,7 +4,7 @@ import { defineConfig, type Plugin } from 'vite'
 import { Config, ConfigProvider, Effect, Option } from 'effect'
 import { plugin } from 'effect/ui/html/HtmlServerVite'
 
-import { UiEnv } from '#app/config/ui-env'
+import { UiEnv } from '@app-template/ui-packages/config'
 
 /**
  * Reloads the open page on a save of a module the server renders it from.

@@ -6,7 +6,7 @@ import { Stage } from 'alchemy/Stage'
 
 import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
 import { ConfigFields } from '@app-template/packages/config'
-import { UiEnv } from '@app-template/web/config'
+import { UiEnv } from '@app-template/ui-packages/config'
 
 import { apiDeadline } from '#runtime/apps/api-deadline'
 import { AppEnvResource } from '#runtime/common/app-env'
@@ -29,11 +29,13 @@ const buildSiteProps = ({ resolve }: Path.Path) =>
 const buildWebMemo = ({ resolve }: Path.Path) => ({
   include: [
     '**/*',
-    resolve(import.meta.dir, '../../apps/ui/application/{core,supporting,generic,kernel}/**'),
+    resolve(import.meta.dir, '../../apps/ui/application/{core,supporting,generic}/**'),
+    resolve(import.meta.dir, '../../apps/ui/kernel/api/**'),
+    resolve(import.meta.dir, '../../apps/ui/packages/config/**'),
     resolve(import.meta.dir, '../../application/public/**'),
     resolve(import.meta.dir, '../../application/*/*/domain/**'),
     resolve(import.meta.dir, '../../packages/{config,schema}/**'),
-    resolve(import.meta.dir, '../../apps/ui/application/package.json'),
+    resolve(import.meta.dir, '../../apps/ui/{application,kernel,packages}/package.json'),
     resolve(import.meta.dir, '../../{application,packages}/package.json'),
   ],
   lockfile: true,

@@ -375,7 +375,7 @@ _Avoid_: Adapter (a port's implementation), mapper, wrapper
 **API contract**:
 The api's HTTP surface, `application/public/rest-api`: the one `Api` (`api.http.ts`) of the
 groups the api serves, each in its module's folder, from the domain's schemas, taken through the
-modules' model entries, never a module's entry. The api serves it, and `apps/ui/application/` builds
+modules' model entries, never a module's entry. The api serves it, and `apps/ui/kernel/` builds
 its client from it.
 _Avoid_: DTO layer, SDK, wire schemas, shared domain
 
@@ -531,14 +531,14 @@ handler runs), processor, endpoint, queue consumer
 
 **Kernel**:
 The workspace `kernel/`: the data layer at its centre, and around it the tools of `packages/*`
-configured for this app. It holds no business rule and knows no module. The UI application has a
-kernel of its own, `apps/ui/application/kernel/`, always written with its owner.
+configured for this app. It holds no business rule and knows no module. The interfaces have a
+kernel of their own, `apps/ui/kernel/`, always written with its owner.
 _Avoid_: Shared kernel, common, core, shared, utils, platform
 
 **UI application**:
 The workspace `apps/ui/application/`: what any interface does with the api, in modules cut as a
-backend's are, over a kernel of its own. An interface (the web) is its host: it closes the ports the
-UI application leaves open, adds its views and starts up.
+backend's are, over the interfaces' kernel. An interface (the web) is its host: it closes the ports
+the UI application leaves open, adds its views and starts up.
 _Avoid_: Client (the api's), application (alone, the backend's), frontend, web, shared
 
 **Package**:

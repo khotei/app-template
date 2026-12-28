@@ -4,16 +4,14 @@
   "type": "module",
   "sideEffects": false,
   "imports": {
-    "#health/*": "./generic/health/*.ts",
-    "#kernel/*": "./kernel/*.ts"
+    "#health/*": "./generic/health/*.ts"
   },
   "exports": {
     "./health/domain": "./generic/health/domain/index.ts",
-    "./health/logic": "./generic/health/logic/index.ts",
-    "./kernel/api": "./kernel/api/index.ts"
+    "./health/logic": "./generic/health/logic/index.ts"
   },
   "dependencies": {
-    "@app-template/application": "workspace:*",
+    "@app-template/ui-kernel": "workspace:*",
     "effect": "catalog:effect"
   },
   "devDependencies": {

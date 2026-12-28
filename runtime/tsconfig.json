@@ -13,7 +13,7 @@
       "path": "../apps/queues"
     },
     {
-      "path": "../apps/ui/web"
+      "path": "../apps/ui/packages"
     },
     {
       "path": "../apps/workers"

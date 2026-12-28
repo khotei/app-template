@@ -1,7 +1,7 @@
 # ui/application
 
 What any interface does with the api, the web today and a terminal or a bot later: its models, its
-texts, its reads and acts and a screen's state, over a kernel of its own, in the forms of the
+texts, its reads and acts and a screen's state, over `ui/kernel`, in the forms of the
 backend's `application/`. An interface is its host, as a process is the backend's: it closes the
 ports, adds the views and starts up.
 
@@ -26,12 +26,10 @@ ports, adds the views and starts up.
 - Entries: `/<module>/domain` reaches no effect/ui; `/<module>/logic`, for a screen, gives the logics
   and the queries and Commands whose layers the interface provides. The entry for an interface with
   no screen comes with that interface.
-- Its tests aside, it imports `effect` and, of the workspaces, `@app-template/application/public/…`
-  alone. Only `queries/`, `commands/` and `logic/` import `effect/ui`, and none of its subfolders (a
-  renderer, its kit, its test drivers).
-- The kernel's part `api` holds the api's client and the union of the errors every call of it can
-  end in, as the client raises them. One `ApiClient` is one user: an interface that serves several
-  builds one for each.
+- Its tests aside, it imports `effect` and, of the workspaces, `@app-template/ui-kernel` and, in
+  `infra/` alone, `@app-template/application/public/…`, which the first repository declares. Only
+  `queries/`, `commands/` and `logic/` import `effect/ui`, and none of its subfolders (a renderer, its
+  kit, its test drivers).
 - A file of `queries/` ends in `.query`, of `commands/` in `.command` (effect/ui's `Command`), of
   `logic/` in `.logic`.
 - A module is built by its lines in this folder's `package.json`: the `exports` entries and the alias.

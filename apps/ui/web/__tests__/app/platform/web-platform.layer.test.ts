@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
 import { ConfigProvider, Effect, Layer } from 'effect'
 import { FetchHttpClient } from 'effect/http'
 
-import { ApiClient } from '@app-template/ui/kernel/api'
+import { ApiClient } from '@app-template/ui-kernel/api'
 
 import { WebPlatformLayer } from '#app/platform/web-platform.layer'
 import { buildFetch } from '#testing/fetch.test-fake'

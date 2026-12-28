@@ -5,8 +5,8 @@ import { Component } from 'effect/ui'
 import { HtmlLocator, HtmlPlay, HtmlScene } from 'effect/ui/html/testing'
 import { TestHost } from 'effect/ui/testing'
 
+import { ApiClient } from '@app-template/ui-kernel/api'
 import { GetHealth } from '@app-template/ui/health/logic'
-import { ApiClient } from '@app-template/ui/kernel/api'
 
 import { HealthPanelNoDeps } from '#health/health-panel.component'
 

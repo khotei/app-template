@@ -54,14 +54,14 @@ A ticket's branches, their merges and where its rounds stay:
 - **Scope.** `apps/ui/web` grown from its one page, with no framework beside `effect/ui`:
   - routes for the chat list and a chat (`Route`, `BrowserRouter` in the browser,
     `HtmlServerHttp.layerHttp` on the server, which answers an unknown URL 404);
-  - the api's reads as `Query` services over `apps/ui/application/`'s `ApiClient`, a reply's message
+  - the api's reads as `Query` services over `apps/ui/kernel/`'s `ApiClient`, a reply's message
     polled by `refetchInterval` until it is terminal; an ask, a retry and a delete as
     `Command`s that invalidate or write the queries they change;
   - the ask's form on `Validation`, a reply's text through `Markdown`, which renders no raw HTML;
   - components from `effect/ui/kit`, which ships them unstyled, each given its look in
     `apps/ui/web/kit/` by Tailwind over the tokens of `apps/ui/web/app/styles.css`;
   - tests at the component's seam on `effect/ui/testing` and `effect/ui/html/testing`.
-- **Fallback.** TanStack Start on React 19, `@effect/atom-react` over `apps/ui/application/`'s
+- **Fallback.** TanStack Start on React 19, `@effect/atom-react` over `apps/ui/kernel/`'s
   client and Chakra UI v3, taken in place of `effect/ui` only when a run shows it falling short of
   the Goal, and on the owner's word: every module of `effect/ui` is `@stability experimental`.
 - **Out of scope.** Authentication; mobile; i18n; the client bundle from S3
@@ -85,7 +85,7 @@ A ticket's branches, their merges and where its rounds stay:
   `IdentityClaims` under `Identity`.
 - **What the browser's bundle holds** is this ticket's to check: `make check` reads no bundle
   (the owner's word, 2026-11-25), and the browser's imports are held by the web's lint zone and its
-  manifest, and by the zones over `apps/ui/application/`, `application/public/` and a module's `domain/`.
+  manifest, and by the zones over the folders of `apps/ui/`, `application/public/` and a module's `domain/`.
 
 ### 9. `aws-deployment`
 

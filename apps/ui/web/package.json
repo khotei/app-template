@@ -9,7 +9,6 @@
     "#testing/*": "./__tests__/testing/*.ts"
   },
   "exports": {
-    "./config": "./app/config/index.ts",
     "./health": "./features/health/index.ts",
     "./kit/*": "./kit/*.ts"
   },
@@ -17,8 +16,9 @@
     "dev": "bun --env-file=../../../.env --env-file=../../../.alchemy/app.env --bun vite"
   },
   "dependencies": {
-    "@app-template/packages": "workspace:*",
     "@app-template/ui": "workspace:*",
+    "@app-template/ui-kernel": "workspace:*",
+    "@app-template/ui-packages": "workspace:*",
     "effect": "catalog:effect"
   },
   "devDependencies": {

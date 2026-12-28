@@ -5,7 +5,7 @@ import { TestClock } from 'effect/testing'
 import { HtmlLocator, HtmlPlay } from 'effect/ui/html/testing'
 import { Locator, TestHost } from 'effect/ui/testing'
 
-import { ApiClient } from '@app-template/ui/kernel/api'
+import { ApiClient } from '@app-template/ui-kernel/api'
 
 import { WebRoute } from '#app/pages/web.route'
 import { WebPlatformLayer } from '#app/platform/web-platform.layer'

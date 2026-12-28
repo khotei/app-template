@@ -1,0 +1,16 @@
+{
+  "name": "@app-template/ui-kernel",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#kernel/*": "./*.ts"
+  },
+  "exports": {
+    "./api": "./api/index.ts"
+  },
+  "dependencies": {
+    "@app-template/application": "workspace:*",
+    "effect": "catalog:effect"
+  }
+}

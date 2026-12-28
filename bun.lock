@@ -76,18 +76,33 @@
     "apps/ui/application": {
       "name": "@app-template/ui",
       "dependencies": {
-        "@app-template/application": "workspace:*",
+        "@app-template/ui-kernel": "workspace:*",
         "effect": "catalog:effect",
       },
       "devDependencies": {
         "@effect/vitest": "catalog:effect",
       },
     },
+    "apps/ui/kernel": {
+      "name": "@app-template/ui-kernel",
+      "dependencies": {
+        "@app-template/application": "workspace:*",
+        "effect": "catalog:effect",
+      },
+    },
+    "apps/ui/packages": {
+      "name": "@app-template/ui-packages",
+      "dependencies": {
+        "@app-template/packages": "workspace:*",
+        "effect": "catalog:effect",
+      },
+    },
     "apps/ui/web": {
       "name": "@app-template/web",
       "dependencies": {
-        "@app-template/packages": "workspace:*",
         "@app-template/ui": "workspace:*",
+        "@app-template/ui-kernel": "workspace:*",
+        "@app-template/ui-packages": "workspace:*",
         "effect": "catalog:effect",
       },
       "devDependencies": {
@@ -155,7 +170,7 @@
         "@app-template/kernel": "workspace:*",
         "@app-template/packages": "workspace:*",
         "@app-template/queues": "workspace:*",
-        "@app-template/web": "workspace:*",
+        "@app-template/ui-packages": "workspace:*",
         "@app-template/workers": "workspace:*",
         "@distilled.cloud/aws": "catalog:alchemy",
         "@effect/sql-pg": "catalog:effect",
@@ -269,6 +284,10 @@
     "@app-template/scripts": ["@app-template/scripts@workspace:scripts"],
 
     "@app-template/ui": ["@app-template/ui@workspace:apps/ui/application"],
+
+    "@app-template/ui-kernel": ["@app-template/ui-kernel@workspace:apps/ui/kernel"],
+
+    "@app-template/ui-packages": ["@app-template/ui-packages@workspace:apps/ui/packages"],
 
     "@app-template/web": ["@app-template/web@workspace:apps/ui/web"],
 

@@ -21,7 +21,7 @@ import { Stage } from 'alchemy/Stage'
 import { AlchemyStage, AppEnv, appEnvFileName } from '@app-template/kernel/config'
 import { type ConfigEntries, ConfigFields } from '@app-template/packages/config'
 import { ConfigWriter } from '@app-template/packages/config/writer'
-import { UiEnv } from '@app-template/web/config'
+import { UiEnv } from '@app-template/ui-packages/config'
 
 /** What the stack declared that a process of a tree's stage reaches. */
 interface AppEnvSources {

@@ -1,17 +1,13 @@
 # ui/web
 
-- The web declares `ui/application` and `packages`, no other workspace of the app: of `packages` it
-  imports `@app-template/packages/config` alone, never its `/writer`. A `packages` folder it starts
-  to import joins the `except` of the web's zone in the `[lint]` of `bunfig.toml`.
-- Its settings are its `/config`, which the stack reads too, to write them: that entry imports
-  nothing else of the web.
+- The web declares `ui/application`, `ui/kernel` and `ui/packages`, no other workspace of the app.
 - The `memo` of the web's build in `runtime` lists the folders the page is built from: one it does
   not list leaves the old web on a deploy.
 - Outer to inner: `app/` → `features/` → `kit/`. The modules, their business rules, queries and
   Commands are in `ui/application`; a feature composes one or several of them, a page composes
   features. One import goes up: a link anywhere is printed by the route union in `app/pages/`, so that
   file imports nothing of the web and is the one file of `app/` a feature imports.
-- `app/` is the shell: the browser's entry, the root page, the styles, `config/`, and
+- `app/` is the shell: the browser's entry, the root page, the styles, and
   - `pages/`, a `.page` for each route, which draws components of features;
   - `platform/`, the layer that makes the web the host of `ui/application`: it closes that part's
     ports over what the browser has (the api's address, `fetch`), as a process's `layerProcess` does,

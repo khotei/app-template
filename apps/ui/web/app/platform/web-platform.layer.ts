@@ -1,9 +1,9 @@
 import { ConfigProvider, Effect, Layer } from 'effect'
 import { Toaster } from 'effect/ui/kit'
 
-import { ApiClient } from '@app-template/ui/kernel/api'
+import { ApiClient } from '@app-template/ui-kernel/api'
+import { UiEnv } from '@app-template/ui-packages/config'
 
-import { UiEnv } from '#app/config/ui-env'
 import { ApiHttpClientLayer } from '#app/platform/api-http-client.layer'
 
 /**

@@ -271,8 +271,10 @@ ticket and is checked against it first.
   (`@app-template/web`), beside which a terminal would sit.
 - `ui/application` has the forms of the backend's `application/`: `domain/` (models, policies, errors,
   texts), `infra/`, `queries/`, `commands/`, `logic/`. Health is there as its one module.
-- `ui/web` is its host in a browser: `app/`, the shell with `pages/`, `platform/`, `config/` and
-  `server/`; `features/`, each composing modules of `ui/application`; `kit/`, which knows no feature.
+- Under both, `apps/ui/kernel` (`@app-template/ui-kernel`), the api's client and its errors, and
+  `apps/ui/packages` (`@app-template/ui-packages`), the interfaces' settings.
+- `ui/web` is its host in a browser: `app/`, the shell with `pages/`, `platform/` and `server/`;
+  `features/`, each composing modules of `ui/application`; `kit/`, which knows no feature.
 - The page is drawn by Tailwind over the tokens of the owner's design, in `app/styles.css`.
 - Seventeen rules are new in `.claude/rules/ui/`, two moved to `freshness.md`, and six changed.
 - The lint holds the order of the folders of a module, keeps the web's `kit/` free of features, and
@@ -290,10 +292,10 @@ ticket and is checked against it first.
   them to the processes' as it writes `.alchemy/app.env`.
 - L2.8, on the owner's ask for a clear structure of the web: five layouts were built on a copy with the
   planned chat, and current guides were read. The owner took the smallest, `app/`, `features/`, `kit/`,
-  with the modules in `ui/application` alone, over the same modules again in the web. The interfaces'
-  kernel stays in `ui/application` and the web's settings in the web, on the owner's pick, until a
-  second interface needs either.
+  with the modules in `ui/application` alone, over the same modules again in the web.
 - L2.9, on the owner's word: the settings are the interfaces' (`UiEnv`), not the web's alone.
+- L2.10, on the owner's word: the interfaces' kernel and settings are folders of `apps/ui` beside
+  `application/` and `web/`, `kernel/` and `packages/`, each a workspace.
 
 ## Knowledge
 
@@ -401,8 +403,11 @@ ticket and is checked against it first.
 - `[D]` 2026-12-28 This step is the architecture alone, in one PR into `main` the owner reviews: "I ment
   complete new ui architecture with new folders, rules, and other things", "after merge we will start
   new ticket about integrating identity into web".
-- `[D]` 2026-12-28 The web's settings live in the web: "Move to apps/ui ?", of `packages/ui/config`
-  (L2.7).
+- ~~`[D]` 2026-12-28 The web's settings live in the web: "Move to apps/ui ?", of `packages/ui/config`
+  (L2.7).~~ → 2026-12-28 below, "The interfaces' kernel and packages"
+- `[D]` 2026-12-28 The interfaces' kernel and packages are folders of `apps/ui`, with their settings in
+  the second: "no move them. ui/kernel ui/packages" (L2.10). Over the pick on a card minutes before,
+  "Keep both where they are".
 - `[D:ai]` 2026-12-28 Four rules change after an audit of the plan the owner asked for: a query's
   `staleTime` counts every writer; the notice of a lost api may close by itself; a repository over an
   api names a method by its endpoint's act; a form of one field needs no `Validation` where one schema
@@ -423,9 +428,9 @@ ticket and is checked against it first.
   `application/public/rest-api` — open
 - A request the contract's schema refuses before it is sent, a text past 20,000 code points, ends as
   a `SchemaError`, the same as an answer of another shape; shown by a run
-  over `chats.create` — `apps/ui/application/kernel/api/api.model.ts` — open, for L3's Shape
+  over `chats.create` — `apps/ui/kernel/api/api.model.ts` — open, for L3's Shape
 - Nothing logs an `ApiError`, so a page older than the api's contract fails with no trace outside
-  itself; the client's error now comes whole — `apps/ui/application/kernel/api/api.model.ts` — open,
+  itself; the client's error now comes whole — `apps/ui/kernel/api/api.model.ts` — open,
   for L3
 - Each caller joined `ApiFailure.tags` and `toApiError` by hand —
   `frontend/generic/health/queries/get-health.ts` — done in L1.10
@@ -433,7 +438,7 @@ ticket and is checked against it first.
   L1.10, effect/ui's message log sends a placeholder with a warning, and a server render drops the
   failed entry (`EncodeFailed`) and the browser asks again. Before a query over it is rendered on
   the server, or a log is turned on, it needs one: `HttpApiClientError.wrap` is the library's, at
-  the cost of the client's text — `apps/ui/application/kernel/api/api.model.ts` — open
+  the cost of the client's text — `apps/ui/kernel/api/api.model.ts` — open
 - A tab polls for good on an answer of another shape: `MessageRead.mayPass` asks again on
   a `SchemaError`, and `ListMessages` has no bound — Fit, "Through `chat`" — open, for L3's Shape
 - A chat created after its user left `/` is named nowhere, as no screen lists chats and
@@ -452,7 +457,7 @@ ticket and is checked against it first.
 - Under `MODE=stack` the page cannot reach the api: floci answers the preflight at a Function URL
   itself, with no CORS header. Whether it honours the `cors` prop of Alchemy's Function URL was not
   tried — `runtime/apps/api.app.ts` — open
-- The zones let pass: test support from a file directly in `application/public/`, `apps/ui/application/kernel/`
+- The zones let pass: test support from a file directly in `application/public/`, `apps/ui/kernel/`
   or `apps/ui/application/<type>/`; `effect/ui` and `effect/sql` in `application/public/`; `use-cases/`, a folder
   not there yet, importing `public/`; in `apps/ui/application/`, `domain/` importing `effect/http` or a
   type written `import('…')`; a feature of the web whose own line is not added yet, importing another. Only its manifest keeps the kernel, the apps and other packages
@@ -482,6 +487,6 @@ ticket and is checked against it first.
 - A time a user reads needs their zone, which the web gives by `DateTime.layerCurrentZoneLocal` in
   `app/platform/web-platform.layer.ts`; it joins with the first text that shows one — open, for L3
 - "Lost" is told in one place of the web, by a status of 500 and above; the chat needs the same answer
-  for a poll and a refusal: one pure predicate in `apps/ui/application/kernel/api/`, the errors staying
+  for a poll and a refusal: one pure predicate in `apps/ui/kernel/api/`, the errors staying
   raw (L1.10) — open, for L3
 - Safari, Firefox and a screen reader were not tried with the new page — `apps/ui/web/` — open
