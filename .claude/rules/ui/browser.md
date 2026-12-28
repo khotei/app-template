@@ -28,20 +28,6 @@ paths:
 - **Purpose:** whoever does not see the screen otherwise never learns that the answer came.
 - **Tier:** form.
 
-### lost-api-is-said-once
-- **Subject:** who tells the user that the api was not reached or answered with a 5xx.
-- **Requirement:** the app, once, from the `HttpClient` it gives the api's client: one notice, raised
-  when calls turn from answered to lost, and closed when one is answered again or by itself after a
-  while. No component raises one; what a component draws of its own failed query is not decided
-  here.
-- **Applicability:** effect/ui in Effect 4, in a browser; another interface says it by its own means.
-  A 5xx counts though its endpoint declares it. An answer below 500 raises no notice, whatever its
-  body: refused, broken off or of another shape.
-- **Purpose:** one outage fails every query on the page, and a poll again every few seconds: a notice
-  for each covers the page, and comes back as soon as the user closes it. Where nothing asks again,
-  a notice only an answer closes outlives the outage.
-- **Tier:** strict.
-
 ### popup-closed-by-its-owner
 - **Subject:** who holds whether a dialog, a menu or a popover is open.
 - **Requirement:** one of two, chosen by who may refuse a close:

@@ -4,7 +4,7 @@ import { HttpClient, HttpClientResponse } from 'effect/http'
 import { Spy } from 'effect/testing'
 import { Query, Renderer } from 'effect/ui'
 
-import { ApiClient } from '@app-template/ui-kernel/api'
+import { ApiClient } from '@app-template/ui-kernel/api-client'
 
 import { AuthenticateUser } from '#identity/commands/authenticate-user.command'
 

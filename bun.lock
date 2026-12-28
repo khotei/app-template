@@ -91,6 +91,9 @@
         "effect": "catalog:effect",
         "vite": "catalog:tools",
       },
+      "devDependencies": {
+        "@effect/vitest": "catalog:effect",
+      },
     },
     "apps/ui/packages": {
       "name": "@app-template/ui-packages",
