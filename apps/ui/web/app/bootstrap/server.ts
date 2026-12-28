@@ -1,8 +1,8 @@
 import { layerWebServer } from '@app-template/ui-kernel/web-bootstrap/server'
 
-import { WebRoot } from '#app/root/web-root.component'
+import { Root } from '#app/bootstrap/root.component'
 import { PagesRoute } from '#pages/pages.route'
 
 export { prerender } from '@app-template/ui-kernel/web-bootstrap/server'
 
-export default layerWebServer(WebRoot, { routes: PagesRoute })
+export default layerWebServer(Root, { routes: PagesRoute })

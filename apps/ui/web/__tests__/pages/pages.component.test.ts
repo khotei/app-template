@@ -7,8 +7,8 @@ import { Locator, TestHost } from 'effect/ui/testing'
 
 import { ApiClient } from '@app-template/ui-kernel/api'
 
-import { WebRoot } from '#app/root/web-root.component'
-import { WebRootLayer } from '#app/root/web-root.layer'
+import { Root } from '#app/bootstrap/root.component'
+import { RootLayer } from '#app/bootstrap/root.layer'
 import { Pages } from '#pages/pages.component'
 import { PagesRoute } from '#pages/pages.route'
 import { buildFetch, buildFetchInTurn } from '#testing/fetch.test-fake'
@@ -29,7 +29,7 @@ const WebHostTest = ConfigProvider.layer(ConfigProvider.fromUnknown({ VITE_API_U
 )
 
 /** The page's own services beside its host, for a case that calls the api again after the page. */
-const PagesServicesTest = WebRootLayer.pipe(Layer.provideMerge(WebHostTest))
+const PagesServicesTest = RootLayer.pipe(Layer.provideMerge(WebHostTest))
 
 const answerOk = async () => Response.json({ status: 'ok' })
 const answerDown = async () => new Response('down', { status: 503 })
@@ -37,7 +37,7 @@ const answerDown = async () => new Response('down', { status: 503 })
 describe('Pages', () => {
   it.effect('says in an alert that the health check itself broke', () =>
     Effect.gen(function* () {
-      const play = yield* HtmlPlay.make(WebRoot, { route: PagesRoute.Home() })
+      const play = yield* HtmlPlay.make(Root, { route: PagesRoute.Home() })
 
       yield* play
         .expect(HtmlLocator.role('alert'))
@@ -55,7 +55,7 @@ describe('Pages', () => {
 
   it.effect('says the status the api answers, and raises no notice', () =>
     Effect.gen(function* () {
-      const play = yield* HtmlPlay.make(WebRoot, { route: PagesRoute.Home() })
+      const play = yield* HtmlPlay.make(Root, { route: PagesRoute.Home() })
 
       yield* play.expect(HtmlLocator.role('status')).toHaveText('API status: ok')
       yield* play.expect(notice).toBeAbsent()
@@ -67,7 +67,7 @@ describe('Pages', () => {
 
   it.effect('says a lost api in a notice that goes by itself, and the status as unavailable', () =>
     Effect.gen(function* () {
-      const play = yield* HtmlPlay.make(WebRoot, { route: PagesRoute.Home() })
+      const play = yield* HtmlPlay.make(Root, { route: PagesRoute.Home() })
 
       yield* TestClock.adjust('9999 millis')
       yield* play.expect(notice).toHaveCount(1)

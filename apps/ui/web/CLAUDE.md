@@ -10,15 +10,15 @@
 - `app/` is the shell:
   - `bootstrap/`, the web's two entries, each a call of `web-bootstrap` of `ui/kernel` with the web's
     root and routes: `browser.ts`, linked by `index.html`, and `server.ts`, which renders the page;
-  - `root/`, the one composition both entries draw: the pages over the layer that makes the web the
-    host of `ui/application`, which closes that part's ports over what the browser has (the api's
-    address, `fetch`), as a process's `layerProcess` does, with the settings Vite bakes in, so an
-    entry provides neither. The server builds it too as it renders, so nothing in it calls the api or
-    acts for a user at its start: a component drawn in the browser does;
+    and beside them the root, the one composition both draw: the pages over the layer that makes the
+    web the host of `ui/application`, which closes that part's ports over what the browser has (the
+    api's address, `fetch`), as a process's `layerProcess` does, with the settings Vite bakes in, so
+    an entry provides neither. The server builds it too as it renders, so nothing in it calls the api
+    or acts for a user at its start: a component drawn in the browser does;
   - `infra/`, what wraps a thing the browser gives, as the `HttpClient` over its `fetch`.
 - `pages/` holds the route union, a folder for each route with its `.page`, which draws components of
   features, and the component over them, which draws the open route's page and what stands over every
-  page (the notices). It leaves open what its features call, for `app/root/` to close.
+  page (the notices). It leaves open what its features call, for the root in `app/bootstrap/` to close.
 - A feature `features/<name>/` is what changes together and could be removed alone, a flat folder
   told apart by suffix, reached by its `index.ts`. No feature imports another: a state two need is in
   `ui/application`, a look two need goes to `kit/`, and the page draws them side by side. A new
