@@ -16,13 +16,11 @@ ports, adds the views and starts up.
 - The core model of a module is declared here, never taken from a backend's module: the api is read
   as a database is, by `infra/` alone. It keeps the backend's words, each error its name. An answer
   no model stands for (a health check) is a struct in its query's file.
-- A Command is a use case. It alone calls a service or a repository's write, a query a repository's
-  read; a logic raises Commands and reads queries.
-- One logic is one state that lives and dies together: a part shown while another is gone has a
-  logic of its own, and two that always change together are one. It leans on no key of its host:
-  other props start it over by `onPropsChange`, and a result it hears says what it is of.
-- A port is what the interface closes: `HttpClient`, the api's address, a time zone. `infra/` or the
-  kernel reads it, never `domain/`.
+- A Command does a use case's work and is named for its act alone (`AskMessage`, no `UseCase`). It
+  alone calls a service or a repository's write, a query a repository's read; a logic raises Commands
+  and reads queries.
+- The ports an interface closes, as `environment-comes-from-the-host` asks, are `HttpClient`, the
+  api's address and, once a text shows a time, the time zone; `infra/` and the kernel read them.
 - A sentence of `domain/` says what happened, in words any interface can say. What its user does
   next ("Reload the page.") is the interface's.
 - Entries: `/<module>/domain` reaches no effect/ui; `/<module>/logic`, for a screen, gives the logics

@@ -15,6 +15,5 @@
   look there.
 - The server builds the page's layers as it renders, so its entry provides the settings the
   browser's does, the ones Vite bakes in: a page renders whatever the server's environment holds.
-- The page's styles are `app/styles.css`: its tokens are the only colours, sizes and shadows a class
-  names. Of a class the lint reads the strings in `.class(…)` and in a constant named `…Look` or
-  `…Looks`.
+- The page's styles and its `@theme` are `app/styles.css`. Of a class the lint reads the strings in
+  `.class(…)` and in a constant named `…Look` or `…Looks`: one held by another name passes unread.

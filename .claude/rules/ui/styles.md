@@ -32,8 +32,7 @@ paths:
   ```
 
 - **Applicability:** Tailwind CSS 4 with effect/ui in Effect 4.
-  - A piece that reads a component's own queries, or keeps state, is the fragment or the component
-    that asks for; its forms stay a record.
+  - A fragment or a component that takes forms keeps them in such a record too.
   - Different elements of one file that share only classes (a title and a label) share a constant.
   - What a line of utilities cannot say plainly (layered gradients, a surface with media queries of
     its own) is an `@utility`. `@apply` and `@layer components` name no look, though the library's
@@ -71,10 +70,10 @@ paths:
 
 ### look-value-is-a-theme-token
 - **Subject:** a colour, a font, a text size, a radius, a shadow.
-- **Requirement:** it is a token of the stylesheet's `@theme`: a colour and a text size named by role
-  (`bg-surface`, `text-label`), a radius and a shadow by step (`rounded-lg`); never a palette's
-  colour nor a value in brackets (`bg-[#1d4ed8]`). The defaults of each kind the theme sets are reset
-  (`--color-*: initial`).
+- **Requirement:** it is a token of the stylesheet's `@theme`: a colour, a text size and a shadow
+  named by role (`bg-surface`, `text-label`, `shadow-raised`), a radius by step (`rounded-lg`); never
+  a palette's colour nor a value in brackets (`bg-[#1d4ed8]`). The defaults of each kind the theme
+  sets are reset (`--color-*: initial`).
 - **Applicability:** Tailwind CSS 4. A length of the layout takes the spacing scale (`max-w-96`). A
   value one `@utility` alone draws with stays in it.
 - **Purpose:** a change of the theme reaches every place it is used, and after the reset a colour from

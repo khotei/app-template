@@ -37,7 +37,7 @@ paths:
   follows from a query's result: loading, lost, not found, waiting for an answer.
 - **Requirement:** the result is matched in one place, and no piece matches it itself. That place is
   one pure function outside every view, beside the logic where the logic is kept apart, and it
-  answers a tagged union (`OrderScreenPolicy.build(result)`), which each piece matches or takes a
+  answers a tagged union (`OrderScreenState.build(result)`), which each piece matches or takes a
   value computed from.
 - **Applicability:** effect/ui in Effect 4. While one interface draws the screen, one view may match
   the result instead and hand each piece what it shows. Neither a mode the user's act changes nor a

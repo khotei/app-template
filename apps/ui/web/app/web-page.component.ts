@@ -8,7 +8,7 @@ import { HealthText } from '@app-template/ui/health/domain'
 import { WebPlatformLayer } from '#web/app/web-platform.layer'
 import { WebRoute } from '#web/app/web-route'
 import { HealthPanel } from '#web/features/health/health-panel.component'
-import { Notice } from '#web/shared/card.view'
+import { InlineAlert } from '#web/shared/card.view'
 import { PageFrame } from '#web/shared/page-frame.view'
 import { Toasts } from '#web/shared/toasts.view'
 
@@ -32,7 +32,7 @@ export const WebPageNoDeps = Html.component({
             content: [
               h.div
                 .class('m-auto py-4')
-                .children(HealthPanel(h, { fallback: () => Notice(h, HealthText.broken) })),
+                .children(HealthPanel(h, { fallback: () => InlineAlert(h, HealthText.broken) })),
             ],
           }),
           ToasterRelay(h, {}),

@@ -2,6 +2,7 @@
 paths:
   - "apps/ui/web/app/**"
   - "apps/ui/web/features/**"
+  - "apps/ui/web/shared/**"
   - "apps/ui/web/index.html"
 ---
 

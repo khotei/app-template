@@ -3,7 +3,7 @@ import type { Html } from 'effect/ui/html'
 
 /**
  * The page's frame: the panel, as high as the screen, and in it the page's content, which alone
- * scrolls. The box that scrolls is the container the content's own looks ask how wide they are.
+ * scrolls.
  */
 export const PageFrame = <M, C extends View.Children<M>>(
   h: Html.H<M>,
@@ -19,7 +19,7 @@ export const PageFrame = <M, C extends View.Children<M>>(
         .children(
           h.div
             .class(
-              '@container flex min-h-0 grow flex-col overflow-y-auto overscroll-contain px-4 -outline-offset-2',
+              'flex min-h-0 grow flex-col overflow-y-auto overscroll-contain px-4 -outline-offset-2',
             )
             .children(
               h.div

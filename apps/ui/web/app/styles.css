@@ -55,6 +55,9 @@
   --radius-xl: 1.625rem;
   --radius-2xl: 2rem;
 
+  --drop-shadow-*: initial;
+  --inset-shadow-*: initial;
+  --text-shadow-*: initial;
   --shadow-*: initial;
   --shadow-edge: inset 0 1px 0 rgb(255 255 255 / 0.07);
   --shadow-rim:

@@ -113,6 +113,10 @@ selectors = [
     { target = "./apps/ui/application/**", from = "./application/{core,supporting,generic}/**", message = "of application/ the interfaces' logic imports public/ alone: its models are its own" },
     { target = "./apps/ui/application/{core,supporting,generic}/*/{*,!(infra|__tests__)/**}", from = "./application/public/**", message = "of a module only infra/ reads the contract" },
     { target = "./apps/ui/application/*/*/domain/**", from = "./apps/ui/application/{kernel/*/!(*.model).ts,kernel/*/*/**,*/*/!(domain)/**}", message = "domain/ imports no other folder of a module, and of the kernel its models alone" },
+    { target = "./apps/ui/application/*/*/infra/**", from = "./apps/ui/application/*/*/!(domain|infra|__*__)/**", message = "infra/ imports its domain/, never a layer above it" },
+    { target = "./apps/ui/application/*/*/services/**", from = "./apps/ui/application/*/*/!(domain|infra|services|__*__)/**", message = "services/ import domain/ and infra/, never a layer above them" },
+    { target = "./apps/ui/application/*/*/queries/**", from = "./apps/ui/application/*/*/!(domain|infra|services|queries|__*__)/**", message = "queries/ import domain/, infra/ and services/, never a layer above them" },
+    { target = "./apps/ui/application/*/*/commands/**", from = "./apps/ui/application/*/*/!(domain|infra|services|queries|commands|__*__)/**", message = "commands/ import what stands below them, never a layer above them" },
     { target = "./apps/ui/application/kernel/**", from = "./apps/ui/application/{core,supporting,generic}/**", message = "this kernel imports no module" },
     { target = "./apps/ui/application/{*,*/*,*/*/{*,!(queries|commands|logic|__tests__)/**}}", from = ["./apps/ui/application/*/*/{queries,commands,logic}/**", "./node_modules/.bun/effect@*/node_modules/effect/**/ui/**"], message = "only queries/, commands/ and logic/ import effect/ui: the rest serves an interface with no screen too" },
     { target = "./apps/ui/application/*/*/{queries,commands,logic}/**", from = "./node_modules/.bun/effect@*/node_modules/effect/**/ui/*/**/*", message = "queries/, commands/ and logic/ import no subfolder of effect/ui, neither a renderer, its kit nor its test drivers: the interface adds the view" },
@@ -181,7 +185,7 @@ rules = { "sort-keys" = "off" }
 
 [[lint.overrides]]
 files = ["apps/ui/web/**/*.ts"]
-rules = { "better-tailwindcss/no-concatenated-classes" = "error", "better-tailwindcss/no-conflicting-classes" = "error", "better-tailwindcss/no-restricted-classes" = ["error", { restrict = [{ message = "a colour is a token of app/styles.css", pattern = '^.*\[(#|color:|(rgb|hsl|oklch|oklab|lch|lab|color)a?\().*$' }] }], "better-tailwindcss/no-unknown-classes" = "error" }
+rules = { "better-tailwindcss/no-concatenated-classes" = "error", "better-tailwindcss/no-conflicting-classes" = "error", "better-tailwindcss/no-restricted-classes" = ["error", { restrict = [{ message = "a colour, a text size, a font, a radius and a shadow are tokens of app/styles.css", pattern = '^(.*:)?((bg|text|font|rounded|shadow|inset-shadow|drop-shadow|text-shadow|border|outline|ring|fill|stroke|decoration|accent|caret|divide|from|via|to)(-[a-z]+)*-[\[(]|\[[a-z-]+:).*$' }] }], "better-tailwindcss/no-unknown-classes" = "error" }
 
 [fmt]
 printWidth = 100

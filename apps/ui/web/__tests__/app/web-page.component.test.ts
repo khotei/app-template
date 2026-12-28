@@ -18,7 +18,7 @@ const apiUrl = 'http://api.test'
  * The notice while it is open. A closed one stays in the tree until its exit transition ends, which
  * no Play runs.
  */
-const notice = HtmlLocator.role('alertdialog', { name: "Can't reach the server" }).pipe(
+const notice = HtmlLocator.role('alertdialog', { name: 'The server is not answering' }).pipe(
   Locator.and(Locator.not(Locator.attr('data-ending-style'))),
 )
 
@@ -68,8 +68,9 @@ describe('WebPage', () => {
     Effect.gen(function* () {
       const play = yield* HtmlPlay.make(WebPage, { route: WebRoute.Home() })
 
+      yield* TestClock.adjust('9999 millis')
       yield* play.expect(notice).toHaveCount(1)
-      yield* TestClock.adjust('10 seconds')
+      yield* TestClock.adjust('1 millis')
 
       yield* play.expect(notice).toBeAbsent()
       yield* play.expect(HtmlLocator.role('status')).toHaveText('API status: unavailable')

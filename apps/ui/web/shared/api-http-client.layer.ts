@@ -27,7 +27,7 @@ export const ApiHttpClientLayer = Layer.effect(
           id: lostNoticeId,
           priority: 'high',
           timeout: 10_000,
-          title: "Can't reach the server",
+          title: 'The server is not answering',
         })
       }
     })

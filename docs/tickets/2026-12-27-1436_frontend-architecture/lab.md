@@ -237,15 +237,16 @@ credential on disk. To `Later`: a bot, mobile.
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
 | L1 | Move the contract to `application/public/rest-api`; open `frontend/` with health over it; the generated client and the snapshot go; the web's audit is fixed · `make check`, then `make app-start`: `/` shows "API status: ok" | minimal | build | done |
-| L2 | The UI's architecture: `apps/ui/{application,web}`, the rules of the UI, the web as a host, Tailwind over the design's tokens, and the lint that holds them, shown on health · `make check`, then `make app-start`: `/` shows "API status: ok" in the design's frame | minimal | build | in review |
+| L2 | The UI's architecture: `apps/ui/{application,web}`, the rules of the UI, the web as a host, Tailwind over the design's tokens, and the lint that holds them, shown on health · `make check`, then `make app-start`: `/` shows "API status: ok" in the design's frame | minimal | build | in progress |
 | L3 | The chat: Home and one chat by the owner's design, with the shared part under them: ask, land in the new chat, see the reply, ask again · `make app-start`, in a browser | minimal | build | todo |
 | L4 | Later: the items of the open list the owner picks | hard | build | todo |
 
 Between L2 and L3 the web learns who its user is, in a ticket of its own: it registers and
 authenticates the user on start, so that every later step calls the api as that user.
 
-Resume: L2 waits for the owner's review of its PR into `main`. After the merge: the identity ticket,
-then L3, whose plan was drafted before that ticket and is checked against it first.
+Resume: L2, `review`: its PR into `main` waits for the owner. Reread `SKILL.md`, `review.md`, `step.md`
+and `branches.md`. After the merge: the identity ticket, then L3, whose plan was drafted before that
+ticket and is checked against it first.
 
 ## L1 — The contract moves, `frontend/` opens with health
 
@@ -264,7 +265,7 @@ then L3, whose plan was drafted before that ticket and is checked against it fir
 
 ## L2 — The UI's architecture
 
-### Output
+### Shape
 
 - `frontend/` and `apps/web` are `apps/ui/application` (`@app-template/ui`) and `apps/ui/web`
   (`@app-template/web`), beside which a terminal would sit.
@@ -273,23 +274,32 @@ then L3, whose plan was drafted before that ticket and is checked against it fir
 - `ui/web` is its host in a browser: `app/web-platform.layer.ts` closes what the shared part leaves
   open, once; `shared/` holds the pieces that know no feature; `features/` the views.
 - The page is drawn by Tailwind over the tokens of the owner's design, in `app/styles.css`.
-- Sixteen rules are new in `.claude/rules/ui/`, two moved to `freshness.md`, and six changed.
-- The lint holds the order of the new folders, and refuses a class Tailwind does not know and a colour
-  written by hand. Each ban was seen to refuse a planted file.
+- Seventeen rules are new in `.claude/rules/ui/`, two moved to `freshness.md`, and six changed.
+- The lint holds the order of the folders of a module, keeps the web's `shared/` free of features, and
+  refuses a class Tailwind does not know and a colour written by hand. Each ban was seen to refuse a
+  planted file; the forms that pass are in `Later`.
 - Not in it: identity, the chat, a terminal.
+
+### Notes
+
+- Review of L2.2 to L2.5 by three agents, 28 findings, fixed in L2.6: health was asked once for the
+  page's life, against `stale-time-counts-every-writer`; the class lint passed `bg-[red]`; the order of
+  the folders was held in part; the rest are words of rules and docs.
 
 ## Knowledge
 
 - `[D]` 2026-12-27 The size is minimal: L1 to L3 of Options, picked by the owner on a decision card.
-- `[D]` 2026-12-27 The frontend uses the contract `apps/rest-api` directly, and may import a
+- ~~`[D]` 2026-12-27 The frontend uses the contract `apps/rest-api` directly, and may import a
   module's `/domain`, on the condition that they carry no backend infrastructure. "I am not against
   importing the domains"; "I am not against using the REST API directly". Shown by a bundle of the
   contract in a copy of the tree: 41 files, `apps/rest-api`, four `/domain` entries and
-  `packages/schema`, of the libraries `effect` alone.
+  `packages/schema`, of the libraries `effect` alone.~~ → 2026-12-27 below, "The frontend writes its
+  core models"; the contract used directly stays
 - `[D]` 2026-12-27 The OpenAPI snapshot goes with the generated client: "Yes, we delete it, if we can
   use the native client built from the REST API". Over Fit's "`openapi.json` stays".
-- `[D]` 2026-12-27 The shared logic is not in `apps/`: "apps are for applications, and the frontend
-  is a shared logic for them". Over Fit's place, `apps/frontend`.
+- ~~`[D]` 2026-12-27 The shared logic is not in `apps/`: "apps are for applications, and the frontend
+  is a shared logic for them". Over Fit's place, `apps/frontend`.~~ → 2026-12-28 below, "The
+  interfaces' part and the interfaces are one folder"
 - ~~`[D]` 2026-12-27 The contract moves from `apps/rest-api` to `application/rest-api`, and the shared
   UI logic sits beside it in `application/ui/<module>`, over the ready client the contract gives. The
   owner takes it as a trade-off: the contract "is not application", but so the order of imports
@@ -301,10 +311,11 @@ then L3, whose plan was drafted before that ticket and is checked against it fir
 - `[D]` 2026-12-27 The frontend's structure is familiar to whoever works on the backend, with its own
   kernel and packages; what starts an interface and its settings may differ between the web and a
   terminal. "A person who starts with the frontend gets the same experience."
-- `[D]` 2026-12-27 The layout: a root `frontend/` with its own `core/`, `supporting/`, `generic/` and
+- ~~`[D]` 2026-12-27 The layout: a root `frontend/` with its own `core/`, `supporting/`, `generic/` and
   `kernel/`, as a backend's modules and kernel are; the contract in `application/common/rest-api`.
   "The layout suits me"; `common`, not `contracts`, so that "other common things" can go there. Order:
-  `apps` → `frontend` → `application/common` → modules' `/domain`.
+  `apps` → `frontend` → `application/common` → modules' `/domain`.~~ → 2026-12-28 below, "The
+  interfaces' part and the interfaces are one folder"; the contract's folder, 2026-12-27 below
 - `[D]` 2026-12-27 A frontend module's core model is the source, in its `domain/`; a view, a screen's
   state and a request's body are computed from it. The api is a source like a database: a repository
   assembles the model from its answer, and the model does not depend on the contract.
@@ -432,7 +443,8 @@ then L3, whose plan was drafted before that ticket and is checked against it fir
   tried — `runtime/apps/api.app.ts` — open
 - The zones let pass: test support from a file directly in `application/public/`, `apps/ui/application/kernel/`
   or `apps/ui/application/<type>/`; `effect/ui` and `effect/sql` in `application/public/`; `use-cases/`, a folder
-  not there yet, importing `public/`. Only its manifest keeps the kernel, the apps and other packages
+  not there yet, importing `public/`; in `apps/ui/application/`, `domain/` importing `effect/http` or a
+  type written `import('…')`; one feature of the web importing another. Only its manifest keeps the kernel, the apps and other packages
   out of `apps/ui/application/` — `bunfig.toml` — open, the last for L3, which adds `packages`
 - Two e2e runs of one tree at once fail with `template database "e2e_template" does not exist`, as
   each drops it at its start; seen once, a session's `make check` beside the implementer's stop hook,
@@ -454,7 +466,7 @@ then L3, whose plan was drafted before that ticket and is checked against it fir
 - No test holds that `main.ts` looks up the ids the server writes, nor that the server's entry
   provides `PageConfigLayer`: only a run of the built web shows them — `apps/ui/web/app/main.ts`,
   `apps/ui/web/server/main.ts` — open
-- After an outage the panel keeps "unavailable" until its query is asked again, and nothing asks it —
+- After an outage the panel keeps "unavailable" until its tab is shown again —
   `apps/ui/application/generic/health/` — open
 - A time a user reads needs their zone, which the web gives by `DateTime.layerCurrentZoneLocal` in
   `app/web-platform.layer.ts`; it joins with the first text that shows one — open, for L3

@@ -100,7 +100,7 @@ share. Why:
 - **A folder per level, beside the source.** Each part keeps its unit tests in its own `__tests__/`
   and its integration tests in `__e2e__/`: a module (`application/<type>/<module>/__tests__/`,
   `application/<type>/<module>/__e2e__/`), a kernel part (`kernel/<part>/__tests__/`,
-  `kernel/<part>/__e2e__/`), a module or a kernel part of the interfaces' application
+  `kernel/<part>/__e2e__/`), a module or a kernel part of the UI application
   (`apps/ui/application/<type>/<module>/__tests__/`, `apps/ui/application/kernel/<part>/__tests__/`,
   unit tests alone), a package or a package's sub-entry (`packages/aws/queue/__e2e__/`), and an app,
   `runtime` and `scripts` at their top; the test app `apps/e2e` holds the system tests. A test
@@ -135,7 +135,7 @@ Which suite runs where:
 | flow | `application/<type>/<module>/__e2e__/use-cases/` | Postgres (`DatabaseClientTest`): a race or a rollback of a use case's writes together, its repositories real, its outside client or its queue doubled |
 | boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an adapter's suite in `application/<type>/<module>/__tests__/infra/adapters/` | the e2e run's floci; the assistant over a recording client |
 | tools | `kernel/<part>/__tests__/`, `packages/<package>/__tests__/` | memory only |
-| the interfaces' application | `apps/ui/application/kernel/<part>/__tests__/`, `apps/ui/application/<type>/<module>/__tests__/` | memory only: the api's real client over a double of `HttpClient` |
+| the UI application | `apps/ui/application/kernel/<part>/__tests__/`, `apps/ui/application/<type>/<module>/__tests__/` | memory only: the api's real client over a double of `HttpClient` |
 | apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutesLayer`), served by `BunHttpServer.layerTest`, and the queue handlers (directly, `apps/queues/__tests__/<module>/`), over `Layer.mock` of the service each reads; no unit suite builds a service's `layer`, which the assembled suites do |
 | task layer | `scripts/__tests__/` | the commands of a stage and of a worktree, through `Command.runWith`, over a fake spawner that records each argv after the variables it sets and answers it as a case says, by a text or an exit code, one for every call or a script of them (`recordSpawner`), a file system that holds the tree's `.env` or a temporary folder of worktrees, and a terminal pressing a case's keys (`layerTerminalTest`) |
 | assembled | `apps/e2e/api/`: the journey, another user's refusal and the faults that cross a process, each a request to the api | both app layers in one runtime (`layerStandTest`) |
@@ -573,7 +573,7 @@ folder of `packages/`, where it knows no app, never in a workspace of its own: t
 workspace of the app but those two. What each may hold is in
 [apps/ui/application/CLAUDE.md](../../apps/ui/application/CLAUDE.md) and
 [packages/CLAUDE.md](../../packages/CLAUDE.md), and what a new package adds to the web's lint zone
-and its build in [apps/CLAUDE.md](../../apps/CLAUDE.md) ([Boundary
+and its build in [apps/ui/web/CLAUDE.md](../../apps/ui/web/CLAUDE.md) ([Boundary
 guards](architecture.md#boundary-guards)).
 
 ### Add a package
