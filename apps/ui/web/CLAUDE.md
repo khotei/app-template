@@ -12,10 +12,11 @@
     root and routes: `browser.ts`, linked by `index.html`, and `server.ts`, which renders the page;
     and beside them the root, the one composition both draw: the pages over the layer that makes the
     web the host of `ui/application`, which closes that part's ports over what the browser has (the
-    api's address, `fetch`), as a process's `layerProcess` does, with the settings Vite bakes in, so
-    an entry provides neither. The server builds it too as it renders, so nothing in it calls the api
-    or acts for a user at its start: a component drawn in the browser does. What the web's calls of
-    the api do besides is given to the kernel's `ApiClient`, not wrapped in a client of the web's own.
+    api's address, `fetch`), as a process's `layerProcess` does. It reads that address by
+    `UiEnv.config` from the settings `web-bootstrap` gives it, so an entry provides neither. The
+    server builds it too as it renders, so nothing in it calls the api or acts for a user at its
+    start: a component drawn in the browser does. What the web's calls of the api do besides is given
+    to the kernel's `ApiClient`, not wrapped in a client of the web's own.
 - `pages/` holds the route union, a folder for each route with its `.page`, which draws components of
   features, the component over them, which draws the open route's page and what stands over every
   page (the notices), and beside it the state over every page (whether the api is lost) and a
@@ -32,8 +33,8 @@
   no `.logic`.
 - `kit/` holds the pieces any feature draws, which know none, one with state too; a part of
   effect/ui's kit gets its look there. It has no `index.ts`: a piece is `@app-template/web/kit/<file>`.
-- The server builds the page's layers as it renders, by the settings Vite bakes into the root: a page
-  renders whatever the server's environment holds.
+- The server builds the page's layers as it renders, by the settings Vite bakes in: a page renders
+  whatever the server's environment holds.
 - At the web's root are `index.html`, as effect/ui's Vite plugin reads it at Vite's root, which
   Alchemy sets to this folder, and `styles.css` it links, the page's styles and its `@theme`. Of a
   class the lint reads the strings in `.class(…)` and in a constant named `…Look` or `…Looks`: one

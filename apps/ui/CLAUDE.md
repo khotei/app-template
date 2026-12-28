@@ -16,8 +16,9 @@ The interfaces and what they share, each folder a workspace of its own.
   another place and one import of the wrong one brings Vite or the server into the page: `/browser`,
   the page in the browser; `/server`, the page on the web's server, which takes the web's
   `index.html` from the module Vite alone gives, so no test imports it; and `/vite`, the web's Vite
-  config as one plugin. What a web's root is composed of, its client of the api and its settings,
-  stays in the web, as another web may call no api.
+  config as one plugin. The first two give the root the settings Vite bakes in, whatever they are;
+  what a web's root is composed of, its client of the api too, stays in the web, as another web may
+  call no api.
 - The kernel's `tsconfig.json` has the DOM's types and its `package.json` Vite for `web-bootstrap`,
   so `tsc` passes both in `api` too: review keeps them out.
 - An error of the contract that `ApiError` holds is an export of `/api` too: the inferred type of a
