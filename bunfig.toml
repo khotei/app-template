@@ -14,7 +14,7 @@ typeAware = true
 # `…Looks`. Without `cwd` it finds no Tailwind from the root, checks nothing and passes.
 [lint.settings.better-tailwindcss]
 cwd = "./apps/ui/web"
-entryPoint = "./app/browser/styles.css"
+entryPoint = "./app/bootstrap/browser/styles.css"
 selectors = [
   { kind = "callee", name = "^class$", match = [{ type = "strings" }] },
   { kind = "variable", name = "^.*[lL]ooks?$", match = [
@@ -119,7 +119,7 @@ selectors = [
     { target = "./apps/ui/application/{core,supporting,generic}/*/{*,!(infra|__tests__)/**}", from = "./application/public/**", message = "of a module only infra/ reads the contract" },
     { target = ["./apps/ui/application/**", "./apps/ui/kernel/{*,!(web-bootstrap)/**}"], from = "./apps/ui/kernel/web-bootstrap/**", message = "kernel/web-bootstrap starts a web: a terminal and a bot take what stands here" },
     { target = ["./apps/ui/!(kernel)/{app,pages,features,kit}/**", "./apps/ui/kernel/web-bootstrap/!(web-plugin.util).ts"], from = "./apps/ui/kernel/web-bootstrap/web-plugin.util.ts", message = "webPlugin runs in Vite, never in a page: vite.config.ts alone imports it" },
-    { target = ["./apps/ui/!(kernel)/{app/{*,!(server)/**},{pages,features,kit}/**}", "./apps/ui/!(kernel)/vite.config.ts", "./apps/ui/kernel/web-bootstrap/!(web-server.layer).ts"], from = "./apps/ui/kernel/web-bootstrap/web-server.layer.ts", message = "layerWebServer takes the document Vite gives the server: a web's app/server/ alone imports it" },
+    { target = ["./apps/ui/!(kernel)/{app/{*,!(bootstrap)/**,bootstrap/{*,!(server)/**}},{pages,features,kit}/**}", "./apps/ui/!(kernel)/vite.config.ts", "./apps/ui/kernel/web-bootstrap/!(web-server.layer).ts"], from = "./apps/ui/kernel/web-bootstrap/web-server.layer.ts", message = "layerWebServer takes the document Vite gives the server: a web's app/bootstrap/server/ alone imports it" },
     { target = "./apps/ui/application/*/*/domain/**", from = ["./apps/ui/application/*/*/!(domain)/**", "./apps/ui/kernel/*/{!(*.model).ts,*/**}"], message = "domain/ imports no other folder of a module, and of the kernel its models alone" },
     { target = "./apps/ui/application/*/*/infra/**", from = "./apps/ui/application/*/*/!(domain|infra|__*__)/**", message = "infra/ imports its domain/, never a layer above it" },
     { target = "./apps/ui/application/*/*/services/**", from = "./apps/ui/application/*/*/!(domain|infra|services|__*__)/**", message = "services/ import domain/ and infra/, never a layer above them" },
@@ -192,7 +192,7 @@ rules = { "sort-keys" = "off" }
 
 [[lint.overrides]]
 files = ["apps/ui/web/**/*.ts"]
-rules = { "better-tailwindcss/no-concatenated-classes" = "error", "better-tailwindcss/no-conflicting-classes" = "error", "better-tailwindcss/no-restricted-classes" = ["error", { restrict = [{ message = "a colour, a text size, a font, a radius and a shadow are tokens of app/browser/styles.css", pattern = '^(.*:)?((bg|text|font|rounded|shadow|inset-shadow|drop-shadow|text-shadow|border|outline|ring|fill|stroke|decoration|accent|caret|divide|from|via|to)(-[a-z]+)*-[\[(]|\[[a-z-]+:).*$' }] }], "better-tailwindcss/no-unknown-classes" = "error" }
+rules = { "better-tailwindcss/no-concatenated-classes" = "error", "better-tailwindcss/no-conflicting-classes" = "error", "better-tailwindcss/no-restricted-classes" = ["error", { restrict = [{ message = "a colour, a text size, a font, a radius and a shadow are tokens of app/bootstrap/browser/styles.css", pattern = '^(.*:)?((bg|text|font|rounded|shadow|inset-shadow|drop-shadow|text-shadow|border|outline|ring|fill|stroke|decoration|accent|caret|divide|from|via|to)(-[a-z]+)*-[\[(]|\[[a-z-]+:).*$' }] }], "better-tailwindcss/no-unknown-classes" = "error" }
 
 [fmt]
 printWidth = 100

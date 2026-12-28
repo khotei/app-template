@@ -48,12 +48,13 @@ const buildSettings = ({ port }: WebPluginOptions): Plugin => ({
 
 /**
  * A web of the project as one Vite plugin: Tailwind, the page rendered by the web's
- * `app/server/main.ts`, the page's reload, and the settings of its build and dev server. Vite
- * restarts on a save of the web's `vite.config.ts` alone: an edit of this file needs a new start.
+ * `app/bootstrap/server/main.ts`, the page's reload, and the settings of its build and dev server.
+ * Vite restarts on a save of the web's `vite.config.ts` alone: an edit of this file needs a new
+ * start.
  */
 export const webPlugin = (options: WebPluginOptions): PluginOption => [
   buildSettings(options),
   tailwindcss(),
-  plugin({ entry: '/app/server/main.ts', serverOutDir: 'dist/server' }),
+  plugin({ entry: '/app/bootstrap/server/main.ts', serverOutDir: 'dist/server' }),
   reloadOnServerSave,
 ]
