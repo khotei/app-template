@@ -1,46 +1,18 @@
-import { Effect, Layer, Ref } from 'effect'
+import { Effect, Layer, PubSub } from 'effect'
 import { FetchHttpClient, HttpClient } from 'effect/http'
-import { Toaster } from 'effect/ui/kit'
 
-const lostNoticeId = 'api-lost'
+import { ApiOutcomes } from '@app-template/ui-kernel/api'
 
-/**
- * The browser's `HttpClient`, for the calls of the api, which says in one notice that the api is
- * lost: not reached, or answered with a 5xx. The notice is raised when calls turn from answered to
- * lost, so a poll that keeps failing does not bring it back once it is gone. It goes at the next
- * answer, or by itself, as where nothing asks again no answer would take it away.
- *
- * The page's one api client sends with it: whether the api is lost is one state for all that call.
- */
+/** The browser's `HttpClient`, for the calls of the api, which publishes how each of them ended. */
 export const ApiHttpClientLayer = Layer.effect(
   HttpClient.HttpClient,
   Effect.gen(function* () {
     const client = yield* HttpClient.HttpClient
-    const toaster = yield* Toaster
-    const isLost = yield* Ref.make(false)
-
-    const noteLost = Effect.gen(function* () {
-      const wasLost = yield* Ref.getAndSet(isLost, true)
-
-      if (!wasLost) {
-        yield* toaster.add({
-          id: lostNoticeId,
-          priority: 'high',
-          timeout: 10_000,
-          title: 'The server is not answering',
-        })
-      }
-    })
-
-    const noteAnswered = Effect.gen(function* () {
-      const wasLost = yield* Ref.getAndSet(isLost, false)
-
-      if (wasLost) yield* toaster.close(lostNoticeId)
-    })
+    const outcomes = yield* ApiOutcomes
 
     return client.pipe(
-      HttpClient.tap(({ status }) => (status >= 500 ? noteLost : noteAnswered)),
-      HttpClient.tapError(() => noteLost),
+      HttpClient.tap(({ status }) => PubSub.publish(outcomes, status >= 500 ? 'lost' : 'answered')),
+      HttpClient.tapError(() => PubSub.publish(outcomes, 'lost')),
     )
   }),
 ).pipe(Layer.provide(FetchHttpClient.layer))

@@ -1,11 +1,12 @@
 import { describe, it } from '@effect/vitest'
-import { ConfigProvider, Effect, Layer } from 'effect'
+import { ConfigProvider, Effect, Layer, PubSub } from 'effect'
 import { FetchHttpClient } from 'effect/http'
 import { TestClock } from 'effect/testing'
+import { Component } from 'effect/ui'
 import { HtmlLocator, HtmlPlay } from 'effect/ui/html/testing'
 import { Locator, TestHost } from 'effect/ui/testing'
 
-import { ApiClient } from '@app-template/ui-kernel/api'
+import { ApiClient, ApiOutcomes } from '@app-template/ui-kernel/api'
 
 import { Root } from '#app/bootstrap/root.component'
 import { RootLayer } from '#app/bootstrap/root.layer'
@@ -69,7 +70,7 @@ describe('Pages', () => {
     Effect.gen(function* () {
       const play = yield* HtmlPlay.make(Root, { route: PagesRoute.Home() })
 
-      yield* TestClock.adjust('9999 millis')
+      yield* TestClock.adjust('4999 millis')
       yield* play.expect(notice).toHaveCount(1)
       yield* TestClock.adjust('1 millis')
 
@@ -109,6 +110,60 @@ describe('Pages', () => {
     }).pipe(
       Effect.provide(PagesServicesTest),
       Effect.provideService(FetchHttpClient.Fetch, buildFetchInTurn([answerDown, answerOk])),
+    ),
+  )
+
+  it.effect(
+    'says a lost api where the services of the page are still building as it is drawn',
+    () =>
+      Effect.gen(function* () {
+        const SlowRoot = Component.provide(
+          Pages,
+          Layer.unwrap(Effect.as(Effect.sleep('10 millis'), RootLayer)),
+        )
+        const play = yield* HtmlPlay.make(SlowRoot, { route: PagesRoute.Home() })
+
+        yield* TestClock.adjust('10 millis')
+
+        yield* play.expect(notice).toHaveCount(1)
+      }).pipe(
+        Effect.provide(WebHostTest),
+        Effect.provideService(FetchHttpClient.Fetch, buildFetch(answerDown)),
+      ),
+  )
+
+  it.effect('says a loss from before the page was drawn', () =>
+    Effect.gen(function* () {
+      yield* PubSub.publish(yield* ApiOutcomes, 'lost')
+
+      const play = yield* HtmlPlay.make(Pages, { route: PagesRoute.Home() })
+
+      yield* play.expect(notice).toHaveCount(1)
+    }).pipe(
+      Effect.provide(PagesServicesTest),
+      Effect.provideService(
+        FetchHttpClient.Fetch,
+        buildFetch(() => Promise.withResolvers<Response>().promise),
+      ),
+    ),
+  )
+
+  it.effect('raises the notice again at a new loss', () =>
+    Effect.gen(function* () {
+      const api = yield* ApiClient
+      const play = yield* HtmlPlay.make(Pages, { route: PagesRoute.Home() })
+      yield* Effect.exit(api.health.get())
+      yield* play.expect(notice).toBeAbsent()
+
+      yield* Effect.exit(api.health.get())
+
+      yield* play.expect(notice).toHaveCount(1)
+    }).pipe(
+      Effect.provide(PagesServicesTest),
+      Effect.provideService(
+        FetchHttpClient.Fetch,
+        buildFetchInTurn([answerDown, answerOk, answerDown]),
+      ),
     ),
   )
 })
