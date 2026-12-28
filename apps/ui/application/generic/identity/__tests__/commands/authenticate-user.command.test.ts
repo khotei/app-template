@@ -1,0 +1,75 @@
+import { assert, describe, it } from '@effect/vitest'
+import { Array as Arr, Effect, Layer, Schema } from 'effect'
+import { HttpClient, HttpClientResponse } from 'effect/http'
+import { Spy } from 'effect/testing'
+import { Query, Renderer } from 'effect/ui'
+
+import { ApiClient } from '@app-template/ui-kernel/api'
+
+import { AuthenticateUser } from '#identity/commands/authenticate-user.command'
+
+const registered = () =>
+  Response.json({ userId: '01980000-0000-7000-8000-000000000001' }, { status: 201 })
+const known = () => Response.json({ userId: '01980000-0000-7000-8000-000000000001' })
+const unknown = () => Response.json({ _tag: 'IdentityUnknownError' }, { status: 401 })
+const down = () => new Response('down', { status: 503 })
+
+/** The Command over an api that gives the next of `answers` at each call, and its calls. */
+const answerInTurn = (answers: ReadonlyArray<() => Response>) => {
+  const rest = [...answers]
+  const send = Spy.make((_method: string) => (rest.shift() ?? down)())
+
+  return {
+    calls: Effect.sync(() => Arr.map(Spy.args(send), ([method]) => method)),
+    layer: AuthenticateUser.layer.pipe(
+      Layer.provide(ApiClient.layer({ baseUrl: 'https://api.test' })),
+      Layer.provide(
+        Layer.succeed(
+          HttpClient.HttpClient,
+          HttpClient.make((request) =>
+            Effect.sync(() => HttpClientResponse.fromWeb(request, send(request.method))),
+          ),
+        ),
+      ),
+      Layer.merge(Query.layer()),
+      Layer.merge(Layer.mock(Renderer.Refs, {})),
+    ),
+  }
+}
+
+describe('AuthenticateUser', () => {
+  it.effect('has the api recognise the user, then reads them by their cookie', () => {
+    const { calls, layer } = answerInTurn([registered, known])
+    return Effect.gen(function* () {
+      const authenticate = yield* AuthenticateUser
+
+      yield* authenticate({})
+
+      assert.deepStrictEqual(yield* calls, ['POST', 'GET'])
+    }).pipe(Effect.provide(layer))
+  })
+
+  it.effect('fails as the user unknown where the browser kept no cookie', () => {
+    const { layer } = answerInTurn([registered, unknown])
+    return Effect.gen(function* () {
+      const authenticate = yield* AuthenticateUser
+
+      const error = yield* Effect.flip(authenticate({}))
+
+      assert.deepStrictEqual(yield* Schema.encodeEffect(AuthenticateUser.error)(error), {
+        _tag: 'IdentityUnknownError',
+      })
+    }).pipe(Effect.provide(layer))
+  })
+
+  it.effect('reads no user the api failed to recognise', () => {
+    const { calls, layer } = answerInTurn([down])
+    return Effect.gen(function* () {
+      const authenticate = yield* AuthenticateUser
+
+      yield* Effect.flip(authenticate({}))
+
+      assert.deepStrictEqual(yield* calls, ['POST'])
+    }).pipe(Effect.provide(layer))
+  })
+})

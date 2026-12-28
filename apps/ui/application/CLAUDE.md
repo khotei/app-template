@@ -15,7 +15,9 @@ ports, adds the views and starts up.
   Of another module a file imports an entry.
 - The core model of a module is declared here, never taken from a backend's module: the api is read
   as a database is, by `infra/` alone. It keeps the backend's words, each error its name. An answer
-  no model stands for (a health check) is a struct in its query's file.
+  no model stands for (a health check) is a struct in its query's file; a Command that keeps
+  no value of the api's answer (the user recognised as a page opens) calls the client as it is, and
+  ends in the client's own errors.
 - A Command does a use case's work and is named for its act alone (`AskMessage`, no `UseCase`). It
   alone calls a service or a repository's write, a query a repository's read; a logic raises Commands
   and reads queries.

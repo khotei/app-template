@@ -11,11 +11,11 @@ The rows that show what a change touches; after an upgrade, every row:
 | The change touches | Rows |
 |---|---|
 | a use case, a repository or a table of the chat | S1–S8, R1, R2, R11, F1–F5, E1, E2, E8 |
-| the identity or the user | S1, S11, S12, R6, R7, R13 |
+| the identity or the user | S1, S11–S14, R6, R7, R13 |
 | the assistant, its prompts or `kernel/llm` | S3–S5, F1, F3, E6 |
 | the usage, a price or a limit | S3, S9, S10, R3–R5, R12, F3, F4, E6 |
-| the api's contract or its handlers | S1–S8, S10–S12, R1–R11, R13, E1, E3–E5, E7, E8 |
-| the web | S11 |
+| the api's contract or its handlers | S1–S8, S10–S13, R1–R11, R13, E1, E3–E5, E7, E8 |
+| the web | S11, S13, S14 |
 | a line of the logs | F1, F3–F6 |
 | a queue, its handler or its poll | S3–S5, F1–F5, M1–M3 |
 | the stack, a template or the settings | S1, S3, S11, R12, M1–M3, M5 |
@@ -115,6 +115,8 @@ log's level is the code's: under `make app-start` the terminal shows every line 
 | S10 | The usage | `req a GET /usage` before S2's `create` and once S3's `follow` shows its Run completed and its title; again before S5's `ask` and once its Run is completed | 200 with `limitUsd`, `period`, `spentUsd` and `totals`; `calls` grows by two over the create with no title, the reply's request and the title's, and by one over the ask, the reply's; the tokens grow with them | 0 | holds, 2026-12-27 |
 | S11 | The web's page, and the api read from its origin | `curl -s -o /dev/null -w '%{http_code} %{content_type}\n' "http://localhost:$((BASE + 1))/"`, and the same with `/nothing`; `req a GET /health -D - -H "origin: http://localhost:$((BASE + 1))"` | 200 `text/html`; 404 for `/nothing`, no page of the web; 200 `{"status":"ok"}` with `access-control-allow-origin` that origin, `access-control-allow-credentials: true` and `cache-control: no-store`; under `MODE=stack` the last alone | 0 | holds, 2026-12-28 |
 | S12 | A cookie nobody knows, at the recognition | `curl -s -w '\n[%{http_code}]\n' -c "$RUN/d.jar" -X POST "$API/identity" -H 'x-requested-with: fetch' -H 'cookie: user_secret=made-up'`, then `req d GET /identity` | 201 with a new `userId` and a fresh cookie, not 401; then 200 with that `userId` | 0 | holds, 2026-12-28 |
+| S13 | The page knows its user | in a browser with no cookie of `localhost`, the network tab open: the web's address, then a reload | one `POST /identity` 201, then one `GET /identity` 200; a cookie `user_secret`, `HttpOnly`; after the reload both again, with the same `userId` | 0 | holds, 2026-12-28 |
+| S14 | A browser that keeps no cookie | in a browser set to block the cookies of `localhost`: the web's address | "Your browser blocks cookies. Allow them for this site, then reload the page." in place of the page, no button and no `GET /health`; the page, once they are allowed and it is reloaded | 0 | not run yet |
 
 ### Refusals
 

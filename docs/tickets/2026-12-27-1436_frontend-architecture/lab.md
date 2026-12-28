@@ -458,11 +458,12 @@ ticket and is checked against it first.
   test of its own, as `pages-container.component.test.ts` is health's — Fit, "In `apps/ui/web/`" — open, for L3
 - No test holds that Vite listens on `WEB_PORT` — `apps/ui/web/vite.config.ts` — open
 - The api's address on a deploy is thought through again, on the owner's word: the page calls `/api`
-  on its own origin there, by a Router's route and its rewrite no test holds, and the api answers
-  any origin though that page needs none — `runtime/apps/web.app.ts`, `apps/api/api.layer.ts` — open
+  on its own origin there, by a Router's route and its rewrite no test holds —
+  `runtime/apps/web.app.ts` — open
 - The chat's cookie does not cross two origins under CORS `*`: it needs the web's exact origin and
   `credentials: true` on the api, and `credentials: 'include'` in the web's client —
-  `apps/api/api.layer.ts`, `apps/ui/web/app/infra/api-http-client.layer.ts` — open, for the identity ticket
+  `apps/api/api.layer.ts`, `apps/ui/web/app/infra/api-http-client.layer.ts` — done in
+  `web-identity`, L1 and L2
 - Under `MODE=stack` the page cannot reach the api: floci answers the preflight at a Function URL
   itself, with no CORS header. Whether it honours the `cors` prop of Alchemy's Function URL was not
   tried — `runtime/apps/api.app.ts` — open

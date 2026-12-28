@@ -1,31 +1,74 @@
-import { Schema } from 'effect'
+import { Number, Schema } from 'effect'
+import { UiSchema } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 import { ToasterRelay, ToastProvider } from 'effect/ui/kit'
 
+import { IdentityText } from '@app-template/ui/identity/domain'
+import { UserRecognition } from '@app-template/web/identity'
+import { Button } from '@app-template/web/kit/button.view'
+import { InlineAlert } from '@app-template/web/kit/card.view'
+import { PageFrame } from '@app-template/web/kit/page-frame.view'
+import { Spinner } from '@app-template/web/kit/spinner.view'
 import { Toasts } from '@app-template/web/kit/toasts.view'
 
 import { HomePage } from '#pages/home/home.page'
 import { PagesRoute } from '#pages/pages.route'
 
+const PagesMessage = UiSchema.TaggedEnum({ ClickedTryAgain: {} })
+
 /**
- * The page of the open route, and over it the notices posted to the page's `Toaster`. What its
- * features call is left open, for `app/` to close.
+ * The page of the open route, held back until the api knows the user, and over it the notices posted
+ * to the page's `Toaster`. What its features call is left open, for `app/` to close.
  */
 export const Pages = Html.component({
-  message: Schema.Never,
-  model: Schema.Struct({}),
+  message: PagesMessage,
+  model: Schema.Struct({ recognitionAttempt: Schema.Int }),
   name: 'Pages',
   props: Schema.Struct({ route: PagesRoute }),
 }).make({
-  init: () => ({}),
-  update: ($) => $.model,
-  view: (h) =>
-    ToastProvider(h, {
+  init: () => ({ recognitionAttempt: 1 }),
+  update: {
+    ClickedTryAgain: ($) => $.evolve({ recognitionAttempt: Number.increment }),
+  },
+  view: (h, { recognitionAttempt }) => {
+    const Page = PagesRoute.match(h.props.route, { Home: () => HomePage(h) })
+    const Notice = h.div.class('m-auto flex flex-col items-center gap-2 py-4')
+    const NotRecognised = PageFrame(h, {
+      content: [
+        Notice.children(
+          InlineAlert(h, `${IdentityText.notRecognised} Try again in a minute.`),
+          Button(h).on('click', PagesMessage.ClickedTryAgain()).children('Try again'),
+        ),
+      ],
+    })
+
+    return ToastProvider(h, {
       view: (toastProvider) =>
         h.div.children(
-          PagesRoute.match(h.props.route, { Home: () => HomePage(h) }),
+          UserRecognition(h, {
+            fallback: () => NotRecognised,
+            key: String(recognitionAttempt),
+            slots: {
+              cookieNotKept: PageFrame(h, {
+                content: [
+                  Notice.children(
+                    InlineAlert(
+                      h,
+                      `${IdentityText.cookieNotKept} Allow them for this site, then reload the page.`,
+                    ),
+                  ),
+                ],
+              }),
+              notRecognised: NotRecognised,
+              page: Page,
+              recognising: PageFrame(h, {
+                content: [Notice.children(Spinner(h, IdentityText.recognising))],
+              }),
+            },
+          }),
           ToasterRelay(h, {}),
           Toasts(h, toastProvider),
         ),
-    }),
+    })
+  },
 })
