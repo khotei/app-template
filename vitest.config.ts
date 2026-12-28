@@ -11,6 +11,18 @@ export default defineConfig({
      * need Vitest's loader; a relative import names its `.ts`, as Node's resolution wants.
      */
     experimental: { nodeLoader: false, viteModuleRunner: false },
+    /*
+     * What `--changed` runs every test for, as no import leads to it: each manifest but an
+     * interface's (`apps/ui/*`) and the lockfile, the migrations and the web's `index.html`, which
+     * tests read as files, and what starts the runs. Vitest adds its own config.
+     */
+    forceRerunTriggers: [
+      `${import.meta.dirname}/{,*/,apps/*/}package.json`,
+      `${import.meta.dirname}/{bun.lock,Makefile,.github/workflows/ci.yml}`,
+      '**/kernel/data/migrations/**',
+      '**/apps/ui/web/index.html',
+      '**/scripts/stage/**',
+    ],
     projects: [
       { test: { exclude, include: ['**/__tests__/**/*.test.ts'], name: 'unit', sequence } },
       {
