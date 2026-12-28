@@ -3,7 +3,12 @@ import { AsyncResult } from 'effect/reactivity'
 import { Component } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 
-import { healthBrokenText, healthCheckingText, HealthText } from '@app-template/frontend/health'
+import {
+  healthBrokenText,
+  healthCheckingText,
+  HealthText,
+  healthUnavailableText,
+} from '@app-template/frontend/health'
 import { GetHealth, HealthPanelLogic } from '@app-template/frontend/health/logic'
 
 import { ApiClientLayer } from '#web/shared/api-client.layer'
@@ -14,7 +19,7 @@ export const HealthPanelNoDeps = Html.component(HealthPanelLogic).make({
     h.p.attr('role', 'status').children(
       AsyncResult.matchWithError(h.queries.health, {
         onDefect: () => healthBrokenText,
-        onError: (error) => HealthText.buildFailure(error),
+        onError: () => healthUnavailableText,
         onInitial: () => healthCheckingText,
         onSuccess: ({ value }) => HealthText.buildStatus(value),
       }),

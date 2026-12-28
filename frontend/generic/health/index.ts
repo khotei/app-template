@@ -1,1 +1,6 @@
-export { healthBrokenText, healthCheckingText, HealthText } from '#health/texts/health-text'
+export {
+  healthBrokenText,
+  healthCheckingText,
+  HealthText,
+  healthUnavailableText,
+} from '#health/texts/health-text'

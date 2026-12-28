@@ -59,8 +59,10 @@ paths:
 ### query-result-drawn-in-every-outcome
 - **Subject:** a view of a query's result.
 - **Requirement:** each outcome is drawn as what it is:
-  - the choice names the first load, the answer and each typed failure, by
-    `AsyncResult.matchWithError` or a builder ended by `.exhaustive()`, never by `.render()`;
+  - the choice names the first load, the answer and each error the endpoint declares, by
+    `AsyncResult.matchWithError` or a builder ended by `.exhaustive()`, never by `.render()`; the
+    failures any call of the api can end in may share one arm, a short text that the data is not
+    available;
   - a failure is never drawn as an empty answer or a missing record;
   - a failed refetch leaves the earlier answer on the screen, the failure said beside it: the
     failure's arm reads `AsyncResult.value(result)`;

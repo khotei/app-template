@@ -31,6 +31,9 @@ which runs as no process; and `e2e`, a test app. The API contract is
   not list leaves the old web on a deploy.
 - A feature is the view over a logic of `frontend/`, provided with `{ server: false }`: the server
   never builds the api's client, whose address is the one a browser reaches the api at.
+- The page provides the one `HttpClient` that every feature's api client sends with, and the kit's
+  `Toaster`; a feature's layer leaves both open.
+- The page's styles are the `<style>` of the web's `index.html`.
 
 ## The e2e app
 

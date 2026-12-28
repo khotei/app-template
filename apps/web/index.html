@@ -4,6 +4,26 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>App Template</title>
+    <style>
+      /* A popover, which the browser centres and boxes: here only a corner to stack notices in. */
+      .toasts {
+        inset: auto 1rem 1rem auto;
+        margin: 0;
+        border: 0;
+        padding: 0;
+        background: none;
+        overflow: visible;
+      }
+
+      .toast {
+        display: flex;
+        gap: 1rem;
+        align-items: center;
+        border: 1px solid;
+        padding: 0.75rem 1rem;
+        background: Canvas;
+      }
+    </style>
   </head>
   <body>
     <main id="root"><!--app-html--></main>

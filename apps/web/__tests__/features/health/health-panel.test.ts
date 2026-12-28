@@ -48,9 +48,7 @@ describe('HealthPanel', () => {
         {},
       )
 
-      yield* play
-        .expect(status)
-        .toHaveText('API unavailable: it could not be reached or answered with an error.')
+      yield* play.expect(status).toHaveText('API status: unavailable')
     }).pipe(Effect.provide(TestHost.layer())),
   )
 })

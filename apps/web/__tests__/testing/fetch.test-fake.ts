@@ -6,3 +6,18 @@
 export const buildFetch = (
   respond: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>,
 ): typeof globalThis.fetch => Object.assign(respond, { preconnect: () => {} })
+
+/** A scripted sequence of `fetch`: each call takes the next of `answers`, one call more fails. */
+export const buildFetchInTurn = (
+  answers: ReadonlyArray<() => Promise<Response>>,
+): typeof globalThis.fetch => {
+  const rest = [...answers]
+
+  return buildFetch(async () => {
+    const answer = rest.shift()
+
+    return answer === undefined
+      ? Promise.reject(new Error('one call more than the case answers'))
+      : answer()
+  })
+}

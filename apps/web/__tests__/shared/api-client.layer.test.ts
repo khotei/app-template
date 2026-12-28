@@ -23,6 +23,7 @@ describe('ApiClientLayer', () => {
     }).pipe(
       Effect.provide(
         ApiClientLayer.pipe(
+          Layer.provide(FetchHttpClient.layer),
           Layer.provide(
             ConfigProvider.layer(
               ConfigProvider.fromUnknown({ VITE_API_URL: 'http://api.test:3000' }),
