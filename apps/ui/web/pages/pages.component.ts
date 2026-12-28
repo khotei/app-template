@@ -1,4 +1,4 @@
-import { Number, Schema } from 'effect'
+import { Number as Num, Schema } from 'effect'
 import { Component, UiSchema } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 import { ToastProvider } from 'effect/ui/kit'
@@ -34,7 +34,7 @@ export const Pages = Html.component({
   .make({
     init: () => ({ recognitionAttempt: 1 }),
     update: {
-      ClickedTryAgain: ($) => $.evolve({ recognitionAttempt: Number.increment }),
+      ClickedTryAgain: ($) => $.evolve({ recognitionAttempt: Num.increment }),
       DismissedToast: ($, { id }) =>
         id === noticeId ? $.send(ApiClientListener, { _tag: 'RequestedClear' }) : $.model,
     },
@@ -69,11 +69,11 @@ export const Pages = Html.component({
                   ],
                 }),
                 notRecognised: NotRecognised,
-                page: Page,
+                recognised: Page,
                 recognising: PageFrame(h, {
                   content: [Notice.children(Spinner(h, IdentityText.recognising))],
                 }),
-              },
+              } satisfies Record<Component.Slots<typeof UserRecognition>, unknown>,
             }),
             ApiClientNotifier(h, {}),
             Toasts(h, toastProvider),

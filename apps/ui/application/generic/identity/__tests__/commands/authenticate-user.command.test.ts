@@ -17,17 +17,25 @@ const down = () => new Response('down', { status: 503 })
 /** The Command over an api that gives the next of `answers` at each call, and its calls. */
 const answerInTurn = (answers: ReadonlyArray<() => Response>) => {
   const rest = [...answers]
-  const send = Spy.make((_method: string) => (rest.shift() ?? down)())
+  const send = Spy.effect((_method: string) => {
+    const answer = rest.shift()
+
+    return answer === undefined
+      ? Effect.die('one call more than the case answers')
+      : Effect.sync(answer)
+  })
 
   return {
-    calls: Effect.sync(() => Arr.map(Spy.args(send), ([method]) => method)),
+    calls: Effect.sync(() => Arr.map(Spy.runs(send), ({ args: [method] }) => method)),
     layer: AuthenticateUser.layer.pipe(
       Layer.provide(ApiClient.layer({ baseUrl: 'https://api.test' })),
       Layer.provide(
         Layer.succeed(
           HttpClient.HttpClient,
           HttpClient.make((request) =>
-            Effect.sync(() => HttpClientResponse.fromWeb(request, send(request.method))),
+            send(request.method).pipe(
+              Effect.map((response) => HttpClientResponse.fromWeb(request, response)),
+            ),
           ),
         ),
       ),

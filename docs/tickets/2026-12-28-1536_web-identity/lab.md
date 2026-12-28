@@ -216,8 +216,8 @@ Reread `SKILL.md`, `step.md`, `review.md` and `branches.md`.
 - To see it: `make app-start`, the web with the network tab open: one `POST`, one `GET /identity`,
   then `GET /health`; a reload gives the same `userId`. With the cookies of the site blocked, one
   line on the page (S13 and S14 of the regression).
-- The compiler does not refuse a guarded call made outside the page's slot, which gets a 401, and a
-  slot left out shows nothing: the page's tests cover each.
+- The compiler refuses a state left without its slot. It does not refuse a guarded call made outside
+  the `recognised` slot, which gets a 401: the page's tests cover it.
 
 ## Knowledge
 
@@ -259,22 +259,37 @@ Reread `SKILL.md`, `step.md`, `review.md` and `branches.md`.
 - `WEB_ORIGIN` typed as an origin, not any string: a wrong one, or one with a last `/`, would start
   the api, and the browser would refuse the page — `kernel/config/app-env.ts` — open
 - A query that failed while the api was lost keeps its failure once the api is back, until it is
-  asked again; the next guarded call works — open, for the chat's step
+  asked again; the next guarded call works — to the chat's ticket
 - Two trees on one machine share the cookie, so opening tree B drops tree A's user —
   `apps/api/identity/identity.handler.ts:35` — open
 - Two cookies of the name `user_secret` in one browser, the wrong one sent first, keep the `GET` at
-  401 over a reload; the api makes no such pair, as it always writes the path `/` —
+  401 over a reload. The api writes no path, so the browser takes the folder of the called address,
+  one on each host today; a second address of the api on one host would make such a pair —
   `apps/api/identity/identity.handler.ts` — open
 - The cause of a user not recognised is written nowhere: the page says it in words, the browser's
   own network panel holds the rest — `apps/ui/application/generic/identity/commands/` — open
+- A request lost again while its notice is open does not start the notice's 5 s anew: `Try again`
+  pressed at the fourth second, and lost, leaves the notice for one more; the page's own text stays —
+  `apps/ui/application/generic/api-client/logic/api-client-listener.logic.ts` — open
+- `Pages` holds the recognition's screens and its attempts beside the route and the notices; a
+  component of `pages/` between the two would take them out, tried with every case green. To weigh as
+  the chat adds its own case there — `apps/ui/web/pages/pages.component.ts` — to the chat's ticket
 - `Try again` goes while its work runs, so the focus it held is lost once it is back —
   `apps/ui/web/pages/pages.component.ts` — open
 - A `POST /identity` that never ends keeps the spinner until a reload: it needs a time limit, no
   shorter than the api's own of 60 s —
   `apps/ui/application/generic/identity/commands/authenticate-user.command.ts` — open
-- Four test files build `ApiClient.layer` over a double of `HttpClient`, and three declare the same
+- Four test files build `ApiClient.layer` over a double of `HttpClient`, and two declare the same
   `identity`: one stub in a `/testing` entry of `ui-kernel` gives both — open
 - The case "takes the notice away once the api answers" counts the page's calls, so the next feature
   that asks at the start breaks it — `apps/ui/web/__tests__/pages/pages.component.test.ts` — open
+- `AuthenticateUser` ends in the contract's own `IdentityUnknownError`, against `port-speaks-the-domain`,
+  by which an error an endpoint declares becomes the interface's own at its edge. To end by an
+  Applicability of that rule for a Command that keeps no value of the answer, on the owner's word, or
+  by a repository that maps the one error —
+  `apps/ui/application/generic/identity/commands/authenticate-user.command.ts` — open
+- Seen once and not explained: a Chrome that blocks cookies drew no text and sent nothing to the api in
+  four loads, on L2.11 under `make app-start`; four repeats, two of them under the same load, drew the
+  page's text. If it shows again: the page's console, and whether the spinner stands — open
 - `prerender` in `apps/ui/kernel/web-bootstrap/web-server.layer.ts` is empty and only
   silences three warnings of the build; it goes if the owner says so — open
