@@ -25,13 +25,13 @@ Effect.runSync(
 /**
  * The web: under `make app-start` Vite's dev server, which Alchemy's `AWS.Website.EffectUI`
  * starts (`runtime/apps/web.app.ts`), or `bun run dev` by hand, and whose server renders the page
- * from `app/bootstrap/server/main.ts`; on a deploy `vite build`, which the same resource runs and
+ * from `app/bootstrap/server.ts`; on a deploy `vite build`, which the same resource runs and
  * which writes the client to `dist/client` and that entry's handler to `dist/server`.
  */
 export default defineConfig({
   plugins: [
     webPlugin({
-      entry: '/app/bootstrap/server/main.ts',
+      entry: '/app/bootstrap/server.ts',
       outDir: 'dist/client',
       port: Effect.runSync(UiEnv.config.WEB_PORT),
       serverOutDir: 'dist/server',

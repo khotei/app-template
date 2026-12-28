@@ -9,9 +9,9 @@
   file imports nothing of the web and is the one file of `pages/` a feature imports.
 - `app/` is the shell:
   - `bootstrap/`, the web's two entries, each a call of `web-bootstrap` of `ui/kernel` with the web's
-    root and routes: `browser/`, with the styles, both linked by `index.html`, which stays at the
-    web's root, as effect/ui's Vite plugin reads it at Vite's root, which Alchemy sets to this
-    folder; and `server/`, which renders the page;
+    root and routes: `browser.ts`, linked by `index.html` as the styles beside it are, and
+    `server.ts`, which renders the page. `index.html` stays at the web's root: effect/ui's Vite
+    plugin reads it at Vite's root, which Alchemy sets to this folder;
   - `root/`, the one composition both entries draw: the pages over the layer that makes the web the
     host of `ui/application`, which closes that part's ports over what the browser has (the api's
     address, `fetch`), as a process's `layerProcess` does, with the settings Vite bakes in, so an
@@ -34,6 +34,6 @@
   effect/ui's kit gets its look there. It has no `index.ts`: a piece is `@app-template/web/kit/<file>`.
 - The server builds the page's layers as it renders, by the settings Vite bakes into the root: a page
   renders whatever the server's environment holds.
-- The page's styles and its `@theme` are `app/bootstrap/browser/styles.css`. Of a class the lint
-  reads the strings in `.class(…)` and in a constant named `…Look` or `…Looks`: one held by another
-  name passes unread.
+- The page's styles and its `@theme` are `app/bootstrap/styles.css`. Of a class the lint reads the
+  strings in `.class(…)` and in a constant named `…Look` or `…Looks`: one held by another name passes
+  unread.

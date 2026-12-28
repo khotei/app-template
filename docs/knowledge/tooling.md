@@ -47,8 +47,8 @@ name, so a form reached another way passes: among others, overloads intersected 
 list for its files, the ban on relative paths with it, so each exception to them is a comment in the
 code.
 The web's classes are checked by `eslint-plugin-better-tailwindcss`, a plugin of `bun lint` that asks
-Tailwind itself which classes `apps/ui/web/app/bootstrap/browser/styles.css` gives. Its settings name
-the web's folder as `cwd`: without it the plugin finds no Tailwind from the root, checks nothing and
+Tailwind itself which classes `apps/ui/web/app/bootstrap/styles.css` gives. Its settings name the
+web's folder as `cwd`: without it the plugin finds no Tailwind from the root, checks nothing and
 passes.
 `.misc/lint/` keeps markdownlint's config and the rule filter, for what serves the repo and not the
 template's code. `make docs` hands `markdownlint-cli2` its config with `--config`, so an
