@@ -27,7 +27,8 @@ A user, an anonymous browser, gets a secret in a cookie, creates a chat with its
 further in it, and the assistant answers. A user's message starts a Run, the work of answering it,
 which the client polls, reads back with the chat's messages after a reload, and retries as a new Run
 once it failed. The worker also titles a chat created with no title. The language model is
-Anthropic's. The browser UI still shows only the health panel.
+Anthropic's. In the browser a user asks a first question at `/` and goes on in the chat it made, in
+plain text; the list of chats, a rename, a delete and the retry are in the api alone.
 
 <img src=".misc/readme/how-it-works.svg"
   alt="One message: the api stores a new chat with it and its queued Run in one transaction and
@@ -101,7 +102,7 @@ are past its `PORT_BASE`.
 | Process | URL | Try |
 |---|---|---|
 | `apps/api` | <http://localhost:3000>, the `apps.api.url` that `make app-start` prints | `/health` |
-| `apps/ui/web` | <http://localhost:3001>, the `apps.web.url` that `make app-start` prints | the health panel, whose page calls the api at its own address |
+| `apps/ui/web` | <http://localhost:3001>, the `apps.web.url` that `make app-start` prints | ask a question: the chat opens at an address of its own, and its reply comes |
 | `apps/workers` | none, a process that reads the chat's events' queue | its reply shows in the chat's messages |
 
 A whole chat from the shell, with the cookie kept in a jar; under `MODE=stack` the api answers at the

@@ -13,7 +13,7 @@ export const Toasts = <M>(
   toastProvider
     .viewport(
       h.div.class(
-        'fixed top-6 right-6 bottom-auto left-auto flex max-w-96 flex-col gap-2 overflow-visible bg-transparent text-foreground',
+        'fixed top-6 right-6 bottom-auto left-6 flex max-w-96 flex-col gap-2 overflow-visible bg-transparent text-foreground sm:left-auto',
       ),
     )
     .children(
