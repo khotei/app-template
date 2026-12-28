@@ -7,8 +7,7 @@
     "#health/*": "./features/health/*.ts",
     "#identity/*": "./features/identity/*.ts",
     "#kit/*": "./kit/*.ts",
-    "#pages/*": "./pages/*.ts",
-    "#testing/*": "./__tests__/testing/*.ts"
+    "#pages/*": "./pages/*.ts"
   },
   "exports": {
     "./health": "./features/health/index.ts",

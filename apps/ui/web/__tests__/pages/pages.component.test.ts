@@ -1,20 +1,24 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, ConfigProvider, Effect, Layer, Record } from 'effect'
-import { FetchHttpClient } from 'effect/http'
-import { Spy, TestClock } from 'effect/testing'
+import { ConfigProvider, Effect, Layer } from 'effect'
+import { TestClock } from 'effect/testing'
 import { Component } from 'effect/ui'
 import { HtmlLocator, HtmlPlay } from 'effect/ui/html/testing'
 import { Locator, TestHost } from 'effect/ui/testing'
 
 import { ApiClient, ApiClientEvent, ApiClientEvents } from '@app-template/ui-kernel/api-client'
+import {
+  answerDown,
+  answerJson,
+  type ApiAnswer,
+  apiUrl,
+  scriptApi,
+  unanswered,
+} from '@app-template/ui-kernel/api-client/testing'
 
 import { Root } from '#app/bootstrap/root.component'
 import { RootLayer } from '#app/bootstrap/root.layer'
 import { Pages } from '#pages/pages.component'
 import { PagesRoute } from '#pages/pages.route'
-import { buildFetch } from '#testing/fetch.test-fake'
-
-const apiUrl = 'http://api.test'
 
 /**
  * The notice while it is open. A closed one stays in the tree until its exit transition ends, which
@@ -34,33 +38,13 @@ const PagesServicesTest = RootLayer.pipe(Layer.provideMerge(WebHostTest))
 
 const identity = { userId: '01980000-0000-7000-8000-000000000001' }
 
-const answerOk = () => Response.json({ status: 'ok' })
-const answerDown = () => new Response('down', { status: 503 })
-const answerRegistered = () => Response.json(identity, { status: 201 })
-const answerKnown = () => Response.json(identity)
-const answerUnknown = () => Response.json({ _tag: 'IdentityUnknownError' }, { status: 401 })
-
-/** A stub of the api: each call takes the next of its answers, a call with none left fails. */
-const buildApi = (answers: Readonly<Record<string, ReadonlyArray<() => Response>>>) => {
-  const rest = Record.map(answers, (given) => [...given])
-  const send = Spy.make((call: string) => {
-    const answer = rest[call]?.shift()
-
-    return answer === undefined
-      ? Promise.reject(new Error(`${call}: one call more than the case answers`))
-      : Promise.resolve(answer())
-  })
-
-  return {
-    calls: Effect.sync(() => Arr.map(Spy.args(send), ([call]) => call)),
-    fetch: buildFetch(async (url, init) =>
-      send(`${init?.method} ${new URL(new Request(url).url).pathname}`),
-    ),
-  }
-}
+const answerOk = answerJson({ status: 'ok' })
+const answerRegistered = answerJson(identity, 201)
+const answerKnown = answerJson(identity)
+const answerUnknown = answerJson({ _tag: 'IdentityUnknownError' }, 401)
 
 /** The answers of an api that knows the user, its health answered by `health`. */
-const knownUser = (health: ReadonlyArray<() => Response>) => ({
+const knownUser = (health: ReadonlyArray<ApiAnswer>) => ({
   'GET /health': health,
   'GET /identity': [answerKnown],
   'POST /identity': [answerRegistered],
@@ -70,7 +54,8 @@ const status = HtmlLocator.role('status')
 const alert = HtmlLocator.role('alert')
 const anyNotice = HtmlLocator.role('alertdialog')
 
-const silent = buildFetch(() => Promise.withResolvers<Response>().promise)
+/** An api that never answers, for a case that sends the client's events itself. */
+const layerSilentTest = () => scriptApi({ 'POST /identity': [unanswered] }).fetch
 
 const lost = (path: string) =>
   ApiClientEvent.RequestFailed({ method: 'GET', status: 500, url: `${apiUrl}${path}` })
@@ -79,7 +64,7 @@ const answered = (path: string) =>
 
 describe('Pages', () => {
   it.effect('makes the calls of the page once the api knows the user', () => {
-    const { calls, fetch } = buildApi(knownUser([answerOk]))
+    const { calls, fetch } = scriptApi(knownUser([answerOk]))
     return Effect.gen(function* () {
       const play = yield* HtmlPlay.make(Root, { route: PagesRoute.Home() })
 
@@ -87,31 +72,22 @@ describe('Pages', () => {
 
       assert.deepStrictEqual(yield* calls, ['POST /identity', 'GET /identity', 'GET /health'])
       yield* play.expect(anyNotice).toBeAbsent()
-    }).pipe(Effect.provide(WebHostTest), Effect.provideService(FetchHttpClient.Fetch, fetch))
+    }).pipe(Effect.provide([WebHostTest, fetch]))
   })
 
   it.effect('draws a spinner, and calls nothing more, while the api is asked for the user', () => {
-    const calls: Array<string> = []
+    const { calls, fetch } = scriptApi({ 'POST /identity': [unanswered] })
     return Effect.gen(function* () {
       const play = yield* HtmlPlay.make(Root, { route: PagesRoute.Home() })
 
       yield* play.expect(HtmlLocator.role('status', { name: 'Loading…' })).toHaveCount(1)
 
-      assert.deepStrictEqual(calls, [`${apiUrl}/identity`])
-    }).pipe(
-      Effect.provide(WebHostTest),
-      Effect.provideService(
-        FetchHttpClient.Fetch,
-        buildFetch((url) => {
-          calls.push(new Request(url).url)
-          return Promise.withResolvers<Response>().promise
-        }),
-      ),
-    )
+      assert.deepStrictEqual(yield* calls, ['POST /identity'])
+    }).pipe(Effect.provide([WebHostTest, fetch]))
   })
 
   it.effect('says in place of the page that the browser kept no cookie', () => {
-    const { calls, fetch } = buildApi({
+    const { calls, fetch } = scriptApi({
       'GET /identity': [answerUnknown],
       'POST /identity': [answerRegistered],
     })
@@ -125,13 +101,13 @@ describe('Pages', () => {
       assert.deepStrictEqual(yield* calls, ['POST /identity', 'GET /identity'])
       yield* play.expect(anyNotice).toBeAbsent()
       yield* play.expect(HtmlLocator.role('button')).toBeAbsent()
-    }).pipe(Effect.provide(WebHostTest), Effect.provideService(FetchHttpClient.Fetch, fetch))
+    }).pipe(Effect.provide([WebHostTest, fetch]))
   })
 
   it.effect('draws the page once a user not recognised is, by another try', () => {
-    const { fetch } = buildApi({
+    const { fetch } = scriptApi({
       ...knownUser([answerOk]),
-      'POST /identity': [() => new Response('refused', { status: 400 }), answerRegistered],
+      'POST /identity': [answerJson({}, 400), answerRegistered],
     })
     return Effect.gen(function* () {
       const play = yield* HtmlPlay.make(Root, { route: PagesRoute.Home() })
@@ -141,7 +117,7 @@ describe('Pages', () => {
 
       yield* play.expect(status).toHaveText('API status: ok')
       yield* play.expect(alert).toBeAbsent()
-    }).pipe(Effect.provide(WebHostTest), Effect.provideService(FetchHttpClient.Fetch, fetch))
+    }).pipe(Effect.provide([WebHostTest, fetch]))
   })
 
   it.effect('says in an alert that the recognition itself broke', () =>
@@ -151,38 +127,25 @@ describe('Pages', () => {
       yield* play.expect(alert).toHaveText('The app could not load. Try again in a minute.')
       yield* play.expect(HtmlLocator.role('button', { name: 'Try again' })).toHaveCount(1)
     }).pipe(
-      Effect.provide(WebHostTest),
-      Effect.provideService(
-        FetchHttpClient.Fetch,
-        // No `Response`, on which the client dies rather than fails.
-        // @ts-expect-error -- an answer `fetch` never gives, in place of a bug of the recognition
-        buildFetch(async () => null),
-      ),
+      // A call no answer is scripted for is a defect, in place of a bug of the recognition.
+      Effect.provide([WebHostTest, scriptApi({}).fetch]),
     ),
   )
 
   it.effect('says in an alert that the health check itself broke', () => {
-    const { fetch } = buildApi(knownUser([answerOk]))
+    // No answer scripted for the check is a defect, in place of a bug of it.
+    const { fetch } = scriptApi(knownUser([]))
     return Effect.gen(function* () {
       const play = yield* HtmlPlay.make(Root, { route: PagesRoute.Home() })
 
       yield* play.expect(alert).toHaveText('API status unknown: the check itself failed.')
-    }).pipe(
-      Effect.provide(WebHostTest),
-      Effect.provideService(
-        FetchHttpClient.Fetch,
-        buildFetch((url, init) =>
-          // @ts-expect-error -- an answer `fetch` never gives, in place of a bug of the check
-          new Request(url).url === `${apiUrl}/health` ? Promise.resolve(null) : fetch(url, init),
-        ),
-      ),
-    )
+    }).pipe(Effect.provide([WebHostTest, fetch]))
   })
 
   it.effect(
     'says a lost api in a notice that goes by itself, and the status as unavailable',
     () => {
-      const { fetch } = buildApi(knownUser([answerDown]))
+      const { fetch } = scriptApi(knownUser([answerDown]))
       return Effect.gen(function* () {
         const play = yield* HtmlPlay.make(Root, { route: PagesRoute.Home() })
 
@@ -192,7 +155,7 @@ describe('Pages', () => {
 
         yield* play.expect(notice).toBeAbsent()
         yield* play.expect(status).toHaveText('API status: unavailable')
-      }).pipe(Effect.provide(WebHostTest), Effect.provideService(FetchHttpClient.Fetch, fetch))
+      }).pipe(Effect.provide([WebHostTest, fetch]))
     },
   )
 
@@ -200,17 +163,17 @@ describe('Pages', () => {
     { count: 1, name: 'says a lost api at a 500', status: 500 },
     { count: 0, name: 'raises no notice at a 499, which the api itself answered', status: 499 },
   ])('$name', ({ count, status: code }) => {
-    const { fetch } = buildApi(knownUser([() => new Response(null, { status: code })]))
+    const { fetch } = scriptApi(knownUser([answerJson(null, code)]))
     return Effect.gen(function* () {
       const play = yield* HtmlPlay.make(Root, { route: PagesRoute.Home() })
 
       yield* play.expect(status).toHaveText('API status: unavailable')
       yield* play.expect(notice).toHaveCount(count)
-    }).pipe(Effect.provide(WebHostTest), Effect.provideService(FetchHttpClient.Fetch, fetch))
+    }).pipe(Effect.provide([WebHostTest, fetch]))
   })
 
   it.effect('brings back at the next failure a notice the user closed', () => {
-    const { fetch } = buildApi(knownUser([answerDown, answerDown]))
+    const { fetch } = scriptApi(knownUser([answerDown, answerDown]))
     return Effect.gen(function* () {
       const api = yield* ApiClient
       const play = yield* HtmlPlay.make(Pages, { route: PagesRoute.Home() })
@@ -220,11 +183,11 @@ describe('Pages', () => {
       yield* Effect.exit(api.health.get())
 
       yield* play.expect(notice).toHaveCount(1)
-    }).pipe(Effect.provide(PagesServicesTest), Effect.provideService(FetchHttpClient.Fetch, fetch))
+    }).pipe(Effect.provide([PagesServicesTest, fetch]))
   })
 
   it.effect('takes the notice away once the api answers', () => {
-    const { fetch } = buildApi(knownUser([answerDown, answerOk]))
+    const { fetch } = scriptApi(knownUser([answerDown, answerOk]))
     return Effect.gen(function* () {
       const api = yield* ApiClient
       const play = yield* HtmlPlay.make(Pages, { route: PagesRoute.Home() })
@@ -233,13 +196,13 @@ describe('Pages', () => {
       yield* Effect.exit(api.health.get())
 
       yield* play.expect(notice).toBeAbsent()
-    }).pipe(Effect.provide(PagesServicesTest), Effect.provideService(FetchHttpClient.Fetch, fetch))
+    }).pipe(Effect.provide([PagesServicesTest, fetch]))
   })
 
   it.effect(
     'says a lost api where the services of the page are still building as it is drawn',
     () => {
-      const { fetch } = buildApi(knownUser([answerDown]))
+      const { fetch } = scriptApi(knownUser([answerDown]))
       return Effect.gen(function* () {
         const SlowRoot = Component.provide(
           Pages,
@@ -250,7 +213,7 @@ describe('Pages', () => {
         yield* TestClock.adjust('10 millis')
 
         yield* play.expect(notice).toHaveCount(1)
-      }).pipe(Effect.provide(WebHostTest), Effect.provideService(FetchHttpClient.Fetch, fetch))
+      }).pipe(Effect.provide([WebHostTest, fetch]))
     },
   )
 
@@ -264,14 +227,11 @@ describe('Pages', () => {
       const play = yield* HtmlPlay.make(Pages, { route: PagesRoute.Home() })
 
       yield* play.expect(notice).toHaveCount(1)
-    }).pipe(
-      Effect.provide(PagesServicesTest),
-      Effect.provideService(FetchHttpClient.Fetch, silent),
-    ),
+    }).pipe(Effect.provide([PagesServicesTest, layerSilentTest()])),
   )
 
   it.effect('raises the notice again at a new loss', () => {
-    const { fetch } = buildApi(knownUser([answerDown, answerOk, answerDown]))
+    const { fetch } = scriptApi(knownUser([answerDown, answerOk, answerDown]))
     return Effect.gen(function* () {
       const api = yield* ApiClient
       const play = yield* HtmlPlay.make(Pages, { route: PagesRoute.Home() })
@@ -281,7 +241,7 @@ describe('Pages', () => {
       yield* Effect.exit(api.health.get())
 
       yield* play.expect(notice).toHaveCount(1)
-    }).pipe(Effect.provide(PagesServicesTest), Effect.provideService(FetchHttpClient.Fetch, fetch))
+    }).pipe(Effect.provide([PagesServicesTest, fetch]))
   })
 
   describe('with several requests', () => {
@@ -294,10 +254,7 @@ describe('Pages', () => {
         yield* events.publish(answered('/fine'))
 
         yield* play.expect(notice).toHaveCount(1)
-      }).pipe(
-        Effect.provide(PagesServicesTest),
-        Effect.provideService(FetchHttpClient.Fetch, silent),
-      ),
+      }).pipe(Effect.provide([PagesServicesTest, layerSilentTest()])),
     )
 
     it.effect('keeps the notice closed until the broken request fails again', () =>
@@ -312,10 +269,7 @@ describe('Pages', () => {
         yield* events.publish(lost('/broken'))
 
         yield* play.expect(notice).toHaveCount(1)
-      }).pipe(
-        Effect.provide(PagesServicesTest),
-        Effect.provideService(FetchHttpClient.Fetch, silent),
-      ),
+      }).pipe(Effect.provide([PagesServicesTest, layerSilentTest()])),
     )
 
     it.effect('does not bring the notice back when one of two lost requests is answered', () =>
@@ -330,10 +284,7 @@ describe('Pages', () => {
         yield* events.publish(answered('/one'))
 
         yield* play.expect(notice).toBeAbsent()
-      }).pipe(
-        Effect.provide(PagesServicesTest),
-        Effect.provideService(FetchHttpClient.Fetch, silent),
-      ),
+      }).pipe(Effect.provide([PagesServicesTest, layerSilentTest()])),
     )
 
     it.effect('raises the notice at each loss after the last one went by itself', () =>
@@ -352,10 +303,7 @@ describe('Pages', () => {
         yield* events.publish(lost('/once'))
 
         yield* play.expect(notice).toHaveCount(1)
-      }).pipe(
-        Effect.provide(PagesServicesTest),
-        Effect.provideService(FetchHttpClient.Fetch, silent),
-      ),
+      }).pipe(Effect.provide([PagesServicesTest, layerSilentTest()])),
     )
   })
 })

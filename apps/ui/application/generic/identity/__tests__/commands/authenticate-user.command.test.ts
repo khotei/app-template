@@ -1,64 +1,38 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Effect, Layer, Schema } from 'effect'
-import { HttpClient, HttpClientResponse } from 'effect/http'
-import { Spy } from 'effect/testing'
+import { Effect, Layer, Schema } from 'effect'
 import { Query, Renderer } from 'effect/ui'
 
-import { ApiClient } from '@app-template/ui-kernel/api-client'
+import { answerDown, answerJson, scriptApi } from '@app-template/ui-kernel/api-client/testing'
 
 import { AuthenticateUser } from '#identity/commands/authenticate-user.command'
 
-const registered = () =>
-  Response.json({ userId: '01980000-0000-7000-8000-000000000001' }, { status: 201 })
-const known = () => Response.json({ userId: '01980000-0000-7000-8000-000000000001' })
-const unknown = () => Response.json({ _tag: 'IdentityUnknownError' }, { status: 401 })
-const down = () => new Response('down', { status: 503 })
+const identity = { userId: '01980000-0000-7000-8000-000000000001' }
+const registered = answerJson(identity, 201)
+const known = answerJson(identity)
+const unknown = answerJson({ _tag: 'IdentityUnknownError' }, 401)
 
-/** The Command over an api that gives the next of `answers` at each call, and its calls. */
-const answerInTurn = (answers: ReadonlyArray<() => Response>) => {
-  const rest = [...answers]
-  const send = Spy.effect((_method: string) => {
-    const answer = rest.shift()
-
-    return answer === undefined
-      ? Effect.die('one call more than the case answers')
-      : Effect.sync(answer)
-  })
-
-  return {
-    calls: Effect.sync(() => Arr.map(Spy.runs(send), ({ args: [method] }) => method)),
-    layer: AuthenticateUser.layer.pipe(
-      Layer.provide(ApiClient.layer({ baseUrl: 'https://api.test' })),
-      Layer.provide(
-        Layer.succeed(
-          HttpClient.HttpClient,
-          HttpClient.make((request) =>
-            send(request.method).pipe(
-              Effect.map((response) => HttpClientResponse.fromWeb(request, response)),
-            ),
-          ),
-        ),
-      ),
-      Layer.merge(Query.layer()),
-      Layer.merge(Layer.mock(Renderer.Refs, {})),
-    ),
-  }
-}
+/** The Command over `api`. */
+const layerAuthenticateUser = (api: ReturnType<typeof scriptApi>) =>
+  AuthenticateUser.layer.pipe(
+    Layer.provide(api.layer),
+    Layer.merge(Query.layer()),
+    Layer.merge(Layer.mock(Renderer.Refs, {})),
+  )
 
 describe('AuthenticateUser', () => {
   it.effect('has the api recognise the user, then reads them by their cookie', () => {
-    const { calls, layer } = answerInTurn([registered, known])
+    const api = scriptApi({ 'GET /identity': [known], 'POST /identity': [registered] })
     return Effect.gen(function* () {
       const authenticate = yield* AuthenticateUser
 
       yield* authenticate({})
 
-      assert.deepStrictEqual(yield* calls, ['POST', 'GET'])
-    }).pipe(Effect.provide(layer))
+      assert.deepStrictEqual(yield* api.calls, ['POST /identity', 'GET /identity'])
+    }).pipe(Effect.provide(layerAuthenticateUser(api)))
   })
 
   it.effect('fails as the user unknown where the browser kept no cookie', () => {
-    const { layer } = answerInTurn([registered, unknown])
+    const api = scriptApi({ 'GET /identity': [unknown], 'POST /identity': [registered] })
     return Effect.gen(function* () {
       const authenticate = yield* AuthenticateUser
 
@@ -67,17 +41,17 @@ describe('AuthenticateUser', () => {
       assert.deepStrictEqual(yield* Schema.encodeEffect(AuthenticateUser.error)(error), {
         _tag: 'IdentityUnknownError',
       })
-    }).pipe(Effect.provide(layer))
+    }).pipe(Effect.provide(layerAuthenticateUser(api)))
   })
 
   it.effect('reads no user the api failed to recognise', () => {
-    const { calls, layer } = answerInTurn([down])
+    const api = scriptApi({ 'POST /identity': [answerDown] })
     return Effect.gen(function* () {
       const authenticate = yield* AuthenticateUser
 
       yield* Effect.flip(authenticate({}))
 
-      assert.deepStrictEqual(yield* calls, ['POST'])
-    }).pipe(Effect.provide(layer))
+      assert.deepStrictEqual(yield* api.calls, ['POST /identity'])
+    }).pipe(Effect.provide(layerAuthenticateUser(api)))
   })
 })

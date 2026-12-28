@@ -4,18 +4,17 @@ import { BunFileSystem } from '@effect/platform-bun'
 import { assert, describe, it } from '@effect/vitest'
 import type { Layer } from 'effect'
 import { ConfigProvider, Effect, FileSystem } from 'effect'
-import { FetchHttpClient, HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http'
+import { HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http'
 import { HtmlServer } from 'effect/ui/html'
 import { layerHttp } from 'effect/ui/html/HtmlServerHttp'
 
+import { apiUrl, scriptApi } from '@app-template/ui-kernel/api-client/testing'
+
 import { Root } from '#app/bootstrap/root.component'
 import { PagesRoute } from '#pages/pages.route'
-import { buildFetch } from '#testing/fetch.test-fake'
 
 /** The api's address, which the page's client reads. */
-const WebConfigTest = ConfigProvider.layer(
-  ConfigProvider.fromUnknown({ VITE_API_URL: 'http://api.test' }),
-)
+const WebConfigTest = ConfigProvider.layer(ConfigProvider.fromUnknown({ VITE_API_URL: apiUrl }))
 
 const documentPath = fileURLToPath(new URL('../../../index.html', import.meta.url))
 
@@ -66,7 +65,7 @@ describe('Root', () => {
   )
 
   it.effect('renders the page without a call of the api', () => {
-    const requested: Array<string> = []
+    const { calls, fetch } = scriptApi({})
     return Effect.gen(function* () {
       const answer = yield* serveRoutes(
         layerHttp(Root, { document: (rendered) => rendered.html, routes: PagesRoute }),
@@ -75,18 +74,9 @@ describe('Root', () => {
       const response = yield* answer(new Request('http://web.test/'))
 
       const html = yield* Effect.promise(() => response.text())
-      assert.deepStrictEqual(requested, [])
+      assert.deepStrictEqual(yield* calls, [])
       assert.include(html, 'aria-label="Loading…"')
       assert.notInclude(html, 'role="alert"')
-    }).pipe(
-      Effect.provide(WebConfigTest),
-      Effect.provideService(
-        FetchHttpClient.Fetch,
-        buildFetch(async (input) => {
-          requested.push(new Request(input).url)
-          return Response.json({ status: 'ok' })
-        }),
-      ),
-    )
+    }).pipe(Effect.provide([WebConfigTest, fetch]))
   })
 })
