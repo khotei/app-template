@@ -44,6 +44,7 @@ A ticket's branches, their merges and where its rounds stay:
 | 37 | [`dev-as-deploy`](#37-dev-as-deploy) | `feat` | upstream fixes | planned: waits on upstream |
 | 39 | [`active-runs-hardening`](#39-active-runs-hardening) | `feat` | — | planned |
 | 40 | [`strict-checks`](#40-strict-checks) | `chore` | — | planned: researched and sized, part built by `chat-domain-unions` |
+| 41 | [`browser-tests`](#41-browser-tests) | `test` | — (7 for the chat's pages) | planned |
 
 ### 7. `web-app`
 
@@ -411,6 +412,28 @@ A ticket's branches, their merges and where its rounds stay:
   undeclared dependency, most of the Effect diagnostics, the ambient bans,
   `missingConcurrencyOption` and four of the named rules. The Scope above is what is
   left worth doing of that size, planned again on today's tree before a step runs.
+
+### 41. `browser-tests`
+
+- **Goal.** The UI's main flows are shown in a real browser: the end-to-end level, which the
+  project does not have yet. The owner, on a call of 2026-12-28 (retold): the UI has unit and
+  integration tests and, in place of system tests, end-to-end tests on Playwright; a lab of its
+  own, when there is time.
+- **Today.** The tests of `apps/ui/` are unit tests, and `apps/e2e` calls the api with no browser:
+  its journey begins as a new user, over a language model scripted inside the test's own runtime.
+- **Open questions.** The options were named on the call or while this was written; none is chosen
+  or tried.
+  - How a test prepares its data and deletes it, and whether that needs an api of its own: a
+    fixture that calls the app's api and removes what it made; the real flows, by the page alone; a
+    new user for each test, with nothing deleted.
+  - How a test causes an error only the backend can make: the browser's request answered by the test
+    (Playwright's `page.route`), so the backend is not in that case; a fault the backend is told to
+    make.
+  - Which level shows an error's state: the browser over the real backend, or a component's test,
+    as today's over a double or in Vitest's browser mode with MSW.
+  - What answers for the language model, as every ask of the running app is billed: the stub of the
+    load stand ([From `chat-domain-unions`](#from-chat-domain-unions)) would serve both.
+- **Status.** Planned.
 
 ## Later
 
