@@ -19,8 +19,14 @@ const reloadOnServerSave: Plugin = {
 }
 
 export interface WebPluginOptions {
+  /** The web's server entry, as a Vite module id. */
+  readonly entry: string
+  /** The folder the client is built into. */
+  readonly outDir: string
   /** The web's own port on a start by hand, Vite's when absent. */
   readonly port: Option.Option<number>
+  /** The folder the server entry's handler is built into, never inside `outDir`. */
+  readonly serverOutDir: string
 }
 
 /**
@@ -32,9 +38,9 @@ export interface WebPluginOptions {
  * reads this config (`runtime/apps/web.app.ts`); its copy there goes when Alchemy reads the port
  * from this config.
  */
-const buildSettings = ({ port }: WebPluginOptions): Plugin => ({
+const buildSettings = ({ outDir, port }: WebPluginOptions): Plugin => ({
   config: ({ build, server }) => ({
-    build: { outDir: build?.outDir ?? 'dist/client' },
+    build: { outDir: build?.outDir ?? outDir },
     server: Option.match(port, {
       onNone: () => ({}),
       onSome: (value) => ({
@@ -47,14 +53,13 @@ const buildSettings = ({ port }: WebPluginOptions): Plugin => ({
 })
 
 /**
- * A web of the project as one Vite plugin: Tailwind, the page rendered by the web's
- * `app/bootstrap/server/main.ts`, the page's reload, and the settings of its build and dev server.
- * Vite restarts on a save of the web's `vite.config.ts` alone: an edit of this file needs a new
- * start.
+ * A web of the project as one Vite plugin: Tailwind, the page rendered by the web's server entry,
+ * the page's reload, and the settings of its build and dev server. Vite restarts on a save of the
+ * web's `vite.config.ts` alone: an edit of this file needs a new start.
  */
 export const webPlugin = (options: WebPluginOptions): PluginOption => [
   buildSettings(options),
   tailwindcss(),
-  plugin({ entry: '/app/bootstrap/server/main.ts', serverOutDir: 'dist/server' }),
+  plugin({ entry: options.entry, serverOutDir: options.serverOutDir }),
   reloadOnServerSave,
 ]

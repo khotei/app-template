@@ -29,5 +29,12 @@ Effect.runSync(
  * which writes the client to `dist/client` and that entry's handler to `dist/server`.
  */
 export default defineConfig({
-  plugins: [webPlugin({ port: Effect.runSync(UiEnv.config.WEB_PORT) })],
+  plugins: [
+    webPlugin({
+      entry: '/app/bootstrap/server/main.ts',
+      outDir: 'dist/client',
+      port: Effect.runSync(UiEnv.config.WEB_PORT),
+      serverOutDir: 'dist/server',
+    }),
+  ],
 })
