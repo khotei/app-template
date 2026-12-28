@@ -1,7 +1,8 @@
-import { Effect, Schema } from 'effect'
-import type { AsyncResult } from 'effect/reactivity'
+import { Array as Arr, Match, Option, Schema } from 'effect'
+import { AsyncResult } from 'effect/reactivity'
 import { UiSchema } from 'effect/ui'
 
+import { MessagePolicy } from '#chat/domain/message/message-policy'
 import { Message } from '#chat/domain/message/message.model'
 import type { ListMessagesError } from '#chat/queries/list-messages.query'
 
@@ -24,13 +25,46 @@ export class ChatScreenPolicy {
   /** The screen of the chat's last read; a failed one keeps the messages read before it. */
   static readonly build = (
     result: AsyncResult.AsyncResult<ReadonlyArray<Message>, ListMessagesError>,
-  ): ChatScreen => Effect.runSync(Effect.die(['todo', result]))
+  ): ChatScreen => {
+    const messages = Option.getOrElse(AsyncResult.value(result), () => [])
+
+    return AsyncResult.matchWithError(result, {
+      onDefect: () => ChatScreen.Unavailable({ messages }),
+      onError: (error) =>
+        Match.valueTags(error, {
+          ChatNotFoundError: () => ChatScreen.NotFound({ messages }),
+          HttpClientError: () => ChatScreen.Unavailable({ messages }),
+          IdentityUnknownError: () => ChatScreen.UserUnknown({ messages }),
+          RequestInvalidError: () => ChatScreen.Unavailable({ messages }),
+          SchemaError: () => ChatScreen.Unavailable({ messages }),
+        }),
+      onInitial: () => ChatScreen.Loading({ messages }),
+      onSuccess: () =>
+        MessagePolicy.hasActiveRun(messages)
+          ? ChatScreen.Replying({ messages })
+          : ChatScreen.Ready({ messages }),
+    })
+  }
 
   /** Whether the chat takes a question now. */
   static readonly takesAsk = (screen: ChatScreen): boolean =>
-    Effect.runSync(Effect.die(['todo', screen]))
+    ChatScreen.match(screen, {
+      Loading: () => false,
+      NotFound: () => false,
+      Ready: () => true,
+      Replying: () => false,
+      Unavailable: () => false,
+      UserUnknown: () => false,
+    })
 
   /** Whether a question can be typed: not in a chat that was never there. */
   static readonly hasForm = (screen: ChatScreen): boolean =>
-    Effect.runSync(Effect.die(['todo', screen]))
+    ChatScreen.match(screen, {
+      Loading: () => true,
+      NotFound: ({ messages }) => Arr.isReadonlyArrayNonEmpty(messages),
+      Ready: () => true,
+      Replying: () => true,
+      Unavailable: () => true,
+      UserUnknown: () => true,
+    })
 }

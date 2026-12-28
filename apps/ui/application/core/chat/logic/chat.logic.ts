@@ -1,8 +1,9 @@
-import { Effect, Schema } from 'effect'
+import { Schema } from 'effect'
 import { Component, UiSchema } from 'effect/ui'
 
 import { ChatId } from '#chat/domain/chat/chat.util'
-import { ChatNews } from '#chat/logic/chat-news.logic'
+import { ChatNews, ChatNewsPolicy } from '#chat/logic/chat-news.logic'
+import { ChatScreenPolicy } from '#chat/logic/chat-screen.logic'
 import { ListMessages } from '#chat/queries/list-messages.query'
 
 const ChatMessage = UiSchema.TaggedEnum({ ChangedMessages: {} })
@@ -28,6 +29,9 @@ export const ChatLogic = Component.define({
 }).logic({
   init: () => ({ news: 'none' }),
   update: {
-    ChangedMessages: ($) => Effect.runSync(Effect.die(['todo', $.queries.messages])),
+    ChangedMessages: ($) =>
+      $.set({
+        news: ChatNewsPolicy.build($.model.news, ChatScreenPolicy.build($.queries.messages)),
+      }),
   },
 })

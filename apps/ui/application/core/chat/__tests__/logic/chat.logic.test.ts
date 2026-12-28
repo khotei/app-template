@@ -6,7 +6,7 @@ import { ChatLogic } from '#chat/logic/chat.logic'
 import { chatId, firstMessageAt, sureMessage } from '#testing/chat/chat.test-fixture'
 
 describe('ChatLogic', () => {
-  it.effect.fails('tells of a reply that came while the chat was open', () =>
+  it.effect('tells of a reply that came while the chat was open', () =>
     Effect.gen(function* () {
       const story = yield* Story.make(ChatLogic, { chatId })
 

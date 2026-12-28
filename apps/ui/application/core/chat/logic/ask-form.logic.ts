@@ -1,9 +1,11 @@
-import { Effect, type Option, Schema } from 'effect'
-import { Component, UiSchema } from 'effect/ui'
+import { Match, Option, Schema } from 'effect'
+import { Command, Component, UiSchema } from 'effect/ui'
 
+import { AskMessage } from '#chat/commands/ask-message.command'
+import { CreateChat } from '#chat/commands/create-chat.command'
 import { AskRefusedError } from '#chat/domain/ask/ask.model'
 import { ChatId } from '#chat/domain/chat/chat.util'
-import type { MessageText } from '#chat/domain/message/message.util'
+import { MessageText } from '#chat/domain/message/message.util'
 
 /**
  * Where the last ask of the draft stands. It holds no error of the client, which the browser's
@@ -39,16 +41,94 @@ export const AskFormMessage = UiSchema.TaggedEnum({
 
 const AskFormEvent = UiSchema.TaggedEnum({ CreatedChat: { chatId: ChatId } })
 
+const toFailedAsk = (error: typeof AskMessage.error.Type) => {
+  const refused = (refusal: AskRefusedError) => AskDelivery.Refused({ error: refusal })
+
+  return AskFormMessage.FailedAsk({
+    delivery: Match.valueTags(error, {
+      ChatNotFoundError: refused,
+      HttpClientError: () => AskDelivery.Lost(),
+      IdentityUnknownError: () => AskDelivery.UserUnknown(),
+      LlmUsageGlobalBudgetReachedError: refused,
+      LlmUsageLimitReachedError: refused,
+      RequestInvalidError: () => AskDelivery.Invalid(),
+      RunActiveError: refused,
+      RunLimitReachedError: refused,
+      SchemaError: () => AskDelivery.Lost(),
+    }),
+  })
+}
+
+const ask = (chatId: Option.Option<ChatId>, text: MessageText) =>
+  Option.match(chatId, {
+    onNone: () =>
+      CreateChat.make({ text }).pipe(
+        Command.match({
+          onFailure: toFailedAsk,
+          onSuccess: (id) => AskFormMessage.SucceededCreateChat({ chatId: id, text }),
+        }),
+      ),
+    onSome: (id) =>
+      AskMessage.make({ chatId: id, text }).pipe(
+        Command.match({
+          onFailure: toFailedAsk,
+          onSuccess: () => AskFormMessage.SucceededAskMessage({ text }),
+        }),
+      ),
+  })
+
+/** The form as its draft becomes `text`: what is said of the last ask is said of the text before. */
+const edit = ({ delivery }: typeof AskFormModel.Type, text: string) => ({
+  delivery: AskDelivery.match(delivery, {
+    Asking: () => delivery,
+    Idle: () => delivery,
+    Invalid: () => AskDelivery.Idle(),
+    Lost: () => AskDelivery.Idle(),
+    Refused: () => AskDelivery.Idle(),
+    UserUnknown: () => delivery,
+  }),
+  draft: text,
+})
+
+/** The form once `text` was asked: a draft typed on meanwhile stays. */
+const settle = ({ draft }: typeof AskFormModel.Type, text: string) => ({
+  delivery: AskDelivery.Idle(),
+  draft: draft === text ? '' : draft,
+})
+
 export class AskFormPolicy {
   /** What a send asks: none while the last ask runs, where the api lost the user, or of no text. */
   static readonly buildAsk = (
-    model: typeof AskFormModel.Type,
-    props: typeof AskFormProps.Type,
-  ): Option.Option<MessageText> => Effect.runSync(Effect.die(['todo', model, props]))
+    { delivery, draft }: typeof AskFormModel.Type,
+    { takesAsk }: typeof AskFormProps.Type,
+  ): Option.Option<MessageText> => {
+    const isFree = AskDelivery.match(delivery, {
+      Asking: () => false,
+      Idle: () => true,
+      Invalid: () => true,
+      Lost: () => true,
+      Refused: () => true,
+      UserUnknown: () => false,
+    })
+
+    return takesAsk && isFree ? Schema.decodeOption(MessageText)(draft) : Option.none()
+  }
 
   /** What Back brings of a form: its draft, and that an ask left in the middle ended unheard. */
-  static readonly buildRestored = (model: typeof AskFormModel.Type): typeof AskFormModel.Type =>
-    Effect.runSync(Effect.die(['todo', model]))
+  static readonly buildRestored = ({
+    delivery,
+    draft,
+  }: typeof AskFormModel.Type): typeof AskFormModel.Type => ({
+    delivery: AskDelivery.match(delivery, {
+      Asking: () => AskDelivery.Lost(),
+      Idle: () => AskDelivery.Idle(),
+      Invalid: () => AskDelivery.Idle(),
+      Lost: () => AskDelivery.Lost(),
+      Refused: () => AskDelivery.Idle(),
+      UserUnknown: () => AskDelivery.Idle(),
+    }),
+    draft,
+  })
 }
 
 /** The form a user asks with, in a new chat or in one there is, without its view. */
@@ -62,11 +142,16 @@ export const AskFormLogic = Component.define({
 }).logic({
   init: () => ({ delivery: AskDelivery.Idle(), draft: '' }),
   update: {
-    FailedAsk: ($, { delivery }) => Effect.runSync(Effect.die(['todo', $.model, delivery])),
-    RequestedAsk: ($) => Effect.runSync(Effect.die(['todo', $.model])),
-    SucceededAskMessage: ($, { text }) => Effect.runSync(Effect.die(['todo', $.model, text])),
+    FailedAsk: ($, { delivery }) => $.evolve({ delivery }),
+    RequestedAsk: ($) =>
+      Option.match(AskFormPolicy.buildAsk($.model, $.props), {
+        onNone: () => $.model,
+        onSome: (text) =>
+          $.evolve({ delivery: AskDelivery.Asking() }).run(ask($.props.chatId, text)),
+      }),
+    SucceededAskMessage: ($, { text }) => $.set(settle($.model, text)),
     SucceededCreateChat: ($, { chatId, text }) =>
-      Effect.runSync(Effect.die(['todo', $.model, chatId, text])),
-    UpdatedDraft: ($, { text }) => Effect.runSync(Effect.die(['todo', $.model, text])),
+      $.set(settle($.model, text)).emit(AskFormEvent.CreatedChat({ chatId })),
+    UpdatedDraft: ($, { text }) => $.set(edit($.model, text)),
   },
 })

@@ -23,7 +23,7 @@ const failAfterRead = (error: ListMessagesError) =>
 
 describe('ChatScreenPolicy', () => {
   describe('build', () => {
-    it.fails.each([
+    it.each([
       { name: 'no read yet', result: AsyncResult.initial(), screen: ChatScreen.Loading(none) },
       {
         name: 'a reply still to come',
@@ -71,7 +71,7 @@ describe('ChatScreenPolicy', () => {
   })
 
   describe('takesAsk', () => {
-    it.fails.each([
+    it.each([
       { expected: false, screen: ChatScreen.Loading(none) },
       { expected: false, screen: ChatScreen.NotFound(replied) },
       { expected: true, screen: ChatScreen.Ready(replied) },
@@ -84,7 +84,7 @@ describe('ChatScreenPolicy', () => {
   })
 
   describe('hasForm', () => {
-    it.fails.each([
+    it.each([
       { expected: true, name: 'a chat loading', screen: ChatScreen.Loading(none) },
       { expected: false, name: 'a chat never there', screen: ChatScreen.NotFound(none) },
       {

@@ -11,7 +11,7 @@ const askedAgain = { messages: [...replied.messages, secondMessage] }
 
 describe('ChatNewsPolicy', () => {
   describe('build', () => {
-    it.fails.each([
+    it.each([
       {
         name: 'a question the api took',
         news: 'none',
