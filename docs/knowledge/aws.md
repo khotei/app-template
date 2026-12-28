@@ -66,7 +66,8 @@ The web's page calls the api at the address the stack hands Vite as `VITE_API_UR
 reads (`apps/ui/web/app/root/web-root.layer.ts`). On a deploy (`WebDeploy`) that is `/api`:
 an `AWS.Website.Router`, one CloudFront distribution, sends `/api/*` to the api's Function URL with
 the prefix taken off (`/api/health` reaches the api as `/health`), waiting 60 s for its answer,
-which says `no-store` (`ApiRoutesLayer`), as the Router's cache key leaves the cookie out,
+which says `no-store` (`ApiRoutesLayer`), as the Router's cache key leaves the cookie out
+(CloudFront keeps a 500, 502, 503 or 504 for 10 s whatever it says, by its guide, not run on AWS),
 and every other path to the web, an `AWS.Website.EffectUI` attached to it, which runs effect/ui's
 `vite build` of `apps/ui/web`, serves the client's files from S3 and every other path from its
 server entry on a Lambda `WebFunction`. With `DOMAIN` set where `make app-deploy` runs, the Router
@@ -76,9 +77,10 @@ public Route 53 hosted zone. On a tree's stage (`WebDev`) the same `AWS.Website.
 Vite's dev server on the port past the tree's base, its `apps.web.url` `http://localhost:<port>`,
 and the address is the api's own, its process's or its Function URL: another origin than the
 page's, so the api's process answers a call with the page's origin, `WEB_ORIGIN`, and with
-credentials (`WebOrigin` in `apps/api/api.layer.ts`), as the identity's cookie crosses to no
-other; a page opened at `127.0.0.1` is another origin and is refused. The Lambda names no other
-origin (`runtime/apps/api.app.ts`), as on a deploy page and api share one. A browser sends a
+credentials (`WebOrigin` in `apps/api/api.layer.ts`), as a browser refuses `*` to a call with
+a cookie; a page opened at `127.0.0.1` is another origin and is refused. The Lambda names no other
+origin (`runtime/apps/api.app.ts`), as on a deploy page and api share one; under
+`MODE=stack` it names none either. A browser sends a
 preflight first, before a plain `GET` too, as Effect's client adds the tracing headers `b3` and
 `traceparent`. In `stack` mode the page does not reach the api: at a Function URL floci answers the
 preflight itself, 200 with no CORS

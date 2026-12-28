@@ -377,6 +377,14 @@ none"; its line on the chat's cookie closes with L2, which holds its second half
   origin. It touches `ApiAppLambda`, one line. Cost: another site's page can no longer read
   `/health`. Keeping `*` needs a third case of `WebOrigin`, for no caller there is.
 
+### Notes
+
+- `[N:ai]` Built as L1.2 by the main session from the diff the Shape was tried with, as no
+  `implementer` can end its run here: its gate needs Docker.
+- `[N:ai]` The review found no bug in the form's refusal, the origin or the cookie. Under
+  `MODE=stack` the api names no origin where it answered `*`; no page reached it there before either.
+- `[N:ai]` Reviewed to L1.2.
+
 ## Knowledge
 
 - `[D]` 2026-12-28 The size is full: L1 to L5 of Options, picked by the owner on a decision card, over
@@ -384,8 +392,12 @@ none"; its line on the chat's cookie closes with L2, which holds its second half
 
 ## Later
 
-- `no-store` as a named layer of its own, once a second global header comes —
-  `apps/api/api.layer.ts` — open
+- `WebOrigin` with its CORS, and `no-store` as a named layer, move beside `SchemaErrorsLayer`, as the
+  api's other middlewares sit apart from what composes them — `apps/api/api.layer.ts` — open
+- On a deploy CloudFront keeps a 500, 502, 503 or 504 for 10 s whatever its `cache-control`, by its
+  guide, so one user's failed `GET` answers all; `ErrorCachingMinTTL: 0` stops it, for which the
+  Router has no prop. Whether its key tells the api's `/usage` from the web's is to be checked on the
+  same first deploy — `runtime/apps/web.app.ts` — open
 - `WEB_ORIGIN` typed as an origin, not any string: a wrong one, or one with a last `/`, would start
   the api, and the browser would refuse the page — `kernel/config/app-env.ts` — open
 - A query that failed while the api was lost keeps its failure once the api is back, until it is

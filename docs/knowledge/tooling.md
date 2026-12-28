@@ -482,7 +482,8 @@ floci serves again (`docker start alchemy-floci`, or a `make app-start`).
 
   ```sh
   env | grep -E '^(DATABASE_URL|QUEUE_URLS|PORT|VITE_API_URL|WEB_ORIGIN|WEB_PORT|AWS_[A-Z_]+)='
-  # a line here wins under make api-dev: unset it
+  # a line here wins under make api-dev: unset it; WEB_PORT alone moves the page off WEB_ORIGIN,
+  # the one origin the api answers
   head -1 .alchemy/app.env; grep -E '^(STAGE|PORT_BASE)=' .env
   # the stage that wrote the file against the tree's; another, or no file: make app-start MODE=local
   ```

@@ -26,31 +26,34 @@ import { UsageHandler } from '#api/usage/usage.handler'
 /**
  * The web's origin where it is not the api's, which every host says: the one other origin a browser
  * lets call the api with the identity's cookie and read its answers. `Option.none()` where page and
- * api share an origin, as on a deploy.
+ * api share an origin, as on a deploy, and in a tree's `MODE=stack`, whose page does not reach the
+ * api.
  */
 export class WebOrigin extends Context.Service<WebOrigin, Option.Option<string>>()(
   '@app-template/apps/api/WebOrigin',
 ) {
   static readonly layerFromConfig = Layer.effect(
     this,
-    Config.map(AppEnv.config.WEB_ORIGIN, Option.some),
+    Config.map(AppEnv.config.WEB_ORIGIN, (origin) => Option.some(origin)),
   )
 }
 
 const WebOriginCorsLayer = Layer.unwrap(
-  Effect.map(
-    WebOrigin,
-    Option.match({
+  Effect.gen(function* () {
+    const webOrigin = yield* WebOrigin
+    return Option.match(webOrigin, {
+      // Not `allowedOrigins: []`, which the library reads as any origin.
       onNone: () => Layer.empty,
       onSome: (origin) => HttpRouter.cors({ allowedOrigins: [origin], credentials: true }),
-    }),
-  ),
+    })
+  }),
 )
 
 /**
  * The api's routes, each handler group and middleware over the services it reads, left open, as a
- * service's `layerNoDeps` is: a test gives them doubles. No answer is stored on its way: a cache
- * whose key leaves the cookie out, as the deploy's, would give one user what another was answered.
+ * service's `layerNoDeps` is: a test gives them doubles. Every answer says `no-store`, as a
+ * cache whose key leaves the cookie out, as the deploy's, would give one user what another was
+ * answered.
  */
 export const ApiRoutesLayer = Layer.mergeAll(
   HttpApiBuilder.layer(Api),
