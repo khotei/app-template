@@ -3,7 +3,7 @@ paths:
   - "apps/ui/**/*.ts"
 ---
 
-# Effect UI: a query's args, model, outcomes and poll, pages, an optimistic change
+# Effect UI: a query's args, model and outcomes, an optimistic change
 
 ### interface-work-by-its-lifetime
 - **Subject:** work an effect/ui component starts outside its pure functions: a read, a write, a
@@ -56,7 +56,9 @@ paths:
 - **Tier:** strict.
 
 ### query-result-drawn-in-every-outcome
-- **Subject:** a view of a query's result.
+- **Subject:** a view of a query's result, or the function that builds a screen's state from it: a
+  case of that state is then what is drawn, and the case of a failed refetch holds the earlier
+  answer.
 - **Requirement:** each outcome is drawn as what it is:
   - the choice names the first load, the answer and each error the endpoint declares, by
     `AsyncResult.matchWithError` or a builder ended by `.exhaustive()`, never by `.render()`; the
@@ -77,16 +79,6 @@ paths:
   read; and a component that died behind "Loading…" is waited for without end.
 - **Tier:** strict.
 
-### poll-ends-on-an-answer
-- **Subject:** a query's `refetchInterval` written as a function of its result.
-- **Requirement:** it reads the last answer by `AsyncResult.value(result)` and returns `undefined`
-  only where that answer says the work ended, or where a typed failure says no later read can
-  succeed (the record is gone, the user is unknown). After any other failure it returns the wait.
-- **Applicability:** effect/ui in Effect 4.
-- **Purpose:** the function is asked again only when a fetch settles, so `undefined` after one
-  dropped connection ends the poll for good, and the page shows ended work as under way.
-- **Tier:** strict.
-
 ### optimistic-change-is-a-patch
 - **Subject:** a change shown before the server confirms it: a sent message, a renamed row.
 - **Requirement:** the Command declares it, `optimistic`, as the query's `patch`; the Model keeps no
@@ -100,13 +92,4 @@ paths:
     new record goes into the page whose index is 0, the list being read newest first.
 - **Purpose:** the cache drops the patch when the write fails and holds it until the server's answer
   arrives, so nothing flickers; a copy in the Model shows the message twice, or for ever.
-- **Tier:** strict.
-
-### paged-list-is-not-polled
-- **Subject:** a list read page by page: a `Query.InfiniteService`.
-- **Requirement:** it has no `refetchInterval`. What must stay fresh (the newest records, a reply
-  under way) is a query of its own, joined to the pages where the view reads both.
-- **Applicability:** effect/ui in Effect 4. A list short enough to read whole is one plain query.
-- **Purpose:** each refetch reads every page held again, one after another from the first: a poll
-  of a list scrolled thirty pages back sends thirty requests a tick.
 - **Tier:** strict.

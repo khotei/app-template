@@ -32,6 +32,20 @@ paths:
   answer after a refetch, and one filled from a prop in `init` never sees the prop change.
 - **Tier:** strict: no second copy, no derived value kept; form: which place holds it.
 
+### screen-state-is-one-union
+- **Subject:** a state that several pieces of a screen, or two interfaces, show or act by, and that
+  follows from a query's result: loading, lost, not found, waiting for an answer.
+- **Requirement:** the result is matched in one place, and no piece matches it itself. That place is
+  one pure function outside every view, beside the logic where the logic is kept apart, and it
+  answers a tagged union (`OrderScreenPolicy.build(result)`), which each piece matches or takes a
+  value computed from.
+- **Applicability:** effect/ui in Effect 4. While one interface draws the screen, one view may match
+  the result instead and hand each piece what it shows. Neither a mode the user's act changes nor a
+  draft is a case of the union: a function that needs one takes it beside the screen.
+- **Purpose:** pieces that each match the result come apart: one says the server is lost while the
+  form beside it still sends. A case added later stops the compile at each piece that matches it.
+- **Tier:** strict: one match of the result; form: the union and its function.
+
 ### component-functions-are-pure
 - **Subject:** the functions an effect/ui component is made of: `init`, `update`, `view`,
   `onPropsChange`, `restore`, `head`, `subscriptions` and a query's `args`.

@@ -67,8 +67,8 @@ paths:
   computes the fields from it and from the result of each query that checks a field
   (`validate(state, checks)`), which the view draws and `update` asks before it sends. A server's
   refusal of the write is put in by `reject`.
-- **Applicability:** `Validation` of effect/ui in Effect 4. A single field that must only be filled
-  needs none.
+- **Applicability:** `Validation` of effect/ui in Effect 4. A form of one field needs none where
+  it must only be filled, or where one schema judges it, asked by `update` and by the view alike.
 - **Purpose:** a stored error outlives the edit that fixed it, and a second set of rules in `update`
   lets through what the view refuses.
 - **Tier:** strict.
