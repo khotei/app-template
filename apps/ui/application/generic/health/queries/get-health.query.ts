@@ -1,7 +1,7 @@
 import { Effect, Schema } from 'effect'
 import { Query } from 'effect/ui'
 
-import { ApiClient, ApiError } from '@app-template/ui-kernel/api'
+import { ApiClient, ApiError } from '@app-template/ui-kernel/api-client'
 
 /** The api's health, asked again when the user comes back to the page. */
 export class GetHealth extends Query.Service<GetHealth>()(

@@ -30,17 +30,24 @@ paths:
 
 ### lost-api-is-said-once
 - **Subject:** who tells the user that the api was not reached or answered with a 5xx.
-- **Requirement:** the app, once, from the `HttpClient` it gives the api's client: one notice, raised
-  when calls turn from answered to lost, and closed when one is answered again or by itself after a
-  while. No component raises one; what a component draws of its own failed query is not decided
-  here.
+- **Requirement:** the app, once: a function it gives the api's client publishes how each call ended
+  and knows no notice, one state over every page holds which requests are lost, each by its own last
+  call, and one component there follows that state. It raises one notice as a request is lost, in
+  place of the one that stands, and closes it once none is lost or by itself after a while. As the
+  notice goes by itself or by the user, the state is cleared, so the next failure, of the same request
+  too, raises it again. No other component raises one; what a component draws of its own failed query
+  is not decided here.
 - **Applicability:** effect/ui in Effect 4, in a browser; another interface says it by its own means.
   A 5xx counts though its endpoint declares it. An answer below 500 raises no notice, whatever its
   body: refused, broken off or of another shape.
-- **Purpose:** one outage fails every query on the page, and a poll again every few seconds: a notice
-  for each covers the page, and comes back as soon as the user closes it. Where nothing asks again,
-  a notice only an answer closes outlives the outage.
-- **Tier:** strict.
+- **Purpose:** one outage fails every query on the page: a notice for each covers the page. Where
+  nothing asks again, a notice only an answer closes outlives the outage, and a loss kept after its
+  notice went silences the next failure of an act the user tries again. Were the last call of all to
+  decide, a broken request beside a fine one would raise and close the notice at every poll. A
+  client that writes the notice ties every call to one text, and leaves no state another piece could
+  read.
+- **Tier:** strict: one notice, and when it is raised and closed; form: who publishes, holds and
+  follows the state.
 
 ### popup-closed-by-its-owner
 - **Subject:** who holds whether a dialog, a menu or a popover is open.

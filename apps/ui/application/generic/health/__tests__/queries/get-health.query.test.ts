@@ -8,7 +8,7 @@ import {
 } from 'effect/http'
 import { Query } from 'effect/ui'
 
-import { ApiClient, ApiError } from '@app-template/ui-kernel/api'
+import { ApiClient, ApiError } from '@app-template/ui-kernel/api-client'
 
 import { GetHealth } from '#health/queries/get-health.query'
 
