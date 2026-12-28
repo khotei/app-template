@@ -14,7 +14,8 @@ creates a chat, asks, and sees the reply. The same logic is shown to work under 
 without a screen, for a bot. Its elements are cut by module and by layer, as the backend's are.
 
 No-gos: no terminal, mobile or bot app; no design of screens or styles; no list, delete or retry; no
-change of the api's behaviour; no streaming; no sign-in; no messages in the server's HTML.
+change of the api's behaviour, but the CORS a page on another origin needs (L1.11); no streaming; no
+sign-in; no messages in the server's HTML.
 
 ## Context
 
@@ -95,7 +96,7 @@ frontend/                            a workspace: application, packages (from L2
     commands/  acts, over effect/ui                               as use-cases/
     logic/     a screen's state with no view                      the frontend's own
     index.ts, domain/index.ts, logic/index.ts, __tests__/
-  kernel/api/  the api's client and its one error                 as kernel/llm/
+  kernel/api/  the api's client and the union of its errors       as kernel/llm/
 application/public/rest-api/         the contract, moved from apps/rest-api
 ```
 
@@ -162,8 +163,8 @@ In `frontend/core/chat/` (L2), the models and refusals being data-model rows:
 - **`ListMessages`**, `queries/`, over `select`, polls by both tables, as `GetHealth` asks.
 - **`CreateChat`**, **`AskMessage`**, **`RefetchMessages`**, `commands/`: the ask invalidates its
   chat's `ListMessages`; the third does that alone, for "Try again".
-- **`AskAdmission`**, `logic/ask-admission.ts`, one function `update` and the view read: `Ready`
-  with its `AskText`, `Empty`, `Invalid` with its error, `Replying`, `Sending`, `Unknown`; the
+- **`AskAdmission`**, `logic/ask-admission.logic.ts`, one function `update` and the view read:
+  `Ready` with its `AskText`, `Empty`, `Invalid` with its error, `Replying`, `Sending`, `Unknown`; the
   field's rule is `AskText` itself, in a `Validation` (`form-errors-are-computed`).
 - **`AskFormLogic`**, `logic/`, `chatId: Option<ChatId>`: with none it runs `CreateChat` and emits
   `CreatedChat`, with one `AskMessage`. Its Model holds a draft per chat, each with its delivery
@@ -513,6 +514,9 @@ tests hold most of the wire.
   on the instructions' text, a comment and the messages, are in L1.16.
 - `[N:ai] Reviewed to L1.16`: Rules and Hunt over L1.15 and L1.16. No defect in what runs; a line of
   `apps/CLAUDE.md` and a layer's name are fixed in L1.17.
+- `[N:ai] Reviewed to L1.17`: Intent over L1 whole. The code does what the goal and the owner's later
+  words ask; seven findings, on this file and `docs/`, are fixed in L1.19 or go with the Shape at the
+  close.
 
 ## Knowledge
 
@@ -629,7 +633,7 @@ tests hold most of the wire.
 - "Try again" is a new `key` on `ChatScreen`, which holds the form, so it empties what the user typed
   — Fit, "In `apps/web/`" — open, for L3's Shape
 - A child placed with no `fallback` compiles, and a defect in it draws nothing: `ChatScreen` needs a
-  test of its own, as `web-page.test.ts` is health's — Fit, "In `apps/web/`" — open, for L3
+  test of its own, as `web-page.component.test.ts` is health's — Fit, "In `apps/web/`" — open, for L3
 - No test holds that Vite listens on `WEB_PORT` — `apps/web/vite.config.ts` — open
 - The api's address on a deploy is thought through again, on the owner's word: the page calls `/api`
   on its own origin there, by a Router's route and its rewrite no test holds, and the api answers

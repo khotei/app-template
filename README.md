@@ -104,7 +104,8 @@ are past its `PORT_BASE`.
 | `apps/web` | <http://localhost:3001>, the `apps.web.url` that `make app-start` prints | the health panel, whose page calls the api at its own address |
 | `apps/workers` | none, a process that reads the chat's events' queue | its reply shows in the chat's messages |
 
-A whole chat from the shell, with the cookie kept in a jar:
+A whole chat from the shell, with the cookie kept in a jar; under `MODE=stack` the api answers at the
+`apps.api.url` the start prints, not on port 3000:
 
 ```sh
 curl -s -c jar -X POST localhost:3000/identity
