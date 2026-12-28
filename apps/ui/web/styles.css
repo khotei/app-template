@@ -74,6 +74,13 @@
   --container-reading: 45rem;
 
   --animate-*: initial;
+  --animate-spin: spin 1s linear infinite;
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
 }
 
 @layer base {

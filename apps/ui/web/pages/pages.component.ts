@@ -2,15 +2,17 @@ import { Schema } from 'effect'
 import { Html } from 'effect/ui/html'
 import { ToasterRelay, ToastProvider } from 'effect/ui/kit'
 
+import { IdentityText } from '@app-template/ui/identity/domain'
 import { UserRecognition } from '@app-template/web/identity'
+import { InlineAlert } from '@app-template/web/kit/card.view'
 import { Toasts } from '@app-template/web/kit/toasts.view'
 
 import { HomePage } from '#pages/home/home.page'
 import { PagesRoute } from '#pages/pages.route'
 
 /**
- * The page of the open route, and over it the notices posted to the page's `Toaster`. What its
- * features call is left open, for `app/` to close.
+ * The page of the open route, held back until the api knows the user, and over it the notices posted
+ * to the page's `Toaster`. What its features call is left open, for `app/` to close.
  */
 export const Pages = Html.component({
   message: Schema.Never,
@@ -20,14 +22,19 @@ export const Pages = Html.component({
 }).make({
   init: () => ({}),
   update: ($) => $.model,
-  view: (h) =>
-    ToastProvider(h, {
+  view: (h) => {
+    const Page = PagesRoute.match(h.props.route, { Home: () => HomePage(h) })
+
+    return ToastProvider(h, {
       view: (toastProvider) =>
         h.div.children(
-          PagesRoute.match(h.props.route, { Home: () => HomePage(h) }),
-          UserRecognition(h, {}),
+          UserRecognition(h, {
+            fallback: () => InlineAlert(h, IdentityText.notRecognised),
+            slots: { page: Page },
+          }),
           ToasterRelay(h, {}),
           Toasts(h, toastProvider),
         ),
-    }),
+    })
+  },
 })

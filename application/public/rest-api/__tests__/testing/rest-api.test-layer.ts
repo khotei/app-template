@@ -1,23 +1,18 @@
 import { Clock, Context, Effect, Layer, Ref } from 'effect'
 import { Cookies, HttpClient } from 'effect/http'
-import { HttpApiClient, HttpApiMiddleware } from 'effect/http-api'
+import { HttpApiClient } from 'effect/http-api'
 
 import { Api } from '#rest-api/api.http'
-import { IdentityMiddleware } from '#rest-api/identity/identity.middleware'
 
 /**
  * A test client: the api's own client, decoding into the domain's models and errors, for its tests
- * and the e2e. It sends a guarded call as it is, so a case says itself whether its user is known.
+ * and the e2e.
  */
 export class ApiClient extends Context.Service<ApiClient, HttpApiClient.ForApi<typeof Api>>()(
   '@app-template/application/public/rest-api/__tests__/testing/ApiClient',
 ) {
   static readonly layer = (baseUrl: string): Layer.Layer<ApiClient, never, HttpClient.HttpClient> =>
-    Layer.effect(ApiClient, HttpApiClient.make(Api, { baseUrl })).pipe(
-      Layer.provide(
-        HttpApiMiddleware.layerClient(IdentityMiddleware, ({ next, request }) => next(request)),
-      ),
-    )
+    Layer.effect(ApiClient, HttpApiClient.make(Api, { baseUrl }))
 }
 
 /** The host `BunHttpServer.layerTest` serves on; a cookie is scoped to a host, whatever its TCP port. */

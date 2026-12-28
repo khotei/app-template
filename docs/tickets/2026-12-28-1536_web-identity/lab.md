@@ -180,7 +180,7 @@ stands in `Later`, due before the chat's first ask.
 | L1 | The api takes the web's cookie, lets no cache store an answer and refuses a form · `make app-start`, then `curl -i -X POST localhost:3000/identity`: 400, and 201 with `-H 'x-requested-with: fetch'` | minimal | build | done |
 | L2 | The user is known as the page opens · `make app-start`, the web with the network tab open: one `POST` and one `GET /identity`, a cookie; a reload gives the same `userId` | minimal | build | in progress |
 | L3 | Two tabs opened at once in a new browser are one user, by Web Locks around `recognise` · two tabs of a clean profile: one `userId` | right | build | dropped |
-| L4 | The page says that the browser blocks its cookies, from the 401 of `AuthenticateUser` · block the site's cookies, reload: one line on the page | right | build | todo |
+| L4 | The page says that the browser blocks its cookies, from the 401 of `AuthenticateUser` · block the site's cookies, reload: one line on the page | right | build | in L2 |
 | L5 | A guarded write answered 401 on an open page has the user registered again and is sent once more · delete the cookie, then write: it works, and the page says the earlier chats are gone | hard | build | todo |
 | L6 | Later: the items of the open list the owner picks | hard | build | todo |
 
@@ -403,11 +403,6 @@ What gives way to the later steps:
   | The feature line | `Pages` names the feature alone | `Pages` lists the Command's `Layer` too: a provider already given its `Layer` is refused by `tsc`, and fails at load |
   | L4 | fills the element | needs a second component, which reads the share |
 
-- **`Effect.ignore`, not `Effect.ignoreCause`.** In this form a bug reaches its own feature alone,
-  and the runtime logs it at `Error` with its path. `ignoreCause` would log a bug as "user not
-  authenticated" at `Warn`, and swallow an interruption too.
-- **A failed one is logged, not said.** An api lost to every call has its notice; without the log line a
-  blocked cookie would leave no trace until L4.
 - **Two lines of a `CLAUDE.md` change, on the owner's word.** `apps/ui/application/CLAUDE.md` had the
   api read by `infra/` alone, and a Command call a service or a repository. `AuthenticateUser` calls
   the client as it is, since it keeps nothing of the answer and a repository would hold no model; the
@@ -422,6 +417,19 @@ What gives way to the later steps:
 - `[N:ai]` The review (Intent, Rules, Hunt, Design, Outside) found no second user, no kept failure
   and no call of the server's render. What it left open stands in `Later`.
 - `[N:ai]` Reviewed to L2.2.
+- **The recognition moved from the client to the page (L2.6), on the owner's word**, so what the Shape
+  above says of `requiredForClient`, of the client half and of the drawn empty element is replaced:
+  - The owner, 2026-12-28, on a call: the client "should not send anything itself"; the page shows a
+    spinner until the user is known, a component of it sends the request on its start, and then the
+    whole app is drawn; the kernel "must be free of any concrete business logic". And of
+    `Effect.ignore`: a 4xx "we must handle".
+  - `UserRecognition` runs `AuthenticateUser` as it starts, which sends `POST /identity`, then
+    `GET /identity`, and holds the page in its slot back until both are answered. The browser shows
+    no script an `HttpOnly` cookie, so the answers say whether it was kept, never a look at it.
+  - A 401 of the `GET`, right after the `POST`, is said as blocked cookies; any other failure as a
+    user not recognised; both with another try. So L4 has nothing left to build.
+  - Cost: the compiler no longer refuses a guarded call made outside the slot, which gets a 401; the
+    server renders the spinner, not the page; nothing is drawn of a page while the api is lost.
 
 ## Knowledge
 
@@ -437,10 +445,11 @@ What gives way to the later steps:
 ## Later
 
 - Two tabs opened at once in a new browser register two users, and the later cookie wins, so what the
-  first tab wrote before it would be out of reach; no page writes yet. Tried in Chromium, one user in
-  36 of 36 runs: `ApiClient.layer` takes a function that wraps the client of `recognise`, and the web
-  gives it a Web Lock (`navigator.locks`) and a limit of the api's deadline and 5 s —
-  `apps/ui/kernel/api/identity-middleware.layer.ts` — open, to weigh again once a page writes a chat
+  first tab wrote before it would be out of reach; no page writes yet. A Web Lock
+  (`navigator.locks`) around `recognise`, with a limit of the api's deadline and 5 s, gave one user in
+  36 of 36 runs in Chromium, tried while the client sent it —
+  `apps/ui/application/generic/identity/commands/authenticate-user.command.ts` — open, to weigh again
+  once a page writes a chat
 - `WebCorsLayer`, and `no-store` as a named layer, move beside `SchemaErrorsLayer`, as the
   api's other middlewares sit apart from what composes them; the origin is then passed in, as the
   composition root alone reads the setting — `apps/api/api.layer.ts` — open
@@ -456,11 +465,11 @@ What gives way to the later steps:
   `apps/api/identity/identity.handler.ts:35` — open
 - The page makes two calls as it opens, and the notice of a lost api follows the last answer: with
   `/health` 200 and `POST /identity` 500 (seen in Chromium) it stands beside "API status: ok", or is
-  gone at once — `apps/ui/web/app/infra/api-http-client.layer.ts` — open, for L4, which gives this
-  failure its words
-- A `POST /identity` that never ends holds every guarded call until a reload, as they share it (seen
-  under `TestClock`): it needs a time limit, no shorter than the api's own of 60 s —
-  `apps/ui/kernel/api/identity-middleware.layer.ts` — open
+  gone at once — `apps/ui/web/app/infra/api-http-client.layer.ts` — open; the listener of #247,
+  which follows each request on its own, ends it
+- A `POST /identity` that never ends keeps the spinner until a reload: it needs a time limit, no
+  shorter than the api's own of 60 s —
+  `apps/ui/application/generic/identity/commands/authenticate-user.command.ts` — open
 - Four test files build `ApiClient.layer` over a double of `HttpClient`, and three declare the same
   `identity`: one stub in a `/testing` entry of `ui-kernel` gives both — open
 - The case "takes the notice away once the api answers" counts the page's calls, so the next feature

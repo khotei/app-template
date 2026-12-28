@@ -1,21 +1,24 @@
-import { Effect } from 'effect'
+import { Effect, Schema } from 'effect'
 import { Command } from 'effect/ui'
 
-import { ApiClient } from '@app-template/ui-kernel/api'
+import { ApiClient, ApiError, IdentityUnknownError } from '@app-template/ui-kernel/api'
 
 /**
- * Has the api register or recognise the user, as its client does before any guarded call, and
- * authenticate them. It answers nothing: a failure is logged.
+ * Has the api register the user or recognise them by their cookie, then authenticates them, which
+ * fails with `IdentityUnknownError` where the browser kept no cookie.
  */
 export class AuthenticateUser extends Command.Service<AuthenticateUser>()(
   '@app-template/apps/ui/application/generic/identity/commands/AuthenticateUser',
+  { error: Schema.Union([ApiError, IdentityUnknownError]), success: Schema.Void },
 ) {
   static readonly layer = AuthenticateUser.toLayer(
     Effect.gen(function* () {
-      const api = yield* ApiClient
+      const { identity } = yield* ApiClient
 
-      return () =>
-        api.identity.get().pipe(Effect.ignore({ log: 'Warn', message: 'user not authenticated' }))
+      return Effect.fnUntraced(function* () {
+        yield* identity.recognise({ headers: { 'x-requested-with': 'fetch' } })
+        yield* identity.get()
+      })
     }),
   )
 }

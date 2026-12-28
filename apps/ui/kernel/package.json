@@ -17,8 +17,5 @@
     "@tailwindcss/vite": "catalog:web",
     "effect": "catalog:effect",
     "vite": "catalog:tools"
-  },
-  "devDependencies": {
-    "@effect/vitest": "catalog:effect"
   }
 }
