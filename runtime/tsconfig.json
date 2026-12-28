@@ -13,6 +13,9 @@
       "path": "../apps/queues"
     },
     {
+      "path": "../apps/ui/web"
+    },
+    {
       "path": "../apps/workers"
     },
     {

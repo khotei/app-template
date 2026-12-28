@@ -6,6 +6,9 @@
     "#web/*": "./*.ts",
     "#testing/*": "./__tests__/testing/*.ts"
   },
+  "exports": {
+    "./config": "./config/index.ts"
+  },
   "scripts": {
     "dev": "bun --env-file=../../../.env --env-file=../../../.alchemy/app.env --bun vite"
   },

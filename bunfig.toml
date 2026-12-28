@@ -75,7 +75,8 @@ selectors = [
 "import/no-restricted-paths" = [
   "error",
   { zones = [
-    { target = "./apps/ui/web", from = "./packages", except = ["./ui"], message = "the web ships to the browser: of the packages it imports ui/config alone" },
+    { target = "./apps/ui/web", from = "./packages", except = ["./config"], message = "the web ships to the browser: of the packages it imports config alone" },
+    { target = "./apps/ui/web", from = "./packages/config/writer", message = "the web ships to the browser: config/writer writes a file" },
     { target = "./apps/ui/web/shared", from = ["./apps/ui/web/app", "./apps/ui/web/features"], message = "shared/ imports no feature and nothing of app/" },
     { target = "./apps/ui/web/shared", from = "./apps/ui/application/{core,supporting,generic}/**", message = "shared/ names no module of ui/application" },
     { target = "./apps/ui/web/features", from = "./apps/ui/web/app", except = ["./web-route.ts"], message = "of app/ a feature imports the routes alone" },

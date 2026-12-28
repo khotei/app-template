@@ -6,7 +6,7 @@ import { Stage } from 'alchemy/Stage'
 
 import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
 import { ConfigFields } from '@app-template/packages/config'
-import { WebEnv } from '@app-template/packages/ui/config'
+import { WebEnv } from '@app-template/web/config'
 
 import { apiDeadline } from '#runtime/apps/api-deadline'
 import { AppEnvResource } from '#runtime/common/app-env'
@@ -32,7 +32,7 @@ const buildWebMemo = ({ resolve }: Path.Path) => ({
     resolve(import.meta.dir, '../../apps/ui/application/{core,supporting,generic,kernel}/**'),
     resolve(import.meta.dir, '../../application/public/**'),
     resolve(import.meta.dir, '../../application/*/*/domain/**'),
-    resolve(import.meta.dir, '../../packages/{config,schema,ui}/**'),
+    resolve(import.meta.dir, '../../packages/{config,schema}/**'),
     resolve(import.meta.dir, '../../apps/ui/application/package.json'),
     resolve(import.meta.dir, '../../{application,packages}/package.json'),
   ],

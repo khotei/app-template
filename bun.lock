@@ -155,6 +155,7 @@
         "@app-template/kernel": "workspace:*",
         "@app-template/packages": "workspace:*",
         "@app-template/queues": "workspace:*",
+        "@app-template/web": "workspace:*",
         "@app-template/workers": "workspace:*",
         "@distilled.cloud/aws": "catalog:alchemy",
         "@effect/sql-pg": "catalog:effect",

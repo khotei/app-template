@@ -4,8 +4,8 @@ import { ConfigFields } from '@app-template/packages/config'
 
 /**
  * The web's settings: the api's address, which the page calls and Vite bakes into its code, so it
- * is no secret, and the port Vite listens on, its own when absent. They sit below the web, which
- * declares no kernel.
+ * is no secret, and the port Vite listens on, its own when absent. The stack, which writes them,
+ * reads their declaration here.
  */
 export class WebEnv {
   static readonly schema = Schema.Struct({

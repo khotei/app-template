@@ -423,19 +423,19 @@ floci serves again (`docker start alchemy-floci`, or a `make app-start`).
   a Lambda's environment, which Alchemy's bindings fill where it runs, under `MODE=stack` and on
   a deploy: no file reaches a Lambda, but what its init reads of `.env` at the plan, which the
   config hook copies (Anthropic's key, `LOG_LEVEL`, the user's limit).
-- **One value's path,** the queues' URLs as the example. `AppQueues` declares a queue per
-  queue message; the stack hands their URLs, `queues.<name>.url`, to `AppEnvResource.declare`
-  (`runtime/common/app-env.ts`), which encodes a whole value of `AppEnv.written` (`QUEUE_URLS`, a
-  record by queue name, encoded as the `<name>=<url>` pairs joined by commas; a field left out,
-  added or misspelt fails typecheck), declares the `AppEnvResource.File` that writes it through
-  `ConfigWriter` to `.alchemy/app.env` at mode 0600 on every apply, and in `dev` also passes it as each
-  `Command.Dev`'s environment. The process reads it through `bun --env-file` into its
-  environment, and its class's `layerProcess` (`apps/api/api.layer.ts`) reads
+- **One value's path,** the queues' URLs as the example. `AppQueues` declares a queue per queue
+  message; the stack hands their URLs, `queues.<name>.url`, to `AppEnvResource.declare`
+  (`runtime/common/app-env.ts`), which encodes a whole value of `AppEnvResource.written`
+  (`QUEUE_URLS`, a record by queue name, encoded as the `<name>=<url>` pairs joined by commas; a
+  field left out, added or misspelt fails typecheck), declares the `AppEnvResource.File` that
+  writes it through `ConfigWriter` to `.alchemy/app.env` at mode 0600 on every apply, and in `dev`
+  also passes it as each `Command.Dev`'s environment. The process reads it through `bun
+  --env-file` into its environment, and its class's `layerProcess` (`apps/api/api.layer.ts`) reads
   `AppEnv.config.QUEUE_URLS` (`kernel/config/app-env.ts`), a record by queue name, not JSON, as
-  the writer refuses a `"`. Before anything else a process's entry
-  runs `AppEnv.logSource`, which logs `settings from <path>`, the file's `APP_ENV_FILE`, or
-  `no .alchemy/app.env loaded (make app-start writes it); reading the environment`; a missing
-  setting's `ConfigError` that follows names its key. The file, its password elided:
+  the writer refuses a `"`. Before anything else a process's entry runs `AppEnv.logSource`, which
+  logs `settings from <path>`, the file's `APP_ENV_FILE`, or `no .alchemy/app.env loaded (make
+  app-start writes it); reading the environment`; a missing setting's `ConfigError` that follows
+  names its key. The file, its password elided:
 
   ```sh
   # Written by the app stack of stage app-template_main; make app-start rewrites it, make reset
@@ -486,14 +486,14 @@ floci serves again (`docker start alchemy-floci`, or a `make app-start`).
   ```
 
 - **The web's two keys,** `VITE_API_URL` and `WEB_PORT`, are read by `WebEnv.config` of
-  `@app-template/packages/ui/config`, not through `AppEnv`: the web declares no kernel. The page's
-  client reads the first (`apps/ui/web/app/web-platform.layer.ts`), which Vite bakes into the page,
-  as it does every variable under `VITE_`, so no secret takes that prefix;
-  `apps/ui/web/vite.config.ts` reads it too, so that a start or a build without it fails, and reads
-  the second. `AppEnv.schema` takes `WebEnv.schema`'s fields, so the record the stack writes holds
-  them. Under `make app-start` the stack hands Vite `VITE_API_URL` and its port itself, as Alchemy
-  picks the port before Vite reads its config; `WEB_PORT` serves `make web-dev`, strict, so a taken
-  port fails the start.
+  `apps/ui/web/config`, not through `AppEnv`: they are the web's alone, and it declares no kernel.
+  The page's client reads the first (`apps/ui/web/app/web-platform.layer.ts`), which Vite bakes
+  into the page, as it does every variable under `VITE_`, so no secret takes that prefix;
+  `apps/ui/web/vite.config.ts` reads it too, so that a start or a build without it fails, and
+  reads the second. The stack writes them with the processes' settings: `AppEnvResource.written`
+  joins the fields of `AppEnv.written` and `WebEnv.schema`. Under `make app-start` the stack hands
+  Vite `VITE_API_URL` and its port itself, as Alchemy picks the port before Vite reads its config;
+  `WEB_PORT` serves `make web-dev`, strict, so a taken port fails the start.
 - **Reading settings.** A service reads its settings from `Config` in its own layer, as it is
   built: the app's layer (`ApiApp.layer`, `WorkersApp.layer`) closes its leaves on them
   (Anthropic's key, `LOG_LEVEL`, a `Config.LogLevel`, `Info` by default), and each host gives
@@ -503,15 +503,15 @@ floci serves again (`docker start alchemy-floci`, or a `make app-start`).
   The stack and the scripts read their own settings where they use them. A `Config` two
   places read is declared once in `@app-template/kernel/config` (`logLevel`), and so is each
   setting a process reads, a field of `AppEnv.schema` named as its key, read by `AppEnv.config`
-  (`AppEnv.config.DATABASE_URL`): the stack's record encodes `AppEnv.written` whole, every field
-  but `ANTHROPIC_API_KEY`, which the operator writes into the tree's `.env`, and each the scripts
-  and the stack read of `.env`, a field of
-  `AlchemyStage.schema` read by `AlchemyStage.config` (`AlchemyStage.config.PORT_BASE`); the web
-  reads `VITE_API_URL` and `WEB_PORT` by `WebEnv.config` of `packages/ui/config`,
-  since the web declares no kernel. A client of ours takes a `Config` its caller names
-  (`<Client>.layerConfig(Config.String('<NAME>'))`), never a key of its own but a secret only the
-  operator knows, which its construction reads beside a variant that takes the value, for tests
-  (`LlmClient.layerClientFromConfig` reads `ANTHROPIC_API_KEY`, `layerClientFromKey` takes it).
+  (`AppEnv.config.DATABASE_URL`): the stack's record encodes the fields of `AppEnv.written` whole,
+  every field but `ANTHROPIC_API_KEY`, which the operator writes into the tree's `.env`, and each
+  the scripts and the stack read of `.env`, a field of `AlchemyStage.schema` read by
+  `AlchemyStage.config` (`AlchemyStage.config.PORT_BASE`); the web reads `VITE_API_URL` and
+  `WEB_PORT` by `WebEnv.config` of its own `/config`, since the web declares no kernel. A client
+  of ours takes a `Config` its caller names (`<Client>.layerConfig(Config.String('<NAME>'))`),
+  never a key of its own but a secret only the operator knows, which its construction reads beside
+  a variant that takes the value, for tests (`LlmClient.layerClientFromConfig` reads
+  `ANTHROPIC_API_KEY`, `layerClientFromKey` takes it).
   Tests provide their values through `ConfigProvider.fromUnknown`, or a layer, so they never need
   `.env`.
 

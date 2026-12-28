@@ -1,8 +1,10 @@
 # ui/web
 
 - The web declares `ui/application` and `packages`, no other workspace of the app: of `packages` it
-  imports only `@app-template/packages/ui/config`. A `packages` folder it starts to import joins the
-  `except` of the web's zone in the `[lint]` of `bunfig.toml`.
+  imports `@app-template/packages/config` alone, never its `/writer`. A `packages` folder it starts
+  to import joins the `except` of the web's zone in the `[lint]` of `bunfig.toml`.
+- Its settings are its `/config`, which the stack reads too, to write them: that entry imports
+  nothing else of the web.
 - The `memo` of the web's build in `runtime` lists the folders the page is built from: one it does
   not list leaves the old web on a deploy.
 - The web is the host of `ui/application` in a browser: the platform's layer in `app/` closes its

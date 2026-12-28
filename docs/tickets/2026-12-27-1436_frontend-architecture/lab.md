@@ -285,6 +285,9 @@ ticket and is checked against it first.
 - Review of L2.2 to L2.5 by three agents, 28 findings, fixed in L2.6: health was asked once for the
   page's life, against `stale-time-counts-every-writer`; the class lint passed `bg-[red]`; the order of
   the folders was held in part; the rest are words of rules and docs.
+- L2.7, on the owner's review of the PR: the web's settings move from `packages/ui/config` to
+  `apps/ui/web/config`, and `packages/ui` is gone. The kernel no longer declares them; the stack joins
+  them to the processes' as it writes `.alchemy/app.env`.
 
 ## Knowledge
 
@@ -392,6 +395,8 @@ ticket and is checked against it first.
 - `[D]` 2026-12-28 This step is the architecture alone, in one PR into `main` the owner reviews: "I ment
   complete new ui architecture with new folders, rules, and other things", "after merge we will start
   new ticket about integrating identity into web".
+- `[D]` 2026-12-28 The web's settings live in the web: "Move to apps/ui ?", of `packages/ui/config`
+  (L2.7).
 - `[D:ai]` 2026-12-28 Four rules change after an audit of the plan the owner asked for: a query's
   `staleTime` counts every writer; the notice of a lost api may close by itself; a repository over an
   api names a method by its endpoint's act; a form of one field needs no `Validation` where one schema
