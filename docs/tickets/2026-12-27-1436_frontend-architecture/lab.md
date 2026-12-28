@@ -303,6 +303,8 @@ ticket and is checked against it first.
   `app/server/`; `index.html` stays at the web's root, where effect/ui's plugin reads it.
 - L2.14, on the owner's word: `app/` is `browser/`, `server/`, `root/` and `infra/`. `app/root/` is the
   one composition both entries draw, with the settings Vite bakes in, which each provided before.
+- L2.15, on the owner's word: the server's entry calls `layerHttp` itself, and `WebApp`, a class around
+  that one call, is gone.
 
 ## Knowledge
 
@@ -488,10 +490,10 @@ ticket and is checked against it first.
 - The browser asks for `/favicon.ico` and logs a 404 on each load, as the web has none —
   `apps/ui/web/index.html` — open
 - A page whose layer fails on the server is sent as a 200 with no content; `layerHttp` takes a
-  `status`, not tried — `apps/ui/web/app/server/web.layer.ts` — open
-- No test holds that `main.ts` looks up the ids the server writes: only a run of the built web shows
-  it — `apps/ui/web/app/browser/main.ts` — open. That the server's entry provides the settings is
-  closed in L2.14: neither entry provides them
+  `status`, not tried — `apps/ui/web/app/server/main.ts` — open
+- No test runs either entry's file: that the browser's looks up the ids the server writes, and that
+  the server's serves `WebRoot`, only a run of the web shows — `apps/ui/web/app/browser/main.ts`,
+  `apps/ui/web/app/server/main.ts` — open
 - After an outage the panel keeps "unavailable" until its tab is shown again —
   `apps/ui/application/generic/health/` — open
 - A time a user reads needs their zone, which the web gives by `DateTime.layerCurrentZoneLocal` in

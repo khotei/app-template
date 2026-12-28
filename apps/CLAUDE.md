@@ -11,8 +11,8 @@ and `e2e`, a test app. The API contract is `@app-template/application/public/res
   entries and `/queues`, model entries, `/config` and `packages/aws/queue`.
 - An app's layers are one class, `<App>App` in `<app>.layer.ts`: `layer`, the same on every host,
   leaves open what only the host knows (the queue's sender, the database's client, the platform),
-  which a host variant or a Lambda's init in `runtime/` closes; the web's takes the `document`
-  its server entry hands it. `<app>.main.ts` adds only what a process's root owns alone.
+  which a host variant or a Lambda's init in `runtime/` closes. The web has none: its server entry
+  serves its root component. `<app>.main.ts` adds only what a process's root owns alone.
 - A process's `<App>App.layerProcess` reads what the stack hands it through `AppEnv` of
   `@app-template/kernel/config`; a Lambda reads its bindings.
 - An app class's statics are bundled whole into every Lambda, so the class holds no host-only

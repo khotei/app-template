@@ -2,9 +2,12 @@
 
 import { document } from 'virtual:effect/ui/document'
 
-import { WebApp } from '#app/server/web.layer'
+import { layerHttp } from 'effect/ui/html/HtmlServerHttp'
 
-export default WebApp.layer({ document })
+import { WebRoot } from '#app/root/web-root.component'
+import { WebRoute } from '#pages/web.route'
+
+export default layerHttp(WebRoot, { document, routes: WebRoute })
 
 /**
  * WORKAROUND(no issue): Rolldown warns of effect/ui's read of it where it is missing; it goes when

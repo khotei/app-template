@@ -6,8 +6,10 @@ import type { Layer } from 'effect'
 import { ConfigProvider, Effect, FileSystem } from 'effect'
 import { FetchHttpClient, HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http'
 import { HtmlServer } from 'effect/ui/html'
+import { layerHttp } from 'effect/ui/html/HtmlServerHttp'
 
-import { WebApp } from '#app/server/web.layer'
+import { WebRoot } from '#app/root/web-root.component'
+import { WebRoute } from '#pages/web.route'
 import { buildFetch } from '#testing/fetch.test-fake'
 
 /** The api's address, which the page's client reads. */
@@ -31,13 +33,16 @@ const serveRoutes = <E>(routes: Layer.Layer<never, E, HttpRouter.HttpRouter>) =>
       ),
   )
 
-describe('WebApp.layer', () => {
+describe('WebRoot', () => {
   it.effect("fills the page into the web's document, under the ids the browser looks up", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem
       const template = yield* fs.readFileString(documentPath)
       const answer = yield* serveRoutes(
-        WebApp.layer({ document: (rendered) => HtmlServer.document(template, rendered) }),
+        layerHttp(WebRoot, {
+          document: (rendered) => HtmlServer.document(template, rendered),
+          routes: WebRoute,
+        }),
       )
 
       const response = yield* answer(new Request('http://web.test/'))
@@ -63,7 +68,9 @@ describe('WebApp.layer', () => {
   it.effect('renders the page without a call of the api', () => {
     const requested: Array<string> = []
     return Effect.gen(function* () {
-      const answer = yield* serveRoutes(WebApp.layer({ document: (rendered) => rendered.html }))
+      const answer = yield* serveRoutes(
+        layerHttp(WebRoot, { document: (rendered) => rendered.html, routes: WebRoute }),
+      )
 
       const response = yield* answer(new Request('http://web.test/'))
 
