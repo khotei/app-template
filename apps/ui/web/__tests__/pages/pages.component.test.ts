@@ -33,6 +33,12 @@ const WebHostTest = ConfigProvider.layer(ConfigProvider.fromUnknown({ VITE_API_U
 const PagesServicesTest = RootLayer.pipe(Layer.provideMerge(WebHostTest))
 
 const answerOk = async () => Response.json({ status: 'ok' })
+const silent = buildFetch(() => Promise.withResolvers<Response>().promise)
+
+const lost = (path: string) =>
+  ApiClientEvent.RequestFailed({ method: 'GET', status: 500, url: `${apiUrl}${path}` })
+const answered = (path: string) =>
+  ApiClientEvent.RequestSucceeded({ method: 'GET', status: 200, url: `${apiUrl}${path}` })
 const answerDown = async () => new Response('down', { status: 503 })
 
 describe('Pages', () => {
@@ -173,10 +179,7 @@ describe('Pages', () => {
       yield* play.expect(notice).toHaveCount(1)
     }).pipe(
       Effect.provide(PagesServicesTest),
-      Effect.provideService(
-        FetchHttpClient.Fetch,
-        buildFetch(() => Promise.withResolvers<Response>().promise),
-      ),
+      Effect.provideService(FetchHttpClient.Fetch, silent),
     ),
   )
 
@@ -198,4 +201,75 @@ describe('Pages', () => {
       ),
     ),
   )
+
+  describe('with several requests', () => {
+    it.effect('keeps the notice of one lost request when another is answered', () =>
+      Effect.gen(function* () {
+        const events = yield* ApiClientEvents
+        const play = yield* HtmlPlay.make(Pages, { route: PagesRoute.Home() })
+
+        yield* events.publish(lost('/broken'))
+        yield* events.publish(answered('/fine'))
+
+        yield* play.expect(notice).toHaveCount(1)
+      }).pipe(
+        Effect.provide(PagesServicesTest),
+        Effect.provideService(FetchHttpClient.Fetch, silent),
+      ),
+    )
+
+    it.effect('does not bring the notice back as a broken request and a fine one repeat', () =>
+      Effect.gen(function* () {
+        const events = yield* ApiClientEvents
+        const play = yield* HtmlPlay.make(Pages, { route: PagesRoute.Home() })
+        yield* events.publish(lost('/broken'))
+        yield* play.click(HtmlLocator.role('button', { name: 'Dismiss' }))
+        yield* events.publish(answered('/fine'))
+        yield* play.expect(notice).toBeAbsent()
+
+        yield* events.publish(lost('/broken'))
+
+        yield* play.expect(notice).toBeAbsent()
+      }).pipe(
+        Effect.provide(PagesServicesTest),
+        Effect.provideService(FetchHttpClient.Fetch, silent),
+      ),
+    )
+
+    it.effect('does not bring the notice back when one of two lost requests is answered', () =>
+      Effect.gen(function* () {
+        const events = yield* ApiClientEvents
+        const play = yield* HtmlPlay.make(Pages, { route: PagesRoute.Home() })
+        yield* events.publish(lost('/one'))
+        yield* events.publish(lost('/other'))
+        yield* play.click(HtmlLocator.role('button', { name: 'Dismiss' }))
+        yield* play.expect(notice).toBeAbsent()
+
+        yield* events.publish(answered('/one'))
+
+        yield* play.expect(notice).toBeAbsent()
+      }).pipe(
+        Effect.provide(PagesServicesTest),
+        Effect.provideService(FetchHttpClient.Fetch, silent),
+      ),
+    )
+
+    it.effect('raises the notice at a new loss while an old one was never asked again', () =>
+      Effect.gen(function* () {
+        const events = yield* ApiClientEvents
+        const play = yield* HtmlPlay.make(Pages, { route: PagesRoute.Home() })
+        yield* events.publish(lost('/once'))
+        yield* play.expect(notice).toHaveCount(1)
+        yield* TestClock.adjust('5 seconds')
+        yield* play.expect(notice).toBeAbsent()
+
+        yield* events.publish(lost('/later'))
+
+        yield* play.expect(notice).toHaveCount(1)
+      }).pipe(
+        Effect.provide(PagesServicesTest),
+        Effect.provideService(FetchHttpClient.Fetch, silent),
+      ),
+    )
+  })
 })
