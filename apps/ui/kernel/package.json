@@ -7,10 +7,15 @@
     "#kernel/*": "./*.ts"
   },
   "exports": {
-    "./api": "./api/index.ts"
+    "./api": "./api/index.ts",
+    "./web-bootstrap/browser": "./web-bootstrap/web-browser.layer.ts",
+    "./web-bootstrap/server": "./web-bootstrap/web-server.layer.ts",
+    "./web-bootstrap/vite": "./web-bootstrap/web-plugin.util.ts"
   },
   "dependencies": {
     "@app-template/application": "workspace:*",
-    "effect": "catalog:effect"
+    "@tailwindcss/vite": "catalog:web",
+    "effect": "catalog:effect",
+    "vite": "catalog:tools"
   }
 }

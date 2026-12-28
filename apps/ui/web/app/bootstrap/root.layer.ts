@@ -25,7 +25,7 @@ const PageConfigLayer = ConfigProvider.layerAdd(ConfigProvider.fromUnknown(impor
  * where that client says a lost api. A missing address is a defect here, as Vite starts and builds
  * nothing without it (`vite.config.ts`).
  */
-export const WebRootLayer = Layer.unwrap(
+export const RootLayer = Layer.unwrap(
   Effect.map(UiEnv.config.VITE_API_URL, (baseUrl) => ApiClient.layer({ baseUrl })),
 ).pipe(
   Layer.orDie,

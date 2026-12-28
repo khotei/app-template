@@ -87,7 +87,9 @@
       "name": "@app-template/ui-kernel",
       "dependencies": {
         "@app-template/application": "workspace:*",
+        "@tailwindcss/vite": "catalog:web",
         "effect": "catalog:effect",
+        "vite": "catalog:tools",
       },
     },
     "apps/ui/packages": {
@@ -110,7 +112,6 @@
         "@effect/vitest": "catalog:effect",
         "@fontsource-variable/geist": "catalog:web",
         "@fontsource-variable/geist-mono": "catalog:web",
-        "@tailwindcss/vite": "catalog:web",
         "tailwindcss": "catalog:web",
         "vite": "catalog:tools",
       },
