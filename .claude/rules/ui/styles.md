@@ -5,19 +5,7 @@ paths:
   - "apps/ui/web/index.html"
 ---
 
-# Tailwind in Effect UI: classes, looks, variants, states, tokens, focus, motion
-
-### class-is-whole-and-known
-- **Subject:** a class name written in the markup.
-- **Requirement:** it stands whole in the source, and the build knows it: a Tailwind utility the
-  theme allows, or an `@utility` of the project's stylesheet. A class that depends on a value is
-  picked from whole names (`` `bg-${tone}` `` → `toneLooks[tone]`).
-- **Applicability:** Tailwind CSS 4 through `@tailwindcss/vite`, whose scan reads the files under
-  Vite's root as plain text. A class a change adds is looked for in the CSS the build writes;
-  `group` and `peer` are markers it does not print.
-- **Purpose:** a misspelt, undefined or glued name draws nothing and fails nothing: no type, test or
-  build says that the look is gone.
-- **Tier:** strict.
+# Tailwind in Effect UI: looks, variants, states, tokens, focus, motion
 
 ### repeated-look-is-a-view-function
 - **Subject:** a look drawn in more than one place, and the forms one piece takes (a tone, a size).

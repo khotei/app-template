@@ -92,21 +92,6 @@ paths:
   again at every render of the caller; and state cut in two must be handed back and forth.
 - **Tier:** form.
 
-### shared-piece-names-no-feature
-- **Subject:** a piece of an interface that several features may draw: a button, a card, a page's
-  frame, a dialog.
-- **Requirement:** it holds a look and a behaviour, and no meaning: it imports no model, query,
-  Command, text or route of a feature, and takes what it shows and the message it sends as options,
-  props or holes (`OrderRow(h, order)` among the shared pieces → `Row(h, { title, detail })` there,
-  which the orders' `OrderRow` fills). A part of `effect/ui/kit` gets its look in such a piece, and
-  a feature draws that piece, never the kit's part.
-- **Applicability:** effect/ui in Effect 4. A piece one feature draws is that feature's until a
-  second one needs it, but for one that gives a part of the kit its look, which is shared from the
-  first. A provider of the kit that draws nothing is no such piece.
-- **Purpose:** a button that knows an order changes with the orders and brings them into every feature
-  that draws it; a dialog given its look in two features parts at the next change.
-- **Tier:** strict: what it imports; form: the rest.
-
 ### url-printed-by-its-route
 - **Subject:** a URL of the interface, written in a link or a navigation.
 - **Requirement:** the route union prints it (`ShopRoute.Order.href({ params: { id } })`), and a
