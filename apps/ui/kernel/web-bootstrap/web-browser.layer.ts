@@ -1,7 +1,7 @@
 import { Layer, Schema } from 'effect'
 import type { Component, View } from 'effect/ui'
 import { Router } from 'effect/ui'
-import { type BrowserHost, BrowserRouter, HtmlHydrate } from 'effect/ui/html'
+import { type BrowserHost, BrowserRouter, type Html, HtmlHydrate } from 'effect/ui/html'
 
 const PageState = Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown))
 
@@ -22,7 +22,7 @@ export const layerWebBrowser = <
   root: BrowserHost.HtmlRoot<V> &
     Component.Members<Name, { readonly route: U['Type'] }, Model, Msg, Events, R, V, unknown>,
   { routes }: { readonly routes: U },
-) =>
+): Layer.Layer<never, never, Exclude<Exclude<R, Html.Host>, Router.Services>> =>
   HtmlHydrate.hydrate(
     root,
     Router.props(routes),

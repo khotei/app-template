@@ -25,30 +25,31 @@ export interface WebPluginOptions {
 
 /**
  * The settings of a web's Vite: the client's folder; and the web's port on a start by hand, strict,
- * as the stack's start is, so a taken port fails it rather than moving it. A port whoever starts
- * Vite names wins.
+ * as the stack's start is, so a taken port fails it rather than moving it. What whoever starts Vite
+ * names wins: Vite puts a plugin's settings over those of its start, so each is asked for here.
  *
  * WORKAROUND(no issue): the stack passes the same port itself, as Alchemy picks it before Vite
  * reads this config (`runtime/apps/web.app.ts`); its copy there goes when Alchemy reads the port
  * from this config.
  */
 const buildSettings = ({ port }: WebPluginOptions): Plugin => ({
-  config: ({ server }) => ({
-    build: { outDir: 'dist/client' },
-    server: Option.match(
-      Option.filter(port, () => server?.port === undefined),
-      {
-        onNone: () => ({}),
-        onSome: (value) => ({ port: value, strictPort: true }),
-      },
-    ),
+  config: ({ build, server }) => ({
+    build: { outDir: build?.outDir ?? 'dist/client' },
+    server: Option.match(port, {
+      onNone: () => ({}),
+      onSome: (value) => ({
+        port: server?.port ?? value,
+        strictPort: server?.strictPort ?? true,
+      }),
+    }),
   }),
   name: 'app-template:web-settings',
 })
 
 /**
  * A web of the project as one Vite plugin: Tailwind, the page rendered by the web's
- * `app/server/main.ts`, the page's reload, and the settings of its build and dev server.
+ * `app/server/main.ts`, the page's reload, and the settings of its build and dev server. Vite
+ * restarts on a save of the web's `vite.config.ts` alone: an edit of this file needs a new start.
  */
 export const webPlugin = (options: WebPluginOptions): PluginOption => [
   buildSettings(options),

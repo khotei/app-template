@@ -2,8 +2,10 @@
 
 import { document } from 'virtual:effect/ui/document'
 
+import type { Layer } from 'effect'
+import type { HttpRouter } from 'effect/http'
 import type { Component, Router, View } from 'effect/ui'
-import type { BrowserHost } from 'effect/ui/html'
+import type { BrowserHost, Html } from 'effect/ui/html'
 import { layerHttp } from 'effect/ui/html/HtmlServerHttp'
 
 /**
@@ -22,7 +24,8 @@ export const layerWebServer = <
   root: BrowserHost.HtmlRoot<V> &
     Component.Members<Name, { readonly route: U['Type'] }, Model, Msg, Events, R, V, unknown>,
   { routes }: { readonly routes: U },
-) => layerHttp(root, { document, routes })
+): Layer.Layer<never, never, Exclude<R, Html.Host | Router.Services> | HttpRouter.HttpRouter> =>
+  layerHttp(root, { document, routes })
 
 /**
  * No page is written at the build: a web's server entry exports it on.
