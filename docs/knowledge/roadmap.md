@@ -68,7 +68,7 @@ A ticket's branches, their merges and where its rounds stay:
   ([`aws-deployment`](#9-aws-deployment), 9).
 - **Open questions for its feature phase.**
   - What the server renders: a component provided with `{ server: false }` renders its loading
-    state there and asks the api from the browser, as the health panel does; rendering a user's
+    state there and asks the api from the browser, as a chat does; rendering a user's
     chats on the server needs their cookie sent on from the web's Lambda to the api, and a
     render `budget`.
   - Where state lives: `Query` for the api's data, a component's Model for its own, `UiAtom`

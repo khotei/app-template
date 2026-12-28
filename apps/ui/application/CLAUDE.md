@@ -6,7 +6,7 @@ backend's `application/`. An interface is its host, as a process is the backend'
 ports, adds the views and starts up.
 
 - A module `apps/ui/application/<type>/<module>/` takes the type of the backend module of its name;
-  `health` and `api-client`, which have none, are generic. It holds, each folder only where it has
+  `api-client`, which has none, is generic. It holds, each folder only where it has
   files: `domain/`, the models, policies, errors and the texts that say in words what they hold;
   `infra/`, the repository, which builds a model from the api's answer; `queries/` and `commands/`,
   the reads and the acts over effect/ui; `logic/`, a screen's state with no view, or a state every
@@ -16,7 +16,7 @@ ports, adds the views and starts up.
   Of another module a file imports an entry.
 - The core model of a module is declared here, never taken from a backend's module: the api is read
   as a database is, by `infra/` alone. It keeps the backend's words, each error its name. An answer
-  no model stands for (a health check) is a struct in its query's file; a Command that keeps
+  no model stands for is a struct in its query's file; a Command that keeps
   no value of the api's answer (the user recognised as a page opens) calls the client as it is, and
   ends in the client's own errors.
 - A Command does a use case's work and is named for its act alone (`AskMessage`, no `UseCase`). It

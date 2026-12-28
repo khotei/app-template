@@ -6,7 +6,6 @@
   "imports": {
     "#api-client/*": "./generic/api-client/*.ts",
     "#chat/*": "./core/chat/*.ts",
-    "#health/*": "./generic/health/*.ts",
     "#identity/*": "./generic/identity/*.ts",
     "#testing/chat/*": "./core/chat/__tests__/testing/*.ts"
   },
@@ -15,8 +14,6 @@
     "./chat/domain": "./core/chat/domain/index.ts",
     "./chat/logic": "./core/chat/logic/index.ts",
     "./chat/testing": "./core/chat/__tests__/testing/index.ts",
-    "./health/domain": "./generic/health/domain/index.ts",
-    "./health/logic": "./generic/health/logic/index.ts",
     "./identity/domain": "./generic/identity/domain/index.ts",
     "./identity/logic": "./generic/identity/logic/index.ts"
   },
