@@ -5,8 +5,8 @@
     "application",
     "kernel",
     "packages",
-    "frontend",
     "apps/*",
+    "apps/ui/*",
     "runtime",
     "scripts"
   ],

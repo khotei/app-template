@@ -1,8 +1,8 @@
 ---
 paths:
-  - "apps/web/app/**"
-  - "apps/web/features/**"
-  - "apps/web/index.html"
+  - "apps/ui/web/app/**"
+  - "apps/ui/web/features/**"
+  - "apps/ui/web/index.html"
 ---
 
 # A user interface: what a screen ranks and where its controls sit

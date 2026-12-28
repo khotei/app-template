@@ -1,7 +1,6 @@
 ---
 paths:
-  - "apps/web/**/*.ts"
-  - "frontend/**/*.ts"
+  - "apps/ui/**/*.ts"
 ---
 
 # Effect UI: logic without a renderer, layers, keys, pieces, URLs

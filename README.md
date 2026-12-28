@@ -58,7 +58,7 @@ The language models are named in `apps/workers/workers.layer.ts`, and the tokens
 chat's context may hold in `application/core/chat/domain/chat-context/chat-context-policy.ts`.
 
 <img src=".misc/readme/infrastructure.svg"
-  alt="The local stand under make app-start: apps/web, apps/api and apps/workers as processes on
+  alt="The local stand under make app-start: apps/ui/web, apps/api and apps/workers as processes on
   the host, the browser reaching the web and the api and a debugger attached to the
   api's and the worker's inspectors; floci with the SQS queues and the RDS database; the
   Anthropic API, reached by the worker alone; MODE=stack makes the api and the worker Lambdas in
@@ -101,7 +101,7 @@ are past its `PORT_BASE`.
 | Process | URL | Try |
 |---|---|---|
 | `apps/api` | <http://localhost:3000>, the `apps.api.url` that `make app-start` prints | `/health` |
-| `apps/web` | <http://localhost:3001>, the `apps.web.url` that `make app-start` prints | the health panel, whose page calls the api at its own address |
+| `apps/ui/web` | <http://localhost:3001>, the `apps.web.url` that `make app-start` prints | the health panel, whose page calls the api at its own address |
 | `apps/workers` | none, a process that reads the chat's events' queue | its reply shows in the chat's messages |
 
 A whole chat from the shell, with the cookie kept in a jar; under `MODE=stack` the api answers at the
@@ -133,8 +133,8 @@ changes it.
 | Folder | What it holds |
 |---|---|
 | `apps/` | the three processes, thin entry points that assemble the layers; the app's list of queues with their handlers, `queues`; `apps/e2e` tests them assembled |
-| `application/` | the behaviour: the modules `chat`, `user`, `identity` and `usage`, each with the services its entry exports and its tables' repositories, and above them, once a flow orders two modules' writes, its use case in `application/use-cases/<module>/`, a folder the first one creates; and `public/rest-api`, the API contract the api serves and `frontend/` calls it by |
-| `frontend/` | what any interface does with the api, today the health check's query, state and texts, over the api's client built from the contract; the web adds the views |
+| `application/` | the behaviour: the modules `chat`, `user`, `identity` and `usage`, each with the services its entry exports and its tables' repositories, and above them, once a flow orders two modules' writes, its use case in `application/use-cases/<module>/`, a folder the first one creates; and `public/rest-api`, the API contract the api serves and `apps/ui/application/` calls it by |
+| `apps/ui/application/` | what any interface does with the api, today the health check's query, state and texts, over the api's client built from the contract; the web adds the views |
 | `kernel/` | the settings and the language model's client (`config`, `llm`) and `kernel/data`: every table and migration, and the bucket's repository |
 | `packages/` | generic tools that know no app: database, S3 and queue clients, the codecs and the id schema (`schema`), UI, test helpers |
 | `runtime/` | the Alchemy stacks (`app.stack.ts`, `app.e2e.stack.ts`); in `apps/`, each app as the stack declares it: the api's and the worker's Lambdas with their inits, the web's site; in `templates/`, the kinds of resource, which know no app (`AuroraDatabase`); in `resources/`, their instances, this app's resources named for their role: the database (each queue by `SQSQueue` for each queue of the app's list); in `common/`, the templates' base class, the processes' commands and env file, and the project's name |

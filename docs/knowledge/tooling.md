@@ -97,11 +97,11 @@ share. Why:
 - **A folder per level, beside the source.** Each part keeps its unit tests in its own `__tests__/`
   and its integration tests in `__e2e__/`: a module (`application/<type>/<module>/__tests__/`,
   `application/<type>/<module>/__e2e__/`), a kernel part (`kernel/<part>/__tests__/`,
-  `kernel/<part>/__e2e__/`), a module or a kernel part of the frontend
-  (`frontend/<type>/<module>/__tests__/`, `frontend/kernel/<part>/__tests__/`, unit tests alone), a
-  package or a package's sub-entry (`packages/aws/queue/__e2e__/`), and an app, `runtime` and
-  `scripts` at their top; the test app `apps/e2e` holds the system tests. A test mirrors its source
-  path there, and a suite with no source is named for what it checks. Why:
+  `kernel/<part>/__e2e__/`), a module or a kernel part of the interfaces' application
+  (`apps/ui/application/<type>/<module>/__tests__/`, `apps/ui/application/kernel/<part>/__tests__/`,
+  unit tests alone), a package or a package's sub-entry (`packages/aws/queue/__e2e__/`), and an app,
+  `runtime` and `scripts` at their top; the test app `apps/e2e` holds the system tests. A test
+  mirrors its source path there, and a suite with no source is named for what it checks. Why:
   [test-support-lives-with-its-users](../../.claude/rules/tests/doubles.md#test-support-lives-with-its-users).
 - **Test support in `__tests__/testing/`,** the files ending in a `.test-<role>` suffix
   ([name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role)), imported
@@ -132,7 +132,7 @@ Which suite runs where:
 | flow | `application/<type>/<module>/__e2e__/use-cases/` | Postgres (`DatabaseClientTest`): a race or a rollback of a use case's writes together, its repositories real, its outside client or its queue doubled |
 | boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an adapter's suite in `application/<type>/<module>/__tests__/infra/adapters/` | the e2e run's floci; the assistant over a recording client |
 | tools | `kernel/<part>/__tests__/`, `packages/<package>/__tests__/` | memory only |
-| frontend | `frontend/kernel/<part>/__tests__/`, `frontend/<type>/<module>/__tests__/` | memory only: the api's real client over a double of `HttpClient` |
+| the interfaces' application | `apps/ui/application/kernel/<part>/__tests__/`, `apps/ui/application/<type>/<module>/__tests__/` | memory only: the api's real client over a double of `HttpClient` |
 | apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutesLayer`), served by `BunHttpServer.layerTest`, and the queue handlers (directly, `apps/queues/__tests__/<module>/`), over `Layer.mock` of the service each reads; no unit suite builds a service's `layer`, which the assembled suites do |
 | task layer | `scripts/__tests__/` | the commands of a stage and of a worktree, through `Command.runWith`, over a fake spawner that records each argv after the variables it sets and answers it as a case says, by a text or an exit code, one for every call or a script of them (`recordSpawner`), a file system that holds the tree's `.env` or a temporary folder of worktrees, and a terminal pressing a case's keys (`layerTerminalTest`) |
 | assembled | `apps/e2e/api/`: the journey, another user's refusal and the faults that cross a process, each a request to the api | both app layers in one runtime (`layerStandTest`) |
@@ -281,7 +281,7 @@ Which suite runs where:
   --inspect=localhost:${INSPECT_PORT:-0}/api --watch api.main.ts
   make workers-dev      # the same in apps/workers: <base> + 3, /workers, workers.main.ts
   make web-dev
-  # → cd apps/web && bun run dev
+  # → cd apps/ui/web && bun run dev
   # → bun --env-file=../../.env --env-file=../../.alchemy/app.env --bun vite
 
   make test-e2e
@@ -484,13 +484,13 @@ floci serves again (`docker start alchemy-floci`, or a `make app-start`).
 
 - **The web's two keys,** `VITE_API_URL` and `WEB_PORT`, are read by `WebEnv.config` of
   `@app-template/packages/ui/config`, not through `AppEnv`: the web declares no kernel. The page's
-  client reads the first (`apps/web/shared/api-client.layer.ts`), which Vite bakes into the page, as
-  it does every variable under `VITE_`, so no secret takes that prefix; `apps/web/vite.config.ts`
-  reads it too, so that a start or a build without it fails, and reads the second.
-  `AppEnv.schema` takes `WebEnv.schema`'s fields, so the record the stack
-  writes holds them. Under `make app-start` the
-  stack hands Vite `VITE_API_URL` and its port itself, as Alchemy picks the port before Vite
-  reads its config; `WEB_PORT` serves `make web-dev`, strict, so a taken port fails the start.
+  client reads the first (`apps/ui/web/shared/api-client.layer.ts`), which Vite bakes into the page,
+  as it does every variable under `VITE_`, so no secret takes that prefix;
+  `apps/ui/web/vite.config.ts` reads it too, so that a start or a build without it fails, and reads
+  the second. `AppEnv.schema` takes `WebEnv.schema`'s fields, so the record the stack writes holds
+  them. Under `make app-start` the stack hands Vite `VITE_API_URL` and its port itself, as Alchemy
+  picks the port before Vite reads its config; `WEB_PORT` serves `make web-dev`, strict, so a taken
+  port fails the start.
 - **Reading settings.** A service reads its settings from `Config` in its own layer, as it is
   built: the app's layer (`ApiApp.layer`, `WorkersApp.layer`) closes its leaves on them
   (Anthropic's key, `LOG_LEVEL`, a `Config.LogLevel`, `Info` by default), and each host gives
@@ -565,12 +565,13 @@ its package symlink and checks its sources either way.
 4. Add the path to the root `tsconfig.json` `references`.
 5. Run `bun install` and `make check`.
 
-Code the browser imports sits in `frontend/`, where it serves any interface, or in a folder of
-`packages/`, where it knows no app, never in a workspace of its own: the web declares no workspace
-of the app but those two. What each may hold is in [frontend/CLAUDE.md](../../frontend/CLAUDE.md) and
+Code the browser imports sits in `apps/ui/application/`, where it serves any interface, or in a
+folder of `packages/`, where it knows no app, never in a workspace of its own: the web declares no
+workspace of the app but those two. What each may hold is in
+[apps/ui/application/CLAUDE.md](../../apps/ui/application/CLAUDE.md) and
 [packages/CLAUDE.md](../../packages/CLAUDE.md), and what a new package adds to the web's lint zone
-and its build in [apps/CLAUDE.md](../../apps/CLAUDE.md)
-([Boundary guards](architecture.md#boundary-guards)).
+and its build in [apps/CLAUDE.md](../../apps/CLAUDE.md) ([Boundary
+guards](architecture.md#boundary-guards)).
 
 ### Add a package
 
@@ -607,8 +608,8 @@ version.
 - **Project references.** The root `tsconfig.json` holds the root folder's own files
   (`vitest.config.ts`) and references every other project, one per workspace. Each is a `composite`
   project that references what it imports; inside `kernel/`, `packages/`, `application/` and
-  `frontend/` one project holds every part, and `bun lint`'s zones and review tell the parts apart
-  ([Boundary guards](architecture.md#boundary-guards)).
+  `apps/ui/application/` one project holds every part, and `bun lint`'s zones and review tell the
+  parts apart ([Boundary guards](architecture.md#boundary-guards)).
 - **The Effect compiler's `tsc -b` is the only typecheck gate,** started as
   `effect-tsgo tsc -b`, so it holds on an install whose `prepare` did not patch `tsc`.
   It walks the references, reports every type error, and runs the Effect language service,
@@ -701,16 +702,16 @@ version.
   twin of each, all `off` by default: time, ids, HTTP and settings come through Effect's `Clock`,
   `DateTime`, `SecureRandom`, `HttpClient` and `Config`. `new Date(0)` is refused too, though it
   reads no clock. Tests may use them, all of `apps/e2e` among them, but for those of `application/`,
-  `apps/queues/` and `frontend/`. Review holds what passes, among others: `Bun.env`, the `env` of
-  `node:process`, `const { PORT } = process.env`, `{ ...process.env }`, `Bun.fetch`,
+  `apps/queues/` and `apps/ui/application/`. Review holds what passes, among others: `Bun.env`, the
+  `env` of `node:process`, `const { PORT } = process.env`, `{ ...process.env }`, `Bun.fetch`,
   `performance.now()`, `Date.parse`, `Bun.randomUUIDv7()`, a `randomUUID` destructured from `crypto`
-  and that of `node:crypto`, and in `apps/web` `window.fetch` and `window.setTimeout`, with their
+  and that of `node:crypto`, and in `apps/ui/web` `window.fetch` and `window.setTimeout`, with their
   `self.` forms.
-- **`strictEffectProvide` is an error in `application/`, `frontend/`, `kernel/` and `apps/`, tests,
-  `apps/e2e` and each `<app>.main.ts` aside:** an `Effect.provide` of a layer there (TS377032)
-  builds the layer again at each run of the effect, unless the process has built that layer already;
-  a unit's own `layer` provides it once, by `Layer.provide`, never by an `Effect.provide` over its
-  `make`
+- **`strictEffectProvide` is an error in `application/`, `apps/ui/application/`, `kernel/` and
+  `apps/`, tests, `apps/e2e` and each `<app>.main.ts` aside:** an `Effect.provide` of a layer there
+  (TS377032) builds the layer again at each run of the effect, unless the process has built that
+  layer already; a unit's own `layer` provides it once, by `Layer.provide`, never by an
+  `Effect.provide` over its `make`
   ([unit-closes-over-its-own-dependencies](../../.claude/rules/principles/services.md#unit-closes-over-its-own-dependencies),
   [layers-are-statics-of-their-service](../../.claude/rules/effect/layers.md#layers-are-statics-of-their-service)).
   Its default is `off`. It stays off where a process, a command or a resource is put together: it
@@ -740,7 +741,7 @@ version.
   declares. An undeclared import fails at runtime and in `make typecheck` with TS2307. References
   alone do not stop it. The root's `devDependencies` are the exception, as every workspace finds
   them: `bun lint` `import/no-extraneous-dependencies` refuses such an import, and one of a
-  workspace's own devDependency outside its tests and `apps/web/vite.config.ts`; it passes over an
+  workspace's own devDependency outside its tests and `apps/ui/web/vite.config.ts`; it passes over an
   `import type`.
 
 ### Claude Code's LSP

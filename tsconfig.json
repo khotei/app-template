@@ -9,11 +9,11 @@
     { "path": "./application" },
     { "path": "./kernel" },
     { "path": "./packages" },
-    { "path": "./frontend" },
     { "path": "./apps/queues" },
     { "path": "./apps/api" },
     { "path": "./apps/workers" },
-    { "path": "./apps/web" },
+    { "path": "./apps/ui/application" },
+    { "path": "./apps/ui/web" },
     { "path": "./apps/e2e" },
     { "path": "./runtime" },
     { "path": "./scripts" }

@@ -354,9 +354,9 @@ it: "before L2, I'll provide short design link". Reread `SKILL.md`, `step.md`, `
   `application/public/rest-api` — open
 - A request the contract's schema refuses before it is sent, a text past 20,000 code points, ends as
   a `SchemaError`, the same as an answer of another shape; shown by a run
-  over `chats.create` — `frontend/kernel/api/api.model.ts` — open, for L2's Shape
+  over `chats.create` — `apps/ui/application/kernel/api/api.model.ts` — open, for L2's Shape
 - Nothing logs an `ApiError`, so a page older than the api's contract fails with no trace outside
-  itself; the client's error now comes whole — `frontend/kernel/api/api.model.ts` — open,
+  itself; the client's error now comes whole — `apps/ui/application/kernel/api/api.model.ts` — open,
   for L2
 - Each caller joined `ApiFailure.tags` and `toApiError` by hand —
   `frontend/generic/health/queries/get-health.ts` — done in L1.10
@@ -364,29 +364,29 @@ it: "before L2, I'll provide short design link". Reread `SKILL.md`, `step.md`, `
   L1.10, effect/ui's message log sends a placeholder with a warning, and a server render drops the
   failed entry (`EncodeFailed`) and the browser asks again. Before a query over it is rendered on
   the server, or a log is turned on, it needs one: `HttpApiClientError.wrap` is the library's, at
-  the cost of the client's text — `frontend/kernel/api/api.model.ts` — open
+  the cost of the client's text — `apps/ui/application/kernel/api/api.model.ts` — open
 - A tab polls for good on an answer of another shape: `MessageRead.mayPass` asks again on
   a `SchemaError`, and `ListMessages` has no bound — Fit, "Through `chat`" — open, for L2's Shape
 - A chat created after its user left `/` is named nowhere, as no screen lists chats and
   `AskFormLogic` then emits nothing — Fit, "Through `chat`" — open, for L2's Shape
 - "Try again" is a new `key` on `ChatScreen`, which holds the form, so it empties what the user typed
-  — Fit, "In `apps/web/`" — open, for L3's Shape
+  — Fit, "In `apps/ui/web/`" — open, for L3's Shape
 - A child placed with no `fallback` compiles, and a defect in it draws nothing: `ChatScreen` needs a
-  test of its own, as `web-page.component.test.ts` is health's — Fit, "In `apps/web/`" — open, for L3
-- No test holds that Vite listens on `WEB_PORT` — `apps/web/vite.config.ts` — open
+  test of its own, as `web-page.component.test.ts` is health's — Fit, "In `apps/ui/web/`" — open, for L3
+- No test holds that Vite listens on `WEB_PORT` — `apps/ui/web/vite.config.ts` — open
 - The api's address on a deploy is thought through again, on the owner's word: the page calls `/api`
   on its own origin there, by a Router's route and its rewrite no test holds, and the api answers
   any origin though that page needs none — `runtime/apps/web.app.ts`, `apps/api/api.layer.ts` — open
 - The chat's cookie does not cross two origins under CORS `*`: it needs the web's exact origin and
   `credentials: true` on the api, and `credentials: 'include'` in the web's client —
-  `apps/api/api.layer.ts`, `apps/web/shared/api-client.layer.ts` — open, for L3's Shape
+  `apps/api/api.layer.ts`, `apps/ui/web/shared/api-client.layer.ts` — open, for L3's Shape
 - Under `MODE=stack` the page cannot reach the api: floci answers the preflight at a Function URL
   itself, with no CORS header. Whether it honours the `cors` prop of Alchemy's Function URL was not
   tried — `runtime/apps/api.app.ts` — open
-- The zones let pass: test support from a file directly in `application/public/`, `frontend/kernel/`
-  or `frontend/<type>/`; `effect/ui` and `effect/sql` in `application/public/`; `use-cases/`, a folder
+- The zones let pass: test support from a file directly in `application/public/`, `apps/ui/application/kernel/`
+  or `apps/ui/application/<type>/`; `effect/ui` and `effect/sql` in `application/public/`; `use-cases/`, a folder
   not there yet, importing `public/`. Only its manifest keeps the kernel, the apps and other packages
-  out of `frontend/` — `bunfig.toml` — open, the last for L2, which adds `packages`
+  out of `apps/ui/application/` — `bunfig.toml` — open, the last for L2, which adds `packages`
 - Two e2e runs of one tree at once fail with `template database "e2e_template" does not exist`, as
   each drops it at its start; seen once, a session's `make check` beside the implementer's stop hook,
   which runs it too — `runtime/__tests__/testing/e2e/e2e.test-setup.ts` — open
@@ -398,14 +398,14 @@ it: "before L2, I'll provide short design link". Reread `SKILL.md`, `step.md`, `
 - An endpoint added later needs a raw request in a case of its own, as a call by the client built
   from the contract moves with it; nothing checks that — `apps/api/__tests__/` — open
 - The notice flips while one endpoint fails and another answers, as each settled call moves the one
-  state; with L2's poll that is every few seconds — `apps/web/shared/api-http-client.layer.ts` — open,
+  state; with L2's poll that is every few seconds — `apps/ui/web/shared/api-http-client.layer.ts` — open,
   for L3's Shape
 - The browser asks for `/favicon.ico` and logs a 404 on each load, as the web has none —
-  `apps/web/index.html` — open
+  `apps/ui/web/index.html` — open
 - A page whose layer fails on the server is sent as a 200 with no content; `layerHttp` takes a
-  `status`, not tried — `apps/web/web.layer.ts` — open
+  `status`, not tried — `apps/ui/web/web.layer.ts` — open
 - No test holds that `main.ts` looks up the ids the server writes, nor that the server's entry
-  provides `PageConfigLayer`: only a run of the built web shows them — `apps/web/app/main.ts`,
-  `apps/web/server/main.ts` — open
+  provides `PageConfigLayer`: only a run of the built web shows them — `apps/ui/web/app/main.ts`,
+  `apps/ui/web/server/main.ts` — open
 - After an outage the panel keeps "unavailable" until its query is asked again, and nothing asks it —
-  `frontend/generic/health/` — open
+  `apps/ui/application/generic/health/` — open

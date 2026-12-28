@@ -325,7 +325,7 @@ def infrastructure():
     f = Fig("infrastructure", "The local stand",
             "make app-start deploys the tree's stage of the Alchemy stack into floci, the queues "
             "and the database, writes .alchemy/app.env, and runs apps/api and apps/workers "
-            "as processes under bun --watch and apps/web as Vite on the host. MODE=stack runs the "
+            "as processes under bun --watch and apps/ui/web as Vite on the host. MODE=stack runs the "
             "api and the worker as Lambdas in floci instead. The worker alone reaches the language model.")
     f.text(28, 42, "The local stand: three processes, floci in Docker", "h")
     f.text(932, 42, "ports of the main tree; a worktree adds 10·N", "m", anchor="end")
@@ -337,7 +337,7 @@ def infrastructure():
     f.box(620, r1, 210, "neu", "Anthropic API", [("m", "the language model")], h=h1)
     # row 2: the processes
     r2, h2 = 214, 96
-    f.box(28, r2, 150, "bnd", "`apps/web` :3001", ["Vite", "the page"], h=h2)
+    f.box(28, r2, 150, "bnd", "`apps/ui/web`", ["Vite, :3001", "the page"], h=h2)
     f.box(240, r2, 230, "bnd", "`apps/api` :3000", ["a process", ("m", "`bun --watch`")], h=h2)
     f.box(600, r2, 230, "bnd", "`apps/workers`", ["a process", ("m", "`bun --watch`")], h=h2)
     # arrows between rows 1 and 2
@@ -393,7 +393,7 @@ def architecture():
     f.rect(28, 66, 560, 486, "box k-bnd")
     f.text(46, 92, "boundary", "b", accent="bnd")
     x = 46
-    for chip in ("`apps/api`", "`apps/workers`", "`apps/web`"):
+    for chip in ("`apps/api`", "`apps/workers`", "`apps/ui/web`"):
         x = f.text(x, 120, chip)[1] + 28
     f.text(46, 144, "the kernel's parts: `config` `llm`")
     f.text(46, 168, "a module's `queues/` and `adapters/`")

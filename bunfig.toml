@@ -50,7 +50,7 @@ typeAware = true
     "**/__tests__/**",
     "**/__e2e__/**",
     "apps/e2e/**",
-    "apps/web/vite.config.ts",
+    "apps/ui/web/vite.config.ts",
     "vitest.config.ts",
   ] },
 ]
@@ -61,7 +61,7 @@ typeAware = true
 "import/no-restricted-paths" = [
   "error",
   { zones = [
-    { target = "./apps/web", from = "./packages", except = ["./ui"], message = "the web ships to the browser: of the packages it imports ui/config alone" },
+    { target = "./apps/ui/web", from = "./packages", except = ["./ui"], message = "the web ships to the browser: of the packages it imports ui/config alone" },
     { target = "./application/*/*/domain/**", from = "./application/*/*/{*,!(domain)/**}", message = "domain/ imports no other folder of a module: of another module, its /domain entry" },
     { target = "./application/*/*/domain/**", from = "./kernel", message = "domain/ never imports the kernel: a value its table declares, the model declares again" },
     { target = "./application/*/*/domain/**", from = "./packages", except = ["./schema"], message = "of the packages domain/ imports schema alone" },
@@ -92,11 +92,11 @@ typeAware = true
     { target = "./application/public", from = ["./kernel", "./packages"], message = "public/ is read by a browser too: of the workspaces it imports a module's /domain entry alone" },
     { target = "./application/public/{*,*/{*,!(__tests__|__e2e__)/**}}", from = "./application/{core,supporting,generic}/*/{*,!(domain)/**,domain/{!(index).ts,*/**}}", message = "of a module public/ imports the /domain entry alone" },
     { target = "./application/public/{*,*/{*,!(__tests__|__e2e__)/**}}", from = "./node_modules/.bun/!(effect@*)/**", message = "of the libraries public/ imports effect alone" },
-    { target = "./frontend/**", from = "./application/{core,supporting,generic}/**", message = "of application/ the frontend imports public/ alone: its models are its own" },
-    { target = "./frontend/kernel/**", from = "./frontend/{core,supporting,generic}/**", message = "the frontend's kernel imports no module" },
-    { target = "./frontend/{*,*/*,*/*/{*,!(queries|commands|logic|__tests__)/**}}", from = ["./frontend/*/*/{queries,commands,logic}/**", "./node_modules/.bun/effect@*/node_modules/effect/**/ui/**"], message = "only queries/, commands/ and logic/ import effect/ui: the rest serves an interface with no screen too" },
-    { target = "./frontend/*/*/{queries,commands,logic}/**", from = "./node_modules/.bun/effect@*/node_modules/effect/**/ui/*/**/*", message = "queries/, commands/ and logic/ import no subfolder of effect/ui, neither a renderer, its kit nor its test drivers: the interface adds the view" },
-    { target = ["./{application/{core,supporting,generic,public}/*,apps/!(e2e),frontend/*/*,kernel/*,runtime,scripts}/{*,!(__tests__|__e2e__)/**}", "./packages/!(testing)/{*,!(__tests__|__e2e__)/*}"], from = ["./**/__tests__/**", "./packages/testing/**"], message = "production code imports no test support" },
+    { target = "./apps/ui/application/**", from = "./application/{core,supporting,generic}/**", message = "of application/ the interfaces' logic imports public/ alone: its models are its own" },
+    { target = "./apps/ui/application/kernel/**", from = "./apps/ui/application/{core,supporting,generic}/**", message = "this kernel imports no module" },
+    { target = "./apps/ui/application/{*,*/*,*/*/{*,!(queries|commands|logic|__tests__)/**}}", from = ["./apps/ui/application/*/*/{queries,commands,logic}/**", "./node_modules/.bun/effect@*/node_modules/effect/**/ui/**"], message = "only queries/, commands/ and logic/ import effect/ui: the rest serves an interface with no screen too" },
+    { target = "./apps/ui/application/*/*/{queries,commands,logic}/**", from = "./node_modules/.bun/effect@*/node_modules/effect/**/ui/*/**/*", message = "queries/, commands/ and logic/ import no subfolder of effect/ui, neither a renderer, its kit nor its test drivers: the interface adds the view" },
+    { target = ["./{application/{core,supporting,generic,public}/*,apps/!(e2e|ui),apps/ui/!(application),apps/ui/application/*/*,kernel/*,runtime,scripts}/{*,!(__tests__|__e2e__)/**}", "./packages/!(testing)/{*,!(__tests__|__e2e__)/*}"], from = ["./**/__tests__/**", "./packages/testing/**"], message = "production code imports no test support" },
     { target = "./**/__tests__/**/*.test.ts", from = "./**/__tests__/testing/e2e/**", message = "a unit test never imports /testing/e2e, whose support needs a backend" },
   ] },
 ]

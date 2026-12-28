@@ -51,19 +51,19 @@ A ticket's branches, their merges and where its rounds stay:
   a chat's messages, an ask, a retry and a delete, a reply shown once it settles, each page
   rendered by the web's server and hydrated in the browser. Check: each route in a browser under
   `make app-start`, and its server HTML in a unit test.
-- **Scope.** `apps/web` grown from its one page, with no framework beside `effect/ui`:
+- **Scope.** `apps/ui/web` grown from its one page, with no framework beside `effect/ui`:
   - routes for the chat list and a chat (`Route`, `BrowserRouter` in the browser,
     `HtmlServerHttp.layerHttp` on the server, which answers an unknown URL 404);
-  - the api's reads as `Query` services over `frontend/`'s `ApiClient`, a reply's message
+  - the api's reads as `Query` services over `apps/ui/application/`'s `ApiClient`, a reply's message
     polled by `refetchInterval` until it is terminal; an ask, a retry and a delete as
     `Command`s that invalidate or write the queries they change;
   - the ask's form on `Validation`, a reply's text through `Markdown`, which renders no raw HTML;
   - components from `effect/ui/kit`, which ships them unstyled; where the app's styles live is
     open, below;
   - tests at the component's seam on `effect/ui/testing` and `effect/ui/html/testing`.
-- **Fallback.** TanStack Start on React 19, `@effect/atom-react` over `frontend/`'s client and
-  Chakra UI v3, taken in place of `effect/ui` only when a run shows it falling short of the
-  Goal, and on the owner's word: every module of `effect/ui` is `@stability experimental`.
+- **Fallback.** TanStack Start on React 19, `@effect/atom-react` over `apps/ui/application/`'s
+  client and Chakra UI v3, taken in place of `effect/ui` only when a run shows it falling short of
+  the Goal, and on the owner's word: every module of `effect/ui` is `@stability experimental`.
 - **Out of scope.** Authentication; mobile; i18n; the client bundle from S3
   ([`aws-deployment`](#9-aws-deployment), 9).
 - **Open questions for its feature phase.**
@@ -87,7 +87,7 @@ A ticket's branches, their merges and where its rounds stay:
   `IdentityClaims` under `Identity`.
 - **What the browser's bundle holds** is this ticket's to check: `make check` reads no bundle
   (the owner's word, 2026-11-25), and the browser's imports are held by the web's lint zone and its
-  manifest, and by the zones over `frontend/`, `application/public/` and a module's `domain/`.
+  manifest, and by the zones over `apps/ui/application/`, `application/public/` and a module's `domain/`.
 
 ### 9. `aws-deployment`
 
@@ -667,7 +667,7 @@ The docs:
 - Two of the README's images draw the older folders (`.misc/readme/build.py`). The rings
   (`architecture`) list "tables, entities, repositories" in the data box and `queues/` and
   `adapters/` at a module's root, their boundary lacks `apps/queues`, their behaviour
-  `application/public/` and `frontend/`, and their modules line `usage`, which needs a layout
+  `application/public/` and `apps/ui/application/`, and their modules line `usage`, which needs a layout
   change. "How a module is cut" (`module_design`) names `queues/` and `adapters/` without `infra/`,
   and gives an order of calls inside one module to "a role-named service", not to a use case.
 

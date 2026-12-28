@@ -17,7 +17,7 @@ import { CurrentStage } from '#runtime/common/current-stage'
  * server entry effect's plugin emits, to run.
  */
 const buildSiteProps = ({ resolve }: Path.Path) =>
-  ({ output: 'server', rootDir: resolve(import.meta.dir, '../../apps/web') }) as const
+  ({ output: 'server', rootDir: resolve(import.meta.dir, '../../apps/ui/web') }) as const
 
 /**
  * What the build's hash reads beside its root, as the stack rebuilds the web only when the hash
@@ -29,11 +29,12 @@ const buildSiteProps = ({ resolve }: Path.Path) =>
 const buildWebMemo = ({ resolve }: Path.Path) => ({
   include: [
     '**/*',
-    resolve(import.meta.dir, '../../frontend/{core,supporting,generic,kernel}/**'),
+    resolve(import.meta.dir, '../../apps/ui/application/{core,supporting,generic,kernel}/**'),
     resolve(import.meta.dir, '../../application/public/**'),
     resolve(import.meta.dir, '../../application/*/*/domain/**'),
     resolve(import.meta.dir, '../../packages/{config,schema,ui}/**'),
-    resolve(import.meta.dir, '../../{frontend,application,packages}/package.json'),
+    resolve(import.meta.dir, '../../apps/ui/application/package.json'),
+    resolve(import.meta.dir, '../../{application,packages}/package.json'),
   ],
   lockfile: true,
 })
@@ -52,7 +53,7 @@ const WebSiteEnv = WebEnv.schema.mapFields(Struct.pick(['VITE_API_URL']))
 /**
  * The one origin the browser reaches on a deploy: a CloudFront `Router` that sends the api's paths
  * to its Function URL and every other path to the web, `AWS.Website.EffectUI` attached to it, which
- * runs effect/ui's `vite build` of `apps/web`, serves each client file it wrote from S3 and every
+ * runs effect/ui's `vite build` of `apps/ui/web`, serves each client file it wrote from S3 and every
  * other path from its server entry on a Lambda `WebFunction`. The page calls the api under `/api` on
  * its own origin. With `DOMAIN` set, the Router also serves the stage's host in it, its certificate
  * and records made in the domain's Route 53 hosted zone.
