@@ -2,12 +2,9 @@
 
 import { document } from 'virtual:effect/ui/document'
 
-import { Layer } from 'effect'
-
-import { PageConfigLayer } from '#app/platform/web-platform.layer'
 import { WebApp } from '#app/server/web.layer'
 
-export default WebApp.layer({ document }).pipe(Layer.provide(PageConfigLayer))
+export default WebApp.layer({ document })
 
 /**
  * WORKAROUND(no issue): Rolldown warns of effect/ui's read of it where it is missing; it goes when

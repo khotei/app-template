@@ -4,10 +4,10 @@ import { FetchHttpClient } from 'effect/http'
 
 import { ApiClient } from '@app-template/ui-kernel/api'
 
-import { WebPlatformLayer } from '#app/platform/web-platform.layer'
+import { WebRootLayer } from '#app/root/web-root.layer'
 import { buildFetch } from '#testing/fetch.test-fake'
 
-describe('WebPlatformLayer', () => {
+describe('WebRootLayer', () => {
   it.effect('calls the api at the address the stack hands the web', () =>
     Effect.gen(function* () {
       const requested: Array<string> = []
@@ -22,7 +22,7 @@ describe('WebPlatformLayer', () => {
       assert.deepStrictEqual(requested, ['http://api.test:3000/health'])
     }).pipe(
       Effect.provide(
-        WebPlatformLayer.pipe(
+        WebRootLayer.pipe(
           Layer.provide(
             ConfigProvider.layer(
               ConfigProvider.fromUnknown({ VITE_API_URL: 'http://api.test:3000' }),

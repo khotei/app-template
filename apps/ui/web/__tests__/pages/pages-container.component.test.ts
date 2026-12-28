@@ -7,8 +7,8 @@ import { Locator, TestHost } from 'effect/ui/testing'
 
 import { ApiClient } from '@app-template/ui-kernel/api'
 
-import { WebPlatformLayer } from '#app/platform/web-platform.layer'
-import { WebRoot } from '#app/platform/web-root.component'
+import { WebRoot } from '#app/root/web-root.component'
+import { WebRootLayer } from '#app/root/web-root.layer'
 import { PagesContainer } from '#pages/pages-container.component'
 import { WebRoute } from '#pages/web.route'
 import { buildFetch, buildFetchInTurn } from '#testing/fetch.test-fake'
@@ -29,7 +29,7 @@ const WebHostTest = ConfigProvider.layer(ConfigProvider.fromUnknown({ VITE_API_U
 )
 
 /** The page's own services beside its host, for a case that calls the api again after the page. */
-const PagesContainerServicesTest = WebPlatformLayer.pipe(Layer.provideMerge(WebHostTest))
+const PagesContainerServicesTest = WebRootLayer.pipe(Layer.provideMerge(WebHostTest))
 
 const answerOk = async () => Response.json({ status: 'ok' })
 const answerDown = async () => new Response('down', { status: 503 })

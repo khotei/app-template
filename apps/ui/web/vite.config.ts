@@ -21,9 +21,9 @@ const reloadOnServerSave: Plugin = {
 }
 
 /*
- * The api's address, which the page's client reads (`app/platform/web-platform.layer.ts`) and Vite bakes
- * into its code: read here so that a start or a build without it fails, with how to get it, and not
- * the page in the browser. Bun passes a missing `--env-file` over without a word.
+ * The api's address, which the page's client reads (`app/root/web-root.layer.ts`) and Vite bakes into
+ * its code: read here so that a start or a build without it fails, with how to get it, and not the
+ * page in the browser. Bun passes a missing `--env-file` over without a word.
  */
 Effect.runSync(
   UiEnv.config.VITE_API_URL.pipe(

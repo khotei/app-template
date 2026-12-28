@@ -1,7 +1,7 @@
 import type { HtmlServer } from 'effect/ui/html'
 import { layerHttp } from 'effect/ui/html/HtmlServerHttp'
 
-import { WebRoot } from '#app/platform/web-root.component'
+import { WebRoot } from '#app/root/web-root.component'
 import { WebRoute } from '#pages/web.route'
 
 export class WebApp {

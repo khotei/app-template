@@ -273,10 +273,10 @@ ticket and is checked against it first.
   texts), `infra/`, `queries/`, `commands/`, `logic/`. Health is there as its one module.
 - Under both, `apps/ui/kernel` (`@app-template/ui-kernel`), the api's client and its errors, and
   `apps/ui/packages` (`@app-template/ui-packages`), the interfaces' settings.
-- `ui/web` is its host in a browser: `app/`, the shell with `client/`, `server/` and `platform/`; `pages/`, the
-  routes, a page for each and their container; `features/`, each composing modules of
-  `ui/application`; `kit/`, which knows no feature.
-- The page is drawn by Tailwind over the tokens of the owner's design, in `app/client/styles.css`.
+- `ui/web` is its host in a browser: `app/`, the shell with `browser/`, `server/`, `root/` and
+  `infra/`; `pages/`, the routes, a page for each and their container; `features/`, each composing
+  modules of `ui/application`; `kit/`, which knows no feature.
+- The page is drawn by Tailwind over the tokens of the owner's design, in `app/browser/styles.css`.
 - Seventeen rules are new in `.claude/rules/ui/`, two moved to `freshness.md`, and six changed.
 - The lint holds the order of the folders of a module, keeps the web's `kit/` free of features, and
   refuses a class Tailwind does not know and a colour written by hand. Each ban was seen to refuse a
@@ -301,6 +301,8 @@ ticket and is checked against it first.
   `pages-container.component`. It leaves the platform open, which `WebRoot` closes in `app/platform/`,
   beside the layer it provides. The browser's entry and the styles are `app/client/`, beside
   `app/server/`; `index.html` stays at the web's root, where effect/ui's plugin reads it.
+- L2.14, on the owner's word: `app/` is `browser/`, `server/`, `root/` and `infra/`. `app/root/` is the
+  one composition both entries draw, with the settings Vite bakes in, which each provided before.
 
 ## Knowledge
 
@@ -458,7 +460,7 @@ ticket and is checked against it first.
   any origin though that page needs none — `runtime/apps/web.app.ts`, `apps/api/api.layer.ts` — open
 - The chat's cookie does not cross two origins under CORS `*`: it needs the web's exact origin and
   `credentials: true` on the api, and `credentials: 'include'` in the web's client —
-  `apps/api/api.layer.ts`, `apps/ui/web/app/platform/api-http-client.layer.ts` — open, for the identity ticket
+  `apps/api/api.layer.ts`, `apps/ui/web/app/infra/api-http-client.layer.ts` — open, for the identity ticket
 - Under `MODE=stack` the page cannot reach the api: floci answers the preflight at a Function URL
   itself, with no CORS header. Whether it honours the `cors` prop of Alchemy's Function URL was not
   tried — `runtime/apps/api.app.ts` — open
@@ -481,19 +483,19 @@ ticket and is checked against it first.
 - An endpoint added later needs a raw request in a case of its own, as a call by the client built
   from the contract moves with it; nothing checks that — `apps/api/__tests__/` — open
 - The notice flips while one endpoint fails and another answers, as each settled call moves the one
-  state; with L2's poll that is every few seconds — `apps/ui/web/app/platform/api-http-client.layer.ts` — open,
+  state; with L2's poll that is every few seconds — `apps/ui/web/app/infra/api-http-client.layer.ts` — open,
   for L3's Shape
 - The browser asks for `/favicon.ico` and logs a 404 on each load, as the web has none —
   `apps/ui/web/index.html` — open
 - A page whose layer fails on the server is sent as a 200 with no content; `layerHttp` takes a
   `status`, not tried — `apps/ui/web/app/server/web.layer.ts` — open
-- No test holds that `main.ts` looks up the ids the server writes, nor that the server's entry
-  provides `PageConfigLayer`: only a run of the built web shows them — `apps/ui/web/app/client/main.ts`,
-  `apps/ui/web/app/server/main.ts` — open
+- No test holds that `main.ts` looks up the ids the server writes: only a run of the built web shows
+  it — `apps/ui/web/app/browser/main.ts` — open. That the server's entry provides the settings is
+  closed in L2.14: neither entry provides them
 - After an outage the panel keeps "unavailable" until its tab is shown again —
   `apps/ui/application/generic/health/` — open
 - A time a user reads needs their zone, which the web gives by `DateTime.layerCurrentZoneLocal` in
-  `app/platform/web-platform.layer.ts`; it joins with the first text that shows one — open, for L3
+  `app/root/web-root.layer.ts`; it joins with the first text that shows one — open, for L3
 - "Lost" is told in one place of the web, by a status of 500 and above; the chat needs the same answer
   for a poll and a refusal: one pure predicate in `apps/ui/kernel/api/`, the errors staying
   raw (L1.10) — open, for L3
