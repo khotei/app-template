@@ -60,8 +60,9 @@ const askRefusals = [
   },
 ]
 
-const Refusal = Schema.Union([AskRefusedError, IdentityUnknownError])
-const encodeRefusal = Schema.encodeUnknownEffect(Refusal)
+const encodeRefusal = Schema.encodeUnknownEffect(
+  Schema.Union([AskRefusedError, IdentityUnknownError]),
+)
 
 /** A recorder of the one call `answer` answers: `sent` is its body. */
 const recordBody = (answer: ApiAnswer) => {
@@ -101,7 +102,7 @@ describe('ChatRepository', () => {
 
           const error = yield* Effect.flip(chats.create({ text: firstQuestion }))
 
-          assert.isTrue(Schema.is(Refusal)(error))
+          assert.strictEqual(error.constructor, refusal.constructor)
           assert.deepStrictEqual(yield* encodeRefusal(error), yield* encodeRefusal(refusal))
         }).pipe(Effect.provide(layerOver({ 'POST /chats': [answer] }))),
     )
@@ -136,7 +137,7 @@ describe('ChatRepository', () => {
 
         const error = yield* Effect.flip(chats.askMessage({ chatId, text: firstQuestion }))
 
-        assert.isTrue(Schema.is(Refusal)(error))
+        assert.strictEqual(error.constructor, refusal.constructor)
         assert.deepStrictEqual(yield* encodeRefusal(error), yield* encodeRefusal(refusal))
       }).pipe(Effect.provide(layerOver({ [`POST ${messagesPath}`]: [answer] }))),
     )
@@ -167,7 +168,7 @@ describe('ChatRepository', () => {
 
           const error = yield* Effect.flip(chats.listMessages({ chatId }))
 
-          assert.isTrue(Schema.is(Refusal)(error))
+          assert.strictEqual(error.constructor, refusal.constructor)
           assert.deepStrictEqual(yield* encodeRefusal(error), yield* encodeRefusal(refusal))
         }).pipe(Effect.provide(layerOver({ [`GET ${messagesPath}`]: [answer] }))),
     )
