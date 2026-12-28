@@ -8,7 +8,7 @@ paths:
   - "scripts/**/*.ts"
 ---
 
-# Tests from the source: a failing test with each change, a red test read first, support apart
+# Tests from the source: a failing test with each change, a red test read first
 
 ### behaviour-lands-with-its-failing-test
 - **Subject:** a change of source that alters behaviour: the fix of a bug, or a new behaviour.
@@ -43,15 +43,3 @@ paths:
   `order.total` → `order.amount` over the same expected 90, never over a new one.
 - **Purpose:** a test edited until it passes stays green over the bug it had just caught.
 - **Tier:** strict; form: what the change's message names.
-
-### test-support-stays-in-tests
-- **Subject:** an import of test support, in production code or in a unit test.
-- **Requirement:** production code imports no test support, and a unit test imports no support
-  that needs a backend (a database, a bucket, a queue).
-- **Applicability:** every import of test support. Test support may import production code, and a
-  test over a real backend may import either kind. A double declared in the file of the unit it
-  stands in for, as a variant of that unit's construction, is no test support: production
-  carries it unused and imports nothing for it.
-- **Purpose:** production loads no test support (its fixtures, its harnesses, what they import),
-  and a unit test reaches nothing outside its own run.
-- **Tier:** strict.

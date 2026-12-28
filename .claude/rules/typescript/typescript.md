@@ -8,7 +8,7 @@ paths:
   - "scripts/**/*.ts"
 ---
 
-# TypeScript: where a named function or fixed value lives, how a static reaches its class, overloads, a key order a library reads
+# TypeScript: where a named function or fixed value lives, overloads, a key order a library reads
 
 ### operations-grouped-by-meaning
 - **Subject:** an exported function that is no service's method, and a single fixed value written
@@ -44,24 +44,6 @@ paths:
 - export const buildOrderLabel = (order: Pick<Order, 'id'>) => …   // found only by a search
 + export class OrderLabel { static readonly build = (order: Pick<Order, 'id'>) => … }
 ```
-
-### static-calls-static-by-class-name
-- **Subject:** the body of a static function (a static method, or a static field holding an
-  arrow, a `function`, a generator or a function a library wraps) where it names its own class,
-  or calls or reads another static of it.
-- **Requirement:** it names the class (`OrderPolicy.ensureOpen(order)`, `OrderPolicy.maxLines`),
-  never `this`.
-- **Applicability:** TypeScript 7, every form of static function. It does not hold for a static
-  field's initializer, evaluated once as the class is defined with `this` bound to it
-  (`static readonly blank = this.build('')`); for an instance member, whose `this` is the
-  instance; nor for a static a base class declares to act on whichever subclass it is called on.
-- **Purpose:** a static written as a method, a `function` or a generator loses `this` once it is
-  held as a value (`const { moveToShipped } = OrderFactory`) and fails at the call; only an arrow
-  keeps it. Naming the class works in every form, so neither the writer nor the reviewer has to
-  know which form a static has, and any static may be held as a value.
-- **Tier:** strict: a static written as a method, a `function` or a generator never names `this`
-  (held as a value, it fails at the call and the compiler accepts it); form: a static arrow that
-  names `this`, which keeps `this` bound to the class.
 
 ### overloads-are-call-signatures
 - **Subject:** the type of a function with more than one signature (its overloads).

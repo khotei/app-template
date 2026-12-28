@@ -34,8 +34,6 @@
   no `.logic`.
 - `kit/` holds the pieces any feature draws, which know none, one with state too; a part of
   effect/ui's kit gets its look there. It has no `index.ts`: a piece is `@app-template/web/kit/<file>`.
-- The server builds the page's layers as it renders, by the settings Vite bakes in: a page renders
-  whatever the server's environment holds.
 - At the web's root are `index.html`, as effect/ui's Vite plugin reads it at Vite's root, which
   Alchemy sets to this folder, and `styles.css` it links, the page's styles and its `@theme`. Of a
   class the lint reads the strings in `.class(…)` and in a constant named `…Look` or `…Looks`: one
