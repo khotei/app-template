@@ -25,3 +25,10 @@ export const sureMessage = new AssistantMessage({
   id: MessageId.make('0192d4e0-7b3a-7c00-8000-000000000032'),
   text: 'Sure.',
 })
+
+/** A fixture: a second question asked after `sureMessage`, its reply still to come. */
+export const secondMessage = new UserMessage({
+  id: MessageId.make('0192d4e0-7b3a-7c00-8000-000000000040'),
+  runStatus: 'queued',
+  text: 'And in Porto?',
+})
