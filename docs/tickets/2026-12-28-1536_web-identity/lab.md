@@ -181,12 +181,12 @@ stands in `Later`, due before the chat's first ask.
 | L2 | The user is known as the page opens · `make app-start`, the web with the network tab open: one `POST` and one `GET /identity`, a cookie; a reload gives the same `userId` | minimal | build | done |
 | L3 | Two tabs opened at once in a new browser are one user, by Web Locks around `recognise` · two tabs of a clean profile: one `userId` | right | build | dropped |
 | L4 | The page says that the browser blocks its cookies, from the 401 of `AuthenticateUser` · block the site's cookies, reload: one line on the page | right | build | in L2 |
-| L5 | A guarded write answered 401 on an open page has the user registered again and is sent once more · delete the cookie, then write: it works, and the page says the earlier chats are gone | hard | build | todo |
+| L5 | A guarded write answered 401 on an open page has the user registered again and is sent once more · delete the cookie, then write: it works, and the page says the earlier chats are gone | hard | build | to the chat |
 | L6 | Later: the items of the open list the owner picks | hard | build | todo |
 
-No page writes yet, so L5 is shown on a stand-in, unless the chat lands first.
+No page writes yet, so L5 is built with the chat, its item in `Later`.
 
-Resume: L5, to build here or to move to the chat's ticket, on the owner's word; then the close.
+Resume: the close of the lab, then its PR into `main` on the owner's word.
 Reread `SKILL.md`, `step.md`, `review.md` and `branches.md`.
 
 ## L1 — The api takes the web's cookie, stores no answer on its way and refuses a form
@@ -234,9 +234,15 @@ Reread `SKILL.md`, `step.md`, `review.md` and `branches.md`.
 - `[D]` 2026-12-28 L3 is dropped to `Later`, its plan reviewed and tried and no code of it landed: a
   lock over the tabs is more code to keep than two anonymous users of one browser cost today. The
   owner, on a call: not worth the trouble, a superstructure to maintain, no problem for now.
+- `[D]` 2026-12-28 L5 goes to the chat's ticket. A guest whose cookie is gone is not brought back:
+  "we cannot return the identification". A real sign-in, later, brings a user back, and the app will
+  say that who wants to keep their chats should register.
 
 ## Later
 
+- The cookie deleted while a page is open: the next guarded call gets a 401 and the page has to say
+  that the earlier chats are gone, with no try to bring the guest back; a reload registers a new
+  user today — `apps/ui/web/pages/pages.component.ts` — to the chat's ticket
 - Two tabs opened at once in a new browser register two users, and the later cookie wins, so what the
   first tab wrote before it would be out of reach; no page writes yet. A Web Lock
   (`navigator.locks`) around `recognise`, with a limit of the api's deadline and 5 s, gave one user in
