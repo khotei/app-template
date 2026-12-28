@@ -592,6 +592,10 @@ tests hold most of the wire.
 - `[D]` 2026-12-28 The page provides the api's client once and a component its own queries and Commands
   alone: "it should be on top level, so we don't need provide it for each component" (L1.15). L3's
   components name no `ApiClientLayer`.
+- `[D]` 2026-12-28 `port-speaks-the-domain` leaves out one kind of error a user interface gets from
+  the project's own api, a failure any call of it can end in: "we catch it on top level", then "Ok"
+  and "finish it" to a plan that opened with this change (L1.18). An endpoint's own errors stay under
+  the rule.
 
 ## Later
 
@@ -650,10 +654,6 @@ tests hold most of the wire.
   `ApiUserMessageFields` in the contract's `chat-api.model.ts` — open
 - An endpoint added later needs a raw request in a case of its own, as a call by the client built
   from the contract moves with it; nothing checks that — `apps/api/__tests__/` — open
-- `port-speaks-the-domain` says an edge's errors are "never the client's" and names no exception,
-  while `query-answers-the-interfaces-model` now passes on the failures any call of the api ends in;
-  the general rule is to name the case it leaves — `.claude/rules/principles/modules.md`,
-  `.claude/rules/ui/data.md` — open, for the owner's word
 - The notice flips while one endpoint fails and another answers, as each settled call moves the one
   state; with L2's poll that is every few seconds — `apps/web/shared/api-http-client.layer.ts` — open,
   for L3's Shape
