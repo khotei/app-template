@@ -61,8 +61,8 @@ describe('WebCorsLayer', () => {
   it.effect('answers the preflight of a call that needs an identity, which carries no cookie', () =>
     Effect.gen(function* () {
       const http = yield* HttpClient.HttpClient
-      // What a call of the page adds past a plain form's headers: a JSON body's type, the trace's.
-      const headers = 'b3,content-type,traceparent'
+      // What a call of the page adds past a plain form's headers: a JSON body's type, the trace's, its own mark.
+      const headers = 'b3,content-type,traceparent,x-requested-with'
 
       const response = yield* http.execute(
         HttpClientRequest.options('/chats', {
