@@ -41,9 +41,10 @@ plan, by runs over a scratch copy of the web:
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
 | L1 | Ask, see the reply, ask on, in plain text, with every error and state; the "API status" panel goes · `make app-start`: ask on `/`, get the reply, ask again, reload | minimal | build | in progress |
-| L2 | The design's look: a reply in Markdown, a code block with Copy, the orb and the prompts of Home, the seconds beside "Thinking", the counter of a long text, the time a limit renews, a narrow screen · the same, beside the design | minimal | build | todo |
+| L2 | The design's look: a reply in Markdown, a code block with Copy, the orb and the prompts of Home, the seconds beside "Thinking", the counter of a long text, a placeholder of messages while they load, the way back to the end of a long chat as one asks, the time a limit renews, a narrow screen · the same, beside the design | minimal | build | todo |
 
-Resume: L1, its Shape being drafted. Reread `.claude/skills/lab/SKILL.md`, then `step.md`.
+Resume: L1, built and reviewed, waiting for the owner to read it. Reread `.claude/skills/lab/SKILL.md`, then
+`step.md` and `branches.md`.
 
 ## L1 — Ask and see the reply
 
@@ -77,7 +78,7 @@ Resume: L1, its Shape being drafted. Reread `.claude/skills/lab/SKILL.md`, then 
 - **D6. `/chats/:chatId`** is an address people keep. An id that is no UUID gets the web's 404.
 
 *Never deferred:*
-- **Security.** A question and a reply are drawn as text children, never as HTML. The draft and "may have been sent" are kept in the browser's history for that tab.
+- **Security.** A question and a reply are drawn as text children, never as HTML. The draft and "may have been sent" are kept in the browser's history for that tab, for Back and Forward: a reload empties the field (seen in Chromium).
 - **Data loss.**
   - The draft goes only once the api took the question, and never on a failure.
   - Words typed on while a first question makes its chat would stay behind on `/`: the field is read-only for that time.
@@ -93,7 +94,7 @@ Resume: L1, its Shape being drafted. Reread `.claude/skills/lab/SKILL.md`, then 
 | In `domain/` | In the web |
 |---|---|
 | `ChatText`: "Loading…", "Chat not found.", "The messages could not be read. Checking again.", "Thinking", "The chat broke.", "Reply failed.", "The assistant is replying", "Reply received" | "Ask again.", "Reload the page.", the link "Start a new chat" |
-| `AskText`: "The message is too long.", "Your message may have been sent.", "No message can be sent now." (the form broke), "Your message was not sent." followed by "Your limit is reached.", "The budget all users share is spent.", "Too many of your messages wait for a reply.", "The assistant is still replying." or "The chat does not exist." | the names of controls: "Message", "Ask anything", "Send" |
+| `AskText`: "The message is too long.", "Your message may have been sent.", "No message can be sent now." (the form broke), "Your message was not sent." followed by "Your limit is reached.", "The budget all users share is spent.", "Too many of your messages wait for a reply.", "The assistant was still replying." or "The chat does not exist." | the names of controls: "Message", "Ask anything", "Send" |
 | `IdentityText.unknown`: "The app no longer recognises you, and your chats are out of reach." | "The page broke. Reload it.", as only the web has a page |
 
 - "Checking again." is in `domain/`: the query reads again, whatever interface shows it.
@@ -177,7 +178,7 @@ class AskMessage extends Command.Service<AskMessage>()(key, {
 export const ChatScreen = UiSchema.TaggedEnum({ Loading, NotFound, Ready, Replying, Unavailable, UserUnknown }) // each { messages }
 class ChatScreenPolicy {
   static readonly build: (result: AsyncResult.AsyncResult<ReadonlyArray<Message>, ListMessagesError>) => ChatScreen
-  static readonly takesAsk: (screen: ChatScreen) => boolean   // Ready alone
+  static readonly isOpenToAsk: (screen: ChatScreen) => boolean   // Ready alone
   static readonly hasForm: (screen: ChatScreen) => boolean    // all but NotFound with no messages
 }
 export const ChatNews = Schema.Literals(['none', 'replying', 'replied', 'replyFailed'])
@@ -307,7 +308,7 @@ export const scriptApi: (answers: Readonly<Record<string, ReadonlyArray<ApiAnswe
   - `askMessage`: sends the longest question the form lets through*, which ties our bound to the contract's (red with the bound at 19,000 and at 20,001); a table of the refusals*; a 401.
   - `listMessages`: the messages in order, a user's with its Run's status*; passes on an unreached api*, a 503*, an answer of another shape*, one that is no JSON, a refused request with its fields.
 - `queries/list-messages.query.test.ts`, `TestClock` and `TestQuery` · `ListMessages`: again 2 s after an answer that awaits a reply, not at 1,999 ms*; again 10 s after a failed read*; no more after a reply*, a chat not found*, a user unknown*, nor as its tab is shown again*; nothing in a hidden tab, and the overdue read as it is shown*.
-- `logic/chat-screen.logic.test.ts`, plain tables · `build`: a row per state, and a failure that keeps the messages read before · `takesAsk` · `hasForm`.
+- `logic/chat-screen.logic.test.ts`, plain tables · `build`: a row per state, and a failure that keeps the messages read before · `isOpenToAsk` · `hasForm`.
 - `logic/chat-news.logic.test.ts`, a plain table · `build`: replying; replied; failed; none for a reply that was there at the opening; unchanged through a failed read.
 - `logic/chat.logic.test.ts`, `Story`: tells of a reply that came while the chat was open*.
 - `logic/ask-form.logic.test.ts`, `Story` · `RequestedAsk`: makes a chat and says which*; keeps what is typed on meanwhile, and asks once*; keeps the draft of an ask refused, of a user unknown, whose answer was lost*; asks nothing for a blank text, one too long, or a chat that takes none.
@@ -441,6 +442,21 @@ Reading order in each: model, its callers, their tests.
 - The history was seen restored within one tab only.
 - The web's build and the server bundle with the chat in it. Its `memo` already lists `U/core/` (`runtime/apps/web.app.ts:32`, read).
 
+### Notes
+
+- `[N:ai]` Reviewed to L1.22: Intent, Hunt and Rules over L1.3 to L1.21, their fixes in L1.22. The Hunt
+  found one bug that costs money: a held Enter asked again and again where the answer was lost, 20
+  chats by one press of 1.2 s. One press asks once now.
+- `[N:ai]` The Scenes of L1.16 were run red over dying views, but no commit shows it: L1.15 was
+  refused by the hook and does not exist, as L1.17 says. L1.9's body claims a check that L1.10
+  corrects.
+- `[N:ai]` Departures from the Shape: `AskFormPolicy.buildRestored`, a rule with a table of its own;
+  `Button` takes a `tone`; `CenteredPage` in `pages/`; toasts fit a narrow screen; two Plays more than
+  six (a lost ask has the chat read at once; a replying chat takes a draft and no ask).
+- `[N:ai]` `Loading` shows the spinner, where the table of states says a placeholder of messages: L2.
+- `[N:ai]` Back to a form that lost its user brings it as `Idle`, so one more ask can go out and be
+  refused: the history outlives a reload, after which the user is a new one and may ask.
+
 ## Knowledge
 
 - `[D]` 2026-12-28 No retry of a request for now: a failure is said at once by the notice of PR 247.
@@ -483,3 +499,13 @@ The states of the chat, as the owner agreed to them:
 - "The server is not answering" sits in the web and says what happened, so it belongs to `api-client/domain/` — `apps/ui/web/pages/api-client-notifier.component.ts` — open
 - That a 401 means a user unknown is said in the web; a second interface would want it in `generic/identity/logic/` — `apps/ui/web/pages/user-unknown-notifier.component.ts` — open
 - A question sent twice where the api took it and its answer was lost on the way — L1 — open
+- A draft is lost on a reload, also on the one the notice of a user unknown asks for; keeping it needs
+  a store of the browser — `apps/ui/application/core/chat/logic/ask-form.logic.ts` — open
+- A reply that came or failed between a lost ask and the next read is drawn and not announced to a
+  screen reader — `apps/ui/application/core/chat/logic/chat-news.logic.ts` — open
+- A text with a NUL turns Send off with no word why —
+  `apps/ui/web/features/chat/ask-form.view.ts` — open
+- The page's script is 528 kB, 183 kB gzipped, over the 500 kB Vite warns at; Markdown adds to it —
+  `apps/ui/web/vite.config.ts` — open, for L2
+- `ApiClientListener` reads `ApiClientEvents` by `Effect.map`, where `effect-generator-form` asks for a
+  generator — `apps/ui/application/generic/api-client/logic/api-client-listener.logic.ts` — open
