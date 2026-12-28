@@ -65,17 +65,6 @@ paths:
 - **Tier:** strict: a double reaches the units under test through their open construction; form:
   `Layer.mock` or a recorder's layer.
 
-### effect-app-layer-fresh-in-a-test
-- **Subject:** an application's whole `Layer`, built in a test that also builds some of the same
-  `Layer`s (a database's client, an SDK's client).
-- **Requirement:** the application's `Layer` is made `Layer.fresh`, and the clients it shares with
-  the test are provided past it: `ShopApp.pipe(Layer.fresh, Layer.provideMerge(ShopClients))`.
-- **Applicability:** Effect 4, where a nested `Effect.provide` reuses a `Layer` an enclosing
-  `Effect.provide` already built. A test that builds no application `Layer` needs none.
-- **Purpose:** without it, the application reuses the instances the test built; with it, the two
-  share only the clients given past it.
-- **Tier:** strict.
-
 ### effect-test-comparators
 - **Subject:** the comparator an Effect test's assertion uses for a failure, a row read back from
   storage, a model or plain data.
