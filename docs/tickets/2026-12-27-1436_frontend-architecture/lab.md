@@ -112,18 +112,20 @@ naming the type: `/<module>` and `/<module>/domain`, free of effect/ui, for a bo
 - **The contract** (L1), `application/public/rest-api/`: the workspace dissolves into `application`,
   entries `./public/rest-api` and its `/testing`. `public/` holds no business rule and no model.
 - **`ApiClient`** (L1), `frontend/kernel/api/`, from `api.client.ts:9`: `HttpClient` left open.
-- **`ApiError`**, **`ApiFailure`** (L1), beside it: one error, its `reason` `refused`, `unavailable`
-  or `unexpected`, and the tags it settles. Neighbour: `kernel/llm/llm-call.ts:6`.
+- **`ApiError`** (L1), beside it: the union of the errors every call of the client can end in, as the
+  client raises them; nothing wraps or maps them, and a caller settles one by its tag where it needs
+  to (L1.10, over an `ApiFailure` that mapped them).
 - **Health** (L1), `frontend/generic/health/`, from `apps/web/features/health/health-panel.ts:13`,
   `:20`, `:33`: a query, a logic, texts. No model stands for its answer, so no repository.
 - **`RecognisedApiClient`** (L2), `frontend/generic/identity/services/recognised-api-client.ts`:
   `Layer<RecognisedApiClient, ApiError, ApiClient>`, the client once `POST /identity` answered; the
-  repositories ask for it, so a chat over the plain client does not compile. Its static `failures`
-  is the one table of what a call of it ends in, the 401 as `IdentityUnknownError` of the module's
-  `domain/`. **Security:** an interface with one user (the web, a terminal) holds one `Layer`
-  constant, as two make two users, and no server builds it; a bot holds one client per chat user,
-  each with its own cookie jar, as one shared client makes every person who writes to it one user of
-  the api, who sees the others' chats. First of its kind, searched: `recognise` in `apps/web`.
+  repositories ask for it, so a chat over the plain client does not compile. It maps no error either
+  (L1.10): the 401 becomes `IdentityUnknownError` of the module's `domain/` where a repository maps
+  the endpoint's own errors; one shared step for it is L2's Shape to settle. **Security:** an
+  interface with one user (the web, a terminal) holds one `Layer` constant, as two make two users,
+  and no server builds it; a bot holds one client per chat user, each with its own cookie jar, as
+  one shared client makes every person who writes to it one user of the api, who sees the others'
+  chats. First of its kind, searched: `recognise` in `apps/web`.
 - **Lint zones** (`bunfig.toml`), eight, each in L1's rows; L2 adds three: of `packages` the
   frontend takes `schema` (and `testing` in tests); in `core/` and `supporting/` only `infra/` reads
   the contract; `domain/` takes no other folder.
@@ -151,7 +153,8 @@ In `frontend/core/chat/` (L2), the models and refusals being data-model rows:
   **`.select`**, `infra/`: the models' constructors are the whole mapping, so a status, an author or
   a brand that differs fails `tsc` there.
 - **`MessageRead.mayPass(error)`**, `infra/message-read.ts`, a total table: a gone chat, a refused
-  call and an unknown user end a read; an api unavailable or unexpected is asked again.
+  call and an unknown user end a read; an `ApiError` is told by its tag (L1.10): asked again
+  on `HttpClientError`, on `SchemaError` as L2's Shape settles.
 - **`ReplyReader`**, `services/`: `read({ chatId, runId })`, the `AssistantMessage` or
   `RunFailedError`; it waits by both tables, its caller's `Effect.timeout` ends it. First of its
   kind.
@@ -335,24 +338,17 @@ tests hold most of the wire.
   }
   ```
 
-- **`ApiError`**, `frontend/kernel/api/api.model.ts`. Neighbour: `kernel/llm/llm.model.ts:10`; its
-  reason is the first of its kind, searched: `reason: Schema\.(Literals|Union)`. A
-  `Schema.TaggedError` (`wire-error-is-a-schema-tagged-error`) of `reason`, the three literals
-  `refused`, `unavailable` and `unexpected`, which the texts read, and `message: Schema.String`, the
-  client's report or, for a refusal, each refused field's path and issue, never a value sent
-  (L1.5).
-- **`ApiFailure`**, `frontend/kernel/api/api-failure.ts`. Neighbour: `kernel/llm/llm-call.ts:6`. A
-  `Match.valueTags` with no default: `HttpClientError` → `unavailable`, `RequestInvalidError` →
-  `refused`, `SchemaError` → `unexpected`. A comment says why `HttpClientError` whole: a status the
-  contract does not declare, a 503, comes as its `DecodeError` (`HttpApiClient.ts:1643`). By
-  `Effect.catchTag(ApiFailure.tags, …)` (`Effect.ts:2918`) an endpoint keeps its declared errors.
+- **`ApiError`**, `frontend/kernel/api/api.model.ts` (L1.10): a schema and its type, the errors as the
+  client gives them. A 503, a status the contract does not declare, comes as an `HttpClientError`
+  too, by its `DecodeError` (`HttpApiClient.ts:1643`).
 
   ```ts
-  type ApiCallFailure = HttpClientError.HttpClientError | RequestInvalidError | Schema.SchemaError
-  class ApiFailure {
-    static readonly tags: readonly ['HttpClientError', 'RequestInvalidError', 'SchemaError']
-    static readonly toApiError: (failure: ApiCallFailure) => ApiError
-  }
+  const ApiError = Schema.Union([
+    Schema.instanceOf(HttpClientError.HttpClientError),
+    Schema.instanceOf(Schema.SchemaError),
+    RequestInvalidError,
+  ])
+  type ApiError = typeof ApiError.Type
   ```
 
 - **`GetHealth`**, `frontend/generic/health/queries/get-health.ts`. Neighbour: `health-panel.ts:13`.
@@ -373,7 +369,7 @@ tests hold most of the wire.
   Schema.Struct({}), name: 'HealthPanel', queries: { health: { args: () => ({}), query: GetHealth }
   } }).logic({ init: () => ({}), update: ($) => $.model })`.
 - **`HealthText`**, `frontend/generic/health/texts/health-text.ts`, from `health-panel.ts:18-31`:
-  `buildStatus({ status })`, `buildFailure({ reason })`, a total table over the reasons; beside the
+  `buildStatus({ status })`, `buildFailure({ _tag })`, a total table over the errors' tags; beside the
   class the constants `healthCheckingText` and, new, `healthBrokenText`, "API status unknown: the
   check itself failed." First of its kind, searched: `class \w+Text`.
 - **`ApiClientLayer`**, `apps/web/shared/api-client.layer.ts`:
@@ -408,11 +404,10 @@ tests hold most of the wire.
   `package.json:46`, `:48` and the web's two devDependencies (`@effect/openapi-generator`,
   `@effect/platform-node`).
 - **Tests**:
-  - `frontend/kernel/api/__tests__/api-failure.test.ts`, `ApiFailure.toApiError`: the real client
-    over an `HttpClient` double; not reached, a 503, a refusal, another shape, no JSON. It compares
-    `error.reason`, as `assert.deepStrictEqual` passes on two errors whose reasons differ;
-  - `health-panel.test.ts`, by role `status`: a Scene, checking then ok; a table of Scenes, a row a
-    reason; an `HtmlPlay` over `GetHealth.layer` and an api that answers 503;
+  - `GetHealth` over the real client and an `HttpClient` double (L1.10): not reached, a 503, a
+    refusal, another shape, no JSON, each by its tag;
+  - `health-panel.test.ts`, by role `status`: a Scene, checking then ok (the table of failures'
+    texts is `HealthText`'s own from L1.10); an `HtmlPlay` over `GetHealth.layer` and an api that answers 503;
   - `web-page.test.ts`: over a `fetch` that answers no `Response`, on which the client dies, the
     role `alert` reads `healthBrokenText`; the second user of `fetch.test-fake.ts`;
   - `packages/ui/__tests__/ui-api-route.test.ts`: three paths sent on and how, three left;
@@ -443,8 +438,8 @@ tests hold most of the wire.
   is written, then it equals the snapshot. Seam: `openapi.test.ts`, in commit 1.
 - The page shows the api's health. Given an answer `{ status: 'ok' }`, when it arrives, then the
   status reads "API status: ok". Seam: `HealthPanelNoDeps` in a Scene.
-- A failure is told by its reason. Given an api that answers 503, when health is asked, then the
-  error is `ApiError` `unavailable`. Seam: `ApiFailure.toApiError` over the real client.
+- A failure is told by its tag. Given an api that answers 503, when health is asked, then the
+  error is the client's `HttpClientError`. Seam: `GetHealth` over the real client.
 - The server asks no api. Given no api, when it renders `/`, then the panel reads "API status:
   checking…" and the state holds no query. Seam: `web.layer.test.ts`.
 - A broken check is said. Given a `fetch` the client dies on, when `/` is drawn, then an alert reads
@@ -490,7 +485,7 @@ tests hold most of the wire.
 - `[N:ai]` The table of the panel's texts stays in `health-panel.test.ts`, where the Shape's row puts
   it, against `rule-tested-once-at-its-lowest-unit` (form), which asks for it beside `HealthText`.
   Cost: a text that breaks turns the web's suite red, not the frontend's.
-- `[N:ai]` The text of a refusal, applied in L1.5 as `error-carries-what-its-readers-read` (strict)
+- `[N:ai]` Until L1.10, the text of a refusal, applied in L1.5 as `error-carries-what-its-readers-read` (strict)
   asks: `message` lists each refused field's path and issue. "Empty for a refusal" was the draft's.
   In a run 18 requests were refused with 400 and no issue held the value sent.
 - `[N:ai]` A bot's users, security: the last redraw of Fit dropped "a bot one per chat user, each with
@@ -502,6 +497,10 @@ tests hold most of the wire.
   already failed a case. Lost for good: an error added to an endpoint's list, which the compiler
   alone refuses, and only where the frontend calls that endpoint.
 - `[N:ai] Reviewed to L1.7`: Rules alone, as test-only; its one finding on the code is fixed in L1.8.
+- `[N:ai]` L1.10 drops the refusal's sentence of L1.5, as no reader read it; the refused fields stay on
+  the error, `issues`.
+- `[N:ai] Reviewed to L1.10`: Rules and Hunt over L1.10. Hunt found nothing; the three findings of Rules
+  were on the text of the changed rule and the message, and are in it.
 
 ## Knowledge
 
@@ -552,6 +551,15 @@ tests hold most of the wire.
   effect ui".
 - `[D]` 2026-12-27 A branch and its PR are named by the project's rule, and no push skips the
   pre-push hook.
+- `[D]` 2026-12-28 The api's client maps no error, and neither does its caller: "Return errors as they
+  is, we will catch them in place and map if needed", then, of the one step that wrapped them, "Or
+  remove this pipe?" and "Remove it" on a card, over the "ApiError with cause" he named between. A
+  query's `error` may hold the client's own errors, so `query-answers-the-interfaces-model` changes
+  with L1.10; an endpoint's own errors the repository still maps. Over `ApiFailure` and the reasons
+  `refused`, `unavailable` and `unexpected` in Fit and L1, `RecognisedApiClient.failures`, and
+  `MessageRead.mayPass` over those three. Asked on PR 242.
+- `[D]` 2026-12-28 A commit that answers the owner's review of PR 242 is pushed to its branch after
+  its review and a green `make check`; a merge waits for the owner. Picked on a card.
 
 ## Later
 
@@ -566,15 +574,20 @@ tests hold most of the wire.
 - An interface released apart from the api needs its wire held against the released one —
   `application/public/rest-api` — open
 - A request the contract's schema refuses before it is sent, a text past 20,000 code points, ends as
-  `ApiError` `unexpected`, "the api answered in an unexpected shape"; shown by a run over
-  `chats.create` — `frontend/kernel/api/api-failure.ts` — open, for L2's Shape
-- `ApiError` drops the client's `cause`, and nothing logs it, so a page older than the api's contract
-  fails with no trace outside itself — `frontend/kernel/api/api-failure.ts` — open, for L2
-- Each caller joins `ApiFailure.tags` and `toApiError` by hand; one pipe step in their place typed in
-  a probe, at the cost of a guard tsc does not check — `frontend/kernel/api/api-failure.ts` — open,
-  for L2's Shape
+  a `SchemaError`, the same as an answer of another shape; shown by a run
+  over `chats.create` — `frontend/kernel/api/api.model.ts` — open, for L2's Shape
+- Nothing logs an `ApiError`, so a page older than the api's contract fails with no trace outside
+  itself; the client's error now comes whole — `frontend/kernel/api/api.model.ts` — open,
+  for L2
+- Each caller joined `ApiFailure.tags` and `toApiError` by hand —
+  `frontend/generic/health/queries/get-health.ts` — done in L1.10
+- An `HttpClientError` and a `SchemaError`, two of `ApiError`'s three, have no JSON form. By a run of
+  L1.10, effect/ui's message log sends a placeholder with a warning, and a server render drops the
+  failed entry (`EncodeFailed`) and the browser asks again. Before a query over it is rendered on
+  the server, or a log is turned on, it needs one: `HttpApiClientError.wrap` is the library's, at
+  the cost of the client's text — `frontend/kernel/api/api.model.ts` — open
 - A tab polls for good on an answer of another shape: `MessageRead.mayPass` asks again on
-  `unexpected`, and `ListMessages` has no bound — Fit, "Through `chat`" — open, for L2's Shape
+  a `SchemaError`, and `ListMessages` has no bound — Fit, "Through `chat`" — open, for L2's Shape
 - A chat created after its user left `/` is named nowhere, as no screen lists chats and
   `AskFormLogic` then emits nothing — Fit, "Through `chat`" — open, for L2's Shape
 - "Try again" is a new `key` on `ChatScreen`, which holds the form, so it empties what the user typed
@@ -592,9 +605,13 @@ tests hold most of the wire.
   each drops it at its start; seen once, a session's `make check` beside the implementer's stop hook,
   which runs it too — `runtime/__tests__/testing/e2e/e2e.test-setup.ts` — open
 - No test holds that a refusal's issues leave out the value sent, which `reportInput` in the api's
-  parse options would put there and `ApiError.message` pass on —
+  parse options would put there and `ApiError` pass on —
   `apps/api/request/request-middleware.layer.ts` — open, for L2
 - A text with a lone surrogate passes the contract; what the database does with it was not tried —
   `ApiUserMessageFields` in the contract's `chat-api.model.ts` — open
 - An endpoint added later needs a raw request in a case of its own, as a call by the client built
   from the contract moves with it; nothing checks that — `apps/api/__tests__/` — open
+- `port-speaks-the-domain` says an edge's errors are "never the client's" and names no exception,
+  while `query-answers-the-interfaces-model` now passes on the failures any call of the api ends in;
+  the general rule is to name the case it leaves — `.claude/rules/principles/modules.md`,
+  `.claude/rules/ui/data.md` — open, for the owner's word

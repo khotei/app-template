@@ -21,8 +21,9 @@ its start-up.
   `@app-template/application/public/…` alone. Only `queries/`, `commands/` and `logic/` import
   `effect/ui`, and none of its subfolders (a renderer, its kit, its test drivers). Nothing here
   names the DOM.
-- The kernel's part `api` holds the api's client and its one error, imports no module, and leaves
-  the `HttpClient` to the interface, as each sends in its own way.
+- The kernel's part `api` holds the api's client and the union of the errors every call of it can
+  end in, imports no module, and leaves the `HttpClient` to the interface, as each sends in its own
+  way.
 - A file of `queries/`, `commands/`, `logic/`, `texts/` or `services/` has no suffix, its folder
   naming the kind.
 - A module is built by its lines in this folder's `package.json`: the `exports` entries and the alias.

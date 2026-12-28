@@ -1,11 +1,17 @@
 import { Schema } from 'effect'
+import { HttpClientError } from 'effect/http'
+
+import { RequestInvalidError } from '@app-template/application/public/rest-api'
 
 /**
- * A call of the api that ended in none of its endpoint's own errors: the api refused the request,
- * was not reached or answered with an error, or answered in a shape the contract does not hold.
- * `message` is the client's report or, for a refusal, the fields the api refused.
+ * What a call of the api ends in beside its endpoint's own errors, as the client raises it: the api
+ * was not reached or answered with an error, answered in a shape the contract does not hold, or
+ * refused the request. The first two have no JSON form, so a query that fails on the server is
+ * asked again by the browser.
  */
-export class ApiError extends Schema.TaggedError<ApiError>()('ApiError', {
-  message: Schema.String,
-  reason: Schema.Literals(['refused', 'unavailable', 'unexpected']),
-}) {}
+export const ApiError = Schema.Union([
+  Schema.instanceOf(HttpClientError.HttpClientError),
+  Schema.instanceOf(Schema.SchemaError),
+  RequestInvalidError,
+])
+export type ApiError = typeof ApiError.Type

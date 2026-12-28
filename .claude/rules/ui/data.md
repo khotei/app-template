@@ -26,14 +26,19 @@ paths:
 ### query-answers-the-interfaces-model
 - **Subject:** the `success` and `error` of a query, and what its fetcher calls.
 - **Requirement:** it is a `Query.Service` whose `success` is the interface's own core model or a
-  model computed from it, whose `error` is the interface's own, and whose `toLayer` calls the
-  repository that assembles that model from the api's answer, or a service over that repository.
+  model computed from it, whose `error` is the interface's own errors and, as the api's client gives
+  them, the failures any call of it can end in, and whose `toLayer` calls the repository that
+  assembles that model from the api's answer, or a service over that repository.
 - **Applicability:** effect/ui in Effect 4, where the project's instructions give the interface
   models of its own. An answer no model stands for (a health check) has no repository: its fetcher
-  calls the client and turns the client's errors into the interface's own. `UiHttpApi.QueryService`
-  fits neither: its `success` is always the endpoint's, and its `error` always holds the client's.
+  is the client's call as it is. The failures any call of the interface's own api can end in (not
+  reached, a refused request, an answer of another shape) are the one case where a client's error
+  passes its edge as it came; an error an endpoint declares does not: the repository turns it into
+  the interface's own. `UiHttpApi.QueryService` does not fit: its `success` and the endpoint's
+  errors in its `error` are always the api's.
 - **Purpose:** the cache, an optimistic patch and every view then hold the interface's model, and a
-  changed api stops compiling in the repository alone, not in each view.
+  changed answer or endpoint's error stops compiling in the repository alone, not in each view; the
+  failures every call shares are few, and are told apart only where a text or a flow needs it.
 - **Tier:** strict.
 
 ### query-asks-by-its-args

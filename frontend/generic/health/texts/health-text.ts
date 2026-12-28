@@ -6,15 +6,14 @@ export const healthCheckingText = 'API status: checking…'
 export const healthBrokenText = 'API status unknown: the check itself failed.'
 
 const failureTexts = {
-  refused: 'API status unknown: the api refused the health check.',
-  unavailable: 'API unavailable: it could not be reached or answered with an error.',
-  unexpected: 'API status unknown: the api answered in an unexpected shape.',
-} as const satisfies Record<ApiError['reason'], string>
+  HttpClientError: 'API unavailable: it could not be reached or answered with an error.',
+  RequestInvalidError: 'API status unknown: the api refused the health check.',
+  SchemaError: 'API status unknown: the api answered in an unexpected shape.',
+} as const satisfies Record<ApiError['_tag'], string>
 
 export class HealthText {
   static readonly buildStatus = ({ status }: { readonly status: 'ok' }): string =>
     `API status: ${status}`
 
-  static readonly buildFailure = ({ reason }: Pick<ApiError, 'reason'>): string =>
-    failureTexts[reason]
+  static readonly buildFailure = ({ _tag }: Pick<ApiError, '_tag'>): string => failureTexts[_tag]
 }

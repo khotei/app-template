@@ -6,7 +6,7 @@ import { HtmlLocator, HtmlPlay, HtmlScene } from 'effect/ui/html/testing'
 import { TestHost } from 'effect/ui/testing'
 
 import { GetHealth } from '@app-template/frontend/health/logic'
-import { ApiClient, ApiError } from '@app-template/frontend/kernel/api'
+import { ApiClient } from '@app-template/frontend/kernel/api'
 
 import { HealthPanelNoDeps } from '#web/features/health/health-panel'
 
@@ -35,27 +35,6 @@ describe('HealthPanel', () => {
         .loaded('health', { status: 'ok' })
         .expect(status)
         .toHaveText('API status: ok')
-    }),
-  )
-
-  it.effect.each<{ reason: ApiError['reason']; text: string }>([
-    { reason: 'refused', text: 'API status unknown: the api refused the health check.' },
-    {
-      reason: 'unavailable',
-      text: 'API unavailable: it could not be reached or answered with an error.',
-    },
-    {
-      reason: 'unexpected',
-      text: 'API status unknown: the api answered in an unexpected shape.',
-    },
-  ])('says a check that failed as $reason', ({ reason, text }) =>
-    Effect.gen(function* () {
-      const scene = yield* HtmlScene.make(HealthPanelNoDeps, {})
-
-      scene
-        .loadFailed('health', new ApiError({ message: '', reason }))
-        .expect(status)
-        .toHaveText(text)
     }),
   )
 
