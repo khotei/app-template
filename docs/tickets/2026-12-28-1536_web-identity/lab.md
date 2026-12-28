@@ -179,7 +179,7 @@ stands in `Later`, due before the chat's first ask.
 |---|---|---|---|---|
 | L1 | The api takes the web's cookie, lets no cache store an answer and refuses a form · `make app-start`, then `curl -i -X POST localhost:3000/identity`: 400, and 201 with `-H 'x-requested-with: fetch'` | minimal | build | done |
 | L2 | The user is known as the page opens · `make app-start`, the web with the network tab open: one `POST` and one `GET /identity`, a cookie; a reload gives the same `userId` | minimal | build | in progress |
-| L3 | Two tabs opened at once in a new browser are one user, by Web Locks around `recognise` · two tabs of a clean profile: one `userId` | right | build | todo |
+| L3 | Two tabs opened at once in a new browser are one user, by Web Locks around `recognise` · two tabs of a clean profile: one `userId` | right | build | dropped |
 | L4 | The page says that the browser blocks its cookies, from the 401 of `AuthenticateUser` · block the site's cookies, reload: one line on the page | right | build | todo |
 | L5 | A guarded write answered 401 on an open page has the user registered again and is sent once more · delete the cookie, then write: it works, and the page says the earlier chats are gone | hard | build | todo |
 | L6 | Later: the items of the open list the owner picks | hard | build | todo |
@@ -430,9 +430,17 @@ What gives way to the later steps:
 - `[D]` 2026-12-28 The api's CORS is Effect's `HttpRouter.cors` as it is, with no service or layer of
   our own to reuse: "are there effect package? Maybe we don't need to write own?", then "ok" to the
   diff.
+- `[D]` 2026-12-28 L3 is dropped to `Later`, its plan reviewed and tried and no code of it landed: a
+  lock over the tabs is more code to keep than two anonymous users of one browser cost today. The
+  owner, on a call: not worth the trouble, a superstructure to maintain, no problem for now.
 
 ## Later
 
+- Two tabs opened at once in a new browser register two users, and the later cookie wins, so what the
+  first tab wrote before it would be out of reach; no page writes yet. Tried in Chromium, one user in
+  36 of 36 runs: `ApiClient.layer` takes a function that wraps the client of `recognise`, and the web
+  gives it a Web Lock (`navigator.locks`) and a limit of the api's deadline and 5 s —
+  `apps/ui/kernel/api/identity-middleware.layer.ts` — open, to weigh again once a page writes a chat
 - `WebCorsLayer`, and `no-store` as a named layer, move beside `SchemaErrorsLayer`, as the
   api's other middlewares sit apart from what composes them; the origin is then passed in, as the
   composition root alone reads the setting — `apps/api/api.layer.ts` — open
@@ -452,10 +460,9 @@ What gives way to the later steps:
   failure its words
 - A `POST /identity` that never ends holds every guarded call until a reload, as they share it (seen
   under `TestClock`): it needs a time limit, no shorter than the api's own of 60 s —
-  `apps/ui/kernel/api/identity-middleware.layer.ts` — open, for L3, whose lock would hold other tabs
+  `apps/ui/kernel/api/identity-middleware.layer.ts` — open
 - Four test files build `ApiClient.layer` over a double of `HttpClient`, and three declare the same
-  `identity`: one stub in a `/testing` entry of `ui-kernel` gives both — open, for L3's first commit,
-  as its port goes to all four
+  `identity`: one stub in a `/testing` entry of `ui-kernel` gives both — open
 - The case "takes the notice away once the api answers" counts the page's calls, so the next feature
   that asks at the start breaks it — `apps/ui/web/__tests__/pages/pages.component.test.ts` — open
 - `prerender` in `apps/ui/kernel/web-bootstrap/web-server.layer.ts` is empty and only
