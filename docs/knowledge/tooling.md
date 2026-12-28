@@ -46,6 +46,9 @@ name, so a form reached another way passes: among others, overloads intersected 
 `JSON.stringify` put in a constant before the log call. An `overrides` entry replaces a rule's whole
 list for its files, the ban on relative paths with it, so each exception to them is a comment in the
 code.
+The web's classes are checked by `eslint-plugin-better-tailwindcss`, a plugin of `bun lint` that asks
+Tailwind itself which classes `apps/ui/web/app/browser/styles.css` gives. Its settings name the web's
+folder as `cwd`: without it the plugin finds no Tailwind from the root, checks nothing and passes.
 `.misc/lint/` keeps markdownlint's config and the rule filter, for what serves the repo and not the
 template's code. `make docs` hands `markdownlint-cli2` its config with `--config`, so an
 editor's markdownlint, which looks for a config by name, does not apply the repo's rules.
@@ -97,11 +100,12 @@ share. Why:
 - **A folder per level, beside the source.** Each part keeps its unit tests in its own `__tests__/`
   and its integration tests in `__e2e__/`: a module (`application/<type>/<module>/__tests__/`,
   `application/<type>/<module>/__e2e__/`), a kernel part (`kernel/<part>/__tests__/`,
-  `kernel/<part>/__e2e__/`), a module or a kernel part of the frontend
-  (`frontend/<type>/<module>/__tests__/`, `frontend/kernel/<part>/__tests__/`, unit tests alone), a
-  package or a package's sub-entry (`packages/aws/queue/__e2e__/`), and an app, `runtime` and
-  `scripts` at their top; the test app `apps/e2e` holds the system tests. A test mirrors its source
-  path there, and a suite with no source is named for what it checks. Why:
+  `kernel/<part>/__e2e__/`), a module of the UI application or a part of the
+  interfaces' kernel (`apps/ui/application/<type>/<module>/__tests__/`,
+  `apps/ui/kernel/<part>/__tests__/`, unit tests alone), a package or a package's sub-entry
+  (`packages/aws/queue/__e2e__/`), and an app, `runtime` and `scripts` at their top; the test app
+  `apps/e2e` holds the system tests. A test mirrors its source path there, and a suite with no
+  source is named for what it checks. Why:
   [test-support-lives-with-its-users](../../.claude/rules/tests/doubles.md#test-support-lives-with-its-users).
 - **Test support in `__tests__/testing/`,** the files ending in a `.test-<role>` suffix
   ([name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role)), imported
@@ -132,7 +136,7 @@ Which suite runs where:
 | flow | `application/<type>/<module>/__e2e__/use-cases/` | Postgres (`DatabaseClientTest`): a race or a rollback of a use case's writes together, its repositories real, its outside client or its queue doubled |
 | boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an adapter's suite in `application/<type>/<module>/__tests__/infra/adapters/` | the e2e run's floci; the assistant over a recording client |
 | tools | `kernel/<part>/__tests__/`, `packages/<package>/__tests__/` | memory only |
-| frontend | `frontend/kernel/<part>/__tests__/`, `frontend/<type>/<module>/__tests__/` | memory only: the api's real client over a double of `HttpClient` |
+| the UI application | `apps/ui/kernel/<part>/__tests__/`, `apps/ui/application/<type>/<module>/__tests__/` | memory only: the api's real client over a double of `HttpClient` |
 | apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutesLayer`), served by `BunHttpServer.layerTest`, and the queue handlers (directly, `apps/queues/__tests__/<module>/`), over `Layer.mock` of the service each reads; no unit suite builds a service's `layer`, which the assembled suites do |
 | task layer | `scripts/__tests__/` | the commands of a stage and of a worktree, through `Command.runWith`, over a fake spawner that records each argv after the variables it sets and answers it as a case says, by a text or an exit code, one for every call or a script of them (`recordSpawner`), a file system that holds the tree's `.env` or a temporary folder of worktrees, and a terminal pressing a case's keys (`layerTerminalTest`) |
 | assembled | `apps/e2e/api/`: the journey, another user's refusal and the faults that cross a process, each a request to the api | both app layers in one runtime (`layerStandTest`) |
@@ -281,7 +285,7 @@ Which suite runs where:
   --inspect=localhost:${INSPECT_PORT:-0}/api --watch api.main.ts
   make workers-dev      # the same in apps/workers: <base> + 3, /workers, workers.main.ts
   make web-dev
-  # → cd apps/web && bun run dev
+  # → cd apps/ui/web && bun run dev
   # → bun --env-file=../../.env --env-file=../../.alchemy/app.env --bun vite
 
   make test-e2e
@@ -420,19 +424,19 @@ floci serves again (`docker start alchemy-floci`, or a `make app-start`).
   a Lambda's environment, which Alchemy's bindings fill where it runs, under `MODE=stack` and on
   a deploy: no file reaches a Lambda, but what its init reads of `.env` at the plan, which the
   config hook copies (Anthropic's key, `LOG_LEVEL`, the user's limit).
-- **One value's path,** the queues' URLs as the example. `AppQueues` declares a queue per
-  queue message; the stack hands their URLs, `queues.<name>.url`, to `AppEnvResource.declare`
-  (`runtime/common/app-env.ts`), which encodes a whole value of `AppEnv.written` (`QUEUE_URLS`, a
-  record by queue name, encoded as the `<name>=<url>` pairs joined by commas; a field left out,
-  added or misspelt fails typecheck), declares the `AppEnvResource.File` that writes it through
-  `ConfigWriter` to `.alchemy/app.env` at mode 0600 on every apply, and in `dev` also passes it as each
-  `Command.Dev`'s environment. The process reads it through `bun --env-file` into its
-  environment, and its class's `layerProcess` (`apps/api/api.layer.ts`) reads
+- **One value's path,** the queues' URLs as the example. `AppQueues` declares a queue per queue
+  message; the stack hands their URLs, `queues.<name>.url`, to `AppEnvResource.declare`
+  (`runtime/common/app-env.ts`), which encodes a whole value of `AppEnvResource.written`
+  (`QUEUE_URLS`, a record by queue name, encoded as the `<name>=<url>` pairs joined by commas; a
+  field left out, added or misspelt fails typecheck), declares the `AppEnvResource.File` that
+  writes it through `ConfigWriter` to `.alchemy/app.env` at mode 0600 on every apply, and in `dev`
+  also passes it as each `Command.Dev`'s environment. The process reads it through `bun
+  --env-file` into its environment, and its class's `layerProcess` (`apps/api/api.layer.ts`) reads
   `AppEnv.config.QUEUE_URLS` (`kernel/config/app-env.ts`), a record by queue name, not JSON, as
-  the writer refuses a `"`. Before anything else a process's entry
-  runs `AppEnv.logSource`, which logs `settings from <path>`, the file's `APP_ENV_FILE`, or
-  `no .alchemy/app.env loaded (make app-start writes it); reading the environment`; a missing
-  setting's `ConfigError` that follows names its key. The file, its password elided:
+  the writer refuses a `"`. Before anything else a process's entry runs `AppEnv.logSource`, which
+  logs `settings from <path>`, the file's `APP_ENV_FILE`, or `no .alchemy/app.env loaded (make
+  app-start writes it); reading the environment`; a missing setting's `ConfigError` that follows
+  names its key. The file, its password elided:
 
   ```sh
   # Written by the app stack of stage app-template_main; make app-start rewrites it, make reset
@@ -482,15 +486,16 @@ floci serves again (`docker start alchemy-floci`, or a `make app-start`).
   # the stage that wrote the file against the tree's; another, or no file: make app-start MODE=local
   ```
 
-- **The web's two keys,** `VITE_API_URL` and `WEB_PORT`, are read by `WebEnv.config` of
-  `@app-template/packages/ui/config`, not through `AppEnv`: the web declares no kernel. The page's
-  client reads the first (`apps/web/shared/api-client.layer.ts`), which Vite bakes into the page, as
-  it does every variable under `VITE_`, so no secret takes that prefix; `apps/web/vite.config.ts`
-  reads it too, so that a start or a build without it fails, and reads the second.
-  `AppEnv.schema` takes `WebEnv.schema`'s fields, so the record the stack
-  writes holds them. Under `make app-start` the
-  stack hands Vite `VITE_API_URL` and its port itself, as Alchemy picks the port before Vite
-  reads its config; `WEB_PORT` serves `make web-dev`, strict, so a taken port fails the start.
+- **The interfaces' two keys,** `VITE_API_URL` and `WEB_PORT`, are read by `UiEnv.config` of
+  `apps/ui/packages/config`, not through `AppEnv`: neither the api nor the workers read them, and no
+  interface declares the kernel.
+  The page's client reads the first (`apps/ui/web/app/root/web-root.layer.ts`), which Vite
+  bakes into the page, as it does every variable under `VITE_`, so no secret takes that prefix;
+  `apps/ui/web/vite.config.ts` reads it too, so that a start or a build without it fails, and
+  reads the second. The stack writes them with the processes' settings: `AppEnvResource.written`
+  joins the fields of `AppEnv.written` and `UiEnv.schema`. Under `make app-start` the stack hands
+  Vite `VITE_API_URL` and its port itself, as Alchemy picks the port before Vite reads its config;
+  `WEB_PORT` serves `make web-dev`, strict, so a taken port fails the start.
 - **Reading settings.** A service reads its settings from `Config` in its own layer, as it is
   built: the app's layer (`ApiApp.layer`, `WorkersApp.layer`) closes its leaves on them
   (Anthropic's key, `LOG_LEVEL`, a `Config.LogLevel`, `Info` by default), and each host gives
@@ -500,12 +505,12 @@ floci serves again (`docker start alchemy-floci`, or a `make app-start`).
   The stack and the scripts read their own settings where they use them. A `Config` two
   places read is declared once in `@app-template/kernel/config` (`logLevel`), and so is each
   setting a process reads, a field of `AppEnv.schema` named as its key, read by `AppEnv.config`
-  (`AppEnv.config.DATABASE_URL`): the stack's record encodes `AppEnv.written` whole, every field
-  but `ANTHROPIC_API_KEY`, which the operator writes into the tree's `.env`, and each the scripts
-  and the stack read of `.env`, a field of
-  `AlchemyStage.schema` read by `AlchemyStage.config` (`AlchemyStage.config.PORT_BASE`); the web
-  reads `VITE_API_URL` and `WEB_PORT` by `WebEnv.config` of `packages/ui/config`,
-  since the web declares no kernel. A client of ours takes a `Config` its caller names
+  (`AppEnv.config.DATABASE_URL`): the stack's record encodes the fields of `AppEnv.written` whole,
+  every field but `ANTHROPIC_API_KEY`, which the operator writes into the tree's `.env`, and each
+  the scripts and the stack read of `.env`, a field of `AlchemyStage.schema` read by
+  `AlchemyStage.config` (`AlchemyStage.config.PORT_BASE`); the web reads `VITE_API_URL` and
+  `WEB_PORT` by `UiEnv.config` of `@app-template/ui-packages/config`, since it declares no kernel. A
+  client of ours takes a `Config` its caller names
   (`<Client>.layerConfig(Config.String('<NAME>'))`), never a key of its own but a secret only the
   operator knows, which its construction reads beside a variant that takes the value, for tests
   (`LlmClient.layerClientFromConfig` reads `ANTHROPIC_API_KEY`, `layerClientFromKey` takes it).
@@ -565,12 +570,15 @@ its package symlink and checks its sources either way.
 4. Add the path to the root `tsconfig.json` `references`.
 5. Run `bun install` and `make check`.
 
-Code the browser imports sits in `frontend/`, where it serves any interface, or in a folder of
-`packages/`, where it knows no app, never in a workspace of its own: the web declares no workspace
-of the app but those two. What each may hold is in [frontend/CLAUDE.md](../../frontend/CLAUDE.md) and
-[packages/CLAUDE.md](../../packages/CLAUDE.md), and what a new package adds to the web's lint zone
-and its build in [apps/CLAUDE.md](../../apps/CLAUDE.md)
-([Boundary guards](architecture.md#boundary-guards)).
+Code the browser imports sits in `apps/ui/application/`, `apps/ui/kernel/` or `apps/ui/packages/`,
+where it serves any interface, or in a folder of `packages/`, where it knows no app, never in a
+workspace of its own: the web declares no workspace of the app but those three. What each may hold,
+and what a new package adds to the lint zone over `apps/ui/`, is in
+[apps/ui/CLAUDE.md](../../apps/ui/CLAUDE.md),
+[apps/ui/application/CLAUDE.md](../../apps/ui/application/CLAUDE.md) and
+[packages/CLAUDE.md](../../packages/CLAUDE.md), and what it adds to the web's build in
+[apps/ui/web/CLAUDE.md](../../apps/ui/web/CLAUDE.md) ([Boundary
+guards](architecture.md#boundary-guards)).
 
 ### Add a package
 
@@ -607,8 +615,8 @@ version.
 - **Project references.** The root `tsconfig.json` holds the root folder's own files
   (`vitest.config.ts`) and references every other project, one per workspace. Each is a `composite`
   project that references what it imports; inside `kernel/`, `packages/`, `application/` and
-  `frontend/` one project holds every part, and `bun lint`'s zones and review tell the parts apart
-  ([Boundary guards](architecture.md#boundary-guards)).
+  each folder of `apps/ui/` one project holds every part, and `bun lint`'s zones and review tell the
+  parts apart ([Boundary guards](architecture.md#boundary-guards)).
 - **The Effect compiler's `tsc -b` is the only typecheck gate,** started as
   `effect-tsgo tsc -b`, so it holds on an install whose `prepare` did not patch `tsc`.
   It walks the references, reports every type error, and runs the Effect language service,
@@ -701,16 +709,16 @@ version.
   twin of each, all `off` by default: time, ids, HTTP and settings come through Effect's `Clock`,
   `DateTime`, `SecureRandom`, `HttpClient` and `Config`. `new Date(0)` is refused too, though it
   reads no clock. Tests may use them, all of `apps/e2e` among them, but for those of `application/`,
-  `apps/queues/` and `frontend/`. Review holds what passes, among others: `Bun.env`, the `env` of
-  `node:process`, `const { PORT } = process.env`, `{ ...process.env }`, `Bun.fetch`,
+  `apps/queues/` and `apps/ui/`, its web aside. Review holds what passes, among others: `Bun.env`, the
+  `env` of `node:process`, `const { PORT } = process.env`, `{ ...process.env }`, `Bun.fetch`,
   `performance.now()`, `Date.parse`, `Bun.randomUUIDv7()`, a `randomUUID` destructured from `crypto`
-  and that of `node:crypto`, and in `apps/web` `window.fetch` and `window.setTimeout`, with their
+  and that of `node:crypto`, and in `apps/ui/web` `window.fetch` and `window.setTimeout`, with their
   `self.` forms.
-- **`strictEffectProvide` is an error in `application/`, `frontend/`, `kernel/` and `apps/`, tests,
-  `apps/e2e` and each `<app>.main.ts` aside:** an `Effect.provide` of a layer there (TS377032)
-  builds the layer again at each run of the effect, unless the process has built that layer already;
-  a unit's own `layer` provides it once, by `Layer.provide`, never by an `Effect.provide` over its
-  `make`
+- **`strictEffectProvide` is an error in `application/`, `kernel/` and `apps/`, `apps/ui/` whole,
+  tests, `apps/e2e` and each `<app>.main.ts` aside:** an `Effect.provide` of a layer there
+  (TS377032) builds the layer again at each run of the effect, unless the process has built that
+  layer already; a unit's own `layer` provides it once, by `Layer.provide`, never by an
+  `Effect.provide` over its `make`
   ([unit-closes-over-its-own-dependencies](../../.claude/rules/principles/services.md#unit-closes-over-its-own-dependencies),
   [layers-are-statics-of-their-service](../../.claude/rules/effect/layers.md#layers-are-statics-of-their-service)).
   Its default is `off`. It stays off where a process, a command or a resource is put together: it
@@ -740,7 +748,7 @@ version.
   declares. An undeclared import fails at runtime and in `make typecheck` with TS2307. References
   alone do not stop it. The root's `devDependencies` are the exception, as every workspace finds
   them: `bun lint` `import/no-extraneous-dependencies` refuses such an import, and one of a
-  workspace's own devDependency outside its tests and `apps/web/vite.config.ts`; it passes over an
+  workspace's own devDependency outside its tests and `apps/ui/web/vite.config.ts`; it passes over an
   `import type`.
 
 ### Claude Code's LSP
@@ -826,7 +834,7 @@ own repository.
 | `TS2307: Cannot find module '@app-template/<name>'` from `make typecheck`, or `Cannot find module` at runtime | the workspace is not declared in this workspace's `package.json`: a missing declaration, or an import the rings refuse (a module in the kernel, the kernel in a package, one app in another) | if [architecture.md › Dependency rules](architecture.md#dependency-rules) allows it, add `"@app-template/<name>": "workspace:*"` and a `tsconfig.json` reference, then `bun install`; else move the code down a ring |
 | `TS2883: The inferred type of '<name>' cannot be named without a reference to '<Type>' from '…/<package>/…'` from `make typecheck` | the declaration `tsc -b` emits for an exported value names a type of a package the workspace lists in none of `dependencies`, `peerDependencies` and `optionalDependencies`; one in `devDependencies` does not count | list it in that workspace's `dependencies` as `catalog:<namespace>`, even where none of its files imports it, then `rm -rf node_modules` and `bun install`: the build's cache sits in `node_modules/.cache/tsc`, and an incremental `tsc -b` keeps its old answer after a change of `package.json` alone (microsoft/TypeScript#64838), so it also passes a dependency taken away until the cache goes |
 | `TS6059 … is not under 'rootDir'` and `TS6307 … is not listed within the file list of project` | a relative path reaches into another workspace that is not referenced | import it as `@app-template/<name>/…`; relative paths are banned anyway |
-| `bun lint` `import/no-restricted-paths`: `Unexpected path "<specifier>" imported in restricted zone. <what the folder may import>` | a file imports a part its folder may not take | what the message says, by [architecture.md › Dependency rules](architecture.md#dependency-rules); a `packages` folder the web must import joins its zone's `except`, as [apps/CLAUDE.md](../../apps/CLAUDE.md) says |
+| `bun lint` `import/no-restricted-paths`: `Unexpected path "<specifier>" imported in restricted zone. <what the folder may import>` | a file imports a part its folder may not take | what the message says, by [architecture.md › Dependency rules](architecture.md#dependency-rules); a `packages` folder an interface's part must import joins the `except` of the zone over `apps/ui`, as [apps/ui/CLAUDE.md](../../apps/ui/CLAUDE.md) says |
 | `bun lint` `@typescript-eslint/no-restricted-imports`: `'<path>' import is restricted from being used by a pattern. … never a relative path`, or `no-restricted-syntax`: `import by the part's alias, #<part>/…, never a relative path` | a `./` or `../` path inside a workspace, in an import, an `import()`, a type's `import('…')` or `vi.mock` | use `#<part>/<path>` |
 | `bun lint` `import/no-cycle`: `Dependency cycle detected.` | two files import each other, typically two aggregates' models through their ids | import the other aggregate's id from its `<aggregate>.util.ts`, never its model |
 | `bun lint` `@typescript-eslint/restrict-template-expressions`: `Invalid type "Redacted<string>" of template literal expression.` | an Effect `Redacted` sits in a template, which would print `<redacted>` | `Redacted.value(x)` where the value is meant, `String(x)` where `<redacted>` is |

@@ -5,8 +5,8 @@
     "application",
     "kernel",
     "packages",
-    "frontend",
     "apps/*",
+    "apps/ui/*",
     "runtime",
     "scripts"
   ],
@@ -21,6 +21,7 @@
     "@effect/tsgo": "catalog:typescript",
     "@types/bun": "catalog:runtime",
     "drizzle-kit": "catalog:drizzle",
+    "eslint-plugin-better-tailwindcss": "catalog:tools",
     "husky": "catalog:tools",
     "markdownlint-cli2": "catalog:tools",
     "typescript": "catalog:typescript",
@@ -29,6 +30,7 @@
   "packageManager": "bun@1.5.0",
   "catalogs": {
     "tools": {
+      "eslint-plugin-better-tailwindcss": "4.12.0",
       "husky": "9.1.7",
       "markdownlint-cli2": "0.24.2",
       "vite": "8.3.4",
@@ -65,6 +67,12 @@
       "@distilled.cloud/aws": "1.0.0-rc.23",
       "alchemy": "2.0.0-beta.88",
       "pg": "8.23.1"
+    },
+    "web": {
+      "@fontsource-variable/geist": "6.0.1",
+      "@fontsource-variable/geist-mono": "6.0.1",
+      "@tailwindcss/vite": "4.3.5",
+      "tailwindcss": "4.3.5"
     }
   }
 }

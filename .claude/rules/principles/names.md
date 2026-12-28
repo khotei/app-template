@@ -2,7 +2,6 @@
 paths:
   - "application/**/*.ts"
   - "apps/**/*.ts"
-  - "frontend/**/*.ts"
   - "kernel/**/*.ts"
   - "packages/**/*.ts"
   - "runtime/**/*.ts"
@@ -56,7 +55,7 @@ paths:
   | Role | Picked when (first yes) | Verbs |
   |---|---|---|
   | `Controller` | it serves one actor's reads and plain acts on an aggregate, for a handler | `get<Model>`, `list<Model>s`, a plain act's verb with its model (`rename<Model>`), the command it forwards (`cancelOrder`) |
-  | `Repository` | it reads and writes one kind of record, of one table or one object store | a kind of statement's verb (`select`, `insert`, `update`, `delete`, `count`, `sum`); `getOne` for a read of one record whose absence fails; `download` for the bytes an object store holds; the verb with the child's noun for a statement over a child table its parent's storage holds (`insertLine`) |
+  | `Repository` | it reads and writes one kind of record, of one table or one object store, or, for a user interface, what one api keeps of it | a kind of statement's verb (`select`, `insert`, `update`, `delete`, `count`, `sum`); `getOne` for a read of one record whose absence fails; `download` for the bytes an object store holds; the verb with the child's noun for a statement over a child table its parent's storage holds (`insertLine`); over an api, none of these but its endpoint's own name, a read's too (`cancelOrder`, `listLines`) |
 - **Purpose:** the name says what kind of unit a caller holds, what it may do and what a file may
   import, and a method outside its role's verbs shows a unit doing another role's work (one
   responsibility per role, one reason to change).

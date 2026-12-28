@@ -1,7 +1,6 @@
 ---
 paths:
-  - "apps/web/**/*.ts"
-  - "frontend/**/*.ts"
+  - "apps/ui/**/*.ts"
 ---
 
 # Effect UI: a Model's shape, the handlers that change it, a form's errors
@@ -68,8 +67,17 @@ paths:
   computes the fields from it and from the result of each query that checks a field
   (`validate(state, checks)`), which the view draws and `update` asks before it sends. A server's
   refusal of the write is put in by `reject`.
-- **Applicability:** `Validation` of effect/ui in Effect 4. A single field that must only be filled
-  needs none.
+- **Applicability:** `Validation` of effect/ui in Effect 4. A form of one field needs none where
+  it must only be filled, or where one schema judges it, asked by `update` and by the view alike.
 - **Purpose:** a stored error outlives the edit that fixed it, and a second set of rules in `update`
   lets through what the view refuses.
 - **Tier:** strict.
+
+### logic-is-one-state
+- **Subject:** what one component's logic, kept apart from its view, holds.
+- **Requirement:** it is one state that lives and dies together: a part shown while another is gone
+  has a logic of its own, and two that always change together are one.
+- **Applicability:** effect/ui in Effect 4.
+- **Purpose:** a logic that outlives part of what it holds keeps that part's state for the next
+  record, and two that must change together are kept in step by hand.
+- **Tier:** form.

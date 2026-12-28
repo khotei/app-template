@@ -1,0 +1,20 @@
+{
+  "name": "@app-template/ui",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#health/*": "./generic/health/*.ts"
+  },
+  "exports": {
+    "./health/domain": "./generic/health/domain/index.ts",
+    "./health/logic": "./generic/health/logic/index.ts"
+  },
+  "dependencies": {
+    "@app-template/ui-kernel": "workspace:*",
+    "effect": "catalog:effect"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:effect"
+  }
+}

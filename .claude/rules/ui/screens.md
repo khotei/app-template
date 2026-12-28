@@ -1,8 +1,10 @@
 ---
 paths:
-  - "apps/web/app/**"
-  - "apps/web/features/**"
-  - "apps/web/index.html"
+  - "apps/ui/web/**/*.component.ts"
+  - "apps/ui/web/**/*.page.ts"
+  - "apps/ui/web/**/*.view.ts"
+  - "apps/ui/web/app/browser/styles.css"
+  - "apps/ui/web/index.html"
 ---
 
 # A user interface: what a screen ranks and where its controls sit

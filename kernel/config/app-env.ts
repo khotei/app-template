@@ -1,7 +1,6 @@
 import { Config, Effect, Option, Schema, SchemaTransformation, Struct } from 'effect'
 
 import { ConfigFields } from '@app-template/packages/config'
-import { WebEnv } from '@app-template/packages/ui/config'
 
 /** The file's name in the tree's `.alchemy/`. */
 export const appEnvFileName = 'app.env'
@@ -11,13 +10,19 @@ export const appEnvFilePath = `.alchemy/${appEnvFileName}`
 
 /**
  * The settings every process of a tree's stage is handed, each field named as its key and read
- * through `config`; a module's own setting is declared in its module. They reach a process from two files Bun loads together: `.alchemy/app.env`, which the
- * stack writes (`runtime/common/app-env.ts`, also the record of a `Command.Dev`'s environment), and
- * the tree's `.env`, which the operator writes. One declaration serves both, as a reader takes a
- * key wherever it came from; only the stack's write tells them apart, by `written`.
+ * through `config`; a module's own setting is declared in its module, the interfaces' two in
+ * `apps/ui/packages`. They reach a process from two files Bun loads together: `.alchemy/app.env`,
+ * which the stack writes (`runtime/common/app-env.ts`, also the record of a `Command.Dev`'s
+ * environment), and the tree's `.env`, which the operator writes. One declaration serves both, as a
+ * reader takes a key wherever it came from; only the stack's write tells them apart, by `written`.
  */
 export class AppEnv {
   static readonly schema = Schema.Struct({
+    /**
+     * Anthropic's key, the one setting only the operator knows: it sits in the tree's `.env`, and
+     * the stack never holds or writes it.
+     */
+    ANTHROPIC_API_KEY: Schema.Redacted(Schema.String),
     /** The file's path, which names the file the record the process got is kept in. */
     APP_ENV_FILE: Schema.OptionFromUndefinedOr(Schema.String),
     /** floci's address and region, and credentials floci takes whatever they are. */
@@ -40,12 +45,6 @@ export class AppEnv {
         SchemaTransformation.splitKeyValue(),
       ),
     ),
-    ...WebEnv.schema.fields,
-    /**
-     * Anthropic's key, the one setting only the operator knows: it sits in the tree's `.env`, and
-     * the stack never holds or writes it.
-     */
-    ANTHROPIC_API_KEY: Schema.Redacted(Schema.String),
   })
 
   /**

@@ -1,7 +1,6 @@
 # Frontend architecture
 
-Flow: lab · Branch: `feat/frontend-architecture` · Worktree:
-`/Users/v/lab/app-template/.claude/worktrees/frontend-architecture`
+Flow: lab · Branch: `feat/ui-architecture`, L2's, cut from `main` once L1 was merged there
 
 ## Intent
 
@@ -13,7 +12,7 @@ services may differ by environment; the business logic is always the same." In a
 creates a chat, asks, and sees the reply. The same logic is shown to work under a second render and,
 without a screen, for a bot. Its elements are cut by module and by layer, as the backend's are.
 
-No-gos: no terminal, mobile or bot app; no design of screens or styles; no list, delete or retry; no
+No-gos: no terminal, mobile or bot app; no list, delete or retry; no
 change of the api's behaviour, but the CORS a page on another origin needs (L1.11); no streaming; no
 sign-in; no messages in the server's HTML.
 
@@ -81,6 +80,9 @@ list and a chat: read, create, delete, ask, retry, over `chats.*` and `identity.
   the roadmap's "A shared protocol package for the web" waits for the owner's word.
 
 ## Fit
+
+Written for L1. Its folders and names of the interfaces' part are L2's now (Knowledge, 2026-12-28): where
+the two differ, `apps/ui/application/CLAUDE.md` and `apps/ui/web/CLAUDE.md` hold.
 
 `frontend/` holds what any interface does with the api, cut as `application/` is, over a kernel of
 its own. An interface (the web, later a terminal or a bot) adds its render and its start-up.
@@ -184,7 +186,7 @@ In `apps/web/` (L3):
 - **Its views**, `features/chat/{ask-form,chat-messages}.*`: a failed poll keeps the messages and
   says so beside them; a reply's arrival is said in a `role="status"`; Enter leaves a composing key
   alone; a reply is parsed by `MarkdownParser.parseMarkdownLenient(text, { islands: {} })`.
-- **The flow**, `app/web-route.ts:4`: `/` and `/chats/:chatId` draw the one `ChatScreen`, not keyed
+- **The flow**, `pages/web.route.ts:4`: `/` and `/chats/:chatId` draw the one `ChatScreen`, not keyed
   by the path as `child-keyed-by-what-it-stands-for` asks of a page, so the drafts stay;
   `CreatedChat` navigates by `WebRoute.Chat.href`; a lost user starts over by a page load at `/`.
 
@@ -235,12 +237,16 @@ credential on disk. To `Later`: a bot, mobile.
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
 | L1 | Move the contract to `application/public/rest-api`; open `frontend/` with health over it; the generated client and the snapshot go; the web's audit is fixed · `make check`, then `make app-start`: `/` shows "API status: ok" | minimal | build | done |
-| L2 | The chat's shared part: a second renderer and a bot both ask in a new chat and read the reply · `bun --bun vitest run --project unit frontend/core/chat` | minimal | build | todo |
-| L3 | The web's chat: ask, land in the new chat, see the reply, ask again · `make app-start`, in a browser | minimal | build | todo |
+| L2 | The UI's architecture: `apps/ui/{application,web}`, the rules of the UI, the web as a host, Tailwind over the design's tokens, and the lint that holds them, shown on health · `make check`, then `make app-start`: `/` shows "API status: ok" in the design's frame | minimal | build | in progress |
+| L3 | The chat: Home and one chat by the owner's design, with the shared part under them: ask, land in the new chat, see the reply, ask again · `make app-start`, in a browser | minimal | build | todo |
 | L4 | Later: the items of the open list the owner picks | hard | build | todo |
 
-Resume: L1 is closed. L2 opens with `step`, from the design the owner said a link of will come before
-it: "before L2, I'll provide short design link". Reread `SKILL.md`, `step.md`, `branches.md`.
+Between L2 and L3 the web learns who its user is, in a ticket of its own: it registers and
+authenticates the user on start, so that every later step calls the api as that user.
+
+Resume: L2, `review`: its PR into `main` waits for the owner. Reread `SKILL.md`, `review.md`, `step.md`
+and `branches.md`. After the merge: the identity ticket, then L3, whose plan was drafted before that
+ticket and is checked against it first.
 
 ## L1 — The contract moves, `frontend/` opens with health
 
@@ -257,18 +263,63 @@ it: "before L2, I'll provide short design link". Reread `SKILL.md`, `step.md`, `
 - Lost with the snapshot: an error added to an endpoint's list fails no test, and the compiler
   refuses it only where the frontend calls that endpoint.
 
+## L2 — The UI's architecture
+
+### Shape
+
+- `frontend/` and `apps/web` are `apps/ui/application` (`@app-template/ui`) and `apps/ui/web`
+  (`@app-template/web`), beside which a terminal would sit.
+- `ui/application` has the forms of the backend's `application/`: `domain/` (models, policies, errors,
+  texts), `infra/`, `queries/`, `commands/`, `logic/`. Health is there as its one module.
+- Under both, `apps/ui/kernel` (`@app-template/ui-kernel`), the api's client and its errors, and
+  `apps/ui/packages` (`@app-template/ui-packages`), the interfaces' settings.
+- `ui/web` is its host in a browser: `app/`, the shell with `browser/`, `server/`, `root/` and
+  `infra/`; `pages/`, the routes, a page for each and their container; `features/`, each composing
+  modules of `ui/application`; `kit/`, which knows no feature.
+- The page is drawn by Tailwind over the tokens of the owner's design, in `app/browser/styles.css`.
+- Seventeen rules are new in `.claude/rules/ui/`, two moved to `freshness.md`, and six changed.
+- The lint holds the order of the folders of a module, keeps the web's `kit/` free of features, and
+  refuses a class Tailwind does not know and a colour written by hand. Each ban was seen to refuse a
+  planted file; the forms that pass are in `Later`.
+- Not in it: identity, the chat, a terminal.
+
+### Notes
+
+- Review of L2.2 to L2.5 by three agents, 28 findings, fixed in L2.6: health was asked once for the
+  page's life, against `stale-time-counts-every-writer`; the class lint passed `bg-[red]`; the order of
+  the folders was held in part; the rest are words of rules and docs.
+- L2.7, on the owner's review of the PR: the web's settings move from `packages/ui/config` to
+  `apps/ui/web/config`, and `packages/ui` is gone. The kernel no longer declares them; the stack joins
+  them to the processes' as it writes `.alchemy/app.env`.
+- L2.8, on the owner's ask for a clear structure of the web: five layouts were built on a copy with the
+  planned chat, and current guides were read. The owner took the smallest, `app/`, `features/`, `kit/`,
+  with the modules in `ui/application` alone, over the same modules again in the web.
+- L2.9, on the owner's word: the settings are the interfaces' (`UiEnv`), not the web's alone.
+- L2.10, on the owner's word: the interfaces' kernel and settings are folders of `apps/ui` beside
+  `application/` and `web/`, `kernel/` and `packages/`, each a workspace.
+- L2.11, on the owner's word: `pages/` stands beside `app/`, and the page over every route is its
+  `pages-container.component`. It leaves the platform open, which `WebRoot` closes in `app/platform/`,
+  beside the layer it provides. The browser's entry and the styles are `app/client/`, beside
+  `app/server/`; `index.html` stays at the web's root, where effect/ui's plugin reads it.
+- L2.14, on the owner's word: `app/` is `browser/`, `server/`, `root/` and `infra/`. `app/root/` is the
+  one composition both entries draw, with the settings Vite bakes in, which each provided before.
+- L2.15, on the owner's word: the server's entry calls `layerHttp` itself, and `WebApp`, a class around
+  that one call, is gone.
+
 ## Knowledge
 
 - `[D]` 2026-12-27 The size is minimal: L1 to L3 of Options, picked by the owner on a decision card.
-- `[D]` 2026-12-27 The frontend uses the contract `apps/rest-api` directly, and may import a
+- ~~`[D]` 2026-12-27 The frontend uses the contract `apps/rest-api` directly, and may import a
   module's `/domain`, on the condition that they carry no backend infrastructure. "I am not against
   importing the domains"; "I am not against using the REST API directly". Shown by a bundle of the
   contract in a copy of the tree: 41 files, `apps/rest-api`, four `/domain` entries and
-  `packages/schema`, of the libraries `effect` alone.
+  `packages/schema`, of the libraries `effect` alone.~~ → 2026-12-27 below, "The frontend writes its
+  core models"; the contract used directly stays
 - `[D]` 2026-12-27 The OpenAPI snapshot goes with the generated client: "Yes, we delete it, if we can
   use the native client built from the REST API". Over Fit's "`openapi.json` stays".
-- `[D]` 2026-12-27 The shared logic is not in `apps/`: "apps are for applications, and the frontend
-  is a shared logic for them". Over Fit's place, `apps/frontend`.
+- ~~`[D]` 2026-12-27 The shared logic is not in `apps/`: "apps are for applications, and the frontend
+  is a shared logic for them". Over Fit's place, `apps/frontend`.~~ → 2026-12-28 below, "The
+  interfaces' part and the interfaces are one folder"
 - ~~`[D]` 2026-12-27 The contract moves from `apps/rest-api` to `application/rest-api`, and the shared
   UI logic sits beside it in `application/ui/<module>`, over the ready client the contract gives. The
   owner takes it as a trade-off: the contract "is not application", but so the order of imports
@@ -280,10 +331,11 @@ it: "before L2, I'll provide short design link". Reread `SKILL.md`, `step.md`, `
 - `[D]` 2026-12-27 The frontend's structure is familiar to whoever works on the backend, with its own
   kernel and packages; what starts an interface and its settings may differ between the web and a
   terminal. "A person who starts with the frontend gets the same experience."
-- `[D]` 2026-12-27 The layout: a root `frontend/` with its own `core/`, `supporting/`, `generic/` and
+- ~~`[D]` 2026-12-27 The layout: a root `frontend/` with its own `core/`, `supporting/`, `generic/` and
   `kernel/`, as a backend's modules and kernel are; the contract in `application/common/rest-api`.
   "The layout suits me"; `common`, not `contracts`, so that "other common things" can go there. Order:
-  `apps` → `frontend` → `application/common` → modules' `/domain`.
+  `apps` → `frontend` → `application/common` → modules' `/domain`.~~ → 2026-12-28 below, "The
+  interfaces' part and the interfaces are one folder"; the contract's folder, 2026-12-27 below
 - `[D]` 2026-12-27 A frontend module's core model is the source, in its `domain/`; a view, a screen's
   state and a request's body are computed from it. The api is a source like a database: a repository
   assembles the model from its answer, and the model does not depend on the contract.
@@ -339,6 +391,37 @@ it: "before L2, I'll provide short design link". Reread `SKILL.md`, `step.md`, `
   the project's own api, a failure any call of it can end in: "we catch it on top level", then "Ok"
   and "finish it" to a plan that opened with this change (L1.18). An endpoint's own errors stay under
   the rule.
+- `[D]` 2026-12-28 The interfaces' part and the interfaces are one folder: "apps/ui/{application
+  (current frontend), web (views which derived from application), terminal (same as web, ...)}", "and
+  they modules (packages) by its own", `@app-template/ui` and `@app-template/web`. Over the root
+  `frontend/` of "The layout" (L2.2).
+- `[D]` 2026-12-28 `ui/application` uses the backend's own patterns: "like same patterns which we use
+  in application on backed should be applied to application in ui"; a Command is the use case, which
+  calls services, policies and repositories (L2.4).
+- `[D]` 2026-12-28 No folder for texts: "create text folder only for this cases is to much". A text is
+  a group of statics in `domain/` (L2.4).
+- `[D]` 2026-12-28 The web is a host: "ui/web is like workers or api plug in application", "like
+  environment which make application live in browser get environment data (from browser) and pass down
+  to ui application" (L2.5).
+- `[D]` 2026-12-28 A component has levels: "views -> components with parts -> components with specific
+  compositiosn of parts -> components"; the state is cut and derived with the same care (L2.3).
+- `[D]` 2026-12-28 The styles are Tailwind's, the design's tokens its theme, and the lint refuses an
+  unknown class, both picked on a card (L2.5).
+- `[D]` 2026-12-28 The design comes with L2's plan: "desing should come in L2", "Take as example main
+  chat window for now".
+- `[D]` 2026-12-28 This step is the architecture alone, in one PR into `main` the owner reviews: "I ment
+  complete new ui architecture with new folders, rules, and other things", "after merge we will start
+  new ticket about integrating identity into web".
+- ~~`[D]` 2026-12-28 The web's settings live in the web: "Move to apps/ui ?", of `packages/ui/config`
+  (L2.7).~~ → 2026-12-28 below, "The interfaces' kernel and packages"
+- `[D]` 2026-12-28 The interfaces' kernel and packages are folders of `apps/ui`, with their settings in
+  the second: "no move them. ui/kernel ui/packages" (L2.10). Over the pick on a card minutes before,
+  "Keep both where they are".
+- `[D:ai]` 2026-12-28 Four rules change after an audit of the plan the owner asked for: a query's
+  `staleTime` counts every writer; the notice of a lost api may close by itself; a repository over an
+  api names a method by its endpoint's act; a form of one field needs no `Validation` where one schema
+  judges it (L2.3). The audit's report asked the owner; he was told that the session takes them, and
+  his review of the PR settles them.
 
 ## Later
 
@@ -354,58 +437,68 @@ it: "before L2, I'll provide short design link". Reread `SKILL.md`, `step.md`, `
   `application/public/rest-api` — open
 - A request the contract's schema refuses before it is sent, a text past 20,000 code points, ends as
   a `SchemaError`, the same as an answer of another shape; shown by a run
-  over `chats.create` — `frontend/kernel/api/api.model.ts` — open, for L2's Shape
+  over `chats.create` — `apps/ui/kernel/api/api.model.ts` — open, for L3's Shape
 - Nothing logs an `ApiError`, so a page older than the api's contract fails with no trace outside
-  itself; the client's error now comes whole — `frontend/kernel/api/api.model.ts` — open,
-  for L2
+  itself; the client's error now comes whole — `apps/ui/kernel/api/api.model.ts` — open,
+  for L3
 - Each caller joined `ApiFailure.tags` and `toApiError` by hand —
   `frontend/generic/health/queries/get-health.ts` — done in L1.10
 - An `HttpClientError` and a `SchemaError`, two of `ApiError`'s three, have no JSON form. By a run of
   L1.10, effect/ui's message log sends a placeholder with a warning, and a server render drops the
   failed entry (`EncodeFailed`) and the browser asks again. Before a query over it is rendered on
   the server, or a log is turned on, it needs one: `HttpApiClientError.wrap` is the library's, at
-  the cost of the client's text — `frontend/kernel/api/api.model.ts` — open
+  the cost of the client's text — `apps/ui/kernel/api/api.model.ts` — open
 - A tab polls for good on an answer of another shape: `MessageRead.mayPass` asks again on
-  a `SchemaError`, and `ListMessages` has no bound — Fit, "Through `chat`" — open, for L2's Shape
+  a `SchemaError`, and `ListMessages` has no bound — Fit, "Through `chat`" — open, for L3's Shape
 - A chat created after its user left `/` is named nowhere, as no screen lists chats and
-  `AskFormLogic` then emits nothing — Fit, "Through `chat`" — open, for L2's Shape
+  `AskFormLogic` then emits nothing — Fit, "Through `chat`" — open, for L3's Shape
 - "Try again" is a new `key` on `ChatScreen`, which holds the form, so it empties what the user typed
-  — Fit, "In `apps/web/`" — open, for L3's Shape
+  — Fit, "In `apps/ui/web/`" — open, for L3's Shape
 - A child placed with no `fallback` compiles, and a defect in it draws nothing: `ChatScreen` needs a
-  test of its own, as `web-page.component.test.ts` is health's — Fit, "In `apps/web/`" — open, for L3
-- No test holds that Vite listens on `WEB_PORT` — `apps/web/vite.config.ts` — open
+  test of its own, as `pages-container.component.test.ts` is health's — Fit, "In `apps/ui/web/`" — open, for L3
+- No test holds that Vite listens on `WEB_PORT` — `apps/ui/web/vite.config.ts` — open
 - The api's address on a deploy is thought through again, on the owner's word: the page calls `/api`
   on its own origin there, by a Router's route and its rewrite no test holds, and the api answers
   any origin though that page needs none — `runtime/apps/web.app.ts`, `apps/api/api.layer.ts` — open
 - The chat's cookie does not cross two origins under CORS `*`: it needs the web's exact origin and
   `credentials: true` on the api, and `credentials: 'include'` in the web's client —
-  `apps/api/api.layer.ts`, `apps/web/shared/api-client.layer.ts` — open, for L3's Shape
+  `apps/api/api.layer.ts`, `apps/ui/web/app/infra/api-http-client.layer.ts` — open, for the identity ticket
 - Under `MODE=stack` the page cannot reach the api: floci answers the preflight at a Function URL
   itself, with no CORS header. Whether it honours the `cors` prop of Alchemy's Function URL was not
   tried — `runtime/apps/api.app.ts` — open
-- The zones let pass: test support from a file directly in `application/public/`, `frontend/kernel/`
-  or `frontend/<type>/`; `effect/ui` and `effect/sql` in `application/public/`; `use-cases/`, a folder
-  not there yet, importing `public/`. Only its manifest keeps the kernel, the apps and other packages
-  out of `frontend/` — `bunfig.toml` — open, the last for L2, which adds `packages`
+- The zones let pass: test support from a file directly in `application/public/`, `apps/ui/kernel/`,
+  `apps/ui/packages/` or `apps/ui/application/<type>/`; `effect/ui` and `effect/sql` in
+  `application/public/`; `use-cases/`, a folder not there yet, importing `public/`; in
+  `apps/ui/application/`, `domain/` importing `effect/http` or a type written `import('…')`; a feature
+  of the web whose own line is not added yet, importing another. Only its manifest keeps the kernel
+  and the apps out of `apps/ui/application/` — `bunfig.toml` — open
+- `ui-kernel` exports `./api` alone, while a module's `domain/` may take only a model of it: an entry
+  `/api/model` comes with its first reader there — `apps/ui/kernel/package.json` — open
 - Two e2e runs of one tree at once fail with `template database "e2e_template" does not exist`, as
   each drops it at its start; seen once, a session's `make check` beside the implementer's stop hook,
   which runs it too — `runtime/__tests__/testing/e2e/e2e.test-setup.ts` — open
 - No test holds that a refusal's issues leave out the value sent, which `reportInput` in the api's
   parse options would put there and `ApiError` pass on —
-  `apps/api/request/request-middleware.layer.ts` — open, for L2
+  `apps/api/request/request-middleware.layer.ts` — open, for L3
 - A text with a lone surrogate passes the contract; what the database does with it was not tried —
   `ApiUserMessageFields` in the contract's `chat-api.model.ts` — open
 - An endpoint added later needs a raw request in a case of its own, as a call by the client built
   from the contract moves with it; nothing checks that — `apps/api/__tests__/` — open
 - The notice flips while one endpoint fails and another answers, as each settled call moves the one
-  state; with L2's poll that is every few seconds — `apps/web/shared/api-http-client.layer.ts` — open,
+  state; with L2's poll that is every few seconds — `apps/ui/web/app/infra/api-http-client.layer.ts` — open,
   for L3's Shape
 - The browser asks for `/favicon.ico` and logs a 404 on each load, as the web has none —
-  `apps/web/index.html` — open
+  `apps/ui/web/index.html` — open
 - A page whose layer fails on the server is sent as a 200 with no content; `layerHttp` takes a
-  `status`, not tried — `apps/web/web.layer.ts` — open
-- No test holds that `main.ts` looks up the ids the server writes, nor that the server's entry
-  provides `PageConfigLayer`: only a run of the built web shows them — `apps/web/app/main.ts`,
-  `apps/web/server/main.ts` — open
-- After an outage the panel keeps "unavailable" until its query is asked again, and nothing asks it —
-  `frontend/generic/health/` — open
+  `status`, not tried — `apps/ui/web/app/server/main.ts` — open
+- No test runs either entry's file: that the browser's looks up the ids the server writes, and that
+  the server's serves `WebRoot`, only a run of the web shows — `apps/ui/web/app/browser/main.ts`,
+  `apps/ui/web/app/server/main.ts` — open
+- After an outage the panel keeps "unavailable" until its tab is shown again —
+  `apps/ui/application/generic/health/` — open
+- A time a user reads needs their zone, which the web gives by `DateTime.layerCurrentZoneLocal` in
+  `app/root/web-root.layer.ts`; it joins with the first text that shows one — open, for L3
+- "Lost" is told in one place of the web, by a status of 500 and above; the chat needs the same answer
+  for a poll and a refusal: one pure predicate in `apps/ui/kernel/api/`, the errors staying
+  raw (L1.10) — open, for L3
+- Safari, Firefox and a screen reader were not tried with the new page — `apps/ui/web/` — open

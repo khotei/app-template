@@ -1,6 +1,6 @@
 ---
 paths:
-  - "apps/web/**/*.ts"
+  - "apps/ui/web/**/*.ts"
 ---
 
 # Effect UI in a browser: controls, popups, keys, focus, foreign text
@@ -31,13 +31,15 @@ paths:
 ### lost-api-is-said-once
 - **Subject:** who tells the user that the api was not reached or answered with a 5xx.
 - **Requirement:** the app, once, from the `HttpClient` it gives the api's client: one notice, raised
-  when calls turn from answered to lost and closed when one is answered again. No component raises
-  one; what a component draws of its own failed query is not decided here.
+  when calls turn from answered to lost, and closed when one is answered again or by itself after a
+  while. No component raises one; what a component draws of its own failed query is not decided
+  here.
 - **Applicability:** effect/ui in Effect 4, in a browser; another interface says it by its own means.
   A 5xx counts though its endpoint declares it. An answer below 500 raises no notice, whatever its
   body: refused, broken off or of another shape.
 - **Purpose:** one outage fails every query on the page, and a poll again every few seconds: a notice
-  for each covers the page, and comes back as soon as the user closes it.
+  for each covers the page, and comes back as soon as the user closes it. Where nothing asks again,
+  a notice only an answer closes outlives the outage.
 - **Tier:** strict.
 
 ### popup-closed-by-its-owner
@@ -66,13 +68,14 @@ paths:
 - **Tier:** strict.
 
 ### focus-follows-what-held-it
-- **Subject:** the focus after an act that removes or closes the element that has it, or after a form
-  is refused.
+- **Subject:** the focus after an act that removes, closes or disables the element that has it, or
+  after a form is refused.
 - **Requirement:** the handler issues the Command that moves it (`HtmlCommand.focus`): to the next
-  record, to the control that opened the popup, to the first refused field.
-- **Applicability:** effect/ui in Effect 4, in a browser. The parts of `effect/ui/kit` do it
-  themselves, but for a refusal that arrives after the submit: the handler that records it runs
-  `FormFocusInvalid.make({ ref })`.
+  record, to the control that opened the popup, to the first refused field. A button that is off only
+  while its own work runs keeps the focus instead: the kit's `Button` with `focusableWhenDisabled`.
+- **Applicability:** effect/ui in Effect 4, in a browser. The popups and forms of `effect/ui/kit`
+  do it themselves, but for a refusal that arrives after the submit: the handler that records it
+  runs `FormFocusInvalid.make({ ref })`.
 - **Purpose:** the browser drops a lost focus to the page's top, and whoever uses the keyboard starts
   over.
 - **Tier:** form.

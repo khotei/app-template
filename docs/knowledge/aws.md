@@ -63,11 +63,11 @@ replaces both. Alchemy names every resource after the stack, its logical id and 
 (`app-template-user-message-created-<stage>-<suffix>`), so two trees' stages share none.
 
 The web's page calls the api at the address the stack hands Vite as `VITE_API_URL`, which its client
-reads (`apps/web/shared/api-client.layer.ts`). On a deploy (`WebDeploy`) that is `/api`: an
-`AWS.Website.Router`, one CloudFront distribution, sends `/api/*` to the api's Function URL with
+reads (`apps/ui/web/app/root/web-root.layer.ts`). On a deploy (`WebDeploy`) that is `/api`:
+an `AWS.Website.Router`, one CloudFront distribution, sends `/api/*` to the api's Function URL with
 the prefix taken off (`/api/health` reaches the api as `/health`), waiting 60 s for its answer,
 and every other path to the web, an `AWS.Website.EffectUI` attached to it, which runs effect/ui's
-`vite build` of `apps/web`, serves the client's files from S3 and every other path from its
+`vite build` of `apps/ui/web`, serves the client's files from S3 and every other path from its
 server entry on a Lambda `WebFunction`. With `DOMAIN` set where `make app-deploy` runs, the Router
 serves `prod` on `https://<DOMAIN>` and `pr-<n>` on `https://pr-<n>.<DOMAIN>`
 (`AlchemyStage.buildHostName`), Alchemy making the certificate and the records in the account's

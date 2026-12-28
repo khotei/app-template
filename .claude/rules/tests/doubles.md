@@ -2,7 +2,6 @@
 paths:
   - "application/**/__tests__/**"
   - "apps/**/__tests__/**"
-  - "frontend/**/__tests__/**"
   - "kernel/**/__tests__/**"
   - "packages/**/__tests__/**"
   - "runtime/**/__tests__/**"

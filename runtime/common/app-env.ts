@@ -7,6 +7,7 @@ import {
   pipe,
   Record as Rec,
   Redacted,
+  Struct,
 } from 'effect'
 
 import { DEFAULT_LOCAL_ENDPOINT } from '@alchemy.run/aws/AuthProvider'
@@ -20,6 +21,7 @@ import { Stage } from 'alchemy/Stage'
 import { AlchemyStage, AppEnv, appEnvFileName } from '@app-template/kernel/config'
 import { type ConfigEntries, ConfigFields } from '@app-template/packages/config'
 import { ConfigWriter } from '@app-template/packages/config/writer'
+import { UiEnv } from '@app-template/ui-packages/config'
 
 /** What the stack declared that a process of a tree's stage reaches. */
 interface AppEnvSources {
@@ -44,9 +46,12 @@ export interface AppEnvFile extends Resource<
 /**
  * What the stack does with the settings of `.alchemy/app.env`: the ports a tree's processes listen
  * on, and the record of settings it hands them, in a `Command.Dev`'s environment and in the file,
- * a value per field of `AppEnv.written`.
+ * a value per field of `written`.
  */
 export class AppEnvResource {
+  /** What the stack writes: the processes' settings, all but the operator's, and the web's. */
+  static readonly written = AppEnv.written.mapFields(Struct.assign(UiEnv.schema.fields))
+
   /**
    * The resource of an `AppEnvFile`, which `provider` writes on every apply and removes when the
    * stack no longer declares it, on a switch of shape or a destroy alike.
@@ -114,7 +119,7 @@ export class AppEnvResource {
     const env = pipe(
       Output.all(databases.app.url, Output.all(...Arr.map(queues, ({ url }) => url))),
       Output.mapEffect(([DATABASE_URL, urls]: [Redacted.Redacted<string>, Array<string>]) =>
-        ConfigFields.encode(AppEnv.written)({
+        ConfigFields.encode(AppEnvResource.written)({
           APP_ENV_FILE: Option.some(path),
           AWS_ACCESS_KEY_ID: 'test',
           AWS_ENDPOINT_URL: DEFAULT_LOCAL_ENDPOINT,

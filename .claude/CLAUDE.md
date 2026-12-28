@@ -5,9 +5,9 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
 
 ## Folders
 
-- Outer to inner: `runtime/` → `apps/`, `scripts/` → `frontend/` → `application/` (`public/`, use
-  cases, modules in `core/`, `supporting/`, `generic/`) → `kernel/` → `packages/`. A part imports
-  only parts at or inward of its place; each folder's `CLAUDE.md` gives the order inside it.
+- Outer to inner: `runtime/` → `apps/`, `scripts/` → `application/` (`public/`, use cases, modules
+  in `core/`, `supporting/`, `generic/`) → `kernel/` → `packages/`. A part imports only parts at or
+  inward of its place; each folder's `CLAUDE.md` gives the order inside it.
 - Alchemy is imported only in `runtime/`, and in `kernel/` and `packages/` by a file's subpath
   (`@alchemy.run/<pkg>/<Service>/<File>`) inside a static of a client's or a queue list's class, a
   resource and the type that describes it being that static's argument.
@@ -57,11 +57,11 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
 
 - File suffixes, a closed list: `.model` `.util` `.service` `.use-case` `.events` `.queues` `.llm`
   `.table` `.entity` `.repository` `.client` `.http` `.middleware` `.handler` `.stack` `.template`
-  `.app` `.resource` `.layer` `.query` `.command` `.logic` `.view` `.component` `.test` `.e2e`
-  `.test-fixture` `.test-util` `.test-fake` `.test-layer` `.test-setup`; entries keep `index.ts`,
-  `main.ts`, `<app>.layer.ts`, `<app>.main.ts`. A `.component` has state or data of its own, a page
-  and one with slots or parts too; a `.view` is a drawing function, kind 2 of
-  `interface-piece-is-the-plainest-that-holds-it`.
+  `.app` `.resource` `.layer` `.query` `.command` `.logic` `.view` `.component` `.page` `.route`
+  `.test` `.e2e` `.test-fixture` `.test-util` `.test-fake` `.test-layer` `.test-setup`; entries keep
+  `index.ts`, `main.ts`, `<app>.layer.ts`, `<app>.main.ts`. A `.component` has state, data, slots or
+  parts of its own; a `.page` is what one route draws, `.route` the route union; a `.view` is a
+  drawing function, kind 2 of `interface-piece-is-the-plainest-that-holds-it`.
 - A Run is the work of answering one user message (`runs`), never a job or task; Effect's `run*`
   and `DbTransaction`'s `run` never take a Run as object. Its status is `queued` or `started`
   (active, one per chat), `completed` or `failed`; a chat's state is derived, never stored.

@@ -1,9 +1,0 @@
-{
-  "extends": "../tsconfig.base.json",
-  "compilerOptions": {
-    "rootDir": ".",
-    "outDir": "../node_modules/.cache/tsc/frontend"
-  },
-  "include": ["**/*.ts"],
-  "references": [{ "path": "../application" }]
-}

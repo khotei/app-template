@@ -7,7 +7,21 @@ linker = "isolated"
 [lint]
 ignorePatterns = ["repos/**"]
 maxWarnings = 0
+plugins = ["eslint-plugin-better-tailwindcss"]
 typeAware = true
+
+# Of a class it reads the strings written in a call of `.class` and in a constant named `…Look` or
+# `…Looks`. Without `cwd` it finds no Tailwind from the root, checks nothing and passes.
+[lint.settings.better-tailwindcss]
+cwd = "./apps/ui/web"
+entryPoint = "./app/browser/styles.css"
+selectors = [
+  { kind = "callee", name = "^class$", match = [{ type = "strings" }] },
+  { kind = "variable", name = "^.*[lL]ooks?$", match = [
+    { type = "strings" },
+    { type = "objectValues" },
+  ] },
+]
 
 [lint.rules]
 "@typescript-eslint/consistent-type-imports" = ["error", { disallowTypeAnnotations = false }]
@@ -50,7 +64,7 @@ typeAware = true
     "**/__tests__/**",
     "**/__e2e__/**",
     "apps/e2e/**",
-    "apps/web/vite.config.ts",
+    "apps/ui/web/vite.config.ts",
     "vitest.config.ts",
   ] },
 ]
@@ -61,7 +75,16 @@ typeAware = true
 "import/no-restricted-paths" = [
   "error",
   { zones = [
-    { target = "./apps/web", from = "./packages", except = ["./ui"], message = "the web ships to the browser: of the packages it imports ui/config alone" },
+    { target = "./apps/ui", from = "./packages", except = ["./config"], message = "an interface may ship to the browser: of the packages it imports config alone" },
+    { target = "./apps/ui", from = "./packages/config/writer", message = "an interface may ship to the browser: config/writer writes a file" },
+    { target = "./apps/ui/web/pages/web.route.ts", from = "./apps/ui/web/**", message = "every part of the web may import the routes, so they import none" },
+    { target = "./apps/ui/web/features/**", from = ["./apps/ui/web/app/**", "./apps/ui/web/pages/{!(web.route).ts,*/**}"], message = "of what stands above it a feature imports the routes alone" },
+    { target = "./apps/ui/web/features/health/**", from = "./apps/ui/web/features/!(health)/**", message = "a feature imports no other feature" },
+    { target = "./apps/ui/web/pages/**", from = "./apps/ui/web/app/**", message = "app/ stands above pages/" },
+    { target = "./apps/ui/web/{app,pages}/**", from = "./apps/ui/web/features/*/{!(index).ts,*/**}", message = "a feature is reached by its entry" },
+    { target = "./apps/ui/web/features/**/*.view.ts", from = "./apps/ui/web/features/{**/*.component,*/index}.ts", message = "a view is handed the components of its feature it shows" },
+    { target = "./apps/ui/web/kit/**", from = ["./apps/ui/web/{app,pages,features}/**", "./apps/ui/{application,kernel,packages}/**"], message = "kit/ knows neither a route nor a feature, and nothing the interfaces share" },
+    { target = "./apps/ui/web/{pages/**/*.page.ts,features/**}", from = "./node_modules/.bun/effect@*/node_modules/effect/**/ui/kit/**", message = "a part of effect/ui's kit is drawn through kit/" },
     { target = "./application/*/*/domain/**", from = "./application/*/*/{*,!(domain)/**}", message = "domain/ imports no other folder of a module: of another module, its /domain entry" },
     { target = "./application/*/*/domain/**", from = "./kernel", message = "domain/ never imports the kernel: a value its table declares, the model declares again" },
     { target = "./application/*/*/domain/**", from = "./packages", except = ["./schema"], message = "of the packages domain/ imports schema alone" },
@@ -92,11 +115,16 @@ typeAware = true
     { target = "./application/public", from = ["./kernel", "./packages"], message = "public/ is read by a browser too: of the workspaces it imports a module's /domain entry alone" },
     { target = "./application/public/{*,*/{*,!(__tests__|__e2e__)/**}}", from = "./application/{core,supporting,generic}/*/{*,!(domain)/**,domain/{!(index).ts,*/**}}", message = "of a module public/ imports the /domain entry alone" },
     { target = "./application/public/{*,*/{*,!(__tests__|__e2e__)/**}}", from = "./node_modules/.bun/!(effect@*)/**", message = "of the libraries public/ imports effect alone" },
-    { target = "./frontend/**", from = "./application/{core,supporting,generic}/**", message = "of application/ the frontend imports public/ alone: its models are its own" },
-    { target = "./frontend/kernel/**", from = "./frontend/{core,supporting,generic}/**", message = "the frontend's kernel imports no module" },
-    { target = "./frontend/{*,*/*,*/*/{*,!(queries|commands|logic|__tests__)/**}}", from = ["./frontend/*/*/{queries,commands,logic}/**", "./node_modules/.bun/effect@*/node_modules/effect/**/ui/**"], message = "only queries/, commands/ and logic/ import effect/ui: the rest serves an interface with no screen too" },
-    { target = "./frontend/*/*/{queries,commands,logic}/**", from = "./node_modules/.bun/effect@*/node_modules/effect/**/ui/*/**/*", message = "queries/, commands/ and logic/ import no subfolder of effect/ui, neither a renderer, its kit nor its test drivers: the interface adds the view" },
-    { target = ["./{application/{core,supporting,generic,public}/*,apps/!(e2e),frontend/*/*,kernel/*,runtime,scripts}/{*,!(__tests__|__e2e__)/**}", "./packages/!(testing)/{*,!(__tests__|__e2e__)/*}"], from = ["./**/__tests__/**", "./packages/testing/**"], message = "production code imports no test support" },
+    { target = "./apps/ui/{application,kernel}/**", from = "./application/{core,supporting,generic}/**", message = "of application/ the interfaces' logic and kernel import public/ alone: its models are its own" },
+    { target = "./apps/ui/application/{core,supporting,generic}/*/{*,!(infra|__tests__)/**}", from = "./application/public/**", message = "of a module only infra/ reads the contract" },
+    { target = "./apps/ui/application/*/*/domain/**", from = ["./apps/ui/application/*/*/!(domain)/**", "./apps/ui/kernel/*/{!(*.model).ts,*/**}"], message = "domain/ imports no other folder of a module, and of the kernel its models alone" },
+    { target = "./apps/ui/application/*/*/infra/**", from = "./apps/ui/application/*/*/!(domain|infra|__*__)/**", message = "infra/ imports its domain/, never a layer above it" },
+    { target = "./apps/ui/application/*/*/services/**", from = "./apps/ui/application/*/*/!(domain|infra|services|__*__)/**", message = "services/ import domain/ and infra/, never a layer above them" },
+    { target = "./apps/ui/application/*/*/queries/**", from = "./apps/ui/application/*/*/!(domain|infra|services|queries|__*__)/**", message = "queries/ import domain/, infra/ and services/, never a layer above them" },
+    { target = "./apps/ui/application/*/*/commands/**", from = "./apps/ui/application/*/*/!(domain|infra|services|queries|commands|__*__)/**", message = "commands/ import what stands below them, never a layer above them" },
+    { target = ["./apps/ui/application/{*,*/*,*/*/{*,!(queries|commands|logic|__tests__)/**}}", "./apps/ui/{kernel,packages}/{*,*/{*,!(__tests__)/**}}"], from = ["./apps/ui/application/*/*/{queries,commands,logic}/**", "./node_modules/.bun/effect@*/node_modules/effect/**/ui/**"], message = "only queries/, commands/ and logic/ import effect/ui: the rest serves an interface with no screen too" },
+    { target = "./apps/ui/application/*/*/{queries,commands,logic}/**", from = "./node_modules/.bun/effect@*/node_modules/effect/**/ui/*/**/*", message = "queries/, commands/ and logic/ import no subfolder of effect/ui, neither a renderer, its kit nor its test drivers: the interface adds the view" },
+    { target = ["./{application/{core,supporting,generic,public}/*,apps/!(e2e|ui),apps/ui/!(application|kernel|packages),apps/ui/application/*/*,apps/ui/{kernel,packages}/*,kernel/*,runtime,scripts}/{*,!(__tests__|__e2e__)/**}", "./packages/!(testing)/{*,!(__tests__|__e2e__)/*}"], from = ["./**/__tests__/**", "./packages/testing/**"], message = "production code imports no test support" },
     { target = "./**/__tests__/**/*.test.ts", from = "./**/__tests__/testing/e2e/**", message = "a unit test never imports /testing/e2e, whose support needs a backend" },
   ] },
 ]
@@ -158,6 +186,10 @@ typeAware = true
 [[lint.overrides]]
 files = ["kernel/data/**/*.table.ts"]
 rules = { "sort-keys" = "off" }
+
+[[lint.overrides]]
+files = ["apps/ui/web/**/*.ts"]
+rules = { "better-tailwindcss/no-concatenated-classes" = "error", "better-tailwindcss/no-conflicting-classes" = "error", "better-tailwindcss/no-restricted-classes" = ["error", { restrict = [{ message = "a colour, a text size, a font, a radius and a shadow are tokens of app/browser/styles.css", pattern = '^(.*:)?((bg|text|font|rounded|shadow|inset-shadow|drop-shadow|text-shadow|border|outline|ring|fill|stroke|decoration|accent|caret|divide|from|via|to)(-[a-z]+)*-[\[(]|\[[a-z-]+:).*$' }] }], "better-tailwindcss/no-unknown-classes" = "error" }
 
 [fmt]
 printWidth = 100
