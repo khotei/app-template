@@ -5,7 +5,7 @@ import { ApiClient, ApiError } from '@app-template/ui/kernel/api'
 
 /** The api's health, asked once per page. */
 export class GetHealth extends Query.Service<GetHealth>()(
-  '@app-template/ui/generic/health/queries/GetHealth',
+  '@app-template/apps/ui/application/generic/health/queries/GetHealth',
   {
     error: ApiError,
     staleTime: 'Infinity',

@@ -3,7 +3,7 @@ import { Component } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 import { Toaster, ToasterRelay, ToastProvider } from 'effect/ui/kit'
 
-import { healthBrokenText } from '@app-template/ui/health'
+import { HealthText } from '@app-template/ui/health/domain'
 
 import { WebRoute } from '#web/app/web-route'
 import { HealthPanel } from '#web/features/health/health-panel.component'
@@ -26,7 +26,7 @@ export const WebPageNoDeps = Html.component({
     ToastProvider(h, {
       view: (toastProvider) =>
         h.div(
-          HealthPanel(h, { fallback: () => h.p.attr('role', 'alert').children(healthBrokenText) }),
+          HealthPanel(h, { fallback: () => h.p.attr('role', 'alert').children(HealthText.broken) }),
           ToasterRelay(h, {}),
           toastProvider
             .viewport(h.div.class('toasts'))

@@ -8,7 +8,7 @@
     "#kernel/*": "./kernel/*.ts"
   },
   "exports": {
-    "./health": "./generic/health/index.ts",
+    "./health/domain": "./generic/health/domain/index.ts",
     "./health/logic": "./generic/health/logic/index.ts",
     "./kernel/api": "./kernel/api/index.ts"
   },
