@@ -11,9 +11,8 @@ export const UserRecognitionState = UiSchema.TaggedEnum({
   Recognising: {},
 })
 
-export const UserRecognitionMessage = UiSchema.TaggedEnum({
+const UserRecognitionMessage = UiSchema.TaggedEnum({
   FailedAuthenticateUser: { error: AuthenticateUser.error },
-  RequestedRetry: {},
   SucceededAuthenticateUser: {},
 })
 
@@ -27,9 +26,8 @@ const authenticateUser = () =>
 
 /**
  * Has the api know the user as it starts, and holds what stands in its `page` slot back until then:
- * a slot for each other state gives what shows meanwhile, and each interface adds the view. Only a
- * user not recognised is asked for again: a browser that blocks cookies answers the same, and each
- * try would register one more user.
+ * a slot for each other state gives what shows meanwhile, and each interface adds the view. Who
+ * draws it asks again by a new `key`, which starts it over.
  */
 export const UserRecognitionLogic = Component.define({
   message: UserRecognitionMessage,
@@ -48,14 +46,6 @@ export const UserRecognitionLogic = Component.define({
           RequestInvalidError: () => UserRecognitionState.NotRecognised(),
           SchemaError: () => UserRecognitionState.NotRecognised(),
         }),
-      }),
-    RequestedRetry: ($) =>
-      UserRecognitionState.match($.model.state, {
-        CookieNotKept: () => $.model,
-        NotRecognised: () =>
-          $.set({ state: UserRecognitionState.Recognising() }).run(authenticateUser()),
-        Recognised: () => $.model,
-        Recognising: () => $.model,
       }),
     SucceededAuthenticateUser: ($) => $.set({ state: UserRecognitionState.Recognised() }),
   },

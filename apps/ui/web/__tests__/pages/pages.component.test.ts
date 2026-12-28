@@ -138,7 +138,8 @@ describe('Pages', () => {
     Effect.gen(function* () {
       const play = yield* HtmlPlay.make(Root, { route: PagesRoute.Home() })
 
-      yield* play.expect(alert).toHaveText('The app could not load.')
+      yield* play.expect(alert).toHaveText('The app could not load. Try again in a minute.')
+      yield* play.expect(HtmlLocator.role('button', { name: 'Try again' })).toHaveCount(1)
     }).pipe(
       Effect.provide(WebHostTest),
       Effect.provideService(

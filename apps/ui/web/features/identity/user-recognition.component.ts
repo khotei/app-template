@@ -6,32 +6,16 @@ import {
   UserRecognitionLogic,
   UserRecognitionState,
 } from '@app-template/ui/identity/logic'
-import { Button } from '@app-template/web/kit/button.view'
-import { PageFrame } from '@app-template/web/kit/page-frame.view'
 
-/**
- * The page in its slot once the api knows the user; until then the slot of the state it is in, with
- * another try under a user not recognised.
- */
+/** The slot of the state it is in: the page in its own once the api knows the user. */
 export const UserRecognitionNoDeps = Html.component(UserRecognitionLogic).make({
-  view: (h, { state }) => {
-    const Notice = h.div.class('m-auto flex flex-col items-center gap-2 py-4')
-
-    return UserRecognitionState.match(state, {
-      CookieNotKept: () => PageFrame(h, { content: [Notice.children(h.slots.cookieNotKept)] }),
-      NotRecognised: () =>
-        PageFrame(h, {
-          content: [
-            Notice.children(
-              h.slots.notRecognised,
-              Button(h).on('click', { _tag: 'RequestedRetry' }).children('Try again'),
-            ),
-          ],
-        }),
+  view: (h, { state }) =>
+    UserRecognitionState.match(state, {
+      CookieNotKept: () => h.slots.cookieNotKept,
+      NotRecognised: () => h.slots.notRecognised,
       Recognised: () => h.slots.page,
-      Recognising: () => PageFrame(h, { content: [Notice.children(h.slots.recognising)] }),
-    })
-  },
+      Recognising: () => h.slots.recognising,
+    }),
 })
 
 /** The user recognised by the browser only: a server that renders the page has no user. */
