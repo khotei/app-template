@@ -7,9 +7,10 @@ import { Locator, TestHost } from 'effect/ui/testing'
 
 import { ApiClient } from '@app-template/ui-kernel/api'
 
-import { WebRoute } from '#app/pages/web.route'
 import { WebPlatformLayer } from '#app/platform/web-platform.layer'
-import { WebPage, WebPageNoDeps } from '#app/web-page.component'
+import { WebRoot } from '#app/platform/web-root.component'
+import { PagesContainer } from '#pages/pages-container.component'
+import { WebRoute } from '#pages/web.route'
 import { buildFetch, buildFetchInTurn } from '#testing/fetch.test-fake'
 
 const apiUrl = 'http://api.test'
@@ -28,15 +29,15 @@ const WebHostTest = ConfigProvider.layer(ConfigProvider.fromUnknown({ VITE_API_U
 )
 
 /** The page's own services beside its host, for a case that calls the api again after the page. */
-const WebPageServicesTest = WebPlatformLayer.pipe(Layer.provideMerge(WebHostTest))
+const PagesContainerServicesTest = WebPlatformLayer.pipe(Layer.provideMerge(WebHostTest))
 
 const answerOk = async () => Response.json({ status: 'ok' })
 const answerDown = async () => new Response('down', { status: 503 })
 
-describe('WebPage', () => {
+describe('PagesContainer', () => {
   it.effect('says in an alert that the health check itself broke', () =>
     Effect.gen(function* () {
-      const play = yield* HtmlPlay.make(WebPage, { route: WebRoute.Home() })
+      const play = yield* HtmlPlay.make(WebRoot, { route: WebRoute.Home() })
 
       yield* play
         .expect(HtmlLocator.role('alert'))
@@ -54,7 +55,7 @@ describe('WebPage', () => {
 
   it.effect('says the status the api answers, and raises no notice', () =>
     Effect.gen(function* () {
-      const play = yield* HtmlPlay.make(WebPage, { route: WebRoute.Home() })
+      const play = yield* HtmlPlay.make(WebRoot, { route: WebRoute.Home() })
 
       yield* play.expect(HtmlLocator.role('status')).toHaveText('API status: ok')
       yield* play.expect(notice).toBeAbsent()
@@ -66,7 +67,7 @@ describe('WebPage', () => {
 
   it.effect('says a lost api in a notice that goes by itself, and the status as unavailable', () =>
     Effect.gen(function* () {
-      const play = yield* HtmlPlay.make(WebPage, { route: WebRoute.Home() })
+      const play = yield* HtmlPlay.make(WebRoot, { route: WebRoute.Home() })
 
       yield* TestClock.adjust('9999 millis')
       yield* play.expect(notice).toHaveCount(1)
@@ -83,7 +84,7 @@ describe('WebPage', () => {
   it.effect('does not bring back at the next failure a notice the user closed', () =>
     Effect.gen(function* () {
       const api = yield* ApiClient
-      const play = yield* HtmlPlay.make(WebPageNoDeps, { route: WebRoute.Home() })
+      const play = yield* HtmlPlay.make(PagesContainer, { route: WebRoute.Home() })
       yield* play.click(HtmlLocator.role('button', { name: 'Dismiss' }))
       yield* play.expect(notice).toBeAbsent()
 
@@ -91,7 +92,7 @@ describe('WebPage', () => {
 
       yield* play.expect(notice).toBeAbsent()
     }).pipe(
-      Effect.provide(WebPageServicesTest),
+      Effect.provide(PagesContainerServicesTest),
       Effect.provideService(FetchHttpClient.Fetch, buildFetchInTurn([answerDown, answerDown])),
     ),
   )
@@ -99,14 +100,14 @@ describe('WebPage', () => {
   it.effect('takes the notice away once the api answers', () =>
     Effect.gen(function* () {
       const api = yield* ApiClient
-      const play = yield* HtmlPlay.make(WebPageNoDeps, { route: WebRoute.Home() })
+      const play = yield* HtmlPlay.make(PagesContainer, { route: WebRoute.Home() })
       yield* play.expect(notice).toExist()
 
       yield* Effect.exit(api.health.get())
 
       yield* play.expect(notice).toBeAbsent()
     }).pipe(
-      Effect.provide(WebPageServicesTest),
+      Effect.provide(PagesContainerServicesTest),
       Effect.provideService(FetchHttpClient.Fetch, buildFetchInTurn([answerDown, answerOk])),
     ),
   )

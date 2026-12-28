@@ -3,7 +3,7 @@ paths:
   - "apps/ui/web/**/*.component.ts"
   - "apps/ui/web/**/*.page.ts"
   - "apps/ui/web/**/*.view.ts"
-  - "apps/ui/web/app/styles.css"
+  - "apps/ui/web/app/client/styles.css"
   - "apps/ui/web/index.html"
 ---
 

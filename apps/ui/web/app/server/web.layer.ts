@@ -1,8 +1,8 @@
 import type { HtmlServer } from 'effect/ui/html'
 import { layerHttp } from 'effect/ui/html/HtmlServerHttp'
 
-import { WebRoute } from '#app/pages/web.route'
-import { WebPage } from '#app/web-page.component'
+import { WebRoot } from '#app/platform/web-root.component'
+import { WebRoute } from '#pages/web.route'
 
 export class WebApp {
   /** The web's pages, filled into `document`. */
@@ -10,5 +10,5 @@ export class WebApp {
     document,
   }: {
     readonly document: (rendered: HtmlServer.Rendered<unknown>) => string
-  }) => layerHttp(WebPage, { document, routes: WebRoute })
+  }) => layerHttp(WebRoot, { document, routes: WebRoute })
 }

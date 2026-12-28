@@ -186,7 +186,7 @@ In `apps/web/` (L3):
 - **Its views**, `features/chat/{ask-form,chat-messages}.*`: a failed poll keeps the messages and
   says so beside them; a reply's arrival is said in a `role="status"`; Enter leaves a composing key
   alone; a reply is parsed by `MarkdownParser.parseMarkdownLenient(text, { islands: {} })`.
-- **The flow**, `app/pages/web.route.ts:4`: `/` and `/chats/:chatId` draw the one `ChatScreen`, not keyed
+- **The flow**, `pages/web.route.ts:4`: `/` and `/chats/:chatId` draw the one `ChatScreen`, not keyed
   by the path as `child-keyed-by-what-it-stands-for` asks of a page, so the drafts stay;
   `CreatedChat` navigates by `WebRoute.Chat.href`; a lost user starts over by a page load at `/`.
 
@@ -273,9 +273,10 @@ ticket and is checked against it first.
   texts), `infra/`, `queries/`, `commands/`, `logic/`. Health is there as its one module.
 - Under both, `apps/ui/kernel` (`@app-template/ui-kernel`), the api's client and its errors, and
   `apps/ui/packages` (`@app-template/ui-packages`), the interfaces' settings.
-- `ui/web` is its host in a browser: `app/`, the shell with `pages/`, `platform/` and `server/`;
-  `features/`, each composing modules of `ui/application`; `kit/`, which knows no feature.
-- The page is drawn by Tailwind over the tokens of the owner's design, in `app/styles.css`.
+- `ui/web` is its host in a browser: `app/`, the shell with `client/`, `server/` and `platform/`; `pages/`, the
+  routes, a page for each and their container; `features/`, each composing modules of
+  `ui/application`; `kit/`, which knows no feature.
+- The page is drawn by Tailwind over the tokens of the owner's design, in `app/client/styles.css`.
 - Seventeen rules are new in `.claude/rules/ui/`, two moved to `freshness.md`, and six changed.
 - The lint holds the order of the folders of a module, keeps the web's `kit/` free of features, and
   refuses a class Tailwind does not know and a colour written by hand. Each ban was seen to refuse a
@@ -296,6 +297,10 @@ ticket and is checked against it first.
 - L2.9, on the owner's word: the settings are the interfaces' (`UiEnv`), not the web's alone.
 - L2.10, on the owner's word: the interfaces' kernel and settings are folders of `apps/ui` beside
   `application/` and `web/`, `kernel/` and `packages/`, each a workspace.
+- L2.11, on the owner's word: `pages/` stands beside `app/`, and the page over every route is its
+  `pages-container.component`. It leaves the platform open, which `WebRoot` closes in `app/platform/`,
+  beside the layer it provides. The browser's entry and the styles are `app/client/`, beside
+  `app/server/`; `index.html` stays at the web's root, where effect/ui's plugin reads it.
 
 ## Knowledge
 
@@ -446,7 +451,7 @@ ticket and is checked against it first.
 - "Try again" is a new `key` on `ChatScreen`, which holds the form, so it empties what the user typed
   — Fit, "In `apps/ui/web/`" — open, for L3's Shape
 - A child placed with no `fallback` compiles, and a defect in it draws nothing: `ChatScreen` needs a
-  test of its own, as `web-page.component.test.ts` is health's — Fit, "In `apps/ui/web/`" — open, for L3
+  test of its own, as `pages-container.component.test.ts` is health's — Fit, "In `apps/ui/web/`" — open, for L3
 - No test holds that Vite listens on `WEB_PORT` — `apps/ui/web/vite.config.ts` — open
 - The api's address on a deploy is thought through again, on the owner's word: the page calls `/api`
   on its own origin there, by a Router's route and its rewrite no test holds, and the api answers
@@ -480,7 +485,7 @@ ticket and is checked against it first.
 - A page whose layer fails on the server is sent as a 200 with no content; `layerHttp` takes a
   `status`, not tried — `apps/ui/web/app/server/web.layer.ts` — open
 - No test holds that `main.ts` looks up the ids the server writes, nor that the server's entry
-  provides `PageConfigLayer`: only a run of the built web shows them — `apps/ui/web/app/main.ts`,
+  provides `PageConfigLayer`: only a run of the built web shows them — `apps/ui/web/app/client/main.ts`,
   `apps/ui/web/app/server/main.ts` — open
 - After an outage the panel keeps "unavailable" until its tab is shown again —
   `apps/ui/application/generic/health/` — open

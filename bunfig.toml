@@ -14,7 +14,7 @@ typeAware = true
 # `…Looks`. Without `cwd` it finds no Tailwind from the root, checks nothing and passes.
 [lint.settings.better-tailwindcss]
 cwd = "./apps/ui/web"
-entryPoint = "./app/styles.css"
+entryPoint = "./app/client/styles.css"
 selectors = [
   { kind = "callee", name = "^class$", match = [{ type = "strings" }] },
   { kind = "variable", name = "^.*[lL]ooks?$", match = [
@@ -77,13 +77,13 @@ selectors = [
   { zones = [
     { target = "./apps/ui", from = "./packages", except = ["./config"], message = "an interface may ship to the browser: of the packages it imports config alone" },
     { target = "./apps/ui", from = "./packages/config/writer", message = "an interface may ship to the browser: config/writer writes a file" },
-    { target = "./apps/ui/web/app/pages/web.route.ts", from = "./apps/ui/web/**", message = "every part of the web may import the routes, so they import none" },
-    { target = "./apps/ui/web/features/**", from = "./apps/ui/web/app/{*,!(pages)/**,pages/{!(web.route).ts,*/**}}", message = "of app/ a feature imports the routes alone" },
-    { target = "./apps/ui/web/features/health/**", from = "./apps/ui/web/features/!(health)/**", message = "a feature imports no other feature" },
-    { target = "./apps/ui/web/app/**", from = "./apps/ui/web/features/*/{!(index).ts,*/**}", message = "a feature is reached by its entry" },
+    { target = "./apps/ui/web/pages/web.route.ts", from = "./apps/ui/web/**", message = "every part of the web may import the routes, so they import none" },
+    { target = "./apps/ui/web/features/**", from = ["./apps/ui/web/app/**", "./apps/ui/web/pages/{!(web.route).ts,*/**}"], message = "of what stands above it a feature imports the routes alone" },
+    { target = "./apps/ui/web/pages/**", from = "./apps/ui/web/app/**", message = "app/ stands above pages/" },
+    { target = "./apps/ui/web/{app,pages}/**", from = "./apps/ui/web/features/*/{!(index).ts,*/**}", message = "a feature is reached by its entry" },
     { target = "./apps/ui/web/features/**/*.view.ts", from = "./apps/ui/web/features/{**/*.component,*/index}.ts", message = "a view is handed the components of its feature it shows" },
-    { target = "./apps/ui/web/kit/**", from = ["./apps/ui/web/{app,features}/**", "./apps/ui/{application,kernel,packages}/**"], message = "kit/ knows neither a route nor a feature, and nothing the interfaces share" },
-    { target = "./apps/ui/web/{app/pages,features}/**", from = "./node_modules/.bun/effect@*/node_modules/effect/**/ui/kit/**", message = "a part of effect/ui's kit is drawn through kit/" },
+    { target = "./apps/ui/web/kit/**", from = ["./apps/ui/web/{app,pages,features}/**", "./apps/ui/{application,kernel,packages}/**"], message = "kit/ knows neither a route nor a feature, and nothing the interfaces share" },
+    { target = "./apps/ui/web/{pages/**/*.page.ts,features/**}", from = "./node_modules/.bun/effect@*/node_modules/effect/**/ui/kit/**", message = "a part of effect/ui's kit is drawn through kit/" },
     { target = "./application/*/*/domain/**", from = "./application/*/*/{*,!(domain)/**}", message = "domain/ imports no other folder of a module: of another module, its /domain entry" },
     { target = "./application/*/*/domain/**", from = "./kernel", message = "domain/ never imports the kernel: a value its table declares, the model declares again" },
     { target = "./application/*/*/domain/**", from = "./packages", except = ["./schema"], message = "of the packages domain/ imports schema alone" },
@@ -188,7 +188,7 @@ rules = { "sort-keys" = "off" }
 
 [[lint.overrides]]
 files = ["apps/ui/web/**/*.ts"]
-rules = { "better-tailwindcss/no-concatenated-classes" = "error", "better-tailwindcss/no-conflicting-classes" = "error", "better-tailwindcss/no-restricted-classes" = ["error", { restrict = [{ message = "a colour, a text size, a font, a radius and a shadow are tokens of app/styles.css", pattern = '^(.*:)?((bg|text|font|rounded|shadow|inset-shadow|drop-shadow|text-shadow|border|outline|ring|fill|stroke|decoration|accent|caret|divide|from|via|to)(-[a-z]+)*-[\[(]|\[[a-z-]+:).*$' }] }], "better-tailwindcss/no-unknown-classes" = "error" }
+rules = { "better-tailwindcss/no-concatenated-classes" = "error", "better-tailwindcss/no-conflicting-classes" = "error", "better-tailwindcss/no-restricted-classes" = ["error", { restrict = [{ message = "a colour, a text size, a font, a radius and a shadow are tokens of app/client/styles.css", pattern = '^(.*:)?((bg|text|font|rounded|shadow|inset-shadow|drop-shadow|text-shadow|border|outline|ring|fill|stroke|decoration|accent|caret|divide|from|via|to)(-[a-z]+)*-[\[(]|\[[a-z-]+:).*$' }] }], "better-tailwindcss/no-unknown-classes" = "error" }
 
 [fmt]
 printWidth = 100

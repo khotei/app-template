@@ -1,19 +1,20 @@
 import { Schema } from 'effect'
-import { Component } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 import { ToasterRelay, ToastProvider } from 'effect/ui/kit'
 
 import { Toasts } from '@app-template/web/kit/toasts.view'
 
-import { HomePage } from '#app/pages/home.page'
-import { WebRoute } from '#app/pages/web.route'
-import { WebPlatformLayer } from '#app/platform/web-platform.layer'
+import { HomePage } from '#pages/home.page'
+import { WebRoute } from '#pages/web.route'
 
-/** The page of the open route, and over it the notices posted to the page's `Toaster`. */
-export const WebPageNoDeps = Html.component({
+/**
+ * The page of the open route, and over it the notices posted to the page's `Toaster`. What its
+ * features call is left open, for `app/` to close.
+ */
+export const PagesContainer = Html.component({
   message: Schema.Never,
   model: Schema.Struct({}),
-  name: 'WebPage',
+  name: 'PagesContainer',
   props: Schema.Struct({ route: WebRoute }),
 }).make({
   init: () => ({}),
@@ -28,6 +29,3 @@ export const WebPageNoDeps = Html.component({
         ),
     }),
 })
-
-/** The page over the browser, which every feature on it reaches. */
-export const WebPage = Component.provide(WebPageNoDeps, WebPlatformLayer)
