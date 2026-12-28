@@ -9,12 +9,6 @@ import { WebRoute } from '#web/app/web-route'
 import { HealthPanel } from '#web/features/health/health-panel'
 import { ApiHttpClientLayer } from '#web/shared/api-http-client.layer'
 
-/** The id of the element the page is rendered into and hydrated in. */
-export const rootId = 'root'
-
-/** The id `HtmlServer.document` gives the `<script>` holding the state the browser hydrates from. */
-export const stateId = 'state'
-
 /**
  * The page: the health panel, which the server renders as still checking, or an alert in its place
  * once a bug breaks it; over it, the notices posted to the page's `Toaster`.

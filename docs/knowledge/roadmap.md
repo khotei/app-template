@@ -368,8 +368,8 @@ A ticket's branches, their merges and where its rounds stay:
   - the 6 that wait for the owner's pick: `noFixedWaitInTests`, `noUnknownReturns`,
     `noUnsafeDictionaryType`, `noInlineProvide`, `maxCognitiveComplexity`,
     `maxHalsteadDifficulty`;
-  - the 9 unchecked casts outside tests (`@typescript-eslint/no-unsafe-type-assertion`):
-    `apps/web/app/main.ts:19`, `packages/aws/queue/queues.ts:101`, `:177`, `:210`,
+  - the 8 unchecked casts outside tests (`@typescript-eslint/no-unsafe-type-assertion`):
+    `packages/aws/queue/queues.ts:101`, `:177`, `:210`,
     `packages/config/config-fields.ts:48`, `:77`, `packages/db/db-filter.ts:27`,
     `packages/schema/schema-model.ts:67`, `packages/schema/schema-row-codec.ts:106`.
 - **The 55 lint rules left**, each by its plugin (`typescript` is `@typescript-eslint/` in

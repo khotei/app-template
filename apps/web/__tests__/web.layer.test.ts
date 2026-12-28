@@ -6,7 +6,6 @@ import { Effect, FileSystem, type Layer } from 'effect'
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http'
 import { HtmlServer } from 'effect/ui/html'
 
-import { rootId, stateId } from '#web/app/web-page'
 import { WebApp } from '#web/web.layer'
 
 const documentPath = fileURLToPath(new URL('../index.html', import.meta.url))
@@ -41,14 +40,14 @@ describe('WebApp.layer', () => {
       assert.match(
         html,
         new RegExp(
-          `<(\\w+)\\b[^>]* id="${rootId}"[^>]*>(?:(?!</\\1>).)*<p[^>]* role="status"[^>]*>API status: checking…</p>`,
+          `<(\\w+)\\b[^>]* id="root"[^>]*>(?:(?!</\\1>).)*<p[^>]* role="status"[^>]*>API status: checking…</p>`,
         ),
       )
       // No query settled on the server: the health check is left to the browser.
       assert.match(
         html,
         new RegExp(
-          `<script type="application/json" id="${stateId}">\\{.*"~query":\\{\\}.*\\}</script></body>`,
+          `<script type="application/json" id="state">\\{.*"~query":\\{\\}.*\\}</script></body>`,
         ),
       )
     }).pipe(Effect.provide(BunFileSystem.layer)),
