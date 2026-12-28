@@ -3,13 +3,13 @@ import { Command, Component, UiSchema } from 'effect/ui'
 
 import { AuthenticateUser } from '#identity/commands/authenticate-user.command'
 
-/** Whether the api knows the user: any call that needs one is made once it is `Recognised`. */
-export const UserRecognitionState = UiSchema.TaggedEnum({
-  CookieNotKept: {},
-  NotRecognised: {},
-  Recognised: {},
-  Recognising: {},
-})
+/** Whether the api knows the user: any call that needs one is made once it is `recognised`. */
+const UserRecognitionState = Schema.Literals([
+  'cookieNotKept',
+  'notRecognised',
+  'recognised',
+  'recognising',
+])
 
 const UserRecognitionMessage = UiSchema.TaggedEnum({
   FailedAuthenticateUser: { error: AuthenticateUser.error },
@@ -25,28 +25,28 @@ const authenticateUser = () =>
   )
 
 /**
- * Has the api know the user as it starts, and holds what stands in its `page` slot back until then:
- * a slot for each other state gives what shows meanwhile, and each interface adds the view. Who
- * draws it asks again by a new `key`, which starts it over.
+ * Has the api know the user as it starts, and holds what stands in its `recognised` slot back until
+ * then: the slot of each other state gives what shows meanwhile, and each interface adds the view.
+ * Who draws it asks again by a new `key`, which starts it over.
  */
 export const UserRecognitionLogic = Component.define({
   message: UserRecognitionMessage,
   model: Schema.Struct({ state: UserRecognitionState }),
   name: 'UserRecognition',
   restore: false,
-  slots: ['cookieNotKept', 'notRecognised', 'page', 'recognising'],
+  slots: UserRecognitionState.literals,
 }).logic({
-  init: ($) => $.set({ state: UserRecognitionState.Recognising() }).run(authenticateUser()),
+  init: ($) => $.set({ state: 'recognising' }).run(authenticateUser()),
   update: {
     FailedAuthenticateUser: ($, { error }) =>
       $.set({
         state: Match.valueTags(error, {
-          HttpClientError: () => UserRecognitionState.NotRecognised(),
-          IdentityUnknownError: () => UserRecognitionState.CookieNotKept(),
-          RequestInvalidError: () => UserRecognitionState.NotRecognised(),
-          SchemaError: () => UserRecognitionState.NotRecognised(),
+          HttpClientError: () => 'notRecognised' as const,
+          IdentityUnknownError: () => 'cookieNotKept' as const,
+          RequestInvalidError: () => 'notRecognised' as const,
+          SchemaError: () => 'notRecognised' as const,
         }),
       }),
-    SucceededAuthenticateUser: ($) => $.set({ state: UserRecognitionState.Recognised() }),
+    SucceededAuthenticateUser: ($) => $.set({ state: 'recognised' }),
   },
 })

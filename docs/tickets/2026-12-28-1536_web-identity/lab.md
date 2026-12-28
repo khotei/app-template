@@ -181,12 +181,12 @@ stands in `Later`, due before the chat's first ask.
 | L2 | The user is known as the page opens · `make app-start`, the web with the network tab open: one `POST` and one `GET /identity`, a cookie; a reload gives the same `userId` | minimal | build | done |
 | L3 | Two tabs opened at once in a new browser are one user, by Web Locks around `recognise` · two tabs of a clean profile: one `userId` | right | build | dropped |
 | L4 | The page says that the browser blocks its cookies, from the 401 of `AuthenticateUser` · block the site's cookies, reload: one line on the page | right | build | in L2 |
-| L5 | A guarded write answered 401 on an open page has the user registered again and is sent once more · delete the cookie, then write: it works, and the page says the earlier chats are gone | hard | build | todo |
+| L5 | A guarded write answered 401 on an open page has the user registered again and is sent once more · delete the cookie, then write: it works, and the page says the earlier chats are gone | hard | build | to the chat |
 | L6 | Later: the items of the open list the owner picks | hard | build | todo |
 
-No page writes yet, so L5 is shown on a stand-in, unless the chat lands first.
+No page writes yet, so L5 is built with the chat, its item in `Later`.
 
-Resume: L5, to build here or to move to the chat's ticket, on the owner's word; then the close.
+Resume: the close of the lab, then its PR into `main` on the owner's word.
 Reread `SKILL.md`, `step.md`, `review.md` and `branches.md`.
 
 ## L1 — The api takes the web's cookie, stores no answer on its way and refuses a form
@@ -216,8 +216,8 @@ Reread `SKILL.md`, `step.md`, `review.md` and `branches.md`.
 - To see it: `make app-start`, the web with the network tab open: one `POST`, one `GET /identity`,
   then `GET /health`; a reload gives the same `userId`. With the cookies of the site blocked, one
   line on the page (S13 and S14 of the regression).
-- The compiler does not refuse a guarded call made outside the page's slot, which gets a 401, and a
-  slot left out shows nothing: the page's tests cover each.
+- The compiler refuses a state left without its slot. It does not refuse a guarded call made outside
+  the `recognised` slot, which gets a 401: the page's tests cover it.
 
 ## Knowledge
 
@@ -234,9 +234,15 @@ Reread `SKILL.md`, `step.md`, `review.md` and `branches.md`.
 - `[D]` 2026-12-28 L3 is dropped to `Later`, its plan reviewed and tried and no code of it landed: a
   lock over the tabs is more code to keep than two anonymous users of one browser cost today. The
   owner, on a call: not worth the trouble, a superstructure to maintain, no problem for now.
+- `[D]` 2026-12-28 L5 goes to the chat's ticket. A guest whose cookie is gone is not brought back:
+  "we cannot return the identification". A real sign-in, later, brings a user back, and the app will
+  say that who wants to keep their chats should register.
 
 ## Later
 
+- The cookie deleted while a page is open: the next guarded call gets a 401 and the page has to say
+  that the earlier chats are gone, with no try to bring the guest back; a reload registers a new
+  user today — `apps/ui/web/pages/pages.component.ts` — to the chat's ticket
 - Two tabs opened at once in a new browser register two users, and the later cookie wins, so what the
   first tab wrote before it would be out of reach; no page writes yet. A Web Lock
   (`navigator.locks`) around `recognise`, with a limit of the api's deadline and 5 s, gave one user in
@@ -253,22 +259,37 @@ Reread `SKILL.md`, `step.md`, `review.md` and `branches.md`.
 - `WEB_ORIGIN` typed as an origin, not any string: a wrong one, or one with a last `/`, would start
   the api, and the browser would refuse the page — `kernel/config/app-env.ts` — open
 - A query that failed while the api was lost keeps its failure once the api is back, until it is
-  asked again; the next guarded call works — open, for the chat's step
+  asked again; the next guarded call works — to the chat's ticket
 - Two trees on one machine share the cookie, so opening tree B drops tree A's user —
   `apps/api/identity/identity.handler.ts:35` — open
 - Two cookies of the name `user_secret` in one browser, the wrong one sent first, keep the `GET` at
-  401 over a reload; the api makes no such pair, as it always writes the path `/` —
+  401 over a reload. The api writes no path, so the browser takes the folder of the called address,
+  one on each host today; a second address of the api on one host would make such a pair —
   `apps/api/identity/identity.handler.ts` — open
 - The cause of a user not recognised is written nowhere: the page says it in words, the browser's
   own network panel holds the rest — `apps/ui/application/generic/identity/commands/` — open
+- A request lost again while its notice is open does not start the notice's 5 s anew: `Try again`
+  pressed at the fourth second, and lost, leaves the notice for one more; the page's own text stays —
+  `apps/ui/application/generic/api-client/logic/api-client-listener.logic.ts` — open
+- `Pages` holds the recognition's screens and its attempts beside the route and the notices; a
+  component of `pages/` between the two would take them out, tried with every case green. To weigh as
+  the chat adds its own case there — `apps/ui/web/pages/pages.component.ts` — to the chat's ticket
 - `Try again` goes while its work runs, so the focus it held is lost once it is back —
   `apps/ui/web/pages/pages.component.ts` — open
 - A `POST /identity` that never ends keeps the spinner until a reload: it needs a time limit, no
   shorter than the api's own of 60 s —
   `apps/ui/application/generic/identity/commands/authenticate-user.command.ts` — open
-- Four test files build `ApiClient.layer` over a double of `HttpClient`, and three declare the same
+- Four test files build `ApiClient.layer` over a double of `HttpClient`, and two declare the same
   `identity`: one stub in a `/testing` entry of `ui-kernel` gives both — open
 - The case "takes the notice away once the api answers" counts the page's calls, so the next feature
   that asks at the start breaks it — `apps/ui/web/__tests__/pages/pages.component.test.ts` — open
+- `AuthenticateUser` ends in the contract's own `IdentityUnknownError`, against `port-speaks-the-domain`,
+  by which an error an endpoint declares becomes the interface's own at its edge. To end by an
+  Applicability of that rule for a Command that keeps no value of the answer, on the owner's word, or
+  by a repository that maps the one error —
+  `apps/ui/application/generic/identity/commands/authenticate-user.command.ts` — open
+- Seen once and not explained: a Chrome that blocks cookies drew no text and sent nothing to the api in
+  four loads, on L2.11 under `make app-start`; four repeats, two of them under the same load, drew the
+  page's text. If it shows again: the page's console, and whether the spinner stands — open
 - `prerender` in `apps/ui/kernel/web-bootstrap/web-server.layer.ts` is empty and only
   silences three warnings of the build; it goes if the owner says so — open

@@ -755,6 +755,9 @@ No ticket yet; `chat-core` decided that today's user later merges into an accoun
   `HttpOnly` cookie, stores only its SHA-256, a row of `credentials` written through
   `RegisterUserUseCase` of the `user` module, and resolves the user by that hash on every request
   through `IdentityMiddleware`. A session is revoked by deleting its row. No JWT exists.
+- **What signing in is for.** Today's user is a guest: a browser that loses the cookie loses its
+  chats for good, and nothing brings them back. Who signs in again gets their user back, and the
+  app says that a guest who wants to keep their chats should register (the owner, 2026-12-28).
 - **What Jose is.** `effect/jose`, from `effect@4.1.1` and in the catalog's `4.2.2`,
   `@stability unstable`, on Web Crypto through the new `effect/crypto`, no third-party
   dependency. `Jwt.sign` and `Jwt.verify` decode claims with a `Schema`; `Jwt.verifyWithKeySet`

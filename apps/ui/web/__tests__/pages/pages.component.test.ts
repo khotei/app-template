@@ -40,13 +40,15 @@ const answerRegistered = () => Response.json(identity, { status: 201 })
 const answerKnown = () => Response.json(identity)
 const answerUnknown = () => Response.json({ _tag: 'IdentityUnknownError' }, { status: 401 })
 
-/** A stub of the api: each call gives the next of its answers, the last of them from then on. */
+/** A stub of the api: each call takes the next of its answers, a call with none left fails. */
 const buildApi = (answers: Readonly<Record<string, ReadonlyArray<() => Response>>>) => {
   const rest = Record.map(answers, (given) => [...given])
   const send = Spy.make((call: string) => {
-    const given = rest[call] ?? []
+    const answer = rest[call]?.shift()
 
-    return ((given.length > 1 ? given.shift() : given[0]) ?? answerDown)()
+    return answer === undefined
+      ? Promise.reject(new Error(`${call}: one call more than the case answers`))
+      : Promise.resolve(answer())
   })
 
   return {
@@ -208,7 +210,7 @@ describe('Pages', () => {
   })
 
   it.effect('brings back at the next failure a notice the user closed', () => {
-    const { fetch } = buildApi(knownUser([answerDown]))
+    const { fetch } = buildApi(knownUser([answerDown, answerDown]))
     return Effect.gen(function* () {
       const api = yield* ApiClient
       const play = yield* HtmlPlay.make(Pages, { route: PagesRoute.Home() })
