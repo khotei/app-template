@@ -12,17 +12,26 @@ import { HealthPanelNoDeps } from '#health/health-panel.component'
 
 const status = HtmlLocator.role('status')
 
-/** An api that answers every call with a 503, which its contract does not declare. */
-const DownApiClientTest = ApiClient.layer({ baseUrl: 'https://api.test' }).pipe(
-  Layer.provide(
-    Layer.succeed(
-      HttpClient.HttpClient,
-      HttpClient.make((request) =>
-        Effect.succeed(HttpClientResponse.fromWeb(request, new Response('down', { status: 503 }))),
+const answerOk = () => Response.json({ status: 'ok' })
+/** A 503, which the contract of the call does not declare. */
+const answerDown = () => new Response('down', { status: 503 })
+
+/** `GetHealth` over an api that gives the next of `answers` at each call, and is down after them. */
+const answerHealthInTurn = (answers: ReadonlyArray<() => Response>) => {
+  const rest = [...answers]
+
+  return GetHealth.layer.pipe(
+    Layer.provide(ApiClient.layer({ baseUrl: 'https://api.test' })),
+    Layer.provide(
+      Layer.succeed(
+        HttpClient.HttpClient,
+        HttpClient.make((request) =>
+          Effect.sync(() => HttpClientResponse.fromWeb(request, (rest.shift() ?? answerDown)())),
+        ),
       ),
     ),
-  ),
-)
+  )
+}
 
 describe('HealthPanel', () => {
   it.effect('says it is checking, then the status the api answers', () =>
@@ -41,12 +50,24 @@ describe('HealthPanel', () => {
   it.effect('says that an api answering with an error is unavailable', () =>
     Effect.gen(function* () {
       const play = yield* HtmlPlay.make(
-        Component.provide(
-          HealthPanelNoDeps,
-          GetHealth.layer.pipe(Layer.provide(DownApiClientTest)),
-        ),
+        Component.provide(HealthPanelNoDeps, answerHealthInTurn([answerDown])),
         {},
       )
+
+      yield* play.expect(status).toHaveText('API status: unavailable')
+    }).pipe(Effect.provide(TestHost.layer())),
+  )
+
+  it.effect('asks the api again when the user comes back to the page', () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(
+        Component.provide(HealthPanelNoDeps, answerHealthInTurn([answerOk, answerDown])),
+        {},
+      )
+      yield* play.expect(status).toHaveText('API status: ok')
+
+      yield* TestHost.setVisible(false)
+      yield* TestHost.setVisible(true)
 
       yield* play.expect(status).toHaveText('API status: unavailable')
     }).pipe(Effect.provide(TestHost.layer())),
