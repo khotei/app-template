@@ -20,9 +20,6 @@ Make stays the one entry: a target maps its variables to flags and leaves an emp
   `packages`; review holds the rest but test support, as any part of a listed workspace resolves.
 - A setting comes from a `Config` of the kernel's config, read from the tree's `.env` through
   `ConfigProvider.fromDotEnvContents` by the service that needs it; a flag given wins.
-- A child that holds the terminal (`alchemy dev`) runs in the foreground: `detached: false`, so
-  Ctrl+C reaches it, and `killSignal: 'SIGINT'` when the script is interrupted; its non-zero exit
-  code becomes the script's, its output already on the terminal.
 - A refusal is a `Data.TaggedError` with a `CliError.userMessage` that says how to fix it: the
   CLI prints the message alone, without a stack trace.
 - A prompt asks only where a flag is missing on a terminal: a flag's fallback prompt, or a confirm
@@ -32,9 +29,6 @@ Make stays the one entry: a target maps its variables to flags and leaves an emp
   `test-e2e` and `reset` take a tree's stage, on floci, and `deploy-app` takes `prod` or a pull
   request's `pr-<n>`, on AWS; each refuses the other's before Alchemy starts. `start-app` hands
   `APP_MODE` to `dev` alone, as `drift` and `destroy` run no stack's program.
-- `deploy-app --yes` approves what a deploy asks: its plan, and a missing or outdated state
-  store's bootstrap or upgrade; CI passes it, as Alchemy refuses to deploy without a terminal to
-  ask, and a laptop leaves it out to keep that approval.
 - The tests of the stage's and the worktree's commands run them through `Command.runWith`, over
   doubles of the spawner (`recordSpawner`) and the terminal, the stage's over a double of the file
   system too, the worktree's in a temporary folder of the real one, so no test runs Alchemy, git or
