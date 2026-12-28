@@ -33,6 +33,8 @@ const AskFormProps = Schema.Struct({
 
 export const AskFormMessage = UiSchema.TaggedEnum({
   FailedAsk: { delivery: AskDelivery },
+  /** Asked again by the press that asked, as by a key held down: one press asks once. */
+  RepeatedAsk: {},
   RequestedAsk: {},
   SucceededAskMessage: { text: Schema.String },
   SucceededCreateChat: { chatId: ChatId, text: Schema.String },
@@ -46,14 +48,14 @@ const toFailedAsk = (error: typeof AskMessage.error.Type) => {
 
   return AskFormMessage.FailedAsk({
     delivery: Match.valueTags(error, {
-      ChatNotFoundError: refused,
+      ChatNotFoundError: (refusal) => refused(refusal),
       HttpClientError: () => AskDelivery.Lost(),
       IdentityUnknownError: () => AskDelivery.UserUnknown(),
-      LlmUsageGlobalBudgetReachedError: refused,
-      LlmUsageLimitReachedError: refused,
+      LlmUsageGlobalBudgetReachedError: (refusal) => refused(refusal),
+      LlmUsageLimitReachedError: (refusal) => refused(refusal),
       RequestInvalidError: () => AskDelivery.Invalid(),
-      RunActiveError: refused,
-      RunLimitReachedError: refused,
+      RunActiveError: (refusal) => refused(refusal),
+      RunLimitReachedError: (refusal) => refused(refusal),
       SchemaError: () => AskDelivery.Lost(),
     }),
   })
@@ -64,14 +66,14 @@ const ask = (chatId: Option.Option<ChatId>, text: MessageText) =>
     onNone: () =>
       CreateChat.make({ text }).pipe(
         Command.match({
-          onFailure: toFailedAsk,
+          onFailure: (error) => toFailedAsk(error),
           onSuccess: (id) => AskFormMessage.SucceededCreateChat({ chatId: id, text }),
         }),
       ),
     onSome: (id) =>
       AskMessage.make({ chatId: id, text }).pipe(
         Command.match({
-          onFailure: toFailedAsk,
+          onFailure: (error) => toFailedAsk(error),
           onSuccess: () => AskFormMessage.SucceededAskMessage({ text }),
         }),
       ),
@@ -97,7 +99,10 @@ const settle = ({ draft }: typeof AskFormModel.Type, text: string) => ({
 })
 
 export class AskFormPolicy {
-  /** What a send asks: none while the last ask runs, where the api lost the user, or of no text. */
+  /**
+   * None unless the chat takes an ask, no ask is out, the user is known and `MessageText` takes the
+   * draft.
+   */
   static readonly buildAsk = (
     { delivery, draft }: typeof AskFormModel.Type,
     { takesAsk }: typeof AskFormProps.Type,
@@ -143,6 +148,7 @@ export const AskFormLogic = Component.define({
   init: () => ({ delivery: AskDelivery.Idle(), draft: '' }),
   update: {
     FailedAsk: ($, { delivery }) => $.evolve({ delivery }),
+    RepeatedAsk: ($) => $.model,
     RequestedAsk: ($) =>
       Option.match(AskFormPolicy.buildAsk($.model, $.props), {
         onNone: () => $.model,

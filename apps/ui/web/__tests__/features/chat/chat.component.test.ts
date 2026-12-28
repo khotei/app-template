@@ -1,17 +1,21 @@
-import { describe, it } from '@effect/vitest'
+import { assert, describe, it } from '@effect/vitest'
 import { Cause, Effect } from 'effect'
 import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing'
-import { Locator } from 'effect/ui/testing'
+import { Locator, Scene } from 'effect/ui/testing'
 
 import { unreachedError } from '@app-template/ui-kernel/api-client/testing'
 import { ChatNotFoundError } from '@app-template/ui/chat/domain'
-import { chatId, firstMessageAt, firstQuestion, sureMessage } from '@app-template/ui/chat/testing'
+import {
+  awaitedMessages,
+  chatId,
+  firstMessageAt,
+  firstQuestion,
+  repliedMessages,
+} from '@app-template/ui/chat/testing'
 import { IdentityUnknownError } from '@app-template/ui/identity/domain'
 
 import { AskForm } from '#chat/ask-form.component'
 import { ChatNoDeps } from '#chat/chat.component'
-
-const replied = [firstMessageAt('completed'), sureMessage]
 
 /** The chat, with a word in each slot, which its page fills. */
 const openChat = HtmlScene.make(
@@ -27,86 +31,133 @@ const openChat = HtmlScene.make(
 )
 
 const alert = HtmlLocator.role('alert')
+/** The innermost elements that hold a text. */
+const anyText = Locator.text(/./)
 const article = HtmlLocator.role('article', { name: 'Reply' })
 const message = HtmlLocator.role('listitem')
+const news = HtmlLocator.role('status')
 const slot = Locator.text(/^slot/)
 const thinking = Locator.text('Thinking')
 
 describe('Chat', () => {
-  it.effect('opens with its loading slot, then draws its messages and the reply to come', () =>
+  it.effect('opens with its loading slot, over the form', () =>
+    Effect.gen(function* () {
+      const scene = yield* openChat
+
+      scene.keepPending('messages').expect(slot).toHaveText('slot loading')
+
+      assert.lengthOf(Scene.children(scene.view, AskForm), 1)
+    }),
+  )
+
+  it.effect('draws its messages and the reply to come, over the form', () =>
     Effect.gen(function* () {
       const scene = yield* openChat
 
       scene
-        .expect(slot)
-        .toHaveText('slot loading')
-        .loaded('messages', [firstMessageAt('started')])
+        .loaded('messages', awaitedMessages)
         .expect(slot)
         .toBeAbsent()
         .expect(message)
         .toHaveText(firstQuestion)
         .expect(thinking)
         .toHaveCount(1)
+        .expect(news)
+        .toHaveText('The assistant is replying')
+
+      assert.lengthOf(Scene.children(scene.view, AskForm), 1)
     }),
   )
 
-  it.effect('says that a reply came, and draws it', () =>
+  it.effect('says that a reply came, and draws it over the form', () =>
     Effect.gen(function* () {
       const scene = yield* openChat
 
       scene
-        .loaded('messages', [firstMessageAt('started')])
-        .expect(HtmlLocator.role('status'))
-        .toHaveText('The assistant is replying')
-        .loaded('messages', replied)
-        .expect(HtmlLocator.role('status'))
+        .loaded('messages', awaitedMessages)
+        .loaded('messages', repliedMessages)
+        .expect(news)
         .toHaveText('Reply received')
         .expect(article)
         .toHaveText('Sure.')
         .expect(thinking)
         .toBeAbsent()
+
+      assert.lengthOf(Scene.children(scene.view, AskForm), 1)
     }),
   )
 
-  it.effect('says under a question that its reply failed', () =>
+  it.effect('says that a reply failed, and so under its question', () =>
     Effect.gen(function* () {
       const scene = yield* openChat
 
       scene
+        .loaded('messages', awaitedMessages)
         .loaded('messages', [firstMessageAt('failed')])
+        .expect(news)
+        .toHaveText('Reply failed.')
         .expect(message)
         .toHaveText(`${firstQuestion}Reply failed. Ask again.`)
+    }),
+  )
+
+  it.effect('says over the form that a first read failed', () =>
+    Effect.gen(function* () {
+      const scene = yield* openChat
+
+      scene.loadFailed('messages', unreachedError).expect(slot).toHaveText('slot unavailable')
+
+      assert.lengthOf(Scene.children(scene.view, AskForm), 1)
     }),
   )
 
   it.effect.each([
     { error: unreachedError, name: 'that could not be read', said: 'slot unavailable' },
     { error: new ChatNotFoundError({ id: chatId }), name: 'gone', said: 'slot not found' },
-  ])('keeps the messages of a chat $name, and says so under them', ({ error, said }) =>
+  ])('keeps the messages and the form of a chat $name, and says so', ({ error, said }) =>
     Effect.gen(function* () {
       const scene = yield* openChat
 
       scene
-        .loaded('messages', replied)
+        .loaded('messages', repliedMessages)
         .loadFailed('messages', error)
         .expect(message)
         .toHaveCount(2)
         .expect(slot)
         .toHaveText(said)
+
+      assert.lengthOf(Scene.children(scene.view, AskForm), 1)
     }),
   )
 
-  it.effect('keeps the messages of a user unknown, and says nothing of it itself', () =>
+  it.effect('never found is its slot alone, without a form or a box for one', () =>
     Effect.gen(function* () {
       const scene = yield* openChat
 
       scene
-        .loaded('messages', replied)
+        .loadFailed('messages', new ChatNotFoundError({ id: chatId }))
+        .expect(slot)
+        .toHaveText('slot not found')
+        .expect(Locator.tag('div').pipe(Locator.and(Locator.text(/^$/))))
+        .toBeAbsent()
+
+      assert.lengthOf(Scene.children(scene.view, AskForm), 0)
+    }),
+  )
+
+  it.effect('keeps the messages and the form of a user unknown, and says nothing of it', () =>
+    Effect.gen(function* () {
+      const scene = yield* openChat
+
+      scene
+        .loaded('messages', repliedMessages)
         .loadFailed('messages', new IdentityUnknownError())
         .expect(message)
         .toHaveCount(2)
-        .expect(slot)
-        .toBeAbsent()
+        .expect(anyText)
+        .toHaveCount(2)
+
+      assert.lengthOf(Scene.children(scene.view, AskForm), 1)
     }),
   )
 
@@ -115,7 +166,7 @@ describe('Chat', () => {
       const scene = yield* openChat
 
       scene
-        .loaded('messages', replied)
+        .loaded('messages', repliedMessages)
         .childFailure(AskForm, Cause.die('a bug'))
         .expect(alert)
         .toHaveText('No message can be sent now. Reload the page.')

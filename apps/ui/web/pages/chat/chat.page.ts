@@ -4,22 +4,15 @@ import type { Html } from 'effect/ui/html'
 import { type ChatId, ChatText } from '@app-template/ui/chat/domain'
 import { Chat } from '@app-template/web/chat'
 import { InlineAlert } from '@app-template/web/kit/card.view'
-import { PageFrame } from '@app-template/web/kit/page-frame.view'
 import { Spinner } from '@app-template/web/kit/spinner.view'
 
+import { CenteredPage } from '#pages/centered-page.view'
 import { PagesRoute } from '#pages/pages.route'
 
 /** `/chats/:chatId`: an open chat, or an alert in its place once a bug breaks it. */
 export const ChatPage = <M>(h: Html.H<M>, { chatId }: { readonly chatId: ChatId }) =>
   Chat(h, {
-    fallback: () =>
-      PageFrame(h, {
-        content: [
-          h.div
-            .class('m-auto py-4')
-            .children(InlineAlert(h, `${ChatText.broken} Reload the page.`)),
-        ],
-      }),
+    fallback: () => CenteredPage(h, InlineAlert(h, `${ChatText.broken} Reload the page.`)),
     key: chatId,
     props: { chatId },
     slots: {

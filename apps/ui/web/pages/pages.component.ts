@@ -8,11 +8,11 @@ import { IdentityText } from '@app-template/ui/identity/domain'
 import { UserRecognition } from '@app-template/web/identity'
 import { Button } from '@app-template/web/kit/button.view'
 import { InlineAlert } from '@app-template/web/kit/card.view'
-import { PageFrame } from '@app-template/web/kit/page-frame.view'
 import { Spinner } from '@app-template/web/kit/spinner.view'
 import { Toasts } from '@app-template/web/kit/toasts.view'
 
 import { ApiClientNotifier, noticeId } from '#pages/api-client-notifier.component'
+import { CenteredPage } from '#pages/centered-page.view'
 import { ChatPage } from '#pages/chat/chat.page'
 import { HomePage } from '#pages/home/home.page'
 import { PagesRoute } from '#pages/pages.route'
@@ -46,25 +46,18 @@ export const Pages = Html.component({
         id === noticeId ? $.send(ApiClientListener, { _tag: 'RequestedClear' }) : $.model,
     },
     view: (h, { recognitionAttempt, route }) => {
-      const Notice = h.div.class('m-auto flex flex-col items-center gap-2 py-4')
       const Page = PagesRoute.match(route, {
         Chat: ({ params }) => ChatPage(h, params),
         Home: () =>
           HomePage(h, {
-            fallback: () =>
-              PageFrame(h, {
-                content: [Notice.children(InlineAlert(h, 'The page broke. Reload it.'))],
-              }),
+            fallback: () => CenteredPage(h, InlineAlert(h, 'The page broke. Reload it.')),
           }),
       })
-      const NotRecognised = PageFrame(h, {
-        content: [
-          Notice.children(
-            InlineAlert(h, `${IdentityText.notRecognised} Try again in a minute.`),
-            Button(h).on('click', PagesMessage.ClickedTryAgain()).children('Try again'),
-          ),
-        ],
-      })
+      const NotRecognised = CenteredPage(
+        h,
+        InlineAlert(h, `${IdentityText.notRecognised} Try again in a minute.`),
+        Button(h).on('click', PagesMessage.ClickedTryAgain()).children('Try again'),
+      )
 
       return ToastProvider(h, {
         onEmit: ({ id }) => PagesMessage.DismissedToast({ id }),
@@ -74,21 +67,16 @@ export const Pages = Html.component({
               fallback: () => NotRecognised,
               key: String(recognitionAttempt),
               slots: {
-                cookieNotKept: PageFrame(h, {
-                  content: [
-                    Notice.children(
-                      InlineAlert(
-                        h,
-                        `${IdentityText.cookieNotKept} Allow them for this site, then reload the page.`,
-                      ),
-                    ),
-                  ],
-                }),
+                cookieNotKept: CenteredPage(
+                  h,
+                  InlineAlert(
+                    h,
+                    `${IdentityText.cookieNotKept} Allow them for this site, then reload the page.`,
+                  ),
+                ),
                 notRecognised: NotRecognised,
                 recognised: [Page, UserUnknownNotifier(h, {})],
-                recognising: PageFrame(h, {
-                  content: [Notice.children(Spinner(h, IdentityText.recognising))],
-                }),
+                recognising: CenteredPage(h, Spinner(h, IdentityText.recognising)),
               } satisfies Record<Component.Slots<typeof UserRecognition>, unknown>,
             }),
             ApiClientNotifier(h, {}),

@@ -28,9 +28,8 @@ import {
 import {
   chatId,
   firstMessage,
-  firstMessageAt,
   firstQuestion,
-  sureMessage,
+  repliedMessages,
 } from '#testing/chat/chat.test-fixture'
 
 const renewsAt = '2026-12-28T20:00:00.000Z'
@@ -55,7 +54,7 @@ const askRefusals = [
     refusal: new LlmUsageLimitReachedError(),
   },
   {
-    answer: answerJson({ _tag: 'RunLimitReachedError', userId: chatId }, 429),
+    answer: answerJson({ _tag: 'RunLimitReachedError', userId: apiChat.userId }, 429),
     refusal: new RunLimitReachedError(),
   },
 ]
@@ -77,7 +76,7 @@ const recordBody = (answer: ApiAnswer) => {
   }
 }
 
-const layerOver = (answers: Parameters<typeof scriptApi>[0]) =>
+const layerChatRepositoryTest = (answers: Parameters<typeof scriptApi>[0]) =>
   ChatRepository.layer.pipe(Layer.provide(scriptApi(answers).layer))
 
 describe('ChatRepository', () => {
@@ -91,7 +90,7 @@ describe('ChatRepository', () => {
 
         assert.strictEqual(made, chatId)
         assert.deepStrictEqual(yield* sent, { message: { text: firstQuestion } })
-      }).pipe(Effect.provide(layerOver({ 'POST /chats': [answer] })))
+      }).pipe(Effect.provide(layerChatRepositoryTest({ 'POST /chats': [answer] })))
     })
 
     it.effect.each(askRefusals)(
@@ -104,7 +103,7 @@ describe('ChatRepository', () => {
 
           assert.strictEqual(error.constructor, refusal.constructor)
           assert.deepStrictEqual(yield* encodeRefusal(error), yield* encodeRefusal(refusal))
-        }).pipe(Effect.provide(layerOver({ 'POST /chats': [answer] }))),
+        }).pipe(Effect.provide(layerChatRepositoryTest({ 'POST /chats': [answer] }))),
     )
   })
 
@@ -118,17 +117,14 @@ describe('ChatRepository', () => {
 
         assert.deepStrictEqual(asked, firstMessage)
         assert.deepStrictEqual(yield* sent, { text: firstQuestion })
-      }).pipe(Effect.provide(layerOver({ [`POST ${messagesPath}`]: [answer] })))
+      }).pipe(Effect.provide(layerChatRepositoryTest({ [`POST ${messagesPath}`]: [answer] })))
     })
 
     it.effect.each([
       ...askRefusals,
       chatNotFound,
       {
-        answer: answerJson(
-          { _tag: 'RunActiveError', id: '0192d4e0-7b3a-7c00-8000-000000000031' },
-          409,
-        ),
+        answer: answerJson({ _tag: 'RunActiveError', id: apiChat.run.id }, 409),
         refusal: new RunActiveError({ chatId }),
       },
     ])("ends the api's $refusal._tag in the interface's own", ({ answer, refusal }) =>
@@ -139,7 +135,7 @@ describe('ChatRepository', () => {
 
         assert.strictEqual(error.constructor, refusal.constructor)
         assert.deepStrictEqual(yield* encodeRefusal(error), yield* encodeRefusal(refusal))
-      }).pipe(Effect.provide(layerOver({ [`POST ${messagesPath}`]: [answer] }))),
+      }).pipe(Effect.provide(layerChatRepositoryTest({ [`POST ${messagesPath}`]: [answer] }))),
     )
   })
 
@@ -150,10 +146,10 @@ describe('ChatRepository', () => {
 
         const messages = yield* chats.listMessages({ chatId })
 
-        assert.deepStrictEqual(messages, [firstMessageAt('completed'), sureMessage])
+        assert.deepStrictEqual(messages, repliedMessages)
       }).pipe(
         Effect.provide(
-          layerOver({
+          layerChatRepositoryTest({
             [`GET ${messagesPath}`]: [answerJson([apiFirstMessageAt('completed'), apiSureMessage])],
           }),
         ),
@@ -170,7 +166,7 @@ describe('ChatRepository', () => {
 
           assert.strictEqual(error.constructor, refusal.constructor)
           assert.deepStrictEqual(yield* encodeRefusal(error), yield* encodeRefusal(refusal))
-        }).pipe(Effect.provide(layerOver({ [`GET ${messagesPath}`]: [answer] }))),
+        }).pipe(Effect.provide(layerChatRepositoryTest({ [`GET ${messagesPath}`]: [answer] }))),
     )
 
     it.effect("passes a failure of the api's client on as it is", () =>
@@ -184,7 +180,7 @@ describe('ChatRepository', () => {
           { reason: error.reason._tag, status: error.response?.status },
           { reason: 'DecodeError', status: 503 },
         )
-      }).pipe(Effect.provide(layerOver({ [`GET ${messagesPath}`]: [answerDown] }))),
+      }).pipe(Effect.provide(layerChatRepositoryTest({ [`GET ${messagesPath}`]: [answerDown] }))),
     )
   })
 })

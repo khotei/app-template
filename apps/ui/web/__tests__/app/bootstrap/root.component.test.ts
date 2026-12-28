@@ -9,6 +9,7 @@ import { HtmlServer } from 'effect/ui/html'
 import { layerHttp } from 'effect/ui/html/HtmlServerHttp'
 
 import { apiUrl, scriptApi } from '@app-template/ui-kernel/api-client/testing'
+import { chatId } from '@app-template/ui/chat/testing'
 
 import { Root } from '#app/bootstrap/root.component'
 import { PagesRoute } from '#pages/pages.route'
@@ -79,4 +80,30 @@ describe('Root', () => {
       assert.notInclude(html, 'role="alert"')
     }).pipe(Effect.provide([WebConfigTest, fetch]))
   })
+
+  it.effect("opens a chat's address with a spinner", () =>
+    Effect.gen(function* () {
+      const answer = yield* serveRoutes(
+        layerHttp(Root, { document: (rendered) => rendered.html, routes: PagesRoute }),
+      )
+
+      const response = yield* answer(new Request(`http://web.test/chats/${chatId}`))
+
+      const html = yield* Effect.promise(() => response.text())
+      assert.strictEqual(response.status, 200)
+      assert.include(html, 'aria-label="Loading…"')
+    }).pipe(Effect.provide(WebConfigTest)),
+  )
+
+  it.effect('answers 404 at the address of a chat whose id is none', () =>
+    Effect.gen(function* () {
+      const answer = yield* serveRoutes(
+        layerHttp(Root, { document: (rendered) => rendered.html, routes: PagesRoute }),
+      )
+
+      const response = yield* answer(new Request('http://web.test/chats/abc'))
+
+      assert.strictEqual(response.status, 404)
+    }).pipe(Effect.provide(WebConfigTest)),
+  )
 })

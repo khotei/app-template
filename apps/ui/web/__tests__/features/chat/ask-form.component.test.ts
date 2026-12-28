@@ -2,8 +2,7 @@ import { describe, it } from '@effect/vitest'
 import { Effect, Option } from 'effect'
 import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing'
 
-import { IdentityUnknownError, RequestInvalidError } from '@app-template/ui-kernel/api-client'
-import { unreachedError } from '@app-template/ui-kernel/api-client/testing'
+import { invalidError, unreachedError } from '@app-template/ui-kernel/api-client/testing'
 import {
   ChatNotFoundError,
   LlmUsageGlobalBudgetReachedError,
@@ -13,6 +12,7 @@ import {
 } from '@app-template/ui/chat/domain'
 import { AskMessage, CreateChat } from '@app-template/ui/chat/logic'
 import { chatId, firstMessage, firstQuestion } from '@app-template/ui/chat/testing'
+import { IdentityUnknownError } from '@app-template/ui/identity/domain'
 
 import { AskFormNoDeps } from '#chat/ask-form.component'
 
@@ -25,22 +25,50 @@ const inChat = { chatId: Option.some(chatId), takesAsk: true }
 const inNone = { chatId: Option.none(), takesAsk: true }
 
 describe('AskForm', () => {
-  it.effect('sends by Enter, but neither with Shift nor while a word is composed', () =>
+  it.effect('has the cursor in its field as it opens', () =>
+    Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(AskFormNoDeps, inNone)
+
+      scene.expect(field).toHaveAttribute('autofocus')
+    }),
+  )
+
+  it.effect('asks by Enter', () =>
     Effect.gen(function* () {
       const scene = yield* HtmlScene.make(AskFormNoDeps, inChat)
 
       scene
         .type(field, text)
-        .keydown(field, 'Enter', { shift: true })
-        .expectIgnored()
-        .keydown(field, 'Enter', { composing: true })
-        .expectIgnored()
-        .expectNone()
         .keydown(field, 'Enter')
+        .expectDefaultPrevented()
         .expectExact(AskMessage.make({ chatId, text }))
         .resolve(AskMessage, [firstMessage])
-        .expect(field)
-        .toHaveValue('')
+    }),
+  )
+
+  it.effect.each([
+    { details: { shift: true }, name: 'Shift and Enter' },
+    { details: { composing: true }, name: 'the Enter that ends a composed word' },
+  ])('leaves $name to the field', ({ details }) =>
+    Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(AskFormNoDeps, inChat)
+
+      scene.type(field, text).keydown(field, 'Enter', details).expectIgnored().expectNone()
+    }),
+  )
+
+  it.effect.each([
+    { name: 'the field, and breaks no line', on: field },
+    { name: 'Send', on: send },
+  ])('asks no more while Enter is held on $name', ({ on }) =>
+    Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(AskFormNoDeps, inChat)
+
+      scene
+        .type(field, text)
+        .keydown(on, 'Enter', { repeat: true })
+        .expectDefaultPrevented()
+        .expectNone()
     }),
   )
 
@@ -59,13 +87,13 @@ describe('AskForm', () => {
     },
     {
       error: new RunActiveError({ chatId }),
-      notice: 'Your message was not sent. The assistant is still replying.',
+      notice: 'Your message was not sent. The assistant was still replying.',
     },
     {
       error: new ChatNotFoundError({ id: chatId }),
       notice: 'Your message was not sent. The chat does not exist.',
     },
-    { error: new RequestInvalidError({ issues: [] }), notice: 'Your message was not sent.' },
+    { error: invalidError, notice: 'Your message was not sent.' },
     { error: new IdentityUnknownError(), notice: 'Your message was not sent.' },
     { error: unreachedError, notice: 'Your message may have been sent.' },
   ])('says "$notice" at $error._tag', ({ error, notice: said }) =>

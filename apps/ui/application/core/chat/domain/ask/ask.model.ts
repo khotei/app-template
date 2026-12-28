@@ -7,19 +7,31 @@ import { RunActiveError } from '#chat/domain/run/run.model'
 export class LlmUsageLimitReachedError extends Schema.TaggedError<LlmUsageLimitReachedError>()(
   'LlmUsageLimitReachedError',
   {},
-) {}
+) {
+  override get message() {
+    return 'the spend of the user reached their limit'
+  }
+}
 
 /** Every user's spend together reached the global budget. */
 export class LlmUsageGlobalBudgetReachedError extends Schema.TaggedError<LlmUsageGlobalBudgetReachedError>()(
   'LlmUsageGlobalBudgetReachedError',
   {},
-) {}
+) {
+  override get message() {
+    return 'the spend of all users reached the global budget'
+  }
+}
 
 /** The user has as many active Runs as their limit. */
 export class RunLimitReachedError extends Schema.TaggedError<RunLimitReachedError>()(
   'RunLimitReachedError',
   {},
-) {}
+) {
+  override get message() {
+    return 'the user has as many active Runs as their limit'
+  }
+}
 
 /** A question a limit refused, in a new chat or in one there is. */
 export const AskLimitError = Schema.Union([

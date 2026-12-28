@@ -14,7 +14,11 @@ export const PageFrame = <M, C extends View.Children<M>, F extends View.Children
     content,
     foot,
     opensAt = 'top',
-  }: { readonly content: C; readonly foot?: F; readonly opensAt?: keyof typeof startLooks },
+  }: {
+    readonly content: C
+    readonly foot?: F | undefined
+    readonly opensAt?: keyof typeof startLooks
+  },
 ) =>
   h.div
     .class('flex h-dvh flex-col p-2')

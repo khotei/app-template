@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { ConfigProvider, Effect, Layer } from 'effect'
+import { Array as Arr, ConfigProvider, Effect, Layer } from 'effect'
 import { TestClock } from 'effect/testing'
 import { Router } from 'effect/ui'
 import { HtmlLocator, HtmlPlay } from 'effect/ui/html/testing'
@@ -22,7 +22,7 @@ import {
   chatId,
   firstQuestion,
   messagesPath,
-  secondMessage,
+  secondQuestion,
 } from '@app-template/ui/chat/testing'
 
 import { Root } from '#app/bootstrap/root.component'
@@ -35,11 +35,12 @@ const home = PagesRoute.Home.href()
 const ask = `POST ${messagesPath}`
 const reads = `GET ${messagesPath}`
 
-/** What a browser gives the page opened at `url`: its address, and the api's in its settings. */
-const buildBrowser = (url: string) =>
-  Layer.merge(
+/** A browser that opens `url`, its `fetch` the script's, the api's address in the page's settings. */
+const layerBrowserTest = (url: string, fetch: ReturnType<typeof scriptApi>['fetch']) =>
+  Layer.mergeAll(
     ConfigProvider.layer(ConfigProvider.fromUnknown({ VITE_API_URL: apiUrl })),
     Router.memory({ routes: PagesRoute, url }),
+    fetch,
   ).pipe(Layer.provideMerge(TestHost.layer()))
 
 const identity = { userId: '01980000-0000-7000-8000-000000000001' }
@@ -85,7 +86,7 @@ describe('Pages', () => {
           yield* play.expect(HtmlLocator.role('status', { name: 'Loading…' })).toHaveCount(1)
 
           assert.deepStrictEqual(yield* calls, ['POST /identity'])
-        }).pipe(Effect.provide([buildBrowser(chat), fetch]))
+        }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
       },
     )
 
@@ -108,7 +109,7 @@ describe('Pages', () => {
           yield* play.expect(notice).toBeAbsent()
           yield* play.expect(HtmlLocator.role('button')).toBeAbsent()
           assert.deepStrictEqual(yield* calls, ['POST /identity', 'GET /identity'])
-        }).pipe(Effect.provide([buildBrowser(chat), fetch]))
+        }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
       },
     )
 
@@ -125,7 +126,7 @@ describe('Pages', () => {
 
         yield* play.expect(reply).toHaveCount(1)
         yield* play.expect(alert).toBeAbsent()
-      }).pipe(Effect.provide([buildBrowser(chat), fetch]))
+      }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
     })
 
     it.effect('says in an alert that the recognition itself broke', () =>
@@ -136,7 +137,7 @@ describe('Pages', () => {
         yield* play.expect(HtmlLocator.role('button', { name: 'Try again' })).toHaveCount(1)
       }).pipe(
         // A call no answer is scripted for is a defect, in place of a bug of the recognition.
-        Effect.provide([buildBrowser(chat), scriptApi({}).fetch]),
+        Effect.provide(layerBrowserTest(chat, scriptApi({}).fetch)),
       ),
     )
   })
@@ -153,7 +154,7 @@ describe('Pages', () => {
         yield* TestClock.adjust('5 seconds')
 
         yield* play.expect(notice).toHaveCount(1)
-      }).pipe(Effect.provide([buildBrowser(chat), fetch]))
+      }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
     })
 
     it.effect('stays closed as another request is answered, and is back at the next loss', () => {
@@ -170,7 +171,7 @@ describe('Pages', () => {
         yield* events.publish(lost)
 
         yield* play.expect(notice).toHaveCount(1)
-      }).pipe(Effect.provide([RootLayer.pipe(Layer.provideMerge(buildBrowser(home))), fetch]))
+      }).pipe(Effect.provide(RootLayer.pipe(Layer.provideMerge(layerBrowserTest(home, fetch)))))
     })
   })
 
@@ -197,23 +198,23 @@ describe('Pages', () => {
           reads,
           reads,
         ])
-      }).pipe(Effect.provide([buildBrowser(home), fetch]))
+      }).pipe(Effect.provide(layerBrowserTest(home, fetch)))
     })
 
     it.effect('takes a draft, and no ask, while its reply is to come', () => {
       const { calls, fetch } = scriptApi(knownUser(answerStarted, answerReplied))
       return Effect.gen(function* () {
         const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
-        yield* play.type(field, secondMessage.text)
+        yield* play.type(field, secondQuestion)
 
         yield* play.expect(send).toHaveAttribute('aria-disabled', 'true')
         yield* play.keydown(field, 'Enter')
         yield* TestClock.adjust('2 seconds')
 
         yield* play.expect(send).toHaveAttribute('aria-disabled', false)
-        yield* play.expect(field).toHaveValue(secondMessage.text)
-        assert.deepStrictEqual((yield* calls).slice(2), [reads, reads])
-      }).pipe(Effect.provide([buildBrowser(chat), fetch]))
+        yield* play.expect(field).toHaveValue(secondQuestion)
+        assert.deepStrictEqual(Arr.drop(yield* calls, 2), [reads, reads])
+      }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
     })
 
     it.effect('keeps on the page a question the api took, while the read after it fails', () => {
@@ -223,7 +224,7 @@ describe('Pages', () => {
       })
       return Effect.gen(function* () {
         const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
-        yield* play.type(field, secondMessage.text)
+        yield* play.type(field, secondQuestion)
 
         yield* play.click(send)
         yield* play.expect(message).toHaveCount(3)
@@ -233,8 +234,8 @@ describe('Pages', () => {
         yield* play.expect(alert).toHaveText('The messages could not be read. Checking again.')
         yield* play.expect(message).toHaveCount(3)
         yield* play.expect(field).toHaveValue('')
-        assert.deepStrictEqual((yield* calls).slice(2), [reads, ask, reads])
-      }).pipe(Effect.provide([buildBrowser(chat), fetch]))
+        assert.deepStrictEqual(Arr.drop(yield* calls, 2), [reads, ask, reads])
+      }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
     })
 
     it.effect('is read at once after an ask whose answer was lost, which it may hold', () => {
@@ -247,14 +248,14 @@ describe('Pages', () => {
       })
       return Effect.gen(function* () {
         const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
-        yield* play.type(field, secondMessage.text)
+        yield* play.type(field, secondQuestion)
 
         yield* play.click(send)
 
         yield* play.expect(message).toHaveCount(3)
         yield* play.expect(Locator.text('Your message may have been sent.')).toHaveCount(1)
-        assert.deepStrictEqual((yield* calls).slice(2), [reads, ask, reads])
-      }).pipe(Effect.provide([buildBrowser(chat), fetch]))
+        assert.deepStrictEqual(Arr.drop(yield* calls, 2), [reads, ask, reads])
+      }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
     })
 
     it.effect('that is not found leads to a new one, the user recognised once', () => {
@@ -275,7 +276,7 @@ describe('Pages', () => {
         yield* play.expect(alert).toBeAbsent()
         yield* play.expect(field).toHaveCount(1)
         assert.deepStrictEqual(yield* calls, ['POST /identity', 'GET /identity', reads])
-      }).pipe(Effect.provide([buildBrowser(chat), fetch]))
+      }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
     })
 
     it.effect('of a user the api lost keeps the draft, says so for good and calls no more', () => {
@@ -298,8 +299,8 @@ describe('Pages', () => {
         yield* play.expect(field).toHaveValue('And then?')
         yield* play.expect(send).toHaveAttribute('aria-disabled', 'true')
         yield* play.expect(reply).toHaveCount(1)
-        assert.deepStrictEqual((yield* calls).slice(3), [ask, reads])
-      }).pipe(Effect.provide([buildBrowser(chat), fetch]))
+        assert.deepStrictEqual(Arr.drop(yield* calls, 2), [reads, ask, reads])
+      }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
     })
 
     it.effect('broken by a bug says so in its place', () => {
@@ -309,7 +310,7 @@ describe('Pages', () => {
         const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
 
         yield* play.expect(alert).toHaveText('The chat broke. Reload the page.')
-      }).pipe(Effect.provide([buildBrowser(chat), fetch]))
+      }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
     })
 
     it.effect('left in the middle of an ask gives the draft back by Back', () => {
@@ -326,7 +327,7 @@ describe('Pages', () => {
 
         yield* play.expect(field).toHaveValue(firstQuestion)
         yield* play.expect(Locator.text('Your message may have been sent.')).toHaveCount(1)
-      }).pipe(Effect.provide([buildBrowser(home), fetch]))
+      }).pipe(Effect.provide(layerBrowserTest(home, fetch)))
     })
   })
 })

@@ -2,6 +2,8 @@ import { Array as Arr, Effect, Layer, Record, Schema, SchemaIssue } from 'effect
 import { FetchHttpClient, HttpClientError, HttpClientRequest } from 'effect/http'
 import { Spy } from 'effect/testing'
 
+import { RequestInvalidError } from '@app-template/application/public/rest-api'
+
 import { ApiClient } from '#kernel/api-client/api.client'
 
 /** A fixture: the address of the stand-in api, which a host's settings name. */
@@ -11,6 +13,9 @@ export const apiUrl = 'http://api.test'
 export const unreachedError = new HttpClientError.HttpClientError({
   reason: new HttpClientError.TransportError({ request: HttpClientRequest.get(apiUrl) }),
 })
+
+/** A fixture: the api's refusal of the call itself as invalid. */
+export const invalidError = new RequestInvalidError({ issues: [] })
 
 /** A fixture: the client's own failure of an answer of another shape than the contract's. */
 export const otherShapeError = new Schema.SchemaError(new SchemaIssue.MissingKey(undefined))

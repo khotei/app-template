@@ -2,8 +2,11 @@ import { assert, describe, it } from '@effect/vitest'
 import { Effect, Option } from 'effect'
 import { Story } from 'effect/ui/testing'
 
-import { RequestInvalidError } from '@app-template/ui-kernel/api-client'
-import { otherShapeError, unreachedError } from '@app-template/ui-kernel/api-client/testing'
+import {
+  invalidError,
+  otherShapeError,
+  unreachedError,
+} from '@app-template/ui-kernel/api-client/testing'
 import { IdentityUnknownError } from '@app-template/ui/identity/domain'
 
 import { AskMessage } from '#chat/commands/ask-message.command'
@@ -44,20 +47,29 @@ describe('AskFormLogic', () => {
       }),
     )
 
-    it.effect('asks in its chat, and clears the draft once the api took it', () =>
+    it.effect('asks in its chat', () =>
       Effect.gen(function* () {
         const story = yield* Story.make(AskFormLogic, inChat)
 
-        story.send(type(text)).send(request).expectExact(AskMessage.make({ chatId, text }))
-        assert.deepStrictEqual(story.model, { delivery: AskDelivery.Asking(), draft: text })
+        story
+          .send(type(text))
+          .send(request)
+          .expectExact(AskMessage.make({ chatId, text }))
+          .resolve(AskMessage, [firstMessage])
+      }),
+    )
 
-        story.resolve(AskMessage, [firstMessage])
+    it.effect('clears the draft once the api took it', () =>
+      Effect.gen(function* () {
+        const story = yield* Story.make(AskFormLogic, inChat)
+
+        story.send(type(text)).send(request).resolve(AskMessage, [firstMessage])
 
         assert.deepStrictEqual(story.model, { delivery: AskDelivery.Idle(), draft: '' })
       }),
     )
 
-    it.effect('keeps what is typed on while the question is sent, and asks once', () =>
+    it.effect('asks once while the question is sent', () =>
       Effect.gen(function* () {
         const story = yield* Story.make(AskFormLogic, inChat)
 
@@ -69,6 +81,19 @@ describe('AskFormLogic', () => {
           .send(request)
           .expectExact(AskMessage.make({ chatId, text }))
           .resolve(AskMessage, [firstMessage])
+      }),
+    )
+
+    it.effect('keeps what is typed on while the question is sent', () =>
+      Effect.gen(function* () {
+        const story = yield* Story.make(AskFormLogic, inChat)
+
+        story
+          .send(type(text))
+          .send(request)
+          .keepPending(AskMessage)
+          .send(type(longer))
+          .resolve(AskMessage, [firstMessage])
 
         assert.deepStrictEqual(story.model, { delivery: AskDelivery.Idle(), draft: longer })
       }),
@@ -78,7 +103,7 @@ describe('AskFormLogic', () => {
       { delivery: refused, error: new RunLimitReachedError(), name: 'refused' },
       {
         delivery: AskDelivery.Invalid(),
-        error: new RequestInvalidError({ issues: [] }),
+        error: invalidError,
         name: 'the api took as invalid',
       },
       {
@@ -104,7 +129,7 @@ describe('AskFormLogic', () => {
       { delivery: AskDelivery.Idle(), error: new RunLimitReachedError(), name: 'a refusal' },
       {
         delivery: AskDelivery.Idle(),
-        error: new RequestInvalidError({ issues: [] }),
+        error: invalidError,
         name: 'an invalid call',
       },
       { delivery: AskDelivery.Idle(), error: unreachedError, name: 'a lost answer' },
@@ -126,47 +151,45 @@ describe('AskFormLogic', () => {
   })
 })
 
-describe('AskFormPolicy', () => {
-  describe('buildAsk', () => {
-    it.each([
-      { delivery: AskDelivery.Idle(), name: 'a first ask' },
-      { delivery: refused, name: 'an ask refused' },
-      { delivery: AskDelivery.Invalid(), name: 'an ask taken as invalid' },
-      { delivery: AskDelivery.Lost(), name: 'an ask whose answer was lost' },
-    ])('asks the draft at $name', ({ delivery }) => {
-      const ask = AskFormPolicy.buildAsk({ delivery, draft: text }, inChat)
+describe('AskFormPolicy.buildAsk', () => {
+  it.each([
+    { delivery: AskDelivery.Idle(), name: 'a first ask' },
+    { delivery: refused, name: 'an ask refused' },
+    { delivery: AskDelivery.Invalid(), name: 'an ask taken as invalid' },
+    { delivery: AskDelivery.Lost(), name: 'an ask whose answer was lost' },
+  ])('asks the draft at $name', ({ delivery }) => {
+    const ask = AskFormPolicy.buildAsk({ delivery, draft: text }, inChat)
 
-      assert.deepStrictEqual(ask, Option.some(text))
-    })
-
-    it.each([
-      { draft: ' \n', name: 'a blank text' },
-      { draft: 'a'.repeat(20_001), name: 'a text too long' },
-      { name: 'a chat that takes none', takesAsk: false },
-      { delivery: AskDelivery.Asking(), name: 'an ask still out' },
-      { delivery: AskDelivery.UserUnknown(), name: 'a user unknown' },
-    ])(
-      'asks nothing for $name',
-      ({ delivery = AskDelivery.Idle(), draft = text, takesAsk = true }) => {
-        const ask = AskFormPolicy.buildAsk({ delivery, draft }, { ...inChat, takesAsk })
-
-        assert.deepStrictEqual(ask, Option.none())
-      },
-    )
+    assert.deepStrictEqual(ask, Option.some(text))
   })
 
-  describe('buildRestored', () => {
-    it.each([
-      { delivery: AskDelivery.Asking(), restored: AskDelivery.Lost() },
-      { delivery: AskDelivery.Idle(), restored: AskDelivery.Idle() },
-      { delivery: AskDelivery.Invalid(), restored: AskDelivery.Idle() },
-      { delivery: AskDelivery.Lost(), restored: AskDelivery.Lost() },
-      { delivery: refused, restored: AskDelivery.Idle() },
-      { delivery: AskDelivery.UserUnknown(), restored: AskDelivery.Idle() },
-    ])('brings $delivery._tag back as $restored._tag, with the draft', ({ delivery, restored }) => {
-      const model = AskFormPolicy.buildRestored({ delivery, draft: text })
+  it.each([
+    { draft: ' \n', name: 'a blank text' },
+    { draft: 'a'.repeat(20_001), name: 'a text too long' },
+    { name: 'a chat that takes none', takesAsk: false },
+    { delivery: AskDelivery.Asking(), name: 'an ask still out' },
+    { delivery: AskDelivery.UserUnknown(), name: 'a user unknown' },
+  ])(
+    'asks nothing for $name',
+    ({ delivery = AskDelivery.Idle(), draft = text, takesAsk = true }) => {
+      const ask = AskFormPolicy.buildAsk({ delivery, draft }, { ...inChat, takesAsk })
 
-      assert.deepStrictEqual(model, { delivery: restored, draft: text })
-    })
+      assert.deepStrictEqual(ask, Option.none())
+    },
+  )
+})
+
+describe('AskFormPolicy.buildRestored', () => {
+  it.each([
+    { delivery: AskDelivery.Asking(), restored: AskDelivery.Lost() },
+    { delivery: AskDelivery.Idle(), restored: AskDelivery.Idle() },
+    { delivery: AskDelivery.Invalid(), restored: AskDelivery.Idle() },
+    { delivery: AskDelivery.Lost(), restored: AskDelivery.Lost() },
+    { delivery: refused, restored: AskDelivery.Idle() },
+    { delivery: AskDelivery.UserUnknown(), restored: AskDelivery.Idle() },
+  ])('brings $delivery._tag back as $restored._tag, with the draft', ({ delivery, restored }) => {
+    const model = AskFormPolicy.buildRestored({ delivery, draft: text })
+
+    assert.deepStrictEqual(model, { delivery: restored, draft: text })
   })
 })

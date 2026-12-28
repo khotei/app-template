@@ -3,22 +3,25 @@ import { Effect, Layer, Stream } from 'effect'
 import { TestClock } from 'effect/testing'
 import { TestQuery } from 'effect/ui/testing'
 
-import { RequestInvalidError } from '@app-template/ui-kernel/api-client'
-import { otherShapeError, unreachedError } from '@app-template/ui-kernel/api-client/testing'
+import {
+  invalidError,
+  otherShapeError,
+  unreachedError,
+} from '@app-template/ui-kernel/api-client/testing'
 import { IdentityUnknownError } from '@app-template/ui/identity/domain'
 
 import { ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import { ChatRepository } from '#chat/infra/chat.repository'
 import { ListMessages } from '#chat/queries/list-messages.query'
-import { chatId, firstMessageAt, sureMessage } from '#testing/chat/chat.test-fixture'
+import { awaitedMessages, chatId, repliedMessages } from '#testing/chat/chat.test-fixture'
 
-const awaited = Effect.succeed([firstMessageAt('started')])
-const replied = Effect.succeed([firstMessageAt('completed'), sureMessage])
+const awaited = Effect.succeed(awaitedMessages)
+const replied = Effect.succeed(repliedMessages)
 const notFound = Effect.fail(new ChatNotFoundError({ id: chatId }))
 const userUnknown = Effect.fail(new IdentityUnknownError())
 
 /** `ListMessages` over reads that end in turn as `ends`; one more is a defect. */
-const layerReads = (
+const layerListMessagesTest = (
   ...ends: ReadonlyArray<ReturnType<ChatRepository['Service']['listMessages']>>
 ) => {
   const rest = [...ends]
@@ -46,11 +49,7 @@ describe('ListMessages', () => {
   it.effect.each([
     { end: awaited, name: '2 s after an answer that awaits a reply', wait: 2000 },
     { end: Effect.fail(unreachedError), name: '10 s after an api not reached', wait: 10_000 },
-    {
-      end: Effect.fail(new RequestInvalidError({ issues: [] })),
-      name: '10 s after a refused request',
-      wait: 10_000,
-    },
+    { end: Effect.fail(invalidError), name: '10 s after a refused request', wait: 10_000 },
     { end: Effect.fail(otherShapeError), name: '10 s after another shape', wait: 10_000 },
   ])('reads again $name, no sooner', ({ end, wait }) =>
     Effect.gen(function* () {
@@ -62,7 +61,7 @@ describe('ListMessages', () => {
       const after = yield* countReads
 
       assert.deepStrictEqual({ after, before }, { after: 2, before: 1 })
-    }).pipe(Effect.provide(layerReads(end, replied))),
+    }).pipe(Effect.provide(layerListMessagesTest(end, replied))),
   )
 
   it.effect.each([
@@ -76,28 +75,28 @@ describe('ListMessages', () => {
       yield* TestClock.adjust('10 minutes')
 
       assert.strictEqual(yield* countReads, 2)
-    }).pipe(Effect.provide(layerReads(awaited, end))),
+    }).pipe(Effect.provide(layerListMessagesTest(awaited, end))),
   )
 
   it.effect.each([
-    { end: replied, name: 'its tab is shown after a reply', setBack: TestQuery.setVisible },
+    { end: replied, name: 'its tab is shown after a reply', set: TestQuery.setVisible },
     {
       end: userUnknown,
       name: 'its tab is shown after a user unknown',
-      setBack: TestQuery.setVisible,
+      set: TestQuery.setVisible,
     },
-    { end: replied, name: 'it is online after a reply', setBack: TestQuery.setOnline },
-  ])('reads no more as $name', ({ end, setBack }) =>
+    { end: replied, name: 'it is online after a reply', set: TestQuery.setOnline },
+  ])('reads no more as $name', ({ end, set }) =>
     Effect.gen(function* () {
       yield* watch
-      yield* setBack(false)
+      yield* set(false)
       yield* TestClock.adjust('10 minutes')
 
-      yield* setBack(true)
+      yield* set(true)
       yield* TestClock.adjust(0)
 
       assert.strictEqual(yield* countReads, 1)
-    }).pipe(Effect.provide(layerReads(end))),
+    }).pipe(Effect.provide(layerListMessagesTest(end))),
   )
 
   it.effect('reads nothing in a hidden tab, and the read that fell due as it is shown', () =>
@@ -111,6 +110,6 @@ describe('ListMessages', () => {
       yield* TestClock.adjust(0)
 
       assert.deepStrictEqual({ hidden, shown: yield* countReads }, { hidden: 1, shown: 2 })
-    }).pipe(Effect.provide(layerReads(awaited, replied))),
+    }).pipe(Effect.provide(layerListMessagesTest(awaited, replied))),
   )
 })

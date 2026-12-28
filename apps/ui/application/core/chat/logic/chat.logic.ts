@@ -6,21 +6,21 @@ import { ChatNews, ChatNewsPolicy } from '#chat/logic/chat-news.logic'
 import { ChatScreenPolicy } from '#chat/logic/chat-screen.logic'
 import { ListMessages } from '#chat/queries/list-messages.query'
 
-const ChatMessage = UiSchema.TaggedEnum({ ChangedMessages: {} })
+const ChatLogicMessage = UiSchema.TaggedEnum({ ChangedMessages: {} })
 
 /**
  * One open chat without its view, which each interface adds: it draws the messages itself and takes
  * by a slot what stands in their place, or under them, while there is no more to read.
  */
 export const ChatLogic = Component.define({
-  message: ChatMessage,
+  message: ChatLogicMessage,
   model: Schema.Struct({ news: ChatNews }),
   name: 'Chat',
   props: Schema.Struct({ chatId: ChatId }),
   queries: {
     messages: {
       args: ({ props }) => props,
-      onChange: () => ChatMessage.ChangedMessages(),
+      onChange: () => ChatLogicMessage.ChangedMessages(),
       query: ListMessages,
     },
   },

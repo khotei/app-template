@@ -2,12 +2,12 @@ import { Array as Arr, Option } from 'effect'
 import { Component } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 
-import { AskText, ChatText } from '@app-template/ui/chat/domain'
+import { ChatText } from '@app-template/ui/chat/domain'
 import { ChatLogic, ChatScreen, ChatScreenPolicy, ListMessages } from '@app-template/ui/chat/logic'
-import { InlineAlert } from '@app-template/web/kit/card.view'
 import { PageFrame } from '@app-template/web/kit/page-frame.view'
 
 import { AskForm } from '#chat/ask-form.component'
+import { AskFormBroken } from '#chat/ask-form.view'
 import { Messages } from '#chat/messages.view'
 
 /**
@@ -17,8 +17,6 @@ import { Messages } from '#chat/messages.view'
 export const ChatNoDeps = Html.component(ChatLogic).make({
   view: (h, { news }) => {
     const screen = ChatScreenPolicy.build(h.queries.messages)
-    const hasForm = ChatScreenPolicy.hasForm(screen)
-    // Under the messages, or in the middle of a chat that shows none.
     const Slot = h.div.class('self-center', Arr.isReadonlyArrayEmpty(screen.messages) && 'my-auto')
 
     return PageFrame(h, {
@@ -35,16 +33,17 @@ export const ChatNoDeps = Html.component(ChatLogic).make({
           }),
         ),
       ],
-      foot: [
-        hasForm &&
-          AskForm(h, {
-            fallback: () => InlineAlert(h, `${AskText.broken} Reload the page.`),
-            props: {
-              chatId: Option.some(h.props.chatId),
-              takesAsk: ChatScreenPolicy.takesAsk(screen),
-            },
-          }),
-      ],
+      foot: ChatScreenPolicy.hasForm(screen)
+        ? [
+            AskForm(h, {
+              fallback: () => AskFormBroken(h),
+              props: {
+                chatId: Option.some(h.props.chatId),
+                takesAsk: ChatScreenPolicy.isOpenToAsk(screen),
+              },
+            }),
+          ]
+        : undefined,
       opensAt: 'end',
     })
   },

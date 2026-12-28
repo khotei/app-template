@@ -10,7 +10,13 @@ const UserUnknownNotifierMessage = UiSchema.TaggedEnum({ HeardUserUnknown: {} })
 
 const usersUnknown = Subscription.make(
   'UsersUnknown',
-  Stream.unwrap(Effect.map(ApiClientEvents, ({ subscribe }) => subscribe)).pipe(
+  Stream.unwrap(
+    Effect.gen(function* () {
+      const events = yield* ApiClientEvents
+
+      return events.subscribe
+    }),
+  ).pipe(
     Stream.filter(({ status }) => status === 401),
     Stream.map(() => UserUnknownNotifierMessage.HeardUserUnknown()),
   ),

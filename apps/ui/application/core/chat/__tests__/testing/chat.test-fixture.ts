@@ -26,9 +26,18 @@ export const sureMessage = new AssistantMessage({
   text: 'Sure.',
 })
 
+/** A fixture: the chat's messages while the first reply is still to come. */
+export const awaitedMessages = [firstMessageAt('started')]
+
+/** A fixture: the chat's messages once `sureMessage` replied. */
+export const repliedMessages = [firstMessageAt('completed'), sureMessage]
+
+/** A fixture: the question of `secondMessage`, as a form asks it. */
+export const secondQuestion = MessageText.make('And in Porto?')
+
 /** A fixture: a second question asked after `sureMessage`, its reply still to come. */
 export const secondMessage = new UserMessage({
   id: MessageId.make('0192d4e0-7b3a-7c00-8000-000000000040'),
   runStatus: 'queued',
-  text: 'And in Porto?',
+  text: secondQuestion,
 })

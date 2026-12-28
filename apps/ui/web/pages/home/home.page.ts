@@ -2,9 +2,8 @@ import { Option, Schema } from 'effect'
 import { Command, Router, UiSchema } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 
-import { AskText, ChatId } from '@app-template/ui/chat/domain'
-import { AskForm } from '@app-template/web/chat'
-import { InlineAlert } from '@app-template/web/kit/card.view'
+import { ChatId } from '@app-template/ui/chat/domain'
+import { AskForm, AskFormBroken } from '@app-template/web/chat'
 import { PageFrame } from '@app-template/web/kit/page-frame.view'
 
 import { PagesRoute } from '#pages/pages.route'
@@ -29,7 +28,7 @@ export const HomePage = Html.component({
       content: [
         h.div.class('my-auto py-4').children(
           AskForm(h, {
-            fallback: () => InlineAlert(h, `${AskText.broken} Reload the page.`),
+            fallback: () => AskFormBroken(h),
             onEmit: { CreatedChat: ({ chatId }) => HomePageMessage.CreatedChatAskForm({ chatId }) },
             props: { chatId: Option.none(), takesAsk: true },
           }),

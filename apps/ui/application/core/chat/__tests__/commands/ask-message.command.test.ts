@@ -9,16 +9,13 @@ import { ChatRepository } from '#chat/infra/chat.repository'
 import { ListMessages } from '#chat/queries/list-messages.query'
 import {
   chatId,
-  firstMessageAt,
-  firstQuestion,
+  repliedMessages,
   secondMessage,
-  sureMessage,
+  secondQuestion,
 } from '#testing/chat/chat.test-fixture'
 
-const read = [firstMessageAt('completed'), sureMessage]
-
 /** The Command over an api that takes `secondMessage`, and whose reads answer `messages`. */
-const layerAskMessage = (messages: ReadonlyArray<Message>) =>
+const layerAskMessageTest = (messages: ReadonlyArray<Message>) =>
   Layer.merge(AskMessage.layerNoDeps, ListMessages.layerNoDeps).pipe(
     Layer.provide(
       Layer.mock(ChatRepository, {
@@ -32,16 +29,16 @@ const layerAskMessage = (messages: ReadonlyArray<Message>) =>
 
 describe('AskMessage', () => {
   it.effect.each([
-    { messages: read, name: 'after the messages last read' },
-    { messages: [...read, secondMessage], name: 'once, where a read already holds it' },
+    { messages: repliedMessages, name: 'after the messages last read' },
+    { messages: [...repliedMessages, secondMessage], name: 'once, where a read already holds it' },
   ])('answers the question the api took $name', ({ messages }) =>
     Effect.gen(function* () {
       const ask = yield* AskMessage
       yield* ListMessages.get({ chatId })
 
-      const asked = yield* ask({ chatId, text: firstQuestion })
+      const asked = yield* ask({ chatId, text: secondQuestion })
 
-      assert.deepStrictEqual(asked, [...read, secondMessage])
-    }).pipe(Effect.provide(layerAskMessage(messages))),
+      assert.deepStrictEqual(asked, [...repliedMessages, secondMessage])
+    }).pipe(Effect.provide(layerAskMessageTest(messages))),
   )
 })

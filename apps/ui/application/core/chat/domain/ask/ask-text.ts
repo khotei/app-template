@@ -4,7 +4,7 @@ const refusals = {
   ChatNotFoundError: 'The chat does not exist.',
   LlmUsageGlobalBudgetReachedError: 'The budget all users share is spent.',
   LlmUsageLimitReachedError: 'Your limit is reached.',
-  RunActiveError: 'The assistant is still replying.',
+  RunActiveError: 'The assistant was still replying.',
   RunLimitReachedError: 'Too many of your messages wait for a reply.',
 } as const satisfies Record<AskRefusedError['_tag'], string>
 

@@ -7,6 +7,13 @@ import { ChatScreen } from '#chat/logic/chat-screen.logic'
 export const ChatNews = Schema.Literals(['none', 'replying', 'replied', 'replyFailed'])
 export type ChatNews = typeof ChatNews.Type
 
+const isReplyAwaited = {
+  none: false,
+  replied: false,
+  replyFailed: false,
+  replying: true,
+} as const satisfies Record<ChatNews, boolean>
+
 const buildLastNews = (messages: ReadonlyArray<Message>): ChatNews =>
   Option.match(Arr.last(messages), {
     onNone: () => 'none' as const,
@@ -23,7 +30,7 @@ export class ChatNewsPolicy {
     ChatScreen.match(screen, {
       Loading: () => news,
       NotFound: () => news,
-      Ready: ({ messages }) => (news === 'replying' ? buildLastNews(messages) : news),
+      Ready: ({ messages }) => (isReplyAwaited[news] ? buildLastNews(messages) : news),
       Replying: () => 'replying' as const,
       Unavailable: () => news,
       UserUnknown: () => news,

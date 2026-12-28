@@ -328,6 +328,5 @@ No row reaches these:
   only what it can read.
 - **The race under `MODE=stack`:** tried once, it gave 202 and 409, probably with no overlap; by the
   code E1's 500 can happen there too, and M2 leaves it out, as a pair costs an ask and may miss.
-- **A browser's session:** the web has no chat yet ([`web-app`](roadmap.md#7-web-app)).
 - **A deploy on AWS:** the rows run on floci alone
   ([`aws-deployment`](roadmap.md#9-aws-deployment)).

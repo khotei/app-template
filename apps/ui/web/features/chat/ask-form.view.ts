@@ -10,6 +10,7 @@ import {
   AskFormPolicy,
 } from '@app-template/ui/chat/logic'
 import { Button } from '@app-template/web/kit/button.view'
+import { InlineAlert } from '@app-template/web/kit/card.view'
 
 type H = Html.H<typeof AskFormMessage.Type>
 type Model = Component.Model<typeof AskFormLogic>
@@ -48,16 +49,10 @@ export const AskField = (h: H, { delivery, draft }: Model, { chatId }: Props) =>
       rows: '1',
     })
     .class(
-      'field-sizing-content max-h-60 min-w-0 grow resize-none bg-transparent outline-hidden px-4 py-2.5 text-lead placeholder:text-subtle-foreground',
+      'field-sizing-content max-h-60 resize-none bg-transparent outline-hidden px-4 py-2.5 text-lead placeholder:text-subtle-foreground',
     )
     .value(draft)
     .on('input', ({ value }) => AskFormMessage.UpdatedDraft({ text: value }))
-    .on(
-      'keydown',
-      ({ composing, key, shift }) =>
-        key === 'Enter' && !shift && !composing ? AskFormMessage.RequestedAsk() : undefined,
-      { preventDefault: true },
-    )
 
 /** Off while there is nothing to send; it keeps the focus, so whoever pressed it goes on from there. */
 export const SendButton = (h: H, model: Model, props: Props) =>
@@ -67,3 +62,7 @@ export const SendButton = (h: H, model: Model, props: Props) =>
     tone: 'primary',
     type: 'submit',
   }).children('Send')
+
+/** What stands in the form's place once a bug broke it. */
+export const AskFormBroken = <M>(h: Html.H<M>) =>
+  InlineAlert(h, `${AskText.broken} Reload the page.`)
