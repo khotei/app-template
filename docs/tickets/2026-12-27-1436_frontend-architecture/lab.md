@@ -462,7 +462,8 @@ ticket and is checked against it first.
   `runtime/apps/web.app.ts` — open
 - The chat's cookie does not cross two origins under CORS `*`: it needs the web's exact origin and
   `credentials: true` on the api, and `credentials: 'include'` in the web's client —
-  `apps/api/api.layer.ts`, `apps/ui/web/app/infra/api-http-client.layer.ts` — open, for the identity ticket
+  `apps/api/api.layer.ts`, `apps/ui/web/app/infra/api-http-client.layer.ts` — done in
+  `web-identity`, L1 and L2
 - Under `MODE=stack` the page cannot reach the api: floci answers the preflight at a Function URL
   itself, with no CORS header. Whether it honours the `cors` prop of Alchemy's Function URL was not
   tried — `runtime/apps/api.app.ts` — open

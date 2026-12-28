@@ -5,12 +5,14 @@
   "imports": {
     "#app/*": "./app/*.ts",
     "#health/*": "./features/health/*.ts",
+    "#identity/*": "./features/identity/*.ts",
     "#kit/*": "./kit/*.ts",
     "#pages/*": "./pages/*.ts",
     "#testing/*": "./__tests__/testing/*.ts"
   },
   "exports": {
     "./health": "./features/health/index.ts",
+    "./identity": "./features/identity/index.ts",
     "./kit/*": "./kit/*.ts"
   },
   "scripts": {

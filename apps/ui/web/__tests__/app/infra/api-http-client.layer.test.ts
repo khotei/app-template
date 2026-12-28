@@ -1,11 +1,11 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Fiber, Layer } from 'effect'
+import { Array as Arr, Effect, Fiber, Layer } from 'effect'
 import { FetchHttpClient, HttpClient } from 'effect/http'
 import { Spy } from 'effect/testing'
 import { Toaster } from 'effect/ui/kit'
 
 import { ApiHttpClientLayer } from '#app/infra/api-http-client.layer'
-import { buildFetchInTurn } from '#testing/fetch.test-fake'
+import { buildFetch, buildFetchInTurn } from '#testing/fetch.test-fake'
 
 const apiUrl = 'http://api.test'
 
@@ -62,6 +62,21 @@ describe('ApiHttpClientLayer', () => {
       Effect.provide(layer),
       Effect.provideService(FetchHttpClient.Fetch, buildFetchInTurn(answers)),
     )
+  })
+
+  it.effect("sends the user's cookie with a call, though the api is another origin", () => {
+    const { layer } = recordNotices()
+    const fetch = Spy.make(async (_url: RequestInfo | URL, _init?: RequestInit) => new Response())
+    return Effect.gen(function* () {
+      const http = yield* HttpClient.HttpClient
+
+      yield* http.get(apiUrl)
+
+      assert.deepStrictEqual(
+        Arr.map(Spy.args(fetch), ([, init]) => init?.credentials),
+        ['include'],
+      )
+    }).pipe(Effect.provide(layer), Effect.provideService(FetchHttpClient.Fetch, buildFetch(fetch)))
   })
 
   it.effect('raises none for a call interrupted before its answer', () => {

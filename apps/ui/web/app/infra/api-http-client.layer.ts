@@ -43,4 +43,7 @@ export const ApiHttpClientLayer = Layer.effect(
       HttpClient.tapError(() => noteLost),
     )
   }),
-).pipe(Layer.provide(FetchHttpClient.layer))
+).pipe(
+  Layer.provide(FetchHttpClient.layer),
+  Layer.provide(Layer.succeed(FetchHttpClient.RequestInit, { credentials: 'include' })),
+)

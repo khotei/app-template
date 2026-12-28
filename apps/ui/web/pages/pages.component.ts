@@ -2,6 +2,7 @@ import { Schema } from 'effect'
 import { Html } from 'effect/ui/html'
 import { ToasterRelay, ToastProvider } from 'effect/ui/kit'
 
+import { UserRecognition } from '@app-template/web/identity'
 import { Toasts } from '@app-template/web/kit/toasts.view'
 
 import { HomePage } from '#pages/home/home.page'
@@ -24,6 +25,7 @@ export const Pages = Html.component({
       view: (toastProvider) =>
         h.div.children(
           PagesRoute.match(h.props.route, { Home: () => HomePage(h) }),
+          UserRecognition(h, {}),
           ToasterRelay(h, {}),
           Toasts(h, toastProvider),
         ),

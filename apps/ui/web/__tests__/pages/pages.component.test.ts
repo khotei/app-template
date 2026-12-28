@@ -1,7 +1,7 @@
-import { describe, it } from '@effect/vitest'
-import { ConfigProvider, Effect, Layer } from 'effect'
+import { assert, describe, it } from '@effect/vitest'
+import { Array as Arr, ConfigProvider, Effect, Layer } from 'effect'
 import { FetchHttpClient } from 'effect/http'
-import { TestClock } from 'effect/testing'
+import { Spy, TestClock } from 'effect/testing'
 import { HtmlLocator, HtmlPlay } from 'effect/ui/html/testing'
 import { Locator, TestHost } from 'effect/ui/testing'
 
@@ -31,10 +31,37 @@ const WebHostTest = ConfigProvider.layer(ConfigProvider.fromUnknown({ VITE_API_U
 /** The page's own services beside its host, for a case that calls the api again after the page. */
 const PagesServicesTest = RootLayer.pipe(Layer.provideMerge(WebHostTest))
 
+const identity = { userId: '01980000-0000-7000-8000-000000000001' }
+
 const answerOk = async () => Response.json({ status: 'ok' })
 const answerDown = async () => new Response('down', { status: 503 })
 
 describe('Pages', () => {
+  it.effect('has the api recognise the user, then authenticate them, as the page opens', () => {
+    const fetch = Spy.make(async (url: RequestInfo | URL, init?: RequestInit) =>
+      Response.json(
+        new URL(new Request(url).url).pathname === '/health' ? { status: 'ok' } : identity,
+        { status: init?.method === 'POST' ? 201 : 200 },
+      ),
+    )
+    return Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(Root, { route: PagesRoute.Home() })
+
+      yield* play.expect(HtmlLocator.role('status')).toHaveText('API status: ok')
+
+      assert.deepStrictEqual(
+        Arr.filter(
+          Arr.map(Spy.args(fetch), ([url, init]) => `${init?.method} ${new Request(url).url}`),
+          (call) => call.endsWith('/identity'),
+        ),
+        [`POST ${apiUrl}/identity`, `GET ${apiUrl}/identity`],
+      )
+    }).pipe(
+      Effect.provide(WebHostTest),
+      Effect.provideService(FetchHttpClient.Fetch, buildFetch(fetch)),
+    )
+  })
+
   it.effect('says in an alert that the health check itself broke', () =>
     Effect.gen(function* () {
       const play = yield* HtmlPlay.make(Root, { route: PagesRoute.Home() })
@@ -46,9 +73,11 @@ describe('Pages', () => {
       Effect.provide(WebHostTest),
       Effect.provideService(
         FetchHttpClient.Fetch,
-        // No `Response`, on which the client dies rather than fails.
-        // @ts-expect-error -- an answer `fetch` never gives, in place of a bug of the check
-        buildFetch(async () => null),
+        buildFetch(async (url) =>
+          // No `Response`, on which the client dies rather than fails.
+          // @ts-expect-error -- an answer `fetch` never gives, in place of a bug of the check
+          new Request(url).url === `${apiUrl}/health` ? null : answerOk(),
+        ),
       ),
     ),
   )
@@ -93,7 +122,7 @@ describe('Pages', () => {
       yield* play.expect(notice).toBeAbsent()
     }).pipe(
       Effect.provide(PagesServicesTest),
-      Effect.provideService(FetchHttpClient.Fetch, buildFetchInTurn([answerDown, answerDown])),
+      Effect.provideService(FetchHttpClient.Fetch, buildFetch(answerDown)),
     ),
   )
 
@@ -108,7 +137,11 @@ describe('Pages', () => {
       yield* play.expect(notice).toBeAbsent()
     }).pipe(
       Effect.provide(PagesServicesTest),
-      Effect.provideService(FetchHttpClient.Fetch, buildFetchInTurn([answerDown, answerOk])),
+      Effect.provideService(
+        FetchHttpClient.Fetch,
+        // The page's health check and its recognition, then the case's own call.
+        buildFetchInTurn([answerDown, answerDown, answerOk]),
+      ),
     ),
   )
 })
