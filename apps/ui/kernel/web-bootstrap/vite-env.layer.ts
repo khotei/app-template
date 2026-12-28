@@ -7,6 +7,6 @@ import { ConfigProvider } from 'effect'
  * the bundled `effect`, which the browser keeps for a year under a hash that covers no setting, so
  * a page would go on calling the api at the address of an earlier start.
  */
-export const WebConfigLayer = ConfigProvider.layerAdd(ConfigProvider.fromUnknown(import.meta.env), {
+export const ViteEnvLayer = ConfigProvider.layerAdd(ConfigProvider.fromUnknown(import.meta.env), {
   asPrimary: true,
 })

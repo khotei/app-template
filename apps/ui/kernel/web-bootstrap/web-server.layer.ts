@@ -8,7 +8,7 @@ import type { Component, Router, View } from 'effect/ui'
 import type { BrowserHost, Html } from 'effect/ui/html'
 import { layerHttp } from 'effect/ui/html/HtmlServerHttp'
 
-import { WebConfigLayer } from '#kernel/web-bootstrap/web-config.layer'
+import { ViteEnvLayer } from '#kernel/web-bootstrap/vite-env.layer'
 
 /**
  * A web's pages on its server: `root` rendered at each request's URL over the web's `routes`, in the
@@ -27,7 +27,7 @@ export const layerWebServer = <
     Component.Members<Name, { readonly route: U['Type'] }, Model, Msg, Events, R, V, unknown>,
   { routes }: { readonly routes: U },
 ): Layer.Layer<never, never, Exclude<R, Html.Host | Router.Services> | HttpRouter.HttpRouter> =>
-  layerHttp(root, { document, routes }).pipe(Layer.provide(WebConfigLayer))
+  layerHttp(root, { document, routes }).pipe(Layer.provide(ViteEnvLayer))
 
 /**
  * No page is written at the build: a web's server entry exports it on.
