@@ -61,7 +61,7 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
   `.test-fixture` `.test-util` `.test-fake` `.test-layer` `.test-setup`; entries keep `index.ts`,
   `main.ts`, `<app>.layer.ts`, `<app>.main.ts`. A `.component` has state or data of its own, a page
   and one with slots or parts too; a `.view` is a drawing function, kind 2 of
-  `interface-piece-is-the-plainest-that-holds-it`; a `.logic` is a screen's state with no view.
+  `interface-piece-is-the-plainest-that-holds-it`.
 - A Run is the work of answering one user message (`runs`), never a job or task; Effect's `run*`
   and `DbTransaction`'s `run` never take a Run as object. Its status is `queued` or `started`
   (active, one per chat), `completed` or `failed`; a chat's state is derived, never stored.
