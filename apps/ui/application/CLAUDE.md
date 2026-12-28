@@ -30,9 +30,9 @@ ports, adds the views and starts up.
   and the queries and Commands whose layers the interface provides. The entry for an interface with
   no screen comes with that interface.
 - Its tests aside, it imports `effect` and, of the workspaces, `@app-template/ui-kernel` and, in
-  `infra/` alone, `@app-template/application/public/…`, which the first repository declares. Only
-  `queries/`, `commands/` and `logic/` import `effect/ui`, and none of its subfolders (a renderer, its
-  kit, its test drivers).
+  `infra/` alone, `@app-template/application/public/…`, which the first repository to name a type of
+  the contract declares: one that calls `ApiClient` needs none. Only `queries/`, `commands/` and
+  `logic/` import `effect/ui`, and none of its subfolders (a renderer, its kit, its test drivers).
 - A file of `queries/` ends in `.query`, of `commands/` in `.command` (effect/ui's `Command`), of
   `logic/` in `.logic`.
 - A module is built by its lines in this folder's `package.json`: the `exports` entries and the alias.
