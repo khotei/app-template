@@ -159,7 +159,7 @@ In `frontend/core/chat/` (L2), the models and refusals being data-model rows:
   `RunFailedError`; it waits by both tables, its caller's `Effect.timeout` ends it. First of its
   kind.
 - **`AskRefusalText`**, **`ChatStateText`**, `texts/`: every refusal; every state, `failed` too.
-- **`ListMessages`**, `queries/`, over `select`, polls by both tables, as `health-panel.ts:13` asks.
+- **`ListMessages`**, `queries/`, over `select`, polls by both tables, as `GetHealth` asks.
 - **`CreateChat`**, **`AskMessage`**, **`RefetchMessages`**, `commands/`: the ask invalidates its
   chat's `ListMessages`; the third does that alone, for "Try again".
 - **`AskAdmission`**, `logic/ask-admission.ts`, one function `update` and the view read: `Ready`
@@ -177,10 +177,10 @@ In `frontend/core/chat/` (L2), the models and refusals being data-model rows:
 
 In `apps/web/` (L3):
 
-- **`ChatScreen`**, `features/chat/chat-screen.ts`, holds the messages, keyed by their chat, and the
-  form, and alone provides `RecognisedApiClient`, `{ server: false }` and `onFailure`: a failed
+- **`ChatScreen`**, `features/chat/chat-screen.component.ts`, holds the messages, keyed by their
+  chat, and the form, and alone provides `RecognisedApiClient`, `{ server: false }` and `onFailure`: a failed
   first contact is said in its view, and "Try again" is a new `key` from the page.
-- **Its views**, `features/chat/{ask-form,chat-messages}.ts`: a failed poll keeps the messages and
+- **Its views**, `features/chat/{ask-form,chat-messages}.*`: a failed poll keeps the messages and
   says so beside them; a reply's arrival is said in a `role="status"`; Enter leaves a composing key
   alone; a reply is parsed by `MarkdownParser.parseMarkdownLenient(text, { islands: {} })`.
 - **The flow**, `app/web-route.ts:4`: `/` and `/chats/:chatId` draw the one `ChatScreen`, not keyed
@@ -506,6 +506,13 @@ tests hold most of the wire.
 - `[N:ai] Reviewed to L1.11`: Rules and Hunt over L1.11. Hunt found one bug, fixed in it: the browser
   kept the previous api address after a switch of `MODE`. The three of Rules, on a test's layer, the
   message and this file, are in it.
+- `[N:ai] Reviewed to L1.12`: Rules and Hunt over L1.12, before its commit was pushed. No defect on a
+  path the page takes today; the gaps in its tests, the two rules' texts and the message are fixed in
+  it. Kept as a cost: a connection that breaks inside a 200's body raises no notice.
+- `[N:ai] Reviewed to L1.14`: Rules and Hunt over L1.12 to L1.14. Hunt found nothing; the four of Rules,
+  on the instructions' text, a comment and the messages, are in L1.16.
+- `[N:ai] Reviewed to L1.16`: Rules and Hunt over L1.15 and L1.16. No defect in what runs; a line of
+  `apps/CLAUDE.md` and a layer's name are fixed in L1.17.
 
 ## Knowledge
 
@@ -575,6 +582,16 @@ tests hold most of the wire.
   component says a short "unavailable" where its data is missing, and settles the business errors
   itself: "on component side we should handle "business" errors, but server network errors on top
   level with common flow", then "Notification plus a short text in place", picked on a card (L1.12).
+- `[D]` 2026-12-28 The web stays server-rendered, and its two entries take the library's own form:
+  "Keep SSR, trim to the library's form", picked on a card that named the loss of the clear error for
+  a missing root and of the dev server's log line per response (L1.13).
+- `[D]` 2026-12-28 Files of `frontend/` and `apps/web` take the suffixes `.query`, `.command`,
+  `.logic`, `.component` and `.view`: "maybe add prefixed for frontend and web *.logic *.query what
+  else could be?"; not `.text`: "*.text don't need this our internal stuff, so could stay as it is"
+  (L1.14). L2's and L3's Shapes name their files so.
+- `[D]` 2026-12-28 The page provides the api's client once and a component its own queries and Commands
+  alone: "it should be on top level, so we don't need provide it for each component" (L1.15). L3's
+  components name no `ApiClientLayer`.
 
 ## Later
 
@@ -637,3 +654,15 @@ tests hold most of the wire.
   while `query-answers-the-interfaces-model` now passes on the failures any call of the api ends in;
   the general rule is to name the case it leaves — `.claude/rules/principles/modules.md`,
   `.claude/rules/ui/data.md` — open, for the owner's word
+- The notice flips while one endpoint fails and another answers, as each settled call moves the one
+  state; with L2's poll that is every few seconds — `apps/web/shared/api-http-client.layer.ts` — open,
+  for L3's Shape
+- The browser asks for `/favicon.ico` and logs a 404 on each load, as the web has none —
+  `apps/web/index.html` — open
+- A page whose layer fails on the server is sent as a 200 with no content; `layerHttp` takes a
+  `status`, not tried — `apps/web/web.layer.ts` — open
+- No test holds that `main.ts` looks up the ids the server writes, nor that the server's entry
+  provides `PageConfigLayer`: only a run of the built web shows them — `apps/web/app/main.ts`,
+  `apps/web/server/main.ts` — open
+- After an outage the panel keeps "unavailable" until its query is asked again, and nothing asks it —
+  `frontend/generic/health/` — open
