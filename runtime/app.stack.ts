@@ -74,8 +74,8 @@ const databaseOutputByKind = {
 /**
  * `dev`: the api and the worker as processes, each a `Command.Dev` of its `AppProcess` command with
  * Bun's inspector on its own port of the tree's, over the root's `.env` (the worker's Anthropic key)
- * and the record of settings `.alchemy/app.env` holds too; the web's Vite proxies `/api` to the
- * api's process. The entries are named, never imported: `alchemy dev` plans again on a save of a
+ * and the record of settings `.alchemy/app.env` holds too; the web's page calls the api's process
+ * at its own address. The entries are named, never imported: `alchemy dev` plans again on a save of a
  * file the stack loaded, and in this shape it loads no app.
  *
  * WORKAROUND(no issue): Alchemy splits a command on whitespace, so each runs from its app's folder
@@ -117,7 +117,7 @@ const AppsLocal = Effect.fn('AppsLocal')(function* (resources: Resources) {
 
 /**
  * `stack` and a deploy: the worker and the api as Lambdas, each binding the resources it reads in
- * its own init, and the web's site, which serves the web and the api on one origin.
+ * its own init, and the web's site.
  *
  * WORKAROUND(no issue): their classes are imported here alone, dynamically, as `alchemy dev` plans
  * again on a save of any file the stack loaded: a static import would re-plan every save in `dev`

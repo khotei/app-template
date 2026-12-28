@@ -1,22 +1,26 @@
 import { fileURLToPath } from 'node:url'
 
-import { NodeFileSystem } from '@effect/platform-node'
+import { BunFileSystem } from '@effect/platform-bun'
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, FileSystem, type Layer } from 'effect'
-import { HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http'
+import type { Layer } from 'effect'
+import { ConfigProvider, Effect, FileSystem } from 'effect'
+import { FetchHttpClient, HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http'
 import { HtmlServer } from 'effect/ui/html'
 
-import { rootId, stateId } from '#web/app/web-page'
+import { buildFetch } from '#testing/fetch.test-fake'
 import { WebApp } from '#web/web.layer'
+
+/** The api's address, which the page's client reads. */
+const WebConfigTest = ConfigProvider.layer(
+  ConfigProvider.fromUnknown({ VITE_API_URL: 'http://api.test' }),
+)
 
 const documentPath = fileURLToPath(new URL('../index.html', import.meta.url))
 
 /** `routes`' handler: one app for every request it answers. */
-const serveRoutes = Effect.fnUntraced(
-  function* <E>(routes: Layer.Layer<never, E, HttpRouter.HttpRouter>) {
-    return yield* HttpRouter.toHttpEffect(routes)
-  },
+const serveRoutes = <E>(routes: Layer.Layer<never, E, HttpRouter.HttpRouter>) =>
   Effect.map(
+    HttpRouter.toHttpEffect(routes),
     (app) => (request: Request) =>
       app.pipe(
         Effect.provideService(
@@ -25,8 +29,7 @@ const serveRoutes = Effect.fnUntraced(
         ),
         Effect.map((response) => HttpServerResponse.toWeb(response)),
       ),
-  ),
-)
+  )
 
 describe('WebApp.layer', () => {
   it.effect("fills the page into the web's document, under the ids the browser looks up", () =>
@@ -44,16 +47,38 @@ describe('WebApp.layer', () => {
       assert.match(
         html,
         new RegExp(
-          `<(\\w+)\\b[^>]* id="${rootId}"[^>]*>(?:(?!</\\1>).)*<p class="health">API status: checking…</p>`,
+          `<(\\w+)\\b[^>]* id="root"[^>]*>(?:(?!</\\1>).)*<p[^>]* role="status"[^>]*>API status: checking…</p>`,
         ),
       )
       // No query settled on the server: the health check is left to the browser.
       assert.match(
         html,
         new RegExp(
-          `<script type="application/json" id="${stateId}">\\{.*"~query":\\{\\}.*\\}</script></body>`,
+          `<script type="application/json" id="state">\\{.*"~query":\\{\\}.*\\}</script></body>`,
         ),
       )
-    }).pipe(Effect.provide(NodeFileSystem.layer)),
+    }).pipe(Effect.provide([BunFileSystem.layer, WebConfigTest])),
   )
+
+  it.effect('renders the page without a call of the api', () => {
+    const requested: Array<string> = []
+    return Effect.gen(function* () {
+      const answer = yield* serveRoutes(WebApp.layer({ document: (rendered) => rendered.html }))
+
+      const response = yield* answer(new Request('http://web.test/'))
+
+      const html = yield* Effect.promise(() => response.text())
+      assert.deepStrictEqual(requested, [])
+      assert.include(html, 'API status: checking…')
+    }).pipe(
+      Effect.provide(WebConfigTest),
+      Effect.provideService(
+        FetchHttpClient.Fetch,
+        buildFetch(async (input) => {
+          requested.push(new Request(input).url)
+          return Response.json({ status: 'ok' })
+        }),
+      ),
+    )
+  })
 })

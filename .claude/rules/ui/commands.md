@@ -1,7 +1,7 @@
 ---
 paths:
   - "apps/web/**/*.ts"
-  - "packages/ui/**/*.ts"
+  - "frontend/**/*.ts"
 ---
 
 # Effect UI: a Command's reach, its repeat, its result, and trying again

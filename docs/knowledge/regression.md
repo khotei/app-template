@@ -31,8 +31,9 @@ So a row here shows the running app's answer and its log, not the rule behind it
 ## How to start
 
 `make app-start` runs the api and the workers as processes, `MODE=stack` as Lambdas
-([tooling.md › Run and debug](tooling.md#run-and-debug)). In both, the web's port serves the api
-under `/api`: the port past the tree's `PORT_BASE`, which is 3000 in the main tree.
+([tooling.md › Run and debug](tooling.md#run-and-debug)). As processes, the
+api listens on the tree's `PORT_BASE`, which is 3000 in the main tree, and the web on the port past
+it; as a Lambda, the api answers at the `apps.api.url` the start prints.
 
 **Before the first start:**
 
@@ -60,7 +61,7 @@ The second terminal:
 ```sh
 RUN=        # the folder the first terminal printed
 BASE=3000   # the tree's PORT_BASE
-API=http://localhost:$((BASE + 1))/api
+API=http://localhost:$BASE   # under MODE=stack the apps.api.url the start prints, its last / off
 
 # enter <user>: recognises the browser <user>, whose cookie its jar keeps
 enter() {
@@ -111,7 +112,7 @@ log's level is the code's: under `make app-start` the terminal shows every line 
 | S8 | A delete | `req a DELETE "/chats/<id>"` of S4's spare chat, twice, a read between | 204; 404 `ChatNotFoundError` on the read and on the second delete; gone from the list | 0 | holds, 2026-12-27 |
 | S9 | The prices | `make llm-prices` twice, with the app up | `created` or `updated` a line per model where the page differs from the stage, then `unchanged` | 0 | holds, 2026-12-26 |
 | S10 | The usage | `req a GET /usage` before S2's `create` and once S3's `follow` shows its Run completed and its title; again before S5's `ask` and once its Run is completed | 200 with `limitUsd`, `period`, `spentUsd` and `totals`; `calls` grows by two over the create with no title, the reply's request and the title's, and by one over the ask, the reply's; the tokens grow with them | 0 | holds, 2026-12-27 |
-| S11 | The web's origin | `curl -s -o /dev/null -w '%{http_code} %{content_type}\n' "http://localhost:$((BASE + 1))/"`, and the same with `/apis`; `req a GET /health` | 200 `text/html`; 404 for `/apis`, which is not the api's path; 200 `{"status":"ok"}` | 0 | holds, 2026-12-27 |
+| S11 | The web's page, and the api read from its origin | `curl -s -o /dev/null -w '%{http_code} %{content_type}\n' "http://localhost:$((BASE + 1))/"`, and the same with `/nothing`; `req a GET /health -D - -H "origin: http://localhost:$((BASE + 1))"` | 200 `text/html`; 404 for `/nothing`, no page of the web; 200 `{"status":"ok"}` with `access-control-allow-origin: *` | 0 | holds, 2026-12-28 |
 | S12 | A cookie nobody knows, at the recognition | `curl -s -w '\n[%{http_code}]\n' -c "$RUN/d.jar" -X POST "$API/identity" -H 'cookie: user_secret=made-up'`, then `req d GET /identity` | 201 with a new `userId` and a fresh cookie, not 401; then 200 with that `userId` | 0 | holds, 2026-12-27 |
 
 ### Refusals

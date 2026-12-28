@@ -1,0 +1,22 @@
+{
+  "name": "@app-template/frontend",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#health/*": "./generic/health/*.ts",
+    "#kernel/*": "./kernel/*.ts"
+  },
+  "exports": {
+    "./health": "./generic/health/index.ts",
+    "./health/logic": "./generic/health/logic/index.ts",
+    "./kernel/api": "./kernel/api/index.ts"
+  },
+  "dependencies": {
+    "@app-template/application": "workspace:*",
+    "effect": "catalog:effect"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:effect"
+  }
+}

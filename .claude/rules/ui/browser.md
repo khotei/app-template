@@ -1,10 +1,9 @@
 ---
 paths:
   - "apps/web/**/*.ts"
-  - "packages/ui/**/*.ts"
 ---
 
-# Effect UI in a browser: controls, popups, keys, focus, forms, foreign text
+# Effect UI in a browser: controls, popups, keys, focus, foreign text
 
 ### control-is-native-or-from-the-kit
 - **Subject:** an element a user acts on.
@@ -28,6 +27,18 @@ paths:
   that grows is no such element: a short text beside it says what came ("Reply received").
 - **Purpose:** whoever does not see the screen otherwise never learns that the answer came.
 - **Tier:** form.
+
+### lost-api-is-said-once
+- **Subject:** who tells the user that the api was not reached or answered with a 5xx.
+- **Requirement:** the app, once, from the `HttpClient` it gives the api's client: one notice, raised
+  when calls turn from answered to lost and closed when one is answered again. No component raises
+  one; what a component draws of its own failed query is not decided here.
+- **Applicability:** effect/ui in Effect 4, in a browser; another interface says it by its own means.
+  A 5xx counts though its endpoint declares it. An answer below 500 raises no notice, whatever its
+  body: refused, broken off or of another shape.
+- **Purpose:** one outage fails every query on the page, and a poll again every few seconds: a notice
+  for each covers the page, and comes back as soon as the user closes it.
+- **Tier:** strict.
 
 ### popup-closed-by-its-owner
 - **Subject:** who holds whether a dialog, a menu or a popover is open.
@@ -65,18 +76,6 @@ paths:
 - **Purpose:** the browser drops a lost focus to the page's top, and whoever uses the keyboard starts
   over.
 - **Tier:** form.
-
-### form-errors-are-computed
-- **Subject:** the errors of a form with rules on its fields.
-- **Requirement:** the Model holds the form's `Validation.State`, never its errors; one function
-  computes the fields from it and from the result of each query that checks a field
-  (`validate(state, checks)`), which the view draws and `update` asks before it sends. A server's
-  refusal of the write is put in by `reject`.
-- **Applicability:** `Validation` of effect/ui in Effect 4. A single field that must only be filled
-  needs none.
-- **Purpose:** a stored error outlives the edit that fixed it, and a second set of rules in `update`
-  lets through what the view refuses.
-- **Tier:** strict.
 
 ### foreign-markdown-parsed-leniently
 - **Subject:** Markdown the project did not write: a language model's reply, a user's text.

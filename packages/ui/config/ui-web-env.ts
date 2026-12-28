@@ -3,13 +3,14 @@ import { Schema } from 'effect'
 import { ConfigFields } from '@app-template/packages/config'
 
 /**
- * The settings the web's Vite reads: the api's address it sends `/api` to, and the port it
- * listens on, Vite's own when absent. They sit below the web, which declares no kernel, and apart
- * from `ui`'s index, which the page imports, as no code of the page reads them.
+ * The web's settings: the api's address, which the page calls and Vite bakes into its code, so it
+ * is no secret, and the port Vite listens on, its own when absent. They sit below the web, which
+ * declares no kernel.
  */
 export class WebEnv {
   static readonly schema = Schema.Struct({
-    API_PROXY_URL: Schema.String,
+    /** Under Vite's prefix, as it hands the page no other variable. */
+    VITE_API_URL: Schema.String,
     WEB_PORT: Schema.OptionFromUndefinedOr(ConfigFields.Port),
   })
 

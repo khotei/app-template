@@ -2,13 +2,16 @@ import { Config, Effect, Layer, Option, Record, References, UndefinedOr } from '
 
 import { ApiServerTest } from '@app-template/api/testing'
 import { ChatAssistant, UserRunLimit } from '@app-template/application/chat'
+import {
+  layerApiClientTest,
+  StrangerApiClient,
+} from '@app-template/application/public/rest-api/testing'
 import { LlmUsageGlobalBudget, UserLlmUsageLimit } from '@app-template/application/usage'
 import type { LlmUsageLimit } from '@app-template/application/usage/domain'
 import { buildAnthropicAnswer, layerAnthropicTest } from '@app-template/kernel/llm/testing'
 import { createQueue, SqsClientTest } from '@app-template/packages/aws/testing/e2e'
 import { PgClientTest } from '@app-template/packages/db/testing/e2e'
 import { AppQueues } from '@app-template/queues'
-import { layerApiClientTest, StrangerApiClient } from '@app-template/rest-api/testing'
 import { layerWorkersTest } from '@app-template/workers/testing'
 
 /** A fixture: the text of every reply and the title of every chat in the stand. */

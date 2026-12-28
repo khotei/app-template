@@ -8,7 +8,7 @@ Lambdas under `stack` and on a deploy; `app.e2e.stack.ts` is the e2e run's. A te
 - The stack loads an app's code in the Lambda shapes alone, by a dynamic `import()` of its class:
   `alchemy dev` plans again on a save of any file the stack loaded, so a static import re-plans
   every save in `dev` and `local`. Its static graph (all but a Lambda's file) imports the
-  kernel's `/config`, `/data/migrations`, `packages/config`, `packages/ui` and
+  kernel's `/config`, `/data/migrations`, `packages/config`, `packages/ui/config` and
   `@app-template/queues`, the queues with their handlers and the services those read, so a save
   of one re-plans; a Lambda's file adds an app's entry, `kernel/data` and `packages/*`.
 - A Lambda's init builds on `<App>App.layer`, never `layerProcess`. A Lambda's file passes a

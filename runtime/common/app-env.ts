@@ -96,8 +96,8 @@ export class AppEnvResource {
    * Declares the `File` that holds the record of settings in `.alchemy/app.env`, written on every
    * apply and removed when a shape declares it no more. The record holds the file's path, which a
    * process logs at its start, floci's address and region for the AWS SDK, credentials floci takes
-   * whatever they are, the database's URL, each queue's URL by its name, and the ports and the
-   * address the web's Vite proxies `/api` to.
+   * whatever they are, the database's URL, each queue's URL by its name, the ports, and the api's
+   * address, which the web's page calls.
    */
   static readonly declare = Effect.fn('AppEnvResource.declare')(function* ({
     databases,
@@ -115,7 +115,6 @@ export class AppEnvResource {
       Output.all(databases.app.url, Output.all(...Arr.map(queues, ({ url }) => url))),
       Output.mapEffect(([DATABASE_URL, urls]: [Redacted.Redacted<string>, Array<string>]) =>
         ConfigFields.encode(AppEnv.written)({
-          API_PROXY_URL: apiUrl,
           APP_ENV_FILE: Option.some(path),
           AWS_ACCESS_KEY_ID: 'test',
           AWS_ENDPOINT_URL: DEFAULT_LOCAL_ENDPOINT,
@@ -132,6 +131,7 @@ export class AppEnvResource {
           QUEUE_URLS: Rec.fromEntries(
             Arr.zipWith(queues, urls, ({ name }, url) => [name, url] as const),
           ),
+          VITE_API_URL: apiUrl,
           WEB_PORT: Option.some(ports.web),
         }),
       ),

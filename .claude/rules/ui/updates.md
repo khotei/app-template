@@ -1,10 +1,10 @@
 ---
 paths:
   - "apps/web/**/*.ts"
-  - "packages/ui/**/*.ts"
+  - "frontend/**/*.ts"
 ---
 
-# Effect UI: a Model's shape and the handlers that change it
+# Effect UI: a Model's shape, the handlers that change it, a form's errors
 
 ### exclusive-modes-are-one-field
 - **Subject:** states of a component that exclude each other: idle, sending, failed; which of its
@@ -60,4 +60,16 @@ paths:
 - **Purpose:** an interrupt from another component stops nothing, with no error; a run cut before
   its end sends no message, so a Model that waits for one says "sending" for good; and the
   interrupt ends the interface's wait, not the server's work.
+- **Tier:** strict.
+
+### form-errors-are-computed
+- **Subject:** the errors of a form with rules on its fields.
+- **Requirement:** the Model holds the form's `Validation.State`, never its errors; one function
+  computes the fields from it and from the result of each query that checks a field
+  (`validate(state, checks)`), which the view draws and `update` asks before it sends. A server's
+  refusal of the write is put in by `reject`.
+- **Applicability:** `Validation` of effect/ui in Effect 4. A single field that must only be filled
+  needs none.
+- **Purpose:** a stored error outlives the edit that fixed it, and a second set of rules in `update`
+  lets through what the view refuses.
 - **Tier:** strict.
