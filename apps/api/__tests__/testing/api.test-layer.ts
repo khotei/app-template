@@ -1,5 +1,5 @@
 import { BunHttpServer } from '@effect/platform-bun'
-import { Effect, Layer, Option } from 'effect'
+import { type Config, Effect, Layer } from 'effect'
 import { Cookies, HttpRouter } from 'effect/http'
 
 import { UserChatController } from '@app-template/application/chat'
@@ -9,7 +9,7 @@ import { IdentityClaims, IdentityUnknownError } from '@app-template/application/
 import { layerApiClientTest } from '@app-template/application/public/rest-api/testing'
 import { UserLlmUsageCalculator } from '@app-template/application/usage'
 
-import { ApiLeavesLayer, ApiRoutesLayer, ApiServicesLayer, WebOrigin } from '#api/api.layer'
+import { ApiLeavesLayer, ApiRoutesLayer, ApiServicesLayer } from '#api/api.layer'
 import { SecureCookie } from '#api/identity/identity.handler'
 
 /** `app` served on an ephemeral TCP port, with an `HttpClient` in context that targets it. */
@@ -25,7 +25,7 @@ export const ApiServerTest = serveTest(
   ApiRoutesLayer.pipe(
     Layer.provide(ApiServicesLayer),
     Layer.provide(ApiLeavesLayer),
-    Layer.provide([Layer.succeed(SecureCookie, false), Layer.succeed(WebOrigin, Option.none())]),
+    Layer.provide(Layer.succeed(SecureCookie, false)),
   ),
 )
 
@@ -38,8 +38,8 @@ export interface ApiServiceMocks {
 
 /**
  * A helper: the api on an ephemeral TCP port, its routes over `Layer.mock` of each service they
- * read, the page on the api's origin unless `webOrigin` names another, its cookie not `Secure`
- * unless `secureCookie`. Its `HttpClient` targets that TCP port.
+ * read, answering no other origin unless `cors` does, its cookie not `Secure` unless
+ * `secureCookie`. Its `HttpClient` targets that TCP port.
  *
  * A real server, not `HttpApiTest`: its client takes no cookie jar, and a defect is no response
  * there.
@@ -47,16 +47,16 @@ export interface ApiServiceMocks {
 export const layerApiServerTest = (
   { identity = {}, userChats = {}, calculator = {} }: ApiServiceMocks = {},
   {
+    cors = Layer.empty,
     secureCookie = false,
-    webOrigin = Option.none(),
-  }: { readonly secureCookie?: boolean; readonly webOrigin?: Option.Option<string> } = {},
+  }: {
+    readonly cors?: Layer.Layer<never, Config.ConfigError, HttpRouter.HttpRouter>
+    readonly secureCookie?: boolean
+  } = {},
 ) =>
   serveTest(
-    ApiRoutesLayer.pipe(
-      Layer.provide([
-        Layer.succeed(SecureCookie, secureCookie),
-        Layer.succeed(WebOrigin, webOrigin),
-      ]),
+    Layer.merge(ApiRoutesLayer, cors).pipe(
+      Layer.provide(Layer.succeed(SecureCookie, secureCookie)),
     ),
   ).pipe(
     Layer.provide([

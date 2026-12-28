@@ -221,13 +221,13 @@ Examples:
   - Given any call, When it ends in 200 (`/health`), 401 (`/identity`) or 404 (`/nowhere`), Then the
     answer says `no-store`. Seam: `api.layer.test.ts`, a row for each.
 - **Where the page has an origin of its own, that origin alone reads an answer, cookie included.**
-  - Given `WebOrigin` is `http://localhost:3001`, as in a process, When that origin or another
+  - Given `WebCorsLayer` over `http://localhost:3001`, as in a process, When that origin or another
     calls, Then the answer names `http://localhost:3001` and allows credentials, so a browser
     refuses it to the other. Seam: `api.layer.test.ts`, a row for each caller.
   - Given a guarded call of the page, When the browser sends its preflight, Then 204 with that
     origin, credentials and the headers it asked for. Seam: the same.
 - **Where page and api share an origin, no other reads an answer.**
-  - Given `WebOrigin` is none, as on a deploy, When another origin calls `/health`, Then no
+  - Given no `WebCorsLayer`, as on a deploy, When another origin calls `/health`, Then no
     `access-control-allow-origin`. Seam: the same.
 
 **How.** Each row is still to build.
@@ -235,17 +235,15 @@ Examples:
 | Unit and place | Change | Neighbour |
 |---|---|---|
 | `recognise`, `application/public/rest-api/identity/identity.http.ts:11` | requires a header | `params: chatPath`, `application/public/rest-api/chat/chat.http.ts:51`, a record of fields too; as a required header the first of its kind, searched: `headers:` in `*.http.ts` |
-| `WebOrigin`, `apps/api/api.layer.ts`, new | the web's origin where it is not the api's, or none; every host must give it. Its static `layerFromConfig` reads `WEB_ORIGIN` | `UserRunLimit`, `application/core/chat/infra/settings/user-run-limit.ts:8`; its key's form, `SecureCookie`, `apps/api/identity/identity.handler.ts:14` |
-| `WebOriginCorsLayer`, the same file, private, new | CORS for that origin, with credentials; `Layer.empty` on none | `HttpRouter.cors()`, `:33`, which it replaces; `Layer.unwrap`, `:81` |
-| `ApiRoutesLayer`, `:33` | every answer `no-store`; holds `WebOriginCorsLayer`; the paragraph of its doc on any origin goes | its global middleware, `HttpRouter.cors()`, `:33`; the pre-response handler the first of its kind, searched: `withPreResponseHandler` |
-| `ApiApp.layerProcess`, `:79` | gives `WebOrigin.layerFromConfig`; its doc's list of what a process adds names the web's origin, and `ApiApp.layer`'s doc, `:56`, that it is left open | `Layer.succeed(SecureCookie, false)`, `:88` |
-| `ApiAppLambda`, `runtime/apps/api.app.ts:29` | gives none; the doc of `runAsRequestRoot`, below it, names `no-store` beside the cookie, as a Lambda sends neither without it | `SecureCookie`, `:34` |
+| `WebCorsLayer`, `apps/api/api.layer.ts`, new, redrawn by L1.6 | the library's CORS for `WEB_ORIGIN`, with credentials | `HttpRouter.cors()`, `:33`, which it replaces; `Layer.unwrap`, `:81` |
+| `ApiRoutesLayer`, `:33` | every answer `no-store`; the paragraph of its doc on any origin goes | its global middleware, `HttpRouter.cors()`, `:33`; the pre-response handler the first of its kind, searched: `withPreResponseHandler` |
+| `ApiApp.layerProcess`, `:79` | merges `WebCorsLayer`; its doc's list of what a process adds names it | itself |
+| `ApiAppLambda`, `runtime/apps/api.app.ts:29` | the doc of `runAsRequestRoot`, below it, names `no-store` beside the cookie, as a Lambda sends neither without it | `SecureCookie`, `:34` |
 | `AppEnv.schema`, `kernel/config/app-env.ts:42` | `WEB_ORIGIN`, last | `PORT`, `:36` |
 | `AppEnvResource.declare`, `runtime/common/app-env.ts:104` and `:139` | writes and returns `webOrigin`; its doc's list names it | `apiUrl` and `VITE_API_URL`, `:139` |
 | `AppsLocal`, `runtime/app.stack.ts:111` | the web's address from `webOrigin`, no second literal | itself |
 | `recognition`, `application/public/rest-api/__tests__/testing/rest-api.test-fixture.ts`, new, exported by its `index.ts` | what a call of `recognise` sends | `assistantOverloaded`, `application/core/chat/__tests__/testing/chat.test-fixture.ts:25` |
-| `layerApiServerTest`, `apps/api/__tests__/testing/api.test-layer.ts:46` | takes `webOrigin`, none unless given | its option `secureCookie`, `:48` |
-| `ApiServerTest`, the same file, `:24` | gives none | `Layer.succeed(SecureCookie, false)`, `:28` |
+| `layerApiServerTest`, `apps/api/__tests__/testing/api.test-layer.ts:46` | takes `cors`, none unless given | its option `secureCookie`, `:48` |
 | `ApiOfWebOriginTest`, a constant of `apps/api/__tests__/api.layer.test.ts` | the api whose page is on another origin | `ApiServerTest` |
 
     // identity.http.ts
@@ -255,22 +253,9 @@ Examples:
     })
 
     // api.layer.ts
-    export class WebOrigin extends Context.Service<WebOrigin, Option.Option<string>>()(
-      '@app-template/apps/api/WebOrigin',
-    ) {
-      static readonly layerFromConfig = Layer.effect(
-        this,
-        Config.map(AppEnv.config.WEB_ORIGIN, Option.some),
-      )
-    }
-
-    const WebOriginCorsLayer = Layer.unwrap(
-      Effect.map(
-        WebOrigin,
-        Option.match({
-          onNone: () => Layer.empty,
-          onSome: (origin) => HttpRouter.cors({ allowedOrigins: [origin], credentials: true }),
-        }),
+    export const WebCorsLayer = Layer.unwrap(
+      Effect.map(AppEnv.config.WEB_ORIGIN, (web) =>
+        HttpRouter.cors({ allowedOrigins: [web], credentials: true }),
       ),
     )
 
@@ -282,14 +267,9 @@ Examples:
         ),
         { global: true },
       ),
-      WebOriginCorsLayer,
     ).pipe(/* its two Layer.provide of today */)
 
-    // ApiApp.layerProcess, beside Layer.succeed(SecureCookie, false)
-    WebOrigin.layerFromConfig,
-
-    // runtime/apps/api.app.ts, ApiAppLambda, and ApiServerTest
-    Layer.succeed(WebOrigin, Option.none()),
+    static readonly layerProcess = Layer.merge(ApiApp.layer, WebCorsLayer).pipe(/* as today */)
 
     // kernel/config/app-env.ts
     /** The origin the web's page is served from, whose calls carry the identity's cookie. */
@@ -303,9 +283,9 @@ Examples:
     export const recognition = { headers: { 'x-requested-with': 'fetch' } } as const
 
     // api.test-layer.ts, the second argument
-    { secureCookie = false, webOrigin = Option.none() }: {
+    { cors = Layer.empty, secureCookie = false }: {
+      readonly cors?: Layer.Layer<never, Config.ConfigError, HttpRouter.HttpRouter>
       readonly secureCookie?: boolean
-      readonly webOrigin?: Option.Option<string>
     } = {}
 
 The library, under `repos/effect/packages/effect/src/`: `HttpRouter.middleware`
@@ -334,7 +314,7 @@ names the exact origin. No other case is dropped.
 Docs: `regression.md` also has S11 (the exact origin, credentials, `no-store`) and a new R13, the
 form; `roadmap.md` loses the `recognise` line of `security-hardening` and its open question;
 `aws.md`, `tooling.md`, `.env.example`, and in `architecture.md` the row of `api.layer.ts` and a row
-for `WebOrigin` in the table of what a process and a Lambda give.
+for `WebCorsLayer` in the table of what a process and a Lambda give.
 
 Left to L2: `requiredForClient` and `clientError`, the client half in `ApiClient`,
 `credentials: 'include'`, `AuthenticateUser`, `PagesContainer`. No line refused the cut.
@@ -354,10 +334,9 @@ none"; its line on the chat's cookie closes with L2, which holds its second half
   share an answer. A map over the handler, the plainer form, missed the unmatched 404 (seen). Cost:
   `/health` is never cached either; and a Lambda sends the header only through `runAsRequestRoot`,
   the workaround that already carries the cookie (seen).
-- **`WebOrigin` has no default**, where its neighbour `SecureCookie` has one: a host that forgets it
-  does not compile (seen for the process, the Lambda and the e2e's api). As a layer each host had to
-  merge, a forgotten one left `tsc` and every unit test green (the review's run). Cost: the Lambda
-  says none in a line.
+- **The library's CORS as it is**, on the owner's word (L1.6), over `WebOrigin`, a service each host
+  had to give. Cost: a process that forgets `WebCorsLayer` compiles, and only S11 or the page shows
+  it.
 - **`WEB_ORIGIN` is a field the stack writes**, not derived in the api from `PORT`: the stack alone
   knows the web's port, and a stack that leaves it out fails `tsc` (TS2741, seen). Without it the
   page cannot send its cookie. Cost: in a tree whose `.alchemy/app.env` is older, `make api-dev`
@@ -370,12 +349,12 @@ none"; its line on the chat's cookie closes with L2, which holds its second half
   must be allowed to leave it out, and a call without it still passes.
 - `[N:ai] Assumed:` who reads the api on a tree's stage: the web's one origin, or `*`, the owner's
   "Cors for now we could set to '*'" (L1.11 of the architecture's lab). Pick: the one origin, as a
-  browser refuses `*` to a call with a cookie. It touches `WebOrigin` and its layer, `layerProcess`,
+  browser refuses `*` to a call with a cookie. It touches `WebCorsLayer`, `layerProcess`,
   `WEB_ORIGIN` and the two files of `runtime/` that write it. Cost: a page opened at `127.0.0.1`
   says "API status: unavailable" (seen). Keeping `*` drops those rows, and L2 then works on no tree.
 - `[N:ai] Assumed:` CORS on a deploy: none, or today's `*`. Pick: none, as page and api share one
-  origin. It touches `ApiAppLambda`, one line. Cost: another site's page can no longer read
-  `/health`. Keeping `*` needs a third case of `WebOrigin`, for no caller there is.
+  origin. It touches `ApiRoutesLayer`. Cost: another site's page can no longer read
+  `/health`. Keeping `*` adds a layer to `ApiAppLambda`, for no caller there is.
 
 ### Notes
 
@@ -384,6 +363,10 @@ none"; its line on the chat's cookie closes with L2, which holds its second half
 - `[N:ai]` The review found no bug in the form's refusal, the origin or the cookie. Under
   `MODE=stack` the api names no origin where it answered `*`; no page reached it there before either.
 - `[N:ai]` Reviewed to L1.2.
+- The owner, 2026-12-28, on `WebOrigin` and `WebOriginCorsLayer`: "Maybe make it reusable? Plan
+  abstraction in effect way. maybe inside packages or kernel", then of a list of origins in
+  `packages/http`: "good, but are there effect package? Maybe we don't need to write own?", and "ok"
+  on the diff of L1.6.
 
 ## Knowledge
 
@@ -392,7 +375,7 @@ none"; its line on the chat's cookie closes with L2, which holds its second half
 
 ## Later
 
-- `WebOrigin` with its CORS, and `no-store` as a named layer, move beside `SchemaErrorsLayer`, as the
+- `WebCorsLayer`, and `no-store` as a named layer, move beside `SchemaErrorsLayer`, as the
   api's other middlewares sit apart from what composes them — `apps/api/api.layer.ts` — open
 - On a deploy CloudFront keeps a 500, 502, 503 or 504 for 10 s whatever its `cache-control`, by its
   guide, so one user's failed `GET` answers all; `ErrorCachingMinTTL: 0` stops it, for which the

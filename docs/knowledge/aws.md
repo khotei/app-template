@@ -77,7 +77,7 @@ public Route 53 hosted zone. On a tree's stage (`WebDev`) the same `AWS.Website.
 Vite's dev server on the port past the tree's base, its `apps.web.url` `http://localhost:<port>`,
 and the address is the api's own, its process's or its Function URL: another origin than the
 page's, so the api's process answers a call with the page's origin, `WEB_ORIGIN`, and with
-credentials (`WebOrigin` in `apps/api/api.layer.ts`), as a browser refuses `*` to a call with
+credentials (`WebCorsLayer` in `apps/api/api.layer.ts`), as a browser refuses `*` to a call with
 a cookie; a page opened at `127.0.0.1` is another origin and is refused. The Lambda names no other
 origin (`runtime/apps/api.app.ts`), as on a deploy page and api share one; under
 `MODE=stack` it names none either. A browser sends a

@@ -1,7 +1,8 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Option } from 'effect'
+import { ConfigProvider, Effect, Layer } from 'effect'
 import { HttpClient, HttpClientRequest } from 'effect/http'
 
+import { WebCorsLayer } from '#api/api.layer'
 import { layerApiServerTest, layerApiTest, unrecognised } from '#testing/api.test-layer'
 
 /** The web's origin on a tree's stage, which is not the api's. */
@@ -10,7 +11,11 @@ const origin = 'http://localhost:3001'
 /** The api as a process serves it to the web's page, which is on another origin. */
 const ApiOfWebOriginTest = layerApiServerTest(
   { identity: unrecognised },
-  { webOrigin: Option.some(origin) },
+  {
+    cors: WebCorsLayer.pipe(
+      Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({ WEB_ORIGIN: origin }))),
+    ),
+  },
 )
 
 describe('ApiRoutesLayer', () => {
@@ -36,7 +41,9 @@ describe('ApiRoutesLayer', () => {
       assert.notProperty(response.headers, 'access-control-allow-origin')
     }).pipe(Effect.provide(layerApiTest())),
   )
+})
 
+describe('WebCorsLayer', () => {
   it.effect.each([
     { caller: origin, name: "the web's own" },
     { caller: 'http://elsewhere.test', name: 'another' },
