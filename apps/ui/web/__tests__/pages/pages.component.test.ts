@@ -117,7 +117,7 @@ describe('Pages', () => {
     ),
   )
 
-  it.effect('does not bring back at the next failure a notice the user closed', () =>
+  it.effect('brings back at the next failure a notice the user closed', () =>
     Effect.gen(function* () {
       const api = yield* ApiClient
       const play = yield* HtmlPlay.make(Pages, { route: PagesRoute.Home() })
@@ -126,7 +126,7 @@ describe('Pages', () => {
 
       yield* Effect.exit(api.health.get())
 
-      yield* play.expect(notice).toBeAbsent()
+      yield* play.expect(notice).toHaveCount(1)
     }).pipe(
       Effect.provide(PagesServicesTest),
       Effect.provideService(FetchHttpClient.Fetch, buildFetchInTurn([answerDown, answerDown])),
@@ -218,7 +218,7 @@ describe('Pages', () => {
       ),
     )
 
-    it.effect('does not bring the notice back as a broken request and a fine one repeat', () =>
+    it.effect('keeps the notice closed until the broken request fails again', () =>
       Effect.gen(function* () {
         const events = yield* ApiClientEvents
         const play = yield* HtmlPlay.make(Pages, { route: PagesRoute.Home() })
@@ -229,7 +229,7 @@ describe('Pages', () => {
 
         yield* events.publish(lost('/broken'))
 
-        yield* play.expect(notice).toBeAbsent()
+        yield* play.expect(notice).toHaveCount(1)
       }).pipe(
         Effect.provide(PagesServicesTest),
         Effect.provideService(FetchHttpClient.Fetch, silent),
@@ -254,7 +254,7 @@ describe('Pages', () => {
       ),
     )
 
-    it.effect('raises the notice at a new loss while an old one was never asked again', () =>
+    it.effect('raises the notice at each loss after the last one went by itself', () =>
       Effect.gen(function* () {
         const events = yield* ApiClientEvents
         const play = yield* HtmlPlay.make(Pages, { route: PagesRoute.Home() })
@@ -264,6 +264,10 @@ describe('Pages', () => {
         yield* play.expect(notice).toBeAbsent()
 
         yield* events.publish(lost('/later'))
+        yield* play.expect(notice).toHaveCount(1)
+        yield* TestClock.adjust('5 seconds')
+        yield* play.expect(notice).toBeAbsent()
+        yield* events.publish(lost('/once'))
 
         yield* play.expect(notice).toHaveCount(1)
       }).pipe(

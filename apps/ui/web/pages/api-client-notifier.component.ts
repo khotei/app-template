@@ -1,24 +1,25 @@
-import { Array as Arr, Schema } from 'effect'
+import { Schema } from 'effect'
 import { UiSchema, View } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 import { ToastProvider } from 'effect/ui/kit'
 
 import { ApiClientListener, LostRequest } from '@app-template/ui/api-client/logic'
 
-const noticeId = 'api-lost'
+/** The notice's id, by which `Pages` knows that it was closed. */
+export const noticeId = 'api-lost'
 
 const ApiClientNotifierMessage = UiSchema.TaggedEnum({
   ChangedLostRequests: { lost: Schema.Array(LostRequest) },
 })
 
 /**
- * Says in one notice that the api is lost, and draws nothing itself. The notice is raised when a
- * request is newly lost, so a poll that keeps failing does not bring it back once it is gone. It goes
- * once no request is lost, or by itself, as where nothing asks again no answer would take it away.
+ * Says in one notice that the api is lost, and draws nothing itself. The notice stands while a
+ * request is lost, and goes by itself after a while, as where nothing asks again no answer would take
+ * it away.
  */
 export const ApiClientNotifier = Html.component({
   message: ApiClientNotifierMessage,
-  model: Schema.Struct({ lost: Schema.Array(LostRequest) }),
+  model: Schema.Struct({}),
   name: 'ApiClientNotifier',
   reads: {
     apiClientListener: {
@@ -27,15 +28,12 @@ export const ApiClientNotifier = Html.component({
     },
   },
 }).make({
-  init: () => ({ lost: [] }),
+  init: () => ({}),
   update: {
     ChangedLostRequests: ($, { lost }) => {
-      const next = $.set({ lost })
-      if (lost.length === 0)
-        return next.send(ToastProvider, { _tag: 'RequestedClose', id: noticeId })
-      if (Arr.difference(lost, $.model.lost).length === 0) return next
+      if (lost.length === 0) return $.send(ToastProvider, { _tag: 'RequestedClose', id: noticeId })
 
-      return next.send(ToastProvider, {
+      return $.send(ToastProvider, {
         _tag: 'RequestedAdd',
         toast: {
           id: noticeId,

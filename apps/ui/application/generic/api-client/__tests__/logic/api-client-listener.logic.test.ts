@@ -33,4 +33,17 @@ describe('ApiClientListener', () => {
       assert.deepStrictEqual(story.model.lost, [create])
     }),
   )
+
+  it.effect('holds a request lost again after the list was cleared', () =>
+    Effect.gen(function* () {
+      const story = yield* Story.make(ApiClientListener, {})
+      story.send({ _tag: 'LostRequest', request: list })
+
+      story.send({ _tag: 'RequestedClear' })
+      assert.deepStrictEqual(story.model.lost, [])
+      story.send({ _tag: 'LostRequest', request: list })
+
+      assert.deepStrictEqual(story.model.lost, [list])
+    }),
+  )
 })

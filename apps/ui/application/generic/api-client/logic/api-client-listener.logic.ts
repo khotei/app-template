@@ -10,6 +10,7 @@ export type LostRequest = typeof LostRequest.Type
 const ApiClientListenerMessage = UiSchema.TaggedEnum({
   AnsweredRequest: { request: LostRequest },
   LostRequest: { request: LostRequest },
+  RequestedClear: {},
 })
 
 const apiClientEvents = Subscription.make(
@@ -29,19 +30,21 @@ const apiClientEvents = Subscription.make(
 /**
  * The requests the api left lost, each by its own last call, so one that is answered says nothing of
  * another. An interface provides it once, over its root; any component under it reads the list and
- * does with a loss what its own place asks.
+ * does with a loss what its own place asks. The interface clears it once the user was told, so the
+ * next failure, of the same request too, is a new loss.
  */
 export const ApiClientListener = Component.define({
   message: ApiClientListenerMessage,
   model: Schema.Struct({ lost: Schema.Array(LostRequest) }),
   name: 'ApiClientListener',
   restore: false,
-  shares: ({ model }) => model.lost,
+  shares: { receives: ['RequestedClear'], value: ({ model }) => model.lost },
 }).make({
   init: () => ({ lost: [] }),
   subscriptions: () => [apiClientEvents],
   update: {
     AnsweredRequest: ($, { request }) => $.evolve({ lost: Arr.difference([request]) }),
     LostRequest: ($, { request }) => $.evolve({ lost: Arr.union([request]) }),
+    RequestedClear: ($) => $.set({ lost: [] }),
   },
 })
