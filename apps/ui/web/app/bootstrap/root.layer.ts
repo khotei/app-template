@@ -1,9 +1,8 @@
 import { ConfigProvider, Effect, Layer } from 'effect'
+import { FetchHttpClient } from 'effect/http'
 
-import { ApiClient, ApiOutcomes } from '@app-template/ui-kernel/api'
+import { ApiClient, ApiOutcomes, publishOutcomes } from '@app-template/ui-kernel/api'
 import { UiEnv } from '@app-template/ui-packages/config'
-
-import { ApiHttpClientLayer } from '#app/infra/api-http-client.layer'
 
 /**
  * The settings Vite hands the page, in the browser and on the server. A build holds them, so the
@@ -25,9 +24,14 @@ const PageConfigLayer = ConfigProvider.layerAdd(ConfigProvider.fromUnknown(impor
  * and builds nothing without it (`vite.config.ts`).
  */
 export const RootLayer = Layer.unwrap(
-  Effect.map(UiEnv.config.VITE_API_URL, (baseUrl) => ApiClient.layer({ baseUrl })),
+  Effect.gen(function* () {
+    const outcomes = yield* ApiOutcomes
+    const baseUrl = yield* UiEnv.config.VITE_API_URL
+
+    return ApiClient.layer({ baseUrl, transformClient: publishOutcomes(outcomes) })
+  }),
 ).pipe(
   Layer.orDie,
-  Layer.provide([ApiHttpClientLayer, PageConfigLayer]),
+  Layer.provide([FetchHttpClient.layer, PageConfigLayer]),
   Layer.provideMerge(ApiOutcomes.layer),
 )

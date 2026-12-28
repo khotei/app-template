@@ -14,8 +14,8 @@
     web the host of `ui/application`, which closes that part's ports over what the browser has (the
     api's address, `fetch`), as a process's `layerProcess` does, with the settings Vite bakes in, so
     an entry provides neither. The server builds it too as it renders, so nothing in it calls the api
-    or acts for a user at its start: a component drawn in the browser does;
-  - `infra/`, what wraps a thing the browser gives, as the `HttpClient` over its `fetch`.
+    or acts for a user at its start: a component drawn in the browser does. What the web's calls of
+    the api do besides is given to the kernel's `ApiClient`, not wrapped in a client of the web's own.
 - `pages/` holds the route union, a folder for each route with its `.page`, which draws components of
   features, the component over them, which draws the open route's page and what stands over every
   page (the notices), and beside it the state over every page (whether the api is lost) and a
