@@ -41,7 +41,7 @@ plan, by runs over a scratch copy of the web:
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
 | L1 | Ask, see the reply, ask on, in plain text, with every error and state; the "API status" panel goes · `make app-start`: ask on `/`, get the reply, ask again, reload | minimal | build | in progress |
-| L2 | The design's look: a reply in Markdown, a code block with Copy, the orb and the prompts of Home, the seconds beside "Thinking", the counter of a long text, a narrow screen · the same, beside the design | minimal | build | todo |
+| L2 | The design's look: a reply in Markdown, a code block with Copy, the orb and the prompts of Home, the seconds beside "Thinking", the counter of a long text, the time a limit renews, a narrow screen · the same, beside the design | minimal | build | todo |
 
 Resume: L1, its Shape being drafted. Reread `.claude/skills/lab/SKILL.md`, then `step.md`.
 
@@ -71,7 +71,7 @@ Resume: L1, its Shape being drafted. Reread `.claude/skills/lab/SKILL.md`, then 
   - Probed: with the defaults, a finished chat and a user unknown are read once more at each return to the tab, against "reads nothing more".
   - With both off, a read that fell due while the tab was hidden or offline still runs on return.
   - Cost: a question asked in another tab shows only after a reload or the next ask.
-- **D3. A Command that ends in the page once the messages were read again.** `invalidates` plus `Command.afterRefetch('5 seconds')`. After 5 s the draft clears without waiting for the read.
+- **D3. An ask stores the question the api answered.** The 202 carries the message with its queued Run: `ChatRepository.askMessage` answers it, and `AskMessage` `writes` it after the messages last read (`ListMessages.peek`), with `invalidates` beside it for an ask that failed. The question stands at once, "Thinking" under it, and the field clears; the first read comes 2 s later. The first draft waited for a read (`Command.afterRefetch`): with that read failed or hanging, the question was nowhere on the page (seen).
 - **D4. The open route held in the Model of `Pages`,** by `Router.subscription`, so the page changes with one recognition.
 - **D5. A shared stand-in for the api,** at `fetch`, behind a new `/testing` entry of `ui-kernel` (row T1).
 - **D6. `/chats/:chatId`** is an address people keep. An id that is no UUID gets the web's 404.
@@ -80,6 +80,8 @@ Resume: L1, its Shape being drafted. Reread `.claude/skills/lab/SKILL.md`, then 
 - **Security.** A question and a reply are drawn as text children, never as HTML. The draft and "may have been sent" are kept in the browser's history for that tab.
 - **Data loss.**
   - The draft goes only once the api took the question, and never on a failure.
+  - Words typed on while a first question makes its chat would stay behind on `/`: the field is read-only for that time.
+  - A bug of the chat itself puts the fallback in place of the chat, its form and draft with it.
   - Leaving mid-send interrupts the call. Back returns the text with "Your message may have been sent." (seen in a Play and in Chromium).
   - A question sent twice after a lost answer stays a no-go.
 - **Contracts.** None changes.
@@ -92,7 +94,7 @@ Resume: L1, its Shape being drafted. Reread `.claude/skills/lab/SKILL.md`, then 
 |---|---|
 | `ChatText`: "Loading…", "Chat not found.", "The messages could not be read. Checking again.", "Thinking", "The chat broke.", "Reply failed.", "The assistant is replying", "Reply received" | "Ask again.", "Reload the page.", the link "Start a new chat" |
 | `AskText`: "The message is too long.", "Your message may have been sent.", "No message can be sent now." (the form broke), "Your message was not sent." followed by "Your limit is reached.", "The budget all users share is spent.", "Too many of your messages wait for a reply.", "The assistant is still replying." or "The chat does not exist." | the names of controls: "Message", "Ask anything", "Send" |
-| `IdentityText.unknown`: "This browser lost its cookie, and your chats with it." | "The page broke. Reload it.", as only the web has a page |
+| `IdentityText.unknown`: "The app no longer recognises you, and your chats are out of reach." | "The page broke. Reload it.", as only the web has a page |
 
 - "Checking again." is in `domain/`: the query reads again, whatever interface shows it.
 - "The server is not answering" stands today as a literal of `ApiClientNotifier` and says what happened, so by the same line it belongs to `api-client`. L1 does not touch it: a line for `Later`.
@@ -142,7 +144,7 @@ class ChatRepository extends Context.Service<ChatRepository, {
   readonly create: (ask: { readonly text: MessageText }) =>
     Effect.Effect<ChatId, ApiError | AskLimitError | IdentityUnknownError>
   readonly askMessage: (ask: { readonly chatId: ChatId; readonly text: MessageText }) =>
-    Effect.Effect<void, ApiError | AskRefusedError | IdentityUnknownError>
+    Effect.Effect<UserMessage, ApiError | AskRefusedError | IdentityUnknownError>
   readonly listMessages: (ask: { readonly chatId: ChatId }) =>
     Effect.Effect<ReadonlyArray<Message>, ApiError | ChatNotFoundError | IdentityUnknownError>
 }>()('@app-template/apps/ui/application/core/chat/infra/ChatRepository', …) { static readonly layer }
@@ -154,9 +156,10 @@ class ListMessages extends Query.Service<ListMessages>()(key, {
 }) { static readonly layerNoDeps; static readonly layer }
 
 class AskMessage extends Command.Service<AskMessage>()(key, {
-  args: { chatId: ChatId, text: MessageText }, success: Schema.Void,
+  args: { chatId: ChatId, text: MessageText }, success: Schema.Array(Message),
   error: Schema.Union([ApiError, AskRefusedError, IdentityUnknownError]),
   invalidates: ({ chatId }) => [ListMessages.entry({ chatId })],       // E/Command.ts:376, after a failure too
+  writes: (messages, { chatId }) => [ListMessages.set({ chatId }, messages)],
 }) {}
 // CreateChat: args { text }, success ChatId, error ApiError | AskLimitError | IdentityUnknownError
 ```
@@ -182,13 +185,14 @@ class ChatNewsPolicy { static readonly build: (news: ChatNews, screen: ChatScree
 
 export const ChatLogic      // props { chatId }, model { news }, query messages, restore: false,
                             // slots ['loading', 'notFound', 'unavailable']
-export const AskDelivery = UiSchema.TaggedEnum({ Asking: {}, Idle: {}, Lost: {}, Refused: { error: AskRefusedError }, UserUnknown: {} })
+export const AskDelivery = UiSchema.TaggedEnum({ Asking: {}, Idle: {}, Invalid: {}, Lost: {}, Refused: { error: AskRefusedError }, UserUnknown: {} })
 export const AskFormLogic   // props { chatId: Option<ChatId>, takesAsk: boolean }, model { delivery, draft },
                             // event CreatedChat { chatId }, restore: Asking and Lost → Lost, the rest → Idle; the draft kept
 class AskFormPolicy { static readonly buildAsk: (model, props) => Option.Option<MessageText> }
 ```
 
-- `Command.match` `E/Command.ts:1729`, `Command.afterRefetch` `:1840`, `restore` `E/Component.ts:3937`.
+- `Command.match` `E/Command.ts:1729`, `restore` `E/Component.ts:3937`.
+- A change of the draft ends `Refused`, `Invalid` and `Lost` as `Idle`, as what they say is of the text before; never `Asking` or `UserUnknown`.
 - `AskDelivery` holds no client error, so the history keeps the Model.
 
 **Web, `W/`**
@@ -196,22 +200,36 @@ class AskFormPolicy { static readonly buildAsk: (model, props) => Option.Option<
 | Unit | Neighbour |
 |---|---|
 | `features/chat/ask-form.component.ts` `AskFormNoDeps`, `AskForm`; `chat.component.ts` `ChatNoDeps`, `Chat`; both provided with `{ server: false }` | `W/features/health/health-panel.component.ts:9,28` |
-| `features/chat/ask-form.view.ts` `AskNotice`, `AskField`, `SendButton`; `thread.view.ts` `Thread` | `W/kit/card.view.ts:4,8` |
+| `features/chat/ask-form.view.ts` `AskNotice`, `AskField`, `SendButton`; `messages.view.ts` `Messages` | `W/kit/card.view.ts:4,8` |
 | `features/chat/index.ts`, exports `AskForm`, `Chat` | `W/features/identity/index.ts` |
 | `kit/button.view.ts` `Button(h, props: ButtonProps = {})`, with its off look | itself, `:5` |
 | `kit/page-frame.view.ts` gains `foot` and `opensAt: 'top' \| 'end'` | itself, `:8` |
 | `pages/pages.route.ts` gains `Chat: Route.make('/chats/:chatId', { params: { chatId: ChatId } })` (D6) | itself, `:4` |
 | `pages/home/home.page.ts`, a component: `AskForm`, then `Router.navigable(PagesRoute).Chat.push(…)` (`E/Router.ts:556`) | itself, `:11` |
 | `pages/chat/chat.page.ts` `ChatPage(h, { chatId })`: `fallback`, `key: chatId`, `props`, the three slots | `W/pages/home/home.page.ts:11` |
-| `pages/user-loss-notifier.component.ts` `UserLossNotifier` | `W/pages/api-client-notifier.component.ts:20` |
-| `pages/pages.component.ts`: the route in the Model (D4), `recognised: [Page, UserLossNotifier(h, {})]` | itself, `:28,72` |
+| `pages/user-unknown-notifier.component.ts` `UserUnknownNotifier` | `W/pages/api-client-notifier.component.ts:20` |
+| `pages/pages.component.ts`: the route in the Model (D4), `recognised: [Page, UserUnknownNotifier(h, {})]` | itself, `:28,72` |
 
 - **Field.** Enter sends; Shift+Enter and a word being composed do not. `autofocus` on the field: `BrowserRouter` puts the focus there after a navigation (`E/html/BrowserRouter.ts:499`). Without it the focus fell to the body on the way from `/` to the chat (seen both ways).
 - **Focus outline.** On the box around the field, the field itself `outline-hidden` (`focus-shown-by-an-outline`).
 - **Send.** Off while there is nothing to send, with `focusableWhenDisabled`, so a test reads `aria-disabled`, not `disabled`.
 - **`opensAt: 'end'`** is `flex-col-reverse`. In Chromium a long chat stayed at its last message.
-- **`UserLossNotifier`.** Hears each `ApiClientEvents` event with status 401, and adds a toast with id `user-lost`, `priority: 'high'`, `timeout: 0` (`E/kit/Toast.ts:255`), saying "… Reload the page.". It stands inside the slot of a recognised user, so a cookie never kept raises no notice (a Play).
+- **`UserUnknownNotifier`.** Hears each `ApiClientEvents` event with status 401, and adds a toast with id `user-unknown`, `priority: 'high'`, `timeout: 0` (`E/kit/Toast.ts:255`), saying "… Reload the page.". It stands inside the slot of a recognised user, so a cookie never kept raises no notice (a Play).
 - **A defect** of the read is not `Unavailable`: effect/ui draws the fallback, "The chat broke. Reload the page." (a Play). The `onDefect` arms exist only because the match is exhaustive.
+
+**Settled by the review of this Shape** (Rules and Design, 2026-12-28; where a row above or below says otherwise, this holds)
+- Each fallback of `Chat` and `HomePage` stands inside `PageFrame`, as `NotRecognised` does. `Chat` draws `PageFrame` itself, as one state fills both its content and its foot.
+- `chat.page.ts` ends its slots with `satisfies Record<Component.Slots<typeof Chat>, unknown>`: one left out is an error of `tsc`.
+- `runStatus` in `messages.view.ts` is read by a table `satisfies Record<RunStatus, …>`, no `=== 'failed'`.
+- `ChatNotFoundError` and `RunActiveError` carry the chat's id and a `message` naming it.
+- Lambdas as callbacks, `Arr.map` and `Arr.some`, `buildLastNews` for `newsOfLast`.
+- `scriptApi`: a call the case does not script is a defect that names the call; `unreached` is scripted where it is meant.
+- The client's own outcomes (not reached, a 503, another shape, no JSON, a refused request) have their cases in `apps/ui/kernel/api-client/__tests__/`; `ChatRepository` keeps one that a client's error passes on as it is, told by its reason and status.
+- `MessageText` is compared with the contract's bound on the same values, taken and refused.
+- `AskMessage` and `CreateChat` land with a case each; each doc line lands in the commit that makes it true; `apps/ui/application/CLAUDE.md:33` ("which the first repository declares") among them; chat's lint zone comes in 8, health's goes in 10.
+- News: a reply that comes in the read after an ask is told as "Reply received", also where an earlier reply was told before.
+- The return to the tab (D2): `stale-time-counts-every-writer` would read once more at each return, the owner's "reads nothing more" would not; the owner's words win (`two-rules-pull-apart`, 1). Cost: a question asked in another tab shows after a reload or the next ask.
+- The read after a 401 of an ask bends "sends and reads nothing more" by one read, which turns the screen to `UserUnknown`.
 
 **What goes, and the wiring**
 - `U/generic/health/`, `W/features/health/`, their tests, aliases and exports. `GET /health` of the api and its contract stay.
@@ -301,13 +319,13 @@ export const scriptApi: (answers: Readonly<Record<string, ReadonlyArray<ApiAnswe
 | Play | What only the parts show |
 |---|---|
 | *recognition* · a spinner, and no other call, while the api is asked for the user* | the slot, and the page held back |
-| · no cookie kept: said in place of the page, in no notice* | the slot, and `UserLossNotifier` not there yet |
+| · no cookie kept: said in place of the page, in no notice* | the slot, and `UserUnknownNotifier` not there yet |
 | · the page is drawn by another try* | the button, the new `key` |
 | · the recognition itself broke* | the fallback |
 | *the notice* · goes by itself after 5 s, and is back at the next loss* | the toast's own end clears the listener |
 | · stays closed as another request is answered, back at the next loss* | Dismiss clears the listener |
 | *a chat* · opens at its own address as a question makes it, and its reply comes* | form, Command, route, query, the exact calls |
-| · keeps the question in the field until it stands among the messages* | `invalidates` with `afterRefetch`; a component with slots cannot be a Play's root, so not lower |
+| · keeps a question the api took on the page while the read after it fails | form, Command, query and screen; a component with slots cannot be a Play's root, so not lower |
 | · not found, leads to a new one, the user recognised once* | the route changes inside the slot |
 | · of a user the api lost keeps the draft, says so for good, calls no more* | client's event, notice, screen, form |
 | · broken by a bug says so in its place* | the page's fallback |
@@ -353,9 +371,9 @@ export const scriptApi: (answers: Readonly<Record<string, ReadonlyArray<ApiAnswe
 
 - `[N:ai] Assumed:` what follows a return to the tab: nothing but an overdue read, or a fresh read of every chat (effect/ui's default). Units: `ListMessages`. Picked the first, for "reads nothing more" after a lost cookie. It drops the panel's "asks again when the user comes back".
 - `[N:ai] Assumed:` one read after an ask refused with a 401, or none. One: `invalidates` runs after each ask, as a lost answer may have been taken, and that read is what turns the screen to `UserUnknown`. None costs a second way from the form to the chat.
-- `[N:ai] Assumed:` a request the api refuses as invalid (400) reads "may have been sent", or words of its own. The first: our own `MessageText` stops such a text before it is sent, and `domain/` may not name the client's errors.
+- `[N:ai] Assumed:` a request the api refuses as invalid (400) says "Your message was not sent." alone, as `Invalid`: a 400 is an answer, so the message was not taken, and our own `MessageText` stops such a text before it is sent.
 - `[N:ai] Assumed:` a limit's refusal with the time it renews, or without. Without, until L2: a time needs the reader's zone in `RootLayer`, a port no interface closes yet.
-- `[N:ai] Assumed:` `message.view`, `thinking.component`, `reply.view` and `welcome.view` now, or in L2. L2: in plain text `thread.view.ts` draws each message in a few lines, and "Thinking" has no seconds yet.
+- `[N:ai] Assumed:` `message.view`, `thinking.component`, `reply.view` and `welcome.view` now, or in L2. L2: in plain text `messages.view.ts` draws each message in a few lines, and "Thinking" has no seconds yet.
 - `[N:ai] Assumed:` the form's state tied to its chat by the page's `key: chatId`, or by a handler of changed props. The key: one renderer draws the logic today.
 - `[N:ai] Assumed:` `AuthenticateUser` moves to the interface's own `IdentityUnknownError`, or stays on the kernel's. Stays: the kernel "stays as it is". Two classes carry one name until then.
 - `[N:ai] Assumed:` a component between `Pages` and the recognition's screens now, or later. Later: the chat adds one element to a slot and one subscription.
@@ -381,7 +399,7 @@ From the architecture lab, "for L3":
 - `ApiClient.layer` built by hand in four test files: L1, T1.
 
 From the web-identity lab, "to the chat's ticket":
-- The cookie deleted while a page is open: taken in L1, `UserLossNotifier`.
+- The cookie deleted while a page is open: taken in L1, `UserUnknownNotifier`.
 - A query keeps its failure once the api is back: taken in L1, read again after 10 s.
 - `Pages` holds the recognition's screens: left (Assumed).
 - L5, registering again: dropped by the owner's decision.
@@ -418,7 +436,6 @@ Reading order in each: model, its callers, their tests.
 - Cases with no `*` were not written. The commits were not made one by one, so that each is green alone is not shown; nor were the red ones tried.
 - The new zone line was swapped in the draft, but no import was seen refused by it.
 - `authenticate-user.command.test.ts`, `root.component.test.ts` and `root.layer.test.ts` were not moved in the draft.
-- The end of `afterRefetch`'s 5 s with a read still running.
 - Safari, Firefox, a narrow screen, and what a screen reader says of the news, the notice and the change of page.
 - Whether the api still takes a question whose call the browser dropped as its user left. The text "may have been sent" covers both.
 - The history was seen restored within one tab only.
@@ -463,4 +480,6 @@ The states of the chat, as the owner agreed to them:
   — `apps/ui/web/app/bootstrap/root.layer.ts` — open
 - Two tabs opened at once in a new browser register two users, and a chat begun in the first is then
   out of reach — `apps/ui/application/generic/identity/commands/authenticate-user.command.ts` — open
+- "The server is not answering" sits in the web and says what happened, so it belongs to `api-client/domain/` — `apps/ui/web/pages/api-client-notifier.component.ts` — open
+- That a 401 means a user unknown is said in the web; a second interface would want it in `generic/identity/logic/` — `apps/ui/web/pages/user-unknown-notifier.component.ts` — open
 - A question sent twice where the api took it and its answer was lost on the way — L1 — open
