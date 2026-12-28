@@ -6,7 +6,7 @@ import { Component } from 'effect/ui'
 import { HtmlLocator, HtmlPlay } from 'effect/ui/html/testing'
 import { Locator, TestHost } from 'effect/ui/testing'
 
-import { ApiClient, ApiOutcomes } from '@app-template/ui-kernel/api'
+import { ApiClient, ApiOutcomes } from '@app-template/ui-kernel/api-client'
 
 import { Root } from '#app/bootstrap/root.component'
 import { RootLayer } from '#app/bootstrap/root.layer'

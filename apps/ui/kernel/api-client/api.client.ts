@@ -9,7 +9,7 @@ import { Api } from '@app-template/application/public/rest-api'
  * adds what each call does besides by `transformClient`.
  */
 export class ApiClient extends Context.Service<ApiClient, HttpApiClient.ForApi<typeof Api>>()(
-  '@app-template/apps/ui/kernel/api/ApiClient',
+  '@app-template/apps/ui/kernel/api-client/ApiClient',
 ) {
   static readonly layer = (options: {
     readonly baseUrl: string

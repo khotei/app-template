@@ -7,7 +7,7 @@
     "#kernel/*": "./*.ts"
   },
   "exports": {
-    "./api": "./api/index.ts",
+    "./api-client": "./api-client/index.ts",
     "./web-bootstrap/browser": "./web-bootstrap/web-browser.layer.ts",
     "./web-bootstrap/server": "./web-bootstrap/web-server.layer.ts",
     "./web-bootstrap/vite": "./web-bootstrap/web-plugin.util.ts"

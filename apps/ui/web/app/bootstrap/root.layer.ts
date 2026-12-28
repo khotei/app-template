@@ -1,7 +1,7 @@
 import { Effect, Layer } from 'effect'
 import { FetchHttpClient } from 'effect/http'
 
-import { ApiClient, ApiOutcomes, publishOutcomes } from '@app-template/ui-kernel/api'
+import { ApiClient, ApiOutcomes } from '@app-template/ui-kernel/api-client'
 import { UiEnv } from '@app-template/ui-packages/config'
 
 /**
@@ -15,6 +15,6 @@ export const RootLayer = Layer.unwrap(
     const outcomes = yield* ApiOutcomes
     const baseUrl = yield* UiEnv.config.VITE_API_URL
 
-    return ApiClient.layer({ baseUrl, transformClient: publishOutcomes(outcomes) })
+    return ApiClient.layer({ baseUrl, transformClient: ApiOutcomes.publishTo(outcomes) })
   }),
 ).pipe(Layer.orDie, Layer.provide(FetchHttpClient.layer), Layer.provideMerge(ApiOutcomes.layer))

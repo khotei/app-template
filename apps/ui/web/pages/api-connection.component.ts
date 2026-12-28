@@ -1,7 +1,7 @@
 import { Effect, Schema, Stream } from 'effect'
 import { Component, Subscription, UiSchema } from 'effect/ui'
 
-import { ApiOutcomes } from '@app-template/ui-kernel/api'
+import { ApiOutcomes } from '@app-template/ui-kernel/api-client'
 
 const ApiConnectionMessage = UiSchema.TaggedEnum({ AnsweredApi: {}, LostApi: {} })
 

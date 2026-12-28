@@ -2,8 +2,8 @@ import { assert, describe, it } from '@effect/vitest'
 import { Effect, Fiber, Layer, PubSub } from 'effect'
 import { HttpClient, HttpClientError, HttpClientResponse } from 'effect/http'
 
-import { ApiOutcomes, publishOutcomes } from '#kernel/api/api-outcomes.service'
-import { ApiClient } from '#kernel/api/api.client'
+import { ApiOutcomes } from '#kernel/api-client/api-outcomes.service'
+import { ApiClient } from '#kernel/api-client/api.client'
 
 const unreached = 'unreached'
 const unanswered = 'unanswered'
@@ -18,7 +18,7 @@ const buildApiClientTest = (answers: ReadonlyArray<Answer>) => {
     Effect.map(ApiOutcomes, (outcomes) =>
       ApiClient.layer({
         baseUrl: 'http://api.test',
-        transformClient: publishOutcomes(outcomes),
+        transformClient: ApiOutcomes.publishTo(outcomes),
       }),
     ),
   ).pipe(
@@ -45,7 +45,7 @@ const buildApiClientTest = (answers: ReadonlyArray<Answer>) => {
   )
 }
 
-describe('publishOutcomes', () => {
+describe('ApiOutcomes.publishTo', () => {
   it.effect.each<{
     answers: ReadonlyArray<Answer>
     expected: ReadonlyArray<'answered' | 'lost'>
