@@ -1,21 +1,22 @@
 import { Effect, Schema, Stream } from 'effect'
 import { Component, Subscription, UiSchema } from 'effect/ui'
 
-import { ApiOutcomes } from '@app-template/ui-kernel/api-client'
+import { ApiClientEvent, ApiClientEvents } from '@app-template/ui-kernel/api-client'
 
 const ApiConnectionMessage = UiSchema.TaggedEnum({ AnsweredApi: {}, LostApi: {} })
 
-const apiOutcomes = Subscription.make(
-  'ApiOutcomes',
-  Stream.unwrap(
-    Effect.gen(function* () {
-      const outcomes = yield* ApiOutcomes
-
-      return Stream.fromPubSub(outcomes)
-    }),
-  ).pipe(
-    Stream.map((outcome) =>
-      outcome === 'lost' ? ApiConnectionMessage.LostApi() : ApiConnectionMessage.AnsweredApi(),
+const apiClientEvents = Subscription.make(
+  'ApiClientEvents',
+  Stream.unwrap(Effect.map(ApiClientEvents, ({ subscribe }) => subscribe)).pipe(
+    Stream.map(
+      ApiClientEvent.$match({
+        // A refusal is an answer too: only the api's own failure is a loss.
+        RequestFailed: ({ status }) =>
+          status === undefined || status >= 500
+            ? ApiConnectionMessage.LostApi()
+            : ApiConnectionMessage.AnsweredApi(),
+        RequestSucceeded: () => ApiConnectionMessage.AnsweredApi(),
+      }),
     ),
   ),
 )
@@ -29,7 +30,7 @@ export const ApiConnection = Component.define({
   shares: ({ model }) => model.isLost,
 }).make({
   init: () => ({ isLost: false }),
-  subscriptions: () => [apiOutcomes],
+  subscriptions: () => [apiClientEvents],
   update: {
     AnsweredApi: ($) => $.evolve({ isLost: false }),
     LostApi: ($) => $.evolve({ isLost: true }),

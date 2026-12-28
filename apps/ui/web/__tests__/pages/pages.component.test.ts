@@ -1,12 +1,12 @@
 import { describe, it } from '@effect/vitest'
-import { ConfigProvider, Effect, Layer, PubSub } from 'effect'
+import { ConfigProvider, Effect, Layer } from 'effect'
 import { FetchHttpClient } from 'effect/http'
 import { TestClock } from 'effect/testing'
 import { Component } from 'effect/ui'
 import { HtmlLocator, HtmlPlay } from 'effect/ui/html/testing'
 import { Locator, TestHost } from 'effect/ui/testing'
 
-import { ApiClient, ApiOutcomes } from '@app-template/ui-kernel/api-client'
+import { ApiClient, ApiClientEvent, ApiClientEvents } from '@app-template/ui-kernel/api-client'
 
 import { Root } from '#app/bootstrap/root.component'
 import { RootLayer } from '#app/bootstrap/root.layer'
@@ -82,6 +82,35 @@ describe('Pages', () => {
     ),
   )
 
+  it.effect('says a lost api at a 500', () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(Root, { route: PagesRoute.Home() })
+
+      yield* play.expect(notice).toHaveCount(1)
+    }).pipe(
+      Effect.provide(WebHostTest),
+      Effect.provideService(
+        FetchHttpClient.Fetch,
+        buildFetch(async () => new Response(null, { status: 500 })),
+      ),
+    ),
+  )
+
+  it.effect('raises no notice at a 499, which the api itself answered', () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(Root, { route: PagesRoute.Home() })
+
+      yield* play.expect(HtmlLocator.role('status')).toHaveText('API status: unavailable')
+      yield* play.expect(notice).toBeAbsent()
+    }).pipe(
+      Effect.provide(WebHostTest),
+      Effect.provideService(
+        FetchHttpClient.Fetch,
+        buildFetch(async () => new Response(null, { status: 499 })),
+      ),
+    ),
+  )
+
   it.effect('does not bring back at the next failure a notice the user closed', () =>
     Effect.gen(function* () {
       const api = yield* ApiClient
@@ -134,7 +163,10 @@ describe('Pages', () => {
 
   it.effect('says a loss from before the page was drawn', () =>
     Effect.gen(function* () {
-      yield* PubSub.publish(yield* ApiOutcomes, 'lost')
+      const events = yield* ApiClientEvents
+      yield* events.publish(
+        ApiClientEvent.RequestFailed({ method: 'GET', status: undefined, url: apiUrl }),
+      )
 
       const play = yield* HtmlPlay.make(Pages, { route: PagesRoute.Home() })
 
