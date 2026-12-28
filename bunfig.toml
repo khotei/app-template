@@ -61,7 +61,7 @@ typeAware = true
 "import/no-restricted-paths" = [
   "error",
   { zones = [
-    { target = "./apps/web", from = "./packages", except = ["./ui"], message = "the web ships to the browser: of the workspace it imports packages/ui alone" },
+    { target = "./apps/web", from = "./packages", except = ["./ui"], message = "the web ships to the browser: of the packages it imports ui/config alone" },
     { target = "./application/*/*/domain/**", from = "./application/*/*/{*,!(domain)/**}", message = "domain/ imports no other folder of a module: of another module, its /domain entry" },
     { target = "./application/*/*/domain/**", from = "./kernel", message = "domain/ never imports the kernel: a value its table declares, the model declares again" },
     { target = "./application/*/*/domain/**", from = "./packages", except = ["./schema"], message = "of the packages domain/ imports schema alone" },

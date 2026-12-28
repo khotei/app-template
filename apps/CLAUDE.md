@@ -25,13 +25,12 @@ which runs as no process; and `e2e`, a test app. The API contract is
 ## The web
 
 - The web declares `frontend` and `packages`, no other workspace of the app: of `packages` it
-  imports only `@app-template/packages/ui` and, in `vite.config.ts` alone, its `/config`. A
-  `packages` folder it starts to import joins the `except` of the web's zone in the `[lint]` of
-  `bunfig.toml`.
+  imports only `@app-template/packages/ui/config`. A `packages` folder it starts to import joins the
+  `except` of the web's zone in the `[lint]` of `bunfig.toml`.
 - The `memo` of the web's build in `runtime` lists the folders the page is built from: one it does
   not list leaves the old web on a deploy.
 - A feature is the view over a logic of `frontend/`, provided with `{ server: false }`: the server
-  never builds the api's client, which resolves `/api` on the browser's origin.
+  never builds the api's client, whose address is the one a browser reaches the api at.
 
 ## The e2e app
 

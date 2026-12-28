@@ -501,6 +501,11 @@ tests hold most of the wire.
   the error, `issues`.
 - `[N:ai] Reviewed to L1.10`: Rules and Hunt over L1.10. Hunt found nothing; the three findings of Rules
   were on the text of the changed rule and the message, and are in it.
+- `[N:ai]` L1.11 leaves the line above on `ui/*.md` behind: `packages/ui` holds the web's settings
+  alone, its index and `apiRoute` gone.
+- `[N:ai] Reviewed to L1.11`: Rules and Hunt over L1.11. Hunt found one bug, fixed in it: the browser
+  kept the previous api address after a switch of `MODE`. The three of Rules, on a test's layer, the
+  message and this file, are in it.
 
 ## Knowledge
 
@@ -561,6 +566,16 @@ tests hold most of the wire.
 - `[D]` 2026-12-28 A commit that answers the owner's review of PR 242 is pushed to its branch after
   its review and a green `make check`; a merge waits for the owner. Picked on a card.
 
+- `[D]` 2026-12-28 The page calls the api at its own address, from a setting; `apiRoute`, the shared
+  value of `/api`, and Vite's proxy go: "Remove it too, we currently on local developement and then
+  on deploy will think about it", "like api and web have different domain "localhost:port" pass it
+  like this to web". CORS answers any origin for now: "Why not just pass config? Cors for now we
+  could set to '*'?" (L1.11).
+- `[D]` 2026-12-28 A lost connection and a 5xx are said once, by one notification of the app; a
+  component says a short "unavailable" where its data is missing, and settles the business errors
+  itself: "on component side we should handle "business" errors, but server network errors on top
+  level with common flow", then "Notification plus a short text in place", picked on a card (L1.12).
+
 ## Later
 
 - The roadmap's `web-app` says a reply's message is polled "until it is terminal"; a message has no
@@ -594,9 +609,16 @@ tests hold most of the wire.
   — Fit, "In `apps/web/`" — open, for L3's Shape
 - A child placed with no `fallback` compiles, and a defect in it draws nothing: `ChatScreen` needs a
   test of its own, as `web-page.test.ts` is health's — Fit, "In `apps/web/`" — open, for L3
-- No test holds that Vite's proxy uses `apiRoute` (its key, `rewrite`, `target`) nor that Vite listens
-  on `WEB_PORT`; with `rewrite` deleted the types, the lint and the unit tests passed —
-  `apps/web/vite.config.ts` — open
+- No test holds that Vite listens on `WEB_PORT` — `apps/web/vite.config.ts` — open
+- The api's address on a deploy is thought through again, on the owner's word: the page calls `/api`
+  on its own origin there, by a Router's route and its rewrite no test holds, and the api answers
+  any origin though that page needs none — `runtime/apps/web.app.ts`, `apps/api/api.layer.ts` — open
+- The chat's cookie does not cross two origins under CORS `*`: it needs the web's exact origin and
+  `credentials: true` on the api, and `credentials: 'include'` in the web's client —
+  `apps/api/api.layer.ts`, `apps/web/shared/api-client.layer.ts` — open, for L3's Shape
+- Under `MODE=stack` the page cannot reach the api: floci answers the preflight at a Function URL
+  itself, with no CORS header. Whether it honours the `cors` prop of Alchemy's Function URL was not
+  tried — `runtime/apps/api.app.ts` — open
 - The zones let pass: test support from a file directly in `application/public/`, `frontend/kernel/`
   or `frontend/<type>/`; `effect/ui` and `effect/sql` in `application/public/`; `use-cases/`, a folder
   not there yet, importing `public/`. Only its manifest keeps the kernel, the apps and other packages

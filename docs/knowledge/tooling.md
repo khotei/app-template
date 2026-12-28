@@ -202,9 +202,9 @@ Which suite runs where:
 
   | `MODE` | api and worker | web | `.alchemy/app.env` | who starts the apps |
   |---|---|---|---|---|
-  | `dev`, the default | processes, a `Command.Dev` each, `bun --watch`, inspector on | Vite, `/api` to the api's process | written | the stack |
-  | `local` | none the stack starts; yours are processes, inspector on | none the stack starts; yours is Vite, `/api` to the api's process | written | you: `make api-dev`, `make workers-dev`, `make web-dev` |
-  | `stack` | Lambdas in floci's runtime containers, no inspector | Vite, `/api` to the Function URL | removed | the stack |
+  | `dev`, the default | processes, a `Command.Dev` each, `bun --watch`, inspector on | Vite, its page calling the api's process | written | the stack |
+  | `local` | none the stack starts; yours are processes, inspector on | none the stack starts; yours is Vite, its page calling the api's process | written | you: `make api-dev`, `make workers-dev`, `make web-dev` |
+  | `stack` | Lambdas in floci's runtime containers, no inspector | Vite; the browser refuses its page's calls of the Function URL ([aws.md › The local stand-in](aws.md#the-local-stand-in)) | removed | the stack |
 
   A save of an app's file restarts its process, with no plan: the api answered with its new code
   408 ms after the save in `dev` and 398 ms in `local`, at the median of five; in `stack` the
@@ -437,7 +437,6 @@ floci serves again (`docker start alchemy-floci`, or a `make app-start`).
   ```sh
   # Written by the app stack of stage app-template_main; make app-start rewrites it, make reset
   removes it.
-  API_PROXY_URL=http://localhost:3000
   APP_ENV_FILE=/<tree>/.alchemy/app.env
   AWS_ACCESS_KEY_ID=test
   AWS_ENDPOINT_URL=http://localhost:4566
@@ -446,6 +445,7 @@ floci serves again (`docker start alchemy-floci`, or a `make app-start`).
   DATABASE_URL=postgresql://app:<password>@<cluster>.rds.localhost.floci.io:5432/app_template?sslmode=verify-full
   PORT=3000
   QUEUE_URLS=user-message-created=https://localhost:4566/000000000000/app-template-user-message-created-app-template-main-<suffix>,message-retried=…,chat-initialized=…
+  VITE_API_URL=http://localhost:3000
   WEB_PORT=3001
   ```
 
@@ -457,7 +457,7 @@ floci serves again (`docker start alchemy-floci`, or a `make app-start`).
   |---|---|
   | the api's process | `APP_ENV_FILE`, `PORT`, `DATABASE_URL`, `QUEUE_URLS`, and `AWS_ENDPOINT_URL`, `AWS_REGION` and the key pair (`AppEnv.awsClient`), through `AppEnv`; `LOG_LEVEL`, `USER_SPEND_LIMIT_ENABLED`, `USER_SPEND_LIMIT_USD`, `USER_ACTIVE_RUNS_LIMIT_ENABLED`, `USER_ACTIVE_RUNS_LIMIT`, `GLOBAL_BUDGET_PER_DAY_ENABLED` and `GLOBAL_BUDGET_PER_DAY_USD` from `.env`, if set |
   | the worker's process | `APP_ENV_FILE`, `DATABASE_URL`, `QUEUE_URLS`, the `AWS_*` alike; `ANTHROPIC_API_KEY` and `LOG_LEVEL` from `.env`, if set |
-  | the web's Vite | `API_PROXY_URL`, where it sends `/api`, and `WEB_PORT`, its port |
+  | the web's Vite | `VITE_API_URL`, the address the page calls the api at, and `WEB_PORT`, its port |
   | a Lambda | none of the file: the bindings' keys (the cluster's address, the secret's ARN, each bound queue's URL; a worker's `WORKER_QUEUE`), `NODE_EXTRA_CA_CERTS` and `SCHEMA_VERSION` from the database's `lambdaEnv`, and `ANTHROPIC_API_KEY` (the worker's), `USER_SPEND_LIMIT_ENABLED`, `USER_SPEND_LIMIT_USD`, `USER_ACTIVE_RUNS_LIMIT_ENABLED`, `USER_ACTIVE_RUNS_LIMIT`, `GLOBAL_BUDGET_PER_DAY_ENABLED` and `GLOBAL_BUDGET_PER_DAY_USD` (the api's), `LOG_LEVEL` copied from `.env` by Alchemy's config hook ([aws.md › The local stand-in](aws.md#the-local-stand-in)) |
   | Alchemy's CLI and the stack | `.env`, which it loads itself: `PORT_BASE`, `DOMAIN` through `AlchemyStage`, `AWS_PROFILE`; `APP_MODE`, which the scripts set |
   | the scripts | `STAGE` from `.env` through `AlchemyStage`, by `ConfigProvider.fromDotEnvContents` |
@@ -476,17 +476,20 @@ floci serves again (`docker start alchemy-floci`, or a `make app-start`).
   reaches the wrong database, queue or port:
 
   ```sh
-  env | grep -E '^(DATABASE_URL|QUEUE_URLS|PORT|API_PROXY_URL|WEB_PORT|AWS_[A-Z_]+)='
+  env | grep -E '^(DATABASE_URL|QUEUE_URLS|PORT|VITE_API_URL|WEB_PORT|AWS_[A-Z_]+)='
   # a line here wins under make api-dev: unset it
   head -1 .alchemy/app.env; grep -E '^(STAGE|PORT_BASE)=' .env
   # the stage that wrote the file against the tree's; another, or no file: make app-start MODE=local
   ```
 
-- **The web's two keys,** `API_PROXY_URL` and `WEB_PORT`, are read by `WebEnv.config` of
-  `@app-template/packages/ui/config` in `apps/web/vite.config.ts`, not through `AppEnv`: the web
-  declares no kernel. `AppEnv.schema` takes `WebEnv.schema`'s fields, so the record the stack
+- **The web's two keys,** `VITE_API_URL` and `WEB_PORT`, are read by `WebEnv.config` of
+  `@app-template/packages/ui/config`, not through `AppEnv`: the web declares no kernel. The page's
+  client reads the first (`apps/web/shared/api-client.layer.ts`), which Vite bakes into the page, as
+  it does every variable under `VITE_`, so no secret takes that prefix; `apps/web/vite.config.ts`
+  reads it too, so that a start or a build without it fails, and reads the second.
+  `AppEnv.schema` takes `WebEnv.schema`'s fields, so the record the stack
   writes holds them. Under `make app-start` the
-  stack hands Vite `API_PROXY_URL` and its port itself, as Alchemy picks the port before Vite
+  stack hands Vite `VITE_API_URL` and its port itself, as Alchemy picks the port before Vite
   reads its config; `WEB_PORT` serves `make web-dev`, strict, so a taken port fails the start.
 - **Reading settings.** A service reads its settings from `Config` in its own layer, as it is
   built: the app's layer (`ApiApp.layer`, `WorkersApp.layer`) closes its leaves on them
@@ -500,8 +503,8 @@ floci serves again (`docker start alchemy-floci`, or a `make app-start`).
   (`AppEnv.config.DATABASE_URL`): the stack's record encodes `AppEnv.written` whole, every field
   but `ANTHROPIC_API_KEY`, which the operator writes into the tree's `.env`, and each the scripts
   and the stack read of `.env`, a field of
-  `AlchemyStage.schema` read by `AlchemyStage.config` (`AlchemyStage.config.PORT_BASE`); the web's
-  Vite config reads `API_PROXY_URL` and `WEB_PORT` by `WebEnv.config` of `packages/ui/config`,
+  `AlchemyStage.schema` read by `AlchemyStage.config` (`AlchemyStage.config.PORT_BASE`); the web
+  reads `VITE_API_URL` and `WEB_PORT` by `WebEnv.config` of `packages/ui/config`,
   since the web declares no kernel. A client of ours takes a `Config` its caller names
   (`<Client>.layerConfig(Config.String('<NAME>'))`), never a key of its own but a secret only the
   operator knows, which its construction reads beside a variant that takes the value, for tests

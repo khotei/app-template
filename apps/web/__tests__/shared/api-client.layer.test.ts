@@ -1,5 +1,5 @@
-import { afterEach, assert, describe, it, vi } from '@effect/vitest'
-import { Effect } from 'effect'
+import { assert, describe, it } from '@effect/vitest'
+import { ConfigProvider, Effect, Layer } from 'effect'
 import { FetchHttpClient } from 'effect/http'
 
 import { ApiClient } from '@app-template/frontend/kernel/api'
@@ -7,14 +7,9 @@ import { ApiClient } from '@app-template/frontend/kernel/api'
 import { buildFetch } from '#testing/fetch.test-fake'
 import { ApiClientLayer } from '#web/shared/api-client.layer'
 
-afterEach(() => {
-  vi.unstubAllGlobals()
-})
-
 describe('ApiClientLayer', () => {
-  it.effect("calls the api under `/api` on the page's own origin", () =>
+  it.effect('calls the api at the address the stack hands the web', () =>
     Effect.gen(function* () {
-      vi.stubGlobal('location', new URL('https://web.test/chats/1'))
       const requested: Array<string> = []
       const recordingFetch = buildFetch(async (input) => {
         requested.push(new Request(input).url)
@@ -24,7 +19,17 @@ describe('ApiClientLayer', () => {
       const api = yield* ApiClient
       yield* api.health.get().pipe(Effect.provideService(FetchHttpClient.Fetch, recordingFetch))
 
-      assert.deepStrictEqual(requested, ['https://web.test/api/health'])
-    }).pipe(Effect.provide(ApiClientLayer)),
+      assert.deepStrictEqual(requested, ['http://api.test:3000/health'])
+    }).pipe(
+      Effect.provide(
+        ApiClientLayer.pipe(
+          Layer.provide(
+            ConfigProvider.layer(
+              ConfigProvider.fromUnknown({ VITE_API_URL: 'http://api.test:3000' }),
+            ),
+          ),
+        ),
+      ),
+    ),
   )
 })

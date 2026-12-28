@@ -7,8 +7,9 @@ are the exception: `ui` declares them, as neither the web nor `frontend/` import
 
 - A package imports only those below it: `schema` lowest, then `config`, then `db`, `aws`, `ui`;
   `testing` is test support over `schema`.
-- `ui`, its `/config` aside, and `schema`, which a module's `domain/` imports, ship to the browser,
-  so they hold no Bun API, `Bun.env` or Node built-in.
+- `schema`, which a module's `domain/` imports, and `ui/config` with the `config` it reads, which
+  the page imports, ship to the browser, so they hold no Bun API, `Bun.env` or Node built-in; of
+  `config` its `/writer` does not.
 - A file holds one service or one group with the types they take; an unexported group that one
   service alone reads sits above it in that service's file.
 - A package is a folder with an `imports` alias `"#<name>/*": "./<name>/*.ts"` in this folder's

@@ -59,7 +59,7 @@ chat's context may hold in `application/core/chat/domain/chat-context/chat-conte
 
 <img src=".misc/readme/infrastructure.svg"
   alt="The local stand under make app-start: apps/web, apps/api and apps/workers as processes on
-  the host, the browser reaching the api through the web's /api and a debugger attached to the
+  the host, the browser reaching the web and the api and a debugger attached to the
   api's and the worker's inspectors; floci with the SQS queues and the RDS database; the
   Anthropic API, reached by the worker alone; MODE=stack makes the api and the worker Lambdas in
   floci"
@@ -73,7 +73,7 @@ of what it declared to `.alchemy/app.env`, and runs the apps in one of three mod
 |---|---|---|---|
 | dev, the default | `make app-start` | processes the stack starts under `bun --watch`, a save restarts one in about 0.4 s | Vite, started by the stack |
 | local | `make app-start MODE=local`, then `make api-dev`, `make workers-dev`, `make web-dev` | processes you start, each in its own terminal, inspector on | Vite, started by you |
-| stack | `make app-start MODE=stack` | Lambdas in floci, as a deploy runs them; a save swaps the code in about 4 s | Vite, `/api` to the api's Function URL |
+| stack | `make app-start MODE=stack` | Lambdas in floci, as a deploy runs them; a save swaps the code in about 4 s | Vite, whose page a browser keeps from the api's Function URL, as floci answers its preflight |
 
 In `dev` and `local` the api and the worker run under Bun's inspector, on the ports past the web's:
 each prints `ws://localhost:3002/api` or `ws://localhost:3003/workers` (the main tree's), the address
@@ -100,25 +100,25 @@ are past its `PORT_BASE`.
 
 | Process | URL | Try |
 |---|---|---|
-| `apps/api` | <http://localhost:3000>, the `apps.api.url` that `make app-start` prints; or <http://localhost:3001/api> | `/health` |
-| `apps/web` | <http://localhost:3001>, the `apps.web.url` that `make app-start` prints | the health panel, whose page calls the api under `/api` through the web |
+| `apps/api` | <http://localhost:3000>, the `apps.api.url` that `make app-start` prints | `/health` |
+| `apps/web` | <http://localhost:3001>, the `apps.web.url` that `make app-start` prints | the health panel, whose page calls the api at its own address |
 | `apps/workers` | none, a process that reads the chat's events' queue | its reply shows in the chat's messages |
 
 A whole chat from the shell, with the cookie kept in a jar:
 
 ```sh
-curl -s -c jar -X POST localhost:3001/api/identity
+curl -s -c jar -X POST localhost:3000/identity
 # a new chat with its first message, whose Run it answers with; a "title" beside "message" is optional
-curl -s -b jar -X POST localhost:3001/api/chats \
+curl -s -b jar -X POST localhost:3000/chats \
   -H 'content-type: application/json' -d '{"message":{"text":"Hello"}}'
 # repeat while the Run is queued or started: once completed, its assistantMessageId names the reply
-curl -s -b jar localhost:3001/api/chats/<chatId>/runs/<runId>
-curl -s -b jar localhost:3001/api/chats/<chatId>/messages/<assistantMessageId>
+curl -s -b jar localhost:3000/chats/<chatId>/runs/<runId>
+curl -s -b jar localhost:3000/chats/<chatId>/messages/<assistantMessageId>
 # the next message
-curl -s -b jar -X POST localhost:3001/api/chats/<chatId>/messages \
+curl -s -b jar -X POST localhost:3000/chats/<chatId>/messages \
   -H 'content-type: application/json' -d '{"text":"And again?"}'
 # the reload: the chat's messages, each with its Run
-curl -s -b jar localhost:3001/api/chats/<chatId>/messages
+curl -s -b jar localhost:3000/chats/<chatId>/messages
 ```
 
 Ctrl-C stops the watch and keeps the stage; `make reset` destroys it whole. When `make app-start`

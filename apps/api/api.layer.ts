@@ -1,5 +1,6 @@
 import { BunCrypto } from '@effect/platform-bun'
 import { Effect, Layer } from 'effect'
+import { HttpRouter } from 'effect/http'
 import { HttpApiBuilder } from 'effect/http-api'
 
 import { UserChatController, UserRunLimit } from '@app-template/application/chat'
@@ -25,8 +26,11 @@ import { UsageHandler } from '#api/usage/usage.handler'
 /**
  * The api's routes, each handler group and middleware over the services it reads, left open, as a
  * service's `layerNoDeps` is: a test gives them doubles.
+ *
+ * A page of any origin may read their answers, as the web's page is served from another origin than
+ * the api. No call from there carries the identity's cookie: a browser refuses `*` to one that does.
  */
-export const ApiRoutesLayer = HttpApiBuilder.layer(Api).pipe(
+export const ApiRoutesLayer = Layer.mergeAll(HttpApiBuilder.layer(Api), HttpRouter.cors()).pipe(
   Layer.provide([HealthHandler, IdentityHandler, ChatHandler, UsageHandler]),
   Layer.provide([IdentityMiddlewareLayer, SchemaErrorsLayer]),
 )

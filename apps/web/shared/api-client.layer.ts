@@ -1,15 +1,13 @@
-import { Layer } from 'effect'
+import { Effect, Layer } from 'effect'
 import { FetchHttpClient } from 'effect/http'
 
 import { ApiClient } from '@app-template/frontend/kernel/api'
-import { apiRoute } from '@app-template/packages/ui'
+import { WebEnv } from '@app-template/packages/ui/config'
 
 /**
- * The api's client of the page, which calls the api under its route's prefix on the page's own
- * origin, so it needs no CORS: on a deploy the web's CloudFront routes the prefix to the api, under
- * `make app-start` Vite's dev server proxies it (`vite.config.ts`), each removing it before the api
- * sees the path.
+ * The api's client of the page, at the address the stack hands the web. A missing address is a
+ * defect here, as Vite starts and builds nothing without it (`vite.config.ts`).
  */
-export const ApiClientLayer = ApiClient.layer({ baseUrl: apiRoute.prefix }).pipe(
-  Layer.provide(FetchHttpClient.layer),
-)
+export const ApiClientLayer = Layer.unwrap(
+  Effect.map(WebEnv.config.VITE_API_URL, (baseUrl) => ApiClient.layer({ baseUrl })),
+).pipe(Layer.provide(FetchHttpClient.layer), Layer.orDie)
