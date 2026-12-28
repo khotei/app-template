@@ -1,5 +1,5 @@
 import type { RunStatus } from '#chat/domain/run/run.model'
-import { chatId, firstMessage, sureMessage } from '#testing/chat/chat.test-fixture'
+import { chatId, firstMessage, secondMessage, sureMessage } from '#testing/chat/chat.test-fixture'
 
 const at = '2026-12-28T10:00:00.000Z'
 const userId = '0192d4e0-7b3a-7c00-8000-000000000010'
@@ -57,4 +57,12 @@ export const apiSureMessage = {
   run: apiRunAt('completed'),
   text: sureMessage.text,
   userId,
+}
+
+/** A fixture: `secondMessage` as the api answers it. */
+export const apiSecondMessage = {
+  ...apiFirstMessageAt('queued'),
+  id: secondMessage.id,
+  run: { ...apiRunAt('queued'), userMessageId: secondMessage.id },
+  text: secondMessage.text,
 }

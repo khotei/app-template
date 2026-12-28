@@ -13,6 +13,7 @@ import { Spinner } from '@app-template/web/kit/spinner.view'
 import { Toasts } from '@app-template/web/kit/toasts.view'
 
 import { ApiClientNotifier, noticeId } from '#pages/api-client-notifier.component'
+import { ChatPage } from '#pages/chat/chat.page'
 import { HomePage } from '#pages/home/home.page'
 import { PagesRoute } from '#pages/pages.route'
 
@@ -39,7 +40,10 @@ export const Pages = Html.component({
         id === noticeId ? $.send(ApiClientListener, { _tag: 'RequestedClear' }) : $.model,
     },
     view: (h, { recognitionAttempt }) => {
-      const Page = PagesRoute.match(h.props.route, { Home: () => HomePage(h) })
+      const Page = PagesRoute.match(h.props.route, {
+        Chat: ({ params }) => ChatPage(h, params),
+        Home: () => HomePage(h),
+      })
       const Notice = h.div.class('m-auto flex flex-col items-center gap-2 py-4')
       const NotRecognised = PageFrame(h, {
         content: [

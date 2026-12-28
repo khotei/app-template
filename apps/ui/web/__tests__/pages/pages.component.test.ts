@@ -1,6 +1,7 @@
 import { assert, describe, it } from '@effect/vitest'
 import { ConfigProvider, Effect, Layer } from 'effect'
 import { TestClock } from 'effect/testing'
+import { Router } from 'effect/ui'
 import { HtmlLocator, HtmlPlay } from 'effect/ui/html/testing'
 import { Locator, TestHost } from 'effect/ui/testing'
 
@@ -13,20 +14,49 @@ import {
   scriptApi,
   unanswered,
 } from '@app-template/ui-kernel/api-client/testing'
+import {
+  apiChat,
+  apiFirstMessageAt,
+  apiSecondMessage,
+  apiSureMessage,
+  chatId,
+  firstQuestion,
+  messagesPath,
+  secondMessage,
+} from '@app-template/ui/chat/testing'
 
 import { Root } from '#app/bootstrap/root.component'
 import { RootLayer } from '#app/bootstrap/root.layer'
 import { Pages } from '#pages/pages.component'
 import { PagesRoute } from '#pages/pages.route'
 
+const chat = PagesRoute.Chat.href({ params: { chatId } })
+const home = PagesRoute.Home.href()
+const ask = `POST ${messagesPath}`
+const reads = `GET ${messagesPath}`
+
+/** What a browser gives the page opened at `url`: its address, and the api's in its settings. */
+const buildBrowser = (url: string) =>
+  Layer.merge(
+    ConfigProvider.layer(ConfigProvider.fromUnknown({ VITE_API_URL: apiUrl })),
+    Router.memory({ routes: PagesRoute, url }),
+  ).pipe(Layer.provideMerge(TestHost.layer()))
+
 const identity = { userId: '01980000-0000-7000-8000-000000000001' }
 const answerRegistered = answerJson(identity, 201)
 const answerKnown = answerJson(identity)
 const answerUnknown = answerJson({ _tag: 'IdentityUnknownError' }, 401)
+const answerStarted = answerJson([apiFirstMessageAt('started')])
+const answerReplied = answerJson([apiFirstMessageAt('completed'), apiSureMessage])
+
 const answerOk = answerJson({ status: 'ok' })
 
 const status = HtmlLocator.role('status')
 const alert = HtmlLocator.role('alert')
+const field = HtmlLocator.role('textbox', { name: 'Message' })
+const message = HtmlLocator.role('listitem')
+const reply = HtmlLocator.role('article', { name: 'Reply' })
+const send = HtmlLocator.role('button', { name: 'Send' })
 /**
  * The notice while it is open. A closed one stays in the tree until its exit transition ends, which
  * no Play runs.
@@ -44,6 +74,13 @@ const knownUser = (...health: ReadonlyArray<ApiAnswer>) => ({
   'GET /health': health,
   'GET /identity': [answerKnown],
   'POST /identity': [answerRegistered],
+})
+
+/** The answers of an api that knows the user, a chat's messages read as `messages`. */
+const knownChat = (...messages: ReadonlyArray<ApiAnswer>) => ({
+  'GET /identity': [answerJson(identity)],
+  'POST /identity': [answerRegistered],
+  [reads]: messages,
 })
 
 /** The page's host, with the api's address, which the page's client reads. */
@@ -173,6 +210,168 @@ describe('Pages', () => {
 
         yield* play.expect(alert).toHaveText('API status unknown: the check itself failed.')
       }).pipe(Effect.provide([WebHostTest, fetch]))
+    })
+  })
+
+  describe('a chat', () => {
+    it.effect.fails('opens at its own address as a question makes it, and its reply comes', () => {
+      const { calls, fetch } = scriptApi({
+        ...knownChat(answerStarted, answerReplied),
+        'POST /chats': [answerJson(apiChat, 201)],
+      })
+      return Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+        yield* play.type(field, firstQuestion)
+
+        yield* play.click(send)
+        yield* play.expect(Locator.text('Thinking')).toHaveCount(1)
+        yield* TestClock.adjust('2 seconds')
+
+        yield* play.expect(reply).toHaveText('Sure.')
+        yield* play.expect(notice).toBeAbsent()
+        assert.deepStrictEqual(yield* calls, [
+          'POST /identity',
+          'GET /identity',
+          'POST /chats',
+          reads,
+          reads,
+        ])
+      }).pipe(Effect.provide([buildBrowser(home), fetch]))
+    })
+
+    it.effect.fails('takes a draft, and no ask, while its reply is to come', () => {
+      const { calls, fetch } = scriptApi(knownChat(answerStarted, answerReplied))
+      return Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+        yield* play.type(field, secondMessage.text)
+
+        yield* play.expect(send).toHaveAttribute('aria-disabled', 'true')
+        yield* play.keydown(field, 'Enter')
+        yield* TestClock.adjust('2 seconds')
+
+        yield* play.expect(send).toHaveAttribute('aria-disabled', false)
+        yield* play.expect(field).toHaveValue(secondMessage.text)
+        assert.deepStrictEqual((yield* calls).slice(2), [reads, reads])
+      }).pipe(Effect.provide([buildBrowser(chat), fetch]))
+    })
+
+    it.effect.fails(
+      'keeps on the page a question the api took, while the read after it fails',
+      () => {
+        const { calls, fetch } = scriptApi({
+          ...knownChat(answerReplied, answerDown),
+          [ask]: [answerJson(apiSecondMessage, 202)],
+        })
+        return Effect.gen(function* () {
+          const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+          yield* play.type(field, secondMessage.text)
+
+          yield* play.click(send)
+          yield* play.expect(message).toHaveCount(3)
+          yield* play.expect(Locator.text('Thinking')).toHaveCount(1)
+          yield* TestClock.adjust('2 seconds')
+
+          yield* play.expect(alert).toHaveText('The messages could not be read. Checking again.')
+          yield* play.expect(message).toHaveCount(3)
+          yield* play.expect(field).toHaveValue('')
+          assert.deepStrictEqual((yield* calls).slice(2), [reads, ask, reads])
+        }).pipe(Effect.provide([buildBrowser(chat), fetch]))
+      },
+    )
+
+    it.effect.fails('is read at once after an ask whose answer was lost, which it may hold', () => {
+      const { calls, fetch } = scriptApi({
+        ...knownChat(
+          answerReplied,
+          answerJson([apiFirstMessageAt('completed'), apiSureMessage, apiSecondMessage]),
+        ),
+        [ask]: [answerDown],
+      })
+      return Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+        yield* play.type(field, secondMessage.text)
+
+        yield* play.click(send)
+
+        yield* play.expect(message).toHaveCount(3)
+        yield* play.expect(Locator.text('Your message may have been sent.')).toHaveCount(1)
+        assert.deepStrictEqual((yield* calls).slice(2), [reads, ask, reads])
+      }).pipe(Effect.provide([buildBrowser(chat), fetch]))
+    })
+
+    it.effect.fails('that is not found leads to a new one, the user recognised once', () => {
+      const { calls, fetch } = scriptApi(
+        knownChat(answerJson({ _tag: 'ChatNotFoundError', id: chatId }, 404)),
+      )
+      return Effect.gen(function* () {
+        const router = yield* Router.Router
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+        yield* play.expect(alert).toHaveText('Chat not found.')
+        yield* play.expect(field).toBeAbsent()
+        yield* play
+          .expect(HtmlLocator.role('link', { name: 'Start a new chat' }))
+          .toHaveAttribute('href', home)
+
+        yield* router.navigate(home)
+
+        yield* play.expect(alert).toBeAbsent()
+        yield* play.expect(field).toHaveCount(1)
+        assert.deepStrictEqual(yield* calls, ['POST /identity', 'GET /identity', reads])
+      }).pipe(Effect.provide([buildBrowser(chat), fetch]))
+    })
+
+    it.effect.fails(
+      'of a user the api lost keeps the draft, says so for good and calls no more',
+      () => {
+        const { calls, fetch } = scriptApi({
+          ...knownChat(answerReplied, answerUnknown),
+          [ask]: [answerUnknown],
+        })
+        return Effect.gen(function* () {
+          const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+          yield* play.type(field, 'And then?')
+
+          yield* play.click(send)
+          yield* TestClock.adjust('10 minutes')
+
+          yield* play
+            .expect(notice)
+            .toHaveText(
+              /^The app no longer recognises you, and your chats are out of reach. Reload the page./,
+            )
+          yield* play.expect(field).toHaveValue('And then?')
+          yield* play.expect(send).toHaveAttribute('aria-disabled', 'true')
+          yield* play.expect(reply).toHaveCount(1)
+          assert.deepStrictEqual((yield* calls).slice(3), [ask, reads])
+        }).pipe(Effect.provide([buildBrowser(chat), fetch]))
+      },
+    )
+
+    it.effect.fails('broken by a bug says so in its place', () => {
+      // No answer scripted for the read is a defect, in place of a bug of the chat.
+      const { fetch } = scriptApi(knownChat())
+      return Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+
+        yield* play.expect(alert).toHaveText('The chat broke. Reload the page.')
+      }).pipe(Effect.provide([buildBrowser(chat), fetch]))
+    })
+
+    it.effect.fails('left in the middle of an ask gives the draft back by Back', () => {
+      const { fetch } = scriptApi({ ...knownChat(answerReplied), 'POST /chats': [unanswered] })
+      return Effect.gen(function* () {
+        const router = yield* Router.Router
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+        yield* play.type(field, firstQuestion)
+        yield* play.click(send)
+
+        yield* router.navigate(chat)
+        yield* play.expect(field).toHaveValue('')
+        yield* router.back
+
+        yield* play.expect(field).toHaveValue(firstQuestion)
+        yield* play.expect(Locator.text('Your message may have been sent.')).toHaveCount(1)
+      }).pipe(Effect.provide([buildBrowser(home), fetch]))
     })
   })
 })
