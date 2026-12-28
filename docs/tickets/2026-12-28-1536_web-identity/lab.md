@@ -175,24 +175,27 @@ stands in `Later`, due before the chat's first ask.
 
 ## Map
 
-Drawn from the size the owner picks.
+| Step | Goal, and how to see it | Pass | Kind | Status |
+|---|---|---|---|---|
+| L1 | The api takes the web's cookie, lets no cache store an answer and refuses a form · `make app-start`, then `curl -i -X POST localhost:3000/identity`: 400, and 201 with `-H 'x-requested-with: fetch'` | minimal | build | todo |
+| L2 | The user is known as the page opens · `make app-start`, the web with the network tab open: one `POST` and one `GET /identity`, a cookie; a reload gives the same `userId` | minimal | build | todo |
+| L3 | Two tabs opened at once in a new browser are one user, by Web Locks around `recognise` · two tabs of a clean profile: one `userId` | right | build | todo |
+| L4 | The page says that the browser blocks its cookies, from the 401 of `AuthenticateUser` · block the site's cookies, reload: one line on the page | right | build | todo |
+| L5 | A guarded write answered 401 on an open page has the user registered again and is sent once more · delete the cookie, then write: it works, and the page says the earlier chats are gone | hard | build | todo |
+| L6 | Later: the items of the open list the owner picks | hard | build | todo |
 
-Resume: `init`, shown to the owner, who answers once: the Intent, a size, the `Assumed:` lines.
-Reread `SKILL.md`, `init.md` and `step.md`.
+No page writes yet, so L5 is shown on a stand-in, unless the chat lands first.
+
+Resume: L1, `step`: its Shape is shown to the owner, who settles it before the code. Reread
+`SKILL.md`, `step.md`, `review.md` and `branches.md`.
 
 ## Knowledge
 
-Nothing accepted yet.
+- `[D]` 2026-12-28 The size is full: L1 to L5 of Options, picked by the owner on a decision card, over
+  the minimal one that was recommended.
 
 ## Later
 
-- Two tabs opened at once in a new browser register two users, and the later cookie wins, so a chat
-  the first tab wrote would be out of reach. **Due before the chat's first ask**; Web Locks around
-  `recognise` gave one user in a probe — `apps/ui/kernel/api/api.client.ts` — open
-- A browser that blocks cookies gets a new user at each load, and the page says nothing —
-  `apps/ui/application/generic/identity/commands/authenticate-user.command.ts` — open
-- A guarded call answered 401 while the page is open stays refused until a reload, as the client
-  keeps its one recognition — `apps/ui/kernel/api/api.client.ts` — open, for the chat's step
 - A query that failed while the api was lost keeps its failure once the api is back, until it is
   asked again; the next guarded call works — open, for the chat's step
 - Two trees on one machine share the cookie, so opening tree B drops tree A's user —
