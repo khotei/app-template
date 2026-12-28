@@ -5,7 +5,7 @@ import type { RunStatus } from '#chat/domain/run/run.model'
 import { firstMessageAt, sureMessage } from '#testing/chat/chat.test-fixture'
 
 describe('MessagePolicy.hasActiveRun', () => {
-  it.fails.each<{ readonly active: boolean; readonly status: RunStatus }>([
+  it.each<{ readonly active: boolean; readonly status: RunStatus }>([
     { active: true, status: 'queued' },
     { active: true, status: 'started' },
     { active: false, status: 'completed' },
@@ -14,7 +14,7 @@ describe('MessagePolicy.hasActiveRun', () => {
     assert.strictEqual(MessagePolicy.hasActiveRun([sureMessage, firstMessageAt(status)]), active)
   })
 
-  it.fails('is false of no messages', () => {
+  it('is false of no messages', () => {
     assert.isFalse(MessagePolicy.hasActiveRun([]))
   })
 })

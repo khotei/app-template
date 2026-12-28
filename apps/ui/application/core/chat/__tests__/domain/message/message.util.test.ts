@@ -15,30 +15,26 @@ describe('MessageText', () => {
     { isTaken: false, name: 'refuses 20,001', text: `${longest}a` },
     { isTaken: false, name: 'refuses a blank text', text: ' \n\t ' },
     { isTaken: false, name: 'refuses a NUL, which the api cannot store', text: 'a\0b' },
-  ])(
-    "$name, as the api's contract does",
-    ({ isTaken, text }) => {
-      const api = scriptApi({ 'POST /chats': [answerDown] })
-      return Effect.gen(function* () {
-        const { chats } = yield* ApiClient
+  ])("$name, as the api's contract does", ({ isTaken, text }) => {
+    const api = scriptApi({ 'POST /chats': [answerDown] })
+    return Effect.gen(function* () {
+      const { chats } = yield* ApiClient
 
-        const isTakenHere = Schema.is(MessageText)(text)
-        // A text the contract refuses never leaves the client.
-        yield* Effect.exit(chats.create({ payload: { message: { text } } }))
+      const isTakenHere = Schema.is(MessageText)(text)
+      // A text the contract refuses never leaves the client.
+      yield* Effect.exit(chats.create({ payload: { message: { text } } }))
 
-        const calls = yield* api.calls
-        assert.deepStrictEqual(
-          { contract: calls.length === 1, here: isTakenHere },
-          { contract: isTaken, here: isTaken },
-        )
-      }).pipe(Effect.provide(api.layer))
-    },
-    { fails: true },
-  )
+      const calls = yield* api.calls
+      assert.deepStrictEqual(
+        { contract: calls.length === 1, here: isTakenHere },
+        { contract: isTaken, here: isTaken },
+      )
+    }).pipe(Effect.provide(api.layer))
+  })
 })
 
 describe('MessageLength.isOver', () => {
-  it.fails.each([
+  it.each([
     { isOver: false, length: '20,000', text: longest },
     { isOver: true, length: '20,001', text: `${longest}a` },
   ])('is $isOver of $length code points', ({ isOver, text }) => {
