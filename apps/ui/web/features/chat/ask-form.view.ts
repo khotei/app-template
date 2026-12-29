@@ -1,9 +1,10 @@
-import { Option } from 'effect'
+import { Array as Arr, Option } from 'effect'
 import type { Component } from 'effect/ui'
-import type { Html } from 'effect/ui/html'
+import { Html } from 'effect/ui/html'
 
-import { IconButton } from '@app-template/ui-packages/web-kit/button.view'
+import { Button, IconButton } from '@app-template/ui-packages/web-kit/button.view'
 import { InlineAlert } from '@app-template/ui-packages/web-kit/card.view'
+import { Icon } from '@app-template/ui-packages/web-kit/icon.view'
 import { AskText, MessageLength } from '@app-template/ui/chat/domain'
 import {
   AskDelivery,
@@ -15,6 +16,9 @@ import {
 type H = Html.H<typeof AskFormMessage.Type>
 type Model = Component.Model<typeof AskFormLogic>
 type Props = Component.Props<typeof AskFormLogic>
+
+/** The field, for the Command that moves the focus to it. */
+export const askFieldRef = Html.ref('AskForm.field', 'textarea')
 
 /** What became of the last ask, or what is wrong with the draft, in the form's one live region. */
 export const AskNotice = (h: H, { delivery, draft }: Model) =>
@@ -40,6 +44,7 @@ export const AskNotice = (h: H, { delivery, draft }: Model) =>
  */
 export const AskField = (h: H, { delivery, draft }: Model, { chatId }: Props) =>
   h.textarea
+    .ref(askFieldRef)
     .attrs({
       'aria-describedby': h.id('notice'),
       'aria-label': 'Message',
@@ -64,6 +69,30 @@ export const SendButton = (h: H, model: Model, props: Props) =>
     tone: 'primary',
     type: 'submit',
   })
+
+const suggestions = [
+  { icon: 'lightbulb', label: 'Explain a concept', text: 'Explain what a Layer is in Effect' },
+  {
+    icon: 'mail',
+    label: 'Draft an email',
+    text: 'Draft an email that moves a meeting to next week',
+  },
+  { icon: 'code', label: 'Review my code', text: 'Review this function for edge cases' },
+] as const
+
+/** What may be asked first; under a draft they keep their place unseen, so nothing on the page moves. */
+export const Suggestions = (h: H, model: Model) =>
+  h.div
+    .attr('inert', AskFormPolicy.isOpenToSuggestion(model) ? undefined : '')
+    .class('flex flex-wrap justify-center gap-2 inert:invisible')
+    .children(
+      ...Arr.map(suggestions, ({ icon, label, text }) =>
+        Button(h, {
+          onPress: AskFormMessage.PickedSuggestion({ text }),
+          tone: 'outlined',
+        }).children(Icon(h, icon, { stroke: 'thin' }), label),
+      ),
+    )
 
 /** What stands in the form's place once a bug broke it. */
 export const AskFormBroken = <M>(h: Html.H<M>) =>

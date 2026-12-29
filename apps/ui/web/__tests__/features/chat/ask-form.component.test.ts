@@ -1,5 +1,6 @@
 import { describe, it } from '@effect/vitest'
 import { Effect, Option } from 'effect'
+import { HtmlCommand } from 'effect/ui/html'
 import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing'
 
 import { ChatNotFoundError, IdentityUnknownError } from '@app-template/ui-kernel/api-client'
@@ -20,6 +21,7 @@ import { AskFormNoDeps } from '#chat/ask-form.component'
 const field = HtmlLocator.role('textbox', { name: 'Message' })
 const notice = HtmlLocator.role('status')
 const send = HtmlLocator.role('button', { name: 'Send' })
+const suggestion = HtmlLocator.role('button', { name: 'Draft an email' })
 
 const text = firstQuestion
 const inChat = { chatId: Option.some(chatId), takesAsk: true }
@@ -137,6 +139,34 @@ describe('AskForm', () => {
         .toHaveText('The message is too long.')
         .expect(send)
         .toHaveAttribute('aria-disabled', 'true')
+    }),
+  )
+
+  it.effect('fills its field with a suggestion picked, and moves the focus there', () =>
+    Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(AskFormNoDeps, inNone)
+
+      scene
+        .click(suggestion)
+        .resolve(HtmlCommand.Focus, { found: true })
+        .expect(field)
+        .toHaveValue('Draft an email that moves a meeting to next week')
+    }),
+  )
+
+  it.effect('offers no suggestion over a draft', () =>
+    Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(AskFormNoDeps, inNone)
+
+      scene.expect(suggestion).toHaveCount(1).type(field, text).expect(suggestion).toBeAbsent()
+    }),
+  )
+
+  it.effect('offers no suggestion in a chat', () =>
+    Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(AskFormNoDeps, inChat)
+
+      scene.expect(suggestion).toBeAbsent()
     }),
   )
 

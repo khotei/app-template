@@ -124,6 +124,22 @@ describe('AskFormLogic', () => {
     )
   })
 
+  describe('PickedSuggestion', () => {
+    it.effect.each([
+      { draft: '', name: 'fills an empty draft', wanted: longer },
+      { draft: text, name: "leaves the user's own words", wanted: text },
+    ])('$name', ({ draft, wanted }) =>
+      Effect.gen(function* () {
+        const story = yield* Story.make(AskFormLogic, inNone)
+        story.send(type(draft))
+
+        story.send(AskFormMessage.PickedSuggestion({ text: longer }))
+
+        assert.deepStrictEqual(story.model, { delivery: AskDelivery.Idle(), draft: wanted })
+      }),
+    )
+  })
+
   describe('UpdatedDraft', () => {
     it.effect.each([
       { delivery: AskDelivery.Idle(), error: runLimitError, name: 'a refusal' },

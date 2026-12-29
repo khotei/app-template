@@ -1,13 +1,16 @@
-import { Layer } from 'effect'
+import { Layer, Option } from 'effect'
 import { Component } from 'effect/ui'
-import { Html } from 'effect/ui/html'
+import { Html, HtmlCommand } from 'effect/ui/html'
 
 import { AskFormLogic, AskFormMessage, AskMessage, CreateChat } from '@app-template/ui/chat/logic'
 
-import { AskField, AskNotice, SendButton } from '#chat/ask-form.view'
+import { AskField, askFieldRef, AskNotice, SendButton, Suggestions } from '#chat/ask-form.view'
 
-/** The field a user asks in, with its Send, and what became of the last ask. */
+/** The field a user asks in, with its Send, and, where no chat is open, what may be asked first. */
 export const AskFormNoDeps = Html.component(AskFormLogic).make({
+  update: {
+    PickedSuggestion: ($) => $.run(HtmlCommand.focus(askFieldRef, () => Component.noop)),
+  },
   view: (h, model) =>
     h.form
       .on('submit', AskFormMessage.RequestedAsk())
@@ -23,7 +26,7 @@ export const AskFormNoDeps = Html.component(AskFormLogic).make({
         },
         { preventDefault: true },
       )
-      .class('flex flex-col gap-2')
+      .class('flex flex-col gap-4')
       .children(
         AskNotice(h, model),
         h.div
@@ -34,6 +37,7 @@ export const AskFormNoDeps = Html.component(AskFormLogic).make({
             AskField(h, model, h.props).class('min-w-0 grow'),
             SendButton(h, model, h.props),
           ),
+        Option.isNone(h.props.chatId) && Suggestions(h, model),
       ),
 })
 
