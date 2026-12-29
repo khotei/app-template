@@ -5,6 +5,7 @@ import { ToastProvider } from 'effect/ui/kit'
 
 import { Button } from '@app-template/ui-packages/web-kit/button.view'
 import { InlineAlert } from '@app-template/ui-packages/web-kit/card.view'
+import { Icon } from '@app-template/ui-packages/web-kit/icon.view'
 import { Spinner } from '@app-template/ui-packages/web-kit/spinner.view'
 import { Toasts } from '@app-template/ui-packages/web-kit/toasts.view'
 import { ApiClientListener } from '@app-template/ui/api-client/logic'
@@ -56,7 +57,9 @@ export const Pages = Html.component({
       const NotRecognised = CenteredPage(
         h,
         InlineAlert(h, `${IdentityText.notRecognised} Try again in a minute.`),
-        Button(h).on('click', PagesMessage.ClickedTryAgain()).children('Try again'),
+        Button(h, { tone: 'primary' })
+          .on('click', PagesMessage.ClickedTryAgain())
+          .children(Icon(h, 'rotateCw'), 'Try again'),
       )
 
       return ToastProvider(h, {

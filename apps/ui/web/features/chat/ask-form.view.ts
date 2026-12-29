@@ -2,7 +2,7 @@ import { Option } from 'effect'
 import type { Component } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
-import { Button } from '@app-template/ui-packages/web-kit/button.view'
+import { IconButton } from '@app-template/ui-packages/web-kit/button.view'
 import { InlineAlert } from '@app-template/ui-packages/web-kit/card.view'
 import { AskText, MessageLength } from '@app-template/ui/chat/domain'
 import {
@@ -56,12 +56,14 @@ export const AskField = (h: H, { delivery, draft }: Model, { chatId }: Props) =>
 
 /** Off while there is nothing to send; it keeps the focus, so whoever pressed it goes on from there. */
 export const SendButton = (h: H, model: Model, props: Props) =>
-  Button(h, {
+  IconButton(h, {
     disabled: Option.isNone(AskFormPolicy.buildAsk(model, props)),
     focusableWhenDisabled: true,
+    icon: 'arrowUp',
+    label: 'Send',
     tone: 'primary',
     type: 'submit',
-  }).children('Send')
+  })
 
 /** What stands in the form's place once a bug broke it. */
 export const AskFormBroken = <M>(h: Html.H<M>) =>

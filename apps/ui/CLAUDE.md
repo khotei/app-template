@@ -34,6 +34,8 @@ The interfaces and what they share, each folder a workspace of its own.
   imports it, and it has no `index.ts`: a piece is `@app-template/ui-packages/web-kit/<file>`. Its
   `styles.css` names its own folder by `@source`, as Tailwind reads only the web's: without it the
   pieces lose their classes in the page while the lint passes.
+  The kit is no published interface: a piece, a tone, a size or an icon that no web draws is dead
+  code, as `minimal-inside-each-unit` has it.
 - `/config` is `UiEnv`, the interfaces' settings, which the stack reads too, to write them. Of the
   root's `packages` the folders here import `@app-template/packages/config` alone, never its
   `/writer`, as they ship to the browser. Another one joins the `except` of the zone over `apps/ui`
