@@ -599,8 +599,8 @@ text) and a chat a user works in: tickets [`kit-base`](#42-kit-base) to
 
 - **Goal.** No chat is left waiting for good after a failure of the database, the api or a queue.
   The owner took it up on 2026-12-29, after putting it off on 2026-12-16.
-- **Scope.** The causes and the ways out to weigh are the item [From
-  `queue-events`](#from-queue-events); a rule by a Run's age is refused there.
+- **Scope.** An answer unwritten for 16 minutes has failed, a delivery acts on its own Run alone,
+  and the user stops an answer ([database.md › Stuck Runs](database.md#stuck-runs)).
 - **Status.** [In progress](../tickets/2026-12-29-0915_stuck-runs/lab.md).
 
 ## Later
@@ -609,41 +609,6 @@ What a ticket's `Later` leaves unresolved at its PR: edge cases, error paths, ha
 questions. One section per ticket; each item says what goes wrong, with its file and symbol, why
 it was left, and the ways out to weigh. A design audit has a section too. A ticket that takes an
 item moves it into its own `Later` and deletes it here.
-
-### From `queue-events`
-
-- (2026-12-16) A Run is left active for good, `queued` or `started`, so its chat refuses every
-  ask with `RunActiveError`, by any of four causes
-  ([database.md › Stuck Runs](database.md#stuck-runs)):
-  - the database is unavailable under a reply's handling: the handler can neither run nor write
-    the Run's failure (`RunFactory.moveToFailed` and `RunRepository.update` in
-    `application/core/chat/use-cases/reply-to-message.use-case.ts`), so after
-    three deliveries the record goes to the dead-letter queue;
-  - nothing reads a dead-letter queue: a record that failed `maxReceiveCount` deliveries
-    (`application/core/chat/infra/queues/chat.queues.ts`) moves to the dead-letter queue each
-    queue gets (`SQSQueue` in `runtime/templates/sqs-queue.template.ts`), and stays there;
-  - a reply never settles: a message whose body no longer decodes is failed unrun
-    (`MessageQueue.buildConsume` in `packages/aws/queue/message-queue.ts`), every delivery fails
-    its handler or kills its process, or the queue drops its messages (a purge, a replaced queue,
-    SQS's retention, 4 days by default and unset in `SQSQueue`);
-  - the api dies between the commit and the reply's send (`CreateChatUseCase.create`,
-    `AskMessageUseCase.ask` and `RetryMessageUseCase.retry` in `application/core/chat/use-cases/`,
-    their sends of `UserMessageCreated` and `MessageRetried`): a send SQS refuses fails the Run, and
-    a client's abort leaves it sent
-    ([effect-write-to-its-follow-up-uninterruptible](../../.claude/rules/effect/errors.md#effect-write-to-its-follow-up-uninterruptible)),
-    but no handler runs
-    in a dead process.
-
-  Each such Run also takes a place in the user's active-Runs limit
-  (`USER_ACTIVE_RUNS_LIMIT`), so that many of them refuse every ask of the user with `429`
-  `RunLimitReachedError`, naming no chat. Deferred by the owner on 2026-12-16 ("We will solve
-  it, deffer for now"), taken up on 2026-12-29 as [`stuck-runs`](#54-stuck-runs). Ways out to
-  weigh: a retry of the failure's write inside the process, the
-  owner's; the handler gets an undecodable body to fail its own work; a consumer of the
-  dead-letter queues; a ledger of messages or an outbox row sent by a poller
-  ([fact-sent-after-its-commit](../../.claude/rules/principles/deliveries.md#fact-sent-after-its-commit)
-  rejects a table of queue
-  messages); a sweep of active Runs. The owner refused a rule by a Run's age.
 
 ### From the design audit of 2026-11-19
 
@@ -659,9 +624,9 @@ item moves it into its own `Later` and deletes it here.
   the first is still handled fails a live Run. A Run's age would tell them apart: a started Run
   older than the worker's timeout is abandoned and failed, a younger one is left to its worker,
   which closes both cases. Its cost: a rule by time in the Run's model (the clock passed in), and a
-  bound that must stay above the worker's timeout as either changes. The owner refused a rule by age
-  for a Run the api leaves queued (`queue-events` above); this entry, for the worker's start, is the
-  owner's (2026-11-21).
+  bound that must stay above the worker's timeout as either changes. Since `stuck-runs` that bound
+  is `RunState.duration`, which the user's reads, asks and retries apply; the worker's start does
+  not.
 
 ### From the sweep of `chat-domain-unions`
 
@@ -752,11 +717,11 @@ item moves it into its own `Later` and deletes it here.
 
 - (2026-12-26) A worker killed during a reply (`kill -9`, seen by hand under `make app-start`,
   [regression.md](regression.md#known-deviations), F4). Nothing restarts it and no line says so:
-  its Run stays `started`, and the chat refuses every ask and retry with 409 until the app is
-  started again. And the reply's request leaves no usage, so a user's limit and the global budget
-  miss it, though [ai.md](ai.md#each-requests-usage) promises a usage for every request the
-  provider may bill: `recordRequests` (`kernel/llm/llm.client.ts:46`) writes one only as the
-  request's effect exits, which a SIGKILL never lets it do (`GET /usage` counted the same calls
+  its Run stays `started`, and the chat refuses every ask and retry with 409 for 16 minutes or until
+  the app is started again. And the reply's request leaves no usage, so a user's limit and the
+  global budget miss it, though [ai.md](ai.md#each-requests-usage) promises a usage for every
+  request the provider may bill: `recordRequests` (`kernel/llm/llm.client.ts:46`) writes one only as
+  the request's effect exits, which a SIGKILL never lets it do (`GET /usage` counted the same calls
   before and after). Whether the provider billed the request was not seen. Way out, not examined:
   the delivery that finds the Run `started` and fails it also records the request's worst case, as
   an interrupted one leaves.

@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest'
-import { DateTime, Effect, Option, Struct } from 'effect'
-import { Spy } from 'effect/testing'
+import { Array as Arr, DateTime, Effect, Option, Struct } from 'effect'
+import { Spy, TestClock } from 'effect/testing'
 
 import type { UserId } from '@app-template/application/user/domain'
 import { EntityOrder, type SelectOptionsOf } from '@app-template/kernel/data'
@@ -8,6 +8,7 @@ import { assertSchemaEquals, epoch, ranWith } from '@app-template/packages/testi
 
 import { UserChatController } from '#chat/controllers/user-chat-controller'
 import { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
+import type { Run } from '#chat/domain/run/run.model'
 import type { ChatsSelectOptions, ChatsWhere, ChatWhere } from '#chat/infra/data/chat.repository'
 import type { MessagesWhere, MessageWhere } from '#chat/infra/data/message.repository'
 import type { RunWhere } from '#chat/infra/data/run.repository'
@@ -21,9 +22,11 @@ import {
   chat,
   firstMessage,
   lisbonWeekend,
+  overdueAt,
   owner,
   queuedRun,
   stranger,
+  withNewest,
 } from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 
@@ -48,6 +51,55 @@ const strangerCalls: ReadonlyArray<{
   {
     call: (userChats, userId) => userChats.listMessages({ id: chat.id, userId }),
     name: 'listMessages',
+  },
+]
+
+/** The controller's reads that answer a Run, alone or on its record, each made by the owner. */
+const runReads: ReadonlyArray<{
+  readonly name: string
+  readonly readRun: (
+    userChats: UserChatController['Service'],
+  ) => Effect.Effect<Option.Option<Run>, unknown>
+}> = [
+  {
+    name: 'listChats',
+    readRun: (userChats) =>
+      userChats
+        .listChats({ userId: owner })
+        .pipe(Effect.map((chats) => Option.flatMap(Arr.head(chats), ({ run }) => run))),
+  },
+  {
+    name: 'getChat',
+    readRun: (userChats) =>
+      userChats.getChat({ id: chat.id, userId: owner }).pipe(Effect.map(({ run }) => run)),
+  },
+  {
+    name: 'renameChat',
+    readRun: (userChats) =>
+      userChats
+        .renameChat({ id: chat.id, userId: owner }, lisbonWeekend)
+        .pipe(Effect.map(({ run }) => run)),
+  },
+  {
+    name: 'listMessages',
+    readRun: (userChats) =>
+      userChats
+        .listMessages({ id: chat.id, userId: owner })
+        .pipe(Effect.map((messages) => Option.map(Arr.head(messages), ({ run }) => run))),
+  },
+  {
+    name: 'getMessage',
+    readRun: (userChats) =>
+      userChats
+        .getMessage({ chatId: chat.id, id: firstMessage.id, userId: owner })
+        .pipe(Effect.map(({ run }) => Option.some(run))),
+  },
+  {
+    name: 'getRun',
+    readRun: (userChats) =>
+      userChats
+        .getRun({ chatId: chat.id, id: queuedRun.id, userId: owner })
+        .pipe(Effect.map((run) => Option.some(run))),
   },
 ]
 
@@ -190,6 +242,40 @@ describe('UserChatController', () => {
         assertSchemaEquals(ChatNotFoundError, error, new ChatNotFoundError({ id: chat.id }))
         assert.deepStrictEqual(yield* ranWith(getOne), [{ id: chat.id, userId: stranger }])
       }).pipe(Effect.provide(layerChatTest({ chats: { getOne } })))
+    },
+  )
+
+  // No write of a Run is mocked: a read that stored the failure would die on it.
+  it.effect.each(runReads)(
+    '$name answers a Run overdue as failed, writing no Run',
+    ({ readRun }) => {
+      const stored = withNewest(queuedRun)
+      const chats = recordChatWrites({
+        ...stubChatRead(stored),
+        select: () => Effect.succeed([stored]),
+      })
+      return Effect.gen(function* () {
+        const userChats = yield* UserChatController
+        yield* TestClock.setTime(DateTime.toEpochMillis(overdueAt))
+
+        const run = yield* readRun(userChats)
+
+        assert.deepStrictEqual(
+          Option.map(run, ({ status }) => status),
+          Option.some('failed'),
+        )
+      }).pipe(
+        Effect.provide(
+          layerChatTest({
+            chats: Struct.pick(chats.mock, ['getOne', 'select', 'update']),
+            messages: {
+              ...stubMessageRead(() => Effect.succeed(firstMessage)),
+              select: () => Effect.succeed([firstMessage]),
+            },
+            runs: { getOne: () => Effect.succeed(queuedRun) },
+          }),
+        ),
+      )
     },
   )
 

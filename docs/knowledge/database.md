@@ -258,8 +258,10 @@ it missed and the `where` it was under, a delete of a `NoSuchElementError`:
 
 - **Insert under a partial unique index.** `RunRepository.insert` is a plain insert, so a second
   active Run in a chat fails on the index and dies. `AskMessageUseCase.ask` reads the chat with
-  its newest Run and refuses a chat whose Run is active
-  (the ask's check, `RunActiveError` naming that Run, 409);
+  its newest Run and refuses a chat whose Run is active and not overdue
+  (the ask's check, `RunActiveError` naming that Run, 409); an overdue one it first writes
+  `failed`, under the status read, in the transaction that stores the new one
+  ([Stuck Runs](#stuck-runs));
   of two asks that both read none at once, the second's Run insert, its last write, dies on the
   index, rolled back whole with its message: a lost race of that narrow window responds
   with
@@ -313,7 +315,8 @@ is a savepoint of the outer one: it rolls back alone on its own failure and comm
 whose writes commit together passes `transaction.run` as the last argument of the function that
 holds them, or pipes it on them inside a longer flow: `RegisterUserUseCase.register`'s a new user
 and its credential, `CreateChatUseCase.create`'s a new chat, its first message and that message's
-queued Run, `AskMessageUseCase.ask`'s the user's message and its queued Run,
+queued Run, `AskMessageUseCase.ask`'s the user's message and its queued Run, after an overdue Run's
+`failed`, `RetryMessageUseCase.retry`'s an overdue Run's `failed` and the new queued Run,
 `ReplyToMessageUseCase.reply`'s the cut of the chat's
 context and the reply with the Run's `completed`, written once the language model's calls end, so no
 transaction or pooled connection waits on them. Every repository call inside joins the transaction
@@ -336,26 +339,37 @@ brackets its caller; every move is written under the status read ([Guards](#guar
 stateDiagram-v2
   [*] --> queued: RunFactory.buildQueuedRun, buildRetryRun (CreateChatUseCase, AskMessageUseCase, RetryMessageUseCase)
   queued --> started: RunFactory.moveToStarted (the reply)
-  queued --> failed: RunFactory.moveToFailed (the create's, the ask's or the retry's refused send)
+  queued --> failed: RunFactory.moveToFailed (the create's, the ask's or the retry's refused send;
+  the next ask or retry, on an overdue Run)
   started --> completed: RunFactory.moveToCompleted (the reply)
   started --> failed: RunFactory.moveToFailed (the reply's tail; its start, on a Run some
-  worker started)
+  worker started; the next ask or retry, on an overdue Run)
   completed --> [*]
   failed --> [*]
 ```
 
 ## Stuck Runs
 
-A Run that no worker settles stays active and its chat `queued`, so every next ask of the chat
-fails `RunActiveError`. A worker that dies (a killed process) is settled
-by the next delivery, up to the queue's visibility timeout later, which finds the Run started,
-and fails it. A database unavailable under three deliveries of a handling leaves it so: every
-repository dies on a database error, so the handler can neither start the Run nor write its
-`failed`, and its record goes to the dead-letter queue. So do a process that dies between the
-commit and the send and a queue message whose every delivery fails or kills its process, and
-nothing consumes the dead-letter queue
-([aws.md › Queues](aws.md#queues)). Such a Run stays active until it is repaired by hand. No sweep
-over active Runs exists: by age alone it could not tell a dead Run from one waiting in a backlog.
+A worker that dies (a killed process) is settled by the next delivery, up to the queue's visibility
+timeout later, which finds the Run started, and fails it. Some Runs no worker settles: a database
+unavailable under three deliveries of a handling, as every repository dies on a database error, so
+the handler can neither start the Run nor write its `failed`; a process that dies between the
+commit and the send; a queue message whose every delivery fails or kills its process. Nothing
+consumes the dead-letter queue such a message ends in ([aws.md › Queues](aws.md#queues)).
+
+A Run's age ends these. An active Run last written more than 16 minutes ago (`RunState.duration`)
+is overdue: every read of the user's answers it `failed` (`RunReading`), its chat takes an ask or a
+retry, and it leaves the count of the user's active Runs (`RunLimiter`). A read stores nothing: the
+row stays active until the chat's next ask or retry writes it `failed`, with the text of
+`RunOverdueError`. In a chat nobody asks in again it stays so, found only by a query on
+`updated_at`.
+
+The 16 minutes are one more than a reply queue's visibility, itself longer than a Lambda's handling.
+Age cannot tell a dead Run from one waiting in a longer backlog: such a Run shows `failed`, and is
+still answered if its delivery comes before the next ask, the reply then seen on a reload. An ask
+that meets that delivery's start dies, a bare `500` that stores nothing. In the dev process a
+handling has no limit, so a live reply past 16 minutes, once an ask replaced its Run, is billed and
+dropped.
 
 One such Run shows by another sign: a retry's, dated before another Run of its message that has
 already ended. Its worker reads the ended Run and skips the reply, and the chat reads by it too,

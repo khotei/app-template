@@ -29,7 +29,9 @@ import {
 import {
   chat,
   completedRun,
+  failedRun,
   firstMessage,
+  overdueAt,
   owner,
   queuedRun,
   startedRun,
@@ -241,6 +243,55 @@ describe('AskMessageUseCase', () => {
                 usages: Layer.mock(UserLlmUsageLimiter, {
                   ensureBelowLimit: (userId) => record(`spend of ${userId}`),
                 }),
+              },
+            ),
+          ),
+        )
+      },
+    )
+
+    it.effect.each([{ read: queuedRun }, { read: startedRun }])(
+      "in a chat whose $read.status Run is overdue fails that Run, under the status read, then stores the message, then its Run, in one transaction, then sends the message's event",
+      ({ read }) => {
+        const record = Spy.effect((_call: string) => Effect.void)
+        const runs = recordRunWrites({
+          before: record('Run inserted'),
+          guard: () => record('Run updated'),
+        })
+        return Effect.gen(function* () {
+          yield* TestClock.setTime(DateTime.toEpochMillis(overdueAt))
+
+          yield* ask('And in Porto?')
+
+          const [update] = yield* runs.updates
+          assert.instanceOf(update?.run, FailedRun)
+          assert.include(update.run.failure.cause, 'RunOverdueError')
+          assert.deepStrictEqual(yield* runs.updates, [
+            {
+              run: new FailedRun({ ...failedRun, failure: update.run.failure }),
+              where: { status: [read.status] },
+            },
+          ])
+          assert.deepStrictEqual(yield* ranWith(record), [
+            'transaction', // at its open
+            'Run updated',
+            'message inserted',
+            'Run inserted',
+            'transaction', // at its close
+            'event sent',
+          ])
+        }).pipe(
+          Effect.provide(
+            layerChatTest(
+              {
+                chats: stubChatRead(withNewest(read)),
+                messages: recordMessageWrites({}, { before: record('message inserted') }).mock,
+                runs: runs.mock,
+              },
+              {
+                ...limitsPassing,
+                queue: layerMessageQueueTest(chatQueues, () => record('event sent')),
+                transaction: DbTransaction.layerTestAround(record('transaction')),
               },
             ),
           ),

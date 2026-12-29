@@ -1,10 +1,11 @@
-import { Context, Effect, Layer, Option } from 'effect'
+import { Context, DateTime, Effect, Layer, Option } from 'effect'
 
 import { LlmUsageGlobalBudgetLimiter, UserLlmUsageLimiter } from '@app-template/application/usage'
 import type { UserId } from '@app-template/application/user/domain'
 
 import { RunLimitPolicy } from '#chat/domain/run-limit/run-limit-policy'
 import type { AskLimitError } from '#chat/domain/run-limit/run-limit.model'
+import { RunState } from '#chat/domain/run/run-state'
 import { activeRunStatuses } from '#chat/domain/run/run.model'
 import { RunRepository } from '#chat/infra/data/run.repository'
 import { UserRunLimit } from '#chat/infra/settings/user-run-limit'
@@ -31,7 +32,12 @@ export class RunLimiter extends Context.Service<
       if (Option.isNone(limit)) return
 
       // Parallel asks may overshoot this count, by one Run each: no lock holds it to the insert.
-      const activeCount = yield* runs.count({ status: activeRunStatuses, userId })
+      const now = yield* DateTime.now
+      const activeCount = yield* runs.count({
+        status: activeRunStatuses,
+        updatedAt: { from: RunState.buildOverdueBefore(now) },
+        userId,
+      })
 
       yield* RunLimitPolicy.ensureBelowLimit(activeCount, { limit: limit.value, userId })
     })

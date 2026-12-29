@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest'
 import { DateTime, Effect, Exit, Layer, Option } from 'effect'
-import { Spy } from 'effect/testing'
+import { Spy, TestClock } from 'effect/testing'
 
 import { LlmUsageGlobalBudgetLimiter } from '@app-template/application/usage'
 import { LlmUsageGlobalBudgetReachedError } from '@app-template/application/usage/domain'
@@ -15,7 +15,7 @@ import {
   UsagesPassingTest,
   UsagesRefusingTest,
 } from '#testing/chat/chat-limiter.test-fake'
-import { owner } from '#testing/chat/chat.test-fixture'
+import { overdueAt, owner } from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 
 const budgetReached = new LlmUsageGlobalBudgetReachedError({
@@ -112,13 +112,20 @@ describe('RunLimiter', () => {
       ),
     )
 
-    it.effect("counts the user's active Runs, passing under the limit", () => {
+    it.effect("counts the user's active Runs but the overdue ones, passing under the limit", () => {
       const count = Spy.effect((_where: RunsWhere) => Effect.succeed(0))
       return Effect.gen(function* () {
+        yield* TestClock.setTime(DateTime.toEpochMillis(overdueAt))
+
         yield* ensureWithinLimits()
 
         assert.deepStrictEqual(yield* ranWith(count), [
-          { status: ['queued', 'started'], userId: owner },
+          {
+            status: ['queued', 'started'],
+            // 16 minutes before the count, made 17 after `epoch`.
+            updatedAt: { from: DateTime.makeUnsafe(60_000) },
+            userId: owner,
+          },
         ])
       }).pipe(
         Effect.provide(

@@ -488,5 +488,21 @@ describe('RunRepository', () => {
         assert.deepStrictEqual([active, finished, strangers], [1, 0, 0])
       }).pipe(Effect.provide(RepositoryTest)),
     )
+
+    it.effect('counts the Runs last written from the time its where names, that one included', () =>
+      Effect.gen(function* () {
+        const runs = yield* RunRepository
+        yield* seed
+        yield* runs.insert(yield* newEarlier)
+
+        const from = yield* runs.count({ updatedAt: { from: madeAt }, userId })
+        const past = yield* runs.count({
+          updatedAt: { from: DateTime.addDuration(madeAt, '1 millis') },
+          userId,
+        })
+
+        assert.deepStrictEqual({ from, past }, { from: 1, past: 0 })
+      }).pipe(Effect.provide(RepositoryTest)),
+    )
   })
 })

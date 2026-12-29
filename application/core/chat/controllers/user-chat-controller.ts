@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Option, type Types } from 'effect'
+import { Context, DateTime, Effect, Layer, Option, type Types } from 'effect'
 
 import { EntityOrder } from '@app-template/kernel/data'
 
@@ -6,6 +6,7 @@ import { ChatFactory } from '#chat/domain/chat/chat-factory'
 import type { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
 import type { Message, MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
 import type { AskLimitError } from '#chat/domain/run-limit/run-limit.model'
+import { RunReading } from '#chat/domain/run/run-reading'
 import type {
   Run,
   RunActiveError,
@@ -36,7 +37,7 @@ export type UserRunWhere = Types.Simplify<Pick<Run, 'chatId' | 'id' | 'userId'>>
 
 /**
  * A user's chats, their messages and Runs, as their owner sees them: another user's chat, message
- * or Run is not found.
+ * or Run is not found, and an overdue Run reads failed.
  */
 export class UserChatController extends Context.Service<
   UserChatController,
@@ -95,14 +96,20 @@ export class UserChatController extends Context.Service<
     const listChats = Effect.fn('UserChatController.listChats')(function* ({
       userId,
     }: UserChatsWhere) {
-      return yield* chats.select({ userId }, { orderBy: EntityOrder.latest })
+      const found = yield* chats.select({ userId }, { orderBy: EntityOrder.latest })
+      const now = yield* DateTime.now
+      return yield* Effect.forEach(found, (chat) => RunReading.buildChat(chat, now), {
+        concurrency: 1,
+      })
     })
 
     const getChat = Effect.fn('UserChatController.getChat')(function* ({
       id,
       userId,
     }: UserChatWhere) {
-      return yield* chats.getOne({ id, userId })
+      const chat = yield* chats.getOne({ id, userId })
+      const now = yield* DateTime.now
+      return yield* RunReading.buildChat(chat, now)
     })
 
     const renameChat = Effect.fn('UserChatController.renameChat')(function* (
@@ -111,7 +118,9 @@ export class UserChatController extends Context.Service<
     ) {
       const chat = yield* chats.getOne({ id, userId })
       const renamed = yield* ChatFactory.buildChat({ ...chat, title: Option.some(title) })
-      return yield* chats.update(renamed)
+      const stored = yield* chats.update(renamed)
+      const now = yield* DateTime.now
+      return yield* RunReading.buildChat(stored, now)
     })
 
     const deleteChat = Effect.fn('UserChatController.deleteChat')(function* ({
@@ -128,7 +137,14 @@ export class UserChatController extends Context.Service<
       userId,
     }: UserChatWhere) {
       const chat = yield* chats.getOne({ id, userId })
-      return yield* messages.select({ chatId: chat.id, userId }, { orderBy: EntityOrder.earliest })
+      const found = yield* messages.select(
+        { chatId: chat.id, userId },
+        { orderBy: EntityOrder.earliest },
+      )
+      const now = yield* DateTime.now
+      return yield* Effect.forEach(found, (message) => RunReading.buildMessage(message, now), {
+        concurrency: 1,
+      })
     })
 
     const getMessage = Effect.fn('UserChatController.getMessage')(function* ({
@@ -136,7 +152,9 @@ export class UserChatController extends Context.Service<
       id,
       userId,
     }: UserMessageWhere) {
-      return yield* messages.getOne({ chatId, id, userId })
+      const message = yield* messages.getOne({ chatId, id, userId })
+      const now = yield* DateTime.now
+      return yield* RunReading.buildMessage(message, now)
     })
 
     const getRun = Effect.fn('UserChatController.getRun')(function* ({
@@ -144,7 +162,9 @@ export class UserChatController extends Context.Service<
       id,
       userId,
     }: UserRunWhere) {
-      return yield* runs.getOne({ chatId, id, userId })
+      const run = yield* runs.getOne({ chatId, id, userId })
+      const now = yield* DateTime.now
+      return RunReading.buildRun(run, now)
     })
 
     const askMessage = Effect.fn('UserChatController.askMessage')(function* (

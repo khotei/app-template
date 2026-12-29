@@ -59,7 +59,7 @@ export class RunOverdueError extends Data.TaggedError('RunOverdueError')<{ reado
   }
 }
 
-/** An ask refused: the chat's newest Run, `id`, is queued or started. */
+/** An ask refused: the chat's newest Run, `id`, is queued or started, and not overdue. */
 export class RunActiveError extends Schema.TaggedError<RunActiveError>()(
   'RunActiveError',
   { id: RunId },
