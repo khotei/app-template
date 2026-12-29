@@ -108,7 +108,8 @@ _Avoid_: Rerun, resend, regenerate
 
 **Cancel**:
 The user ends an answer they no longer wait for (`POST /chats/:chatId/runs/:runId/cancel`,
-`CancelRunUseCase.cancel`): its Run is stored `cancelled`, and a reply that comes later is dropped.
+`CancelRunUseCase.cancel`): its Run is stored `cancelled`, the worker ends its call to the model
+within about 2 s, and a reply that comes before that is dropped.
 A Run that has ended is refused (`RunFinishedError`), and a cancelled one is not retried.
 _Avoid_: Stop, abort, interrupt (Effect's, of a fiber)
 

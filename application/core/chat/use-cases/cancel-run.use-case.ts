@@ -18,7 +18,8 @@ export class CancelRunUseCase extends Context.Service<
   {
     /**
      * Stores the active Run `where` names cancelled, which frees its chat and the user's count of
-     * active Runs. A worker that answers it goes on, its reply billed and never stored.
+     * active Runs. A worker that answers it finds so within about 2 seconds and ends its call to
+     * the model: what came is billed, and no reply is stored.
      */
     readonly cancel: (
       where: CancelRunWhere,

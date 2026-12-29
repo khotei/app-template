@@ -363,15 +363,17 @@ age, which cannot tell a dead Run from one waiting in a backlog
 ([roadmap.md](roadmap.md#from-stuck-runs)).
 
 A Cancel (`CancelRunUseCase`) writes the active Run `cancelled` under the status read, and the chat
-takes the next ask at once. Nothing tells the worker. An event still waiting is skipped; an answer
-being written goes on and is billed, and the reply, which reads its Run again before it stores
-anything, drops it: one `reply skipped`, the message settled. Only a Cancel that lands between that
-read and the write, a moment, still makes it die, which leaves no reply either: one `queue message
-failed`, and the next delivery is skipped. A cancelled Run has left the count of active Runs, so by
-cancelling and asking again a user holds more billed requests at once than the limit, as by deleting
-a chat. A Cancel that meets the worker's start, the reply's end or another Cancel may die, a bare
-`500` that stores nothing; a refused send that meets a Cancel answers the same `500`, its Run left
-`cancelled`.
+takes the next ask at once. Nothing tells the worker, whose reply reads its Run every 2 s beside the
+model's calls, and once more before it stores anything. An event still waiting is skipped; an answer
+or a summary being written ends at the next read, billed by what came of it ([ai.md › Each request's
+usage](ai.md#each-requests-usage)): one `reply skipped`, the message settled. A chat's delete ends
+them alike; a read that fails is logged, `run not read while its answer comes` (Warning), and made
+again 2 s later. Only a Cancel that lands between the last read and the write, a moment, still makes
+the reply die, which leaves no reply either: one `queue message failed`, and the next delivery is
+skipped. A cancelled Run has left the count of active Runs at once, so for those 2 s a user who asks
+again holds more requests than the limit, as by deleting a chat. A Cancel that meets the worker's
+start, the reply's end or another Cancel may die, a bare `500` that stores nothing; a refused send
+that meets a Cancel answers the same `500`, its Run left `cancelled`.
 
 An active Run may still hide behind a later one that has ended: another tab's ask is stored and
 cancelled between an ask's read and its insert. The chat then reads that ended Run as its newest and

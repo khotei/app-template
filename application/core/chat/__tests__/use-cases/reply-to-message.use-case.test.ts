@@ -772,6 +772,91 @@ describe('ReplyToMessageUseCase', () => {
       },
     )
 
+    it.effect.each([
+      {
+        again: Effect.succeed(cancelledRun),
+        answers: { reply: Effect.never },
+        end: new RunFinishedError({ id: queuedRun.id }),
+        name: 'cancelled before its answer',
+      },
+      {
+        again: Effect.succeed(cancelledRun),
+        answers: { reply: Effect.succeed(sure), summary: Effect.never },
+        end: new RunFinishedError({ id: queuedRun.id }),
+        name: 'cancelled before its summary',
+      },
+      {
+        again: Effect.fail(new RunNotFoundError({ id: queuedRun.id })),
+        answers: { reply: Effect.never },
+        end: new RunNotFoundError({ id: queuedRun.id }),
+        name: 'deleted before its answer',
+      },
+    ])(
+      'of a Run $name came ends the call after 2 seconds and fails $end._tag, writing neither the reply, the cut nor the Run',
+      ({ again, answers, end }) => {
+        const repositories = replyRepositories({
+          getRun: readInTurn(Effect.succeed(queuedRun), again),
+          history: [long, longReply, short],
+        })
+        return Effect.gen(function* () {
+          const running = yield* Effect.forkChild(Effect.flip(reply))
+          yield* TestClock.adjust('2 seconds')
+          const error = yield* Fiber.join(running)
+
+          assertSchemaEquals(Schema.Union([RunFinishedError, RunNotFoundError]), error, end)
+          assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), ['queued → started'])
+          assert.deepStrictEqual(yield* repositories.chats.updates, [])
+          assert.deepStrictEqual(yield* repositories.messages.inserts, [])
+        }).pipe(
+          Effect.provide(
+            layerChatTest(repositories.mocks, {
+              assistant: recordChatAssistant(answers).layer,
+              chatContextTokensLimit: 150,
+              meter: recordBilledOwners().layer,
+            }),
+          ),
+        )
+      },
+    )
+
+    it.effect(
+      'whose Run cannot be read while the assistant answers still stores its answer',
+      () => {
+        const { logs, layer: logger } = recordLogs()
+        const repositories = replyRepositories({
+          getRun: readInTurn(
+            Effect.succeed(queuedRun),
+            Effect.die(databaseDown),
+            Effect.succeed(startedRun),
+          ),
+        })
+        return Effect.gen(function* () {
+          const running = yield* Effect.forkChild(reply)
+          yield* TestClock.adjust('5 seconds')
+          yield* Fiber.join(running)
+
+          assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), [
+            'queued → started',
+            'started → completed',
+          ])
+          assert.lengthOf(yield* repositories.messages.inserts, 1)
+          assert.deepStrictEqual(logs, [
+            { annotations: {}, level: 'Warn', message: 'run not read while its answer comes' },
+          ])
+        }).pipe(
+          Effect.provide([
+            layerChatTest(repositories.mocks, {
+              assistant: recordChatAssistant({
+                reply: Effect.succeed(sure).pipe(Effect.delay('5 seconds')),
+              }).layer,
+              meter: recordBilledOwners().layer,
+            }),
+            logger,
+          ]),
+        )
+      },
+    )
+
     it.effect(
       "fails with the assistant's error once its user cancelled the Run, failing no Run",
       () => {

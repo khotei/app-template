@@ -1,4 +1,4 @@
-import { type Cause, Context, Effect, Layer, Option, type Types } from 'effect'
+import { Cause, Context, Effect, Layer, Option, type Types } from 'effect'
 
 import { UserLlmUsageMeter } from '@app-template/application/usage'
 import { LlmUsagePurpose } from '@app-template/application/usage/domain'
@@ -46,7 +46,8 @@ export class ReplyToMessageUseCase extends Context.Service<
      * or `failed` with the full text of what ended it, no reply stored: a summary that fails, an
      * interrupt and `RunStartedError`, for a Run some worker started, included. A Run not found in
      * that chat of that user fails `RunNotFoundError`, and one that has ended `RunFinishedError`,
-     * both unwritten, whether found so at first or once the answer has come, which is then dropped.
+     * both unwritten, whether found so at first, while the model answers, its call then ended
+     * within about 2 seconds, or once the answer has come, which is then dropped.
      */
     readonly reply: (
       where: ReplyToMessageWhere,
@@ -99,30 +100,48 @@ export class ReplyToMessageUseCase extends Context.Service<
     })
 
     /**
+     * Never succeeds: fails once `started` is found ended or gone. A read that dies is logged and
+     * made again, so a moment without the database does not end an answer already paid for.
+     */
+    const watchUntilEnded = (started: StartedRun) =>
+      readRun(started).pipe(
+        Effect.flatMap((run) => RunPolicy.ensureStarted(run)),
+        Effect.catchDefect((defect) =>
+          Effect.logWarning('run not read while its answer comes', Cause.die(defect)),
+        ),
+        Effect.delay('2 seconds'),
+        Effect.forever,
+      )
+
+    /**
      * The assistant's answer to the chat of the started Run, its stored context read once and built
      * as the reply sends it; with the context the cut its size calls for leaves, cut from that
-     * same read.
+     * same read. A Run that ends meanwhile, as its user's Cancel does, ends the call in flight.
      */
-    const answer = Effect.fnUntraced(function* ({ chatId, userId }: StartedRun) {
-      const current = yield* contexts.read({ id: chatId, userId })
-      const answered = yield* assistant
-        .reply(ChatContextBuilder.build(current.context, current.messages))
-        .pipe(
-          meter.billTo({
-            purpose: LlmUsagePurpose.make('reply' satisfies ChatAssistantPurpose),
-            userId,
-          }),
+    const answer = Effect.fnUntraced(
+      function* ({ chatId, userId }: StartedRun) {
+        const current = yield* contexts.read({ id: chatId, userId })
+        const answered = yield* assistant
+          .reply(ChatContextBuilder.build(current.context, current.messages))
+          .pipe(
+            meter.billTo({
+              purpose: LlmUsagePurpose.make('reply' satisfies ChatAssistantPurpose),
+              userId,
+            }),
+          )
+        const due = ChatContextCutter.cutIfDue(current.messages, {
+          context: current.context,
+          tokensLimit: chatContextTokensLimit,
+          usage: answered.usage,
+        })
+        const context = yield* Effect.transposeOption(
+          Option.map(due, (cut) => summariser.summarise(userId, cut)),
         )
-      const due = ChatContextCutter.cutIfDue(current.messages, {
-        context: current.context,
-        tokensLimit: chatContextTokensLimit,
-        usage: answered.usage,
-      })
-      const context = yield* Effect.transposeOption(
-        Option.map(due, (cut) => summariser.summarise(userId, cut)),
-      )
-      return { answered, context }
-    }, Effect.interruptible)
+        return { answered, context }
+      },
+      (answering, started) => Effect.raceFirst(answering, watchUntilEnded(started)),
+      Effect.interruptible,
+    )
 
     /** Keeps `context` on the chat of `started`, read here so the write holds its title of now. */
     const cutChat = Effect.fnUntraced(function* (started: StartedRun, context: ChatContext) {

@@ -1,5 +1,6 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Deferred, Effect, Exit, Fiber, Layer, Option } from 'effect'
+import { Array as Arr, Deferred, Effect, Exit, Fiber, Layer, Option, Stream, Struct } from 'effect'
+import { TestClock } from 'effect/testing'
 
 import {
   LlmUsageGlobalBudget,
@@ -8,11 +9,17 @@ import {
 } from '@app-template/application/usage'
 import {
   DatabaseClient,
+  llmUsages,
   messages as messageTable,
   runs as runTable,
 } from '@app-template/kernel/data'
 import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
-import { buildAnthropicAnswer, layerAnthropicTest } from '@app-template/kernel/llm/testing'
+import {
+  buildAnthropicAnswer,
+  buildAnthropicEvents,
+  buildAnthropicStream,
+  layerAnthropicTest,
+} from '@app-template/kernel/llm/testing'
 import { recordMessages } from '@app-template/packages/aws/queue/testing'
 import { DbTransaction } from '@app-template/packages/db'
 import { assertSchemaEquals } from '@app-template/packages/testing'
@@ -35,6 +42,9 @@ import { holdCall } from '#testing/chat/chat.test-util'
 import { storeAsked } from '#testing/chat/e2e/chat.test-util'
 
 const where = { chatId, id: queuedRun.id, userId: owner }
+
+/** The model's whole answer. */
+const sure = Effect.sync(() => buildAnthropicAnswer('Sure.'))
 
 /** The reply over the real units, `hold` run after each read that finds its Run started. */
 const layerHeldReplyTest = (hold: Effect.Effect<void>) =>
@@ -60,12 +70,15 @@ const layerHeldReplyTest = (hold: Effect.Effect<void>) =>
 /**
  * The Cancel, the ask and `replies` over Postgres, no limit bounding the user, `answer` the model.
  */
-const layerCancelRunTest = (answer: Effect.Effect<void>, replies = ReplyToMessageUseCase.layer) =>
+const layerCancelRunTest = (
+  answer: Effect.Effect<Response>,
+  replies = ReplyToMessageUseCase.layer,
+) =>
   Layer.mergeAll(CancelRunUseCase.layer, AskMessageUseCase.layer, replies).pipe(
     Layer.provide([
       recordMessages(chatQueues).layer,
       ChatAssistant.layer({ replyModel: 'claude-sonnet-5-5', titleModel: 'claude-haiku-5-5' }).pipe(
-        Layer.provide(layerAnthropicTest(() => Effect.as(answer, buildAnthropicAnswer('Sure.')))),
+        Layer.provide(layerAnthropicTest(() => answer)),
       ),
       Layer.succeed(ChatContextTokensLimit, 100_000),
       Layer.succeed(UserLlmUsageLimit, Option.none()),
@@ -86,29 +99,30 @@ const cancel = Effect.gen(function* () {
 describe('CancelRunUseCase', () => {
   describe('cancel', () => {
     it.effect(
-      'of a Run whose answer is being written lets the next ask in, and the late reply is not stored',
+      'of a Run whose answer is being written lets the next ask in, and ends the answer, billed by what came of it and not stored',
       () => {
-        const asked = Deferred.makeUnsafe<void>()
-        const answered = Deferred.makeUnsafe<void>()
-        const answer = Deferred.succeed(asked, undefined).pipe(
-          Effect.andThen(Deferred.await(answered)),
-        )
+        const begun = Deferred.makeUnsafe<void>()
+        const { start, texts } = buildAnthropicEvents(['Sure.'])
+        // The answer waits once its text was read, so only the Cancel ends it.
+        const held = Stream.unwrap(Deferred.succeed(begun, undefined).pipe(Effect.as(Stream.never)))
+        const answer = Effect.sync(() => buildAnthropicStream([start, ...texts], held))
         return Effect.gen(function* () {
           const asks = yield* AskMessageUseCase
           const replies = yield* ReplyToMessageUseCase
           const db = yield* DatabaseClient
           yield* storeAsked
           const worker = yield* Effect.forkChild(Effect.flip(replies.reply(where)))
-          yield* Deferred.await(asked)
+          yield* Deferred.await(begun)
 
           yield* cancel
           const next = yield* asks.ask({ id: chat.id, userId: owner }, 'And in Porto?')
-          yield* Deferred.succeed(answered, undefined)
+          yield* TestClock.adjust('2 seconds')
           const late = yield* Fiber.join(worker)
 
           const kept = {
             messages: yield* db.select().from(messageTable),
             runs: yield* db.select().from(runTable),
+            usages: yield* db.select().from(llmUsages),
           }
           assertSchemaEquals(RunFinishedError, late, new RunFinishedError({ id: queuedRun.id }))
           assert.sameMembers(
@@ -122,12 +136,18 @@ describe('CancelRunUseCase', () => {
               { id: next.run.id, status: 'queued' },
             ],
           )
+          assert.deepStrictEqual(
+            Arr.map(kept.usages, (usage) =>
+              Struct.pick(usage, ['cacheReadTokens', 'cacheWriteTokens', 'inputTokens', 'outcome']),
+            ),
+            [{ cacheReadTokens: 100, cacheWriteTokens: 20, inputTokens: 10, outcome: 'timeout' }],
+          )
         }).pipe(Effect.provide(layerCancelRunTest(answer)))
       },
     )
 
     it.effect.each([
-      { answer: Effect.void, end: 'completed' },
+      { answer: sure, end: 'completed' },
       { answer: Effect.die('provider exploded'), end: 'failed' },
     ])(
       "between a late reply's read of its Run and its $end write keeps the Run cancelled, the reply dying and not stored",
@@ -176,7 +196,7 @@ describe('CancelRunUseCase', () => {
           Arr.map(kept, ({ status }) => status),
           ['cancelled'],
         )
-      }).pipe(Effect.provide(layerCancelRunTest(Effect.void))),
+      }).pipe(Effect.provide(layerCancelRunTest(sure))),
     )
   })
 })

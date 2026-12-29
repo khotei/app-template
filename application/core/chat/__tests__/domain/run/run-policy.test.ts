@@ -1,7 +1,10 @@
 import { assert, describe, it } from '@effect/vitest'
+import { Effect } from 'effect'
+
+import { assertSchemaEquals } from '@app-template/packages/testing'
 
 import { RunPolicy } from '#chat/domain/run/run-policy'
-import type { Run } from '#chat/domain/run/run.model'
+import { type Run, RunFinishedError } from '#chat/domain/run/run.model'
 import {
   cancelledRun,
   completedRun,
@@ -32,6 +35,27 @@ describe('RunPolicy.isStarted', () => {
   ])('is $started of a $run.status Run', ({ run, started }) => {
     assert.strictEqual(RunPolicy.isStarted(run), started)
   })
+})
+
+describe('RunPolicy.ensureStarted', () => {
+  it.effect('passes a started Run, handing nothing back', () =>
+    Effect.gen(function* () {
+      assert.isUndefined(yield* RunPolicy.ensureStarted(startedRun))
+    }),
+  )
+
+  it.effect.each<{ readonly run: Run }>([
+    { run: queuedRun },
+    { run: completedRun },
+    { run: failedRun },
+    { run: cancelledRun },
+  ])('refuses a $run.status Run with RunFinishedError, naming it', ({ run }) =>
+    Effect.gen(function* () {
+      const error = yield* RunPolicy.ensureStarted(run).pipe(Effect.flip)
+
+      assertSchemaEquals(RunFinishedError, error, new RunFinishedError({ id: run.id }))
+    }),
+  )
 })
 
 describe('RunPolicy.isRetryable', () => {

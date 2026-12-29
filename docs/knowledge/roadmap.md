@@ -870,11 +870,6 @@ The docs:
 
 ### From `stuck-runs`
 
-- (2026-12-29) A Cancel does not end the call to the model: the answer is billed and dropped, and by
-  cancelling and asking again a user holds more requests at once than the limit of active Runs. Left
-  on the owner's word. Way out: the reply reads its Run beside the answer
-  (`reply-to-message.use-case.ts`), once a cut request is booked nearer its real cost than its
-  16,000 tokens (`llm-usage-cost.ts`).
 - (2026-12-29) A Cancel that meets the worker's start, the reply's end or another Cancel is a bare
   `500` (`cancel-run.use-case.ts`). Ways out: a guard by both active statuses, with a line in
   `concurrent-rule-is-a-guard-in-the-write`; a second read on the miss, answered `409`.

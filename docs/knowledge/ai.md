@@ -73,8 +73,8 @@ the reply read, not read again, the user's question last among them:
   summariser asks the model to summarise, billed to the user, and the summary comes back with
   the first message kept, unwritten, for the reply to store on the chat (`chats.context`:
   `compacted`, `headMessageId`). A chat the user deletes, or a Run they cancel, while the
-  assistant replies still has its summary asked and billed; the reply then finds its Run gone or
-  ended, and stores neither the cut nor itself.
+  assistant replies or summarises ends the call in flight ([database.md › Stuck
+  Runs](database.md#stuck-runs)), and stores neither the cut nor the reply.
 
 The cut is rare and large on purpose: the provider's cache matches a prefix, so each cut rewrites
 the cache once, and between two cuts a chat's next request starts with its last one, which a case
