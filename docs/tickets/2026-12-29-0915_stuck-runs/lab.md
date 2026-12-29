@@ -244,11 +244,11 @@ about 30 s the page says "Reply failed. Ask again.", and the next question is ta
 
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
-| L1 | An answer unwritten for 16 minutes has failed · visible: in Chrome "Thinking" turns into "Reply failed. Ask again." and the next question is taken | minimal | build | in progress |
-| L2 | A delivery acts on its own Run alone · visible: the unit case at `reply-to-message.use-case.test.ts:751` turned round | minimal | build | todo |
+| L1 | An answer unwritten for 16 minutes has failed · visible: in Chrome "Thinking" turns into "Reply failed. Ask again." and the next question is taken | minimal | build | built, to close |
+| L2 | A delivery acts on its own Run alone · visible: the unit case at `reply-to-message.use-case.test.ts:751` turned round | minimal | build | in progress |
 | L3 | The user stops an answer by the api · visible: a stopped Run reads failed or stopped, the next ask is taken, a late worker stores nothing | minimal | build | todo |
 
-Resume: L1, built and reviewed; its visible check and `make check` on the owner's Mac next; reread `SKILL.md`, `step.md`, `review.md`, `branches.md`.
+Resume: L2, its build next, then L3's Shape on the owner's two answers; reread `SKILL.md`, `step.md`, `review.md`, `branches.md`.
 
 ## L1 — An answer unwritten for 16 minutes has failed
 
@@ -696,6 +696,226 @@ After it: stop the three processes, `rm -r "$LOGS"`, then from the main tree
   tests, a rule line and two docs fixed as L1.5. Not run in the container: `make test-e2e`, as the
   emulator's image is refused there; chat's `__e2e__` ran over a Postgres 18.
 - `[N:ai]` Reviewed to L1.5.
+- `[N:ai]` Checked on the owner's Mac at L1.6 (2026-12-29): `make check` green, 587 unit and 155 e2e;
+  in Chrome "Thinking" turned into "Reply failed. Ask again." 30 s after the ask, its `updated_at`
+  set back by hand, and the next question was taken.
+- `[D]` 2026-12-29, the owner: no draft PR of the limit alone, the PRs open once all steps are ready.
+
+## L2 — A delivery acts on its own Run alone
+
+### Shape
+
+`Already there:` a Run read by its id in its chat, of its user (`RunRepository.getOne`,
+`run.repository.ts:171`); the pickup, which refuses an ended Run (`run-pickup.ts:24`); the send
+after the commit, which holds the stored Run in hand in all three senders.
+
+`Decisions:`
+
+1. One departure from Fit. There an ended Run was refused by `RunNotFoundError` with the text `no
+   Run <id>, or it has ended`. The api answers the same error for `getRun`, which does read ended
+   Runs, so the text would be false there. An ended Run gets an error named for what refuses, as
+   `status-move-is-a-typed-function` asks: `RunFinishedError`. It never reaches the wire in this
+   step.
+
+No question for the owner. +57 -55 in 9 files, tests and docs aside (run), before the
+review's rows. No new statement: the
+reply reads its Run in place of its message, which it needed only for the ids the Run also holds.
+No column, migration, resource or change of the queues.
+
+### Examples
+
+`U` a unit case, `D` a case over the real database.
+
+| # | Given | When | Then | Seam |
+|---|---|---|---|---|
+| 1 | a failed Run and its retry, whose answer is being written | the failed Run's event is delivered again | it is `RunFinishedError` for the old Run; the retry goes `queued → started → completed`, no other write | `U` `ReplyToMessageUseCase.reply`, the case at `:751` turned round |
+| 2 | a Run that has ended; one not found | its event is delivered | `RunFinishedError`; `RunNotFoundError`; nothing is written and no assistant is asked | `U` the same, a case each, as the two errors compare differently, in place of the cases at `:828` and `:855` |
+| 3 | a `completed` Run; a `failed` one | picked up | `RunFinishedError` with its id | `U` `RunPickup.startOrAbandonRun` |
+| 4 | a create, an ask, a retry | its event is sent | it names the Run just stored | `U` the three cases that compare the event, through `idsOf` |
+| 5 | an event | it is handled | the reply is asked by the event's Run, chat and user; each log line also holds `runId` | `U` `ReplyToMessageHandler.handle` |
+| 6 | an ended Run; one not found | its event is handled | one `reply skipped`, Info, under the event's ids | `U` the same, a row each, the row of a missing message gone |
+
+- Cases edited for what they require: 1, 2, 3, 5 and 6, and the text of `RunNotFoundError`
+  (`run.model.test.ts:94`), now one case. The others of the reply change their double alone: it
+  answers a Run by `getRun`, where it answered a message.
+- `reply-to-message.use-case.e2e.ts` names `queuedRun.id` in place of the message's; its two cases
+  stand.
+- An ended Run whose chat is deleted goes with it by the cascade, so 2's second row covers a message
+  gone with its chat.
+
+### Rows
+
+| Unit | Change | Neighbour |
+|---|---|---|
+| `UserMessageCreated`, `MessageRetried` (`chat.events.ts`) | gain `runId`; `ChatInitialized` keeps the three ids | themselves |
+| `RunFinishedError` (`run.model.ts`, after `RunStartedError`), exported from `domain/index.ts` | new. Without it the pickup says that a Run it holds is not found | `RunStartedError`, `run.model.ts:50` |
+| `RunNotFoundError` (`run.model.ts:28`) | holds `{ id }`; `where`, `userMessageId` and the `Match` go. The body of its `404` changes with it, which nothing deployed nor `feat/chat-window-L1` reads | `ChatNotFoundError`, `chat.model.ts:23`; `MessageNotFoundError`, `message.model.ts:11` |
+| `RunPickup.startOrAbandonRun` | refuses by `RunFinishedError` | itself |
+| `ReplyToMessageUseCase` | `reply` takes and reads the Run; `answer` takes the started Run | itself |
+| `CreateChatUseCase`, `AskMessageUseCase`, `RetryMessageUseCase` | the event is given `runId` | themselves |
+| `ReplyToMessageHandler` | passes `event.runId`; annotates `runId`, without which a log line of a skipped delivery cannot be told from the retry's; catches `RunFinishedError` in place of `MessageNotFoundError` | itself |
+| `MessageRepository.getOne`, `MessageWhere` (`message.repository.ts`) | lose the author: its narrowing, `hasAuthor` and the `orDie` had the reply as their one production caller. `stubMessageRead`'s branch and the case at `message.repository.e2e.ts:293` go with them | `RunRepository.getOne` |
+
+```ts
+// infra/queues/chat.events.ts
+/** The ids of an event the reply hears: its Run too, so its delivery never takes a later one. */
+const replyIds = { ...ids, runId: RunId }
+
+// domain/run/run.model.ts
+export class RunNotFoundError extends Schema.TaggedError<RunNotFoundError>()(
+  'RunNotFoundError',
+  { id: RunId },
+  { httpApiStatus: 404 },
+) {
+  override get message() {
+    return `no Run ${this.id}`
+  }
+}
+
+export class RunFinishedError extends Data.TaggedError('RunFinishedError')<{ readonly id: RunId }> {
+  override get message() {
+    return `Run ${this.id} has already ended`
+  }
+}
+
+// domain/run/run-pickup.ts
+/** The moment a worker takes a Run to answer its user's message. */
+static readonly startOrAbandonRun: (
+  run: Run,
+) => Effect.Effect<RunPickupOutcome, RunFinishedError>
+
+// use-cases/reply-to-message.use-case.ts
+/** The Run a reply ends, by its `id`, in the chat `chatId` names, of the user `userId` names. */
+export type ReplyToMessageWhere = Types.Simplify<Pick<Run, 'chatId' | 'id' | 'userId'>>
+
+readonly reply: (
+  where: ReplyToMessageWhere,
+) => Effect.Effect<
+  void,
+  ChatAssistantError<'reply'> | RunFinishedError | RunNotFoundError | RunStartedError
+>
+
+const answer = Effect.fnUntraced(function* ({ chatId, userId }: StartedRun) {
+  const current = yield* contexts.read({ id: chatId, userId })
+  // …as today, `userId` in place of `userMessage.userId`
+}, Effect.interruptible)
+
+// in `reply`
+const run = yield* runs.getOne({ chatId: where.chatId, id: where.id, userId: where.userId })
+yield* withRun(run, (started) =>
+  answer(started).pipe(Effect.flatMap((answered) => completeRun(started, answered))),
+)
+```
+
+- The doc of `reply` reads "Replies through the active Run `where` names to its user message; the
+  Run ends `completed` …" and closes "A Run not found in that chat of that user fails
+  `RunNotFoundError`, and one that has ended `RunFinishedError`, both unwritten."; the class's,
+  "The assistant replies to a user's message through the Run it was asked by."
+- The ask and the create name their event in a constant before the send, as the retry does.
+- An event already on a queue has no `runId`, so it does not decode: logged, dead-lettered after its
+  third delivery, its Run ended by its age. No deployed database holds data yet (the migrations are
+  still one `init`), so by `deployed-name-renamed-by-migration` it is a plain change; on a tree's
+  own stage a reply caught in the switch is lost.
+
+`Instruction lines:` none.
+
+### Docs
+
+All land with the one commit.
+
+`database.md` › Stuck Runs, its last paragraph replaced:
+
+```md
+One such Run shows by another sign: a retry's, dated before the failed one it follows, as two hosts'
+clocks may differ. Its event names it, so it is answered all the same. Until then the chat reads
+`failed` and an ask dies on `runs_chat_id_active_index`, a bare `500`; after it the reply is listed,
+its question still reads `failed`, and the next ask is taken. Only where that event is lost too do
+the asks die on, until the chat is deleted or the Run is ended by hand. It is left as a rare case.
+```
+
+`database.md` › The sends:
+
+```diff
+-- **A send SQS refuses** is logged with its event's ids: its chat's, its user's and its message's.
++- **A send SQS refuses** is logged with its event's ids: its chat's, its user's, its message's and,
++  for a reply's, its Run's.
+```
+
+`glossary.md`:
+
+```diff
+ Pickup
+-The moment a worker takes the newest Run of a user's message to answer it
++The moment a worker takes the Run its event names to answer the user's message
+ (`RunPickup.startOrAbandonRun`): a queued Run is started; one found already started is abandoned: it
+-is stored as failed. A completed or failed Run is refused (`RunNotFoundError`).
++is stored as failed. A completed or failed Run is refused (`RunFinishedError`).
+ Active Run
+-A Run that is not yet terminal (`queued` or `started`). A chat has at most one. A reply reads its
+-user message, in its chat and of its user, with its newest Run: one no longer active (completed or
+-failed) fails `RunNotFoundError` by that message, and a message gone with its chat
+-`MessageNotFoundError`.
++A Run that is not yet terminal (`queued` or `started`). A chat has at most one. A reply reads the
++Run its event names, in its chat and of its user: one no longer active fails `RunFinishedError`, and
++one gone with its chat `RunNotFoundError`.
+ Event
+-`<Object><PastVerb>` (`UserMessageCreated` and `MessageRetried`, which name the user's message, its
+-chat and its user, and which the reply hears; `ChatInitialized`, below): its listeners run in its
++`<Object><PastVerb>` (`UserMessageCreated` and `MessageRetried`, which name a Run, its user message,
++chat and user, and which the reply hears; `ChatInitialized`, below): its listeners run in its
+```
+
+`roadmap.md` › From the design audit of 2026-11-19, the reply's start:
+
+```diff
+-  by a dead worker from one a live worker still answers, so it fails every Run it finds started: a
+-  failed Run's event delivered again after a retry fails the retry's Run, and a copy delivered while
+-  the first is still handled fails a live Run. A Run's age would tell them apart: a started Run
+-  older than the worker's timeout is abandoned and failed, a younger one is left to its worker,
+-  which closes both cases. Its cost: a rule by time in the Run's model (the clock passed in), and a
++  by a dead worker from one a live worker still answers, so it fails every Run it finds started: a
++  copy of an event delivered while the first is still handled fails a live Run. A Run's age would
++  tell them apart: a started Run older than the worker's timeout is abandoned and failed, a younger
++  one is left to its worker. Its cost: a rule by time in the Run's model (the clock passed in), and
++  a
+```
+
+`.misc/readme/build.py:586-600`, the README's picture of the reply: `event.runId`,
+`RunFinishedError` in place of `MessageNotFoundError`, `const run = yield* runs.getOne(…)`,
+`withRun(run,` and `answer(started)`; then `python3 .misc/readme/build.py`, which rewrites
+`patterns.svg` alone (run).
+
+### Assumed (one, `decided` by `fact-sent-after-its-commit`)
+
+- `[N:ai] Assumed:` `messageId` in the two events. Dropped, as nothing but the log reads it; or
+  kept. Pick: kept, as `UserMessageCreated` states a fact of that message, and the logs are searched
+  by it.
+
+`Later`, once this is built: the item on the retry's event goes; the one on the misdated Run becomes
+"a retry's Run dated before the failed one, its event lost too: each ask dies `500` for good".
+
+### Visible check
+
+```sh
+bun --bun vitest run --project unit \
+  application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts -t 'delivered again'
+```
+
+Today's case at `:751`, green on the code as it stands, asserts the harm: the old event starts the
+retry's Run, and the retry's own event then fails it. Nothing changes in the page. The gates:
+`make check`, then `make test-e2e`.
+
+### Order of the commits
+
+1. The events with `runId`, `RunFinishedError`, the pickup, the reply, its handler, their cases and
+   the docs. An event that names a Run nobody reads, or a reply that reads one no event names, is
+   no unit of its own.
+2. The message's read without its author.
+
+### Notes
+
+- `[N:ai]` The Shape was reviewed by Rules and Design (2026-12-29) and revised: the literal filter,
+  `RunNotFoundError { id }`, the message's read without its author. It asks the owner nothing.
 
 ## Knowledge
 
