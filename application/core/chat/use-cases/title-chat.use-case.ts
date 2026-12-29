@@ -3,6 +3,7 @@ import { Array as Arr, Context, Effect, Layer, Option, type Types } from 'effect
 import { UserLlmUsageMeter } from '@app-template/application/usage'
 import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 
+import { ChatPromptBuilder } from '#chat/domain/chat-prompt/chat-prompt-builder'
 import { ChatFactory } from '#chat/domain/chat/chat-factory'
 import type { Message, MessageNotFoundError } from '#chat/domain/message/message.model'
 import { MessageText } from '#chat/domain/message/message.util'
@@ -58,12 +59,14 @@ export class TitleChatUseCase extends Context.Service<
       // Only an untitled chat is worth the billed ask.
       if (Option.isNone(found)) return
 
-      const proposed = yield* assistant.proposeTitle(MessageText.buildOpening(first.text)).pipe(
-        meter.billTo({
-          purpose: LlmUsagePurpose.make('title' satisfies ChatAssistantPurpose),
-          userId: where.userId,
-        }),
-      )
+      const proposed = yield* assistant
+        .proposeTitle(ChatPromptBuilder.buildTitle(MessageText.buildOpening(first.text)))
+        .pipe(
+          meter.billTo({
+            purpose: LlmUsagePurpose.make('title' satisfies ChatAssistantPurpose),
+            userId: where.userId,
+          }),
+        )
 
       // Read again, as the user or a reply may have changed the chat during the ask.
       const untitled = yield* getUntitled(where)

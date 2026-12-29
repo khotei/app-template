@@ -27,6 +27,7 @@ import {
   recordLogs,
 } from '@app-template/packages/testing'
 
+import { ChatPromptBuilder } from '#chat/domain/chat-prompt/chat-prompt-builder'
 import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
 import { AssistantMessage, type Message } from '#chat/domain/message/message.model'
 import { MessageId } from '#chat/domain/message/message.util'
@@ -403,7 +404,7 @@ describe('ReplyToMessageUseCase', () => {
       return Effect.gen(function* () {
         yield* reply.pipe(Effect.flip)
 
-        assert.deepStrictEqual(yield* assistant.contexts, [])
+        assert.deepStrictEqual(yield* assistant.replyPrompts, [])
       }).pipe(Effect.provide(layerChatTest(repositories.mocks, { assistant: assistant.layer })))
     })
 
@@ -465,7 +466,7 @@ describe('ReplyToMessageUseCase', () => {
             lastFailureOf(updates),
             new RegExp(`^ChatNotFoundError: no chat ${chatId} of the user(\n|$)`),
           )
-          assert.deepStrictEqual(yield* assistant.contexts, [])
+          assert.deepStrictEqual(yield* assistant.replyPrompts, [])
         }).pipe(
           Effect.provide(
             layerChatTest(
@@ -518,7 +519,9 @@ describe('ReplyToMessageUseCase', () => {
               }),
             },
           ])
-          assert.deepStrictEqual(yield* assistant.summarised, [[long, longReply]])
+          assert.deepStrictEqual(yield* assistant.summaryPrompts, [
+            ChatPromptBuilder.buildSummary([long, longReply]),
+          ])
           // Read for the reply and its summary, then again right before the cut chat is written.
           assert.deepStrictEqual(yield* Ref.get(chatReads), [
             { id: chatId, userId: owner },
@@ -549,9 +552,9 @@ describe('ReplyToMessageUseCase', () => {
       const repositories = replyRepositories({ history: [long, longReply, short] })
       const counted = Spy.effect((_at: Record<string, number>) => Effect.void)
       const count = Effect.gen(function* () {
-        const answers = (yield* assistant.contexts).length
+        const answers = (yield* assistant.replyPrompts).length
         const chatWrites = (yield* repositories.chats.updates).length
-        const summaries = (yield* assistant.summarised).length
+        const summaries = (yield* assistant.summaryPrompts).length
         yield* counted({ answers, chatWrites, summaries })
       })
       return Effect.gen(function* () {
@@ -596,8 +599,8 @@ describe('ReplyToMessageUseCase', () => {
 
           const updates = yield* repositories.runs.updates
           assert.strictEqual(error, assistantOverloaded)
-          assert.deepStrictEqual(yield* assistant.summarised, [
-            [summaryMessage('Before.'), long, longReply],
+          assert.deepStrictEqual(yield* assistant.summaryPrompts, [
+            ChatPromptBuilder.buildSummary([summaryMessage('Before.'), long, longReply]),
           ])
           assert.deepStrictEqual(yield* repositories.chats.updates, [])
           assert.deepStrictEqual(yield* repositories.messages.inserts, [])
@@ -696,9 +699,9 @@ describe('ReplyToMessageUseCase', () => {
             id: { from: answered.id },
             userId: owner,
           })
-          assert.deepStrictEqual(yield* assistant.contexts, [
-            history,
-            [summaryMessage('A summary.'), answered],
+          assert.deepStrictEqual(yield* assistant.replyPrompts, [
+            ChatPromptBuilder.buildReply(Option.none(), history),
+            ChatPromptBuilder.buildReply(cut.context, [answered]),
           ])
         }).pipe(
           Effect.provide(
@@ -727,7 +730,9 @@ describe('ReplyToMessageUseCase', () => {
 
         yield* replies.reply(eventOf(lastRun))
 
-        assert.deepStrictEqual(yield* assistant.contexts, [[whatIsThis, aPhoto, andAgain, andNow]])
+        assert.deepStrictEqual(yield* assistant.replyPrompts, [
+          ChatPromptBuilder.buildReply(Option.none(), [whatIsThis, aPhoto, andAgain, andNow]),
+        ])
         assert.deepStrictEqual(yield* meter.billed, [
           { answer: sure, owner: { purpose: LlmUsagePurpose.make('reply'), userId: owner } },
         ])
@@ -1007,7 +1012,7 @@ describe('ReplyToMessageUseCase', () => {
 
           assert.deepStrictEqual(defectsOf(exit), [rivalMoved])
           assert.lengthOf(yield* ranWith(update), 1)
-          assert.deepStrictEqual(yield* assistant.contexts, [])
+          assert.deepStrictEqual(yield* assistant.replyPrompts, [])
         }).pipe(
           Effect.provide(
             layerChatTest(
@@ -1107,7 +1112,7 @@ describe('ReplyToMessageUseCase', () => {
           assert.deepStrictEqual(yield* repositories.runs.updates, [])
           assert.deepStrictEqual(yield* repositories.chats.updates, [])
           assert.deepStrictEqual(yield* repositories.messages.inserts, [])
-          assert.deepStrictEqual(yield* assistant.contexts, [])
+          assert.deepStrictEqual(yield* assistant.replyPrompts, [])
         }).pipe(Effect.provide(layerChatTest(repositories.mocks, { assistant: assistant.layer })))
       },
     )
@@ -1126,7 +1131,7 @@ describe('ReplyToMessageUseCase', () => {
           assert.deepStrictEqual(yield* repositories.runs.updates, [])
           assert.deepStrictEqual(yield* repositories.chats.updates, [])
           assert.deepStrictEqual(yield* repositories.messages.inserts, [])
-          assert.deepStrictEqual(yield* assistant.contexts, [])
+          assert.deepStrictEqual(yield* assistant.replyPrompts, [])
         }).pipe(Effect.provide(layerChatTest(repositories.mocks, { assistant: assistant.layer })))
       },
     )

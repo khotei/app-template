@@ -4,9 +4,9 @@ import { UserLlmUsageMeter } from '@app-template/application/usage'
 import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 import { DbTransaction } from '@app-template/packages/db'
 
-import { ChatContextBuilder } from '#chat/domain/chat-context/chat-context-builder'
 import { ChatContextCutter } from '#chat/domain/chat-context/chat-context-cutter'
 import type { ChatContext } from '#chat/domain/chat-context/chat-context.model'
+import { ChatPromptBuilder } from '#chat/domain/chat-prompt/chat-prompt-builder'
 import { ChatFactory } from '#chat/domain/chat/chat-factory'
 import { MessageFactory } from '#chat/domain/message/message-factory'
 import { RunPolicy } from '#chat/domain/run/run-policy'
@@ -108,7 +108,7 @@ export class ReplyToMessageUseCase extends Context.Service<
       function* ({ chatId, userId }: StartedRun) {
         const current = yield* contexts.read({ id: chatId, userId })
         const answered = yield* assistant
-          .reply(ChatContextBuilder.build(current.context, current.messages))
+          .reply(ChatPromptBuilder.buildReply(current.context, current.messages))
           .pipe(
             meter.billTo({
               purpose: LlmUsagePurpose.make('reply' satisfies ChatAssistantPurpose),

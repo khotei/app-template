@@ -4,6 +4,7 @@ import { Effect } from 'effect'
 import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 import { recordBilledOwners } from '@app-template/application/usage/testing'
 
+import { ChatPromptBuilder } from '#chat/domain/chat-prompt/chat-prompt-builder'
 import { ChatContextSummariser } from '#chat/services/chat-context-summariser'
 import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
 import {
@@ -40,7 +41,9 @@ describe('ChatContextSummariser', () => {
 
           const context = yield* summariser.summarise(owner, cut)
 
-          assert.deepStrictEqual(yield* assistant.summarised, [cut.toSummarise])
+          assert.deepStrictEqual(yield* assistant.summaryPrompts, [
+            ChatPromptBuilder.buildSummary(cut.toSummarise),
+          ])
           assert.deepStrictEqual(yield* meter.billed, [
             {
               answer: 'A newer summary.',
