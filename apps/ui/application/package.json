@@ -18,6 +18,7 @@
     "./identity/logic": "./generic/identity/logic/index.ts"
   },
   "dependencies": {
+    "@app-template/application": "workspace:*",
     "@app-template/ui-kernel": "workspace:*",
     "effect": "catalog:effect"
   },

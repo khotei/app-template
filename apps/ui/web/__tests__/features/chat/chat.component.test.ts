@@ -3,11 +3,12 @@ import { Cause, Effect } from 'effect'
 import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing'
 import { Locator, Scene } from 'effect/ui/testing'
 
-import { ChatNotFoundError, IdentityUnknownError } from '@app-template/ui-kernel/api-client'
+import { IdentityUnknownError } from '@app-template/ui-kernel/api-client'
 import { unreachedError } from '@app-template/ui-kernel/api-client/testing'
 import {
   awaitedMessages,
   chatId,
+  chatNotFoundError,
   firstMessageAt,
   firstQuestion,
   repliedMessages,
@@ -112,7 +113,7 @@ describe('Chat', () => {
 
   it.effect.each([
     { error: unreachedError, name: 'that could not be read', said: 'slot unavailable' },
-    { error: new ChatNotFoundError({ id: chatId }), name: 'gone', said: 'slot not found' },
+    { error: chatNotFoundError, name: 'gone', said: 'slot not found' },
   ])('keeps the messages and the form of a chat $name, and says so', ({ error, said }) =>
     Effect.gen(function* () {
       const scene = yield* openChat
@@ -134,7 +135,7 @@ describe('Chat', () => {
       const scene = yield* openChat
 
       scene
-        .loadFailed('messages', new ChatNotFoundError({ id: chatId }))
+        .loadFailed('messages', chatNotFoundError)
         .expect(slot)
         .toHaveText('slot not found')
         .expect(Locator.tag('div').pipe(Locator.and(Locator.text(/^$/))))

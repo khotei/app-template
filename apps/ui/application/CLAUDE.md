@@ -15,9 +15,10 @@ ports, adds the views and starts up.
 - Order inside a module: `domain/` ← `infra/` ← `services/` ← `queries/` ← `commands/` ← `logic/`.
   Of another module a file imports an entry.
 - The core model of a module is declared here, never taken from a backend's module: the api is read
-  as a database is, by `infra/` alone, and it keeps the backend's words. An error is not: every read
-  and act ends in the errors of `ui-kernel/api-client` as the client raises them, whose unions, where
-  a module names several as one, stand in its repository's file. An answer no model stands for is a
+  as a database is, by `infra/` alone, and it keeps the backend's words. An error is not declared: a
+  repository's file exports the errors its calls end in, as the client raises them, a union for each
+  method, which the query or the Command takes as its `error`; `/<module>/logic` exports each class
+  of them, as the inferred type of a view names it (TS2883). An answer no model stands for is a
   struct in its query's file; a Command that keeps no value of the api's answer (the user recognised
   as a page opens) calls the client as it is.
 - A Command does a use case's work and is named for its act alone (`AskMessage`, no `UseCase`). It
@@ -31,9 +32,9 @@ ports, adds the views and starts up.
   and the queries and Commands whose layers the interface provides. The entry for an interface with
   no screen comes with that interface.
 - Its tests aside, it imports `effect` and, of the workspaces, `@app-template/ui-kernel` and, in
-  `infra/` alone, `@app-template/application/public/…`, which the first repository to name a type of
-  the contract declares: one that calls `ApiClient` needs none. Only `queries/`, `commands/` and
-  `logic/` import `effect/ui`, and none of its subfolders (a renderer, its kit, its test drivers).
+  `infra/` alone, `@app-template/application/public/…`, for the errors of the contract. Only
+  `queries/`, `commands/` and `logic/` import `effect/ui`, and none of its subfolders (a renderer,
+  its kit, its test drivers).
 - A file of `queries/` ends in `.query`, of `commands/` in `.command` (effect/ui's `Command`), of
   `logic/` in `.logic`.
 - A module is built by its lines in this folder's `package.json`: the `exports` entries, the alias,
