@@ -5,11 +5,26 @@ import { Html, HtmlCommand } from 'effect/ui/html'
 import { FieldBox } from '@app-template/ui-packages/web-kit/field-box.view'
 import { AskFormLogic, AskFormMessage, AskMessage, CreateChat } from '@app-template/ui/chat/logic'
 
-import { AskField, askFieldRef, AskNotice, SendButton, Suggestions } from '#chat/ask-form.view'
+import {
+  AskField,
+  askFieldRef,
+  AskNotice,
+  askNoticeRef,
+  SendButton,
+  Suggestions,
+} from '#chat/ask-form.view'
 
 /** The field a user asks in, with its Send, and, where no chat is open, what may be asked first. */
 export const AskFormNoDeps = Html.component(AskFormLogic).make({
   update: {
+    // The notice opens under the field, which in a low window is out of sight.
+    FailedAsk: ($) =>
+      $.run(
+        HtmlCommand.scrollIntoView(askNoticeRef, () => Component.noop, {
+          behavior: 'instant',
+          block: 'nearest',
+        }),
+      ),
     PickedSuggestion: ($) => $.run(HtmlCommand.focus(askFieldRef, () => Component.noop)),
   },
   view: (h, model) =>

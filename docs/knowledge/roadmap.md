@@ -560,7 +560,7 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
 
 - **Goal.** Each state of an open chat looks as designed: "Thinking" with its seconds, a placeholder
   while the messages load, the way back to the end, a chat not found, a server that does not answer.
-- **Scope.** `Orb` at work, which the kit has at rest alone, at 56 px; `Thinking`, the states of
+- **Scope.** `Orb` at work, 28 px; the kit has it at rest alone, 56 px. `Thinking`, the states of
   `Chat`. The notice of a lost api covers the first question in a window 1100 px wide (seen in L1's
   run). A link that looks as a button does, standing beside `Button` over the same look; made by this
   ticket or by [`app-shell`](#43-app-shell). A server that does not answer is a `status` with a

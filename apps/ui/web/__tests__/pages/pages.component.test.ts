@@ -175,6 +175,20 @@ describe('Pages', () => {
     })
   })
 
+  it.effect('greets on the home page, and says there that the assistant can be wrong', () => {
+    const { fetch } = scriptApi(knownUser())
+    return Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+
+      yield* play
+        .expect(HtmlLocator.role('heading', { name: /^Bring the hard question/ }))
+        .toHaveCount(1)
+      yield* play
+        .expect(Locator.text('The assistant can be wrong. Check what matters.'))
+        .toHaveCount(1)
+    }).pipe(Effect.provide(layerBrowserTest(home, fetch)))
+  })
+
   it.effect("names the home page in the browser's tab, and a chat by the app alone", () => {
     const { fetch } = scriptApi(knownUser(answerReplied))
     return Effect.gen(function* () {

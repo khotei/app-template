@@ -4,6 +4,11 @@ import type { Html } from 'effect/ui/html'
 /** What Lucide draws its icons of, copied as it is; its licence is `lucide-license.txt`. */
 const icons = {
   arrowUp: (h) => [h.path.attr('d', 'm5 12 7-7 7 7'), h.path.attr('d', 'M12 19V5')],
+  circleAlert: (h) => [
+    h.circle.attrs({ cx: '12', cy: '12', r: '10' }),
+    h.line.attrs({ x1: '12', x2: '12', y1: '8', y2: '12' }),
+    h.line.attrs({ x1: '12', x2: '12.01', y1: '16', y2: '16' }),
+  ],
   code: (h) => [h.path.attr('d', 'm16 18 6-6-6-6'), h.path.attr('d', 'm8 6-6 6 6 6')],
   lightbulb: (h) => [
     h.path.attr(
@@ -23,7 +28,7 @@ const icons = {
   ],
 } as const satisfies Record<string, <M>(h: Html.H<M>) => View.Children<M, never>>
 
-const sizeLooks = { lg: 'size-5', md: 'size-4' } as const
+const sizeLooks = { lg: 'size-5', md: 'size-4', sm: 'size-3.5' } as const
 
 const strokeWidths = { regular: '2', thin: '1.5' } as const
 

@@ -1,5 +1,6 @@
 import { describe, it } from '@effect/vitest'
 import { Effect, Option } from 'effect'
+import { Component } from 'effect/ui'
 import { HtmlCommand } from 'effect/ui/html'
 import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing'
 import { Locator } from 'effect/ui/testing'
@@ -18,6 +19,7 @@ import {
 } from '@app-template/ui/chat/testing'
 
 import { AskFormNoDeps } from '#chat/ask-form.component'
+import { askFieldRef, askNoticeRef } from '#chat/ask-form.view'
 
 const field = HtmlLocator.role('textbox', { name: 'Message' })
 const notice = HtmlLocator.role('status')
@@ -100,7 +102,7 @@ describe('AskForm', () => {
     { error: invalidError, notice: 'Your message was not sent.' },
     { error: new IdentityUnknownError(), notice: 'Your message was not sent.' },
     { error: unreachedError, notice: 'Your message may have been sent.' },
-  ])('says "$notice" at $error._tag', ({ error, notice: said }) =>
+  ])('says "$notice" at $error._tag, in sight', ({ error, notice: said }) =>
     Effect.gen(function* () {
       const scene = yield* HtmlScene.make(AskFormNoDeps, inChat)
 
@@ -108,6 +110,13 @@ describe('AskForm', () => {
         .type(field, text)
         .submit(field)
         .fail(AskMessage, error)
+        .expectExact(
+          HtmlCommand.scrollIntoView(askNoticeRef, () => Component.noop, {
+            behavior: 'instant',
+            block: 'nearest',
+          }),
+        )
+        .resolve(HtmlCommand.ScrollIntoView, { found: true })
         .expect(notice)
         .toHaveText(said)
         .expect(field)
@@ -153,6 +162,7 @@ describe('AskForm', () => {
 
       scene
         .click(suggestion)
+        .expectExact(HtmlCommand.focus(askFieldRef, () => Component.noop))
         .resolve(HtmlCommand.Focus, { found: true })
         .expect(field)
         .toHaveValue('Draft an email that moves a meeting to next week')
@@ -190,6 +200,7 @@ describe('AskForm', () => {
           .expect(field)
           .toHaveAttribute('readonly')
           .fail(CreateChat, unreachedError)
+          .resolve(HtmlCommand.ScrollIntoView, { found: true })
           .expect(field)
           .toHaveAttribute('readonly', false)
       }),

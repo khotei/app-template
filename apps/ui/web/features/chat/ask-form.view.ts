@@ -20,7 +20,8 @@ type Props = Component.Props<typeof AskFormLogic>
 /** The field, for the Command that moves the focus to it. */
 export const askFieldRef = Html.ref('AskForm.field', 'textarea')
 
-const noteLook = 'pt-2 pb-1.5'
+/** What the form says, for the Command that brings it into sight. */
+export const askNoticeRef = Html.ref('AskForm.notice', 'div')
 
 /**
  * What became of the last ask, or what is wrong with the draft, in the form's one live region. The
@@ -30,13 +31,17 @@ export const AskNotice = (h: H, { delivery, draft }: Model) => {
   const isOver = MessageLength.isOver(draft)
 
   return h.div
+    .ref(askNoticeRef)
     .attr('id', h.id('notice'))
-    .class('flex justify-between gap-3 px-3.5 text-caption text-danger')
+    .class(
+      'flex justify-between gap-3 px-3.5 pb-1.5 text-caption text-danger has-[>:only-child:empty]:absolute',
+    )
     .children(
       h.p
         .attr('role', 'status')
-        .class(noteLook, 'empty:absolute')
+        .class('flex items-center gap-2')
         .children(
+          isOver && Icon(h, 'circleAlert', { size: 'sm', stroke: 'thin' }),
           isOver
             ? 'Shorten the message to send it.'
             : AskDelivery.match(delivery, {
@@ -48,8 +53,7 @@ export const AskNotice = (h: H, { delivery, draft }: Model) => {
                 UserUnknown: () => AskText.notSent,
               }),
         ),
-      isOver &&
-        h.p.class(noteLook, 'shrink-0 font-mono tabular-nums').children(AskText.buildLength(draft)),
+      isOver && h.p.class('shrink-0 font-mono tabular-nums').children(AskText.buildLength(draft)),
     )
 }
 
@@ -70,7 +74,7 @@ export const AskField = (h: H, { delivery, draft }: Model, { chatId }: Props) =>
       rows: '1',
     })
     .class(
-      'field-sizing-content box-content max-h-52 resize-none bg-transparent py-2.25 text-lead outline-hidden placeholder:text-subtle-foreground',
+      'field-sizing-content box-content max-h-52 resize-none bg-transparent py-2.25 pl-5 text-lead outline-hidden placeholder:text-subtle-foreground',
     )
     .value(draft)
     .on('input', ({ value }) => AskFormMessage.UpdatedDraft({ text: value }))
@@ -96,18 +100,26 @@ const suggestions = [
   { icon: 'code', label: 'Review my code', text: 'Review this function for edge cases' },
 ] as const
 
-/** What may be asked first; under a draft they keep their place unseen, so nothing on the page moves. */
+/**
+ * What may be asked first; under a draft they keep their place unseen, so that hiding them moves
+ * nothing. The second press of a double click then lands on the box around them, which leaves the
+ * focus in the field.
+ */
 export const Suggestions = (h: H, model: Model) =>
   h.div
-    .attr('inert', AskFormPolicy.isOpenToSuggestion(model) ? undefined : '')
-    .class('flex flex-wrap justify-center gap-2 inert:invisible')
+    .on('mousedown', () => undefined, { preventDefault: 'always' })
     .children(
-      ...Arr.map(suggestions, ({ icon, label, text }) =>
-        Button(h, {
-          onPress: AskFormMessage.PickedSuggestion({ text }),
-          tone: 'outlined',
-        }).children(Icon(h, icon, { stroke: 'thin' }), label),
-      ),
+      h.div
+        .attr('inert', AskFormPolicy.isOpenToSuggestion(model) ? undefined : '')
+        .class('flex flex-wrap justify-center gap-2 inert:invisible')
+        .children(
+          ...Arr.map(suggestions, ({ icon, label, text }) =>
+            Button(h, {
+              onPress: AskFormMessage.PickedSuggestion({ text }),
+              tone: 'outlined',
+            }).children(Icon(h, icon, { stroke: 'thin' }), label),
+          ),
+        ),
     )
 
 /** What stands in the form's place once a bug broke it. */
