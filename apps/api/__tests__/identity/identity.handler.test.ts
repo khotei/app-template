@@ -1,16 +1,11 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Duration, Effect, Layer, Option, Redacted, Schema } from 'effect'
-import { Cookies, HttpBody, HttpClient } from 'effect/http'
+import { Array as Arr, Duration, Effect, Layer, Option, Redacted } from 'effect'
+import { Cookies, HttpClient } from 'effect/http'
 import { Spy } from 'effect/testing'
 
 import { owner } from '@app-template/application/chat/testing'
 import { IdentityClaims } from '@app-template/application/identity/domain'
-import { RequestInvalidError } from '@app-template/application/public/rest-api'
-import {
-  ApiClient,
-  layerApiClientTest,
-  recognition,
-} from '@app-template/application/public/rest-api/testing'
+import { ApiClient, layerApiClientTest } from '@app-template/application/public/rest-api/testing'
 import { ranWith } from '@app-template/packages/testing'
 
 import {
@@ -45,7 +40,7 @@ describe('identity', () => {
     Effect.gen(function* () {
       const http = yield* HttpClient.HttpClient
 
-      const response = yield* http.post('/identity', recognition)
+      const response = yield* http.post('/identity')
 
       assert.strictEqual(response.status, 201)
       const cookie = Cookies.get(response.cookies, 'user_secret').pipe(Option.getOrThrow)
@@ -54,39 +49,11 @@ describe('identity', () => {
     }).pipe(Effect.provide(layerApiTest({ identity: newcomer }))),
   )
 
-  it.effect(
-    "POST /identity as another site's form sends it is 400 naming the header, registering nobody",
-    () => {
-      const recognise = Spy.effect((_secret: Redacted.Redacted<string>) =>
-        Effect.succeed({ claims, secret: Redacted.make(freshSecret) }),
-      )
-      return Effect.gen(function* () {
-        const http = yield* HttpClient.HttpClient
-
-        const response = yield* http.post('/identity', { body: HttpBody.urlParams([]) })
-
-        const error = yield* response.json.pipe(
-          Effect.flatMap((json) => Schema.decodeUnknownEffect(RequestInvalidError)(json)),
-        )
-        assert.strictEqual(response.status, 400)
-        assert.deepStrictEqual(
-          Arr.map(error.issues, ({ path }) => path),
-          [['x-requested-with']],
-        )
-        assert.isTrue(Cookies.get(response.cookies, 'user_secret').pipe(Option.isNone))
-        assert.isEmpty(yield* ranWith(recognise))
-      }).pipe(Effect.provide(layerApiTest({ identity: { recognise } })))
-    },
-  )
-
   it.effect('POST /identity of an api whose cookie is Secure sets the cookie Secure', () =>
     Effect.gen(function* () {
       const api = yield* ApiClient
 
-      const [, response] = yield* api.identity.recognise({
-        ...recognition,
-        responseMode: 'decoded-and-response',
-      })
+      const [, response] = yield* api.identity.recognise({ responseMode: 'decoded-and-response' })
 
       const cookie = Cookies.get(response.cookies, 'user_secret').pipe(Option.getOrThrow)
       assert.deepStrictEqual(cookie.options, { ...issuedCookie, secure: true })
@@ -105,10 +72,7 @@ describe('identity', () => {
       Effect.gen(function* () {
         const api = yield* ApiClient
 
-        const [, response] = yield* api.identity.recognise({
-          ...recognition,
-          responseMode: 'decoded-and-response',
-        })
+        const [, response] = yield* api.identity.recognise({ responseMode: 'decoded-and-response' })
 
         const cookie = Cookies.get(response.cookies, 'user_secret').pipe(Option.getOrThrow)
         assert.strictEqual(yield* response.text, `{"userId":"${owner}"}`)

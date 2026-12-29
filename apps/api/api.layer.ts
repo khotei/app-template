@@ -25,9 +25,9 @@ import { UsageHandler } from '#api/usage/usage.handler'
 
 /**
  * The api's routes, each handler group and middleware over the services it reads, left open, as a
- * service's `layerNoDeps` is: a test gives them doubles. Every answer says `no-store`, as a
- * cache whose key leaves the cookie out, as the deploy's, would give one user what another was
- * answered.
+ * service's `layerNoDeps` is: a test gives them doubles. Every answer says `no-store`: the deploy's
+ * CloudFront leaves the cookie out of its key, so it would give two users who ask for one address at
+ * once the answer of the first.
  */
 export const ApiRoutesLayer = Layer.mergeAll(
   HttpApiBuilder.layer(Api),
