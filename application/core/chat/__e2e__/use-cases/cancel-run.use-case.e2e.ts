@@ -1,20 +1,16 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Deferred, Effect, Exit, Fiber, Layer, Option, Schema } from 'effect'
-import { TestClock } from 'effect/testing'
+import { Array as Arr, Deferred, Effect, Exit, Fiber, Layer, Option } from 'effect'
 
 import { LlmUsageGlobalBudget, UserLlmUsageLimit } from '@app-template/application/usage'
 import {
   DatabaseClient,
-  EntityOrder,
   messages as messageTable,
   runs as runTable,
 } from '@app-template/kernel/data'
 import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
 import { buildAnthropicAnswer, layerAnthropicTest } from '@app-template/kernel/llm/testing'
 import { recordMessages } from '@app-template/packages/aws/queue/testing'
-import { assertSchemaEquals } from '@app-template/packages/testing'
 
-import { Run } from '#chat/domain/run/run.model'
 import { ChatAssistant } from '#chat/infra/adapters/chat-assistant.llm'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'
@@ -95,30 +91,6 @@ describe('CancelRunUseCase', () => {
           )
         }).pipe(Effect.provide(layerCancelRunTest(answer)))
       },
-    )
-
-    it.effect('then an ask by a clock behind leaves the chat reading its active Run', () =>
-      Effect.gen(function* () {
-        const asks = yield* AskMessageUseCase
-        const chats = yield* ChatRepository
-        const messages = yield* MessageRepository
-        yield* storeAsked
-        yield* cancel
-        yield* TestClock.setTime(-500)
-
-        const next = yield* asks.ask({ id: chat.id, userId: owner }, 'And in Porto?')
-
-        const { run } = yield* chats.getOne({ id: chat.id, userId: owner })
-        const listed = yield* messages.select(
-          { chatId, userId: owner },
-          { orderBy: EntityOrder.earliest },
-        )
-        assertSchemaEquals(Schema.Option(Run), run, Option.some(next.run))
-        assert.deepStrictEqual(
-          Arr.map(listed, ({ id }) => id),
-          [firstMessage.id, next.id],
-        )
-      }).pipe(Effect.provide(layerCancelRunTest(Effect.void))),
     )
 
     it.effect('of one Run twice at once succeeds once, the Run cancelled', () =>

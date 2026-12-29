@@ -336,7 +336,7 @@ and in brackets its caller; every move is written under the status read ([Guards
 
 ```mermaid
 stateDiagram-v2
-  [*] --> queued: RunFactory.buildQueuedRun, buildNextRun, buildRetryRun (CreateChatUseCase, AskMessageUseCase, RetryMessageUseCase)
+  [*] --> queued: RunFactory.buildQueuedRun, buildRetryRun (CreateChatUseCase, AskMessageUseCase, RetryMessageUseCase)
   queued --> started: RunFactory.moveToStarted (the reply)
   queued --> failed: RunFactory.moveToFailed (the create's, the ask's or the retry's refused send;
   the next ask or retry, on an overdue Run)
@@ -376,9 +376,10 @@ another Cancel may die, a bare `500` that stores nothing; a refused send that me
 the same `500`, its Run left `cancelled`.
 
 An active Run may still hide behind an ended one of a later date: another tab's ask is stored and
-cancelled between an ask's read and its insert. The chat then reads that ended Run as its newest and
-takes no ask until the active one ends by its delivery or, if its event is lost too, until the chat
-is deleted. Left, as it is rare.
+cancelled between an ask's read and its insert, or two hosts' clocks are apart by more than the time
+between two asks (a retry so dated may answer its question twice). The chat then reads that ended Run
+as its newest and takes no ask until the active one ends by its delivery or, if its event is lost
+too, until the chat is deleted. Left, as it is rare.
 
 The 16 minutes are one more than a reply queue's visibility, itself longer than a Lambda's handling.
 Age cannot tell a dead Run from one waiting in a longer backlog: such a Run shows `failed`, and is

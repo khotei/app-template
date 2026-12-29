@@ -1,13 +1,12 @@
 import { assert, describe, it } from '@effect/vitest'
-import { DateTime, Effect } from 'effect'
+import { Effect } from 'effect'
 
 import { assertSchemaEquals, epoch, isUuidV7 } from '@app-template/packages/testing'
 
 import { MessageAdmission } from '#chat/domain/message/message-admission'
 import { UserMessage } from '#chat/domain/message/message.model'
-import { CancelledRun, QueuedRun, RunActiveError } from '#chat/domain/run/run.model'
+import { QueuedRun, RunActiveError } from '#chat/domain/run/run.model'
 import {
-  cancelledRun,
   chat,
   firstMessage,
   overdueAt,
@@ -46,24 +45,6 @@ describe('MessageAdmission.buildUserMessage', () => {
 
       assert.instanceOf(run, QueuedRun)
       assert.notStrictEqual(run.id, startedRun.id)
-      assert.deepStrictEqual(run.createdAt, overdueAt)
-    }),
-  )
-
-  it.effect('dates the message and its Run after a newest Run of the chat dated ahead of now', () =>
-    Effect.gen(function* () {
-      const ahead = new CancelledRun({ ...cancelledRun, createdAt: DateTime.makeUnsafe(500) })
-
-      const { createdAt, run } = yield* MessageAdmission.buildUserMessage(withNewest(ahead), {
-        now: epoch,
-        text: firstMessage.text,
-      })
-
-      const next = DateTime.makeUnsafe(501)
-      assert.deepStrictEqual(
-        { message: createdAt, run: run.createdAt },
-        { message: next, run: next },
-      )
     }),
   )
 

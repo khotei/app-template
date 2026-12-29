@@ -62,16 +62,13 @@ describe('AskMessageUseCase', () => {
 
           const { id, run } = asked
           assert.instanceOf(run, QueuedRun)
-          // The chat's newest Run was made at the clock's own instant.
-          const createdAt = DateTime.makeUnsafe(1)
           assert.isTrue(isUuidV7(id) && isUuidV7(run.id))
           assert.deepStrictEqual(
             asked,
             new UserMessage({
               ...firstMessage,
-              createdAt,
               id,
-              run: new QueuedRun({ ...queuedRun, createdAt, id: run.id, userMessageId: id }),
+              run: new QueuedRun({ ...queuedRun, id: run.id, userMessageId: id }),
             }),
           )
           assert.deepStrictEqual(yield* chats.reads, [{ id: chat.id, userId: owner }])

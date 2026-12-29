@@ -21,5 +21,5 @@ export class RunRetry {
         Option.filter((run) => RunPolicy.isRetryable(run)),
       ),
       () => new RunNotRetryableError(),
-    ).pipe(Effect.flatMap((failed) => RunFactory.buildRetryRun(failed, now)))
+    ).pipe(Effect.flatMap((failed) => RunFactory.buildRetryRun(failed)))
 }

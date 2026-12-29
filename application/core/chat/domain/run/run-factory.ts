@@ -1,4 +1,4 @@
-import { Cause, DateTime, Effect, Struct, type Types } from 'effect'
+import { Cause, Effect, Struct, type Types } from 'effect'
 
 import { SchemaModel } from '@app-template/packages/schema'
 
@@ -10,7 +10,6 @@ import {
   CompletedRun,
   FailedRun,
   QueuedRun,
-  type Run,
   type RunUsage,
   StartedRun,
 } from '#chat/domain/run/run.model'
@@ -35,34 +34,9 @@ export class RunFactory {
     return new QueuedRun({ userMessageId, ...generated, ...fields, status: 'queued' })
   })
 
-  /**
-   * The next Run of the chat of `newest`, a new user message's if not given one, dated `now`, or
-   * just after `newest` was made and last written where that is no earlier, as by a host whose
-   * clock is ahead. The chat's newest Run, by that date, is the one an ask or a retry is allowed
-   * by, so an older date would hide an active Run, and a completed Run's last write is no earlier
-   * than its reply, which the next question follows.
-   */
-  static readonly buildNextRun = (
-    newest: Run,
-    {
-      now,
-      ...fields
-    }: Types.Simplify<Partial<Pick<QueuedRun, 'userMessageId'>> & { readonly now: DateTime.Utc }>,
-  ): Effect.Effect<QueuedRun> => {
-    const lastWrite = DateTime.max(newest.createdAt, newest.updatedAt)
-    return RunFactory.buildQueuedRun({
-      ...Struct.pick(newest, ['chatId', 'userId']),
-      ...fields,
-      createdAt: DateTime.max(now, DateTime.addDuration(lastWrite, '1 millis')),
-    })
-  }
-
   /** The next Run of the user message `failed` left with no reply. */
-  static readonly buildRetryRun = (
-    failed: FailedRun,
-    now: DateTime.Utc,
-  ): Effect.Effect<QueuedRun> =>
-    RunFactory.buildNextRun(failed, { now, userMessageId: failed.userMessageId })
+  static readonly buildRetryRun = (failed: FailedRun): Effect.Effect<QueuedRun> =>
+    RunFactory.buildQueuedRun(Struct.pick(failed, ['chatId', 'userId', 'userMessageId']))
 
   static readonly moveToStarted = (queued: QueuedRun): StartedRun =>
     new StartedRun({ ...queued, status: 'started' })
