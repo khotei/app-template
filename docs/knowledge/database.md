@@ -226,9 +226,8 @@ decoded into the model, and so does a core-builder read of one row. A filter on 
 
 The where types of chat's and usage's repositories are model types
 declared in the repository's file: a `<Model>Where` that names one record by its id, with its user
-and, below a chat, its chat required, narrowed to one variant of the model by a type parameter where
-a read needs one; a `<Model>UpdateWhere` that holds only what the row must still hold (a Run's
-statuses, a chat's title), as the record handed to the update names its own row; and a
+and, below a chat, its chat required; a `<Model>UpdateWhere` that holds only what the row must still
+hold (a Run's statuses, a chat's title), as the record handed to the update names its own row; and a
 `<Models>Where` for a read of many or a count, keyed by the user. A price is named by its model
 (`LlmPriceWhere`), the refresh reads them all with no where, and a sum of usages is keyed by the
 user or, for every user's, by the time they start from (`LlmUsageSumWhere`).
