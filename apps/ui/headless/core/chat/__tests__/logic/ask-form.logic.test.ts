@@ -8,6 +8,7 @@ import {
   otherShapeError,
   unreachedError,
 } from '@app-template/ui-kernel/api-client/testing'
+import { chatId, firstMessage, firstQuestion, runLimitError } from '@app-template/ui/chat/testing'
 
 import { AskMessage } from '#chat/commands/ask-message.command'
 import { CreateChat } from '#chat/commands/create-chat.command'
@@ -17,8 +18,6 @@ import {
   AskFormMessage,
   AskFormPolicy,
 } from '#chat/logic/ask-form.logic'
-import { runLimitError } from '#testing/chat/chat-api.test-fixture'
-import { chatId, firstMessage, firstQuestion } from '#testing/chat/chat.test-fixture'
 
 const text = firstQuestion
 const longer = `${text} in May`

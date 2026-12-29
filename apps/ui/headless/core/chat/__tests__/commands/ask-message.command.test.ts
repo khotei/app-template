@@ -3,16 +3,17 @@ import { Effect, Layer } from 'effect'
 import { Renderer } from 'effect/ui'
 import { TestQuery } from 'effect/ui/testing'
 
-import { AskMessage } from '#chat/commands/ask-message.command'
-import type { Message } from '#chat/domain/message/message.model'
-import { ChatRepository } from '#chat/infra/chat.repository'
-import { ListMessages } from '#chat/queries/list-messages.query'
+import { ChatRepository } from '@app-template/ui/chat'
+import type { Message } from '@app-template/ui/chat/domain'
 import {
   chatId,
   repliedMessages,
   secondMessage,
   secondQuestion,
-} from '#testing/chat/chat.test-fixture'
+} from '@app-template/ui/chat/testing'
+
+import { AskMessage } from '#chat/commands/ask-message.command'
+import { ListMessages } from '#chat/queries/list-messages.query'
 
 /** The Command over an api that takes `secondMessage`, and whose reads answer `messages`. */
 const layerAskMessageTest = (messages: ReadonlyArray<Message>) =>

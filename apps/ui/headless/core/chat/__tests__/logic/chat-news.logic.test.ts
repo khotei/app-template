@@ -1,13 +1,14 @@
 import { assert, describe, it } from '@effect/vitest'
 
-import { ChatNewsPolicy } from '#chat/logic/chat-news.logic'
-import { ChatScreen } from '#chat/logic/chat-screen.logic'
 import {
   awaitedMessages,
   firstMessageAt,
   repliedMessages,
   secondMessage,
-} from '#testing/chat/chat.test-fixture'
+} from '@app-template/ui/chat/testing'
+
+import { ChatNewsPolicy } from '#chat/logic/chat-news.logic'
+import { ChatScreen } from '#chat/logic/chat-screen.logic'
 
 const awaited = { messages: awaitedMessages }
 const failed = { messages: [firstMessageAt('failed')] }
