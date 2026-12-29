@@ -1,6 +1,7 @@
 import { Array as Arr, Context, Effect, Layer, Match, Schema } from 'effect'
 
 import {
+  askLimitErrors,
   ChatNotFoundError,
   LlmUsageGlobalBudgetReachedError,
   LlmUsageLimitReachedError,
@@ -24,11 +25,7 @@ export {
 }
 
 /** A question a limit refused, in a new chat or in one there is. */
-const AskLimitError = Schema.Union([
-  LlmUsageGlobalBudgetReachedError,
-  LlmUsageLimitReachedError,
-  RunLimitReachedError,
-])
+const AskLimitError = Schema.Union(askLimitErrors)
 
 /** A question not taken in a chat there is. */
 export const AskRefusedError = Schema.Union([AskLimitError, ChatNotFoundError, RunActiveError])
