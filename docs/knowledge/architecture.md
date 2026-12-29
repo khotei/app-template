@@ -244,7 +244,7 @@ concurrent flow is accepted ([database.md › Guards](database.md#guards)).
 
 | Module | Records, an aggregate's root first | Its invariants | The one way in for its writes |
 |---|---|---|---|
-| `chat` | `Chat`, with `Message` and `Run` | one active Run per chat; a chat never created without its first message; a user message never stored without its Run; a Run `completed` only with its reply | `CreateChatUseCase` writes a new Chat with its Message and Run; `AskMessageUseCase`, `RetryMessageUseCase` and `ReplyToMessageUseCase` write Message and Run, a Run's move by its factory and `RunRepository.update`; `UserChatController`, `TitleChatUseCase` and the reply's cut the chat's own fields |
+| `chat` | `Chat`, with `Message` and `Run` | one active Run per chat; a chat never created without its first message; a user message never stored without its Run; a Run `completed` only with its reply | `CreateChatUseCase` writes a new Chat with its Message and Run; `AskMessageUseCase`, `RetryMessageUseCase` and `ReplyToMessageUseCase` write Message and Run, a Run's move by its factory and `RunRepository.update`; `CancelRunUseCase` writes a Run's `cancelled`; `UserChatController`, `TitleChatUseCase` and the reply's cut the chat's own fields |
 | `user` | `User`, with its credential | a user never stored without its credential | `RegisterUserUseCase` |
 | `usage` | each `LlmUsage`, each `LlmPrice` | none across rows: a usage is appended alone | the meter, through `LlmUsageRepository.insert`; `RefreshLlmPriceUseCase` |
 

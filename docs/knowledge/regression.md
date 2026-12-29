@@ -10,14 +10,14 @@ The rows that show what a change touches; after an upgrade, every row:
 
 | The change touches | Rows |
 |---|---|
-| a use case, a repository or a table of the chat | S1–S8, R1, R2, R11, F1–F5, F8, E1, E2, E8 |
+| a use case, a repository or a table of the chat | S1–S8, S13, R1, R2, R11, F1–F5, F8, F9, E1, E2, E8 |
 | the identity or the user | S1, S12, R6, R7 |
 | the assistant, its prompts or `kernel/llm` | S3–S5, F1, F3, E6 |
-| the usage, a price or a limit | S3, S9, S10, R3–R5, R12, F3, F4, E6 |
-| the api's contract or its handlers | S1–S8, S10–S12, R1–R11, E1, E3–E5, E7, E8 |
+| the usage, a price or a limit | S3, S9, S10, R3–R5, R12, F3, F4, F9, E6 |
+| the api's contract or its handlers | S1–S8, S10–S13, R1–R11, E1, E3–E5, E7, E8 |
 | the web | S11 |
-| a line of the logs | F1, F3–F6 |
-| a queue, its handler or its poll | S3–S5, F1–F5, M1–M3 |
+| a line of the logs | F1, F3–F6, F9 |
+| a queue, its handler or its poll | S3–S5, F1–F5, F9, M1–M3 |
 | the stack, a template or the settings | S1, S3, S11, R12, M1–M3, M5 |
 | a pinned library, Bun or the emulator's image | every row |
 
@@ -44,7 +44,7 @@ it; as a Lambda, the api answers at the `apps.api.url` the start prints.
   stage of every tree ([runtime/CLAUDE.md](../../runtime/CLAUDE.md)).
 
 **Cost.** Every create, ask and retry reaches a billed provider, and a create with no title sends a
-second, small request. The table's *Asks* column counts them: 17 for every row that can be run.
+second, small request. The table's *Asks* column counts them: 19 for every row that can be run.
 An interrupted reply is charged to its user at the worst case, about $0.16 (E6).
 
 The first terminal, where Ctrl-C stops the app. The log holds the database's password, which the
@@ -114,6 +114,7 @@ log's level is the code's: under `make app-start` the terminal shows every line 
 | S10 | The usage | `req a GET /usage` before S2's `create` and once S3's `follow` shows its Run completed and its title; again before S5's `ask` and once its Run is completed | 200 with `limitUsd`, `period`, `spentUsd` and `totals`; `calls` grows by two over the create with no title, the reply's request and the title's, and by one over the ask, the reply's; the tokens grow with them | 0 | holds, 2026-12-27 |
 | S11 | The web's page, and the api read from its origin | `curl -s -o /dev/null -w '%{http_code} %{content_type}\n' "http://localhost:$((BASE + 1))/"`, and the same with `/nothing`; `req a GET /health -D - -H "origin: http://localhost:$((BASE + 1))"` | 200 `text/html`; 404 for `/nothing`, no page of the web; 200 `{"status":"ok"}` with `access-control-allow-origin: *` | 0 | holds, 2026-12-28 |
 | S12 | A cookie nobody knows, at the recognition | `curl -s -w '\n[%{http_code}]\n' -c "$RUN/d.jar" -X POST "$API/identity" -H 'cookie: user_secret=made-up'`, then `req d GET /identity` | 201 with a new `userId` and a fresh cookie, not 401; then 200 with that `userId` | 0 | holds, 2026-12-27 |
+| S13 | A Cancel | on processes started by hand with no worker: `create a 'Hi'`; `req a POST "/chats/<id>/runs/<run>/cancel"` twice; then an `ask`; at the end `req a DELETE "/chats/<id>"`, as F8 | 200 with the Run `cancelled`, then 409 `RunFinishedError`; the ask is 202 | 0 | not run yet |
 
 ### Refusals
 
@@ -128,7 +129,7 @@ start, never in `.env` ([the starts](#the-starts)).
 | R3 | A user past their spend limit | [a start](#the-starts) with the limit, after F1 or F3; an ask by user `a`, who has spent (`req a GET /usage`), and a retry in a chat whose newest Run failed (F1's or F3's) | 429 `LlmUsageLimitReachedError` with `renewsAt` for both; `GET /usage` shows `spentUsd` equal to `limitUsd` | 0 | holds, 2026-12-27, on processes started by hand |
 | R4 | The global budget spent | [a start](#the-starts) with the budget, once anyone has spent since 00:00 UTC; an ask by `a`, a retry in a chat whose newest Run failed, and a create by a new user (`enter c`, then `create c 'Hi'`) | 429 `LlmUsageGlobalBudgetReachedError` for all three, `renewsAt` the next 00:00 UTC; `req c GET /chats` lists none | 0 | holds, 2026-12-27, on processes started by hand |
 | R5 | A user at their limit of active Runs | [F3's start](#the-starts), and during its reply an ask in another chat | 429 `RunLimitReachedError` with the `userId` | 0 | holds, 2026-12-27, on processes started by hand |
-| R6 | Another user's chat | `enter b`, then `b` reads the chat of `a`, its messages, one message, one Run, asks, retries, renames, deletes | 404 on all eight: `ChatNotFoundError`, for one message `MessageNotFoundError`, for one Run `RunNotFoundError`; the chat of `a` unchanged | 0 | holds, 2026-12-27 |
+| R6 | Another user's chat | `enter b`, then `b` reads the chat of `a`, its messages, one message, one Run, asks, retries, cancels its Run, renames, deletes | 404 on all nine: `ChatNotFoundError`, for one message `MessageNotFoundError`, for one Run and its Cancel `RunNotFoundError`; the chat of `a` unchanged | 0 | holds, 2026-12-27; its Cancel not run yet |
 | R7 | No cookie, or a made-up one | `curl -s -w '\n[%{http_code}]\n' "$API/chats"`; the same with `-H 'cookie: user_secret=made-up'` | 401 `IdentityUnknownError` for both | 0 | holds, 2026-12-27 |
 | R8 | A wrong body of an ask or a create | [the bodies](#wrong-bodies) | 400 `RequestInvalidError` with at least one of `issues` | 0 | holds, 2026-12-27 |
 | R9 | A wrong title | `req a PATCH "/chats/$CHAT" -d '{"title":" "}'`; the same with no title, and one of 300 characters | 400 `RequestInvalidError`, its issue's `path` `title` | 0 | holds, 2026-12-27 |
@@ -148,6 +149,7 @@ start, never in `.env` ([the starts](#the-starts)).
 | F6 | What the logs hold | [the counts](#the-logs), after the last row | 0 cookies, 0 texts of messages, 0 made-up keys; every 500 one this regression provoked | 0 | holds, 2026-12-27, the texts not counted in the last lines of the last log |
 | F7 | A queue that refuses | the emulator would have to refuse a send, a receive, a hide or a delete | `message not queued` (Error) and the Run `failed`, or for the title's event also `chat initialization skipped` (Info), the chat untitled; `queue receive failed`, `message not hidden`, `message not deleted`, `queue batch not settled` (Warning) | 0 | not run: one emulator serves every tree of the machine, so it is never broken by hand; the send's half is a system test's |
 | F8 | An answer nobody writes | on processes started by hand with no worker: `create a 'Hi'`; the Run's `updated_at` set back 16 minutes ([tooling.md › Run and debug](tooling.md#run-and-debug) shows a query of the stage); read the chat, ask, read its Runs' rows; then `req a DELETE "/chats/<id>"`, as its events wait in the queues and the next start with a worker would answer them, billed | the Run reads `failed` while its row stays `queued`; the ask is 202; the old row is then `failed` with `RunOverdueError`, the new one `queued` | 0 | not run yet |
+| F9 | A Cancel during a reply | the ask of F3, and the Cancel while it is `started`; an `ask` at once | 200, and the ask 202 and answered; when the first reply ends, one `queue message failed` (Error) with `RunsNotUpdatedError`, no reply of it in the messages, its usage billed | 2 | not run yet |
 
 ### Edge cases
 
@@ -275,7 +277,7 @@ grep -cFf "$RUN/cookies" "$RUN"/start-*.log
 logged 'My parrot is called'
 logged ''  # put in a phrase of F3's or F4's reply: they answer the same ask as F5's
 logged 'made-up-key'
-logged 'queue message failed'      # F5's
+logged 'queue message failed'      # F5's and F9's
 logged 'reply failed'              # F1's and F4's
 logged '"http.status": 500'        # one per known E1 or E2
 logged 'usage priced by defaults'  # S3's, until S9 has stored prices
@@ -304,8 +306,8 @@ What a regression run sees and does not report as new:
   limit misses that request, though [ai.md](ai.md#each-requests-usage) promises a usage for every
   request the provider may bill. Whether the provider billed it was not seen. Open:
   [roadmap.md](roadmap.md#from-chat-domain-unions).
-- **F5, `queue message failed` names no chat and no user**, and a delete during a reply always logs
-  it. Left, as no work is lost: [roadmap.md](roadmap.md#from-chat-domain-unions).
+- **F5, `queue message failed` names no chat and no user**, and a delete or a Cancel during a
+  reply always logs it. Left, as no work is lost: [roadmap.md](roadmap.md#from-chat-domain-unions).
 
 ## Not covered
 

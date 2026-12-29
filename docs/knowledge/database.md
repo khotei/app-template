@@ -366,6 +366,14 @@ row stays active until the chat's next ask or retry writes it `failed`, with the
 `RunOverdueError`. In a chat nobody asks in again it stays so, found only by a query on
 `updated_at`.
 
+A user need not wait for either: a Cancel (`CancelRunUseCase`) writes the active Run `cancelled`
+under the status read, and the chat takes the next ask at once. Nothing tells the worker. An event
+still waiting is skipped; an answer being written goes on, is billed, and dies on its last write,
+which leaves no reply: one `queue message failed`, and the next delivery is skipped. Its Run has left
+the count of active Runs, so by cancelling and asking again a user holds more billed requests at once
+than the limit, as by deleting a chat. A Cancel that meets the worker's start or the reply's end may
+die, a bare `500` that stores nothing.
+
 The 16 minutes are one more than a reply queue's visibility, itself longer than a Lambda's handling.
 Age cannot tell a dead Run from one waiting in a longer backlog: such a Run shows `failed`, and is
 still answered if its delivery comes before the next ask, the reply then seen on a reload. An ask

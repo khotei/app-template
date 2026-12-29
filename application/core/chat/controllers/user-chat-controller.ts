@@ -8,8 +8,10 @@ import type { Message, MessageNotFoundError, UserMessage } from '#chat/domain/me
 import type { AskLimitError } from '#chat/domain/run-limit/run-limit.model'
 import { RunReading } from '#chat/domain/run/run-reading'
 import type {
+  CancelledRun,
   Run,
   RunActiveError,
+  RunFinishedError,
   RunNotFoundError,
   RunNotRetryableError,
 } from '#chat/domain/run/run.model'
@@ -17,6 +19,7 @@ import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
 import { AskMessageUseCase } from '#chat/use-cases/ask-message.use-case'
+import { CancelRunUseCase } from '#chat/use-cases/cancel-run.use-case'
 import { CreateChatUseCase } from '#chat/use-cases/create-chat.use-case'
 import { RetryMessageUseCase } from '#chat/use-cases/retry-message.use-case'
 
@@ -76,6 +79,10 @@ export class UserChatController extends Context.Service<
     readonly retryMessage: (
       where: UserChatWhere,
     ) => Effect.Effect<Run, AskLimitError | ChatNotFoundError | RunNotRetryableError>
+    /** The user's Cancel of a Run; one already ended, an overdue one included, is refused. */
+    readonly cancelRun: (
+      where: UserRunWhere,
+    ) => Effect.Effect<CancelledRun, RunFinishedError | RunNotFoundError>
   }
 >()('@app-template/application/core/chat/controllers/UserChatController', {
   make: Effect.gen(function* () {
@@ -85,6 +92,7 @@ export class UserChatController extends Context.Service<
     const creations = yield* CreateChatUseCase
     const asks = yield* AskMessageUseCase
     const retries = yield* RetryMessageUseCase
+    const cancels = yield* CancelRunUseCase
 
     const createChat = Effect.fn('UserChatController.createChat')(function* (
       fields: UserChatFields,
@@ -181,8 +189,17 @@ export class UserChatController extends Context.Service<
       return yield* retries.retry({ id, userId })
     })
 
+    const cancelRun = Effect.fn('UserChatController.cancelRun')(function* ({
+      chatId,
+      id,
+      userId,
+    }: UserRunWhere) {
+      return yield* cancels.cancel({ chatId, id, userId })
+    })
+
     return {
       askMessage,
+      cancelRun,
       createChat,
       deleteChat,
       getChat,
@@ -201,6 +218,7 @@ export class UserChatController extends Context.Service<
       CreateChatUseCase.layer,
       AskMessageUseCase.layer,
       RetryMessageUseCase.layer,
+      CancelRunUseCase.layer,
       ChatRepository.layer,
       MessageRepository.layer,
       RunRepository.layer,

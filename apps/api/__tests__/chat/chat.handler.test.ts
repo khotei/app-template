@@ -9,6 +9,7 @@ import {
   ChatTitle,
   MessageNotFoundError,
   RunActiveError,
+  RunFinishedError,
   RunLimitReachedError,
   RunNotFoundError,
   RunNotRetryableError,
@@ -620,6 +621,49 @@ describe('chats', () => {
       assert.deepStrictEqual(yield* ranWith(wheres), [where])
     }).pipe(Effect.provide(asOwner(mocks(wheres))))
   })
+
+  it.effect(
+    "POST /chats/:chatId/runs/:runId/cancel cancels the user's Run, and is 200 with it",
+    () => {
+      const cancelRun = Spy.effect((_where: unknown) => Effect.succeed(cancelledRun))
+      return Effect.gen(function* () {
+        const api = yield* ApiClient
+
+        const [cancelled, response] = yield* api.chats.cancelRun({
+          params: { chatId: chat.id, runId: queuedRun.id },
+          responseMode: 'decoded-and-response',
+        })
+
+        assert.strictEqual(response.status, 200)
+        assert.deepInclude(cancelled, { id: queuedRun.id, status: 'cancelled' })
+        assert.deepStrictEqual(yield* ranWith(cancelRun), [
+          { chatId: chat.id, id: queuedRun.id, userId: owner },
+        ])
+      }).pipe(Effect.provide(asOwner({ userChats: { cancelRun } })))
+    },
+  )
+
+  it.effect.each([
+    {
+      error: new RunNotFoundError({ id: queuedRun.id }),
+      status: 404,
+      wire: { _tag: 'RunNotFoundError', id: queuedRun.id },
+    },
+    {
+      error: new RunFinishedError({ id: queuedRun.id }),
+      status: 409,
+      wire: { _tag: 'RunFinishedError', id: queuedRun.id },
+    },
+  ])('a Cancel refused with $wire._tag is $status', ({ error, status, wire }) =>
+    Effect.gen(function* () {
+      const http = yield* HttpClient.HttpClient
+
+      const response = yield* http.post(`/chats/${chat.id}/runs/${queuedRun.id}/cancel`)
+
+      assert.strictEqual(response.status, status)
+      assert.deepStrictEqual(yield* response.json, wire)
+    }).pipe(Effect.provide(asOwner({ userChats: { cancelRun: () => Effect.fail(error) } }))),
+  )
 
   it.effect.each([
     { keys: runKeys, run: queuedRun },

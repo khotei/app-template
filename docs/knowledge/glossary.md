@@ -107,6 +107,12 @@ call repeated after its failure (`Effect.retry`, a `Schedule`, a provider's `ret
 is written with the call it repeats (*the model call's retries*) and never alone.
 _Avoid_: Rerun, resend, regenerate
 
+**Cancel**:
+The user ends an answer they no longer wait for (`POST /chats/:chatId/runs/:runId/cancel`,
+`CancelRunUseCase.cancel`): its Run is stored `cancelled`, and a reply that comes later is dropped.
+A Run that has ended is refused (`RunFinishedError`), and a cancelled one is not retried.
+_Avoid_: Stop, abort, interrupt (Effect's, of a fiber)
+
 **Pickup**:
 The moment a worker takes the Run its event names to answer the user's message
 (`RunPickup.startOrAbandonRun`): a queued Run is started; one found already started is abandoned: it
