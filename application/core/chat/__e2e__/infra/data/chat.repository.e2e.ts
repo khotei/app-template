@@ -1,16 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import {
-  Array as Arr,
-  Cause,
-  DateTime,
-  Effect,
-  Exit,
-  Layer,
-  Option,
-  Order,
-  Schema,
-  Struct,
-} from 'effect'
+import { Array as Arr, Cause, DateTime, Effect, Exit, Layer, Option, Schema, Struct } from 'effect'
 
 import { UserId } from '@app-template/application/user/domain'
 import { DatabaseClient, EntityOrder, users } from '@app-template/kernel/data'
@@ -156,19 +145,19 @@ describe('ChatRepository', () => {
 
   describe('select', () => {
     it.effect(
-      "reads the user's chats, the newest created first, a chat with no Run among them",
+      "reads the user's chats, the newest first by id whatever their times, a chat with no Run among them",
       () =>
         Effect.gen(function* () {
           const chats = yield* ChatRepository
           yield* seedUsers(ada, bob)
-          const newer = yield* storeChat(ada, DateTime.makeUnsafe(-1000))
-          const older = yield* storeChat(ada, DateTime.makeUnsafe(-2000))
+          const older = yield* storeChat(ada, DateTime.makeUnsafe(1000))
+          const newer = yield* storeChat(ada)
           yield* storeChat(bob)
           yield* chats.update(titled(older, trip))
 
           assertSchemaEquals(
             Schema.Array(Chat),
-            yield* chats.select({ userId: ada }, { orderBy: EntityOrder.latest }),
+            yield* chats.select({ userId: ada }, { orderBy: EntityOrder.latestById }),
             [newer, new Chat({ ...older, title: Option.some(trip), updatedAt: epoch })],
           )
         }).pipe(Effect.provide(RepositoriesTest)),
@@ -195,36 +184,25 @@ describe('ChatRepository', () => {
         }).pipe(Effect.provide(RepositoriesTest)),
     )
 
-    it.effect('answers at most the limit it is given', () =>
-      Effect.gen(function* () {
-        const chats = yield* ChatRepository
-        yield* seedUsers(ada)
-        const newer = yield* storeChat(ada, DateTime.makeUnsafe(-1000))
-        yield* storeChat(ada, DateTime.makeUnsafe(-2000))
+    it.effect(
+      "reads at most the limit from an id on, its chat included, from another user's id the reader's own chats alone",
+      () =>
+        Effect.gen(function* () {
+          const chats = yield* ChatRepository
+          yield* seedUsers(ada, bob)
+          const oldest = yield* storeChat(ada, DateTime.makeUnsafe(1000))
+          const older = yield* storeChat(ada)
+          const foreign = yield* storeChat(bob)
+          const newer = yield* storeChat(ada)
+          yield* storeChat(ada)
+          const page = { limit: 2, orderBy: EntityOrder.latestById }
 
-        assertSchemaEquals(
-          Schema.Array(Chat),
-          yield* chats.select({ userId: ada }, { limit: 1, orderBy: EntityOrder.latest }),
-          [newer],
-        )
-      }).pipe(Effect.provide(RepositoriesTest)),
-    )
+          const fromOwn = yield* chats.select({ id: { to: newer.id }, userId: ada }, page)
+          const fromForeign = yield* chats.select({ id: { to: foreign.id }, userId: ada }, page)
 
-    it.effect('orders chats created in one instant by id, the greater first', () =>
-      Effect.gen(function* () {
-        const chats = yield* ChatRepository
-        yield* seedUsers(ada)
-        const both = [yield* storeChat(ada), yield* storeChat(ada)]
-
-        assertSchemaEquals(
-          Schema.Array(Chat),
-          yield* chats.select({ userId: ada }, { orderBy: EntityOrder.latest }),
-          Arr.sort(
-            both,
-            Order.mapInput(Order.flip(Order.String), (chat: Chat) => chat.id),
-          ),
-        )
-      }).pipe(Effect.provide(RepositoriesTest)),
+          assertSchemaEquals(Schema.Array(Chat), fromOwn, [newer, older])
+          assertSchemaEquals(Schema.Array(Chat), fromForeign, [older, oldest])
+        }).pipe(Effect.provide(RepositoriesTest)),
     )
   })
 

@@ -63,9 +63,12 @@ The tables are the one declaration of the schema: the migrations are generated f
 - **A rule across rows is a partial unique index.** `runs_chat_id_active_index` allows one
   active Run per chat; its predicate reads the active statuses from `activeRunStatuses`, exported
   from `run.table.ts` beside the table.
-- **A descending index states its null order.** Drizzle's `desc()` indexes nulls last while
-  Postgres's `ORDER BY … DESC` sorts them first, so an index for that order is
-  `.desc().nullsFirst()` (`chats_user_id_created_at_index`).
+- **An index over columns that hold no null ascends, whatever order its query asks.** Postgres
+  reads it backward for `ORDER BY … DESC`: a page of a user's chats, the newest first, walks
+  `chats_user_id_id_unique` from its bound on the id, and a unique constraint takes no `desc` at
+  all. Over a column that may be null a descending index states its null order: Drizzle's `desc()`
+  indexes nulls last while Postgres's `ORDER BY … DESC` sorts them first, so it is
+  `.desc().nullsFirst()`.
 - **Foreign keys say what a delete does.** `credentials`, `chats`, `messages` and `runs` cascade
   from their parent, so a chat's delete is one statement. A key with no delete action is deliberate:
   a row a limit sums refuses its parent's delete, as a cascade would drop it and so reset the
@@ -77,7 +80,8 @@ The tables are the one declaration of the schema: the migrations are generated f
   `chats.user_id`, so a user's read filters the row itself (`{ id, userId }`), as a chat's does,
   with no relation to its chat. The insert writes it once: an ask takes it from the chat it was
   given, a retry from the failed Run, a reply from the Run it started. The key that names the
-  chat holds the copy: the pair `(chat_id, user_id)` over `chats (id, user_id)`
+  chat holds the copy: the pair `(chat_id, user_id)` over `chats (id, user_id)`, whose key
+  `chats_user_id_id_unique` holds the two the other way round, as a foreign key allows
   (`messages_chat_id_user_id_fk`, `runs_chat_id_user_id_fk`), in place of a key on `chat_id`
   alone and cascading as it did, so the database refuses a row whose owner is not its chat's.
 - **A link lives in one foreign key, never in an array beside it.** Postgres cannot hold a
