@@ -26,7 +26,7 @@ export class ChatScreenPolicy {
   static readonly build = (
     result: AsyncResult.AsyncResult<ReadonlyArray<Message>, ListMessagesError>,
   ): ChatScreen => {
-    const messages = Option.getOrElse(AsyncResult.value(result), () => [])
+    const messages = AsyncResult.getOrElse(result, () => [])
 
     return AsyncResult.matchWithError(result, {
       onDefect: () => ChatScreen.Unavailable({ messages }),
