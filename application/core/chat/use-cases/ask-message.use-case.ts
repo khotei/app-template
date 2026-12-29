@@ -8,7 +8,6 @@ import { MessageFactory } from '#chat/domain/message/message-factory'
 import type { UserMessage } from '#chat/domain/message/message.model'
 import type { AskLimitError } from '#chat/domain/run-limit/run-limit.model'
 import { RunFactory } from '#chat/domain/run/run-factory'
-import { RunState } from '#chat/domain/run/run-state'
 import type { FailedRun, QueuedRun, RunActiveError } from '#chat/domain/run/run.model'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'
@@ -16,6 +15,7 @@ import { RunRepository, type RunUpdate } from '#chat/infra/data/run.repository'
 import { UserMessageCreated } from '#chat/infra/queues/chat.events'
 import { UserMessageCreatedQueue } from '#chat/infra/queues/chat.queues'
 import { RunLimiter } from '#chat/services/run-limiter'
+import { OverdueRun } from '#chat/use-cases/overdue-run.util'
 
 /** The chat the user asks in, by its id, of the user `userId` names. */
 export type AskMessageWhere = Types.Simplify<Pick<Chat, 'id' | 'userId'>>
@@ -70,12 +70,7 @@ export class AskMessageUseCase extends Context.Service<
       const now = yield* DateTime.now
       const admitted = yield* MessageAdmission.buildUserMessage(chat, { now, text })
       yield* limiter.ensureWithinLimits(where.userId)
-      const overdue = Option.flatMap(chat.run, (read) =>
-        Option.map(RunState.failIfOverdue(read, now), (run) => ({
-          run,
-          where: { status: [read.status] },
-        })),
-      )
+      const overdue = OverdueRun.buildUpdate(chat.run, now)
       const message = yield* storeMessage(admitted, overdue)
 
       const event = new UserMessageCreated({
