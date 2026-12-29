@@ -473,18 +473,10 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
 
 - **Goal.** The app has its side panel: open, narrow, and a drawer on a phone, with New chat and the
   guest's card.
-- **Scope.** `AppShell` around the home page and a chat, with slots for the list, the limit and the
-  user; the header's place in `PageFrame`; `Drawer`, `Tooltip`, a row of the panel. One scenario of
-  the panel's calls for the tests of `Pages`, so a later request does not break every case. The
-  kit gains what the design draws here first: glass at 62 %, a lit button; the icons of the panel and
-  of "more", their `rect` and `circle` drawn by `Icon` as its paths are, and its thin stroke, which
-  `IconButton` does not take yet; a height of `Button` under 44 px; a `Card` with a padding, a radius
-  and a shadow of its own for the menu and the title.
-- **Differs from the design today.** `PageFrame` draws the light at the top of every page, the design
-  on the home page alone: a chat's panel is flat, and its light and grain stand on the ground around
-  it.
-- **Out of scope.** The list and the limit, which fill the slots later; the menu of a signed-in
-  user.
+- **Scope.** `AppShell` around the home page and a chat; `Drawer`, `Tooltip`, a row of the panel. The
+  kit gains what the design draws here first: glass at 62 %, a lit button, the icons of the panel,
+  and the thin stroke of an `IconButton`.
+- **Out of scope.** The list and the limit; the menu of a signed-in user.
 - **Status.** Planned.
 
 ### 45. `chat-list`
@@ -494,7 +486,14 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
 - **Scope.** `ChatRow` and `ChatList` over a `Query.InfiniteService`; `LoadMore`, `StatusDot`,
   `Skeleton`, `StateNotice`. The next page has its own states: loading, failed with a button to try
   again, the end. What must stay fresh (a chat with no title yet or with a reply under way) is read
-  by `GET /chats/:chatId`, apart from the pages, as `paged-list-is-not-polled` asks.
+  by `GET /chats/:chatId`, apart from the pages, as `paged-list-is-not-polled` asks. One scenario of
+  the panel's calls for the tests of `Pages`, so a later request does not break every case. The icon
+  "more" of a row, made here or by [`chat-actions`](#47-chat-actions), whichever draws it first.
+- **Where it is drawn.** `SidePanel` and `SidePanelDrawer`, the panel beside the page and in a phone's
+  drawer, each draw it with a `key` of its own: a slot placed in both fails, so on a phone two
+  instances live while the drawer is open. Both stand outside the slot of `IdentityGate`, which holds
+  back what calls the api for a user, so the list needs the recognised user there: by one recognition
+  that the gate and the list read, never a second gate, which would send `POST /identity` twice.
 - **Inherits from `chat-pages` (2026-12-29).** `GET /chats` answers `{ items, nextCursor }`, 50 chats
   at most, the newest created first. `HtmlMount.OnScreen` takes no `root`, so inside a list with a
   scroll of its own its `rootMargin` loads nothing early (run in Chromium): a mark some rows before
@@ -506,17 +505,19 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
 ### 46. `chat-title`
 
 - **Goal.** The open chat's title stands over its messages and names the browser's tab.
-- **Scope.** `ChatTitle` in the header's place; the title by `GET /chats/:chatId`, as an old chat
-  may be on no loaded page of the list. The tab of the home page has its name, and `Pages` ends any
-  page's title with the app's; a chat's page sets none yet.
+- **Scope.** `ChatTitle` in the header's place, on a `Card` with a padding, a radius and a shadow of
+  its own; the title by `GET /chats/:chatId`, as an old chat may be on no loaded page of the list.
+  The tab of the home page has its name, and `Pages` ends any page's title with the app's; a chat's
+  page sets none yet.
 - **Status.** Planned.
 
 ### 47. `chat-actions`
 
 - **Goal.** A chat is renamed and deleted from the menu of its row, which on a phone opens from the
   bottom.
-- **Scope.** `Menu`, `Dialog`, `AlertDialog`, `ConfirmDialog`, `TextField`; `RenameChatDialog` and
-  `DeleteChatDialog`. The delete of the open chat leads to the home page.
+- **Scope.** `Menu`, on a `Card` with a padding, a radius and a shadow of its own; `Dialog`,
+  `AlertDialog`, `ConfirmDialog`, `TextField`; `RenameChatDialog` and `DeleteChatDialog`. The delete
+  of the open chat leads to the home page.
 - **Inherits.** The api lets a chat be deleted while its reply is written: the reply is still
   generated and billed.
 - **Status.** Planned.
@@ -551,9 +552,10 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
 - **Goal.** A reply reads as formatted text, its code in a block with Copy, and the whole reply can
   be copied.
 - **Scope.** The library's `Markdown`, which renders no raw HTML; `CopyButton`, `CodeBlock`,
-  `Prose`; `ReplyMessage` and `UserMessage`. Copy takes the kit's `quiet` button; an `outlined` one
-  stands there too. The page's script, over the 500 kB Vite warns at before Markdown is added (the
-  lab `chat-window`), is measured, and split if it needs it.
+  `Prose`; `ReplyMessage` and `UserMessage`. Copy takes the kit's `quiet` button, at a height under
+  44 px, which `Button` does not take yet; an `outlined` one stands there too. The page's script,
+  over the 500 kB Vite warns at before Markdown is added (the lab `chat-window`), is measured, and
+  split if it needs it.
 - **Status.** Planned.
 
 ### 50. `chat-waiting`
@@ -562,18 +564,18 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
   while the messages load, the way back to the end, a chat not found, a server that does not answer.
 - **Scope.** `Orb` at work, 28 px; the kit has it at rest alone, 56 px. `Thinking`, the states of
   `Chat`. The notice of a lost api covers the first question in a window 1100 px wide (seen in L1's
-  run). A link that looks as a button does, standing beside `Button` over the same look; made by this
-  ticket or by [`app-shell`](#43-app-shell). A server that does not answer is a `status` with a
-  spinner in the design, an alert today.
+  run). A link with a text that looks as a button does, beside `IconLink`, the kit's link of an
+  icon. A server that does not answer is a `status` with a spinner in the design, an alert today.
 - **Status.** Planned.
 
 ### 52. `usage-limit`
 
 - **Goal.** The user sees how much of the limit is left, and once it is spent, when it renews, the
   text they typed kept.
-- **Scope.** `LimitCard` in the panel over `GET /usage`, read again after a reply, as the worker
-  writes the spend; `LimitReached` over the ask's form, handed by the page through a slot. Today a
-  refused ask says that the limit is reached under the field, in the form's one live region.
+- **Scope.** `LimitCard` in both compositions of the panel, as the list is
+  ([`chat-list`](#45-chat-list)), over `GET /usage`, read again after a reply, as the worker writes
+  the spend; `LimitReached` over the ask's form, handed by the page through a slot. Today a refused
+  ask says that the limit is reached under the field, in the form's one live region.
 - **Open question for its Shape.** What the panel shows with the limit off
   (`USER_SPEND_LIMIT_ENABLED`, off by default), when `limitUsd` is `null`. Proposed: no card.
 - **Status.** Planned.
@@ -582,6 +584,7 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
 
 - **Goal.** The page `/sign-in` stands as designed, its markup alone (the owner, 2026-12-29: "only
   markup for now").
+- **Scope.** The page, and the grain the design draws on the ground of every page.
 - **Out of scope.** Signing in ([`identity-cost`](#35-identity-cost)).
 - **Open question for its Shape.** Whether anything links to it before it works. Proposed: nothing,
   and its provider's button is disabled.
