@@ -215,7 +215,7 @@ Reread `SKILL.md`, `step.md`, `review.md` and `branches.md`.
   then `GET /health`; a reload gives the same `userId`. With the cookies of the site blocked, one
   line on the page (S13 and S14 of the regression).
 - The compiler refuses a state left without its slot. It does not refuse a guarded call made outside
-  the `recognised` slot, which gets a 401: the page's tests cover it.
+  the `succeeded` slot, which gets a 401: the page's tests cover it.
 
 ## Knowledge
 
@@ -239,6 +239,8 @@ Reread `SKILL.md`, `step.md`, `review.md` and `branches.md`.
   lab's PR, and what a form of another site can do is `security-hardening`'s again.
 - `[D]` 2026-12-29 No `no-store` on the api's answers: the app runs on local stages alone, and what a
   deploy's cache may do is `aws-deployment`'s, with the two domains the owner wants there.
+- `[D]` 2026-12-29 The state of `UserRecognition` is `Loading`, `Succeeded` or `Failed` with the error as
+  it is, not a literal for each screen, which hid the error; the view picks the slot by the error.
 
 ## Later
 
