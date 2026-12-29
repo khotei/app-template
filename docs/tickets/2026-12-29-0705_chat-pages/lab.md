@@ -73,9 +73,10 @@ Three `researcher`s, 2026-12-29. What they ran is named; the rest is read from s
 
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
-| L1 | `GET /chats` by pages · 120 seeded chats read page by page from the web's page in Chrome: `50 50 20`, 120 distinct | minimal | build | todo |
+| L1 | `GET /chats` by pages · 120 seeded chats read page by page from the web's page in Chrome: `50 50 20`, 120 distinct | minimal | build | in progress |
 
-Resume: L1, its Shape reviewed (Rules, Design) and shown to the owner. Reread `.claude/skills/lab/SKILL.md`, then `step.md`.
+Resume: L1, being built from its settled Shape, on this branch, whose one PR goes into
+`feat/chat-window`. Reread `.claude/skills/lab/SKILL.md`, then `step.md`.
 
 ## L1 — `GET /chats` by pages
 
@@ -201,8 +202,9 @@ HttpApiEndpoint.get('list', '/chats', {
 - `[N:ai] Assumed:` **the page's size** is fixed at 50, no `limit` parameter. At a guessed 36 px a row
   that is 1,800 px.
 - `[N:ai] Assumed:` **no system e2e:** 51 chats through the api are 51 asks.
-- `[Q:ai]` Newest created first, as today, or by last activity? Recommended: created now, last
-  activity a ticket of its own after `stuck-runs`.
+- `[Q:ai]` Newest created first, as today, or by last activity? `[A]` By creation (a card, 2026-12-29).
+- `[N:ai]` The line for `drizzle-descending-index-states-its-null-order` goes into this ticket's PR as
+  a commit of its own, a proposal the owner accepts or strikes in its review.
 - `[A:ai]` The draft ran on a scratch copy: `tsc -b` clean, 306 unit and 121 integration tests pass on
   Postgres 18.7, both foreign keys accept the turned key, a page takes about 0.1 ms at depth 90,000
   (the chat rows alone). In headless Chrome from another origin, 120 chats, the cursor's own deleted
@@ -210,11 +212,14 @@ HttpApiEndpoint.get('list', '/chats', {
 
 ## Knowledge
 
+- `[D]` 2026-12-29: chats are listed by creation, the newest first, and the code starts by this plan
+  (minimal). An order by last activity is a ticket of its own, after `stuck-runs`.
+
 ## Later
 
 - Messages by pages, the same shape — the ticket `chat-history` — open. It turns
   `messages_id_chat_id_unique` to `(chatId, id)`, moves `chat-context-reader.ts:43` to the order by id
   in the same step, and settles `message.repository.e2e.ts:173`, "creation order, not id order".
 - The sidebar that scrolls — the ticket `chat-list` — open
-- Chats by last activity — L1 `[Q:ai]` — open
+- Chats by last activity — L1's question — open
 - A `limit` parameter — L1 — open
