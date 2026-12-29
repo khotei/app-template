@@ -56,7 +56,7 @@ A ticket's branches, their merges and where its rounds stay:
 | 51 | [`home-look`](#51-home-look) | `feat` | 42 | planned |
 | 52 | [`usage-limit`](#52-usage-limit) | `feat` | 43, 48, 51 | planned |
 | 53 | [`sign-in-page`](#53-sign-in-page) | `feat` | 42 | planned |
-| 54 | [`stuck-runs`](#54-stuck-runs) | `fix` | — | planned |
+| 54 | [`stuck-runs`](#54-stuck-runs) | `fix` | — | [in progress](../tickets/2026-12-29-0915_stuck-runs/lab.md) |
 
 ### 9. `aws-deployment`
 
@@ -601,7 +601,7 @@ text) and a chat a user works in: tickets [`kit-base`](#42-kit-base) to
   The owner took it up on 2026-12-29, after putting it off on 2026-12-16.
 - **Scope.** The causes and the ways out to weigh are the item [From
   `queue-events`](#from-queue-events); a rule by a Run's age is refused there.
-- **Status.** Planned.
+- **Status.** [In progress](../tickets/2026-12-29-0915_stuck-runs/lab.md).
 
 ## Later
 

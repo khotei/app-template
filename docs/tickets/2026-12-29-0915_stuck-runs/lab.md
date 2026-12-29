@@ -17,9 +17,11 @@ reload, and an ask while that reply is being written gets `409`.
 
 > "We will make such an answer end with an error so that one can write on."
 
+The user may also stop an answer they no longer wait for: the chat takes the next question at once.
+
 No-gos: `[N:ai]` no re-sending of a lost event, no outbox, no reader of the dead-letter queues, no
-schedule, no new table, column, route or error on the wire, no change in the web, no repair of a
-lost title.
+schedule, no new table or column, no repair of a lost title; no change in the web, whose Stop button
+is a pull request into `feat/chat-window`.
 
 ## Context
 
@@ -240,13 +242,27 @@ about 30 s the page says "Reply failed. Ask again.", and the next question is ta
 
 ## Map
 
-Drawn from the size the owner picks.
+| Step | Goal, and how to see it | Pass | Kind | Status |
+|---|---|---|---|---|
+| L1 | An answer unwritten for 16 minutes has failed · visible: in Chrome "Thinking" turns into "Reply failed. Ask again." and the next question is taken | minimal | build | in progress |
+| L2 | A delivery acts on its own Run alone · visible: the unit case at `reply-to-message.use-case.test.ts:751` turned round | minimal | build | todo |
+| L3 | The user stops an answer by the api · visible: a stopped Run reads failed or stopped, the next ask is taken, a late worker stores nothing | minimal | build | todo |
 
-Resume: L0, `init` shown to the owner, their one answer awaited; reread `SKILL.md`, `init.md`, `step.md`.
+Resume: L1, `step`, its Shape drafted by the `shaper`; reread `SKILL.md`, `step.md`, `review.md`,
+`branches.md`.
+
+## L1 — An answer unwritten for 16 minutes has failed
+
+Shape in draft.
 
 ## Knowledge
 
-None yet.
+- `[D]` 2026-12-29, the owner: "I think both? Like we should support cancel (stop) and guard with
+  timeout." In answer to `[Q:ai]` 1 and 2 (an answer judged failed after 16 minutes unwritten, with
+  the instruction lines of Fit's Decision 3) and to the Stop offered beside them. It replaces the
+  refusal of a rule by a Run's age of 2026-12-16.
+- `[N:ai]` The order, told to the owner with the reason and not yet answered: the limit, then the
+  event's Run id, as a stop followed by a retry makes the old event's harm likely, then the Stop.
 
 ## Later
 
