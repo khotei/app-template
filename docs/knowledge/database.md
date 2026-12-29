@@ -272,10 +272,10 @@ it missed and the `where` it was under, a delete of a `NoSuchElementError`:
   case's own cases hold that it is passed. The update
   answers the Run as stored, the row the statement returns decoded as its variant. So a write
   whose expected status another worker has left, or whose Run is gone, changes nothing and dies,
-  in the repository. The reply's tail fails the Run its start wrote, by that write's status, so on
-  a Run finished meanwhile it dies too and leaves the Run as the other writer left it. A Run's
-  completion writes the assistant's message, then moves the Run to `completed` naming it, in one
-  transaction, so a lost race keeps no reply.
+  in the repository. The reply reads its Run again before either end of it: one finished meanwhile
+  it leaves as the other writer left it, and only a write between that read and its own makes it
+  die. A Run's completion writes the assistant's message, then moves the Run to `completed` naming
+  it, in one transaction, so a lost race keeps no reply.
 - **A message is never changed.** `MessageRepository` has no `update`: a user's message is
   finished when the user asks, an assistant's when its Run writes it. The Run names its reply:
   `runs_assistant_message_id_check` holds that a Run names one exactly when it is `completed`, and
@@ -368,8 +368,10 @@ row stays active until the chat's next ask or retry writes it `failed`, with the
 
 A user need not wait for either: a Cancel (`CancelRunUseCase`) writes the active Run `cancelled`
 under the status read, and the chat takes the next ask at once. Nothing tells the worker. An event
-still waiting is skipped; an answer being written goes on, is billed, and dies on its last write,
-which leaves no reply: one `queue message failed`, and the next delivery is skipped. Its Run has left
+still waiting is skipped; an answer being written goes on and is billed, and the reply, which reads
+its Run again before it stores anything, drops it: one `reply skipped`, the message settled. Only a
+Cancel that lands between that read and the write, a moment, still makes it die, which leaves no
+reply either: one `queue message failed`, and the next delivery is skipped. A cancelled Run has left
 the count of active Runs, so by cancelling and asking again a user holds more billed requests at once
 than the limit, as by deleting a chat. A Cancel that meets the worker's start, the reply's end or
 another Cancel may die, a bare `500` that stores nothing; a refused send that meets a Cancel answers

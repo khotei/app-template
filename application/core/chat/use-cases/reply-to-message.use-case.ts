@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Option, type Types } from 'effect'
+import { type Cause, Context, Effect, Layer, Option, type Types } from 'effect'
 
 import { UserLlmUsageMeter } from '@app-template/application/usage'
 import { LlmUsagePurpose } from '@app-template/application/usage/domain'
@@ -9,8 +9,10 @@ import { ChatContextCutter } from '#chat/domain/chat-context/chat-context-cutter
 import type { ChatContext } from '#chat/domain/chat-context/chat-context.model'
 import { ChatFactory } from '#chat/domain/chat/chat-factory'
 import { MessageFactory } from '#chat/domain/message/message-factory'
+import { RunCompletion } from '#chat/domain/run/run-completion'
 import { RunFactory } from '#chat/domain/run/run-factory'
 import { RunPickup } from '#chat/domain/run/run-pickup'
+import { RunPolicy } from '#chat/domain/run/run-policy'
 import {
   type Run,
   type RunFinishedError,
@@ -44,7 +46,7 @@ export class ReplyToMessageUseCase extends Context.Service<
      * or `failed` with the full text of what ended it, no reply stored: a summary that fails, an
      * interrupt and `RunStartedError`, for a Run some worker started, included. A Run not found in
      * that chat of that user fails `RunNotFoundError`, and one that has ended `RunFinishedError`,
-     * both unwritten.
+     * both unwritten, whether found so at first or once the answer has come, which is then dropped.
      */
     readonly reply: (
       where: ReplyToMessageWhere,
@@ -65,11 +67,22 @@ export class ReplyToMessageUseCase extends Context.Service<
     const meter = yield* UserLlmUsageMeter
     const chatContextTokensLimit = yield* ChatContextTokensLimit
 
+    const readRun = ({ chatId, id, userId }: ReplyToMessageWhere) =>
+      runs.getOne({ chatId, id, userId })
+
+    /** Fails `started` with `cause`; its row, read again, ended or gone, it writes nothing. */
+    const failRun = Effect.fnUntraced(function* (started: StartedRun, cause: Cause.Cause<unknown>) {
+      const current = yield* readRun(started).pipe(Effect.option)
+      if (Option.exists(current, (run) => RunPolicy.isActive(run))) {
+        yield* runs.update(RunFactory.moveToFailed(started, cause), { status: [started.status] })
+      }
+    })
+
     /**
      * Runs `work` with `run` started: a queued Run starts, a started one fails as abandoned with
      * `RunStartedError`, and any outcome of `work` but success, an interrupt included, fails the
-     * Run it started. The first write is guarded by the status the Run was read in, the last by the
-     * one the first wrote.
+     * Run it started where that has not ended meanwhile. The first write is guarded by the status
+     * the Run was read in, the last by the one the first wrote.
      */
     const withRun = Effect.fn('ReplyToMessageUseCase.withRun')(function* <A, E, R>(
       run: Run,
@@ -79,11 +92,7 @@ export class ReplyToMessageUseCase extends Context.Service<
       const started = yield* runs.update(next, { status: [run.status] })
       if (started.status === 'failed') return yield* new RunStartedError({ id: started.id })
 
-      return yield* work(started).pipe(
-        Effect.onError((cause) =>
-          runs.update(RunFactory.moveToFailed(started, cause), { status: [started.status] }),
-        ),
-      )
+      return yield* work(started).pipe(Effect.onError((cause) => failRun(started, cause)))
     })
 
     /**
@@ -129,13 +138,14 @@ export class ReplyToMessageUseCase extends Context.Service<
         readonly context: Option.Option<ChatContext>
       },
     ) {
-      yield* Effect.transposeOption(Option.map(context, (next) => cutChat(started, next)))
-
+      const run = yield* readRun(started)
       const { id } = yield* MessageFactory.generateFields
-      const completed = RunFactory.moveToCompleted(started, {
+      const completed = yield* RunCompletion.completeRun(run, {
         assistantMessageId: id,
         usage: answered.usage,
       })
+
+      yield* Effect.transposeOption(Option.map(context, (next) => cutChat(started, next)))
       const message = yield* MessageFactory.buildAssistantMessage(completed, answered)
       yield* messages.insert(message)
       yield* runs.update(completed, { status: [started.status] })
@@ -148,11 +158,7 @@ export class ReplyToMessageUseCase extends Context.Service<
      */
     const reply = Effect.fn('ReplyToMessageUseCase.reply')(
       function* (where: ReplyToMessageWhere) {
-        const run = yield* runs.getOne({
-          chatId: where.chatId,
-          id: where.id,
-          userId: where.userId,
-        })
+        const run = yield* readRun(where)
         yield* withRun(run, (started) =>
           answer(started).pipe(Effect.flatMap((answered) => completeRun(started, answered))),
         )

@@ -10,7 +10,9 @@ import {
 import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
 import { buildAnthropicAnswer, layerAnthropicTest } from '@app-template/kernel/llm/testing'
 import { recordMessages } from '@app-template/packages/aws/queue/testing'
+import { assertSchemaEquals } from '@app-template/packages/testing'
 
+import { RunFinishedError } from '#chat/domain/run/run.model'
 import { ChatAssistant } from '#chat/infra/adapters/chat-assistant.llm'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'
@@ -65,7 +67,7 @@ describe('CancelRunUseCase', () => {
           const replies = yield* ReplyToMessageUseCase
           const db = yield* DatabaseClient
           yield* storeAsked
-          const worker = yield* Effect.forkChild(Effect.exit(replies.reply(where)))
+          const worker = yield* Effect.forkChild(Effect.flip(replies.reply(where)))
           yield* Deferred.await(asked)
 
           yield* cancel
@@ -77,7 +79,7 @@ describe('CancelRunUseCase', () => {
             messages: yield* db.select().from(messageTable),
             runs: yield* db.select().from(runTable),
           }
-          assert.isTrue(Exit.hasDies(late))
+          assertSchemaEquals(RunFinishedError, late, new RunFinishedError({ id: queuedRun.id }))
           assert.sameMembers(
             Arr.map(kept.messages, ({ id }) => id),
             [firstMessage.id, next.id],

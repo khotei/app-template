@@ -22,6 +22,18 @@ describe('RunPolicy.isActive', () => {
   })
 })
 
+describe('RunPolicy.isStarted', () => {
+  it.each<{ readonly run: Run; readonly started: boolean }>([
+    { run: queuedRun, started: false },
+    { run: startedRun, started: true },
+    { run: completedRun, started: false },
+    { run: failedRun, started: false },
+    { run: cancelledRun, started: false },
+  ])('is $started of a $run.status Run', ({ run, started }) => {
+    assert.strictEqual(RunPolicy.isStarted(run), started)
+  })
+})
+
 describe('RunPolicy.isRetryable', () => {
   it.each<{ readonly run: Run; readonly retryable: boolean }>([
     { retryable: false, run: queuedRun },

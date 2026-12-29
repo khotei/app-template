@@ -135,8 +135,8 @@ streaming, generating, done
 
 **Active Run**:
 A Run that is not yet terminal (`queued` or `started`). A chat has at most one. A reply reads the
-Run its event names, in its chat and of its user: one no longer active fails `RunFinishedError`, and
-one gone with its chat `RunNotFoundError`.
+Run its event names, in its chat and of its user, at its start and again once the answer has come:
+one no longer active fails `RunFinishedError`, and one gone with its chat `RunNotFoundError`.
 _Avoid_: Pending run, current reply
 
 **Overdue Run**:

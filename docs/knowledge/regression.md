@@ -147,11 +147,11 @@ start, never in `.env` ([the starts](#the-starts)).
 | F2 | Its retry | the next plain start, `req a POST "/chats/<id>/runs"` | 202 with a new Run, which completes; the first stays `failed`; the chat stays untitled, as a retry asks for no title | 1 | holds, 2026-12-27, on processes started by hand |
 | F3 | Ctrl-C during a reply | `ask a "$CHAT" 'Write a story of 3,000 words.'`; Ctrl-C in the first terminal while it is `started`; start again; retry | the Run `failed`, not stuck; within about 30 s of the start one `reply skipped` (Info); the retry completes; `reply interrupted` (Warning) at the stop | 2 | known deviation, 2026-12-26: [no `reply interrupted`](#known-deviations); 2026-12-27, on processes started by hand, the line was logged |
 | F4 | A worker killed during a reply | the same ask, then [the kill](#the-kill); read the chat, ask, retry; start again; retry | before the restart, and within 16 minutes of the Run's start, 409 `RunActiveError` for the ask and 409 `RunNotRetryableError` for the retry; after it one `reply failed` (Warning) with `RunStartedError`, the Run `failed`; the retry completes; a usage for the killed request | 2 | known deviation, 2026-12-27, on processes started by hand: [until the restart nothing reports it, and its usage is lost](#known-deviations) |
-| F5 | A delete during a reply | `create a` with the text of F3's ask, then `req a DELETE "/chats/<id>"` while it is `started` | 204, then 404 on every read; when the reply ends, one `queue message failed` (Error) with `RunsNotUpdatedError`; `title skipped` (Info) where the title's work had not yet read the message; 15 minutes later, if the app still runs, one `reply skipped` (Info): not seen yet | 1 | known deviation, 2026-12-27: [the line names no chat](#known-deviations) |
+| F5 | A delete during a reply | `create a` with the text of F3's ask, then `req a DELETE "/chats/<id>"` while it is `started` | 204, then 404 on every read; when the reply ends, one `reply skipped` (Info) with `RunNotFoundError` and no `queue message failed`; `title skipped` (Info) where the title's work had not yet read the message | 1 | not run yet since the reply reads its Run again; [a delete right at its start](#known-deviations) still logs the Error |
 | F6 | What the logs hold | [the counts](#the-logs), after the last row | 0 cookies, 0 texts of messages, 0 made-up keys; every 500 one this regression provoked | 0 | holds, 2026-12-27, the texts not counted in the last lines of the last log |
 | F7 | A queue that refuses | the emulator would have to refuse a send, a receive, a hide or a delete | `message not queued` (Error) and the Run `failed`, or for the title's event also `chat initialization skipped` (Info), the chat untitled; `queue receive failed`, `message not hidden`, `message not deleted`, `queue batch not settled` (Warning) | 0 | not run: one emulator serves every tree of the machine, so it is never broken by hand; the send's half is a system test's |
 | F9 | An answer nobody writes | on processes started by hand with no worker: `create a 'Hi'`; the Run's `updated_at` set back 16 minutes ([tooling.md › Run and debug](tooling.md#run-and-debug) shows a query of the stage); read the chat, ask, read its Runs' rows; then `req a DELETE "/chats/<id>"`, as its events wait in the queues and the next start with a worker would answer them, billed | the Run reads `failed` while its row stays `queued`; the ask is 202; the old row is then `failed` with `RunOverdueError`, the new one `queued` | 0 | holds, 2026-12-29 |
-| F10 | A Cancel during a reply | the ask of F3, and the Cancel while it is `started`; an `ask` at once | 200, and the ask 202 and answered; when the first reply ends, one `queue message failed` (Error) with `RunsNotUpdatedError`, no reply of it in the messages, its usage billed | 2 | not run yet |
+| F10 | A Cancel during a reply | the ask of F3, and the Cancel while it is `started`; an `ask` at once | 200, and the ask 202 and answered; when the first reply ends, one `reply skipped` (Info) with `RunFinishedError` and no `queue message failed`, no reply of it in the messages, its usage billed | 2 | not run yet |
 
 ### Edge cases
 
@@ -279,7 +279,8 @@ grep -cFf "$RUN/cookies" "$RUN"/start-*.log
 logged 'My parrot is called'
 logged ''  # put in a phrase of F3's or F4's reply: they answer the same ask as F5's
 logged 'made-up-key'
-logged 'queue message failed'      # F5's and F10's
+logged 'queue message failed'      # none, but for F5's known deviation
+logged 'reply skipped'             # F3's, F5's and F10's
 logged 'reply failed'              # F1's and F4's
 logged '"http.status": 500'        # one per known E1 or E2
 logged 'usage priced by defaults'  # S3's, until S9 has stored prices
@@ -308,8 +309,10 @@ What a regression run sees and does not report as new:
   limit misses that request, though [ai.md](ai.md#each-requests-usage) promises a usage for every
   request the provider may bill. Whether the provider billed it was not seen. Open:
   [roadmap.md](roadmap.md#from-chat-domain-unions).
-- **F5, `queue message failed` names no chat and no user**, and a delete or a Cancel during a
-  reply always logs it. Left, as no work is lost: [roadmap.md](roadmap.md#from-chat-domain-unions).
+- **F5, a delete right at the reply's start**, between the Run's start and the reply's first read of
+  the chat, still ends in one `queue message failed`, with `ChatNotFoundError`, that names no chat and
+  no user, and one more delivery, skipped. Left, as no work is lost and the window is a moment:
+  [roadmap.md](roadmap.md#from-chat-domain-unions).
 
 ## Not covered
 
