@@ -8,6 +8,9 @@ The interfaces and what they share, each folder a workspace of its own.
 - Inside one workspace here a part takes another's entry by `#<part>` or `#<part>/<entry>`, a line of
   its own in the `imports` of `package.json`, as `#<part>/*` opens every file: only a zone in the
   `[lint]` of `bunfig.toml` refuses one behind an entry.
+- Of another module of `application/` or `headless/` a file imports an entry. A module of either is
+  built by its lines in that folder's `package.json`: the `exports` entries, the alias, and an
+  `imports` line for an entry another module takes.
 - `kernel/` (`@app-template/ui-kernel`) holds the tools configured for the interfaces. Of the
   workspaces it imports `@app-template/application/public/…` alone, and outside `web-bootstrap` no
   `effect/ui`, its tests aside, as an interface with no screen takes it too.

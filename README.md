@@ -135,7 +135,7 @@ changes it.
 |---|---|
 | `apps/` | the three processes, thin entry points that assemble the layers; the app's list of queues with their handlers, `queues`; `apps/e2e` tests them assembled |
 | `application/` | the behaviour: the modules `chat`, `user`, `identity` and `usage`, each with the services its entry exports and its tables' repositories, and above them, once a flow orders two modules' writes, its use case in `application/use-cases/<module>/`, a folder the first one creates; and `public/rest-api`, the API contract the api serves and `apps/ui/kernel/` calls it by |
-| `apps/ui/application/` | what any interface knows of the api: its models, its texts and the repositories that read it |
+| `apps/ui/application/` | what any interface knows of the api: its models, its texts and the repositories that call it |
 | `apps/ui/headless/` | what an interface does on a screen, without the screen: the reads, the acts and a screen's state, over `apps/ui/application/`; the web adds the views |
 | `apps/ui/kernel/`, `apps/ui/packages/` | what the interfaces stand on: the api's client, built from the contract, and the errors its calls end in; what starts a web in the browser, on its server and in Vite (`web-bootstrap`); their settings (`config`), which the stack writes |
 | `kernel/` | the settings and the language model's client (`config`, `llm`) and `kernel/data`: every table and migration, and the bucket's repository |
