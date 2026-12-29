@@ -160,13 +160,35 @@ zone it changes, as a zone on a dead path passes every gate.
 
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
-| L1 | `domain/`, `api/` and `core/packages/` are workspaces, `apps/api` is `apps/server` · visible: `make check`, and a domain file importing `kernel/data`, `db` or `node:crypto` is refused by `tsc` | minimal | build | todo |
+| L1 | `domain/`, `api/` and `core/packages/` are workspaces, `apps/api` is `apps/server`, `apps/queues` is `core/queues`, `apps/e2e` is `e2e/system` · visible: `make check`, and a domain file importing `kernel/data`, `db` or `node:crypto` is refused by `tsc` | minimal | build | in progress |
 | L2 | The UI takes ids, statuses and checks from `domain/chat` · visible: `make check`, the page's ask form | minimal | build | todo |
 | L3 | `ui/` at the root, `apps/web`; after PRs 265, 266, 268 · visible: `make web-dev` serves the page | minimal | build | todo |
 | L4 | `core/{application,kernel}` · visible: `make check`, `make app-start` | minimal | build | todo |
 | L5 | Later: the items of the open list the owner picks | hard | build | todo |
 
-Resume: L1, `step`: its Shape; reread `SKILL.md`, `step.md`, `branches.md`, `review.md`.
+Resume: L1, built and reviewed, its PR waiting for the owner; then L2. Reread `SKILL.md`, `step.md`,
+`branches.md`, `review.md`.
+
+## L1 — The domain, the contract and the backend's own parts
+
+Built in one pass by the main session, a commit per move, its Shape the rows of Fit under the names
+of Knowledge: L1.1 `apps/server`, L1.2 `core/queues` and `e2e/system`, L1.3 `core/packages`,
+L1.4 `domain/`, L1.5 `api/rest`, L1.6 the review's fixes.
+
+### Notes
+
+- `[N:ai]` Reviewed to L1.6: Intent, Hunt and Rules. No changed behaviour found. Fixed: a type of a
+  root's tool passed in `domain/` and `api/`; two rule lines read two ways; docs the move made false.
+- `[N:ai]` Seen: `tsc`, lint, format, markdown lint, 783 unit tests, the migrations' check, `vite build`
+  (the page's script 527,408 bytes, 1,013 fewer, as service keys are shorter), the reviewer's builds
+  of both Lambdas (within 130 bytes), and 53 imports against the borders, each refused or passed as
+  meant. Not run here, as the container has no Docker: the e2e, `make app-start`, the link check.
+- `[N:ai]` The dev server's process is `server-dev` in Alchemy (was `api-dev`) on the same port, so a
+  running `make app-start` is stopped before the switch (read in Alchemy's `Apply.ts`, not run).
+- `[N:ai]` An import of `bun` still passes `tsc` in `domain/` and `api/`, as `@types/bun` stands at the
+  root; `paths` does not close it. Review holds it.
+- `[D:ai]` The web's rebuild list also hashes the domain's tests, as it does the interfaces': a needless
+  build at worst, never a stale one.
 
 ## Knowledge
 
@@ -185,12 +207,19 @@ Resume: L1, `step`: its Shape; reread `SKILL.md`, `step.md`, `branches.md`, `rev
 - `[D:ai]` 2026-12-29 At L4 `core/application/<module>` drops the folder of the subdomain type, which
   `domain/` shows, so that no path reads `core/application/core/chat`; shown to the owner, open until L4.
 
+- `[D]` 2026-12-29 The end-to-end tests stand at the root, `e2e/system` now, a web's and a terminal's
+  beside it later: "end-to-end вынести на самый верхний уровень"; and the queues, which run nothing,
+  are the backend's, `core/queues`, his "что-то вроде core". Over the line of Assumed that kept
+  `apps/queues` in `apps/`.
+
 ## Later
 
 - The domain's errors carry `httpApiStatus`, a transport's fact in the innermost ring —
   `application/*/*/domain/` — open
 - The backend's imports by `#` rewrite the same lines, so their PR goes after this lab's moves — the
   chat window's plan — open
-- Not run: e2e, `make app-start`, a deploy, the Lambdas' bundles, the dev server's reload time after
-  the split — the trials — open, L1
+- Not run: `make app-start`, a deploy, the dev server's reload time after the split — L1 — open
+- `ChatPromptBuilder`, which `feat/unanswered-label` adds to the old `domain/`, imports `effect/ai`: on
+  the merge forward it goes to `domain/core/chat/chat-prompt/`, and the page's script is measured, as
+  the one entry reaches the browser — that thread — open
 - The drawings of `.misc/readme/` name the moved folders — `.misc/readme/build.py` — open, L4
