@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Result, Schema } from 'effect'
+import { Array as Arr, Effect, Result, Schema } from 'effect'
 import { Html, MarkdownParser } from 'effect/ui/html'
 import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing'
 import { Locator, Scene } from 'effect/ui/testing'
@@ -68,12 +68,50 @@ describe('Prose', () => {
     }),
   )
 
+  it.effect("shows a link's title", () =>
+    Effect.gen(function* () {
+      const scene = yield* openProse('[Lisbon](https://lisbon.test "The city")')
+
+      scene.expect(link).toHaveAttribute('title', 'The city')
+    }),
+  )
+
+  it.effect.each([{ url: 'src/index.ts' }, { url: '#setup' }, { url: 'docs.example.com/x' }])(
+    'draws a link to $url as its text, as it names no site',
+    ({ url }) =>
+      Effect.gen(function* () {
+        const scene = yield* openProse(`[Lisbon](${url})`)
+
+        scene.expect(link).toBeAbsent().expect(anyText).toHaveText('Lisbon')
+      }),
+  )
+
+  it.effect.each([
+    { element: HtmlLocator.role('heading', { level: 3 }), markdown: '### Lisbon' },
+    { element: HtmlLocator.role('checkbox', { checked: true }), markdown: '- [x] Lisbon' },
+    { element: HtmlLocator.role('checkbox', { checked: false }), markdown: '- [ ] Lisbon' },
+  ])('draws $markdown as what it says it is', ({ element, markdown }) =>
+    Effect.gen(function* () {
+      const scene = yield* openProse(markdown)
+
+      scene.expect(element).toHaveCount(1)
+    }),
+  )
+
+  it.effect('numbers a list from the number it starts with', () =>
+    Effect.gen(function* () {
+      const scene = yield* openProse('3. Lisbon')
+
+      scene.expect(HtmlLocator.role('list')).toHaveAttribute('start', '3')
+    }),
+  )
+
   it.effect('copies each of two code blocks by a button of its own', () =>
     Effect.gen(function* () {
       const scene = yield* openProse('```ts\nconst a = 1\n```\n\n```\nplain\n```')
 
       assert.deepStrictEqual(
-        Scene.children(scene.view, CopyButton).map(({ key, props }) => ({ key, props })),
+        Arr.map(Scene.children(scene.view, CopyButton), ({ key, props }) => ({ key, props })),
         [
           { key: 'test:0', props: { label: 'Copy', text: 'const a = 1' } },
           { key: 'test:1', props: { label: 'Copy', text: 'plain' } },

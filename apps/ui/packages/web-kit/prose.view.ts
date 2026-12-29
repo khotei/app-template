@@ -23,7 +23,8 @@ const listLook = 'flex flex-col gap-2 pl-6 marker:text-subtle-foreground'
 const cellLook = 'border-b border-border px-3 py-2 align-top'
 
 /**
- * A Markdown document in the look of the page. A link opens in a tab of its own. An image is not
+ * A Markdown document in the look of the page. A link opens in a tab of its own; one whose address
+ * is not absolute is its text alone, as the browser would look for it in the app. An image is not
  * loaded, as that would tell its server who reads the text: its description stands in its place, or
  * its address where it has none. `key` tells the code blocks of this document from those of another
  * in one component.
@@ -43,7 +44,7 @@ export const Prose = <M>(
         CodeBlock(h, {
           code: value,
           key: `${key}:${index}`,
-          language: Option.getOrElse(language, () => ''),
+          language: Option.getOrUndefined(language),
         }),
       Heading: (_h, { level }, content) =>
         // One builder type, as the library's own view casts it: of a union none takes `children`.
@@ -51,17 +52,27 @@ export const Prose = <M>(
       Image: (_h, { alt, url }) => h.text(alt === '' ? url : alt),
       InlineCode: (_h, { value }) =>
         h.code.class('rounded-sm bg-card px-1.5 py-0.5 font-mono text-code').children(value),
-      Link: (_h, { url }, content) =>
-        h.a
-          .attrs({ href: url, rel: 'noreferrer', target: '_blank' })
-          .class(
-            'underline underline-offset-4 hover:decoration-2 active:text-subtle-foreground active:decoration-2',
-          )
-          .children(content),
+      Link: (_h, { title, url }, content) =>
+        URL.canParse(url)
+          ? h.a
+              .attrs({
+                href: url,
+                rel: 'noreferrer',
+                target: '_blank',
+                title: Option.getOrUndefined(title),
+              })
+              .class(
+                'underline underline-offset-4 hover:decoration-2 active:text-subtle-foreground active:decoration-2',
+              )
+              .children(content)
+          : h.span.children(content),
       List: (_h, { isOrdered, startNumber }, items) =>
         isOrdered
           ? h.ol
-              .attr('start', Option.getOrUndefined(Option.map(startNumber, String)))
+              .attr(
+                'start',
+                Option.getOrUndefined(Option.map(startNumber, (start) => String(start))),
+              )
               .class('list-decimal', listLook)
               .children(items)
           : h.ul.class('list-disc', listLook).children(items),

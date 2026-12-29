@@ -1,24 +1,30 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Cause, Effect } from 'effect'
+import { Array as Arr, Cause, Effect } from 'effect'
 import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing'
 import { Locator, Scene } from 'effect/ui/testing'
 
 import { ChatNotFoundError, IdentityUnknownError } from '@app-template/ui-kernel/api-client'
 import { unreachedError } from '@app-template/ui-kernel/api-client/testing'
 import { CopyIconButton } from '@app-template/ui-packages/web-kit/copy-button.component'
+import { Message } from '@app-template/ui/chat/domain'
 import {
   awaitedMessages,
   chatId,
   firstMessageAt,
   firstQuestion,
-  markdownMessages,
-  markdownText,
   repliedMessages,
   sureMessage,
 } from '@app-template/ui/chat/testing'
 
 import { AskForm } from '#chat/ask-form.component'
 import { ChatNoDeps } from '#chat/chat.component'
+
+/** Markdown with a directive and a tag that a reply has no form for. */
+const markdownText = '**Lisbon**\n\n::Note\n\n<b>Porto</b>'
+const markdownMessages = [
+  new Message.cases.user({ ...firstMessageAt('completed'), text: markdownText }),
+  new Message.cases.assistant({ ...sureMessage, text: markdownText }),
+]
 
 /** The chat, with a word in each slot, which its page fills. */
 const openChat = HtmlScene.make(
@@ -116,7 +122,7 @@ describe('Chat', () => {
       scene.loaded('messages', markdownMessages)
 
       assert.deepStrictEqual(
-        Scene.children(scene.view, CopyIconButton).map(({ key, props }) => ({ key, props })),
+        Arr.map(Scene.children(scene.view, CopyIconButton), ({ key, props }) => ({ key, props })),
         [{ key: sureMessage.id, props: { label: 'Copy the reply', text: markdownText } }],
       )
     }),
