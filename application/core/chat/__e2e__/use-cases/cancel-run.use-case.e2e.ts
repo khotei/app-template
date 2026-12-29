@@ -1,7 +1,11 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Deferred, Effect, Exit, Fiber, Layer, Option } from 'effect'
 
-import { LlmUsageGlobalBudget, UserLlmUsageLimit } from '@app-template/application/usage'
+import {
+  LlmUsageGlobalBudget,
+  UserLlmUsageLimit,
+  UserLlmUsageMeter,
+} from '@app-template/application/usage'
 import {
   DatabaseClient,
   messages as messageTable,
@@ -10,6 +14,7 @@ import {
 import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
 import { buildAnthropicAnswer, layerAnthropicTest } from '@app-template/kernel/llm/testing'
 import { recordMessages } from '@app-template/packages/aws/queue/testing'
+import { DbTransaction } from '@app-template/packages/db'
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
 import { RunFinishedError } from '#chat/domain/run/run.model'
@@ -19,18 +24,44 @@ import { MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
 import { ChatContextTokensLimit } from '#chat/infra/settings/chat-context-tokens-limit'
 import { UserRunLimit } from '#chat/infra/settings/user-run-limit'
+import { ChatContextReader } from '#chat/services/chat-context-reader'
+import { ChatContextSummariser } from '#chat/services/chat-context-summariser'
 import { AskMessageUseCase } from '#chat/use-cases/ask-message.use-case'
 import { CancelRunUseCase } from '#chat/use-cases/cancel-run.use-case'
 import { ReplyToMessageUseCase } from '#chat/use-cases/reply-to-message.use-case'
 import { chatQueues } from '#testing/chat/chat-queue.test-fake'
 import { chat, chatId, firstMessage, owner, queuedRun } from '#testing/chat/chat.test-fixture'
+import { holdCall } from '#testing/chat/chat.test-util'
 import { storeAsked } from '#testing/chat/e2e/chat.test-util'
 
 const where = { chatId, id: queuedRun.id, userId: owner }
 
-/** The Cancel, the ask and the reply over Postgres, no limit bounding the user, `answer` the model. */
-const layerCancelRunTest = (answer: Effect.Effect<void>) =>
-  Layer.mergeAll(CancelRunUseCase.layer, AskMessageUseCase.layer, ReplyToMessageUseCase.layer).pipe(
+/** The reply over the real units, `hold` run after each read that finds its Run started. */
+const layerHeldReplyTest = (hold: Effect.Effect<void>) =>
+  ReplyToMessageUseCase.layerNoDeps.pipe(
+    Layer.updateService(RunRepository, (runs) => ({
+      ...runs,
+      getOne: (where) =>
+        runs
+          .getOne(where)
+          .pipe(Effect.tap((run) => (run.status === 'started' ? hold : Effect.void))),
+    })),
+    Layer.provide([
+      ChatContextReader.layer,
+      ChatContextSummariser.layer,
+      ChatRepository.layer,
+      MessageRepository.layer,
+      RunRepository.layer,
+      DbTransaction.layer,
+      UserLlmUsageMeter.layer,
+    ]),
+  )
+
+/**
+ * The Cancel, the ask and `replies` over Postgres, no limit bounding the user, `answer` the model.
+ */
+const layerCancelRunTest = (answer: Effect.Effect<void>, replies = ReplyToMessageUseCase.layer) =>
+  Layer.mergeAll(CancelRunUseCase.layer, AskMessageUseCase.layer, replies).pipe(
     Layer.provide([
       recordMessages(chatQueues).layer,
       ChatAssistant.layer({ replyModel: 'claude-sonnet-5-5', titleModel: 'claude-haiku-5-5' }).pipe(
@@ -92,6 +123,41 @@ describe('CancelRunUseCase', () => {
             ],
           )
         }).pipe(Effect.provide(layerCancelRunTest(answer)))
+      },
+    )
+
+    it.effect.each([
+      { answer: Effect.void, end: 'completed' },
+      { answer: Effect.die('provider exploded'), end: 'failed' },
+    ])(
+      "between a late reply's read of its Run and its $end write keeps the Run cancelled, the reply dying and not stored",
+      ({ answer }) => {
+        const held = holdCall()
+        return Effect.gen(function* () {
+          const replies = yield* ReplyToMessageUseCase
+          const db = yield* DatabaseClient
+          yield* storeAsked
+
+          const worker = yield* Effect.forkChild(Effect.exit(replies.reply(where)))
+          yield* held.reached
+          yield* cancel
+          yield* held.release
+          const late = yield* Fiber.join(worker)
+
+          const kept = {
+            messages: yield* db.select().from(messageTable),
+            runs: yield* db.select().from(runTable),
+          }
+          assert.deepStrictEqual(
+            Arr.map(kept.runs, ({ status }) => status),
+            ['cancelled'],
+          )
+          assert.deepStrictEqual(
+            Arr.map(kept.messages, ({ id }) => id),
+            [firstMessage.id],
+          )
+          assert.isTrue(Exit.hasDies(late))
+        }).pipe(Effect.provide(layerCancelRunTest(answer, layerHeldReplyTest(held.hold))))
       },
     )
 

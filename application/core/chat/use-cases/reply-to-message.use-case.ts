@@ -71,7 +71,10 @@ export class ReplyToMessageUseCase extends Context.Service<
       runs.getOne({ chatId, id, userId })
 
     /** Fails `started` with `cause`; its row, read again, ended or gone, it writes nothing. */
-    const failRun = Effect.fnUntraced(function* (started: StartedRun, cause: Cause.Cause<unknown>) {
+    const failRun = Effect.fn('ReplyToMessageUseCase.failRun')(function* (
+      started: StartedRun,
+      cause: Cause.Cause<unknown>,
+    ) {
       const current = yield* readRun(started).pipe(Effect.option)
       if (Option.exists(current, (run) => RunPolicy.isActive(run))) {
         yield* runs.update(RunFactory.moveToFailed(started, cause), { status: [started.status] })
