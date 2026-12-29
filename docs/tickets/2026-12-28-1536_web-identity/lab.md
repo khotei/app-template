@@ -205,17 +205,19 @@ Reread `SKILL.md`, `step.md`, `review.md` and `branches.md`.
 
 ### Output
 
-- `IdentityRecognition`, a component inside `Pages`, runs `RecogniseIdentity` as it starts: `POST
-  /identity`, then `GET /identity`, the user's cookie sent to the api's origin by `RootLayer`. The
-  page is drawn, and its calls go, once both are answered; the server renders the spinner.
-- `Pages` gives a slot for each state: the spinner, the page, blocked cookies (what to do about it,
-  no button), any other failure (`Try again`, which starts the component over by a new `key`).
+- `IdentityRecognition`, drawn by `IdentityGate` inside `Pages`, runs `RecogniseIdentity` as it
+  starts: `POST /identity`, then `GET /identity`, the user's cookie sent to the api's origin by
+  `RootLayer`. The page is drawn, and its calls go, once both are answered; the server renders the
+  spinner.
+- `IdentityGate`, `apps/ui/web/pages/identity-gate.component.ts`, fills a slot for each state: the
+  spinner, the page, blocked cookies (what to do about it, no button), any other failure (`Try again`, which starts the component over by a new `key`).
 - The api's client sends nothing of its own and the ui kernel knows no user.
 - To see it: `make app-start`, the web with the network tab open: one `POST`, one `GET /identity`,
   then `GET /health`; a reload gives the same `userId`. With the cookies of the site blocked, one
   line on the page (S13 and S14 of the regression).
-- The compiler refuses a state left without its slot. It does not refuse a guarded call made outside
-  the `succeeded` slot, which gets a 401: the page's tests cover it.
+- The compiler refuses a slot of a wrong name or content, not one left out, which draws nothing: a
+  case of the page's tests fails for each of the four. Nor does it refuse a guarded call made outside
+  the gate, which gets a 401: the page's tests cover it.
 
 ## Knowledge
 
@@ -274,11 +276,8 @@ Reread `SKILL.md`, `step.md`, `review.md` and `branches.md`.
 - A request lost again while its notice is open does not start the notice's 5 s anew: `Try again`
   pressed at the fourth second, and lost, leaves the notice for one more; the page's own text stays —
   `apps/ui/application/generic/api-client/logic/api-client-listener.logic.ts` — open
-- `Pages` holds the recognition's screens and its attempts beside the route and the notices; a
-  component of `pages/` between the two would take them out, tried with every case green. To weigh as
-  the chat adds its own case there — `apps/ui/web/pages/pages.component.ts` — to the chat's ticket
 - `Try again` goes while its work runs, so the focus it held is lost once it is back —
-  `apps/ui/web/pages/pages.component.ts` — open
+  `apps/ui/web/pages/identity-gate.component.ts` — open
 - A `POST /identity` that never ends keeps the spinner until a reload: it needs a time limit, no
   shorter than the api's own of 60 s —
   `apps/ui/application/generic/identity/commands/recognise-identity.command.ts` — open
