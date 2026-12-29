@@ -1,6 +1,6 @@
 import { BunCrypto } from '@effect/platform-bun'
 import { Effect, Layer } from 'effect'
-import { HttpEffect, HttpRouter, HttpServerResponse } from 'effect/http'
+import { HttpRouter } from 'effect/http'
 import { HttpApiBuilder } from 'effect/http-api'
 
 import { UserChatController, UserRunLimit } from '@app-template/application/chat'
@@ -25,19 +25,9 @@ import { UsageHandler } from '#api/usage/usage.handler'
 
 /**
  * The api's routes, each handler group and middleware over the services it reads, left open, as a
- * service's `layerNoDeps` is: a test gives them doubles. Every answer says `no-store`, as a
- * cache whose key leaves the cookie out, as the deploy's, would give one user what another was
- * answered.
+ * service's `layerNoDeps` is: a test gives them doubles.
  */
-export const ApiRoutesLayer = Layer.mergeAll(
-  HttpApiBuilder.layer(Api),
-  HttpRouter.middleware(
-    HttpEffect.withPreResponseHandler((_, response) =>
-      Effect.succeed(HttpServerResponse.setHeader(response, 'cache-control', 'no-store')),
-    ),
-    { global: true },
-  ),
-).pipe(
+export const ApiRoutesLayer = HttpApiBuilder.layer(Api).pipe(
   Layer.provide([HealthHandler, IdentityHandler, ChatHandler, UsageHandler]),
   Layer.provide([IdentityMiddlewareLayer, SchemaErrorsLayer]),
 )

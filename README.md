@@ -108,7 +108,7 @@ A whole chat from the shell, with the cookie kept in a jar; under `MODE=stack` t
 `apps.api.url` the start prints, not on port 3000:
 
 ```sh
-curl -s -c jar -X POST localhost:3000/identity -H 'x-requested-with: fetch'
+curl -s -c jar -X POST localhost:3000/identity
 # a new chat with its first message, whose Run it answers with; a "title" beside "message" is optional
 curl -s -b jar -X POST localhost:3000/chats \
   -H 'content-type: application/json' -d '{"message":{"text":"Hello"}}'
