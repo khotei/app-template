@@ -26,37 +26,31 @@ paths:
   - Only an outbox closes the gap a crash leaves between the commit and the send: never a retry of
     the send, a sweep by age, or a send moved inside the transaction.
 - **Applicability:** any message whose consumer reads the record it names. Until the project
-  adopts an outbox, as its instructions say, a crash in that gap leaves the record waiting until it
-  has gone unwritten past the age that ends it, its accepted cost; once it adopts one, the outbox's
-  own transaction holds the send. Which module sends, and what the record becomes when the send is
-  refused, are outside this rule.
+  adopts an outbox, as its instructions say, a crash in that gap leaves the record waiting, its
+  accepted cost; once it adopts one, the outbox's own transaction holds the send. Which module
+  sends, and what the record becomes when the send is refused, are outside this rule.
 - **Purpose:** a delivery always finds its record committed, and no send announces a
   write that rolled back. The one remaining gap has a known cost.
 - **Tier:** strict.
 
 ### started-work-always-ends
 - **Subject:** a record that marks work as started (pending, running), and each unit on the path
-  that moves it. A record is overdue once it went unwritten past the age the project's instructions
-  name, itself longer than one redelivery waits and than a handling may run, whether or not a
-  handling may still reach it.
+  that moves it.
 - **Requirement:** every outcome but success is ended by the unit on that path, with a write of
   its own that records the failed status. Such an outcome is a failure, an interrupt, or a refused
   send of the message that would carry the work.
   - The unit ends the record it started or stored, as it holds it from that write and under the
     status it wrote, never one found again by a wider key (the newest record of a request), which
-    may be a later attempt's, but for an overdue one, which the command that needs its place ends,
-    under the status it read.
+    may be a later attempt's.
   - Work that a dead handling left started is ended by the next handling that finds it, with
     the failed status, as above.
 - **Applicability:** work that a user or another step waits on.
   - A message no one waits on (a notification with no record) has nothing to end: its refused
     send is logged.
-  - An overdue record is answered as failed by every read that answers its user, which writes
-    nothing; it stays stored as it was until a command needs its place or a late handling ends it.
+  - A record whose announcing message was lost to a crash after the commit reaches no handling: it
+    stays, the send's accepted gap.
   - An end the user asks for is no such outcome: it is a move of its own, written by the record's own
     id under the status read.
-  - Where the project's instructions name no such age, no record is overdue: one whose message was
-    lost stays as it was.
   - What the record keeps of the cause is outside this rule.
 - **Purpose:** no outcome the process sees leaves work started, so a reader of its status always
   gets an answer.

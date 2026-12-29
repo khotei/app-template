@@ -6,21 +6,17 @@ Flow: lab · Branch: `fix/stuck-runs`
 
 `[N:ai]` Proposed from the owner's words, for the owner to rewrite.
 
-An answer that went unwritten for 16 minutes has failed, whatever lost it: the database, the queue
-or a killed process. Its message then shows as failed in every read, the page says "Reply failed.
-Ask again.", and the chat takes the next question or a retry. The lost answer no longer counts in
-the user's limit of active answers.
-
-One exception, for the owner to see: a reply that comes after its message showed as failed, and
-before the user asked again, is still delivered. The page stopped reading by then, so it shows on a
-reload, and an ask while that reply is being written gets `409`.
+An answer that fails in a way the worker or the api can still write is shown as failed, and the chat
+takes the next question or a retry: the model's error, a stop of the worker, its time limit, a
+refused send, a worker killed once. Nothing is added for the rare rest (L4).
 
 > "We will make such an answer end with an error so that one can write on."
 
-The user may also stop an answer they no longer wait for: the chat takes the next question at once.
+The user may also cancel an answer they no longer wait for, one no worker will end included: the chat
+takes the next question at once.
 
 No-gos: `[N:ai]` no re-sending of a lost event, no outbox, no reader of the dead-letter queues, no
-schedule, no new table or column, no repair of a lost title; no change in the web, whose Stop button
+schedule, no check by a Run's age (L4), no new table or column, no repair of a lost title; no change in the web, whose Stop button
 is a pull request into `feat/chat-window`.
 
 ## Context
@@ -244,9 +240,10 @@ about 30 s the page says "Reply failed. Ask again.", and the next question is ta
 
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
-| L1 | An answer unwritten for 16 minutes has failed · visible: in Chrome "Thinking" turns into "Reply failed. Ask again." and the next question is taken | minimal | build | done |
+| L1 | An answer unwritten for 16 minutes has failed · visible: in Chrome "Thinking" turns into "Reply failed. Ask again." and the next question is taken | minimal | build | undone by L4 |
 | L2 | A delivery acts on its own Run alone · visible: the unit case at `reply-to-message.use-case.test.ts:751` turned round | minimal | build | done |
 | L3 | The user cancels an answer by the api · visible: a cancelled Run reads `cancelled`, the next ask is taken, a late worker stores nothing | minimal | build | done |
+| L4 | No rule reads a Run's age · visible: `git grep -i overdue -- application` finds nothing; a Run no worker ends waits for a Cancel | minimal | build | done |
 
 Resume: the lab's PR into `main`, on the owner's word; reread `SKILL.md`, `step.md`, `review.md`,
 `branches.md`.
@@ -254,6 +251,8 @@ Resume: the lab's PR into `main`, on the owner's word; reread `SKILL.md`, `step.
 ## L1 — An answer unwritten for 16 minutes has failed
 
 ### Output
+
+Undone by L4. What it was:
 
 - An active Run last written over 16 minutes ago (`RunState`) reads `failed` in every read of the
   user's (`RunReading`), which writes nothing. The next ask or retry stores it `failed` in the
@@ -273,19 +272,31 @@ Resume: the lab's PR into `main`, on the owner's word; reread `SKILL.md`, `step.
 - To see it: `bun --bun vitest run --project unit
   application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts -t 'delivered again'`.
 - `RunNotFoundError`'s body is `{ id }`, no longer `{ where: { id } }`; an event sent before this
-  step does not decode, and its Run ends by its age.
+  step does not decode, and its Run waits for a Cancel or the chat's delete.
 
 ## L3 — The user cancels an answer by the api
 
 ### Output
 
 - `POST /chats/:chatId/runs/:runId/cancel` stores the active Run `cancelled`, a status of its own:
-  `200` with the Run, `404 RunNotFoundError`, `409 RunFinishedError` for one that has ended, an
-  overdue one included. The chat takes the next question at once.
+  `200` with the Run, `404 RunNotFoundError`, `409 RunFinishedError` for one that has ended. The
+  chat takes the next question at once.
 - To see it: S16 of `docs/knowledge/regression.md`, seen by curl on 2026-12-29. Not in Chrome: the
   web has neither the button nor the status yet.
 - The `init` migration is made anew, so each local database is rebuilt by `make reset && make
   app-start`, its chats lost.
+
+## L4 — No rule reads a Run's age
+
+### Output
+
+- The check by age is gone, code, rules and docs, and nothing stands in its place: no reader of the
+  dead-letter queues, no sweep, no timer. A Run whose three deliveries failed, whose send was lost or
+  whose event does not decode stays active until a Cancel or the chat's delete.
+- Drawn and dropped the same day: a worker on one dead-letter queue shared by the reply queues, which
+  writes the Run `failed` (+168 lines aside from tests and docs, run over an in-memory Alchemy stack
+  alone). A count of the attempts adds little: a third delivery fails as the database is down, and
+  that try cannot write either.
 
 ## Knowledge
 
@@ -293,6 +304,11 @@ Resume: the lab's PR into `main`, on the owner's word; reread `SKILL.md`, `step.
   timeout." In answer to `[Q:ai]` 1 and 2 (an answer judged failed after 16 minutes unwritten, with
   the instruction lines of Fit's Decision 3) and to the Stop offered beside them. It replaces the
   refusal of a rule by a Run's age of 2026-12-16.
+  Replaced in turn, the same day, 12:28 UTC: "I don't want to use time check by 16 mins, this is way
+  complicate logic", and 12:34 UTC: "should be care about them and complicate code base? Maybe write
+  few good errors which works in most cases and that it." So L4.
+- `[D]` 2026-12-29, 12:23 UTC, the owner, of an api that dies between the commit and the send: "so
+  lets skip it".
 - `[D]` 2026-12-29, the owner: "cancelled?" of the card that offered a status `stopped`: a cancelled
   answer has a status of its own, `cancelled`, taken so by the session and told to him.
 - `[D]` 2026-12-29, the owner: "yes" to `[Q:ai]` 2 of L3: a Cancel does not end the model's request
@@ -308,7 +324,7 @@ Resume: the lab's PR into `main`, on the owner's word; reread `SKILL.md`, `step.
   settled at once; no reply is stored, the answer is billed. The reply reads its Run again before it
   writes either end (`RunCompletion`). A Cancel between that read and the write still dies.
 - `[N:h]` "OK" to two lines in `started-work-always-ends` (L0.9): an end the user asks for is no
-  failure, and with no age named nothing is overdue.
+  failure, which stands; with no age named nothing is overdue, which went with the age (L4).
 
 ## Later
 

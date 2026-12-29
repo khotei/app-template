@@ -10,7 +10,7 @@ The rows that show what a change touches; after an upgrade, every row:
 
 | The change touches | Rows |
 |---|---|
-| a use case, a repository or a table of the chat | S1–S8, S16, R1, R2, R11, F1–F5, F9, F10, E1, E2, E8 |
+| a use case, a repository or a table of the chat | S1–S8, S16, R1, R2, R11, F1–F5, F10, E1, E2, E8 |
 | the identity or the user | S1, S11–S14, R6, R7 |
 | the assistant, its prompts or `kernel/llm` | S3–S5, F1, F3, E6 |
 | the usage, a price or a limit | S3, S9, S10, R3–R5, R12, F3, F4, F10, E6 |
@@ -116,7 +116,7 @@ log's level is the code's: under `make app-start` the terminal shows every line 
 | S12 | A cookie nobody knows, at the recognition | `curl -s -w '\n[%{http_code}]\n' -c "$RUN/d.jar" -X POST "$API/identity" -H 'cookie: user_secret=made-up'`, then `req d GET /identity` | 201 with a new `userId` and a fresh cookie, not 401; then 200 with that `userId` | 0 | holds, 2026-12-27 |
 | S13 | The page knows its user | in a browser with no cookie of `localhost`, the network tab open: the web's address, then a reload | one `POST /identity` 201, then one `GET /identity` 200; a cookie `user_secret`, `HttpOnly`; after the reload both again, with the same `userId` | 0 | holds, 2026-12-28 |
 | S14 | A browser that keeps no cookie | in a browser set to block the cookies of `localhost`: the web's address | "Your browser blocks cookies. Allow them for this site, then reload the page." in place of the page, no button and no `GET /health`; the page, once they are allowed and it is reloaded | 0 | holds, 2026-12-28 |
-| S16 | A Cancel | on processes started by hand with no worker: `create a 'Hi'`; `req a POST "/chats/<id>/runs/<run>/cancel"` twice; then an `ask`; at the end `req a DELETE "/chats/<id>"`, as F9 | 200 with the Run `cancelled`, then 409 `RunFinishedError`; the ask is 202 | 0 | holds, 2026-12-29 |
+| S16 | A Cancel | on processes started by hand with no worker: `create a 'Hi'`; `req a POST "/chats/<id>/runs/<run>/cancel"` twice; then an `ask`; at the end `req a DELETE "/chats/<id>"`, as its events wait in the queues and the next start with a worker would answer them, billed | 200 with the Run `cancelled`, then 409 `RunFinishedError`; the ask is 202 | 0 | holds, 2026-12-29 |
 
 ### Refusals
 
@@ -146,11 +146,10 @@ start, never in `.env` ([the starts](#the-starts)).
 | F1 | A failed Run | [a start](#the-starts) with a made-up key, then `create a 'Hi'` | 201, then the Run `failed`, its `status` the only word of it on the wire, no text of the provider; one `reply failed` and one `title skipped`, both Warning | 1 | holds, 2026-12-27 |
 | F2 | Its retry | the next plain start, `req a POST "/chats/<id>/runs"` | 202 with a new Run, which completes; the first stays `failed`; the chat stays untitled, as a retry asks for no title | 1 | holds, 2026-12-27, on processes started by hand |
 | F3 | Ctrl-C during a reply | `ask a "$CHAT" 'Write a story of 3,000 words.'`; Ctrl-C in the first terminal while it is `started`; start again; retry | the Run `failed`, not stuck; within about 30 s of the start one `reply skipped` (Info); the retry completes; `reply interrupted` (Warning) at the stop | 2 | known deviation, 2026-12-26: [no `reply interrupted`](#known-deviations); 2026-12-27, on processes started by hand, the line was logged |
-| F4 | A worker killed during a reply | the same ask, then [the kill](#the-kill); read the chat, ask, retry; start again; retry | before the restart, and within 16 minutes of the Run's start, 409 `RunActiveError` for the ask and 409 `RunNotRetryableError` for the retry; after it one `reply failed` (Warning) with `RunStartedError`, the Run `failed`; the retry completes; a usage for the killed request | 2 | known deviation, 2026-12-27, on processes started by hand: [until the restart nothing reports it, and its usage is lost](#known-deviations) |
+| F4 | A worker killed during a reply | the same ask, then [the kill](#the-kill); read the chat, ask, retry; start again; retry | before the restart 409 `RunActiveError` for the ask and 409 `RunNotRetryableError` for the retry; after it one `reply failed` (Warning) with `RunStartedError`, the Run `failed`; the retry completes; a usage for the killed request | 2 | known deviation, 2026-12-27, on processes started by hand: [until the restart nothing reports it, and its usage is lost](#known-deviations) |
 | F5 | A delete during a reply | `create a` with the text of F3's ask, then `req a DELETE "/chats/<id>"` while it is `started` | 204, then 404 on every read; when the reply ends, one `reply skipped` (Info) with `RunNotFoundError` and no `queue message failed`; `title skipped` (Info) where the title's work had not yet read the message | 1 | not run yet since the reply reads its Run again; [a delete right at its start](#known-deviations) still logs the Error |
 | F6 | What the logs hold | [the counts](#the-logs), after the last row | 0 cookies, 0 texts of messages, 0 made-up keys; every 500 one this regression provoked | 0 | holds, 2026-12-27, the texts not counted in the last lines of the last log |
 | F7 | A queue that refuses | the emulator would have to refuse a send, a receive, a hide or a delete | `message not queued` (Error) and the Run `failed`, or for the title's event also `chat initialization skipped` (Info), the chat untitled; `queue receive failed`, `message not hidden`, `message not deleted`, `queue batch not settled` (Warning) | 0 | not run: one emulator serves every tree of the machine, so it is never broken by hand; the send's half is a system test's |
-| F9 | An answer nobody writes | on processes started by hand with no worker: `create a 'Hi'`; the Run's `updated_at` set back 16 minutes ([tooling.md › Run and debug](tooling.md#run-and-debug) shows a query of the stage); read the chat, ask, read its Runs' rows; then `req a DELETE "/chats/<id>"`, as its events wait in the queues and the next start with a worker would answer them, billed | the Run reads `failed` while its row stays `queued`; the ask is 202; the old row is then `failed` with `RunOverdueError`, the new one `queued` | 0 | holds, 2026-12-29 |
 | F10 | A Cancel during a reply | the ask of F3, and the Cancel while it is `started`; an `ask` at once | 200, and the ask 202 and answered; when the first reply ends, one `reply skipped` (Info) with `RunFinishedError` and no `queue message failed`, no reply of it in the messages, its usage billed | 2 | not run yet |
 
 ### Edge cases
@@ -303,8 +302,8 @@ What a regression run sees and does not report as new:
   correctly, and the reply's handler logs it on an interrupt. Open:
   [roadmap.md](roadmap.md#from-chat-domain-unions).
 - **F4, a dead worker goes unnoticed under `make app-start`.** Nothing restarts it and no line says
-  so; its Run stays `started`, and the chat refuses every ask and retry with 409 for 16 minutes or
-  until the app is started again. Open: [roadmap.md](roadmap.md#from-chat-domain-unions).
+  so; its Run stays `started`, and the chat refuses every ask and retry with 409 until the app is
+  started again, or the user cancels the Run, which frees the ask alone. Open: [roadmap.md](roadmap.md#from-chat-domain-unions).
 - **F4, the killed reply leaves no usage**, as the process that would have written it is gone, so a
   limit misses that request, though [ai.md](ai.md#each-requests-usage) promises a usage for every
   request the provider may bill. Whether the provider billed it was not seen. Open:

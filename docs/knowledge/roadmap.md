@@ -635,9 +635,9 @@ item moves it into its own `Later` and deletes it here.
   copy of an event delivered while the first is still handled fails a live Run. A Run's age would
   tell them apart: a started Run older than the worker's timeout is abandoned and failed, a younger
   one is left to its worker. Its cost: a rule by time in the Run's model (the clock passed in), and
-  a bound that must stay above the worker's timeout as either changes. Since `stuck-runs` that bound
-  is `RunState.duration`, which the user's reads, asks and retries apply; the worker's start does
-  not.
+  a bound that must stay above the worker's timeout as either changes. The owner refused a check by
+  a Run's age for the Runs no worker settles (2026-12-29, [From `stuck-runs`](#from-stuck-runs));
+  this entry, for the worker's start, is the owner's (2026-11-21).
 
 ### From the sweep of `chat-domain-unions`
 
@@ -728,11 +728,12 @@ item moves it into its own `Later` and deletes it here.
 
 - (2026-12-26) A worker killed during a reply (`kill -9`, seen by hand under `make app-start`,
   [regression.md](regression.md#known-deviations), F4). Nothing restarts it and no line says so:
-  its Run stays `started`, and the chat refuses every ask and retry with 409 for 16 minutes or until
-  the app is started again. And the reply's request leaves no usage, so a user's limit and the
-  global budget miss it, though [ai.md](ai.md#each-requests-usage) promises a usage for every
-  request the provider may bill: `recordRequests` (`kernel/llm/llm.client.ts:46`) writes one only as
-  the request's effect exits, which a SIGKILL never lets it do (`GET /usage` counted the same calls
+  its Run stays `started`, and the chat refuses every ask and retry with 409 until the app is
+  started again, or the user cancels the Run, which frees the ask alone. And the reply's request
+  leaves no usage, so a user's limit and the global budget
+  miss it, though [ai.md](ai.md#each-requests-usage) promises a usage for every request the
+  provider may bill: `recordRequests` (`kernel/llm/llm.client.ts:46`) writes one only as the
+  request's effect exits, which a SIGKILL never lets it do (`GET /usage` counted the same calls
   before and after). Whether the provider billed the request was not seen. Way out, not examined:
   the delivery that finds the Run `started` and fails it also records the request's worst case, as
   an interrupted one leaves.
@@ -888,17 +889,16 @@ The docs:
 - (2026-12-29) A cancelled question has no retry (`409 RunNotRetryableError`, `run-policy.ts`), and
   its text still goes to the model with the next question, as a failed one's does. To decide with
   the web's Retry button.
+- (2026-12-29) A Run whose three deliveries failed, whose send was lost or whose event does not
+  decode stays active until a Cancel or the chat's delete, and holds a place in the user's limit
+  ([database.md › Stuck Runs](database.md#stuck-runs)). Left on the owner's word (2026-12-29), with
+  no reader of the dead-letter queues, no sweep and no check by age. Way out, once production shows
+  such Runs: a worker on the reply queues' dead-letter queue (sketched, +168 lines) or a sweep.
 - (2026-12-29) Nobody learns of a message in a dead-letter queue (`sqs-queue.template.ts`). Its Run
-  ends by its age; a chat's title is lost unseen. Way out: an alarm on a queue that is not empty.
-- (2026-12-29) A read of the user's added later that forgets `RunReading` compiles and answers
-  "Thinking" for good (`user-chat-controller.ts`). Way out: a table of cases typed by the
-  controller's methods.
-- (2026-12-29) The stored failure of an overdue Run names neither its status nor its last write, so
-  an operator cannot tell a lost event from a dead worker (`run-state.ts`).
+  waits for a Cancel; a chat's title is lost unseen. Way out: an alarm on a queue that is not empty.
 - (2026-12-29) From the design review: `RunRepository.update` takes no guard without a word of tsc,
-  and `where` required there would ask for one; `RunReading.buildRun`, which the acts judge by, would
-  stand better in `RunState`; the write of a refused send is alike in the ask, the create and the
-  retry.
+  and `where` required there would ask for one; the write of a refused send is alike in the ask, the
+  create and the retry.
 
 ## Ideas to weigh
 

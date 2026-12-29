@@ -257,10 +257,8 @@ it missed and the `where` it was under, a delete of a `NoSuchElementError`:
 
 - **Insert under a partial unique index.** `RunRepository.insert` is a plain insert, so a second
   active Run in a chat fails on the index and dies. `AskMessageUseCase.ask` reads the chat with
-  its newest Run and refuses a chat whose Run is active and not overdue
-  (the ask's check, `RunActiveError` naming that Run, 409); an overdue one it first writes
-  `failed`, under the status read, in the transaction that stores the new one
-  ([Stuck Runs](#stuck-runs));
+  its newest Run and refuses a chat whose Run is active
+  (the ask's check, `RunActiveError` naming that Run, 409);
   of two asks that both read none at once, the second's Run insert, its last write, dies on the
   index, rolled back whole with its message: a lost race of that narrow window responds
   with
@@ -314,8 +312,7 @@ is a savepoint of the outer one: it rolls back alone on its own failure and comm
 whose writes commit together passes `transaction.run` as the last argument of the function that
 holds them, or pipes it on them inside a longer flow: `RegisterUserUseCase.register`'s a new user
 and its credential, `CreateChatUseCase.create`'s a new chat, its first message and that message's
-queued Run, `AskMessageUseCase.ask`'s the user's message and its queued Run, after an overdue Run's
-`failed`, `RetryMessageUseCase.retry`'s an overdue Run's `failed` and the new queued Run,
+queued Run, `AskMessageUseCase.ask`'s the user's message and its queued Run,
 `ReplyToMessageUseCase.reply`'s the cut of the chat's
 context and the reply with the Run's `completed`, written once the language model's calls end, so no
 transaction or pooled connection waits on them. Every repository call inside joins the transaction
@@ -338,11 +335,10 @@ and in brackets its caller; every move is written under the status read ([Guards
 stateDiagram-v2
   [*] --> queued: RunFactory.buildQueuedRun, buildRetryRun (CreateChatUseCase, AskMessageUseCase, RetryMessageUseCase)
   queued --> started: RunFactory.moveToStarted (the reply)
-  queued --> failed: RunFactory.moveToFailed (the create's, the ask's or the retry's refused send;
-  the next ask or retry, on an overdue Run)
+  queued --> failed: RunFactory.moveToFailed (the create's, the ask's or the retry's refused send)
   started --> completed: RunFactory.moveToCompleted (the reply)
   started --> failed: RunFactory.moveToFailed (the reply's tail; its start, on a Run some
-  worker started; the next ask or retry, on an overdue Run)
+  worker started)
   queued --> cancelled: RunFactory.moveToCancelled (the user's Cancel)
   started --> cancelled: RunFactory.moveToCancelled (the user's Cancel)
   completed --> [*]
@@ -356,39 +352,31 @@ A worker that dies (a killed process) is settled by the next delivery, up to the
 timeout later, which finds the Run started, and fails it. Some Runs no worker settles: a database
 unavailable under three deliveries of a handling, as every repository dies on a database error, so
 the handler can neither start the Run nor write its `failed`; a process that dies between the
-commit and the send; a queue message whose every delivery fails or kills its process. Nothing
-consumes the dead-letter queue such a message ends in ([aws.md › Queues](aws.md#queues)).
+commit and the send; a queue message whose body does not decode, or whose every delivery fails or
+kills its process. Nothing consumes the dead-letter queue such a message ends in
+([aws.md › Queues](aws.md#queues)).
 
-A Run's age ends these. An active Run last written more than 16 minutes ago (`RunState.duration`)
-is overdue: every read of the user's answers it `failed` (`RunReading`), its chat takes an ask or a
-retry, and it leaves the count of the user's active Runs (`RunLimiter`). A read stores nothing: the
-row stays active until the chat's next ask or retry writes it `failed`, with the text of
-`RunOverdueError`. In a chat nobody asks in again it stays so, found only by a query on
-`updated_at`.
+Such a Run stays active and its chat `queued`, so every next ask of the chat fails `RunActiveError`,
+and it holds a place in the user's count of active Runs (`RunLimiter`), until the user cancels it or
+deletes the chat. Nothing else ends it: no sweep over active Runs exists, and none is judged by its
+age, which cannot tell a dead Run from one waiting in a backlog
+([roadmap.md](roadmap.md#from-stuck-runs)).
 
-A user need not wait for either: a Cancel (`CancelRunUseCase`) writes the active Run `cancelled`
-under the status read, and the chat takes the next ask at once. Nothing tells the worker. An event
-still waiting is skipped; an answer being written goes on and is billed, and the reply, which reads
-its Run again before it stores anything, drops it: one `reply skipped`, the message settled. Only a
-Cancel that lands between that read and the write, a moment, still makes it die, which leaves no
-reply either: one `queue message failed`, and the next delivery is skipped. A cancelled Run has left
-the count of active Runs, so by cancelling and asking again a user holds more billed requests at once
-than the limit, as by deleting a chat. A Cancel that meets the worker's start, the reply's end or
-another Cancel may die, a bare `500` that stores nothing; a refused send that meets a Cancel answers
-the same `500`, its Run left `cancelled`.
+A Cancel (`CancelRunUseCase`) writes the active Run `cancelled` under the status read, and the chat
+takes the next ask at once. Nothing tells the worker. An event still waiting is skipped; an answer
+being written goes on and is billed, and the reply, which reads its Run again before it stores
+anything, drops it: one `reply skipped`, the message settled. Only a Cancel that lands between that
+read and the write, a moment, still makes it die, which leaves no reply either: one `queue message
+failed`, and the next delivery is skipped. A cancelled Run has left the count of active Runs, so by
+cancelling and asking again a user holds more billed requests at once than the limit, as by deleting
+a chat. A Cancel that meets the worker's start, the reply's end or another Cancel may die, a bare
+`500` that stores nothing; a refused send that meets a Cancel answers the same `500`, its Run left
+`cancelled`.
 
 An active Run may still hide behind a later one that has ended: another tab's ask is stored and
 cancelled between an ask's read and its insert. The chat then reads that ended Run as its newest and
-takes no ask until the active one ends by its delivery or, if its event is lost too, until the chat
-is deleted. Left, as it is rare.
-
-The 16 minutes are one more than a reply queue's visibility, itself longer than a Lambda's handling.
-Age cannot tell a dead Run from one waiting in a longer backlog: such a Run shows `failed`, and is
-still answered if its delivery comes before the next ask, the reply then seen on a reload. An ask
-that meets that delivery's start dies, a bare `500` that stores nothing. In such a backlog the
-overdue Runs leave the user's count while their events are still delivered, so a user may pass the
-limit of active Runs; the limits on spend are checked as before. In the dev process a handling has
-no limit, so a live reply past 16 minutes, once an ask replaced its Run, is billed and dropped.
+takes no ask until the active one ends by its delivery or, if its event is lost too, until that Run
+is cancelled by its id or the chat deleted. Left, as it is rare.
 
 ## The sends
 

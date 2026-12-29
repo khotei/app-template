@@ -1,31 +1,27 @@
-import { Cause, Context, DateTime, Effect, Layer, Option, Struct, type Types } from 'effect'
-
-import { DbTransaction } from '@app-template/packages/db'
+import { Cause, Context, Effect, Layer, Struct, type Types } from 'effect'
 
 import type { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import type { AskLimitError } from '#chat/domain/run-limit/run-limit.model'
 import { RunFactory } from '#chat/domain/run/run-factory'
 import { RunRetry } from '#chat/domain/run/run-retry'
-import type { FailedRun, QueuedRun, Run, RunNotRetryableError } from '#chat/domain/run/run.model'
+import type { Run, RunNotRetryableError } from '#chat/domain/run/run.model'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
-import { RunRepository, type RunUpdate } from '#chat/infra/data/run.repository'
+import { RunRepository } from '#chat/infra/data/run.repository'
 import { MessageRetried } from '#chat/infra/queues/chat.events'
 import { MessageRetriedQueue } from '#chat/infra/queues/chat.queues'
 import { RunLimiter } from '#chat/services/run-limiter'
-import { OverdueRun } from '#chat/use-cases/overdue-run.util'
 
-/** The chat whose newest Run the user retries, by its id, of the user `userId` names. */
+/** The chat whose failed newest Run the user retries, by its id, of the user `userId` names. */
 export type RetryMessageWhere = Types.Simplify<Pick<Chat, 'id' | 'userId'>>
 
-/** The user retries a chat whose newest Run failed or is overdue. */
+/** The user retries a chat whose newest Run failed. */
 export class RetryMessageUseCase extends Context.Service<
   RetryMessageUseCase,
   {
     /**
-     * Retries the newest Run of the chat `where` names, failed or overdue: reads the chat, checks
-     * it, then the limits on an ask, then stores a new queued Run of its user message, an overdue
-     * one stored failed in the same transaction, then sends the retry's event, its refusal failing
-     * the new Run as the ask's does.
+     * Retries the failed newest Run of the chat `where` names: reads the chat, checks it, then the
+     * limits on an ask, then stores a new queued Run of its user message, then sends the retry's
+     * event, its refusal failing the new Run as the ask's does.
      */
     readonly retry: (
       where: RetryMessageWhere,
@@ -36,29 +32,14 @@ export class RetryMessageUseCase extends Context.Service<
     const chats = yield* ChatRepository
     const runs = yield* RunRepository
     const limiter = yield* RunLimiter
-    const transaction = yield* DbTransaction
     const retriedMessages = yield* MessageRetriedQueue
-
-    /** Stores the overdue Run failed, then `next`, as a chat holds one active Run. */
-    const replaceRun = Effect.fn('RetryMessageUseCase.replaceRun')(function* (
-      overdue: RunUpdate<FailedRun>,
-      next: QueuedRun,
-    ) {
-      yield* runs.update(overdue.run, overdue.where)
-      return yield* runs.insert(next)
-    }, transaction.run)
 
     /** Uninterruptible whole, as the ask. */
     const retry = Effect.fn('RetryMessageUseCase.retry')(function* (where: RetryMessageWhere) {
       const chat = yield* chats.getOne({ id: where.id, userId: where.userId })
-      const now = yield* DateTime.now
-      const next = yield* RunRetry.buildQueuedRun(chat, now)
+      const next = yield* RunRetry.buildQueuedRun(chat)
       yield* limiter.ensureWithinLimits(where.userId)
-      const overdue = OverdueRun.buildUpdate(chat.run, now)
-      const queued = yield* Option.match(overdue, {
-        onNone: () => runs.insert(next),
-        onSome: (ended) => replaceRun(ended, next),
-      })
+      const queued = yield* runs.insert(next)
 
       const event = new MessageRetried({
         ...Struct.pick(queued, ['chatId', 'userId']),
@@ -85,11 +66,6 @@ export class RetryMessageUseCase extends Context.Service<
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)
   static readonly layer = this.layerNoDeps.pipe(
-    Layer.provide([
-      RunLimiter.layer,
-      ChatRepository.layer,
-      RunRepository.layer,
-      DbTransaction.layer,
-    ]),
+    Layer.provide([RunLimiter.layer, ChatRepository.layer, RunRepository.layer]),
   )
 }

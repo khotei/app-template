@@ -1,6 +1,6 @@
 # A Cancel ends the request to the model
 
-Flow: lab · Branch: `feat/cancel-llm-request` · Base: `cb37bb7f` (`fix/stuck-runs`, PR 267)
+Flow: lab · Branch: `feat/cancel-llm-request` · Base: `a846aa03` (`fix/stuck-runs`, PR 267)
 
 ## Intent
 
