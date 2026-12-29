@@ -56,8 +56,9 @@ same time: `home-look` makes `Icon`'s new shapes and its thin stroke, which this
 |---|---|---|---|---|
 | L1 | The side panel: open, a rail, a phone's drawer, New chat, the guest's card · `make app-start MODE=local`: open `/`, press the panel's button, ask, then narrow the window under 768 px | minimal | build | in progress |
 
-Resume: L1, `run`: its Shape settled by the owner on 2026-12-29, an `implementer` builds it whole over a
-merge of `feat/home-look`. Reread `.claude/skills/lab/SKILL.md`, then `step.md` and `review.md`.
+Resume: L1, built and reviewed (L1.2 to L1.5); what is left is `make check` with the e2e, the visible
+check with the real api, and its pull request. Reread `.claude/skills/lab/SKILL.md`, then `step.md`,
+`review.md` and `branches.md`.
 
 ## L1 — The app has its side panel
 
@@ -240,6 +241,17 @@ The light: `lit` on the home page's `main` alone; in a chat `main` is flat and `
 2. Ask: the chat opens with the panel open, and the light is behind it.
 3. At 390 px the button slides the drawer in; Escape, the veil, a swipe and New chat close it.
 
+### Notes
+
+- `[N:ai]` Built in L1.2 (the frame, the panel, the tip), L1.3 (the drawer) and L1.4 (the roadmap), with
+  no commit of the kit alone, as its pieces would be drawn by nothing.
+- `[N:ai]` Reviewed to L1.5 by Intent, Hunt and Rules. Fixed in L1.5: a tip that stood again after the
+  panel narrowed (shown in Chromium); a thick icon on New chat in the open panel; a notice over the
+  drawer's button on a phone; `main` with no `min-h-0`; three weak or missing cases; what the roadmap
+  did not hand on.
+- `[Q:ai]` `.claude/rules/ui/screens.md` loads on web-kit's `.view.ts` alone, and `Tooltip` is its first
+  `.component.ts`. Proposed: add `apps/ui/packages/web-kit/**/*.component.ts` to its `paths:`.
+
 ## Knowledge
 
 - `[D]` 2026-12-29, the owner's "Ок" to the three questions put to him: the shell stands around the gate,
@@ -257,3 +269,8 @@ The light: `lit` on the home page's `main` alone; in a chat `main` is flat and `
   - **K7** keeps the foot as `home-look` has it.
 
 ## Later
+
+- In a window as low as 320×256 (a desktop at 400 % zoom) the phone's header leaves one line of a chat in
+  sight, though all of it can be scrolled to — `apps/ui/web/pages/app-shell.component.ts`, `header` — open
+- New chat pressed in the drawer on `/` itself gives the focus to the drawer's button, not to the field,
+  as from a chat — the same file, `onNewChat` — open
