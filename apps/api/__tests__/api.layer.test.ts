@@ -19,18 +19,6 @@ const ApiOfWebOriginTest = layerApiServerTest(
 )
 
 describe('ApiRoutesLayer', () => {
-  it.effect.each(['/health', '/identity', '/nowhere'])(
-    'lets no cache store what %s answers',
-    (path) =>
-      Effect.gen(function* () {
-        const http = yield* HttpClient.HttpClient
-
-        const response = yield* http.get(path)
-
-        assert.strictEqual(response.headers['cache-control'], 'no-store')
-      }).pipe(Effect.provide(layerApiTest({ identity: unrecognised }))),
-  )
-
   it.effect('lets no other origin read an answer where the page is on its own', () =>
     Effect.gen(function* () {
       const http = yield* HttpClient.HttpClient

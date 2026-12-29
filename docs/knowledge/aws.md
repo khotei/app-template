@@ -65,9 +65,8 @@ replaces both. Alchemy names every resource after the stack, its logical id and 
 The web's page calls the api at the address the stack hands Vite as `VITE_API_URL`, which its client
 reads (`apps/ui/web/app/bootstrap/root.layer.ts`). On a deploy (`WebDeploy`) that is `/api`:
 an `AWS.Website.Router`, one CloudFront distribution, sends `/api/*` to the api's Function URL with
-the prefix taken off (`/api/health` reaches the api as `/health`), waiting 60 s for its answer,
-which says `no-store` (`ApiRoutesLayer`), as the Router's cache key leaves the cookie out
-(CloudFront keeps a 500, 502, 503 or 504 for 10 s whatever it says, by its guide, not run on AWS),
+the prefix taken off (`/api/health` reaches the api as `/health`), waiting 60 s for its answer
+(its cache leaves the cookie out of the key: [`aws-deployment`](./roadmap.md#9-aws-deployment)),
 and every other path to the web, an `AWS.Website.EffectUI` attached to it, which runs effect/ui's
 `vite build` of `apps/ui/web`, serves the client's files from S3 and every other path from its
 server entry on a Lambda `WebFunction`. With `DOMAIN` set where `make app-deploy` runs, the Router
