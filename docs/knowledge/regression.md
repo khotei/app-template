@@ -15,7 +15,7 @@ The rows that show what a change touches; after an upgrade, every row:
 | the assistant, its prompts or `kernel/llm` | S3–S5, F1, F3, E6 |
 | the usage, a price or a limit | S3, S9, S10, R3–R5, R12, F3, F4, E6 |
 | the api's contract or its handlers | S1–S8, S10–S13, R1–R11, E1, E3–E5, E7, E8 |
-| the web | S11, S13–S15, R14, R15, F8 |
+| the web | S11, S13–S16, R14, R15, F8 |
 | a line of the logs | F1, F3–F6 |
 | a queue, its handler or its poll | S3–S5, F1–F5, M1–M3 |
 | the stack, a template or the settings | S1, S3, S11, R12, M1–M3, M5 |
@@ -117,6 +117,7 @@ log's level is the code's: under `make app-start` the terminal shows every line 
 | S13 | The page knows its user | in a browser with no cookie of `localhost`, the network tab open: the web's address, then a reload | one `POST /identity` 201, then one `GET /identity` 200; a cookie `user_secret`, `HttpOnly`; after the reload both again, with the same `userId` | 0 | holds, 2026-12-28 |
 | S14 | A browser that keeps no cookie | in a browser set to block the cookies of `localhost`: the web's address | "Your browser blocks cookies. Allow them for this site, then reload the page." in place of the page, beside the side panel, no "Try again" and no call after `GET /identity`; the page, once they are allowed and it is reloaded | 0 | holds, 2026-12-28 |
 | S15 | A chat in the browser | the web's address, the network tab open: type "Plan a weekend in Lisbon" and press Enter; once the reply is there ask "And in Porto?"; reload the page | the address becomes `/chats/<id>`; the question at the right, "Thinking" under it, then the reply, with one `GET …/messages` about every 2 s until it is there and none after; the second question stands at once and the field is empty, the cursor still in it; after the reload the same four messages, and `POST /identity` before anything of the chat | 2 | holds, 2026-12-29 |
+| S16 | The side panel | in a window 1440 px wide, S15's chat: press the button at the panel's top, hover the icon under it, press that icon, then Back; reload the page. In one 390 px wide, that chat: press the button at the top, then Escape; open it again and press beside it; again, and swipe it left; again, and press New chat | open beside the chat, "App Template", New chat and "Guest" in it; narrowed by its button to a rail of icons, "New chat" in a tip; still a rail on `/` and back in the chat; open after the reload. On the phone a drawer from the left over a darkened page; each of the four closes it, the first three with the focus back on the button, New chat on `/` with the cursor in the field | 0 | not run yet: seen on 2026-12-29 with the api's answers stubbed |
 
 ### Refusals
 

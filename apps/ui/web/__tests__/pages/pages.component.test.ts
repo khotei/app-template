@@ -70,8 +70,19 @@ const notice = HtmlLocator.role('alertdialog').pipe(
   Locator.and(Locator.not(Locator.attr('data-ending-style'))),
 )
 
+const panelButton = HtmlLocator.role('button', { name: /^(Open|Close) the chat list$/ }).pipe(
+  Locator.inside(HtmlLocator.role('navigation', { name: 'Chats' })),
+)
 const newChat = HtmlLocator.role('link', { name: 'New chat' })
 const tip = Locator.text('New chat').pipe(Locator.and(Locator.attr('data-open')))
+
+/** The panel of a phone while it is open: a closed one stays in the tree as a closed notice does. */
+const drawer = HtmlLocator.role('dialog', { name: 'Chats' }).pipe(
+  Locator.and(Locator.not(Locator.attr('data-ending-style'))),
+)
+const drawerButton = HtmlLocator.role('button', { name: 'Open the chat list' }).pipe(
+  Locator.inside(HtmlLocator.role('main')),
+)
 
 const list = { method: 'GET', url: `${apiUrl}${messagesPath}` }
 const lost = ApiClientEvent.RequestFailed({ ...list, status: 503 })
@@ -166,15 +177,68 @@ describe('Pages', () => {
       return Effect.gen(function* () {
         const router = yield* Router.Router
         const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
-        yield* play.click(HtmlLocator.role('button', { name: 'Open the chat list' }))
-        yield* play.click(HtmlLocator.role('button', { name: 'Close the chat list' }))
+        yield* play.click(panelButton)
+        yield* play.click(panelButton)
 
         yield* router.navigate(chat)
 
         yield* play.expect(reply).toHaveCount(1)
-        yield* play
-          .expect(HtmlLocator.role('button', { name: 'Open the chat list' }))
-          .toHaveAttribute('aria-expanded', 'false')
+        yield* play.expect(panelButton).toHaveAttribute('aria-expanded', 'false')
+      }).pipe(Effect.provide(layerBrowserTest(home, fetch)))
+    })
+
+    it.effect('opens over the page on a phone', () => {
+      const { fetch } = scriptApi(knownUser())
+      return Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+        yield* play.expect(drawer).toBeAbsent()
+
+        yield* play.click(drawerButton)
+
+        yield* play.expect(drawer).toHaveCount(1)
+      }).pipe(Effect.provide(layerBrowserTest(home, fetch)))
+    })
+
+    it.effect('of a phone closes by its own button', () => {
+      const { fetch } = scriptApi(knownUser())
+      return Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+        yield* play.click(drawerButton)
+
+        yield* play.click(
+          HtmlLocator.role('button', { name: 'Close the chat list' }).pipe(Locator.inside(drawer)),
+        )
+
+        yield* play.expect(drawer).toBeAbsent()
+      }).pipe(Effect.provide(layerBrowserTest(home, fetch)))
+    })
+
+    it.effect('of a phone closes by New chat on the home page, the draft kept', () => {
+      const { fetch } = scriptApi(knownUser())
+      return Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+        yield* play.type(field, firstQuestion)
+        yield* play.click(drawerButton)
+
+        yield* play.click(newChat.pipe(Locator.inside(drawer)))
+
+        yield* play.expect(drawer).toBeAbsent()
+        yield* play.expect(field).toHaveValue(firstQuestion)
+      }).pipe(Effect.provide(layerBrowserTest(home, fetch)))
+    })
+
+    it.effect('of a phone closes as Back changes the page under it', () => {
+      const { fetch } = scriptApi(knownUser(answerReplied))
+      return Effect.gen(function* () {
+        const router = yield* Router.Router
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+        yield* router.navigate(chat)
+        yield* play.click(drawerButton)
+        yield* play.expect(drawer).toHaveCount(1)
+
+        yield* router.back
+
+        yield* play.expect(drawer).toBeAbsent()
       }).pipe(Effect.provide(layerBrowserTest(home, fetch)))
     })
   })

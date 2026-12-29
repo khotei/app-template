@@ -4,6 +4,7 @@ import { BrandMark } from '@app-template/ui-packages/web-kit/brand-mark.view'
 import { IconButton, IconLink } from '@app-template/ui-packages/web-kit/button.view'
 import { Icon } from '@app-template/ui-packages/web-kit/icon.view'
 import { RowLink } from '@app-template/ui-packages/web-kit/row-link.view'
+import type { SideDrawerParts } from '@app-template/ui-packages/web-kit/side-drawer.view'
 import { Tooltip } from '@app-template/ui-packages/web-kit/tooltip.component'
 
 import { GuestCard } from '#identity'
@@ -11,7 +12,8 @@ import { PagesRoute } from '#pages/pages.route'
 
 export const appName = 'App Template'
 
-const sidePanelName = 'Chats'
+/** The name of the panel, and of the drawer it is on a phone. */
+export const sidePanelName = 'Chats'
 const newChatName = 'New chat'
 const closeName = 'Close the chat list'
 const openName = 'Open the chat list'
@@ -26,10 +28,11 @@ const NewChatRow = <M>(h: Html.H<M>) =>
 
 /**
  * The panel beside the page on a wide screen: `open`, or a rail of its icons, each with its name in a
- * tip.
+ * tip. Its button takes the focus of a `drawer` that closes over a window grown wide.
  */
 export const SidePanel = <M>(
   h: Html.H<M>,
+  drawer: SideDrawerParts,
   { onToggle, open }: { readonly onToggle: NoInfer<M>; readonly open: boolean },
 ) => {
   const toggleName = open ? closeName : openName
@@ -49,12 +52,14 @@ export const SidePanel = <M>(
             .children(
               Brand(h, { narrow: !open }),
               Tooltip(h, {
-                control: IconButton(h, {
-                  icon: 'panelLeft',
-                  label: toggleName,
-                  onPress: onToggle,
-                  tone: 'quiet',
-                }).attr('aria-expanded', open ? 'true' : 'false'),
+                control: drawer.finalFocus(
+                  IconButton(h, {
+                    icon: 'panelLeft',
+                    label: toggleName,
+                    onPress: onToggle,
+                    tone: 'quiet',
+                  }).attr('aria-expanded', open ? 'true' : 'false'),
+                ),
                 disabled: open,
                 key: 'toggle',
                 label: toggleName,
@@ -79,3 +84,25 @@ export const SidePanel = <M>(
         ),
     )
 }
+
+/** The button of a phone's header that slides the panel in. */
+export const SidePanelDrawerButton = <M>(h: Html.H<M>, drawer: SideDrawerParts) =>
+  drawer.trigger(IconButton(h, { icon: 'panelLeft', label: openName, tone: 'quiet' }))
+
+/** The panel as a phone's drawer holds it, its acts low, where a thumb is. */
+export const SidePanelDrawer = <M>(
+  h: Html.H<M>,
+  drawer: SideDrawerParts,
+  { onNewChat }: { readonly onNewChat: NoInfer<M> },
+) =>
+  [
+    h.div
+      .class('flex items-center gap-2 pt-1.5 pl-1.5')
+      .children(
+        drawer.close(IconButton(h, { icon: 'panelLeft', label: closeName, tone: 'quiet' })),
+        Brand(h, { narrow: false }),
+      ),
+    h.div
+      .class('mt-auto flex flex-col gap-4')
+      .children(NewChatRow(h).on('click', onNewChat), GuestCard(h, { narrow: false })),
+  ] as const

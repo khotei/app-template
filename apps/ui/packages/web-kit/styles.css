@@ -19,6 +19,7 @@
   --color-on-primary: #08080a;
   --color-accent: #a78bfa;
   --color-danger: #fa8484;
+  --color-veil: rgb(0 0 0 / 0.6);
 
   --font-*: initial;
   --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;

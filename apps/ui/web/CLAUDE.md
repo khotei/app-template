@@ -22,12 +22,12 @@
   of features, the component over them, which draws the open route's page and what stands over every
   page (the notices), and beside it a notice's component, the one that holds the open page back,
   in a slot, until the api knows the user, and the frame around that one: the document's `main` and
-  the side panel beside it, whose elements are a `.view`. The frame is drawn before the user is
-  known, by the server too, so nothing in it but its slot calls the api for one. The component over
-  the pages provides the states of `ui/application` every page reads that call nothing for a user
-  (which requests the api left lost); one that does is provided by a component drawn inside the slot
-  held back. A page or a feature reads one by `reads` and does with it what its own place asks. It
-  leaves open what its features call, for the root in `app/bootstrap/` to close.
+  the side panel beside it, a drawer on a phone, whose elements are a `.view`. The frame is drawn
+  before the user is known, by the server too, so nothing in it but its slot calls the api for one.
+  The component over the pages provides the states of `ui/application` every page reads that call
+  nothing for a user (which requests the api left lost); one that does is provided by a component
+  drawn inside the slot held back. A page or a feature reads one by `reads` and does with it what its
+  own place asks. It leaves open what its features call, for the root in `app/bootstrap/` to close.
 - A feature `features/<name>/` is what changes together and could be removed alone, a flat folder
   told apart by suffix, reached by its `index.ts` as `#<name>`. No feature imports another: a state
   two need is in `ui/application`, a look two need goes to `web-kit`, and the page draws them side by
