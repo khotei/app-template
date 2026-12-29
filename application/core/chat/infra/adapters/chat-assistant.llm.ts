@@ -166,6 +166,7 @@ export class ChatAssistant extends Context.Service<
         replyModel.generateText({
           prompt: Arr.map(messages, (message) => ChatAssistantPrompt.buildMessage(message)),
         }),
+      LlmCall.retry,
       LlmCall.ask,
       // The usage as the provider counted it; a count or the name it left out fails the decode.
       Effect.map(({ text, usage, content }) => ({
@@ -188,6 +189,7 @@ export class ChatAssistant extends Context.Service<
     const summarise = Effect.fn('ChatAssistant.summarise')(
       (messages: ReadonlyArray<ContextMessage>) =>
         summaryModel.generateText({ prompt: [ChatAssistantPrompt.buildSummaryRequest(messages)] }),
+      LlmCall.retry,
       LlmCall.ask,
       Effect.map(({ text }) => dropNul(text)),
       Effect.filterOrFail(
@@ -198,6 +200,7 @@ export class ChatAssistant extends Context.Service<
 
     const proposeTitle = Effect.fn('ChatAssistant.proposeTitle')(
       (text: string) => titleModel.generateObject({ prompt: text, schema: TitleObject }),
+      LlmCall.retry,
       LlmCall.ask,
       Effect.map(({ value }) => value.title),
     )

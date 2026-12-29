@@ -157,41 +157,29 @@ describe('LlmCall.ensureFinished', () => {
 })
 
 describe('LlmCall.ask', () => {
-  it.effect('a retryable failure is asked again, then answered', () =>
+  it.effect('a finished answer is handed back', () =>
     Effect.gen(function* () {
-      const { answer, sentAt } = yield* sendScripted([overloaded, finished], (request) =>
-        LlmCall.ask(request),
-      )
-
-      assert.deepStrictEqual(yield* answer, { finishReason: 'stop' })
-      assert.deepStrictEqual(sentAt, [0, 1_000])
+      assert.deepStrictEqual(yield* LlmCall.ask(finished), { finishReason: 'stop' })
     }),
   )
 
-  it.effect.each<{
-    name: string
-    replies: ReadonlyArray<Reply>
-    sentAt: ReadonlyArray<number>
-    message: string
-  }>([
+  it.effect.each<{ name: string; reply: Reply; message: string }>([
     {
       message: 'Test.ask: Internal provider error: Overloaded',
-      name: 'a third failure ends the call',
-      replies: [overloaded, overloaded, overloaded],
-      sentAt: [0, 1_000, 3_000],
+      name: 'a retryable failure',
+      reply: overloaded,
     },
     {
       message: 'the model stopped with finish reason length',
-      name: 'an unfinished answer is not asked again',
-      replies: [finishedFor('length')],
-      sentAt: [0],
+      name: 'an unfinished answer',
+      reply: finishedFor('length'),
     },
-  ])('$name, failing with LlmError', ({ replies, ...expected }) =>
+  ])('$name is not asked again, failing with LlmError', ({ reply, ...expected }) =>
     Effect.gen(function* () {
-      const { answer, sentAt } = yield* sendScripted(replies, (request) => LlmCall.ask(request))
+      const { answer, sentAt } = yield* sendScripted([reply], (request) => LlmCall.ask(request))
 
       const error = yield* answer.pipe(Effect.flip)
-      assert.deepStrictEqual(sentAt, expected.sentAt)
+      assert.deepStrictEqual(sentAt, [0])
       assert.instanceOf(error, LlmError)
       assert.strictEqual(error.message, expected.message)
     }),

@@ -244,6 +244,7 @@ about 30 s the page says "Reply failed. Ask again.", and the next question is ta
 | L2 | A delivery acts on its own Run alone · visible: the unit case at `reply-to-message.use-case.test.ts:751` turned round | minimal | build | done |
 | L3 | The user cancels an answer by the api · visible: a cancelled Run reads `cancelled`, the next ask is taken, a late worker stores nothing | minimal | build | done |
 | L4 | No rule reads a Run's age · visible: `git grep -i overdue -- application` finds nothing; a Run no worker ends waits for a Cancel | minimal | build | done |
+| L5 | Each call to the model names its retry · visible: `LlmCall.retry` stands before `LlmCall.ask` at each call in `chat-assistant.llm.ts` | minimal | build | done |
 
 Resume: the lab's PR into `main`, on the owner's word; reread `SKILL.md`, `step.md`, `review.md`,
 `branches.md`.
@@ -298,6 +299,16 @@ Undone by L4. What it was:
   alone). A count of the attempts adds little: a third delivery fails as the database is down, and
   that try cannot write either.
 
+## L5 — Each call to the model names its retry
+
+### Output
+
+- `LlmCall.retry` is out of the preset `LlmCall.ask`: the reply, the summary and the title each pipe
+  it before `ask`, so a call shows that its request may go three times, and one without the line
+  sends it once. What is worth asking again stays in `kernel/llm/llm-call.ts` alone. No behaviour
+  changes.
+- `LlmCall.retry` piped after `LlmCall.ask` does not compile (tried on the reply: TS2769).
+
 ## Knowledge
 
 - `[D]` 2026-12-29, the owner: "I think both? Like we should support cancel (stop) and guard with
@@ -316,6 +327,12 @@ Undone by L4. What it was:
 - `[D]` 2026-12-29, the owner: no draft PR of a step alone, all steps at once.
 - `[D]` 2026-12-29, the owner, of two hosts' clocks apart: "we already decided that this is not
   case". The rule of L2.5 and L3.5 that dated a Run after the chat's newest one is undone (L0.6).
+- `[D]` 2026-12-29, 12:55 UTC, the owner, of a provider's error: "retry, but no by sqs retry, but
+  retry by effect primitives", in place of "just fail on first attemt" (12:31). 13:05 UTC, of the
+  retry's place: "I think this should be out side of llm-call? Only where we need we should wirte
+  this?", then "yes" to its call at each site with its conditions kept in the kernel. So L5.
+- `[D]` 2026-12-29, 13:07 UTC, the owner: "you could apply everything to 267". Read by the session
+  as the retry and the end of the model's request on a Cancel (`cancel-llm-request`) both.
 - `[N:ai]` `review all`, 2026-12-29, by Intent, Hunt, Rules, Design and Outside: no bug in the main
   path; settled by L0.5 and L0.6, the rest in the roadmap's `Later`.
 
