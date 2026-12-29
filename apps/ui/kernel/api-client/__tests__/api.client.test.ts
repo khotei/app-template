@@ -2,6 +2,8 @@ import { assert, describe, it } from '@effect/vitest'
 import { Effect, Schema } from 'effect'
 import { HttpClientError } from 'effect/http'
 
+import { RequestInvalidError } from '@app-template/application/public/rest-api'
+
 import { ApiClient } from '#kernel/api-client/api.client'
 import { ApiError } from '#kernel/api-client/api.model'
 import {
@@ -60,14 +62,13 @@ describe('ApiClient', () => {
 
   it.effect('fails a refused request with the fields the api refused', () =>
     Effect.gen(function* () {
-      const issues = [{ message: 'Missing key', path: ['title'] }]
+      const refused = yield* Schema.encodeEffect(RequestInvalidError)(
+        new RequestInvalidError({ issues: [{ message: 'Missing key', path: ['title'] }] }),
+      )
 
-      const error = yield* failHealth(answerJson({ _tag: 'RequestInvalidError', issues }, 400))
+      const error = yield* failHealth(answerJson(refused, 400))
 
-      assert.deepStrictEqual(yield* Schema.encodeEffect(ApiError)(error), {
-        _tag: 'RequestInvalidError',
-        issues,
-      })
+      assert.deepStrictEqual(yield* Schema.encodeEffect(ApiError)(error), refused)
     }),
   )
 })

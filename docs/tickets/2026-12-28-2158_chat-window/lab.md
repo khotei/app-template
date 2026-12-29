@@ -486,7 +486,9 @@ Reading order in each: model, its callers, their tests.
   message, not a tag of its class (L1.33).
 - `[D]` 2026-12-29, the same review: "Why we create own copy of errors on ui? Should we use errors
   yielded from api client?" The copies go, `IdentityUnknownError`'s too, and the repository passes
-  the client's errors on (L1.34). The files and types of the steps above are as they were planned.
+  the client's errors on (L1.34). Then, "Is it good place to re-export? […] Or inside repository??":
+  inside the repository, which takes the chat's errors from the contract, and the kernel names none
+  of them (L1.35). The files and types of the steps above are as they were planned.
 
 The states of the chat, as the owner agreed to them:
 

@@ -5,11 +5,12 @@ import { HtmlCommand } from 'effect/ui/html'
 import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing'
 import { Locator } from 'effect/ui/testing'
 
-import { ChatNotFoundError, IdentityUnknownError } from '@app-template/ui-kernel/api-client'
+import { IdentityUnknownError } from '@app-template/ui-kernel/api-client'
 import { invalidError, unreachedError } from '@app-template/ui-kernel/api-client/testing'
 import { AskMessage, CreateChat } from '@app-template/ui/chat/logic'
 import {
   chatId,
+  chatNotFoundError,
   firstMessage,
   firstQuestion,
   runActiveError,
@@ -96,7 +97,7 @@ describe('AskForm', () => {
       notice: 'Your message was not sent. The assistant was still replying.',
     },
     {
-      error: new ChatNotFoundError({ id: chatId }),
+      error: chatNotFoundError,
       notice: 'Your message was not sent. The chat does not exist.',
     },
     { error: invalidError, notice: 'Your message was not sent.' },

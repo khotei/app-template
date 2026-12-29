@@ -4,7 +4,7 @@ import { UiSchema } from 'effect/ui'
 
 import { MessagePolicy } from '#chat/domain/message/message-policy'
 import { Message } from '#chat/domain/message/message.model'
-import type { ListMessagesError } from '#chat/queries/list-messages.query'
+import type { ListMessagesError } from '#chat/infra/chat.repository'
 
 /** Empty only while no read has succeeded: a chat is made with its first message. */
 const read = { messages: Schema.Array(Message) }

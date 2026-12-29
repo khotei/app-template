@@ -2,16 +2,17 @@ import { assert, describe, it } from '@effect/vitest'
 import { Cause, Option } from 'effect'
 import { AsyncResult } from 'effect/reactivity'
 
-import { ChatNotFoundError, IdentityUnknownError } from '@app-template/ui-kernel/api-client'
+import { IdentityUnknownError } from '@app-template/ui-kernel/api-client'
 import {
   invalidError,
   otherShapeError,
   unreachedError,
 } from '@app-template/ui-kernel/api-client/testing'
 
+import type { ListMessagesError } from '#chat/infra/chat.repository'
 import { ChatScreen, ChatScreenPolicy } from '#chat/logic/chat-screen.logic'
-import type { ListMessagesError } from '#chat/queries/list-messages.query'
-import { awaitedMessages, chatId, repliedMessages } from '#testing/chat/chat.test-fixture'
+import { chatNotFoundError } from '#testing/chat/chat-api.test-fixture'
+import { awaitedMessages, repliedMessages } from '#testing/chat/chat.test-fixture'
 
 const none = { messages: [] }
 const awaited = { messages: awaitedMessages }
@@ -58,7 +59,7 @@ describe('ChatScreenPolicy.build', () => {
     },
     {
       name: 'a chat not found after a read',
-      result: failAfterRead(new ChatNotFoundError({ id: chatId })),
+      result: failAfterRead(chatNotFoundError),
       screen: ChatScreen.NotFound(replied),
     },
     {
