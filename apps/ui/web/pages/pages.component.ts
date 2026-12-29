@@ -5,7 +5,7 @@ import { ToastProvider } from 'effect/ui/kit'
 
 import { ApiClientListener } from '@app-template/ui/api-client/logic'
 import { IdentityText } from '@app-template/ui/identity/domain'
-import { UserRecognition } from '@app-template/web/identity'
+import { IdentityRecognition } from '@app-template/web/identity'
 import { Button } from '@app-template/web/kit/button.view'
 import { InlineAlert } from '@app-template/web/kit/card.view'
 import { PageFrame } from '@app-template/web/kit/page-frame.view'
@@ -54,7 +54,7 @@ export const Pages = Html.component({
         onEmit: ({ id }) => PagesMessage.DismissedToast({ id }),
         view: (toastProvider) =>
           h.div.children(
-            UserRecognition(h, {
+            IdentityRecognition(h, {
               fallback: () => ApiFailed,
               key: String(recognitionAttempt),
               slots: {
@@ -73,7 +73,7 @@ export const Pages = Html.component({
                   content: [Notice.children(Spinner(h, IdentityText.loading))],
                 }),
                 succeeded: Page,
-              } satisfies Record<Component.Slots<typeof UserRecognition>, unknown>,
+              } satisfies Record<Component.Slots<typeof IdentityRecognition>, unknown>,
             }),
             ApiClientNotifier(h, {}),
             Toasts(h, toastProvider),
