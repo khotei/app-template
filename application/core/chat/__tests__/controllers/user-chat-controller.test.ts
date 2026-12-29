@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { DateTime, Effect, Option, Struct } from 'effect'
+import { Array as Arr, DateTime, Effect, Option, String as Str, Struct } from 'effect'
 import { Spy } from 'effect/testing'
 
 import type { UserId } from '@app-template/application/user/domain'
@@ -8,6 +8,7 @@ import { assertSchemaEquals, epoch, ranWith } from '@app-template/packages/testi
 
 import { UserChatController } from '#chat/controllers/user-chat-controller'
 import { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
+import { ChatId } from '#chat/domain/chat/chat.util'
 import type { ChatsSelectOptions, ChatsWhere, ChatWhere } from '#chat/infra/data/chat.repository'
 import type { MessagesWhere, MessageWhere } from '#chat/infra/data/message.repository'
 import type { RunWhere } from '#chat/infra/data/run.repository'
@@ -26,6 +27,14 @@ import {
   stranger,
 } from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
+
+/** The id of the chat at `index` of a listing. */
+const listedId = (index: number) =>
+  ChatId.make(`0192d4e0-7b3a-7c00-8000-${Str.padStart(12, '0')(String(index))}`)
+
+/** The first `count` chats of a listing. */
+const listedChats = (count: number) =>
+  Arr.makeBy(count, (index) => new Chat({ ...chat, id: listedId(index) }))
 
 type ChatCall = (
   userChats: UserChatController['Service'],
@@ -53,7 +62,14 @@ const strangerCalls: ReadonlyArray<{
 
 describe('UserChatController', () => {
   describe('listChats', () => {
-    it.effect("reads the user's chats, the newest first", () => {
+    it.effect.each([
+      { cursor: undefined, name: 'from the newest, given no cursor', where: { userId: owner } },
+      {
+        cursor: chat.id,
+        name: 'from the cursor it is given',
+        where: { id: { to: chat.id }, userId: owner },
+      },
+    ])("reads the user's chats $name, the newest first, one past the page", ({ cursor, where }) => {
       const select = Spy.effect(
         (_read: { readonly options: ChatsSelectOptions | undefined; readonly where: ChatsWhere }) =>
           Effect.succeed([chat]),
@@ -61,11 +77,10 @@ describe('UserChatController', () => {
       return Effect.gen(function* () {
         const userChats = yield* UserChatController
 
-        const listed = yield* userChats.listChats({ userId: owner })
+        yield* userChats.listChats({ userId: owner }, cursor)
 
-        assert.deepStrictEqual(listed, [chat])
         assert.deepStrictEqual(yield* ranWith(select), [
-          { options: { orderBy: EntityOrder.latest }, where: { userId: owner } },
+          { options: { limit: 51, orderBy: EntityOrder.latestById }, where },
         ])
       }).pipe(
         Effect.provide(
@@ -75,6 +90,32 @@ describe('UserChatController', () => {
         ),
       )
     })
+
+    it.effect.each([
+      { found: [], items: [], name: 'no chat', nextCursor: Option.none() },
+      {
+        found: listedChats(50),
+        items: listedChats(50),
+        name: 'a full page',
+        nextCursor: Option.none(),
+      },
+      {
+        found: listedChats(51),
+        items: listedChats(50),
+        name: 'one chat past a page',
+        nextCursor: Option.some(listedId(50)),
+      },
+    ])(
+      'of $name found answers at most a page, and as the next cursor the chat past it, if any',
+      ({ found, items, nextCursor }) =>
+        Effect.gen(function* () {
+          const userChats = yield* UserChatController
+
+          const page = yield* userChats.listChats({ userId: owner })
+
+          assert.deepStrictEqual(page, { items, nextCursor })
+        }).pipe(Effect.provide(layerChatTest({ chats: { select: () => Effect.succeed(found) } }))),
+    )
   })
 
   describe('getChat', () => {

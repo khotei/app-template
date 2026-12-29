@@ -46,8 +46,7 @@ A ticket's branches, their merges and where its rounds stay:
 | 41 | [`browser-tests`](#41-browser-tests) | `test` | `chat-window` L1 | planned |
 | 42 | [`kit-base`](#42-kit-base) | `feat` | `chat-window` L1 | planned |
 | 43 | [`app-shell`](#43-app-shell) | `feat` | 42 | planned |
-| 44 | [`chat-pages`](#44-chat-pages) | `feat` | — | planned |
-| 45 | [`chat-list`](#45-chat-list) | `feat` | 43, 44 | planned |
+| 45 | [`chat-list`](#45-chat-list) | `feat` | 43 | planned |
 | 46 | [`chat-title`](#46-chat-title) | `feat` | 45, 48 | planned |
 | 47 | [`chat-actions`](#47-chat-actions) | `feat` | 45 | planned |
 | 48 | [`chat-history`](#48-chat-history) | `feat` | 42 | planned |
@@ -221,8 +220,8 @@ A ticket's branches, their merges and where its rounds stay:
 - **Out of scope.** A limit on what a user spends (built by `spend-limits`: `RunLimiter` in
   `application/core/chat/services/run-limiter.ts`); what makes a user cost
   something ([`identity-cost`](#35-identity-cost)); the AWS stack's own settings
-  ([`aws-deployment`](#9-aws-deployment)); pagination, which is
-  [`chat-pages`](#44-chat-pages) and [`chat-history`](#48-chat-history); a secret's rotation and
+  ([`aws-deployment`](#9-aws-deployment)); the messages' pagination, which is
+  [`chat-history`](#48-chat-history); a secret's rotation and
   revocation, which wait for [Authentication with Jose](#authentication-with-jose).
 - **Open questions for its Shape.** Which request `recognise` refuses (a required
   header, visible in the contract, or `Sec-Fetch-Site`); the body
@@ -441,7 +440,6 @@ text) and a chat a user works in: tickets [`kit-base`](#42-kit-base) to
   graph LR
     L1["chat-window L1"] --> K["kit-base"]
     K --> S["app-shell"] --> CL["chat-list"] --> CA["chat-actions"]
-    CP["chat-pages"] --> CL
     K --> CH["chat-history"] --> CT["chat-title"]
     CL --> CT
     K --> RM["reply-markdown"] --> CW["chat-waiting"]
@@ -505,18 +503,6 @@ text) and a chat a user works in: tickets [`kit-base`](#42-kit-base) to
   user.
 - **Status.** Planned.
 
-### 44. `chat-pages`
-
-- **Goal.** `GET /chats` answers a page and the cursor of the next, where it answers the whole list
-  today (`application/public/rest-api/chat/chat.http.ts`). Nothing calls it from the web yet.
-- **Scope.** The contract, the read and its e2e. The cursor is opaque, so the order can change later
-  with no break of the contract.
-- **Out of scope.** The messages' pages ([`chat-history`](#48-chat-history)): the web of
-  `chat-window` reads them.
-- **Open question for its Shape.** The order: by creation, as today, or by the last activity, so an
-  old chat rises with a new question, at the cost of a column. Proposed: as today.
-- **Status.** Planned.
-
 ### 45. `chat-list`
 
 - **Goal.** The panel lists the user's chats: the open one marked, a reply under way or failed
@@ -525,6 +511,10 @@ text) and a chat a user works in: tickets [`kit-base`](#42-kit-base) to
   `Skeleton`, `StateNotice`. The next page has its own states: loading, failed with a button to try
   again, the end. What must stay fresh (a chat with no title yet or with a reply under way) is read
   by `GET /chats/:chatId`, apart from the pages, as `paged-list-is-not-polled` asks.
+- **Inherits from `chat-pages` (2026-12-29).** `GET /chats` answers `{ items, nextCursor }`, 50 chats
+  at most, the newest created first. `HtmlMount.OnScreen` takes no `root`, so inside a list with a
+  scroll of its own its `rootMargin` loads nothing early (run in Chromium): a mark some rows before
+  the end does.
 - **Open question for its Shape.** A title comes later from a worker, and never when its generation
   fails: the words in its place, and how long it is asked for.
 - **Status.** Planned.
@@ -551,8 +541,12 @@ text) and a chat a user works in: tickets [`kit-base`](#42-kit-base) to
 - **Goal.** A long chat opens at once at its end, and older messages load as the user scrolls up,
   the text under the eyes staying in place. The api and the web in one ticket.
 - **Scope.**
-  - `GET /chats/:chatId/messages` answers the newest page and a cursor; the web draws it oldest
-    first.
+  - `GET /chats/:chatId/messages` answers the newest page and a cursor, as `GET /chats` does by
+    `UserChatController.listChats`; the web draws it oldest first.
+  - A page bounded by the id is ordered by the id: under `createdAt`, `id` it lost a row in a run. So
+    the key of `messages` over its chat turns to `(chatId, id)`, the context's read
+    (`ChatContextReader`), bounded by the id under `createdAt` order today, moves to the same order,
+    and the integration test that pins "creation order, not id order" is settled.
   - `ListMessages` becomes a `Query.InfiniteService`, which has no `set`, so how `AskMessage` puts a
     question in the list is written anew: the question still shows at once, also when the next read
     fails.
@@ -626,6 +620,17 @@ What a ticket's `Later` leaves unresolved at its PR: edge cases, error paths, ha
 questions. One section per ticket; each item says what goes wrong, with its file and symbol, why
 it was left, and the ways out to weigh. A design audit has a section too. A ticket that takes an
 item moves it into its own `Later` and deletes it here.
+
+### From `chat-pages`
+
+- (2026-12-29) A user's chats are listed by creation, the owner's choice for now, so an old chat
+  asked in again stays where it was. An order by last activity needs a column an ask and a reply
+  write, an index over it, and a cursor of the pair, that time and the id, which `Where.encode` cannot
+  bound yet; a web open across that deploy is reloaded. After [`stuck-runs`](#54-stuck-runs), which
+  changes the same writes.
+- (2026-12-29) The first page of a user who holds a large share of all chats, many newer ones of
+  others above them, may walk `chats_pkey` backward: 24 ms in place of 0.4 ms, seen at 9% of 220,000
+  chats. Left as rare; to look at again once a deployed database shows it.
 
 ### From `queue-events`
 

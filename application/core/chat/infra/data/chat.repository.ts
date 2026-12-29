@@ -17,6 +17,7 @@ import {
   EntityOrder,
   type SelectOptionsOf,
   Where,
+  type WhereValue,
 } from '@app-template/kernel/data'
 import { DbFilter, DbQuery, DbUpdate } from '@app-template/packages/db'
 import { type InsertOf, SchemaRowCodec } from '@app-template/packages/schema'
@@ -27,7 +28,9 @@ import { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
 export type ChatInsert = InsertOf<typeof Chat>
 
 /** A read of many names the user whose chats it reads, narrowed by the rest. */
-export type ChatsWhere = Types.Simplify<Partial<Pick<Chat, 'id' | 'title'>> & Pick<Chat, 'userId'>>
+export type ChatsWhere = Types.Simplify<
+  Partial<Pick<Chat, 'title'>> & Pick<Chat, 'userId'> & { readonly id?: WhereValue<Chat['id']> }
+>
 
 /** The order of a read of many, and the most chats it answers. */
 export type ChatsSelectOptions = Types.Simplify<
