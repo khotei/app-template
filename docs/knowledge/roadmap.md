@@ -570,7 +570,8 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
 - **Scope.** `Orb`, `Thinking`, the states of `Chat`. The notice of a lost api covers the first
   question in a window 1100 px wide (seen in L1's run). A link that looks as a button does,
   standing beside `Button` over the same look; made by this ticket or by
-  [`app-shell`](#43-app-shell).
+  [`app-shell`](#43-app-shell). A server that does not answer is a `status` with a spinner in the
+  design, an alert today.
 - **Status.** Planned.
 
 ### 51. `home-look`
@@ -579,7 +580,8 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
   long text, the line that the assistant can be wrong, a narrow screen.
 - **Scope.** `Orb`, `FieldBox`, `Chip`, `Prompts`, `AskForm`; a title of the home page's own: today
   every page has the one of `apps/ui/web/index.html`, which goes once pages set theirs. The first to
-  start of this ticket and [`chat-title`](#46-chat-title) does that.
+  start of this ticket and [`chat-title`](#46-chat-title) does that. The field grows to 208 px in
+  the design, to 240 px today.
 - **Open question for its Shape.** When the metal rim of Send turns: in the design all the while the
   field has the focus, so also as the user types; today on Send's own focus alone. Proposed: as in
   the design, still under reduced motion.

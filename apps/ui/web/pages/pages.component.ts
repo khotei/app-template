@@ -4,11 +4,11 @@ import { Html } from 'effect/ui/html'
 import { ToastProvider } from 'effect/ui/kit'
 
 import { InlineAlert } from '@app-template/ui-packages/web-kit/card.view'
+import { CenteredPage } from '@app-template/ui-packages/web-kit/centered-page.view'
 import { Toasts } from '@app-template/ui-packages/web-kit/toasts.view'
 import { ApiClientListener } from '@app-template/ui/api-client/logic'
 
 import { ApiClientNotifier, noticeId } from '#pages/api-client-notifier.component'
-import { CenteredPage } from '#pages/centered-page.view'
 import { ChatPage } from '#pages/chat/chat.page'
 import { HomePage } from '#pages/home/home.page'
 import { IdentityGate } from '#pages/identity-gate.component'

@@ -1,11 +1,11 @@
 import type { Html } from 'effect/ui/html'
 
 import { InlineAlert } from '@app-template/ui-packages/web-kit/card.view'
+import { CenteredPage } from '@app-template/ui-packages/web-kit/centered-page.view'
 import { Spinner } from '@app-template/ui-packages/web-kit/spinner.view'
 import { type ChatId, ChatText } from '@app-template/ui/chat/domain'
 
 import { Chat } from '#chat'
-import { CenteredPage } from '#pages/centered-page.view'
 import { PagesRoute } from '#pages/pages.route'
 
 /** `/chats/:chatId`: an open chat, or an alert in its place once a bug breaks it. */
