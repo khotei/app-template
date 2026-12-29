@@ -1,4 +1,4 @@
-/** What a user reads of an open chat, beside its messages. */
+/** What a user reads of a chat, one still to be made too, beside its messages. */
 export class ChatText {
   static readonly loading = 'Loading…'
 
@@ -14,6 +14,9 @@ export class ChatText {
 
   /** What stands where the reply would. */
   static readonly replyFailed = 'Reply failed.'
+
+  /** What stands under the form a user asks with. */
+  static readonly fallible = 'The assistant can be wrong.'
 
   /** What a user who does not look at the chat is told of a reply. */
   static readonly replying = 'The assistant is replying'

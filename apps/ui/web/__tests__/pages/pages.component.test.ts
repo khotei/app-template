@@ -175,6 +175,21 @@ describe('Pages', () => {
     })
   })
 
+  it.effect("names the home page in the browser's tab, and a chat by the app alone", () => {
+    const { fetch } = scriptApi(knownUser(answerReplied))
+    return Effect.gen(function* () {
+      const router = yield* Router.Router
+      const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+      yield* play.expect(field).toHaveCount(1)
+      assert.strictEqual(play.root.head().title, 'New chat · App Template')
+
+      yield* router.navigate(chat)
+      yield* play.expect(reply).toHaveCount(1)
+
+      assert.strictEqual(play.root.head().title, 'App Template')
+    }).pipe(Effect.provide(layerBrowserTest(home, fetch)))
+  })
+
   describe('a chat', () => {
     it.effect('opens at its own address as a question makes it, and its reply comes', () => {
       const { calls, fetch } = scriptApi({

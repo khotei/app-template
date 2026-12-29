@@ -1,5 +1,5 @@
 import { Schema } from 'effect'
-import { Component, Router, UiSchema } from 'effect/ui'
+import { Component, Head, Router, UiSchema } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 import { ToastProvider } from 'effect/ui/kit'
 
@@ -14,6 +14,8 @@ import { HomePage } from '#pages/home/home.page'
 import { IdentityGate } from '#pages/identity-gate.component'
 import { PagesRoute } from '#pages/pages.route'
 import { UserUnknownNotifier } from '#pages/user-unknown-notifier.component'
+
+const appName = 'App Template'
 
 const PagesMessage = UiSchema.TaggedEnum({
   ChangedRoute: { route: PagesRoute },
@@ -31,6 +33,8 @@ export const Pages = Html.component({
   props: Schema.Struct({ route: PagesRoute }),
 })
   .make({
+    // The app's name is the title of a page with none of its own, and the end of any other's.
+    head: () => [Head.title(appName), Head.titleTemplate((title) => `${title} · ${appName}`)],
     init: ($) => ({ route: $.props.route }),
     subscriptions: ({ model }) => [
       Router.subscription(PagesRoute, model.route, (route) => PagesMessage.ChangedRoute({ route })),

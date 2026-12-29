@@ -55,6 +55,7 @@ describe('Root', () => {
           `<(\\w+)\\b[^>]* id="root"[^>]*>(?:(?!</\\1>).)*<div[^>]* role="status" aria-label="Loading…"`,
         ),
       )
+      assert.deepStrictEqual(html.match(/(?<=<title[^>]*>).*?(?=<\/title>)/g), ['App Template'])
       // No query settled on the server: the page's calls are left to the browser.
       assert.match(
         html,
