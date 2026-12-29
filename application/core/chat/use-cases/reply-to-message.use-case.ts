@@ -11,11 +11,10 @@ import { ChatFactory } from '#chat/domain/chat/chat-factory'
 import { MessageFactory } from '#chat/domain/message/message-factory'
 import { RunCompletion } from '#chat/domain/run/run-completion'
 import { RunFactory } from '#chat/domain/run/run-factory'
-import { RunPickup } from '#chat/domain/run/run-pickup'
 import { RunPolicy } from '#chat/domain/run/run-policy'
 import {
   type Run,
-  type RunFinishedError,
+  RunFinishedError,
   type RunNotFoundError,
   RunStartedError,
   type StartedRun,
@@ -83,19 +82,23 @@ export class ReplyToMessageUseCase extends Context.Service<
     })
 
     /**
-     * Runs `work` with `run` started: a queued Run starts, a started one fails as abandoned with
-     * `RunStartedError`, and any outcome of `work` but success, an interrupt included, fails the
-     * Run it started where that has not ended meanwhile. The first write is guarded by the status
-     * the Run was read in, the last by the one the first wrote.
+     * Runs `work` with the queued `run` started; any outcome of `work` but success, an interrupt
+     * included, fails the Run where that has not ended meanwhile. One found started fails with
+     * `RunStartedError`, as no one can tell a dead worker's Run from a live one's, and one that has
+     * ended is refused, `RunFinishedError`, unwritten.
      */
     const withRun = Effect.fn('ReplyToMessageUseCase.withRun')(function* <A, E, R>(
       run: Run,
       work: (started: StartedRun) => Effect.Effect<A, E, R>,
     ) {
-      const next = yield* RunPickup.startOrAbandonRun(run)
-      const started = yield* runs.update(next, { status: [run.status] })
-      if (started.status === 'failed') return yield* new RunStartedError({ id: started.id })
+      if (RunPolicy.isStarted(run)) {
+        const error = new RunStartedError({ id: run.id })
+        yield* failRun(run, Cause.fail(error))
+        return yield* error
+      }
+      if (!RunPolicy.isQueued(run)) return yield* new RunFinishedError({ id: run.id })
 
+      const started = yield* runs.update(RunFactory.moveToStarted(run), { status: [run.status] })
       return yield* work(started).pipe(Effect.onError((cause) => failRun(started, cause)))
     })
 

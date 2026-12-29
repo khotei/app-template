@@ -115,8 +115,8 @@ _Avoid_: Stop, abort, interrupt (Effect's, of a fiber)
 
 **Pickup**:
 The moment a worker takes the Run its event names to answer the user's message
-(`RunPickup.startOrAbandonRun`): a queued Run is started; one found already started is abandoned: it
-is stored as failed. A Run that has ended is refused (`RunFinishedError`).
+(`ReplyToMessageUseCase.reply`): a queued Run is started; one found already started is stored as
+failed (`RunStartedError`). A Run that has ended is refused (`RunFinishedError`).
 _Avoid_: Claim, receive (SQS's), start (a move to `started` alone)
 
 **Reply**:

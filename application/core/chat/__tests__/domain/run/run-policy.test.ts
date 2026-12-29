@@ -25,6 +25,18 @@ describe('RunPolicy.isActive', () => {
   })
 })
 
+describe('RunPolicy.isQueued', () => {
+  it.each<{ readonly run: Run; readonly queued: boolean }>([
+    { queued: true, run: queuedRun },
+    { queued: false, run: startedRun },
+    { queued: false, run: completedRun },
+    { queued: false, run: failedRun },
+    { queued: false, run: cancelledRun },
+  ])('is $queued of a $run.status Run', ({ queued, run }) => {
+    assert.strictEqual(RunPolicy.isQueued(run), queued)
+  })
+})
+
 describe('RunPolicy.isStarted', () => {
   it.each<{ readonly run: Run; readonly started: boolean }>([
     { run: queuedRun, started: false },

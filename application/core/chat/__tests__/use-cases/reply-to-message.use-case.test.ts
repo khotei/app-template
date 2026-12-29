@@ -436,6 +436,18 @@ describe('ReplyToMessageUseCase', () => {
       },
     )
 
+    it.effect('of a Run some worker started, cancelled before it is failed, writes nothing', () => {
+      const repositories = replyRepositories({
+        getRun: readInTurn(Effect.succeed(startedRun), Effect.succeed(cancelledRun)),
+      })
+      return Effect.gen(function* () {
+        const error = yield* reply.pipe(Effect.flip)
+
+        assert.instanceOf(error, RunStartedError)
+        assert.deepStrictEqual(yield* repositories.runs.updates, [])
+      }).pipe(Effect.provide(layerChatTest(repositories.mocks)))
+    })
+
     it.effect(
       'whose chat the database finds none of dies, failing the Run it started with ChatNotFoundError',
       () => {
@@ -1074,16 +1086,21 @@ describe('ReplyToMessageUseCase', () => {
         ),
       )
     })
-    it.effect(
-      'of a Run that has ended fails RunFinishedError, writing nothing and asking no assistant',
-      () => {
+
+    it.effect.each<{ readonly run: Run }>([
+      { run: completedRun },
+      { run: failedRun },
+      { run: cancelledRun },
+    ])(
+      'of a $run.status Run fails RunFinishedError, writing nothing and asking no assistant',
+      ({ run }) => {
         const assistant = recordChatAssistant({ reply: Effect.succeed(sure) })
-        const getRun = Spy.effect((_where: RunWhere) => Effect.succeed(completedRun))
+        const getRun = Spy.effect((_where: RunWhere) => Effect.succeed(run))
         const repositories = replyRepositories({ getRun })
         return Effect.gen(function* () {
           const error = yield* reply.pipe(Effect.flip)
 
-          assertSchemaEquals(RunFinishedError, error, new RunFinishedError({ id: completedRun.id }))
+          assertSchemaEquals(RunFinishedError, error, new RunFinishedError({ id: run.id }))
           assert.deepStrictEqual(yield* ranWith(getRun), [
             { chatId, id: queuedRun.id, userId: owner },
           ])

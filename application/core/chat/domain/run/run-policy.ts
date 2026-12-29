@@ -7,6 +7,9 @@ export class RunPolicy {
   /** A Run still in flight. */
   static readonly isActive = Run.isAnyOf(activeRunStatuses)
 
+  /** A Run no worker has taken yet, the one a reply starts. */
+  static readonly isQueued = Run.isAnyOf(['queued'])
+
   /** A Run a worker answers, the one a reply completes. */
   static readonly isStarted = Run.isAnyOf(['started'])
 
