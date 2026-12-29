@@ -182,7 +182,8 @@ What one request the language model's client sends used (`LlmRequestUsage`): ans
 token counts and stop reason; partly answered, its answer begun and never ended, with its prompt's
 counts and the bytes of the text that came; or unanswered, cut or interrupted before an answer
 began, known by its bytes and `max_tokens`. Each of a call's retries is a request of its own; a 529
-or another answered failure is billed by no one and has none.
+or another answered failure is billed by no one and has none, nor has a request whose stream failed
+before its answer began.
 _Avoid_: Attempt, try
 
 **Recorder**:

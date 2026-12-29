@@ -34,42 +34,30 @@ export class UserLlmUsageMeter extends LlmUsageMeter.Class<UserLlmUsageMeter, Us
         owner: UserLlmUsageOwner,
         usage: LlmRequestUsage,
       ) {
-        const billed = yield* Match.valueTags(usage, {
-          Answered: ({ model, usage, stopReason }) =>
-            Effect.all(
-              {
-                model: Schema.decodeUnknownEffect(LlmModel)(model),
-                outcome: Schema.decodeUnknownEffect(LlmUsage.fields.outcome)(stopReason),
-              },
-              { concurrency: 1 },
-            ).pipe(
-              Effect.map((decoded) => ({
-                _tag: 'Answered' as const,
-                ...owner,
-                ...decoded,
-                ...usage,
-              })),
-            ),
-          PartlyAnswered: ({ model, textBytes, usage }) =>
-            Schema.decodeUnknownEffect(LlmModel)(model).pipe(
-              Effect.map((decoded) => ({
+        const billed = yield* Effect.gen(function* () {
+          const model = yield* Schema.decodeUnknownEffect(LlmModel)(usage.model)
+          return yield* Match.valueTags(usage, {
+            Answered: ({ stopReason, usage }) =>
+              Schema.decodeUnknownEffect(LlmUsage.fields.outcome)(stopReason).pipe(
+                Effect.map((outcome) => ({
+                  _tag: 'Answered' as const,
+                  ...owner,
+                  ...usage,
+                  model,
+                  outcome,
+                })),
+              ),
+            PartlyAnswered: ({ textBytes, usage }) =>
+              Effect.succeed({
                 _tag: 'PartlyAnswered' as const,
                 ...owner,
                 ...usage,
-                model: decoded,
+                model,
                 textBytes,
-              })),
-            ),
-          Unanswered: ({ model, bytes, maxTokens }) =>
-            Schema.decodeUnknownEffect(LlmModel)(model).pipe(
-              Effect.map((decoded) => ({
-                _tag: 'Unanswered' as const,
-                ...owner,
-                bytes,
-                maxTokens,
-                model: decoded,
-              })),
-            ),
+              }),
+            Unanswered: ({ bytes, maxTokens }) =>
+              Effect.succeed({ _tag: 'Unanswered' as const, ...owner, bytes, maxTokens, model }),
+          })
         }).pipe(
           Effect.catchTag('SchemaError', ({ message }) =>
             Effect.die(`a request of ${usage.model} a usage cannot hold: ${message}`),

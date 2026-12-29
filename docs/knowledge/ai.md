@@ -123,7 +123,8 @@ assistant itself over a scripted Anthropic API (`@app-template/kernel/llm/testin
 ## Each request's usage
 
 Every request of a metered call the provider may bill becomes a priced row of `llm_usages`, a
-usage, keyed to the user it is billed to ([glossary.md › Usage](glossary.md#usage)):
+usage, keyed to the user it is billed to ([glossary.md › Usage](glossary.md#usage)), but one whose
+stream failed before its answer began, which leaves none:
 
 1. A chat service that meters a call pipes `UserLlmUsageMeter.billTo({ userId, purpose })` (the
    `usage` module's meter, which its entry exports, the kernel's `LlmUsageMeter` over a user's
@@ -208,7 +209,7 @@ ends as `LlmError`, a refusal too. The title's handler logs either and leaves th
 Four Effect modules of `effect/ai` a reader would reach for are left alone on purpose: `Chat`, since
 the history lives in the database and every request is rebuilt from it; `Model`, since each
 assistant holds its one `LanguageModel` value; `ResponseIdTracker`, since Anthropic's Messages API
-keeps no server-side history; and `AnthropicConfig`, since the wait is set once, by
-`AnthropicClient.make`'s `transformClient`, for every request. What every other Effect module of the
+keeps no server-side history; and `AnthropicConfig`, since no request changes the
+`HttpClient` it goes through. What every other Effect module of the
 two vendored
 folders is: its first comment.

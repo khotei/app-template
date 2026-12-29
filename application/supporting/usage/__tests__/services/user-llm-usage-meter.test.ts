@@ -299,23 +299,26 @@ describe('UserLlmUsageMeter', () => {
       },
     )
 
-    it.effect('of an answer with no stop reason dies naming its model, writing nothing', () => {
-      const { insert, inserts } = recordInserts<LlmUsage>()
-      return Effect.gen(function* () {
-        const defect = yield* sendBilledTo({
-          purpose: LlmUsagePurpose.make('reply'),
-          userId: user,
-        }).pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
+    it.effect(
+      'of an answer whose stop reason a usage cannot hold dies naming its model, writing nothing',
+      () => {
+        const { insert, inserts } = recordInserts<LlmUsage>()
+        return Effect.gen(function* () {
+          const defect = yield* sendBilledTo({
+            purpose: LlmUsagePurpose.make('reply'),
+            userId: user,
+          }).pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
 
-        assert.include(String(defect), 'a request of claude-sonnet-5-5 a usage cannot hold')
-        assert.deepStrictEqual(yield* inserts, [])
-      }).pipe(
-        Effect.provide(
-          layerUserLlmUsageMeterTest(insert, () =>
-            Effect.succeed(buildAnthropicAnswer('Hello', null)),
+          assert.include(String(defect), 'a request of claude-sonnet-5-5 a usage cannot hold')
+          assert.deepStrictEqual(yield* inserts, [])
+        }).pipe(
+          Effect.provide(
+            layerUserLlmUsageMeterTest(insert, () =>
+              Effect.succeed(buildAnthropicAnswer('Hello', 'compaction')),
+            ),
           ),
-        ),
-      )
-    })
+        )
+      },
+    )
   })
 })

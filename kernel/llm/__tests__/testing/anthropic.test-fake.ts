@@ -85,9 +85,7 @@ export const buildAnthropicAnswer = (
   stopReason: Generated.BetaStopReason | null = 'end_turn',
 ) => {
   const { end, start, texts } = buildAnthropicEvents([text], stopReason)
-  return new Response(Arr.join([start, ...texts, ...end], ''), {
-    headers: { 'content-type': 'text/event-stream' },
-  })
+  return buildAnthropicStream([start, ...texts, ...end])
 }
 
 /** A fixture: Anthropic's refusal of a request, which no caller sends again. */

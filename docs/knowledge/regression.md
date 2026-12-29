@@ -45,7 +45,8 @@ it; as a Lambda, the api answers at the `apps.api.url` the start prints.
 
 **Cost.** Every create, ask and retry reaches a billed provider, and a create with no title sends a
 second, small request. The table's *Asks* column counts them: 19 for every row that can be run.
-An interrupted reply is charged to its user by what came of it (E6).
+A reply interrupted once its answer began is charged to its user by what came of it, before that at
+about $0.16 (E6).
 
 The first terminal, where Ctrl-C stops the app. The log holds the database's password, which the
 start prints on purpose, so it stays in a folder only you can read, and no line of it is pasted
@@ -161,7 +162,7 @@ start, never in `.env` ([the starts](#the-starts)).
 | E3 | A content type that is not JSON | `curl -s -b "$RUN/a.jar" -w '\n%{http_code}\n' "$API/chats/$CHAT/messages" -H 'content-type: text/plain' -d '{"text":"hi"}'`; the same type on a rename, `-X PATCH "$API/chats/$CHAT"` with a `title` | a status the contract lists, nothing stored | 0 | known deviation, 2026-12-27: [415 in plain text](#known-deviations) |
 | E4 | Half an emoji pair in a text | `req a POST "/chats/<id>/messages" -d '{"text":"half \ud83d"}'`, then read the message | one text in both answers, or 400 | 1 | known deviation, 2026-12-27: [the read differs from the ask's answer](#known-deviations) |
 | E5 | A wrong method, or no such route | `req a PUT /chats`; `req a GET /nothing` | 404 with an empty body, which is Effect's router's | 0 | holds, 2026-12-27 |
-| E6 | The usage of an interrupted reply | `req a GET /usage` before F3's ask and after its restart | one call more, `spentUsd` up by far less than $0.16, before the retry: an [estimate by design](ai.md#each-requests-usage), from the text that came | 0 | not run yet since requests are streamed |
+| E6 | The usage of an interrupted reply | `req a GET /usage` before F3's ask and after its restart | one call more, `spentUsd` up by far less than $0.16 once its answer began, by about $0.16 before that; before the retry: an [estimate by design](ai.md#each-requests-usage), from the text that came or, with none, from the request's size | 0 | not run yet since requests are streamed |
 | E7 | No content type, and an unknown field | `curl -s -b "$RUN/a.jar" -w '\n%{http_code}\n' -X PATCH "$API/chats/$CHAT" -H 'content-type:' -d '{"title":"My parrot"}'`; `req a PATCH "/chats/$CHAT" -d '{"title":"My parrot","color":"green"}'` | 200 for both: a body with no type is read as JSON, and the field is ignored | 0 | holds, 2026-12-27 |
 | E8 | An ask its client aborts, then a second ask; a create its client aborts | [the abort](#the-abort), in a chat with no active Run | `[000` for the first, 409 `RunActiveError` for the second, its `id` the first's Run; then that Run `completed`, and a list that holds the first text and its reply and not the second text: the aborted ask goes on to its end; so does the aborted create, whose chat is the newest of the list, its Run `completed` | 2 | holds, 2026-12-27 |
 

@@ -8,12 +8,10 @@ import {
   Exit,
   Layer,
   Match,
-  MutableList,
   Option,
-  pipe,
   Predicate,
   type Redacted,
-  Result,
+  Ref,
   Stream,
   Tuple,
 } from 'effect'
@@ -25,89 +23,119 @@ import { AppEnv } from '@app-template/kernel/config'
 import { LlmCall } from '#kernel/llm/llm-call'
 import { type LlmRequestUsage, LlmRequestUsageRecorder } from '#kernel/llm/llm-request-usage'
 
-/** What came of a streamed message, in order. */
-type MessageEvents = ReadonlyArray<AnthropicClient.MessageStreamEvent>
+/** What came of a streamed answer that began. */
+interface StreamedAnswer {
+  readonly started: Generated.BetaMessage
+  /** Each block as it opened, with the text that came for it. */
+  readonly content: ReadonlyArray<{
+    readonly index: number
+    readonly opened: Generated.BetaContentBlock
+    readonly text: string
+  }>
+  readonly textBytes: number
+  readonly end: Option.Option<Generated.BetaMessageDeltaEvent>
+}
 
-const findStart = (events: MessageEvents) =>
-  Arr.findFirst(events, (event) => event.type === 'message_start')
-
-const buildTexts = (events: MessageEvents) =>
-  pipe(
-    events,
-    Arr.filter((event) => event.type === 'content_block_delta'),
-    Arr.filterMap(({ delta, index }) =>
-      delta.type === 'text_delta' ? Result.succeed({ index, text: delta.text }) : Result.failVoid,
-    ),
-  )
-
-const joinTexts = (texts: ReturnType<typeof buildTexts>) =>
-  Arr.join(
-    Arr.map(texts, ({ text }) => text),
-    '',
-  )
+const measureBytes = (text: string) => new TextEncoder().encode(text).byteLength
 
 /**
- * The message of `events` once its `message_delta` came, which ends its content. A block of no text,
- * such as thinking, stays as it opened: no caller of the app reads one.
+ * Adds `event` to the answer `received`, none before its `message_start`. Its end is the
+ * `message_delta` that names a stop reason; the provider's `error` fails.
  */
-const buildMessage = (events: MessageEvents): Option.Option<Generated.BetaMessage> =>
-  Option.gen(function* () {
-    const { message } = yield* findStart(events)
-    const { delta, usage } = yield* Arr.findLast(events, (event) => event.type === 'message_delta')
-    const texts = buildTexts(events)
-    const blocks = Arr.filter(events, (event) => event.type === 'content_block_start')
-    return {
-      ...message,
-      ...delta,
-      content: Arr.map(blocks, ({ content_block, index }) =>
-        Arr.match(
-          Arr.filter(texts, (text) => text.index === index),
-          {
-            onEmpty: () => content_block,
-            onNonEmpty: (parts) => ({ text: joinTexts(parts), type: 'text' as const }),
-          },
+const foldEvent = (
+  received: Ref.Ref<Option.Option<StreamedAnswer>>,
+  event: AnthropicClient.MessageStreamEvent,
+) => {
+  const change = (next: (answer: StreamedAnswer) => StreamedAnswer) =>
+    Ref.update(received, Option.map(next))
+
+  return Match.value(event).pipe(
+    Match.discriminatorsExhaustive('type')({
+      content_block_delta: ({ delta, index }) =>
+        Match.value(delta).pipe(
+          // Those left out belong to blocks no caller of the app reads.
+          Match.discriminatorsExhaustive('type')({
+            citations_delta: () => Effect.void,
+            compaction_delta: () => Effect.void,
+            input_json_delta: () => Effect.die('LlmClient folds no tool call'),
+            signature_delta: () => Effect.void,
+            text_delta: ({ text }) =>
+              change((answer) => ({
+                ...answer,
+                content: Arr.map(answer.content, (block) =>
+                  block.index === index ? { ...block, text: block.text + text } : block,
+                ),
+                textBytes: answer.textBytes + measureBytes(text),
+              })),
+            thinking_delta: () => Effect.void,
+          }),
         ),
-      ),
-      usage: { ...message.usage, output_tokens: usage.output_tokens },
-    }
-  })
-
-const byteLength = (text: string) => new TextEncoder().encode(text).byteLength
-
-const buildPromptUsage = ({ usage }: Generated.BetaMessage) => ({
-  cacheReadTokens: usage.cache_read_input_tokens ?? 0,
-  cacheWriteTokens: usage.cache_creation_input_tokens ?? 0,
-  inputTokens: usage.input_tokens,
-})
-
-/** What a request to `model` answered by `events` used, none before its answer began. */
-const buildUsage = (model: string, events: MessageEvents): Option.Option<LlmRequestUsage> =>
-  Option.map(findStart(events), ({ message: started }) =>
-    Option.match(buildMessage(events), {
-      onNone: () => ({
-        _tag: 'PartlyAnswered',
-        model,
-        textBytes: byteLength(joinTexts(buildTexts(events))),
-        usage: buildPromptUsage(started),
-      }),
-      onSome: (message) => ({
-        _tag: 'Answered',
-        model,
-        stopReason: message.stop_reason,
-        usage: { ...buildPromptUsage(message), outputTokens: message.usage.output_tokens },
-      }),
+      content_block_start: ({ content_block, index }) =>
+        change((answer) => ({
+          ...answer,
+          content: Arr.append(answer.content, { index, opened: content_block, text: '' }),
+        })),
+      content_block_stop: () => Effect.void,
+      error: ({ error }) => Effect.fail({ message: `${error.type}: ${error.message}` }),
+      message_delta: (end) =>
+        end.delta.stop_reason === null
+          ? Effect.void
+          : change((answer) => ({ ...answer, end: Option.some(end) })),
+      message_start: ({ message }) =>
+        Ref.set(
+          received,
+          Option.some({ content: [], end: Option.none(), started: message, textBytes: 0 }),
+        ),
+      message_stop: () => Effect.void,
     }),
   )
+}
+
+/** The whole message, once `answer` ended. */
+const buildMessage = ({
+  content,
+  end,
+  started,
+}: StreamedAnswer): Option.Option<Generated.BetaMessage> =>
+  Option.map(end, ({ delta, usage }) => ({
+    ...started,
+    ...delta,
+    content: Arr.map(content, ({ opened, text }) =>
+      text === '' ? opened : { text, type: 'text' as const },
+    ),
+    usage: { ...started.usage, output_tokens: usage.output_tokens },
+  }))
+
+/** What a request to `model` used, by what came of its `answer`. */
+const buildUsage = (
+  model: string,
+  { end, started, textBytes }: StreamedAnswer,
+): LlmRequestUsage => {
+  const prompt = {
+    cacheReadTokens: started.usage.cache_read_input_tokens ?? 0,
+    cacheWriteTokens: started.usage.cache_creation_input_tokens ?? 0,
+    inputTokens: started.usage.input_tokens,
+  }
+  return Option.match(end, {
+    onNone: () => ({ _tag: 'PartlyAnswered', model, textBytes, usage: prompt }),
+    onSome: ({ delta, usage }) => ({
+      _tag: 'Answered',
+      model,
+      stopReason: delta.stop_reason,
+      usage: { ...prompt, outputTokens: usage.output_tokens },
+    }),
+  })
+}
 
 /**
- * A stream that failed after `events`: retryable while none of the answer came, as an overload the
- * provider sends in the stream; never once it began, as a resend is billed again.
+ * A stream that failed once `answer` came of it: retryable while the answer had not begun, as an
+ * overload the provider sends in the stream; never once it had, as a resend is billed again.
  */
-const buildStreamError = (events: MessageEvents, description: string) =>
+const buildStreamError = (answer: Option.Option<StreamedAnswer>, description: string) =>
   AiError.make({
     method: 'createMessage',
     module: 'LlmClient',
-    reason: Option.match(findStart(events), {
+    reason: Option.match(answer, {
       onNone: () => new AiError.InternalProviderError({ description }),
       onSome: () => new AiError.InvalidResponseError({ description }),
     }),
@@ -127,55 +155,52 @@ const isUnanswered = Predicate.or(
  * `client`, each request of its `createMessage` streamed, so an interrupt closes it, and
  * answered whole; handed as it ends to the `LlmRequestUsageRecorder` read at its start, in the
  * caller's fiber: answered with its usage, partly answered, or unanswered and known by what it sent.
- * A failure the provider answered (a 4xx, a 529) is billed by no one and recorded by none. Each
- * member is named, so one a library upgrade adds fails tsc here until it is recorded or forwarded.
+ * A failure the provider answered (a 4xx, a 529) is billed by no one and has no usage, nor has a
+ * request whose stream failed before its answer began. Each member is named, so one a library
+ * upgrade adds fails tsc here until it is recorded or forwarded.
  */
 const recordRequests = (client: AnthropicClient.Service): AnthropicClient.Service => ({
   client: client.client,
   createMessage: Effect.fnUntraced(function* ({ payload, params }) {
     const record = yield* LlmRequestUsageRecorder
-    const received = MutableList.make<AnthropicClient.MessageStreamEvent>()
-    const keep = (event: AnthropicClient.MessageStreamEvent) =>
-      Effect.sync(() => MutableList.append(received, event))
+    const received = yield* Ref.make(Option.none<StreamedAnswer>())
 
     return yield* Effect.gen(function* () {
       const [response, events] = yield* client.createMessageStream({ params, payload })
-      yield* events.pipe(
-        Stream.runForEach((event) =>
-          Match.value(event).pipe(
-            Match.discriminatorsExhaustive('type')({
-              content_block_delta: (delta) => keep(delta),
-              content_block_start: (start) => keep(start),
-              content_block_stop: (stop) => keep(stop),
-              error: ({ error }) => Effect.fail(error),
-              message_delta: (delta) => keep(delta),
-              message_start: (start) => keep(start),
-              message_stop: (stop) => keep(stop),
-            }),
+      const message = yield* events.pipe(
+        Stream.runForEach((event) => foldEvent(received, event)),
+        Effect.andThen(Ref.get(received)),
+        Effect.flatMap((answer) =>
+          Effect.fromOption(
+            Option.flatMap(answer, (began) => buildMessage(began)),
+            () => ({ message: 'the stream ended before the answer did' }),
           ),
         ),
-        Effect.mapError(({ message }) => buildStreamError(MutableList.toArray(received), message)),
-      )
-      const all = MutableList.toArray(received)
-      const message = yield* Effect.fromOption(buildMessage(all), () =>
-        buildStreamError(all, 'the stream ended before the answer did'),
+        Effect.catch(({ message }) =>
+          Effect.flatMap(Ref.get(received), (answer) =>
+            Effect.fail(buildStreamError(answer, message)),
+          ),
+        ),
       )
       return Tuple.make(message, response)
     }).pipe(
       Effect.onExit((exit) =>
-        Option.match(buildUsage(payload.model, MutableList.toArray(received)), {
-          onNone: () =>
-            Exit.isFailure(exit) && isUnanswered(exit.cause)
-              ? record({
-                  _tag: 'Unanswered',
-                  // @effect-diagnostics-next-line globalJson:off -- only its length is read
-                  bytes: byteLength(JSON.stringify({ ...payload, stream: true })),
-                  maxTokens: payload.max_tokens,
-                  model: payload.model,
-                })
-              : Effect.void,
-          onSome: (usage) => record(usage),
-        }),
+        Effect.flatMap(
+          Ref.get(received),
+          Option.match({
+            onNone: () =>
+              Exit.isFailure(exit) && isUnanswered(exit.cause)
+                ? record({
+                    _tag: 'Unanswered',
+                    // @effect-diagnostics-next-line globalJson:off -- only its length is read
+                    bytes: measureBytes(JSON.stringify({ ...payload, stream: true })),
+                    maxTokens: payload.max_tokens,
+                    model: payload.model,
+                  })
+                : Effect.void,
+            onSome: (answer) => record(buildUsage(payload.model, answer)),
+          }),
+        ),
       ),
     )
   }),

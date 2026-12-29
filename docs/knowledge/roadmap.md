@@ -732,11 +732,11 @@ item moves it into its own `Later` and deletes it here.
   started again, or the user cancels the Run, which frees the ask alone. And the reply's request
   leaves no usage, so a user's limit and the global budget
   miss it, though [ai.md](ai.md#each-requests-usage) promises a usage for every request the
-  provider may bill: `recordRequests` (`kernel/llm/llm.client.ts:46`) writes one only as the
+  provider may bill: `recordRequests` (`kernel/llm/llm.client.ts`) writes one only as the
   request's effect exits, which a SIGKILL never lets it do (`GET /usage` counted the same calls
   before and after). Whether the provider billed the request was not seen. Way out, not examined:
   the delivery that finds the Run `started` and fails it also records the request's worst case, as
-  an interrupted one leaves.
+  one interrupted before its answer began leaves.
 
 - (2026-12-26) `reply interrupted` never reached the terminal at Ctrl-C under `make app-start`
   (seen by hand, [regression.md](regression.md#known-deviations), F3; the Run is failed correctly
@@ -797,10 +797,10 @@ Left open by the lab, each with its place.
 Billing and metering. The owner keeps open (2026-12-16) a billed case that leaves no usage
 row, the first below.
 
-- An answer whose stop reason the generated schema does not know leaves no row where its events
-  came in one chunk with that stop reason: the failure loses the chunk, so the request reads as
-  never answered and is asked again; elsewhere it is billed as partly answered —
-  `kernel/llm/llm.client.ts` (`buildUsage`).
+- An event the library cannot decode (a stop reason, a kind of block its schema does not know)
+  leaves no row where it comes in one chunk with `message_start`, or is that event: the failure
+  loses the chunk, so the request reads as never answered and is sent three times; elsewhere it is
+  billed as partly answered — `kernel/llm/llm.client.ts` (`foldEvent`).
 
 Prices:
 

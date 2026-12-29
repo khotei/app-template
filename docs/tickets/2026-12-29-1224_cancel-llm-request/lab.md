@@ -277,9 +277,9 @@ stream into a message, searched `accumulat|foldMessage|MessageAccum` in `@effect
 
 | Unit | Change | Neighbour |
 |---|---|---|
-| `llm.client.ts`, `recordRequests.createMessage` | streams, keeps the events, answers the whole message, records one usage as it ends | itself, `:47` |
+| `llm.client.ts`, `recordRequests.createMessage` | streams, folds each event as it comes, answers the whole message, records one usage as it ends | itself, `:47` |
 | the same file, `buildMessage` | the message once `message_delta` came | first of its kind, searched as above |
-| the same file, the unexported steps under it, `buildUsage` and `buildStreamError` | the usage the events tell; the error, by whether the answer began | `isUnanswered`, `:33` |
+| the same file, `StreamedAnswer`, `foldEvent`, `buildUsage`, `buildStreamError`, `measureBytes`, unexported | the answer so far and what each event does to it; the usage it tells; the error, by whether it began | `isUnanswered`, `:33` |
 | `LlmRequestUsage.PartlyAnswered` | `{ model, usage: { inputTokens, cacheReadTokens, cacheWriteTokens }, textBytes }` | `Unanswered`, `llm-request-usage.ts:19` |
 | `UserLlmUsageMeter`; `LlmBilledRequest.PartlyAnswered` and its arm | an arm each | `user-llm-usage-meter.ts:53`, `llm-usage-factory.ts:28`, `:72` |
 | `LlmUsageCost.buildEstimatedOutputTokens` | 3 bytes a token, rounded up | `buildEstimated`, `llm-usage-cost.ts:24` |
@@ -291,16 +291,16 @@ stream into a message, searched `accumulat|foldMessage|MessageAccum` in `@effect
 | status 429 or 529 | the library's | twice | none |
 | before the response, a cut | the library's `NetworkError` | no | one `Unanswered` |
 | before `message_start`, an interrupt | the interrupt | no | one `Unanswered` |
-| before `message_start`, the stream fails | `InternalProviderError` | twice | none |
+| before `message_start`, the stream fails, or its chunk does not decode | `InternalProviderError` | twice | none |
 | after it, the stream fails or ends | `InvalidResponseError` | no | one `PartlyAnswered` |
 | after it, an interrupt | the interrupt | no | one `PartlyAnswered` |
-| after `message_delta` | as above | no | one `Answered`, exact |
+| after a `message_delta` with a stop reason, the stream fails or an interrupt | as above; an end with no `message_stop` is a whole answer | no | one `Answered`, exact |
 
 - `[N:ai] Assumed:` how the overload is told: by the event's type, or by nothing of the answer having
   come. Pick: the second; by type, the form without `request_id` needs the library's schema replaced.
-- `[N:ai] Assumed:` how the events are kept: a `Ref` of an array, or a `MutableList`. Pick: the
-  `MutableList`, which appends in constant time (16,000 deltas in 158 ms) and which the exit handler
-  reads after an interrupt.
+- `[N:ai] Assumed:` how what came is kept: the events in a `MutableList`, or the answer so far in a
+  `Ref`. Pick: the `Ref`, redrawn by the review: each event is read once, and the exit handler reads
+  it after an interrupt (16,000 deltas in 129 ms).
 - `[N:ai] Assumed:` where the usage counts as whole: at `message_delta`, or at `message_stop`. Pick:
   `message_delta`, as it holds the exact output.
 - `[N:ai] Assumed:` a block of no text: folded whole, or left as it opened. Pick: left, as no caller of
@@ -316,6 +316,9 @@ Left to L2: `cancel-run.use-case.ts`, `database.md`, the glossary's Cancel, F5 a
 - `[N:ai]` The thread of PR 267 moves `LlmCall.retry` out of `LlmCall.ask` on the owner's yes; this
   step leaves `llm-call.ts` alone. The owner, 13:07: "you could apply everything to 267": this lab
   lands in `fix/stuck-runs`, with no PR of its own.
+- `[N:ai]` Reviewed to L1.2 by Intent, Hunt, Rules and Design. Confirmed by a run and fixed in L1.3: a
+  `message_delta` with no stop reason read as the end left a billed request with no row; a tool's
+  arguments were lost in silence. The fold was redrawn as a running one. Not taken: what is in `Later`.
 
 ## Knowledge
 
@@ -332,8 +335,17 @@ Left to L2: `cancel-run.use-case.ts`, `database.md`, the glossary's Cancel, F5 a
 ## Later
 
 - A connection that breaks after the headers and before `message_start` is asked again, up to three times, and leaves no usage row; a Cancel there does leave one — `llm.client.ts` — open
-- An undecodable stop reason leaves no usage row where it comes in one network chunk with
-  `message_start`; elsewhere it is booked as partly answered — `roadmap.md`, `spend-limits` — open
+- Any event the library cannot decode, in one network chunk with `message_start`, itself included, is
+  sent three times and leaves no usage row; in a later chunk it is booked as partly answered —
+  `roadmap.md`, `spend-limits` — open
+- A connection that breaks between `message_delta` and `message_stop` fails an answer that came whole,
+  billed exactly — `llm.client.ts` — open
+- The counts of the prompt that a `message_delta` may carry are not read; Anthropic changes them for
+  its server tools, which the app does not use — `llm.client.ts` — open
+- A `retry:` line in the stream is a defect of the library's, before the answer began with no usage
+  row — `AnthropicClient.ts`, `buildMessageStream` — open
+- Silence after the headers is cut at 300 s and asked again, so three of them outlast a reply's 14
+  minutes — `llm.client.ts` — open
 - The hidden thinking of a cancelled answer is not recorded, unless the owner picks full —
   `llm.client.ts` — open
 - Node's 300 s limit, a `WORKAROUND`, cuts silence alone and may go — `apps/workers/workers.layer.ts:30` — open
