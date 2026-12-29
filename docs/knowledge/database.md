@@ -367,9 +367,10 @@ row stays active until the chat's next ask or retry writes it `failed`, with the
 The 16 minutes are one more than a reply queue's visibility, itself longer than a Lambda's handling.
 Age cannot tell a dead Run from one waiting in a longer backlog: such a Run shows `failed`, and is
 still answered if its delivery comes before the next ask, the reply then seen on a reload. An ask
-that meets that delivery's start dies, a bare `500` that stores nothing. In the dev process a
-handling has no limit, so a live reply past 16 minutes, once an ask replaced its Run, is billed and
-dropped.
+that meets that delivery's start dies, a bare `500` that stores nothing. In such a backlog the
+overdue Runs leave the user's count while their events are still delivered, so a user may pass the
+limit of active Runs; the limits on spend are checked as before. In the dev process a handling has
+no limit, so a live reply past 16 minutes, once an ask replaced its Run, is billed and dropped.
 
 One such Run shows by another sign: a retry's, dated before another Run of its message that has
 already ended. Its worker reads the ended Run and skips the reply, and the chat reads by it too,

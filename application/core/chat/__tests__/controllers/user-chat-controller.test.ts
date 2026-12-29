@@ -28,7 +28,7 @@ import {
   stranger,
   withNewest,
 } from '#testing/chat/chat.test-fixture'
-import { layerChatTest } from '#testing/chat/chat.test-layer'
+import { type ChatRepositoryMocks, layerChatTest } from '#testing/chat/chat.test-layer'
 
 type ChatCall = (
   userChats: UserChatController['Service'],
@@ -54,14 +54,22 @@ const strangerCalls: ReadonlyArray<{
   },
 ]
 
-/** The controller's reads that answer a Run, alone or on its record, each made by the owner. */
+/** `chat` as read with its Run queued, overdue at `overdueAt`. */
+const waitingChat = withNewest(queuedRun)
+
+/**
+ * The controller's reads that answer a Run, alone or on its record, each made by the owner over the
+ * calls it may make.
+ */
 const runReads: ReadonlyArray<{
+  readonly mocks: ChatRepositoryMocks
   readonly name: string
   readonly readRun: (
     userChats: UserChatController['Service'],
   ) => Effect.Effect<Option.Option<Run>, unknown>
 }> = [
   {
+    mocks: { chats: { select: () => Effect.succeed([waitingChat]) } },
     name: 'listChats',
     readRun: (userChats) =>
       userChats
@@ -69,11 +77,15 @@ const runReads: ReadonlyArray<{
         .pipe(Effect.map((chats) => Option.flatMap(Arr.head(chats), ({ run }) => run))),
   },
   {
+    mocks: { chats: stubChatRead(waitingChat) },
     name: 'getChat',
     readRun: (userChats) =>
       userChats.getChat({ id: chat.id, userId: owner }).pipe(Effect.map(({ run }) => run)),
   },
   {
+    mocks: {
+      chats: Struct.pick(recordChatWrites(stubChatRead(waitingChat)).mock, ['getOne', 'update']),
+    },
     name: 'renameChat',
     readRun: (userChats) =>
       userChats
@@ -81,6 +93,10 @@ const runReads: ReadonlyArray<{
         .pipe(Effect.map(({ run }) => run)),
   },
   {
+    mocks: {
+      chats: stubChatRead(waitingChat),
+      messages: { select: () => Effect.succeed([firstMessage]) },
+    },
     name: 'listMessages',
     readRun: (userChats) =>
       userChats
@@ -88,6 +104,7 @@ const runReads: ReadonlyArray<{
         .pipe(Effect.map((messages) => Option.map(Arr.head(messages), ({ run }) => run))),
   },
   {
+    mocks: { messages: stubMessageRead(() => Effect.succeed(firstMessage)) },
     name: 'getMessage',
     readRun: (userChats) =>
       userChats
@@ -95,6 +112,7 @@ const runReads: ReadonlyArray<{
         .pipe(Effect.map(({ run }) => Option.some(run))),
   },
   {
+    mocks: { runs: { getOne: () => Effect.succeed(queuedRun) } },
     name: 'getRun',
     readRun: (userChats) =>
       userChats
@@ -248,13 +266,8 @@ describe('UserChatController', () => {
   // No write of a Run is mocked: a read that stored the failure would die on it.
   it.effect.each(runReads)(
     '$name answers a Run overdue as failed, writing no Run',
-    ({ readRun }) => {
-      const stored = withNewest(queuedRun)
-      const chats = recordChatWrites({
-        ...stubChatRead(stored),
-        select: () => Effect.succeed([stored]),
-      })
-      return Effect.gen(function* () {
+    ({ mocks, readRun }) =>
+      Effect.gen(function* () {
         const userChats = yield* UserChatController
         yield* TestClock.setTime(DateTime.toEpochMillis(overdueAt))
 
@@ -264,19 +277,7 @@ describe('UserChatController', () => {
           Option.map(run, ({ status }) => status),
           Option.some('failed'),
         )
-      }).pipe(
-        Effect.provide(
-          layerChatTest({
-            chats: Struct.pick(chats.mock, ['getOne', 'select', 'update']),
-            messages: {
-              ...stubMessageRead(() => Effect.succeed(firstMessage)),
-              select: () => Effect.succeed([firstMessage]),
-            },
-            runs: { getOne: () => Effect.succeed(queuedRun) },
-          }),
-        ),
-      )
-    },
+      }).pipe(Effect.provide(layerChatTest(mocks))),
   )
 
   describe('getMessage', () => {

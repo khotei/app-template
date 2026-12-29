@@ -32,6 +32,7 @@ import {
   overdueAt,
   owner,
   queuedRun,
+  startedRun,
   withNewest,
 } from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
@@ -214,9 +215,9 @@ describe('RetryMessageUseCase', () => {
       },
     )
 
-    it.effect(
-      "of a chat whose Run is overdue fails that Run, under the status read, then stores the new one, in one transaction, then sends the retry's event",
-      () => {
+    it.effect.each([{ read: queuedRun }, { read: startedRun }])(
+      "of a chat whose $read.status Run is overdue fails that Run, under the status read, then stores the new one, in one transaction, then sends the retry's event",
+      ({ read }) => {
         const record = Spy.effect((_call: string) => Effect.void)
         const runs = recordRunWrites({
           before: record('Run inserted'),
@@ -233,7 +234,7 @@ describe('RetryMessageUseCase', () => {
           assert.deepStrictEqual(yield* runs.updates, [
             {
               run: new FailedRun({ ...failedRun, failure: update.run.failure }),
-              where: { status: ['queued'] },
+              where: { status: [read.status] },
             },
           ])
           assert.deepStrictEqual(yield* runs.inserts, [retried])
@@ -247,7 +248,7 @@ describe('RetryMessageUseCase', () => {
         }).pipe(
           Effect.provide(
             layerChatTest(
-              { chats: stubChatRead(withNewest(queuedRun)), runs: runs.mock },
+              { chats: stubChatRead(withNewest(read)), runs: runs.mock },
               {
                 ...limitsPassing,
                 queue: layerMessageQueueTest(chatQueues, () => record('event sent')),

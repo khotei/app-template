@@ -1,60 +1,87 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Option } from 'effect'
+import { DateTime, Effect, Option } from 'effect'
+import { TestClock } from 'effect/testing'
 
 import { epoch } from '@app-template/packages/testing'
 
+import { Chat } from '#chat/domain/chat/chat.model'
 import { UserMessage } from '#chat/domain/message/message.model'
 import { RunReading } from '#chat/domain/run/run-reading'
 import { FailedRun } from '#chat/domain/run/run.model'
 import {
+  chat,
   failedRun,
   firstMessage,
   overdueAt,
   queuedRun,
   sureMessage,
-  withNewest,
 } from '#testing/chat/chat.test-fixture'
 
-describe('RunReading.buildRun', () => {
-  it('answers an overdue Run failed, and before that the Run itself', () => {
-    const overdue = RunReading.buildRun(queuedRun, overdueAt)
-    const early = RunReading.buildRun(queuedRun, epoch)
+/** A chat cut once, its Run queued: every field a rebuild could lose holds a value. */
+const cutChat = new Chat({
+  ...chat,
+  context: Option.some({ compacted: 'A summary.', headMessageId: firstMessage.id }),
+  run: Option.some(queuedRun),
+})
 
-    assert.instanceOf(overdue, FailedRun)
-    assert.deepStrictEqual(overdue, new FailedRun({ ...failedRun, failure: overdue.failure }))
-    assert.strictEqual(early, queuedRun)
+describe('RunReading.buildRun', () => {
+  it('answers an overdue Run failed', () => {
+    const read = RunReading.buildRun(queuedRun, overdueAt)
+
+    assert.instanceOf(read, FailedRun)
+    assert.deepStrictEqual(read, new FailedRun({ ...failedRun, failure: read.failure }))
+  })
+
+  it('answers a Run not overdue itself', () => {
+    const read = RunReading.buildRun(queuedRun, epoch)
+
+    assert.strictEqual(read, queuedRun)
   })
 })
 
 describe('RunReading.buildChat', () => {
-  it.effect('answers a chat with its overdue Run failed, and before that the chat itself', () =>
+  it.effect('answers a chat with its overdue Run failed, all else kept', () =>
     Effect.gen(function* () {
-      const stored = withNewest(queuedRun)
+      // Past the chat's times, so a rebuild that took new ones differs.
+      yield* TestClock.setTime(DateTime.toEpochMillis(overdueAt))
 
-      const overdue = yield* RunReading.buildChat(stored, overdueAt)
-      const early = yield* RunReading.buildChat(stored, epoch)
+      const read = yield* RunReading.buildChat(cutChat, overdueAt)
 
-      const run = Option.getOrThrow(overdue.run)
+      const run = Option.getOrThrow(read.run)
       assert.instanceOf(run, FailedRun)
-      assert.deepStrictEqual(overdue, withNewest(run))
-      assert.strictEqual(early, stored)
+      assert.deepStrictEqual(read, new Chat({ ...cutChat, run: Option.some(run) }))
+    }),
+  )
+
+  it.effect('answers a chat whose Run is not overdue itself', () =>
+    Effect.gen(function* () {
+      const read = yield* RunReading.buildChat(cutChat, epoch)
+
+      assert.strictEqual(read, cutChat)
     }),
   )
 })
 
 describe('RunReading.buildMessage', () => {
-  it.effect(
-    "answers a user's message with its overdue Run failed, and before that the message itself",
-    () =>
-      Effect.gen(function* () {
-        const overdue = yield* RunReading.buildMessage(firstMessage, overdueAt)
-        const early = yield* RunReading.buildMessage(firstMessage, epoch)
+  it.effect("answers a user's message with its overdue Run failed, all else kept", () =>
+    Effect.gen(function* () {
+      // Past the message's time, so a rebuild that took a new one differs.
+      yield* TestClock.setTime(DateTime.toEpochMillis(overdueAt))
 
-        const { run } = overdue
-        assert.instanceOf(run, FailedRun)
-        assert.deepStrictEqual(overdue, new UserMessage({ ...firstMessage, run }))
-        assert.strictEqual(early, firstMessage)
-      }),
+      const read = yield* RunReading.buildMessage(firstMessage, overdueAt)
+
+      const { run } = read
+      assert.instanceOf(run, FailedRun)
+      assert.deepStrictEqual(read, new UserMessage({ ...firstMessage, run }))
+    }),
+  )
+
+  it.effect("answers a user's message whose Run is not overdue itself", () =>
+    Effect.gen(function* () {
+      const read = yield* RunReading.buildMessage(firstMessage, epoch)
+
+      assert.strictEqual(read, firstMessage)
+    }),
   )
 
   it.effect("answers an assistant's message itself", () =>

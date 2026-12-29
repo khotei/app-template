@@ -27,8 +27,9 @@ paths:
     the send, a sweep by age, or a send moved inside the transaction.
 - **Applicability:** any message whose consumer reads the record it names. Until the project
   adopts an outbox, as its instructions say, a crash in that gap leaves the record waiting until it
-  is overdue, its accepted cost; once it adopts one, the outbox's own transaction holds the send.
-  Which module sends, and what the record becomes when the send is refused, are outside this rule.
+  has gone unwritten past the age that ends it, its accepted cost; once it adopts one, the outbox's
+  own transaction holds the send. Which module sends, and what the record becomes when the send is
+  refused, are outside this rule.
 - **Purpose:** a delivery always finds its record committed, and no send announces a
   write that rolled back. The one remaining gap has a known cost.
 - **Tier:** strict.
