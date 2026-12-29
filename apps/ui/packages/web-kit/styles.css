@@ -90,10 +90,13 @@
   }
 }
 
-/* A typed property, as the browser moves no other between two keyframes. */
+/*
+ * A typed property, as the browser moves no other between two keyframes. It inherits, so that the
+ * box around a field turns the rim of the button inside it.
+ */
 @property --metal-angle {
   syntax: '<angle>';
-  inherits: false;
+  inherits: true;
   initial-value: 220deg;
 }
 

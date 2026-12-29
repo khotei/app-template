@@ -29,8 +29,9 @@ const RoundButton = <M>(
 /**
  * A round button: a `quiet` one stands back from what it is beside, an `outlined` one stands on its
  * own, a `primary` one is the act of its place, and stands back only while it is off. One that shows
- * an icon alone is an `IconButton`, which asks for its name. A part that is a button takes either whole, `toastProvider.close({ element })`;
- * where that part is off, the button is told so too, as its own `disabled` replaces the part's.
+ * an icon alone is an `IconButton`, which asks for its name. A part that is a button takes either
+ * whole, `toastProvider.close({ element })`; where that part is off, the button is told so too, as
+ * its own `disabled` replaces the part's.
  */
 export const Button = <M>(h: Html.H<M>, options: ButtonOptions<NoInfer<M>> = {}) =>
   RoundButton(h, 'px-4', options)

@@ -2,6 +2,7 @@ import { describe, it } from '@effect/vitest'
 import { Effect, Option } from 'effect'
 import { HtmlCommand } from 'effect/ui/html'
 import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing'
+import { Locator } from 'effect/ui/testing'
 
 import { ChatNotFoundError, IdentityUnknownError } from '@app-template/ui-kernel/api-client'
 import { invalidError, unreachedError } from '@app-template/ui-kernel/api-client/testing'
@@ -129,14 +130,18 @@ describe('AskForm', () => {
     }),
   )
 
-  it.effect('says that a text is too long, and has Send off', () =>
+  it.effect('asks to shorten a text that is too long, says how long it is, and has Send off', () =>
     Effect.gen(function* () {
       const scene = yield* HtmlScene.make(AskFormNoDeps, inChat)
 
       scene
         .type(field, 'a'.repeat(20_001))
         .expect(notice)
-        .toHaveText('The message is too long.')
+        .toHaveText('Shorten the message to send it.')
+        .expect(field)
+        .toHaveAttribute('aria-invalid', 'true')
+        .expect(Locator.text('20,001 / 20,000'))
+        .toHaveCount(1)
         .expect(send)
         .toHaveAttribute('aria-disabled', 'true')
     }),

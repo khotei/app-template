@@ -2,6 +2,7 @@ import { Layer, Option } from 'effect'
 import { Component } from 'effect/ui'
 import { Html, HtmlCommand } from 'effect/ui/html'
 
+import { FieldBox } from '@app-template/ui-packages/web-kit/field-box.view'
 import { AskFormLogic, AskFormMessage, AskMessage, CreateChat } from '@app-template/ui/chat/logic'
 
 import { AskField, askFieldRef, AskNotice, SendButton, Suggestions } from '#chat/ask-form.view'
@@ -28,15 +29,10 @@ export const AskFormNoDeps = Html.component(AskFormLogic).make({
       )
       .class('flex flex-col gap-4')
       .children(
-        AskNotice(h, model),
-        h.div
-          .class(
-            'flex items-end rounded-2xl border border-border bg-well p-1 -outline-offset-1 outline-accent has-[textarea:focus-visible]:outline-2',
-          )
-          .children(
-            AskField(h, model, h.props).class('min-w-0 grow'),
-            SendButton(h, model, h.props),
-          ),
+        FieldBox(h, {
+          note: [AskNotice(h, model)],
+          well: [AskField(h, model, h.props).class('min-w-0 grow'), SendButton(h, model, h.props)],
+        }),
         Option.isNone(h.props.chatId) && Suggestions(h, model),
       ),
 })
