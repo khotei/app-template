@@ -239,10 +239,10 @@ request, the title's too.
 
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
-| L1 | Every request is streamed, and one ended early is booked by what came (`kernel/llm` with `usage`) · visible: `bun --bun vitest run --project unit kernel/llm application/supporting/usage` | minimal | build | in progress |
-| L2 | A Cancel ends the request in about 2 s · visible: F10 of `regression.md` with a long story, cancelled midway: `reply skipped` about 2 s later, one more call in `GET /usage` at far less than $0.16 | minimal | build | in progress |
+| L1 | Every request is streamed, and one ended early is booked by what came (`kernel/llm` with `usage`) · visible: `bun --bun vitest run --project unit kernel/llm application/supporting/usage` | minimal | build | done |
+| L2 | A Cancel ends the request in about 2 s · visible: F10 of `regression.md` with a long story, cancelled midway: `reply skipped` about 2 s later, one more call in `GET /usage` at far less than $0.16 | minimal | build | done |
 
-Resume: `review all`, then the hand-over to PR 267; reread `SKILL.md`, `step.md`, `review.md`, `branches.md`.
+Resume: the hand-over to PR 267, then F10 live on the owner's yes; reread `SKILL.md`, `step.md`, `review.md`, `branches.md`.
 
 ## L1 — Every request is streamed, and one ended early is booked by what came
 
@@ -252,7 +252,7 @@ Resume: `review all`, then the hand-over to PR 267; reread `SKILL.md`, `step.md`
 
 | Rule | Given | When | Then | Seam |
 |---|---|---|---|---|
-| A streamed answer arrives whole | its text in three chunks, and a thinking block | the client is asked | one message: the text joined, the thinking as it opened, the stop reason and the output of its end | `createMessage` of `LlmClient.layerClientFromKey` over a stub `HttpClient` |
+| A streamed answer arrives whole | its text in three chunks, and a thinking block | the client is asked | one message: its text alone, the stop reason and the output of its end; the same where the connection breaks after that end | `createMessage` of `LlmClient.layerClientFromKey` over a stub `HttpClient` |
 | An answer that began and never ended is booked by what came | 11 bytes of text came | the call is interrupted, the connection breaks, the stream ends, or an `error` event comes | one `PartlyAnswered`: 10 input, 100 cache-read and 20 cache-write tokens, 11 bytes | the same |
 | Before the answer began it is booked as today | no response, or a stream open with no event | a timeout or an interrupt | one `Unanswered` | the same |
 | Only an answer that never began is asked again | an overload as the first event, with or without `request_id`; an overload or an end midway | the client is asked | the first fails retryable, the second not | the same |
@@ -294,7 +294,8 @@ stream into a message, searched `accumulat|foldMessage|MessageAccum` in `@effect
 | before `message_start`, the stream fails, or its chunk does not decode | `InternalProviderError` | twice | none |
 | after it, the stream fails or ends | `InvalidResponseError` | no | one `PartlyAnswered` |
 | after it, an interrupt | the interrupt | no | one `PartlyAnswered` |
-| after a `message_delta` with a stop reason, the stream fails or an interrupt | as above; an end with no `message_stop` is a whole answer | no | one `Answered`, exact |
+| after a `message_delta` with a stop reason, the stream fails or ends | none, a whole answer | no | one `Answered`, exact |
+| after it, an interrupt | the interrupt | no | one `Answered`, exact |
 
 - `[N:ai] Assumed:` how the overload is told: by the event's type, or by nothing of the answer having
   come. Pick: the second; by type, the form without `request_id` needs the library's schema replaced.
@@ -303,8 +304,8 @@ stream into a message, searched `accumulat|foldMessage|MessageAccum` in `@effect
   it after an interrupt (16,000 deltas in 129 ms).
 - `[N:ai] Assumed:` where the usage counts as whole: at `message_delta`, or at `message_stop`. Pick:
   `message_delta`, as it holds the exact output.
-- `[N:ai] Assumed:` a block of no text: folded whole, or left as it opened. Pick: left, as no caller of
-  the app reads one.
+- `[N:ai] Assumed:` a block of no text: kept as it opened, or dropped. Pick: dropped, redrawn by the
+  `review all`, as no caller of the app reads one; a tool's arguments still die, saying so.
 
 Left to L2: `cancel-run.use-case.ts`, `database.md`, the glossary's Cancel, F5 and F10 of
 `regression.md`, `ai.md` on a Cancel during the summary, the first `stuck-runs` line of the roadmap.
@@ -363,7 +364,13 @@ for a Run ended or gone; the handler's quiet end, `reply skipped`; the usage of 
 
 - `[N:ai]` Built as L1, from the `shaper`'s draft. Its integration cases ran over a private Postgres 16
   with a stand-in for `uuidv7()`: 83 passed; without the race the Cancel's case fails.
-- `[N:ai]` Its review is the lab's `review all`, over both steps at once.
+- `[N:ai]` Its review is the lab's `review all`, over both steps at once: Intent, Hunt, Rules, Design
+  and Outside, to L2.2. Confirmed by a run and fixed in L2.3: a usage whose write died as a Cancel
+  ended the call was lost with no line in the log, as the race drops the loser's exit; a whole answer,
+  paid for, failed its Run where the connection broke after its end. Redrawn: `StreamedAnswer` holds
+  the text alone. Not taken: what is in `Later`.
+- `[N:ai]` L2.2's integration case "ends the answer, billed by what came" replaced "the late reply is
+  not stored"; that claim stays in the unit cases "of a Run … while the assistant answered".
 
 ## Knowledge
 
@@ -383,8 +390,8 @@ for a Run ended or gone; the handler's quiet end, `reply skipped`; the usage of 
 - Any event the library cannot decode, in one network chunk with `message_start`, itself included, is
   sent three times and leaves no usage row; in a later chunk it is booked as partly answered —
   `roadmap.md`, `spend-limits` — open
-- A connection that breaks between `message_delta` and `message_stop` fails an answer that came whole,
-  billed exactly — `llm.client.ts` — open
+- The watch's read of the Run has no time limit: one the database never answers hides the Cancel until
+  it does, and holds a finished answer 5 s more — `reply-to-message.use-case.ts` — open
 - The counts of the prompt that a `message_delta` may carry are not read; Anthropic changes them for
   its server tools, which the app does not use — `llm.client.ts` — open
 - A `retry:` line in the stream is a defect of the library's, before the answer began with no usage

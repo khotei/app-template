@@ -819,6 +819,33 @@ describe('ReplyToMessageUseCase', () => {
       },
     )
 
+    it.effect('of a Run cancelled before its answer came logs a usage it could not write', () => {
+      const { logs, layer: logger } = recordLogs()
+      const repositories = replyRepositories({
+        getRun: readInTurn(Effect.succeed(queuedRun), Effect.succeed(cancelledRun)),
+      })
+      return Effect.gen(function* () {
+        const running = yield* Effect.forkChild(Effect.flip(reply))
+        yield* TestClock.adjust('2 seconds')
+        const error = yield* Fiber.join(running)
+
+        assertSchemaEquals(RunFinishedError, error, new RunFinishedError({ id: queuedRun.id }))
+        assert.deepStrictEqual(logs, [
+          { annotations: {}, level: 'Error', message: 'answer died as it was ended' },
+        ])
+      }).pipe(
+        Effect.provide([
+          layerChatTest(repositories.mocks, {
+            assistant: recordChatAssistant({
+              reply: Effect.never.pipe(Effect.onInterrupt(() => Effect.die(databaseDown))),
+            }).layer,
+            meter: recordBilledOwners().layer,
+          }),
+          logger,
+        ]),
+      )
+    })
+
     it.effect(
       'whose Run cannot be read while the assistant answers still stores its answer',
       () => {

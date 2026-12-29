@@ -105,7 +105,7 @@ export class ReplyToMessageUseCase extends Context.Service<
      */
     const watchUntilEnded = (started: StartedRun) =>
       readRun(started).pipe(
-        Effect.flatMap((run) => RunPolicy.ensureStarted(run)),
+        Effect.tap((run) => RunPolicy.ensureStarted(run)),
         Effect.catchDefect((defect) =>
           Effect.logWarning('run not read while its answer comes', Cause.die(defect)),
         ),
@@ -116,7 +116,8 @@ export class ReplyToMessageUseCase extends Context.Service<
     /**
      * The assistant's answer to the chat of the started Run, its stored context read once and built
      * as the reply sends it; with the context the cut its size calls for leaves, cut from that
-     * same read. A Run that ends meanwhile, as its user's Cancel does, ends the call in flight.
+     * same read. A Run that ends meanwhile, as its user's Cancel does, ends the call in flight; a
+     * call that dies as it is ended, its usage not written, is logged, as the race drops its exit.
      */
     const answer = Effect.fnUntraced(
       function* ({ chatId, userId }: StartedRun) {
@@ -139,7 +140,14 @@ export class ReplyToMessageUseCase extends Context.Service<
         )
         return { answered, context }
       },
-      (answering, started) => Effect.raceFirst(answering, watchUntilEnded(started)),
+      (answering, started) =>
+        answering.pipe(
+          Effect.onErrorIf(
+            (cause) => Cause.hasInterrupts(cause) && Cause.hasDies(cause),
+            (cause) => Effect.logError('answer died as it was ended', cause),
+          ),
+          Effect.raceFirst(watchUntilEnded(started)),
+        ),
       Effect.interruptible,
     )
 

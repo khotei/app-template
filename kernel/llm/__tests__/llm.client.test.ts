@@ -191,9 +191,12 @@ describe('LlmClient.layerClientFromKey', () => {
     }),
   )
 
-  it.effect(
-    'createMessage answers the message its events hold: each text whole, any other block as it opened, the stop reason and the output of its end',
-    () => {
+  it.effect.each([
+    { after: Stream.empty, name: 'whose stream ends' },
+    { after: broken, name: 'whose connection breaks once its answer ended' },
+  ])(
+    'createMessage $name answers the message its events hold: its text alone, the stop reason and the output of its end',
+    ({ after }) => {
       const thinking = { signature: '', thinking: '', type: 'thinking' as const }
       const events = [
         hello.start,
@@ -204,17 +207,17 @@ describe('LlmClient.layerClientFromKey', () => {
           index: 1,
           type: 'content_block_delta',
         }),
-        ...hello.end,
+        ...Arr.dropRight(hello.end, 1),
       ]
       return Effect.gen(function* () {
         const { exit } = yield* askMetered(
-          () => Effect.succeed(buildAnthropicStream(events)),
+          () => Effect.succeed(buildAnthropicStream(events, after)),
           createMessage,
         )
 
         const [message] = yield* exit
         assert.deepStrictEqual(Struct.pick(message, ['content', 'model', 'stop_reason']), {
-          content: [{ text: 'Hello, Ёж', type: 'text' }, thinking],
+          content: [{ text: 'Hello, Ёж', type: 'text' }],
           model: 'claude-sonnet-5-5',
           stop_reason: 'end_turn',
         })
@@ -345,13 +348,6 @@ describe('LlmClient.layerClientFromKey', () => {
       name: 'whose connection breaks midway',
       reason: 'InvalidResponseError',
       respond: () => Effect.succeed(buildAnthropicStream(begun, broken)),
-    },
-    {
-      description: 'Failed to decode response',
-      isRetryable: false,
-      name: 'whose connection breaks once its answer ended',
-      reason: 'InvalidResponseError',
-      respond: () => Effect.succeed(buildAnthropicStream(ended, broken)),
     },
   ])(
     "createMessage $name fails with the library's text, retryable: $isRetryable",

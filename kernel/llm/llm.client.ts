@@ -1,9 +1,9 @@
 // eslint-disable-next-line no-restricted-imports -- the client's one home
 import { AnthropicClient, type Generated } from '@effect/ai-anthropic'
 import {
-  Array as Arr,
   Cause,
   type Config,
+  Data,
   Effect,
   Exit,
   Layer,
@@ -13,6 +13,7 @@ import {
   type Redacted,
   Ref,
   Stream,
+  Struct,
   Tuple,
 } from 'effect'
 import { AiError } from 'effect/ai'
@@ -26,15 +27,13 @@ import { type LlmRequestUsage, LlmRequestUsageRecorder } from '#kernel/llm/llm-r
 /** What came of a streamed answer that began. */
 interface StreamedAnswer {
   readonly started: Generated.BetaMessage
-  /** Each block as it opened, with the text that came for it. */
-  readonly content: ReadonlyArray<{
-    readonly index: number
-    readonly opened: Generated.BetaContentBlock
-    readonly text: string
-  }>
-  readonly textBytes: number
+  /** The text of all its blocks: no caller of the app reads a block of another kind. */
+  readonly text: string
   readonly end: Option.Option<Generated.BetaMessageDeltaEvent>
 }
+
+/** The provider's `error` event. */
+class StreamedError extends Data.TaggedError('StreamedError')<{ readonly message: string }> {}
 
 const measureBytes = (text: string) => new TextEncoder().encode(text).byteLength
 
@@ -47,45 +46,31 @@ const foldEvent = (
   event: AnthropicClient.MessageStreamEvent,
 ) => {
   const change = (next: (answer: StreamedAnswer) => StreamedAnswer) =>
-    Ref.update(received, Option.map(next))
+    Ref.update(received, (answer) => Option.map(answer, next))
 
   return Match.value(event).pipe(
     Match.discriminatorsExhaustive('type')({
-      content_block_delta: ({ delta, index }) =>
+      content_block_delta: ({ delta }) =>
         Match.value(delta).pipe(
-          // Those left out belong to blocks no caller of the app reads.
           Match.discriminatorsExhaustive('type')({
             citations_delta: () => Effect.void,
             compaction_delta: () => Effect.void,
             input_json_delta: () => Effect.die('LlmClient folds no tool call'),
             signature_delta: () => Effect.void,
-            text_delta: ({ text }) =>
-              change((answer) => ({
-                ...answer,
-                content: Arr.map(answer.content, (block) =>
-                  block.index === index ? { ...block, text: block.text + text } : block,
-                ),
-                textBytes: answer.textBytes + measureBytes(text),
-              })),
+            text_delta: ({ text }) => change((answer) => ({ ...answer, text: answer.text + text })),
             thinking_delta: () => Effect.void,
           }),
         ),
-      content_block_start: ({ content_block, index }) =>
-        change((answer) => ({
-          ...answer,
-          content: Arr.append(answer.content, { index, opened: content_block, text: '' }),
-        })),
+      content_block_start: () => Effect.void,
       content_block_stop: () => Effect.void,
-      error: ({ error }) => Effect.fail({ message: `${error.type}: ${error.message}` }),
+      error: ({ error }) =>
+        Effect.fail(new StreamedError({ message: `${error.type}: ${error.message}` })),
       message_delta: (end) =>
         end.delta.stop_reason === null
           ? Effect.void
           : change((answer) => ({ ...answer, end: Option.some(end) })),
       message_start: ({ message }) =>
-        Ref.set(
-          received,
-          Option.some({ content: [], end: Option.none(), started: message, textBytes: 0 }),
-        ),
+        Ref.set(received, Option.some({ end: Option.none(), started: message, text: '' })),
       message_stop: () => Effect.void,
     }),
   )
@@ -93,31 +78,31 @@ const foldEvent = (
 
 /** The whole message, once `answer` ended. */
 const buildMessage = ({
-  content,
   end,
   started,
+  text,
 }: StreamedAnswer): Option.Option<Generated.BetaMessage> =>
   Option.map(end, ({ delta, usage }) => ({
     ...started,
     ...delta,
-    content: Arr.map(content, ({ opened, text }) =>
-      text === '' ? opened : { text, type: 'text' as const },
-    ),
-    usage: { ...started.usage, output_tokens: usage.output_tokens },
+    content: [{ text, type: 'text' as const }],
+    usage: Struct.assign(started.usage, { output_tokens: usage.output_tokens }),
   }))
 
 /** What a request to `model` used, by what came of its `answer`. */
-const buildUsage = (
-  model: string,
-  { end, started, textBytes }: StreamedAnswer,
-): LlmRequestUsage => {
+const buildUsage = (model: string, { end, started, text }: StreamedAnswer): LlmRequestUsage => {
   const prompt = {
     cacheReadTokens: started.usage.cache_read_input_tokens ?? 0,
     cacheWriteTokens: started.usage.cache_creation_input_tokens ?? 0,
     inputTokens: started.usage.input_tokens,
   }
   return Option.match(end, {
-    onNone: () => ({ _tag: 'PartlyAnswered', model, textBytes, usage: prompt }),
+    onNone: () => ({
+      _tag: 'PartlyAnswered',
+      model,
+      textBytes: measureBytes(text),
+      usage: prompt,
+    }),
     onSome: ({ delta, usage }) => ({
       _tag: 'Answered',
       model,
@@ -128,8 +113,8 @@ const buildUsage = (
 }
 
 /**
- * A stream that failed once `answer` came of it: retryable while the answer had not begun, as an
- * overload the provider sends in the stream; never once it had, as a resend is billed again.
+ * A stream that failed or ended with `answer` not whole: retryable while the answer had not begun,
+ * as an overload the provider sends in the stream; never once it had, as a resend is billed again.
  */
 const buildStreamError = (answer: Option.Option<StreamedAnswer>, description: string) =>
   AiError.make({
@@ -167,27 +152,24 @@ const recordRequests = (client: AnthropicClient.Service): AnthropicClient.Servic
 
     return yield* Effect.gen(function* () {
       const [response, events] = yield* client.createMessageStream({ params, payload })
-      const message = yield* events.pipe(
+      const ending = yield* events.pipe(
         Stream.runForEach((event) => foldEvent(received, event)),
-        Effect.andThen(Ref.get(received)),
-        Effect.flatMap((answer) =>
-          Effect.fromOption(
-            Option.flatMap(answer, (began) => buildMessage(began)),
-            () => ({ message: 'the stream ended before the answer did' }),
-          ),
-        ),
-        Effect.catch(({ message }) =>
-          Effect.flatMap(Ref.get(received), (answer) =>
-            Effect.fail(buildStreamError(answer, message)),
-          ),
-        ),
+        Effect.match({
+          onFailure: ({ message }) => message,
+          onSuccess: () => 'the stream ended before the answer did',
+        }),
+      )
+      const answer = yield* Ref.get(received)
+      // An answer that came whole is paid for, so a connection that breaks after it loses nothing.
+      const message = yield* Effect.fromOption(
+        Option.flatMap(answer, (began) => buildMessage(began)),
+        () => buildStreamError(answer, ending),
       )
       return Tuple.make(message, response)
     }).pipe(
       Effect.onExit((exit) =>
-        Effect.flatMap(
-          Ref.get(received),
-          Option.match({
+        Effect.flatMap(Ref.get(received), (answer) =>
+          Option.match(answer, {
             onNone: () =>
               Exit.isFailure(exit) && isUnanswered(exit.cause)
                 ? record({

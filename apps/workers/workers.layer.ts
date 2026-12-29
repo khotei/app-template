@@ -28,7 +28,7 @@ export class WorkersApp {
      * (`docs/knowledge/ai.md`).
      *
      * WORKAROUND(no issue): its `HttpClient` is the runtime's `fetch`, on Lambda's Node as on
-     * Bun. Node's `fetch` cuts an answer silent for 300 s, which a streamed one is not; undici's
+     * Bun. Node's `fetch` cuts an answer silent for 300 s, which a streamed one seldom is; undici's
      * client waits longer, but fails every call under Bun ("dispatcher.request is not a function"),
      * where a process and a Lambda's init at the plan run. It goes, for undici's client on the
      * Lambda, when that client runs under Bun.
