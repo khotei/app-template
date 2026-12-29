@@ -67,6 +67,22 @@ A ticket's branches, their merges and where its rounds stay:
   ([aws.md](./aws.md)).
 - **Scope.** A first deploy and what it shows; CI deploying `pr-<n>`; the migrations the deploy
   applies, checked on AWS; the items below.
+- **Inherits from `web-identity` (2026-12-29).** The web and the api get a domain each, on the
+  owner's word; read from AWS's documentation and Alchemy's code, nothing run on AWS.
+  - **No cache before the api, from the first deploy.** Today's one Router serves both, and its cache
+    key leaves the cookie out, so two users who ask for one address at once may both get the answer
+    of the first ([AWS on collapsed
+    requests](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/RequestAndResponseBehaviorCustomOrigin.html)).
+    CloudFront also keeps a 500, 502, 503 or 504 for 10 s, which `ErrorCachingMinTTL: 0` stops. A
+    `no-store` on every answer closes the first; it was built and taken out while the app runs on
+    local stages alone.
+  - **Proposed: the api on a `CloudFront.Distribution` of its own,** which takes the policy
+    `CachingDisabled` and a web ACL, as the Router does not. An HTTP API has no WAF and ends a
+    request at 30 s, where the api may take 60; an ALB needs a VPC.
+  - **What moves with it.** CORS on the Lambda too (`WebCorsLayer`, `WEB_ORIGIN`), `VITE_API_URL` the
+    api's whole address, a host of the api for each `pr-<n>`, and a form for a deploy with no `DOMAIN`.
+  - **Open.** Whether both are subdomains of one domain (`app.` and `api.`): only then does a browser
+    send the `SameSite=Lax` cookie; between two unrelated domains Safari blocks it whatever it says.
 - **Inherits from `telemetry-minimal` (2026-11-14).** Two things only AWS can show, researched
   there with sources: the OTLP receivers (X-Ray
   traces, CloudWatch Logs and CloudWatch metrics take OTLP/HTTP directly

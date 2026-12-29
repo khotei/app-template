@@ -1,4 +1,3 @@
-import type { Component } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
 import { InlineAlert } from '@app-template/ui-packages/web-kit/card.view'
@@ -24,5 +23,5 @@ export const ChatPage = <M>(h: Html.H<M>, { chatId }: { readonly chatId: ChatId 
           h.a.attr('href', PagesRoute.Home.href()).class('underline').children('Start a new chat'),
         ),
       unavailable: InlineAlert(h, ChatText.unavailable),
-    } satisfies Record<Component.Slots<typeof Chat>, unknown>,
+    },
   })

@@ -1,1 +1,1 @@
-export { UserRecognition } from '#identity/user-recognition.component'
+export { IdentityRecognition } from '#identity/identity-recognition.component'
