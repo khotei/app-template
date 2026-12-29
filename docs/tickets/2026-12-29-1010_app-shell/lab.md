@@ -54,10 +54,10 @@ same time: `home-look` makes `Icon`'s new shapes and its thin stroke, which this
 
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
-| L1 | The side panel: open, a rail, a phone's drawer, New chat, the guest's card · `make app-start MODE=local`: open `/`, press the panel's button, ask, then narrow the window under 768 px | minimal | build | planned |
+| L1 | The side panel: open, a rail, a phone's drawer, New chat, the guest's card · `make app-start MODE=local`: open `/`, press the panel's button, ask, then narrow the window under 768 px | minimal | build | in progress |
 
-Resume: L1, its Shape reviewed (Rules and Design, their 17 findings taken) and shown to the owner. Reread
-`.claude/skills/lab/SKILL.md`, then `step.md` and `branches.md`.
+Resume: L1, `run`: its Shape settled by the owner on 2026-12-29, an `implementer` builds it whole over a
+merge of `feat/home-look`. Reread `.claude/skills/lab/SKILL.md`, then `step.md` and `review.md`.
 
 ## L1 — The app has its side panel
 
@@ -241,5 +241,19 @@ The light: `lit` on the home page's `main` alone; in a chat `main` is flat and `
 3. At 390 px the button slides the drawer in; Escape, the veil, a swipe and New chat close it.
 
 ## Knowledge
+
+- `[D]` 2026-12-29, the owner's "Ок" to the three questions put to him: the shell stands around the gate,
+  seen before the api answers (`Q1`); the panel is a rail on the home page and open in a chat until the
+  user presses, and a reload forgets the press; on a phone it is the kit's `Drawer`, with its swipe. The
+  other `Assumed:` lines were in the `lab.md` shown with them, and none was struck.
+- `[N:ai]` `feat/home-look` (1faa2aff) is merged in before the build, as it holds `Icon` in its new form.
+  Three rows change by it, and this holds over the Shape:
+  - **K1** falls: an icon is a function of `h` in `icons`, its option `stroke: 'regular' | 'thin'`,
+    `regular` by default. This lab adds `brand`, `panelLeft`, `squarePen`, and `IconButton` and
+    `IconLink` draw thin but on the primary tone. "Try again" needs no change.
+  - The app's name is `appName`, one constant that the title and the panel read, so the assertion that
+    compares two copies falls. It moves from `pages.component.ts` to `side-panel.view.ts`, which that
+    file imports.
+  - **K7** keeps the foot as `home-look` has it.
 
 ## Later
