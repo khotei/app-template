@@ -29,7 +29,8 @@ export class CreateChatUseCase extends Context.Service<
      * Creates the user's chat with its first message, `text`: checks the limits on an ask, then
      * stores the chat, the message and its queued Run in one transaction, then sends the message's
      * event and, for a chat given no title, its initialization, whose refusal the create ignores;
-     * returns the chat with the Run sent, or failed with the full text of SQS's refusal.
+     * returns the chat with the Run sent or, where SQS refused the message's event, failed with the
+     * refusal's full text, or as stored if it ended meanwhile.
      */
     readonly create: (fields: CreateChatFields, text: string) => Effect.Effect<Chat, AskLimitError>
   }

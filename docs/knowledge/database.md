@@ -266,8 +266,8 @@ it missed and the `where` it was under, a delete of a `NoSuchElementError`:
 - **Update under a `where`.** `RunRepository.update(run, where?)` writes the Run a factory made
   of the Run as read, `updatedAt` moved to now, `WHERE id = … AND status IN (…)`: the id is the
   Run's own, and each caller passes the status it was read in
-  (`runs.update(started, { status: [queued.status] })`). No type asks for that `where`: the use
-  case's own cases hold that it is passed. The update
+  (`runs.update(started, { status: [queued.status] })`). No type asks for that `where`:
+  `RunMover`'s own cases hold that it is passed. The update
   answers the Run as stored, the row the statement returns decoded as its variant. So a write
   whose expected status another worker has left, or whose Run is gone, changes nothing and dies,
   in the repository. The reply reads its Run again before either end of it: one finished meanwhile
@@ -373,7 +373,8 @@ the reply die, which leaves no reply either: one `queue message failed`, and the
 skipped. A cancelled Run has left the count of active Runs at once, so for those 2 s a user who asks
 again holds more requests than the limit, as by deleting a chat. A Cancel that meets the worker's
 start, the reply's end or another Cancel may die, a bare `500` that stores nothing. A refused send
-reads its Run again before it fails it: one its user cancelled is answered as stored, `cancelled`.
+reads its Run again before it fails it: one its user cancelled is answered as stored, `cancelled`,
+and one whose chat was deleted as it was sent, `queued`, which the next read answers `404`.
 
 An active Run may still hide behind a later one that has ended: another tab's ask is stored and
 cancelled between an ask's read and its insert. The chat then reads that ended Run as its newest and

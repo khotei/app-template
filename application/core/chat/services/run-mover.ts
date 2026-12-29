@@ -24,8 +24,8 @@ export class RunMover extends Context.Service<
   {
     /**
      * The queued `run` started. One found started is failed with `RunStartedError`, as no one can
-     * tell a dead worker's Run from a live one's; one that has ended is refused,
-     * `RunFinishedError`, unwritten.
+     * tell a dead worker's Run from a live one's; where it ended just before that, it keeps its
+     * end. One that has ended is refused, `RunFinishedError`, unwritten.
      */
     readonly start: (run: Run) => Effect.Effect<StartedRun, RunFinishedError | RunStartedError>
     /** Stores a started Run `completed`, the message it names stored before it. */

@@ -46,7 +46,8 @@ export class ReplyToMessageUseCase extends Context.Service<
      * interrupt and `RunStartedError`, for a Run some worker started, included. A Run not found in
      * that chat of that user fails `RunNotFoundError`, and one that has ended `RunFinishedError`,
      * both unwritten, whether found so at first, while the model answers, its call then ended
-     * within about 2 seconds, or once the answer has come, which is then dropped.
+     * within about 2 seconds, or once the answer has come, which is then dropped. A started Run
+     * that ends just before it is failed keeps that end, the reply failing `RunStartedError`.
      */
     readonly reply: (
       where: ReplyToMessageWhere,

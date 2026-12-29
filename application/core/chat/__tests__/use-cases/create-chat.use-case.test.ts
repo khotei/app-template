@@ -25,6 +25,7 @@ import {
   recordRunWrites,
 } from '#testing/chat/chat-repository.test-fake'
 import {
+  cancelledRun,
   chat,
   firstMessage,
   lisbonWeekend,
@@ -162,6 +163,30 @@ describe('CreateChatUseCase', () => {
                 runs: { ...runs.mock, getOne: () => Effect.succeed(queuedRun) },
               },
               { ...limitsPassing, queue: layerRefusingQueueTest(refusedLater) },
+            ),
+          ),
+        )
+      },
+    )
+
+    it.effect(
+      'a refused send whose Run was cancelled meanwhile returns the chat with it cancelled, writing nothing',
+      () => {
+        const runs = recordRunWrites()
+        return Effect.gen(function* () {
+          const created = yield* create()
+
+          assert.deepStrictEqual(created.run, Option.some(cancelledRun))
+          assert.deepStrictEqual(yield* runs.updates, [])
+        }).pipe(
+          Effect.provide(
+            layerChatTest(
+              {
+                chats: Struct.pick(recordChatWrites().mock, ['insert']),
+                messages: recordMessageWrites().mock,
+                runs: { ...runs.mock, getOne: () => Effect.succeed(cancelledRun) },
+              },
+              { ...limitsPassing, queue: layerRefusingQueueTest() },
             ),
           ),
         )

@@ -26,8 +26,8 @@ export class AskMessageUseCase extends Context.Service<
     /**
      * Asks the chat `where` names for a reply to `text`: reads the chat, checks it, then the limits
      * on an ask, then stores the message with its queued Run in one transaction, then sends the
-     * message's event; returns the message with the Run sent, or failed with the full text of SQS's
-     * refusal.
+     * message's event; returns the message with the Run sent or, where SQS refused the event, failed
+     * with the refusal's full text, or as stored if it ended meanwhile.
      */
     readonly ask: (
       where: AskMessageWhere,
