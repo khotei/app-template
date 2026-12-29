@@ -535,7 +535,7 @@ _Avoid_: Layering (an Effect `Layer` is the wiring, not the unit), inheritance, 
 **Handler**:
 The function that serves one request or one queue message: an HTTP group's (`<Name>Handler`), in
 the api, or a queue message's (`<Message>Handler.handle`, or `<Work>Handler.handle` for the
-messages that ask the same work), in `apps/queues/<module>/`, which ends its work in one
+messages that ask the same work), in `core/queues/<module>/`, which ends its work in one
 tail. Each queue message has one, given to its queue in `AppQueues`
 (`AppQueues.handle(<Queue>, <handler>)`); the workers run them on its queues.
 Not a Lambda's `handler` setting, AWS's field.
@@ -653,7 +653,7 @@ _Avoid_: E2E test, database test
 
 **System test**:
 A test that enters the assembled app through the api, the api's and the workers' layers running in
-one test process over the e2e run's Postgres and SQS. It sits in `apps/e2e`.
+one test process over the e2e run's Postgres and SQS. It sits in `e2e/system`.
 _Avoid_: E2E test, functional test
 
 **End-to-end test**:

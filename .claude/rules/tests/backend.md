@@ -2,6 +2,7 @@
 paths:
   - "application/**/__tests__/**"
   - "apps/**/__tests__/**"
+  - "core/**/__tests__/**"
   - "kernel/**/__tests__/**"
   - "packages/**/__tests__/**"
   - "runtime/**/__tests__/**"
@@ -9,7 +10,7 @@ paths:
   - "application/**/__e2e__/**"
   - "kernel/**/__e2e__/**"
   - "packages/**/__e2e__/**"
-  - "apps/e2e/**"
+  - "e2e/**"
   - "packages/testing/**"
   - "kernel/data/**"
   - "application/*/*/infra/data/**"

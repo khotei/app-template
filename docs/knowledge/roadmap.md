@@ -403,7 +403,7 @@ A ticket's branches, their merges and where its rounds stay:
   project does not have yet. The owner, on a call of 2026-12-28 (retold): the UI has unit and
   integration tests and, in place of system tests, end-to-end tests on Playwright; a lab of its
   own, when there is time.
-- **Today.** The tests of `apps/ui/` are unit tests, and `apps/e2e` calls the api with no browser:
+- **Today.** The tests of `apps/ui/` are unit tests, and `e2e/system` calls the api with no browser:
   its journey begins as a new user, over a language model scripted inside the test's own runtime.
 - **Open questions.** The options were named on the call or while this was written; none is chosen
   or tried.
@@ -684,7 +684,7 @@ item moves it into its own `Later` and deletes it here.
 - (2026-12-26) When a queue message's handler dies, the line `queue message failed`
   (`MessageQueue.buildConsume` in `packages/aws/queue/message-queue.ts`) names the queue and SQS's
   message id, not the chat, the message or the user, so an operator cannot tell whose reply failed:
-  the handlers annotate the ids inside their own effect (`apps/queues/chat/`, the same three lines in
+  the handlers annotate the ids inside their own effect (`core/queues/chat/`, the same three lines in
   both), and the line is logged outside it. Left as it loses no work. Way out: `buildConsume`
   annotates the decoded message's fields, as `buildSend` does, and the handlers drop theirs; a queue
   message holds ids alone, never a text.
@@ -738,7 +738,7 @@ item moves it into its own `Later` and deletes it here.
 - (2026-12-26) `reply interrupted` never reached the terminal at Ctrl-C under `make app-start`
   (seen by hand, [regression.md](regression.md#known-deviations), F3; the Run is failed correctly
   after the next start), though the reply's handler logs it at Warning on an interrupt
-  (`apps/queues/chat/reply-to-message.handler.ts:32-35`). Why the line is lost was not examined.
+  (`core/queues/chat/reply-to-message.handler.ts:32-35`). Why the line is lost was not examined.
 
 - (2026-12-26) A load stand: a load run that sends many asks from many users against a stub of the
   language model's provider, so it costs nothing and can be repeated. Today every ask of the running
@@ -759,7 +759,7 @@ item moves it into its own `Later` and deletes it here.
   [backend-behaviour-proven-on-the-backend](../../.claude/rules/tests/backend.md#backend-behaviour-proven-on-the-backend).
   The controller's and the handler's cases run over doubles, and the repository's write of a title
   has its own on the database. The owner moved it here at the lab's close. Way out: a rename in the
-  journey of `apps/e2e/api/chat.e2e.ts`, or a case of the controller over the real repository.
+  journey of `e2e/system/api/chat.e2e.ts`, or a case of the controller over the real repository.
 
 - No e2e case has the database refuse a statement in the middle of a list (the price refresh's case,
   `refresh-llm-price.use-case.e2e.ts`, refuses the only one of a list of one, in a transaction),
@@ -831,7 +831,7 @@ The docs:
 
 - Two of the README's images draw the older folders (`.misc/readme/build.py`). The rings
   (`architecture`) list "tables, entities, repositories" in the data box and `queues/` and
-  `adapters/` at a module's root, their boundary lacks `apps/queues`, their behaviour
+  `adapters/` at a module's root, their boundary lacks `core/queues`, their behaviour
   `application/public/` and `apps/ui/application/`, and their modules line `usage`, which needs a layout
   change. "How a module is cut" (`module_design`) names `queues/` and `adapters/` without `infra/`,
   and gives an order of calls inside one module to "a role-named service", not to a use case.

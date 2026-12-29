@@ -37,8 +37,8 @@ Every dependency points inward, from the boundary to the behaviour to the data:
 - **The boundary**, everything that touches the world outside the process: the kernel's
   settings and language model's client (`/config`, `/llm`), each module's
   `infra/queues/` and `infra/adapters/`, and the apps, thin entry points that assemble the layers
-  and provide the clients, with `apps/queues` beside them, the app's list of queues, each with its
-  handler in `apps/queues/<module>/`. What they serve and its callers read alike sits above the
+  and provide the clients, with `core/queues` beside them, the app's list of queues, each with its
+  handler in `core/queues/<module>/`. What they serve and its callers read alike sits above the
   modules, in `application/public/`: the API contract, `application/public/rest-api`, the HTTP
   groups over the modules' models, ids and errors, each group in its module's folder, which the api
   serves from a folder of the same name
@@ -66,7 +66,7 @@ Alchemy's CLI as a child process. What each ring and layer may import:
 ```mermaid
 graph TD
   subgraph boundary["boundary"]
-    apps["apps/*, the list of queues apps/queues among them"]
+    apps["apps/*, and core/queues, the app's list of queues"]
     infra["a module's infra/queues/ and infra/adapters/"]
     clients["the kernel's clients"]
     uiApplication["apps/ui/headless/ over apps/ui/application/, the interfaces' shared logic, over apps/ui/kernel/ and apps/ui/packages/"]
@@ -86,7 +86,7 @@ graph TD
 each module, each part of `public/` and the use cases, a folder with one entry, a
 module's entry its `index.ts`, and its light model entry `domain/index.ts`, over
 files of its `domain/`. The
-`apps/e2e` test app runs both app layers in one test process, starts no process of its own, and
+`e2e/system` test app runs both app layers in one test process, starts no process of its own, and
 nothing imports it.
 
 ## Dependency rules
@@ -105,18 +105,18 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 | `kernel/data` | ✗ | ✗ | ✗ | — | ✗ | ✓ | TS2307, a module, `use-cases`; `import/no-restricted-paths`, a part of the kernel |
 | rest of `kernel` | ✗ | ✗ | ✗ | ✓, but in `/config` | ✓, the parts below it | ✓ | TS2307, a module, `use-cases`; `import/no-restricted-paths`, any part in `/config`; in the others one above or beside: `import/no-cycle` on a cycle, else review |
 | `packages/*` | ✗ | ✗ | ✗ | ✗ | ✗ | ✓, the ones below it | TS2307, any workspace; `import/no-restricted-paths`, a package above `schema` or `config`; one beside `db` or `aws`, or one but `schema` in `testing`: `import/no-cycle` on a cycle, else review |
-| `apps/server` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓; and the API contract, `apps/queues` | TS2307, a module's files, another app but `apps/queues`, and `runtime` |
+| `apps/server` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓; and the API contract, `core/queues` | TS2307, a module's files, another app and `runtime` |
 | `application/public/`, the API contract, its tests aside | ✗, but its model entry | ✓ | ✗ | ✗ | ✗ | ✗; no app | TS2307, an app; `import/no-restricted-paths`, the kernel and `packages`, in its tests too, a module's file but its model entry, and a library but `effect`; review, `use-cases`, a Node or Bun built-in, a type written `import('…')`, which the zones do not read, and a module's model its entry re-exports |
-| `apps/queues`, the app's queues with their handlers | ✓, a module's entry and `/queues` | ✓ | ✗ | ✗ | `/config` only | `aws/queue` only; no app | TS2307, a module's files, an app; review, the rest of the ✗ |
-| `apps/workers` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓; and `apps/queues` | TS2307, a module's files, another app but `apps/queues`, and `runtime` |
+| `core/queues`, the app's queues with their handlers | ✓, a module's entry and `/queues` | ✓ | ✗ | ✗ | `/config` only | `aws/queue` only; no app | TS2307, a module's files, an app; review, the rest of the ✗ |
+| `apps/workers` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓; and `core/queues` | TS2307, a module's files, another app and `runtime` |
 | `apps/ui/application/` | ✗ | ✗ | ✗ | ✗, it has `ui/kernel` | ✗ | ✗; and the entries of `ui/kernel`, and in `infra/`, once it holds a repository, the API contract | TS2307, any workspace but `ui/kernel`; `import/no-restricted-paths`, a module, a file behind another module's entry; the rest of its zones in [Boundary guards](#boundary-guards); review, a Node or Bun built-in, a module named in a type written `import('…')` and a module's model re-exported through the contract |
 | `apps/ui/headless/` | ✗ | ✗ | ✗ | ✗, it has `ui/kernel` | ✗ | ✗; and the entries of `ui/application` and `ui/kernel` | TS2307, any other workspace; `import/no-restricted-paths`, in `core/` a file behind another module's entry, the order of its folders and the rest of its zones in [Boundary guards](#boundary-guards); review, a Node or Bun built-in |
 | `apps/ui/kernel/` | ✗ | ✗ | ✗ | ✗ | ✗ | ✗; and the API contract | TS2307, any workspace but `application`; `import/no-restricted-paths`, a module, and outside `web-bootstrap` `effect/ui` and `web-bootstrap` itself; review, a Node or Bun built-in |
 | `apps/ui/packages/` | ✗ | ✗ | ✗ | ✗ | ✗ | `config` only, never its `/writer` | TS2307, any workspace but `packages`; `import/no-restricted-paths`, a package but `config`, `config/writer`, `effect/ui` outside `web-kit`, and `config` and `web-kit` in each other; review, a Node or Bun built-in |
 | `apps/ui/web` | ✗ | ✗ | ✗ | ✗ | ✗ | ✗; and the entries of `ui/headless`, `ui/application`, `ui/kernel` and `ui/packages` | `import/no-restricted-paths`, the order of its folders in [Boundary guards](#boundary-guards); TS2307, any other workspace, and a file behind an entry of those four |
-| `runtime`, the stack's static graph: `runtime/app.stack.ts`, `runtime/resources/`, `runtime/templates/`, `runtime/common/`, `runtime/apps/web.app.ts`, `runtime/apps/api-deadline.ts` | its entry, by `import type` only | ✗ | ✗ | `/migrations` only | `/config`: the settings | `config`; `aws/queue`; of the apps `apps/queues` and the `/config` of `apps/ui/packages/` alone | TS2307, an undeclared workspace and a subpath an entry's `exports` lack; review, the rest of the ✗ |
-| `runtime`, a Lambda's entry: `runtime/apps/server.app.ts`, `runtime/apps/workers.app.ts` | its entry only | ✓, through a module's entry only | ✗ | `DatabaseClient` | `/config` | ✓; and `apps/queues`, the entries of `apps/server` and `apps/workers`, their `layer.ts`, never another Lambda's class | the same; review, the kernel's names |
-| `apps/e2e` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓; and the API contract, its and the api's `./testing`, `apps/queues` | the apps' `exports`, their `./testing` only |
+| `runtime`, the stack's static graph: `runtime/app.stack.ts`, `runtime/resources/`, `runtime/templates/`, `runtime/common/`, `runtime/apps/web.app.ts`, `runtime/apps/api-deadline.ts` | its entry, by `import type` only | ✗ | ✗ | `/migrations` only | `/config`: the settings | `config`; `aws/queue`; `core/queues` and the `/config` of `apps/ui/packages/` alone | TS2307, an undeclared workspace and a subpath an entry's `exports` lack; review, the rest of the ✗ |
+| `runtime`, a Lambda's entry: `runtime/apps/server.app.ts`, `runtime/apps/workers.app.ts` | its entry only | ✓, through a module's entry only | ✗ | `DatabaseClient` | `/config` | ✓; and `core/queues`, the entries of `apps/server` and `apps/workers`, their `layer.ts`, never another Lambda's class | the same; review, the kernel's names |
+| `e2e/system` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓; and the API contract, its and the api's `./testing`, `core/queues` | the apps' `exports`, their `./testing` only |
 | `scripts` | `usage`'s entry, lazily in the command that refreshes the prices alone | `usage`'s, for its types | ✗ | `DatabaseClient`, lazily in that command alone | `/config` only | ✓ | TS2307, any workspace but `application`, the kernel and `packages`; review, the rest of the ✗ |
 
 - **Inside a module** the layers point inward too: `domain/` imports none of the module's other
@@ -129,8 +129,7 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
   taken through the module's own entry, which `import/no-cycle` refuses on a cycle of values and
   review otherwise
   ([module-publishes-a-small-surface](../../.claude/rules/principles/imports.md#module-publishes-a-small-surface)).
-- **The apps** never import each other or `runtime`, but `apps/queues`, which the api and the
-  workers take:
+- **The apps** never import each other or `runtime`; the api and the workers take `core/queues`:
   [dependencies-point-one-way](../../.claude/rules/principles/imports.md#dependencies-point-one-way).
   `runtime`, where the apps run, imports the app's queues, the interfaces' settings (`apps/ui/packages/`)
   and the apps' entries in its Lambdas' entries alone (`runtime/apps/<app>.app.ts`), which build on
@@ -193,7 +192,7 @@ and a stop reason as strings) into usage's `LlmUsage`, so no word of the client 
 model.
 
 The use cases will take any module ([A use case](#a-use-case)), and the app's list of queues,
-`apps/queues`, takes any module's `/queues`.
+`core/queues`, takes any module's `/queues`.
 
 ## Subdomain types
 
@@ -349,8 +348,8 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | a service another module, an app or a script calls, named for its role ([name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role)) | `application/core/chat/use-cases/reply-to-message.use-case.ts`, `controllers/user-chat-controller.ts` | `ReplyToMessageUseCase`, the workers' reply; `UserChatController`, a user's chats, their messages and Runs as their owner sees them |
 | a module's events | `application/core/chat/infra/queues/chat.events.ts` | the events, each a `Schema.TaggedClass` of ids (`UserMessageCreated`, `MessageRetried`, `ChatInitialized`) |
 | a module's queues, one per event | `application/core/chat/infra/queues/chat.queues.ts` | each a class on `MessageQueue.Class` over its event (`UserMessageCreatedQueue` on `user-message-created`, `MessageRetriedQueue` on `message-retried`, each 15 minutes' visibility; `ChatInitializedQueue` on `chat-initialized`, 2 minutes; 3 deliveries each), each the service of its send, which a service yields in its `make` and the api's root provides |
-| a module's queue messages' handlers | `apps/queues/chat/chat-initialized.handler.ts`, `reply-to-message.handler.ts` | `<Message>Handler.handle`, one message's handling ended in one tail, what it skips and logs, over the module's services through its entry; `ReplyToMessageHandler.handle`, the one handler of both reply messages, `UserMessageCreated` and `MessageRetried`, which ask the same work |
-| the app's queues and their handlers | `apps/queues/app.queues.ts` | `AppQueues = Queues.make(<Queue>, …).handle(…).provide(…)`, every module's queues, each read through its `/queues` entry, which the stack creates the queues, `QUEUE_URLS` and the workers' Lambdas from (`AppQueues.queues`) and the api sends to; `.handle(<Queue>, <handler>)` per queue and `.provide(…)` of the services they read, each by its `layer` ([unit-closes-over-its-own-dependencies](../../.claude/rules/principles/services.md#unit-closes-over-its-own-dependencies)), each queue handled once by tsc; the workers run each pair, a poll or a Lambda per queue |
+| a module's queue messages' handlers | `core/queues/chat/chat-initialized.handler.ts`, `reply-to-message.handler.ts` | `<Message>Handler.handle`, one message's handling ended in one tail, what it skips and logs, over the module's services through its entry; `ReplyToMessageHandler.handle`, the one handler of both reply messages, `UserMessageCreated` and `MessageRetried`, which ask the same work |
+| the app's queues and their handlers | `core/queues/app.queues.ts` | `AppQueues = Queues.make(<Queue>, …).handle(…).provide(…)`, every module's queues, each read through its `/queues` entry, which the stack creates the queues, `QUEUE_URLS` and the workers' Lambdas from (`AppQueues.queues`) and the api sends to; `.handle(<Queue>, <handler>)` per queue and `.provide(…)` of the services they read, each by its `layer` ([unit-closes-over-its-own-dependencies](../../.claude/rules/principles/services.md#unit-closes-over-its-own-dependencies)), each queue handled once by tsc; the workers run each pair, a poll or a Lambda per queue |
 | service over a client, the module's one assistant, a method per output it asks a language model for (a reply, a summary, a title), holding a language model per output with its request settings and its prompts in a class of statics, with its `static layer` and no port in front | `application/core/chat/infra/adapters/chat-assistant.llm.ts` | `ChatAssistant` with `ChatAssistantPrompt`, its reply returning the domain's message text and Run usage; each method piping the kernel's `LlmCall.retry` and `LlmCall.ask` and failing with its `LlmError` ([ai.md](ai.md)) |
 | service over a client of an outside page, with the page's parse as a pure static beside it, its `static layer` leaving the `HttpClient` to the host | `application/supporting/usage/infra/adapters/llm-price-page.client.ts` | `LlmPricePageClient.read`, the prices Anthropic's pricing page lists, `LlmPricePage.decode(markdown)`, which dies on a cell or a model it cannot read |
 | tables, relations: a table with the values its checks declare and its `<Name>Columns`, where a repository types a read's row by it ([database.md](database.md)) ([invariant-held-by-the-database](../../.claude/rules/data/tables.md#invariant-held-by-the-database)) | `kernel/data/chat/run.table.ts`; `kernel/data/relations.ts` | `runs`, `RunColumns`, `relations` |
@@ -555,7 +554,7 @@ starts with its entry ([Add a module](#add-a-module)), which the model's imports
    event joins its module's `infra/queues/<module>.events.ts`, its queue
    `infra/queues/<module>.queues.ts`, both named in the folder's `index.ts`, and `AppQueues`
    ([aws.md › Adding a resource](aws.md#adding-a-resource)), its send ([database.md › The
-   sends](database.md#the-sends)) and its handler in `apps/queues/<module>/<message>.handler.ts`,
+   sends](database.md#the-sends)) and its handler in `core/queues/<module>/<message>.handler.ts`,
    given to its queue in `AppQueues`, the services it reads provided there by their `layer`; tsc
    asks for the handler, and the queue, its Lambda and its URL are derived.
 5. **The boundary.** The endpoints in its module's group,
@@ -645,7 +644,7 @@ Rule: [domain-lives-in-modules](../../.claude/rules/principles/modules.md#domain
    `./<module>` and `./<module>/domain` and the alias `#<module>/*`, each pointing into
    `./<type>/<module>/`, and once it has test support that support's entry and alias
    ([tooling.md › Tests](tooling.md#tests)), as chat's; once it sends queue messages,
-   `./<module>/queues` (`infra/queues/index.ts`) and its queues in the app's list, `apps/queues`
+   `./<module>/queues` (`infra/queues/index.ts`) and its queues in the app's list, `core/queues`
    ([aws.md › Adding a resource](aws.md#adding-a-resource)). The folder's one `tsconfig.json`
    project already includes it, and `bun install` links nothing new.
 3. **A lint line only beside a module of its type.** The zones of `bunfig.toml` take a new module by
@@ -684,7 +683,7 @@ for a handler).
 Every guard is configuration of a tool the repo has, never test code of its own: a fitness test is
 code to keep, and drifts, and a rule held once, by the one tool that can see it, stays read. Beside
 them, `make typecheck` refuses `Date.now`, `new Date`, `crypto.randomUUID`, `fetch` and
-`process.env` in every folder but tests, and in the tests of `application/`, `apps/queues/` and
+`process.env` in every folder but tests, and in the tests of `application/`, `core/queues/` and
 `apps/ui/`, its web aside, too.
 Symptoms and fixes: [tooling.md › Troubleshooting](tooling.md#troubleshooting).
 

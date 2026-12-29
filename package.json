@@ -5,8 +5,10 @@
     "application",
     "kernel",
     "packages",
+    "core/*",
     "apps/*",
     "apps/ui/*",
+    "e2e/*",
     "runtime",
     "scripts"
   ],

@@ -35,7 +35,7 @@ export const AppQueues = Queues.make(
 export class AppQueueUrls extends Context.Service<
   AppQueueUrls,
   ByQueue<typeof AppQueues.queues.classes, string>
->()('@app-template/apps/queues/AppQueueUrls') {
+>()('@app-template/core/queues/AppQueueUrls') {
   /** The URLs a test holds, the queues it created. */
   static readonly layerTest = (urls: ByQueue<typeof AppQueues.queues.classes, string>) =>
     Layer.succeed(AppQueueUrls, urls)

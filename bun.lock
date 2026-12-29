@@ -30,34 +30,6 @@
         "@effect/vitest": "catalog:effect",
       },
     },
-    "apps/e2e": {
-      "name": "@app-template/e2e",
-      "dependencies": {
-        "@effect-aws/client-sqs": "catalog:effect-aws",
-      },
-      "devDependencies": {
-        "@app-template/application": "workspace:*",
-        "@app-template/kernel": "workspace:*",
-        "@app-template/packages": "workspace:*",
-        "@app-template/queues": "workspace:*",
-        "@app-template/server": "workspace:*",
-        "@app-template/workers": "workspace:*",
-        "@effect/vitest": "catalog:effect",
-        "effect": "catalog:effect",
-      },
-    },
-    "apps/queues": {
-      "name": "@app-template/queues",
-      "dependencies": {
-        "@app-template/application": "workspace:*",
-        "@app-template/kernel": "workspace:*",
-        "@app-template/packages": "workspace:*",
-        "effect": "catalog:effect",
-      },
-      "devDependencies": {
-        "@effect/vitest": "catalog:effect",
-      },
-    },
     "apps/server": {
       "name": "@app-template/server",
       "dependencies": {
@@ -142,6 +114,34 @@
         "@effect-aws/client-sqs": "catalog:effect-aws",
         "@effect/platform-bun": "catalog:effect",
         "@effect/sql-pg": "catalog:effect",
+        "effect": "catalog:effect",
+      },
+    },
+    "core/queues": {
+      "name": "@app-template/queues",
+      "dependencies": {
+        "@app-template/application": "workspace:*",
+        "@app-template/kernel": "workspace:*",
+        "@app-template/packages": "workspace:*",
+        "effect": "catalog:effect",
+      },
+      "devDependencies": {
+        "@effect/vitest": "catalog:effect",
+      },
+    },
+    "e2e/system": {
+      "name": "@app-template/e2e-system",
+      "dependencies": {
+        "@effect-aws/client-sqs": "catalog:effect-aws",
+      },
+      "devDependencies": {
+        "@app-template/application": "workspace:*",
+        "@app-template/kernel": "workspace:*",
+        "@app-template/packages": "workspace:*",
+        "@app-template/queues": "workspace:*",
+        "@app-template/server": "workspace:*",
+        "@app-template/workers": "workspace:*",
+        "@effect/vitest": "catalog:effect",
         "effect": "catalog:effect",
       },
     },
@@ -286,13 +286,13 @@
 
     "@app-template/application": ["@app-template/application@workspace:application"],
 
-    "@app-template/e2e": ["@app-template/e2e@workspace:apps/e2e"],
+    "@app-template/e2e-system": ["@app-template/e2e-system@workspace:e2e/system"],
 
     "@app-template/kernel": ["@app-template/kernel@workspace:kernel"],
 
     "@app-template/packages": ["@app-template/packages@workspace:packages"],
 
-    "@app-template/queues": ["@app-template/queues@workspace:apps/queues"],
+    "@app-template/queues": ["@app-template/queues@workspace:core/queues"],
 
     "@app-template/runtime": ["@app-template/runtime@workspace:runtime"],
 

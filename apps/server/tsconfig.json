@@ -9,6 +9,6 @@
     { "path": "../../application" },
     { "path": "../../kernel" },
     { "path": "../../packages" },
-    { "path": "../queues" }
+    { "path": "../../core/queues" }
   ]
 }

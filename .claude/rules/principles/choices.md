@@ -2,6 +2,8 @@
 paths:
   - "application/**/*.ts"
   - "apps/**/*.ts"
+  - "core/**/*.ts"
+  - "e2e/**/*.ts"
   - "kernel/**/*.ts"
   - "packages/**/*.ts"
   - "runtime/**/*.ts"

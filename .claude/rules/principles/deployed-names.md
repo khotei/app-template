@@ -2,7 +2,7 @@
 paths:
   - "application/*/*/domain/**/*.model.ts"
   - "application/*/*/infra/queues/**"
-  - "apps/queues/**"
+  - "core/queues/**"
   - "application/public/rest-api/**"
   - "kernel/data/**"
   - "packages/aws/queue/**"

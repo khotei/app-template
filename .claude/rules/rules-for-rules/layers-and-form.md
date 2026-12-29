@@ -6,6 +6,8 @@ paths:
   - ".claude/CLAUDE.md"
   - "application/**/CLAUDE.md"
   - "apps/**/CLAUDE.md"
+  - "core/**/CLAUDE.md"
+  - "e2e/**/CLAUDE.md"
   - "kernel/**/CLAUDE.md"
   - "packages/**/CLAUDE.md"
   - "runtime/**/CLAUDE.md"

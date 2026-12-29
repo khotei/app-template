@@ -5,9 +5,9 @@ Bun, TypeScript and Effect modular monolith of three processes, `server`, `worke
 
 ## Folders
 
-- Outer to inner: `runtime/` → `apps/`, `scripts/` → `application/` (`public/`, use cases, modules
-  in `core/`, `supporting/`, `generic/`) → `kernel/` → `packages/`. A part imports only parts at or
-  inward of its place; each folder's `CLAUDE.md` gives the order inside it.
+- Outer to inner: `runtime/` → `apps/`, `scripts/` → `core/queues/` → `application/` (`public/`, use
+  cases, modules in `core/`, `supporting/`, `generic/`) → `kernel/` → `packages/`. A part imports
+  only parts at or inward of its place; each folder's `CLAUDE.md` gives the order inside it.
 - Alchemy is imported only in `runtime/`, and in `kernel/` and `packages/` by a file's subpath
   (`@alchemy.run/<pkg>/<Service>/<File>`) inside a static of a client's or a queue list's class, a
   resource and the type that describes it being that static's argument.
@@ -85,7 +85,7 @@ Bun, TypeScript and Effect modular monolith of three processes, `server`, `worke
   a tree's stage, the e2e run and a deploy; a step by hand, or provisioning glue beside the stack,
   is a deviation its design names with its cost.
 - Test levels: unit, a part's `__tests__/`; integration, its `__e2e__/`, each mirroring its source;
-  system, `apps/e2e`, through the api. `e2e` names a run over the backend; no end-to-end level yet.
+  system, `e2e/system`, through the api. `e2e` names a run over the backend; no end-to-end level yet.
   Support sits in the part's `__tests__/testing/`, a backend's in its `e2e/`. Vitest runs a file's
   cases at once, and `describe(name, { concurrent: false }, …)` runs a suite's in turn.
 - A test file's parts, in order: imports, constants, fixture variants, doubles, any function that

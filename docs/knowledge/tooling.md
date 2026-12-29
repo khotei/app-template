@@ -80,7 +80,7 @@ runner, which ignores the vitest projects and their setup.
 
 Scripts live only where `make` calls them: the root `package.json` holds `prepare` (`make lint`
 and `make fmt` call `bun lint` and `bun fmt` themselves); each process app (`server`, `workers`, `web`)
-holds `dev`; `apps/e2e` and the other workspaces hold none.
+holds `dev`; `e2e/system` and the other workspaces hold none.
 
 ## Tests
 
@@ -94,7 +94,7 @@ Each folder exists so its path tells what a file is. A workspace's unit tests si
 reader tells one from the other and from source by its path. Their support sits in
 `__tests__/testing/`, behind a `/testing` entry a test imports and source may not, and the support
 only the e2e run reads in its `e2e/`, behind an entry of its own, so a unit test reaches no database
-or bucket. The system tests have a test app, `apps/e2e`, since in either app they would make the api
+or bucket. The system tests have a test app, `e2e/system`, since in either app they would make the api
 import the worker, and apps never import each other; `packages/testing` holds what several parts
 share. Why:
 [test-support-lives-with-its-users](../../.claude/rules/tests/doubles.md#test-support-lives-with-its-users).
@@ -110,7 +110,7 @@ share. Why:
   interfaces' kernel (`apps/ui/{application,headless}/<type>/<module>/__tests__/`,
   `apps/ui/kernel/<part>/__tests__/`, unit tests alone), a package or a package's sub-entry
   (`packages/aws/queue/__e2e__/`), and an app, `runtime` and `scripts` at their top; the test app
-  `apps/e2e` holds the system tests. A test mirrors its source path there, and a suite with no
+  `e2e/system` holds the system tests. A test mirrors its source path there, and a suite with no
   source is named for what it checks. Why:
   [test-support-lives-with-its-users](../../.claude/rules/tests/doubles.md#test-support-lives-with-its-users).
 - **Test support in `__tests__/testing/`,** the files ending in a `.test-<role>` suffix
@@ -127,10 +127,10 @@ share. Why:
   that package, as a kernel part's does.
 - **What a test may import.** A unit test imports its workspace's source and the `/testing` of
   the parts its workspace declares; an integration or a system suite also their `/testing/e2e`,
-  which a unit test never imports. The `apps/e2e` test app holds the system tests alone, the suites
-  through the api in `apps/e2e/api/`, aliases its own support `#testing/*` (`apps/e2e/testing/`) and
-  is the one workspace that imports the processes' `./testing`, so an app has no `__e2e__/` of its
-  own; the API contract's, the client (`@app-template/application/public/rest-api/testing`), the
+  which a unit test never imports. The `e2e/system` test app holds the system tests alone, the suites
+  through the api in `e2e/system/api/`, aliases its own support `#testing/*` (`e2e/system/testing/`)
+  and is the one workspace that imports the processes' `./testing`, so an app has no `__e2e__/` of
+  its own; the API contract's, the client (`@app-template/application/public/rest-api/testing`), the
   api's unit tests take too.
 
 Which suite runs where:
@@ -143,9 +143,9 @@ Which suite runs where:
 | boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an adapter's suite in `application/<type>/<module>/__tests__/infra/adapters/` | the e2e run's floci; the assistant over a recording client |
 | tools | `kernel/<part>/__tests__/`, `packages/<package>/__tests__/` | memory only |
 | the UI application and the headless layer | `apps/ui/kernel/<part>/__tests__/`, `apps/ui/{application,headless}/<type>/<module>/__tests__/` | memory only: the api's real client over one stand-in for the api at `fetch`, `scriptApi`, which answers the calls a case scripts and dies at any other |
-| apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutesLayer`), served by `BunHttpServer.layerTest`, and the queue handlers (directly, `apps/queues/__tests__/<module>/`), over `Layer.mock` of the service each reads; no unit suite builds a service's `layer`, which the assembled suites do |
+| apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutesLayer`), served by `BunHttpServer.layerTest`, and the queue handlers (directly, `core/queues/__tests__/<module>/`), over `Layer.mock` of the service each reads; no unit suite builds a service's `layer`, which the assembled suites do |
 | task layer | `scripts/__tests__/` | the commands of a stage and of a worktree, through `Command.runWith`, over a fake spawner that records each argv after the variables it sets and answers it as a case says, by a text or an exit code, one for every call or a script of them (`recordSpawner`), a file system that holds the tree's `.env` or a temporary folder of worktrees, and a terminal pressing a case's keys (`layerTerminalTest`) |
-| assembled | `apps/e2e/api/`: the journey, another user's refusal and the faults that cross a process, each a request to the api | both app layers in one runtime (`layerStandTest`) |
+| assembled | `e2e/system/api/`: the journey, another user's refusal and the faults that cross a process, each a request to the api | both app layers in one runtime (`layerStandTest`) |
 
 - **The data layer's suites.** A repository's `.repository.e2e.ts` and a table's `.table.e2e.ts` sit
   in their part's `__e2e__/` at the source's path, in `application/<type>/<module>/__e2e__/` or
@@ -157,7 +157,7 @@ Which suite runs where:
   extreme value and refuse what is just past it.
 - **One root `vitest.config.ts`, two projects,** chosen by `--project`: `unit` runs
   `__tests__/**/*.test.ts`; `e2e` runs `__e2e__/**/*.e2e.ts` and the test app's
-  `apps/e2e/**/*.e2e.ts`, on Docker, and alone has the `globalSetup`. Each project lists the
+  `e2e/system/**/*.e2e.ts`, on Docker, and alone has the `globalSetup`. Each project lists the
   shared `exclude` (`repos/**` and `.claude/worktrees/**` added to the default) and `sequence`
   itself, and the root sets no `globalSetup`, so a unit-test run deploys nothing. A new
   workspace needs no test config, and the vendored suites and the worktrees' copies stay out.
@@ -174,7 +174,7 @@ Which suite runs where:
   ([aws.md › Tests on Docker](aws.md#tests-on-docker)). The unit suites run on neither. The e2e
   run's tests need Docker and nothing else: no `.env`, no `make app-start`, and two trees run them
   side by side.
-- **The journey, in the `apps/e2e` test app.** `layerStandTest(options)`, in the test app's support,
+- **The journey, in the `e2e/system` test app.** `layerStandTest(options)`, in the test app's support,
   runs the api's and the worker's layers in the test's runtime over a `PgClientTest` database,
   queues of its own over `SqsClientTest` and the chat's own assistant, Anthropic's API scripted
   ([ai.md](ai.md)). The journey's cases share one stand; a case of a fault or a limit takes a stand
@@ -678,7 +678,7 @@ version.
 - **`yieldInCallArgument` is an error outside the tests:** a `yield*` that is itself an argument of
   a call, `runAll(yield* buildStart(stage))`, is refused (TS377171): the step is named first, then
   the call. Its default is `off`. One inside an object handed over, `store({ id: yield* nextId })`,
-  passes. The tests, `apps/e2e` and `packages/testing` whole among them, read a step inside their
+  passes. The tests, `e2e/system` and `packages/testing` whole among them, read a step inside their
   assertions.
 - **`schemaNumber` is an error everywhere, tests included:** `Schema.Number` takes `NaN` and
   `Infinity`, so it is refused (TS377098) and written `Schema.Finite`, or with `isInt` or `isFinite`
@@ -717,14 +717,14 @@ version.
   folder,** by `globalDate`, `cryptoRandomUUID`, `globalFetch`, `processEnv` and the `…InEffect`
   twin of each, all `off` by default: time, ids, HTTP and settings come through Effect's `Clock`,
   `DateTime`, `SecureRandom`, `HttpClient` and `Config`. `new Date(0)` is refused too, though it
-  reads no clock. Tests may use them, all of `apps/e2e` among them, but for those of `application/`,
-  `apps/queues/` and `apps/ui/`, its web aside. Review holds what passes, among others: `Bun.env`, the
+  reads no clock. Tests may use them, all of `e2e/system` among them, but for those of `application/`,
+  `core/queues/` and `apps/ui/`, its web aside. Review holds what passes, among others: `Bun.env`, the
   `env` of `node:process`, `const { PORT } = process.env`, `{ ...process.env }`, `Bun.fetch`,
   `performance.now()`, `Date.parse`, `Bun.randomUUIDv7()`, a `randomUUID` destructured from `crypto`
   and that of `node:crypto`, and in `apps/ui/web` `window.fetch` and `window.setTimeout`, with their
   `self.` forms.
 - **`strictEffectProvide` is an error in `application/`, `kernel/` and `apps/`, `apps/ui/` whole,
-  tests, `apps/e2e` and each `<app>.main.ts` aside:** an `Effect.provide` of a layer there
+  tests, `e2e/system` and each `<app>.main.ts` aside:** an `Effect.provide` of a layer there
   (TS377032) builds the layer again at each run of the effect, unless the process has built that
   layer already; a unit's own `layer` provides it once, by `Layer.provide`, never by an
   `Effect.provide` over its `make`
@@ -734,7 +734,7 @@ version.
   passes a provide whose next step is `BunRuntime.runMain` and refuses one with `Effect.scoped`
   between. Review holds what passes, among others: a list of layers (`Effect.provide([a, b])`), an
   `Effect.provide(layer)` kept in a constant, and a helper of `packages/` that provides.
-- **`globalJson` and `globalJsonInEffect` are errors in every folder, tests and `apps/e2e` aside:**
+- **`globalJson` and `globalJsonInEffect` are errors in every folder, tests and `e2e/system` aside:**
   `JSON.parse` and `JSON.stringify` (TS377156, TS377157) throw past the error channel, and a parsed
   value enters untyped. JSON is read and written through `Schema.fromJsonString`, a log's text by
   `Formatter`; the size of a request's body is the `contentLength` of the `HttpBody` it is sent

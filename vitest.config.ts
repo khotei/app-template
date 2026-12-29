@@ -17,7 +17,7 @@ export default defineConfig({
      * tests read as files, and what starts the runs. Vitest adds its own config.
      */
     forceRerunTriggers: [
-      `${import.meta.dirname}/{,*/,apps/*/}package.json`,
+      `${import.meta.dirname}/{,*/,{apps,core,e2e}/*/}package.json`,
       `${import.meta.dirname}/{bun.lock,Makefile,.github/workflows/ci.yml}`,
       '**/kernel/data/migrations/**',
       '**/apps/ui/web/index.html',
@@ -31,7 +31,7 @@ export default defineConfig({
           env: { AWS_ACCESS_KEY_ID: 'test', AWS_SECRET_ACCESS_KEY: 'test' },
           exclude,
           globalSetup: ['runtime/__tests__/testing/e2e/e2e.test-setup.ts'],
-          include: ['**/__e2e__/**/*.e2e.ts', 'apps/e2e/**/*.e2e.ts'],
+          include: ['**/__e2e__/**/*.e2e.ts', 'e2e/**/*.e2e.ts'],
           name: 'e2e',
           sequence,
           // Several trees' runs share one Docker VM, where a test's database can take past vitest's 5 s.

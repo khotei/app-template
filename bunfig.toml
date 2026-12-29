@@ -63,7 +63,7 @@ selectors = [
   { devDependencies = [
     "**/__tests__/**",
     "**/__e2e__/**",
-    "apps/e2e/**",
+    "e2e/**",
     "apps/ui/web/vite.config.ts",
     "vitest.config.ts",
   ] },
@@ -130,7 +130,7 @@ selectors = [
     { target = "./apps/ui/headless/*/*/commands/**", from = "./apps/ui/headless/*/*/!(queries|commands|__*__)/**", message = "commands/ import what stands below them, never a layer above them" },
     { target = ["./apps/ui/application/**", "./apps/ui/packages/{*,!(web-kit)/{*,!(__tests__)/**}}", "./apps/ui/kernel/{*,!(web-bootstrap)/{*,!(__tests__)/**}}"], from = "./node_modules/.bun/effect@*/node_modules/effect/**/ui/**", message = "of what the interfaces share only headless/ imports effect/ui: the rest serves an interface with no screen too" },
     { target = "./apps/ui/headless/{*,*/*,*/*/{*,!(__tests__)/**}}", from = "./node_modules/.bun/effect@*/node_modules/effect/**/ui/*/**/*", message = "headless/ imports no subfolder of effect/ui, neither a renderer, its kit nor its test drivers: the interface adds the view" },
-    { target = ["./{application/{core,supporting,generic,public}/*,apps/!(e2e|ui),apps/ui/!(application|headless|kernel|packages),apps/ui/{application,headless}/*/*,apps/ui/{kernel,packages}/*,kernel/*,runtime,scripts}/{*,!(__tests__|__e2e__)/**}", "./packages/!(testing)/{*,!(__tests__|__e2e__)/*}"], from = ["./**/__tests__/**", "./packages/testing/**"], message = "production code imports no test support" },
+    { target = ["./{application/{core,supporting,generic,public}/*,core/queues,apps/!(ui),apps/ui/!(application|headless|kernel|packages),apps/ui/{application,headless}/*/*,apps/ui/{kernel,packages}/*,kernel/*,runtime,scripts}/{*,!(__tests__|__e2e__)/**}", "./packages/!(testing)/{*,!(__tests__|__e2e__)/*}"], from = ["./**/__tests__/**", "./packages/testing/**"], message = "production code imports no test support" },
     { target = "./**/__tests__/**/*.test.ts", from = "./**/__tests__/testing/e2e/**", message = "a unit test never imports /testing/e2e, whose support needs a backend" },
   ] },
 ]

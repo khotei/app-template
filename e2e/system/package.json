@@ -1,5 +1,5 @@
 {
-  "name": "@app-template/e2e",
+  "name": "@app-template/e2e-system",
   "private": true,
   "type": "module",
   "imports": {

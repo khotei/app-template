@@ -10,7 +10,7 @@
       "path": "../apps/server"
     },
     {
-      "path": "../apps/queues"
+      "path": "../core/queues"
     },
     {
       "path": "../apps/ui/packages"
