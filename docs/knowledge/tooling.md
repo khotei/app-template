@@ -109,7 +109,7 @@ share. Why:
   `kernel/<part>/__e2e__/`), a module of the UI application or of the headless layer, or a part of the
   interfaces' kernel (`apps/ui/{application,headless}/<type>/<module>/__tests__/`,
   `apps/ui/kernel/<part>/__tests__/`, unit tests alone), a package or a package's sub-entry
-  (`packages/aws/queue/__e2e__/`), and an app, `runtime` and `scripts` at their top; the test app
+  (`core/packages/aws/queue/__e2e__/`), and an app, `runtime` and `scripts` at their top; the test app
   `e2e/system` holds the system tests. A test mirrors its source path there, and a suite with no
   source is named for what it checks. Why:
   [test-support-lives-with-its-users](../../.claude/rules/tests/doubles.md#test-support-lives-with-its-users).
@@ -151,7 +151,7 @@ Which suite runs where:
   in their part's `__e2e__/` at the source's path, in `application/<type>/<module>/__e2e__/` or
   `kernel/data/__e2e__/<topic>/`, on `DatabaseClientTest` (`@app-template/kernel/data/testing/e2e`);
   `flipSqlError`, which reads the `SqlError` of a refused statement, comes from
-  `@app-template/packages/db/testing/e2e`. What they check: [database.md ›
+  `@app-template/core-packages/db/testing/e2e`. What they check: [database.md ›
   Tests](database.md#tests). A limit, a pattern or an enum's values is declared in its table, and a
   model that holds it declares its own. The data layer's integration tests accept a check's
   extreme value and refuse what is just past it.
@@ -168,9 +168,9 @@ Which suite runs where:
   template database on it each run and provides the master user's URL and floci's endpoint; the
   stack stays up between runs, and `make test-e2e` first repairs it as `make app-start` repairs its
   own. Each test provides
-  `PgClientTest` from `@app-template/packages/db/testing/e2e`, a fresh database copied from the
+  `PgClientTest` from `@app-template/core-packages/db/testing/e2e`, a fresh database copied from the
   template, and a test on S3 or SQS its own bucket (`layerS3BucketTest`) or queue (`createQueue`)
-  from `@app-template/packages/aws/testing/e2e`
+  from `@app-template/core-packages/aws/testing/e2e`
   ([aws.md › Tests on Docker](aws.md#tests-on-docker)). The unit suites run on neither. The e2e
   run's tests need Docker and nothing else: no `.env`, no `make app-start`, and two trees run them
   side by side.
@@ -597,7 +597,7 @@ kernel is: each folder in it is a package, and which package imports which is he
 package is a folder with its `index.ts`, an `exports` entry `./<name>` and an `imports` alias
 `"#<name>/*": "./<name>/*.ts"` in `packages/package.json`, and its dependencies there. A
 sub-entry, a client a package's callers take apart from its others, is a folder in it with its
-`index.ts` and an `exports` entry `./<name>/<sub>` (`@app-template/packages/aws/queue`); its files
+`index.ts` and an `exports` entry `./<name>/<sub>` (`@app-template/core-packages/aws/queue`); its files
 are reached by the package's alias, `#<name>/<sub>/…`, its test support by
 `#testing/<name>/<sub>/*`.
 

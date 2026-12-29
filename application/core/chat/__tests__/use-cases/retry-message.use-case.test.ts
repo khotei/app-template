@@ -3,7 +3,7 @@ import { Array as Arr, DateTime, Effect, Layer, Option } from 'effect'
 import { Spy } from 'effect/testing'
 
 import { UserLlmUsageLimiter } from '@app-template/application/usage'
-import { recordMessages } from '@app-template/packages/aws/queue/testing'
+import { recordMessages } from '@app-template/core-packages/aws/queue/testing'
 import { assertSchemaEquals, isUuidV7, ranWith } from '@app-template/packages/testing'
 
 import { ChatNotFoundError } from '#chat/domain/chat/chat.model'

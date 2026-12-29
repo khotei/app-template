@@ -3,9 +3,9 @@ import { DateTime, Effect, Layer, Option } from 'effect'
 import { SqlError } from 'effect/sql'
 
 import { LlmUsageGlobalBudget, UserLlmUsageLimit } from '@app-template/application/usage'
+import { layerMessageQueueTest } from '@app-template/core-packages/aws/queue/testing'
 import { DatabaseClient, messages, users } from '@app-template/kernel/data'
 import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
-import { layerMessageQueueTest } from '@app-template/packages/aws/queue/testing'
 
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { UserRunLimit } from '#chat/infra/settings/user-run-limit'

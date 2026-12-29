@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm'
 import { check, jsonb, snakeCase, text, unique, uuid } from 'drizzle-orm/pg-core'
 
-import { DbColumn } from '@app-template/packages/db'
+import { DbColumn } from '@app-template/core-packages/db'
 
 import { users } from '#kernel/data/user/user.table'
 

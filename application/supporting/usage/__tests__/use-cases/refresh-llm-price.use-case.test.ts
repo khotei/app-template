@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Effect, Exit, Layer, Predicate, Result } from 'effect'
 import { Spy } from 'effect/testing'
 
-import { DbTransaction } from '@app-template/packages/db'
+import { DbTransaction } from '@app-template/core-packages/db'
 import { epoch, isUuidV7, ranWith, recordInserts } from '@app-template/packages/testing'
 
 import { haiku, sonnet, storedHaiku, storedSonnet } from '#testing/usage/llm-price.test-fixture'

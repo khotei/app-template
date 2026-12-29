@@ -8,6 +8,7 @@
   "references": [
     { "path": "../../application" },
     { "path": "../../kernel" },
+    { "path": "../../core/packages" },
     { "path": "../../packages" },
     { "path": "../../core/queues" }
   ]

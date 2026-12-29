@@ -4,7 +4,7 @@ import { inject } from 'vitest'
 import { assert, describe, layer } from '@effect/vitest'
 import { Array as Arr, Effect, Layer, Option, Stream, Struct } from 'effect'
 
-import { generateStage, layerS3BucketTest } from '@app-template/packages/aws/testing/e2e'
+import { generateStage, layerS3BucketTest } from '@app-template/core-packages/aws/testing/e2e'
 import { png } from '@app-template/packages/testing'
 
 import { FileRepository } from '#kernel/data/file/file.repository'

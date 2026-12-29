@@ -495,7 +495,7 @@ _Avoid_: Interface, client, gateway, driver, store
 
 **Adapter**:
 An implementation of a port over a client: in a module's `infra/adapters/`, where none stands today,
-as the assistant is a service of its own (`ChatAssistant`); the SQS layer of `packages/aws/queue`
+as the assistant is a service of its own (`ChatAssistant`); the SQS layer of `core/packages/aws/queue`
 for a module's queues' classes (`infra/queues/`).
 _Avoid_: Implementation, provider, store, DAO (a repository)
 
@@ -602,7 +602,7 @@ with a title sends no such event.
 _Avoid_: Started, first message created
 
 **Queue message**:
-A message on a queue as `packages/aws/queue` sends and listens to it: a `Schema.TaggedClass` of
+A message on a queue as `core/packages/aws/queue` sends and listens to it: a `Schema.TaggedClass` of
 ids, whose body is the class's JSON with its `_tag`. One message, one queue. Every queue message is
 an event; SQS's own names stay (`MessageBody`, `messageId`), and a log names its id
 `queueMessageId`.

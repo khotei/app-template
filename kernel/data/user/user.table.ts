@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm'
 import { check, pgEnum, snakeCase, text, uuid } from 'drizzle-orm/pg-core'
 
-import { DbColumn } from '@app-template/packages/db'
+import { DbColumn } from '@app-template/core-packages/db'
 
 /**
  * A check reads its source as SQL, so it uses only syntax that JavaScript and Postgres regular

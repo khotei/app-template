@@ -14,7 +14,7 @@ import {
 
 import { Schema } from 'effect'
 
-import { DbColumn } from '@app-template/packages/db'
+import { DbColumn } from '@app-template/core-packages/db'
 
 import { chats } from '#kernel/data/chat/chat.table'
 import { messages } from '#kernel/data/chat/message.table'

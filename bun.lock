@@ -18,6 +18,7 @@
     "application": {
       "name": "@app-template/application",
       "dependencies": {
+        "@app-template/core-packages": "workspace:*",
         "@app-template/kernel": "workspace:*",
         "@app-template/packages": "workspace:*",
         "@effect/ai-anthropic": "catalog:effect",
@@ -34,6 +35,7 @@
       "name": "@app-template/server",
       "dependencies": {
         "@app-template/application": "workspace:*",
+        "@app-template/core-packages": "workspace:*",
         "@app-template/kernel": "workspace:*",
         "@app-template/packages": "workspace:*",
         "@app-template/queues": "workspace:*",
@@ -108,8 +110,8 @@
       "name": "@app-template/workers",
       "dependencies": {
         "@app-template/application": "workspace:*",
+        "@app-template/core-packages": "workspace:*",
         "@app-template/kernel": "workspace:*",
-        "@app-template/packages": "workspace:*",
         "@app-template/queues": "workspace:*",
         "@effect-aws/client-sqs": "catalog:effect-aws",
         "@effect/platform-bun": "catalog:effect",
@@ -117,10 +119,28 @@
         "effect": "catalog:effect",
       },
     },
+    "core/packages": {
+      "name": "@app-template/core-packages",
+      "dependencies": {
+        "@alchemy.run/aws": "catalog:alchemy",
+        "@app-template/packages": "workspace:*",
+        "@effect-aws/client-s3": "catalog:effect-aws",
+        "@effect-aws/client-sqs": "catalog:effect-aws",
+        "@effect/sql-pg": "catalog:effect",
+        "drizzle-orm": "catalog:drizzle",
+        "effect": "catalog:effect",
+      },
+      "devDependencies": {
+        "@effect/platform-bun": "catalog:effect",
+        "@effect/vitest": "catalog:effect",
+        "vitest": "catalog:tools",
+      },
+    },
     "core/queues": {
       "name": "@app-template/queues",
       "dependencies": {
         "@app-template/application": "workspace:*",
+        "@app-template/core-packages": "workspace:*",
         "@app-template/kernel": "workspace:*",
         "@app-template/packages": "workspace:*",
         "effect": "catalog:effect",
@@ -136,6 +156,7 @@
       },
       "devDependencies": {
         "@app-template/application": "workspace:*",
+        "@app-template/core-packages": "workspace:*",
         "@app-template/kernel": "workspace:*",
         "@app-template/packages": "workspace:*",
         "@app-template/queues": "workspace:*",
@@ -150,6 +171,7 @@
       "dependencies": {
         "@alchemy.run/aws": "catalog:alchemy",
         "@alchemy.run/sql": "catalog:alchemy",
+        "@app-template/core-packages": "workspace:*",
         "@app-template/packages": "workspace:*",
         "@effect/ai-anthropic": "catalog:effect",
         "@effect/sql-pg": "catalog:effect",
@@ -165,12 +187,7 @@
     "packages": {
       "name": "@app-template/packages",
       "dependencies": {
-        "@alchemy.run/aws": "catalog:alchemy",
-        "@effect-aws/client-s3": "catalog:effect-aws",
-        "@effect-aws/client-sqs": "catalog:effect-aws",
-        "@effect/sql-pg": "catalog:effect",
         "@effect/vitest": "catalog:effect",
-        "drizzle-orm": "catalog:drizzle",
         "effect": "catalog:effect",
         "vitest": "catalog:tools",
       },
@@ -183,6 +200,7 @@
       "dependencies": {
         "@alchemy.run/aws": "catalog:alchemy",
         "@alchemy.run/frontend-frameworks": "catalog:alchemy",
+        "@app-template/core-packages": "workspace:*",
         "@app-template/kernel": "workspace:*",
         "@app-template/packages": "workspace:*",
         "@app-template/queues": "workspace:*",
@@ -285,6 +303,8 @@
     "@alchemy.run/test": ["@alchemy.run/test@2.0.0-beta.88", "", { "dependencies": { "@effect/platform-bun": "~4.2.0" }, "peerDependencies": { "@effect/vitest": "~4.2.0", "@opentui/core": "^0.6.6", "alchemy": "2.0.0-beta.88", "effect": "~4.2.0", "vitest": "^5.0.4" }, "optionalPeers": ["@effect/vitest", "@opentui/core", "alchemy", "vitest"], "bin": { "alchemy-test": "./bin/alchemy-test.ts" } }, "sha512-6Vo/QZSlGJp9NORqED/tdnv3N/F/6rujcVBfIoZ89mPc/YlT6pbVeKL7cZDLpSl58PYwxts+Y+JtH8z0Zv5nCw=="],
 
     "@app-template/application": ["@app-template/application@workspace:application"],
+
+    "@app-template/core-packages": ["@app-template/core-packages@workspace:core/packages"],
 
     "@app-template/e2e-system": ["@app-template/e2e-system@workspace:e2e/system"],
 

@@ -1,7 +1,7 @@
 import { Array as Arr, Context, Effect, Layer, Option, type Types } from 'effect'
 
+import { DbQuery } from '@app-template/core-packages/db'
 import { credentials, DatabaseClient, users, Where } from '@app-template/kernel/data'
-import { DbQuery } from '@app-template/packages/db'
 import { type InsertOf, SchemaRowCodec } from '@app-template/packages/schema'
 
 import { User, type UserCredential, UserNotFoundError } from '#user/domain/user/user.model'

@@ -1,5 +1,6 @@
 import { Array as Arr, Context, Effect, Layer, Match, type Types } from 'effect'
 
+import { DbQuery } from '@app-template/core-packages/db'
 import {
   DatabaseClient,
   EntityOrder,
@@ -10,7 +11,6 @@ import {
   Where,
   type WhereRange,
 } from '@app-template/kernel/data'
-import { DbQuery } from '@app-template/packages/db'
 import { type InsertOf, SchemaRowCodec } from '@app-template/packages/schema'
 
 import { Message, MessageNotFoundError } from '#chat/domain/message/message.model'

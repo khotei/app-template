@@ -2,7 +2,7 @@ import { Cause, Context, Effect, Layer, Option, type Types } from 'effect'
 
 import { UserLlmUsageMeter } from '@app-template/application/usage'
 import { LlmUsagePurpose } from '@app-template/application/usage/domain'
-import { DbTransaction } from '@app-template/packages/db'
+import { DbTransaction } from '@app-template/core-packages/db'
 
 import { ChatContextBuilder } from '#chat/domain/chat-context/chat-context-builder'
 import { ChatContextCutter } from '#chat/domain/chat-context/chat-context-cutter'

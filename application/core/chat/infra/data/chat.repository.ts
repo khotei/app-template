@@ -11,6 +11,7 @@ import {
   UndefinedOr,
 } from 'effect'
 
+import { DbFilter, DbQuery, DbUpdate } from '@app-template/core-packages/db'
 import {
   chats,
   DatabaseClient,
@@ -19,7 +20,6 @@ import {
   Where,
   type WhereValue,
 } from '@app-template/kernel/data'
-import { DbFilter, DbQuery, DbUpdate } from '@app-template/packages/db'
 import { type InsertOf, SchemaRowCodec } from '@app-template/packages/schema'
 
 import { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'

@@ -159,6 +159,7 @@
             "include": [
               "apps/*/*.main.ts",
               "packages/**/*.ts",
+              "core/packages/**/*.ts",
               "runtime/**/*.ts",
               "scripts/**/*.ts"
             ],

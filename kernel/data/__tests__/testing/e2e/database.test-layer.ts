@@ -1,6 +1,6 @@
 import { Layer } from 'effect'
 
-import { PgClientTest } from '@app-template/packages/db/testing/e2e'
+import { PgClientTest } from '@app-template/core-packages/db/testing/e2e'
 
 import { DatabaseClient } from '#kernel/data/database.client'
 

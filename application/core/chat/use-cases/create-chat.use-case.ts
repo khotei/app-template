@@ -1,6 +1,6 @@
 import { Cause, Context, Effect, Layer, Option, Struct, type Types } from 'effect'
 
-import { DbTransaction } from '@app-template/packages/db'
+import { DbTransaction } from '@app-template/core-packages/db'
 
 import { ChatFactory } from '#chat/domain/chat/chat-factory'
 import { ChatPolicy } from '#chat/domain/chat/chat-policy'

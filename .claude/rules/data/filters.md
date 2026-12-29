@@ -2,7 +2,7 @@
 paths:
   - "kernel/data/**"
   - "application/*/*/infra/data/**"
-  - "packages/db/**"
+  - "core/packages/db/**"
 ---
 
 # Data: a where's one filter

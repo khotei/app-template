@@ -1,6 +1,6 @@
 import { Context, Effect, Layer } from 'effect'
 
-import { DbTransaction } from '@app-template/packages/db'
+import { DbTransaction } from '@app-template/core-packages/db'
 
 import { UserFactory } from '#user/domain/user/user-factory'
 import type { User, UserCredential } from '#user/domain/user/user.model'

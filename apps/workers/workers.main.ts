@@ -1,8 +1,8 @@
 import { BunRuntime } from '@effect/platform-bun'
 import { Effect } from 'effect'
 
+import { MessageQueue } from '@app-template/core-packages/aws/queue'
 import { AppEnv } from '@app-template/kernel/config'
-import { MessageQueue } from '@app-template/packages/aws/queue'
 import { AppQueueUrls } from '@app-template/queues'
 
 import { WorkersApp } from '#workers/workers.layer'

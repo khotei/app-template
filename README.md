@@ -134,13 +134,13 @@ changes it.
 | Folder | What it holds |
 |---|---|
 | `apps/` | the three processes, thin entry points that assemble the layers; `e2e/system` tests them assembled |
-| `core/` | what is the backend's own and runs as no process: `queues`, the app's list of queues with their handlers |
+| `core/` | what is the backend's own and runs as no process: `queues`, the app's list of queues with their handlers, and `packages`, generic database, S3 and queue clients |
 | `application/` | the behaviour: the modules `chat`, `user`, `identity` and `usage`, each with the services its entry exports and its tables' repositories, and above them, once a flow orders two modules' writes, its use case in `application/use-cases/<module>/`, a folder the first one creates; and `public/rest-api`, the API contract the api serves and `apps/ui/kernel/` calls it by |
 | `apps/ui/application/` | what any interface knows of the api: its models and the repositories that call it |
 | `apps/ui/headless/` | what an interface does on a screen, without the screen: the reads, the acts, a screen's state and its texts, over `apps/ui/application/`; the web adds the views |
 | `apps/ui/kernel/`, `apps/ui/packages/` | what the interfaces stand on: the api's client, built from the contract, and the errors its calls end in; what starts a web in the browser, on its server and in Vite (`web-bootstrap`); their settings (`config`), which the stack writes |
 | `kernel/` | the settings and the language model's client (`config`, `llm`) and `kernel/data`: every table and migration, and the bucket's repository |
-| `packages/` | generic tools that know no app: database, S3 and queue clients, the codecs and the id schema (`schema`), settings (`config`), test helpers |
+| `packages/` | generic tools that know no app, for every side: the codecs and the id schema (`schema`), settings (`config`), test helpers |
 | `runtime/` | the Alchemy stacks (`app.stack.ts`, `app.e2e.stack.ts`); in `apps/`, each app as the stack declares it: the api's and the worker's Lambdas with their inits, the web's site; in `templates/`, the kinds of resource, which know no app (`AuroraDatabase`); in `resources/`, their instances, this app's resources named for their role: the database (each queue by `SQSQueue` for each queue of the app's list); in `common/`, the templates' base class, the processes' commands and env file, and the project's name |
 | `docs/knowledge/` | how the system works today, for a person to read: architecture, data, AWS, AI, telemetry, tooling, testing, regression, process, glossary, roadmap |
 | `docs/tickets/` | one folder per open ticket: its `lab.md` (intent, steps, shapes, decisions); a finished ticket's folder is removed and stays in `git log` |

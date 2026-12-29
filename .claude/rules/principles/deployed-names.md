@@ -5,7 +5,7 @@ paths:
   - "core/queues/**"
   - "application/public/rest-api/**"
   - "kernel/data/**"
-  - "packages/aws/queue/**"
+  - "core/packages/aws/queue/**"
   - "runtime/**"
 ---
 

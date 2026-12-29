@@ -29,6 +29,7 @@
     "./public/rest-api/testing": "./public/rest-api/__tests__/testing/index.ts"
   },
   "dependencies": {
+    "@app-template/core-packages": "workspace:*",
     "@app-template/kernel": "workspace:*",
     "@app-template/packages": "workspace:*",
     "@effect/ai-anthropic": "catalog:effect",

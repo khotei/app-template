@@ -9,7 +9,7 @@ paths:
   - "scripts/**/__tests__/**"
   - "application/**/__e2e__/**"
   - "kernel/**/__e2e__/**"
-  - "packages/**/__e2e__/**"
+  - "core/packages/**/__e2e__/**"
   - "e2e/**"
   - "packages/testing/**"
   - "kernel/data/**"
@@ -17,8 +17,8 @@ paths:
   - "application/**/use-cases/**"
   - "application/*/*/services/**"
   - "application/*/*/controllers/**"
-  - "packages/db/**"
-  - "packages/aws/**"
+  - "core/packages/db/**"
+  - "core/packages/aws/**"
 ---
 
 # Tests over a backend: what only the real backend proves

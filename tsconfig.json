@@ -9,6 +9,7 @@
     { "path": "./application" },
     { "path": "./kernel" },
     { "path": "./packages" },
+    { "path": "./core/packages" },
     { "path": "./core/queues" },
     { "path": "./apps/server" },
     { "path": "./apps/workers" },

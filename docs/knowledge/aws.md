@@ -1,7 +1,7 @@
 # AWS
 
 How the app reaches S3 and SQS, locally and on AWS, and how the resources it needs are described,
-created and tested. The code: `packages/aws` (two sub-entries, `queue` and `s3`, the queue's tags
+created and tested. The code: `core/packages/aws` (two sub-entries, `queue` and `s3`, the queue's tags
 with their layers, over the SQS client and over Alchemy's bindings, and the client over S3, and
 in its e2e support the S3 and SQS clients on floci and a test's own bucket and queue) and
 `runtime/` (the Alchemy stack, its resources, the apps' Lambdas); the e2e support,
@@ -33,7 +33,7 @@ with its resources provided (`ServerAppLambda`, `WorkersAppLambda`) in its init,
 at the
 plan too, on Bun: there each binding the layer yields registers its IAM statement and the
 environment its runtime half reads, so no stack binds an environment by hand. The api sends
-through `AppQueues.queues.layerSendFromBinding` (`packages/aws/queue/queues.ts`), Alchemy's
+through `AppQueues.queues.layerSendFromBinding` (`core/packages/aws/queue/queues.ts`), Alchemy's
 `SQS.SendMessage` bound to the resource `SQSQueue(queue)` declares, and both read the database
 through
 `DatabaseClient.layerClientFromAurora` (`kernel/data/database.client.ts`), Alchemy's `RDS.Connect`
@@ -231,7 +231,7 @@ lifecycle rule, as none would run in a test's life.
 
 `FileRepository`, in the data layer, stores a file's bytes in the bucket of the `S3Bucket` in
 the context, under `files/<id>` (`FileObject.buildKey`): it holds only the keys, which its entity
-file declares, and the headers; the upload itself is `S3Bucket` in `packages/aws/s3`, which takes
+file declares, and the headers; the upload itself is `S3Bucket` in `core/packages/aws/s3`, which takes
 the bucket's name as an argument. No app provides either today and the stack declares no bucket,
 as no module stores bytes; the integration tests prove both on a bucket of the test's own. The
 bucket joins no transaction, so a flow that writes a row and its bytes keeps the bytes before the
@@ -262,8 +262,8 @@ export class OrderPlacedQueue extends MessageQueue.Class<OrderPlacedQueue>()('or
 }) {}
 ```
 
-`packages/aws/queue/message-queue.ts` gives the class its send and a batch's run of a handler;
-`packages/aws/queue/queues.ts` lists an app's queues, `AppQueues = Queues.make(<Queue>, …)`
+`core/packages/aws/queue/message-queue.ts` gives the class its send and a batch's run of a handler;
+`core/packages/aws/queue/queues.ts` lists an app's queues, `AppQueues = Queues.make(<Queue>, …)`
 (`core/queues/app.queues.ts`), and derives every other piece from that list, so no code
 reads a queue, a sender, a handler or a URL by a string:
 
@@ -368,7 +368,7 @@ fails.
 
 The e2e run's floci, and where its harnesses live: [tooling.md › Tests](tooling.md#tests).
 The e2e stack owns no bucket and no queue: a test creates its own, named by `generateStage()`
-(`e2e` and eight hex digits), from `@app-template/packages/aws/testing/e2e`.
+(`e2e` and eight hex digits), from `@app-template/core-packages/aws/testing/e2e`.
 `layerS3BucketTest(bucket)` creates a bucket for its `S3Bucket` and publishes the S3 client
 beside it; `createQueue` a plain queue over `SqsClientTest`. floci, which every tree shares,
 outlives the run, so each goes with its test: the layer deletes its emptied bucket when its scope

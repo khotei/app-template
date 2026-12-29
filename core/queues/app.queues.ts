@@ -6,8 +6,8 @@ import {
   MessageRetriedQueue,
   UserMessageCreatedQueue,
 } from '@app-template/application/chat/queues'
+import { type ByQueue, Queues } from '@app-template/core-packages/aws/queue'
 import { AppEnv } from '@app-template/kernel/config'
-import { type ByQueue, Queues } from '@app-template/packages/aws/queue'
 
 import { ChatInitializedHandler } from '#queues/chat/chat-initialized.handler'
 import { ReplyToMessageHandler } from '#queues/chat/reply-to-message.handler'

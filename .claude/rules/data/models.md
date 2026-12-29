@@ -6,7 +6,7 @@ paths:
   - "application/*/*/services/**"
   - "application/*/*/use-cases/**"
   - "application/*/*/controllers/**"
-  - "packages/db/**"
+  - "core/packages/db/**"
   - "packages/schema/**"
   - "application/public/rest-api/**"
 ---

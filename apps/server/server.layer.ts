@@ -11,9 +11,9 @@ import {
   UserLlmUsageCalculator,
   UserLlmUsageLimit,
 } from '@app-template/application/usage'
+import { MessageQueue } from '@app-template/core-packages/aws/queue'
 import { AppEnv, MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 import { DatabaseClient } from '@app-template/kernel/data'
-import { MessageQueue } from '@app-template/packages/aws/queue'
 import { AppQueues, AppQueueUrls } from '@app-template/queues'
 
 import { ChatHandler } from '#server/chat/chat.handler'

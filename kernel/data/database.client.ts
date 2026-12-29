@@ -9,7 +9,7 @@ import { ConnectHttp } from '@alchemy.run/aws/RDS/ConnectHttp'
 import type { Secret } from '@alchemy.run/aws/SecretsManager/Secret'
 import { PostgresLayer } from '@alchemy.run/sql/Postgres'
 
-import { DbClient } from '@app-template/packages/db'
+import { DbClient } from '@app-template/core-packages/db'
 
 import { relations } from '#kernel/data/relations'
 

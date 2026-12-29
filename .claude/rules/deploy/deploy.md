@@ -6,8 +6,8 @@ paths:
   - "core/queues/**"
   - "e2e/**"
   - "kernel/**"
-  - "packages/aws/**"
-  - "packages/db/**"
+  - "core/packages/aws/**"
+  - "core/packages/db/**"
   - "scripts/**"
 ---
 

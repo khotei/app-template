@@ -94,7 +94,7 @@ export class MessageQueue {
     ) =>
       Object.assign(
         Context.Service<Self, QueueSend<S['Type']>>()(
-          `@app-template/packages/aws/queue/MessageQueue/${name}`,
+          `@app-template/core/packages/aws/queue/MessageQueue/${name}`,
         ),
         { message, queueName: name, ...delivery } satisfies QueueStatics<Name, S>,
       )

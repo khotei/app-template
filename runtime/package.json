@@ -8,6 +8,7 @@
   "dependencies": {
     "@alchemy.run/aws": "catalog:alchemy",
     "@alchemy.run/frontend-frameworks": "catalog:alchemy",
+    "@app-template/core-packages": "workspace:*",
     "@app-template/kernel": "workspace:*",
     "@app-template/packages": "workspace:*",
     "@app-template/queues": "workspace:*",

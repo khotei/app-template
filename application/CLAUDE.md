@@ -24,7 +24,7 @@ and above both `public/`, what several sides share.
   `@app-template/kernel/data` and `@app-template/packages/{db,schema}`, and no `@effect/*`
   package. `services/`, `use-cases/` and `controllers/` import no `@effect/*` package,
   of `@app-template/kernel/llm` only `/llm/model`, neither `@app-template/kernel/config` nor
-  `@app-template/packages/aws/queue`, and of `@app-template/kernel/data` no `Database…` name,
+  `@app-template/core-packages/aws/queue`, and of `@app-template/kernel/data` no `Database…` name,
   nor its `/migrations` entry.
 - `domain/` imports `effect`, another module's model entry, `@app-template/packages/schema` and
   `type-fest` for types, nothing else; never the kernel, so a value its table declares (a limit,
@@ -78,13 +78,13 @@ and above both `public/`, what several sides share.
 
 ## Writes and messages
 
-- A transaction opens only through `DbTransaction.run` (`packages/db`), piped on the writes or as
-  the `Effect.fn`'s last argument; a `run` inside a `run` is a savepoint of the outer one. Of
-  `@app-template/packages/db` a service takes `DbTransaction` alone.
+- A transaction opens only through `DbTransaction.run` (`core/packages/db`), piped on the writes or
+  as the `Effect.fn`'s last argument; a `run` inside a `run` is a savepoint of the outer one. Of
+  `@app-template/core-packages/db` a service takes `DbTransaction` alone.
 - A repository codes a model's rows only through `SchemaRowCodec` (`packages/schema`: `decodeOne`,
   `decodeMany`, `decodeUnknownOne`, `decodeUnknownMany`, `encodeInsert`, `makeUpdate`, which renews
   `updatedAt`); `SchemaCodec` is never called at a repository or a service.
-- A repository's statement turns its failure into a defect by the `orDie` of `packages/db`: past
+- A repository's statement turns its failure into a defect by the `orDie` of `core/packages/db`: past
   `Effect.orDie`, the defect is Drizzle's wrapper, whose text is the statement alone and leaves the
   database's reason to its cause.
 - A union of `Model.Class`es is tagged by `SchemaUnion.toTagged(<tag>)`, a column a variant never

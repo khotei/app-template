@@ -33,12 +33,12 @@ const TestQueues = Queues.make(PingedQueue, PongedQueue)
 
 /** A service the handlers read, as a module's services. */
 class Replies extends Context.Service<Replies, { readonly label: string }>()(
-  '@app-template/packages/aws/queue/__tests__/Replies',
+  '@app-template/core/packages/aws/queue/__tests__/Replies',
 ) {}
 
 /** A leaf `Replies` reaches, which the host provides, as the database's client. */
 class Database extends Context.Service<Database, { readonly builds: Ref.Ref<number> }>()(
-  '@app-template/packages/aws/queue/__tests__/Database',
+  '@app-template/core/packages/aws/queue/__tests__/Database',
 ) {}
 
 /** `Replies` over `Database`, counting its builds. */

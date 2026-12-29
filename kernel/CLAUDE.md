@@ -35,7 +35,7 @@ queue's class (`MessageQueue.Class`).
 - Constraint names `<table>_<columns>_<kind>`: `_check`, `_unique`, `_fk` for a key over a pair,
   `_index`, `_<predicate>_index` for a partial one; a one-column foreign key keeps Drizzle's
   default.
-- The migrations live here, not in `packages/db`, which only applies the folder it is given. The
+- The migrations live here, not in `core/packages/db`, which only applies the folder it is given. The
   schema changes only through `make migration NAME=<name>` (`migration.sql` with
   `snapshot.json`); until a deployed database holds data the migrations stay one `init`,
   regenerated; no app migrates at startup.

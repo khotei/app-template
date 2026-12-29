@@ -1,6 +1,6 @@
 import { Array as Arr, Context, Effect, Layer } from 'effect'
 
-import { DbTransaction } from '@app-template/packages/db'
+import { DbTransaction } from '@app-template/core-packages/db'
 
 import { LlmPriceChanges } from '#usage/domain/llm-price/llm-price-changes'
 import { LlmPriceFactory } from '#usage/domain/llm-price/llm-price-factory'

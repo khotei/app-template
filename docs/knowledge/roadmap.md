@@ -115,7 +115,7 @@ A ticket's branches, their merges and where its rounds stay:
     country, network and TLS fingerprint with no application code; cookie logging stays off, and
     a rate rule is never keyed on the `user_secret` cookie as is, since a WAF log prints the first
     32 characters of a custom key. `LOG_LEVEL` is never `Debug` on a deployed stage:
-    `packages/db/db.client.ts` logs every statement's parameters at that level.
+    `core/packages/db/db.client.ts` logs every statement's parameters at that level.
   The edge's rules themselves belong to [`identity-cost`](#35-identity-cost).
 
 ### 12. `template-handoff`
@@ -139,7 +139,7 @@ A ticket's branches, their merges and where its rounds stay:
 - **Out of scope.** Sharing between users; assistant-produced files (`assistant-files`, 18).
 - **Paused (2026-11-19).** The owner removed attachments from every ring, to be rethought.
   The redesign starts from the generic core that stayed: `FileRepository` and `FileObject` in
-  `kernel/data/file` and the S3 client of `packages/aws/s3`, with no bucket deployed. Its
+  `kernel/data/file` and the S3 client of `core/packages/aws/s3`, with no bucket deployed. Its
   first questions: the words for a file and its link, the module that owns them, and the bucket it
   declares in `runtime/resources/`.
 - **Inherits from `architecture-audit` (2026-10-27).** A file lives as long as its owner needs it:
@@ -352,8 +352,8 @@ A ticket's branches, their merges and where its rounds stay:
     `noUnsafeDictionaryType`, `noInlineProvide`, `maxCognitiveComplexity`,
     `maxHalsteadDifficulty`;
   - the 8 unchecked casts outside tests (`@typescript-eslint/no-unsafe-type-assertion`):
-    `packages/aws/queue/queues.ts:101`, `:177`, `:210`,
-    `packages/config/config-fields.ts:48`, `:77`, `packages/db/db-filter.ts:27`,
+    `core/packages/aws/queue/queues.ts:101`, `:177`, `:210`,
+    `packages/config/config-fields.ts:48`, `:77`, `core/packages/db/db-filter.ts:27`,
     `packages/schema/schema-model.ts:67`, `packages/schema/schema-row-codec.ts:106`.
 - **The 55 lint rules left**, each by its plugin (`typescript` is `@typescript-eslint/` in
   `bunfig.toml`, an `eslint` rule takes no prefix there):
@@ -682,7 +682,7 @@ item moves it into its own `Later` and deletes it here.
   repair itself goes ([`dev-as-deploy`](#37-dev-as-deploy)).
 
 - (2026-12-26) When a queue message's handler dies, the line `queue message failed`
-  (`MessageQueue.buildConsume` in `packages/aws/queue/message-queue.ts`) names the queue and SQS's
+  (`MessageQueue.buildConsume` in `core/packages/aws/queue/message-queue.ts`) names the queue and SQS's
   message id, not the chat, the message or the user, so an operator cannot tell whose reply failed:
   the handlers annotate the ids inside their own effect (`core/queues/chat/`, the same three lines in
   both), and the line is logged outside it. Left as it loses no work. Way out: `buildConsume`
@@ -700,7 +700,7 @@ item moves it into its own `Later` and deletes it here.
   prompt what such a turn means.
 
 - (2026-12-26) A repository's `update` of a list writes each record by a statement of its own, one
-  after another (`DbUpdate.updateEach`, `packages/db/db-update.ts`, called by
+  after another (`DbUpdate.updateEach`, `core/packages/db/db-update.ts`, called by
   `RunRepository.update`, `ChatRepository.update` and `LlmPriceRepository.update`). The one caller
   with a list is the refresh of the prices, two models today, so nothing is slow. One statement for
   the whole list (Drizzle's `update … from` over the rows as one JSON parameter) ran on an
@@ -767,15 +767,16 @@ item moves it into its own `Later` and deletes it here.
   `RunRepository.update` (`application/core/chat/infra/data/run.repository.ts:129`),
   `ChatRepository.update` (`chat.repository.ts:142`) and `LlmPriceRepository.update`
   (`application/supporting/usage/infra/data/llm-price.repository.ts:78`), each by
-  `DbUpdate.updateEach` (`packages/db/db-update.ts:12`), whose unit case ends a list at a defect of
-  a double. The owner moved it here at the lab's close. Way out: a list whose middle record its
-  table refuses, the one before it found written and the one after it not.
+  `DbUpdate.updateEach` (`core/packages/db/db-update.ts:12`), whose unit case ends a list at a
+  defect of a double. The owner moved it here at the lab's close. Way out: a list whose middle
+  record its table refuses, the one before it found written and the one after it not.
 
 - No e2e case hands one Run twice in a list (`RunRepository.update`,
   `application/core/chat/infra/data/run.repository.ts:129`), an outcome a caller sees of
-  `concurrency: 1` in `DbUpdate.updateEach` (`packages/db/db-update.ts:17`): the later of the two is
-  stored. A unit case holds only that each record starts once the one before it ended. The owner
-  moved it here at the lab's close. Way out: one Run in two states in one list, the later read back.
+  `concurrency: 1` in `DbUpdate.updateEach` (`core/packages/db/db-update.ts:17`): the later of the
+  two is stored. A unit case holds only that each record starts once the one before it ended. The
+  owner moved it here at the lab's close. Way out: one Run in two states in one list, the later read
+  back.
 
 - (2026-12-29) A chat deleted between its Run's start and the reply's first read of the chat still
   ends in one `queue message failed` with `ChatNotFoundError`, and one more delivery, skipped
@@ -921,7 +922,7 @@ For `aws-deployment` (9), and the decision
 [fact-sent-after-its-commit](../../.claude/rules/principles/deliveries.md#fact-sent-after-its-commit).
 
 - **The option.** Effect's `PersistedQueue` (`effect/persistence`) with `layerStoreSql` keeps the
-  queue messages in a Postgres table and replaces our queue: `packages/aws/queue` (`MessageQueue`,
+  queue messages in a Postgres table and replaces our queue: `core/packages/aws/queue` (`MessageQueue`,
   `Queues` and `HandledQueue` over SQS), the events' sends beside the queues' definitions, and the
   SQS queues, their dead letters and the worker Lambdas' event source mappings in `runtime/`.
 - **What Postgres would bring.**

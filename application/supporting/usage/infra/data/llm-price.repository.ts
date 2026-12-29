@@ -1,7 +1,7 @@
 import { Array as Arr, Context, Data, Effect, Layer, Struct, type Types } from 'effect'
 
+import { DbFilter, DbQuery, DbUpdate } from '@app-template/core-packages/db'
 import { DatabaseClient, llmPrices, Where } from '@app-template/kernel/data'
-import { DbFilter, DbQuery, DbUpdate } from '@app-template/packages/db'
 import { type InsertOf, SchemaRowCodec } from '@app-template/packages/schema'
 
 import { LlmPrice, LlmPriceNotFoundError } from '#usage/domain/llm-price/llm-price.model'

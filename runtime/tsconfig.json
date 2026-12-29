@@ -21,8 +21,7 @@
     {
       "path": "../kernel"
     },
-    {
-      "path": "../packages"
-    }
+    { "path": "../core/packages" },
+    { "path": "../packages" }
   ]
 }

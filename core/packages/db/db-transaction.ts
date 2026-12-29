@@ -11,7 +11,7 @@ export class DbTransaction extends Context.Service<
      */
     readonly run: <A, E, R>(self: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>
   }
->()('@app-template/packages/db/DbTransaction', {
+>()('@app-template/core/packages/db/DbTransaction', {
   make: Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient
     return {

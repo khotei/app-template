@@ -1,6 +1,6 @@
 import { Cause, Context, Effect, Layer, Struct, type Types } from 'effect'
 
-import { DbTransaction } from '@app-template/packages/db'
+import { DbTransaction } from '@app-template/core-packages/db'
 
 import { ChatPolicy } from '#chat/domain/chat/chat-policy'
 import type { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'

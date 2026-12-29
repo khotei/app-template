@@ -2,7 +2,7 @@
 paths:
   - "application/**/*.ts"
   - "apps/**/*.ts"
-  - "core/**/*.ts"
+  - "core/queues/**/*.ts"
   - "e2e/**/*.ts"
   - "kernel/data/**/*.ts"
   - "scripts/**/*.ts"

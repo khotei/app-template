@@ -5,10 +5,10 @@ Bun, TypeScript and Effect modular monolith of three processes, `server`, `worke
 
 ## Folders
 
-- Outer to inner: `runtime/` → `apps/`, `scripts/` → `core/queues/` → `application/` (`public/`, use
-  cases, modules in `core/`, `supporting/`, `generic/`) → `kernel/` → `packages/`. A part imports
-  only parts at or inward of its place; each folder's `CLAUDE.md` gives the order inside it.
-- Alchemy is imported only in `runtime/`, and in `kernel/` and `packages/` by a file's subpath
+- Outer to inner: `runtime/` → `apps/`, `scripts/` → `core/queues/` → `application/` → `kernel/` →
+  `core/packages/` → `packages/`. A part imports only parts at or inward of its place; each folder's
+  `CLAUDE.md` gives the order inside it.
+- Alchemy is imported only in `runtime/`, and in `kernel/` and `core/packages/` by a file's subpath
   (`@alchemy.run/<pkg>/<Service>/<File>`) inside a static of a client's or a queue list's class, a
   resource and the type that describes it being that static's argument.
 - From outside, a part is reached as `@app-template/<workspace>/<part>` and its `/config`,

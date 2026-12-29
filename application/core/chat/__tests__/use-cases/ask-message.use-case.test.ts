@@ -3,8 +3,11 @@ import { Array as Arr, DateTime, Effect, Layer, Option } from 'effect'
 import { Spy, TestClock } from 'effect/testing'
 
 import { UserLlmUsageLimiter } from '@app-template/application/usage'
-import { layerMessageQueueTest, recordMessages } from '@app-template/packages/aws/queue/testing'
-import { DbTransaction } from '@app-template/packages/db'
+import {
+  layerMessageQueueTest,
+  recordMessages,
+} from '@app-template/core-packages/aws/queue/testing'
+import { DbTransaction } from '@app-template/core-packages/db'
 import { assertSchemaEquals, isUuidV7, ranWith } from '@app-template/packages/testing'
 
 import { ChatNotFoundError } from '#chat/domain/chat/chat.model'

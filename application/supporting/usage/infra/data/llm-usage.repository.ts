@@ -3,6 +3,7 @@ import type { SetRequired } from 'type-fest'
 
 import { Array as Arr, Context, Effect, Layer, type Types } from 'effect'
 
+import { DbFilter, DbQuery } from '@app-template/core-packages/db'
 import {
   DatabaseClient,
   llmUsages,
@@ -10,7 +11,6 @@ import {
   Where,
   type WhereRange,
 } from '@app-template/kernel/data'
-import { DbFilter, DbQuery } from '@app-template/packages/db'
 import { type InsertOf, SchemaRowCodec } from '@app-template/packages/schema'
 
 import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
