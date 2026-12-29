@@ -888,8 +888,7 @@ The docs:
 - (2026-12-29) Nobody learns of a message in a dead-letter queue (`sqs-queue.template.ts`). Its Run
   waits for a Cancel; a chat's title is lost unseen. Way out: an alarm on a queue that is not empty.
 - (2026-12-29) From the design review: `RunRepository.update` takes no guard without a word of tsc,
-  and `where` required there would ask for one; the write of a refused send is alike in the ask, the
-  create and the retry.
+  and `where` required there would ask for one.
 
 ## Ideas to weigh
 

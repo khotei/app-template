@@ -1,13 +1,12 @@
 import { Context, Effect, Layer, type Types } from 'effect'
 
-import { RunCancellation } from '#chat/domain/run/run-cancellation'
 import type {
   CancelledRun,
   Run,
   RunFinishedError,
   RunNotFoundError,
 } from '#chat/domain/run/run.model'
-import { RunRepository } from '#chat/infra/data/run.repository'
+import { RunMover } from '#chat/services/run-mover'
 
 /** The Run the user cancels, by its `id`, in the chat `chatId` names, of the user `userId` names. */
 export type CancelRunWhere = Types.Simplify<Pick<Run, 'chatId' | 'id' | 'userId'>>
@@ -27,17 +26,15 @@ export class CancelRunUseCase extends Context.Service<
   }
 >()('@app-template/application/core/chat/use-cases/CancelRunUseCase', {
   make: Effect.gen(function* () {
-    const runs = yield* RunRepository
+    const mover = yield* RunMover
 
-    const cancel = Effect.fn('CancelRunUseCase.cancel')(function* (where: CancelRunWhere) {
-      const run = yield* runs.getOne({ chatId: where.chatId, id: where.id, userId: where.userId })
-      const cancelled = yield* RunCancellation.cancelRun(run)
-      return yield* runs.update(cancelled, { status: [run.status] })
-    })
+    const cancel = Effect.fn('CancelRunUseCase.cancel')((where: CancelRunWhere) =>
+      mover.cancel({ chatId: where.chatId, id: where.id, userId: where.userId }),
+    )
 
     return { cancel }
   }),
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)
-  static readonly layer = this.layerNoDeps.pipe(Layer.provide(RunRepository.layer))
+  static readonly layer = this.layerNoDeps.pipe(Layer.provide(RunMover.layer))
 }

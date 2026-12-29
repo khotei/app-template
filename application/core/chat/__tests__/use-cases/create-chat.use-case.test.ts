@@ -159,7 +159,7 @@ describe('CreateChatUseCase', () => {
               {
                 chats: Struct.pick(chats.mock, ['insert']),
                 messages: recordMessageWrites().mock,
-                runs: runs.mock,
+                runs: { ...runs.mock, getOne: () => Effect.succeed(queuedRun) },
               },
               { ...limitsPassing, queue: layerRefusingQueueTest(refusedLater) },
             ),
@@ -180,7 +180,7 @@ describe('CreateChatUseCase', () => {
             {
               chats: Struct.pick(recordChatWrites().mock, ['insert']),
               messages: recordMessageWrites().mock,
-              runs: recordRunWrites().mock,
+              runs: { ...recordRunWrites().mock, getOne: () => Effect.succeed(queuedRun) },
             },
             { ...limitsPassing, queue: layerRefusingQueueTest(tried) },
           ),
@@ -203,7 +203,7 @@ describe('CreateChatUseCase', () => {
             {
               chats: Struct.pick(recordChatWrites().mock, ['insert']),
               messages: recordMessageWrites().mock,
-              runs: recordRunWrites().mock,
+              runs: { ...recordRunWrites().mock, getOne: () => Effect.succeed(queuedRun) },
             },
             { ...limitsPassing, queue: layerRefusingQueueTest() },
           ),

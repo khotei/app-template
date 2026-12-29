@@ -33,6 +33,7 @@ import { ChatContextTokensLimit } from '#chat/infra/settings/chat-context-tokens
 import { UserRunLimit } from '#chat/infra/settings/user-run-limit'
 import { ChatContextReader } from '#chat/services/chat-context-reader'
 import { ChatContextSummariser } from '#chat/services/chat-context-summariser'
+import { RunMover } from '#chat/services/run-mover'
 import { AskMessageUseCase } from '#chat/use-cases/ask-message.use-case'
 import { CancelRunUseCase } from '#chat/use-cases/cancel-run.use-case'
 import { ReplyToMessageUseCase } from '#chat/use-cases/reply-to-message.use-case'
@@ -46,9 +47,11 @@ const where = { chatId, id: queuedRun.id, userId: owner }
 /** The model's whole answer. */
 const sure = Effect.sync(() => buildAnthropicAnswer('Sure.'))
 
-/** The reply over the real units, `hold` run after each read that finds its Run started. */
+/** The reply over the real units, `hold` run after each read, its mover's too, of a Run started. */
 const layerHeldReplyTest = (hold: Effect.Effect<void>) =>
   ReplyToMessageUseCase.layerNoDeps.pipe(
+    // Fresh, or it is the Cancel's own mover, memoised over the reads that hold nothing.
+    Layer.provide(Layer.fresh(RunMover.layerNoDeps)),
     Layer.updateService(RunRepository, (runs) => ({
       ...runs,
       getOne: (where) =>

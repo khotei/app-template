@@ -10,14 +10,13 @@ import type { ChatContext } from '#chat/domain/chat-context/chat-context.model'
 import { ChatFactory } from '#chat/domain/chat/chat-factory'
 import { MessageFactory } from '#chat/domain/message/message-factory'
 import { RunCompletion } from '#chat/domain/run/run-completion'
-import { RunFactory } from '#chat/domain/run/run-factory'
 import { RunPolicy } from '#chat/domain/run/run-policy'
-import {
-  type Run,
+import type {
+  Run,
   RunFinishedError,
-  type RunNotFoundError,
+  RunNotFoundError,
   RunStartedError,
-  type StartedRun,
+  StartedRun,
 } from '#chat/domain/run/run.model'
 import {
   ChatAssistant,
@@ -31,6 +30,7 @@ import { RunRepository } from '#chat/infra/data/run.repository'
 import { ChatContextTokensLimit } from '#chat/infra/settings/chat-context-tokens-limit'
 import { ChatContextReader } from '#chat/services/chat-context-reader'
 import { ChatContextSummariser } from '#chat/services/chat-context-summariser'
+import { RunMover } from '#chat/services/run-mover'
 
 /** The Run a reply ends, by its `id`, in the chat `chatId` names, of the user `userId` names. */
 export type ReplyToMessageWhere = Types.Simplify<Pick<Run, 'chatId' | 'id' | 'userId'>>
@@ -60,6 +60,7 @@ export class ReplyToMessageUseCase extends Context.Service<
     const chats = yield* ChatRepository
     const messages = yield* MessageRepository
     const runs = yield* RunRepository
+    const mover = yield* RunMover
     const transaction = yield* DbTransaction
     const contexts = yield* ChatContextReader
     const summariser = yield* ChatContextSummariser
@@ -70,36 +71,16 @@ export class ReplyToMessageUseCase extends Context.Service<
     const readRun = ({ chatId, id, userId }: ReplyToMessageWhere) =>
       runs.getOne({ chatId, id, userId })
 
-    /** Fails `started` with `cause`; its row, read again, ended or gone, it writes nothing. */
-    const failRun = Effect.fn('ReplyToMessageUseCase.failRun')(function* (
-      started: StartedRun,
-      cause: Cause.Cause<unknown>,
-    ) {
-      const current = yield* readRun(started).pipe(Effect.option)
-      if (Option.exists(current, (run) => RunPolicy.isActive(run))) {
-        yield* runs.update(RunFactory.moveToFailed(started, cause), { status: [started.status] })
-      }
-    })
-
     /**
-     * Runs `work` with the queued `run` started; any outcome of `work` but success, an interrupt
-     * included, fails the Run where that has not ended meanwhile. One found started fails with
-     * `RunStartedError`, as no one can tell a dead worker's Run from a live one's, and one that has
-     * ended is refused, `RunFinishedError`, unwritten.
+     * Runs `work` with `run` started; any outcome of `work` but success, an interrupt included,
+     * fails the Run where that has not ended meanwhile.
      */
     const withRun = Effect.fn('ReplyToMessageUseCase.withRun')(function* <A, E, R>(
       run: Run,
       work: (started: StartedRun) => Effect.Effect<A, E, R>,
     ) {
-      if (RunPolicy.isStarted(run)) {
-        const error = new RunStartedError({ id: run.id })
-        yield* failRun(run, Cause.fail(error))
-        return yield* error
-      }
-      if (!RunPolicy.isQueued(run)) return yield* new RunFinishedError({ id: run.id })
-
-      const started = yield* runs.update(RunFactory.moveToStarted(run), { status: [run.status] })
-      return yield* work(started).pipe(Effect.onError((cause) => failRun(started, cause)))
+      const started = yield* mover.start(run)
+      return yield* work(started).pipe(Effect.onError((cause) => mover.fail(started, cause)))
     })
 
     /**
@@ -181,7 +162,7 @@ export class ReplyToMessageUseCase extends Context.Service<
       yield* Effect.transposeOption(Option.map(context, (next) => cutChat(started, next)))
       const message = yield* MessageFactory.buildAssistantMessage(completed, answered)
       yield* messages.insert(message)
-      yield* runs.update(completed, { status: [started.status] })
+      yield* mover.complete(completed)
     }, transaction.run)
 
     /**
@@ -212,6 +193,7 @@ export class ReplyToMessageUseCase extends Context.Service<
       ChatRepository.layer,
       MessageRepository.layer,
       RunRepository.layer,
+      RunMover.layer,
       DbTransaction.layer,
       UserLlmUsageMeter.layer,
     ]),

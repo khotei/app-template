@@ -115,7 +115,7 @@ _Avoid_: Stop, abort, interrupt (Effect's, of a fiber)
 
 **Pickup**:
 The moment a worker takes the Run its event names to answer the user's message
-(`ReplyToMessageUseCase.reply`): a queued Run is started; one found already started is stored as
+(`RunMover.start`): a queued Run is started; one found already started is stored as
 failed (`RunStartedError`). A Run that has ended is refused (`RunFinishedError`).
 _Avoid_: Claim, receive (SQS's), start (a move to `started` alone)
 
@@ -342,7 +342,7 @@ _Avoid_: Public API, contract (the API contract keeps the word), gateway, SDK, f
 
 **Service role**: The last word of a module's service's name, `[<Actor>]<Model>[<Aspect>]<Role>`,
 one of a closed list (`Controller`, `Repository`, `Limiter`, `Meter`, `Authenticator`, `Calculator`,
-`Reader`, `Summariser`), each picked by the first question its row answers
+`Reader`, `Mover`, `Summariser`), each picked by the first question its row answers
 yes: [name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role) and
 [application/CLAUDE.md](../../application/CLAUDE.md). A use case is named for its command, not by a
 role. Guard names no role (a check by configuration). _Avoid_: Facade, `Service` alone, manager,
@@ -406,8 +406,8 @@ _Avoid_: Edge, shell, outer layer, infrastructure layer
 **Aggregate** (DDD's):
 The models whose records change together under one invariant: a chat with its messages and
 Runs. Its root is the model whose id each of its records carries (the chat). Each kind of
-its records has one repository, and each command's writes over them are one use case's, those that
-belong together in one transaction.
+its records has one repository, and one use case orders each command's writes over them, those
+that belong together in one transaction.
 _Avoid_: Entity group, aggregate root
 
 **Model**:

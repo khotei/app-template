@@ -156,7 +156,7 @@ describe('AskMessageUseCase', () => {
               {
                 chats: stubChatRead(answeredChat),
                 messages: messages.mock,
-                runs: runs.mock,
+                runs: { ...runs.mock, getOne: () => Effect.succeed(queuedRun) },
               },
               { ...limitsPassing, queue: layerRefusingQueueTest(refusedLater) },
             ),
@@ -178,7 +178,7 @@ describe('AskMessageUseCase', () => {
             {
               chats: stubChatRead(answeredChat),
               messages: recordMessageWrites().mock,
-              runs: runs.mock,
+              runs: { ...runs.mock, getOne: () => Effect.succeed(queuedRun) },
             },
             { ...limitsPassing, queue: layerRefusingQueueTest(held.hold) },
           ),

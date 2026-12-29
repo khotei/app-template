@@ -328,8 +328,8 @@ leaves only bytes no row names. SQS joins none either: the sends follow the comm
 
 A Run has the statuses of `runStatuses` (`kernel/data/chat/run.table.ts`); `queued` and
 `started` are active, `completed`, `failed` and `cancelled` end it. Each arrow is the model's factory
-whose Run `RunRepository.insert` stores (the first) or `RunRepository.update` writes (every other),
-and in brackets its caller; every move is written under the status read ([Guards](#guards)).
+whose Run `RunRepository.insert` stores (the first) or `RunMover` writes by `RunRepository.update`
+(every other), and in brackets its caller; every move is written under the status read ([Guards](#guards)).
 
 ```mermaid
 stateDiagram-v2
@@ -372,8 +372,8 @@ again 2 s later. Only a Cancel that lands between the last read and the write, a
 the reply die, which leaves no reply either: one `queue message failed`, and the next delivery is
 skipped. A cancelled Run has left the count of active Runs at once, so for those 2 s a user who asks
 again holds more requests than the limit, as by deleting a chat. A Cancel that meets the worker's
-start, the reply's end or another Cancel may die, a bare `500` that stores nothing; a refused send
-that meets a Cancel answers the same `500`, its Run left `cancelled`.
+start, the reply's end or another Cancel may die, a bare `500` that stores nothing. A refused send
+reads its Run again before it fails it: one its user cancelled is answered as stored, `cancelled`.
 
 An active Run may still hide behind a later one that has ended: another tab's ask is stored and
 cancelled between an ask's read and its insert. The chat then reads that ended Run as its newest and
@@ -395,8 +395,8 @@ chat's title) is the one the worker reads
 - **A send SQS refuses** is logged with its event's ids: its chat's, its user's, its message's and,
   for a reply's, its Run's.
   For the reply's two, `UserMessageCreated` and `MessageRetried`, the use case that sent it also
-  fails the Run sent through `RunFactory.moveToFailed` and `RunRepository.update`, by its id, with
-  the queue's error's full text as its failure, and the request responds as if it was sent, with
+  fails the Run sent through `RunMover.fail`, by its id, with the queue's error's full text as its
+  failure, unless it has ended meanwhile, and the request responds as if it was sent, with
   that failed Run: a retry's alone and an ask's inside its message, with `202`, a create's inside its
   chat, with `201`; the message is stored and shown failed with its retry,
   `POST /chats/:chatId/runs`, which a client sends in place of a second create. `ChatInitialized`'s
