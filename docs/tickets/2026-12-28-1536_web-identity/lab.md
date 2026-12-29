@@ -205,17 +205,19 @@ Reread `SKILL.md`, `step.md`, `review.md` and `branches.md`.
 
 ### Output
 
-- `UserRecognition`, a component inside `Pages`, runs `AuthenticateUser` as it starts: `POST
-  /identity`, then `GET /identity`, the user's cookie sent to the api's origin by `RootLayer`. The
-  page is drawn, and its calls go, once both are answered; the server renders the spinner.
-- `Pages` gives a slot for each state: the spinner, the page, blocked cookies (what to do about it,
-  no button), any other failure (`Try again`, which starts the component over by a new `key`).
+- `IdentityRecognition`, drawn by `IdentityGate` inside `Pages`, runs `RecogniseIdentity` as it
+  starts: `POST /identity`, then `GET /identity`, the user's cookie sent to the api's origin by
+  `RootLayer`. The page is drawn, and its calls go, once both are answered; the server renders the
+  spinner.
+- `IdentityGate`, `apps/ui/web/pages/identity-gate.component.ts`, fills a slot for each state: the
+  spinner, the page, blocked cookies (what to do about it, no button), any other failure (`Try again`, which starts the component over by a new `key`).
 - The api's client sends nothing of its own and the ui kernel knows no user.
 - To see it: `make app-start`, the web with the network tab open: one `POST`, one `GET /identity`,
   then `GET /health`; a reload gives the same `userId`. With the cookies of the site blocked, one
   line on the page (S13 and S14 of the regression).
-- The compiler refuses a state left without its slot. It does not refuse a guarded call made outside
-  the `succeeded` slot, which gets a 401: the page's tests cover it.
+- The compiler refuses a slot of a wrong name or content, not one left out, which draws nothing: a
+  case of the page's tests fails for each of the four. Nor does it refuse a guarded call made outside
+  the gate, which gets a 401: the page's tests cover it.
 
 ## Knowledge
 
@@ -239,8 +241,11 @@ Reread `SKILL.md`, `step.md`, `review.md` and `branches.md`.
   lab's PR, and what a form of another site can do is `security-hardening`'s again.
 - `[D]` 2026-12-29 No `no-store` on the api's answers: the app runs on local stages alone, and what a
   deploy's cache may do is `aws-deployment`'s, with the two domains the owner wants there.
-- `[D]` 2026-12-29 The state of `UserRecognition` is `Loading`, `Succeeded` or `Failed` with the error as
-  it is, not a literal for each screen, which hid the error; the view picks the slot by the error.
+- `[D]` 2026-12-29 The state of `IdentityRecognition` is `Loading`, `Succeeded` or `Failed` with the
+  error as it is, not a literal for each screen, which hid the error; the view picks the slot by the
+  error.
+- `[D]` 2026-12-29 In the ui the act and its screen are named for the identity, `RecogniseIdentity` and
+  `IdentityRecognition`, not for the user, the `user` module's record: "User is like different thing".
 
 ## Later
 
@@ -251,7 +256,7 @@ Reread `SKILL.md`, `step.md`, `review.md` and `branches.md`.
   first tab wrote before it would be out of reach; no page writes yet. A Web Lock
   (`navigator.locks`) around `recognise`, with a limit of the api's deadline and 5 s, gave one user in
   36 of 36 runs in Chromium, tried while the client sent it —
-  `apps/ui/application/generic/identity/commands/authenticate-user.command.ts` — open, to weigh again
+  `apps/ui/application/generic/identity/commands/recognise-identity.command.ts` — open, to weigh again
   once a page writes a chat
 - `WebCorsLayer` moves beside `SchemaErrorsLayer`, as the api's other middlewares sit apart from what
   composes them; the origin is then passed in, as the composition root alone reads the setting —
@@ -271,23 +276,20 @@ Reread `SKILL.md`, `step.md`, `review.md` and `branches.md`.
 - A request lost again while its notice is open does not start the notice's 5 s anew: `Try again`
   pressed at the fourth second, and lost, leaves the notice for one more; the page's own text stays —
   `apps/ui/application/generic/api-client/logic/api-client-listener.logic.ts` — open
-- `Pages` holds the recognition's screens and its attempts beside the route and the notices; a
-  component of `pages/` between the two would take them out, tried with every case green. To weigh as
-  the chat adds its own case there — `apps/ui/web/pages/pages.component.ts` — to the chat's ticket
 - `Try again` goes while its work runs, so the focus it held is lost once it is back —
-  `apps/ui/web/pages/pages.component.ts` — open
+  `apps/ui/web/pages/identity-gate.component.ts` — open
 - A `POST /identity` that never ends keeps the spinner until a reload: it needs a time limit, no
   shorter than the api's own of 60 s —
-  `apps/ui/application/generic/identity/commands/authenticate-user.command.ts` — open
+  `apps/ui/application/generic/identity/commands/recognise-identity.command.ts` — open
 - Four test files build `ApiClient.layer` over a double of `HttpClient`, and two declare the same
   `identity`: one stub in a `/testing` entry of `ui-kernel` gives both — open
 - The case "takes the notice away once the api answers" counts the page's calls, so the next feature
   that asks at the start breaks it — `apps/ui/web/__tests__/pages/pages.component.test.ts` — open
-- `AuthenticateUser` ends in the contract's own `IdentityUnknownError`, against `port-speaks-the-domain`,
+- `RecogniseIdentity` ends in the contract's own `IdentityUnknownError`, against `port-speaks-the-domain`,
   by which an error an endpoint declares becomes the interface's own at its edge. To end by an
   Applicability of that rule for a Command that keeps no value of the answer, on the owner's word, or
   by a repository that maps the one error —
-  `apps/ui/application/generic/identity/commands/authenticate-user.command.ts` — open
+  `apps/ui/application/generic/identity/commands/recognise-identity.command.ts` — open
 - Seen once and not explained: a Chrome that blocks cookies drew no text and sent nothing to the api in
   four loads, on L2.11 under `make app-start`; four repeats, two of them under the same load, drew the
   page's text. If it shows again: the page's console, and whether the spinner stands — open
