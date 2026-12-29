@@ -50,6 +50,16 @@ export class UserLlmUsageMeter extends LlmUsageMeter.Class<UserLlmUsageMeter, Us
                 ...usage,
               })),
             ),
+          PartlyAnswered: ({ model, textBytes, usage }) =>
+            Schema.decodeUnknownEffect(LlmModel)(model).pipe(
+              Effect.map((decoded) => ({
+                _tag: 'PartlyAnswered' as const,
+                ...owner,
+                ...usage,
+                model: decoded,
+                textBytes,
+              })),
+            ),
           Unanswered: ({ model, bytes, maxTokens }) =>
             Schema.decodeUnknownEffect(LlmModel)(model).pipe(
               Effect.map((decoded) => ({

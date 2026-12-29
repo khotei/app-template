@@ -797,14 +797,10 @@ Left open by the lab, each with its place.
 Billing and metering. The owner keeps open (2026-12-16) a billed case that leaves no usage
 row, the first below.
 
-- A billed 200 the provider fails to decode leaves no row: a `stop_reason` the generated schema
-  does not know fails as `InvalidResponseError`, which `isUnanswered` does not count, so nobody
-  records it (shown) — `kernel/llm/llm.client.ts:53-62` (`recordRequests`). Way out: record every
-  failure after a 2xx.
-- A 200 whose body is cut mid-read surfaces as `InvalidOutputError`, which `LlmCall.ask`
-  retries: each billed send is resent up to three times and none is reported (a probe:
-  `sends=3 reports=[]`); the first line covers only the missing row —
-  `kernel/llm/llm-call.ts` (`isWorthRetrying`), `llm.client.ts:53-62`.
+- An answer whose stop reason the generated schema does not know leaves no row where its events
+  came in one chunk with that stop reason: the failure loses the chunk, so the request reads as
+  never answered and is asked again; elsewhere it is billed as partly answered —
+  `kernel/llm/llm.client.ts` (`buildUsage`).
 
 Prices:
 

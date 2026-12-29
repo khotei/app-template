@@ -163,8 +163,8 @@ _Avoid_: Bot, AI (`effect/ai` keeps it), agent (a Claude Code agent of the toolk
 One billed request of a language model as `llm_usages` holds it (`LlmUsage`, the `usage` module's):
 the user it is billed to, its purpose, its caller's word that usage stores and never reads (the
 chat's `reply`, `summary`, `title`, `ChatAssistantPurpose`), its language model, how it ended
-(Anthropic's `stop_reason`, or `timeout` when no answer came), its four token counts and its cost in
-billionths of a dollar, estimated from what it sent when no answer came, and the start of the period
+(Anthropic's `stop_reason`, or `timeout` when its answer never ended), its four token counts and its
+cost in billionths of a dollar, estimated for a `timeout`, and the start of the period
 it is counted in. One per request of a metered call, never per Run or chat. Not a Run's usage
 (`RunUsage`), the last reply's tokens that size a chat's context, nor a response's `usage` in
 `effect/ai`, each written with its owner.
@@ -179,9 +179,10 @@ _Avoid_: Rate, tariff, cost (a usage's)
 
 **Request usage**:
 What one request the language model's client sends used (`LlmRequestUsage`): answered, with its
-token counts and stop reason, or cut or interrupted with no answer, known by its bytes and
-`max_tokens`. Each of a call's retries is a request of its own; a 529 or another answered failure
-is billed by no one and has none.
+token counts and stop reason; partly answered, its answer begun and never ended, with its prompt's
+counts and the bytes of the text that came; or unanswered, cut or interrupted before an answer
+began, known by its bytes and `max_tokens`. Each of a call's retries is a request of its own; a 529
+or another answered failure is billed by no one and has none.
 _Avoid_: Attempt, try
 
 **Recorder**:

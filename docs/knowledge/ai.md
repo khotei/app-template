@@ -44,7 +44,7 @@ graph LR
    Messages API takes either shape. The adapter decodes the text and the usage by a schema of its
    own, which drops U+0000 (a text column refuses it), then fails a blank reply by the message's
    own check, and answers them as the domain's message text and Run usage.
-   Nothing streams: the answer arrives whole.
+   The client streams the answer and hands it on whole, once it ended.
 3. `ChatAssistant.proposeTitle` calls `generateObject` on the title's language model with the opening
    message's first 2 000 characters and `TitleObject`, which the package sends as
    `output_config.format` (Anthropic's native structured output). The schema's checks are not
@@ -115,10 +115,10 @@ assistant itself over a scripted Anthropic API (`@app-template/kernel/llm/testin
   not retried; `apps/workers/workers.layer.ts` names a language model that accepts it.
 - No `temperature` is sent: the package sends none by default, and the Claude 5 models want it
   left out.
-- Under Bun, Anthropic's requests wait up to 10 minutes for a byte (`transformClient` of
-  `AnthropicClient.make` in `LlmClient.layerClientFromKey`): Bun's `fetch` cuts a silent request at
-  360 s, and a non-streamed answer of 16 000 tokens arrives only at the end. On a Lambda the
-  runtime's Node `fetch` cuts an answer at 300 s (`apps/workers/workers.layer.ts`).
+- Every request is streamed (`createMessage` of `LlmClient.layerClientFromKey`), so an interrupt
+  closes it while the language model writes, and what came is known. The runtime's `fetch` cuts one
+  that receives nothing for about 300 s, under Bun and on a Lambda's Node alike; each byte starts
+  that time anew.
 
 ## Each request's usage
 
@@ -132,12 +132,14 @@ usage, keyed to the user it is billed to ([glossary.md › Usage](glossary.md#us
    `billTo` piped goes unmetered ([glossary.md › Recorder](glossary.md#usage)).
 2. The client `LlmClient.layerClientFromKey` builds reads the record at the start of each
    `createMessage` and hands it the request's usage as it ends ([glossary.md › Request
-   usage](glossary.md#usage): what is billed and what is not). A streamed message dies, as the
-   client cannot record it.
+   usage](glossary.md#usage): what is billed and what is not). A call of
+   `createMessageStream` dies, as the client records none.
 3. `UserLlmUsageMeter` is `LlmUsageMeter.make` of a record which reads the model's price, its one
    row of `llm_prices` (`LlmPriceRepository.getOne`), makes the request's usage priced at it,
-   `LlmUsageFactory.buildLlmUsage` (an answer at its exact cost, one with no answer as an estimated
-   `timeout`), and hands it whole to `LlmUsageRepository.insert`, which holds no rule
+   `LlmUsageFactory.buildLlmUsage` (an answer at its exact cost; one that began and did not end as a
+   `timeout` of its prompt's exact tokens and an output estimated from the text that came, 3 bytes a
+   token, any thinking uncounted; one that never began as a `timeout` priced from what it sent),
+   and hands it whole to `LlmUsageRepository.insert`, which holds no rule
    ([business-rule-is-pure](../../.claude/rules/principles/business-rules.md#business-rule-is-pure)).
    A model with no row is priced at the code's `llmPriceDefaults`, with a warning `usage priced by
    defaults` that carries the model, so no request goes unbilled. A call nested inside, such as the
@@ -167,6 +169,8 @@ chat. A queue message is never retried ([aws.md › Queues](aws.md#queues)).
 |---|---|
 | an `AiError` whose `isRetryable` holds (5xx, 529, a rate limit, a title that fails its schema) and whose `retryAfter` is at most 30 s | twice, 1 s then 2 s apart, never before `retryAfter` |
 | a transport error (a timeout, a connection cut or refused) | no: the request may have reached the provider, which bills it with no answer, so a resend may be billed twice |
+| an answer's stream that fails before the answer began, an overload the provider sends in it | twice, as above |
+| an answer's stream that fails or ends once the answer began | no: what came is billed, and a resend would be billed again |
 | a rate limit asking a longer wait, such as a daily token limit | no |
 | any other `AiError` (401/403, 400/404/422, an overlong prompt, no credit) | no |
 | an answer that finished any other way than `stop` (`content-filter` for Anthropic's `refusal`, `length` at `max_tokens`, `unknown` for a stop reason the package does not map), or a blank reply | no: `LlmError`, its partial text dropped |
