@@ -34,9 +34,8 @@ A ticket's branches, their merges and where its rounds stay:
 
 | # | Ticket | Type | Depends on | Status |
 |---|---|---|---|---|
-| 7 | [`web-app`](#7-web-app) | `feat` | — (18 for assistant attachments) | planned |
 | 9 | [`aws-deployment`](#9-aws-deployment) | `feat` | — | planned |
-| 12 | [`template-handoff`](#12-template-handoff) | `chore` | all above | planned |
+| 12 | [`template-handoff`](#12-template-handoff) | `chore` | 9, 42 to 54 | planned |
 | 16 | [`shared-files`](#16-shared-files) | `feat` | — | paused: attachments removed, to be rethought |
 | 18 | [`assistant-files`](#18-assistant-files) | `feat` | — | paused: attachments removed, to be rethought |
 | 33 | [`security-hardening`](#33-security-hardening) | `fix` | — | planned |
@@ -44,48 +43,20 @@ A ticket's branches, their merges and where its rounds stay:
 | 37 | [`dev-as-deploy`](#37-dev-as-deploy) | `feat` | upstream fixes | planned: waits on upstream |
 | 39 | [`active-runs-hardening`](#39-active-runs-hardening) | `feat` | — | planned |
 | 40 | [`strict-checks`](#40-strict-checks) | `chore` | — | planned: researched and sized, part built by `chat-domain-unions` |
-
-### 7. `web-app`
-
-- **Goal.** The chat UI a user uses, on `effect/ui` as the web's page already is: a chat list,
-  a chat's messages, an ask, a retry and a delete, a reply shown once it settles, each page
-  rendered by the web's server and hydrated in the browser. Check: each route in a browser under
-  `make app-start`, and its server HTML in a unit test.
-- **Scope.** `apps/ui/web` grown from its one page, with no framework beside `effect/ui`:
-  - routes for the chat list and a chat (`Route`, `BrowserRouter` in the browser,
-    `HtmlServerHttp.layerHttp` on the server, which answers an unknown URL 404);
-  - the api's reads as `Query` services over `apps/ui/kernel/`'s `ApiClient`, a reply's message
-    polled by `refetchInterval` until it is terminal; an ask, a retry and a delete as
-    `Command`s that invalidate or write the queries they change;
-  - the ask's form on `Validation`, a reply's text through `Markdown`, which renders no raw HTML;
-  - components from `effect/ui/kit`, which ships them unstyled, each given its look in
-    `apps/ui/web/kit/` by Tailwind over the tokens of `apps/ui/web/styles.css`;
-  - tests at the component's seam on `effect/ui/testing` and `effect/ui/html/testing`.
-- **Fallback.** TanStack Start on React 19, `@effect/atom-react` over `apps/ui/kernel/`'s
-  client and Chakra UI v3, taken in place of `effect/ui` only when a run shows it falling short of
-  the Goal, and on the owner's word: every module of `effect/ui` is `@stability experimental`.
-- **Out of scope.** Authentication; mobile; i18n; the client bundle from S3
-  ([`aws-deployment`](#9-aws-deployment), 9).
-- **Open questions for its feature phase.**
-  - What the server renders: a component provided with `{ server: false }` renders its loading
-    state there and asks the api from the browser, as the health panel does; rendering a user's
-    chats on the server needs their cookie sent on from the web's Lambda to the api, and a
-    render `budget`.
-  - Where state lives: `Query` for the api's data, a component's Model for its own, `UiAtom`
-    for what components share; whether any `effect/reactivity` atom is needed at all.
-  - A long chat: `GET /chats` and `GET /chats/:chatId/messages` return the whole list
-    (`application/public/rest-api/chat/chat.http.ts`), so `VirtualList` from the kit, cursor
-    pagination in the api, or both.
-- **Inherits from `chat-core` and `llm-providers` (2026-10-29).** The api streams nothing and a
-  reply arrives whole, so the client polls the assistant message, or its Run
-  (`GET /chats/:chatId/runs/:runId`), until its status is terminal
-  and shows its text at once; an SSE tail is this ticket's to decide, if it earns its place.
-  Assistant attachments and placeholders belong to `assistant-files` (18). The web's cookie is
-  the user cookie the api's `IdentityMiddleware` reads to provide the request's
-  `IdentityClaims` under `Identity`.
-- **What the browser's bundle holds** is this ticket's to check: `make check` reads no bundle
-  (the owner's word, 2026-11-25), and the browser's imports are held by the web's lint zone and its
-  manifest, and by the zones over the folders of `apps/ui/`, `application/public/` and a module's `domain/`.
+| 41 | [`browser-tests`](#41-browser-tests) | `test` | `chat-window` L1 | planned |
+| 42 | [`kit-base`](#42-kit-base) | `feat` | `chat-window` L1 | planned |
+| 43 | [`app-shell`](#43-app-shell) | `feat` | 42 | planned |
+| 44 | [`chat-pages`](#44-chat-pages) | `feat` | — | planned |
+| 45 | [`chat-list`](#45-chat-list) | `feat` | 43, 44 | planned |
+| 46 | [`chat-title`](#46-chat-title) | `feat` | 45, 48 | planned |
+| 47 | [`chat-actions`](#47-chat-actions) | `feat` | 45 | planned |
+| 48 | [`chat-history`](#48-chat-history) | `feat` | 42 | planned |
+| 49 | [`reply-markdown`](#49-reply-markdown) | `feat` | 42 | planned |
+| 50 | [`chat-waiting`](#50-chat-waiting) | `feat` | 48, 49 | planned |
+| 51 | [`home-look`](#51-home-look) | `feat` | 42 | planned |
+| 52 | [`usage-limit`](#52-usage-limit) | `feat` | 43, 48, 51 | planned |
+| 53 | [`sign-in-page`](#53-sign-in-page) | `feat` | 42 | planned |
+| 54 | [`stuck-runs`](#54-stuck-runs) | `fix` | — | planned |
 
 ### 9. `aws-deployment`
 
@@ -224,16 +195,22 @@ A ticket's branches, their merges and where its rounds stay:
     (`BunHttpServer.layerConfig` in `apps/api/api.main.ts`), so a body is buffered up to Bun's own
     cap before the 20 000-character check reads it, and an idle connection is never closed; it
     takes a body limit (Effect's `MaxBodySize`, unset by default) and an idle timeout.
+  - **`recognise` refuses a cross-site form.** `POST /identity` answers any request with no valid
+    cookie with a new user and its cookie, and a cross-site form post carries none
+    (`SameSite=Lax`), so a page elsewhere can replace a visitor's user, whose chats are then out
+    of reach for good; the endpoint requires what a form cannot send. A required
+    header was built and seen to hold, then taken out on the owner's word (2026-12-29).
   - **The local stand listens on loopback.** The api's dev server
     (`make app-start`, `make api-dev`) binds every interface.
 - **Out of scope.** A limit on what a user spends (built by `spend-limits`: `RunLimiter` in
   `application/core/chat/services/run-limiter.ts`); what makes a user cost
   something ([`identity-cost`](#35-identity-cost)); the AWS stack's own settings
-  ([`aws-deployment`](#9-aws-deployment)); pagination, already in
-  [`web-app`](#7-web-app); a secret's rotation and revocation, which
-  wait for [Authentication with Jose](#authentication-with-jose).
-- **Open questions for its Shape.** The body limit's value, 256 KiB holding 20 000 characters as
-  escaped JSON.
+  ([`aws-deployment`](#9-aws-deployment)); pagination, which is
+  [`chat-pages`](#44-chat-pages) and [`chat-history`](#48-chat-history); a secret's rotation and
+  revocation, which wait for [Authentication with Jose](#authentication-with-jose).
+- **Open questions for its Shape.** Which request `recognise` refuses (a required
+  header, visible in the contract, or `Sec-Fetch-Site`); the body
+  limit's value, 256 KiB holding 20 000 characters as escaped JSON.
 - **Status.** Planned.
 
 ### 35. `identity-cost`
@@ -407,6 +384,226 @@ A ticket's branches, their merges and where its rounds stay:
   `missingConcurrencyOption` and four of the named rules. The Scope above is what is
   left worth doing of that size, planned again on today's tree before a step runs.
 
+### 41. `browser-tests`
+
+- **Goal.** The UI's main flows are shown in a real browser: the end-to-end level, which the
+  project does not have yet. The owner, on a call of 2026-12-28 (retold): the UI has unit and
+  integration tests and, in place of system tests, end-to-end tests on Playwright; a lab of its
+  own, when there is time.
+- **Today.** The tests of `apps/ui/` are unit tests, and `apps/e2e` calls the api with no browser:
+  its journey begins as a new user, over a language model scripted inside the test's own runtime.
+- **Open questions.** The options were named on the call or while this was written; none is chosen
+  or tried.
+  - How a test prepares its data and deletes it, and whether that needs an api of its own: a
+    fixture that calls the app's api and removes what it made; the real flows, by the page alone; a
+    new user for each test, with nothing deleted.
+  - How a test causes an error only the backend can make: the browser's request answered by the test
+    (Playwright's `page.route`), so the backend is not in that case; a fault the backend is told to
+    make.
+  - Which level shows an error's state: the browser over the real backend, or a component's test,
+    as today's over a double or in Vitest's browser mode with MSW.
+  - What answers for the language model, as every ask of the running app is billed: the stub of the
+    load stand ([From `chat-domain-unions`](#from-chat-domain-unions)) would serve both.
+- **Status.** Planned.
+
+### 42 to 54: the chat
+
+What stands between the first step of the lab `chat-window` (its L1: ask, and see the reply in plain
+text) and a chat a user works in: tickets [`kit-base`](#42-kit-base) to
+[`stuck-runs`](#54-stuck-runs). This section holds what they share.
+
+- **Goal.** The owner, 2026-12-29: "step by step reach ready working chat", each step a pull request
+  of its own, split so that several developers could work at once. Check of each on the web: its
+  page in a browser under `make app-start`, and its server HTML in a unit test.
+- **Their base is `feat/chat-window`** (the owner, 2026-12-29: "Lets chat-window will base for
+  now"). Read from it: a ticket's pull request merges into it, the ready chat reaches `main` as one,
+  and the lab's L2, the look, is these tickets. `stuck-runs` touches no web and goes into `main`, as
+  [`security-hardening`](#33-security-hardening) does, and the base takes both from there.
+- **Order.**
+
+  ```mermaid
+  graph LR
+    L1["chat-window L1"] --> K["kit-base"]
+    K --> S["app-shell"] --> CL["chat-list"] --> CA["chat-actions"]
+    CP["chat-pages"] --> CL
+    K --> CH["chat-history"] --> CT["chat-title"]
+    CL --> CT
+    K --> RM["reply-markdown"] --> CW["chat-waiting"]
+    CH --> CW
+    K --> HL["home-look"] --> UL["usage-limit"]
+    S --> UL
+    CH --> UL
+    K --> SI["sign-in-page"]
+    SR["stuck-runs"]
+  ```
+
+  `chat-window` L1 is met once its pull request is merged into the base.
+
+- **The components are built in levels**, each free to use any level below it, as the owner asked on
+  2026-12-29 with Chakra UI as the example. The six below are our cut of it, and the pieces the
+  tickets name are proposals for their labs:
+
+  | Level | What it is | Examples | Folder of `apps/ui/web` |
+  |---|---|---|---|
+  | 6 screen | the features laid out in its places | `AppShell`, `HomePage` | `pages/` |
+  | 5 feature | a state of `ui/application` and what draws it | `ChatList`, `Chat`, `AskForm` | `features/<name>/` |
+  | 4 case of the chat | a composition with the chat's words and models | `ChatRow`, `DeleteChatDialog` | `features/<name>/` |
+  | 3 case of a UI | a ready composition of levels 1 and 2 | `ConfirmDialog`, `LoadMore` | `kit/` |
+  | 2 parts | a behaviour of `effect/ui/kit` in our look, its parts placed by the caller | `Dialog`, `Menu`, `Drawer` | `kit/` |
+  | 1 view | one element and its look | `Button`, `Card` | `kit/` |
+
+  Of two tickets naming one piece, the first to start makes it.
+- **Errors have no ticket of their own**: each ticket ships its own errors and empty states.
+- **Out of scope.** The Retry button and a repeat of a failed request, which the owner put off;
+  files in a chat ([`assistant-files`](#18-assistant-files)); a real sign-in
+  ([`identity-cost`](#35-identity-cost)); mobile apps; i18n.
+- **`effect/ui` is experimental** in every module. TanStack Start on React 19 with Chakra UI v3
+  stays the fallback, taken only when a run shows `effect/ui` falling short, and on the owner's
+  word.
+- **What the browser's bundle holds** is read by no gate (the owner's word, 2026-11-25); the lint
+  zones over the web, `apps/ui/`, `application/public/` and a module's `domain/`, and the web's
+  manifest, hold what the browser imports.
+- **Open, and in no ticket yet.** The Retry button of a failed reply (`POST /chats/:chatId/runs`). A
+  reply shown as it is written, by an SSE tail. A user's chats rendered by the web's server, which
+  needs their cookie sent on to the api and a render `budget`; until then the browser alone asks for
+  a chat.
+
+### 42. `kit-base`
+
+- **Goal.** Buttons, icons and surfaces look as the owner's design draws them, and the pieces every
+  later ticket builds on stand in `kit/`.
+- **Scope.** `Icon`, `IconButton`, the looks of `Button`, a second surface of `Card` (glass). The
+  rules of `.claude/rules/ui/` gain what the levels above add and no rule says yet; the table above
+  then goes.
+- **Out of scope.** Any piece only a later ticket needs.
+- **Status.** Planned.
+
+### 43. `app-shell`
+
+- **Goal.** The app has its side panel: open, narrow, and a drawer on a phone, with New chat and the
+  guest's card.
+- **Scope.** `AppShell` around the home page and a chat, with slots for the list, the limit and the
+  user; the header's place in `PageFrame`; `Drawer`, `Tooltip`, a row of the panel. One scenario of
+  the panel's calls for the tests of `Pages`, so a later request does not break every case.
+- **Out of scope.** The list and the limit, which fill the slots later; the menu of a signed-in
+  user.
+- **Status.** Planned.
+
+### 44. `chat-pages`
+
+- **Goal.** `GET /chats` answers a page and the cursor of the next, where it answers the whole list
+  today (`application/public/rest-api/chat/chat.http.ts`). Nothing calls it from the web yet.
+- **Scope.** The contract, the read and its e2e. The cursor is opaque, so the order can change later
+  with no break of the contract.
+- **Out of scope.** The messages' pages ([`chat-history`](#48-chat-history)): the web of
+  `chat-window` reads them.
+- **Open question for its Shape.** The order: by creation, as today, or by the last activity, so an
+  old chat rises with a new question, at the cost of a column. Proposed: as today.
+- **Status.** Planned.
+
+### 45. `chat-list`
+
+- **Goal.** The panel lists the user's chats: the open one marked, a reply under way or failed
+  shown, an empty list and a loading one drawn, and older chats loaded as the user scrolls down.
+- **Scope.** `ChatRow` and `ChatList` over a `Query.InfiniteService`; `LoadMore`, `StatusDot`,
+  `Skeleton`, `StateNotice`. The next page has its own states: loading, failed with a button to try
+  again, the end. What must stay fresh (a chat with no title yet or with a reply under way) is read
+  by `GET /chats/:chatId`, apart from the pages, as `paged-list-is-not-polled` asks.
+- **Open question for its Shape.** A title comes later from a worker, and never when its generation
+  fails: the words in its place, and how long it is asked for.
+- **Status.** Planned.
+
+### 46. `chat-title`
+
+- **Goal.** The open chat's title stands over its messages and names the browser's tab.
+- **Scope.** `ChatTitle` in the header's place; the title by `GET /chats/:chatId`, as an old chat
+  may be on no loaded page of the list.
+- **Status.** Planned.
+
+### 47. `chat-actions`
+
+- **Goal.** A chat is renamed and deleted from the menu of its row, which on a phone opens from the
+  bottom.
+- **Scope.** `Menu`, `Dialog`, `AlertDialog`, `ConfirmDialog`, `TextField`; `RenameChatDialog` and
+  `DeleteChatDialog`. The delete of the open chat leads to the home page.
+- **Inherits.** The api lets a chat be deleted while its reply is written: the reply is still
+  generated and billed.
+- **Status.** Planned.
+
+### 48. `chat-history`
+
+- **Goal.** A long chat opens at once at its end, and older messages load as the user scrolls up,
+  the text under the eyes staying in place. The api and the web in one ticket.
+- **Scope.**
+  - `GET /chats/:chatId/messages` answers the newest page and a cursor; the web draws it oldest
+    first.
+  - `ListMessages` becomes a `Query.InfiniteService`, which has no `set`, so how `AskMessage` puts a
+    question in the list is written anew: the question still shows at once, also when the next read
+    fails.
+  - The wait for a reply reads the Run (`GET /chats/:chatId/runs/:runId`), then the one reply
+    (`GET /chats/:chatId/messages/:messageId`), apart from the pages.
+  - The edge of the list is watched by `HtmlMount.OnScreen`, which never says one value twice: a
+    page shorter than the screen leaves the edge in sight with no second signal, so the load goes on
+    from the state kept, with a test for it.
+- **Checked first in its lab.** That the text stays in place under `PageFrame`'s `flex-col-reverse`
+  as a page is added on top, in Chrome, Safari and Firefox: read, not run.
+- **Out of scope.** `VirtualList`, which brings a scroll of its own and would replace `PageFrame`'s;
+  it waits for a measured slow chat.
+- **Status.** Planned.
+
+### 49. `reply-markdown`
+
+- **Goal.** A reply reads as formatted text, its code in a block with Copy, and the whole reply can
+  be copied.
+- **Scope.** The library's `Markdown`, which renders no raw HTML; `CopyButton`, `CodeBlock`,
+  `Prose`; `ReplyMessage` and `UserMessage`. The page's script, over the 500 kB Vite warns at before
+  Markdown is added (the lab `chat-window`), is measured, and split if it needs it.
+- **Status.** Planned.
+
+### 50. `chat-waiting`
+
+- **Goal.** Each state of an open chat looks as designed: "Thinking" with its seconds, a placeholder
+  while the messages load, the way back to the end, a chat not found, a server that does not answer.
+- **Scope.** `Orb`, `Thinking`, the states of `Chat`. The notice of a lost api covers the first
+  question in a window 1100 px wide (seen in L1's run).
+- **Status.** Planned.
+
+### 51. `home-look`
+
+- **Goal.** The home page as designed: the orb, three prompts, a field that grows, a counter of a
+  long text, the line that the assistant can be wrong, a narrow screen.
+- **Scope.** `Orb`, `FieldBox`, `Chip`, `Prompts`, `AskForm`; a title of the home page's own: today
+  every page has the one of `apps/ui/web/index.html`, which goes once pages set theirs. The first to
+  start of this ticket and [`chat-title`](#46-chat-title) does that.
+- **Status.** Planned.
+
+### 52. `usage-limit`
+
+- **Goal.** The user sees how much of the limit is left, and once it is spent, when it renews, the
+  text they typed kept.
+- **Scope.** `LimitCard` in the panel over `GET /usage`, read again after a reply, as the worker
+  writes the spend; `LimitReached` over the ask's form, handed by the page through a slot.
+- **Open question for its Shape.** What the panel shows with the limit off
+  (`USER_SPEND_LIMIT_ENABLED`, off by default), when `limitUsd` is `null`. Proposed: no card.
+- **Status.** Planned.
+
+### 53. `sign-in-page`
+
+- **Goal.** The page `/sign-in` stands as designed, its markup alone (the owner, 2026-12-29: "only
+  markup for now").
+- **Out of scope.** Signing in ([`identity-cost`](#35-identity-cost)).
+- **Open question for its Shape.** Whether anything links to it before it works. Proposed: nothing,
+  and its provider's button is disabled.
+- **Status.** Planned.
+
+### 54. `stuck-runs`
+
+- **Goal.** No chat is left waiting for good after a failure of the database, the api or a queue.
+  The owner took it up on 2026-12-29, after putting it off on 2026-12-16.
+- **Scope.** The causes and the ways out to weigh are the item [From
+  `queue-events`](#from-queue-events); a rule by a Run's age is refused there.
+- **Status.** Planned.
+
 ## Later
 
 What a ticket's `Later` leaves unresolved at its PR: edge cases, error paths, hardening, open
@@ -441,7 +638,8 @@ item moves it into its own `Later` and deletes it here.
   Each such Run also takes a place in the user's active-Runs limit
   (`USER_ACTIVE_RUNS_LIMIT`), so that many of them refuse every ask of the user with `429`
   `RunLimitReachedError`, naming no chat. Deferred by the owner on 2026-12-16 ("We will solve
-  it, deffer for now"). Ways out to weigh: a retry of the failure's write inside the process, the
+  it, deffer for now"), taken up on 2026-12-29 as [`stuck-runs`](#54-stuck-runs). Ways out to
+  weigh: a retry of the failure's write inside the process, the
   owner's; the handler gets an undecodable body to fail its own work; a consumer of the
   dead-letter queues; a ledger of messages or an outbox row sent by a poller
   ([fact-sent-after-its-commit](../../.claude/rules/principles/deliveries.md#fact-sent-after-its-commit)
