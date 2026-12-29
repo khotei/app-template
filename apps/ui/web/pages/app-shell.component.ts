@@ -74,7 +74,7 @@ export const AppShell = Html.component({
           }),
           h.main
             .class(
-              'flex min-w-0 grow flex-col overflow-hidden rounded-xl border border-border bg-panel shadow-edge',
+              'flex min-h-0 min-w-0 grow flex-col overflow-hidden rounded-xl border border-border bg-panel shadow-edge',
               mainLooks[route._tag],
             )
             .children(

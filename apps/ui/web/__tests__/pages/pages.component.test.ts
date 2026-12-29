@@ -172,6 +172,22 @@ describe('Pages', () => {
       }).pipe(Effect.provide(layerBrowserTest(home, fetch)))
     })
 
+    it.effect('shows no tip left from before it was open, once it is narrowed', () => {
+      const { fetch } = scriptApi(knownUser(answerReplied))
+      return Effect.gen(function* () {
+        const router = yield* Router.Router
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+        yield* play.focus(newChat)
+        yield* play.expect(tip).toHaveCount(1)
+        yield* router.navigate(chat)
+
+        yield* play.click(panelButton)
+
+        yield* play.expect(panelButton).toHaveAttribute('aria-expanded', 'false')
+        yield* play.expect(tip).toBeAbsent()
+      }).pipe(Effect.provide(layerBrowserTest(home, fetch)))
+    })
+
     it.effect('stays a rail in a chat for a user who narrowed it on the home page', () => {
       const { fetch } = scriptApi(knownUser(answerReplied))
       return Effect.gen(function* () {

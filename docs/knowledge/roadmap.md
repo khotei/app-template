@@ -493,13 +493,16 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
   drawer, each draw it with a `key` of its own: a slot placed in both fails, so on a phone two
   instances live while the drawer is open. Both stand outside the slot of `IdentityGate`, which holds
   back what calls the api for a user, so the list needs the recognised user there: by one recognition
-  that the gate and the list read, never a second gate, which would send `POST /identity` twice.
+  that the gate and the list read, never a second gate, which would send `POST /identity` twice. The
+  line on `pages/` of `apps/ui/web/CLAUDE.md`, by which what calls for a user is drawn inside that
+  slot, changes with it.
 - **Inherits from `chat-pages` (2026-12-29).** `GET /chats` answers `{ items, nextCursor }`, 50 chats
   at most, the newest created first. `HtmlMount.OnScreen` takes no `root`, so inside a list with a
   scroll of its own its `rootMargin` loads nothing early (run in Chromium): a mark some rows before
   the end does.
-- **Open question for its Shape.** A title comes later from a worker, and never when its generation
-  fails: the words in its place, and how long it is asked for.
+- **Open questions for its Shape.** A title comes later from a worker, and never when its generation
+  fails: the words in its place, and how long it is asked for. How a defect of the shared recognition
+  is said, as a hosted provider that dies takes the root with it.
 - **Status.** Planned.
 
 ### 46. `chat-title`
@@ -509,6 +512,9 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
   its own; the title by `GET /chats/:chatId`, as an old chat may be on no loaded page of the list.
   The tab of the home page has its name, and `Pages` ends any page's title with the app's; a chat's
   page sets none yet.
+- **Where it is drawn.** The header is the frame's (`AppShell`), outside the slot of `IdentityGate`,
+  and stands under 768 px alone today: the title makes it stand at every width, and reads the one
+  recognition that [`chat-list`](#45-chat-list) shares.
 - **Status.** Planned.
 
 ### 47. `chat-actions`

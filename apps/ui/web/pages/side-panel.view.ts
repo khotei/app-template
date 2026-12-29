@@ -24,7 +24,7 @@ const Brand = <M>(h: Html.H<M>, { narrow }: { readonly narrow: boolean }) =>
     .children(BrandMark(h), h.span.class(narrow && 'sr-only').children(appName))
 
 const NewChatRow = <M>(h: Html.H<M>) =>
-  RowLink(h, PagesRoute.Home.href()).children(Icon(h, 'squarePen'), newChatName)
+  RowLink(h, PagesRoute.Home.href()).children(Icon(h, 'squarePen', { stroke: 'thin' }), newChatName)
 
 /**
  * The panel beside the page on a wide screen: `open`, or a rail of its icons, each with its name in a

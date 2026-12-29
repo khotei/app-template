@@ -19,27 +19,33 @@ const close = HtmlLocator.role('button', { name: 'Close the chat list' }).pipe(i
 const open = HtmlLocator.role('button', { name: 'Open the chat list' }).pipe(inPanel)
 
 describe('AppShell', () => {
-  it.effect('has the side panel narrow on the home page, and open beside a chat', () =>
+  it.effect.each([
+    { expanded: 'false', name: 'a rail on the home page', on: home, shown: open },
+    { expanded: 'true', name: 'open beside a chat', on: chat, shown: close },
+  ])('has the side panel $name', ({ expanded, on, shown }) =>
     Effect.gen(function* () {
-      const onHome = yield* openShell(home)
-      const inChat = yield* openShell(chat)
+      const scene = yield* openShell(on)
 
-      onHome.expect(open).toHaveAttribute('aria-expanded', 'false')
-      inChat.expect(close).toHaveAttribute('aria-expanded', 'true')
+      scene.expect(shown).toHaveAttribute('aria-expanded', expanded)
     }),
   )
 
-  it.effect('opens and narrows the side panel by its button, whatever the page had', () =>
+  it.effect.each([
+    { back: close, name: 'opens and narrows', on: home, press: open },
+    { back: open, name: 'narrows and opens', on: chat, press: close },
+  ])('$name the side panel by its button', ({ back, on, press }) =>
+    Effect.gen(function* () {
+      const scene = yield* openShell(on)
+
+      scene.click(press).click(back).expect(press).toHaveCount(1)
+    }),
+  )
+
+  it.effect("gives the side panel's button the focus of a drawer that closes", () =>
     Effect.gen(function* () {
       const scene = yield* openShell(home)
 
-      scene
-        .click(open)
-        .expect(close)
-        .toHaveAttribute('aria-expanded', 'true')
-        .click(close)
-        .expect(open)
-        .toHaveAttribute('aria-expanded', 'false')
+      scene.expect(open).toHaveAttribute('data-final-focus', /./)
     }),
   )
 })

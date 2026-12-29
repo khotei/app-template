@@ -12,6 +12,8 @@ const HeldTooltip = Html.component({
   restore: false,
 }).make({
   init: () => ({ open: false }),
+  // Once `disabled`, the kit asks for no close, and the tip would be back as soon as it is not.
+  onPropsChange: ({ disabled }) => (disabled ? TooltipEvents.RequestedClose() : undefined),
   parts: (p, { open }) =>
     p.child(KitTooltip, {
       onEmit: (event) => event,

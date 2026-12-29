@@ -8,7 +8,7 @@
   several modules, a page composes features. One import goes up: a link anywhere is printed by the
   route union in `pages/`, so that file imports nothing of the web and is the one file of `pages/` a
   feature imports.
-- `app/` is the shell:
+- `app/` starts the web:
   - `bootstrap/`, the web's two entries, each a call of `web-bootstrap` of `ui/kernel` with the web's
     root and routes: `browser.ts`, linked by `index.html`, and `server.ts`, which renders the page;
     and beside them the root, the one composition both draw: the pages over the layer that makes the
