@@ -72,7 +72,8 @@ the reply read, not read again, the user's question last among them:
   summariser asks the model to summarise, billed to the user, and the summary comes back with
   the first message kept, unwritten, for the reply to store on the chat (`chats.context`:
   `compacted`, `headMessageId`). A chat the user deletes while the assistant replies still has
-  its summary asked and billed, and the reply's write then dies on the missing chat.
+  its summary asked and billed, and the reply's write then dies on the missing chat; after a
+  Cancel it dies on the Run's status, the cut rolled back with the reply.
 
 The cut is rare and large on purpose: the provider's cache matches a prefix, so each cut rewrites
 the cache once, and between two cuts a chat's next request starts with its last one, which a case

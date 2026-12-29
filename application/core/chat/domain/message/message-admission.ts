@@ -23,7 +23,7 @@ export class MessageAdmission {
 
     const queued = yield* Option.match(run, {
       onNone: () => RunFactory.buildQueuedRun({ chatId: chat.id, userId: chat.userId }),
-      onSome: (newest) => RunFactory.buildNextRun(newest),
+      onSome: (newest) => RunFactory.buildNextRun(newest, { now }),
     })
     return yield* MessageFactory.buildUserMessage(queued, { createdAt: queued.createdAt, text })
   })

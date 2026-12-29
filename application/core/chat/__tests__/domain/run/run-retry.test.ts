@@ -34,6 +34,7 @@ describe('RunRetry.buildQueuedRun', () => {
 
       assert.isTrue(isUuidV7(queued.id) && queued.id !== queuedRun.id)
       assert.strictEqual(queued.userMessageId, queuedRun.userMessageId)
+      assert.deepStrictEqual(queued.createdAt, overdueAt)
     }),
   )
 
