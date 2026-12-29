@@ -3,8 +3,8 @@
 The processes' code: `api` (HTTP), `workers` (queue messages) and `ui/web` (an `effect/ui` page the
 server renders and the browser hydrates); those that run as no process, the app's contract `queues`
 (`AppQueues`, one chain: the queues, each listed once, their handlers in `queues/<module>/` and the
-services those read) and what the interfaces share, `ui/application`, `ui/kernel` and `ui/packages`;
-and `e2e`, a test app. The API contract is `@app-template/application/public/rest-api`.
+services those read) and what the interfaces share, `ui/headless`, `ui/application`, `ui/kernel` and
+`ui/packages`; and `e2e`, a test app. The API contract is `@app-template/application/public/rest-api`.
 
 - An app imports no app but one that runs as no process: the api and the workers `queues`, an
   interface of `ui/` what the interfaces share. `queues` imports no app, only modules'

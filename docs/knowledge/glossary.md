@@ -295,11 +295,11 @@ _Avoid_: Application layer, app (a process under `apps/`), business layer
 **Module**:
 A business capability whose mission fits one sentence, a folder of `application/<type>/` with one
 entry, `@app-template/application/<module>`. Its records live in the data layer. Never one per
-table or per aggregate. DDD's bounded context: its models and words are its own, and another
-module reaches them only through its entry. A module of the UI application, always written with its
-owner, is what any interface does with one capability, a folder of `apps/ui/application/<type>/`
-with models of its own and no records. Not an Effect module (`Array`, `Schema`), written *an Effect
-module*.
+table or per aggregate. DDD's bounded context: its models and words are its own, and another module
+reaches them only through its entry. A module of the UI application, always written with its owner,
+is what any interface knows of one capability, a folder of `apps/ui/application/<type>/` with
+models of its own and no records; the headless layer has a folder of its name over it. Not an
+Effect module (`Array`, `Schema`), written *an Effect module*.
 _Avoid_: Component, core, slice, feature folder, service
 
 **Subdomain type**:
@@ -536,10 +536,16 @@ kernel of their own, `apps/ui/kernel/`, always written with its owner.
 _Avoid_: Shared kernel, common, core, shared, utils, platform
 
 **UI application**:
-The workspace `apps/ui/application/`: what any interface does with the api, in modules cut as a
-backend's are, over the interfaces' kernel. An interface (the web) is its host: it closes the ports
-the UI application leaves open, adds its views and starts up.
+The workspace `apps/ui/application/`: what any interface knows of the api, its models, texts and
+repositories, in modules cut as a backend's are, over the interfaces' kernel. An interface (the web)
+is its host: it closes the ports the UI application leaves open and starts up.
 _Avoid_: Client (the api's), application (alone, the backend's), frontend, web, shared
+
+**Headless layer**:
+The workspace `apps/ui/headless/`: what an interface does on a screen, without the screen, its
+queries, Commands and logics over the UI application. Each interface with a screen adds its views. A
+working name.
+_Avoid_: View model, presentation, UI application (the layer below)
 
 **Package**:
 A folder under `packages/`, imported as `@app-template/packages/<name>`: a tool configured by

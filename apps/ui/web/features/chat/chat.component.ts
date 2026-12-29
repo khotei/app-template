@@ -2,9 +2,14 @@ import { Array as Arr, Option } from 'effect'
 import { Component } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 
+import {
+  ChatLogic,
+  ChatScreen,
+  ChatScreenPolicy,
+  ListMessages,
+} from '@app-template/ui-headless/chat/logic'
 import { PageFrame } from '@app-template/ui-packages/web-kit/page-frame.view'
 import { ChatText } from '@app-template/ui/chat/domain'
-import { ChatLogic, ChatScreen, ChatScreenPolicy, ListMessages } from '@app-template/ui/chat/logic'
 
 import { AskForm } from '#chat/ask-form.component'
 import { AskFormBroken } from '#chat/ask-form.view'

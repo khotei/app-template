@@ -1,6 +1,7 @@
 import { Array as Arr, Option, Schema } from 'effect'
 
-import { Message } from '#chat/domain/message/message.model'
+import { Message } from '@app-template/ui/chat/domain'
+
 import { ChatScreen } from '#chat/logic/chat-screen.logic'
 
 /** What came to a chat while it was open, which an interface tells a user who does not look. */

@@ -2,10 +2,9 @@ import { Array as Arr, Effect, Layer, Schema } from 'effect'
 import { AsyncResult } from 'effect/reactivity'
 import { Command } from 'effect/ui'
 
-import { ChatId } from '#chat/domain/chat/chat.util'
-import { Message } from '#chat/domain/message/message.model'
-import { MessageText } from '#chat/domain/message/message.util'
-import { AskMessageError, ChatRepository } from '#chat/infra/chat.repository'
+import { AskMessageError, ChatRepository } from '@app-template/ui/chat'
+import { ChatId, Message, MessageText } from '@app-template/ui/chat/domain'
+
 import { ListMessages } from '#chat/queries/list-messages.query'
 
 /**
@@ -14,7 +13,7 @@ import { ListMessages } from '#chat/queries/list-messages.query'
  * answer was lost may have been taken.
  */
 export class AskMessage extends Command.Service<AskMessage>()(
-  '@app-template/apps/ui/application/core/chat/commands/AskMessage',
+  '@app-template/apps/ui/headless/core/chat/commands/AskMessage',
   {
     args: { chatId: ChatId, text: MessageText },
     error: AskMessageError,
