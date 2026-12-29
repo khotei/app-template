@@ -28,25 +28,21 @@ import {
 } from '@app-template/packages/testing'
 
 import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
-import {
-  AssistantMessage,
-  type Message,
-  MessageNotFoundError,
-  UserMessage,
-} from '#chat/domain/message/message.model'
+import { AssistantMessage, type Message } from '#chat/domain/message/message.model'
 import { MessageId } from '#chat/domain/message/message.util'
 import {
-  type ActiveRun,
   CompletedRun,
   QueuedRun,
   Run,
+  RunFinishedError,
   RunNotFoundError,
   RunStartedError,
   StartedRun,
 } from '#chat/domain/run/run.model'
 import type { ChatAssistantAnswer } from '#chat/infra/adapters/chat-assistant.llm'
 import type { ChatWhere } from '#chat/infra/data/chat.repository'
-import type { MessagesWhere, MessageWhere } from '#chat/infra/data/message.repository'
+import type { MessagesWhere } from '#chat/infra/data/message.repository'
+import type { RunRepository, RunWhere } from '#chat/infra/data/run.repository'
 import { ReplyToMessageUseCase } from '#chat/use-cases/reply-to-message.use-case'
 import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
 import {
@@ -54,15 +50,16 @@ import {
   recordChatWrites,
   recordMessageWrites,
   recordRunWrites,
-  stubMessageRead,
 } from '#testing/chat/chat-repository.test-fake'
 import {
   answeredBy,
   assistantMessageAt,
   assistantOverloaded,
+  cancelledRun,
   chat,
   chatId,
   completedRun,
+  failedRun,
   firstMessage,
   owner,
   queuedRun,
@@ -78,6 +75,9 @@ import { holdCall, interruptWhileHeld, runMoves } from '#testing/chat/chat.test-
 
 /** The defect the assistant's double dies with. */
 const providerExploded = 'provider exploded'
+
+/** The defect a read dies with while the database is down. */
+const databaseDown = 'the database is down'
 
 /** The defect a guarded Run write dies with once a rival moved the Run. */
 const rivalMoved = 'a rival moved the Run'
@@ -100,27 +100,35 @@ const lastRun = new QueuedRun({
   userMessageId: andNow.id,
 })
 
-/** `firstMessage` read with the Run some worker started. */
-const startedMessage = new UserMessage({ ...firstMessage, run: startedRun })
-
 /** `queuedRun` as read before `epoch`, so the Run a write returns at `epoch` differs. */
 const readQueued = new QueuedRun({ ...queuedRun, updatedAt: DateTime.makeUnsafe(-1000) })
 
 /** The reply a case's assistant returns in place of the language model's. */
 const sure = { text: 'Sure.', usage: runUsage } satisfies ChatAssistantAnswer<'reply'>
 
+/** A scripted double of the Run's read: each of `reads` in turn, the last again for any after. */
+function readInTurn(...reads: Arr.NonEmptyArray<Effect.Effect<Run, RunNotFoundError>>) {
+  const count = Ref.makeUnsafe(0)
+  return () =>
+    Ref.getAndUpdate(count, (done) => Num.increment(done)).pipe(
+      Effect.flatMap((done) =>
+        Option.getOrElse(Arr.get(reads, done), () => Arr.lastNonEmpty(reads)),
+      ),
+    )
+}
+
 /**
- * The repositories a reply reads, each write and each chat read kept: its user message read
- * through `messages`, finding `firstMessage` with `queuedRun` unless a case gives the read, and
- * `asked`, `chat` unless a case gives one, holding `history`; each Run update passes `guard` first.
+ * The repositories a reply reads, each write and each chat read kept: its Run read through
+ * `getRun`, finding `queuedRun`, then `startedRun`, unless a case gives the read, and `asked`,
+ * `chat` unless a case gives one, holding `history`; each Run update passes `guard` first.
  */
 function replyRepositories({
-  messages = stubMessageRead(() => Effect.succeed(firstMessage)),
+  getRun = readInTurn(Effect.succeed(queuedRun), Effect.succeed(startedRun)),
   history = [firstMessage],
   asked = chat,
   guard,
 }: {
-  readonly messages?: ReturnType<typeof stubMessageRead>
+  readonly getRun?: RunRepository['Service']['getOne']
   readonly history?: ReadonlyArray<Message>
   readonly asked?: Chat
   readonly guard?: NonNullable<Parameters<typeof recordRunWrites>[0]>['guard']
@@ -128,10 +136,7 @@ function replyRepositories({
   const runWrites = recordRunWrites({ ...UndefinedOr.map(guard, (guard) => ({ guard })) })
   const chatReads = recordChatReads(asked)
   const chatWrites = recordChatWrites(chatReads.mock)
-  const messageWrites = recordMessageWrites({
-    ...messages,
-    select: () => Effect.succeed(history),
-  })
+  const messageWrites = recordMessageWrites({ select: () => Effect.succeed(history) })
   return {
     chatReads,
     chats: chatWrites,
@@ -139,7 +144,7 @@ function replyRepositories({
     mocks: {
       chats: Struct.pick(chatWrites.mock, ['getOne', 'update']),
       messages: messageWrites.mock,
-      runs: Struct.pick(runWrites.mock, ['update']),
+      runs: { ...Struct.pick(runWrites.mock, ['update']), getOne: getRun },
     },
     runs: runWrites,
   }
@@ -183,8 +188,8 @@ const lastFailureOf = (updates: ReadonlyArray<{ readonly run: Run }>) =>
     Option.getOrElse(() => ''),
   )
 
-/** What the event of `run` names: its user message, chat and user. */
-const eventOf = (run: Run) => ({ chatId: run.chatId, id: run.userMessageId, userId: run.userId })
+/** What the event of `run` names: the Run, its chat and user. */
+const eventOf = (run: Run) => Struct.pick(run, ['chatId', 'id', 'userId'])
 
 const reply = Effect.gen(function* () {
   const replies = yield* ReplyToMessageUseCase
@@ -248,22 +253,45 @@ describe('ReplyToMessageUseCase', () => {
       },
     )
 
-    it.effect('ends the started Run its write answered, not the one it handed that write', () => {
+    it.effect('fails the started Run its write answered, not the one it handed that write', () => {
       const repositories = replyRepositories({
-        messages: stubMessageRead(() =>
-          Effect.succeed(new UserMessage({ ...firstMessage, run: readQueued })),
-        ),
+        getRun: () => Effect.succeed(readQueued),
       })
       return Effect.gen(function* () {
-        yield* reply
+        yield* reply.pipe(Effect.exit)
 
         // The start's write answers `epoch`, where the Run it was handed kept the read's time.
         const updates = yield* repositories.runs.updates
         const ended = Option.getOrThrow(Arr.last(updates))
         assert.deepStrictEqual(Struct.pick(ended.run, ['id', 'status', 'updatedAt']), {
           id: readQueued.id,
-          status: 'completed',
+          status: 'failed',
           updatedAt: epoch,
+        })
+      }).pipe(
+        Effect.provide(
+          layerChatTest(repositories.mocks, {
+            assistant: recordChatAssistant({ reply: Effect.die(providerExploded) }).layer,
+            meter: recordBilledOwners().layer,
+          }),
+        ),
+      )
+    })
+
+    it.effect('completes the Run as read again once its answer came', () => {
+      const readAgain = new StartedRun({ ...startedRun, updatedAt: DateTime.makeUnsafe(500) })
+      const repositories = replyRepositories({
+        getRun: readInTurn(Effect.succeed(readQueued), Effect.succeed(readAgain)),
+      })
+      return Effect.gen(function* () {
+        yield* reply
+
+        const updates = yield* repositories.runs.updates
+        const ended = Option.getOrThrow(Arr.last(updates))
+        assert.deepStrictEqual(Struct.pick(ended.run, ['id', 'status', 'updatedAt']), {
+          id: readAgain.id,
+          status: 'completed',
+          updatedAt: readAgain.updatedAt,
         })
       }).pipe(
         Effect.provide(
@@ -318,10 +346,10 @@ describe('ReplyToMessageUseCase', () => {
       )
     })
 
-    it.effect('interrupted while it reads its message still starts its Run, then fails it', () => {
+    it.effect('interrupted while it reads its Run still starts its Run, then fails it', () => {
       const held = holdCall()
       const repositories = replyRepositories({
-        messages: stubMessageRead(() => held.hold.pipe(Effect.as(firstMessage))),
+        getRun: () => held.hold.pipe(Effect.as(queuedRun)),
       })
       return Effect.gen(function* () {
         yield* interruptWhileHeld(held, reply)
@@ -344,10 +372,7 @@ describe('ReplyToMessageUseCase', () => {
       const repositories = replyRepositories()
       // The reply's write waits here, inside the transaction that ends the Run.
       const messages = recordMessageWrites(
-        {
-          ...stubMessageRead(() => Effect.succeed(firstMessage)),
-          select: () => Effect.succeed([firstMessage]),
-        },
+        { select: () => Effect.succeed([firstMessage]) },
         { before: held.hold },
       ).mock
       return Effect.gen(function* () {
@@ -373,7 +398,7 @@ describe('ReplyToMessageUseCase', () => {
     it.effect('of a Run some worker started asks no assistant', () => {
       const assistant = recordChatAssistant({ reply: Effect.succeed(sure) })
       const repositories = replyRepositories({
-        messages: stubMessageRead(() => Effect.succeed(startedMessage)),
+        getRun: () => Effect.succeed(startedRun),
       })
       return Effect.gen(function* () {
         yield* reply.pipe(Effect.flip)
@@ -386,7 +411,7 @@ describe('ReplyToMessageUseCase', () => {
       'of a Run some worker started fails RunStartedError, failing the Run with its full text as its worker stopped',
       () => {
         const repositories = replyRepositories({
-          messages: stubMessageRead(() => Effect.succeed(startedMessage)),
+          getRun: () => Effect.succeed(startedRun),
         })
         return Effect.gen(function* () {
           const error = yield* reply.pipe(Effect.flip)
@@ -410,6 +435,18 @@ describe('ReplyToMessageUseCase', () => {
         }).pipe(Effect.provide(layerChatTest(repositories.mocks)))
       },
     )
+
+    it.effect('of a Run some worker started, cancelled before it is failed, writes nothing', () => {
+      const repositories = replyRepositories({
+        getRun: readInTurn(Effect.succeed(startedRun), Effect.succeed(cancelledRun)),
+      })
+      return Effect.gen(function* () {
+        const error = yield* reply.pipe(Effect.flip)
+
+        assert.instanceOf(error, RunStartedError)
+        assert.deepStrictEqual(yield* repositories.runs.updates, [])
+      }).pipe(Effect.provide(layerChatTest(repositories.mocks)))
+    })
 
     it.effect(
       'whose chat the database finds none of dies, failing the Run it started with ChatNotFoundError',
@@ -634,13 +671,20 @@ describe('ReplyToMessageUseCase', () => {
             update: recordChatWrites().mock.update,
           },
           messages: recordMessageWrites({
-            ...stubMessageRead(() => Effect.succeed(firstMessage)),
             select: (where) =>
               Ref.updateAndGet(messageWheres, (all) => Arr.append(all, where)).pipe(
                 Effect.map((all) => Arr.getUnsafe([history, [answered]], all.length - 1)),
               ),
           }).mock,
-          runs: Struct.pick(recordRunWrites().mock, ['update']),
+          runs: {
+            ...Struct.pick(recordRunWrites().mock, ['update']),
+            getOne: readInTurn(
+              Effect.succeed(queuedRun),
+              Effect.succeed(startedRun),
+              Effect.succeed(queuedRun),
+              Effect.succeed(startedRun),
+            ),
+          },
         }
         return Effect.gen(function* () {
           yield* reply
@@ -672,10 +716,11 @@ describe('ReplyToMessageUseCase', () => {
       const assistant = recordChatAssistant({ reply: Effect.succeed(sure) })
       const meter = recordBilledOwners()
       const repositories = replyRepositories({
-        history: [whatIsThis, aPhoto, andAgain, andNow],
-        messages: stubMessageRead(() =>
-          Effect.succeed(new UserMessage({ ...andNow, run: lastRun })),
+        getRun: readInTurn(
+          Effect.succeed(lastRun),
+          Effect.succeed(new StartedRun({ ...lastRun, status: 'started' })),
         ),
+        history: [whatIsThis, aPhoto, andAgain, andNow],
       })
       return Effect.gen(function* () {
         const replies = yield* ReplyToMessageUseCase
@@ -693,32 +738,263 @@ describe('ReplyToMessageUseCase', () => {
       )
     })
 
-    it.effect('dies on a completed write to a Run finished meanwhile, failing no Run', () => {
-      const held = holdCall()
-      const assistant = recordChatAssistant({ reply: held.hold.pipe(Effect.as(sure)) })
-      const { logs, layer: logger } = recordLogs()
-      const rival = rivalWriter()
-      const repositories = replyRepositories({ guard: rival.guard })
-      return Effect.gen(function* () {
-        const running = yield* reply.pipe(Effect.exit, Effect.forkChild)
-        yield* held.reached
-        yield* rival.finishes
-        yield* held.release
-        const exit = yield* Fiber.join(running)
+    it.effect.each([
+      {
+        again: Effect.succeed(cancelledRun),
+        end: new RunFinishedError({ id: queuedRun.id }),
+        name: 'its user cancelled',
+      },
+      {
+        again: Effect.fail(new RunNotFoundError({ id: queuedRun.id })),
+        end: new RunNotFoundError({ id: queuedRun.id }),
+        name: 'deleted with its chat',
+      },
+    ])(
+      'of a Run $name while the assistant answered fails $end._tag, billed, writing neither the reply, the cut nor the Run',
+      ({ again, end }) => {
+        const assistant = recordChatAssistant({
+          reply: Effect.succeed(sure),
+          summary: Effect.succeed('A summary.'),
+        })
+        const meter = recordBilledOwners()
+        const repositories = replyRepositories({
+          getRun: readInTurn(Effect.succeed(queuedRun), again),
+          history: [long, longReply, short],
+        })
+        return Effect.gen(function* () {
+          const error = yield* reply.pipe(Effect.flip)
 
-        assert.deepStrictEqual(defectsOf(exit), [rivalMoved, rivalMoved])
-        assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), ['queued → started'])
-        assert.deepStrictEqual(logs, [])
+          assertSchemaEquals(Schema.Union([RunFinishedError, RunNotFoundError]), error, end)
+          assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), ['queued → started'])
+          assert.deepStrictEqual(yield* repositories.chats.updates, [])
+          assert.deepStrictEqual(yield* repositories.messages.inserts, [])
+          assert.deepInclude(yield* meter.billed, {
+            answer: sure,
+            owner: { purpose: LlmUsagePurpose.make('reply'), userId: owner },
+          })
+        }).pipe(
+          Effect.provide(
+            layerChatTest(repositories.mocks, {
+              assistant: assistant.layer,
+              chatContextTokensLimit: 150,
+              meter: meter.layer,
+            }),
+          ),
+        )
+      },
+    )
+
+    it.effect.each([
+      {
+        again: Effect.succeed(cancelledRun),
+        answers: { reply: Effect.never },
+        end: new RunFinishedError({ id: queuedRun.id }),
+        name: 'cancelled before its answer',
+      },
+      {
+        again: Effect.succeed(cancelledRun),
+        answers: { reply: Effect.succeed(sure), summary: Effect.never },
+        end: new RunFinishedError({ id: queuedRun.id }),
+        name: 'cancelled before its summary',
+      },
+      {
+        again: Effect.fail(new RunNotFoundError({ id: queuedRun.id })),
+        answers: { reply: Effect.never },
+        end: new RunNotFoundError({ id: queuedRun.id }),
+        name: 'deleted before its answer',
+      },
+    ])(
+      'of a Run $name came ends the call after 2 seconds and fails $end._tag, writing neither the reply, the cut nor the Run',
+      ({ again, answers, end }) => {
+        const repositories = replyRepositories({
+          getRun: readInTurn(Effect.succeed(queuedRun), again),
+          history: [long, longReply, short],
+        })
+        return Effect.gen(function* () {
+          const running = yield* Effect.forkChild(Effect.flip(reply))
+          yield* TestClock.adjust('2 seconds')
+          const error = yield* Fiber.join(running)
+
+          assertSchemaEquals(Schema.Union([RunFinishedError, RunNotFoundError]), error, end)
+          assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), ['queued → started'])
+          assert.deepStrictEqual(yield* repositories.chats.updates, [])
+          assert.deepStrictEqual(yield* repositories.messages.inserts, [])
+        }).pipe(
+          Effect.provide(
+            layerChatTest(repositories.mocks, {
+              assistant: recordChatAssistant(answers).layer,
+              chatContextTokensLimit: 150,
+              meter: recordBilledOwners().layer,
+            }),
+          ),
+        )
+      },
+    )
+
+    it.effect('of a Run cancelled before its answer came logs a usage it could not write', () => {
+      const { logs, layer: logger } = recordLogs()
+      const repositories = replyRepositories({
+        getRun: readInTurn(Effect.succeed(queuedRun), Effect.succeed(cancelledRun)),
+      })
+      return Effect.gen(function* () {
+        const running = yield* Effect.forkChild(Effect.flip(reply))
+        yield* TestClock.adjust('2 seconds')
+        const error = yield* Fiber.join(running)
+
+        assertSchemaEquals(RunFinishedError, error, new RunFinishedError({ id: queuedRun.id }))
+        assert.deepStrictEqual(logs, [
+          { annotations: {}, level: 'Error', message: 'answer died as it was ended' },
+        ])
       }).pipe(
         Effect.provide([
           layerChatTest(repositories.mocks, {
-            assistant: assistant.layer,
+            assistant: recordChatAssistant({
+              reply: Effect.never.pipe(Effect.onInterrupt(() => Effect.die(databaseDown))),
+            }).layer,
             meter: recordBilledOwners().layer,
           }),
           logger,
         ]),
       )
     })
+
+    it.effect(
+      'whose Run cannot be read while the assistant answers still stores its answer',
+      () => {
+        const { logs, layer: logger } = recordLogs()
+        const repositories = replyRepositories({
+          getRun: readInTurn(
+            Effect.succeed(queuedRun),
+            Effect.die(databaseDown),
+            Effect.succeed(startedRun),
+          ),
+        })
+        return Effect.gen(function* () {
+          const running = yield* Effect.forkChild(reply)
+          yield* TestClock.adjust('5 seconds')
+          yield* Fiber.join(running)
+
+          assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), [
+            'queued → started',
+            'started → completed',
+          ])
+          assert.lengthOf(yield* repositories.messages.inserts, 1)
+          assert.deepStrictEqual(logs, [
+            { annotations: {}, level: 'Warn', message: 'run not read while its answer comes' },
+          ])
+        }).pipe(
+          Effect.provide([
+            layerChatTest(repositories.mocks, {
+              assistant: recordChatAssistant({
+                reply: Effect.succeed(sure).pipe(Effect.delay('5 seconds')),
+              }).layer,
+              meter: recordBilledOwners().layer,
+            }),
+            logger,
+          ]),
+        )
+      },
+    )
+
+    it.effect(
+      "fails with the assistant's error once its user cancelled the Run, failing no Run",
+      () => {
+        const repositories = replyRepositories({
+          getRun: readInTurn(Effect.succeed(queuedRun), Effect.succeed(cancelledRun)),
+        })
+        return Effect.gen(function* () {
+          const error = yield* reply.pipe(Effect.flip)
+
+          assert.strictEqual(error, assistantOverloaded)
+          assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), ['queued → started'])
+        }).pipe(
+          Effect.provide(
+            layerChatTest(repositories.mocks, {
+              assistant: recordChatAssistant({ reply: Effect.fail(assistantOverloaded) }).layer,
+              meter: recordBilledOwners().layer,
+            }),
+          ),
+        )
+      },
+    )
+
+    it.effect(
+      'interrupted once its user cancelled the Run ends interrupted, failing no Run',
+      () => {
+        const held = holdCall()
+        const repositories = replyRepositories({
+          getRun: readInTurn(Effect.succeed(queuedRun), Effect.succeed(cancelledRun)),
+        })
+        return Effect.gen(function* () {
+          const running = yield* Effect.forkChild(reply)
+          yield* held.reached
+          yield* Fiber.interrupt(running)
+          const exit = yield* Fiber.await(running)
+
+          assert.isTrue(Exit.hasInterrupts(exit))
+          assert.deepStrictEqual(defectsOf(exit), [])
+          assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), ['queued → started'])
+        }).pipe(
+          Effect.provide(
+            layerChatTest(repositories.mocks, {
+              assistant: recordChatAssistant({ reply: held.hold.pipe(Effect.as(sure)) }).layer,
+              meter: recordBilledOwners().layer,
+            }),
+          ),
+        )
+      },
+    )
+
+    it.effect("dies where the Run cannot be read again after the assistant's error", () => {
+      const repositories = replyRepositories({
+        getRun: readInTurn(Effect.succeed(queuedRun), Effect.die(databaseDown)),
+      })
+      return Effect.gen(function* () {
+        const exit = yield* reply.pipe(Effect.exit)
+
+        // No typed failure is left for the handler to end the delivery by.
+        assert.deepStrictEqual(defectsOf(exit), [assistantOverloaded, databaseDown])
+        assert.isFalse(Exit.hasFails(exit))
+      }).pipe(
+        Effect.provide(
+          layerChatTest(repositories.mocks, {
+            assistant: recordChatAssistant({ reply: Effect.fail(assistantOverloaded) }).layer,
+            meter: recordBilledOwners().layer,
+          }),
+        ),
+      )
+    })
+
+    it.effect(
+      'dies on a completed write to a Run a rival ended since its read, failing no Run',
+      () => {
+        const { logs, layer: logger } = recordLogs()
+        const rival = rivalWriter()
+        const repositories = replyRepositories({
+          getRun: readInTurn(
+            Effect.succeed(queuedRun),
+            rival.finishes.pipe(Effect.as(startedRun)),
+            Effect.succeed(cancelledRun),
+          ),
+          guard: rival.guard,
+        })
+        return Effect.gen(function* () {
+          const exit = yield* reply.pipe(Effect.exit)
+
+          assert.deepStrictEqual(defectsOf(exit), [rivalMoved])
+          assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), ['queued → started'])
+          assert.deepStrictEqual(logs, [])
+        }).pipe(
+          Effect.provide([
+            layerChatTest(repositories.mocks, {
+              assistant: recordChatAssistant({ reply: Effect.succeed(sure) }).layer,
+              meter: recordBilledOwners().layer,
+            }),
+            logger,
+          ]),
+        )
+      },
+    )
 
     it.effect(
       "losing its started write to a rival delivery dies, leaving the rival's Run to it",
@@ -738,7 +1014,7 @@ describe('ReplyToMessageUseCase', () => {
               {
                 ...repositories.mocks,
                 // The rival started the Run right after this reply read it queued.
-                runs: { update },
+                runs: { ...repositories.mocks.runs, update },
               },
               { assistant: assistant.layer },
             ),
@@ -748,45 +1024,38 @@ describe('ReplyToMessageUseCase', () => {
     )
 
     it.effect(
-      "a failed Run's event delivered again after its retry starts the retry's Run, whose own event then fails it as started",
+      "a failed Run's event delivered again while its retry is answered is refused, and the retry completes",
       () => {
         const held = holdCall()
         const assistant = recordChatAssistant({ reply: held.hold.pipe(Effect.as(sure)) })
-        // The Run the message's event finds: the retry's, queued until the first delivery starts it.
-        const found = Ref.makeUnsafe<ActiveRun>(retriedRun)
-        // The retry's own delivery, which fails the Run the first one started.
-        const own = rivalWriter()
-        const repositories = replyRepositories({
-          guard: own.guard,
-          messages: stubMessageRead(() =>
-            Ref.get(found).pipe(Effect.map((run) => new UserMessage({ ...firstMessage, run }))),
-          ),
-        })
+        // The retry's Run, the failed one's of the second delivery, the retry's once answered.
+        const found = readInTurn(
+          Effect.succeed(retriedRun),
+          Effect.succeed(failedRun),
+          Effect.succeed(new StartedRun({ ...retriedRun, status: 'started' })),
+        )
+        const getRun = Spy.effect((_where: RunWhere) => found())
+        const repositories = replyRepositories({ getRun })
         return Effect.gen(function* () {
           const replies = yield* ReplyToMessageUseCase
 
-          const again = yield* replies.reply(eventOf(queuedRun)).pipe(Effect.exit, Effect.forkChild)
+          const answering = yield* replies.reply(eventOf(retriedRun)).pipe(Effect.forkChild)
           yield* held.reached
-          yield* Ref.set(found, new StartedRun({ ...retriedRun, status: 'started' }))
-          const ownError = yield* replies.reply(eventOf(retriedRun)).pipe(Effect.flip)
-          yield* own.finishes
+          const again = yield* replies.reply(eventOf(failedRun)).pipe(Effect.flip)
           yield* held.release
-          const againExit = yield* Fiber.join(again)
+          yield* Fiber.join(answering)
 
           const updates = yield* repositories.runs.updates
-          assert.instanceOf(ownError, RunStartedError)
-          assert.deepStrictEqual(Struct.pick(ownError, ['id']), { id: retriedRun.id })
-          assert.deepStrictEqual(defectsOf(againExit), [rivalMoved, rivalMoved])
-          assert.deepStrictEqual(runMoves(updates), ['queued → started', 'started → failed'])
+          assertSchemaEquals(RunFinishedError, again, new RunFinishedError({ id: failedRun.id }))
+          assert.deepStrictEqual(yield* ranWith(getRun), [
+            eventOf(retriedRun),
+            eventOf(failedRun),
+            eventOf(retriedRun),
+          ])
+          assert.deepStrictEqual(runMoves(updates), ['queued → started', 'started → completed'])
           assert.deepStrictEqual(
             Arr.map(updates, ({ run }) => run.id),
             [retriedRun.id, retriedRun.id],
-          )
-          assert.match(
-            lastFailureOf(updates),
-            new RegExp(
-              `^RunStartedError: Run ${retriedRun.id} was started by a worker that stopped before it ended(\n|$)`,
-            ),
           )
         }).pipe(
           Effect.provide(
@@ -800,49 +1069,40 @@ describe('ReplyToMessageUseCase', () => {
     )
 
     it.effect('a reply that dies once its Run was failed elsewhere fails no Run', () => {
-      const held = holdCall()
-      const assistant = recordChatAssistant({
-        reply: held.hold.pipe(Effect.andThen(Effect.die(providerExploded))),
+      const repositories = replyRepositories({
+        getRun: readInTurn(Effect.succeed(queuedRun), Effect.succeed(failedRun)),
       })
-      const rival = rivalWriter()
-      const repositories = replyRepositories({ guard: rival.guard })
       return Effect.gen(function* () {
-        const running = yield* reply.pipe(Effect.exit, Effect.forkChild)
-        yield* held.reached
-        yield* rival.finishes
-        yield* held.release
-        const exit = yield* Fiber.join(running)
+        const exit = yield* reply.pipe(Effect.exit)
 
-        assert.deepStrictEqual(defectsOf(exit), [providerExploded, rivalMoved])
+        assert.deepStrictEqual(defectsOf(exit), [providerExploded])
         assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), ['queued → started'])
       }).pipe(
         Effect.provide(
           layerChatTest(repositories.mocks, {
-            assistant: assistant.layer,
+            assistant: recordChatAssistant({ reply: Effect.die(providerExploded) }).layer,
             meter: recordBilledOwners().layer,
           }),
         ),
       )
     })
 
-    it.effect(
-      'of a message whose newest Run is not active fails RunNotFoundError, writing nothing and asking no assistant',
-      () => {
+    it.effect.each<{ readonly run: Run }>([
+      { run: completedRun },
+      { run: failedRun },
+      { run: cancelledRun },
+    ])(
+      'of a $run.status Run fails RunFinishedError, writing nothing and asking no assistant',
+      ({ run }) => {
         const assistant = recordChatAssistant({ reply: Effect.succeed(sure) })
-        const getMessage = Spy.effect((_where: MessageWhere) =>
-          Effect.succeed(new UserMessage({ ...firstMessage, run: completedRun })),
-        )
-        const repositories = replyRepositories({ messages: stubMessageRead(getMessage) })
+        const getRun = Spy.effect((_where: RunWhere) => Effect.succeed(run))
+        const repositories = replyRepositories({ getRun })
         return Effect.gen(function* () {
           const error = yield* reply.pipe(Effect.flip)
 
-          assertSchemaEquals(
-            RunNotFoundError,
-            error,
-            new RunNotFoundError({ where: { userMessageId: firstMessage.id } }),
-          )
-          assert.deepStrictEqual(yield* ranWith(getMessage), [
-            { author: 'user', chatId, id: firstMessage.id, userId: owner },
+          assertSchemaEquals(RunFinishedError, error, new RunFinishedError({ id: run.id }))
+          assert.deepStrictEqual(yield* ranWith(getRun), [
+            { chatId, id: queuedRun.id, userId: owner },
           ])
           assert.deepStrictEqual(yield* repositories.runs.updates, [])
           assert.deepStrictEqual(yield* repositories.chats.updates, [])
@@ -853,22 +1113,16 @@ describe('ReplyToMessageUseCase', () => {
     )
 
     it.effect(
-      'of a message not found fails MessageNotFoundError, writing nothing and asking no assistant',
+      'of a Run not found fails RunNotFoundError, writing nothing and asking no assistant',
       () => {
         const assistant = recordChatAssistant({ reply: Effect.succeed(sure) })
         const repositories = replyRepositories({
-          messages: stubMessageRead((where) =>
-            Effect.fail(new MessageNotFoundError({ id: where.id })),
-          ),
+          getRun: (where) => Effect.fail(new RunNotFoundError({ id: where.id })),
         })
         return Effect.gen(function* () {
           const error = yield* reply.pipe(Effect.flip)
 
-          assertSchemaEquals(
-            MessageNotFoundError,
-            error,
-            new MessageNotFoundError({ id: firstMessage.id }),
-          )
+          assertSchemaEquals(RunNotFoundError, error, new RunNotFoundError({ id: queuedRun.id }))
           assert.deepStrictEqual(yield* repositories.runs.updates, [])
           assert.deepStrictEqual(yield* repositories.chats.updates, [])
           assert.deepStrictEqual(yield* repositories.messages.inserts, [])

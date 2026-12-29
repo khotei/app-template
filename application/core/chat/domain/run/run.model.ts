@@ -1,4 +1,4 @@
-import { Data, Match, Schema } from 'effect'
+import { Data, Schema } from 'effect'
 import { Model } from 'effect/schema'
 
 import { UserId } from '@app-template/application/user/domain'
@@ -27,29 +27,28 @@ export type RunUsage = typeof RunUsage.Type
 
 export class RunNotFoundError extends Schema.TaggedError<RunNotFoundError>()(
   'RunNotFoundError',
-  {
-    where: Schema.Union([
-      Schema.Struct({ id: RunId }),
-      Schema.Struct({ userMessageId: MessageId }),
-    ]),
-  },
+  { id: RunId },
   { httpApiStatus: 404 },
 ) {
   override get message() {
-    return Match.value(this.where).pipe(
-      Match.when({ id: Match.defined }, ({ id }) => `no Run ${id}`),
-      Match.when(
-        { userMessageId: Match.defined },
-        ({ userMessageId }) => `the newest Run of message ${userMessageId} is not active`,
-      ),
-      Match.exhaustive,
-    )
+    return `no Run ${this.id}`
   }
 }
 
 export class RunStartedError extends Data.TaggedError('RunStartedError')<{ readonly id: RunId }> {
   override get message() {
     return `Run ${this.id} was started by a worker that stopped before it ended`
+  }
+}
+
+/** A Run that has ended is neither answered nor cancelled. */
+export class RunFinishedError extends Schema.TaggedError<RunFinishedError>()(
+  'RunFinishedError',
+  { id: RunId },
+  { httpApiStatus: 409 },
+) {
+  override get message() {
+    return `Run ${this.id} has already ended`
   }
 }
 
@@ -123,10 +122,15 @@ export class FailedRun extends Model.Class<FailedRun>('FailedRun')({
   failure: RunFailure.pipe(Model.Sensitive),
   status: Schema.tag('failed'),
 }) {}
+/** The user cancelled it before its reply was stored. */
+export class CancelledRun extends Model.Class<CancelledRun>('CancelledRun')({
+  ...baseRunFields,
+  status: Schema.tag('cancelled'),
+}) {}
 
 /** Every status is in one of the two: a Run still in flight, or one that has ended. */
 const activeRuns = [QueuedRun, StartedRun] as const
-const finishedRuns = [CompletedRun, FailedRun] as const
+const finishedRuns = [CompletedRun, FailedRun, CancelledRun] as const
 
 export const Run = Model.Union([...activeRuns, ...finishedRuns]).pipe(
   SchemaUnion.toTagged('status'),

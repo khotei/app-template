@@ -1,5 +1,5 @@
 CREATE TYPE "message_author" AS ENUM('user', 'assistant');--> statement-breakpoint
-CREATE TYPE "run_status" AS ENUM('queued', 'started', 'completed', 'failed');--> statement-breakpoint
+CREATE TYPE "run_status" AS ENUM('queued', 'started', 'completed', 'failed', 'cancelled');--> statement-breakpoint
 CREATE TYPE "llm_usage_outcome" AS ENUM('end_turn', 'max_tokens', 'stop_sequence', 'tool_use', 'pause_turn', 'refusal', 'model_context_window_exceeded', 'timeout');--> statement-breakpoint
 CREATE TYPE "credential_kind" AS ENUM('secret');--> statement-breakpoint
 CREATE TABLE "chats" (

@@ -2,7 +2,7 @@
   "type": "base",
   "version": "10",
   "dialect": "postgres",
-  "id": "023f2453-46d0-43cb-b907-df3f10c44842",
+  "id": "80fe82a1-2cf4-42e3-bba2-4012027d640d",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
@@ -570,7 +570,8 @@
         "queued",
         "started",
         "completed",
-        "failed"
+        "failed",
+        "cancelled"
       ],
       "entityType": "enums"
     },

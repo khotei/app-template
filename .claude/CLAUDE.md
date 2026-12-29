@@ -64,7 +64,7 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
   `.route` the route union; a `.view`, kind 2 of `interface-piece-is-the-plainest-that-holds-it`.
 - A Run is the work of answering one user message (`runs`), never a job or task; Effect's `run*`
   and `DbTransaction`'s `run` never take a Run as object. Its status is `queued` or `started`
-  (active, one per chat), `completed` or `failed`; a chat's state is derived, never stored.
+  (active, one per chat), `completed`, `failed` or `cancelled`; a chat's state is never stored.
 - A message is what the user or the assistant says in a chat; a queue message, a provider's
   message and an error's `message` keep their qualifier. The user asks, the assistant replies
   (never a response); a failed Run is retried by a new Run, a repeated call is `Effect.retry`.

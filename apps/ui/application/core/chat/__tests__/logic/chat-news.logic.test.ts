@@ -10,6 +10,7 @@ import {
 } from '#testing/chat/chat.test-fixture'
 
 const awaited = { messages: awaitedMessages }
+const cancelled = { messages: [firstMessageAt('cancelled')] }
 const failed = { messages: [firstMessageAt('failed')] }
 const replied = { messages: repliedMessages }
 const askedAgain = { messages: [...repliedMessages, secondMessage] }
@@ -39,6 +40,12 @@ describe('ChatNewsPolicy.build', () => {
       news: 'replying',
       next: 'replyFailed',
       screen: ChatScreen.Ready(failed),
+    },
+    {
+      name: 'a reply that was cancelled',
+      news: 'replying',
+      next: 'none',
+      screen: ChatScreen.Ready(cancelled),
     },
     {
       name: 'a reply there as the chat opened',

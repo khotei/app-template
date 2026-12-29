@@ -33,7 +33,7 @@ plain text; the list of chats, a rename, a delete and the retry are in the api a
 <img src=".misc/readme/how-it-works.svg"
   alt="One message: the api stores a new chat with it and its queued Run in one transaction and
   sends its events after the commit; the worker moves the Run to started, then to completed with the
-  assistant's message, or to failed; a retry is a new Run"
+  assistant's message, or to failed, unless its user cancels it first; a retry is a new Run"
   width="830">
 
 A failed Run keeps the full text of what ended it in its row, and no response carries it.

@@ -167,10 +167,7 @@ export class RunRepository extends Context.Service<
           .limit(1)
           .pipe(DbQuery.orDie)
         const found = yield* SchemaRowCodec.decodeUnknownOne(Run)(Arr.head(rows))
-        return yield* Effect.fromOption(
-          found,
-          () => new RunNotFoundError({ where: { id: where.id } }),
-        )
+        return yield* Effect.fromOption(found, () => new RunNotFoundError({ id: where.id }))
       }),
       insert: Effect.fn('RunRepository.insert')(function* <
         G extends ReadonlyArray<RunInsert> | RunInsert,

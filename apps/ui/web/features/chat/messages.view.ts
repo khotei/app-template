@@ -13,6 +13,7 @@ const newsTexts = {
 } as const satisfies Record<ChatNews, string>
 
 const isReplyFailed = {
+  cancelled: false,
   completed: false,
   failed: true,
   queued: false,

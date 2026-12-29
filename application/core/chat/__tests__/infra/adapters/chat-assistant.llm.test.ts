@@ -302,6 +302,13 @@ describe('ChatAssistant', () => {
       sentAt: [0],
     },
     {
+      answer: () => apiError(529, { text: 'Overloaded' }),
+      ask: summarise(hi),
+      message: 'Overloaded',
+      name: 'summarise on a 529',
+      sentAt: [0, 1_000, 3_000],
+    },
+    {
       answer: () => buildAnthropicAnswer(JSON.stringify({ title: 'a'.repeat(121) })),
       ask: proposeTitle(lisbon),
       message: '120',

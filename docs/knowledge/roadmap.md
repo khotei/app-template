@@ -35,7 +35,7 @@ A ticket's branches, their merges and where its rounds stay:
 | # | Ticket | Type | Depends on | Status |
 |---|---|---|---|---|
 | 9 | [`aws-deployment`](#9-aws-deployment) | `feat` | — | planned |
-| 12 | [`template-handoff`](#12-template-handoff) | `chore` | 9, 43 to 54 | planned |
+| 12 | [`template-handoff`](#12-template-handoff) | `chore` | 9, 43 to 53 | planned |
 | 16 | [`shared-files`](#16-shared-files) | `feat` | — | paused: attachments removed, to be rethought |
 | 18 | [`assistant-files`](#18-assistant-files) | `feat` | — | paused: attachments removed, to be rethought |
 | 33 | [`security-hardening`](#33-security-hardening) | `fix` | — | planned |
@@ -54,7 +54,6 @@ A ticket's branches, their merges and where its rounds stay:
 | 51 | [`home-look`](#51-home-look) | `feat` | — | planned |
 | 52 | [`usage-limit`](#52-usage-limit) | `feat` | 43, 48, 51 | planned |
 | 53 | [`sign-in-page`](#53-sign-in-page) | `feat` | — | planned |
-| 54 | [`stuck-runs`](#54-stuck-runs) | `fix` | — | planned |
 
 ### 9. `aws-deployment`
 
@@ -420,19 +419,20 @@ A ticket's branches, their merges and where its rounds stay:
     load stand ([From `chat-domain-unions`](#from-chat-domain-unions)) would serve both.
 - **Status.** Planned.
 
-### 43 to 54: the chat
+### 43 to 53: the chat
 
 What stands between the first step of the lab `chat-window` (its L1: ask, and see the reply in plain
 text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
-[`stuck-runs`](#54-stuck-runs). This section holds what they share.
+[`sign-in-page`](#53-sign-in-page). This section holds what they share.
 
 - **Goal.** The owner, 2026-12-29: "step by step reach ready working chat", each step a pull request
   of its own, split so that several developers could work at once. Check of each on the web: its
   page in a browser under `make app-start`, and its server HTML in a unit test.
 - **Their base is `feat/chat-window`** (the owner, 2026-12-29: "Lets chat-window will base for
   now"). Read from it: a ticket's pull request merges into it, the ready chat reaches `main` as one,
-  and the lab's L2, the look, is these tickets. `stuck-runs` touches no web and goes into `main`, as
-  [`security-hardening`](#33-security-hardening) does, and the base takes both from there.
+  and the lab's L2, the look, is these tickets.
+  [`security-hardening`](#33-security-hardening) goes into `main`, and the base takes it from
+  there.
 - **Order.**
 
   ```mermaid
@@ -446,7 +446,6 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
     S --> UL
     CH --> UL
     L1 --> SI["sign-in-page"]
-    SR["stuck-runs"]
   ```
 
   `chat-window` L1 is met once its pull request is merged into the base.
@@ -466,7 +465,10 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
 - **What the browser's bundle holds** is read by no gate (the owner's word, 2026-11-25); the lint
   zones over the web, `apps/ui/`, `application/public/` and a module's `domain/`, and the web's
   manifest, hold what the browser imports.
-- **Open, and in no ticket yet.** The Retry button of a failed reply (`POST /chats/:chatId/runs`). A
+- **Open, and in no ticket yet.** The Cancel button of an answer being waited for (`POST
+  /chats/:chatId/runs/:runId/cancel`), and what stands under a cancelled question: the web knows the
+  status `cancelled` and draws nothing for it. The Retry button of a failed reply (`POST
+  /chats/:chatId/runs`). A
   reply shown as it is written, by an SSE tail. A user's chats rendered by the web's server, which
   needs their cookie sent on to the api and a render `budget`; until then the browser alone asks for
   a chat.
@@ -600,14 +602,6 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
   and its provider's button is disabled.
 - **Status.** Planned.
 
-### 54. `stuck-runs`
-
-- **Goal.** No chat is left waiting for good after a failure of the database, the api or a queue.
-  The owner took it up on 2026-12-29, after putting it off on 2026-12-16.
-- **Scope.** The causes and the ways out to weigh are the item [From
-  `queue-events`](#from-queue-events); a rule by a Run's age is refused there.
-- **Status.** Planned.
-
 ## Later
 
 What a ticket's `Later` leaves unresolved at its PR: edge cases, error paths, hardening, open
@@ -620,46 +614,10 @@ item moves it into its own `Later` and deletes it here.
 - (2026-12-29) A user's chats are listed by creation, the owner's choice for now, so an old chat
   asked in again stays where it was. An order by last activity needs a column an ask and a reply
   write, an index over it, and a cursor of the pair, that time and the id, which `Where.encode` cannot
-  bound yet; a web open across that deploy is reloaded. After [`stuck-runs`](#54-stuck-runs), which
-  changes the same writes.
+  bound yet; a web open across that deploy is reloaded.
 - (2026-12-29) The first page of a user who holds a large share of all chats, many newer ones of
   others above them, may walk `chats_pkey` backward: 24 ms in place of 0.4 ms, seen at 9% of 220,000
   chats. Left as rare; to look at again once a deployed database shows it.
-
-### From `queue-events`
-
-- (2026-12-16) A Run is left active for good, `queued` or `started`, so its chat refuses every
-  ask with `RunActiveError`, by any of four causes
-  ([database.md › Stuck Runs](database.md#stuck-runs)):
-  - the database is unavailable under a reply's handling: the handler can neither run nor write
-    the Run's failure (`RunFactory.moveToFailed` and `RunRepository.update` in
-    `application/core/chat/use-cases/reply-to-message.use-case.ts`), so after
-    three deliveries the record goes to the dead-letter queue;
-  - nothing reads a dead-letter queue: a record that failed `maxReceiveCount` deliveries
-    (`application/core/chat/infra/queues/chat.queues.ts`) moves to the dead-letter queue each
-    queue gets (`SQSQueue` in `runtime/templates/sqs-queue.template.ts`), and stays there;
-  - a reply never settles: a message whose body no longer decodes is failed unrun
-    (`MessageQueue.buildConsume` in `packages/aws/queue/message-queue.ts`), every delivery fails
-    its handler or kills its process, or the queue drops its messages (a purge, a replaced queue,
-    SQS's retention, 4 days by default and unset in `SQSQueue`);
-  - the api dies between the commit and the reply's send (`CreateChatUseCase.create`,
-    `AskMessageUseCase.ask` and `RetryMessageUseCase.retry` in `application/core/chat/use-cases/`,
-    their sends of `UserMessageCreated` and `MessageRetried`): a send SQS refuses fails the Run, and
-    a client's abort leaves it sent
-    ([effect-write-to-its-follow-up-uninterruptible](../../.claude/rules/effect/errors.md#effect-write-to-its-follow-up-uninterruptible)),
-    but no handler runs
-    in a dead process.
-
-  Each such Run also takes a place in the user's active-Runs limit
-  (`USER_ACTIVE_RUNS_LIMIT`), so that many of them refuse every ask of the user with `429`
-  `RunLimitReachedError`, naming no chat. Deferred by the owner on 2026-12-16 ("We will solve
-  it, deffer for now"), taken up on 2026-12-29 as [`stuck-runs`](#54-stuck-runs). Ways out to
-  weigh: a retry of the failure's write inside the process, the
-  owner's; the handler gets an undecodable body to fail its own work; a consumer of the
-  dead-letter queues; a ledger of messages or an outbox row sent by a poller
-  ([fact-sent-after-its-commit](../../.claude/rules/principles/deliveries.md#fact-sent-after-its-commit)
-  rejects a table of queue
-  messages); a sweep of active Runs. The owner refused a rule by a Run's age.
 
 ### From the design audit of 2026-11-19
 
@@ -671,13 +629,12 @@ item moves it into its own `Later` and deletes it here.
 - (2026-11-21) The reply's start (`ReplyToMessageUseCase`'s `withRun`, by the domain's rule in
   `application/core/chat/domain/run/`) cannot tell a Run left `started`
   by a dead worker from one a live worker still answers, so it fails every Run it finds started: a
-  failed Run's event delivered again after a retry fails the retry's Run, and a copy delivered while
-  the first is still handled fails a live Run. A Run's age would tell them apart: a started Run
-  older than the worker's timeout is abandoned and failed, a younger one is left to its worker,
-  which closes both cases. Its cost: a rule by time in the Run's model (the clock passed in), and a
-  bound that must stay above the worker's timeout as either changes. The owner refused a rule by age
-  for a Run the api leaves queued (`queue-events` above); this entry, for the worker's start, is the
-  owner's (2026-11-21).
+  copy of an event delivered while the first is still handled fails a live Run. A Run's age would
+  tell them apart: a started Run older than the worker's timeout is abandoned and failed, a younger
+  one is left to its worker. Its cost: a rule by time in the Run's model (the clock passed in), and
+  a bound that must stay above the worker's timeout as either changes. The owner refused a check by
+  a Run's age for the Runs no worker settles (2026-12-29, [From `stuck-runs`](#from-stuck-runs));
+  this entry, for the worker's start, is the owner's (2026-11-21).
 
 ### From the sweep of `chat-domain-unions`
 
@@ -769,13 +726,14 @@ item moves it into its own `Later` and deletes it here.
 - (2026-12-26) A worker killed during a reply (`kill -9`, seen by hand under `make app-start`,
   [regression.md](regression.md#known-deviations), F4). Nothing restarts it and no line says so:
   its Run stays `started`, and the chat refuses every ask and retry with 409 until the app is
-  started again. And the reply's request leaves no usage, so a user's limit and the global budget
+  started again, or the user cancels the Run, which frees the ask alone. And the reply's request
+  leaves no usage, so a user's limit and the global budget
   miss it, though [ai.md](ai.md#each-requests-usage) promises a usage for every request the
-  provider may bill: `recordRequests` (`kernel/llm/llm.client.ts:46`) writes one only as the
+  provider may bill: `recordRequests` (`kernel/llm/llm.client.ts`) writes one only as the
   request's effect exits, which a SIGKILL never lets it do (`GET /usage` counted the same calls
   before and after). Whether the provider billed the request was not seen. Way out, not examined:
   the delivery that finds the Run `started` and fails it also records the request's worst case, as
-  an interrupted one leaves.
+  one interrupted before its answer began leaves.
 
 - (2026-12-26) `reply interrupted` never reached the terminal at Ctrl-C under `make app-start`
   (seen by hand, [regression.md](regression.md#known-deviations), F3; the Run is failed correctly
@@ -819,6 +777,11 @@ item moves it into its own `Later` and deletes it here.
   stored. A unit case holds only that each record starts once the one before it ended. The owner
   moved it here at the lab's close. Way out: one Run in two states in one list, the later read back.
 
+- (2026-12-29) A chat deleted between its Run's start and the reply's first read of the chat still
+  ends in one `queue message failed` with `ChatNotFoundError`, and one more delivery, skipped
+  (`reply-to-message.use-case.ts`). Left, as no work is lost and the window is a moment. Way out:
+  the reply's `ChatNotFoundError` settled as a Run gone, `RunNotFoundError`.
+
 ### From `context-window`
 
 - (2026-11-26) A summary that fails discards a reply already generated,
@@ -831,14 +794,10 @@ Left open by the lab, each with its place.
 Billing and metering. The owner keeps open (2026-12-16) a billed case that leaves no usage
 row, the first below.
 
-- A billed 200 the provider fails to decode leaves no row: a `stop_reason` the generated schema
-  does not know fails as `InvalidResponseError`, which `isUnanswered` does not count, so nobody
-  records it (shown) — `kernel/llm/llm.client.ts:53-62` (`recordRequests`). Way out: record every
-  failure after a 2xx.
-- A 200 whose body is cut mid-read surfaces as `InvalidOutputError`, which `LlmCall.ask`
-  retries: each billed send is resent up to three times and none is reported (a probe:
-  `sends=3 reports=[]`); the first line covers only the missing row —
-  `kernel/llm/llm-call.ts` (`isWorthRetrying`), `llm.client.ts:53-62`.
+- An event the library cannot decode (a stop reason, a kind of block its schema does not know)
+  leaves no row where it comes in one chunk with `message_start`, or is that event: the failure
+  loses the chunk, so the request reads as never answered and is sent three times; elsewhere it is
+  billed as partly answered — `kernel/llm/llm.client.ts` (`foldEvent`).
 
 Prices:
 
@@ -905,6 +864,49 @@ The docs:
   (`create-chat.use-case.test.ts`, `ask-message.use-case.test.ts`), where `case-owns-its-environment`
   moves one only for a delay or an expiry. Way out: the rule names a case about which of two times a
   value keeps, on the owner's word.
+
+### From `stuck-runs`
+
+- (2026-12-29) A Cancel that meets the worker's start, the reply's end or another Cancel is a bare
+  `500` (`cancel-run.use-case.ts`). Ways out: a guard by both active statuses, with a line in
+  `concurrent-rule-is-a-guard-in-the-write`; a second read on the miss, answered `409`.
+- (2026-12-29) An active Run may hide behind a later one that has ended: another tab's ask is stored
+  and cancelled between an ask's read and its insert ([database.md › Stuck
+  Runs](database.md#stuck-runs)). Way out: the chat's read takes its active Run first, then the
+  newest.
+- (2026-12-29) A cancelled question has no retry (`409 RunNotRetryableError`, `run-policy.ts`), and
+  its text still goes to the model with the next question, as a failed one's does. To decide with
+  the web's Retry button.
+- (2026-12-29) A Run whose three deliveries failed, whose send was lost or whose event does not
+  decode stays active until a Cancel or the chat's delete, and holds a place in the user's limit
+  ([database.md › Stuck Runs](database.md#stuck-runs)). Left on the owner's word (2026-12-29), with
+  no reader of the dead-letter queues, no sweep and no check by age. Way out, once production shows
+  such Runs: a worker on the reply queues' dead-letter queue (sketched, +168 lines) or a sweep.
+- (2026-12-29) Nobody learns of a message in a dead-letter queue (`sqs-queue.template.ts`). Its Run
+  waits for a Cancel; a chat's title is lost unseen. Way out: an alarm on a queue that is not empty.
+- (2026-12-29) From the design review: `RunRepository.update` takes no guard without a word of tsc,
+  and `where` required there would ask for one.
+
+### From `cancel-llm-request`
+
+- (2026-12-29) A connection that breaks after the headers and before `message_start` is asked again,
+  up to three times, and leaves no usage row; a Cancel there does leave one (`llm.client.ts`).
+- (2026-12-29) Any event the library cannot decode, in one network chunk with `message_start`, itself
+  included, is sent three times and leaves no usage row; in a later chunk it is booked as partly
+  answered (`llm.client.ts`).
+- (2026-12-29) The reply's watch reads its Run with no time limit: a read the database never answers
+  hides the Cancel until it does, and holds a finished answer 5 s more
+  (`reply-to-message.use-case.ts`).
+- (2026-12-29) The counts of the prompt that a `message_delta` may carry are not read; Anthropic
+  changes them for its server tools, which the app does not use (`llm.client.ts`).
+- (2026-12-29) A `retry:` line in the stream is a defect of the library's, before the answer began
+  with no usage row (`AnthropicClient.ts`, `buildMessageStream`).
+- (2026-12-29) Silence after the headers is cut at 300 s and asked again, so three of them outlast a
+  reply's 14 minutes (`llm.client.ts`).
+- (2026-12-29) The hidden thinking of a cancelled answer is not recorded, as the owner chose the
+  medium size (`llm.client.ts`).
+- (2026-12-29) Node's 300 s limit, a `WORKAROUND`, cuts silence alone and may go
+  (`apps/workers/workers.layer.ts`).
 
 ## Ideas to weigh
 
