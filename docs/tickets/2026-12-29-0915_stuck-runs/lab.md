@@ -248,12 +248,450 @@ about 30 s the page says "Reply failed. Ask again.", and the next question is ta
 | L2 | A delivery acts on its own Run alone · visible: the unit case at `reply-to-message.use-case.test.ts:751` turned round | minimal | build | todo |
 | L3 | The user stops an answer by the api · visible: a stopped Run reads failed or stopped, the next ask is taken, a late worker stores nothing | minimal | build | todo |
 
-Resume: L1, `step`, its Shape drafted by the `shaper`; reread `SKILL.md`, `step.md`, `review.md`,
-`branches.md`.
+Resume: L1, `run`, the `implementer` building; reread `SKILL.md`, `step.md`, `review.md`, `branches.md`.
 
 ## L1 — An answer unwritten for 16 minutes has failed
 
-Shape in draft.
+### Shape
+
+`Already there:` the guarded write and its list, `runs.update` with `RunUpdate`
+(`run.repository.ts:39`); the move `RunFactory.moveToFailed` (`run-factory.ts:50`); a filter by a
+time range, `WhereRange`; `updatedAt`, renewed by every write; an ask let in after a failed Run and
+a retry of one; the page's "Reply failed. Ask again." (`feat/chat-window-L1`).
+
+`Decisions:`
+
+1. Fit's `RunEnd` is not written: `MessageAdmission` and `RunRetry` take `now`, judge the Run as its
+   user reads it, and answer what they answer today. The use case ends the Run it read, by the one
+   rule `RunState.failIfOverdue`, under that Run's status. About +190 -35 in 10 files (run).
+
+Nothing else is new since the owner's answer: no rule departed from beyond the lines he accepted, no
+column, no change of the contract, the queues, `runtime/` or the web.
+
+### Examples
+
+`U` a unit case, `D` a case over the real database. A Run is written at 0 min.
+
+| # | Given | When | Then | Seam |
+|---|---|---|---|---|
+| 1 | a `queued` Run; a `started` one | judged at 16:00.000, then at 16:00.001 | none; then the Run `failed`, its text opening with `RunOverdueError` and its id | `U` `RunState.failIfOverdue`, a row a status and an edge |
+| 2 | a `completed` Run; a `failed` one | judged at 16:00.001 | none | the same, a row a status |
+| 3 | the two reply queues | their visibility is compared | `RunState.duration` is longer | `U` a new `__tests__/infra/queues/chat.queues.test.ts`, a row a queue |
+| 4 | a Run, a chat and a user's message | read once overdue, and before | it with the Run `failed`, all else kept; before, the record itself | `U` a new `run-reading.test.ts`, a case a function |
+| 5 | an assistant's message | read at any time | the message itself | the same file |
+| 6 | a chat whose Run is overdue | `listChats`, `getChat`, `renameChat`, `listMessages`, `getMessage`, `getRun` | the Run answered is `failed`; no Run is written, as a write would die on the double | `U` `UserChatController`, one table, a row a read |
+| 7 | a chat whose active Run is overdue | a message is admitted; a retry is built | the message with a queued Run; a queued Run of the same message | `U` one case each in `MessageAdmission`, `RunRetry` |
+| 8 | a chat whose active Run is not overdue | a retry is built | `RunNotRetryableError` | `U` `RunRetry`, a row of its table |
+| 9 | a chat whose `queued` Run is overdue; the same `started` | the user asks | in one transaction: that Run `failed` under the status read, then the message, then its Run; then the event | `U` `AskMessageUseCase.ask`, a row a status |
+| 10 | a chat whose Run is overdue | the user retries | in one transaction: that Run `failed` under the status read, then the new one; then the event | `U` `RetryMessageUseCase.retry` |
+| 11 | a chat whose `queued` Run is overdue, and Postgres refuses the new Run | the user asks | it dies; the old Run is still `queued`, no message is added | `D` `ask-message.use-case.e2e.ts` |
+| 12 | the same | the user retries | it dies; the old Run is still `queued` | `D` a new `retry-message.use-case.e2e.ts` |
+| 13 | a user at 17 min | their active Runs are counted | the count's `where` has `updatedAt: { from: <1 min> }` | `U` `RunLimiter`, the case "counts the user's active Runs" |
+| 14 | a Run last written at a time | counted from that time, then from 1 ms later | 1, then 0 | `D` `run.repository.e2e.ts` › `count` |
+
+- 13 edits a case that stands, as its requirement is what the step changes, its bound written by
+  value. The two cases of `MessageAdmission` and the two of `RunRetry` change by the argument `now`
+  alone. No other case is edited.
+- An ask that loses to a delivery's start is held by `run.repository.e2e.ts:293` (the guard), 9 (the
+  status it is handed) and 11 (nothing kept).
+- The time 17 min past `epoch` is a fixture, `overdueAt` (`chat.test-fixture.ts`).
+
+### Rows
+
+New units:
+
+| Unit | Neighbour | Without it |
+|---|---|---|
+| `RunState`, `domain/run/run-state.ts` | `llm-usage-period-state.ts:6` | nothing says when an answer is lost |
+| `RunReading`, `domain/run/run-reading.ts` | `message-admission.ts:11`, a group over a rule and the factories | "Thinking" stays |
+| `RunOverdueError`, `run.model.ts` after `RunStartedError` | `run.model.ts:50` | an operator cannot tell why the Run failed |
+
+```ts
+// domain/run/run.model.ts
+export class RunOverdueError extends Data.TaggedError('RunOverdueError')<{ readonly id: RunId }> {
+  override get message() {
+    return `Run ${this.id} went unwritten for longer than an answer may`
+  }
+}
+
+// domain/run/run-state.ts
+/** What the last write of a Run says of it at a time. */
+export class RunState {
+  /**
+   * How long an active Run may go unwritten: longer than one redelivery of its event waits, itself
+   * longer than a handling may run on a Lambda.
+   */
+  static readonly duration = Duration.minutes(16)
+
+  /** 16 minutes before `now`: an active Run last written before it is overdue at `now`. */
+  static readonly buildOverdueBefore = (now: DateTime.Utc): DateTime.Utc =>
+    DateTime.subtractDuration(now, RunState.duration)
+
+  /** An overdue `run` failed, with the text of `RunOverdueError`; none for any other. */
+  static readonly failIfOverdue = (run: Run, now: DateTime.Utc): Option.Option<FailedRun> =>
+    Option.liftPredicate(run, (read) => RunPolicy.isActive(read)).pipe(
+      Option.filter(({ updatedAt }) =>
+        DateTime.isLessThan(updatedAt, RunState.buildOverdueBefore(now)),
+      ),
+      Option.map((overdue) =>
+        RunFactory.moveToFailed(overdue, Cause.fail(new RunOverdueError({ id: overdue.id }))),
+      ),
+    )
+}
+
+// domain/run/run-reading.ts
+/** A record as its user reads it at a time: its overdue Run failed, else the record as stored. */
+export class RunReading {
+  static readonly buildRun: (run: Run, now: DateTime.Utc) => Run
+  static readonly buildChat: (chat: Chat, now: DateTime.Utc) => Effect.Effect<Chat>
+  static readonly buildMessage: (message: Message, now: DateTime.Utc) => Effect.Effect<Message>
+}
+```
+
+Where `failIfOverdue` answers none, each hands back the record itself; else `buildChat` and
+`buildMessage` rebuild it by `ChatFactory.buildChat({ ...chat, run: Option.some(failed) })` and
+`MessageFactory.buildUserMessage(failed, asked)`.
+
+Changed units, each its own neighbour:
+
+| Unit | Change |
+|---|---|
+| `MessageAdmission`, `RunRetry` | below |
+| `UserChatController` | the six reads of example 6 take `const now = yield* DateTime.now` after their read and answer through `RunReading`; a list by `Effect.forEach(…, { concurrency: 1 })`. The class's doc gains "an overdue Run reads failed" |
+| `AskMessageUseCase` | below |
+| `RetryMessageUseCase` | below; it now takes `DbTransaction`, and `layer` provides `DbTransaction.layer` |
+| `RunLimiter` (`run-limiter.ts:34`) | the count's `where` gains `updatedAt: { from: RunState.buildOverdueBefore(now) }`. Without it lost answers fill the user's limit and every ask is `429` |
+| `RunsWhere` (`run.repository.ts:26`) | gains `readonly updatedAt?: WhereRange<Run['updatedAt']>`, as `MessagesWhere.id`; its doc: "narrowed by their statuses and last writes" |
+| `RunActiveError`'s doc | "An ask refused: the chat's newest Run, `id`, is queued or started, and not overdue." |
+
+```ts
+// domain/message/message-admission.ts
+/**
+ * The user's new message in `chat` with its queued Run; `RunActiveError` while one is active and
+ * not overdue at `now`.
+ */
+static readonly buildUserMessage = Effect.fnUntraced(function* (
+  chat: Pick<Chat, 'id' | 'run' | 'userId'>,
+  { now, text }: { readonly now: DateTime.Utc; readonly text: string },
+): Effect.fn.Return<UserMessage<QueuedRun>, RunActiveError> {
+  const run = Option.map(chat.run, (newest) => RunReading.buildRun(newest, now))
+  yield* ChatPolicy.ensureNoActiveRun({ run })
+  // …as today
+})
+
+// domain/run/run-retry.ts
+/**
+ * The next Run of the message the newest Run left with no reply; `RunNotRetryableError` where
+ * the chat has no Run or its newest, an overdue one failed at `now`, is not retryable.
+ */
+static readonly buildQueuedRun = (
+  chat: Pick<Chat, 'run'>,
+  now: DateTime.Utc,
+): Effect.Effect<QueuedRun, RunNotRetryableError> =>
+  Effect.fromOption(
+    Option.map(chat.run, (newest) => RunReading.buildRun(newest, now)).pipe(
+      Option.filter((run) => RunPolicy.isRetryable(run)),
+    ),
+    // …as today
+
+// use-cases/ask-message.use-case.ts
+/**
+ * Stores the chat's Run failed where it was `overdue`, as a chat holds one active Run, then the
+ * message, then its Run, whose row references it; answers the message once stored.
+ */
+const storeMessage = Effect.fn('AskMessageUseCase.storeMessage')(function* (
+  admitted: UserMessage<QueuedRun>,
+  overdue: Option.Option<RunUpdate<FailedRun>>,
+) {
+  yield* runs.update(Option.toArray(overdue))
+  // …as today
+}, transaction.run)
+
+// in `ask`, from the chat's read to the message's store
+const chat = yield* chats.getOne({ id: where.id, userId: where.userId })
+const now = yield* DateTime.now
+const admitted = yield* MessageAdmission.buildUserMessage(chat, { now, text })
+yield* limiter.ensureWithinLimits(where.userId)
+const overdue = Option.flatMap(chat.run, (read) =>
+  Option.map(RunState.failIfOverdue(read, now), (run) => ({
+    run,
+    where: { status: [read.status] },
+  })),
+)
+const message = yield* storeMessage(admitted, overdue)
+
+// use-cases/retry-message.use-case.ts
+/** Stores the overdue Run failed, then `next`, as a chat holds one active Run. */
+const replaceRun = Effect.fn('RetryMessageUseCase.replaceRun')(function* (
+  overdue: RunUpdate<FailedRun>,
+  next: QueuedRun,
+) {
+  yield* runs.update(overdue.run, overdue.where)
+  return yield* runs.insert(next)
+}, transaction.run)
+
+// in `retry`, `now` and `overdue` as in the ask, in place of `runs.insert(next)`
+const queued = yield* Option.match(overdue, {
+  onNone: () => runs.insert(next),
+  onSome: (ended) => replaceRun(ended, next),
+})
+```
+
+- The doc of `ask` reads "then, in one transaction, stores the chat's overdue Run failed, where it
+  has one, and the message with its queued Run"; that of `retry`, "Retries the newest Run of the
+  chat `where` names, failed or overdue … then stores a new queued Run of its user message, an
+  overdue one stored failed in the same transaction".
+- The comment on `ask` (`ask-message.use-case.ts:54`) ends "its chat busy and its retry refused
+  until the Run is overdue."
+- L3 ends a Run by the same guarded write, with a cause of its own:
+  `runs.update(RunFactory.moveToFailed(active, cause), { status: [active.status] })`. Nothing here
+  is added for it.
+- `FinishedRun`'s "no move leaves it" stays: an overdue Run is stored active, so it still holds.
+
+### Instruction lines
+
+```diff
+ .claude/rules/principles/deliveries.md
+ started-work-always-ends, Subject, added at its end
++  A record is overdue once it went unwritten past the age the project's instructions name, itself
++  longer than one redelivery waits and than a handling may run, whether or not a handling may
++  still reach it.
+ started-work-always-ends, Requirement, its first item
+-    status it wrote, never one found again by a wider key (the newest record of a request), which
+-    may be a later attempt's.
++    status it wrote, never one found again by a wider key (the newest record of a request), which
++    may be a later attempt's, but for an overdue one, which the command that needs its place ends,
++    under the status it read.
+ started-work-always-ends, Applicability
+-  - A record whose announcing message was lost to a crash after the commit reaches no handling: it
+-    stays, the send's accepted gap.
++  - An overdue record is answered as failed by every read that answers its user, which writes
++    nothing; it stays stored as it was until a command needs its place or a late handling ends it.
+ fact-sent-after-its-commit, Applicability
+-  adopts an outbox, as its instructions say, a crash in that gap leaves the record waiting, its
+-  accepted cost; once it adopts one, the outbox's own transaction holds the send. Which module
++  adopts an outbox, as its instructions say, a crash in that gap leaves the record waiting until it
++  is overdue, its accepted cost; once it adopts one, the outbox's own transaction holds the send.
++  Which module
+
+ application/CLAUDE.md, rule groups by kind (two lines for two: the file is at its 120)
+-  `moveTo<Status>`; `<Model><Value>` for one value (`build…`); in usage also `<Model>State`, and
+-  `<Model>Changes` for what a listing changes of the stored records (`diff`). A group that cuts a
++  `moveTo<Status>`; `<Model><Value>` for one value (`build…`); `<Model>State`; in usage also
++  `<Model>Changes` for what a listing changes of the stored records (`diff`). A group that cuts a
+
+ application/core/chat/CLAUDE.md, added at its end
++- A Run is overdue (`started-work-always-ends`) 16 minutes after its last write; the user's
++  controller answers each Run through the rule group that applies it.
+```
+
+### Docs
+
+All of them land with the third commit, whose behaviour they tell.
+
+`database.md` › Guards, the insert under a partial index:
+
+```diff
+-  its newest Run and refuses a chat whose Run is active
+-  (the ask's check, `RunActiveError` naming that Run, 409);
++  its newest Run and refuses a chat whose Run is active and not overdue
++  (the ask's check, `RunActiveError` naming that Run, 409); an overdue one it first writes
++  `failed`, under the status read, in the transaction that stores the new one
++  ([Stuck Runs](#stuck-runs));
+```
+
+`database.md` › A Run's life, the two arrows to `failed` gain a caller:
+
+```diff
+-  queued --> failed: RunFactory.moveToFailed (the create's, the ask's or the retry's refused send)
++  queued --> failed: RunFactory.moveToFailed (the create's, the ask's or the retry's refused send;
++  the next ask or retry, on an overdue Run)
+   started --> failed: RunFactory.moveToFailed (the reply's tail; its start, on a Run some
+-  worker started)
++  worker started; the next ask or retry, on an overdue Run)
+```
+
+`database.md` › Stuck Runs, its first paragraph replaced by these three; the last one, on the
+misdated retry, stays:
+
+```md
+A worker that dies (a killed process) is settled by the next delivery, up to the queue's visibility
+timeout later, which finds the Run started, and fails it. Some Runs no worker settles: a database
+unavailable under three deliveries of a handling, as every repository dies on a database error, so
+the handler can neither start the Run nor write its `failed`; a process that dies between the
+commit and the send; a queue message whose every delivery fails or kills its process. Nothing
+consumes the dead-letter queue such a message ends in ([aws.md › Queues](aws.md#queues)).
+
+A Run's age ends these. An active Run last written more than 16 minutes ago (`RunState.duration`)
+is overdue: every read of the user's answers it `failed` (`RunReading`), its chat takes an ask or a
+retry, and it leaves the count of the user's active Runs (`RunLimiter`). A read stores nothing: the
+row stays active until the chat's next ask or retry writes it `failed`, with the text of
+`RunOverdueError`. In a chat nobody asks in again it stays so, found only by a query on
+`updated_at`.
+
+The 16 minutes are one more than a reply queue's visibility, itself longer than a Lambda's handling.
+Age cannot tell a dead Run from one waiting in a longer backlog: such a Run shows `failed`, and is
+still answered if its delivery comes before the next ask, the reply then seen on a reload. An ask
+that meets that delivery's start dies, a bare `500` that stores nothing. In the dev process a
+handling has no limit, so a live reply past 16 minutes, once an ask replaced its Run, is billed and
+dropped.
+```
+
+`aws.md` › "Nothing consumes a dead-letter queue":
+
+```diff
+-  Run's worker writes `failed` on any outcome but success; one that no worker settles stays active
++  Run's worker writes `failed` on any outcome but success; one that no worker settles reads
++  `failed` 16 minutes after its last write
+```
+
+`glossary.md`:
+
+```diff
+ Ask
+-`AskMessageUseCase.ask`). It is refused while the chat's newest Run is active (`RunActiveError`). A
++`AskMessageUseCase.ask`). It is refused while the chat's newest Run is active and not overdue
++(`RunActiveError`). A
+ Admission
+-The chat's own rule that lets a user's message in: the chat has no active Run
++The chat's own rule that lets a user's message in: the chat has no active Run, or an overdue one
+ Retry
+-Run, once failed, can be retried (`RunNotRetryableError`). Not a
++Run, once failed or overdue, can be retried (`RunNotRetryableError`). Not a
+ Run status
+-`failed` (the assistant gave up or declined; the Run keeps the full text of what ended it, off
+-the wire).
++`failed` (the assistant gave up or declined, or the Run was overdue; the Run keeps the full text of
++what ended it, off the wire).
+ Active Run, an entry after it
++**Overdue Run**:
++An active Run last written more than 16 minutes ago (`RunState.failIfOverdue`): its user reads it
++as failed (`RunReading`), and the chat's next ask or retry stores it so.
++_Avoid_: Stuck, expired, stale, timed out
+ Chat state
+-What the chat's newest Run makes of it: `queued` while that Run is active,
+-`failed` after it failed, else `idle`. Read with the chat, never
+-stored. An ask is refused while its newest Run is active
++What the chat's newest Run makes of it: `queued` while that Run is active and not overdue,
++`failed` after it failed or once it is overdue, else `idle`. Read with the chat, never
++stored. An ask is refused while the state is `queued`
+```
+
+`regression.md`, row F4 (*Must be seen*), its known deviation, and a new row F8:
+
+```diff
+-before the restart 409 `RunActiveError` for the ask and 409 `RunNotRetryableError` for the retry;
++before the restart, and within 16 minutes of the Run's start, 409 `RunActiveError` for the ask and
++409 `RunNotRetryableError` for the retry;
+-  so; its Run stays `started`, and the chat refuses every ask and retry with 409 until the app is
+-  started again.
++  so; its Run stays `started`, and the chat refuses every ask and retry with 409 for 16 minutes or
++  until the app is started again.
+```
+
+```md
+| F8 | An answer nobody writes | on processes started by hand with no worker: `create a 'Hi'`; the Run's `updated_at` set back 16 minutes ([tooling.md › Run and debug](tooling.md#run-and-debug) shows a query of the stage); read the chat, ask, read its Runs' rows | the Run reads `failed` while its row stays `queued`; the ask is 202; the old row is then `failed` with `RunOverdueError`, the new one `queued` | 0 | the day it is seen |
+```
+
+`roadmap.md`: the section "From `queue-events`" goes, what is left of it being this ticket's
+`Later` (nothing reads a dead-letter queue); and
+
+```diff
+ 54, Scope
+-- **Scope.** The causes and the ways out to weigh are the item [From
+-  `queue-events`](#from-queue-events); a rule by a Run's age is refused there.
++- **Scope.** An answer unwritten for 16 minutes has failed, a delivery acts on its own Run alone,
++  and the user stops an answer ([database.md › Stuck Runs](database.md#stuck-runs)).
+ From the design audit of 2026-11-19, the reply's start, its last sentence
+-  bound that must stay above the worker's timeout as either changes. The owner refused a rule by age
+-  for a Run the api leaves queued (`queue-events` above); this entry, for the worker's start, is the
+-  owner's (2026-11-21).
++  bound that must stay above the worker's timeout as either changes. Since `stuck-runs` that bound
++  is `RunState.duration`, which the user's reads, asks and retries apply; the worker's start does
++  not.
+ From `chat-domain-unions`, the killed worker
+-  its Run stays `started`, and the chat refuses every ask and retry with 409 until the app is
+-  started again. And the reply's request leaves no usage, so a user's limit and the global budget
++  its Run stays `started`, and the chat refuses every ask and retry with 409 for 16 minutes or
++  until the app is started again. And the reply's request leaves no usage, so a user's limit and
++  the global budget
+```
+
+### Assumed
+
+- `[N:ai] Assumed:` how the two acts read the Run. `RunReading.buildChat`, which takes a whole
+  `Chat`; or `RunReading.buildRun` on its Run. Pick: the second, as `business-rule-is-pure` types a
+  rule over the fields it reads, and an act needs no rebuilt chat.
+- `[N:ai] Assumed:` the ask's write of the overdue Run. A branch; or `runs.update` of a list of none
+  or one. Pick: the second; an empty list sends no statement.
+- `[N:ai] Assumed:` the retry's transaction. Always; or only where a Run is ended. Pick: the second,
+  as `flow-commits-whole-or-writes-nothing` gives a single write none.
+- `[N:ai] Assumed:` when the roadmap's `queue-events` section goes. At the lab's close; or here.
+  Pick: here, as its "stays active for good" is false from this step on.
+
+To `Later`: a read added to `UserChatController` that forgets `RunReading` compiles, and no case
+turns red — `user-chat-controller.ts` — open.
+
+### Visible check
+
+The gates: `make check`, then `make test-e2e`.
+
+In a browser, from a throwaway worktree with a stage of its own. No worker is started, and the key
+is made up, so no request is billed. The merge of `feat/chat-window-L1` conflicts in docs alone,
+taken from this branch. The start's log holds the database's password: it goes to a file nobody
+prints.
+
+```sh
+git fetch origin
+git worktree add -b wt/stuck-look .claude/worktrees/stuck-look HEAD
+cd .claude/worktrees/stuck-look && make worktree NAME=stuck-look
+git merge --no-edit origin/feat/chat-window-L1 ||
+  { git checkout --ours docs/knowledge && git add docs/knowledge && git commit --no-edit; }
+bun install
+LOGS=$(mktemp -d)
+ANTHROPIC_API_KEY=made-up make app-start MODE=local > "$LOGS/start.log" 2>&1 &
+until [ -f .alchemy/app.env ]; do sleep 2; done
+make api-dev > "$LOGS/api.log" 2>&1 &
+make web-dev   # it prints the page's address; never `make workers-dev`
+```
+
+1. Open the address, ask "Plan a weekend in Lisbon": "Thinking".
+2. In a second terminal of the same folder, set the Run back 15 min 30 s:
+
+   ```sh
+   bun --env-file=.alchemy/app.env -e 'const sql = new Bun.SQL(process.env.DATABASE_URL, { tls: {
+   rejectUnauthorized: false } }); console.log(await sql`update runs set updated_at = updated_at -
+   make_interval(secs => 930) where status in (${"queued"}, ${"started"}) returning status`);
+   await sql.close()'
+   ```
+
+3. Once 30 s have passed since the ask, with no reload: "Reply failed. Ask again."
+4. Ask again: the message is taken, "Thinking".
+5. The rows: `failed` with `RunOverdueError…`, then `queued`.
+
+   ```sh
+   bun --env-file=.alchemy/app.env -e 'const sql = new Bun.SQL(process.env.DATABASE_URL, { tls: {
+   rejectUnauthorized: false } }); console.log(await sql`select status,
+   split_part(failure->>${"cause"}, chr(10), 1) as cause from runs order by created_at`);
+   await sql.close()'
+   ```
+
+After it: stop the three processes, `rm -r "$LOGS"`, then from the main tree
+`make worktree-remove DIR=.claude/worktrees/stuck-look YES=1` and `git branch -D wt/stuck-look`.
+
+### Order of the commits
+
+1. The lines of `deliveries.md` and `application/CLAUDE.md`.
+2. `RunOverdueError`, `RunState`, `RunReading` and `overdueAt`; examples 1 to 5.
+3. The behaviour, whole: `MessageAdmission`, `RunRetry`, the ask, the retry, `RunsWhere`,
+   `RunLimiter`, the six reads; examples 6 to 14; the line of `application/core/chat/CLAUDE.md`; the
+   docs. One commit, as the reads without the commands show "Ask again" over a chat that refuses,
+   and the docs tell both as one.
+
+### Notes
+
+- `[N:ai]` The Shape was reviewed by Rules and Design (2026-12-29) and revised by their findings. It adds
+  no decision to those the owner settled, so the build follows it without another question.
 
 ## Knowledge
 
@@ -276,3 +714,5 @@ Shape in draft.
   and each ask dies on `runs_chat_id_active_index` with a bare `500` — open. Medium's L2 answers it
   unless its event is lost too; a read that takes the active Run first, then the newest, closes it
 - nothing reads a dead-letter queue — `sqs-queue.template.ts:20` — open
+- a read of the user's added later that forgets `RunReading` compiles and answers "Thinking" for good —
+  `user-chat-controller.ts` — open; a table of cases typed by the controller's methods closes it
