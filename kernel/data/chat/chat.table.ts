@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { check, index, jsonb, snakeCase, text, unique, uuid } from 'drizzle-orm/pg-core'
+import { check, jsonb, snakeCase, text, unique, uuid } from 'drizzle-orm/pg-core'
 
 import { DbColumn } from '@app-template/packages/db'
 
@@ -32,8 +32,8 @@ export const chats = snakeCase.table(
       'chats_title_check',
       sql`${table.title} = btrim(${table.title}) and ${table.title} <> ''`,
     ),
-    index('chats_user_id_created_at_index').on(table.userId, table.createdAt.desc().nullsFirst()),
-    // The target of `messages_chat_id_user_id_fk` and `runs_chat_id_user_id_fk`.
-    unique('chats_id_user_id_unique').on(table.id, table.userId),
+    // The target of `messages_chat_id_user_id_fk` and `runs_chat_id_user_id_fk`, and, the user
+    // first, an index for a page of their chats.
+    unique('chats_user_id_id_unique').on(table.userId, table.id),
   ],
 )

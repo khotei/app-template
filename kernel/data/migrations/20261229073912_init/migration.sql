@@ -9,7 +9,7 @@ CREATE TABLE "chats" (
 	"context" jsonb,
 	"created_at" timestamp with time zone NOT NULL,
 	"updated_at" timestamp with time zone NOT NULL,
-	CONSTRAINT "chats_id_user_id_unique" UNIQUE("id","user_id"),
+	CONSTRAINT "chats_user_id_id_unique" UNIQUE("user_id","id"),
 	CONSTRAINT "chats_title_check" CHECK ("title" = btrim("title") and "title" <> '')
 );
 --> statement-breakpoint
@@ -90,7 +90,6 @@ CREATE TABLE "users" (
 	"created_at" timestamp with time zone NOT NULL
 );
 --> statement-breakpoint
-CREATE INDEX "chats_user_id_created_at_index" ON "chats" ("user_id","created_at" DESC);--> statement-breakpoint
 CREATE INDEX "messages_chat_id_created_at_index" ON "messages" ("chat_id","created_at");--> statement-breakpoint
 CREATE UNIQUE INDEX "runs_chat_id_active_index" ON "runs" ("chat_id") WHERE "status" in ('queued', 'started');--> statement-breakpoint
 CREATE INDEX "runs_chat_id_created_at_id_index" ON "runs" ("chat_id","created_at","id");--> statement-breakpoint

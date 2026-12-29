@@ -478,7 +478,8 @@ Reading order in each: model, its callers, their tests.
 - `[D]` 2026-12-28 The code of the UI is built test first too, seen in the commits, and its tests are
   held to how the backend's are written.
 - `[D]` 2026-12-29 Inside one workspace of `apps/ui/` a part is imported by `#`: "if this under the
-  same package (package json) then they should use '#'". The backend's workspaces wait for an answer.
+  same package (package json) then they should use '#'". The backend's workspaces
+  follow later: `Later`.
 - `[D]` 2026-12-29 The kit is `web-kit` of `ui/packages`: "move kit to packages. name it web-kit."
 - `[D]` 2026-12-29 `feat/chat-window` stays the base for the rest of the chat.
 
@@ -519,5 +520,9 @@ The states of the chat, as the owner agreed to them:
   `apps/ui/web/features/chat/ask-form.view.ts` — open
 - The page's script is 528 kB, 183 kB gzipped, over the 500 kB Vite warns at; Markdown adds to it —
   `apps/ui/web/vite.config.ts` — open, for `reply-markdown`
+- The backend's workspaces import another part of their own by the package's name, where `apps/ui/`
+  takes `#`: a PR of its own once `chat-pages` and `stuck-runs` are merged, which change the same
+  files, and with it the line on imports of the root `CLAUDE.md` — `application/`, `packages/`,
+  `kernel/` — open
 - `ApiClientListener` reads `ApiClientEvents` by `Effect.map`, where `effect-generator-form` asks for a
   generator — `apps/ui/application/generic/api-client/logic/api-client-listener.logic.ts` — open

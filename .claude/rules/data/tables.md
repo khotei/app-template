@@ -80,8 +80,8 @@ paths:
   Postgres.
 - **Requirement:** the column is `.desc().nullsFirst()`, never `.desc()` alone.
 - **Applicability:** Drizzle ORM v1 indexes over Postgres. An index for an ascending order needs
-  nothing, as both defaults agree there. An index for a query that states `NULLS LAST` takes
-  `.desc()` alone.
+  nothing, as both defaults agree there, nor does one whose columns hold no null: it ascends and is
+  read backward. An index for a query that states `NULLS LAST` takes `.desc()` alone.
 - **Purpose:** Drizzle's `desc()` keeps its nulls-last default and drizzle-kit renders
   `DESC NULLS LAST`, while Postgres sorts `ORDER BY … DESC` nulls first, an order that index
   does not hold.

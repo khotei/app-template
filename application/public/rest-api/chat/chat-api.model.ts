@@ -3,6 +3,7 @@ import { Schema, Struct } from 'effect'
 import {
   AssistantMessage,
   Chat,
+  ChatId,
   ChatTitle,
   CompletedRun,
   Run,
@@ -23,6 +24,12 @@ const ApiCompletedRun = CompletedRun.json.annotate({ identifier: 'ApiCompletedRu
 export const ApiChat = Chat.json
   .mapFields((fields) => Struct.assign(fields, { run: Schema.OptionFromNullOr(ApiRun) }))
   .annotate({ identifier: 'ApiChat' })
+
+/** A page of a user's chats, and the `cursor` that asks for the next one, null after the last. */
+export const ApiChatPage = Schema.Struct({
+  items: Schema.Array(ApiChat),
+  nextCursor: Schema.OptionFromNullOr(ChatId),
+}).annotate({ identifier: 'ApiChatPage' })
 
 /** A chat's title as a request gives it, trimmed before it is checked. */
 export const ApiChatTitle = Schema.Trim.pipe(Schema.decodeTo(ChatTitle))
