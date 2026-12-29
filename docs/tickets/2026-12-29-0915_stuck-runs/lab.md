@@ -248,7 +248,7 @@ about 30 s the page says "Reply failed. Ask again.", and the next question is ta
 | L2 | A delivery acts on its own Run alone · visible: the unit case at `reply-to-message.use-case.test.ts:751` turned round | minimal | build | todo |
 | L3 | The user stops an answer by the api · visible: a stopped Run reads failed or stopped, the next ask is taken, a late worker stores nothing | minimal | build | todo |
 
-Resume: L1, `run`, the `implementer` building; reread `SKILL.md`, `step.md`, `review.md`, `branches.md`.
+Resume: L1, built and reviewed; its visible check and `make check` on the owner's Mac next; reread `SKILL.md`, `step.md`, `review.md`, `branches.md`.
 
 ## L1 — An answer unwritten for 16 minutes has failed
 
@@ -692,6 +692,10 @@ After it: stop the three processes, `rm -r "$LOGS"`, then from the main tree
 
 - `[N:ai]` The Shape was reviewed by Rules and Design (2026-12-29) and revised by their findings. It adds
   no decision to those the owner settled, so the build follows it without another question.
+- `[N:ai]` Built as L1.2 to L1.4, reviewed by Intent, Hunt and Rules: no bug in behaviour; three weak
+  tests, a rule line and two docs fixed as L1.5. Not run in the container: `make test-e2e`, as the
+  emulator's image is refused there; chat's `__e2e__` ran over a Postgres 18.
+- `[N:ai]` Reviewed to L1.5.
 
 ## Knowledge
 
@@ -716,3 +720,7 @@ After it: stop the three processes, `rm -r "$LOGS"`, then from the main tree
 - nothing reads a dead-letter queue — `sqs-queue.template.ts:20` — open
 - a read of the user's added later that forgets `RunReading` compiles and answers "Thinking" for good —
   `user-chat-controller.ts` — open; a table of cases typed by the controller's methods closes it
+- the failed Run paired with its guard is written alike in the ask and the retry —
+  `ask-message.use-case.ts:73`, `retry-message.use-case.ts:58` — open; L3's Shape decides its one home
+- the stored failure names neither the status an overdue Run was in nor its last write, so an operator
+  cannot tell a lost event from a dead worker — `run-state.ts:26` — open
