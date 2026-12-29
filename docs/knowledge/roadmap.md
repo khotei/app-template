@@ -35,7 +35,7 @@ A ticket's branches, their merges and where its rounds stay:
 | # | Ticket | Type | Depends on | Status |
 |---|---|---|---|---|
 | 9 | [`aws-deployment`](#9-aws-deployment) | `feat` | — | planned |
-| 12 | [`template-handoff`](#12-template-handoff) | `chore` | 9, 42 to 54 | planned |
+| 12 | [`template-handoff`](#12-template-handoff) | `chore` | 9, 42 to 53 | planned |
 | 16 | [`shared-files`](#16-shared-files) | `feat` | — | paused: attachments removed, to be rethought |
 | 18 | [`assistant-files`](#18-assistant-files) | `feat` | — | paused: attachments removed, to be rethought |
 | 33 | [`security-hardening`](#33-security-hardening) | `fix` | — | planned |
@@ -56,7 +56,6 @@ A ticket's branches, their merges and where its rounds stay:
 | 51 | [`home-look`](#51-home-look) | `feat` | 42 | planned |
 | 52 | [`usage-limit`](#52-usage-limit) | `feat` | 43, 48, 51 | planned |
 | 53 | [`sign-in-page`](#53-sign-in-page) | `feat` | 42 | planned |
-| 54 | [`stuck-runs`](#54-stuck-runs) | `fix` | — | [in progress](../tickets/2026-12-29-0915_stuck-runs/lab.md) |
 
 ### 9. `aws-deployment`
 
@@ -422,19 +421,20 @@ A ticket's branches, their merges and where its rounds stay:
     load stand ([From `chat-domain-unions`](#from-chat-domain-unions)) would serve both.
 - **Status.** Planned.
 
-### 42 to 54: the chat
+### 42 to 53: the chat
 
 What stands between the first step of the lab `chat-window` (its L1: ask, and see the reply in plain
 text) and a chat a user works in: tickets [`kit-base`](#42-kit-base) to
-[`stuck-runs`](#54-stuck-runs). This section holds what they share.
+[`sign-in-page`](#53-sign-in-page). This section holds what they share.
 
 - **Goal.** The owner, 2026-12-29: "step by step reach ready working chat", each step a pull request
   of its own, split so that several developers could work at once. Check of each on the web: its
   page in a browser under `make app-start`, and its server HTML in a unit test.
 - **Their base is `feat/chat-window`** (the owner, 2026-12-29: "Lets chat-window will base for
   now"). Read from it: a ticket's pull request merges into it, the ready chat reaches `main` as one,
-  and the lab's L2, the look, is these tickets. `stuck-runs` touches no web and goes into `main`, as
-  [`security-hardening`](#33-security-hardening) does, and the base takes both from there.
+  and the lab's L2, the look, is these tickets.
+  [`security-hardening`](#33-security-hardening) goes into `main`, and the base takes it from
+  there.
 - **Order.**
 
   ```mermaid
@@ -450,7 +450,6 @@ text) and a chat a user works in: tickets [`kit-base`](#42-kit-base) to
     S --> UL
     CH --> UL
     K --> SI["sign-in-page"]
-    SR["stuck-runs"]
   ```
 
   `chat-window` L1 is met once its pull request is merged into the base.
@@ -479,7 +478,11 @@ text) and a chat a user works in: tickets [`kit-base`](#42-kit-base) to
 - **What the browser's bundle holds** is read by no gate (the owner's word, 2026-11-25); the lint
   zones over the web, `apps/ui/`, `application/public/` and a module's `domain/`, and the web's
   manifest, hold what the browser imports.
-- **Open, and in no ticket yet.** The Retry button of a failed reply (`POST /chats/:chatId/runs`). A
+- **Open, and in no ticket yet.** The Cancel button of an answer being waited for (`POST
+  /chats/:chatId/runs/:runId/cancel`). Until the web knows the status `cancelled`, `feat/chat-window`
+  does not compile with `main` merged in (`chat.repository.ts`), and `buildLastNews`, which tsc does
+  not name, says "Reply failed." of a Cancel. The Retry button of a failed reply (`POST
+  /chats/:chatId/runs`). A
   reply shown as it is written, by an SSE tail. A user's chats rendered by the web's server, which
   needs their cookie sent on to the api and a render `budget`; until then the browser alone asks for
   a chat.
@@ -611,14 +614,6 @@ text) and a chat a user works in: tickets [`kit-base`](#42-kit-base) to
 - **Open question for its Shape.** Whether anything links to it before it works. Proposed: nothing,
   and its provider's button is disabled.
 - **Status.** Planned.
-
-### 54. `stuck-runs`
-
-- **Goal.** No chat is left waiting for good after a failure of the database, the api or a queue.
-  The owner took it up on 2026-12-29, after putting it off on 2026-12-16.
-- **Scope.** An answer unwritten for 16 minutes has failed, a delivery acts on its own Run alone,
-  and the user stops an answer ([database.md › Stuck Runs](database.md#stuck-runs)).
-- **Status.** [In progress](../tickets/2026-12-29-0915_stuck-runs/lab.md).
 
 ## Later
 
@@ -870,6 +865,35 @@ The docs:
   (`create-chat.use-case.test.ts`, `ask-message.use-case.test.ts`), where `case-owns-its-environment`
   moves one only for a delay or an expiry. Way out: the rule names a case about which of two times a
   value keeps, on the owner's word.
+
+### From `stuck-runs`
+
+- (2026-12-29) A Cancel does not end the call to the model: the answer is billed and dropped, and by
+  cancelling and asking again a user holds more requests at once than the limit of active Runs. Left
+  on the owner's word. Way out: the reply reads its Run beside the answer
+  (`reply-to-message.use-case.ts`), once a cut request is booked nearer its real cost than its
+  16,000 tokens (`llm-usage-cost.ts`).
+- (2026-12-29) A Cancel that meets the worker's start, the reply's end or another Cancel is a bare
+  `500` (`cancel-run.use-case.ts`). Ways out: a guard by both active statuses, with a line in
+  `concurrent-rule-is-a-guard-in-the-write`; a second read on the miss, answered `409`.
+- (2026-12-29) An active Run may hide behind a later one that has ended: another tab's ask is stored
+  and cancelled between an ask's read and its insert ([database.md › Stuck
+  Runs](database.md#stuck-runs)). Way out: the chat's read takes its active Run first, then the
+  newest.
+- (2026-12-29) A cancelled question has no retry (`409 RunNotRetryableError`, `run-policy.ts`), and
+  its text still goes to the model with the next question, as a failed one's does. To decide with
+  the web's Retry button.
+- (2026-12-29) Nobody learns of a message in a dead-letter queue (`sqs-queue.template.ts`). Its Run
+  ends by its age; a chat's title is lost unseen. Way out: an alarm on a queue that is not empty.
+- (2026-12-29) A read of the user's added later that forgets `RunReading` compiles and answers
+  "Thinking" for good (`user-chat-controller.ts`). Way out: a table of cases typed by the
+  controller's methods.
+- (2026-12-29) The stored failure of an overdue Run names neither its status nor its last write, so
+  an operator cannot tell a lost event from a dead worker (`run-state.ts`).
+- (2026-12-29) From the design review: `RunRepository.update` takes no guard without a word of tsc,
+  and `where` required there would ask for one; `RunReading.buildRun`, which the acts judge by, would
+  stand better in `RunState`; the write of a refused send is alike in the ask, the create and the
+  retry.
 
 ## Ideas to weigh
 

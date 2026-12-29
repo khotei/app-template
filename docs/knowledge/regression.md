@@ -326,6 +326,6 @@ No row reaches these:
 - **The race under `MODE=stack`:** tried once, it gave 202 and 409, probably with no overlap; by the
   code E1's 500 can happen there too, and M2 leaves it out, as a pair costs an ask and may miss.
 - **A browser's session:** the web has no chat yet
-  ([roadmap.md › 42 to 54: the chat](roadmap.md#42-to-54-the-chat)).
+  ([roadmap.md › 42 to 53: the chat](roadmap.md#42-to-53-the-chat)).
 - **A deploy on AWS:** the rows run on floci alone
   ([`aws-deployment`](roadmap.md#9-aws-deployment)).
