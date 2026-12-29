@@ -52,10 +52,10 @@ describe('Root', () => {
       assert.match(
         html,
         new RegExp(
-          `<(\\w+)\\b[^>]* id="root"[^>]*>(?:(?!</\\1>).)*<p[^>]* role="status"[^>]*>API status: checking…</p>`,
+          `<(\\w+)\\b[^>]* id="root"[^>]*>(?:(?!</\\1>).)*<div[^>]* role="status" aria-label="Loading…"`,
         ),
       )
-      // No query settled on the server: the health check is left to the browser.
+      // No query settled on the server: the page's calls are left to the browser.
       assert.match(
         html,
         new RegExp(
@@ -76,7 +76,8 @@ describe('Root', () => {
 
       const html = yield* Effect.promise(() => response.text())
       assert.deepStrictEqual(requested, [])
-      assert.include(html, 'API status: checking…')
+      assert.include(html, 'aria-label="Loading…"')
+      assert.notInclude(html, 'role="alert"')
     }).pipe(
       Effect.provide(WebConfigTest),
       Effect.provideService(

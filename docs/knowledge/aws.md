@@ -65,7 +65,8 @@ replaces both. Alchemy names every resource after the stack, its logical id and 
 The web's page calls the api at the address the stack hands Vite as `VITE_API_URL`, which its client
 reads (`apps/ui/web/app/bootstrap/root.layer.ts`). On a deploy (`WebDeploy`) that is `/api`:
 an `AWS.Website.Router`, one CloudFront distribution, sends `/api/*` to the api's Function URL with
-the prefix taken off (`/api/health` reaches the api as `/health`), waiting 60 s for its answer,
+the prefix taken off (`/api/health` reaches the api as `/health`), waiting 60 s for its answer
+(its cache leaves the cookie out of the key: [`aws-deployment`](./roadmap.md#9-aws-deployment)),
 and every other path to the web, an `AWS.Website.EffectUI` attached to it, which runs effect/ui's
 `vite build` of `apps/ui/web`, serves the client's files from S3 and every other path from its
 server entry on a Lambda `WebFunction`. With `DOMAIN` set where `make app-deploy` runs, the Router
@@ -74,10 +75,14 @@ serves `prod` on `https://<DOMAIN>` and `pr-<n>` on `https://pr-<n>.<DOMAIN>`
 public Route 53 hosted zone. On a tree's stage (`WebDev`) the same `AWS.Website.EffectUI` runs
 Vite's dev server on the port past the tree's base, its `apps.web.url` `http://localhost:<port>`,
 and the address is the api's own, its process's or its Function URL: another origin than the
-page's, so the api answers a call from any origin, with no credentials (`HttpRouter.cors` in
-`apps/api/api.layer.ts`), on a deploy too, and a browser sends a preflight first, before a plain
-`GET` too, as Effect's client adds the tracing headers `b3` and `traceparent`. In `stack` mode the
-page does not reach the api: at a Function URL floci answers the preflight itself, 200 with no CORS
+page's, so the api's process answers a call with the page's origin, `WEB_ORIGIN`, and with
+credentials (`WebCorsLayer` in `apps/api/api.layer.ts`), as a browser refuses `*` to a call with
+a cookie; a page opened at `127.0.0.1` is another origin and is refused. The Lambda names no other
+origin (`runtime/apps/api.app.ts`), as on a deploy page and api share one; under
+`MODE=stack` it names none either. A browser sends a
+preflight first, before a plain `GET` too, as Effect's client adds the tracing headers `b3` and
+`traceparent`. In `stack` mode the page does not reach the api: at a Function URL floci answers the
+preflight itself, 200 with no CORS
 header, so the browser refuses the call, while `curl` is answered. No Router under
 `make app-start`: floci's CloudFront edge answers 502 for an origin floci runs and keeps only the
 last `Set-Cookie` of a response (alchemy-run/alchemy#4082, #2197).

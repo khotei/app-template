@@ -120,7 +120,9 @@ naming the type: `/<module>` and `/<module>/domain`, free of effect/ui, for a bo
   to (L1.10, over an `ApiFailure` that mapped them).
 - **Health** (L1), `frontend/generic/health/`, from `apps/web/features/health/health-panel.ts:13`,
   `:20`, `:33`: a query, a logic, texts. No model stands for its answer, so no repository.
-- **`RecognisedApiClient`** (L2), `frontend/generic/identity/services/recognised-api-client.ts`:
+- **`RecognisedApiClient`** (L2; not built: for the web `UserRecognition` of the `web-identity` ticket
+  took its place, a component that holds the page back, so a guarded call outside its slot compiles
+  and gets a 401), `frontend/generic/identity/services/recognised-api-client.ts`:
   `Layer<RecognisedApiClient, ApiError, ApiClient>`, the client once `POST /identity` answered; the
   repositories ask for it, so a chat over the plain client does not compile. It maps no error either
   (L1.10): the 401 becomes `IdentityUnknownError` of the module's `domain/` where a repository maps
@@ -237,16 +239,16 @@ credential on disk. To `Later`: a bot, mobile.
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
 | L1 | Move the contract to `application/public/rest-api`; open `frontend/` with health over it; the generated client and the snapshot go; the web's audit is fixed · `make check`, then `make app-start`: `/` shows "API status: ok" | minimal | build | done |
-| L2 | The UI's architecture: `apps/ui/{application,web}`, the rules of the UI, the web as a host, Tailwind over the design's tokens, and the lint that holds them, shown on health · `make check`, then `make app-start`: `/` shows "API status: ok" in the design's frame | minimal | build | in progress |
+| L2 | The UI's architecture: `apps/ui/{application,web}`, the rules of the UI, the web as a host, Tailwind over the design's tokens, and the lint that holds them, shown on health · `make check`, then `make app-start`: `/` shows "API status: ok" in the design's frame | minimal | build | done |
 | L3 | The chat: Home and one chat by the owner's design, with the shared part under them: ask, land in the new chat, see the reply, ask again · `make app-start`, in a browser | minimal | build | todo |
 | L4 | Later: the items of the open list the owner picks | hard | build | todo |
 
 Between L2 and L3 the web learns who its user is, in a ticket of its own: it registers and
 authenticates the user on start, so that every later step calls the api as that user.
 
-Resume: L2, `review`: its PR into `main` waits for the owner. Reread `SKILL.md`, `review.md`, `step.md`
-and `branches.md`. After the merge: the identity ticket, then L3, whose plan was drafted before that
-ticket and is checked against it first.
+Resume: L3, whose plan was drafted before the `web-identity` ticket and is checked against it first:
+the items its `Later` marks "to the chat's ticket" and the two tabs, to weigh once a page writes a
+chat. Reread `SKILL.md`, `step.md` and `branches.md`.
 
 ## L1 — The contract moves, `frontend/` opens with health
 
@@ -458,11 +460,12 @@ ticket and is checked against it first.
   test of its own, as `pages-container.component.test.ts` is health's — Fit, "In `apps/ui/web/`" — open, for L3
 - No test holds that Vite listens on `WEB_PORT` — `apps/ui/web/vite.config.ts` — open
 - The api's address on a deploy is thought through again, on the owner's word: the page calls `/api`
-  on its own origin there, by a Router's route and its rewrite no test holds, and the api answers
-  any origin though that page needs none — `runtime/apps/web.app.ts`, `apps/api/api.layer.ts` — open
+  on its own origin there, by a Router's route and its rewrite no test holds —
+  `runtime/apps/web.app.ts` — open
 - The chat's cookie does not cross two origins under CORS `*`: it needs the web's exact origin and
   `credentials: true` on the api, and `credentials: 'include'` in the web's client —
-  `apps/api/api.layer.ts`, `apps/ui/web/app/infra/api-http-client.layer.ts` — open, for the identity ticket
+  `apps/api/api.layer.ts`, `apps/ui/web/app/infra/api-http-client.layer.ts` — done in
+  `web-identity`, L1 and L2
 - Under `MODE=stack` the page cannot reach the api: floci answers the preflight at a Function URL
   itself, with no CORS header. Whether it honours the `cors` prop of Alchemy's Function URL was not
   tried — `runtime/apps/api.app.ts` — open

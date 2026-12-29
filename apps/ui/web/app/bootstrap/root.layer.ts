@@ -6,9 +6,10 @@ import { UiEnv } from '@app-template/ui-packages/config'
 
 /**
  * What `ui/application` leaves open to its host, closed over the browser: the api's one client, at
- * the address the stack hands the web, over the browser's `fetch`; with the `ApiClientEvents` that
- * client publishes, which the page listens to. A missing address is a defect here, as Vite starts
- * and builds nothing without it (`vite.config.ts`).
+ * the address the stack hands the web, over the browser's `fetch`, which sends the user's cookie to
+ * the api's origin; with the `ApiClientEvents` that client publishes, which the page listens to. A
+ * missing address is a defect here, as Vite starts and builds nothing without it
+ * (`vite.config.ts`).
  */
 export const RootLayer = Layer.unwrap(
   Effect.gen(function* () {
@@ -17,4 +18,9 @@ export const RootLayer = Layer.unwrap(
 
     return ApiClient.layer({ baseUrl, transformClient: ApiClientEvents.publishTo(events) })
   }),
-).pipe(Layer.orDie, Layer.provide(FetchHttpClient.layer), Layer.provideMerge(ApiClientEvents.layer))
+).pipe(
+  Layer.orDie,
+  Layer.provide(FetchHttpClient.layer),
+  Layer.provide(Layer.succeed(FetchHttpClient.RequestInit, { credentials: 'include' })),
+  Layer.provideMerge(ApiClientEvents.layer),
+)
