@@ -2,18 +2,19 @@
 
 How the assistant asks a language model for a reply or a title, which parts of `effect/ai` and
 `@effect/ai-anthropic` it uses, and what to know before changing its prompt or the title's schema.
-The code: the chat module's one assistant in its `infra/adapters/`, `ChatAssistant`, with a method
-per answer asked of the language model, `reply` and `summarise` on the reply's language model
-and `proposeTitle` (with the title's schema) on the title's, both named by the argument of
-`ChatAssistant.layer` (in `apps/workers/workers.layer.ts`), each an
-`AnthropicLanguageModel` with its settings, and its prompts, the statics of
-`ChatAssistantPrompt`; in `@app-template/kernel/llm` the call policy every method pipes,
-`LlmCall.ask`, the composition of its three pieces (`retry`, `failAsLlmError`,
-`ensureFinished`), and `LlmClient`, Anthropic's client: `layerClientFromKey` (the key given) and
-`layerClientFromConfig` (the same on `ANTHROPIC_API_KEY`, which `WorkersApp.layer` builds its
-assistant on, in the process and the Lambda alike), each metered: each request's usage
-(`LlmRequestUsage`) handed to the record its caller gives `LlmUsageMeter.withRequestUsageRecorder`
-around its calls, read in the request's fiber; in `@app-template/kernel/llm/model` its one error, `LlmError`.
+The code: the chat module's one assistant in its `infra/adapters/`, `ChatAssistant`, with a
+method per answer asked of the language model, `reply` and `summarise` on the reply's language
+model and `proposeTitle` (with the title's schema) on the title's, both named by the argument of
+`ChatAssistant.layer` (in `apps/workers/workers.layer.ts`), each an `AnthropicLanguageModel`
+with its settings, and its prompts, the statics of `ChatAssistantPrompt`; in
+`@app-template/kernel/llm` the call policy, `LlmCall`: `retry`, which each method that asks
+again names, and `ask`, which every method pipes after it, the composition of `failAsLlmError`
+and `ensureFinished`; and `LlmClient`, Anthropic's client: `layerClientFromKey` (the key given)
+and `layerClientFromConfig` (the same on `ANTHROPIC_API_KEY`, which `WorkersApp.layer` builds
+its assistant on, in the process and the Lambda alike), each metered: each request's usage
+(`LlmRequestUsage`) handed to the record its caller gives
+`LlmUsageMeter.withRequestUsageRecorder` around its calls, read in the request's fiber; in
+`@app-template/kernel/llm/model` its one error, `LlmError`.
 The assistant's suite runs over a fake `HttpClient` that returns canned Anthropic bodies, so no
 test needs a key or the network.
 
@@ -25,7 +26,7 @@ before using it, and read this page again after an upgrade.
 
 ```mermaid
 graph LR
-  M["ChatAssistant.reply<br/>generateText"] --> R["LlmCall.ask<br/>retry · failAsLlmError · ensureFinished"]
+  M["ChatAssistant.reply<br/>generateText"] --> R["LlmCall.retry, then LlmCall.ask<br/>failAsLlmError · ensureFinished"]
   S["ChatAssistant.summarise<br/>generateText"] --> R
   T["ChatAssistant.proposeTitle<br/>generateObject"] --> R
   R --> A["AnthropicLanguageModel<br/>model, prompt as system, settings"]
@@ -158,10 +159,11 @@ usage, keyed to the user it is billed to ([glossary.md › Usage](glossary.md#us
 
 ## Failures and retries
 
-`LlmCall.retry` asks again in place only what the provider marks retryable but a transport error,
-and `LlmCall.failAsLlmError` lets out of either assistant only a final failure, as one `LlmError`;
-the chat's use cases turn it into a failed Run, which keeps the error's full text, or an untitled
-chat. A queue message is never retried ([aws.md › Queues](aws.md#queues)).
+Each method of the assistant pipes `LlmCall.retry` before `LlmCall.ask`; a call without that line
+sends its request once. `LlmCall.retry` asks again in place only what the provider marks retryable
+but a transport error, and `LlmCall.failAsLlmError` lets out of the assistant only a final failure,
+as one `LlmError`; the chat's use cases turn it into a failed Run, which keeps the error's full
+text, or an untitled chat. A queue message is never retried ([aws.md › Queues](aws.md#queues)).
 
 | Failure | Asked again |
 |---|---|
@@ -177,8 +179,9 @@ failure's `cause`, and the api's wire shapes omit it.
 
 ### The finish reason
 
-`LlmCall.ensureFinished` reads `finishReason` after the retries, as `LlmCall.ask` orders them, so
-an answer that did not finish fails at once, even when its text reads whole. A title cut at
+`LlmCall.ensureFinished`, within `LlmCall.ask`, reads `finishReason` after the retries: a
+`LlmCall.retry` piped after `LlmCall.ask` does not compile, its failure an `LlmError` by then. So an
+answer that did not finish fails at once, even when its text reads whole. A title cut at
 `max_tokens` inside its JSON, or refused as prose, fails `generateObject`'s decode first:
 `StructuredOutputError` carries no finish reason, so it is asked again as a malformed answer and
 ends as `LlmError`, a refusal too. The title's handler logs either and leaves the chat untitled.

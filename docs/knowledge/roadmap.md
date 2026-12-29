@@ -801,8 +801,8 @@ row, the first below.
   does not know fails as `InvalidResponseError`, which `isUnanswered` does not count, so nobody
   records it (shown) — `kernel/llm/llm.client.ts:53-62` (`recordRequests`). Way out: record every
   failure after a 2xx.
-- A 200 whose body is cut mid-read surfaces as `InvalidOutputError`, which `LlmCall.ask`
-  retries: each billed send is resent up to three times and none is reported (a probe:
+- A 200 whose body is cut mid-read surfaces as `InvalidOutputError`, which `LlmCall.retry`
+  asks again: each billed send is resent up to three times and none is reported (a probe:
   `sends=3 reports=[]`); the first line covers only the missing row —
   `kernel/llm/llm-call.ts` (`isWorthRetrying`), `llm.client.ts:53-62`.
 
