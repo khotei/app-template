@@ -5,7 +5,7 @@ import {
   IdentityRecognitionLogic,
   IdentityRecognitionState,
   RecogniseIdentity,
-} from '@app-template/ui/identity/logic'
+} from '@app-template/ui-headless/identity/logic'
 
 /**
  * The slot of the state it is in: the page in `succeeded` once the api knows the user. An api

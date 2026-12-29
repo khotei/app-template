@@ -33,7 +33,7 @@ plain text; the list of chats, a rename, a delete and the retry are in the api a
 <img src=".misc/readme/how-it-works.svg"
   alt="One message: the api stores a new chat with it and its queued Run in one transaction and
   sends its events after the commit; the worker moves the Run to started, then to completed with the
-  assistant's message, or to failed; a retry is a new Run"
+  assistant's message, or to failed, unless its user cancels it first; a retry is a new Run"
   width="830">
 
 A failed Run keeps the full text of what ended it in its row, and no response carries it.
@@ -135,7 +135,8 @@ changes it.
 |---|---|
 | `apps/` | the three processes, thin entry points that assemble the layers; the app's list of queues with their handlers, `queues`; `apps/e2e` tests them assembled |
 | `application/` | the behaviour: the modules `chat`, `user`, `identity` and `usage`, each with the services its entry exports and its tables' repositories, and above them, once a flow orders two modules' writes, its use case in `application/use-cases/<module>/`, a folder the first one creates; and `public/rest-api`, the API contract the api serves and `apps/ui/kernel/` calls it by |
-| `apps/ui/application/` | what any interface does with the api, its models, texts, reads and acts and a screen's state; the web adds the views |
+| `apps/ui/application/` | what any interface knows of the api: its models and the repositories that call it |
+| `apps/ui/headless/` | what an interface does on a screen, without the screen: the reads, the acts, a screen's state and its texts, over `apps/ui/application/`; the web adds the views |
 | `apps/ui/kernel/`, `apps/ui/packages/` | what the interfaces stand on: the api's client, built from the contract, and the errors its calls end in; what starts a web in the browser, on its server and in Vite (`web-bootstrap`); their settings (`config`), which the stack writes |
 | `kernel/` | the settings and the language model's client (`config`, `llm`) and `kernel/data`: every table and migration, and the bucket's repository |
 | `packages/` | generic tools that know no app: database, S3 and queue clients, the codecs and the id schema (`schema`), settings (`config`), test helpers |

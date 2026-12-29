@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@app-template/ui": "workspace:*",
+    "@app-template/ui-headless": "workspace:*",
     "@app-template/ui-kernel": "workspace:*",
     "@app-template/ui-packages": "workspace:*",
     "effect": "catalog:effect"

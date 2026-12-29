@@ -4,7 +4,7 @@ import { Spy } from 'effect/testing'
 
 import { ReplyToMessageUseCase } from '@app-template/application/chat'
 import {
-  MessageNotFoundError,
+  RunFinishedError,
   RunNotFoundError,
   RunStartedError,
 } from '@app-template/application/chat/domain'
@@ -19,23 +19,24 @@ const reply = ReplyToMessageHandler.handle(
   new UserMessageCreated({
     chatId: queuedRun.chatId,
     messageId: queuedRun.userMessageId,
+    runId: queuedRun.id,
     userId: queuedRun.userId,
   }),
 )
 
 /** The reply use case answering every reply with `answer`. */
 const layerReplyToMessageUseCaseTest = (
-  answer: Effect.Effect<void, LlmError | MessageNotFoundError | RunNotFoundError | RunStartedError>,
+  answer: Effect.Effect<void, LlmError | RunFinishedError | RunNotFoundError | RunStartedError>,
 ) => Layer.mock(ReplyToMessageUseCase, { reply: () => answer })
 
 describe('ReplyToMessageHandler.handle', () => {
-  it.effect("asks the reply of the event's message, its chat and its user", () => {
+  it.effect("asks the reply of the event's Run, its chat and its user", () => {
     const asked = Spy.effect((_where: unknown) => Effect.void)
     return Effect.gen(function* () {
       yield* reply
 
       assert.deepStrictEqual(yield* ranWith(asked), [
-        { chatId: queuedRun.chatId, id: queuedRun.userMessageId, userId: owner },
+        { chatId: queuedRun.chatId, id: queuedRun.id, userId: owner },
       ])
     }).pipe(Effect.provide(Layer.mock(ReplyToMessageUseCase, { reply: asked })))
   })
@@ -54,19 +55,19 @@ describe('ReplyToMessageHandler.handle', () => {
       name: 'a Run a dead worker left started',
     },
     {
-      error: new RunNotFoundError({ where: { userMessageId: queuedRun.userMessageId } }),
+      error: new RunFinishedError({ id: queuedRun.id }),
       level: 'Info',
       message: 'reply skipped',
-      name: 'a message whose newest Run is not active',
+      name: 'a Run that has ended',
     },
     {
-      error: new MessageNotFoundError({ id: queuedRun.userMessageId }),
+      error: new RunNotFoundError({ id: queuedRun.id }),
       level: 'Info',
       message: 'reply skipped',
-      name: 'a message not found',
+      name: 'a Run not found',
     },
   ] as const)("ends on $name, logged under the event's ids", ({ error, level, message }) => {
-    const { logs, layer: logger } = recordLogs('messageId', 'chatId', 'userId')
+    const { logs, layer: logger } = recordLogs('messageId', 'runId', 'chatId', 'userId')
     return Effect.gen(function* () {
       yield* reply
 
@@ -74,7 +75,12 @@ describe('ReplyToMessageHandler.handle', () => {
         Arr.map(logs, (line) => Struct.pick(line, ['level', 'message', 'annotations'])),
         [
           {
-            annotations: { chatId, messageId: queuedRun.userMessageId, userId: owner },
+            annotations: {
+              chatId,
+              messageId: queuedRun.userMessageId,
+              runId: queuedRun.id,
+              userId: owner,
+            },
             level,
             message,
           },

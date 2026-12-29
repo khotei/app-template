@@ -16,6 +16,7 @@ const runId = '0192d4e0-7b3a-7c00-8000-000000000031'
 
 /** The fields a Run of a status fills. */
 const runEndings = {
+  cancelled: {},
   completed: { assistantMessageId: sureMessage.id },
   failed: {},
   queued: {},

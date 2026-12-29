@@ -15,8 +15,9 @@ export type LlmUsagePurpose = typeof LlmUsagePurpose.Type
 
 /**
  * One billed request of a language model, as `llm_usages` holds it: the user it is billed to, what
- * it was asked for, how it ended (Anthropic's `stop_reason`, or `timeout` when no answer came), its
- * tokens and its price. One with no answer is priced from what it sent, `costEstimated`.
+ * it was asked for, how it ended (Anthropic's `stop_reason`, or `timeout` when its answer never
+ * ended), its tokens and its price. The price of a `timeout` is `costEstimated`: from the prompt's
+ * tokens and the text that came, or, where no answer began, from what the request sent.
  */
 export class LlmUsage extends Model.Class<LlmUsage>('LlmUsage')({
   cacheReadTokens: Schema.Natural.pipe(SchemaField.InsertOnly),

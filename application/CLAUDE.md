@@ -34,8 +34,7 @@ and above both `public/`, what several sides share.
   `step-used-once-stays-in-its-flow`, importing what its folder may; one every module may use, a
   field's schema too, is a group of its subject's package (`schema`).
 - Subdomain types: core `chat`; supporting `usage`; generic `user`, `identity`. The specifier
-  `@app-template/application/<module>` names no type; the manifest's `exports` and `imports` map
-  it.
+  `@app-template/application/<module>` names no type; the manifest's `exports` and `imports` map it.
 - `public/<part>/` holds what the api and its callers read alike, today the API contract,
   `rest-api`; its specifier is `@app-template/application/public/<part>`, its alias `#<part>/…`. It
   is no module, and holds no business rule and no domain model, a wire shape being built from a
@@ -48,16 +47,17 @@ and above both `public/`, what several sides share.
 
 ## Roles and rules
 
-- Service roles after `Controller` and `Repository`, first yes wins: `Limiter`, another module
-  or several use cases or services refuse work past a quota through it, writing nothing
+- Service roles after `Controller` and `Repository`, first yes wins: `Limiter`, another module or
+  several use cases or services refuse work past a quota through it, writing nothing
   (`ensureBelow<Quota>`; `ensureWithinLimits` where it checks several quotas); `Meter`, it records
-  the usage of the client calls made through it (`<verb>To(<payer>)`, `billTo`); `Authenticator`,
-  it recognises a caller by a credential (`authenticate`, the verb of a credential's first use);
-  `Calculator`, it derives a number, a sum or a window from records, writing nothing
-  (`get<Value>`); `Reader`, it reads stored records as they are and hands them on, deriving
-  nothing (`read`); `Summariser`, it asks the language model for a summary and returns it
-  (`summarise`). No role: a setting, a package's or kernel part's `.client`, a script's
-  `<topic>.service.ts`.
+  the usage of the client calls made through it (`<verb>To(<payer>)`, `billTo`); `Authenticator`, it
+  recognises a caller by a credential (`authenticate`, the verb of a credential's first use);
+  `Calculator`, it derives a number, a sum or a window from records, writing nothing (`get<Value>`);
+  `Reader`, it reads stored records as they are and hands them on, deriving nothing (`read`);
+  `Mover`, it moves a stored record from one status to the next, each write under the status left
+  (`start`, `complete`, `cancel`, `fail`); `Summariser`, it asks the language model for a summary
+  and returns it (`summarise`). No role: a setting, a package's or kernel part's `.client`, a
+  script's `<topic>.service.ts`.
 - Rule groups by kind: `<Model>Policy` (`ensure…`, `is…`, `build…` of what they compare);
   `<Model>Factory`: `generateFields`, `SchemaModel.generateFields` run for its model, `build<What>`,
   which in chat runs it for the id and times it is not given and elsewhere takes them, and
@@ -68,10 +68,10 @@ and above both `public/`, what several sides share.
   `Schema.TaggedError`): `404` a record not found, `409` a record whose state refuses, `429` a
   limit reached, `401` an unknown caller; a class without it, or with it misspelt, serves `500`
   and passes tsc.
-- The one aggregate is chat's `Chat` with `Message` and `Run`, each command's writes in its use
-  case and a plain act in its controller; usage appends each usage alone and refreshes its prices
-  in one transaction. User's `User`, its credential a row of the same kind of record, is written by
-  the module's one use case.
+- The one aggregate is chat's `Chat` with `Message` and `Run`, each command's writes ordered by its
+  use case, a status moved through its `Mover`, and a plain act in its controller; usage appends each
+  usage alone and refreshes its prices in one transaction. User's `User`, its credential a row of
+  the same kind of record, is written by the module's one use case.
 - A per-stage setting sits in `infra/settings/`; its layer `layerFromConfig`, left open by every
   service layer and provided by the process's composition root; `ConfigToggle.build`
   (`packages/config`) reads one behind a toggle.

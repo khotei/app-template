@@ -12,7 +12,11 @@ import { Spy, TestClock } from 'effect/testing'
 
 import type { UserId } from '@app-template/application/user/domain'
 import { LlmClient } from '@app-template/kernel/llm'
-import { buildAnthropicAnswer } from '@app-template/kernel/llm/testing'
+import {
+  buildAnthropicAnswer,
+  buildAnthropicEvents,
+  buildAnthropicStream,
+} from '@app-template/kernel/llm/testing'
 import { epoch, isUuidV7, ranWith, recordInserts, recordLogs } from '@app-template/packages/testing'
 
 import { storedHaiku, storedSonnet } from '#testing/usage/llm-price.test-fixture'
@@ -53,6 +57,12 @@ const payload = {
 } satisfies typeof Generated.BetaCreateMessageParams.Encoded
 
 const answered: Respond = () => Effect.succeed(buildAnthropicAnswer('Hello'))
+
+/** An answer that ends once 5 of its bytes came. */
+const partlyAnswered: Respond = () => {
+  const { start, texts } = buildAnthropicEvents(['Hello'])
+  return Effect.succeed(buildAnthropicStream([start, ...texts]))
+}
 
 const timedOut: Respond = (request) =>
   Effect.fail(
@@ -146,8 +156,8 @@ describe('UserLlmUsageMeter', () => {
           cacheReadTokens: 0,
           cacheWriteTokens: 0,
           costEstimated: true,
-          // The request's 92 bytes at 3,000 and its 16,000 `max_tokens` at 15,000.
-          costNanousd: 240_276_000,
+          // The request's 106 bytes at 3,000 and its 16,000 `max_tokens` at 15,000.
+          costNanousd: 240_318_000,
           createdAt: DateTime.add(epoch, { seconds: 1 }),
           inputTokens: 0,
           model: 'claude-sonnet-5-5',
@@ -159,6 +169,24 @@ describe('UserLlmUsageMeter', () => {
         },
         name: 'a request cut by a timeout as an estimated timeout',
         respond: timedOut,
+      },
+      {
+        expected: {
+          cacheReadTokens: 100,
+          cacheWriteTokens: 20,
+          costEstimated: true,
+          costNanousd: 165_000,
+          createdAt: DateTime.add(epoch, { seconds: 1 }),
+          inputTokens: 10,
+          model: 'claude-sonnet-5-5',
+          outcome: 'timeout',
+          outputTokens: 2,
+          periodStartedAt: startedAt,
+          purpose: LlmUsagePurpose.make('reply'),
+          userId: user,
+        },
+        name: 'a request whose answer ended midway as a timeout of its counts and an estimated output',
+        respond: partlyAnswered,
       },
     ])(
       "of the client's request writes $name, billed to its owner in their open period, made once that period is read",
@@ -271,23 +299,26 @@ describe('UserLlmUsageMeter', () => {
       },
     )
 
-    it.effect('of an answer with no stop reason dies naming its model, writing nothing', () => {
-      const { insert, inserts } = recordInserts<LlmUsage>()
-      return Effect.gen(function* () {
-        const defect = yield* sendBilledTo({
-          purpose: LlmUsagePurpose.make('reply'),
-          userId: user,
-        }).pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
+    it.effect(
+      'of an answer whose stop reason a usage cannot hold dies naming its model, writing nothing',
+      () => {
+        const { insert, inserts } = recordInserts<LlmUsage>()
+        return Effect.gen(function* () {
+          const defect = yield* sendBilledTo({
+            purpose: LlmUsagePurpose.make('reply'),
+            userId: user,
+          }).pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
 
-        assert.include(String(defect), 'a request of claude-sonnet-5-5 a usage cannot hold')
-        assert.deepStrictEqual(yield* inserts, [])
-      }).pipe(
-        Effect.provide(
-          layerUserLlmUsageMeterTest(insert, () =>
-            Effect.succeed(buildAnthropicAnswer('Hello', null)),
+          assert.include(String(defect), 'a request of claude-sonnet-5-5 a usage cannot hold')
+          assert.deepStrictEqual(yield* inserts, [])
+        }).pipe(
+          Effect.provide(
+            layerUserLlmUsageMeterTest(insert, () =>
+              Effect.succeed(buildAnthropicAnswer('Hello', 'compaction')),
+            ),
           ),
-        ),
-      )
-    })
+        )
+      },
+    )
   })
 })

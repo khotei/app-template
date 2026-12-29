@@ -1,12 +1,12 @@
 import { Array as Arr } from 'effect'
 import { type Html, MarkdownParser } from 'effect/ui/html'
 
+import { type ChatNews, ChatText } from '@app-template/ui-headless/chat/logic'
 import { Card } from '@app-template/ui-packages/web-kit/card.view'
 import { CopyIconButton } from '@app-template/ui-packages/web-kit/copy-button.component'
 import { Prose } from '@app-template/ui-packages/web-kit/prose.view'
 import { Reveal } from '@app-template/ui-packages/web-kit/reveal.view'
-import { ChatText, Message, type RunStatus } from '@app-template/ui/chat/domain'
-import type { ChatNews } from '@app-template/ui/chat/logic'
+import { Message, type RunStatus } from '@app-template/ui/chat/domain'
 
 const newsTexts = {
   none: '',
@@ -16,6 +16,7 @@ const newsTexts = {
 } as const satisfies Record<ChatNews, string>
 
 const isReplyFailed = {
+  cancelled: false,
   completed: false,
   failed: true,
   queued: false,

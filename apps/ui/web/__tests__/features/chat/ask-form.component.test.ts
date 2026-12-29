@@ -2,9 +2,9 @@ import { describe, it } from '@effect/vitest'
 import { Effect, Option } from 'effect'
 import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing'
 
+import { AskMessage, CreateChat } from '@app-template/ui-headless/chat/logic'
 import { IdentityUnknownError } from '@app-template/ui-kernel/api-client'
 import { invalidError, unreachedError } from '@app-template/ui-kernel/api-client/testing'
-import { AskMessage, CreateChat } from '@app-template/ui/chat/logic'
 import {
   chatId,
   chatNotFoundError,

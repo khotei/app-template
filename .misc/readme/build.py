@@ -246,7 +246,8 @@ def how_it_works():
     f = Fig("how-it-works", "One message, from the ask to the reply",
             "The api stores a new chat, its first message and the queued Run in one transaction and sends "
             "the events after the commit; the worker moves the Run to started, then to completed "
-            "with the assistant's message, or to failed. A retry is a new Run.")
+            "with the assistant's message, or to failed, unless its user cancels it first. A retry is a "
+            "new Run.")
     f.text(28, 42, "One message, from the ask to the reply", "h")
     bw, gap, x0 = 272, 44, 28
     xs = [x0, x0 + bw + gap, x0 + 2 * (bw + gap)]
@@ -283,10 +284,10 @@ def how_it_works():
 
     # The Run's statuses
     f.text(28, 486, "A Run's statuses", "b", accent="beh")
-    ys = 520
+    ys = 544
     pw, ph = 132, 40
-    px = {"queued": 60, "started": 300, "completed": 560, "failed": 560}
-    py = {"queued": ys, "started": ys, "completed": ys, "failed": ys + 92}
+    px = {"queued": 60, "started": 300, "completed": 560, "failed": 560, "cancelled": 780}
+    py = {"queued": ys, "started": ys, "completed": ys, "failed": ys + 92, "cancelled": ys}
 
     def pill(name, kind):
         f.rect(px[name], py[name], pw, ph, "box k-%s" % kind, rx=20)
@@ -296,6 +297,7 @@ def how_it_works():
     pill("started", "neu")
     pill("completed", "beh")
     pill("failed", "bad")
+    pill("cancelled", "neu")
     cy = ys + ph / 2
     f.arrow([(px["queued"] + pw, cy), (px["started"], cy)])
     f.label((px["queued"] + pw + px["started"]) / 2, cy - 8, "`moveToStarted`")
@@ -308,13 +310,19 @@ def how_it_works():
     fx = px["failed"] + pw / 2
     f.arrow([(px["queued"] + pw / 2, ys + ph), (px["queued"] + pw / 2, qy), (fx, qy), (fx, py["failed"] + ph)])
     f.label(px["queued"] + pw / 2 + 12, qy + 5, "`moveToFailed`: SQS refused the send", anchor="start")
+    # the Cancel, above the row, from either active status
+    uy = ys - 24
+    ux = px["cancelled"] + pw / 2
+    f.arrow([(px["started"] + pw / 2, ys), (px["started"] + pw / 2, uy)], head=False)
+    f.arrow([(px["queued"] + pw / 2, ys), (px["queued"] + pw / 2, uy), (ux, uy), (ux, ys)])
+    f.label((px["started"] + pw + ux) / 2, uy + 5, "`moveToCancelled`: its user cancels it")
     # retry
     rx = px["failed"] + pw
     ry = qy + 40
     f.arrow([(rx, fy), (rx + 40, fy), (rx + 40, ry), (px["queued"] - 30, ry),
              (px["queued"] - 30, cy), (px["queued"], cy)], dashed=True)
     f.label((rx + px["queued"]) / 2, ry + 5, "retry: `POST /chats/:chatId/runs`, a new Run of the same message")
-    f.text(28, ry + 44, "Meanwhile the browser polls `GET /chats/:chatId/runs/:runId`, and sees `queued`, `started`, then `completed` or `failed`.", "m")
+    f.text(28, ry + 44, "Meanwhile the browser polls `GET /chats/:chatId/runs/:runId`, and sees `queued`, `started`, then `completed`, `failed` or `cancelled`.", "m")
     return f
 
 
@@ -583,8 +591,8 @@ def patterns():
             "  .pipe(Effect.catchTag('QueueError', …))",
         ], "a delivery always finds the Run it names"),
         ("Errors handled once, at the flow's end", [
-            "replies.reply(event.messageId).pipe(",
-            "  Effect.catchTag(['MessageNotFoundError',",
+            "replies.reply(event.runId).pipe(",
+            "  Effect.catchTag(['RunFinishedError',",
             "    'RunNotFoundError'], skip),",
             "  Effect.catchTag(['RunStartedError',",
             "    'LlmError'], logFailed),",
@@ -593,18 +601,16 @@ def patterns():
         ("Uninterruptible but for the answer", [
             "Effect.fn('ReplyToMessageUseCase.reply')(",
             "  function* (where) {",
-            "    const userMessage = yield* messages.getOne(…)",
-            "    yield* withRun(userMessage.run,",
-            "      (started) => answer(userMessage).pipe(…))",
+            "    const run = yield* runs.getOne(…)",
+            "    yield* withRun(run,",
+            "      (started) => answer(started).pipe(…))",
             "  }, Effect.uninterruptible)",
             "// withRun(run, work):",
-            "const started = yield* runs.update(next, …)",
+            "const started = yield* mover.start(run)",
             "return yield* work(started).pipe(",
             "  Effect.onError((cause) =>",
-            "    runs.update(",
-            "      RunFactory.moveToFailed(started, cause),",
-            "      { status: [started.status] })))",
-        ], "an interrupt waits for the Run to start; the answer alone can stop, and `RunFactory.moveToFailed` fails the Run it started"),
+            "    mover.fail(started, cause)))",
+        ], "an interrupt waits for the Run to start; the answer alone can stop, and `RunMover.fail` fails the Run it started"),
         ("Real services over mocked leaves", [
             "Layer.mock(ChatRepository, chats),",
             "Layer.mock(MessageRepository, messages),",

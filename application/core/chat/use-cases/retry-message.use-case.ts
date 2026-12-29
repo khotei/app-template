@@ -2,14 +2,14 @@ import { Cause, Context, Effect, Layer, Struct, type Types } from 'effect'
 
 import type { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import type { AskLimitError } from '#chat/domain/run-limit/run-limit.model'
-import { RunFactory } from '#chat/domain/run/run-factory'
-import { RunRetry } from '#chat/domain/run/run-retry'
+import { RunTransition } from '#chat/domain/run/run-transition'
 import type { Run, RunNotRetryableError } from '#chat/domain/run/run.model'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
 import { MessageRetried } from '#chat/infra/queues/chat.events'
 import { MessageRetriedQueue } from '#chat/infra/queues/chat.queues'
 import { RunLimiter } from '#chat/services/run-limiter'
+import { RunMover } from '#chat/services/run-mover'
 
 /** The chat whose failed newest Run the user retries, by its id, of the user `userId` names. */
 export type RetryMessageWhere = Types.Simplify<Pick<Chat, 'id' | 'userId'>>
@@ -32,30 +32,25 @@ export class RetryMessageUseCase extends Context.Service<
     const chats = yield* ChatRepository
     const runs = yield* RunRepository
     const limiter = yield* RunLimiter
+    const mover = yield* RunMover
     const retriedMessages = yield* MessageRetriedQueue
 
     /** Uninterruptible whole, as the ask. */
     const retry = Effect.fn('RetryMessageUseCase.retry')(function* (where: RetryMessageWhere) {
       const chat = yield* chats.getOne({ id: where.id, userId: where.userId })
-      const next = yield* RunRetry.buildQueuedRun(chat)
+      const next = yield* RunTransition.retryRun(chat)
       yield* limiter.ensureWithinLimits(where.userId)
       const queued = yield* runs.insert(next)
 
       const event = new MessageRetried({
         ...Struct.pick(queued, ['chatId', 'userId']),
         messageId: queued.userMessageId,
+        runId: queued.id,
       })
-      /*
-       * Unheard, the Run would stay queued: SQS's refusal fails it as stored, with its full text.
-       * One a worker finished meanwhile, as SQS took the event after all, dies on the write's guard.
-       */
+      // Unheard, the Run would stay queued.
       return yield* retriedMessages.send(event).pipe(
         Effect.as(queued),
-        Effect.catchTag('QueueError', (error) =>
-          runs.update(RunFactory.moveToFailed(queued, Cause.fail(error)), {
-            status: [queued.status],
-          }),
-        ),
+        Effect.catchTag('QueueError', (error) => mover.fail(queued, Cause.fail(error))),
       )
     }, Effect.uninterruptible)
 
@@ -64,6 +59,6 @@ export class RetryMessageUseCase extends Context.Service<
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)
   static readonly layer = this.layerNoDeps.pipe(
-    Layer.provide([RunLimiter.layer, ChatRepository.layer, RunRepository.layer]),
+    Layer.provide([RunLimiter.layer, RunMover.layer, ChatRepository.layer, RunRepository.layer]),
   )
 }

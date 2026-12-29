@@ -143,6 +143,20 @@ describe('Chat', () => {
     }),
   )
 
+  it.effect('says nothing of a reply that was cancelled', () =>
+    Effect.gen(function* () {
+      const scene = yield* openChat
+
+      scene
+        .loaded('messages', awaitedMessages)
+        .loaded('messages', [firstMessageAt('cancelled')])
+        .expect(news)
+        .toHaveText('')
+        .expect(message)
+        .toHaveText(firstQuestion)
+    }),
+  )
+
   it.effect('says over the form that a first read failed', () =>
     Effect.gen(function* () {
       const scene = yield* openChat
