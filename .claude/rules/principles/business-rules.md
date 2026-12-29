@@ -88,6 +88,8 @@ paths:
     → `isReorderable(order)`, true of a shipped order, then a factory over a shipped order); the
     act refuses any other record, an absent one included.
   - An act no policy refuses needs no combining group.
+  - An act one use case alone makes, its value new and its check a policy's, may stand in that use
+    case: the policy's check, then the factory's build.
 - **Purpose:** a caller has one call to make and cannot forget the check beside it, each check and
   each making is tested alone, and where the factory takes only the variant the policy names, a
   check left out fails to compile.

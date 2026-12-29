@@ -84,7 +84,7 @@ _Avoid_: Send (an event's, below), submit, post
 
 **Admission**:
 The chat's own rule that lets a user's message in: the chat has no active Run
-(`MessageAdmission.buildUserMessage`, refused with `RunActiveError`). Not the user's limits, which
+(`ChatPolicy.ensureNoActiveRun`, refused with `RunActiveError`). Not the user's limits, which
 an ask checks right after it (`RunLimiter`).
 _Avoid_: Admission for a limit or a budget, permission
 
@@ -435,7 +435,8 @@ A business rule: a pure function over values passed in, but for the id and times
 may generate; a static of a group in the domain, a model's by its kind (a Policy, a Factory, a
 State) or a combining group's; the unit that runs the command reads, calls it and writes. A check
 that can refuse and the making that follows it are two rules, which a combining group's static runs
-as one. Not a lint rule, written *lint rule*, nor a file of `.claude/rules/`, the toolkit's rule.
+as one, or the one use case that makes the act runs in turn. Not a lint rule, written *lint rule*,
+nor a file of `.claude/rules/`, the toolkit's rule.
 _Avoid_: validator, business logic
 
 **State**:
@@ -499,10 +500,11 @@ for a module's queues' classes (`infra/queues/`).
 _Avoid_: Implementation, provider, store, DAO (a repository)
 
 **Combining group**: A rule group whose statics apply policies and call factories, named in business
-words for what it lets be made: over one record, given with the records read under it, or over
-several records or values, it answers the model a factory made or the refusal of a policy. A group
-over several records or values that calls no factory answers the value made of them
-(`ChatContextCutter`). Either reads and writes nothing and has no layer
+words for what it lets be made or for the acts it holds (`RunTransition`): over one record, given
+with the records read under it, or over several records or values, it answers the model a factory
+made or the refusal of a policy. A group over several records or values that calls no factory
+answers the value made of them (`ChatContextCutter`). Either reads and writes nothing and has no
+layer
 ([act-that-refuses-is-one-static](../../.claude/rules/principles/business-rules.md#act-that-refuses-is-one-static)).
 What reads and writes is a use case, or a service named for its role (see Service role). _Avoid_:
 Manager, helper, application service, business logic, service layer

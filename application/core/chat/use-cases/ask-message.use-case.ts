@@ -2,11 +2,12 @@ import { Cause, Context, Effect, Layer, Struct, type Types } from 'effect'
 
 import { DbTransaction } from '@app-template/packages/db'
 
+import { ChatPolicy } from '#chat/domain/chat/chat-policy'
 import type { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
-import { MessageAdmission } from '#chat/domain/message/message-admission'
 import { MessageFactory } from '#chat/domain/message/message-factory'
 import type { UserMessage } from '#chat/domain/message/message.model'
 import type { AskLimitError } from '#chat/domain/run-limit/run-limit.model'
+import { RunFactory } from '#chat/domain/run/run-factory'
 import type { QueuedRun, RunActiveError } from '#chat/domain/run/run.model'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'
@@ -44,11 +45,10 @@ export class AskMessageUseCase extends Context.Service<
     const transaction = yield* DbTransaction
     const userMessages = yield* UserMessageCreatedQueue
 
-    /** Stores the message, then its Run, whose row references it; answers the message once stored. */
-    const storeMessage = Effect.fnUntraced(function* (admitted: UserMessage<QueuedRun>) {
-      const message = yield* messages.insert(admitted)
+    /** Stores the message, then its Run, whose row references it. */
+    const storeMessage = Effect.fnUntraced(function* (message: UserMessage<QueuedRun>) {
+      yield* messages.insert(message)
       yield* runs.insert(message.run)
-      return message
     }, transaction.run)
 
     /**
@@ -60,9 +60,12 @@ export class AskMessageUseCase extends Context.Service<
       text: string,
     ) {
       const chat = yield* chats.getOne({ id: where.id, userId: where.userId })
-      const admitted = yield* MessageAdmission.buildUserMessage(chat, text)
+      yield* ChatPolicy.ensureNoActiveRun(chat)
       yield* limiter.ensureWithinLimits(where.userId)
-      const message = yield* storeMessage(admitted)
+
+      const run = yield* RunFactory.buildQueuedRun({ chatId: chat.id, userId: chat.userId })
+      const message = yield* MessageFactory.buildUserMessage(run, { text })
+      yield* storeMessage(message)
 
       const event = new UserMessageCreated({
         ...Struct.pick(message, ['chatId', 'userId']),
