@@ -3,7 +3,7 @@ import { AsyncResult } from 'effect/reactivity'
 import { Command } from 'effect/ui'
 
 import { AskMessageError, ChatRepository } from '@app-template/ui/chat'
-import { ChatId, Message, MessageText } from '@app-template/ui/chat/domain'
+import { ChatId, Message, MessageString } from '@app-template/ui/chat/domain'
 
 import { ListMessages } from '#chat/queries/list-messages.query'
 
@@ -15,7 +15,7 @@ import { ListMessages } from '#chat/queries/list-messages.query'
 export class AskMessage extends Command.Service<AskMessage>()(
   '@app-template/apps/ui/headless/core/chat/commands/AskMessage',
   {
-    args: { chatId: ChatId, text: MessageText },
+    args: { chatId: ChatId, text: MessageString },
     error: AskMessageError,
     invalidates: ({ chatId }) => [ListMessages.entry({ chatId })],
     success: Schema.Array(Message),

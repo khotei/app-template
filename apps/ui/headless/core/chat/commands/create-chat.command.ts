@@ -2,13 +2,13 @@ import { Effect, Layer } from 'effect'
 import { Command } from 'effect/ui'
 
 import { ChatRepository, CreateChatError } from '@app-template/ui/chat'
-import { ChatId, MessageText } from '@app-template/ui/chat/domain'
+import { ChatId, MessageString } from '@app-template/ui/chat/domain'
 
 /** Makes a chat of its first question and answers the chat's id. */
 export class CreateChat extends Command.Service<CreateChat>()(
   '@app-template/apps/ui/headless/core/chat/commands/CreateChat',
   {
-    args: { text: MessageText },
+    args: { text: MessageString },
     error: CreateChatError,
     success: ChatId,
   },

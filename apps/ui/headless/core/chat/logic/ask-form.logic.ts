@@ -2,7 +2,7 @@ import { Match, Option, Schema } from 'effect'
 import { Command, Component, UiSchema } from 'effect/ui'
 
 import { AskRefusedError } from '@app-template/ui/chat'
-import { ChatId, MessageText } from '@app-template/ui/chat/domain'
+import { ChatId, MessageString } from '@app-template/ui/chat/domain'
 
 import { AskMessage } from '#chat/commands/ask-message.command'
 import { CreateChat } from '#chat/commands/create-chat.command'
@@ -61,7 +61,7 @@ const toFailedAsk = (error: typeof AskMessage.error.Type) => {
   })
 }
 
-const ask = (chatId: Option.Option<ChatId>, text: MessageText) =>
+const ask = (chatId: Option.Option<ChatId>, text: MessageString) =>
   Option.match(chatId, {
     onNone: () =>
       CreateChat.make({ text }).pipe(
@@ -100,13 +100,13 @@ const settle = ({ draft }: typeof AskFormModel.Type, text: string) => ({
 
 export class AskFormPolicy {
   /**
-   * None unless the chat takes an ask, no ask is out, the user is known and `MessageText` takes the
+   * None unless the chat takes an ask, no ask is out, the user is known and `MessageString` takes the
    * draft.
    */
   static readonly buildAsk = (
     { delivery, draft }: typeof AskFormModel.Type,
     { takesAsk }: typeof AskFormProps.Type,
-  ): Option.Option<MessageText> => {
+  ): Option.Option<MessageString> => {
     const isFree = AskDelivery.match(delivery, {
       Asking: () => false,
       Idle: () => true,
@@ -116,7 +116,7 @@ export class AskFormPolicy {
       UserUnknown: () => false,
     })
 
-    return takesAsk && isFree ? Schema.decodeOption(MessageText)(draft) : Option.none()
+    return takesAsk && isFree ? Schema.decodeOption(MessageString)(draft) : Option.none()
   }
 
   /** What Back brings of a form: its draft, and that an ask left in the middle ended unheard. */

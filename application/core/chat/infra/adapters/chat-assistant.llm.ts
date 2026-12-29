@@ -17,7 +17,7 @@ import { LlmError } from '@app-template/kernel/llm/model'
 
 import { ChatTitle, maxTitleLength } from '#chat/domain/chat/chat.model'
 import { AssistantMessage, type ContextMessage } from '#chat/domain/message/message.model'
-import { MessageText } from '#chat/domain/message/message.util'
+import { MessageString } from '#chat/domain/message/message.util'
 import { RunUsage } from '#chat/domain/run/run.model'
 
 /** The output a chat's assistant is asked for: the purpose its usage is billed for. */
@@ -193,7 +193,7 @@ export class ChatAssistant extends Context.Service<
       LlmCall.ask,
       Effect.map(({ text }) => dropNul(text)),
       Effect.filterOrFail(
-        (summary) => !MessageText.isBlank(summary),
+        (summary) => !MessageString.isBlank(summary),
         () => new LlmError({ message: 'a blank summary' }),
       ),
     )

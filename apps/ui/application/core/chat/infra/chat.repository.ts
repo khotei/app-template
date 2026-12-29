@@ -14,7 +14,7 @@ import { ApiClient, ApiError, IdentityUnknownError } from '@app-template/ui-kern
 import type { ChatId } from '#chat/domain/chat/chat.util'
 import { MessageFactory } from '#chat/domain/message/message-factory'
 import type { Message, UserMessage } from '#chat/domain/message/message.model'
-import type { MessageText } from '#chat/domain/message/message.util'
+import type { MessageString } from '#chat/domain/message/message.util'
 
 /** The api's own refusals of a chat's calls, which its readers take from here. */
 export {
@@ -51,11 +51,13 @@ export class ChatRepository extends Context.Service<
   ChatRepository,
   {
     /** Makes a chat of its first question and answers the chat's id. */
-    readonly create: (ask: { readonly text: MessageText }) => Effect.Effect<ChatId, CreateChatError>
+    readonly create: (ask: {
+      readonly text: MessageString
+    }) => Effect.Effect<ChatId, CreateChatError>
     /** Asks in a chat and answers the question as the api took it, its Run queued. */
     readonly askMessage: (ask: {
       readonly chatId: ChatId
-      readonly text: MessageText
+      readonly text: MessageString
     }) => Effect.Effect<UserMessage, AskMessageError>
     /** The chat's messages, oldest first. */
     readonly listMessages: (where: {

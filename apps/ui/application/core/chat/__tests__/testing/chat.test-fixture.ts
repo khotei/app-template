@@ -1,13 +1,13 @@
 import { ChatId } from '#chat/domain/chat/chat.util'
 import { AssistantMessage, UserMessage } from '#chat/domain/message/message.model'
-import { MessageId, MessageText } from '#chat/domain/message/message.util'
+import { MessageId, MessageString } from '#chat/domain/message/message.util'
 import type { RunStatus } from '#chat/domain/run/run.model'
 
 /** A fixture: the id of the chat `firstMessage` opened. */
 export const chatId = ChatId.make('0192d4e0-7b3a-7c00-8000-000000000020')
 
 /** A fixture: the question of `firstMessage`, as a form asks it. */
-export const firstQuestion = MessageText.make('Plan a weekend in Lisbon')
+export const firstQuestion = MessageString.make('Plan a weekend in Lisbon')
 
 /** A fixture: the first message of the chat, its reply still to come. */
 export const firstMessage = new UserMessage({
@@ -33,7 +33,7 @@ export const awaitedMessages = [firstMessageAt('started')]
 export const repliedMessages = [firstMessageAt('completed'), sureMessage]
 
 /** A fixture: the question of `secondMessage`, as a form asks it. */
-export const secondQuestion = MessageText.make('And in Porto?')
+export const secondQuestion = MessageString.make('And in Porto?')
 
 /** A fixture: a second question asked after `sureMessage`, its reply still to come. */
 export const secondMessage = new UserMessage({
