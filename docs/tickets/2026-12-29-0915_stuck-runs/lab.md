@@ -245,10 +245,10 @@ about 30 s the page says "Reply failed. Ask again.", and the next question is ta
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
 | L1 | An answer unwritten for 16 minutes has failed · visible: in Chrome "Thinking" turns into "Reply failed. Ask again." and the next question is taken | minimal | build | built, to close |
-| L2 | A delivery acts on its own Run alone · visible: the unit case at `reply-to-message.use-case.test.ts:751` turned round | minimal | build | in progress |
-| L3 | The user stops an answer by the api · visible: a stopped Run reads failed or stopped, the next ask is taken, a late worker stores nothing | minimal | build | todo |
+| L2 | A delivery acts on its own Run alone · visible: the unit case at `reply-to-message.use-case.test.ts:751` turned round | minimal | build | built, to close |
+| L3 | The user cancels an answer by the api · visible: a cancelled Run reads `cancelled`, the next ask is taken, a late worker stores nothing | minimal | build | in progress |
 
-Resume: L2, its build next, then L3's Shape on the owner's two answers; reread `SKILL.md`, `step.md`, `review.md`, `branches.md`.
+Resume: L3, its build next; reread `SKILL.md`, `step.md`, `review.md`, `branches.md`.
 
 ## L1 — An answer unwritten for 16 minutes has failed
 
@@ -629,9 +629,6 @@ dropped.
 - `[N:ai] Assumed:` when the roadmap's `queue-events` section goes. At the lab's close; or here.
   Pick: here, as its "stays active for good" is false from this step on.
 
-To `Later`: a read added to `UserChatController` that forgets `RunReading` compiles, and no case
-turns red — `user-chat-controller.ts` — open.
-
 ### Visible check
 
 The gates: `make check`, then `make test-e2e`.
@@ -916,6 +913,299 @@ retry's Run, and the retry's own event then fails it. Nothing changes in the pag
 
 - `[N:ai]` The Shape was reviewed by Rules and Design (2026-12-29) and revised: the literal filter,
   `RunNotFoundError { id }`, the message's read without its author. It asks the owner nothing.
+- `[N:ai]` Built as L2.2 to L2.4, reviewed by Intent, Hunt and Rules. One bug, fixed as L2.5: a retry
+  dated before its failed Run let the question be answered and billed twice.
+- `[N:ai]` Reviewed to L2.4.
+
+## L3 — The user cancels an answer by the api
+
+### Shape
+
+`Already there:` a Run read by its id in its chat, of its user, `404` for another's
+(`run.repository.ts:171`); the update guarded by status; `RunFinishedError` and events that name
+their Run (L2), so an old event never takes a later Run; the ask and the count of active Runs, which
+look at active Runs alone, so an ended one frees both; a late worker that loses to a Run already
+ended, its reply rolled back.
+
+`Decisions:`
+
+1. Told, not asked: the Cancel names its Run, `POST /chats/:chatId/runs/:runId/cancel`, answered
+   `200` with the Run, `cancelled`. A Run unknown or another user's is `404 RunNotFoundError`; one
+   that has ended is `409 RunFinishedError`, new in the contract. Only the route's spelling is open
+   taste. Each message the page reads holds the Run's id.
+2. What a cancelled Run is, `[D]` 1, and what a Cancel does to an answer being written, `[Q:ai]` 2.
+   The first is the owner's; the second is asked, and the Shape is drawn on its yes.
+3. `OverdueRun`, the write of an overdue Run that the ask and the retry share, is the first of its
+   kind in `use-cases/`, searched: `use-cases/*.util.ts` and `^export class \w+ \{$` there.
+4. Two instruction lines, on the owner's word (Instruction lines).
+
++148 -17 in 12 files, tests, docs and the migration aside (run). No new dependency, resource, table
+or column.
+
+`[D]` 1, the owner, 2026-12-29: a status of its own, and his word for it, `cancelled`. It departs
+from Options and L1, which spoke of a Stop that fails the Run: the api sends no cause, so once
+reloaded the page would say "Reply failed. Ask again." to a user who cancelled it. Its costs: one
+word in the enum of the one `init` migration, so each local database is rebuilt by `make reset &&
+make app-start`, its chats lost, and a parallel ticket that regenerates `init` does it again; a
+fifth member of `ApiRun`; and where the two branches meet, `feat/chat-window` stops compiling
+(`chat.repository.ts:68` and `:87`, run) until it knows `cancelled`.
+
+`[Q:ai]` 2. May an answer already being written go on unseen after its Cancel? Recommended: yes, for
+this step. The chat is free at once and the reply is never stored, but the request is billed in
+full, against the user's limit too, and the worker logs one error, `queue message failed`, as when a
+chat is deleted during a reply (`regression.md`, F5). It also leaves the count of active Runs, so by
+cancelling and asking again a user holds more billed requests at once than the limit: 6 under a
+limit of 1 (run), as deleting a chat does today. Ending the call early works: 18 lines and a read of
+the Run every 2 s beside each answer (run). But a cut request is booked at its worst case, as its
+real tokens are unknown: 0.16 USD on the reply's model, against 0.005 for an answer of 500 tokens. A
+Cancel would then cost the user more of their limit than letting the answer end. So it waits in
+`Later`.
+
+### Examples
+
+`U` a unit case, `D` a case over the real database.
+
+| # | Given | When | Then | Seam |
+|---|---|---|---|---|
+| 1 | a `queued` Run; a `started` one | cancelled | the Run `cancelled`, all else kept | `U` a new `run-cancellation.test.ts`, a row a status |
+| 2 | a `completed`, a `failed` and a `cancelled` Run; an overdue one | cancelled | `RunFinishedError` with its id | `U` the same, a row each |
+| 3 | the user's `queued` Run; their `started` one | the user cancels it | read by its id, chat and user, it is stored `cancelled` under the status read | `U` a new `cancel-run.use-case.test.ts`, a row a status |
+| 4 | a Run that has ended | the user cancels it | `RunFinishedError`, nothing written | `U` the same |
+| 5 | a Run whose answer is being written | the user cancels it, asks again, and the answer arrives | the ask is taken; the late reply is not stored; the first Run stays `cancelled`, the second `queued` | `D` a new `cancel-run.use-case.e2e.ts` |
+| 6 | an active Run | two Cancels at once | exactly one succeeds; the Run is `cancelled` | `D` the same; red without the write's guard (run) |
+| 7 | the user's Run | `POST …/runs/:runId/cancel` | `200`, the Run `cancelled`, asked by its id, chat and user | `U` `ChatHandler` |
+| 8 | a Run not found; one that has ended | the same | `404 RunNotFoundError`; `409 RunFinishedError`, each with its `id` | `U` the same, a row each |
+| 9 | a `cancelled` Run | read | it reaches the wire by its own keys alone | `U` the same, a row of the table at `:626` |
+| 10 | a `cancelled` Run | the policy is asked | not active, not retryable | `U` `RunPolicy`, a row in each table |
+| 11 | a `cancelled` Run | its event is delivered | refused at the pickup, `RunFinishedError` | `U` `RunPickup`, a row |
+| 12 | a `cancelled` Run | any other rule meets it | its chat takes an ask; it is never overdue; it sizes nothing of a cut | `U` a row each in `chat-policy.test.ts`, `run-state.test.ts`, `chat-context-cutter.test.ts` |
+| 13 | an active Run of each status | moved to `cancelled`, and stored | the Run stored but for `updatedAt`; `FinishedRun` holds it | `U` `RunFactory`, `FinishedRun`; `D` two arrows at `run.repository.e2e.ts:103` |
+
+- `run.model.test.ts:29`: "one of its five statuses", its text with the fifth. No other case is
+  edited but by the rows above. `cancelledRun` is a fixture beside `failedRun`.
+- Held already: a late worker's loss (`reply-to-message.use-case.test.ts:693`) and the count's
+  statuses (`run-limiter.test.ts:124`).
+
+### Rows
+
+New units:
+
+| Unit | Neighbour | Without it |
+|---|---|---|
+| `CancelledRun`, `run.model.ts`, in `finishedRuns` | `FailedRun`, `run.model.ts:121` | the page says "failed" of a Cancel |
+| `RunCancellation`, `domain/run/run-cancellation.ts` | `RunPickup`, `run-pickup.ts:18` | a Run that has ended is cancelled again |
+| `CancelRunUseCase`, `use-cases/cancel-run.use-case.ts` | `RetryMessageUseCase` | — |
+| `OverdueRun`, `use-cases/overdue-run.util.ts` | first of its kind, Decision 3 | the same six lines in the ask and the retry |
+
+```ts
+// domain/run/run.model.ts, `CancelledRun` as `QueuedRun`, by its status alone
+/** The user cancelled it before its reply was stored. */
+export class CancelledRun
+/** A Run that has ended is neither answered nor cancelled. */
+export class RunFinishedError // a Schema.TaggedError of { id: RunId }, httpApiStatus 409
+
+// domain/run/run-factory.ts
+/** Ends an active Run on its user's word. */
+static readonly moveToCancelled: (active: ActiveRun) => CancelledRun
+
+// domain/run/run-cancellation.ts
+/** The moment a user gives up on an answer. */
+export class RunCancellation {
+  /**
+   * The active `run` cancelled; one that has ended, an overdue one, failed at `now`, included, is
+   * refused, `RunFinishedError`.
+   */
+  static readonly cancelRun = (
+    run: Run,
+    now: DateTime.Utc,
+  ): Effect.Effect<CancelledRun, RunFinishedError> // narrowed by `RunPolicy.isActive`
+}
+
+// use-cases/cancel-run.use-case.ts
+/**
+ * Stores the active Run `where` names cancelled, which frees its chat and the user's count of
+ * active Runs. A worker that answers it goes on, its reply billed and never stored.
+ */
+const cancel = Effect.fn('CancelRunUseCase.cancel')(function* (
+  where: CancelRunWhere, // the Run's `chatId`, `id` and `userId`, as `ReplyToMessageWhere`
+) {
+  const run = yield* runs.getOne({ chatId: where.chatId, id: where.id, userId: where.userId })
+  const now = yield* DateTime.now
+  const cancelled = yield* RunCancellation.cancelRun(run, now)
+  return yield* runs.update(cancelled, { status: [run.status] })
+})
+
+// use-cases/overdue-run.util.ts
+/** A chat's newest Run once overdue, which the act that needs its place ends. */
+export class OverdueRun {
+  /** The write that ends `newest`, overdue at `now`, under the status read; else none. */
+  static readonly buildUpdate: (
+    newest: Option.Option<Run>,
+    now: DateTime.Utc,
+  ) => Option.Option<RunUpdate<FailedRun>> // the lines the ask and the retry hold today
+}
+```
+
+Changed units, each its own neighbour:
+
+| Unit | Change |
+|---|---|
+| `runStatuses` (`run.table.ts:41`) | gains `'cancelled'`, last; the three checks and the active index stand. `make migration NAME=init` in an emptied `kernel/data/migrations/`: one word differs in its SQL (run) |
+| `RunPickup.startOrAbandonRun` | its doc alone: "A Run that has ended is refused" |
+| `ChatContextCutter` (`chat-context-cutter.ts:28`) | `cancelled: () => 0`, as a failed one; tsc asks for it |
+| `ChatHttp`, `ChatHandler` | `cancelRun`, a `post` of Decision 1's route, else as `getRun`, its errors `[RunNotFoundError, RunFinishedError]` |
+| `UserChatController` | `cancelRun(where: UserRunWhere)`, forwarded to the use case |
+| `AskMessageUseCase`, `RetryMessageUseCase` | `const overdue = OverdueRun.buildUpdate(chat.run, now)` |
+| `chat.test-layer.ts`, `apps/e2e/api/chat.e2e.ts` | the use case; `cancelled: () => true` in `isFinished` |
+
+A `queued` Run's event comes later, finds the Run ended and is skipped, unbilled (run). The races,
+over Postgres 18, each pair started together 200 times (run), the window one round trip:
+
+| Cancel against | Stored | The Cancel answers |
+|---|---|---|
+| the worker's start | the first to write | `200` in 97, a bare `500` in 103, the answer going on |
+| the reply's end | never a cancelled Run with a reply | `200` in 196, `500` in 4 |
+| another Cancel | `cancelled` | one `200`; the other `500`, or `409` where it read later |
+
+### Instruction lines
+
+The second follows from the owner's `cancelled` and lands with the status. The first, a rule's, waits
+for his word and lands as a commit of its own.
+
+```diff
+ .claude/rules/principles/deliveries.md, started-work-always-ends, Applicability, after the overdue
++  - An end the user asks for is none of these outcomes: it is a move of its own, written by the
++    record's own id under the status read.
+ .claude/CLAUDE.md, the Run's status (a line for a line: the file is at its 120)
+-  (active, one per chat), `completed` or `failed`; a chat's state is derived, never stored.
++  (active, one per chat), `completed`, `failed` or `cancelled`; a chat's state is never stored.
+```
+
+### Docs
+
+A Run's life and the glossary's Run status, Move and Pickup land with the second commit, the rest
+with the third.
+
+`database.md` › A Run's life:
+
+```diff
+-`started` are active, `completed` and `failed` end it.
++`started` are active, `completed`, `failed` and `cancelled` end it.
++  queued --> cancelled: RunFactory.moveToCancelled (the user's Cancel)
++  started --> cancelled: RunFactory.moveToCancelled (the user's Cancel)
++  cancelled --> [*]
+```
+
+`database.md` › Stuck Runs, a paragraph before the last:
+
+```md
+A user need not wait for either: a Cancel (`CancelRunUseCase`) writes the active Run `cancelled`
+under the status read, and the chat takes the next ask at once. Nothing tells the worker. An event
+still waiting is skipped; an answer being written goes on, is billed, and dies on its last write,
+which leaves no reply: one `queue message failed`, and the next delivery is skipped. Its Run has left
+the count of active Runs, so by cancelling and asking again a user holds more billed requests at once
+than the limit, as by deleting a chat. A Cancel that meets the worker's start or the reply's end may
+die, a bare `500` that stores nothing.
+```
+
+`glossary.md`:
+
+```diff
+ Retry, an entry after it
++**Cancel**:
++The user ends an answer they no longer wait for (`POST /chats/:chatId/runs/:runId/cancel`,
++`CancelRunUseCase.cancel`): its Run is stored `cancelled`, and a reply that comes later is dropped.
++A Run that has ended is refused (`RunFinishedError`), and a cancelled one is not retried.
++_Avoid_: Stop, abort, interrupt (Effect's, of a fiber)
+ Pickup
+-A completed or failed Run is refused (`RunFinishedError`).
++A Run that has ended is refused (`RunFinishedError`).
+ Run status
+-The last two are terminal: a Run in either is finished (`FinishedRun`).
++or `cancelled` (its user's Cancel). The last three are terminal: a Run in one of them is finished
++(`FinishedRun`).
+ Move, its list of moves
++`moveToCancelled`
+```
+
+- `architecture.md:247`, chat's ways in: "`CancelRunUseCase` writes a Run's `cancelled`".
+- `ai.md:42`: "A failed or a cancelled Run leaves no reply".
+- `README.md:34`, the picture's alt text: "or to failed, unless its user cancels it first". The
+  picture, `.misc/readme/build.py`: its description (`:249`), its pills and arrows (`:288-310`) and
+  the statuses the browser sees (`:317`); then `python3 .misc/readme/build.py`.
+- `regression.md`: R6 adds "cancels its Run" and says nine; F5's known deviation reads "a delete or
+  a Cancel during a reply"; under The logs, "F5's and F9's"; the asks are 19 for 17. In the map, S13
+  joins the chat's row and the contract's; F9 the chat's, the usage's, the logs' and the queue's.
+  Two new rows:
+
+```md
+| S13 | A Cancel | on processes started by hand with no worker: `create a 'Hi'`; `req a POST "/chats/<id>/runs/<run>/cancel"` twice; then an `ask`; at the end `req a DELETE "/chats/<id>"`, as F8 | 200 with the Run `cancelled`, then 409 `RunFinishedError`; the ask is 202 | 0 | the day it is seen |
+| F9 | A Cancel during a reply | the ask of F3, and the Cancel while it is `started`; an `ask` at once | 200, and the ask 202 and answered; when the first reply ends, one `queue message failed` (Error) with `RunsNotUpdatedError`, no reply of it in the messages, its usage billed | 2 | the day it is seen |
+```
+
+What the web's own pull request adds, read at `feat/chat-window-L1`:
+
+- `cancelled` in its `RunStatus`; tsc then asks for it in `MessagePolicy` (not active),
+  `messages.view.ts` (not failed) and `chat-api.test-fixture.ts` (run).
+- tsc does not ask for two: `buildLastNews` (`chat-news.logic.ts`), which says "Reply failed." of a
+  Cancel to a user who does not look; and a row in `message-policy.test.ts`.
+- its own words under the question, such as "You cancelled this reply."; the Run's id on its
+  `UserMessage`.
+- a `409` of the Cancel is taken as done; after a bare `500`, the rare race with the worker's start,
+  nothing is stored: the messages are read again and the button stays for a second press.
+
+### Assumed
+
+- `[N:ai] Assumed:` an overdue Run (decided). Cancelled; or refused, `409`. Pick: the second, as
+  `started-work-always-ends` says every read answers it failed. Its cost: the refusal stores
+  nothing, so a delivery that still comes answers it and bills it (run).
+- `[N:ai] Assumed:` a Cancel of a Run that has ended. `200` with the Run as it is; or `409`. Pick:
+  the second, as `status-move-is-a-typed-function` asks, and as a second retry answers.
+- `[N:ai] Assumed:` the guard. Both active statuses, by which a Cancel never loses to the worker's
+  start (200 of 200, run); or the status read. Pick: the second, as
+  `concurrent-rule-is-a-guard-in-the-write` says "as its caller read it"; see `Later`.
+
+To `Later`:
+
+- a cancelled question has no retry (`409 RunNotRetryableError`): to decide with the web's Retry
+  button — `run-policy.ts` — open
+- a Cancel does not end the call to the model: read the Run beside the answer —
+  `reply-to-message.use-case.ts` — open. First a fairer estimate of a cut request, booked today at
+  its 16,000 tokens — `llm-usage-cost.ts:24`
+- a Cancel that meets the worker's start dies `500`; a guard by both active statuses closes it, with
+  a line in `concurrent-rule-is-a-guard-in-the-write` — `cancel-run.use-case.ts` — open
+- the item on the failed Run and its guard goes
+
+### Visible check
+
+On processes started by hand, with no worker, so nothing is billed; `create`, `ask` and `req` are
+`regression.md`'s:
+
+```sh
+create a 'Hi'                                       # 201; keep the chat's id and its run's id
+req a POST "/chats/$CHAT/runs/$RUN_ID/cancel"         # 200, "status":"cancelled"
+req a POST "/chats/$CHAT/runs/$RUN_ID/cancel"         # 409 RunFinishedError
+ask a "$CHAT" 'Another question'                    # 202, a new Run, queued
+req a DELETE "/chats/$CHAT"                         # its events wait in the queues
+```
+
+Chrome waits for the web's own change. Merged with this step as it is, `feat/chat-window-L1` has no
+Cancel button, and a chat with a cancelled answer shows "The chat broke. Reload the page.", with no
+messages and no form, after a reload too: its `RunStatus` refuses the word (run in its page's tests,
+not in Chrome). The gates: `make check`; `make test-e2e` holds examples 5, 6 and 13.
+
+### Order of the commits
+
+1. `OverdueRun`, no behaviour changed.
+2. The status: `CancelledRun`, the enum and the regenerated `init`, `moveToCancelled`, the cutter,
+   `RunCancellation`, `RunFinishedError` as a wire error; examples 1, 2 and 9 to 13; the two
+   instruction lines.
+3. The Cancel: the use case, the controller, the route and its handler; examples 3 to 8.
+
+### Notes
+
+- `[N:ai]` The Shape was reviewed by Rules and Design (2026-12-29) and revised by their findings. Built
+  on the recommended answer to `[Q:ai]` 2, asked and not yet answered.
 
 ## Knowledge
 
@@ -923,20 +1213,26 @@ retry's Run, and the retry's own event then fails it. Nothing changes in the pag
   timeout." In answer to `[Q:ai]` 1 and 2 (an answer judged failed after 16 minutes unwritten, with
   the instruction lines of Fit's Decision 3) and to the Stop offered beside them. It replaces the
   refusal of a rule by a Run's age of 2026-12-16.
+- `[D]` 2026-12-29, the owner: "cancelled?" of the card that offered a status `stopped`: a cancelled
+  answer has a status of its own, `cancelled`, taken so by the session and told to him.
 - `[N:ai]` The order, told to the owner with the reason and not yet answered: the limit, then the
   event's Run id, as a stop followed by a retry makes the old event's harm likely, then the Stop.
 
 ## Later
 
-- a retry's event names only its message, so an old delivery can fail the live Run —
-  `chat.events.ts:9` — open, medium's L2
+- a Cancel does not end the call to the model: read the Run beside the answer —
+  `reply-to-message.use-case.ts` — open. First a fairer estimate of a cut request, booked today at
+  its 16,000 tokens — `llm-usage-cost.ts:24`
+- a cancelled question has no retry (`409 RunNotRetryableError`): to decide with the web's Retry
+  button — `run-policy.ts` — open
+- a Cancel that meets the worker's start dies `500`; a guard by both active statuses closes it, with
+  a line in `concurrent-rule-is-a-guard-in-the-write` — `cancel-run.use-case.ts` — open
 - a second copy of one event, delivered while the first is handled, fails a live Run (roadmap,
   2026-11-21) — `run-pickup.ts:34` — open. Sparing a `started` Run that is not overdue closes it,
   but a killed worker's Run, failed today by the next delivery (within 30 s in dev, 15 min on
   Lambda), would then wait out the 16 min
-- a retry's Run dated before the failed one (two hosts' clocks) is skipped, its chat reads `failed`,
-  and each ask dies on `runs_chat_id_active_index` with a bare `500` — open. Medium's L2 answers it
-  unless its event is lost too; a read that takes the active Run first, then the newest, closes it
+- an ask's Run dated before the chat's last failed one (two hosts' clocks) leaves the chat reading
+  `failed`, so the old question may be retried — `message-admission.ts:24` — open, read, not run
 - nothing reads a dead-letter queue — `sqs-queue.template.ts:20` — open
 - a read of the user's added later that forgets `RunReading` compiles and answers "Thinking" for good —
   `user-chat-controller.ts` — open; a table of cases typed by the controller's methods closes it
