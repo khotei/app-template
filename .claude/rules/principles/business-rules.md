@@ -70,14 +70,15 @@ paths:
 ### act-that-refuses-is-one-static
 - **Subject:** an act of a module's domain that can refuse, and the rule groups it combines. A
   policy is the checks of an act or of a model; a factory makes a model's values. A combining
-  group is a rule group that applies policies and calls factories: for one act on one record,
+  group is a rule group that applies policies and calls factories: for the acts on one record,
   given with the records read under it, or over several records or values it is given, calling
   other such groups too.
-- **Requirement:** an act that can refuse is the one static of a combining group of its own, which
-  runs the act's policies and answers the model a factory made, or the refusal (a use case that
-  calls the check, then the build → one call, answering the new order or the refusal). Each check
-  sits in a policy, and the value it lets be made in a factory, which refuses nothing. Where a
-  policy can refuse an act, its value reaches a write only through that act.
+- **Requirement:** an act that can refuse is one static of a combining group, its own or one that
+  the acts on the same model share; the static runs the act's policies and answers the model a
+  factory made, or the refusal (a use case that calls the check, then the build → one call,
+  answering the new order or the refusal). Each check sits in a policy, and the value it lets be
+  made in a factory, which refuses nothing. Where a policy can refuse an act, its value reaches a
+  write only through that act.
 - **Applicability:** a module's domain; elsewhere (a script, a shared part) the unit that reads runs
   the checks itself.
   - A quota (a count or a sum of other records against a limit) is no check of the act, though a
@@ -87,6 +88,8 @@ paths:
     → `isReorderable(order)`, true of a shipped order, then a factory over a shipped order); the
     act refuses any other record, an absent one included.
   - An act no policy refuses needs no combining group.
+  - An act one use case alone makes, its value new and its check a policy's, may stand in that use
+    case: the policy's check, then the factory's build.
 - **Purpose:** a caller has one call to make and cannot forget the check beside it, each check and
   each making is tested alone, and where the factory takes only the variant the policy names, a
   check left out fails to compile.

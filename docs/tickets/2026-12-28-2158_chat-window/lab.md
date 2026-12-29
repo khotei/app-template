@@ -68,7 +68,7 @@ Resume: L1, built and reviewed, waiting for the owner to read it. Reread `.claud
 
 *First of their kind, and the data model:*
 - **D1. The interface's `UserMessage` holds `runStatus`, not a Run.** `{ author: 'user', id, runStatus, text }` and `AssistantMessage { author: 'assistant', id, text }`, a union by `author` as the backend's and the api's are (L1.33, the owner's review). Cost: a Run's times or a retry (L2 or later) change this model.
-- **D2. A poll.** `ListMessages.refetchInterval` gives 2 s, 10 s or nothing. `refetchOnVisibility` and `refetchOnConnectivity` are `false`.
+- **D2. A poll.** Changed by L1.39, in Knowledge. `ListMessages.refetchInterval` gives 2 s, 10 s or nothing. `refetchOnVisibility` and `refetchOnConnectivity` are `false`.
   - Probed: with the defaults, a finished chat and a user unknown are read once more at each return to the tab, against "reads nothing more".
   - With both off, a read that fell due while the tab was hidden or offline still runs on return.
   - Cost: a question asked in another tab shows only after a reload or the next ask.
@@ -489,6 +489,17 @@ Reading order in each: model, its callers, their tests.
   the client's errors on (L1.34). Then, "Is it good place to re-export? […] Or inside repository??":
   inside the repository, which takes the chat's errors from the contract, and the kernel names none
   of them (L1.35). The files and types of the steps above are as they were planned.
+- `[D]` 2026-12-29, the same review: "What about factories like we have on backend? […] I assume we
+  should have same quality of factories which we have backend application domains." The interface's
+  messages are made by its own `MessageFactory` (L1.37). Then, "could effect simplify this chain?":
+  the contract's `ApiMessage` is a tagged union, as `ApiRun` is, and the repository calls its
+  `match` (L1.38).
+- `[D]` 2026-12-29, the same review: "Could we make simple/minimalistic list query and extend it
+  inside feature or page?" `ListMessages` only reads, and `ChatLogic` reads it again by a
+  Subscription, as `ChatScreenPolicy.findNextRead` says (L1.39). This ends D2's "reads nothing
+  more": the messages are read again as the tab is shown or back online, so a question asked in
+  another tab shows. A hidden tab and an offline one go on reading while a reply is to come or the
+  last read failed.
 
 The states of the chat, as the owner agreed to them:
 
@@ -510,26 +521,26 @@ The states of the chat, as the owner agreed to them:
   on a scratch copy: a short failure stays unseen, and under a 503 that stays the notice comes at 7 s
   — `apps/ui/web/app/bootstrap/root.layer.ts` — open
 - Two tabs opened at once in a new browser register two users, and a chat begun in the first is then
-  out of reach — `apps/ui/application/generic/identity/commands/authenticate-user.command.ts` — open
+  out of reach — `apps/ui/headless/generic/identity/commands/recognise-identity.command.ts` — open
 - "The server is not answering" sits in the web and says what happened, so it belongs to `api-client/domain/` — `apps/ui/web/pages/api-client-notifier.component.ts` — open
 - That a 401 means a user unknown is said in the web; a second interface would want it in `generic/identity/logic/` — `apps/ui/web/pages/user-unknown-notifier.component.ts` — open
 - A question sent twice where the api took it and its answer was lost on the way — L1 — open
 - A draft is lost on a reload, also on the one the notice of a user unknown asks for; keeping it needs
-  a store of the browser — `apps/ui/application/core/chat/logic/ask-form.logic.ts` — open, left here
+  a store of the browser — `apps/ui/headless/core/chat/logic/ask-form.logic.ts` — open, left here
   by the owner on 2026-12-29
 - At a width of 1100 px a notice covers the first question of a chat —
   `apps/ui/packages/web-kit/toasts.view.ts` — open, for `chat-waiting`
 - No page has a title, so effect/ui's router announces the bare address to a screen reader —
   `apps/ui/web/pages/pages.route.ts` — open, for `home-look` and `chat-title`
 - A reply that came or failed between a lost ask and the next read is drawn and not announced to a
-  screen reader — `apps/ui/application/core/chat/logic/chat-news.logic.ts` — open
+  screen reader — `apps/ui/headless/core/chat/logic/chat-news.logic.ts` — open
 - A text with a NUL turns Send off with no word why —
   `apps/ui/web/features/chat/ask-form.view.ts` — open
 - The page's script is 528 kB, 183 kB gzipped, over the 500 kB Vite warns at; Markdown adds to it —
   `apps/ui/web/vite.config.ts` — open, for `reply-markdown`
 - The backend's workspaces import another part of their own by the package's name, where `apps/ui/`
-  takes `#`: a PR of its own once `chat-pages` and `stuck-runs` are merged, which change the same
+  takes `#`: a PR of its own now that `chat-pages` and `stuck-runs`, merged, no longer change the same
   files, and with it the line on imports of the root `CLAUDE.md` — `application/`, `packages/`,
   `kernel/` — open
 - `ApiClientListener` reads `ApiClientEvents` by `Effect.map`, where `effect-generator-form` asks for a
-  generator — `apps/ui/application/generic/api-client/logic/api-client-listener.logic.ts` — open
+  generator — `apps/ui/headless/generic/api-client/logic/api-client-listener.logic.ts` — open

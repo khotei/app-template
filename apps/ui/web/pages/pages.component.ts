@@ -3,10 +3,10 @@ import { Component, Head, Router, UiSchema } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 import { ToastProvider } from 'effect/ui/kit'
 
+import { ApiClientListener } from '@app-template/ui-headless/api-client/logic'
 import { InlineAlert } from '@app-template/ui-packages/web-kit/card.view'
 import { CenteredPage } from '@app-template/ui-packages/web-kit/centered-page.view'
 import { Toasts } from '@app-template/ui-packages/web-kit/toasts.view'
-import { ApiClientListener } from '@app-template/ui/api-client/logic'
 
 import { ApiClientNotifier, noticeId } from '#pages/api-client-notifier.component'
 import { AppShell } from '#pages/app-shell.component'

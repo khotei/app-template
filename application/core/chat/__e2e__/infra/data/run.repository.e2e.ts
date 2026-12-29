@@ -147,6 +147,24 @@ const arrows: ReadonlyArray<{
     }),
     name: 'started → failed',
   },
+  {
+    arrow: Effect.gen(function* () {
+      const runs = yield* RunRepository
+      const created = yield* newEarlier
+      const queued = yield* runs.insert(created)
+      return { from: queued, to: RunFactory.moveToCancelled(queued) }
+    }),
+    name: 'queued → cancelled',
+  },
+  {
+    arrow: Effect.gen(function* () {
+      const runs = yield* RunRepository
+      const created = yield* newEarlier
+      const started = yield* runs.insert(RunFactory.moveToStarted(created))
+      return { from: started, to: RunFactory.moveToCancelled(started) }
+    }),
+    name: 'started → cancelled',
+  },
 ]
 
 /** The Run `run` names, read back under its chat and user. */
@@ -262,11 +280,7 @@ describe('RunRepository', () => {
 
           assertSchemaEquals(Run, owned, queued)
           for (const error of [elsewhere, foreign]) {
-            assertSchemaEquals(
-              RunNotFoundError,
-              error,
-              new RunNotFoundError({ where: { id: queued.id } }),
-            )
+            assertSchemaEquals(RunNotFoundError, error, new RunNotFoundError({ id: queued.id }))
           }
         }).pipe(Effect.provide(RepositoryTest)),
     )

@@ -4,6 +4,7 @@ import { Message } from '#chat/domain/message/message.model'
 import type { RunStatus } from '#chat/domain/run/run.model'
 
 const isActive = {
+  cancelled: false,
   completed: false,
   failed: false,
   queued: true,

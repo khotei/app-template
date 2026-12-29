@@ -48,6 +48,6 @@ const ApiAssistantMessage = AssistantMessage.json
   .mapFields((fields) => Struct.assign(fields, { run: ApiCompletedRun }))
   .annotate({ identifier: 'ApiAssistantMessage' })
 
-export const ApiMessage = Schema.Union([ApiUserMessage, ApiAssistantMessage]).annotate({
-  identifier: 'ApiMessage',
-})
+export const ApiMessage = Schema.toTaggedUnion('author')(
+  Schema.Union([ApiUserMessage, ApiAssistantMessage]).annotate({ identifier: 'ApiMessage' }),
+)

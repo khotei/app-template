@@ -17,7 +17,7 @@ import { LlmError } from '@app-template/kernel/llm/model'
 
 import { ChatTitle, maxTitleLength } from '#chat/domain/chat/chat.model'
 import { AssistantMessage, type ContextMessage } from '#chat/domain/message/message.model'
-import { MessageText } from '#chat/domain/message/message.util'
+import { MessageString } from '#chat/domain/message/message.util'
 import { RunUsage } from '#chat/domain/run/run.model'
 
 /** The output a chat's assistant is asked for: the purpose its usage is billed for. */
@@ -166,6 +166,7 @@ export class ChatAssistant extends Context.Service<
         replyModel.generateText({
           prompt: Arr.map(messages, (message) => ChatAssistantPrompt.buildMessage(message)),
         }),
+      LlmCall.retry,
       LlmCall.ask,
       // The usage as the provider counted it; a count or the name it left out fails the decode.
       Effect.map(({ text, usage, content }) => ({
@@ -188,16 +189,18 @@ export class ChatAssistant extends Context.Service<
     const summarise = Effect.fn('ChatAssistant.summarise')(
       (messages: ReadonlyArray<ContextMessage>) =>
         summaryModel.generateText({ prompt: [ChatAssistantPrompt.buildSummaryRequest(messages)] }),
+      LlmCall.retry,
       LlmCall.ask,
       Effect.map(({ text }) => dropNul(text)),
       Effect.filterOrFail(
-        (summary) => !MessageText.isBlank(summary),
+        (summary) => !MessageString.isBlank(summary),
         () => new LlmError({ message: 'a blank summary' }),
       ),
     )
 
     const proposeTitle = Effect.fn('ChatAssistant.proposeTitle')(
       (text: string) => titleModel.generateObject({ prompt: text, schema: TitleObject }),
+      LlmCall.retry,
       LlmCall.ask,
       Effect.map(({ value }) => value.title),
     )

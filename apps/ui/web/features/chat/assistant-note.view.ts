@@ -1,6 +1,6 @@
 import type { Html } from 'effect/ui/html'
 
-import { ChatText } from '@app-template/ui/chat/domain'
+import { ChatText } from '@app-template/ui-headless/chat/logic'
 
 /** What a page a user asks on says at its foot of every reply. */
 export const AssistantNote = <M>(h: Html.H<M>) =>

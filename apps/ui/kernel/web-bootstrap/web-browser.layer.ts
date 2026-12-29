@@ -5,6 +5,8 @@ import { type BrowserHost, BrowserRouter, type Html, HtmlHydrate } from 'effect/
 
 import { ViteEnvLayer } from '#kernel/web-bootstrap/vite-env.layer'
 
+const PageRoot = Schema.instanceOf(HTMLElement, { identifier: 'the element #root' })
+
 const PageState = Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown))
 
 /**
@@ -28,7 +30,6 @@ export const layerWebBrowser = <
   HtmlHydrate.hydrate(
     root,
     Router.props(routes),
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- each web's `index.html` holds it
-    document.getElementById('root')!,
+    Schema.decodeUnknownSync(PageRoot)(document.getElementById('root')),
     Schema.decodeUnknownSync(PageState)(document.getElementById('state')?.textContent),
   ).pipe(Layer.provide([BrowserRouter.layer({ routes }), ViteEnvLayer]))

@@ -9,7 +9,8 @@ import type { LlmModel } from '#usage/domain/llm-usage/llm-usage.util'
 
 /**
  * One billed request of a language model, in the module's words: answered with its outcome and
- * tokens, or unanswered, known only by what it sent.
+ * tokens; partly answered, with its prompt's tokens and the bytes of the text that came; or
+ * unanswered, known only by what it sent.
  */
 export type LlmBilledRequest = Data.TaggedEnum<{
   Answered: Types.Simplify<
@@ -24,6 +25,17 @@ export type LlmBilledRequest = Data.TaggedEnum<{
       | 'purpose'
       | 'userId'
     > & { readonly model: LlmModel }
+  >
+  PartlyAnswered: Types.Simplify<
+    Pick<
+      LlmUsage,
+      | 'cacheReadTokens'
+      | 'cacheWriteTokens'
+      | 'inputTokens'
+      | 'periodStartedAt'
+      | 'purpose'
+      | 'userId'
+    > & { readonly model: LlmModel; readonly textBytes: number }
   >
   Unanswered: Types.Simplify<
     Pick<LlmUsage, 'periodStartedAt' | 'purpose' | 'userId'> & {
@@ -68,6 +80,25 @@ export class LlmUsageFactory {
           costEstimated: false,
           costNanousd: LlmUsageCost.build(answered, price),
         }),
+      PartlyAnswered: (partlyAnswered) => {
+        const outputTokens = LlmUsageCost.buildEstimatedOutputTokens(partlyAnswered.textBytes)
+        return new LlmUsage({
+          ...generated,
+          ...Struct.pick(partlyAnswered, [
+            'userId',
+            'periodStartedAt',
+            'purpose',
+            'model',
+            'inputTokens',
+            'cacheReadTokens',
+            'cacheWriteTokens',
+          ]),
+          costEstimated: true,
+          costNanousd: LlmUsageCost.build({ ...partlyAnswered, outputTokens }, price),
+          outcome: 'timeout',
+          outputTokens,
+        })
+      },
       // No answer came, so no tokens are known: the usage holds the estimate's cost alone.
       Unanswered: (unanswered) =>
         new LlmUsage({
