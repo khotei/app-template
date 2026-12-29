@@ -117,9 +117,9 @@ has ended (`RunFinishedError`, `RunNotFoundError`, logged `reply skipped`); a ta
    and pulls against the owner's words on rare cases; without them a moment's failure of the database
    ends a healthy, paid answer (probe).
 5. What changes in the requests of all three purposes: they go to `/v1/messages`, the library's
-   address of a stream, no longer `/v1/messages?beta=true`; an overload sent as the stream's first
-   event is not asked again (a `529` still is, twice); an event type the library does not know fails
-   the answer.
+   address of a stream, no longer `/v1/messages?beta=true`; an overload is asked again,
+   twice, sent as a `529` or as the stream's first event (Knowledge, 2026-12-29); an event type the
+   library does not know fails the answer.
 6. The 10-minute idle limit (`llm.client.ts:21`) goes with its `transformClient`, as its comment asks.
 7. `RunPolicy` gets one static, in a folder the thread of PR 267 owns.
 8. `[Q:ai]` 1.
@@ -244,12 +244,14 @@ Resume: `init`, the owner's one answer on Options and `[Q:ai]` 1; reread `SKILL.
 
 ## Knowledge
 
-Nothing settled yet.
+- `[D]` 2026-12-29, the owner, in the thread of PR 267: "Ошибка Anthropic: перегрузка, лимит, отказ -
+  retry, but no by sqs retry, but retry by effect primitives". `LlmCall.retry` stays, and streaming
+  must not lose it: an overload that comes as the stream's first event, before any of the answer, fails
+  with a retryable error. An answer that broke midway is still never sent again.
 
 ## Later
 
-- A connection that breaks after the headers and before `message_start`, or a first event that is an
-  `error`, leaves no usage row; a Cancel there does leave one — `llm.client.ts` — open
+- A connection that breaks after the headers and before `message_start` leaves no usage row; a Cancel there does leave one — `llm.client.ts` — open
 - An undecodable stop reason leaves no usage row where it comes in one network chunk with
   `message_start`; elsewhere it is booked as partly answered — `roadmap.md`, `spend-limits` — open
 - The hidden thinking of a cancelled answer is not recorded, unless the owner picks full —
