@@ -41,10 +41,10 @@ export const Pages = Html.component({
     view: (h, { recognitionAttempt }) => {
       const Page = PagesRoute.match(h.props.route, { Home: () => HomePage(h) })
       const Notice = h.div.class('m-auto flex flex-col items-center gap-2 py-4')
-      const NotRecognised = PageFrame(h, {
+      const ApiFailed = PageFrame(h, {
         content: [
           Notice.children(
-            InlineAlert(h, `${IdentityText.notRecognised} Try again in a minute.`),
+            InlineAlert(h, `${IdentityText.apiFailed} Try again in a minute.`),
             Button(h).on('click', PagesMessage.ClickedTryAgain()).children('Try again'),
           ),
         ],
@@ -55,24 +55,24 @@ export const Pages = Html.component({
         view: (toastProvider) =>
           h.div.children(
             UserRecognition(h, {
-              fallback: () => NotRecognised,
+              fallback: () => ApiFailed,
               key: String(recognitionAttempt),
               slots: {
-                cookieNotKept: PageFrame(h, {
+                apiFailed: ApiFailed,
+                cookieBlocked: PageFrame(h, {
                   content: [
                     Notice.children(
                       InlineAlert(
                         h,
-                        `${IdentityText.cookieNotKept} Allow them for this site, then reload the page.`,
+                        `${IdentityText.cookieBlocked} Allow them for this site, then reload the page.`,
                       ),
                     ),
                   ],
                 }),
-                notRecognised: NotRecognised,
-                recognised: Page,
-                recognising: PageFrame(h, {
-                  content: [Notice.children(Spinner(h, IdentityText.recognising))],
+                loading: PageFrame(h, {
+                  content: [Notice.children(Spinner(h, IdentityText.loading))],
                 }),
+                succeeded: Page,
               } satisfies Record<Component.Slots<typeof UserRecognition>, unknown>,
             }),
             ApiClientNotifier(h, {}),
