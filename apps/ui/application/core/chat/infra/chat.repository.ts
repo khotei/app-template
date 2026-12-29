@@ -1,6 +1,7 @@
-import { Array as Arr, Context, Effect, Layer, Match, Schema } from 'effect'
+import { Array as Arr, Context, Effect, Layer, Schema } from 'effect'
 
 import {
+  ApiMessage,
   askLimitErrors,
   ChatNotFoundError,
   LlmUsageGlobalBudgetReachedError,
@@ -40,6 +41,11 @@ type AskMessageError = typeof AskMessageError.Type
 export const ListMessagesError = Schema.Union([ApiError, ChatNotFoundError, IdentityUnknownError])
 export type ListMessagesError = typeof ListMessagesError.Type
 
+const toMessage = ApiMessage.match({
+  assistant: (said) => MessageFactory.buildAssistantMessage(said),
+  user: (asked) => MessageFactory.buildUserMessage(asked.run, asked),
+})
+
 /** What the api keeps of the user's chats; a call that fails ends in the error of the api's client. */
 export class ChatRepository extends Context.Service<
   ChatRepository,
@@ -71,16 +77,7 @@ export class ChatRepository extends Context.Service<
       ),
       listMessages: Effect.fn('ChatRepository.listMessages')(
         ({ chatId }) => chats.listMessages({ params: { chatId } }),
-        Effect.map((messages) =>
-          Arr.map(messages, (message) =>
-            Match.value(message).pipe(
-              Match.discriminatorsExhaustive('author')({
-                assistant: (said) => MessageFactory.buildAssistantMessage(said),
-                user: (asked) => MessageFactory.buildUserMessage(asked.run, asked),
-              }),
-            ),
-          ),
-        ),
+        Effect.map((messages) => Arr.map(messages, (message) => toMessage(message))),
       ),
     }
   }),
