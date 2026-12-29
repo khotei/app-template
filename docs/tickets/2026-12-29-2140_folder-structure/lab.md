@@ -160,10 +160,10 @@ zone it changes, as a zone on a dead path passes every gate.
 
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
-| L1 | `domain/`, `contracts/` and `backend/packages/` are workspaces · visible: `make check`, and a domain file importing `kernel/data`, `db` or `node:crypto` is refused by `tsc` | minimal | build | todo |
+| L1 | `domain/`, `api/` and `core/packages/` are workspaces, `apps/api` is `apps/server` · visible: `make check`, and a domain file importing `kernel/data`, `db` or `node:crypto` is refused by `tsc` | minimal | build | todo |
 | L2 | The UI takes ids, statuses and checks from `domain/chat` · visible: `make check`, the page's ask form | minimal | build | todo |
 | L3 | `ui/` at the root, `apps/web`; after PRs 265, 266, 268 · visible: `make web-dev` serves the page | minimal | build | todo |
-| L4 | `backend/{application,kernel}` · visible: `make check`, `make app-start` | minimal | build | todo |
+| L4 | `core/{application,kernel}` · visible: `make check`, `make app-start` | minimal | build | todo |
 | L5 | Later: the items of the open list the owner picks | hard | build | todo |
 
 Resume: L1, `step`: its Shape; reread `SKILL.md`, `step.md`, `branches.md`, `review.md`.
@@ -174,8 +174,16 @@ Resume: L1, `step`: its Shape; reread `SKILL.md`, `step.md`, `branches.md`, `rev
   "group it with new structure thread".
 - `[D]` 2026-12-29 The size is full, in the Map's steps, L1 at once and L3, L4 after the chat's PRs are
   merged: picked on a card, "Да, вся схема", which also gives the push to `refactor/folder-structure`.
-- `[D:ai]` 2026-12-29 Until the owner picks the backend's name on a second card, `backend/` stands; L1
-  uses it for `backend/packages` alone, so another name is one rename.
+- `[D]` 2026-12-29 The names: the contract is `api/rest`, so that an `api/rpc` may stand beside it; the
+  process `apps/api` becomes `apps/server`, "чтобы не конфликтовать"; the backend's folder is `core/`,
+  "наш бэкэнд это находится в apps", over his pick of `backend` on a card minutes before. `gateway`, his
+  other word for the process, is left out, as AWS has a service of that name. Over `contracts/` and
+  `backend/` in Fit, Options and the Map above. Effect's own example has the same three folders:
+  `repos/effect/ai-docs/src/51_http-server/fixtures/{api,domain,server}`.
+- `[D:ai]` 2026-12-29 The deployed names stay: the Lambda's logical id and the settings' variables, as
+  another id replaces the resource. "The api" stays the word for the HTTP surface.
+- `[D:ai]` 2026-12-29 At L4 `core/application/<module>` drops the folder of the subdomain type, which
+  `domain/` shows, so that no path reads `core/application/core/chat`; shown to the owner, open until L4.
 
 ## Later
 
