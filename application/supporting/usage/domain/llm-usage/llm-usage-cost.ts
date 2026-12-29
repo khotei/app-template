@@ -3,7 +3,10 @@ import type { Types } from 'effect'
 import type { LlmTokenPrices } from '#usage/domain/llm-price/llm-price.model'
 import type { LlmUsage } from '#usage/domain/llm-usage/llm-usage.model'
 
-/** What a billed request cost at its model's price, in billionths of a dollar. */
+/**
+ * What a billed request cost at its model's price, in billionths of a dollar, and the output it is
+ * priced by where its answer ended early.
+ */
 export class LlmUsageCost {
   static readonly build = (
     usage: Types.Simplify<
@@ -25,4 +28,11 @@ export class LlmUsageCost {
     { bytes, maxTokens }: { readonly bytes: number; readonly maxTokens: number },
     price: LlmTokenPrices,
   ): number => bytes * price.inputNanousd + maxTokens * price.outputNanousd
+
+  /**
+   * The output tokens of an answer that ended early, by the bytes of its text that came: 3 a token,
+   * few, so the overcount errs toward the owner's budget.
+   */
+  static readonly buildEstimatedOutputTokens = (textBytes: number): number =>
+    Math.ceil(textBytes / 3)
 }

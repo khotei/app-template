@@ -2,8 +2,8 @@ import { Cause, Context, Effect, Layer, Struct, type Types } from 'effect'
 
 import { DbTransaction } from '@app-template/packages/db'
 
+import { ChatPolicy } from '#chat/domain/chat/chat-policy'
 import type { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
-import { MessageAdmission } from '#chat/domain/message/message-admission'
 import { MessageFactory } from '#chat/domain/message/message-factory'
 import type { UserMessage } from '#chat/domain/message/message.model'
 import type { AskLimitError } from '#chat/domain/run-limit/run-limit.model'
@@ -15,6 +15,7 @@ import { RunRepository } from '#chat/infra/data/run.repository'
 import { UserMessageCreated } from '#chat/infra/queues/chat.events'
 import { UserMessageCreatedQueue } from '#chat/infra/queues/chat.queues'
 import { RunLimiter } from '#chat/services/run-limiter'
+import { RunMover } from '#chat/services/run-mover'
 
 /** The chat the user asks in, by its id, of the user `userId` names. */
 export type AskMessageWhere = Types.Simplify<Pick<Chat, 'id' | 'userId'>>
@@ -26,8 +27,8 @@ export class AskMessageUseCase extends Context.Service<
     /**
      * Asks the chat `where` names for a reply to `text`: reads the chat, checks it, then the limits
      * on an ask, then stores the message with its queued Run in one transaction, then sends the
-     * message's event; returns the message with the Run sent, or failed with the full text of SQS's
-     * refusal.
+     * message's event; returns the message with the Run sent or, where SQS refused the event, failed
+     * with the refusal's full text, or as stored if it ended meanwhile.
      */
     readonly ask: (
       where: AskMessageWhere,
@@ -40,14 +41,14 @@ export class AskMessageUseCase extends Context.Service<
     const messages = yield* MessageRepository
     const runs = yield* RunRepository
     const limiter = yield* RunLimiter
+    const mover = yield* RunMover
     const transaction = yield* DbTransaction
     const userMessages = yield* UserMessageCreatedQueue
 
-    /** Stores the message, then its Run, whose row references it; answers the message once stored. */
-    const storeMessage = Effect.fnUntraced(function* (admitted: UserMessage<QueuedRun>) {
-      const message = yield* messages.insert(admitted)
+    /** Stores the message, then its Run, whose row references it. */
+    const storeMessage = Effect.fnUntraced(function* (message: UserMessage<QueuedRun>) {
+      yield* messages.insert(message)
       yield* runs.insert(message.run)
-      return message
     }, transaction.run)
 
     /**
@@ -59,22 +60,22 @@ export class AskMessageUseCase extends Context.Service<
       text: string,
     ) {
       const chat = yield* chats.getOne({ id: where.id, userId: where.userId })
-      const admitted = yield* MessageAdmission.buildUserMessage(chat, text)
+      yield* ChatPolicy.ensureNoActiveRun(chat)
       yield* limiter.ensureWithinLimits(where.userId)
-      const message = yield* storeMessage(admitted)
 
-      const ids = { ...Struct.pick(message, ['chatId', 'userId']), messageId: message.id }
-      /*
-       * Unheard, the Run would stay queued: SQS's refusal fails it as stored, with its full text.
-       * One a worker finished meanwhile, as SQS took the event after all, dies on the write's guard.
-       */
-      const sent = yield* userMessages.send(new UserMessageCreated(ids)).pipe(
+      const run = yield* RunFactory.buildQueuedRun({ chatId: chat.id, userId: chat.userId })
+      const message = yield* MessageFactory.buildUserMessage(run, { text })
+      yield* storeMessage(message)
+
+      const event = new UserMessageCreated({
+        ...Struct.pick(message, ['chatId', 'userId']),
+        messageId: message.id,
+        runId: message.run.id,
+      })
+      // Unheard, the Run would stay queued.
+      const sent = yield* userMessages.send(event).pipe(
         Effect.as(message.run),
-        Effect.catchTag('QueueError', (error) =>
-          runs.update(RunFactory.moveToFailed(message.run, Cause.fail(error)), {
-            status: [message.run.status],
-          }),
-        ),
+        Effect.catchTag('QueueError', (error) => mover.fail(message.run, Cause.fail(error))),
       )
       return yield* MessageFactory.buildUserMessage(sent, message)
     }, Effect.uninterruptible)
@@ -86,6 +87,7 @@ export class AskMessageUseCase extends Context.Service<
   static readonly layer = this.layerNoDeps.pipe(
     Layer.provide([
       RunLimiter.layer,
+      RunMover.layer,
       ChatRepository.layer,
       MessageRepository.layer,
       RunRepository.layer,

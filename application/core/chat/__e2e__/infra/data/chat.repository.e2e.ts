@@ -24,6 +24,7 @@ import { MessageFactory } from '#chat/domain/message/message-factory'
 import { Message, MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
 import { RunFactory } from '#chat/domain/run/run-factory'
 import { Run, RunNotFoundError } from '#chat/domain/run/run.model'
+import { RunId } from '#chat/domain/run/run.util'
 import { ChatRepository, ChatsNotUpdatedError } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
@@ -130,7 +131,7 @@ describe('ChatRepository', () => {
         }).pipe(Effect.provide(RepositoriesTest)),
     )
 
-    it.effect('reads a chat with its newest Run', () =>
+    it.effect('reads a chat with its newest Run, by date and not by id', () =>
       Effect.gen(function* () {
         const chats = yield* ChatRepository
         const runs = yield* RunRepository
@@ -142,6 +143,8 @@ describe('ChatRepository', () => {
         const retry = yield* RunFactory.buildQueuedRun({
           ...Struct.pick(failed, ['chatId', 'userId', 'userMessageId']),
           createdAt: DateTime.makeUnsafe(1000),
+          // Below the first Run's, made at the `TestClock`'s 0, so only the date makes it newer.
+          id: RunId.make('00000000-0000-7000-8000-000000000000'),
         })
         const newer = yield* runs.insert(retry)
 
@@ -259,7 +262,7 @@ describe('ChatRepository', () => {
         assertSchemaEquals(
           RunNotFoundError,
           run,
-          new RunNotFoundError({ where: { id: deletedQuestion.run.id } }),
+          new RunNotFoundError({ id: deletedQuestion.run.id }),
         )
         assertSchemaEquals(
           Chat,
