@@ -195,6 +195,11 @@ A ticket's branches, their merges and where its rounds stay:
     (`BunHttpServer.layerConfig` in `apps/api/api.main.ts`), so a body is buffered up to Bun's own
     cap before the 20 000-character check reads it, and an idle connection is never closed; it
     takes a body limit (Effect's `MaxBodySize`, unset by default) and an idle timeout.
+  - **`recognise` refuses a cross-site form.** `POST /identity` answers any request with no valid
+    cookie with a new user and its cookie, and a cross-site form post carries none
+    (`SameSite=Lax`), so a page elsewhere can replace a visitor's user, whose chats are then out
+    of reach for good; the endpoint requires what a form cannot send. A required
+    header was built and seen to hold, then taken out on the owner's word (2026-12-29).
   - **The local stand listens on loopback.** The api's dev server
     (`make app-start`, `make api-dev`) binds every interface.
 - **Out of scope.** A limit on what a user spends (built by `spend-limits`: `RunLimiter` in
@@ -203,8 +208,9 @@ A ticket's branches, their merges and where its rounds stay:
   ([`aws-deployment`](#9-aws-deployment)); pagination, which is
   [`chat-pages`](#44-chat-pages) and [`chat-history`](#48-chat-history); a secret's rotation and
   revocation, which wait for [Authentication with Jose](#authentication-with-jose).
-- **Open questions for its Shape.** The body limit's value, 256 KiB holding 20 000 characters as
-  escaped JSON.
+- **Open questions for its Shape.** Which request `recognise` refuses (a required
+  header, visible in the contract, or `Sec-Fetch-Site`); the body
+  limit's value, 256 KiB holding 20 000 characters as escaped JSON.
 - **Status.** Planned.
 
 ### 35. `identity-cost`

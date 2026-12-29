@@ -16,7 +16,7 @@ export class AuthenticateUser extends Command.Service<AuthenticateUser>()(
       const { identity } = yield* ApiClient
 
       return Effect.fnUntraced(function* () {
-        yield* identity.recognise({ headers: { 'x-requested-with': 'fetch' } })
+        yield* identity.recognise()
         yield* identity.get()
       })
     }),
