@@ -461,7 +461,7 @@ factory named for the status it reaches (`RunFactory.moveToStarted`, `moveToComp
 the life cycle lacks fails typecheck; `RunRepository.update` writes the Run it makes, its where the
 status the record was read in
 (`runs.update(RunFactory.moveToStarted(queued), { status: [queued.status] })`).
-_Avoid_: Transition (the move's pure half), state change
+_Avoid_: State change, transition (`RunTransition` groups the acts on a Run that can refuse)
 
 **Refusal**:
 A typed failure the user can reach, from a check before a write, failing an error of its own

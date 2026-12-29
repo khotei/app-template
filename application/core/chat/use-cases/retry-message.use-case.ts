@@ -2,7 +2,7 @@ import { Cause, Context, Effect, Layer, Struct, type Types } from 'effect'
 
 import type { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import type { AskLimitError } from '#chat/domain/run-limit/run-limit.model'
-import { RunRetry } from '#chat/domain/run/run-retry'
+import { RunTransition } from '#chat/domain/run/run-transition'
 import type { Run, RunNotRetryableError } from '#chat/domain/run/run.model'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
@@ -38,7 +38,7 @@ export class RetryMessageUseCase extends Context.Service<
     /** Uninterruptible whole, as the ask. */
     const retry = Effect.fn('RetryMessageUseCase.retry')(function* (where: RetryMessageWhere) {
       const chat = yield* chats.getOne({ id: where.id, userId: where.userId })
-      const next = yield* RunRetry.buildQueuedRun(chat)
+      const next = yield* RunTransition.retryRun(chat)
       yield* limiter.ensureWithinLimits(where.userId)
       const queued = yield* runs.insert(next)
 

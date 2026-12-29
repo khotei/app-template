@@ -1,8 +1,8 @@
 import { Cause, Context, Effect, Layer, Option } from 'effect'
 
-import { RunCancellation } from '#chat/domain/run/run-cancellation'
 import { RunFactory } from '#chat/domain/run/run-factory'
 import { RunPolicy } from '#chat/domain/run/run-policy'
+import { RunTransition } from '#chat/domain/run/run-transition'
 import {
   type ActiveRun,
   type CancelledRun,
@@ -74,7 +74,7 @@ export class RunMover extends Context.Service<
 
     const cancel = Effect.fn('RunMover.cancel')(function* (where: RunWhere) {
       const run = yield* runs.getOne(where)
-      const cancelled = yield* RunCancellation.cancelRun(run)
+      const cancelled = yield* RunTransition.cancelRun(run)
       return yield* runs.update(cancelled, { status: [run.status] })
     })
 

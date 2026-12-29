@@ -9,8 +9,8 @@ import { ChatContextCutter } from '#chat/domain/chat-context/chat-context-cutter
 import type { ChatContext } from '#chat/domain/chat-context/chat-context.model'
 import { ChatFactory } from '#chat/domain/chat/chat-factory'
 import { MessageFactory } from '#chat/domain/message/message-factory'
-import { RunCompletion } from '#chat/domain/run/run-completion'
 import { RunPolicy } from '#chat/domain/run/run-policy'
+import { RunTransition } from '#chat/domain/run/run-transition'
 import type {
   Run,
   RunFinishedError,
@@ -155,7 +155,7 @@ export class ReplyToMessageUseCase extends Context.Service<
     ) {
       const run = yield* readRun(started)
       const { id } = yield* MessageFactory.generateFields
-      const completed = yield* RunCompletion.completeRun(run, {
+      const completed = yield* RunTransition.completeRun(run, {
         assistantMessageId: id,
         usage: answered.usage,
       })
