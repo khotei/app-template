@@ -43,8 +43,8 @@ stored bytes, or a request's body)
 
 **Chat**:
 The ordered messages between one user and the assistant, with an optional title. While the chat
-has an active Run that is not overdue, the user cannot ask it again. Once its context is cut it
-holds where the context starts and a summary of the messages before.
+has an active Run, the user cannot ask it again. Once its context is cut it holds where the
+context starts and a summary of the messages before.
 _Avoid_: Conversation, thread, dialogue, session (an agent's session in the toolkit)
 
 **History**:
@@ -74,8 +74,7 @@ _Avoid_: Prompt, completion, turn
 **Ask**:
 What the user does to a chat: their message stored with a queued Run, then its event sent
 (`UserMessageCreated`), which the reply hears (`POST /chats/:chatId/messages`,
-`AskMessageUseCase.ask`). It is refused while the chat's newest Run is active and not overdue
-(`RunActiveError`). A
+`AskMessageUseCase.ask`). It is refused while the chat's newest Run is active (`RunActiveError`). A
 chat is created by its first ask, a *create* (`POST /chats`, `CreateChatUseCase.create`): the chat
 stored with that message and its Run, refused only by the user's limits or a spent global budget,
 and given no title, its `ChatInitialized` sent too. The same verb names a Run asking the assistant
@@ -84,7 +83,7 @@ answer. Never an event put on its queue, which is a send.
 _Avoid_: Send (an event's, below), submit, post
 
 **Admission**:
-The chat's own rule that lets a user's message in: the chat has no active Run, or an overdue one
+The chat's own rule that lets a user's message in: the chat has no active Run
 (`MessageAdmission.buildUserMessage`, refused with `RunActiveError`). Not the user's limits, which
 an ask checks right after it (`RunLimiter`).
 _Avoid_: Admission for a limit or a budget, permission
@@ -102,7 +101,7 @@ _Avoid_: Job, task, attempt
 **Retry**:
 A new Run of the message a failed Run answered, which the user asks for (`POST
 /chats/:chatId/runs`, `RetryMessageUseCase.retry`), its event `MessageRetried`; only a chat's newest
-Run, once failed or overdue, can be retried (`RunNotRetryableError`). Not a
+Run, once failed, can be retried (`RunNotRetryableError`). Not a
 call repeated after its failure (`Effect.retry`, a `Schedule`, a provider's `retryAfter`), which
 is written with the call it repeats (*the model call's retries*) and never alone.
 _Avoid_: Rerun, resend, regenerate
@@ -127,9 +126,9 @@ _Avoid_: Response (an HTTP response keeps the word), completion
 **Run status**:
 Where a Run is, as `runs` stores it: `queued` (the chat has asked for it), `started` (the
 assistant reads the chat and writes; the text appears whole when it is completed), `completed`,
-`failed` (the assistant gave up or declined, or the Run was overdue; the Run keeps the full text of
-what ended it, off the wire) or `cancelled` (its user's Cancel). The last three are terminal: a Run
-in one of them is finished (`FinishedRun`).
+`failed` (the assistant gave up or declined; the Run keeps the full text of what ended it, off the
+wire) or `cancelled` (its user's Cancel). The last three are terminal: a Run in one of them is
+finished (`FinishedRun`).
 _Avoid_: Stage (a deployment's name, [aws.md](aws.md#the-resources)), state, in-progress, pending,
 streaming, generating, done
 
@@ -139,15 +138,10 @@ Run its event names, in its chat and of its user, at its start and again once th
 one no longer active fails `RunFinishedError`, and one gone with its chat `RunNotFoundError`.
 _Avoid_: Pending run, current reply
 
-**Overdue Run**:
-An active Run last written more than 16 minutes ago (`RunState.failIfOverdue`): its user reads it
-as failed (`RunReading`), and the chat's next ask or retry stores it so.
-_Avoid_: Stuck, expired, stale, timed out
-
 **Chat state**:
-What the chat's newest Run makes of it: `queued` while that Run is active and not overdue,
-`failed` after it failed or once it is overdue, else `idle`. Read with the chat, never
-stored. An ask is refused while the state is `queued`
+What the chat's newest Run makes of it: `queued` while that Run is active,
+`failed` after it failed, else `idle`. Read with the chat, never
+stored. An ask is refused while its newest Run is active
 (`RunActiveError`, naming that Run). A value is written in code font, or as a word before chat
 (a failed chat).
 _Avoid_: Busy as a state, chat status; a Run's status (`started`)

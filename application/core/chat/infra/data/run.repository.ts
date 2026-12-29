@@ -13,13 +13,7 @@ import {
   UndefinedOr,
 } from 'effect'
 
-import {
-  DatabaseClient,
-  runs,
-  Where,
-  type WhereRange,
-  type WhereValue,
-} from '@app-template/kernel/data'
+import { DatabaseClient, runs, Where, type WhereValue } from '@app-template/kernel/data'
 import { DbFilter, DbQuery, DbUpdate } from '@app-template/packages/db'
 import { type InsertOf, SchemaRowCodec } from '@app-template/packages/schema'
 
@@ -28,12 +22,9 @@ import { Run, RunNotFoundError } from '#chat/domain/run/run.model'
 /** A Run an insert stores, of any status. */
 export type RunInsert = InsertOf<typeof Run>
 
-/** A count names the user whose Runs it counts, narrowed by their statuses and last writes. */
+/** A count names the user whose Runs it counts, narrowed by their statuses. */
 export type RunsWhere = Types.Simplify<
-  Pick<Run, 'userId'> & {
-    readonly status?: WhereValue<Run['status']>
-    readonly updatedAt?: WhereRange<Run['updatedAt']>
-  }
+  Pick<Run, 'userId'> & { readonly status?: WhereValue<Run['status']> }
 >
 
 /** A Run of a user's chat by its id. */

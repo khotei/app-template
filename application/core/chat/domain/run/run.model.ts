@@ -52,13 +52,7 @@ export class RunFinishedError extends Schema.TaggedError<RunFinishedError>()(
   }
 }
 
-export class RunOverdueError extends Data.TaggedError('RunOverdueError')<{ readonly id: RunId }> {
-  override get message() {
-    return `Run ${this.id} went unwritten for longer than an answer may`
-  }
-}
-
-/** An ask refused: the chat's newest Run, `id`, is queued or started, and not overdue. */
+/** An ask refused: the chat's newest Run, `id`, is queued or started. */
 export class RunActiveError extends Schema.TaggedError<RunActiveError>()(
   'RunActiveError',
   { id: RunId },

@@ -1,4 +1,4 @@
-import { Cause, Context, DateTime, Effect, Layer, Option, Struct, type Types } from 'effect'
+import { Cause, Context, Effect, Layer, Struct, type Types } from 'effect'
 
 import { DbTransaction } from '@app-template/packages/db'
 
@@ -8,14 +8,13 @@ import { MessageFactory } from '#chat/domain/message/message-factory'
 import type { UserMessage } from '#chat/domain/message/message.model'
 import type { AskLimitError } from '#chat/domain/run-limit/run-limit.model'
 import { RunFactory } from '#chat/domain/run/run-factory'
-import type { FailedRun, QueuedRun, RunActiveError } from '#chat/domain/run/run.model'
+import type { QueuedRun, RunActiveError } from '#chat/domain/run/run.model'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'
-import { RunRepository, type RunUpdate } from '#chat/infra/data/run.repository'
+import { RunRepository } from '#chat/infra/data/run.repository'
 import { UserMessageCreated } from '#chat/infra/queues/chat.events'
 import { UserMessageCreatedQueue } from '#chat/infra/queues/chat.queues'
 import { RunLimiter } from '#chat/services/run-limiter'
-import { OverdueRun } from '#chat/use-cases/overdue-run.util'
 
 /** The chat the user asks in, by its id, of the user `userId` names. */
 export type AskMessageWhere = Types.Simplify<Pick<Chat, 'id' | 'userId'>>
@@ -26,9 +25,9 @@ export class AskMessageUseCase extends Context.Service<
   {
     /**
      * Asks the chat `where` names for a reply to `text`: reads the chat, checks it, then the limits
-     * on an ask, then, in one transaction, stores the chat's overdue Run failed, where it has one,
-     * and the message with its queued Run, then sends the message's event; returns the message with
-     * the Run sent, or failed with the full text of SQS's refusal.
+     * on an ask, then stores the message with its queued Run in one transaction, then sends the
+     * message's event; returns the message with the Run sent, or failed with the full text of SQS's
+     * refusal.
      */
     readonly ask: (
       where: AskMessageWhere,
@@ -44,15 +43,8 @@ export class AskMessageUseCase extends Context.Service<
     const transaction = yield* DbTransaction
     const userMessages = yield* UserMessageCreatedQueue
 
-    /**
-     * Stores the chat's Run failed where it was `overdue`, as a chat holds one active Run, then the
-     * message, then its Run, whose row references it; answers the message once stored.
-     */
-    const storeMessage = Effect.fn('AskMessageUseCase.storeMessage')(function* (
-      admitted: UserMessage<QueuedRun>,
-      overdue: Option.Option<RunUpdate<FailedRun>>,
-    ) {
-      yield* runs.update(Option.toArray(overdue))
+    /** Stores the message, then its Run, whose row references it; answers the message once stored. */
+    const storeMessage = Effect.fnUntraced(function* (admitted: UserMessage<QueuedRun>) {
       const message = yield* messages.insert(admitted)
       yield* runs.insert(message.run)
       return message
@@ -60,18 +52,16 @@ export class AskMessageUseCase extends Context.Service<
 
     /**
      * Uninterruptible whole: a client's abort after the Run commits would leave it queued with no
-     * event, its chat busy and its retry refused until the Run is overdue.
+     * event, its chat busy and its retry refused.
      */
     const ask = Effect.fn('AskMessageUseCase.ask')(function* (
       where: AskMessageWhere,
       text: string,
     ) {
       const chat = yield* chats.getOne({ id: where.id, userId: where.userId })
-      const now = yield* DateTime.now
-      const admitted = yield* MessageAdmission.buildUserMessage(chat, { now, text })
+      const admitted = yield* MessageAdmission.buildUserMessage(chat, text)
       yield* limiter.ensureWithinLimits(where.userId)
-      const overdue = OverdueRun.buildUpdate(chat.run, now)
-      const message = yield* storeMessage(admitted, overdue)
+      const message = yield* storeMessage(admitted)
 
       const event = new UserMessageCreated({
         ...Struct.pick(message, ['chatId', 'userId']),

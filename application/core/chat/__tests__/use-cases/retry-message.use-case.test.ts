@@ -1,10 +1,9 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, DateTime, Effect, Layer, Option } from 'effect'
-import { Spy, TestClock } from 'effect/testing'
+import { Spy } from 'effect/testing'
 
 import { UserLlmUsageLimiter } from '@app-template/application/usage'
-import { layerMessageQueueTest, recordMessages } from '@app-template/packages/aws/queue/testing'
-import { DbTransaction } from '@app-template/packages/db'
+import { recordMessages } from '@app-template/packages/aws/queue/testing'
 import { assertSchemaEquals, isUuidV7, ranWith } from '@app-template/packages/testing'
 
 import { ChatNotFoundError } from '#chat/domain/chat/chat.model'
@@ -29,10 +28,8 @@ import {
   chat,
   completedRun,
   failedRun,
-  overdueAt,
   owner,
   queuedRun,
-  startedRun,
   withNewest,
 } from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
@@ -208,51 +205,6 @@ describe('RetryMessageUseCase', () => {
                 usages: Layer.mock(UserLlmUsageLimiter, {
                   ensureBelowLimit: (userId) => record(`spend of ${userId}`),
                 }),
-              },
-            ),
-          ),
-        )
-      },
-    )
-
-    it.effect.each([{ read: queuedRun }, { read: startedRun }])(
-      "of a chat whose $read.status Run is overdue fails that Run, under the status read, then stores the new one, in one transaction, then sends the retry's event",
-      ({ read }) => {
-        const record = Spy.effect((_call: string) => Effect.void)
-        const runs = recordRunWrites({
-          before: record('Run inserted'),
-          guard: () => record('Run updated'),
-        })
-        return Effect.gen(function* () {
-          yield* TestClock.setTime(DateTime.toEpochMillis(overdueAt))
-
-          const retried = yield* retry()
-
-          const [update] = yield* runs.updates
-          assert.instanceOf(update?.run, FailedRun)
-          assert.include(update.run.failure.cause, 'RunOverdueError')
-          assert.deepStrictEqual(yield* runs.updates, [
-            {
-              run: new FailedRun({ ...failedRun, failure: update.run.failure }),
-              where: { status: [read.status] },
-            },
-          ])
-          assert.deepStrictEqual(yield* runs.inserts, [retried])
-          assert.deepStrictEqual(yield* ranWith(record), [
-            'transaction', // at its open
-            'Run updated',
-            'Run inserted',
-            'transaction', // at its close
-            'event sent',
-          ])
-        }).pipe(
-          Effect.provide(
-            layerChatTest(
-              { chats: stubChatRead(withNewest(read)), runs: runs.mock },
-              {
-                ...limitsPassing,
-                queue: layerMessageQueueTest(chatQueues, () => record('event sent')),
-                transaction: DbTransaction.layerTestAround(record('transaction')),
               },
             ),
           ),

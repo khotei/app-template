@@ -1,4 +1,4 @@
-import { Context, DateTime, Effect, Layer, type Types } from 'effect'
+import { Context, Effect, Layer, type Types } from 'effect'
 
 import { RunCancellation } from '#chat/domain/run/run-cancellation'
 import type {
@@ -30,8 +30,7 @@ export class CancelRunUseCase extends Context.Service<
 
     const cancel = Effect.fn('CancelRunUseCase.cancel')(function* (where: CancelRunWhere) {
       const run = yield* runs.getOne({ chatId: where.chatId, id: where.id, userId: where.userId })
-      const now = yield* DateTime.now
-      const cancelled = yield* RunCancellation.cancelRun(run, now)
+      const cancelled = yield* RunCancellation.cancelRun(run)
       return yield* runs.update(cancelled, { status: [run.status] })
     })
 

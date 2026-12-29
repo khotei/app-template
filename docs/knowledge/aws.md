@@ -358,8 +358,8 @@ fails.
   `maxReceiveCount`, 3, SQS redrives it to `<queue>-dlq`. A delivery after the work settled skips
   it.
 - **Nothing consumes a dead-letter queue.** It keeps the records that failed three deliveries. A
-  Run's worker writes `failed` on any outcome but success; one that no worker settles reads
-  `failed` 16 minutes after its last write
+  Run's worker writes `failed` on any outcome but success; one that no worker settles stays active
+  until its user cancels it or deletes the chat
   ([database.md › Stuck Runs](database.md#stuck-runs)).
 
 `MessageQueue`'s consumers call no SQS, so their suite needs none.

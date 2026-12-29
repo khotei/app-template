@@ -48,9 +48,6 @@ export const chat = new Chat({
   userId: owner,
 })
 
-/** A fixture: 17 minutes past `epoch`, when an active Run last written at `epoch` is overdue. */
-export const overdueAt = DateTime.addDuration(epoch, '17 minutes')
-
 /** A fixture: a title a user or the assistant gives `chat`. */
 export const lisbonWeekend = ChatTitle.make('Lisbon weekend')
 
