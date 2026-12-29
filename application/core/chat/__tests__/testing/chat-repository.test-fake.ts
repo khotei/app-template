@@ -89,21 +89,10 @@ export const stubChatRead = (read: Chat) => ({
   getOne: () => Effect.succeed(read),
 })
 
-/**
- * A stub of `MessageRepository`'s one-message read: `read` answers it, and a message by another
- * author than the where names dies, as no row is read as one.
- */
+/** A stub of `MessageRepository`'s one-message read: `read` answers it. */
 export const stubMessageRead = (
   read: (where: MessageWhere) => Effect.Effect<Message, MessageNotFoundError>,
-) => ({
-  getOne: <A extends Message['author'] = Message['author']>(where: MessageWhere<A>) => {
-    const isAsked = (message: Message): message is Extract<Message, { readonly author: A }> =>
-      Predicate.isUndefined(where.author) || message.author === where.author
-    return read(where).pipe(
-      Effect.filterOrElse(isAsked, () => Effect.die(new Error('read by another author'))),
-    )
-  },
-})
+) => ({ getOne: read })
 
 /**
  * A recorder standing in for `MessageRepository`: its reads are `reads`; it keeps each message an
