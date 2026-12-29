@@ -2,12 +2,12 @@ import { Effect, Layer, Schema } from 'effect'
 import { Command } from 'effect/ui'
 
 import { ApiError } from '@app-template/ui-kernel/api-client'
-import { IdentityUnknownError } from '@app-template/ui/identity/domain'
 
 import { AskLimitError } from '#chat/domain/ask/ask.model'
 import { ChatId } from '#chat/domain/chat/chat.util'
 import { MessageText } from '#chat/domain/message/message.util'
 import { ChatRepository } from '#chat/infra/chat.repository'
+import { IdentityUnknownError } from '#identity/domain'
 
 /** Makes a chat of its first question and answers the chat's id. */
 export class CreateChat extends Command.Service<CreateChat>()(

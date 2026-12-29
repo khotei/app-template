@@ -3,7 +3,8 @@ import type { Html } from 'effect/ui/html'
 
 import { ChatText, type Message, type RunStatus } from '@app-template/ui/chat/domain'
 import type { ChatNews } from '@app-template/ui/chat/logic'
-import { Card } from '@app-template/web/kit/card.view'
+
+import { Card } from '#kit/card.view'
 
 const newsTexts = {
   none: '',

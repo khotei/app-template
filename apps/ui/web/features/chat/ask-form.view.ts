@@ -9,8 +9,9 @@ import {
   AskFormMessage,
   AskFormPolicy,
 } from '@app-template/ui/chat/logic'
-import { Button } from '@app-template/web/kit/button.view'
-import { InlineAlert } from '@app-template/web/kit/card.view'
+
+import { Button } from '#kit/button.view'
+import { InlineAlert } from '#kit/card.view'
 
 type H = Html.H<typeof AskFormMessage.Type>
 type Model = Component.Model<typeof AskFormLogic>

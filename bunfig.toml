@@ -117,6 +117,7 @@ selectors = [
     { target = "./application/public/{*,*/{*,!(__tests__|__e2e__)/**}}", from = "./application/{core,supporting,generic}/*/{*,!(domain)/**,domain/{!(index).ts,*/**}}", message = "of a module public/ imports the /domain entry alone" },
     { target = "./application/public/{*,*/{*,!(__tests__|__e2e__)/**}}", from = "./node_modules/.bun/!(effect@*)/**", message = "of the libraries public/ imports effect alone" },
     { target = "./apps/ui/{application,kernel}/**", from = "./application/{core,supporting,generic}/**", message = "of application/ the interfaces' logic and kernel import public/ alone: its models are its own" },
+    { target = "./apps/ui/application/core", from = "./apps/ui/application/{generic,supporting}/**/!(index).ts", message = "of another module import an entry, never a file behind it" },
     { target = "./apps/ui/application/{core,supporting,generic}/*/{*,!(infra|__tests__)/**}", from = "./application/public/**", message = "of a module only infra/ reads the contract" },
     { target = ["./apps/ui/application/**", "./apps/ui/kernel/{*,!(web-bootstrap)/**}"], from = "./apps/ui/kernel/web-bootstrap/**", message = "kernel/web-bootstrap starts a web: a terminal and a bot take what stands here" },
     { target = ["./apps/ui/!(kernel)/{app,pages,features,kit}/**", "./apps/ui/kernel/web-bootstrap/!(web-plugin.util).ts"], from = "./apps/ui/kernel/web-bootstrap/web-plugin.util.ts", message = "webPlugin runs in Vite, never in a page: vite.config.ts alone imports it" },

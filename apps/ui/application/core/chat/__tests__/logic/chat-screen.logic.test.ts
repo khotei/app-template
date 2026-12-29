@@ -7,11 +7,11 @@ import {
   otherShapeError,
   unreachedError,
 } from '@app-template/ui-kernel/api-client/testing'
-import { IdentityUnknownError } from '@app-template/ui/identity/domain'
 
 import { ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import { ChatScreen, ChatScreenPolicy } from '#chat/logic/chat-screen.logic'
 import type { ListMessagesError } from '#chat/queries/list-messages.query'
+import { IdentityUnknownError } from '#identity/domain'
 import { awaitedMessages, chatId, repliedMessages } from '#testing/chat/chat.test-fixture'
 
 const none = { messages: [] }

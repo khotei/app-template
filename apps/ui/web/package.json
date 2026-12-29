@@ -4,15 +4,12 @@
   "type": "module",
   "imports": {
     "#app/*": "./app/*.ts",
+    "#chat": "./features/chat/index.ts",
     "#chat/*": "./features/chat/*.ts",
+    "#identity": "./features/identity/index.ts",
     "#identity/*": "./features/identity/*.ts",
     "#kit/*": "./kit/*.ts",
     "#pages/*": "./pages/*.ts"
-  },
-  "exports": {
-    "./chat": "./features/chat/index.ts",
-    "./identity": "./features/identity/index.ts",
-    "./kit/*": "./kit/*.ts"
   },
   "scripts": {
     "dev": "bun --env-file=../../../.env --env-file=../../../.alchemy/app.env --bun vite"

@@ -6,6 +6,7 @@
   "imports": {
     "#api-client/*": "./generic/api-client/*.ts",
     "#chat/*": "./core/chat/*.ts",
+    "#identity/domain": "./generic/identity/domain/index.ts",
     "#identity/*": "./generic/identity/*.ts",
     "#testing/chat/*": "./core/chat/__tests__/testing/*.ts"
   },

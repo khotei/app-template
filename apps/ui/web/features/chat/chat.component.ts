@@ -4,11 +4,11 @@ import { Html } from 'effect/ui/html'
 
 import { ChatText } from '@app-template/ui/chat/domain'
 import { ChatLogic, ChatScreen, ChatScreenPolicy, ListMessages } from '@app-template/ui/chat/logic'
-import { PageFrame } from '@app-template/web/kit/page-frame.view'
 
 import { AskForm } from '#chat/ask-form.component'
 import { AskFormBroken } from '#chat/ask-form.view'
 import { Messages } from '#chat/messages.view'
+import { PageFrame } from '#kit/page-frame.view'
 
 /**
  * An open chat: its messages, what stands under them in the state it is in, and the form that asks

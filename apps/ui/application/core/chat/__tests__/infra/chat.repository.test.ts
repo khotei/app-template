@@ -8,7 +8,6 @@ import {
   type ApiAnswer,
   scriptApi,
 } from '@app-template/ui-kernel/api-client/testing'
-import { IdentityUnknownError } from '@app-template/ui/identity/domain'
 
 import {
   AskRefusedError,
@@ -19,6 +18,7 @@ import {
 import { ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import { RunActiveError } from '#chat/domain/run/run.model'
 import { ChatRepository } from '#chat/infra/chat.repository'
+import { IdentityUnknownError } from '#identity/domain'
 import {
   apiChat,
   apiFirstMessageAt,

@@ -3,7 +3,6 @@ import { AsyncResult } from 'effect/reactivity'
 import { Command } from 'effect/ui'
 
 import { ApiError } from '@app-template/ui-kernel/api-client'
-import { IdentityUnknownError } from '@app-template/ui/identity/domain'
 
 import { AskRefusedError } from '#chat/domain/ask/ask.model'
 import { ChatId } from '#chat/domain/chat/chat.util'
@@ -11,6 +10,7 @@ import { Message } from '#chat/domain/message/message.model'
 import { MessageText } from '#chat/domain/message/message.util'
 import { ChatRepository } from '#chat/infra/chat.repository'
 import { ListMessages } from '#chat/queries/list-messages.query'
+import { IdentityUnknownError } from '#identity/domain'
 
 /**
  * Asks in a chat and answers its messages with the question the api took after them, which the chat

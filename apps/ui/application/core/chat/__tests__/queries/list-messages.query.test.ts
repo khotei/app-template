@@ -8,11 +8,11 @@ import {
   otherShapeError,
   unreachedError,
 } from '@app-template/ui-kernel/api-client/testing'
-import { IdentityUnknownError } from '@app-template/ui/identity/domain'
 
 import { ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import { ChatRepository } from '#chat/infra/chat.repository'
 import { ListMessages } from '#chat/queries/list-messages.query'
+import { IdentityUnknownError } from '#identity/domain'
 import { awaitedMessages, chatId, repliedMessages } from '#testing/chat/chat.test-fixture'
 
 const awaited = Effect.succeed(awaitedMessages)

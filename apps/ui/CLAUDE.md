@@ -5,6 +5,9 @@ The interfaces and what they share, each folder a workspace of its own.
 - Outer to inner: `web/` → `application/` → `kernel/` → `packages/`, as the backend's rings are; a
   folder imports only those inward of it. An interface sits beside `web/` and imports no other. None
   imports the backend's `kernel/`.
+- Inside one workspace here a part takes another's entry by `#<part>` or `#<part>/<entry>`, a line of
+  its own in the `imports` of `package.json`, as `#<part>/*` opens every file: only a zone in the
+  `[lint]` of `bunfig.toml` refuses one behind an entry.
 - `kernel/` (`@app-template/ui-kernel`) holds the tools configured for the interfaces. Of the
   workspaces it imports `@app-template/application/public/…` alone, and outside `web-bootstrap` no
   `effect/ui`, its tests aside, as an interface with no screen takes it too.

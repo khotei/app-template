@@ -1,7 +1,6 @@
 import { Array as Arr, Context, Effect, Layer, Match } from 'effect'
 
 import { ApiClient, type ApiError } from '@app-template/ui-kernel/api-client'
-import { IdentityUnknownError } from '@app-template/ui/identity/domain'
 
 import {
   type AskLimitError,
@@ -15,6 +14,7 @@ import type { ChatId } from '#chat/domain/chat/chat.util'
 import { AssistantMessage, type Message, UserMessage } from '#chat/domain/message/message.model'
 import type { MessageId, MessageText } from '#chat/domain/message/message.util'
 import { RunActiveError, type RunStatus } from '#chat/domain/run/run.model'
+import { IdentityUnknownError } from '#identity/domain'
 
 /** The api's refusals of a question in any chat, as the interface's own. */
 const askRefusals = {

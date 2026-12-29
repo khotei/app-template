@@ -3,13 +3,13 @@ import { AsyncResult } from 'effect/reactivity'
 import { Query } from 'effect/ui'
 
 import { ApiError } from '@app-template/ui-kernel/api-client'
-import { IdentityUnknownError } from '@app-template/ui/identity/domain'
 
 import { ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import { ChatId } from '#chat/domain/chat/chat.util'
 import { MessagePolicy } from '#chat/domain/message/message-policy'
 import { Message } from '#chat/domain/message/message.model'
 import { ChatRepository } from '#chat/infra/chat.repository'
+import { IdentityUnknownError } from '#identity/domain'
 
 const replyWait = Duration.seconds(2)
 /** Longer than `replyWait`, as each failed read raises the notice of a lost api again. */

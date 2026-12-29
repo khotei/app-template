@@ -3,9 +3,9 @@ import { Command, Router, UiSchema } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 
 import { ChatId } from '@app-template/ui/chat/domain'
-import { AskForm, AskFormBroken } from '@app-template/web/chat'
-import { PageFrame } from '@app-template/web/kit/page-frame.view'
 
+import { AskForm, AskFormBroken } from '#chat'
+import { PageFrame } from '#kit/page-frame.view'
 import { PagesRoute } from '#pages/pages.route'
 
 const HomePageMessage = UiSchema.TaggedEnum({ CreatedChatAskForm: { chatId: ChatId } })

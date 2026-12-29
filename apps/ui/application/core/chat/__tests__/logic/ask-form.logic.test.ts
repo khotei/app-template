@@ -7,7 +7,6 @@ import {
   otherShapeError,
   unreachedError,
 } from '@app-template/ui-kernel/api-client/testing'
-import { IdentityUnknownError } from '@app-template/ui/identity/domain'
 
 import { AskMessage } from '#chat/commands/ask-message.command'
 import { CreateChat } from '#chat/commands/create-chat.command'
@@ -18,6 +17,7 @@ import {
   AskFormMessage,
   AskFormPolicy,
 } from '#chat/logic/ask-form.logic'
+import { IdentityUnknownError } from '#identity/domain'
 import { chatId, firstMessage, firstQuestion } from '#testing/chat/chat.test-fixture'
 
 const text = firstQuestion

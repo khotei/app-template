@@ -35,4 +35,5 @@ ports, adds the views and starts up.
   `logic/` import `effect/ui`, and none of its subfolders (a renderer, its kit, its test drivers).
 - A file of `queries/` ends in `.query`, of `commands/` in `.command` (effect/ui's `Command`), of
   `logic/` in `.logic`.
-- A module is built by its lines in this folder's `package.json`: the `exports` entries and the alias.
+- A module is built by its lines in this folder's `package.json`: the `exports` entries, the alias,
+  and an `imports` line for an entry another module takes.
