@@ -240,9 +240,9 @@ request, the title's too.
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
 | L1 | Every request is streamed, and one ended early is booked by what came (`kernel/llm` with `usage`) · visible: `bun --bun vitest run --project unit kernel/llm application/supporting/usage` | minimal | build | in progress |
-| L2 | A Cancel ends the request in about 2 s · visible: F10 of `regression.md` with a long story, cancelled midway: `reply skipped` about 2 s later, one more call in `GET /usage` at far less than $0.16 | minimal | build | todo |
+| L2 | A Cancel ends the request in about 2 s · visible: F10 of `regression.md` with a long story, cancelled midway: `reply skipped` about 2 s later, one more call in `GET /usage` at far less than $0.16 | minimal | build | in progress |
 
-Resume: L1, its Shape; reread `SKILL.md`, `step.md`, `review.md`, `branches.md`.
+Resume: `review all`, then the hand-over to PR 267; reread `SKILL.md`, `step.md`, `review.md`, `branches.md`.
 
 ## L1 — Every request is streamed, and one ended early is booked by what came
 
@@ -319,6 +319,51 @@ Left to L2: `cancel-run.use-case.ts`, `database.md`, the glossary's Cancel, F5 a
 - `[N:ai]` Reviewed to L1.2 by Intent, Hunt, Rules and Design. Confirmed by a run and fixed in L1.3: a
   `message_delta` with no stop reason read as the end left a billed request with no row; a tool's
   arguments were lost in silence. The fold was redrawn as a running one. Not taken: what is in `Later`.
+
+## L2 — A Cancel ends the request in about 2 s
+
+### Shape
+
+`Examples:`
+
+| Rule | Given | When | Then | Seam |
+|---|---|---|---|---|
+| A Run that ends ends the call in flight | its user cancels it before the answer came, or before the summary came; or its chat is deleted | 2 s pass | the call ends, `RunFinishedError` (`RunNotFoundError` for the chat); no reply, no cut, no write of the Run | `ReplyToMessageUseCase.reply`, unit |
+| A read that dies ends no answer | the read at 2 s dies, the answer comes at 5 s | 5 s pass | the reply is stored, the Run `completed`, one Warning | the same |
+| What came is billed | the answer began, its user cancels and asks again | 2 s pass | the next ask is in; one usage, `timeout`, 10 input, 100 cache-read and 20 cache-write tokens; no reply stored | `CancelRunUseCase.cancel` over Postgres |
+| Only a started Run is still answered | a Run of each status | it is checked | `started` passes, the other four fail `RunFinishedError` | `RunPolicy.ensureStarted` |
+
+`Already there:` `answer`, already `Effect.interruptible`; `readRun`; `failRun`, which writes nothing
+for a Run ended or gone; the handler's quiet end, `reply skipped`; the usage of an answer ended early
+(L1); in the tests `readInTurn`, `recordChatAssistant`, `recordLogs`, `buildAnthropicStream`.
+
+`Decisions:`
+
+1. The race sits inside `answer`, under its `Effect.interruptible`: outside it a shutdown could no
+   longer reach the call. The body of `answer` is only indented (`git show -w`).
+2. A read of the Run that dies is logged and made again (Fit, 4).
+3. `RunCompletion.completeRun` stays: it needs the narrowed `StartedRun`, which an `ensure…` does not
+   hand back.
+4. The integration case "the late reply is not stored" holds a stream open in place of a whole answer,
+   so only the Cancel ends it; a late answer dropped stays covered by the unit cases.
+
+| Unit | Change | Neighbour |
+|---|---|---|
+| `RunPolicy.ensureStarted` | refuses a Run no longer `started` | `ChatPolicy.ensureNoActiveRun`, `chat-policy.ts:13` |
+| `ReplyToMessageUseCase`, `watchUntilEnded` | reads the Run every 2 s, fails once it has ended or is gone | `keepHidden`, `packages/aws/queue/queue-poll.ts:138` |
+| the same, `answer` | raced with it | `queue-poll.ts:144` |
+| the docs of `reply`, `answer` and `CancelRunUseCase.cancel` | a Run may be found ended while the model answers too | — |
+| `run-policy.test.ts`, `reply-to-message.use-case.test.ts`, `cancel-run.use-case.e2e.ts` | the rows of `Examples:` | each file's own tables |
+| `database.md`, `ai.md`, `glossary.md`, `regression.md` (F5, F10), `roadmap.md` | what the step makes false | — |
+
+- `[N:ai] Assumed:` how the tests show the 2 s: by the `TestClock`, or live over Postgres. Pick: the
+  `TestClock`, in the integration case too.
+
+### Notes
+
+- `[N:ai]` Built as L1, from the `shaper`'s draft. Its integration cases ran over a private Postgres 16
+  with a stand-in for `uuidv7()`: 83 passed; without the race the Cancel's case fails.
+- `[N:ai]` Its review is the lab's `review all`, over both steps at once.
 
 ## Knowledge
 
