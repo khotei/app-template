@@ -38,13 +38,14 @@ graph LR
    for a summary, what to keep of the conversation and under which headings
    ([below](#the-context-and-its-cut)); for a title, its length and language. A prompt that asks
    the language model to show its reasoning invites a refusal.
-2. `ChatAssistant.reply` calls `generateText` on the reply's language model with the chat's
-   context ([below](#the-context-and-its-cut)): each message, the user's and the assistant's, as
-   its text. A failed or a cancelled Run leaves no reply, so two
-   user messages may follow each other: `@effect/ai-anthropic` folds them into one, and the
-   Messages API takes either shape. The adapter decodes the text and the usage by a schema of its
-   own, which drops U+0000 (a text column refuses it), then fails a blank reply by the message's
-   own check, and answers them as the domain's message text and Run usage.
+2. `ChatAssistant.reply` calls `generateText` on the reply's language model with the chat's context
+   ([below](#the-context-and-its-cut)): each message, the user's and the assistant's, as its text. A
+   failed or a cancelled Run leaves no reply, so its question is followed by a label of how it
+   ended, a user message too, and then by the next question: `@effect/ai-anthropic` folds them into
+   one turn, a text block each, and the Messages API takes either shape. The adapter decodes the
+   text and the usage by a schema of its own, which drops U+0000 (a text column refuses it), then
+   fails a blank reply by the message's own check, and answers them as the domain's message text and
+   Run usage.
    The client streams the answer and hands it on whole, once it ended.
 3. `ChatAssistant.proposeTitle` calls `generateObject` on the title's language model with the opening
    message's first 2 000 characters and `TitleObject`, which the package sends as
@@ -56,12 +57,14 @@ graph LR
 
 A chat's context is what its reply sends the language model, read once per reply by
 `ChatContextReader.read`: the chat, then its messages from the start the chat stores
-(`messages.select` with `id: { from }`), opened by the latest summary of those before it,
-which `ChatContextBuilder.build` puts first as a user message. The assistant takes that
-list ready and only encode it. The history, every message of the chat, stays in the database and
-in the chat's list. Inside each reply's Run, after the answer and before it is stored, the chat's
-replier asks the cutter for the cut the answer's usage calls for, over the context
-the reply read, not read again, the user's question last among them:
+(`messages.select` with `id: { from }`), opened by the latest summary of those before it, which
+`ChatContextBuilder.build` puts first as a user message. It also follows each question left
+unanswered with a label, `[The user stopped this request before it was answered]` for a cancelled
+Run, `[This request failed with an error and was not answered]` for a failed one: a fact, no
+instruction. The assistant takes that list ready and only encodes it. The history, every message of
+the chat, stays in the database and in the chat's list. Inside each reply's Run, after the answer
+and before it is stored, the chat's replier asks the cutter for the cut the answer's usage calls
+for, over the context the reply read, not read again, the user's question last among them:
 
 - while the prompt's tokens and the answer's fit 0.8 of `ChatContextTokensLimit` (a
   `Context.Reference`, 1 000 000 by default, which a test provides lower), or the context holds

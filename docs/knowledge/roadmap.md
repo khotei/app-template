@@ -692,15 +692,11 @@ item moves it into its own `Later` and deletes it here.
   annotates the decoded message's fields, as `buildSend` does, and the handlers drop theirs; a queue
   message holds ids alone, never a text.
 
-- (2026-12-26) After a failed reply the user may ask something new instead of retrying, and the
-  model is then sent both questions as one user turn: `ChatContextReader.read` hands over every
-  message from the context's head, the unanswered one included, and `groupMessages` of Effect's
-  `AnthropicLanguageModel` joins neighbours of one role as text blocks of one turn. The prompt says
-  "Answer the last user message" (`application/core/chat/infra/adapters/chat-assistant.llm.ts`), so
-  the reply may answer the old question too. How the model weighs the two texts needs a live call
-  and was not run; left until one shows it. Ways out: leave an unanswered message out of the
-  context, which also hides it from a later question about it; mark it as unanswered; or say in the
-  prompt what such a turn means.
+- (2026-12-29) A question whose reply failed or was cancelled is sent with a label of how it ended
+  (`ChatContextBuilder.build`), in one user turn with the question after it, as `groupMessages` of
+  Effect's `AnthropicLanguageModel` joins neighbours of one role as text blocks of one turn. How
+  the model weighs the label, and whether it still answers the old question too, needs a live call
+  and was not run.
 
 - (2026-12-26) A repository's `update` of a list writes each record by a statement of its own, one
   after another (`DbUpdate.updateEach`, `packages/db/db-update.ts`, called by
@@ -878,8 +874,8 @@ The docs:
   Runs](database.md#stuck-runs)). Way out: the chat's read takes its active Run first, then the
   newest.
 - (2026-12-29) A cancelled question has no retry (`409 RunNotRetryableError`, `run-policy.ts`), and
-  its text still goes to the model with the next question, as a failed one's does. To decide with
-  the web's Retry button.
+  its text still goes to the model with the next question, labelled as stopped, as a failed one's
+  does with a label of its own. To decide with the web's Retry button.
 - (2026-12-29) A Run whose three deliveries failed, whose send was lost or whose event does not
   decode stays active until a Cancel or the chat's delete, and holds a place in the user's limit
   ([database.md › Stuck Runs](database.md#stuck-runs)). Left on the owner's word (2026-12-29), with

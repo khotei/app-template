@@ -1,6 +1,7 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Option, Schema } from 'effect'
 
+import { ChatContextBuilder } from '#chat/domain/chat-context/chat-context-builder'
 import { ChatContextCutter } from '#chat/domain/chat-context/chat-context-cutter'
 import { AssistantMessage, type ContextMessage, Message } from '#chat/domain/message/message.model'
 import { CompletedRun } from '#chat/domain/run/run.model'
@@ -180,7 +181,7 @@ describe('ChatContextCutter.cutIfDue', () => {
   })
 
   it.prop(
-    'leaves a tail of at least one message and summarises those before it, or all when none are',
+    'leaves a tail of at least one message and summarises those before it as they are sent, or all when none are',
     {
       limit: Schema.Int.check(Schema.isBetween({ maximum: 100_000, minimum: 1 })),
       messages: Schema.Array(Message).check(Schema.isBetweenLength(1, 8)),
@@ -193,7 +194,10 @@ describe('ChatContextCutter.cutIfDue', () => {
       const head = messages.length - remain.length
       assert.isNotEmpty(remain)
       assert.deepStrictEqual<ReadonlyArray<Message>>(remain, Arr.drop(messages, head))
-      assert.deepStrictEqual(toSummarise, head === 0 ? messages : Arr.take(messages, head))
+      assert.deepStrictEqual(
+        toSummarise,
+        ChatContextBuilder.build(Option.none(), head === 0 ? messages : Arr.take(messages, head)),
+      )
     },
   )
 })

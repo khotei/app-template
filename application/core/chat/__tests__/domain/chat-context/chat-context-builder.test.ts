@@ -2,7 +2,15 @@ import { assert, describe, it } from '@effect/vitest'
 import { Option } from 'effect'
 
 import { ChatContextBuilder } from '#chat/domain/chat-context/chat-context-builder'
-import { userMessageAt } from '#testing/chat/chat.test-fixture'
+import {
+  assistantMessageAt,
+  cancelledRun,
+  completedRun,
+  failedRun,
+  queuedRun,
+  startedRun,
+  userMessageAt,
+} from '#testing/chat/chat.test-fixture'
 
 describe('ChatContextBuilder.build', () => {
   const ofWhat = userMessageAt(3, 'Of what?')
@@ -21,5 +29,39 @@ describe('ChatContextBuilder.build', () => {
       },
       ofWhat,
     ])
+  })
+
+  it.each([
+    {
+      label: '[The user stopped this request before it was answered]',
+      run: cancelledRun,
+      status: 'cancelled',
+    },
+    {
+      label: '[This request failed with an error and was not answered]',
+      run: failedRun,
+      status: 'failed',
+    },
+  ])(
+    'follows a question whose Run is $status with a label of its own, before the next question',
+    ({ label, run }) => {
+      const whatIsThis = userMessageAt(1, 'What is this?', run)
+
+      assert.deepStrictEqual(ChatContextBuilder.build(Option.none(), [whatIsThis, ofWhat]), [
+        whatIsThis,
+        { author: 'user', text: label },
+        ofWhat,
+      ])
+    },
+  )
+
+  it.each([
+    { run: queuedRun, status: 'queued' },
+    { run: startedRun, status: 'started' },
+    { run: completedRun, status: 'completed' },
+  ])('labels no question whose Run is $status', ({ run }) => {
+    const messages = [userMessageAt(1, 'What is this?', run), assistantMessageAt(2, 'A photo.')]
+
+    assert.deepStrictEqual(ChatContextBuilder.build(Option.none(), messages), messages)
   })
 })
