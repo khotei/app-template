@@ -5,12 +5,13 @@ import { TestClock } from 'effect/testing'
 import { isUuidV7 } from '@app-template/packages/testing'
 
 import { RunFactory } from '#chat/domain/run/run-factory'
-import { FailedRun, QueuedRun } from '#chat/domain/run/run.model'
+import { CompletedRun, FailedRun, QueuedRun } from '#chat/domain/run/run.model'
 import {
   cancelledRun,
   chatId,
   completedRun,
   failedRun,
+  messageId,
   owner,
   queuedRun,
   retriedRun,
@@ -55,6 +56,54 @@ describe('RunFactory.buildQueuedRun', () => {
   )
 })
 
+describe('RunFactory.buildNextRun', () => {
+  it.effect('makes a new queued Run in the chat, for its owner, of a new user message', () =>
+    Effect.gen(function* () {
+      yield* TestClock.setTime(1000)
+
+      const next = yield* RunFactory.buildNextRun(completedRun)
+
+      const { id, userMessageId } = next
+      assert.isTrue(isUuidV7(id) && isUuidV7(userMessageId))
+      assert.lengthOf(Arr.dedupe([id, userMessageId, completedRun.id, messageId]), 4)
+      assert.deepStrictEqual(next, new QueuedRun({ ...retriedRun, id, userMessageId }))
+    }),
+  )
+
+  it.effect.each([
+    { at: 5000, createdAt: 5001, name: 'a millisecond after a Run made now', updated: 0 },
+    { at: 5001, createdAt: 5001, name: 'now, after a Run a millisecond old', updated: 0 },
+    {
+      at: 1000,
+      createdAt: 5001,
+      name: 'a millisecond after a Run dated ahead of the clock',
+      updated: 0,
+    },
+    {
+      at: 1000,
+      createdAt: 7001,
+      name: 'a millisecond after the last write of a Run written ahead of the clock',
+      updated: 7000,
+    },
+  ])('dates the Run $name, its last write now', ({ at, createdAt, updated }) =>
+    Effect.gen(function* () {
+      yield* TestClock.setTime(at)
+      const newest = new CompletedRun({
+        ...completedRun,
+        createdAt: DateTime.makeUnsafe(5000),
+        updatedAt: DateTime.makeUnsafe(updated),
+      })
+
+      const next = yield* RunFactory.buildNextRun(newest)
+
+      assert.deepStrictEqual(Struct.pick(next, ['createdAt', 'updatedAt']), {
+        createdAt: DateTime.makeUnsafe(createdAt),
+        updatedAt: DateTime.makeUnsafe(at),
+      })
+    }),
+  )
+})
+
 describe('RunFactory.buildRetryRun', () => {
   it.effect('makes a new queued Run of the user message the failed Run left with no reply', () =>
     Effect.gen(function* () {
@@ -69,28 +118,6 @@ describe('RunFactory.buildRetryRun', () => {
 
       assert.isTrue(isUuidV7(retry.id) && retry.id !== failed.id)
       assert.deepStrictEqual(retry, new QueuedRun({ ...queuedRun, id: retry.id }))
-    }),
-  )
-
-  it.effect.each([
-    { at: 5000, createdAt: 5001, name: 'a millisecond after a failed Run made now' },
-    { at: 5001, createdAt: 5001, name: 'now, after a failed Run a millisecond old' },
-    {
-      at: 1000,
-      createdAt: 5001,
-      name: 'a millisecond after a failed Run dated ahead of the clock',
-    },
-  ])('dates the retry $name, its last write now', ({ at, createdAt }) =>
-    Effect.gen(function* () {
-      yield* TestClock.setTime(at)
-      const failed = new FailedRun({ ...failedRun, createdAt: DateTime.makeUnsafe(5000) })
-
-      const retry = yield* RunFactory.buildRetryRun(failed)
-
-      assert.deepStrictEqual(Struct.pick(retry, ['createdAt', 'updatedAt']), {
-        createdAt: DateTime.makeUnsafe(createdAt),
-        updatedAt: DateTime.makeUnsafe(at),
-      })
     }),
   )
 })

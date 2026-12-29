@@ -336,7 +336,7 @@ and in brackets its caller; every move is written under the status read ([Guards
 
 ```mermaid
 stateDiagram-v2
-  [*] --> queued: RunFactory.buildQueuedRun, buildRetryRun (CreateChatUseCase, AskMessageUseCase, RetryMessageUseCase)
+  [*] --> queued: RunFactory.buildQueuedRun, buildNextRun, buildRetryRun (CreateChatUseCase, AskMessageUseCase, RetryMessageUseCase)
   queued --> started: RunFactory.moveToStarted (the reply)
   queued --> failed: RunFactory.moveToFailed (the create's, the ask's or the retry's refused send;
   the next ask or retry, on an overdue Run)
@@ -371,8 +371,9 @@ under the status read, and the chat takes the next ask at once. Nothing tells th
 still waiting is skipped; an answer being written goes on, is billed, and dies on its last write,
 which leaves no reply: one `queue message failed`, and the next delivery is skipped. Its Run has left
 the count of active Runs, so by cancelling and asking again a user holds more billed requests at once
-than the limit, as by deleting a chat. A Cancel that meets the worker's start or the reply's end may
-die, a bare `500` that stores nothing.
+than the limit, as by deleting a chat. A Cancel that meets the worker's start, the reply's end or
+another Cancel may die, a bare `500` that stores nothing; a refused send that meets a Cancel answers
+the same `500`, its Run left `cancelled`.
 
 The 16 minutes are one more than a reply queue's visibility, itself longer than a Lambda's handling.
 Age cannot tell a dead Run from one waiting in a longer backlog: such a Run shows `failed`, and is

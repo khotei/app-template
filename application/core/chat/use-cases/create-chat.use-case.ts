@@ -64,7 +64,8 @@ export class CreateChatUseCase extends Context.Service<
       const event = new UserMessageCreated({ ...ids, runId: message.run.id })
       /*
        * Unheard, the Run would stay queued: SQS's refusal fails it as stored, with its full text.
-       * One a worker finished meanwhile, as SQS took the event after all, dies on the write's guard.
+       * One a worker took meanwhile, as SQS took the event after all, or its user cancelled dies on
+       * the write's guard.
        */
       const sent = yield* userMessages.send(event).pipe(
         Effect.as(message.run),

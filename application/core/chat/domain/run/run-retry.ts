@@ -9,7 +9,7 @@ import { type QueuedRun, RunNotRetryableError } from '#chat/domain/run/run.model
 /** A failed Run's message given another Run. */
 export class RunRetry {
   /**
-   * The next Run of the message the newest Run left with no reply; `RunNotRetryableError` where
+   * The next Run of the message the newest Run failed to answer; `RunNotRetryableError` where
    * the chat has no Run or its newest, an overdue one failed at `now`, is not retryable.
    */
   static readonly buildQueuedRun = (

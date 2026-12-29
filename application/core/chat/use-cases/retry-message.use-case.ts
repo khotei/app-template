@@ -67,7 +67,8 @@ export class RetryMessageUseCase extends Context.Service<
       })
       /*
        * Unheard, the Run would stay queued: SQS's refusal fails it as stored, with its full text.
-       * One a worker finished meanwhile, as SQS took the event after all, dies on the write's guard.
+       * One a worker took meanwhile, as SQS took the event after all, or its user cancelled dies on
+       * the write's guard.
        */
       return yield* retriedMessages.send(event).pipe(
         Effect.as(queued),

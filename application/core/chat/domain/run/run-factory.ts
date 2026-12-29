@@ -10,6 +10,7 @@ import {
   CompletedRun,
   FailedRun,
   QueuedRun,
+  type Run,
   type RunUsage,
   StartedRun,
 } from '#chat/domain/run/run.model'
@@ -35,19 +36,28 @@ export class RunFactory {
   })
 
   /**
-   * The next Run of the user message `failed` left with no reply, dated after it even where the
-   * host that made `failed` has its clock ahead: the chat's newest Run, by that date, is the one a
-   * retry is allowed by, so an older date would let the message be retried again.
+   * The next Run of the chat of `newest`, a new user message's if not given one, dated after
+   * `newest` was made and last written even where the host that did so has its clock ahead. The
+   * chat's newest Run, by that date, is the one an ask or a retry is allowed by, so an older date
+   * would hide an active Run, and a completed Run's last write is no earlier than its reply, which
+   * the next question follows.
    */
-  static readonly buildRetryRun = Effect.fnUntraced(function* (
-    failed: FailedRun,
+  static readonly buildNextRun = Effect.fnUntraced(function* (
+    newest: Run,
+    fields: Types.Simplify<Partial<Pick<QueuedRun, 'userMessageId'>>> = {},
   ): Effect.fn.Return<QueuedRun> {
     const now = yield* DateTime.now
+    const lastWrite = DateTime.max(newest.createdAt, newest.updatedAt)
     return yield* RunFactory.buildQueuedRun({
-      ...Struct.pick(failed, ['chatId', 'userId', 'userMessageId']),
-      createdAt: DateTime.max(now, DateTime.addDuration(failed.createdAt, '1 millis')),
+      ...Struct.pick(newest, ['chatId', 'userId']),
+      ...fields,
+      createdAt: DateTime.max(now, DateTime.addDuration(lastWrite, '1 millis')),
     })
   })
+
+  /** The next Run of the user message `failed` left with no reply. */
+  static readonly buildRetryRun = (failed: FailedRun): Effect.Effect<QueuedRun> =>
+    RunFactory.buildNextRun(failed, Struct.pick(failed, ['userMessageId']))
 
   static readonly moveToStarted = (queued: QueuedRun): StartedRun =>
     new StartedRun({ ...queued, status: 'started' })
