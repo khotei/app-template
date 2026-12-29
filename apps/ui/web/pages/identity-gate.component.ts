@@ -30,9 +30,10 @@ export const IdentityGate = Html.component({
     const ApiFailed = CenteredPage(
       h,
       InlineAlert(h, `${IdentityText.apiFailed} Try again in a minute.`),
-      Button(h, { tone: 'primary' })
-        .on('click', IdentityGateMessage.ClickedTryAgain())
-        .children(Icon(h, 'rotateCw'), 'Try again'),
+      Button(h, { onPress: IdentityGateMessage.ClickedTryAgain(), tone: 'primary' }).children(
+        Icon(h, 'rotateCw'),
+        'Try again',
+      ),
     )
     const CookieBlocked = CenteredPage(
       h,

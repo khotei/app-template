@@ -480,7 +480,13 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
 - **Scope.** `AppShell` around the home page and a chat, with slots for the list, the limit and the
   user; the header's place in `PageFrame`; `Drawer`, `Tooltip`, a row of the panel. One scenario of
   the panel's calls for the tests of `Pages`, so a later request does not break every case. The
-  kit gains what the design draws here first: glass at 62 %, a lit button, thin icons.
+  kit gains what the design draws here first: glass at 62 %, a lit button, thin icons, and icons
+  with a `rect` or a `circle` in them (the panel, "more"), which `Icon` does not hold yet; a height
+  of `Button` under 44 px; a `Card` with a padding, a radius and a shadow of its own for the menu
+  and the title.
+- **Differs from the design today.** `PageFrame` draws the light at the top of every page, the design
+  on the home page alone: a chat's panel is flat, and its light and grain stand on the ground around
+  it.
 - **Out of scope.** The list and the limit, which fill the slots later; the menu of a signed-in
   user.
 - **Status.** Planned.
@@ -562,9 +568,9 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
 - **Goal.** Each state of an open chat looks as designed: "Thinking" with its seconds, a placeholder
   while the messages load, the way back to the end, a chat not found, a server that does not answer.
 - **Scope.** `Orb`, `Thinking`, the states of `Chat`. The notice of a lost api covers the first
-  question in a window 1100 px wide (seen in L1's run). A link that looks as a button does. A
-  button that waits takes its handler by `onPress`: with `focusableWhenDisabled` and a chained click
-  it compiles and dies at render.
+  question in a window 1100 px wide (seen in L1's run). A link that looks as a button does,
+  standing beside `Button` over the same look; made by this ticket or by
+  [`app-shell`](#43-app-shell).
 - **Status.** Planned.
 
 ### 51. `home-look`
@@ -574,6 +580,9 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
 - **Scope.** `Orb`, `FieldBox`, `Chip`, `Prompts`, `AskForm`; a title of the home page's own: today
   every page has the one of `apps/ui/web/index.html`, which goes once pages set theirs. The first to
   start of this ticket and [`chat-title`](#46-chat-title) does that.
+- **Open question for its Shape.** When the metal rim of Send turns: in the design all the while the
+  field has the focus, so also as the user types; today on Send's own focus alone. Proposed: as in
+  the design, still under reduced motion.
 - **Status.** Planned.
 
 ### 52. `usage-limit`
