@@ -549,15 +549,15 @@ kernel of their own, `apps/ui/kernel/`, always written with its owner.
 _Avoid_: Shared kernel, common, core, shared, utils, platform
 
 **UI application**:
-The workspace `apps/ui/application/`: what any interface knows of the api, its models, texts and
+The workspace `apps/ui/application/`: what any interface knows of the api, its models and
 repositories, in modules cut as a backend's are, over the interfaces' kernel. An interface (the web)
 is its host: it closes the ports the UI application leaves open and starts up.
 _Avoid_: Client (the api's), application (alone, the backend's), frontend, web, shared
 
 **Headless layer**:
 The workspace `apps/ui/headless/`: what an interface does on a screen, without the screen, its
-queries, Commands and logics over the UI application. Each interface with a screen adds its views. A
-working name.
+queries, Commands, logics and texts over the UI application. Each interface with a screen adds its
+views. A working name.
 _Avoid_: View model, presentation, UI application (the layer below)
 
 **Package**:

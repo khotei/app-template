@@ -1,5 +1,3 @@
-export { AskText } from '#chat/domain/ask/ask-text'
-export { ChatText } from '#chat/domain/chat/chat-text'
 export { ChatId } from '#chat/domain/chat/chat.util'
 export { MessagePolicy } from '#chat/domain/message/message-policy'
 export { AssistantMessage, Message, UserMessage } from '#chat/domain/message/message.model'

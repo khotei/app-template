@@ -6,10 +6,10 @@ import {
   ChatLogic,
   ChatScreen,
   ChatScreenPolicy,
+  ChatText,
   ListMessages,
 } from '@app-template/ui-headless/chat/logic'
 import { PageFrame } from '@app-template/ui-packages/web-kit/page-frame.view'
-import { ChatText } from '@app-template/ui/chat/domain'
 
 import { AskForm } from '#chat/ask-form.component'
 import { AskFormBroken } from '#chat/ask-form.view'

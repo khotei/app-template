@@ -1,14 +1,14 @@
 # ui/application
 
-What any interface knows of the api, the web today and a terminal or a bot later: its models, its
-texts and its repositories, over `ui/kernel`, in the forms of the backend's `application/`. It
-imports no `effect/ui`: the reads, the acts and a screen's state are `ui/headless`'s, over it. An
+What any interface knows of the api, the web today and a terminal or a bot later: its models and
+its repositories, over `ui/kernel`, in the forms of the backend's `application/`. It imports no
+`effect/ui`: the reads, the acts, a screen's state and its texts are `ui/headless`'s, over it. An
 interface is its host, as a process is the backend's: it closes the ports and starts up.
 
 - A module `apps/ui/application/<type>/<module>/` takes the type of the backend module of its name.
-  It holds, each folder only where it has files: `domain/`, the models, factories, policies and the
-  texts that say in words what they hold; `infra/`, the repository, which has a factory build a model
-  from the api's answer. `services/` comes with the first flow two Commands share.
+  It holds, each folder only where it has files: `domain/`, the models, factories and policies;
+  `infra/`, the repository, which has a factory build a model from the api's answer. `services/`
+  comes with the first flow two Commands share.
 - Order inside a module: `domain/` ← `infra/` ← `services/`.
 - The core model of a module is declared here, never taken from a backend's module: the api is read
   as a database is, by `infra/` alone, and it keeps the backend's words. An error is not declared: a
@@ -16,9 +16,7 @@ interface is its host, as a process is the backend's: it closes the ports and st
   method.
 - The ports an interface closes, as `environment-comes-from-the-host` asks, are `HttpClient`, the
   api's address and, once a text shows a time, the time zone; `infra/` and the kernel read them.
-- A sentence of `domain/` says what happened, in words any interface can say. What its user does
-  next ("Reload the page.") is the interface's.
-- Entries: `/<module>/domain`, the models, policies and texts; `/<module>`, the services and the
+- Entries: `/<module>/domain`, the models and policies; `/<module>`, the services and the
   repository, the union of each of its methods and each class of them. Each entry exports a class
   too that only an inferred type of `ui/headless` or of a view names (TS2883).
 - Its tests aside, it imports `effect` and, of the workspaces, `@app-template/ui-kernel` and, in
