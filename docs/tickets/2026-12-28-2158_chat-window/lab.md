@@ -489,6 +489,9 @@ Reading order in each: model, its callers, their tests.
   the client's errors on (L1.34). Then, "Is it good place to re-export? […] Or inside repository??":
   inside the repository, which takes the chat's errors from the contract, and the kernel names none
   of them (L1.35). The files and types of the steps above are as they were planned.
+- `[D]` 2026-12-29, the same review: "What about factories like we have on backend? […] I assume we
+  should have same quality of factories which we have backend application domains." The interface's
+  messages are made by its own `MessageFactory` (L1.37).
 
 The states of the chat, as the owner agreed to them:
 

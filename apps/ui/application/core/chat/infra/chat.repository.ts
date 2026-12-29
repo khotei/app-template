@@ -11,9 +11,9 @@ import {
 import { ApiClient, ApiError, IdentityUnknownError } from '@app-template/ui-kernel/api-client'
 
 import type { ChatId } from '#chat/domain/chat/chat.util'
-import { AssistantMessage, type Message, UserMessage } from '#chat/domain/message/message.model'
-import type { MessageId, MessageText } from '#chat/domain/message/message.util'
-import type { RunStatus } from '#chat/domain/run/run.model'
+import { MessageFactory } from '#chat/domain/message/message-factory'
+import type { Message, UserMessage } from '#chat/domain/message/message.model'
+import type { MessageText } from '#chat/domain/message/message.util'
 
 /** The api's own refusals of a chat's calls, which its readers take from here. */
 export {
@@ -40,16 +40,6 @@ type AskMessageError = typeof AskMessageError.Type
 export const ListMessagesError = Schema.Union([ApiError, ChatNotFoundError, IdentityUnknownError])
 export type ListMessagesError = typeof ListMessagesError.Type
 
-const toUserMessage = ({
-  id,
-  run,
-  text,
-}: {
-  readonly id: MessageId
-  readonly run: { readonly status: RunStatus }
-  readonly text: string
-}) => new UserMessage({ id, runStatus: run.status, text })
-
 /** What the api keeps of the user's chats; a call that fails ends in the error of the api's client. */
 export class ChatRepository extends Context.Service<
   ChatRepository,
@@ -73,7 +63,7 @@ export class ChatRepository extends Context.Service<
     return {
       askMessage: Effect.fn('ChatRepository.askMessage')(
         ({ chatId, text }) => chats.askMessage({ params: { chatId }, payload: { text } }),
-        Effect.map((message) => toUserMessage(message)),
+        Effect.map((asked) => MessageFactory.buildUserMessage(asked.run, asked)),
       ),
       create: Effect.fn('ChatRepository.create')(
         ({ text }) => chats.create({ payload: { message: { text } } }),
@@ -85,8 +75,8 @@ export class ChatRepository extends Context.Service<
           Arr.map(messages, (message) =>
             Match.value(message).pipe(
               Match.discriminatorsExhaustive('author')({
-                assistant: ({ id, text }) => new AssistantMessage({ id, text }),
-                user: (asked) => toUserMessage(asked),
+                assistant: (said) => MessageFactory.buildAssistantMessage(said),
+                user: (asked) => MessageFactory.buildUserMessage(asked.run, asked),
               }),
             ),
           ),
