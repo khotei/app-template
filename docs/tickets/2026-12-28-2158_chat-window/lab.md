@@ -41,7 +41,7 @@ plan, by runs over a scratch copy of the web:
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
 | L1 | Ask, see the reply, ask on, in plain text, with every error and state; the "API status" panel goes · `make app-start`: ask on `/`, get the reply, ask again, reload | minimal | build | in progress |
-| L2 | The design's look: a reply in Markdown, a code block with Copy, the orb and the prompts of Home, the seconds beside "Thinking", the counter of a long text, a placeholder of messages while they load, the way back to the end of a long chat as one asks, the time a limit renews, a narrow screen · the same, beside the design | minimal | build | todo |
+| L2 | The design's look, split by the owner's roadmap into the tickets `kit-base`, `reply-markdown`, `chat-waiting`, `home-look`, `chat-history` and `chat-title` of `docs/knowledge/roadmap.md` on `main`, a PR each into `feat/chat-window` | minimal | build | moved to those tickets |
 
 Resume: L1, built and reviewed, waiting for the owner to read it. Reread `.claude/skills/lab/SKILL.md`, then
 `step.md` and `branches.md`.
@@ -457,6 +457,9 @@ Reading order in each: model, its callers, their tests.
 - `[N:ai]` Back to a form that lost its user brings it as `Idle`, so one more ask can go out and be
   refused: the history outlives a reload, after which the user is a new one and may ask.
 
+- `[N:ai]` 2026-12-29, L1.24 on the owner's machine: `make check` passed, and S15, R14, R15 and F8 of
+  `docs/knowledge/regression.md` held in Chrome with the real api, 2 asks billed.
+
 ## Knowledge
 
 - `[D]` 2026-12-28 No retry of a request for now: a failure is said at once by the notice of PR 247.
@@ -474,6 +477,10 @@ Reading order in each: model, its callers, their tests.
 - `[D]` 2026-12-28 Two steps, each a PR into `feat/chat-window`: the working chat, then its look.
 - `[D]` 2026-12-28 The code of the UI is built test first too, seen in the commits, and its tests are
   held to how the backend's are written.
+- `[D]` 2026-12-29 Inside one workspace of `apps/ui/` a part is imported by `#`: "if this under the
+  same package (package json) then they should use '#'". The backend's workspaces wait for an answer.
+- `[D]` 2026-12-29 The kit is `web-kit` of `ui/packages`: "move kit to packages. name it web-kit."
+- `[D]` 2026-12-29 `feat/chat-window` stays the base for the rest of the chat.
 
 The states of the chat, as the owner agreed to them:
 
@@ -500,12 +507,17 @@ The states of the chat, as the owner agreed to them:
 - That a 401 means a user unknown is said in the web; a second interface would want it in `generic/identity/logic/` — `apps/ui/web/pages/user-unknown-notifier.component.ts` — open
 - A question sent twice where the api took it and its answer was lost on the way — L1 — open
 - A draft is lost on a reload, also on the one the notice of a user unknown asks for; keeping it needs
-  a store of the browser — `apps/ui/application/core/chat/logic/ask-form.logic.ts` — open
+  a store of the browser — `apps/ui/application/core/chat/logic/ask-form.logic.ts` — open, left here
+  by the owner on 2026-12-29
+- At a width of 1100 px a notice covers the first question of a chat —
+  `apps/ui/packages/web-kit/toasts.view.ts` — open, for `chat-waiting`
+- No page has a title, so effect/ui's router announces the bare address to a screen reader —
+  `apps/ui/web/pages/pages.route.ts` — open, for `home-look` and `chat-title`
 - A reply that came or failed between a lost ask and the next read is drawn and not announced to a
   screen reader — `apps/ui/application/core/chat/logic/chat-news.logic.ts` — open
 - A text with a NUL turns Send off with no word why —
   `apps/ui/web/features/chat/ask-form.view.ts` — open
 - The page's script is 528 kB, 183 kB gzipped, over the 500 kB Vite warns at; Markdown adds to it —
-  `apps/ui/web/vite.config.ts` — open, for L2
+  `apps/ui/web/vite.config.ts` — open, for `reply-markdown`
 - `ApiClientListener` reads `ApiClientEvents` by `Effect.map`, where `effect-generator-form` asks for a
   generator — `apps/ui/application/generic/api-client/logic/api-client-listener.logic.ts` — open
