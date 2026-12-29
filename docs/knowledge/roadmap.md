@@ -729,7 +729,8 @@ item moves it into its own `Later` and deletes it here.
 - (2026-12-26) A worker killed during a reply (`kill -9`, seen by hand under `make app-start`,
   [regression.md](regression.md#known-deviations), F4). Nothing restarts it and no line says so:
   its Run stays `started`, and the chat refuses every ask and retry with 409 until the app is
-  started again. And the reply's request leaves no usage, so a user's limit and the global budget
+  started again, or the user cancels the Run, which frees the ask alone. And the reply's request
+  leaves no usage, so a user's limit and the global budget
   miss it, though [ai.md](ai.md#each-requests-usage) promises a usage for every request the
   provider may bill: `recordRequests` (`kernel/llm/llm.client.ts:46`) writes one only as the
   request's effect exits, which a SIGKILL never lets it do (`GET /usage` counted the same calls

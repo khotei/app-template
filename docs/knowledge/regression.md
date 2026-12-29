@@ -303,7 +303,7 @@ What a regression run sees and does not report as new:
   [roadmap.md](roadmap.md#from-chat-domain-unions).
 - **F4, a dead worker goes unnoticed under `make app-start`.** Nothing restarts it and no line says
   so; its Run stays `started`, and the chat refuses every ask and retry with 409 until the app is
-  started again. Open: [roadmap.md](roadmap.md#from-chat-domain-unions).
+  started again, or the user cancels the Run, which frees the ask alone. Open: [roadmap.md](roadmap.md#from-chat-domain-unions).
 - **F4, the killed reply leaves no usage**, as the process that would have written it is gone, so a
   limit misses that request, though [ai.md](ai.md#each-requests-usage) promises a usage for every
   request the provider may bill. Whether the provider billed it was not seen. Open:
