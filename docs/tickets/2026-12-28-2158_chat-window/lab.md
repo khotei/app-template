@@ -67,7 +67,7 @@ Resume: L1, built and reviewed, waiting for the owner to read it. Reread `.claud
 - `interface-case-at-its-driver` and `rule-tested-once-at-its-lowest-unit`: a rule has its cases at its own unit, a whole-page Play shows only what the parts show together (Tests).
 
 *First of their kind, and the data model:*
-- **D1. The interface's `UserMessage` holds `runStatus`, not a Run.** `{ id, runStatus, text }` and `AssistantMessage { id, text }`. Cost: a Run's times or a retry (L2 or later) change this model.
+- **D1. The interface's `UserMessage` holds `runStatus`, not a Run.** `{ author: 'user', id, runStatus, text }` and `AssistantMessage { author: 'assistant', id, text }`, a union by `author` as the backend's and the api's are (L1.33, the owner's review). Cost: a Run's times or a retry (L2 or later) change this model.
 - **D2. A poll.** `ListMessages.refetchInterval` gives 2 s, 10 s or nothing. `refetchOnVisibility` and `refetchOnConnectivity` are `false`.
   - Probed: with the defaults, a finished chat and a user unknown are read once more at each return to the tab, against "reads nothing more".
   - With both off, a read that fell due while the tab was hidden or offline still runs on return.

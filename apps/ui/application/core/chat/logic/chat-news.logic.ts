@@ -1,6 +1,6 @@
-import { Array as Arr, Match, Option, Schema } from 'effect'
+import { Array as Arr, Option, Schema } from 'effect'
 
-import type { Message } from '#chat/domain/message/message.model'
+import { Message } from '#chat/domain/message/message.model'
 import { ChatScreen } from '#chat/logic/chat-screen.logic'
 
 /** What came to a chat while it was open, which an interface tells a user who does not look. */
@@ -18,9 +18,9 @@ const buildLastNews = (messages: ReadonlyArray<Message>): ChatNews =>
   Option.match(Arr.last(messages), {
     onNone: () => 'none' as const,
     onSome: (message) =>
-      Match.valueTags(message, {
-        AssistantMessage: () => 'replied' as const,
-        UserMessage: () => 'replyFailed' as const,
+      Message.match(message, {
+        assistant: () => 'replied' as const,
+        user: () => 'replyFailed' as const,
       }),
   })
 

@@ -1,8 +1,8 @@
-import { Array as Arr, Match } from 'effect'
+import { Array as Arr } from 'effect'
 import type { Html } from 'effect/ui/html'
 
 import { Card } from '@app-template/ui-packages/web-kit/card.view'
-import { ChatText, type Message, type RunStatus } from '@app-template/ui/chat/domain'
+import { ChatText, Message, type RunStatus } from '@app-template/ui/chat/domain'
 import type { ChatNews } from '@app-template/ui/chat/logic'
 
 const newsTexts = {
@@ -30,11 +30,9 @@ const MessageItem = <M>(h: Html.H<M>, message: Message) =>
     .key(message.id)
     .class('flex flex-col gap-2')
     .children(
-      Match.valueTags(message, {
-        AssistantMessage: ({ text }) => [
-          h.article.attr('aria-label', 'Reply').children(Text(h, text)),
-        ],
-        UserMessage: ({ runStatus, text }) => [
+      Message.match(message, {
+        assistant: ({ text }) => [h.article.attr('aria-label', 'Reply').children(Text(h, text))],
+        user: ({ runStatus, text }) => [
           Card(h).class('max-w-4/5 self-end').children(Text(h, text)),
           isReplyFailed[runStatus] && ReplyFailed(h),
         ],
