@@ -15,6 +15,7 @@ import {
   RunUsage,
 } from '#chat/domain/run/run.model'
 import {
+  cancelledRun,
   completedRun,
   failedRun,
   queuedRun,
@@ -26,9 +27,9 @@ import { defectOf, rowOf } from '#testing/chat/chat.test-util'
 /** A failure as the `runs` table holds it, on a row whose status holds none. */
 const failure = failedRun.failure
 
-/** What `Run`'s union expects of a row no Run of it decodes: one of its four statuses. */
+/** What `Run`'s union expects of a row no Run of it decodes: one of its five statuses. */
 const noRunOfItsUnion =
-  'Expected { readonly "status": "queued", ... } | { readonly "status": "started", ... } | { readonly "status": "completed", ... } | { readonly "status": "failed", ... }'
+  'Expected { readonly "status": "queued", ... } | { readonly "status": "started", ... } | { readonly "status": "completed", ... } | { readonly "status": "failed", ... } | { readonly "status": "cancelled", ... }'
 
 /** What `ActiveRun`'s union expects of a row no active Run decodes: one of its two statuses. */
 const noActiveRun =
@@ -81,7 +82,7 @@ describe('Run', () => {
   // The union refuses the row whole and keeps no input, so the refused status is not read back.
   it.effect('refuses a row of a status no Run has, as no Run of its union', () =>
     Effect.gen(function* () {
-      const row = yield* rowOf(Run)(queuedRun, { status: 'cancelled' })
+      const row = yield* rowOf(Run)(queuedRun, { status: 'paused' })
 
       const defect = yield* defectOf(SchemaRowCodec.decodeUnknownOne(Run)(row))
 
@@ -147,10 +148,13 @@ describe('ActiveRun', () => {
 })
 
 describe('FinishedRun', () => {
-  it('holds a completed and a failed Run, and no active one', () => {
+  it('holds a completed, a failed and a cancelled Run, and no active one', () => {
     assert.deepStrictEqual(
-      Arr.map([queuedRun, startedRun, completedRun, failedRun], Schema.is(FinishedRun)),
-      [false, false, true, true],
+      Arr.map(
+        [queuedRun, startedRun, completedRun, failedRun, cancelledRun],
+        Schema.is(FinishedRun),
+      ),
+      [false, false, true, true, true],
     )
   })
 })

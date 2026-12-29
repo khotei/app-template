@@ -330,9 +330,9 @@ leaves only bytes no row names. SQS joins none either: the sends follow the comm
 ## A Run's life
 
 A Run has the statuses of `runStatuses` (`kernel/data/chat/run.table.ts`); `queued` and
-`started` are active, `completed` and `failed` end it. Each arrow is the model's factory whose Run
-`RunRepository.insert` stores (the first) or `RunRepository.update` writes (every other), and in
-brackets its caller; every move is written under the status read ([Guards](#guards)).
+`started` are active, `completed`, `failed` and `cancelled` end it. Each arrow is the model's factory
+whose Run `RunRepository.insert` stores (the first) or `RunRepository.update` writes (every other),
+and in brackets its caller; every move is written under the status read ([Guards](#guards)).
 
 ```mermaid
 stateDiagram-v2
@@ -343,8 +343,11 @@ stateDiagram-v2
   started --> completed: RunFactory.moveToCompleted (the reply)
   started --> failed: RunFactory.moveToFailed (the reply's tail; its start, on a Run some
   worker started; the next ask or retry, on an overdue Run)
+  queued --> cancelled: RunFactory.moveToCancelled (the user's Cancel)
+  started --> cancelled: RunFactory.moveToCancelled (the user's Cancel)
   completed --> [*]
   failed --> [*]
+  cancelled --> [*]
 ```
 
 ## Stuck Runs

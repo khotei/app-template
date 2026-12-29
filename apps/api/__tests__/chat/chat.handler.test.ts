@@ -15,6 +15,7 @@ import {
   UserMessage,
 } from '@app-template/application/chat/domain'
 import {
+  cancelledRun,
   chat,
   completedRun,
   failedRun,
@@ -625,6 +626,7 @@ describe('chats', () => {
     { keys: runKeys, run: startedRun },
     { keys: [...runKeys, 'assistantMessageId'], run: completedRun },
     { keys: runKeys, run: failedRun },
+    { keys: runKeys, run: cancelledRun },
   ])(
     'a $run.status Run reaches the wire by its own keys alone, never its failure or usage',
     ({ run, keys }) =>

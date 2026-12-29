@@ -7,6 +7,7 @@ import { isUuidV7 } from '@app-template/packages/testing'
 import { RunFactory } from '#chat/domain/run/run-factory'
 import { FailedRun, QueuedRun } from '#chat/domain/run/run.model'
 import {
+  cancelledRun,
   chatId,
   completedRun,
   failedRun,
@@ -126,6 +127,15 @@ describe('RunFactory.moveToFailed', () => {
       })
       assert.strictEqual(failed.failure.cause, Cause.pretty(refused))
       assert.include(failed.failure.cause, 'Error: the broker is down')
+    },
+  )
+})
+
+describe('RunFactory.moveToCancelled', () => {
+  it.each([{ active: queuedRun }, { active: startedRun }])(
+    'cancels a $active.status Run, all else kept',
+    ({ active }) => {
+      assert.deepStrictEqual(RunFactory.moveToCancelled(active), cancelledRun)
     },
   )
 })

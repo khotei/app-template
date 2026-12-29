@@ -41,7 +41,12 @@ export class RunStartedError extends Data.TaggedError('RunStartedError')<{ reado
   }
 }
 
-export class RunFinishedError extends Data.TaggedError('RunFinishedError')<{ readonly id: RunId }> {
+/** A Run that has ended is neither answered nor cancelled. */
+export class RunFinishedError extends Schema.TaggedError<RunFinishedError>()(
+  'RunFinishedError',
+  { id: RunId },
+  { httpApiStatus: 409 },
+) {
   override get message() {
     return `Run ${this.id} has already ended`
   }
@@ -123,10 +128,15 @@ export class FailedRun extends Model.Class<FailedRun>('FailedRun')({
   failure: RunFailure.pipe(Model.Sensitive),
   status: Schema.tag('failed'),
 }) {}
+/** The user cancelled it before its reply was stored. */
+export class CancelledRun extends Model.Class<CancelledRun>('CancelledRun')({
+  ...baseRunFields,
+  status: Schema.tag('cancelled'),
+}) {}
 
 /** Every status is in one of the two: a Run still in flight, or one that has ended. */
 const activeRuns = [QueuedRun, StartedRun] as const
-const finishedRuns = [CompletedRun, FailedRun] as const
+const finishedRuns = [CompletedRun, FailedRun, CancelledRun] as const
 
 export const Run = Model.Union([...activeRuns, ...finishedRuns]).pipe(
   SchemaUnion.toTagged('status'),

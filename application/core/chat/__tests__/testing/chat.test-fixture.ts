@@ -9,6 +9,7 @@ import { ChatId } from '#chat/domain/chat/chat.util'
 import { AssistantMessage, UserMessage } from '#chat/domain/message/message.model'
 import { MessageId } from '#chat/domain/message/message.util'
 import {
+  CancelledRun,
   CompletedRun,
   FailedRun,
   QueuedRun,
@@ -87,6 +88,9 @@ export const failedRun = new FailedRun({
   failure: { cause: 'LlmError: 529 overloaded' },
   status: 'failed',
 })
+
+/** A fixture: `queuedRun` cancelled by its user. */
+export const cancelledRun = new CancelledRun({ ...queuedRun, status: 'cancelled' })
 
 /** A fixture: the Run a retry of `failedRun` queues, a second later. */
 export const retriedRun = new QueuedRun({

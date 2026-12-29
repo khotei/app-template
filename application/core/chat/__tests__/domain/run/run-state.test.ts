@@ -3,7 +3,13 @@ import { DateTime, Option } from 'effect'
 
 import { RunState } from '#chat/domain/run/run-state'
 import { FailedRun, type Run } from '#chat/domain/run/run.model'
-import { completedRun, failedRun, queuedRun, startedRun } from '#testing/chat/chat.test-fixture'
+import {
+  cancelledRun,
+  completedRun,
+  failedRun,
+  queuedRun,
+  startedRun,
+} from '#testing/chat/chat.test-fixture'
 
 /** 16 minutes after `epoch`, when each Run of the cases was written, and the first time past them. */
 const limit = DateTime.makeUnsafe(960_000)
@@ -30,12 +36,13 @@ describe('RunState.failIfOverdue', () => {
     },
   )
 
-  it.each<{ readonly run: Run }>([{ run: completedRun }, { run: failedRun }])(
-    'answers none for a $run.status Run of any age',
-    ({ run }) => {
-      const failed = RunState.failIfOverdue(run, pastLimit)
+  it.each<{ readonly run: Run }>([
+    { run: completedRun },
+    { run: failedRun },
+    { run: cancelledRun },
+  ])('answers none for a $run.status Run of any age', ({ run }) => {
+    const failed = RunState.failIfOverdue(run, pastLimit)
 
-      assert.isTrue(Option.isNone(failed))
-    },
-  )
+    assert.isTrue(Option.isNone(failed))
+  })
 })

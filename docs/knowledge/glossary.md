@@ -110,7 +110,7 @@ _Avoid_: Rerun, resend, regenerate
 **Pickup**:
 The moment a worker takes the Run its event names to answer the user's message
 (`RunPickup.startOrAbandonRun`): a queued Run is started; one found already started is abandoned: it
-is stored as failed. A completed or failed Run is refused (`RunFinishedError`).
+is stored as failed. A Run that has ended is refused (`RunFinishedError`).
 _Avoid_: Claim, receive (SQS's), start (a move to `started` alone)
 
 **Reply**:
@@ -120,9 +120,10 @@ _Avoid_: Response (an HTTP response keeps the word), completion
 
 **Run status**:
 Where a Run is, as `runs` stores it: `queued` (the chat has asked for it), `started` (the
-assistant reads the chat and writes; the text appears whole when it is completed), `completed`, or
+assistant reads the chat and writes; the text appears whole when it is completed), `completed`,
 `failed` (the assistant gave up or declined, or the Run was overdue; the Run keeps the full text of
-what ended it, off the wire). The last two are terminal: a Run in either is finished (`FinishedRun`).
+what ended it, off the wire) or `cancelled` (its user's Cancel). The last three are terminal: a Run
+in one of them is finished (`FinishedRun`).
 _Avoid_: Stage (a deployment's name, [aws.md](aws.md#the-resources)), state, in-progress, pending,
 streaming, generating, done
 
@@ -452,9 +453,10 @@ _Avoid_: Guard (a check by configuration), validator
 **Move**:
 A record's change of status to an allowed next one: a pure transition, a static of the model's
 factory named for the status it reaches (`RunFactory.moveToStarted`, `moveToCompleted`,
-`moveToFailed`), which takes only the variant its arrow starts at, so an arrow the life cycle lacks
-fails typecheck; `RunRepository.update` writes the Run it makes, its where the status the record was
-read in (`runs.update(RunFactory.moveToStarted(queued), { status: [queued.status] })`).
+`moveToFailed`, `moveToCancelled`), which takes only the variant its arrow starts at, so an arrow
+the life cycle lacks fails typecheck; `RunRepository.update` writes the Run it makes, its where the
+status the record was read in
+(`runs.update(RunFactory.moveToStarted(queued), { status: [queued.status] })`).
 _Avoid_: Transition (the move's pure half), state change
 
 **Refusal**:

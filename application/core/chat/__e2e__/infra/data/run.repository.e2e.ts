@@ -147,6 +147,24 @@ const arrows: ReadonlyArray<{
     }),
     name: 'started → failed',
   },
+  {
+    arrow: Effect.gen(function* () {
+      const runs = yield* RunRepository
+      const created = yield* newEarlier
+      const queued = yield* runs.insert(created)
+      return { from: queued, to: RunFactory.moveToCancelled(queued) }
+    }),
+    name: 'queued → cancelled',
+  },
+  {
+    arrow: Effect.gen(function* () {
+      const runs = yield* RunRepository
+      const created = yield* newEarlier
+      const started = yield* runs.insert(RunFactory.moveToStarted(created))
+      return { from: started, to: RunFactory.moveToCancelled(started) }
+    }),
+    name: 'started → cancelled',
+  },
 ]
 
 /** The Run `run` names, read back under its chat and user. */

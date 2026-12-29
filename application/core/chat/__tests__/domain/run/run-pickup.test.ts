@@ -1,9 +1,17 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Effect, Option } from 'effect'
 
+import { assertSchemaEquals } from '@app-template/packages/testing'
+
 import { RunPickup } from '#chat/domain/run/run-pickup'
 import { FailedRun, type Run, RunFinishedError } from '#chat/domain/run/run.model'
-import { completedRun, failedRun, queuedRun, startedRun } from '#testing/chat/chat.test-fixture'
+import {
+  cancelledRun,
+  completedRun,
+  failedRun,
+  queuedRun,
+  startedRun,
+} from '#testing/chat/chat.test-fixture'
 
 describe('RunPickup.startOrAbandonRun', () => {
   it.effect('answers a queued Run started', () =>
@@ -32,14 +40,15 @@ describe('RunPickup.startOrAbandonRun', () => {
     }),
   )
 
-  it.effect.each<{ readonly run: Run }>([{ run: completedRun }, { run: failedRun }])(
-    'refuses a $run.status Run with RunFinishedError, naming it',
-    ({ run }) =>
-      Effect.gen(function* () {
-        const error = yield* RunPickup.startOrAbandonRun(run).pipe(Effect.flip)
+  it.effect.each<{ readonly run: Run }>([
+    { run: completedRun },
+    { run: failedRun },
+    { run: cancelledRun },
+  ])('refuses a $run.status Run with RunFinishedError, naming it', ({ run }) =>
+    Effect.gen(function* () {
+      const error = yield* RunPickup.startOrAbandonRun(run).pipe(Effect.flip)
 
-        assert.instanceOf(error, RunFinishedError)
-        assert.strictEqual(error.id, run.id)
-      }),
+      assertSchemaEquals(RunFinishedError, error, new RunFinishedError({ id: run.id }))
+    }),
   )
 })

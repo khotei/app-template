@@ -751,8 +751,7 @@ describe('ReplyToMessageUseCase', () => {
           yield* Fiber.join(answering)
 
           const updates = yield* repositories.runs.updates
-          assert.instanceOf(again, RunFinishedError)
-          assert.strictEqual(again.id, failedRun.id)
+          assertSchemaEquals(RunFinishedError, again, new RunFinishedError({ id: failedRun.id }))
           assert.deepStrictEqual(yield* ranWith(getRun), [eventOf(retriedRun), eventOf(failedRun)])
           assert.deepStrictEqual(runMoves(updates), ['queued → started', 'started → completed'])
           assert.deepStrictEqual(
@@ -805,8 +804,7 @@ describe('ReplyToMessageUseCase', () => {
         return Effect.gen(function* () {
           const error = yield* reply.pipe(Effect.flip)
 
-          assert.instanceOf(error, RunFinishedError)
-          assert.strictEqual(error.id, completedRun.id)
+          assertSchemaEquals(RunFinishedError, error, new RunFinishedError({ id: completedRun.id }))
           assert.deepStrictEqual(yield* ranWith(getRun), [
             { chatId, id: queuedRun.id, userId: owner },
           ])

@@ -6,6 +6,7 @@ import { MessageFactory } from '#chat/domain/message/message-factory'
 import type { MessageId } from '#chat/domain/message/message.util'
 import {
   type ActiveRun,
+  CancelledRun,
   CompletedRun,
   FailedRun,
   QueuedRun,
@@ -60,4 +61,8 @@ export class RunFactory {
   /** Ends an active Run with the full text of `cause`, its nested causes included. */
   static readonly moveToFailed = (active: ActiveRun, cause: Cause.Cause<unknown>): FailedRun =>
     new FailedRun({ ...active, failure: { cause: Cause.pretty(cause) }, status: 'failed' })
+
+  /** Ends an active Run on its user's word. */
+  static readonly moveToCancelled = (active: ActiveRun): CancelledRun =>
+    new CancelledRun({ ...active, status: 'cancelled' })
 }

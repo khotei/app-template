@@ -38,7 +38,7 @@ export const RunUsage = Schema.Struct({
 })
 export type RunUsage = typeof RunUsage.Type
 
-export const runStatuses = ['queued', 'started', 'completed', 'failed'] as const
+export const runStatuses = ['queued', 'started', 'completed', 'failed', 'cancelled'] as const
 
 export const runStatus = pgEnum('run_status', runStatuses)
 

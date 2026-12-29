@@ -18,8 +18,8 @@ export type RunPickupOutcome = FailedRun | StartedRun
 export class RunPickup {
   /**
    * A queued `run` started; one found already started abandoned: failed, with the text of
-   * `RunStartedError`, as no one can tell a dead worker's Run from a live one's. A completed or
-   * failed Run is refused, `RunFinishedError`.
+   * `RunStartedError`, as no one can tell a dead worker's Run from a live one's. A Run that
+   * has ended is refused, `RunFinishedError`.
    */
   static readonly startOrAbandonRun = (
     run: Run,
