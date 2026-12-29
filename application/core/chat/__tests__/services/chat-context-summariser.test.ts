@@ -1,18 +1,17 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Effect } from 'effect'
 
-import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 import { recordBilledOwners } from '@app-template/application/usage/testing'
-
-import { ChatContextSummariser } from '#chat/services/chat-context-summariser'
-import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
 import {
   assistantMessageAt,
-  assistantOverloaded,
   owner,
   summaryMessage,
   userMessageAt,
-} from '#testing/chat/chat.test-fixture'
+} from '@app-template/domain/chat/testing'
+import { LlmUsagePurpose } from '@app-template/domain/usage'
+
+import { ChatContextSummariser } from '#chat/services/chat-context-summariser'
+import { assistantOverloaded, recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 
 /** A cut that keeps the last message and summarises the two before it, after the old summary. */

@@ -104,8 +104,9 @@ share. Why:
   what only a test over the backend proves:
   [backend-behaviour-proven-on-the-backend](../../.claude/rules/tests/backend.md#backend-behaviour-proven-on-the-backend).
 - **A folder per level, beside the source.** Each part keeps its unit tests in its own `__tests__/`
-  and its integration tests in `__e2e__/`: a module (`application/<type>/<module>/__tests__/`,
-  `application/<type>/<module>/__e2e__/`), a kernel part (`kernel/<part>/__tests__/`,
+  and its integration tests in `__e2e__/`: a module (`domain/<type>/<module>/__tests__/`,
+  `application/<type>/<module>/__tests__/` and its `__e2e__/`), a kernel part
+  (`kernel/<part>/__tests__/`,
   `kernel/<part>/__e2e__/`), a module of the UI application or of the headless layer, or a part of the
   interfaces' kernel (`apps/ui/{application,headless}/<type>/<module>/__tests__/`,
   `apps/ui/kernel/<part>/__tests__/`, unit tests alone), a package or a package's sub-entry
@@ -137,6 +138,7 @@ Which suite runs where:
 
 | Ring | Suite | Runs on |
 |---|---|---|
+| domain | `domain/<type>/<module>/__tests__/` | plain values, the module's own fixtures (`@app-template/domain/<module>/testing`), which every other suite takes too |
 | behaviour | `application/<type>/<module>/__tests__/` | memory only: `Layer.mock` of the repositories, a module's fakes of its leaves (`@app-template/application/<module>/testing`), `DbTransaction.layerTest` |
 | data | `kernel/data/__e2e__/<topic>/` | Postgres (`DatabaseClientTest`) or a bucket of floci's S3 (`layerS3BucketTest`), in rows and the bucket's entity |
 | flow | `application/<type>/<module>/__e2e__/use-cases/` | Postgres (`DatabaseClientTest`): a race or a rollback of a use case's writes together, its repositories real, its outside client or its queue doubled |
@@ -623,9 +625,9 @@ version.
 
 - **Project references.** The root `tsconfig.json` holds the root folder's own files
   (`vitest.config.ts`) and references every other project, one per workspace. Each is a `composite`
-  project that references what it imports; inside `kernel/`, `packages/`, `application/` and
-  each folder of `apps/ui/` one project holds every part, and `bun lint`'s zones and review tell the
-  parts apart ([Boundary guards](architecture.md#boundary-guards)).
+  project that references what it imports; inside `kernel/`, `packages/`, `domain/`, `application/`
+  and each folder of `apps/ui/` one project holds every part, and `bun lint`'s zones and review tell
+  the parts apart ([Boundary guards](architecture.md#boundary-guards)).
 - **The Effect compiler's `tsc -b` is the only typecheck gate,** started as
   `effect-tsgo tsc -b`, so it holds on an install whose `prepare` did not patch `tsc`.
   It walks the references, reports every type error, and runs the Effect language service,
@@ -717,7 +719,8 @@ version.
   folder,** by `globalDate`, `cryptoRandomUUID`, `globalFetch`, `processEnv` and the `…InEffect`
   twin of each, all `off` by default: time, ids, HTTP and settings come through Effect's `Clock`,
   `DateTime`, `SecureRandom`, `HttpClient` and `Config`. `new Date(0)` is refused too, though it
-  reads no clock. Tests may use them, all of `e2e/system` among them, but for those of `application/`,
+  reads no clock. Tests may use them, all of `e2e/system` among them, but for those of `domain/`,
+  `application/`,
   `core/queues/` and `apps/ui/`, its web aside. Review holds what passes, among others: `Bun.env`, the
   `env` of `node:process`, `const { PORT } = process.env`, `{ ...process.env }`, `Bun.fetch`,
   `performance.now()`, `Date.parse`, `Bun.randomUUIDv7()`, a `randomUUID` destructured from `crypto`

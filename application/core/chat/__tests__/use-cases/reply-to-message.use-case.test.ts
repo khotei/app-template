@@ -16,45 +16,26 @@ import {
 } from 'effect'
 import { Spy, TestClock } from 'effect/testing'
 
-import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 import { recordBilledOwners } from '@app-template/application/usage/testing'
 import { DbTransaction } from '@app-template/core-packages/db'
 import {
-  assertSchemaEquals,
-  epoch,
-  isUuidV7,
-  ranWith,
-  recordLogs,
-} from '@app-template/packages/testing'
-
-import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
-import { AssistantMessage, type Message } from '#chat/domain/message/message.model'
-import { MessageId } from '#chat/domain/message/message.util'
-import {
+  AssistantMessage,
+  Chat,
+  ChatNotFoundError,
+  ChatTitle,
   CompletedRun,
+  type Message,
+  MessageId,
   QueuedRun,
   Run,
   RunFinishedError,
   RunNotFoundError,
   RunStartedError,
   StartedRun,
-} from '#chat/domain/run/run.model'
-import type { ChatAssistantAnswer } from '#chat/infra/adapters/chat-assistant.llm'
-import type { ChatWhere } from '#chat/infra/data/chat.repository'
-import type { MessagesWhere } from '#chat/infra/data/message.repository'
-import type { RunRepository, RunWhere } from '#chat/infra/data/run.repository'
-import { ReplyToMessageUseCase } from '#chat/use-cases/reply-to-message.use-case'
-import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
-import {
-  recordChatReads,
-  recordChatWrites,
-  recordMessageWrites,
-  recordRunWrites,
-} from '#testing/chat/chat-repository.test-fake'
+} from '@app-template/domain/chat'
 import {
   answeredBy,
   assistantMessageAt,
-  assistantOverloaded,
   cancelledRun,
   chat,
   chatId,
@@ -69,7 +50,28 @@ import {
   summaryMessage,
   sureMessage,
   userMessageAt,
-} from '#testing/chat/chat.test-fixture'
+} from '@app-template/domain/chat/testing'
+import { LlmUsagePurpose } from '@app-template/domain/usage'
+import {
+  assertSchemaEquals,
+  epoch,
+  isUuidV7,
+  ranWith,
+  recordLogs,
+} from '@app-template/packages/testing'
+
+import type { ChatAssistantAnswer } from '#chat/infra/adapters/chat-assistant.llm'
+import type { ChatWhere } from '#chat/infra/data/chat.repository'
+import type { MessagesWhere } from '#chat/infra/data/message.repository'
+import type { RunRepository, RunWhere } from '#chat/infra/data/run.repository'
+import { ReplyToMessageUseCase } from '#chat/use-cases/reply-to-message.use-case'
+import { assistantOverloaded, recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
+import {
+  recordChatReads,
+  recordChatWrites,
+  recordMessageWrites,
+  recordRunWrites,
+} from '#testing/chat/chat-repository.test-fake'
 import { type ChatRepositoryMocks, layerChatTest } from '#testing/chat/chat.test-layer'
 import { holdCall, interruptWhileHeld, runMoves } from '#testing/chat/chat.test-util'
 

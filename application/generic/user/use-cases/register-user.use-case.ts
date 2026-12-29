@@ -1,9 +1,8 @@
 import { Context, Effect, Layer } from 'effect'
 
 import { DbTransaction } from '@app-template/core-packages/db'
+import { type User, type UserCredential, UserFactory } from '@app-template/domain/user'
 
-import { UserFactory } from '#user/domain/user/user-factory'
-import type { User, UserCredential } from '#user/domain/user/user.model'
 import { UserRepository } from '#user/infra/data/user.repository'
 
 /** A browser that no stored credential recognises becomes a new user. */

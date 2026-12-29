@@ -1,5 +1,6 @@
 ---
 paths:
+  - "domain/**/__tests__/**"
   - "application/**/__tests__/**"
   - "apps/**/__tests__/**"
   - "core/**/__tests__/**"

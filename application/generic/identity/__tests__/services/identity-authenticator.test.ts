@@ -5,19 +5,16 @@ import { Base64Url, Hex } from 'effect/encoding'
 import { Spy } from 'effect/testing'
 
 import { RegisterUserUseCase, UserReader } from '@app-template/application/user'
+import { IdentityClaims, IdentityUnknownError } from '@app-template/domain/identity'
 import {
   User,
   type UserCredential,
   UserId,
   UserNotFoundError,
   UserSecretHash,
-} from '@app-template/application/user/domain'
+} from '@app-template/domain/user'
 import { assertSchemaEquals, epoch, ranWith } from '@app-template/packages/testing'
 
-import {
-  IdentityClaims,
-  IdentityUnknownError,
-} from '#identity/domain/identity-claims/identity-claims.model'
 import { IdentityAuthenticator } from '#identity/services/identity-authenticator'
 
 const storedUser = new User({

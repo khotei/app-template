@@ -3,11 +3,11 @@ import { type Config, Effect, Layer } from 'effect'
 import { Cookies, HttpRouter } from 'effect/http'
 
 import { UserChatController } from '@app-template/application/chat'
-import { owner } from '@app-template/application/chat/testing'
 import { IdentityAuthenticator } from '@app-template/application/identity'
-import { IdentityClaims, IdentityUnknownError } from '@app-template/application/identity/domain'
 import { layerApiClientTest } from '@app-template/application/public/rest-api/testing'
 import { UserLlmUsageCalculator } from '@app-template/application/usage'
+import { owner } from '@app-template/domain/chat/testing'
+import { IdentityClaims, IdentityUnknownError } from '@app-template/domain/identity'
 
 import { SecureCookie } from '#server/identity/identity.handler'
 import { ApiLeavesLayer, ApiRoutesLayer, ApiServicesLayer } from '#server/server.layer'

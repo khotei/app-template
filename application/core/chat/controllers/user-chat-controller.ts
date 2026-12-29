@@ -1,19 +1,23 @@
 import { Array as Arr, Context, Effect, Layer, Option, type Types, UndefinedOr } from 'effect'
 
+import {
+  type AskLimitError,
+  type CancelledRun,
+  type Chat,
+  ChatFactory,
+  type ChatNotFoundError,
+  type ChatTitle,
+  type Message,
+  type MessageNotFoundError,
+  type Run,
+  type RunActiveError,
+  type RunFinishedError,
+  type RunNotFoundError,
+  type RunNotRetryableError,
+  type UserMessage,
+} from '@app-template/domain/chat'
 import { EntityOrder } from '@app-template/kernel/data'
 
-import { ChatFactory } from '#chat/domain/chat/chat-factory'
-import type { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
-import type { Message, MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
-import type { AskLimitError } from '#chat/domain/run-limit/run-limit.model'
-import type {
-  CancelledRun,
-  Run,
-  RunActiveError,
-  RunFinishedError,
-  RunNotFoundError,
-  RunNotRetryableError,
-} from '#chat/domain/run/run.model'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'

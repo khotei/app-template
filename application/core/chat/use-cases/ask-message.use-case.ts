@@ -1,14 +1,18 @@
 import { Cause, Context, Effect, Layer, Struct, type Types } from 'effect'
 
 import { DbTransaction } from '@app-template/core-packages/db'
+import {
+  type AskLimitError,
+  type Chat,
+  type ChatNotFoundError,
+  ChatPolicy,
+  MessageFactory,
+  type QueuedRun,
+  type RunActiveError,
+  RunFactory,
+  type UserMessage,
+} from '@app-template/domain/chat'
 
-import { ChatPolicy } from '#chat/domain/chat/chat-policy'
-import type { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
-import { MessageFactory } from '#chat/domain/message/message-factory'
-import type { UserMessage } from '#chat/domain/message/message.model'
-import type { AskLimitError } from '#chat/domain/run-limit/run-limit.model'
-import { RunFactory } from '#chat/domain/run/run-factory'
-import type { QueuedRun, RunActiveError } from '#chat/domain/run/run.model'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'

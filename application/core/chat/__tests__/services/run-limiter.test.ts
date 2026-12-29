@@ -3,10 +3,11 @@ import { DateTime, Effect, Exit, Layer, Option } from 'effect'
 import { Spy } from 'effect/testing'
 
 import { LlmUsageGlobalBudgetLimiter } from '@app-template/application/usage'
-import { LlmUsageGlobalBudgetReachedError } from '@app-template/application/usage/domain'
+import { RunLimit, RunLimitReachedError } from '@app-template/domain/chat'
+import { owner } from '@app-template/domain/chat/testing'
+import { LlmUsageGlobalBudgetReachedError } from '@app-template/domain/usage'
 import { assertSchemaEquals, ranWith } from '@app-template/packages/testing'
 
-import { RunLimit, RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
 import type { RunsWhere } from '#chat/infra/data/run.repository'
 import { RunLimiter } from '#chat/services/run-limiter'
 import {
@@ -15,7 +16,6 @@ import {
   UsagesPassingTest,
   UsagesRefusingTest,
 } from '#testing/chat/chat-limiter.test-fake'
-import { owner } from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 
 const budgetReached = new LlmUsageGlobalBudgetReachedError({

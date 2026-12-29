@@ -8,7 +8,7 @@ import {
   CompletedRun,
   Run,
   UserMessage,
-} from '@app-template/application/chat/domain'
+} from '@app-template/domain/chat'
 
 /**
  * Each Run serves its variant's own fields: the json variants leave a Run's `failure` and `usage`

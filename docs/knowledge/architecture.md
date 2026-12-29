@@ -1,6 +1,6 @@
 # Architecture
 
-How the code is cut and how to extend it: the three rings, what may import what and the guard
+How the code is cut and how to extend it: the rings, what may import what and the guard
 that refuses the rest, which box a new piece of logic goes in by DDD's terms, where tests live,
 the shape of a use case, and the checklists to add an entity, a database's, bucket's or queue's
 client or a module. This page is written for a person and binds no agent: what binds lives in
@@ -12,27 +12,31 @@ for extension and decades of support, where coupling stays low and each kind of 
 known imports and callers, and one way to extend it; domain-driven design written in Effect's
 forms.
 
-## The three rings
+## The rings
 
-Every dependency points inward, from the boundary to the behaviour to the data:
+Every dependency points inward, from the boundary to the behaviour to the data, and from each to the
+domain:
 
 - **The data**, `kernel/data`, the one source of truth over the database and the bucket:
   `DatabaseClient` over every table and relation, the migrations, and the bucket's repository in
   the data layer's own types; a table's repository lives in the module that writes it,
   in its `infra/data/`. It takes its clients from the context.
+- **The domain**, `domain/`, which every other part may read and which reads none of them: each
+  module's models, errors, pure rules and the utils they share, in a folder of its own,
+  `domain/<type>/<module>/`, with one light entry, its `index.ts`
+  ([domain/CLAUDE.md](../../domain/CLAUDE.md)).
 - **The behaviour**, `application/`: the modules, each in the folder of its subdomain type,
   `core/`, `supporting/` or `generic/` ([Subdomain types](#subdomain-types)), and, above them, a use
   case per flow over modules, `application/use-cases/<verb>-<object>.use-case.ts`, none yet
-  ([A use case](#a-use-case)). A module is cut as `chat` is, the layout a new module takes: its
-  `domain/` holds its models, errors, pure rules and the utils they share; its `use-cases/` a
-  class per command; its `controllers/` a class per actor, for the reads and the plain acts; its
-  `services/` the classes with I/O of a role, each named for it; its `infra/` the
-  repositories (`data/`), its events and a queue's class per event (`queues/`), the services over a
-  client (`adapters/`, the chat's assistant) and its settings (`settings/`)
+  ([A use case](#a-use-case)). A module is cut as `chat` is, the layout a new module takes, over
+  its folder of the same name in `domain/`: its `use-cases/` a class per command; its `controllers/`
+  a class per actor, for the reads and the plain acts; its `services/` the classes with I/O of a
+  role, each named for it; its `infra/` the repositories (`data/`), its events and a queue's class
+  per event (`queues/`), the services over a client (`adapters/`, the chat's assistant) and its
+  settings (`settings/`)
   ([dependencies-point-one-way](../../.claude/rules/principles/imports.md#dependencies-point-one-way));
-  at its root, the module's public surface:
-  `index.ts`, its entry, re-exporting the services another part calls, and `domain/index.ts`,
-  its model entry, the light entry that re-exports what other parts may take of its `domain/`
+  at its root, the module's public surface: `index.ts`, its entry, re-exporting the services another
+  part calls
   ([module-publishes-a-small-surface](../../.claude/rules/principles/imports.md#module-publishes-a-small-surface)).
 - **The boundary**, everything that touches the world outside the process: the kernel's
   settings and language model's client (`/config`, `/llm`), each module's
@@ -52,7 +56,7 @@ Every dependency points inward, from the boundary to the behaviour to the data:
   its queries and commands, which are its use cases, a screen's state with no view and the texts
   that say it in `headless/`; an interface is its host, as a process is the backend's: it gives what
   the place it runs in has, adds its views and starts up. Of `application/` they take the API
-  contract alone, whose groups bring the models behind their `/domain` entries into the browser; no
+  contract alone, whose groups bring the domain's models into the browser; no
   service and no table comes with them ([apps/ui/CLAUDE.md](../../apps/ui/CLAUDE.md),
   [apps/ui/application/CLAUDE.md](../../apps/ui/application/CLAUDE.md),
   [apps/ui/headless/CLAUDE.md](../../apps/ui/headless/CLAUDE.md)).
@@ -75,18 +79,24 @@ graph TD
   subgraph behaviour["behaviour"]
     public["application/public/, the API contract"]
     services["a module's services/"]
-    domain["a module's domain/ and its index.ts"]
   end
   subgraph data["data"]
     db["kernel/data"]
   end
+  subgraph innermost["domain"]
+    domain["domain/, every module's models and rules"]
+  end
   boundary --> behaviour --> data
+  boundary --> innermost
+  behaviour --> innermost
 ```
 
 `application/` is one workspace, `@app-template/application`, and one `tsconfig.json` project:
 each module, each part of `public/` and the use cases, a folder with one entry, a
-module's entry its `index.ts`, and its light model entry `domain/index.ts`, over
-files of its `domain/`. The
+module's its `index.ts`. `domain/` is a workspace of its own, `@app-template/domain`, whose manifest
+lists `packages`, `effect` and `type-fest`: a part of the kernel, a table, a service or a library in
+it is refused by `tsc` (TS2307), and so is a Bun or Node built-in, as its `tsconfig.json` loads no
+types of theirs. The
 `e2e/system` test app runs both app layers in one test process, starts no process of its own, and
 nothing imports it.
 
@@ -97,17 +107,16 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 
 | From ↓ / may import → | another module | a model entry | `use-cases` | `kernel/data` | rest of `kernel` | `packages/*` | Refused by |
 |---|---|---|---|---|---|---|---|
-| a module's `domain/` | ✗; `/testing` in its tests only | ✓ | ✗ | ✗ | ✗ | `schema`; `testing` in its tests only | `import/no-restricted-paths`; review, `use-cases` and what its tests take |
+| `domain/`, a module's folder | ✗ | ✓ | ✗ | ✗ | ✗ | `schema`; `testing` in its tests only | TS2307, a workspace but `packages`, and a library but `effect` and `type-fest`; TS2591, a Bun or Node built-in; `import/no-restricted-paths`, a package but `schema`, a file behind another module's entry and a module of a less stable type |
 | a module's `services/`, `use-cases/` and `controllers/`, and its `infra/settings/` | ✗; another module's entry only | ✓ | ✗ | ✓, but `DatabaseClient` | `/llm/model` only, which loads no client | `schema`, `db`'s `DbTransaction` alone, and `config`'s `ConfigToggle` for a setting | `import/no-restricted-paths`, a file behind another module's entry and, but in `infra/settings/`, a part of the kernel but `/data` and `/llm/model`, and `aws/queue`; review, the rest of the ✗ |
 | a module's `infra/queues/` and `infra/adapters/` | ✗, its own entry too | ✓ | ✗ | ✓ | ✓ | ✓ | `import/no-restricted-paths`, a file behind another module's entry; `import/no-cycle` on a cycle, else review |
-| a module's `domain/index.ts` | ✗; of its module only a model folder's `.model`, `-state` and `.util` files, never a rule group but a `-state` | ✗ | ✗ | ✗ | ✗ | `schema` only | `import/no-restricted-paths`; review, `use-cases`, a rule group and a model entry |
 | a module's `index.ts`, its entry | ✗; of its module only its services, use cases, controllers, settings and adapters (`infra/adapters/`), never a file of the domain or a queue | ✗ | ✗ | ✗ | ✗ | ✗ | `import/no-restricted-paths`, the kernel, a package, a file behind another module's entry and a module of a less stable type; review, the rest of the ✗ |
 | `use-cases`, which the first use case creates | ✓, every layer; `/testing` in its tests only | ✓ | — | its tests only | `/llm/model`'s errors only | ✓ | review |
 | `kernel/data` | ✗ | ✗ | ✗ | — | ✗ | ✓ | TS2307, a module, `use-cases`; `import/no-restricted-paths`, a part of the kernel |
 | rest of `kernel` | ✗ | ✗ | ✗ | ✓, but in `/config` | ✓, the parts below it | ✓ | TS2307, a module, `use-cases`; `import/no-restricted-paths`, any part in `/config`; in the others one above or beside: `import/no-cycle` on a cycle, else review |
 | `packages/*`, `core/packages/*` | ✗ | ✗ | ✗ | ✗ | ✗ | ✓, the ones below it | TS2307, any other workspace, and `core/packages/*` in `packages/*`; `import/no-restricted-paths`, a package above `schema` or `config`; `db` and `aws` in each other, or a package but `schema` in `testing`: `import/no-cycle` on a cycle, else review |
 | `apps/server` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓; and the API contract, `core/queues` | TS2307, a module's files, another app and `runtime` |
-| `application/public/`, the API contract, its tests aside | ✗, but its model entry | ✓ | ✗ | ✗ | ✗ | ✗; no app | TS2307, an app; `import/no-restricted-paths`, the kernel and `packages`, in its tests too, a module's file but its model entry, and a library but `effect`; review, `use-cases`, a Node or Bun built-in, a type written `import('…')`, which the zones do not read, and a module's model its entry re-exports |
+| `application/public/`, the API contract, its tests aside | ✗ | ✓ | ✗ | ✗ | ✗ | ✗; no app | TS2307, an app; `import/no-restricted-paths`, the kernel and `packages`, in its tests too, a module's file, and a library but `effect`; review, `use-cases`, a Node or Bun built-in, a type written `import('…')`, which the zones do not read, and a module's model its entry re-exports |
 | `core/queues`, the app's queues with their handlers | ✓, a module's entry and `/queues` | ✓ | ✗ | ✗ | `/config` only | `aws/queue` only; no app | TS2307, a module's files, an app; review, the rest of the ✗ |
 | `apps/workers` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓; and `core/queues` | TS2307, a module's files, another app and `runtime` |
 | `apps/ui/application/` | ✗ | ✗ | ✗ | ✗, it has `ui/kernel` | ✗ | ✗; and the entries of `ui/kernel`, and in `infra/`, once it holds a repository, the API contract | TS2307, any workspace but `ui/kernel`; `import/no-restricted-paths`, a module, a file behind another module's entry; the rest of its zones in [Boundary guards](#boundary-guards); review, a Node or Bun built-in, a module named in a type written `import('…')` and a module's model re-exported through the contract |
@@ -120,12 +129,13 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 | `e2e/system` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓; and the API contract, its and the api's `./testing`, `core/queues` | the apps' `exports`, their `./testing` only |
 | `scripts` | `usage`'s entry, lazily in the command that refreshes the prices alone | `usage`'s, for its types | ✗ | `DatabaseClient`, lazily in that command alone | `/config` only | ✓ | TS2307, any workspace but `application`, the kernel and `packages`; review, the rest of the ✗ |
 
-- **Inside a module** the layers point inward too: `domain/` imports none of the module's other
-  folders, `infra/` its `domain/` alone, `services/` those two, `use-cases/` those and `services/`,
-  `controllers/` those and `use-cases/`; what each folder may take:
+- **Inside a module** the layers point inward too, each over the domain: `infra/` imports none of the
+  module's other folders, `services/` it, `use-cases/` those two, `controllers/` those and
+  `use-cases/`; what each folder may take:
   [application/CLAUDE.md](../../application/CLAUDE.md). A module reaches its own files through
-  `#<module>/…`, never its entry. A module's `domain/` takes another module only through its model
-  entry, and its other layers take the names of another module's entry or model entry; the zones of
+  `#<module>/…`, never its entry. In `domain/` a module takes another through that one's entry
+  (`#<module>`), and in `application/` its layers take the names of another module's entry or model
+  entry; the zones of
   `import/no-restricted-paths` hold the order of the layers and both of these, but for a layer above
   taken through the module's own entry, which `import/no-cycle` refuses on a cycle of values and
   review otherwise
@@ -147,13 +157,11 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
   the contract is read through its entry by the api, which serves it, and by `apps/ui/kernel/api-client`,
   whose client is built from it, and through its `/testing` by the e2e's client; the web takes it
   through `apps/ui/kernel/` and `apps/ui/application/` alone. **A module's
-  `domain/` imports only `effect`, `packages/schema`, for the id schema, the tagged union of
-  models and the field a variant never fills, and another module's
-  contract** (and `type-fest` for types), never the kernel, as it declares its values itself
-  ([one-source-per-fact](../../.claude/rules/principles/simplicity.md#one-source-per-fact));
-  **a contract only
-  `effect`, `packages/schema` and its module's `domain/` files**, so it loads no more than the
-  domain; none of them nor a module's `services/` import an `@effect/*` package
+  folder in `domain/` imports only `effect`, `packages/schema`, for the id schema, the tagged union
+  of models and the field a variant never fills, and another module's
+  entry** (and `type-fest` for types), never the kernel, as it declares its values itself
+  ([one-source-per-fact](../../.claude/rules/principles/simplicity.md#one-source-per-fact)); neither
+  it nor a module's `services/` import an `@effect/*` package
   ([dependencies-point-one-way](../../.claude/rules/principles/imports.md#dependencies-point-one-way)).
 - **A dependency on a module's model entry counts as one on the module**, so two modules that
   import each other's entries form a cycle, refused by review where no tool sees it
@@ -173,7 +181,7 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 ## The context map
 
 Which module takes which today: a map of what is, not a permission. A module may take any other
-through its entry, its model entry (`/domain`) or, in its tests, `/testing`
+through its entry, its model entry (`@app-template/domain/<module>`) or, in its tests, `/testing`
 ([module-publishes-a-small-surface](../../.claude/rules/principles/imports.md#module-publishes-a-small-surface)),
 never in a cycle
 ([dependencies-point-one-way](../../.claude/rules/principles/imports.md#dependencies-point-one-way)).
@@ -200,7 +208,7 @@ The use cases will take any module ([A use case](#a-use-case)), and the app's li
 A module sits in the folder named by its subdomain type, DDD's core, supporting or generic
 subdomain as the guide sorts them
 ([types of subdomains](https://software-architecture-guild.com/guide/architecture/domains/what-is-the-business-domain/#types-of-subdomains)):
-`application/core/`, `application/supporting/` or `application/generic/`. How a new module's is
+`core/`, `supporting/` or `generic/`, in `domain/` and in `application/` alike. How a new module's is
 picked: [Add a module](#add-a-module). Each part of what the app does, and its subdomain type:
 
 | Subdomain | Module | Subdomain type |
@@ -226,9 +234,10 @@ Whatever the direction, a module takes another only through its entry
 ([module-publishes-a-small-surface](../../.claude/rules/principles/imports.md#module-publishes-a-small-surface)),
 never in a cycle
 ([dependencies-point-one-way](../../.claude/rules/principles/imports.md#dependencies-point-one-way)).
-A specifier names no subdomain type (`@app-template/application/<module>`, `#<module>/…`):
-`application/package.json` maps it to the folder, so a module whose subdomain type changes moves its
-folder and its lines there, and no import.
+A specifier names no subdomain type (`@app-template/domain/<module>`,
+`@app-template/application/<module>`, `#<module>/…`): the `package.json` of `domain/` and of
+`application/` maps it to the folder, so a module whose subdomain type changes moves its two folders
+and its lines there, and no import.
 
 ## Aggregates and building blocks
 
@@ -253,10 +262,10 @@ concurrent flow is accepted ([database.md › Guards](database.md#guards)).
 
 | DDD's block | Our unit | Its box |
 |---|---|---|
-| Value object | a brand, a struct, literals, an unstored `Schema.Class` | `domain/<model>/<model>.model.ts`, an id in `<model>.util.ts` |
-| Entity | a stored `Model.Class` | `domain/<model>/<model>.model.ts` |
+| Value object | a brand, a struct, literals, an unstored `Schema.Class` | `<model>/<model>.model.ts` of the module's folder in `domain/`, an id in `<model>.util.ts` |
+| Entity | a stored `Model.Class` | `<model>/<model>.model.ts` there |
 | Aggregate | chat's models in the table above, each command's writes ordered by its use case | `domain/` and `use-cases/` |
-| Domain service | a rule group, pure but for the id and times of a new record it answers: a combining group, which applies policies and calls factories, named in business words for what it lets be made or for the acts on one model it holds (`RunTransition`); or a group over several records or values that calls no factory, for the value made of them (`ChatContextCutter`) | `domain/<first-model>/` |
+| Domain service | a rule group, pure but for the id and times of a new record it answers: a combining group, which applies policies and calls factories, named in business words for what it lets be made or for the acts on one model it holds (`RunTransition`); or a group over several records or values that calls no factory, for the value made of them (`ChatContextCutter`) | `<first-model>/` there |
 | Repository | `<Name>Repository`, one kind of record, which takes and answers models | `infra/data/` |
 | Factory | a static of `<Model>Factory`: a record, new or a copy with a field replaced, by an effect that generates the id and times it is not given (`ChatFactory.buildChat`), or by a pure function handed them (`UserFactory`, usage's); or a move, pure (`RunFactory.moveToStarted`); beside them the effect that generates the id and times alone (`RunFactory.generateFields`) | `domain/` |
 | Application service | a use case for a command, a `Controller` for an actor's reads and plain acts, a service of a role | `use-cases/`, `controllers/`, `services/` |
@@ -279,7 +288,11 @@ Where the app departs from the guide, on purpose:
   ([one-repository-per-record](../../.claude/rules/principles/records.md#one-repository-per-record)).
 - **Every module takes the core's form**, its layout and its rules, whatever its subdomain type:
   the type decides where to invest, not how a module is written.
-- **The model entry exports the models themselves**, not shapes made for callers
+- **A module stands in two folders**, `domain/<type>/<module>/` and `application/<type>/<module>/`,
+  where the guide keeps it in one, so that a manifest, not a lint rule, keeps the domain from the
+  layers above it and an interface may read it. The cost: most changes of a model touch both.
+- **The model entry exports the models themselves**, not shapes made for callers, and beside them
+  the rule groups the module's flows call
   ([module-publishes-a-small-surface](../../.claude/rules/principles/imports.md#module-publishes-a-small-surface)).
 - **`kernel` is the platform, not DDD's shared kernel**
   ([domain-lives-in-modules](../../.claude/rules/principles/modules.md#domain-lives-in-modules)).
@@ -316,8 +329,8 @@ import { ChatHandler } from '#server/chat/chat.handler'        // this part
   (`@app-template/core-packages/db`), a package's sub-entry by its own
   (`@app-template/core-packages/aws/queue`, `/aws/s3`),
   a module by its entry (`@app-template/application/<module>` →
-  `application/<type>/<module>/index.ts`, its exported services), its model entry by its folder
-  (`@app-template/application/<module>/domain` → `domain/index.ts`), a module's queues by
+  `application/<type>/<module>/index.ts`, its exported services), its models by theirs
+  (`@app-template/domain/<module>` → `domain/<type>/<module>/index.ts`), a module's queues by
   theirs (`@app-template/application/<module>/queues` →
   `application/<type>/<module>/infra/queues/index.ts`, which loads no service, so the
   app's list of queues and the stack read them without the module's entry), each with its
@@ -327,7 +340,7 @@ import { ChatHandler } from '#server/chat/chat.handler'        // this part
   Alchemy's test harness), so e2e support sits behind an entry of its own.
 - **`#<part>/<path>`** reaches a file of the same part, through the `imports` map in its
   workspace's `package.json` (`"#chat/*": "./chat/*.ts"`, `"#server/*": "./*.ts"`), and in a
-  workspace of `apps/ui/` another part's entry too (`#chat`), where `exports`
+  workspace of `apps/ui/` and in `domain/` another part's entry too (`#chat`), where `exports`
   has no say and a lint zone refuses a file behind it; a kernel part,
   a package or a module reaches another through that one's entry, never its files. Each layer
   of a module keeps its name in the path (`#chat/services/…`). Relative `./` and `../` paths are
@@ -342,10 +355,10 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 
 | What | File | Named |
 |---|---|---|
-| model with its errors, the codec of its own row | `application/core/chat/domain/chat/chat.model.ts`, `message/message.model.ts` | `Chat`, `Message` (`Model.Class`, [effect-model-variants](../../.claude/rules/data/models.md#effect-model-variants)) |
-| a model's rules, a class of statics per kind ([business-rule-is-pure](../../.claude/rules/principles/business-rules.md#business-rule-is-pure)) | `application/core/chat/domain/run/run-policy.ts`, `domain/run/run-factory.ts`, `domain/message/message-factory.ts` | `RunPolicy`, `RunFactory`, `MessageFactory` |
-| util: a model's branded id with its pure text steps and the values several models read, or a pure step its callers share that holds no rule, beside them; what it imports: [name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role) | `application/core/chat/domain/chat/chat.util.ts`, `message/message.util.ts` | `ChatId`, `MessageId`, `MessageString.isBlank` |
-| a rule group over several records or values | `application/core/chat/domain/chat-context/chat-context-cutter.ts` | `ChatContextCutter`, a chat's messages, its context and a usage made into the cut they call for, statics with no layer |
+| model with its errors, the codec of its own row | `domain/core/chat/chat/chat.model.ts`, `message/message.model.ts` | `Chat`, `Message` (`Model.Class`, [effect-model-variants](../../.claude/rules/data/models.md#effect-model-variants)) |
+| a model's rules, a class of statics per kind ([business-rule-is-pure](../../.claude/rules/principles/business-rules.md#business-rule-is-pure)) | `domain/core/chat/run/run-policy.ts`, `run/run-factory.ts`, `message/message-factory.ts` | `RunPolicy`, `RunFactory`, `MessageFactory` |
+| util: a model's branded id with its pure text steps and the values several models read, or a pure step its callers share that holds no rule, beside them; what it imports: [name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role) | `domain/core/chat/chat/chat.util.ts`, `message/message.util.ts` | `ChatId`, `MessageId`, `MessageString.isBlank` |
+| a rule group over several records or values | `domain/core/chat/chat-context/chat-context-cutter.ts` | `ChatContextCutter`, a chat's messages, its context and a usage made into the cut they call for, statics with no layer |
 | a service another module, an app or a script calls, named for its role ([name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role)) | `application/core/chat/use-cases/reply-to-message.use-case.ts`, `controllers/user-chat-controller.ts` | `ReplyToMessageUseCase`, the workers' reply; `UserChatController`, a user's chats, their messages and Runs as their owner sees them |
 | a module's events | `application/core/chat/infra/queues/chat.events.ts` | the events, each a `Schema.TaggedClass` of ids (`UserMessageCreated`, `MessageRetried`, `ChatInitialized`) |
 | a module's queues, one per event | `application/core/chat/infra/queues/chat.queues.ts` | each a class on `MessageQueue.Class` over its event (`UserMessageCreatedQueue` on `user-message-created`, `MessageRetriedQueue` on `message-retried`, each 15 minutes' visibility; `ChatInitializedQueue` on `chat-initialized`, 2 minutes; 3 deliveries each), each the service of its send, which a service yields in its `make` and the api's root provides |
@@ -385,7 +398,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | what a module of the interfaces holds: in `apps/ui/application/` the repository over the api's client; in `apps/ui/headless/` a read of the api, an act on it, the screen's state with no view, which each interface draws, and a state every screen reads, which an interface provides once over its root, and what the user reads of them | `apps/ui/application/core/chat/infra/chat.repository.ts`; `apps/ui/headless/core/chat/queries/list-messages.query.ts`, `apps/ui/headless/core/chat/commands/ask-message.command.ts`; `apps/ui/headless/core/chat/logic/chat.logic.ts`, `chat-screen.logic.ts`, `ask-form.logic.ts`, `apps/ui/headless/generic/identity/logic/identity-recognition.logic.ts`; `apps/ui/headless/generic/api-client/logic/api-client-listener.logic.ts`; `apps/ui/headless/core/chat/logic/chat-text.ts`, `apps/ui/headless/generic/identity/logic/identity-text.ts` | `ChatRepository`, which answers the interface's own models; `ListMessages`, `AskMessage`; `ChatLogic`, which reads the messages again while a reply is to come, `ChatScreenPolicy`, `AskFormLogic`, `IdentityRecognitionLogic`; `ApiClientListener`, which requests are lost, each by its own last call; `ChatText`, `IdentityText` |
 | the web as the host of `apps/ui/application/` and `apps/ui/headless/`: what they leave open, closed over the browser, the api's one client, which calls the api at `VITE_API_URL`, the address the stack hands Vite, with the user's cookie | `apps/ui/web/app/bootstrap/root.layer.ts` | `RootLayer` |
 | the web's look: the design's tokens, the only colours, sizes and shadows a class names; a piece any feature draws, a view function that knows none, over a part of the kit where it has one | `apps/ui/packages/web-kit/styles.css`, which `apps/ui/web/styles.css` imports; `apps/ui/packages/web-kit/page-frame.view.ts`, `centered-page.view.ts`, `card.view.ts`, `button.view.ts`, `icon.view.ts`, `spinner.view.ts`, `toasts.view.ts` | the `@theme` of Tailwind; `PageFrame`; `CenteredPage`; `Card`, `InlineAlert`; `Button`, `IconButton`; `Icon`; `Spinner`; `Toasts` |
-| test fixture: sample values and the functions that build them, plain data with no `Effect` to run and no layer | `application/core/chat/__tests__/testing/chat.test-fixture.ts`; `packages/testing/clock.test-fixture.ts` | `chat`, `chatId`; `epoch` |
+| test fixture: sample values and the functions that build them, plain data with no `Effect` to run and no layer | `domain/core/chat/__tests__/testing/chat.test-fixture.ts`; `packages/testing/clock.test-fixture.ts` | `chat`, `chatId`; `epoch` |
 | test util: a function tests and test layers call (an assertion, a predicate, a builder of a value, a stream or an error, an effect on the e2e run's floci), building no layer and doubling no service | `application/core/chat/__tests__/testing/chat.test-util.ts`; `core/packages/aws/__tests__/testing/e2e/bucket.test-util.ts` | `holdCall`; `deleteBucket` |
 | test fake: one service's stateful fake, returning its handle with its layer; a double that runs the work as it is, or holds the plain value a test hands it, is the `layerTest` static of its class | `application/core/chat/__tests__/testing/chat-assistant.test-fake.ts`; `core/packages/aws/queue/__tests__/testing/queue.test-fake.ts` | `recordChatAssistant()`; `recordMessages(…)` |
 | test layer: a unit's real services over mocks and fakes, or a client on the e2e run's floci | `application/core/chat/__tests__/testing/chat.test-layer.ts`; `kernel/data/__tests__/testing/e2e/database.test-layer.ts` | `layerChatTest(…)`; `DatabaseClientTest` |
@@ -422,7 +435,7 @@ which names both stacks. There too sits what the stack does for the apps it runs
 (`buildPorts`) and the record the stack writes (`declare`), a whole value of its `written`, which
 a process reads through `AppEnv.config` and the web through `UiEnv.config`.
 
-Which folder of `domain/` a file sits in:
+Which folder of its module in `domain/` a file sits in:
 [files-sit-with-what-changes-with-them](../../.claude/rules/principles/modules.md#files-sit-with-what-changes-with-them).
 
 Every topic folder of `kernel/data` (`chat/`, `file/`) has an `index.ts` barrel; a module's layers
@@ -530,7 +543,7 @@ starts with its entry ([Add a module](#add-a-module)), which the model's imports
    `<Model>Where` the reads take, so a record of another owner reads as absent, never a check after
    the read. Test the repository on `DatabaseClientTest`, every guard the database adds included;
    the unit tests above it mock it ([tooling.md › Tests](tooling.md#tests)).
-2. **The model.** `application/<type>/<module>/domain/<entity>/`: `<entity>.util.ts` (its id),
+2. **The model.** `domain/<type>/<module>/<entity>/`: `<entity>.util.ts` (its id),
    `<entity>.model.ts` (a `Model.Class`, its fields by `effect-model-variants`, its rules in a class
    per kind beside it, `<entity>-policy.ts` or `<entity>-factory.ts`, which read no clock but for
    a new record's id and times, in the factory; a limit, a pattern or an enum's values declared on
@@ -539,7 +552,7 @@ starts with its entry ([Add a module](#add-a-module)), which the model's imports
    stored value declared as its row holds it, so the model is its row's codec and needs no mapper,
    [database.md › Entities and models](database.md#entities-and-models); its errors in the same
    file, `ChatNotFoundError` (`Schema.TaggedError`), one that reaches the wire carrying its status,
-   `{ httpApiStatus: <code> }`, [application/CLAUDE.md](../../application/CLAUDE.md)), each with its
+   `{ httpApiStatus: <code> }`, [domain/CLAUDE.md](../../domain/CLAUDE.md)), each with its
    unit test.
 3. **The flows.** A command, one that a rule guards or that writes more than one record or sends an
    event, is a [use case](#a-use-case) over the repositories; a read and a plain act are methods of
@@ -617,9 +630,9 @@ static readonly layerProcess =
 
 ## Add a module
 
-A module is a folder `application/<type>/<module>/` of the `@app-template/application` workspace,
-imported as `@app-template/application/<module>`, its entry, and its models as
-`@app-template/application/<module>/domain`, with no subdomain type.
+A module is two folders of one type and name: `domain/<type>/<module>/`, its models and rules,
+imported as `@app-template/domain/<module>`, and `application/<type>/<module>/`, what it does with
+them, imported as `@app-template/application/<module>`, with no subdomain type.
 Rule: [domain-lives-in-modules](../../.claude/rules/principles/modules.md#domain-lives-in-modules).
 
 1. **The subdomain type.** Ask the guide's lenses in order; the first yes decides
@@ -639,22 +652,23 @@ Rule: [domain-lives-in-modules](../../.claude/rules/principles/modules.md#domain
    [Subdomain types](#subdomain-types).
 2. **The entries.** `application/<type>/<module>/index.ts`, its entry, re-exports by name the
    services another part calls, its use cases and controllers among them, with the types their
-   methods take, from their files; its model entry, `domain/index.ts`, re-exports by name from `domain/`
-   each id, model, error or group a wire shape reads that a reader outside the module takes; no
-   barrel. In `application/package.json`, `exports` entries
-   `./<module>` and `./<module>/domain` and the alias `#<module>/*`, each pointing into
-   `./<type>/<module>/`, and once it has test support that support's entry and alias
-   ([tooling.md › Tests](tooling.md#tests)), as chat's; once it sends queue messages,
-   `./<module>/queues` (`infra/queues/index.ts`) and its queues in the app's list, `core/queues`
-   ([aws.md › Adding a resource](aws.md#adding-a-resource)). The folder's one `tsconfig.json`
-   project already includes it, and `bun install` links nothing new.
+   methods take, from their files; `domain/<type>/<module>/index.ts`, its model entry, re-exports by
+   name each id, model, error or rule group that a reader outside the folder takes; no barrel. In the
+   `package.json` of each, an `exports` entry `./<module>` and the alias `#<module>/*`, each pointing
+   into `./<type>/<module>/`, in `domain/` the alias `#<module>` too once another module reads it,
+   and once it has test support that support's entry and alias ([tooling.md ›
+   Tests](tooling.md#tests)), as chat's; once it sends queue messages, `./<module>/queues`
+   (`infra/queues/index.ts`) and its queues in the app's list, `core/queues` ([aws.md › Adding a
+   resource](aws.md#adding-a-resource)). Each folder's one `tsconfig.json` project already includes
+   it, and `bun install` links nothing new.
 3. **A lint line only beside a module of its type.** The zones of `bunfig.toml` take a new module by
    its folders, with no line ([Boundary guards](#boundary-guards)). Where its type already has a
    module, each of the two that the other may import adds a zone, as `user`'s: the other modules of
    the type its `target`, its files but an `index.ts` its `from`; until then review alone keeps one
    to the other's entries
    ([module-publishes-a-small-surface](../../.claude/rules/principles/imports.md#module-publishes-a-small-surface)).
-4. **The workspaces that import it** declare `@app-template/application` in their `package.json`;
+4. **The workspaces that import it** declare `@app-template/domain` and `@app-template/application`,
+   whichever they read, in their `package.json`;
    the web is none: its manifest refuses the module (TS2307) with no edit, and
    `apps/ui/kernel/` and `apps/ui/application/`, which declare it for the contract, are refused the
    module by a zone of `bunfig.toml`.
@@ -675,7 +689,7 @@ for a handler).
 | `bun lint` `no-restricted-imports` and `no-restricted-syntax`, in the `[lint.rules]` of `bunfig.toml` | a `./` or `../` path: in `import` and `export … from` (the first); in `import()`, a type's `import('…')`, `vi.mock` and its kin (the second) | `make lint`, `pre-commit`, CI |
 | `bun lint` `no-restricted-imports` and `no-restricted-properties`, `@effect/ai-anthropic` | a client of the language model built outside `kernel/llm`: `AnthropicClient` of the package, a type import, `import *` and `export … from` too, the package's own paths `/AnthropicClient` and `/Generated`, and `Generated.make`; `LlmClient` and the two tests that ask its client say so by a disable | the same |
 | `bun lint` `import/no-cycle` | a cycle of value imports: two files, two modules, a kernel part and one that imports it, a module and its own entry | the same |
-| `bun lint` `import/no-restricted-paths`, a zone per line of a `CLAUDE.md` or a rule it holds | a file its folder may not import, by `import`, `import type`, `export … from`, `export *`, `import()` and `require()`: in `apps/ui/`, a package other than `packages/config`, and that one's `/writer`; in `apps/ui/packages/`, in `web-kit` the settings and `packages/`, and in `config` `web-kit`; in `apps/ui/web`, in a feature another feature, `app/` and a file of `pages/` but the route union, in `pages/` a file of `app/`, in both a file behind a feature's entry, in a feature's `.view` a `.component` of it, in the route union any part of the web, and in a `.page` and a feature effect/ui's kit, which they draw through `web-kit`; in a module, a file of a layer above, a part of the kernel, a package or a library its layer may not take, but what its row above leaves to review, a module of a less stable type, a file behind another module's entry, and `application/public/`; in `kernel/`, another part in `/config` and in `/data` (whose tests take `/config`), a queue in `/data`, and in a table a file of the data layer but a table; in `packages/`, in `schema` and in `config` a package above it, `testing` in its tests aside; in `application/public/`, the kernel and `packages`, and in its source a module's file but its model entry and a library but `effect`; test support in production code, `use-cases` aside; in `apps/ui/application/` and `apps/ui/kernel/`, a backend's module; in `apps/ui/application/`, a file behind another module's entry, the API contract in a module's folder but `infra/`, in `domain/` another folder of a module and a file of `apps/ui/kernel/` but its models, in `infra/` and `services/` a layer above them; in `apps/ui/headless/`, a file behind another module's entry, in `queries/` and `commands/` a layer above them, and any subfolder of effect/ui (a renderer, its kit, its test drivers); effect/ui in `apps/ui/application/`, in `apps/ui/kernel/` but its `web-bootstrap/` and in `apps/ui/packages/` but its `web-kit/`; `apps/ui/kernel/web-bootstrap/` in `apps/ui/application/`, in `apps/ui/headless/` and in the kernel's other parts, in a web's `app/`, `pages/`, `features/` and `kit/` and in the part itself its `webPlugin`, and there, `app/bootstrap/server.ts` aside, and in `vite.config.ts` its `layerWebServer`; and `/testing/e2e` in a unit test | the same |
+| `bun lint` `import/no-restricted-paths`, a zone per line of a `CLAUDE.md` or a rule it holds | a file its folder may not import, by `import`, `import type`, `export … from`, `export *`, `import()` and `require()`: in `apps/ui/`, a package other than `packages/config`, and that one's `/writer`; in `apps/ui/packages/`, in `web-kit` the settings and `packages/`, and in `config` `web-kit`; in `apps/ui/web`, in a feature another feature, `app/` and a file of `pages/` but the route union, in `pages/` a file of `app/`, in both a file behind a feature's entry, in a feature's `.view` a `.component` of it, in the route union any part of the web, and in a `.page` and a feature effect/ui's kit, which they draw through `web-kit`; in a module, a file of a layer above, a part of the kernel, a package or a library its layer may not take, but what its row above leaves to review, a module of a less stable type, a file behind another module's entry, and `application/public/`; in `domain/`, a package but `schema`, a module of a less stable type and a file behind another module's entry; in `kernel/`, another part in `/config` and in `/data` (whose tests take `/config`), a queue in `/data`, and in a table a file of the data layer but a table; in `packages/`, in `schema` and in `config` a package above it, `testing` in its tests aside; in `application/public/`, the kernel and `packages`, and in its source a module's file and a library but `effect`; test support in production code, `use-cases` aside; in `apps/ui/application/` and `apps/ui/kernel/`, a backend's module; in `apps/ui/application/`, a file behind another module's entry, the API contract in a module's folder but `infra/`, in `domain/` another folder of a module and a file of `apps/ui/kernel/` but its models, in `infra/` and `services/` a layer above them; in `apps/ui/headless/`, a file behind another module's entry, in `queries/` and `commands/` a layer above them, and any subfolder of effect/ui (a renderer, its kit, its test drivers); effect/ui in `apps/ui/application/`, in `apps/ui/kernel/` but its `web-bootstrap/` and in `apps/ui/packages/` but its `web-kit/`; `apps/ui/kernel/web-bootstrap/` in `apps/ui/application/`, in `apps/ui/headless/` and in the kernel's other parts, in a web's `app/`, `pages/`, `features/` and `kit/` and in the part itself its `webPlugin`, and there, `app/bootstrap/server.ts` aside, and in `vite.config.ts` its `layerWebServer`; and `/testing/e2e` in a unit test | the same |
 | `bun lint` `better-tailwindcss/*`, on the `.ts` files of the web and of `web-kit` | a class Tailwind does not know from `apps/ui/web/styles.css`, a colour, a text size, a font, a radius or a shadow written by hand (`bg-[#fff]`), two classes that set one property, a class name put together of parts; it reads the strings in a call of `.class` and in a constant named `…Look` or `…Looks`, and passes a class held by another name or returned by a function, one in a list joined inside `.class`, one set by `.attr('class', …)`, and two `.class` calls on one element that conflict | the same |
 | `bun lint` `import/no-extraneous-dependencies` | a value import of one of the root's `devDependencies` that the importer's `package.json` does not list (any other package it does not list is TS2307), and of a workspace's own devDependency outside its tests and a tool's config | the same |
 | the isolated linker with `tsc -b` | an import of a workspace the importer's `package.json` does not declare: the TS2307 cells of [Dependency rules](#dependency-rules) | TS2307 in `make typecheck` and at runtime |
@@ -684,18 +698,18 @@ for a handler).
 Every guard is configuration of a tool the repo has, never test code of its own: a fitness test is
 code to keep, and drifts, and a rule held once, by the one tool that can see it, stays read. Beside
 them, `make typecheck` refuses `Date.now`, `new Date`, `crypto.randomUUID`, `fetch` and
-`process.env` in every folder but tests, and in the tests of `application/`, `core/queues/` and
-`apps/ui/`, its web aside, too.
+`process.env` in every folder but tests, and in the tests of `domain/`, `application/`,
+`core/queues/` and `apps/ui/`, its web aside, too.
 Symptoms and fixes: [tooling.md › Troubleshooting](tooling.md#troubleshooting).
 
 The page of `apps/ui/web` is built, beside its own files, from `apps/ui/headless/`,
-`apps/ui/application/`, `apps/ui/kernel/`, `apps/ui/packages/`, the API contract, the models behind
-the `/domain` entries the contract takes, `packages/schema` and `packages/config`, which its
-settings are built with, and of the libraries from `effect` alone. The zones over `domain/`,
-`application/public/`, `apps/ui/application/` and `apps/ui/kernel/` refuse a service, a table and
-the kernel there; a server import still reaches the browser through one of those packages growing
-one, and no guard sees it: a check of what the browser's bundle holds is the web framework's work.
-A type of server code named inside an expression in `apps/ui/packages/`, `export type X =
+`apps/ui/application/`, `apps/ui/kernel/`, `apps/ui/packages/`, the API contract, the domain's
+modules the contract takes, `packages/schema` and `packages/config`, which its
+settings are built with, and of the libraries from `effect` alone. The manifest of `domain/` and the
+zones over `application/public/`, `apps/ui/application/` and `apps/ui/kernel/` refuse a service, a
+table and the kernel there; a server import still reaches the browser through one of those packages
+growing one, and no guard sees it: a check of what the browser's bundle holds is the web framework's
+work. A type of server code named inside an expression in `apps/ui/packages/`, `export type X =
 import('@app-template/core-packages/db').DbTransaction`, passes the zone over `apps/ui/`, which does
 not see `import()` inside a type, and `tsc -b`, as that workspace declares `@app-template/packages`
 for `config`: the type is erased, so nothing reaches the browser, but the client then depends on the

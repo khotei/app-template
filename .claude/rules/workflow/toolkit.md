@@ -4,6 +4,7 @@ paths:
   - ".claude/agents/**"
   - ".claude/skills/**"
   - ".claude/CLAUDE.md"
+  - "domain/**/CLAUDE.md"
   - "application/**/CLAUDE.md"
   - "apps/**/CLAUDE.md"
   - "core/**/CLAUDE.md"

@@ -19,6 +19,7 @@
       "name": "@app-template/application",
       "dependencies": {
         "@app-template/core-packages": "workspace:*",
+        "@app-template/domain": "workspace:*",
         "@app-template/kernel": "workspace:*",
         "@app-template/packages": "workspace:*",
         "@effect/ai-anthropic": "catalog:effect",
@@ -36,6 +37,7 @@
       "dependencies": {
         "@app-template/application": "workspace:*",
         "@app-template/core-packages": "workspace:*",
+        "@app-template/domain": "workspace:*",
         "@app-template/kernel": "workspace:*",
         "@app-template/packages": "workspace:*",
         "@app-template/queues": "workspace:*",
@@ -141,9 +143,21 @@
       "dependencies": {
         "@app-template/application": "workspace:*",
         "@app-template/core-packages": "workspace:*",
+        "@app-template/domain": "workspace:*",
         "@app-template/kernel": "workspace:*",
         "@app-template/packages": "workspace:*",
         "effect": "catalog:effect",
+      },
+      "devDependencies": {
+        "@effect/vitest": "catalog:effect",
+      },
+    },
+    "domain": {
+      "name": "@app-template/domain",
+      "dependencies": {
+        "@app-template/packages": "workspace:*",
+        "effect": "catalog:effect",
+        "type-fest": "catalog:runtime",
       },
       "devDependencies": {
         "@effect/vitest": "catalog:effect",
@@ -157,6 +171,7 @@
       "devDependencies": {
         "@app-template/application": "workspace:*",
         "@app-template/core-packages": "workspace:*",
+        "@app-template/domain": "workspace:*",
         "@app-template/kernel": "workspace:*",
         "@app-template/packages": "workspace:*",
         "@app-template/queues": "workspace:*",
@@ -223,6 +238,7 @@
       "name": "@app-template/scripts",
       "dependencies": {
         "@app-template/application": "workspace:*",
+        "@app-template/domain": "workspace:*",
         "@app-template/kernel": "workspace:*",
         "@app-template/packages": "workspace:*",
         "@effect/platform-bun": "catalog:effect",
@@ -305,6 +321,8 @@
     "@app-template/application": ["@app-template/application@workspace:application"],
 
     "@app-template/core-packages": ["@app-template/core-packages@workspace:core/packages"],
+
+    "@app-template/domain": ["@app-template/domain@workspace:domain"],
 
     "@app-template/e2e-system": ["@app-template/e2e-system@workspace:e2e/system"],
 

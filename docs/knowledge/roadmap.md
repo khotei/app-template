@@ -463,7 +463,7 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
   stays the fallback, taken only when a run shows `effect/ui` falling short, and on the owner's
   word.
 - **What the browser's bundle holds** is read by no gate (the owner's word, 2026-11-25); the lint
-  zones over the web, `apps/ui/`, `application/public/` and a module's `domain/`, and the web's
+  zones over the web, `apps/ui/`, `application/public/` and `domain/`, and the web's
   manifest, hold what the browser imports.
 - **Open, and in no ticket yet.** The Cancel button of an answer being waited for (`POST
   /chats/:chatId/runs/:runId/cancel`), and what stands under a cancelled question: the web knows the
@@ -627,7 +627,7 @@ item moves it into its own `Later` and deletes it here.
   Ways out to weigh: wait for a Bun with the call, or move every test run to threads on the owner's
   word.
 - (2026-11-21) The reply's start (`ReplyToMessageUseCase`'s `withRun`, by the domain's rule in
-  `application/core/chat/domain/run/`) cannot tell a Run left `started`
+  `domain/core/chat/run/`) cannot tell a Run left `started`
   by a dead worker from one a live worker still answers, so it fails every Run it finds started: a
   copy of an event delivered while the first is still handled fails a live Run. A Run's age would
   tell them apart: a started Run older than the worker's timeout is abandoned and failed, a younger
@@ -712,8 +712,8 @@ item moves it into its own `Later` and deletes it here.
 
 - (2026-12-26) A chat's title, or a message's text, that holds half of an emoji's pair (a lone
   surrogate, `"\ud83d"` in the request's JSON) passes the schema: `textPattern`
-  (`application/core/chat/domain/message/message.util.ts:9`) refuses the NUL character alone, for
-  `ChatTitle` (`application/core/chat/domain/chat/chat.model.ts:15`) and for a message's `text`
+  (`domain/core/chat/message/message.util.ts:9`) refuses the NUL character alone, for
+  `ChatTitle` (`domain/core/chat/chat/chat.model.ts:15`) and for a message's `text`
   (`message.model.ts:26`). UTF-8 has no form for it, so the column takes the replacement character
   U+FFFD, while `ChatRepository.update` and `MessageRepository.insert` return what they were
   handed: the rename and the ask answer the text as sent, and the next read another. The pattern

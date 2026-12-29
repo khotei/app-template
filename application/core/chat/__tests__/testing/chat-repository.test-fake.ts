@@ -1,11 +1,9 @@
 import { type DateTime, Effect, type Layer, Predicate, Struct, UndefinedOr } from 'effect'
 import { Spy } from 'effect/testing'
 
+import { Chat, type Message, type MessageNotFoundError, Run } from '@app-template/domain/chat'
 import { epoch, ranWith, recordInserts } from '@app-template/packages/testing'
 
-import { Chat } from '#chat/domain/chat/chat.model'
-import type { Message, MessageNotFoundError } from '#chat/domain/message/message.model'
-import { Run } from '#chat/domain/run/run.model'
 import type {
   ChatInsert,
   ChatKey,

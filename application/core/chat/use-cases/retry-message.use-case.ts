@@ -1,9 +1,14 @@
 import { Cause, Context, Effect, Layer, Struct, type Types } from 'effect'
 
-import type { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
-import type { AskLimitError } from '#chat/domain/run-limit/run-limit.model'
-import { RunTransition } from '#chat/domain/run/run-transition'
-import type { Run, RunNotRetryableError } from '#chat/domain/run/run.model'
+import {
+  type AskLimitError,
+  type Chat,
+  type ChatNotFoundError,
+  type Run,
+  type RunNotRetryableError,
+  RunTransition,
+} from '@app-template/domain/chat'
+
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
 import { MessageRetried } from '#chat/infra/queues/chat.events'

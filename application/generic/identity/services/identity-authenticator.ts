@@ -3,16 +3,13 @@ import { Digest, SecureRandom } from 'effect/crypto'
 import { Base64Url } from 'effect/encoding'
 
 import { RegisterUserUseCase, UserReader } from '@app-template/application/user'
-import { type UserCredential, UserSecretHash } from '@app-template/application/user/domain'
-
 import {
   IdentityClaims,
   IdentityUnknownError,
-} from '#identity/domain/identity-claims/identity-claims.model'
-import {
   randomBytesPerSecret,
   type UserSecret,
-} from '#identity/domain/user-secret/user-secret.model'
+} from '@app-template/domain/identity'
+import { type UserCredential, UserSecretHash } from '@app-template/domain/user'
 
 /** Says who sends a request, by the user secret it carries. */
 export class IdentityAuthenticator extends Context.Service<

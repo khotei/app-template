@@ -1,10 +1,7 @@
 import { Schema } from 'effect'
 
-import { UserId } from '@app-template/application/user/domain'
-
-import { ChatId } from '#chat/domain/chat/chat.util'
-import { MessageId } from '#chat/domain/message/message.util'
-import { RunId } from '#chat/domain/run/run.util'
+import { ChatId, MessageId, RunId } from '@app-template/domain/chat'
+import { UserId } from '@app-template/domain/user'
 
 /** The ids every chat event carries: its chat, the chat's user and the message it is about. */
 const ids = { chatId: ChatId, messageId: MessageId, userId: UserId }

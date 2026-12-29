@@ -1,9 +1,8 @@
 import { Context, Effect, Layer } from 'effect'
 
-import type { UserId } from '@app-template/application/user/domain'
+import { type UserLlmUsage, UserLlmUsageState } from '@app-template/domain/usage'
+import type { UserId } from '@app-template/domain/user'
 
-import { UserLlmUsageState } from '#usage/domain/user-llm-usage/user-llm-usage-state'
-import type { UserLlmUsage } from '#usage/domain/user-llm-usage/user-llm-usage.model'
 import { LlmUsageRepository } from '#usage/infra/data/llm-usage.repository'
 import { UserLlmUsageLimit } from '#usage/infra/settings/user-llm-usage-limit'
 import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period-calculator'

@@ -10,7 +10,20 @@ import {
 } from 'effect/http'
 import { Spy, TestClock } from 'effect/testing'
 
-import type { UserId } from '@app-template/application/user/domain'
+import {
+  LlmPrice,
+  LlmPriceNotFoundError,
+  LlmUsage,
+  LlmUsagePurpose,
+} from '@app-template/domain/usage'
+import {
+  firstUsage,
+  startedAt,
+  storedHaiku,
+  storedSonnet,
+  user,
+} from '@app-template/domain/usage/testing'
+import type { UserId } from '@app-template/domain/user'
 import { LlmClient } from '@app-template/kernel/llm'
 import {
   buildAnthropicAnswer,
@@ -19,10 +32,6 @@ import {
 } from '@app-template/kernel/llm/testing'
 import { epoch, isUuidV7, ranWith, recordInserts, recordLogs } from '@app-template/packages/testing'
 
-import { storedHaiku, storedSonnet } from '#testing/usage/llm-price.test-fixture'
-import { firstUsage, startedAt, user } from '#testing/usage/llm-usage.test-fixture'
-import { LlmPrice, LlmPriceNotFoundError } from '#usage/domain/llm-price/llm-price.model'
-import { LlmUsage, LlmUsagePurpose } from '#usage/domain/llm-usage/llm-usage.model'
 import { LlmPriceRepository, type LlmPriceWhere } from '#usage/infra/data/llm-price.repository'
 import { LlmUsageRepository } from '#usage/infra/data/llm-usage.repository'
 import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period-calculator'

@@ -2,17 +2,8 @@ import { assert, describe, it } from '@effect/vitest'
 import { DateTime, Effect, Number as Num, Option, Ref, Struct } from 'effect'
 import { Spy } from 'effect/testing'
 
-import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 import { recordBilledOwners } from '@app-template/application/usage/testing'
-import { assertSchemaEquals, ranWith, recordLogs } from '@app-template/packages/testing'
-
-import { Chat } from '#chat/domain/chat/chat.model'
-import { MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
-import type { ChatsSelectOptions, ChatsWhere } from '#chat/infra/data/chat.repository'
-import type { MessageWhere } from '#chat/infra/data/message.repository'
-import { TitleChatUseCase } from '#chat/use-cases/title-chat.use-case'
-import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
-import { recordChatWrites, stubMessageRead } from '#testing/chat/chat-repository.test-fake'
+import { Chat, MessageNotFoundError, UserMessage } from '@app-template/domain/chat'
 import {
   chat,
   chatId,
@@ -20,7 +11,15 @@ import {
   lisbonWeekend,
   owner,
   stranger,
-} from '#testing/chat/chat.test-fixture'
+} from '@app-template/domain/chat/testing'
+import { LlmUsagePurpose } from '@app-template/domain/usage'
+import { assertSchemaEquals, ranWith, recordLogs } from '@app-template/packages/testing'
+
+import type { ChatsSelectOptions, ChatsWhere } from '#chat/infra/data/chat.repository'
+import type { MessageWhere } from '#chat/infra/data/message.repository'
+import { TitleChatUseCase } from '#chat/use-cases/title-chat.use-case'
+import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
+import { recordChatWrites, stubMessageRead } from '#testing/chat/chat-repository.test-fake'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 
 /** A stub of the chat's read: `first` answers the first one, `later` each one after it. */

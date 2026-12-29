@@ -2,6 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Effect, Layer, Option, Result } from 'effect'
 import { SqlError } from 'effect/sql'
 
+import { chatId, firstMessage, owner, queuedRun } from '@app-template/domain/chat/testing'
 import { DatabaseClient, llmUsages, messages as messageTable } from '@app-template/kernel/data'
 import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
 import { buildAnthropicAnswer, layerAnthropicTest } from '@app-template/kernel/llm/testing'
@@ -12,7 +13,6 @@ import { MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
 import { ChatContextTokensLimit } from '#chat/infra/settings/chat-context-tokens-limit'
 import { ReplyToMessageUseCase } from '#chat/use-cases/reply-to-message.use-case'
-import { chatId, firstMessage, owner, queuedRun } from '#testing/chat/chat.test-fixture'
 import { storeAsked } from '#testing/chat/e2e/chat.test-util'
 
 /**

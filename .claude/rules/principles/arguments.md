@@ -1,5 +1,6 @@
 ---
 paths:
+  - "domain/**/*.ts"
   - "application/**/*.ts"
   - "apps/**/*.ts"
   - "core/queues/**/*.ts"

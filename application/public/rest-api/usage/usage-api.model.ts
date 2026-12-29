@@ -1,10 +1,6 @@
 import { Schema, Struct } from 'effect'
 
-import {
-  LlmUsageLimitFromUsd,
-  NanousdFromUsd,
-  UserLlmUsage,
-} from '@app-template/application/usage/domain'
+import { LlmUsageLimitFromUsd, NanousdFromUsd, UserLlmUsage } from '@app-template/domain/usage'
 
 /**
  * A user's usage on the wire: the spend and the limit in dollars, as exact decimal strings, and

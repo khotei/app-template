@@ -6,9 +6,9 @@ import {
   StrangerApiClient,
 } from '@app-template/application/public/rest-api/testing'
 import { LlmUsageGlobalBudget, UserLlmUsageLimit } from '@app-template/application/usage'
-import type { LlmUsageLimit } from '@app-template/application/usage/domain'
 import { createQueue, SqsClientTest } from '@app-template/core-packages/aws/testing/e2e'
 import { PgClientTest } from '@app-template/core-packages/db/testing/e2e'
+import type { LlmUsageLimit } from '@app-template/domain/usage'
 import { buildAnthropicAnswer, layerAnthropicTest } from '@app-template/kernel/llm/testing'
 import { AppQueues } from '@app-template/queues'
 import { ApiServerTest } from '@app-template/server/testing'

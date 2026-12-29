@@ -1,15 +1,15 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, DateTime, Effect, Layer, Option } from 'effect'
 
-import { assertSchemaEquals } from '@app-template/packages/testing'
-
-import { recordLlmUsageSums } from '#testing/usage/llm-usage-repository.test-fake'
-import { firstUsage, noTotals, oneUsd, user } from '#testing/usage/llm-usage.test-fixture'
 import {
   type LlmUsageLimit,
   LlmUsageLimitReachedError,
-} from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
-import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
+  LlmUsageTotals,
+} from '@app-template/domain/usage'
+import { firstUsage, noTotals, oneUsd, user } from '@app-template/domain/usage/testing'
+import { assertSchemaEquals } from '@app-template/packages/testing'
+
+import { recordLlmUsageSums } from '#testing/usage/llm-usage-repository.test-fake'
 import { LlmUsageRepository } from '#usage/infra/data/llm-usage.repository'
 import { UserLlmUsageLimit } from '#usage/infra/settings/user-llm-usage-limit'
 import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period-calculator'

@@ -10,19 +10,14 @@
     "#rest-api/*": "./public/rest-api/*.ts",
     "#testing/chat/*": "./core/chat/__tests__/testing/*.ts",
     "#testing/usage/*": "./supporting/usage/__tests__/testing/*.ts",
-    "#testing/user/*": "./generic/user/__tests__/testing/*.ts",
     "#testing/rest-api/*": "./public/rest-api/__tests__/testing/*.ts"
   },
   "exports": {
     "./chat": "./core/chat/index.ts",
-    "./chat/domain": "./core/chat/domain/index.ts",
     "./chat/queues": "./core/chat/infra/queues/index.ts",
     "./identity": "./generic/identity/index.ts",
-    "./identity/domain": "./generic/identity/domain/index.ts",
     "./user": "./generic/user/index.ts",
-    "./user/domain": "./generic/user/domain/index.ts",
     "./usage": "./supporting/usage/index.ts",
-    "./usage/domain": "./supporting/usage/domain/index.ts",
     "./public/rest-api": "./public/rest-api/index.ts",
     "./chat/testing": "./core/chat/__tests__/testing/index.ts",
     "./usage/testing": "./supporting/usage/__tests__/testing/index.ts",
@@ -30,6 +25,7 @@
   },
   "dependencies": {
     "@app-template/core-packages": "workspace:*",
+    "@app-template/domain": "workspace:*",
     "@app-template/kernel": "workspace:*",
     "@app-template/packages": "workspace:*",
     "@effect/ai-anthropic": "catalog:effect",

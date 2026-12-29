@@ -1,12 +1,17 @@
 import { Effect, flow, Layer, UndefinedOr } from 'effect'
 import { Spy } from 'effect/testing'
 
-import type { LlmError } from '@app-template/kernel/llm/model'
+import type { ChatTitle, ContextMessage } from '@app-template/domain/chat'
+import { LlmError } from '@app-template/kernel/llm/model'
 import { ranWith } from '@app-template/packages/testing'
 
-import type { ChatTitle } from '#chat/domain/chat/chat.model'
-import type { ContextMessage } from '#chat/domain/message/message.model'
 import { ChatAssistant, type ChatAssistantAnswer } from '#chat/infra/adapters/chat-assistant.llm'
+
+/**
+ * A fixture: the `LlmError` a case's assistant Fake fails with in place of the LLM's, as a call
+ * ends once its retries run out.
+ */
+export const assistantOverloaded = new LlmError({ message: '529 overloaded' })
 
 /**
  * A recorder standing in for `ChatAssistant`: it returns `reply` for every reply, `summary` for

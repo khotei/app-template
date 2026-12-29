@@ -295,21 +295,27 @@ The ring at the centre, `kernel/data`: the tables, their relations and the bucke
 holds no rule and knows no module; every module reads and writes it.
 _Avoid_: Persistence layer, DAL, repository layer, shared domain
 
+**Domain**:
+The innermost ring, `domain/`: every module's models, errors, ids and pure rules, in a folder of the
+module's name. It imports nothing of the app, and every other part may read it.
+_Avoid_: Core (a subdomain type, and the backend's folder), entities, shared kernel
+
 **Application**:
 The ring of the behaviour, under `application/`: the modules and, above them, the use cases that
-compose them, and `public/`, what the api and its callers read alike. It holds every business rule;
+compose them, and `public/`, what the api and its callers read alike. It runs the domain's rules;
 the data layer stores what it decides, the boundary connects it to the world, and the apps run it.
 Not the whole template, which is *the template*.
 _Avoid_: Application layer, app (a process under `apps/`), business layer
 
 **Module**:
-A business capability whose mission fits one sentence, a folder of `application/<type>/` with one
-entry, `@app-template/application/<module>`. Its records live in the data layer. Never one per
-table or per aggregate. DDD's bounded context: its models and words are its own, and another module
-reaches them only through its entry. A module of the UI application, always written with its owner,
-is what any interface knows of one capability, a folder of `apps/ui/application/<type>/` with
-models of its own and no records; the headless layer has a folder of its name over it. Not an
-Effect module (`Array`, `Schema`), written *an Effect module*.
+A business capability whose mission fits one sentence: a folder of `domain/<type>/`, its models and
+rules, and one of the same name in `application/<type>/`, its flows, each with one entry
+(`@app-template/domain/<module>`, `@app-template/application/<module>`). Its records live in the
+data layer. Never one per table or per aggregate. DDD's bounded context: its models and words are
+its own, and another module reaches them only through its entries. A module of the UI application,
+always written with its owner, is what any interface knows of one capability, a folder of
+`apps/ui/application/<type>/` with models of its own and no records; the headless layer has a folder
+of its name over it. Not an Effect module (`Array`, `Schema`), written *an Effect module*.
 _Avoid_: Component, core, slice, feature folder, service
 
 **Subdomain type**:
@@ -317,13 +323,13 @@ DDD's sort of a subdomain by where the business invests, in the guide's words: c
 "competes and differentiates"; supporting, "necessary to deliver the service, but not the reason
 customers choose you"; generic, "already solved by the industry in a reusable way"
 ([types of subdomains](https://software-architecture-guild.com/guide/architecture/domains/what-is-the-business-domain/#types-of-subdomains)).
-A module's folder under `application/` is named by it (`core/`, `supporting/`, `generic/`):
+A module's folder under `domain/` and `application/` is named by it (`core/`, `supporting/`, `generic/`):
 [architecture.md › Subdomain types](architecture.md#subdomain-types). Not how important a part is.
 _Avoid_: Tier, class
 
 **Layer**:
 Effect's `Layer`, the value that builds a service over its dependencies, always in code font or
-a `layer…` name (`<Service>.layer`, `layerChatTest`). A module's folders `domain/`, `services/`,
+a `layer…` name (`<Service>.layer`, `layerChatTest`). A module's folders `services/`, `use-cases/`,
 `infra/queues/` and `infra/adapters/` are *a module's layers*, always with the module named
 ([dependencies-point-one-way](../../.claude/rules/principles/imports.md#dependencies-point-one-way));
 the data layer is a ring.
@@ -334,10 +340,9 @@ The part of a module other parts may depend on, `@app-template/application/<modu
 (`<module>/index.ts`), which exports by name the services another part calls, its adapters and
 settings, whose input and output are its published types, and the types their methods take, and no
 model; it loads those services and the data layer, so no domain or API contract takes it. Its model
-entry, `@app-template/application/<module>/domain` (`<module>/domain/index.ts`), exports by name,
-from `domain/`, the ids, models, errors and the group a wire shape reads, and so loads no service,
-table or kernel file. Each entry is the `index.ts` of the folder its specifier names, `/queues` and
-`/testing` too.
+entry, `@app-template/domain/<module>` (`domain/<type>/<module>/index.ts`), exports by name the ids,
+models, errors and rule groups its readers take, and so loads no service, table or kernel file. Each
+entry is the `index.ts` of the folder its specifier names, `/queues` and `/testing` too.
 _Avoid_: Public API, contract (the API contract keeps the word), gateway, SDK, facade
 
 **Service role**: The last word of a module's service's name, `[<Actor>]<Model>[<Aspect>]<Role>`,

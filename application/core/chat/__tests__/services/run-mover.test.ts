@@ -2,8 +2,6 @@ import { assert, describe, it } from '@effect/vitest'
 import { Cause, DateTime, Effect } from 'effect'
 import { Spy } from 'effect/testing'
 
-import { assertSchemaEquals, ranWith } from '@app-template/packages/testing'
-
 import {
   type ActiveRun,
   CompletedRun,
@@ -13,10 +11,7 @@ import {
   RunNotFoundError,
   RunStartedError,
   StartedRun,
-} from '#chat/domain/run/run.model'
-import type { RunWhere } from '#chat/infra/data/run.repository'
-import { RunMover } from '#chat/services/run-mover'
-import { recordRunWrites } from '#testing/chat/chat-repository.test-fake'
+} from '@app-template/domain/chat'
 import {
   cancelledRun,
   chatId,
@@ -25,7 +20,12 @@ import {
   owner,
   queuedRun,
   startedRun,
-} from '#testing/chat/chat.test-fixture'
+} from '@app-template/domain/chat/testing'
+import { assertSchemaEquals, ranWith } from '@app-template/packages/testing'
+
+import type { RunWhere } from '#chat/infra/data/run.repository'
+import { RunMover } from '#chat/services/run-mover'
+import { recordRunWrites } from '#testing/chat/chat-repository.test-fake'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 import { runMoves } from '#testing/chat/chat.test-util'
 

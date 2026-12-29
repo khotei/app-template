@@ -4,15 +4,14 @@ import { Array as Arr, Clock, Effect, Fiber, Layer, Redacted, Ref, Schema } from
 import { HttpClient, HttpClientResponse } from 'effect/http'
 import { Spy, TestClock } from 'effect/testing'
 
+import { ChatTitle, type ContextMessage } from '@app-template/domain/chat'
+import { assistantMessageAt, runUsage, userMessageAt } from '@app-template/domain/chat/testing'
 import { LlmClient } from '@app-template/kernel/llm'
 import { LlmError, type LlmRequestUsage, LlmUsageMeter } from '@app-template/kernel/llm/model'
 import { buildAnthropicAnswer } from '@app-template/kernel/llm/testing'
 import { ranWith } from '@app-template/packages/testing'
 
-import { ChatTitle } from '#chat/domain/chat/chat.model'
-import type { ContextMessage } from '#chat/domain/message/message.model'
 import { ChatAssistant } from '#chat/infra/adapters/chat-assistant.llm'
-import { assistantMessageAt, runUsage, userMessageAt } from '#testing/chat/chat.test-fixture'
 
 const RequestBody = Schema.fromJsonString(Schema.toEncoded(Generated.BetaCreateMessageParams))
 type RequestBody = typeof RequestBody.Type

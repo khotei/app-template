@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "@app-template/application": "workspace:*",
+    "@app-template/domain": "workspace:*",
     "@app-template/kernel": "workspace:*",
     "@app-template/packages": "workspace:*",
     "@effect/platform-bun": "catalog:effect",

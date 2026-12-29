@@ -1,7 +1,7 @@
 import { DateTime, Effect, Layer } from 'effect'
 
 import { LlmUsageGlobalBudgetLimiter, UserLlmUsageLimiter } from '@app-template/application/usage'
-import { LlmUsageLimitReachedError } from '@app-template/application/usage/domain'
+import { LlmUsageLimitReachedError } from '@app-template/domain/usage'
 
 /** A fixture: the refusal `UsagesRefusingTest` fails with. */
 export const limitReached = new LlmUsageLimitReachedError({

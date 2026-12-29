@@ -6,14 +6,14 @@ Bun, TypeScript and Effect modular monolith of three processes, `server`, `worke
 ## Folders
 
 - Outer to inner: `runtime/` → `apps/`, `scripts/` → `core/queues/` → `application/` → `kernel/` →
-  `core/packages/` → `packages/`. A part imports only parts at or inward of its place; each folder's
-  `CLAUDE.md` gives the order inside it.
+  `core/packages/` → `packages/`; `domain/` stands on `packages/` alone, read from `application/`
+  outward. A part imports only parts inward of it; each folder's `CLAUDE.md` orders its inside.
 - Alchemy is imported only in `runtime/`, and in `kernel/` and `core/packages/` by a file's subpath
   (`@alchemy.run/<pkg>/<Service>/<File>`) inside a static of a client's or a queue list's class, a
   resource and the type that describes it being that static's argument.
-- From outside, a part is reached as `@app-template/<workspace>/<part>` and its `/config`,
-  `/domain`, `/logic`, `/queues`, `/writer`, `/testing`, `/testing/e2e` entries; from inside, or in
-  `apps/ui/` its workspace, by `#<part>/…` (a kernel's `#kernel/<part>/…`), tests' by `#testing/…`.
+- From outside, a part is `@app-template/<workspace>/<part>` and its `/config`, `/domain`, `/logic`,
+  `/queues`, `/writer`, `/testing`, `/testing/e2e` entries; from inside, or in `domain/` or
+  `apps/ui/` its workspace, `#<part>/…` (a kernel's `#kernel/<part>/…`), for tests `#testing/…`.
 - `repos/` holds the vendored libraries' sources, read-only; every other tracked folder is the
   project's own. A worktree is a copy under `.claude/worktrees/<name>/`.
 - Pinned sources: Effect `repos/effect` (start at `LLMS.md`; a v3 name in `migration/v3-to-v4.md`),

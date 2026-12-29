@@ -3,13 +3,10 @@ import { Array as Arr, Effect, Exit, Fiber, Layer, Struct } from 'effect'
 import { Spy } from 'effect/testing'
 
 import { ReplyToMessageUseCase } from '@app-template/application/chat'
-import {
-  RunFinishedError,
-  RunNotFoundError,
-  RunStartedError,
-} from '@app-template/application/chat/domain'
 import { UserMessageCreated } from '@app-template/application/chat/queues'
-import { chatId, holdCall, owner, queuedRun } from '@app-template/application/chat/testing'
+import { holdCall } from '@app-template/application/chat/testing'
+import { RunFinishedError, RunNotFoundError, RunStartedError } from '@app-template/domain/chat'
+import { chatId, owner, queuedRun } from '@app-template/domain/chat/testing'
 import { LlmError } from '@app-template/kernel/llm/model'
 import { ranWith, recordLogs } from '@app-template/packages/testing'
 

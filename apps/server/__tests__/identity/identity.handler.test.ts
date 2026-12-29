@@ -3,9 +3,9 @@ import { Array as Arr, Duration, Effect, Layer, Option, Redacted } from 'effect'
 import { Cookies, HttpClient } from 'effect/http'
 import { Spy } from 'effect/testing'
 
-import { owner } from '@app-template/application/chat/testing'
-import { IdentityClaims } from '@app-template/application/identity/domain'
 import { ApiClient, layerApiClientTest } from '@app-template/application/public/rest-api/testing'
+import { owner } from '@app-template/domain/chat/testing'
+import { IdentityClaims } from '@app-template/domain/identity'
 import { ranWith } from '@app-template/packages/testing'
 
 import {

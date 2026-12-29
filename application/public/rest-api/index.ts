@@ -1,13 +1,17 @@
 export {
   ChatNotFoundError,
+  MessageNotFoundError,
   RunActiveError,
+  RunFinishedError,
   RunLimitReachedError,
-} from '@app-template/application/chat/domain'
-export { IdentityUnknownError } from '@app-template/application/identity/domain'
+  RunNotFoundError,
+  RunNotRetryableError,
+} from '@app-template/domain/chat'
+export { IdentityUnknownError } from '@app-template/domain/identity'
 export {
   LlmUsageGlobalBudgetReachedError,
   LlmUsageLimitReachedError,
-} from '@app-template/application/usage/domain'
+} from '@app-template/domain/usage'
 
 export { Api } from '#rest-api/api.http'
 export { askLimitErrors } from '#rest-api/chat/chat.http'

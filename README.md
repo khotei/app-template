@@ -56,7 +56,7 @@ make app-start  # the stack into floci (Postgres migrated, the queues), the api 
 
 `.env` needs your `ANTHROPIC_API_KEY`; `.env.example` leaves the key empty.
 The language models are named in `apps/workers/workers.layer.ts`, and the tokens a
-chat's context may hold in `application/core/chat/domain/chat-context/chat-context-policy.ts`.
+chat's context may hold in `domain/core/chat/chat-context/chat-context-policy.ts`.
 
 <img src=".misc/readme/infrastructure.svg"
   alt="The local stand under make app-start: apps/ui/web, apps/server and apps/workers as processes
@@ -135,6 +135,7 @@ changes it.
 |---|---|
 | `apps/` | the three processes, thin entry points that assemble the layers; `e2e/system` tests them assembled |
 | `core/` | what is the backend's own and runs as no process: `queues`, the app's list of queues with their handlers, and `packages`, generic database, S3 and queue clients |
+| `domain/` | each module's models, errors and pure rules, which every other part may read |
 | `application/` | the behaviour: the modules `chat`, `user`, `identity` and `usage`, each with the services its entry exports and its tables' repositories, and above them, once a flow orders two modules' writes, its use case in `application/use-cases/<module>/`, a folder the first one creates; and `public/rest-api`, the API contract the api serves and `apps/ui/kernel/` calls it by |
 | `apps/ui/application/` | what any interface knows of the api: its models and the repositories that call it |
 | `apps/ui/headless/` | what an interface does on a screen, without the screen: the reads, the acts, a screen's state and its texts, over `apps/ui/application/`; the web adds the views |

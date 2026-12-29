@@ -11,14 +11,17 @@ import {
 } from 'effect'
 import type { Prompt } from 'effect/ai'
 
-import type { LlmModel } from '@app-template/application/usage/domain'
+import {
+  AssistantMessage,
+  ChatTitle,
+  type ContextMessage,
+  maxTitleLength,
+  MessageString,
+  RunUsage,
+} from '@app-template/domain/chat'
+import type { LlmModel } from '@app-template/domain/usage'
 import { LlmCall } from '@app-template/kernel/llm'
 import { LlmError } from '@app-template/kernel/llm/model'
-
-import { ChatTitle, maxTitleLength } from '#chat/domain/chat/chat.model'
-import { AssistantMessage, type ContextMessage } from '#chat/domain/message/message.model'
-import { MessageString } from '#chat/domain/message/message.util'
-import { RunUsage } from '#chat/domain/run/run.model'
 
 /** The output a chat's assistant is asked for: the purpose its usage is billed for. */
 export type ChatAssistantPurpose = 'reply' | 'summary' | 'title'

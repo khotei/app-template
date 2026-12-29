@@ -13,11 +13,11 @@ import {
   RunLimitReachedError,
   RunNotFoundError,
   RunNotRetryableError,
-} from '@app-template/application/chat/domain'
+} from '@app-template/domain/chat'
 import {
   LlmUsageGlobalBudgetReachedError,
   LlmUsageLimitReachedError,
-} from '@app-template/application/usage/domain'
+} from '@app-template/domain/usage'
 
 import {
   ApiChat,

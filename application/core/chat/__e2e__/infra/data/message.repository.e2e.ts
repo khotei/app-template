@@ -1,7 +1,18 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Cause, DateTime, Effect, Layer, Schema, Struct } from 'effect'
 
-import { UserId } from '@app-template/application/user/domain'
+import {
+  ChatId,
+  type FailedRun,
+  Message,
+  MessageFactory,
+  MessageId,
+  MessageNotFoundError,
+  RunFactory,
+  RunId,
+  UserMessage,
+} from '@app-template/domain/chat'
+import { UserId } from '@app-template/domain/user'
 import {
   chats,
   DatabaseClient,
@@ -13,13 +24,6 @@ import {
 import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
 import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
 
-import { ChatId } from '#chat/domain/chat/chat.util'
-import { MessageFactory } from '#chat/domain/message/message-factory'
-import { Message, MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
-import { MessageId } from '#chat/domain/message/message.util'
-import { RunFactory } from '#chat/domain/run/run-factory'
-import type { FailedRun } from '#chat/domain/run/run.model'
-import { RunId } from '#chat/domain/run/run.util'
 import { MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
 

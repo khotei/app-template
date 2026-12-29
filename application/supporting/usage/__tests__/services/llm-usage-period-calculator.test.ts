@@ -2,11 +2,11 @@ import { assert, describe, it } from '@effect/vitest'
 import { DateTime, Effect, Layer, type Types } from 'effect'
 import { Spy, TestClock } from 'effect/testing'
 
+import { LlmUsagePeriod } from '@app-template/domain/usage'
+import { firstUsage, startedAt, user } from '@app-template/domain/usage/testing'
 import { EntityOrder, type SelectOptionsOf } from '@app-template/kernel/data'
 import { epoch, ranWith } from '@app-template/packages/testing'
 
-import { firstUsage, startedAt, user } from '#testing/usage/llm-usage.test-fixture'
-import { LlmUsagePeriod } from '#usage/domain/llm-usage-period/llm-usage-period.model'
 import { LlmUsageRepository, type LlmUsagesWhere } from '#usage/infra/data/llm-usage.repository'
 import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period-calculator'
 

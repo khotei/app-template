@@ -2,7 +2,7 @@ import { ConfigProvider, Console, Effect, Layer } from 'effect'
 import { Command } from 'effect/cli'
 import { FetchHttpClient } from 'effect/http'
 
-import type { LlmPrice } from '@app-template/application/usage/domain'
+import type { LlmPrice } from '@app-template/domain/usage'
 import { AppEnv, appEnvFilePath } from '@app-template/kernel/config'
 
 import { AppEnvMissingError } from '#scripts/scripts-app-env'

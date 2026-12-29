@@ -3,6 +3,8 @@ import { Array as Arr, DateTime, Effect, Option, Schema } from 'effect'
 import { Cookies, HttpBody, HttpClient } from 'effect/http'
 import { Spy } from 'effect/testing'
 
+import { RequestInvalidError } from '@app-template/application/public/rest-api'
+import { ApiClient } from '@app-template/application/public/rest-api/testing'
 import {
   Chat,
   ChatNotFoundError,
@@ -14,7 +16,7 @@ import {
   RunNotFoundError,
   RunNotRetryableError,
   UserMessage,
-} from '@app-template/application/chat/domain'
+} from '@app-template/domain/chat'
 import {
   cancelledRun,
   chat,
@@ -27,13 +29,11 @@ import {
   startedRun,
   sureMessage,
   withNewest,
-} from '@app-template/application/chat/testing'
-import { RequestInvalidError } from '@app-template/application/public/rest-api'
-import { ApiClient } from '@app-template/application/public/rest-api/testing'
+} from '@app-template/domain/chat/testing'
 import {
   LlmUsageGlobalBudgetReachedError,
   LlmUsageLimitReachedError,
-} from '@app-template/application/usage/domain'
+} from '@app-template/domain/usage'
 import { assertSchemaEquals, ranWith } from '@app-template/packages/testing'
 
 import {

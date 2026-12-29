@@ -4,6 +4,7 @@ import { SqlError } from 'effect/sql'
 
 import { LlmUsageGlobalBudget, UserLlmUsageLimit } from '@app-template/application/usage'
 import { layerMessageQueueTest } from '@app-template/core-packages/aws/queue/testing'
+import { chat, firstMessage, owner } from '@app-template/domain/chat/testing'
 import { DatabaseClient, messages, users } from '@app-template/kernel/data'
 import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
 
@@ -11,7 +12,6 @@ import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { UserRunLimit } from '#chat/infra/settings/user-run-limit'
 import { AskMessageUseCase } from '#chat/use-cases/ask-message.use-case'
 import { chatQueues } from '#testing/chat/chat-queue.test-fake'
-import { chat, firstMessage, owner } from '#testing/chat/chat.test-fixture'
 
 /** The ask over Postgres, no limit bounding the user, a case sending no event. */
 const AskMessageTest = AskMessageUseCase.layer.pipe(

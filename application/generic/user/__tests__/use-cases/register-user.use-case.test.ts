@@ -3,10 +3,10 @@ import { Effect, Layer } from 'effect'
 import { Spy } from 'effect/testing'
 
 import { DbTransaction } from '@app-template/core-packages/db'
+import { User } from '@app-template/domain/user'
+import { adaCredential } from '@app-template/domain/user/testing'
 import { epoch, isUuidV7, ranWith } from '@app-template/packages/testing'
 
-import { adaCredential } from '#testing/user/user.test-fixture'
-import { User } from '#user/domain/user/user.model'
 import {
   type UserCredentialInsert,
   type UserInsert,

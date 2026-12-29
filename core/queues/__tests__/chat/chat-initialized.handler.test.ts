@@ -3,9 +3,9 @@ import { Array as Arr, Effect, Layer, Struct } from 'effect'
 import { Spy } from 'effect/testing'
 
 import { TitleChatUseCase } from '@app-template/application/chat'
-import { MessageNotFoundError } from '@app-template/application/chat/domain'
 import { ChatInitialized } from '@app-template/application/chat/queues'
-import { chatId, firstMessage, owner } from '@app-template/application/chat/testing'
+import { MessageNotFoundError } from '@app-template/domain/chat'
+import { chatId, firstMessage, owner } from '@app-template/domain/chat/testing'
 import { LlmError } from '@app-template/kernel/llm/model'
 import { ranWith, recordLogs } from '@app-template/packages/testing'
 

@@ -3,9 +3,9 @@ import { DateTime, Effect, Option } from 'effect'
 import { HttpClient } from 'effect/http'
 import { Spy } from 'effect/testing'
 
-import { owner } from '@app-template/application/chat/testing'
-import { LlmUsageLimit, UserLlmUsage } from '@app-template/application/usage/domain'
-import type { UserId } from '@app-template/application/user/domain'
+import { owner } from '@app-template/domain/chat/testing'
+import { LlmUsageLimit, UserLlmUsage } from '@app-template/domain/usage'
+import type { UserId } from '@app-template/domain/user'
 import { ranWith } from '@app-template/packages/testing'
 
 import { layerApiTest, ownerCookie, recognised } from '#testing/api.test-layer'

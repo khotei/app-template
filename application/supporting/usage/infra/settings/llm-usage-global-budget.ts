@@ -1,11 +1,7 @@
 import { Config, Context, Layer, type Option } from 'effect'
 
+import { type LlmUsageBudget, LlmUsageBudgetFromUsd } from '@app-template/domain/usage'
 import { ConfigToggle } from '@app-template/packages/config'
-
-import {
-  type LlmUsageBudget,
-  LlmUsageBudgetFromUsd,
-} from '#usage/domain/llm-usage-budget/llm-usage-budget.model'
 
 /** What all users together may spend in a term before an ask is refused: none bounds nothing. */
 export class LlmUsageGlobalBudget extends Context.Service<

@@ -4,6 +4,7 @@ import type { SetRequired } from 'type-fest'
 import { Array as Arr, Context, Effect, Layer, type Types } from 'effect'
 
 import { DbFilter, DbQuery } from '@app-template/core-packages/db'
+import { LlmUsage, LlmUsageTotals } from '@app-template/domain/usage'
 import {
   DatabaseClient,
   llmUsages,
@@ -12,9 +13,6 @@ import {
   type WhereRange,
 } from '@app-template/kernel/data'
 import { type InsertOf, SchemaRowCodec } from '@app-template/packages/schema'
-
-import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
-import { LlmUsage } from '#usage/domain/llm-usage/llm-usage.model'
 
 /** A usage an insert stores, whole, as no read fills any of it. */
 export type LlmUsageInsert = InsertOf<typeof LlmUsage>

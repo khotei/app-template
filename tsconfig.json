@@ -6,6 +6,7 @@
   },
   "include": ["*"],
   "references": [
+    { "path": "./domain" },
     { "path": "./application" },
     { "path": "./kernel" },
     { "path": "./packages" },

@@ -2,6 +2,7 @@
   "name": "app-template",
   "private": true,
   "workspaces": [
+    "domain",
     "application",
     "kernel",
     "packages",

@@ -1,16 +1,14 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, DateTime, Effect, Exit, Layer, Schema } from 'effect'
 
-import { UserId } from '@app-template/application/user/domain'
+import { LlmUsage, LlmUsageId, LlmUsagePurpose, LlmUsageTotals } from '@app-template/domain/usage'
+import { noTotals } from '@app-template/domain/usage/testing'
+import { UserId } from '@app-template/domain/user'
 import { DatabaseClient, EntityOrder, llmUsages, users } from '@app-template/kernel/data'
 import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
 import { SchemaRowCodec } from '@app-template/packages/schema'
 import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
 
-import { noTotals } from '#testing/usage/llm-usage.test-fixture'
-import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
-import { LlmUsage, LlmUsagePurpose } from '#usage/domain/llm-usage/llm-usage.model'
-import { LlmUsageId } from '#usage/domain/llm-usage/llm-usage.util'
 import { LlmUsageRepository } from '#usage/infra/data/llm-usage.repository'
 
 const RepositoryTest = LlmUsageRepository.layer.pipe(Layer.provideMerge(DatabaseClientTest))

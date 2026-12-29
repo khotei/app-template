@@ -1,12 +1,14 @@
 import { Context, Effect, Layer } from 'effect'
 
 import { UserLlmUsageMeter } from '@app-template/application/usage'
-import { LlmUsagePurpose } from '@app-template/application/usage/domain'
+import {
+  type Chat,
+  type ChatContext,
+  type ChatContextCut,
+  ChatContextFactory,
+} from '@app-template/domain/chat'
+import { LlmUsagePurpose } from '@app-template/domain/usage'
 
-import type { ChatContextCut } from '#chat/domain/chat-context/chat-context-cutter'
-import { ChatContextFactory } from '#chat/domain/chat-context/chat-context-factory'
-import type { ChatContext } from '#chat/domain/chat-context/chat-context.model'
-import type { Chat } from '#chat/domain/chat/chat.model'
 import {
   ChatAssistant,
   type ChatAssistantError,

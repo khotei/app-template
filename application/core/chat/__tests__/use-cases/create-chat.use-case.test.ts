@@ -8,11 +8,17 @@ import {
   recordMessages,
 } from '@app-template/core-packages/aws/queue/testing'
 import { DbTransaction } from '@app-template/core-packages/db'
+import { Chat, type ChatTitle, FailedRun, QueuedRun, UserMessage } from '@app-template/domain/chat'
+import {
+  cancelledRun,
+  chat,
+  firstMessage,
+  lisbonWeekend,
+  owner,
+  queuedRun,
+} from '@app-template/domain/chat/testing'
 import { isUuidV7, ranWith, recordLogs } from '@app-template/packages/testing'
 
-import { Chat, type ChatTitle } from '#chat/domain/chat/chat.model'
-import { UserMessage } from '#chat/domain/message/message.model'
-import { FailedRun, QueuedRun } from '#chat/domain/run/run.model'
 import { ChatInitialized, UserMessageCreated } from '#chat/infra/queues/chat.events'
 import { CreateChatUseCase } from '#chat/use-cases/create-chat.use-case'
 import {
@@ -27,14 +33,6 @@ import {
   recordMessageWrites,
   recordRunWrites,
 } from '#testing/chat/chat-repository.test-fake'
-import {
-  cancelledRun,
-  chat,
-  firstMessage,
-  lisbonWeekend,
-  owner,
-  queuedRun,
-} from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 import { holdCall, idsOf, interruptWhileHeld } from '#testing/chat/chat.test-util'
 

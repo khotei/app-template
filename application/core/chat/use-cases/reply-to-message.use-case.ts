@@ -1,23 +1,23 @@
 import { Cause, Context, Effect, Layer, Option, type Types } from 'effect'
 
 import { UserLlmUsageMeter } from '@app-template/application/usage'
-import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 import { DbTransaction } from '@app-template/core-packages/db'
+import {
+  type ChatContext,
+  ChatContextBuilder,
+  ChatContextCutter,
+  ChatFactory,
+  MessageFactory,
+  type Run,
+  type RunFinishedError,
+  type RunNotFoundError,
+  RunPolicy,
+  type RunStartedError,
+  RunTransition,
+  type StartedRun,
+} from '@app-template/domain/chat'
+import { LlmUsagePurpose } from '@app-template/domain/usage'
 
-import { ChatContextBuilder } from '#chat/domain/chat-context/chat-context-builder'
-import { ChatContextCutter } from '#chat/domain/chat-context/chat-context-cutter'
-import type { ChatContext } from '#chat/domain/chat-context/chat-context.model'
-import { ChatFactory } from '#chat/domain/chat/chat-factory'
-import { MessageFactory } from '#chat/domain/message/message-factory'
-import { RunPolicy } from '#chat/domain/run/run-policy'
-import { RunTransition } from '#chat/domain/run/run-transition'
-import type {
-  Run,
-  RunFinishedError,
-  RunNotFoundError,
-  RunStartedError,
-  StartedRun,
-} from '#chat/domain/run/run.model'
 import {
   ChatAssistant,
   type ChatAssistantAnswer,

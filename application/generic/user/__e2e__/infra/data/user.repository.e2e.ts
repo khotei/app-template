@@ -4,19 +4,19 @@ import { assert, describe, it } from '@effect/vitest'
 import { DateTime, Effect, Exit, Layer, Schema } from 'effect'
 import { SqlError } from 'effect/sql'
 
+import {
+  User,
+  type UserCredential,
+  UserId,
+  UserNotFoundError,
+  UserSecretHash,
+} from '@app-template/domain/user'
+import { ada, adaCredential } from '@app-template/domain/user/testing'
 import { credentials, DatabaseClient, users as userTable } from '@app-template/kernel/data'
 import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
 import { SchemaRowCodec } from '@app-template/packages/schema'
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
-import { ada, adaCredential } from '#testing/user/user.test-fixture'
-import {
-  User,
-  type UserCredential,
-  UserNotFoundError,
-  UserSecretHash,
-} from '#user/domain/user/user.model'
-import { UserId } from '#user/domain/user/user.util'
 import { UserRepository } from '#user/infra/data/user.repository'
 
 const RepositoryTest = UserRepository.layer.pipe(Layer.provideMerge(DatabaseClientTest))

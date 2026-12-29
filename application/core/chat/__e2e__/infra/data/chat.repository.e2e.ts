@@ -1,19 +1,26 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Cause, DateTime, Effect, Exit, Layer, Option, Schema, Struct } from 'effect'
 
-import { UserId } from '@app-template/application/user/domain'
+import {
+  Chat,
+  ChatFactory,
+  ChatId,
+  ChatNotFoundError,
+  ChatTitle,
+  Message,
+  MessageFactory,
+  MessageNotFoundError,
+  Run,
+  RunFactory,
+  RunId,
+  RunNotFoundError,
+  UserMessage,
+} from '@app-template/domain/chat'
+import { UserId } from '@app-template/domain/user'
 import { DatabaseClient, EntityOrder, users } from '@app-template/kernel/data'
 import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
 import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
 
-import { ChatFactory } from '#chat/domain/chat/chat-factory'
-import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
-import { ChatId } from '#chat/domain/chat/chat.util'
-import { MessageFactory } from '#chat/domain/message/message-factory'
-import { Message, MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
-import { RunFactory } from '#chat/domain/run/run-factory'
-import { Run, RunNotFoundError } from '#chat/domain/run/run.model'
-import { RunId } from '#chat/domain/run/run.util'
 import { ChatRepository, ChatsNotUpdatedError } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'

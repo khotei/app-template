@@ -1,5 +1,6 @@
 ---
 paths:
+  - "domain/**/*.ts"
   - "application/**/*.ts"
   - "apps/**/*.ts"
   - "core/**/*.ts"
@@ -18,7 +19,7 @@ paths:
   that is no module (a platform part, a package). An entry is a file of a module or shared part
   whose named exports are all that outside code may import.
 - **Requirement:** outside code takes only names an entry exports, never a file behind it, a
-  mapper, a rule group, or a namespace import of an entry. Each entry exports by name,
+  mapper, another module's rule group, or a namespace import of an entry. Each entry exports by name,
   never by wildcard, serves one kind of reader, and gains a name only when a reader of that kind
   takes it; a name is exported by one entry.
 - **Applicability:** every import from outside the module or shared part: from another module, a
@@ -28,6 +29,9 @@ paths:
     process's composition root provides (an implementation, a setting); the message declarations
     build-time wiring reads; the test support other parts' tests take. A module of models only
     has one entry.
+  - Where the project's instructions set a module's models and rules apart from its flows, the
+    models' entry also exports the rule groups its own flows call and those an interface judges
+    an input by; no other module calls one.
   - A type a published method takes is published too: by the method's entry when the method's
     file declares it, by the models' entry when it is a model's.
   - An entry whose folder publishes every file whole (test support, a shared part's tables or

@@ -2,7 +2,7 @@
 paths:
   - "kernel/data/**"
   - "application/*/*/infra/data/**"
-  - "application/*/*/domain/**"
+  - "domain/*/*/*/*.ts"
   - "application/*/*/services/**"
   - "application/*/*/use-cases/**"
   - "application/*/*/controllers/**"

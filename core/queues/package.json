@@ -11,6 +11,7 @@
   "dependencies": {
     "@app-template/application": "workspace:*",
     "@app-template/core-packages": "workspace:*",
+    "@app-template/domain": "workspace:*",
     "@app-template/kernel": "workspace:*",
     "@app-template/packages": "workspace:*",
     "effect": "catalog:effect"
