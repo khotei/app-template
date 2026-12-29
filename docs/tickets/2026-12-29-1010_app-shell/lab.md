@@ -56,8 +56,8 @@ same time: `home-look` makes `Icon`'s new shapes and its thin stroke, which this
 |---|---|---|---|---|
 | L1 | The side panel: open, a rail, a phone's drawer, New chat, the guest's card · `make app-start MODE=local`: open `/`, press the panel's button, ask, then narrow the window under 768 px | minimal | build | in progress |
 
-Resume: L1, built and reviewed (L1.2 to L1.5); what is left is `make check` with the e2e, the visible
-check with the real api, and its pull request. Reread `.claude/skills/lab/SKILL.md`, then `step.md`,
+Resume: L1, built and reviewed (L1.2 to L1.5); `make check` with the e2e and S16 hold on
+5f734afe; what is left is its pull request. Reread `.claude/skills/lab/SKILL.md`, then `step.md`,
 `review.md` and `branches.md`.
 
 ## L1 — The app has its side panel
@@ -249,6 +249,9 @@ The light: `lit` on the home page's `main` alone; in a chat `main` is flat and `
   panel narrowed (shown in Chromium); a thick icon on New chat in the open panel; a notice over the
   drawer's button on a phone; `main` with no `min-h-0`; three weak or missing cases; what the roadmap
   did not hand on.
+- `[N:ai]` On the owner's Mac, 5f734afe: `make check` green, 715 unit and 152 e2e tests; S16 seen whole in
+  a headless Chrome with the real api and model, one question asked. The console held one error, a 404
+  on `/favicon.ico`, as the web has no icon.
 - `[Q:ai]` `.claude/rules/ui/screens.md` loads on web-kit's `.view.ts` alone, and `Tooltip` is its first
   `.component.ts`. Proposed: add `apps/ui/packages/web-kit/**/*.component.ts` to its `paths:`.
 
