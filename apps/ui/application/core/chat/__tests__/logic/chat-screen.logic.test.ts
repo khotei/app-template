@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Cause, Option } from 'effect'
+import { Cause, Duration, Option } from 'effect'
 import { AsyncResult } from 'effect/reactivity'
 
 import { IdentityUnknownError } from '@app-template/ui-kernel/api-client'
@@ -69,6 +69,24 @@ describe('ChatScreenPolicy.build', () => {
     },
   ])('shows $screen._tag for $name', ({ result, screen }) => {
     assert.deepStrictEqual(ChatScreenPolicy.build(result), screen)
+  })
+})
+
+describe('ChatScreenPolicy.findNextRead', () => {
+  it.each([
+    { expected: Option.none(), screen: ChatScreen.Loading(none) },
+    { expected: Option.none(), screen: ChatScreen.NotFound(replied) },
+    { expected: Option.none(), screen: ChatScreen.Ready(replied) },
+    { expected: Option.some(2000), screen: ChatScreen.Replying(awaited) },
+    { expected: Option.some(10_000), screen: ChatScreen.Unavailable(replied) },
+    { expected: Option.none(), screen: ChatScreen.UserUnknown(replied) },
+  ])('$expected while the chat is $screen._tag', ({ expected, screen }) => {
+    const wait = ChatScreenPolicy.findNextRead(screen)
+
+    assert.deepStrictEqual(
+      Option.map(wait, (duration) => Duration.toMillis(duration)),
+      expected,
+    )
   })
 })
 

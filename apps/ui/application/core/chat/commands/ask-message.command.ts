@@ -1,4 +1,4 @@
-import { Array as Arr, Effect, Layer, Option, Schema } from 'effect'
+import { Array as Arr, Effect, Layer, Schema } from 'effect'
 import { AsyncResult } from 'effect/reactivity'
 import { Command } from 'effect/ui'
 
@@ -33,7 +33,7 @@ export class AskMessage extends Command.Service<AskMessage>()(
 
         // A read that ended while the ask was out may hold the question already.
         return Arr.unionWith(
-          Option.getOrElse(AsyncResult.value(read), () => []),
+          AsyncResult.getOrElse(read, () => []),
           [question],
           (one, other) => one.id === other.id,
         )
