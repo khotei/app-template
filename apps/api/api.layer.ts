@@ -26,13 +26,20 @@ import { UsageHandler } from '#api/usage/usage.handler'
 /**
  * The api's routes, each handler group and middleware over the services it reads, left open, as a
  * service's `layerNoDeps` is: a test gives them doubles.
- *
- * A page of any origin may read their answers, as the web's page is served from another origin than
- * the api. No call from there carries the identity's cookie: a browser refuses `*` to one that does.
  */
-export const ApiRoutesLayer = Layer.mergeAll(HttpApiBuilder.layer(Api), HttpRouter.cors()).pipe(
+export const ApiRoutesLayer = HttpApiBuilder.layer(Api).pipe(
   Layer.provide([HealthHandler, IdentityHandler, ChatHandler, UsageHandler]),
   Layer.provide([IdentityMiddlewareLayer, SchemaErrorsLayer]),
+)
+
+/**
+ * CORS for the web's page, whose origin on a tree's stage is not the api's: a browser lets that one
+ * alone read the answers to calls that carry the identity's cookie, and alone pass a preflight.
+ */
+export const WebCorsLayer = Layer.unwrap(
+  Effect.map(AppEnv.config.WEB_ORIGIN, (webOrigin) =>
+    HttpRouter.cors({ allowedOrigins: [webOrigin], credentials: true }),
+  ),
 )
 
 /**
@@ -72,11 +79,12 @@ export class ApiApp {
 
   /**
    * `layer` in a process, over the settings the stack writes (`AppEnv`): each queue's send at its
-   * URL (`AppQueueUrls`), one pool for the process's life, the cookie not `Secure`, as the page is
-   * served over http. It leaves open the HTTP server, which the process's entry gives: here it
-   * would join every Lambda's bundle, which imports this file.
+   * URL (`AppQueueUrls`), one pool for the process's life, CORS for the origin Vite serves the page
+   * from (`WebCorsLayer`), the cookie not `Secure`, as the page is served over http. It leaves open
+   * the HTTP server, which the process's entry gives: here it would join every Lambda's bundle,
+   * which imports this file.
    */
-  static readonly layerProcess = ApiApp.layer.pipe(
+  static readonly layerProcess = Layer.merge(ApiApp.layer, WebCorsLayer).pipe(
     Layer.provide([
       Layer.unwrap(
         Effect.gen(function* () {

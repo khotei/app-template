@@ -45,6 +45,8 @@ export class AppEnv {
         SchemaTransformation.splitKeyValue(),
       ),
     ),
+    /** The origin the web's page is served from, whose calls carry the identity's cookie. */
+    WEB_ORIGIN: Schema.String,
   })
 
   /**

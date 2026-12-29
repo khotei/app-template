@@ -246,9 +246,9 @@ about 30 s the page says "Reply failed. Ask again.", and the next question is ta
 |---|---|---|---|---|
 | L1 | An answer unwritten for 16 minutes has failed · visible: in Chrome "Thinking" turns into "Reply failed. Ask again." and the next question is taken | minimal | build | built, to close |
 | L2 | A delivery acts on its own Run alone · visible: the unit case at `reply-to-message.use-case.test.ts:751` turned round | minimal | build | built, to close |
-| L3 | The user cancels an answer by the api · visible: a cancelled Run reads `cancelled`, the next ask is taken, a late worker stores nothing | minimal | build | in progress |
+| L3 | The user cancels an answer by the api · visible: a cancelled Run reads `cancelled`, the next ask is taken, a late worker stores nothing | minimal | build | built, to close |
 
-Resume: L3, its build next; reread `SKILL.md`, `step.md`, `review.md`, `branches.md`.
+Resume: the visible checks and `make check` on the owner's Mac, then `review all` and the lab's PR, all steps at once on the owner's word; reread `SKILL.md`, `step.md`, `review.md`, `branches.md`.
 
 ## L1 — An answer unwritten for 16 minutes has failed
 
@@ -1165,17 +1165,6 @@ What the web's own pull request adds, read at `feat/chat-window-L1`:
   start (200 of 200, run); or the status read. Pick: the second, as
   `concurrent-rule-is-a-guard-in-the-write` says "as its caller read it"; see `Later`.
 
-To `Later`:
-
-- a cancelled question has no retry (`409 RunNotRetryableError`): to decide with the web's Retry
-  button — `run-policy.ts` — open
-- a Cancel does not end the call to the model: read the Run beside the answer —
-  `reply-to-message.use-case.ts` — open. First a fairer estimate of a cut request, booked today at
-  its 16,000 tokens — `llm-usage-cost.ts:24`
-- a Cancel that meets the worker's start dies `500`; a guard by both active statuses closes it, with
-  a line in `concurrent-rule-is-a-guard-in-the-write` — `cancel-run.use-case.ts` — open
-- the item on the failed Run and its guard goes
-
 ### Visible check
 
 On processes started by hand, with no worker, so nothing is billed; `create`, `ask` and `req` are
@@ -1204,8 +1193,13 @@ not in Chrome). The gates: `make check`; `make test-e2e` holds examples 5, 6 and
 
 ### Notes
 
-- `[N:ai]` The Shape was reviewed by Rules and Design (2026-12-29) and revised by their findings. Built
-  on the recommended answer to `[Q:ai]` 2, asked and not yet answered.
+- `[N:ai]` The Shape was reviewed by Rules and Design (2026-12-29) and revised by their findings.
+  Built on the recommended answer to `[Q:ai]` 2, which the owner then gave (Knowledge).
+- `[N:ai]` Built as L3.2 to L3.4, reviewed by Intent, Hunt and Rules, fixed as L3.5: an ask's Run
+  dated before the chat's newest one hid the active Run, and each later ask died `500`.
+- `[N:ai]` Reviewed to L3.4.
+- `[N:ai]` After the merge of `main` the rows S13, F8 and F9 are S16, F9 and F10 in `regression.md`, as
+  `main` and `feat/chat-window-L1` hold the first two ids.
 
 ## Knowledge
 
@@ -1215,6 +1209,8 @@ not in Chrome). The gates: `make check`; `make test-e2e` holds examples 5, 6 and
   refusal of a rule by a Run's age of 2026-12-16.
 - `[D]` 2026-12-29, the owner: "cancelled?" of the card that offered a status `stopped`: a cancelled
   answer has a status of its own, `cancelled`, taken so by the session and told to him.
+- `[D]` 2026-12-29, the owner: "yes" to `[Q:ai]` 2 of L3: a Cancel does not end the model's request
+  for now; it ends, is billed and is not stored, and the limit of active Runs can be passed so.
 - `[N:ai]` The order, told to the owner with the reason and not yet answered: the limit, then the
   event's Run id, as a stop followed by a retry makes the old event's harm likely, then the Stop.
 
@@ -1225,18 +1221,17 @@ not in Chrome). The gates: `make check`; `make test-e2e` holds examples 5, 6 and
   its 16,000 tokens — `llm-usage-cost.ts:24`
 - a cancelled question has no retry (`409 RunNotRetryableError`): to decide with the web's Retry
   button — `run-policy.ts` — open
-- a Cancel that meets the worker's start dies `500`; a guard by both active statuses closes it, with
-  a line in `concurrent-rule-is-a-guard-in-the-write` — `cancel-run.use-case.ts` — open
+- a Cancel that meets the worker's start, the reply's end or another Cancel dies `500`; a guard by
+  both active statuses closes the first, a second read on the miss the others, with a line in
+  `concurrent-rule-is-a-guard-in-the-write` — `cancel-run.use-case.ts` — open
 - a second copy of one event, delivered while the first is handled, fails a live Run (roadmap,
   2026-11-21) — `run-pickup.ts:34` — open. Sparing a `started` Run that is not overdue closes it,
   but a killed worker's Run, failed today by the next delivery (within 30 s in dev, 15 min on
   Lambda), would then wait out the 16 min
-- an ask's Run dated before the chat's last failed one (two hosts' clocks) leaves the chat reading
-  `failed`, so the old question may be retried — `message-admission.ts:24` — open, read, not run
+- a reply is dated by its worker's clock, so one behind the api's by more than the answer took is
+  listed before its question — `reply-to-message.use-case.ts` — open, read, not run
 - nothing reads a dead-letter queue — `sqs-queue.template.ts:20` — open
 - a read of the user's added later that forgets `RunReading` compiles and answers "Thinking" for good —
   `user-chat-controller.ts` — open; a table of cases typed by the controller's methods closes it
-- the failed Run paired with its guard is written alike in the ask and the retry —
-  `ask-message.use-case.ts:73`, `retry-message.use-case.ts:58` — open; L3's Shape decides its one home
 - the stored failure names neither the status an overdue Run was in nor its last write, so an operator
   cannot tell a lost event from a dead worker — `run-state.ts:26` — open

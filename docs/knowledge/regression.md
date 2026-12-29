@@ -10,14 +10,14 @@ The rows that show what a change touches; after an upgrade, every row:
 
 | The change touches | Rows |
 |---|---|
-| a use case, a repository or a table of the chat | S1–S8, S13, R1, R2, R11, F1–F5, F8, F9, E1, E2, E8 |
-| the identity or the user | S1, S12, R6, R7 |
+| a use case, a repository or a table of the chat | S1–S8, S16, R1, R2, R11, F1–F5, F9, F10, E1, E2, E8 |
+| the identity or the user | S1, S11–S14, R6, R7 |
 | the assistant, its prompts or `kernel/llm` | S3–S5, F1, F3, E6 |
-| the usage, a price or a limit | S3, S9, S10, R3–R5, R12, F3, F4, F9, E6 |
-| the api's contract or its handlers | S1–S8, S10–S13, R1–R11, E1, E3–E5, E7, E8 |
-| the web | S11 |
-| a line of the logs | F1, F3–F6, F9 |
-| a queue, its handler or its poll | S3–S5, F1–F5, F9, M1–M3 |
+| the usage, a price or a limit | S3, S9, S10, R3–R5, R12, F3, F4, F10, E6 |
+| the api's contract or its handlers | S1–S8, S10–S13, S16, R1–R11, E1, E3–E5, E7, E8 |
+| the web | S11, S13, S14 |
+| a line of the logs | F1, F3–F6, F10 |
+| a queue, its handler or its poll | S3–S5, F1–F5, F10, M1–M3 |
 | the stack, a template or the settings | S1, S3, S11, R12, M1–M3, M5 |
 | a pinned library, Bun or the emulator's image | every row |
 
@@ -112,9 +112,11 @@ log's level is the code's: under `make app-start` the terminal shows every line 
 | S8 | A delete | `req a DELETE "/chats/<id>"` of S4's spare chat, twice, a read between | 204; 404 `ChatNotFoundError` on the read and on the second delete; gone from the list | 0 | holds, 2026-12-27 |
 | S9 | The prices | `make llm-prices` twice, with the app up | `created` or `updated` a line per model where the page differs from the stage, then `unchanged` | 0 | holds, 2026-12-26 |
 | S10 | The usage | `req a GET /usage` before S2's `create` and once S3's `follow` shows its Run completed and its title; again before S5's `ask` and once its Run is completed | 200 with `limitUsd`, `period`, `spentUsd` and `totals`; `calls` grows by two over the create with no title, the reply's request and the title's, and by one over the ask, the reply's; the tokens grow with them | 0 | holds, 2026-12-27 |
-| S11 | The web's page, and the api read from its origin | `curl -s -o /dev/null -w '%{http_code} %{content_type}\n' "http://localhost:$((BASE + 1))/"`, and the same with `/nothing`; `req a GET /health -D - -H "origin: http://localhost:$((BASE + 1))"` | 200 `text/html`; 404 for `/nothing`, no page of the web; 200 `{"status":"ok"}` with `access-control-allow-origin: *` | 0 | holds, 2026-12-28 |
+| S11 | The web's page, and the api read from its origin | `curl -s -o /dev/null -w '%{http_code} %{content_type}\n' "http://localhost:$((BASE + 1))/"`, and the same with `/nothing`; `req a GET /health -D - -H "origin: http://localhost:$((BASE + 1))"` | 200 `text/html`; 404 for `/nothing`, no page of the web; 200 `{"status":"ok"}` with `access-control-allow-origin` that origin and `access-control-allow-credentials: true`; under `MODE=stack` neither | 0 | holds, 2026-12-28 |
 | S12 | A cookie nobody knows, at the recognition | `curl -s -w '\n[%{http_code}]\n' -c "$RUN/d.jar" -X POST "$API/identity" -H 'cookie: user_secret=made-up'`, then `req d GET /identity` | 201 with a new `userId` and a fresh cookie, not 401; then 200 with that `userId` | 0 | holds, 2026-12-27 |
-| S13 | A Cancel | on processes started by hand with no worker: `create a 'Hi'`; `req a POST "/chats/<id>/runs/<run>/cancel"` twice; then an `ask`; at the end `req a DELETE "/chats/<id>"`, as F8 | 200 with the Run `cancelled`, then 409 `RunFinishedError`; the ask is 202 | 0 | not run yet |
+| S13 | The page knows its user | in a browser with no cookie of `localhost`, the network tab open: the web's address, then a reload | one `POST /identity` 201, then one `GET /identity` 200; a cookie `user_secret`, `HttpOnly`; after the reload both again, with the same `userId` | 0 | holds, 2026-12-28 |
+| S14 | A browser that keeps no cookie | in a browser set to block the cookies of `localhost`: the web's address | "Your browser blocks cookies. Allow them for this site, then reload the page." in place of the page, no button and no `GET /health`; the page, once they are allowed and it is reloaded | 0 | holds, 2026-12-28 |
+| S16 | A Cancel | on processes started by hand with no worker: `create a 'Hi'`; `req a POST "/chats/<id>/runs/<run>/cancel"` twice; then an `ask`; at the end `req a DELETE "/chats/<id>"`, as F9 | 200 with the Run `cancelled`, then 409 `RunFinishedError`; the ask is 202 | 0 | not run yet |
 
 ### Refusals
 
@@ -148,8 +150,8 @@ start, never in `.env` ([the starts](#the-starts)).
 | F5 | A delete during a reply | `create a` with the text of F3's ask, then `req a DELETE "/chats/<id>"` while it is `started` | 204, then 404 on every read; when the reply ends, one `queue message failed` (Error) with `RunsNotUpdatedError`; `title skipped` (Info) where the title's work had not yet read the message; 15 minutes later, if the app still runs, one `reply skipped` (Info): not seen yet | 1 | known deviation, 2026-12-27: [the line names no chat](#known-deviations) |
 | F6 | What the logs hold | [the counts](#the-logs), after the last row | 0 cookies, 0 texts of messages, 0 made-up keys; every 500 one this regression provoked | 0 | holds, 2026-12-27, the texts not counted in the last lines of the last log |
 | F7 | A queue that refuses | the emulator would have to refuse a send, a receive, a hide or a delete | `message not queued` (Error) and the Run `failed`, or for the title's event also `chat initialization skipped` (Info), the chat untitled; `queue receive failed`, `message not hidden`, `message not deleted`, `queue batch not settled` (Warning) | 0 | not run: one emulator serves every tree of the machine, so it is never broken by hand; the send's half is a system test's |
-| F8 | An answer nobody writes | on processes started by hand with no worker: `create a 'Hi'`; the Run's `updated_at` set back 16 minutes ([tooling.md › Run and debug](tooling.md#run-and-debug) shows a query of the stage); read the chat, ask, read its Runs' rows; then `req a DELETE "/chats/<id>"`, as its events wait in the queues and the next start with a worker would answer them, billed | the Run reads `failed` while its row stays `queued`; the ask is 202; the old row is then `failed` with `RunOverdueError`, the new one `queued` | 0 | not run yet |
-| F9 | A Cancel during a reply | the ask of F3, and the Cancel while it is `started`; an `ask` at once | 200, and the ask 202 and answered; when the first reply ends, one `queue message failed` (Error) with `RunsNotUpdatedError`, no reply of it in the messages, its usage billed | 2 | not run yet |
+| F9 | An answer nobody writes | on processes started by hand with no worker: `create a 'Hi'`; the Run's `updated_at` set back 16 minutes ([tooling.md › Run and debug](tooling.md#run-and-debug) shows a query of the stage); read the chat, ask, read its Runs' rows; then `req a DELETE "/chats/<id>"`, as its events wait in the queues and the next start with a worker would answer them, billed | the Run reads `failed` while its row stays `queued`; the ask is 202; the old row is then `failed` with `RunOverdueError`, the new one `queued` | 0 | not run yet |
+| F10 | A Cancel during a reply | the ask of F3, and the Cancel while it is `started`; an `ask` at once | 200, and the ask 202 and answered; when the first reply ends, one `queue message failed` (Error) with `RunsNotUpdatedError`, no reply of it in the messages, its usage billed | 2 | not run yet |
 
 ### Edge cases
 
@@ -277,7 +279,7 @@ grep -cFf "$RUN/cookies" "$RUN"/start-*.log
 logged 'My parrot is called'
 logged ''  # put in a phrase of F3's or F4's reply: they answer the same ask as F5's
 logged 'made-up-key'
-logged 'queue message failed'      # F5's and F9's
+logged 'queue message failed'      # F5's and F10's
 logged 'reply failed'              # F1's and F4's
 logged '"http.status": 500'        # one per known E1 or E2
 logged 'usage priced by defaults'  # S3's, until S9 has stored prices

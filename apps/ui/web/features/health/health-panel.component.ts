@@ -22,7 +22,7 @@ export const HealthPanelNoDeps = Html.component(HealthPanelLogic).make({
 })
 
 /**
- * The api's health, asked by the browser only: the server renders the panel as still checking,
- * without waiting for the api, and the browser builds the panel fresh.
+ * The api's health, asked by the browser only: a server that rendered the panel would draw it as still
+ * checking, without waiting for the api.
  */
 export const HealthPanel = Component.provide(HealthPanelNoDeps, GetHealth.layer, { server: false })
