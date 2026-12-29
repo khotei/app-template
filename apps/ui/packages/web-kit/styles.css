@@ -75,12 +75,26 @@
 
   --animate-*: initial;
   --animate-spin: spin 1s linear infinite;
+  --animate-metal-turn: metal-turn 8s linear infinite;
 
   @keyframes spin {
     to {
       transform: rotate(360deg);
     }
   }
+
+  @keyframes metal-turn {
+    to {
+      --metal-angle: 580deg;
+    }
+  }
+}
+
+/* A typed property, as the browser moves no other between two keyframes. */
+@property --metal-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 220deg;
 }
 
 @layer base {
@@ -106,4 +120,39 @@
   background-image:
     radial-gradient(55% 60% at 50% 0%, rgb(255 255 255 / 0.07), transparent 70%),
     radial-gradient(14% 70% at 50% 0%, rgb(255 255 255 / 0.05), transparent 72%);
+}
+
+/** The fill of the primary act and, on its transparent border, a rim of liquid metal. */
+@utility metal {
+  background:
+    linear-gradient(var(--color-primary), var(--color-primary)) padding-box,
+    conic-gradient(
+        from var(--metal-angle),
+        var(--color-primary),
+        #c7d2fe,
+        var(--color-primary),
+        var(--color-primary),
+        #fde2c4,
+        var(--color-primary)
+      )
+      border-box;
+}
+
+/** A surface that shows what is under it, blurred; solid where that cannot be drawn or is refused. */
+@utility glass {
+  background-color: var(--color-glass);
+
+  @supports (backdrop-filter: blur(1px)) {
+    background-color: color-mix(in srgb, var(--color-glass) 76%, transparent);
+    backdrop-filter: blur(24px) saturate(1.5);
+  }
+
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+    background-color: var(--color-glass);
+    backdrop-filter: none;
+  }
+
+  @media (prefers-contrast: more), (forced-colors: active) {
+    border: 1px solid var(--color-border-strong);
+  }
 }

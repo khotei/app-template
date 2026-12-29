@@ -4,11 +4,12 @@ import { Html } from 'effect/ui/html'
 
 import { Button } from '@app-template/ui-packages/web-kit/button.view'
 import { InlineAlert } from '@app-template/ui-packages/web-kit/card.view'
+import { CenteredPage } from '@app-template/ui-packages/web-kit/centered-page.view'
+import { Icon } from '@app-template/ui-packages/web-kit/icon.view'
 import { Spinner } from '@app-template/ui-packages/web-kit/spinner.view'
 import { IdentityText } from '@app-template/ui/identity/domain'
 
 import { IdentityRecognition } from '#identity'
-import { CenteredPage } from '#pages/centered-page.view'
 
 const IdentityGateMessage = UiSchema.TaggedEnum({ ClickedTryAgain: {} })
 
@@ -29,7 +30,10 @@ export const IdentityGate = Html.component({
     const ApiFailed = CenteredPage(
       h,
       InlineAlert(h, `${IdentityText.apiFailed} Try again in a minute.`),
-      Button(h).on('click', IdentityGateMessage.ClickedTryAgain()).children('Try again'),
+      Button(h, { onPress: IdentityGateMessage.ClickedTryAgain(), tone: 'primary' }).children(
+        Icon(h, 'rotateCw'),
+        'Try again',
+      ),
     )
     const CookieBlocked = CenteredPage(
       h,

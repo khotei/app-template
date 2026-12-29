@@ -19,7 +19,7 @@ export const Toasts = <M>(
     .children(
       toastProvider.toasts.map((toast) =>
         toastProvider
-          .root({ element: Card(h), toast })
+          .root({ element: Card(h, { surface: 'glass' }), toast })
           .children(
             h.div
               .class('flex items-center gap-4')
