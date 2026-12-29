@@ -9,8 +9,7 @@ Flow: lab · Branch: `feat/web-identity`
 When a page opens, the browser tells the api who its user is: a new browser gets a new user and a
 cookie for a year, one that comes back gets the same user. From then on any call that needs a user
 just works: "register and authenticate user on start, so after we could use guarded api". Whoever
-writes such a call does nothing for it, as the page is drawn only once the api knows the user. A form
-on another site can no longer take a visitor's user away.
+writes such a call does nothing for it, as the page is drawn only once the api knows the user.
 
 No-gos: no sign-in, account or session; no chat on the page; in the minimal size, nothing new to see
 on the page; no user in the server's render; no change of how the secret is stored; no `MODE=stack`
@@ -177,7 +176,7 @@ stands in `Later`, due before the chat's first ask.
 
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
-| L1 | The api takes the web's cookie, lets no cache store an answer and refuses a form · `make app-start`, then `curl -i -X POST localhost:3000/identity`: 400, and 201 with `-H 'x-requested-with: fetch'` | minimal | build | done |
+| L1 | The api takes the web's cookie and lets no cache store an answer · `make app-start`, then `curl -i -X POST localhost:3000/identity`: 201 with `cache-control: no-store` | minimal | build | done |
 | L2 | The user is known as the page opens · `make app-start`, the web with the network tab open: one `POST` and one `GET /identity`, a cookie; a reload gives the same `userId` | minimal | build | done |
 | L3 | Two tabs opened at once in a new browser are one user, by Web Locks around `recognise` · two tabs of a clean profile: one `userId` | right | build | dropped |
 | L4 | The page says that the browser blocks its cookies, from the 401 of `AuthenticateUser` · block the site's cookies, reload: one line on the page | right | build | in L2 |
@@ -189,17 +188,16 @@ No page writes yet, so L5 is built with the chat, its item in `Later`.
 Resume: the close of the lab, then its PR into `main` on the owner's word.
 Reread `SKILL.md`, `step.md`, `review.md` and `branches.md`.
 
-## L1 — The api takes the web's cookie, stores no answer on its way and refuses a form
+## L1 — The api takes the web's cookie and stores no answer on its way
 
 ### Output
 
-- `POST /identity` requires `x-requested-with: fetch`, so a form on another site gets a 400 and the
-  visitor keeps their user. Every answer says `cache-control: no-store`.
+- Every answer says `cache-control: no-store`.
 - `WebCorsLayer`, Effect's `HttpRouter.cors` over `WEB_ORIGIN`, lets the web's page alone read an
   answer, its cookie sent. The api's process merges it; a Lambda, whose page shares its origin, has
   none.
-- To see it: `make app-start`, then `curl -i -X POST localhost:3000/identity`: 400, and 201 with
-  `-H 'x-requested-with: fetch'`; the web still says "API status: ok".
+- To see it: `make app-start`, then `curl -i -X POST localhost:3000/identity`: 201 with
+  `cache-control: no-store`; the web still says "API status: ok".
 - A process that forgets `WebCorsLayer` compiles, and S11 of the regression alone shows it. A page
   opened at `127.0.0.1` is refused.
 
@@ -237,6 +235,8 @@ Reread `SKILL.md`, `step.md`, `review.md` and `branches.md`.
 - `[D]` 2026-12-28 L5 goes to the chat's ticket. A guest whose cookie is gone is not brought back:
   "we cannot return the identification". A real sign-in, later, brings a user back, and the app will
   say that who wants to keep their chats should register.
+- `[D]` 2026-12-29 `POST /identity` requires no header: the owner had it removed in the review of the
+  lab's PR, and what a form of another site can do is `security-hardening`'s again.
 
 ## Later
 
