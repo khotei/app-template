@@ -313,7 +313,7 @@ the
 `SQL.PostgresLayer` in a Lambda and `PgClientTest` in the e2e, so it runs
 on the connection `DatabaseClient` uses), the one way to open a transaction. A `run` inside a `run`
 is a savepoint of the outer one: it rolls back alone on its own failure and commits with the outer
-([its integration test](../../packages/db/__e2e__/db-transaction.e2e.ts)). A use case or service
+([its integration test](../../core/packages/db/__e2e__/db-transaction.e2e.ts)). A use case or service
 whose writes commit together passes `transaction.run` as the last argument of the function that
 holds them, or pipes it on them inside a longer flow: `RegisterUserUseCase.register`'s a new user
 and its credential, `CreateChatUseCase.create`'s a new chat, its first message and that message's

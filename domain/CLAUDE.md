@@ -1,8 +1,8 @@
 # domain
 
-The innermost ring: each module's models, errors and pure rules, which the backend, the API contract
-and an interface read alike. What a module does with them, its flows, its services and its data
-access, is its folder of the same name in `application/`.
+The innermost ring: each module's models, errors and pure rules, which the backend and the API contract
+read, and a browser loads through the contract. What a module does with them, its flows, its
+services and its data access, is its folder of the same name in `application/`.
 
 - A module `domain/<type>/<module>/` holds a folder per model, `<model>/`: `.model` with its values
   and errors; `.util` with its id, a branded UUID, its pure text steps and the values several models
@@ -12,13 +12,13 @@ access, is its folder of the same name in `application/`.
 - Subdomain types: core `chat`; supporting `usage`; generic `user`, `identity`. A specifier names no
   type (`@app-template/domain/<module>`, inside `#<module>`); the manifest's `exports` and `imports`
   map it.
-- A module's one entry is its `index.ts`: its models, errors and ids, and each rule group that the
-  module's own folder in `application/` or an interface calls. One more module that is read here
-  takes its bare alias `#<module>` in the manifest.
-- It imports `effect`, another module's entry, `@app-template/packages/schema` and `type-fest` for
-  types, nothing else, and nothing of Bun or Node, as a browser loads it (`tsc` lets an import of
-  `bun` pass); never the kernel, so a value its table declares (a limit, an enum's values) the model
-  declares again.
+- A module's one entry is its `index.ts`, its flows being set apart in `application/`: what it
+  exports, `module-publishes-a-small-surface` says. Inside, another module's entry is its bare alias
+  `#<module>`, a line of the manifest for each module that is read.
+- Its tests aside, it imports `effect`, another module's entry, `@app-template/packages/schema` and
+  `type-fest` for types, nothing else, and nothing of Bun or Node, as a browser loads it (`tsc` lets
+  an import of `bun` pass); never the kernel, so a value its table declares (a limit, an enum's
+  values) the model declares again.
 - `user` holds the user's model and id and imports no module; `identity` and `usage` import `user`.
 - Every rule group, and every pure unit that holds a model's value, sits here.
 - Rule groups by kind: `<Model>Policy` (`ensure…`, `is…`, `build…` of what they compare);

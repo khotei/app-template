@@ -237,7 +237,7 @@ _Avoid_: aggregate (the verb), total, summarise
 ## Architecture language
 
 The words the rings, layers, rules and tickets use for the shape of the code. The rings and which
-folder holds what: [architecture.md › The three rings](architecture.md#the-three-rings). Each
+folder holds what: [architecture.md › The rings](architecture.md#the-rings). Each
 word has the senses its entry gives; the `_Avoid_` lists name the synonyms the sources use that we
 do not.
 
@@ -297,7 +297,8 @@ _Avoid_: Persistence layer, DAL, repository layer, shared domain
 
 **Domain**:
 The innermost ring, `domain/`: every module's models, errors, ids and pure rules, in a folder of the
-module's name. It imports nothing of the app, and every other part may read it.
+module's name. It imports nothing of the app; the application, the processes and the API contract
+read it.
 _Avoid_: Core (a subdomain type, and the backend's folder), entities, shared kernel
 
 **Application**:

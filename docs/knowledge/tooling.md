@@ -142,8 +142,8 @@ Which suite runs where:
 | behaviour | `application/<type>/<module>/__tests__/` | memory only: `Layer.mock` of the repositories, a module's fakes of its leaves (`@app-template/application/<module>/testing`), `DbTransaction.layerTest` |
 | data | `kernel/data/__e2e__/<topic>/` | Postgres (`DatabaseClientTest`) or a bucket of floci's S3 (`layerS3BucketTest`), in rows and the bucket's entity |
 | flow | `application/<type>/<module>/__e2e__/use-cases/` | Postgres (`DatabaseClientTest`): a race or a rollback of a use case's writes together, its repositories real, its outside client or its queue doubled |
-| boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an adapter's suite in `application/<type>/<module>/__tests__/infra/adapters/` | the e2e run's floci; the assistant over a recording client |
-| tools | `kernel/<part>/__tests__/`, `packages/<package>/__tests__/` | memory only |
+| boundary | `kernel/<part>/__e2e__/`, `core/packages/<package>/__e2e__/`; an adapter's suite in `application/<type>/<module>/__tests__/infra/adapters/` | the e2e run's floci; the assistant over a recording client |
+| tools | `kernel/<part>/__tests__/`, `packages/<package>/__tests__/`, `core/packages/<package>/__tests__/` | memory only |
 | the UI application and the headless layer | `apps/ui/kernel/<part>/__tests__/`, `apps/ui/{application,headless}/<type>/<module>/__tests__/` | memory only: the api's real client over one stand-in for the api at `fetch`, `scriptApi`, which answers the calls a case scripts and dies at any other |
 | apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutesLayer`), served by `BunHttpServer.layerTest`, and the queue handlers (directly, `core/queues/__tests__/<module>/`), over `Layer.mock` of the service each reads; no unit suite builds a service's `layer`, which the assembled suites do |
 | task layer | `scripts/__tests__/` | the commands of a stage and of a worktree, through `Command.runWith`, over a fake spawner that records each argv after the variables it sets and answers it as a case says, by a text or an exit code, one for every call or a script of them (`recordSpawner`), a file system that holds the tree's `.env` or a temporary folder of worktrees, and a terminal pressing a case's keys (`layerTerminalTest`) |
@@ -593,11 +593,12 @@ guards](architecture.md#boundary-guards)).
 
 ### Add a package
 
-`packages/` is one workspace, `@app-template/packages`, and one `tsconfig.json` project, as the
-kernel is: each folder in it is a package, and which package imports which is held as
-[Boundary guards](architecture.md#boundary-guards) says. A new
+`packages/` is one workspace, `@app-template/packages`, for what an interface takes too, and
+`core/packages/` another, `@app-template/core-packages`, for what the backend alone takes; each is one
+`tsconfig.json` project, as the kernel is: each folder in it is a package, and which package imports
+which is held as [Boundary guards](architecture.md#boundary-guards) says. A new
 package is a folder with its `index.ts`, an `exports` entry `./<name>` and an `imports` alias
-`"#<name>/*": "./<name>/*.ts"` in `packages/package.json`, and its dependencies there. A
+`"#<name>/*": "./<name>/*.ts"` in its workspace's `package.json`, and its dependencies there. A
 sub-entry, a client a package's callers take apart from its others, is a folder in it with its
 `index.ts` and an `exports` entry `./<name>/<sub>` (`@app-template/core-packages/aws/queue`); its files
 are reached by the package's alias, `#<name>/<sub>/…`, its test support by
@@ -720,17 +721,16 @@ version.
   twin of each, all `off` by default: time, ids, HTTP and settings come through Effect's `Clock`,
   `DateTime`, `SecureRandom`, `HttpClient` and `Config`. `new Date(0)` is refused too, though it
   reads no clock. Tests may use them, all of `e2e/system` among them, but for those of `domain/`,
-  `application/`,
-  `core/queues/` and `apps/ui/`, its web aside. Review holds what passes, among others: `Bun.env`, the
-  `env` of `node:process`, `const { PORT } = process.env`, `{ ...process.env }`, `Bun.fetch`,
-  `performance.now()`, `Date.parse`, `Bun.randomUUIDv7()`, a `randomUUID` destructured from `crypto`
-  and that of `node:crypto`, and in `apps/ui/web` `window.fetch` and `window.setTimeout`, with their
-  `self.` forms.
-- **`strictEffectProvide` is an error in `application/`, `kernel/` and `apps/`, `apps/ui/` whole,
-  tests, `e2e/system` and each `<app>.main.ts` aside:** an `Effect.provide` of a layer there
-  (TS377032) builds the layer again at each run of the effect, unless the process has built that
-  layer already; a unit's own `layer` provides it once, by `Layer.provide`, never by an
-  `Effect.provide` over its `make`
+  `api/`, `application/`, `core/queues/` and `apps/ui/`, its web aside. Review holds what passes,
+  among others: `Bun.env`, the `env` of `node:process`, `const { PORT } = process.env`,
+  `{ ...process.env }`, `Bun.fetch`, `performance.now()`, `Date.parse`, `Bun.randomUUIDv7()`, a
+  `randomUUID` destructured from `crypto` and that of `node:crypto`, and in `apps/ui/web`
+  `window.fetch` and `window.setTimeout`, with their `self.` forms.
+- **`strictEffectProvide` is an error in `domain/`, `api/`, `application/`, `core/queues/`,
+  `kernel/` and `apps/`, `apps/ui/` whole, tests, `e2e/system` and each `<app>.main.ts` aside:** an
+  `Effect.provide` of a layer there (TS377032) builds the layer again at each run of the effect,
+  unless the process has built that layer already; a unit's own `layer` provides it once, by
+  `Layer.provide`, never by an `Effect.provide` over its `make`
   ([unit-closes-over-its-own-dependencies](../../.claude/rules/principles/services.md#unit-closes-over-its-own-dependencies),
   [layers-are-statics-of-their-service](../../.claude/rules/effect/layers.md#layers-are-statics-of-their-service)).
   Its default is `off`. It stays off where a process, a command or a resource is put together: it

@@ -14,17 +14,17 @@ forms.
 
 ## The rings
 
-Every dependency points inward, from the boundary to the behaviour to the data, and from each to the
-domain:
+Every dependency points inward, from the boundary to the behaviour to the data, and from the first
+two to the domain:
 
 - **The data**, `kernel/data`, the one source of truth over the database and the bucket:
   `DatabaseClient` over every table and relation, the migrations, and the bucket's repository in
   the data layer's own types; a table's repository lives in the module that writes it,
   in its `infra/data/`. It takes its clients from the context.
-- **The domain**, `domain/`, which every other part may read and which reads none of them: each
-  module's models, errors, pure rules and the utils they share, in a folder of its own,
-  `domain/<type>/<module>/`, with one light entry, its `index.ts`
-  ([domain/CLAUDE.md](../../domain/CLAUDE.md)).
+- **The domain**, `domain/`, which reads none of the other rings, and which the behaviour, the
+  processes and the API contract read, the data not: each module's models, errors, pure rules and
+  the utils they share, in a folder of its own, `domain/<type>/<module>/`, with one light entry, its
+  `index.ts` ([domain/CLAUDE.md](../../domain/CLAUDE.md)).
 - **The behaviour**, `application/`: the modules, each in the folder of its subdomain type,
   `core/`, `supporting/` or `generic/` ([Subdomain types](#subdomain-types)), and, above them, a use
   case per flow over modules, `application/use-cases/<verb>-<object>.use-case.ts`, none yet
@@ -95,7 +95,7 @@ graph TD
 each module and the use cases, a folder with one entry, a
 module's its `index.ts`. `domain/` is a workspace of its own, `@app-template/domain`, whose manifest
 lists `packages`, `effect` and `type-fest`: a part of the kernel, a table, a service or a library in
-it is refused by `tsc` (TS2307), and so are a global of Bun or Node and a `node:` module (TS2591),
+it is refused by `tsc` (TS2307), and so are a global of Bun or Node and a `node:` module (TS2591, TS2868),
 as its `tsconfig.json` loads no types of theirs; so is `api/`, `@app-template/api`, over `domain`
 and `effect` alone. The `e2e/system` test app runs both app layers in one test process, starts no
 process of its own, and nothing imports it.
@@ -107,7 +107,7 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 
 | From ↓ / may import → | another module | a model entry | `use-cases` | `kernel/data` | rest of `kernel` | `packages/*` | Refused by |
 |---|---|---|---|---|---|---|---|
-| `domain/`, a module's folder | ✗ | ✓ | ✗ | ✗ | ✗ | `schema`; `testing` in its tests only | TS2307, a workspace but `packages`, and a library but `effect` and `type-fest`; TS2591, a global of Bun or Node and a `node:` module; `import/no-restricted-paths`, a package but `schema`, a file behind another module's entry and a module of a less stable type; review, an import of `bun` |
+| `domain/`, a module's folder | ✗ | ✓ | ✗ | ✗ | ✗ | `schema`; `testing` in its tests only | TS2307, a workspace but `packages`, and a library but `effect` and `type-fest` (a type of one of the root's tools, `import/no-restricted-paths`); TS2591 and TS2868, a global of Bun or Node and a `node:` module; `import/no-restricted-paths`, a package but `schema`, a file behind another module's entry and a module of a less stable type; review, an import of `bun` |
 | a module's `services/`, `use-cases/` and `controllers/`, and its `infra/settings/` | ✗; another module's entry only | ✓ | ✗ | ✓, but `DatabaseClient` | `/llm/model` only, which loads no client | `schema`, `db`'s `DbTransaction` alone, and `config`'s `ConfigToggle` for a setting | `import/no-restricted-paths`, a file behind another module's entry and, but in `infra/settings/`, a part of the kernel but `/data` and `/llm/model`, and `aws/queue`; review, the rest of the ✗ |
 | a module's `infra/queues/` and `infra/adapters/` | ✗, its own entry too | ✓ | ✗ | ✓ | ✓ | ✓ | `import/no-restricted-paths`, a file behind another module's entry; `import/no-cycle` on a cycle, else review |
 | a module's `index.ts`, its entry | ✗; of its module only its services, use cases, controllers, settings and adapters (`infra/adapters/`), never a file of the domain or a queue | ✗ | ✗ | ✗ | ✗ | ✗ | `import/no-restricted-paths`, the kernel, a package, a file behind another module's entry and a module of a less stable type; review, the rest of the ✗ |
@@ -116,7 +116,7 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 | rest of `kernel` | ✗ | ✗ | ✗ | ✓, but in `/config` | ✓, the parts below it | ✓ | TS2307, a module, `use-cases`; `import/no-restricted-paths`, any part in `/config`; in the others one above or beside: `import/no-cycle` on a cycle, else review |
 | `packages/*`, `core/packages/*` | ✗ | ✗ | ✗ | ✗ | ✗ | ✓, the ones below it | TS2307, any other workspace, and `core/packages/*` in `packages/*`; `import/no-restricted-paths`, a package above `schema` or `config`; `db` and `aws` in each other, or a package but `schema` in `testing`: `import/no-cycle` on a cycle, else review |
 | `apps/server` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓; and the API contract, `core/queues` | TS2307, a module's files, another app and `runtime` |
-| `api/`, the API contract | ✗ | ✓ | ✗ | ✗ | ✗ | ✗; no app | TS2307, any workspace but `domain`, and a library but `effect`; TS2591, a global of Bun or Node and a `node:` module; review, an import of `bun` and a module's model its entry re-exports |
+| `api/`, the API contract | ✗ | ✓ | ✗ | ✗ | ✗ | ✗; no app | TS2307, any workspace but `domain`, and a library but `effect` (a type of one of the root's tools, `import/no-restricted-paths`); TS2591 and TS2868, a global of Bun or Node and a `node:` module; review, an import of `bun` and a module's model its entry re-exports |
 | `core/queues`, the app's queues with their handlers | ✓, a module's entry and `/queues` | ✓ | ✗ | ✗ | `/config` only | `aws/queue` only; no app | TS2307, a module's files, an app; review, the rest of the ✗ |
 | `apps/workers` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓; and `core/queues` | TS2307, a module's files, another app and `runtime` |
 | `apps/ui/application/` | ✗ | ✗ | ✗ | ✗, it has `ui/kernel` | ✗ | ✗; and the entries of `ui/kernel`, and in `infra/`, once it holds a repository, the API contract | TS2307, any workspace but `ui/kernel` and `api`; `import/no-restricted-paths`, a file behind another module's entry; the rest of its zones in [Boundary guards](#boundary-guards); review, a Node or Bun built-in and a module's model re-exported through the contract |
@@ -688,7 +688,7 @@ for a handler).
 | `bun lint` `no-restricted-imports` and `no-restricted-syntax`, in the `[lint.rules]` of `bunfig.toml` | a `./` or `../` path: in `import` and `export … from` (the first); in `import()`, a type's `import('…')`, `vi.mock` and its kin (the second) | `make lint`, `pre-commit`, CI |
 | `bun lint` `no-restricted-imports` and `no-restricted-properties`, `@effect/ai-anthropic` | a client of the language model built outside `kernel/llm`: `AnthropicClient` of the package, a type import, `import *` and `export … from` too, the package's own paths `/AnthropicClient` and `/Generated`, and `Generated.make`; `LlmClient` and the two tests that ask its client say so by a disable | the same |
 | `bun lint` `import/no-cycle` | a cycle of value imports: two files, two modules, a kernel part and one that imports it, a module and its own entry | the same |
-| `bun lint` `import/no-restricted-paths`, a zone per line of a `CLAUDE.md` or a rule it holds | a file its folder may not import, by `import`, `import type`, `export … from`, `export *`, `import()` and `require()`: in `apps/ui/`, a package other than `packages/config`, and that one's `/writer`; in `apps/ui/packages/`, in `web-kit` the settings and `packages/`, and in `config` `web-kit`; in `apps/ui/web`, in a feature another feature, `app/` and a file of `pages/` but the route union, in `pages/` a file of `app/`, in both a file behind a feature's entry, in a feature's `.view` a `.component` of it, in the route union any part of the web, and in a `.page` and a feature effect/ui's kit, which they draw through `web-kit`; in a module, a file of a layer above, a part of the kernel, a package or a library its layer may not take, but what its row above leaves to review, a module of a less stable type, and a file behind another module's entry; in `domain/`, a package but `schema`, a module of a less stable type and a file behind another module's entry; in `kernel/`, another part in `/config` and in `/data` (whose tests take `/config`), a queue in `/data`, and in a table a file of the data layer but a table; in `packages/`, in `schema` and in `config` a package above it, `testing` in its tests aside; test support in production code, `use-cases` aside; in `apps/ui/application/`, a file behind another module's entry, the API contract in a module's folder but `infra/`, in `domain/` another folder of a module and a file of `apps/ui/kernel/` but its models, in `infra/` and `services/` a layer above them; in `apps/ui/headless/`, a file behind another module's entry, in `queries/` and `commands/` a layer above them, and any subfolder of effect/ui (a renderer, its kit, its test drivers); effect/ui in `apps/ui/application/`, in `apps/ui/kernel/` but its `web-bootstrap/` and in `apps/ui/packages/` but its `web-kit/`; `apps/ui/kernel/web-bootstrap/` in `apps/ui/application/`, in `apps/ui/headless/` and in the kernel's other parts, in a web's `app/`, `pages/`, `features/` and `kit/` and in the part itself its `webPlugin`, and there, `app/bootstrap/server.ts` aside, and in `vite.config.ts` its `layerWebServer`; and `/testing/e2e` in a unit test | the same |
+| `bun lint` `import/no-restricted-paths`, a zone per line of a `CLAUDE.md` or a rule it holds | a file its folder may not import, by `import`, `import type`, `export … from`, `export *`, `import()` and `require()`: in `apps/ui/`, a package other than `packages/config`, and that one's `/writer`; in `apps/ui/packages/`, in `web-kit` the settings and `packages/`, and in `config` `web-kit`; in `apps/ui/web`, in a feature another feature, `app/` and a file of `pages/` but the route union, in `pages/` a file of `app/`, in both a file behind a feature's entry, in a feature's `.view` a `.component` of it, in the route union any part of the web, and in a `.page` and a feature effect/ui's kit, which they draw through `web-kit`; in a module, a file of a layer above, a part of the kernel, a package or a library its layer may not take, but what its row above leaves to review, a module of a less stable type, and a file behind another module's entry; in `domain/` and `api/`, a library but `effect` and `type-fest`; in `domain/`, a package but `schema`, a module of a less stable type and a file behind another module's entry; in `kernel/`, another part in `/config` and in `/data` (whose tests take `/config`), a queue in `/data`, and in a table a file of the data layer but a table; in `packages/`, in `schema` and in `config` a package above it, `testing` in its tests aside; test support in production code, `use-cases` aside; in `apps/ui/application/`, a file behind another module's entry, the API contract in a module's folder but `infra/`, in `domain/` another folder of a module and a file of `apps/ui/kernel/` but its models, in `infra/` and `services/` a layer above them; in `apps/ui/headless/`, a file behind another module's entry, in `queries/` and `commands/` a layer above them, and any subfolder of effect/ui (a renderer, its kit, its test drivers); effect/ui in `apps/ui/application/`, in `apps/ui/kernel/` but its `web-bootstrap/` and in `apps/ui/packages/` but its `web-kit/`; `apps/ui/kernel/web-bootstrap/` in `apps/ui/application/`, in `apps/ui/headless/` and in the kernel's other parts, in a web's `app/`, `pages/`, `features/` and `kit/` and in the part itself its `webPlugin`, and there, `app/bootstrap/server.ts` aside, and in `vite.config.ts` its `layerWebServer`; and `/testing/e2e` in a unit test | the same |
 | `bun lint` `better-tailwindcss/*`, on the `.ts` files of the web and of `web-kit` | a class Tailwind does not know from `apps/ui/web/styles.css`, a colour, a text size, a font, a radius or a shadow written by hand (`bg-[#fff]`), two classes that set one property, a class name put together of parts; it reads the strings in a call of `.class` and in a constant named `…Look` or `…Looks`, and passes a class held by another name or returned by a function, one in a list joined inside `.class`, one set by `.attr('class', …)`, and two `.class` calls on one element that conflict | the same |
 | `bun lint` `import/no-extraneous-dependencies` | a value import of one of the root's `devDependencies` that the importer's `package.json` does not list (any other package it does not list is TS2307), and of a workspace's own devDependency outside its tests and a tool's config | the same |
 | the isolated linker with `tsc -b` | an import of a workspace the importer's `package.json` does not declare: the TS2307 cells of [Dependency rules](#dependency-rules) | TS2307 in `make typecheck` and at runtime |
@@ -698,7 +698,7 @@ Every guard is configuration of a tool the repo has, never test code of its own:
 code to keep, and drifts, and a rule held once, by the one tool that can see it, stays read. Beside
 them, `make typecheck` refuses `Date.now`, `new Date`, `crypto.randomUUID`, `fetch` and
 `process.env` in every folder but tests, and in the tests of `domain/`, `application/`,
-`core/queues/` and `apps/ui/`, its web aside, too.
+`api/`, `core/queues/` and `apps/ui/`, its web aside, too.
 Symptoms and fixes: [tooling.md › Troubleshooting](tooling.md#troubleshooting).
 
 The page of `apps/ui/web` is built, beside its own files, from `apps/ui/headless/`,
@@ -708,13 +708,9 @@ settings are built with, and of the libraries from `effect` alone. The manifests
 `api/`, `apps/ui/application/` and `apps/ui/kernel/` refuse a service, a
 table and the kernel there; a server import still reaches the browser through one of those packages
 growing one, and no guard sees it: a check of what the browser's bundle holds is the web framework's
-work. A type of server code named inside an expression in `apps/ui/packages/`, `export type X =
-import('@app-template/core-packages/db').DbTransaction`, passes the zone over `apps/ui/`, which does
-not see `import()` inside a type, and `tsc -b`, as that workspace declares `@app-template/packages`
-for `config`: the type is erased, so nothing reaches the browser, but the client then depends on the
-shape of server code, and only review refuses it. No zone sees that form, an `import x =
+work. No zone sees a type written `import('…')` in an expression, an `import x =
 require('…')`, typed or not, an `import()` of a template literal, a `vi.mock`, a Node or Bun
 built-in, or which names an import takes (`DbTransaction` alone of `core/packages/db`); an undeclared
 workspace or library resolves to no file, so TS2307 refuses it and no zone does, but for the root's
 `devDependencies`, which every workspace resolves and `import/no-extraneous-dependencies` refuses
-in a value import, an `import type` of one passing.
+in a value import, an `import type` of one passing but in `domain/` and `api/`.

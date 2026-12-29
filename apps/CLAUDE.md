@@ -5,7 +5,7 @@ The processes' code: `server` (the api, HTTP), `workers` (queue messages) and `u
 interfaces share, `ui/headless`, `ui/application`, `ui/kernel` and `ui/packages`. The API contract is
 `@app-template/api/rest`, the app's queues `@app-template/queues` in `core/`.
 
-- An app imports no app, but an interface of `ui/` what the interfaces share.
+- An app imports no app; an interface of `ui/` imports what the interfaces share.
 - An app's layers are one class, `<App>App` in `<app>.layer.ts`: `layer`, the same on every host,
   leaves open what only the host knows (the queue's sender, the database's client, the platform),
   which a host variant or a Lambda's init in `runtime/` closes. The web has none: its server entry

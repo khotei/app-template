@@ -484,7 +484,7 @@ def module_design():
     dh = f.box(side_x, my - 4, side_w, "dat", "`kernel/data`", ["`ChatRepository`", "`MessageRepository`", "`RunRepository`"])
     f.arrow([(sx + sw, my + mh / 2), (side_x, my + mh / 2)])
     f.label((sx + sw + side_x) / 2, my + mh / 2 - 8, "calls")
-    f.box(side_x, my - 4 + dh + 12, side_w, "neu", None, [("m", "and `DbTransaction`, from `packages/db`, for the writes that commit together")])
+    f.box(side_x, my - 4 + dh + 12, side_w, "neu", None, [("m", "and `DbTransaction`, from `core/packages/db`, for the writes that commit together")])
 
     # where a change goes
     px, pw = 672, 260

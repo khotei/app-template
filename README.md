@@ -7,7 +7,7 @@ The template is a chat clone: a user asks in a chat, the assistant replies. The 
 the worked example; what a new project inherits is around it:
 
 - 🏛️ **An architecture that holds.** A Bun, TypeScript and Effect modular monolith: three
-  processes (`server`, `workers`, `web`) over one domain, the code cut in three rings, and the build,
+  processes (`server`, `workers`, `web`) over one domain, the code cut in rings, and the build,
   not a reviewer, refusing an import that points the wrong way.
 - 🧱 **A stack wired end to end.** Postgres through Drizzle and events in SQS, declared with
   Alchemy and emulated locally by floci, a language model behind a service of the module that
@@ -135,7 +135,7 @@ changes it.
 |---|---|
 | `apps/` | the three processes, thin entry points that assemble the layers; `e2e/system` tests them assembled |
 | `core/` | what is the backend's own and runs as no process: `queues`, the app's list of queues with their handlers, and `packages`, generic database, S3 and queue clients |
-| `domain/` | each module's models, errors and pure rules, which every other part may read |
+| `domain/` | each module's models, errors and pure rules, which the modules, the processes and the contract read |
 | `api/` | the API contract, `rest`, which the server serves and `apps/ui/kernel/` calls it by |
 | `application/` | the behaviour: the modules `chat`, `user`, `identity` and `usage`, each with the services its entry exports and its tables' repositories, and above them, once a flow orders two modules' writes, its use case in `application/use-cases/<module>/`, a folder the first one creates |
 | `apps/ui/application/` | what any interface knows of the api: its models and the repositories that call it |
@@ -152,11 +152,12 @@ changes it.
 
 ## 🏛️ Architecture at a glance
 
-The code is cut in three rings, and every dependency points inward:
+The code is cut in rings, the boundary, the behaviour and the data, and the domain (`domain/`) that
+the first two read, and every dependency points inward:
 
 <img src=".misc/readme/architecture.svg"
   alt="Three nested rings: the boundary (apps, the kernel's clients, a module's queues and adapters)
-  around the behaviour (use cases, a module's services, domain and contract) around the data
+  around the behaviour (use cases, a module's services, the domain and the contract) around the data
   (kernel/data); beside them the four guards, three of bun lint and the isolated linker with
   tsc -b, that refuse some wrong imports, and review, which refuses the rest"
   width="830">

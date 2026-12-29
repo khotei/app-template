@@ -2,9 +2,9 @@
 
 This app's configuration of its tools (the settings two roots read, the language model's client,
 the policy of its call and its errors) and its data in `data/`. A client or tool any app could use
-is in `packages/`, and the kernel configures it; a package takes what is this app's as a parameter
-(a bucket's name reaches `S3Bucket` as one). A queue's name is not the kernel's: it is part of its
-queue's class (`MessageQueue.Class`).
+is in `core/packages/`, or in `packages/` where an interface takes it too, and the kernel configures
+it; a package takes what is this app's as a parameter (a bucket's name reaches `S3Bucket` as one). A
+queue's name is not the kernel's: it is part of its queue's class (`MessageQueue.Class`).
 
 - Parts in order: `/config` and `/data` at the bottom, `/data` importing no part; `/llm` above them
   through `/config`'s entry. `data/`'s unit and integration tests take of the kernel only
