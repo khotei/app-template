@@ -237,13 +237,20 @@ request, the title's too.
 
 ## Map
 
-Drawn on the owner's answer, from the size picked.
+| Step | Goal, and how to see it | Pass | Kind | Status |
+|---|---|---|---|---|
+| L1 | Every request is streamed, and one ended early is booked by what came (`kernel/llm` with `usage`) · visible: `bun --bun vitest run --project unit kernel/llm application/supporting/usage` | minimal | build | in progress |
+| L2 | A Cancel ends the request in about 2 s · visible: F10 of `regression.md` with a long story, cancelled midway: `reply skipped` about 2 s later, one more call in `GET /usage` at far less than $0.16 | minimal | build | todo |
 
-Resume: `init`, the owner's one answer on Options and `[Q:ai]` 1; reread `SKILL.md`, `init.md`,
-`step.md`, `review.md`.
+Resume: L1, its Shape; reread `SKILL.md`, `step.md`, `review.md`, `branches.md`.
 
 ## Knowledge
 
+- `[D]` 2026-12-29, the owner: "ok, lets A." of the card's three sizes: medium, the stream and then the
+  watch, the hidden thinking not counted (`[Q:ai]` 1: no).
+- `[D]` 2026-12-29, the owner asked "do we need update messages/message-context logic to omit cancelled
+  or something like that?" and was told no: a cancelled question stays in the context of the next one,
+  as a failed one does, since what follows a Cancel is mostly said about it.
 - `[D]` 2026-12-29, the owner, in the thread of PR 267: "Ошибка Anthropic: перегрузка, лимит, отказ -
   retry, but no by sqs retry, but retry by effect primitives". `LlmCall.retry` stays, and streaming
   must not lose it: an overload that comes as the stream's first event, before any of the answer, fails
