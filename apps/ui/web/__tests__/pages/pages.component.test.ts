@@ -258,6 +258,17 @@ describe('Pages', () => {
       }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
     })
 
+    it.effect('draws a spinner over its form while its messages are read', () => {
+      const { fetch } = scriptApi(knownUser(unanswered))
+      return Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+
+        yield* play.expect(field).toHaveCount(1)
+
+        yield* play.expect(HtmlLocator.role('status', { name: 'Loading…' })).toHaveCount(1)
+      }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
+    })
+
     it.effect('that is not found leads to a new one, the user recognised once', () => {
       const { calls, fetch } = scriptApi(
         knownUser(answerJson({ _tag: 'ChatNotFoundError', id: chatId }, 404)),
