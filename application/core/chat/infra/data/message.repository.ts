@@ -1,4 +1,4 @@
-import { Array as Arr, Context, Effect, Layer, Match, Option, Predicate, type Types } from 'effect'
+import { Array as Arr, Context, Effect, Layer, Match, type Types } from 'effect'
 
 import {
   DatabaseClient,
@@ -24,20 +24,7 @@ export type MessagesWhere = Types.Simplify<
 >
 
 /** A message by its id, in its chat, of its user. */
-type MessageKey = Types.Simplify<Pick<Message, 'chatId' | 'id' | 'userId'>>
-
-/** A message by its key, its author left out while a read takes either, required to narrow to one. */
-export type MessageWhere<A extends Message['author'] = Message['author']> = [
-  Message['author'],
-] extends [A]
-  ? Types.Simplify<MessageKey & { readonly author?: A }>
-  : Types.Simplify<MessageKey & { readonly author: A }>
-
-/** Whether a message is by `author`; any message when none is named. */
-const hasAuthor =
-  <A extends Message['author']>(author: A | undefined) =>
-  (message: Message): message is Extract<Message, { readonly author: A }> =>
-    Predicate.isUndefined(author) || Message.isAnyOf([author])(message)
+export type MessageWhere = Types.Simplify<Pick<Message, 'chatId' | 'id' | 'userId'>>
 
 type MessageRead = Types.Simplify<
   MessageColumns & {
@@ -75,10 +62,8 @@ export class MessageRepository extends Context.Service<
       <M extends MessageInsert>(message: M): Effect.Effect<M>
       <M extends MessageInsert>(messages: ReadonlyArray<M>): Effect.Effect<ReadonlyArray<M>>
     }
-    /** The message `where` names, with its Run, as the variant of the author `where` names. */
-    readonly getOne: <A extends Message['author'] = Message['author']>(
-      where: MessageWhere<A>,
-    ) => Effect.Effect<Extract<Message, { readonly author: A }>, MessageNotFoundError>
+    /** The message `where` names, with its Run. */
+    readonly getOne: (where: MessageWhere) => Effect.Effect<Message, MessageNotFoundError>
     /**
      * The messages where `where` holds, in the order `options` names; with none, in no stated
      * order.
@@ -103,18 +88,12 @@ export class MessageRepository extends Context.Service<
       )
 
     return {
-      getOne: Effect.fn('MessageRepository.getOne')(function* <
-        A extends Message['author'] = Message['author'],
-      >(where: MessageWhere<A>) {
+      getOne: Effect.fn('MessageRepository.getOne')(function* (where) {
         const found = yield* read(where, { limit: 1 })
-        const message = yield* Effect.fromOption(
+        return yield* Effect.fromOption(
           Arr.head(found),
           () => new MessageNotFoundError({ id: where.id }),
         )
-        // The read filters by the author, so a row by another is a defect, not an absence.
-        return yield* Effect.fromOption(
-          Option.liftPredicate(message, (read) => hasAuthor(where.author)(read)),
-        ).pipe(Effect.orDie)
       }),
       insert: Effect.fn('MessageRepository.insert')(function* <
         G extends MessageInsert | ReadonlyArray<MessageInsert>,

@@ -5,7 +5,7 @@ import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 
 import { ChatFactory } from '#chat/domain/chat/chat-factory'
 import type { Message, MessageNotFoundError } from '#chat/domain/message/message.model'
-import { MessageText } from '#chat/domain/message/message.util'
+import { MessageString } from '#chat/domain/message/message.util'
 import {
   ChatAssistant,
   type ChatAssistantError,
@@ -58,7 +58,7 @@ export class TitleChatUseCase extends Context.Service<
       // Only an untitled chat is worth the billed ask.
       if (Option.isNone(found)) return
 
-      const proposed = yield* assistant.proposeTitle(MessageText.buildOpening(first.text)).pipe(
+      const proposed = yield* assistant.proposeTitle(MessageString.buildOpening(first.text)).pipe(
         meter.billTo({
           purpose: LlmUsagePurpose.make('title' satisfies ChatAssistantPurpose),
           userId: where.userId,

@@ -2,8 +2,9 @@ import type { Generated } from '@effect/ai-anthropic'
 import { Context, type Data, Effect } from 'effect'
 
 /**
- * What one request sent to the language model used: counted from its answer, or unknown, no answer
- * having come though the provider may bill it, known only by what it sent.
+ * What one request sent to the language model used: counted from its answer; partly answered, its
+ * prompt counted as the answer began and its output known by the text that came; or unknown, no
+ * answer having come though the provider may bill it, known only by what it sent.
  */
 export type LlmRequestUsage = Data.TaggedEnum<{
   Answered: {
@@ -15,6 +16,15 @@ export type LlmRequestUsage = Data.TaggedEnum<{
       readonly cacheWriteTokens: number
     }
     readonly stopReason: Generated.BetaStopReason | null
+  }
+  PartlyAnswered: {
+    readonly model: string
+    readonly usage: {
+      readonly inputTokens: number
+      readonly cacheReadTokens: number
+      readonly cacheWriteTokens: number
+    }
+    readonly textBytes: number
   }
   Unanswered: { readonly model: string; readonly bytes: number; readonly maxTokens: number }
 }>

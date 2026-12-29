@@ -18,7 +18,7 @@ import {
   scriptApi,
   unanswered,
 } from '@app-template/ui-kernel/api-client/testing'
-import { ChatNotFoundError } from '@app-template/ui/chat/logic'
+import { ChatNotFoundError } from '@app-template/ui/chat'
 import {
   apiChat,
   apiFirstMessageAt,

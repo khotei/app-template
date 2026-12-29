@@ -1,13 +1,8 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, DateTime, Effect, Layer, Option, Result } from 'effect'
+import { Array as Arr, Effect, Layer, Option, Result } from 'effect'
 import { SqlError } from 'effect/sql'
 
-import {
-  DatabaseClient,
-  llmUsages,
-  messages as messageTable,
-  users,
-} from '@app-template/kernel/data'
+import { DatabaseClient, llmUsages, messages as messageTable } from '@app-template/kernel/data'
 import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
 import { buildAnthropicAnswer, layerAnthropicTest } from '@app-template/kernel/llm/testing'
 
@@ -17,7 +12,8 @@ import { MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
 import { ChatContextTokensLimit } from '#chat/infra/settings/chat-context-tokens-limit'
 import { ReplyToMessageUseCase } from '#chat/use-cases/reply-to-message.use-case'
-import { chat, chatId, firstMessage, owner, queuedRun } from '#testing/chat/chat.test-fixture'
+import { chatId, firstMessage, owner, queuedRun } from '#testing/chat/chat.test-fixture'
+import { storeAsked } from '#testing/chat/e2e/chat.test-util'
 
 /**
  * The reply over Postgres and the chat's own assistant, the language model answering "Sure." to
@@ -37,21 +33,9 @@ const ReplyToMessageTest = ReplyToMessageUseCase.layer.pipe(
   Layer.provideMerge(DatabaseClientTest),
 )
 
-/** `firstMessage` stored in its chat, its Run queued. */
-const storeAsked = Effect.gen(function* () {
-  const db = yield* DatabaseClient
-  const chats = yield* ChatRepository
-  const messages = yield* MessageRepository
-  const runs = yield* RunRepository
-  yield* db.insert(users).values({ createdAt: DateTime.toDateUtc(chat.createdAt), id: owner })
-  yield* chats.insert(chat)
-  yield* messages.insert(firstMessage)
-  yield* runs.insert(queuedRun)
-})
-
 const reply = Effect.gen(function* () {
   const replies = yield* ReplyToMessageUseCase
-  return yield* replies.reply({ chatId, id: firstMessage.id, userId: owner })
+  return yield* replies.reply({ chatId, id: queuedRun.id, userId: owner })
 })
 
 describe('ReplyToMessageUseCase', () => {

@@ -2,8 +2,13 @@ import { Layer, Option } from 'effect'
 import { Component } from 'effect/ui'
 import { Html, HtmlCommand } from 'effect/ui/html'
 
+import {
+  AskFormLogic,
+  AskFormMessage,
+  AskMessage,
+  CreateChat,
+} from '@app-template/ui-headless/chat/logic'
 import { FieldBox } from '@app-template/ui-packages/web-kit/field-box.view'
-import { AskFormLogic, AskFormMessage, AskMessage, CreateChat } from '@app-template/ui/chat/logic'
 
 import {
   AskField,

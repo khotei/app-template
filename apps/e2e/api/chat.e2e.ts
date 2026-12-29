@@ -31,6 +31,7 @@ const replySpendLimit = LlmUsageLimit.make(50_000)
 
 /** Whether a Run is finished, so a poll of it stops. */
 const isFinished = ApiRun.match({
+  cancelled: () => true,
   completed: () => true,
   failed: () => true,
   queued: () => false,

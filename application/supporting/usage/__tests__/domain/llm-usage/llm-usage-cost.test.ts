@@ -14,6 +14,16 @@ describe('LlmUsageCost.build', () => {
   })
 })
 
+describe('LlmUsageCost.buildEstimatedOutputTokens', () => {
+  it.each([
+    { textBytes: 0, tokens: 0 },
+    { textBytes: 3, tokens: 1 },
+    { textBytes: 4, tokens: 2 },
+  ])('counts $textBytes bytes of text as $tokens tokens', ({ textBytes, tokens }) => {
+    assert.strictEqual(LlmUsageCost.buildEstimatedOutputTokens(textBytes), tokens)
+  })
+})
+
 describe('LlmUsageCost.buildEstimated', () => {
   it.each([
     { bytes: 10, cost: 70_000, maxTokens: 5 },

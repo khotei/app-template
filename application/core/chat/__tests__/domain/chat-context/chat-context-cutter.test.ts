@@ -7,6 +7,7 @@ import { CompletedRun } from '#chat/domain/run/run.model'
 import {
   answeredBy,
   assistantMessageAt,
+  cancelledRun,
   failedRun,
   messageId,
   queuedRun,
@@ -138,6 +139,7 @@ describe('ChatContextCutter.cutIfDue', () => {
     { run: queuedRun, status: 'queued' },
     { run: startedRun, status: 'started' },
     { run: failedRun, status: 'failed' },
+    { run: cancelledRun, status: 'cancelled' },
   ])(
     'reads the size from the last message a completed Run wrote, a later one with a $status Run holding none',
     ({ run }) => {

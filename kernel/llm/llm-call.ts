@@ -100,16 +100,16 @@ export class LlmCall {
         )
 
   /**
-   * The app's default policy for a call, its pieces in their one order tsc admits: `request`
-   * retried, its failure an `LlmError`, then its answer ensured finished. Checked after the
-   * retries, an unfinished answer is not asked again: resent with the same prompt and limits, it
-   * would most likely end the same way.
+   * The app's default end of a call, its pieces in their one order tsc admits: `request`'s failure
+   * an `LlmError`, then its answer ensured finished. It sends `request` once: a call worth asking
+   * again pipes `LlmCall.retry` before it, never after, where the provider's `AiError` is gone. So
+   * an unfinished answer is not asked again: resent with the same prompt and limits, it would most
+   * likely end the same way.
    */
   static readonly ask = <A extends { readonly finishReason: Response.FinishReason }, R>(
     request: Effect.Effect<A, AiError.AiError, R>,
   ): Effect.Effect<A, LlmError, R> =>
     request.pipe(
-      LlmCall.retry,
       LlmCall.failAsLlmError,
       Effect.tap((answer) => LlmCall.ensureFinished(answer)),
     )

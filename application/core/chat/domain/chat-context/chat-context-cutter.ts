@@ -26,6 +26,7 @@ const buildTokensSize = (message: Message): number =>
     assistant: ({ run }) => ChatContextPolicy.buildSize(run.usage),
     user: ({ run }) =>
       Run.match(run, {
+        cancelled: () => 0,
         completed: ({ usage }) => ChatContextPolicy.buildSize(usage),
         failed: () => 0,
         queued: () => 0,

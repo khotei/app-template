@@ -2,18 +2,19 @@
 
 How the assistant asks a language model for a reply or a title, which parts of `effect/ai` and
 `@effect/ai-anthropic` it uses, and what to know before changing its prompt or the title's schema.
-The code: the chat module's one assistant in its `infra/adapters/`, `ChatAssistant`, with a method
-per answer asked of the language model, `reply` and `summarise` on the reply's language model
-and `proposeTitle` (with the title's schema) on the title's, both named by the argument of
-`ChatAssistant.layer` (in `apps/workers/workers.layer.ts`), each an
-`AnthropicLanguageModel` with its settings, and its prompts, the statics of
-`ChatAssistantPrompt`; in `@app-template/kernel/llm` the call policy every method pipes,
-`LlmCall.ask`, the composition of its three pieces (`retry`, `failAsLlmError`,
-`ensureFinished`), and `LlmClient`, Anthropic's client: `layerClientFromKey` (the key given) and
-`layerClientFromConfig` (the same on `ANTHROPIC_API_KEY`, which `WorkersApp.layer` builds its
-assistant on, in the process and the Lambda alike), each metered: each request's usage
-(`LlmRequestUsage`) handed to the record its caller gives `LlmUsageMeter.withRequestUsageRecorder`
-around its calls, read in the request's fiber; in `@app-template/kernel/llm/model` its one error, `LlmError`.
+The code: the chat module's one assistant in its `infra/adapters/`, `ChatAssistant`, with a
+method per answer asked of the language model, `reply` and `summarise` on the reply's language
+model and `proposeTitle` (with the title's schema) on the title's, both named by the argument of
+`ChatAssistant.layer` (in `apps/workers/workers.layer.ts`), each an `AnthropicLanguageModel`
+with its settings, and its prompts, the statics of `ChatAssistantPrompt`; in
+`@app-template/kernel/llm` the call policy, `LlmCall`: `retry`, which each method that asks
+again names, and `ask`, which every method pipes after it, the composition of `failAsLlmError`
+and `ensureFinished`; and `LlmClient`, Anthropic's client: `layerClientFromKey` (the key given)
+and `layerClientFromConfig` (the same on `ANTHROPIC_API_KEY`, which `WorkersApp.layer` builds
+its assistant on, in the process and the Lambda alike), each metered: each request's usage
+(`LlmRequestUsage`) handed to the record its caller gives
+`LlmUsageMeter.withRequestUsageRecorder` around its calls, read in the request's fiber; in
+`@app-template/kernel/llm/model` its one error, `LlmError`.
 The assistant's suite runs over a fake `HttpClient` that returns canned Anthropic bodies, so no
 test needs a key or the network.
 
@@ -25,7 +26,7 @@ before using it, and read this page again after an upgrade.
 
 ```mermaid
 graph LR
-  M["ChatAssistant.reply<br/>generateText"] --> R["LlmCall.ask<br/>retry · failAsLlmError · ensureFinished"]
+  M["ChatAssistant.reply<br/>generateText"] --> R["LlmCall.retry, then LlmCall.ask<br/>failAsLlmError · ensureFinished"]
   S["ChatAssistant.summarise<br/>generateText"] --> R
   T["ChatAssistant.proposeTitle<br/>generateObject"] --> R
   R --> A["AnthropicLanguageModel<br/>model, prompt as system, settings"]
@@ -39,12 +40,12 @@ graph LR
    the language model to show its reasoning invites a refusal.
 2. `ChatAssistant.reply` calls `generateText` on the reply's language model with the chat's
    context ([below](#the-context-and-its-cut)): each message, the user's and the assistant's, as
-   its text. A failed Run leaves no reply, so two
+   its text. A failed or a cancelled Run leaves no reply, so two
    user messages may follow each other: `@effect/ai-anthropic` folds them into one, and the
    Messages API takes either shape. The adapter decodes the text and the usage by a schema of its
    own, which drops U+0000 (a text column refuses it), then fails a blank reply by the message's
    own check, and answers them as the domain's message text and Run usage.
-   Nothing streams: the answer arrives whole.
+   The client streams the answer and hands it on whole, once it ended.
 3. `ChatAssistant.proposeTitle` calls `generateObject` on the title's language model with the opening
    message's first 2 000 characters and `TitleObject`, which the package sends as
    `output_config.format` (Anthropic's native structured output). The schema's checks are not
@@ -71,8 +72,9 @@ the reply read, not read again, the user's question last among them:
   like their characters; the rest, opened by the summary the context held, are what the
   summariser asks the model to summarise, billed to the user, and the summary comes back with
   the first message kept, unwritten, for the reply to store on the chat (`chats.context`:
-  `compacted`, `headMessageId`). A chat the user deletes while the assistant replies still has
-  its summary asked and billed, and the reply's write then dies on the missing chat.
+  `compacted`, `headMessageId`). A chat the user deletes, or a Run they cancel, while the
+  assistant replies or summarises ends the call in flight ([database.md › Stuck
+  Runs](database.md#stuck-runs)), and stores neither the cut nor the reply.
 
 The cut is rare and large on purpose: the provider's cache matches a prefix, so each cut rewrites
 the cache once, and between two cuts a chat's next request starts with its last one, which a case
@@ -114,15 +116,16 @@ assistant itself over a scripted Anthropic API (`@app-template/kernel/llm/testin
   not retried; `apps/workers/workers.layer.ts` names a language model that accepts it.
 - No `temperature` is sent: the package sends none by default, and the Claude 5 models want it
   left out.
-- Under Bun, Anthropic's requests wait up to 10 minutes for a byte (`transformClient` of
-  `AnthropicClient.make` in `LlmClient.layerClientFromKey`): Bun's `fetch` cuts a silent request at
-  360 s, and a non-streamed answer of 16 000 tokens arrives only at the end. On a Lambda the
-  runtime's Node `fetch` cuts an answer at 300 s (`apps/workers/workers.layer.ts`).
+- Every request is streamed (`createMessage` of `LlmClient.layerClientFromKey`), so an interrupt
+  closes it while the language model writes, and what came is known. The runtime's `fetch` cuts one
+  that receives nothing for about 300 s, under Bun and on a Lambda's Node alike; each byte starts
+  that time anew.
 
 ## Each request's usage
 
 Every request of a metered call the provider may bill becomes a priced row of `llm_usages`, a
-usage, keyed to the user it is billed to ([glossary.md › Usage](glossary.md#usage)):
+usage, keyed to the user it is billed to ([glossary.md › Usage](glossary.md#usage)), but one whose
+stream failed before its answer began, which leaves none:
 
 1. A chat service that meters a call pipes `UserLlmUsageMeter.billTo({ userId, purpose })` (the
    `usage` module's meter, which its entry exports, the kernel's `LlmUsageMeter` over a user's
@@ -131,12 +134,14 @@ usage, keyed to the user it is billed to ([glossary.md › Usage](glossary.md#us
    `billTo` piped goes unmetered ([glossary.md › Recorder](glossary.md#usage)).
 2. The client `LlmClient.layerClientFromKey` builds reads the record at the start of each
    `createMessage` and hands it the request's usage as it ends ([glossary.md › Request
-   usage](glossary.md#usage): what is billed and what is not). A streamed message dies, as the
-   client cannot record it.
+   usage](glossary.md#usage): what is billed and what is not). A call of
+   `createMessageStream` dies, as the client records none.
 3. `UserLlmUsageMeter` is `LlmUsageMeter.make` of a record which reads the model's price, its one
    row of `llm_prices` (`LlmPriceRepository.getOne`), makes the request's usage priced at it,
-   `LlmUsageFactory.buildLlmUsage` (an answer at its exact cost, one with no answer as an estimated
-   `timeout`), and hands it whole to `LlmUsageRepository.insert`, which holds no rule
+   `LlmUsageFactory.buildLlmUsage` (an answer at its exact cost; one that began and did not end as a
+   `timeout` of its prompt's exact tokens and an output estimated from the text that came, 3 bytes a
+   token, any thinking uncounted; one that never began as a `timeout` priced from what it sent),
+   and hands it whole to `LlmUsageRepository.insert`, which holds no rule
    ([business-rule-is-pure](../../.claude/rules/principles/business-rules.md#business-rule-is-pure)).
    A model with no row is priced at the code's `llmPriceDefaults`, with a warning `usage priced by
    defaults` that carries the model, so no request goes unbilled. A call nested inside, such as the
@@ -152,20 +157,23 @@ usage, keyed to the user it is billed to ([glossary.md › Usage](glossary.md#us
    updated. That read and both writes are one transaction, after which a request is billed at the
    new price. A cell or a model the page's parse cannot read ends the run with nothing written. Only
    the 5-minute cache write is stored, the one the app asks for; no tier is: a title reads its first
-   message's opening 2 000 characters (`MessageText.buildOpening`), so its prompt stays far below
+   message's opening 2 000 characters (`MessageString.buildOpening`), so its prompt stays far below
    the 100 000 tokens past which Haiku costs more.
 
 ## Failures and retries
 
-`LlmCall.retry` asks again in place only what the provider marks retryable but a transport error,
-and `LlmCall.failAsLlmError` lets out of either assistant only a final failure, as one `LlmError`;
-the chat's use cases turn it into a failed Run, which keeps the error's full text, or an untitled
-chat. A queue message is never retried ([aws.md › Queues](aws.md#queues)).
+Each method of the assistant pipes `LlmCall.retry` before `LlmCall.ask`; a call without that line
+sends its request once. `LlmCall.retry` asks again in place only what the provider marks retryable
+but a transport error, and `LlmCall.failAsLlmError` lets out of the assistant only a final failure,
+as one `LlmError`; the chat's use cases turn it into a failed Run, which keeps the error's full
+text, or an untitled chat. A queue message is never retried ([aws.md › Queues](aws.md#queues)).
 
 | Failure | Asked again |
 |---|---|
 | an `AiError` whose `isRetryable` holds (5xx, 529, a rate limit, a title that fails its schema) and whose `retryAfter` is at most 30 s | twice, 1 s then 2 s apart, never before `retryAfter` |
 | a transport error (a timeout, a connection cut or refused) | no: the request may have reached the provider, which bills it with no answer, so a resend may be billed twice |
+| an answer's stream that fails before the answer began, an overload the provider sends in it | twice, as above |
+| an answer's stream that fails or ends once the answer began | no: what came is billed, and a resend would be billed again |
 | a rate limit asking a longer wait, such as a daily token limit | no |
 | any other `AiError` (401/403, 400/404/422, an overlong prompt, no credit) | no |
 | an answer that finished any other way than `stop` (`content-filter` for Anthropic's `refusal`, `length` at `max_tokens`, `unknown` for a stop reason the package does not map), or a blank reply | no: `LlmError`, its partial text dropped |
@@ -176,8 +184,9 @@ failure's `cause`, and the api's wire shapes omit it.
 
 ### The finish reason
 
-`LlmCall.ensureFinished` reads `finishReason` after the retries, as `LlmCall.ask` orders them, so
-an answer that did not finish fails at once, even when its text reads whole. A title cut at
+`LlmCall.ensureFinished`, within `LlmCall.ask`, reads `finishReason` after the retries: a
+`LlmCall.retry` piped after `LlmCall.ask` does not compile, its failure an `LlmError` by then. So an
+answer that did not finish fails at once, even when its text reads whole. A title cut at
 `max_tokens` inside its JSON, or refused as prose, fails `generateObject`'s decode first:
 `StructuredOutputError` carries no finish reason, so it is asked again as a malformed answer and
 ends as `LlmError`, a refusal too. The title's handler logs either and leaves the chat untitled.
@@ -203,7 +212,7 @@ ends as `LlmError`, a refusal too. The title's handler logs either and leaves th
 Four Effect modules of `effect/ai` a reader would reach for are left alone on purpose: `Chat`, since
 the history lives in the database and every request is rebuilt from it; `Model`, since each
 assistant holds its one `LanguageModel` value; `ResponseIdTracker`, since Anthropic's Messages API
-keeps no server-side history; and `AnthropicConfig`, since the wait is set once, by
-`AnthropicClient.make`'s `transformClient`, for every request. What every other Effect module of the
+keeps no server-side history; and `AnthropicConfig`, since no request changes the
+`HttpClient` it goes through. What every other Effect module of the
 two vendored
 folders is: its first comment.

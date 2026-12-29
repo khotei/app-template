@@ -16,6 +16,7 @@ import { RunRepository } from '#chat/infra/data/run.repository'
 import { ChatInitialized, UserMessageCreated } from '#chat/infra/queues/chat.events'
 import { ChatInitializedQueue, UserMessageCreatedQueue } from '#chat/infra/queues/chat.queues'
 import { RunLimiter } from '#chat/services/run-limiter'
+import { RunMover } from '#chat/services/run-mover'
 
 /** A new chat's owner, and the title they gave it, if any. */
 export type CreateChatFields = Types.Simplify<Pick<Chat, 'title' | 'userId'>>
@@ -28,7 +29,8 @@ export class CreateChatUseCase extends Context.Service<
      * Creates the user's chat with its first message, `text`: checks the limits on an ask, then
      * stores the chat, the message and its queued Run in one transaction, then sends the message's
      * event and, for a chat given no title, its initialization, whose refusal the create ignores;
-     * returns the chat with the Run sent, or failed with the full text of SQS's refusal.
+     * returns the chat with the Run sent or, where SQS refused the message's event, failed with the
+     * refusal's full text, or as stored if it ended meanwhile.
      */
     readonly create: (fields: CreateChatFields, text: string) => Effect.Effect<Chat, AskLimitError>
   }
@@ -38,6 +40,7 @@ export class CreateChatUseCase extends Context.Service<
     const messages = yield* MessageRepository
     const runs = yield* RunRepository
     const limiter = yield* RunLimiter
+    const mover = yield* RunMover
     const transaction = yield* DbTransaction
     const userMessages = yield* UserMessageCreatedQueue
     const initializations = yield* ChatInitializedQueue
@@ -61,17 +64,11 @@ export class CreateChatUseCase extends Context.Service<
       yield* storeChat(chat, message)
 
       const ids = { ...Struct.pick(message, ['chatId', 'userId']), messageId: message.id }
-      /*
-       * Unheard, the Run would stay queued: SQS's refusal fails it as stored, with its full text.
-       * One a worker finished meanwhile, as SQS took the event after all, dies on the write's guard.
-       */
-      const sent = yield* userMessages.send(new UserMessageCreated(ids)).pipe(
+      const event = new UserMessageCreated({ ...ids, runId: message.run.id })
+      // Unheard, the Run would stay queued.
+      const sent = yield* userMessages.send(event).pipe(
         Effect.as(message.run),
-        Effect.catchTag('QueueError', (error) =>
-          runs.update(RunFactory.moveToFailed(message.run, Cause.fail(error)), {
-            status: [message.run.status],
-          }),
-        ),
+        Effect.catchTag('QueueError', (error) => mover.fail(message.run, Cause.fail(error))),
       )
       const created = yield* ChatFactory.buildChat({ ...chat, run: Option.some(sent) })
       if (ChatPolicy.isUntitled(created)) {
@@ -90,6 +87,7 @@ export class CreateChatUseCase extends Context.Service<
   static readonly layer = this.layerNoDeps.pipe(
     Layer.provide([
       RunLimiter.layer,
+      RunMover.layer,
       ChatRepository.layer,
       MessageRepository.layer,
       RunRepository.layer,

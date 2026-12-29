@@ -2,16 +2,17 @@ import { Array as Arr, Option } from 'effect'
 import type { Component } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 
-import { Button, IconButton } from '@app-template/ui-packages/web-kit/button.view'
-import { InlineAlert } from '@app-template/ui-packages/web-kit/card.view'
-import { Icon } from '@app-template/ui-packages/web-kit/icon.view'
-import { AskText, MessageLength } from '@app-template/ui/chat/domain'
 import {
   AskDelivery,
   type AskFormLogic,
   AskFormMessage,
   AskFormPolicy,
-} from '@app-template/ui/chat/logic'
+  AskText,
+} from '@app-template/ui-headless/chat/logic'
+import { Button, IconButton } from '@app-template/ui-packages/web-kit/button.view'
+import { InlineAlert } from '@app-template/ui-packages/web-kit/card.view'
+import { Icon } from '@app-template/ui-packages/web-kit/icon.view'
+import { MessageLength } from '@app-template/ui/chat/domain'
 
 type H = Html.H<typeof AskFormMessage.Type>
 type Model = Component.Model<typeof AskFormLogic>

@@ -9,7 +9,7 @@ export type MessageId = typeof MessageId.Type
 export const textPattern = /^[^\0]*$/u
 
 /** A message's text, its pure steps. */
-export class MessageText {
+export class MessageString {
   /** The characters of a message's opening, counted in code points, so an emoji counts once. */
   static readonly openingLength = 2_000
 
@@ -25,7 +25,7 @@ export class MessageText {
       text,
       Str.trimStart,
       (trimmed) => Arr.fromIterable(trimmed),
-      Arr.take(MessageText.openingLength),
+      Arr.take(MessageString.openingLength),
       Arr.join(''),
     )
 }

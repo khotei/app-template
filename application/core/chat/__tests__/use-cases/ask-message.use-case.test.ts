@@ -27,6 +27,7 @@ import {
   stubChatRead,
 } from '#testing/chat/chat-repository.test-fake'
 import {
+  cancelledRun,
   chat,
   completedRun,
   firstMessage,
@@ -156,9 +157,33 @@ describe('AskMessageUseCase', () => {
               {
                 chats: stubChatRead(answeredChat),
                 messages: messages.mock,
-                runs: runs.mock,
+                runs: { ...runs.mock, getOne: () => Effect.succeed(queuedRun) },
               },
               { ...limitsPassing, queue: layerRefusingQueueTest(refusedLater) },
+            ),
+          ),
+        )
+      },
+    )
+
+    it.effect(
+      'a refused send whose Run was cancelled meanwhile returns the message with it cancelled, writing nothing',
+      () => {
+        const runs = recordRunWrites()
+        return Effect.gen(function* () {
+          const asked = yield* ask('And in Porto?')
+
+          assert.deepStrictEqual(asked.run, cancelledRun)
+          assert.deepStrictEqual(yield* runs.updates, [])
+        }).pipe(
+          Effect.provide(
+            layerChatTest(
+              {
+                chats: stubChatRead(answeredChat),
+                messages: recordMessageWrites().mock,
+                runs: { ...runs.mock, getOne: () => Effect.succeed(cancelledRun) },
+              },
+              { ...limitsPassing, queue: layerRefusingQueueTest() },
             ),
           ),
         )
@@ -178,7 +203,7 @@ describe('AskMessageUseCase', () => {
             {
               chats: stubChatRead(answeredChat),
               messages: recordMessageWrites().mock,
-              runs: runs.mock,
+              runs: { ...runs.mock, getOne: () => Effect.succeed(queuedRun) },
             },
             { ...limitsPassing, queue: layerRefusingQueueTest(held.hold) },
           ),
