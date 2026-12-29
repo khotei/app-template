@@ -92,7 +92,7 @@ export class AppEnvResource {
    */
   static readonly buildPorts = (base: number) => ({
     api: base,
-    apiInspector: base + 2,
+    serverInspector: base + 2,
     web: base + 1,
     workersInspector: base + 3,
   })

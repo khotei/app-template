@@ -1,7 +1,7 @@
 # App Template
 
 A chat clone (user → message → assistant reply) built as a template for enterprise projects: a
-Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers` and `web`.
+Bun, TypeScript and Effect modular monolith of three processes, `server`, `workers` and `web`.
 
 ## Folders
 
@@ -35,7 +35,7 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
 - Tests: `make test-unit` (no Docker); one unit file by
   `bun --bun vitest run --project unit <path> -t <name>`, as `bun test` skips vitest's projects.
   `make test-e2e` (Docker running) is the one e2e run, one per tree at a time, on the tree's stage.
-- Run: `make app-start [MODE=dev|local|stack]`; its processes, and `make api-dev`,
+- Run: `make app-start [MODE=dev|local|stack]`; its processes, and `make server-dev`,
   `make workers-dev` after `MODE=local`, run under Bun's inspector.
 - A dependency is added by `bun add [-d] --catalog=<namespace> <pkg>@<exact>`: every version sits
   in a named catalog of the root `package.json`, none in a workspace or the unnamed `catalog:`. A

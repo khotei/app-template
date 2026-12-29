@@ -10,7 +10,7 @@
     { "path": "./kernel" },
     { "path": "./packages" },
     { "path": "./apps/queues" },
-    { "path": "./apps/api" },
+    { "path": "./apps/server" },
     { "path": "./apps/workers" },
     { "path": "./apps/ui/packages" },
     { "path": "./apps/ui/kernel" },

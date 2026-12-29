@@ -25,12 +25,12 @@ each Lambda in a runtime container of floci's behind a working Function URL
 places, each a table by kind next to what it affects, its row picked by `CurrentStage.pick`
 (`runtime/common/current-stage.ts`, `AlchemyStage.buildKind` of the stage): the state store
 (`app.stack.ts`), the web (`runtime/apps/web.app.ts`), the cookie's `Secure`
-(`runtime/apps/api.app.ts`) and the database's certificate check
+(`runtime/apps/server.app.ts`) and the database's certificate check
 (`runtime/resources/database.resource.ts`).
 
-Each Lambda's entry (`runtime/apps/api.app.ts`, `runtime/apps/workers.app.ts`) builds its app's layer
-with its resources provided (`ApiAppLambda`, `WorkersAppLambda`) in its init, which Alchemy runs at
-the
+Each Lambda's entry (`runtime/apps/server.app.ts`, `runtime/apps/workers.app.ts`) builds its app's layer
+with its resources provided (`ServerAppLambda`, `WorkersAppLambda`) in its init, which Alchemy runs
+at the
 plan too, on Bun: there each binding the layer yields registers its IAM statement and the
 environment its runtime half reads, so no stack binds an environment by hand. The api sends
 through `AppQueues.queues.layerSendFromBinding` (`packages/aws/queue/queues.ts`), Alchemy's
@@ -76,9 +76,9 @@ public Route 53 hosted zone. On a tree's stage (`WebDev`) the same `AWS.Website.
 Vite's dev server on the port past the tree's base, its `apps.web.url` `http://localhost:<port>`,
 and the address is the api's own, its process's or its Function URL: another origin than the
 page's, so the api's process answers a call with the page's origin, `WEB_ORIGIN`, and with
-credentials (`WebCorsLayer` in `apps/api/api.layer.ts`), as a browser refuses `*` to a call with
+credentials (`WebCorsLayer` in `apps/server/server.layer.ts`), as a browser refuses `*` to a call with
 a cookie; a page opened at `127.0.0.1` is another origin and is refused. The Lambda names no other
-origin (`runtime/apps/api.app.ts`), as on a deploy page and api share one; under
+origin (`runtime/apps/server.app.ts`), as on a deploy page and api share one; under
 `MODE=stack` it names none either. A browser sends a
 preflight first, before a plain `GET` too, as Effect's client adds the tracing headers `b3` and
 `traceparent`. In `stack` mode the page does not reach the api: at a Function URL floci answers the
@@ -103,7 +103,7 @@ from a file in every process, as Bun takes no `NODE_EXTRA_CA_CERTS` from an env 
 the database's password in clear, mode 0600, as the stage's state beside it does. It is a resource
 of the stack's (`AppEnvResource.File`): each run rewrites it, and a switch to `stack` or a destroy
 removes it; `make reset` removes it after the destroy too, for one the stage's state does not
-hold. A switch of mode deletes the apps' rows of the other mode (`api-dev` and `workers-dev`, or
+hold. A switch of mode deletes the apps' rows of the other mode (`server-dev` and `workers-dev`, or
 the Lambdas) and leaves the resources as they are, with their data.
 
 What the stack declares in each mode, the resources always the same rows (a switch plans them
@@ -111,15 +111,15 @@ What the stack declares in each mode, the resources always the same rows (a swit
 
 | Mode | The resources | The apps' rows |
 |---|---|---|
-| `dev` | the database cluster with its network and secret, a queue per queue message with its dead-letter queue | `api-dev`, `workers-dev` (`Command.Dev`), the web's site, `app-env-file` |
+| `dev` | the database cluster with its network and secret, a queue per queue message with its dead-letter queue | `server-dev`, `workers-dev` (`Command.Dev`), the web's site, `app-env-file` |
 | `local` | the same | `app-env-file` alone |
 | `stack`, a deploy | the same | the `api` Lambda and a `worker-<queue>` Lambda per queue, with their bindings, each worker's event source on its queue, the web's site; on a deploy the Router too |
 
 **The queues and the database are built once and reached two ways.** A process reaches them by the
 URLs the stack wrote, a Lambda by Alchemy's bindings, and each way is a method of the same class, so
 the two hosts read as mirrors: the api's send `AppQueues.queues.layerSendFromUrls`
-(`ApiApp.layerProcess`, `apps/api/api.layer.ts`) or `AppQueues.queues.layerSendFromBinding`
-(`runtime/apps/api.app.ts`); the workers' receive a pair's `poll` (`WorkersApp.pollQueues`,
+(`ServerApp.layerProcess`, `apps/server/server.layer.ts`) or `AppQueues.queues.layerSendFromBinding`
+(`runtime/apps/server.app.ts`); the workers' receive a pair's `poll` (`WorkersApp.pollQueues`,
 `apps/workers/workers.layer.ts`) or its `consume` (`runtime/apps/workers.app.ts`), each of
 `AppQueues.map`; the
 database's client `DatabaseClient.layerClientFromUrl` or `DatabaseClient.layerClientFromAurora`

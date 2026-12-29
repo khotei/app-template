@@ -11,7 +11,7 @@ const cookieMaxAge = Duration.days(365)
  * tree's stage under `make app-start`, whose roots (a process, a Lambda in floci) provide `false`.
  */
 export const SecureCookie = Context.Reference<boolean>(
-  '@app-template/apps/api/identity/SecureCookie',
+  '@app-template/apps/server/identity/SecureCookie',
   { defaultValue: () => true },
 )
 

@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
 import { ConfigProvider, Effect, Layer } from 'effect'
 import { HttpClient, HttpClientRequest } from 'effect/http'
 
-import { WebCorsLayer } from '#api/api.layer'
+import { WebCorsLayer } from '#server/server.layer'
 import { layerApiServerTest, layerApiTest, unrecognised } from '#testing/api.test-layer'
 
 /** The web's origin on a tree's stage, which is not the api's. */

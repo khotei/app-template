@@ -9,8 +9,8 @@ import { IdentityClaims, IdentityUnknownError } from '@app-template/application/
 import { layerApiClientTest } from '@app-template/application/public/rest-api/testing'
 import { UserLlmUsageCalculator } from '@app-template/application/usage'
 
-import { ApiLeavesLayer, ApiRoutesLayer, ApiServicesLayer } from '#api/api.layer'
-import { SecureCookie } from '#api/identity/identity.handler'
+import { SecureCookie } from '#server/identity/identity.handler'
+import { ApiLeavesLayer, ApiRoutesLayer, ApiServicesLayer } from '#server/server.layer'
 
 /** `app` served on an ephemeral TCP port, with an `HttpClient` in context that targets it. */
 const serveTest = <A, E, R>(app: Layer.Layer<A, E, R>) =>

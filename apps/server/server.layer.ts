@@ -16,12 +16,12 @@ import { DatabaseClient } from '@app-template/kernel/data'
 import { MessageQueue } from '@app-template/packages/aws/queue'
 import { AppQueues, AppQueueUrls } from '@app-template/queues'
 
-import { ChatHandler } from '#api/chat/chat.handler'
-import { HealthHandler } from '#api/health/health.handler'
-import { IdentityMiddlewareLayer } from '#api/identity/identity-middleware.layer'
-import { IdentityHandler, SecureCookie } from '#api/identity/identity.handler'
-import { SchemaErrorsLayer } from '#api/request/request-middleware.layer'
-import { UsageHandler } from '#api/usage/usage.handler'
+import { ChatHandler } from '#server/chat/chat.handler'
+import { HealthHandler } from '#server/health/health.handler'
+import { IdentityMiddlewareLayer } from '#server/identity/identity-middleware.layer'
+import { IdentityHandler, SecureCookie } from '#server/identity/identity.handler'
+import { SchemaErrorsLayer } from '#server/request/request-middleware.layer'
+import { UsageHandler } from '#server/usage/usage.handler'
 
 /**
  * The api's routes, each handler group and middleware over the services it reads, left open, as a
@@ -59,7 +59,7 @@ export const ApiServicesLayer = Layer.mergeAll(
 export const ApiLeavesLayer = Layer.mergeAll(DatabaseClient.layer, BunCrypto.layer)
 
 /** The api's layers: the one every host builds on, and the process's. A Lambda's is its entry's. */
-export class ApiApp {
+export class ServerApp {
   /**
    * The api's routes over their services, the platform, the three limits and the log level
    * `LOG_LEVEL` names, each read as it is built. It leaves open the leaves that differ by host: the
@@ -84,7 +84,7 @@ export class ApiApp {
    * the HTTP server, which the process's entry gives: here it would join every Lambda's bundle,
    * which imports this file.
    */
-  static readonly layerProcess = Layer.merge(ApiApp.layer, WebCorsLayer).pipe(
+  static readonly layerProcess = Layer.merge(ServerApp.layer, WebCorsLayer).pipe(
     Layer.provide([
       Layer.unwrap(
         Effect.gen(function* () {

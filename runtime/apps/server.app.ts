@@ -4,10 +4,10 @@ import { HttpEffect, HttpMiddleware, HttpRouter, type HttpServerResponse } from 
 import * as Lambda from '@alchemy.run/aws/Lambda'
 import * as Http from 'alchemy/Http'
 
-import { ApiApp, SecureCookie } from '@app-template/api'
 import type { StageKind } from '@app-template/kernel/config'
 import { DatabaseClient } from '@app-template/kernel/data'
 import { AppQueues } from '@app-template/queues'
+import { SecureCookie, ServerApp } from '@app-template/server'
 
 import { apiDeadline } from '#runtime/apps/api-deadline'
 import { CurrentStage } from '#runtime/common/current-stage'
@@ -21,12 +21,12 @@ const secureCookieByKind = { deploy: true, dev: false } as const satisfies Recor
 >
 
 /**
- * The api on a Lambda, over `ApiApp.layer`, never `layerProcess`, which reads the settings the
+ * The api on a Lambda, over `ServerApp.layer`, never `layerProcess`, which reads the settings the
  * stack owns at the plan: the chat's messages' queues and the database through their bindings, which
  * declare them, grant this Lambda their use and read their addresses where it runs, and the HTTP
  * platform a router needs and a Lambda's server lacks (`alchemy/Http`).
  */
-const ApiAppLambda = ApiApp.layer.pipe(
+const ServerAppLambda = ServerApp.layer.pipe(
   Layer.provide([
     AppQueues.queues.layerSendFromBinding((queue) => SQSQueue(queue)),
     DatabaseClient.layerClientFromAurora(Database),
@@ -80,7 +80,7 @@ export default class ApiFunction extends Lambda.Function<ApiFunction>()(
     }
   }),
   Effect.gen(function* () {
-    const routes = yield* HttpRouter.toHttpEffect(ApiAppLambda)
+    const routes = yield* HttpRouter.toHttpEffect(ServerAppLambda)
     // The log line per response `HttpRouter.serve` adds by default, which a bare handler lacks.
     return { fetch: HttpMiddleware.logger(routes).pipe(runAsRequestRoot) }
   }),

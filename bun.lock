@@ -30,32 +30,17 @@
         "@effect/vitest": "catalog:effect",
       },
     },
-    "apps/api": {
-      "name": "@app-template/api",
-      "dependencies": {
-        "@app-template/application": "workspace:*",
-        "@app-template/kernel": "workspace:*",
-        "@app-template/packages": "workspace:*",
-        "@app-template/queues": "workspace:*",
-        "@effect/platform-bun": "catalog:effect",
-        "@effect/sql-pg": "catalog:effect",
-        "effect": "catalog:effect",
-      },
-      "devDependencies": {
-        "@effect/vitest": "catalog:effect",
-      },
-    },
     "apps/e2e": {
       "name": "@app-template/e2e",
       "dependencies": {
         "@effect-aws/client-sqs": "catalog:effect-aws",
       },
       "devDependencies": {
-        "@app-template/api": "workspace:*",
         "@app-template/application": "workspace:*",
         "@app-template/kernel": "workspace:*",
         "@app-template/packages": "workspace:*",
         "@app-template/queues": "workspace:*",
+        "@app-template/server": "workspace:*",
         "@app-template/workers": "workspace:*",
         "@effect/vitest": "catalog:effect",
         "effect": "catalog:effect",
@@ -67,6 +52,21 @@
         "@app-template/application": "workspace:*",
         "@app-template/kernel": "workspace:*",
         "@app-template/packages": "workspace:*",
+        "effect": "catalog:effect",
+      },
+      "devDependencies": {
+        "@effect/vitest": "catalog:effect",
+      },
+    },
+    "apps/server": {
+      "name": "@app-template/server",
+      "dependencies": {
+        "@app-template/application": "workspace:*",
+        "@app-template/kernel": "workspace:*",
+        "@app-template/packages": "workspace:*",
+        "@app-template/queues": "workspace:*",
+        "@effect/platform-bun": "catalog:effect",
+        "@effect/sql-pg": "catalog:effect",
         "effect": "catalog:effect",
       },
       "devDependencies": {
@@ -183,10 +183,10 @@
       "dependencies": {
         "@alchemy.run/aws": "catalog:alchemy",
         "@alchemy.run/frontend-frameworks": "catalog:alchemy",
-        "@app-template/api": "workspace:*",
         "@app-template/kernel": "workspace:*",
         "@app-template/packages": "workspace:*",
         "@app-template/queues": "workspace:*",
+        "@app-template/server": "workspace:*",
         "@app-template/ui-packages": "workspace:*",
         "@app-template/workers": "workspace:*",
         "@distilled.cloud/aws": "catalog:alchemy",
@@ -284,8 +284,6 @@
 
     "@alchemy.run/test": ["@alchemy.run/test@2.0.0-beta.88", "", { "dependencies": { "@effect/platform-bun": "~4.2.0" }, "peerDependencies": { "@effect/vitest": "~4.2.0", "@opentui/core": "^0.6.6", "alchemy": "2.0.0-beta.88", "effect": "~4.2.0", "vitest": "^5.0.4" }, "optionalPeers": ["@effect/vitest", "@opentui/core", "alchemy", "vitest"], "bin": { "alchemy-test": "./bin/alchemy-test.ts" } }, "sha512-6Vo/QZSlGJp9NORqED/tdnv3N/F/6rujcVBfIoZ89mPc/YlT6pbVeKL7cZDLpSl58PYwxts+Y+JtH8z0Zv5nCw=="],
 
-    "@app-template/api": ["@app-template/api@workspace:apps/api"],
-
     "@app-template/application": ["@app-template/application@workspace:application"],
 
     "@app-template/e2e": ["@app-template/e2e@workspace:apps/e2e"],
@@ -299,6 +297,8 @@
     "@app-template/runtime": ["@app-template/runtime@workspace:runtime"],
 
     "@app-template/scripts": ["@app-template/scripts@workspace:scripts"],
+
+    "@app-template/server": ["@app-template/server@workspace:apps/server"],
 
     "@app-template/ui": ["@app-template/ui@workspace:apps/ui/application"],
 

@@ -332,7 +332,7 @@ def how_it_works():
 def infrastructure():
     f = Fig("infrastructure", "The local stand",
             "make app-start deploys the tree's stage of the Alchemy stack into floci, the queues "
-            "and the database, writes .alchemy/app.env, and runs apps/api and apps/workers "
+            "and the database, writes .alchemy/app.env, and runs apps/server and apps/workers "
             "as processes under bun --watch and apps/ui/web as Vite on the host. MODE=stack runs the "
             "api and the worker as Lambdas in floci instead. The worker alone reaches the language model.")
     f.text(28, 42, "The local stand: three processes, floci in Docker", "h")
@@ -346,7 +346,7 @@ def infrastructure():
     # row 2: the processes
     r2, h2 = 214, 96
     f.box(28, r2, 150, "bnd", "`apps/ui/web`", ["Vite, :3001", "the page"], h=h2)
-    f.box(240, r2, 230, "bnd", "`apps/api` :3000", ["a process", ("m", "`bun --watch`")], h=h2)
+    f.box(240, r2, 230, "bnd", "`apps/server` :3000", ["a process", ("m", "`bun --watch`")], h=h2)
     f.box(600, r2, 230, "bnd", "`apps/workers`", ["a process", ("m", "`bun --watch`")], h=h2)
     # arrows between rows 1 and 2
     f.arrow([(103, r1 + h1), (103, r2)])
@@ -401,7 +401,7 @@ def architecture():
     f.rect(28, 66, 560, 486, "box k-bnd")
     f.text(46, 92, "boundary", "b", accent="bnd")
     x = 46
-    for chip in ("`apps/api`", "`apps/workers`", "`apps/ui/web`"):
+    for chip in ("`apps/server`", "`apps/workers`", "`apps/ui/web`"):
         x = f.text(x, 120, chip)[1] + 28
     f.text(46, 144, "the kernel's parts: `config` `llm`")
     f.text(46, 168, "a module's `queues/` and `adapters/`")

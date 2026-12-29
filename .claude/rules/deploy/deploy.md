@@ -1,7 +1,7 @@
 ---
 paths:
   - "runtime/**"
-  - "apps/api/**"
+  - "apps/server/**"
   - "apps/workers/**"
   - "apps/queues/**"
   - "apps/e2e/**"

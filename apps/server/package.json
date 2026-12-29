@@ -1,17 +1,17 @@
 {
-  "name": "@app-template/api",
+  "name": "@app-template/server",
   "private": true,
   "type": "module",
   "imports": {
-    "#api/*": "./*.ts",
+    "#server/*": "./*.ts",
     "#testing/*": "./__tests__/testing/*.ts"
   },
   "exports": {
-    ".": "./api.layer.ts",
+    ".": "./server.layer.ts",
     "./testing": "./__tests__/testing/index.ts"
   },
   "scripts": {
-    "dev": "bun --env-file=../../.env --env-file=../../.alchemy/app.env --inspect=localhost:${INSPECT_PORT:-0}/api --watch api.main.ts"
+    "dev": "bun --env-file=../../.env --env-file=../../.alchemy/app.env --inspect=localhost:${INSPECT_PORT:-0}/server --watch server.main.ts"
   },
   "dependencies": {
     "@app-template/application": "workspace:*",

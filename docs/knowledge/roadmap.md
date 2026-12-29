@@ -205,8 +205,8 @@ A ticket's branches, their merges and where its rounds stay:
   [lab.md](./lab.md) defers no security hole.
 - **Scope.**
   - **A request's body is bounded.** The api's server takes only a port
-    (`BunHttpServer.layerConfig` in `apps/api/api.main.ts`), so a body is buffered up to Bun's own
-    cap before the 20 000-character check reads it, and an idle connection is never closed; it
+    (`BunHttpServer.layerConfig` in `apps/server/server.main.ts`), so a body is buffered up to Bun's
+    own cap before the 20 000-character check reads it, and an idle connection is never closed; it
     takes a body limit (Effect's `MaxBodySize`, unset by default) and an idle timeout.
   - **`recognise` refuses a cross-site form.** `POST /identity` answers any request with no valid
     cookie with a new user and its cookie, and a cross-site form post carries none
@@ -214,7 +214,7 @@ A ticket's branches, their merges and where its rounds stay:
     of reach for good; the endpoint requires what a form cannot send. A required
     header was built and seen to hold, then taken out on the owner's word (2026-12-29).
   - **The local stand listens on loopback.** The api's dev server
-    (`make app-start`, `make api-dev`) binds every interface.
+    (`make app-start`, `make server-dev`) binds every interface.
 - **Out of scope.** A limit on what a user spends (built by `spend-limits`: `RunLimiter` in
   `application/core/chat/services/run-limiter.ts`); what makes a user cost
   something ([`identity-cost`](#35-identity-cost)); the AWS stack's own settings
@@ -282,9 +282,9 @@ A ticket's branches, their merges and where its rounds stay:
   |---|---|---|---|
   | The Router passed by `Struct.pick`, as the whole Router fails to type under `exactOptionalPropertyTypes` | `runtime/apps/web.app.ts` (`WebDeploy`) | N1 [#4103](https://github.com/alchemy-run/alchemy/issues/4103), closed 2026-12-14, in no release yet (PR [#3043](https://github.com/alchemy-run/alchemy/pull/3043), open) | `router` passed whole |
   | No code: a renamed `DOMAIN` on a live stage keeps its old certificate | — | N3 [#4101](https://github.com/alchemy-run/alchemy/issues/4101), closed 2026-12-14, in no release yet | the certificate's id need not change with `DOMAIN` |
-  | The api a `Function`, not a `WebFunction` | `runtime/apps/api.app.ts` (`ApiFunction`) | A1 [#3753](https://github.com/alchemy-run/alchemy/issues/3753), closed 2026-12-16, in no release yet | `AWS.Lambda.WebFunction` |
+  | The api a `Function`, not a `WebFunction` | `runtime/apps/server.app.ts` (`ApiFunction`) | A1 [#3753](https://github.com/alchemy-run/alchemy/issues/3753), closed 2026-12-16, in no release yet | `AWS.Lambda.WebFunction` |
   | `drift --repair` before `dev` and before the e2e | `scripts/stage/stage-command.ts` (`StageCommand.buildStart`, `buildRepairE2e`) | A10 [#2724](https://github.com/alchemy-run/alchemy/issues/2724) (PR [#2822](https://github.com/alchemy-run/alchemy/pull/2822), merged 2026-12-15); A8 [#4080](https://github.com/alchemy-run/alchemy/issues/4080) (PR [#4090](https://github.com/alchemy-run/alchemy/pull/4090), merged 2026-12-06, breaking); both issues closed, in no release yet | `dev` alone; `buildRepairE2e` goes |
-  | The api's routes run as a request root (`runAsRequestRoot`), so the identity's cookie reaches a Function URL's response | `runtime/apps/api.app.ts` (`runAsRequestRoot`) | A2 [#4079](https://github.com/alchemy-run/alchemy/issues/4079) (PR [#4092](https://github.com/alchemy-run/alchemy/pull/4092), merged 2026-12-04, in no release yet) | `runAsRequestRoot` goes |
+  | The api's routes run as a request root (`runAsRequestRoot`), so the identity's cookie reaches a Function URL's response | `runtime/apps/server.app.ts` (`runAsRequestRoot`) | A2 [#4079](https://github.com/alchemy-run/alchemy/issues/4079) (PR [#4092](https://github.com/alchemy-run/alchemy/pull/4092), merged 2026-12-04, in no release yet) | `runAsRequestRoot` goes |
 
 - **Status.** Planned: waits on the Alchemy release after beta.88, as most causes are fixed
   upstream and in no release yet (2026-12-26).
@@ -824,7 +824,7 @@ Limits:
   AWS AppConfig, later ("AWS AppConfig write it for later"): a hosted configuration profile
   declared by Alchemy, read through a limits layer with a cache of at least the 60 s poll
   interval, env the fallback. The limits are three settings, each a `Context.Service` whose
-  `layerFromConfig` reads env at the api's start (`apps/api/api.layer.ts:62-66`); read per ask
+  `layerFromConfig` reads env at the api's start (`apps/server/server.layer.ts:62-66`); read per ask
   instead, AppConfig's source would change no reader's shape (speculative).
 
 The docs:

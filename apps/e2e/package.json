@@ -9,11 +9,11 @@
     "@effect-aws/client-sqs": "catalog:effect-aws"
   },
   "devDependencies": {
-    "@app-template/api": "workspace:*",
     "@app-template/application": "workspace:*",
     "@app-template/kernel": "workspace:*",
     "@app-template/packages": "workspace:*",
     "@app-template/queues": "workspace:*",
+    "@app-template/server": "workspace:*",
     "@app-template/workers": "workspace:*",
     "@effect/vitest": "catalog:effect",
     "effect": "catalog:effect"

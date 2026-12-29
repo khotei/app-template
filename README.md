@@ -7,7 +7,7 @@ The template is a chat clone: a user asks in a chat, the assistant replies. The 
 the worked example; what a new project inherits is around it:
 
 - 🏛️ **An architecture that holds.** A Bun, TypeScript and Effect modular monolith: three
-  processes (`api`, `workers`, `web`) over one domain, the code cut in three rings, and the build,
+  processes (`server`, `workers`, `web`) over one domain, the code cut in three rings, and the build,
   not a reviewer, refusing an import that points the wrong way.
 - 🧱 **A stack wired end to end.** Postgres through Drizzle and events in SQS, declared with
   Alchemy and emulated locally by floci, a language model behind a service of the module that
@@ -59,8 +59,8 @@ The language models are named in `apps/workers/workers.layer.ts`, and the tokens
 chat's context may hold in `application/core/chat/domain/chat-context/chat-context-policy.ts`.
 
 <img src=".misc/readme/infrastructure.svg"
-  alt="The local stand under make app-start: apps/ui/web, apps/api and apps/workers as processes on
-  the host, the browser reaching the web and the api and a debugger attached to the
+  alt="The local stand under make app-start: apps/ui/web, apps/server and apps/workers as processes
+  on the host, the browser reaching the web and the api and a debugger attached to the
   api's and the worker's inspectors; floci with the SQS queues and the RDS database; the
   Anthropic API, reached by the worker alone; MODE=stack makes the api and the worker Lambdas in
   floci"
@@ -73,24 +73,24 @@ of what it declared to `.alchemy/app.env`, and runs the apps in one of three mod
 | Mode | Run | The api and the worker | The web |
 |---|---|---|---|
 | dev, the default | `make app-start` | processes the stack starts under `bun --watch`, a save restarts one in about 0.4 s | Vite, started by the stack |
-| local | `make app-start MODE=local`, then `make api-dev`, `make workers-dev`, `make web-dev` | processes you start, each in its own terminal, inspector on | Vite, started by you |
+| local | `make app-start MODE=local`, then `make server-dev`, `make workers-dev`, `make web-dev` | processes you start, each in its own terminal, inspector on | Vite, started by you |
 | stack | `make app-start MODE=stack` | Lambdas in floci, as a deploy runs them; a save swaps the code in about 4 s | Vite, whose page a browser keeps from the api's Function URL, as floci answers its preflight |
 
 In `dev` and `local` the api and the worker run under Bun's inspector, on the ports past the web's:
-each prints `ws://localhost:3002/api` or `ws://localhost:3003/workers` (the main tree's), the address
+each prints `ws://localhost:3002/server` or `ws://localhost:3003/workers` (the main tree's), the address
 an editor's debugger attaches to, which holds across a save. A `make` target is a thin line over a
 raw command, which you can run yourself, with any Bun flag:
 
 ```sh
-make api-dev
-# = cd apps/api && INSPECT_PORT=3002 bun run dev
-# = bun --env-file=../../.env --env-file=../../.alchemy/app.env --inspect=localhost:3002/api --watch api.main.ts
+make server-dev
+# = cd apps/server && INSPECT_PORT=3002 bun run dev
+# = bun --env-file=../../.env --env-file=../../.alchemy/app.env --inspect=localhost:3002/server --watch server.main.ts
 ```
 
 Your `.env` holds what only you know (`ANTHROPIC_API_KEY`), and the tree's stage and ports, which
 `make setup` writes. `.alchemy/app.env` holds what the stack made: floci's address, the database's
 URL with its password, the queue's URL, the ports; it is mode 0600 and gitignored, and `make reset`
-removes it. A variable your shell exports wins over both files under `make api-dev`: when an app
+removes it. A variable your shell exports wins over both files under `make server-dev`: when an app
 reaches the wrong place, start there ([tooling.md ›
 Environment](docs/knowledge/tooling.md#environment)).
 
@@ -101,7 +101,7 @@ are past its `PORT_BASE`.
 
 | Process | URL | Try |
 |---|---|---|
-| `apps/api` | <http://localhost:3000>, the `apps.api.url` that `make app-start` prints | `/health` |
+| `apps/server` | <http://localhost:3000>, the `apps.api.url` that `make app-start` prints | `/health` |
 | `apps/ui/web` | <http://localhost:3001>, the `apps.web.url` that `make app-start` prints | ask a question: the chat opens at an address of its own, and its reply comes |
 | `apps/workers` | none, a process that reads the chat's events' queue | its reply shows in the chat's messages |
 
@@ -230,7 +230,7 @@ it. Why the process is cut so: [lab.md](docs/knowledge/lab.md).
 | To | Run | More |
 |---|---|---|
 | run every gate before a commit | `make check` (Docker running) | [tooling.md › Commands](docs/knowledge/tooling.md#commands) |
-| run the app, or debug its code | `make app-start`, the api's and the worker's inspectors on; `make app-start MODE=local`, then `make api-dev`, `make workers-dev`, `make web-dev` | [tooling.md › Run and debug](docs/knowledge/tooling.md#run-and-debug) |
+| run the app, or debug its code | `make app-start`, the api's and the worker's inspectors on; `make app-start MODE=local`, then `make server-dev`, `make workers-dev`, `make web-dev` | [tooling.md › Run and debug](docs/knowledge/tooling.md#run-and-debug) |
 | run the unit suites only, in seconds | `make test-unit` | [tooling.md › Tests](docs/knowledge/tooling.md#tests) |
 | run one test file or one test | `vitest` on the file, with `-t` | [tooling.md › Commands](docs/knowledge/tooling.md#commands) |
 | fix formatting and import order | `make fmt` | [tooling.md › Troubleshooting](docs/knowledge/tooling.md#troubleshooting) |
