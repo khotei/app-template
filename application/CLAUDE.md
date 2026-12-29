@@ -61,7 +61,7 @@ and above both `public/`, what several sides share.
 - Rule groups by kind: `<Model>Policy` (`ensure…`, `is…`, `build…` of what they compare);
   `<Model>Factory`: `generateFields`, `SchemaModel.generateFields` run for its model, `build<What>`,
   which in chat runs it for the id and times it is not given and elsewhere takes them, and
-  `moveTo<Status>`; `<Model><Value>` for one value (`build…`); in usage also `<Model>State`, and
+  `moveTo<Status>`; `<Model><Value>` for one value (`build…`); `<Model>State`; in usage also
   `<Model>Changes` for what a listing changes of the stored records (`diff`). A group that cuts a
   list of records is `<Model>Cutter`.
 - A wire error's status sits on its class (`httpApiStatus`, the third argument of
