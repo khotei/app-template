@@ -37,7 +37,7 @@ const ApiAppLambda = ApiApp.layer.pipe(
 
 /**
  * Runs `handler` as a request root, so each response it ends in passes the handlers appended to it
- * (the identity's cookie, `HttpApiBuilder.securitySetCookie`, and `ApiRoutesLayer`'s `no-store`).
+ * (the identity's cookie, `HttpApiBuilder.securitySetCookie`).
  *
  * WORKAROUND(alchemy-run/alchemy#4092): Alchemy beta.88 serves a Function URL on the bare effect,
  * which skips them (alchemy-run/alchemy#4079). Delete at the release that carries the fix.
