@@ -737,8 +737,9 @@ version.
   `JSON.parse` and `JSON.stringify` (TS377156, TS377157) throw past the error channel, and a parsed
   value enters untyped. JSON is read and written through `Schema.fromJsonString`, a log's text by
   `Formatter`; the size of a request's body is the `contentLength` of the `HttpBody` it is sent
-  as. Their default is `off`. One line opts out by `// @effect-diagnostics-next-line`, with its
-  reason. Review holds what passes, among others: `const { parse } = JSON`.
+  as. Their default is `off`. A line that has to opt out does so by
+  `// @effect-diagnostics-next-line`, with its reason. Review holds what passes, among others:
+  `const { parse } = JSON`.
 - **`noImplicitReturns` is on:** a function that returns a value on one path and ends on another
   with none is refused (TS7030), a generator's body too. A bare `return` that leaves early passes; a
   step whose value nobody reads is a line of its own before it.
