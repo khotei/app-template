@@ -246,136 +246,32 @@ Resume: PR 267's merge, on the owner's word; reread `SKILL.md`, `step.md`, `revi
 
 ## L1 — Every request is streamed, and one ended early is booked by what came
 
-### Shape
+### Output
 
-`Examples:`
-
-| Rule | Given | When | Then | Seam |
-|---|---|---|---|---|
-| A streamed answer arrives whole | its text in three chunks, and a thinking block | the client is asked | one message: its text alone, the stop reason and the output of its end; the same where the connection breaks after that end | `createMessage` of `LlmClient.layerClientFromKey` over a stub `HttpClient` |
-| An answer that began and never ended is booked by what came | 11 bytes of text came | the call is interrupted, the connection breaks, the stream ends, or an `error` event comes | one `PartlyAnswered`: 10 input, 100 cache-read and 20 cache-write tokens, 11 bytes | the same |
-| Before the answer began it is booked as today | no response, or a stream open with no event | a timeout or an interrupt | one `Unanswered` | the same |
-| Only an answer that never began is asked again | an overload as the first event, with or without `request_id`; an overload or an end midway | the client is asked | the first fails retryable, the second not | the same |
-| The output is estimated | 0, 3 and 4 bytes | the estimate is built | 0, 1 and 2 tokens | `LlmUsageCost.buildEstimatedOutputTokens` |
-| Its usage is an estimated `timeout` of its real prompt | 10, 100 and 20 prompt tokens, 15 bytes | the usage is built | `timeout`, `costEstimated`, 5 output tokens, priced as an answer of those tokens | `LlmUsageFactory.buildLlmUsage`, `UserLlmUsageMeter.billTo` |
-
-`Already there:` one record a request in the caller's fiber (`llm.client.ts:47`); `isUnanswered`
-(`:33`), kept; `LlmCall.retry`, unchanged; a table that takes a `timeout` row with tokens. No fold of a
-stream into a message, searched `accumulat|foldMessage|MessageAccum` in `@effect/ai-anthropic`.
-
-`Decisions:`
-
-1. First of its kind: `buildMessage`, the fold of Anthropic's events into a message, in `llm.client.ts`.
-2. The model: a third variant, `PartlyAnswered`, of `LlmRequestUsage` and `LlmBilledRequest`.
-3. What fails a stream before `message_start` is asked again, twice, whatever it was, so an overload
-   the library cannot decode (it has no `request_id`) is too. The cost: a connection broken between the
-   headers and `message_start` is sent three times and leaves no row, as a body cut mid-read is today.
-4. What fails it after `message_start` is never asked again, and is booked by what came.
-5. The 10-minute idle limit goes: about 300 s of silence now ends a request under Bun too.
-6. One expected cost of an existing test changes, `240_276_000` to `240_318_000`: the body now holds
-   `"stream":true`, 14 bytes.
-
-| Unit | Change | Neighbour |
-|---|---|---|
-| `llm.client.ts`, `recordRequests.createMessage` | streams, folds each event as it comes, answers the whole message, records one usage as it ends | itself, `:47` |
-| the same file, `buildMessage` | the message once `message_delta` came | first of its kind, searched as above |
-| the same file, `StreamedAnswer`, `foldEvent`, `buildUsage`, `buildStreamError`, `measureBytes`, unexported | the answer so far and what each event does to it; the usage it tells; the error, by whether it began | `isUnanswered`, `:33` |
-| `LlmRequestUsage.PartlyAnswered` | `{ model, usage: { inputTokens, cacheReadTokens, cacheWriteTokens }, textBytes }` | `Unanswered`, `llm-request-usage.ts:19` |
-| `UserLlmUsageMeter`; `LlmBilledRequest.PartlyAnswered` and its arm | an arm each | `user-llm-usage-meter.ts:53`, `llm-usage-factory.ts:28`, `:72` |
-| `LlmUsageCost.buildEstimatedOutputTokens` | 3 bytes a token, rounded up | `buildEstimated`, `llm-usage-cost.ts:24` |
-| `anthropic.test-fake.ts`: `buildAnthropicEvent`, `buildAnthropicEvents`, `buildAnthropicStream` | an event, an answer's events, a response that sends each in a chunk of its own | `buildAnthropicAnswer`, `:8`, its signature kept |
-| `ai.md`, `glossary.md`, `regression.md`, `roadmap.md`; the comments of `workers.layer.ts:30`, `llm-usage.table.ts`, `llm-usage.model.ts` | what the step makes false | — |
-
-| The failure comes | Error | Asked again | Usage |
-|---|---|---|---|
-| status 429 or 529 | the library's | twice | none |
-| before the response, a cut | the library's `NetworkError` | no | one `Unanswered` |
-| before `message_start`, an interrupt | the interrupt | no | one `Unanswered` |
-| before `message_start`, the stream fails, or its chunk does not decode | `InternalProviderError` | twice | none |
-| after it, the stream fails or ends | `InvalidResponseError` | no | one `PartlyAnswered` |
-| after it, an interrupt | the interrupt | no | one `PartlyAnswered` |
-| after a `message_delta` with a stop reason, the stream fails or ends | none, a whole answer | no | one `Answered`, exact |
-| after it, an interrupt | the interrupt | no | one `Answered`, exact |
-
-- `[N:ai] Assumed:` how the overload is told: by the event's type, or by nothing of the answer having
-  come. Pick: the second; by type, the form without `request_id` needs the library's schema replaced.
-- `[N:ai] Assumed:` how what came is kept: the events in a `MutableList`, or the answer so far in a
-  `Ref`. Pick: the `Ref`, redrawn by the review: each event is read once, and the exit handler reads
-  it after an interrupt (16,000 deltas in 129 ms).
-- `[N:ai] Assumed:` where the usage counts as whole: at `message_delta`, or at `message_stop`. Pick:
-  `message_delta`, as it holds the exact output.
-- `[N:ai] Assumed:` a block of no text: kept as it opened, or dropped. Pick: dropped, redrawn by the
-  `review all`, as no caller of the app reads one; a tool's arguments still die, saying so.
-
-Left to L2: `cancel-run.use-case.ts`, `database.md`, the glossary's Cancel, F5 and F10 of
-`regression.md`, `ai.md` on a Cancel during the summary, the first `stuck-runs` line of the roadmap.
-
-### Notes
-
-- `[N:ai]` The `shaper`'s draft of this Shape held its whole code and tests, run, so the build takes
-  it as it is, and the plan's review and the build's run together over both.
-- `[N:ai]` The thread of PR 267 moves `LlmCall.retry` out of `LlmCall.ask` on the owner's yes; this
-  step leaves `llm-call.ts` alone. The owner, 13:07: "you could apply everything to 267": this lab
-  lands in `fix/stuck-runs`, with no PR of its own.
-- `[N:ai]` Reviewed to L1.2 by Intent, Hunt, Rules and Design. Confirmed by a run and fixed in L1.3: a
-  `message_delta` with no stop reason read as the end left a billed request with no row; a tool's
-  arguments were lost in silence. The fold was redrawn as a running one. Not taken: what is in `Later`.
+- Every request to the model is streamed inside `kernel/llm/llm.client.ts` and still answered whole;
+  its callers are unchanged. One that ends after the answer began is booked by what came: the
+  prompt's tokens exactly, the output estimated at 3 bytes a token (`PartlyAnswered`, a `timeout`
+  row with `costEstimated`).
+- An answer that began is never asked again. Before that, a limit, an overload or a stream that fails
+  before `message_start` is sent up to three times and leaves no usage row; an interrupt, or a cut
+  before the response, is not, and is booked as `Unanswered`.
+- To see it: `bun --bun vitest run --project unit kernel/llm application/supporting/usage`.
+- Reviewed by Intent, Hunt, Rules and Design; the Shape stands in this file at `0c861abe71`.
 
 ## L2 — A Cancel ends the request in about 2 s
 
-### Shape
+### Output
 
-`Examples:`
-
-| Rule | Given | When | Then | Seam |
-|---|---|---|---|---|
-| A Run that ends ends the call in flight | its user cancels it before the answer came, or before the summary came; or its chat is deleted | 2 s pass | the call ends, `RunFinishedError` (`RunNotFoundError` for the chat); no reply, no cut, no write of the Run | `ReplyToMessageUseCase.reply`, unit |
-| A read that dies ends no answer | the read at 2 s dies, the answer comes at 5 s | 5 s pass | the reply is stored, the Run `completed`, one Warning | the same |
-| What came is billed | the answer began, its user cancels and asks again | 2 s pass | the next ask is in; one usage, `timeout`, 10 input, 100 cache-read and 20 cache-write tokens; no reply stored | `CancelRunUseCase.cancel` over Postgres |
-| Only a started Run is still answered | a Run of each status | it is checked | `started` passes, the other four fail `RunFinishedError` | `RunPolicy.ensureStarted` |
-
-`Already there:` `answer`, already `Effect.interruptible`; `readRun`; `failRun`, which writes nothing
-for a Run ended or gone; the handler's quiet end, `reply skipped`; the usage of an answer ended early
-(L1); in the tests `readInTurn`, `recordChatAssistant`, `recordLogs`, `buildAnthropicStream`.
-
-`Decisions:`
-
-1. The race sits inside `answer`, under its `Effect.interruptible`: outside it a shutdown could no
-   longer reach the call. The body of `answer` is only indented (`git show -w`).
-2. A read of the Run that dies is logged and made again (Fit, 4).
-3. `RunCompletion.completeRun` stays: it needs the narrowed `StartedRun`, which an `ensure…` does not
-   hand back.
-4. The integration case "the late reply is not stored" holds a stream open in place of a whole answer,
-   so only the Cancel ends it; a late answer dropped stays covered by the unit cases.
-
-| Unit | Change | Neighbour |
-|---|---|---|
-| `RunPolicy.ensureStarted` | refuses a Run no longer `started` | `ChatPolicy.ensureNoActiveRun`, `chat-policy.ts:13` |
-| `ReplyToMessageUseCase`, `watchUntilEnded` | reads the Run every 2 s, fails once it has ended or is gone | `keepHidden`, `packages/aws/queue/queue-poll.ts:138` |
-| the same, `answer` | raced with it | `queue-poll.ts:144` |
-| the docs of `reply`, `answer` and `CancelRunUseCase.cancel` | a Run may be found ended while the model answers too | — |
-| `run-policy.test.ts`, `reply-to-message.use-case.test.ts`, `cancel-run.use-case.e2e.ts` | the rows of `Examples:` | each file's own tables |
-| `database.md`, `ai.md`, `glossary.md`, `regression.md` (F5, F10), `roadmap.md` | what the step makes false | — |
-
-- `[N:ai] Assumed:` how the tests show the 2 s: by the `TestClock`, or live over Postgres. Pick: the
-  `TestClock`, in the integration case too.
-
-### Notes
-
-- `[N:ai]` Built as L1, from the `shaper`'s draft. Its integration cases ran over a private Postgres 16
-  with a stand-in for `uuidv7()`: 83 passed; without the race the Cancel's case fails.
-- `[N:ai]` Its review is the lab's `review all`, over both steps at once: Intent, Hunt, Rules, Design
-  and Outside, to L2.2. Confirmed by a run and fixed in L2.3: a usage whose write died as a Cancel
-  ended the call was lost with no line in the log, as the race drops the loser's exit; a whole answer,
-  paid for, failed its Run where the connection broke after its end. Redrawn: `StreamedAnswer` holds
-  the text alone. Not taken: what is in `Later`.
-- `[N:ai]` L2.2's integration case "ends the answer, billed by what came" replaced "the late reply is
-  not stored"; that claim stays in the unit cases "of a Run … while the assistant answered".
-- `[N:ai]` Seen live once at `bd7ceafa` on the owner's Mac and key, on their yes to $0.20; $0.012 spent
-  by the app's count. A reply, a title and a summary (the context's limit at 100 for one ask) came
-  whole. F10, the Cancel 15 s into a story of 3,000 words: `reply skipped` 0.88 s later, the next ask
-  answered, no reply stored; one usage, `timeout`, estimated, 405 tokens in and 536 out, $0.00617. Not
-  shown: what Anthropic bills for the cut request.
+- While the model answers, for the summary too, the reply reads its Run every 2 s and ends the call
+  once the Run has ended or is gone: one `reply skipped`, no reply stored, what came billed (L1). A
+  read that dies is logged and made again, and ends no answer.
+- To see it: F10 of `docs/knowledge/regression.md`. Seen live once, at `bd7ceafa`, on 2026-12-29:
+  `reply skipped` 0.88 s after a Cancel 15 s into a long story, the next ask answered; one usage,
+  `timeout`, estimated, 405 tokens in and 536 out, $0.00617. Not shown: what Anthropic bills for the
+  cut request.
+- The lab's `review all`, over both steps, found and L2.3 fixed: a usage lost with no log line where
+  its write died as a Cancel ended the call, and a paid answer that failed its Run where the
+  connection broke after its end.
 
 ## Knowledge
 
@@ -391,18 +287,4 @@ for a Run ended or gone; the handler's quiet end, `reply skipped`; the usage of 
 
 ## Later
 
-- A connection that breaks after the headers and before `message_start` is asked again, up to three times, and leaves no usage row; a Cancel there does leave one — `llm.client.ts` — open
-- Any event the library cannot decode, in one network chunk with `message_start`, itself included, is
-  sent three times and leaves no usage row; in a later chunk it is booked as partly answered —
-  `roadmap.md`, `spend-limits` — open
-- The watch's read of the Run has no time limit: one the database never answers hides the Cancel until
-  it does, and holds a finished answer 5 s more — `reply-to-message.use-case.ts` — open
-- The counts of the prompt that a `message_delta` may carry are not read; Anthropic changes them for
-  its server tools, which the app does not use — `llm.client.ts` — open
-- A `retry:` line in the stream is a defect of the library's, before the answer began with no usage
-  row — `AnthropicClient.ts`, `buildMessageStream` — open
-- Silence after the headers is cut at 300 s and asked again, so three of them outlast a reply's 14
-  minutes — `llm.client.ts` — open
-- The hidden thinking of a cancelled answer is not recorded, unless the owner picks full —
-  `llm.client.ts` — open
-- Node's 300 s limit, a `WORKAROUND`, cuts silence alone and may go — `apps/workers/workers.layer.ts:30` — open
+Moved to [roadmap.md › From `cancel-llm-request`](../../knowledge/roadmap.md#from-cancel-llm-request).

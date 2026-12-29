@@ -308,6 +308,12 @@ Undone by L4. What it was:
   sends it once. What is worth asking again stays in `kernel/llm/llm-call.ts` alone. No behaviour
   changes.
 - `LlmCall.retry` piped after `LlmCall.ask` does not compile (tried on the reply: TS2769).
+- L5.2 to L5.7, the owner's reading of the code before the merge:
+  - `RunMover` (`services/`) makes every move of a stored Run: `start`, `complete`, `cancel`, `fail`.
+  - `RunTransition` holds the acts on a Run a policy can refuse: `retryRun`, `completeRun`,
+    `cancelRun`. The ask's one check, `ChatPolicy.ensureNoActiveRun`, stands in its use case.
+  - A Run found started is failed at once, unless it ended just before that. A refused send whose Run
+    ended meanwhile answers it as stored, no longer a `500`.
 
 ## Knowledge
 
@@ -333,6 +339,13 @@ Undone by L4. What it was:
   this?", then "yes" to its call at each site with its conditions kept in the kernel. So L5.
 - `[D]` 2026-12-29, 13:07 UTC, the owner: "you could apply everything to 267". Read by the session
   as the retry and the end of the model's request on a Cancel (`cancel-llm-request`) both.
+- `[D]` 2026-12-29, 16:30 UTC, the owner, of a service for a Run's moves: "we should not insert message
+  here, only move run"; 16:37: "yes, and apply run-mover.ts". So L5.4.
+- `[D]` 2026-12-29, 16:36 UTC, the owner, of `RunPickup`: "remove it and just fail". So L5.3.
+- `[D]` 2026-12-29, 16:51 UTC, the owner: "RunTransition ok", one group for a Run's acts in place of one
+  an act, with the line of `act-that-refuses-is-one-static` that asked for one. So L5.6.
+- `[D]` 2026-12-29, 17:06 UTC, the owner: "ok" to `MessageAdmission` taken into the ask, with the rule's
+  exception for an act one use case alone makes. So L5.7.
 - `[N:ai]` `review all`, 2026-12-29, by Intent, Hunt, Rules, Design and Outside: no bug in the main
   path; settled by L0.5 and L0.6, the rest in the roadmap's `Later`.
 

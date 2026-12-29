@@ -890,6 +890,27 @@ The docs:
 - (2026-12-29) From the design review: `RunRepository.update` takes no guard without a word of tsc,
   and `where` required there would ask for one.
 
+### From `cancel-llm-request`
+
+- (2026-12-29) A connection that breaks after the headers and before `message_start` is asked again,
+  up to three times, and leaves no usage row; a Cancel there does leave one (`llm.client.ts`).
+- (2026-12-29) Any event the library cannot decode, in one network chunk with `message_start`, itself
+  included, is sent three times and leaves no usage row; in a later chunk it is booked as partly
+  answered (`llm.client.ts`).
+- (2026-12-29) The reply's watch reads its Run with no time limit: a read the database never answers
+  hides the Cancel until it does, and holds a finished answer 5 s more
+  (`reply-to-message.use-case.ts`).
+- (2026-12-29) The counts of the prompt that a `message_delta` may carry are not read; Anthropic
+  changes them for its server tools, which the app does not use (`llm.client.ts`).
+- (2026-12-29) A `retry:` line in the stream is a defect of the library's, before the answer began
+  with no usage row (`AnthropicClient.ts`, `buildMessageStream`).
+- (2026-12-29) Silence after the headers is cut at 300 s and asked again, so three of them outlast a
+  reply's 14 minutes (`llm.client.ts`).
+- (2026-12-29) The hidden thinking of a cancelled answer is not recorded, as the owner chose the
+  medium size (`llm.client.ts`).
+- (2026-12-29) Node's 300 s limit, a `WORKAROUND`, cuts silence alone and may go
+  (`apps/workers/workers.layer.ts`).
+
 ## Ideas to weigh
 
 Options raised outside a ticket, **not decided**: the plan above stands until a ticket's feature
