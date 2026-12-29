@@ -17,7 +17,7 @@ import {
   Tuple,
 } from 'effect'
 import { AiError } from 'effect/ai'
-import type { HttpClient } from 'effect/http'
+import { HttpBody, type HttpClient } from 'effect/http'
 
 import { AppEnv } from '@app-template/kernel/config'
 
@@ -174,8 +174,7 @@ const recordRequests = (client: AnthropicClient.Service): AnthropicClient.Servic
               Exit.isFailure(exit) && isUnanswered(exit.cause)
                 ? record({
                     _tag: 'Unanswered',
-                    // @effect-diagnostics-next-line globalJson:off -- only its length is read
-                    bytes: measureBytes(JSON.stringify({ ...payload, stream: true })),
+                    bytes: HttpBody.jsonUnsafe({ ...payload, stream: true }).contentLength,
                     maxTokens: payload.max_tokens,
                     model: payload.model,
                   })
