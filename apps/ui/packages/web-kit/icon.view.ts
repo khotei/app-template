@@ -1,15 +1,38 @@
-import { Array as Arr } from 'effect'
+import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
-/** The paths of Lucide's shapes, copied as they are; their licence is `lucide-license.txt`. */
-const iconPaths = {
-  arrowUp: ['m5 12 7-7 7 7', 'M12 19V5'],
-  rotateCw: ['M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8', 'M21 3v5h-5'],
-} as const
+/** What Lucide draws its icons of, copied as it is; its licence is `lucide-license.txt`. */
+const icons = {
+  arrowUp: (h) => [h.path.attr('d', 'm5 12 7-7 7 7'), h.path.attr('d', 'M12 19V5')],
+  circleAlert: (h) => [
+    h.circle.attrs({ cx: '12', cy: '12', r: '10' }),
+    h.line.attrs({ x1: '12', x2: '12', y1: '8', y2: '12' }),
+    h.line.attrs({ x1: '12', x2: '12.01', y1: '16', y2: '16' }),
+  ],
+  code: (h) => [h.path.attr('d', 'm16 18 6-6-6-6'), h.path.attr('d', 'm8 6-6 6 6 6')],
+  lightbulb: (h) => [
+    h.path.attr(
+      'd',
+      'M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5',
+    ),
+    h.path.attr('d', 'M9 18h6'),
+    h.path.attr('d', 'M10 22h4'),
+  ],
+  mail: (h) => [
+    h.path.attr('d', 'm22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7'),
+    h.rect.attrs({ height: '16', rx: '2', width: '20', x: '2', y: '4' }),
+  ],
+  rotateCw: (h) => [
+    h.path.attr('d', 'M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8'),
+    h.path.attr('d', 'M21 3v5h-5'),
+  ],
+} as const satisfies Record<string, <M>(h: Html.H<M>) => View.Children<M, never>>
 
-const sizeLooks = { lg: 'size-5', md: 'size-4' } as const
+const sizeLooks = { lg: 'size-5', md: 'size-4', sm: 'size-3.5' } as const
 
-export type IconName = keyof typeof iconPaths
+const strokeWidths = { regular: '2', thin: '1.5' } as const
+
+export type IconName = keyof typeof icons
 
 /**
  * A shape in the colour of the text it stands in, `lg` where it stands alone. A screen reader passes
@@ -18,7 +41,13 @@ export type IconName = keyof typeof iconPaths
 export const Icon = <M>(
   h: Html.H<M>,
   name: IconName,
-  { size = 'md' }: { readonly size?: keyof typeof sizeLooks } = {},
+  {
+    size = 'md',
+    stroke = 'regular',
+  }: {
+    readonly size?: keyof typeof sizeLooks
+    readonly stroke?: keyof typeof strokeWidths
+  } = {},
 ) =>
   h.svg
     .attrs({
@@ -27,8 +56,8 @@ export const Icon = <M>(
       stroke: 'currentColor',
       'stroke-linecap': 'round',
       'stroke-linejoin': 'round',
-      'stroke-width': '2',
+      'stroke-width': strokeWidths[stroke],
       viewBox: '0 0 24 24',
     })
     .class('shrink-0', sizeLooks[size])
-    .children(...Arr.map(iconPaths[name], (path) => h.path.attr('d', path)))
+    .children(...icons[name](h))

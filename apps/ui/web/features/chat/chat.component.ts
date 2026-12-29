@@ -8,6 +8,7 @@ import { ChatLogic, ChatScreen, ChatScreenPolicy, ListMessages } from '@app-temp
 
 import { AskForm } from '#chat/ask-form.component'
 import { AskFormBroken } from '#chat/ask-form.view'
+import { AssistantNote } from '#chat/assistant-note.view'
 import { Messages } from '#chat/messages.view'
 
 /**
@@ -42,6 +43,7 @@ export const ChatNoDeps = Html.component(ChatLogic).make({
                 takesAsk: ChatScreenPolicy.isOpenToAsk(screen),
               },
             }),
+            AssistantNote(h),
           ]
         : undefined,
       opensAt: 'end',

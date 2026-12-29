@@ -90,10 +90,13 @@
   }
 }
 
-/* A typed property, as the browser moves no other between two keyframes. */
+/*
+ * A typed property, as the browser moves no other between two keyframes. It inherits, so that the
+ * box around a field turns the rim of the button inside it.
+ */
 @property --metal-angle {
   syntax: '<angle>';
-  inherits: false;
+  inherits: true;
   initial-value: 220deg;
 }
 
@@ -120,6 +123,18 @@
   background-image:
     radial-gradient(55% 60% at 50% 0%, rgb(255 255 255 / 0.07), transparent 70%),
     radial-gradient(14% 70% at 50% 0%, rgb(255 255 255 / 0.05), transparent 72%);
+}
+
+/** A ball of glass at rest, lit from above and from under it. */
+@utility orb {
+  background:
+    radial-gradient(
+      circle at 32% 28%,
+      rgb(255 255 255 / 0.85) 5%,
+      rgb(255 255 255 / 0.16) 24%,
+      transparent 60%
+    ),
+    radial-gradient(circle at 62% 78%, rgb(255 255 255 / 0.3), transparent 62%), var(--color-card);
 }
 
 /** The fill of the primary act and, on its transparent border, a rim of liquid metal. */

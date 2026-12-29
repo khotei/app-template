@@ -1,4 +1,4 @@
-import { Match, Option, Schema } from 'effect'
+import { Match, Option, Schema, String as Str } from 'effect'
 import { Command, Component, UiSchema } from 'effect/ui'
 
 import { AskMessage } from '#chat/commands/ask-message.command'
@@ -33,6 +33,8 @@ const AskFormProps = Schema.Struct({
 
 export const AskFormMessage = UiSchema.TaggedEnum({
   FailedAsk: { delivery: AskDelivery },
+  /** Picked one of the texts an interface suggests to ask first. */
+  PickedSuggestion: { text: Schema.String },
   /** Asked again by the press that asked, as by a key held down: one press asks once. */
   RepeatedAsk: {},
   RequestedAsk: {},
@@ -119,6 +121,10 @@ export class AskFormPolicy {
     return takesAsk && isFree ? Schema.decodeOption(MessageText)(draft) : Option.none()
   }
 
+  /** Whether a suggested text may fill the draft: none takes the place of the user's own words. */
+  static readonly isOpenToSuggestion = ({ draft }: typeof AskFormModel.Type): boolean =>
+    Str.isEmpty(draft)
+
   /** What Back brings of a form: its draft, and that an ask left in the middle ended unheard. */
   static readonly buildRestored = ({
     delivery,
@@ -148,6 +154,8 @@ export const AskFormLogic = Component.define({
   init: () => ({ delivery: AskDelivery.Idle(), draft: '' }),
   update: {
     FailedAsk: ($, { delivery }) => $.evolve({ delivery }),
+    PickedSuggestion: ($, { text }) =>
+      AskFormPolicy.isOpenToSuggestion($.model) ? $.set(edit($.model, text)) : $.model,
     RepeatedAsk: ($) => $.model,
     RequestedAsk: ($) =>
       Option.match(AskFormPolicy.buildAsk($.model, $.props), {
