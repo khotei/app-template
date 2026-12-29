@@ -1,11 +1,15 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, ConfigProvider, Effect, Layer } from 'effect'
+import { Array as Arr, ConfigProvider, Effect, Layer, Schema } from 'effect'
 import { TestClock } from 'effect/testing'
 import { Router } from 'effect/ui'
 import { HtmlLocator, HtmlPlay } from 'effect/ui/html/testing'
 import { Locator, TestHost } from 'effect/ui/testing'
 
-import { ApiClientEvent, ApiClientEvents } from '@app-template/ui-kernel/api-client'
+import {
+  ApiClientEvent,
+  ApiClientEvents,
+  IdentityUnknownError,
+} from '@app-template/ui-kernel/api-client'
 import {
   answerDown,
   answerJson,
@@ -14,12 +18,14 @@ import {
   scriptApi,
   unanswered,
 } from '@app-template/ui-kernel/api-client/testing'
+import { ChatNotFoundError } from '@app-template/ui/chat/logic'
 import {
   apiChat,
   apiFirstMessageAt,
   apiSecondMessage,
   apiSureMessage,
   chatId,
+  chatNotFoundError,
   firstQuestion,
   messagesPath,
   secondQuestion,
@@ -45,7 +51,10 @@ const layerBrowserTest = (url: string, fetch: ReturnType<typeof scriptApi>['fetc
 
 const identity = { userId: '01980000-0000-7000-8000-000000000001' }
 const answerRegistered = answerJson(identity, 201)
-const answerUnknown = answerJson({ _tag: 'IdentityUnknownError' }, 401)
+const answerUnknown = answerJson(
+  Schema.encodeSync(IdentityUnknownError)(new IdentityUnknownError()),
+  401,
+)
 const answerStarted = answerJson([apiFirstMessageAt('started')])
 const answerReplied = answerJson([apiFirstMessageAt('completed'), apiSureMessage])
 
@@ -300,7 +309,7 @@ describe('Pages', () => {
 
     it.effect('that is not found leads to a new one, the user recognised once', () => {
       const { calls, fetch } = scriptApi(
-        knownUser(answerJson({ _tag: 'ChatNotFoundError', id: chatId }, 404)),
+        knownUser(answerJson(Schema.encodeSync(ChatNotFoundError)(chatNotFoundError), 404)),
       )
       return Effect.gen(function* () {
         const router = yield* Router.Router

@@ -652,8 +652,8 @@ Rule: [domain-lives-in-modules](../../.claude/rules/principles/modules.md#domain
    ([module-publishes-a-small-surface](../../.claude/rules/principles/imports.md#module-publishes-a-small-surface)).
 4. **The workspaces that import it** declare `@app-template/application` in their `package.json`;
    the web is none: its manifest refuses the module (TS2307) with no edit, and
-   `apps/ui/kernel/`, which declares it for the contract, is refused the module by a zone of
-   `bunfig.toml`.
+   `apps/ui/kernel/` and `apps/ui/application/`, which declare it for the contract, are refused the
+   module by a zone of `bunfig.toml`.
 5. **The docs.** The glossary gains the module's words.
 
 ## Boundary guards

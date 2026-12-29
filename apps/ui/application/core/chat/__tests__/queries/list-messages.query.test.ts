@@ -3,7 +3,7 @@ import { Effect, Layer, Stream } from 'effect'
 import { TestClock } from 'effect/testing'
 import { TestQuery } from 'effect/ui/testing'
 
-import { ChatNotFoundError, IdentityUnknownError } from '@app-template/ui-kernel/api-client'
+import { IdentityUnknownError } from '@app-template/ui-kernel/api-client'
 import {
   invalidError,
   otherShapeError,
@@ -12,11 +12,12 @@ import {
 
 import { ChatRepository } from '#chat/infra/chat.repository'
 import { ListMessages } from '#chat/queries/list-messages.query'
+import { chatNotFoundError } from '#testing/chat/chat-api.test-fixture'
 import { awaitedMessages, chatId, repliedMessages } from '#testing/chat/chat.test-fixture'
 
 const awaited = Effect.succeed(awaitedMessages)
 const replied = Effect.succeed(repliedMessages)
-const notFound = Effect.fail(new ChatNotFoundError({ id: chatId }))
+const notFound = Effect.fail(chatNotFoundError)
 const userUnknown = Effect.fail(new IdentityUnknownError())
 
 /** `ListMessages` over reads that end in turn as `ends`; one more is a defect. */

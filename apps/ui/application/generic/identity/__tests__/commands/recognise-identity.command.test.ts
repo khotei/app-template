@@ -2,6 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
 import { Effect, Layer, Schema } from 'effect'
 import { Query, Renderer } from 'effect/ui'
 
+import { IdentityUnknownError } from '@app-template/ui-kernel/api-client'
 import { answerDown, answerJson, scriptApi } from '@app-template/ui-kernel/api-client/testing'
 
 import { RecogniseIdentity } from '#identity/commands/recognise-identity.command'
@@ -9,7 +10,8 @@ import { RecogniseIdentity } from '#identity/commands/recognise-identity.command
 const identity = { userId: '01980000-0000-7000-8000-000000000001' }
 const registered = answerJson(identity, 201)
 const known = answerJson(identity)
-const unknown = answerJson({ _tag: 'IdentityUnknownError' }, 401)
+const identityUnknown = Schema.encodeSync(IdentityUnknownError)(new IdentityUnknownError())
+const unknown = answerJson(identityUnknown, 401)
 
 /** The Command over `api`. */
 const layerRecogniseIdentity = (api: ReturnType<typeof scriptApi>) =>
@@ -38,9 +40,10 @@ describe('RecogniseIdentity', () => {
 
       const error = yield* Effect.flip(recogniseIdentity({}))
 
-      assert.deepStrictEqual(yield* Schema.encodeEffect(RecogniseIdentity.error)(error), {
-        _tag: 'IdentityUnknownError',
-      })
+      assert.deepStrictEqual(
+        yield* Schema.encodeEffect(RecogniseIdentity.error)(error),
+        identityUnknown,
+      )
     }).pipe(Effect.provide(layerRecogniseIdentity(api)))
   })
 
