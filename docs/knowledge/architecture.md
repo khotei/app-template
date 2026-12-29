@@ -324,7 +324,7 @@ import { ChatHandler } from '#api/chat/chat.handler'        // this part
   Alchemy's test harness), so e2e support sits behind an entry of its own.
 - **`#<part>/<path>`** reaches a file of the same part, through the `imports` map in its
   workspace's `package.json` (`"#chat/*": "./chat/*.ts"`, `"#api/*": "./*.ts"`), and in a
-  workspace of `apps/ui/` another part's entry too (`#chat`, `#identity/domain`), where `exports`
+  workspace of `apps/ui/` another part's entry too (`#chat`), where `exports`
   has no say and a lint zone refuses a file behind it; a kernel part,
   a package or a module reaches another through that one's entry, never its files. Each layer
   of a module keeps its name in the path (`#chat/services/…`). Relative `./` and `../` paths are

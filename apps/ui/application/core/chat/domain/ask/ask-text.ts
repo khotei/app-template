@@ -1,12 +1,11 @@
-import type { AskRefusedError } from '#chat/domain/ask/ask.model'
-
+/** By the api's error, its `_tag`. */
 const refusals = {
   ChatNotFoundError: 'The chat does not exist.',
   LlmUsageGlobalBudgetReachedError: 'The budget all users share is spent.',
   LlmUsageLimitReachedError: 'Your limit is reached.',
   RunActiveError: 'The assistant was still replying.',
   RunLimitReachedError: 'Too many of your messages wait for a reply.',
-} as const satisfies Record<AskRefusedError['_tag'], string>
+}
 
 /** What a user reads of a question they ask. */
 export class AskText {
@@ -20,6 +19,6 @@ export class AskText {
   /** What stands where the form would when a bug broke it. */
   static readonly broken = 'No message can be sent now.'
 
-  static readonly buildRefusal = ({ _tag }: Pick<AskRefusedError, '_tag'>): string =>
+  static readonly buildRefusal = ({ _tag }: { readonly _tag: keyof typeof refusals }): string =>
     `${AskText.notSent} ${refusals[_tag]}`
 }

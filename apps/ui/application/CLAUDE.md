@@ -7,7 +7,7 @@ ports, adds the views and starts up.
 
 - A module `apps/ui/application/<type>/<module>/` takes the type of the backend module of its name;
   `api-client`, which has none, is generic. It holds, each folder only where it has
-  files: `domain/`, the models, policies, errors and the texts that say in words what they hold;
+  files: `domain/`, the models, policies and the texts that say in words what they hold;
   `infra/`, the repository, which builds a model from the api's answer; `queries/` and `commands/`,
   the reads and the acts over effect/ui; `logic/`, a screen's state with no view, or a state every
   screen reads (`ApiClientListener`), which an interface provides once over its root. `services/`
@@ -15,10 +15,11 @@ ports, adds the views and starts up.
 - Order inside a module: `domain/` ← `infra/` ← `services/` ← `queries/` ← `commands/` ← `logic/`.
   Of another module a file imports an entry.
 - The core model of a module is declared here, never taken from a backend's module: the api is read
-  as a database is, by `infra/` alone. It keeps the backend's words, each error its name. An answer
-  no model stands for is a struct in its query's file; a Command that keeps
-  no value of the api's answer (the user recognised as a page opens) calls the client as it is, and
-  ends in the client's own errors.
+  as a database is, by `infra/` alone, and it keeps the backend's words. An error is not: every read
+  and act ends in the errors of `ui-kernel/api-client` as the client raises them, whose unions, where
+  a module names several as one, stand in its repository's file. An answer no model stands for is a
+  struct in its query's file; a Command that keeps no value of the api's answer (the user recognised
+  as a page opens) calls the client as it is.
 - A Command does a use case's work and is named for its act alone (`AskMessage`, no `UseCase`). It
   alone calls a service or a repository's write, a query a repository's read; a logic raises Commands
   and reads queries.

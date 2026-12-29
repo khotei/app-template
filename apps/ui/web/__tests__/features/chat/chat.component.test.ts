@@ -3,8 +3,8 @@ import { Cause, Effect } from 'effect'
 import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing'
 import { Locator, Scene } from 'effect/ui/testing'
 
+import { ChatNotFoundError, IdentityUnknownError } from '@app-template/ui-kernel/api-client'
 import { unreachedError } from '@app-template/ui-kernel/api-client/testing'
-import { ChatNotFoundError } from '@app-template/ui/chat/domain'
 import {
   awaitedMessages,
   chatId,
@@ -12,7 +12,6 @@ import {
   firstQuestion,
   repliedMessages,
 } from '@app-template/ui/chat/testing'
-import { IdentityUnknownError } from '@app-template/ui/identity/domain'
 
 import { AskForm } from '#chat/ask-form.component'
 import { ChatNoDeps } from '#chat/chat.component'

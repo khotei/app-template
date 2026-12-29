@@ -482,6 +482,11 @@ Reading order in each: model, its callers, their tests.
   follow later: `Later`.
 - `[D]` 2026-12-29 The kit is `web-kit` of `ui/packages`: "move kit to packages. name it web-kit."
 - `[D]` 2026-12-29 `feat/chat-window` stays the base for the rest of the chat.
+- `[D]` 2026-12-29, the review of PR 257: "Add author?" of the message's model: `author` tells a
+  message, not a tag of its class (L1.33).
+- `[D]` 2026-12-29, the same review: "Why we create own copy of errors on ui? Should we use errors
+  yielded from api client?" The copies go, `IdentityUnknownError`'s too, and the repository passes
+  the client's errors on (L1.34). The files and types of the steps above are as they were planned.
 
 The states of the chat, as the owner agreed to them:
 

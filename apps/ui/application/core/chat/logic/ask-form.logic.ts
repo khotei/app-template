@@ -3,13 +3,13 @@ import { Command, Component, UiSchema } from 'effect/ui'
 
 import { AskMessage } from '#chat/commands/ask-message.command'
 import { CreateChat } from '#chat/commands/create-chat.command'
-import { AskRefusedError } from '#chat/domain/ask/ask.model'
 import { ChatId } from '#chat/domain/chat/chat.util'
 import { MessageText } from '#chat/domain/message/message.util'
+import { AskRefusedError } from '#chat/infra/chat.repository'
 
 /**
- * Where the last ask of the draft stands. It holds no error of the client, which the browser's
- * history could not save.
+ * Where the last ask of the draft stands. Of the client's errors it holds the refusals alone: one
+ * that lost the answer has no JSON form, so the browser's history could not save it.
  */
 export const AskDelivery = UiSchema.TaggedEnum({
   Asking: {},

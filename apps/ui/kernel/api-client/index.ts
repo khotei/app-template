@@ -1,6 +1,11 @@
 export {
+  ChatNotFoundError,
   IdentityUnknownError,
+  LlmUsageGlobalBudgetReachedError,
+  LlmUsageLimitReachedError,
   RequestInvalidError,
+  RunActiveError,
+  RunLimitReachedError,
 } from '@app-template/application/public/rest-api'
 
 export { ApiClient } from '#kernel/api-client/api.client'

@@ -1,28 +1,32 @@
-import { Array as Arr, Context, Effect, Layer, Match } from 'effect'
-
-import { ApiClient, type ApiError } from '@app-template/ui-kernel/api-client'
+import { Array as Arr, Context, Effect, Layer, Match, Schema } from 'effect'
 
 import {
-  type AskLimitError,
-  type AskRefusedError,
+  ApiClient,
+  type ApiError,
+  ChatNotFoundError,
+  type IdentityUnknownError,
   LlmUsageGlobalBudgetReachedError,
   LlmUsageLimitReachedError,
+  RunActiveError,
   RunLimitReachedError,
-} from '#chat/domain/ask/ask.model'
-import { ChatNotFoundError } from '#chat/domain/chat/chat.model'
+} from '@app-template/ui-kernel/api-client'
+
 import type { ChatId } from '#chat/domain/chat/chat.util'
 import { AssistantMessage, type Message, UserMessage } from '#chat/domain/message/message.model'
 import type { MessageId, MessageText } from '#chat/domain/message/message.util'
-import { RunActiveError, type RunStatus } from '#chat/domain/run/run.model'
-import { IdentityUnknownError } from '#identity/domain'
+import type { RunStatus } from '#chat/domain/run/run.model'
 
-/** The api's refusals of a question in any chat, as the interface's own. */
-const askRefusals = {
-  IdentityUnknownError: () => new IdentityUnknownError(),
-  LlmUsageGlobalBudgetReachedError: () => new LlmUsageGlobalBudgetReachedError(),
-  LlmUsageLimitReachedError: () => new LlmUsageLimitReachedError(),
-  RunLimitReachedError: () => new RunLimitReachedError(),
-}
+/** A question a limit refused, in a new chat or in one there is. */
+export const AskLimitError = Schema.Union([
+  LlmUsageGlobalBudgetReachedError,
+  LlmUsageLimitReachedError,
+  RunLimitReachedError,
+])
+export type AskLimitError = typeof AskLimitError.Type
+
+/** A question not taken in a chat there is. */
+export const AskRefusedError = Schema.Union([AskLimitError, ChatNotFoundError, RunActiveError])
+export type AskRefusedError = typeof AskRefusedError.Type
 
 const toUserMessage = ({
   id,
@@ -34,7 +38,7 @@ const toUserMessage = ({
   readonly text: string
 }) => new UserMessage({ id, runStatus: run.status, text })
 
-/** What the api keeps of the user's chats. */
+/** What the api keeps of the user's chats; a call that fails ends in the client's own error. */
 export class ChatRepository extends Context.Service<
   ChatRepository,
   {
@@ -59,26 +63,14 @@ export class ChatRepository extends Context.Service<
     return {
       askMessage: Effect.fn('ChatRepository.askMessage')(
         ({ chatId, text }) => chats.askMessage({ params: { chatId }, payload: { text } }),
-        (asked, { chatId }) =>
-          Effect.catchTags(asked, {
-            ...askRefusals,
-            ChatNotFoundError: () => new ChatNotFoundError({ id: chatId }),
-            RunActiveError: () => new RunActiveError({ chatId }),
-          }),
         Effect.map((message) => toUserMessage(message)),
       ),
       create: Effect.fn('ChatRepository.create')(
         ({ text }) => chats.create({ payload: { message: { text } } }),
-        Effect.catchTags(askRefusals),
         Effect.map(({ id }) => id),
       ),
       listMessages: Effect.fn('ChatRepository.listMessages')(
         ({ chatId }) => chats.listMessages({ params: { chatId } }),
-        (listed, { chatId }) =>
-          Effect.catchTags(listed, {
-            ChatNotFoundError: () => new ChatNotFoundError({ id: chatId }),
-            IdentityUnknownError: askRefusals.IdentityUnknownError,
-          }),
         Effect.map((messages) =>
           Arr.map(messages, (message) =>
             Match.value(message).pipe(

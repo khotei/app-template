@@ -25,7 +25,7 @@ The interfaces and what they share, each folder a workspace of its own.
   call no api.
 - The kernel's `tsconfig.json` has the DOM's types and its `package.json` Vite for `web-bootstrap`,
   so `tsc` passes both in `api-client` too: review keeps them out.
-- An error of the contract that `ApiError` or a Command's `error` holds is an export of `/api-client`
+- An error of the contract that a query, a Command or `ApiError` holds is an export of `/api-client`
   too: the inferred type of what declares it names that error, and `ui/application` declares no
   workspace but this one to name it from (TS2883).
 - `packages/` (`@app-template/ui-packages`) holds `/config` and `/web-kit`. `/web-kit` is the look of

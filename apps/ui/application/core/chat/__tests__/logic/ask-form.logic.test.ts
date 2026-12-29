@@ -2,6 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
 import { Effect, Option } from 'effect'
 import { Story } from 'effect/ui/testing'
 
+import { IdentityUnknownError } from '@app-template/ui-kernel/api-client'
 import {
   invalidError,
   otherShapeError,
@@ -10,14 +11,13 @@ import {
 
 import { AskMessage } from '#chat/commands/ask-message.command'
 import { CreateChat } from '#chat/commands/create-chat.command'
-import { RunLimitReachedError } from '#chat/domain/ask/ask.model'
 import {
   AskDelivery,
   AskFormLogic,
   AskFormMessage,
   AskFormPolicy,
 } from '#chat/logic/ask-form.logic'
-import { IdentityUnknownError } from '#identity/domain'
+import { runLimitError } from '#testing/chat/chat-api.test-fixture'
 import { chatId, firstMessage, firstQuestion } from '#testing/chat/chat.test-fixture'
 
 const text = firstQuestion
@@ -28,7 +28,7 @@ const inNone = { chatId: Option.none(), takesAsk: true }
 const request = AskFormMessage.RequestedAsk()
 const type = (draft: string) => AskFormMessage.UpdatedDraft({ text: draft })
 
-const refused = AskDelivery.Refused({ error: new RunLimitReachedError() })
+const refused = AskDelivery.Refused({ error: runLimitError })
 
 describe('AskFormLogic', () => {
   describe('RequestedAsk', () => {
@@ -100,7 +100,7 @@ describe('AskFormLogic', () => {
     )
 
     it.effect.each([
-      { delivery: refused, error: new RunLimitReachedError(), name: 'refused' },
+      { delivery: refused, error: runLimitError, name: 'refused' },
       {
         delivery: AskDelivery.Invalid(),
         error: invalidError,
@@ -126,7 +126,7 @@ describe('AskFormLogic', () => {
 
   describe('UpdatedDraft', () => {
     it.effect.each([
-      { delivery: AskDelivery.Idle(), error: new RunLimitReachedError(), name: 'a refusal' },
+      { delivery: AskDelivery.Idle(), error: runLimitError, name: 'a refusal' },
       {
         delivery: AskDelivery.Idle(),
         error: invalidError,

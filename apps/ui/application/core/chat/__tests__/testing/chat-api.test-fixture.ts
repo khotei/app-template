@@ -1,8 +1,18 @@
+import { DateTime } from 'effect'
+
+import {
+  LlmUsageGlobalBudgetReachedError,
+  LlmUsageLimitReachedError,
+  RunActiveError,
+  RunLimitReachedError,
+} from '@app-template/ui-kernel/api-client'
+
 import type { RunStatus } from '#chat/domain/run/run.model'
 import { chatId, firstMessage, secondMessage, sureMessage } from '#testing/chat/chat.test-fixture'
 
 const at = '2026-12-28T10:00:00.000Z'
 const userId = '0192d4e0-7b3a-7c00-8000-000000000010'
+const runId = '0192d4e0-7b3a-7c00-8000-000000000031'
 
 /** The fields a Run of a status fills. */
 const runEndings = {
@@ -16,7 +26,7 @@ const apiRunAt = (status: RunStatus) => ({
   assistantMessageId: null,
   chatId,
   createdAt: at,
-  id: '0192d4e0-7b3a-7c00-8000-000000000031',
+  id: runId,
   status,
   updatedAt: at,
   userId,
@@ -66,3 +76,19 @@ export const apiSecondMessage = {
   run: { ...apiRunAt('queued'), userMessageId: secondMessage.id },
   text: secondMessage.text,
 }
+
+const renewsAt = DateTime.makeUnsafe('2026-12-28T20:00:00.000Z')
+
+/** A fixture: an ask refused as the user's spend reached their limit. */
+export const usageLimitError = new LlmUsageLimitReachedError({ renewsAt })
+
+/** A fixture: an ask refused as every user's spend reached the global budget. */
+export const usageBudgetError = new LlmUsageGlobalBudgetReachedError({ renewsAt })
+
+/** A fixture: an ask refused as the user has as many active Runs as their limit. */
+export const runLimitError = new RunLimitReachedError({
+  userId: RunLimitReachedError.fields.userId.make(userId),
+})
+
+/** A fixture: an ask refused as the chat's newest Run is active. */
+export const runActiveError = new RunActiveError({ id: RunActiveError.fields.id.make(runId) })

@@ -2,17 +2,18 @@ import { describe, it } from '@effect/vitest'
 import { Effect, Option } from 'effect'
 import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing'
 
+import { ChatNotFoundError, IdentityUnknownError } from '@app-template/ui-kernel/api-client'
 import { invalidError, unreachedError } from '@app-template/ui-kernel/api-client/testing'
-import {
-  ChatNotFoundError,
-  LlmUsageGlobalBudgetReachedError,
-  LlmUsageLimitReachedError,
-  RunActiveError,
-  RunLimitReachedError,
-} from '@app-template/ui/chat/domain'
 import { AskMessage, CreateChat } from '@app-template/ui/chat/logic'
-import { chatId, firstMessage, firstQuestion } from '@app-template/ui/chat/testing'
-import { IdentityUnknownError } from '@app-template/ui/identity/domain'
+import {
+  chatId,
+  firstMessage,
+  firstQuestion,
+  runActiveError,
+  runLimitError,
+  usageBudgetError,
+  usageLimitError,
+} from '@app-template/ui/chat/testing'
 
 import { AskFormNoDeps } from '#chat/ask-form.component'
 
@@ -74,19 +75,19 @@ describe('AskForm', () => {
 
   it.effect.each([
     {
-      error: new LlmUsageLimitReachedError(),
+      error: usageLimitError,
       notice: 'Your message was not sent. Your limit is reached.',
     },
     {
-      error: new LlmUsageGlobalBudgetReachedError(),
+      error: usageBudgetError,
       notice: 'Your message was not sent. The budget all users share is spent.',
     },
     {
-      error: new RunLimitReachedError(),
+      error: runLimitError,
       notice: 'Your message was not sent. Too many of your messages wait for a reply.',
     },
     {
-      error: new RunActiveError({ chatId }),
+      error: runActiveError,
       notice: 'Your message was not sent. The assistant was still replying.',
     },
     {
