@@ -242,7 +242,7 @@ request, the title's too.
 | L1 | Every request is streamed, and one ended early is booked by what came (`kernel/llm` with `usage`) · visible: `bun --bun vitest run --project unit kernel/llm application/supporting/usage` | minimal | build | done |
 | L2 | A Cancel ends the request in about 2 s · visible: F10 of `regression.md` with a long story, cancelled midway: `reply skipped` about 2 s later, one more call in `GET /usage` at far less than $0.16 | minimal | build | done |
 
-Resume: the hand-over to PR 267, then F10 live on the owner's yes; reread `SKILL.md`, `step.md`, `review.md`, `branches.md`.
+Resume: PR 267's merge, on the owner's word; reread `SKILL.md`, `step.md`, `review.md`, `branches.md`.
 
 ## L1 — Every request is streamed, and one ended early is booked by what came
 
@@ -371,6 +371,11 @@ for a Run ended or gone; the handler's quiet end, `reply skipped`; the usage of 
   the text alone. Not taken: what is in `Later`.
 - `[N:ai]` L2.2's integration case "ends the answer, billed by what came" replaced "the late reply is
   not stored"; that claim stays in the unit cases "of a Run … while the assistant answered".
+- `[N:ai]` Seen live once at `bd7ceafa` on the owner's Mac and key, on their yes to $0.20; $0.012 spent
+  by the app's count. A reply, a title and a summary (the context's limit at 100 for one ask) came
+  whole. F10, the Cancel 15 s into a story of 3,000 words: `reply skipped` 0.88 s later, the next ask
+  answered, no reply stored; one usage, `timeout`, estimated, 405 tokens in and 536 out, $0.00617. Not
+  shown: what Anthropic bills for the cut request.
 
 ## Knowledge
 
