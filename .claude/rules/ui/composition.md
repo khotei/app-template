@@ -64,9 +64,10 @@ paths:
 - **Requirement:** it is the id of the record drawn, never its place in the list. A page is keyed by
   its route's path without the search (`printPath`).
 - **Applicability:** effect/ui in Effect 4. The one child of its component in a view needs no key;
-  two branches that draw one component for two records do. A
-  key is changed on purpose to start a child over. A logic several renderers draw relies on no
-  renderer's key: it follows the record's id by `onPropsChange`.
+  two branches that draw one component for two records do. A part with no id of its own, of a text
+  that does not change once drawn (a code block of an article), takes the record's id with its
+  place in it. A key is changed on purpose to start a child over. A logic several renderers draw
+  relies on no renderer's key: it follows the record's id by `onPropsChange`.
 - **Purpose:** a child keeps its Model by its key: keyed by place, a removed row hands its draft to
   the row below; a page keyed with its search starts over at each letter typed there.
 - **Tier:** strict.
