@@ -6,7 +6,7 @@ import { Query, Renderer } from 'effect/ui'
 
 import { ApiClient } from '@app-template/ui-kernel/api-client'
 
-import { AuthenticateUser } from '#identity/commands/authenticate-user.command'
+import { RecogniseIdentity } from '#identity/commands/recognise-identity.command'
 
 const registered = () =>
   Response.json({ userId: '01980000-0000-7000-8000-000000000001' }, { status: 201 })
@@ -27,7 +27,7 @@ const answerInTurn = (answers: ReadonlyArray<() => Response>) => {
 
   return {
     calls: Effect.sync(() => Arr.map(Spy.runs(send), ({ args: [method] }) => method)),
-    layer: AuthenticateUser.layer.pipe(
+    layer: RecogniseIdentity.layer.pipe(
       Layer.provide(ApiClient.layer({ baseUrl: 'https://api.test' })),
       Layer.provide(
         Layer.succeed(
@@ -45,13 +45,13 @@ const answerInTurn = (answers: ReadonlyArray<() => Response>) => {
   }
 }
 
-describe('AuthenticateUser', () => {
+describe('RecogniseIdentity', () => {
   it.effect('has the api recognise the user, then reads them by their cookie', () => {
     const { calls, layer } = answerInTurn([registered, known])
     return Effect.gen(function* () {
-      const authenticate = yield* AuthenticateUser
+      const recogniseIdentity = yield* RecogniseIdentity
 
-      yield* authenticate({})
+      yield* recogniseIdentity({})
 
       assert.deepStrictEqual(yield* calls, ['POST', 'GET'])
     }).pipe(Effect.provide(layer))
@@ -60,11 +60,11 @@ describe('AuthenticateUser', () => {
   it.effect('fails as the user unknown where the browser kept no cookie', () => {
     const { layer } = answerInTurn([registered, unknown])
     return Effect.gen(function* () {
-      const authenticate = yield* AuthenticateUser
+      const recogniseIdentity = yield* RecogniseIdentity
 
-      const error = yield* Effect.flip(authenticate({}))
+      const error = yield* Effect.flip(recogniseIdentity({}))
 
-      assert.deepStrictEqual(yield* Schema.encodeEffect(AuthenticateUser.error)(error), {
+      assert.deepStrictEqual(yield* Schema.encodeEffect(RecogniseIdentity.error)(error), {
         _tag: 'IdentityUnknownError',
       })
     }).pipe(Effect.provide(layer))
@@ -73,9 +73,9 @@ describe('AuthenticateUser', () => {
   it.effect('reads no user the api failed to recognise', () => {
     const { calls, layer } = answerInTurn([down])
     return Effect.gen(function* () {
-      const authenticate = yield* AuthenticateUser
+      const recogniseIdentity = yield* RecogniseIdentity
 
-      yield* Effect.flip(authenticate({}))
+      yield* Effect.flip(recogniseIdentity({}))
 
       assert.deepStrictEqual(yield* calls, ['POST'])
     }).pipe(Effect.provide(layer))

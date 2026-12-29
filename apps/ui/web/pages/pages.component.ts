@@ -1,25 +1,17 @@
-import { Number as Num, Schema } from 'effect'
+import { Schema } from 'effect'
 import { Component, UiSchema } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 import { ToastProvider } from 'effect/ui/kit'
 
 import { ApiClientListener } from '@app-template/ui/api-client/logic'
-import { IdentityText } from '@app-template/ui/identity/domain'
-import { UserRecognition } from '@app-template/web/identity'
-import { Button } from '@app-template/web/kit/button.view'
-import { InlineAlert } from '@app-template/web/kit/card.view'
-import { PageFrame } from '@app-template/web/kit/page-frame.view'
-import { Spinner } from '@app-template/web/kit/spinner.view'
 import { Toasts } from '@app-template/web/kit/toasts.view'
 
 import { ApiClientNotifier, noticeId } from '#pages/api-client-notifier.component'
 import { HomePage } from '#pages/home/home.page'
+import { IdentityGate } from '#pages/identity-gate.component'
 import { PagesRoute } from '#pages/pages.route'
 
-const PagesMessage = UiSchema.TaggedEnum({
-  ClickedTryAgain: {},
-  DismissedToast: { id: Schema.String },
-})
+const PagesMessage = UiSchema.TaggedEnum({ DismissedToast: { id: Schema.String } })
 
 /**
  * The page of the open route, held back until the api knows the user, and over it the page's
@@ -27,54 +19,24 @@ const PagesMessage = UiSchema.TaggedEnum({
  */
 export const Pages = Html.component({
   message: PagesMessage,
-  model: Schema.Struct({ recognitionAttempt: Schema.Int }),
+  model: Schema.Struct({}),
   name: 'Pages',
   props: Schema.Struct({ route: PagesRoute }),
 })
   .make({
-    init: () => ({ recognitionAttempt: 1 }),
+    init: () => ({}),
     update: {
-      ClickedTryAgain: ($) => $.evolve({ recognitionAttempt: Num.increment }),
       DismissedToast: ($, { id }) =>
         id === noticeId ? $.send(ApiClientListener, { _tag: 'RequestedClear' }) : $.model,
     },
-    view: (h, { recognitionAttempt }) => {
+    view: (h) => {
       const Page = PagesRoute.match(h.props.route, { Home: () => HomePage(h) })
-      const Notice = h.div.class('m-auto flex flex-col items-center gap-2 py-4')
-      const NotRecognised = PageFrame(h, {
-        content: [
-          Notice.children(
-            InlineAlert(h, `${IdentityText.notRecognised} Try again in a minute.`),
-            Button(h).on('click', PagesMessage.ClickedTryAgain()).children('Try again'),
-          ),
-        ],
-      })
 
       return ToastProvider(h, {
         onEmit: ({ id }) => PagesMessage.DismissedToast({ id }),
         view: (toastProvider) =>
           h.div.children(
-            UserRecognition(h, {
-              fallback: () => NotRecognised,
-              key: String(recognitionAttempt),
-              slots: {
-                cookieNotKept: PageFrame(h, {
-                  content: [
-                    Notice.children(
-                      InlineAlert(
-                        h,
-                        `${IdentityText.cookieNotKept} Allow them for this site, then reload the page.`,
-                      ),
-                    ),
-                  ],
-                }),
-                notRecognised: NotRecognised,
-                recognised: Page,
-                recognising: PageFrame(h, {
-                  content: [Notice.children(Spinner(h, IdentityText.recognising))],
-                }),
-              } satisfies Record<Component.Slots<typeof UserRecognition>, unknown>,
-            }),
+            IdentityGate(h, { slots: { page: Page } }),
             ApiClientNotifier(h, {}),
             Toasts(h, toastProvider),
           ),
