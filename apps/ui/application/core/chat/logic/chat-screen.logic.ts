@@ -1,4 +1,4 @@
-import { Array as Arr, Match, Option, Schema } from 'effect'
+import { Array as Arr, Duration, Match, Option, Schema } from 'effect'
 import { AsyncResult } from 'effect/reactivity'
 import { UiSchema } from 'effect/ui'
 
@@ -45,6 +45,18 @@ export class ChatScreenPolicy {
           : ChatScreen.Ready({ messages }),
     })
   }
+
+  /** How long until the chat is read again; none where no later read can tell more. */
+  static readonly findNextRead = (screen: ChatScreen): Option.Option<Duration.Duration> =>
+    ChatScreen.match(screen, {
+      Loading: () => Option.none(),
+      NotFound: () => Option.none(),
+      Ready: () => Option.none(),
+      Replying: () => Option.some(Duration.seconds(2)),
+      // Longer, as each failed read raises the notice of a lost api again.
+      Unavailable: () => Option.some(Duration.seconds(10)),
+      UserUnknown: () => Option.none(),
+    })
 
   /** Whether the chat takes a question now. */
   static readonly isOpenToAsk = (screen: ChatScreen): boolean =>

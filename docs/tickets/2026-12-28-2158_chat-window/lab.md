@@ -68,7 +68,7 @@ Resume: L1, built and reviewed, waiting for the owner to read it. Reread `.claud
 
 *First of their kind, and the data model:*
 - **D1. The interface's `UserMessage` holds `runStatus`, not a Run.** `{ author: 'user', id, runStatus, text }` and `AssistantMessage { author: 'assistant', id, text }`, a union by `author` as the backend's and the api's are (L1.33, the owner's review). Cost: a Run's times or a retry (L2 or later) change this model.
-- **D2. A poll.** `ListMessages.refetchInterval` gives 2 s, 10 s or nothing. `refetchOnVisibility` and `refetchOnConnectivity` are `false`.
+- **D2. A poll.** Changed by L1.39, in Knowledge. `ListMessages.refetchInterval` gives 2 s, 10 s or nothing. `refetchOnVisibility` and `refetchOnConnectivity` are `false`.
   - Probed: with the defaults, a finished chat and a user unknown are read once more at each return to the tab, against "reads nothing more".
   - With both off, a read that fell due while the tab was hidden or offline still runs on return.
   - Cost: a question asked in another tab shows only after a reload or the next ask.
@@ -494,6 +494,12 @@ Reading order in each: model, its callers, their tests.
   messages are made by its own `MessageFactory` (L1.37). Then, "could effect simplify this chain?":
   the contract's `ApiMessage` is a tagged union, as `ApiRun` is, and the repository calls its
   `match` (L1.38).
+- `[D]` 2026-12-29, the same review: "Could we make simple/minimalistic list query and extend it
+  inside feature or page?" `ListMessages` only reads, and `ChatLogic` reads it again by a
+  Subscription, as `ChatScreenPolicy.findNextRead` says (L1.39). This ends D2's "reads nothing
+  more": the messages are read again as the tab is shown or back online, so a question asked in
+  another tab shows. A hidden tab and an offline one go on reading while a reply is to come or the
+  last read failed.
 
 The states of the chat, as the owner agreed to them:
 

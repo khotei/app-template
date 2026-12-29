@@ -210,6 +210,45 @@ describe('Pages', () => {
       }).pipe(Effect.provide(layerBrowserTest(home, fetch)))
     })
 
+    it.effect('is read every 2 s while its reply is to come, and no more once it is there', () => {
+      const { calls, fetch } = scriptApi(knownUser(answerStarted, answerStarted, answerReplied))
+      return Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+        const countReads = Effect.map(calls, (sent) => Arr.countBy(sent, (call) => call === reads))
+        yield* play.expect(Locator.text('Thinking')).toHaveCount(1)
+
+        yield* TestClock.adjust(1999)
+        yield* TestHost.settle
+        const early = yield* countReads
+        yield* TestClock.adjust(1)
+        yield* TestHost.settle
+        const second = yield* countReads
+        yield* TestClock.adjust('2 seconds')
+        yield* play.expect(reply).toHaveCount(1)
+        yield* TestClock.adjust('10 minutes')
+        yield* TestHost.settle
+
+        assert.deepStrictEqual(
+          { early, last: yield* countReads, second },
+          { early: 1, last: 3, second: 2 },
+        )
+      }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
+    })
+
+    it.effect('is not read again while a read is under way', () => {
+      const { calls, fetch } = scriptApi(knownUser(answerStarted, unanswered))
+      return Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+        yield* play.expect(Locator.text('Thinking')).toHaveCount(1)
+        yield* TestClock.adjust('2 seconds')
+
+        yield* TestClock.adjust('10 minutes')
+
+        yield* play.expect(Locator.text('Thinking')).toHaveCount(1)
+        assert.deepStrictEqual(Arr.drop(yield* calls, 2), [reads, reads])
+      }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
+    })
+
     it.effect('takes a draft, and no ask, while its reply is to come', () => {
       const { calls, fetch } = scriptApi(knownUser(answerStarted, answerReplied))
       return Effect.gen(function* () {
