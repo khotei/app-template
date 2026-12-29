@@ -31,7 +31,7 @@ import {
 const chatPath = { chatId: ChatId }
 
 /** The refusals of the limits on an ask, which a create, an ask and a retry answer alike. */
-const askLimitErrors = [
+export const askLimitErrors = [
   LlmUsageLimitReachedError,
   LlmUsageGlobalBudgetReachedError,
   RunLimitReachedError,

@@ -1,13 +1,13 @@
 import { DateTime } from 'effect'
 
+import type { RunStatus } from '#chat/domain/run/run.model'
 import {
+  ChatNotFoundError,
   LlmUsageGlobalBudgetReachedError,
   LlmUsageLimitReachedError,
   RunActiveError,
   RunLimitReachedError,
-} from '@app-template/ui-kernel/api-client'
-
-import type { RunStatus } from '#chat/domain/run/run.model'
+} from '#chat/infra/chat.repository'
 import { chatId, firstMessage, secondMessage, sureMessage } from '#testing/chat/chat.test-fixture'
 
 const at = '2026-12-28T10:00:00.000Z'
@@ -76,6 +76,9 @@ export const apiSecondMessage = {
   run: { ...apiRunAt('queued'), userMessageId: secondMessage.id },
   text: secondMessage.text,
 }
+
+/** A fixture: a call refused as the api knows no such chat of the user. */
+export const chatNotFoundError = new ChatNotFoundError({ id: chatId })
 
 const renewsAt = DateTime.makeUnsafe('2026-12-28T20:00:00.000Z')
 

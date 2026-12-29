@@ -2,24 +2,14 @@ import { Duration, Effect, Layer, Match, Schema } from 'effect'
 import { AsyncResult } from 'effect/reactivity'
 import { Query } from 'effect/ui'
 
-import {
-  ApiError,
-  ChatNotFoundError,
-  IdentityUnknownError,
-} from '@app-template/ui-kernel/api-client'
-
 import { ChatId } from '#chat/domain/chat/chat.util'
 import { MessagePolicy } from '#chat/domain/message/message-policy'
 import { Message } from '#chat/domain/message/message.model'
-import { ChatRepository } from '#chat/infra/chat.repository'
+import { ChatRepository, ListMessagesError } from '#chat/infra/chat.repository'
 
 const replyWait = Duration.seconds(2)
 /** Longer than `replyWait`, as each failed read raises the notice of a lost api again. */
 const failureWait = Duration.seconds(10)
-
-/** What a read of a chat's messages ends in. */
-export const ListMessagesError = Schema.Union([ApiError, ChatNotFoundError, IdentityUnknownError])
-export type ListMessagesError = typeof ListMessagesError.Type
 
 /** A chat's messages, read again while a reply is to come, and after a failure that may pass. */
 export class ListMessages extends Query.Service<ListMessages>()(

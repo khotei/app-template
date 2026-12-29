@@ -76,6 +76,7 @@
     "apps/ui/application": {
       "name": "@app-template/ui",
       "dependencies": {
+        "@app-template/application": "workspace:*",
         "@app-template/ui-kernel": "workspace:*",
         "effect": "catalog:effect",
       },
