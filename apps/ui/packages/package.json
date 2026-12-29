@@ -17,5 +17,8 @@
     "@fontsource-variable/geist": "catalog:web",
     "@fontsource-variable/geist-mono": "catalog:web",
     "effect": "catalog:effect"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:effect"
   }
 }

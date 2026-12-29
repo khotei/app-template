@@ -5,12 +5,16 @@ import { Locator, Scene } from 'effect/ui/testing'
 
 import { ChatNotFoundError, IdentityUnknownError } from '@app-template/ui-kernel/api-client'
 import { unreachedError } from '@app-template/ui-kernel/api-client/testing'
+import { CopyIconButton } from '@app-template/ui-packages/web-kit/copy-button.component'
 import {
   awaitedMessages,
   chatId,
   firstMessageAt,
   firstQuestion,
+  markdownMessages,
+  markdownText,
   repliedMessages,
+  sureMessage,
 } from '@app-template/ui/chat/testing'
 
 import { AskForm } from '#chat/ask-form.component'
@@ -83,6 +87,38 @@ describe('Chat', () => {
         .toBeAbsent()
 
       assert.lengthOf(Scene.children(scene.view, AskForm), 1)
+    }),
+  )
+
+  it.effect('draws a reply from its Markdown, what that has no form for as text', () =>
+    Effect.gen(function* () {
+      const scene = yield* openChat
+
+      scene
+        .loaded('messages', markdownMessages)
+        .expect(article)
+        .toHaveText('Lisbon::Note<b>Porto</b>')
+    }),
+  )
+
+  it.effect("draws a user's message as it was typed", () =>
+    Effect.gen(function* () {
+      const scene = yield* openChat
+
+      scene.loaded('messages', markdownMessages).expect(Locator.text(markdownText)).toHaveCount(1)
+    }),
+  )
+
+  it.effect('copies a reply as the assistant wrote it', () =>
+    Effect.gen(function* () {
+      const scene = yield* openChat
+
+      scene.loaded('messages', markdownMessages)
+
+      assert.deepStrictEqual(
+        Scene.children(scene.view, CopyIconButton).map(({ key, props }) => ({ key, props })),
+        [{ key: sureMessage.id, props: { label: 'Copy the reply', text: markdownText } }],
+      )
     }),
   )
 

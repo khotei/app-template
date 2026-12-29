@@ -41,3 +41,12 @@ export const secondMessage = new UserMessage({
   runStatus: 'queued',
   text: secondQuestion,
 })
+
+/** A fixture: a text of Markdown, with a directive and a tag that it has no form for. */
+export const markdownText = '**Lisbon**\n\n::Note\n\n<b>Porto</b>'
+
+/** A fixture: the chat's messages where the question and its reply are both `markdownText`. */
+export const markdownMessages = [
+  new UserMessage({ ...firstMessageAt('completed'), text: markdownText }),
+  new AssistantMessage({ ...sureMessage, text: markdownText }),
+]

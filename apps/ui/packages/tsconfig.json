@@ -1,6 +1,7 @@
 {
   "extends": "../../../tsconfig.base.json",
   "compilerOptions": {
+    "lib": ["ESNext", "DOM"],
     "rootDir": ".",
     "outDir": "../../../node_modules/.cache/tsc/ui-packages"
   },

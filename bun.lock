@@ -103,6 +103,9 @@
         "@fontsource-variable/geist-mono": "catalog:web",
         "effect": "catalog:effect",
       },
+      "devDependencies": {
+        "@effect/vitest": "catalog:effect",
+      },
     },
     "apps/ui/web": {
       "name": "@app-template/web",
