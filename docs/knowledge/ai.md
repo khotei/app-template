@@ -157,7 +157,7 @@ stream failed before its answer began, which leaves none:
    updated. That read and both writes are one transaction, after which a request is billed at the
    new price. A cell or a model the page's parse cannot read ends the run with nothing written. Only
    the 5-minute cache write is stored, the one the app asks for; no tier is: a title reads its first
-   message's opening 2 000 characters (`MessageText.buildOpening`), so its prompt stays far below
+   message's opening 2 000 characters (`MessageString.buildOpening`), so its prompt stays far below
    the 100 000 tokens past which Haiku costs more.
 
 ## Failures and retries

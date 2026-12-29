@@ -3,8 +3,8 @@ import { Subscription, UiSchema, View } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 import { ToastProvider } from 'effect/ui/kit'
 
+import { IdentityText } from '@app-template/ui-headless/identity/logic'
 import { ApiClientEvents } from '@app-template/ui-kernel/api-client'
-import { IdentityText } from '@app-template/ui/identity/domain'
 
 const UserUnknownNotifierMessage = UiSchema.TaggedEnum({ HeardUserUnknown: {} })
 

@@ -4,12 +4,12 @@ import { Effect, Schema } from 'effect'
 import { ApiClient } from '@app-template/ui-kernel/api-client'
 import { answerDown, scriptApi } from '@app-template/ui-kernel/api-client/testing'
 
-import { MessageLength, MessageText } from '#chat/domain/message/message.util'
+import { MessageLength, MessageString } from '#chat/domain/message/message.util'
 
 /** Two UTF-16 units each, so a count of units would refuse it at half the bound. */
 const longest = '😀'.repeat(20_000)
 
-describe('MessageText', () => {
+describe('MessageString', () => {
   it.effect.each([
     { isTaken: true, name: 'takes 20,000 code points', text: longest },
     { isTaken: false, name: 'refuses 20,001', text: `${longest}a` },
@@ -20,7 +20,7 @@ describe('MessageText', () => {
     return Effect.gen(function* () {
       const { chats } = yield* ApiClient
 
-      const isTakenHere = Schema.is(MessageText)(text)
+      const isTakenHere = Schema.is(MessageString)(text)
       // A text the contract refuses never leaves the client.
       yield* Effect.exit(chats.create({ payload: { message: { text } } }))
 

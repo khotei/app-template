@@ -5,7 +5,7 @@ import { UserId } from '@app-template/application/user/domain'
 import { SchemaField, SchemaUnion } from '@app-template/packages/schema'
 
 import { ChatId } from '#chat/domain/chat/chat.util'
-import { MessageId, MessageText, textPattern } from '#chat/domain/message/message.util'
+import { MessageId, MessageString, textPattern } from '#chat/domain/message/message.util'
 import { CompletedRun, Run } from '#chat/domain/run/run.model'
 
 export class MessageNotFoundError extends Schema.TaggedError<MessageNotFoundError>()(
@@ -25,7 +25,7 @@ const messageFields = {
   /** Finished text: a user's as asked, an assistant's as the Run that wrote it ended with. */
   text: Schema.String.check(
     Schema.isPattern(textPattern),
-    Schema.makeFilter((text) => !MessageText.isBlank(text), {
+    Schema.makeFilter((text) => !MessageString.isBlank(text), {
       expected: 'a string with a non-whitespace character',
     }),
   ),

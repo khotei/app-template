@@ -1,9 +1,9 @@
 import { Array as Arr } from 'effect'
 import type { Html } from 'effect/ui/html'
 
-import type { ChatNews } from '@app-template/ui-headless/chat/logic'
+import { type ChatNews, ChatText } from '@app-template/ui-headless/chat/logic'
 import { Card } from '@app-template/ui-packages/web-kit/card.view'
-import { ChatText, Message, type RunStatus } from '@app-template/ui/chat/domain'
+import { Message, type RunStatus } from '@app-template/ui/chat/domain'
 
 const newsTexts = {
   none: '',

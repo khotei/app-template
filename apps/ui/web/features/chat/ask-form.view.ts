@@ -7,10 +7,11 @@ import {
   type AskFormLogic,
   AskFormMessage,
   AskFormPolicy,
+  AskText,
 } from '@app-template/ui-headless/chat/logic'
 import { IconButton } from '@app-template/ui-packages/web-kit/button.view'
 import { InlineAlert } from '@app-template/ui-packages/web-kit/card.view'
-import { AskText, MessageLength } from '@app-template/ui/chat/domain'
+import { MessageLength } from '@app-template/ui/chat/domain'
 
 type H = Html.H<typeof AskFormMessage.Type>
 type Model = Component.Model<typeof AskFormLogic>

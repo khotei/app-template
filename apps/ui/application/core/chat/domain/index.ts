@@ -1,7 +1,5 @@
-export { AskText } from '#chat/domain/ask/ask-text'
-export { ChatText } from '#chat/domain/chat/chat-text'
 export { ChatId } from '#chat/domain/chat/chat.util'
 export { MessagePolicy } from '#chat/domain/message/message-policy'
 export { AssistantMessage, Message, UserMessage } from '#chat/domain/message/message.model'
-export { MessageLength, MessageText } from '#chat/domain/message/message.util'
+export { MessageLength, MessageString } from '#chat/domain/message/message.util'
 export type { RunStatus } from '#chat/domain/run/run.model'
