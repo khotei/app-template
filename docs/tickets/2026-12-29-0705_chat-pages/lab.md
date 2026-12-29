@@ -205,6 +205,10 @@ HttpApiEndpoint.get('list', '/chats', {
 - `[Q:ai]` Newest created first, as today, or by last activity? `[A]` By creation (a card, 2026-12-29).
 - `[N:ai]` The line for `drizzle-descending-index-states-its-null-order` goes into this ticket's PR as
   a commit of its own, a proposal the owner accepts or strikes in its review.
+- `[N:ai]` Built as L1.1 and L1.2, reviewed (Intent, Rules, Hunt), fixed as L1.3. No bug in the pages;
+  the tests let a page serve `context` and a Run's `failure`, and no test read from a deleted chat's id.
+- `[N:ai]` Found by the Hunt: with 200,000 newer chats of others, the first page of a user who holds 9%
+  of all chats may walk `chats_pkey` backward, 24 ms in place of 0.4 ms. Left as it is, in `Later`.
 - `[A:ai]` The draft ran on a scratch copy: `tsc -b` clean, 306 unit and 121 integration tests pass on
   Postgres 18.7, both foreign keys accept the turned key, a page takes about 0.1 ms at depth 90,000
   (the chat rows alone). In headless Chrome from another origin, 120 chats, the cursor's own deleted
@@ -223,3 +227,7 @@ HttpApiEndpoint.get('list', '/chats', {
 - The sidebar that scrolls — the ticket `chat-list` — open
 - Chats by last activity — L1's question — open
 - A `limit` parameter — L1 — open
+- The planner's walk of the primary key for a user who holds a large share of the table; the same is to
+  be looked at for `messages` by `(chat_id, id)` — L1's Notes — open
+- An unknown parameter is ignored, so `?before=` answers the first page again; the typed client cannot
+  send one — `chat.http.ts`, the endpoint `list` — open
