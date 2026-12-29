@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Option, Struct } from 'effect'
+import { Effect, Option } from 'effect'
 
 import { RunPickup } from '#chat/domain/run/run-pickup'
 import { FailedRun, type Run, RunFinishedError } from '#chat/domain/run/run.model'
@@ -39,7 +39,7 @@ describe('RunPickup.startOrAbandonRun', () => {
         const error = yield* RunPickup.startOrAbandonRun(run).pipe(Effect.flip)
 
         assert.instanceOf(error, RunFinishedError)
-        assert.deepStrictEqual(Struct.pick(error, ['id']), { id: run.id })
+        assert.strictEqual(error.id, run.id)
       }),
   )
 })

@@ -371,12 +371,6 @@ overdue Runs leave the user's count while their events are still delivered, so a
 limit of active Runs; the limits on spend are checked as before. In the dev process a handling has
 no limit, so a live reply past 16 minutes, once an ask replaced its Run, is billed and dropped.
 
-One such Run shows by another sign: a retry's, dated before the failed one it follows, as two hosts'
-clocks may differ. Its event names it, so it is answered all the same. Until then the chat reads
-`failed` and an ask dies on `runs_chat_id_active_index`, a bare `500`; after it the reply is listed,
-its question still reads `failed`, and the next ask is taken. Only where that event is lost too do
-the asks die on, until the chat is deleted or the Run is ended by hand. It is left as a rare case.
-
 ## The sends
 
 A queue message is an event, and no table holds it: the record of its work (the Run, the

@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect } from 'effect'
+import { DateTime, Effect } from 'effect'
 
 import { assertSchemaEquals, epoch, isUuidV7 } from '@app-template/packages/testing'
 
@@ -21,7 +21,10 @@ describe('RunRetry.buildQueuedRun', () => {
       const queued = yield* RunRetry.buildQueuedRun(withNewest(failedRun), epoch)
 
       assert.isTrue(isUuidV7(queued.id) && queued.id !== failedRun.id)
-      assert.deepStrictEqual(queued, new QueuedRun({ ...queuedRun, id: queued.id }))
+      assert.deepStrictEqual(
+        queued,
+        new QueuedRun({ ...queuedRun, createdAt: DateTime.makeUnsafe(1), id: queued.id }),
+      )
     }),
   )
 

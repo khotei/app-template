@@ -1,4 +1,4 @@
-import { Cause, Effect, Struct, type Types } from 'effect'
+import { Cause, DateTime, Effect, Struct, type Types } from 'effect'
 
 import { SchemaModel } from '@app-template/packages/schema'
 
@@ -33,9 +33,20 @@ export class RunFactory {
     return new QueuedRun({ userMessageId, ...generated, ...fields, status: 'queued' })
   })
 
-  /** The next Run of the user message `failed` left with no reply. */
-  static readonly buildRetryRun = (failed: FailedRun): Effect.Effect<QueuedRun> =>
-    RunFactory.buildQueuedRun(Struct.pick(failed, ['chatId', 'userId', 'userMessageId']))
+  /**
+   * The next Run of the user message `failed` left with no reply, dated after it even where the
+   * host that made `failed` has its clock ahead: the chat's newest Run, by that date, is the one a
+   * retry is allowed by, so an older date would let the message be retried again.
+   */
+  static readonly buildRetryRun = Effect.fnUntraced(function* (
+    failed: FailedRun,
+  ): Effect.fn.Return<QueuedRun> {
+    const now = yield* DateTime.now
+    return yield* RunFactory.buildQueuedRun({
+      ...Struct.pick(failed, ['chatId', 'userId', 'userMessageId']),
+      createdAt: DateTime.max(now, DateTime.addDuration(failed.createdAt, '1 millis')),
+    })
+  })
 
   static readonly moveToStarted = (queued: QueuedRun): StartedRun =>
     new StartedRun({ ...queued, status: 'started' })

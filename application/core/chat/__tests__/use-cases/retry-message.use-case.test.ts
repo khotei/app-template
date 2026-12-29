@@ -58,7 +58,10 @@ describe('RetryMessageUseCase', () => {
           const retried = yield* retry()
 
           assert.isTrue(isUuidV7(retried.id) && retried.id !== failedRun.id)
-          assert.deepStrictEqual(retried, new QueuedRun({ ...queuedRun, id: retried.id }))
+          assert.deepStrictEqual(
+            retried,
+            new QueuedRun({ ...queuedRun, createdAt: DateTime.makeUnsafe(1), id: retried.id }),
+          )
           assert.deepStrictEqual(yield* chats.reads, [{ id: chat.id, userId: owner }])
           assert.deepStrictEqual(yield* runs.inserts, [retried])
           assert.deepStrictEqual(yield* events.sent, [new MessageRetried(idsOf(retried))])

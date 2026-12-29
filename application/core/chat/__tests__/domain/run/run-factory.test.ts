@@ -1,5 +1,6 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Cause, DateTime, Effect, Option, Struct } from 'effect'
+import { TestClock } from 'effect/testing'
 
 import { isUuidV7 } from '@app-template/packages/testing'
 
@@ -67,6 +68,28 @@ describe('RunFactory.buildRetryRun', () => {
 
       assert.isTrue(isUuidV7(retry.id) && retry.id !== failed.id)
       assert.deepStrictEqual(retry, new QueuedRun({ ...queuedRun, id: retry.id }))
+    }),
+  )
+
+  it.effect.each([
+    { at: 5000, createdAt: 5001, name: 'a millisecond after a failed Run made now' },
+    { at: 5001, createdAt: 5001, name: 'now, after a failed Run a millisecond old' },
+    {
+      at: 1000,
+      createdAt: 5001,
+      name: 'a millisecond after a failed Run dated ahead of the clock',
+    },
+  ])('dates the retry $name, its last write now', ({ at, createdAt }) =>
+    Effect.gen(function* () {
+      yield* TestClock.setTime(at)
+      const failed = new FailedRun({ ...failedRun, createdAt: DateTime.makeUnsafe(5000) })
+
+      const retry = yield* RunFactory.buildRetryRun(failed)
+
+      assert.deepStrictEqual(Struct.pick(retry, ['createdAt', 'updatedAt']), {
+        createdAt: DateTime.makeUnsafe(createdAt),
+        updatedAt: DateTime.makeUnsafe(at),
+      })
     }),
   )
 })

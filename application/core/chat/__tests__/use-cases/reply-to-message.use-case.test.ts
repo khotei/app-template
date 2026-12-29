@@ -752,7 +752,7 @@ describe('ReplyToMessageUseCase', () => {
 
           const updates = yield* repositories.runs.updates
           assert.instanceOf(again, RunFinishedError)
-          assert.deepStrictEqual(Struct.pick(again, ['id']), { id: failedRun.id })
+          assert.strictEqual(again.id, failedRun.id)
           assert.deepStrictEqual(yield* ranWith(getRun), [eventOf(retriedRun), eventOf(failedRun)])
           assert.deepStrictEqual(runMoves(updates), ['queued → started', 'started → completed'])
           assert.deepStrictEqual(
@@ -806,7 +806,7 @@ describe('ReplyToMessageUseCase', () => {
           const error = yield* reply.pipe(Effect.flip)
 
           assert.instanceOf(error, RunFinishedError)
-          assert.deepStrictEqual(Struct.pick(error, ['id']), { id: completedRun.id })
+          assert.strictEqual(error.id, completedRun.id)
           assert.deepStrictEqual(yield* ranWith(getRun), [
             { chatId, id: queuedRun.id, userId: owner },
           ])
