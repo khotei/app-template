@@ -1,0 +1,188 @@
+# Folder structure
+
+Flow: lab · Base: 7cc9a910, the head of `feat/chat-window-L1`, which has `apps/ui/headless` and which
+the study read
+
+## Intent
+
+`[N:ai]` Proposed, for the owner to rewrite:
+
+The first level of the repository shows the domain, the backend, the interfaces and the processes.
+The domain stands alone at the top, by subdomain type, where the backend, the API contract and an
+interface read it, and what each side may import is set by its own manifest. The interfaces take
+from it the ids, the statuses and the checks they repeat today. Nothing a user or an operator sees
+changes.
+
+> Call, 2026-12-29 (as heard, shortened): "вынести домен на самый высокий уровень, … создать core,
+> generic, supporting, потом создать папку core, перенести туда backend, … переносить туда также
+> kernel, packages, те, которые относятся только к бэкэнду. Потом на высшем уровне тоже создать UI,
+> … apps остаются на своем уровне, они импортят то, что им нужно … на главном уровне оставить
+> kernel, packages, которые подходят всем."
+>
+> Chat, 2026-12-29: "domain / core/application,kernel,packages think where put rest-api
+> (core/rest-api or api?? like maybe we would move to rpc) / ui/application,kernel,pcakges / kernel /
+> packages / apps/* / something like this"; "think in clean achetecture, read about it and
+> think&research"; "clean-architecture&DDD"; of the domain in the UI: "group it with new structure
+> thread".
+
+No-gos: no change of behaviour, of a route, a table or a message; the UI's `Message` stays its own;
+no renamed model or service; no move to RPC. `[N:ai]` Proposed over his picture: no root `kernel/`
+while nothing would stand in it.
+
+## Context
+
+- `[A:ai]` **Who reads what** (imports at 7cc9a910). A module's `domain/` imports only other modules'
+  domain, `packages/schema`, `effect` and `type-fest`. No part of `kernel/` has a reader in the UI, so
+  a root `kernel/` for everyone would hold nothing. Of `packages/`, `schema`, `config` and `testing`
+  serve more than the backend; `aws` and `db` serve it alone. No module imports the contract: `apps/api`,
+  the UI and `apps/e2e` do.
+- `[A:ai]` **Borders today.** `application/` is one workspace, so `tsc` lets a domain file import
+  `kernel/data`, and the UI a backend's controller; a lint zone alone refuses each. The UI already
+  cannot reach the backend's `kernel/` (TS2307).
+- `[A:ai]` **Clean Architecture** asks for the direction of dependencies, not for folders: "source code
+  dependencies can only point inwards"
+  ([Martin](https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html)). On the top
+  level Fowler says to "split your top level into domain oriented modules which are internally
+  layered" once a layer grows
+  ([source](https://www.martinfowler.com/bliki/PresentationDomainDataLayering.html)), as today's module
+  folders are. Brown's chapter in Martin's book prefers the compiler to hold a border and warns that
+  making every type public turns packages into folders.
+- `[A:ai]` **DDD.** Evans asks to isolate the domain from infrastructure and the application; a domain
+  package does so. The samples of Vernon, Grzybek and Graça keep a module's domain and application side
+  by side, inside the module. Evans's Shared Kernel is a small, explicit subset. Quotes came through a
+  page reader; reopen the page before one goes into a permanent doc.
+- `[A:ai]` **The word core.** In DDD it is the Core Domain; in Graça's, Microsoft's and Ardalis's
+  layouts it is the domain with the use cases, infrastructure outside. A backend folder `core/` without
+  the domain and with the repositories is the reverse, and gives `core/application/core/chat`.
+- `[A:ai]` **The contract** is a published language: two sides read it, no use case does. On a move to
+  RPC its wire schemas (97 lines) stay and the endpoints (178) are rewritten. Effect 4.2.2 has no
+  bridge from an `HttpApi` to an `RpcGroup`. The identity cookie works over RPC on HTTP (run, no real
+  browser); over a WebSocket a handler cannot set it.
+- `[A:ai]` **The domain in the UI.** The draft of the thread before this one passes `tsc`, lint and 783
+  unit tests on today's layout and on the trial's, +0.19 kB in the page's script. The move does not
+  make the reuse easier; it makes `tsc`, not a zone, keep the UI off the use cases. `Message` itself
+  cannot be shared: the api never sends a Run's `usage` and `failure`.
+- `[A:ai]` **What is lost.** A module's change spans two trees. By the own commits of every PR since
+  2026-10-15, up to 60 files each: 269 of 382 pairs of a commit and a module whose `domain/` it
+  touches (70%) also touch the module's other production folders, 31% of all module changes; a second
+  count gave 271 of 384. By the squashed commits of `main` nearly every one does (21 of 22).
+- `[A:ai]` **What is gained.** `tsc` refuses what lint alone refuses today; and a workspace of its own
+  may set `"types": []`, by which a Node or Bun built-in in the domain or the contract is refused
+  (TS2591, probed), where today it passes `tsc` and lint and would break the page.
+
+Decisions of `docs/tickets/2026-12-27-1436_frontend-architecture/lab.md` this reopens: the UI imports
+no model of the backend (2026-12-27); the interfaces and what they share are one folder, `apps/ui`,
+their kernel and packages in it (2026-12-28); the contract's folder is `application/public`
+(2026-12-27); a root folder for the frontend, struck once (2026-12-27). He also once turned down the
+word `contracts`, for `common`, "so that other common things can go there", then took `public`.
+
+## Fit
+
+```text
+domain/{core,supporting,generic}/<module>/      models, policies, pure rules
+contracts/rest-api/                             the HTTP contract; an rpc/ would stand beside it
+backend/{application,kernel,packages}/          use cases, services, infra; aws and db
+ui/{application,headless,kernel,packages}/      what the interfaces share
+packages/{schema,config,testing}/               what every side takes
+apps/{api,workers,queues,e2e,web}/              the processes
+runtime/ scripts/                               as today
+```
+
+Order of imports: `runtime`, `scripts` → `apps/*` → `backend` | `ui` → `domain` → `packages`; the
+contract stands over `domain`, read by `apps/*` and `ui`, never by `backend`. `backend/` and `ui/` do
+not import each other.
+
+| Unit | Change | Neighbour |
+|---|---|---|
+| Workspace `domain/`, a folder per module | moved from `application/<type>/<m>/domain/` with its tests and fixtures | `kernel/package.json` |
+| `domain/<type>/<m>/index.ts` | moved, and exports the 44 names more the backend's services read (factories, transitions, policies) | `application/core/chat/domain/index.ts` |
+| Cases of `message.model.test` and `run.model.test` that compare a model with its table | move to the application, which may import `kernel/data` | `application/core/chat/__e2e__/infra/data/` |
+| `domain/CLAUDE.md`, `backend/packages/CLAUDE.md` | new; the domain's lines leave `application/CLAUDE.md` | `kernel/CLAUDE.md` |
+| Workspace `contracts/`, part `rest-api` | moved from `application/public/rest-api` | `apps/ui/kernel/package.json` |
+| `backend/packages/{aws,db}` | split from `packages/` | `apps/ui/packages/package.json` |
+| `ui/`, `apps/web` | moved from `apps/ui/` | first of its kind, searched: a root folder of a side |
+| `backend/{application,kernel}` | moved | `ui/` |
+| Zones of `bunfig.toml` | 57 → 49: 8 go, the rest are pointed at the new paths | its own list |
+| Service keys, which spell their file's path | follow the path | — |
+| Filters of `.claude/rules/**`, the web's rebuild globs, `vitest.config.ts` triggers | rewritten; each passes in silence when forgotten | — |
+| UI's ids, Run statuses, `RunPolicy.isActive`, the text's bound | taken from `domain/chat` | `/mnt/project-files/ui-domain-reuse/domain-in-ui.patch` |
+
+Rules it departs from or changes, on the owner's word: `domain-lives-in-modules` and
+`module-publishes-a-small-surface` (strict), as a module becomes two folders and a domain's rule groups
+part of its model entry; `files-sit-with-what-changes-with-them` (form), at the cost under **What is lost**.
+
+`[N:ai] Assumed:`
+
+- The backend's folder: **`backend/`** · `core/`, the owner's word, which names two things.
+- The domain's entry: **one per module** · a second one, `/rules`, for what the backend alone uses. The
+  second broke at its first reuse: the UI's `RunPolicy.isActive` had to leave it. One entry passes
+  `tsc`, lint and 783 tests, the page's script byte for byte the same. Its cost: the api or the UI can
+  call a transition, though neither holds a repository to store its result.
+- The contract's place: **`contracts/rest-api`, a workspace of its own** · `core/rest-api`, which makes
+  the UI depend on the backend's folder · `api/`, beside `apps/api` and its package `@app-template/api`
+  · in `domain/`, where a domain importing its own transport passes `tsc` and
+  lint.
+- `kernel/config`: **in `backend/kernel`** · root `kernel/`; the processes, `runtime` and `scripts`
+  read it, the UI does not.
+- Package names: **by side** (`@app-template/backend-kernel`, as `ui-kernel` is) · today's
+  `@app-template/kernel` for the backend's.
+- `apps/queues`: **stays in `apps/`**.
+
+## Options
+
+Measured on trials in copies; each passes `tsc`, lint, format and 783 unit tests. The trials named the
+contract's folder `public/`; minimal with `backend/packages` was not built as such, its parts were.
+
+| | Minimal | Medium | Full |
+|---|---|---|---|
+| Layout | `domain/`, `contracts/`, `backend/packages/{aws,db}` | and `ui/`, `apps/web` | and `backend/{application,kernel}` |
+| Map rows | L1, L2 | L1 to L3 | L1 to L4 |
+| Files moved, of 448 | about 130 | about 240 | 381 |
+| Conflicted files with PR 268 / 266 / 265 | 0 / 0 / 0 (without `backend/packages`) | 14 / 6 / 13 | 14 / 6 / 13 |
+| To `Later` | `ui/`, `backend/{application,kernel}` | `backend/{application,kernel}` | — |
+
+- **Minimal** gives every border the move can give; without `backend/packages` a domain file still
+  imports `packages/db` past `tsc`. Risk: a module in two folders; a changed domain that leaves the
+  deployed page stale if the web's rebuild list is missed.
+- **Medium** and **full** make the tree read by side, and add no border. Full is the owner's layout.
+  Risk: the open UI PRs, and most of the paths that fail in silence.
+- **Leave the folders** and give each `domain/` a manifest in its module: the same border and no module
+  split, but no domain at the top, which the owner asks for (not built).
+
+`[N:ai]` Recommended: the full layout as the target, in the steps of the Map, cut from the chat's
+branch, as L2 needs its files; a stop after any step leaves a whole tree. The lab lands on `main` by one
+squash, after PR 257.
+
+## Map
+
+Each step carries its docs, its rules' filters and `CLAUDE.md` lines, and one refused probe for each
+zone it changes, as a zone on a dead path passes every gate.
+
+| Step | Goal, and how to see it | Pass | Kind | Status |
+|---|---|---|---|---|
+| L1 | `domain/`, `contracts/` and `backend/packages/` are workspaces · visible: `make check`, and a domain file importing `kernel/data`, `db` or `node:crypto` is refused by `tsc` | minimal | build | todo |
+| L2 | The UI takes ids, statuses and checks from `domain/chat` · visible: `make check`, the page's ask form | minimal | build | todo |
+| L3 | `ui/` at the root, `apps/web`; after PRs 265, 266, 268 · visible: `make web-dev` serves the page | minimal | build | todo |
+| L4 | `backend/{application,kernel}` · visible: `make check`, `make app-start` | minimal | build | todo |
+| L5 | Later: the items of the open list the owner picks | hard | build | todo |
+
+Resume: L1, `step`: its Shape; reread `SKILL.md`, `step.md`, `branches.md`, `review.md`.
+
+## Knowledge
+
+- `[D]` 2026-12-29 The UI's reuse of the backend's domain is part of this lab, with no PR of its own:
+  "group it with new structure thread".
+- `[D]` 2026-12-29 The size is full, in the Map's steps, L1 at once and L3, L4 after the chat's PRs are
+  merged: picked on a card, "Да, вся схема", which also gives the push to `refactor/folder-structure`.
+- `[D:ai]` 2026-12-29 Until the owner picks the backend's name on a second card, `backend/` stands; L1
+  uses it for `backend/packages` alone, so another name is one rename.
+
+## Later
+
+- The domain's errors carry `httpApiStatus`, a transport's fact in the innermost ring —
+  `application/*/*/domain/` — open
+- The backend's imports by `#` rewrite the same lines, so their PR goes after this lab's moves — the
+  chat window's plan — open
+- Not run: e2e, `make app-start`, a deploy, the Lambdas' bundles, the dev server's reload time after
+  the split — the trials — open, L1
+- The drawings of `.misc/readme/` name the moved folders — `.misc/readme/build.py` — open, L4
