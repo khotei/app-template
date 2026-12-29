@@ -2,8 +2,8 @@ import type { Component } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 import type { ToastProvider } from 'effect/ui/kit'
 
-import { Button } from '#kit/button.view'
-import { Card } from '#kit/card.view'
+import { Button } from '#web-kit/button.view'
+import { Card } from '#web-kit/card.view'
 
 /** The notices of the page, in its corner, drawn from the parts of the kit's `ToastProvider`. */
 export const Toasts = <M>(

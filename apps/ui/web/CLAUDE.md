@@ -3,10 +3,11 @@
 - The web declares `ui/application`, `ui/kernel` and `ui/packages`, no other workspace of the app.
 - The `memo` of the web's build in `runtime` lists the folders the page is built from: one it does
   not list leaves the old web on a deploy.
-- Outer to inner: `app/` → `pages/` → `features/` → `kit/`. The modules, their business rules, queries
-  and Commands are in `ui/application`; a feature composes one or several of them, a page composes
-  features. One import goes up: a link anywhere is printed by the route union in `pages/`, so that
-  file imports nothing of the web and is the one file of `pages/` a feature imports.
+- Outer to inner: `app/` → `pages/` → `features/`. The modules, their business rules, queries and
+  Commands are in `ui/application`, the look in `web-kit` of `ui/packages`; a feature composes one or
+  several modules, a page composes features. One import goes up: a link anywhere is printed by the
+  route union in `pages/`, so that file imports nothing of the web and is the one file of `pages/` a
+  feature imports.
 - `app/` is the shell:
   - `bootstrap/`, the web's two entries, each a call of `web-bootstrap` of `ui/kernel` with the web's
     root and routes: `browser.ts`, linked by `index.html`, and `server.ts`, which renders the page;
@@ -27,7 +28,7 @@
   `app/bootstrap/` to close.
 - A feature `features/<name>/` is what changes together and could be removed alone, a flat folder
   told apart by suffix, reached by its `index.ts` as `#<name>`. No feature imports another: a state
-  two need is in `ui/application`, a look two need goes to `kit/`, and the page draws them side by
+  two need is in `ui/application`, a look two need goes to `web-kit`, and the page draws them side by
   side. A new feature adds its line to the web's zones in the `[lint]` of `bunfig.toml`, and its two
   to the `imports` of `package.json`.
 - A feature's `.component` stands over a logic, a query or a Command of `ui/application`, adds what
@@ -35,9 +36,7 @@
   browser alone asks the api, at the address a browser reaches it at. A `.view` is given all it
   shows, a component of its feature among it. A state with no view stays in `ui/application`, so the
   web has no `.logic`.
-- `kit/` holds the pieces any feature draws, which know none, one with state too; a part of
-  effect/ui's kit gets its look there. It has no `index.ts`: a piece is `#kit/<file>`.
 - At the web's root are `index.html`, as effect/ui's Vite plugin reads it at Vite's root, which
-  Alchemy sets to this folder, and `styles.css` it links, the page's styles and its `@theme`. Of a
-  class the lint reads the strings in `.class(…)` and in a constant named `…Look` or `…Looks`: one
-  held by another name passes unread.
+  Alchemy sets to this folder, and `styles.css` it links, Tailwind over the tokens and the pieces of
+  `web-kit` of `ui/packages`. Of a class the lint reads the strings in `.class(…)` and in a constant
+  named `…Look` or `…Looks`: one held by another name passes unread.

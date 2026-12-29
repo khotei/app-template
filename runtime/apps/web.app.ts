@@ -31,7 +31,7 @@ const buildWebMemo = ({ resolve }: Path.Path) => ({
     '**/*',
     resolve(import.meta.dir, '../../apps/ui/application/{core,supporting,generic}/**'),
     resolve(import.meta.dir, '../../apps/ui/kernel/{api-client,web-bootstrap}/**'),
-    resolve(import.meta.dir, '../../apps/ui/packages/config/**'),
+    resolve(import.meta.dir, '../../apps/ui/packages/{config,web-kit}/**'),
     resolve(import.meta.dir, '../../application/public/**'),
     resolve(import.meta.dir, '../../application/*/*/domain/**'),
     resolve(import.meta.dir, '../../packages/{config,schema}/**'),

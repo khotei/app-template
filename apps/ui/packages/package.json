@@ -4,13 +4,18 @@
   "type": "module",
   "sideEffects": false,
   "imports": {
-    "#config/*": "./config/*.ts"
+    "#config/*": "./config/*.ts",
+    "#web-kit/*": "./web-kit/*.ts"
   },
   "exports": {
-    "./config": "./config/index.ts"
+    "./config": "./config/index.ts",
+    "./web-kit/styles.css": "./web-kit/styles.css",
+    "./web-kit/*": "./web-kit/*.ts"
   },
   "dependencies": {
     "@app-template/packages": "workspace:*",
+    "@fontsource-variable/geist": "catalog:web",
+    "@fontsource-variable/geist-mono": "catalog:web",
     "effect": "catalog:effect"
   }
 }

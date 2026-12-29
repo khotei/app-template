@@ -99,6 +99,8 @@
       "name": "@app-template/ui-packages",
       "dependencies": {
         "@app-template/packages": "workspace:*",
+        "@fontsource-variable/geist": "catalog:web",
+        "@fontsource-variable/geist-mono": "catalog:web",
         "effect": "catalog:effect",
       },
     },
@@ -113,8 +115,6 @@
       "devDependencies": {
         "@effect/platform-bun": "catalog:effect",
         "@effect/vitest": "catalog:effect",
-        "@fontsource-variable/geist": "catalog:web",
-        "@fontsource-variable/geist-mono": "catalog:web",
         "tailwindcss": "catalog:web",
         "vite": "catalog:tools",
       },

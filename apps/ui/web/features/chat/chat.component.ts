@@ -2,13 +2,13 @@ import { Array as Arr, Option } from 'effect'
 import { Component } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 
+import { PageFrame } from '@app-template/ui-packages/web-kit/page-frame.view'
 import { ChatText } from '@app-template/ui/chat/domain'
 import { ChatLogic, ChatScreen, ChatScreenPolicy, ListMessages } from '@app-template/ui/chat/logic'
 
 import { AskForm } from '#chat/ask-form.component'
 import { AskFormBroken } from '#chat/ask-form.view'
 import { Messages } from '#chat/messages.view'
-import { PageFrame } from '#kit/page-frame.view'
 
 /**
  * An open chat: its messages, what stands under them in the state it is in, and the form that asks

@@ -60,7 +60,7 @@ A ticket's branches, their merges and where its rounds stay:
     `Command`s that invalidate or write the queries they change;
   - the ask's form on `Validation`, a reply's text through `Markdown`, which renders no raw HTML;
   - components from `effect/ui/kit`, which ships them unstyled, each given its look in
-    `apps/ui/web/kit/` by Tailwind over the tokens of `apps/ui/web/styles.css`;
+    `apps/ui/packages/web-kit/` by Tailwind over the tokens of its `styles.css`;
   - tests at the component's seam on `effect/ui/testing` and `effect/ui/html/testing`.
 - **Fallback.** TanStack Start on React 19, `@effect/atom-react` over `apps/ui/kernel/`'s
   client and Chakra UI v3, taken in place of `effect/ui` only when a run shows it falling short of

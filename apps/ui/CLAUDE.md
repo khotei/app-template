@@ -28,7 +28,13 @@ The interfaces and what they share, each folder a workspace of its own.
 - An error of the contract that `ApiError` or a Command's `error` holds is an export of `/api-client`
   too: the inferred type of what declares it names that error, and `ui/application` declares no
   workspace but this one to name it from (TS2883).
-- `packages/` (`@app-template/ui-packages`) holds `/config`: `UiEnv`, the interfaces' settings, which
-  the stack reads too, to write them. Of the root's `packages` the folders here import
-  `@app-template/packages/config` alone, never its `/writer`, as they ship to the browser. Another
-  one joins the `except` of the zone over `apps/ui` in the `[lint]` of `bunfig.toml`.
+- `packages/` (`@app-template/ui-packages`) holds `/config` and `/web-kit`. `/web-kit` is the look of
+  every web: the pieces any feature draws, which know none, one with state too, and `styles.css`, the
+  tokens, the base styles and the fonts. A part of effect/ui's kit gets its look there. Only a web
+  imports it, and it has no `index.ts`: a piece is `@app-template/ui-packages/web-kit/<file>`. Its
+  `styles.css` names its own folder by `@source`, as Tailwind reads only the web's: without it the
+  pieces lose their classes in the page while the lint passes.
+- `/config` is `UiEnv`, the interfaces' settings, which the stack reads too, to write them. Of the
+  root's `packages` the folders here import `@app-template/packages/config` alone, never its
+  `/writer`, as they ship to the browser. Another one joins the `except` of the zone over `apps/ui`
+  in the `[lint]` of `bunfig.toml`.

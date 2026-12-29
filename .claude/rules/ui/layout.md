@@ -2,6 +2,8 @@
 paths:
   - "apps/ui/web/**/*.ts"
   - "apps/ui/web/**/*.css"
+  - "apps/ui/packages/web-kit/**/*.ts"
+  - "apps/ui/packages/web-kit/**/*.css"
   - "apps/ui/web/index.html"
 ---
 
