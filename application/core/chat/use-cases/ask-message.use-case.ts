@@ -78,12 +78,16 @@ export class AskMessageUseCase extends Context.Service<
       )
       const message = yield* storeMessage(admitted, overdue)
 
-      const ids = { ...Struct.pick(message, ['chatId', 'userId']), messageId: message.id }
+      const event = new UserMessageCreated({
+        ...Struct.pick(message, ['chatId', 'userId']),
+        messageId: message.id,
+        runId: message.run.id,
+      })
       /*
        * Unheard, the Run would stay queued: SQS's refusal fails it as stored, with its full text.
        * One a worker finished meanwhile, as SQS took the event after all, dies on the write's guard.
        */
-      const sent = yield* userMessages.send(new UserMessageCreated(ids)).pipe(
+      const sent = yield* userMessages.send(event).pipe(
         Effect.as(message.run),
         Effect.catchTag('QueueError', (error) =>
           runs.update(RunFactory.moveToFailed(message.run, Cause.fail(error)), {

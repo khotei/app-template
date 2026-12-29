@@ -583,8 +583,8 @@ def patterns():
             "  .pipe(Effect.catchTag('QueueError', …))",
         ], "a delivery always finds the Run it names"),
         ("Errors handled once, at the flow's end", [
-            "replies.reply(event.messageId).pipe(",
-            "  Effect.catchTag(['MessageNotFoundError',",
+            "replies.reply(event.runId).pipe(",
+            "  Effect.catchTag(['RunFinishedError',",
             "    'RunNotFoundError'], skip),",
             "  Effect.catchTag(['RunStartedError',",
             "    'LlmError'], logFailed),",
@@ -593,9 +593,9 @@ def patterns():
         ("Uninterruptible but for the answer", [
             "Effect.fn('ReplyToMessageUseCase.reply')(",
             "  function* (where) {",
-            "    const userMessage = yield* messages.getOne(…)",
-            "    yield* withRun(userMessage.run,",
-            "      (started) => answer(userMessage).pipe(…))",
+            "    const run = yield* runs.getOne(…)",
+            "    yield* withRun(run,",
+            "      (started) => answer(started).pipe(…))",
             "  }, Effect.uninterruptible)",
             "// withRun(run, work):",
             "const started = yield* runs.update(next, …)",

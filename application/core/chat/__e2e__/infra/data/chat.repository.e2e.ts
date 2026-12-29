@@ -259,7 +259,7 @@ describe('ChatRepository', () => {
         assertSchemaEquals(
           RunNotFoundError,
           run,
-          new RunNotFoundError({ where: { id: deletedQuestion.run.id } }),
+          new RunNotFoundError({ id: deletedQuestion.run.id }),
         )
         assertSchemaEquals(
           Chat,

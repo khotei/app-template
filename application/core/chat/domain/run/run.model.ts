@@ -1,4 +1,4 @@
-import { Data, Match, Schema } from 'effect'
+import { Data, Schema } from 'effect'
 import { Model } from 'effect/schema'
 
 import { UserId } from '@app-template/application/user/domain'
@@ -27,29 +27,23 @@ export type RunUsage = typeof RunUsage.Type
 
 export class RunNotFoundError extends Schema.TaggedError<RunNotFoundError>()(
   'RunNotFoundError',
-  {
-    where: Schema.Union([
-      Schema.Struct({ id: RunId }),
-      Schema.Struct({ userMessageId: MessageId }),
-    ]),
-  },
+  { id: RunId },
   { httpApiStatus: 404 },
 ) {
   override get message() {
-    return Match.value(this.where).pipe(
-      Match.when({ id: Match.defined }, ({ id }) => `no Run ${id}`),
-      Match.when(
-        { userMessageId: Match.defined },
-        ({ userMessageId }) => `the newest Run of message ${userMessageId} is not active`,
-      ),
-      Match.exhaustive,
-    )
+    return `no Run ${this.id}`
   }
 }
 
 export class RunStartedError extends Data.TaggedError('RunStartedError')<{ readonly id: RunId }> {
   override get message() {
     return `Run ${this.id} was started by a worker that stopped before it ended`
+  }
+}
+
+export class RunFinishedError extends Data.TaggedError('RunFinishedError')<{ readonly id: RunId }> {
+  override get message() {
+    return `Run ${this.id} has already ended`
   }
 }
 

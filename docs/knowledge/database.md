@@ -372,10 +372,11 @@ overdue Runs leave the user's count while their events are still delivered, so a
 limit of active Runs; the limits on spend are checked as before. In the dev process a handling has
 no limit, so a live reply past 16 minutes, once an ask replaced its Run, is billed and dropped.
 
-One such Run shows by another sign: a retry's, dated before another Run of its message that has
-already ended. Its worker reads the ended Run and skips the reply, and the chat reads by it too,
-`failed` or `idle`, while every next ask dies on `runs_chat_id_active_index`, a bare `500`,
-until the chat is deleted or the Run is ended by hand. It is left as a rare case.
+One such Run shows by another sign: a retry's, dated before the failed one it follows, as two hosts'
+clocks may differ. Its event names it, so it is answered all the same. Until then the chat reads
+`failed` and an ask dies on `runs_chat_id_active_index`, a bare `500`; after it the reply is listed,
+its question still reads `failed`, and the next ask is taken. Only where that event is lost too do
+the asks die on, until the chat is deleted or the Run is ended by hand. It is left as a rare case.
 
 ## The sends
 
@@ -389,7 +390,8 @@ chat's title) is the one the worker reads
   use case sends its events after the commit of what they
   read, so a delivery always finds the record it names. A transaction that fails keeps no row and
   responds with `500`.
-- **A send SQS refuses** is logged with its event's ids: its chat's, its user's and its message's.
+- **A send SQS refuses** is logged with its event's ids: its chat's, its user's, its message's and,
+  for a reply's, its Run's.
   For the reply's two, `UserMessageCreated` and `MessageRetried`, the use case that sent it also
   fails the Run sent through `RunFactory.moveToFailed` and `RunRepository.update`, by its id, with
   the queue's error's full text as its failure, and the request responds as if it was sent, with

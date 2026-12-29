@@ -12,7 +12,7 @@ import { MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
 import { ChatContextTokensLimit } from '#chat/infra/settings/chat-context-tokens-limit'
 import { ReplyToMessageUseCase } from '#chat/use-cases/reply-to-message.use-case'
-import { chatId, firstMessage, owner } from '#testing/chat/chat.test-fixture'
+import { chatId, firstMessage, owner, queuedRun } from '#testing/chat/chat.test-fixture'
 import { storeAsked } from '#testing/chat/e2e/chat.test-util'
 
 /**
@@ -35,7 +35,7 @@ const ReplyToMessageTest = ReplyToMessageUseCase.layer.pipe(
 
 const reply = Effect.gen(function* () {
   const replies = yield* ReplyToMessageUseCase
-  return yield* replies.reply({ chatId, id: firstMessage.id, userId: owner })
+  return yield* replies.reply({ chatId, id: queuedRun.id, userId: owner })
 })
 
 describe('ReplyToMessageUseCase', () => {

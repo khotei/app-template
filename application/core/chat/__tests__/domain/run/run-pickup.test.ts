@@ -1,10 +1,8 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Option } from 'effect'
-
-import { assertSchemaEquals } from '@app-template/packages/testing'
+import { Effect, Option, Struct } from 'effect'
 
 import { RunPickup } from '#chat/domain/run/run-pickup'
-import { FailedRun, type Run, RunNotFoundError } from '#chat/domain/run/run.model'
+import { FailedRun, type Run, RunFinishedError } from '#chat/domain/run/run.model'
 import { completedRun, failedRun, queuedRun, startedRun } from '#testing/chat/chat.test-fixture'
 
 describe('RunPickup.startOrAbandonRun', () => {
@@ -35,16 +33,13 @@ describe('RunPickup.startOrAbandonRun', () => {
   )
 
   it.effect.each<{ readonly run: Run }>([{ run: completedRun }, { run: failedRun }])(
-    'refuses a $run.status Run with RunNotFoundError, naming its user message',
+    'refuses a $run.status Run with RunFinishedError, naming it',
     ({ run }) =>
       Effect.gen(function* () {
         const error = yield* RunPickup.startOrAbandonRun(run).pipe(Effect.flip)
 
-        assertSchemaEquals(
-          RunNotFoundError,
-          error,
-          new RunNotFoundError({ where: { userMessageId: run.userMessageId } }),
-        )
+        assert.instanceOf(error, RunFinishedError)
+        assert.deepStrictEqual(Struct.pick(error, ['id']), { id: run.id })
       }),
   )
 })

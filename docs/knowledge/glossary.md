@@ -108,9 +108,9 @@ is written with the call it repeats (*the model call's retries*) and never alone
 _Avoid_: Rerun, resend, regenerate
 
 **Pickup**:
-The moment a worker takes the newest Run of a user's message to answer it
+The moment a worker takes the Run its event names to answer the user's message
 (`RunPickup.startOrAbandonRun`): a queued Run is started; one found already started is abandoned: it
-is stored as failed. A completed or failed Run is refused (`RunNotFoundError`).
+is stored as failed. A completed or failed Run is refused (`RunFinishedError`).
 _Avoid_: Claim, receive (SQS's), start (a move to `started` alone)
 
 **Reply**:
@@ -127,10 +127,9 @@ _Avoid_: Stage (a deployment's name, [aws.md](aws.md#the-resources)), state, in-
 streaming, generating, done
 
 **Active Run**:
-A Run that is not yet terminal (`queued` or `started`). A chat has at most one. A reply reads its
-user message, in its chat and of its user, with its newest Run: one no longer active (completed or
-failed) fails `RunNotFoundError` by that message, and a message gone with its chat
-`MessageNotFoundError`.
+A Run that is not yet terminal (`queued` or `started`). A chat has at most one. A reply reads the
+Run its event names, in its chat and of its user: one no longer active fails `RunFinishedError`, and
+one gone with its chat `RunNotFoundError`.
 _Avoid_: Pending run, current reply
 
 **Overdue Run**:
@@ -574,8 +573,8 @@ The words of the work the api hands to the workers. The queues, the stand and it
 [aws.md](aws.md).
 
 **Event**: A queue message that states a fact a module's commit made true, named
-`<Object><PastVerb>` (`UserMessageCreated` and `MessageRetried`, which name the user's message, its
-chat and its user, and which the reply hears; `ChatInitialized`, below): its listeners run in its
+`<Object><PastVerb>` (`UserMessageCreated` and `MessageRetried`, which name a Run, its user message,
+chat and user, and which the reply hears; `ChatInitialized`, below): its listeners run in its
 one handler in the workers, each ending alone, none required but the reply, as the sender of its two
 events fails the Run on a refused send. A `Schema.TaggedClass` whose tag is its name, on a queue
 of its own (`UserMessageCreatedQueue`, `user-message-created`). What would be a command is named as

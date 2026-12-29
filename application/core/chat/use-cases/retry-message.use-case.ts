@@ -68,6 +68,7 @@ export class RetryMessageUseCase extends Context.Service<
       const event = new MessageRetried({
         ...Struct.pick(queued, ['chatId', 'userId']),
         messageId: queued.userMessageId,
+        runId: queued.id,
       })
       /*
        * Unheard, the Run would stay queued: SQS's refusal fails it as stored, with its full text.

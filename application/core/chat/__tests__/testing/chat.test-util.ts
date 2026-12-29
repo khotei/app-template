@@ -43,10 +43,11 @@ export const interruptWhileHeld = Effect.fnUntraced(function* <R>(
 export const runMoves = (updates: Effect.Success<ReturnType<typeof recordRunWrites>['updates']>) =>
   Arr.map(updates, ({ run, where }) => `${Arr.join(where?.status ?? [], ' | ')} → ${run.status}`)
 
-/** A helper: the fields of each event that names `run`'s user message. */
+/** A helper: the fields of each event that asks a reply through `run`. */
 export const idsOf = (run: Run) => ({
   chatId: run.chatId,
   messageId: run.userMessageId,
+  runId: run.id,
   userId: run.userId,
 })
 

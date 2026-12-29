@@ -599,15 +599,13 @@ describe('chats', () => {
       mocks: (wheres: (where: unknown) => Effect.Effect<void>): ApiServiceMocks => ({
         userChats: {
           getRun: (where) =>
-            wheres(where).pipe(
-              Effect.andThen(Effect.fail(new RunNotFoundError({ where: { id: where.id } }))),
-            ),
+            wheres(where).pipe(Effect.andThen(Effect.fail(new RunNotFoundError({ id: where.id })))),
         },
       }),
       name: 'a Run',
       path: `/chats/${chat.id}/runs/${queuedRun.id}`,
       where: { chatId: chat.id, id: queuedRun.id, userId: owner },
-      wire: { _tag: 'RunNotFoundError', where: { id: queuedRun.id } },
+      wire: { _tag: 'RunNotFoundError', id: queuedRun.id },
     },
   ])("$name not found among the user's is 404 $wire._tag", ({ mocks, path, where, wire }) => {
     const wheres = Spy.effect((_where: unknown) => Effect.void)

@@ -68,8 +68,8 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <text x="40" y="498" class="m" xml:space="preserve">a delivery always finds the Run it names</text>
 <rect x="488" y="307" width="444" height="208" rx="8" class="box k-neu"/>
 <text x="500" y="331" class="b" xml:space="preserve">Errors handled once, at the flow's end</text>
-<text x="500" y="351" xml:space="preserve"><tspan class="code">replies.reply(event.messageId).pipe(</tspan></text>
-<text x="500" y="371" xml:space="preserve"><tspan class="code">  Effect.catchTag(['MessageNotFoundError',</tspan></text>
+<text x="500" y="351" xml:space="preserve"><tspan class="code">replies.reply(event.runId).pipe(</tspan></text>
+<text x="500" y="371" xml:space="preserve"><tspan class="code">  Effect.catchTag(['RunFinishedError',</tspan></text>
 <text x="500" y="391" xml:space="preserve"><tspan class="code">    'RunNotFoundError'], skip),</tspan></text>
 <text x="500" y="411" xml:space="preserve"><tspan class="code">  Effect.catchTag(['RunStartedError',</tspan></text>
 <text x="500" y="431" xml:space="preserve"><tspan class="code">    'LlmError'], logFailed),</tspan></text>
@@ -79,9 +79,9 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <text x="40" y="553" class="b" xml:space="preserve">Uninterruptible but for the answer</text>
 <text x="40" y="573" xml:space="preserve"><tspan class="code">Effect.fn('ReplyToMessageUseCase.reply')(</tspan></text>
 <text x="40" y="593" xml:space="preserve"><tspan class="code">  function* (where) {</tspan></text>
-<text x="40" y="613" xml:space="preserve"><tspan class="code">    const userMessage = yield* messages.getOne(…)</tspan></text>
-<text x="40" y="633" xml:space="preserve"><tspan class="code">    yield* withRun(userMessage.run,</tspan></text>
-<text x="40" y="653" xml:space="preserve"><tspan class="code">      (started) =&gt; answer(userMessage).pipe(…))</tspan></text>
+<text x="40" y="613" xml:space="preserve"><tspan class="code">    const run = yield* runs.getOne(…)</tspan></text>
+<text x="40" y="633" xml:space="preserve"><tspan class="code">    yield* withRun(run,</tspan></text>
+<text x="40" y="653" xml:space="preserve"><tspan class="code">      (started) =&gt; answer(started).pipe(…))</tspan></text>
 <text x="40" y="673" xml:space="preserve"><tspan class="code">  }, Effect.uninterruptible)</tspan></text>
 <text x="40" y="693" xml:space="preserve"><tspan class="code">// withRun(run, work):</tspan></text>
 <text x="40" y="713" xml:space="preserve"><tspan class="code">const started = yield* runs.update(next, …)</tspan></text>

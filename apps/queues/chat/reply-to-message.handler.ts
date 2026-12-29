@@ -5,22 +5,23 @@ import type { MessageRetried, UserMessageCreated } from '@app-template/applicati
 
 export class ReplyToMessageHandler {
   /**
-   * Replies to the event's user message, stored or retried, and ends its handling on any outcome
-   * but a bug, logging each end but a defect, which the queue's `MessageQueue` consumer logs.
+   * Replies to the event's user message, stored or retried, through the event's Run, and ends its
+   * handling on any outcome but a bug, logging each end but a defect, which the queue's
+   * `MessageQueue` consumer logs.
    */
   static readonly handle = Effect.fn('ReplyToMessageHandler.handle')(
     function* (event: MessageRetried | UserMessageCreated) {
       const replies = yield* ReplyToMessageUseCase
       return yield* replies.reply({
         chatId: event.chatId,
-        id: event.messageId,
+        id: event.runId,
         userId: event.userId,
       })
     },
     // The Run already keeps an LlmError's or a RunStartedError's text, so a redelivery has no work.
     Effect.catchTags({
       LlmError: (error) => Effect.logWarning('reply failed', Cause.fail(error)),
-      MessageNotFoundError: (error) => Effect.logInfo('reply skipped', Cause.fail(error)),
+      RunFinishedError: (error) => Effect.logInfo('reply skipped', Cause.fail(error)),
       RunNotFoundError: (error) => Effect.logInfo('reply skipped', Cause.fail(error)),
       RunStartedError: (error) => Effect.logWarning('reply failed', Cause.fail(error)),
     }),
@@ -37,6 +38,7 @@ export class ReplyToMessageHandler {
       Effect.annotateLogs(reply, {
         chatId: event.chatId,
         messageId: event.messageId,
+        runId: event.runId,
         userId: event.userId,
       }),
   )

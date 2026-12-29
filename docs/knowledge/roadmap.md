@@ -620,11 +620,10 @@ item moves it into its own `Later` and deletes it here.
 - (2026-11-21) The reply's start (`ReplyToMessageUseCase`'s `withRun`, by the domain's rule in
   `application/core/chat/domain/run/`) cannot tell a Run left `started`
   by a dead worker from one a live worker still answers, so it fails every Run it finds started: a
-  failed Run's event delivered again after a retry fails the retry's Run, and a copy delivered while
-  the first is still handled fails a live Run. A Run's age would tell them apart: a started Run
-  older than the worker's timeout is abandoned and failed, a younger one is left to its worker,
-  which closes both cases. Its cost: a rule by time in the Run's model (the clock passed in), and a
-  bound that must stay above the worker's timeout as either changes. Since `stuck-runs` that bound
+  copy of an event delivered while the first is still handled fails a live Run. A Run's age would
+  tell them apart: a started Run older than the worker's timeout is abandoned and failed, a younger
+  one is left to its worker. Its cost: a rule by time in the Run's model (the clock passed in), and
+  a bound that must stay above the worker's timeout as either changes. Since `stuck-runs` that bound
   is `RunState.duration`, which the user's reads, asks and retries apply; the worker's start does
   not.
 

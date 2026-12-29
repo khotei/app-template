@@ -262,11 +262,7 @@ describe('RunRepository', () => {
 
           assertSchemaEquals(Run, owned, queued)
           for (const error of [elsewhere, foreign]) {
-            assertSchemaEquals(
-              RunNotFoundError,
-              error,
-              new RunNotFoundError({ where: { id: queued.id } }),
-            )
+            assertSchemaEquals(RunNotFoundError, error, new RunNotFoundError({ id: queued.id }))
           }
         }).pipe(Effect.provide(RepositoryTest)),
     )

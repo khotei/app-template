@@ -12,6 +12,7 @@ export {
   CompletedRun,
   Run,
   RunActiveError,
+  RunFinishedError,
   RunNotFoundError,
   RunNotRetryableError,
   RunStartedError,

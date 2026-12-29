@@ -92,14 +92,8 @@ describe('Run', () => {
 })
 
 describe('RunNotFoundError', () => {
-  it.each([
-    { text: `no Run ${queuedRun.id}`, where: { id: queuedRun.id } },
-    {
-      text: `the newest Run of message ${queuedRun.userMessageId} is not active`,
-      where: { userMessageId: queuedRun.userMessageId },
-    },
-  ])('says "$text"', ({ text, where }) => {
-    assert.strictEqual(new RunNotFoundError({ where }).message, text)
+  it('says which Run is missing', () => {
+    assert.strictEqual(new RunNotFoundError({ id: queuedRun.id }).message, `no Run ${queuedRun.id}`)
   })
 })
 
