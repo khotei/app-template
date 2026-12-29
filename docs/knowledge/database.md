@@ -231,9 +231,8 @@ decoded into the model, and so does a core-builder read of one row. A filter on 
 
 The where types of chat's and usage's repositories are model types
 declared in the repository's file: a `<Model>Where` that names one record by its id, with its user
-and, below a chat, its chat required, narrowed to one variant of the model by a type parameter where
-a read needs one; a `<Model>UpdateWhere` that holds only what the row must still hold (a Run's
-statuses, a chat's title), as the record handed to the update names its own row; and a
+and, below a chat, its chat required; a `<Model>UpdateWhere` that holds only what the row must still
+hold (a Run's statuses, a chat's title), as the record handed to the update names its own row; and a
 `<Models>Where` for a read of many or a count, keyed by the user. A price is named by its model
 (`LlmPriceWhere`), the refresh reads them all with no where, and a sum of usages is keyed by the
 user or, for every user's, by the time they start from (`LlmUsageSumWhere`).
@@ -272,14 +271,14 @@ it missed and the `where` it was under, a delete of a `NoSuchElementError`:
 - **Update under a `where`.** `RunRepository.update(run, where?)` writes the Run a factory made
   of the Run as read, `updatedAt` moved to now, `WHERE id = … AND status IN (…)`: the id is the
   Run's own, and each caller passes the status it was read in
-  (`runs.update(started, { status: [queued.status] })`). No type asks for that `where`: the use
-  case's own cases hold that it is passed. The update
+  (`runs.update(started, { status: [queued.status] })`). No type asks for that `where`:
+  `RunMover`'s own cases hold that it is passed. The update
   answers the Run as stored, the row the statement returns decoded as its variant. So a write
   whose expected status another worker has left, or whose Run is gone, changes nothing and dies,
-  in the repository. The reply's tail fails the Run its start wrote, by that write's status, so on
-  a Run finished meanwhile it dies too and leaves the Run as the other writer left it. A Run's
-  completion writes the assistant's message, then moves the Run to `completed` naming it, in one
-  transaction, so a lost race keeps no reply.
+  in the repository. The reply reads its Run again before either end of it: one finished meanwhile
+  it leaves as the other writer left it, and only a write between that read and its own makes it
+  die. A Run's completion writes the assistant's message, then moves the Run to `completed` naming
+  it, in one transaction, so a lost race keeps no reply.
 - **A message is never changed.** `MessageRepository` has no `update`: a user's message is
   finished when the user asks, an assistant's when its Run writes it. The Run names its reply:
   `runs_assistant_message_id_check` holds that a Run names one exactly when it is `completed`, and
@@ -333,9 +332,9 @@ leaves only bytes no row names. SQS joins none either: the sends follow the comm
 ## A Run's life
 
 A Run has the statuses of `runStatuses` (`kernel/data/chat/run.table.ts`); `queued` and
-`started` are active, `completed` and `failed` end it. Each arrow is the model's factory whose Run
-`RunRepository.insert` stores (the first) or `RunRepository.update` writes (every other), and in
-brackets its caller; every move is written under the status read ([Guards](#guards)).
+`started` are active, `completed`, `failed` and `cancelled` end it. Each arrow is the model's factory
+whose Run `RunRepository.insert` stores (the first) or `RunMover` writes by `RunRepository.update`
+(every other), and in brackets its caller; every move is written under the status read ([Guards](#guards)).
 
 ```mermaid
 stateDiagram-v2
@@ -345,27 +344,47 @@ stateDiagram-v2
   started --> completed: RunFactory.moveToCompleted (the reply)
   started --> failed: RunFactory.moveToFailed (the reply's tail; its start, on a Run some
   worker started)
+  queued --> cancelled: RunFactory.moveToCancelled (the user's Cancel)
+  started --> cancelled: RunFactory.moveToCancelled (the user's Cancel)
   completed --> [*]
   failed --> [*]
+  cancelled --> [*]
 ```
 
 ## Stuck Runs
 
-A Run that no worker settles stays active and its chat `queued`, so every next ask of the chat
-fails `RunActiveError`. A worker that dies (a killed process) is settled
-by the next delivery, up to the queue's visibility timeout later, which finds the Run started,
-and fails it. A database unavailable under three deliveries of a handling leaves it so: every
-repository dies on a database error, so the handler can neither start the Run nor write its
-`failed`, and its record goes to the dead-letter queue. So do a process that dies between the
-commit and the send and a queue message whose every delivery fails or kills its process, and
-nothing consumes the dead-letter queue
-([aws.md › Queues](aws.md#queues)). Such a Run stays active until it is repaired by hand. No sweep
-over active Runs exists: by age alone it could not tell a dead Run from one waiting in a backlog.
+A worker that dies (a killed process) is settled by the next delivery, up to the queue's visibility
+timeout later, which finds the Run started, and fails it. Some Runs no worker settles: a database
+unavailable under three deliveries of a handling, as every repository dies on a database error, so
+the handler can neither start the Run nor write its `failed`; a process that dies between the
+commit and the send; a queue message whose body does not decode, or whose every delivery fails or
+kills its process. Nothing consumes the dead-letter queue such a message ends in
+([aws.md › Queues](aws.md#queues)).
 
-One such Run shows by another sign: a retry's, dated before another Run of its message that has
-already ended. Its worker reads the ended Run and skips the reply, and the chat reads by it too,
-`failed` or `idle`, while every next ask dies on `runs_chat_id_active_index`, a bare `500`,
-until the chat is deleted or the Run is ended by hand. It is left as a rare case.
+Such a Run stays active and its chat `queued`, so every next ask of the chat fails `RunActiveError`,
+and it holds a place in the user's count of active Runs (`RunLimiter`), until the user cancels it or
+deletes the chat. Nothing else ends it: no sweep over active Runs exists, and none is judged by its
+age, which cannot tell a dead Run from one waiting in a backlog
+([roadmap.md](roadmap.md#from-stuck-runs)).
+
+A Cancel (`CancelRunUseCase`) writes the active Run `cancelled` under the status read, and the chat
+takes the next ask at once. Nothing tells the worker, whose reply reads its Run every 2 s beside the
+model's calls, and once more before it stores anything. An event still waiting is skipped; an answer
+or a summary being written ends at the next read, billed by what came of it ([ai.md › Each request's
+usage](ai.md#each-requests-usage)): one `reply skipped`, the message settled. A chat's delete ends
+them alike; a read that fails is logged, `run not read while its answer comes` (Warning), and made
+again 2 s later. Only a Cancel that lands between the last read and the write, a moment, still makes
+the reply die, which leaves no reply either: one `queue message failed`, and the next delivery is
+skipped. A cancelled Run has left the count of active Runs at once, so for those 2 s a user who asks
+again holds more requests than the limit, as by deleting a chat. A Cancel that meets the worker's
+start, the reply's end or another Cancel may die, a bare `500` that stores nothing. A refused send
+reads its Run again before it fails it: one its user cancelled is answered as stored, `cancelled`,
+and one whose chat was deleted as it was sent, `queued`, which the next read answers `404`.
+
+An active Run may still hide behind a later one that has ended: another tab's ask is stored and
+cancelled between an ask's read and its insert. The chat then reads that ended Run as its newest and
+takes no ask until the active one ends by its delivery or, if its event is lost too, until that Run
+is cancelled by its id or the chat deleted. Left, as it is rare.
 
 ## The sends
 
@@ -379,10 +398,11 @@ chat's title) is the one the worker reads
   use case sends its events after the commit of what they
   read, so a delivery always finds the record it names. A transaction that fails keeps no row and
   responds with `500`.
-- **A send SQS refuses** is logged with its event's ids: its chat's, its user's and its message's.
+- **A send SQS refuses** is logged with its event's ids: its chat's, its user's, its message's and,
+  for a reply's, its Run's.
   For the reply's two, `UserMessageCreated` and `MessageRetried`, the use case that sent it also
-  fails the Run sent through `RunFactory.moveToFailed` and `RunRepository.update`, by its id, with
-  the queue's error's full text as its failure, and the request responds as if it was sent, with
+  fails the Run sent through `RunMover.fail`, by its id, with the queue's error's full text as its
+  failure, unless it has ended meanwhile, and the request responds as if it was sent, with
   that failed Run: a retry's alone and an ask's inside its message, with `202`, a create's inside its
   chat, with `201`; the message is stored and shown failed with its retry,
   `POST /chats/:chatId/runs`, which a client sends in place of a second create. `ChatInitialized`'s

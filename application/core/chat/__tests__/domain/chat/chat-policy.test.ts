@@ -7,6 +7,7 @@ import { ChatPolicy } from '#chat/domain/chat/chat-policy'
 import { Chat } from '#chat/domain/chat/chat.model'
 import { RunActiveError } from '#chat/domain/run/run.model'
 import {
+  cancelledRun,
   chat,
   completedRun,
   failedRun,
@@ -21,6 +22,7 @@ describe('ChatPolicy.ensureNoActiveRun', () => {
     { chat, name: 'a chat stored with no message' },
     { chat: withNewest(completedRun), name: 'a chat whose newest Run is completed' },
     { chat: withNewest(failedRun), name: 'a chat whose newest Run is failed' },
+    { chat: withNewest(cancelledRun), name: 'a chat whose newest Run is cancelled' },
   ])('passes $name, handing nothing back', ({ chat }) =>
     Effect.gen(function* () {
       assert.isUndefined(yield* ChatPolicy.ensureNoActiveRun(chat))

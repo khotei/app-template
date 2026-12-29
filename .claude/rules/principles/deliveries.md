@@ -49,6 +49,8 @@ paths:
     send is logged.
   - A record whose announcing message was lost to a crash after the commit reaches no handling: it
     stays, the send's accepted gap.
+  - An end the user asks for is no such outcome: it is a move of its own, written by the record's own
+    id under the status read.
   - What the record keeps of the cause is outside this rule.
 - **Purpose:** no outcome the process sees leaves work started, so a reader of its status always
   gets an answer.

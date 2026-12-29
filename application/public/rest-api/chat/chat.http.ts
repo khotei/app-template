@@ -8,6 +8,7 @@ import {
   MessageId,
   MessageNotFoundError,
   RunActiveError,
+  RunFinishedError,
   RunId,
   RunLimitReachedError,
   RunNotFoundError,
@@ -88,6 +89,11 @@ export class ChatHttp extends HttpApiGroup.make('chats').add(
   }),
   HttpApiEndpoint.get('getRun', '/chats/:chatId/runs/:runId', {
     error: RunNotFoundError,
+    params: { ...chatPath, runId: RunId },
+    success: ApiRun,
+  }),
+  HttpApiEndpoint.post('cancelRun', '/chats/:chatId/runs/:runId/cancel', {
+    error: [RunNotFoundError, RunFinishedError],
     params: { ...chatPath, runId: RunId },
     success: ApiRun,
   }),

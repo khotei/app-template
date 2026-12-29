@@ -9,7 +9,7 @@ import { assertSchemaEquals, isUuidV7, ranWith } from '@app-template/packages/te
 import { ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import { RunLimit } from '#chat/domain/run-limit/run-limit.model'
 import { FailedRun, QueuedRun, RunNotRetryableError } from '#chat/domain/run/run.model'
-import type { RunUpdateWhere } from '#chat/infra/data/run.repository'
+import type { RunUpdateWhere, RunWhere } from '#chat/infra/data/run.repository'
 import { MessageRetried } from '#chat/infra/queues/chat.events'
 import { RetryMessageUseCase } from '#chat/use-cases/retry-message.use-case'
 import {
@@ -25,6 +25,7 @@ import {
   stubChatRead,
 } from '#testing/chat/chat-repository.test-fake'
 import {
+  cancelledRun,
   chat,
   completedRun,
   failedRun,
@@ -95,12 +96,12 @@ describe('RetryMessageUseCase', () => {
     )
 
     it.effect(
-      'a refused send fails the Run it stored, as stored, with its text, reading no Run, and returns the Run that write stored',
+      'a refused send fails the Run it stored, as stored, with its text, read again by its id, and returns the Run that write stored',
       () => {
         // Past `epoch`, when the Run is stored, so a Run answered as it was stored differs.
         const writtenAt = DateTime.makeUnsafe(1000)
-        // No read of Runs: a read of the message's active Run, a later retry's, would die on it.
         const runs = recordRunWrites({ writtenAt })
+        const getOne = Spy.effect((_where: RunWhere) => Effect.succeed(queuedRun))
         return Effect.gen(function* () {
           const sent = yield* retry()
 
@@ -113,6 +114,9 @@ describe('RetryMessageUseCase', () => {
             failure: sent.failure,
             status: 'failed',
           })
+          assert.deepStrictEqual(yield* ranWith(getOne), [
+            { chatId: chat.id, id: stored.id, userId: owner },
+          ])
           assert.deepStrictEqual(yield* runs.updates, [
             { run: failed, where: { status: ['queued'] } },
           ])
@@ -120,7 +124,7 @@ describe('RetryMessageUseCase', () => {
         }).pipe(
           Effect.provide(
             layerChatTest(
-              { chats: stubChatRead(retriableChat), runs: runs.mock },
+              { chats: stubChatRead(retriableChat), runs: { ...runs.mock, getOne } },
               { ...limitsPassing, queue: layerRefusingQueueTest() },
             ),
           ),
@@ -129,10 +133,33 @@ describe('RetryMessageUseCase', () => {
     )
 
     it.effect(
-      "a refused send whose Run a worker finished meanwhile dies on the write's guard, failing no later Run",
+      'a refused send whose Run was cancelled meanwhile returns it cancelled, writing nothing',
+      () => {
+        const runs = recordRunWrites()
+        return Effect.gen(function* () {
+          const sent = yield* retry()
+
+          assert.deepStrictEqual(sent, cancelledRun)
+          assert.deepStrictEqual(yield* runs.updates, [])
+        }).pipe(
+          Effect.provide(
+            layerChatTest(
+              {
+                chats: stubChatRead(retriableChat),
+                runs: { ...runs.mock, getOne: () => Effect.succeed(cancelledRun) },
+              },
+              { ...limitsPassing, queue: layerRefusingQueueTest() },
+            ),
+          ),
+        )
+      },
+    )
+
+    it.effect(
+      "a refused send whose Run is moved between its read and the write dies on the write's guard",
       () => {
         const unwritten = 'no run was updated'
-        // The Run stored is no longer queued, so the guarded write touches no row.
+        // The Run left `queued` after it was read, so the guarded write touches no row.
         const guard = Spy.effect((_where: RunUpdateWhere | undefined) => Effect.die(unwritten))
         const runs = recordRunWrites({ guard })
         return Effect.gen(function* () {
@@ -148,7 +175,7 @@ describe('RetryMessageUseCase', () => {
             layerChatTest(
               {
                 chats: stubChatRead(retriableChat),
-                runs: runs.mock,
+                runs: { ...runs.mock, getOne: () => Effect.succeed(queuedRun) },
               },
               { ...limitsPassing, queue: layerRefusingQueueTest() },
             ),

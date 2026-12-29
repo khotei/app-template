@@ -288,29 +288,5 @@ describe('MessageRepository', () => {
           }
         }).pipe(Effect.provide(RepositoriesTest)),
     )
-
-    it.effect(
-      "narrowed to a user's, reads a user's message with its newest Run, and fails MessageNotFoundError by its id for a reply",
-      () =>
-        Effect.gen(function* () {
-          const messages = yield* MessageRepository
-          yield* seed
-          const question = yield* askFailed(chatId, 'Hi')
-          const reply = yield* storeReply(question)
-
-          const asked = yield* messages.getOne({ author: 'user', chatId, id: question.id, userId })
-          const replied = yield* messages
-            .getOne({ author: 'user', chatId, id: reply.id, userId })
-            .pipe(Effect.flip)
-
-          assert.instanceOf(asked, UserMessage)
-          assertSchemaEquals(Message, asked, new UserMessage({ ...question, run: reply.run }))
-          assertSchemaEquals(
-            MessageNotFoundError,
-            replied,
-            new MessageNotFoundError({ id: reply.id }),
-          )
-        }).pipe(Effect.provide(RepositoriesTest)),
-    )
   })
 })

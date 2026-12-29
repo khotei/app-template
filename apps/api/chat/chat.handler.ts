@@ -18,6 +18,14 @@ export const ChatHandler = HttpApiBuilder.group(
           payload.text,
         )
       }),
+      cancelRun: Effect.fn('ChatHandler.cancelRun')(function* ({ params }) {
+        const identity = yield* Identity
+        return yield* userChats.cancelRun({
+          chatId: params.chatId,
+          id: params.runId,
+          userId: identity.userId,
+        })
+      }),
       create: Effect.fn('ChatHandler.create')(function* ({ payload }) {
         const identity = yield* Identity
         return yield* userChats.createChat(

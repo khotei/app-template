@@ -359,6 +359,7 @@ fails.
   it.
 - **Nothing consumes a dead-letter queue.** It keeps the records that failed three deliveries. A
   Run's worker writes `failed` on any outcome but success; one that no worker settles stays active
+  until its user cancels it or deletes the chat
   ([database.md › Stuck Runs](database.md#stuck-runs)).
 
 `MessageQueue`'s consumers call no SQS, so their suite needs none.

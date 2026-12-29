@@ -16,7 +16,7 @@ import { DbColumn } from '@app-template/packages/db'
 
 import { users } from '#kernel/data/user/user.table'
 
-/** Anthropic's `stop_reason` of an answered call, or `timeout` for one that got no answer. */
+/** Anthropic's `stop_reason` of an answered call, or `timeout` for one whose answer never ended. */
 export const llmUsageOutcomes = [
   'end_turn',
   'max_tokens',
@@ -49,7 +49,7 @@ export const llmUsages = snakeCase.table(
     cacheWriteTokens: integer().notNull(),
     /** The price in billionths of a dollar, exact for an answered call. */
     costNanousd: bigint({ mode: 'number' }).notNull(),
-    /** A call with no answer is priced from what it sent, as the provider bills it unseen. */
+    /** A call whose answer never ended is priced from what it sent and what came of the answer. */
     costEstimated: boolean().notNull(),
     /** The start of the user's period the row is counted in, the earliest of those open. */
     periodStartedAt: timestamp({ withTimezone: true }).notNull(),
