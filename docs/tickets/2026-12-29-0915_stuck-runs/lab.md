@@ -303,6 +303,13 @@ Resume: the lab's PR into `main`, on the owner's word; reread `SKILL.md`, `step.
 - `[N:ai]` `review all`, 2026-12-29, by Intent, Hunt, Rules, Design and Outside: no bug in the main
   path; settled by L0.5 and L0.6, the rest in the roadmap's `Later`.
 
+- `[N:ai]` L0.8, proposed to the owner and not yet answered: a Cancel or a delete while the model
+  answers ends the reply as `RunFinishedError` or `RunNotFoundError`, logged `reply skipped` and
+  settled at once; no reply is stored, the answer is billed. The reply reads its Run again before it
+  writes either end (`RunCompletion`). A Cancel between that read and the write still dies.
+- `[N:h]` "OK" to two lines in `started-work-always-ends` (L0.9): an end the user asks for is no
+  failure, and with no age named nothing is overdue.
+
 ## Later
 
 Moved to [roadmap.md › From `stuck-runs`](../../knowledge/roadmap.md#from-stuck-runs).

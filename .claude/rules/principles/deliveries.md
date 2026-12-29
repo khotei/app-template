@@ -53,6 +53,10 @@ paths:
     send is logged.
   - An overdue record is answered as failed by every read that answers its user, which writes
     nothing; it stays stored as it was until a command needs its place or a late handling ends it.
+  - An end the user asks for is no such outcome: it is a move of its own, written by the record's own
+    id under the status read.
+  - Where the project's instructions name no such age, no record is overdue: one whose message was
+    lost stays as it was.
   - What the record keeps of the cause is outside this rule.
 - **Purpose:** no outcome the process sees leaves work started, so a reader of its status always
   gets an answer.

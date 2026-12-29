@@ -779,6 +779,11 @@ item moves it into its own `Later` and deletes it here.
   stored. A unit case holds only that each record starts once the one before it ended. The owner
   moved it here at the lab's close. Way out: one Run in two states in one list, the later read back.
 
+- (2026-12-29) A chat deleted between its Run's start and the reply's first read of the chat still
+  ends in one `queue message failed` with `ChatNotFoundError`, and one more delivery, skipped
+  (`reply-to-message.use-case.ts`). Left, as no work is lost and the window is a moment. Way out:
+  the reply's `ChatNotFoundError` settled as a Run gone, `RunNotFoundError`.
+
 ### From `context-window`
 
 - (2026-11-26) A summary that fails discards a reply already generated,
