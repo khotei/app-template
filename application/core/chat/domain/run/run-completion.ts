@@ -1,4 +1,4 @@
-import { Effect, Option } from 'effect'
+import { Effect } from 'effect'
 
 import type { MessageId } from '#chat/domain/message/message.util'
 import { RunFactory } from '#chat/domain/run/run-factory'
@@ -20,8 +20,7 @@ export class RunCompletion {
     run: Run,
     reply: { readonly assistantMessageId: MessageId; readonly usage: RunUsage },
   ): Effect.Effect<CompletedRun, RunFinishedError> =>
-    Effect.fromOption(
-      Option.liftPredicate(run, (read) => RunPolicy.isStarted(read)),
-      () => new RunFinishedError({ id: run.id }),
-    ).pipe(Effect.map((started) => RunFactory.moveToCompleted(started, reply)))
+    RunPolicy.isStarted(run)
+      ? Effect.succeed(RunFactory.moveToCompleted(run, reply))
+      : Effect.fail(new RunFinishedError({ id: run.id }))
 }

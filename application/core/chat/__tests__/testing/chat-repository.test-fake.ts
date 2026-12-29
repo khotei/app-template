@@ -1,4 +1,4 @@
-import { type DateTime, Effect, type Layer, Option, Predicate, Struct, UndefinedOr } from 'effect'
+import { type DateTime, Effect, type Layer, Predicate, Struct, UndefinedOr } from 'effect'
 import { Spy } from 'effect/testing'
 
 import { epoch, ranWith, recordInserts } from '@app-template/packages/testing'
@@ -131,11 +131,7 @@ export function recordRunWrites({
     guard(where).pipe(
       Effect.andThen(updates({ run, ...keepWhere(where) })),
       Effect.andThen(Run.makeEffect({ ...run, updatedAt: writtenAt })),
-      Effect.flatMap((written) =>
-        Effect.fromOption(
-          Option.liftPredicate(written, (moved) => Run.isAnyOf([Struct.get(run, 'status')])(moved)),
-        ),
-      ),
+      Effect.filterOrFail((written) => Run.isAnyOf([Struct.get(run, 'status')])(written)),
       Effect.orDie,
     )
 
