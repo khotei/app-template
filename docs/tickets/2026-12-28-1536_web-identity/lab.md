@@ -176,7 +176,7 @@ stands in `Later`, due before the chat's first ask.
 
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
-| L1 | The api takes the web's cookie and lets no cache store an answer · `make app-start`, then `curl -i -X POST localhost:3000/identity`: 201 with `cache-control: no-store` | minimal | build | done |
+| L1 | The api takes the web's cookie · `make app-start`, then `curl -i -H 'origin: http://localhost:3001' localhost:3000/health`: that origin allowed, with credentials | minimal | build | done |
 | L2 | The user is known as the page opens · `make app-start`, the web with the network tab open: one `POST` and one `GET /identity`, a cookie; a reload gives the same `userId` | minimal | build | done |
 | L3 | Two tabs opened at once in a new browser are one user, by Web Locks around `recognise` · two tabs of a clean profile: one `userId` | right | build | dropped |
 | L4 | The page says that the browser blocks its cookies, from the 401 of `AuthenticateUser` · block the site's cookies, reload: one line on the page | right | build | in L2 |
@@ -188,16 +188,16 @@ No page writes yet, so L5 is built with the chat, its item in `Later`.
 Resume: the close of the lab, then its PR into `main` on the owner's word.
 Reread `SKILL.md`, `step.md`, `review.md` and `branches.md`.
 
-## L1 — The api takes the web's cookie and stores no answer on its way
+## L1 — The api takes the web's cookie
 
 ### Output
 
-- Every answer says `cache-control: no-store`.
 - `WebCorsLayer`, Effect's `HttpRouter.cors` over `WEB_ORIGIN`, lets the web's page alone read an
   answer, its cookie sent. The api's process merges it; a Lambda, whose page shares its origin, has
   none.
-- To see it: `make app-start`, then `curl -i -X POST localhost:3000/identity`: 201 with
-  `cache-control: no-store`; the web still says "API status: ok".
+- To see it: `make app-start`, then `curl -i -H 'origin: http://localhost:3001'
+  localhost:3000/health`: `access-control-allow-origin` that origin and
+  `access-control-allow-credentials: true`; the web still says "API status: ok".
 - A process that forgets `WebCorsLayer` compiles, and S11 of the regression alone shows it. A page
   opened at `127.0.0.1` is refused.
 
@@ -237,6 +237,8 @@ Reread `SKILL.md`, `step.md`, `review.md` and `branches.md`.
   say that who wants to keep their chats should register.
 - `[D]` 2026-12-29 `POST /identity` requires no header: the owner had it removed in the review of the
   lab's PR, and what a form of another site can do is `security-hardening`'s again.
+- `[D]` 2026-12-29 No `no-store` on the api's answers: the app runs on local stages alone, and what a
+  deploy's cache may do is `aws-deployment`'s, with the two domains the owner wants there.
 
 ## Later
 
@@ -249,13 +251,9 @@ Reread `SKILL.md`, `step.md`, `review.md` and `branches.md`.
   36 of 36 runs in Chromium, tried while the client sent it —
   `apps/ui/application/generic/identity/commands/authenticate-user.command.ts` — open, to weigh again
   once a page writes a chat
-- `WebCorsLayer`, and `no-store` as a named layer, move beside `SchemaErrorsLayer`, as the
-  api's other middlewares sit apart from what composes them; the origin is then passed in, as the
-  composition root alone reads the setting — `apps/api/api.layer.ts` — open
-- On a deploy CloudFront keeps a 500, 502, 503 or 504 for 10 s whatever its `cache-control`, by its
-  guide, so one user's failed `GET` answers all; `ErrorCachingMinTTL: 0` stops it, for which the
-  Router has no prop. Whether its key tells the api's `/usage` from the web's is to be checked on the
-  same first deploy — `runtime/apps/web.app.ts` — open
+- `WebCorsLayer` moves beside `SchemaErrorsLayer`, as the api's other middlewares sit apart from what
+  composes them; the origin is then passed in, as the composition root alone reads the setting —
+  `apps/api/api.layer.ts` — open
 - `WEB_ORIGIN` typed as an origin, not any string: a wrong one, or one with a last `/`, would start
   the api, and the browser would refuse the page — `kernel/config/app-env.ts` — open
 - A query that failed while the api was lost keeps its failure once the api is back, until it is
