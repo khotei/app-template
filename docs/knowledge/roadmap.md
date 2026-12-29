@@ -74,9 +74,9 @@ A ticket's branches, their merges and where its rounds stay:
     render `budget`.
   - Where state lives: `Query` for the api's data, a component's Model for its own, `UiAtom`
     for what components share; whether any `effect/reactivity` atom is needed at all.
-  - A long chat: `GET /chats` and `GET /chats/:chatId/messages` return the whole list
-    (`application/public/rest-api/chat/chat.http.ts`), so `VirtualList` from the kit, cursor
-    pagination in the api, or both.
+  - A long chat: `GET /chats/:chatId/messages` returns the whole list
+    (`application/public/rest-api/chat/chat.http.ts`), so `VirtualList` from the kit, pages by a
+    cursor as `GET /chats` serves a user's chats, or both.
 - **Inherits from `chat-core` and `llm-providers` (2026-10-29).** The api streams nothing and a
   reply arrives whole, so the client polls the assistant message, or its Run
   (`GET /chats/:chatId/runs/:runId`), until its status is terminal

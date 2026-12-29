@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Option, type Types } from 'effect'
+import { Array as Arr, Context, Effect, Layer, Option, type Types, UndefinedOr } from 'effect'
 
 import { EntityOrder } from '@app-template/kernel/data'
 
@@ -18,6 +18,9 @@ import { RunRepository } from '#chat/infra/data/run.repository'
 import { AskMessageUseCase } from '#chat/use-cases/ask-message.use-case'
 import { CreateChatUseCase } from '#chat/use-cases/create-chat.use-case'
 import { RetryMessageUseCase } from '#chat/use-cases/retry-message.use-case'
+
+/** The most chats a page holds: more than a tall screen shows, so a full page can be scrolled. */
+const chatsPageSize = 50
 
 /** A new chat's owner, and the title they gave it, if any. */
 export type UserChatFields = Types.Simplify<Pick<Chat, 'title' | 'userId'>>
@@ -46,8 +49,17 @@ export class UserChatController extends Context.Service<
       fields: UserChatFields,
       text: string,
     ) => Effect.Effect<Chat, AskLimitError>
-    /** The user's chats, the newest created first. */
-    readonly listChats: (where: UserChatsWhere) => Effect.Effect<ReadonlyArray<Chat>>
+    /**
+     * A page of the user's chats, the newest first, from `cursor` on, that chat included, else from
+     * the newest; `nextCursor` starts the next page, none after the last.
+     */
+    readonly listChats: (
+      where: UserChatsWhere,
+      cursor?: Chat['id'],
+    ) => Effect.Effect<{
+      readonly items: ReadonlyArray<Chat>
+      readonly nextCursor: Option.Option<Chat['id']>
+    }>
     readonly getChat: (where: UserChatWhere) => Effect.Effect<Chat, ChatNotFoundError>
     /** Sets the title of the user's chat, read right before the write that stores it whole. */
     readonly renameChat: (
@@ -92,10 +104,17 @@ export class UserChatController extends Context.Service<
       return yield* creations.create(fields, text)
     })
 
-    const listChats = Effect.fn('UserChatController.listChats')(function* ({
-      userId,
-    }: UserChatsWhere) {
-      return yield* chats.select({ userId }, { orderBy: EntityOrder.latest })
+    const listChats = Effect.fn('UserChatController.listChats')(function* (
+      { userId }: UserChatsWhere,
+      cursor?: Chat['id'],
+    ) {
+      // One chat past the page: the next page starts at it, and with none there is no next page.
+      const found = yield* chats.select(
+        { userId, ...UndefinedOr.map(cursor, (to) => ({ id: { to } })) },
+        { limit: chatsPageSize + 1, orderBy: EntityOrder.latestById },
+      )
+      const [items, rest] = Arr.splitAt(found, chatsPageSize)
+      return { items, nextCursor: Option.map(Arr.head(rest), ({ id }) => id) }
     })
 
     const getChat = Effect.fn('UserChatController.getChat')(function* ({

@@ -20,6 +20,7 @@ import {
 
 import {
   ApiChat,
+  ApiChatPage,
   ApiChatTitle,
   ApiMessage,
   ApiRun,
@@ -45,7 +46,10 @@ export class ChatHttp extends HttpApiGroup.make('chats').add(
     }),
     success: ApiChat.pipe(HttpApiSchema.status(201)),
   }),
-  HttpApiEndpoint.get('list', '/chats', { success: Schema.Array(ApiChat) }),
+  HttpApiEndpoint.get('list', '/chats', {
+    query: { cursor: Schema.optionalKey(ChatId) },
+    success: ApiChatPage,
+  }),
   HttpApiEndpoint.get('get', '/chats/:chatId', {
     error: ChatNotFoundError,
     params: chatPath,

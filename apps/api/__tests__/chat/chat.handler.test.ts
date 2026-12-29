@@ -454,26 +454,64 @@ describe('chats', () => {
       ),
   )
 
-  it.effect("GET /chats lists the user's chats", () => {
-    const listChats = Spy.effect((_where: unknown) => Effect.succeed([chat]))
-    return Effect.gen(function* () {
-      const api = yield* ApiClient
-
-      const listed = yield* api.chats.list()
-
-      assert.deepStrictEqual(
-        Arr.map(listed, ({ id }) => id),
-        [chat.id],
+  it.effect.each([
+    {
+      cursor: undefined,
+      name: 'with no cursor',
+      nextCursor: Option.none(),
+      path: '/chats',
+      served: null,
+    },
+    {
+      cursor: chat.id,
+      name: 'with a cursor',
+      nextCursor: Option.some(chat.id),
+      path: `/chats?cursor=${chat.id}`,
+      served: chat.id,
+    },
+  ])(
+    "GET /chats $name is 200 with a page of the user's chats and the next one's cursor",
+    ({ cursor, nextCursor, path, served }) => {
+      const listChats = Spy.effect((_asked: unknown) =>
+        Effect.succeed({ items: [chat], nextCursor }),
       )
-      assert.deepStrictEqual(yield* ranWith(listChats), [{ userId: owner }])
-    }).pipe(
-      Effect.provide(
-        asOwner({
-          userChats: { listChats },
-        }),
-      ),
-    )
-  })
+      return Effect.gen(function* () {
+        const http = yield* HttpClient.HttpClient
+
+        const response = yield* http.get(path)
+
+        assert.strictEqual(response.status, 200)
+        const body = yield* response.json
+        assert.nestedInclude(body, { 'items[0].id': chat.id, nextCursor: served })
+        assert.deepStrictEqual(yield* ranWith(listChats), [{ cursor, where: { userId: owner } }])
+      }).pipe(
+        Effect.provide(
+          asOwner({
+            userChats: { listChats: (where, cursor) => listChats({ cursor, where }) },
+          }),
+        ),
+      )
+    },
+  )
+
+  it.effect(
+    'GET /chats with a cursor of no shape is 400 RequestInvalidError naming it, before a service is asked',
+    () =>
+      Effect.gen(function* () {
+        const http = yield* HttpClient.HttpClient
+
+        const response = yield* http.get('/chats?cursor=abc')
+
+        const error = yield* response.json.pipe(
+          Effect.flatMap((json) => Schema.decodeUnknownEffect(RequestInvalidError)(json)),
+        )
+        assert.strictEqual(response.status, 400)
+        assert.deepStrictEqual(
+          Arr.map(error.issues, ({ path }) => path),
+          [['cursor']],
+        )
+      }).pipe(Effect.provide(asOwner())),
+  )
 
   it.effect.each([
     { body: { message: hello }, name: 'with no title', title: Option.none() },
