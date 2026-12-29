@@ -4,7 +4,7 @@ import { Button as KitButton, type ButtonProps } from 'effect/ui/kit'
 import { Icon, type IconName } from '#web-kit/icon.view'
 
 const buttonLook =
-  'flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-transparent text-label whitespace-nowrap transition duration-120 motion-safe:not-data-disabled:active:translate-y-px motion-safe:not-data-disabled:active:scale-97 data-disabled:cursor-not-allowed data-disabled:border-border-strong data-disabled:text-subtle-foreground'
+  'flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-transparent text-label whitespace-nowrap motion-safe:transition motion-safe:duration-120 motion-safe:not-data-disabled:active:translate-y-px motion-safe:not-data-disabled:active:scale-97 data-disabled:cursor-not-allowed data-disabled:border-border-strong data-disabled:text-subtle-foreground'
 
 const shapeLooks = { icon: 'w-11', text: 'px-4' } as const
 
