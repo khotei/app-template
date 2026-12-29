@@ -64,9 +64,10 @@ The tables are the one declaration of the schema: the migrations are generated f
   active Run per chat; its predicate reads the active statuses from `activeRunStatuses`, exported
   from `run.table.ts` beside the table.
 - **An index over columns that hold no null ascends, whatever order its query asks.** Postgres
-  reads it backward for `ORDER BY … DESC`: a page of a user's chats, the newest first, walks
-  `chats_user_id_id_unique` from its bound on the id, and a unique constraint takes no `desc` at
-  all. Over a column that may be null a descending index states its null order: Drizzle's `desc()`
+  can read it backward for `ORDER BY … DESC`: `chats_user_id_id_unique` serves a page of a user's
+  chats, the newest first, from its bound on the id, though for a user who holds a large share of
+  all chats the planner may walk `chats_pkey` backward instead. A unique constraint takes no `desc`
+  at all. Over a column that may be null a descending index states its null order: Drizzle's `desc()`
   indexes nulls last while Postgres's `ORDER BY … DESC` sorts them first, so it is
   `.desc().nullsFirst()`.
 - **Foreign keys say what a delete does.** `credentials`, `chats`, `messages` and `runs` cascade

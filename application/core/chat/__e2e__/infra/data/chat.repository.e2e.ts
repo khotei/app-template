@@ -204,6 +204,27 @@ describe('ChatRepository', () => {
           assertSchemaEquals(Schema.Array(Chat), fromForeign, [older, oldest])
         }).pipe(Effect.provide(RepositoriesTest)),
     )
+
+    it.effect("reads from a deleted chat's id on the older chats", () =>
+      Effect.gen(function* () {
+        const chats = yield* ChatRepository
+        yield* seedUsers(ada)
+        const oldest = yield* storeChat(ada)
+        const older = yield* storeChat(ada)
+        const deleted = yield* storeChat(ada)
+        yield* storeChat(ada)
+        yield* chats.delete(deleted)
+
+        assertSchemaEquals(
+          Schema.Array(Chat),
+          yield* chats.select(
+            { id: { to: deleted.id }, userId: ada },
+            { orderBy: EntityOrder.latestById },
+          ),
+          [older, oldest],
+        )
+      }).pipe(Effect.provide(RepositoriesTest)),
+    )
   })
 
   describe('delete', () => {

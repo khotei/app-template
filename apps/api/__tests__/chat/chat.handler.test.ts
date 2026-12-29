@@ -470,10 +470,10 @@ describe('chats', () => {
       served: chat.id,
     },
   ])(
-    "GET /chats $name is 200 with a page of the user's chats and the next one's cursor",
+    "GET /chats $name is 200 with a page of the user's chats, no context nor a Run's failure among them, and the next one's cursor",
     ({ cursor, nextCursor, path, served }) => {
       const listChats = Spy.effect((_asked: unknown) =>
-        Effect.succeed({ items: [chat], nextCursor }),
+        Effect.succeed({ items: [withNewest(failedRun)], nextCursor }),
       )
       return Effect.gen(function* () {
         const http = yield* HttpClient.HttpClient
@@ -481,8 +481,27 @@ describe('chats', () => {
         const response = yield* http.get(path)
 
         assert.strictEqual(response.status, 200)
-        const body = yield* response.json
-        assert.nestedInclude(body, { 'items[0].id': chat.id, nextCursor: served })
+        assert.deepStrictEqual(yield* response.json, {
+          items: [
+            {
+              createdAt: servedAt,
+              id: chat.id,
+              run: {
+                chatId: chat.id,
+                createdAt: servedAt,
+                id: failedRun.id,
+                status: 'failed',
+                updatedAt: servedAt,
+                userId: owner,
+                userMessageId: firstMessage.id,
+              },
+              title: null,
+              updatedAt: servedAt,
+              userId: owner,
+            },
+          ],
+          nextCursor: served,
+        })
         assert.deepStrictEqual(yield* ranWith(listChats), [{ cursor, where: { userId: owner } }])
       }).pipe(
         Effect.provide(

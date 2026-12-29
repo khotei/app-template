@@ -33,7 +33,7 @@ export const chats = snakeCase.table(
       sql`${table.title} = btrim(${table.title}) and ${table.title} <> ''`,
     ),
     // The target of `messages_chat_id_user_id_fk` and `runs_chat_id_user_id_fk`, and, the user
-    // first, the index a page of their chats walks.
+    // first, an index for a page of their chats.
     unique('chats_user_id_id_unique').on(table.userId, table.id),
   ],
 )
