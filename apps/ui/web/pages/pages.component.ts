@@ -9,13 +9,13 @@ import { Toasts } from '@app-template/ui-packages/web-kit/toasts.view'
 import { ApiClientListener } from '@app-template/ui/api-client/logic'
 
 import { ApiClientNotifier, noticeId } from '#pages/api-client-notifier.component'
+import { AppShell } from '#pages/app-shell.component'
 import { ChatPage } from '#pages/chat/chat.page'
 import { HomePage } from '#pages/home/home.page'
 import { IdentityGate } from '#pages/identity-gate.component'
 import { PagesRoute } from '#pages/pages.route'
+import { appName } from '#pages/side-panel.view'
 import { UserUnknownNotifier } from '#pages/user-unknown-notifier.component'
-
-const appName = 'App Template'
 
 const PagesMessage = UiSchema.TaggedEnum({
   ChangedRoute: { route: PagesRoute },
@@ -57,7 +57,12 @@ export const Pages = Html.component({
         onEmit: ({ id }) => PagesMessage.DismissedToast({ id }),
         view: (toastProvider) =>
           h.div.children(
-            IdentityGate(h, { slots: { page: [Page, UserUnknownNotifier(h, {})] } }),
+            AppShell(h, {
+              props: { route },
+              slots: {
+                page: IdentityGate(h, { slots: { page: [Page, UserUnknownNotifier(h, {})] } }),
+              },
+            }),
             ApiClientNotifier(h, {}),
             Toasts(h, toastProvider),
           ),

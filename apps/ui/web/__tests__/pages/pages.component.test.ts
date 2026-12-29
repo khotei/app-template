@@ -70,6 +70,9 @@ const notice = HtmlLocator.role('alertdialog').pipe(
   Locator.and(Locator.not(Locator.attr('data-ending-style'))),
 )
 
+const newChat = HtmlLocator.role('link', { name: 'New chat' })
+const tip = Locator.text('New chat').pipe(Locator.and(Locator.attr('data-open')))
+
 const list = { method: 'GET', url: `${apiUrl}${messagesPath}` }
 const lost = ApiClientEvent.RequestFailed({ ...list, status: 503 })
 const answered = ApiClientEvent.RequestSucceeded({ ...list, status: 200 })
@@ -107,7 +110,7 @@ describe('Pages', () => {
             )
 
           yield* play.expect(notice).toBeAbsent()
-          yield* play.expect(HtmlLocator.role('button')).toBeAbsent()
+          yield* play.expect(HtmlLocator.role('button', { name: 'Try again' })).toBeAbsent()
           assert.deepStrictEqual(yield* calls, ['POST /identity', 'GET /identity'])
         }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
       },
@@ -140,6 +143,40 @@ describe('Pages', () => {
         Effect.provide(layerBrowserTest(chat, scriptApi({}).fetch)),
       ),
     )
+  })
+
+  describe('the side panel', () => {
+    it.effect('names New chat in a tip while it is a rail, and in none while it is open', () => {
+      const { fetch } = scriptApi(knownUser(answerReplied))
+      return Effect.gen(function* () {
+        const router = yield* Router.Router
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+
+        yield* play.focus(newChat)
+        yield* play.expect(tip).toHaveCount(1)
+        yield* router.navigate(chat)
+        yield* play.focus(newChat)
+
+        yield* play.expect(tip).toBeAbsent()
+      }).pipe(Effect.provide(layerBrowserTest(home, fetch)))
+    })
+
+    it.effect('stays a rail in a chat for a user who narrowed it on the home page', () => {
+      const { fetch } = scriptApi(knownUser(answerReplied))
+      return Effect.gen(function* () {
+        const router = yield* Router.Router
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+        yield* play.click(HtmlLocator.role('button', { name: 'Open the chat list' }))
+        yield* play.click(HtmlLocator.role('button', { name: 'Close the chat list' }))
+
+        yield* router.navigate(chat)
+
+        yield* play.expect(reply).toHaveCount(1)
+        yield* play
+          .expect(HtmlLocator.role('button', { name: 'Open the chat list' }))
+          .toHaveAttribute('aria-expanded', 'false')
+      }).pipe(Effect.provide(layerBrowserTest(home, fetch)))
+    })
   })
 
   describe('the notice of a lost api', () => {

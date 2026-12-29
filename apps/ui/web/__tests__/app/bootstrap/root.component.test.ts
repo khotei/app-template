@@ -52,7 +52,7 @@ describe('Root', () => {
       assert.match(
         html,
         new RegExp(
-          `<(\\w+)\\b[^>]* id="root"[^>]*>(?:(?!</\\1>).)*<div[^>]* role="status" aria-label="Loading…"`,
+          `<div id="root"[^>]*>.*<nav[^>]* aria-label="Chats".*<main.*role="status" aria-label="Loading…".*</main>`,
         ),
       )
       assert.deepStrictEqual(html.match(/(?<=<title[^>]*>).*?(?=<\/title>)/g), ['App Template'])
@@ -82,7 +82,7 @@ describe('Root', () => {
     }).pipe(Effect.provide([WebConfigTest, fetch]))
   })
 
-  it.effect("opens a chat's address with a spinner", () =>
+  it.effect("opens a chat's address with a spinner beside the open panel", () =>
     Effect.gen(function* () {
       const answer = yield* serveRoutes(
         layerHttp(Root, { document: (rendered) => rendered.html, routes: PagesRoute }),
@@ -93,6 +93,7 @@ describe('Root', () => {
       const html = yield* Effect.promise(() => response.text())
       assert.strictEqual(response.status, 200)
       assert.include(html, 'aria-label="Loading…"')
+      assert.match(html, /<nav[^>]* aria-label="Chats".*<button[^>]* aria-expanded="true"/)
     }).pipe(Effect.provide(WebConfigTest)),
   )
 
