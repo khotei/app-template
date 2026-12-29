@@ -9,6 +9,7 @@
     "@effect-aws/client-sqs": "catalog:effect-aws"
   },
   "devDependencies": {
+    "@app-template/api": "workspace:*",
     "@app-template/application": "workspace:*",
     "@app-template/core-packages": "workspace:*",
     "@app-template/domain": "workspace:*",

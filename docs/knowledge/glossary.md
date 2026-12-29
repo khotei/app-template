@@ -302,7 +302,7 @@ _Avoid_: Core (a subdomain type, and the backend's folder), entities, shared ker
 
 **Application**:
 The ring of the behaviour, under `application/`: the modules and, above them, the use cases that
-compose them, and `public/`, what the api and its callers read alike. It runs the domain's rules;
+compose them. It runs the domain's rules;
 the data layer stores what it decides, the boundary connects it to the world, and the apps run it.
 Not the whole template, which is *the template*.
 _Avoid_: Application layer, app (a process under `apps/`), business layer
@@ -388,10 +388,10 @@ stop reason as strings) into the module's usage record.
 _Avoid_: Adapter (a port's implementation), mapper, wrapper
 
 **API contract**:
-The api's HTTP surface, `application/public/rest-api`: the one `Api` (`api.http.ts`) of the
-groups the api serves, each in its module's folder, from the domain's schemas, taken through the
-modules' model entries, never a module's entry. The api serves it, and `apps/ui/kernel/` builds
-its client from it.
+The api's HTTP surface, `api/rest`: the one `Api` (`api.http.ts`) of the
+groups the api serves, each in its module's folder, from the domain's schemas, taken through its
+modules' entries. A second transport's would stand beside it in `api/`. The api serves it, and
+`apps/ui/kernel/` builds its client from it.
 _Avoid_: DTO layer, SDK, wire schemas, shared domain
 
 **Use case**: The unit that runs one command, `<Verb><Object>UseCase`, its one method the command's

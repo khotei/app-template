@@ -14,6 +14,7 @@
     "dev": "bun --env-file=../../.env --env-file=../../.alchemy/app.env --inspect=localhost:${INSPECT_PORT:-0}/server --watch server.main.ts"
   },
   "dependencies": {
+    "@app-template/api": "workspace:*",
     "@app-template/application": "workspace:*",
     "@app-template/core-packages": "workspace:*",
     "@app-template/domain": "workspace:*",

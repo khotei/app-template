@@ -1,7 +1,6 @@
 # application
 
-The behaviour ring: the modules and, once a flow orders modules' writes, the use cases over them;
-and above both `public/`, what several sides share.
+The behaviour ring: the modules and, once a flow orders modules' writes, the use cases over them.
 
 ## Modules
 
@@ -28,12 +27,6 @@ and above both `public/`, what several sides share.
   one every module may use, a field's schema too, is a group of its subject's package (`schema`).
 - The specifier `@app-template/application/<module>` names no subdomain type; the manifest's
   `exports` and `imports` map it.
-- `public/<part>/` holds what the api and its callers read alike, today the API contract,
-  `rest-api`; its specifier is `@app-template/application/public/<part>`, its alias `#<part>/…`. It
-  is no module, and holds no business rule and no domain model, a wire shape being built from a
-  module's. Its tests aside, it imports only `effect`, `@app-template/domain` and its own files; no
-  module imports it. Review holds what the zones let pass: a Node or Bun built-in, and a domain
-  model an entry of `public/` re-exports.
 - `user` imports no module; `identity` imports `user`.
 - A use case of one module sits in its `use-cases/`; one over modules in
   `application/use-cases/<verb>-<object>.use-case.ts`, with its manifest lines; none exists yet.

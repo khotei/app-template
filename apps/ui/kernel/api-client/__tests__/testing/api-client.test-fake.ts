@@ -2,7 +2,7 @@ import { Array as Arr, Effect, Layer, Record, Schema, SchemaIssue } from 'effect
 import { FetchHttpClient, HttpClientError, HttpClientRequest } from 'effect/http'
 import { Spy } from 'effect/testing'
 
-import { RequestInvalidError } from '@app-template/application/public/rest-api'
+import { RequestInvalidError } from '@app-template/api/rest'
 
 import { ApiClient } from '#kernel/api-client/api.client'
 

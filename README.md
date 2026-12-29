@@ -136,7 +136,8 @@ changes it.
 | `apps/` | the three processes, thin entry points that assemble the layers; `e2e/system` tests them assembled |
 | `core/` | what is the backend's own and runs as no process: `queues`, the app's list of queues with their handlers, and `packages`, generic database, S3 and queue clients |
 | `domain/` | each module's models, errors and pure rules, which every other part may read |
-| `application/` | the behaviour: the modules `chat`, `user`, `identity` and `usage`, each with the services its entry exports and its tables' repositories, and above them, once a flow orders two modules' writes, its use case in `application/use-cases/<module>/`, a folder the first one creates; and `public/rest-api`, the API contract the api serves and `apps/ui/kernel/` calls it by |
+| `api/` | the API contract, `rest`, which the server serves and `apps/ui/kernel/` calls it by |
+| `application/` | the behaviour: the modules `chat`, `user`, `identity` and `usage`, each with the services its entry exports and its tables' repositories, and above them, once a flow orders two modules' writes, its use case in `application/use-cases/<module>/`, a folder the first one creates |
 | `apps/ui/application/` | what any interface knows of the api: its models and the repositories that call it |
 | `apps/ui/headless/` | what an interface does on a screen, without the screen: the reads, the acts, a screen's state and its texts, over `apps/ui/application/`; the web adds the views |
 | `apps/ui/kernel/`, `apps/ui/packages/` | what the interfaces stand on: the api's client, built from the contract, and the errors its calls end in; what starts a web in the browser, on its server and in Vite (`web-bootstrap`); their settings (`config`), which the stack writes |

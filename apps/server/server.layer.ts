@@ -3,9 +3,9 @@ import { Effect, Layer } from 'effect'
 import { HttpRouter } from 'effect/http'
 import { HttpApiBuilder } from 'effect/http-api'
 
+import { Api } from '@app-template/api/rest'
 import { UserChatController, UserRunLimit } from '@app-template/application/chat'
 import { IdentityAuthenticator } from '@app-template/application/identity'
-import { Api } from '@app-template/application/public/rest-api'
 import {
   LlmUsageGlobalBudget,
   UserLlmUsageCalculator,

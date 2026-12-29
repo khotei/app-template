@@ -1,7 +1,7 @@
 import { Schema } from 'effect'
 import { HttpClientError } from 'effect/http'
 
-import { RequestInvalidError } from '@app-template/application/public/rest-api'
+import { RequestInvalidError } from '@app-template/api/rest'
 
 /**
  * What a call of the api ends in beside its endpoint's own errors, as the client raises it: the api

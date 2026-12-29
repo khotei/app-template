@@ -1,7 +1,7 @@
 {
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
-    // A browser reads this folder too: no global of Bun or Node, and none of their modules
+    // A browser reads this folder too: no global of Bun or Node and no `node:` module
     "types": [],
     "rootDir": ".",
     "outDir": "../node_modules/.cache/tsc/domain"

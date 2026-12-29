@@ -1,7 +1,7 @@
 import { Effect } from 'effect'
 import { HttpApiBuilder } from 'effect/http-api'
 
-import { Api } from '@app-template/application/public/rest-api'
+import { Api } from '@app-template/api/rest'
 
 export const HealthHandler = HttpApiBuilder.group(Api, 'health', (handlers) =>
   handlers.handle('get', () => Effect.succeed({ status: 'ok' as const })),

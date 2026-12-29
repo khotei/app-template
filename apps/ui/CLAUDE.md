@@ -12,7 +12,7 @@ The interfaces and what they share, each folder a workspace of its own.
   built by its lines in that folder's `package.json`: the `exports` entries, the alias, and an
   `imports` line for an entry another module takes.
 - `kernel/` (`@app-template/ui-kernel`) holds the tools configured for the interfaces. Of the
-  workspaces it imports `@app-template/application/public/…` alone, and outside `web-bootstrap` no
+  workspaces it imports `@app-template/api/…` alone, and outside `web-bootstrap` no
   `effect/ui`, its tests aside, as an interface with no screen takes it too.
 - Its part `api-client` holds the api's client, the union of the errors every call of it can end in,
   as the client raises them, and the client's events, what became of each request, which whoever

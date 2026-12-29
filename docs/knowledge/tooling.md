@@ -131,7 +131,7 @@ share. Why:
   which a unit test never imports. The `e2e/system` test app holds the system tests alone, the suites
   through the api in `e2e/system/api/`, aliases its own support `#testing/*` (`e2e/system/testing/`)
   and is the one workspace that imports the processes' `./testing`, so an app has no `__e2e__/` of
-  its own; the API contract's, the client (`@app-template/application/public/rest-api/testing`), the
+  its own; the API contract's, the client (`@app-template/api/rest/testing`), the
   api's unit tests take too.
 
 Which suite runs where:

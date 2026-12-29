@@ -1,10 +1,7 @@
 import { Config, Effect, Layer, Option, Record, References, UndefinedOr } from 'effect'
 
+import { layerApiClientTest, StrangerApiClient } from '@app-template/api/rest/testing'
 import { ChatAssistant, UserRunLimit } from '@app-template/application/chat'
-import {
-  layerApiClientTest,
-  StrangerApiClient,
-} from '@app-template/application/public/rest-api/testing'
 import { LlmUsageGlobalBudget, UserLlmUsageLimit } from '@app-template/application/usage'
 import { createQueue, SqsClientTest } from '@app-template/core-packages/aws/testing/e2e'
 import { PgClientTest } from '@app-template/core-packages/db/testing/e2e'

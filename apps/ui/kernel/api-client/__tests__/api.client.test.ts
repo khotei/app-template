@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
 import { Effect, Schema } from 'effect'
 import { HttpClientError } from 'effect/http'
 
-import { RequestInvalidError } from '@app-template/application/public/rest-api'
+import { RequestInvalidError } from '@app-template/api/rest'
 
 import { ApiClient } from '#kernel/api-client/api.client'
 import { ApiError } from '#kernel/api-client/api.model'

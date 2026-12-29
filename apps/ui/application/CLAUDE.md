@@ -20,4 +20,4 @@ interface is its host, as a process is the backend's: it closes the ports and st
   repository, the union of each of its methods and each class of them. Each entry exports a class
   too that only an inferred type of `ui/headless` or of a view names (TS2883).
 - Its tests aside, it imports `effect` and, of the workspaces, `@app-template/ui-kernel` and, in
-  `infra/` alone, `@app-template/application/public/…`, for the errors of the contract.
+  `infra/` alone, `@app-template/api/…`, for the errors of the contract.

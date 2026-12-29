@@ -3,8 +3,8 @@ import { Array as Arr, DateTime, Effect, Option, Schema } from 'effect'
 import { Cookies, HttpBody, HttpClient } from 'effect/http'
 import { Spy } from 'effect/testing'
 
-import { RequestInvalidError } from '@app-template/application/public/rest-api'
-import { ApiClient } from '@app-template/application/public/rest-api/testing'
+import { RequestInvalidError } from '@app-template/api/rest'
+import { ApiClient } from '@app-template/api/rest/testing'
 import {
   Chat,
   ChatNotFoundError,

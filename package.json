@@ -3,6 +3,7 @@
   "private": true,
   "workspaces": [
     "domain",
+    "api",
     "application",
     "kernel",
     "packages",

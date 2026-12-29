@@ -42,8 +42,8 @@ domain:
   settings and language model's client (`/config`, `/llm`), each module's
   `infra/queues/` and `infra/adapters/`, and the apps, thin entry points that assemble the layers
   and provide the clients, with `core/queues` beside them, the app's list of queues, each with its
-  handler in `core/queues/<module>/`. What they serve and its callers read alike sits above the
-  modules, in `application/public/`: the API contract, `application/public/rest-api`, the HTTP
+  handler in `core/queues/<module>/`. What they serve and its callers read alike stands over
+  the domain alone, in `api/`: the API contract, `api/rest`, the HTTP
   groups over the modules' models, ids and errors, each group in its module's folder, which the api
   serves from a folder of the same name
   ([dependencies-point-one-way](../../.claude/rules/principles/imports.md#dependencies-point-one-way)).
@@ -55,7 +55,7 @@ domain:
   repositories that build them from the api's answers in `application/`, which knows no `effect/ui`;
   its queries and commands, which are its use cases, a screen's state with no view and the texts
   that say it in `headless/`; an interface is its host, as a process is the backend's: it gives what
-  the place it runs in has, adds its views and starts up. Of `application/` they take the API
+  the place it runs in has, adds its views and starts up. Of the backend they take the API
   contract alone, whose groups bring the domain's models into the browser; no
   service and no table comes with them ([apps/ui/CLAUDE.md](../../apps/ui/CLAUDE.md),
   [apps/ui/application/CLAUDE.md](../../apps/ui/application/CLAUDE.md),
@@ -72,12 +72,12 @@ Alchemy's CLI as a child process. What each ring and layer may import:
 graph TD
   subgraph boundary["boundary"]
     apps["apps/*, and core/queues, the app's list of queues"]
+    api["api/, the API contract"]
     infra["a module's infra/queues/ and infra/adapters/"]
     clients["the kernel's clients"]
     uiApplication["apps/ui/headless/ over apps/ui/application/, the interfaces' shared logic, over apps/ui/kernel/ and apps/ui/packages/"]
   end
   subgraph behaviour["behaviour"]
-    public["application/public/, the API contract"]
     services["a module's services/"]
   end
   subgraph data["data"]
@@ -92,13 +92,13 @@ graph TD
 ```
 
 `application/` is one workspace, `@app-template/application`, and one `tsconfig.json` project:
-each module, each part of `public/` and the use cases, a folder with one entry, a
+each module and the use cases, a folder with one entry, a
 module's its `index.ts`. `domain/` is a workspace of its own, `@app-template/domain`, whose manifest
 lists `packages`, `effect` and `type-fest`: a part of the kernel, a table, a service or a library in
-it is refused by `tsc` (TS2307), and so is a Bun or Node built-in, as its `tsconfig.json` loads no
-types of theirs. The
-`e2e/system` test app runs both app layers in one test process, starts no process of its own, and
-nothing imports it.
+it is refused by `tsc` (TS2307), and so are a global of Bun or Node and a `node:` module (TS2591),
+as its `tsconfig.json` loads no types of theirs; so is `api/`, `@app-template/api`, over `domain`
+and `effect` alone. The `e2e/system` test app runs both app layers in one test process, starts no
+process of its own, and nothing imports it.
 
 ## Dependency rules
 
@@ -107,7 +107,7 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 
 | From ↓ / may import → | another module | a model entry | `use-cases` | `kernel/data` | rest of `kernel` | `packages/*` | Refused by |
 |---|---|---|---|---|---|---|---|
-| `domain/`, a module's folder | ✗ | ✓ | ✗ | ✗ | ✗ | `schema`; `testing` in its tests only | TS2307, a workspace but `packages`, and a library but `effect` and `type-fest`; TS2591, a Bun or Node built-in; `import/no-restricted-paths`, a package but `schema`, a file behind another module's entry and a module of a less stable type |
+| `domain/`, a module's folder | ✗ | ✓ | ✗ | ✗ | ✗ | `schema`; `testing` in its tests only | TS2307, a workspace but `packages`, and a library but `effect` and `type-fest`; TS2591, a global of Bun or Node and a `node:` module; `import/no-restricted-paths`, a package but `schema`, a file behind another module's entry and a module of a less stable type; review, an import of `bun` |
 | a module's `services/`, `use-cases/` and `controllers/`, and its `infra/settings/` | ✗; another module's entry only | ✓ | ✗ | ✓, but `DatabaseClient` | `/llm/model` only, which loads no client | `schema`, `db`'s `DbTransaction` alone, and `config`'s `ConfigToggle` for a setting | `import/no-restricted-paths`, a file behind another module's entry and, but in `infra/settings/`, a part of the kernel but `/data` and `/llm/model`, and `aws/queue`; review, the rest of the ✗ |
 | a module's `infra/queues/` and `infra/adapters/` | ✗, its own entry too | ✓ | ✗ | ✓ | ✓ | ✓ | `import/no-restricted-paths`, a file behind another module's entry; `import/no-cycle` on a cycle, else review |
 | a module's `index.ts`, its entry | ✗; of its module only its services, use cases, controllers, settings and adapters (`infra/adapters/`), never a file of the domain or a queue | ✗ | ✗ | ✗ | ✗ | ✗ | `import/no-restricted-paths`, the kernel, a package, a file behind another module's entry and a module of a less stable type; review, the rest of the ✗ |
@@ -116,18 +116,18 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 | rest of `kernel` | ✗ | ✗ | ✗ | ✓, but in `/config` | ✓, the parts below it | ✓ | TS2307, a module, `use-cases`; `import/no-restricted-paths`, any part in `/config`; in the others one above or beside: `import/no-cycle` on a cycle, else review |
 | `packages/*`, `core/packages/*` | ✗ | ✗ | ✗ | ✗ | ✗ | ✓, the ones below it | TS2307, any other workspace, and `core/packages/*` in `packages/*`; `import/no-restricted-paths`, a package above `schema` or `config`; `db` and `aws` in each other, or a package but `schema` in `testing`: `import/no-cycle` on a cycle, else review |
 | `apps/server` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓; and the API contract, `core/queues` | TS2307, a module's files, another app and `runtime` |
-| `application/public/`, the API contract, its tests aside | ✗ | ✓ | ✗ | ✗ | ✗ | ✗; no app | TS2307, an app; `import/no-restricted-paths`, the kernel and `packages`, in its tests too, a module's file, and a library but `effect`; review, `use-cases`, a Node or Bun built-in, a type written `import('…')`, which the zones do not read, and a module's model its entry re-exports |
+| `api/`, the API contract | ✗ | ✓ | ✗ | ✗ | ✗ | ✗; no app | TS2307, any workspace but `domain`, and a library but `effect`; TS2591, a global of Bun or Node and a `node:` module; review, an import of `bun` and a module's model its entry re-exports |
 | `core/queues`, the app's queues with their handlers | ✓, a module's entry and `/queues` | ✓ | ✗ | ✗ | `/config` only | `aws/queue` only; no app | TS2307, a module's files, an app; review, the rest of the ✗ |
 | `apps/workers` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓; and `core/queues` | TS2307, a module's files, another app and `runtime` |
-| `apps/ui/application/` | ✗ | ✗ | ✗ | ✗, it has `ui/kernel` | ✗ | ✗; and the entries of `ui/kernel`, and in `infra/`, once it holds a repository, the API contract | TS2307, any workspace but `ui/kernel`; `import/no-restricted-paths`, a module, a file behind another module's entry; the rest of its zones in [Boundary guards](#boundary-guards); review, a Node or Bun built-in, a module named in a type written `import('…')` and a module's model re-exported through the contract |
+| `apps/ui/application/` | ✗ | ✗ | ✗ | ✗, it has `ui/kernel` | ✗ | ✗; and the entries of `ui/kernel`, and in `infra/`, once it holds a repository, the API contract | TS2307, any workspace but `ui/kernel` and `api`; `import/no-restricted-paths`, a file behind another module's entry; the rest of its zones in [Boundary guards](#boundary-guards); review, a Node or Bun built-in and a module's model re-exported through the contract |
 | `apps/ui/headless/` | ✗ | ✗ | ✗ | ✗, it has `ui/kernel` | ✗ | ✗; and the entries of `ui/application` and `ui/kernel` | TS2307, any other workspace; `import/no-restricted-paths`, in `core/` a file behind another module's entry, the order of its folders and the rest of its zones in [Boundary guards](#boundary-guards); review, a Node or Bun built-in |
-| `apps/ui/kernel/` | ✗ | ✗ | ✗ | ✗ | ✗ | ✗; and the API contract | TS2307, any workspace but `application`; `import/no-restricted-paths`, a module, and outside `web-bootstrap` `effect/ui` and `web-bootstrap` itself; review, a Node or Bun built-in |
+| `apps/ui/kernel/` | ✗ | ✗ | ✗ | ✗ | ✗ | ✗; and the API contract | TS2307, any workspace but `api`; `import/no-restricted-paths`, outside `web-bootstrap` `effect/ui` and `web-bootstrap` itself; review, a Node or Bun built-in |
 | `apps/ui/packages/` | ✗ | ✗ | ✗ | ✗ | ✗ | `config` only, never its `/writer` | TS2307, any workspace but `packages`; `import/no-restricted-paths`, a package but `config`, `config/writer`, `effect/ui` outside `web-kit`, and `config` and `web-kit` in each other; review, a Node or Bun built-in |
 | `apps/ui/web` | ✗ | ✗ | ✗ | ✗ | ✗ | ✗; and the entries of `ui/headless`, `ui/application`, `ui/kernel` and `ui/packages` | `import/no-restricted-paths`, the order of its folders in [Boundary guards](#boundary-guards); TS2307, any other workspace, and a file behind an entry of those four |
 | `runtime`, the stack's static graph: `runtime/app.stack.ts`, `runtime/resources/`, `runtime/templates/`, `runtime/common/`, `runtime/apps/web.app.ts`, `runtime/apps/api-deadline.ts` | its entry, by `import type` only | ✗ | ✗ | `/migrations` only | `/config`: the settings | `config`; `aws/queue`; `core/queues` and the `/config` of `apps/ui/packages/` alone | TS2307, an undeclared workspace and a subpath an entry's `exports` lack; review, the rest of the ✗ |
 | `runtime`, a Lambda's entry: `runtime/apps/server.app.ts`, `runtime/apps/workers.app.ts` | its entry only | ✓, through a module's entry only | ✗ | `DatabaseClient` | `/config` | ✓; and `core/queues`, the entries of `apps/server` and `apps/workers`, their `layer.ts`, never another Lambda's class | the same; review, the kernel's names |
 | `e2e/system` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓; and the API contract, its and the api's `./testing`, `core/queues` | the apps' `exports`, their `./testing` only |
-| `scripts` | `usage`'s entry, lazily in the command that refreshes the prices alone | `usage`'s, for its types | ✗ | `DatabaseClient`, lazily in that command alone | `/config` only | ✓ | TS2307, any workspace but `application`, the kernel and `packages`; review, the rest of the ✗ |
+| `scripts` | `usage`'s entry, lazily in the command that refreshes the prices alone | `usage`'s, for its types | ✗ | `DatabaseClient`, lazily in that command alone | `/config` only | ✓ | TS2307, any workspace but `domain`, `application`, the kernel and `packages`; review, the rest of the ✗ |
 
 - **Inside a module** the layers point inward too, each over the domain: `infra/` imports none of the
   module's other folders, `services/` it, `use-cases/` those two, `controllers/` those and
@@ -297,7 +297,7 @@ Where the app departs from the guide, on purpose:
 - **`kernel` is the platform, not DDD's shared kernel**
   ([domain-lives-in-modules](../../.claude/rules/principles/modules.md#domain-lives-in-modules)).
 - **The HTTP layer sits outside the modules**: the API contract,
-  `application/public/rest-api`, declares its groups over the modules' models.
+  `api/rest`, declares its groups over the modules' models.
 - **One glossary for the app**, not one per module, as the modules share few words.
 
 Two of the guide's diagrams contradict its text, so nothing here rests on them: the conformist is
@@ -373,9 +373,9 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | a repository's where as Drizzle's filter; the orders a read sorts by | `kernel/data/data-where.ts`, `data-entity-order.ts` | `Where`, `EntityOrder` |
 | the queues: a queue's class with its send, an app's list of queues and its handlers, and the hosts that run them | `core/packages/aws/queue/message-queue.ts`, `queues.ts`, `queue-poll.ts`, `sqs-event.ts` | `MessageQueue.Class<Self>()(name, { message, visibilityTimeout, maxReceiveCount })`, a queue's class: the `Context.Service` of its send; `MessageQueue.buildSend` and `buildConsume`, a queue's send over a host's and its run of a handler on a batch; `MessageQueue.layerClientFromConfig(config)`, the SQS client a process builds at the address, region and credentials its config reads (floci's `WORKAROUND` once); `Queues.make(<Queue>, …)`, an app's list: `classes`, the queues in the list's order, `decodeUrls` and the environment's URLs read by the list's names, the hosts' sends `layerSendFromUrls(urls)` and `layerSendFromBinding(declare)` (over Alchemy's `SQS.SendMessage`), and `handle`, which starts `QueueHandlers`, a list of pairs of a queue and its handler (`HandledQueue`): `handle`, `provide`, `map`, each pair, `fromConfig`, the pair a variable names, a pair's `poll(url)`, a process's long poll of its queue (`QueuePoll.poll`, each batch handed to its handler and deleted after), and its `consume(declare, leaves)`, a Lambda's, on Alchemy's event source, the services built once on its init's scope ([aws.md](aws.md#queues)) |
 | codecs whose failed encode or decode is a defect; a model's row coding, a read's rows into the model and a variant's make with its row, whose refused make dies; the id format's schema; a tagged union of models; the field a variant of a stored union never fills, and the field an insert alone sets; a new record's id and times, and what an insert of a model takes | `packages/schema/` | `SchemaCodec`, `SchemaRowCodec`, `SchemaId.build`, `SchemaUnion.toTagged`, `SchemaField.Never`, `SchemaField.InsertOnly`, `SchemaModel.generateFields`, `InsertOf` |
-| HTTP group | `application/public/rest-api/chat/chat.http.ts` | `ChatHttp` (`HttpApiGroup`) |
-| a module's wire shapes; the request's | `application/public/rest-api/chat/chat-api.model.ts`; `application/public/rest-api/request/request-api.model.ts` | `ApiChat` (`Chat.json.mapFields(…)`), `ApiRun`, `ApiMessage`; `RequestIssue`, `RequestInvalidError` |
-| the API contract: the groups assembled, the middlewares' definitions with the keys they provide; its entry, what the api and the interfaces' client read; the client its tests and the e2e send with | `application/public/rest-api/api.http.ts`, `application/public/rest-api/identity/identity.middleware.ts`, `application/public/rest-api/request/request.middleware.ts`; `application/public/rest-api/index.ts`; `application/public/rest-api/__tests__/testing/rest-api.test-layer.ts` | `Api`; `IdentityMiddleware`, which provides identity's `IdentityClaims` under the key `Identity`; `SchemaErrors`; `ApiClient`, `StrangerApiClient`, `layerApiClientTest` |
+| HTTP group | `api/rest/chat/chat.http.ts` | `ChatHttp` (`HttpApiGroup`) |
+| a module's wire shapes; the request's | `api/rest/chat/chat-api.model.ts`; `api/rest/request/request-api.model.ts` | `ApiChat` (`Chat.json.mapFields(…)`), `ApiRun`, `ApiMessage`; `RequestIssue`, `RequestInvalidError` |
+| the API contract: the groups assembled, the middlewares' definitions with the keys they provide; its entry, what the api and the interfaces' client read; the client its tests and the e2e send with | `api/rest/api.http.ts`, `api/rest/identity/identity.middleware.ts`, `api/rest/request/request.middleware.ts`; `api/rest/index.ts`; `api/rest/__tests__/testing/rest-api.test-layer.ts` | `Api`; `IdentityMiddleware`, which provides identity's `IdentityClaims` under the key `Identity`; `SchemaErrors`; `ApiClient`, `StrangerApiClient`, `layerApiClientTest` |
 | a middleware's layer, in the api's folder named as the contract's that holds the definition | `apps/server/identity/identity-middleware.layer.ts`, `apps/server/request/request-middleware.layer.ts` | `IdentityMiddlewareLayer`, `SchemaErrorsLayer` |
 | a module's service another module takes through its entry, one operation that hides the module's inner shape; here a kernel's generic tag extended with the module's owner type | `application/supporting/usage/services/user-llm-usage-meter.ts` | `UserLlmUsageMeter`, `LlmUsageMeter.Class` over `UserLlmUsageOwner` (`{ userId, purpose }`), implemented by `LlmUsageMeter.make` over `LlmUsageRepository`, which the chat's use cases bill through |
 | api handler | `apps/server/chat/chat.handler.ts` | `ChatHandler` (`HttpApiBuilder.group`) |
@@ -572,11 +572,11 @@ starts with its entry ([Add a module](#add-a-module)), which the model's imports
    given to its queue in `AppQueues`, the services it reads provided there by their `layer`; tsc
    asks for the handler, and the queue, its Lambda and its URL are derived.
 5. **The boundary.** The endpoints in its module's group,
-   `application/public/rest-api/<module>/<module>.http.ts`, a new module's group in a folder of its
+   `api/rest/<module>/<module>.http.ts`, a new module's group in a folder of its
    own, over the domain's ids, models and errors, each error with the status its class carries, a
    wire shape only where it differs from the model, in `<module>-api.model.ts` beside it
-   ([its CLAUDE.md](../../application/public/rest-api/CLAUDE.md)), a new group added to `Api` in
-   `application/public/rest-api/api.http.ts`, in the first `.add(…)` when its every endpoint needs a
+   ([its CLAUDE.md](../../api/rest/CLAUDE.md)), a new group added to `Api` in
+   `api/rest/api.http.ts`, in the first `.add(…)` when its every endpoint needs a
    user, else in the second, with `.middleware(IdentityMiddleware)` on each endpoint that needs one,
    since the middleware reaches only the groups added before it; its handlers in
    `apps/server/<module>/<module>.handler.ts`, a field the wire alone has added in that file, piped
@@ -669,9 +669,8 @@ Rule: [domain-lives-in-modules](../../.claude/rules/principles/modules.md#domain
    ([module-publishes-a-small-surface](../../.claude/rules/principles/imports.md#module-publishes-a-small-surface)).
 4. **The workspaces that import it** declare `@app-template/domain` and `@app-template/application`,
    whichever they read, in their `package.json`;
-   the web is none: its manifest refuses the module (TS2307) with no edit, and
-   `apps/ui/kernel/` and `apps/ui/application/`, which declare it for the contract, are refused the
-   module by a zone of `bunfig.toml`.
+   the web and what the interfaces share are none: their manifests, which list the contract at most,
+   refuse the module (TS2307) with no edit.
 5. **The docs.** The glossary gains the module's words.
 
 ## Boundary guards
@@ -689,7 +688,7 @@ for a handler).
 | `bun lint` `no-restricted-imports` and `no-restricted-syntax`, in the `[lint.rules]` of `bunfig.toml` | a `./` or `../` path: in `import` and `export … from` (the first); in `import()`, a type's `import('…')`, `vi.mock` and its kin (the second) | `make lint`, `pre-commit`, CI |
 | `bun lint` `no-restricted-imports` and `no-restricted-properties`, `@effect/ai-anthropic` | a client of the language model built outside `kernel/llm`: `AnthropicClient` of the package, a type import, `import *` and `export … from` too, the package's own paths `/AnthropicClient` and `/Generated`, and `Generated.make`; `LlmClient` and the two tests that ask its client say so by a disable | the same |
 | `bun lint` `import/no-cycle` | a cycle of value imports: two files, two modules, a kernel part and one that imports it, a module and its own entry | the same |
-| `bun lint` `import/no-restricted-paths`, a zone per line of a `CLAUDE.md` or a rule it holds | a file its folder may not import, by `import`, `import type`, `export … from`, `export *`, `import()` and `require()`: in `apps/ui/`, a package other than `packages/config`, and that one's `/writer`; in `apps/ui/packages/`, in `web-kit` the settings and `packages/`, and in `config` `web-kit`; in `apps/ui/web`, in a feature another feature, `app/` and a file of `pages/` but the route union, in `pages/` a file of `app/`, in both a file behind a feature's entry, in a feature's `.view` a `.component` of it, in the route union any part of the web, and in a `.page` and a feature effect/ui's kit, which they draw through `web-kit`; in a module, a file of a layer above, a part of the kernel, a package or a library its layer may not take, but what its row above leaves to review, a module of a less stable type, a file behind another module's entry, and `application/public/`; in `domain/`, a package but `schema`, a module of a less stable type and a file behind another module's entry; in `kernel/`, another part in `/config` and in `/data` (whose tests take `/config`), a queue in `/data`, and in a table a file of the data layer but a table; in `packages/`, in `schema` and in `config` a package above it, `testing` in its tests aside; in `application/public/`, the kernel and `packages`, and in its source a module's file and a library but `effect`; test support in production code, `use-cases` aside; in `apps/ui/application/` and `apps/ui/kernel/`, a backend's module; in `apps/ui/application/`, a file behind another module's entry, the API contract in a module's folder but `infra/`, in `domain/` another folder of a module and a file of `apps/ui/kernel/` but its models, in `infra/` and `services/` a layer above them; in `apps/ui/headless/`, a file behind another module's entry, in `queries/` and `commands/` a layer above them, and any subfolder of effect/ui (a renderer, its kit, its test drivers); effect/ui in `apps/ui/application/`, in `apps/ui/kernel/` but its `web-bootstrap/` and in `apps/ui/packages/` but its `web-kit/`; `apps/ui/kernel/web-bootstrap/` in `apps/ui/application/`, in `apps/ui/headless/` and in the kernel's other parts, in a web's `app/`, `pages/`, `features/` and `kit/` and in the part itself its `webPlugin`, and there, `app/bootstrap/server.ts` aside, and in `vite.config.ts` its `layerWebServer`; and `/testing/e2e` in a unit test | the same |
+| `bun lint` `import/no-restricted-paths`, a zone per line of a `CLAUDE.md` or a rule it holds | a file its folder may not import, by `import`, `import type`, `export … from`, `export *`, `import()` and `require()`: in `apps/ui/`, a package other than `packages/config`, and that one's `/writer`; in `apps/ui/packages/`, in `web-kit` the settings and `packages/`, and in `config` `web-kit`; in `apps/ui/web`, in a feature another feature, `app/` and a file of `pages/` but the route union, in `pages/` a file of `app/`, in both a file behind a feature's entry, in a feature's `.view` a `.component` of it, in the route union any part of the web, and in a `.page` and a feature effect/ui's kit, which they draw through `web-kit`; in a module, a file of a layer above, a part of the kernel, a package or a library its layer may not take, but what its row above leaves to review, a module of a less stable type, and a file behind another module's entry; in `domain/`, a package but `schema`, a module of a less stable type and a file behind another module's entry; in `kernel/`, another part in `/config` and in `/data` (whose tests take `/config`), a queue in `/data`, and in a table a file of the data layer but a table; in `packages/`, in `schema` and in `config` a package above it, `testing` in its tests aside; test support in production code, `use-cases` aside; in `apps/ui/application/`, a file behind another module's entry, the API contract in a module's folder but `infra/`, in `domain/` another folder of a module and a file of `apps/ui/kernel/` but its models, in `infra/` and `services/` a layer above them; in `apps/ui/headless/`, a file behind another module's entry, in `queries/` and `commands/` a layer above them, and any subfolder of effect/ui (a renderer, its kit, its test drivers); effect/ui in `apps/ui/application/`, in `apps/ui/kernel/` but its `web-bootstrap/` and in `apps/ui/packages/` but its `web-kit/`; `apps/ui/kernel/web-bootstrap/` in `apps/ui/application/`, in `apps/ui/headless/` and in the kernel's other parts, in a web's `app/`, `pages/`, `features/` and `kit/` and in the part itself its `webPlugin`, and there, `app/bootstrap/server.ts` aside, and in `vite.config.ts` its `layerWebServer`; and `/testing/e2e` in a unit test | the same |
 | `bun lint` `better-tailwindcss/*`, on the `.ts` files of the web and of `web-kit` | a class Tailwind does not know from `apps/ui/web/styles.css`, a colour, a text size, a font, a radius or a shadow written by hand (`bg-[#fff]`), two classes that set one property, a class name put together of parts; it reads the strings in a call of `.class` and in a constant named `…Look` or `…Looks`, and passes a class held by another name or returned by a function, one in a list joined inside `.class`, one set by `.attr('class', …)`, and two `.class` calls on one element that conflict | the same |
 | `bun lint` `import/no-extraneous-dependencies` | a value import of one of the root's `devDependencies` that the importer's `package.json` does not list (any other package it does not list is TS2307), and of a workspace's own devDependency outside its tests and a tool's config | the same |
 | the isolated linker with `tsc -b` | an import of a workspace the importer's `package.json` does not declare: the TS2307 cells of [Dependency rules](#dependency-rules) | TS2307 in `make typecheck` and at runtime |
@@ -705,8 +704,8 @@ Symptoms and fixes: [tooling.md › Troubleshooting](tooling.md#troubleshooting)
 The page of `apps/ui/web` is built, beside its own files, from `apps/ui/headless/`,
 `apps/ui/application/`, `apps/ui/kernel/`, `apps/ui/packages/`, the API contract, the domain's
 modules the contract takes, `packages/schema` and `packages/config`, which its
-settings are built with, and of the libraries from `effect` alone. The manifest of `domain/` and the
-zones over `application/public/`, `apps/ui/application/` and `apps/ui/kernel/` refuse a service, a
+settings are built with, and of the libraries from `effect` alone. The manifests of `domain/`,
+`api/`, `apps/ui/application/` and `apps/ui/kernel/` refuse a service, a
 table and the kernel there; a server import still reaches the browser through one of those packages
 growing one, and no guard sees it: a check of what the browser's bundle holds is the web framework's
 work. A type of server code named inside an expression in `apps/ui/packages/`, `export type X =

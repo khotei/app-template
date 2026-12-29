@@ -1,9 +1,9 @@
 import { assert, describe, it, layer } from '@effect/vitest'
 import { Array as Arr, Duration, Effect, Option, Ref, Schedule } from 'effect'
 
+import { ApiRun } from '@app-template/api/rest'
+import { ApiClient, StrangerApiClient } from '@app-template/api/rest/testing'
 import { UserMessageCreatedQueue } from '@app-template/application/chat/queues'
-import { ApiRun } from '@app-template/application/public/rest-api'
-import { ApiClient, StrangerApiClient } from '@app-template/application/public/rest-api/testing'
 import { ChatNotFoundError } from '@app-template/domain/chat'
 import { LlmUsageLimit, LlmUsageLimitReachedError } from '@app-template/domain/usage'
 import { buildAnthropicAnswer, buildAnthropicRefusal } from '@app-template/kernel/llm/testing'

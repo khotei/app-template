@@ -463,8 +463,8 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
   stays the fallback, taken only when a run shows `effect/ui` falling short, and on the owner's
   word.
 - **What the browser's bundle holds** is read by no gate (the owner's word, 2026-11-25); the lint
-  zones over the web, `apps/ui/`, `application/public/` and `domain/`, and the web's
-  manifest, hold what the browser imports.
+  zones over the web and `apps/ui/`, and the manifests of the web, `api/` and
+  `domain/`, hold what the browser imports.
 - **Open, and in no ticket yet.** The Cancel button of an answer being waited for (`POST
   /chats/:chatId/runs/:runId/cancel`), and what stands under a cancelled question: the web knows the
   status `cancelled` and draws nothing for it. The Retry button of a failed reply (`POST
@@ -833,7 +833,7 @@ The docs:
 - Two of the README's images draw the older folders (`.misc/readme/build.py`). The rings
   (`architecture`) list "tables, entities, repositories" in the data box and `queues/` and
   `adapters/` at a module's root, their boundary lacks `core/queues`, their behaviour
-  `application/public/` and `apps/ui/application/`, and their modules line `usage`, which needs a layout
+  `api/` and `apps/ui/application/`, and their modules line `usage`, which needs a layout
   change. "How a module is cut" (`module_design`) names `queues/` and `adapters/` without `infra/`,
   and gives an order of calls inside one module to "a role-named service", not to a use case.
 

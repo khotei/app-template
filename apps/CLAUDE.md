@@ -3,7 +3,7 @@
 The processes' code: `server` (the api, HTTP), `workers` (queue messages) and `ui/web` (an
 `effect/ui` page the server renders and the browser hydrates); and, as no process, what the
 interfaces share, `ui/headless`, `ui/application`, `ui/kernel` and `ui/packages`. The API contract is
-`@app-template/application/public/rest-api`, the app's queues `@app-template/queues` in `core/`.
+`@app-template/api/rest`, the app's queues `@app-template/queues` in `core/`.
 
 - An app imports no app, but an interface of `ui/` what the interfaces share.
 - An app's layers are one class, `<App>App` in `<app>.layer.ts`: `layer`, the same on every host,

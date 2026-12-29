@@ -13,7 +13,7 @@
     "./chat/testing": "./core/chat/__tests__/testing/index.ts"
   },
   "dependencies": {
-    "@app-template/application": "workspace:*",
+    "@app-template/api": "workspace:*",
     "@app-template/ui-kernel": "workspace:*",
     "effect": "catalog:effect"
   },

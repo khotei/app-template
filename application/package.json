@@ -7,10 +7,8 @@
     "#identity/*": "./generic/identity/*.ts",
     "#user/*": "./generic/user/*.ts",
     "#usage/*": "./supporting/usage/*.ts",
-    "#rest-api/*": "./public/rest-api/*.ts",
     "#testing/chat/*": "./core/chat/__tests__/testing/*.ts",
-    "#testing/usage/*": "./supporting/usage/__tests__/testing/*.ts",
-    "#testing/rest-api/*": "./public/rest-api/__tests__/testing/*.ts"
+    "#testing/usage/*": "./supporting/usage/__tests__/testing/*.ts"
   },
   "exports": {
     "./chat": "./core/chat/index.ts",
@@ -18,10 +16,8 @@
     "./identity": "./generic/identity/index.ts",
     "./user": "./generic/user/index.ts",
     "./usage": "./supporting/usage/index.ts",
-    "./public/rest-api": "./public/rest-api/index.ts",
     "./chat/testing": "./core/chat/__tests__/testing/index.ts",
-    "./usage/testing": "./supporting/usage/__tests__/testing/index.ts",
-    "./public/rest-api/testing": "./public/rest-api/__tests__/testing/index.ts"
+    "./usage/testing": "./supporting/usage/__tests__/testing/index.ts"
   },
   "dependencies": {
     "@app-template/core-packages": "workspace:*",

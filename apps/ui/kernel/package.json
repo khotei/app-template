@@ -15,7 +15,7 @@
     "./web-bootstrap/vite": "./web-bootstrap/web-plugin.util.ts"
   },
   "dependencies": {
-    "@app-template/application": "workspace:*",
+    "@app-template/api": "workspace:*",
     "@tailwindcss/vite": "catalog:web",
     "effect": "catalog:effect",
     "vite": "catalog:tools"

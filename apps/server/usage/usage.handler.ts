@@ -1,7 +1,7 @@
 import { Effect } from 'effect'
 import { HttpApiBuilder } from 'effect/http-api'
 
-import { Api, Identity } from '@app-template/application/public/rest-api'
+import { Api, Identity } from '@app-template/api/rest'
 import { UserLlmUsageCalculator } from '@app-template/application/usage'
 
 export const UsageHandler = HttpApiBuilder.group(

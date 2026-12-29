@@ -1,6 +1,6 @@
 ---
 paths:
-  - "domain/**/*.ts"
+  - "api/**/*.ts"
   - "application/**/*.ts"
   - "apps/**/*.ts"
   - "core/**/*.ts"

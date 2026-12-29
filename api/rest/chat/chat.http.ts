@@ -27,7 +27,7 @@ import {
   ApiRun,
   ApiUserMessage,
   ApiUserMessageFields,
-} from '#rest-api/chat/chat-api.model'
+} from '#rest/chat/chat-api.model'
 
 const chatPath = { chatId: ChatId }
 

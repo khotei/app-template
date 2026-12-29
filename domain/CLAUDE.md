@@ -16,8 +16,9 @@ access, is its folder of the same name in `application/`.
   module's own folder in `application/` or an interface calls. One more module that is read here
   takes its bare alias `#<module>` in the manifest.
 - It imports `effect`, another module's entry, `@app-template/packages/schema` and `type-fest` for
-  types, nothing else, and no Bun or Node built-in, as a browser loads it; never the kernel, so a
-  value its table declares (a limit, an enum's values) the model declares again.
+  types, nothing else, and nothing of Bun or Node, as a browser loads it (`tsc` lets an import of
+  `bun` pass); never the kernel, so a value its table declares (a limit, an enum's values) the model
+  declares again.
 - `user` holds the user's model and id and imports no module; `identity` and `usage` import `user`.
 - Every rule group, and every pure unit that holds a model's value, sits here.
 - Rule groups by kind: `<Model>Policy` (`ensure…`, `is…`, `build…` of what they compare);

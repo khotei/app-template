@@ -8,7 +8,7 @@ paths:
   - "application/*/*/controllers/**"
   - "core/packages/db/**"
   - "packages/schema/**"
-  - "application/public/rest-api/**"
+  - "api/rest/**"
 ---
 
 # Data: one declaration of a record, one crossing, Effect's model variants
