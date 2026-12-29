@@ -1,13 +1,6 @@
 export { AskMessage } from '#chat/commands/ask-message.command'
 export { CreateChat } from '#chat/commands/create-chat.command'
 export {
-  ChatNotFoundError,
-  LlmUsageGlobalBudgetReachedError,
-  LlmUsageLimitReachedError,
-  RunActiveError,
-  RunLimitReachedError,
-} from '#chat/infra/chat.repository'
-export {
   AskDelivery,
   AskFormLogic,
   AskFormMessage,

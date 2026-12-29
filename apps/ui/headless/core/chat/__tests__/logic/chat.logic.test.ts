@@ -2,8 +2,9 @@ import { assert, describe, it } from '@effect/vitest'
 import { Effect } from 'effect'
 import { Story } from 'effect/ui/testing'
 
+import { awaitedMessages, chatId, repliedMessages } from '@app-template/ui/chat/testing'
+
 import { ChatLogic } from '#chat/logic/chat.logic'
-import { awaitedMessages, chatId, repliedMessages } from '#testing/chat/chat.test-fixture'
 
 describe('ChatLogic', () => {
   it.effect('tells of a reply that came while the chat was open', () =>

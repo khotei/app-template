@@ -1,11 +1,11 @@
 import { Match, Option, Schema } from 'effect'
 import { Command, Component, UiSchema } from 'effect/ui'
 
+import { AskRefusedError } from '@app-template/ui/chat'
+import { ChatId, MessageText } from '@app-template/ui/chat/domain'
+
 import { AskMessage } from '#chat/commands/ask-message.command'
 import { CreateChat } from '#chat/commands/create-chat.command'
-import { ChatId } from '#chat/domain/chat/chat.util'
-import { MessageText } from '#chat/domain/message/message.util'
-import { AskRefusedError } from '#chat/infra/chat.repository'
 
 /**
  * Where the last ask of the draft stands. Of the client's errors it holds the refusals alone: one

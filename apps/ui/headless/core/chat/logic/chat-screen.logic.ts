@@ -2,9 +2,8 @@ import { Array as Arr, Duration, Match, Option, Schema } from 'effect'
 import { AsyncResult } from 'effect/reactivity'
 import { UiSchema } from 'effect/ui'
 
-import { MessagePolicy } from '#chat/domain/message/message-policy'
-import { Message } from '#chat/domain/message/message.model'
-import type { ListMessagesError } from '#chat/infra/chat.repository'
+import type { ListMessagesError } from '@app-template/ui/chat'
+import { Message, MessagePolicy } from '@app-template/ui/chat/domain'
 
 /** Empty only while no read has succeeded: a chat is made with its first message. */
 const read = { messages: Schema.Array(Message) }

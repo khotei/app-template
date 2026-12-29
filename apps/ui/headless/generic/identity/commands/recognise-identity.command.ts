@@ -8,7 +8,7 @@ import { ApiClient, ApiError, IdentityUnknownError } from '@app-template/ui-kern
  * which fails with `IdentityUnknownError` where the browser kept no cookie.
  */
 export class RecogniseIdentity extends Command.Service<RecogniseIdentity>()(
-  '@app-template/apps/ui/application/generic/identity/commands/RecogniseIdentity',
+  '@app-template/apps/ui/headless/generic/identity/commands/RecogniseIdentity',
   { error: Schema.Union([ApiError, IdentityUnknownError]), success: Schema.Void },
 ) {
   static readonly layer = RecogniseIdentity.toLayer(

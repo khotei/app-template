@@ -8,11 +8,10 @@ import {
   otherShapeError,
   unreachedError,
 } from '@app-template/ui-kernel/api-client/testing'
+import type { ListMessagesError } from '@app-template/ui/chat'
+import { awaitedMessages, chatNotFoundError, repliedMessages } from '@app-template/ui/chat/testing'
 
-import type { ListMessagesError } from '#chat/infra/chat.repository'
 import { ChatScreen, ChatScreenPolicy } from '#chat/logic/chat-screen.logic'
-import { chatNotFoundError } from '#testing/chat/chat-api.test-fixture'
-import { awaitedMessages, repliedMessages } from '#testing/chat/chat.test-fixture'
 
 const none = { messages: [] }
 const awaited = { messages: awaitedMessages }

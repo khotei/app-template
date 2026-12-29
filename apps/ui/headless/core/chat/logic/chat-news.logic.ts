@@ -1,7 +1,7 @@
 import { Array as Arr, Option, Schema } from 'effect'
 
-import { Message } from '#chat/domain/message/message.model'
-import type { RunStatus } from '#chat/domain/run/run.model'
+import { Message, type RunStatus } from '@app-template/ui/chat/domain'
+
 import { ChatScreen } from '#chat/logic/chat-screen.logic'
 
 /** What came to a chat while it was open, which an interface tells a user who does not look. */
