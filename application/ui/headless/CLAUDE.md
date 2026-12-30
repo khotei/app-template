@@ -6,11 +6,10 @@ phone draws it, each with views of its own; one with no screen (a bot) takes
 `application/ui/modules` and, of this folder, the texts alone.
 
 - A module `application/ui/headless/<type>/<module>/` takes the type and the name of the module of
-  `application/ui/modules` it stands over; `identity` and `api-failure`, which have
-  none, are generic. It
-  holds, each folder only where it has files: `queries/` and `commands/`, the reads and the acts;
-  `logic/`, a screen's state with no view, what a failed call means to the user (`ApiFailure`), and
-  the texts that say those states in words.
+  `application/ui/modules` it stands over; `identity` and `api-failure`, which have none, are
+  generic. It holds, each folder only where it has files: `queries/` and `commands/`, the reads and
+  the acts; `logic/`, a screen's state with no view, what a failed call means to the user
+  (`ApiFailure`), and the texts that say those states in words.
 - Order inside a module: `queries/` ← `commands/` ← `logic/`.
 - A text says what happened, in words any interface can say. What its user does next ("Reload the
   page.") is the interface's.

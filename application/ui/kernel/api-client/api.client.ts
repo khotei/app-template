@@ -14,7 +14,7 @@ const listenTo = <Tag extends ApiClientEvent['_tag'], A>(
 ): Stream.Stream<A, never, ApiClientEvents> =>
   Stream.unwrap(Effect.map(ApiClientEvents, ({ subscribe }) => subscribe)).pipe(
     Stream.filter(ApiClientEvent.$is(tag)),
-    Stream.map(handler),
+    Stream.map((event) => handler(event)),
   )
 
 /**

@@ -325,8 +325,9 @@ application/ui/{modules,headless,kernel,packages}   was ui/{application,headless
   specifier is its name and a short path: "app-tempalate is start! anything else should respect it"
   (over the scopes `@core/…` and `@ui/…`, proposed to keep eight manifests), "make export via index,
   without deep where it is possible", "and leave testing etc", "/core/chat /ui/chat". What a reader
-  must not load stays behind an entry of its own: test support, `/data/migrations`, `/llm/model`,
-  `/chat/queues`, `bootstrap/{browser,server,vite}`, `styles.css`.
+  must not load stays behind an entry of its own (the rule `module-publishes-a-small-surface` says
+  so now): test support, `/data/migrations`, `/llm/model`, `/chat/queues`,
+  `bootstrap/{browser,server,vite}`, `styles.css`.
 - `[D]` 2026-12-30 `kernel` and `packages` leave the specifier as `modules` did, "ok", after
   "Research how top-companies do when organise monorepos and modules" (two researchers, `opus
   high`): of 14 open monorepos none has such a segment (Kibana's `src/core/packages/http/server` is
@@ -335,10 +336,8 @@ application/ui/{modules,headless,kernel,packages}   was ui/{application,headless
   common root, and the sides keep server code out of the page.
 - `[D:ai]` The cost: one manifest links every library to every folder of a side, and `exports` no
   longer hides a file inside it. In their place stand the `references` of a `tsconfig.json` per
-  folder and 15 lint
-  zones. The review (`opus high`) probed 56 imports: an index inside `kernel/data/` and four
+  folder and 15 lint zones. The review (`opus high`) probed 56 imports: an index inside `kernel/data/` and four
   libraries were still open, and are closed; a type written `import('…')` passes every zone.
-
 - `[D]` 2026-12-30 The client tells facts alone, "onRequest onSuccseed onFail", and what a failure
   means is the interfaces' ("called (user) will decide by him self when it lost in headles create
   such component (this is more like business rule)"): `ApiFailure.onLost` (no answer, a 5xx) and

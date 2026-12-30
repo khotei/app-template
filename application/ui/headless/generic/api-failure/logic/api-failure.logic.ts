@@ -20,15 +20,18 @@ export class ApiFailure {
   static readonly onLost = <Message>(message: () => Message) =>
     Subscription.make(
       'ApiLost',
-      ApiClient.onFail(ApiFailurePolicy.isLost).pipe(Stream.filter(Boolean), Stream.map(message)),
+      ApiClient.onFail((event) => event).pipe(
+        Stream.filter((event) => ApiFailurePolicy.isLost(event)),
+        Stream.map(() => message()),
+      ),
     )
 
   static readonly onUserUnknown = <Message>(message: () => Message) =>
     Subscription.make(
       'UserUnknown',
-      ApiClient.onFail(ApiFailurePolicy.isUserUnknown).pipe(
-        Stream.filter(Boolean),
-        Stream.map(message),
+      ApiClient.onFail((event) => event).pipe(
+        Stream.filter((event) => ApiFailurePolicy.isUserUnknown(event)),
+        Stream.map(() => message()),
       ),
     )
 }

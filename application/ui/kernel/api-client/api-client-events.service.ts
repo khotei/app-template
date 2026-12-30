@@ -14,8 +14,8 @@ import { HttpClient } from 'effect/http'
 type Request = { readonly method: string; readonly url: string }
 
 /**
- * What became of one request to the api: it was sent; it succeeded; or it failed, with the status of
- * the api's answer, or none where the api was not reached.
+ * A step of one request to the api: it was sent, it succeeded, or it failed, with the status of the
+ * api's answer, or none where the api was not reached.
  */
 export type ApiClientEvent = Data.TaggedEnum<{
   RequestFailed: Types.Simplify<Request & { readonly status: Option.Option<number> }>
