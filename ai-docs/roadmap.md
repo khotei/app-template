@@ -35,7 +35,7 @@ A ticket's branches, their merges and where its rounds stay:
 | # | Ticket | Type | Depends on | Status |
 |---|---|---|---|---|
 | 9 | [`aws-deployment`](#9-aws-deployment) | `feat` | — | planned |
-| 12 | [`template-handoff`](#12-template-handoff) | `chore` | 9, 43 to 53 | planned |
+| 12 | [`template-handoff`](#12-template-handoff) | `chore` | 9, 45 to 53 | planned |
 | 16 | [`shared-files`](#16-shared-files) | `feat` | — | paused: attachments removed, to be rethought |
 | 18 | [`assistant-files`](#18-assistant-files) | `feat` | — | paused: attachments removed, to be rethought |
 | 33 | [`security-hardening`](#33-security-hardening) | `fix` | — | planned |
@@ -44,13 +44,12 @@ A ticket's branches, their merges and where its rounds stay:
 | 39 | [`active-runs-hardening`](#39-active-runs-hardening) | `feat` | — | planned |
 | 40 | [`strict-checks`](#40-strict-checks) | `chore` | — | planned: researched and sized, part built by `chat-domain-unions` |
 | 41 | [`browser-tests`](#41-browser-tests) | `test` | `chat-window` L1 | planned |
-| 43 | [`app-shell`](#43-app-shell) | `feat` | — | planned |
-| 45 | [`chat-list`](#45-chat-list) | `feat` | 43 | planned |
+| 45 | [`chat-list`](#45-chat-list) | `feat` | — | planned |
 | 46 | [`chat-title`](#46-chat-title) | `feat` | 45, 48 | planned |
 | 47 | [`chat-actions`](#47-chat-actions) | `feat` | 45 | planned |
 | 48 | [`chat-history`](#48-chat-history) | `feat` | — | planned |
 | 50 | [`chat-waiting`](#50-chat-waiting) | `feat` | 48 | planned |
-| 52 | [`usage-limit`](#52-usage-limit) | `feat` | 43, 48 | planned |
+| 52 | [`usage-limit`](#52-usage-limit) | `feat` | 48 | planned |
 | 53 | [`sign-in-page`](#53-sign-in-page) | `feat` | — | planned |
 
 ### 9. `aws-deployment`
@@ -405,10 +404,10 @@ A ticket's branches, their merges and where its rounds stay:
   - What answers for the language model, as every ask of the running app is billed: the stub of the
     load stand ([From `chat-domain-unions`](#from-chat-domain-unions)) would serve both.
 
-### 43 to 53: the chat
+### 45 to 53: the chat
 
 What stands between the first step of the lab `chat-window` (its L1: ask, and see the reply in plain
-text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
+text) and a chat a user works in: tickets [`chat-list`](#45-chat-list) to
 [`sign-in-page`](#53-sign-in-page). This section holds what they share.
 
 - **Goal.** The owner, 2026-12-29: "step by step reach ready working chat", each step a pull request
@@ -423,11 +422,11 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
 
   ```mermaid
   graph LR
-    L1["chat-window L1"] --> S["app-shell"] --> CL["chat-list"] --> CA["chat-actions"]
+    L1["chat-window L1"] --> CL["chat-list"] --> CA["chat-actions"]
     L1 --> CH["chat-history"] --> CT["chat-title"]
     CL --> CT
     CH --> CW["chat-waiting"]
-    S --> UL["usage-limit"]
+    L1 --> UL["usage-limit"]
     CH --> UL
     L1 --> SI["sign-in-page"]
   ```
@@ -459,15 +458,6 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
   with one never closed all that follows it
   (`repos/effect/packages/effect/src/ui/html/internal/markdown.ts:838`); the reply's Copy still holds
   it.
-
-### 43. `app-shell`
-
-- **Goal.** The app has its side panel: open, narrow, and a drawer on a phone, with New chat and the
-  guest's card.
-- **Scope.** `AppShell` around the home page and a chat; `Drawer`, `Tooltip`, a row of the panel. The
-  kit gains what the design draws here first: glass at 62 %, a lit button, the icons of the panel,
-  and the thin stroke of an `IconButton`.
-- **Out of scope.** The list and the limit; the menu of a signed-in user.
 
 ### 45. `chat-list`
 
@@ -859,6 +849,13 @@ Limits:
   medium size (`llm.client.ts`).
 - (2026-12-29) Node's 300 s limit, a `WORKAROUND`, cuts silence alone and may go
   (`apps/workers/workers.layer.ts`).
+
+### From `app-shell`
+
+- (2026-12-29) In a window as low as 320×256 (a desktop at 400 % zoom) the phone's header leaves one
+  line of a chat in sight, though all of it can be scrolled to (`app-shell.component.ts`, `header`).
+- (2026-12-29) New chat pressed in the drawer on `/` itself gives the focus to the drawer's button,
+  not to the field, as from a chat (`app-shell.component.ts`, `onNewChat`).
 
 ## Ideas to weigh
 
