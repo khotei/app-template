@@ -14,8 +14,8 @@ import {
   repliedMessages,
 } from '@app-template/ui/chat/testing'
 
-import { AskForm } from '#chat/ask-form.component'
 import { ChatNoDeps } from '#chat/chat.component'
+import { AskForm } from '#chat/elements/ask-form/ask-form.component'
 
 /** The chat, with a word in each slot, which its page fills. */
 const openChat = HtmlScene.make(

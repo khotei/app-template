@@ -12,7 +12,7 @@ import {
   AskFormLogic,
   AskFormMessage,
   AskFormPolicy,
-} from '#headless/chat/logic/ask-form.logic'
+} from '#headless/chat/elements/ask-form/ask-form.logic'
 
 const text = firstQuestion
 const longer = `${text} in May`

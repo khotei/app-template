@@ -790,12 +790,6 @@ Limits:
     api's start (`ServerApp.layer`, `apps/server/server.layer.ts`); read per ask instead, AppConfig's
     source would change no reader's shape (speculative).
 
-The docs:
-
-- The images of `.misc/readme/` are shown nowhere since the README took those of `ai-docs/images/`.
-  The folder goes together with the filter `.misc/**/*.py` of the comments' rule, which then matches
-  no file and fails `make docs`, so on the owner's word.
-
 ### From `rules-alignment`
 
 - The lab skill's Outside pass hands `code-review` a `<level> <base>`, a base alone, where the skill

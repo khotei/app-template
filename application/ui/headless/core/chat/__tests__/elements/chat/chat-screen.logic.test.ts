@@ -14,7 +14,7 @@ import {
   repliedMessages,
   sureMessage,
 } from '#chat/testing'
-import { ChatScreen, ChatScreenPolicy } from '#headless/chat/logic/chat-screen.logic'
+import { ChatScreen, ChatScreenPolicy } from '#headless/chat/elements/chat/chat-screen.logic'
 
 const none = { messages: [] }
 const awaited = { messages: awaitedMessages }
