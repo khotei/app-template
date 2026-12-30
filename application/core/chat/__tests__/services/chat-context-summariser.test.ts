@@ -1,30 +1,30 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect } from 'effect'
+import { Effect, Option } from 'effect'
 
 import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 import { recordBilledOwners } from '@app-template/application/usage/testing'
 
-import { ChatPromptBuilder } from '#chat/domain/chat/chat-prompt-builder'
+import type { ChatContextCut } from '#chat/domain/chat-context/chat-context-cutter'
+import { ChatPromptBuilder } from '#chat/domain/chat-llm/chat-prompt-builder'
 import { ChatContextSummariser } from '#chat/services/chat-context-summariser'
 import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
 import {
   assistantMessageAt,
   assistantOverloaded,
   owner,
-  summaryMessage,
   userMessageAt,
 } from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 
+const asked = userMessageAt(1, 'x'.repeat(300))
+const lastKept = userMessageAt(3, 'x'.repeat(100))
+
 /** A cut that keeps the last message and summarises the two before it, after the old summary. */
-const cut = {
-  remain: [userMessageAt(3, 'x'.repeat(100))],
-  toSummarise: [
-    summaryMessage('A summary.'),
-    userMessageAt(1, 'x'.repeat(300)),
-    assistantMessageAt(2, 'x'.repeat(100)),
-  ],
-} as const
+const cut: ChatContextCut = {
+  context: Option.some({ compacted: 'A summary.', headMessageId: asked.id }),
+  remain: [lastKept],
+  toSummarise: [asked, assistantMessageAt(2, 'x'.repeat(100))],
+}
 
 // No repository is mocked: a read or a write the summary makes dies, failing the case.
 describe('ChatContextSummariser', () => {
@@ -42,7 +42,7 @@ describe('ChatContextSummariser', () => {
           const context = yield* summariser.summarise(owner, cut)
 
           assert.deepStrictEqual(yield* assistant.summaryPrompts, [
-            ChatPromptBuilder.buildSummary(cut.toSummarise),
+            ChatPromptBuilder.buildSummaryPrompt(cut.context, cut.toSummarise),
           ])
           assert.deepStrictEqual(yield* meter.billed, [
             {
@@ -52,7 +52,7 @@ describe('ChatContextSummariser', () => {
           ])
           assert.deepStrictEqual(context, {
             compacted: 'A newer summary.',
-            headMessageId: cut.remain[0].id,
+            headMessageId: lastKept.id,
           })
         }).pipe(
           Effect.provide(layerChatTest({}, { assistant: assistant.layer, meter: meter.layer })),

@@ -693,7 +693,7 @@ item moves it into its own `Later` and deletes it here.
   message holds ids alone, never a text.
 
 - (2026-12-29) A question whose reply failed or was cancelled is sent with a label of how it ended
-  (`ChatContextBuilder.build`), in one user turn with the question after it, as `groupMessages` of
+  (`ChatMessagePromptBuilder`), in one user turn with the question after it, as `groupMessages` of
   Effect's `AnthropicLanguageModel` joins neighbours of one role as text blocks of one turn. How
   the model weighs the label, and whether it still answers the old question too, needs a live call
   and was not run.

@@ -1,9 +1,9 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Option, Schema } from 'effect'
 
-import { ChatContextBuilder } from '#chat/domain/chat-context/chat-context-builder'
 import { ChatContextCutter } from '#chat/domain/chat-context/chat-context-cutter'
-import { AssistantMessage, type ContextMessage, Message } from '#chat/domain/message/message.model'
+import type { ChatContext } from '#chat/domain/chat-context/chat-context.model'
+import { AssistantMessage, Message } from '#chat/domain/message/message.model'
 import { CompletedRun } from '#chat/domain/run/run.model'
 import {
   answeredBy,
@@ -14,7 +14,6 @@ import {
   queuedRun,
   runUsage,
   startedRun,
-  summaryMessage,
   userMessageAt,
 } from '#testing/chat/chat.test-fixture'
 
@@ -47,13 +46,15 @@ const sized = (messages: ReadonlyArray<Message>, tokens: number) => {
 
 /** A cut as a case expects it, what remains a plain list. */
 type ExpectedCut = {
+  readonly context: Option.Option<ChatContext>
   readonly remain: ReadonlyArray<Message>
-  readonly toSummarise: ReadonlyArray<ContextMessage>
+  readonly toSummarise: ReadonlyArray<Message>
 }
 
 /** `messages` cut before the message at `index`, which drops some: those before it to summarise. */
 const cutBefore = (messages: ReadonlyArray<Message>, index: number) =>
   Option.some<ExpectedCut>({
+    context: Option.none(),
     remain: Arr.drop(messages, index),
     toSummarise: Arr.take(messages, index),
   })
@@ -125,7 +126,7 @@ describe('ChatContextCutter.cutIfDue', () => {
 
     assert.deepStrictEqual(
       ChatContextCutter.cutIfDue(messages, due(1000)),
-      Option.some<ExpectedCut>({ remain: messages, toSummarise: messages }),
+      Option.some<ExpectedCut>({ context: Option.none(), remain: messages, toSummarise: messages }),
     )
   })
 
@@ -157,21 +158,23 @@ describe('ChatContextCutter.cutIfDue', () => {
   it('summarises every message when no completed Run wrote one', () => {
     assert.deepStrictEqual(
       ChatContextCutter.cutIfDue(asked, due(1000)),
-      Option.some<ExpectedCut>({ remain: asked, toSummarise: asked }),
+      Option.some<ExpectedCut>({ context: Option.none(), remain: asked, toSummarise: asked }),
     )
   })
 
-  it('opens what it summarises with the summary the context held', () => {
+  it('hands on the context it was given, for its summary to be carried over', () => {
     const messages = sized(even, 900)
+    const context = Option.some({ compacted: 'A summary.', headMessageId: messageId })
 
     assert.deepStrictEqual(
       ChatContextCutter.cutIfDue(messages, {
         ...due(1000),
-        context: Option.some({ compacted: 'A summary.', headMessageId: messageId }),
+        context,
       }),
       Option.some<ExpectedCut>({
+        context,
         remain: Arr.drop(messages, 4),
-        toSummarise: [summaryMessage('A summary.'), ...Arr.take(messages, 4)],
+        toSummarise: Arr.take(messages, 4),
       }),
     )
   })
@@ -181,7 +184,7 @@ describe('ChatContextCutter.cutIfDue', () => {
   })
 
   it.prop(
-    'leaves a tail of at least one message and summarises those before it as they are sent, or all when none are',
+    'leaves a tail of at least one message and summarises those before it, or all when none are',
     {
       limit: Schema.Int.check(Schema.isBetween({ maximum: 100_000, minimum: 1 })),
       messages: Schema.Array(Message).check(Schema.isBetweenLength(1, 8)),
@@ -194,10 +197,7 @@ describe('ChatContextCutter.cutIfDue', () => {
       const head = messages.length - remain.length
       assert.isNotEmpty(remain)
       assert.deepStrictEqual<ReadonlyArray<Message>>(remain, Arr.drop(messages, head))
-      assert.deepStrictEqual(
-        toSummarise,
-        ChatContextBuilder.build(Option.none(), head === 0 ? messages : Arr.take(messages, head)),
-      )
+      assert.deepStrictEqual(toSummarise, head === 0 ? messages : Arr.take(messages, head))
     },
   )
 })

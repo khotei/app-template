@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Option } from 'effect'
 import { Prompt } from 'effect/ai'
 
-import { ChatPromptBuilder } from '#chat/domain/chat/chat-prompt-builder'
+import { ChatPromptBuilder } from '#chat/domain/chat-llm/chat-prompt-builder'
 import {
   assistantMessageAt,
   cancelledRun,
@@ -21,10 +21,10 @@ const partsOf = ({ content }: Prompt.Prompt) => {
   }
 }
 
-describe('ChatPromptBuilder.buildReply', () => {
+describe('ChatPromptBuilder.buildReplyPrompt', () => {
   it("instructs the chat's assistant, over its context, each message by who says it", () => {
     const { instructions, messages } = partsOf(
-      ChatPromptBuilder.buildReply(
+      ChatPromptBuilder.buildReplyPrompt(
         Option.some({ compacted: 'A summary.', headMessageId: ofWhat.id }),
         [ofWhat, assistantMessageAt(4, 'A cat.'), userMessageAt(5, 'Whose?', cancelledRun)],
       ),
@@ -46,8 +46,8 @@ describe('ChatPromptBuilder.buildReply', () => {
   it("opens a chat's next prompt with the whole of its last one, so the provider's cached prefix holds", () => {
     const asked = [userMessageAt(1, 'What is this?'), assistantMessageAt(2, 'A photo.'), ofWhat]
 
-    const last = ChatPromptBuilder.buildReply(Option.none(), asked)
-    const next = ChatPromptBuilder.buildReply(Option.none(), [
+    const last = ChatPromptBuilder.buildReplyPrompt(Option.none(), asked)
+    const next = ChatPromptBuilder.buildReplyPrompt(Option.none(), [
       ...asked,
       assistantMessageAt(4, 'A cat.'),
       userMessageAt(5, 'Whose?'),
@@ -57,10 +57,13 @@ describe('ChatPromptBuilder.buildReply', () => {
   })
 })
 
-describe('ChatPromptBuilder.buildSummary', () => {
-  it("asks for a summary in one user message, the messages' transcript apart from the request", () => {
+describe('ChatPromptBuilder.buildSummaryPrompt', () => {
+  it("asks for a summary in one user message, the context's transcript apart from the request", () => {
     const { instructions, messages } = partsOf(
-      ChatPromptBuilder.buildSummary([ofWhat, assistantMessageAt(4, 'A cat.')]),
+      ChatPromptBuilder.buildSummaryPrompt(
+        Option.some({ compacted: 'A summary.', headMessageId: ofWhat.id }),
+        [ofWhat, assistantMessageAt(4, 'A cat.'), userMessageAt(5, 'Whose?', cancelledRun)],
+      ),
     )
 
     assert.include(instructions, 'You summarise the earlier part of a conversation')
@@ -71,10 +74,19 @@ describe('ChatPromptBuilder.buildSummary', () => {
           [
             '<conversation>',
             '<message author="user">',
+            summaryMessage('A summary.').text,
+            '</message>',
+            '<message author="user">',
             'Of what?',
             '</message>',
             '<message author="assistant">',
             'A cat.',
+            '</message>',
+            '<message author="user">',
+            'Whose?',
+            '</message>',
+            '<message author="user">',
+            '[The user stopped this request before it was answered]',
             '</message>',
             '</conversation>',
             '',
@@ -87,10 +99,10 @@ describe('ChatPromptBuilder.buildSummary', () => {
   })
 })
 
-describe('ChatPromptBuilder.buildTitle', () => {
+describe('ChatPromptBuilder.buildTitlePrompt', () => {
   it("asks for a title within the title's bound, over the text the chat opens with", () => {
     const { instructions, messages } = partsOf(
-      ChatPromptBuilder.buildTitle('Plan a weekend in Lisbon'),
+      ChatPromptBuilder.buildTitlePrompt('Plan a weekend in Lisbon'),
     )
 
     assert.include(instructions, 'Write a title of at most 120 characters')
@@ -99,7 +111,7 @@ describe('ChatPromptBuilder.buildTitle', () => {
 
   it('sends the opening of a longer text alone', () => {
     const { messages } = partsOf(
-      ChatPromptBuilder.buildTitle(`${'a'.repeat(2_000)}${'b'.repeat(1_000)}`),
+      ChatPromptBuilder.buildTitlePrompt(`${'a'.repeat(2_000)}${'b'.repeat(1_000)}`),
     )
 
     assert.deepStrictEqual(messages, Prompt.make('a'.repeat(2_000)))

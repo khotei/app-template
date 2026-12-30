@@ -6,8 +6,8 @@ import { DbTransaction } from '@app-template/packages/db'
 
 import { ChatContextCutter } from '#chat/domain/chat-context/chat-context-cutter'
 import type { ChatContext } from '#chat/domain/chat-context/chat-context.model'
+import { ChatPromptBuilder } from '#chat/domain/chat-llm/chat-prompt-builder'
 import { ChatFactory } from '#chat/domain/chat/chat-factory'
-import { ChatPromptBuilder } from '#chat/domain/chat/chat-prompt-builder'
 import { MessageFactory } from '#chat/domain/message/message-factory'
 import { RunPolicy } from '#chat/domain/run/run-policy'
 import { RunTransition } from '#chat/domain/run/run-transition'
@@ -53,7 +53,10 @@ export class ReplyToMessageUseCase extends Context.Service<
       where: ReplyToMessageWhere,
     ) => Effect.Effect<
       void,
-      ChatAssistantError<'reply'> | RunFinishedError | RunNotFoundError | RunStartedError
+      | ChatAssistantError<'generateMessageReply'>
+      | RunFinishedError
+      | RunNotFoundError
+      | RunStartedError
     >
   }
 >()('@app-template/application/core/chat/use-cases/ReplyToMessageUseCase', {
@@ -108,7 +111,9 @@ export class ReplyToMessageUseCase extends Context.Service<
       function* ({ chatId, userId }: StartedRun) {
         const current = yield* contexts.read({ id: chatId, userId })
         const answered = yield* assistant
-          .reply(ChatPromptBuilder.buildReply(current.context, current.messages))
+          .generateMessageReply(
+            ChatPromptBuilder.buildReplyPrompt(current.context, current.messages),
+          )
           .pipe(
             meter.billTo({
               purpose: LlmUsagePurpose.make('reply' satisfies ChatAssistantPurpose),
@@ -149,7 +154,7 @@ export class ReplyToMessageUseCase extends Context.Service<
         answered,
         context,
       }: {
-        readonly answered: ChatAssistantAnswer<'reply'>
+        readonly answered: ChatAssistantAnswer<'generateMessageReply'>
         readonly context: Option.Option<ChatContext>
       },
     ) {

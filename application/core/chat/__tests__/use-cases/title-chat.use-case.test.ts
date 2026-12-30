@@ -6,7 +6,7 @@ import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 import { recordBilledOwners } from '@app-template/application/usage/testing'
 import { assertSchemaEquals, ranWith, recordLogs } from '@app-template/packages/testing'
 
-import { ChatPromptBuilder } from '#chat/domain/chat/chat-prompt-builder'
+import { ChatPromptBuilder } from '#chat/domain/chat-llm/chat-prompt-builder'
 import { Chat } from '#chat/domain/chat/chat.model'
 import { MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
 import type { ChatsSelectOptions, ChatsWhere } from '#chat/infra/data/chat.repository'
@@ -93,7 +93,7 @@ describe('TitleChatUseCase', () => {
             },
           ])
           assert.deepStrictEqual(yield* assistant.titlePrompts, [
-            ChatPromptBuilder.buildTitle('a'.repeat(2_000)),
+            ChatPromptBuilder.buildTitlePrompt('a'.repeat(2_000)),
           ])
           assert.deepStrictEqual(yield* meter.billed, [
             {
@@ -231,7 +231,7 @@ describe('TitleChatUseCase', () => {
 
           assert.deepStrictEqual(yield* chats.updates, [])
           assert.deepStrictEqual(yield* assistant.titlePrompts, [
-            ChatPromptBuilder.buildTitle('Plan a weekend in Lisbon'),
+            ChatPromptBuilder.buildTitlePrompt('Plan a weekend in Lisbon'),
           ])
           assert.deepStrictEqual(yield* meter.billed, [
             {

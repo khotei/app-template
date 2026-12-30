@@ -27,7 +27,7 @@ import {
   recordLogs,
 } from '@app-template/packages/testing'
 
-import { ChatPromptBuilder } from '#chat/domain/chat/chat-prompt-builder'
+import { ChatPromptBuilder } from '#chat/domain/chat-llm/chat-prompt-builder'
 import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
 import { AssistantMessage, type Message } from '#chat/domain/message/message.model'
 import { MessageId } from '#chat/domain/message/message.util'
@@ -67,7 +67,6 @@ import {
   retriedRun,
   runUsage,
   startedRun,
-  summaryMessage,
   sureMessage,
   userMessageAt,
 } from '#testing/chat/chat.test-fixture'
@@ -105,7 +104,10 @@ const lastRun = new QueuedRun({
 const readQueued = new QueuedRun({ ...queuedRun, updatedAt: DateTime.makeUnsafe(-1000) })
 
 /** The reply a case's assistant returns in place of the language model's. */
-const sure = { text: 'Sure.', usage: runUsage } satisfies ChatAssistantAnswer<'reply'>
+const sure = {
+  text: 'Sure.',
+  usage: runUsage,
+} satisfies ChatAssistantAnswer<'generateMessageReply'>
 
 /** A scripted double of the Run's read: each of `reads` in turn, the last again for any after. */
 function readInTurn(...reads: Arr.NonEmptyArray<Effect.Effect<Run, RunNotFoundError>>) {
@@ -520,7 +522,7 @@ describe('ReplyToMessageUseCase', () => {
             },
           ])
           assert.deepStrictEqual(yield* assistant.summaryPrompts, [
-            ChatPromptBuilder.buildSummary([long, longReply]),
+            ChatPromptBuilder.buildSummaryPrompt(Option.none(), [long, longReply]),
           ])
           // Read for the reply and its summary, then again right before the cut chat is written.
           assert.deepStrictEqual(yield* Ref.get(chatReads), [
@@ -600,7 +602,10 @@ describe('ReplyToMessageUseCase', () => {
           const updates = yield* repositories.runs.updates
           assert.strictEqual(error, assistantOverloaded)
           assert.deepStrictEqual(yield* assistant.summaryPrompts, [
-            ChatPromptBuilder.buildSummary([summaryMessage('Before.'), long, longReply]),
+            ChatPromptBuilder.buildSummaryPrompt(
+              Option.some({ compacted: 'Before.', headMessageId: long.id }),
+              [long, longReply],
+            ),
           ])
           assert.deepStrictEqual(yield* repositories.chats.updates, [])
           assert.deepStrictEqual(yield* repositories.messages.inserts, [])
@@ -700,8 +705,8 @@ describe('ReplyToMessageUseCase', () => {
             userId: owner,
           })
           assert.deepStrictEqual(yield* assistant.replyPrompts, [
-            ChatPromptBuilder.buildReply(Option.none(), history),
-            ChatPromptBuilder.buildReply(cut.context, [answered]),
+            ChatPromptBuilder.buildReplyPrompt(Option.none(), history),
+            ChatPromptBuilder.buildReplyPrompt(cut.context, [answered]),
           ])
         }).pipe(
           Effect.provide(
@@ -731,7 +736,7 @@ describe('ReplyToMessageUseCase', () => {
         yield* replies.reply(eventOf(lastRun))
 
         assert.deepStrictEqual(yield* assistant.replyPrompts, [
-          ChatPromptBuilder.buildReply(Option.none(), [whatIsThis, aPhoto, andAgain, andNow]),
+          ChatPromptBuilder.buildReplyPrompt(Option.none(), [whatIsThis, aPhoto, andAgain, andNow]),
         ])
         assert.deepStrictEqual(yield* meter.billed, [
           { answer: sure, owner: { purpose: LlmUsagePurpose.make('reply'), userId: owner } },

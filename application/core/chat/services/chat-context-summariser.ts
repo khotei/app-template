@@ -6,7 +6,7 @@ import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 import type { ChatContextCut } from '#chat/domain/chat-context/chat-context-cutter'
 import { ChatContextFactory } from '#chat/domain/chat-context/chat-context-factory'
 import type { ChatContext } from '#chat/domain/chat-context/chat-context.model'
-import { ChatPromptBuilder } from '#chat/domain/chat/chat-prompt-builder'
+import { ChatPromptBuilder } from '#chat/domain/chat-llm/chat-prompt-builder'
 import type { Chat } from '#chat/domain/chat/chat.model'
 import {
   ChatAssistant,
@@ -26,7 +26,7 @@ export class ChatContextSummariser extends Context.Service<
     readonly summarise: (
       userId: Chat['userId'],
       cut: ChatContextCut,
-    ) => Effect.Effect<ChatContext, ChatAssistantError<'summarise'>>
+    ) => Effect.Effect<ChatContext, ChatAssistantError<'generateChatSummary'>>
   }
 >()('@app-template/application/core/chat/services/ChatContextSummariser', {
   make: Effect.gen(function* () {
@@ -35,10 +35,10 @@ export class ChatContextSummariser extends Context.Service<
 
     const summarise = Effect.fn('ChatContextSummariser.summarise')(function* (
       userId: Chat['userId'],
-      { remain, toSummarise }: ChatContextCut,
+      { context, remain, toSummarise }: ChatContextCut,
     ) {
       const compacted = yield* assistant
-        .summarise(ChatPromptBuilder.buildSummary(toSummarise))
+        .generateChatSummary(ChatPromptBuilder.buildSummaryPrompt(context, toSummarise))
         .pipe(
           meter.billTo({
             purpose: LlmUsagePurpose.make('summary' satisfies ChatAssistantPurpose),

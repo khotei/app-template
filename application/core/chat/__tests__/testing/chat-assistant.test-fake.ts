@@ -18,7 +18,7 @@ export function recordChatAssistant({
   summary,
   title,
 }: {
-  readonly reply?: Effect.Effect<ChatAssistantAnswer<'reply'>, LlmError>
+  readonly reply?: Effect.Effect<ChatAssistantAnswer<'generateMessageReply'>, LlmError>
   readonly summary?: Effect.Effect<string, LlmError>
   readonly title?: Effect.Effect<ChatTitle, LlmError>
 } = {}) {
@@ -26,12 +26,14 @@ export function recordChatAssistant({
   const summaryPrompts = Spy.effect((_prompt: Prompt.Prompt) => Effect.void)
   const titlePrompts = Spy.effect((_prompt: Prompt.Prompt) => Effect.void)
   const layer = Layer.mock(ChatAssistant, {
-    ...UndefinedOr.map(reply, (answer) => ({ reply: flow(replyPrompts, Effect.andThen(answer)) })),
+    ...UndefinedOr.map(reply, (answer) => ({
+      generateMessageReply: flow(replyPrompts, Effect.andThen(answer)),
+    })),
     ...UndefinedOr.map(summary, (answer) => ({
-      summarise: flow(summaryPrompts, Effect.andThen(answer)),
+      generateChatSummary: flow(summaryPrompts, Effect.andThen(answer)),
     })),
     ...UndefinedOr.map(title, (answer) => ({
-      proposeTitle: flow(titlePrompts, Effect.andThen(answer)),
+      generateChatTitle: flow(titlePrompts, Effect.andThen(answer)),
     })),
   })
   return {

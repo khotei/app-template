@@ -63,19 +63,19 @@ export class ChatAssistant extends Context.Service<
   ChatAssistant,
   {
     /** The next message of the chat `prompt` holds, sent as it is. */
-    readonly reply: (
+    readonly generateMessageReply: (
       prompt: Prompt.Prompt,
     ) => Effect.Effect<
       { readonly text: AssistantMessage['text']; readonly usage: RunUsage },
       LlmError
     >
     /** The summary `prompt` asks for. */
-    readonly summarise: (prompt: Prompt.Prompt) => Effect.Effect<string, LlmError>
+    readonly generateChatSummary: (prompt: Prompt.Prompt) => Effect.Effect<string, LlmError>
     /**
      * The title `prompt` asks for; an answer that fails the title's schema is asked again, then
      * fails.
      */
-    readonly proposeTitle: (prompt: Prompt.Prompt) => Effect.Effect<ChatTitle, LlmError>
+    readonly generateChatTitle: (prompt: Prompt.Prompt) => Effect.Effect<ChatTitle, LlmError>
   }
 >()('@app-template/application/core/chat/infra/adapters/ChatAssistant', {
   make: Effect.fnUntraced(function* (models: ChatAssistantModels) {
@@ -101,7 +101,7 @@ export class ChatAssistant extends Context.Service<
     })
 
     // Decoded after the call's retries, a blank reply is not asked again: it would most likely recur.
-    const reply = Effect.fn('ChatAssistant.reply')(
+    const generateMessageReply = Effect.fn('ChatAssistant.generateMessageReply')(
       (prompt: Prompt.Prompt) => replyModel.generateText({ prompt }),
       LlmCall.retry,
       LlmCall.ask,
@@ -123,7 +123,7 @@ export class ChatAssistant extends Context.Service<
       Effect.catchTag('SchemaError', ({ message }) => Effect.fail(new LlmError({ message }))),
     )
 
-    const summarise = Effect.fn('ChatAssistant.summarise')(
+    const generateChatSummary = Effect.fn('ChatAssistant.generateChatSummary')(
       (prompt: Prompt.Prompt) => summaryModel.generateText({ prompt }),
       LlmCall.retry,
       LlmCall.ask,
@@ -134,14 +134,14 @@ export class ChatAssistant extends Context.Service<
       ),
     )
 
-    const proposeTitle = Effect.fn('ChatAssistant.proposeTitle')(
+    const generateChatTitle = Effect.fn('ChatAssistant.generateChatTitle')(
       (prompt: Prompt.Prompt) => titleModel.generateObject({ prompt, schema: TitleObject }),
       LlmCall.retry,
       LlmCall.ask,
       Effect.map(({ value }) => value.title),
     )
 
-    return { proposeTitle, reply, summarise }
+    return { generateChatSummary, generateChatTitle, generateMessageReply }
   }),
 }) {
   static readonly layer = (models: ChatAssistantModels) =>
