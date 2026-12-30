@@ -84,7 +84,7 @@ the user's question last among them:
 
 The cut is rare and large on purpose: the provider's cache matches a prefix, so each cut rewrites
 the cache once, and between two cuts a chat's next request starts with its last one, which a case
-of the assistant's suite holds. When no tail fits 0.3 of the limit, the last message alone is
+of `ChatPromptBuilder`'s suite holds. When no tail fits 0.3 of the limit, the last message alone is
 kept. A compacted context opens with its summary, a user message, so its first stored message
 may be the assistant's.
 
@@ -107,7 +107,8 @@ reply stored and the context left as it was.
 
 No test asks a language model. The system tests' stand and the reply's integration tests run the
 assistant itself over a scripted Anthropic API (`@app-template/kernel/llm/testing`,
-[tooling.md › Tests](tooling.md#tests)); what each request holds, the assistant's suite alone shows.
+[tooling.md › Tests](tooling.md#tests)); what each prompt holds, `ChatPromptBuilder`'s suite alone
+shows, and how a request carries it, the assistant's.
 
 ## Request settings per purpose
 

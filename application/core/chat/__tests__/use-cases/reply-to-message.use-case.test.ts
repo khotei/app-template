@@ -27,7 +27,7 @@ import {
   recordLogs,
 } from '@app-template/packages/testing'
 
-import { ChatPromptBuilder } from '#chat/domain/chat-prompt/chat-prompt-builder'
+import { ChatPromptBuilder } from '#chat/domain/chat/chat-prompt-builder'
 import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
 import { AssistantMessage, type Message } from '#chat/domain/message/message.model'
 import { MessageId } from '#chat/domain/message/message.util'

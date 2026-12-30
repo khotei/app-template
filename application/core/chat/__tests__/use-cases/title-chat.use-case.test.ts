@@ -6,7 +6,7 @@ import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 import { recordBilledOwners } from '@app-template/application/usage/testing'
 import { assertSchemaEquals, ranWith, recordLogs } from '@app-template/packages/testing'
 
-import { ChatPromptBuilder } from '#chat/domain/chat-prompt/chat-prompt-builder'
+import { ChatPromptBuilder } from '#chat/domain/chat/chat-prompt-builder'
 import { Chat } from '#chat/domain/chat/chat.model'
 import { MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
 import type { ChatsSelectOptions, ChatsWhere } from '#chat/infra/data/chat.repository'

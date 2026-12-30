@@ -6,7 +6,7 @@ import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 import type { ChatContextCut } from '#chat/domain/chat-context/chat-context-cutter'
 import { ChatContextFactory } from '#chat/domain/chat-context/chat-context-factory'
 import type { ChatContext } from '#chat/domain/chat-context/chat-context.model'
-import { ChatPromptBuilder } from '#chat/domain/chat-prompt/chat-prompt-builder'
+import { ChatPromptBuilder } from '#chat/domain/chat/chat-prompt-builder'
 import type { Chat } from '#chat/domain/chat/chat.model'
 import {
   ChatAssistant,

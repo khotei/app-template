@@ -4,7 +4,7 @@ import { Effect } from 'effect'
 import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 import { recordBilledOwners } from '@app-template/application/usage/testing'
 
-import { ChatPromptBuilder } from '#chat/domain/chat-prompt/chat-prompt-builder'
+import { ChatPromptBuilder } from '#chat/domain/chat/chat-prompt-builder'
 import { ChatContextSummariser } from '#chat/services/chat-context-summariser'
 import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
 import {

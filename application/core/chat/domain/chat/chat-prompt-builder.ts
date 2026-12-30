@@ -5,6 +5,7 @@ import { ChatContextBuilder } from '#chat/domain/chat-context/chat-context-build
 import type { ChatContext } from '#chat/domain/chat-context/chat-context.model'
 import { maxTitleLength } from '#chat/domain/chat/chat.model'
 import type { ContextMessage, Message } from '#chat/domain/message/message.model'
+import { MessageText } from '#chat/domain/message/message.util'
 
 /** What the chat asks a language model for, each prompt whole: its instructions and its messages. */
 export class ChatPromptBuilder {
@@ -69,7 +70,11 @@ export class ChatPromptBuilder {
       Prompt.setSystem(ChatPromptBuilder.summarySystem),
     )
 
-  /** A title for a chat opened by `text`, which is never blank. */
+  /** A title for a chat opened by `text`, which is never blank, from the text's opening alone. */
   static readonly buildTitle = (text: string): Prompt.Prompt =>
-    pipe(Prompt.make(text), Prompt.setSystem(ChatPromptBuilder.titleSystem))
+    pipe(
+      MessageText.buildOpening(text),
+      Prompt.make,
+      Prompt.setSystem(ChatPromptBuilder.titleSystem),
+    )
 }

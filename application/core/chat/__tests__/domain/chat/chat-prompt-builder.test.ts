@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Option } from 'effect'
 import { Prompt } from 'effect/ai'
 
-import { ChatPromptBuilder } from '#chat/domain/chat-prompt/chat-prompt-builder'
+import { ChatPromptBuilder } from '#chat/domain/chat/chat-prompt-builder'
 import {
   assistantMessageAt,
   cancelledRun,
@@ -41,6 +41,19 @@ describe('ChatPromptBuilder.buildReply', () => {
         { content: '[The user stopped this request before it was answered]', role: 'user' },
       ]),
     )
+  })
+
+  it("opens a chat's next prompt with the whole of its last one, so the provider's cached prefix holds", () => {
+    const asked = [userMessageAt(1, 'What is this?'), assistantMessageAt(2, 'A photo.'), ofWhat]
+
+    const last = ChatPromptBuilder.buildReply(Option.none(), asked)
+    const next = ChatPromptBuilder.buildReply(Option.none(), [
+      ...asked,
+      assistantMessageAt(4, 'A cat.'),
+      userMessageAt(5, 'Whose?'),
+    ])
+
+    assert.deepStrictEqual(Arr.take(next.content, last.content.length), last.content)
   })
 })
 
@@ -82,5 +95,13 @@ describe('ChatPromptBuilder.buildTitle', () => {
 
     assert.include(instructions, 'Write a title of at most 120 characters')
     assert.deepStrictEqual(messages, Prompt.make('Plan a weekend in Lisbon'))
+  })
+
+  it('sends the opening of a longer text alone', () => {
+    const { messages } = partsOf(
+      ChatPromptBuilder.buildTitle(`${'a'.repeat(2_000)}${'b'.repeat(1_000)}`),
+    )
+
+    assert.deepStrictEqual(messages, Prompt.make('a'.repeat(2_000)))
   })
 })
