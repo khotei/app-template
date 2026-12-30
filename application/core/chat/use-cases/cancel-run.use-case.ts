@@ -5,7 +5,8 @@ import type {
   Run,
   RunFinishedError,
   RunNotFoundError,
-} from '#chat/domain/run/run.model'
+} from '@app-template/domain/chat'
+
 import { RunMover } from '#chat/services/run-mover'
 
 /** The Run the user cancels, by its `id`, in the chat `chatId` names, of the user `userId` names. */

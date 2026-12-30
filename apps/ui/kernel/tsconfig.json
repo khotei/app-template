@@ -6,5 +6,5 @@
     "outDir": "../../../node_modules/.cache/tsc/ui-kernel"
   },
   "include": ["**/*.ts"],
-  "references": [{ "path": "../../../application" }]
+  "references": [{ "path": "../../../api" }]
 }

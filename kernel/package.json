@@ -20,6 +20,7 @@
   "dependencies": {
     "@alchemy.run/aws": "catalog:alchemy",
     "@alchemy.run/sql": "catalog:alchemy",
+    "@app-template/core-packages": "workspace:*",
     "@app-template/packages": "workspace:*",
     "@effect/ai-anthropic": "catalog:effect",
     "@effect/sql-pg": "catalog:effect",

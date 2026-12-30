@@ -2,11 +2,11 @@ import { assert, describe, it } from '@effect/vitest'
 import { Effect, Layer } from 'effect'
 import { SqlError } from 'effect/sql'
 
+import type { LlmModelPrice } from '@app-template/domain/usage'
+import { haiku, sonnet, storedHaiku } from '@app-template/domain/usage/testing'
 import { DatabaseClient, llmPrices } from '@app-template/kernel/data'
 import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
 
-import { haiku, sonnet, storedHaiku } from '#testing/usage/llm-price.test-fixture'
-import type { LlmModelPrice } from '#usage/domain/llm-price/llm-price.model'
 import { LlmPricePageClient } from '#usage/infra/adapters/llm-price-page.client'
 import { LlmPriceRepository } from '#usage/infra/data/llm-price.repository'
 import { RefreshLlmPriceUseCase } from '#usage/use-cases/refresh-llm-price.use-case'

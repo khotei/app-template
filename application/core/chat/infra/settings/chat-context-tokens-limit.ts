@@ -1,6 +1,6 @@
 import { Context } from 'effect'
 
-import { maxContextTokens } from '#chat/domain/chat-context/chat-context-policy'
+import { maxContextTokens } from '@app-template/domain/chat'
 
 /**
  * The tokens a chat's context may hold, the domain's `maxContextTokens`; only a test provides

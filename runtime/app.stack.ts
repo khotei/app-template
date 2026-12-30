@@ -86,9 +86,9 @@ const AppsDev = Effect.fn('AppsDev')(function* (resources: Resources) {
   const { resolve } = yield* Path.Path
   const { env, ports, apiUrl, path } = yield* AppEnvResource.declare(resources)
 
-  yield* Command.Dev('api-dev', {
-    command: AppProcess.buildCommand('api', ports),
-    cwd: resolve(import.meta.dir, '../apps/api'),
+  yield* Command.Dev('server-dev', {
+    command: AppProcess.buildCommand('server', ports),
+    cwd: resolve(import.meta.dir, '../apps/server'),
     env,
     port: ports.api,
   })
@@ -104,7 +104,7 @@ const AppsDev = Effect.fn('AppsDev')(function* (resources: Resources) {
 
 /**
  * `local`: the resources and the record of settings in `.alchemy/app.env` alone; the developer
- * starts the api, the workers and the web by hand (`make api-dev`, `make workers-dev`,
+ * starts the api, the workers and the web by hand (`make server-dev`, `make workers-dev`,
  * `make web-dev`), each under a debugger or not, on the addresses this returns.
  */
 const AppsLocal = Effect.fn('AppsLocal')(function* (resources: Resources) {
@@ -125,7 +125,7 @@ const AppsLocal = Effect.fn('AppsLocal')(function* (resources: Resources) {
  */
 const AppsLambda = Effect.fn('AppsLambda')(function* (_: Resources) {
   const { workerFunctions } = yield* Effect.promise(() => import('#runtime/apps/workers.app'))
-  const { default: ApiFunction } = yield* Effect.promise(() => import('#runtime/apps/api.app'))
+  const { default: ApiFunction } = yield* Effect.promise(() => import('#runtime/apps/server.app'))
   const workers = yield* Effect.all(workerFunctions, { concurrency: 1 })
   const api = yield* ApiFunction
   // WORKAROUND(no issue): decoded, as the api's props ask for a Function URL, which Alchemy types

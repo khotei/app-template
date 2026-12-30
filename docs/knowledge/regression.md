@@ -95,7 +95,7 @@ At the end, `rm -r "$RUN"`. The stage and its data stay.
 `holds` was seen on the day it names; `known deviation` says what is seen instead, and
 [Known deviations](#known-deviations) why it is left or where it is open; `not run` says why, and
 `not run yet` that nothing stands in its way. `on processes started by hand` says that
-`make api-dev`, `make workers-dev` and `make web-dev` ran on the stage, not `make app-start`. A
+`make server-dev`, `make workers-dev` and `make web-dev` ran on the stage, not `make app-start`. A
 log's level is the code's: under `make app-start` the terminal shows every line as `INFO`
 ([observability.md](observability.md#where-to-look)).
 
@@ -154,7 +154,7 @@ start, never in `.env` ([the starts](#the-starts)).
 | F5 | A delete during a reply | `create a` with the text of F3's ask, then `req a DELETE "/chats/<id>"` while it is `started` | 204, then 404 on every read; about 2 s later one `reply skipped` (Info) with `RunNotFoundError` and no `queue message failed`; `title skipped` (Info) where the title's work had not yet read the message | 1 | not run yet since a reply ends with its Run; [a delete right at its start](#known-deviations) still logs the Error |
 | F6 | What the logs hold | [the counts](#the-logs), after the last row | 0 cookies, 0 texts of messages, 0 made-up keys; every 500 one this regression provoked | 0 | holds, 2026-12-27, the texts not counted in the last lines of the last log |
 | F7 | A queue that refuses | the emulator would have to refuse a send, a receive, a hide or a delete | `message not queued` (Error) and the Run `failed`, or for the title's event also `chat initialization skipped` (Info), the chat untitled; `queue receive failed`, `message not hidden`, `message not deleted`, `queue batch not settled` (Warning) | 0 | not run: one emulator serves every tree of the machine, so it is never broken by hand; the send's half is a system test's |
-| F8 | The api stopped while a chat is open, and back | on processes started by hand, S15's chat open: Ctrl-C in the terminal of `make api-dev`; ask; `make api-dev` again | "The server is not answering" in a notice that goes after 5 s and is back at each failed read, one about every 10 s; "The messages could not be read. Checking again." under the messages, and "Your message may have been sent." over the field, the text still in it, Send off; within about 10 s of the api's return the messages alone and Send on, with no reload | 0 | holds, 2026-12-29 |
+| F8 | The api stopped while a chat is open, and back | on processes started by hand, S15's chat open: Ctrl-C in the terminal of `make server-dev`; ask; `make server-dev` again | "The server is not answering" in a notice that goes after 5 s and is back at each failed read, one about every 10 s; "The messages could not be read. Checking again." under the messages, and "Your message may have been sent." over the field, the text still in it, Send off; within about 10 s of the api's return the messages alone and Send on, with no reload | 0 | holds, 2026-12-29 |
 | F10 | A Cancel during a reply | the ask of F3, and the Cancel while it is `started`; an `ask` at once | 200, and the ask 202 and answered; about 2 s after the Cancel one `reply skipped` (Info) with `RunFinishedError` and no `queue message failed`, no reply of it in the messages; one more call in `GET /usage` for it, at far less than $0.16 | 2 | holds, 2026-12-29, on processes started by hand: `reply skipped` after 0.9 s, the cut request $0.006 |
 
 ### Edge cases

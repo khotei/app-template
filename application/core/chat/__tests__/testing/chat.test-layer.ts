@@ -5,12 +5,11 @@ import {
   UserLlmUsageLimiter,
   UserLlmUsageMeter,
 } from '@app-template/application/usage'
-import { layerMessageQueueTest } from '@app-template/packages/aws/queue/testing'
-import { DbTransaction } from '@app-template/packages/db'
+import { layerMessageQueueTest } from '@app-template/core-packages/aws/queue/testing'
+import { DbTransaction } from '@app-template/core-packages/db'
+import { maxContextTokens, type RunLimit } from '@app-template/domain/chat'
 
 import { UserChatController } from '#chat/controllers/user-chat-controller'
-import { maxContextTokens } from '#chat/domain/chat-context/chat-context-policy'
-import type { RunLimit } from '#chat/domain/run-limit/run-limit.model'
 import { ChatAssistant } from '#chat/infra/adapters/chat-assistant.llm'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'

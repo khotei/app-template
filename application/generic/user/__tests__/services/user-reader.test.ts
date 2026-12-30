@@ -2,9 +2,9 @@ import { assert, describe, it } from '@effect/vitest'
 import { Effect, Layer } from 'effect'
 import { Spy } from 'effect/testing'
 
+import { ada, adaCredential } from '@app-template/domain/user/testing'
 import { ranWith } from '@app-template/packages/testing'
 
-import { ada, adaCredential } from '#testing/user/user.test-fixture'
 import { UserRepository, type UserWhere } from '#user/infra/data/user.repository'
 import { UserReader } from '#user/services/user-reader'
 

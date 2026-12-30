@@ -3,12 +3,25 @@ import { Array as Arr, DateTime, Effect, Layer, Option } from 'effect'
 import { Spy } from 'effect/testing'
 
 import { UserLlmUsageLimiter } from '@app-template/application/usage'
-import { recordMessages } from '@app-template/packages/aws/queue/testing'
+import { recordMessages } from '@app-template/core-packages/aws/queue/testing'
+import {
+  ChatNotFoundError,
+  FailedRun,
+  QueuedRun,
+  RunLimit,
+  RunNotRetryableError,
+} from '@app-template/domain/chat'
+import {
+  cancelledRun,
+  chat,
+  completedRun,
+  failedRun,
+  owner,
+  queuedRun,
+  withNewest,
+} from '@app-template/domain/chat/testing'
 import { assertSchemaEquals, isUuidV7, ranWith } from '@app-template/packages/testing'
 
-import { ChatNotFoundError } from '#chat/domain/chat/chat.model'
-import { RunLimit } from '#chat/domain/run-limit/run-limit.model'
-import { FailedRun, QueuedRun, RunNotRetryableError } from '#chat/domain/run/run.model'
 import type { RunUpdateWhere, RunWhere } from '#chat/infra/data/run.repository'
 import { MessageRetried } from '#chat/infra/queues/chat.events'
 import { RetryMessageUseCase } from '#chat/use-cases/retry-message.use-case'
@@ -24,15 +37,6 @@ import {
   recordRunWrites,
   stubChatRead,
 } from '#testing/chat/chat-repository.test-fake'
-import {
-  cancelledRun,
-  chat,
-  completedRun,
-  failedRun,
-  owner,
-  queuedRun,
-  withNewest,
-} from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 import { holdCall, idsOf, interruptWhileHeld } from '#testing/chat/chat.test-util'
 

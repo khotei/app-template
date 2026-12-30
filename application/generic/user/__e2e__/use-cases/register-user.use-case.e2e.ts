@@ -1,10 +1,10 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Effect, Exit, Layer } from 'effect'
 
+import { ada, adaCredential } from '@app-template/domain/user/testing'
 import { credentials, DatabaseClient, users as userTable } from '@app-template/kernel/data'
 import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
 
-import { ada, adaCredential } from '#testing/user/user.test-fixture'
 import { UserRepository } from '#user/infra/data/user.repository'
 import { RegisterUserUseCase } from '#user/use-cases/register-user.use-case'
 

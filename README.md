@@ -7,7 +7,7 @@ The template is a chat clone: a user asks in a chat, the assistant replies. The 
 the worked example; what a new project inherits is around it:
 
 - 🏛️ **An architecture that holds.** A Bun, TypeScript and Effect modular monolith: three
-  processes (`api`, `workers`, `web`) over one domain, the code cut in three rings, and the build,
+  processes (`server`, `workers`, `web`) over one domain, the root the rest extends, and the build,
   not a reviewer, refusing an import that points the wrong way.
 - 🧱 **A stack wired end to end.** Postgres through Drizzle and events in SQS, declared with
   Alchemy and emulated locally by floci, a language model behind a service of the module that
@@ -56,11 +56,11 @@ make app-start  # the stack into floci (Postgres migrated, the queues), the api 
 
 `.env` needs your `ANTHROPIC_API_KEY`; `.env.example` leaves the key empty.
 The language models are named in `apps/workers/workers.layer.ts`, and the tokens a
-chat's context may hold in `application/core/chat/domain/chat-context/chat-context-policy.ts`.
+chat's context may hold in `domain/core/chat/chat-context/chat-context-policy.ts`.
 
 <img src=".misc/readme/infrastructure.svg"
-  alt="The local stand under make app-start: apps/ui/web, apps/api and apps/workers as processes on
-  the host, the browser reaching the web and the api and a debugger attached to the
+  alt="The local stand under make app-start: apps/ui/web, apps/server and apps/workers as processes
+  on the host, the browser reaching the web and the api and a debugger attached to the
   api's and the worker's inspectors; floci with the SQS queues and the RDS database; the
   Anthropic API, reached by the worker alone; MODE=stack makes the api and the worker Lambdas in
   floci"
@@ -73,24 +73,24 @@ of what it declared to `.alchemy/app.env`, and runs the apps in one of three mod
 | Mode | Run | The api and the worker | The web |
 |---|---|---|---|
 | dev, the default | `make app-start` | processes the stack starts under `bun --watch`, a save restarts one in about 0.4 s | Vite, started by the stack |
-| local | `make app-start MODE=local`, then `make api-dev`, `make workers-dev`, `make web-dev` | processes you start, each in its own terminal, inspector on | Vite, started by you |
+| local | `make app-start MODE=local`, then `make server-dev`, `make workers-dev`, `make web-dev` | processes you start, each in its own terminal, inspector on | Vite, started by you |
 | stack | `make app-start MODE=stack` | Lambdas in floci, as a deploy runs them; a save swaps the code in about 4 s | Vite, whose page a browser keeps from the api's Function URL, as floci answers its preflight |
 
 In `dev` and `local` the api and the worker run under Bun's inspector, on the ports past the web's:
-each prints `ws://localhost:3002/api` or `ws://localhost:3003/workers` (the main tree's), the address
+each prints `ws://localhost:3002/server` or `ws://localhost:3003/workers` (the main tree's), the address
 an editor's debugger attaches to, which holds across a save. A `make` target is a thin line over a
 raw command, which you can run yourself, with any Bun flag:
 
 ```sh
-make api-dev
-# = cd apps/api && INSPECT_PORT=3002 bun run dev
-# = bun --env-file=../../.env --env-file=../../.alchemy/app.env --inspect=localhost:3002/api --watch api.main.ts
+make server-dev
+# = cd apps/server && INSPECT_PORT=3002 bun run dev
+# = bun --env-file=../../.env --env-file=../../.alchemy/app.env --inspect=localhost:3002/server --watch server.main.ts
 ```
 
 Your `.env` holds what only you know (`ANTHROPIC_API_KEY`), and the tree's stage and ports, which
 `make setup` writes. `.alchemy/app.env` holds what the stack made: floci's address, the database's
 URL with its password, the queue's URL, the ports; it is mode 0600 and gitignored, and `make reset`
-removes it. A variable your shell exports wins over both files under `make api-dev`: when an app
+removes it. A variable your shell exports wins over both files under `make server-dev`: when an app
 reaches the wrong place, start there ([tooling.md ›
 Environment](docs/knowledge/tooling.md#environment)).
 
@@ -101,7 +101,7 @@ are past its `PORT_BASE`.
 
 | Process | URL | Try |
 |---|---|---|
-| `apps/api` | <http://localhost:3000>, the `apps.api.url` that `make app-start` prints | `/health` |
+| `apps/server` | <http://localhost:3000>, the `apps.api.url` that `make app-start` prints | `/health` |
 | `apps/ui/web` | <http://localhost:3001>, the `apps.web.url` that `make app-start` prints | ask a question: the chat opens at an address of its own, and its reply comes |
 | `apps/workers` | none, a process that reads the chat's events' queue | its reply shows in the chat's messages |
 
@@ -133,13 +133,16 @@ changes it.
 
 | Folder | What it holds |
 |---|---|
-| `apps/` | the three processes, thin entry points that assemble the layers; the app's list of queues with their handlers, `queues`; `apps/e2e` tests them assembled |
-| `application/` | the behaviour: the modules `chat`, `user`, `identity` and `usage`, each with the services its entry exports and its tables' repositories, and above them, once a flow orders two modules' writes, its use case in `application/use-cases/<module>/`, a folder the first one creates; and `public/rest-api`, the API contract the api serves and `apps/ui/kernel/` calls it by |
+| `apps/` | the three processes, thin entry points that assemble the layers; `e2e/system` tests them assembled |
+| `core/` | what is the backend's own and runs as no process: `queues`, the app's list of queues with their handlers, and `packages`, generic database, S3 and queue clients |
+| `domain/` | each module's models, errors and pure rules, which the modules, the processes and the contract read |
+| `api/` | the API contract, `rest`, which the server serves and `apps/ui/kernel/` calls it by |
+| `application/` | the behaviour: the modules `chat`, `user`, `identity` and `usage`, each with the services its entry exports and its tables' repositories, and above them, once a flow orders two modules' writes, its use case in a folder `use-cases/` beside them, which the first one creates |
 | `apps/ui/application/` | what any interface knows of the api: its models and the repositories that call it |
 | `apps/ui/headless/` | what an interface does on a screen, without the screen: the reads, the acts, a screen's state and its texts, over `apps/ui/application/`; the web adds the views |
 | `apps/ui/kernel/`, `apps/ui/packages/` | what the interfaces stand on: the api's client, built from the contract, and the errors its calls end in; what starts a web in the browser, on its server and in Vite (`web-bootstrap`); their settings (`config`), which the stack writes |
 | `kernel/` | the settings and the language model's client (`config`, `llm`) and `kernel/data`: every table and migration, and the bucket's repository |
-| `packages/` | generic tools that know no app: database, S3 and queue clients, the codecs and the id schema (`schema`), settings (`config`), test helpers |
+| `packages/` | generic tools that know no app, for every side: the codecs and the id schema (`schema`), settings (`config`), test helpers |
 | `runtime/` | the Alchemy stacks (`app.stack.ts`, `app.e2e.stack.ts`); in `apps/`, each app as the stack declares it: the api's and the worker's Lambdas with their inits, the web's site; in `templates/`, the kinds of resource, which know no app (`AuroraDatabase`); in `resources/`, their instances, this app's resources named for their role: the database (each queue by `SQSQueue` for each queue of the app's list); in `common/`, the templates' base class, the processes' commands and env file, and the project's name |
 | `docs/knowledge/` | how the system works today, for a person to read: architecture, data, AWS, AI, telemetry, tooling, testing, regression, process, glossary, roadmap |
 | `docs/tickets/` | one folder per open ticket: its `lab.md` (intent, steps, shapes, decisions); a finished ticket's folder is removed and stays in `git log` |
@@ -149,14 +152,15 @@ changes it.
 
 ## 🏛️ Architecture at a glance
 
-The code is cut in three rings, and every dependency points inward:
+The domain (`domain/`) is the root of all that knows this app; the backend's flows, the API contract
+and, through it, the interfaces extend it, and every import goes down:
 
 <img src=".misc/readme/architecture.svg"
-  alt="Three nested rings: the boundary (apps, the kernel's clients, a module's queues and adapters)
-  around the behaviour (use cases, a module's services, domain and contract) around the data
-  (kernel/data); beside them the four guards, three of bun lint and the isolated linker with
-  tsc -b, that refuse some wrong imports, and review, which refuses the rest"
-  width="830">
+  alt="Rows from the processes down: the backend's apps over its modules' flows and the kernel; beside
+  them the web over the interfaces' shared code, which meets the backend at the API contract alone;
+  under both the domain, and under it the generic packages; beside them the four guards, three of
+  bun lint and the isolated linker with tsc -b, that refuse some wrong imports, and review, which
+  refuses the rest" width="830">
 
 `kernel/data` is the one source of truth over the database and the bucket. The isolated linker,
 `tsc -b` and `bun lint` refuse some wrong imports before a review, and review refuses the rest.
@@ -185,7 +189,7 @@ never an edit of it:
 [one-repository-per-record](.claude/rules/principles/records.md#one-repository-per-record),
 [command-runs-in-its-use-case](.claude/rules/principles/records.md#command-runs-in-its-use-case).
 
-One name crosses the rings: a model's files read from the data outward, table and
+One name crosses the layers: a model's files read from the data outward, table and
 repository, then model and service, then the api's HTTP group and handler. Every file of `chat`:
 [architecture.md › Where things live](docs/knowledge/architecture.md#where-things-live). Why each
 boundary holds: the Purpose of each rule in `.claude/rules/`; why a past choice was made: the
@@ -230,7 +234,7 @@ it. Why the process is cut so: [lab.md](docs/knowledge/lab.md).
 | To | Run | More |
 |---|---|---|
 | run every gate before a commit | `make check` (Docker running) | [tooling.md › Commands](docs/knowledge/tooling.md#commands) |
-| run the app, or debug its code | `make app-start`, the api's and the worker's inspectors on; `make app-start MODE=local`, then `make api-dev`, `make workers-dev`, `make web-dev` | [tooling.md › Run and debug](docs/knowledge/tooling.md#run-and-debug) |
+| run the app, or debug its code | `make app-start`, the api's and the worker's inspectors on; `make app-start MODE=local`, then `make server-dev`, `make workers-dev`, `make web-dev` | [tooling.md › Run and debug](docs/knowledge/tooling.md#run-and-debug) |
 | run the unit suites only, in seconds | `make test-unit` | [tooling.md › Tests](docs/knowledge/tooling.md#tests) |
 | run one test file or one test | `vitest` on the file, with `-t` | [tooling.md › Commands](docs/knowledge/tooling.md#commands) |
 | fix formatting and import order | `make fmt` | [tooling.md › Troubleshooting](docs/knowledge/tooling.md#troubleshooting) |
@@ -283,7 +287,7 @@ which order: [roadmap.md](docs/knowledge/roadmap.md).
 | Question | Document |
 |---|---|
 | How do I run, debug, test, add a dependency or a workspace? Why did a check fail? | [docs/knowledge/tooling.md](docs/knowledge/tooling.md) |
-| Which ring and layer does my code belong to, and what may it import? | [docs/knowledge/architecture.md](docs/knowledge/architecture.md) |
+| Which layer does my code belong to, and what may it import? | [docs/knowledge/architecture.md](docs/knowledge/architecture.md) |
 | How are records stored, guarded, migrated and tested? | [docs/knowledge/database.md](docs/knowledge/database.md) |
 | How are S3 and SQS reached, locally and on AWS? | [docs/knowledge/aws.md](docs/knowledge/aws.md) |
 | How does the assistant ask the language model for a reply or a title? | [docs/knowledge/ai.md](docs/knowledge/ai.md) |

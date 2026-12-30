@@ -1,6 +1,6 @@
 import { Effect } from 'effect'
 
-import { MessageQueue, QueueError, type QueueServices } from '@app-template/packages/aws/queue'
+import { MessageQueue, QueueError, type QueueServices } from '@app-template/core-packages/aws/queue'
 
 import {
   ChatInitializedQueue,

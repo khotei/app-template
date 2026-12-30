@@ -115,7 +115,7 @@ A ticket's branches, their merges and where its rounds stay:
     country, network and TLS fingerprint with no application code; cookie logging stays off, and
     a rate rule is never keyed on the `user_secret` cookie as is, since a WAF log prints the first
     32 characters of a custom key. `LOG_LEVEL` is never `Debug` on a deployed stage:
-    `packages/db/db.client.ts` logs every statement's parameters at that level.
+    `core/packages/db/db.client.ts` logs every statement's parameters at that level.
   The edge's rules themselves belong to [`identity-cost`](#35-identity-cost).
 
 ### 12. `template-handoff`
@@ -139,7 +139,7 @@ A ticket's branches, their merges and where its rounds stay:
 - **Out of scope.** Sharing between users; assistant-produced files (`assistant-files`, 18).
 - **Paused (2026-11-19).** The owner removed attachments from every ring, to be rethought.
   The redesign starts from the generic core that stayed: `FileRepository` and `FileObject` in
-  `kernel/data/file` and the S3 client of `packages/aws/s3`, with no bucket deployed. Its
+  `kernel/data/file` and the S3 client of `core/packages/aws/s3`, with no bucket deployed. Its
   first questions: the words for a file and its link, the module that owns them, and the bucket it
   declares in `runtime/resources/`.
 - **Inherits from `architecture-audit` (2026-10-27).** A file lives as long as its owner needs it:
@@ -205,8 +205,8 @@ A ticket's branches, their merges and where its rounds stay:
   [lab.md](./lab.md) defers no security hole.
 - **Scope.**
   - **A request's body is bounded.** The api's server takes only a port
-    (`BunHttpServer.layerConfig` in `apps/api/api.main.ts`), so a body is buffered up to Bun's own
-    cap before the 20 000-character check reads it, and an idle connection is never closed; it
+    (`BunHttpServer.layerConfig` in `apps/server/server.main.ts`), so a body is buffered up to Bun's
+    own cap before the 20 000-character check reads it, and an idle connection is never closed; it
     takes a body limit (Effect's `MaxBodySize`, unset by default) and an idle timeout.
   - **`recognise` refuses a cross-site form.** `POST /identity` answers any request with no valid
     cookie with a new user and its cookie, and a cross-site form post carries none
@@ -214,7 +214,7 @@ A ticket's branches, their merges and where its rounds stay:
     of reach for good; the endpoint requires what a form cannot send. A required
     header was built and seen to hold, then taken out on the owner's word (2026-12-29).
   - **The local stand listens on loopback.** The api's dev server
-    (`make app-start`, `make api-dev`) binds every interface.
+    (`make app-start`, `make server-dev`) binds every interface.
 - **Out of scope.** A limit on what a user spends (built by `spend-limits`: `RunLimiter` in
   `application/core/chat/services/run-limiter.ts`); what makes a user cost
   something ([`identity-cost`](#35-identity-cost)); the AWS stack's own settings
@@ -282,9 +282,9 @@ A ticket's branches, their merges and where its rounds stay:
   |---|---|---|---|
   | The Router passed by `Struct.pick`, as the whole Router fails to type under `exactOptionalPropertyTypes` | `runtime/apps/web.app.ts` (`WebDeploy`) | N1 [#4103](https://github.com/alchemy-run/alchemy/issues/4103), closed 2026-12-14, in no release yet (PR [#3043](https://github.com/alchemy-run/alchemy/pull/3043), open) | `router` passed whole |
   | No code: a renamed `DOMAIN` on a live stage keeps its old certificate | — | N3 [#4101](https://github.com/alchemy-run/alchemy/issues/4101), closed 2026-12-14, in no release yet | the certificate's id need not change with `DOMAIN` |
-  | The api a `Function`, not a `WebFunction` | `runtime/apps/api.app.ts` (`ApiFunction`) | A1 [#3753](https://github.com/alchemy-run/alchemy/issues/3753), closed 2026-12-16, in no release yet | `AWS.Lambda.WebFunction` |
+  | The api a `Function`, not a `WebFunction` | `runtime/apps/server.app.ts` (`ApiFunction`) | A1 [#3753](https://github.com/alchemy-run/alchemy/issues/3753), closed 2026-12-16, in no release yet | `AWS.Lambda.WebFunction` |
   | `drift --repair` before `dev` and before the e2e | `scripts/stage/stage-command.ts` (`StageCommand.buildStart`, `buildRepairE2e`) | A10 [#2724](https://github.com/alchemy-run/alchemy/issues/2724) (PR [#2822](https://github.com/alchemy-run/alchemy/pull/2822), merged 2026-12-15); A8 [#4080](https://github.com/alchemy-run/alchemy/issues/4080) (PR [#4090](https://github.com/alchemy-run/alchemy/pull/4090), merged 2026-12-06, breaking); both issues closed, in no release yet | `dev` alone; `buildRepairE2e` goes |
-  | The api's routes run as a request root (`runAsRequestRoot`), so the identity's cookie reaches a Function URL's response | `runtime/apps/api.app.ts` (`runAsRequestRoot`) | A2 [#4079](https://github.com/alchemy-run/alchemy/issues/4079) (PR [#4092](https://github.com/alchemy-run/alchemy/pull/4092), merged 2026-12-04, in no release yet) | `runAsRequestRoot` goes |
+  | The api's routes run as a request root (`runAsRequestRoot`), so the identity's cookie reaches a Function URL's response | `runtime/apps/server.app.ts` (`runAsRequestRoot`) | A2 [#4079](https://github.com/alchemy-run/alchemy/issues/4079) (PR [#4092](https://github.com/alchemy-run/alchemy/pull/4092), merged 2026-12-04, in no release yet) | `runAsRequestRoot` goes |
 
 - **Status.** Planned: waits on the Alchemy release after beta.88, as most causes are fixed
   upstream and in no release yet (2026-12-26).
@@ -352,8 +352,8 @@ A ticket's branches, their merges and where its rounds stay:
     `noUnsafeDictionaryType`, `noInlineProvide`, `maxCognitiveComplexity`,
     `maxHalsteadDifficulty`;
   - the 8 unchecked casts outside tests (`@typescript-eslint/no-unsafe-type-assertion`):
-    `packages/aws/queue/queues.ts:101`, `:177`, `:210`,
-    `packages/config/config-fields.ts:48`, `:77`, `packages/db/db-filter.ts:27`,
+    `core/packages/aws/queue/queues.ts:101`, `:177`, `:210`,
+    `packages/config/config-fields.ts:48`, `:77`, `core/packages/db/db-filter.ts:27`,
     `packages/schema/schema-model.ts:67`, `packages/schema/schema-row-codec.ts:106`.
 - **The 55 lint rules left**, each by its plugin (`typescript` is `@typescript-eslint/` in
   `bunfig.toml`, an `eslint` rule takes no prefix there):
@@ -403,7 +403,7 @@ A ticket's branches, their merges and where its rounds stay:
   project does not have yet. The owner, on a call of 2026-12-28 (retold): the UI has unit and
   integration tests and, in place of system tests, end-to-end tests on Playwright; a lab of its
   own, when there is time.
-- **Today.** The tests of `apps/ui/` are unit tests, and `apps/e2e` calls the api with no browser:
+- **Today.** The tests of `apps/ui/` are unit tests, and `e2e/system` calls the api with no browser:
   its journey begins as a new user, over a language model scripted inside the test's own runtime.
 - **Open questions.** The options were named on the call or while this was written; none is chosen
   or tried.
@@ -463,8 +463,8 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
   stays the fallback, taken only when a run shows `effect/ui` falling short, and on the owner's
   word.
 - **What the browser's bundle holds** is read by no gate (the owner's word, 2026-11-25); the lint
-  zones over the web, `apps/ui/`, `application/public/` and a module's `domain/`, and the web's
-  manifest, hold what the browser imports.
+  zones over the web and `apps/ui/`, and the manifests of the web, `api/` and
+  `domain/`, hold what the browser imports.
 - **Open, and in no ticket yet.** The Cancel button of an answer being waited for (`POST
   /chats/:chatId/runs/:runId/cancel`), and what stands under a cancelled question: the web knows the
   status `cancelled` and draws nothing for it. The Retry button of a failed reply (`POST
@@ -627,7 +627,7 @@ item moves it into its own `Later` and deletes it here.
   Ways out to weigh: wait for a Bun with the call, or move every test run to threads on the owner's
   word.
 - (2026-11-21) The reply's start (`ReplyToMessageUseCase`'s `withRun`, by the domain's rule in
-  `application/core/chat/domain/run/`) cannot tell a Run left `started`
+  `domain/core/chat/run/`) cannot tell a Run left `started`
   by a dead worker from one a live worker still answers, so it fails every Run it finds started: a
   copy of an event delivered while the first is still handled fails a live Run. A Run's age would
   tell them apart: a started Run older than the worker's timeout is abandoned and failed, a younger
@@ -682,9 +682,9 @@ item moves it into its own `Later` and deletes it here.
   repair itself goes ([`dev-as-deploy`](#37-dev-as-deploy)).
 
 - (2026-12-26) When a queue message's handler dies, the line `queue message failed`
-  (`MessageQueue.buildConsume` in `packages/aws/queue/message-queue.ts`) names the queue and SQS's
+  (`MessageQueue.buildConsume` in `core/packages/aws/queue/message-queue.ts`) names the queue and SQS's
   message id, not the chat, the message or the user, so an operator cannot tell whose reply failed:
-  the handlers annotate the ids inside their own effect (`apps/queues/chat/`, the same three lines in
+  the handlers annotate the ids inside their own effect (`core/queues/chat/`, the same three lines in
   both), and the line is logged outside it. Left as it loses no work. Way out: `buildConsume`
   annotates the decoded message's fields, as `buildSend` does, and the handlers drop theirs; a queue
   message holds ids alone, never a text.
@@ -696,7 +696,7 @@ item moves it into its own `Later` and deletes it here.
   and was not run.
 
 - (2026-12-26) A repository's `update` of a list writes each record by a statement of its own, one
-  after another (`DbUpdate.updateEach`, `packages/db/db-update.ts`, called by
+  after another (`DbUpdate.updateEach`, `core/packages/db/db-update.ts`, called by
   `RunRepository.update`, `ChatRepository.update` and `LlmPriceRepository.update`). The one caller
   with a list is the refresh of the prices, two models today, so nothing is slow. One statement for
   the whole list (Drizzle's `update … from` over the rows as one JSON parameter) ran on an
@@ -708,8 +708,8 @@ item moves it into its own `Later` and deletes it here.
 
 - (2026-12-26) A chat's title, or a message's text, that holds half of an emoji's pair (a lone
   surrogate, `"\ud83d"` in the request's JSON) passes the schema: `textPattern`
-  (`application/core/chat/domain/message/message.util.ts:9`) refuses the NUL character alone, for
-  `ChatTitle` (`application/core/chat/domain/chat/chat.model.ts:15`) and for a message's `text`
+  (`domain/core/chat/message/message.util.ts:9`) refuses the NUL character alone, for
+  `ChatTitle` (`domain/core/chat/chat/chat.model.ts:15`) and for a message's `text`
   (`message.model.ts:26`). UTF-8 has no form for it, so the column takes the replacement character
   U+FFFD, while `ChatRepository.update` and `MessageRepository.insert` return what they were
   handed: the rename and the ask answer the text as sent, and the next read another. The pattern
@@ -734,7 +734,7 @@ item moves it into its own `Later` and deletes it here.
 - (2026-12-26) `reply interrupted` never reached the terminal at Ctrl-C under `make app-start`
   (seen by hand, [regression.md](regression.md#known-deviations), F3; the Run is failed correctly
   after the next start), though the reply's handler logs it at Warning on an interrupt
-  (`apps/queues/chat/reply-to-message.handler.ts:32-35`). Why the line is lost was not examined.
+  (`core/queues/chat/reply-to-message.handler.ts:32-35`). Why the line is lost was not examined.
 
 - (2026-12-26) A load stand: a load run that sends many asks from many users against a stub of the
   language model's provider, so it costs nothing and can be repeated. Today every ask of the running
@@ -755,7 +755,7 @@ item moves it into its own `Later` and deletes it here.
   [backend-behaviour-proven-on-the-backend](../../.claude/rules/tests/backend.md#backend-behaviour-proven-on-the-backend).
   The controller's and the handler's cases run over doubles, and the repository's write of a title
   has its own on the database. The owner moved it here at the lab's close. Way out: a rename in the
-  journey of `apps/e2e/api/chat.e2e.ts`, or a case of the controller over the real repository.
+  journey of `e2e/system/api/chat.e2e.ts`, or a case of the controller over the real repository.
 
 - No e2e case has the database refuse a statement in the middle of a list (the price refresh's case,
   `refresh-llm-price.use-case.e2e.ts`, refuses the only one of a list of one, in a transaction),
@@ -763,15 +763,16 @@ item moves it into its own `Later` and deletes it here.
   `RunRepository.update` (`application/core/chat/infra/data/run.repository.ts:129`),
   `ChatRepository.update` (`chat.repository.ts:142`) and `LlmPriceRepository.update`
   (`application/supporting/usage/infra/data/llm-price.repository.ts:78`), each by
-  `DbUpdate.updateEach` (`packages/db/db-update.ts:12`), whose unit case ends a list at a defect of
-  a double. The owner moved it here at the lab's close. Way out: a list whose middle record its
-  table refuses, the one before it found written and the one after it not.
+  `DbUpdate.updateEach` (`core/packages/db/db-update.ts:12`), whose unit case ends a list at a
+  defect of a double. The owner moved it here at the lab's close. Way out: a list whose middle
+  record its table refuses, the one before it found written and the one after it not.
 
 - No e2e case hands one Run twice in a list (`RunRepository.update`,
   `application/core/chat/infra/data/run.repository.ts:129`), an outcome a caller sees of
-  `concurrency: 1` in `DbUpdate.updateEach` (`packages/db/db-update.ts:17`): the later of the two is
-  stored. A unit case holds only that each record starts once the one before it ended. The owner
-  moved it here at the lab's close. Way out: one Run in two states in one list, the later read back.
+  `concurrency: 1` in `DbUpdate.updateEach` (`core/packages/db/db-update.ts:17`): the later of the
+  two is stored. A unit case holds only that each record starts once the one before it ended. The
+  owner moved it here at the lab's close. Way out: one Run in two states in one list, the later read
+  back.
 
 - (2026-12-29) A chat deleted between its Run's start and the reply's first read of the chat still
   ends in one `queue message failed` with `ChatNotFoundError`, and one more delivery, skipped
@@ -820,17 +821,14 @@ Limits:
   AWS AppConfig, later ("AWS AppConfig write it for later"): a hosted configuration profile
   declared by Alchemy, read through a limits layer with a cache of at least the 60 s poll
   interval, env the fallback. The limits are three settings, each a `Context.Service` whose
-  `layerFromConfig` reads env at the api's start (`apps/api/api.layer.ts:62-66`); read per ask
+  `layerFromConfig` reads env at the api's start (`apps/server/server.layer.ts:62-66`); read per ask
   instead, AppConfig's source would change no reader's shape (speculative).
 
 The docs:
 
-- Two of the README's images draw the older folders (`.misc/readme/build.py`). The rings
-  (`architecture`) list "tables, entities, repositories" in the data box and `queues/` and
-  `adapters/` at a module's root, their boundary lacks `apps/queues`, their behaviour
-  `application/public/` and `apps/ui/application/`, and their modules line `usage`, which needs a layout
-  change. "How a module is cut" (`module_design`) names `queues/` and `adapters/` without `infra/`,
-  and gives an order of calls inside one module to "a role-named service", not to a use case.
+- One of the README's images draws the older folders (`.misc/readme/build.py`): "How a module is
+  cut" (`module_design`) names `queues/` and `adapters/` without `infra/`, and gives an order of
+  calls inside one module to "a role-named service", not to a use case.
 
 ### From `rules-alignment`
 
@@ -917,7 +915,7 @@ For `aws-deployment` (9), and the decision
 [fact-sent-after-its-commit](../../.claude/rules/principles/deliveries.md#fact-sent-after-its-commit).
 
 - **The option.** Effect's `PersistedQueue` (`effect/persistence`) with `layerStoreSql` keeps the
-  queue messages in a Postgres table and replaces our queue: `packages/aws/queue` (`MessageQueue`,
+  queue messages in a Postgres table and replaces our queue: `core/packages/aws/queue` (`MessageQueue`,
   `Queues` and `HandledQueue` over SQS), the events' sends beside the queues' definitions, and the
   SQS queues, their dead letters and the worker Lambdas' event source mappings in `runtime/`.
 - **What Postgres would bring.**

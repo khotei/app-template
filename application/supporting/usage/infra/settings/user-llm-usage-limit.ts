@@ -1,11 +1,7 @@
 import { Config, Context, Layer, type Option } from 'effect'
 
+import { type LlmUsageLimit, LlmUsageLimitFromUsd } from '@app-template/domain/usage'
 import { ConfigToggle } from '@app-template/packages/config'
-
-import {
-  type LlmUsageLimit,
-  LlmUsageLimitFromUsd,
-} from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
 
 /** How much a user may spend in their period before an ask is refused: none bounds nothing. */
 export class UserLlmUsageLimit extends Context.Service<

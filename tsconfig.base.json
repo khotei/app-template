@@ -41,10 +41,11 @@
     // to Schema.Class: a tagged class or error is told apart by its _tag. From
     // allOfMapToForEach to onExitFailureToOnError each holds a form the Effect rules ask for.
     // globalTimers, globalConsole and globalRandom repeat in plain code what their InEffect twins
-    // hold. A test, apps/e2e whole, may build a date or an id of its own, so tests are exempt from
-    // the ban on the ambient date, id, fetch and environment, but for those of application/,
-    // apps/queues and apps/ui/, its web aside, which need none. strictEffectProvide is off where a
-    // process, a command or a resource is put together, which provides its layers so.
+    // hold. A test, e2e/system whole, may build a date or an id of its own, so tests are exempt
+    // from the ban on the ambient date, id, fetch and environment, but for those of domain/, api/,
+    // application/, core/queues and apps/ui/, its web aside, which need none. strictEffectProvide
+    // is off where a process, a command or a resource is put together, which provides its layers
+    // so.
     "plugins": [
       {
         "name": "@effect/language-service",
@@ -117,16 +118,18 @@
             "include": [
               "**/__tests__/**/*.ts",
               "**/__e2e__/**/*.ts",
-              "apps/e2e/**/*.ts",
+              "e2e/**/*.ts",
               "packages/testing/**/*.ts"
             ],
             "options": { "diagnosticSeverity": { "yieldInCallArgument": "off" } }
           },
           {
-            "include": ["**/__tests__/**/*.ts", "**/__e2e__/**/*.ts", "apps/e2e/**/*.ts"],
+            "include": ["**/__tests__/**/*.ts", "**/__e2e__/**/*.ts", "e2e/**/*.ts"],
             "exclude": [
+              "domain/**/*.ts",
+              "api/**/*.ts",
               "application/**/*.ts",
-              "apps/queues/**/*.ts",
+              "core/queues/**/*.ts",
               "apps/ui/application/**/*.ts",
               "apps/ui/headless/**/*.ts",
               "apps/ui/kernel/**/*.ts",
@@ -146,7 +149,7 @@
             }
           },
           {
-            "include": ["**/__tests__/**/*.ts", "**/__e2e__/**/*.ts", "apps/e2e/**/*.ts"],
+            "include": ["**/__tests__/**/*.ts", "**/__e2e__/**/*.ts", "e2e/**/*.ts"],
             "options": {
               "diagnosticSeverity": {
                 "strictEffectProvide": "off",
@@ -159,6 +162,7 @@
             "include": [
               "apps/*/*.main.ts",
               "packages/**/*.ts",
+              "core/packages/**/*.ts",
               "runtime/**/*.ts",
               "scripts/**/*.ts"
             ],

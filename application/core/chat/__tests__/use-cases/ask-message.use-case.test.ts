@@ -3,14 +3,31 @@ import { Array as Arr, DateTime, Effect, Layer, Option } from 'effect'
 import { Spy, TestClock } from 'effect/testing'
 
 import { UserLlmUsageLimiter } from '@app-template/application/usage'
-import { layerMessageQueueTest, recordMessages } from '@app-template/packages/aws/queue/testing'
-import { DbTransaction } from '@app-template/packages/db'
+import {
+  layerMessageQueueTest,
+  recordMessages,
+} from '@app-template/core-packages/aws/queue/testing'
+import { DbTransaction } from '@app-template/core-packages/db'
+import {
+  ChatNotFoundError,
+  FailedRun,
+  QueuedRun,
+  RunActiveError,
+  RunLimit,
+  UserMessage,
+} from '@app-template/domain/chat'
+import {
+  cancelledRun,
+  chat,
+  completedRun,
+  firstMessage,
+  owner,
+  queuedRun,
+  startedRun,
+  withNewest,
+} from '@app-template/domain/chat/testing'
 import { assertSchemaEquals, isUuidV7, ranWith } from '@app-template/packages/testing'
 
-import { ChatNotFoundError } from '#chat/domain/chat/chat.model'
-import { UserMessage } from '#chat/domain/message/message.model'
-import { RunLimit } from '#chat/domain/run-limit/run-limit.model'
-import { FailedRun, QueuedRun, RunActiveError } from '#chat/domain/run/run.model'
 import { UserMessageCreated } from '#chat/infra/queues/chat.events'
 import { AskMessageUseCase } from '#chat/use-cases/ask-message.use-case'
 import {
@@ -26,16 +43,6 @@ import {
   recordRunWrites,
   stubChatRead,
 } from '#testing/chat/chat-repository.test-fake'
-import {
-  cancelledRun,
-  chat,
-  completedRun,
-  firstMessage,
-  owner,
-  queuedRun,
-  startedRun,
-  withNewest,
-} from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 import { holdCall, idsOf, interruptWhileHeld, runMoves } from '#testing/chat/chat.test-util'
 

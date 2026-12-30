@@ -2,13 +2,20 @@ import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, DateTime, Effect, Option, String as Str, Struct } from 'effect'
 import { Spy } from 'effect/testing'
 
-import type { UserId } from '@app-template/application/user/domain'
+import { Chat, ChatId, ChatNotFoundError } from '@app-template/domain/chat'
+import {
+  chat,
+  firstMessage,
+  lisbonWeekend,
+  owner,
+  queuedRun,
+  stranger,
+} from '@app-template/domain/chat/testing'
+import type { UserId } from '@app-template/domain/user'
 import { EntityOrder, type SelectOptionsOf } from '@app-template/kernel/data'
 import { assertSchemaEquals, epoch, ranWith } from '@app-template/packages/testing'
 
 import { UserChatController } from '#chat/controllers/user-chat-controller'
-import { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
-import { ChatId } from '#chat/domain/chat/chat.util'
 import type { ChatsSelectOptions, ChatsWhere, ChatWhere } from '#chat/infra/data/chat.repository'
 import type { MessagesWhere, MessageWhere } from '#chat/infra/data/message.repository'
 import type { RunWhere } from '#chat/infra/data/run.repository'
@@ -18,14 +25,6 @@ import {
   stubChatRead,
   stubMessageRead,
 } from '#testing/chat/chat-repository.test-fake'
-import {
-  chat,
-  firstMessage,
-  lisbonWeekend,
-  owner,
-  queuedRun,
-  stranger,
-} from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 
 /** The id of the chat at `index` of a listing. */

@@ -1,20 +1,17 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Effect, Option } from 'effect'
 
-import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 import { recordBilledOwners } from '@app-template/application/usage/testing'
-
-import type { ChatCompaction } from '#chat/domain/chat-llm/chat-compaction-builder'
-import { ChatMessagePromptBuilder } from '#chat/domain/chat-llm/chat-message-prompt-builder'
-import { ChatPromptBuilder } from '#chat/domain/chat-llm/chat-prompt-builder'
-import { ChatCompactor } from '#chat/services/chat-compactor'
-import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
 import {
-  assistantMessageAt,
-  assistantOverloaded,
-  owner,
-  userMessageAt,
-} from '#testing/chat/chat.test-fixture'
+  type ChatCompaction,
+  ChatMessagePromptBuilder,
+  ChatPromptBuilder,
+} from '@app-template/domain/chat'
+import { assistantMessageAt, owner, userMessageAt } from '@app-template/domain/chat/testing'
+import { LlmUsagePurpose } from '@app-template/domain/usage'
+
+import { ChatCompactor } from '#chat/services/chat-compactor'
+import { assistantOverloaded, recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 
 const asked = userMessageAt(1, 'x'.repeat(300))

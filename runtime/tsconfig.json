@@ -7,10 +7,10 @@
   "include": ["**/*.ts"],
   "references": [
     {
-      "path": "../apps/api"
+      "path": "../apps/server"
     },
     {
-      "path": "../apps/queues"
+      "path": "../core/queues"
     },
     {
       "path": "../apps/ui/packages"
@@ -21,8 +21,7 @@
     {
       "path": "../kernel"
     },
-    {
-      "path": "../packages"
-    }
+    { "path": "../core/packages" },
+    { "path": "../packages" }
   ]
 }

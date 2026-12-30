@@ -1,11 +1,9 @@
 import { Context, Effect, Layer, Option } from 'effect'
 
 import { LlmUsageGlobalBudgetLimiter, UserLlmUsageLimiter } from '@app-template/application/usage'
-import type { UserId } from '@app-template/application/user/domain'
+import { activeRunStatuses, type AskLimitError, RunLimitPolicy } from '@app-template/domain/chat'
+import type { UserId } from '@app-template/domain/user'
 
-import { RunLimitPolicy } from '#chat/domain/run-limit/run-limit-policy'
-import type { AskLimitError } from '#chat/domain/run-limit/run-limit.model'
-import { activeRunStatuses } from '#chat/domain/run/run.model'
 import { RunRepository } from '#chat/infra/data/run.repository'
 import { UserRunLimit } from '#chat/infra/settings/user-run-limit'
 

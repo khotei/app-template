@@ -1,12 +1,13 @@
 # packages
 
-Generic, project-agnostic building blocks and their test support. A package knows no app: what
-is this app's lives in `kernel/` (its settings) or `runtime/` (its resources and their names),
-and a package takes it as a parameter.
+Generic, project-agnostic building blocks and their test support, which every side takes; one the
+backend alone takes is in `core/packages/`, in the same form. A package knows no app: what is this
+app's lives in `kernel/` (its settings) or `runtime/` (its resources and their names), and a package
+takes it as a parameter.
 
-- A package imports only those below it: `schema` lowest, then `config`, then `db`, `aws`;
-  `testing` is test support over `schema`.
-- `schema`, which a module's `domain/` imports, and `config`, which the interfaces' settings are
+- A package imports only those below it: `schema` lowest, then `config`; `testing` is test support
+  over `schema`.
+- `schema`, which `domain/` imports, and `config`, which the interfaces' settings are
   built with, ship to the browser, so they hold no Bun API, `Bun.env` or Node built-in; of `config`
   its `/writer` does not.
 - A file holds one service or one group with the types they take; an unexported group that one

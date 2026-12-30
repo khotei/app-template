@@ -1,23 +1,26 @@
 ---
 paths:
+  - "api/**/__tests__/**"
+  - "domain/**/__tests__/**"
   - "application/**/__tests__/**"
   - "apps/**/__tests__/**"
+  - "core/**/__tests__/**"
   - "kernel/**/__tests__/**"
   - "packages/**/__tests__/**"
   - "runtime/**/__tests__/**"
   - "scripts/**/__tests__/**"
   - "application/**/__e2e__/**"
   - "kernel/**/__e2e__/**"
-  - "packages/**/__e2e__/**"
-  - "apps/e2e/**"
+  - "core/packages/**/__e2e__/**"
+  - "e2e/**"
   - "packages/testing/**"
   - "kernel/data/**"
   - "application/*/*/infra/data/**"
   - "application/**/use-cases/**"
   - "application/*/*/services/**"
   - "application/*/*/controllers/**"
-  - "packages/db/**"
-  - "packages/aws/**"
+  - "core/packages/db/**"
+  - "core/packages/aws/**"
 ---
 
 # Tests over a backend: what only the real backend proves

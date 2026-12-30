@@ -2,7 +2,7 @@ import { Context, Layer } from 'effect'
 import type { HttpClient } from 'effect/http'
 import { HttpApiClient } from 'effect/http-api'
 
-import { Api } from '@app-template/application/public/rest-api'
+import { Api } from '@app-template/api/rest'
 
 /**
  * The api's client, which leaves open the `HttpClient` each interface sends through. An interface

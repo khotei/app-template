@@ -2,7 +2,7 @@
 
 .DEFAULT_GOAL := help
 
-.PHONY: help setup reset worktree worktree-remove app-start app-deploy api-dev workers-dev llm-prices \
+.PHONY: help setup reset worktree worktree-remove app-start app-deploy server-dev workers-dev llm-prices \
   web-dev check docs review-rules lint fmt \
   typecheck test test-unit test-e2e outdated vendor-effect vendor-drizzle vendor-alchemy \
   migration migration-check
@@ -83,7 +83,7 @@ SCRIPTS = bun scripts/main.ts
 
 # MODE picks how the stage runs the apps (scripts/stage/start-app.command.ts): dev, the default,
 # the api and the worker as processes the stack starts, the web as its Vite; local, the resources
-# alone, which the apps started by hand (make api-dev, workers-dev, web-dev) read from
+# alone, which the apps started by hand (make server-dev, workers-dev, web-dev) read from
 # .alchemy/app.env; stack, the api and the worker as Lambdas in floci, the web as its Vite.
 app-start: ## Deploy the tree's stage, or STAGE=<name>, into floci and watch: [MODE=dev|local|stack]; prod and pr-<n> refused
 	$(SCRIPTS) start-app $(STAGE_ARG) $(if $(MODE),--mode $(MODE))
@@ -103,8 +103,8 @@ app-deploy: ## Deploy STAGE=prod or STAGE=pr-<n> to AWS, never a tree's stage: [
 # would not hold across a save.
 TREE_PORT_BASE = $(shell sed -n 's/^PORT_BASE=//p' .env 2>/dev/null)
 
-api-dev: ## Run the api as a process by hand, on the settings make app-start MODE=local writes, its inspector on the tree's port base + 2
-	cd apps/api && $(if $(TREE_PORT_BASE),INSPECT_PORT=$$(( $(TREE_PORT_BASE) + 2 )) )bun run dev
+server-dev: ## Run the api as a process by hand, on the settings make app-start MODE=local writes, its inspector on the tree's port base + 2
+	cd apps/server && $(if $(TREE_PORT_BASE),INSPECT_PORT=$$(( $(TREE_PORT_BASE) + 2 )) )bun run dev
 
 workers-dev: ## Run the workers as a process by hand, on the settings make app-start MODE=local writes, its inspector on the tree's port base + 3
 	cd apps/workers && $(if $(TREE_PORT_BASE),INSPECT_PORT=$$(( $(TREE_PORT_BASE) + 3 )) )bun run dev
@@ -156,7 +156,7 @@ test-unit: ## Run the unit tests under __tests__/ (no Docker): [CHANGED=<ref>, o
 
 # The run's setup deploys the e2e stack to the tree's stage, where it stays up between runs. One
 # run per tree at a time.
-test-e2e: ## Run the e2e tests under __e2e__/ and apps/e2e/ on the tree's stage in floci (Docker running): [CHANGED=<ref>, only those its changes reach]; prod and pr-<n> refused
+test-e2e: ## Run the e2e tests under __e2e__/ and e2e/system/ on the tree's stage in floci (Docker running): [CHANGED=<ref>, only those its changes reach]; prod and pr-<n> refused
 	$(SCRIPTS) test-e2e $(STAGE_ARG) $(CHANGED_ARG)
 
 outdated: ## List outdated dependencies in every workspace

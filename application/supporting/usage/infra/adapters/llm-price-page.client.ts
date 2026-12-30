@@ -11,8 +11,12 @@ import {
 } from 'effect'
 import { HttpClient } from 'effect/http'
 
-import type { LlmModelPrice, LlmTokenPrices } from '#usage/domain/llm-price/llm-price.model'
-import { type LlmModel, llmModels } from '#usage/domain/llm-usage/llm-usage.util'
+import {
+  type LlmModel,
+  type LlmModelPrice,
+  llmModels,
+  type LlmTokenPrices,
+} from '@app-template/domain/usage'
 
 /** The column of each token price in the page's model table, its first column the model's name. */
 const priceColumns = {

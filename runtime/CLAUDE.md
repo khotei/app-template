@@ -10,7 +10,7 @@ Lambdas under `stack` and on a deploy; `app.e2e.stack.ts` is the e2e run's. A te
   every save in `dev` and `local`. Its static graph (all but a Lambda's file) imports the
   kernel's `/config`, `/data/migrations`, `packages/config`, `@app-template/ui-packages/config` and
   `@app-template/queues`, the queues with their handlers and the services those read, so a save
-  of one re-plans; a Lambda's file adds an app's entry, `kernel/data` and `packages/*`.
+  of one re-plans; a Lambda's file adds an app's entry, `kernel/data`, `core/packages/*` and `packages/*`.
 - A Lambda's init builds on `<App>App.layer`, never `layerProcess`. A Lambda's file passes a
   resource to the binding's layer (`<Client>.layer<Variant>(<Resource>)`) and builds none; it
   imports `@alchemy.run/aws/<Service>`, never the barrel, which bundles every service, nor another

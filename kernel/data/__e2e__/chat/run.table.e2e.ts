@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm'
 import { assert, describe, it } from '@effect/vitest'
 import { Effect, Schema, type Types } from 'effect'
 
-import { flipSqlError } from '@app-template/packages/db/testing/e2e'
+import { flipSqlError } from '@app-template/core-packages/db/testing/e2e'
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
 import { chats } from '#kernel/data/chat/chat.table'

@@ -16,8 +16,9 @@ Make stays the one entry: a target maps its variables to flags and leaves an emp
   handler, so no other command loads the data layer, and provides their layers there, the
   database's client on the `DATABASE_URL` of `.alchemy/app.env`. It imports no `runtime`, which
   loads every app's layer: a script runs Alchemy's CLI as a child process. Nothing imports
-  `scripts`. Its manifest and TS2307 refuse a workspace other than `application`, `kernel` and
-  `packages`; review holds the rest but test support, as any part of a listed workspace resolves.
+  `scripts`. Its manifest and TS2307 refuse a workspace other than `domain`, `application`, `kernel`
+  and `packages`; review holds the rest but test support, as any part of a listed workspace
+  resolves.
 - A setting comes from a `Config` of the kernel's config, read from the tree's `.env` through
   `ConfigProvider.fromDotEnvContents` by the service that needs it; a flag given wins.
 - A refusal is a `Data.TaggedError` with a `CliError.userMessage` that says how to fix it: the

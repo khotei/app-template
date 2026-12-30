@@ -2,7 +2,7 @@
 
 How the app stores its records in Postgres: where the tables are declared, how a row becomes a
 domain model, how the schema changes, and how tests get a database. The code:
-`@app-template/packages/db`, which knows no table (the client factory `DbClient.make`,
+`@app-template/core-packages/db`, which knows no table (the client factory `DbClient.make`,
 `DbTransaction`, the shared columns and the query helpers); `DatabaseClient.layerClientFromUrl` on
 `DATABASE_URL` in an app's `layerProcess` (`apps/<app>/<app>.layer.ts`),
 `DatabaseClient.layerClientFromAurora`,
@@ -28,7 +28,7 @@ The tables are the one declaration of the schema: the migrations are generated f
 - **Names.** A table is declared with `snakeCase.table` from `drizzle-orm/pg-core`, so the
   `camelCase` keys in code (`createdAt`) become `snake_case` columns (`created_at`) with no name
   spelled twice.
-- **Shared columns** come from `@app-template/packages/db`: `id()`, a `uuid` primary key with
+- **Shared columns** come from `@app-template/core-packages/db`: `id()`, a `uuid` primary key with
   `DEFAULT uuidv7()`, and `createdAt()` and `updatedAt()`, `timestamptz` columns with no default
   and no `$onUpdate`. A model's insert and update variants make every id and every timestamp
   from the app's clock ([Entities and models](#entities-and-models)), so `TestClock` holds and
@@ -184,7 +184,7 @@ price's the record with its new `updatedAt`). Rows of several tables that commit
 method each, which their use case commits in one transaction ([Transactions](#transactions)), as
 `RegisterUserUseCase` does a user and its credential
 ([write-opens-no-transaction](../../.claude/rules/data/repositories.md#write-opens-no-transaction)).
-Every method ends with `DbQuery.orDie` from `@app-template/packages/db`, but an `update` of one
+Every method ends with `DbQuery.orDie` from `@app-template/core-packages/db`, but an `update` of one
 record or a list, whose statements each do and which ends with `DbUpdate.orDieNotUpdated`.
 
 The models are the codecs on either side: a write encodes the model into the row, the set takes
@@ -313,7 +313,7 @@ the
 `SQL.PostgresLayer` in a Lambda and `PgClientTest` in the e2e, so it runs
 on the connection `DatabaseClient` uses), the one way to open a transaction. A `run` inside a `run`
 is a savepoint of the outer one: it rolls back alone on its own failure and commits with the outer
-([its integration test](../../packages/db/__e2e__/db-transaction.e2e.ts)). A use case or service
+([its integration test](../../core/packages/db/__e2e__/db-transaction.e2e.ts)). A use case or service
 whose writes commit together passes `transaction.run` as the last argument of the function that
 holds them, or pipes it on them inside a longer flow: `RegisterUserUseCase.register`'s a new user
 and its credential, `CreateChatUseCase.create`'s a new chat, its first message and that message's
@@ -392,7 +392,7 @@ A queue message is an event, and no table holds it: the record of its work (the 
 chat's title) is the one the worker reads
 ([fact-sent-after-its-commit](../../.claude/rules/principles/deliveries.md#fact-sent-after-its-commit)).
 
-- **`send(message)`** of a queue's service (`yield* <Message>Queue`, `packages/aws/queue`)
+- **`send(message)`** of a queue's service (`yield* <Message>Queue`, `core/packages/aws/queue`)
   encodes the message by its schema to a JSON string that carries its `_tag`, and sends it to
   that queue ([aws.md › Queues](aws.md#queues)). A
   use case sends its events after the commit of what they

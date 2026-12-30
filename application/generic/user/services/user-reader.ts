@@ -1,6 +1,7 @@
 import { Context, Effect, Layer } from 'effect'
 
-import type { User, UserCredential, UserNotFoundError } from '#user/domain/user/user.model'
+import type { User, UserCredential, UserNotFoundError } from '@app-template/domain/user'
+
 import { UserRepository } from '#user/infra/data/user.repository'
 
 /** Reads a user for another module, which no write of users reaches through it. */

@@ -1,18 +1,19 @@
 import { Cause, Context, Effect, Layer, Option } from 'effect'
 
-import { RunFactory } from '#chat/domain/run/run-factory'
-import { RunPolicy } from '#chat/domain/run/run-policy'
-import { RunTransition } from '#chat/domain/run/run-transition'
 import {
   type ActiveRun,
   type CancelledRun,
   type CompletedRun,
   type Run,
+  RunFactory,
   RunFinishedError,
   type RunNotFoundError,
+  RunPolicy,
   RunStartedError,
+  RunTransition,
   type StartedRun,
-} from '#chat/domain/run/run.model'
+} from '@app-template/domain/chat'
+
 import { RunRepository, type RunWhere } from '#chat/infra/data/run.repository'
 
 /**

@@ -1,19 +1,19 @@
 # App Template
 
 A chat clone (user → message → assistant reply) built as a template for enterprise projects: a
-Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers` and `web`.
+Bun, TypeScript and Effect modular monolith of three processes, `server`, `workers` and `web`.
 
 ## Folders
 
-- Outer to inner: `runtime/` → `apps/`, `scripts/` → `application/` (`public/`, use cases, modules
-  in `core/`, `supporting/`, `generic/`) → `kernel/` → `packages/`. A part imports only parts at or
-  inward of its place; each folder's `CLAUDE.md` gives the order inside it.
-- Alchemy is imported only in `runtime/`, and in `kernel/` and `packages/` by a file's subpath
+- `domain/` is the root, over `packages/` alone: `application/` and `api/` extend it, no tool does.
+  Outer to inner: `e2e/`, `runtime/` → `apps/`, `scripts/` → `core/queues/` → `application/` →
+  `kernel/` → `core/packages/` → `packages/`; `api/` under `apps/`. Imports go inward.
+- Alchemy is imported only in `runtime/`, and in `kernel/` and `core/packages/` by a file's subpath
   (`@alchemy.run/<pkg>/<Service>/<File>`) inside a static of a client's or a queue list's class, a
   resource and the type that describes it being that static's argument.
-- From outside, a part is reached as `@app-template/<workspace>/<part>` and its `/config`,
-  `/domain`, `/logic`, `/queues`, `/writer`, `/testing`, `/testing/e2e` entries; from inside, or in
-  `apps/ui/` its workspace, by `#<part>/…` (a kernel's `#kernel/<part>/…`), tests' by `#testing/…`.
+- From outside, a part is `@app-template/<workspace>/<part>` and its `/config`, `/domain`, `/logic`,
+  `/queues`, `/writer`, `/testing`, `/testing/e2e` entries; from inside, or in `domain/` or
+  `apps/ui/` its workspace, `#<part>/…` (a kernel's `#kernel/<part>/…`), for tests `#testing/…`.
 - `repos/` holds the vendored libraries' sources, read-only; every other tracked folder is the
   project's own. A worktree is a copy under `.claude/worktrees/<name>/`.
 - Pinned sources: Effect `repos/effect` (start at `LLMS.md`; a v3 name in `migration/v3-to-v4.md`),
@@ -35,7 +35,7 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
 - Tests: `make test-unit` (no Docker); one unit file by
   `bun --bun vitest run --project unit <path> -t <name>`, as `bun test` skips vitest's projects.
   `make test-e2e` (Docker running) is the one e2e run, one per tree at a time, on the tree's stage.
-- Run: `make app-start [MODE=dev|local|stack]`; its processes, and `make api-dev`,
+- Run: `make app-start [MODE=dev|local|stack]`; its processes, and `make server-dev`,
   `make workers-dev` after `MODE=local`, run under Bun's inspector.
 - A dependency is added by `bun add [-d] --catalog=<namespace> <pkg>@<exact>`: every version sits
   in a named catalog of the root `package.json`, none in a workspace or the unnamed `catalog:`. A
@@ -85,7 +85,7 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
   a tree's stage, the e2e run and a deploy; a step by hand, or provisioning glue beside the stack,
   is a deviation its design names with its cost.
 - Test levels: unit, a part's `__tests__/`; integration, its `__e2e__/`, each mirroring its source;
-  system, `apps/e2e`, through the api. `e2e` names a run over the backend; no end-to-end level yet.
+  system, `e2e/system`, through the api. `e2e` names a run over the backend; no end-to-end level yet.
   Support sits in the part's `__tests__/testing/`, a backend's in its `e2e/`. Vitest runs a file's
   cases at once, and `describe(name, { concurrent: false }, …)` runs a suite's in turn.
 - A test file's parts, in order: imports, constants, fixture variants, doubles, any function that

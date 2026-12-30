@@ -1,7 +1,7 @@
 # AWS
 
 How the app reaches S3 and SQS, locally and on AWS, and how the resources it needs are described,
-created and tested. The code: `packages/aws` (two sub-entries, `queue` and `s3`, the queue's tags
+created and tested. The code: `core/packages/aws` (two sub-entries, `queue` and `s3`, the queue's tags
 with their layers, over the SQS client and over Alchemy's bindings, and the client over S3, and
 in its e2e support the S3 and SQS clients on floci and a test's own bucket and queue) and
 `runtime/` (the Alchemy stack, its resources, the apps' Lambdas); the e2e support,
@@ -25,15 +25,15 @@ each Lambda in a runtime container of floci's behind a working Function URL
 places, each a table by kind next to what it affects, its row picked by `CurrentStage.pick`
 (`runtime/common/current-stage.ts`, `AlchemyStage.buildKind` of the stage): the state store
 (`app.stack.ts`), the web (`runtime/apps/web.app.ts`), the cookie's `Secure`
-(`runtime/apps/api.app.ts`) and the database's certificate check
+(`runtime/apps/server.app.ts`) and the database's certificate check
 (`runtime/resources/database.resource.ts`).
 
-Each Lambda's entry (`runtime/apps/api.app.ts`, `runtime/apps/workers.app.ts`) builds its app's layer
-with its resources provided (`ApiAppLambda`, `WorkersAppLambda`) in its init, which Alchemy runs at
-the
+Each Lambda's entry (`runtime/apps/server.app.ts`, `runtime/apps/workers.app.ts`) builds its app's layer
+with its resources provided (`ServerAppLambda`, `WorkersAppLambda`) in its init, which Alchemy runs
+at the
 plan too, on Bun: there each binding the layer yields registers its IAM statement and the
 environment its runtime half reads, so no stack binds an environment by hand. The api sends
-through `AppQueues.queues.layerSendFromBinding` (`packages/aws/queue/queues.ts`), Alchemy's
+through `AppQueues.queues.layerSendFromBinding` (`core/packages/aws/queue/queues.ts`), Alchemy's
 `SQS.SendMessage` bound to the resource `SQSQueue(queue)` declares, and both read the database
 through
 `DatabaseClient.layerClientFromAurora` (`kernel/data/database.client.ts`), Alchemy's `RDS.Connect`
@@ -76,9 +76,9 @@ public Route 53 hosted zone. On a tree's stage (`WebDev`) the same `AWS.Website.
 Vite's dev server on the port past the tree's base, its `apps.web.url` `http://localhost:<port>`,
 and the address is the api's own, its process's or its Function URL: another origin than the
 page's, so the api's process answers a call with the page's origin, `WEB_ORIGIN`, and with
-credentials (`WebCorsLayer` in `apps/api/api.layer.ts`), as a browser refuses `*` to a call with
+credentials (`WebCorsLayer` in `apps/server/server.layer.ts`), as a browser refuses `*` to a call with
 a cookie; a page opened at `127.0.0.1` is another origin and is refused. The Lambda names no other
-origin (`runtime/apps/api.app.ts`), as on a deploy page and api share one; under
+origin (`runtime/apps/server.app.ts`), as on a deploy page and api share one; under
 `MODE=stack` it names none either. A browser sends a
 preflight first, before a plain `GET` too, as Effect's client adds the tracing headers `b3` and
 `traceparent`. In `stack` mode the page does not reach the api: at a Function URL floci answers the
@@ -103,7 +103,7 @@ from a file in every process, as Bun takes no `NODE_EXTRA_CA_CERTS` from an env 
 the database's password in clear, mode 0600, as the stage's state beside it does. It is a resource
 of the stack's (`AppEnvResource.File`): each run rewrites it, and a switch to `stack` or a destroy
 removes it; `make reset` removes it after the destroy too, for one the stage's state does not
-hold. A switch of mode deletes the apps' rows of the other mode (`api-dev` and `workers-dev`, or
+hold. A switch of mode deletes the apps' rows of the other mode (`server-dev` and `workers-dev`, or
 the Lambdas) and leaves the resources as they are, with their data.
 
 What the stack declares in each mode, the resources always the same rows (a switch plans them
@@ -111,15 +111,15 @@ What the stack declares in each mode, the resources always the same rows (a swit
 
 | Mode | The resources | The apps' rows |
 |---|---|---|
-| `dev` | the database cluster with its network and secret, a queue per queue message with its dead-letter queue | `api-dev`, `workers-dev` (`Command.Dev`), the web's site, `app-env-file` |
+| `dev` | the database cluster with its network and secret, a queue per queue message with its dead-letter queue | `server-dev`, `workers-dev` (`Command.Dev`), the web's site, `app-env-file` |
 | `local` | the same | `app-env-file` alone |
 | `stack`, a deploy | the same | the `api` Lambda and a `worker-<queue>` Lambda per queue, with their bindings, each worker's event source on its queue, the web's site; on a deploy the Router too |
 
 **The queues and the database are built once and reached two ways.** A process reaches them by the
 URLs the stack wrote, a Lambda by Alchemy's bindings, and each way is a method of the same class, so
 the two hosts read as mirrors: the api's send `AppQueues.queues.layerSendFromUrls`
-(`ApiApp.layerProcess`, `apps/api/api.layer.ts`) or `AppQueues.queues.layerSendFromBinding`
-(`runtime/apps/api.app.ts`); the workers' receive a pair's `poll` (`WorkersApp.pollQueues`,
+(`ServerApp.layerProcess`, `apps/server/server.layer.ts`) or `AppQueues.queues.layerSendFromBinding`
+(`runtime/apps/server.app.ts`); the workers' receive a pair's `poll` (`WorkersApp.pollQueues`,
 `apps/workers/workers.layer.ts`) or its `consume` (`runtime/apps/workers.app.ts`), each of
 `AppQueues.map`; the
 database's client `DatabaseClient.layerClientFromUrl` or `DatabaseClient.layerClientFromAurora`
@@ -198,7 +198,7 @@ Lambdas.
 One template declares every queue, `SQSQueue(queue)` (`runtime/templates/sqs-queue.template.ts`):
 the queue with a redrive policy to its dead-letter queue, `<name>-dlq`, under flat logical ids, from
 the queue's class. The stack calls it for each queue of the app's list, `AppQueues`
-(`apps/queues/app.queues.ts`, `Effect.forEach` over `AppQueues.queues.classes`), in every shape, and
+(`core/queues/app.queues.ts`, `Effect.forEach` over `AppQueues.queues.classes`), in every shape, and
 outputs each queue's URL
 with its name, which the processes' `QUEUE_URLS` lists; the api's send binds the resource `SQSQueue`
 declares for each queue (`AppQueues.queues.layerSendFromBinding((queue) => SQSQueue(queue))`), and each
@@ -221,7 +221,7 @@ lifecycle rule, as none would run in a test's life.
    queue's class (`MessageQueue.Class`, with the queue's name and delivery) to its
    `infra/queues/<module>.queues.ts`, both by name to `infra/queues/index.ts`, and the queue
    to `AppQueues`; typecheck then asks for its handler there
-   (`apps/queues/app.queues.ts`, the handler in `apps/queues/<module>/`), and
+   (`core/queues/app.queues.ts`, the handler in `core/queues/<module>/`), and
    nothing else: its queue, dead-letter queue, worker Lambda, the api's binding and `QUEUE_URLS`
    are derived. A new module adds its queues' entry (`./<module>/queues` in
    `application/package.json`) and its services' layer, which `AppQueues` provides.
@@ -231,7 +231,7 @@ lifecycle rule, as none would run in a test's life.
 
 `FileRepository`, in the data layer, stores a file's bytes in the bucket of the `S3Bucket` in
 the context, under `files/<id>` (`FileObject.buildKey`): it holds only the keys, which its entity
-file declares, and the headers; the upload itself is `S3Bucket` in `packages/aws/s3`, which takes
+file declares, and the headers; the upload itself is `S3Bucket` in `core/packages/aws/s3`, which takes
 the bucket's name as an argument. No app provides either today and the stack declares no bucket,
 as no module stores bytes; the integration tests prove both on a bucket of the test's own. The
 bucket joins no transaction, so a flow that writes a row and its bytes keeps the bytes before the
@@ -262,9 +262,9 @@ export class OrderPlacedQueue extends MessageQueue.Class<OrderPlacedQueue>()('or
 }) {}
 ```
 
-`packages/aws/queue/message-queue.ts` gives the class its send and a batch's run of a handler;
-`packages/aws/queue/queues.ts` lists an app's queues, `AppQueues = Queues.make(<Queue>, …)`
-(`apps/queues/app.queues.ts`), and derives every other piece from that list, so no code
+`core/packages/aws/queue/message-queue.ts` gives the class its send and a batch's run of a handler;
+`core/packages/aws/queue/queues.ts` lists an app's queues, `AppQueues = Queues.make(<Queue>, …)`
+(`core/queues/app.queues.ts`), and derives every other piece from that list, so no code
 reads a queue, a sender, a handler or a URL by a string:
 
 - **Send.** The class is the `Context.Service` of its send: a module's service yields it in its
@@ -301,10 +301,10 @@ A process decodes `QUEUE_URLS` once, as `AppQueueUrls.layerFromConfig` builds, b
 (`AppQueues.queues.decodeUrls`, a `ConfigError` naming a queue it lacks), and a worker Lambda reads
 its queue from `WORKER_QUEUE` by them (`AppQueues.fromConfig`, a `ConfigError` for another value). A
 module's `infra/queues/<module>.events.ts` holds its events, and its
-`infra/queues/<module>.queues.ts` their queues; `apps/queues/<module>/` holds their handlers, and
-`AppQueues` (`apps/queues/app.queues.ts`) hands each queue its handler, which the workers alone run
+`infra/queues/<module>.queues.ts` their queues; `core/queues/<module>/` holds their handlers, and
+`AppQueues` (`core/queues/app.queues.ts`) hands each queue its handler, which the workers alone run
 (`WorkersApp.pollQueues`, `runtime/apps/workers.app.ts`): TS2307 refuses another app in the api but
-`apps/queues`, and in `runtime` a subpath of the workers their `exports` lack, while
+`core/queues`, and in `runtime` a subpath of the workers their `exports` lack, while
 `import/no-restricted-paths` refuses their `/testing` there; the stack's static graph loads the
 handlers through `@app-template/queues`. tsc refuses a send of a message of another queue, a send
 with no host's service, two queues of one name in the list, a queue not in the list
@@ -368,7 +368,7 @@ fails.
 
 The e2e run's floci, and where its harnesses live: [tooling.md › Tests](tooling.md#tests).
 The e2e stack owns no bucket and no queue: a test creates its own, named by `generateStage()`
-(`e2e` and eight hex digits), from `@app-template/packages/aws/testing/e2e`.
+(`e2e` and eight hex digits), from `@app-template/core-packages/aws/testing/e2e`.
 `layerS3BucketTest(bucket)` creates a bucket for its `S3Bucket` and publishes the S3 client
 beside it; `createQueue` a plain queue over `SqsClientTest`. floci, which every tree shares,
 outlives the run, so each goes with its test: the layer deletes its emptied bucket when its scope

@@ -2,13 +2,13 @@
 paths:
   - "kernel/data/**"
   - "application/*/*/infra/data/**"
-  - "application/*/*/domain/**"
+  - "domain/*/*/*/*.ts"
   - "application/*/*/services/**"
   - "application/*/*/use-cases/**"
   - "application/*/*/controllers/**"
-  - "packages/db/**"
+  - "core/packages/db/**"
   - "packages/schema/**"
-  - "application/public/rest-api/**"
+  - "api/**"
 ---
 
 # Data: one declaration of a record, one crossing, Effect's model variants

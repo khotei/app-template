@@ -1,0 +1,17 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "../../node_modules/.cache/tsc/server"
+  },
+  "include": ["**/*.ts"],
+  "references": [
+    { "path": "../../api" },
+    { "path": "../../domain" },
+    { "path": "../../application" },
+    { "path": "../../kernel" },
+    { "path": "../../core/packages" },
+    { "path": "../../packages" },
+    { "path": "../../core/queues" }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "name": "@app-template/server",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#server/*": "./*.ts",
+    "#testing/*": "./__tests__/testing/*.ts"
+  },
+  "exports": {
+    ".": "./server.layer.ts",
+    "./testing": "./__tests__/testing/index.ts"
+  },
+  "scripts": {
+    "dev": "bun --env-file=../../.env --env-file=../../.alchemy/app.env --inspect=localhost:${INSPECT_PORT:-0}/server --watch server.main.ts"
+  },
+  "dependencies": {
+    "@app-template/api": "workspace:*",
+    "@app-template/application": "workspace:*",
+    "@app-template/core-packages": "workspace:*",
+    "@app-template/domain": "workspace:*",
+    "@app-template/kernel": "workspace:*",
+    "@app-template/packages": "workspace:*",
+    "@app-template/queues": "workspace:*",
+    "@effect/platform-bun": "catalog:effect",
+    "@effect/sql-pg": "catalog:effect",
+    "effect": "catalog:effect"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:effect"
+  }
+}

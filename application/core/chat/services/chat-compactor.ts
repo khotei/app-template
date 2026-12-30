@@ -1,14 +1,16 @@
 import { Context, Effect, Layer } from 'effect'
 
 import { UserLlmUsageMeter } from '@app-template/application/usage'
-import { LlmUsagePurpose } from '@app-template/application/usage/domain'
+import {
+  type Chat,
+  type ChatCompacted,
+  ChatCompactedFactory,
+  type ChatCompaction,
+  ChatMessagePromptBuilder,
+  ChatPromptBuilder,
+} from '@app-template/domain/chat'
+import { LlmUsagePurpose } from '@app-template/domain/usage'
 
-import { ChatCompactedFactory } from '#chat/domain/chat-compacted/chat-compacted-factory'
-import type { ChatCompacted } from '#chat/domain/chat-compacted/chat-compacted.model'
-import type { ChatCompaction } from '#chat/domain/chat-llm/chat-compaction-builder'
-import { ChatMessagePromptBuilder } from '#chat/domain/chat-llm/chat-message-prompt-builder'
-import { ChatPromptBuilder } from '#chat/domain/chat-llm/chat-prompt-builder'
-import type { Chat } from '#chat/domain/chat/chat.model'
 import {
   ChatAssistant,
   type ChatAssistantError,

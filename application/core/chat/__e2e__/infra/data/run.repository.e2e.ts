@@ -1,7 +1,18 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Cause, DateTime, Effect, Exit, Layer, Schema, Struct } from 'effect'
 
-import { UserId } from '@app-template/application/user/domain'
+import {
+  type ActiveRun,
+  ChatId,
+  FailedRun,
+  MessageId,
+  type QueuedRun,
+  Run,
+  RunFactory,
+  RunNotFoundError,
+  StartedRun,
+} from '@app-template/domain/chat'
+import { UserId } from '@app-template/domain/user'
 import {
   chats,
   DatabaseClient,
@@ -12,17 +23,6 @@ import {
 import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
 import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
 
-import { ChatId } from '#chat/domain/chat/chat.util'
-import { MessageId } from '#chat/domain/message/message.util'
-import { RunFactory } from '#chat/domain/run/run-factory'
-import {
-  type ActiveRun,
-  FailedRun,
-  type QueuedRun,
-  Run,
-  RunNotFoundError,
-  StartedRun,
-} from '#chat/domain/run/run.model'
 import { RunRepository, RunsNotUpdatedError } from '#chat/infra/data/run.repository'
 
 const RepositoryTest = RunRepository.layer.pipe(Layer.provideMerge(DatabaseClientTest))

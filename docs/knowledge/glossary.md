@@ -8,7 +8,7 @@ protocol's sense of a word, the entry's last sentence names that sense and the f
 apart: a capital (Run), a qualifier (a queue message, a language model), code font (`queued`) or the
 library's own name (`Effect.retry`). The `_Avoid_` lists name the banned synonyms, a parenthesis the
 sense such a word keeps elsewhere. The verbs a name opens with and the file suffixes:
-[name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role); the rings,
+[name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role); the layers,
 folders and imports: [architecture.md](architecture.md); why each boundary holds: the Purpose of
 each rule in `.claude/rules/`.
 
@@ -237,8 +237,8 @@ _Avoid_: aggregate (the verb), total, summarise
 
 ## Architecture language
 
-The words the rings, layers, rules and tickets use for the shape of the code. The rings and which
-folder holds what: [architecture.md › The three rings](architecture.md#the-three-rings). Each
+The words the layers, rules and tickets use for the shape of the code. The layers and which
+folder holds what: [architecture.md › The shape](architecture.md#the-shape). Each
 word has the senses its entry gives; the `_Avoid_` lists name the synonyms the sources use that we
 do not.
 
@@ -292,25 +292,33 @@ repository takes and answers the model. DDD's entity is a stored model here.
 _Avoid_: Model, row type, record class, DTO
 
 **Data layer**:
-The ring at the centre, `kernel/data`: the tables, their relations and the bucket's records. It
-holds no rule and knows no module; every module reads and writes it.
+`kernel/data`: the tables, their relations and the bucket's records. It stands beside the domain,
+neither importing the other; it holds no rule and knows no module, and every module reads and writes
+it, a repository of the module turning its rows into models.
 _Avoid_: Persistence layer, DAL, repository layer, shared domain
 
+**Domain**:
+The root the rest extends, `domain/`: every module's models, errors, ids and pure rules, in a folder
+of the module's name. It imports nothing that knows the app; the application and the API contract
+read it, the processes through them.
+_Avoid_: Core (a subdomain type, and the backend's folder), entities, shared kernel
+
 **Application**:
-The ring of the behaviour, under `application/`: the modules and, above them, the use cases that
-compose them, and `public/`, what the api and its callers read alike. It holds every business rule;
+The layer of the behaviour, `application/`: the modules and, above them, the use cases that
+compose them. It runs the domain's rules;
 the data layer stores what it decides, the boundary connects it to the world, and the apps run it.
 Not the whole template, which is *the template*.
 _Avoid_: Application layer, app (a process under `apps/`), business layer
 
 **Module**:
-A business capability whose mission fits one sentence, a folder of `application/<type>/` with one
-entry, `@app-template/application/<module>`. Its records live in the data layer. Never one per
-table or per aggregate. DDD's bounded context: its models and words are its own, and another module
-reaches them only through its entry. A module of the UI application, always written with its owner,
-is what any interface knows of one capability, a folder of `apps/ui/application/<type>/` with
-models of its own and no records; the headless layer has a folder of its name over it. Not an
-Effect module (`Array`, `Schema`), written *an Effect module*.
+A business capability whose mission fits one sentence: a folder of `domain/<type>/`, its models and
+rules, and one of the same name in `application/<type>/`, its flows, each with one entry
+(`@app-template/domain/<module>`, `@app-template/application/<module>`). Its records live in the
+data layer. Never one per table or per aggregate. DDD's bounded context: its models and words are
+its own, and another module reaches them only through its entries. A module of the UI application,
+always written with its owner, is what any interface knows of one capability, a folder of
+`apps/ui/application/<type>/` with models of its own and no records; the headless layer has a folder
+of its name over it. Not an Effect module (`Array`, `Schema`), written *an Effect module*.
 _Avoid_: Component, core, slice, feature folder, service
 
 **Subdomain type**:
@@ -318,16 +326,16 @@ DDD's sort of a subdomain by where the business invests, in the guide's words: c
 "competes and differentiates"; supporting, "necessary to deliver the service, but not the reason
 customers choose you"; generic, "already solved by the industry in a reusable way"
 ([types of subdomains](https://software-architecture-guild.com/guide/architecture/domains/what-is-the-business-domain/#types-of-subdomains)).
-A module's folder under `application/` is named by it (`core/`, `supporting/`, `generic/`):
+A module's folder under `domain/` and `application/` is named by it (`core/`, `supporting/`, `generic/`):
 [architecture.md › Subdomain types](architecture.md#subdomain-types). Not how important a part is.
 _Avoid_: Tier, class
 
 **Layer**:
 Effect's `Layer`, the value that builds a service over its dependencies, always in code font or
-a `layer…` name (`<Service>.layer`, `layerChatTest`). A module's folders `domain/`, `services/`,
+a `layer…` name (`<Service>.layer`, `layerChatTest`). A module's folders `services/`, `use-cases/`,
 `infra/queues/` and `infra/adapters/` are *a module's layers*, always with the module named
 ([dependencies-point-one-way](../../.claude/rules/principles/imports.md#dependencies-point-one-way));
-the data layer is a ring.
+the data layer, the domain and the application are layers of the whole code, a folder each.
 _Avoid_: Tier, level
 
 **Module entry**:
@@ -335,10 +343,9 @@ The part of a module other parts may depend on, `@app-template/application/<modu
 (`<module>/index.ts`), which exports by name the services another part calls, its adapters and
 settings, whose input and output are its published types, and the types their methods take, and no
 model; it loads those services and the data layer, so no domain or API contract takes it. Its model
-entry, `@app-template/application/<module>/domain` (`<module>/domain/index.ts`), exports by name,
-from `domain/`, the ids, models, errors and the group a wire shape reads, and so loads no service,
-table or kernel file. Each entry is the `index.ts` of the folder its specifier names, `/queues` and
-`/testing` too.
+entry, `@app-template/domain/<module>` (`domain/<type>/<module>/index.ts`), exports by name the ids,
+models, errors and rule groups its readers take, and so loads no service, table or kernel file. Each
+entry is the `index.ts` of the folder its specifier names, `/queues` and `/testing` too.
 _Avoid_: Public API, contract (the API contract keeps the word), gateway, SDK, facade
 
 **Service role**: The last word of a module's service's name, `[<Actor>]<Model>[<Aspect>]<Role>`,
@@ -384,10 +391,10 @@ stop reason as strings) into the module's usage record.
 _Avoid_: Adapter (a port's implementation), mapper, wrapper
 
 **API contract**:
-The api's HTTP surface, `application/public/rest-api`: the one `Api` (`api.http.ts`) of the
-groups the api serves, each in its module's folder, from the domain's schemas, taken through the
-modules' model entries, never a module's entry. The api serves it, and `apps/ui/kernel/` builds
-its client from it.
+The api's HTTP surface, `api/rest`: the one `Api` (`api.http.ts`) of the
+groups the api serves, each in its module's folder, from the domain's schemas, taken through its
+modules' entries. A second transport's would stand beside it in `api/`. The api serves it, and
+`apps/ui/kernel/` builds its client from it.
 _Avoid_: DTO layer, SDK, wire schemas, shared domain
 
 **Use case**: The unit that runs one command, `<Verb><Object>UseCase`, its one method the command's
@@ -401,7 +408,8 @@ act (a rename, a delete) needs none. _Avoid_: Interactor, orchestrator, workflow
 service, job
 
 **Boundary**:
-The outer ring, everything that touches the world outside the process.
+What touches the world outside the process, wherever it sits: a process, a client of the kernel, a
+module's `infra/queues/` and `infra/adapters/`. Not a layer.
 _Avoid_: Edge, shell, outer layer, infrastructure layer
 
 **Aggregate** (DDD's):
@@ -496,7 +504,7 @@ _Avoid_: Interface, client, gateway, driver, store
 
 **Adapter**:
 An implementation of a port over a client: in a module's `infra/adapters/`, where none stands today,
-as the assistant is a service of its own (`ChatAssistant`); the SQS layer of `packages/aws/queue`
+as the assistant is a service of its own (`ChatAssistant`); the SQS layer of `core/packages/aws/queue`
 for a module's queues' classes (`infra/queues/`).
 _Avoid_: Implementation, provider, store, DAO (a repository)
 
@@ -536,7 +544,7 @@ _Avoid_: Layering (an Effect `Layer` is the wiring, not the unit), inheritance, 
 **Handler**:
 The function that serves one request or one queue message: an HTTP group's (`<Name>Handler`), in
 the api, or a queue message's (`<Message>Handler.handle`, or `<Work>Handler.handle` for the
-messages that ask the same work), in `apps/queues/<module>/`, which ends its work in one
+messages that ask the same work), in `core/queues/<module>/`, which ends its work in one
 tail. Each queue message has one, given to its queue in `AppQueues`
 (`AppQueues.handle(<Queue>, <handler>)`); the workers run them on its queues.
 Not a Lambda's `handler` setting, AWS's field.
@@ -562,7 +570,8 @@ views. A working name.
 _Avoid_: View model, presentation, UI application (the layer below)
 
 **Package**:
-A folder under `packages/`, imported as `@app-template/packages/<name>`: a tool configured by
+A folder under `packages/`, or `core/packages/` for the backend alone, imported as
+`@app-template/packages/<name>` or `@app-template/core-packages/<name>`: a tool configured by
 its caller that knows no app, so it would work in another project unchanged; the kernel
 configures it for this one. Not an npm package, written *a dependency* or *an npm package*.
 _Avoid_: Library (for a workspace), lib, helper, kernel
@@ -603,7 +612,7 @@ with a title sends no such event.
 _Avoid_: Started, first message created
 
 **Queue message**:
-A message on a queue as `packages/aws/queue` sends and listens to it: a `Schema.TaggedClass` of
+A message on a queue as `core/packages/aws/queue` sends and listens to it: a `Schema.TaggedClass` of
 ids, whose body is the class's JSON with its `_tag`. One message, one queue. Every queue message is
 an event; SQS's own names stay (`MessageBody`, `messageId`), and a log names its id
 `queueMessageId`.
@@ -654,7 +663,7 @@ _Avoid_: E2E test, database test
 
 **System test**:
 A test that enters the assembled app through the api, the api's and the workers' layers running in
-one test process over the e2e run's Postgres and SQS. It sits in `apps/e2e`.
+one test process over the e2e run's Postgres and SQS. It sits in `e2e/system`.
 _Avoid_: E2E test, functional test
 
 **End-to-end test**:

@@ -1,11 +1,11 @@
 import { DateTime, Effect } from 'effect'
 
+import { chat, firstMessage, owner, queuedRun } from '@app-template/domain/chat/testing'
 import { DatabaseClient, users } from '@app-template/kernel/data'
 
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
-import { chat, firstMessage, owner, queuedRun } from '#testing/chat/chat.test-fixture'
 
 /** A helper: `firstMessage` stored in its chat, its Run queued. */
 export const storeAsked = Effect.gen(function* () {

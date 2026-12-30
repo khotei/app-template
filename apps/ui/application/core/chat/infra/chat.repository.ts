@@ -8,7 +8,7 @@ import {
   LlmUsageLimitReachedError,
   RunActiveError,
   RunLimitReachedError,
-} from '@app-template/application/public/rest-api'
+} from '@app-template/api/rest'
 import { ApiClient, ApiError, IdentityUnknownError } from '@app-template/ui-kernel/api-client'
 
 import type { ChatId } from '#chat/domain/chat/chat.util'

@@ -332,7 +332,7 @@ def how_it_works():
 def infrastructure():
     f = Fig("infrastructure", "The local stand",
             "make app-start deploys the tree's stage of the Alchemy stack into floci, the queues "
-            "and the database, writes .alchemy/app.env, and runs apps/api and apps/workers "
+            "and the database, writes .alchemy/app.env, and runs apps/server and apps/workers "
             "as processes under bun --watch and apps/ui/web as Vite on the host. MODE=stack runs the "
             "api and the worker as Lambdas in floci instead. The worker alone reaches the language model.")
     f.text(28, 42, "The local stand: three processes, floci in Docker", "h")
@@ -346,7 +346,7 @@ def infrastructure():
     # row 2: the processes
     r2, h2 = 214, 96
     f.box(28, r2, 150, "bnd", "`apps/ui/web`", ["Vite, :3001", "the page"], h=h2)
-    f.box(240, r2, 230, "bnd", "`apps/api` :3000", ["a process", ("m", "`bun --watch`")], h=h2)
+    f.box(240, r2, 230, "bnd", "`apps/server` :3000", ["a process", ("m", "`bun --watch`")], h=h2)
     f.box(600, r2, 230, "bnd", "`apps/workers`", ["a process", ("m", "`bun --watch`")], h=h2)
     # arrows between rows 1 and 2
     f.arrow([(103, r1 + h1), (103, r2)])
@@ -388,46 +388,34 @@ def infrastructure():
 
 
 # ==========================================================================================
-# 3. Architecture: the three rings, imports point inward, a few guards and review refuse the rest
+# 3. Architecture: the domain at the root, imports go down, a few guards and review refuse the rest
 # ==========================================================================================
 def architecture():
-    f = Fig("architecture", "Three rings, imports point inward",
-            "The boundary (apps, the kernel's clients, a module's queues and adapters) imports the "
-            "behaviour (the use cases, a module's services, domain and contract), which imports "
-            "the data, kernel/data. The isolated linker with tsc -b and bun lint refuse some "
-            "imports that point the wrong way; review refuses the rest.")
-    f.text(28, 42, "Three rings, every import points inward", "h")
-    # rings
-    f.rect(28, 66, 560, 486, "box k-bnd")
-    f.text(46, 92, "boundary", "b", accent="bnd")
-    x = 46
-    for chip in ("`apps/api`", "`apps/workers`", "`apps/ui/web`"):
-        x = f.text(x, 120, chip)[1] + 28
-    f.text(46, 144, "the kernel's parts: `config` `llm`")
-    f.text(46, 168, "a module's `queues/` and `adapters/`")
+    f = Fig("architecture", "The domain is the root, imports go down",
+            "The backend's processes stand on its modules' flows, which call the kernel; the web "
+            "stands on what the interfaces share, which meets the backend at the API contract "
+            "alone. Flows and contract stand on the domain, and it on generic packages. The isolated "
+            "linker with tsc -b and bun lint refuse some imports that go up; review refuses the rest.")
+    f.text(28, 42, "The domain is the root, every import goes down", "h")
+    f.text(28, 88, "the backend", "b", accent="beh")
+    f.text(318, 88, "the interfaces", "b", accent="bnd")
 
-    f.rect(64, 194, 488, 334, "box k-beh")
-    f.text(82, 220, "behaviour", "b", accent="beh")
-    f.text(82, 248, "a module's `index.ts`, its entry")
-    f.text(82, 272, "a module's `services/`")
-    f.text(82, 296, "a module's `domain/` and its `index.ts`")
-    f.text(82, 320, "modules: `chat`, `user`, `identity`", "m")
+    f.box(28, 104, 270, "bnd", "processes", ["`apps/server` `apps/workers`", ("m", "over `core/queues`")])
+    f.box(318, 104, 270, "bnd", "process", ["`apps/ui/web`", ("m", "views and pages")])
+    f.arrow([(100, 190), (100, 226)])
+    f.arrow([(453, 190), (453, 226)])
 
-    f.rect(100, 346, 416, 158, "box k-dat")
-    f.text(118, 372, "data", "b", accent="dat")
-    f.text(118, 400, "`kernel/data`")
-    f.text(118, 424, "tables, entities, repositories,")
-    f.text(118, 446, "the one `init` migration")
-    f.text(118, 476, "the one source of truth", "m")
+    f.box(28, 226, 144, "beh", "flows", ["`application/`", ("m", "a module's acts")])
+    f.box(188, 226, 110, "dat", "tables", ["`kernel/`", ("m", "and clients")])
+    f.arrow([(172, 268), (188, 268)])
+    f.box(318, 226, 270, "beh", "what they share", ["`headless` `application` `kernel`", ("m", "in `apps/ui/`")])
+    f.arrow([(453, 312), (453, 348)])
 
-    # inward arrows
-    f.arrow([(480, 150), (480, 194)])
-    f.label(472, 178, "imports", anchor="end", on="bnd")
-    f.arrow([(480, 300), (480, 346)])
-    f.label(472, 330, "imports", anchor="end", on="beh")
-    # refused outward
-    f.arrow([(400, 346), (400, 300)], bad=True)
-    f.label(392, 330, "✗ refused", anchor="end", on="beh")
+    f.box(318, 348, 270, "beh", "the API contract", ["`api/rest`", ("m", "the server and the client read it")])
+    f.arrow([(100, 312), (100, 470)])
+    f.arrow([(453, 434), (453, 470)])
+
+    f.box(28, 470, 560, "dat", "the root: `domain/`", ["each module's models, errors and pure rules", ("m", "`chat` `usage` `user` `identity`")])
 
     # guards
     gx, gw = 612, 320
@@ -443,7 +431,7 @@ def architecture():
         hh = f.box(gx, y, gw, "neu", t, [d], title_accent=False)
         y += hh + 12
     f.text(gx, y + 14, "what no tool sees, review refuses", "m")
-    f.text(28, 580, "`packages/*` (generic tools) and `runtime/` sit outside the rings.", "m")
+    f.text(28, 580, "Beneath lie `packages/`, tools that know no app; `runtime/` runs the processes.", "m")
     return f
 
 
@@ -484,7 +472,7 @@ def module_design():
     dh = f.box(side_x, my - 4, side_w, "dat", "`kernel/data`", ["`ChatRepository`", "`MessageRepository`", "`RunRepository`"])
     f.arrow([(sx + sw, my + mh / 2), (side_x, my + mh / 2)])
     f.label((sx + sw + side_x) / 2, my + mh / 2 - 8, "calls")
-    f.box(side_x, my - 4 + dh + 12, side_w, "neu", None, [("m", "and `DbTransaction`, from `packages/db`, for the writes that commit together")])
+    f.box(side_x, my - 4 + dh + 12, side_w, "neu", None, [("m", "and `DbTransaction`, from `core/packages/db`, for the writes that commit together")])
 
     # where a change goes
     px, pw = 672, 260

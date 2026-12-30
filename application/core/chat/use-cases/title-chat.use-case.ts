@@ -1,11 +1,14 @@
 import { Array as Arr, Context, Effect, Layer, Option, type Types } from 'effect'
 
 import { UserLlmUsageMeter } from '@app-template/application/usage'
-import { LlmUsagePurpose } from '@app-template/application/usage/domain'
+import {
+  ChatFactory,
+  ChatPromptBuilder,
+  type Message,
+  type MessageNotFoundError,
+} from '@app-template/domain/chat'
+import { LlmUsagePurpose } from '@app-template/domain/usage'
 
-import { ChatPromptBuilder } from '#chat/domain/chat-llm/chat-prompt-builder'
-import { ChatFactory } from '#chat/domain/chat/chat-factory'
-import type { Message, MessageNotFoundError } from '#chat/domain/message/message.model'
 import {
   ChatAssistant,
   type ChatAssistantError,

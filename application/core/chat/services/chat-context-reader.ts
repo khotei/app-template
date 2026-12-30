@@ -1,9 +1,8 @@
 import { Context, Effect, Layer, Option, type Types } from 'effect'
 
+import type { Chat, ChatContext, ChatNotFoundError } from '@app-template/domain/chat'
 import { EntityOrder } from '@app-template/kernel/data'
 
-import type { ChatContext } from '#chat/domain/chat-context/chat-context.model'
-import type { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'
 

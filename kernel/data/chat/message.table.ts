@@ -11,7 +11,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 
-import { DbColumn } from '@app-template/packages/db'
+import { DbColumn } from '@app-template/core-packages/db'
 
 import { chats } from '#kernel/data/chat/chat.table'
 

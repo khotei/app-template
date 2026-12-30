@@ -2,14 +2,14 @@ import { assert, describe, it } from '@effect/vitest'
 import { Effect, Option } from 'effect'
 import { Spy } from 'effect/testing'
 
+import { Chat, ChatNotFoundError } from '@app-template/domain/chat'
+import { chat, chatId, firstMessage, owner } from '@app-template/domain/chat/testing'
 import { EntityOrder, type SelectOptionsOf } from '@app-template/kernel/data'
 import { assertSchemaEquals, ranWith } from '@app-template/packages/testing'
 
-import { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import type { ChatWhere } from '#chat/infra/data/chat.repository'
 import type { MessagesWhere } from '#chat/infra/data/message.repository'
 import { ChatContextReader } from '#chat/services/chat-context-reader'
-import { chat, chatId, firstMessage, owner } from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 
 const where = { id: chatId, userId: owner }

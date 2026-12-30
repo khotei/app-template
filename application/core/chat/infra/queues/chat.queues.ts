@@ -1,6 +1,6 @@
 import { Duration } from 'effect'
 
-import { MessageQueue } from '@app-template/packages/aws/queue'
+import { MessageQueue } from '@app-template/core-packages/aws/queue'
 
 import { ChatInitialized, MessageRetried, UserMessageCreated } from '#chat/infra/queues/chat.events'
 

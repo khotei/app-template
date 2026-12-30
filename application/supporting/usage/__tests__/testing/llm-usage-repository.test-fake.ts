@@ -1,9 +1,9 @@
 import { Effect } from 'effect'
 import { Spy } from 'effect/testing'
 
+import type { LlmUsageTotals } from '@app-template/domain/usage'
 import { ranWith } from '@app-template/packages/testing'
 
-import type { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
 import type { LlmUsageSumWhere } from '#usage/infra/data/llm-usage.repository'
 
 /**

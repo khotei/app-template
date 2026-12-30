@@ -1,13 +1,13 @@
 ---
 paths:
   - "runtime/**"
-  - "apps/api/**"
+  - "apps/server/**"
   - "apps/workers/**"
-  - "apps/queues/**"
-  - "apps/e2e/**"
+  - "core/queues/**"
+  - "e2e/**"
   - "kernel/**"
-  - "packages/aws/**"
-  - "packages/db/**"
+  - "core/packages/aws/**"
+  - "core/packages/db/**"
   - "scripts/**"
 ---
 

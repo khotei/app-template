@@ -7,6 +7,10 @@ import {
   UserLlmUsageLimit,
   UserLlmUsageMeter,
 } from '@app-template/application/usage'
+import { recordMessages } from '@app-template/core-packages/aws/queue/testing'
+import { DbTransaction } from '@app-template/core-packages/db'
+import { RunFinishedError } from '@app-template/domain/chat'
+import { chat, chatId, firstMessage, owner, queuedRun } from '@app-template/domain/chat/testing'
 import {
   DatabaseClient,
   llmUsages,
@@ -20,11 +24,8 @@ import {
   buildAnthropicStream,
   layerAnthropicTest,
 } from '@app-template/kernel/llm/testing'
-import { recordMessages } from '@app-template/packages/aws/queue/testing'
-import { DbTransaction } from '@app-template/packages/db'
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
-import { RunFinishedError } from '#chat/domain/run/run.model'
 import { ChatAssistant } from '#chat/infra/adapters/chat-assistant.llm'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'
@@ -38,7 +39,6 @@ import { AskMessageUseCase } from '#chat/use-cases/ask-message.use-case'
 import { CancelRunUseCase } from '#chat/use-cases/cancel-run.use-case'
 import { ReplyToMessageUseCase } from '#chat/use-cases/reply-to-message.use-case'
 import { chatQueues } from '#testing/chat/chat-queue.test-fake'
-import { chat, chatId, firstMessage, owner, queuedRun } from '#testing/chat/chat.test-fixture'
 import { holdCall } from '#testing/chat/chat.test-util'
 import { storeAsked } from '#testing/chat/e2e/chat.test-util'
 

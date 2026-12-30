@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm'
 import { assert, describe, it } from '@effect/vitest'
 import { Effect } from 'effect'
 
-import { flipSqlError } from '@app-template/packages/db/testing/e2e'
+import { flipSqlError } from '@app-template/core-packages/db/testing/e2e'
 
 import { DatabaseClient } from '#kernel/data/database.client'
 import { llmUsages } from '#kernel/data/llm/llm-usage.table'

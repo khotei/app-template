@@ -1,7 +1,11 @@
 ---
 paths:
+  - "api/**/*.ts"
+  - "domain/**/*.ts"
   - "application/**/*.ts"
   - "apps/**/*.ts"
+  - "core/**/*.ts"
+  - "e2e/**/*.ts"
   - "kernel/**/*.ts"
   - "packages/**/*.ts"
   - "runtime/**/*.ts"
@@ -13,8 +17,10 @@ paths:
 ### domain-lives-in-modules
 - **Subject:** a business rule, a status move, a model (the declared fields of one kind of domain
   record), the values a rule reads and its formula, and any shared part beside the modules that
-  could take one of them. A module is one business capability's folder, whose mission fits a
-  sentence, reached only through its entries.
+  could take one of them. A module is one business capability, whose mission fits a sentence, in
+  one folder or, where the project's instructions set its parts in layers of the whole code (its
+  models and rules, its flows, an interface's share of it), in one of the same name in each; every
+  one is reached only through its entries.
 - **Requirement:** it lives in the module whose domain it is, even when every module needs it.
   A shared part keeps only what holds no business rule and no model: tools such as what storage
   enforces, its own technical errors, settings, codecs and the builders of ids (a module's own id,

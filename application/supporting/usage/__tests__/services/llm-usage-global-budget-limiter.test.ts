@@ -1,15 +1,15 @@
 import { assert, describe, it } from '@effect/vitest'
 import { DateTime, Effect, Layer, Option } from 'effect'
 
-import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
-
-import { recordLlmUsageSums } from '#testing/usage/llm-usage-repository.test-fake'
-import { noTotals, oneUsdBudget } from '#testing/usage/llm-usage.test-fixture'
 import {
   type LlmUsageBudget,
   LlmUsageGlobalBudgetReachedError,
-} from '#usage/domain/llm-usage-budget/llm-usage-budget.model'
-import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
+  LlmUsageTotals,
+} from '@app-template/domain/usage'
+import { noTotals, oneUsdBudget } from '@app-template/domain/usage/testing'
+import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
+
+import { recordLlmUsageSums } from '#testing/usage/llm-usage-repository.test-fake'
 import { LlmUsageRepository } from '#usage/infra/data/llm-usage.repository'
 import { LlmUsageGlobalBudget } from '#usage/infra/settings/llm-usage-global-budget'
 import { LlmUsageGlobalBudgetLimiter } from '#usage/services/llm-usage-global-budget-limiter'
