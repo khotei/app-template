@@ -1,7 +1,7 @@
 import { Duration, Option, Schema, Stream } from 'effect'
 import { Component, Subscription, UiSchema } from 'effect/ui'
 
-import { ChatId } from '@app-template/ui/chat/domain'
+import { ChatId } from '@app-template/domain/chat'
 
 import { ChatNews, ChatNewsPolicy } from '#chat/logic/chat-news.logic'
 import { ChatScreenPolicy } from '#chat/logic/chat-screen.logic'

@@ -1,6 +1,7 @@
 import { DateTime } from 'effect'
 
-import type { RunStatus } from '#chat/domain/run/run.model'
+import type { RunStatus } from '@app-template/domain/chat'
+
 import {
   ChatNotFoundError,
   LlmUsageGlobalBudgetReachedError,

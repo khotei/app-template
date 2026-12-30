@@ -43,6 +43,7 @@
     "apps/web": {
       "name": "@app-template/web",
       "dependencies": {
+        "@app-template/domain": "workspace:*",
         "@app-template/ui": "workspace:*",
         "@app-template/ui-headless": "workspace:*",
         "@app-template/ui-kernel": "workspace:*",
@@ -219,6 +220,7 @@
       "name": "@app-template/ui",
       "dependencies": {
         "@app-template/api": "workspace:*",
+        "@app-template/domain": "workspace:*",
         "@app-template/ui-kernel": "workspace:*",
         "effect": "catalog:effect",
       },
@@ -229,6 +231,7 @@
     "ui/headless": {
       "name": "@app-template/ui-headless",
       "dependencies": {
+        "@app-template/domain": "workspace:*",
         "@app-template/ui": "workspace:*",
         "@app-template/ui-kernel": "workspace:*",
         "effect": "catalog:effect",

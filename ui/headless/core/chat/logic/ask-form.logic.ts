@@ -1,8 +1,9 @@
 import { Match, Option, Schema } from 'effect'
 import { Command, Component, UiSchema } from 'effect/ui'
 
+import { ChatId } from '@app-template/domain/chat'
 import { AskRefusedError } from '@app-template/ui/chat'
-import { ChatId, MessageString } from '@app-template/ui/chat/domain'
+import { MessageString } from '@app-template/ui/chat/domain'
 
 import { AskMessage } from '#chat/commands/ask-message.command'
 import { CreateChat } from '#chat/commands/create-chat.command'

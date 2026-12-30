@@ -582,7 +582,8 @@ its package symlink and checks its sources either way.
 
 Code the browser imports sits in `ui/headless/`, `ui/application/`, `ui/kernel/` or
 `ui/packages/`, where it serves any interface, or in a folder of `packages/`, where it knows
-no app, never in a workspace of its own: the web declares no workspace of the app but those four.
+no app, never in a workspace of its own: the web declares no workspace of the app but those four
+and `domain/`.
 What each may hold, and what a new package adds to the lint zone over `ui/` and the web, is in
 [ui/CLAUDE.md](../../ui/CLAUDE.md),
 [ui/application/CLAUDE.md](../../ui/application/CLAUDE.md),

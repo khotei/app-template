@@ -1,15 +1,8 @@
 import { Array as Arr } from 'effect'
 
-import { Message } from '#chat/domain/message/message.model'
-import type { RunStatus } from '#chat/domain/run/run.model'
+import { activeRunStatuses } from '@app-template/domain/chat'
 
-const isActive = {
-  cancelled: false,
-  completed: false,
-  failed: false,
-  queued: true,
-  started: true,
-} as const satisfies Record<RunStatus, boolean>
+import { Message } from '#chat/domain/message/message.model'
 
 export class MessagePolicy {
   /** Whether a reply is still to come: the chat takes no ask, and its messages are read again. */
@@ -17,7 +10,7 @@ export class MessagePolicy {
     Arr.some(messages, (message) =>
       Message.match(message, {
         assistant: () => false,
-        user: ({ runStatus }) => isActive[runStatus],
+        user: ({ runStatus }) => Arr.contains(activeRunStatuses, runStatus),
       }),
     )
 }

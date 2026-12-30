@@ -2,8 +2,8 @@ import { Option, Schema } from 'effect'
 import { Command, Router, UiSchema } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 
+import { ChatId } from '@app-template/domain/chat'
 import { PageFrame } from '@app-template/ui-packages/web-kit/page-frame.view'
-import { ChatId } from '@app-template/ui/chat/domain'
 
 import { AskForm, AskFormBroken } from '#chat'
 import { PagesRoute } from '#pages/pages.route'

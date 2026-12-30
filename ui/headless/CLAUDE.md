@@ -23,8 +23,8 @@ of this folder, the texts alone.
   and reads queries.
 - The one entry is `/<module>/logic`: the logics, the texts, and the queries and Commands whose
   layers the interface provides.
-- Its tests aside, it imports `effect` and, of the workspaces, `@app-template/ui` and
-  `@app-template/ui-kernel`; of `effect/ui` none of its subfolders (a renderer, its kit, its test
-  drivers).
+- Its tests aside, it imports `effect` and, of the workspaces, `@app-template/domain/<module>`,
+  `@app-template/ui` and `@app-template/ui-kernel`; of `effect/ui` none of its subfolders (a
+  renderer, its kit, its test drivers).
 - A file of `queries/` ends in `.query`, of `commands/` in `.command` (effect/ui's `Command`), of
   `logic/` in `.logic`, a text's in `-text`.

@@ -6,6 +6,7 @@ import {
   ChatId,
   ChatTitle,
   CompletedRun,
+  maxMessageLength,
   Run,
   UserMessage,
 } from '@app-template/domain/chat'
@@ -41,7 +42,7 @@ export const ApiUserMessage = UserMessage.json
 /** What a request says of a user's message. */
 export const ApiUserMessageFields = Schema.Struct({
   // In code points, not in UTF-16 units.
-  text: UserMessage.fields.text.check(Schema.isMaxCodePoints(20_000)),
+  text: UserMessage.fields.text.check(Schema.isMaxCodePoints(maxMessageLength)),
 })
 
 const ApiAssistantMessage = AssistantMessage.json

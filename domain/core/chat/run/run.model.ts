@@ -137,6 +137,9 @@ export const Run = Model.Union([...activeRuns, ...finishedRuns]).pipe(
 )
 export type Run = typeof Run.Type
 
+export const RunStatus = Schema.Literals(Run.discriminants)
+export type RunStatus = typeof RunStatus.Type
+
 /** A Run still in flight: `queued` until a worker starts it, `started` while it works. */
 export const ActiveRun = Model.Union(activeRuns).pipe(SchemaUnion.toTagged('status'))
 export type ActiveRun = typeof ActiveRun.Type

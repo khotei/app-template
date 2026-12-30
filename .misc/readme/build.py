@@ -393,8 +393,8 @@ def infrastructure():
 def architecture():
     f = Fig("architecture", "The domain is the root, imports go down",
             "The backend's processes stand on its modules' flows, which call the kernel; the web "
-            "stands on what the interfaces share, which meets the backend at the API contract "
-            "alone. Flows and contract stand on the domain, and it on generic packages. The isolated "
+            "stands on what the interfaces share, which calls the backend by the API contract "
+            "alone. Flows, contract and interfaces stand on the domain, and it on generic packages. The isolated "
             "linker with tsc -b and bun lint refuse some imports that go up; review refuses the rest.")
     f.text(28, 42, "The domain is the root, every import goes down", "h")
     f.text(28, 88, "the backend, in `core/`", "b", accent="beh")
@@ -411,7 +411,8 @@ def architecture():
     f.box(318, 226, 270, "beh", "what they share", ["`headless` `application` `kernel`", ("m", "in `ui/`")])
     f.arrow([(453, 312), (453, 348)])
 
-    f.box(318, 348, 270, "beh", "the API contract", ["`api/rest`", ("m", "the server and the client read it")])
+    f.box(318, 348, 230, "beh", "the API contract", ["`api/rest`", ("m", "server and client read it")])
+    f.arrow([(570, 312), (570, 470)])
     f.arrow([(100, 312), (100, 470)])
     f.arrow([(453, 434), (453, 470)])
 

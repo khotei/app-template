@@ -10,14 +10,16 @@ interface is its host, as a process is the backend's: it closes the ports and st
   `infra/`, the repository, which has a factory build a model from the api's answer. `services/`
   comes with the first flow two Commands share.
 - Order inside a module: `domain/` ← `infra/` ← `services/`.
-- The core model of a module is declared here, never taken from a backend's module: the api is read
-  as a database is, by `infra/` alone, and it keeps the backend's words. An error is not declared: a
-  repository's file exports the errors its calls end in, as the client raises them, a union for each
-  method.
+- Of a module, the ids, the statuses and the checks are `domain/`'s, taken from its entry and never
+  exported again; a model the api answers in another shape is declared here, over them: the api is
+  read as a database is, by `infra/` alone, and the model keeps the backend's words. An error is not
+  declared: a repository's file exports the errors its calls end in, as the client raises them, a
+  union for each method.
 - The ports an interface closes, as `environment-comes-from-the-host` asks, are `HttpClient`, the
   api's address and, once a text shows a time, the time zone; `infra/` and the kernel read them.
 - Entries: `/<module>/domain`, the models and policies; `/<module>`, the services and the
   repository, the union of each of its methods and each class of them. Each entry exports a class
   too that only an inferred type of `ui/headless` or of a view names (TS2883).
-- Its tests aside, it imports `effect` and, of the workspaces, `@app-template/ui-kernel` and, in
+- Its tests aside, it imports `effect` and, of the workspaces, `@app-template/domain/<module>`,
+  `@app-template/ui-kernel` and, in
   `infra/` alone, `@app-template/api/…`, for the errors of the contract.

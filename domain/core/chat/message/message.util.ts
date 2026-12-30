@@ -8,6 +8,9 @@ export type MessageId = typeof MessageId.Type
 /** A text Postgres can store: no NUL character. */
 export const textPattern = /^[^\0]*$/u
 
+/** The most characters a user asks with, counted in code points, so an emoji counts once. */
+export const maxMessageLength = 20_000
+
 /** A message's text, its pure steps. */
 export class MessageString {
   /** The characters of a message's opening, counted in code points, so an emoji counts once. */

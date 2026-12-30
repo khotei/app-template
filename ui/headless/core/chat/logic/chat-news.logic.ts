@@ -1,6 +1,7 @@
 import { Array as Arr, Option, Schema } from 'effect'
 
-import { Message, type RunStatus } from '@app-template/ui/chat/domain'
+import type { RunStatus } from '@app-template/domain/chat'
+import { Message } from '@app-template/ui/chat/domain'
 
 import { ChatScreen } from '#chat/logic/chat-screen.logic'
 

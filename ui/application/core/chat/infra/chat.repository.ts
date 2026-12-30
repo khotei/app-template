@@ -9,9 +9,9 @@ import {
   RunActiveError,
   RunLimitReachedError,
 } from '@app-template/api/rest'
+import type { ChatId } from '@app-template/domain/chat'
 import { ApiClient, ApiError, IdentityUnknownError } from '@app-template/ui-kernel/api-client'
 
-import type { ChatId } from '#chat/domain/chat/chat.util'
 import { MessageFactory } from '#chat/domain/message/message-factory'
 import type { Message, UserMessage } from '#chat/domain/message/message.model'
 import type { MessageString } from '#chat/domain/message/message.util'

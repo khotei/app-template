@@ -135,7 +135,7 @@ changes it.
 |---|---|
 | `apps/` | the three processes, thin entry points that assemble the layers; `e2e/system` tests them assembled |
 | `core/` | the backend's code that runs as no process: `application` and `kernel`, below, `queues`, the app's list of queues with their handlers, and `packages`, generic database, S3 and queue clients |
-| `domain/` | each module's models, errors and pure rules, which the modules, the processes and the contract read |
+| `domain/` | each module's models, errors and pure rules, which the modules, the contract and the interfaces read |
 | `api/` | the API contract, `rest`, which the server serves and `ui/kernel/` calls it by |
 | `core/application/` | the behaviour: the modules `chat`, `user`, `identity` and `usage`, each with the services its entry exports and its tables' repositories, and above them, once a flow orders two modules' writes, its use case in a folder `use-cases/` beside them, which the first one creates |
 | `ui/application/` | what any interface knows of the api: its models and the repositories that call it |
@@ -153,11 +153,11 @@ changes it.
 ## 🏛️ Architecture at a glance
 
 The domain (`domain/`) is the root of all that knows this app; the backend's flows, the API contract
-and, through it, the interfaces extend it, and every import goes down:
+and the interfaces extend it, and every import goes down:
 
 <img src=".misc/readme/architecture.svg"
   alt="Rows from the processes down: the backend's apps over its modules' flows and the kernel; beside
-  them the web over the interfaces' shared code, which meets the backend at the API contract alone;
+  them the web over the interfaces' shared code, which calls the backend by the API contract alone;
   under both the domain, and under it the generic packages; beside them the four guards, three of
   bun lint and the isolated linker with tsc -b, that refuse some wrong imports, and review, which
   refuses the rest" width="830">
