@@ -56,9 +56,9 @@ same time: `home-look` makes `Icon`'s new shapes and its thin stroke, which this
 |---|---|---|---|---|
 | L1 | The side panel: open, a rail, a phone's drawer, New chat, the guest's card · `make app-start MODE=local`: open `/`, press the panel's button, ask, then narrow the window under 768 px | minimal | build | in progress |
 
-Resume: L1, built and reviewed (L1.2 to L1.5); `make check` with the e2e and the panel's
-scenario (S17 of `regression.md`) hold on 5f734afe; its pull request is open. Reread `.claude/skills/lab/SKILL.md`, then `step.md`,
-`review.md` and `branches.md`.
+Resume: L1 is merged into the chat window's branch (PR 268), which reaches `main` by PR 257 on the
+owner's word; the lab's close waits for that word too. Reread `.claude/skills/lab/SKILL.md`, then
+`step.md`, `review.md` and `branches.md`.
 
 ## L1 — The app has its side panel
 
@@ -257,8 +257,8 @@ The light: `lit` on the home page's `main` alone; in a chat `main` is flat and `
   when written, `apps/ui/web` now `apps/web`, `apps/ui/packages` now `application/ui/packages`.
 - `[N:ai]` With L1.12 the guest's card stands in `apps/web/features/identity/elements/guest-card/`, by the
   owner's word on the chat window's PR: a folder for each element.
-- `[Q:ai]` `.claude/rules/ui/screens.md` loads on web-kit's `.view.ts` alone, and `Tooltip` is its first
-  `.component.ts`. Proposed: add `application/ui/packages/web-kit/**/*.component.ts` to its `paths:`.
+- `[D]` 2026-12-30, the owner's yes: `.claude/rules/ui/screens.md` loads on web-kit's `.component.ts`
+  too, as `Tooltip` draws a part of the screen like any `.view.ts`.
 
 ## Knowledge
 
