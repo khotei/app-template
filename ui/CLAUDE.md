@@ -13,14 +13,12 @@ What the interfaces share, each folder a workspace of its own; an interface is a
   `imports` line for an entry another module takes.
 - `kernel/` (`@app-template/ui-kernel`) holds the tools configured for the interfaces. Of the
   workspaces it imports `@app-template/api/…` alone, and outside `bootstrap/web` no `effect/ui`,
-  its tests and a `.logic` aside, as an interface with no screen takes it too.
+  its tests aside, as an interface with no screen takes it too.
 - Its part `api-client` holds the api's client; the union of the errors every call of it can end in,
   as the client raises them; `ApiCodec`, by which a repository reads its model from an answer; and
   the client's events, what became of each request, told by kind, as the client alone reads a status.
   Whoever listens says by `ApiClient.on` what it makes of the kinds it names. One `ApiClient` is
-  one user: an interface that serves several builds one for each. Its entry `/api-client/logic` is
-  `ApiClientListener`, which requests are lost, a component an interface provides once over its root;
-  it stands apart from `/api-client`, so that a bot takes the client without `effect/ui`.
+  one user: an interface that serves several builds one for each.
 - Its folder `bootstrap/` holds a part for each kind of host an interface starts on, `bootstrap/web`
   today. That one starts a web, any interface a browser draws: each web calls it with its own root and
   routes, and only a web imports it. Three entries and none over them, as each runs in

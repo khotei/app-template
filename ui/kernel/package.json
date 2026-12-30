@@ -9,7 +9,6 @@
   },
   "exports": {
     "./api-client": "./api-client/index.ts",
-    "./api-client/logic": "./api-client/api-client-listener.logic.ts",
     "./api-client/testing": "./api-client/__tests__/testing/index.ts",
     "./bootstrap/web/browser": "./bootstrap/web/web-browser.layer.ts",
     "./bootstrap/web/server": "./bootstrap/web/web-server.layer.ts",

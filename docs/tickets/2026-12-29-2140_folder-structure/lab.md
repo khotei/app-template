@@ -284,8 +284,9 @@ of its json variant. The UI's own classes and its `MessageFactory` go.
 - `[D]` 2026-12-30 "how we could listen api calls and handle it in different ways … so it could be
   adoptive to different cases", then "ApiClientEvents.on ok" and "Maybe we could make it as
   stataic on api client?": `ApiClient.on` takes the kinds of event a listener hears and what it makes of
-  each, and the client publishes them itself, so no root wires it and `transformClient`, unused, goes. PubSub stays inside: a state in the client (`SubscriptionRef`),
-  tried, would also tell one who listens late, whom only the last event reaches, and none does today.
+  each, and the client publishes them itself, so no root wires it and `transformClient`, unused, goes.
+  PubSub stays inside: a state in the client (`SubscriptionRef`), tried, would also tell one who
+  listens late, whom only the last event reaches, and none does today.
 - `[D]` 2026-12-30 "I believe it could same package. Api Client & and subscriber to it", "if it will not
   break and could compile put it here in kernel": `ApiClientListener` moves to `ui/kernel/api-client`,
   over the line that kept `effect/ui` out of the kernel. A `.logic` alone may import it there, by an
@@ -293,6 +294,11 @@ of its json variant. The UI's own classes and its `MessageFactory` go.
 - `[R]` 2026-12-30 One pass over both commits (`opus medium`) found no change a user sees. Fixed from
   it: a zone that keeps the kernel's `.logic` out of `ui/application`, a handler that answers nothing,
   whose event was dropped, `Match` in two places, a stale line of the architecture.
+- `[D]` 2026-12-30 "this is not listener … more like to track lost request … What could you propose? In
+  order to fit our needs of showing toaster on error", then "yes": `ApiClientListener` goes. The notice
+  hears `RequestLost` itself; nothing else read the list. So a notice no longer goes early once the lost
+  request is answered, and a new loss starts its 5 s again. The kernel is without `effect/ui` again,
+  its zones as before L6.9. Over the card of 2026-12-28 that held a loss per request.
 
 ## Knowledge
 

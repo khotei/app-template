@@ -23,11 +23,9 @@
 - `pages/` holds the route union, a folder for each route with its `.page`, which draws components
   of features, the component over them, which draws the open route's page and what stands over every
   page (the notices), and beside it a notice's component and the one that holds the open page back,
-  in a slot, until the api knows the user. The component over the pages provides the shared states
-  every page reads that call nothing for a user (which requests the api left lost);
-  one that does is provided by a component drawn inside that slot. A page or a feature reads one by
-  `reads` and does with it what its own place asks. It leaves open what its features call, for the
-  root in `app/bootstrap/` to close.
+  in a slot, until the api knows the user. A notice hears by itself what it tells of
+  (`ApiClient.on`). The component over the pages leaves open what its features call, for the root in
+  `app/bootstrap/` to close.
 - A feature `features/<name>/` is what changes together and could be removed alone, a flat folder
   told apart by suffix, reached by its `index.ts` as `#<name>`. No feature imports another: a state
   two need is in `ui/headless`, a look two need goes to `web-kit`, and the page draws them side by
