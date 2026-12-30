@@ -2,8 +2,9 @@ import { Array as Arr, Effect, Layer, Schema } from 'effect'
 import { AsyncResult } from 'effect/reactivity'
 import { Command } from 'effect/ui'
 
+import { ChatId } from '@app-template/domain/chat'
 import { AskMessageError, ChatRepository } from '@app-template/ui/chat'
-import { ChatId, Message, MessageString } from '@app-template/ui/chat/domain'
+import { Message, MessageString } from '@app-template/ui/chat/domain'
 
 import { ListMessages } from '#chat/queries/list-messages.query'
 

@@ -1,10 +1,10 @@
 import type { Html } from 'effect/ui/html'
 
+import type { ChatId } from '@app-template/domain/chat'
 import { ChatText } from '@app-template/ui-headless/chat/logic'
 import { InlineAlert } from '@app-template/ui-packages/web-kit/card.view'
 import { CenteredPage } from '@app-template/ui-packages/web-kit/centered-page.view'
 import { Spinner } from '@app-template/ui-packages/web-kit/spinner.view'
-import type { ChatId } from '@app-template/ui/chat/domain'
 
 import { Chat } from '#chat'
 import { PagesRoute } from '#pages/pages.route'

@@ -25,10 +25,10 @@ process       apps/server   apps/workers          apps/web
                    │ queues/                       │
                    ▼                               ▼
 flows         application/ ──▶ kernel/            headless/ ──▶ application/ ──▶ kernel/
-                   │                                                  │
-contract           │     apps/server ──▶ api/rest ◀───────────────────┘
-                   ▼                        │
-root          domain/ ◀─────────────────────┘
+                   │                                 │                │
+contract           │     apps/server ──▶ api/rest ◀──┼────────────────┘
+                   ▼                        │        │
+root          domain/ ◀─────────────────────┴────────┘
 tools         packages/, beside it core/packages/ and ui/packages/
 ```
 
@@ -76,17 +76,17 @@ part holds:
   serves from a folder of the same name
   ([dependencies-point-one-way](../../.claude/rules/principles/imports.md#dependencies-point-one-way)).
 - **The interfaces' shared logic**, `ui/application/` and over it `ui/headless/`, beside the
-  backend, which it meets at `api/` alone: what any interface does with the api, the web
+  backend, which it calls through `api/` alone: what any interface does with the api, the web
   today, cut as `core/application/` is, in `core/`, `supporting/` and `generic/` modules, over
   `ui/kernel/`, the api's client the interfaces share, and beside `ui/packages/`, their
   settings and the look of every web. A module holds its models with their policies and the
   repositories that build them from the api's answers in `application/`, which knows no `effect/ui`;
   its queries and commands, which are its use cases, a screen's state with no view and the texts
   that say it in `headless/`; an interface is its host, as a process is the backend's: it gives what
-  the place it runs in has, adds its views and starts up. Of the backend they take the API
-  contract alone, whose groups bring the domain's models into the browser; no
-  service and no table comes with them ([ui/CLAUDE.md](../../ui/CLAUDE.md),
-  [ui/application/CLAUDE.md](../../ui/application/CLAUDE.md),
+  the place it runs in has, adds its views and starts up. Of `core/` they take nothing, so no
+  service and no table comes into the browser: the api they reach by its contract, and a module's
+  ids, statuses and checks they take from `domain/`, as the backend does
+  ([ui/CLAUDE.md](../../ui/CLAUDE.md), [ui/application/CLAUDE.md](../../ui/application/CLAUDE.md),
   [ui/headless/CLAUDE.md](../../ui/headless/CLAUDE.md)).
 
 `packages/*`, and `core/packages/*` for the backend alone, hold generic tools, configured by their
@@ -124,11 +124,11 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 | `api/`, the API contract | ✗ | ✓ | ✗ | ✗ | ✗ | ✗; no app | TS2307, any workspace but `domain`, and a library but `effect` (a type of one of the root's tools, `import/no-restricted-paths`); TS2591 and TS2868, a global of Bun or Node and a `node:` module; review, an import of `bun` and a module's model its entry re-exports |
 | `core/queues`, the app's queues with their handlers | ✓, a module's entry and `/queues` | ✓ | ✗ | ✗ | `/config` only | `aws/queue` only; no app | TS2307, a module's files, an app; review, the rest of the ✗ |
 | `apps/workers` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓; and `core/queues` | TS2307, a module's files, another app and `runtime` |
-| `ui/application/` | ✗ | ✗ | ✗ | ✗, it has `ui/kernel` | ✗ | ✗; and the entries of `ui/kernel`, and in `infra/` the API contract | TS2307, any workspace but `ui/kernel` and `api`; `import/no-restricted-paths`, a file behind another module's entry; the rest of its zones in [Boundary guards](#boundary-guards); review, a Node or Bun built-in and a module's model re-exported through the contract |
-| `ui/headless/` | ✗ | ✗ | ✗ | ✗, it has `ui/kernel` | ✗ | ✗; and the entries of `ui/application` and `ui/kernel` | TS2307, any other workspace; `import/no-restricted-paths`, in `core/` a file behind another module's entry, the order of its folders and the rest of its zones in [Boundary guards](#boundary-guards); review, a Node or Bun built-in |
+| `ui/application/` | ✗ | ✓, a module's ids, statuses and checks | ✗ | ✗, it has `ui/kernel` | ✗ | ✗; and the entries of `ui/kernel`, and in `infra/` the API contract | TS2307, any workspace but `domain`, `ui/kernel` and `api`; `import/no-restricted-paths`, a file behind another module's entry; the rest of its zones in [Boundary guards](#boundary-guards); review, a Node or Bun built-in, and a name of `domain/` or of the contract re-exported |
+| `ui/headless/` | ✗ | ✓, as in `ui/application/` | ✗ | ✗, it has `ui/kernel` | ✗ | ✗; and the entries of `ui/application` and `ui/kernel` | TS2307, any other workspace; `import/no-restricted-paths`, in `core/` a file behind another module's entry, the order of its folders and the rest of its zones in [Boundary guards](#boundary-guards); review, a Node or Bun built-in |
 | `ui/kernel/` | ✗ | ✗ | ✗ | ✗ | ✗ | ✗; and the API contract | TS2307, any workspace but `api`; `import/no-restricted-paths`, outside `web-bootstrap` `effect/ui` and `web-bootstrap` itself; review, a Node or Bun built-in |
 | `ui/packages/` | ✗ | ✗ | ✗ | ✗ | ✗ | `config` only, never its `/writer` | TS2307, any workspace but `packages`; `import/no-restricted-paths`, a package but `config`, `config/writer`, `effect/ui` outside `web-kit`, and `config` and `web-kit` in each other; review, a Node or Bun built-in |
-| `apps/web` | ✗ | ✗ | ✗ | ✗ | ✗ | ✗; and the entries of `ui/headless`, `ui/application`, `ui/kernel` and `ui/packages` | `import/no-restricted-paths`, the order of its folders in [Boundary guards](#boundary-guards); TS2307, any other workspace, and a file behind an entry of those four |
+| `apps/web` | ✗ | ✓, as in `ui/application/` | ✗ | ✗ | ✗ | ✗; and the entries of `ui/headless`, `ui/application`, `ui/kernel` and `ui/packages` | `import/no-restricted-paths`, the order of its folders in [Boundary guards](#boundary-guards); TS2307, any other workspace, and a file behind an entry of those five |
 | `runtime`, the stack's static graph: `runtime/app.stack.ts`, `runtime/resources/`, `runtime/templates/`, `runtime/common/`, `runtime/apps/web.app.ts`, `runtime/apps/api-deadline.ts` | ✗ | ✗ | ✗ | `/migrations` only | `/config`: the settings | `config`; `aws/queue`; `core/queues` and the `/config` of `ui/packages/` alone | TS2307, an undeclared workspace and a subpath an entry's `exports` lack; review, the rest of the ✗ |
 | `runtime`, a Lambda's entry: `runtime/apps/server.app.ts`, `runtime/apps/workers.app.ts` | ✗ | ✗ | ✗ | `DatabaseClient` | `/config` | ✓; and `core/queues`, the entries of `apps/server` and `apps/workers`, their `layer.ts`, never another Lambda's class | the same; review, the kernel's names |
 | `e2e/system` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓; and the API contract, its and the api's `./testing`, `core/queues` | the apps' `exports`, their `./testing` only |
@@ -681,9 +681,8 @@ Rule: [domain-lives-in-modules](../../.claude/rules/principles/modules.md#domain
    to the other's entries
    ([module-publishes-a-small-surface](../../.claude/rules/principles/imports.md#module-publishes-a-small-surface)).
 4. **The workspaces that import it** declare `@app-template/domain` and `@app-template/application`,
-   whichever they read, in their `package.json`;
-   the web and what the interfaces share are none: their manifests, which list the contract at most,
-   refuse the module (TS2307) with no edit.
+   whichever they read, in their `package.json`; the web and what the interfaces share declare
+   `domain` alone, and their manifests refuse the module's flows (TS2307) with no edit.
 5. **The docs.** The glossary gains the module's words.
 
 ## Boundary guards
@@ -716,7 +715,7 @@ Symptoms and fixes: [tooling.md › Troubleshooting](tooling.md#troubleshooting)
 
 The page of `apps/web` is built, beside its own files, from `ui/headless/`,
 `ui/application/`, `ui/kernel/`, `ui/packages/`, the API contract, the domain's
-modules the contract takes, `packages/schema` and `packages/config`, which its
+modules that the contract and the interfaces take, `packages/schema` and `packages/config`, which its
 settings are built with, and of the libraries from `effect` alone. The manifests of `domain/`,
 `api/`, `ui/application/` and `ui/kernel/` refuse a service, a
 table and the kernel there; a server import still reaches the browser through one of those packages

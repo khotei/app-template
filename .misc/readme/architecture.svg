@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 610" role="img" aria-labelledby="title desc">
 <title id="title">The domain is the root, imports go down</title>
-<desc id="desc">The backend's processes stand on its modules' flows, which call the kernel; the web stands on what the interfaces share, which meets the backend at the API contract alone. Flows and contract stand on the domain, and it on generic packages. The isolated linker with tsc -b and bun lint refuse some imports that go up; review refuses the rest.</desc>
+<desc id="desc">The backend's processes stand on its modules' flows, which call the kernel; the web stands on what the interfaces share, which calls the backend by the API contract alone. Flows, contract and interfaces stand on the domain, and it on generic packages. The isolated linker with tsc -b and bun lint refuse some imports that go up; review refuses the rest.</desc>
 <style>
 svg { --bg: #ffffff; --frame: #d1d9e0; --ink: #1f2328; --muted: #59636e; --line: #6e7781;
   --bnd: #0969da; --bnd-f: #ddf4ff; --beh: #8250df; --beh-f: #fbefff;
@@ -65,10 +65,12 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <text x="330" y="289" class="m" xml:space="preserve">in <tspan class="code">ui/</tspan></text>
 <polyline points="453,312 453,339" class="ln"/>
 <polygon points="453,348 448,338 458,338" class="hd"/>
-<rect x="318" y="348" width="270" height="80" rx="8" class="box k-beh"/>
+<rect x="318" y="348" width="230" height="80" rx="8" class="box k-beh"/>
 <text x="330" y="372" class="b a-beh" xml:space="preserve">the API contract</text>
 <text x="330" y="392" xml:space="preserve"><tspan class="code">api/rest</tspan></text>
-<text x="330" y="411" class="m" xml:space="preserve">the server and the client read it</text>
+<text x="330" y="411" class="m" xml:space="preserve">server and client read it</text>
+<polyline points="570,312 570,461" class="ln"/>
+<polygon points="570,470 565,460 575,460" class="hd"/>
 <polyline points="100,312 100,461" class="ln"/>
 <polygon points="100,470 95,460 105,460" class="hd"/>
 <polyline points="453,434 453,461" class="ln"/>

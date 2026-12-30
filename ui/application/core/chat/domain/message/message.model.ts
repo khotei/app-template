@@ -1,6 +1,7 @@
 import { Schema } from 'effect'
 
-import { MessageId } from '#chat/domain/message/message.util'
+import { MessageId } from '@app-template/domain/chat'
+
 import { RunStatus } from '#chat/domain/run/run.model'
 
 export class UserMessage extends Schema.Class<UserMessage, { readonly brand: unique symbol }>(

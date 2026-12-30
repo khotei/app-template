@@ -163,7 +163,7 @@ zone it changes, as a zone on a dead path passes every gate.
 | L1 | `domain/`, `api/` and `core/packages/` are workspaces, `apps/api` is `apps/server`, `apps/queues` is `core/queues`, `apps/e2e` is `e2e/system` · visible: `make check`, and a domain file importing `kernel/data`, `db` or `node:crypto` is refused by `tsc` | minimal | build | in progress |
 | L2 | `core/{application,kernel}` · visible: `make check`, `make app-start` | minimal | build | in progress |
 | L3 | `ui/` at the root, `apps/web` · visible: `make web-dev` serves the page | minimal | build | in progress |
-| L4 | The UI takes ids, statuses and checks from `domain/chat` · visible: `make check`, the page's ask form | minimal | build | todo |
+| L4 | The UI takes ids, statuses and checks from `domain/chat` · visible: `make check`, the page's ask form | minimal | build | in progress |
 | L5 | Later: the items of the open list the owner picks | hard | build | todo |
 
 Resume: L1, its PR 273 waiting for the owner; L2 to L4 stacked on it, on his word of 2026-12-30. Reread `SKILL.md`, `step.md`,
@@ -207,6 +207,24 @@ packages' names kept.
 
 - `[N:ai]` The zones that named "a web" as `apps/ui/!(kernel)` name `apps/*`, so a second web is held
   too; the strict diagnostics leave out `ui/**` whole, as they left out its four folders.
+
+## L4 — The interfaces stand on the domain too
+
+`ChatId`, `MessageId`, the statuses of a Run, which of them are active and the bounds of a user's text
+come from `domain/chat`; the UI's hand copies of them go.
+
+- `[N:ai]` The UI's `Message` stays: the api sends no `usage` and `failure` of a Run, so the domain's
+  class cannot be built from its answer.
+- `[N:ai]` `ui/headless` and `apps/web` take `ChatId` from the domain's entry, not through the UI
+  module's, as a name is exported by one entry (`module-publishes-a-small-surface`); so both declare
+  the workspace.
+- `[N:ai]` `MessagePolicy.hasActiveRun` reads `activeRunStatuses`: `RunPolicy.isActive` takes a whole
+  Run, which the UI has not.
+- `[N:ai]` The test that held the UI's `ChatId` to the contract goes with the copy it compared; the
+  20,000 of a text sits on the domain's `MessageString`, which the contract and the UI read.
+- Seen: `vite build` writes the page's script at 527,286 bytes (L3: 527,373); in Chromium over a
+  scripted api a text of 20,001 characters is refused in the form, a question waits, its reply shows,
+  and `/chats/not-an-id` is not found.
 
 ## Knowledge
 
@@ -252,8 +270,5 @@ packages' names kept.
 - `ChatPromptBuilder`, which `feat/unanswered-label` adds to the old `domain/`, imports `effect/ai`: on
   the merge forward it goes to `domain/core/chat/chat-prompt/`, and the page's script is measured, as
   the one entry reaches the browser — that thread — open
-- L4 makes false: "never taken from a backend's module" and the import list of
-  `apps/ui/application/CLAUDE.md`, the interfaces' rows and "The shape" of `architecture.md`, the
-  readers named in `domain/CLAUDE.md` — the audit — open, L4
 - "Moving code within a module is micro" of the lab skill now covers a move between workspaces, and
   its Rules pass may split a module's two folders between reviewers — the audit — open

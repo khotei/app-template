@@ -4,7 +4,8 @@ What the interfaces share, each folder a workspace of its own; an interface is a
 `apps/web`.
 
 - Outer to inner: an interface → `headless/` → `application/` → `kernel/` → `packages/`, as the backend's
-  folders are; a folder imports only those inward of it, and nothing of `core/`.
+  folders are; a folder imports only those inward of it, and nothing of `core/`. The first three
+  take a module's ids, statuses and checks from `@app-template/domain/<module>`.
 - Inside one workspace here a part takes another's entry by `#<part>` or `#<part>/<entry>`, a line of
   its own in the `imports` of `package.json`, as `#<part>/*` opens every file: only a zone in the
   `[lint]` of `bunfig.toml` refuses one behind an entry.

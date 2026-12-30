@@ -13,6 +13,9 @@ export class MessageString {
   /** The characters of a message's opening, counted in code points, so an emoji counts once. */
   static readonly openingLength = 2_000
 
+  /** The most characters a user asks with, counted in code points. */
+  static readonly maxLength = 20_000
+
   static readonly isBlank = (text: string) => pipe(text, Str.trim, Str.isEmpty)
 
   /**

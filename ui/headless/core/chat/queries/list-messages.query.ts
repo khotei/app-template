@@ -1,8 +1,9 @@
 import { Effect, Layer, Schema } from 'effect'
 import { Query } from 'effect/ui'
 
+import { ChatId } from '@app-template/domain/chat'
 import { ChatRepository, ListMessagesError } from '@app-template/ui/chat'
-import { ChatId, Message } from '@app-template/ui/chat/domain'
+import { Message } from '@app-template/ui/chat/domain'
 
 /** A chat's messages, oldest first. */
 export class ListMessages extends Query.Service<ListMessages>()(

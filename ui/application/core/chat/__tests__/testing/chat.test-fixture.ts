@@ -1,6 +1,7 @@
-import { ChatId } from '#chat/domain/chat/chat.util'
+import { ChatId, MessageId } from '@app-template/domain/chat'
+
 import { AssistantMessage, UserMessage } from '#chat/domain/message/message.model'
-import { MessageId, MessageString } from '#chat/domain/message/message.util'
+import { MessageString } from '#chat/domain/message/message.util'
 import type { RunStatus } from '#chat/domain/run/run.model'
 
 /** A fixture: the id of the chat `firstMessage` opened. */
