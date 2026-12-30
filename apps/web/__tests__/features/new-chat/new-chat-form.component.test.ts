@@ -1,0 +1,53 @@
+import { describe, it } from '@effect/vitest'
+import { Effect, Option } from 'effect'
+import { HtmlCommand } from 'effect/ui/html'
+import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing'
+
+import { unreachedError } from '@app-template/ui/api-client/testing'
+import { firstQuestion } from '@app-template/ui/chat/testing'
+import { CreateChat } from '@app-template/ui/headless/chat'
+
+import { focusAskField, showAskNotice } from '#chat'
+import { NewChatFormNoDeps } from '#features/new-chat/new-chat-form.component'
+
+const field = HtmlLocator.role('textbox', { name: 'Message' })
+const suggestion = HtmlLocator.role('button', { name: 'Draft an email' })
+
+const text = firstQuestion
+const inNone = { chatId: Option.none(), takesAsk: true }
+
+describe('NewChatForm', () => {
+  it.effect('fills its field with a suggestion picked, and moves the focus there', () =>
+    Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(NewChatFormNoDeps, inNone)
+
+      scene
+        .click(suggestion)
+        .expectExact(focusAskField)
+        .resolve(HtmlCommand.Focus, { found: true })
+        .expect(field)
+        .toHaveValue('Draft an email that moves a meeting to next week')
+    }),
+  )
+
+  it.effect('offers no suggestion over a draft', () =>
+    Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(NewChatFormNoDeps, inNone)
+
+      scene.expect(suggestion).toHaveCount(1).type(field, text).expect(suggestion).toBeAbsent()
+    }),
+  )
+
+  it.effect('brings what it says of an ask that failed into sight', () =>
+    Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(NewChatFormNoDeps, inNone)
+
+      scene
+        .type(field, text)
+        .submit(field)
+        .fail(CreateChat, unreachedError)
+        .expectExact(showAskNotice)
+        .resolve(HtmlCommand.ScrollIntoView, { found: true })
+    }),
+  )
+})

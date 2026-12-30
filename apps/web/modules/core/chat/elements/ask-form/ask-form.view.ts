@@ -1,6 +1,6 @@
-import { Array as Arr, Option } from 'effect'
-import type { Component } from 'effect/ui'
-import { Html } from 'effect/ui/html'
+import { Option } from 'effect'
+import { Component, UiSchema } from 'effect/ui'
+import { Html, HtmlCommand } from 'effect/ui/html'
 
 import { MessageLength } from '@app-template/ui/chat'
 import {
@@ -10,7 +10,7 @@ import {
   AskFormPolicy,
   AskText,
 } from '@app-template/ui/headless/chat'
-import { Button, Icon, IconButton, InlineAlert } from '@app-template/ui/web-kit'
+import { FieldBox, FieldWell, Icon, IconButton, InlineAlert } from '@app-template/ui/web-kit'
 
 /** Those of the form's messages named `Tag`, which a piece of it sends. */
 type Sent<Tag extends (typeof AskFormMessage.Type)['_tag']> = Extract<
@@ -20,11 +20,39 @@ type Sent<Tag extends (typeof AskFormMessage.Type)['_tag']> = Extract<
 type Model = Component.Model<typeof AskFormLogic>
 type Props = Component.Props<typeof AskFormLogic>
 
+/** Enter held down, which asked by its first press: one press asks once. */
+export const AskFormKeyMessage = UiSchema.TaggedEnum({ RepeatedEnter: {} })
+
 /** The field, for the Command that moves the focus to it. */
-export const askFieldRef = Html.ref('AskForm.field', 'textarea')
+const askFieldRef = Html.ref('AskForm.field', 'textarea')
 
 /** What the form says, for the Command that brings it into sight. */
-export const askNoticeRef = Html.ref('AskForm.notice', 'div')
+const askNoticeRef = Html.ref('AskForm.notice', 'div')
+
+export const focusAskField = HtmlCommand.focus(askFieldRef, () => Component.noop)
+
+/** At an ask that failed: the notice opens under the field, which in a low window is out of sight. */
+export const showAskNotice = HtmlCommand.scrollIntoView(askNoticeRef, () => Component.noop, {
+  behavior: 'instant',
+  block: 'nearest',
+})
+
+/** The form itself, which Enter sends from its field, Shift and Enter breaking a line there. */
+export const AskFormRoot = <M>(
+  h: Html.H<M | Sent<'RequestedAsk'> | typeof AskFormKeyMessage.Type>,
+) =>
+  h.form.on('submit', AskFormMessage.RequestedAsk()).on(
+    'keydown',
+    ({ composing, editable, key, repeat, shift }) => {
+      if (key !== 'Enter' || composing || (editable && shift)) return undefined
+
+      // A message all the same: with none, the browser would break the line or press Send again.
+      if (repeat) return AskFormKeyMessage.RepeatedEnter()
+
+      return editable ? AskFormMessage.RequestedAsk() : undefined
+    },
+    { preventDefault: true },
+  )
 
 /**
  * What became of the last ask, or what is wrong with the draft, in the form's one live region. The
@@ -97,36 +125,15 @@ export const SendButton = <M>(h: Html.H<M>, model: Model, props: Props) =>
     type: 'submit',
   })
 
-const suggestions = [
-  { icon: 'lightbulb', label: 'Explain a concept', text: 'Explain what a Layer is in Effect' },
-  {
-    icon: 'mail',
-    label: 'Draft an email',
-    text: 'Draft an email that moves a meeting to next week',
-  },
-  { icon: 'code', label: 'Review my code', text: 'Review this function for edge cases' },
-] as const
-
-/**
- * What may be asked first; under a draft they keep their place unseen, so that hiding them moves
- * nothing. The second press of a double click then lands on the box around them, which leaves the
- * focus in the field.
- */
-export const Suggestions = <M>(h: Html.H<M | Sent<'PickedSuggestion'>>, model: Model) =>
-  h.div
-    .on('mousedown', () => undefined, { preventDefault: 'always' })
+/** The field with its Send, and what the form says under it. */
+export const AskFormBox = <M>(h: Html.H<M | Sent<'UpdatedDraft'>>, model: Model, props: Props) =>
+  FieldBox(h)
+    .class('gap-2')
     .children(
-      h.div
-        .attr('inert', AskFormPolicy.isOpenToSuggestion(model) ? undefined : '')
-        .class('flex flex-wrap justify-center gap-2 inert:invisible')
-        .children(
-          ...Arr.map(suggestions, ({ icon, label, text }) =>
-            Button(h, {
-              onPress: AskFormMessage.PickedSuggestion({ text }),
-              tone: 'outlined',
-            }).children(Icon(h, icon, { stroke: 'thin' }), label),
-          ),
-        ),
+      FieldWell(h)
+        .class('gap-3')
+        .children(AskField(h, model, props).class('min-w-0 grow'), SendButton(h, model, props)),
+      AskNotice(h, model),
     )
 
 /** What stands in the form's place once a bug broke it. */

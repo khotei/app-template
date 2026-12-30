@@ -4,7 +4,7 @@ import type { ChatId } from '@app-template/domain/chat'
 import { ChatText } from '@app-template/ui/headless/chat'
 import { CenteredPage, InlineAlert, Spinner } from '@app-template/ui/web-kit'
 
-import { Chat } from '#chat'
+import { Chat } from '#features/chat'
 import { PagesRoute } from '#pages/pages.route'
 
 /** `/chats/:chatId`: an open chat, or an alert in its place once a bug breaks it. */

@@ -9,8 +9,8 @@ phone draws it, each with views of its own; one with no screen (a bot) takes
   `application/ui/modules` it stands over; `identity` and `api-failure`, which have none, are
   generic. It holds, each folder only where it has files: `queries/` and `commands/`, the reads and
   the acts; `elements/<element>/`, a component without its view, the policies it asks and the text
-  that says its states in words, the element named as in the web's `features/`; `logic/`, what is no
-  element (what a failed call means to the user, `ApiFailure`).
+  that says its states in words, the element named as in the web's `modules/` or `features/`;
+  `logic/`, what is no element (what a failed call means to the user, `ApiFailure`).
 - Order inside a module: `queries/` ← `commands/` ← `elements/`.
 - A text says what happened, in words any interface can say. What its user does next ("Reload the
   page.") is the interface's.

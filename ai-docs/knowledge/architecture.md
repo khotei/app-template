@@ -26,7 +26,7 @@ reads every two seconds until the reply is there](../images/one-question.png)
 Before the first page shows, the web calls `POST /identity`, which registers the browser as a user
 and sets its cookie. Then:
 
-1. **The web sends the question.** The form, `AskForm` in `apps/web/features/chat/`, runs the
+1. **The web sends the question.** The form, `AskForm` in `apps/web/modules/core/chat/`, runs the
    `AskMessage` command of `application/ui/headless/core/chat/`, which sends the request through
    `ApiClient`. A first question, asked at `/`, runs `CreateChat` instead: it also stores the chat,
    sends an event that gets it a title, and opens the new chat. From there the two go the same way.
@@ -138,7 +138,8 @@ caller: `UserChatController` does plain reads and edits itself, and passes the r
 | HTTP contract, its handler | `api/rest/chat/`, `apps/server/chat/` | `ChatHttp`, `ChatHandler` |
 | Interface's api calls | `application/ui/modules/core/chat/infra/` | `ChatRepository` |
 | Screen state, commands, texts | `application/ui/headless/core/chat/` | `ChatLogic`, `AskMessage` |
-| Views | `apps/web/features/chat/` | `Chat`, `AskForm` |
+| The web's pieces | `apps/web/modules/core/chat/` | `AskForm`, `Reply` |
+| What a page shows | `apps/web/features/chat/`, `new-chat/` | `Chat`, `NewChatForm` |
 | Cloud resource | `runtime/resources/`, its kind in `runtime/templates/` | `Database` |
 
 Unit tests are in `__tests__/`, those on a real database in `__e2e__/`: [testing.md](testing.md).
@@ -201,7 +202,8 @@ A stored model is a class of the domain with a table behind it. Follow the files
    `ApiServicesLayer` there. Put a group that needs a known user in the first `.add(…)`: the
    identity check covers only the groups added before it.
 8. Show it: the api call in `application/ui/modules/`, the query or command in
-   `application/ui/headless/`, the view in `apps/web/features/`. Then run `make check`.
+   `application/ui/headless/`, the web's piece in `apps/web/modules/`, drawn by a feature in
+   `apps/web/features/`. Then run `make check`.
 
 ## Add a module
 

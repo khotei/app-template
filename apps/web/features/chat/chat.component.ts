@@ -11,11 +11,8 @@ import {
 } from '@app-template/ui/headless/chat'
 import { MessageList, PageFrame } from '@app-template/ui/web-kit'
 
-import { AskForm } from '#chat/elements/ask-form/ask-form.component'
-import { AskFormBroken } from '#chat/elements/ask-form/ask-form.view'
-import { AssistantNote } from '#chat/elements/assistant-note/assistant-note.view'
-import { ChatMessage } from '#chat/elements/chat-message/chat-message.view'
-import { ChatNewsLine } from '#chat/elements/chat-news/chat-news.view'
+import { AskForm, AskFormBroken, AssistantNote, ChatNewsLine } from '#chat'
+import { ChatMessage } from '#features/chat/elements/chat-message/chat-message.view'
 
 /**
  * An open chat: its messages, what stands under them in the state it is in, and the form that asks
