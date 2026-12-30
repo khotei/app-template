@@ -1,6 +1,6 @@
 ---
 paths:
-  - "ui/**/__tests__/**"
+  - "application/ui/**/__tests__/**"
   - "apps/web/**/__tests__/**"
 ---
 

@@ -2,7 +2,8 @@
 
 The root the rest extends: each module's models, errors and pure rules, which the backend, the API
 contract and the interfaces read, so a browser loads them. What a module does with them, its
-flows, its services and its data access, is its folder of the same name in `core/application/`.
+flows, its services and its data access, is its folder of the same name in
+`application/core/modules/`.
 
 - A module `domain/<type>/<module>/` holds a folder per model, `<model>/`: `.model` with its values
   and errors; `.util` with its id, a branded UUID, its pure text steps and the values several models
@@ -12,9 +13,9 @@ flows, its services and its data access, is its folder of the same name in `core
 - Subdomain types: core `chat`; supporting `usage`; generic `user`, `identity`. A specifier names no
   type (`@app-template/domain/<module>`, inside `#<module>`); the manifest's `exports` and `imports`
   map it.
-- A module's one entry is its `index.ts`, its flows being set apart in `core/application/`: what it
-  exports, `module-publishes-a-small-surface` says. Inside, another module's entry is its bare alias
-  `#<module>`, a line of the manifest for each module that is read.
+- A module's one entry is its `index.ts`, its flows being set apart in `application/core/modules/`:
+  what it exports, `module-publishes-a-small-surface` says. Inside, another module's entry is its
+  bare alias `#<module>`, a line of the manifest for each module that is read.
 - Its tests aside, it imports `effect`, another module's entry, `@app-template/packages/schema` and
   `type-fest` for types, nothing else, and nothing of Bun or Node, as a browser loads it (`tsc` lets
   an import of `bun` pass); never the kernel, so a value its table declares (a limit, an enum's

@@ -7,7 +7,7 @@
   typecheck test test-unit test-e2e outdated vendor-effect vendor-drizzle vendor-alchemy \
   migration migration-check
 
-DRIZZLE_CONFIG = core/kernel/data/drizzle.config.ts
+DRIZZLE_CONFIG = application/core/kernel/data/drizzle.config.ts
 
 # The tree's stage, `<app name>_<tree name>`, which make setup (the main tree's, `main`) and
 # make worktree write into .env; every stack of the tree deploys to it, each under its own name.

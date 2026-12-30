@@ -81,7 +81,7 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <rect x="434.88" y="269.1" width="36.24" height="16.1" class="lbg"/>
 <text x="453" y="281" class="m" text-anchor="middle" xml:space="preserve">calls</text>
 <rect x="478" y="390" width="172" height="101" rx="8" class="box k-dat"/>
-<text x="490" y="414" class="b a-dat" xml:space="preserve"><tspan class="code">core/kernel/data</tspan></text>
+<text x="490" y="414" class="b a-dat" xml:space="preserve"><tspan class="code">kernel/data</tspan></text>
 <text x="490" y="434" xml:space="preserve"><tspan class="code">ChatRepository</tspan></text>
 <text x="490" y="454" xml:space="preserve"><tspan class="code">MessageRepository</tspan></text>
 <text x="490" y="474" xml:space="preserve"><tspan class="code">RunRepository</tspan></text>
@@ -89,12 +89,11 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <polygon points="478,464.5 468,469.5 468,459.5" class="hd"/>
 <rect x="434.88" y="444.6" width="36.24" height="16.1" class="lbg"/>
 <text x="453" y="456.5" class="m" text-anchor="middle" xml:space="preserve">calls</text>
-<rect x="478" y="503" width="172" height="115" rx="8" class="box k-neu"/>
+<rect x="478" y="503" width="172" height="96" rx="8" class="box k-neu"/>
 <text x="490" y="525" class="m" xml:space="preserve">and <tspan class="code">DbTransaction</tspan>,</text>
-<text x="490" y="544" class="m" xml:space="preserve">from</text>
-<text x="490" y="563" class="m" xml:space="preserve"><tspan class="code">core/packages/db</tspan>,</text>
-<text x="490" y="582" class="m" xml:space="preserve">for the writes that</text>
-<text x="490" y="601" class="m" xml:space="preserve">commit together</text>
+<text x="490" y="544" class="m" xml:space="preserve">from <tspan class="code">packages/db</tspan>,</text>
+<text x="490" y="563" class="m" xml:space="preserve">for the writes that</text>
+<text x="490" y="582" class="m" xml:space="preserve">commit together</text>
 <text x="672" y="90" class="b" xml:space="preserve">Where a change goes</text>
 <text x="672" y="112" class="m" xml:space="preserve">ask in order; the first yes decides</text>
 <rect x="672" y="128" width="260" height="61" rx="8" class="box k-neu"/>

@@ -6,11 +6,11 @@ Bun, TypeScript and Effect modular monolith of three processes, `server`, `worke
 ## Folders
 
 - `domain/` is the root, over `packages/` alone, and no tool extends it. Outer to inner: `e2e/`,
-  `runtime/` → `apps/`, `scripts/` → `core/` → `domain/` → `packages/`; beside `core/` stands `ui/`
-  → `api/` → `domain/`. Imports go inward; `core/` and `ui/` import nothing of each other.
-- Alchemy is imported only in `runtime/`, and in `core/{kernel,packages}/` by a file's subpath
-  (`@alchemy.run/<pkg>/<Service>/<File>`) inside a static of a client's or a queue list's class, a
-  resource and the type that describes it being that static's argument.
+  `runtime/` → `apps/`, `scripts/` → `application/` → `domain/` → `packages/`. `application/` has two
+  sides that import nothing of each other: `core/`, the backend, and `ui/`, over `api/` too.
+- Alchemy is imported only in `runtime/`, and in `application/core/{kernel,packages}/` by a file's
+  subpath (`@alchemy.run/<pkg>/<Service>/<File>`) inside a static of a client's or a queue list's
+  class, a resource and the type that describes it being that static's argument.
 - From outside, a part is `@app-template/<workspace>/<part>` and its `/config`, `/domain`, `/logic`,
   `/queues`, `/writer`, `/testing`, `/testing/e2e` entries; from inside, or in `domain/`, `ui/` or
   the web its workspace, `#<part>/…` (a kernel's `#kernel/<part>/…`), for tests `#testing/…`.

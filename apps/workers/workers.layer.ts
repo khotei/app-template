@@ -1,10 +1,10 @@
 import { Effect, Layer } from 'effect'
 import { FetchHttpClient } from 'effect/http'
 
-import { ChatAssistant } from '@app-template/application/chat'
 import { AppEnv, MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 import { DatabaseClient } from '@app-template/kernel/data'
 import { LlmClient } from '@app-template/kernel/llm'
+import { ChatAssistant } from '@app-template/modules/chat'
 import { AppQueues, AppQueueUrls } from '@app-template/queues'
 
 /**

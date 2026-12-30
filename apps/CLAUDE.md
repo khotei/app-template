@@ -2,10 +2,10 @@
 
 The processes' code: `server` (the api, HTTP), `workers` (queue messages) and `web` (an `effect/ui`
 page the server renders and the browser hydrates). The API contract is `@app-template/api/rest`, the
-app's queues `@app-template/queues` in `core/`.
+app's queues `@app-template/queues` in `application/core/`.
 
-- An app imports no app. `server` and `workers` stand on `core/`, an interface, such as `web`, on
-  `ui/`, neither on the other's.
+- An app imports no app. `server` and `workers` stand on `application/core/`, an interface, such as
+  `web`, on `application/ui/`, neither on the other's.
 - An app's layers are one class, `<App>App` in `<app>.layer.ts`: `layer`, the same on every host,
   leaves open what only the host knows (the queue's sender, the database's client, the platform),
   which a host variant or a Lambda's init in `runtime/` closes. The web has none: its server entry

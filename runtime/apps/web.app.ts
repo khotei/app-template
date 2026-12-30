@@ -29,13 +29,19 @@ const buildSiteProps = ({ resolve }: Path.Path) =>
 const buildWebMemo = ({ resolve }: Path.Path) => ({
   include: [
     '**/*',
-    resolve(import.meta.dir, '../../ui/{application,headless}/{core,supporting,generic}/**'),
-    resolve(import.meta.dir, '../../ui/kernel/{api-client,bootstrap/web}/**'),
-    resolve(import.meta.dir, '../../ui/packages/{config,web-kit}/**'),
+    resolve(
+      import.meta.dir,
+      '../../application/ui/{modules,headless}/{core,supporting,generic}/**',
+    ),
+    resolve(import.meta.dir, '../../application/ui/kernel/{api-client,bootstrap/web}/**'),
+    resolve(import.meta.dir, '../../application/ui/packages/{config,web-kit}/**'),
     resolve(import.meta.dir, '../../api/rest/**'),
     resolve(import.meta.dir, '../../domain/{core,supporting,generic}/**'),
     resolve(import.meta.dir, '../../packages/{config,schema}/**'),
-    resolve(import.meta.dir, '../../ui/{application,headless,kernel,packages}/package.json'),
+    resolve(
+      import.meta.dir,
+      '../../application/ui/{modules,headless,kernel,packages}/package.json',
+    ),
     resolve(import.meta.dir, '../../{api,domain,packages}/package.json'),
   ],
   lockfile: true,

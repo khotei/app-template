@@ -397,18 +397,18 @@ def architecture():
             "alone. Flows, contract and interfaces stand on the domain, and it on generic packages. The isolated "
             "linker with tsc -b and bun lint refuse some imports that go up; review refuses the rest.")
     f.text(28, 42, "The domain is the root, every import goes down", "h")
-    f.text(28, 88, "the backend, in `core/`", "b", accent="beh")
+    f.text(28, 88, "the backend, in `application/core/`", "b", accent="beh")
     f.text(318, 88, "the interfaces", "b", accent="bnd")
 
-    f.box(28, 104, 270, "bnd", "processes", ["`apps/server` `apps/workers`", ("m", "over `core/queues`")])
+    f.box(28, 104, 270, "bnd", "processes", ["`apps/server` `apps/workers`", ("m", "over `application/core/queues`")])
     f.box(318, 104, 270, "bnd", "process", ["`apps/web`", ("m", "views and pages")])
     f.arrow([(100, 190), (100, 226)])
     f.arrow([(453, 190), (453, 226)])
 
-    f.box(28, 226, 144, "beh", "flows", ["`application/`", ("m", "a module's acts")])
+    f.box(28, 226, 144, "beh", "flows", ["`modules/`", ("m", "a module's acts")])
     f.box(188, 226, 110, "dat", "tables", ["`kernel/`", ("m", "and clients")])
     f.arrow([(172, 268), (188, 268)])
-    f.box(318, 226, 270, "beh", "what they share", ["`headless` `application` `kernel`", ("m", "in `ui/`")])
+    f.box(318, 226, 270, "beh", "what they share", ["`headless` `modules` `kernel`", ("m", "in `application/ui/`")])
     f.arrow([(453, 312), (453, 348)])
 
     f.box(318, 348, 230, "beh", "the API contract", ["`api/rest`", ("m", "server and client read it")])
@@ -470,10 +470,10 @@ def module_design():
     f.arrow([(sx + sw, vy + vh / 2), (side_x, vy + vh / 2)])
     f.label((sx + sw + side_x) / 2, vy + vh / 2 - 8, "calls")
     my, mh = tops[2]
-    dh = f.box(side_x, my - 4, side_w, "dat", "`core/kernel/data`", ["`ChatRepository`", "`MessageRepository`", "`RunRepository`"])
+    dh = f.box(side_x, my - 4, side_w, "dat", "`kernel/data`", ["`ChatRepository`", "`MessageRepository`", "`RunRepository`"])
     f.arrow([(sx + sw, my + mh / 2), (side_x, my + mh / 2)])
     f.label((sx + sw + side_x) / 2, my + mh / 2 - 8, "calls")
-    f.box(side_x, my - 4 + dh + 12, side_w, "neu", None, [("m", "and `DbTransaction`, from `core/packages/db`, for the writes that commit together")])
+    f.box(side_x, my - 4 + dh + 12, side_w, "neu", None, [("m", "and `DbTransaction`, from `packages/db`, for the writes that commit together")])
 
     # where a change goes
     px, pw = 672, 260
@@ -643,7 +643,7 @@ def principles():
          "`bun lint`, the isolated linker and `tsc -b` refuse the boundaries they already hold before anyone reads the code; a new constraint is a rule a reviewer holds.",
          "`.claude/rules/`, `bunfig.toml`"),
         ("One source of truth for data",
-         "`core/kernel/data` declares every table; a module's domain imports none of it and declares its own values, which a service holds in step with the tables'.",
+         "`application/core/kernel/data` declares every table; a module's domain imports none of it and declares its own values, which a service holds in step with the tables'.",
          "`principles/records.md`, `data/tables.md`"),
         ("Minimal, then right, then hard",
          "The whole feature in its smallest form, played end to end; then its design; then the `Later` items the owner picks.",

@@ -75,8 +75,8 @@ selectors = [
 "import/no-restricted-paths" = [
   "error",
   { zones = [
-    { target = ["./ui/**", "./apps/!(server|workers)/**"], from = "./packages", except = ["./config"], message = "an interface may ship to the browser: of the packages it imports config alone" },
-    { target = ["./ui/**", "./apps/!(server|workers)/**"], from = "./packages/config/writer", message = "an interface may ship to the browser: config/writer writes a file" },
+    { target = ["./application/ui/**", "./apps/!(server|workers)/**"], from = "./packages", except = ["./config"], message = "an interface may ship to the browser: of the packages it imports config alone" },
+    { target = ["./application/ui/**", "./apps/!(server|workers)/**"], from = "./packages/config/writer", message = "an interface may ship to the browser: config/writer writes a file" },
     { target = "./apps/web/pages/pages.route.ts", from = "./apps/web/**", message = "every part of the web may import the routes, so they import none" },
     { target = "./apps/web/features/**", from = ["./apps/web/app/**", "./apps/web/pages/{!(pages.route).ts,*/**}"], message = "of what stands above it a feature imports the routes alone" },
     { target = "./apps/web/features/chat/**", from = "./apps/web/features/!(chat)/**", message = "a feature imports no other feature" },
@@ -84,58 +84,58 @@ selectors = [
     { target = "./apps/web/pages/**", from = "./apps/web/app/**", message = "app/ stands above pages/" },
     { target = "./apps/web/{app,pages}/**", from = "./apps/web/features/*/{!(index).ts,*/**}", message = "a feature is reached by its entry" },
     { target = "./apps/web/features/**/*.view.ts", from = "./apps/web/features/{**/*.component,*/index}.ts", message = "a view is handed the components of its feature it shows" },
-    { target = "./ui/packages/web-kit/**", from = ["./ui/packages/!(web-kit)/**", "./packages/**"], message = "web-kit draws what it is given: it reads no setting" },
-    { target = "./ui/packages/!(web-kit)/**", from = "./ui/packages/web-kit/**", message = "web-kit is drawn by a web: a terminal and a bot take what stands here" },
+    { target = "./application/ui/packages/web-kit/**", from = ["./application/ui/packages/!(web-kit)/**", "./packages/**"], message = "web-kit draws what it is given: it reads no setting" },
+    { target = "./application/ui/packages/!(web-kit)/**", from = "./application/ui/packages/web-kit/**", message = "web-kit is drawn by a web: a terminal and a bot take what stands here" },
     { target = "./apps/web/{pages/**/*.page.ts,features/**}", from = "./node_modules/.bun/effect@*/node_modules/effect/**/ui/kit/**", message = "a part of effect/ui's kit is drawn through web-kit" },
     { target = "./domain/*/*/{*,!(__tests__)/**}", from = "./packages/!(schema)/**", message = "of the packages domain/ imports schema alone" },
     { target = ["./domain/*/*/{*,!(__tests__)/**}", "./api/*/{*,!(__tests__)/**}"], from = "./node_modules/.bun/!(effect@*|type-fest@*)/**", message = "of the libraries domain/ and api/ import effect, and domain/ type-fest for types: the root's tools resolve here too, and a type of one passes tsc" },
-    { target = "./core/application/*/*/infra/**", from = "./core/application/*/*/!(infra|__*__)/**", message = "infra/ imports the domain, never a layer above it" },
-    { target = "./core/application/*/*/services/**", from = "./core/application/*/*/!(infra|services|__*__)/**", message = "services/ import the domain and infra/, never a layer above them" },
-    { target = "./core/application/*/*/use-cases/**", from = "./core/application/*/*/!(infra|services|use-cases|__*__)/**", message = "use-cases/ import the domain, infra/ and services/, never a layer above them" },
-    { target = "./core/application/*/*/infra/data/**", from = "./core/kernel/{!(data)/**,data/data-migrations.ts}", message = "of the kernel infra/data/ imports /data alone, never its /migrations" },
-    { target = "./core/application/*/*/infra/data/**", from = ["./packages/!(schema)/**", "./core/packages/!(db)/**"], message = "of the packages infra/data/ imports db and schema alone" },
-    { target = "./core/application/*/*/{services,use-cases,controllers}/**", from = ["./core/kernel/{config/**,data/data-migrations.ts,llm/!(llm.model).ts}", "./core/packages/aws/queue/**"], message = "a service, a use case and a controller import of the kernel /data and /llm/model: a setting, a queue and a model's call come through infra/" },
-    { target = "./core/application/*/*/index.ts", from = ["./domain", "./core/kernel", "./packages", "./core/packages"], message = "a module's entry imports no workspace" },
-    { target = "./core/application/{core,supporting,generic}/*/{*,infra/{*,!(data)/**},!(infra|__*__)/**}", from = "./node_modules/.bun/drizzle-orm@*/**", message = "only a module's infra/data/ imports drizzle-orm" },
-    { target = "./core/application/*/*/{index.ts,{infra/data,services,use-cases,controllers}/**}", from = "./node_modules/.bun/@effect+*/**", message = "a module's entry, infra/data/, services/, use-cases/ and controllers/ import no @effect/* package" },
-    { target = ["./domain/generic", "./core/application/generic"], from = ["./domain/{core,supporting}/**", "./core/application/{core,supporting}/**"], message = "a generic module imports no core and no supporting module" },
-    { target = ["./domain/supporting", "./core/application/supporting"], from = ["./domain/core", "./core/application/core"], message = "a supporting module imports no core module" },
-    { target = ["./domain/generic/user/**", "./core/application/generic/user/**"], from = ["./domain/*/!(user)/**", "./core/application/*/!(user)/**"], message = "user imports no module" },
-    { target = ["./domain/core", "./core/application/core"], from = ["./domain/{generic,supporting}/**/!(index).ts", "./core/application/{generic,supporting}/**/!(index).ts"], message = "of another module import an entry, never a file behind it" },
-    { target = ["./domain/supporting", "./core/application/supporting"], from = ["./domain/generic/**/!(index).ts", "./core/application/generic/**/!(index).ts"], message = "of another module import an entry, never a file behind it" },
-    { target = ["./domain/generic/!(user)/**", "./core/application/generic/!(user)/**"], from = ["./domain/generic/user/**/!(index).ts", "./core/application/generic/user/**/!(index).ts"], message = "of user import an entry, never a file behind it" },
-    { target = "./core/kernel/config", from = "./core/kernel", except = ["./config"], message = "core/kernel/config is at the bottom: it imports no kernel part" },
-    { target = "./core/kernel/data", from = "./core/kernel", except = ["./data", "./config"], message = "core/kernel/data imports no kernel part" },
-    { target = "./core/kernel/data", from = "./core/packages/aws/queue", message = "core/kernel/data imports no queue" },
-    { target = "./core/kernel/data/{*,!(__tests__|__e2e__)/**}", from = "./core/kernel/config", message = "core/kernel/data imports no kernel part: its tests alone take /config" },
-    { target = "./core/kernel/data/*/*.table.ts", from = "./core/kernel/data/**/!(*.table).ts", message = "of the data layer a table imports tables alone" },
+    { target = "./application/core/modules/*/*/infra/**", from = "./application/core/modules/*/*/!(infra|__*__)/**", message = "infra/ imports the domain, never a layer above it" },
+    { target = "./application/core/modules/*/*/services/**", from = "./application/core/modules/*/*/!(infra|services|__*__)/**", message = "services/ import the domain and infra/, never a layer above them" },
+    { target = "./application/core/modules/*/*/use-cases/**", from = "./application/core/modules/*/*/!(infra|services|use-cases|__*__)/**", message = "use-cases/ import the domain, infra/ and services/, never a layer above them" },
+    { target = "./application/core/modules/*/*/infra/data/**", from = "./application/core/kernel/{!(data)/**,data/data-migrations.ts}", message = "of the kernel infra/data/ imports /data alone, never its /migrations" },
+    { target = "./application/core/modules/*/*/infra/data/**", from = ["./packages/!(schema)/**", "./application/core/packages/!(db)/**"], message = "of the packages infra/data/ imports db and schema alone" },
+    { target = "./application/core/modules/*/*/{services,use-cases,controllers}/**", from = ["./application/core/kernel/{config/**,data/data-migrations.ts,llm/!(llm.model).ts}", "./application/core/packages/aws/queue/**"], message = "a service, a use case and a controller import of the kernel /data and /llm/model: a setting, a queue and a model's call come through infra/" },
+    { target = "./application/core/modules/*/*/index.ts", from = ["./domain", "./application/core/kernel", "./packages", "./application/core/packages"], message = "a module's entry imports no workspace" },
+    { target = "./application/core/modules/{core,supporting,generic}/*/{*,infra/{*,!(data)/**},!(infra|__*__)/**}", from = "./node_modules/.bun/drizzle-orm@*/**", message = "only a module's infra/data/ imports drizzle-orm" },
+    { target = "./application/core/modules/*/*/{index.ts,{infra/data,services,use-cases,controllers}/**}", from = "./node_modules/.bun/@effect+*/**", message = "a module's entry, infra/data/, services/, use-cases/ and controllers/ import no @effect/* package" },
+    { target = ["./domain/generic", "./application/core/modules/generic"], from = ["./domain/{core,supporting}/**", "./application/core/modules/{core,supporting}/**"], message = "a generic module imports no core and no supporting module" },
+    { target = ["./domain/supporting", "./application/core/modules/supporting"], from = ["./domain/core", "./application/core/modules/core"], message = "a supporting module imports no core module" },
+    { target = ["./domain/generic/user/**", "./application/core/modules/generic/user/**"], from = ["./domain/*/!(user)/**", "./application/core/modules/*/!(user)/**"], message = "user imports no module" },
+    { target = ["./domain/core", "./application/core/modules/core"], from = ["./domain/{generic,supporting}/**/!(index).ts", "./application/core/modules/{generic,supporting}/**/!(index).ts"], message = "of another module import an entry, never a file behind it" },
+    { target = ["./domain/supporting", "./application/core/modules/supporting"], from = ["./domain/generic/**/!(index).ts", "./application/core/modules/generic/**/!(index).ts"], message = "of another module import an entry, never a file behind it" },
+    { target = ["./domain/generic/!(user)/**", "./application/core/modules/generic/!(user)/**"], from = ["./domain/generic/user/**/!(index).ts", "./application/core/modules/generic/user/**/!(index).ts"], message = "of user import an entry, never a file behind it" },
+    { target = "./application/core/kernel/config", from = "./application/core/kernel", except = ["./config"], message = "application/core/kernel/config is at the bottom: it imports no kernel part" },
+    { target = "./application/core/kernel/data", from = "./application/core/kernel", except = ["./data", "./config"], message = "application/core/kernel/data imports no kernel part" },
+    { target = "./application/core/kernel/data", from = "./application/core/packages/aws/queue", message = "application/core/kernel/data imports no queue" },
+    { target = "./application/core/kernel/data/{*,!(__tests__|__e2e__)/**}", from = "./application/core/kernel/config", message = "application/core/kernel/data imports no kernel part: its tests alone take /config" },
+    { target = "./application/core/kernel/data/*/*.table.ts", from = "./application/core/kernel/data/**/!(*.table).ts", message = "of the data layer a table imports tables alone" },
     { target = "./packages/schema", from = "./packages", except = ["./schema", "./testing"], message = "schema is the lowest package" },
     { target = "./packages/config", from = "./packages", except = ["./config", "./schema", "./testing"], message = "of the packages config imports schema alone" },
-    { target = "./ui/{application,headless}/core/**", from = "./ui/{application,headless}/{generic,supporting}/**/!(index).ts", message = "of another module import an entry, never a file behind it" },
-    { target = "./ui/application/{core,supporting,generic}/*/{*,!(infra|__tests__)/**}", from = "./api/**", message = "of a module only infra/ reads the contract" },
-    { target = ["./ui/{application,headless}/**", "./ui/kernel/{*,!(bootstrap)/**,bootstrap/{*,!(web)/**}}"], from = "./ui/kernel/bootstrap/web/**", message = "kernel/bootstrap/web starts a web: a terminal and a bot take what stands here" },
-    { target = ["./apps/*/{app,pages,features,kit}/**", "./ui/kernel/bootstrap/web/!(web-plugin.util).ts"], from = "./ui/kernel/bootstrap/web/web-plugin.util.ts", message = "webPlugin runs in Vite, never in a page: vite.config.ts alone imports it" },
-    { target = ["./apps/*/{app/{*,!(bootstrap)/**,bootstrap/{!(server.ts),*/**}},{pages,features,kit}/**}", "./apps/*/vite.config.ts", "./ui/kernel/bootstrap/web/!(web-server.layer).ts"], from = "./ui/kernel/bootstrap/web/web-server.layer.ts", message = "layerWebServer takes the document Vite gives the server: a web's app/bootstrap/server.ts alone imports it" },
-    { target = "./ui/application/*/*/domain/**", from = ["./ui/application/*/*/!(domain)/**", "./ui/kernel/*/{!(*.model).ts,*/**}"], message = "domain/ imports no other folder of a module, and of the kernel its models alone" },
-    { target = "./ui/application/*/*/infra/**", from = "./ui/application/*/*/!(domain|infra|__*__)/**", message = "infra/ imports its domain/, never a layer above it" },
-    { target = "./ui/application/*/*/services/**", from = "./ui/application/*/*/!(domain|infra|services|__*__)/**", message = "services/ import domain/ and infra/, never a layer above them" },
-    { target = "./ui/headless/*/*/queries/**", from = "./ui/headless/*/*/!(queries|__*__)/**", message = "queries/ import ui/application, never a layer above them" },
-    { target = "./ui/headless/*/*/commands/**", from = "./ui/headless/*/*/!(queries|commands|__*__)/**", message = "commands/ import what stands below them, never a layer above them" },
-    { target = ["./ui/application/**", "./ui/packages/{*,!(web-kit)/{*,!(__tests__)/**}}", "./ui/kernel/{*,!(bootstrap)/{*,!(__tests__)/**},bootstrap/{*,!(web)/{*,!(__tests__)/**}}}"], from = "./node_modules/.bun/effect@*/node_modules/effect/**/ui/**", message = "of what the interfaces share only headless/ imports effect/ui: the rest serves an interface with no screen too" },
-    { target = "./ui/headless/{*,*/*,*/*/{*,!(__tests__)/**}}", from = "./node_modules/.bun/effect@*/node_modules/effect/**/ui/*/**/*", message = "headless/ imports no subfolder of effect/ui, neither a renderer, its kit nor its test drivers: the interface adds the view" },
-    { target = ["./{domain/*/*,api/*,core/application/{core,supporting,generic}/*,core/queues,apps/*,ui/{application,headless}/*/*,ui/kernel/{!(bootstrap),bootstrap/*},ui/packages/*,ui/!(application|headless|kernel|packages),core/kernel/*,runtime,scripts}/{*,!(__tests__|__e2e__)/**}", "./ui/kernel/bootstrap/*", "./packages/!(testing)/{*,!(__tests__|__e2e__)/*}", "./core/packages/*/{*,!(__tests__|__e2e__)/*}"], from = ["./**/__tests__/**", "./packages/testing/**"], message = "production code imports no test support" },
+    { target = "./application/ui/{modules,headless}/core/**", from = "./application/ui/{modules,headless}/{generic,supporting}/**/!(index).ts", message = "of another module import an entry, never a file behind it" },
+    { target = "./application/ui/modules/{core,supporting,generic}/*/{*,!(infra|__tests__)/**}", from = "./api/**", message = "of a module only infra/ reads the contract" },
+    { target = ["./application/ui/{modules,headless}/**", "./application/ui/kernel/{*,!(bootstrap)/**,bootstrap/{*,!(web)/**}}"], from = "./application/ui/kernel/bootstrap/web/**", message = "kernel/bootstrap/web starts a web: a terminal and a bot take what stands here" },
+    { target = ["./apps/*/{app,pages,features,kit}/**", "./application/ui/kernel/bootstrap/web/!(web-plugin.util).ts"], from = "./application/ui/kernel/bootstrap/web/web-plugin.util.ts", message = "webPlugin runs in Vite, never in a page: vite.config.ts alone imports it" },
+    { target = ["./apps/*/{app/{*,!(bootstrap)/**,bootstrap/{!(server.ts),*/**}},{pages,features,kit}/**}", "./apps/*/vite.config.ts", "./application/ui/kernel/bootstrap/web/!(web-server.layer).ts"], from = "./application/ui/kernel/bootstrap/web/web-server.layer.ts", message = "layerWebServer takes the document Vite gives the server: a web's app/bootstrap/server.ts alone imports it" },
+    { target = "./application/ui/modules/*/*/domain/**", from = ["./application/ui/modules/*/*/!(domain)/**", "./application/ui/kernel/*/{!(*.model).ts,*/**}"], message = "domain/ imports no other folder of a module, and of the kernel its models alone" },
+    { target = "./application/ui/modules/*/*/infra/**", from = "./application/ui/modules/*/*/!(domain|infra|__*__)/**", message = "infra/ imports its domain/, never a layer above it" },
+    { target = "./application/ui/modules/*/*/services/**", from = "./application/ui/modules/*/*/!(domain|infra|services|__*__)/**", message = "services/ import domain/ and infra/, never a layer above them" },
+    { target = "./application/ui/headless/*/*/queries/**", from = "./application/ui/headless/*/*/!(queries|__*__)/**", message = "queries/ import application/ui/modules, never a layer above them" },
+    { target = "./application/ui/headless/*/*/commands/**", from = "./application/ui/headless/*/*/!(queries|commands|__*__)/**", message = "commands/ import what stands below them, never a layer above them" },
+    { target = ["./application/ui/modules/**", "./application/ui/packages/{*,!(web-kit)/{*,!(__tests__)/**}}", "./application/ui/kernel/{*,!(bootstrap)/{*,!(__tests__)/**},bootstrap/{*,!(web)/{*,!(__tests__)/**}}}"], from = "./node_modules/.bun/effect@*/node_modules/effect/**/ui/**", message = "of what the interfaces share only headless/ imports effect/ui: the rest serves an interface with no screen too" },
+    { target = "./application/ui/headless/{*,*/*,*/*/{*,!(__tests__)/**}}", from = "./node_modules/.bun/effect@*/node_modules/effect/**/ui/*/**/*", message = "headless/ imports no subfolder of effect/ui, neither a renderer, its kit nor its test drivers: the interface adds the view" },
+    { target = ["./{domain/*/*,api/*,application/core/modules/{core,supporting,generic}/*,application/core/queues,apps/*,application/ui/{modules,headless}/*/*,application/ui/kernel/{!(bootstrap),bootstrap/*},application/ui/packages/*,application/ui/!(modules|headless|kernel|packages),application/core/kernel/*,runtime,scripts}/{*,!(__tests__|__e2e__)/**}", "./application/ui/kernel/bootstrap/*", "./packages/!(testing)/{*,!(__tests__|__e2e__)/*}", "./application/core/packages/*/{*,!(__tests__|__e2e__)/*}"], from = ["./**/__tests__/**", "./packages/testing/**"], message = "production code imports no test support" },
     { target = "./**/__tests__/**/*.test.ts", from = "./**/__tests__/testing/e2e/**", message = "a unit test never imports /testing/e2e, whose support needs a backend" },
   ] },
 ]
 "no-new" = "error"
 "no-param-reassign" = ["error", { props = true }]
-# The client is refused in core/kernel/llm too: an override for that folder would replace the whole list,
+# The client is refused in application/core/kernel/llm too: an override for that folder would replace the whole list,
 # so its one home and each test that asks it say so by a disable with its reason.
 "no-restricted-imports" = ["error", {
   paths = [
-    { name = "@effect/ai-anthropic", importNames = ["AnthropicClient"], message = "take the client from LlmClient.layerClientFromConfig of core/kernel/llm: one built elsewhere sends requests no usage records" },
-    { name = "@effect/ai-anthropic/AnthropicClient", message = "take the client from LlmClient.layerClientFromConfig of core/kernel/llm: one built elsewhere sends requests no usage records" },
-    { name = "@effect/ai-anthropic/Generated", message = "take the client from LlmClient.layerClientFromConfig of core/kernel/llm: one built elsewhere sends requests no usage records" },
+    { name = "@effect/ai-anthropic", importNames = ["AnthropicClient"], message = "take the client from LlmClient.layerClientFromConfig of application/core/kernel/llm: one built elsewhere sends requests no usage records" },
+    { name = "@effect/ai-anthropic/AnthropicClient", message = "take the client from LlmClient.layerClientFromConfig of application/core/kernel/llm: one built elsewhere sends requests no usage records" },
+    { name = "@effect/ai-anthropic/Generated", message = "take the client from LlmClient.layerClientFromConfig of application/core/kernel/llm: one built elsewhere sends requests no usage records" },
   ],
   patterns = [
     { regex = "^\\.\\.?/", message = "import by the part's alias, #<part>/…, never a relative path" },
@@ -143,7 +143,7 @@ selectors = [
 }]
 "no-restricted-properties" = [
   "error",
-  { object = "Generated", property = "make", message = "take the client from LlmClient.layerClientFromConfig of core/kernel/llm: one built elsewhere sends requests no usage records" },
+  { object = "Generated", property = "make", message = "take the client from LlmClient.layerClientFromConfig of application/core/kernel/llm: one built elsewhere sends requests no usage records" },
   { object = "Math", property = "max", message = "write Num.max, or Arr.max with an Order over a list" },
   { object = "Math", property = "min", message = "write Num.min, or Arr.min with an Order over a list" },
 ]
@@ -183,11 +183,11 @@ selectors = [
 "vitest/no-focused-tests" = "error"
 
 [[lint.overrides]]
-files = ["core/kernel/data/**/*.table.ts"]
+files = ["application/core/kernel/data/**/*.table.ts"]
 rules = { "sort-keys" = "off" }
 
 [[lint.overrides]]
-files = ["{apps/web,ui/packages/web-kit}/**/*.ts"]
+files = ["{apps/web,application/ui/packages/web-kit}/**/*.ts"]
 rules = { "better-tailwindcss/no-concatenated-classes" = "error", "better-tailwindcss/no-conflicting-classes" = "error", "better-tailwindcss/no-restricted-classes" = ["error", { restrict = [{ message = "a colour, a text size, a font, a radius and a shadow are tokens of styles.css", pattern = '^(.*:)?((bg|text|font|rounded|shadow|inset-shadow|drop-shadow|text-shadow|border|outline|ring|fill|stroke|decoration|accent|caret|divide|from|via|to)(-[a-z]+)*-[\[(]|\[[a-z-]+:).*$' }] }], "better-tailwindcss/no-unknown-classes" = "error" }
 
 [fmt]
@@ -195,7 +195,7 @@ printWidth = 100
 semi = false
 singleQuote = true
 sortPackageJson = true
-ignorePatterns = ["repos/**", "**/*.md", "core/kernel/data/migrations/**"]
+ignorePatterns = ["repos/**", "**/*.md", "application/core/kernel/data/migrations/**"]
 
 [fmt.sortImports]
 groups = [

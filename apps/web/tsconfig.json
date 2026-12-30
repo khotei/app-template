@@ -8,9 +8,9 @@
   "include": ["**/*.ts"],
   "references": [
     { "path": "../../domain" },
-    { "path": "../../ui/application" },
-    { "path": "../../ui/headless" },
-    { "path": "../../ui/kernel" },
-    { "path": "../../ui/packages" }
+    { "path": "../../application/ui/modules" },
+    { "path": "../../application/ui/headless" },
+    { "path": "../../application/ui/kernel" },
+    { "path": "../../application/ui/packages" }
   ]
 }

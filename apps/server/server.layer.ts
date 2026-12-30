@@ -4,16 +4,16 @@ import { HttpRouter } from 'effect/http'
 import { HttpApiBuilder } from 'effect/http-api'
 
 import { Api } from '@app-template/api/rest'
-import { UserChatController, UserRunLimit } from '@app-template/application/chat'
-import { IdentityAuthenticator } from '@app-template/application/identity'
+import { MessageQueue } from '@app-template/core-packages/aws/queue'
+import { AppEnv, MinimumLogLevelFromConfig } from '@app-template/kernel/config'
+import { DatabaseClient } from '@app-template/kernel/data'
+import { UserChatController, UserRunLimit } from '@app-template/modules/chat'
+import { IdentityAuthenticator } from '@app-template/modules/identity'
 import {
   LlmUsageGlobalBudget,
   UserLlmUsageCalculator,
   UserLlmUsageLimit,
-} from '@app-template/application/usage'
-import { MessageQueue } from '@app-template/core-packages/aws/queue'
-import { AppEnv, MinimumLogLevelFromConfig } from '@app-template/kernel/config'
-import { DatabaseClient } from '@app-template/kernel/data'
+} from '@app-template/modules/usage'
 import { AppQueues, AppQueueUrls } from '@app-template/queues'
 
 import { ChatHandler } from '#server/chat/chat.handler'

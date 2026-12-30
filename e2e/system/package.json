@@ -10,10 +10,10 @@
   },
   "devDependencies": {
     "@app-template/api": "workspace:*",
-    "@app-template/application": "workspace:*",
     "@app-template/core-packages": "workspace:*",
     "@app-template/domain": "workspace:*",
     "@app-template/kernel": "workspace:*",
+    "@app-template/modules": "workspace:*",
     "@app-template/packages": "workspace:*",
     "@app-template/queues": "workspace:*",
     "@app-template/server": "workspace:*",

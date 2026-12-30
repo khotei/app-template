@@ -6,9 +6,9 @@
   },
   "include": ["**/*.ts"],
   "references": [
-    { "path": "../../core/application" },
-    { "path": "../../core/kernel" },
-    { "path": "../../core/packages" },
-    { "path": "../../core/queues" }
+    { "path": "../../application/core/modules" },
+    { "path": "../../application/core/kernel" },
+    { "path": "../../application/core/packages" },
+    { "path": "../../application/core/queues" }
   ]
 }

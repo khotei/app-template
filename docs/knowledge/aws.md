@@ -1,11 +1,11 @@
 # AWS
 
 How the app reaches S3 and SQS, locally and on AWS, and how the resources it needs are described,
-created and tested. The code: `core/packages/aws` (two sub-entries, `queue` and `s3`, the queue's tags
-with their layers, over the SQS client and over Alchemy's bindings, and the client over S3, and
-in its e2e support the S3 and SQS clients on floci and a test's own bucket and queue) and
-`runtime/` (the Alchemy stack, its resources, the apps' Lambdas); the e2e support,
-[tooling.md › Tests](tooling.md#tests).
+created and tested. The code: `application/core/packages/aws` (two sub-entries, `queue` and `s3`,
+the queue's tags with their layers, over the SQS client and over Alchemy's bindings, and the client
+over S3, and in its e2e support the S3 and SQS clients on floci and a test's own bucket and queue)
+and `runtime/` (the Alchemy stack, its resources, the apps' Lambdas); the e2e support, [tooling.md ›
+Tests](tooling.md#tests).
 
 ## The local stand-in
 
@@ -33,23 +33,22 @@ with its resources provided (`ServerAppLambda`, `WorkersAppLambda`) in its init,
 at the
 plan too, on Bun: there each binding the layer yields registers its IAM statement and the
 environment its runtime half reads, so no stack binds an environment by hand. The api sends
-through `AppQueues.queues.layerSendFromBinding` (`core/packages/aws/queue/queues.ts`), Alchemy's
-`SQS.SendMessage` bound to the resource `SQSQueue(queue)` declares, and both read the database
-through
-`DatabaseClient.layerClientFromAurora` (`core/kernel/data/database.client.ts`), Alchemy's `RDS.Connect`
-bound to the cluster and its secret, which `Database` declares:
-the Lambda reads the master user's secret and the cluster's address on an invocation's first
-statement, and the pool (`SQL.PostgresLayer`) opens then and closes as the invocation settles, so
-a frozen environment keeps no socket and the database can pause; a connection waits up to 45 s
-for one that wakes. The certificate is checked against the Lambda runtime's CA bundle on a
-deploy (`NODE_EXTRA_CA_CERTS`, part of the database's `lambdaEnv`) and not on a tree's stage,
-whose Lambda trusts no CA of floci's. `lambdaEnv` also carries `SCHEMA_VERSION`, the count of the
-migrations the writer applied, which orders each Lambda's update after them. Each worker Lambda's
-init builds `WorkersAppLambda` once (`Layer.build`) and consumes its own queue, one message per
-invocation (`SQS.consumeQueueMessages`). The cluster sits in a public VPC
-without NAT and opens 5432 to any address, as the Lambdas run outside any VPC; it never pauses
-on floci (0.5 ACU at least) and pauses after five idle minutes on AWS; its master user is a
-secret, its password an `Alchemy.Random` the stage's state keeps (`AuroraDatabase`).
+through `AppQueues.queues.layerSendFromBinding` (`application/core/packages/aws/queue/queues.ts`),
+Alchemy's `SQS.SendMessage` bound to the resource `SQSQueue(queue)` declares, and both read the
+database through `DatabaseClient.layerClientFromAurora`
+(`application/core/kernel/data/database.client.ts`), Alchemy's `RDS.Connect` bound to the cluster
+and its secret, which `Database` declares: the Lambda reads the master user's secret and the
+cluster's address on an invocation's first statement, and the pool (`SQL.PostgresLayer`) opens then
+and closes as the invocation settles, so a frozen environment keeps no socket and the database can
+pause; a connection waits up to 45 s for one that wakes. The certificate is checked against the
+Lambda runtime's CA bundle on a deploy (`NODE_EXTRA_CA_CERTS`, part of the database's `lambdaEnv`)
+and not on a tree's stage, whose Lambda trusts no CA of floci's. `lambdaEnv` also carries
+`SCHEMA_VERSION`, the count of the migrations the writer applied, which orders each Lambda's update
+after them. Each worker Lambda's init builds `WorkersAppLambda` once (`Layer.build`) and consumes
+its own queue, one message per invocation (`SQS.consumeQueueMessages`). The cluster sits in a public
+VPC without NAT and opens 5432 to any address, as the Lambdas run outside any VPC; it never pauses
+on floci (0.5 ACU at least) and pauses after five idle minutes on AWS; its master user is a secret,
+its password an `Alchemy.Random` the stage's state keeps (`AuroraDatabase`).
 
 The api is a plain Lambda `Function` on its Function URL. Not a `WebFunction`: Alchemy's bundle
 always leaves `@aws-sdk/*` out (`repos/alchemy/packages/aws/src/Lambda/FunctionBundle.ts:185`),
@@ -198,14 +197,13 @@ Lambdas.
 One template declares every queue, `SQSQueue(queue)` (`runtime/templates/sqs-queue.template.ts`):
 the queue with a redrive policy to its dead-letter queue, `<name>-dlq`, under flat logical ids, from
 the queue's class. The stack calls it for each queue of the app's list, `AppQueues`
-(`core/queues/app.queues.ts`, `Effect.forEach` over `AppQueues.queues.classes`), in every shape, and
-outputs each queue's URL
-with its name, which the processes' `QUEUE_URLS` lists; the api's send binds the resource `SQSQueue`
-declares for each queue (`AppQueues.queues.layerSendFromBinding((queue) => SQSQueue(queue))`), and each
-worker Lambda reads its own, its timeout a minute below its queue's visibility
-(`runtime/apps/workers.app.ts`). A queue whose name changed is a new logical id, as SQS renames none:
-the next `make app-start` creates the new queue and its dead-letter queue and deletes the old two
-with the messages they held.
+(`application/core/queues/app.queues.ts`, `Effect.forEach` over `AppQueues.queues.classes`), in
+every shape, and outputs each queue's URL with its name, which the processes' `QUEUE_URLS` lists;
+the api's send binds the resource `SQSQueue` declares for each queue
+(`AppQueues.queues.layerSendFromBinding((queue) => SQSQueue(queue))`), and each worker Lambda reads
+its own, its timeout a minute below its queue's visibility (`runtime/apps/workers.app.ts`). A queue
+whose name changed is a new logical id, as SQS renames none: the next `make app-start` creates the
+new queue and its dead-letter queue and deletes the old two with the messages they held.
 
 A test that needs a queue or a bucket creates its own on floci, in milliseconds
 ([Tests on Docker](#tests-on-docker)): a plain queue with no dead-letter queue, a bucket with no
@@ -221,21 +219,22 @@ lifecycle rule, as none would run in a test's life.
    queue's class (`MessageQueue.Class`, with the queue's name and delivery) to its
    `infra/queues/<module>.queues.ts`, both by name to `infra/queues/index.ts`, and the queue
    to `AppQueues`; typecheck then asks for its handler there
-   (`core/queues/app.queues.ts`, the handler in `core/queues/<module>/`), and
-   nothing else: its queue, dead-letter queue, worker Lambda, the api's binding and `QUEUE_URLS`
+   (`application/core/queues/app.queues.ts`, the handler in `application/core/queues/<module>/`),
+   and nothing else: its queue, dead-letter queue, worker Lambda, the api's binding and `QUEUE_URLS`
    are derived. A new module adds its queues' entry (`./<module>/queues` in
-   `core/application/package.json`) and its services' layer, which `AppQueues` provides.
+   `application/core/modules/package.json`) and its services' layer, which `AppQueues` provides.
 3. `make app-start` creates a new resource locally.
 
 ## Files
 
 `FileRepository`, in the data layer, stores a file's bytes in the bucket of the `S3Bucket` in
 the context, under `files/<id>` (`FileObject.buildKey`): it holds only the keys, which its entity
-file declares, and the headers; the upload itself is `S3Bucket` in `core/packages/aws/s3`, which takes
-the bucket's name as an argument. No app provides either today and the stack declares no bucket,
-as no module stores bytes; the integration tests prove both on a bucket of the test's own. The
-bucket joins no transaction, so a flow that writes a row and its bytes keeps the bytes before the
-row that binds them and deletes them once the rows are gone.
+file declares, and the headers; the upload itself is `S3Bucket` in
+`application/core/packages/aws/s3`, which takes the bucket's name as an argument. No app provides
+either today and the stack declares no bucket, as no module stores bytes; the integration tests
+prove both on a bucket of the test's own. The bucket joins no transaction, so a flow that writes a
+row and its bytes keeps the bytes before the row that binds them and deletes them once the rows are
+gone.
 
 - **Upload.** The file streams in and is never buffered whole: up to 5 MiB it is one `PutObject`,
   above that a multipart upload in 5 MiB parts. The latest part is held back until the stream
@@ -262,10 +261,10 @@ export class OrderPlacedQueue extends MessageQueue.Class<OrderPlacedQueue>()('or
 }) {}
 ```
 
-`core/packages/aws/queue/message-queue.ts` gives the class its send and a batch's run of a handler;
-`core/packages/aws/queue/queues.ts` lists an app's queues, `AppQueues = Queues.make(<Queue>, …)`
-(`core/queues/app.queues.ts`), and derives every other piece from that list, so no code
-reads a queue, a sender, a handler or a URL by a string:
+`application/core/packages/aws/queue/message-queue.ts` gives the class its send and a batch's run of
+a handler; `application/core/packages/aws/queue/queues.ts` lists an app's queues, `AppQueues =
+Queues.make(<Queue>, …)` (`application/core/queues/app.queues.ts`), and derives every other piece
+from that list, so no code reads a queue, a sender, a handler or a URL by a string:
 
 - **Send.** The class is the `Context.Service` of its send: a module's service yields it in its
   `make` (`const orders = yield* OrderPlacedQueue`) and calls `orders.send(message)`, which encodes
@@ -301,14 +300,14 @@ A process decodes `QUEUE_URLS` once, as `AppQueueUrls.layerFromConfig` builds, b
 (`AppQueues.queues.decodeUrls`, a `ConfigError` naming a queue it lacks), and a worker Lambda reads
 its queue from `WORKER_QUEUE` by them (`AppQueues.fromConfig`, a `ConfigError` for another value). A
 module's `infra/queues/<module>.events.ts` holds its events, and its
-`infra/queues/<module>.queues.ts` their queues; `core/queues/<module>/` holds their handlers, and
-`AppQueues` (`core/queues/app.queues.ts`) hands each queue its handler, which the workers alone run
-(`WorkersApp.pollQueues`, `runtime/apps/workers.app.ts`): TS2307 refuses another app in the api but
-`core/queues`, and in `runtime` a subpath of the workers their `exports` lack, while
-`import/no-restricted-paths` refuses their `/testing` there; the stack's static graph loads the
-handlers through `@app-template/queues`. tsc refuses a send of a message of another queue, a send
-with no host's service, two queues of one name in the list, a queue not in the list
-(`notInTheList`), handled twice (`handledTwice`) or left unhandled at a poll or a Lambda
+`infra/queues/<module>.queues.ts` their queues; `application/core/queues/<module>/` holds their
+handlers, and `AppQueues` (`application/core/queues/app.queues.ts`) hands each queue its handler,
+which the workers alone run (`WorkersApp.pollQueues`, `runtime/apps/workers.app.ts`): TS2307 refuses
+another app in the api but `application/core/queues`, and in `runtime` a subpath of the workers
+their `exports` lack, while `import/no-restricted-paths` refuses their `/testing` there; the stack's
+static graph loads the handlers through `@app-template/queues`. tsc refuses a send of a message of
+another queue, a send with no host's service, two queues of one name in the list, a queue not in the
+list (`notInTheList`), handled twice (`handledTwice`) or left unhandled at a poll or a Lambda
 (`noHandlerFor`), a record of URLs missing a queue, and a handler that takes another message or
 fails.
 

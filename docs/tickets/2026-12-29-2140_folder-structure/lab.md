@@ -166,10 +166,11 @@ zone it changes, as a zone on a dead path passes every gate.
 | L4 | The UI takes ids, statuses and checks from `domain/chat` · visible: `make check`, the page's ask form | minimal | build | in progress |
 | L5 | `ui/kernel/web-bootstrap` is `ui/kernel/bootstrap/web` · visible: the page starts | minimal | build | in progress |
 | L6 | `UiMessage` is made of the domain's `Message`, as `ApiMessage` is · visible: a chat as before | hard | build | in progress |
-| L7 | Later: the items of the open list the owner picks | hard | build | todo |
+| L7 | `core/` and `ui/` stand in `application/`, their inner `application/` is `modules/` · visible: `make check`, the page starts | minimal | build | in progress |
+| L8 | Later: the items of the open list the owner picks | hard | build | todo |
 
-Resume: L1 to L6 wait for the owner's review, PRs 273 to 278, each on the one before; `main` with PR 272
-is in all six. Reread `SKILL.md`, `step.md`, `branches.md`, `review.md`.
+Resume: L1 to L7 wait for the owner's review, PRs 273 to 278 and L7's, each on the one before; `main`
+with PR 272 is in all seven. Reread `SKILL.md`, `step.md`, `branches.md`, `review.md`.
 
 ## L1 — The domain, the contract and the backend's own parts
 
@@ -299,6 +300,22 @@ of its json variant. The UI's own classes and its `MessageFactory` go.
   hears `RequestLost` itself; nothing else read the list. So a notice no longer goes early once the lost
   request is answered, and a new loss starts its 5 s again. The kernel is without `effect/ui` again,
   its zones as before L6.9. Over the card of 2026-12-28 that held a loss per request.
+
+## L7 — The app's logic in one folder
+
+```text
+application/core/{modules,kernel,packages,queues}   was core/{application,kernel,packages,queues}
+application/ui/{modules,headless,kernel,packages}   was ui/{application,headless,kernel,packages}
+```
+
+- `[D]` 2026-12-30 "What do you think to join into single folder core and ui?", and to the answer that a
+  common folder hints at a link they lack: "but same you could tell for apps? I want join it as this is
+  main app logic". The name, over the proposed `product/`: "application I think is better".
+- `[D]` 2026-12-30 The inner folders are `modules/`, "Ok, and anywheree instead of application": the
+  package `@app-template/application` is `@app-template/modules` too, over the `[D:ai]` below that kept
+  it. `@app-template/ui`, whose folder is `application/ui/modules`, holds no such word and stays.
+- `[A:ai]` Every lint zone and every rule's `paths:` match as many files as before the move, counted by a
+  script over both trees; a probe of two zones was refused.
 
 ## Knowledge
 

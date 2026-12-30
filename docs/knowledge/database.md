@@ -6,24 +6,25 @@ domain model, how the schema changes, and how tests get a database. The code:
 `DbTransaction`, the shared columns and the query helpers); `DatabaseClient.layerClientFromUrl` on
 `DATABASE_URL` in an app's `layerProcess` (`apps/<app>/<app>.layer.ts`),
 `DatabaseClient.layerClientFromAurora`,
-Alchemy's `SQL.PostgresLayer` over `RDS.Connect`, in a Lambda's init; the data layer, `core/kernel/data/`
-(the client `DatabaseClient`, made by `DbClient.make(relations)` over the `PgClient` in the
-context, the tables and the migrations); a module's repositories over them; and its
-models, each the codec of its own row. Drizzle runs on `@effect/sql-pg` and
-is reached only through Effect: every query is an `Effect`, never a promise.
+Alchemy's `SQL.PostgresLayer` over `RDS.Connect`, in a Lambda's init; the data layer,
+`application/core/kernel/data/` (the client `DatabaseClient`, made by `DbClient.make(relations)`
+over the `PgClient` in the context, the tables and the migrations); a module's repositories over
+them; and its models, each the codec of its own row. Drizzle runs on `@effect/sql-pg` and is reached
+only through Effect: every query is an `Effect`, never a promise.
 
 ## Schema and entity files
 
-The data layer, `core/kernel/data/<topic>/`, declares each table in `<name>.table.ts`, with its
-columns' schema `<Name>Columns` (`createSelectSchema(<table>)`) where a repository types a read's
-row by it. No table has an entity: the repositories speak their modules' models, chat's keeping the
-shape of a read's row in their own file; the bucket's entity is `core/kernel/data/file/file.entity.ts`.
-What each may import: [core/kernel/CLAUDE.md](../../core/kernel/CLAUDE.md), and for a module's `infra/data/`,
-[core/application/CLAUDE.md](../../core/application/CLAUDE.md).
-The tables form a DAG, so a read's row nests a neighbour's `<Name>Columns`
-from the table file without a cycle: a chat's and a message's nest `RunColumns`. A Run nests
-nothing, so its row is `RunColumns` itself and its messages are the ids it holds.
-The tables are the one declaration of the schema: the migrations are generated from them.
+The data layer, `application/core/kernel/data/<topic>/`, declares each table in `<name>.table.ts`,
+with its columns' schema `<Name>Columns` (`createSelectSchema(<table>)`) where a repository types a
+read's row by it. No table has an entity: the repositories speak their modules' models, chat's
+keeping the shape of a read's row in their own file; the bucket's entity is
+`application/core/kernel/data/file/file.entity.ts`. What each may import:
+[application/core/kernel/CLAUDE.md](../../application/core/kernel/CLAUDE.md), and for a module's
+`infra/data/`, [application/core/modules/CLAUDE.md](../../application/core/modules/CLAUDE.md). The
+tables form a DAG, so a read's row nests a neighbour's `<Name>Columns` from the table file without a
+cycle: a chat's and a message's nest `RunColumns`. A Run nests nothing, so its row is `RunColumns`
+itself and its messages are the ids it holds. The tables are the one declaration of the schema: the
+migrations are generated from them.
 
 - **Names.** A table is declared with `snakeCase.table` from `drizzle-orm/pg-core`, so the
   `camelCase` keys in code (`createdAt`) become `snake_case` columns (`created_at`) with no name
@@ -59,7 +60,8 @@ The tables are the one declaration of the schema: the migrations are generated f
   A row written past them can hold what a read then refuses. A `model` column is text in
   the model too, so a row of a model the app never called reads back; the closed `LlmModel` is
   checked above the repositories, by the meter's decode and the price page's list.
-  Constraints and indexes are named as `core/kernel/CLAUDE.md` says (`runs_chat_id_active_index`).
+  Constraints and indexes are named as `application/core/kernel/CLAUDE.md` says
+  (`runs_chat_id_active_index`).
 - **A rule across rows is a partial unique index.** `runs_chat_id_active_index` allows one
   active Run per chat; its predicate reads the active statuses from `activeRunStatuses`, exported
   from `run.table.ts` beside the table.
@@ -173,16 +175,16 @@ the query renders on that alias, never a condition built on the `chats` constant
 A repository is a `Layer` over `DatabaseClient` in its record's `.repository.ts` (its verbs:
 [verb-marks-the-kind-of-work](../../.claude/rules/principles/names.md#verb-marks-the-kind-of-work)),
 in the `infra/data/` of the module that writes its table (user's `UserRepository`), or in
-`core/kernel/data/file/`, `FileRepository` over the bucket's objects ([aws.md › Files](aws.md#files)).
-The bucket's speaks entities: it takes a `FileEntityInsert` and a `FileEntityWhere` and returns
-`FileEntity`. The others speak their models, as [above](#entities-and-models), and a module's
-service or use case calls one directly, with no port in front: a
-`getOne` answers the model or fails the record's not-found by its key (`ChatNotFoundError { id }`;
-`UserNotFoundError` holds none, its key being the hash of a secret), and a write of a model answers
-what it wrote (an insert what it was handed, a Run's update the Run it stored, a chat's and a
-price's the record with its new `updatedAt`). Rows of several tables that commit together are a
-method each, which their use case commits in one transaction ([Transactions](#transactions)), as
-`RegisterUserUseCase` does a user and its credential
+`application/core/kernel/data/file/`, `FileRepository` over the bucket's objects ([aws.md ›
+Files](aws.md#files)). The bucket's speaks entities: it takes a `FileEntityInsert` and a
+`FileEntityWhere` and returns `FileEntity`. The others speak their models, as
+[above](#entities-and-models), and a module's service or use case calls one directly, with no port
+in front: a `getOne` answers the model or fails the record's not-found by its key
+(`ChatNotFoundError { id }`; `UserNotFoundError` holds none, its key being the hash of a secret),
+and a write of a model answers what it wrote (an insert what it was handed, a Run's update the Run
+it stored, a chat's and a price's the record with its new `updatedAt`). Rows of several tables that
+commit together are a method each, which their use case commits in one transaction
+([Transactions](#transactions)), as `RegisterUserUseCase` does a user and its credential
 ([write-opens-no-transaction](../../.claude/rules/data/repositories.md#write-opens-no-transaction)).
 Every method ends with `DbQuery.orDie` from `@app-template/core-packages/db`, but an `update` of one
 record or a list, whose statements each do and which ends with `DbUpdate.orDieNotUpdated`.
@@ -313,28 +315,28 @@ the
 `SQL.PostgresLayer` in a Lambda and `PgClientTest` in the e2e, so it runs
 on the connection `DatabaseClient` uses), the one way to open a transaction. A `run` inside a `run`
 is a savepoint of the outer one: it rolls back alone on its own failure and commits with the outer
-([its integration test](../../core/packages/db/__e2e__/db-transaction.e2e.ts)). A use case or service
-whose writes commit together passes `transaction.run` as the last argument of the function that
-holds them, or pipes it on them inside a longer flow: `RegisterUserUseCase.register`'s a new user
-and its credential, `CreateChatUseCase.create`'s a new chat, its first message and that message's
-queued Run, `AskMessageUseCase.ask`'s the user's message and its queued Run,
-`ReplyToMessageUseCase.reply`'s what is `compacted` of the chat's
-context and the reply with the Run's `completed`, written once the language model's calls end, so no
-transaction or pooled connection waits on them. Every repository call inside joins the transaction
-through the connection `@effect/sql` keeps in the fiber's context, so no repository takes a
-transaction parameter. The guards above hold their rules inside Postgres, with no lock in the
-process, and two api processes behave as two fibers; an update with no guard lets the later write
-stand. S3 stays outside the transaction: the bytes are kept before the row that binds them and
-deleted once the rows are gone, so no row names bytes that are gone; a failure between the two
-leaves only bytes no row names. SQS joins none either: the sends follow the commit
-([The sends](#the-sends)).
+([its integration test](../../application/core/packages/db/__e2e__/db-transaction.e2e.ts)). A use
+case or service whose writes commit together passes `transaction.run` as the last argument of the
+function that holds them, or pipes it on them inside a longer flow: `RegisterUserUseCase.register`'s
+a new user and its credential, `CreateChatUseCase.create`'s a new chat, its first message and that
+message's queued Run, `AskMessageUseCase.ask`'s the user's message and its queued Run,
+`ReplyToMessageUseCase.reply`'s what is `compacted` of the chat's context and the reply with the
+Run's `completed`, written once the language model's calls end, so no transaction or pooled
+connection waits on them. Every repository call inside joins the transaction through the connection
+`@effect/sql` keeps in the fiber's context, so no repository takes a transaction parameter. The
+guards above hold their rules inside Postgres, with no lock in the process, and two api processes
+behave as two fibers; an update with no guard lets the later write stand. S3 stays outside the
+transaction: the bytes are kept before the row that binds them and deleted once the rows are gone,
+so no row names bytes that are gone; a failure between the two leaves only bytes no row names. SQS
+joins none either: the sends follow the commit ([The sends](#the-sends)).
 
 ## A Run's life
 
-A Run has the statuses of `runStatuses` (`core/kernel/data/chat/run.table.ts`); `queued` and
-`started` are active, `completed`, `failed` and `cancelled` end it. Each arrow is the model's factory
-whose Run `RunRepository.insert` stores (the first) or `RunMover` writes by `RunRepository.update`
-(every other), and in brackets its caller; every move is written under the status read ([Guards](#guards)).
+A Run has the statuses of `runStatuses` (`application/core/kernel/data/chat/run.table.ts`); `queued`
+and `started` are active, `completed`, `failed` and `cancelled` end it. Each arrow is the model's
+factory whose Run `RunRepository.insert` stores (the first) or `RunMover` writes by
+`RunRepository.update` (every other), and in brackets its caller; every move is written under the
+status read ([Guards](#guards)).
 
 ```mermaid
 stateDiagram-v2
@@ -392,12 +394,11 @@ A queue message is an event, and no table holds it: the record of its work (the 
 chat's title) is the one the worker reads
 ([fact-sent-after-its-commit](../../.claude/rules/principles/deliveries.md#fact-sent-after-its-commit)).
 
-- **`send(message)`** of a queue's service (`yield* <Message>Queue`, `core/packages/aws/queue`)
-  encodes the message by its schema to a JSON string that carries its `_tag`, and sends it to
-  that queue ([aws.md › Queues](aws.md#queues)). A
-  use case sends its events after the commit of what they
-  read, so a delivery always finds the record it names. A transaction that fails keeps no row and
-  responds with `500`.
+- **`send(message)`** of a queue's service (`yield* <Message>Queue`,
+  `application/core/packages/aws/queue`) encodes the message by its schema to a JSON string that
+  carries its `_tag`, and sends it to that queue ([aws.md › Queues](aws.md#queues)). A use case
+  sends its events after the commit of what they read, so a delivery always finds the record it
+  names. A transaction that fails keeps no row and responds with `500`.
 - **A send SQS refuses** is logged with its event's ids: its chat's, its user's, its message's and,
   for a reply's, its Run's.
   For the reply's two, `UserMessageCreated` and `MessageRetried`, the use case that sent it also
@@ -417,7 +418,7 @@ at the pinned version: `repos/drizzle/drizzle-kit/skills/drizzle/migrations.md`.
 
 | Command | Does |
 |---|---|
-| `make migration NAME=<name>` | `drizzle-kit generate --config core/kernel/data/drizzle.config.ts` from the root, whose paths it resolves against the working directory: compares the table files with the last snapshot and writes `core/kernel/data/migrations/<timestamp>_<name>/` (`migration.sql`, `snapshot.json`); needs no database |
+| `make migration NAME=<name>` | `drizzle-kit generate --config application/core/kernel/data/drizzle.config.ts` from the root, whose paths it resolves against the working directory: compares the table files with the last snapshot and writes `application/core/kernel/data/migrations/<timestamp>_<name>/` (`migration.sql`, `snapshot.json`); needs no database |
 | `make migration-check` | two dry runs of drizzle-kit that write nothing and ask nothing: `generate --explain` prints the SQL the migrations lack, or its report of a rename; the same with `--output json` fails unless its status is `no_changes`, so when the table files differ from the migrations |
 
 - **`make migration-check` is soft locally and strict in CI.** In `make check` it counts every
@@ -428,20 +429,20 @@ at the pinned version: `repos/drizzle/drizzle-kit/skills/drizzle/migrations.md`.
   records each migration once, so an edit never reaches a database that already applied it.
 - **Until a deployed database holds data, the migrations stay one `init`, whose `migration.sql`
   reads as the whole schema in one file.** Every change to a table deletes
-  `core/kernel/data/migrations/` and regenerates it with `make migration NAME=init`, never a second
-  migration, a rename by `--hints` or hand-written SQL; a local database then rebuilds by
-  `make reset && make app-start`, as the deploy refuses an applied migration that changed. Two
-  branches that both regenerated it merge as two folders, which `make migration-check` refuses:
-  regenerate once more. The first deployed database ends this:
-  from then on a committed migration is never edited.
+  `application/core/kernel/data/migrations/` and regenerates it with `make migration NAME=init`,
+  never a second migration, a rename by `--hints` or hand-written SQL; a local database then
+  rebuilds by `make reset && make app-start`, as the deploy refuses an applied migration that
+  changed. Two branches that both regenerated it merge as two folders, which `make migration-check`
+  refuses: regenerate once more. The first deployed database ends this: from then on a committed
+  migration is never edited.
 - The apps neither migrate nor check the schema at startup. The stack's database applies them
   at each deploy (the Aurora cluster's `migrations` prop, from this machine), recording them in
   Alchemy's `__alchemy_migrations`, which converts drizzle-kit's ledger once; the tests' setup
   applies them with `DbMigration.apply(folder)` to a template database it rebuilds on every e2e
   run.
-- `bun fmt` skips `core/kernel/data/migrations/` (an `ignorePatterns` entry of the `[fmt]` of
-  `bunfig.toml`): the files are drizzle-kit's output, and a reformatted snapshot would differ
-  from the next one it writes.
+- `bun fmt` skips `application/core/kernel/data/migrations/` (an `ignorePatterns` entry of the
+  `[fmt]` of `bunfig.toml`): the files are drizzle-kit's output, and a reformatted snapshot would
+  differ from the next one it writes.
 
 ## The local database
 

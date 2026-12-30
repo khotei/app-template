@@ -1,0 +1,14 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "../../../node_modules/.cache/tsc/modules"
+  },
+  "include": ["**/*.ts"],
+  "references": [
+    { "path": "../../../domain" },
+    { "path": "../kernel" },
+    { "path": "../packages" },
+    { "path": "../../../packages" }
+  ]
+}
