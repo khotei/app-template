@@ -1,13 +1,13 @@
-import { Schema } from 'effect'
+import type { Option } from 'effect'
 
-import { MessageId } from '#chat/message/message.util'
+import type { ChatCompacted } from '#chat/chat-compacted/chat-compacted.model'
+import type { Message } from '#chat/message/message.model'
 
 /**
- * What a chat keeps of its context once compacted: `compacted`, the latest summary of the
- * messages a reply no longer sends, and its head, the message its replies send from.
+ * A chat's context, what its reply sends the model: what its last compaction left, and the messages
+ * from the head that keeps, every message of a chat never compacted.
  */
-export const ChatContext = Schema.Struct({
-  compacted: Schema.String,
-  headMessageId: MessageId,
-})
-export type ChatContext = typeof ChatContext.Type
+export interface ChatContext {
+  readonly compacted: Option.Option<ChatCompacted>
+  readonly messages: ReadonlyArray<Message>
+}

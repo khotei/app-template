@@ -1,11 +1,12 @@
 import { Generated } from '@effect/ai-anthropic'
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Clock, Effect, Fiber, Layer, Redacted, Ref, Schema } from 'effect'
+import { Prompt } from 'effect/ai'
 import { HttpClient, HttpClientResponse } from 'effect/http'
 import { Spy, TestClock } from 'effect/testing'
 
-import { ChatTitle, type ContextMessage } from '@app-template/domain/chat'
-import { assistantMessageAt, runUsage, userMessageAt } from '@app-template/domain/chat/testing'
+import { ChatTitle } from '@app-template/domain/chat'
+import { runUsage } from '@app-template/domain/chat/testing'
 import { LlmClient } from '@app-template/kernel/llm'
 import { LlmError, type LlmRequestUsage, LlmUsageMeter } from '@app-template/kernel/llm/model'
 import { buildAnthropicAnswer } from '@app-template/kernel/llm/testing'
@@ -16,9 +17,18 @@ import { ChatAssistant } from '#chat/infra/adapters/chat-assistant.llm'
 const RequestBody = Schema.fromJsonString(Schema.toEncoded(Generated.BetaCreateMessageParams))
 type RequestBody = typeof RequestBody.Type
 
-const hi = [userMessageAt(1, 'Hi')]
+const system = 'Be brief.'
 
-const lisbon = 'Plan a weekend in Lisbon'
+const hi = Prompt.make('Hi').pipe(Prompt.setSystem(system))
+
+/** `system` and the messages of `hi`, as a request holds them. */
+const sentSystem = [{ cache_control: null, text: system, type: 'text' as const }]
+const sentHi = [
+  {
+    content: [{ cache_control: null, text: 'Hi', type: 'text' as const }],
+    role: 'user' as const,
+  },
+]
 
 /** A request answered with `buildAnthropicAnswer`'s usage. */
 const answered = ({
@@ -82,36 +92,39 @@ const apiError = (
     { headers, status },
   )
 
-const reply = Effect.fnUntraced(function* (messages: ReadonlyArray<ContextMessage>) {
+const generateMessageReply = Effect.fnUntraced(function* (prompt: Prompt.Prompt) {
   const assistant = yield* ChatAssistant
-  return yield* assistant.reply(messages)
+  return yield* assistant.generateMessageReply(prompt)
 })
 
-const summarise = Effect.fnUntraced(function* (messages: ReadonlyArray<ContextMessage>) {
+const generateChatSummary = Effect.fnUntraced(function* (prompt: Prompt.Prompt) {
   const assistant = yield* ChatAssistant
-  return yield* assistant.summarise(messages)
+  return yield* assistant.generateChatSummary(prompt)
 })
 
-const proposeTitle = Effect.fnUntraced(function* (text: string) {
+const generateChatTitle = Effect.fnUntraced(function* (prompt: Prompt.Prompt) {
   const assistant = yield* ChatAssistant
-  return yield* assistant.proposeTitle(text)
+  return yield* assistant.generateChatTitle(prompt)
 })
 
 describe('ChatAssistant', () => {
-  describe('reply', () => {
+  describe('generateMessageReply', () => {
     it.effect(
-      "asks the reply's language model with the system prompt and each message as its text, and returns the language model's text, its name and the usage, the prompt's tokens counted with the cached ones",
+      "asks the reply's language model with the prompt's instructions as the system prompt and each message as its text, and returns the language model's text, its name and the usage, the prompt's tokens counted with the cached ones",
       () => {
         const { bodies, layer } = recordAnthropic(() => buildAnthropicAnswer('Hello'))
         return Effect.gen(function* () {
-          const answer = yield* reply([
-            userMessageAt(1, 'What is this?'),
-            assistantMessageAt(2, 'A photo.'),
-          ])
+          const answer = yield* generateMessageReply(
+            Prompt.make([
+              { content: system, role: 'system' },
+              { content: 'What is this?', role: 'user' },
+              { content: 'A photo.', role: 'assistant' },
+            ]),
+          )
 
           const [body] = yield* bodies
           assert.strictEqual(body?.model, 'claude-sonnet-5-5')
-          assert.include(body?.system, 'You are the assistant of a chat app')
+          assert.deepStrictEqual(body?.system, sentSystem)
           assert.deepStrictEqual(body?.messages, [
             {
               content: [{ cache_control: null, text: 'What is this?', type: 'text' }],
@@ -134,7 +147,7 @@ describe('ChatAssistant', () => {
     ])('$name', ({ answer, text }) => {
       const { layer } = recordAnthropic(() => buildAnthropicAnswer(answer))
       return Effect.gen(function* () {
-        assert.deepStrictEqual(yield* reply(hi), { text, usage: runUsage })
+        assert.deepStrictEqual(yield* generateMessageReply(hi), { text, usage: runUsage })
       }).pipe(Effect.provide(layer))
     })
 
@@ -142,68 +155,46 @@ describe('ChatAssistant', () => {
       "sends a chat's next request, at a later time, equal to the last one but for the messages it adds, the cache asked for",
       () => {
         const { bodies, layer } = recordAnthropic(() => buildAnthropicAnswer('A cat.'))
-        const asked = [
-          userMessageAt(1, 'What is this?'),
-          assistantMessageAt(2, 'A photo.'),
-          userMessageAt(3, 'Of what?'),
-        ]
+        const asked = Prompt.make([
+          { content: system, role: 'system' },
+          { content: 'What is this?', role: 'user' },
+          { content: 'A photo.', role: 'assistant' },
+          { content: 'Of what?', role: 'user' },
+        ])
         return Effect.gen(function* () {
-          yield* reply(asked)
+          yield* generateMessageReply(asked)
           yield* TestClock.adjust('1 minute')
 
-          yield* reply([...asked, assistantMessageAt(4, 'A cat.'), userMessageAt(5, 'Whose?')])
+          yield* generateMessageReply(
+            Prompt.concat(asked, [
+              { content: 'A cat.', role: 'assistant' },
+              { content: 'Whose?', role: 'user' },
+            ]),
+          )
 
           const [last, next] = yield* bodies
           assert.deepStrictEqual(last?.cache_control, { type: 'ephemeral' })
-          assert.deepStrictEqual(Arr.take(next?.messages ?? [], asked.length), last?.messages)
+          assert.deepStrictEqual(Arr.take(next?.messages ?? [], 3), last?.messages)
           assert.deepStrictEqual({ ...next, messages: [] }, { ...last, messages: [] })
         }).pipe(Effect.provide(layer))
       },
     )
   })
 
-  describe('summarise', () => {
+  describe('generateChatSummary', () => {
     it.effect(
-      "asks the reply's language model, under the summary's system prompt, with one user message of the messages' transcript and the request to summarise it, and returns its text",
+      "asks the reply's language model with the prompt it is given, and returns its text",
       () => {
         const { bodies, layer } = recordAnthropic(() =>
           buildAnthropicAnswer('They spoke of a cat.'),
         )
         return Effect.gen(function* () {
-          const summary = yield* summarise([
-            userMessageAt(3, 'Of what?'),
-            assistantMessageAt(4, 'A cat.'),
-          ])
+          const summary = yield* generateChatSummary(hi)
 
           const [body] = yield* bodies
           assert.strictEqual(body?.model, 'claude-sonnet-5-5')
-          assert.include(body?.system, 'You summarise the earlier part of a conversation')
-          assert.deepStrictEqual(body?.messages, [
-            {
-              content: [
-                {
-                  cache_control: null,
-                  text: Arr.join(
-                    [
-                      '<conversation>',
-                      '<message author="user">',
-                      'Of what?',
-                      '</message>',
-                      '<message author="assistant">',
-                      'A cat.',
-                      '</message>',
-                      '</conversation>',
-                      '',
-                      'Summarise the conversation above.',
-                    ],
-                    '\n',
-                  ),
-                  type: 'text',
-                },
-              ],
-              role: 'user',
-            },
-          ])
+          assert.deepStrictEqual(body?.system, sentSystem)
+          assert.deepStrictEqual(body?.messages, sentHi)
           assert.strictEqual(summary, 'They spoke of a cat.')
         }).pipe(Effect.provide(layer))
       },
@@ -214,14 +205,14 @@ describe('ChatAssistant', () => {
         buildAnthropicAnswer('They\u0000 spoke of a\u0000 cat.'),
       )
       return Effect.gen(function* () {
-        assert.strictEqual(yield* summarise(hi), 'They spoke of a cat.')
+        assert.strictEqual(yield* generateChatSummary(hi), 'They spoke of a cat.')
       }).pipe(Effect.provide(layer))
     })
 
     it.effect('fails LlmError on a blank summary', () => {
       const { layer } = recordAnthropic(() => buildAnthropicAnswer('  '))
       return Effect.gen(function* () {
-        const error = yield* summarise(hi).pipe(Effect.flip)
+        const error = yield* generateChatSummary(hi).pipe(Effect.flip)
 
         assert.instanceOf(error, LlmError)
         assert.strictEqual(error.message, 'a blank summary')
@@ -229,22 +220,20 @@ describe('ChatAssistant', () => {
     })
   })
 
-  describe('proposeTitle', () => {
+  describe('generateChatTitle', () => {
     it.effect(
-      "asks the title's language model with the title instruction and the opening message, and returns the title trimmed",
+      "asks the title's language model with the prompt it is given, and returns the title trimmed",
       () => {
         const { bodies, layer } = recordAnthropic(() =>
           buildAnthropicAnswer('{"title":"  Lisbon weekend \\n"}'),
         )
         return Effect.gen(function* () {
-          const title = yield* proposeTitle(lisbon)
+          const title = yield* generateChatTitle(hi)
 
           const [body] = yield* bodies
           assert.strictEqual(body?.model, 'claude-haiku-5-5')
-          assert.include(body?.system, 'Write a title of at most 120 characters')
-          assert.deepStrictEqual(body?.messages, [
-            { content: [{ cache_control: null, text: lisbon, type: 'text' }], role: 'user' },
-          ])
+          assert.deepStrictEqual(body?.system, sentSystem)
+          assert.deepStrictEqual(body?.messages, sentHi)
           assert.strictEqual(title, ChatTitle.make('Lisbon weekend'))
         }).pipe(Effect.provide(layer))
       },
@@ -260,58 +249,58 @@ describe('ChatAssistant', () => {
   }>([
     {
       answer: () => apiError(529, { text: 'Overloaded' }),
-      ask: reply(hi),
+      ask: generateMessageReply(hi),
       message: 'Overloaded',
-      name: 'reply on a 529',
+      name: 'generateMessageReply on a 529',
       sentAt: [0, 1_000, 3_000],
     },
     {
       answer: () => apiError(429, { headers: { 'retry-after': '5' }, text: 'Rate limited' }),
-      ask: reply(hi),
+      ask: generateMessageReply(hi),
       message: 'Rate limit',
-      name: 'reply on a 429 with retry-after 5',
+      name: 'generateMessageReply on a 429 with retry-after 5',
       sentAt: [0, 5_000, 10_000],
     },
     {
       answer: () => buildAnthropicAnswer('I cannot help with that.', 'refusal'),
-      ask: reply(hi),
+      ask: generateMessageReply(hi),
       message: 'content-filter',
-      name: 'reply on a refusal',
+      name: 'generateMessageReply on a refusal',
       sentAt: [0],
     },
     {
       answer: () => buildAnthropicAnswer(' \n'),
-      ask: reply(hi),
+      ask: generateMessageReply(hi),
       message: 'non-whitespace',
-      name: 'reply on a blank text',
+      name: 'generateMessageReply on a blank text',
       sentAt: [0],
     },
     {
       answer: () => buildAnthropicAnswer(''),
-      ask: reply(hi),
+      ask: generateMessageReply(hi),
       message: 'non-whitespace',
-      name: 'reply on an empty text',
+      name: 'generateMessageReply on an empty text',
       sentAt: [0],
     },
     {
       answer: () => buildAnthropicAnswer('\u0000 '),
-      ask: reply(hi),
+      ask: generateMessageReply(hi),
       message: 'non-whitespace',
-      name: 'reply on a text blank once its U+0000 is dropped',
+      name: 'generateMessageReply on a text blank once its U+0000 is dropped',
       sentAt: [0],
     },
     {
       answer: () => apiError(529, { text: 'Overloaded' }),
-      ask: summarise(hi),
+      ask: generateChatSummary(hi),
       message: 'Overloaded',
-      name: 'summarise on a 529',
+      name: 'generateChatSummary on a 529',
       sentAt: [0, 1_000, 3_000],
     },
     {
       answer: () => buildAnthropicAnswer(JSON.stringify({ title: 'a'.repeat(121) })),
-      ask: proposeTitle(lisbon),
+      ask: generateChatTitle(hi),
       message: '120',
-      name: 'proposeTitle on a title of 121 characters',
+      name: 'generateChatTitle on a title of 121 characters',
       sentAt: [0, 1_000, 3_000],
     },
   ])(
@@ -339,21 +328,21 @@ describe('ChatAssistant', () => {
   }>([
     {
       answer: 'Hello',
-      ask: reply(hi),
+      ask: generateMessageReply(hi),
       model: 'claude-sonnet-5-5',
-      name: 'reply',
+      name: 'generateMessageReply',
     },
     {
       answer: 'They said hi.',
-      ask: summarise(hi),
+      ask: generateChatSummary(hi),
       model: 'claude-sonnet-5-5',
-      name: 'summarise',
+      name: 'generateChatSummary',
     },
     {
       answer: '{"title":"Lisbon weekend"}',
-      ask: proposeTitle(lisbon),
+      ask: generateChatTitle(hi),
       model: 'claude-haiku-5-5',
-      name: 'proposeTitle',
+      name: 'generateChatTitle',
     },
   ])(
     '$name hands its answered usage to the recorder provided around it, as a chat service bills it',
@@ -376,21 +365,21 @@ describe('ChatAssistant', () => {
     {
       answer: (sentBefore) =>
         sentBefore === 0 ? apiError(529, { text: 'Overloaded' }) : buildAnthropicAnswer('Hello'),
-      ask: reply(hi),
+      ask: generateMessageReply(hi),
       expected: [answered()],
-      name: 'reply answered 529, then ok, one: the 529 is not billed',
+      name: 'generateMessageReply answered 529, then ok, one: the 529 is not billed',
     },
     {
       answer: () => buildAnthropicAnswer(JSON.stringify({ title: 'a'.repeat(121) })),
-      ask: proposeTitle(lisbon),
+      ask: generateChatTitle(hi),
       expected: Arr.replicate(answered({ model: 'claude-haiku-5-5' }), 3),
-      name: 'proposeTitle whose title fails its schema three times, three, one per answer',
+      name: 'generateChatTitle whose title fails its schema three times, three, one per answer',
     },
     {
       answer: () => buildAnthropicAnswer('Hel', 'max_tokens'),
-      ask: reply(hi),
+      ask: generateMessageReply(hi),
       expected: [answered({ stopReason: 'max_tokens' })],
-      name: 'reply cut at max_tokens, one, max_tokens',
+      name: 'generateMessageReply cut at max_tokens, one, max_tokens',
     },
   ])(
     '$name: hands an answered usage to the recorder each time the provider answered',

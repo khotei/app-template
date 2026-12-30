@@ -43,7 +43,9 @@ paths:
 - **Applicability:** every such edge, but for one kind of error a user interface gets from the
   project's own api: a failure any call of that api can end in (not reached, a refused request, an
   answer of another shape). An adapter implements a port, or a service, over a client; inside it
-  the client's types are free. A repository is such an edge over its storage. An answer only the
+  the client's types are free. A type of the library the domain itself is written in, where it names
+  no client, crosses the edge as it is: one provider's request type → the prompt type that library
+  declares for every provider. A repository is such an edge over its storage. An answer only the
   edge reads (a carrier's label with its price) is declared by no model of the domain: the edge's
   own schema, built from the domain's field schemas, decodes it.
   Whether the edge has an interface of its own in front of it is not decided here.
