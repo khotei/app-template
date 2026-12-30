@@ -11,7 +11,7 @@ export class ChatFactory {
 
   /**
    * A chat of `fields`: a new one's, whose id and times are generated, or a whole chat with one
-   * replaced, which keeps its own. Given no context it was never cut.
+   * replaced, which keeps its own. Given no context it was never compacted.
    */
   static readonly buildChat = (
     fields: Types.Simplify<

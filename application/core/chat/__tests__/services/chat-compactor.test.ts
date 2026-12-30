@@ -4,9 +4,9 @@ import { Effect, Option } from 'effect'
 import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 import { recordBilledOwners } from '@app-template/application/usage/testing'
 
-import type { ChatContextCut } from '#chat/domain/chat-context/chat-context-cutter'
+import type { ChatCompaction } from '#chat/domain/chat-llm/chat-compaction-builder'
 import { ChatPromptBuilder } from '#chat/domain/chat-llm/chat-prompt-builder'
-import { ChatContextSummariser } from '#chat/services/chat-context-summariser'
+import { ChatCompactor } from '#chat/services/chat-compactor'
 import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
 import {
   assistantMessageAt,
@@ -19,30 +19,32 @@ import { layerChatTest } from '#testing/chat/chat.test-layer'
 const asked = userMessageAt(1, 'x'.repeat(300))
 const lastKept = userMessageAt(3, 'x'.repeat(100))
 
-/** A cut that keeps the last message and summarises the two before it, after the old summary. */
-const cut: ChatContextCut = {
-  context: Option.some({ compacted: 'A summary.', headMessageId: asked.id }),
+/**
+ * A compaction that keeps the last message and summarises the two before it, after the old summary.
+ */
+const compaction: ChatCompaction = {
+  compacted: Option.some({ compacted: 'A summary.', headMessageId: asked.id }),
   remain: [lastKept],
   toSummarise: [asked, assistantMessageAt(2, 'x'.repeat(100))],
 }
 
 // No repository is mocked: a read or a write the summary makes dies, failing the case.
-describe('ChatContextSummariser', () => {
-  describe('summarise', () => {
+describe('ChatCompactor', () => {
+  describe('compact', () => {
     it.effect(
-      "summarises the messages a cut leaves out, with the summary the context had, billed to the chat's user, and returns the summary with the first message kept, reading and writing nothing",
+      "summarises the messages a compaction leaves out, with the summary the context had, billed to the chat's user, and returns the summary with the first message kept, reading and writing nothing",
       () => {
         const assistant = recordChatAssistant({
           summary: Effect.succeed('A newer summary.'),
         })
         const meter = recordBilledOwners()
         return Effect.gen(function* () {
-          const summariser = yield* ChatContextSummariser
+          const compactor = yield* ChatCompactor
 
-          const context = yield* summariser.summarise(owner, cut)
+          const context = yield* compactor.compact(owner, compaction)
 
           assert.deepStrictEqual(yield* assistant.summaryPrompts, [
-            ChatPromptBuilder.buildSummaryPrompt(cut.context, cut.toSummarise),
+            ChatPromptBuilder.buildSummaryPrompt(compaction.compacted, compaction.toSummarise),
           ])
           assert.deepStrictEqual(yield* meter.billed, [
             {
@@ -65,9 +67,9 @@ describe('ChatContextSummariser', () => {
         summary: Effect.fail(assistantOverloaded),
       })
       return Effect.gen(function* () {
-        const summariser = yield* ChatContextSummariser
+        const compactor = yield* ChatCompactor
 
-        const error = yield* summariser.summarise(owner, cut).pipe(Effect.flip)
+        const error = yield* compactor.compact(owner, compaction).pipe(Effect.flip)
 
         assert.strictEqual(error, assistantOverloaded)
       }).pipe(

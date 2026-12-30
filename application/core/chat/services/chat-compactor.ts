@@ -3,9 +3,9 @@ import { Context, Effect, Layer } from 'effect'
 import { UserLlmUsageMeter } from '@app-template/application/usage'
 import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 
-import type { ChatContextCut } from '#chat/domain/chat-context/chat-context-cutter'
 import { ChatContextFactory } from '#chat/domain/chat-context/chat-context-factory'
 import type { ChatContext } from '#chat/domain/chat-context/chat-context.model'
+import type { ChatCompaction } from '#chat/domain/chat-llm/chat-compaction-builder'
 import { ChatPromptBuilder } from '#chat/domain/chat-llm/chat-prompt-builder'
 import type { Chat } from '#chat/domain/chat/chat.model'
 import {
@@ -14,41 +14,41 @@ import {
   type ChatAssistantPurpose,
 } from '#chat/infra/adapters/chat-assistant.llm'
 
-/** Summarises a chat's stored context once a reply passes its limit. */
-export class ChatContextSummariser extends Context.Service<
-  ChatContextSummariser,
+/** Compacts a chat's stored context once a reply passes its limit. */
+export class ChatCompactor extends Context.Service<
+  ChatCompactor,
   {
     /**
-     * The context `cut` leaves, billed to `userId`, for its caller to store: the summary of what
-     * it summarises, with its new head. It reads and writes nothing; a summary that fails is the
-     * assistant's failure.
+     * The context `compaction` leaves, billed to `userId`, for its caller to store: the summary of
+     * what it summarises, with its new head. It reads and writes nothing; a summary that fails is
+     * the assistant's failure.
      */
-    readonly summarise: (
+    readonly compact: (
       userId: Chat['userId'],
-      cut: ChatContextCut,
+      compaction: ChatCompaction,
     ) => Effect.Effect<ChatContext, ChatAssistantError<'generateChatSummary'>>
   }
->()('@app-template/application/core/chat/services/ChatContextSummariser', {
+>()('@app-template/application/core/chat/services/ChatCompactor', {
   make: Effect.gen(function* () {
     const assistant = yield* ChatAssistant
     const meter = yield* UserLlmUsageMeter
 
-    const summarise = Effect.fn('ChatContextSummariser.summarise')(function* (
+    const compact = Effect.fn('ChatCompactor.compact')(function* (
       userId: Chat['userId'],
-      { context, remain, toSummarise }: ChatContextCut,
+      { compacted, remain, toSummarise }: ChatCompaction,
     ) {
-      const compacted = yield* assistant
-        .generateChatSummary(ChatPromptBuilder.buildSummaryPrompt(context, toSummarise))
+      const summary = yield* assistant
+        .generateChatSummary(ChatPromptBuilder.buildSummaryPrompt(compacted, toSummarise))
         .pipe(
           meter.billTo({
             purpose: LlmUsagePurpose.make('summary' satisfies ChatAssistantPurpose),
             userId,
           }),
         )
-      return ChatContextFactory.buildChatContext(remain, compacted)
+      return ChatContextFactory.buildChatContext(remain, summary)
     })
 
-    return { summarise }
+    return { compact }
   }),
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)

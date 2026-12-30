@@ -186,14 +186,14 @@ describe('TitleChatUseCase', () => {
       },
     )
 
-    it.effect('of a chat whose context a reply cut during the ask keeps that context', () => {
-      const cut = new Chat({
+    it.effect('of a chat whose context a reply compacted during the ask keeps that context', () => {
+      const compacted = new Chat({
         ...chat,
         context: Option.some({ compacted: 'A summary.', headMessageId: firstMessage.id }),
       })
       const assistant = recordChatAssistant({ title: Effect.succeed(lisbonWeekend) })
       const meter = recordBilledOwners()
-      const chats = recordChatWrites(stubChatReadsInTurn({ first: [chat], later: [cut] }))
+      const chats = recordChatWrites(stubChatReadsInTurn({ first: [chat], later: [compacted] }))
       return Effect.gen(function* () {
         const titles = yield* TitleChatUseCase
 
@@ -201,7 +201,7 @@ describe('TitleChatUseCase', () => {
 
         assert.deepStrictEqual(yield* chats.updates, [
           {
-            chat: new Chat({ ...cut, title: Option.some(lisbonWeekend) }),
+            chat: new Chat({ ...compacted, title: Option.some(lisbonWeekend) }),
             where: { title: Option.none() },
           },
         ])

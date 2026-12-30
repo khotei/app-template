@@ -35,7 +35,7 @@ export class ChatNotFoundError extends Schema.TaggedError<ChatNotFoundError>()(
  * context both, as read, and `updatedAt`; no json variant holds `context`.
  */
 export class Chat extends Model.Class<Chat>('Chat')({
-  /** None until the chat's context is cut: a reply then sends every message. */
+  /** None until the chat's context is compacted: a reply then sends every message. */
   context: Schema.OptionFromNullOr(ChatContext).pipe(Model.Sensitive),
   createdAt: Model.DateTimeInsertFromDate,
   id: Model.UuidV7Insert(ChatId),

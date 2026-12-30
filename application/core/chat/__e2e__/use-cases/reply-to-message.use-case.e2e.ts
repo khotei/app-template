@@ -17,8 +17,8 @@ import { storeAsked } from '#testing/chat/e2e/chat.test-util'
 
 /**
  * The reply over Postgres and the chat's own assistant, the language model answering "Sure." to
- * every request. Its 135 tokens pass 0.8 of a context's limit of 150, so a reply cuts its chat's
- * context.
+ * every request. Its 135 tokens pass 0.8 of a context's limit of 150, so a reply compacts its
+ * chat's context.
  */
 const ReplyToMessageTest = ReplyToMessageUseCase.layer.pipe(
   Layer.provide([
@@ -41,13 +41,14 @@ const reply = Effect.gen(function* () {
 describe('ReplyToMessageUseCase', () => {
   describe('reply', () => {
     it.effect(
-      'whose completed Run Postgres refuses keeps no reply and no cut of the context, ends the Run failed and stays billed',
+      'whose completed Run Postgres refuses keeps no reply and no compaction of the context, ends the Run failed and stays billed',
       () =>
         Effect.gen(function* () {
           const db = yield* DatabaseClient
           const chats = yield* ChatRepository
           yield* storeAsked
-          // The Run's completion is the last write of a reply, after the cut and the message.
+          // The Run's completion is the last write of a reply, after the compaction and the
+          // message.
           yield* db.execute(
             `ALTER TABLE runs ADD CONSTRAINT refuse_completed CHECK (status <> 'completed')`,
           )

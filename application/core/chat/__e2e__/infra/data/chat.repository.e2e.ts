@@ -304,15 +304,15 @@ describe('ChatRepository', () => {
           const stored = yield* storeChat(ada, DateTime.makeUnsafe(-1000))
           const asked = yield* storeAsked(stored)
           const read = yield* chats.getOne(keyOf(stored))
-          const cut = new Chat({
+          const compacted = new Chat({
             ...read,
             context: Option.some({ compacted: 'They spoke of a photo.', headMessageId: asked.id }),
             title: Option.some(trip),
           })
 
-          const written = yield* chats.update(cut)
+          const written = yield* chats.update(compacted)
 
-          assertSchemaEquals(Chat, written, new Chat({ ...cut, updatedAt: epoch }))
+          assertSchemaEquals(Chat, written, new Chat({ ...compacted, updatedAt: epoch }))
           assertSchemaEquals(Schema.Option(Run), written.run, Option.some(asked.run))
           assertSchemaEquals(Chat, yield* chats.getOne(keyOf(stored)), written)
         }).pipe(Effect.provide(RepositoriesTest)),

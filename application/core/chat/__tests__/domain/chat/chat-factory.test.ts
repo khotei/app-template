@@ -7,7 +7,9 @@ import { ChatFactory } from '#chat/domain/chat/chat-factory'
 import { Chat, ChatTitle } from '#chat/domain/chat/chat.model'
 import { chat, completedRun, messageId, owner } from '#testing/chat/chat.test-fixture'
 
-/** `chat` titled, its context cut, as read with its newest Run; older than the clock's time. */
+/**
+ * `chat` titled, its context compacted, as read with its newest Run; older than the clock's time.
+ */
 const used = new Chat({
   ...chat,
   context: Option.some({ compacted: 'Asked for a weekend.', headMessageId: messageId }),
@@ -19,7 +21,7 @@ const used = new Chat({
 
 describe('ChatFactory.buildChat', () => {
   it.effect(
-    'makes a new chat of the user, untitled, with no context cut and no Run, a new id on it',
+    'makes a new chat of the user, untitled, with no context compacted and no Run, a new id on it',
     () =>
       Effect.gen(function* () {
         const created = yield* ChatFactory.buildChat({ title: Option.none(), userId: owner })
@@ -46,9 +48,9 @@ describe('ChatFactory.buildChat', () => {
         headMessageId: completedRun.assistantMessageId,
       })
 
-      const cut = yield* ChatFactory.buildChat({ ...used, context })
+      const compacted = yield* ChatFactory.buildChat({ ...used, context })
 
-      assert.deepStrictEqual(cut, new Chat({ ...used, context }))
+      assert.deepStrictEqual(compacted, new Chat({ ...used, context }))
     }),
   )
 })

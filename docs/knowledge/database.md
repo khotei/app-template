@@ -313,7 +313,7 @@ whose writes commit together passes `transaction.run` as the last argument of th
 holds them, or pipes it on them inside a longer flow: `RegisterUserUseCase.register`'s a new user
 and its credential, `CreateChatUseCase.create`'s a new chat, its first message and that message's
 queued Run, `AskMessageUseCase.ask`'s the user's message and its queued Run,
-`ReplyToMessageUseCase.reply`'s the cut of the chat's
+`ReplyToMessageUseCase.reply`'s the compaction of the chat's
 context and the reply with the Run's `completed`, written once the language model's calls end, so no
 transaction or pooled connection waits on them. Every repository call inside joins the transaction
 through the connection `@effect/sql` keeps in the fiber's context, so no repository takes a

@@ -53,11 +53,11 @@ describe('ChatMessagePromptBuilder.buildContextMessages', () => {
 describe('ChatMessagePromptBuilder.buildPrompt', () => {
   const ofWhat = userMessageAt(3, 'Of what?')
 
-  it('sends the messages of an uncut chat as they are', () => {
+  it('sends the messages of a chat never compacted as they are', () => {
     assert.deepStrictEqual(ChatMessagePromptBuilder.buildPrompt(Option.none(), [ofWhat]), [ofWhat])
   })
 
-  it("opens a cut chat's messages with the summary its context holds", () => {
+  it("opens a compacted chat's messages with the summary its context holds", () => {
     const context = { compacted: 'They spoke of a photo.', headMessageId: ofWhat.id }
 
     assert.deepStrictEqual(ChatMessagePromptBuilder.buildPrompt(Option.some(context), [ofWhat]), [

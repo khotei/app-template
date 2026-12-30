@@ -87,7 +87,8 @@ const aPhoto = assistantMessageAt(2, 'A photo.')
 const andAgain = userMessageAt(3, 'And again?')
 const andNow = userMessageAt(4, 'And now?')
 
-// 135 tokens over 500 characters, under a limit of 150: a cut keeps a third, the last message.
+// 135 tokens over 500 characters, under a limit of 150: a compaction keeps a third, the last
+// message.
 const long = userMessageAt(1, 'x'.repeat(300))
 const longReply = assistantMessageAt(2, 'x'.repeat(100))
 const short = userMessageAt(3, 'x'.repeat(100))
@@ -490,8 +491,8 @@ describe('ReplyToMessageUseCase', () => {
           reply: Effect.succeed(sure),
           summary: Effect.succeed('A summary.'),
         })
-        // The user renames the chat while the assistant answers; older than the write, so a cut
-        // chat that took new times differs.
+        // The user renames the chat while the assistant answers; older than the write, so a
+        // compacted chat that took new times differs.
         const renamed = new Chat({
           ...chat,
           createdAt: DateTime.makeUnsafe(-2000),
@@ -524,7 +525,8 @@ describe('ReplyToMessageUseCase', () => {
           assert.deepStrictEqual(yield* assistant.summaryPrompts, [
             ChatPromptBuilder.buildSummaryPrompt(Option.none(), [long, longReply]),
           ])
-          // Read for the reply and its summary, then again right before the cut chat is written.
+          // Read for the reply and its summary, then again right before the compacted chat is
+          // written.
           assert.deepStrictEqual(yield* Ref.get(chatReads), [
             { id: chatId, userId: owner },
             { id: chatId, userId: owner },
@@ -546,41 +548,44 @@ describe('ReplyToMessageUseCase', () => {
       },
     )
 
-    it.effect("answers and summarises before its end's transaction, which holds the cut", () => {
-      const assistant = recordChatAssistant({
-        reply: Effect.succeed(sure),
-        summary: Effect.succeed('A summary.'),
-      })
-      const repositories = replyRepositories({ history: [long, longReply, short] })
-      const counted = Spy.effect((_at: Record<string, number>) => Effect.void)
-      const count = Effect.gen(function* () {
-        const answers = (yield* assistant.replyPrompts).length
-        const chatWrites = (yield* repositories.chats.updates).length
-        const summaries = (yield* assistant.summaryPrompts).length
-        yield* counted({ answers, chatWrites, summaries })
-      })
-      return Effect.gen(function* () {
-        yield* reply
+    it.effect(
+      "answers and summarises before its end's transaction, which holds the compaction",
+      () => {
+        const assistant = recordChatAssistant({
+          reply: Effect.succeed(sure),
+          summary: Effect.succeed('A summary.'),
+        })
+        const repositories = replyRepositories({ history: [long, longReply, short] })
+        const counted = Spy.effect((_at: Record<string, number>) => Effect.void)
+        const count = Effect.gen(function* () {
+          const answers = (yield* assistant.replyPrompts).length
+          const chatWrites = (yield* repositories.chats.updates).length
+          const summaries = (yield* assistant.summaryPrompts).length
+          yield* counted({ answers, chatWrites, summaries })
+        })
+        return Effect.gen(function* () {
+          yield* reply
 
-        assert.deepStrictEqual(yield* ranWith(counted), [
-          { answers: 1, chatWrites: 0, summaries: 1 }, // at the transaction's open
-          { answers: 1, chatWrites: 1, summaries: 1 }, // at its close
-        ])
-        assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), [
-          'queued → started',
-          'started → completed',
-        ])
-      }).pipe(
-        Effect.provide(
-          layerChatTest(repositories.mocks, {
-            assistant: assistant.layer,
-            chatContextTokensLimit: 150,
-            meter: recordBilledOwners().layer,
-            transaction: DbTransaction.layerTestAround(count),
-          }),
-        ),
-      )
-    })
+          assert.deepStrictEqual(yield* ranWith(counted), [
+            { answers: 1, chatWrites: 0, summaries: 1 }, // at the transaction's open
+            { answers: 1, chatWrites: 1, summaries: 1 }, // at its close
+          ])
+          assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), [
+            'queued → started',
+            'started → completed',
+          ])
+        }).pipe(
+          Effect.provide(
+            layerChatTest(repositories.mocks, {
+              assistant: assistant.layer,
+              chatContextTokensLimit: 150,
+              meter: recordBilledOwners().layer,
+              transaction: DbTransaction.layerTestAround(count),
+            }),
+          ),
+        )
+      },
+    )
 
     it.effect(
       'whose summary fails, asked with the summary the context had, fails its Run with the failure and stores no reply',
@@ -654,7 +659,7 @@ describe('ReplyToMessageUseCase', () => {
     })
 
     it.effect(
-      "after a cut prompts with the summary and the chat's messages from the start it stored",
+      "after a compaction prompts with the summary and the chat's messages from the start it stored",
       () => {
         const assistant = recordChatAssistant({
           reply: Effect.succeed(sure),
@@ -662,9 +667,10 @@ describe('ReplyToMessageUseCase', () => {
         })
         const answered = answeredBy(short)
         const history = [long, longReply, answered]
-        // The first reply reads the uncut chat, for its context and for its cut; the second, the
-        // chat that cut left and the messages from the head it stored.
-        const cut = new Chat({
+        // The first reply reads the chat never compacted, for its context and for its
+        // compaction; the second, the chat that compaction left and the messages from the head it
+        // stored.
+        const compacted = new Chat({
           ...chat,
           context: Option.some({ compacted: 'A summary.', headMessageId: answered.id }),
         })
@@ -674,7 +680,7 @@ describe('ReplyToMessageUseCase', () => {
           chats: {
             getOne: () =>
               Ref.getAndUpdate(chatsRead, (count) => Num.increment(count)).pipe(
-                Effect.map((count) => Arr.getUnsafe([chat, chat, cut, cut], count)),
+                Effect.map((count) => Arr.getUnsafe([chat, chat, compacted, compacted], count)),
               ),
             update: recordChatWrites().mock.update,
           },
@@ -706,7 +712,7 @@ describe('ReplyToMessageUseCase', () => {
           })
           assert.deepStrictEqual(yield* assistant.replyPrompts, [
             ChatPromptBuilder.buildReplyPrompt(Option.none(), history),
-            ChatPromptBuilder.buildReplyPrompt(cut.context, [answered]),
+            ChatPromptBuilder.buildReplyPrompt(compacted.context, [answered]),
           ])
         }).pipe(
           Effect.provide(
@@ -760,7 +766,7 @@ describe('ReplyToMessageUseCase', () => {
         name: 'deleted with its chat',
       },
     ])(
-      'of a Run $name while the assistant answered fails $end._tag, billed, writing neither the reply, the cut nor the Run',
+      'of a Run $name while the assistant answered fails $end._tag, billed, writing neither the reply, the compaction nor the Run',
       ({ again, end }) => {
         const assistant = recordChatAssistant({
           reply: Effect.succeed(sure),
@@ -814,7 +820,7 @@ describe('ReplyToMessageUseCase', () => {
         name: 'deleted before its answer',
       },
     ])(
-      'of a Run $name came ends the call after 2 seconds and fails $end._tag, writing neither the reply, the cut nor the Run',
+      'of a Run $name came ends the call after 2 seconds and fails $end._tag, writing neither the reply, the compaction nor the Run',
       ({ again, answers, end }) => {
         const repositories = replyRepositories({
           getRun: readInTurn(Effect.succeed(queuedRun), again),

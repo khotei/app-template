@@ -14,7 +14,7 @@ import { layerChatTest } from '#testing/chat/chat.test-layer'
 
 const where = { id: chatId, userId: owner }
 
-const cut = Option.some({ compacted: 'A summary.', headMessageId: firstMessage.id })
+const compacted = Option.some({ compacted: 'A summary.', headMessageId: firstMessage.id })
 
 /** The repositories a read meets, each read's where kept: the chat `found`, or none. */
 function contextRepositories(found: Option.Option<Chat>) {
@@ -46,12 +46,12 @@ describe('ChatContextReader', () => {
     it.effect.each([
       {
         asked: chat,
-        name: 'an uncut chat, every message',
+        name: 'a chat never compacted, every message',
         read: { chatId, userId: owner },
       },
       {
-        asked: new Chat({ ...chat, context: cut }),
-        name: 'a cut chat, those from the head its context stores',
+        asked: new Chat({ ...chat, context: compacted }),
+        name: 'a compacted chat, those from the head its context stores',
         read: { chatId, id: { from: firstMessage.id }, userId: owner },
       },
     ])(

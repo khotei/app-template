@@ -12,15 +12,15 @@ import { MessageRepository } from '#chat/infra/data/message.repository'
 export type ContextChatWhere = Types.Simplify<Pick<Chat, 'id' | 'userId'>>
 
 /**
- * A chat's context as stored: what its last cut compacted, with the head it kept, and the
- * messages from that head, every message of an uncut chat.
+ * A chat's context as stored: what its last compaction summarised, with the head it kept,
+ * and the messages from that head, every message of a chat never compacted.
  */
 export interface StoredChatContext {
   readonly context: Option.Option<ChatContext>
   readonly messages: ReadonlyArray<Message>
 }
 
-/** Reads a chat's stored context, for its reply and for its cut. */
+/** Reads a chat's stored context, for its reply and for its compaction. */
 export class ChatContextReader extends Context.Service<
   ChatContextReader,
   {

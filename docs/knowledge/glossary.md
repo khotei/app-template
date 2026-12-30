@@ -43,7 +43,7 @@ stored bytes, or a request's body)
 
 **Chat**:
 The ordered messages between one user and the assistant, with an optional title. While the chat
-has an active Run, the user cannot ask it again. Once its context is cut it holds where the
+has an active Run, the user cannot ask it again. Once its context is compacted it holds where the
 context starts and a summary of the messages before.
 _Avoid_: Conversation, thread, dialogue, session (an agent's session in the toolkit)
 
@@ -54,14 +54,14 @@ _Avoid_: Context (below), log, transcript
 
 **Context**:
 What a chat's reply sends the language model: the chat's messages from a stored head, which a
-cut moves to a later message once the last prompt and its reply pass a share of the tokens
-limit, opened by the summary the cut wrote of the messages before it, each question a failed or a
-cancelled Run left unanswered followed by a label of how it ended. Its rules are
-`ChatContextPolicy` (whether a cut is due), `ChatContextCutter` (the cut a reply calls for: what
-is summarised and what remains) and `ChatMessagePromptBuilder` (what is sent); `ChatContextReader`
-reads it once per reply, and `ChatContextSummariser` writes the cut's summary; the model's context
-window is written whole. Not Effect's `Context` module (`Context.Service`), which every service file
-imports.
+compaction moves to a later message once the last prompt and its reply pass a share of the tokens
+limit, opened by the summary the compaction wrote of the messages before it, each question a failed
+or a cancelled Run left unanswered followed by a label of how it ended. Its rules are
+`ChatContextPolicy` (whether a compaction is due), `ChatCompactionBuilder` (the compaction a reply
+calls for: what is summarised and what remains) and `ChatMessagePromptBuilder` (what is sent);
+`ChatContextReader` reads it once per reply, and `ChatCompactor` asks for the compaction's summary;
+the model's context window is written whole. Not Effect's `Context` module (`Context.Service`),
+which every service file imports.
 _Avoid_: History (above), window (the model's), prompt
 
 **Message**:
@@ -343,7 +343,7 @@ _Avoid_: Public API, contract (the API contract keeps the word), gateway, SDK, f
 
 **Service role**: The last word of a module's service's name, `[<Actor>]<Model>[<Aspect>]<Role>`,
 one of a closed list (`Controller`, `Repository`, `Limiter`, `Meter`, `Authenticator`, `Calculator`,
-`Reader`, `Mover`, `Summariser`), each picked by the first question its row answers
+`Reader`, `Mover`, `Compactor`), each picked by the first question its row answers
 yes: [name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role) and
 [application/CLAUDE.md](../../application/CLAUDE.md). A use case is named for its command, not by a
 role. Guard names no role (a check by configuration). _Avoid_: Facade, `Service` alone, manager,
@@ -504,7 +504,7 @@ _Avoid_: Implementation, provider, store, DAO (a repository)
 words for what it lets be made or for the acts it holds (`RunTransition`): over one record, given
 with the records read under it, or over several records or values, it answers the model a factory
 made or the refusal of a policy. A group over several records or values that calls no factory
-answers the value made of them (`ChatContextCutter`). Either reads and writes nothing and has no
+answers the value made of them (`ChatCompactionBuilder`). Either reads and writes nothing and has no
 layer
 ([act-that-refuses-is-one-static](../../.claude/rules/principles/business-rules.md#act-that-refuses-is-one-static)).
 What reads and writes is a use case, or a service named for its role (see Service role). _Avoid_:

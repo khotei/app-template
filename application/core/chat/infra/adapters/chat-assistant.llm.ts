@@ -86,7 +86,7 @@ export class ChatAssistant extends Context.Service<
       },
       model: models.replyModel,
     })
-    // The reply's model, as what a cut leaves out fits the window its context fitted.
+    // The reply's model, as what a compaction leaves out fits the window its context fitted.
     const summaryModel = yield* AnthropicLanguageModel.make({
       config: { max_tokens: 8_000 },
       model: models.replyModel,

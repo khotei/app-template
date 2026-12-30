@@ -55,15 +55,15 @@ and above both `public/`, what several sides share.
   `Calculator`, it derives a number, a sum or a window from records, writing nothing (`get<Value>`);
   `Reader`, it reads stored records as they are and hands them on, deriving nothing (`read`);
   `Mover`, it moves a stored record from one status to the next, each write under the status left
-  (`start`, `complete`, `cancel`, `fail`); `Summariser`, it asks the language model for a summary
-  and returns it (`summarise`). No role: a setting, a package's or kernel part's `.client`, a
-  script's `<topic>.service.ts`.
+  (`start`, `complete`, `cancel`, `fail`); `Compactor`, it asks the language model for the
+  summary of a compaction and returns the context that leaves (`compact`). No role: a setting, a
+  package's or kernel part's `.client`, a script's `<topic>.service.ts`.
 - Rule groups by kind: `<Model>Policy` (`ensure…`, `is…`, `build…` of what they compare);
   `<Model>Factory`: `generateFields`, `SchemaModel.generateFields` run for its model, `build<What>`,
   which in chat runs it for the id and times it is not given and elsewhere takes them, and
   `moveTo<Status>`; `<Model><Value>` for one value (`build…`); in usage also `<Model>State`, and
-  `<Model>Changes` for what a listing changes of the stored records (`diff`). A group that cuts a
-  list of records is `<Model>Cutter`.
+  `<Model>Changes` for what a listing changes of the stored records (`diff`).
+  `<Model><Value>Builder` makes a value from several records (`build<Value>`).
 - A wire error's status sits on its class (`httpApiStatus`, the third argument of
   `Schema.TaggedError`): `404` a record not found, `409` a record whose state refuses, `429` a
   limit reached, `401` an unknown caller; a class without it, or with it misspelt, serves `500`
