@@ -135,7 +135,7 @@ changes it.
 |---|---|
 | `apps/` | the three processes, thin entry points that assemble the layers; `e2e/system` tests them assembled |
 | `core/` | the backend's code that runs as no process: `application` and `kernel`, below, `queues`, the app's list of queues with their handlers, and `packages`, generic database, S3 and queue clients |
-| `domain/` | each module's models, errors and pure rules, which the modules, the processes and the contract read |
+| `domain/` | each module's models, errors and pure rules, which the modules, the contract and the interfaces read |
 | `api/` | the API contract, `rest`, which the server serves and `ui/kernel/` calls it by |
 | `core/application/` | the behaviour: the modules `chat`, `user`, `identity` and `usage`, each with the services its entry exports and its tables' repositories, and above them, once a flow orders two modules' writes, its use case in a folder `use-cases/` beside them, which the first one creates |
 | `ui/application/` | what any interface knows of the api: its models and the repositories that call it |

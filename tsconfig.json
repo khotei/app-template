@@ -2,7 +2,7 @@
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "rootDir": ".",
-    "outDir": "node_modules/.cache/tsc/root"
+    "outDir": "./node_modules/.cache/tsc/root"
   },
   "include": ["*"],
   "references": [

@@ -15,7 +15,7 @@ export {
   MessageNotFoundError,
   UserMessage,
 } from '#chat/message/message.model'
-export { MessageId, MessageString } from '#chat/message/message.util'
+export { maxMessageLength, MessageId, MessageString } from '#chat/message/message.util'
 export { RunLimitPolicy } from '#chat/run-limit/run-limit-policy'
 export { type AskLimitError, RunLimit, RunLimitReachedError } from '#chat/run-limit/run-limit.model'
 export { RunFactory } from '#chat/run/run-factory'
@@ -33,6 +33,7 @@ export {
   RunNotFoundError,
   RunNotRetryableError,
   RunStartedError,
+  RunStatus,
   RunUsage,
   StartedRun,
   activeRunStatuses,

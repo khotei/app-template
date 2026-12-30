@@ -75,8 +75,8 @@ selectors = [
 "import/no-restricted-paths" = [
   "error",
   { zones = [
-    { target = ["./ui", "./apps/web"], from = "./packages", except = ["./config"], message = "an interface may ship to the browser: of the packages it imports config alone" },
-    { target = ["./ui", "./apps/web"], from = "./packages/config/writer", message = "an interface may ship to the browser: config/writer writes a file" },
+    { target = ["./ui/**", "./apps/!(server|workers)/**"], from = "./packages", except = ["./config"], message = "an interface may ship to the browser: of the packages it imports config alone" },
+    { target = ["./ui/**", "./apps/!(server|workers)/**"], from = "./packages/config/writer", message = "an interface may ship to the browser: config/writer writes a file" },
     { target = "./apps/web/pages/pages.route.ts", from = "./apps/web/**", message = "every part of the web may import the routes, so they import none" },
     { target = "./apps/web/features/**", from = ["./apps/web/app/**", "./apps/web/pages/{!(pages.route).ts,*/**}"], message = "of what stands above it a feature imports the routes alone" },
     { target = "./apps/web/features/chat/**", from = "./apps/web/features/!(chat)/**", message = "a feature imports no other feature" },
@@ -123,7 +123,7 @@ selectors = [
     { target = "./ui/headless/*/*/commands/**", from = "./ui/headless/*/*/!(queries|commands|__*__)/**", message = "commands/ import what stands below them, never a layer above them" },
     { target = ["./ui/application/**", "./ui/packages/{*,!(web-kit)/{*,!(__tests__)/**}}", "./ui/kernel/{*,!(web-bootstrap)/{*,!(__tests__)/**}}"], from = "./node_modules/.bun/effect@*/node_modules/effect/**/ui/**", message = "of what the interfaces share only headless/ imports effect/ui: the rest serves an interface with no screen too" },
     { target = "./ui/headless/{*,*/*,*/*/{*,!(__tests__)/**}}", from = "./node_modules/.bun/effect@*/node_modules/effect/**/ui/*/**/*", message = "headless/ imports no subfolder of effect/ui, neither a renderer, its kit nor its test drivers: the interface adds the view" },
-    { target = ["./{domain/*/*,api/*,core/application/{core,supporting,generic}/*,core/queues,apps/*,ui/{application,headless}/*/*,ui/{kernel,packages}/*,core/kernel/*,runtime,scripts}/{*,!(__tests__|__e2e__)/**}", "./packages/!(testing)/{*,!(__tests__|__e2e__)/*}", "./core/packages/*/{*,!(__tests__|__e2e__)/*}"], from = ["./**/__tests__/**", "./packages/testing/**"], message = "production code imports no test support" },
+    { target = ["./{domain/*/*,api/*,core/application/{core,supporting,generic}/*,core/queues,apps/*,ui/{application,headless}/*/*,ui/{kernel,packages}/*,ui/!(application|headless|kernel|packages),core/kernel/*,runtime,scripts}/{*,!(__tests__|__e2e__)/**}", "./packages/!(testing)/{*,!(__tests__|__e2e__)/*}", "./core/packages/*/{*,!(__tests__|__e2e__)/*}"], from = ["./**/__tests__/**", "./packages/testing/**"], message = "production code imports no test support" },
     { target = "./**/__tests__/**/*.test.ts", from = "./**/__tests__/testing/e2e/**", message = "a unit test never imports /testing/e2e, whose support needs a backend" },
   ] },
 ]

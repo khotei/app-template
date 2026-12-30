@@ -1,5 +1,6 @@
+import type { RunStatus } from '@app-template/domain/chat'
+
 import { AssistantMessage, UserMessage } from '#chat/domain/message/message.model'
-import type { RunStatus } from '#chat/domain/run/run.model'
 
 /** Messages by who says them. It checks nothing and reads nothing. */
 export class MessageFactory {

@@ -1,7 +1,8 @@
 import { assert, describe, it } from '@effect/vitest'
 
+import type { RunStatus } from '@app-template/domain/chat'
+
 import { MessagePolicy } from '#chat/domain/message/message-policy'
-import type { RunStatus } from '#chat/domain/run/run.model'
 import { firstMessageAt, sureMessage } from '#testing/chat/chat.test-fixture'
 
 describe('MessagePolicy.hasActiveRun', () => {

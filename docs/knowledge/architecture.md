@@ -20,15 +20,15 @@ flows, the API contract, the interfaces and the processes. The tools lie beneath
 import goes down this picture, never up, and the backend and the interfaces never import each other:
 
 ```text
-              the backend, in core/               the interfaces, in ui/
+              the backend, over core/             the interfaces, over ui/
 process       apps/server   apps/workers          apps/web
                    │ queues/                       │
                    ▼                               ▼
 flows         application/ ──▶ kernel/            headless/ ──▶ application/ ──▶ kernel/
-                   │                                 │                │
-contract           │     apps/server ──▶ api/rest ◀──┼────────────────┘
-                   ▼                        │        │
-root          domain/ ◀─────────────────────┴────────┘
+                   │                                                 │              │
+contract           │     apps/server ──▶ api/rest ◀──────────────────┼──────────────┘
+                   ▼                        │                        │
+root          domain/ ◀─────────────────────┴────────────────────────┘
 tools         packages/, beside it core/packages/ and ui/packages/
 ```
 
@@ -48,10 +48,11 @@ part holds:
   `DatabaseClient` over every table and relation, the migrations, and the bucket's repository in
   the data layer's own types; a table's repository lives in the module that writes it,
   in its `infra/data/`. It takes its clients from the context.
-- **The domain**, `domain/`, which reads no other part but `packages/schema`, and which the behaviour
-  and the API contract read, a process through them, the data not: each module's models, errors, pure
-  rules and the utils they share, in a folder of its own, `domain/<type>/<module>/`, with one light
-  entry, its `index.ts` ([domain/CLAUDE.md](../../domain/CLAUDE.md)).
+- **The domain**, `domain/`, which reads no other part but `packages/schema`, and which the behaviour,
+  the API contract and the interfaces read, a process of the backend through them, the data not:
+  each module's models, errors, pure rules and the utils they share, in a folder of its own,
+  `domain/<type>/<module>/`, with one light entry, its `index.ts`
+  ([domain/CLAUDE.md](../../domain/CLAUDE.md)).
 - **The behaviour**, `core/application/`: the modules, each in the folder of its subdomain type,
   `core/`, `supporting/` or `generic/` ([Subdomain types](#subdomain-types)), and, above them, a use
   case per flow over modules, `core/application/use-cases/<verb>-<object>.use-case.ts`, none yet
@@ -124,11 +125,11 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 | `api/`, the API contract | ✗ | ✓ | ✗ | ✗ | ✗ | ✗; no app | TS2307, any workspace but `domain`, and a library but `effect` (a type of one of the root's tools, `import/no-restricted-paths`); TS2591 and TS2868, a global of Bun or Node and a `node:` module; review, an import of `bun` and a module's model its entry re-exports |
 | `core/queues`, the app's queues with their handlers | ✓, a module's entry and `/queues` | ✓ | ✗ | ✗ | `/config` only | `aws/queue` only; no app | TS2307, a module's files, an app; review, the rest of the ✗ |
 | `apps/workers` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓; and `core/queues` | TS2307, a module's files, another app and `runtime` |
-| `ui/application/` | ✗ | ✓, a module's ids, statuses and checks | ✗ | ✗, it has `ui/kernel` | ✗ | ✗; and the entries of `ui/kernel`, and in `infra/` the API contract | TS2307, any workspace but `domain`, `ui/kernel` and `api`; `import/no-restricted-paths`, a file behind another module's entry; the rest of its zones in [Boundary guards](#boundary-guards); review, a Node or Bun built-in, and a name of `domain/` or of the contract re-exported |
-| `ui/headless/` | ✗ | ✓, as in `ui/application/` | ✗ | ✗, it has `ui/kernel` | ✗ | ✗; and the entries of `ui/application` and `ui/kernel` | TS2307, any other workspace; `import/no-restricted-paths`, in `core/` a file behind another module's entry, the order of its folders and the rest of its zones in [Boundary guards](#boundary-guards); review, a Node or Bun built-in |
+| `ui/application/` | ✗ | ✓, a module's ids, statuses and checks | ✗ | ✗, it has `ui/kernel` | ✗ | ✗; and the entries of `ui/kernel`, and in `infra/` the API contract | TS2307, any workspace but `domain`, `ui/kernel` and `api`; `import/no-restricted-paths`, a file behind another module's entry; the rest of its zones in [Boundary guards](#boundary-guards); review, a Node or Bun built-in, another name of the domain's entry, and a name of `domain/` or of the contract re-exported |
+| `ui/headless/` | ✗ | ✓, as in `ui/application/` | ✗ | ✗, it has `ui/kernel` | ✗ | ✗; and the entries of `ui/application` and `ui/kernel` | TS2307, any other workspace; `import/no-restricted-paths`, in `core/` a file behind another module's entry, the order of its folders and the rest of its zones in [Boundary guards](#boundary-guards); review, a Node or Bun built-in and another name of the domain's entry |
 | `ui/kernel/` | ✗ | ✗ | ✗ | ✗ | ✗ | ✗; and the API contract | TS2307, any workspace but `api`; `import/no-restricted-paths`, outside `web-bootstrap` `effect/ui` and `web-bootstrap` itself; review, a Node or Bun built-in |
 | `ui/packages/` | ✗ | ✗ | ✗ | ✗ | ✗ | `config` only, never its `/writer` | TS2307, any workspace but `packages`; `import/no-restricted-paths`, a package but `config`, `config/writer`, `effect/ui` outside `web-kit`, and `config` and `web-kit` in each other; review, a Node or Bun built-in |
-| `apps/web` | ✗ | ✓, as in `ui/application/` | ✗ | ✗ | ✗ | ✗; and the entries of `ui/headless`, `ui/application`, `ui/kernel` and `ui/packages` | `import/no-restricted-paths`, the order of its folders in [Boundary guards](#boundary-guards); TS2307, any other workspace, and a file behind an entry of those five |
+| `apps/web` | ✗ | ✓, as in `ui/application/` | ✗ | ✗ | ✗ | ✗; and the entries of `ui/headless`, `ui/application`, `ui/kernel` and `ui/packages` | `import/no-restricted-paths`, the order of its folders in [Boundary guards](#boundary-guards); TS2307, any other workspace, and a file behind an entry of those five; review, another name of the domain's entry |
 | `runtime`, the stack's static graph: `runtime/app.stack.ts`, `runtime/resources/`, `runtime/templates/`, `runtime/common/`, `runtime/apps/web.app.ts`, `runtime/apps/api-deadline.ts` | ✗ | ✗ | ✗ | `/migrations` only | `/config`: the settings | `config`; `aws/queue`; `core/queues` and the `/config` of `ui/packages/` alone | TS2307, an undeclared workspace and a subpath an entry's `exports` lack; review, the rest of the ✗ |
 | `runtime`, a Lambda's entry: `runtime/apps/server.app.ts`, `runtime/apps/workers.app.ts` | ✗ | ✗ | ✗ | `DatabaseClient` | `/config` | ✓; and `core/queues`, the entries of `apps/server` and `apps/workers`, their `layer.ts`, never another Lambda's class | the same; review, the kernel's names |
 | `e2e/system` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓; and the API contract, its and the api's `./testing`, `core/queues` | the apps' `exports`, their `./testing` only |
@@ -243,8 +244,8 @@ never in a cycle
 ([dependencies-point-one-way](../../.claude/rules/principles/imports.md#dependencies-point-one-way)).
 A specifier names no subdomain type (`@app-template/domain/<module>`,
 `@app-template/application/<module>`, `#<module>/…`): the `package.json` of `domain/` and of
-`core/application/` maps it to the folder, so a module whose subdomain type changes moves its two folders
-and its lines there, and no import.
+`core/application/` maps it to the folder, so a module whose subdomain type changes moves its folders
+and their lines there, those of `ui/` with them, and no import.
 
 ## Aggregates and building blocks
 
@@ -300,7 +301,7 @@ Where the app departs from the guide, on purpose:
   ([no-interface-before-a-second-implementation](../../.claude/rules/principles/module-edges.md#no-interface-before-a-second-implementation)).
 - **Every module takes the core's form**, its layout and its rules, whatever its subdomain type:
   the type decides where to invest, not how a module is written.
-- **A module stands in two folders**, `domain/<type>/<module>/` and `core/application/<type>/<module>/`,
+- **A module of the backend stands in two folders**, `domain/<type>/<module>/` and `core/application/<type>/<module>/`,
   where the guide keeps it in one, so that a manifest, not a lint rule, keeps the domain from the
   layers above it and an interface may read it. The cost: most changes of a model touch both.
 - **The model entry exports the models themselves**, not shapes made for callers, and beside them
@@ -643,9 +644,9 @@ static readonly layerProcess =
 
 ## Add a module
 
-A module is two folders of one type and name: `domain/<type>/<module>/`, its models and rules,
-imported as `@app-template/domain/<module>`, and `core/application/<type>/<module>/`, what it does with
-them, imported as `@app-template/application/<module>`, with no subdomain type.
+A module of the backend is two folders of one type and name: `domain/<type>/<module>/`, its models
+and rules, imported as `@app-template/domain/<module>`, and `core/application/<type>/<module>/`,
+what it does with them, imported as `@app-template/application/<module>`, with no subdomain type.
 Rule: [domain-lives-in-modules](../../.claude/rules/principles/modules.md#domain-lives-in-modules).
 
 1. **The subdomain type.** Ask the guide's lenses in order; the first yes decides

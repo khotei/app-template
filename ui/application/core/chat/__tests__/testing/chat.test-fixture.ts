@@ -1,8 +1,7 @@
-import { ChatId, MessageId } from '@app-template/domain/chat'
+import { ChatId, MessageId, type RunStatus } from '@app-template/domain/chat'
 
 import { AssistantMessage, UserMessage } from '#chat/domain/message/message.model'
 import { MessageString } from '#chat/domain/message/message.util'
-import type { RunStatus } from '#chat/domain/run/run.model'
 
 /** A fixture: the id of the chat `firstMessage` opened. */
 export const chatId = ChatId.make('0192d4e0-7b3a-7c00-8000-000000000020')

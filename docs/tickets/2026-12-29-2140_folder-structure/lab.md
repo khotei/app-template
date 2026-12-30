@@ -215,13 +215,22 @@ come from `domain/chat`; the UI's hand copies of them go.
 
 - `[N:ai]` The UI's `Message` stays: the api sends no `usage` and `failure` of a Run, so the domain's
   class cannot be built from its answer.
-- `[N:ai]` `ui/headless` and `apps/web` take `ChatId` from the domain's entry, not through the UI
+- `[N:ai]` `ui/headless` and `apps/web` take `ChatId` and `RunStatus` from the domain's entry, not through the UI
   module's, as a name is exported by one entry (`module-publishes-a-small-surface`); so both declare
   the workspace.
 - `[N:ai]` `MessagePolicy.hasActiveRun` reads `activeRunStatuses`: `RunPolicy.isActive` takes a whole
-  Run, which the UI has not.
+  Run, which the UI has not. `one-source-per-fact` over `choice-over-a-closed-set-is-total`: a new
+  status is placed by the domain, in its active or its finished Runs, and no longer asks the UI.
 - `[N:ai]` The test that held the UI's `ChatId` to the contract goes with the copy it compared; the
-  20,000 of a text sits on the domain's `MessageString`, which the contract and the UI read.
+  20,000 of a text is the domain's `maxMessageLength`, which the contract and the UI read.
+- `[R]` 2026-12-30 Three passes over 251a3bbc..491011c9 (Intent and Rules `opus medium`, Hunt `opus
+  high`) found no change of behaviour: 196,623 texts are taken and refused as before, `vite build`
+  reads nothing outside the web's `memo`. Fixed from them: the two zones over what ships to a browser
+  held `apps/web` alone, where a second interface was held before; `RunStatus` and the bound are the
+  domain's exports; docs that named the domain's readers without the interfaces.
+- Probes, a wrong import each, refused: 48 by the Intent pass over the zones L2 and L3 re-pointed, 71
+  of the 75 of the session's own list; the rest are the `bun` import that `tsc` lets pass, and imports
+  meant to pass.
 - Seen: `vite build` writes the page's script at 527,286 bytes (L3: 527,373); in Chromium over a
   scripted api a text of 20,001 characters is refused in the form, a question waits, its reply shows,
   and `/chats/not-an-id` is not found.
@@ -263,7 +272,7 @@ come from `domain/chat`; the UI's hand copies of them go.
 ## Later
 
 - The domain's errors carry `httpApiStatus`, a transport's fact in the innermost ring —
-  `application/*/*/domain/` — open
+  `domain/*/*/` — open
 - The backend's imports by `#` rewrite the same lines, so their PR goes after this lab's moves — the
   chat window's plan — open
 - Not run: `make app-start`, a deploy, the dev server's reload time after the split — L1 — open

@@ -298,8 +298,8 @@ _Avoid_: Persistence layer, DAL, repository layer, shared domain
 
 **Domain**:
 The root the rest extends, `domain/`: every module's models, errors, ids and pure rules, in a folder
-of the module's name. It imports nothing that knows the app; the application and the API contract
-read it, the processes through them.
+of the module's name. It imports nothing that knows the app; the application, the API contract
+and the interfaces read it, the backend's processes through them.
 _Avoid_: Core (a subdomain type, and the backend's folder), entities, shared kernel
 
 **Application**:
@@ -493,7 +493,7 @@ no business rule, beside them. A refusal or a move is a rule of the domain, howe
 _Avoid_: Helper, lib, common, shared
 
 **Port**:
-A contract the domain declares for what it needs from outside the process, in the domain's
+A contract a module's flows declare for what they need from outside the process, in the domain's
 words, with no layer of its own, for a need with several implementations or a rule group
 that reaches out; a table's or the bucket's repository is the data layer's, and a service in
 `infra/adapters/` with one implementation (the assistant) is its own contract, so neither is a
