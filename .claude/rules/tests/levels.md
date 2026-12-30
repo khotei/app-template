@@ -1,15 +1,17 @@
 ---
 paths:
-  - "application/**/__tests__/**"
+  - "api/**/__tests__/**"
+  - "domain/**/__tests__/**"
   - "apps/**/__tests__/**"
-  - "kernel/**/__tests__/**"
+  - "application/ui/**/__tests__/**"
+  - "application/core/**/__tests__/**"
   - "packages/**/__tests__/**"
   - "runtime/**/__tests__/**"
   - "scripts/**/__tests__/**"
-  - "application/**/__e2e__/**"
-  - "kernel/**/__e2e__/**"
-  - "packages/**/__e2e__/**"
-  - "apps/e2e/**"
+  - "application/core/modules/**/__e2e__/**"
+  - "application/core/kernel/**/__e2e__/**"
+  - "application/core/packages/**/__e2e__/**"
+  - "e2e/**"
   - "packages/testing/**"
 ---
 

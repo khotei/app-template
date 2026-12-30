@@ -332,8 +332,8 @@ def how_it_works():
 def infrastructure():
     f = Fig("infrastructure", "The local stand",
             "make app-start deploys the tree's stage of the Alchemy stack into floci, the queues "
-            "and the database, writes .alchemy/app.env, and runs apps/api and apps/workers "
-            "as processes under bun --watch and apps/ui/web as Vite on the host. MODE=stack runs the "
+            "and the database, writes .alchemy/app.env, and runs apps/server and apps/workers "
+            "as processes under bun --watch and apps/web as Vite on the host. MODE=stack runs the "
             "api and the worker as Lambdas in floci instead. The worker alone reaches the language model.")
     f.text(28, 42, "The local stand: three processes, floci in Docker", "h")
     f.text(932, 42, "ports of the main tree; a worktree adds 10·N", "m", anchor="end")
@@ -345,8 +345,8 @@ def infrastructure():
     f.box(620, r1, 210, "neu", "Anthropic API", [("m", "the language model")], h=h1)
     # row 2: the processes
     r2, h2 = 214, 96
-    f.box(28, r2, 150, "bnd", "`apps/ui/web`", ["Vite, :3001", "the page"], h=h2)
-    f.box(240, r2, 230, "bnd", "`apps/api` :3000", ["a process", ("m", "`bun --watch`")], h=h2)
+    f.box(28, r2, 150, "bnd", "`apps/web`", ["Vite, :3001", "the page"], h=h2)
+    f.box(240, r2, 230, "bnd", "`apps/server` :3000", ["a process", ("m", "`bun --watch`")], h=h2)
     f.box(600, r2, 230, "bnd", "`apps/workers`", ["a process", ("m", "`bun --watch`")], h=h2)
     # arrows between rows 1 and 2
     f.arrow([(103, r1 + h1), (103, r2)])
@@ -388,46 +388,35 @@ def infrastructure():
 
 
 # ==========================================================================================
-# 3. Architecture: the three rings, imports point inward, a few guards and review refuse the rest
+# 3. Architecture: the domain at the root, imports go down, a few guards and review refuse the rest
 # ==========================================================================================
 def architecture():
-    f = Fig("architecture", "Three rings, imports point inward",
-            "The boundary (apps, the kernel's clients, a module's queues and adapters) imports the "
-            "behaviour (the use cases, a module's services, domain and contract), which imports "
-            "the data, kernel/data. The isolated linker with tsc -b and bun lint refuse some "
-            "imports that point the wrong way; review refuses the rest.")
-    f.text(28, 42, "Three rings, every import points inward", "h")
-    # rings
-    f.rect(28, 66, 560, 486, "box k-bnd")
-    f.text(46, 92, "boundary", "b", accent="bnd")
-    x = 46
-    for chip in ("`apps/api`", "`apps/workers`", "`apps/ui/web`"):
-        x = f.text(x, 120, chip)[1] + 28
-    f.text(46, 144, "the kernel's parts: `config` `llm`")
-    f.text(46, 168, "a module's `queues/` and `adapters/`")
+    f = Fig("architecture", "The domain is the root, imports go down",
+            "The backend's processes stand on its modules' flows, which call the kernel; the web "
+            "stands on what the interfaces share, which calls the backend by the API contract "
+            "alone. Flows, contract and interfaces stand on the domain, and it on generic packages. The isolated "
+            "linker with tsc -b and bun lint refuse some imports that go up; review refuses the rest.")
+    f.text(28, 42, "The domain is the root, every import goes down", "h")
+    f.text(28, 88, "the backend, in `application/core/`", "b", accent="beh")
+    f.text(318, 88, "the interfaces", "b", accent="bnd")
 
-    f.rect(64, 194, 488, 334, "box k-beh")
-    f.text(82, 220, "behaviour", "b", accent="beh")
-    f.text(82, 248, "a module's `index.ts`, its entry")
-    f.text(82, 272, "a module's `services/`")
-    f.text(82, 296, "a module's `domain/` and its `index.ts`")
-    f.text(82, 320, "modules: `chat`, `user`, `identity`", "m")
+    f.box(28, 104, 270, "bnd", "processes", ["`apps/server` `apps/workers`", ("m", "over `application/core/queues`")])
+    f.box(318, 104, 270, "bnd", "process", ["`apps/web`", ("m", "views and pages")])
+    f.arrow([(100, 190), (100, 226)])
+    f.arrow([(453, 190), (453, 226)])
 
-    f.rect(100, 346, 416, 158, "box k-dat")
-    f.text(118, 372, "data", "b", accent="dat")
-    f.text(118, 400, "`kernel/data`")
-    f.text(118, 424, "tables, entities, repositories,")
-    f.text(118, 446, "the one `init` migration")
-    f.text(118, 476, "the one source of truth", "m")
+    f.box(28, 226, 144, "beh", "flows", ["`modules/`", ("m", "a module's acts")])
+    f.box(188, 226, 110, "dat", "tables", ["`kernel/`", ("m", "and clients")])
+    f.arrow([(172, 268), (188, 268)])
+    f.box(318, 226, 270, "beh", "what they share", ["`headless` `modules` `kernel`", ("m", "in `application/ui/`")])
+    f.arrow([(453, 312), (453, 348)])
 
-    # inward arrows
-    f.arrow([(480, 150), (480, 194)])
-    f.label(472, 178, "imports", anchor="end", on="bnd")
-    f.arrow([(480, 300), (480, 346)])
-    f.label(472, 330, "imports", anchor="end", on="beh")
-    # refused outward
-    f.arrow([(400, 346), (400, 300)], bad=True)
-    f.label(392, 330, "✗ refused", anchor="end", on="beh")
+    f.box(318, 348, 230, "beh", "the API contract", ["`api/rest`", ("m", "server and client read it")])
+    f.arrow([(570, 312), (570, 470)])
+    f.arrow([(100, 312), (100, 470)])
+    f.arrow([(453, 434), (453, 470)])
+
+    f.box(28, 470, 560, "dat", "the root: `domain/`", ["each module's models, errors and pure rules", ("m", "`chat` `usage` `user` `identity`")])
 
     # guards
     gx, gw = 612, 320
@@ -443,7 +432,7 @@ def architecture():
         hh = f.box(gx, y, gw, "neu", t, [d], title_accent=False)
         y += hh + 12
     f.text(gx, y + 14, "what no tool sees, review refuses", "m")
-    f.text(28, 580, "`packages/*` (generic tools) and `runtime/` sit outside the rings.", "m")
+    f.text(28, 580, "Beneath lie `packages/`, tools that know no app; `runtime/` runs the processes.", "m")
     return f
 
 
@@ -461,7 +450,7 @@ def module_design():
     rows = [
         ("bnd", "handler · `apps/`", ["`ChatHandler` of the api and the worker", ("m", "calls one method, at most after the user's record's read"), ("m", "an event's ends its handling in one tail: what it skips and logs")]),
         ("beh", "a controller or use case · `controllers/` `use-cases/`", ["`UserChatController.askMessage` over `AskMessageUseCase`", "`ReplyToMessageUseCase.reply`", "`TitleChatUseCase.title`"]),
-        ("beh", "classes with I/O the use cases call · `services/`", ["`RunLimiter` `ChatContextReader` `ChatContextSummariser`", "`contexts.read(where)`: the stored context, read once", "`limiter.ensureWithinLimits(userId)`: an ask past a limit refused"]),
+        ("beh", "classes with I/O the use cases call · `services/`", ["`RunLimiter` `ChatContextReader` `ChatCompactor`", "`contexts.read(where)`: the stored context, read once", "`limiter.ensureWithinLimits(userId)`: an ask past a limit refused"]),
         ("beh", "rules and factories · `domain/`", ["`ChatPolicy` `RunPolicy`", "`MessageFactory` `RunFactory`", ("m", "a class of statics per kind, in its model's folder")]),
     ]
     y = 66
@@ -654,14 +643,14 @@ def principles():
          "`bun lint`, the isolated linker and `tsc -b` refuse the boundaries they already hold before anyone reads the code; a new constraint is a rule a reviewer holds.",
          "`.claude/rules/`, `bunfig.toml`"),
         ("One source of truth for data",
-         "`kernel/data` declares every table; a module's domain imports none of it and declares its own values, which a service holds in step with the tables'.",
+         "`application/core/kernel/data` declares every table; a module's domain imports none of it and declares its own values, which a service holds in step with the tables'.",
          "`principles/records.md`, `data/tables.md`"),
         ("Minimal, then right, then hard",
          "The whole feature in its smallest form, played end to end; then its design; then the `Later` items the owner picks.",
-         "`docs/knowledge/lab.md` › Minimal, right, hard"),
+         "`ai-docs/knowledge/lab.md` › Minimal, right, hard"),
         ("Reasoning committed beside the code",
          "Each choice with its why and the alternative it rejected, in a `Decision:` paragraph of its commit; a `lab.md` per ticket.",
-         "`commits.md`, `docs/tickets/`"),
+         "`commits.md`, `ai-docs/tickets/`"),
     ]
     y = 66
     kinds = ["neu"] * 5

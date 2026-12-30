@@ -1,6 +1,6 @@
 import { Flag } from 'effect/cli'
 
-import { AlchemyStage } from '@app-template/kernel/config'
+import { AlchemyStage } from '@app-template/core/config'
 
 /** The `-s` flag naming the stage a command runs on, else the tree's `.env`'s. */
 export const stage = Flag.String('stage').pipe(

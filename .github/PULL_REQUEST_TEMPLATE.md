@@ -20,7 +20,7 @@
   │  [ ] `make check` passes                                                 │
   │  [ ] How to read filled (pull-requests.md)                               │
   │  [ ] New dependency pinned in a named catalog (tooling.md › Catalogs)    │
-  │  [ ] The lab's lab.md, if any, and docs/knowledge/                       │
+  │  [ ] The lab's lab.md, if any, and ai-docs/knowledge/                    │
   │      updated if behaviour or conventions changed                         │
   │                                                                          │
   │  ── How to test ──                                                       │
@@ -53,7 +53,7 @@ Short note on the mechanism. Keep a diagram only if it earns its place.
 How to read (the order, and each main change's links; .claude/rules/workflow/pull-requests.md):
 
 1. `<path>`: what it does. Calls [`<path>#L<a>-L<b>`](<permalink at the head sha>);
-   docs: [<library or docs/knowledge anchor>](<link>).
+   docs: [<library or ai-docs/knowledge anchor>](<link>).
 
 <details><summary>Architecture / flow diagram (optional)</summary>
 
@@ -74,4 +74,4 @@ only if the change is genuinely trivial/mechanical.
 
 ## Refs
 
-Refs: docs/tickets/<YYYY-MM-DD-HHmm>_<slug>/
+Refs: ai-docs/tickets/<YYYY-MM-DD-HHmm>_<slug>/

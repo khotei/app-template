@@ -1,7 +1,7 @@
 import { Effect, Layer } from 'effect'
 
-import { DatabaseClient } from '@app-template/kernel/data'
-import { AppQueues } from '@app-template/queues'
+import { DatabaseClient } from '@app-template/core/data'
+import { AppQueues } from '@app-template/core/queues'
 import { WorkersApp } from '@app-template/workers'
 
 import { Database } from '#runtime/resources/database.resource'

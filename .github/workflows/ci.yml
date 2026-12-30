@@ -24,7 +24,7 @@ env:
 jobs:
   # Every gate of make check but the e2e, each a job of its own, so a red gate waits for no other.
   # The list is the check target's in the Makefile, test split into test-unit and the e2e job. A
-  # fresh checkout makes the migration gate strict: docs/knowledge/database.md › Migrations.
+  # fresh checkout makes the migration gate strict: ai-docs/knowledge/database.md › Migrations.
   gate:
     name: make ${{ matrix.gate }}
     runs-on: ubuntu-latest
