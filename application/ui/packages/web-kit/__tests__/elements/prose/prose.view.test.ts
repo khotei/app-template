@@ -4,8 +4,8 @@ import { Html, MarkdownParser } from 'effect/ui/html'
 import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing'
 import { Locator, Scene } from 'effect/ui/testing'
 
-import { CopyButton } from '#web-kit/copy-button.component'
-import { Prose } from '#web-kit/prose.view'
+import { CopyButton } from '#web-kit/elements/copy-button/copy-button.component'
+import { Prose } from '#web-kit/elements/prose/prose.view'
 
 const imageUrl = 'https://images.test/lisbon.png'
 

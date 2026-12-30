@@ -1,8 +1,8 @@
 import type { Html } from 'effect/ui/html'
 
-import { CopyButton } from '#web-kit/copy-button.component'
-import { Overline } from '#web-kit/overline.view'
-import { Reveal, RevealOwner } from '#web-kit/reveal.view'
+import { CopyButton } from '#web-kit/elements/copy-button/copy-button.component'
+import { Overline } from '#web-kit/elements/overline/overline.view'
+import { Reveal, RevealOwner } from '#web-kit/elements/reveal/reveal.view'
 
 /**
  * Code as it was written, under its language, where it names one, and a button that copies it.

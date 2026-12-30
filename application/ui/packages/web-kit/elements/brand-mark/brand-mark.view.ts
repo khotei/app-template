@@ -1,6 +1,6 @@
 import type { Html } from 'effect/ui/html'
 
-import { Icon } from '#web-kit/icon.view'
+import { Icon } from '#web-kit/elements/icon/icon.view'
 
 /** The app's sign on its tile. A screen reader passes it over: the app's name stands beside it. */
 export const BrandMark = <M>(h: Html.H<M>) =>

@@ -4,8 +4,8 @@ import { Spy, TestClock } from 'effect/testing'
 import { HtmlLocator, HtmlPlay } from 'effect/ui/html/testing'
 import { TestHost } from 'effect/ui/testing'
 
-import { CopyButton } from '#web-kit/copy-button.component'
-import { CopyButtonMessage, CopyText } from '#web-kit/copy-button.logic'
+import { CopyButton } from '#web-kit/elements/copy-button/copy-button.component'
+import { CopyButtonMessage, CopyText } from '#web-kit/elements/copy-button/copy-button.logic'
 
 const text = 'const a = 1'
 

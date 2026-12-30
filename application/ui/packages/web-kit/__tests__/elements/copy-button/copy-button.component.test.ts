@@ -2,8 +2,12 @@ import { describe, it } from '@effect/vitest'
 import { Effect } from 'effect'
 import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing'
 
-import { CopyButton, CopyIconButton } from '#web-kit/copy-button.component'
-import { ClearOutcome, CopyButtonMessage, CopyText } from '#web-kit/copy-button.logic'
+import { CopyButton, CopyIconButton } from '#web-kit/elements/copy-button/copy-button.component'
+import {
+  ClearOutcome,
+  CopyButtonMessage,
+  CopyText,
+} from '#web-kit/elements/copy-button/copy-button.logic'
 
 const label = 'Copy'
 const text = 'const a = 1'

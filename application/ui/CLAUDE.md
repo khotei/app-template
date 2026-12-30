@@ -39,14 +39,14 @@ whose `references` refuse an import of an outer one; an interface is an app over
 - `/api-client` exports the errors of the contract that a call of any module can end in, the user
   unknown and the refused request, and no error of one module: that module's repository in
   `application/ui/modules` takes it from the contract.
-- `packages/` (`@app-template/ui/<package>`) holds `/config` and `/web-kit`. `/web-kit` is
-  the look of every web: the pieces any feature draws, which know none, one with state too, and
-  `styles.css`, the tokens, the base styles and the fonts. A part of effect/ui's kit gets its look
-  there. Only a web imports it. Its `styles.css`, an entry of its own, names its own folder by
-  `@source`, as Tailwind reads only the web's: without it the pieces lose their classes in the page
-  while the lint passes. The kit is no published interface: a piece, a tone, a size or an icon that
-  no web draws, neither itself nor through another piece, is dead code, as `minimal-inside-each-unit`
-  has it.
+- `packages/` (`@app-template/ui/<package>`) holds `/config` and `/web-kit`. `/web-kit` is the look
+  of every web: the pieces any feature draws, which know none, one with state too, each in its
+  folder `elements/<element>/`, and `styles.css`, the tokens, the base styles and the fonts. A part
+  of effect/ui's kit gets its look there. Only a web imports it. Its `styles.css`, an entry of its
+  own, names `elements/` by `@source`, as Tailwind reads only the web's folder: without it the
+  pieces lose their classes in the page while the lint passes. The kit is no published interface: a
+  piece, a tone, a size or an icon that no web draws, neither itself nor through another piece, is
+  dead code, as `minimal-inside-each-unit` has it.
 - `/config` is `UiEnv`, the interfaces' settings, which the stack reads too, to write them. Of the
   root's `packages` the folders here import `@app-template/packages/config` alone, never its
   `/writer`, as they ship to the browser. Another one joins the `except` of the zone over

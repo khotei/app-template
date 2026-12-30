@@ -1,6 +1,6 @@
 import type { Html } from 'effect/ui/html'
 
-import { PageFrame } from '#web-kit/page-frame.view'
+import { PageFrame } from '#web-kit/elements/page-frame/page-frame.view'
 
 /** A page with nothing but its caller's children in its middle: an alert, or a spinner. */
 export const CenteredPage = <M>(h: Html.H<M>) =>

@@ -1,10 +1,10 @@
 import type { Component } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 
-import { Button, IconButton } from '#web-kit/button.view'
-import { CopyButtonLogic, CopyButtonMessage } from '#web-kit/copy-button.logic'
-import { Icon } from '#web-kit/icon.view'
-import { Overline } from '#web-kit/overline.view'
+import { Button, IconButton } from '#web-kit/elements/button/button.view'
+import { CopyButtonLogic, CopyButtonMessage } from '#web-kit/elements/copy-button/copy-button.logic'
+import { Icon } from '#web-kit/elements/icon/icon.view'
+import { Overline } from '#web-kit/elements/overline/overline.view'
 
 type CopyOutcome = Component.Model<typeof CopyButtonLogic>['outcome']
 

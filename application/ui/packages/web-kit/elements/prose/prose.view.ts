@@ -1,7 +1,7 @@
 import { Option } from 'effect'
 import { type Html, Markdown } from 'effect/ui/html'
 
-import { CodeBlock } from '#web-kit/code-block.view'
+import { CodeBlock } from '#web-kit/elements/code-block/code-block.view'
 
 const headingLooks = {
   1: 'text-title',
