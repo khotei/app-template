@@ -2,7 +2,7 @@
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "rootDir": ".",
-    "outDir": "./node_modules/.cache/tsc/root"
+    "outDir": "node_modules/.cache/tsc/root"
   },
   "include": ["*"],
   "references": [
@@ -15,11 +15,11 @@
     { "path": "./core/queues" },
     { "path": "./apps/server" },
     { "path": "./apps/workers" },
-    { "path": "./apps/ui/packages" },
-    { "path": "./apps/ui/kernel" },
-    { "path": "./apps/ui/application" },
-    { "path": "./apps/ui/headless" },
-    { "path": "./apps/ui/web" },
+    { "path": "./ui/packages" },
+    { "path": "./ui/kernel" },
+    { "path": "./ui/application" },
+    { "path": "./ui/headless" },
+    { "path": "./apps/web" },
     { "path": "./e2e/system" },
     { "path": "./runtime" },
     { "path": "./scripts" }

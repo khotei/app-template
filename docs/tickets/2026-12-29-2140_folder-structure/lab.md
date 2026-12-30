@@ -162,7 +162,7 @@ zone it changes, as a zone on a dead path passes every gate.
 |---|---|---|---|---|
 | L1 | `domain/`, `api/` and `core/packages/` are workspaces, `apps/api` is `apps/server`, `apps/queues` is `core/queues`, `apps/e2e` is `e2e/system` · visible: `make check`, and a domain file importing `kernel/data`, `db` or `node:crypto` is refused by `tsc` | minimal | build | in progress |
 | L2 | `core/{application,kernel}` · visible: `make check`, `make app-start` | minimal | build | in progress |
-| L3 | `ui/` at the root, `apps/web` · visible: `make web-dev` serves the page | minimal | build | todo |
+| L3 | `ui/` at the root, `apps/web` · visible: `make web-dev` serves the page | minimal | build | in progress |
 | L4 | The UI takes ids, statuses and checks from `domain/chat` · visible: `make check`, the page's ask form | minimal | build | todo |
 | L5 | Later: the items of the open list the owner picks | hard | build | todo |
 
@@ -200,6 +200,14 @@ L1.4 `domain/`, L1.5 `api/rest`, L1.6 the review's fixes.
 One move, `application/` and `kernel/` into `core/`, the folder of the subdomain type kept, the
 packages' names too, so no import line changes.
 
+## L3 — What the interfaces share, at the root
+
+`apps/ui/{application,headless,kernel,packages}` into `ui/`, `apps/ui/web` to `apps/web`, the
+packages' names kept.
+
+- `[N:ai]` The zones that named "a web" as `apps/ui/!(kernel)` name `apps/*`, so a second web is held
+  too; the strict diagnostics leave out `ui/**` whole, as they left out its four folders.
+
 ## Knowledge
 
 - `[D]` 2026-12-29 The UI's reuse of the backend's domain is part of this lab, with no PR of its own:
@@ -227,7 +235,7 @@ packages' names too, so no import line changes.
   is L2, `ui/` L3, the domain in the UI L4. An open PR merges by its old paths, and this lab takes it
   by a merge forward with `git -c merge.directoryRenames=true merge`.
 - `[D:ai]` 2026-12-30 The packages stay `@app-template/application` and `@app-template/kernel`,
-  though they stand in `core/`: a new name would touch some 180 import lines and every open PR of the
+  though they stand in `core/`: a new name would touch 128 import lines and every open PR of the
   backend, and tell a reader nothing the folder does not.
 - `[D]` 2026-12-29 The end-to-end tests stand at the root, `e2e/system` now, a web's and a terminal's
   beside it later: "end-to-end вынести на самый верхний уровень"; and the queues, which run nothing,
@@ -247,8 +255,5 @@ packages' names too, so no import line changes.
 - L4 makes false: "never taken from a backend's module" and the import list of
   `apps/ui/application/CLAUDE.md`, the interfaces' rows and "The shape" of `architecture.md`, the
   readers named in `domain/CLAUDE.md` — the audit — open, L4
-- L2 and L3 fail in silence on a missed path: about 45 of the 50 zones of `bunfig.toml`, the web's
-  rebuild globs in `runtime/apps/web.app.ts`, `vitest.config.ts`, `tsconfig.base.json`, and the filters
-  of 46 rule files — the audit — open, L3
 - "Moving code within a module is micro" of the lab skill now covers a move between workspaces, and
   its Rules pass may split a module's two folders between reviewers — the audit — open

@@ -3,6 +3,7 @@ paths:
   - "domain/**/*.ts"
   - "core/application/**/*.ts"
   - "apps/**/*.ts"
+  - "ui/**/*.ts"
   - "core/queues/**/*.ts"
   - "core/kernel/data/**/*.ts"
   - "scripts/**/*.ts"

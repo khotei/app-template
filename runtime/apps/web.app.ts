@@ -17,7 +17,7 @@ import { CurrentStage } from '#runtime/common/current-stage'
  * server entry effect's plugin emits, to run.
  */
 const buildSiteProps = ({ resolve }: Path.Path) =>
-  ({ output: 'server', rootDir: resolve(import.meta.dir, '../../apps/ui/web') }) as const
+  ({ output: 'server', rootDir: resolve(import.meta.dir, '../../apps/web') }) as const
 
 /**
  * What the build's hash reads beside its root, as the stack rebuilds the web only when the hash
@@ -29,13 +29,13 @@ const buildSiteProps = ({ resolve }: Path.Path) =>
 const buildWebMemo = ({ resolve }: Path.Path) => ({
   include: [
     '**/*',
-    resolve(import.meta.dir, '../../apps/ui/{application,headless}/{core,supporting,generic}/**'),
-    resolve(import.meta.dir, '../../apps/ui/kernel/{api-client,web-bootstrap}/**'),
-    resolve(import.meta.dir, '../../apps/ui/packages/{config,web-kit}/**'),
+    resolve(import.meta.dir, '../../ui/{application,headless}/{core,supporting,generic}/**'),
+    resolve(import.meta.dir, '../../ui/kernel/{api-client,web-bootstrap}/**'),
+    resolve(import.meta.dir, '../../ui/packages/{config,web-kit}/**'),
     resolve(import.meta.dir, '../../api/rest/**'),
     resolve(import.meta.dir, '../../domain/{core,supporting,generic}/**'),
     resolve(import.meta.dir, '../../packages/{config,schema}/**'),
-    resolve(import.meta.dir, '../../apps/ui/{application,headless,kernel,packages}/package.json'),
+    resolve(import.meta.dir, '../../ui/{application,headless,kernel,packages}/package.json'),
     resolve(import.meta.dir, '../../{api,domain,packages}/package.json'),
   ],
   lockfile: true,
@@ -55,7 +55,7 @@ const WebSiteEnv = UiEnv.schema.mapFields(Struct.pick(['VITE_API_URL']))
 /**
  * The one origin the browser reaches on a deploy: a CloudFront `Router` that sends the api's paths
  * to its Function URL and every other path to the web, `AWS.Website.EffectUI` attached to it, which
- * runs effect/ui's `vite build` of `apps/ui/web`, serves each client file it wrote from S3 and every
+ * runs effect/ui's `vite build` of `apps/web`, serves each client file it wrote from S3 and every
  * other path from its server entry on a Lambda `WebFunction`. The page calls the api under `/api` on
  * its own origin. With `DOMAIN` set, the Router also serves the stage's host in it, its certificate
  * and records made in the domain's Route 53 hosted zone.

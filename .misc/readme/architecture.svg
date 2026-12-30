@@ -43,7 +43,7 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <text x="40" y="167" class="m" xml:space="preserve">over <tspan class="code">core/queues</tspan></text>
 <rect x="318" y="104" width="270" height="80" rx="8" class="box k-bnd"/>
 <text x="330" y="128" class="b a-bnd" xml:space="preserve">process</text>
-<text x="330" y="148" xml:space="preserve"><tspan class="code">apps/ui/web</tspan></text>
+<text x="330" y="148" xml:space="preserve"><tspan class="code">apps/web</tspan></text>
 <text x="330" y="167" class="m" xml:space="preserve">views and pages</text>
 <polyline points="100,190 100,217" class="ln"/>
 <polygon points="100,226 95,216 105,216" class="hd"/>
@@ -62,7 +62,7 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <rect x="318" y="226" width="270" height="80" rx="8" class="box k-beh"/>
 <text x="330" y="250" class="b a-beh" xml:space="preserve">what they share</text>
 <text x="330" y="270" xml:space="preserve"><tspan class="code">headless</tspan> <tspan class="code">application</tspan> <tspan class="code">kernel</tspan></text>
-<text x="330" y="289" class="m" xml:space="preserve">in <tspan class="code">apps/ui/</tspan></text>
+<text x="330" y="289" class="m" xml:space="preserve">in <tspan class="code">ui/</tspan></text>
 <polyline points="453,312 453,339" class="ln"/>
 <polygon points="453,348 448,338 458,338" class="hd"/>
 <rect x="318" y="348" width="270" height="80" rx="8" class="box k-beh"/>

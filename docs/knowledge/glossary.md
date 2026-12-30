@@ -317,7 +317,7 @@ rules, and one of the same name in `core/application/<type>/`, its flows, each w
 data layer. Never one per table or per aggregate. DDD's bounded context: its models and words are
 its own, and another module reaches them only through its entries. A module of the UI application,
 always written with its owner, is what any interface knows of one capability, a folder of
-`apps/ui/application/<type>/` with models of its own and no records; the headless layer has a folder
+`ui/application/<type>/` with models of its own and no records; the headless layer has a folder
 of its name over it. Not an Effect module (`Array`, `Schema`), written *an Effect module*.
 _Avoid_: Component, core, slice, feature folder, service
 
@@ -394,7 +394,7 @@ _Avoid_: Adapter (a port's implementation), mapper, wrapper
 The api's HTTP surface, `api/rest`: the one `Api` (`api.http.ts`) of the
 groups the api serves, each in its module's folder, from the domain's schemas, taken through its
 modules' entries. A second transport's would stand beside it in `api/`. The api serves it, and
-`apps/ui/kernel/` builds its client from it.
+`ui/kernel/` builds its client from it.
 _Avoid_: DTO layer, SDK, wire schemas, shared domain
 
 **Use case**: The unit that runs one command, `<Verb><Object>UseCase`, its one method the command's
@@ -554,17 +554,17 @@ handler runs), processor, endpoint, queue consumer
 **Kernel**:
 The workspace `core/kernel/`: the data layer at its centre, and around it the tools of `packages/*`
 configured for this app. It holds no business rule and knows no module. The interfaces have a
-kernel of their own, `apps/ui/kernel/`, always written with its owner.
+kernel of their own, `ui/kernel/`, always written with its owner.
 _Avoid_: Shared kernel, common, core, shared, utils, platform
 
 **UI application**:
-The workspace `apps/ui/application/`: what any interface knows of the api, its models and
+The workspace `ui/application/`: what any interface knows of the api, its models and
 repositories, in modules cut as a backend's are, over the interfaces' kernel. An interface (the web)
 is its host: it closes the ports the UI application leaves open and starts up.
 _Avoid_: Client (the api's), application (alone, the backend's), frontend, web, shared
 
 **Headless layer**:
-The workspace `apps/ui/headless/`: what an interface does on a screen, without the screen, its
+The workspace `ui/headless/`: what an interface does on a screen, without the screen, its
 queries, Commands, logics and texts over the UI application. Each interface with a screen adds its
 views. A working name.
 _Avoid_: View model, presentation, UI application (the layer below)

@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ESNext", "DOM"],
+    "rootDir": ".",
+    "outDir": "../../node_modules/.cache/tsc/web"
+  },
+  "include": ["**/*.ts"],
+  "references": [
+    { "path": "../../ui/application" },
+    { "path": "../../ui/headless" },
+    { "path": "../../ui/kernel" },
+    { "path": "../../ui/packages" }
+  ]
+}

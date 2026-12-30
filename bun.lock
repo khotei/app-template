@@ -40,50 +40,7 @@
         "@effect/vitest": "catalog:effect",
       },
     },
-    "apps/ui/application": {
-      "name": "@app-template/ui",
-      "dependencies": {
-        "@app-template/api": "workspace:*",
-        "@app-template/ui-kernel": "workspace:*",
-        "effect": "catalog:effect",
-      },
-      "devDependencies": {
-        "@effect/vitest": "catalog:effect",
-      },
-    },
-    "apps/ui/headless": {
-      "name": "@app-template/ui-headless",
-      "dependencies": {
-        "@app-template/ui": "workspace:*",
-        "@app-template/ui-kernel": "workspace:*",
-        "effect": "catalog:effect",
-      },
-      "devDependencies": {
-        "@effect/vitest": "catalog:effect",
-      },
-    },
-    "apps/ui/kernel": {
-      "name": "@app-template/ui-kernel",
-      "dependencies": {
-        "@app-template/api": "workspace:*",
-        "@tailwindcss/vite": "catalog:web",
-        "effect": "catalog:effect",
-        "vite": "catalog:tools",
-      },
-      "devDependencies": {
-        "@effect/vitest": "catalog:effect",
-      },
-    },
-    "apps/ui/packages": {
-      "name": "@app-template/ui-packages",
-      "dependencies": {
-        "@app-template/packages": "workspace:*",
-        "@fontsource-variable/geist": "catalog:web",
-        "@fontsource-variable/geist-mono": "catalog:web",
-        "effect": "catalog:effect",
-      },
-    },
-    "apps/ui/web": {
+    "apps/web": {
       "name": "@app-template/web",
       "dependencies": {
         "@app-template/ui": "workspace:*",
@@ -258,6 +215,49 @@
         "vitest": "catalog:tools",
       },
     },
+    "ui/application": {
+      "name": "@app-template/ui",
+      "dependencies": {
+        "@app-template/api": "workspace:*",
+        "@app-template/ui-kernel": "workspace:*",
+        "effect": "catalog:effect",
+      },
+      "devDependencies": {
+        "@effect/vitest": "catalog:effect",
+      },
+    },
+    "ui/headless": {
+      "name": "@app-template/ui-headless",
+      "dependencies": {
+        "@app-template/ui": "workspace:*",
+        "@app-template/ui-kernel": "workspace:*",
+        "effect": "catalog:effect",
+      },
+      "devDependencies": {
+        "@effect/vitest": "catalog:effect",
+      },
+    },
+    "ui/kernel": {
+      "name": "@app-template/ui-kernel",
+      "dependencies": {
+        "@app-template/api": "workspace:*",
+        "@tailwindcss/vite": "catalog:web",
+        "effect": "catalog:effect",
+        "vite": "catalog:tools",
+      },
+      "devDependencies": {
+        "@effect/vitest": "catalog:effect",
+      },
+    },
+    "ui/packages": {
+      "name": "@app-template/ui-packages",
+      "dependencies": {
+        "@app-template/packages": "workspace:*",
+        "@fontsource-variable/geist": "catalog:web",
+        "@fontsource-variable/geist-mono": "catalog:web",
+        "effect": "catalog:effect",
+      },
+    },
   },
   "catalogs": {
     "alchemy": {
@@ -349,15 +349,15 @@
 
     "@app-template/server": ["@app-template/server@workspace:apps/server"],
 
-    "@app-template/ui": ["@app-template/ui@workspace:apps/ui/application"],
+    "@app-template/ui": ["@app-template/ui@workspace:ui/application"],
 
-    "@app-template/ui-headless": ["@app-template/ui-headless@workspace:apps/ui/headless"],
+    "@app-template/ui-headless": ["@app-template/ui-headless@workspace:ui/headless"],
 
-    "@app-template/ui-kernel": ["@app-template/ui-kernel@workspace:apps/ui/kernel"],
+    "@app-template/ui-kernel": ["@app-template/ui-kernel@workspace:ui/kernel"],
 
-    "@app-template/ui-packages": ["@app-template/ui-packages@workspace:apps/ui/packages"],
+    "@app-template/ui-packages": ["@app-template/ui-packages@workspace:ui/packages"],
 
-    "@app-template/web": ["@app-template/web@workspace:apps/ui/web"],
+    "@app-template/web": ["@app-template/web@workspace:apps/web"],
 
     "@app-template/workers": ["@app-template/workers@workspace:apps/workers"],
 
