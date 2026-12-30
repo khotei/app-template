@@ -160,20 +160,20 @@ zone it changes, as a zone on a dead path passes every gate.
 
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
-| L1 | `domain/`, `api/` and `core/packages/` are workspaces, `apps/api` is `apps/server`, `apps/queues` is `core/queues`, `apps/e2e` is `e2e/system` · visible: `make check`, and a domain file importing `kernel/data`, `db` or `node:crypto` is refused by `tsc` | minimal | build | in progress |
-| L2 | `core/{application,kernel}` · visible: `make check`, `make app-start` | minimal | build | in progress |
-| L3 | `ui/` at the root, `apps/web` · visible: `make web-dev` serves the page | minimal | build | in progress |
-| L4 | The UI takes ids, statuses and checks from `domain/chat` · visible: `make check`, the page's ask form | minimal | build | in progress |
-| L5 | `ui/kernel/web-bootstrap` is `ui/kernel/bootstrap/web` · visible: the page starts | minimal | build | in progress |
-| L6 | `UiMessage` is made of the domain's `Message`, as `ApiMessage` is · visible: a chat as before | hard | build | in progress |
-| L7 | `core/` and `ui/` stand in `application/`, their inner `application/` is `modules/`, and each is one workspace · visible: `make check`, the page starts | minimal | build | in progress |
-| L8 | `docs/` is `ai-docs/` · visible: `make docs` | minimal | build | in progress |
-| L9 | The knowledge and the README tell a developer how the repository works, with pictures · visible: read `README.md`, then `ai-docs/knowledge/architecture.md` | hard | build | in progress |
+| L1 | `domain/`, `api/` and `core/packages/` are workspaces, `apps/api` is `apps/server`, `apps/queues` is `core/queues`, `apps/e2e` is `e2e/system` · visible: `make check`, and a domain file importing `kernel/data`, `db` or `node:crypto` is refused by `tsc` | minimal | build | done |
+| L2 | `core/{application,kernel}` · visible: `make check`, `make app-start` | minimal | build | done |
+| L3 | `ui/` at the root, `apps/web` · visible: `make web-dev` serves the page | minimal | build | done |
+| L4 | The UI takes ids, statuses and checks from `domain/chat` · visible: `make check`, the page's ask form | minimal | build | done |
+| L5 | `ui/kernel/web-bootstrap` is `ui/kernel/bootstrap/web` · visible: the page starts | minimal | build | done |
+| L6 | `UiMessage` is made of the domain's `Message`, as `ApiMessage` is · visible: a chat as before | hard | build | done |
+| L7 | `core/` and `ui/` stand in `application/`, their inner `application/` is `modules/`, and each is one workspace · visible: `make check`, the page starts | minimal | build | done |
+| L8 | `docs/` is `ai-docs/` · visible: `make docs` | minimal | build | done |
+| L9 | The knowledge and the README tell a developer how the repository works, with pictures · visible: read `README.md`, then `ai-docs/knowledge/architecture.md` | hard | build | done |
 | L10 | Later: the items of the open list the owner picks | hard | build | todo |
 
-Resume: L1 to L8 are PRs 273 to 280, each on the one before, and L9's stands on 280; `main` with PR
-272 is in all. The owner's word of 2026-12-30 merges them, first to last, then takes them into the
-chat window's PR 257. Reread `SKILL.md`, `step.md`, `branches.md`, `review.md`.
+Resume: L1 to L9 are merged, PRs 273 to 281, and PR 282 took them into the chat window's branch, which
+reaches `main` by PR 257 on the owner's word. L10 waits for the owner's pick. Reread `SKILL.md`,
+`step.md`, `branches.md`, `review.md`.
 
 ## L1 — The domain, the contract and the backend's own parts
 
@@ -377,7 +377,8 @@ application/ui/{modules,headless,kernel,packages}   was ui/{application,headless
   one page each of `ai-docs/images/app-template.tldr`. They were drawn by tldraw's own SDK, as
   tldraw.com is not reached from the session's machine.
 - `[D:ai]` `roadmap.md` and `regression.md` leave `knowledge/` for `ai-docs/`: they list work, and
-  explain nothing. `.misc/readme/` stays until the owner's word, as a rule's filter names its script.
+  explain nothing. `.misc/readme/`, whose images no page shows, goes with
+  the filter of the comments' rule that named its script: "yes", the owner, the same day.
 - `[D]` 2026-12-30 "after you could merge it, and update chat-window PR": L1 to L9 go into
   `refactor/folder-structure`, then into `feat/chat-window-L1`. `main` and PR 257 itself wait.
 

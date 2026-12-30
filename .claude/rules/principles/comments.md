@@ -14,7 +14,6 @@ paths:
   - "/tsconfig.base.json"
   - ".misc/**/*.mjs"
   - "/bunfig.toml"
-  - ".misc/**/*.py"
   - ".misc/**/*.sh"
   - ".husky/**"
   - ".claude/hooks/**"
