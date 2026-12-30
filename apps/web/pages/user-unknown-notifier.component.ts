@@ -6,9 +6,9 @@ import { ToastProvider } from 'effect/ui/kit'
 import { ApiFailure } from '@app-template/ui/headless/api-failure'
 import { IdentityText } from '@app-template/ui/headless/identity'
 
-const UserUnknownNotifierMessage = UiSchema.TaggedEnum({ HeardUserUnknown: {} })
+const UserUnknownNotifierMessage = UiSchema.TaggedEnum({ LostIdentity: {} })
 
-const userUnknown = ApiFailure.onUserUnknown(() => UserUnknownNotifierMessage.HeardUserUnknown())
+const userUnknown = ApiFailure.onUserUnknown(() => UserUnknownNotifierMessage.LostIdentity())
 
 /**
  * Says in a notice that stays until it is closed that the api no longer knows the user, whichever
@@ -23,7 +23,7 @@ export const UserUnknownNotifier = Html.component({
   init: () => ({}),
   subscriptions: () => [userUnknown],
   update: {
-    HeardUserUnknown: ($) =>
+    LostIdentity: ($) =>
       $.send(ToastProvider, {
         _tag: 'RequestedAdd',
         toast: {
