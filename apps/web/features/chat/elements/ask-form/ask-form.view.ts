@@ -81,7 +81,7 @@ export const AskField = <M>(
       rows: '1',
     })
     .class(
-      'field-sizing-content box-content max-h-52 resize-none bg-transparent py-2.25 pl-5 text-lead outline-hidden placeholder:text-subtle-foreground',
+      'field-sizing-content box-content max-h-52 resize-none bg-transparent py-2.25 pl-4 text-lead sm:pl-5 outline-hidden placeholder:text-subtle-foreground',
     )
     .value(draft)
     .on('input', ({ value }) => AskFormMessage.UpdatedDraft({ text: value }))

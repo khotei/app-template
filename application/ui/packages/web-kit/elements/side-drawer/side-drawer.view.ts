@@ -45,7 +45,7 @@ export const SideDrawer = <M, C extends View.Children<M>, V extends View.Content
             ?.children(
               drawer.backdrop(
                 h.div.class(
-                  'fixed inset-0 bg-veil transition-opacity duration-180 data-ending-style:opacity-0 data-starting-style:opacity-0',
+                  'fixed inset-0 bg-veil transition-opacity duration-180 data-ending-style:duration-120 data-ending-style:opacity-0 data-starting-style:opacity-0',
                 ),
               ),
               drawer
@@ -53,7 +53,7 @@ export const SideDrawer = <M, C extends View.Children<M>, V extends View.Content
                   h.div
                     .attr('aria-label', label)
                     .class(
-                      'fixed inset-y-2 right-14 left-2 flex max-w-78 flex-col overflow-y-auto overscroll-contain rounded-xl p-1.5 glass shadow-raised transition duration-220 ease-out data-ending-style:opacity-0 data-starting-style:opacity-0 motion-safe:translate-x-(--drawer-swipe-movement-x) motion-safe:data-ending-style:-translate-x-full motion-safe:data-ending-style:opacity-100 motion-safe:data-starting-style:-translate-x-full motion-safe:data-starting-style:opacity-100',
+                      'fixed inset-y-2 right-14 left-2 flex max-w-78 flex-col overflow-y-auto overscroll-contain rounded-xl p-1.5 glass shadow-raised transition duration-220 ease-out data-ending-style:duration-160 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-safe:translate-x-(--drawer-swipe-movement-x) motion-safe:data-ending-style:-translate-x-full motion-safe:data-ending-style:opacity-100 motion-safe:data-starting-style:-translate-x-full motion-safe:data-starting-style:opacity-100',
                     ),
                 )
                 .children(...content(drawer)),

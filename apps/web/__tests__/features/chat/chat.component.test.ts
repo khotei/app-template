@@ -137,9 +137,9 @@ describe('Chat', () => {
         .loaded('messages', awaitedMessages)
         .loaded('messages', [firstMessageAt('failed')])
         .expect(news)
-        .toHaveText('Reply failed.')
+        .toHaveText('Reply failed')
         .expect(message)
-        .toHaveText(`${firstQuestion}Reply failed. Ask again.`)
+        .toHaveText(`${firstQuestion}Reply failedAsk again.`)
     }),
   )
 

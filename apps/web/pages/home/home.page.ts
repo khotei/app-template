@@ -46,11 +46,15 @@ export const HomePage = Html.component({
       content: [
         h.div.class('flex grow flex-col gap-8 py-4 sm:justify-center').children(
           Greeting(h).class('grow sm:grow-0'),
-          AskForm(h, {
-            fallback: () => AskFormBroken(h),
-            onEmit: { CreatedChat: ({ chatId }) => HomePageMessage.CreatedChatAskForm({ chatId }) },
-            props: { chatId: Option.none(), takesAsk: true },
-          }),
+          h.div.class('-mx-2 sm:mx-0').children(
+            AskForm(h, {
+              fallback: () => AskFormBroken(h),
+              onEmit: {
+                CreatedChat: ({ chatId }) => HomePageMessage.CreatedChatAskForm({ chatId }),
+              },
+              props: { chatId: Option.none(), takesAsk: true },
+            }),
+          ),
         ),
       ],
       foot: [AssistantNote(h)],

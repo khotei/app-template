@@ -28,7 +28,7 @@ export const ChatNoDeps = Html.component(ChatLogic).make({
 
     return PageFrame(h, {
       content: [
-        h.div.class('flex grow flex-col gap-6 py-6').children(
+        h.div.class('flex grow flex-col gap-6 pt-3 pb-6 md:pt-6').children(
           ChatNewsLine(h, news),
           MessageList(h)
             .class('gap-6')

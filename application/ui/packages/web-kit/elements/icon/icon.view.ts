@@ -50,14 +50,14 @@ const icons = {
   ],
 } as const satisfies Record<string, <M>(h: Html.H<M>) => View.Children<M, never>>
 
-const sizeLooks = { lg: 'size-5', md: 'size-4', sm: 'size-3.5' } as const
+const sizeLooks = { lg: 'size-4.5', md: 'size-4', sm: 'size-3.5', xl: 'size-5' } as const
 
 const strokeWidths = { regular: '2', thin: '1.5' } as const
 
 export type IconName = keyof typeof icons
 
 /**
- * A shape in the colour of the text it stands in, `lg` where it stands alone. A screen reader passes
+ * A shape in the colour of the text it stands in, `xl` where it stands alone. A screen reader passes
  * it over: what it is drawn in says what it means.
  */
 export const Icon = <M>(

@@ -22,7 +22,7 @@ const closeName = 'Close the chat list'
 const openName = 'Open the chat list'
 
 const panelLooks = { open: 'w-70 rounded-xl', rail: 'w-17 rounded-2xl' } as const
-const columnLooks = { open: 'w-70 gap-4 p-1.5', rail: 'w-17 gap-2 px-1.5 py-4' } as const
+const columnLooks = { open: 'w-70 gap-4 p-1.5', rail: 'w-17 gap-2 px-1.5 pt-4 pb-3' } as const
 const headLooks = { open: 'justify-between pt-1.5 pl-3', rail: 'flex-col gap-4' } as const
 
 const Brand = <M>(h: Html.H<M>, { narrow }: { readonly narrow: boolean }) =>
@@ -48,7 +48,7 @@ export const SidePanel = <M>(
   return h.nav
     .attr('aria-label', sidePanelName)
     .class(
-      'hidden shrink-0 overflow-hidden glass glass-resting shadow-rim motion-safe:transition-[width,border-radius] motion-safe:duration-200 md:flex',
+      'hidden shrink-0 overflow-hidden glass glass-resting shadow-rim motion-safe:transition-[width,border-radius] motion-safe:duration-200 motion-safe:ease-out md:flex',
       panelLooks[form],
     )
     .children(
@@ -103,7 +103,7 @@ export const SidePanelDrawer = <M>(
     .class('flex grow flex-col gap-4')
     .children(
       h.div
-        .class('flex items-center gap-2 pt-1.5 pl-1.5')
+        .class('flex items-center gap-2 pt-1.75 pl-1.75')
         .children(
           drawer.close(IconButton(h, { icon: 'panelLeft', label: closeName, tone: 'quiet' })),
           Brand(h, { narrow: false }),

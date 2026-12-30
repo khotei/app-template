@@ -13,7 +13,7 @@ export class ChatText {
   static readonly thinking = 'Thinking'
 
   /** What stands where the reply would. */
-  static readonly replyFailed = 'Reply failed.'
+  static readonly replyFailed = 'Reply failed'
 
   /** What stands under the form a user asks with. */
   static readonly fallible = 'The assistant can be wrong.'

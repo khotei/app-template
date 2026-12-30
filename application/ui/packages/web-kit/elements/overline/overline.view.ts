@@ -1,6 +1,10 @@
 import type { Html } from 'effect/ui/html'
 
-const toneLooks = { plain: 'text-foreground', quiet: 'text-subtle-foreground' } as const
+const toneLooks = {
+  danger: 'text-danger',
+  plain: 'text-foreground',
+  quiet: 'text-subtle-foreground',
+} as const
 
 /** A word or two in small capitals, on one line, cut where they do not fit: a label, a state. */
 export const Overline = <M>(

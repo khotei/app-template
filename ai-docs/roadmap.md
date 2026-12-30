@@ -864,10 +864,20 @@ Limits:
   (`ask-form.component.ts`, `FailedAsk`).
 - (2026-12-30) At 390 px the words on a text that is too long take two lines, and a picked
   suggestion that takes two moves the field 26 px (`ask-form.view.ts`).
-- (2026-12-30) `Button` has 16 px between its edge and an icon at its start, where the design has 12
-  (`button.view.ts`, `px-4`).
 - (2026-12-30) In a short chat the notice at the top right covers the question
   (`pages.component.ts`, the place of `Toasts`).
+
+### From the design held to the kit
+
+- (2026-12-30) In the design the ask form floats: the messages pass under its glass, and the note under
+  it stands on the panel's colour. Today the foot of `PageFrame` stands under the box that scrolls,
+  so nothing is seen through the glass. Way out: a foot that sticks inside that box, weighed with
+  `chat-history`, whose scroll it touches.
+- (2026-12-30) A question rises as it is sent and a reply lands (200 and 240 ms in the design);
+  nothing moves today. It must not play again at each read of the chat or as an old one opens. For
+  `chat-waiting`.
+- (2026-12-30) On a touch screen the design draws the reply's Copy in `subtle-foreground`, and small
+  capitals at 12 px in place of 11; the kit keeps one colour and one size.
 
 ### From the rules of open pieces
 

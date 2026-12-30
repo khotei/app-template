@@ -27,10 +27,11 @@ export const CopyButton = Html.component(CopyButtonLogic).make({
   view: (h, { outcome }) =>
     CopyBox(h).children(
       OutcomeText(h, outcome),
-      Button(h, { onPress: CopyButtonMessage.ClickedCopy() }).children(
-        Icon(h, 'copy'),
-        h.props.label,
-      ),
+      Button(h, {
+        onPress: CopyButtonMessage.ClickedCopy(),
+        size: 'sm',
+        tone: 'solid',
+      }).children(Icon(h, 'copy', { stroke: 'thin' }), h.props.label),
     ),
 })
 
@@ -42,7 +43,7 @@ export const CopyIconButton = Html.component(CopyButtonLogic).make({
         icon: 'copy',
         label: h.props.label,
         onPress: CopyButtonMessage.ClickedCopy(),
-        tone: 'quiet',
+        tone: 'solid',
       }),
       OutcomeText(h, outcome),
     ),

@@ -65,18 +65,20 @@
   --shadow-rim:
     inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 0 0 1px rgb(255 255 255 / 0.06),
     0 1px 2px rgb(0 0 0 / 0.4);
-  --shadow-rim-glow: var(--shadow-rim), 0 0 20px rgb(167 139 250 / 0.35);
   --shadow-raised:
     inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 0 0 1px rgb(255 255 255 / 0.06),
     0 2px 4px rgb(0 0 0 / 0.4), 0 24px 48px -12px rgb(0 0 0 / 0.6);
   --shadow-well: inset 0 1px 2px rgb(0 0 0 / 0.6);
   --shadow-primary: 0 1px 2px rgb(0 0 0 / 0.5), 0 0 28px rgb(255 255 255 / 0.14);
   --shadow-primary-hover: 0 1px 2px rgb(0 0 0 / 0.5), 0 0 28px rgb(255 255 255 / 0.3);
+  --shadow-danger-glow: 0 0 8px rgb(250 132 132 / 0.6);
 
   --container-reading: 45rem;
 
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
   --animate-*: initial;
-  --animate-spin: spin 1s linear infinite;
+  --animate-spin: spin 0.8s linear infinite;
   --animate-metal-turn: metal-turn 8s linear infinite;
 
   @keyframes spin {
