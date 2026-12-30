@@ -22,23 +22,6 @@
         "effect": "catalog:effect",
       },
     },
-    "application": {
-      "name": "@app-template/application",
-      "dependencies": {
-        "@app-template/core-packages": "workspace:*",
-        "@app-template/domain": "workspace:*",
-        "@app-template/kernel": "workspace:*",
-        "@app-template/packages": "workspace:*",
-        "@effect/ai-anthropic": "catalog:effect",
-        "drizzle-orm": "catalog:drizzle",
-        "effect": "catalog:effect",
-        "type-fest": "catalog:runtime",
-      },
-      "devDependencies": {
-        "@effect/platform-bun": "catalog:effect",
-        "@effect/vitest": "catalog:effect",
-      },
-    },
     "apps/server": {
       "name": "@app-template/server",
       "dependencies": {
@@ -129,6 +112,41 @@
         "effect": "catalog:effect",
       },
     },
+    "core/application": {
+      "name": "@app-template/application",
+      "dependencies": {
+        "@app-template/core-packages": "workspace:*",
+        "@app-template/domain": "workspace:*",
+        "@app-template/kernel": "workspace:*",
+        "@app-template/packages": "workspace:*",
+        "@effect/ai-anthropic": "catalog:effect",
+        "drizzle-orm": "catalog:drizzle",
+        "effect": "catalog:effect",
+        "type-fest": "catalog:runtime",
+      },
+      "devDependencies": {
+        "@effect/platform-bun": "catalog:effect",
+        "@effect/vitest": "catalog:effect",
+      },
+    },
+    "core/kernel": {
+      "name": "@app-template/kernel",
+      "dependencies": {
+        "@alchemy.run/aws": "catalog:alchemy",
+        "@alchemy.run/sql": "catalog:alchemy",
+        "@app-template/core-packages": "workspace:*",
+        "@app-template/packages": "workspace:*",
+        "@effect/ai-anthropic": "catalog:effect",
+        "@effect/sql-pg": "catalog:effect",
+        "drizzle-orm": "catalog:drizzle",
+        "effect": "catalog:effect",
+      },
+      "devDependencies": {
+        "@effect-aws/client-s3": "catalog:effect-aws",
+        "@effect/vitest": "catalog:effect",
+        "vitest": "catalog:tools",
+      },
+    },
     "core/packages": {
       "name": "@app-template/core-packages",
       "dependencies": {
@@ -188,24 +206,6 @@
         "@app-template/workers": "workspace:*",
         "@effect/vitest": "catalog:effect",
         "effect": "catalog:effect",
-      },
-    },
-    "kernel": {
-      "name": "@app-template/kernel",
-      "dependencies": {
-        "@alchemy.run/aws": "catalog:alchemy",
-        "@alchemy.run/sql": "catalog:alchemy",
-        "@app-template/core-packages": "workspace:*",
-        "@app-template/packages": "workspace:*",
-        "@effect/ai-anthropic": "catalog:effect",
-        "@effect/sql-pg": "catalog:effect",
-        "drizzle-orm": "catalog:drizzle",
-        "effect": "catalog:effect",
-      },
-      "devDependencies": {
-        "@effect-aws/client-s3": "catalog:effect-aws",
-        "@effect/vitest": "catalog:effect",
-        "vitest": "catalog:tools",
       },
     },
     "packages": {
@@ -329,7 +329,7 @@
 
     "@app-template/api": ["@app-template/api@workspace:api"],
 
-    "@app-template/application": ["@app-template/application@workspace:application"],
+    "@app-template/application": ["@app-template/application@workspace:core/application"],
 
     "@app-template/core-packages": ["@app-template/core-packages@workspace:core/packages"],
 
@@ -337,7 +337,7 @@
 
     "@app-template/e2e-system": ["@app-template/e2e-system@workspace:e2e/system"],
 
-    "@app-template/kernel": ["@app-template/kernel@workspace:kernel"],
+    "@app-template/kernel": ["@app-template/kernel@workspace:core/kernel"],
 
     "@app-template/packages": ["@app-template/packages@workspace:packages"],
 

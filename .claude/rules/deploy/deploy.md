@@ -5,7 +5,7 @@ paths:
   - "apps/workers/**"
   - "core/queues/**"
   - "e2e/**"
-  - "kernel/**"
+  - "core/kernel/**"
   - "core/packages/aws/**"
   - "core/packages/db/**"
   - "scripts/**"

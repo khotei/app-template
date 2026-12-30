@@ -8,8 +8,8 @@
   "references": [
     { "path": "./domain" },
     { "path": "./api" },
-    { "path": "./application" },
-    { "path": "./kernel" },
+    { "path": "./core/application" },
+    { "path": "./core/kernel" },
     { "path": "./packages" },
     { "path": "./core/packages" },
     { "path": "./core/queues" },

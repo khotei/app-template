@@ -397,7 +397,7 @@ def architecture():
             "alone. Flows and contract stand on the domain, and it on generic packages. The isolated "
             "linker with tsc -b and bun lint refuse some imports that go up; review refuses the rest.")
     f.text(28, 42, "The domain is the root, every import goes down", "h")
-    f.text(28, 88, "the backend", "b", accent="beh")
+    f.text(28, 88, "the backend, in `core/`", "b", accent="beh")
     f.text(318, 88, "the interfaces", "b", accent="bnd")
 
     f.box(28, 104, 270, "bnd", "processes", ["`apps/server` `apps/workers`", ("m", "over `core/queues`")])
@@ -469,7 +469,7 @@ def module_design():
     f.arrow([(sx + sw, vy + vh / 2), (side_x, vy + vh / 2)])
     f.label((sx + sw + side_x) / 2, vy + vh / 2 - 8, "calls")
     my, mh = tops[2]
-    dh = f.box(side_x, my - 4, side_w, "dat", "`kernel/data`", ["`ChatRepository`", "`MessageRepository`", "`RunRepository`"])
+    dh = f.box(side_x, my - 4, side_w, "dat", "`core/kernel/data`", ["`ChatRepository`", "`MessageRepository`", "`RunRepository`"])
     f.arrow([(sx + sw, my + mh / 2), (side_x, my + mh / 2)])
     f.label((sx + sw + side_x) / 2, my + mh / 2 - 8, "calls")
     f.box(side_x, my - 4 + dh + 12, side_w, "neu", None, [("m", "and `DbTransaction`, from `core/packages/db`, for the writes that commit together")])
@@ -642,7 +642,7 @@ def principles():
          "`bun lint`, the isolated linker and `tsc -b` refuse the boundaries they already hold before anyone reads the code; a new constraint is a rule a reviewer holds.",
          "`.claude/rules/`, `bunfig.toml`"),
         ("One source of truth for data",
-         "`kernel/data` declares every table; a module's domain imports none of it and declares its own values, which a service holds in step with the tables'.",
+         "`core/kernel/data` declares every table; a module's domain imports none of it and declares its own values, which a service holds in step with the tables'.",
          "`principles/records.md`, `data/tables.md`"),
         ("Minimal, then right, then hard",
          "The whole feature in its smallest form, played end to end; then its design; then the `Later` items the owner picks.",
