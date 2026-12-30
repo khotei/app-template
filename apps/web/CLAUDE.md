@@ -11,12 +11,12 @@
   `pages/`, so that file imports nothing of the web and is the one file of `pages/` a feature
   imports.
 - `app/` is the shell:
-  - `bootstrap/`, the web's two entries, each a call of `web-bootstrap` of `ui/kernel` with the web's
+  - `bootstrap/`, the web's two entries, each a call of `bootstrap/web` of `ui/kernel` with the web's
     root and routes: `browser.ts`, linked by `index.html`, and `server.ts`, which renders the page;
     and beside them the root, the one composition both draw: the pages over the layer that makes the
     web the host of `ui/application` and `ui/headless`, which closes their ports over what the browser
     has (the api's address, `fetch`), as a process's `layerProcess` does. It reads that address by
-    `UiEnv.config` from the settings `web-bootstrap` gives it, so an entry provides neither. The
+    `UiEnv.config` from the settings `bootstrap/web` gives it, so an entry provides neither. The
     server builds it too as it renders, so nothing in it calls the api or acts for a user at its
     start: a component drawn in the browser does. What the web's calls of the api do besides is given
     to the kernel's `ApiClient`, not wrapped in a client of the web's own.
