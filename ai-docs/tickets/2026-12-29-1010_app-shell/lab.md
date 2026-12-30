@@ -255,6 +255,8 @@ The light: `lit` on the home page's `main` alone; in a chat `main` is flat and `
 - `[N:ai]` The panel's scenario is S17 since the merge of L1.9: `main` took S16 for a Cancel.
 - `[N:ai]` The folders moved under this lab with L1.10 (`folder-structure`): a path above is as it was
   when written, `apps/ui/web` now `apps/web`, `apps/ui/packages` now `application/ui/packages`.
+- `[N:ai]` With L1.12 the guest's card stands in `apps/web/features/identity/elements/guest-card/`, by the
+  owner's word on the chat window's PR: a folder for each element.
 - `[Q:ai]` `.claude/rules/ui/screens.md` loads on web-kit's `.view.ts` alone, and `Tooltip` is its first
   `.component.ts`. Proposed: add `application/ui/packages/web-kit/**/*.component.ts` to its `paths:`.
 
