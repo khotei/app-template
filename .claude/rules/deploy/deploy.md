@@ -3,11 +3,12 @@ paths:
   - "runtime/**"
   - "apps/server/**"
   - "apps/workers/**"
-  - "core/queues/**"
+  - "application/core/queues/**"
+  - "application/core/modules/*/*/infra/**"
   - "e2e/**"
-  - "core/kernel/**"
-  - "core/packages/aws/**"
-  - "core/packages/db/**"
+  - "application/core/kernel/**"
+  - "application/core/packages/aws/**"
+  - "application/core/packages/db/**"
   - "scripts/**"
 ---
 

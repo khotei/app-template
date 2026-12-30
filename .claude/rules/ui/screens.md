@@ -3,8 +3,8 @@ paths:
   - "apps/web/**/*.component.ts"
   - "apps/web/**/*.page.ts"
   - "apps/web/**/*.view.ts"
-  - "ui/packages/web-kit/**/*.view.ts"
-  - "ui/packages/web-kit/styles.css"
+  - "application/ui/packages/web-kit/**/*.view.ts"
+  - "application/ui/packages/web-kit/styles.css"
   - "apps/web/index.html"
 ---
 

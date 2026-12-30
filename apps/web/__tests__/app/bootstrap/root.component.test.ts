@@ -8,7 +8,7 @@ import { HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http'
 import { HtmlServer } from 'effect/ui/html'
 import { layerHttp } from 'effect/ui/html/HtmlServerHttp'
 
-import { apiUrl, scriptApi } from '@app-template/ui-kernel/api-client/testing'
+import { apiUrl, scriptApi } from '@app-template/ui/api-client/testing'
 import { chatId } from '@app-template/ui/chat/testing'
 
 import { Root } from '#app/bootstrap/root.component'

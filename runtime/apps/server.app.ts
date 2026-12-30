@@ -4,9 +4,9 @@ import { HttpEffect, HttpMiddleware, HttpRouter, type HttpServerResponse } from 
 import * as Lambda from '@alchemy.run/aws/Lambda'
 import * as Http from 'alchemy/Http'
 
-import type { StageKind } from '@app-template/kernel/config'
-import { DatabaseClient } from '@app-template/kernel/data'
-import { AppQueues } from '@app-template/queues'
+import type { StageKind } from '@app-template/core/config'
+import { DatabaseClient } from '@app-template/core/data'
+import { AppQueues } from '@app-template/core/queues'
 import { SecureCookie, ServerApp } from '@app-template/server'
 
 import { apiDeadline } from '#runtime/apps/api-deadline'

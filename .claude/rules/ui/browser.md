@@ -1,7 +1,7 @@
 ---
 paths:
   - "apps/web/**/*.ts"
-  - "ui/packages/web-kit/**/*.ts"
+  - "application/ui/packages/web-kit/**/*.ts"
 ---
 
 # Effect UI in a browser: controls, popups, keys, focus, foreign text

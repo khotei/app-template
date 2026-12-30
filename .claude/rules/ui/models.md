@@ -1,6 +1,6 @@
 ---
 paths:
-  - "ui/**/*.ts"
+  - "application/ui/**/*.ts"
   - "apps/web/**/*.ts"
 ---
 

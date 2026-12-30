@@ -1,11 +1,11 @@
 import { Effect, Layer } from 'effect'
 import { FetchHttpClient } from 'effect/http'
 
-import { ChatAssistant } from '@app-template/application/chat'
-import { AppEnv, MinimumLogLevelFromConfig } from '@app-template/kernel/config'
-import { DatabaseClient } from '@app-template/kernel/data'
-import { LlmClient } from '@app-template/kernel/llm'
-import { AppQueues, AppQueueUrls } from '@app-template/queues'
+import { ChatAssistant } from '@app-template/core/chat'
+import { AppEnv, MinimumLogLevelFromConfig } from '@app-template/core/config'
+import { DatabaseClient } from '@app-template/core/data'
+import { LlmClient } from '@app-template/core/llm'
+import { AppQueues, AppQueueUrls } from '@app-template/core/queues'
 
 /**
  * The workers' layers, the one every host builds on and the process's, and the queues' polls in a

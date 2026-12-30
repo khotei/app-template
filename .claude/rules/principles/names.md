@@ -3,8 +3,8 @@ paths:
   - "api/**/*.ts"
   - "domain/**/*.ts"
   - "apps/**/*.ts"
-  - "ui/**/*.ts"
-  - "core/**/*.ts"
+  - "application/ui/**/*.ts"
+  - "application/core/**/*.ts"
   - "e2e/**/*.ts"
   - "packages/**/*.ts"
   - "runtime/**/*.ts"
@@ -106,10 +106,10 @@ paths:
     (`head`, `put`); a combinator that runs the computation it is given with a value provided,
     `with<Thing>`, as a library's `withSpan`; a fallback `or<Outcome>`, as a library's `orDie`; a
     builder of one schema declaration named for what it declares (`createdAt()`), as a library
-    names its own column builders (`timestamp()`); a component or a view function of an interface,
-    called to draw one instance of itself, named for what it draws (`PriceTag(h)`). A plain verb
-    for a technical step no kind above names stays (`split`, `join`, `describe` for a value's text,
-    `read` for an outside source: a page, a file, a process's output).
+    names its own column builders (`timestamp()`); a component or a view function of a user
+    interface, called to draw one instance of itself, named for what it draws (`PriceTag(h)`). A
+    plain verb for a technical step no kind above names stays (`split`, `join`, `describe` for a
+    value's text, `read` for an outside source: a page, a file, a process's output).
   - A test's own helper is named for what it gives: an input, an environment, or a value it reads
     off the outcome (`asCustomer(doubles)`, `placedAt(time)`, `totalsOf(rows)`).
   - A conversion of a value into another type that stands for the same thing (a library's error

@@ -9,14 +9,14 @@ named by the argument of `ChatAssistant.layer` (in `apps/workers/workers.layer.t
 `AnthropicLanguageModel` with its settings; what each is sent, a whole `Prompt` of `effect/ai`,
 built in the chat's domain by `ChatPromptBuilder` (`buildReplyPrompt`, `buildSummaryPrompt`,
 `buildTitlePrompt`) over the instructions of `ChatSystemPrompt`; in
-`@app-template/kernel/llm` the call policy, `LlmCall`: `retry`, which each method that asks
+`@app-template/core/llm` the call policy, `LlmCall`: `retry`, which each method that asks
 again names, and `ask`, which every method pipes after it, the composition of `failAsLlmError`
 and `ensureFinished`; and `LlmClient`, Anthropic's client: `layerClientFromKey` (the key given)
 and `layerClientFromConfig` (the same on `ANTHROPIC_API_KEY`, which `WorkersApp.layer` builds
 its assistant on, in the process and the Lambda alike), each metered: each request's usage
 (`LlmRequestUsage`) handed to the record its caller gives
 `LlmUsageMeter.withRequestUsageRecorder` around its calls, read in the request's fiber; in
-`@app-template/kernel/llm/model` its one error, `LlmError`.
+`@app-template/core/llm/model` its one error, `LlmError`.
 The assistant's suite runs over a fake `HttpClient` that returns canned Anthropic bodies, so no
 test needs a key or the network.
 
@@ -107,7 +107,7 @@ a whole pair. A compacted context always holds a summary: one that fails fails t
 answer does, no reply stored and the context left as it was.
 
 No test asks a language model. The system tests' stand and the reply's integration tests run the
-assistant itself over a scripted Anthropic API (`@app-template/kernel/llm/testing`,
+assistant itself over a scripted Anthropic API (`@app-template/core/llm/testing`,
 [tooling.md › Tests](tooling.md#tests)); what each prompt holds, `ChatPromptBuilder`'s suite alone
 shows, and how a request carries it, the assistant's.
 

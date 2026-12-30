@@ -1,12 +1,12 @@
 ---
 paths:
-  - "core/kernel/data/**"
-  - "core/application/*/*/infra/data/**"
+  - "application/core/kernel/data/**"
+  - "application/core/modules/*/*/infra/data/**"
   - "domain/*/*/*/*.ts"
-  - "core/application/*/*/services/**"
-  - "core/application/*/*/use-cases/**"
-  - "core/application/*/*/controllers/**"
-  - "core/packages/db/**"
+  - "application/core/modules/*/*/services/**"
+  - "application/core/modules/*/*/use-cases/**"
+  - "application/core/modules/*/*/controllers/**"
+  - "application/core/packages/db/**"
   - "packages/schema/**"
 ---
 

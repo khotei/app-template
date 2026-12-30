@@ -9,11 +9,11 @@
     { "path": "../../api" },
     { "path": "../../domain" },
     { "path": "../../apps/server" },
-    { "path": "../../core/queues" },
+    { "path": "../../application/core/queues" },
     { "path": "../../apps/workers" },
-    { "path": "../../core/application" },
-    { "path": "../../core/kernel" },
-    { "path": "../../core/packages" },
+    { "path": "../../application/core/modules" },
+    { "path": "../../application/core/kernel" },
+    { "path": "../../application/core/packages" },
     { "path": "../../packages" }
   ]
 }

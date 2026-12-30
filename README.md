@@ -134,14 +134,15 @@ changes it.
 | Folder | What it holds |
 |---|---|
 | `apps/` | the three processes, thin entry points that assemble the layers; `e2e/system` tests them assembled |
-| `core/` | the backend's code that runs as no process: `application` and `kernel`, below, `queues`, the app's list of queues with their handlers, and `packages`, generic database, S3 and queue clients |
+| `application/` | what the app does, started by `apps/`, in two sides that import nothing of each other: `core/`, the backend, and `ui/`, the interfaces |
+| `application/core/` | the backend's code that runs as no process: `modules` and `kernel`, below, `queues`, the app's list of queues with their handlers, and `packages`, generic database, S3 and queue clients |
 | `domain/` | each module's models, errors and pure rules, which the modules, the contract and the interfaces read |
-| `api/` | the API contract, `rest`, which the server serves and `ui/kernel/` calls it by |
-| `core/application/` | the behaviour: the modules `chat`, `user`, `identity` and `usage`, each with the services its entry exports and its tables' repositories, and above them, once a flow orders two modules' writes, its use case in a folder `use-cases/` beside them, which the first one creates |
-| `ui/application/` | what any interface knows of the api: its models and the repositories that call it |
-| `ui/headless/` | what an interface does on a screen, without the screen: the reads, the acts, a screen's state and its texts, over `ui/application/`; the web adds the views |
-| `ui/kernel/`, `ui/packages/` | what the interfaces stand on: the api's client, built from the contract, and the errors its calls end in; what starts a web in the browser, on its server and in Vite (`bootstrap/web`); their settings (`config`), which the stack writes |
-| `core/kernel/` | the settings and the language model's client (`config`, `llm`) and `core/kernel/data`: every table and migration, and the bucket's repository |
+| `api/` | the API contract, `rest`, which the server serves and `application/ui/kernel/` calls it by |
+| `application/core/modules/` | the behaviour: the modules `chat`, `user`, `identity` and `usage`, each with the services its entry exports and its tables' repositories, and above them, once a flow orders two modules' writes, its use case in a folder `use-cases/` beside them, which the first one creates |
+| `application/ui/modules/` | what any interface knows of the api: its models and the repositories that call it |
+| `application/ui/headless/` | what an interface does on a screen, without the screen: the reads, the acts, a screen's state and its texts, over `application/ui/modules/`; the web adds the views |
+| `application/ui/kernel/`, `application/ui/packages/` | what the interfaces stand on: the api's client, built from the contract, and the errors its calls end in; what starts a web in the browser, on its server and in Vite (`bootstrap/web`); their settings (`config`), which the stack writes |
+| `application/core/kernel/` | the settings and the language model's client (`config`, `llm`) and `application/core/kernel/data`: every table and migration, and the bucket's repository |
 | `packages/` | generic tools that know no app, for every side: the codecs and the id schema (`schema`), settings (`config`), test helpers |
 | `runtime/` | the Alchemy stacks (`app.stack.ts`, `app.e2e.stack.ts`); in `apps/`, each app as the stack declares it: the api's and the worker's Lambdas with their inits, the web's site; in `templates/`, the kinds of resource, which know no app (`AuroraDatabase`); in `resources/`, their instances, this app's resources named for their role: the database (each queue by `SQSQueue` for each queue of the app's list); in `common/`, the templates' base class, the processes' commands and env file, and the project's name |
 | `docs/knowledge/` | how the system works today, for a person to read: architecture, data, AWS, AI, telemetry, tooling, testing, regression, process, glossary, roadmap |
@@ -162,9 +163,9 @@ and the interfaces extend it, and every import goes down:
   bun lint and the isolated linker with tsc -b, that refuse some wrong imports, and review, which
   refuses the rest" width="830">
 
-`core/kernel/data` is the one source of truth over the database and the bucket. The isolated linker,
-`tsc -b` and `bun lint` refuse some wrong imports before a review, and review refuses the rest.
-The rules a change most often breaks:
+`application/core/kernel/data` is the one source of truth over the database and the bucket. The
+isolated linker, `tsc -b` and `bun lint` refuse some wrong imports before a review, and review
+refuses the rest. The rules a change most often breaks:
 
 - no rule outside the modules
   ([domain-lives-in-modules](.claude/rules/principles/modules.md#domain-lives-in-modules));

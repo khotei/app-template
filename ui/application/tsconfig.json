@@ -1,9 +1,0 @@
-{
-  "extends": "../../tsconfig.base.json",
-  "compilerOptions": {
-    "rootDir": ".",
-    "outDir": "../../node_modules/.cache/tsc/ui"
-  },
-  "include": ["**/*.ts"],
-  "references": [{ "path": "../../api" }, { "path": "../../domain" }, { "path": "../kernel" }]
-}

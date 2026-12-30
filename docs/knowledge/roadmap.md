@@ -115,7 +115,7 @@ A ticket's branches, their merges and where its rounds stay:
     country, network and TLS fingerprint with no application code; cookie logging stays off, and
     a rate rule is never keyed on the `user_secret` cookie as is, since a WAF log prints the first
     32 characters of a custom key. `LOG_LEVEL` is never `Debug` on a deployed stage:
-    `core/packages/db/db.client.ts` logs every statement's parameters at that level.
+    `application/core/packages/db/db.client.ts` logs every statement's parameters at that level.
   The edge's rules themselves belong to [`identity-cost`](#35-identity-cost).
 
 ### 12. `template-handoff`
@@ -139,9 +139,9 @@ A ticket's branches, their merges and where its rounds stay:
 - **Out of scope.** Sharing between users; assistant-produced files (`assistant-files`, 18).
 - **Paused (2026-11-19).** The owner removed attachments from every ring, to be rethought.
   The redesign starts from the generic core that stayed: `FileRepository` and `FileObject` in
-  `core/kernel/data/file` and the S3 client of `core/packages/aws/s3`, with no bucket deployed. Its
-  first questions: the words for a file and its link, the module that owns them, and the bucket it
-  declares in `runtime/resources/`.
+  `application/core/kernel/data/file` and the S3 client of `application/core/packages/aws/s3`, with
+  no bucket deployed. Its first questions: the words for a file and its link, the module that owns
+  them, and the bucket it declares in `runtime/resources/`.
 - **Inherits from `architecture-audit` (2026-10-27).** A file lives as long as its owner needs it:
   no expiry of unlinked files, so no unbound lifetime or `unbound` S3 tag.
 - **Inherits from `modular-monolith` (2026-10-31, done 2026-11-02).** A module of its own for the
@@ -190,9 +190,9 @@ A ticket's branches, their merges and where its rounds stay:
   any file media type but images, PDF and text.
 - **Inherits from `modular-monolith` (2026-11-02).** The prompts are built by chat's
   `ChatPromptBuilder`, the Anthropic calls live in its assistant `ChatAssistant`,
-  the provider's settings in `core/kernel/llm`; a produced file is stored through `FileRepository` in
-  the data layer, its bytes kept before the row that binds them, since S3 joins no transaction.
-  Files outside a chat reopen this design.
+  the provider's settings in `application/core/kernel/llm`; a produced file is stored through
+  `FileRepository` in the data layer, its bytes kept before the row that binds them, since S3 joins
+  no transaction. Files outside a chat reopen this design.
 - **To weigh.** Turning Office files into text on our side: `.docx`, `.xlsx` and `.pptx` are zip
   archives of XML, which `effect/encoding`'s `Zip` and `Xml` read without a third-party library
   (both `@stability experimental`), on a worker thread by `effect/workers` (`BunWorker`,
@@ -216,7 +216,7 @@ A ticket's branches, their merges and where its rounds stay:
   - **The local stand listens on loopback.** The api's dev server
     (`make app-start`, `make server-dev`) binds every interface.
 - **Out of scope.** A limit on what a user spends (built by `spend-limits`: `RunLimiter` in
-  `core/application/core/chat/services/run-limiter.ts`); what makes a user cost
+  `application/core/modules/core/chat/services/run-limiter.ts`); what makes a user cost
   something ([`identity-cost`](#35-identity-cost)); the AWS stack's own settings
   ([`aws-deployment`](#9-aws-deployment)); the messages' pagination, which is
   [`chat-history`](#48-chat-history); a secret's rotation and
@@ -352,8 +352,8 @@ A ticket's branches, their merges and where its rounds stay:
     `noUnsafeDictionaryType`, `noInlineProvide`, `maxCognitiveComplexity`,
     `maxHalsteadDifficulty`;
   - the 8 unchecked casts outside tests (`@typescript-eslint/no-unsafe-type-assertion`):
-    `core/packages/aws/queue/queues.ts:101`, `:177`, `:210`,
-    `packages/config/config-fields.ts:48`, `:77`, `core/packages/db/db-filter.ts:27`,
+    `application/core/packages/aws/queue/queues.ts:101`, `:177`, `:210`,
+    `packages/config/config-fields.ts:48`, `:77`, `application/core/packages/db/db-filter.ts:27`,
     `packages/schema/schema-model.ts:67`, `packages/schema/schema-row-codec.ts:106`.
 - **The 55 lint rules left**, each by its plugin (`typescript` is `@typescript-eslint/` in
   `bunfig.toml`, an `eslint` rule takes no prefix there):
@@ -403,8 +403,9 @@ A ticket's branches, their merges and where its rounds stay:
   project does not have yet. The owner, on a call of 2026-12-28 (retold): the UI has unit and
   integration tests and, in place of system tests, end-to-end tests on Playwright; a lab of its
   own, when there is time.
-- **Today.** The tests of `ui/` and the web are unit tests, and `e2e/system` calls the api with no browser:
-  its journey begins as a new user, over a language model scripted inside the test's own runtime.
+- **Today.** The tests of `application/ui/` and the web are unit tests, and `e2e/system` calls the
+  api with no browser: its journey begins as a new user, over a language model scripted inside the
+  test's own runtime.
 - **Open questions.** The options were named on the call or while this was written; none is chosen
   or tried.
   - How a test prepares its data and deletes it, and whether that needs an api of its own: a
@@ -452,9 +453,9 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
 
 - **The components are built in levels**, each free to use any level below it, as the owner asked on
   2026-12-29 with Chakra UI as the example: a view, its parts, a case of a UI, a case of the chat, a
-  feature, a screen. The rules of `.claude/rules/ui/` and `ui/CLAUDE.md` say where each stands;
-  the pieces the tickets name are proposals for their labs. Of two tickets naming one piece, the
-  first to start makes it.
+  feature, a screen. The rules of `.claude/rules/ui/` and `application/ui/CLAUDE.md` say where each
+  stands; the pieces the tickets name are proposals for their labs. Of two tickets naming one piece,
+  the first to start makes it.
 - **Errors have no ticket of their own**: each ticket ships its own errors and empty states.
 - **Out of scope.** The Retry button and a repeat of a failed request, which the owner put off;
   files in a chat ([`assistant-files`](#18-assistant-files)); a real sign-in
@@ -463,7 +464,7 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
   stays the fallback, taken only when a run shows `effect/ui` falling short, and on the owner's
   word.
 - **What the browser's bundle holds** is read by no gate (the owner's word, 2026-11-25); the lint
-  zones over the web and `ui/`, and the manifests of the web, `api/` and
+  zones over the web and `application/ui/`, and the manifests of the web, `api/` and
   `domain/`, hold what the browser imports.
 - **Open, and in no ticket yet.** The Cancel button of an answer being waited for (`POST
   /chats/:chatId/runs/:runId/cancel`), and what stands under a cancelled question: the web knows the
@@ -682,12 +683,12 @@ item moves it into its own `Later` and deletes it here.
   repair itself goes ([`dev-as-deploy`](#37-dev-as-deploy)).
 
 - (2026-12-26) When a queue message's handler dies, the line `queue message failed`
-  (`MessageQueue.buildConsume` in `core/packages/aws/queue/message-queue.ts`) names the queue and SQS's
-  message id, not the chat, the message or the user, so an operator cannot tell whose reply failed:
-  the handlers annotate the ids inside their own effect (`core/queues/chat/`, the same three lines in
-  both), and the line is logged outside it. Left as it loses no work. Way out: `buildConsume`
-  annotates the decoded message's fields, as `buildSend` does, and the handlers drop theirs; a queue
-  message holds ids alone, never a text.
+  (`MessageQueue.buildConsume` in `application/core/packages/aws/queue/message-queue.ts`) names the
+  queue and SQS's message id, not the chat, the message or the user, so an operator cannot tell
+  whose reply failed: the handlers annotate the ids inside their own effect
+  (`application/core/queues/chat/`, the same three lines in both), and the line is logged outside
+  it. Left as it loses no work. Way out: `buildConsume` annotates the decoded message's fields, as
+  `buildSend` does, and the handlers drop theirs; a queue message holds ids alone, never a text.
 
 - (2026-12-29) A question whose reply failed or was cancelled is sent with a label of how it ended
   (`ChatMessagePromptBuilder`), in one user turn with the question after it, as `groupMessages` of
@@ -696,7 +697,7 @@ item moves it into its own `Later` and deletes it here.
   and was not run.
 
 - (2026-12-26) A repository's `update` of a list writes each record by a statement of its own, one
-  after another (`DbUpdate.updateEach`, `core/packages/db/db-update.ts`, called by
+  after another (`DbUpdate.updateEach`, `application/core/packages/db/db-update.ts`, called by
   `RunRepository.update`, `ChatRepository.update` and `LlmPriceRepository.update`). The one caller
   with a list is the refresh of the prices, two models today, so nothing is slow. One statement for
   the whole list (Drizzle's `update … from` over the rows as one JSON parameter) ran on an
@@ -725,30 +726,32 @@ item moves it into its own `Later` and deletes it here.
   started again, or the user cancels the Run, which frees the ask alone. And the reply's request
   leaves no usage, so a user's limit and the global budget
   miss it, though [ai.md](ai.md#each-requests-usage) promises a usage for every request the
-  provider may bill: `recordRequests` (`core/kernel/llm/llm.client.ts`) writes one only as the
-  request's effect exits, which a SIGKILL never lets it do (`GET /usage` counted the same calls
-  before and after). Whether the provider billed the request was not seen. Way out, not examined:
-  the delivery that finds the Run `started` and fails it also records the request's worst case, as
-  one interrupted before its answer began leaves.
+  provider may bill: `recordRequests` (`application/core/kernel/llm/llm.client.ts`) writes one only
+  as the request's effect exits, which a SIGKILL never lets it do (`GET /usage` counted the same
+  calls before and after). Whether the provider billed the request was not seen. Way out, not
+  examined: the delivery that finds the Run `started` and fails it also records the request's worst
+  case, as one interrupted before its answer began leaves.
 
 - (2026-12-26) `reply interrupted` never reached the terminal at Ctrl-C under `make app-start`
   (seen by hand, [regression.md](regression.md#known-deviations), F3; the Run is failed correctly
   after the next start), though the reply's handler logs it at Warning on an interrupt
-  (`core/queues/chat/reply-to-message.handler.ts:32-35`). Why the line is lost was not examined.
+  (`application/core/queues/chat/reply-to-message.handler.ts:32-35`). Why the line is lost was not
+  examined.
 
 - (2026-12-26) A load stand: a load run that sends many asks from many users against a stub of the
   language model's provider, so it costs nothing and can be repeated. Today every ask of the running
   app is billed, so how the app behaves under load is unknown: the stress rows of
   [regression.md](regression.md#stress) (many users at once, a backlog of a queue, a provider that
   is slow or refuses, a restart under load, asks sent together near a limit) have never been run. It
-  needs a stub the stack can select, as `LlmClient.layerClientFromKey` (`core/kernel/llm/llm.client.ts`)
-  takes no address for the provider and the tests' scripted one
-  (`@app-template/kernel/llm/testing`) answers only inside a test's runtime; and a driver that makes
-  the users, asks, follows each Run and counts the statuses, the times, the queues' depth and the
-  Runs left active. Ways out for the stub: a small HTTP server and a setting for the provider's
-  address (`AnthropicClient.make` takes `apiUrl`), read beside the key, so the config hook binds it
-  into a Lambda too, which leaves the app's code as it ships, or a second layer of the client the
-  stage picks, which skips the HTTP. The owner's word of 2026-12-26: later, not now.
+  needs a stub the stack can select, as `LlmClient.layerClientFromKey`
+  (`application/core/kernel/llm/llm.client.ts`) takes no address for the provider and the tests'
+  scripted one (`@app-template/core/llm/testing`) answers only inside a test's runtime; and a
+  driver that makes the users, asks, follows each Run and counts the statuses, the times, the
+  queues' depth and the Runs left active. Ways out for the stub: a small HTTP server and a setting
+  for the provider's address (`AnthropicClient.make` takes `apiUrl`), read beside the key, so the
+  config hook binds it into a Lambda too, which leaves the app's code as it ships, or a second layer
+  of the client the stage picks, which skips the HTTP. The owner's word of 2026-12-26: later, not
+  now.
 
 - No case renames a chat over the real database, through its controller or the api
   (`UserChatController.renameChat`; `PATCH /chats/:chatId`); the rule is
@@ -760,19 +763,19 @@ item moves it into its own `Later` and deletes it here.
 - No e2e case has the database refuse a statement in the middle of a list (the price refresh's case,
   `refresh-llm-price.use-case.e2e.ts`, refuses the only one of a list of one, in a transaction),
   which the repositories' docs say ends the list there by its own defect, with no miss named:
-  `RunRepository.update` (`core/application/core/chat/infra/data/run.repository.ts:129`),
+  `RunRepository.update` (`application/core/modules/core/chat/infra/data/run.repository.ts:129`),
   `ChatRepository.update` (`chat.repository.ts:142`) and `LlmPriceRepository.update`
-  (`core/application/supporting/usage/infra/data/llm-price.repository.ts:78`), each by
-  `DbUpdate.updateEach` (`core/packages/db/db-update.ts:12`), whose unit case ends a list at a
-  defect of a double. The owner moved it here at the lab's close. Way out: a list whose middle
-  record its table refuses, the one before it found written and the one after it not.
+  (`application/core/modules/supporting/usage/infra/data/llm-price.repository.ts:78`), each by
+  `DbUpdate.updateEach` (`application/core/packages/db/db-update.ts:12`), whose unit case ends a
+  list at a defect of a double. The owner moved it here at the lab's close. Way out: a list whose
+  middle record its table refuses, the one before it found written and the one after it not.
 
 - No e2e case hands one Run twice in a list (`RunRepository.update`,
-  `core/application/core/chat/infra/data/run.repository.ts:129`), an outcome a caller sees of
-  `concurrency: 1` in `DbUpdate.updateEach` (`core/packages/db/db-update.ts:17`): the later of the
-  two is stored. A unit case holds only that each record starts once the one before it ended. The
-  owner moved it here at the lab's close. Way out: one Run in two states in one list, the later read
-  back.
+  `application/core/modules/core/chat/infra/data/run.repository.ts:129`), an outcome a caller sees
+  of `concurrency: 1` in `DbUpdate.updateEach` (`application/core/packages/db/db-update.ts:17`): the
+  later of the two is stored. A unit case holds only that each record starts once the one before it
+  ended. The owner moved it here at the lab's close. Way out: one Run in two states in one list, the
+  later read back.
 
 - (2026-12-29) A chat deleted between its Run's start and the reply's first read of the chat still
   ends in one `queue message failed` with `ChatNotFoundError`, and one more delivery, skipped
@@ -794,7 +797,7 @@ row, the first below.
 - An event the library cannot decode (a stop reason, a kind of block its schema does not know)
   leaves no row where it comes in one chunk with `message_start`, or is that event: the failure
   loses the chunk, so the request reads as never answered and is sent three times; elsewhere it is
-  billed as partly answered — `core/kernel/llm/llm.client.ts` (`foldEvent`).
+  billed as partly answered — `application/core/kernel/llm/llm.client.ts` (`foldEvent`).
 
 Prices:
 
@@ -915,9 +918,10 @@ For `aws-deployment` (9), and the decision
 [fact-sent-after-its-commit](../../.claude/rules/principles/deliveries.md#fact-sent-after-its-commit).
 
 - **The option.** Effect's `PersistedQueue` (`effect/persistence`) with `layerStoreSql` keeps the
-  queue messages in a Postgres table and replaces our queue: `core/packages/aws/queue` (`MessageQueue`,
-  `Queues` and `HandledQueue` over SQS), the events' sends beside the queues' definitions, and the
-  SQS queues, their dead letters and the worker Lambdas' event source mappings in `runtime/`.
+  queue messages in a Postgres table and replaces our queue: `application/core/packages/aws/queue`
+  (`MessageQueue`, `Queues` and `HandledQueue` over SQS), the events' sends beside the queues'
+  definitions, and the SQS queues, their dead letters and the worker Lambdas' event source mappings
+  in `runtime/`.
 - **What Postgres would bring.**
   - The queued event commits with its record: `offer` writes through the current `SqlClient`, so
     inside the send's transaction (assumed from the code, to prove by one test over Postgres), and a
@@ -987,13 +991,14 @@ For `aws-deployment` (9).
 - **The need.** Telemetry a person reads locally, an agent (Claude Code) queries from the
   terminal while it debugs, and the deployed app shows on AWS; the user works in Vim.
 - **Facts.** No tracer is installed (`telemetry-minimal`'s left with the move to Alchemy), though
-  every `Effect.fn('<name>')` opens a span (71 call lines in `core/application`, `core/kernel` and `apps`,
-  2026-12-26). `Otlp.layer({ baseUrl, resource, headers, compression })`
-  sends logs, metrics and traces over OTLP/HTTP and takes an `HttpClient`; `Logger.consoleJson`
-  writes JSON lines. AWS takes OTLP/HTTP at `https://xray.<region>.amazonaws.com/v1/traces` and
-  `https://logs.<region>.amazonaws.com/v1/logs`, signed with SigV4; ECS and Lambda ship stdout
-  to CloudWatch Logs. Grafana's `mcp-grafana` queries Loki; a community `lgtm-mcp` also reads
-  Tempo traces. Not checked: an AWS MCP server for CloudWatch Logs and X-Ray.
+  every `Effect.fn('<name>')` opens a span (71 call lines in `application/core/modules`,
+  `application/core/kernel` and `apps`, 2026-12-26). `Otlp.layer({ baseUrl, resource, headers,
+  compression })` sends logs, metrics and traces over OTLP/HTTP and takes an `HttpClient`;
+  `Logger.consoleJson` writes JSON lines. AWS takes OTLP/HTTP at
+  `https://xray.<region>.amazonaws.com/v1/traces` and `https://logs.<region>.amazonaws.com/v1/logs`,
+  signed with SigV4; ECS and Lambda ship stdout to CloudWatch Logs. Grafana's `mcp-grafana` queries
+  Loki; a community `lgtm-mcp` also reads Tempo traces. Not checked: an AWS MCP server for
+  CloudWatch Logs and X-Ray.
 - **Options to weigh.** A local backend with an HTTP query API (Grafana's `otel-lgtm` image, or
   Jaeger for traces only) behind `make` targets that print a trace or a trace's logs as compact
   text, against an MCP server; JSON logs on stdout carrying trace ids, so `make app-start`'s output
@@ -1027,8 +1032,9 @@ For `aws-deployment` (9).
   compiler; no migration is generated, so `make migration` and `make migration-check` go; enum
   values, limits and an index's predicate are written twice, with nothing tying them.
 - **Today.** The domain models the tables store are `Model.Class` already, a user's credential alone
-  a plain type, and no entity stands between table and model but `core/kernel/data/file/file.entity.ts`,
-  so of the two versions only the one on Effect alone is left to build.
+  a plain type, and no entity stands between table and model but
+  `application/core/kernel/data/file/file.entity.ts`, so of the two versions only the one on Effect
+  alone is left to build.
 - **Check before deciding.** The diffs of this version and one on Drizzle, on one slice; a guard
   against the migrator's skip; one task (a column and a filter on it) given to an agent on
   each, its errors and time to green counted.

@@ -3,7 +3,7 @@ import { Command, Router, UiSchema } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 
 import { ChatId } from '@app-template/domain/chat'
-import { PageFrame } from '@app-template/ui-packages/web-kit/page-frame.view'
+import { PageFrame } from '@app-template/ui/web-kit'
 
 import { AskForm, AskFormBroken } from '#chat'
 import { PagesRoute } from '#pages/pages.route'

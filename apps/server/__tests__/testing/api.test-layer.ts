@@ -3,9 +3,9 @@ import { type Config, Effect, Layer } from 'effect'
 import { Cookies, HttpRouter } from 'effect/http'
 
 import { layerApiClientTest } from '@app-template/api/rest/testing'
-import { UserChatController } from '@app-template/application/chat'
-import { IdentityAuthenticator } from '@app-template/application/identity'
-import { UserLlmUsageCalculator } from '@app-template/application/usage'
+import { UserChatController } from '@app-template/core/chat'
+import { IdentityAuthenticator } from '@app-template/core/identity'
+import { UserLlmUsageCalculator } from '@app-template/core/usage'
 import { owner } from '@app-template/domain/chat/testing'
 import { IdentityClaims, IdentityUnknownError } from '@app-template/domain/identity'
 

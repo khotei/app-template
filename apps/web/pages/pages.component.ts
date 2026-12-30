@@ -3,16 +3,13 @@ import { Router, UiSchema } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 import { ToastProvider } from 'effect/ui/kit'
 
-import { InlineAlert } from '@app-template/ui-packages/web-kit/card.view'
-import { CenteredPage } from '@app-template/ui-packages/web-kit/centered-page.view'
-import { Toasts } from '@app-template/ui-packages/web-kit/toasts.view'
+import { CenteredPage, InlineAlert, Toasts } from '@app-template/ui/web-kit'
 
-import { ApiClientNotifier } from '#pages/api-client-notifier.component'
+import { ApiFailureNotifier } from '#pages/api-failure-notifier.component'
 import { ChatPage } from '#pages/chat/chat.page'
 import { HomePage } from '#pages/home/home.page'
 import { IdentityGate } from '#pages/identity-gate.component'
 import { PagesRoute } from '#pages/pages.route'
-import { UserUnknownNotifier } from '#pages/user-unknown-notifier.component'
 
 const PagesMessage = UiSchema.TaggedEnum({ ChangedRoute: { route: PagesRoute } })
 
@@ -45,8 +42,7 @@ export const Pages = Html.component({
     return ToastProvider(h, {
       view: (toastProvider) =>
         h.div.children(
-          IdentityGate(h, { slots: { page: [Page, UserUnknownNotifier(h, {})] } }),
-          ApiClientNotifier(h, {}),
+          IdentityGate(h, { slots: { page: [Page, ApiFailureNotifier(h, {})] } }),
           Toasts(h, toastProvider),
         ),
     })

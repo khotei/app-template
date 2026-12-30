@@ -1,9 +1,9 @@
 ---
 paths:
-  - "core/application/**/*.ts"
+  - "application/core/modules/**/*.ts"
   - "apps/**/*.ts"
-  - "ui/**/*.ts"
-  - "core/queues/**/*.ts"
+  - "application/ui/**/*.ts"
+  - "application/core/queues/**/*.ts"
   - "scripts/**/*.ts"
 ---
 

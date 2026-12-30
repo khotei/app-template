@@ -3,8 +3,8 @@ paths:
   - "api/**/*.ts"
   - "domain/**/*.ts"
   - "apps/**/*.ts"
-  - "ui/**/*.ts"
-  - "core/**/*.ts"
+  - "application/ui/**/*.ts"
+  - "application/core/**/*.ts"
   - "e2e/**/*.ts"
   - "packages/**/*.ts"
   - "runtime/**/*.ts"
@@ -44,7 +44,7 @@ paths:
   - Behaviour that is the unit's own purpose is outside this rule, even when every holder needs
     it: a check every call of the operation must pass (of the record it acts on, of a total over
     other records such as a quota or a budget, of another module's answer) is a line of the
-    operation; a check only some callers need stays a composed unit. A wrap of an application unit
+    operation; a check only some callers need stays a composed unit. A wrap of a module's unit
     adds only what changes how each call runs, never whether it is allowed.
   - A refusal around a library's client, and a transport's pipeline that recognises or refuses the
     caller before any handler runs (a middleware), are outside this rule.

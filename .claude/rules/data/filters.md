@@ -1,8 +1,8 @@
 ---
 paths:
-  - "core/kernel/data/**"
-  - "core/application/*/*/infra/data/**"
-  - "core/packages/db/**"
+  - "application/core/kernel/data/**"
+  - "application/core/modules/*/*/infra/data/**"
+  - "application/core/packages/db/**"
 ---
 
 # Data: a where's one filter

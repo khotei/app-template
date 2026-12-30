@@ -1,9 +1,9 @@
 # packages
 
 Generic, project-agnostic building blocks and their test support, which every side takes; one the
-backend alone takes is in `core/packages/`, in the same form. A package knows no app: what is this
-app's lives in `core/kernel/` (its settings) or `runtime/` (its resources and their names), and a package
-takes it as a parameter.
+backend alone takes is in `application/core/packages/`, in the same form. A package knows no app:
+what is this app's lives in `application/core/kernel/` (its settings) or `runtime/` (its resources
+and their names), and a package takes it as a parameter.
 
 - A package imports only those below it: `schema` lowest, then `config`; `testing` is test support
   over `schema`.

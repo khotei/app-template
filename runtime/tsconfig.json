@@ -10,18 +10,18 @@
       "path": "../apps/server"
     },
     {
-      "path": "../core/queues"
+      "path": "../application/core/queues"
     },
     {
-      "path": "../ui/packages"
+      "path": "../application/ui/packages"
     },
     {
       "path": "../apps/workers"
     },
     {
-      "path": "../core/kernel"
+      "path": "../application/core/kernel"
     },
-    { "path": "../core/packages" },
+    { "path": "../application/core/packages" },
     { "path": "../packages" }
   ]
 }

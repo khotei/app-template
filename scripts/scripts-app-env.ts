@@ -1,7 +1,7 @@
 import { Data } from 'effect'
 import { CliError } from 'effect/cli'
 
-import { appEnvFilePath } from '@app-template/kernel/config'
+import { appEnvFilePath } from '@app-template/core/config'
 
 export class AppEnvMissingError extends Data.TaggedError('AppEnvMissingError') {
   override get [CliError.userMessage]() {

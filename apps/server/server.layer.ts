@@ -4,17 +4,17 @@ import { HttpRouter } from 'effect/http'
 import { HttpApiBuilder } from 'effect/http-api'
 
 import { Api } from '@app-template/api/rest'
-import { UserChatController, UserRunLimit } from '@app-template/application/chat'
-import { IdentityAuthenticator } from '@app-template/application/identity'
+import { MessageQueue } from '@app-template/core/aws/queue'
+import { UserChatController, UserRunLimit } from '@app-template/core/chat'
+import { AppEnv, MinimumLogLevelFromConfig } from '@app-template/core/config'
+import { DatabaseClient } from '@app-template/core/data'
+import { IdentityAuthenticator } from '@app-template/core/identity'
+import { AppQueues, AppQueueUrls } from '@app-template/core/queues'
 import {
   LlmUsageGlobalBudget,
   UserLlmUsageCalculator,
   UserLlmUsageLimit,
-} from '@app-template/application/usage'
-import { MessageQueue } from '@app-template/core-packages/aws/queue'
-import { AppEnv, MinimumLogLevelFromConfig } from '@app-template/kernel/config'
-import { DatabaseClient } from '@app-template/kernel/data'
-import { AppQueues, AppQueueUrls } from '@app-template/queues'
+} from '@app-template/core/usage'
 
 import { ChatHandler } from '#server/chat/chat.handler'
 import { HealthHandler } from '#server/health/health.handler'

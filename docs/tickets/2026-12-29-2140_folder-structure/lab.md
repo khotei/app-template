@@ -166,10 +166,11 @@ zone it changes, as a zone on a dead path passes every gate.
 | L4 | The UI takes ids, statuses and checks from `domain/chat` · visible: `make check`, the page's ask form | minimal | build | in progress |
 | L5 | `ui/kernel/web-bootstrap` is `ui/kernel/bootstrap/web` · visible: the page starts | minimal | build | in progress |
 | L6 | `UiMessage` is made of the domain's `Message`, as `ApiMessage` is · visible: a chat as before | hard | build | in progress |
-| L7 | Later: the items of the open list the owner picks | hard | build | todo |
+| L7 | `core/` and `ui/` stand in `application/`, their inner `application/` is `modules/`, and each is one workspace · visible: `make check`, the page starts | minimal | build | in progress |
+| L8 | Later: the items of the open list the owner picks | hard | build | todo |
 
-Resume: L1 to L6 wait for the owner's review, PRs 273 to 278, each on the one before; `main` with PR 272
-is in all six. Reread `SKILL.md`, `step.md`, `branches.md`, `review.md`.
+Resume: L1 to L7 wait for the owner's review, PRs 273 to 278 and L7's, each on the one before; `main`
+with PR 272 is in all seven. Reread `SKILL.md`, `step.md`, `branches.md`, `review.md`.
 
 ## L1 — The domain, the contract and the backend's own parts
 
@@ -300,6 +301,59 @@ of its json variant. The UI's own classes and its `MessageFactory` go.
   request is answered, and a new loss starts its 5 s again. The kernel is without `effect/ui` again,
   its zones as before L6.9. Over the card of 2026-12-28 that held a loss per request.
 
+## L7 — The app's logic in one folder
+
+```text
+application/core/{modules,kernel,packages,queues}   was core/{application,kernel,packages,queues}
+application/ui/{modules,headless,kernel,packages}   was ui/{application,headless,kernel,packages}
+```
+
+- `[D]` 2026-12-30 "What do you think to join into single folder core and ui?", and to the answer that a
+  common folder hints at a link they lack: "but same you could tell for apps? I want join it as this is
+  main app logic". The name, over the proposed `product/`: "application I think is better".
+- `[D]` 2026-12-30 The inner folders are `modules/`, "Ok, and anywheree instead of application": the
+  package `@app-template/application` is `@app-template/modules` too, over the `[D:ai]` below that kept
+  it. `@app-template/ui`, whose folder is `application/ui/modules`, holds no such word and stays.
+- `[A:ai]` Every lint zone and every rule's `paths:` match as many files as before the move, counted by a
+  script over both trees; a probe of the zone over `effect/ui` was refused.
+- `[D]` 2026-12-30 "Audit rules and update them". Two passes (`opus medium`) read every rule and every
+  `CLAUDE.md` whole, a third the move. Changed on it: "application" said of the flows, "interface" of a
+  user's, the order of `api/`; `writes`, `deliveries` and `tests/backend` no longer load where nothing
+  is stored, and `deploy` loads on a module's `infra/`; an import of a part the order sets apart is
+  refused by the rule too.
+- `[D]` 2026-12-30 Each side is one workspace, `@app-template/core` and `@app-template/ui`, and a
+  specifier is its name and a short path: "app-tempalate is start! anything else should respect it"
+  (over the scopes `@core/…` and `@ui/…`, proposed to keep eight manifests), "make export via index,
+  without deep where it is possible", "and leave testing etc", "/core/chat /ui/chat". What a reader
+  must not load stays behind an entry of its own (the rule `module-publishes-a-small-surface` says
+  so now): test support, `/data/migrations`, `/llm/model`, `/chat/queues`,
+  `bootstrap/{browser,server,vite}`, `styles.css`.
+- `[D]` 2026-12-30 `kernel` and `packages` leave the specifier as `modules` did, "ok", after
+  "Research how top-companies do when organise monorepos and modules" (two researchers, `opus
+  high`): of 14 open monorepos none has such a segment (Kibana's `src/core/packages/http/server` is
+  `@kbn/core-http-server`), and `@medusajs/framework` has `/config`, `/database`, `/jobs`, `/http`
+  side by side. The cut by side and layer stays, though most cut by feature first: `domain/` is the
+  common root, and the sides keep server code out of the page.
+- `[D:ai]` The cost: one manifest links every library to every folder of a side, and `exports` no
+  longer hides a file inside it. In their place stand the `references` of a `tsconfig.json` per
+  folder and 15 lint zones. The review (`opus high`) probed 56 imports: an index inside `kernel/data/` and four
+  libraries were still open, and are closed; a type written `import('…')` passes every zone.
+- `[D]` 2026-12-30 The client tells facts alone, "onRequest onSuccseed onFail", and what a failure
+  means is the interfaces' ("called (user) will decide by him self when it lost in headles create
+  such component (this is more like business rule)"): `ApiFailurePolicy.isLost` (no answer, a 5xx)
+  and `isUserUnknown` (a 401) in `headless/generic/api-failure`. Over L6.8's `ApiClient.on` with
+  four kinds.
+- `[D]` 2026-12-30 One subscription over both rules and one handler for both, "or api lost or user
+  unknown -> message(event)": `ApiFailure.on((event) => …)`, the event a `LostApi` or a
+  `LostIdentity` with the request's method, address and status. Over a subscription for each kind,
+  and over a handler for each (L7.8).
+- `[D:ai]` So one component, `ApiFailureNotifier`, says both, in the `page` slot of `IdentityGate`,
+  as a 401 before the user is known is the recognition's to say. The cost: an api lost while the
+  page opens is said by the screen in its place alone, no longer by a notice over it too.
+- `[D:ai]` It is a rule and its subscription, no component: the toast is of `effect/ui/kit`, which
+  `headless/` may not import, and a terminal has none. Told to the owner. `onRequest` is the moment
+  a request is sent; nothing listens to it yet, and it stands on the owner's word.
+
 ## Knowledge
 
 - `[D]` 2026-12-29 The UI's reuse of the backend's domain is part of this lab, with no PR of its own:
@@ -328,7 +382,7 @@ of its json variant. The UI's own classes and its `MessageFactory` go.
   by a merge forward with `git -c merge.directoryRenames=true merge`.
 - `[D:ai]` 2026-12-30 The packages stay `@app-template/application` and `@app-template/kernel`,
   though they stand in `core/`: a new name would touch 128 import lines and every open PR of the
-  backend, and tell a reader nothing the folder does not.
+  backend, and tell a reader nothing the folder does not. Replaced at L7.
 - `[D]` 2026-12-29 The end-to-end tests stand at the root, `e2e/system` now, a web's and a terminal's
   beside it later: "end-to-end вынести на самый верхний уровень"; and the queues, which run nothing,
   are the backend's, `core/queues`, his "что-то вроде core". Over the line of Assumed that kept

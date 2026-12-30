@@ -43,9 +43,9 @@
     // globalTimers, globalConsole and globalRandom repeat in plain code what their InEffect twins
     // hold. A test, e2e/system whole, may build a date or an id of its own, so tests are exempt
     // from the ban on the ambient date, id, fetch and environment, but for those of domain/, api/,
-    // core/application/, core/queues and ui/, which need none. strictEffectProvide
-    // is off where a process, a command or a resource is put together, which provides its layers
-    // so.
+    // application/core/modules/, application/core/queues and application/ui/, which need none.
+    // strictEffectProvide is off where a process, a command or a resource is put together, which
+    // provides its layers so.
     "plugins": [
       {
         "name": "@effect/language-service",
@@ -128,9 +128,9 @@
             "exclude": [
               "domain/**/*.ts",
               "api/**/*.ts",
-              "core/application/**/*.ts",
-              "core/queues/**/*.ts",
-              "ui/**/*.ts"
+              "application/core/modules/**/*.ts",
+              "application/core/queues/**/*.ts",
+              "application/ui/**/*.ts"
             ],
             "options": {
               "diagnosticSeverity": {
@@ -159,7 +159,7 @@
             "include": [
               "apps/*/*.main.ts",
               "packages/**/*.ts",
-              "core/packages/**/*.ts",
+              "application/core/packages/**/*.ts",
               "runtime/**/*.ts",
               "scripts/**/*.ts"
             ],

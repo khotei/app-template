@@ -8,10 +8,10 @@
   "references": [
     { "path": "../../api" },
     { "path": "../../domain" },
-    { "path": "../../core/application" },
-    { "path": "../../core/kernel" },
-    { "path": "../../core/packages" },
+    { "path": "../../application/core/modules" },
+    { "path": "../../application/core/kernel" },
+    { "path": "../../application/core/packages" },
     { "path": "../../packages" },
-    { "path": "../../core/queues" }
+    { "path": "../../application/core/queues" }
   ]
 }

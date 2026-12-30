@@ -13,11 +13,11 @@ export default defineConfig({
     experimental: { nodeLoader: false, viteModuleRunner: false },
     /*
      * What `--changed` runs every test for, as no import leads to it: each manifest but an
-     * interface's (`ui/*`, `apps/web`) and the lockfile, the migrations and the web's `index.html`, which
-     * tests read as files, and what starts the runs. Vitest adds its own config.
+     * interface's (`application/ui`, `apps/web`) and the lockfile, the migrations and the web's
+     * `index.html`, which tests read as files, and what starts the runs. Vitest adds its own config.
      */
     forceRerunTriggers: [
-      `${import.meta.dirname}/{,*/,apps/!(web)/,{core,e2e}/*/}package.json`,
+      `${import.meta.dirname}/{,*/,application/core/,{apps/!(web),e2e/*}/}package.json`,
       `${import.meta.dirname}/{bun.lock,Makefile,.github/workflows/ci.yml}`,
       '**/kernel/data/migrations/**',
       '**/apps/web/index.html',

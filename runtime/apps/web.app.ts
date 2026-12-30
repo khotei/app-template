@@ -4,9 +4,9 @@ import * as AWS from '@alchemy.run/aws'
 import * as Output from 'alchemy/Output'
 import { Stage } from 'alchemy/Stage'
 
-import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
+import { AlchemyStage, type StageKind } from '@app-template/core/config'
 import { ConfigFields } from '@app-template/packages/config'
-import { UiEnv } from '@app-template/ui-packages/config'
+import { UiEnv } from '@app-template/ui/config'
 
 import { apiDeadline } from '#runtime/apps/api-deadline'
 import { AppEnvResource } from '#runtime/common/app-env'
@@ -29,14 +29,16 @@ const buildSiteProps = ({ resolve }: Path.Path) =>
 const buildWebMemo = ({ resolve }: Path.Path) => ({
   include: [
     '**/*',
-    resolve(import.meta.dir, '../../ui/{application,headless}/{core,supporting,generic}/**'),
-    resolve(import.meta.dir, '../../ui/kernel/{api-client,bootstrap/web}/**'),
-    resolve(import.meta.dir, '../../ui/packages/{config,web-kit}/**'),
+    resolve(
+      import.meta.dir,
+      '../../application/ui/{modules,headless}/{core,supporting,generic}/**',
+    ),
+    resolve(import.meta.dir, '../../application/ui/kernel/{api-client,bootstrap/web}/**'),
+    resolve(import.meta.dir, '../../application/ui/packages/{config,web-kit}/**'),
     resolve(import.meta.dir, '../../api/rest/**'),
     resolve(import.meta.dir, '../../domain/{core,supporting,generic}/**'),
     resolve(import.meta.dir, '../../packages/{config,schema}/**'),
-    resolve(import.meta.dir, '../../ui/{application,headless,kernel,packages}/package.json'),
-    resolve(import.meta.dir, '../../{api,domain,packages}/package.json'),
+    resolve(import.meta.dir, '../../{api,application/ui,domain,packages}/package.json'),
   ],
   lockfile: true,
 })

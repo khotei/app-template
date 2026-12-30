@@ -8,8 +8,8 @@ import {
   ChatScreenPolicy,
   ChatText,
   ListMessages,
-} from '@app-template/ui-headless/chat/logic'
-import { PageFrame } from '@app-template/ui-packages/web-kit/page-frame.view'
+} from '@app-template/ui/headless/chat'
+import { PageFrame } from '@app-template/ui/web-kit'
 
 import { AskForm } from '#chat/ask-form.component'
 import { AskFormBroken } from '#chat/ask-form.view'
