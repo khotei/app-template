@@ -264,6 +264,8 @@ of its json variant. The UI's own classes and its `MessageFactory` go.
   still holds the fields the type leaves out; a field a screen comes to need is added to the type alone.
 - `[R]` 2026-12-30 One pass over 67d7fef6 (`opus medium`) found no change a user sees. Fixed from it: a
   repository test that no longer saw the order, the type `isActive` narrows to, two lines of docs.
+- `[D]` 2026-12-30 "yes": `query-answers-the-interfaces-model` asks for a repository that answers the
+  model, no longer one that assembles it from the api's answer.
 - `[N:ai]` `RunPolicy.isActive` reads the status alone, so the UI asks the domain's rule of `run`.
 
 ## Knowledge
@@ -302,8 +304,6 @@ of its json variant. The UI's own classes and its `MessageFactory` go.
 
 ## Later
 
-- `query-answers-the-interfaces-model` asks for a repository "that assembles that model from the api's
-  answer", and the chat's answers one that is the model already — L6 — waits for the owner's word
 - The domain's errors carry `httpApiStatus`, a transport's fact in the innermost ring —
   `domain/*/*/` — open
 - The backend's imports by `#` rewrite the same lines, so their PR goes after this lab's moves — the
