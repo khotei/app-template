@@ -9,11 +9,12 @@ import {
   ChatText,
   ListMessages,
 } from '@app-template/ui/headless/chat'
-import { PageFrame } from '@app-template/ui/web-kit'
+import { MessageList, PageFrame } from '@app-template/ui/web-kit'
 
 import { AskForm } from '#chat/elements/ask-form/ask-form.component'
 import { AskFormBroken } from '#chat/elements/ask-form/ask-form.view'
-import { Messages } from '#chat/elements/messages/messages.view'
+import { ChatMessage } from '#chat/elements/chat-message/chat-message.view'
+import { ChatNewsLine } from '#chat/elements/chat-news/chat-news.view'
 
 /**
  * An open chat: its messages, what stands under them in the state it is in, and the form that asks
@@ -27,7 +28,10 @@ export const ChatNoDeps = Html.component(ChatLogic).make({
     return PageFrame(h, {
       content: [
         h.div.class('flex grow flex-col gap-6 py-6').children(
-          ...Messages(h, { messages: screen.messages, news }),
+          ChatNewsLine(h, news),
+          MessageList(h)
+            .class('gap-6')
+            .children(Arr.map(screen.messages, (message) => ChatMessage(h, message))),
           ChatScreen.match(screen, {
             Loading: () => Slot.children(h.slots.loading),
             NotFound: () => Slot.children(h.slots.notFound),
