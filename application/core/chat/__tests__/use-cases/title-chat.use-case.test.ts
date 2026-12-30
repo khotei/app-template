@@ -53,7 +53,7 @@ describe('TitleChatUseCase', () => {
         // Older than the write, so a titled chat that took new times differs.
         const read = new Chat({
           ...chat,
-          context: Option.some({ compacted: 'A summary.', headMessageId: firstMessage.id }),
+          compacted: Option.some({ headMessageId: firstMessage.id, summary: 'A summary.' }),
           createdAt: DateTime.makeUnsafe(-2000),
           updatedAt: DateTime.makeUnsafe(-1000),
         })
@@ -189,7 +189,7 @@ describe('TitleChatUseCase', () => {
     it.effect('of a chat whose context a reply compacted during the ask keeps that context', () => {
       const compacted = new Chat({
         ...chat,
-        context: Option.some({ compacted: 'A summary.', headMessageId: firstMessage.id }),
+        compacted: Option.some({ headMessageId: firstMessage.id, summary: 'A summary.' }),
       })
       const assistant = recordChatAssistant({ title: Effect.succeed(lisbonWeekend) })
       const meter = recordBilledOwners()

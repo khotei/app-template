@@ -5,7 +5,7 @@ import { Message } from '#chat/domain/message/message.model'
 import { Run } from '#chat/domain/run/run.model'
 
 /** A message as a language model is sent it: who wrote it and its text. */
-export type ContextMessage = Types.Simplify<Pick<Message, 'author' | 'text'>>
+export type MessagePrompt = Types.Simplify<Pick<Message, 'author' | 'text'>>
 
 /** The messages of a chat's context, as a language model is sent them. */
 export class ChatMessagePromptBuilder {
@@ -13,12 +13,12 @@ export class ChatMessagePromptBuilder {
   static readonly summaryLead =
     'Earlier messages of this conversation are not shown to you. A summary of them:'
 
-  static readonly cancelledLabel: ContextMessage = {
+  static readonly cancelledLabel: MessagePrompt = {
     author: 'user',
     text: '[The user stopped this request before it was answered]',
   }
 
-  static readonly failedLabel: ContextMessage = {
+  static readonly failedLabel: MessagePrompt = {
     author: 'user',
     text: '[This request failed with an error and was not answered]',
   }
@@ -28,7 +28,7 @@ export class ChatMessagePromptBuilder {
    * ended, as the model would else see two questions in a row and not why. The label is a message
    * of its own, so the question stays as it was sent before and the provider's cached prefix holds.
    */
-  static readonly buildContextMessages = (message: Message): ReadonlyArray<ContextMessage> =>
+  static readonly buildMessages = (message: Message): ReadonlyArray<MessagePrompt> =>
     Message.match(message, {
       assistant: (reply) => [reply],
       user: (question) =>
@@ -42,24 +42,21 @@ export class ChatMessagePromptBuilder {
     })
 
   /**
-   * The messages of a prompt over the chat's context: `messages`, the chat's from where
-   * `compacted` starts, each as it is sent, opened by a user's message that holds its summary, once
-   * the chat holds one.
+   * The messages of a prompt over a chat's context, each as it is sent, opened by a user's message
+   * that holds the summary, once the chat is compacted.
    */
-  static readonly buildPrompt = (
-    compacted: Option.Option<ChatContext>,
-    messages: ReadonlyArray<Message>,
-  ): ReadonlyArray<ContextMessage> => {
-    const sent = Arr.flatMap(messages, (message) =>
-      ChatMessagePromptBuilder.buildContextMessages(message),
-    )
+  static readonly buildPrompt = ({
+    compacted,
+    messages,
+  }: ChatContext): ReadonlyArray<MessagePrompt> => {
+    const sent = Arr.flatMap(messages, (message) => ChatMessagePromptBuilder.buildMessages(message))
 
     return Option.match(compacted, {
       onNone: () => sent,
-      onSome: (context) =>
+      onSome: ({ summary }) =>
         Arr.prepend(sent, {
           author: 'user',
-          text: `${ChatMessagePromptBuilder.summaryLead}\n\n${context.compacted}`,
+          text: `${ChatMessagePromptBuilder.summaryLead}\n\n${summary}`,
         }),
     })
   }

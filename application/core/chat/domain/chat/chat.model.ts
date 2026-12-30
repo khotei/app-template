@@ -4,7 +4,7 @@ import { Model } from 'effect/schema'
 import { UserId } from '@app-template/application/user/domain'
 import { SchemaField } from '@app-template/packages/schema'
 
-import { ChatContext } from '#chat/domain/chat-context/chat-context.model'
+import { ChatCompacted } from '#chat/domain/chat-compacted/chat-compacted.model'
 import { ChatId } from '#chat/domain/chat/chat.util'
 import { textPattern } from '#chat/domain/message/message.util'
 import { Run } from '#chat/domain/run/run.model'
@@ -31,12 +31,12 @@ export class ChatNotFoundError extends Schema.TaggedError<ChatNotFoundError>()(
 }
 
 /**
- * A chat as `chats` holds it, read with its newest Run: an update writes its title and its
- * context both, as read, and `updatedAt`; no json variant holds `context`.
+ * A chat as `chats` holds it, read with its newest Run: an update writes its title and what
+ * is compacted both, as read, and `updatedAt`; no json variant holds `compacted`.
  */
 export class Chat extends Model.Class<Chat>('Chat')({
   /** None until the chat's context is compacted: a reply then sends every message. */
-  context: Schema.OptionFromNullOr(ChatContext).pipe(Model.Sensitive),
+  compacted: Schema.OptionFromNullOr(ChatCompacted).pipe(Model.Sensitive),
   createdAt: Model.DateTimeInsertFromDate,
   id: Model.UuidV7Insert(ChatId),
   /** The newest Run, read with the chat and never written; none only in a chat stored empty. */

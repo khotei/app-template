@@ -1,14 +1,14 @@
 import { Array as Arr, Number as Num, Option, pipe } from 'effect'
 
+import type { ChatCompacted } from '#chat/domain/chat-compacted/chat-compacted.model'
 import { ChatContextPolicy, type ContextUsage } from '#chat/domain/chat-context/chat-context-policy'
-import type { ChatContext } from '#chat/domain/chat-context/chat-context.model'
 import { Message } from '#chat/domain/message/message.model'
 import { Run } from '#chat/domain/run/run.model'
 
 /** A compaction a reply calls for: what its summary is asked from, and the messages that remain. */
 export interface ChatCompaction {
   /** The context the chat held, whose summary the new one carries over. */
-  readonly compacted: Option.Option<ChatContext>
+  readonly compacted: Option.Option<ChatCompacted>
   readonly toSummarise: ReadonlyArray<Message>
   /** The first is the context's new head. */
   readonly remain: Arr.NonEmptyReadonlyArray<Message>
@@ -86,7 +86,7 @@ export class ChatCompactionBuilder {
       tokensLimit,
       usage,
     }: {
-      readonly compacted: Option.Option<ChatContext>
+      readonly compacted: Option.Option<ChatCompacted>
       readonly tokensLimit: number
       readonly usage: ContextUsage
     },

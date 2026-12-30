@@ -54,7 +54,7 @@ The tables are the one declaration of the schema: the migrations are generated f
   spaces only: `chats_title_check` caps no length, where `ChatTitle` trims every whitespace and caps
   the length, and `messages_text_check` lets through a text of tabs or line breaks alone, which
   `Message`'s text refuses as blank. A `jsonb` column
-  (`chats.context`, `runs.failure`, `runs.usage`) has none
+  (`chats.compacted`, `runs.failure`, `runs.usage`) has none
   ([invariant-held-by-the-database](../../.claude/rules/data/tables.md#invariant-held-by-the-database)).
   A row written past them can hold what a read then refuses. A `model` column is text in
   the model too, so a row of a model the app never called reads back; the closed `LlmModel` is
@@ -313,7 +313,7 @@ whose writes commit together passes `transaction.run` as the last argument of th
 holds them, or pipes it on them inside a longer flow: `RegisterUserUseCase.register`'s a new user
 and its credential, `CreateChatUseCase.create`'s a new chat, its first message and that message's
 queued Run, `AskMessageUseCase.ask`'s the user's message and its queued Run,
-`ReplyToMessageUseCase.reply`'s the compaction of the chat's
+`ReplyToMessageUseCase.reply`'s what is `compacted` of the chat's
 context and the reply with the Run's `completed`, written once the language model's calls end, so no
 transaction or pooled connection waits on them. Every repository call inside joins the transaction
 through the connection `@effect/sql` keeps in the fiber's context, so no repository takes a

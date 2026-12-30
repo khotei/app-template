@@ -4,8 +4,9 @@ import { UserLlmUsageMeter } from '@app-template/application/usage'
 import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 import { DbTransaction } from '@app-template/packages/db'
 
-import type { ChatContext } from '#chat/domain/chat-context/chat-context.model'
+import type { ChatCompacted } from '#chat/domain/chat-compacted/chat-compacted.model'
 import { ChatCompactionBuilder } from '#chat/domain/chat-llm/chat-compaction-builder'
+import { ChatMessagePromptBuilder } from '#chat/domain/chat-llm/chat-message-prompt-builder'
 import { ChatPromptBuilder } from '#chat/domain/chat-llm/chat-prompt-builder'
 import { ChatFactory } from '#chat/domain/chat/chat-factory'
 import { MessageFactory } from '#chat/domain/message/message-factory'
@@ -104,7 +105,7 @@ export class ReplyToMessageUseCase extends Context.Service<
 
     /**
      * The assistant's answer to the chat of the started Run, its stored context read once and built
-     * as the reply sends it; with the context the compaction its size calls for leaves, made
+     * as the reply sends it; with what the compaction its size calls for leaves, made
      * from that same read. A Run that ends meanwhile, as its user's Cancel does, ends the call in
      * flight; a call that dies as it is ended, its usage not written, is logged, as the race drops
      * its exit.
@@ -114,7 +115,7 @@ export class ReplyToMessageUseCase extends Context.Service<
         const current = yield* contexts.read({ id: chatId, userId })
         const answered = yield* assistant
           .generateMessageReply(
-            ChatPromptBuilder.buildReplyPrompt(current.context, current.messages),
+            ChatPromptBuilder.buildReplyPrompt(ChatMessagePromptBuilder.buildPrompt(current)),
           )
           .pipe(
             meter.billTo({
@@ -123,14 +124,14 @@ export class ReplyToMessageUseCase extends Context.Service<
             }),
           )
         const due = ChatCompactionBuilder.buildCompaction(current.messages, {
-          compacted: current.context,
+          compacted: current.compacted,
           tokensLimit: chatContextTokensLimit,
           usage: answered.usage,
         })
-        const context = yield* Effect.transposeOption(
+        const compacted = yield* Effect.transposeOption(
           Option.map(due, (compaction) => compactor.compact(userId, compaction)),
         )
-        return { answered, context }
+        return { answered, compacted }
       },
       (answering, started) =>
         answering.pipe(
@@ -143,21 +144,24 @@ export class ReplyToMessageUseCase extends Context.Service<
       Effect.interruptible,
     )
 
-    /** Keeps `context` on the chat of `started`, read here so the write holds its title of now. */
-    const keepContext = Effect.fnUntraced(function* (started: StartedRun, context: ChatContext) {
+    /** Keeps `compacted` on the chat of `started`, read here so its title is the newest. */
+    const keepCompacted = Effect.fnUntraced(function* (
+      started: StartedRun,
+      compacted: ChatCompacted,
+    ) {
       const chat = yield* chats.getOne({ id: started.chatId, userId: started.userId })
-      const compacted = yield* ChatFactory.buildChat({ ...chat, context: Option.some(context) })
-      yield* chats.update(compacted)
+      const kept = yield* ChatFactory.buildChat({ ...chat, compacted: Option.some(compacted) })
+      yield* chats.update(kept)
     })
 
     const completeRun = Effect.fn('ReplyToMessageUseCase.completeRun')(function* (
       started: StartedRun,
       {
         answered,
-        context,
+        compacted,
       }: {
         readonly answered: ChatAssistantAnswer<'generateMessageReply'>
-        readonly context: Option.Option<ChatContext>
+        readonly compacted: Option.Option<ChatCompacted>
       },
     ) {
       const run = yield* readRun(started)
@@ -167,7 +171,7 @@ export class ReplyToMessageUseCase extends Context.Service<
         usage: answered.usage,
       })
 
-      yield* Effect.transposeOption(Option.map(context, (next) => keepContext(started, next)))
+      yield* Effect.transposeOption(Option.map(compacted, (next) => keepCompacted(started, next)))
       const message = yield* MessageFactory.buildAssistantMessage(completed, answered)
       yield* messages.insert(message)
       yield* mover.complete(completed)

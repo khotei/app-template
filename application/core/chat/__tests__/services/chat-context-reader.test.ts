@@ -14,7 +14,7 @@ import { layerChatTest } from '#testing/chat/chat.test-layer'
 
 const where = { id: chatId, userId: owner }
 
-const compacted = Option.some({ compacted: 'A summary.', headMessageId: firstMessage.id })
+const compacted = Option.some({ headMessageId: firstMessage.id, summary: 'A summary.' })
 
 /** The repositories a read meets, each read's where kept: the chat `found`, or none. */
 function contextRepositories(found: Option.Option<Chat>) {
@@ -50,8 +50,8 @@ describe('ChatContextReader', () => {
         read: { chatId, userId: owner },
       },
       {
-        asked: new Chat({ ...chat, context: compacted }),
-        name: 'a compacted chat, those from the head its context stores',
+        asked: new Chat({ ...chat, compacted }),
+        name: 'a compacted chat, those from the head it stores',
         read: { chatId, id: { from: firstMessage.id }, userId: owner },
       },
     ])(
@@ -63,7 +63,7 @@ describe('ChatContextReader', () => {
 
           const current = yield* contexts.read(where)
 
-          assert.deepStrictEqual(current, { context: asked.context, messages: [firstMessage] })
+          assert.deepStrictEqual(current, { compacted: asked.compacted, messages: [firstMessage] })
           assert.deepStrictEqual(yield* repositories.chatReads, [{ id: chatId, userId: owner }])
           assert.deepStrictEqual(yield* repositories.messageReads, [
             { options: { orderBy: EntityOrder.earliest }, where: read },

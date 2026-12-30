@@ -11,15 +11,15 @@ export class ChatFactory {
 
   /**
    * A chat of `fields`: a new one's, whose id and times are generated, or a whole chat with one
-   * replaced, which keeps its own. Given no context it was never compacted.
+   * replaced, which keeps its own. Given no `compacted` it was never compacted.
    */
   static readonly buildChat = (
     fields: Types.Simplify<
-      Partial<Pick<Chat, 'context' | 'createdAt' | 'id' | 'run' | 'updatedAt'>> &
+      Partial<Pick<Chat, 'compacted' | 'createdAt' | 'id' | 'run' | 'updatedAt'>> &
         Pick<Chat, 'title' | 'userId'>
     >,
   ): Effect.Effect<Chat> =>
     ChatFactory.generateFields.pipe(
-      Effect.map((generated) => new Chat({ context: Option.none(), ...generated, ...fields })),
+      Effect.map((generated) => new Chat({ compacted: Option.none(), ...generated, ...fields })),
     )
 }

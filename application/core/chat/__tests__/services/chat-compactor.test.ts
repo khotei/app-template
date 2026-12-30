@@ -5,6 +5,7 @@ import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 import { recordBilledOwners } from '@app-template/application/usage/testing'
 
 import type { ChatCompaction } from '#chat/domain/chat-llm/chat-compaction-builder'
+import { ChatMessagePromptBuilder } from '#chat/domain/chat-llm/chat-message-prompt-builder'
 import { ChatPromptBuilder } from '#chat/domain/chat-llm/chat-prompt-builder'
 import { ChatCompactor } from '#chat/services/chat-compactor'
 import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
@@ -23,7 +24,7 @@ const lastKept = userMessageAt(3, 'x'.repeat(100))
  * A compaction that keeps the last message and summarises the two before it, after the old summary.
  */
 const compaction: ChatCompaction = {
-  compacted: Option.some({ compacted: 'A summary.', headMessageId: asked.id }),
+  compacted: Option.some({ headMessageId: asked.id, summary: 'A summary.' }),
   remain: [lastKept],
   toSummarise: [asked, assistantMessageAt(2, 'x'.repeat(100))],
 }
@@ -41,10 +42,15 @@ describe('ChatCompactor', () => {
         return Effect.gen(function* () {
           const compactor = yield* ChatCompactor
 
-          const context = yield* compactor.compact(owner, compaction)
+          const compacted = yield* compactor.compact(owner, compaction)
 
           assert.deepStrictEqual(yield* assistant.summaryPrompts, [
-            ChatPromptBuilder.buildSummaryPrompt(compaction.compacted, compaction.toSummarise),
+            ChatPromptBuilder.buildSummaryPrompt(
+              ChatMessagePromptBuilder.buildPrompt({
+                compacted: compaction.compacted,
+                messages: compaction.toSummarise,
+              }),
+            ),
           ])
           assert.deepStrictEqual(yield* meter.billed, [
             {
@@ -52,9 +58,9 @@ describe('ChatCompactor', () => {
               owner: { purpose: LlmUsagePurpose.make('summary'), userId: owner },
             },
           ])
-          assert.deepStrictEqual(context, {
-            compacted: 'A newer summary.',
+          assert.deepStrictEqual(compacted, {
             headMessageId: lastKept.id,
+            summary: 'A newer summary.',
           })
         }).pipe(
           Effect.provide(layerChatTest({}, { assistant: assistant.layer, meter: meter.layer })),

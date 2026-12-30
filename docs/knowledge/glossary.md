@@ -44,7 +44,7 @@ stored bytes, or a request's body)
 **Chat**:
 The ordered messages between one user and the assistant, with an optional title. While the chat
 has an active Run, the user cannot ask it again. Once its context is compacted it holds where the
-context starts and a summary of the messages before.
+context starts and a summary of the messages before (`ChatCompacted`).
 _Avoid_: Conversation, thread, dialogue, session (an agent's session in the toolkit)
 
 **History**:

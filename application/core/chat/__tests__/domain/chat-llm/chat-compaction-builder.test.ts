@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Option, Schema } from 'effect'
 
-import type { ChatContext } from '#chat/domain/chat-context/chat-context.model'
+import type { ChatCompacted } from '#chat/domain/chat-compacted/chat-compacted.model'
 import { ChatCompactionBuilder } from '#chat/domain/chat-llm/chat-compaction-builder'
 import { AssistantMessage, Message } from '#chat/domain/message/message.model'
 import { CompletedRun } from '#chat/domain/run/run.model'
@@ -46,7 +46,7 @@ const sized = (messages: ReadonlyArray<Message>, tokens: number) => {
 
 /** A compaction as a case expects it, what remains a plain list. */
 type ExpectedCompaction = {
-  readonly compacted: Option.Option<ChatContext>
+  readonly compacted: Option.Option<ChatCompacted>
   readonly remain: ReadonlyArray<Message>
   readonly toSummarise: ReadonlyArray<Message>
 }
@@ -188,7 +188,7 @@ describe('ChatCompactionBuilder.buildCompaction', () => {
 
   it('hands on the context it was given, for its summary to be carried over', () => {
     const messages = sized(even, 900)
-    const compacted = Option.some({ compacted: 'A summary.', headMessageId: messageId })
+    const compacted = Option.some({ headMessageId: messageId, summary: 'A summary.' })
 
     assert.deepStrictEqual(
       ChatCompactionBuilder.buildCompaction(messages, {

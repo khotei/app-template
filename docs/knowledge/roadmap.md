@@ -718,7 +718,7 @@ item moves it into its own `Later` and deletes it here.
   handed: the rename and the ask answer the text as sent, and the next read another. The pattern
   and the change by UTF-8 were run, not a request over the database. Left as only a character
   already broken changes. A summary that holds one is not changed but refused:
-  `ChatContext.compacted` is stored in a `jsonb` column, so the compaction's write dies and the
+  `ChatCompacted.summary` is stored in a `jsonb` column, so the compaction's write dies and the
   finished, billed reply is not stored (read, not run). Way out: the pattern refuses a lone
   surrogate too; a summary, which no pattern checks, loses one in the adapter as it loses U+0000.
 

@@ -65,7 +65,7 @@ describe('ReplyToMessageUseCase', () => {
             Arr.map(messages, ({ id }) => id),
             [firstMessage.id],
           )
-          assert.deepStrictEqual(kept.context, Option.none())
+          assert.deepStrictEqual(kept.compacted, Option.none())
           assert.deepStrictEqual(
             Option.map(kept.run, ({ status }) => status),
             Option.some('failed'),

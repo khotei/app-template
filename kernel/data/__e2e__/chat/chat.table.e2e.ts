@@ -15,7 +15,7 @@ import { DatabaseClientTest } from '#testing/data/e2e/database.test-layer'
 const userId = '0192d4e0-7b3a-7c00-8000-000000000060'
 
 const chat = {
-  context: null,
+  compacted: null,
   createdAt: new Date('2026-10-18T00:00:00.123Z'),
   id: '0192d4e0-7b3a-7c00-8000-000000000061',
   title: null,

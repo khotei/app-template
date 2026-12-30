@@ -4,28 +4,18 @@ import { EntityOrder } from '@app-template/kernel/data'
 
 import type { ChatContext } from '#chat/domain/chat-context/chat-context.model'
 import type { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
-import type { Message } from '#chat/domain/message/message.model'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'
 
 /** A chat by its id, of the user `userId` names, so none reads another's context. */
 export type ContextChatWhere = Types.Simplify<Pick<Chat, 'id' | 'userId'>>
 
-/**
- * A chat's context as stored: what its last compaction summarised, with the head it kept,
- * and the messages from that head, every message of a chat never compacted.
- */
-export interface StoredChatContext {
-  readonly context: Option.Option<ChatContext>
-  readonly messages: ReadonlyArray<Message>
-}
-
 /** Reads a chat's stored context, for its reply and for its compaction. */
 export class ChatContextReader extends Context.Service<
   ChatContextReader,
   {
     /** The stored context of the chat `where` names, read once; it builds nothing. */
-    readonly read: (where: ContextChatWhere) => Effect.Effect<StoredChatContext, ChatNotFoundError>
+    readonly read: (where: ContextChatWhere) => Effect.Effect<ChatContext, ChatNotFoundError>
   }
 >()('@app-template/application/core/chat/services/ChatContextReader', {
   make: Effect.gen(function* () {
@@ -33,19 +23,19 @@ export class ChatContextReader extends Context.Service<
     const messages = yield* MessageRepository
 
     const read = Effect.fn('ChatContextReader.read')(function* ({ id, userId }: ContextChatWhere) {
-      const { context } = yield* chats.getOne({ id, userId })
+      const { compacted } = yield* chats.getOne({ id, userId })
       const stored = yield* messages.select(
         {
           chatId: id,
           userId,
-          ...Option.match(context, {
+          ...Option.match(compacted, {
             onNone: () => ({}),
             onSome: ({ headMessageId }) => ({ id: { from: headMessageId } }),
           }),
         },
         { orderBy: EntityOrder.earliest },
       )
-      return { context, messages: stored }
+      return { compacted, messages: stored }
     })
 
     return { read }

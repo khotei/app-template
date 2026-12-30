@@ -40,7 +40,7 @@ export const stranger = UserId.make('0192d4e0-7b3a-7c00-8000-000000000011')
  * `updatedAt`.
  */
 export const chat = new Chat({
-  context: Option.none(),
+  compacted: Option.none(),
   createdAt: epoch,
   id: chatId,
   title: Option.none(),
@@ -162,8 +162,8 @@ export const answeredBy = (message: UserMessage, usage: RunUsage = runUsage) =>
     run: new CompletedRun({ ...completedRun, usage, userMessageId: message.id }),
   })
 
-/** A fixture: the message that opens a compacted chat's context, holding `compacted`. */
-export const summaryMessage = (compacted: string) => ({
+/** A fixture: the message that opens a compacted chat's context, holding `summary`. */
+export const summaryMessage = (summary: string) => ({
   author: 'user' as const,
-  text: `Earlier messages of this conversation are not shown to you. A summary of them:\n\n${compacted}`,
+  text: `Earlier messages of this conversation are not shown to you. A summary of them:\n\n${summary}`,
 })

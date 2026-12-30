@@ -2,6 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Option } from 'effect'
 import { Prompt } from 'effect/ai'
 
+import { ChatMessagePromptBuilder } from '#chat/domain/chat-llm/chat-message-prompt-builder'
 import { ChatPromptBuilder } from '#chat/domain/chat-llm/chat-prompt-builder'
 import {
   assistantMessageAt,
@@ -25,8 +26,14 @@ describe('ChatPromptBuilder.buildReplyPrompt', () => {
   it("instructs the chat's assistant, over its context, each message by who says it", () => {
     const { instructions, messages } = partsOf(
       ChatPromptBuilder.buildReplyPrompt(
-        Option.some({ compacted: 'A summary.', headMessageId: ofWhat.id }),
-        [ofWhat, assistantMessageAt(4, 'A cat.'), userMessageAt(5, 'Whose?', cancelledRun)],
+        ChatMessagePromptBuilder.buildPrompt({
+          compacted: Option.some({ headMessageId: ofWhat.id, summary: 'A summary.' }),
+          messages: [
+            ofWhat,
+            assistantMessageAt(4, 'A cat.'),
+            userMessageAt(5, 'Whose?', cancelledRun),
+          ],
+        }),
       ),
     )
 
@@ -46,8 +53,8 @@ describe('ChatPromptBuilder.buildReplyPrompt', () => {
   it("opens a chat's next prompt with the whole of its last one, so the provider's cached prefix holds", () => {
     const asked = [userMessageAt(1, 'What is this?'), assistantMessageAt(2, 'A photo.'), ofWhat]
 
-    const last = ChatPromptBuilder.buildReplyPrompt(Option.none(), asked)
-    const next = ChatPromptBuilder.buildReplyPrompt(Option.none(), [
+    const last = ChatPromptBuilder.buildReplyPrompt(asked)
+    const next = ChatPromptBuilder.buildReplyPrompt([
       ...asked,
       assistantMessageAt(4, 'A cat.'),
       userMessageAt(5, 'Whose?'),
@@ -61,8 +68,14 @@ describe('ChatPromptBuilder.buildSummaryPrompt', () => {
   it("asks for a summary in one user message, the context's transcript apart from the request", () => {
     const { instructions, messages } = partsOf(
       ChatPromptBuilder.buildSummaryPrompt(
-        Option.some({ compacted: 'A summary.', headMessageId: ofWhat.id }),
-        [ofWhat, assistantMessageAt(4, 'A cat.'), userMessageAt(5, 'Whose?', cancelledRun)],
+        ChatMessagePromptBuilder.buildPrompt({
+          compacted: Option.some({ headMessageId: ofWhat.id, summary: 'A summary.' }),
+          messages: [
+            ofWhat,
+            assistantMessageAt(4, 'A cat.'),
+            userMessageAt(5, 'Whose?', cancelledRun),
+          ],
+        }),
       ),
     )
 

@@ -78,8 +78,8 @@ reply read, not read again, the user's question last among them:
   0.3 of the limit, a user's or the assistant's, the tokens taken as spread over the messages
   like their characters; the rest, opened by the summary the context held, are what
   `ChatCompactor` asks the model to summarise, billed to the user, and the summary comes back with
-  the first message kept, unwritten, for the reply to store on the chat (`chats.context`:
-  `compacted`, `headMessageId`). A chat the user deletes, or a Run they cancel, while the
+  the first message kept, unwritten, for the reply to store on the chat (`chats.compacted`:
+  `summary`, `headMessageId`). A chat the user deletes, or a Run they cancel, while the
   assistant replies or summarises ends the call in flight ([database.md › Stuck
   Runs](database.md#stuck-runs)), and stores neither the compaction nor the reply.
 
@@ -96,7 +96,7 @@ it as a user message. Those messages go as one user message, a transcript in `<c
 in a `<message author="…">`, with the request to summarise it after: sent as turns, with the request
 one more user turn, `@effect/ai-anthropic` folded the request into a last user message, and the
 model took it for the user's words. The summary loses its U+0000 as the reply does, since the
-`jsonb` column of the chat's context refuses it.
+`jsonb` column `chats.compacted` refuses it.
 
 Only then the answer is stored and the Run ends `completed`, so a Run is completed only with its chat's
 context compacted; the chat stays busy meanwhile, so no message of the user arrives during the call.
