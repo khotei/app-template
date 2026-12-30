@@ -9,6 +9,9 @@ export const MessageString = UserMessage.fields.text
 export type MessageString = typeof MessageString.Type
 
 export class MessageLength {
-  /** Whether a text is longer than `MessageString` takes, by the same count. */
-  static readonly isOver = (text: string) => Arr.fromIterable(text).length > maxMessageLength
+  /** The length of a text by the count `MessageString` is held to. */
+  static readonly build = (text: string): number => Arr.fromIterable(text).length
+
+  /** Whether a text is longer than `MessageString` takes. */
+  static readonly isOver = (text: string): boolean => MessageLength.build(text) > maxMessageLength
 }

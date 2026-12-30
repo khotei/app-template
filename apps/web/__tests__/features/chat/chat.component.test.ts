@@ -42,6 +42,7 @@ const openChat = HtmlScene.make(
 const alert = HtmlLocator.role('alert')
 /** The innermost elements that hold a text. */
 const anyText = Locator.text(/./)
+const caution = Locator.text('The assistant can be wrong. Check what matters.')
 const article = HtmlLocator.role('article', { name: 'Reply' })
 const message = HtmlLocator.role('listitem')
 const news = HtmlLocator.role('status')
@@ -195,6 +196,8 @@ describe('Chat', () => {
         .toHaveText('slot not found')
         .expect(Locator.tag('div').pipe(Locator.and(Locator.text(/^$/))))
         .toBeAbsent()
+        .expect(caution)
+        .toBeAbsent()
 
       assert.lengthOf(Scene.children(scene.view, AskForm), 0)
     }),
@@ -210,7 +213,9 @@ describe('Chat', () => {
         .expect(message)
         .toHaveCount(2)
         .expect(anyText)
-        .toHaveCount(2)
+        .toHaveCount(3)
+        .expect(caution)
+        .toHaveCount(1)
 
       assert.lengthOf(Scene.children(scene.view, AskForm), 1)
     }),

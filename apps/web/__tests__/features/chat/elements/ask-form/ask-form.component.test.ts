@@ -1,6 +1,9 @@
 import { describe, it } from '@effect/vitest'
 import { Effect, Option } from 'effect'
+import { Component } from 'effect/ui'
+import { HtmlCommand } from 'effect/ui/html'
 import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing'
+import { Locator } from 'effect/ui/testing'
 
 import { IdentityUnknownError } from '@app-template/ui/api-client'
 import { invalidError, unreachedError } from '@app-template/ui/api-client/testing'
@@ -17,10 +20,12 @@ import {
 import { AskMessage, CreateChat } from '@app-template/ui/headless/chat'
 
 import { AskFormNoDeps } from '#chat/elements/ask-form/ask-form.component'
+import { askFieldRef, askNoticeRef } from '#chat/elements/ask-form/ask-form.view'
 
 const field = HtmlLocator.role('textbox', { name: 'Message' })
 const notice = HtmlLocator.role('status')
 const send = HtmlLocator.role('button', { name: 'Send' })
+const suggestion = HtmlLocator.role('button', { name: 'Draft an email' })
 
 const text = firstQuestion
 const inChat = { chatId: Option.some(chatId), takesAsk: true }
@@ -98,7 +103,7 @@ describe('AskForm', () => {
     { error: invalidError, notice: 'Your message was not sent.' },
     { error: new IdentityUnknownError(), notice: 'Your message was not sent.' },
     { error: unreachedError, notice: 'Your message may have been sent.' },
-  ])('says "$notice" at $error._tag', ({ error, notice: said }) =>
+  ])('says "$notice" at $error._tag, in sight', ({ error, notice: said }) =>
     Effect.gen(function* () {
       const scene = yield* HtmlScene.make(AskFormNoDeps, inChat)
 
@@ -106,6 +111,13 @@ describe('AskForm', () => {
         .type(field, text)
         .submit(field)
         .fail(AskMessage, error)
+        .expectExact(
+          HtmlCommand.scrollIntoView(askNoticeRef, () => Component.noop, {
+            behavior: 'instant',
+            block: 'nearest',
+          }),
+        )
+        .resolve(HtmlCommand.ScrollIntoView, { found: true })
         .expect(notice)
         .toHaveText(said)
         .expect(field)
@@ -128,16 +140,49 @@ describe('AskForm', () => {
     }),
   )
 
-  it.effect('says that a text is too long, and has Send off', () =>
+  it.effect('asks to shorten a text that is too long, says how long it is, and has Send off', () =>
     Effect.gen(function* () {
       const scene = yield* HtmlScene.make(AskFormNoDeps, inChat)
 
       scene
         .type(field, 'a'.repeat(20_001))
         .expect(notice)
-        .toHaveText('The message is too long.')
+        .toHaveText('Shorten the message to send it.')
+        .expect(field)
+        .toHaveAttribute('aria-invalid', 'true')
+        .expect(Locator.text('20,001 / 20,000'))
+        .toHaveCount(1)
         .expect(send)
         .toHaveAttribute('aria-disabled', 'true')
+    }),
+  )
+
+  it.effect('fills its field with a suggestion picked, and moves the focus there', () =>
+    Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(AskFormNoDeps, inNone)
+
+      scene
+        .click(suggestion)
+        .expectExact(HtmlCommand.focus(askFieldRef, () => Component.noop))
+        .resolve(HtmlCommand.Focus, { found: true })
+        .expect(field)
+        .toHaveValue('Draft an email that moves a meeting to next week')
+    }),
+  )
+
+  it.effect('offers no suggestion over a draft', () =>
+    Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(AskFormNoDeps, inNone)
+
+      scene.expect(suggestion).toHaveCount(1).type(field, text).expect(suggestion).toBeAbsent()
+    }),
+  )
+
+  it.effect('offers no suggestion in a chat', () =>
+    Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(AskFormNoDeps, inChat)
+
+      scene.expect(suggestion).toBeAbsent()
     }),
   )
 
@@ -156,6 +201,7 @@ describe('AskForm', () => {
           .expect(field)
           .toHaveAttribute('readonly')
           .fail(CreateChat, unreachedError)
+          .resolve(HtmlCommand.ScrollIntoView, { found: true })
           .expect(field)
           .toHaveAttribute('readonly', false)
       }),

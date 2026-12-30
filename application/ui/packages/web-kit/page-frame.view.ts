@@ -41,6 +41,8 @@ export const PageFrame = <M, C extends View.Children<M>, F extends View.Children
           foot !== undefined &&
             h.div
               .class('shrink-0 p-4')
-              .children(h.div.class('mx-auto w-full max-w-reading').children(...foot)),
+              .children(
+                h.div.class('mx-auto flex w-full max-w-reading flex-col gap-2').children(...foot),
+              ),
         ),
     )

@@ -50,8 +50,7 @@ A ticket's branches, their merges and where its rounds stay:
 | 47 | [`chat-actions`](#47-chat-actions) | `feat` | 45 | planned |
 | 48 | [`chat-history`](#48-chat-history) | `feat` | — | planned |
 | 50 | [`chat-waiting`](#50-chat-waiting) | `feat` | 48 | planned |
-| 51 | [`home-look`](#51-home-look) | `feat` | — | planned |
-| 52 | [`usage-limit`](#52-usage-limit) | `feat` | 43, 48, 51 | planned |
+| 52 | [`usage-limit`](#52-usage-limit) | `feat` | 43, 48 | planned |
 | 53 | [`sign-in-page`](#53-sign-in-page) | `feat` | — | planned |
 
 ### 9. `aws-deployment`
@@ -428,8 +427,7 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
     L1 --> CH["chat-history"] --> CT["chat-title"]
     CL --> CT
     CH --> CW["chat-waiting"]
-    L1 --> HL["home-look"] --> UL["usage-limit"]
-    S --> UL
+    S --> UL["usage-limit"]
     CH --> UL
     L1 --> SI["sign-in-page"]
   ```
@@ -468,12 +466,13 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
   guest's card.
 - **Scope.** `AppShell` around the home page and a chat, with slots for the list, the limit and the
   user; the header's place in `PageFrame`; `Drawer`, `Tooltip`, a row of the panel. One scenario of
-  the panel's calls for the tests of `Pages`, so a later request does not break every case. The kit
-  gains what the design draws here first: glass at 62 % (`glass` is at 76 % today), a lit button,
-  thin icons, and icons with a `rect` or a `circle` in them (the panel, "more"), which `Icon` does
-  not hold yet; a height of `Button` under 44 px, which the header of `CodeBlock` takes too (40 px
-  in the design); a tooltip on `CopyIconButton`; a `Card` with a padding, a radius and a shadow of
-  its own for the menu and the title.
+  the panel's calls for the tests of `Pages`, so a later request does not break every case. The
+  kit gains what the design draws here first: glass at 62 % (`glass` is at 76 % today), a lit
+  button; the icons of the panel and of "more", their `rect` and `circle` drawn by `Icon` as its
+  paths are, and its thin stroke, which `IconButton` does not take yet; a height of `Button` under
+  44 px, which the header of `CodeBlock` takes too (40 px in the design); a tooltip on
+  `CopyIconButton`; a `Card` with a padding, a radius and a shadow of its own for the menu and the
+  title.
 - **Differs from the design today.** `PageFrame` draws the light at the top of every page, the design
   on the home page alone: a chat's panel is flat, and its light and grain stand on the ground around
   it.
@@ -499,7 +498,8 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
 
 - **Goal.** The open chat's title stands over its messages and names the browser's tab.
 - **Scope.** `ChatTitle` in the header's place; the title by `GET /chats/:chatId`, as an old chat
-  may be on no loaded page of the list.
+  may be on no loaded page of the list. The tab of the home page has its name, and `Pages` ends any
+  page's title with the app's; a chat's page sets none yet.
 
 ### 47. `chat-actions`
 
@@ -538,30 +538,19 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
 
 - **Goal.** Each state of an open chat looks as designed: "Thinking" with its seconds, a placeholder
   while the messages load, the way back to the end, a chat not found, a server that does not answer.
-- **Scope.** `Orb`, `Thinking`, the states of `Chat`. The notice of a lost api covers the first
-  question in a window 1100 px wide (seen in L1's run). A link that looks as a button does,
-  standing beside `Button` over the same look; made by this ticket or by
-  [`app-shell`](#43-app-shell). A server that does not answer is a `status` with a spinner in the
-  design, an alert today.
-
-### 51. `home-look`
-
-- **Goal.** The home page as designed: the orb, three prompts, a field that grows, a counter of a
-  long text, the line that the assistant can be wrong, a narrow screen.
-- **Scope.** `Orb`, `FieldBox`, `Chip`, `Prompts`, `AskForm`; a solid secondary button; a title of
-  the home page's own: today every page has the one of `apps/web/index.html`, which goes once pages
-  set theirs. The first to start of this ticket and [`chat-title`](#46-chat-title) does that. The
-  field grows to 208 px in the design, to 240 px today.
-- **Open question for its Shape.** When the metal rim of Send turns: in the design all the while the
-  field has the focus, so also as the user types; today on Send's own focus alone. Proposed: as in
-  the design, still under reduced motion.
+- **Scope.** `Orb` at work, 28 px; the kit has it at rest alone, 56 px. `Thinking`, the states of
+  `Chat`. The notice of a lost api covers the first question in a window 1100 px wide (seen in L1's
+  run). A link that looks as a button does, standing beside `Button` over the same look; made by this
+  ticket or by [`app-shell`](#43-app-shell). A server that does not answer is a `status` with a
+  spinner in the design, an alert today.
 
 ### 52. `usage-limit`
 
 - **Goal.** The user sees how much of the limit is left, and once it is spent, when it renews, the
   text they typed kept.
 - **Scope.** `LimitCard` in the panel over `GET /usage`, read again after a reply, as the worker
-  writes the spend; `LimitReached` over the ask's form, handed by the page through a slot.
+  writes the spend; `LimitReached` over the ask's form, handed by the page through a slot. Today a
+  refused ask says that the limit is reached under the field, in the form's one live region.
 - **Open question for its Shape.** What the panel shows with the limit off
   (`USER_SPEND_LIMIT_ENABLED`, off by default), when `limitUsd` is `null`. Proposed: no card.
 

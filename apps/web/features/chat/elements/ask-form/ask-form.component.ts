@@ -1,6 +1,6 @@
-import { Layer } from 'effect'
+import { Layer, Option } from 'effect'
 import { Component, UiSchema } from 'effect/ui'
-import { Html } from 'effect/ui/html'
+import { Html, HtmlCommand } from 'effect/ui/html'
 
 import {
   AskFormLogic,
@@ -8,15 +8,34 @@ import {
   AskMessage,
   CreateChat,
 } from '@app-template/ui/headless/chat'
+import { FieldBox } from '@app-template/ui/web-kit'
 
-import { AskField, AskNotice, SendButton } from '#chat/elements/ask-form/ask-form.view'
+import {
+  AskField,
+  askFieldRef,
+  AskNotice,
+  askNoticeRef,
+  SendButton,
+  Suggestions,
+} from '#chat/elements/ask-form/ask-form.view'
 
 /** Enter held down, which asked by its first press: one press asks once. */
 const AskFormKeyMessage = UiSchema.TaggedEnum({ RepeatedEnter: {} })
 
-/** The field a user asks in, with its Send, and what became of the last ask. */
+/** The field a user asks in, with its Send, and, where no chat is open, what may be asked first. */
 export const AskFormNoDeps = Html.component(AskFormLogic, { message: AskFormKeyMessage }).make({
-  update: { RepeatedEnter: ($) => $.model },
+  update: {
+    // The notice opens under the field, which in a low window is out of sight.
+    FailedAsk: ($) =>
+      $.run(
+        HtmlCommand.scrollIntoView(askNoticeRef, () => Component.noop, {
+          behavior: 'instant',
+          block: 'nearest',
+        }),
+      ),
+    PickedSuggestion: ($) => $.run(HtmlCommand.focus(askFieldRef, () => Component.noop)),
+    RepeatedEnter: ($) => $.model,
+  },
   view: (h, model) =>
     h.form
       .on('submit', AskFormMessage.RequestedAsk())
@@ -32,17 +51,13 @@ export const AskFormNoDeps = Html.component(AskFormLogic, { message: AskFormKeyM
         },
         { preventDefault: true },
       )
-      .class('flex flex-col gap-2')
+      .class('flex flex-col gap-4')
       .children(
-        AskNotice(h, model),
-        h.div
-          .class(
-            'flex items-end rounded-2xl border border-border bg-well p-1 -outline-offset-1 outline-accent has-[textarea:focus-visible]:outline-2',
-          )
-          .children(
-            AskField(h, model, h.props).class('min-w-0 grow'),
-            SendButton(h, model, h.props),
-          ),
+        FieldBox(h, {
+          note: [AskNotice(h, model)],
+          well: [AskField(h, model, h.props).class('min-w-0 grow'), SendButton(h, model, h.props)],
+        }),
+        Option.isNone(h.props.chatId) && Suggestions(h, model),
       ),
 })
 
