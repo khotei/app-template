@@ -42,7 +42,7 @@ A test sits beside the code, at the same path. The test of `use-cases/ask-messag
 
 ## A worked example
 
-This is the second row of the table, shortened from
+This is the second row of the table, simplified, its title too, from
 [`ask-message.use-case.test.ts`](../../application/core/modules/core/chat/__tests__/use-cases/ask-message.use-case.test.ts):
 
 ```ts

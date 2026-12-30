@@ -178,8 +178,9 @@ looks for old Runs either, because age alone cannot tell a lost Run from one tha
 queue.
 
 The way out is the user's. While the Run is active, each new ask in the chat gets `409`, and the Run
-counts towards the user's limit. Cancelling the Run
-(`POST /chats/:chatId/runs/:runId/cancel`) or deleting the chat ends both.
+counts towards the user's limit. Cancelling the Run (`POST /chats/:chatId/runs/:runId/cancel`) or
+deleting the chat ends both. The page has no button for either yet, so today this goes through the
+api.
 
 A Cancel only writes `cancelled`; it does not call the worker. A worker that is answering reads its
 Run every two seconds, and stops the model's call when the Run has ended. It reads once more before
@@ -196,7 +197,7 @@ There is one migration today, `init`. Until a deployed database holds data, it i
 every change, so the whole schema can be read in one SQL file. To change a table:
 
 1. Edit its `.table.ts`, and the same field in its model. For a new table, follow
-   [architecture.md › Add a new entity](architecture.md#add-a-new-entity).
+   [architecture.md › Add a stored model](architecture.md#add-a-stored-model).
 2. Delete the folder `application/core/kernel/data/migrations/`.
 3. Run `make migration NAME=init`, which writes `migration.sql` and `snapshot.json`.
 4. Run `make migration-check`, which fails if the table files and the migration differ.

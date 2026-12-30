@@ -40,17 +40,18 @@ everything when it restarts, but Alchemy remembers in `.alchemy/` what it had cr
 makes the lost resources again; the data in them is gone.
 
 The database and the queues are the same in every mode, so switching keeps your data. `MODE` only
-decides how the api and the workers run:
+decides which apps start, and how:
 
-| `MODE` | The api and the workers | Use it to |
+| `MODE` | The apps | Use it to |
 |---|---|---|
-| `dev`, the default | two Bun processes, restarted on a save | write code |
-| `local` | nothing: you start each by hand | attach a debugger, start one app alone |
-| `stack` | Lambdas inside floci, as on a deploy | check the Lambda form of the code |
+| `dev`, the default | Bun processes, restarted on a save | write code |
+| `local` | nothing, the page included: you start each by hand | attach a debugger, start one app alone |
+| `stack` | the api and the workers as Lambdas inside floci | check the Lambda form of the code |
 
 In `dev` and `local` the stack writes the addresses it created to `.alchemy/app.env`: the database's
-URL with its password, the queues' URLs, the ports. The processes read that file and your `.env`.
-[tooling.md › Run and debug](tooling.md#run-and-debug) has the commands of each mode.
+URL with its password, the queues' URLs, the ports. An app you start by hand reads that file; in
+`dev` the stack hands its processes the same values. Both read your `.env`. [tooling.md › Run and
+debug](tooling.md#run-and-debug) has the commands of each mode.
 
 A Lambda ([`runtime/apps/`](../../runtime/apps/)) gets the same addresses from Alchemy's bindings: a
 binding grants it access to one resource and tells it where that is. A process keeps one database
@@ -62,7 +63,8 @@ Three local behaviours surprise people:
 - Open the page at `localhost`, not `127.0.0.1`. The api answers only the page's own origin, and to
   a browser those are two different ones.
 - In `stack` mode the page cannot reach the api. floci answers the browser's CORS check itself,
-  without the headers the browser needs. Call the api with `curl` there.
+  without the headers the browser needs, and the api's Lambda sends none, as on a deploy it shares
+  the page's address. Call the api with `curl` there.
 - A Lambda's logs are not in the terminal. They go to floci's CloudWatch Logs, in the group
   `/aws/lambda/<function name>`; the stack prints the workers' function names as `apps.workers`.
 

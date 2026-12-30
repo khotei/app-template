@@ -4,6 +4,12 @@ This app is a small chat: a user asks a question in the browser, and an assistan
 replies. It runs as three processes: `server` answers HTTP calls, `workers` do the slow work from
 queues, and `web` serves the page. They share one codebase, and `server` and `workers` one database.
 
+All of it is written with [Effect](https://effect.website). Three words of it are on every page. An
+*effect* is a value that describes work, with its errors and what it needs in its type; `yield*`
+inside `Effect.gen` runs one and takes its result. A *service* is something code asks for by its
+class, such as `ChatRepository`. A `Layer` builds a service, so a test can give another in its place.
+Its guide, at our version, is [`repos/effect/LLMS.md`](../../repos/effect/LLMS.md).
+
 ![The top folders as layers. runtime uses the three apps; server and workers use application/core,
 web uses application/ui; server and application/ui use the HTTP contract in api; all of them end in
 domain, and domain in packages](../images/folders.png)
@@ -17,9 +23,13 @@ A *Run* is the work of answering one user message. It starts `queued`, becomes `
 UserMessageCreated to SQS; workers get it, ask Anthropic, store the reply and complete the Run; web
 reads every two seconds until the reply is there](../images/one-question.png)
 
+Before the first page shows, the web calls `POST /identity`, which registers the browser as a user
+and sets its cookie. Then:
+
 1. **The web sends the question.** The form, `AskForm` in `apps/web/features/chat/`, runs the
    `AskMessage` command of `application/ui/headless/core/chat/`, which sends the request through
-   `ApiClient`. A first question, asked at `/`, runs `CreateChat`, and the page opens the new chat.
+   `ApiClient`. A first question, asked at `/`, runs `CreateChat` instead: it also stores the chat,
+   sends an event that gets it a title, and opens the new chat. From there the two go the same way.
 2. **The server finds out who asks.** A user is an anonymous browser with a secret in a cookie.
    `IdentityMiddleware` turns that secret into a user id. `ChatHandler` in `apps/server/chat/` passes
    the id and the text to `UserChatController`, which calls `AskMessageUseCase`.
@@ -60,7 +70,8 @@ process dies between the commit and the send, the event is lost and the Run stay
 
 `server` and `workers` each have one class, `ServerApp` and `WorkersApp`, that assembles their
 services. It runs as a local process, from `<app>.main.ts`, and as an AWS Lambda, from
-`runtime/apps/`. Only the connections to the database and the queues differ.
+`runtime/apps/`. The connections to the database and the queues differ, and the process alone
+answers the browser's CORS check, as it serves the page from another port.
 
 ## Which way imports go
 
@@ -68,13 +79,13 @@ Imports go down the first picture, never up. A business rule can then be tested 
 and a change to a screen cannot break the backend. The two sides of `application/` never import each
 other: the web reaches the backend only over HTTP.
 
-| Folder | Imports, of this repository |
+| Folder | Imports, tests apart |
 |---|---|
 | `domain/` | `packages/schema` |
 | `api/` | `domain/` |
 | `application/core/` | `domain/`, `packages/` |
 | `application/ui/` | `api/`, `domain/`, `packages/config` |
-| `apps/server` | `api/`, `application/core/`, `domain/`, `packages/` |
+| `apps/server` | `api/`, `application/core/` |
 | `apps/workers` | `application/core/` |
 | `apps/web` | `application/ui/`, `domain/` |
 | `runtime/` | `apps/server`, `apps/workers`, parts of `application/`, `packages/` |
@@ -104,6 +115,9 @@ code reaches it only through its entry files, mainly `index.ts`.
 case; use cases call services and repositories, which use the tables. In the interface, the views
 use headless, which uses the ui module, which calls the api. Both sides end in
 domain/core/chat](../images/module.png)
+
+The two `ChatRepository` classes are different ones: the backend's reads the database, the
+interface's calls the api.
 
 Inside `application/core/modules/core/chat/`, each folder may use the ones before it. `infra/` talks
 to the outside: the database (`data/`), the events (`queues/`), the language model (`adapters/`) and
@@ -163,26 +177,29 @@ The code borrows from Domain-Driven Design (DDD) and Clean Architecture, and dep
   keep the domain free of the backend. The cost: one feature touches many folders.
 - **The api's shapes come from the domain's models.** The cost: a renamed field changes the api.
 
-## Add a new entity
+## Add a stored model
 
-An entity is a stored record with its model. Follow the files of `chat`.
+A stored model is a class of the domain with a table behind it. Follow the files of `chat`.
 
-1. Add the table, `application/core/kernel/data/<topic>/<entity>.table.ts`. Export it from the
-   `index.ts` of its folder and of `data/`. Add it to `relations.ts` if a read nests it.
+1. Add the table, `application/core/kernel/data/<topic>/<model>.table.ts`. Export it from the
+   `index.ts` of its folder and of `data/`. Add it to `relations.ts` if a repository
+   reads it by `db.query`.
 2. Regenerate the migration as [Migrations](database.md#migrations) says.
-3. Add the model in `domain/<type>/<module>/<entity>/`: its id in `<entity>.util.ts`, its fields and
-   errors in `<entity>.model.ts`, its rules beside them. Export what others need from the module's
+3. Add the model in `domain/<type>/<module>/<model>/`: its id in `<model>.util.ts`, its fields and
+   errors in `<model>.model.ts`, its rules beside them. Export what others need from the module's
    `index.ts`. A limit the table checks is written again here, as neither side imports the other.
-4. Add `<entity>.repository.ts` in the module's `infra/data/`, and test it in `__e2e__/`. Filter
+4. Add `<model>.repository.ts` in the module's `infra/data/`, and test it in `__e2e__/`. Filter
    reads by the owner's id, so that another user's record is simply not found.
 5. Add a use case for each command with a rule, several writes or an event. Plain reads and edits go
    in the controller.
 6. If a worker must react, add an event and its queue in `infra/queues/` and a handler in
-   `application/core/queues/<module>/`, and list both in `app.queues.ts`.
+   `application/core/queues/<module>/`. List both in `app.queues.ts`, with the layer of the use case
+   the handler calls.
 7. Add the endpoint in `api/rest/<module>/<module>.http.ts` and its handler in
    `apps/server/<module>/`. A new group also joins `Api` in `api/rest/api.http.ts`, and its handler
-   `ApiRoutesLayer` in `apps/server/server.layer.ts`. Put a group that needs a known user in the
-   first `.add(…)`: the identity check covers only the groups added before it.
+   `ApiRoutesLayer` in `apps/server/server.layer.ts`, and a new controller's `layer` joins
+   `ApiServicesLayer` there. Put a group that needs a known user in the first `.add(…)`: the
+   identity check covers only the groups added before it.
 8. Show it: the api call in `application/ui/modules/`, the query or command in
    `application/ui/headless/`, the view in `apps/web/features/`. Then run `make check`.
 
@@ -193,10 +210,11 @@ An entity is a stored record with its model. Follow the files of `chat`.
 2. Create `domain/<type>/<module>/index.ts`, which exports its models, and
    `application/core/modules/<type>/<module>/index.ts`, which exports its services.
 3. In the `package.json` of `domain/` and of `application/core/`, copy the `chat` lines of `exports`
-   and `imports`. Another module in the same workspace needs the bare `#<module>` line as well.
+   and `imports`. Another module in the same workspace needs the bare `#<module>` line as well. A
+   module with a screen needs its lines in `application/ui/` and `apps/web/` too.
 4. If its type already has a module, add a lint zone in `bunfig.toml` for each one the other may
    import, like those for `user`. Without it, the other can import its inner files.
-5. Fill it by [Add a new entity](#add-a-new-entity). Add its words to the [glossary](glossary.md).
+5. Fill it by [Add a stored model](#add-a-stored-model). Add its words to the [glossary](glossary.md).
 
 ## Add a database, bucket or queue client
 
@@ -208,7 +226,9 @@ settings, a Lambda from an Alchemy binding, which also grants it access. `Databa
 2. Declare the resource in `runtime/`, as [Adding a resource](aws.md#adding-a-resource) says.
 3. Give the client's class a static layer per host, like `layerClientFromUrl` and
    `layerClientFromAurora`. Provide the first in the app's `layerProcess`, from `AppEnv.config`, and
-   the second in the app's Lambda, `runtime/apps/<app>.app.ts`, passing it the resource.
+   the second in the app's Lambda, `runtime/apps/<app>.app.ts`, passing it the resource. A new setting
+   is a field of `AppEnv` in `application/core/kernel/config/app-env.ts`, and its value is written in
+   `runtime/common/app-env.ts`.
 4. Add a test layer that gives each test a database or bucket of its own, like `DatabaseClientTest`.
 
 A new queue needs no client: the stack, the server and the workers read the list in `app.queues.ts`.

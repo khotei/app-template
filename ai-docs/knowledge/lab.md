@@ -31,14 +31,16 @@ of a Run, a new route, and a worker that notices.
 4. **Build.** `/lab run` gives the settled Shape to one `implementer`. It commits each unit of meaning,
    and a hook refuses its report while `make check` is red. Keep your remarks for one list after the
    review: with a round for each, remarks were over half of a large step's rounds.
-5. **Review.** Each reviewer looks for one thing: the intent, hidden bugs, the rules, or the design.
-   There is one round, because more rounds kept adding guards that were later cut. A reported bug is
-   dismissed only by a test that runs its case, never by an argument.
+5. **Review.** Each reviewer looks for one thing: the intent, hidden bugs, the rules, the design, or
+   the code alone, unaware of the plan. There is one round, because more rounds kept adding guards
+   that were later cut. A reported bug is dismissed only by a test that runs its case, never by an
+   argument.
 6. **Close.** `/lab close` records what the step does and how to see it. Then its pull request merges.
 
-Say "too much", or write `[!]`, to stop at any moment. After a break or a compaction, the `Resume:`
-note in `lab.md` names what to read again, as a long session keeps only the start of a skill. Agents
-are used only where they pay: several together spend about 15 times the tokens of a chat
+Say "too much", or write `[!]`, to stop at any moment. After a break, or once Claude Code has
+shortened its context, the `Resume:` note in `lab.md` names what to read again, as a long session
+keeps only the start of a skill. Agents are used only where they pay: several together spend about
+15 times the tokens of a chat
 ([Anthropic](https://www.anthropic.com/engineering/multi-agent-research-system)).
 
 ## Minimal, right, hard
@@ -57,10 +59,10 @@ A change starts in [the roadmap](../roadmap.md) or as your request, and ends as 
 to the step that made the decision and is merged forward, so nothing you have read is rebased. To
 find why merged code is as it is:
 
-1. Read the `Decision:` paragraphs of its squash commit: `git log -p <file>`.
+1. Read the `Decision:` paragraphs of its squash commit: `git log --follow -p <file>`.
 2. Open the step pull requests it links. A subject there opens with its step and round, `L2.3`;
-   `(OWNER)` marks the owner's word and `(REVIEW)` a review's fix.
-3. Find the ticket's deleted folder: `git log -- ai-docs/tickets/`.
+   `(OWNER)` marks the owner's word, `(REVIEW)` a review's fix and `(AGENT)` the agent's own.
+3. Read its folder in `ai-docs/tickets/`, which was `docs/tickets/` until 2026-12-30.
 
 ## Checking a change to the agents' instructions
 
@@ -68,6 +70,8 @@ find why merged code is as it is:
 repeats past work whose result is known. Replays cost hours, so they run only on the owner's word.
 Fetch the commit's full SHA into an empty repository, as a clone also holds the merged answer. Run the
 request with `claude -p --output-format json`, three times with each text; two good runs pass.
+In the table *micro* is a small change, the *gates* are the checks of `make check`, and *Intent*, the
+*hunt* and *Rules* are passes of the review.
 
 | Replay | Commit | Passes when |
 |---|---|---|

@@ -17,10 +17,8 @@ Alchemy, a tool that declares cloud resources in TypeScript, does this work from
 
 ## The first start
 
-1. Run `make setup`. It installs the packages and the git hooks, and creates `.env`.
-2. Set `ANTHROPIC_API_KEY` in `.env`. The workers do not start without it.
-3. Start Docker, then run `make app-start`. The first start takes longer, as it pulls images.
-4. Open <http://localhost:3001> and ask a question.
+The [README](../../README.md#start-it) has the four steps. The first start takes longer, as it pulls
+the images. If you have Claude Code, `make setup` also installs a plugin for it.
 
 Ctrl-C stops the apps and keeps your data. `make reset` deletes the data and the resources; the next
 start creates them again.
@@ -78,6 +76,14 @@ To read the logs, the database and the queues, see [observability.md](observabil
 
 `make fmt` applies only the fixes that are safe. An unused import, for example, stays for you to
 remove. Bun itself lints and formats, by the rules in `bunfig.toml`.
+
+### A first change
+
+1. Cut a branch from `main`, named `<type>/<slug>`, such as `fix/empty-title`.
+2. Edit, then run `make fmt`, `make typecheck` and `make test-unit`.
+3. Run `make check` with Docker running, and commit. The form of the message and its list of types
+   are in [`.claude/CLAUDE.md`](../../.claude/CLAUDE.md), under "Instructions and work".
+4. Push and open a pull request. `main` changes only by a squash of one.
 
 ## Tests
 

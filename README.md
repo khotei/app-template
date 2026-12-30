@@ -68,7 +68,7 @@ Ctrl-C stops the app and keeps your data. If the start fails, look in
 | run the api and the workers as AWS Lambdas, locally | `make app-start MODE=stack` |
 | fix the format and the simple lint findings | `make fmt` |
 | run the unit tests, without Docker | `make test-unit` |
-| run every check before a commit | `make check` |
+| run every check before a commit, with Docker running | `make check` |
 | delete the local data and resources | `make reset` |
 | set up a second working tree, inside it | `make worktree NAME=<name>` |
 
@@ -94,7 +94,7 @@ ai-docs/
   knowledge/        how the system works, a page for each part
   roadmap.md        what is built next
   regression.md     what to try by hand before a merge
-  tickets/          the working notes of each change in progress
+  tickets/          the working notes of each large change
 .claude/            the agents' instructions: rules, skills, agents and hooks
 repos/              the sources of Effect, Drizzle and Alchemy at our versions, to read only
 ```
@@ -142,7 +142,7 @@ yet, and no list says what to delete. Both are planned as
 | Why is this code the way it is? | [lab.md › Roadmap and history](ai-docs/knowledge/lab.md#roadmap-and-history), and the `Purpose` of each rule in `.claude/rules/` |
 | What do I try by hand before a merge? | [regression.md](ai-docs/regression.md) |
 | What is built next? | [roadmap.md](ai-docs/roadmap.md) |
-| How do I write a commit or a pull request? | [commits.md](.claude/rules/workflow/commits.md), [pull-requests.md](.claude/rules/workflow/pull-requests.md) |
+| How do I make a first change and commit it? | [tooling.md › A first change](ai-docs/knowledge/tooling.md#a-first-change), [commits.md](.claude/rules/workflow/commits.md), [pull-requests.md](.claude/rules/workflow/pull-requests.md) |
 
 The patterns behind the code are taught in a book in Russian,
 [«Паттерны на нашем коде»](https://claude.ai/artifact/8hnheFjAiaRXLRR41foSVj). It describes the code
