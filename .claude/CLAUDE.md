@@ -1,19 +1,19 @@
 # App Template
 
 A chat clone (user → message → assistant reply) built as a template for enterprise projects: a
-Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers` and `web`.
+Bun, TypeScript and Effect modular monolith of three processes, `server`, `workers` and `web`.
 
 ## Folders
 
-- Outer to inner: `runtime/` → `apps/`, `scripts/` → `application/` (`public/`, use cases, modules
-  in `core/`, `supporting/`, `generic/`) → `kernel/` → `packages/`. A part imports only parts at or
-  inward of its place; each folder's `CLAUDE.md` gives the order inside it.
-- Alchemy is imported only in `runtime/`, and in `kernel/` and `packages/` by a file's subpath
-  (`@alchemy.run/<pkg>/<Service>/<File>`) inside a static of a client's or a queue list's class, a
-  resource and the type that describes it being that static's argument.
-- From outside, a part is reached as `@app-template/<workspace>/<part>` and its `/config`,
-  `/domain`, `/logic`, `/queues`, `/writer`, `/testing`, `/testing/e2e` entries; from inside, or in
-  `apps/ui/` its workspace, by `#<part>/…` (a kernel's `#kernel/<part>/…`), tests' by `#testing/…`.
+- `domain/` is the root, over `packages/` alone, and no tool extends it. Outer to inner: `e2e/`,
+  `runtime/` → `apps/`, `scripts/` → `application/` → `api/` → `domain/` → `packages/`.
+  `application/core/` (the backend, no `api/`) and `application/ui/` import nothing of each other.
+- Alchemy is imported only in `runtime/`, and in `application/core/{kernel,packages}/` by a file's
+  subpath (`@alchemy.run/<pkg>/<Service>/<File>`) inside a static of a client's or a queue list's
+  class, a resource and the type that describes it being that static's argument.
+- Outside its workspace a part is `@app-template/<workspace>/<path>` (`core/chat`, `ui/api-client`),
+  inside it `#<path>`: its folder's path with no `modules/`, `kernel/`, `packages/`, subdomain type
+  or `web/`; a file of a part is `#<path>/…`, test support `#testing/…`.
 - `repos/` holds the vendored libraries' sources, read-only; every other tracked folder is the
   project's own. A worktree is a copy under `.claude/worktrees/<name>/`.
 - Pinned sources: Effect `repos/effect` (start at `LLMS.md`; a v3 name in `migration/v3-to-v4.md`),
@@ -35,12 +35,12 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
 - Tests: `make test-unit` (no Docker); one unit file by
   `bun --bun vitest run --project unit <path> -t <name>`, as `bun test` skips vitest's projects.
   `make test-e2e` (Docker running) is the one e2e run, one per tree at a time, on the tree's stage.
-- Run: `make app-start [MODE=dev|local|stack]`; its processes, and `make api-dev`,
+- Run: `make app-start [MODE=dev|local|stack]`; its processes, and `make server-dev`,
   `make workers-dev` after `MODE=local`, run under Bun's inspector.
 - A dependency is added by `bun add [-d] --catalog=<namespace> <pkg>@<exact>`: every version sits
   in a named catalog of the root `package.json`, none in a workspace or the unnamed `catalog:`. A
-  `"workspace:*"` dependency is also a `references` entry of the workspace's `tsconfig.json`,
-  which no gate checks. Bun's version is `packageManager` and `@types/bun`, bumped together.
+  `"workspace:*"` dependency is also a `references` entry of each importing `tsconfig.json`, which
+  no gate checks. Bun's version is `packageManager` and `@types/bun`, bumped together.
 - `.env.example` lists every variable the code reads, commented, grouped by where its value comes
   from; nothing checks it against the code.
 - The checks that refuse code: `package.json` `exports`, Bun's isolated linker, `tsc -b` references,
@@ -85,7 +85,7 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
   a tree's stage, the e2e run and a deploy; a step by hand, or provisioning glue beside the stack,
   is a deviation its design names with its cost.
 - Test levels: unit, a part's `__tests__/`; integration, its `__e2e__/`, each mirroring its source;
-  system, `apps/e2e`, through the api. `e2e` names a run over the backend; no end-to-end level yet.
+  system, `e2e/system`, through the api. `e2e` names a run over the backend; no end-to-end level yet.
   Support sits in the part's `__tests__/testing/`, a backend's in its `e2e/`. Vitest runs a file's
   cases at once, and `describe(name, { concurrent: false }, …)` runs a suite's in turn.
 - A test file's parts, in order: imports, constants, fixture variants, doubles, any function that
@@ -96,9 +96,9 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
 
 - A `CLAUDE.md` holds at most 120 lines and a rule file 120, checked by `make docs`.
 - The share of the loaded lines a cut for the load alone must remove: a fifth.
-- The open work is the `Later` list, a lab's in its `lab.md`, else `docs/knowledge/roadmap.md`'s.
+- The open work is the `Later` list, a lab's in its `lab.md`, else `ai-docs/roadmap.md`'s.
 - **A change of substance runs through the lab, `.claude/skills/lab/SKILL.md`: micro on a branch
-  alone, macro with a `lab.md` in `docs/tickets/`.** The owner starts it with `/lab`; asked for
+  alone, macro with a `lab.md` in `ai-docs/tickets/`.** The owner starts it with `/lab`; asked for
   such a change without it, the session follows that file, read again after a compaction, as if
   `/lab <request>` had been typed. Exempt: a typo, version bump, doc fix, task in an agent's brief.
 - **`main` is the trunk and changes only by a merged PR** of one branch `<type>/<slug>` cut from
@@ -106,15 +106,15 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
   is a kept branch, outside every cleanup.
 - A commit's message is `<gitmoji> <type>(<scope>): <Subject>`, the subject at most 50 characters
   past the prefix, the round id and the source; a body wrapped at 72, its `Decision:` paragraphs,
-  then `Refs: docs/tickets/<ticket folder>/`. A lab's subject opens with its round id, as the lab
+  then `Refs: ai-docs/tickets/<ticket folder>/`. A lab's subject opens with its round id, as the lab
   skill's Rounds section forms it.
 - The gitmoji and type pairs: `:sparkles:` feat, `:lipstick:` feat (UI and style), `:bug:` fix,
   `:lock:` fix (security), `:recycle:` refactor (no behaviour change), `:white_check_mark:` test
   (tests only), `:memo:` docs (docs and rules), `:construction_worker:` ci, `:rewind:` revert (a
   rejected round), and `chore` with `:fire:` (a removal), `:wrench:` (configuration, merge forward),
   `:hammer:` (scripts, Makefile), `:rotating_light:` (lint) or `:tada:` (the initial commit).
-- A change's records live in `docs/tickets/`, and `docs/knowledge/` explains the system to people
-  (`architecture.md` its map, `glossary.md` the domain's words). The project has no `GLOSSARY.md`,
-  `CONTEXT.md`, `docs/adr/`, `.scratch/`, `docs/superpowers/` or issue tracker, whatever a
-  plugin's skill suggests.
+- A change's records live in `ai-docs/tickets/`, and `ai-docs/knowledge/` explains the system and
+  binds nothing (`architecture.md` its map, `glossary.md` the domain's words). The project has no
+  `docs/`, `GLOSSARY.md`, `CONTEXT.md`, `.scratch/` or issue tracker, whatever a plugin's skill
+  suggests.
 - Code, docs and rules are written in English.

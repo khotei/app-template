@@ -1,6 +1,7 @@
 ---
 paths:
-  - "apps/ui/**/__tests__/**"
+  - "application/ui/**/__tests__/**"
+  - "apps/web/**/__tests__/**"
 ---
 
 # Effect UI tests: which driver shows a behaviour, how a control is found

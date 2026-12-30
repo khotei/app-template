@@ -1,0 +1,99 @@
+import { Cause, Context, Effect, Layer, Option, Struct, type Types } from 'effect'
+
+import {
+  type AskLimitError,
+  type Chat,
+  ChatFactory,
+  ChatPolicy,
+  MessageFactory,
+  type QueuedRun,
+  RunFactory,
+  type UserMessage,
+} from '@app-template/domain/chat'
+
+import { ChatRepository } from '#chat/infra/data/chat.repository'
+import { MessageRepository } from '#chat/infra/data/message.repository'
+import { RunRepository } from '#chat/infra/data/run.repository'
+import { ChatInitialized, UserMessageCreated } from '#chat/infra/queues/chat.events'
+import { ChatInitializedQueue, UserMessageCreatedQueue } from '#chat/infra/queues/chat.queues'
+import { RunLimiter } from '#chat/services/run-limiter'
+import { RunMover } from '#chat/services/run-mover'
+import { DbTransaction } from '#db'
+
+/** A new chat's owner, and the title they gave it, if any. */
+export type CreateChatFields = Types.Simplify<Pick<Chat, 'title' | 'userId'>>
+
+/** The user creates a chat by asking its first message. */
+export class CreateChatUseCase extends Context.Service<
+  CreateChatUseCase,
+  {
+    /**
+     * Creates the user's chat with its first message, `text`: checks the limits on an ask, then
+     * stores the chat, the message and its queued Run in one transaction, then sends the message's
+     * event and, for a chat given no title, its initialization, whose refusal the create ignores;
+     * returns the chat with the Run sent or, where SQS refused the message's event, failed with the
+     * refusal's full text, or as stored if it ended meanwhile.
+     */
+    readonly create: (fields: CreateChatFields, text: string) => Effect.Effect<Chat, AskLimitError>
+  }
+>()('@app-template/application/core/modules/core/chat/use-cases/CreateChatUseCase', {
+  make: Effect.gen(function* () {
+    const chats = yield* ChatRepository
+    const messages = yield* MessageRepository
+    const runs = yield* RunRepository
+    const limiter = yield* RunLimiter
+    const mover = yield* RunMover
+    const transaction = yield* DbTransaction
+    const userMessages = yield* UserMessageCreatedQueue
+    const initializations = yield* ChatInitializedQueue
+
+    /** Stores the chat, then its message, then the message's Run: each row references the one before. */
+    const storeChat = Effect.fnUntraced(function* (chat: Chat, message: UserMessage<QueuedRun>) {
+      yield* chats.insert(chat)
+      yield* messages.insert(message)
+      yield* runs.insert(message.run)
+    }, transaction.run)
+
+    /** Uninterruptible whole, as the ask. */
+    const create = Effect.fn('CreateChatUseCase.create')(function* (
+      fields: CreateChatFields,
+      text: string,
+    ) {
+      yield* limiter.ensureWithinLimits(fields.userId)
+      const chat = yield* ChatFactory.buildChat(fields)
+      const run = yield* RunFactory.buildQueuedRun({ chatId: chat.id, userId: chat.userId })
+      const message = yield* MessageFactory.buildUserMessage(run, { text })
+      yield* storeChat(chat, message)
+
+      const ids = { ...Struct.pick(message, ['chatId', 'userId']), messageId: message.id }
+      const event = new UserMessageCreated({ ...ids, runId: message.run.id })
+      // Unheard, the Run would stay queued.
+      const sent = yield* userMessages.send(event).pipe(
+        Effect.as(message.run),
+        Effect.catchTag('QueueError', (error) => mover.fail(message.run, Cause.fail(error))),
+      )
+      const created = yield* ChatFactory.buildChat({ ...chat, run: Option.some(sent) })
+      if (ChatPolicy.isUntitled(created)) {
+        // A refusal ends nothing here: the create goes on, the chat untitled.
+        yield* initializations
+          .send(new ChatInitialized(ids))
+          .pipe(Effect.ignore({ log: 'Info', message: 'chat initialization skipped' }))
+      }
+      return created
+    }, Effect.uninterruptible)
+
+    return { create }
+  }),
+}) {
+  static readonly layerNoDeps = Layer.effect(this, this.make)
+  static readonly layer = this.layerNoDeps.pipe(
+    Layer.provide([
+      RunLimiter.layer,
+      RunMover.layer,
+      ChatRepository.layer,
+      MessageRepository.layer,
+      RunRepository.layer,
+      DbTransaction.layer,
+    ]),
+  )
+}
