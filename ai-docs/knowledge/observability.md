@@ -1,39 +1,76 @@
 # Observability
 
-How an operator follows one user message through the system: a trace of the api's request and one
-of the worker's reply, with the logs inside each. The words: a *trace* is the tree of spans of one
-request; a *span* is one timed operation in it.
+How to follow one message through the api and the worker, when a reply is slow, wrong or missing.
+There are three places to look: the log, the database and the queues.
 
-## What a trace shows
+```text
+browser ──POST /chats/<id>/messages──▶ apps/server ──▶ row in `runs`: queued
+                                            │ sends an event with the ids
+                                            ▼
+                             SQS user-message-created ──three failures──▶ its -dlq- queue
+                                            │ delivers it
+                                            ▼
+                                       apps/workers ──▶ the same row: started, then
+                                                        completed, failed or cancelled
+```
 
-The api's `POST` is the trace's root. Under it come the services' spans, each named
-`<Service>.<method>`, and each statement with `db.query.text`, an ask's writes under one
-`sql.transaction`, then `MessageQueue.send`. The worker's handling is a trace of its own: Alchemy's
-`process <queue>` span over the queue's handler (`<Message>Handler.handle`, a reply's
-`ReplyToMessageHandler.handle`, of both reply events) on a Lambda, the handler's own span in a
-process. Under a handler come its SQL and `LanguageModel.generateText` (a reply) or
-`LanguageModel.generateObject` (a title) with `gen_ai.*` attributes (model, response id, tokens). A
-failure is a span event `exception` with its type, message and stack. The api logs one line per
-response, `Sent HTTP response`; the apps send no metrics of their own.
+A Run is the record of the work of answering one message. Its id is the thread to pull: the api
+returns it with the message, the row has it, and the worker's log lines carry it as `runId`.
 
 ## Where to look
 
-A process logs to the terminal of `make app-start` (or its own, by hand). Under `make app-start`
-Alchemy strips the time, the level and the fiber off each line the api's and the workers' processes
-log and prints it as its own `INFO`, so a failure is found by its message (`queue message failed`,
-`reply failed`), not by its level. The Lambdas log to CloudWatch Logs, a group per Lambda
-(`/aws/lambda/<function name>`), on a deploy and under `MODE=stack`, where floci keeps them and the
-terminal shows none; the web logs Vite's lines to the terminal and no line per response, which
-`HtmlServerVite` turns off. No exporter is wired, so the spans reach no backend.
+### The log
 
-## How it is wired
+`make app-start` prints the lines of the api and the worker in one terminal. An app you start by
+hand prints in its own. In `stack` mode and on a deploy the Lambdas write to CloudWatch Logs
+instead, each in the group `/aws/lambda/<function name>`; in `stack` mode that is the emulator's.
 
-- No module, service or repository holds telemetry code, and there is no telemetry workspace: the
-  Lambdas' entries in `runtime/` own where telemetry goes.
-- The trace stops at SQS: a message carries its body alone, no `traceparent`, as nothing reads
-  one, so the api's request and the worker's handling are two traces.
+The api writes `Sent HTTP response` for each request, with its path and status. The worker writes no
+line for a reply that went well. These are the ones to look for:
 
-## On AWS
+| Line | Meaning |
+|---|---|
+| `message not queued` | SQS refused the event; the Run is already `failed` |
+| `reply failed` | the language model failed, or an earlier worker died |
+| `reply skipped` | the Run had ended, or its chat is gone |
+| `queue message failed` | the handler crashed; the queue delivers the event again |
+| `usage priced by defaults` | harmless: no price is stored yet; `make llm-prices` stores them |
 
-Nothing sends the logs or the traces to CloudWatch yet; the deploy is the roadmap's
-`aws-deployment`.
+Search for the text, not for the level: under `make app-start` every line is shown as `INFO`. The
+ids follow on the lines below it. To see each SQL statement with its values, set `LOG_LEVEL="Debug"`
+in `.env` and start again. Those values include what users wrote.
+
+### The database
+
+The row says how the work ended, and `failure` keeps the full reason, which the api never returns.
+From the root, with the app started in `dev` or `local`:
+
+```sh
+bun --env-file=.alchemy/app.env -e '
+  const sql = new Bun.SQL(process.env.DATABASE_URL, { tls: { rejectUnauthorized: false } })
+  console.log(await sql`select id, status, failure from runs order by created_at desc limit 5`)
+  await sql.close()'
+```
+
+### The queues
+
+A Run that stays `queued` has an event that waits or was lost. List the queues, then ask one how
+many messages it holds. The emulator accepts the key `test`:
+
+```sh
+curl -s --aws-sigv4 aws:amz:us-east-1:sqs --user test:test \
+  'http://localhost:4566/?Action=ListQueues&QueueNamePrefix=app-template-user-message-created'
+curl -s --aws-sigv4 aws:amz:us-east-1:sqs --user test:test http://localhost:4566/ \
+  --data-urlencode Action=GetQueueAttributes --data-urlencode 'QueueUrl=<a QueueUrl from above>' \
+  --data-urlencode AttributeName.1=All
+```
+
+`ApproximateNumberOfMessages` counts those that wait, and `…NotVisible` those a worker holds. The
+list shows every worktree's queues, so pick the one with your stage in its name. For what to do with
+a lost event, see [database.md › Stuck Runs](database.md#stuck-runs).
+
+## Traces
+
+The code also records spans, timed steps such as `AskMessageUseCase.ask` and each SQL statement.
+Nothing collects them yet, so there is no place to see them. The api's request and the worker's
+reply would be two separate traces, as the event carries only ids and no trace header.

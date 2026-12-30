@@ -168,10 +168,12 @@ zone it changes, as a zone on a dead path passes every gate.
 | L6 | `UiMessage` is made of the domain's `Message`, as `ApiMessage` is · visible: a chat as before | hard | build | in progress |
 | L7 | `core/` and `ui/` stand in `application/`, their inner `application/` is `modules/`, and each is one workspace · visible: `make check`, the page starts | minimal | build | in progress |
 | L8 | `docs/` is `ai-docs/` · visible: `make docs` | minimal | build | in progress |
-| L9 | Later: the items of the open list the owner picks | hard | build | todo |
+| L9 | The knowledge and the README tell a developer how the repository works, with pictures · visible: read `README.md`, then `ai-docs/knowledge/architecture.md` | hard | build | in progress |
+| L10 | Later: the items of the open list the owner picks | hard | build | todo |
 
-Resume: L1 to L8 wait for the owner's review, PRs 273 to 279 and L8's, each on the one before; `main`
-with PR 272 is in all eight. Reread `SKILL.md`, `step.md`, `branches.md`, `review.md`.
+Resume: L1 to L8 are PRs 273 to 280, each on the one before, and L9's stands on 280; `main` with PR
+272 is in all. The owner's word of 2026-12-30 merges them, first to last, then takes them into the
+chat window's PR 257. Reread `SKILL.md`, `step.md`, `branches.md`, `review.md`.
 
 ## L1 — The domain, the contract and the backend's own parts
 
@@ -365,6 +367,19 @@ application/ui/{modules,headless,kernel,packages}   was ui/{application,headless
 - `[D:ai]` The path alone moves. `ai-docs/knowledge/` "explains the system and binds nothing", for an
   agent and for a person who opens the README. A ticket's text keeps the paths it was written with, and
   the `Refs: docs/tickets/…` of older commits stand.
+
+## L9 — The knowledge is a developer's
+
+- `[D]` 2026-12-30 "audit knowledge. Look of miss much, reduce it, struct in a way of vaulable doc so
+  developer could read and understand what is happaning in repository", "and audit readme". Each page
+  now explains one part from the running app down, and drops what the code, a rule or a commit says.
+- `[D]` 2026-12-30 "Use https://www.tldraw.com/ to build images which will help to explain": eight,
+  one page each of `ai-docs/images/app-template.tldr`. They were drawn by tldraw's own SDK, as
+  tldraw.com is not reached from the session's machine.
+- `[D:ai]` `roadmap.md` and `regression.md` leave `knowledge/` for `ai-docs/`: they list work, and
+  explain nothing. `.misc/readme/` stays until the owner's word, as a rule's filter names its script.
+- `[D]` 2026-12-30 "after you could merge it, and update chat-window PR": L1 to L9 go into
+  `refactor/folder-structure`, then into `feat/chat-window-L1`. `main` and PR 257 itself wait.
 
 ## Knowledge
 
