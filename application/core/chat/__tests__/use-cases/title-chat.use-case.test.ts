@@ -3,7 +3,12 @@ import { DateTime, Effect, Number as Num, Option, Ref, Struct } from 'effect'
 import { Spy } from 'effect/testing'
 
 import { recordBilledOwners } from '@app-template/application/usage/testing'
-import { Chat, MessageNotFoundError, UserMessage } from '@app-template/domain/chat'
+import {
+  Chat,
+  ChatPromptBuilder,
+  MessageNotFoundError,
+  UserMessage,
+} from '@app-template/domain/chat'
 import {
   chat,
   chatId,
@@ -51,7 +56,7 @@ describe('TitleChatUseCase', () => {
         // Older than the write, so a titled chat that took new times differs.
         const read = new Chat({
           ...chat,
-          context: Option.some({ compacted: 'A summary.', headMessageId: firstMessage.id }),
+          compacted: Option.some({ headMessageId: firstMessage.id, text: 'A summary.' }),
           createdAt: DateTime.makeUnsafe(-2000),
           updatedAt: DateTime.makeUnsafe(-1000),
         })
@@ -90,7 +95,9 @@ describe('TitleChatUseCase', () => {
               where: { title: Option.none() },
             },
           ])
-          assert.deepStrictEqual(yield* assistant.texts, ['a'.repeat(2_000)])
+          assert.deepStrictEqual(yield* assistant.titlePrompts, [
+            ChatPromptBuilder.buildTitlePrompt('a'.repeat(2_000)),
+          ])
           assert.deepStrictEqual(yield* meter.billed, [
             {
               answer: lisbonWeekend,
@@ -137,7 +144,7 @@ describe('TitleChatUseCase', () => {
           assert.deepStrictEqual(yield* ranWith(getMessage), [
             { chatId, id: firstMessage.id, userId: stranger },
           ])
-          assert.deepStrictEqual(yield* assistant.texts, [])
+          assert.deepStrictEqual(yield* assistant.titlePrompts, [])
         }).pipe(
           Effect.provide(
             layerChatTest(
@@ -162,7 +169,7 @@ describe('TitleChatUseCase', () => {
 
           assert.deepStrictEqual(
             {
-              asked: yield* assistant.texts,
+              asked: yield* assistant.titlePrompts,
               billed: yield* meter.billed,
               updates: yield* chats.updates,
             },
@@ -182,14 +189,14 @@ describe('TitleChatUseCase', () => {
       },
     )
 
-    it.effect('of a chat whose context a reply cut during the ask keeps that context', () => {
-      const cut = new Chat({
+    it.effect('of a chat whose context a reply compacted during the ask keeps that context', () => {
+      const compacted = new Chat({
         ...chat,
-        context: Option.some({ compacted: 'A summary.', headMessageId: firstMessage.id }),
+        compacted: Option.some({ headMessageId: firstMessage.id, text: 'A summary.' }),
       })
       const assistant = recordChatAssistant({ title: Effect.succeed(lisbonWeekend) })
       const meter = recordBilledOwners()
-      const chats = recordChatWrites(stubChatReadsInTurn({ first: [chat], later: [cut] }))
+      const chats = recordChatWrites(stubChatReadsInTurn({ first: [chat], later: [compacted] }))
       return Effect.gen(function* () {
         const titles = yield* TitleChatUseCase
 
@@ -197,7 +204,7 @@ describe('TitleChatUseCase', () => {
 
         assert.deepStrictEqual(yield* chats.updates, [
           {
-            chat: new Chat({ ...cut, title: Option.some(lisbonWeekend) }),
+            chat: new Chat({ ...compacted, title: Option.some(lisbonWeekend) }),
             where: { title: Option.none() },
           },
         ])
@@ -226,7 +233,9 @@ describe('TitleChatUseCase', () => {
           yield* titles.title({ chatId, id: firstMessage.id, userId: owner })
 
           assert.deepStrictEqual(yield* chats.updates, [])
-          assert.deepStrictEqual(yield* assistant.texts, ['Plan a weekend in Lisbon'])
+          assert.deepStrictEqual(yield* assistant.titlePrompts, [
+            ChatPromptBuilder.buildTitlePrompt('Plan a weekend in Lisbon'),
+          ])
           assert.deepStrictEqual(yield* meter.billed, [
             {
               answer: lisbonWeekend,

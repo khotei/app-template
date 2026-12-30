@@ -2,7 +2,7 @@
   "type": "base",
   "version": "10",
   "dialect": "postgres",
-  "id": "80fe82a1-2cf4-42e3-bba2-4012027d640d",
+  "id": "aa2ee0b0-8615-44cb-8583-f228768b5112",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
@@ -640,7 +640,7 @@
     {
       "schema": "public",
       "table": "chats",
-      "name": "context",
+      "name": "compacted",
       "type": "jsonb",
       "typeSchema": null,
       "notNull": false,

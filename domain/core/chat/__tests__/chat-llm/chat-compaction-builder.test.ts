@@ -1,8 +1,9 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Option, Schema } from 'effect'
 
-import { ChatContextCutter } from '#chat/chat-context/chat-context-cutter'
-import { AssistantMessage, type ContextMessage, Message } from '#chat/message/message.model'
+import type { ChatCompacted } from '#chat/chat-compacted/chat-compacted.model'
+import { ChatCompactionBuilder } from '#chat/chat-llm/chat-compaction-builder'
+import { AssistantMessage, Message } from '#chat/message/message.model'
 import { CompletedRun } from '#chat/run/run.model'
 import {
   answeredBy,
@@ -13,7 +14,6 @@ import {
   queuedRun,
   runUsage,
   startedRun,
-  summaryMessage,
   userMessageAt,
 } from '#testing/chat/chat.test-fixture'
 
@@ -44,33 +44,41 @@ const sized = (messages: ReadonlyArray<Message>, tokens: number) => {
   )
 }
 
-/** A cut as a case expects it, what remains a plain list. */
-type ExpectedCut = {
+/** A compaction as a case expects it, what remains a plain list. */
+type ExpectedCompaction = {
+  readonly compacted: Option.Option<ChatCompacted>
   readonly remain: ReadonlyArray<Message>
-  readonly toSummarise: ReadonlyArray<ContextMessage>
+  readonly toSummarise: ReadonlyArray<Message>
 }
 
-/** `messages` cut before the message at `index`, which drops some: those before it to summarise. */
-const cutBefore = (messages: ReadonlyArray<Message>, index: number) =>
-  Option.some<ExpectedCut>({
+/**
+ * `messages` compacted before the message at `index`, which drops some: those before it to
+ * summarise.
+ */
+const compactBefore = (messages: ReadonlyArray<Message>, index: number) =>
+  Option.some<ExpectedCompaction>({
+    compacted: Option.none(),
     remain: Arr.drop(messages, index),
     toSummarise: Arr.take(messages, index),
   })
 
-/** A cut's arguments under `tokensLimit`, with no summary yet, after a reply that used all of it. */
+/**
+ * A compaction's arguments under `tokensLimit`, with no summary yet, after a reply that used all of
+ * it.
+ */
 const due = (tokensLimit: number) => ({
-  context: Option.none(),
+  compacted: Option.none(),
   tokensLimit,
   usage: { outputTokens: 0, promptTokens: tokensLimit },
 })
 
-describe('ChatContextCutter.cutIfDue', () => {
-  it('cuts nothing while the reply holds at most 0.8 of the limit', () => {
+describe('ChatCompactionBuilder.buildCompaction', () => {
+  it('compacts nothing while the reply holds at most 0.8 of the limit', () => {
     const messages = sized(even, 900)
 
     assert.deepStrictEqual(
-      ChatContextCutter.cutIfDue(messages, {
-        context: Option.none(),
+      ChatCompactionBuilder.buildCompaction(messages, {
+        compacted: Option.none(),
         tokensLimit: 1000,
         usage: { outputTokens: 300, promptTokens: 500 },
       }),
@@ -82,7 +90,10 @@ describe('ChatContextCutter.cutIfDue', () => {
     // 900 tokens over 600 characters: 300 tokens are 200 characters, the last two messages.
     const messages = sized(even, 900)
 
-    assert.deepStrictEqual(ChatContextCutter.cutIfDue(messages, due(1000)), cutBefore(messages, 4))
+    assert.deepStrictEqual(
+      ChatCompactionBuilder.buildCompaction(messages, due(1000)),
+      compactBefore(messages, 4),
+    )
   })
 
   it("starts what remains at an assistant's message when its tail is the oldest that fits", () => {
@@ -99,7 +110,10 @@ describe('ChatContextCutter.cutIfDue', () => {
     )
 
     // 900 tokens over 900 characters: 300 characters fit, the last three messages.
-    assert.deepStrictEqual(ChatContextCutter.cutIfDue(messages, due(1000)), cutBefore(messages, 3))
+    assert.deepStrictEqual(
+      ChatCompactionBuilder.buildCompaction(messages, due(1000)),
+      compactBefore(messages, 3),
+    )
   })
 
   it('leaves the last message alone when not even its tail fits', () => {
@@ -114,8 +128,8 @@ describe('ChatContextCutter.cutIfDue', () => {
     )
 
     assert.deepStrictEqual(
-      ChatContextCutter.cutIfDue(messages, due(10_000)),
-      cutBefore(messages, 3),
+      ChatCompactionBuilder.buildCompaction(messages, due(10_000)),
+      compactBefore(messages, 3),
     )
   })
 
@@ -123,16 +137,23 @@ describe('ChatContextCutter.cutIfDue', () => {
     const messages = sized(even, 300)
 
     assert.deepStrictEqual(
-      ChatContextCutter.cutIfDue(messages, due(1000)),
-      Option.some<ExpectedCut>({ remain: messages, toSummarise: messages }),
+      ChatCompactionBuilder.buildCompaction(messages, due(1000)),
+      Option.some<ExpectedCompaction>({
+        compacted: Option.none(),
+        remain: messages,
+        toSummarise: messages,
+      }),
     )
   })
 
-  it('cuts a context its messages size between 0.3 and 0.8 of the limit when the reply is over it', () => {
+  it('compacts a context its messages size between 0.3 and 0.8 of the limit when the reply is over it', () => {
     // 500 tokens over 600 characters: 300 tokens are 360 characters, the last three messages.
     const messages = sized(even, 500)
 
-    assert.deepStrictEqual(ChatContextCutter.cutIfDue(messages, due(1000)), cutBefore(messages, 3))
+    assert.deepStrictEqual(
+      ChatCompactionBuilder.buildCompaction(messages, due(1000)),
+      compactBefore(messages, 3),
+    )
   })
 
   it.each([
@@ -143,40 +164,47 @@ describe('ChatContextCutter.cutIfDue', () => {
   ])(
     'reads the size from the last message a completed Run wrote, a later one with a $status Run holding none',
     ({ run }) => {
-      // As a cut reads them: the last answered question, then the one its Run has not answered.
+      // As a compaction reads them: the last answered question, then the one its Run has not
+      // answered.
       const messages = [...sized(Arr.take(even, 5), 900), userMessageAt(6, chars(100), run)]
 
       assert.deepStrictEqual(
-        ChatContextCutter.cutIfDue(messages, due(1000)),
-        cutBefore(messages, 4),
+        ChatCompactionBuilder.buildCompaction(messages, due(1000)),
+        compactBefore(messages, 4),
       )
     },
   )
 
   it('summarises every message when no completed Run wrote one', () => {
     assert.deepStrictEqual(
-      ChatContextCutter.cutIfDue(asked, due(1000)),
-      Option.some<ExpectedCut>({ remain: asked, toSummarise: asked }),
+      ChatCompactionBuilder.buildCompaction(asked, due(1000)),
+      Option.some<ExpectedCompaction>({
+        compacted: Option.none(),
+        remain: asked,
+        toSummarise: asked,
+      }),
     )
   })
 
-  it('opens what it summarises with the summary the context held', () => {
+  it('hands on the context it was given, for its summary to be carried over', () => {
     const messages = sized(even, 900)
+    const compacted = Option.some({ headMessageId: messageId, text: 'A summary.' })
 
     assert.deepStrictEqual(
-      ChatContextCutter.cutIfDue(messages, {
+      ChatCompactionBuilder.buildCompaction(messages, {
         ...due(1000),
-        context: Option.some({ compacted: 'A summary.', headMessageId: messageId }),
+        compacted,
       }),
-      Option.some<ExpectedCut>({
+      Option.some<ExpectedCompaction>({
+        compacted,
         remain: Arr.drop(messages, 4),
-        toSummarise: [summaryMessage('A summary.'), ...Arr.take(messages, 4)],
+        toSummarise: Arr.take(messages, 4),
       }),
     )
   })
 
-  it('cuts nothing of a context with no message', () => {
-    assert.deepStrictEqual(ChatContextCutter.cutIfDue([], due(1000)), Option.none())
+  it('compacts nothing of a context with no message', () => {
+    assert.deepStrictEqual(ChatCompactionBuilder.buildCompaction([], due(1000)), Option.none())
   })
 
   it.prop(
@@ -187,7 +215,7 @@ describe('ChatContextCutter.cutIfDue', () => {
     },
     ({ messages, limit }) => {
       const { remain, toSummarise } = Option.getOrThrow(
-        ChatContextCutter.cutIfDue(messages, due(limit)),
+        ChatCompactionBuilder.buildCompaction(messages, due(limit)),
       )
 
       const head = messages.length - remain.length

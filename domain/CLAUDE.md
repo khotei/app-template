@@ -25,8 +25,8 @@ flows, its services and its data access, is its folder of the same name in `appl
   `<Model>Factory`: `generateFields`, `SchemaModel.generateFields` run for its model, `build<What>`,
   which in chat runs it for the id and times it is not given and elsewhere takes them, and
   `moveTo<Status>`; `<Model><Value>` for one value (`build…`); in usage also `<Model>State`, and
-  `<Model>Changes` for what a listing changes of the stored records (`diff`). A group that cuts a
-  list of records is `<Model>Cutter`.
+  `<Model>Changes` for what a listing changes of the stored records (`diff`).
+  `<Model><Value>Builder` makes a value from several records (`build<Value>`).
 - A wire error's status sits on its class (`httpApiStatus`, the third argument of
   `Schema.TaggedError`): `404` a record not found, `409` a record whose state refuses, `429` a
   limit reached, `401` an unknown caller; a class without it, or with it misspelt, serves `500`
