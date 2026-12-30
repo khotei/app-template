@@ -18,10 +18,7 @@ export const UiAssistantMessage = AssistantMessage.json.mapFields(({ author, id,
   text,
 }))
 
-/**
- * The domain's message of the fields an interface shows. What the api answers holds them all, so
- * it is one as it comes.
- */
+/** The domain's message of the fields an interface shows. */
 export const UiMessage = Schema.toTaggedUnion('author')(
   Schema.Union([UiUserMessage, UiAssistantMessage]),
 )

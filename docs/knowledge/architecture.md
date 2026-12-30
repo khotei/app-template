@@ -81,7 +81,7 @@ part holds:
   today, cut as `core/application/` is, in `core/`, `supporting/` and `generic/` modules, over
   `ui/kernel/`, the api's client the interfaces share, and beside `ui/packages/`, their
   settings and the look of every web. A module holds its models with their checks and the
-  repositories that answer them, as the api sent them, in `application/`, which knows no `effect/ui`;
+  repositories that read them from the api's answers in `application/`, which knows no `effect/ui`;
   its queries and commands, which are its use cases, a screen's state with no view and the texts
   that say it in `headless/`; an interface is its host, as a process is the backend's: it gives what
   the place it runs in has, adds its views and starts up. Of `core/` they take nothing, so no

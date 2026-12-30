@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Layer, Schema } from 'effect'
+import { Effect, Layer } from 'effect'
 import { HttpClientError } from 'effect/http'
 
 import {
@@ -9,7 +9,6 @@ import {
   scriptApi,
 } from '@app-template/ui-kernel/api-client/testing'
 
-import { UiMessage } from '#chat/domain/message/message.model'
 import { ChatRepository } from '#chat/infra/chat.repository'
 import {
   apiChat,
@@ -37,9 +36,6 @@ const recordBody = (answer: ApiAnswer) => {
   }
 }
 
-/** The fields an interface shows: encoding drops the others the api's answer holds. */
-const encodeMessages = Schema.encodeEffect(Schema.Array(UiMessage))
-
 const layerChatRepositoryTest = (answers: Parameters<typeof scriptApi>[0]) =>
   ChatRepository.layer.pipe(Layer.provide(scriptApi(answers).layer))
 
@@ -59,33 +55,27 @@ describe('ChatRepository', () => {
   })
 
   describe('askMessage', () => {
-    it.effect('asks in the chat and answers the question with its Run', () => {
+    it.effect('asks in the chat and answers the question, of the fields a screen shows', () => {
       const { answer, sent } = recordBody(answerJson(apiFirstMessageAt('queued'), 202))
       return Effect.gen(function* () {
         const chats = yield* ChatRepository
 
         const asked = yield* chats.askMessage({ chatId, text: firstQuestion })
 
-        assert.deepStrictEqual(
-          yield* encodeMessages([asked]),
-          yield* encodeMessages([firstMessage]),
-        )
+        assert.deepStrictEqual(asked, firstMessage)
         assert.deepStrictEqual(yield* sent, { text: firstQuestion })
       }).pipe(Effect.provide(layerChatRepositoryTest({ [`POST ${messagesPath}`]: [answer] })))
     })
   })
 
   describe('listMessages', () => {
-    it.effect("answers the messages in the api's order, each with its Run", () =>
+    it.effect("answers the messages in the api's order, of the fields a screen shows", () =>
       Effect.gen(function* () {
         const chats = yield* ChatRepository
 
         const messages = yield* chats.listMessages({ chatId })
 
-        assert.deepStrictEqual(
-          yield* encodeMessages(messages),
-          yield* encodeMessages(repliedMessages),
-        )
+        assert.deepStrictEqual(messages, repliedMessages)
       }).pipe(
         Effect.provide(
           layerChatRepositoryTest({
