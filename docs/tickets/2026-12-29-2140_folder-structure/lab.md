@@ -340,9 +340,13 @@ application/ui/{modules,headless,kernel,packages}   was ui/{application,headless
   libraries were still open, and are closed; a type written `import('…')` passes every zone.
 - `[D]` 2026-12-30 The client tells facts alone, "onRequest onSuccseed onFail", and what a failure
   means is the interfaces' ("called (user) will decide by him self when it lost in headles create
-  such component (this is more like business rule)"): `ApiFailure.onLost` (no answer, a 5xx) and
-  `ApiFailure.onUserUnknown` (a 401) in `headless/generic/api-failure`. Over L6.8's `ApiClient.on`
-  with four kinds.
+  such component (this is more like business rule)"): `ApiFailurePolicy.isLost` (no answer, a 5xx)
+  and `isUserUnknown` (a 401) in `headless/generic/api-failure`. Over L6.8's `ApiClient.on` with
+  four kinds.
+- `[D]` 2026-12-30 One subscription over both rules, "Make it single", and "pass event to message":
+  `ApiFailure.on({ lost, userUnknown })`, each handler optional and given the event. Over a
+  subscription for each kind, and over `on(<policy>, handler)`, two of which in one component would
+  share a key and fail it.
 - `[D:ai]` It is a rule and its subscription, no component: the toast is of `effect/ui/kit`, which
   `headless/` may not import, and a terminal has none. Told to the owner. `onRequest` is the moment
   a request is sent; nothing listens to it yet, and it stands on the owner's word.

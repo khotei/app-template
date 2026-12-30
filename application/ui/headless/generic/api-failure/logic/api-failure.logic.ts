@@ -1,9 +1,10 @@
-import { Number as Num, Option, Stream } from 'effect'
+import { type Data, Match, Number as Num, Option, Predicate, Stream } from 'effect'
 import { Subscription } from 'effect/ui'
 
 import { ApiClient, type ApiClientEvent } from '#api-client'
 
-type Failed = Pick<Extract<ApiClientEvent, { readonly _tag: 'RequestFailed' }>, 'status'>
+type RequestFailed = Data.TaggedEnum.Value<ApiClientEvent, 'RequestFailed'>
+type Failed = Pick<RequestFailed, 'status'>
 
 /** What a failed request means to the user, whichever interface tells them. */
 export class ApiFailurePolicy {
@@ -17,21 +18,22 @@ export class ApiFailurePolicy {
 
 /** What a component of an interface subscribes to, to tell its user of a failed request. */
 export class ApiFailure {
-  static readonly onLost = <Message>(message: () => Message) =>
+  /** What the handler of its kind makes of each failure; one of a kind not named gives nothing. */
+  static readonly on = <Lost = never, UserUnknown = never>({
+    lost,
+    userUnknown,
+  }: {
+    readonly lost?: (event: RequestFailed) => Lost
+    readonly userUnknown?: (event: RequestFailed) => UserUnknown
+  }) =>
     Subscription.make(
-      'ApiLost',
-      ApiClient.onFail((event) => event).pipe(
-        Stream.filter((event) => ApiFailurePolicy.isLost(event)),
-        Stream.map(() => message()),
-      ),
-    )
-
-  static readonly onUserUnknown = <Message>(message: () => Message) =>
-    Subscription.make(
-      'UserUnknown',
-      ApiClient.onFail((event) => event).pipe(
-        Stream.filter((event) => ApiFailurePolicy.isUserUnknown(event)),
-        Stream.map(() => message()),
-      ),
+      'ApiFailure',
+      ApiClient.onFail((event) =>
+        Match.value(event).pipe(
+          Match.when(ApiFailurePolicy.isLost, () => lost?.(event)),
+          Match.when(ApiFailurePolicy.isUserUnknown, () => userUnknown?.(event)),
+          Match.orElse(() => undefined),
+        ),
+      ).pipe(Stream.filter(Predicate.isNotUndefined)),
     )
 }

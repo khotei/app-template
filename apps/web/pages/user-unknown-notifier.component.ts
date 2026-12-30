@@ -8,7 +8,9 @@ import { IdentityText } from '@app-template/ui/headless/identity'
 
 const UserUnknownNotifierMessage = UiSchema.TaggedEnum({ LostIdentity: {} })
 
-const userUnknown = ApiFailure.onUserUnknown(() => UserUnknownNotifierMessage.LostIdentity())
+const userUnknown = ApiFailure.on({
+  userUnknown: () => UserUnknownNotifierMessage.LostIdentity(),
+})
 
 /**
  * Says in a notice that stays until it is closed that the api no longer knows the user, whichever

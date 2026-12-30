@@ -7,7 +7,7 @@ import { ApiFailure } from '@app-template/ui/headless/api-failure'
 
 const ApiClientNotifierMessage = UiSchema.TaggedEnum({ LostApi: {} })
 
-const apiLost = ApiFailure.onLost(() => ApiClientNotifierMessage.LostApi())
+const apiLost = ApiFailure.on({ lost: () => ApiClientNotifierMessage.LostApi() })
 
 /**
  * Says in one notice, however many requests are lost, that the api is lost, and draws nothing itself.
