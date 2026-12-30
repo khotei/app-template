@@ -41,9 +41,9 @@ the use cases over them.
   `Calculator`, it derives a number, a sum or a window from records, writing nothing (`get<Value>`);
   `Reader`, it reads stored records as they are and hands them on, deriving nothing (`read`);
   `Mover`, it moves a stored record from one status to the next, each write under the status left
-  (`start`, `complete`, `cancel`, `fail`); `Summariser`, it asks the language model for a summary
-  and returns it (`summarise`). No role: a setting, a package's or kernel part's `.client`, a
-  script's `<topic>.service.ts`.
+  (`start`, `complete`, `cancel`, `fail`); `Compactor`, it asks the language model for the
+  summary of a compaction and returns the context that leaves (`compact`). No role: a setting, a
+  package's or kernel part's `.client`, a script's `<topic>.service.ts`.
 - The one aggregate is chat's `Chat` with `Message` and `Run`, each command's writes ordered by its
   use case, a status moved through its `Mover`, and a plain act in its controller; usage appends each
   usage alone and refreshes its prices in one transaction. User's `User`, its credential a row of
