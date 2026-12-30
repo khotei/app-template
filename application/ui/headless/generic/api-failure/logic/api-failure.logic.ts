@@ -1,10 +1,16 @@
-import { type Data, Match, Number as Num, Option, Predicate, Stream } from 'effect'
-import { Subscription } from 'effect/ui'
+import { Match, Number as Num, Option, Predicate, Schema, Stream } from 'effect'
+import { Subscription, UiSchema } from 'effect/ui'
 
-import { ApiClient, type ApiClientEvent } from '#api-client'
+import { ApiClient } from '#api-client'
 
-type RequestFailed = Data.TaggedEnum.Value<ApiClientEvent, 'RequestFailed'>
-type Failed = Pick<RequestFailed, 'status'>
+const failedRequest = {
+  method: Schema.String,
+  /** The status of the api's answer, or none where the api was not reached. */
+  status: Schema.Option(Schema.Int),
+  url: Schema.String,
+}
+
+type Failed = { readonly status: Option.Option<number> }
 
 /** What a failed request means to the user, whichever interface tells them. */
 export class ApiFailurePolicy {
@@ -16,24 +22,32 @@ export class ApiFailurePolicy {
   static readonly isUserUnknown = ({ status }: Failed): boolean => Option.contains(status, 401)
 }
 
+/**
+ * A failed request its user is told of, by what it means to them: the api is lost, or it knows the
+ * user no more.
+ */
+export const ApiFailureEvent = UiSchema.TaggedEnum({
+  LostApi: failedRequest,
+  LostIdentity: failedRequest,
+})
+
 /** What a component of an interface subscribes to, to tell its user of a failed request. */
 export class ApiFailure {
-  /** What the handler of its kind makes of each failure; one of a kind not named gives nothing. */
-  static readonly on = <Lost = never, UserUnknown = never>({
-    lost,
-    userUnknown,
-  }: {
-    readonly lost?: (event: RequestFailed) => Lost
-    readonly userUnknown?: (event: RequestFailed) => UserUnknown
-  }) =>
+  /** What `message` makes of each failure its user is told of; any other failure gives nothing. */
+  static readonly on = <Message>(message: (event: typeof ApiFailureEvent.Type) => Message) =>
     Subscription.make(
       'ApiFailure',
-      ApiClient.onFail((event) =>
-        Match.value(event).pipe(
-          Match.when(ApiFailurePolicy.isLost, () => lost?.(event)),
-          Match.when(ApiFailurePolicy.isUserUnknown, () => userUnknown?.(event)),
+      ApiClient.onFail(({ method, status, url }) => {
+        const request = { method, status, url }
+
+        return Match.value(request).pipe(
+          Match.when(ApiFailurePolicy.isLost, () => ApiFailureEvent.LostApi(request)),
+          Match.when(ApiFailurePolicy.isUserUnknown, () => ApiFailureEvent.LostIdentity(request)),
           Match.orElse(() => undefined),
-        ),
-      ).pipe(Stream.filter(Predicate.isNotUndefined)),
+        )
+      }).pipe(
+        Stream.filter(Predicate.isNotUndefined),
+        Stream.map((event) => message(event)),
+      ),
     )
 }

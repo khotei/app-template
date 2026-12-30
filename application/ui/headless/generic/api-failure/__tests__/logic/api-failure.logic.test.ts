@@ -2,7 +2,11 @@ import { assert, describe, it } from '@effect/vitest'
 import { Effect, Fiber, Option, Stream } from 'effect'
 
 import { ApiClientEvent, ApiClientEvents } from '#api-client'
-import { ApiFailure, ApiFailurePolicy } from '#headless/api-failure/logic/api-failure.logic'
+import {
+  ApiFailure,
+  ApiFailureEvent,
+  ApiFailurePolicy,
+} from '#headless/api-failure/logic/api-failure.logic'
 
 describe('ApiFailurePolicy', () => {
   describe('isLost', () => {
@@ -28,43 +32,33 @@ describe('ApiFailurePolicy', () => {
 
 describe('ApiFailure', () => {
   describe('on', () => {
-    const fail = (status: number) =>
-      ApiClientEvent.RequestFailed({
-        method: 'GET',
-        status: Option.some(status),
-        url: 'http://api.test/health',
-      })
+    it.effect(
+      'gives what the handler makes of a loss and of an unknown user, and of no other',
+      () =>
+        Effect.gen(function* () {
+          const request = { method: 'GET', url: 'http://api.test/health' }
+          const failures = [403, 503, 404, 401].map((status) => ({
+            ...request,
+            status: Option.some(status),
+          }))
+          const events = yield* ApiClientEvents
+          const heard = yield* ApiFailure.on((event) => [event]).stream.pipe(
+            Stream.take(2),
+            Stream.runCollect,
+            Effect.forkChild({ startImmediately: true }),
+          )
 
-    const lost = (event: ApiClientEvent) => ({ event, kind: 'lost' })
-    const userUnknown = (event: ApiClientEvent) => ({ event, kind: 'user unknown' })
+          yield* Effect.forEach(
+            failures,
+            (failure) => events.publish(ApiClientEvent.RequestFailed(failure)),
+            { concurrency: 1 },
+          )
 
-    it.effect.each([
-      {
-        expected: [lost(fail(503)), userUnknown(fail(401))],
-        handlers: { lost, userUnknown },
-        name: 'both kinds',
-      },
-      { expected: [lost(fail(503)), lost(fail(500))], handlers: { lost }, name: 'a loss alone' },
-      {
-        expected: [userUnknown(fail(401)), userUnknown(fail(401))],
-        handlers: { userUnknown },
-        name: 'an unknown user alone',
-      },
-    ])('gives what the handlers of $name make of the event', ({ expected, handlers }) =>
-      Effect.gen(function* () {
-        const events = yield* ApiClientEvents
-        const heard = yield* ApiFailure.on(handlers).stream.pipe(
-          Stream.take(2),
-          Stream.runCollect,
-          Effect.forkChild({ startImmediately: true }),
-        )
-
-        yield* Effect.forEach([403, 503, 401, 500, 401], (status) => events.publish(fail(status)), {
-          concurrency: 1,
-        })
-
-        assert.deepStrictEqual(yield* Fiber.join(heard), expected)
-      }).pipe(Effect.provide(ApiClientEvents.layer)),
+          assert.deepStrictEqual(yield* Fiber.join(heard), [
+            [ApiFailureEvent.LostApi({ ...request, status: Option.some(503) })],
+            [ApiFailureEvent.LostIdentity({ ...request, status: Option.some(401) })],
+          ])
+        }).pipe(Effect.provide(ApiClientEvents.layer)),
     )
   })
 })

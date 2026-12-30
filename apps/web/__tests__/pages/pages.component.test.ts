@@ -67,13 +67,14 @@ const message = HtmlLocator.role('listitem')
 const reply = HtmlLocator.role('article', { name: 'Reply' })
 const send = HtmlLocator.role('button', { name: 'Send' })
 
+/** Every notice in the tree, a closed one whose exit has not ended included. */
+const anyNotice = HtmlLocator.role('alertdialog')
+
 /**
  * The notices while they are open. A closed one stays in the tree until its exit transition ends,
  * which no Play runs.
  */
-const notice = HtmlLocator.role('alertdialog').pipe(
-  Locator.and(Locator.not(Locator.attr('data-ending-style'))),
-)
+const notice = anyNotice.pipe(Locator.and(Locator.not(Locator.attr('data-ending-style'))))
 
 const list = { method: 'GET', url: `${apiUrl}${messagesPath}` }
 const lost = ApiClientEvent.RequestFailed({ ...list, status: Option.none() })
@@ -116,6 +117,17 @@ describe('Pages', () => {
         }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
       },
     )
+
+    it.effect('says in place of the page, and in no notice, that the api is lost', () => {
+      const { fetch } = scriptApi({ 'POST /identity': [answerDown] })
+      return Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+
+        yield* play.expect(alert).toHaveText('The app could not load. Try again in a minute.')
+
+        yield* play.expect(notice).toBeAbsent()
+      }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
+    })
 
     it.effect('draws the page once a user not recognised is, by another try', () => {
       const { fetch } = scriptApi({
@@ -180,6 +192,31 @@ describe('Pages', () => {
       }).pipe(Effect.provide(RootLayer.pipe(Layer.provideMerge(layerBrowserTest(home, fetch)))))
     })
 
+    it.effect('is one through a loss at every second, and goes 5 s after the last', () => {
+      const { fetch } = scriptApi(knownUser())
+      return Effect.gen(function* () {
+        const events = yield* ApiClientEvents
+        const play = yield* HtmlPlay.make(Pages, Router.props(PagesRoute))
+
+        yield* Effect.forEach(
+          [Option.none(), Option.some(500), Option.some(503), Option.none(), Option.some(503)],
+          (status) =>
+            events
+              .publish({ ...lost, status })
+              .pipe(
+                Effect.andThen(play.expect(anyNotice).toHaveCount(1)),
+                Effect.andThen(TestClock.adjust('1 second')),
+              ),
+          { concurrency: 1 },
+        )
+
+        yield* TestClock.adjust('3 seconds')
+        yield* play.expect(notice).toHaveCount(1)
+        yield* TestClock.adjust('1 second')
+        yield* play.expect(notice).toBeAbsent()
+      }).pipe(Effect.provide(RootLayer.pipe(Layer.provideMerge(layerBrowserTest(home, fetch)))))
+    })
+
     it.effect('is one for two losses, and is back at the next one once it is closed', () => {
       const { fetch } = scriptApi(knownUser())
       return Effect.gen(function* () {
@@ -194,6 +231,26 @@ describe('Pages', () => {
         yield* events.publish(lost)
 
         yield* play.expect(notice).toHaveCount(1)
+      }).pipe(Effect.provide(RootLayer.pipe(Layer.provideMerge(layerBrowserTest(home, fetch)))))
+    })
+  })
+
+  describe('the notice of a user the api knows no more', () => {
+    it.effect('is one for several refused calls, and stands beside the one of a lost api', () => {
+      const { fetch } = scriptApi(knownUser())
+      const unknown = { ...lost, status: Option.some(401) }
+      return Effect.gen(function* () {
+        const events = yield* ApiClientEvents
+        const play = yield* HtmlPlay.make(Pages, Router.props(PagesRoute))
+        yield* play.expect(field).toHaveCount(1)
+
+        yield* Effect.forEach([unknown, unknown, unknown], events.publish, { concurrency: 1 })
+        yield* play.expect(anyNotice).toHaveCount(1)
+        yield* events.publish(lost)
+        yield* play.expect(anyNotice).toHaveCount(2)
+        yield* TestClock.adjust('5 seconds')
+
+        yield* play.expect(notice).toHaveText(/^The app no longer recognises you/)
       }).pipe(Effect.provide(RootLayer.pipe(Layer.provideMerge(layerBrowserTest(home, fetch)))))
     })
   })

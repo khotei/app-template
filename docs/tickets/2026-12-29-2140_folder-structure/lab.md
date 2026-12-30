@@ -343,10 +343,13 @@ application/ui/{modules,headless,kernel,packages}   was ui/{application,headless
   such component (this is more like business rule)"): `ApiFailurePolicy.isLost` (no answer, a 5xx)
   and `isUserUnknown` (a 401) in `headless/generic/api-failure`. Over L6.8's `ApiClient.on` with
   four kinds.
-- `[D]` 2026-12-30 One subscription over both rules, "Make it single", and "pass event to message":
-  `ApiFailure.on({ lost, userUnknown })`, each handler optional and given the event. Over a
-  subscription for each kind, and over `on(<policy>, handler)`, two of which in one component would
-  share a key and fail it.
+- `[D]` 2026-12-30 One subscription over both rules and one handler for both, "or api lost or user
+  unknown -> message(event)": `ApiFailure.on((event) => …)`, the event a `LostApi` or a
+  `LostIdentity` with the request's method, address and status. Over a subscription for each kind,
+  and over a handler for each (L7.8).
+- `[D:ai]` So one component, `ApiFailureNotifier`, says both, in the `page` slot of `IdentityGate`,
+  as a 401 before the user is known is the recognition's to say. The cost: an api lost while the
+  page opens is said by the screen in its place alone, no longer by a notice over it too.
 - `[D:ai]` It is a rule and its subscription, no component: the toast is of `effect/ui/kit`, which
   `headless/` may not import, and a terminal has none. Told to the owner. `onRequest` is the moment
   a request is sent; nothing listens to it yet, and it stands on the owner's word.
