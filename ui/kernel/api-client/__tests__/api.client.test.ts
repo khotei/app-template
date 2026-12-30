@@ -82,14 +82,14 @@ describe('ApiClient.on', () => {
       const events = yield* ApiClientEvents
       const heard = yield* ApiClient.on({
         RequestLost: ({ url }) => `lost ${url}`,
-        UserUnknown: () => 'unknown',
+        UserUnknown: () => undefined,
       }).pipe(Stream.take(2), Stream.runCollect, Effect.forkChild({ startImmediately: true }))
 
       yield* events.publish(ApiClientEvent.RequestLost(request))
       yield* events.publish(ApiClientEvent.RequestSucceeded(request))
       yield* events.publish(ApiClientEvent.UserUnknown(request))
 
-      assert.deepStrictEqual(yield* Fiber.join(heard), [`lost ${request.url}`, 'unknown'])
+      assert.deepStrictEqual(yield* Fiber.join(heard), [`lost ${request.url}`, undefined])
     }).pipe(Effect.provide(ApiClientEvents.layer)),
   )
 })

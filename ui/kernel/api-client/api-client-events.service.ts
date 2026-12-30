@@ -1,4 +1,14 @@
-import { Context, Data, Effect, Layer, PubSub, Stream } from 'effect'
+import {
+  Context,
+  Data,
+  Effect,
+  Layer,
+  Match,
+  Number as Num,
+  PubSub,
+  Stream,
+  type Types,
+} from 'effect'
 import { HttpClient } from 'effect/http'
 
 type Request = { readonly method: string; readonly url: string }
@@ -9,21 +19,24 @@ type Request = { readonly method: string; readonly url: string }
  */
 export type ApiClientEvent = Data.TaggedEnum<{
   RequestLost: Request
-  RequestRefused: Request & { readonly status: number }
+  RequestRefused: Types.Simplify<Request & { readonly status: number }>
   RequestSucceeded: Request
   UserUnknown: Request
 }>
 export const ApiClientEvent = Data.taggedEnum<ApiClientEvent>()
 
-const toEvent = (request: Request, status: number | undefined): ApiClientEvent => {
-  if (status === undefined || status >= 500) return ApiClientEvent.RequestLost(request)
-  if (status === 401) return ApiClientEvent.UserUnknown(request)
-  if (status >= 400) return ApiClientEvent.RequestRefused({ ...request, status })
+const toEvent = (request: Request, status: number | undefined): ApiClientEvent =>
+  Match.value(status).pipe(
+    Match.when(undefined, () => ApiClientEvent.RequestLost(request)),
+    Match.when(Num.isGreaterThanOrEqualTo(500), () => ApiClientEvent.RequestLost(request)),
+    Match.when(401, () => ApiClientEvent.UserUnknown(request)),
+    Match.when(Num.isGreaterThanOrEqualTo(400), (refused) =>
+      ApiClientEvent.RequestRefused({ ...request, status: refused }),
+    ),
+    Match.orElse(() => ApiClientEvent.RequestSucceeded(request)),
+  )
 
-  return ApiClientEvent.RequestSucceeded(request)
-}
-
-/** The events of the api's client, in order, which it publishes by `publishTo` and gives whoever listens by its `on`. */
+/** The events of the api's client, in order: it publishes them, and `ApiClient.on` gives them. */
 export class ApiClientEvents extends Context.Service<
   ApiClientEvents,
   {

@@ -290,6 +290,9 @@ of its json variant. The UI's own classes and its `MessageFactory` go.
   break and could compile put it here in kernel": `ApiClientListener` moves to `ui/kernel/api-client`,
   over the line that kept `effect/ui` out of the kernel. A `.logic` alone may import it there, by an
   entry of its own, `/api-client/logic`, so that `/api-client` still serves an interface with no screen.
+- `[R]` 2026-12-30 One pass over both commits (`opus medium`) found no change a user sees. Fixed from
+  it: a zone that keeps the kernel's `.logic` out of `ui/application`, a handler that answers nothing,
+  whose event was dropped, `Match` in two places, a stale line of the architecture.
 
 ## Knowledge
 

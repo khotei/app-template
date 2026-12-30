@@ -1,12 +1,15 @@
-import { Context, type Data, Effect, Layer, Predicate, Stream } from 'effect'
+import { Context, type Data, Effect, Layer, Match, Option, Stream } from 'effect'
 import type { HttpClient } from 'effect/http'
 import { HttpApiClient } from 'effect/http-api'
 
 import { Api } from '@app-template/api/rest'
 
-import { ApiClientEvent, ApiClientEvents } from '#kernel/api-client/api-client-events.service'
+import { type ApiClientEvent, ApiClientEvents } from '#kernel/api-client/api-client-events.service'
 
 type EventOf<Tag extends ApiClientEvent['_tag']> = Data.TaggedEnum.Value<ApiClientEvent, Tag>
+
+const handle = <Event, A>(handler: ((event: Event) => A) | undefined, event: Event) =>
+  Option.map(Option.fromUndefinedOr(handler), (given) => given(event))
 
 /**
  * The api's client, which leaves open the `HttpClient` each interface sends through. An interface
@@ -43,16 +46,17 @@ export class ApiClient extends Context.Service<ApiClient, HttpApiClient.ForApi<t
     readonly RequestRefused?: (event: EventOf<'RequestRefused'>) => Refused
     readonly RequestSucceeded?: (event: EventOf<'RequestSucceeded'>) => Succeeded
     readonly UserUnknown?: (event: EventOf<'UserUnknown'>) => Unknown
-  }) =>
+  }): Stream.Stream<Lost | Refused | Succeeded | Unknown, never, ApiClientEvents> =>
     Stream.unwrap(Effect.map(ApiClientEvents, ({ subscribe }) => subscribe)).pipe(
       Stream.map(
-        ApiClientEvent.$match({
-          RequestLost: (event) => handlers.RequestLost?.(event),
-          RequestRefused: (event) => handlers.RequestRefused?.(event),
-          RequestSucceeded: (event) => handlers.RequestSucceeded?.(event),
-          UserUnknown: (event) => handlers.UserUnknown?.(event),
+        Match.valueTags({
+          RequestLost: (event) => handle(handlers.RequestLost, event),
+          RequestRefused: (event) => handle(handlers.RequestRefused, event),
+          RequestSucceeded: (event) => handle(handlers.RequestSucceeded, event),
+          UserUnknown: (event) => handle(handlers.UserUnknown, event),
         }),
       ),
-      Stream.filter(Predicate.isNotUndefined),
+      Stream.filter(Option.isSome),
+      Stream.map(({ value }) => value),
     )
 }
