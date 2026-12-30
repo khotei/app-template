@@ -168,7 +168,7 @@ zone it changes, as a zone on a dead path passes every gate.
 | L6 | Later: the items of the open list the owner picks | hard | build | todo |
 
 Resume: L1 to L5 wait for the owner's review, PRs 273 to 277, each on the one before; `main` with PR 272
-is in all four. Reread `SKILL.md`, `step.md`, `branches.md`, `review.md`.
+is in all five. Reread `SKILL.md`, `step.md`, `branches.md`, `review.md`.
 
 ## L1 — The domain, the contract and the backend's own parts
 
