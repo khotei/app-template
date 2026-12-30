@@ -278,6 +278,9 @@ of its json variant. The UI's own classes and its `MessageFactory` go.
   tried and green, is left out.
 - `[R]` 2026-12-30 One pass over that change and the rule (`opus medium`): the code holds; two lines of
   the rule read two ways, both rewritten.
+- `[D]` 2026-12-30 "Maybe create factory for? … Like we do inside core?": `ApiCodec` in
+  `ui/kernel/api-client`, as `SchemaRowCodec` is for a row. It is no `Factory`, a word that names what
+  makes a new record; `packages/schema` stays closed to `ui/`.
 
 ## Knowledge
 

@@ -6,9 +6,9 @@ its repositories, over `ui/kernel`, in the forms of the backend's `application/`
 interface is its host, as a process is the backend's: it closes the ports and starts up.
 
 - A module `ui/application/<type>/<module>/` takes the type of the backend module of its name.
-  It holds, each folder only where it has files: `domain/`, the models and their
-  checks; `infra/`, the repository, which reads the module's model from the api's answer.
-  `services/` comes with the first flow two Commands share.
+  It holds, each folder only where it has files: `domain/`, the models and their checks; `infra/`,
+  the repository, which reads the module's model from the api's answer through `ApiCodec` of
+  `ui/kernel/api-client`. `services/` comes with the first flow two Commands share.
 - Order inside a module: `domain/` ← `infra/` ← `services/`.
 - What a module takes from `domain/` is never exported again. A model derived from the domain's, as
   `interface-writes-only-what-none-defines` asks, is `Ui<Model>`, of its json variant, beside the

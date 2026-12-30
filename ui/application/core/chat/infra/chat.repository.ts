@@ -9,7 +9,12 @@ import {
   RunLimitReachedError,
 } from '@app-template/api/rest'
 import type { ChatId } from '@app-template/domain/chat'
-import { ApiClient, ApiError, IdentityUnknownError } from '@app-template/ui-kernel/api-client'
+import {
+  ApiClient,
+  ApiCodec,
+  ApiError,
+  IdentityUnknownError,
+} from '@app-template/ui-kernel/api-client'
 
 import { UiMessage, UiUserMessage } from '#chat/domain/message/message.model'
 import type { MessageString } from '#chat/domain/message/message.util'
@@ -39,10 +44,6 @@ type AskMessageError = typeof AskMessageError.Type
 export const ListMessagesError = Schema.Union([ApiError, ChatNotFoundError, IdentityUnknownError])
 export type ListMessagesError = typeof ListMessagesError.Type
 
-/** An answer's messages as the model has them, read as rows are: a field the model leaves out goes. */
-const toMessage = Schema.decodeSync(Schema.toType(UiUserMessage))
-const toMessages = Schema.decodeSync(Schema.toType(Schema.Array(UiMessage)))
-
 /** What the api keeps of the user's chats; a call that fails ends in the error of the api's client. */
 export class ChatRepository extends Context.Service<
   ChatRepository,
@@ -68,7 +69,7 @@ export class ChatRepository extends Context.Service<
     return {
       askMessage: Effect.fn('ChatRepository.askMessage')(
         ({ chatId, text }) => chats.askMessage({ params: { chatId }, payload: { text } }),
-        Effect.map((question) => toMessage(question)),
+        Effect.flatMap(ApiCodec.decodeOne(UiUserMessage)),
       ),
       create: Effect.fn('ChatRepository.create')(
         ({ text }) => chats.create({ payload: { message: { text } } }),
@@ -76,7 +77,7 @@ export class ChatRepository extends Context.Service<
       ),
       listMessages: Effect.fn('ChatRepository.listMessages')(
         ({ chatId }) => chats.listMessages({ params: { chatId } }),
-        Effect.map((messages) => toMessages(messages)),
+        Effect.flatMap(ApiCodec.decodeMany(UiMessage)),
       ),
     }
   }),
