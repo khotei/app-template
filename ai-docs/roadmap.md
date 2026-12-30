@@ -23,7 +23,7 @@ graph LR
 ```
 
 A ticket's branches, their merges and where its rounds stay:
-[lab.md › Roadmap and history](./lab.md#roadmap-and-history).
+[lab.md › Roadmap and history](knowledge/lab.md#roadmap-and-history).
 
 - **Order below is the default, dependencies are the law.** A ticket may start when no ticket in
   its `Depends on` is left in the table; two independent ones may run in parallel.
@@ -62,7 +62,7 @@ A ticket's branches, their merges and where its rounds stay:
 - **Built, never run on AWS.** `runtime/app.stack.ts` declares a deploy's stage: the api a Lambda
   with a Function URL, a Lambda per queue on its event source, Aurora Serverless v2 on Postgres 18,
   the web's site behind the Router; the worker's key reaches its Lambda as an SSM `SecureString`
-  ([aws.md](./aws.md)).
+  ([aws.md](knowledge/aws.md)).
 - **Scope.** A first deploy and what it shows; CI deploying `pr-<n>`; the migrations the deploy
   applies, checked on AWS; the items below.
 - **Inherits from `web-identity` (2026-12-29).** The web and the api get a domain each, on the
@@ -147,7 +147,7 @@ A ticket's branches, their merges and where its rounds stay:
 - **Inherits from `modular-monolith` (2026-10-31, done 2026-11-02).** A module of its own for the
   files, reached by chat only through its contract, with an ask that links files as one use
   case over both modules, in one transaction; the split rewrites the decisions
-  [domain-lives-in-modules](../../.claude/rules/principles/modules.md#domain-lives-in-modules) and
+  [domain-lives-in-modules](../.claude/rules/principles/modules.md#domain-lives-in-modules) and
   the file core kept in the data layer, which a file outside a chat reopens.
 - **Open questions for its feature phase.** Whether one file may be linked to several messages;
   whether deleting a chat deletes its linked files or only the links; the quota per user; the
@@ -202,7 +202,7 @@ A ticket's branches, their merges and where its rounds stay:
 
 - **Goal.** The holes the security audit of 2026-11-27 found that code alone closes are closed,
   each with a test that fails before its fix: none waits for the AWS stack, and
-  [lab.md](./lab.md) defers no security hole.
+  [lab.md](knowledge/lab.md) defers no security hole.
 - **Scope.**
   - **A request's body is bounded.** The api's server takes only a port
     (`BunHttpServer.layerConfig` in `apps/server/server.main.ts`), so a body is buffered up to Bun's
@@ -269,7 +269,7 @@ A ticket's branches, their merges and where its rounds stay:
   once a release fixes it. Check: no row of the table below remains whose upstream fix a release
   carries.
 - **Scope.** Each workaround below removed at the release that fixes its cause, with what
-  restates it: [aws.md › The local stand-in](./aws.md#the-local-stand-in) and
+  restates it: [aws.md › The local stand-in](knowledge/aws.md#the-local-stand-in) and
   `runtime/CLAUDE.md`.
 - **Out of scope.** The deployed web run locally.
 - **Waits on upstream.** The ids below (A1, N3) are labels alone; the state of each is its
@@ -294,11 +294,11 @@ A ticket's branches, their merges and where its rounds stay:
 - **Goal.** The service has an active-Runs limit of its own, asks sent together cannot pass a
   budget together, and the counts stay cheap as Runs grow. The active-Runs limits are not held
   exactly under parallel asks:
-  [concurrent-rule-is-a-guard-in-the-write](../../.claude/rules/principles/writes.md#concurrent-rule-is-a-guard-in-the-write)
-  accepts a concurrent overshoot of a count across records. `spend-limits` ships a user's limit
-  as a plain count before the ask's transaction, which parallel asks overshoot; the owner moved
-  the rest here (2026-12-16: "Max services runs, max users runs with fixed concurrency and
-  performance issue").
+  [concurrent-rule-is-a-guard-in-the-write](../.claude/rules/principles/writes.md#concurrent-rule-is-a-guard-in-the-write)
+  accepts a concurrent overshoot of a count across records. `spend-limits` ships a user's limit as a
+  plain count before the ask's transaction, which parallel asks overshoot; the owner moved the rest
+  here (2026-12-16: "Max services runs, max users runs with fixed concurrency and performance
+  issue").
 - **Scope.**
   - **The service's limit** (`SERVICE_ACTIVE_RUNS_LIMIT`, 20, with its toggle): a count of
     every user's active Runs before the ask, its overshoot accepted; held exactly, every ask of
@@ -643,19 +643,18 @@ item moves it into its own `Later` and deletes it here.
   `Schema.Natural` in `usage`, in `chat` and in the kernel's column of a Run's usage, and
   `Nanousd` is that same `Schema.Natural`, so money and tokens mix unseen by the types. `UserId`,
   the one id that crosses modules, has an owner (`user`) and is taken as declared
-  (the conformist edge of [architecture.md](architecture.md)). To settle with a survey, which the
-  work on the other modules in `chat-domain-unions` ran without: a shared kernel for such values
-  in `packages/schema`, which a domain may
-  import, or the copies kept; the guide the owner named asks that a shared kernel stay tiny. It
-  changes the two lines that turn the shared kernel down (architecture.md, the glossary's
-  Conformist).
+  (the conformist edge of [architecture.md](knowledge/architecture.md)). To settle with a survey,
+  which the work on the other modules in `chat-domain-unions` ran without: a shared kernel for such
+  values in `packages/schema`, which a domain may import, or the copies kept; the guide the owner
+  named asks that a shared kernel stay tiny. It changes the two lines that turn the shared kernel
+  down (architecture.md, the glossary's Conformist).
 
 ### From `chat-domain-unions`
 
 - (2026-12-25) The glossary's two homes, a ticket of its own by the owner's word of
-  2026-12-24: a module's words move from [glossary.md](glossary.md) into a short `## Words`
-  section of its own `CLAUDE.md`, two of them new files, and the glossary keeps the words of how
-  the code is built. The audit of the words goes with it, and so does reading together the two
+  2026-12-24: a module's words move from [glossary.md](knowledge/glossary.md) into a short `##
+  Words` section of its own `CLAUDE.md`, two of them new files, and the glossary keeps the words of
+  how the code is built. The audit of the words goes with it, and so does reading together the two
   rules on a word, `domain-lives-in-modules` (a module has its own words) and the one that asks one
   word a concept across the codebase.
 
@@ -675,12 +674,12 @@ item moves it into its own `Later` and deletes it here.
   first (`StageCommand.buildStart`, `buildRepairE2e` in `scripts/stage/stage-command.ts`), which exits
   with 3 where a resource was left mid-flight (`EXIT_DRIFT_UNCHECKED`,
   `repos/alchemy/packages/alchemy/src/Cli/commands/drift.ts`), and `ProgramService.run` fails on any
-  code but 0. A rerun, which [aws.md](aws.md#when-the-stand-fails) advises, stops the same way, and
-  what is left is `make reset`, at the cost of the tree's dev data. Left as found by the lab's last
-  triage. Seen on 2026-12-27: a Ctrl-C a few seconds after the health answered, before the log said
-  `[workers-dev] updated`, and each later `make app-start` exited with 3, while `make test-e2e`
-  passed in the same tree. Ways out: the scripts go on to the deploy on code 3, or wait until the
-  repair itself goes ([`dev-as-deploy`](#37-dev-as-deploy)).
+  code but 0. A rerun, which [aws.md](knowledge/aws.md#when-the-stand-fails) advises, stops the same
+  way, and what is left is `make reset`, at the cost of the tree's dev data. Left as found by the
+  lab's last triage. Seen on 2026-12-27: a Ctrl-C a few seconds after the health answered, before
+  the log said `[workers-dev] updated`, and each later `make app-start` exited with 3, while `make
+  test-e2e` passed in the same tree. Ways out: the scripts go on to the deploy on code 3, or wait
+  until the repair itself goes ([`dev-as-deploy`](#37-dev-as-deploy)).
 
 - (2026-12-26) When a queue message's handler dies, the line `queue message failed`
   (`MessageQueue.buildConsume` in `application/core/packages/aws/queue/message-queue.ts`) names the
@@ -725,10 +724,10 @@ item moves it into its own `Later` and deletes it here.
   its Run stays `started`, and the chat refuses every ask and retry with 409 until the app is
   started again, or the user cancels the Run, which frees the ask alone. And the reply's request
   leaves no usage, so a user's limit and the global budget
-  miss it, though [ai.md](ai.md#each-requests-usage) promises a usage for every request the
-  provider may bill: `recordRequests` (`application/core/kernel/llm/llm.client.ts`) writes one only
-  as the request's effect exits, which a SIGKILL never lets it do (`GET /usage` counted the same
-  calls before and after). Whether the provider billed the request was not seen. Way out, not
+  miss it, though [ai.md](knowledge/ai.md#each-requests-usage) promises a usage for every request
+  the provider may bill: `recordRequests` (`application/core/kernel/llm/llm.client.ts`) writes one
+  only as the request's effect exits, which a SIGKILL never lets it do (`GET /usage` counted the
+  same calls before and after). Whether the provider billed the request was not seen. Way out, not
   examined: the delivery that finds the Run `started` and fails it also records the request's worst
   case, as one interrupted before its answer began leaves.
 
@@ -755,7 +754,7 @@ item moves it into its own `Later` and deletes it here.
 
 - No case renames a chat over the real database, through its controller or the api
   (`UserChatController.renameChat`; `PATCH /chats/:chatId`); the rule is
-  [backend-behaviour-proven-on-the-backend](../../.claude/rules/tests/backend.md#backend-behaviour-proven-on-the-backend).
+  [backend-behaviour-proven-on-the-backend](../.claude/rules/tests/backend.md#backend-behaviour-proven-on-the-backend).
   The controller's and the handler's cases run over doubles, and the repository's write of a title
   has its own on the database. The owner moved it here at the lab's close. Way out: a rename in the
   journey of `e2e/system/api/chat.e2e.ts`, or a case of the controller over the real repository.
@@ -869,16 +868,17 @@ The docs:
   `concurrent-rule-is-a-guard-in-the-write`; a second read on the miss, answered `409`.
 - (2026-12-29) An active Run may hide behind a later one that has ended: another tab's ask is stored
   and cancelled between an ask's read and its insert ([database.md › Stuck
-  Runs](database.md#stuck-runs)). Way out: the chat's read takes its active Run first, then the
-  newest.
+  Runs](knowledge/database.md#stuck-runs)). Way out: the chat's read takes its active Run first,
+  then the newest.
 - (2026-12-29) A cancelled question has no retry (`409 RunNotRetryableError`, `run-policy.ts`), and
   its text still goes to the model with the next question, labelled as stopped, as a failed one's
   does with a label of its own. To decide with the web's Retry button.
 - (2026-12-29) A Run whose three deliveries failed, whose send was lost or whose event does not
   decode stays active until a Cancel or the chat's delete, and holds a place in the user's limit
-  ([database.md › Stuck Runs](database.md#stuck-runs)). Left on the owner's word (2026-12-29), with
-  no reader of the dead-letter queues, no sweep and no check by age. Way out, once production shows
-  such Runs: a worker on the reply queues' dead-letter queue (sketched, +168 lines) or a sweep.
+  ([database.md › Stuck Runs](knowledge/database.md#stuck-runs)). Left on the owner's word
+  (2026-12-29), with no reader of the dead-letter queues, no sweep and no check by age. Way out,
+  once production shows such Runs: a worker on the reply queues' dead-letter queue (sketched, +168
+  lines) or a sweep.
 - (2026-12-29) Nobody learns of a message in a dead-letter queue (`sqs-queue.template.ts`). Its Run
   waits for a Cancel; a chat's title is lost unseen. Way out: an alarm on a queue that is not empty.
 - (2026-12-29) From the design review: `RunRepository.update` takes no guard without a word of tsc,
@@ -915,7 +915,7 @@ hand-written code they could replace; only the queue qualified.
 ### Queue on SQS or in Postgres
 
 For `aws-deployment` (9), and the decision
-[fact-sent-after-its-commit](../../.claude/rules/principles/deliveries.md#fact-sent-after-its-commit).
+[fact-sent-after-its-commit](../.claude/rules/principles/deliveries.md#fact-sent-after-its-commit).
 
 - **The option.** Effect's `PersistedQueue` (`effect/persistence`) with `layerStoreSql` keeps the
   queue messages in a Postgres table and replaces our queue: `application/core/packages/aws/queue`
@@ -950,7 +950,7 @@ For `aws-deployment` (9), and the decision
   - The template shows AWS integration, which is part of its purpose.
 - **What Postgres would cost besides.** `@stability unstable` (may change in a minor of
   `effect`); the library creates its own table (`CREATE TABLE IF NOT EXISTS`), outside the one
-  Drizzle migration ([database.md › Migrations](database.md#migrations)); the queued body
+  Drizzle migration ([database.md › Migrations](knowledge/database.md#migrations)); the queued body
   is `TEXT`, not `jsonb`, so a search of a queued event by what it is about needs an index of
   ours; it reverses `aws-local`'s choice of SQS locally too.
 - **Rejected already.** Postgres locally and SQS on AWS: `aws-local` refused two queue

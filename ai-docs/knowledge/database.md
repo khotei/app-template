@@ -367,7 +367,7 @@ Such a Run stays active and its chat `queued`, so every next ask of the chat fai
 and it holds a place in the user's count of active Runs (`RunLimiter`), until the user cancels it or
 deletes the chat. Nothing else ends it: no sweep over active Runs exists, and none is judged by its
 age, which cannot tell a dead Run from one waiting in a backlog
-([roadmap.md](roadmap.md#from-stuck-runs)).
+([roadmap.md](../roadmap.md#from-stuck-runs)).
 
 A Cancel (`CancelRunUseCase`) writes the active Run `cancelled` under the status read, and the chat
 takes the next ask at once. Nothing tells the worker, whose reply reads its Run every 2 s beside the

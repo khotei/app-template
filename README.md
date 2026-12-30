@@ -280,8 +280,8 @@ New code repeats these six shapes from `chat`, each shortened from its file.
 
 On GitHub, *Use this template* starts a new project from `main`. The checklist of what to rename,
 delete and keep afterwards is planned as the roadmap's
-[`template-handoff`](ai-docs/knowledge/roadmap.md#12-template-handoff). What is built next, and in
-which order: [roadmap.md](ai-docs/knowledge/roadmap.md).
+[`template-handoff`](ai-docs/roadmap.md#12-template-handoff). What is built next, and in
+which order: [roadmap.md](ai-docs/roadmap.md).
 
 ## 📚 Where to read next
 
@@ -294,10 +294,10 @@ which order: [roadmap.md](ai-docs/knowledge/roadmap.md).
 | How does the assistant ask the language model for a reply or a title? | [ai-docs/knowledge/ai.md](ai-docs/knowledge/ai.md) |
 | How do I follow one message through the api and the worker? | [ai-docs/knowledge/observability.md](ai-docs/knowledge/observability.md) |
 | Which kind of test does a behaviour need, which double does a case take, and what is not worth testing? | [ai-docs/knowledge/testing.md](ai-docs/knowledge/testing.md) |
-| What do I try by hand before a merge or after an upgrade, and what is known to differ? | [ai-docs/knowledge/regression.md](ai-docs/knowledge/regression.md) |
+| What do I try by hand before a merge or after an upgrade, and what is known to differ? | [ai-docs/regression.md](ai-docs/regression.md) |
 | What do the domain words mean? | [ai-docs/knowledge/glossary.md](ai-docs/knowledge/glossary.md) |
 | How does a change get built, and why that way? | [ai-docs/knowledge/lab.md](ai-docs/knowledge/lab.md) |
-| What is built next, and in which order? | [ai-docs/knowledge/roadmap.md](ai-docs/knowledge/roadmap.md) |
+| What is built next, and in which order? | [ai-docs/roadmap.md](ai-docs/roadmap.md) |
 | What are the rules for one layer? | the `CLAUDE.md` in its folder, and `.claude/rules/` |
 | How are commits and pull requests written? | [.claude/rules/workflow/commits.md](.claude/rules/workflow/commits.md), [.claude/rules/workflow/pull-requests.md](.claude/rules/workflow/pull-requests.md), the commit lines of [.claude/CLAUDE.md](.claude/CLAUDE.md) |
 | Why is it built this way? | the Purpose of each rule in `.claude/rules/`; a choice's trade-off in the `Decision:` paragraph of its commit, and its history in the ticket that made it, whose folder stays in `git log` once the ticket is done |

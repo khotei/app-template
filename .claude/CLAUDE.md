@@ -96,7 +96,7 @@ Bun, TypeScript and Effect modular monolith of three processes, `server`, `worke
 
 - A `CLAUDE.md` holds at most 120 lines and a rule file 120, checked by `make docs`.
 - The share of the loaded lines a cut for the load alone must remove: a fifth.
-- The open work is the `Later` list, a lab's in its `lab.md`, else `ai-docs/knowledge/roadmap.md`'s.
+- The open work is the `Later` list, a lab's in its `lab.md`, else `ai-docs/roadmap.md`'s.
 - **A change of substance runs through the lab, `.claude/skills/lab/SKILL.md`: micro on a branch
   alone, macro with a `lab.md` in `ai-docs/tickets/`.** The owner starts it with `/lab`; asked for
   such a change without it, the session follows that file, read again after a compaction, as if

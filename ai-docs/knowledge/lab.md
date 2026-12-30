@@ -96,7 +96,7 @@ behaviour and never the fewest units
 vertical slices, played from a script you can repeat; **right**, its design adjusted to what the
 play showed, while little code depends on it; **hard**, the items of `Later` you pick. `Later` is
 the one open list, and before the PR each item is done, moved to [roadmap.md ›
-Later](roadmap.md#later), or dropped. Never deferred: a security hole, a loss of stored data, an
+Later](../roadmap.md#later), or dropped. Never deferred: a security hole, a loss of stored data, an
 irreversible contract (a deployed migration, a published API).
 
 Where it comes from:
@@ -117,7 +117,7 @@ Map's last row, and no PR opens while an item has no fate.
 
 ## Roadmap and history
 
-A change starts as an entry in [the roadmap](./roadmap.md) or as your request, and ends as one
+A change starts as an entry in [the roadmap](../roadmap.md) or as your request, and ends as one
 squash commit on `main`, whose body is the PR description. The rounds stay in the commit lists of
 the merged PRs, a macro's step PRs and its PR to `main`. A finished ticket's folder is removed
 from `ai-docs/tickets/` and stays in `git log`,

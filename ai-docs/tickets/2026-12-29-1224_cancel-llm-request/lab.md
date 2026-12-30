@@ -287,4 +287,4 @@ Resume: PR 267's merge, on the owner's word; reread `SKILL.md`, `step.md`, `revi
 
 ## Later
 
-Moved to [roadmap.md › From `cancel-llm-request`](../../knowledge/roadmap.md#from-cancel-llm-request).
+Moved to [roadmap.md › From `cancel-llm-request`](../../roadmap.md#from-cancel-llm-request).
