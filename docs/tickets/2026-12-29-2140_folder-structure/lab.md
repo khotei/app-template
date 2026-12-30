@@ -161,12 +161,12 @@ zone it changes, as a zone on a dead path passes every gate.
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
 | L1 | `domain/`, `api/` and `core/packages/` are workspaces, `apps/api` is `apps/server`, `apps/queues` is `core/queues`, `apps/e2e` is `e2e/system` · visible: `make check`, and a domain file importing `kernel/data`, `db` or `node:crypto` is refused by `tsc` | minimal | build | in progress |
-| L2 | The UI takes ids, statuses and checks from `domain/chat` · visible: `make check`, the page's ask form | minimal | build | todo |
-| L3 | `ui/` at the root, `apps/web`; after PRs 265, 266, 268 · visible: `make web-dev` serves the page | minimal | build | todo |
-| L4 | `core/{application,kernel}` · visible: `make check`, `make app-start` | minimal | build | todo |
+| L2 | `core/{application,kernel}` · visible: `make check`, `make app-start` | minimal | build | in progress |
+| L3 | `ui/` at the root, `apps/web` · visible: `make web-dev` serves the page | minimal | build | todo |
+| L4 | The UI takes ids, statuses and checks from `domain/chat` · visible: `make check`, the page's ask form | minimal | build | todo |
 | L5 | Later: the items of the open list the owner picks | hard | build | todo |
 
-Resume: L1, built and reviewed, its PR waiting for the owner; then L2. Reread `SKILL.md`, `step.md`,
+Resume: L1, its PR 273 waiting for the owner; L2 to L4 stacked on it, on his word of 2026-12-30. Reread `SKILL.md`, `step.md`,
 `branches.md`, `review.md`.
 
 ## L1 — The domain, the contract and the backend's own parts
@@ -195,6 +195,11 @@ L1.4 `domain/`, L1.5 `api/rest`, L1.6 the review's fixes.
   or part of production code is in a cycle. The docs were what disagreed: "three rings" put the data
   at the centre and a module's `infra/` outside and inside at once.
 
+## L2 — The backend's flows and kernel in core
+
+One move, `application/` and `kernel/` into `core/`, the folder of the subdomain type kept, the
+packages' names too, so no import line changes.
+
 ## Knowledge
 
 - `[D]` 2026-12-29 The UI's reuse of the backend's domain is part of this lab, with no PR of its own:
@@ -217,6 +222,13 @@ L1.4 `domain/`, L1.5 `api/rest`, L1.6 the review's fixes.
 - `[D]` 2026-12-30 The philosophy: "Domain our root, and anything extend it. core,ui,api,apps. Then
   kernel, packages, runtimes...". Written in `docs/knowledge/architecture.md`, The shape, with the one
   limit that `packages/` lies beneath the domain, and `kernel/` beside it knows no model.
+- `[D]` 2026-12-30 The rest is built now, in this lab, before the chat's PRs merge: "Do full changes
+  in current ticket. Or Merge conflics will be hard to resolve?". The Map's order changes: `core/`
+  is L2, `ui/` L3, the domain in the UI L4. An open PR merges by its old paths, and this lab takes it
+  by a merge forward with `git -c merge.directoryRenames=true merge`.
+- `[D:ai]` 2026-12-30 The packages stay `@app-template/application` and `@app-template/kernel`,
+  though they stand in `core/`: a new name would touch some 180 import lines and every open PR of the
+  backend, and tell a reader nothing the folder does not.
 - `[D]` 2026-12-29 The end-to-end tests stand at the root, `e2e/system` now, a web's and a terminal's
   beside it later: "end-to-end вынести на самый верхний уровень"; and the queues, which run nothing,
   are the backend's, `core/queues`, his "что-то вроде core". Over the line of Assumed that kept
@@ -232,12 +244,11 @@ L1.4 `domain/`, L1.5 `api/rest`, L1.6 the review's fixes.
 - `ChatPromptBuilder`, which `feat/unanswered-label` adds to the old `domain/`, imports `effect/ai`: on
   the merge forward it goes to `domain/core/chat/chat-prompt/`, and the page's script is measured, as
   the one entry reaches the browser — that thread — open
-- The drawings of `.misc/readme/` name the moved folders — `.misc/readme/build.py` — open, L4
-- L2 makes false: "never taken from a backend's module" and the import list of
+- L4 makes false: "never taken from a backend's module" and the import list of
   `apps/ui/application/CLAUDE.md`, the interfaces' rows and "The shape" of `architecture.md`, the
-  readers named in `domain/CLAUDE.md` — the audit — open, L2
-- L3 and L4 fail in silence on a missed path: about 45 of the 50 zones of `bunfig.toml`, the web's
+  readers named in `domain/CLAUDE.md` — the audit — open, L4
+- L2 and L3 fail in silence on a missed path: about 45 of the 50 zones of `bunfig.toml`, the web's
   rebuild globs in `runtime/apps/web.app.ts`, `vitest.config.ts`, `tsconfig.base.json`, and the filters
-  of 46 rule files — the audit — open, L3 and L4
+  of 46 rule files — the audit — open, L3
 - "Moving code within a module is micro" of the lab skill now covers a move between workspaces, and
   its Rules pass may split a module's two folders between reviewers — the audit — open

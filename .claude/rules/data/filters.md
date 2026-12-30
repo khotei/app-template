@@ -1,7 +1,7 @@
 ---
 paths:
-  - "kernel/data/**"
-  - "application/*/*/infra/data/**"
+  - "core/kernel/data/**"
+  - "core/application/*/*/infra/data/**"
   - "core/packages/db/**"
 ---
 

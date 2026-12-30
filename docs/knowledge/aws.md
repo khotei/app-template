@@ -36,7 +36,7 @@ environment its runtime half reads, so no stack binds an environment by hand. Th
 through `AppQueues.queues.layerSendFromBinding` (`core/packages/aws/queue/queues.ts`), Alchemy's
 `SQS.SendMessage` bound to the resource `SQSQueue(queue)` declares, and both read the database
 through
-`DatabaseClient.layerClientFromAurora` (`kernel/data/database.client.ts`), Alchemy's `RDS.Connect`
+`DatabaseClient.layerClientFromAurora` (`core/kernel/data/database.client.ts`), Alchemy's `RDS.Connect`
 bound to the cluster and its secret, which `Database` declares:
 the Lambda reads the master user's secret and the cluster's address on an invocation's first
 statement, and the pool (`SQL.PostgresLayer`) opens then and closes as the invocation settles, so
@@ -224,7 +224,7 @@ lifecycle rule, as none would run in a test's life.
    (`core/queues/app.queues.ts`, the handler in `core/queues/<module>/`), and
    nothing else: its queue, dead-letter queue, worker Lambda, the api's binding and `QUEUE_URLS`
    are derived. A new module adds its queues' entry (`./<module>/queues` in
-   `application/package.json`) and its services' layer, which `AppQueues` provides.
+   `core/application/package.json`) and its services' layer, which `AppQueues` provides.
 3. `make app-start` creates a new resource locally.
 
 ## Files

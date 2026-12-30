@@ -6,7 +6,7 @@ domain model, how the schema changes, and how tests get a database. The code:
 `DbTransaction`, the shared columns and the query helpers); `DatabaseClient.layerClientFromUrl` on
 `DATABASE_URL` in an app's `layerProcess` (`apps/<app>/<app>.layer.ts`),
 `DatabaseClient.layerClientFromAurora`,
-Alchemy's `SQL.PostgresLayer` over `RDS.Connect`, in a Lambda's init; the data layer, `kernel/data/`
+Alchemy's `SQL.PostgresLayer` over `RDS.Connect`, in a Lambda's init; the data layer, `core/kernel/data/`
 (the client `DatabaseClient`, made by `DbClient.make(relations)` over the `PgClient` in the
 context, the tables and the migrations); a module's repositories over them; and its
 models, each the codec of its own row. Drizzle runs on `@effect/sql-pg` and
@@ -14,12 +14,12 @@ is reached only through Effect: every query is an `Effect`, never a promise.
 
 ## Schema and entity files
 
-The data layer, `kernel/data/<topic>/`, declares each table in `<name>.table.ts`, with its
+The data layer, `core/kernel/data/<topic>/`, declares each table in `<name>.table.ts`, with its
 columns' schema `<Name>Columns` (`createSelectSchema(<table>)`) where a repository types a read's
 row by it. No table has an entity: the repositories speak their modules' models, chat's keeping the
-shape of a read's row in their own file; the bucket's entity is `kernel/data/file/file.entity.ts`.
-What each may import: [kernel/CLAUDE.md](../../kernel/CLAUDE.md), and for a module's `infra/data/`,
-[application/CLAUDE.md](../../application/CLAUDE.md).
+shape of a read's row in their own file; the bucket's entity is `core/kernel/data/file/file.entity.ts`.
+What each may import: [core/kernel/CLAUDE.md](../../core/kernel/CLAUDE.md), and for a module's `infra/data/`,
+[core/application/CLAUDE.md](../../core/application/CLAUDE.md).
 The tables form a DAG, so a read's row nests a neighbour's `<Name>Columns`
 from the table file without a cycle: a chat's and a message's nest `RunColumns`. A Run nests
 nothing, so its row is `RunColumns` itself and its messages are the ids it holds.
@@ -59,7 +59,7 @@ The tables are the one declaration of the schema: the migrations are generated f
   A row written past them can hold what a read then refuses. A `model` column is text in
   the model too, so a row of a model the app never called reads back; the closed `LlmModel` is
   checked above the repositories, by the meter's decode and the price page's list.
-  Constraints and indexes are named as `kernel/CLAUDE.md` says (`runs_chat_id_active_index`).
+  Constraints and indexes are named as `core/kernel/CLAUDE.md` says (`runs_chat_id_active_index`).
 - **A rule across rows is a partial unique index.** `runs_chat_id_active_index` allows one
   active Run per chat; its predicate reads the active statuses from `activeRunStatuses`, exported
   from `run.table.ts` beside the table.
@@ -173,7 +173,7 @@ the query renders on that alias, never a condition built on the `chats` constant
 A repository is a `Layer` over `DatabaseClient` in its record's `.repository.ts` (its verbs:
 [verb-marks-the-kind-of-work](../../.claude/rules/principles/names.md#verb-marks-the-kind-of-work)),
 in the `infra/data/` of the module that writes its table (user's `UserRepository`), or in
-`kernel/data/file/`, `FileRepository` over the bucket's objects ([aws.md › Files](aws.md#files)).
+`core/kernel/data/file/`, `FileRepository` over the bucket's objects ([aws.md › Files](aws.md#files)).
 The bucket's speaks entities: it takes a `FileEntityInsert` and a `FileEntityWhere` and returns
 `FileEntity`. The others speak their models, as [above](#entities-and-models), and a module's
 service or use case calls one directly, with no port in front: a
@@ -331,7 +331,7 @@ leaves only bytes no row names. SQS joins none either: the sends follow the comm
 
 ## A Run's life
 
-A Run has the statuses of `runStatuses` (`kernel/data/chat/run.table.ts`); `queued` and
+A Run has the statuses of `runStatuses` (`core/kernel/data/chat/run.table.ts`); `queued` and
 `started` are active, `completed`, `failed` and `cancelled` end it. Each arrow is the model's factory
 whose Run `RunRepository.insert` stores (the first) or `RunMover` writes by `RunRepository.update`
 (every other), and in brackets its caller; every move is written under the status read ([Guards](#guards)).
@@ -417,7 +417,7 @@ at the pinned version: `repos/drizzle/drizzle-kit/skills/drizzle/migrations.md`.
 
 | Command | Does |
 |---|---|
-| `make migration NAME=<name>` | `drizzle-kit generate --config kernel/data/drizzle.config.ts` from the root, whose paths it resolves against the working directory: compares the table files with the last snapshot and writes `kernel/data/migrations/<timestamp>_<name>/` (`migration.sql`, `snapshot.json`); needs no database |
+| `make migration NAME=<name>` | `drizzle-kit generate --config core/kernel/data/drizzle.config.ts` from the root, whose paths it resolves against the working directory: compares the table files with the last snapshot and writes `core/kernel/data/migrations/<timestamp>_<name>/` (`migration.sql`, `snapshot.json`); needs no database |
 | `make migration-check` | two dry runs of drizzle-kit that write nothing and ask nothing: `generate --explain` prints the SQL the migrations lack, or its report of a rename; the same with `--output json` fails unless its status is `no_changes`, so when the table files differ from the migrations |
 
 - **`make migration-check` is soft locally and strict in CI.** In `make check` it counts every
@@ -428,7 +428,7 @@ at the pinned version: `repos/drizzle/drizzle-kit/skills/drizzle/migrations.md`.
   records each migration once, so an edit never reaches a database that already applied it.
 - **Until a deployed database holds data, the migrations stay one `init`, whose `migration.sql`
   reads as the whole schema in one file.** Every change to a table deletes
-  `kernel/data/migrations/` and regenerates it with `make migration NAME=init`, never a second
+  `core/kernel/data/migrations/` and regenerates it with `make migration NAME=init`, never a second
   migration, a rename by `--hints` or hand-written SQL; a local database then rebuilds by
   `make reset && make app-start`, as the deploy refuses an applied migration that changed. Two
   branches that both regenerated it merge as two folders, which `make migration-check` refuses:
@@ -439,7 +439,7 @@ at the pinned version: `repos/drizzle/drizzle-kit/skills/drizzle/migrations.md`.
   Alchemy's `__alchemy_migrations`, which converts drizzle-kit's ledger once; the tests' setup
   applies them with `DbMigration.apply(folder)` to a template database it rebuilds on every e2e
   run.
-- `bun fmt` skips `kernel/data/migrations/` (an `ignorePatterns` entry of the `[fmt]` of
+- `bun fmt` skips `core/kernel/data/migrations/` (an `ignorePatterns` entry of the `[fmt]` of
   `bunfig.toml`): the files are drizzle-kit's output, and a reformatted snapshot would differ
   from the next one it writes.
 

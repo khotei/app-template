@@ -19,7 +19,7 @@
       "path": "../apps/workers"
     },
     {
-      "path": "../kernel"
+      "path": "../core/kernel"
     },
     { "path": "../core/packages" },
     { "path": "../packages" }

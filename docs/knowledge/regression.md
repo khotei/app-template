@@ -12,7 +12,7 @@ The rows that show what a change touches; after an upgrade, every row:
 |---|---|
 | a use case, a repository or a table of the chat | S1–S8, S16, R1, R2, R11, F1–F5, F10, E1, E2, E8 |
 | the identity or the user | S1, S11–S14, R6, R7, R14 |
-| the assistant, its prompts or `kernel/llm` | S3–S5, F1, F3, E6 |
+| the assistant, its prompts or `core/kernel/llm` | S3–S5, F1, F3, E6 |
 | the usage, a price or a limit | S3, S9, S10, R3–R5, R12, F3, F4, F10, E6 |
 | the api's contract or its handlers | S1–S8, S10–S13, S16, R1–R11, E1, E3–E5, E7, E8 |
 | the web | S11, S13–S15, R14, R15, F8 |

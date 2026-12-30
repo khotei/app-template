@@ -243,7 +243,7 @@ do not.
 
 **Part**:
 A folder other code reaches only through its entry: a module, the use cases, a
-folder of the kernel (`kernel/<part>`) or a package. It reaches its own files through
+folder of the kernel (`core/kernel/<part>`) or a package. It reaches its own files through
 `#<part>/…`, the kernel's through `#kernel/<part>/…`, and its test support through
 `#testing/<part>/…`.
 _Avoid_: Unit (the code a change composes, below), slice, component
@@ -291,7 +291,7 @@ repository takes and answers the model. DDD's entity is a stored model here.
 _Avoid_: Model, row type, record class, DTO
 
 **Data layer**:
-`kernel/data`: the tables, their relations and the bucket's records. It stands beside the domain,
+`core/kernel/data`: the tables, their relations and the bucket's records. It stands beside the domain,
 neither importing the other; it holds no rule and knows no module, and every module reads and writes
 it, a repository of the module turning its rows into models.
 _Avoid_: Persistence layer, DAL, repository layer, shared domain
@@ -303,7 +303,7 @@ read it, the processes through them.
 _Avoid_: Core (a subdomain type, and the backend's folder), entities, shared kernel
 
 **Application**:
-The layer of the behaviour, `application/`: the modules and, above them, the use cases that
+The layer of the behaviour, `core/application/`: the modules and, above them, the use cases that
 compose them. It runs the domain's rules;
 the data layer stores what it decides, the boundary connects it to the world, and the apps run it.
 Not the whole template, which is *the template*.
@@ -311,7 +311,7 @@ _Avoid_: Application layer, app (a process under `apps/`), business layer
 
 **Module**:
 A business capability whose mission fits one sentence: a folder of `domain/<type>/`, its models and
-rules, and one of the same name in `application/<type>/`, its flows, each with one entry
+rules, and one of the same name in `core/application/<type>/`, its flows, each with one entry
 (`@app-template/domain/<module>`, `@app-template/application/<module>`). Its records live in the
 data layer. Never one per table or per aggregate. DDD's bounded context: its models and words are
 its own, and another module reaches them only through its entries. A module of the UI application,
@@ -325,7 +325,7 @@ DDD's sort of a subdomain by where the business invests, in the guide's words: c
 "competes and differentiates"; supporting, "necessary to deliver the service, but not the reason
 customers choose you"; generic, "already solved by the industry in a reusable way"
 ([types of subdomains](https://software-architecture-guild.com/guide/architecture/domains/what-is-the-business-domain/#types-of-subdomains)).
-A module's folder under `domain/` and `application/` is named by it (`core/`, `supporting/`, `generic/`):
+A module's folder under `domain/` and `core/application/` is named by it (`core/`, `supporting/`, `generic/`):
 [architecture.md › Subdomain types](architecture.md#subdomain-types). Not how important a part is.
 _Avoid_: Tier, class
 
@@ -351,9 +351,9 @@ _Avoid_: Public API, contract (the API contract keeps the word), gateway, SDK, f
 one of a closed list (`Controller`, `Repository`, `Limiter`, `Meter`, `Authenticator`, `Calculator`,
 `Reader`, `Mover`, `Summariser`), each picked by the first question its row answers
 yes: [name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role) and
-[application/CLAUDE.md](../../application/CLAUDE.md). A use case is named for its command, not by a
-role. Guard names no role (a check by configuration). _Avoid_: Facade, `Service` alone, manager,
-handler (an app's)
+[core/application/CLAUDE.md](../../core/application/CLAUDE.md). A use case is named for its command,
+not by a role. Guard names no role (a check by configuration). _Avoid_: Facade, `Service` alone,
+manager, handler (an app's)
 
 **Controller**:
 `<Actor><Root>Controller`: one actor's reads and plain acts on an aggregate root and its children,
@@ -519,7 +519,7 @@ Manager, helper, application service, business logic, service layer
 
 **Repository**:
 `<Name>Repository`, the one unit that reads and writes one kind of stored record, a method per
-kind of statement, in its module's data folder (the bucket's in `kernel/data/file/`)
+kind of statement, in its module's data folder (the bucket's in `core/kernel/data/file/`)
 ([one-repository-per-record](../../.claude/rules/principles/records.md#one-repository-per-record)).
 It takes and answers models: `getOne` answers the model or its not-found, and a write of one answers
 what it wrote. It holds no rule and opens no transaction. The bucket's speaks its entity. DDD's
@@ -551,7 +551,7 @@ _Avoid_: Controller (a module's service role), consumer, listener (an event's re
 handler runs), processor, endpoint, queue consumer
 
 **Kernel**:
-The workspace `kernel/`: the data layer at its centre, and around it the tools of `packages/*`
+The workspace `core/kernel/`: the data layer at its centre, and around it the tools of `packages/*`
 configured for this app. It holds no business rule and knows no module. The interfaces have a
 kernel of their own, `apps/ui/kernel/`, always written with its owner.
 _Avoid_: Shared kernel, common, core, shared, utils, platform

@@ -1,8 +1,10 @@
 # core
 
-Of the backend's code that runs as no process, the queues and the generic packages, each folder a
-workspace; its modules are in `application/`, its tables and configured clients in `kernel/`.
+The backend's code that runs as no process, over `domain/`, each folder a workspace. Outer to inner:
+`queues/` → `application/` → `kernel/` → `packages/`.
 
+- `application/` (`@app-template/application`) is the modules' flows, `kernel/`
+  (`@app-template/kernel`) the tables, the settings and the language model's client.
 - `queues/` (`@app-template/queues`) is the app's queues: `AppQueues`, one chain of the queues, each
   listed once, their handlers in `queues/<module>/` and the services those read. The api sends
   through it, the workers handle by it and the stack creates the queues from it. It imports no app,

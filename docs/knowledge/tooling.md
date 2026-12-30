@@ -105,10 +105,10 @@ share. Why:
   [backend-behaviour-proven-on-the-backend](../../.claude/rules/tests/backend.md#backend-behaviour-proven-on-the-backend).
 - **A folder per level, beside the source.** Each part keeps its unit tests in its own `__tests__/`
   and its integration tests in `__e2e__/`: a module (`domain/<type>/<module>/__tests__/`,
-  `application/<type>/<module>/__tests__/` and its `__e2e__/`), a kernel part
-  (`kernel/<part>/__tests__/`,
-  `kernel/<part>/__e2e__/`), a module of the UI application or of the headless layer, or a part of the
-  interfaces' kernel (`apps/ui/{application,headless}/<type>/<module>/__tests__/`,
+  `core/application/<type>/<module>/__tests__/` and its `__e2e__/`), a kernel part
+  (`core/kernel/<part>/__tests__/`,
+  `core/kernel/<part>/__e2e__/`), a module of the UI application or of the headless layer, or a part
+  of the interfaces' kernel (`apps/ui/{application,headless}/<type>/<module>/__tests__/`,
   `apps/ui/kernel/<part>/__tests__/`, unit tests alone), a package or a package's sub-entry
   (`core/packages/aws/queue/__e2e__/`), and an app, `runtime` and `scripts` at their top; the test app
   `e2e/system` holds the system tests. A test mirrors its source path there, and a suite with no
@@ -123,7 +123,7 @@ share. Why:
   `@app-template/<folder>/testing/e2e` and aliased `#testing/<part>/e2e/*`. Support one part alone
   reads keeps the alias and no entry. Suites compose these barrels instead of copying them. A unit
   test mocks each repository it calls with `Layer.mock`, in the test; a module's fakes of its leaves
-  ([which](../../application/CLAUDE.md)) live in that module's. The shared `packages/testing` holds
+  ([which](../../core/application/CLAUDE.md)) live in that module's. The shared `packages/testing` holds
   only the support several parts use; a package's own (its Postgres or SQS and S3 clients) lives in
   that package, as a kernel part's does.
 - **What a test may import.** A unit test imports its workspace's source and the `/testing` of
@@ -139,19 +139,19 @@ Which suite runs where:
 | Layer | Suite | Runs on |
 |---|---|---|
 | domain | `domain/<type>/<module>/__tests__/` | plain values, the module's own fixtures (`@app-template/domain/<module>/testing`), which every other suite takes too |
-| behaviour | `application/<type>/<module>/__tests__/` | memory only: `Layer.mock` of the repositories, a module's fakes of its leaves (`@app-template/application/<module>/testing`), `DbTransaction.layerTest` |
-| data | `kernel/data/__e2e__/<topic>/` | Postgres (`DatabaseClientTest`) or a bucket of floci's S3 (`layerS3BucketTest`), in rows and the bucket's entity |
-| flow | `application/<type>/<module>/__e2e__/use-cases/` | Postgres (`DatabaseClientTest`): a race or a rollback of a use case's writes together, its repositories real, its outside client or its queue doubled |
-| boundary | `kernel/<part>/__e2e__/`, `core/packages/<package>/__e2e__/`; an adapter's suite in `application/<type>/<module>/__tests__/infra/adapters/` | the e2e run's floci; the assistant over a recording client |
-| tools | `kernel/<part>/__tests__/`, `packages/<package>/__tests__/`, `core/packages/<package>/__tests__/` | memory only |
+| behaviour | `core/application/<type>/<module>/__tests__/` | memory only: `Layer.mock` of the repositories, a module's fakes of its leaves (`@app-template/application/<module>/testing`), `DbTransaction.layerTest` |
+| data | `core/kernel/data/__e2e__/<topic>/` | Postgres (`DatabaseClientTest`) or a bucket of floci's S3 (`layerS3BucketTest`), in rows and the bucket's entity |
+| flow | `core/application/<type>/<module>/__e2e__/use-cases/` | Postgres (`DatabaseClientTest`): a race or a rollback of a use case's writes together, its repositories real, its outside client or its queue doubled |
+| boundary | `core/kernel/<part>/__e2e__/`, `core/packages/<package>/__e2e__/`; an adapter's suite in `core/application/<type>/<module>/__tests__/infra/adapters/` | the e2e run's floci; the assistant over a recording client |
+| tools | `core/kernel/<part>/__tests__/`, `packages/<package>/__tests__/`, `core/packages/<package>/__tests__/` | memory only |
 | the UI application and the headless layer | `apps/ui/kernel/<part>/__tests__/`, `apps/ui/{application,headless}/<type>/<module>/__tests__/` | memory only: the api's real client over one stand-in for the api at `fetch`, `scriptApi`, which answers the calls a case scripts and dies at any other |
 | apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutesLayer`), served by `BunHttpServer.layerTest`, and the queue handlers (directly, `core/queues/__tests__/<module>/`), over `Layer.mock` of the service each reads; no unit suite builds a service's `layer`, which the assembled suites do |
 | task layer | `scripts/__tests__/` | the commands of a stage and of a worktree, through `Command.runWith`, over a fake spawner that records each argv after the variables it sets and answers it as a case says, by a text or an exit code, one for every call or a script of them (`recordSpawner`), a file system that holds the tree's `.env` or a temporary folder of worktrees, and a terminal pressing a case's keys (`layerTerminalTest`) |
 | assembled | `e2e/system/api/`: the journey, another user's refusal and the faults that cross a process, each a request to the api | both app layers in one runtime (`layerStandTest`) |
 
 - **The data layer's suites.** A repository's `.repository.e2e.ts` and a table's `.table.e2e.ts` sit
-  in their part's `__e2e__/` at the source's path, in `application/<type>/<module>/__e2e__/` or
-  `kernel/data/__e2e__/<topic>/`, on `DatabaseClientTest` (`@app-template/kernel/data/testing/e2e`);
+  in their part's `__e2e__/` at the source's path, in `core/application/<type>/<module>/__e2e__/` or
+  `core/kernel/data/__e2e__/<topic>/`, on `DatabaseClientTest` (`@app-template/kernel/data/testing/e2e`);
   `flipSqlError`, which reads the `SqlError` of a refused statement, comes from
   `@app-template/core-packages/db/testing/e2e`. What they check: [database.md ›
   Tests](database.md#tests). A limit, a pattern or an enum's values is declared in its table, and a
@@ -440,7 +440,7 @@ floci serves again (`docker start alchemy-floci`, or a `make app-start`).
   writes it through `ConfigWriter` to `.alchemy/app.env` at mode 0600 on every apply, and in `dev`
   also passes it as each `Command.Dev`'s environment. The process reads it through `bun
   --env-file` into its environment, and its class's `layerProcess` (`apps/server/server.layer.ts`) reads
-  `AppEnv.config.QUEUE_URLS` (`kernel/config/app-env.ts`), a record by queue name, not JSON, as
+  `AppEnv.config.QUEUE_URLS` (`core/kernel/config/app-env.ts`), a record by queue name, not JSON, as
   the writer refuses a `"`. Before anything else a process's entry runs `AppEnv.logSource`, which
   logs `settings from <path>`, the file's `APP_ENV_FILE`, or `no .alchemy/app.env loaded (make
   app-start writes it); reading the environment`; a missing setting's `ConfigError` that follows
@@ -574,7 +574,7 @@ its package symlink and checks its sources either way.
    `"type": "module"`, an `exports` entry, and `"imports": { "#<name>/*": "./*.ts" }`).
 2. Add `tsconfig.json`: extend `tsconfig.base.json`, set `rootDir: "."` and
    `outDir: "<relative>/node_modules/.cache/tsc/<name>"`, set `include`, and reference the
-   workspaces it imports. Copy an existing one, such as `kernel/tsconfig.json`.
+   workspaces it imports. Copy an existing one, such as `core/kernel/tsconfig.json`.
 3. Add the path to the root `package.json` `workspaces` if no glob covers it. Bun rejects an
    explicit path that does not exist yet, so create the folder first.
 4. Add the path to the root `tsconfig.json` `references`.
@@ -626,7 +626,7 @@ version.
 
 - **Project references.** The root `tsconfig.json` holds the root folder's own files
   (`vitest.config.ts`) and references every other project, one per workspace. Each is a `composite`
-  project that references what it imports; inside `kernel/`, `packages/`, `domain/`, `application/`
+  project that references what it imports; inside `core/kernel/`, `packages/`, `domain/`, `core/application/`
   and each folder of `apps/ui/` one project holds every part, and `bun lint`'s zones and review tell
   the parts apart ([Boundary guards](architecture.md#boundary-guards)).
 - **The Effect compiler's `tsc -b` is the only typecheck gate,** started as
@@ -721,15 +721,15 @@ version.
   twin of each, all `off` by default: time, ids, HTTP and settings come through Effect's `Clock`,
   `DateTime`, `SecureRandom`, `HttpClient` and `Config`. `new Date(0)` is refused too, though it
   reads no clock. Tests may use them, all of `e2e/system` among them, but for those of `domain/`,
-  `api/`, `application/`, `core/queues/` and `apps/ui/`, its web aside. Review holds what passes,
+  `api/`, `core/application/`, `core/queues/` and `apps/ui/`, its web aside. Review holds what passes,
   among others: `Bun.env`, the `env` of `node:process`, `const { PORT } = process.env`,
   `{ ...process.env }`, `Bun.fetch`, `performance.now()`, `Date.parse`, `Bun.randomUUIDv7()`, a
   `randomUUID` destructured from `crypto` and that of `node:crypto`, and in `apps/ui/web`
   `window.fetch` and `window.setTimeout`, with their `self.` forms.
-- **`strictEffectProvide` is an error in `domain/`, `api/`, `application/`, `core/queues/`,
-  `kernel/` and `apps/`, `apps/ui/` whole, tests, `e2e/system` and each `<app>.main.ts` aside:** an
-  `Effect.provide` of a layer there (TS377032) builds the layer again at each run of the effect,
-  unless the process has built that layer already; a unit's own `layer` provides it once, by
+- **`strictEffectProvide` is an error in `domain/`, `api/`, `core/application/`, `core/queues/`,
+  `core/kernel/` and `apps/`, `apps/ui/` whole, tests, `e2e/system` and each `<app>.main.ts`
+  aside:** an `Effect.provide` of a layer there (TS377032) builds the layer again at each run of the
+  effect, unless the process has built that layer already; a unit's own `layer` provides it once, by
   `Layer.provide`, never by an `Effect.provide` over its `make`
   ([unit-closes-over-its-own-dependencies](../../.claude/rules/principles/services.md#unit-closes-over-its-own-dependencies),
   [layers-are-statics-of-their-service](../../.claude/rules/effect/layers.md#layers-are-statics-of-their-service)).

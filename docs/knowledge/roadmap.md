@@ -139,7 +139,7 @@ A ticket's branches, their merges and where its rounds stay:
 - **Out of scope.** Sharing between users; assistant-produced files (`assistant-files`, 18).
 - **Paused (2026-11-19).** The owner removed attachments from every ring, to be rethought.
   The redesign starts from the generic core that stayed: `FileRepository` and `FileObject` in
-  `kernel/data/file` and the S3 client of `core/packages/aws/s3`, with no bucket deployed. Its
+  `core/kernel/data/file` and the S3 client of `core/packages/aws/s3`, with no bucket deployed. Its
   first questions: the words for a file and its link, the module that owns them, and the bucket it
   declares in `runtime/resources/`.
 - **Inherits from `architecture-audit` (2026-10-27).** A file lives as long as its owner needs it:
@@ -190,7 +190,7 @@ A ticket's branches, their merges and where its rounds stay:
   any file media type but images, PDF and text.
 - **Inherits from `modular-monolith` (2026-11-02).** The prompts and the Anthropic calls live in
   chat's assistant `ChatAssistant`,
-  the provider's settings in `kernel/llm`; a produced file is stored through `FileRepository` in
+  the provider's settings in `core/kernel/llm`; a produced file is stored through `FileRepository` in
   the data layer, its bytes kept before the row that binds them, since S3 joins no transaction.
   Files outside a chat reopen this design.
 - **To weigh.** Turning Office files into text on our side: `.docx`, `.xlsx` and `.pptx` are zip
@@ -216,7 +216,7 @@ A ticket's branches, their merges and where its rounds stay:
   - **The local stand listens on loopback.** The api's dev server
     (`make app-start`, `make server-dev`) binds every interface.
 - **Out of scope.** A limit on what a user spends (built by `spend-limits`: `RunLimiter` in
-  `application/core/chat/services/run-limiter.ts`); what makes a user cost
+  `core/application/core/chat/services/run-limiter.ts`); what makes a user cost
   something ([`identity-cost`](#35-identity-cost)); the AWS stack's own settings
   ([`aws-deployment`](#9-aws-deployment)); the messages' pagination, which is
   [`chat-history`](#48-chat-history); a secret's rotation and
@@ -693,11 +693,11 @@ item moves it into its own `Later` and deletes it here.
   model is then sent both questions as one user turn: `ChatContextReader.read` hands over every
   message from the context's head, the unanswered one included, and `groupMessages` of Effect's
   `AnthropicLanguageModel` joins neighbours of one role as text blocks of one turn. The prompt says
-  "Answer the last user message" (`application/core/chat/infra/adapters/chat-assistant.llm.ts`), so
-  the reply may answer the old question too. How the model weighs the two texts needs a live call
-  and was not run; left until one shows it. Ways out: leave an unanswered message out of the
-  context, which also hides it from a later question about it; mark it as unanswered; or say in the
-  prompt what such a turn means.
+  "Answer the last user message"
+  (`core/application/core/chat/infra/adapters/chat-assistant.llm.ts`), so the reply may answer the
+  old question too. How the model weighs the two texts needs a live call and was not run; left until
+  one shows it. Ways out: leave an unanswered message out of the context, which also hides it from a
+  later question about it; mark it as unanswered; or say in the prompt what such a turn means.
 
 - (2026-12-26) A repository's `update` of a list writes each record by a statement of its own, one
   after another (`DbUpdate.updateEach`, `core/packages/db/db-update.ts`, called by
@@ -729,7 +729,7 @@ item moves it into its own `Later` and deletes it here.
   started again, or the user cancels the Run, which frees the ask alone. And the reply's request
   leaves no usage, so a user's limit and the global budget
   miss it, though [ai.md](ai.md#each-requests-usage) promises a usage for every request the
-  provider may bill: `recordRequests` (`kernel/llm/llm.client.ts`) writes one only as the
+  provider may bill: `recordRequests` (`core/kernel/llm/llm.client.ts`) writes one only as the
   request's effect exits, which a SIGKILL never lets it do (`GET /usage` counted the same calls
   before and after). Whether the provider billed the request was not seen. Way out, not examined:
   the delivery that finds the Run `started` and fails it also records the request's worst case, as
@@ -745,7 +745,7 @@ item moves it into its own `Later` and deletes it here.
   app is billed, so how the app behaves under load is unknown: the stress rows of
   [regression.md](regression.md#stress) (many users at once, a backlog of a queue, a provider that
   is slow or refuses, a restart under load, asks sent together near a limit) have never been run. It
-  needs a stub the stack can select, as `LlmClient.layerClientFromKey` (`kernel/llm/llm.client.ts`)
+  needs a stub the stack can select, as `LlmClient.layerClientFromKey` (`core/kernel/llm/llm.client.ts`)
   takes no address for the provider and the tests' scripted one
   (`@app-template/kernel/llm/testing`) answers only inside a test's runtime; and a driver that makes
   the users, asks, follows each Run and counts the statuses, the times, the queues' depth and the
@@ -764,15 +764,15 @@ item moves it into its own `Later` and deletes it here.
 - No e2e case has the database refuse a statement in the middle of a list (the price refresh's case,
   `refresh-llm-price.use-case.e2e.ts`, refuses the only one of a list of one, in a transaction),
   which the repositories' docs say ends the list there by its own defect, with no miss named:
-  `RunRepository.update` (`application/core/chat/infra/data/run.repository.ts:129`),
+  `RunRepository.update` (`core/application/core/chat/infra/data/run.repository.ts:129`),
   `ChatRepository.update` (`chat.repository.ts:142`) and `LlmPriceRepository.update`
-  (`application/supporting/usage/infra/data/llm-price.repository.ts:78`), each by
+  (`core/application/supporting/usage/infra/data/llm-price.repository.ts:78`), each by
   `DbUpdate.updateEach` (`core/packages/db/db-update.ts:12`), whose unit case ends a list at a
   defect of a double. The owner moved it here at the lab's close. Way out: a list whose middle
   record its table refuses, the one before it found written and the one after it not.
 
 - No e2e case hands one Run twice in a list (`RunRepository.update`,
-  `application/core/chat/infra/data/run.repository.ts:129`), an outcome a caller sees of
+  `core/application/core/chat/infra/data/run.repository.ts:129`), an outcome a caller sees of
   `concurrency: 1` in `DbUpdate.updateEach` (`core/packages/db/db-update.ts:17`): the later of the
   two is stored. A unit case holds only that each record starts once the one before it ended. The
   owner moved it here at the lab's close. Way out: one Run in two states in one list, the later read
@@ -798,7 +798,7 @@ row, the first below.
 - An event the library cannot decode (a stop reason, a kind of block its schema does not know)
   leaves no row where it comes in one chunk with `message_start`, or is that event: the failure
   loses the chunk, so the request reads as never answered and is sent three times; elsewhere it is
-  billed as partly answered — `kernel/llm/llm.client.ts` (`foldEvent`).
+  billed as partly answered — `core/kernel/llm/llm.client.ts` (`foldEvent`).
 
 Prices:
 
@@ -991,7 +991,7 @@ For `aws-deployment` (9).
 - **The need.** Telemetry a person reads locally, an agent (Claude Code) queries from the
   terminal while it debugs, and the deployed app shows on AWS; the user works in Vim.
 - **Facts.** No tracer is installed (`telemetry-minimal`'s left with the move to Alchemy), though
-  every `Effect.fn('<name>')` opens a span (71 call lines in `application`, `kernel` and `apps`,
+  every `Effect.fn('<name>')` opens a span (71 call lines in `core/application`, `core/kernel` and `apps`,
   2026-12-26). `Otlp.layer({ baseUrl, resource, headers, compression })`
   sends logs, metrics and traces over OTLP/HTTP and takes an `HttpClient`; `Logger.consoleJson`
   writes JSON lines. AWS takes OTLP/HTTP at `https://xray.<region>.amazonaws.com/v1/traces` and
@@ -1031,7 +1031,7 @@ For `aws-deployment` (9).
   compiler; no migration is generated, so `make migration` and `make migration-check` go; enum
   values, limits and an index's predicate are written twice, with nothing tying them.
 - **Today.** The domain models the tables store are `Model.Class` already, a user's credential alone
-  a plain type, and no entity stands between table and model but `kernel/data/file/file.entity.ts`,
+  a plain type, and no entity stands between table and model but `core/kernel/data/file/file.entity.ts`,
   so of the two versions only the one on Effect alone is left to build.
 - **Check before deciding.** The diffs of this version and one on Drizzle, on one slice; a guard
   against the migrator's skip; one task (a column and a filter on it) given to an agent on

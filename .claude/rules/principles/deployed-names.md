@@ -1,10 +1,10 @@
 ---
 paths:
   - "domain/**/*.model.ts"
-  - "application/*/*/infra/queues/**"
+  - "core/application/*/*/infra/queues/**"
   - "core/queues/**"
   - "api/**"
-  - "kernel/data/**"
+  - "core/kernel/data/**"
   - "core/packages/aws/queue/**"
   - "runtime/**"
 ---
