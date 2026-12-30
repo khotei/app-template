@@ -3,7 +3,7 @@
 How the code is cut and how to extend it: its shape, what may import what and the guard
 that refuses the rest, which box a new piece of logic goes in by DDD's terms, where tests live,
 the shape of a use case, and the checklists to add an entity, a database's, bucket's or queue's
-client or a module. This page is written for a person and binds no agent: what binds lives in
+client or a module. This page explains and binds no agent: what binds lives in
 each folder's `CLAUDE.md` and in `.claude/rules/`, each rule with its Purpose, the reason it
 holds; the reason for a past choice is the `Decision:` paragraph of the commit that made it.
 

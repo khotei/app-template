@@ -25,7 +25,7 @@ export class WorkersApp {
      * `ANTHROPIC_API_KEY`, read as it is built, which is metered: each request is handed to the
      * recorder its caller provides, the chat's usage meter in the handlers. The title's model
      * must accept `thinking: { type: 'disabled' }`, which Sonnet 5.5 rejects
-     * (`docs/knowledge/ai.md`).
+     * (`ai-docs/knowledge/ai.md`).
      *
      * WORKAROUND(no issue): its `HttpClient` is the runtime's `fetch`, on Lambda's Node as on
      * Bun. Node's `fetch` cuts an answer silent for 300 s, which a streamed one seldom is; undici's

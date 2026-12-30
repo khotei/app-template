@@ -167,10 +167,11 @@ zone it changes, as a zone on a dead path passes every gate.
 | L5 | `ui/kernel/web-bootstrap` is `ui/kernel/bootstrap/web` · visible: the page starts | minimal | build | in progress |
 | L6 | `UiMessage` is made of the domain's `Message`, as `ApiMessage` is · visible: a chat as before | hard | build | in progress |
 | L7 | `core/` and `ui/` stand in `application/`, their inner `application/` is `modules/`, and each is one workspace · visible: `make check`, the page starts | minimal | build | in progress |
-| L8 | Later: the items of the open list the owner picks | hard | build | todo |
+| L8 | `docs/` is `ai-docs/` · visible: `make docs` | minimal | build | in progress |
+| L9 | Later: the items of the open list the owner picks | hard | build | todo |
 
-Resume: L1 to L7 wait for the owner's review, PRs 273 to 278 and L7's, each on the one before; `main`
-with PR 272 is in all seven. Reread `SKILL.md`, `step.md`, `branches.md`, `review.md`.
+Resume: L1 to L8 wait for the owner's review, PRs 273 to 279 and L8's, each on the one before; `main`
+with PR 272 is in all eight. Reread `SKILL.md`, `step.md`, `branches.md`, `review.md`.
 
 ## L1 — The domain, the contract and the backend's own parts
 
@@ -353,6 +354,17 @@ application/ui/{modules,headless,kernel,packages}   was ui/{application,headless
 - `[D:ai]` It is a rule and its subscription, no component: the toast is of `effect/ui/kit`, which
   `headless/` may not import, and a terminal has none. Told to the owner. `onRequest` is the moment
   a request is sent; nothing listens to it yet, and it stands on the owner's word.
+
+## L8 — The docs are the agents'
+
+- `[D]` 2026-12-30 `docs/` moves: "we don't use it by developers, I believe only ai agent use it. Maybe
+  put it inside .claude?", "like ai-docs", and "ok" to `ai-docs/` at the root. Over
+  `.claude/ai-docs/`: Claude Code asks before each write under `.claude/`, and no `allow` rule lifts
+  that ([protected paths](https://code.claude.com/docs/en/permission-modes)), while 166 of the
+  branch's 215 commits write there.
+- `[D:ai]` The path alone moves. `ai-docs/knowledge/` "explains the system and binds nothing", for an
+  agent and for a person who opens the README. A ticket's text keeps the paths it was written with, and
+  the `Refs: docs/tickets/…` of older commits stand.
 
 ## Knowledge
 

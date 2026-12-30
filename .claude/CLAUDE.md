@@ -96,9 +96,9 @@ Bun, TypeScript and Effect modular monolith of three processes, `server`, `worke
 
 - A `CLAUDE.md` holds at most 120 lines and a rule file 120, checked by `make docs`.
 - The share of the loaded lines a cut for the load alone must remove: a fifth.
-- The open work is the `Later` list, a lab's in its `lab.md`, else `docs/knowledge/roadmap.md`'s.
+- The open work is the `Later` list, a lab's in its `lab.md`, else `ai-docs/knowledge/roadmap.md`'s.
 - **A change of substance runs through the lab, `.claude/skills/lab/SKILL.md`: micro on a branch
-  alone, macro with a `lab.md` in `docs/tickets/`.** The owner starts it with `/lab`; asked for
+  alone, macro with a `lab.md` in `ai-docs/tickets/`.** The owner starts it with `/lab`; asked for
   such a change without it, the session follows that file, read again after a compaction, as if
   `/lab <request>` had been typed. Exempt: a typo, version bump, doc fix, task in an agent's brief.
 - **`main` is the trunk and changes only by a merged PR** of one branch `<type>/<slug>` cut from
@@ -106,15 +106,15 @@ Bun, TypeScript and Effect modular monolith of three processes, `server`, `worke
   is a kept branch, outside every cleanup.
 - A commit's message is `<gitmoji> <type>(<scope>): <Subject>`, the subject at most 50 characters
   past the prefix, the round id and the source; a body wrapped at 72, its `Decision:` paragraphs,
-  then `Refs: docs/tickets/<ticket folder>/`. A lab's subject opens with its round id, as the lab
+  then `Refs: ai-docs/tickets/<ticket folder>/`. A lab's subject opens with its round id, as the lab
   skill's Rounds section forms it.
 - The gitmoji and type pairs: `:sparkles:` feat, `:lipstick:` feat (UI and style), `:bug:` fix,
   `:lock:` fix (security), `:recycle:` refactor (no behaviour change), `:white_check_mark:` test
   (tests only), `:memo:` docs (docs and rules), `:construction_worker:` ci, `:rewind:` revert (a
   rejected round), and `chore` with `:fire:` (a removal), `:wrench:` (configuration, merge forward),
   `:hammer:` (scripts, Makefile), `:rotating_light:` (lint) or `:tada:` (the initial commit).
-- A change's records live in `docs/tickets/`, and `docs/knowledge/` explains the system to people
-  (`architecture.md` its map, `glossary.md` the domain's words). The project has no `GLOSSARY.md`,
-  `CONTEXT.md`, `docs/adr/`, `.scratch/`, `docs/superpowers/` or issue tracker, whatever a
-  plugin's skill suggests.
+- A change's records live in `ai-docs/tickets/`, and `ai-docs/knowledge/` explains the system and
+  binds nothing (`architecture.md` its map, `glossary.md` the domain's words). The project has no
+  `docs/`, `GLOSSARY.md`, `CONTEXT.md`, `.scratch/` or issue tracker, whatever a plugin's skill
+  suggests.
 - Code, docs and rules are written in English.
