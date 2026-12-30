@@ -43,7 +43,7 @@ The owner's words, from voice calls on 2026-12-27, translated from Russian; the 
   `components`, then pages (`02_composition/70_project-structure.ts`), inside one app. No example
   has a workspace of slices that several apps share; that part is ours.
 
-**The requirements.** The roadmap's [`web-app`](../../knowledge/roadmap.md#7-web-app) plans a chat
+**The requirements.** The roadmap's [`web-app`](../../roadmap.md#7-web-app) plans a chat
 list and a chat: read, create, delete, ask, retry, over `chats.*` and `identity.*` of the contract.
 
 - `[A:ai]` No chat rule is usable in a browser today: `RunPolicy` and `ChatPolicy` are not exported,

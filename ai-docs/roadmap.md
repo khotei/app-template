@@ -23,7 +23,7 @@ graph LR
 ```
 
 A ticket's branches, their merges and where its rounds stay:
-[lab.md › Roadmap and history](./lab.md#roadmap-and-history).
+[lab.md › Roadmap and history](knowledge/lab.md#roadmap-and-history).
 
 - **Order below is the default, dependencies are the law.** A ticket may start when no ticket in
   its `Depends on` is left in the table; two independent ones may run in parallel.
@@ -62,7 +62,7 @@ A ticket's branches, their merges and where its rounds stay:
 - **Built, never run on AWS.** `runtime/app.stack.ts` declares a deploy's stage: the api a Lambda
   with a Function URL, a Lambda per queue on its event source, Aurora Serverless v2 on Postgres 18,
   the web's site behind the Router; the worker's key reaches its Lambda as an SSM `SecureString`
-  ([aws.md](./aws.md)).
+  ([aws.md](knowledge/aws.md)).
 - **Scope.** A first deploy and what it shows; CI deploying `pr-<n>`; the migrations the deploy
   applies, checked on AWS; the items below.
 - **Inherits from `web-identity` (2026-12-29).** The web and the api get a domain each, on the
@@ -147,7 +147,7 @@ A ticket's branches, their merges and where its rounds stay:
 - **Inherits from `modular-monolith` (2026-10-31, done 2026-11-02).** A module of its own for the
   files, reached by chat only through its contract, with an ask that links files as one use
   case over both modules, in one transaction; the split rewrites the decisions
-  [domain-lives-in-modules](../../.claude/rules/principles/modules.md#domain-lives-in-modules) and
+  [domain-lives-in-modules](../.claude/rules/principles/modules.md#domain-lives-in-modules) and
   the file core kept in the data layer, which a file outside a chat reopens.
 - **Open questions for its feature phase.** Whether one file may be linked to several messages;
   whether deleting a chat deletes its linked files or only the links; the quota per user; the
@@ -202,7 +202,7 @@ A ticket's branches, their merges and where its rounds stay:
 
 - **Goal.** The holes the security audit of 2026-11-27 found that code alone closes are closed,
   each with a test that fails before its fix: none waits for the AWS stack, and
-  [lab.md](./lab.md) defers no security hole.
+  [lab.md](knowledge/lab.md) defers no security hole.
 - **Scope.**
   - **A request's body is bounded.** The api's server takes only a port
     (`BunHttpServer.layerConfig` in `apps/server/server.main.ts`), so a body is buffered up to Bun's
@@ -224,7 +224,6 @@ A ticket's branches, their merges and where its rounds stay:
 - **Open questions for its Shape.** Which request `recognise` refuses (a required
   header, visible in the contract, or `Sec-Fetch-Site`); the body
   limit's value, 256 KiB holding 20 000 characters as escaped JSON.
-- **Status.** Planned.
 
 ### 35. `identity-cost`
 
@@ -260,7 +259,6 @@ A ticket's branches, their merges and where its rounds stay:
   own; the share for users nobody knows (30 to 50% of a day proposed); what of the edge can be
   tested, floci evaluating no WAF rule (to check); whether CloudFront overwrites a
   `CloudFront-Viewer-*` header a viewer sent, not verified.
-- **Status.** Planned.
 
 ### 37. `dev-as-deploy`
 
@@ -269,14 +267,12 @@ A ticket's branches, their merges and where its rounds stay:
   once a release fixes it. Check: no row of the table below remains whose upstream fix a release
   carries.
 - **Scope.** Each workaround below removed at the release that fixes its cause, with what
-  restates it: [aws.md › The local stand-in](./aws.md#the-local-stand-in) and
+  restates it: [aws.md › The local stand-in](knowledge/aws.md#the-local-stand-in) and
   `runtime/CLAUDE.md`.
 - **Out of scope.** The deployed web run locally.
-- **Waits on upstream.** The ids below (A1, N3) are labels alone; the state of each is its
-  issue's. On 2026-12-26 #3753, #4079, #4080, #4101, #4103 and #2724 are closed as completed, and
-  PRs #4090, #4092 and #2822 are merged, none in a release yet: the latest is beta.88
-  (2026-12-03). PR #3043 is open. At the release that carries a fix, its workaround goes, as the
-  last column says.
+- **Waits on upstream.** The ids below (A1, N3) are labels alone; the state of each is its issue's,
+  read on 2026-12-26, when the latest release was beta.88 (2026-12-03). At the release that carries
+  a fix, its workaround goes, as the last column says.
 
   | Workaround | Code | Waits on | When it lands |
   |---|---|---|---|
@@ -286,19 +282,16 @@ A ticket's branches, their merges and where its rounds stay:
   | `drift --repair` before `dev` and before the e2e | `scripts/stage/stage-command.ts` (`StageCommand.buildStart`, `buildRepairE2e`) | A10 [#2724](https://github.com/alchemy-run/alchemy/issues/2724) (PR [#2822](https://github.com/alchemy-run/alchemy/pull/2822), merged 2026-12-15); A8 [#4080](https://github.com/alchemy-run/alchemy/issues/4080) (PR [#4090](https://github.com/alchemy-run/alchemy/pull/4090), merged 2026-12-06, breaking); both issues closed, in no release yet | `dev` alone; `buildRepairE2e` goes |
   | The api's routes run as a request root (`runAsRequestRoot`), so the identity's cookie reaches a Function URL's response | `runtime/apps/server.app.ts` (`runAsRequestRoot`) | A2 [#4079](https://github.com/alchemy-run/alchemy/issues/4079) (PR [#4092](https://github.com/alchemy-run/alchemy/pull/4092), merged 2026-12-04, in no release yet) | `runAsRequestRoot` goes |
 
-- **Status.** Planned: waits on the Alchemy release after beta.88, as most causes are fixed
-  upstream and in no release yet (2026-12-26).
-
 ### 39. `active-runs-hardening`
 
 - **Goal.** The service has an active-Runs limit of its own, asks sent together cannot pass a
   budget together, and the counts stay cheap as Runs grow. The active-Runs limits are not held
   exactly under parallel asks:
-  [concurrent-rule-is-a-guard-in-the-write](../../.claude/rules/principles/writes.md#concurrent-rule-is-a-guard-in-the-write)
-  accepts a concurrent overshoot of a count across records. `spend-limits` ships a user's limit
-  as a plain count before the ask's transaction, which parallel asks overshoot; the owner moved
-  the rest here (2026-12-16: "Max services runs, max users runs with fixed concurrency and
-  performance issue").
+  [concurrent-rule-is-a-guard-in-the-write](../.claude/rules/principles/writes.md#concurrent-rule-is-a-guard-in-the-write)
+  accepts a concurrent overshoot of a count across records. `spend-limits` ships a user's limit as a
+  plain count before the ask's transaction, which parallel asks overshoot; the owner moved the rest
+  here (2026-12-16: "Max services runs, max users runs with fixed concurrency and performance
+  issue").
 - **Scope.**
   - **The service's limit** (`SERVICE_ACTIVE_RUNS_LIMIT`, 20, with its toggle): a count of
     every user's active Runs before the ask, its overshoot accepted; held exactly, every ask of
@@ -307,7 +300,6 @@ A ticket's branches, their merges and where its rounds stay:
   - **Asks sent together cannot pass a budget together.** A check that reads the spend and a
     record written after the call let every ask in flight through; an ask holds its estimated
     cost against the budget before its call, and the call's end settles what it cost.
-- **Status.** Planned.
 
 ### 40. `strict-checks`
 
@@ -328,8 +320,8 @@ A ticket's branches, their merges and where its rounds stay:
     `serviceNotAsClass` and `catchConditionalRefailToCatchIf`;
   - the lint plugin `oxlint-plugin-effect`, loaded by `bun lint`: its 25 rules at 0 findings on
     the tree of 2026-12-22, and `vitest/no-restricted-vi-methods`;
-  - the plugin's 10 rules with findings (`bunfig.toml` already holds one, a directive that says
-    why), and `asyncFunction` and `nodeBuiltinImport` of `@effect/tsgo`.
+  - the plugin's 9 rules with findings, and `asyncFunction` and `nodeBuiltinImport` of
+    `@effect/tsgo`.
 - **Each check left, by name** (from the runs of 2026-12-23 on a copy of `main` at `71dcb35995`,
   so every count of 0 findings is run again first; the full reports are in `main`'s history, at
   `49d79405da`):
@@ -341,10 +333,9 @@ A ticket's branches, their merges and where its rounds stay:
     `noRuntimeTypeof`, `noSequentialEffectAll`, `noSharedTestHome`, `noTimeoutDieInTests`,
     `noTryCatch`, `noUnboundedRetry`, `preferMatchTagsExhaustive`, `preferSchemaTaggedUnion`,
     `requireNamedEffectFn`;
-  - the 10 that had findings: `noEffectRunInTests`, `noNewError`, `noPlatformLayerOutsideEntry`,
+  - the 9 that had findings: `noEffectRunInTests`, `noNewError`, `noPlatformLayerOutsideEntry`,
     `noPromiseChainsInTests`, `noTestLifecycleHooks`, `noThrowStatement`,
-    `noUnboundedConcurrency`, `requireForceKillAfter`, `requireSpawnBudget`,
-    `requireSuppressionReason`;
+    `noUnboundedConcurrency`, `requireForceKillAfter`, `requireSpawnBudget`;
   - the 7 that oppose a project rule, each put to the owner with that rule's text: `noComments`,
     `noNullish`, `noTernary`, `noPositionalLogArguments`, `noTestGlobals`, `noUnknownParameters`,
     `noKnownValueWidening`;
@@ -392,10 +383,7 @@ A ticket's branches, their merges and where its rounds stay:
   - the `vitest/*` rules refuse a plain `it` and pass an `it.effect` case, so a rule at 0
     findings is trusted only after a probe in the project's own form.
 - **Status.** Researched and sized on 2026-12-23, no step of its own run. The owner took the full
-  size and the plugin. `chat-domain-unions` has since turned on `noImplicitReturns`, the ban on an
-  undeclared dependency, most of the Effect diagnostics, the ambient bans,
-  `missingConcurrencyOption` and four of the named rules. The Scope above is what is
-  left worth doing of that size, planned again on today's tree before a step runs.
+  size and the plugin; what is on already is in `bunfig.toml` and `tsconfig.base.json`.
 
 ### 41. `browser-tests`
 
@@ -418,7 +406,6 @@ A ticket's branches, their merges and where its rounds stay:
     as today's over a double or in Vitest's browser mode with MSW.
   - What answers for the language model, as every ask of the running app is billed: the stub of the
     load stand ([From `chat-domain-unions`](#from-chat-domain-unions)) would serve both.
-- **Status.** Planned.
 
 ### 43 to 53: the chat
 
@@ -480,17 +467,16 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
   guest's card.
 - **Scope.** `AppShell` around the home page and a chat, with slots for the list, the limit and the
   user; the header's place in `PageFrame`; `Drawer`, `Tooltip`, a row of the panel. One scenario of
-  the panel's calls for the tests of `Pages`, so a later request does not break every case. The
-  kit gains what the design draws here first: glass at 62 %, a lit button, thin icons, and icons
-  with a `rect` or a `circle` in them (the panel, "more"), which `Icon` does not hold yet; a height
-  of `Button` under 44 px; a `Card` with a padding, a radius and a shadow of its own for the menu
-  and the title.
+  the panel's calls for the tests of `Pages`, so a later request does not break every case. The kit
+  gains what the design draws here first: glass at 62 % (`glass` is at 76 % today), a lit button,
+  thin icons, and icons with a `rect` or a `circle` in them (the panel, "more"), which `Icon` does
+  not hold yet; a height of `Button` under 44 px; a `Card` with a padding, a radius and a shadow of
+  its own for the menu and the title.
 - **Differs from the design today.** `PageFrame` draws the light at the top of every page, the design
   on the home page alone: a chat's panel is flat, and its light and grain stand on the ground around
   it.
 - **Out of scope.** The list and the limit, which fill the slots later; the menu of a signed-in
   user.
-- **Status.** Planned.
 
 ### 45. `chat-list`
 
@@ -506,14 +492,12 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
   the end does.
 - **Open question for its Shape.** A title comes later from a worker, and never when its generation
   fails: the words in its place, and how long it is asked for.
-- **Status.** Planned.
 
 ### 46. `chat-title`
 
 - **Goal.** The open chat's title stands over its messages and names the browser's tab.
 - **Scope.** `ChatTitle` in the header's place; the title by `GET /chats/:chatId`, as an old chat
   may be on no loaded page of the list.
-- **Status.** Planned.
 
 ### 47. `chat-actions`
 
@@ -521,9 +505,8 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
   bottom.
 - **Scope.** `Menu`, `Dialog`, `AlertDialog`, `ConfirmDialog`, `TextField`; `RenameChatDialog` and
   `DeleteChatDialog`. The delete of the open chat leads to the home page.
-- **Inherits.** The api lets a chat be deleted while its reply is written: the reply is still
-  generated and billed.
-- **Status.** Planned.
+- **Inherits.** The api lets a chat be deleted while its reply is written: the model's call then ends
+  within about 2 s (`watchUntilEnded` in `ReplyToMessageUseCase`), and what came of it is billed.
 
 ### 48. `chat-history`
 
@@ -548,7 +531,6 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
   as a page is added on top, in Chrome, Safari and Firefox: read, not run.
 - **Out of scope.** `VirtualList`, which brings a scroll of its own and would replace `PageFrame`'s;
   it waits for a measured slow chat.
-- **Status.** Planned.
 
 ### 49. `reply-markdown`
 
@@ -558,7 +540,6 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
   `Prose`; `ReplyMessage` and `UserMessage`. A solid secondary button, made by this ticket or by
   [`home-look`](#51-home-look). The page's script, over the 500 kB Vite warns at before
   Markdown is added (the lab `chat-window`), is measured, and split if it needs it.
-- **Status.** Planned.
 
 ### 50. `chat-waiting`
 
@@ -569,7 +550,6 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
   standing beside `Button` over the same look; made by this ticket or by
   [`app-shell`](#43-app-shell). A server that does not answer is a `status` with a spinner in the
   design, an alert today.
-- **Status.** Planned.
 
 ### 51. `home-look`
 
@@ -582,7 +562,6 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
 - **Open question for its Shape.** When the metal rim of Send turns: in the design all the while the
   field has the focus, so also as the user types; today on Send's own focus alone. Proposed: as in
   the design, still under reduced motion.
-- **Status.** Planned.
 
 ### 52. `usage-limit`
 
@@ -592,7 +571,6 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
   writes the spend; `LimitReached` over the ask's form, handed by the page through a slot.
 - **Open question for its Shape.** What the panel shows with the limit off
   (`USER_SPEND_LIMIT_ENABLED`, off by default), when `limitUsd` is `null`. Proposed: no card.
-- **Status.** Planned.
 
 ### 53. `sign-in-page`
 
@@ -601,7 +579,6 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
 - **Out of scope.** Signing in ([`identity-cost`](#35-identity-cost)).
 - **Open question for its Shape.** Whether anything links to it before it works. Proposed: nothing,
   and its provider's button is disabled.
-- **Status.** Planned.
 
 ## Later
 
@@ -627,9 +604,9 @@ item moves it into its own `Later` and deletes it here.
   every unit file fails. Its `pool: 'threads'` passed all unit and e2e files once, not soaked.
   Ways out to weigh: wait for a Bun with the call, or move every test run to threads on the owner's
   word.
-- (2026-11-21) The reply's start (`ReplyToMessageUseCase`'s `withRun`, by the domain's rule in
-  `domain/core/chat/run/`) cannot tell a Run left `started`
-  by a dead worker from one a live worker still answers, so it fails every Run it finds started: a
+- (2026-11-21) The reply's start (`RunMover.start`,
+  `application/core/modules/core/chat/services/run-mover.ts`) cannot tell a Run left `started` by a
+  dead worker from one a live worker still answers, so it fails every Run it finds started: a
   copy of an event delivered while the first is still handled fails a live Run. A Run's age would
   tell them apart: a started Run older than the worker's timeout is abandoned and failed, a younger
   one is left to its worker. Its cost: a rule by time in the Run's model (the clock passed in), and
@@ -640,55 +617,53 @@ item moves it into its own `Later` and deletes it here.
 ### From the sweep of `chat-domain-unions`
 
 - (2026-12-23) Values with no one owner cross the modules: a count of tokens is Effect's
-  `Schema.Natural` in `usage`, in `chat` and in the kernel's column of a Run's usage, and
-  `Nanousd` is that same `Schema.Natural`, so money and tokens mix unseen by the types. `UserId`,
-  the one id that crosses modules, has an owner (`user`) and is taken as declared
-  (the conformist edge of [architecture.md](architecture.md)). To settle with a survey, which the
-  work on the other modules in `chat-domain-unions` ran without: a shared kernel for such values
-  in `packages/schema`, which a domain may
-  import, or the copies kept; the guide the owner named asks that a shared kernel stay tiny. It
-  changes the two lines that turn the shared kernel down (architecture.md, the glossary's
-  Conformist).
+  `Schema.Natural` in `usage`, in `chat` and in the kernel's column of a Run's usage, and `Nanousd`
+  is that same `Schema.Natural`, so money and tokens mix unseen by the types. `UserId`, the one id
+  that crosses modules, has an owner (`user`) and is taken as declared
+  ([architecture.md](knowledge/architecture.md#the-modules-and-what-they-use)). To settle with a
+  survey, which the work on the other modules in `chat-domain-unions` ran without: a shared kernel
+  for such values in `packages/schema`, which a domain may import, or the copies kept; the guide the
+  owner named asks that a shared kernel stay tiny.
 
 ### From `chat-domain-unions`
 
-- (2026-12-25) The glossary's two homes, a ticket of its own by the owner's word of
-  2026-12-24: a module's words move from [glossary.md](glossary.md) into a short `## Words`
-  section of its own `CLAUDE.md`, two of them new files, and the glossary keeps the words of how
-  the code is built. The audit of the words goes with it, and so does reading together the two
-  rules on a word, `domain-lives-in-modules` (a module has its own words) and the one that asks one
-  word a concept across the codebase.
+- (2026-12-25) The glossary's two homes, a ticket of its own by the owner's word of 2026-12-24: a
+  module's words move from [glossary.md](knowledge/glossary.md) into a short `## Words` section of
+  its own `CLAUDE.md`, a new file where the module has none, and the glossary keeps the words of how
+  the code is built. The audit of the words goes with it, and so does reading together the two rules
+  on a word, `domain-lives-in-modules` (a module has its own words) and the one that asks one word a
+  concept across the codebase.
 
-- (2026-12-26) `make worktree NAME=<name>` in a second tree, with a name another tree took and
-  `KEEP=1` on either of the two, ends well and says nothing unless a file or folder beside it bears
-  that name, and both trees' `.env` hold one `STAGE` (seen in a scratch repository), though each is
-  meant to have its own. `setUp` in `scripts/worktree/worktree.service.ts` reads the other trees'
-  `.env` for their port base alone; git refuses the second branch `wt/<name>` only where both trees
-  were made without `KEEP=1`. A link `<name>` already there is kept, so it still leads to the first
-  tree, and `make worktree-remove` by that link offers the first one's removal. By reading, a reset
-  of one tree leaves the other's database: each tree's `.alchemy/` holds its own state, and a
-  cluster's name ends in a random id. The owner's word: no check for now. Ways out: refuse a stage
-  another tree's `.env` holds, or leave the names to whoever gives them.
+- (2026-12-26) `make worktree NAME=<name>` with a name another tree took, and `KEEP=1` on either of
+  the two, ends well and says nothing unless a file or folder beside it bears that name. Both trees'
+  `.env` then hold one `STAGE` (seen in a scratch repository), though each is meant to have its own.
+  `setUp` in `scripts/worktree/worktree.service.ts` reads the other trees' `.env` for their port
+  base alone; git refuses the second branch `wt/<name>` only where both trees were made without
+  `KEEP=1`. A link `<name>` already there is kept, so `make worktree-remove` by it offers the first
+  tree's removal. By reading, a reset of one tree leaves the other's database: each tree's
+  `.alchemy/` holds its own state, and a cluster's name ends in a random id. The owner's word: no
+  check for now. Ways out: refuse a stage another tree's `.env` holds, or leave the names to whoever
+  gives them.
 
 - (2026-12-26) After a deploy is cut off midway (Ctrl-C, a failure), `make app-start` and
   `make test-e2e` can stop before the deploy that would recover it. Both run `alchemy drift --repair`
   first (`StageCommand.buildStart`, `buildRepairE2e` in `scripts/stage/stage-command.ts`), which exits
   with 3 where a resource was left mid-flight (`EXIT_DRIFT_UNCHECKED`,
   `repos/alchemy/packages/alchemy/src/Cli/commands/drift.ts`), and `ProgramService.run` fails on any
-  code but 0. A rerun, which [aws.md](aws.md#when-the-stand-fails) advises, stops the same way, and
-  what is left is `make reset`, at the cost of the tree's dev data. Left as found by the lab's last
-  triage. Seen on 2026-12-27: a Ctrl-C a few seconds after the health answered, before the log said
-  `[workers-dev] updated`, and each later `make app-start` exited with 3, while `make test-e2e`
-  passed in the same tree. Ways out: the scripts go on to the deploy on code 3, or wait until the
-  repair itself goes ([`dev-as-deploy`](#37-dev-as-deploy)).
+  code but 0. A rerun, which [aws.md](knowledge/aws.md#when-the-stand-fails) advises, stops the same
+  way, and what is left is `make reset`, at the cost of the tree's dev data. Left as found by the
+  lab's last triage. Seen on 2026-12-27: a Ctrl-C a few seconds after the health answered, before
+  the log said `[workers-dev] updated`, and each later `make app-start` exited with 3, while `make
+  test-e2e` passed in the same tree. Ways out: the scripts go on to the deploy on code 3, or wait
+  until the repair itself goes ([`dev-as-deploy`](#37-dev-as-deploy)).
 
 - (2026-12-26) When a queue message's handler dies, the line `queue message failed`
   (`MessageQueue.buildConsume` in `application/core/packages/aws/queue/message-queue.ts`) names the
   queue and SQS's message id, not the chat, the message or the user, so an operator cannot tell
   whose reply failed: the handlers annotate the ids inside their own effect
-  (`application/core/queues/chat/`, the same three lines in both), and the line is logged outside
-  it. Left as it loses no work. Way out: `buildConsume` annotates the decoded message's fields, as
-  `buildSend` does, and the handlers drop theirs; a queue message holds ids alone, never a text.
+  (`application/core/queues/chat/`, both alike), and the line is logged outside it. Left as it loses
+  no work. Way out: `buildConsume` annotates the decoded message's fields, as `buildSend` does, and
+  the handlers drop theirs; a queue message holds ids alone, never a text.
 
 - (2026-12-29) A question whose reply failed or was cancelled is sent with a label of how it ended
   (`ChatMessagePromptBuilder`), in one user turn with the question after it, as `groupMessages` of
@@ -725,37 +700,37 @@ item moves it into its own `Later` and deletes it here.
   its Run stays `started`, and the chat refuses every ask and retry with 409 until the app is
   started again, or the user cancels the Run, which frees the ask alone. And the reply's request
   leaves no usage, so a user's limit and the global budget
-  miss it, though [ai.md](ai.md#each-requests-usage) promises a usage for every request the
-  provider may bill: `recordRequests` (`application/core/kernel/llm/llm.client.ts`) writes one only
-  as the request's effect exits, which a SIGKILL never lets it do (`GET /usage` counted the same
-  calls before and after). Whether the provider billed the request was not seen. Way out, not
+  miss it, though [ai.md](knowledge/ai.md#each-requests-usage) promises a usage for every request
+  the provider may bill: `recordRequests` (`application/core/kernel/llm/llm.client.ts`) writes one
+  only as the request's effect exits, which a SIGKILL never lets it do (`GET /usage` counted the
+  same calls before and after). Whether the provider billed the request was not seen. Way out, not
   examined: the delivery that finds the Run `started` and fails it also records the request's worst
   case, as one interrupted before its answer began leaves.
 
 - (2026-12-26) `reply interrupted` never reached the terminal at Ctrl-C under `make app-start`
   (seen by hand, [regression.md](regression.md#known-deviations), F3; the Run is failed correctly
   after the next start), though the reply's handler logs it at Warning on an interrupt
-  (`application/core/queues/chat/reply-to-message.handler.ts:32-35`). Why the line is lost was not
+  (`application/core/queues/chat/reply-to-message.handler.ts:34-37`). Why the line is lost was not
   examined.
 
-- (2026-12-26) A load stand: a load run that sends many asks from many users against a stub of the
-  language model's provider, so it costs nothing and can be repeated. Today every ask of the running
-  app is billed, so how the app behaves under load is unknown: the stress rows of
-  [regression.md](regression.md#stress) (many users at once, a backlog of a queue, a provider that
-  is slow or refuses, a restart under load, asks sent together near a limit) have never been run. It
-  needs a stub the stack can select, as `LlmClient.layerClientFromKey`
-  (`application/core/kernel/llm/llm.client.ts`) takes no address for the provider and the tests'
-  scripted one (`@app-template/core/llm/testing`) answers only inside a test's runtime; and a
-  driver that makes the users, asks, follows each Run and counts the statuses, the times, the
-  queues' depth and the Runs left active. Ways out for the stub: a small HTTP server and a setting
-  for the provider's address (`AnthropicClient.make` takes `apiUrl`), read beside the key, so the
-  config hook binds it into a Lambda too, which leaves the app's code as it ships, or a second layer
-  of the client the stage picks, which skips the HTTP. The owner's word of 2026-12-26: later, not
-  now.
+- (2026-12-26) A load stand: a run that sends many asks from many users against a stub of the language
+  model's provider, so it costs nothing and can be repeated. Today every ask of the running app is
+  billed, so how the app behaves under load is unknown: the stress rows of
+  [regression.md](regression.md#stress) (many users at once, a backlog of a queue, a provider that is
+  slow or refuses, a restart under load, asks sent together near a limit) have never been run.
+  - It needs a stub the stack can select: `LlmClient.layerClientFromKey`
+    (`application/core/kernel/llm/llm.client.ts`) takes no address for the provider, and the tests'
+    scripted one (`@app-template/core/llm/testing`) answers only inside a test's runtime.
+  - It needs a driver that makes the users, asks, follows each Run and counts the statuses, the times,
+    the queues' depth and the Runs left active.
+  - Ways out for the stub: a small HTTP server and a setting for the provider's address
+    (`AnthropicClient.make` takes `apiUrl`), read beside the key, so the config hook binds it into a
+    Lambda too, which leaves the app's code as it ships; or a second layer of the client the stage
+    picks, which skips the HTTP. The owner's word of 2026-12-26: later, not now.
 
 - No case renames a chat over the real database, through its controller or the api
   (`UserChatController.renameChat`; `PATCH /chats/:chatId`); the rule is
-  [backend-behaviour-proven-on-the-backend](../../.claude/rules/tests/backend.md#backend-behaviour-proven-on-the-backend).
+  [backend-behaviour-proven-on-the-backend](../.claude/rules/tests/backend.md#backend-behaviour-proven-on-the-backend).
   The controller's and the handler's cases run over doubles, and the repository's write of a title
   has its own on the database. The owner moved it here at the lab's close. Way out: a rename in the
   journey of `e2e/system/api/chat.e2e.ts`, or a case of the controller over the real repository.
@@ -764,7 +739,7 @@ item moves it into its own `Later` and deletes it here.
   `refresh-llm-price.use-case.e2e.ts`, refuses the only one of a list of one, in a transaction),
   which the repositories' docs say ends the list there by its own defect, with no miss named:
   `RunRepository.update` (`application/core/modules/core/chat/infra/data/run.repository.ts:129`),
-  `ChatRepository.update` (`chat.repository.ts:142`) and `LlmPriceRepository.update`
+  `ChatRepository.update` (`chat.repository.ts:150`) and `LlmPriceRepository.update`
   (`application/core/modules/supporting/usage/infra/data/llm-price.repository.ts:78`), each by
   `DbUpdate.updateEach` (`application/core/packages/db/db-update.ts:12`), whose unit case ends a
   list at a defect of a double. The owner moved it here at the lab's close. Way out: a list whose
@@ -795,9 +770,9 @@ Billing and metering. The owner keeps open (2026-12-16) a billed case that leave
 row, the first below.
 
 - An event the library cannot decode (a stop reason, a kind of block its schema does not know)
-  leaves no row where it comes in one chunk with `message_start`, or is that event: the failure
-  loses the chunk, so the request reads as never answered and is sent three times; elsewhere it is
-  billed as partly answered — `application/core/kernel/llm/llm.client.ts` (`foldEvent`).
+  leaves no row where it comes in one network chunk with `message_start`, or is that event: the
+  failure loses the chunk, so the request reads as never answered and is sent three times; in a later
+  chunk it is billed as partly answered — `application/core/kernel/llm/llm.client.ts` (`foldEvent`).
 
 Prices:
 
@@ -810,28 +785,28 @@ Prices:
   `direct` migrations reach Aurora, never from GitHub's environment — `scripts/llm-price/refresh-llm-price.command.ts`,
   `runtime/templates/aurora-database.template.ts` (`network`).
 - The page's columns are read by position: a page that adds or moves a column stores another
-  column's price without an error — `llm-price-page.client.ts:19-24`.
+  column's price without an error — `priceColumns` in `llm-price-page.client.ts`.
 
 Limits:
 
-- The limits changed at runtime without a deploy: a flag service (AWS AppConfig, LaunchDarkly,
-  OpenFeature) or an own admin page, raised by the owner 2026-12-13. Research of 2026-12-13: when
-  the owner needs such a change twice, a row in Postgres read through a service with a TTL cache
-  (free, runs on floci), else AppConfig (cents a month; Alchemy declares it,
-  `repos/alchemy/packages/aws/src/AppConfig/`; its data plane refuses a poll more often than
-  60 s, so the cache is ours); LaunchDarkly or OpenFeature not for four numbers (an outside SaaS,
-  a key, an SDK held open in Lambda); an own page not before a second operator. The owner chose
-  AWS AppConfig, later ("AWS AppConfig write it for later"): a hosted configuration profile
-  declared by Alchemy, read through a limits layer with a cache of at least the 60 s poll
-  interval, env the fallback. The limits are three settings, each a `Context.Service` whose
-  `layerFromConfig` reads env at the api's start (`apps/server/server.layer.ts:62-66`); read per ask
-  instead, AppConfig's source would change no reader's shape (speculative).
+- The limits changed at runtime without a deploy, raised by the owner 2026-12-13, who chose AWS
+  AppConfig, later ("AWS AppConfig write it for later"): a hosted configuration profile declared by
+  Alchemy (`repos/alchemy/packages/aws/src/AppConfig/`), read through a limits layer with a cache of
+  at least 60 s, as its data plane refuses a poll more often, env the fallback; it costs cents a
+  month.
+  - Weighed on 2026-12-13, for when the owner needs such a change twice: a row in Postgres read
+    through a service with a TTL cache (free, runs on floci) before AppConfig; LaunchDarkly or
+    OpenFeature not for four numbers (an outside SaaS, a key, an SDK held open in Lambda); an own
+    admin page not before a second operator.
+  - The limits are three settings, each a `Context.Service` whose `layerFromConfig` reads env at the
+    api's start (`ServerApp.layer`, `apps/server/server.layer.ts`); read per ask instead, AppConfig's
+    source would change no reader's shape (speculative).
 
 The docs:
 
-- One of the README's images draws the older folders (`.misc/readme/build.py`): "How a module is
-  cut" (`module_design`) names `queues/` and `adapters/` without `infra/`, and gives an order of
-  calls inside one module to "a role-named service", not to a use case.
+- The images of `.misc/readme/` are shown nowhere since the README took those of `ai-docs/images/`.
+  The folder goes together with the filter `.misc/**/*.py` of the comments' rule, which then matches
+  no file and fails `make docs`, so on the owner's word.
 
 ### From `rules-alignment`
 
@@ -865,20 +840,21 @@ The docs:
 ### From `stuck-runs`
 
 - (2026-12-29) A Cancel that meets the worker's start, the reply's end or another Cancel is a bare
-  `500` (`cancel-run.use-case.ts`). Ways out: a guard by both active statuses, with a line in
-  `concurrent-rule-is-a-guard-in-the-write`; a second read on the miss, answered `409`.
+  `500` (`RunMover.cancel`, `run-mover.ts`). Ways out: a guard by both active statuses, with a line
+  in `concurrent-rule-is-a-guard-in-the-write`; a second read on the miss, answered `409`.
 - (2026-12-29) An active Run may hide behind a later one that has ended: another tab's ask is stored
   and cancelled between an ask's read and its insert ([database.md › Stuck
-  Runs](database.md#stuck-runs)). Way out: the chat's read takes its active Run first, then the
-  newest.
+  Runs](knowledge/database.md#stuck-runs)). Way out: the chat's read takes its active Run first,
+  then the newest.
 - (2026-12-29) A cancelled question has no retry (`409 RunNotRetryableError`, `run-policy.ts`), and
   its text still goes to the model with the next question, labelled as stopped, as a failed one's
   does with a label of its own. To decide with the web's Retry button.
 - (2026-12-29) A Run whose three deliveries failed, whose send was lost or whose event does not
   decode stays active until a Cancel or the chat's delete, and holds a place in the user's limit
-  ([database.md › Stuck Runs](database.md#stuck-runs)). Left on the owner's word (2026-12-29), with
-  no reader of the dead-letter queues, no sweep and no check by age. Way out, once production shows
-  such Runs: a worker on the reply queues' dead-letter queue (sketched, +168 lines) or a sweep.
+  ([database.md › Stuck Runs](knowledge/database.md#stuck-runs)). Left on the owner's word
+  (2026-12-29), with no reader of the dead-letter queues, no sweep and no check by age. Way out,
+  once production shows such Runs: a worker on the reply queues' dead-letter queue (sketched, +168
+  lines) or a sweep.
 - (2026-12-29) Nobody learns of a message in a dead-letter queue (`sqs-queue.template.ts`). Its Run
   waits for a Cancel; a chat's title is lost unseen. Way out: an alarm on a queue that is not empty.
 - (2026-12-29) From the design review: `RunRepository.update` takes no guard without a word of tsc,
@@ -888,9 +864,6 @@ The docs:
 
 - (2026-12-29) A connection that breaks after the headers and before `message_start` is asked again,
   up to three times, and leaves no usage row; a Cancel there does leave one (`llm.client.ts`).
-- (2026-12-29) Any event the library cannot decode, in one network chunk with `message_start`, itself
-  included, is sent three times and leaves no usage row; in a later chunk it is booked as partly
-  answered (`llm.client.ts`).
 - (2026-12-29) The reply's watch reads its Run with no time limit: a read the database never answers
   hides the Cancel until it does, and holds a finished answer 5 s more
   (`reply-to-message.use-case.ts`).
@@ -915,7 +888,7 @@ hand-written code they could replace; only the queue qualified.
 ### Queue on SQS or in Postgres
 
 For `aws-deployment` (9), and the decision
-[fact-sent-after-its-commit](../../.claude/rules/principles/deliveries.md#fact-sent-after-its-commit).
+[fact-sent-after-its-commit](../.claude/rules/principles/deliveries.md#fact-sent-after-its-commit).
 
 - **The option.** Effect's `PersistedQueue` (`effect/persistence`) with `layerStoreSql` keeps the
   queue messages in a Postgres table and replaces our queue: `application/core/packages/aws/queue`
@@ -942,15 +915,15 @@ For `aws-deployment` (9), and the decision
   - A worker that is not always on: a Lambda event source mapping scales consumers with the
     backlog and to zero, billed per use. A Postgres queue needs a long-running poller, where the
     workers run as Lambdas, paid while idle.
-  - A database that can sleep: Aurora Serverless v2 pauses at 0 ACU, which 9 weighs; a poller
-    every second never lets it.
+  - A database that can sleep: Aurora Serverless v2 pauses at 0 ACU on AWS
+    (`runtime/resources/database.resource.ts`); a poller every second never lets it.
   - Load kept off the database: a backlog's receives, retries and locks hit SQS, not the rows
     the api reads; a queue table updated on every attempt needs its vacuum watched.
   - Other AWS services can send or consume (EventBridge Pipes, SNS) without database access.
   - The template shows AWS integration, which is part of its purpose.
 - **What Postgres would cost besides.** `@stability unstable` (may change in a minor of
   `effect`); the library creates its own table (`CREATE TABLE IF NOT EXISTS`), outside the one
-  Drizzle migration ([database.md › Migrations](database.md#migrations)); the queued body
+  Drizzle migration ([database.md › Migrations](knowledge/database.md#migrations)); the queued body
   is `TEXT`, not `jsonb`, so a search of a queued event by what it is about needs an index of
   ours; it reverses `aws-local`'s choice of SQS locally too.
 - **Rejected already.** Postgres locally and SQS on AWS: `aws-local` refused two queue

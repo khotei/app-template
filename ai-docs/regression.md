@@ -2,7 +2,7 @@
 
 What to try by hand on the assembled app, what must be seen, and what is already known to differ:
 for whoever is about to merge a change or an upgrade. An agent runs it by the
-[`/regression`](../../.claude/skills/regression/SKILL.md) skill.
+[`/regression`](../.claude/skills/regression/SKILL.md) skill.
 
 ## Which rows a change calls for
 
@@ -24,24 +24,25 @@ The rows that show what a change touches; after an upgrade, every row:
 ## What the gates already cover
 
 `make check` and `make test-e2e` prove each rule at its lowest seam, and the journey through the api
-over a scripted language model ([testing.md](testing.md#seams-what-each-kind-of-test-proves)).
-None of them starts the processes of `make app-start` or the Lambdas, or calls the real provider.
-So a row here shows the running app's answer and its log, not the rule behind it once more.
+over a scripted language model
+([testing.md](knowledge/testing.md#seams-what-each-kind-of-test-proves)). None of them starts the
+processes of `make app-start` or the Lambdas, or calls the real provider. So a row here shows the
+running app's answer and its log, not the rule behind it once more.
 
 ## How to start
 
 `make app-start` runs the api and the workers as processes, `MODE=stack` as Lambdas
-([tooling.md › Run and debug](tooling.md#run-and-debug)). As processes, the
+([tooling.md › Run and debug](knowledge/tooling.md#run-and-debug)). As processes, the
 api listens on the tree's `PORT_BASE`, which is 3000 in the main tree, and the web on the port past
 it; as a Lambda, the api answers at the `apps.api.url` the start prints.
 
 **Before the first start:**
 
 - Docker runs, and `ANTHROPIC_API_KEY` is set in the tree's `.env`
-  ([tooling.md › Troubleshooting](tooling.md#troubleshooting)).
+  ([tooling.md › Troubleshooting](knowledge/tooling.md#troubleshooting)).
 - `ALCHEMY_FLOCI_IMAGE` is unset, in the shell and in `.env`, and the running `alchemy-floci` is at
   the image Alchemy pins: a start with another image recreates that one container and empties the
-  stage of every tree ([runtime/CLAUDE.md](../../runtime/CLAUDE.md)).
+  stage of every tree ([runtime/CLAUDE.md](../runtime/CLAUDE.md)).
 
 **Cost.** Every create, ask and retry reaches a billed provider, and a create with no title sends a
 second, small request. The table's *Asks* column counts them: 21 for every row that can be run.
@@ -97,7 +98,7 @@ At the end, `rm -r "$RUN"`. The stage and its data stay.
 `not run yet` that nothing stands in its way. `on processes started by hand` says that
 `make server-dev`, `make workers-dev` and `make web-dev` ran on the stage, not `make app-start`. A
 log's level is the code's: under `make app-start` the terminal shows every line as `INFO`
-([observability.md](observability.md#where-to-look)).
+([observability.md](knowledge/observability.md#where-to-look)).
 
 ### Success
 
@@ -166,7 +167,7 @@ start, never in `.env` ([the starts](#the-starts)).
 | E3 | A content type that is not JSON | `curl -s -b "$RUN/a.jar" -w '\n%{http_code}\n' "$API/chats/$CHAT/messages" -H 'content-type: text/plain' -d '{"text":"hi"}'`; the same type on a rename, `-X PATCH "$API/chats/$CHAT"` with a `title` | a status the contract lists, nothing stored | 0 | known deviation, 2026-12-27: [415 in plain text](#known-deviations) |
 | E4 | Half an emoji pair in a text | `req a POST "/chats/<id>/messages" -d '{"text":"half \ud83d"}'`, then read the message | one text in both answers, or 400 | 1 | known deviation, 2026-12-27: [the read differs from the ask's answer](#known-deviations) |
 | E5 | A wrong method, or no such route | `req a PUT /chats`; `req a GET /nothing` | 404 with an empty body, which is Effect's router's | 0 | holds, 2026-12-27 |
-| E6 | The usage of an interrupted reply | `req a GET /usage` before F3's ask and after its restart | one call more, `spentUsd` up by far less than $0.16 once its answer began, by about $0.16 before that; before the retry: an [estimate by design](ai.md#each-requests-usage), from the text that came or, with none, from the request's size | 0 | not run yet since requests are streamed |
+| E6 | The usage of an interrupted reply | `req a GET /usage` before F3's ask and after its restart | one call more, `spentUsd` up by far less than $0.16 once its answer began, by about $0.16 before that; before the retry: an [estimate by design](knowledge/ai.md#each-requests-usage), from the text that came or, with none, from the request's size | 0 | not run yet since requests are streamed |
 | E7 | No content type, and an unknown field | `curl -s -b "$RUN/a.jar" -w '\n%{http_code}\n' -X PATCH "$API/chats/$CHAT" -H 'content-type:' -d '{"title":"My parrot"}'`; `req a PATCH "/chats/$CHAT" -d '{"title":"My parrot","color":"green"}'` | 200 for both: a body with no type is read as JSON, and the field is ignored | 0 | holds, 2026-12-27 |
 | E8 | An ask its client aborts, then a second ask; a create its client aborts | [the abort](#the-abort), in a chat with no active Run | `[000` for the first, 409 `RunActiveError` for the second, its `id` the first's Run; then that Run `completed`, and a list that holds the first text and its reply and not the second text: the aborted ask goes on to its end; so does the aborted create, whose chat is the newest of the list, its Run `completed` | 2 | holds, 2026-12-27 |
 
@@ -189,7 +190,7 @@ place. The [load stand](roadmap.md#from-chat-domain-unions) is the roadmap's.
 |---|---|---|---|---|
 | L1 | Many users ask at once | every ask 202 or a refusal of the contract; every Run ends; no user reads another's | not run: billed | the stub, and a driver that makes users, asks and follows |
 | L2 | A backlog of a queue | a process handles at most 100 messages of a queue at once, the rest wait in it and all end; a title does not wait behind replies | not run: billed | the stub answering slowly, and the queue's depth read |
-| L3 | A provider that is slow or refuses for a while | a refusal worth repeating asked again twice, 1 s then 2 s apart, then the Run `failed`; a cut connection never asked again ([ai.md](ai.md#failures-and-retries)) | not run: no way to provoke it | the stub, told to delay, refuse or cut |
+| L3 | A provider that is slow or refuses for a while | a refusal worth repeating asked again twice, 1 s then 2 s apart, then the Run `failed`; a cut connection never asked again ([ai.md](knowledge/ai.md#failures-and-retries)) | not run: no way to provoke it | the stub, told to delay, refuse or cut |
 | L4 | A restart under load | every Run found started is `failed`, every queued one ends, none stays active | not run: billed; F3 and F4 show it for one Run | the stub, the driver and a stop in the middle |
 | L5 | One user's asks sent together, near a limit | past the limit by what was in flight, no further ([`active-runs-hardening`](roadmap.md#39-active-runs-hardening)) | not run: billed | the stub and the driver |
 
@@ -199,8 +200,8 @@ place. The [load stand](roadmap.md#from-chat-domain-unions) is the roadmap's.
 
 One start a row, in the first terminal; Ctrl-C ends the one before it, only once its log says
 `[workers-dev] updated`, some seconds after the health answers: stopped sooner, the next start may
-exit with 3 ([aws.md](aws.md#when-the-stand-fails)). The shell's variables win over `.env`, which
-stays as it is.
+exit with 3 ([aws.md](knowledge/aws.md#when-the-stand-fails)). The shell's variables win over
+`.env`, which stays as it is.
 
 ```sh
 # F1
@@ -297,7 +298,7 @@ What a regression run sees and does not report as new:
 
 - **E1, the lost race is a bare 500, not a 409.** Both asks read the chat before either writes, and
   the database's unique index refuses the second. Accepted: one message is stored, nothing is billed
-  twice, and the window is narrow ([database.md › Guards](database.md#guards)).
+  twice, and the window is narrow ([database.md › Guards](knowledge/database.md#guards)).
 - **E3, a wrong content type is answered 415 in plain text**, which the contract does not list: it
   is Effect's own answer, given before the body is read. Left: the caller broke the contract, and
   nothing is stored.
@@ -310,8 +311,8 @@ What a regression run sees and does not report as new:
   so; its Run stays `started`, and the chat refuses every ask and retry with 409 until the app is
   started again, or the user cancels the Run, which frees the ask alone. Open: [roadmap.md](roadmap.md#from-chat-domain-unions).
 - **F4, the killed reply leaves no usage**, as the process that would have written it is gone, so a
-  limit misses that request, though [ai.md](ai.md#each-requests-usage) promises a usage for every
-  request the provider may bill. Whether the provider billed it was not seen. Open:
+  limit misses that request, though [ai.md](knowledge/ai.md#each-requests-usage) promises a usage
+  for every request the provider may bill. Whether the provider billed it was not seen. Open:
   [roadmap.md](roadmap.md#from-chat-domain-unions).
 - **F5, a delete right at the reply's start**, between the Run's start and the reply's first read of
   the chat, still ends in one `queue message failed`, with `ChatNotFoundError`, that names no chat and
@@ -322,8 +323,9 @@ What a regression run sees and does not report as new:
 
 No row reaches these:
 
-- **The context's compaction**, near 800,000 tokens ([ai.md](ai.md#the-context-and-its-compaction)):
-  a chat that long costs too much to build by asking.
+- **The context's compaction**, near 800,000 tokens
+  ([ai.md](knowledge/ai.md#the-context-and-its-compaction)): a chat that long costs too much to
+  build by asking.
 - **A provider's timeout or overload:** it cannot be provoked without a stub (L3).
 - **An answer cut or empty:** one the language model refuses, ends at 16,000 tokens or leaves blank
   gives `reply failed` (Warning), the Run `failed` and a usage all the same; no ask provokes it for

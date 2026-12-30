@@ -30,7 +30,7 @@ const PATH = new RegExp(
 // Named on purpose, absent on purpose: the folders the docs forbid.
 const ABSENT = ['.claude/commands/']
 // The roadmap plans files not built yet.
-const ROADMAP = 'ai-docs/knowledge/roadmap.md'
+const ROADMAP = 'ai-docs/roadmap.md'
 // The instruction files Claude reads, and a source path in one: a span with a `/` that ends in
 // .ts, .tsx or .json and holds no placeholder or glob; a package specifier (`@<scope>/…`) passes.
 // It fails whether the file exists or not: a source path in an instruction is an instance a rename
