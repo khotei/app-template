@@ -3,7 +3,7 @@ import { UiSchema, View } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 import { ToastProvider } from 'effect/ui/kit'
 
-import { ApiClientListener, LostRequest } from '@app-template/ui-headless/api-client/logic'
+import { ApiClientListener, LostRequest } from '@app-template/ui-kernel/api-client/logic'
 
 /** The notice's id, by which `Pages` knows that it was closed. */
 export const noticeId = 'api-lost'

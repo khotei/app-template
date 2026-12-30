@@ -3,10 +3,9 @@ import { Array as Arr, Effect, Layer, Schema } from 'effect'
 import { Component, View } from 'effect/ui'
 import { Story, TestHost } from 'effect/ui/testing'
 
-import { ApiClientEvent, ApiClientEvents } from '@app-template/ui-kernel/api-client'
-import { apiUrl } from '@app-template/ui-kernel/api-client/testing'
-
-import { ApiClientListener } from '#api-client/logic/api-client-listener.logic'
+import { ApiClientEvent, ApiClientEvents } from '#kernel/api-client/api-client-events.service'
+import { ApiClientListener } from '#kernel/api-client/api-client-listener.logic'
+import { apiUrl } from '#testing/api-client/api-client.test-fake'
 
 const list = { method: 'GET', url: `${apiUrl}/chats` }
 const create = { method: 'POST', url: `${apiUrl}/chats` }

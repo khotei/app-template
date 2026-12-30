@@ -3,7 +3,7 @@ import { Effect } from 'effect'
 import { ToastProvider } from 'effect/ui/kit'
 import { Story } from 'effect/ui/testing'
 
-import { ApiClientListener } from '@app-template/ui-headless/api-client/logic'
+import { ApiClientListener } from '@app-template/ui-kernel/api-client/logic'
 
 import { ApiClientNotifier, noticeId } from '#pages/api-client-notifier.component'
 

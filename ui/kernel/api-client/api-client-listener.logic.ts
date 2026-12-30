@@ -1,7 +1,7 @@
 import { Array as Arr, Schema } from 'effect'
 import { Component, Subscription, UiSchema } from 'effect/ui'
 
-import { ApiClient } from '@app-template/ui-kernel/api-client'
+import { ApiClient } from '#kernel/api-client/api.client'
 
 /** A request the api left lost: it was not reached, or answered with a 5xx. */
 export const LostRequest = Schema.Struct({ method: Schema.String, url: Schema.String })

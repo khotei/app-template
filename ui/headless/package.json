@@ -4,12 +4,10 @@
   "type": "module",
   "sideEffects": false,
   "imports": {
-    "#api-client/*": "./generic/api-client/*.ts",
     "#chat/*": "./core/chat/*.ts",
     "#identity/*": "./generic/identity/*.ts"
   },
   "exports": {
-    "./api-client/logic": "./generic/api-client/logic/index.ts",
     "./chat/logic": "./core/chat/logic/index.ts",
     "./identity/logic": "./generic/identity/logic/index.ts"
   },

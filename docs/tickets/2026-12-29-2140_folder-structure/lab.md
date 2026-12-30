@@ -286,6 +286,10 @@ of its json variant. The UI's own classes and its `MessageFactory` go.
   stataic on api client?": `ApiClient.on` takes the kinds of event a listener hears and what it makes of
   each, and the client publishes them itself, so no root wires it and `transformClient`, unused, goes. PubSub stays inside: a state in the client (`SubscriptionRef`),
   tried, would also tell one who listens late, whom only the last event reaches, and none does today.
+- `[D]` 2026-12-30 "I believe it could same package. Api Client & and subscriber to it", "if it will not
+  break and could compile put it here in kernel": `ApiClientListener` moves to `ui/kernel/api-client`,
+  over the line that kept `effect/ui` out of the kernel. A `.logic` alone may import it there, by an
+  entry of its own, `/api-client/logic`, so that `/api-client` still serves an interface with no screen.
 
 ## Knowledge
 
