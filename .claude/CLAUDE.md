@@ -39,8 +39,8 @@ Bun, TypeScript and Effect modular monolith of three processes, `server`, `worke
   `make workers-dev` after `MODE=local`, run under Bun's inspector.
 - A dependency is added by `bun add [-d] --catalog=<namespace> <pkg>@<exact>`: every version sits
   in a named catalog of the root `package.json`, none in a workspace or the unnamed `catalog:`. A
-  `"workspace:*"` dependency is also a `references` entry of the workspace's `tsconfig.json`,
-  which no gate checks. Bun's version is `packageManager` and `@types/bun`, bumped together.
+  `"workspace:*"` dependency is also a `references` entry of each importing `tsconfig.json`, which
+  no gate checks. Bun's version is `packageManager` and `@types/bun`, bumped together.
 - `.env.example` lists every variable the code reads, commented, grouped by where its value comes
   from; nothing checks it against the code.
 - The checks that refuse code: `package.json` `exports`, Bun's isolated linker, `tsc -b` references,

@@ -550,13 +550,13 @@ _Avoid_: Controller (a module's service role), consumer, listener (an event's re
 handler runs), processor, endpoint, queue consumer
 
 **Kernel**:
-The workspace `application/core/kernel/`: the data layer at its centre, and around it the tools of
+The folder `application/core/kernel/`: the data layer at its centre, and around it the tools of
 `packages/*` configured for this app. It holds no business rule and knows no module. The interfaces
 have a kernel of their own, `application/ui/kernel/`, always written with its owner. _Avoid_: Shared
 kernel, common, core, shared, utils, platform
 
 **UI application**:
-The workspace `application/ui/modules/`: what any interface knows of the api, its models and
+The folder `application/ui/modules/`: what any interface knows of the api, its models and
 repositories, in modules cut as a backend's are, over the interfaces' kernel. An interface (the web)
 is its host: it closes the ports the UI application leaves open and starts up.
 _Avoid_: Client (the api's), application (alone, the folder of both sides), frontend, web, shared

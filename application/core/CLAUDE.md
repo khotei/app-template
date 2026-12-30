@@ -15,5 +15,5 @@ parts share one set of names: no module is a `config`, `data`, `llm`, `db`, `aws
 - `packages/` (`@app-template/core/<package>`) holds `db` and `aws`, generic packages no
   interface takes, in the form `packages/CLAUDE.md` gives. They import the root's `packages/`, and
   neither imports the other.
-- The one manifest links every library to every folder here: which folder may import one, a zone in
-  the `[lint]` of `bunfig.toml` holds.
+- The one manifest links every library to every folder here: zones in the `[lint]` of `bunfig.toml`
+  hold which folder's production code imports one, review a test's.

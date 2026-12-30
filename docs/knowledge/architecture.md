@@ -737,6 +737,8 @@ web framework's work. No zone sees a type written `import('…')` in an expressi
 require('…')`, typed or not, an `import()` of a template literal, a `vi.mock`, a Node or Bun
 built-in, or which names an import takes (`DbTransaction` alone of `application/core/packages/db`);
 an undeclared workspace or library resolves to no file, so TS2307 refuses it and no zone does, but
+for what another folder of `application/core/` or `application/ui/` takes, as the one manifest
+lists it (a zone refuses it, that same `import('…')` aside), and
 for the root's `devDependencies`, which every workspace resolves and
 `import/no-extraneous-dependencies` refuses in a value import, an `import type` of one passing but
 in `domain/` and `api/`.

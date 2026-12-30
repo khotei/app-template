@@ -25,11 +25,12 @@ paths:
   it; a name is exported by one entry.
 - **Applicability:** every import from outside the module or shared part: from another module, a
   process, a script or a test.
-  - A further entry, each one level below the part's: test support, with a harness that needs a
-    backend apart; what build-time wiring reads (message declarations, migrations) of a part whose
+  - A further entry, one level below the part's: test support, a harness that needs a backend apart
+    under it; what build-time wiring reads (message declarations, migrations) of a part whose
     index loads services; models or errors of a part whose index loads a client their reader may
-    not; a process's start; a stylesheet. Where the index loads nothing such a reader must avoid, it
-    exports models and services together (`/<module>/domain`, `/<module>/logic` → `/<module>`).
+    not; a process's start, for each place it runs in, the part then having no index; what writes a
+    file; a stylesheet. Where the index loads nothing such a reader must avoid, it exports models
+    and services together (`/<module>/domain`, `/<module>/logic` → `/<module>`).
   - Where the project's instructions set a module's models and rules apart from its flows, the
     models' entry also exports the rule groups the module's own flows call and those a user
     interface judges an input by; no other code calls one.
