@@ -15,71 +15,13 @@ import type { LlmModel } from '@app-template/application/usage/domain'
 import { LlmCall } from '@app-template/kernel/llm'
 import { LlmError } from '@app-template/kernel/llm/model'
 
-import { ChatTitle, maxTitleLength } from '#chat/domain/chat/chat.model'
-import { AssistantMessage, type ContextMessage } from '#chat/domain/message/message.model'
+import { ChatTitle } from '#chat/domain/chat/chat.model'
+import { AssistantMessage } from '#chat/domain/message/message.model'
 import { MessageText } from '#chat/domain/message/message.util'
 import { RunUsage } from '#chat/domain/run/run.model'
 
 /** The output a chat's assistant is asked for: the purpose its usage is billed for. */
 export type ChatAssistantPurpose = 'reply' | 'summary' | 'title'
-
-/** What the chat's assistant tells a language model: each output's system prompt and its messages. */
-class ChatAssistantPrompt {
-  /** Fixed for every request: a date or user data here would break the cached prefix. */
-  static readonly reply = Arr.join(
-    [
-      'You are the assistant of a chat app. Answer the last user message, using the whole conversation as context.',
-      'Reply in the language of the last user message.',
-      'Be accurate and direct. When you do not know something or cannot help, say so plainly instead of guessing.',
-    ],
-    '\n',
-  )
-
-  static readonly summary = Arr.join(
-    [
-      'You summarise the earlier part of a conversation between a user and the assistant of a chat app. The assistant keeps answering from your summary once those messages are no longer shown to it, so keep what a later answer may need.',
-      'Write the summary under these headings, in this order, leaving out a heading with nothing under it:',
-      'User: who the user is and what they want from this conversation.',
-      "Standing instructions: what the user asked the assistant to do or to avoid from now on, such as a format, a length, a language or a tone, each in the user's own words.",
-      'Facts and decisions: names, numbers, dates and choices. Where the user corrected a value, the latest one, with the value it replaced.',
-      'Open: questions not yet answered, requests not yet done, and what the assistant offered or promised.',
-      "Assistant's voice: the language it answers in, how it addresses the user, such as a formal or an informal form of address, and how it speaks of itself, its grammatical gender included.",
-      'So far: what was asked and answered, in order, in a few sentences each. Keep a detail of a long answer only when a later question may need it.',
-      'A summary that opens the conversation is its earlier part: carry over what it holds, unless a later message changes it.',
-      'Write in the language of the conversation, addressing no one, in at most 600 words.',
-    ],
-    '\n',
-  )
-
-  static readonly title = `Write a title of at most ${maxTitleLength} characters, in the language of the next message, for a chat that opens with it.`
-
-  static readonly buildMessage = ({ author, text }: ContextMessage): Prompt.MessageEncoded => ({
-    content: [{ text, type: 'text' }],
-    role: author,
-  })
-
-  /**
-   * One user message: the conversation as a transcript, apart from the request, so neither a
-   * folded user message nor the model reads the request as the user's words.
-   */
-  static readonly buildSummaryRequest = (messages: ReadonlyArray<ContextMessage>) =>
-    ChatAssistantPrompt.buildMessage({
-      author: 'user',
-      text: Arr.join(
-        [
-          '<conversation>',
-          ...Arr.map(
-            messages,
-            ({ author, text }) => `<message author="${author}">\n${text}\n</message>`,
-          ),
-          '</conversation>',
-          '',
-          'Summarise the conversation above.',
-        ],
-        '\n',
-      ),
-    })
-}
 
 /** A bare `String`: `Schema.Trim` would send the language model its `expected` text as a description. */
 const TitleObject = Schema.Struct({
@@ -120,20 +62,20 @@ interface ChatAssistantModels {
 export class ChatAssistant extends Context.Service<
   ChatAssistant,
   {
-    /** The next message of a chat, after `messages`, sent as they are. */
-    readonly reply: (
-      messages: ReadonlyArray<ContextMessage>,
+    /** The next message of the chat `prompt` holds, sent as it is. */
+    readonly generateMessageReply: (
+      prompt: Prompt.Prompt,
     ) => Effect.Effect<
       { readonly text: AssistantMessage['text']; readonly usage: RunUsage },
       LlmError
     >
-    /** A summary of `messages`, sent as one transcript, for a context that leaves them out. */
-    readonly summarise: (messages: ReadonlyArray<ContextMessage>) => Effect.Effect<string, LlmError>
+    /** The summary `prompt` asks for. */
+    readonly generateChatSummary: (prompt: Prompt.Prompt) => Effect.Effect<string, LlmError>
     /**
-     * Proposes a title for a chat opened by `text`, which is never blank; an answer that fails the
-     * title's schema is asked again, then fails.
+     * The title `prompt` asks for; an answer that fails the title's schema is asked again, then
+     * fails.
      */
-    readonly proposeTitle: (text: string) => Effect.Effect<ChatTitle, LlmError>
+    readonly generateChatTitle: (prompt: Prompt.Prompt) => Effect.Effect<ChatTitle, LlmError>
   }
 >()('@app-template/application/core/chat/infra/adapters/ChatAssistant', {
   make: Effect.fnUntraced(function* (models: ChatAssistantModels) {
@@ -141,31 +83,26 @@ export class ChatAssistant extends Context.Service<
       config: {
         cache_control: { type: 'ephemeral' },
         max_tokens: 16_000,
-        system: ChatAssistantPrompt.reply,
       },
       model: models.replyModel,
     })
-    // The reply's model, as what a cut leaves out fits the window its context fitted.
+    // The reply's model, as what a compaction leaves out fits the window its context fitted.
     const summaryModel = yield* AnthropicLanguageModel.make({
-      config: { max_tokens: 8_000, system: ChatAssistantPrompt.summary },
+      config: { max_tokens: 8_000 },
       model: models.replyModel,
     })
     const titleModel = yield* AnthropicLanguageModel.make({
       config: {
         max_tokens: 1_000,
         output_config: { effort: 'low' },
-        system: ChatAssistantPrompt.title,
         thinking: { type: 'disabled' },
       },
       model: models.titleModel,
     })
 
     // Decoded after the call's retries, a blank reply is not asked again: it would most likely recur.
-    const reply = Effect.fn('ChatAssistant.reply')(
-      (messages: ReadonlyArray<ContextMessage>) =>
-        replyModel.generateText({
-          prompt: Arr.map(messages, (message) => ChatAssistantPrompt.buildMessage(message)),
-        }),
+    const generateMessageReply = Effect.fn('ChatAssistant.generateMessageReply')(
+      (prompt: Prompt.Prompt) => replyModel.generateText({ prompt }),
       LlmCall.retry,
       LlmCall.ask,
       // The usage as the provider counted it; a count or the name it left out fails the decode.
@@ -186,9 +123,8 @@ export class ChatAssistant extends Context.Service<
       Effect.catchTag('SchemaError', ({ message }) => Effect.fail(new LlmError({ message }))),
     )
 
-    const summarise = Effect.fn('ChatAssistant.summarise')(
-      (messages: ReadonlyArray<ContextMessage>) =>
-        summaryModel.generateText({ prompt: [ChatAssistantPrompt.buildSummaryRequest(messages)] }),
+    const generateChatSummary = Effect.fn('ChatAssistant.generateChatSummary')(
+      (prompt: Prompt.Prompt) => summaryModel.generateText({ prompt }),
       LlmCall.retry,
       LlmCall.ask,
       Effect.map(({ text }) => dropNul(text)),
@@ -198,14 +134,14 @@ export class ChatAssistant extends Context.Service<
       ),
     )
 
-    const proposeTitle = Effect.fn('ChatAssistant.proposeTitle')(
-      (text: string) => titleModel.generateObject({ prompt: text, schema: TitleObject }),
+    const generateChatTitle = Effect.fn('ChatAssistant.generateChatTitle')(
+      (prompt: Prompt.Prompt) => titleModel.generateObject({ prompt, schema: TitleObject }),
       LlmCall.retry,
       LlmCall.ask,
       Effect.map(({ value }) => value.title),
     )
 
-    return { proposeTitle, reply, summarise }
+    return { generateChatSummary, generateChatTitle, generateMessageReply }
   }),
 }) {
   static readonly layer = (models: ChatAssistantModels) =>

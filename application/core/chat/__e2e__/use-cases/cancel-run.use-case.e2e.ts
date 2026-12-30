@@ -31,8 +31,8 @@ import { MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
 import { ChatContextTokensLimit } from '#chat/infra/settings/chat-context-tokens-limit'
 import { UserRunLimit } from '#chat/infra/settings/user-run-limit'
+import { ChatCompactor } from '#chat/services/chat-compactor'
 import { ChatContextReader } from '#chat/services/chat-context-reader'
-import { ChatContextSummariser } from '#chat/services/chat-context-summariser'
 import { RunMover } from '#chat/services/run-mover'
 import { AskMessageUseCase } from '#chat/use-cases/ask-message.use-case'
 import { CancelRunUseCase } from '#chat/use-cases/cancel-run.use-case'
@@ -61,7 +61,7 @@ const layerHeldReplyTest = (hold: Effect.Effect<void>) =>
     })),
     Layer.provide([
       ChatContextReader.layer,
-      ChatContextSummariser.layer,
+      ChatCompactor.layer,
       ChatRepository.layer,
       MessageRepository.layer,
       RunRepository.layer,

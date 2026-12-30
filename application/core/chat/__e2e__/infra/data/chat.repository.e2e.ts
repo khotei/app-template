@@ -79,7 +79,7 @@ const keyOf = (chat: Chat) => ({ id: chat.id, userId: chat.userId })
 describe('ChatRepository', () => {
   describe('insert', () => {
     it.effect(
-      'stores the chat it is handed, untitled with no context, and returns it as getOne reads it',
+      'stores the chat it is handed, untitled and never compacted, and returns it as getOne reads it',
       () =>
         Effect.gen(function* () {
           const chats = yield* ChatRepository
@@ -296,7 +296,7 @@ describe('ChatRepository', () => {
 
   describe('update', () => {
     it.effect(
-      'writes the title and the context, and returns the chat with the time it wrote and the Run it was handed',
+      'writes the title and what is compacted, and returns the chat with the time it wrote and the Run it was handed',
       () =>
         Effect.gen(function* () {
           const chats = yield* ChatRepository
@@ -304,15 +304,15 @@ describe('ChatRepository', () => {
           const stored = yield* storeChat(ada, DateTime.makeUnsafe(-1000))
           const asked = yield* storeAsked(stored)
           const read = yield* chats.getOne(keyOf(stored))
-          const cut = new Chat({
+          const compacted = new Chat({
             ...read,
-            context: Option.some({ compacted: 'They spoke of a photo.', headMessageId: asked.id }),
+            compacted: Option.some({ headMessageId: asked.id, text: 'They spoke of a photo.' }),
             title: Option.some(trip),
           })
 
-          const written = yield* chats.update(cut)
+          const written = yield* chats.update(compacted)
 
-          assertSchemaEquals(Chat, written, new Chat({ ...cut, updatedAt: epoch }))
+          assertSchemaEquals(Chat, written, new Chat({ ...compacted, updatedAt: epoch }))
           assertSchemaEquals(Schema.Option(Run), written.run, Option.some(asked.run))
           assertSchemaEquals(Chat, yield* chats.getOne(keyOf(stored)), written)
         }).pipe(Effect.provide(RepositoriesTest)),

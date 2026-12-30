@@ -6,12 +6,12 @@ import { DbColumn } from '@app-template/packages/db'
 import { users } from '#kernel/data/user/user.table'
 
 /**
- * What a chat keeps of its context once compacted, as the column `context` holds it: the
+ * What a chat keeps of its context once compacted, as the column `compacted` holds it: the
  * latest summary of the messages a reply no longer sends, and the message its replies send from.
  */
-export interface ChatContext {
-  readonly compacted: string
+export interface ChatCompacted {
   readonly headMessageId: string
+  readonly text: string
 }
 
 export const chats = snakeCase.table(
@@ -22,8 +22,8 @@ export const chats = snakeCase.table(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     title: text(),
-    /** Null until the chat's context is cut. */
-    context: jsonb().$type<ChatContext>(),
+    /** Null until the chat's context is compacted. */
+    compacted: jsonb().$type<ChatCompacted>(),
     createdAt: DbColumn.createdAt(),
     updatedAt: DbColumn.updatedAt(),
   },

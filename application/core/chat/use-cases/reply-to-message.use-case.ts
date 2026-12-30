@@ -4,9 +4,10 @@ import { UserLlmUsageMeter } from '@app-template/application/usage'
 import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 import { DbTransaction } from '@app-template/packages/db'
 
-import { ChatContextBuilder } from '#chat/domain/chat-context/chat-context-builder'
-import { ChatContextCutter } from '#chat/domain/chat-context/chat-context-cutter'
-import type { ChatContext } from '#chat/domain/chat-context/chat-context.model'
+import type { ChatCompacted } from '#chat/domain/chat-compacted/chat-compacted.model'
+import { ChatCompactionBuilder } from '#chat/domain/chat-llm/chat-compaction-builder'
+import { ChatMessagePromptBuilder } from '#chat/domain/chat-llm/chat-message-prompt-builder'
+import { ChatPromptBuilder } from '#chat/domain/chat-llm/chat-prompt-builder'
 import { ChatFactory } from '#chat/domain/chat/chat-factory'
 import { MessageFactory } from '#chat/domain/message/message-factory'
 import { RunPolicy } from '#chat/domain/run/run-policy'
@@ -28,8 +29,8 @@ import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
 import { ChatContextTokensLimit } from '#chat/infra/settings/chat-context-tokens-limit'
+import { ChatCompactor } from '#chat/services/chat-compactor'
 import { ChatContextReader } from '#chat/services/chat-context-reader'
-import { ChatContextSummariser } from '#chat/services/chat-context-summariser'
 import { RunMover } from '#chat/services/run-mover'
 
 /** The Run a reply ends, by its `id`, in the chat `chatId` names, of the user `userId` names. */
@@ -41,19 +42,23 @@ export class ReplyToMessageUseCase extends Context.Service<
   {
     /**
      * Replies through the active Run `where` names to its user message; the Run ends `completed`
-     * with the assistant's message, its chat's context cut first when the reply passes its limit,
-     * or `failed` with the full text of what ended it, no reply stored: a summary that fails, an
-     * interrupt and `RunStartedError`, for a Run some worker started, included. A Run not found in
-     * that chat of that user fails `RunNotFoundError`, and one that has ended `RunFinishedError`,
-     * both unwritten, whether found so at first, while the model answers, its call then ended
-     * within about 2 seconds, or once the answer has come, which is then dropped. A started Run
-     * that ends just before it is failed keeps that end, the reply failing `RunStartedError`.
+     * with the assistant's message, its chat's context compacted first when the reply passes its
+     * limit, or `failed` with the full text of what ended it, no reply stored: a summary that
+     * fails, an interrupt and `RunStartedError`, for a Run some worker started, included. A Run not
+     * found in that chat of that user fails `RunNotFoundError`, and one that has ended
+     * `RunFinishedError`, both unwritten, whether found so at first, while the model answers, its
+     * call then ended within about 2 seconds, or once the answer has come, which is then dropped. A
+     * started Run that ends just before it is failed keeps that end, the reply failing
+     * `RunStartedError`.
      */
     readonly reply: (
       where: ReplyToMessageWhere,
     ) => Effect.Effect<
       void,
-      ChatAssistantError<'reply'> | RunFinishedError | RunNotFoundError | RunStartedError
+      | ChatAssistantError<'generateMessageReply'>
+      | RunFinishedError
+      | RunNotFoundError
+      | RunStartedError
     >
   }
 >()('@app-template/application/core/chat/use-cases/ReplyToMessageUseCase', {
@@ -64,7 +69,7 @@ export class ReplyToMessageUseCase extends Context.Service<
     const mover = yield* RunMover
     const transaction = yield* DbTransaction
     const contexts = yield* ChatContextReader
-    const summariser = yield* ChatContextSummariser
+    const compactor = yield* ChatCompactor
     const assistant = yield* ChatAssistant
     const meter = yield* UserLlmUsageMeter
     const chatContextTokensLimit = yield* ChatContextTokensLimit
@@ -100,30 +105,33 @@ export class ReplyToMessageUseCase extends Context.Service<
 
     /**
      * The assistant's answer to the chat of the started Run, its stored context read once and built
-     * as the reply sends it; with the context the cut its size calls for leaves, cut from that
-     * same read. A Run that ends meanwhile, as its user's Cancel does, ends the call in flight; a
-     * call that dies as it is ended, its usage not written, is logged, as the race drops its exit.
+     * as the reply sends it; with what the compaction its size calls for leaves, made
+     * from that same read. A Run that ends meanwhile, as its user's Cancel does, ends the call in
+     * flight; a call that dies as it is ended, its usage not written, is logged, as the race drops
+     * its exit.
      */
     const answer = Effect.fnUntraced(
       function* ({ chatId, userId }: StartedRun) {
         const current = yield* contexts.read({ id: chatId, userId })
         const answered = yield* assistant
-          .reply(ChatContextBuilder.build(current.context, current.messages))
+          .generateMessageReply(
+            ChatPromptBuilder.buildReplyPrompt(ChatMessagePromptBuilder.buildPrompt(current)),
+          )
           .pipe(
             meter.billTo({
               purpose: LlmUsagePurpose.make('reply' satisfies ChatAssistantPurpose),
               userId,
             }),
           )
-        const due = ChatContextCutter.cutIfDue(current.messages, {
-          context: current.context,
+        const due = ChatCompactionBuilder.buildCompaction(current.messages, {
+          compacted: current.compacted,
           tokensLimit: chatContextTokensLimit,
           usage: answered.usage,
         })
-        const context = yield* Effect.transposeOption(
-          Option.map(due, (cut) => summariser.summarise(userId, cut)),
+        const compacted = yield* Effect.transposeOption(
+          Option.map(due, (compaction) => compactor.compact(userId, compaction)),
         )
-        return { answered, context }
+        return { answered, compacted }
       },
       (answering, started) =>
         answering.pipe(
@@ -136,21 +144,24 @@ export class ReplyToMessageUseCase extends Context.Service<
       Effect.interruptible,
     )
 
-    /** Keeps `context` on the chat of `started`, read here so the write holds its title of now. */
-    const cutChat = Effect.fnUntraced(function* (started: StartedRun, context: ChatContext) {
+    /** Keeps `compacted` on the chat of `started`, read here so its title is the newest. */
+    const keepCompacted = Effect.fnUntraced(function* (
+      started: StartedRun,
+      compacted: ChatCompacted,
+    ) {
       const chat = yield* chats.getOne({ id: started.chatId, userId: started.userId })
-      const cut = yield* ChatFactory.buildChat({ ...chat, context: Option.some(context) })
-      yield* chats.update(cut)
+      const kept = yield* ChatFactory.buildChat({ ...chat, compacted: Option.some(compacted) })
+      yield* chats.update(kept)
     })
 
     const completeRun = Effect.fn('ReplyToMessageUseCase.completeRun')(function* (
       started: StartedRun,
       {
         answered,
-        context,
+        compacted,
       }: {
-        readonly answered: ChatAssistantAnswer<'reply'>
-        readonly context: Option.Option<ChatContext>
+        readonly answered: ChatAssistantAnswer<'generateMessageReply'>
+        readonly compacted: Option.Option<ChatCompacted>
       },
     ) {
       const run = yield* readRun(started)
@@ -160,7 +171,7 @@ export class ReplyToMessageUseCase extends Context.Service<
         usage: answered.usage,
       })
 
-      yield* Effect.transposeOption(Option.map(context, (next) => cutChat(started, next)))
+      yield* Effect.transposeOption(Option.map(compacted, (next) => keepCompacted(started, next)))
       const message = yield* MessageFactory.buildAssistantMessage(completed, answered)
       yield* messages.insert(message)
       yield* mover.complete(completed)
@@ -190,7 +201,7 @@ export class ReplyToMessageUseCase extends Context.Service<
   static readonly layer = this.layerNoDeps.pipe(
     Layer.provide([
       ChatContextReader.layer,
-      ChatContextSummariser.layer,
+      ChatCompactor.layer,
       ChatRepository.layer,
       MessageRepository.layer,
       RunRepository.layer,

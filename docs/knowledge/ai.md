@@ -3,10 +3,12 @@
 How the assistant asks a language model for a reply or a title, which parts of `effect/ai` and
 `@effect/ai-anthropic` it uses, and what to know before changing its prompt or the title's schema.
 The code: the chat module's one assistant in its `infra/adapters/`, `ChatAssistant`, with a
-method per answer asked of the language model, `reply` and `summarise` on the reply's language
-model and `proposeTitle` (with the title's schema) on the title's, both named by the argument of
-`ChatAssistant.layer` (in `apps/workers/workers.layer.ts`), each an `AnthropicLanguageModel`
-with its settings, and its prompts, the statics of `ChatAssistantPrompt`; in
+method per answer asked of the language model, `generateMessageReply` and `generateChatSummary` on
+the reply's language model and `generateChatTitle` (with the title's schema) on the title's, both
+named by the argument of `ChatAssistant.layer` (in `apps/workers/workers.layer.ts`), each an
+`AnthropicLanguageModel` with its settings; what each is sent, a whole `Prompt` of `effect/ai`,
+built in the chat's domain by `ChatPromptBuilder` (`buildReplyPrompt`, `buildSummaryPrompt`,
+`buildTitlePrompt`) over the instructions of `ChatSystemPrompt`; in
 `@app-template/kernel/llm` the call policy, `LlmCall`: `retry`, which each method that asks
 again names, and `ask`, which every method pipes after it, the composition of `failAsLlmError`
 and `ensureFinished`; and `LlmClient`, Anthropic's client: `layerClientFromKey` (the key given)
@@ -26,88 +28,94 @@ before using it, and read this page again after an upgrade.
 
 ```mermaid
 graph LR
-  M["ChatAssistant.reply<br/>generateText"] --> R["LlmCall.retry, then LlmCall.ask<br/>failAsLlmError · ensureFinished"]
-  S["ChatAssistant.summarise<br/>generateText"] --> R
-  T["ChatAssistant.proposeTitle<br/>generateObject"] --> R
-  R --> A["AnthropicLanguageModel<br/>model, prompt as system, settings"]
+  M["ChatAssistant.generateMessageReply<br/>generateText"] --> R["LlmCall.retry, then LlmCall.ask<br/>failAsLlmError · ensureFinished"]
+  S["ChatAssistant.generateChatSummary<br/>generateText"] --> R
+  T["ChatAssistant.generateChatTitle<br/>generateObject"] --> R
+  R --> A["AnthropicLanguageModel<br/>model, settings"]
   A --> K["LlmClient.layerClientFromKey<br/>AnthropicClient, metered · HttpClient"]
 ```
 
-1. Each language model sends its fixed prompt, a static of `ChatAssistantPrompt`, as the
-   request's `system`, set in its `config`: for a reply, the assistant's role and how it answers;
-   for a summary, what to keep of the conversation and under which headings
-   ([below](#the-context-and-its-cut)); for a title, its length and language. A prompt that asks
-   the language model to show its reasoning invites a refusal.
-2. `ChatAssistant.reply` calls `generateText` on the reply's language model with the chat's
-   context ([below](#the-context-and-its-cut)): each message, the user's and the assistant's, as
-   its text. A failed or a cancelled Run leaves no reply, so two
-   user messages may follow each other: `@effect/ai-anthropic` folds them into one, and the
-   Messages API takes either shape. The adapter decodes the text and the usage by a schema of its
-   own, which drops U+0000 (a text column refuses it), then fails a blank reply by the message's
-   own check, and answers them as the domain's message text and Run usage.
+1. Each method takes its prompt whole and adds nothing to it: a system message first, the fixed
+   instructions, which `@effect/ai-anthropic` sends as the request's `system`, then the messages.
+   The instructions say, for a reply, the assistant's role and how it answers; for a summary, what
+   to keep of the conversation and under which headings ([below](#the-context-and-its-compaction));
+   for a title, its length and language. Ones that ask the language model to show its reasoning
+   invite a refusal. Another assembly of a prompt changes the builder alone, never the assistant.
+2. `ChatAssistant.generateMessageReply` calls `generateText` on the reply's language model with the
+   chat's context ([below](#the-context-and-its-compaction)): each message, the user's and the
+   assistant's, as its text. A failed or a cancelled Run leaves no reply, so its question is
+   followed by a label of how it ended, a user message too, and then by the next question:
+   `@effect/ai-anthropic` folds them into one turn, a text block each, and the Messages API takes
+   either shape. The adapter decodes the text and the usage by a schema of its own, which drops
+   U+0000 (a text column refuses it), then fails a blank reply by the message's own check, and
+   answers them as the domain's message text and Run usage.
    The client streams the answer and hands it on whole, once it ended.
-3. `ChatAssistant.proposeTitle` calls `generateObject` on the title's language model with the opening
-   message's first 2 000 characters and `TitleObject`, which the package sends as
+3. `ChatAssistant.generateChatTitle` calls `generateObject` on the title's language model with the
+   opening message's first 2 000 characters and `TitleObject`, which the package sends as
    `output_config.format` (Anthropic's native structured output). The schema's checks are not
    sent: the instruction states the language and the 120-character bound; the decode of the JSON
    answer trims the title and enforces the bound.
 
-## The context and its cut
+## The context and its compaction
 
 A chat's context is what its reply sends the language model, read once per reply by
 `ChatContextReader.read`: the chat, then its messages from the start the chat stores
-(`messages.select` with `id: { from }`), opened by the latest summary of those before it,
-which `ChatContextBuilder.build` puts first as a user message. The assistant takes that
-list ready and only encode it. The history, every message of the chat, stays in the database and
-in the chat's list. Inside each reply's Run, after the answer and before it is stored, the chat's
-replier asks the cutter for the cut the answer's usage calls for, over the context
-the reply read, not read again, the user's question last among them:
+(`messages.select` with `id: { from }`), opened by the latest summary of those before it, which
+`ChatMessagePromptBuilder.buildPrompt` puts first as a user message. It also follows each question
+left unanswered with a label, `[The user stopped this request before it was answered]` for a
+cancelled Run, `[This request failed with an error and was not answered]` for a failed one: a fact,
+no instruction. `ChatPromptBuilder.buildReplyPrompt` makes that list the reply's prompt, which the
+assistant sends as it is. The history, every message of the chat, stays in the database and in the
+chat's list. Inside each reply's Run, after the answer and before it is stored, the chat's replier
+asks `ChatCompactionBuilder` for the compaction the answer's usage calls for, over the context the
+reply read, not read again, the user's question last among them:
 
 - while the prompt's tokens and the answer's fit 0.8 of `ChatContextTokensLimit` (a
   `Context.Reference`, 1 000 000 by default, which a test provides lower), or the context holds
-  no message, there is no cut: the context stays as it is, and the chat is not written;
-- past that, the cut takes the usage of the last message a completed Run wrote, the previous
+  no message, there is no compaction: the context stays as it is, and the chat is not written;
+- past that, the compaction takes the usage of the last message a completed Run wrote, the previous
   reply, as the context's size, and keeps the messages from the oldest whose tail holds at most
   0.3 of the limit, a user's or the assistant's, the tokens taken as spread over the messages
-  like their characters; the rest, opened by the summary the context held, are what the
-  summariser asks the model to summarise, billed to the user, and the summary comes back with
-  the first message kept, unwritten, for the reply to store on the chat (`chats.context`:
-  `compacted`, `headMessageId`). A chat the user deletes, or a Run they cancel, while the
+  like their characters; the rest, opened by the summary the context held, are what
+  `ChatCompactor` asks the model to summarise, billed to the user, and the summary comes back with
+  the first message kept, unwritten, for the reply to store on the chat (`chats.compacted`:
+  `text`, `headMessageId`). A chat the user deletes, or a Run they cancel, while the
   assistant replies or summarises ends the call in flight ([database.md › Stuck
-  Runs](database.md#stuck-runs)), and stores neither the cut nor the reply.
+  Runs](database.md#stuck-runs)), and stores neither the compaction nor the reply.
 
-The cut is rare and large on purpose: the provider's cache matches a prefix, so each cut rewrites
-the cache once, and between two cuts a chat's next request starts with its last one, which a case
-of the assistant's suite holds. When no tail fits 0.3 of the limit, the last message alone is
-kept. A compacted context opens with its summary, a user message, so its first stored message
-may be the assistant's.
+A compaction is rare and large on purpose: the provider's cache matches a prefix, so each one
+rewrites the cache once, and between two of them a chat's next request starts with its last one,
+which a case of `ChatPromptBuilder`'s suite holds. When no tail fits 0.3 of the limit, the last
+message alone is kept. A compacted context opens with its summary, a user message, so its first
+stored message may be the assistant's.
 
-A cut keeps a summary of what it leaves out: `ChatAssistant.summarise` asks the reply's
-language model, under a system prompt of its own, for a summary of the messages the cut leaves
-out, the summary of an earlier cut put first among them, and the cut context opens with it as a
-user message. Those messages go as one user message, a transcript in `<conversation>`, each in a
-`<message author="…">`, with the request to summarise it after: sent as turns, with the request
+A compaction keeps a summary of what it leaves out: `ChatAssistant.generateChatSummary` asks the
+reply's language model, under a system prompt of its own, for a summary of the messages it leaves
+out, the summary of an earlier compaction put first among them, and the compacted context opens with
+it as a user message. Those messages go as one user message, a transcript in `<conversation>`, each
+in a `<message author="…">`, with the request to summarise it after: sent as turns, with the request
 one more user turn, `@effect/ai-anthropic` folded the request into a last user message, and the
 model took it for the user's words. The summary loses its U+0000 as the reply does, since the
-`jsonb` column of the chat's context refuses it.
+`jsonb` column `chats.compacted` refuses it.
 
 Only then the answer is stored and the Run ends `completed`, so a Run is completed only with its chat's
-context cut; the chat stays busy meanwhile, so no message of the user arrives during the call. The
-assistant's calls, the reply's and the summary's, run before any transaction opens; then one short
-transaction writes the cut and the reply, so they are written together or not at all. The summary
-and the start are one write, so two replies of one chat that cut at once each store a whole pair.
-A cut context always holds a summary: one that fails fails the Run as a failed answer does, no
-reply stored and the context left as it was.
+context compacted; the chat stays busy meanwhile, so no message of the user arrives during the call.
+The assistant's calls, the reply's and the summary's, run before any transaction opens; then one
+short transaction writes the compaction and the reply, so they are written together or not at all.
+The summary and the start are one write, so two replies of one chat that compact at once each store
+a whole pair. A compacted context always holds a summary: one that fails fails the Run as a failed
+answer does, no reply stored and the context left as it was.
 
 No test asks a language model. The system tests' stand and the reply's integration tests run the
 assistant itself over a scripted Anthropic API (`@app-template/kernel/llm/testing`,
-[tooling.md › Tests](tooling.md#tests)); what each request holds, the assistant's suite alone shows.
+[tooling.md › Tests](tooling.md#tests)); what each prompt holds, `ChatPromptBuilder`'s suite alone
+shows, and how a request carries it, the assistant's.
 
 ## Request settings per purpose
 
 | Purpose | Settings | Sent |
 |---|---|---|
-| reply | `replyModel`, `ChatContextTokensLimit` (read by the reply, which passes it to the cut; never sent) | `max_tokens` 16 000, top-level `cache_control: { type: 'ephemeral' }`; effort and thinking left to the language model's default |
+| reply | `replyModel`, `ChatContextTokensLimit` (read by the reply, which passes it to the compaction; never sent) | `max_tokens` 16 000, top-level `cache_control: { type: 'ephemeral' }`; effort and thinking left to the language model's default |
 | summary | `replyModel` | `max_tokens` 8 000, the prompt asking for fixed headings (the user, standing instructions, facts and decisions, what is open, the assistant's voice, the course so far) in at most 600 words; no cache; effort and thinking left to the language model's default |
 | title | `titleModel` | `max_tokens` 1 000, `output_config.effort: 'low'`, `thinking: { type: 'disabled' }`; no cache |
 
