@@ -1,6 +1,6 @@
 import { ChatId, MessageId, type RunStatus } from '@app-template/domain/chat'
 
-import { AssistantMessage, UserMessage } from '#chat/domain/message/message.model'
+import { UiAssistantMessage, UiUserMessage } from '#chat/domain/message/message.model'
 import { MessageString } from '#chat/domain/message/message.util'
 
 /** A fixture: the id of the chat `firstMessage` opened. */
@@ -10,19 +10,20 @@ export const chatId = ChatId.make('0192d4e0-7b3a-7c00-8000-000000000020')
 export const firstQuestion = MessageString.make('Plan a weekend in Lisbon')
 
 /** A fixture: the first message of the chat, its reply still to come. */
-export const firstMessage = new UserMessage({
+export const firstMessage = UiUserMessage.make({
   id: MessageId.make('0192d4e0-7b3a-7c00-8000-000000000030'),
-  runStatus: 'queued',
+  run: { status: 'queued' },
   text: firstQuestion,
 })
 
-/** A fixture: `firstMessage` as read once its Run is `runStatus`. */
-export const firstMessageAt = (runStatus: RunStatus) =>
-  new UserMessage({ ...firstMessage, runStatus })
+/** A fixture: `firstMessage` as read once its Run is `status`. */
+export const firstMessageAt = (status: RunStatus) =>
+  UiUserMessage.make({ ...firstMessage, run: { status } })
 
 /** A fixture: the assistant's reply to `firstMessage`. */
-export const sureMessage = new AssistantMessage({
+export const sureMessage = UiAssistantMessage.make({
   id: MessageId.make('0192d4e0-7b3a-7c00-8000-000000000032'),
+  run: { status: 'completed' },
   text: 'Sure.',
 })
 
@@ -36,8 +37,8 @@ export const repliedMessages = [firstMessageAt('completed'), sureMessage]
 export const secondQuestion = MessageString.make('And in Porto?')
 
 /** A fixture: a second question asked after `sureMessage`, its reply still to come. */
-export const secondMessage = new UserMessage({
+export const secondMessage = UiUserMessage.make({
   id: MessageId.make('0192d4e0-7b3a-7c00-8000-000000000040'),
-  runStatus: 'queued',
+  run: { status: 'queued' },
   text: secondQuestion,
 })

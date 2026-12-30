@@ -1,7 +1,6 @@
-import { Array as Arr, Context, Effect, Layer, Schema } from 'effect'
+import { Context, Effect, Layer, Schema } from 'effect'
 
 import {
-  ApiMessage,
   askLimitErrors,
   ChatNotFoundError,
   LlmUsageGlobalBudgetReachedError,
@@ -12,8 +11,7 @@ import {
 import type { ChatId } from '@app-template/domain/chat'
 import { ApiClient, ApiError, IdentityUnknownError } from '@app-template/ui-kernel/api-client'
 
-import { MessageFactory } from '#chat/domain/message/message-factory'
-import type { Message, UserMessage } from '#chat/domain/message/message.model'
+import type { UiMessage, UiUserMessage } from '#chat/domain/message/message.model'
 import type { MessageString } from '#chat/domain/message/message.util'
 
 /** The api's own refusals of a chat's calls, which its readers take from here. */
@@ -41,11 +39,6 @@ type AskMessageError = typeof AskMessageError.Type
 export const ListMessagesError = Schema.Union([ApiError, ChatNotFoundError, IdentityUnknownError])
 export type ListMessagesError = typeof ListMessagesError.Type
 
-const toMessage = ApiMessage.match({
-  assistant: (said) => MessageFactory.buildAssistantMessage(said),
-  user: (asked) => MessageFactory.buildUserMessage(asked.run, asked),
-})
-
 /** What the api keeps of the user's chats; a call that fails ends in the error of the api's client. */
 export class ChatRepository extends Context.Service<
   ChatRepository,
@@ -58,28 +51,26 @@ export class ChatRepository extends Context.Service<
     readonly askMessage: (ask: {
       readonly chatId: ChatId
       readonly text: MessageString
-    }) => Effect.Effect<UserMessage, AskMessageError>
+    }) => Effect.Effect<UiUserMessage, AskMessageError>
     /** The chat's messages, oldest first. */
     readonly listMessages: (where: {
       readonly chatId: ChatId
-    }) => Effect.Effect<ReadonlyArray<Message>, ListMessagesError>
+    }) => Effect.Effect<ReadonlyArray<UiMessage>, ListMessagesError>
   }
 >()('@app-template/ui/application/core/chat/infra/ChatRepository', {
   make: Effect.gen(function* () {
     const { chats } = yield* ApiClient
 
     return {
-      askMessage: Effect.fn('ChatRepository.askMessage')(
-        ({ chatId, text }) => chats.askMessage({ params: { chatId }, payload: { text } }),
-        Effect.map((asked) => MessageFactory.buildUserMessage(asked.run, asked)),
+      askMessage: Effect.fn('ChatRepository.askMessage')(({ chatId, text }) =>
+        chats.askMessage({ params: { chatId }, payload: { text } }),
       ),
       create: Effect.fn('ChatRepository.create')(
         ({ text }) => chats.create({ payload: { message: { text } } }),
         Effect.map(({ id }) => id),
       ),
-      listMessages: Effect.fn('ChatRepository.listMessages')(
-        ({ chatId }) => chats.listMessages({ params: { chatId } }),
-        Effect.map((messages) => Arr.map(messages, (message) => toMessage(message))),
+      listMessages: Effect.fn('ChatRepository.listMessages')(({ chatId }) =>
+        chats.listMessages({ params: { chatId } }),
       ),
     }
   }),

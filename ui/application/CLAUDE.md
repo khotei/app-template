@@ -6,13 +6,14 @@ its repositories, over `ui/kernel`, in the forms of the backend's `application/`
 interface is its host, as a process is the backend's: it closes the ports and starts up.
 
 - A module `ui/application/<type>/<module>/` takes the type of the backend module of its name.
-  It holds, each folder only where it has files: `domain/`, the models, factories and policies;
-  `infra/`, the repository, which has a factory build a model from the api's answer. `services/`
+  It holds, each folder only where it has files: `domain/`, the models and policies; `infra/`, the
+  repository, which answers what the api did, typed as the module's model. `services/`
   comes with the first flow two Commands share.
 - Order inside a module: `domain/` ← `infra/` ← `services/`.
 - Of a module, the ids, the statuses and the checks are `domain/`'s, taken from its entry and never
-  exported again; a model the api answers in another shape is declared here, over them: the api is
-  read as a database is, by `infra/` alone, and the model keeps the backend's words. An error is not
+  exported again. A model is the domain's too, `Ui<Model>`: its json variant of the fields an
+  interface shows, by their names there, as the contract's `Api<Model>` is all that is sent. The api
+  is read as a database is, by `infra/` alone. An error is not
   declared: a repository's file exports the errors its calls end in, as the client raises them, a
   union for each method.
 - The ports an interface closes, as `environment-comes-from-the-host` asks, are `HttpClient`, the

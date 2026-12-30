@@ -55,27 +55,27 @@ describe('ChatRepository', () => {
   })
 
   describe('askMessage', () => {
-    it.effect('asks in the chat and answers the question with the status of its Run', () => {
+    it.effect('asks in the chat and answers the question with its Run', () => {
       const { answer, sent } = recordBody(answerJson(apiFirstMessageAt('queued'), 202))
       return Effect.gen(function* () {
         const chats = yield* ChatRepository
 
         const asked = yield* chats.askMessage({ chatId, text: firstQuestion })
 
-        assert.deepStrictEqual(asked, firstMessage)
+        assert.containSubset(asked, firstMessage)
         assert.deepStrictEqual(yield* sent, { text: firstQuestion })
       }).pipe(Effect.provide(layerChatRepositoryTest({ [`POST ${messagesPath}`]: [answer] })))
     })
   })
 
   describe('listMessages', () => {
-    it.effect("answers the messages in the api's order, a user's with the status of its Run", () =>
+    it.effect("answers the messages in the api's order, each with its Run", () =>
       Effect.gen(function* () {
         const chats = yield* ChatRepository
 
         const messages = yield* chats.listMessages({ chatId })
 
-        assert.deepStrictEqual(messages, repliedMessages)
+        assert.containSubset(messages, repliedMessages)
       }).pipe(
         Effect.provide(
           layerChatRepositoryTest({

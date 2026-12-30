@@ -165,10 +165,11 @@ zone it changes, as a zone on a dead path passes every gate.
 | L3 | `ui/` at the root, `apps/web` · visible: `make web-dev` serves the page | minimal | build | in progress |
 | L4 | The UI takes ids, statuses and checks from `domain/chat` · visible: `make check`, the page's ask form | minimal | build | in progress |
 | L5 | `ui/kernel/web-bootstrap` is `ui/kernel/bootstrap/web` · visible: the page starts | minimal | build | in progress |
-| L6 | Later: the items of the open list the owner picks | hard | build | todo |
+| L6 | `UiMessage` is made of the domain's `Message`, as `ApiMessage` is · visible: a chat as before | hard | build | in progress |
+| L7 | Later: the items of the open list the owner picks | hard | build | todo |
 
-Resume: L1 to L5 wait for the owner's review, PRs 273 to 277, each on the one before; `main` with PR 272
-is in all five. Reread `SKILL.md`, `step.md`, `branches.md`, `review.md`.
+Resume: L1 to L6 wait for the owner's review, PRs 273 to 278, each on the one before; `main` with PR 272
+is in all six. Reread `SKILL.md`, `step.md`, `branches.md`, `review.md`.
 
 ## L1 — The domain, the contract and the backend's own parts
 
@@ -249,6 +250,19 @@ come from `domain/chat`; the UI's hand copies of them go.
 - `[N:ai]` The files keep their names, as each is named for what it exports (`layerWebBrowser`).
 - `[N:ai]` The lint's zones over the kernel now count a part by `bootstrap/<host>`: 23 probes, 18 refused
   and 5 let pass as meant, a `bootstrap/terminal` that imports the web's part among the refused.
+
+## L6 — One message in the domain, the contract and the UI
+
+`Message` is the base; `ApiMessage` is what of it is sent, `UiMessage` what of it is shown, both made
+of its json variant. The UI's own classes and its `MessageFactory` go.
+
+- `[D]` 2026-12-30 "for screens we could have UIMessage like we have ApiMessage, we have Message as
+  base domain and extend it where needed. And make them similar", and of `runStatus`: "why run status
+  if it could but just run?". Over his word of 2026-12-29 for a factory in the UI, and L4's own `Message`.
+- `[N:ai]` The name is `UiMessage`, not `UIMessage`, as `ApiMessage` is spelled.
+- `[N:ai]` The api's answer is a `UiMessage` as it comes, so the repository maps nothing. At run time it
+  still holds the fields the type leaves out; a field a screen comes to need is added to the type alone.
+- `[N:ai]` `RunPolicy.isActive` reads the status alone, so the UI asks the domain's rule of `run`.
 
 ## Knowledge
 

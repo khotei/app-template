@@ -15,7 +15,7 @@ export {
 
 export { Api } from '#rest/api.http'
 export { askLimitErrors } from '#rest/chat/chat.http'
-export { ApiMessage, ApiRun } from '#rest/chat/chat-api.model'
+export { ApiRun } from '#rest/chat/chat-api.model'
 export { Identity, IdentityMiddleware } from '#rest/identity/identity.middleware'
 export { SchemaErrors } from '#rest/request/request.middleware'
 export { RequestInvalidError } from '#rest/request/request-api.model'
