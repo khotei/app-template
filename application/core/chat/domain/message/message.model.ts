@@ -1,4 +1,4 @@
-import { Schema, type Types } from 'effect'
+import { Schema } from 'effect'
 import { Model } from 'effect/schema'
 
 import { UserId } from '@app-template/application/user/domain'
@@ -62,6 +62,3 @@ export const Message = Model.Union([UserMessage, AssistantMessage]).pipe(
   SchemaUnion.toTagged('author'),
 )
 export type Message = typeof Message.Type
-
-/** A message as a language model is sent it: who wrote it and its text. */
-export type ContextMessage = Types.Simplify<Pick<Message, 'author' | 'text'>>
