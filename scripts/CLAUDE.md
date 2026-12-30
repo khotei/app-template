@@ -10,14 +10,15 @@ Make stays the one entry: a target maps its variables to flags and leaves an emp
   root), their rules in a class of statics per kind beside them, and every effect (Alchemy, git,
   make, the files) behind a service whose layer `main.ts` provides, but the writer of a file of
   settings, whose layer the service that computes the file's path provides.
-- `scripts` imports `@app-template/kernel/config`, `@app-template/packages/config` and its
+- `scripts` imports `@app-template/core/config`, `@app-template/packages/config` and its
   `/writer`, and, for types, a module's model entry. A command that runs a module's service
-  imports that service's entry and `@app-template/kernel/data` by a lazy `import()` in its
+  imports that service's entry and `@app-template/core/data` by a lazy `import()` in its
   handler, so no other command loads the data layer, and provides their layers there, the
   database's client on the `DATABASE_URL` of `.alchemy/app.env`. It imports no `runtime`, which
   loads every app's layer: a script runs Alchemy's CLI as a child process. Nothing imports
-  `scripts`. Its manifest and TS2307 refuse a workspace other than `domain`,
-  `application/core/modules`, `application/core/kernel` and `packages`; review holds the rest but
+  `scripts`. Its manifest refuses a workspace other than `domain`,
+  `application/core` and `packages` (TS2307), and a lint zone of `application/core` all but
+  `modules/` and `kernel/`; review holds the rest but
   test support, as any part of a listed workspace resolves.
 - A setting comes from a `Config` of the kernel's config, read from the tree's `.env` through
   `ConfigProvider.fromDotEnvContents` by the service that needs it; a flag given wins.

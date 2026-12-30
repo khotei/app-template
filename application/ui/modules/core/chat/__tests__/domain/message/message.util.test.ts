@@ -1,9 +1,8 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Effect, Schema } from 'effect'
 
-import { ApiClient } from '@app-template/ui-kernel/api-client'
-import { answerDown, scriptApi } from '@app-template/ui-kernel/api-client/testing'
-
+import { ApiClient } from '#api-client'
+import { answerDown, scriptApi } from '#api-client/testing'
 import { MessageLength, MessageString } from '#chat/domain/message/message.util'
 
 /** Two UTF-16 units each, so a count of units would refuse it at half the bound. */

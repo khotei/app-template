@@ -3,10 +3,10 @@ import { Array as Arr, Duration, Effect, Option, Ref, Schedule } from 'effect'
 
 import { ApiRun } from '@app-template/api/rest'
 import { ApiClient, StrangerApiClient } from '@app-template/api/rest/testing'
+import { UserMessageCreatedQueue } from '@app-template/core/chat/queues'
+import { buildAnthropicAnswer, buildAnthropicRefusal } from '@app-template/core/llm/testing'
 import { ChatNotFoundError } from '@app-template/domain/chat'
 import { LlmUsageLimit, LlmUsageLimitReachedError } from '@app-template/domain/usage'
-import { buildAnthropicAnswer, buildAnthropicRefusal } from '@app-template/kernel/llm/testing'
-import { UserMessageCreatedQueue } from '@app-template/modules/chat/queues'
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
 import { layerStandTest, scriptedAnswers } from '#testing/stand.test-layer'

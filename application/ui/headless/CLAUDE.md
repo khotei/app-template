@@ -20,10 +20,10 @@ phone draws it, each with views of its own; one with no screen (a bot) takes
 - A Command does a use case's work and is named for its act alone (`AskMessage`, no `UseCase`). It
   alone calls a service or a repository's write, a query a repository's read; a logic raises Commands
   and reads queries.
-- The one entry is `/<module>/logic`: the logics, the texts, and the queries and Commands whose
-  layers the interface provides.
+- A module's one entry is its `index.ts` (`@app-template/ui/headless/<module>`): the logics, the
+  texts, and the queries and Commands whose layers the interface provides.
 - Its tests aside, it imports `effect` and, of the workspaces, `@app-template/domain/<module>`,
-  `@app-template/ui` and `@app-template/ui-kernel`; of `effect/ui` none of its subfolders (a
-  renderer, its kit, its test drivers).
+  and here `#<module>` of `modules/` and `#api-client`; of `effect/ui` none of its subfolders
+  (a renderer, its kit, its test drivers).
 - A file of `queries/` ends in `.query`, of `commands/` in `.command` (effect/ui's `Command`), of
   `logic/` in `.logic`, a text's in `-text`.

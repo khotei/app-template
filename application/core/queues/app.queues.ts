@@ -1,14 +1,9 @@
 import { Context, Layer } from 'effect'
 
-import { type ByQueue, Queues } from '@app-template/core-packages/aws/queue'
-import { AppEnv } from '@app-template/kernel/config'
-import { ReplyToMessageUseCase, TitleChatUseCase } from '@app-template/modules/chat'
-import {
-  ChatInitializedQueue,
-  MessageRetriedQueue,
-  UserMessageCreatedQueue,
-} from '@app-template/modules/chat/queues'
-
+import { type ByQueue, Queues } from '#aws/queue'
+import { ReplyToMessageUseCase, TitleChatUseCase } from '#chat'
+import { ChatInitializedQueue, MessageRetriedQueue, UserMessageCreatedQueue } from '#chat/queues'
+import { AppEnv } from '#config'
 import { ChatInitializedHandler } from '#queues/chat/chat-initialized.handler'
 import { ReplyToMessageHandler } from '#queues/chat/reply-to-message.handler'
 

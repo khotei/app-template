@@ -14,10 +14,9 @@ import {
 
 import { Schema } from 'effect'
 
-import { DbColumn } from '@app-template/core-packages/db'
-
-import { chats } from '#kernel/data/chat/chat.table'
-import { messages } from '#kernel/data/chat/message.table'
+import { chats } from '#data/chat/chat.table'
+import { messages } from '#data/chat/message.table'
+import { DbColumn } from '#db'
 
 /** Why a Run failed, as the column `failure` holds it. */
 export const RunFailure = Schema.Struct({

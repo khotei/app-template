@@ -166,7 +166,7 @@ zone it changes, as a zone on a dead path passes every gate.
 | L4 | The UI takes ids, statuses and checks from `domain/chat` · visible: `make check`, the page's ask form | minimal | build | in progress |
 | L5 | `ui/kernel/web-bootstrap` is `ui/kernel/bootstrap/web` · visible: the page starts | minimal | build | in progress |
 | L6 | `UiMessage` is made of the domain's `Message`, as `ApiMessage` is · visible: a chat as before | hard | build | in progress |
-| L7 | `core/` and `ui/` stand in `application/`, their inner `application/` is `modules/` · visible: `make check`, the page starts | minimal | build | in progress |
+| L7 | `core/` and `ui/` stand in `application/`, their inner `application/` is `modules/`, and each is one workspace · visible: `make check`, the page starts | minimal | build | in progress |
 | L8 | Later: the items of the open list the owner picks | hard | build | todo |
 
 Resume: L1 to L7 wait for the owner's review, PRs 273 to 278 and L7's, each on the one before; `main`
@@ -321,6 +321,21 @@ application/ui/{modules,headless,kernel,packages}   was ui/{application,headless
   user's, the order of `api/`; `writes`, `deliveries` and `tests/backend` no longer load where nothing
   is stored, and `deploy` loads on a module's `infra/`; an import of a part the order sets apart is
   refused by the rule too.
+- `[D]` 2026-12-30 Each side is one workspace, `@app-template/core` and `@app-template/ui`, and a
+  specifier is its name and a short path: "app-tempalate is start! anything else should respect it"
+  (over the scopes `@core/…` and `@ui/…`, proposed to keep eight manifests), "make export via index,
+  without deep where it is possible", "and leave testing etc", "/core/chat /ui/chat". What a reader
+  must not load stays behind an entry of its own: test support, `/data/migrations`, `/llm/model`,
+  `/chat/queues`, `bootstrap/{browser,server,vite}`, `styles.css`.
+- `[D]` 2026-12-30 `kernel` and `packages` leave the specifier as `modules` did, "ok", after
+  "Research how top-companies do when organise monorepos and modules" (two researchers, `opus
+  high`): of 14 open monorepos none has such a segment (Kibana's `src/core/packages/http/server` is
+  `@kbn/core-http-server`), and `@medusajs/framework` has `/config`, `/database`, `/jobs`, `/http`
+  side by side. The cut by side and layer stays, though most cut by feature first: `domain/` is the
+  common root, and the sides keep server code out of the page.
+- `[D:ai]` The cost: one manifest links every library to every folder of a side, and `exports` no
+  longer hides a file inside it. In their place stand the `references` of a `tsconfig.json` per
+  folder and 14 lint zones.
 
 ## Knowledge
 
@@ -350,7 +365,7 @@ application/ui/{modules,headless,kernel,packages}   was ui/{application,headless
   by a merge forward with `git -c merge.directoryRenames=true merge`.
 - `[D:ai]` 2026-12-30 The packages stay `@app-template/application` and `@app-template/kernel`,
   though they stand in `core/`: a new name would touch 128 import lines and every open PR of the
-  backend, and tell a reader nothing the folder does not.
+  backend, and tell a reader nothing the folder does not. Replaced at L7.
 - `[D]` 2026-12-29 The end-to-end tests stand at the root, `e2e/system` now, a web's and a terminal's
   beside it later: "end-to-end вынести на самый верхний уровень"; and the queues, which run nothing,
   are the backend's, `core/queues`, his "что-то вроде core". Over the line of Assumed that kept

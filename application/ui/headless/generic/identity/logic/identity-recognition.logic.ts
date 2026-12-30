@@ -1,7 +1,7 @@
 import { Schema } from 'effect'
 import { Command, Component, UiSchema } from 'effect/ui'
 
-import { RecogniseIdentity } from '#identity/commands/recognise-identity.command'
+import { RecogniseIdentity } from '#headless/identity/commands/recognise-identity.command'
 
 /** Whether the api knows the user: any call that needs one is made once it `Succeeded`. */
 export const IdentityRecognitionState = UiSchema.TaggedEnum({

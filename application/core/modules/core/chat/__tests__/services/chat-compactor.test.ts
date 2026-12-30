@@ -8,11 +8,11 @@ import {
 } from '@app-template/domain/chat'
 import { assistantMessageAt, owner, userMessageAt } from '@app-template/domain/chat/testing'
 import { LlmUsagePurpose } from '@app-template/domain/usage'
-import { recordBilledOwners } from '@app-template/modules/usage/testing'
 
 import { ChatCompactor } from '#chat/services/chat-compactor'
 import { assistantOverloaded, recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
+import { recordBilledOwners } from '#usage/testing'
 
 const asked = userMessageAt(1, 'x'.repeat(300))
 const lastKept = userMessageAt(3, 'x'.repeat(100))

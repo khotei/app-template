@@ -2,11 +2,6 @@ import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, DateTime, Effect, Layer, Option, Struct } from 'effect'
 import { Spy, TestClock } from 'effect/testing'
 
-import {
-  layerMessageQueueTest,
-  recordMessages,
-} from '@app-template/core-packages/aws/queue/testing'
-import { DbTransaction } from '@app-template/core-packages/db'
 import { Chat, type ChatTitle, FailedRun, QueuedRun, UserMessage } from '@app-template/domain/chat'
 import {
   cancelledRun,
@@ -16,11 +11,12 @@ import {
   owner,
   queuedRun,
 } from '@app-template/domain/chat/testing'
-import { UserLlmUsageLimiter } from '@app-template/modules/usage'
 import { isUuidV7, ranWith, recordLogs } from '@app-template/packages/testing'
 
+import { layerMessageQueueTest, recordMessages } from '#aws/queue/testing'
 import { ChatInitialized, UserMessageCreated } from '#chat/infra/queues/chat.events'
 import { CreateChatUseCase } from '#chat/use-cases/create-chat.use-case'
+import { DbTransaction } from '#db'
 import {
   BudgetsPassingTest,
   limitReached,
@@ -35,6 +31,7 @@ import {
 } from '#testing/chat/chat-repository.test-fake'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 import { holdCall, idsOf, interruptWhileHeld } from '#testing/chat/chat.test-util'
+import { UserLlmUsageLimiter } from '#usage'
 
 const create = Effect.fnUntraced(function* (title: Option.Option<ChatTitle> = Option.none()) {
   const creations = yield* CreateChatUseCase

@@ -3,9 +3,6 @@ import { Array as Arr, Effect, Layer, Option, Result } from 'effect'
 import { SqlError } from 'effect/sql'
 
 import { chatId, firstMessage, owner, queuedRun } from '@app-template/domain/chat/testing'
-import { DatabaseClient, llmUsages, messages as messageTable } from '@app-template/kernel/data'
-import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
-import { buildAnthropicAnswer, layerAnthropicTest } from '@app-template/kernel/llm/testing'
 
 import { ChatAssistant } from '#chat/infra/adapters/chat-assistant.llm'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
@@ -13,6 +10,9 @@ import { MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
 import { ChatContextTokensLimit } from '#chat/infra/settings/chat-context-tokens-limit'
 import { ReplyToMessageUseCase } from '#chat/use-cases/reply-to-message.use-case'
+import { DatabaseClient, llmUsages, messages as messageTable } from '#data'
+import { DatabaseClientTest } from '#data/testing/e2e'
+import { buildAnthropicAnswer, layerAnthropicTest } from '#llm/testing'
 import { storeAsked } from '#testing/chat/e2e/chat.test-util'
 
 /**

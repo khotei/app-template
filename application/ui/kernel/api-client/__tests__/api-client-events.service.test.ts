@@ -2,8 +2,8 @@ import { assert, describe, it } from '@effect/vitest'
 import { Effect, Fiber, Layer, Stream } from 'effect'
 import { HttpClient, HttpClientError, HttpClientResponse } from 'effect/http'
 
-import { ApiClientEvent, ApiClientEvents } from '#kernel/api-client/api-client-events.service'
-import { ApiClient } from '#kernel/api-client/api.client'
+import { ApiClientEvent, ApiClientEvents } from '#api-client/api-client-events.service'
+import { ApiClient } from '#api-client/api.client'
 
 const request = { method: 'GET', url: 'http://api.test/health' }
 const unreached = 'unreached'

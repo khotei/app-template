@@ -2,16 +2,16 @@ import { assert, describe, it } from '@effect/vitest'
 import { DateTime, Effect, Layer, Option } from 'effect'
 import { SqlError } from 'effect/sql'
 
-import { layerMessageQueueTest } from '@app-template/core-packages/aws/queue/testing'
 import { chat, firstMessage, owner } from '@app-template/domain/chat/testing'
-import { DatabaseClient, messages, users } from '@app-template/kernel/data'
-import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
-import { LlmUsageGlobalBudget, UserLlmUsageLimit } from '@app-template/modules/usage'
 
+import { layerMessageQueueTest } from '#aws/queue/testing'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { UserRunLimit } from '#chat/infra/settings/user-run-limit'
 import { AskMessageUseCase } from '#chat/use-cases/ask-message.use-case'
+import { DatabaseClient, messages, users } from '#data'
+import { DatabaseClientTest } from '#data/testing/e2e'
 import { chatQueues } from '#testing/chat/chat-queue.test-fake'
+import { LlmUsageGlobalBudget, UserLlmUsageLimit } from '#usage'
 
 /** The ask over Postgres, no limit bounding the user, a case sending no event. */
 const AskMessageTest = AskMessageUseCase.layer.pipe(

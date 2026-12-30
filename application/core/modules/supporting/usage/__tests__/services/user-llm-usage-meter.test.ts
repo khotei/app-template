@@ -24,14 +24,10 @@ import {
   user,
 } from '@app-template/domain/usage/testing'
 import type { UserId } from '@app-template/domain/user'
-import { LlmClient } from '@app-template/kernel/llm'
-import {
-  buildAnthropicAnswer,
-  buildAnthropicEvents,
-  buildAnthropicStream,
-} from '@app-template/kernel/llm/testing'
 import { epoch, isUuidV7, ranWith, recordInserts, recordLogs } from '@app-template/packages/testing'
 
+import { LlmClient } from '#llm'
+import { buildAnthropicAnswer, buildAnthropicEvents, buildAnthropicStream } from '#llm/testing'
 import { LlmPriceRepository, type LlmPriceWhere } from '#usage/infra/data/llm-price.repository'
 import { LlmUsageRepository } from '#usage/infra/data/llm-usage.repository'
 import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period-calculator'

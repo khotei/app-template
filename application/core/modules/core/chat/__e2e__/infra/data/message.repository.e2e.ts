@@ -13,6 +13,10 @@ import {
   UserMessage,
 } from '@app-template/domain/chat'
 import { UserId } from '@app-template/domain/user'
+import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
+
+import { MessageRepository } from '#chat/infra/data/message.repository'
+import { RunRepository } from '#chat/infra/data/run.repository'
 import {
   chats,
   DatabaseClient,
@@ -20,12 +24,8 @@ import {
   messages as messageTable,
   runs as runTable,
   users,
-} from '@app-template/kernel/data'
-import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
-import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
-
-import { MessageRepository } from '#chat/infra/data/message.repository'
-import { RunRepository } from '#chat/infra/data/run.repository'
+} from '#data'
+import { DatabaseClientTest } from '#data/testing/e2e'
 
 const RepositoriesTest = Layer.mergeAll(MessageRepository.layer, RunRepository.layer).pipe(
   Layer.provideMerge(DatabaseClientTest),

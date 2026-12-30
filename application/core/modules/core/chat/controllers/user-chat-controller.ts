@@ -16,7 +16,6 @@ import {
   type RunNotRetryableError,
   type UserMessage,
 } from '@app-template/domain/chat'
-import { EntityOrder } from '@app-template/kernel/data'
 
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'
@@ -25,6 +24,7 @@ import { AskMessageUseCase } from '#chat/use-cases/ask-message.use-case'
 import { CancelRunUseCase } from '#chat/use-cases/cancel-run.use-case'
 import { CreateChatUseCase } from '#chat/use-cases/create-chat.use-case'
 import { RetryMessageUseCase } from '#chat/use-cases/retry-message.use-case'
+import { EntityOrder } from '#data'
 
 /** The most chats a page holds: more than a tall screen shows, so a full page can be scrolled. */
 const chatsPageSize = 50

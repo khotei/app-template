@@ -2,7 +2,6 @@ import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, DateTime, Effect, Layer, Option } from 'effect'
 import { Spy } from 'effect/testing'
 
-import { recordMessages } from '@app-template/core-packages/aws/queue/testing'
 import {
   ChatNotFoundError,
   FailedRun,
@@ -19,9 +18,9 @@ import {
   queuedRun,
   withNewest,
 } from '@app-template/domain/chat/testing'
-import { UserLlmUsageLimiter } from '@app-template/modules/usage'
 import { assertSchemaEquals, isUuidV7, ranWith } from '@app-template/packages/testing'
 
+import { recordMessages } from '#aws/queue/testing'
 import type { RunUpdateWhere, RunWhere } from '#chat/infra/data/run.repository'
 import { MessageRetried } from '#chat/infra/queues/chat.events'
 import { RetryMessageUseCase } from '#chat/use-cases/retry-message.use-case'
@@ -39,6 +38,7 @@ import {
 } from '#testing/chat/chat-repository.test-fake'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 import { holdCall, idsOf, interruptWhileHeld } from '#testing/chat/chat.test-util'
+import { UserLlmUsageLimiter } from '#usage'
 
 /** The chat a retry is for: its newest Run failed. */
 const retriableChat = withNewest(failedRun)

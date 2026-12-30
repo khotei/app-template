@@ -5,9 +5,9 @@
     "domain",
     "api",
     "packages",
-    "application/core/*",
+    "application/core",
     "apps/*",
-    "application/ui/*",
+    "application/ui",
     "e2e/*",
     "runtime",
     "scripts"

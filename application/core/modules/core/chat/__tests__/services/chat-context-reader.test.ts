@@ -4,12 +4,12 @@ import { Spy } from 'effect/testing'
 
 import { Chat, ChatNotFoundError } from '@app-template/domain/chat'
 import { chat, chatId, firstMessage, owner } from '@app-template/domain/chat/testing'
-import { EntityOrder, type SelectOptionsOf } from '@app-template/kernel/data'
 import { assertSchemaEquals, ranWith } from '@app-template/packages/testing'
 
 import type { ChatWhere } from '#chat/infra/data/chat.repository'
 import type { MessagesWhere } from '#chat/infra/data/message.repository'
 import { ChatContextReader } from '#chat/services/chat-context-reader'
+import { EntityOrder, type SelectOptionsOf } from '#data'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 
 const where = { id: chatId, userId: owner }

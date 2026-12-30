@@ -11,8 +11,9 @@ import {
   UndefinedOr,
 } from 'effect'
 
-import { DbFilter, DbQuery, DbUpdate } from '@app-template/core-packages/db'
 import { Chat, ChatNotFoundError } from '@app-template/domain/chat'
+import { type InsertOf, SchemaRowCodec } from '@app-template/packages/schema'
+
 import {
   chats,
   DatabaseClient,
@@ -20,8 +21,8 @@ import {
   type SelectOptionsOf,
   Where,
   type WhereValue,
-} from '@app-template/kernel/data'
-import { type InsertOf, SchemaRowCodec } from '@app-template/packages/schema'
+} from '#data'
+import { DbFilter, DbQuery, DbUpdate } from '#db'
 
 /** A chat an insert stores: a chat less its newest Run, which no write of a chat holds. */
 export type ChatInsert = InsertOf<typeof Chat>

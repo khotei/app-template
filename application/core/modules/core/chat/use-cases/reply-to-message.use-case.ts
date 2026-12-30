@@ -1,6 +1,5 @@
 import { Cause, Context, Effect, Layer, Option, type Types } from 'effect'
 
-import { DbTransaction } from '@app-template/core-packages/db'
 import {
   type ChatCompacted,
   ChatCompactionBuilder,
@@ -17,7 +16,6 @@ import {
   type StartedRun,
 } from '@app-template/domain/chat'
 import { LlmUsagePurpose } from '@app-template/domain/usage'
-import { UserLlmUsageMeter } from '@app-template/modules/usage'
 
 import {
   ChatAssistant,
@@ -32,6 +30,8 @@ import { ChatContextTokensLimit } from '#chat/infra/settings/chat-context-tokens
 import { ChatCompactor } from '#chat/services/chat-compactor'
 import { ChatContextReader } from '#chat/services/chat-context-reader'
 import { RunMover } from '#chat/services/run-mover'
+import { DbTransaction } from '#db'
+import { UserLlmUsageMeter } from '#usage'
 
 /** The Run a reply ends, by its `id`, in the chat `chatId` names, of the user `userId` names. */
 export type ReplyToMessageWhere = Types.Simplify<Pick<Run, 'chatId' | 'id' | 'userId'>>

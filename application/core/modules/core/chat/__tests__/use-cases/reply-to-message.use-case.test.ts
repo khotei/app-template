@@ -16,7 +16,6 @@ import {
 } from 'effect'
 import { Spy, TestClock } from 'effect/testing'
 
-import { DbTransaction } from '@app-template/core-packages/db'
 import {
   AssistantMessage,
   Chat,
@@ -52,7 +51,6 @@ import {
   userMessageAt,
 } from '@app-template/domain/chat/testing'
 import { LlmUsagePurpose } from '@app-template/domain/usage'
-import { recordBilledOwners } from '@app-template/modules/usage/testing'
 import {
   assertSchemaEquals,
   epoch,
@@ -66,6 +64,7 @@ import type { ChatWhere } from '#chat/infra/data/chat.repository'
 import type { MessagesWhere } from '#chat/infra/data/message.repository'
 import type { RunRepository, RunWhere } from '#chat/infra/data/run.repository'
 import { ReplyToMessageUseCase } from '#chat/use-cases/reply-to-message.use-case'
+import { DbTransaction } from '#db'
 import { assistantOverloaded, recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
 import {
   recordChatReads,
@@ -75,6 +74,7 @@ import {
 } from '#testing/chat/chat-repository.test-fake'
 import { type ChatRepositoryMocks, layerChatTest } from '#testing/chat/chat.test-layer'
 import { holdCall, interruptWhileHeld, runMoves } from '#testing/chat/chat.test-util'
+import { recordBilledOwners } from '#usage/testing'
 
 /** The defect the assistant's double dies with. */
 const providerExploded = 'provider exploded'

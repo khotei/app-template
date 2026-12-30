@@ -9,7 +9,8 @@ import {
   type UserSecret,
 } from '@app-template/domain/identity'
 import { type UserCredential, UserSecretHash } from '@app-template/domain/user'
-import { RegisterUserUseCase, UserReader } from '@app-template/modules/user'
+
+import { RegisterUserUseCase, UserReader } from '#user'
 
 /** Says who sends a request, by the user secret it carries. */
 export class IdentityAuthenticator extends Context.Service<

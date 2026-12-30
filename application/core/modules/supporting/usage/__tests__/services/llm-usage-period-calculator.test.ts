@@ -4,9 +4,9 @@ import { Spy, TestClock } from 'effect/testing'
 
 import { LlmUsagePeriod } from '@app-template/domain/usage'
 import { firstUsage, startedAt, user } from '@app-template/domain/usage/testing'
-import { EntityOrder, type SelectOptionsOf } from '@app-template/kernel/data'
 import { epoch, ranWith } from '@app-template/packages/testing'
 
+import { EntityOrder, type SelectOptionsOf } from '#data'
 import { LlmUsageRepository, type LlmUsagesWhere } from '#usage/infra/data/llm-usage.repository'
 import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period-calculator'
 

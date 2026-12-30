@@ -5,8 +5,8 @@ import * as Alchemy from 'alchemy'
 import * as Command from 'alchemy/Command'
 import * as Output from 'alchemy/Output'
 
-import { AlchemyStage, type AppMode, type StageKind } from '@app-template/kernel/config'
-import { AppQueues } from '@app-template/queues'
+import { AlchemyStage, type AppMode, type StageKind } from '@app-template/core/config'
+import { AppQueues } from '@app-template/core/queues'
 
 import { WebSite } from '#runtime/apps/web.app'
 import { AppEnvResource } from '#runtime/common/app-env'

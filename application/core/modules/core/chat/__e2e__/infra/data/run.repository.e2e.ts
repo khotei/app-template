@@ -13,17 +13,11 @@ import {
   StartedRun,
 } from '@app-template/domain/chat'
 import { UserId } from '@app-template/domain/user'
-import {
-  chats,
-  DatabaseClient,
-  type MessageColumns,
-  messages as messageTable,
-  users,
-} from '@app-template/kernel/data'
-import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
 import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
 
 import { RunRepository, RunsNotUpdatedError } from '#chat/infra/data/run.repository'
+import { chats, DatabaseClient, type MessageColumns, messages as messageTable, users } from '#data'
+import { DatabaseClientTest } from '#data/testing/e2e'
 
 const RepositoryTest = RunRepository.layer.pipe(Layer.provideMerge(DatabaseClientTest))
 

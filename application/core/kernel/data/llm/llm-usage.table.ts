@@ -12,9 +12,8 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 
-import { DbColumn } from '@app-template/core-packages/db'
-
-import { users } from '#kernel/data/user/user.table'
+import { users } from '#data/user/user.table'
+import { DbColumn } from '#db'
 
 /** Anthropic's `stop_reason` of an answered call, or `timeout` for one whose answer never ended. */
 export const llmUsageOutcomes = [

@@ -4,12 +4,12 @@ import { Spy } from 'effect/testing'
 
 import { RunFinishedError, RunNotFoundError, RunStartedError } from '@app-template/domain/chat'
 import { chatId, owner, queuedRun } from '@app-template/domain/chat/testing'
-import { LlmError } from '@app-template/kernel/llm/model'
-import { ReplyToMessageUseCase } from '@app-template/modules/chat'
-import { UserMessageCreated } from '@app-template/modules/chat/queues'
-import { holdCall } from '@app-template/modules/chat/testing'
 import { ranWith, recordLogs } from '@app-template/packages/testing'
 
+import { ReplyToMessageUseCase } from '#chat'
+import { UserMessageCreated } from '#chat/queues'
+import { holdCall } from '#chat/testing'
+import { LlmError } from '#llm/model'
 import { ReplyToMessageHandler } from '#queues/chat/reply-to-message.handler'
 
 const reply = ReplyToMessageHandler.handle(

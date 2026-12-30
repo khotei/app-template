@@ -1,7 +1,6 @@
 import { Array as Arr, Context, Duration, Effect, Layer, Option, pipe } from 'effect'
 
-import { type ObjectHead, S3Bucket } from '@app-template/core-packages/aws/s3'
-
+import { type ObjectHead, S3Bucket } from '#aws/s3'
 import {
   type DownloadedFileEntity,
   type FileEntity,
@@ -9,7 +8,7 @@ import {
   type FileEntityInsert,
   type FileEntityWhere,
   FileObject,
-} from '#kernel/data/file/file.entity'
+} from '#data/file/file.entity'
 
 const urlLifetime = Duration.minutes(5)
 

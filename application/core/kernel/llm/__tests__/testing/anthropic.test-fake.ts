@@ -2,7 +2,7 @@ import type { Generated } from '@effect/ai-anthropic'
 import { Array as Arr, Effect, Layer, Redacted, Schema, Stream } from 'effect'
 import { HttpClient, HttpClientResponse } from 'effect/http'
 
-import { LlmClient } from '#kernel/llm/llm.client'
+import { LlmClient } from '#llm/llm.client'
 
 /** A fixture: one event of Anthropic's stream, as its body holds it. */
 export const buildAnthropicEvent = <E extends { readonly type: string }>(data: E) =>

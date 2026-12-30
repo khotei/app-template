@@ -1,7 +1,8 @@
 import { Array as Arr, Context, Effect, Layer, Match, type Types } from 'effect'
 
-import { DbQuery } from '@app-template/core-packages/db'
 import { Message, MessageNotFoundError } from '@app-template/domain/chat'
+import { type InsertOf, SchemaRowCodec } from '@app-template/packages/schema'
+
 import {
   DatabaseClient,
   EntityOrder,
@@ -11,8 +12,8 @@ import {
   type SelectOptionsOf,
   Where,
   type WhereRange,
-} from '@app-template/kernel/data'
-import { type InsertOf, SchemaRowCodec } from '@app-template/packages/schema'
+} from '#data'
+import { DbQuery } from '#db'
 
 /** A message an insert stores: a user's or an assistant's less its Run, a row of its own. */
 export type MessageInsert = InsertOf<typeof Message>

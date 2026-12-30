@@ -1,7 +1,7 @@
 import { Effect, Schema } from 'effect'
 import { Command } from 'effect/ui'
 
-import { ApiClient, ApiError, IdentityUnknownError } from '@app-template/ui-kernel/api-client'
+import { ApiClient, ApiError, IdentityUnknownError } from '#api-client'
 
 /**
  * Has the api register the user or recognise them by their cookie, then reads the identity back,

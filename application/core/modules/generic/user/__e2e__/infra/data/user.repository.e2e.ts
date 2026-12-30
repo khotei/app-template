@@ -12,11 +12,11 @@ import {
   UserSecretHash,
 } from '@app-template/domain/user'
 import { ada, adaCredential } from '@app-template/domain/user/testing'
-import { credentials, DatabaseClient, users as userTable } from '@app-template/kernel/data'
-import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
 import { SchemaRowCodec } from '@app-template/packages/schema'
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
+import { credentials, DatabaseClient, users as userTable } from '#data'
+import { DatabaseClientTest } from '#data/testing/e2e'
 import { UserRepository } from '#user/infra/data/user.repository'
 
 const RepositoryTest = UserRepository.layer.pipe(Layer.provideMerge(DatabaseClientTest))

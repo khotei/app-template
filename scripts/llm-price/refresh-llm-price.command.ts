@@ -2,8 +2,8 @@ import { ConfigProvider, Console, Effect, Layer } from 'effect'
 import { Command } from 'effect/cli'
 import { FetchHttpClient } from 'effect/http'
 
+import { AppEnv, appEnvFilePath } from '@app-template/core/config'
 import type { LlmPrice } from '@app-template/domain/usage'
-import { AppEnv, appEnvFilePath } from '@app-template/kernel/config'
 
 import { AppEnvMissingError } from '#scripts/scripts-app-env'
 
@@ -18,9 +18,9 @@ export const refreshLlmPrice = Command.make('refresh-llm-price', {}, () =>
   Effect.gen(function* () {
     // Imported here alone, so every other command starts without the data layer and its driver.
     const { LlmPricePageClient, RefreshLlmPriceUseCase } = yield* Effect.promise(
-      () => import('@app-template/modules/usage'),
+      () => import('@app-template/core/usage'),
     )
-    const { DatabaseClient } = yield* Effect.promise(() => import('@app-template/kernel/data'))
+    const { DatabaseClient } = yield* Effect.promise(() => import('@app-template/core/data'))
 
     const RefreshLlmPriceProcess = RefreshLlmPriceUseCase.layer.pipe(
       Layer.provide(LlmPricePageClient.layer),

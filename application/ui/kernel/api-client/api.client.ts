@@ -4,7 +4,7 @@ import { HttpApiClient } from 'effect/http-api'
 
 import { Api } from '@app-template/api/rest'
 
-import { type ApiClientEvent, ApiClientEvents } from '#kernel/api-client/api-client-events.service'
+import { type ApiClientEvent, ApiClientEvents } from '#api-client/api-client-events.service'
 
 type EventOf<Tag extends ApiClientEvent['_tag']> = Data.TaggedEnum.Value<ApiClientEvent, Tag>
 

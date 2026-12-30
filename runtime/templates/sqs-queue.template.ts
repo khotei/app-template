@@ -2,7 +2,7 @@ import { Effect } from 'effect'
 
 import * as SQS from '@alchemy.run/aws/SQS'
 
-import type { QueueClass } from '@app-template/core-packages/aws/queue'
+import type { QueueClass } from '@app-template/core/aws/queue'
 
 import { EffectClass } from '#runtime/common/effect-class'
 

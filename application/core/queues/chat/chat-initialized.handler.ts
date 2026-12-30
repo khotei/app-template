@@ -1,7 +1,7 @@
 import { Cause, Effect } from 'effect'
 
-import { TitleChatUseCase } from '@app-template/modules/chat'
-import type { ChatInitialized } from '@app-template/modules/chat/queues'
+import { TitleChatUseCase } from '#chat'
+import type { ChatInitialized } from '#chat/queues'
 
 export class ChatInitializedHandler {
   /**

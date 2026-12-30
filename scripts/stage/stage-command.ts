@@ -1,6 +1,6 @@
 import { Effect } from 'effect'
 
-import type { AppMode } from '@app-template/kernel/config'
+import type { AppMode } from '@app-template/core/config'
 import { ConfigFields } from '@app-template/packages/config'
 
 import { StageStartEnv } from '#scripts/stage/stage.model'

@@ -3,8 +3,8 @@ import { AsyncResult } from 'effect/reactivity'
 import { UiSchema } from 'effect/ui'
 
 import { RunPolicy } from '@app-template/domain/chat'
-import type { ListMessagesError } from '@app-template/ui/chat'
-import { UiMessage } from '@app-template/ui/chat/domain'
+
+import { type ListMessagesError, UiMessage } from '#chat'
 
 /** Empty only while no read has succeeded: a chat is made with its first message. */
 const read = { messages: Schema.Array(UiMessage) }

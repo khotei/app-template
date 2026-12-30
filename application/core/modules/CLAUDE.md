@@ -19,16 +19,16 @@ the use cases over them.
   provides one for; `use-cases/` import those and `services/`; `controllers/` import those and
   `use-cases/`. Each reads the domain.
 - Only a module's `infra/data/` imports `drizzle-orm`; of the workspaces it imports only
-  `@app-template/domain`, `@app-template/kernel/data`, `@app-template/core-packages/db` and
+  `@app-template/domain`, `#data`, `#db` and
   `@app-template/packages/schema`, and no `@effect/*` package. `services/`, `use-cases/` and
-  `controllers/` import no `@effect/*` package, of `@app-template/kernel/llm` only `/llm/model`,
-  neither `@app-template/kernel/config` nor `@app-template/core-packages/aws/queue`, and of
-  `@app-template/kernel/data` no `Database…` name, nor its `/migrations` entry.
+  `controllers/` import no `@effect/*` package, of `#llm` only `/model`,
+  neither `#config` nor `#aws/queue`, and of
+  `#data` no `Database…` name, nor its `/migrations` entry.
 - A pure step that holds no rule and no model's value and several files of a module share is a
   `<subject>.util.ts`, placed by `step-used-once-stays-in-its-flow`, importing what its folder may;
   one every module may use, a field's schema too, is a group of its subject's package (`schema`).
-- The specifier `@app-template/modules/<module>` names no subdomain type; the manifest's
-  `exports` and `imports` map it.
+- The specifier `@app-template/core/<module>` names neither `modules/` nor the type; the
+  manifest's `exports` and `imports` map it.
 - A use case of one module sits in its `use-cases/`; one over modules in
   `application/core/modules/use-cases/<verb>-<object>.use-case.ts`, with its manifest lines; none
   exists yet.
@@ -58,7 +58,7 @@ the use cases over them.
 
 - A transaction opens only through `DbTransaction.run` (`application/core/packages/db`), piped on
   the writes or as the `Effect.fn`'s last argument; a `run` inside a `run` is a savepoint of the
-  outer one. Of `@app-template/core-packages/db` a service takes `DbTransaction` alone.
+  outer one. Of `#db` a service takes `DbTransaction` alone.
 - A repository codes a model's rows only through `SchemaRowCodec` (`packages/schema`: `decodeOne`,
   `decodeMany`, `decodeUnknownOne`, `decodeUnknownMany`, `encodeInsert`, `makeUpdate`, which renews
   `updatedAt`); `SchemaCodec` is never called at a repository or a service.

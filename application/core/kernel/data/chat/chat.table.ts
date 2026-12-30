@@ -1,9 +1,8 @@
 import { sql } from 'drizzle-orm'
 import { check, jsonb, snakeCase, text, unique, uuid } from 'drizzle-orm/pg-core'
 
-import { DbColumn } from '@app-template/core-packages/db'
-
-import { users } from '#kernel/data/user/user.table'
+import { users } from '#data/user/user.table'
+import { DbColumn } from '#db'
 
 /**
  * What a chat keeps of its context once compacted, as the column `compacted` holds it: the

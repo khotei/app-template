@@ -245,15 +245,15 @@ do not.
 **Part**:
 A folder other code reaches only through its entry: a module, the use cases, a
 folder of the kernel (`application/core/kernel/<part>`) or a package. It reaches its own files
-through `#<part>/…`, the kernel's through `#kernel/<part>/…`, and its test support through
-`#testing/<part>/…`. _Avoid_: Unit (the code a change composes, below), slice, component
+through `#<path>/…`, the path its specifier has outside (`#chat/…`, `#<part>/…`), and its
+test support through `#testing/<part>/…`. _Avoid_: Unit (the code a change composes, below), slice,
+component
 
 **Entry**:
-A part's `index.ts`, published as `@app-template/<folder>` and, for its test support,
-`<folder>/testing` and `<folder>/testing/e2e`; a kernel part may also publish one file straight
-as a sub-path, `@app-template/kernel/<part>/<role>`, which loads none of the part's clients. Not
-a process's `<app>.main.ts`, its *main*.
-_Avoid_: Barrel, entry point, public API
+A part's `index.ts`, published as `@app-template/<workspace>/<path>` and, for its test support,
+that path's `/testing` and `/testing/e2e`; a kernel part may also publish one file straight
+as a sub-path, `@app-template/core/<part>/<role>`, which loads none of the part's clients.
+Not a process's `<app>.main.ts`, its *main*. _Avoid_: Barrel, entry point, public API
 
 **Unit**: A piece of code with one purpose that a change edits or composes: a model's function, a
 rule group, a repository, a util or a use case
@@ -311,7 +311,7 @@ _Avoid_: Application layer, app (a process under `apps/`), business layer
 **Module**:
 A business capability whose mission fits one sentence: a folder of `domain/<type>/`, its models and
 rules, and one of the same name in `application/core/modules/<type>/`, its flows, each with one
-entry (`@app-template/domain/<module>`, `@app-template/modules/<module>`). Its records live in the
+entry (`@app-template/domain/<module>`, `@app-template/core/<module>`). Its records live in the
 data layer. Never one per table or per aggregate. DDD's bounded context: its models and words are
 its own, and another module reaches them only through its entries. A module of the UI application,
 always written with its owner, is what any interface knows of one capability, a folder of
@@ -337,7 +337,7 @@ the data layer, the domain and the application are layers of the whole code, a f
 _Avoid_: Tier, level
 
 **Module entry**:
-The part of a module other parts may depend on, `@app-template/modules/<module>`
+The part of a module other parts may depend on, `@app-template/core/<module>`
 (`<module>/index.ts`), which exports by name the services another part calls, its adapters and
 settings, whose input and output are its published types, and the types their methods take, and no
 model; it loads those services and the data layer, so no domain or API contract takes it. Its model
@@ -562,13 +562,13 @@ is its host: it closes the ports the UI application leaves open and starts up.
 _Avoid_: Client (the api's), application (alone, the folder of both sides), frontend, web, shared
 
 **Headless layer**:
-The workspace `application/ui/headless/`: what an interface does on a screen, without the screen,
+The folder `application/ui/headless/`: what an interface does on a screen, without the screen,
 its queries, Commands, logics and texts over the UI application. Each interface with a screen adds
 its views. A working name. _Avoid_: View model, presentation, UI application (the layer below)
 
 **Package**:
 A folder under `packages/`, or `application/core/packages/` for the backend alone, imported as
-`@app-template/packages/<name>` or `@app-template/core-packages/<name>`: a tool configured by
+`@app-template/packages/<name>` or `@app-template/core/<name>`: a tool configured by
 its caller that knows no app, so it would work in another project unchanged; the kernel
 configures it for this one. Not an npm package, written *a dependency* or *an npm package*.
 _Avoid_: Library (for a workspace), lib, helper, kernel

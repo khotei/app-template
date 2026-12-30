@@ -3,7 +3,7 @@ import type { Component, View } from 'effect/ui'
 import { Router } from 'effect/ui'
 import { type BrowserHost, BrowserRouter, type Html, HtmlHydrate } from 'effect/ui/html'
 
-import { ViteEnvLayer } from '#kernel/bootstrap/web/vite-env.layer'
+import { ViteEnvLayer } from '#bootstrap/web/vite-env.layer'
 
 const PageRoot = Schema.instanceOf(HTMLElement, { identifier: 'the element #root' })
 

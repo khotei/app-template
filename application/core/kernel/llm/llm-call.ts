@@ -1,7 +1,7 @@
 import { Duration, Effect, Match, Predicate, Schedule } from 'effect'
 import type { AiError, Response } from 'effect/ai'
 
-import { LlmError } from '#kernel/llm/llm.model'
+import { LlmError } from '#llm/llm.model'
 
 const toLlmError = ({ message }: AiError.AiError) => new LlmError({ message })
 

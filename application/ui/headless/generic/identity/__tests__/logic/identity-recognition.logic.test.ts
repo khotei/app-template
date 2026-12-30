@@ -2,13 +2,12 @@ import { assert, describe, it } from '@effect/vitest'
 import { Effect } from 'effect'
 import { Story } from 'effect/ui/testing'
 
-import { unreachedError } from '@app-template/ui-kernel/api-client/testing'
-
-import { RecogniseIdentity } from '#identity/commands/recognise-identity.command'
+import { unreachedError } from '#api-client/testing'
+import { RecogniseIdentity } from '#headless/identity/commands/recognise-identity.command'
 import {
   IdentityRecognitionLogic,
   IdentityRecognitionState,
-} from '#identity/logic/identity-recognition.logic'
+} from '#headless/identity/logic/identity-recognition.logic'
 
 describe('IdentityRecognitionLogic', () => {
   it.effect('holds the page back until the api knows the user', () =>

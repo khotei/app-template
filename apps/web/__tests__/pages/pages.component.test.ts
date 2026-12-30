@@ -5,11 +5,7 @@ import { Router } from 'effect/ui'
 import { HtmlLocator, HtmlPlay } from 'effect/ui/html/testing'
 import { Locator, TestHost } from 'effect/ui/testing'
 
-import {
-  ApiClientEvent,
-  ApiClientEvents,
-  IdentityUnknownError,
-} from '@app-template/ui-kernel/api-client'
+import { ApiClientEvent, ApiClientEvents, IdentityUnknownError } from '@app-template/ui/api-client'
 import {
   answerDown,
   answerJson,
@@ -17,7 +13,7 @@ import {
   apiUrl,
   scriptApi,
   unanswered,
-} from '@app-template/ui-kernel/api-client/testing'
+} from '@app-template/ui/api-client/testing'
 import { ChatNotFoundError } from '@app-template/ui/chat'
 import {
   apiChat,

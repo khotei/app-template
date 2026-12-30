@@ -12,10 +12,10 @@ import {
   UserNotFoundError,
   UserSecretHash,
 } from '@app-template/domain/user'
-import { RegisterUserUseCase, UserReader } from '@app-template/modules/user'
 import { assertSchemaEquals, epoch, ranWith } from '@app-template/packages/testing'
 
 import { IdentityAuthenticator } from '#identity/services/identity-authenticator'
+import { RegisterUserUseCase, UserReader } from '#user'
 
 const storedUser = new User({
   createdAt: epoch,

@@ -3,10 +3,9 @@ import { AsyncResult } from 'effect/reactivity'
 import { Command } from 'effect/ui'
 
 import { ChatId } from '@app-template/domain/chat'
-import { AskMessageError, ChatRepository } from '@app-template/ui/chat'
-import { MessageString, UiMessage } from '@app-template/ui/chat/domain'
 
-import { ListMessages } from '#chat/queries/list-messages.query'
+import { AskMessageError, ChatRepository, MessageString, UiMessage } from '#chat'
+import { ListMessages } from '#headless/chat/queries/list-messages.query'
 
 /**
  * Asks in a chat and answers its messages with the question the api took after them, which the chat

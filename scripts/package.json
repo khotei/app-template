@@ -7,9 +7,8 @@
     "#testing/*": "./__tests__/testing/*.ts"
   },
   "dependencies": {
+    "@app-template/core": "workspace:*",
     "@app-template/domain": "workspace:*",
-    "@app-template/kernel": "workspace:*",
-    "@app-template/modules": "workspace:*",
     "@app-template/packages": "workspace:*",
     "@effect/platform-bun": "catalog:effect",
     "effect": "catalog:effect"

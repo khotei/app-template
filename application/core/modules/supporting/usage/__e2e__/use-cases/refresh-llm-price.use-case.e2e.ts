@@ -4,9 +4,9 @@ import { SqlError } from 'effect/sql'
 
 import type { LlmModelPrice } from '@app-template/domain/usage'
 import { haiku, sonnet, storedHaiku } from '@app-template/domain/usage/testing'
-import { DatabaseClient, llmPrices } from '@app-template/kernel/data'
-import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
 
+import { DatabaseClient, llmPrices } from '#data'
+import { DatabaseClientTest } from '#data/testing/e2e'
 import { LlmPricePageClient } from '#usage/infra/adapters/llm-price-page.client'
 import { LlmPriceRepository } from '#usage/infra/data/llm-price.repository'
 import { RefreshLlmPriceUseCase } from '#usage/use-cases/refresh-llm-price.use-case'

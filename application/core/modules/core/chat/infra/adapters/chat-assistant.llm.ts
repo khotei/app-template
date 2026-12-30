@@ -13,8 +13,9 @@ import type { Prompt } from 'effect/ai'
 
 import { AssistantMessage, ChatTitle, MessageString, RunUsage } from '@app-template/domain/chat'
 import type { LlmModel } from '@app-template/domain/usage'
-import { LlmCall } from '@app-template/kernel/llm'
-import { LlmError } from '@app-template/kernel/llm/model'
+
+import { LlmCall } from '#llm'
+import { LlmError } from '#llm/model'
 
 /** The output a chat's assistant is asked for: the purpose its usage is billed for. */
 export type ChatAssistantPurpose = 'reply' | 'summary' | 'title'

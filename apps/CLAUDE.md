@@ -2,7 +2,7 @@
 
 The processes' code: `server` (the api, HTTP), `workers` (queue messages) and `web` (an `effect/ui`
 page the server renders and the browser hydrates). The API contract is `@app-template/api/rest`, the
-app's queues `@app-template/queues` in `application/core/`.
+app's queues `@app-template/core/queues` in `application/core/`.
 
 - An app imports no app. `server` and `workers` stand on `application/core/`, an interface, such as
   `web`, on `application/ui/`, neither on the other's.
@@ -11,7 +11,7 @@ app's queues `@app-template/queues` in `application/core/`.
   which a host variant or a Lambda's init in `runtime/` closes. The web has none: its server entry
   serves its root component. `<app>.main.ts` adds only what a process's root owns alone.
 - A process's `<App>App.layerProcess` reads what the stack hands it through `AppEnv` of
-  `@app-template/kernel/config`; a Lambda reads its bindings.
+  `@app-template/core/config`; a Lambda reads its bindings.
 - An app class's statics are bundled whole into every Lambda, so the class holds no host-only
   import (Bun's server).
 - A middleware's layer is a constant `<Name>Layer` in `<folder>-middleware.layer.ts` of

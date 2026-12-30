@@ -3,8 +3,8 @@ import { Cause, Effect } from 'effect'
 import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing'
 import { Locator, Scene } from 'effect/ui/testing'
 
-import { IdentityUnknownError } from '@app-template/ui-kernel/api-client'
-import { unreachedError } from '@app-template/ui-kernel/api-client/testing'
+import { IdentityUnknownError } from '@app-template/ui/api-client'
+import { unreachedError } from '@app-template/ui/api-client/testing'
 import {
   awaitedMessages,
   chatId,

@@ -1,6 +1,5 @@
 import { Cause, Context, Effect, Layer, Struct, type Types } from 'effect'
 
-import { DbTransaction } from '@app-template/core-packages/db'
 import {
   type AskLimitError,
   type Chat,
@@ -20,6 +19,7 @@ import { UserMessageCreated } from '#chat/infra/queues/chat.events'
 import { UserMessageCreatedQueue } from '#chat/infra/queues/chat.queues'
 import { RunLimiter } from '#chat/services/run-limiter'
 import { RunMover } from '#chat/services/run-mover'
+import { DbTransaction } from '#db'
 
 /** The chat the user asks in, by its id, of the user `userId` names. */
 export type AskMessageWhere = Types.Simplify<Pick<Chat, 'id' | 'userId'>>

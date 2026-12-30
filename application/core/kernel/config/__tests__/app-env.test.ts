@@ -3,7 +3,7 @@ import { ConfigProvider, Effect, Redacted } from 'effect'
 
 import { recordLogs } from '@app-template/packages/testing'
 
-import { AppEnv } from '#kernel/config/app-env'
+import { AppEnv } from '#config/app-env'
 
 const secretAccessKey = 'a-secret-access-key'
 

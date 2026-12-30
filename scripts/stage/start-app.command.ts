@@ -1,7 +1,7 @@
 import { Effect } from 'effect'
 import { Command, Flag } from 'effect/cli'
 
-import { AlchemyStage, AppMode, defaultAppMode } from '@app-template/kernel/config'
+import { AlchemyStage, AppMode, defaultAppMode } from '@app-template/core/config'
 
 import { stage } from '#scripts/stage/stage'
 import { StageService } from '#scripts/stage/stage.service'

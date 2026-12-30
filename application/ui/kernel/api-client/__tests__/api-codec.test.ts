@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Cause, DateTime, Effect, Exit, Schema } from 'effect'
 
-import { ApiCodec } from '#kernel/api-client/api-codec'
+import { ApiCodec } from '#api-client/api-codec'
 
 const OpenOrder = Schema.Struct({
   payment: Schema.Struct({ status: Schema.Literals(['due', 'paid']) }),

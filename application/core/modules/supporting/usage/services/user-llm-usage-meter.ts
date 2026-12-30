@@ -1,8 +1,8 @@
 import { Cause, Effect, Layer, Match, Schema, type Types } from 'effect'
 
 import { LlmModel, llmPriceDefaults, LlmUsage, LlmUsageFactory } from '@app-template/domain/usage'
-import { type LlmRequestUsage, LlmUsageMeter } from '@app-template/kernel/llm/model'
 
+import { type LlmRequestUsage, LlmUsageMeter } from '#llm/model'
 import { LlmPriceRepository } from '#usage/infra/data/llm-price.repository'
 import { LlmUsageRepository } from '#usage/infra/data/llm-usage.repository'
 import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period-calculator'

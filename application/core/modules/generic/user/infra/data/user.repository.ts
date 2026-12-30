@@ -1,9 +1,10 @@
 import { Array as Arr, Context, Effect, Layer, Option, type Types } from 'effect'
 
-import { DbQuery } from '@app-template/core-packages/db'
 import { User, type UserCredential, UserNotFoundError } from '@app-template/domain/user'
-import { credentials, DatabaseClient, users, Where } from '@app-template/kernel/data'
 import { type InsertOf, SchemaRowCodec } from '@app-template/packages/schema'
+
+import { credentials, DatabaseClient, users, Where } from '#data'
+import { DbQuery } from '#db'
 
 /** A user an insert stores, whole, as no read fills any of it. */
 export type UserInsert = InsertOf<typeof User>

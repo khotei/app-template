@@ -9,9 +9,8 @@ import { ConnectHttp } from '@alchemy.run/aws/RDS/ConnectHttp'
 import type { Secret } from '@alchemy.run/aws/SecretsManager/Secret'
 import { PostgresLayer } from '@alchemy.run/sql/Postgres'
 
-import { DbClient } from '@app-template/core-packages/db'
-
-import { relations } from '#kernel/data/relations'
+import { relations } from '#data/relations'
+import { DbClient } from '#db'
 
 /** What a Lambda's pool connects through: the Aurora cluster and the secret of its master user. */
 export interface AuroraDatabaseAccess {

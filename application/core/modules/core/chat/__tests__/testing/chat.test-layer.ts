@@ -1,14 +1,8 @@
 import { Effect, Layer, Option } from 'effect'
 
-import { layerMessageQueueTest } from '@app-template/core-packages/aws/queue/testing'
-import { DbTransaction } from '@app-template/core-packages/db'
 import { maxContextTokens, type RunLimit } from '@app-template/domain/chat'
-import {
-  LlmUsageGlobalBudgetLimiter,
-  UserLlmUsageLimiter,
-  UserLlmUsageMeter,
-} from '@app-template/modules/usage'
 
+import { layerMessageQueueTest } from '#aws/queue/testing'
 import { UserChatController } from '#chat/controllers/user-chat-controller'
 import { ChatAssistant } from '#chat/infra/adapters/chat-assistant.llm'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
@@ -26,7 +20,9 @@ import { CreateChatUseCase } from '#chat/use-cases/create-chat.use-case'
 import { ReplyToMessageUseCase } from '#chat/use-cases/reply-to-message.use-case'
 import { RetryMessageUseCase } from '#chat/use-cases/retry-message.use-case'
 import { TitleChatUseCase } from '#chat/use-cases/title-chat.use-case'
+import { DbTransaction } from '#db'
 import { chatQueues, type ChatQueueServices } from '#testing/chat/chat-queue.test-fake'
+import { LlmUsageGlobalBudgetLimiter, UserLlmUsageLimiter, UserLlmUsageMeter } from '#usage'
 
 /** What each repository returns in a case, as `Layer.mock` takes it; a method left out dies. */
 export interface ChatRepositoryMocks {

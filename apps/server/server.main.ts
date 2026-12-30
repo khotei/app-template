@@ -2,7 +2,7 @@ import { BunHttpServer, BunRuntime } from '@effect/platform-bun'
 import { Effect, Layer } from 'effect'
 import { HttpRouter } from 'effect/http'
 
-import { AppEnv } from '@app-template/kernel/config'
+import { AppEnv } from '@app-template/core/config'
 
 import { ServerApp } from '#server/server.layer'
 

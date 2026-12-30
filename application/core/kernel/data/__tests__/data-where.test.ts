@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest'
 import { DateTime, Option } from 'effect'
 
-import { Where } from '#kernel/data/data-where'
+import { Where } from '#data/data-where'
 
 describe('Where.encode', () => {
   it('leaves a plain value as it is', () => {

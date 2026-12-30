@@ -117,18 +117,19 @@ share. Why:
   [test-support-lives-with-its-users](../../.claude/rules/tests/doubles.md#test-support-lives-with-its-users).
 - **Test support in `__tests__/testing/`,** the files ending in a `.test-<role>` suffix
   ([name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role)), imported
-  as `@app-template/<folder>/testing` and aliased `#testing/<part>/*` (`#testing/*` in a workspace
+  as `@app-template/<workspace>/<path>/testing`, by `#<path>/testing` from another part of its
+  workspace, and aliased `#testing/<part>/*` (`#testing/*` in a workspace
   of one part, as an app). The support only the e2e run uses, as it reads that run's floci, sits in
   `__tests__/testing/e2e/` (the e2e run's `globalSetup` in `runtime/`'s), behind an `index.ts` of
   its own that `__tests__/testing/index.ts` does not re-export: imported as
-  `@app-template/<folder>/testing/e2e` and aliased `#testing/<part>/e2e/*`. Support one part alone
-  reads keeps the alias and no entry. Suites compose these barrels instead of copying them. A unit
-  test mocks each repository it calls with `Layer.mock`, in the test; a module's fakes of its leaves
-  ([which](../../application/core/modules/CLAUDE.md)) live in that module's. The shared
-  `packages/testing` holds only the support several parts use; a package's own (its Postgres or SQS
-  and S3 clients) lives in that package, as a kernel part's does.
+  `@app-template/<workspace>/<path>/testing/e2e` and aliased `#testing/<part>/e2e/*`. Support one
+  part alone reads keeps the alias and no entry. Suites compose these barrels instead of copying
+  them. A unit test mocks each repository it calls with `Layer.mock`, in the test; a module's fakes
+  of its leaves ([which](../../application/core/modules/CLAUDE.md)) live in that module's. The
+  shared `packages/testing` holds only the support several parts use; a package's own (its Postgres
+  or SQS and S3 clients) lives in that package, as a kernel part's does.
 - **What a test may import.** A unit test imports its workspace's source and the `/testing` of
-  the parts its workspace declares; an integration or a system suite also their `/testing/e2e`,
+  the parts its folder may import; an integration or a system suite also their `/testing/e2e`,
   which a unit test never imports. The `e2e/system` test app holds the system tests alone, the suites
   through the api in `e2e/system/api/`, aliases its own support `#testing/*` (`e2e/system/testing/`)
   and is the one workspace that imports the processes' `./testing`, so an app has no `__e2e__/` of
@@ -140,7 +141,7 @@ Which suite runs where:
 | Layer | Suite | Runs on |
 |---|---|---|
 | domain | `domain/<type>/<module>/__tests__/` | plain values, the module's own fixtures (`@app-template/domain/<module>/testing`), which every other suite takes too |
-| behaviour | `application/core/modules/<type>/<module>/__tests__/` | memory only: `Layer.mock` of the repositories, a module's fakes of its leaves (`@app-template/modules/<module>/testing`), `DbTransaction.layerTest` |
+| behaviour | `application/core/modules/<type>/<module>/__tests__/` | memory only: `Layer.mock` of the repositories, a module's fakes of its leaves (`@app-template/core/<module>/testing`), `DbTransaction.layerTest` |
 | data | `application/core/kernel/data/__e2e__/<topic>/` | Postgres (`DatabaseClientTest`) or a bucket of floci's S3 (`layerS3BucketTest`), in rows and the bucket's entity |
 | flow | `application/core/modules/<type>/<module>/__e2e__/use-cases/` | Postgres (`DatabaseClientTest`): a race or a rollback of a use case's writes together, its repositories real, its outside client or its queue doubled |
 | boundary | `application/core/kernel/<part>/__e2e__/`, `application/core/packages/<package>/__e2e__/`; an adapter's suite in `application/core/modules/<type>/<module>/__tests__/infra/adapters/` | the e2e run's floci; the assistant over a recording client |
@@ -154,11 +155,11 @@ Which suite runs where:
   in their part's `__e2e__/` at the source's path, in
   `application/core/modules/<type>/<module>/__e2e__/` or
   `application/core/kernel/data/__e2e__/<topic>/`, on `DatabaseClientTest`
-  (`@app-template/kernel/data/testing/e2e`); `flipSqlError`, which reads the `SqlError` of a refused
-  statement, comes from `@app-template/core-packages/db/testing/e2e`. What they check: [database.md
-  › Tests](database.md#tests). A limit, a pattern or an enum's values is declared in its table, and
-  a model that holds it declares its own. The data layer's integration tests accept a check's
-  extreme value and refuse what is just past it.
+  (`@app-template/core/data/testing/e2e`); `flipSqlError`, which reads the `SqlError` of a
+  refused statement, comes from `@app-template/core/db/testing/e2e`. What they check:
+  [database.md › Tests](database.md#tests). A limit, a pattern or an enum's values is declared in
+  its table, and a model that holds it declares its own. The data layer's integration tests accept a
+  check's extreme value and refuse what is just past it.
 - **One root `vitest.config.ts`, two projects,** chosen by `--project`: `unit` runs
   `__tests__/**/*.test.ts`; `e2e` runs `__e2e__/**/*.e2e.ts` and the test app's
   `e2e/system/**/*.e2e.ts`, on Docker, and alone has the `globalSetup`. Each project lists the
@@ -172,9 +173,9 @@ Which suite runs where:
   template database on it each run and provides the master user's URL and floci's endpoint; the
   stack stays up between runs, and `make test-e2e` first repairs it as `make app-start` repairs its
   own. Each test provides
-  `PgClientTest` from `@app-template/core-packages/db/testing/e2e`, a fresh database copied from the
+  `PgClientTest` from `@app-template/core/db/testing/e2e`, a fresh database copied from the
   template, and a test on S3 or SQS its own bucket (`layerS3BucketTest`) or queue (`createQueue`)
-  from `@app-template/core-packages/aws/testing/e2e`
+  from `@app-template/core/aws/testing/e2e`
   ([aws.md › Tests on Docker](aws.md#tests-on-docker)). The unit suites run on neither. The e2e
   run's tests need Docker and nothing else: no `.env`, no `make app-start`, and two trees run them
   side by side.
@@ -515,13 +516,13 @@ floci serves again (`docker start alchemy-floci`, or a `make app-start`).
   over Alchemy's bindings, the class's `layerProcess` over the settings the stack writes to
   `.alchemy/app.env`.
   The stack and the scripts read their own settings where they use them. A `Config` two
-  places read is declared once in `@app-template/kernel/config` (`logLevel`), and so is each
+  places read is declared once in `@app-template/core/config` (`logLevel`), and so is each
   setting a process reads, a field of `AppEnv.schema` named as its key, read by `AppEnv.config`
   (`AppEnv.config.DATABASE_URL`): the stack's record encodes the fields of `AppEnv.written` whole,
   every field but `ANTHROPIC_API_KEY`, which the operator writes into the tree's `.env`, and each
   the scripts and the stack read of `.env`, a field of `AlchemyStage.schema` read by
   `AlchemyStage.config` (`AlchemyStage.config.PORT_BASE`); the web reads `VITE_API_URL` and
-  `WEB_PORT` by `UiEnv.config` of `@app-template/ui-packages/config`, since it declares no kernel. A
+  `WEB_PORT` by `UiEnv.config` of `@app-template/ui/config`, since it declares no kernel. A
   client of ours takes a `Config` its caller names
   (`<Client>.layerConfig(Config.String('<NAME>'))`), never a key of its own but a secret only the
   operator knows, which its construction reads beside a variant that takes the value, for tests
@@ -585,8 +586,8 @@ its package symlink and checks its sources either way.
 Code the browser imports sits in `application/ui/headless/`, `application/ui/modules/`,
 `application/ui/kernel/` or `application/ui/packages/`, where it serves any interface, or in a
 folder of `packages/`, where it knows no app, never in a workspace of its own: the web declares no
-workspace of the app but those four and `domain/`. What each may hold, and what a new package adds
-to the lint zone over `application/ui/` and the web, is in
+workspace of the app but `application/ui/` and `domain/`. What each may hold, and what a new package
+adds to the lint zone over `application/ui/` and the web, is in
 [application/ui/CLAUDE.md](../../application/ui/CLAUDE.md),
 [application/ui/modules/CLAUDE.md](../../application/ui/modules/CLAUDE.md),
 [application/ui/headless/CLAUDE.md](../../application/ui/headless/CLAUDE.md) and
@@ -596,14 +597,15 @@ to the lint zone over `application/ui/` and the web, is in
 ### Add a package
 
 `packages/` is one workspace, `@app-template/packages`, for what an interface takes too, and
-`application/core/packages/` another, `@app-template/core-packages`, for what the backend alone
+`application/core/packages/` (`@app-template/core/<name>`) is for what the backend alone
 takes; each is one `tsconfig.json` project, as the kernel is: each folder in it is a package, and
 which package imports which is held as [Boundary guards](architecture.md#boundary-guards) says. A
 new package is a folder with its `index.ts`, an `exports` entry `./<name>` and an `imports` alias
-`"#<name>/*": "./<name>/*.ts"` in its workspace's `package.json`, and its dependencies there. A
+`"#<name>/*": "./<name>/*.ts"` in its workspace's `package.json` (in `application/core/`
+`./packages/<name>` and `#<name>/*`), and its dependencies there. A
 sub-entry, a client a package's callers take apart from its others, is a folder in it with its
-`index.ts` and an `exports` entry `./<name>/<sub>` (`@app-template/core-packages/aws/queue`); its
-files are reached by the package's alias, `#<name>/<sub>/…`, its test support by
+`index.ts` and an `exports` entry `./<name>/<sub>` (`@app-template/core/aws/queue`); its
+files are reached by the package's alias (`#aws/queue/…`), its test support by
 `#testing/<name>/<sub>/*`.
 
 ### Upgrade versions
@@ -763,8 +765,10 @@ version.
   declarations only, into that gitignored cache. Nothing emitted is ever committed.
 - **The isolated linker** (`linker = "isolated"`) links each workspace only to the packages it
   declares. An undeclared import fails at runtime and in `make typecheck` with TS2307. References
-  alone do not stop it. The root's `devDependencies` are the exception, as every workspace finds
-  them: `bun lint` `import/no-extraneous-dependencies` refuses such an import, and one of a
+  alone do not stop it. Between the folders of `application/core/` and of `application/ui/`, one
+  workspace each, they do: an import by `#` of a folder the importer's `tsconfig.json` does not
+  reference is TS6059 and TS6307. The root's `devDependencies` are the exception, as every workspace
+  finds them: `bun lint` `import/no-extraneous-dependencies` refuses such an import, and one of a
   workspace's own devDependency outside its tests and `apps/web/vite.config.ts`; it passes over an
   `import type`.
 
@@ -849,9 +853,9 @@ own repository. A pull request runs only the tests its changes against its base 
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `TS2307: Cannot find module '@app-template/<name>'` from `make typecheck`, or `Cannot find module` at runtime | the workspace is not declared in this workspace's `package.json`: a missing declaration, or an import the rings refuse (a module in the kernel, the kernel in a package, one app in another) | if [architecture.md › Dependency rules](architecture.md#dependency-rules) allows it, add `"@app-template/<name>": "workspace:*"` and a `tsconfig.json` reference, then `bun install`; else move the code down a ring |
+| `TS2307: Cannot find module '@app-template/<name>'` from `make typecheck`, or `Cannot find module` at runtime | the workspace is not declared in this workspace's `package.json`: a missing declaration, or an import the rings refuse (`application/core/` in the web, one app in another) | if [architecture.md › Dependency rules](architecture.md#dependency-rules) allows it, add `"@app-template/<name>": "workspace:*"` and a `tsconfig.json` reference, then `bun install`; else move the code down a ring |
 | `TS2883: The inferred type of '<name>' cannot be named without a reference to '<Type>' from '…/<package>/…'` from `make typecheck` | the declaration `tsc -b` emits for an exported value names a type of a package the workspace lists in none of `dependencies`, `peerDependencies` and `optionalDependencies`; one in `devDependencies` does not count | list it in that workspace's `dependencies` as `catalog:<namespace>`, even where none of its files imports it, then `rm -rf node_modules` and `bun install`: the build's cache sits in `node_modules/.cache/tsc`, and an incremental `tsc -b` keeps its old answer after a change of `package.json` alone (microsoft/TypeScript#64838), so it also passes a dependency taken away until the cache goes |
-| `TS6059 … is not under 'rootDir'` and `TS6307 … is not listed within the file list of project` | a relative path reaches into another workspace that is not referenced | import it as `@app-template/<name>/…`; relative paths are banned anyway |
+| `TS6059 … is not under 'rootDir'` and `TS6307 … is not listed within the file list of project` | an import by `#` takes a folder of `application/core/` or `application/ui/` that the importer's `tsconfig.json` does not reference, or a relative path reaches into another workspace; the failed build also writes a `.d.ts` beside each source it took in | if [architecture.md › Dependency rules](architecture.md#dependency-rules) allows the import, add the reference; else move the code down; delete the `.d.ts` files |
 | `bun lint` `import/no-restricted-paths`: `Unexpected path "<specifier>" imported in restricted zone. <what the folder may import>` | a file imports a part its folder may not take | what the message says, by [architecture.md › Dependency rules](architecture.md#dependency-rules); a `packages` folder an interface's part must import joins the `except` of the zone over `application/ui/`, as [application/ui/CLAUDE.md](../../application/ui/CLAUDE.md) says |
 | `bun lint` `@typescript-eslint/no-restricted-imports`: `'<path>' import is restricted from being used by a pattern. … never a relative path`, or `no-restricted-syntax`: `import by the part's alias, #<part>/…, never a relative path` | a `./` or `../` path inside a workspace, in an import, an `import()`, a type's `import('…')` or `vi.mock` | use `#<part>/<path>` |
 | `bun lint` `import/no-cycle`: `Dependency cycle detected.` | two files import each other, typically two aggregates' models through their ids | import the other aggregate's id from its `<aggregate>.util.ts`, never its model |

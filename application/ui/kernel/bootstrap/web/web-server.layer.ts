@@ -8,7 +8,7 @@ import type { Component, Router, View } from 'effect/ui'
 import type { BrowserHost, Html } from 'effect/ui/html'
 import { layerHttp } from 'effect/ui/html/HtmlServerHttp'
 
-import { ViteEnvLayer } from '#kernel/bootstrap/web/vite-env.layer'
+import { ViteEnvLayer } from '#bootstrap/web/vite-env.layer'
 
 /**
  * A web's pages on its server: `root` rendered at each request's URL over the web's `routes`, in the

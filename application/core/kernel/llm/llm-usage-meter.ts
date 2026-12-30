@@ -1,6 +1,6 @@
 import { Context, Effect } from 'effect'
 
-import { type LlmRequestUsage, LlmRequestUsageRecorder } from '#kernel/llm/llm-request-usage'
+import { type LlmRequestUsage, LlmRequestUsageRecorder } from '#llm/llm-request-usage'
 
 /** A meter of the language model's requests for one kind of owner. */
 export interface LlmUsageMeterShape<Owner> {

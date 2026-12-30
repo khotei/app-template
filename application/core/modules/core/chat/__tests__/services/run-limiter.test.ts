@@ -5,7 +5,6 @@ import { Spy } from 'effect/testing'
 import { RunLimit, RunLimitReachedError } from '@app-template/domain/chat'
 import { owner } from '@app-template/domain/chat/testing'
 import { LlmUsageGlobalBudgetReachedError } from '@app-template/domain/usage'
-import { LlmUsageGlobalBudgetLimiter } from '@app-template/modules/usage'
 import { assertSchemaEquals, ranWith } from '@app-template/packages/testing'
 
 import type { RunsWhere } from '#chat/infra/data/run.repository'
@@ -17,6 +16,7 @@ import {
   UsagesRefusingTest,
 } from '#testing/chat/chat-limiter.test-fake'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
+import { LlmUsageGlobalBudgetLimiter } from '#usage'
 
 const budgetReached = new LlmUsageGlobalBudgetReachedError({
   renewsAt: DateTime.makeUnsafe('2026-12-17T00:00:00.000Z'),

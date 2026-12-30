@@ -3,7 +3,7 @@ import { Subscription, UiSchema, View } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 import { ToastProvider } from 'effect/ui/kit'
 
-import { ApiClient } from '@app-template/ui-kernel/api-client'
+import { ApiClient } from '@app-template/ui/api-client'
 
 const ApiClientNotifierMessage = UiSchema.TaggedEnum({ HeardRequestLost: {} })
 

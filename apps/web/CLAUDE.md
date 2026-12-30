@@ -1,7 +1,6 @@
 # apps/web
 
-- The web declares `domain`, `application/ui/headless`, `application/ui/modules`,
-  `application/ui/kernel` and `application/ui/packages`, no other workspace of the app.
+- The web declares `domain` and `application/ui`, no other workspace of the app.
 - The `memo` of the web's build in `runtime` lists the folders the page is built from: one it does
   not list leaves the old web on a deploy.
 - Outer to inner: `app/` → `pages/` → `features/`. The modules' business rules are in `domain/`,

@@ -16,11 +16,11 @@ then the apps by the stage's shape: a deploy's, the api and the worker as Lambda
 tree's by `MODE`, the api and the worker as processes (`dev`), started by hand (`local`), or
 Lambdas in floci (`stack`) ([tooling.md › Run and debug](tooling.md#run-and-debug)).
 `make app-start` refuses a deploy's stage and `make app-deploy` a tree's (`AlchemyStage.buildKind`
-of `@app-template/kernel/config`). Under `alchemy dev` every AWS resource of the stack has a local
-provider over floci, the AWS emulator Alchemy starts once per machine as the container
-`alchemy-floci` on port 4566, shared by every tree: the queues, the Aurora Serverless
-v2 cluster with its network, Postgres 18 in a container of floci's own, and, in `stack` mode,
-each Lambda in a runtime container of floci's behind a working Function URL
+of `@app-template/core/config`). Under `alchemy dev` every AWS resource of the stack has a
+local provider over floci, the AWS emulator Alchemy starts once per machine as the container
+`alchemy-floci` on port 4566, shared by every tree: the queues, the Aurora Serverless v2 cluster
+with its network, Postgres 18 in a container of floci's own, and, in `stack` mode, each Lambda in a
+runtime container of floci's behind a working Function URL
 (`http://<id>.lambda-url.us-east-1.localhost:4566/`). The stage differs from a deploy in four
 places, each a table by kind next to what it affects, its row picked by `CurrentStage.pick`
 (`runtime/common/current-stage.ts`, `AlchemyStage.buildKind` of the stage): the state store
@@ -222,7 +222,7 @@ lifecycle rule, as none would run in a test's life.
    (`application/core/queues/app.queues.ts`, the handler in `application/core/queues/<module>/`),
    and nothing else: its queue, dead-letter queue, worker Lambda, the api's binding and `QUEUE_URLS`
    are derived. A new module adds its queues' entry (`./<module>/queues` in
-   `application/core/modules/package.json`) and its services' layer, which `AppQueues` provides.
+   `application/core/package.json`) and its services' layer, which `AppQueues` provides.
 3. `make app-start` creates a new resource locally.
 
 ## Files
@@ -305,9 +305,9 @@ handlers, and `AppQueues` (`application/core/queues/app.queues.ts`) hands each q
 which the workers alone run (`WorkersApp.pollQueues`, `runtime/apps/workers.app.ts`): TS2307 refuses
 another app in the api but `application/core/queues`, and in `runtime` a subpath of the workers
 their `exports` lack, while `import/no-restricted-paths` refuses their `/testing` there; the stack's
-static graph loads the handlers through `@app-template/queues`. tsc refuses a send of a message of
-another queue, a send with no host's service, two queues of one name in the list, a queue not in the
-list (`notInTheList`), handled twice (`handledTwice`) or left unhandled at a poll or a Lambda
+static graph loads the handlers through `@app-template/core/queues`. tsc refuses a send of a message
+of another queue, a send with no host's service, two queues of one name in the list, a queue not in
+the list (`notInTheList`), handled twice (`handledTwice`) or left unhandled at a poll or a Lambda
 (`noHandlerFor`), a record of URLs missing a queue, and a handler that takes another message or
 fails.
 
@@ -367,7 +367,7 @@ fails.
 
 The e2e run's floci, and where its harnesses live: [tooling.md › Tests](tooling.md#tests).
 The e2e stack owns no bucket and no queue: a test creates its own, named by `generateStage()`
-(`e2e` and eight hex digits), from `@app-template/core-packages/aws/testing/e2e`.
+(`e2e` and eight hex digits), from `@app-template/core/aws/testing/e2e`.
 `layerS3BucketTest(bucket)` creates a bucket for its `S3Bucket` and publishes the S3 client
 beside it; `createQueue` a plain queue over `SqsClientTest`. floci, which every tree shares,
 outlives the run, so each goes with its test: the layer deletes its emptied bucket when its scope

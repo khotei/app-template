@@ -17,13 +17,13 @@ import {
   UserMessage,
 } from '@app-template/domain/chat'
 import { UserId } from '@app-template/domain/user'
-import { DatabaseClient, EntityOrder, users } from '@app-template/kernel/data'
-import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
 import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
 
 import { ChatRepository, ChatsNotUpdatedError } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
+import { DatabaseClient, EntityOrder, users } from '#data'
+import { DatabaseClientTest } from '#data/testing/e2e'
 
 const RepositoriesTest = Layer.mergeAll(
   ChatRepository.layer,

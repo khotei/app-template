@@ -3,14 +3,14 @@ import { eq } from 'drizzle-orm'
 import { assert, describe, it } from '@effect/vitest'
 import { Effect, Schema, type Types } from 'effect'
 
-import { flipSqlError } from '@app-template/core-packages/db/testing/e2e'
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
-import { chats } from '#kernel/data/chat/chat.table'
-import { messages } from '#kernel/data/chat/message.table'
-import { RunColumns, runs } from '#kernel/data/chat/run.table'
-import { DatabaseClient } from '#kernel/data/database.client'
-import { users } from '#kernel/data/user/user.table'
+import { chats } from '#data/chat/chat.table'
+import { messages } from '#data/chat/message.table'
+import { RunColumns, runs } from '#data/chat/run.table'
+import { DatabaseClient } from '#data/database.client'
+import { users } from '#data/user/user.table'
+import { flipSqlError } from '#db/testing/e2e'
 import { DatabaseClientTest } from '#testing/data/e2e/database.test-layer'
 
 const createdAt = new Date('2026-11-09T00:00:00.123Z')

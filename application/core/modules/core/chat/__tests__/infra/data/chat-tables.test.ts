@@ -1,11 +1,8 @@
 import { assert, describe, it } from '@effect/vitest'
 
 import { activeRunStatuses, Message, Run } from '@app-template/domain/chat'
-import {
-  activeRunStatuses as indexedRunStatuses,
-  messageAuthors,
-  runStatuses,
-} from '@app-template/kernel/data'
+
+import { activeRunStatuses as indexedRunStatuses, messageAuthors, runStatuses } from '#data'
 
 describe('Message.discriminants', () => {
   it('names the authors the messages table holds', () => {

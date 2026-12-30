@@ -1,9 +1,10 @@
 import { Array as Arr, Context, Data, Effect, Layer, Struct, type Types } from 'effect'
 
-import { DbFilter, DbQuery, DbUpdate } from '@app-template/core-packages/db'
 import { LlmPrice, LlmPriceNotFoundError } from '@app-template/domain/usage'
-import { DatabaseClient, llmPrices, Where } from '@app-template/kernel/data'
 import { type InsertOf, SchemaRowCodec } from '@app-template/packages/schema'
+
+import { DatabaseClient, llmPrices, Where } from '#data'
+import { DbFilter, DbQuery, DbUpdate } from '#db'
 
 /** A price an insert stores, whole, as no read fills any of it. */
 export type LlmPriceInsert = InsertOf<typeof LlmPrice>

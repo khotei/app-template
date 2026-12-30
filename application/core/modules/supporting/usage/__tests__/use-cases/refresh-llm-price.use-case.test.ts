@@ -2,11 +2,11 @@ import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Effect, Exit, Layer, Predicate, Result } from 'effect'
 import { Spy } from 'effect/testing'
 
-import { DbTransaction } from '@app-template/core-packages/db'
 import { type LlmModelPrice, LlmPrice } from '@app-template/domain/usage'
 import { haiku, sonnet, storedHaiku, storedSonnet } from '@app-template/domain/usage/testing'
 import { epoch, isUuidV7, ranWith, recordInserts } from '@app-template/packages/testing'
 
+import { DbTransaction } from '#db'
 import { LlmPricePageClient } from '#usage/infra/adapters/llm-price-page.client'
 import { LlmPriceRepository } from '#usage/infra/data/llm-price.repository'
 import { RefreshLlmPriceUseCase } from '#usage/use-cases/refresh-llm-price.use-case'

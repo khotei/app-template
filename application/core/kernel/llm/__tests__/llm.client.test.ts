@@ -23,9 +23,9 @@ import { Spy } from 'effect/testing'
 
 import { assertSchemaEquals, ranWith } from '@app-template/packages/testing'
 
-import type { LlmRequestUsage } from '#kernel/llm/llm-request-usage'
-import { LlmUsageMeter } from '#kernel/llm/llm-usage-meter'
-import { LlmClient } from '#kernel/llm/llm.client'
+import type { LlmRequestUsage } from '#llm/llm-request-usage'
+import { LlmUsageMeter } from '#llm/llm-usage-meter'
+import { LlmClient } from '#llm/llm.client'
 import {
   buildAnthropicAnswer,
   buildAnthropicEvent,

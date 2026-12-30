@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest'
 import { ConfigProvider, Effect } from 'effect'
 
-import { logLevel } from '#kernel/config/config'
+import { logLevel } from '#config/config'
 
 describe('logLevel', () => {
   it.effect('applies the defaults', () =>

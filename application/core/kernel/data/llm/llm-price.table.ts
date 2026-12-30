@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm'
 import { check, integer, snakeCase, text, unique } from 'drizzle-orm/pg-core'
 
-import { DbColumn } from '@app-template/core-packages/db'
+import { DbColumn } from '#db'
 
 /** Each language model's price of a token, in billionths of a dollar: one row per model. */
 export const llmPrices = snakeCase.table(

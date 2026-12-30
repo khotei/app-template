@@ -4,9 +4,9 @@ import { HttpClientError } from 'effect/http'
 
 import { RequestInvalidError } from '@app-template/api/rest'
 
-import { ApiClientEvent, ApiClientEvents } from '#kernel/api-client/api-client-events.service'
-import { ApiClient } from '#kernel/api-client/api.client'
-import { ApiError } from '#kernel/api-client/api.model'
+import { ApiClientEvent, ApiClientEvents } from '#api-client/api-client-events.service'
+import { ApiClient } from '#api-client/api.client'
+import { ApiError } from '#api-client/api.model'
 import {
   answerDown,
   answerJson,

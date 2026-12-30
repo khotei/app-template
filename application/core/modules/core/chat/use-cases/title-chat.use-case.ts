@@ -7,7 +7,6 @@ import {
   type MessageNotFoundError,
 } from '@app-template/domain/chat'
 import { LlmUsagePurpose } from '@app-template/domain/usage'
-import { UserLlmUsageMeter } from '@app-template/modules/usage'
 
 import {
   ChatAssistant,
@@ -16,6 +15,7 @@ import {
 } from '#chat/infra/adapters/chat-assistant.llm'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'
+import { UserLlmUsageMeter } from '#usage'
 
 /**
  * The chat's first message, by its id, in the chat `chatId` names, of the user `userId` names: the

@@ -3,22 +3,18 @@ import { Cause, Duration, Option } from 'effect'
 import { AsyncResult } from 'effect/reactivity'
 
 import type { RunStatus } from '@app-template/domain/chat'
-import { IdentityUnknownError } from '@app-template/ui-kernel/api-client'
-import {
-  invalidError,
-  otherShapeError,
-  unreachedError,
-} from '@app-template/ui-kernel/api-client/testing'
-import type { ListMessagesError } from '@app-template/ui/chat'
+
+import { IdentityUnknownError } from '#api-client'
+import { invalidError, otherShapeError, unreachedError } from '#api-client/testing'
+import type { ListMessagesError } from '#chat'
 import {
   awaitedMessages,
   chatNotFoundError,
   firstMessageAt,
   repliedMessages,
   sureMessage,
-} from '@app-template/ui/chat/testing'
-
-import { ChatScreen, ChatScreenPolicy } from '#chat/logic/chat-screen.logic'
+} from '#chat/testing'
+import { ChatScreen, ChatScreenPolicy } from '#headless/chat/logic/chat-screen.logic'
 
 const none = { messages: [] }
 const awaited = { messages: awaitedMessages }

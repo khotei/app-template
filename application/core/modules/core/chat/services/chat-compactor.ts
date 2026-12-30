@@ -9,13 +9,13 @@ import {
   ChatPromptBuilder,
 } from '@app-template/domain/chat'
 import { LlmUsagePurpose } from '@app-template/domain/usage'
-import { UserLlmUsageMeter } from '@app-template/modules/usage'
 
 import {
   ChatAssistant,
   type ChatAssistantError,
   type ChatAssistantPurpose,
 } from '#chat/infra/adapters/chat-assistant.llm'
+import { UserLlmUsageMeter } from '#usage'
 
 /** Compacts a chat's stored context once a reply passes its limit. */
 export class ChatCompactor extends Context.Service<

@@ -7,12 +7,12 @@ import { Spy, TestClock } from 'effect/testing'
 
 import { ChatTitle } from '@app-template/domain/chat'
 import { runUsage } from '@app-template/domain/chat/testing'
-import { LlmClient } from '@app-template/kernel/llm'
-import { LlmError, type LlmRequestUsage, LlmUsageMeter } from '@app-template/kernel/llm/model'
-import { buildAnthropicAnswer } from '@app-template/kernel/llm/testing'
 import { ranWith } from '@app-template/packages/testing'
 
 import { ChatAssistant } from '#chat/infra/adapters/chat-assistant.llm'
+import { LlmClient } from '#llm'
+import { LlmError, type LlmRequestUsage, LlmUsageMeter } from '#llm/model'
+import { buildAnthropicAnswer } from '#llm/testing'
 
 const RequestBody = Schema.fromJsonString(Schema.toEncoded(Generated.BetaCreateMessageParams))
 type RequestBody = typeof RequestBody.Type

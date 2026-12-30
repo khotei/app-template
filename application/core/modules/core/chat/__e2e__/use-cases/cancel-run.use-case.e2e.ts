@@ -2,30 +2,11 @@ import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Deferred, Effect, Exit, Fiber, Layer, Option, Stream, Struct } from 'effect'
 import { TestClock } from 'effect/testing'
 
-import { recordMessages } from '@app-template/core-packages/aws/queue/testing'
-import { DbTransaction } from '@app-template/core-packages/db'
 import { RunFinishedError } from '@app-template/domain/chat'
 import { chat, chatId, firstMessage, owner, queuedRun } from '@app-template/domain/chat/testing'
-import {
-  DatabaseClient,
-  llmUsages,
-  messages as messageTable,
-  runs as runTable,
-} from '@app-template/kernel/data'
-import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
-import {
-  buildAnthropicAnswer,
-  buildAnthropicEvents,
-  buildAnthropicStream,
-  layerAnthropicTest,
-} from '@app-template/kernel/llm/testing'
-import {
-  LlmUsageGlobalBudget,
-  UserLlmUsageLimit,
-  UserLlmUsageMeter,
-} from '@app-template/modules/usage'
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
+import { recordMessages } from '#aws/queue/testing'
 import { ChatAssistant } from '#chat/infra/adapters/chat-assistant.llm'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'
@@ -38,9 +19,19 @@ import { RunMover } from '#chat/services/run-mover'
 import { AskMessageUseCase } from '#chat/use-cases/ask-message.use-case'
 import { CancelRunUseCase } from '#chat/use-cases/cancel-run.use-case'
 import { ReplyToMessageUseCase } from '#chat/use-cases/reply-to-message.use-case'
+import { DatabaseClient, llmUsages, messages as messageTable, runs as runTable } from '#data'
+import { DatabaseClientTest } from '#data/testing/e2e'
+import { DbTransaction } from '#db'
+import {
+  buildAnthropicAnswer,
+  buildAnthropicEvents,
+  buildAnthropicStream,
+  layerAnthropicTest,
+} from '#llm/testing'
 import { chatQueues } from '#testing/chat/chat-queue.test-fake'
 import { holdCall } from '#testing/chat/chat.test-util'
 import { storeAsked } from '#testing/chat/e2e/chat.test-util'
+import { LlmUsageGlobalBudget, UserLlmUsageLimit, UserLlmUsageMeter } from '#usage'
 
 const where = { chatId, id: queuedRun.id, userId: owner }
 

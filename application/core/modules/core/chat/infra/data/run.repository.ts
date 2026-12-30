@@ -13,10 +13,11 @@ import {
   UndefinedOr,
 } from 'effect'
 
-import { DbFilter, DbQuery, DbUpdate } from '@app-template/core-packages/db'
 import { Run, RunNotFoundError } from '@app-template/domain/chat'
-import { DatabaseClient, runs, Where, type WhereValue } from '@app-template/kernel/data'
 import { type InsertOf, SchemaRowCodec } from '@app-template/packages/schema'
+
+import { DatabaseClient, runs, Where, type WhereValue } from '#data'
+import { DbFilter, DbQuery, DbUpdate } from '#db'
 
 /** A Run an insert stores, of any status. */
 export type RunInsert = InsertOf<typeof Run>

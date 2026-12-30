@@ -3,10 +3,10 @@ import type { Prompt } from 'effect/ai'
 import { Spy } from 'effect/testing'
 
 import type { ChatTitle } from '@app-template/domain/chat'
-import { LlmError } from '@app-template/kernel/llm/model'
 import { ranWith } from '@app-template/packages/testing'
 
 import { ChatAssistant, type ChatAssistantAnswer } from '#chat/infra/adapters/chat-assistant.llm'
+import { LlmError } from '#llm/model'
 
 /**
  * A fixture: the `LlmError` a case's assistant Fake fails with in place of the LLM's, as a call

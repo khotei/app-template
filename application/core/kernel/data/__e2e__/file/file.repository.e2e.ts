@@ -4,10 +4,10 @@ import { inject } from 'vitest'
 import { assert, describe, layer } from '@effect/vitest'
 import { Array as Arr, Effect, Layer, Option, Stream, Struct } from 'effect'
 
-import { generateStage, layerS3BucketTest } from '@app-template/core-packages/aws/testing/e2e'
 import { png } from '@app-template/packages/testing'
 
-import { FileRepository } from '#kernel/data/file/file.repository'
+import { generateStage, layerS3BucketTest } from '#aws/testing/e2e'
+import { FileRepository } from '#data/file/file.repository'
 
 const fileId = (n: number) => `0192d4e0-7b3a-7c00-8000-${String(n).padStart(12, '0')}`
 

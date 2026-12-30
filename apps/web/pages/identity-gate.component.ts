@@ -2,12 +2,8 @@ import { Number as Num, Schema } from 'effect'
 import { UiSchema } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 
-import { IdentityText } from '@app-template/ui-headless/identity/logic'
-import { Button } from '@app-template/ui-packages/web-kit/button.view'
-import { InlineAlert } from '@app-template/ui-packages/web-kit/card.view'
-import { CenteredPage } from '@app-template/ui-packages/web-kit/centered-page.view'
-import { Icon } from '@app-template/ui-packages/web-kit/icon.view'
-import { Spinner } from '@app-template/ui-packages/web-kit/spinner.view'
+import { IdentityText } from '@app-template/ui/headless/identity'
+import { Button, CenteredPage, Icon, InlineAlert, Spinner } from '@app-template/ui/web-kit'
 
 import { IdentityRecognition } from '#identity'
 

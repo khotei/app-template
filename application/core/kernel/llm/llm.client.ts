@@ -19,10 +19,9 @@ import {
 import { AiError } from 'effect/ai'
 import { HttpBody, type HttpClient } from 'effect/http'
 
-import { AppEnv } from '@app-template/kernel/config'
-
-import { LlmCall } from '#kernel/llm/llm-call'
-import { type LlmRequestUsage, LlmRequestUsageRecorder } from '#kernel/llm/llm-request-usage'
+import { AppEnv } from '#config'
+import { LlmCall } from '#llm/llm-call'
+import { type LlmRequestUsage, LlmRequestUsageRecorder } from '#llm/llm-request-usage'
 
 /** What came of a streamed answer that began. */
 interface StreamedAnswer {

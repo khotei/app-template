@@ -12,13 +12,13 @@ import {
   stranger,
 } from '@app-template/domain/chat/testing'
 import type { UserId } from '@app-template/domain/user'
-import { EntityOrder, type SelectOptionsOf } from '@app-template/kernel/data'
 import { assertSchemaEquals, epoch, ranWith } from '@app-template/packages/testing'
 
 import { UserChatController } from '#chat/controllers/user-chat-controller'
 import type { ChatsSelectOptions, ChatsWhere, ChatWhere } from '#chat/infra/data/chat.repository'
 import type { MessagesWhere, MessageWhere } from '#chat/infra/data/message.repository'
 import type { RunWhere } from '#chat/infra/data/run.repository'
+import { EntityOrder, type SelectOptionsOf } from '#data'
 import {
   recordChatReads,
   recordChatWrites,

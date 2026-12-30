@@ -2,7 +2,7 @@ import { Context, Duration, Effect } from 'effect'
 import { HttpApiBuilder } from 'effect/http-api'
 
 import { Api, Identity, IdentityMiddleware } from '@app-template/api/rest'
-import { IdentityAuthenticator } from '@app-template/modules/identity'
+import { IdentityAuthenticator } from '@app-template/core/identity'
 
 const cookieMaxAge = Duration.days(365)
 

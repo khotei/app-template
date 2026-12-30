@@ -1,10 +1,10 @@
 import { Context, Effect, Layer, Option, type Types } from 'effect'
 
 import type { Chat, ChatContext, ChatNotFoundError } from '@app-template/domain/chat'
-import { EntityOrder } from '@app-template/kernel/data'
 
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'
+import { EntityOrder } from '#data'
 
 /** A chat by its id, of the user `userId` names, so none reads another's context. */
 export type ContextChatWhere = Types.Simplify<Pick<Chat, 'id' | 'userId'>>

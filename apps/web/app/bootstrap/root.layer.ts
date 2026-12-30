@@ -1,8 +1,8 @@
 import { Effect, Layer } from 'effect'
 import { FetchHttpClient } from 'effect/http'
 
-import { ApiClient } from '@app-template/ui-kernel/api-client'
-import { UiEnv } from '@app-template/ui-packages/config'
+import { ApiClient } from '@app-template/ui/api-client'
+import { UiEnv } from '@app-template/ui/config'
 
 /**
  * What `application/ui/modules` and `application/ui/headless` leave open to their host, closed over

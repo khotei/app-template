@@ -4,11 +4,11 @@ import { Spy } from 'effect/testing'
 
 import { MessageNotFoundError } from '@app-template/domain/chat'
 import { chatId, firstMessage, owner } from '@app-template/domain/chat/testing'
-import { LlmError } from '@app-template/kernel/llm/model'
-import { TitleChatUseCase } from '@app-template/modules/chat'
-import { ChatInitialized } from '@app-template/modules/chat/queues'
 import { ranWith, recordLogs } from '@app-template/packages/testing'
 
+import { TitleChatUseCase } from '#chat'
+import { ChatInitialized } from '#chat/queues'
+import { LlmError } from '#llm/model'
 import { ChatInitializedHandler } from '#queues/chat/chat-initialized.handler'
 
 const chatInitialized = new ChatInitialized({ chatId, messageId: firstMessage.id, userId: owner })

@@ -7,7 +7,7 @@ import {
   AskFormMessage,
   AskMessage,
   CreateChat,
-} from '@app-template/ui-headless/chat/logic'
+} from '@app-template/ui/headless/chat'
 
 import { AskField, AskNotice, SendButton } from '#chat/ask-form.view'
 

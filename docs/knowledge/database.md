@@ -2,7 +2,7 @@
 
 How the app stores its records in Postgres: where the tables are declared, how a row becomes a
 domain model, how the schema changes, and how tests get a database. The code:
-`@app-template/core-packages/db`, which knows no table (the client factory `DbClient.make`,
+`@app-template/core/db`, which knows no table (the client factory `DbClient.make`,
 `DbTransaction`, the shared columns and the query helpers); `DatabaseClient.layerClientFromUrl` on
 `DATABASE_URL` in an app's `layerProcess` (`apps/<app>/<app>.layer.ts`),
 `DatabaseClient.layerClientFromAurora`,
@@ -29,7 +29,7 @@ migrations are generated from them.
 - **Names.** A table is declared with `snakeCase.table` from `drizzle-orm/pg-core`, so the
   `camelCase` keys in code (`createdAt`) become `snake_case` columns (`created_at`) with no name
   spelled twice.
-- **Shared columns** come from `@app-template/core-packages/db`: `id()`, a `uuid` primary key with
+- **Shared columns** come from `@app-template/core/db`: `id()`, a `uuid` primary key with
   `DEFAULT uuidv7()`, and `createdAt()` and `updatedAt()`, `timestamptz` columns with no default
   and no `$onUpdate`. A model's insert and update variants make every id and every timestamp
   from the app's clock ([Entities and models](#entities-and-models)), so `TestClock` holds and
@@ -186,7 +186,7 @@ it stored, a chat's and a price's the record with its new `updatedAt`). Rows of 
 commit together are a method each, which their use case commits in one transaction
 ([Transactions](#transactions)), as `RegisterUserUseCase` does a user and its credential
 ([write-opens-no-transaction](../../.claude/rules/data/repositories.md#write-opens-no-transaction)).
-Every method ends with `DbQuery.orDie` from `@app-template/core-packages/db`, but an `update` of one
+Every method ends with `DbQuery.orDie` from `@app-template/core/db`, but an `update` of one
 record or a list, whose statements each do and which ends with `DbUpdate.orDieNotUpdated`.
 
 The models are the codecs on either side: a write encodes the model into the row, the set takes
@@ -203,10 +203,10 @@ behalf takes (a `Pick` of the model's key and owner, `ChatWhere`'s `Pick<Chat, '
 narrowing a caller may leave out is an absent key, never an `Option` nor an `undefined`
 ([absence-spelled-by-its-kind](../../.claude/rules/effect/schemas.md#absence-spelled-by-its-kind)).
 What reaches Drizzle is its filter object, which `Where.encode(where)` of
-`@app-template/kernel/data` makes of that where, inside the repository: an `Option` of none becomes
-`{ isNull: true }`, of some its value, a list `{ in: […] }`, a range (`WhereRange`, `{ from, to }`)
-its bounds `{ gte, lte }` with either left out, a `DateTime` a `Date`, a range's bound too, any
-other value stays itself (`db.query.chats.findMany({ where: Where.encode(where) })`); a field a
+`@app-template/core/data` makes of that where, inside the repository: an `Option` of none
+becomes `{ isNull: true }`, of some its value, a list `{ in: […] }`, a range (`WhereRange`, `{ from,
+to }`) its bounds `{ gte, lte }` with either left out, a `DateTime` a `Date`, a range's bound too,
+any other value stays itself (`db.query.chats.findMany({ where: Where.encode(where) })`); a field a
 caller asks any of those three ways is typed `WhereValue<T>`. Every field of the value becomes a
 condition, so a caller writes its where as a literal of the type's fields, which the compiler
 checks, and never hands a record whole. So a where's operators appear in that one function, never in
@@ -217,7 +217,7 @@ Drizzle throws on the first, and the repository's key refuses the second.
 
 A read that nests a relation or filters on one is a relational query (`db.query.<table>.findFirst`
 and `findMany`), and so is a read that takes its order from its caller: its options are
-`SelectOptionsOf<'<table>'>` of `@app-template/kernel/data`, picked from Drizzle's
+`SelectOptionsOf<'<table>'>` of `@app-template/core/data`, picked from Drizzle's
 `DBQueryConfig` as `orderBy` alone, beside which a read may add a `limit` of its own, as usage's
 `select` requires; a key that picks columns or relations would change the row it returns
 ([repository-question-is-a-where](../../.claude/rules/data/repositories.md#repository-question-is-a-where));

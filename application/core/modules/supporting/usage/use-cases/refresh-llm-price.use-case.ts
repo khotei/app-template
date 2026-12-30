@@ -1,8 +1,8 @@
 import { Array as Arr, Context, Effect, Layer } from 'effect'
 
-import { DbTransaction } from '@app-template/core-packages/db'
 import { type LlmPrice, LlmPriceChanges, LlmPriceFactory } from '@app-template/domain/usage'
 
+import { DbTransaction } from '#db'
 import { LlmPricePageClient } from '#usage/infra/adapters/llm-price-page.client'
 import { LlmPriceRepository } from '#usage/infra/data/llm-price.repository'
 

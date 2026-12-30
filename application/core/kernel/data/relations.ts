@@ -2,11 +2,11 @@ import { type DBQueryConfigRelationsOrderBy, defineRelations } from 'drizzle-orm
 
 import type { Types } from 'effect'
 
-import { chats } from '#kernel/data/chat/chat.table'
-import { messages } from '#kernel/data/chat/message.table'
-import { runs } from '#kernel/data/chat/run.table'
-import { llmUsages } from '#kernel/data/llm/llm-usage.table'
-import { credentials, users } from '#kernel/data/user/user.table'
+import { chats } from '#data/chat/chat.table'
+import { messages } from '#data/chat/message.table'
+import { runs } from '#data/chat/run.table'
+import { llmUsages } from '#data/llm/llm-usage.table'
+import { credentials, users } from '#data/user/user.table'
 
 export const relations = defineRelations(
   { chats, credentials, llmUsages, messages, runs, users },

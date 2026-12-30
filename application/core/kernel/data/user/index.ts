@@ -1,1 +1,1 @@
-export * from '#kernel/data/user/user.table'
+export * from '#data/user/user.table'

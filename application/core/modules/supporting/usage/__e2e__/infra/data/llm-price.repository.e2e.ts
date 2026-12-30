@@ -3,11 +3,11 @@ import { Array as Arr, Effect, Exit, Layer, Order, Schema } from 'effect'
 
 import { LlmPrice, LlmPriceId, LlmPriceNotFoundError } from '@app-template/domain/usage'
 import { sonnet, storedHaiku, storedSonnet } from '@app-template/domain/usage/testing'
-import { DatabaseClient, llmPrices } from '@app-template/kernel/data'
-import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
 import { SchemaRowCodec } from '@app-template/packages/schema'
 import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
 
+import { DatabaseClient, llmPrices } from '#data'
+import { DatabaseClientTest } from '#data/testing/e2e'
 import {
   LlmPriceRepository,
   LlmPricesNotUpdatedError,

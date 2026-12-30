@@ -17,7 +17,6 @@ import {
   stranger,
 } from '@app-template/domain/chat/testing'
 import { LlmUsagePurpose } from '@app-template/domain/usage'
-import { recordBilledOwners } from '@app-template/modules/usage/testing'
 import { assertSchemaEquals, ranWith, recordLogs } from '@app-template/packages/testing'
 
 import type { ChatsSelectOptions, ChatsWhere } from '#chat/infra/data/chat.repository'
@@ -26,6 +25,7 @@ import { TitleChatUseCase } from '#chat/use-cases/title-chat.use-case'
 import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
 import { recordChatWrites, stubMessageRead } from '#testing/chat/chat-repository.test-fake'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
+import { recordBilledOwners } from '#usage/testing'
 
 /** A stub of the chat's read: `first` answers the first one, `later` each one after it. */
 function stubChatReadsInTurn({

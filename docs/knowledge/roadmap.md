@@ -745,7 +745,7 @@ item moves it into its own `Later` and deletes it here.
   is slow or refuses, a restart under load, asks sent together near a limit) have never been run. It
   needs a stub the stack can select, as `LlmClient.layerClientFromKey`
   (`application/core/kernel/llm/llm.client.ts`) takes no address for the provider and the tests'
-  scripted one (`@app-template/kernel/llm/testing`) answers only inside a test's runtime; and a
+  scripted one (`@app-template/core/llm/testing`) answers only inside a test's runtime; and a
   driver that makes the users, asks, follows each Run and counts the statuses, the times, the
   queues' depth and the Runs left active. Ways out for the stub: a small HTTP server and a setting
   for the provider's address (`AnthropicClient.make` takes `apiUrl`), read beside the key, so the

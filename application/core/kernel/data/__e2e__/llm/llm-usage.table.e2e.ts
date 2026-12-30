@@ -3,11 +3,10 @@ import { eq } from 'drizzle-orm'
 import { assert, describe, it } from '@effect/vitest'
 import { Effect } from 'effect'
 
-import { flipSqlError } from '@app-template/core-packages/db/testing/e2e'
-
-import { DatabaseClient } from '#kernel/data/database.client'
-import { llmUsages } from '#kernel/data/llm/llm-usage.table'
-import { users } from '#kernel/data/user/user.table'
+import { DatabaseClient } from '#data/database.client'
+import { llmUsages } from '#data/llm/llm-usage.table'
+import { users } from '#data/user/user.table'
+import { flipSqlError } from '#db/testing/e2e'
 import { DatabaseClientTest } from '#testing/data/e2e/database.test-layer'
 
 const userId = '0192d4e0-7b3a-7c00-8000-0000000000b0'

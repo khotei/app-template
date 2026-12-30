@@ -11,9 +11,8 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 
-import { DbColumn } from '@app-template/core-packages/db'
-
-import { chats } from '#kernel/data/chat/chat.table'
+import { chats } from '#data/chat/chat.table'
+import { DbColumn } from '#db'
 
 export const messageAuthors = ['user', 'assistant'] as const
 

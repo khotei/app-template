@@ -18,9 +18,10 @@ backend's: it closes the ports and starts up.
   them, a union for each method.
 - The ports an interface closes, as `environment-comes-from-the-host` asks, are `HttpClient`, the
   api's address and, once a text shows a time, the time zone; `infra/` and the kernel read them.
-- Entries: `/<module>/domain`, the models and their checks; `/<module>`, the services and the
-  repository, the union of each of its methods and each class of them. Each entry exports a class
-  too that only an inferred type of `application/ui/headless` or of a view names (TS2883).
+- A module's one entry is its `index.ts` (`@app-template/ui/<module>`): the models and their checks,
+  the services and the repository, the union of each of its methods and each class of them. It
+  exports a class too that only an inferred type of `application/ui/headless` or of a view names
+  (TS2883).
 - Its tests aside, it imports `effect` and, of the workspaces, `@app-template/domain/<module>`,
-  `@app-template/ui-kernel` and, in
-  `infra/` alone, `@app-template/api/…`, for the errors of the contract.
+  `#api-client` and, in `infra/` alone, `@app-template/api/…`, for the errors of the
+  contract.

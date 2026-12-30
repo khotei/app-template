@@ -2,10 +2,10 @@ import { Context, Effect, Layer, Option } from 'effect'
 
 import { activeRunStatuses, type AskLimitError, RunLimitPolicy } from '@app-template/domain/chat'
 import type { UserId } from '@app-template/domain/user'
-import { LlmUsageGlobalBudgetLimiter, UserLlmUsageLimiter } from '@app-template/modules/usage'
 
 import { RunRepository } from '#chat/infra/data/run.repository'
 import { UserRunLimit } from '#chat/infra/settings/user-run-limit'
+import { LlmUsageGlobalBudgetLimiter, UserLlmUsageLimiter } from '#usage'
 
 /** Refuses a user's new Run past any limit on an ask: the user's spend, the budget, the Runs in flight. */
 export class RunLimiter extends Context.Service<

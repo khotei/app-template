@@ -11,9 +11,9 @@ Bun, TypeScript and Effect modular monolith of three processes, `server`, `worke
 - Alchemy is imported only in `runtime/`, and in `application/core/{kernel,packages}/` by a file's
   subpath (`@alchemy.run/<pkg>/<Service>/<File>`) inside a static of a client's or a queue list's
   class, a resource and the type that describes it being that static's argument.
-- From outside, a part is `@app-template/<workspace>/<part>` and its `/config`, `/domain`, `/logic`,
-  `/queues`, `/writer`, `/testing`, `/testing/e2e` entries; inside it, or its workspace in `domain/`,
-  `application/ui/` or a web, `#<part>/…` (a kernel's `#kernel/<part>/…`), for tests `#testing/…`.
+- Outside its workspace a part is `@app-template/<workspace>/<path>` (`core/chat`, `ui/api-client`),
+  inside it `#<path>`: its folder's path with no `modules/`, `kernel/`, `packages/`, subdomain type
+  or `web/`; a file of a part is `#<path>/…`, test support `#testing/…`.
 - `repos/` holds the vendored libraries' sources, read-only; every other tracked folder is the
   project's own. A worktree is a copy under `.claude/worktrees/<name>/`.
 - Pinned sources: Effect `repos/effect` (start at `LLMS.md`; a v3 name in `migration/v3-to-v4.md`),

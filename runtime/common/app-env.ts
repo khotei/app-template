@@ -18,10 +18,10 @@ import * as Provider from 'alchemy/Provider'
 import { Resource } from 'alchemy/Resource'
 import { Stage } from 'alchemy/Stage'
 
-import { AlchemyStage, AppEnv, appEnvFileName } from '@app-template/kernel/config'
+import { AlchemyStage, AppEnv, appEnvFileName } from '@app-template/core/config'
 import { type ConfigEntries, ConfigFields } from '@app-template/packages/config'
 import { ConfigWriter } from '@app-template/packages/config/writer'
-import { UiEnv } from '@app-template/ui-packages/config'
+import { UiEnv } from '@app-template/ui/config'
 
 /** What the stack declared that a process of a tree's stage reaches. */
 interface AppEnvSources {

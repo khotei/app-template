@@ -1,7 +1,6 @@
 import { Duration } from 'effect'
 
-import { MessageQueue } from '@app-template/core-packages/aws/queue'
-
+import { MessageQueue } from '#aws/queue'
 import { ChatInitialized, MessageRetried, UserMessageCreated } from '#chat/infra/queues/chat.events'
 
 /** The deliveries of a message its handler fails before it waits in the dead-letter queue. */

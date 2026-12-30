@@ -3,11 +3,11 @@ import { createSelectSchema } from 'drizzle-orm/effect-schema'
 import { assert, describe, it } from '@effect/vitest'
 import { Effect, Schema } from 'effect'
 
-import { flipSqlError } from '@app-template/core-packages/db/testing/e2e'
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
-import { DatabaseClient } from '#kernel/data/database.client'
-import { llmPrices } from '#kernel/data/llm/llm-price.table'
+import { DatabaseClient } from '#data/database.client'
+import { llmPrices } from '#data/llm/llm-price.table'
+import { flipSqlError } from '#db/testing/e2e'
 import { DatabaseClientTest } from '#testing/data/e2e/database.test-layer'
 
 const sonnet = {

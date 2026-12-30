@@ -1,12 +1,12 @@
-export * from '#kernel/data/chat/index'
-export { EntityOrder } from '#kernel/data/data-entity-order'
-export { Where, type WhereRange, type WhereValue } from '#kernel/data/data-where'
+export * from '#data/chat/index'
+export { EntityOrder } from '#data/data-entity-order'
+export { Where, type WhereRange, type WhereValue } from '#data/data-where'
 export {
   type AuroraDatabaseAccess,
   type AuroraDatabaseResource,
   DatabaseClient,
-} from '#kernel/data/database.client'
-export * from '#kernel/data/file/index'
-export * from '#kernel/data/llm/index'
-export type { SelectOptionsOf } from '#kernel/data/relations'
-export * from '#kernel/data/user/index'
+} from '#data/database.client'
+export * from '#data/file/index'
+export * from '#data/llm/index'
+export type { SelectOptionsOf } from '#data/relations'
+export * from '#data/user/index'

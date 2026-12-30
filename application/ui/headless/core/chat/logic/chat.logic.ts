@@ -3,9 +3,9 @@ import { Component, Subscription, UiSchema } from 'effect/ui'
 
 import { ChatId } from '@app-template/domain/chat'
 
-import { ChatNews, ChatNewsPolicy } from '#chat/logic/chat-news.logic'
-import { ChatScreenPolicy } from '#chat/logic/chat-screen.logic'
-import { ListMessages } from '#chat/queries/list-messages.query'
+import { ChatNews, ChatNewsPolicy } from '#headless/chat/logic/chat-news.logic'
+import { ChatScreenPolicy } from '#headless/chat/logic/chat-screen.logic'
+import { ListMessages } from '#headless/chat/queries/list-messages.query'
 
 const ChatLogicMessage = UiSchema.TaggedEnum({ ChangedMessages: {} })
 

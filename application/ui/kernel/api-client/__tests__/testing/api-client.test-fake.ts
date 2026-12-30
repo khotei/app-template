@@ -4,7 +4,7 @@ import { Spy } from 'effect/testing'
 
 import { RequestInvalidError } from '@app-template/api/rest'
 
-import { ApiClient } from '#kernel/api-client/api.client'
+import { ApiClient } from '#api-client/api.client'
 
 /** A fixture: the address of the stand-in api, which a host's settings name. */
 export const apiUrl = 'http://api.test'

@@ -2,13 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
 import { Effect, Layer } from 'effect'
 import { HttpClientError } from 'effect/http'
 
-import {
-  answerDown,
-  answerJson,
-  type ApiAnswer,
-  scriptApi,
-} from '@app-template/ui-kernel/api-client/testing'
-
+import { answerDown, answerJson, type ApiAnswer, scriptApi } from '#api-client/testing'
 import { ChatRepository } from '#chat/infra/chat.repository'
 import {
   apiChat,

@@ -1,6 +1,5 @@
 import { Cause, Context, Effect, Layer, Option, Struct, type Types } from 'effect'
 
-import { DbTransaction } from '@app-template/core-packages/db'
 import {
   type AskLimitError,
   type Chat,
@@ -19,6 +18,7 @@ import { ChatInitialized, UserMessageCreated } from '#chat/infra/queues/chat.eve
 import { ChatInitializedQueue, UserMessageCreatedQueue } from '#chat/infra/queues/chat.queues'
 import { RunLimiter } from '#chat/services/run-limiter'
 import { RunMover } from '#chat/services/run-mover'
+import { DbTransaction } from '#db'
 
 /** A new chat's owner, and the title they gave it, if any. */
 export type CreateChatFields = Types.Simplify<Pick<Chat, 'title' | 'userId'>>

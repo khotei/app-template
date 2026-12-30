@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest'
 
-import { AlchemyStage } from '#kernel/config/config-stage'
+import { AlchemyStage } from '#config/config-stage'
 
 describe('AlchemyStage.buildKind', () => {
   it.each([

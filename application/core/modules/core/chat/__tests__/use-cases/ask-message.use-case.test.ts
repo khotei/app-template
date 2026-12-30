@@ -3,11 +3,6 @@ import { Array as Arr, DateTime, Effect, Layer, Option } from 'effect'
 import { Spy, TestClock } from 'effect/testing'
 
 import {
-  layerMessageQueueTest,
-  recordMessages,
-} from '@app-template/core-packages/aws/queue/testing'
-import { DbTransaction } from '@app-template/core-packages/db'
-import {
   ChatNotFoundError,
   FailedRun,
   QueuedRun,
@@ -25,11 +20,12 @@ import {
   startedRun,
   withNewest,
 } from '@app-template/domain/chat/testing'
-import { UserLlmUsageLimiter } from '@app-template/modules/usage'
 import { assertSchemaEquals, isUuidV7, ranWith } from '@app-template/packages/testing'
 
+import { layerMessageQueueTest, recordMessages } from '#aws/queue/testing'
 import { UserMessageCreated } from '#chat/infra/queues/chat.events'
 import { AskMessageUseCase } from '#chat/use-cases/ask-message.use-case'
+import { DbTransaction } from '#db'
 import {
   BudgetsPassingTest,
   limitReached,
@@ -45,6 +41,7 @@ import {
 } from '#testing/chat/chat-repository.test-fake'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 import { holdCall, idsOf, interruptWhileHeld, runMoves } from '#testing/chat/chat.test-util'
+import { UserLlmUsageLimiter } from '#usage'
 
 /** A chat an ask has reached before. */
 const answeredChat = withNewest(completedRun)

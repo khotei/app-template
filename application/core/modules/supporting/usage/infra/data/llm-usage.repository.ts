@@ -3,16 +3,11 @@ import type { SetRequired } from 'type-fest'
 
 import { Array as Arr, Context, Effect, Layer, type Types } from 'effect'
 
-import { DbFilter, DbQuery } from '@app-template/core-packages/db'
 import { LlmUsage, LlmUsageTotals } from '@app-template/domain/usage'
-import {
-  DatabaseClient,
-  llmUsages,
-  type SelectOptionsOf,
-  Where,
-  type WhereRange,
-} from '@app-template/kernel/data'
 import { type InsertOf, SchemaRowCodec } from '@app-template/packages/schema'
+
+import { DatabaseClient, llmUsages, type SelectOptionsOf, Where, type WhereRange } from '#data'
+import { DbFilter, DbQuery } from '#db'
 
 /** A usage an insert stores, whole, as no read fills any of it. */
 export type LlmUsageInsert = InsertOf<typeof LlmUsage>

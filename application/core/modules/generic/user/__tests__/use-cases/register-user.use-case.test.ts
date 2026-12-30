@@ -2,11 +2,11 @@ import { assert, describe, it } from '@effect/vitest'
 import { Effect, Layer } from 'effect'
 import { Spy } from 'effect/testing'
 
-import { DbTransaction } from '@app-template/core-packages/db'
 import { User } from '@app-template/domain/user'
 import { adaCredential } from '@app-template/domain/user/testing'
 import { epoch, isUuidV7, ranWith } from '@app-template/packages/testing'
 
+import { DbTransaction } from '#db'
 import {
   type UserCredentialInsert,
   type UserInsert,

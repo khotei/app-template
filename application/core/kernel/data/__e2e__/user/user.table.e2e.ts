@@ -4,11 +4,11 @@ import { createSelectSchema } from 'drizzle-orm/effect-schema'
 import { assert, describe, it } from '@effect/vitest'
 import { Effect, Schema } from 'effect'
 
-import { flipSqlError } from '@app-template/core-packages/db/testing/e2e'
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
-import { DatabaseClient } from '#kernel/data/database.client'
-import { credentials, users } from '#kernel/data/user/user.table'
+import { DatabaseClient } from '#data/database.client'
+import { credentials, users } from '#data/user/user.table'
+import { flipSqlError } from '#db/testing/e2e'
 import { DatabaseClientTest } from '#testing/data/e2e/database.test-layer'
 
 const userId = '0192d4e0-7b3a-7c00-8000-0000000000e0'

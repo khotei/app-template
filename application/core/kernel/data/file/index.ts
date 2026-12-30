@@ -4,5 +4,5 @@ export type {
   FileEntityDownloadWhere,
   FileEntityInsert,
   FileEntityWhere,
-} from '#kernel/data/file/file.entity'
-export { FileRepository } from '#kernel/data/file/file.repository'
+} from '#data/file/file.entity'
+export { FileRepository } from '#data/file/file.repository'

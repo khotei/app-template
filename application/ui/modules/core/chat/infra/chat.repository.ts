@@ -9,13 +9,8 @@ import {
   RunLimitReachedError,
 } from '@app-template/api/rest'
 import type { ChatId } from '@app-template/domain/chat'
-import {
-  ApiClient,
-  ApiCodec,
-  ApiError,
-  IdentityUnknownError,
-} from '@app-template/ui-kernel/api-client'
 
+import { ApiClient, ApiCodec, ApiError, IdentityUnknownError } from '#api-client'
 import { UiMessage, UiUserMessage } from '#chat/domain/message/message.model'
 import type { MessageString } from '#chat/domain/message/message.util'
 
