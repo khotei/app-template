@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 548" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 568" role="img" aria-labelledby="title desc">
 <title id="title">The principles behind it</title>
 <desc id="desc">Composition over folding; rules held by review over the build's few guards; one source of truth for data; minimal, then right, then hard; the reasoning committed beside the code.</desc>
 <style>
@@ -33,7 +33,7 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 .hd { fill: var(--line); } .hd-bad { fill: var(--bad); }
 .lbg { fill: var(--bg); } .p-bnd { fill: var(--bnd-f); } .p-beh { fill: var(--beh-f); }
 </style>
-<rect x="0.5" y="0.5" width="959" height="547" rx="12" class="panel"/>
+<rect x="0.5" y="0.5" width="959" height="567" rx="12" class="panel"/>
 <text x="28" y="42" class="h" xml:space="preserve">The principles behind it</text>
 <rect x="28" y="66" width="904" height="82" rx="8" class="box k-neu"/>
 <text x="44" y="96" class="b" xml:space="preserve">Composition over folding</text>
@@ -50,27 +50,28 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <text x="290" y="229" xml:space="preserve">code; a new constraint is a rule a reviewer holds.</text>
 <text x="708" y="189" class="m" xml:space="preserve"><tspan class="code">.claude/rules/</tspan>,</text>
 <text x="708" y="208" class="m" xml:space="preserve"><tspan class="code">bunfig.toml</tspan></text>
-<rect x="28" y="254" width="904" height="82" rx="8" class="box k-neu"/>
+<rect x="28" y="254" width="904" height="102" rx="8" class="box k-neu"/>
 <text x="44" y="284" class="b" xml:space="preserve">One source of truth for data</text>
-<text x="290" y="283" xml:space="preserve"><tspan class="code">kernel/data</tspan> declares every table; a module's domain</text>
-<text x="290" y="303" xml:space="preserve">imports none of it and declares its own values, which</text>
-<text x="290" y="323" xml:space="preserve">a service holds in step with the tables'.</text>
+<text x="290" y="283" xml:space="preserve"><tspan class="code">application/core/kernel/data</tspan> declares every</text>
+<text x="290" y="303" xml:space="preserve">table; a module's domain imports none of it and</text>
+<text x="290" y="323" xml:space="preserve">declares its own values, which a service holds in step</text>
+<text x="290" y="343" xml:space="preserve">with the tables'.</text>
 <text x="708" y="283" class="m" xml:space="preserve"><tspan class="code">principles/records.md</tspan>,</text>
 <text x="708" y="302" class="m" xml:space="preserve"><tspan class="code">data/tables.md</tspan></text>
-<rect x="28" y="348" width="904" height="82" rx="8" class="box k-neu"/>
-<text x="44" y="378" class="b" xml:space="preserve">Minimal, then right, then</text>
-<text x="44" y="399" class="b" xml:space="preserve">hard</text>
-<text x="290" y="377" xml:space="preserve">The whole feature in its smallest form, played end to</text>
-<text x="290" y="397" xml:space="preserve">end; then its design; then the <tspan class="code">Later</tspan> items the owner</text>
-<text x="290" y="417" xml:space="preserve">picks.</text>
-<text x="708" y="377" class="m" xml:space="preserve"><tspan class="code">docs/knowledge/lab.md</tspan> ›</text>
-<text x="708" y="396" class="m" xml:space="preserve">Minimal, right, hard</text>
-<rect x="28" y="442" width="904" height="82" rx="8" class="box k-neu"/>
-<text x="44" y="472" class="b" xml:space="preserve">Reasoning committed</text>
-<text x="44" y="493" class="b" xml:space="preserve">beside the code</text>
-<text x="290" y="471" xml:space="preserve">Each choice with its why and the alternative it</text>
-<text x="290" y="491" xml:space="preserve">rejected, in a <tspan class="code">Decision:</tspan> paragraph of its commit; a</text>
-<text x="290" y="511" xml:space="preserve"><tspan class="code">lab.md</tspan> per ticket.</text>
-<text x="708" y="471" class="m" xml:space="preserve"><tspan class="code">commits.md</tspan>,</text>
-<text x="708" y="490" class="m" xml:space="preserve"><tspan class="code">docs/tickets/</tspan></text>
+<rect x="28" y="368" width="904" height="82" rx="8" class="box k-neu"/>
+<text x="44" y="398" class="b" xml:space="preserve">Minimal, then right, then</text>
+<text x="44" y="419" class="b" xml:space="preserve">hard</text>
+<text x="290" y="397" xml:space="preserve">The whole feature in its smallest form, played end to</text>
+<text x="290" y="417" xml:space="preserve">end; then its design; then the <tspan class="code">Later</tspan> items the owner</text>
+<text x="290" y="437" xml:space="preserve">picks.</text>
+<text x="708" y="397" class="m" xml:space="preserve"><tspan class="code">ai-docs/knowledge/lab.md</tspan></text>
+<text x="708" y="416" class="m" xml:space="preserve">› Minimal, right, hard</text>
+<rect x="28" y="462" width="904" height="82" rx="8" class="box k-neu"/>
+<text x="44" y="492" class="b" xml:space="preserve">Reasoning committed</text>
+<text x="44" y="513" class="b" xml:space="preserve">beside the code</text>
+<text x="290" y="491" xml:space="preserve">Each choice with its why and the alternative it</text>
+<text x="290" y="511" xml:space="preserve">rejected, in a <tspan class="code">Decision:</tspan> paragraph of its commit; a</text>
+<text x="290" y="531" xml:space="preserve"><tspan class="code">lab.md</tspan> per ticket.</text>
+<text x="708" y="491" class="m" xml:space="preserve"><tspan class="code">commits.md</tspan>,</text>
+<text x="708" y="510" class="m" xml:space="preserve"><tspan class="code">ai-docs/tickets/</tspan></text>
 </svg>

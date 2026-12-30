@@ -1,8 +1,10 @@
 ---
 paths:
-  - "application/**/*.ts"
+  - "api/**/*.ts"
   - "apps/**/*.ts"
-  - "kernel/**/*.ts"
+  - "application/ui/**/*.ts"
+  - "application/core/**/*.ts"
+  - "e2e/**/*.ts"
   - "packages/**/*.ts"
   - "runtime/**/*.ts"
   - "scripts/**/*.ts"

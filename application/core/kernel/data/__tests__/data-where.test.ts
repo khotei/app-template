@@ -1,0 +1,55 @@
+import { assert, describe, it } from '@effect/vitest'
+import { DateTime, Option } from 'effect'
+
+import { Where } from '#data/data-where'
+
+describe('Where.encode', () => {
+  it('leaves a plain value as it is', () => {
+    assert.deepStrictEqual(Where.encode({ id: 'a', paid: true }), { id: 'a', paid: true })
+  })
+
+  it('turns an Option of none into a column that is null', () => {
+    assert.deepStrictEqual(Where.encode({ id: 'a', note: Option.none<string>() }), {
+      id: 'a',
+      note: { isNull: true },
+    })
+  })
+
+  it('turns an Option of some into its value', () => {
+    assert.deepStrictEqual(Where.encode({ id: 'a', note: Option.some('gift') }), {
+      id: 'a',
+      note: 'gift',
+    })
+  })
+
+  it('turns a list into any of its values, as a copy', () => {
+    const statuses: ReadonlyArray<'paid' | 'placed'> = ['placed', 'paid']
+
+    const filter = Where.encode({ id: 'a', status: statuses })
+
+    assert.deepStrictEqual(filter, { id: 'a', status: { in: ['placed', 'paid'] } })
+    assert.notStrictEqual(filter.status.in, statuses)
+  })
+
+  it('turns a range into its bounds, each included, one left out when absent', () => {
+    assert.deepStrictEqual(Where.encode({ at: { from: 1 }, id: { from: 'a', to: 'c' } }), {
+      at: { gte: 1 },
+      id: { gte: 'a', lte: 'c' },
+    })
+  })
+
+  it('turns a DateTime into its Date, alone or as a bound of a range', () => {
+    const start = DateTime.makeUnsafe('2026-12-15T10:00:00.000Z')
+    const end = DateTime.makeUnsafe('2026-12-16T10:00:00.000Z')
+
+    const filter = Where.encode({ at: start, during: { from: start, to: end } })
+
+    assert.deepStrictEqual(filter, {
+      at: new Date('2026-12-15T10:00:00.000Z'),
+      during: {
+        gte: new Date('2026-12-15T10:00:00.000Z'),
+        lte: new Date('2026-12-16T10:00:00.000Z'),
+      },
+    })
+  })
+})

@@ -12,7 +12,7 @@ import {
   pipe,
 } from 'effect'
 
-import { AlchemyStage, AppEnv } from '@app-template/kernel/config'
+import { AlchemyStage, AppEnv } from '@app-template/core/config'
 import { ConfigFields } from '@app-template/packages/config'
 import { ConfigWriter } from '@app-template/packages/config/writer'
 

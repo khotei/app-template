@@ -2,12 +2,12 @@
 
 .DEFAULT_GOAL := help
 
-.PHONY: help setup reset worktree worktree-remove app-start app-deploy api-dev workers-dev llm-prices \
+.PHONY: help setup reset worktree worktree-remove app-start app-deploy server-dev workers-dev llm-prices \
   web-dev check docs review-rules lint fmt \
   typecheck test test-unit test-e2e outdated vendor-effect vendor-drizzle vendor-alchemy \
   migration migration-check
 
-DRIZZLE_CONFIG = kernel/data/drizzle.config.ts
+DRIZZLE_CONFIG = application/core/kernel/data/drizzle.config.ts
 
 # The tree's stage, `<app name>_<tree name>`, which make setup (the main tree's, `main`) and
 # make worktree write into .env; every stack of the tree deploys to it, each under its own name.
@@ -51,7 +51,7 @@ reset: ## Destroy the tree's stage, or STAGE=<name>: its app and e2e stacks; pro
 llm-prices: ## Store the prices Anthropic's pricing page lists in the tree's stage's llm_prices
 	$(SCRIPTS) refresh-llm-price
 
-# Run inside the new worktree; what its .env holds: docs/knowledge/tooling.md › Worktrees. bun install
+# Run inside the new worktree; what its .env holds: ai-docs/knowledge/tooling.md › Worktrees. bun install
 # comes first, as a fresh worktree has no node_modules to run the scripts with; without NAME the
 # command asks for it on a terminal, else it fails.
 worktree: ## Name a worktree, install it, write its .env: NAME=<name> [KEEP=1, the branch stays]
@@ -73,8 +73,8 @@ migration: ## Generate a migration from the entities, with no database: NAME=<na
 
 # Two runs: the first shows drizzle-kit's own text, the missing SQL or its report of a rename, but
 # exits 0 on a plain change, so the second's JSON status decides. The first's stdin is closed, else
-# a rename asks on a terminal. Soft here, strict in CI: docs/knowledge/database.md › Migrations.
-migration-check: ## Fail when the table files differ from the migrations (docs/knowledge/database.md › Migrations)
+# a rename asks on a terminal. Soft here, strict in CI: ai-docs/knowledge/database.md › Migrations.
+migration-check: ## Fail when the table files differ from the migrations (ai-docs/knowledge/database.md › Migrations)
 	bunx drizzle-kit generate --config $(DRIZZLE_CONFIG) --explain </dev/null
 	bunx drizzle-kit generate --config $(DRIZZLE_CONFIG) --explain --output json | grep '"status":"no_changes"'
 
@@ -83,7 +83,7 @@ SCRIPTS = bun scripts/main.ts
 
 # MODE picks how the stage runs the apps (scripts/stage/start-app.command.ts): dev, the default,
 # the api and the worker as processes the stack starts, the web as its Vite; local, the resources
-# alone, which the apps started by hand (make api-dev, workers-dev, web-dev) read from
+# alone, which the apps started by hand (make server-dev, workers-dev, web-dev) read from
 # .alchemy/app.env; stack, the api and the worker as Lambdas in floci, the web as its Vite.
 app-start: ## Deploy the tree's stage, or STAGE=<name>, into floci and watch: [MODE=dev|local|stack]; prod and pr-<n> refused
 	$(SCRIPTS) start-app $(STAGE_ARG) $(if $(MODE),--mode $(MODE))
@@ -103,14 +103,14 @@ app-deploy: ## Deploy STAGE=prod or STAGE=pr-<n> to AWS, never a tree's stage: [
 # would not hold across a save.
 TREE_PORT_BASE = $(shell sed -n 's/^PORT_BASE=//p' .env 2>/dev/null)
 
-api-dev: ## Run the api as a process by hand, on the settings make app-start MODE=local writes, its inspector on the tree's port base + 2
-	cd apps/api && $(if $(TREE_PORT_BASE),INSPECT_PORT=$$(( $(TREE_PORT_BASE) + 2 )) )bun run dev
+server-dev: ## Run the api as a process by hand, on the settings make app-start MODE=local writes, its inspector on the tree's port base + 2
+	cd apps/server && $(if $(TREE_PORT_BASE),INSPECT_PORT=$$(( $(TREE_PORT_BASE) + 2 )) )bun run dev
 
 workers-dev: ## Run the workers as a process by hand, on the settings make app-start MODE=local writes, its inspector on the tree's port base + 3
 	cd apps/workers && $(if $(TREE_PORT_BASE),INSPECT_PORT=$$(( $(TREE_PORT_BASE) + 3 )) )bun run dev
 
 web-dev: ## Run the web's Vite by hand on the port past the tree's base, its page calling the api's process
-	cd apps/ui/web && bun run dev
+	cd apps/web && bun run dev
 
 check: typecheck migration-check lint docs test ## Run every gate, the cheapest first
 
@@ -118,12 +118,12 @@ check: typecheck migration-check lint docs test ## Run every gate, the cheapest 
 LYCHEE_IMAGE = lycheeverse/lychee:0.24.2@sha256:eaff3e0a13603c9a701accfcc84f44158bb77bf36ecfa4622b626056c3463892
 
 # git lists the files, as a glob walks node_modules/ and .claude/worktrees/ before any exclude
-# applies. .github/ stays out, as the PR template's links are placeholders, and so does docs/tickets/,
-# as a record keeps its links as they were written.
-DOC_FILES = $(shell git ls-files -co --exclude-standard '*.md' ':!:.github/' ':!:repos/' ':!:docs/tickets/')
+# applies. .github/ stays out, as the PR template's links are placeholders, and so does
+# ai-docs/tickets/, as a record keeps its links as they were written.
+DOC_FILES = $(shell git ls-files -co --exclude-standard '*.md' ':!:.github/' ':!:repos/' ':!:ai-docs/tickets/')
 
 # markdownlint's scope and rules are .misc/lint/markdownlint-cli2.mjs.
-docs: ## Lint the Markdown outside docs/tickets/, then check its links, .github/ apart, down to their headings (Docker running)
+docs: ## Lint the Markdown outside ai-docs/tickets/, then check its links, .github/ apart, down to their headings (Docker running)
 	bunx markdownlint-cli2 --config .misc/lint/markdownlint-cli2.mjs
 	@docker run --rm -v "$(CURDIR):/input:ro" -w /input $(LYCHEE_IMAGE) --offline --no-progress --include-fragments $(DOC_FILES)
 
@@ -156,7 +156,7 @@ test-unit: ## Run the unit tests under __tests__/ (no Docker): [CHANGED=<ref>, o
 
 # The run's setup deploys the e2e stack to the tree's stage, where it stays up between runs. One
 # run per tree at a time.
-test-e2e: ## Run the e2e tests under __e2e__/ and apps/e2e/ on the tree's stage in floci (Docker running): [CHANGED=<ref>, only those its changes reach]; prod and pr-<n> refused
+test-e2e: ## Run the e2e tests under __e2e__/ and e2e/system/ on the tree's stage in floci (Docker running): [CHANGED=<ref>, only those its changes reach]; prod and pr-<n> refused
 	$(SCRIPTS) test-e2e $(STAGE_ARG) $(CHANGED_ARG)
 
 outdated: ## List outdated dependencies in every workspace

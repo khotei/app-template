@@ -1,7 +1,7 @@
 import { Data, Struct } from 'effect'
 import { CliError } from 'effect/cli'
 
-import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
+import { AlchemyStage, type StageKind } from '@app-template/core/config'
 
 /** What a script hands Alchemy's `dev` on a tree's stage: the mode it plans the stack in. */
 export const StageStartEnv = AlchemyStage.schema.mapFields(Struct.pick(['APP_MODE']))

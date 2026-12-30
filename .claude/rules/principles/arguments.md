@@ -1,8 +1,11 @@
 ---
 paths:
-  - "application/**/*.ts"
+  - "domain/**/*.ts"
+  - "application/core/modules/**/*.ts"
   - "apps/**/*.ts"
-  - "kernel/data/**/*.ts"
+  - "application/ui/**/*.ts"
+  - "application/core/queues/**/*.ts"
+  - "application/core/kernel/data/**/*.ts"
   - "scripts/**/*.ts"
 ---
 

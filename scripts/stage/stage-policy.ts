@@ -1,6 +1,6 @@
 import { Effect } from 'effect'
 
-import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
+import { AlchemyStage, type StageKind } from '@app-template/core/config'
 
 import { StageKindError } from '#scripts/stage/stage.model'
 

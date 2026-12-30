@@ -10,7 +10,7 @@ export class AppProcess {
    * the stack hands the process itself.
    */
   static readonly buildCommand = (
-    app: 'api' | 'workers',
+    app: 'server' | 'workers',
     ports: ReturnType<typeof AppEnvResource.buildPorts>,
   ): string =>
     `bun --env-file=../../.env --inspect=localhost:${ports[`${app}Inspector`]}/${app} --watch ${app}.main.ts`
