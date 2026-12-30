@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Layer } from 'effect'
+import { Effect, Layer, Schema } from 'effect'
 import { HttpClientError } from 'effect/http'
 
 import {
@@ -9,6 +9,7 @@ import {
   scriptApi,
 } from '@app-template/ui-kernel/api-client/testing'
 
+import { UiMessage } from '#chat/domain/message/message.model'
 import { ChatRepository } from '#chat/infra/chat.repository'
 import {
   apiChat,
@@ -36,6 +37,9 @@ const recordBody = (answer: ApiAnswer) => {
   }
 }
 
+/** The fields an interface shows: encoding drops the others the api's answer holds. */
+const encodeMessages = Schema.encodeEffect(Schema.Array(UiMessage))
+
 const layerChatRepositoryTest = (answers: Parameters<typeof scriptApi>[0]) =>
   ChatRepository.layer.pipe(Layer.provide(scriptApi(answers).layer))
 
@@ -62,7 +66,10 @@ describe('ChatRepository', () => {
 
         const asked = yield* chats.askMessage({ chatId, text: firstQuestion })
 
-        assert.containSubset(asked, firstMessage)
+        assert.deepStrictEqual(
+          yield* encodeMessages([asked]),
+          yield* encodeMessages([firstMessage]),
+        )
         assert.deepStrictEqual(yield* sent, { text: firstQuestion })
       }).pipe(Effect.provide(layerChatRepositoryTest({ [`POST ${messagesPath}`]: [answer] })))
     })
@@ -75,7 +82,10 @@ describe('ChatRepository', () => {
 
         const messages = yield* chats.listMessages({ chatId })
 
-        assert.containSubset(messages, repliedMessages)
+        assert.deepStrictEqual(
+          yield* encodeMessages(messages),
+          yield* encodeMessages(repliedMessages),
+        )
       }).pipe(
         Effect.provide(
           layerChatRepositoryTest({

@@ -11,11 +11,11 @@ interface is its host, as a process is the backend's: it closes the ports and st
   comes with the first flow two Commands share.
 - Order inside a module: `domain/` ← `infra/` ← `services/`.
 - Of a module, the ids, the statuses and the checks are `domain/`'s, taken from its entry and never
-  exported again. A model is the domain's too, `Ui<Model>`: its json variant of the fields an
-  interface shows, by their names there, as the contract's `Api<Model>` is all that is sent. The api
-  is read as a database is, by `infra/` alone. An error is not
-  declared: a repository's file exports the errors its calls end in, as the client raises them, a
-  union for each method.
+  exported again. A model is declared here as `Ui<Model>`, made of the domain's json variant: the
+  fields an interface shows, by the domain's names, as the contract's `Api<Model>` is all that is
+  sent. The api is read as a database is, by `infra/` alone. An error is not declared: a
+  repository's file exports the errors its calls end in, as the client raises them, a union for
+  each method.
 - The ports an interface closes, as `environment-comes-from-the-host` asks, are `HttpClient`, the
   api's address and, once a text shows a time, the time zone; `infra/` and the kernel read them.
 - Entries: `/<module>/domain`, the models and policies; `/<module>`, the services and the

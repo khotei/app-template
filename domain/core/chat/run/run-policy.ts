@@ -7,7 +7,7 @@ export class RunPolicy {
   /** A Run still in flight, told by its status alone, so an interface asks it too. */
   static readonly isActive = <R extends Pick<Run, 'status'>>(
     run: R,
-  ): run is Extract<R, Pick<ActiveRun, 'status'>> => Arr.contains(activeRunStatuses, run.status)
+  ): run is Pick<ActiveRun, 'status'> & R => Arr.contains(activeRunStatuses, run.status)
 
   /** A Run no worker has taken yet, the one a reply starts. */
   static readonly isQueued = Run.isAnyOf(['queued'])
