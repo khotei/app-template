@@ -50,17 +50,17 @@ describe('ChatMessagePromptBuilder.buildContextMessages', () => {
   })
 })
 
-describe('ChatMessagePromptBuilder.buildContext', () => {
+describe('ChatMessagePromptBuilder.buildPrompt', () => {
   const ofWhat = userMessageAt(3, 'Of what?')
 
   it('sends the messages of an uncut chat as they are', () => {
-    assert.deepStrictEqual(ChatMessagePromptBuilder.buildContext(Option.none(), [ofWhat]), [ofWhat])
+    assert.deepStrictEqual(ChatMessagePromptBuilder.buildPrompt(Option.none(), [ofWhat]), [ofWhat])
   })
 
   it("opens a cut chat's messages with the summary its context holds", () => {
     const context = { compacted: 'They spoke of a photo.', headMessageId: ofWhat.id }
 
-    assert.deepStrictEqual(ChatMessagePromptBuilder.buildContext(Option.some(context), [ofWhat]), [
+    assert.deepStrictEqual(ChatMessagePromptBuilder.buildPrompt(Option.some(context), [ofWhat]), [
       {
         author: 'user',
         text: 'Earlier messages of this conversation are not shown to you. A summary of them:\n\nThey spoke of a photo.',
@@ -73,7 +73,7 @@ describe('ChatMessagePromptBuilder.buildContext', () => {
     const whatIsThis = userMessageAt(1, 'What is this?', cancelledRun)
 
     assert.deepStrictEqual(
-      ChatMessagePromptBuilder.buildContext(Option.none(), [whatIsThis, ofWhat]),
+      ChatMessagePromptBuilder.buildPrompt(Option.none(), [whatIsThis, ofWhat]),
       [
         whatIsThis,
         { author: 'user', text: '[The user stopped this request before it was answered]' },

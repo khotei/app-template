@@ -9,32 +9,32 @@ import { MessageText } from '#chat/domain/message/message.util'
 
 /** What the chat asks a language model for, each prompt whole: its instructions and its messages. */
 export class ChatPromptBuilder {
-  /** The next message of a chat, after `messages`, the chat's from where `context` starts. */
+  /** The next message of a chat, after `messages`, the chat's from where `compacted` starts. */
   static readonly buildReplyPrompt = (
-    context: Option.Option<ChatContext>,
+    compacted: Option.Option<ChatContext>,
     messages: ReadonlyArray<Message>,
   ): Prompt.Prompt =>
     pipe(
-      ChatMessagePromptBuilder.buildContext(context, messages),
+      ChatMessagePromptBuilder.buildPrompt(compacted, messages),
       Arr.map(({ author, text }) => ({ content: text, role: author })),
       Prompt.make,
       Prompt.setSystem(ChatSystemPrompt.replyPrompt),
     )
 
   /**
-   * A summary of the same context, `messages` after the summary `context` holds: one user message,
+   * A summary of the same context, `messages` after the summary `compacted` holds: one user message,
    * the conversation as a transcript, apart from the request, so neither a folded user message nor
    * the model reads the request as the user's words.
    */
   static readonly buildSummaryPrompt = (
-    context: Option.Option<ChatContext>,
+    compacted: Option.Option<ChatContext>,
     messages: ReadonlyArray<Message>,
   ): Prompt.Prompt =>
     pipe(
       [
         '<conversation>',
         ...Arr.map(
-          ChatMessagePromptBuilder.buildContext(context, messages),
+          ChatMessagePromptBuilder.buildPrompt(compacted, messages),
           ({ author, text }) => `<message author="${author}">\n${text}\n</message>`,
         ),
         '</conversation>',

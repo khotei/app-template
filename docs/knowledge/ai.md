@@ -61,7 +61,7 @@ graph LR
 A chat's context is what its reply sends the language model, read once per reply by
 `ChatContextReader.read`: the chat, then its messages from the start the chat stores
 (`messages.select` with `id: { from }`), opened by the latest summary of those before it, which
-`ChatMessagePromptBuilder.buildContext` puts first as a user message. It also follows each question
+`ChatMessagePromptBuilder.buildPrompt` puts first as a user message. It also follows each question
 left unanswered with a label, `[The user stopped this request before it was answered]` for a
 cancelled Run, `[This request failed with an error and was not answered]` for a failed one: a fact,
 no instruction. `ChatPromptBuilder.buildReplyPrompt` makes that list the reply's prompt, which the

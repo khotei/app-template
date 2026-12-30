@@ -42,23 +42,24 @@ export class ChatMessagePromptBuilder {
     })
 
   /**
-   * The whole context: `messages`, the chat's from where `context` starts, each as it is sent,
-   * opened by a user's message that holds the context's summary, once the chat holds a context.
+   * The messages of a prompt over the chat's context: `messages`, the chat's from where
+   * `compacted` starts, each as it is sent, opened by a user's message that holds its summary, once
+   * the chat holds one.
    */
-  static readonly buildContext = (
-    context: Option.Option<ChatContext>,
+  static readonly buildPrompt = (
+    compacted: Option.Option<ChatContext>,
     messages: ReadonlyArray<Message>,
   ): ReadonlyArray<ContextMessage> => {
     const sent = Arr.flatMap(messages, (message) =>
       ChatMessagePromptBuilder.buildContextMessages(message),
     )
 
-    return Option.match(context, {
+    return Option.match(compacted, {
       onNone: () => sent,
-      onSome: ({ compacted }) =>
+      onSome: (context) =>
         Arr.prepend(sent, {
           author: 'user',
-          text: `${ChatMessagePromptBuilder.summaryLead}\n\n${compacted}`,
+          text: `${ChatMessagePromptBuilder.summaryLead}\n\n${context.compacted}`,
         }),
     })
   }
