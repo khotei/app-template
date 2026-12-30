@@ -1,5 +1,6 @@
 import { describe, it } from '@effect/vitest'
 import { Effect, Option } from 'effect'
+import { Component } from 'effect/ui'
 import { HtmlCommand } from 'effect/ui/html'
 import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing'
 import { Locator } from 'effect/ui/testing'
@@ -19,7 +20,7 @@ import {
 import { AskMessage, CreateChat } from '@app-template/ui/headless/chat'
 
 import { AskFormNoDeps } from '#chat/elements/ask-form/ask-form.component'
-import { showAskNotice } from '#chat/elements/ask-form/ask-form.view'
+import { askNoticeRef } from '#chat/elements/ask-form/ask-form.view'
 
 const field = HtmlLocator.role('textbox', { name: 'Message' })
 const notice = HtmlLocator.role('status')
@@ -109,7 +110,12 @@ describe('AskForm', () => {
         .type(field, text)
         .submit(field)
         .fail(AskMessage, error)
-        .expectExact(showAskNotice)
+        .expectExact(
+          HtmlCommand.scrollIntoView(askNoticeRef, () => Component.noop, {
+            behavior: 'instant',
+            block: 'nearest',
+          }),
+        )
         .resolve(HtmlCommand.ScrollIntoView, { found: true })
         .expect(notice)
         .toHaveText(said)

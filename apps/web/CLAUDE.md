@@ -7,7 +7,7 @@
   their models and the checks of a draft in `application/ui/modules`, their queries, Commands,
   screens' states and texts in `application/ui/headless`, the look in `web-kit` of
   `application/ui/packages`. A module of the web puts these together, a feature composes modules for
-  one use, a page composes features.
+  one use, a page composes features, and takes a module's piece itself where no feature adds to it.
   One import goes up: a link anywhere is printed by the route union in `pages/`, so that file
   imports nothing of the web and is the one file of `pages/` a feature imports.
 - `app/` starts the web:
@@ -21,8 +21,8 @@
     calls the api or acts for a user at its start: a component drawn in the browser does. What
     became of the web's calls of the api a component hears by `ApiFailure` of
     `application/ui/headless`, over the kernel's client, which no client of the web's own wraps.
-- `pages/` holds the route union, a folder for each route with its `.page`, which draws components
-  of features, the component over them, which draws the open route's page and what stands over every
+- `pages/` holds the route union, a folder for each route with its `.page`, which draws
+  features, the component over them, which draws the open route's page and what stands over every
   page (the notices), and the frame around the page: the document's `main` and the side panel beside
   it, a drawer on a phone, whose elements are a `.view`. The frame is drawn before the user is
   known, by the server too, so nothing in it but its slot calls the api for one: that slot holds the
@@ -30,19 +30,20 @@
   over the pages leaves open what its features call, for the root in `app/bootstrap/` to close.
 - A module `modules/<type>/<module>/` is what the web knows of one subject (`chat`) wherever it is
   drawn, reached by its `index.ts` as `#<module>`. It takes the type and the name of the module of
-  `application/ui/headless` it draws, and composes that one, its models and `web-kit`. Each of its
-  parts has a folder `elements/<element>/`, its `.component` and `.view` together, named as the
-  folder of its logic in `elements/` of `application/ui/headless`. It knows no route, page or
-  feature: it leaves out the place, the gaps around it and a text one page alone says, and exports
-  the parts of a ready piece beside it (`AskForm` and its `AskFormBox`).
+  `application/ui/headless` it draws, and composes that one, its models and `web-kit`; `api-failure`
+  alone takes of effect/ui's kit the provider it sends its notices to. Each of its parts has a
+  folder `elements/<element>/`, its `.component` and `.view` together, named as the folder of its
+  logic in `application/ui/headless` where it has one. It knows no route, page or feature: it leaves
+  out the place, the gaps around it and a text one page alone says, and exports the parts of a ready
+  piece beside it (`AskForm` and its `AskFormBox`).
 - A feature `features/<name>/` is a use of modules for one place, what changes together and could be
   removed alone, reached by its `index.ts` as `#features/<name>`: what stands where, in which state,
   and what this place adds (`Suggestions` under the form of a new chat). At its top stand that index
   and its `.component`; a part it adds has a folder `elements/<element>/`. No feature imports
   another: a state two need is in `application/ui/headless`, a piece two need is a module's, or
   `web-kit`'s where it says nothing of a module, and the page draws them side by side.
-- A new module adds its two lines to the `imports` of `package.json`; a new feature adds one, and
-  one to the web's zones in the `[lint]` of `bunfig.toml`.
+- A new module adds its two lines to the `imports` of `package.json`, a new feature one, and each its
+  own to the web's zones in the `[lint]` of `bunfig.toml`.
 - A `.component` of a module or a feature stands over a logic, a query or a Command of
   `application/ui/headless`, adds what the browser alone does (focus, scroll), and is provided its
   layers with `{ server: false }`, so the browser alone asks the api, at the address a browser

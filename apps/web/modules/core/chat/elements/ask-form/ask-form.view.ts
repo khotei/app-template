@@ -27,7 +27,7 @@ export const AskFormKeyMessage = UiSchema.TaggedEnum({ RepeatedEnter: {} })
 const askFieldRef = Html.ref('AskForm.field', 'textarea')
 
 /** What the form says, for the Command that brings it into sight. */
-const askNoticeRef = Html.ref('AskForm.notice', 'div')
+export const askNoticeRef = Html.ref('AskForm.notice', 'div')
 
 export const focusAskField = HtmlCommand.focus(askFieldRef, () => Component.noop)
 

@@ -23,6 +23,7 @@ const openName = 'Open the chat list'
 
 const panelLooks = { open: 'w-70 rounded-xl', rail: 'w-17 rounded-2xl' } as const
 const columnLooks = { open: 'w-70 gap-4 p-1.5', rail: 'w-17 gap-2 px-1.5 pt-4 pb-3' } as const
+const guestLooks = { open: 'h-14 px-3', rail: 'h-11 px-2.5' } as const
 const headLooks = { open: 'justify-between pt-1.5 pl-3', rail: 'flex-col gap-4' } as const
 
 const Brand = <M>(h: Html.H<M>, { narrow }: { readonly narrow: boolean }) =>
@@ -84,7 +85,7 @@ export const SidePanel = <M>(
             label: newChatName,
           }),
         ),
-        h.div.class('mt-auto').children(GuestCard(h, { narrow: !open })),
+        h.div.class('mt-auto').children(GuestCard(h, { narrow: !open }).class(guestLooks[form])),
       ),
     )
 }
@@ -110,5 +111,8 @@ export const SidePanelDrawer = <M>(
         ),
       h.div
         .class('mt-auto flex flex-col gap-4')
-        .children(NewChatRow(h).on('click', onNewChat), GuestCard(h, { narrow: false })),
+        .children(
+          NewChatRow(h).on('click', onNewChat),
+          GuestCard(h, { narrow: false }).class(guestLooks.open),
+        ),
     )
