@@ -1,11 +1,8 @@
 ---
 paths:
-  - "api/**/*.ts"
-  - "domain/**/*.ts"
   - "application/**/*.ts"
   - "apps/**/*.ts"
   - "core/queues/**/*.ts"
-  - "e2e/**/*.ts"
   - "scripts/**/*.ts"
 ---
 

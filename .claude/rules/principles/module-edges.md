@@ -35,8 +35,8 @@ paths:
 ### no-interface-before-a-second-implementation
 - **Subject:** a service over a client or over a storage access (a language model, a bucket, a
   payment gateway, a repository), and any interface declared in front of it. A client is a
-  library's object that talks to an outside system; a port is an interface the domain declares, in
-  its own words, for something outside that two or more implementations fill.
+  library's object that talks to an outside system; a port is an interface a module's flows
+  declare, in the domain's words, for something outside that two or more implementations fill.
 - **Requirement:** no separate interface stands in front of its one implementation: it is its own
   service with its construction, a test provides another construction of that service, and the
   port comes with the second real implementation.
