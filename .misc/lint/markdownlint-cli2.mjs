@@ -1,4 +1,4 @@
-// The doc lint (`make docs`): the Markdown outside docs/tickets/ and repos/, held to the width
+// The doc lint (`make docs`): the Markdown outside ai-docs/tickets/ and repos/, held to the width
 // and to the four rules below; every other markdownlint rule is off.
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
@@ -28,9 +28,9 @@ const PATH = new RegExp(
   `^(${tops.map((top) => top.replace(/[.]/g, '[.]')).join('|')})(/[A-Za-z0-9._-]+)*/?$`,
 )
 // Named on purpose, absent on purpose: the folders the docs forbid.
-const ABSENT = ['docs/adr/', 'docs/superpowers/', '.claude/commands/']
+const ABSENT = ['.claude/commands/']
 // The roadmap plans files not built yet.
-const ROADMAP = 'docs/knowledge/roadmap.md'
+const ROADMAP = 'ai-docs/knowledge/roadmap.md'
 // The instruction files Claude reads, and a source path in one: a span with a `/` that ends in
 // .ts, .tsx or .json and holds no placeholder or glob; a package specifier (`@<scope>/…`) passes.
 // It fails whether the file exists or not: a source path in an instruction is an instance a rename
@@ -145,7 +145,7 @@ export default {
   // the repo's other ones are all in repos/.
   gitignore: '.gitignore',
   globs: ['**/*.md'],
-  ignores: ['.git/**', 'docs/tickets/**', 'repos/**'],
+  ignores: ['.git/**', 'ai-docs/tickets/**', 'repos/**'],
   noBanner: true,
   noInlineConfig: true,
   noProgress: true,

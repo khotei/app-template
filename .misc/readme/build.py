@@ -647,10 +647,10 @@ def principles():
          "`principles/records.md`, `data/tables.md`"),
         ("Minimal, then right, then hard",
          "The whole feature in its smallest form, played end to end; then its design; then the `Later` items the owner picks.",
-         "`docs/knowledge/lab.md` › Minimal, right, hard"),
+         "`ai-docs/knowledge/lab.md` › Minimal, right, hard"),
         ("Reasoning committed beside the code",
          "Each choice with its why and the alternative it rejected, in a `Decision:` paragraph of its commit; a `lab.md` per ticket.",
-         "`commits.md`, `docs/tickets/`"),
+         "`commits.md`, `ai-docs/tickets/`"),
     ]
     y = 66
     kinds = ["neu"] * 5

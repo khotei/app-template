@@ -39,8 +39,8 @@ plain text; the list of chats, a rename, a delete and the retry are in the api a
 A failed Run keeps the full text of what ended it in its row, and no response carries it.
 
 How the transaction and the events work:
-[database.md › The sends](docs/knowledge/database.md#the-sends),
-[aws.md › Queues](docs/knowledge/aws.md#queues).
+[database.md › The sends](ai-docs/knowledge/database.md#the-sends),
+[aws.md › Queues](ai-docs/knowledge/aws.md#queues).
 
 ## 🚀 Quick start
 
@@ -68,7 +68,7 @@ chat's context may hold in `domain/core/chat/chat-context/chat-context-policy.ts
 
 `make app-start` deploys the tree's stage of the Alchemy stack into floci, writes the addresses
 of what it declared to `.alchemy/app.env`, and runs the apps in one of three modes
-([tooling.md › Run and debug](docs/knowledge/tooling.md#run-and-debug)):
+([tooling.md › Run and debug](ai-docs/knowledge/tooling.md#run-and-debug)):
 
 | Mode | Run | The api and the worker | The web |
 |---|---|---|---|
@@ -92,11 +92,11 @@ Your `.env` holds what only you know (`ANTHROPIC_API_KEY`), and the tree's stage
 URL with its password, the queue's URL, the ports; it is mode 0600 and gitignored, and `make reset`
 removes it. A variable your shell exports wins over both files under `make server-dev`: when an app
 reaches the wrong place, start there ([tooling.md ›
-Environment](docs/knowledge/tooling.md#environment)).
+Environment](ai-docs/knowledge/tooling.md#environment)).
 
 Each git worktree gets its own stage, ports and files with `make worktree NAME=<name>`, and two run
 `make app-start` and `make test-e2e` side by side on the one floci container ([tooling.md ›
-Worktrees](docs/knowledge/tooling.md#worktrees)). The ports below are the main tree's; a worktree's
+Worktrees](ai-docs/knowledge/tooling.md#worktrees)). The ports below are the main tree's; a worktree's
 are past its `PORT_BASE`.
 
 | Process | URL | Try |
@@ -124,7 +124,7 @@ curl -s -b jar localhost:3000/chats/<chatId>/messages
 ```
 
 Ctrl-C stops the watch and keeps the stage; `make reset` destroys it whole. When `make app-start`
-fails: [aws.md › When the stand fails](docs/knowledge/aws.md#when-the-stand-fails).
+fails: [aws.md › When the stand fails](ai-docs/knowledge/aws.md#when-the-stand-fails).
 
 ## 🗺️ The repository as a system
 
@@ -145,8 +145,8 @@ changes it.
 | `application/core/kernel/` | the settings and the language model's client (`config`, `llm`) and `application/core/kernel/data`: every table and migration, and the bucket's repository |
 | `packages/` | generic tools that know no app, for every side: the codecs and the id schema (`schema`), settings (`config`), test helpers |
 | `runtime/` | the Alchemy stacks (`app.stack.ts`, `app.e2e.stack.ts`); in `apps/`, each app as the stack declares it: the api's and the worker's Lambdas with their inits, the web's site; in `templates/`, the kinds of resource, which know no app (`AuroraDatabase`); in `resources/`, their instances, this app's resources named for their role: the database (each queue by `SQSQueue` for each queue of the app's list); in `common/`, the templates' base class, the processes' commands and env file, and the project's name |
-| `docs/knowledge/` | how the system works today, for a person to read: architecture, data, AWS, AI, telemetry, tooling, testing, regression, process, glossary, roadmap |
-| `docs/tickets/` | one folder per open ticket: its `lab.md` (intent, steps, shapes, decisions); a finished ticket's folder is removed and stays in `git log` |
+| `ai-docs/knowledge/` | how the system works today, background for the agents and for you: architecture, data, AWS, AI, telemetry, tooling, testing, regression, process, glossary, roadmap |
+| `ai-docs/tickets/` | one folder per open ticket: its `lab.md` (intent, steps, shapes, decisions); a finished ticket's folder is removed and stays in `git log` |
 | `.claude/` | the agent toolkit: the project's `CLAUDE.md`, skills, agents, hooks, rules and settings |
 | `repos/` | the vendored libraries' sources at the pinned versions, to read rather than guess |
 | `CLAUDE.md` in a folder | the rules of that layer, written for the agent and short enough for you |
@@ -169,11 +169,11 @@ refuses the rest. The rules a change most often breaks:
 
 - no rule outside the modules
   ([domain-lives-in-modules](.claude/rules/principles/modules.md#domain-lives-in-modules));
-- no lock but a write guard ([database.md › Guards](docs/knowledge/database.md#guards));
+- no lock but a write guard ([database.md › Guards](ai-docs/knowledge/database.md#guards));
 - no event sent before the commit of what it reads
-  ([database.md › The sends](docs/knowledge/database.md#the-sends));
+  ([database.md › The sends](ai-docs/knowledge/database.md#the-sends));
 - no service in the browser
-  ([architecture.md › Boundary guards](docs/knowledge/architecture.md#boundary-guards)).
+  ([architecture.md › Boundary guards](ai-docs/knowledge/architecture.md#boundary-guards)).
 
 From a model's rules up to a handler, each kind of code is built on the ones before it:
 
@@ -192,7 +192,7 @@ never an edit of it:
 
 One name crosses the layers: a model's files read from the data outward, table and
 repository, then model and service, then the api's HTTP group and handler. Every file of `chat`:
-[architecture.md › Where things live](docs/knowledge/architecture.md#where-things-live). Why each
+[architecture.md › Where things live](ai-docs/knowledge/architecture.md#where-things-live). Why each
 boundary holds: the Purpose of each rule in `.claude/rules/`; why a past choice was made: the
 `Decision:` paragraph of the commit that made it.
 
@@ -228,23 +228,23 @@ What keeps the agents honest:
   width="830">
 
 The code and the process follow the same five principles, each held in the document named beside
-it. Why the process is cut so: [lab.md](docs/knowledge/lab.md).
+it. Why the process is cut so: [lab.md](ai-docs/knowledge/lab.md).
 
 ## 🛠️ Daily development
 
 | To | Run | More |
 |---|---|---|
-| run every gate before a commit | `make check` (Docker running) | [tooling.md › Commands](docs/knowledge/tooling.md#commands) |
-| run the app, or debug its code | `make app-start`, the api's and the worker's inspectors on; `make app-start MODE=local`, then `make server-dev`, `make workers-dev`, `make web-dev` | [tooling.md › Run and debug](docs/knowledge/tooling.md#run-and-debug) |
-| run the unit suites only, in seconds | `make test-unit` | [tooling.md › Tests](docs/knowledge/tooling.md#tests) |
-| run one test file or one test | `vitest` on the file, with `-t` | [tooling.md › Commands](docs/knowledge/tooling.md#commands) |
-| fix formatting and import order | `make fmt` | [tooling.md › Troubleshooting](docs/knowledge/tooling.md#troubleshooting) |
-| change a table | edit its `.table.ts`, regenerate the one `init` migration, rebuild the local database | [database.md › Migrations](docs/knowledge/database.md#migrations) |
-| start over with an empty database | `make reset && make app-start` | [tooling.md › Environment](docs/knowledge/tooling.md#environment) |
-| work on two branches at once | a worktree with its own stage | [tooling.md › Worktrees](docs/knowledge/tooling.md#worktrees) |
-| learn why a check failed | the symptom table | [tooling.md › Troubleshooting](docs/knowledge/tooling.md#troubleshooting) |
-| learn why a commit or a push was rejected | the hooks; never `--no-verify` | [tooling.md › Git hooks and CI](docs/knowledge/tooling.md#git-hooks-and-ci) |
-| write a test | the kinds, where each goes, and time in `it.effect`; which seam and which double | [tooling.md › Tests](docs/knowledge/tooling.md#tests), [testing.md](docs/knowledge/testing.md) |
+| run every gate before a commit | `make check` (Docker running) | [tooling.md › Commands](ai-docs/knowledge/tooling.md#commands) |
+| run the app, or debug its code | `make app-start`, the api's and the worker's inspectors on; `make app-start MODE=local`, then `make server-dev`, `make workers-dev`, `make web-dev` | [tooling.md › Run and debug](ai-docs/knowledge/tooling.md#run-and-debug) |
+| run the unit suites only, in seconds | `make test-unit` | [tooling.md › Tests](ai-docs/knowledge/tooling.md#tests) |
+| run one test file or one test | `vitest` on the file, with `-t` | [tooling.md › Commands](ai-docs/knowledge/tooling.md#commands) |
+| fix formatting and import order | `make fmt` | [tooling.md › Troubleshooting](ai-docs/knowledge/tooling.md#troubleshooting) |
+| change a table | edit its `.table.ts`, regenerate the one `init` migration, rebuild the local database | [database.md › Migrations](ai-docs/knowledge/database.md#migrations) |
+| start over with an empty database | `make reset && make app-start` | [tooling.md › Environment](ai-docs/knowledge/tooling.md#environment) |
+| work on two branches at once | a worktree with its own stage | [tooling.md › Worktrees](ai-docs/knowledge/tooling.md#worktrees) |
+| learn why a check failed | the symptom table | [tooling.md › Troubleshooting](ai-docs/knowledge/tooling.md#troubleshooting) |
+| learn why a commit or a push was rejected | the hooks; never `--no-verify` | [tooling.md › Git hooks and CI](ai-docs/knowledge/tooling.md#git-hooks-and-ci) |
+| write a test | the kinds, where each goes, and time in `it.effect`; which seam and which double | [tooling.md › Tests](ai-docs/knowledge/tooling.md#tests), [testing.md](ai-docs/knowledge/testing.md) |
 
 <img src=".misc/readme/rules-and-style.svg"
   alt="The folders of .claude/rules by layer and library, what a name and its body say, the
@@ -259,13 +259,13 @@ name and its body say, the file names and the two kinds of error.
 
 Each addition has a checklist, written from the data outward and test first:
 
-- an entity and its model: [architecture.md › Add a new entity](docs/knowledge/architecture.md#add-a-new-entity);
-- a module: [architecture.md › Add a module](docs/knowledge/architecture.md#add-a-module);
+- an entity and its model: [architecture.md › Add a new entity](ai-docs/knowledge/architecture.md#add-a-new-entity);
+- a module: [architecture.md › Add a module](ai-docs/knowledge/architecture.md#add-a-module);
 - a database's, bucket's or queue's client:
-  [architecture.md › Add a database, bucket or queue client](docs/knowledge/architecture.md#add-a-database-bucket-or-queue-client);
+  [architecture.md › Add a database, bucket or queue client](ai-docs/knowledge/architecture.md#add-a-database-bucket-or-queue-client);
 - an AWS resource, local and deployed alike:
-  [aws.md › Adding a resource](docs/knowledge/aws.md#adding-a-resource);
-- a dependency or a workspace: [tooling.md › Dependencies](docs/knowledge/tooling.md#dependencies).
+  [aws.md › Adding a resource](ai-docs/knowledge/aws.md#adding-a-resource);
+- a dependency or a workspace: [tooling.md › Dependencies](ai-docs/knowledge/tooling.md#dependencies).
 
 <img src=".misc/readme/patterns.svg"
   alt="Six shapes from chat: a guarded move through RunRepository.update, a move typed by its source
@@ -280,27 +280,27 @@ New code repeats these six shapes from `chat`, each shortened from its file.
 
 On GitHub, *Use this template* starts a new project from `main`. The checklist of what to rename,
 delete and keep afterwards is planned as the roadmap's
-[`template-handoff`](docs/knowledge/roadmap.md#12-template-handoff). What is built next, and in
-which order: [roadmap.md](docs/knowledge/roadmap.md).
+[`template-handoff`](ai-docs/knowledge/roadmap.md#12-template-handoff). What is built next, and in
+which order: [roadmap.md](ai-docs/knowledge/roadmap.md).
 
 ## 📚 Where to read next
 
 | Question | Document |
 |---|---|
-| How do I run, debug, test, add a dependency or a workspace? Why did a check fail? | [docs/knowledge/tooling.md](docs/knowledge/tooling.md) |
-| Which layer does my code belong to, and what may it import? | [docs/knowledge/architecture.md](docs/knowledge/architecture.md) |
-| How are records stored, guarded, migrated and tested? | [docs/knowledge/database.md](docs/knowledge/database.md) |
-| How are S3 and SQS reached, locally and on AWS? | [docs/knowledge/aws.md](docs/knowledge/aws.md) |
-| How does the assistant ask the language model for a reply or a title? | [docs/knowledge/ai.md](docs/knowledge/ai.md) |
-| How do I follow one message through the api and the worker? | [docs/knowledge/observability.md](docs/knowledge/observability.md) |
-| Which kind of test does a behaviour need, which double does a case take, and what is not worth testing? | [docs/knowledge/testing.md](docs/knowledge/testing.md) |
-| What do I try by hand before a merge or after an upgrade, and what is known to differ? | [docs/knowledge/regression.md](docs/knowledge/regression.md) |
-| What do the domain words mean? | [docs/knowledge/glossary.md](docs/knowledge/glossary.md) |
-| How does a change get built, and why that way? | [docs/knowledge/lab.md](docs/knowledge/lab.md) |
-| What is built next, and in which order? | [docs/knowledge/roadmap.md](docs/knowledge/roadmap.md) |
+| How do I run, debug, test, add a dependency or a workspace? Why did a check fail? | [ai-docs/knowledge/tooling.md](ai-docs/knowledge/tooling.md) |
+| Which layer does my code belong to, and what may it import? | [ai-docs/knowledge/architecture.md](ai-docs/knowledge/architecture.md) |
+| How are records stored, guarded, migrated and tested? | [ai-docs/knowledge/database.md](ai-docs/knowledge/database.md) |
+| How are S3 and SQS reached, locally and on AWS? | [ai-docs/knowledge/aws.md](ai-docs/knowledge/aws.md) |
+| How does the assistant ask the language model for a reply or a title? | [ai-docs/knowledge/ai.md](ai-docs/knowledge/ai.md) |
+| How do I follow one message through the api and the worker? | [ai-docs/knowledge/observability.md](ai-docs/knowledge/observability.md) |
+| Which kind of test does a behaviour need, which double does a case take, and what is not worth testing? | [ai-docs/knowledge/testing.md](ai-docs/knowledge/testing.md) |
+| What do I try by hand before a merge or after an upgrade, and what is known to differ? | [ai-docs/knowledge/regression.md](ai-docs/knowledge/regression.md) |
+| What do the domain words mean? | [ai-docs/knowledge/glossary.md](ai-docs/knowledge/glossary.md) |
+| How does a change get built, and why that way? | [ai-docs/knowledge/lab.md](ai-docs/knowledge/lab.md) |
+| What is built next, and in which order? | [ai-docs/knowledge/roadmap.md](ai-docs/knowledge/roadmap.md) |
 | What are the rules for one layer? | the `CLAUDE.md` in its folder, and `.claude/rules/` |
 | How are commits and pull requests written? | [.claude/rules/workflow/commits.md](.claude/rules/workflow/commits.md), [.claude/rules/workflow/pull-requests.md](.claude/rules/workflow/pull-requests.md), the commit lines of [.claude/CLAUDE.md](.claude/CLAUDE.md) |
 | Why is it built this way? | the Purpose of each rule in `.claude/rules/`; a choice's trade-off in the `Decision:` paragraph of its commit, and its history in the ticket that made it, whose folder stays in `git log` once the ticket is done |
 
 How a merged ticket's steps and reasoning stay findable in the history:
-[lab.md › Roadmap and history](docs/knowledge/lab.md#roadmap-and-history).
+[lab.md › Roadmap and history](ai-docs/knowledge/lab.md#roadmap-and-history).

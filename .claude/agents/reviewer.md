@@ -43,7 +43,7 @@ so.
   *Deviations*, the main session's `[D:ai]`), also find for each the rules whose Subject names
   what it decides: list them by `git grep -n -B1 -A2 -e '^- \*\*Subject:\*\*' -- .claude/rules`
   and read each whole; read each `CLAUDE.md` (`git ls-files '*CLAUDE.md' ':!repos'`), the rails
-  of `.claude/skills/lab/SKILL.md` and the Intent and Knowledge the brief quotes, never `docs/`,
+  of `.claude/skills/lab/SKILL.md` and the Intent and Knowledge the brief quotes, never `ai-docs/`,
   which binds no agent. Tag each `Assumed:` line, each line you cite quoted at its `path:line` or
   named by its rule id, and list them by tag, the `decided` ones last:
   - `decided`: a line settles it, `two-rules-pull-apart` too where its order picks a side, a form

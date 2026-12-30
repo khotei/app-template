@@ -16,7 +16,7 @@ squash carries the removal; a done ticket is found by its PR.
 ```mermaid
 graph LR
   R["roadmap entry<br/>(status: planned)"] --> F["/lab init
-  &lt;slug&gt;<br/>docs/tickets/&lt;date&gt;_&lt;slug&gt;/lab.md"]
+  &lt;slug&gt;<br/>ai-docs/tickets/&lt;date&gt;_&lt;slug&gt;/lab.md"]
   F --> S["/lab step, run, review, close ×N"] --> C["/lab close"]
   C --> PR["squash PR → main"]
   PR --> R2["roadmap row and entry<br/>deleted"]
@@ -122,8 +122,8 @@ A ticket's branches, their merges and where its rounds stay:
 
 - **Goal.** "Use this template" to a running, renamed project in ten minutes.
 - **Scope.** `make rename SCOPE=@acme NAME="Acme"`; a checklist of what to delete (any ticket folder
-  in `docs/tickets/` but `_template`, the example domain if unwanted) and what to keep
-  (`docs/knowledge/`, rules, skills); a fresh-clone rehearsal in CI; the README's "Starting a new
+  in `ai-docs/tickets/` but `_template`, the example domain if unwanted) and what to keep
+  (`ai-docs/knowledge/`, rules, skills); a fresh-clone rehearsal in CI; the README's "Starting a new
   project" rewritten; the toolkit items that matter only when the template changes hands,
   inherited from `claude-toolkit`: `/skill-doctor` as a periodic check, agent `memory`,
   `SessionStart` and `PostToolUse` hooks.

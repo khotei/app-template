@@ -1,6 +1,6 @@
 ---
 name: lab
-description: "Build a change with the owner in the loop: micro on a branch alone, macro with a lab.md in docs/tickets/"
+description: "Build a change with the owner in the loop: micro on a branch alone, macro with a lab.md in ai-docs/tickets/"
 argument-hint: "[<lab>] [init <topic> | step <goal> | run [L<n>] | research <q> | review [L<n> | all] [design] | close [L<n>] | <your move>]"
 disable-model-invocation: true
 ---
@@ -44,7 +44,7 @@ can pick these. Before you decide on a finding or settle a draft, read it whole 
    `red-test-questions-the-code-first`. After two failed
    fixes, and before a build step's 13th round that changes a file outside the ticket's folder,
    counted after its last **Back to the Shape** (the search of **Rounds** with
-   `-- . ':!docs/tickets'`, an `OWNER` one counted like any other, one build's commits as one,
+   `-- . ':!ai-docs/tickets'`, an `OWNER` one counted like any other, one build's commits as one,
    the close never), go back to the Shape (Every move step 5);
    a micro's plan is redrawn so, and the owner settles it or makes the micro macro. Each stop is a
    line `[N:ai] Stop (<signal>): <what went>` in the step's Notes.
@@ -117,7 +117,7 @@ When no lab holds the change, size it once and say which in one line; the owner'
 
 ## Every move
 
-1. **Pick the lab:** a first word that is a slug picks `docs/tickets/*_<slug>/lab.md`; else the
+1. **Pick the lab:** a first word that is a slug picks `ai-docs/tickets/*_<slug>/lab.md`; else the
    lab of the current branch, `<type>/<slug>` or a step's `<type>/<slug>-L<n>…`. When
    `git worktree list` shows that branch, or one of its steps', in another tree, its work runs in
    a session started there (`rex session new <name> --cwd <tree>`):
@@ -133,7 +133,7 @@ When no lab holds the change, size it once and say which in one line; the owner'
    holds no `### Shape` goes back to its Shape (step 5) before its next round, however many rounds
    it has.
 4. **Markers in code:**
-   `git grep -nE '\[(Q|A|R|DO|D|!)\]' -- ':!docs/tickets' ':!repos' ':!.claude/skills/lab'`;
+   `git grep -nE '\[(Q|A|R|DO|D|!)\]' -- ':!ai-docs/tickets' ':!repos' ':!.claude/skills/lab'`;
    move each into its step's Notes with its `path:line`, and delete the comment.
 5. **Before a Shape or a design** this move drafts, settles or builds on (a `[DO]`, `init`, `step`,
    `run`, a micro's plan), where none is settled yet, a `shaper` drafts it, given the goal, the
@@ -170,8 +170,8 @@ When no lab holds the change, size it once and say which in one line; the owner'
 
 ## The file
 
-`docs/tickets/<YYYY-MM-DD-HHmm>_<slug>/lab.md`, from `docs/tickets/_template/lab.md`. The owner
-writes each `[D]` and the Intent, or rewrites the one `init` proposes, in any language; you
+`ai-docs/tickets/<YYYY-MM-DD-HHmm>_<slug>/lab.md`, from `ai-docs/tickets/_template/lab.md`. The
+owner writes each `[D]` and the Intent, or rewrites the one `init` proposes, in any language; you
 never rewrite an owner's line. Knowledge
 is the lab's log of decisions, one in force a subject: a new `[D]` on the subject of an older one
 strikes it (`~~…~~`) and the older ends in `→ <date> below`; a struck line stays, binds nothing,

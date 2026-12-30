@@ -31,12 +31,12 @@
     // Effect diagnostics, read only by the effect-tsgo binary: the patched tsc and the editor
     // language server. bun check and a stock tsserver ignore plugins. unstableApiUsage and
     // experimentalApiUsage are editor-only suggestions, because unstable and experimental modules
-    // are used by choice and at warning each import of one fails tsc -b (docs/knowledge/tooling.md › TypeScript). anyUnknownInErrorContext
+    // are used by choice and at warning each import of one fails tsc -b (ai-docs/knowledge/tooling.md › TypeScript). anyUnknownInErrorContext
     // fails tsc on `unknown` or `any` in an error or requirements channel, which drops the check a
     // typed channel makes; a test's effects are exempt, a production site opts out by a directive
     // with its reason. preferEffectNumber fails tsc on numeric code effect/Number names (clamp,
     // round, sums). missingConcurrencyOption, unnecessaryEffectGen and lazyEffect hold one form
-    // each, tests included (docs/knowledge/tooling.md › TypeScript). yieldInCallArgument is off in
+    // each, tests included (ai-docs/knowledge/tooling.md › TypeScript). yieldInCallArgument is off in
     // tests, whose assertions read a step inside. brandedSchemaClasses holds schemaClassMissingBrand
     // to Schema.Class: a tagged class or error is told apart by its _tag. From
     // allOfMapToForEach to onExitFailureToOnError each holds a form the Effect rules ask for.

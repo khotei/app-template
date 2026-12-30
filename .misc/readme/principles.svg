@@ -64,8 +64,8 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <text x="290" y="397" xml:space="preserve">The whole feature in its smallest form, played end to</text>
 <text x="290" y="417" xml:space="preserve">end; then its design; then the <tspan class="code">Later</tspan> items the owner</text>
 <text x="290" y="437" xml:space="preserve">picks.</text>
-<text x="708" y="397" class="m" xml:space="preserve"><tspan class="code">docs/knowledge/lab.md</tspan> ›</text>
-<text x="708" y="416" class="m" xml:space="preserve">Minimal, right, hard</text>
+<text x="708" y="397" class="m" xml:space="preserve"><tspan class="code">ai-docs/knowledge/lab.md</tspan></text>
+<text x="708" y="416" class="m" xml:space="preserve">› Minimal, right, hard</text>
 <rect x="28" y="462" width="904" height="82" rx="8" class="box k-neu"/>
 <text x="44" y="492" class="b" xml:space="preserve">Reasoning committed</text>
 <text x="44" y="513" class="b" xml:space="preserve">beside the code</text>
@@ -73,5 +73,5 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <text x="290" y="511" xml:space="preserve">rejected, in a <tspan class="code">Decision:</tspan> paragraph of its commit; a</text>
 <text x="290" y="531" xml:space="preserve"><tspan class="code">lab.md</tspan> per ticket.</text>
 <text x="708" y="491" class="m" xml:space="preserve"><tspan class="code">commits.md</tspan>,</text>
-<text x="708" y="510" class="m" xml:space="preserve"><tspan class="code">docs/tickets/</tspan></text>
+<text x="708" y="510" class="m" xml:space="preserve"><tspan class="code">ai-docs/tickets/</tspan></text>
 </svg>

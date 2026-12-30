@@ -51,7 +51,7 @@ reset: ## Destroy the tree's stage, or STAGE=<name>: its app and e2e stacks; pro
 llm-prices: ## Store the prices Anthropic's pricing page lists in the tree's stage's llm_prices
 	$(SCRIPTS) refresh-llm-price
 
-# Run inside the new worktree; what its .env holds: docs/knowledge/tooling.md › Worktrees. bun install
+# Run inside the new worktree; what its .env holds: ai-docs/knowledge/tooling.md › Worktrees. bun install
 # comes first, as a fresh worktree has no node_modules to run the scripts with; without NAME the
 # command asks for it on a terminal, else it fails.
 worktree: ## Name a worktree, install it, write its .env: NAME=<name> [KEEP=1, the branch stays]
@@ -73,8 +73,8 @@ migration: ## Generate a migration from the entities, with no database: NAME=<na
 
 # Two runs: the first shows drizzle-kit's own text, the missing SQL or its report of a rename, but
 # exits 0 on a plain change, so the second's JSON status decides. The first's stdin is closed, else
-# a rename asks on a terminal. Soft here, strict in CI: docs/knowledge/database.md › Migrations.
-migration-check: ## Fail when the table files differ from the migrations (docs/knowledge/database.md › Migrations)
+# a rename asks on a terminal. Soft here, strict in CI: ai-docs/knowledge/database.md › Migrations.
+migration-check: ## Fail when the table files differ from the migrations (ai-docs/knowledge/database.md › Migrations)
 	bunx drizzle-kit generate --config $(DRIZZLE_CONFIG) --explain </dev/null
 	bunx drizzle-kit generate --config $(DRIZZLE_CONFIG) --explain --output json | grep '"status":"no_changes"'
 
@@ -118,12 +118,12 @@ check: typecheck migration-check lint docs test ## Run every gate, the cheapest 
 LYCHEE_IMAGE = lycheeverse/lychee:0.24.2@sha256:eaff3e0a13603c9a701accfcc84f44158bb77bf36ecfa4622b626056c3463892
 
 # git lists the files, as a glob walks node_modules/ and .claude/worktrees/ before any exclude
-# applies. .github/ stays out, as the PR template's links are placeholders, and so does docs/tickets/,
-# as a record keeps its links as they were written.
-DOC_FILES = $(shell git ls-files -co --exclude-standard '*.md' ':!:.github/' ':!:repos/' ':!:docs/tickets/')
+# applies. .github/ stays out, as the PR template's links are placeholders, and so does
+# ai-docs/tickets/, as a record keeps its links as they were written.
+DOC_FILES = $(shell git ls-files -co --exclude-standard '*.md' ':!:.github/' ':!:repos/' ':!:ai-docs/tickets/')
 
 # markdownlint's scope and rules are .misc/lint/markdownlint-cli2.mjs.
-docs: ## Lint the Markdown outside docs/tickets/, then check its links, .github/ apart, down to their headings (Docker running)
+docs: ## Lint the Markdown outside ai-docs/tickets/, then check its links, .github/ apart, down to their headings (Docker running)
 	bunx markdownlint-cli2 --config .misc/lint/markdownlint-cli2.mjs
 	@docker run --rm -v "$(CURDIR):/input:ro" -w /input $(LYCHEE_IMAGE) --offline --no-progress --include-fragments $(DOC_FILES)
 

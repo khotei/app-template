@@ -52,7 +52,7 @@ Tailwind itself which classes `apps/web/styles.css` gives. Its settings name the
 `.misc/lint/` keeps markdownlint's config and the rule filter, for what serves the repo and not the
 template's code. `make docs` hands `markdownlint-cli2` its config with `--config`, so an
 editor's markdownlint, which looks for a config by name, does not apply the repo's rules.
-`make docs` then checks the links of the Markdown outside `repos/`, `.github/` and `docs/tickets/`,
+`make docs` then checks the links of the Markdown outside `repos/`, `.github/` and `ai-docs/tickets/`,
 the folders' `CLAUDE.md` among them: each relative link names a file that exists and its `#anchor` a
 heading of it. A ticket keeps its links as they were written, so none of them is checked.
 Markdown is markdownlint's alone: `bun fmt` ignores `**/*.md`.

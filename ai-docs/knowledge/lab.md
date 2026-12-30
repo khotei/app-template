@@ -32,7 +32,7 @@ context around it.
 | | Micro | Macro |
 |---|---|---|
 | When | the conditions of [Micro or macro](../../.claude/skills/lab/SKILL.md#micro-or-macro) | everything else |
-| File | none: your request is the intent | `docs/tickets/<date>_<slug>/lab.md`: Intent, Map, a Shape per step, Knowledge, `Later` |
+| File | none: your request is the intent | `ai-docs/tickets/<date>_<slug>/lab.md`: Intent, Map, a Shape per step, Knowledge, `Later` |
 | You are asked | the plan in five lines, then the result | the start once (the Intent, a size, the questions), each Shape, each step's commits, each `[D:ai]`, each close |
 | Commits | the area as scope, `(OWNER)` and `(REVIEW)` alone | `L<step>.<round>` with the slug as scope |
 | Review | once, over the branch | each plan with something to decide, whole; each round built, by its risk; then all five passes once over the branch |
@@ -120,7 +120,7 @@ Map's last row, and no PR opens while an item has no fate.
 A change starts as an entry in [the roadmap](./roadmap.md) or as your request, and ends as one
 squash commit on `main`, whose body is the PR description. The rounds stay in the commit lists of
 the merged PRs, a macro's step PRs and its PR to `main`. A finished ticket's folder is removed
-from `docs/tickets/` and stays in `git log`,
+from `ai-docs/tickets/` and stays in `git log`,
 where older tickets name their steps `S<n>` or `St<s> S<n>`: `git log --grep 'S4\.'` finds a
 step's rounds.
 
@@ -156,7 +156,7 @@ read is rewritten.
 `/lab` calls two skills of the [mattpocock-skills](https://github.com/mattpocock/skills) plugin by
 name, so its updates arrive on their own: `diagnosing-bugs` phases 1 and 2 for a bug's red command,
 and `tdd`, preloaded by the `implementer`. The plugins whose skills overlap these are off in
-`.claude/settings.json`. Two overrides hold: the glossary is `docs/knowledge/glossary.md`, never
+`.claude/settings.json`. Two overrides hold: the glossary is `ai-docs/knowledge/glossary.md`, never
 `GLOSSARY.md`, and no `docs/adr/` is written; a `research` notes file is never written into the
 repo, the `researcher` answers in its report.
 
@@ -212,4 +212,4 @@ section is the reference for running each.
 | `implementer` never stops | `make check` stays red and the agent keeps fixing | stop it; resume with guidance, or let it report `BLOCKED:` |
 | the `make check` hook never runs | the folder's workspace trust was never accepted | open Claude Code interactively in the folder once and accept the trust dialog |
 | an agent in a worktree cites a rule its tree no longer says | the harness attaches the rules of the tree the session started in | start the session in that tree, or tell the agent to read rules from its own tree; `run` does |
-| a `GLOSSARY.md` or `docs/adr/` appeared | a plugin skill wrote its default | move the terms into `docs/knowledge/glossary.md` and delete the file |
+| a `GLOSSARY.md` or `docs/adr/` appeared | a plugin skill wrote its default | move the terms into `ai-docs/knowledge/glossary.md` and delete the file |

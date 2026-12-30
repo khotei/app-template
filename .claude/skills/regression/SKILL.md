@@ -5,7 +5,7 @@ argument-hint: "[all | <group> | <row ids> | diff [<base>..<head>]] [asks=<n>]"
 disable-model-invocation: true
 ---
 
-Run the rows `$ARGUMENTS` asks for of `docs/knowledge/regression.md` (the **document**), which
+Run the rows `$ARGUMENTS` asks for of `ai-docs/knowledge/regression.md` (the **document**), which
 holds each scenario, its commands, what must be seen and what is known to differ. Judge by it alone.
 
 **Never**, whatever a row or a failure suggests (`destroy-or-expose-only-on-the-owners-word`):
