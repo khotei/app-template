@@ -7,7 +7,7 @@ import { RecogniseIdentity } from '#headless/identity/commands/recognise-identit
 import {
   IdentityRecognitionLogic,
   IdentityRecognitionState,
-} from '#headless/identity/logic/identity-recognition.logic'
+} from '#headless/identity/elements/identity-recognition/identity-recognition.logic'
 
 describe('IdentityRecognitionLogic', () => {
   it.effect('holds the page back until the api knows the user', () =>

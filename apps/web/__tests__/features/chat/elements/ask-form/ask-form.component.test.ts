@@ -16,7 +16,7 @@ import {
 } from '@app-template/ui/chat/testing'
 import { AskMessage, CreateChat } from '@app-template/ui/headless/chat'
 
-import { AskFormNoDeps } from '#chat/ask-form.component'
+import { AskFormNoDeps } from '#chat/elements/ask-form/ask-form.component'
 
 const field = HtmlLocator.role('textbox', { name: 'Message' })
 const notice = HtmlLocator.role('status')

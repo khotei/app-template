@@ -8,9 +8,10 @@ phone draws it, each with views of its own; one with no screen (a bot) takes
 - A module `application/ui/headless/<type>/<module>/` takes the type and the name of the module of
   `application/ui/modules` it stands over; `identity` and `api-failure`, which have none, are
   generic. It holds, each folder only where it has files: `queries/` and `commands/`, the reads and
-  the acts; `logic/`, a screen's state with no view, what a failed call means to the user
-  (`ApiFailure`), and the texts that say those states in words.
-- Order inside a module: `queries/` ← `commands/` ← `logic/`.
+  the acts; `elements/<element>/`, a component without its view, the policies it asks and the text
+  that says its states in words, the element named as in the web's `features/`; `logic/`, what is no
+  element (what a failed call means to the user, `ApiFailure`).
+- Order inside a module: `queries/` ← `commands/` ← `elements/`.
 - A text says what happened, in words any interface can say. What its user does next ("Reload the
   page.") is the interface's.
 - It declares no model of the api's records and no repository: both are `application/ui/modules`'s.
@@ -27,4 +28,4 @@ phone draws it, each with views of its own; one with no screen (a bot) takes
   and here `#<module>` of `modules/` and `#api-client`; of `effect/ui` none of its subfolders
   (a renderer, its kit, its test drivers).
 - A file of `queries/` ends in `.query`, of `commands/` in `.command` (effect/ui's `Command`), of
-  `logic/` in `.logic`, a text's in `-text`.
+  `elements/` and `logic/` in `.logic`, a text's in `-text`.
