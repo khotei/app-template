@@ -10,9 +10,9 @@
   "exports": {
     "./api-client": "./api-client/index.ts",
     "./api-client/testing": "./api-client/__tests__/testing/index.ts",
-    "./web-bootstrap/browser": "./web-bootstrap/web-browser.layer.ts",
-    "./web-bootstrap/server": "./web-bootstrap/web-server.layer.ts",
-    "./web-bootstrap/vite": "./web-bootstrap/web-plugin.util.ts"
+    "./bootstrap/web/browser": "./bootstrap/web/web-browser.layer.ts",
+    "./bootstrap/web/server": "./bootstrap/web/web-server.layer.ts",
+    "./bootstrap/web/vite": "./bootstrap/web/web-plugin.util.ts"
   },
   "dependencies": {
     "@app-template/api": "workspace:*",

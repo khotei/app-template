@@ -164,9 +164,10 @@ zone it changes, as a zone on a dead path passes every gate.
 | L2 | `core/{application,kernel}` · visible: `make check`, `make app-start` | minimal | build | in progress |
 | L3 | `ui/` at the root, `apps/web` · visible: `make web-dev` serves the page | minimal | build | in progress |
 | L4 | The UI takes ids, statuses and checks from `domain/chat` · visible: `make check`, the page's ask form | minimal | build | in progress |
-| L5 | Later: the items of the open list the owner picks | hard | build | todo |
+| L5 | `ui/kernel/web-bootstrap` is `ui/kernel/bootstrap/web` · visible: the page starts | minimal | build | in progress |
+| L6 | Later: the items of the open list the owner picks | hard | build | todo |
 
-Resume: L1 to L4 wait for the owner's review, PRs 273 to 276, each on the one before; `main` with PR 272
+Resume: L1 to L5 wait for the owner's review, PRs 273 to 277, each on the one before; `main` with PR 272
 is in all four. Reread `SKILL.md`, `step.md`, `branches.md`, `review.md`.
 
 ## L1 — The domain, the contract and the backend's own parts
@@ -238,6 +239,16 @@ come from `domain/chat`; the UI's hand copies of them go.
   main and fix conflicts". `chat-llm/` keeps the name of his review there. `ChatPromptBuilder` imports
   `effect/ai` and stands behind the domain's one entry; the page's script stays at 527,239 bytes and
   holds none of the prompts, as an unused module is dropped by `sideEffects: false`.
+
+## L5 — A folder for what starts each kind of host
+
+`ui/kernel/web-bootstrap` → `ui/kernel/bootstrap/web`, its entries `@app-template/ui-kernel/bootstrap/web/`
+`{browser,server,vite}`.
+
+- `[D]` 2026-12-30 "and rename web-bootstrap to bootstrap and for web move to folder web inside it".
+- `[N:ai]` The files keep their names, as each is named for what it exports (`layerWebBrowser`).
+- `[N:ai]` The lint's zones over the kernel now count a part by `bootstrap/<host>`: 23 probes, 18 refused
+  and 5 let pass as meant, a `bootstrap/terminal` that imports the web's part among the refused.
 
 ## Knowledge
 

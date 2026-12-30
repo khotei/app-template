@@ -2,7 +2,7 @@ import { defineConfig } from 'vite'
 
 import { Config, ConfigProvider, Effect } from 'effect'
 
-import { webPlugin } from '@app-template/ui-kernel/web-bootstrap/vite'
+import { webPlugin } from '@app-template/ui-kernel/bootstrap/web/vite'
 import { UiEnv } from '@app-template/ui-packages/config'
 
 /*
