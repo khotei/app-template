@@ -81,7 +81,6 @@ const notice = HtmlLocator.role('alertdialog').pipe(
 
 const list = { method: 'GET', url: `${apiUrl}${messagesPath}` }
 const lost = ApiClientEvent.RequestLost(list)
-const answered = ApiClientEvent.RequestSucceeded(list)
 
 describe('Pages', () => {
   describe('recognition', () => {
@@ -166,16 +165,35 @@ describe('Pages', () => {
       }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
     })
 
-    it.effect('stays closed as another request is answered, and is back at the next loss', () => {
+    it.effect('stands 5 s from the last loss', () => {
+      const { fetch } = scriptApi(knownUser())
+      return Effect.gen(function* () {
+        const events = yield* ApiClientEvents
+        const play = yield* HtmlPlay.make(Pages, Router.props(PagesRoute))
+        yield* events.publish(lost)
+        yield* play.expect(notice).toHaveCount(1)
+        yield* TestClock.adjust('3 seconds')
+
+        yield* events.publish(lost)
+        yield* TestHost.settle
+        yield* TestClock.adjust('4 seconds')
+        yield* play.expect(notice).toHaveCount(1)
+        yield* TestClock.adjust('1 second')
+
+        yield* play.expect(notice).toBeAbsent()
+      }).pipe(Effect.provide(RootLayer.pipe(Layer.provideMerge(layerBrowserTest(home, fetch)))))
+    })
+
+    it.effect('is one for two losses, and is back at the next one once it is closed', () => {
       const { fetch } = scriptApi(knownUser())
       return Effect.gen(function* () {
         const events = yield* ApiClientEvents
         const play = yield* HtmlPlay.make(Pages, Router.props(PagesRoute))
         yield* events.publish(lost)
         yield* events.publish({ ...lost, url: `${apiUrl}/usage` })
+        yield* play.expect(notice).toHaveCount(1)
 
         yield* play.click(HtmlLocator.role('button', { name: 'Dismiss' }))
-        yield* events.publish(answered)
         yield* play.expect(notice).toBeAbsent()
         yield* events.publish(lost)
 
