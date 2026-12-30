@@ -1,7 +1,7 @@
-import { Array as Arr, Effect, Schema, Stream } from 'effect'
+import { Array as Arr, Schema } from 'effect'
 import { Component, Subscription, UiSchema } from 'effect/ui'
 
-import { ApiClientEvents } from '@app-template/ui-kernel/api-client'
+import { ApiClient } from '@app-template/ui-kernel/api-client'
 
 /** A request the api left lost: it was not reached, or answered with a 5xx. */
 export const LostRequest = Schema.Struct({ method: Schema.String, url: Schema.String })
@@ -13,18 +13,19 @@ const ApiClientListenerMessage = UiSchema.TaggedEnum({
   RequestedClear: {},
 })
 
+const answered = ({ method, url }: LostRequest) =>
+  ApiClientListenerMessage.AnsweredRequest({ request: { method, url } })
+
 const apiClientEvents = Subscription.make(
   'ApiClientEvents',
-  Stream.unwrap(Effect.map(ApiClientEvents, ({ subscribe }) => subscribe)).pipe(
-    Stream.map(({ method, status, url }) => {
-      const request = { method, url }
-
-      // A refusal is an answer too: only the api's own failure is a loss.
-      return status === undefined || status >= 500
-        ? ApiClientListenerMessage.LostRequest({ request })
-        : ApiClientListenerMessage.AnsweredRequest({ request })
-    }),
-  ),
+  ApiClient.on({
+    RequestLost: ({ method, url }) =>
+      ApiClientListenerMessage.LostRequest({ request: { method, url } }),
+    // A refusal is an answer too: only the api's own failure is a loss.
+    RequestRefused: answered,
+    RequestSucceeded: answered,
+    UserUnknown: answered,
+  }),
 )
 
 /**

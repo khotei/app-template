@@ -36,18 +36,17 @@ const ApiClientListenerTest = Layer.merge(ApiClientEvents.layer, TestHost.layer(
 describe('ApiClientListener', () => {
   describe('ApiClientEvents', () => {
     it.effect.each([
+      { event: ApiClientEvent.RequestLost(list), lost: `GET ${list.url}`, name: 'a loss' },
       {
-        lost: `GET ${list.url}`,
-        name: 'a request not reached',
-        status: undefined,
-        verdict: 'a loss',
+        event: ApiClientEvent.RequestRefused({ ...list, status: 400 }),
+        lost: '',
+        name: 'a refusal',
       },
-      { lost: `GET ${list.url}`, name: 'a 500', status: 500, verdict: 'a loss' },
-      { lost: '', name: 'a 499', status: 499, verdict: 'an answer' },
-    ])('takes $name, sent before it listened, as $verdict', ({ lost, status }) =>
+      { event: ApiClientEvent.UserUnknown(list), lost: '', name: 'a user unknown' },
+    ])('takes $name, sent before it listened, as "$lost"', ({ event, lost }) =>
       Effect.gen(function* () {
         const events = yield* ApiClientEvents
-        yield* events.publish(ApiClientEvent.RequestFailed({ ...list, status }))
+        yield* events.publish(event)
 
         const root = yield* TestHost.mount(LostRequests, {})
         yield* TestHost.settle
@@ -62,9 +61,9 @@ describe('ApiClientListener', () => {
         const root = yield* TestHost.mount(LostRequests, {})
         yield* TestHost.settle
 
-        yield* events.publish(ApiClientEvent.RequestFailed({ ...create, status: 503 }))
-        yield* events.publish(ApiClientEvent.RequestFailed({ ...list, status: 503 }))
-        yield* events.publish(ApiClientEvent.RequestSucceeded({ ...list, status: 200 }))
+        yield* events.publish(ApiClientEvent.RequestLost(create))
+        yield* events.publish(ApiClientEvent.RequestLost(list))
+        yield* events.publish(ApiClientEvent.RequestSucceeded(list))
         yield* TestHost.settle
 
         assert.strictEqual(root.text(), `POST ${create.url}`)

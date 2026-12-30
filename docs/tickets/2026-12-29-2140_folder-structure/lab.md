@@ -281,6 +281,11 @@ of its json variant. The UI's own classes and its `MessageFactory` go.
 - `[D]` 2026-12-30 "Maybe create factory for? … Like we do inside core?": `ApiCodec` in
   `ui/kernel/api-client`, as `SchemaRowCodec` is for a row. It is no `Factory`, a word that names what
   makes a new record; `packages/schema` stays closed to `ui/`.
+- `[D]` 2026-12-30 "how we could listen api calls and handle it in different ways … so it could be
+  adoptive to different cases", then "ApiClientEvents.on ok" and "Maybe we could make it as
+  stataic on api client?": `ApiClient.on` takes the kinds of event a listener hears and what it makes of
+  each, and the client publishes them itself, so no root wires it and `transformClient`, unused, goes. PubSub stays inside: a state in the client (`SubscriptionRef`),
+  tried, would also tell one who listens late, whom only the last event reaches, and none does today.
 
 ## Knowledge
 

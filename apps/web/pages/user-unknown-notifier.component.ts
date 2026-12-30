@@ -1,25 +1,16 @@
-import { Effect, Schema, Stream } from 'effect'
+import { Schema } from 'effect'
 import { Subscription, UiSchema, View } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 import { ToastProvider } from 'effect/ui/kit'
 
 import { IdentityText } from '@app-template/ui-headless/identity/logic'
-import { ApiClientEvents } from '@app-template/ui-kernel/api-client'
+import { ApiClient } from '@app-template/ui-kernel/api-client'
 
 const UserUnknownNotifierMessage = UiSchema.TaggedEnum({ HeardUserUnknown: {} })
 
 const usersUnknown = Subscription.make(
   'UsersUnknown',
-  Stream.unwrap(
-    Effect.gen(function* () {
-      const events = yield* ApiClientEvents
-
-      return events.subscribe
-    }),
-  ).pipe(
-    Stream.filter(({ status }) => status === 401),
-    Stream.map(() => UserUnknownNotifierMessage.HeardUserUnknown()),
-  ),
+  ApiClient.on({ UserUnknown: () => UserUnknownNotifierMessage.HeardUserUnknown() }),
 )
 
 /**

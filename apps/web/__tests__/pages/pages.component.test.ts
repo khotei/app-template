@@ -80,8 +80,8 @@ const notice = HtmlLocator.role('alertdialog').pipe(
 )
 
 const list = { method: 'GET', url: `${apiUrl}${messagesPath}` }
-const lost = ApiClientEvent.RequestFailed({ ...list, status: 503 })
-const answered = ApiClientEvent.RequestSucceeded({ ...list, status: 200 })
+const lost = ApiClientEvent.RequestLost(list)
+const answered = ApiClientEvent.RequestSucceeded(list)
 
 describe('Pages', () => {
   describe('recognition', () => {
