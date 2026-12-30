@@ -45,7 +45,8 @@ whose `references` refuse an import of an outer one; an interface is an app over
   there. Only a web imports it. Its `styles.css`, an entry of its own, names its own folder by
   `@source`, as Tailwind reads only the web's: without it the pieces lose their classes in the page
   while the lint passes. The kit is no published interface: a piece, a tone, a size or an icon that
-  no web draws is dead code, as `minimal-inside-each-unit` has it.
+  no web draws, neither itself nor through another piece, is dead code, as `minimal-inside-each-unit`
+  has it.
 - `/config` is `UiEnv`, the interfaces' settings, which the stack reads too, to write them. Of the
   root's `packages` the folders here import `@app-template/packages/config` alone, never its
   `/writer`, as they ship to the browser. Another one joins the `except` of the zone over

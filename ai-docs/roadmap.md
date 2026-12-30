@@ -857,6 +857,26 @@ Limits:
 - (2026-12-29) New chat pressed in the drawer on `/` itself gives the focus to the drawer's button,
   not to the field, as from a chat (`app-shell.component.ts`, `onNewChat`).
 
+### From `home-look`
+
+- (2026-12-30) On a screen 420 to 560 px high, what is said of a text that is too long may stand
+  below the visible part until the user scrolls: only a failed ask scrolls to it
+  (`ask-form.component.ts`, `FailedAsk`).
+- (2026-12-30) At 390 px the words on a text that is too long take two lines, and a picked
+  suggestion that takes two moves the field 26 px (`ask-form.view.ts`).
+- (2026-12-30) `Button` has 16 px between its edge and an icon at its start, where the design has 12
+  (`button.view.ts`, `px-4`).
+- (2026-12-30) In a short chat the notice at the top right covers the question
+  (`pages.component.ts`, the place of `Toasts`).
+
+### From the rules of open pieces
+
+- (2026-12-30) Three rules of `.claude/rules/ui/` ask otherwise of a sound piece, found as the shell
+  was held to them: `page-fills-a-shared-frame` on a frame drawn before its page (`AppShell`, over
+  the gate), `narrow-screen-comes-first` on a drawer that stands for a panel on a phone (two markups
+  of one panel), `piece-leaves-its-place-to-its-caller` on a popup fixed to the screen's edge
+  (`SideDrawer`). Way out: a detail in the Applicability of each, on the owner's word.
+
 ## Ideas to weigh
 
 Options raised outside a ticket, **not decided**: the plan above stands until a ticket's feature

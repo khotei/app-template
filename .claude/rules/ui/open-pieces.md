@@ -49,12 +49,14 @@ paths:
 ### ready-piece-is-built-of-open-parts
 - **Subject:** a ready piece of a shared kit: one that puts other pieces of that shared kit
   together for one use (a dialog that asks to confirm).
-- **Requirement:** whoever may import it may import each of them, so that a place whose content or
-  order it does not fit composes them anew (`ConfirmDialog(h, { footer })` → the shared kit's own
+- **Requirement:** whoever may import it may import each of them, and in turn the pieces each is made
+  of, before any screen asks for one, so that a place whose content or order the ready piece does
+  not fit composes them anew (`ConfirmDialog(h, { footer })` → the shared kit's own
   `Dialog`, drawn with that footer).
 - **Applicability:** effect/ui in Effect 4. A part of a headless component is open where that
-  component is. A feature's own pieces stay inside the feature, where a component may have slots
-  for its one caller, and the frame that pages share is no such piece.
+  component is. A function private to its file is no piece of the kit. A feature's own pieces stay
+  inside the feature, where a component may have slots for its one caller, and the frame that pages
+  share is no such piece.
 - **Purpose:** no ready piece foresees every screen: with its parts out of reach it is copied;
   with them in reach the next screen costs one composition.
 - **Tier:** strict: its pieces open to its readers; form: the rest.
