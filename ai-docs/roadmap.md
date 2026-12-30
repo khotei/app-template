@@ -49,8 +49,7 @@ A ticket's branches, their merges and where its rounds stay:
 | 46 | [`chat-title`](#46-chat-title) | `feat` | 45, 48 | planned |
 | 47 | [`chat-actions`](#47-chat-actions) | `feat` | 45 | planned |
 | 48 | [`chat-history`](#48-chat-history) | `feat` | — | planned |
-| 49 | [`reply-markdown`](#49-reply-markdown) | `feat` | — | planned |
-| 50 | [`chat-waiting`](#50-chat-waiting) | `feat` | 48, 49 | planned |
+| 50 | [`chat-waiting`](#50-chat-waiting) | `feat` | 48 | planned |
 | 51 | [`home-look`](#51-home-look) | `feat` | — | planned |
 | 52 | [`usage-limit`](#52-usage-limit) | `feat` | 43, 48, 51 | planned |
 | 53 | [`sign-in-page`](#53-sign-in-page) | `feat` | — | planned |
@@ -428,8 +427,7 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
     L1["chat-window L1"] --> S["app-shell"] --> CL["chat-list"] --> CA["chat-actions"]
     L1 --> CH["chat-history"] --> CT["chat-title"]
     CL --> CT
-    L1 --> RM["reply-markdown"] --> CW["chat-waiting"]
-    CH --> CW
+    CH --> CW["chat-waiting"]
     L1 --> HL["home-look"] --> UL["usage-limit"]
     S --> UL
     CH --> UL
@@ -459,7 +457,10 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
   /chats/:chatId/runs`). A
   reply shown as it is written, by an SSE tail. A user's chats rendered by the web's server, which
   needs their cookie sent on to the api and a render `budget`; until then the browser alone asks for
-  a chat.
+  a chat. An HTML comment of a reply outside its code, which the library's lenient parser drops, and
+  with one never closed all that follows it
+  (`repos/effect/packages/effect/src/ui/html/internal/markdown.ts:838`); the reply's Copy still holds
+  it.
 
 ### 43. `app-shell`
 
@@ -470,7 +471,8 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
   the panel's calls for the tests of `Pages`, so a later request does not break every case. The kit
   gains what the design draws here first: glass at 62 % (`glass` is at 76 % today), a lit button,
   thin icons, and icons with a `rect` or a `circle` in them (the panel, "more"), which `Icon` does
-  not hold yet; a height of `Button` under 44 px; a `Card` with a padding, a radius and a shadow of
+  not hold yet; a height of `Button` under 44 px, which the header of `CodeBlock` takes too (40 px
+  in the design); a tooltip on `CopyIconButton`; a `Card` with a padding, a radius and a shadow of
   its own for the menu and the title.
 - **Differs from the design today.** `PageFrame` draws the light at the top of every page, the design
   on the home page alone: a chat's panel is flat, and its light and grain stand on the ground around
@@ -532,15 +534,6 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
 - **Out of scope.** `VirtualList`, which brings a scroll of its own and would replace `PageFrame`'s;
   it waits for a measured slow chat.
 
-### 49. `reply-markdown`
-
-- **Goal.** A reply reads as formatted text, its code in a block with Copy, and the whole reply can
-  be copied.
-- **Scope.** The library's `Markdown`, which renders no raw HTML; `CopyButton`, `CodeBlock`,
-  `Prose`; `ReplyMessage` and `UserMessage`. A solid secondary button, made by this ticket or by
-  [`home-look`](#51-home-look). The page's script, over the 500 kB Vite warns at before
-  Markdown is added (the lab `chat-window`), is measured, and split if it needs it.
-
 ### 50. `chat-waiting`
 
 - **Goal.** Each state of an open chat looks as designed: "Thinking" with its seconds, a placeholder
@@ -555,10 +548,10 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
 
 - **Goal.** The home page as designed: the orb, three prompts, a field that grows, a counter of a
   long text, the line that the assistant can be wrong, a narrow screen.
-- **Scope.** `Orb`, `FieldBox`, `Chip`, `Prompts`, `AskForm`; a title of the home page's own: today
-  every page has the one of `apps/web/index.html`, which goes once pages set theirs. The first to
-  start of this ticket and [`chat-title`](#46-chat-title) does that. The field grows to 208 px in
-  the design, to 240 px today.
+- **Scope.** `Orb`, `FieldBox`, `Chip`, `Prompts`, `AskForm`; a solid secondary button; a title of
+  the home page's own: today every page has the one of `apps/web/index.html`, which goes once pages
+  set theirs. The first to start of this ticket and [`chat-title`](#46-chat-title) does that. The
+  field grows to 208 px in the design, to 240 px today.
 - **Open question for its Shape.** When the metal rim of Send turns: in the design all the while the
   field has the focus, so also as the user types; today on Send's own focus alone. Proposed: as in
   the design, still under reduced motion.

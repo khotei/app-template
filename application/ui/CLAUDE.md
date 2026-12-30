@@ -34,8 +34,8 @@ whose `references` refuse an import of an outer one; an interface is an app over
   it; and `/vite`, the web's Vite config as one plugin. The first two give the root the settings
   Vite bakes in, whatever they are; what a web's root is composed of, its client of the api too,
   stays in the web, as another web may call no api.
-- The kernel's `tsconfig.json` has the DOM's types for `bootstrap/web`, so `tsc` passes them in
-  `api-client` too: review keeps them out.
+- The kernel's `tsconfig.json` has the DOM's types for `bootstrap/web`, that of `packages/` for
+  `/web-kit`, so `tsc` passes them in `api-client` and `/config` too: review keeps them out of both.
 - `/api-client` exports the errors of the contract that a call of any module can end in, the user
   unknown and the refused request, and no error of one module: that module's repository in
   `application/ui/modules` takes it from the contract.

@@ -1,9 +1,16 @@
-import type { Html } from 'effect/ui/html'
+import { type Html, MarkdownParser } from 'effect/ui/html'
 
 import type { RunStatus } from '@app-template/domain/chat'
 import { UiMessage } from '@app-template/ui/chat'
 import { ChatText } from '@app-template/ui/headless/chat'
-import { Card, MessageItem, MessageText } from '@app-template/ui/web-kit'
+import {
+  Card,
+  CopyIconButton,
+  MessageItem,
+  MessageText,
+  Prose,
+  Reveal,
+} from '@app-template/ui/web-kit'
 
 const isReplyFailed = {
   cancelled: false,
@@ -16,6 +23,18 @@ const isReplyFailed = {
 const ReplyFailed = <M>(h: Html.H<M>) =>
   h.p.class('text-label text-danger').children(`${ChatText.replyFailed} Ask again.`)
 
+/** A reply, drawn from its Markdown, which its button copies as the language model wrote it. */
+const Reply = <M>(h: Html.H<M>, id: UiMessage['id'], text: string) =>
+  h.article
+    .attr('aria-label', 'Reply')
+    .class('group/owner flex min-w-0 flex-col gap-2')
+    .children(
+      Prose(h, MarkdownParser.parseMarkdownLenient(text, { islands: {} }).document, { key: id }),
+      Reveal(h)
+        .class('self-start')
+        .children(CopyIconButton(h, { key: id, props: { label: 'Copy the reply', text } })),
+    )
+
 /** A message of the chat: a question on its card, with the reply that failed under it, or a reply. */
 export const ChatMessage = <M>(h: Html.H<M>, message: UiMessage) =>
   MessageItem(h)
@@ -23,9 +42,8 @@ export const ChatMessage = <M>(h: Html.H<M>, message: UiMessage) =>
     .class('gap-2')
     .children(
       UiMessage.match(message, {
-        assistant: ({ text }) => [
-          h.article.attr('aria-label', 'Reply').children(MessageText(h, text)),
-        ],
+        // Parsed once a text: the chat is drawn again at every read while a reply is awaited.
+        assistant: ({ id, text }) => [h.lazy(Reply, id, text)],
         user: ({ run, text }) => [
           Card(h).class('max-w-4/5 self-end').children(MessageText(h, text)),
           isReplyFailed[run.status] && ReplyFailed(h),

@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Cause, Effect } from 'effect'
+import { Array as Arr, Cause, Effect } from 'effect'
 import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing'
 import { Locator, Scene } from 'effect/ui/testing'
 
@@ -12,10 +12,19 @@ import {
   firstMessageAt,
   firstQuestion,
   repliedMessages,
+  sureMessage,
 } from '@app-template/ui/chat/testing'
+import { CopyIconButton } from '@app-template/ui/web-kit'
 
 import { ChatNoDeps } from '#chat/chat.component'
 import { AskForm } from '#chat/elements/ask-form/ask-form.component'
+
+/** Markdown with a directive and a tag that a reply has no form for. */
+const markdownText = '**Lisbon**\n\n::Note\n\n<b>Porto</b>'
+const markdownMessages = [
+  { ...firstMessageAt('completed'), text: markdownText },
+  { ...sureMessage, text: markdownText },
+]
 
 /** The chat, with a word in each slot, which its page fills. */
 const openChat = HtmlScene.make(
@@ -84,6 +93,38 @@ describe('Chat', () => {
         .toBeAbsent()
 
       assert.lengthOf(Scene.children(scene.view, AskForm), 1)
+    }),
+  )
+
+  it.effect('draws a reply from its Markdown, what that has no form for as text', () =>
+    Effect.gen(function* () {
+      const scene = yield* openChat
+
+      scene
+        .loaded('messages', markdownMessages)
+        .expect(article)
+        .toHaveText('Lisbon::Note<b>Porto</b>')
+    }),
+  )
+
+  it.effect("draws a user's message as it was typed", () =>
+    Effect.gen(function* () {
+      const scene = yield* openChat
+
+      scene.loaded('messages', markdownMessages).expect(Locator.text(markdownText)).toHaveCount(1)
+    }),
+  )
+
+  it.effect('copies a reply as the assistant wrote it', () =>
+    Effect.gen(function* () {
+      const scene = yield* openChat
+
+      scene.loaded('messages', markdownMessages)
+
+      assert.deepStrictEqual(
+        Arr.map(Scene.children(scene.view, CopyIconButton), ({ key, props }) => ({ key, props })),
+        [{ key: sureMessage.id, props: { label: 'Copy the reply', text: markdownText } }],
+      )
     }),
   )
 
