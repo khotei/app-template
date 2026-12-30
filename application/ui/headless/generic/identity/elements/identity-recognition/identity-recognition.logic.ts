@@ -33,7 +33,7 @@ export const IdentityRecognitionLogic = Component.define({
   model: Schema.Struct({ state: IdentityRecognitionState }),
   name: 'IdentityRecognition',
   restore: false,
-  slots: ['apiFailed', 'cookieBlocked', 'loading', 'succeeded'],
+  slots: ['apiFailed', 'loading', 'succeeded', 'userUnknown'],
 }).logic({
   init: ($) => $.set({ state: IdentityRecognitionState.Loading() }).run(recogniseIdentity()),
   update: {

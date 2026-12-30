@@ -12,12 +12,12 @@ import {
 } from '@app-template/ui/headless/chat'
 import { IconButton, InlineAlert } from '@app-template/ui/web-kit'
 
-type H = Html.H<typeof AskFormMessage.Type>
+type UpdatedDraft = Extract<typeof AskFormMessage.Type, { readonly _tag: 'UpdatedDraft' }>
 type Model = Component.Model<typeof AskFormLogic>
 type Props = Component.Props<typeof AskFormLogic>
 
 /** What became of the last ask, or what is wrong with the draft, in the form's one live region. */
-export const AskNotice = (h: H, { delivery, draft }: Model) =>
+export const AskNotice = <M>(h: Html.H<M>, { delivery, draft }: Model) =>
   h.p
     .attrs({ id: h.id('notice'), role: 'status' })
     .class('px-5 text-label empty:absolute')
@@ -38,7 +38,11 @@ export const AskNotice = (h: H, { delivery, draft }: Model) =>
  * The field of the draft. A first question makes a chat whose page takes this one's place, so what
  * would be typed on meanwhile stays behind: the field only reads until then.
  */
-export const AskField = (h: H, { delivery, draft }: Model, { chatId }: Props) =>
+export const AskField = <M>(
+  h: Html.H<M | UpdatedDraft>,
+  { delivery, draft }: Model,
+  { chatId }: Props,
+) =>
   h.textarea
     .attrs({
       'aria-describedby': h.id('notice'),
@@ -55,7 +59,7 @@ export const AskField = (h: H, { delivery, draft }: Model, { chatId }: Props) =>
     .on('input', ({ value }) => AskFormMessage.UpdatedDraft({ text: value }))
 
 /** Off while there is nothing to send; it keeps the focus, so whoever pressed it goes on from there. */
-export const SendButton = (h: H, model: Model, props: Props) =>
+export const SendButton = <M>(h: Html.H<M>, model: Model, props: Props) =>
   IconButton(h, {
     disabled: Option.isNone(AskFormPolicy.buildAsk(model, props)),
     focusableWhenDisabled: true,

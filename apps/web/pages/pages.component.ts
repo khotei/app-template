@@ -35,7 +35,7 @@ export const Pages = Html.component({
       Chat: ({ params }) => ChatPage(h, params),
       Home: () =>
         HomePage(h, {
-          fallback: () => CenteredPage(h, InlineAlert(h, 'The page broke. Reload it.')),
+          fallback: () => CenteredPage(h).children(InlineAlert(h, 'The page broke. Reload it.')),
         }),
     })
 
@@ -43,7 +43,7 @@ export const Pages = Html.component({
       view: (toastProvider) =>
         h.div.children(
           IdentityGate(h, { slots: { page: [Page, ApiFailureNotifier(h, {})] } }),
-          Toasts(h, toastProvider),
+          Toasts(h, toastProvider).class('top-6 right-6 bottom-auto left-6 max-w-96 sm:left-auto'),
         ),
     })
   },

@@ -16,7 +16,7 @@ export const IdentityRecognitionNoDeps = Html.component(IdentityRecognitionLogic
   view: (h, { state }) =>
     IdentityRecognitionState.match(state, {
       Failed: ({ error }) =>
-        error._tag === 'IdentityUnknownError' ? h.slots.cookieBlocked : h.slots.apiFailed,
+        error._tag === 'IdentityUnknownError' ? h.slots.userUnknown : h.slots.apiFailed,
       Loading: () => h.slots.loading,
       Succeeded: () => h.slots.succeeded,
     }),

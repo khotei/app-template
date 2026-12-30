@@ -10,7 +10,7 @@ import { PagesRoute } from '#pages/pages.route'
 /** `/chats/:chatId`: an open chat, or an alert in its place once a bug breaks it. */
 export const ChatPage = <M>(h: Html.H<M>, { chatId }: { readonly chatId: ChatId }) =>
   Chat(h, {
-    fallback: () => CenteredPage(h, InlineAlert(h, `${ChatText.broken} Reload the page.`)),
+    fallback: () => CenteredPage(h).children(InlineAlert(h, `${ChatText.broken} Reload the page.`)),
     key: chatId,
     props: { chatId },
     slots: {

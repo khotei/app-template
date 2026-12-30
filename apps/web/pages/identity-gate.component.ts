@@ -22,17 +22,17 @@ export const IdentityGate = Html.component({
   init: () => ({ attempt: 1 }),
   update: { ClickedTryAgain: ($) => $.evolve({ attempt: Num.increment }) },
   view: (h, { attempt }) => {
-    const Loading = CenteredPage(h, Spinner(h, IdentityText.loading))
-    const ApiFailed = CenteredPage(
-      h,
-      InlineAlert(h, `${IdentityText.apiFailed} Try again in a minute.`),
-      Button(h, { onPress: IdentityGateMessage.ClickedTryAgain(), tone: 'primary' }).children(
-        Icon(h, 'rotateCw'),
-        'Try again',
-      ),
-    )
-    const CookieBlocked = CenteredPage(
-      h,
+    const Loading = CenteredPage(h).children(Spinner(h, IdentityText.loading))
+    const ApiFailed = CenteredPage(h)
+      .class('gap-2')
+      .children(
+        InlineAlert(h, `${IdentityText.apiFailed} Try again in a minute.`),
+        Button(h, { onPress: IdentityGateMessage.ClickedTryAgain(), tone: 'primary' }).children(
+          Icon(h, 'rotateCw'),
+          'Try again',
+        ),
+      )
+    const UserUnknown = CenteredPage(h).children(
       InlineAlert(
         h,
         `${IdentityText.cookieBlocked} Allow them for this site, then reload the page.`,
@@ -44,9 +44,9 @@ export const IdentityGate = Html.component({
       key: String(attempt),
       slots: {
         apiFailed: ApiFailed,
-        cookieBlocked: CookieBlocked,
         loading: Loading,
         succeeded: h.slots.page,
+        userUnknown: UserUnknown,
       },
     })
   },

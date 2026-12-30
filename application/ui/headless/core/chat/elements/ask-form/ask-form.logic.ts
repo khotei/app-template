@@ -33,8 +33,6 @@ const AskFormProps = Schema.Struct({
 
 export const AskFormMessage = UiSchema.TaggedEnum({
   FailedAsk: { delivery: AskDelivery },
-  /** Asked again by the press that asked, as by a key held down: one press asks once. */
-  RepeatedAsk: {},
   RequestedAsk: {},
   SucceededAskMessage: { text: Schema.String },
   SucceededCreateChat: { chatId: ChatId, text: Schema.String },
@@ -148,7 +146,6 @@ export const AskFormLogic = Component.define({
   init: () => ({ delivery: AskDelivery.Idle(), draft: '' }),
   update: {
     FailedAsk: ($, { delivery }) => $.evolve({ delivery }),
-    RepeatedAsk: ($) => $.model,
     RequestedAsk: ($) =>
       Option.match(AskFormPolicy.buildAsk($.model, $.props), {
         onNone: () => $.model,
