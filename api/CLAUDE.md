@@ -5,7 +5,8 @@ What the server and its callers read alike: the API contract, a folder per kind 
 serves it is `apps/server`.
 
 - It holds no business rule and no domain model: a wire shape is built from a model of
-  `@app-template/domain`. No module imports it.
+  `@app-template/domain`. No module of
+  `application/` imports it.
 - A part is reached by its entry, `@app-template/api/<part>`, its alias `#<part>/…`, its client for
   tests by `/testing`.
 - Its tests aside, it imports `effect`, `@app-template/domain` and its own files; its manifest

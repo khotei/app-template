@@ -830,12 +830,9 @@ Limits:
 
 The docs:
 
-- Two of the README's images draw the older folders (`.misc/readme/build.py`). The rings
-  (`architecture`) list "tables, entities, repositories" in the data box and `queues/` and
-  `adapters/` at a module's root, their boundary lacks `core/queues`, their behaviour
-  `api/` and `apps/ui/application/`, and their modules line `usage`, which needs a layout
-  change. "How a module is cut" (`module_design`) names `queues/` and `adapters/` without `infra/`,
-  and gives an order of calls inside one module to "a role-named service", not to a use case.
+- One of the README's images draws the older folders (`.misc/readme/build.py`): "How a module is
+  cut" (`module_design`) names `queues/` and `adapters/` without `infra/`, and gives an order of
+  calls inside one module to "a role-named service", not to a use case.
 
 ### From `rules-alignment`
 

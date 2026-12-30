@@ -8,7 +8,7 @@ protocol's sense of a word, the entry's last sentence names that sense and the f
 apart: a capital (Run), a qualifier (a queue message, a language model), code font (`queued`) or the
 library's own name (`Effect.retry`). The `_Avoid_` lists name the banned synonyms, a parenthesis the
 sense such a word keeps elsewhere. The verbs a name opens with and the file suffixes:
-[name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role); the rings,
+[name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role); the layers,
 folders and imports: [architecture.md](architecture.md); why each boundary holds: the Purpose of
 each rule in `.claude/rules/`.
 
@@ -236,8 +236,8 @@ _Avoid_: aggregate (the verb), total, summarise
 
 ## Architecture language
 
-The words the rings, layers, rules and tickets use for the shape of the code. The rings and which
-folder holds what: [architecture.md › The rings](architecture.md#the-rings). Each
+The words the layers, rules and tickets use for the shape of the code. The layers and which
+folder holds what: [architecture.md › The shape](architecture.md#the-shape). Each
 word has the senses its entry gives; the `_Avoid_` lists name the synonyms the sources use that we
 do not.
 
@@ -291,18 +291,19 @@ repository takes and answers the model. DDD's entity is a stored model here.
 _Avoid_: Model, row type, record class, DTO
 
 **Data layer**:
-The ring at the centre, `kernel/data`: the tables, their relations and the bucket's records. It
-holds no rule and knows no module; every module reads and writes it.
+`kernel/data`: the tables, their relations and the bucket's records. It stands beside the domain,
+neither importing the other; it holds no rule and knows no module, and every module reads and writes
+it, a repository of the module turning its rows into models.
 _Avoid_: Persistence layer, DAL, repository layer, shared domain
 
 **Domain**:
-The innermost ring, `domain/`: every module's models, errors, ids and pure rules, in a folder of the
-module's name. It imports nothing of the app; the application, the processes and the API contract
-read it.
+The root the rest extends, `domain/`: every module's models, errors, ids and pure rules, in a folder
+of the module's name. It imports nothing that knows the app; the application and the API contract
+read it, the processes through them.
 _Avoid_: Core (a subdomain type, and the backend's folder), entities, shared kernel
 
 **Application**:
-The ring of the behaviour, under `application/`: the modules and, above them, the use cases that
+The layer of the behaviour, `application/`: the modules and, above them, the use cases that
 compose them. It runs the domain's rules;
 the data layer stores what it decides, the boundary connects it to the world, and the apps run it.
 Not the whole template, which is *the template*.
@@ -333,7 +334,7 @@ Effect's `Layer`, the value that builds a service over its dependencies, always 
 a `layer…` name (`<Service>.layer`, `layerChatTest`). A module's folders `services/`, `use-cases/`,
 `infra/queues/` and `infra/adapters/` are *a module's layers*, always with the module named
 ([dependencies-point-one-way](../../.claude/rules/principles/imports.md#dependencies-point-one-way));
-the data layer is a ring.
+the data layer, the domain and the application are layers of the whole code, a folder each.
 _Avoid_: Tier, level
 
 **Module entry**:
@@ -406,7 +407,8 @@ act (a rename, a delete) needs none. _Avoid_: Interactor, orchestrator, workflow
 service, job
 
 **Boundary**:
-The outer ring, everything that touches the world outside the process.
+What touches the world outside the process, wherever it sits: a process, a client of the kernel, a
+module's `infra/queues/` and `infra/adapters/`. Not a layer.
 _Avoid_: Edge, shell, outer layer, infrastructure layer
 
 **Aggregate** (DDD's):
@@ -567,7 +569,8 @@ views. A working name.
 _Avoid_: View model, presentation, UI application (the layer below)
 
 **Package**:
-A folder under `packages/`, imported as `@app-template/packages/<name>`: a tool configured by
+A folder under `packages/`, or `core/packages/` for the backend alone, imported as
+`@app-template/packages/<name>` or `@app-template/core-packages/<name>`: a tool configured by
 its caller that knows no app, so it would work in another project unchanged; the kernel
 configures it for this one. Not an npm package, written *a dependency* or *an npm package*.
 _Avoid_: Library (for a workspace), lib, helper, kernel

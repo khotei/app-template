@@ -5,9 +5,9 @@ Bun, TypeScript and Effect modular monolith of three processes, `server`, `worke
 
 ## Folders
 
-- Outer to inner: `e2e/`, `runtime/` → `apps/`, `scripts/` → `core/queues/` → `application/` →
-  `kernel/` → `core/packages/` → `packages/`. `domain/` stands on `packages/`, under `application/`;
-  `api/` on `domain/`, under `apps/`. Imports go inward; a `CLAUDE.md` orders its folder.
+- `domain/` is the root, over `packages/` alone: `application/` and `api/` extend it, no tool does.
+  Outer to inner: `e2e/`, `runtime/` → `apps/`, `scripts/` → `core/queues/` → `application/` →
+  `kernel/` → `core/packages/` → `packages/`; `api/` under `apps/`. Imports go inward.
 - Alchemy is imported only in `runtime/`, and in `kernel/` and `core/packages/` by a file's subpath
   (`@alchemy.run/<pkg>/<Service>/<File>`) inside a static of a client's or a queue list's class, a
   resource and the type that describes it being that static's argument.

@@ -190,6 +190,11 @@ L1.4 `domain/`, L1.5 `api/rest`, L1.6 the review's fixes.
 - `[D:ai]` The web's rebuild list also hashes the domain's tests, as it does the interfaces': a needless
   build at worst, never a stale one.
 
+- `[N:ai]` L1.8, on the owner's ask of 2026-12-30: three audits, of the philosophy, of every rule and
+  `CLAUDE.md`, and of the 1,493 imports inside the repository. No import breaks the order and no file
+  or part of production code is in a cycle. The docs were what disagreed: "three rings" put the data
+  at the centre and a module's `infra/` outside and inside at once.
+
 ## Knowledge
 
 - `[D]` 2026-12-29 The UI's reuse of the backend's domain is part of this lab, with no PR of its own:
@@ -206,7 +211,12 @@ L1.4 `domain/`, L1.5 `api/rest`, L1.6 the review's fixes.
   another id replaces the resource. "The api" stays the word for the HTTP surface.
 - `[D:ai]` 2026-12-29 At L4 `core/application/<module>` drops the folder of the subdomain type, which
   `domain/` shows, so that no path reads `core/application/core/chat`; shown to the owner, open until L4.
-
+  `[N:ai]` 2026-12-30 The audit turns the advice: keep the folder. Two zones hold
+  `depend-toward-stability` by it, and without it each names every module; `domain/`, `api/` aside,
+  and `ui/application` would no longer have the module at one path.
+- `[D]` 2026-12-30 The philosophy: "Domain our root, and anything extend it. core,ui,api,apps. Then
+  kernel, packages, runtimes...". Written in `docs/knowledge/architecture.md`, The shape, with the one
+  limit that `packages/` lies beneath the domain, and `kernel/` beside it knows no model.
 - `[D]` 2026-12-29 The end-to-end tests stand at the root, `e2e/system` now, a web's and a terminal's
   beside it later: "end-to-end вынести на самый верхний уровень"; and the queues, which run nothing,
   are the backend's, `core/queues`, his "что-то вроде core". Over the line of Assumed that kept
@@ -223,3 +233,11 @@ L1.4 `domain/`, L1.5 `api/rest`, L1.6 the review's fixes.
   the merge forward it goes to `domain/core/chat/chat-prompt/`, and the page's script is measured, as
   the one entry reaches the browser — that thread — open
 - The drawings of `.misc/readme/` name the moved folders — `.misc/readme/build.py` — open, L4
+- L2 makes false: "never taken from a backend's module" and the import list of
+  `apps/ui/application/CLAUDE.md`, the interfaces' rows and "The shape" of `architecture.md`, the
+  readers named in `domain/CLAUDE.md` — the audit — open, L2
+- L3 and L4 fail in silence on a missed path: about 45 of the 50 zones of `bunfig.toml`, the web's
+  rebuild globs in `runtime/apps/web.app.ts`, `vitest.config.ts`, `tsconfig.base.json`, and the filters
+  of 46 rule files — the audit — open, L3 and L4
+- "Moving code within a module is micro" of the lab skill now covers a move between workspaces, and
+  its Rules pass may split a module's two folders between reviewers — the audit — open

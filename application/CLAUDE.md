@@ -1,6 +1,7 @@
 # application
 
-The behaviour ring: the modules and, once a flow orders modules' writes, the use cases over them.
+The backend's flows, over `domain/`: the modules and, once a flow orders modules' writes,
+the use cases over them.
 
 ## Modules
 
@@ -27,7 +28,6 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
   one every module may use, a field's schema too, is a group of its subject's package (`schema`).
 - The specifier `@app-template/application/<module>` names no subdomain type; the manifest's
   `exports` and `imports` map it.
-- `user` imports no module; `identity` imports `user`.
 - A use case of one module sits in its `use-cases/`; one over modules in
   `application/use-cases/<verb>-<object>.use-case.ts`, with its manifest lines; none exists yet.
 

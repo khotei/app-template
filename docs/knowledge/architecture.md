@@ -1,6 +1,6 @@
 # Architecture
 
-How the code is cut and how to extend it: the rings, what may import what and the guard
+How the code is cut and how to extend it: its shape, what may import what and the guard
 that refuses the rest, which box a new piece of logic goes in by DDD's terms, where tests live,
 the shape of a use case, and the checklists to add an entity, a database's, bucket's or queue's
 client or a module. This page is written for a person and binds no agent: what binds lives in
@@ -12,19 +12,46 @@ for extension and decades of support, where coupling stays low and each kind of 
 known imports and callers, and one way to extend it; domain-driven design written in Effect's
 forms.
 
-## The rings
+## The shape
 
-Every dependency points inward, from the boundary to the behaviour to the data, and from the first
-two to the domain:
+`domain/` is the root of everything that knows this app, and the rest extends it: the modules'
+flows, the API contract, the interfaces and the processes. The tools lie beneath it and beside it:
+`packages/` knows no app; `kernel/`, the tables and the configured clients, knows no model. An import
+goes down this picture, never up, and the backend and the interfaces never import each other:
+
+```text
+              the backend                         the interfaces, in apps/ui/
+process       apps/server   apps/workers          web/
+                   │ core/queues                   │
+                   ▼                               ▼
+flows         application/ ──▶ kernel/            headless/ ──▶ application/ ──▶ kernel/
+                   │                                                  │
+contract           │     apps/server ──▶ api/rest ◀───────────────────┘
+                   ▼                        │
+root          domain/ ◀─────────────────────┘
+tools         packages/, beside it core/packages/ and apps/ui/packages/
+```
+
+Two cuts cross here:
+
+- **The horizontal one, by layer**, is the picture's rows, and the folders of the root follow it, by
+  side and layer: a manifest can then refuse an import from below to above.
+- **The vertical one, by module**, runs inside each layer: `chat` is a folder of the same name in
+  `domain/core/`, `application/core/`, `api/rest/`, `core/queues/`, `apps/server/` and
+  the interfaces' folders; `git ls-files ':(glob)**/chat/**' ':!repos'` lists them, its tables in
+  `kernel/data/` too (usage's are under `llm`).
+
+Inside a module's folder the cut is by model in `domain/` and by kind of code elsewhere. What each
+part holds:
 
 - **The data**, `kernel/data`, the one source of truth over the database and the bucket:
   `DatabaseClient` over every table and relation, the migrations, and the bucket's repository in
   the data layer's own types; a table's repository lives in the module that writes it,
   in its `infra/data/`. It takes its clients from the context.
-- **The domain**, `domain/`, which reads none of the other rings, and which the behaviour, the
-  processes and the API contract read, the data not: each module's models, errors, pure rules and
-  the utils they share, in a folder of its own, `domain/<type>/<module>/`, with one light entry, its
-  `index.ts` ([domain/CLAUDE.md](../../domain/CLAUDE.md)).
+- **The domain**, `domain/`, which reads no other part but `packages/schema`, and which the behaviour
+  and the API contract read, a process through them, the data not: each module's models, errors, pure
+  rules and the utils they share, in a folder of its own, `domain/<type>/<module>/`, with one light
+  entry, its `index.ts` ([domain/CLAUDE.md](../../domain/CLAUDE.md)).
 - **The behaviour**, `application/`: the modules, each in the folder of its subdomain type,
   `core/`, `supporting/` or `generic/` ([Subdomain types](#subdomain-types)), and, above them, a use
   case per flow over modules, `application/use-cases/<verb>-<object>.use-case.ts`, none yet
@@ -38,7 +65,8 @@ two to the domain:
   at its root, the module's public surface: `index.ts`, its entry, re-exporting the services another
   part calls
   ([module-publishes-a-small-surface](../../.claude/rules/principles/imports.md#module-publishes-a-small-surface)).
-- **The boundary**, everything that touches the world outside the process: the kernel's
+- **The boundary**, which is no layer but what touches the world outside the process, wherever it
+  sits: the kernel's
   settings and language model's client (`/config`, `/llm`), each module's
   `infra/queues/` and `infra/adapters/`, and the apps, thin entry points that assemble the layers
   and provide the clients, with `core/queues` beside them, the app's list of queues, each with its
@@ -47,8 +75,8 @@ two to the domain:
   groups over the modules' models, ids and errors, each group in its module's folder, which the api
   serves from a folder of the same name
   ([dependencies-point-one-way](../../.claude/rules/principles/imports.md#dependencies-point-one-way)).
-- **The interfaces' shared logic**, `apps/ui/application/` and over it `apps/ui/headless/`, in the
-  boundary between the apps and `application/`: what any interface does with the api, the web
+- **The interfaces' shared logic**, `apps/ui/application/` and over it `apps/ui/headless/`, beside the
+  backend, which it meets at `api/` alone: what any interface does with the api, the web
   today, cut as `application/` is, in `core/`, `supporting/` and `generic/` modules, over
   `apps/ui/kernel/`, the api's client the interfaces share, and beside `apps/ui/packages/`, their
   settings and the look of every web. A module holds its models with their policies and the
@@ -65,31 +93,8 @@ two to the domain:
 caller, that know no app. `runtime/`
 is the Alchemy stack: the database and the queues, and the processes it runs over them
 ([aws.md](aws.md)). `scripts/` is the task layer, one Effect CLI the `Makefile` calls, which runs
-Alchemy's CLI as a child process. What each ring and layer may import:
+Alchemy's CLI as a child process. What each part and layer may import:
 [Dependency rules](#dependency-rules).
-
-```mermaid
-graph TD
-  subgraph boundary["boundary"]
-    apps["apps/*, and core/queues, the app's list of queues"]
-    api["api/, the API contract"]
-    infra["a module's infra/queues/ and infra/adapters/"]
-    clients["the kernel's clients"]
-    uiApplication["apps/ui/headless/ over apps/ui/application/, the interfaces' shared logic, over apps/ui/kernel/ and apps/ui/packages/"]
-  end
-  subgraph behaviour["behaviour"]
-    services["a module's services/"]
-  end
-  subgraph data["data"]
-    db["kernel/data"]
-  end
-  subgraph innermost["domain"]
-    domain["domain/, every module's models and rules"]
-  end
-  boundary --> behaviour --> data
-  boundary --> innermost
-  behaviour --> innermost
-```
 
 `application/` is one workspace, `@app-template/application`, and one `tsconfig.json` project:
 each module and the use cases, a folder with one entry, a
@@ -119,13 +124,13 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 | `api/`, the API contract | ✗ | ✓ | ✗ | ✗ | ✗ | ✗; no app | TS2307, any workspace but `domain`, and a library but `effect` (a type of one of the root's tools, `import/no-restricted-paths`); TS2591 and TS2868, a global of Bun or Node and a `node:` module; review, an import of `bun` and a module's model its entry re-exports |
 | `core/queues`, the app's queues with their handlers | ✓, a module's entry and `/queues` | ✓ | ✗ | ✗ | `/config` only | `aws/queue` only; no app | TS2307, a module's files, an app; review, the rest of the ✗ |
 | `apps/workers` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓; and `core/queues` | TS2307, a module's files, another app and `runtime` |
-| `apps/ui/application/` | ✗ | ✗ | ✗ | ✗, it has `ui/kernel` | ✗ | ✗; and the entries of `ui/kernel`, and in `infra/`, once it holds a repository, the API contract | TS2307, any workspace but `ui/kernel` and `api`; `import/no-restricted-paths`, a file behind another module's entry; the rest of its zones in [Boundary guards](#boundary-guards); review, a Node or Bun built-in and a module's model re-exported through the contract |
+| `apps/ui/application/` | ✗ | ✗ | ✗ | ✗, it has `ui/kernel` | ✗ | ✗; and the entries of `ui/kernel`, and in `infra/` the API contract | TS2307, any workspace but `ui/kernel` and `api`; `import/no-restricted-paths`, a file behind another module's entry; the rest of its zones in [Boundary guards](#boundary-guards); review, a Node or Bun built-in and a module's model re-exported through the contract |
 | `apps/ui/headless/` | ✗ | ✗ | ✗ | ✗, it has `ui/kernel` | ✗ | ✗; and the entries of `ui/application` and `ui/kernel` | TS2307, any other workspace; `import/no-restricted-paths`, in `core/` a file behind another module's entry, the order of its folders and the rest of its zones in [Boundary guards](#boundary-guards); review, a Node or Bun built-in |
 | `apps/ui/kernel/` | ✗ | ✗ | ✗ | ✗ | ✗ | ✗; and the API contract | TS2307, any workspace but `api`; `import/no-restricted-paths`, outside `web-bootstrap` `effect/ui` and `web-bootstrap` itself; review, a Node or Bun built-in |
 | `apps/ui/packages/` | ✗ | ✗ | ✗ | ✗ | ✗ | `config` only, never its `/writer` | TS2307, any workspace but `packages`; `import/no-restricted-paths`, a package but `config`, `config/writer`, `effect/ui` outside `web-kit`, and `config` and `web-kit` in each other; review, a Node or Bun built-in |
 | `apps/ui/web` | ✗ | ✗ | ✗ | ✗ | ✗ | ✗; and the entries of `ui/headless`, `ui/application`, `ui/kernel` and `ui/packages` | `import/no-restricted-paths`, the order of its folders in [Boundary guards](#boundary-guards); TS2307, any other workspace, and a file behind an entry of those four |
-| `runtime`, the stack's static graph: `runtime/app.stack.ts`, `runtime/resources/`, `runtime/templates/`, `runtime/common/`, `runtime/apps/web.app.ts`, `runtime/apps/api-deadline.ts` | its entry, by `import type` only | ✗ | ✗ | `/migrations` only | `/config`: the settings | `config`; `aws/queue`; `core/queues` and the `/config` of `apps/ui/packages/` alone | TS2307, an undeclared workspace and a subpath an entry's `exports` lack; review, the rest of the ✗ |
-| `runtime`, a Lambda's entry: `runtime/apps/server.app.ts`, `runtime/apps/workers.app.ts` | its entry only | ✓, through a module's entry only | ✗ | `DatabaseClient` | `/config` | ✓; and `core/queues`, the entries of `apps/server` and `apps/workers`, their `layer.ts`, never another Lambda's class | the same; review, the kernel's names |
+| `runtime`, the stack's static graph: `runtime/app.stack.ts`, `runtime/resources/`, `runtime/templates/`, `runtime/common/`, `runtime/apps/web.app.ts`, `runtime/apps/api-deadline.ts` | ✗ | ✗ | ✗ | `/migrations` only | `/config`: the settings | `config`; `aws/queue`; `core/queues` and the `/config` of `apps/ui/packages/` alone | TS2307, an undeclared workspace and a subpath an entry's `exports` lack; review, the rest of the ✗ |
+| `runtime`, a Lambda's entry: `runtime/apps/server.app.ts`, `runtime/apps/workers.app.ts` | ✗ | ✗ | ✗ | `DatabaseClient` | `/config` | ✓; and `core/queues`, the entries of `apps/server` and `apps/workers`, their `layer.ts`, never another Lambda's class | the same; review, the kernel's names |
 | `e2e/system` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓; and the API contract, its and the api's `./testing`, `core/queues` | the apps' `exports`, their `./testing` only |
 | `scripts` | `usage`'s entry, lazily in the command that refreshes the prices alone | `usage`'s, for its types | ✗ | `DatabaseClient`, lazily in that command alone | `/config` only | ✓ | TS2307, any workspace but `domain`, `application`, the kernel and `packages`; review, the rest of the ✗ |
 
@@ -144,18 +149,19 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
   [dependencies-point-one-way](../../.claude/rules/principles/imports.md#dependencies-point-one-way).
   `runtime`, where the apps run, imports the app's queues, the interfaces' settings (`apps/ui/packages/`)
   and the apps' entries in its Lambdas' entries alone (`runtime/apps/<app>.app.ts`), which build on
-  `<App>App.layer`, never `layerProcess`, and a module's entry, whose services they provide; the
+  `<App>App.layer`, never `layerProcess`; the
   stack loads those files by `import()` in the Lambda shapes alone, so a save of an app's file
   re-plans nothing in `dev`. The processes' entries, `apps/<app>/<app>.main.ts`, it names by path
   and never imports. What a handler may call and import:
   [transport-stays-in-the-handler](../../.claude/rules/principles/flows.md#transport-stays-in-the-handler).
 - **Alchemy below `runtime`** only by a file's subpath, inside a static of a client's class in
-  `kernel` or `packages`, a resource as an argument; never in `application` or an app, whose
+  `kernel` or `core/packages`, a resource as an argument; never in `application` or an app, whose
   manifests declare none, so TS2307 refuses it; what may come in:
   [layers-are-statics-of-their-service](../../.claude/rules/effect/layers.md#layers-are-statics-of-their-service).
 - **The API contract's groups take the domain's schemas** through the modules' model entries, and
   the contract is read through its entry by the api, which serves it, and by `apps/ui/kernel/api-client`,
-  whose client is built from it, and through its `/testing` by the e2e's client; the web takes it
+  whose client is built from it, by a repository of `apps/ui/application/`, for its errors, and
+  through its `/testing` by the e2e's client; the web takes it
   through `apps/ui/kernel/` and `apps/ui/application/` alone. **A module's
   folder in `domain/` imports only `effect`, `packages/schema`, for the id schema, the tagged union
   of models and the field a variant never fills, and another module's
@@ -286,6 +292,11 @@ Where the app departs from the guide, on purpose:
   modules; a module writes only its own records, each kind through its one repository, and may read
   any
   ([one-repository-per-record](../../.claude/rules/principles/records.md#one-repository-per-record)).
+- **Only the domain is kept free of infrastructure, the flows are not**: a use case imports its
+  repository, queue and adapter themselves, where Clean Architecture puts an interface of the inner
+  circle between ([Martin](https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html)).
+  A test swaps them through Effect's context. The cost: a change of a client can reach a flow
+  ([no-interface-before-a-second-implementation](../../.claude/rules/principles/module-edges.md#no-interface-before-a-second-implementation)).
 - **Every module takes the core's form**, its layout and its rules, whatever its subdomain type:
   the type decides where to invest, not how a module is written.
 - **A module stands in two folders**, `domain/<type>/<module>/` and `application/<type>/<module>/`,
@@ -607,7 +618,7 @@ static readonly layerProcess =
 <App>App.layer.pipe(Layer.provide(<Client>.layerClientFrom<Resource>(<Resource>)))
 ```
 
-1. **The client** is a generic package (`packages/<client>`) or an Effect library; it takes its
+1. **The client** is a generic package (`core/packages/<client>`) or an Effect library; it takes its
    settings as options, or as `Config` values its caller names (`layerConfig`), never a key of
    its own but a secret only the operator knows, which its construction reads beside a variant
    that takes the value, for tests (`LlmClient.layerClientFromConfig`, `layerClientFromKey`).

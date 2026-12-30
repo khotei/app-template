@@ -14,8 +14,8 @@ interfaces share, `ui/headless`, `ui/application`, `ui/kernel` and `ui/packages`
   `@app-template/kernel/config`; a Lambda reads its bindings.
 - An app class's statics are bundled whole into every Lambda, so the class holds no host-only
   import (Bun's server).
-- A middleware's layer is a constant `<Name>Layer` in `<folder>-middleware.layer.ts` of the api's
-  folder, as the layer reads the module's entry.
+- A middleware's layer is a constant `<Name>Layer` in `<folder>-middleware.layer.ts` of
+  `apps/server/<folder>/`, as the layer reads the module's entry.
 - Dev reload, from a save in a process under `make app-start` to the change shown, is near
   0.35 s, and its limit is a rise below 0.15 s; `@alchemy.run/aws` imported whole cost about 1 s
   in one measure, not repeated.

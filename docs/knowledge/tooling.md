@@ -136,7 +136,7 @@ share. Why:
 
 Which suite runs where:
 
-| Ring | Suite | Runs on |
+| Layer | Suite | Runs on |
 |---|---|---|
 | domain | `domain/<type>/<module>/__tests__/` | plain values, the module's own fixtures (`@app-template/domain/<module>/testing`), which every other suite takes too |
 | behaviour | `application/<type>/<module>/__tests__/` | memory only: `Layer.mock` of the repositories, a module's fakes of its leaves (`@app-template/application/<module>/testing`), `DbTransaction.layerTest` |

@@ -3,8 +3,8 @@
 The interfaces and what they share, each folder a workspace of its own.
 
 - Outer to inner: `web/` → `headless/` → `application/` → `kernel/` → `packages/`, as the backend's
-  rings are; a folder imports only those inward of it. An interface sits beside `web/` and imports no
-  other. None imports the backend's `kernel/`.
+  folders are; a folder imports only those inward of it. An interface sits beside `web/` and imports
+  no other. None imports the backend's `kernel/`.
 - Inside one workspace here a part takes another's entry by `#<part>` or `#<part>/<entry>`, a line of
   its own in the `imports` of `package.json`, as `#<part>/*` opens every file: only a zone in the
   `[lint]` of `bunfig.toml` refuses one behind an entry.

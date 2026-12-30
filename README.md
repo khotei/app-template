@@ -7,7 +7,7 @@ The template is a chat clone: a user asks in a chat, the assistant replies. The 
 the worked example; what a new project inherits is around it:
 
 - 🏛️ **An architecture that holds.** A Bun, TypeScript and Effect modular monolith: three
-  processes (`server`, `workers`, `web`) over one domain, the code cut in rings, and the build,
+  processes (`server`, `workers`, `web`) over one domain, the root the rest extends, and the build,
   not a reviewer, refusing an import that points the wrong way.
 - 🧱 **A stack wired end to end.** Postgres through Drizzle and events in SQS, declared with
   Alchemy and emulated locally by floci, a language model behind a service of the module that
@@ -137,7 +137,7 @@ changes it.
 | `core/` | what is the backend's own and runs as no process: `queues`, the app's list of queues with their handlers, and `packages`, generic database, S3 and queue clients |
 | `domain/` | each module's models, errors and pure rules, which the modules, the processes and the contract read |
 | `api/` | the API contract, `rest`, which the server serves and `apps/ui/kernel/` calls it by |
-| `application/` | the behaviour: the modules `chat`, `user`, `identity` and `usage`, each with the services its entry exports and its tables' repositories, and above them, once a flow orders two modules' writes, its use case in `application/use-cases/<module>/`, a folder the first one creates |
+| `application/` | the behaviour: the modules `chat`, `user`, `identity` and `usage`, each with the services its entry exports and its tables' repositories, and above them, once a flow orders two modules' writes, its use case in a folder `use-cases/` beside them, which the first one creates |
 | `apps/ui/application/` | what any interface knows of the api: its models and the repositories that call it |
 | `apps/ui/headless/` | what an interface does on a screen, without the screen: the reads, the acts, a screen's state and its texts, over `apps/ui/application/`; the web adds the views |
 | `apps/ui/kernel/`, `apps/ui/packages/` | what the interfaces stand on: the api's client, built from the contract, and the errors its calls end in; what starts a web in the browser, on its server and in Vite (`web-bootstrap`); their settings (`config`), which the stack writes |
@@ -152,15 +152,15 @@ changes it.
 
 ## 🏛️ Architecture at a glance
 
-The code is cut in rings, the boundary, the behaviour and the data, and the domain (`domain/`) that
-the first two read, and every dependency points inward:
+The domain (`domain/`) is the root of all that knows this app; the backend's flows, the API contract
+and, through it, the interfaces extend it, and every import goes down:
 
 <img src=".misc/readme/architecture.svg"
-  alt="Three nested rings: the boundary (apps, the kernel's clients, a module's queues and adapters)
-  around the behaviour (use cases, a module's services, the domain and the contract) around the data
-  (kernel/data); beside them the four guards, three of bun lint and the isolated linker with
-  tsc -b, that refuse some wrong imports, and review, which refuses the rest"
-  width="830">
+  alt="Rows from the processes down: the backend's apps over its modules' flows and the kernel; beside
+  them the web over the interfaces' shared code, which meets the backend at the API contract alone;
+  under both the domain, and under it the generic packages; beside them the four guards, three of
+  bun lint and the isolated linker with tsc -b, that refuse some wrong imports, and review, which
+  refuses the rest" width="830">
 
 `kernel/data` is the one source of truth over the database and the bucket. The isolated linker,
 `tsc -b` and `bun lint` refuse some wrong imports before a review, and review refuses the rest.
@@ -189,7 +189,7 @@ never an edit of it:
 [one-repository-per-record](.claude/rules/principles/records.md#one-repository-per-record),
 [command-runs-in-its-use-case](.claude/rules/principles/records.md#command-runs-in-its-use-case).
 
-One name crosses the rings: a model's files read from the data outward, table and
+One name crosses the layers: a model's files read from the data outward, table and
 repository, then model and service, then the api's HTTP group and handler. Every file of `chat`:
 [architecture.md › Where things live](docs/knowledge/architecture.md#where-things-live). Why each
 boundary holds: the Purpose of each rule in `.claude/rules/`; why a past choice was made: the
@@ -287,7 +287,7 @@ which order: [roadmap.md](docs/knowledge/roadmap.md).
 | Question | Document |
 |---|---|
 | How do I run, debug, test, add a dependency or a workspace? Why did a check fail? | [docs/knowledge/tooling.md](docs/knowledge/tooling.md) |
-| Which ring and layer does my code belong to, and what may it import? | [docs/knowledge/architecture.md](docs/knowledge/architecture.md) |
+| Which layer does my code belong to, and what may it import? | [docs/knowledge/architecture.md](docs/knowledge/architecture.md) |
 | How are records stored, guarded, migrated and tested? | [docs/knowledge/database.md](docs/knowledge/database.md) |
 | How are S3 and SQS reached, locally and on AWS? | [docs/knowledge/aws.md](docs/knowledge/aws.md) |
 | How does the assistant ask the language model for a reply or a title? | [docs/knowledge/ai.md](docs/knowledge/ai.md) |

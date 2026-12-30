@@ -1,6 +1,7 @@
 # core
 
-The backend's own code that runs as no process, each folder a workspace.
+Of the backend's code that runs as no process, the queues and the generic packages, each folder a
+workspace; its modules are in `application/`, its tables and configured clients in `kernel/`.
 
 - `queues/` (`@app-template/queues`) is the app's queues: `AppQueues`, one chain of the queues, each
   listed once, their handlers in `queues/<module>/` and the services those read. The api sends

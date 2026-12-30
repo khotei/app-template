@@ -1,8 +1,8 @@
 # domain
 
-The innermost ring: each module's models, errors and pure rules, which the backend and the API contract
-read, and a browser loads through the contract. What a module does with them, its flows, its
-services and its data access, is its folder of the same name in `application/`.
+The root the rest extends: each module's models, errors and pure rules, which the backend and the
+API contract read, and a browser loads through the contract. What a module does with them, its
+flows, its services and its data access, is its folder of the same name in `application/`.
 
 - A module `domain/<type>/<module>/` holds a folder per model, `<model>/`: `.model` with its values
   and errors; `.util` with its id, a branded UUID, its pure text steps and the values several models
