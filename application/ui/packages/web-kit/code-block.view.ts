@@ -2,7 +2,7 @@ import type { Html } from 'effect/ui/html'
 
 import { CopyButton } from '#web-kit/copy-button.component'
 import { Overline } from '#web-kit/overline.view'
-import { Reveal } from '#web-kit/reveal.view'
+import { Reveal, RevealOwner } from '#web-kit/reveal.view'
 
 /**
  * Code as it was written, under its language, where it names one, and a button that copies it.
@@ -16,8 +16,8 @@ export const CodeBlock = <M>(
     language,
   }: { readonly code: string; readonly key: string; readonly language?: string | undefined },
 ) =>
-  h.div
-    .class('group/owner overflow-hidden rounded-sm border border-border bg-well shadow-well')
+  RevealOwner(h)
+    .class('overflow-hidden rounded-sm border border-border bg-well shadow-well')
     .children(
       h.div
         .class('flex items-center justify-between gap-2 border-b border-border p-1 pl-4')

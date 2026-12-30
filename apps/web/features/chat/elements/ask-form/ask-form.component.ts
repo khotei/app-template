@@ -8,7 +8,7 @@ import {
   AskMessage,
   CreateChat,
 } from '@app-template/ui/headless/chat'
-import { FieldBox } from '@app-template/ui/web-kit'
+import { FieldBox, FieldWell } from '@app-template/ui/web-kit'
 
 import {
   AskField,
@@ -53,10 +53,17 @@ export const AskFormNoDeps = Html.component(AskFormLogic, { message: AskFormKeyM
       )
       .class('flex flex-col gap-4')
       .children(
-        FieldBox(h, {
-          note: [AskNotice(h, model)],
-          well: [AskField(h, model, h.props).class('min-w-0 grow'), SendButton(h, model, h.props)],
-        }),
+        FieldBox(h)
+          .class('gap-2')
+          .children(
+            FieldWell(h)
+              .class('gap-3')
+              .children(
+                AskField(h, model, h.props).class('min-w-0 grow'),
+                SendButton(h, model, h.props),
+              ),
+            AskNotice(h, model),
+          ),
         Option.isNone(h.props.chatId) && Suggestions(h, model),
       ),
 })

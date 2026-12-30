@@ -45,14 +45,17 @@ export const ChatNoDeps = Html.component(ChatLogic).make({
       ],
       foot: ChatScreenPolicy.hasForm(screen)
         ? [
-            AskForm(h, {
-              fallback: () => AskFormBroken(h),
-              props: {
-                chatId: Option.some(h.props.chatId),
-                takesAsk: ChatScreenPolicy.isOpenToAsk(screen),
-              },
-            }),
-            AssistantNote(h),
+            h.div.class('flex flex-col gap-2').children(
+              AskForm(h, {
+                fallback: () => AskFormBroken(h),
+                props: {
+                  chatId: Option.some(h.props.chatId),
+                  takesAsk: ChatScreenPolicy.isOpenToAsk(screen),
+                },
+              }),
+              // Over the shadow of the form's box, which would dim the words.
+              AssistantNote(h).class('relative'),
+            ),
           ]
         : undefined,
       opensAt: 'end',

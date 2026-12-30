@@ -60,8 +60,9 @@ export const AppShell = Html.component({
 
     return SideDrawer(h, {
       // On the home page itself New chat changes no route, and the drawer would stay over it.
-      content: (drawer) =>
+      content: (drawer) => [
         SidePanelDrawer(h, drawer, { onNewChat: AppShellMessage.RequestedCloseDrawer() }),
+      ],
       label: sidePanelName,
       onClose: AppShellMessage.RequestedCloseDrawer(),
       onOpen: AppShellMessage.RequestedOpenDrawer(),

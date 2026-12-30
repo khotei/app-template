@@ -10,6 +10,7 @@ import {
   MessageText,
   Prose,
   Reveal,
+  RevealOwner,
 } from '@app-template/ui/web-kit'
 
 const isReplyFailed = {
@@ -25,15 +26,18 @@ const ReplyFailed = <M>(h: Html.H<M>) =>
 
 /** A reply, drawn from its Markdown, which its button copies as the language model wrote it. */
 const Reply = <M>(h: Html.H<M>, id: UiMessage['id'], text: string) =>
-  h.article
-    .attr('aria-label', 'Reply')
-    .class('group/owner flex min-w-0 flex-col gap-2')
-    .children(
-      Prose(h, MarkdownParser.parseMarkdownLenient(text, { islands: {} }).document, { key: id }),
-      Reveal(h)
-        .class('self-start')
-        .children(CopyIconButton(h, { key: id, props: { label: 'Copy the reply', text } })),
-    )
+  h.article.attr('aria-label', 'Reply').children(
+    RevealOwner(h)
+      .class('flex flex-col gap-2')
+      .children(
+        Prose(h, MarkdownParser.parseMarkdownLenient(text, { islands: {} }).document, {
+          key: id,
+        }),
+        Reveal(h)
+          .class('self-start')
+          .children(CopyIconButton(h, { key: id, props: { label: 'Copy the reply', text } })),
+      ),
+  )
 
 /** A message of the chat: a question on its card, with the reply that failed under it, or a reply. */
 export const ChatMessage = <M>(h: Html.H<M>, message: UiMessage) =>

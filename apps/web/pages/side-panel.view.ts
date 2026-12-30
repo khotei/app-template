@@ -21,6 +21,10 @@ const newChatName = 'New chat'
 const closeName = 'Close the chat list'
 const openName = 'Open the chat list'
 
+const panelLooks = { open: 'w-70 rounded-xl', rail: 'w-17 rounded-2xl' } as const
+const columnLooks = { open: 'w-70 gap-4 p-1.5', rail: 'w-17 gap-2 px-1.5 py-4' } as const
+const headLooks = { open: 'justify-between pt-1.5 pl-3', rail: 'flex-col gap-4' } as const
+
 const Brand = <M>(h: Html.H<M>, { narrow }: { readonly narrow: boolean }) =>
   h.span
     .class('flex items-center gap-3 text-label font-semibold')
@@ -38,53 +42,50 @@ export const SidePanel = <M>(
   drawer: SideDrawerParts,
   { onToggle, open }: { readonly onToggle: NoInfer<M>; readonly open: boolean },
 ) => {
+  const form = open ? 'open' : 'rail'
   const toggleName = open ? closeName : openName
 
   return h.nav
     .attr('aria-label', sidePanelName)
     .class(
       'hidden shrink-0 overflow-hidden glass glass-resting shadow-rim motion-safe:transition-[width,border-radius] motion-safe:duration-200 md:flex',
-      open ? 'w-70 rounded-xl' : 'w-17 rounded-2xl',
+      panelLooks[form],
     )
     .children(
-      h.div
-        .class('flex shrink-0 flex-col', open ? 'w-70 gap-4 p-1.5' : 'w-17 gap-2 px-1.5 py-4')
-        .children(
-          h.div
-            .class('flex items-center', open ? 'justify-between pt-1.5 pl-3' : 'flex-col gap-4')
-            .children(
-              Brand(h, { narrow: !open }),
-              Tooltip(h, {
-                control: drawer.finalFocus(
-                  IconButton(h, {
-                    icon: 'panelLeft',
-                    label: toggleName,
-                    onPress: onToggle,
-                    tone: 'quiet',
-                  }).attr('aria-expanded', open ? 'true' : 'false'),
-                ),
-                disabled: open,
-                key: 'toggle',
+      h.div.class('flex shrink-0 flex-col', columnLooks[form]).children(
+        h.div.class('flex items-center', headLooks[form]).children(
+          Brand(h, { narrow: !open }),
+          Tooltip(h, {
+            control: drawer.finalFocus(
+              IconButton(h, {
+                icon: 'panelLeft',
                 label: toggleName,
-              }),
+                onPress: onToggle,
+                tone: 'quiet',
+              }).attr('aria-expanded', open ? 'true' : 'false'),
             ),
-          h.div.class(!open && 'self-center').children(
-            Tooltip(h, {
-              control: open
-                ? NewChatRow(h)
-                : IconLink(h, {
-                    href: PagesRoute.Home.href(),
-                    icon: 'squarePen',
-                    label: newChatName,
-                    tone: 'lit',
-                  }),
-              disabled: open,
-              key: 'new-chat',
-              label: newChatName,
-            }),
-          ),
-          h.div.class('mt-auto').children(GuestCard(h, { narrow: !open })),
+            disabled: open,
+            key: 'toggle',
+            label: toggleName,
+          }),
         ),
+        h.div.class(!open && 'self-center').children(
+          Tooltip(h, {
+            control: open
+              ? NewChatRow(h)
+              : IconLink(h, {
+                  href: PagesRoute.Home.href(),
+                  icon: 'squarePen',
+                  label: newChatName,
+                  tone: 'lit',
+                }),
+            disabled: open,
+            key: 'new-chat',
+            label: newChatName,
+          }),
+        ),
+        h.div.class('mt-auto').children(GuestCard(h, { narrow: !open })),
+      ),
     )
 }
 
@@ -98,14 +99,16 @@ export const SidePanelDrawer = <M>(
   drawer: SideDrawerParts,
   { onNewChat }: { readonly onNewChat: NoInfer<M> },
 ) =>
-  [
-    h.div
-      .class('flex items-center gap-2 pt-1.5 pl-1.5')
-      .children(
-        drawer.close(IconButton(h, { icon: 'panelLeft', label: closeName, tone: 'quiet' })),
-        Brand(h, { narrow: false }),
-      ),
-    h.div
-      .class('mt-auto flex flex-col gap-4')
-      .children(NewChatRow(h).on('click', onNewChat), GuestCard(h, { narrow: false })),
-  ] as const
+  h.div
+    .class('flex grow flex-col gap-4')
+    .children(
+      h.div
+        .class('flex items-center gap-2 pt-1.5 pl-1.5')
+        .children(
+          drawer.close(IconButton(h, { icon: 'panelLeft', label: closeName, tone: 'quiet' })),
+          Brand(h, { narrow: false }),
+        ),
+      h.div
+        .class('mt-auto flex flex-col gap-4')
+        .children(NewChatRow(h).on('click', onNewChat), GuestCard(h, { narrow: false })),
+    )
