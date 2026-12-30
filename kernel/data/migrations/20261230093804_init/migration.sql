@@ -6,7 +6,7 @@ CREATE TABLE "chats" (
 	"id" uuid PRIMARY KEY DEFAULT uuidv7(),
 	"user_id" uuid NOT NULL,
 	"title" text,
-	"context" jsonb,
+	"compacted" jsonb,
 	"created_at" timestamp with time zone NOT NULL,
 	"updated_at" timestamp with time zone NOT NULL,
 	CONSTRAINT "chats_user_id_id_unique" UNIQUE("user_id","id"),

@@ -1,20 +1,20 @@
 import { Array as Arr, Number as Num, Option, pipe } from 'effect'
 
-import { ChatContextBuilder } from '#chat/domain/chat-context/chat-context-builder'
+import type { ChatCompacted } from '#chat/domain/chat-compacted/chat-compacted.model'
 import { ChatContextPolicy, type ContextUsage } from '#chat/domain/chat-context/chat-context-policy'
-import type { ChatContext } from '#chat/domain/chat-context/chat-context.model'
-import { type ContextMessage, Message } from '#chat/domain/message/message.model'
+import { Message } from '#chat/domain/message/message.model'
 import { Run } from '#chat/domain/run/run.model'
 
-/** A cut a reply calls for: what its summary is asked from, and the messages that remain. */
-export interface ChatContextCut {
-  /** Opened by the summary the context held, so the new summary carries it over. */
-  readonly toSummarise: ReadonlyArray<ContextMessage>
+/** A compaction a reply calls for: what its summary is asked from, and the messages that remain. */
+export interface ChatCompaction {
+  /** The context the chat held, whose summary the new one carries over. */
+  readonly compacted: Option.Option<ChatCompacted>
+  readonly toSummarise: ReadonlyArray<Message>
   /** The first is the context's new head. */
   readonly remain: Arr.NonEmptyReadonlyArray<Message>
 }
 
-/** A cut leaves this share of the limit, so the next cut is many replies away. */
+/** A compaction leaves this share of the limit, so the next one is many replies away. */
 const keepShare = 0.3
 
 /**
@@ -68,41 +68,42 @@ const splitToCompact = (
 }
 
 /**
- * Where a chat's context, what its reply sends the model, is cut for its summary. It counts no
- * token itself: the usage of the last completed Run that wrote a message is spread over the messages
+ * What a chat's context, what its reply sends the model, is compacted from. It counts no token
+ * itself: the usage of the last completed Run that wrote a message is spread over the messages
  * like their characters.
  */
-export class ChatContextCutter {
+export class ChatCompactionBuilder {
   /**
-   * The cut of `messages`, the chat's from where `context` starts, once a reply's `usage` passes
-   * its share of `tokensLimit`: it summarises the dropped ones, or those that remain when the
-   * split drops none, so a cut always summarises something. None while the reply is within that
-   * share, and for a context with no message.
+   * The compaction of `messages`, the chat's from where `compacted` starts, once a reply's `usage`
+   * passes its share of `tokensLimit`: it summarises the dropped ones, or those that remain when
+   * the split drops none, so a compaction always summarises something. None while the reply is
+   * within that share, and for a context with no message.
    */
-  static readonly cutIfDue = (
+  static readonly buildCompaction = (
     messages: ReadonlyArray<Message>,
     {
-      context,
+      compacted,
       tokensLimit,
       usage,
     }: {
-      readonly context: Option.Option<ChatContext>
+      readonly compacted: Option.Option<ChatCompacted>
       readonly tokensLimit: number
       readonly usage: ContextUsage
     },
-  ): Option.Option<ChatContextCut> => {
-    if (!ChatContextPolicy.isCutDue(usage, { tokensLimit })) return Option.none()
+  ): Option.Option<ChatCompaction> => {
+    if (!ChatContextPolicy.isCompactionDue(usage, { tokensLimit })) return Option.none()
 
     const { dropped, remain } = splitToCompact(messages, tokensLimit)
     return Arr.match(remain, {
       onEmpty: () => Option.none(),
       onNonEmpty: (remain) =>
         Option.some({
+          compacted,
           remain,
-          toSummarise: ChatContextBuilder.build(
-            context,
-            Arr.match(dropped, { onEmpty: () => remain, onNonEmpty: (nonEmpty) => nonEmpty }),
-          ),
+          toSummarise: Arr.match(dropped, {
+            onEmpty: () => remain,
+            onNonEmpty: (nonEmpty) => nonEmpty,
+          }),
         }),
     })
   }

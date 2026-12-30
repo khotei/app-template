@@ -2,7 +2,6 @@ export { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model
 export { ChatId } from '#chat/domain/chat/chat.util'
 export {
   AssistantMessage,
-  type ContextMessage,
   Message,
   MessageNotFoundError,
   UserMessage,

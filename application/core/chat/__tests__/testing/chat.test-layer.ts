@@ -17,8 +17,8 @@ import { MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
 import { ChatContextTokensLimit } from '#chat/infra/settings/chat-context-tokens-limit'
 import { UserRunLimit } from '#chat/infra/settings/user-run-limit'
+import { ChatCompactor } from '#chat/services/chat-compactor'
 import { ChatContextReader } from '#chat/services/chat-context-reader'
-import { ChatContextSummariser } from '#chat/services/chat-context-summariser'
 import { RunLimiter } from '#chat/services/run-limiter'
 import { RunMover } from '#chat/services/run-mover'
 import { AskMessageUseCase } from '#chat/use-cases/ask-message.use-case'
@@ -91,7 +91,7 @@ export const layerChatTest = (
     Layer.provideMerge(
       Layer.mergeAll(
         ChatContextReader.layerNoDeps,
-        ChatContextSummariser.layerNoDeps,
+        ChatCompactor.layerNoDeps,
         RunLimiter.layerNoDeps,
         RunMover.layerNoDeps,
       ),
