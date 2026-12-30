@@ -69,6 +69,6 @@ Part of the lab skill. A section or a move named here and not headed here is in
   branch is merged into the lab's (a dropped step's aside): run every Map row's visible
   check and show the output, `review all`, propose where each line of Knowledge goes (a
   requirement or a fact where `line-sits-in-its-layer` places it, an account for people to
-  `docs/knowledge/`), ask each
+  `ai-docs/knowledge/`), ask each
   open `Later` item's fate, delete the slug's roadmap row and its entry's section, propose the
   lessons, and commit as the next `L0` round; its PR opens as **Branches** says.

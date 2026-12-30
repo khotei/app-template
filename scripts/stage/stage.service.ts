@@ -11,7 +11,7 @@ import {
   String as Str,
 } from 'effect'
 
-import { AlchemyStage, appEnvFilePath, type AppMode } from '@app-template/kernel/config'
+import { AlchemyStage, appEnvFilePath, type AppMode } from '@app-template/core/config'
 import { ConfigFields } from '@app-template/packages/config'
 
 import { type ProgramError, ProgramService } from '#scripts/scripts-program.service'

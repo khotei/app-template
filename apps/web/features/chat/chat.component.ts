@@ -1,0 +1,59 @@
+import { Array as Arr, Option } from 'effect'
+import { Component } from 'effect/ui'
+import { Html } from 'effect/ui/html'
+
+import {
+  ChatLogic,
+  ChatScreen,
+  ChatScreenPolicy,
+  ChatText,
+  ListMessages,
+} from '@app-template/ui/headless/chat'
+import { PageFrame } from '@app-template/ui/web-kit'
+
+import { AskForm } from '#chat/ask-form.component'
+import { AskFormBroken } from '#chat/ask-form.view'
+import { AssistantNote } from '#chat/assistant-note.view'
+import { Messages } from '#chat/messages.view'
+
+/**
+ * An open chat: its messages, what stands under them in the state it is in, and the form that asks
+ * on, which a chat that was never there has none of.
+ */
+export const ChatNoDeps = Html.component(ChatLogic).make({
+  view: (h, { news }) => {
+    const screen = ChatScreenPolicy.build(h.queries.messages)
+    const Slot = h.div.class('self-center', Arr.isReadonlyArrayEmpty(screen.messages) && 'my-auto')
+
+    return PageFrame(h, {
+      content: [
+        h.div.class('flex grow flex-col gap-6 py-6').children(
+          ...Messages(h, { messages: screen.messages, news }),
+          ChatScreen.match(screen, {
+            Loading: () => Slot.children(h.slots.loading),
+            NotFound: () => Slot.children(h.slots.notFound),
+            Ready: () => false as const,
+            Replying: () => h.p.class('text-muted-foreground').children(ChatText.thinking),
+            Unavailable: () => Slot.children(h.slots.unavailable),
+            UserUnknown: () => false as const,
+          }),
+        ),
+      ],
+      foot: ChatScreenPolicy.hasForm(screen)
+        ? [
+            AskForm(h, {
+              fallback: () => AskFormBroken(h),
+              props: {
+                chatId: Option.some(h.props.chatId),
+                takesAsk: ChatScreenPolicy.isOpenToAsk(screen),
+              },
+            }),
+            AssistantNote(h),
+          ]
+        : undefined,
+      opensAt: 'end',
+    })
+  },
+})
+
+export const Chat = Component.provide(ChatNoDeps, ListMessages.layer, { server: false })

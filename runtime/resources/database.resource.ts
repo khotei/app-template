@@ -4,8 +4,8 @@ import { Effect } from 'effect'
 import type * as RDS from '@alchemy.run/aws/RDS'
 import { defaultProviderMode, type ProviderMode } from 'alchemy/ProviderMode'
 
-import type { StageKind } from '@app-template/kernel/config'
-import { migrationsFolder } from '@app-template/kernel/data/migrations'
+import type { StageKind } from '@app-template/core/config'
+import { migrationsFolder } from '@app-template/core/data/migrations'
 
 import { CurrentStage } from '#runtime/common/current-stage'
 import { AuroraDatabase } from '#runtime/templates/aurora-database.template'
