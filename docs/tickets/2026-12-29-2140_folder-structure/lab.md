@@ -269,6 +269,15 @@ of its json variant. The UI's own classes and its `MessageFactory` go.
 - `[N:ai]` `RunPolicy.isActive` reads the status alone, so the UI asks the domain's rule of `run`.
 - `[D]` 2026-12-30 "Why not use" `RunPolicy` "instead of" `MessagePolicy`: the UI's `MessagePolicy` goes,
   a wrapper of one line with one caller; `ChatScreenPolicy` asks the domain's rule itself.
+- `[D]` 2026-12-30 "write this as a rule?? use domain or ui, and write own (ui) only if there are no well
+  defined for ui": `interface-writes-only-what-none-defines`, in `.claude/rules/ui/models.md`.
+- `[D]` 2026-12-30 "use ui model -> domain model (extend/omit on ui on ui needs) and try to reuse domain
+  services too. ApiMessage treat as row which return data in backend. And Transformt it into ui model":
+  `UiMessage` stays, and the repository decodes the api's answer by its schema, which drops the other
+  fields, for any variant alike. Over the `[N:ai]` above that maps nothing; `ApiMessage` in the views,
+  tried and green, is left out.
+- `[R]` 2026-12-30 One pass over that change and the rule (`opus medium`): the code holds; two lines of
+  the rule read two ways, both rewritten.
 
 ## Knowledge
 
