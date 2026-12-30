@@ -2,8 +2,9 @@ import { Array as Arr, Duration, Match, Option, Schema } from 'effect'
 import { AsyncResult } from 'effect/reactivity'
 import { UiSchema } from 'effect/ui'
 
+import { RunPolicy } from '@app-template/domain/chat'
 import type { ListMessagesError } from '@app-template/ui/chat'
-import { MessagePolicy, UiMessage } from '@app-template/ui/chat/domain'
+import { UiMessage } from '@app-template/ui/chat/domain'
 
 /** Empty only while no read has succeeded: a chat is made with its first message. */
 const read = { messages: Schema.Array(UiMessage) }
@@ -39,7 +40,7 @@ export class ChatScreenPolicy {
         }),
       onInitial: () => ChatScreen.Loading({ messages }),
       onSuccess: () =>
-        MessagePolicy.hasActiveRun(messages)
+        Arr.some(messages, ({ run }) => RunPolicy.isActive(run))
           ? ChatScreen.Replying({ messages })
           : ChatScreen.Ready({ messages }),
     })

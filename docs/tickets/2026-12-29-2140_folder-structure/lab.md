@@ -267,6 +267,8 @@ of its json variant. The UI's own classes and its `MessageFactory` go.
 - `[D]` 2026-12-30 "yes": `query-answers-the-interfaces-model` asks for a repository that answers the
   model, no longer one that assembles it from the api's answer.
 - `[N:ai]` `RunPolicy.isActive` reads the status alone, so the UI asks the domain's rule of `run`.
+- `[D]` 2026-12-30 "Why not use" `RunPolicy` "instead of" `MessagePolicy`: the UI's `MessagePolicy` goes,
+  a wrapper of one line with one caller; `ChatScreenPolicy` asks the domain's rule itself.
 
 ## Knowledge
 

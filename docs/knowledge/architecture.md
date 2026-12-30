@@ -80,13 +80,13 @@ part holds:
   backend, which it calls through `api/` alone: what any interface does with the api, the web
   today, cut as `core/application/` is, in `core/`, `supporting/` and `generic/` modules, over
   `ui/kernel/`, the api's client the interfaces share, and beside `ui/packages/`, their
-  settings and the look of every web. A module holds its models with their policies and the
+  settings and the look of every web. A module holds its models with their checks and the
   repositories that answer them, as the api sent them, in `application/`, which knows no `effect/ui`;
   its queries and commands, which are its use cases, a screen's state with no view and the texts
   that say it in `headless/`; an interface is its host, as a process is the backend's: it gives what
   the place it runs in has, adds its views and starts up. Of `core/` they take nothing, so no
   service and no table comes into the browser: the api they reach by its contract, and a module's
-  ids, statuses and checks they take from `domain/`, as the backend does
+  ids, statuses, checks and policies they take from `domain/`, as the backend does
   ([ui/CLAUDE.md](../../ui/CLAUDE.md), [ui/application/CLAUDE.md](../../ui/application/CLAUDE.md),
   [ui/headless/CLAUDE.md](../../ui/headless/CLAUDE.md)).
 

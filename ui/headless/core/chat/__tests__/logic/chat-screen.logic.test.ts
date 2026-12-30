@@ -2,6 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
 import { Cause, Duration, Option } from 'effect'
 import { AsyncResult } from 'effect/reactivity'
 
+import type { RunStatus } from '@app-template/domain/chat'
 import { IdentityUnknownError } from '@app-template/ui-kernel/api-client'
 import {
   invalidError,
@@ -9,7 +10,13 @@ import {
   unreachedError,
 } from '@app-template/ui-kernel/api-client/testing'
 import type { ListMessagesError } from '@app-template/ui/chat'
-import { awaitedMessages, chatNotFoundError, repliedMessages } from '@app-template/ui/chat/testing'
+import {
+  awaitedMessages,
+  chatNotFoundError,
+  firstMessageAt,
+  repliedMessages,
+  sureMessage,
+} from '@app-template/ui/chat/testing'
 
 import { ChatScreen, ChatScreenPolicy } from '#chat/logic/chat-screen.logic'
 
@@ -68,6 +75,20 @@ describe('ChatScreenPolicy.build', () => {
     },
   ])('shows $screen._tag for $name', ({ result, screen }) => {
     assert.deepStrictEqual(ChatScreenPolicy.build(result), screen)
+  })
+
+  it.each<{ readonly status: RunStatus; readonly tag: ChatScreen['_tag'] }>([
+    { status: 'queued', tag: 'Replying' },
+    { status: 'started', tag: 'Replying' },
+    { status: 'cancelled', tag: 'Ready' },
+    { status: 'completed', tag: 'Ready' },
+    { status: 'failed', tag: 'Ready' },
+  ])('shows $tag for a question whose Run is $status, a reply beside it', ({ status, tag }) => {
+    const screen = ChatScreenPolicy.build(
+      AsyncResult.success([sureMessage, firstMessageAt(status)]),
+    )
+
+    assert.strictEqual(screen._tag, tag)
   })
 })
 
