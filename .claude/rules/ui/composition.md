@@ -78,8 +78,8 @@ paths:
   1. it reads one component's queries, props or running work and no other draws it: a fragment of
      that component (`<Name>Def.fragment((h, …) => …)`);
   2. it keeps no state and runs nothing: a view function, a constant named as a component is
-     (`PriceTag(h)`), `h` its first argument, that takes the messages it sends and returns the
-     builder its caller goes on with;
+     (`PriceTag(h)`), `h` its first argument, typed by no more than the messages it sends
+     (`<M>(h: Html.H<M | Picked>)`), that returns the builder its caller goes on with;
   3. it keeps state of its own and draws itself: a component. Where two places draw its elements in
      two orders or nestings, one for each over one logic, the elements being view functions both
      call, never a prop that names the place (`place: 'basket'`); an element one place leaves out is
@@ -92,20 +92,6 @@ paths:
 - **Purpose:** each step down costs its caller more: a key, an event's handler, a closure drawn
   again at every render of the caller; and state cut in two must be handed back and forth.
 - **Tier:** form.
-
-### ready-piece-is-built-of-open-parts
-- **Subject:** a ready piece of a shared kit: one that puts other pieces of that shared kit together
-  for one use (a dialog that asks to confirm).
-- **Requirement:** whoever may import it may import each of them. A place whose content or order it
-  does not fit composes those pieces anew, and it takes no option or slot for that place alone
-  (`ConfirmDialog(h, { footer })` → the shared kit's own `Dialog`, drawn with that footer).
-- **Applicability:** effect/ui in Effect 4. A part of a headless component is open where that
-  component is. A difference of look or words (a title, a tone, a size), and an element one place
-  leaves out, stays an option. A feature's own pieces stay inside the feature, where a component may
-  have slots for its one caller, and the frame that pages share is no such piece.
-- **Purpose:** no ready piece foresees every screen: with its parts out of reach it is copied, or
-  grows an option for each; with them in reach the next screen costs one composition.
-- **Tier:** strict: its pieces open to its readers; form: the rest.
 
 ### url-printed-by-its-route
 - **Subject:** a URL of the interface, written in a link or a navigation.

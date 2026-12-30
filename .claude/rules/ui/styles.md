@@ -36,8 +36,8 @@ paths:
 - **Requirement:** the piece sets how it looks inside, and neither a width nor a place in its parent;
   a piece whose children its caller draws (a list, an item of it) sets no gap between them either.
   Its caller chains only what the piece leaves out (`PillButton(h, { tone }).class('self-end')`,
-  `CardList(h).class('gap-4')`). Any other difference, hiding it included, is an option of the piece
-  (`….class('px-8')` → a `size` it takes).
+  `CardList(h).class('gap-4')`). Any other difference of its classes, hiding it included, is an option
+  of the piece (`….class('px-8')` → a `size` it takes).
 - **Applicability:** Tailwind CSS 4 with effect/ui in Effect 4. A piece of a fixed size (an icon's
   button, an avatar) sets it. A component drawn in a view takes no class: the element around it holds
   its place.
