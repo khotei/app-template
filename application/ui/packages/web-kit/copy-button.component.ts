@@ -42,6 +42,7 @@ export const CopyIconButton = Html.component(CopyButtonLogic).make({
         icon: 'copy',
         label: h.props.label,
         onPress: CopyButtonMessage.ClickedCopy(),
+        tone: 'quiet',
       }),
       OutcomeText(h, outcome),
     ),

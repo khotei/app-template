@@ -5,7 +5,7 @@ import type { ToastProvider } from 'effect/ui/kit'
 import { Button } from '#web-kit/button.view'
 import { Card } from '#web-kit/card.view'
 
-/** The notices of the page, over it where its caller puts them, drawn from the parts of `ToastProvider`. */
+/** The notices of the page, drawn from the parts of `ToastProvider`, where its caller places them. */
 export const Toasts = <M>(
   h: Html.H<M>,
   toastProvider: Component.Headless.Parts<typeof ToastProvider>,

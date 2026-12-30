@@ -9,7 +9,7 @@
   `application/ui/packages`; a feature composes one or several modules, a page composes features.
   One import goes up: a link anywhere is printed by the route union in `pages/`, so that file
   imports nothing of the web and is the one file of `pages/` a feature imports.
-- `app/` is the shell:
+- `app/` starts the web:
   - `bootstrap/`, the web's two entries, each a call of `bootstrap/web` of `application/ui/kernel`
     with the web's root and routes: `browser.ts`, linked by `index.html`, and `server.ts`, which
     renders the page; and beside them the root, the one composition both draw: the pages over the
@@ -22,10 +22,12 @@
     `application/ui/headless`, over the kernel's client, which no client of the web's own wraps.
 - `pages/` holds the route union, a folder for each route with its `.page`, which draws components
   of features, the component over them, which draws the open route's page and what stands over every
-  page (the notices), and beside it a notice's component and the one that holds the open page back,
-  in a slot, until the api knows the user. A notice hears by itself what it tells of
-  (`ApiFailure`). The component over the pages leaves open what its features call, for the root in
-  `app/bootstrap/` to close.
+  page (the notices), and beside it a notice's component, the one that holds the open page back, in
+  a slot, until the api knows the user, and the frame around that one: the document's `main` and the
+  side panel beside it, a drawer on a phone, whose elements are a `.view`. The frame is drawn before
+  the user is known, by the server too, so nothing in it but its slot calls the api for one. A
+  notice hears by itself what it tells of (`ApiFailure`). The component over the pages leaves open
+  what its features call, for the root in `app/bootstrap/` to close.
 - A feature `features/<name>/` is what changes together and could be removed alone, reached by its
   `index.ts` as `#<name>`. At its top stand that index and the `.component` that draws the whole
   feature; each part it draws has a folder `elements/<element>/`, its `.component` and `.view`

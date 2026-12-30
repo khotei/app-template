@@ -6,12 +6,12 @@ import { ToastProvider } from 'effect/ui/kit'
 import { CenteredPage, InlineAlert, Toasts } from '@app-template/ui/web-kit'
 
 import { ApiFailureNotifier } from '#pages/api-failure-notifier.component'
+import { AppShell } from '#pages/app-shell.component'
 import { ChatPage } from '#pages/chat/chat.page'
 import { HomePage } from '#pages/home/home.page'
 import { IdentityGate } from '#pages/identity-gate.component'
 import { PagesRoute } from '#pages/pages.route'
-
-const appName = 'App Template'
+import { appName } from '#pages/side-panel.view'
 
 const PagesMessage = UiSchema.TaggedEnum({ ChangedRoute: { route: PagesRoute } })
 
@@ -46,8 +46,16 @@ export const Pages = Html.component({
     return ToastProvider(h, {
       view: (toastProvider) =>
         h.div.children(
-          IdentityGate(h, { slots: { page: [Page, ApiFailureNotifier(h, {})] } }),
-          Toasts(h, toastProvider).class('top-6 right-6 bottom-auto left-6 max-w-96 sm:left-auto'),
+          AppShell(h, {
+            props: { route },
+            slots: {
+              page: IdentityGate(h, { slots: { page: [Page, ApiFailureNotifier(h, {})] } }),
+            },
+          }),
+          // On a phone under the shell's header, whose button they would cover.
+          Toasts(h, toastProvider).class(
+            'top-20 right-6 bottom-auto left-6 max-w-96 sm:left-auto md:top-6',
+          ),
         ),
     })
   },
