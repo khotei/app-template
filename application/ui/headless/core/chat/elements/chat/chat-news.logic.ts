@@ -3,7 +3,7 @@ import { Array as Arr, Option, Schema } from 'effect'
 import type { RunStatus } from '@app-template/domain/chat'
 
 import { UiMessage } from '#chat'
-import { ChatScreen } from '#headless/chat/logic/chat-screen.logic'
+import { ChatScreen } from '#headless/chat/elements/chat/chat-screen.logic'
 
 /** What came to a chat while it was open, which an interface tells a user who does not look. */
 export const ChatNews = Schema.Literals(['none', 'replying', 'replied', 'replyFailed'])

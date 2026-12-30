@@ -17,7 +17,7 @@ import {
   askNoticeRef,
   SendButton,
   Suggestions,
-} from '#chat/ask-form.view'
+} from '#chat/elements/ask-form/ask-form.view'
 
 /** The field a user asks in, with its Send, and, where no chat is open, what may be asked first. */
 export const AskFormNoDeps = Html.component(AskFormLogic).make({
