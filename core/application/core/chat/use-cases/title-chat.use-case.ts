@@ -3,9 +3,9 @@ import { Array as Arr, Context, Effect, Layer, Option, type Types } from 'effect
 import { UserLlmUsageMeter } from '@app-template/application/usage'
 import {
   ChatFactory,
+  ChatPromptBuilder,
   type Message,
   type MessageNotFoundError,
-  MessageString,
 } from '@app-template/domain/chat'
 import { LlmUsagePurpose } from '@app-template/domain/usage'
 
@@ -35,7 +35,7 @@ export class TitleChatUseCase extends Context.Service<
      */
     readonly title: (
       where: TitleChatWhere,
-    ) => Effect.Effect<void, ChatAssistantError<'proposeTitle'> | MessageNotFoundError>
+    ) => Effect.Effect<void, ChatAssistantError<'generateChatTitle'> | MessageNotFoundError>
   }
 >()('@app-template/core/application/core/chat/use-cases/TitleChatUseCase', {
   make: Effect.gen(function* () {
@@ -61,12 +61,14 @@ export class TitleChatUseCase extends Context.Service<
       // Only an untitled chat is worth the billed ask.
       if (Option.isNone(found)) return
 
-      const proposed = yield* assistant.proposeTitle(MessageString.buildOpening(first.text)).pipe(
-        meter.billTo({
-          purpose: LlmUsagePurpose.make('title' satisfies ChatAssistantPurpose),
-          userId: where.userId,
-        }),
-      )
+      const proposed = yield* assistant
+        .generateChatTitle(ChatPromptBuilder.buildTitlePrompt(first.text))
+        .pipe(
+          meter.billTo({
+            purpose: LlmUsagePurpose.make('title' satisfies ChatAssistantPurpose),
+            userId: where.userId,
+          }),
+        )
 
       // Read again, as the user or a reply may have changed the chat during the ask.
       const untitled = yield* getUntitled(where)

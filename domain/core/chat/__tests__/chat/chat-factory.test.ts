@@ -7,10 +7,12 @@ import { ChatFactory } from '#chat/chat/chat-factory'
 import { Chat, ChatTitle } from '#chat/chat/chat.model'
 import { chat, completedRun, messageId, owner } from '#testing/chat/chat.test-fixture'
 
-/** `chat` titled, its context cut, as read with its newest Run; older than the clock's time. */
+/**
+ * `chat` titled, its context compacted, as read with its newest Run; older than the clock's time.
+ */
 const used = new Chat({
   ...chat,
-  context: Option.some({ compacted: 'Asked for a weekend.', headMessageId: messageId }),
+  compacted: Option.some({ headMessageId: messageId, text: 'Asked for a weekend.' }),
   createdAt: DateTime.makeUnsafe(-2000),
   run: Option.some(completedRun),
   title: Option.some(ChatTitle.make('Lisbon')),
@@ -19,7 +21,7 @@ const used = new Chat({
 
 describe('ChatFactory.buildChat', () => {
   it.effect(
-    'makes a new chat of the user, untitled, with no context cut and no Run, a new id on it',
+    'makes a new chat of the user, untitled, with no context compacted and no Run, a new id on it',
     () =>
       Effect.gen(function* () {
         const created = yield* ChatFactory.buildChat({ title: Option.none(), userId: owner })
@@ -39,16 +41,16 @@ describe('ChatFactory.buildChat', () => {
     }),
   )
 
-  it.effect("replaces a chat's context alone, its id and times kept", () =>
+  it.effect('replaces what is compacted of a chat alone, its id and times kept', () =>
     Effect.gen(function* () {
-      const context = Option.some({
-        compacted: 'Settled on Porto.',
+      const compacted = Option.some({
         headMessageId: completedRun.assistantMessageId,
+        text: 'Settled on Porto.',
       })
 
-      const cut = yield* ChatFactory.buildChat({ ...used, context })
+      const kept = yield* ChatFactory.buildChat({ ...used, compacted })
 
-      assert.deepStrictEqual(cut, new Chat({ ...used, context }))
+      assert.deepStrictEqual(kept, new Chat({ ...used, compacted }))
     }),
   )
 })

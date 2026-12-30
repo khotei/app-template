@@ -138,7 +138,7 @@ describe('UserChatController', () => {
         // its creation's, differs.
         const read = new Chat({
           ...chat,
-          context: Option.some({ compacted: 'A summary.', headMessageId: firstMessage.id }),
+          compacted: Option.some({ headMessageId: firstMessage.id, text: 'A summary.' }),
           createdAt: DateTime.makeUnsafe(-2000),
           updatedAt: DateTime.makeUnsafe(-1000),
         })

@@ -322,8 +322,8 @@ What a regression run sees and does not report as new:
 
 No row reaches these:
 
-- **The context's cut**, near 800,000 tokens ([ai.md](ai.md#the-context-and-its-cut)): a chat that
-  long costs too much to build by asking.
+- **The context's compaction**, near 800,000 tokens ([ai.md](ai.md#the-context-and-its-compaction)):
+  a chat that long costs too much to build by asking.
 - **A provider's timeout or overload:** it cannot be provoked without a stub (L3).
 - **An answer cut or empty:** one the language model refuses, ends at 16,000 tokens or leaves blank
   gives `reply failed` (Warning), the Run `failed` and a usage all the same; no ask provokes it for

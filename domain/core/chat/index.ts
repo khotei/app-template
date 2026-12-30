@@ -1,8 +1,10 @@
-export { ChatContextBuilder } from '#chat/chat-context/chat-context-builder'
-export { type ChatContextCut, ChatContextCutter } from '#chat/chat-context/chat-context-cutter'
-export { ChatContextFactory } from '#chat/chat-context/chat-context-factory'
+export { ChatCompactedFactory } from '#chat/chat-compacted/chat-compacted-factory'
+export { ChatCompacted } from '#chat/chat-compacted/chat-compacted.model'
 export { maxContextTokens } from '#chat/chat-context/chat-context-policy'
-export { ChatContext } from '#chat/chat-context/chat-context.model'
+export type { ChatContext } from '#chat/chat-context/chat-context.model'
+export { type ChatCompaction, ChatCompactionBuilder } from '#chat/chat-llm/chat-compaction-builder'
+export { ChatMessagePromptBuilder } from '#chat/chat-llm/chat-message-prompt-builder'
+export { ChatPromptBuilder } from '#chat/chat-llm/chat-prompt-builder'
 export { ChatFactory } from '#chat/chat/chat-factory'
 export { ChatPolicy } from '#chat/chat/chat-policy'
 export { Chat, ChatNotFoundError, ChatTitle, maxTitleLength } from '#chat/chat/chat.model'
@@ -10,7 +12,6 @@ export { ChatId } from '#chat/chat/chat.util'
 export { MessageFactory } from '#chat/message/message-factory'
 export {
   AssistantMessage,
-  type ContextMessage,
   Message,
   MessageNotFoundError,
   UserMessage,

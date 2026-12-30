@@ -166,8 +166,8 @@ zone it changes, as a zone on a dead path passes every gate.
 | L4 | The UI takes ids, statuses and checks from `domain/chat` · visible: `make check`, the page's ask form | minimal | build | in progress |
 | L5 | Later: the items of the open list the owner picks | hard | build | todo |
 
-Resume: L1, its PR 273 waiting for the owner; L2 to L4 stacked on it, on his word of 2026-12-30. Reread `SKILL.md`, `step.md`,
-`branches.md`, `review.md`.
+Resume: L1 to L4 wait for the owner's review, PRs 273 to 276, each on the one before; `main` with PR 272
+is in all four. Reread `SKILL.md`, `step.md`, `branches.md`, `review.md`.
 
 ## L1 — The domain, the contract and the backend's own parts
 
@@ -234,6 +234,10 @@ come from `domain/chat`; the UI's hand copies of them go.
 - Seen: `vite build` writes the page's script at 527,286 bytes (L3: 527,373); in Chromium over a
   scripted api a text of 20,001 characters is refused in the form, a question waits, its reply shows,
   and `/chats/not-an-id` is not found.
+- `[D]` 2026-12-30 `main` with PR 272 is merged into every step: "After prompt pr will be merget merge
+  main and fix conflicts". `chat-llm/` keeps the name of his review there. `ChatPromptBuilder` imports
+  `effect/ai` and stands behind the domain's one entry; the page's script stays at 527,239 bytes and
+  holds none of the prompts, as an unused module is dropped by `sideEffects: false`.
 
 ## Knowledge
 
@@ -276,8 +280,5 @@ come from `domain/chat`; the UI's hand copies of them go.
 - The backend's imports by `#` rewrite the same lines, so their PR goes after this lab's moves — the
   chat window's plan — open
 - Not run: `make app-start`, a deploy, the dev server's reload time after the split — L1 — open
-- `ChatPromptBuilder`, which `feat/unanswered-label` adds to the old `domain/`, imports `effect/ai`: on
-  the merge forward it goes to `domain/core/chat/chat-prompt/`, and the page's script is measured, as
-  the one entry reaches the browser — that thread — open
 - "Moving code within a module is micro" of the lab skill now covers a move between workspaces, and
   its Rules pass may split a module's two folders between reviewers — the audit — open
