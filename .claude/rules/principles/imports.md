@@ -16,8 +16,8 @@ paths:
 ### module-publishes-a-small-surface
 - **Subject:** any import into a module or a shared part from code outside it, and what each of
   its entries exports. A shared part is a folder of code that modules or processes import and
-  that is no module (a platform part, a package). An entry is a file of a module or shared part
-  whose named exports are all that outside code may import.
+  that is no module (the app's own configured tools, a package). An entry is a file of a module or
+  shared part whose named exports are all that outside code may import.
 - **Requirement:** outside code takes only names an entry exports, never a file behind it, a
   mapper, a rule group outside the case below, or a namespace import of an entry. Each entry exports
   by name, never by wildcard, serves one kind of reader, and gains a name only when a reader of that
@@ -30,8 +30,8 @@ paths:
     build-time wiring reads; the test support other parts' tests take. A module of models only
     has one entry.
   - Where the project's instructions set a module's models and rules apart from its flows, the
-    models' entry also exports the rule groups the module's own flows call and those an interface
-    judges an input by; no other code calls one.
+    models' entry also exports the rule groups the module's own flows call and those a user
+    interface judges an input by; no other code calls one.
   - A type a published method takes is published too: by the method's entry when the method's
     file declares it, by the models' entry when it is a model's.
   - An entry whose folder publishes every file whole (test support, a shared part's tables or
@@ -59,8 +59,8 @@ paths:
   code (its domain, its services, its connections out), each one step of the declared order; the
   domain is a module's models and business rules.
 - **Requirement:** a part imports only parts at or below its place in the declared order, never
-  one above, and no two parts import each other, directly or around a loop, type-only imports
-  included.
+  one above nor one the order sets apart beside it, and no two parts import each other, directly or
+  around a loop, type-only imports included.
 - **Applicability:** the order the project's instructions declare; with none declared, only the
   no-cycle clause holds.
   - In any such order the domain sits below every other part that knows the product (it imports no

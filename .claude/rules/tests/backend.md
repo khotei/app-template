@@ -1,9 +1,6 @@
 ---
 paths:
-  - "api/**/__tests__/**"
-  - "domain/**/__tests__/**"
   - "apps/**/__tests__/**"
-  - "application/ui/**/__tests__/**"
   - "application/core/**/__tests__/**"
   - "packages/**/__tests__/**"
   - "runtime/**/__tests__/**"

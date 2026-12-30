@@ -12,9 +12,9 @@ phone draws it, each with views of its own; one with no screen (a bot) takes
 - Order inside a module: `queries/` ← `commands/` ← `logic/`.
 - A text says what happened, in words any interface can say. What its user does next ("Reload the
   page.") is the interface's.
-- It declares no core model and no repository: both are `application/ui/modules`'s. An answer no
-  model stands for is a struct in its query's file; a Command that keeps no value of the api's
-  answer (the user recognised as a page opens) calls the kernel's client as it is.
+- It declares no model of the api's records and no repository: both are `application/ui/modules`'s.
+  An answer no model stands for is a struct in its query's file; a Command that keeps no value of
+  the api's answer (the user recognised as a page opens) calls the kernel's client as it is.
 - A query or a Command that calls a repository takes as its `error` the union that repository's entry
   gives for the method.
 - A Command does a use case's work and is named for its act alone (`AskMessage`, no `UseCase`). It

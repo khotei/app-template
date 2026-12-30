@@ -129,8 +129,8 @@ selectors = [
 ]
 "no-new" = "error"
 "no-param-reassign" = ["error", { props = true }]
-# The client is refused in application/core/kernel/llm too: an override for that folder would replace the whole list,
-# so its one home and each test that asks it say so by a disable with its reason.
+# The client is refused in application/core/kernel/llm too: an override for that folder would replace
+# the whole list, so its one home and each test that asks it say so by a disable with its reason.
 "no-restricted-imports" = ["error", {
   paths = [
     { name = "@effect/ai-anthropic", importNames = ["AnthropicClient"], message = "take the client from LlmClient.layerClientFromConfig of application/core/kernel/llm: one built elsewhere sends requests no usage records" },

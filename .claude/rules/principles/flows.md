@@ -14,7 +14,7 @@ paths:
 # Flows at a boundary: the handler, one unit per actor
 
 ### transport-stays-in-the-handler
-- **Subject:** the boundary between a transport and the application: the handler that receives
+- **Subject:** the boundary between a transport and the modules' flows: the handler that receives
   the transport, and every unit below it, which may not know what called it. A transport is an
   HTTP request, a delivered message, a CLI command or a scheduled job; the wire is the encoded form
   it carries; the handler is the unit that holds one transport. The contract is the declared
@@ -22,7 +22,7 @@ paths:
   clients may be generated.
 - **Requirement:** the handler holds all of the transport and nothing else.
   - It decodes the input.
-  - It makes at most one call into the application: one service's method, or one use case.
+  - It makes at most one call into the flows: one service's method, or one use case.
   - Before that call it makes at most one read: the read that resolves what the caller names (a
     record by the user it belongs to, or a command's target by its name).
   - It maps the outcome to its transport (a status, a logged skip, the shape on the wire). An
@@ -46,11 +46,11 @@ paths:
   - A command-line subcommand that runs as its own process is also that process's composition
     root (the code that assembles its units and starts it): it may assemble the units its one
     call needs.
-- **Purpose:** a rule lives once, in the application, so one service serves an API, a worker and a
+- **Purpose:** a rule lives once, below the handler, so one service serves an API, a worker and a
   script unchanged; a rule held in one handler is skipped by every other transport. What a
   request or a delivery makes of an outcome has one home, and a reviewer judges a handler as
   transport alone.
-- **Tier:** strict: no rule in the handler, at most one application call and one resolving read
+- **Tier:** strict: no rule in the handler, at most one call into the flows and one resolving read
   before it, no transport known below it; form: where a wire shape is mapped.
 
 ### one-unit-per-actor-and-aggregate

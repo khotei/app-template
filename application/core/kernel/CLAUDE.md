@@ -1,4 +1,4 @@
-# kernel
+# application/core/kernel
 
 This app's configuration of its tools (the settings two roots read, the language model's client,
 the policy of its call and its errors) and its data in `data/`. A client or tool any app could use

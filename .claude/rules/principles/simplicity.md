@@ -54,7 +54,7 @@ paths:
   - Where the dependency order keeps a reader from the source, a fact that holds no business rule
     (a route's form, a key's name, a port's number) moves to a shared part below every reader,
     which all of them import, even where that part otherwise knows none of them. A fact of the
-    domain stays in its module, and a reader the order keeps below the module keeps its own copy;
+    domain stays in its module, and a reader the order keeps from the module keeps its own copy;
     so does a reader that cannot import the source at all (a file in another language, a tool's
     configuration, a library's value it does not export).
   - Such a copy in code the product runs is compared with its source by a test (the same values

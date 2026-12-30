@@ -4,6 +4,7 @@ paths:
   - "apps/server/**"
   - "apps/workers/**"
   - "application/core/queues/**"
+  - "application/core/modules/*/*/infra/**"
   - "e2e/**"
   - "application/core/kernel/**"
   - "application/core/packages/aws/**"

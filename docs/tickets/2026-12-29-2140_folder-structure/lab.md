@@ -315,7 +315,12 @@ application/ui/{modules,headless,kernel,packages}   was ui/{application,headless
   package `@app-template/application` is `@app-template/modules` too, over the `[D:ai]` below that kept
   it. `@app-template/ui`, whose folder is `application/ui/modules`, holds no such word and stays.
 - `[A:ai]` Every lint zone and every rule's `paths:` match as many files as before the move, counted by a
-  script over both trees; a probe of two zones was refused.
+  script over both trees; a probe of the zone over `effect/ui` was refused.
+- `[D]` 2026-12-30 "Audit rules and update them". Two passes (`opus medium`) read every rule and every
+  `CLAUDE.md` whole, a third the move. Changed on it: "application" said of the flows, "interface" of a
+  user's, the order of `api/`; `writes`, `deliveries` and `tests/backend` no longer load where nothing
+  is stored, and `deploy` loads on a module's `infra/`; an import of a part the order sets apart is
+  refused by the rule too.
 
 ## Knowledge
 

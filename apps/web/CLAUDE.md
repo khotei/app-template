@@ -33,9 +33,9 @@
   them side by side. A new feature adds its line to the web's zones in the `[lint]` of
   `bunfig.toml`, and its two to the `imports` of `package.json`.
 - A feature's `.component` stands over a logic, a query or a Command of `application/ui/headless`,
-  adds what the browser alone does (focus, scroll), and is provided its layers with `{ server: false
-  }`, so the browser alone asks the api, at the address a browser reaches it at. A `.view` is given
-  all it shows, a component of its feature among it. A state with no view stays in
+  adds what the browser alone does (focus, scroll), and is provided its layers with
+  `{ server: false }`, so the browser alone asks the api, at the address a browser reaches it at. A
+  `.view` is given all it shows, a component of its feature among it. A state with no view stays in
   `application/ui/headless`, so the web has no `.logic`.
 - At the web's root are `index.html`, as effect/ui's Vite plugin reads it at Vite's root, which
   Alchemy sets to this folder, and `styles.css` it links, Tailwind over the tokens and the pieces of

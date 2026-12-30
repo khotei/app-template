@@ -25,7 +25,7 @@ paths:
 
 ### query-answers-the-interfaces-model
 - **Subject:** the `success` and `error` of a query, and what its fetcher calls.
-- **Requirement:** it is a `Query.Service` whose `success` is the interface's own core model or a
+- **Requirement:** it is a `Query.Service` whose `success` is the interface's own model or a
   model computed from it, whose `error` is the errors of the api's client as the client raises
   them, an endpoint's own and those any call can end in, and whose `toLayer` calls the repository
   that answers that model, or a service over that repository.

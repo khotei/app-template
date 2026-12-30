@@ -3,15 +3,15 @@
 What the interfaces share, each folder a workspace of its own; an interface is an app over it, today
 `apps/web`.
 
-- Outer to inner: an interface → `headless/` → `modules/` → `kernel/` → `packages/`, as the
-  backend's folders are; a folder imports only those inward of it, and nothing of
-  `application/core/`.
+- Outer to inner: an interface → `headless/` → `modules/` → `kernel/`, over the root's `api/`
+  and `domain/`; `packages/` stands beside them, for an interface and the stack. A folder imports
+  only what is inward of it, as its lines say, and nothing of `application/core/`.
 - Inside one workspace here a part takes another's entry by `#<part>` or `#<part>/<entry>`, a line of
   its own in the `imports` of `package.json`, as `#<part>/*` opens every file: only a zone in the
   `[lint]` of `bunfig.toml` refuses one behind an entry.
-- Of another module of `modules/` or `headless/` a file imports an entry. A module of either is
-  built by its lines in that folder's `package.json`: the `exports` entries, the alias, and an
-  `imports` line for an entry another module takes.
+- Of another module of `modules/` (`@app-template/ui`) or `headless/` (`@app-template/ui-headless`)
+  a file imports an entry. A module of either is built by its lines in that folder's `package.json`:
+  the `exports` entries, the alias, and an `imports` line for an entry another module takes.
 - `kernel/` (`@app-template/ui-kernel`) holds the tools configured for the interfaces. Of the
   workspaces it imports `@app-template/api/…` alone, and outside `bootstrap/web` no `effect/ui`,
   its tests aside, as an interface with no screen takes it too.
@@ -44,5 +44,5 @@ What the interfaces share, each folder a workspace of its own; an interface is a
   code, as `minimal-inside-each-unit` has it.
 - `/config` is `UiEnv`, the interfaces' settings, which the stack reads too, to write them. Of the
   root's `packages` the folders here import `@app-template/packages/config` alone, never its
-  `/writer`, as they ship to the browser. Another one joins the `except` of the zone over `ui/`
-  in the `[lint]` of `bunfig.toml`.
+  `/writer`, as they ship to the browser. Another one joins the `except` of the zone over
+  `application/ui/` in the `[lint]` of `bunfig.toml`.

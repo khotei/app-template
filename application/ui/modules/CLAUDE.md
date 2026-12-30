@@ -11,11 +11,11 @@ backend's: it closes the ports and starts up.
   `infra/`, the repository, which reads the module's model from the api's answer through `ApiCodec`
   of `application/ui/kernel/api-client`. `services/` comes with the first flow two Commands share.
 - Order inside a module: `domain/` ← `infra/` ← `services/`.
-- What a module takes from `domain/` is never exported again. A model derived from the domain's, as
-  `interface-writes-only-what-none-defines` asks, is `Ui<Model>`, of its json variant, beside the
-  contract's `Api<Model>`. The api is read as a database is, by `infra/` alone. An error is not
-  declared: a repository's file exports the errors its calls end in, as the client raises them, a
-  union for each method.
+- What a module takes from `@app-template/domain` is never exported again. A model derived from the
+  domain's, as `interface-writes-only-what-none-defines` asks, is `Ui<Model>`, of its json variant,
+  beside the contract's `Api<Model>`. The api is read as a database is, by `infra/` alone. An error
+  is not declared: a repository's file exports the errors its calls end in, as the client raises
+  them, a union for each method.
 - The ports an interface closes, as `environment-comes-from-the-host` asks, are `HttpClient`, the
   api's address and, once a text shows a time, the time zone; `infra/` and the kernel read them.
 - Entries: `/<module>/domain`, the models and their checks; `/<module>`, the services and the

@@ -724,16 +724,17 @@ version.
   twin of each, all `off` by default: time, ids, HTTP and settings come through Effect's `Clock`,
   `DateTime`, `SecureRandom`, `HttpClient` and `Config`. `new Date(0)` is refused too, though it
   reads no clock. Tests may use them, all of `e2e/system` among them, but for those of `domain/`,
-  `api/`, `application/core/modules/`, `application/core/queues/` and `ui/`. Review holds what
-  passes, among others: `Bun.env`, the `env` of `node:process`, `const { PORT } = process.env`, `{
-  ...process.env }`, `Bun.fetch`, `performance.now()`, `Date.parse`, `Bun.randomUUIDv7()`, a
-  `randomUUID` destructured from `crypto` and that of `node:crypto`, and in `apps/web`
-  `window.fetch` and `window.setTimeout`, with their `self.` forms.
+  `api/`, `application/core/modules/`, `application/core/queues/` and `application/ui/`. Review
+  holds what passes, among others: `Bun.env`, the `env` of `node:process`, `const { PORT } =
+  process.env`, `{ ...process.env }`, `Bun.fetch`, `performance.now()`, `Date.parse`,
+  `Bun.randomUUIDv7()`, a `randomUUID` destructured from `crypto` and that of `node:crypto`, and in
+  `apps/web` `window.fetch` and `window.setTimeout`, with their `self.` forms.
 - **`strictEffectProvide` is an error in `domain/`, `api/`, `application/core/modules/`,
-  `application/core/queues/`, `application/core/kernel/`, `ui/` and `apps/`, tests, `e2e/system` and
-  each `<app>.main.ts` aside:** an `Effect.provide` of a layer there (TS377032) builds the layer
-  again at each run of the effect, unless the process has built that layer already; a unit's own
-  `layer` provides it once, by `Layer.provide`, never by an `Effect.provide` over its `make`
+  `application/core/queues/`, `application/core/kernel/`, `application/ui/` and `apps/`, tests,
+  `e2e/system` and each `<app>.main.ts` aside:** an `Effect.provide` of a layer there (TS377032)
+  builds the layer again at each run of the effect, unless the process has built that layer already;
+  a unit's own `layer` provides it once, by `Layer.provide`, never by an `Effect.provide` over its
+  `make`
   ([unit-closes-over-its-own-dependencies](../../.claude/rules/principles/services.md#unit-closes-over-its-own-dependencies),
   [layers-are-statics-of-their-service](../../.claude/rules/effect/layers.md#layers-are-statics-of-their-service)).
   Its default is `off`. It stays off where a process, a command or a resource is put together: it
@@ -851,7 +852,7 @@ own repository. A pull request runs only the tests its changes against its base 
 | `TS2307: Cannot find module '@app-template/<name>'` from `make typecheck`, or `Cannot find module` at runtime | the workspace is not declared in this workspace's `package.json`: a missing declaration, or an import the rings refuse (a module in the kernel, the kernel in a package, one app in another) | if [architecture.md › Dependency rules](architecture.md#dependency-rules) allows it, add `"@app-template/<name>": "workspace:*"` and a `tsconfig.json` reference, then `bun install`; else move the code down a ring |
 | `TS2883: The inferred type of '<name>' cannot be named without a reference to '<Type>' from '…/<package>/…'` from `make typecheck` | the declaration `tsc -b` emits for an exported value names a type of a package the workspace lists in none of `dependencies`, `peerDependencies` and `optionalDependencies`; one in `devDependencies` does not count | list it in that workspace's `dependencies` as `catalog:<namespace>`, even where none of its files imports it, then `rm -rf node_modules` and `bun install`: the build's cache sits in `node_modules/.cache/tsc`, and an incremental `tsc -b` keeps its old answer after a change of `package.json` alone (microsoft/TypeScript#64838), so it also passes a dependency taken away until the cache goes |
 | `TS6059 … is not under 'rootDir'` and `TS6307 … is not listed within the file list of project` | a relative path reaches into another workspace that is not referenced | import it as `@app-template/<name>/…`; relative paths are banned anyway |
-| `bun lint` `import/no-restricted-paths`: `Unexpected path "<specifier>" imported in restricted zone. <what the folder may import>` | a file imports a part its folder may not take | what the message says, by [architecture.md › Dependency rules](architecture.md#dependency-rules); a `packages` folder an interface's part must import joins the `except` of the zone over `ui/`, as [application/ui/CLAUDE.md](../../application/ui/CLAUDE.md) says |
+| `bun lint` `import/no-restricted-paths`: `Unexpected path "<specifier>" imported in restricted zone. <what the folder may import>` | a file imports a part its folder may not take | what the message says, by [architecture.md › Dependency rules](architecture.md#dependency-rules); a `packages` folder an interface's part must import joins the `except` of the zone over `application/ui/`, as [application/ui/CLAUDE.md](../../application/ui/CLAUDE.md) says |
 | `bun lint` `@typescript-eslint/no-restricted-imports`: `'<path>' import is restricted from being used by a pattern. … never a relative path`, or `no-restricted-syntax`: `import by the part's alias, #<part>/…, never a relative path` | a `./` or `../` path inside a workspace, in an import, an `import()`, a type's `import('…')` or `vi.mock` | use `#<part>/<path>` |
 | `bun lint` `import/no-cycle`: `Dependency cycle detected.` | two files import each other, typically two aggregates' models through their ids | import the other aggregate's id from its `<aggregate>.util.ts`, never its model |
 | `bun lint` `@typescript-eslint/restrict-template-expressions`: `Invalid type "Redacted<string>" of template literal expression.` | an Effect `Redacted` sits in a template, which would print `<redacted>` | `Redacted.value(x)` where the value is meant, `String(x)` where `<redacted>` is |

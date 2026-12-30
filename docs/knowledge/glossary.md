@@ -559,7 +559,7 @@ kernel, common, core, shared, utils, platform
 The workspace `application/ui/modules/`: what any interface knows of the api, its models and
 repositories, in modules cut as a backend's are, over the interfaces' kernel. An interface (the web)
 is its host: it closes the ports the UI application leaves open and starts up.
-_Avoid_: Client (the api's), application (alone, the backend's), frontend, web, shared
+_Avoid_: Client (the api's), application (alone, the folder of both sides), frontend, web, shared
 
 **Headless layer**:
 The workspace `application/ui/headless/`: what an interface does on a screen, without the screen,

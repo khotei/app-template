@@ -21,7 +21,8 @@ flows, its services and its data access, is its folder of the same name in
   an import of `bun` pass); never the kernel, so a value its table declares (a limit, an enum's
   values) the model declares again.
 - `user` holds the user's model and id and imports no module; `identity` and `usage` import `user`.
-- Every rule group, and every pure unit that holds a model's value, sits here.
+- Every rule group, and every pure unit that holds a model's value, sits here, but what an interface
+  writes for itself by `interface-writes-only-what-none-defines`.
 - Rule groups by kind: `<Model>Policy` (`ensure…`, `is…`, `build…` of what they compare);
   `<Model>Factory`: `generateFields`, `SchemaModel.generateFields` run for its model, `build<What>`,
   which in chat runs it for the id and times it is not given and elsewhere takes them, and
