@@ -3,6 +3,7 @@ paths:
   - "api/**/*.ts"
   - "domain/**/*.ts"
   - "apps/**/*.ts"
+  - "ui/**/*.ts"
   - "core/**/*.ts"
   - "e2e/**/*.ts"
   - "packages/**/*.ts"

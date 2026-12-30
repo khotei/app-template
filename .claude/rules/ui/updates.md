@@ -1,6 +1,7 @@
 ---
 paths:
-  - "apps/ui/**/*.ts"
+  - "ui/**/*.ts"
+  - "apps/web/**/*.ts"
 ---
 
 # Effect UI: a Model's shape, the handlers that change it, a form's errors

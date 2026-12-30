@@ -5,15 +5,15 @@ Bun, TypeScript and Effect modular monolith of three processes, `server`, `worke
 
 ## Folders
 
-- `domain/` is the root, over `packages/` alone: `core/application/` and `api/` extend it, no tool
-  does. Outer to inner: `e2e/`, `runtime/` → `apps/`, `scripts/` → `core/{queues,application,kernel,`
-  `packages}/` in this order → `packages/`; `api/` under `apps/`. Imports go inward.
+- `domain/` is the root, over `packages/` alone, and no tool extends it. Outer to inner: `e2e/`,
+  `runtime/` → `apps/`, `scripts/` → `core/`, and beside it `ui/` over `api/` → `domain/` →
+  `packages/`. Imports go inward; `core/` and `ui/` import nothing of each other.
 - Alchemy is imported only in `runtime/`, and in `core/{kernel,packages}/` by a file's subpath
   (`@alchemy.run/<pkg>/<Service>/<File>`) inside a static of a client's or a queue list's class, a
   resource and the type that describes it being that static's argument.
 - From outside, a part is `@app-template/<workspace>/<part>` and its `/config`, `/domain`, `/logic`,
-  `/queues`, `/writer`, `/testing`, `/testing/e2e` entries; from inside, or in `domain/` or
-  `apps/ui/` its workspace, `#<part>/…` (a kernel's `#kernel/<part>/…`), for tests `#testing/…`.
+  `/queues`, `/writer`, `/testing`, `/testing/e2e` entries; from inside, or in `domain/`, `ui/` or
+  the web its workspace, `#<part>/…` (a kernel's `#kernel/<part>/…`), for tests `#testing/…`.
 - `repos/` holds the vendored libraries' sources, read-only; every other tracked folder is the
   project's own. A worktree is a copy under `.claude/worktrees/<name>/`.
 - Pinned sources: Effect `repos/effect` (start at `LLMS.md`; a v3 name in `migration/v3-to-v4.md`),

@@ -59,7 +59,7 @@ The language models are named in `apps/workers/workers.layer.ts`, and the tokens
 chat's context may hold in `domain/core/chat/chat-context/chat-context-policy.ts`.
 
 <img src=".misc/readme/infrastructure.svg"
-  alt="The local stand under make app-start: apps/ui/web, apps/server and apps/workers as processes
+  alt="The local stand under make app-start: apps/web, apps/server and apps/workers as processes
   on the host, the browser reaching the web and the api and a debugger attached to the
   api's and the worker's inspectors; floci with the SQS queues and the RDS database; the
   Anthropic API, reached by the worker alone; MODE=stack makes the api and the worker Lambdas in
@@ -102,7 +102,7 @@ are past its `PORT_BASE`.
 | Process | URL | Try |
 |---|---|---|
 | `apps/server` | <http://localhost:3000>, the `apps.api.url` that `make app-start` prints | `/health` |
-| `apps/ui/web` | <http://localhost:3001>, the `apps.web.url` that `make app-start` prints | ask a question: the chat opens at an address of its own, and its reply comes |
+| `apps/web` | <http://localhost:3001>, the `apps.web.url` that `make app-start` prints | ask a question: the chat opens at an address of its own, and its reply comes |
 | `apps/workers` | none, a process that reads the chat's events' queue | its reply shows in the chat's messages |
 
 A whole chat from the shell, with the cookie kept in a jar; under `MODE=stack` the api answers at the
@@ -136,11 +136,11 @@ changes it.
 | `apps/` | the three processes, thin entry points that assemble the layers; `e2e/system` tests them assembled |
 | `core/` | the backend's code that runs as no process: `application` and `kernel`, below, `queues`, the app's list of queues with their handlers, and `packages`, generic database, S3 and queue clients |
 | `domain/` | each module's models, errors and pure rules, which the modules, the processes and the contract read |
-| `api/` | the API contract, `rest`, which the server serves and `apps/ui/kernel/` calls it by |
+| `api/` | the API contract, `rest`, which the server serves and `ui/kernel/` calls it by |
 | `core/application/` | the behaviour: the modules `chat`, `user`, `identity` and `usage`, each with the services its entry exports and its tables' repositories, and above them, once a flow orders two modules' writes, its use case in a folder `use-cases/` beside them, which the first one creates |
-| `apps/ui/application/` | what any interface knows of the api: its models and the repositories that call it |
-| `apps/ui/headless/` | what an interface does on a screen, without the screen: the reads, the acts, a screen's state and its texts, over `apps/ui/application/`; the web adds the views |
-| `apps/ui/kernel/`, `apps/ui/packages/` | what the interfaces stand on: the api's client, built from the contract, and the errors its calls end in; what starts a web in the browser, on its server and in Vite (`web-bootstrap`); their settings (`config`), which the stack writes |
+| `ui/application/` | what any interface knows of the api: its models and the repositories that call it |
+| `ui/headless/` | what an interface does on a screen, without the screen: the reads, the acts, a screen's state and its texts, over `ui/application/`; the web adds the views |
+| `ui/kernel/`, `ui/packages/` | what the interfaces stand on: the api's client, built from the contract, and the errors its calls end in; what starts a web in the browser, on its server and in Vite (`web-bootstrap`); their settings (`config`), which the stack writes |
 | `core/kernel/` | the settings and the language model's client (`config`, `llm`) and `core/kernel/data`: every table and migration, and the bucket's repository |
 | `packages/` | generic tools that know no app, for every side: the codecs and the id schema (`schema`), settings (`config`), test helpers |
 | `runtime/` | the Alchemy stacks (`app.stack.ts`, `app.e2e.stack.ts`); in `apps/`, each app as the stack declares it: the api's and the worker's Lambdas with their inits, the web's site; in `templates/`, the kinds of resource, which know no app (`AuroraDatabase`); in `resources/`, their instances, this app's resources named for their role: the database (each queue by `SQSQueue` for each queue of the app's list); in `common/`, the templates' base class, the processes' commands and env file, and the project's name |

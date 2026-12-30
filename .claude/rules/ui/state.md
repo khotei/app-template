@@ -1,6 +1,7 @@
 ---
 paths:
-  - "apps/ui/**/*.ts"
+  - "ui/**/*.ts"
+  - "apps/web/**/*.ts"
 ---
 
 # Effect UI: a value's one owner, pure functions, message names, drafts, what Back restores

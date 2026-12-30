@@ -3,6 +3,7 @@ paths:
   - "api/**/__tests__/**"
   - "domain/**/__tests__/**"
   - "apps/**/__tests__/**"
+  - "ui/**/__tests__/**"
   - "core/**/__tests__/**"
   - "packages/**/__tests__/**"
   - "runtime/**/__tests__/**"

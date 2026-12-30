@@ -333,7 +333,7 @@ def infrastructure():
     f = Fig("infrastructure", "The local stand",
             "make app-start deploys the tree's stage of the Alchemy stack into floci, the queues "
             "and the database, writes .alchemy/app.env, and runs apps/server and apps/workers "
-            "as processes under bun --watch and apps/ui/web as Vite on the host. MODE=stack runs the "
+            "as processes under bun --watch and apps/web as Vite on the host. MODE=stack runs the "
             "api and the worker as Lambdas in floci instead. The worker alone reaches the language model.")
     f.text(28, 42, "The local stand: three processes, floci in Docker", "h")
     f.text(932, 42, "ports of the main tree; a worktree adds 10·N", "m", anchor="end")
@@ -345,7 +345,7 @@ def infrastructure():
     f.box(620, r1, 210, "neu", "Anthropic API", [("m", "the language model")], h=h1)
     # row 2: the processes
     r2, h2 = 214, 96
-    f.box(28, r2, 150, "bnd", "`apps/ui/web`", ["Vite, :3001", "the page"], h=h2)
+    f.box(28, r2, 150, "bnd", "`apps/web`", ["Vite, :3001", "the page"], h=h2)
     f.box(240, r2, 230, "bnd", "`apps/server` :3000", ["a process", ("m", "`bun --watch`")], h=h2)
     f.box(600, r2, 230, "bnd", "`apps/workers`", ["a process", ("m", "`bun --watch`")], h=h2)
     # arrows between rows 1 and 2
@@ -401,14 +401,14 @@ def architecture():
     f.text(318, 88, "the interfaces", "b", accent="bnd")
 
     f.box(28, 104, 270, "bnd", "processes", ["`apps/server` `apps/workers`", ("m", "over `core/queues`")])
-    f.box(318, 104, 270, "bnd", "process", ["`apps/ui/web`", ("m", "views and pages")])
+    f.box(318, 104, 270, "bnd", "process", ["`apps/web`", ("m", "views and pages")])
     f.arrow([(100, 190), (100, 226)])
     f.arrow([(453, 190), (453, 226)])
 
     f.box(28, 226, 144, "beh", "flows", ["`application/`", ("m", "a module's acts")])
     f.box(188, 226, 110, "dat", "tables", ["`kernel/`", ("m", "and clients")])
     f.arrow([(172, 268), (188, 268)])
-    f.box(318, 226, 270, "beh", "what they share", ["`headless` `application` `kernel`", ("m", "in `apps/ui/`")])
+    f.box(318, 226, 270, "beh", "what they share", ["`headless` `application` `kernel`", ("m", "in `ui/`")])
     f.arrow([(453, 312), (453, 348)])
 
     f.box(318, 348, 270, "beh", "the API contract", ["`api/rest`", ("m", "the server and the client read it")])

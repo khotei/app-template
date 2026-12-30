@@ -403,7 +403,7 @@ A ticket's branches, their merges and where its rounds stay:
   project does not have yet. The owner, on a call of 2026-12-28 (retold): the UI has unit and
   integration tests and, in place of system tests, end-to-end tests on Playwright; a lab of its
   own, when there is time.
-- **Today.** The tests of `apps/ui/` are unit tests, and `e2e/system` calls the api with no browser:
+- **Today.** The tests of `ui/` and the web are unit tests, and `e2e/system` calls the api with no browser:
   its journey begins as a new user, over a language model scripted inside the test's own runtime.
 - **Open questions.** The options were named on the call or while this was written; none is chosen
   or tried.
@@ -452,7 +452,7 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
 
 - **The components are built in levels**, each free to use any level below it, as the owner asked on
   2026-12-29 with Chakra UI as the example: a view, its parts, a case of a UI, a case of the chat, a
-  feature, a screen. The rules of `.claude/rules/ui/` and `apps/ui/CLAUDE.md` say where each stands;
+  feature, a screen. The rules of `.claude/rules/ui/` and `ui/CLAUDE.md` say where each stands;
   the pieces the tickets name are proposals for their labs. Of two tickets naming one piece, the
   first to start makes it.
 - **Errors have no ticket of their own**: each ticket ships its own errors and empty states.
@@ -463,7 +463,7 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
   stays the fallback, taken only when a run shows `effect/ui` falling short, and on the owner's
   word.
 - **What the browser's bundle holds** is read by no gate (the owner's word, 2026-11-25); the lint
-  zones over the web and `apps/ui/`, and the manifests of the web, `api/` and
+  zones over the web and `ui/`, and the manifests of the web, `api/` and
   `domain/`, hold what the browser imports.
 - **Open, and in no ticket yet.** The Cancel button of an answer being waited for (`POST
   /chats/:chatId/runs/:runId/cancel`), and what stands under a cancelled question: the web knows the
@@ -575,7 +575,7 @@ text) and a chat a user works in: tickets [`app-shell`](#43-app-shell) to
 - **Goal.** The home page as designed: the orb, three prompts, a field that grows, a counter of a
   long text, the line that the assistant can be wrong, a narrow screen.
 - **Scope.** `Orb`, `FieldBox`, `Chip`, `Prompts`, `AskForm`; a title of the home page's own: today
-  every page has the one of `apps/ui/web/index.html`, which goes once pages set theirs. The first to
+  every page has the one of `apps/web/index.html`, which goes once pages set theirs. The first to
   start of this ticket and [`chat-title`](#46-chat-title) does that. The field grows to 208 px in
   the design, to 240 px today.
 - **Open question for its Shape.** When the metal rim of Send turns: in the design all the while the

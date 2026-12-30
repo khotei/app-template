@@ -7,6 +7,7 @@ paths:
   - "api/**/CLAUDE.md"
   - "domain/**/CLAUDE.md"
   - "apps/**/CLAUDE.md"
+  - "ui/**/CLAUDE.md"
   - "core/**/CLAUDE.md"
   - "e2e/**/CLAUDE.md"
   - "packages/**/CLAUDE.md"

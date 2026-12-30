@@ -110,7 +110,7 @@ workers-dev: ## Run the workers as a process by hand, on the settings make app-s
 	cd apps/workers && $(if $(TREE_PORT_BASE),INSPECT_PORT=$$(( $(TREE_PORT_BASE) + 3 )) )bun run dev
 
 web-dev: ## Run the web's Vite by hand on the port past the tree's base, its page calling the api's process
-	cd apps/ui/web && bun run dev
+	cd apps/web && bun run dev
 
 check: typecheck migration-check lint docs test ## Run every gate, the cheapest first
 

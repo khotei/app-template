@@ -1,11 +1,11 @@
 ---
 paths:
-  - "apps/ui/web/**/*.component.ts"
-  - "apps/ui/web/**/*.page.ts"
-  - "apps/ui/web/**/*.view.ts"
-  - "apps/ui/packages/web-kit/**/*.view.ts"
-  - "apps/ui/packages/web-kit/styles.css"
-  - "apps/ui/web/index.html"
+  - "apps/web/**/*.component.ts"
+  - "apps/web/**/*.page.ts"
+  - "apps/web/**/*.view.ts"
+  - "ui/packages/web-kit/**/*.view.ts"
+  - "ui/packages/web-kit/styles.css"
+  - "apps/web/index.html"
 ---
 
 # A user interface: what a screen ranks and where its controls sit
