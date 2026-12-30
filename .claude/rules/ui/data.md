@@ -28,7 +28,7 @@ paths:
 - **Requirement:** it is a `Query.Service` whose `success` is the interface's own core model or a
   model computed from it, whose `error` is the errors of the api's client as the client raises
   them, an endpoint's own and those any call can end in, and whose `toLayer` calls the repository
-  that assembles that model from the api's answer, or a service over that repository.
+  that answers that model, or a service over that repository.
 - **Applicability:** effect/ui in Effect 4, where the project's instructions give the interface
   models of its own. An answer no model stands for (a health check) has no repository: its fetcher
   is the client's call as it is. An error passes the edge as it came, as a copy of it would hold the

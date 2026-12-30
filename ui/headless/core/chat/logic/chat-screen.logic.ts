@@ -2,11 +2,12 @@ import { Array as Arr, Duration, Match, Option, Schema } from 'effect'
 import { AsyncResult } from 'effect/reactivity'
 import { UiSchema } from 'effect/ui'
 
+import { RunPolicy } from '@app-template/domain/chat'
 import type { ListMessagesError } from '@app-template/ui/chat'
-import { Message, MessagePolicy } from '@app-template/ui/chat/domain'
+import { UiMessage } from '@app-template/ui/chat/domain'
 
 /** Empty only while no read has succeeded: a chat is made with its first message. */
-const read = { messages: Schema.Array(Message) }
+const read = { messages: Schema.Array(UiMessage) }
 
 /** What an open chat shows, whatever interface shows it. */
 export const ChatScreen = UiSchema.TaggedEnum({
@@ -23,7 +24,7 @@ export type ChatScreen = typeof ChatScreen.Type
 export class ChatScreenPolicy {
   /** The screen of the chat's last read; a failed one keeps the messages read before it. */
   static readonly build = (
-    result: AsyncResult.AsyncResult<ReadonlyArray<Message>, ListMessagesError>,
+    result: AsyncResult.AsyncResult<ReadonlyArray<UiMessage>, ListMessagesError>,
   ): ChatScreen => {
     const messages = AsyncResult.getOrElse(result, () => [])
 
@@ -39,7 +40,7 @@ export class ChatScreenPolicy {
         }),
       onInitial: () => ChatScreen.Loading({ messages }),
       onSuccess: () =>
-        MessagePolicy.hasActiveRun(messages)
+        Arr.some(messages, ({ run }) => RunPolicy.isActive(run))
           ? ChatScreen.Replying({ messages })
           : ChatScreen.Ready({ messages }),
     })

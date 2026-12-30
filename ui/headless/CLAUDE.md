@@ -6,10 +6,9 @@ draws it, each with views of its own; one with no screen (a bot) takes `ui/appli
 of this folder, the texts alone.
 
 - A module `ui/headless/<type>/<module>/` takes the type and the name of the module of
-  `ui/application` it stands over; `api-client` and `identity`, which have none, are generic. It
+  `ui/application` it stands over; `identity`, which has none, is generic. It
   holds, each folder only where it has files: `queries/` and `commands/`, the reads and the acts;
-  `logic/`, a screen's state with no view, or a state every screen reads (`ApiClientListener`),
-  which an interface provides once over its root, and the texts that say those states in words.
+  `logic/`, a screen's state with no view, and the texts that say those states in words.
 - Order inside a module: `queries/` ← `commands/` ← `logic/`.
 - A text says what happened, in words any interface can say. What its user does next ("Reload the
   page.") is the interface's.

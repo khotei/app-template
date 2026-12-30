@@ -1,9 +1,10 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Schema } from 'effect'
+import { Effect, Fiber, Schema, Stream } from 'effect'
 import { HttpClientError } from 'effect/http'
 
 import { RequestInvalidError } from '@app-template/api/rest'
 
+import { ApiClientEvent, ApiClientEvents } from '#kernel/api-client/api-client-events.service'
 import { ApiClient } from '#kernel/api-client/api.client'
 import { ApiError } from '#kernel/api-client/api.model'
 import {
@@ -13,6 +14,8 @@ import {
   scriptApi,
   unreached,
 } from '#testing/api-client/api-client.test-fake'
+
+const request = { method: 'GET', url: 'http://api.test/health' }
 
 /** The error a call ends in over an api that gives `answer`. */
 const failHealth = (answer: ApiAnswer) =>
@@ -70,5 +73,23 @@ describe('ApiClient', () => {
 
       assert.deepStrictEqual(yield* Schema.encodeEffect(ApiError)(error), refused)
     }),
+  )
+})
+
+describe('ApiClient.on', () => {
+  it.effect('gives what a handler makes of its event, and skips an event with none', () =>
+    Effect.gen(function* () {
+      const events = yield* ApiClientEvents
+      const heard = yield* ApiClient.on({
+        RequestLost: ({ url }) => `lost ${url}`,
+        UserUnknown: () => undefined,
+      }).pipe(Stream.take(2), Stream.runCollect, Effect.forkChild({ startImmediately: true }))
+
+      yield* events.publish(ApiClientEvent.RequestLost(request))
+      yield* events.publish(ApiClientEvent.RequestSucceeded(request))
+      yield* events.publish(ApiClientEvent.UserUnknown(request))
+
+      assert.deepStrictEqual(yield* Fiber.join(heard), [`lost ${request.url}`, undefined])
+    }).pipe(Effect.provide(ApiClientEvents.layer)),
   )
 })

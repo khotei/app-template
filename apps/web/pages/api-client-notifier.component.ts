@@ -1,48 +1,39 @@
 import { Schema } from 'effect'
-import { UiSchema, View } from 'effect/ui'
+import { Subscription, UiSchema, View } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 import { ToastProvider } from 'effect/ui/kit'
 
-import { ApiClientListener, LostRequest } from '@app-template/ui-headless/api-client/logic'
+import { ApiClient } from '@app-template/ui-kernel/api-client'
 
-/** The notice's id, by which `Pages` knows that it was closed. */
-export const noticeId = 'api-lost'
+const ApiClientNotifierMessage = UiSchema.TaggedEnum({ HeardRequestLost: {} })
 
-const ApiClientNotifierMessage = UiSchema.TaggedEnum({
-  ChangedLostRequests: { lost: Schema.Array(LostRequest) },
-})
+const requestsLost = Subscription.make(
+  'RequestsLost',
+  ApiClient.on({ RequestLost: () => ApiClientNotifierMessage.HeardRequestLost() }),
+)
 
 /**
- * Says in one notice that the api is lost, and draws nothing itself. The notice stands while a
- * request is lost, and goes by itself after a while, as where nothing asks again no answer would take
- * it away.
+ * Says in one notice, however many requests are lost, that the api is lost, and draws nothing itself.
+ * The notice goes by itself after a while, and the next loss brings it back.
  */
 export const ApiClientNotifier = Html.component({
   message: ApiClientNotifierMessage,
   model: Schema.Struct({}),
   name: 'ApiClientNotifier',
-  reads: {
-    apiClientListener: {
-      onChange: (lost) => ApiClientNotifierMessage.ChangedLostRequests({ lost }),
-      provider: ApiClientListener,
-    },
-  },
 }).make({
   init: () => ({}),
+  subscriptions: () => [requestsLost],
   update: {
-    ChangedLostRequests: ($, { lost }) => {
-      if (lost.length === 0) return $.send(ToastProvider, { _tag: 'RequestedClose', id: noticeId })
-
-      return $.send(ToastProvider, {
+    HeardRequestLost: ($) =>
+      $.send(ToastProvider, {
         _tag: 'RequestedAdd',
         toast: {
-          id: noticeId,
+          id: 'api-lost',
           priority: 'high',
           timeout: 5000,
           title: 'The server is not answering',
         },
-      })
-    },
+      }),
   },
   view: () => View.text(''),
 })

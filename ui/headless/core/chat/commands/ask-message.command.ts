@@ -4,7 +4,7 @@ import { Command } from 'effect/ui'
 
 import { ChatId } from '@app-template/domain/chat'
 import { AskMessageError, ChatRepository } from '@app-template/ui/chat'
-import { Message, MessageString } from '@app-template/ui/chat/domain'
+import { MessageString, UiMessage } from '@app-template/ui/chat/domain'
 
 import { ListMessages } from '#chat/queries/list-messages.query'
 
@@ -19,7 +19,7 @@ export class AskMessage extends Command.Service<AskMessage>()(
     args: { chatId: ChatId, text: MessageString },
     error: AskMessageError,
     invalidates: ({ chatId }) => [ListMessages.entry({ chatId })],
-    success: Schema.Array(Message),
+    success: Schema.Array(UiMessage),
     writes: (messages, { chatId }) => [ListMessages.set({ chatId }, messages)],
   },
 ) {

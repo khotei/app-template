@@ -4,7 +4,7 @@ import type { Html } from 'effect/ui/html'
 import type { RunStatus } from '@app-template/domain/chat'
 import { type ChatNews, ChatText } from '@app-template/ui-headless/chat/logic'
 import { Card } from '@app-template/ui-packages/web-kit/card.view'
-import { Message } from '@app-template/ui/chat/domain'
+import { UiMessage } from '@app-template/ui/chat/domain'
 
 const newsTexts = {
   none: '',
@@ -27,16 +27,16 @@ const ReplyFailed = <M>(h: Html.H<M>) =>
 const Text = <M>(h: Html.H<M>, text: string) =>
   h.p.class('wrap-anywhere whitespace-pre-wrap').children(text)
 
-const MessageItem = <M>(h: Html.H<M>, message: Message) =>
+const MessageItem = <M>(h: Html.H<M>, message: UiMessage) =>
   h.li
     .key(message.id)
     .class('flex flex-col gap-2')
     .children(
-      Message.match(message, {
+      UiMessage.match(message, {
         assistant: ({ text }) => [h.article.attr('aria-label', 'Reply').children(Text(h, text))],
-        user: ({ runStatus, text }) => [
+        user: ({ run, text }) => [
           Card(h).class('max-w-4/5 self-end').children(Text(h, text)),
-          isReplyFailed[runStatus] && ReplyFailed(h),
+          isReplyFailed[run.status] && ReplyFailed(h),
         ],
       }),
     )
@@ -44,7 +44,7 @@ const MessageItem = <M>(h: Html.H<M>, message: Message) =>
 /** The messages of a chat; `news` is said to who does not see the list grow. */
 export const Messages = <M>(
   h: Html.H<M>,
-  { messages, news }: { readonly messages: ReadonlyArray<Message>; readonly news: ChatNews },
+  { messages, news }: { readonly messages: ReadonlyArray<UiMessage>; readonly news: ChatNews },
 ) => [
   h.p.attr('role', 'status').class('sr-only').children(newsTexts[news]),
   h.ol

@@ -55,7 +55,7 @@ describe('ChatRepository', () => {
   })
 
   describe('askMessage', () => {
-    it.effect('asks in the chat and answers the question with the status of its Run', () => {
+    it.effect('asks in the chat and answers the question, of the fields a screen shows', () => {
       const { answer, sent } = recordBody(answerJson(apiFirstMessageAt('queued'), 202))
       return Effect.gen(function* () {
         const chats = yield* ChatRepository
@@ -69,7 +69,7 @@ describe('ChatRepository', () => {
   })
 
   describe('listMessages', () => {
-    it.effect("answers the messages in the api's order, a user's with the status of its Run", () =>
+    it.effect("answers the messages in the api's order, of the fields a screen shows", () =>
       Effect.gen(function* () {
         const chats = yield* ChatRepository
 

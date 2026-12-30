@@ -1,7 +1,7 @@
 import { Array as Arr, Option, Schema } from 'effect'
 
 import type { RunStatus } from '@app-template/domain/chat'
-import { Message } from '@app-template/ui/chat/domain'
+import { UiMessage } from '@app-template/ui/chat/domain'
 
 import { ChatScreen } from '#chat/logic/chat-screen.logic'
 
@@ -25,13 +25,13 @@ const questionNews = {
   started: 'replying',
 } as const satisfies Record<RunStatus, ChatNews>
 
-const buildLastNews = (messages: ReadonlyArray<Message>): ChatNews =>
+const buildLastNews = (messages: ReadonlyArray<UiMessage>): ChatNews =>
   Option.match(Arr.last(messages), {
     onNone: () => 'none' as const,
     onSome: (message) =>
-      Message.match(message, {
+      UiMessage.match(message, {
         assistant: () => 'replied' as const,
-        user: ({ runStatus }) => questionNews[runStatus],
+        user: ({ run }) => questionNews[run.status],
       }),
   })
 

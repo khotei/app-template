@@ -165,10 +165,11 @@ zone it changes, as a zone on a dead path passes every gate.
 | L3 | `ui/` at the root, `apps/web` · visible: `make web-dev` serves the page | minimal | build | in progress |
 | L4 | The UI takes ids, statuses and checks from `domain/chat` · visible: `make check`, the page's ask form | minimal | build | in progress |
 | L5 | `ui/kernel/web-bootstrap` is `ui/kernel/bootstrap/web` · visible: the page starts | minimal | build | in progress |
-| L6 | Later: the items of the open list the owner picks | hard | build | todo |
+| L6 | `UiMessage` is made of the domain's `Message`, as `ApiMessage` is · visible: a chat as before | hard | build | in progress |
+| L7 | Later: the items of the open list the owner picks | hard | build | todo |
 
-Resume: L1 to L5 wait for the owner's review, PRs 273 to 277, each on the one before; `main` with PR 272
-is in all five. Reread `SKILL.md`, `step.md`, `branches.md`, `review.md`.
+Resume: L1 to L6 wait for the owner's review, PRs 273 to 278, each on the one before; `main` with PR 272
+is in all six. Reread `SKILL.md`, `step.md`, `branches.md`, `review.md`.
 
 ## L1 — The domain, the contract and the backend's own parts
 
@@ -249,6 +250,55 @@ come from `domain/chat`; the UI's hand copies of them go.
 - `[N:ai]` The files keep their names, as each is named for what it exports (`layerWebBrowser`).
 - `[N:ai]` The lint's zones over the kernel now count a part by `bootstrap/<host>`: 23 probes, 18 refused
   and 5 let pass as meant, a `bootstrap/terminal` that imports the web's part among the refused.
+
+## L6 — One message in the domain, the contract and the UI
+
+`Message` is the base; `ApiMessage` is what of it is sent, `UiMessage` what of it is shown, both made
+of its json variant. The UI's own classes and its `MessageFactory` go.
+
+- `[D]` 2026-12-30 "for screens we could have UIMessage like we have ApiMessage, we have Message as
+  base domain and extend it where needed. And make them similar", and of `runStatus`: "why run status
+  if it could but just run?". Over his word of 2026-12-29 for a factory in the UI, and L4's own `Message`.
+- `[N:ai]` The name is `UiMessage`, not `UIMessage`, as `ApiMessage` is spelled.
+- `[N:ai]` The api's answer is a `UiMessage` as it comes, so the repository maps nothing. At run time it
+  still holds the fields the type leaves out; a field a screen comes to need is added to the type alone.
+- `[R]` 2026-12-30 One pass over 67d7fef6 (`opus medium`) found no change a user sees. Fixed from it: a
+  repository test that no longer saw the order, the type `isActive` narrows to, two lines of docs.
+- `[D]` 2026-12-30 "yes": `query-answers-the-interfaces-model` asks for a repository that answers the
+  model, no longer one that assembles it from the api's answer.
+- `[N:ai]` `RunPolicy.isActive` reads the status alone, so the UI asks the domain's rule of `run`.
+- `[D]` 2026-12-30 "Why not use" `RunPolicy` "instead of" `MessagePolicy`: the UI's `MessagePolicy` goes,
+  a wrapper of one line with one caller; `ChatScreenPolicy` asks the domain's rule itself.
+- `[D]` 2026-12-30 "write this as a rule?? use domain or ui, and write own (ui) only if there are no well
+  defined for ui": `interface-writes-only-what-none-defines`, in `.claude/rules/ui/models.md`.
+- `[D]` 2026-12-30 "use ui model -> domain model (extend/omit on ui on ui needs) and try to reuse domain
+  services too. ApiMessage treat as row which return data in backend. And Transformt it into ui model":
+  `UiMessage` stays, and the repository decodes the api's answer by its schema, which drops the other
+  fields, for any variant alike. Over the `[N:ai]` above that maps nothing; `ApiMessage` in the views,
+  tried and green, is left out.
+- `[R]` 2026-12-30 One pass over that change and the rule (`opus medium`): the code holds; two lines of
+  the rule read two ways, both rewritten.
+- `[D]` 2026-12-30 "Maybe create factory for? … Like we do inside core?": `ApiCodec` in
+  `ui/kernel/api-client`, as `SchemaRowCodec` is for a row. It is no `Factory`, a word that names what
+  makes a new record; `packages/schema` stays closed to `ui/`.
+- `[D]` 2026-12-30 "how we could listen api calls and handle it in different ways … so it could be
+  adoptive to different cases", then "ApiClientEvents.on ok" and "Maybe we could make it as
+  stataic on api client?": `ApiClient.on` takes the kinds of event a listener hears and what it makes of
+  each, and the client publishes them itself, so no root wires it and `transformClient`, unused, goes.
+  PubSub stays inside: a state in the client (`SubscriptionRef`), tried, would also tell one who
+  listens late, whom only the last event reaches, and none does today.
+- `[D]` 2026-12-30 "I believe it could same package. Api Client & and subscriber to it", "if it will not
+  break and could compile put it here in kernel": `ApiClientListener` moves to `ui/kernel/api-client`,
+  over the line that kept `effect/ui` out of the kernel. A `.logic` alone may import it there, by an
+  entry of its own, `/api-client/logic`, so that `/api-client` still serves an interface with no screen.
+- `[R]` 2026-12-30 One pass over both commits (`opus medium`) found no change a user sees. Fixed from
+  it: a zone that keeps the kernel's `.logic` out of `ui/application`, a handler that answers nothing,
+  whose event was dropped, `Match` in two places, a stale line of the architecture.
+- `[D]` 2026-12-30 "this is not listener … more like to track lost request … What could you propose? In
+  order to fit our needs of showing toaster on error", then "yes": `ApiClientListener` goes. The notice
+  hears `RequestLost` itself; nothing else read the list. So a notice no longer goes early once the lost
+  request is answered, and a new loss starts its 5 s again. The kernel is without `effect/ui` again,
+  its zones as before L6.9. Over the card of 2026-12-28 that held a loss per request.
 
 ## Knowledge
 

@@ -1,27 +1,25 @@
-import { Schema } from 'effect'
+import { Schema, Struct } from 'effect'
 
-import { MessageId, RunStatus } from '@app-template/domain/chat'
+import { AssistantMessage, CompletedRun, RunStatus, UserMessage } from '@app-template/domain/chat'
 
-export class UserMessage extends Schema.Class<UserMessage, { readonly brand: unique symbol }>(
-  'UserMessage',
-)({
-  author: Schema.tag('user'),
-  id: MessageId,
-  /** The status of its newest Run. */
-  runStatus: RunStatus,
-  text: Schema.String,
-}) {}
+export const UiUserMessage = UserMessage.json.mapFields(({ author, id, text }) => ({
+  author,
+  id,
+  /** Its newest Run. */
+  run: Schema.Struct({ status: RunStatus }),
+  text,
+}))
+export type UiUserMessage = typeof UiUserMessage.Type
 
-export class AssistantMessage extends Schema.Class<
-  AssistantMessage,
-  { readonly brand: unique symbol }
->('AssistantMessage')({
-  author: Schema.tag('assistant'),
-  id: MessageId,
-  text: Schema.String,
-}) {}
+export const UiAssistantMessage = AssistantMessage.json.mapFields(({ author, id, text }) => ({
+  author,
+  id,
+  run: CompletedRun.json.mapFields(Struct.pick(['status'])),
+  text,
+}))
 
-export const Message = Schema.Union([UserMessage, AssistantMessage]).pipe(
-  Schema.toTaggedUnion('author'),
+/** The domain's message of the fields an interface shows. */
+export const UiMessage = Schema.toTaggedUnion('author')(
+  Schema.Union([UiUserMessage, UiAssistantMessage]),
 )
-export type Message = typeof Message.Type
+export type UiMessage = typeof UiMessage.Type

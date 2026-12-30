@@ -4,7 +4,7 @@ import { Renderer } from 'effect/ui'
 import { TestQuery } from 'effect/ui/testing'
 
 import { ChatRepository } from '@app-template/ui/chat'
-import type { Message } from '@app-template/ui/chat/domain'
+import type { UiMessage } from '@app-template/ui/chat/domain'
 import {
   chatId,
   repliedMessages,
@@ -16,7 +16,7 @@ import { AskMessage } from '#chat/commands/ask-message.command'
 import { ListMessages } from '#chat/queries/list-messages.query'
 
 /** The Command over an api that takes `secondMessage`, and whose reads answer `messages`. */
-const layerAskMessageTest = (messages: ReadonlyArray<Message>) =>
+const layerAskMessageTest = (messages: ReadonlyArray<UiMessage>) =>
   Layer.merge(AskMessage.layerNoDeps, ListMessages.layerNoDeps).pipe(
     Layer.provide(
       Layer.mock(ChatRepository, {

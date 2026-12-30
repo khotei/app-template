@@ -3,7 +3,7 @@ import { Query } from 'effect/ui'
 
 import { ChatId } from '@app-template/domain/chat'
 import { ChatRepository, ListMessagesError } from '@app-template/ui/chat'
-import { Message } from '@app-template/ui/chat/domain'
+import { UiMessage } from '@app-template/ui/chat/domain'
 
 /** A chat's messages, oldest first. */
 export class ListMessages extends Query.Service<ListMessages>()(
@@ -12,7 +12,7 @@ export class ListMessages extends Query.Service<ListMessages>()(
     args: { chatId: ChatId },
     error: ListMessagesError,
     staleTime: 0,
-    success: Schema.Array(Message),
+    success: Schema.Array(UiMessage),
   },
 ) {
   static readonly layerNoDeps = ListMessages.toLayer(

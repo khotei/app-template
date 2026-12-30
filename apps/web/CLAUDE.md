@@ -4,12 +4,12 @@
   workspace of the app.
 - The `memo` of the web's build in `runtime` lists the folders the page is built from: one it does
   not list leaves the old web on a deploy.
-- Outer to inner: `app/` → `pages/` → `features/`. The modules' business rules are in
-  `domain/` and `ui/application`, their queries, Commands, screens' states and texts in
-  `ui/headless`, the look in `web-kit` of `ui/packages`; a feature composes one or several modules,
-  a page composes features. One import goes up: a link anywhere is printed by the route union in
-  `pages/`, so that file imports nothing of the web and is the one file of `pages/` a feature
-  imports.
+- Outer to inner: `app/` → `pages/` → `features/`. The modules' business rules are in `domain/`,
+  their models and the checks of a draft in `ui/application`, their queries, Commands, screens'
+  states and texts in `ui/headless`, the look in `web-kit` of `ui/packages`; a feature composes one
+  or several modules, a page composes features. One import goes up: a link anywhere is printed by
+  the route union in `pages/`, so that file imports nothing of the web and is the one file of
+  `pages/` a feature imports.
 - `app/` is the shell:
   - `bootstrap/`, the web's two entries, each a call of `bootstrap/web` of `ui/kernel` with the web's
     root and routes: `browser.ts`, linked by `index.html`, and `server.ts`, which renders the page;
@@ -18,16 +18,14 @@
     has (the api's address, `fetch`), as a process's `layerProcess` does. It reads that address by
     `UiEnv.config` from the settings `bootstrap/web` gives it, so an entry provides neither. The
     server builds it too as it renders, so nothing in it calls the api or acts for a user at its
-    start: a component drawn in the browser does. What the web's calls of the api do besides is given
-    to the kernel's `ApiClient`, not wrapped in a client of the web's own.
+    start: a component drawn in the browser does. What became of the web's calls of the api a component
+    hears by `ApiClient.on` of `ui/kernel`, whose client no client of the web's own wraps.
 - `pages/` holds the route union, a folder for each route with its `.page`, which draws components
   of features, the component over them, which draws the open route's page and what stands over every
   page (the notices), and beside it a notice's component and the one that holds the open page back,
-  in a slot, until the api knows the user. The component over the pages provides the states of
-  `ui/headless` every page reads that call nothing for a user (which requests the api left lost);
-  one that does is provided by a component drawn inside that slot. A page or a feature reads one by
-  `reads` and does with it what its own place asks. It leaves open what its features call, for the
-  root in `app/bootstrap/` to close.
+  in a slot, until the api knows the user. A notice hears by itself what it tells of
+  (`ApiClient.on`). The component over the pages leaves open what its features call, for the root in
+  `app/bootstrap/` to close.
 - A feature `features/<name>/` is what changes together and could be removed alone, a flat folder
   told apart by suffix, reached by its `index.ts` as `#<name>`. No feature imports another: a state
   two need is in `ui/headless`, a look two need goes to `web-kit`, and the page draws them side by

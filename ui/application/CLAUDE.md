@@ -6,18 +6,18 @@ its repositories, over `ui/kernel`, in the forms of the backend's `application/`
 interface is its host, as a process is the backend's: it closes the ports and starts up.
 
 - A module `ui/application/<type>/<module>/` takes the type of the backend module of its name.
-  It holds, each folder only where it has files: `domain/`, the models, factories and policies;
-  `infra/`, the repository, which has a factory build a model from the api's answer. `services/`
-  comes with the first flow two Commands share.
+  It holds, each folder only where it has files: `domain/`, the models and their checks; `infra/`,
+  the repository, which reads the module's model from the api's answer through `ApiCodec` of
+  `ui/kernel/api-client`. `services/` comes with the first flow two Commands share.
 - Order inside a module: `domain/` ← `infra/` ← `services/`.
-- Of a module, the ids, the statuses and the checks are `domain/`'s, taken from its entry and never
-  exported again; a model the api answers in another shape is declared here, over them: the api is
-  read as a database is, by `infra/` alone, and the model keeps the backend's words. An error is not
+- What a module takes from `domain/` is never exported again. A model derived from the domain's, as
+  `interface-writes-only-what-none-defines` asks, is `Ui<Model>`, of its json variant, beside the
+  contract's `Api<Model>`. The api is read as a database is, by `infra/` alone. An error is not
   declared: a repository's file exports the errors its calls end in, as the client raises them, a
   union for each method.
 - The ports an interface closes, as `environment-comes-from-the-host` asks, are `HttpClient`, the
   api's address and, once a text shows a time, the time zone; `infra/` and the kernel read them.
-- Entries: `/<module>/domain`, the models and policies; `/<module>`, the services and the
+- Entries: `/<module>/domain`, the models and their checks; `/<module>`, the services and the
   repository, the union of each of its methods and each class of them. Each entry exports a class
   too that only an inferred type of `ui/headless` or of a view names (TS2883).
 - Its tests aside, it imports `effect` and, of the workspaces, `@app-template/domain/<module>`,
