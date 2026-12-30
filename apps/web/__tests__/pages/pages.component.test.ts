@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, ConfigProvider, Effect, Layer, Schema } from 'effect'
+import { Array as Arr, ConfigProvider, Effect, Layer, Option, Schema } from 'effect'
 import { TestClock } from 'effect/testing'
 import { Router } from 'effect/ui'
 import { HtmlLocator, HtmlPlay } from 'effect/ui/html/testing'
@@ -76,7 +76,7 @@ const notice = HtmlLocator.role('alertdialog').pipe(
 )
 
 const list = { method: 'GET', url: `${apiUrl}${messagesPath}` }
-const lost = ApiClientEvent.RequestLost(list)
+const lost = ApiClientEvent.RequestFailed({ ...list, status: Option.none() })
 
 describe('Pages', () => {
   describe('recognition', () => {

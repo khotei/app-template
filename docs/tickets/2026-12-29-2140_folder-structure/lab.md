@@ -335,7 +335,18 @@ application/ui/{modules,headless,kernel,packages}   was ui/{application,headless
   common root, and the sides keep server code out of the page.
 - `[D:ai]` The cost: one manifest links every library to every folder of a side, and `exports` no
   longer hides a file inside it. In their place stand the `references` of a `tsconfig.json` per
-  folder and 14 lint zones.
+  folder and 15 lint
+  zones. The review (`opus high`) probed 56 imports: an index inside `kernel/data/` and four
+  libraries were still open, and are closed; a type written `import('…')` passes every zone.
+
+- `[D]` 2026-12-30 The client tells facts alone, "onRequest onSuccseed onFail", and what a failure
+  means is the interfaces' ("called (user) will decide by him self when it lost in headles create
+  such component (this is more like business rule)"): `ApiFailure.onLost` (no answer, a 5xx) and
+  `ApiFailure.onUserUnknown` (a 401) in `headless/generic/api-failure`. Over L6.8's `ApiClient.on`
+  with four kinds.
+- `[D:ai]` It is a rule and its subscription, no component: the toast is of `effect/ui/kit`, which
+  `headless/` may not import, and a terminal has none. Told to the owner. `onRequest` is the moment
+  a request is sent; nothing listens to it yet, and it stands on the owner's word.
 
 ## Knowledge
 

@@ -1,16 +1,13 @@
 import { Schema } from 'effect'
-import { Subscription, UiSchema, View } from 'effect/ui'
+import { UiSchema, View } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 import { ToastProvider } from 'effect/ui/kit'
 
-import { ApiClient } from '@app-template/ui/api-client'
+import { ApiFailure } from '@app-template/ui/headless/api-failure'
 
-const ApiClientNotifierMessage = UiSchema.TaggedEnum({ HeardRequestLost: {} })
+const ApiClientNotifierMessage = UiSchema.TaggedEnum({ HeardApiLost: {} })
 
-const requestsLost = Subscription.make(
-  'RequestsLost',
-  ApiClient.on({ RequestLost: () => ApiClientNotifierMessage.HeardRequestLost() }),
-)
+const apiLost = ApiFailure.onLost(() => ApiClientNotifierMessage.HeardApiLost())
 
 /**
  * Says in one notice, however many requests are lost, that the api is lost, and draws nothing itself.
@@ -22,9 +19,9 @@ export const ApiClientNotifier = Html.component({
   name: 'ApiClientNotifier',
 }).make({
   init: () => ({}),
-  subscriptions: () => [requestsLost],
+  subscriptions: () => [apiLost],
   update: {
-    HeardRequestLost: ($) =>
+    HeardApiLost: ($) =>
       $.send(ToastProvider, {
         _tag: 'RequestedAdd',
         toast: {

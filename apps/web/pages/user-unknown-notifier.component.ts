@@ -1,17 +1,14 @@
 import { Schema } from 'effect'
-import { Subscription, UiSchema, View } from 'effect/ui'
+import { UiSchema, View } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 import { ToastProvider } from 'effect/ui/kit'
 
-import { ApiClient } from '@app-template/ui/api-client'
+import { ApiFailure } from '@app-template/ui/headless/api-failure'
 import { IdentityText } from '@app-template/ui/headless/identity'
 
 const UserUnknownNotifierMessage = UiSchema.TaggedEnum({ HeardUserUnknown: {} })
 
-const usersUnknown = Subscription.make(
-  'UsersUnknown',
-  ApiClient.on({ UserUnknown: () => UserUnknownNotifierMessage.HeardUserUnknown() }),
-)
+const userUnknown = ApiFailure.onUserUnknown(() => UserUnknownNotifierMessage.HeardUserUnknown())
 
 /**
  * Says in a notice that stays until it is closed that the api no longer knows the user, whichever
@@ -24,7 +21,7 @@ export const UserUnknownNotifier = Html.component({
   name: 'UserUnknownNotifier',
 }).make({
   init: () => ({}),
-  subscriptions: () => [usersUnknown],
+  subscriptions: () => [userUnknown],
   update: {
     HeardUserUnknown: ($) =>
       $.send(ToastProvider, {

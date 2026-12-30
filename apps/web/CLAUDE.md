@@ -18,13 +18,13 @@
     `layerProcess` does. It reads that address by `UiEnv.config` from the settings `bootstrap/web`
     gives it, so an entry provides neither. The server builds it too as it renders, so nothing in it
     calls the api or acts for a user at its start: a component drawn in the browser does. What
-    became of the web's calls of the api a component hears by `ApiClient.on` of
-    `application/ui/kernel`, whose client no client of the web's own wraps.
+    became of the web's calls of the api a component hears by `ApiFailure` of
+    `application/ui/headless`, over the kernel's client, which no client of the web's own wraps.
 - `pages/` holds the route union, a folder for each route with its `.page`, which draws components
   of features, the component over them, which draws the open route's page and what stands over every
   page (the notices), and beside it a notice's component and the one that holds the open page back,
   in a slot, until the api knows the user. A notice hears by itself what it tells of
-  (`ApiClient.on`). The component over the pages leaves open what its features call, for the root in
+  (`ApiFailure`). The component over the pages leaves open what its features call, for the root in
   `app/bootstrap/` to close.
 - A feature `features/<name>/` is what changes together and could be removed alone, a flat folder
   told apart by suffix, reached by its `index.ts` as `#<name>`. No feature imports another: a state

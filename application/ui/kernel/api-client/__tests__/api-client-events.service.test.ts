@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Fiber, Layer, Stream } from 'effect'
+import { Effect, Fiber, Layer, Option, Stream } from 'effect'
 import { HttpClient, HttpClientError, HttpClientResponse } from 'effect/http'
 
 import { ApiClientEvent, ApiClientEvents } from '#api-client/api-client-events.service'
@@ -40,11 +40,13 @@ describe('ApiClientEvents', () => {
       Effect.gen(function* () {
         const events = yield* ApiClientEvents
         yield* events.publish(ApiClientEvent.RequestSucceeded(request))
-        yield* events.publish(ApiClientEvent.RequestLost(request))
+        yield* events.publish(ApiClientEvent.RequestFailed({ ...request, status: Option.none() }))
 
         const heard = yield* events.subscribe.pipe(Stream.take(1), Stream.runCollect)
 
-        assert.deepStrictEqual(heard, [ApiClientEvent.RequestLost(request)])
+        assert.deepStrictEqual(heard, [
+          ApiClientEvent.RequestFailed({ ...request, status: Option.none() }),
+        ])
       }).pipe(Effect.provide(ApiClientEvents.layer)),
     )
   })
@@ -59,42 +61,34 @@ describe('ApiClientEvents.publishTo', () => {
     },
     {
       answer: 400,
-      expected: ApiClientEvent.RequestRefused({ ...request, status: 400 }),
-      name: 'publishes a refusal at a 400',
-    },
-    {
-      answer: 401,
-      expected: ApiClientEvent.UserUnknown(request),
-      name: 'publishes a user unknown at a 401',
-    },
-    {
-      answer: 499,
-      expected: ApiClientEvent.RequestRefused({ ...request, status: 499 }),
-      name: 'publishes a refusal at a 499',
-    },
-    {
-      answer: 500,
-      expected: ApiClientEvent.RequestLost(request),
-      name: 'publishes a loss at a 500',
+      expected: ApiClientEvent.RequestFailed({ ...request, status: Option.some(400) }),
+      name: 'publishes a failure with its status at a 400',
     },
     {
       answer: unreached,
-      expected: ApiClientEvent.RequestLost(request),
-      name: 'publishes a loss unreached',
+      expected: ApiClientEvent.RequestFailed({ ...request, status: Option.none() }),
+      name: 'publishes a failure with no status unreached',
     },
-  ])('$name', ({ answer, expected }) =>
+  ])('$name, once the request is sent', ({ answer, expected }) =>
     Effect.gen(function* () {
       const api = yield* ApiClient
       const { subscribe } = yield* ApiClientEvents
+      const heard = yield* subscribe.pipe(
+        Stream.take(2),
+        Stream.runCollect,
+        Effect.forkChild({ startImmediately: true }),
+      )
 
       yield* Effect.exit(api.health.get())
 
-      const heard = yield* subscribe.pipe(Stream.take(1), Stream.runCollect)
-      assert.deepStrictEqual(heard, [expected])
+      assert.deepStrictEqual(yield* Fiber.join(heard), [
+        ApiClientEvent.RequestSent(request),
+        expected,
+      ])
     }).pipe(Effect.provide(buildApiClientTest(answer))),
   )
 
-  it.effect('publishes nothing for a call interrupted before its answer', () =>
+  it.effect('publishes no outcome for a call interrupted before its answer', () =>
     Effect.gen(function* () {
       const api = yield* ApiClient
       const events = yield* ApiClientEvents
@@ -104,12 +98,12 @@ describe('ApiClientEvents.publishTo', () => {
 
       const next = ApiClientEvent.RequestSucceeded(request)
       const heard = yield* events.subscribe.pipe(
-        Stream.take(1),
+        Stream.take(2),
         Stream.runCollect,
         Effect.forkChild({ startImmediately: true }),
       )
       yield* events.publish(next)
-      assert.deepStrictEqual(yield* Fiber.join(heard), [next])
+      assert.deepStrictEqual(yield* Fiber.join(heard), [ApiClientEvent.RequestSent(request), next])
     }).pipe(Effect.provide(buildApiClientTest(unanswered))),
   )
 })

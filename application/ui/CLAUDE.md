@@ -21,9 +21,9 @@ whose `references` refuse an import of an outer one; an interface is an app over
   its tests aside, as an interface with no screen takes it too.
 - Its part `api-client` holds the api's client; the union of the errors every call of it can end in,
   as the client raises them; `ApiCodec`, by which a repository reads its model from an answer; and
-  the client's events, what became of each request, told by kind, as the client alone reads a status.
-  Whoever listens says by `ApiClient.on` what it makes of the kinds it names. One `ApiClient` is
-  one user: an interface that serves several builds one for each.
+  the client's events: a request was sent (`ApiClient.onRequest`), succeeded (`onSucceed`) or failed
+  with its status (`onFail`). What a failure means to a user is `headless/`'s `ApiFailure`. One
+  `ApiClient` is one user: an interface that serves several builds one for each.
 - Its folder `bootstrap/` holds a part for each kind of host an interface starts on, `bootstrap/web`
   today, which a specifier leaves out
   (`@app-template/ui/bootstrap/browser`). That one starts a web, any interface a browser

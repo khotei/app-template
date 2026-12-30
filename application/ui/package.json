@@ -10,6 +10,7 @@
     "#api-client/testing": "./kernel/api-client/__tests__/testing/index.ts",
     "#chat/*": "./modules/core/chat/*.ts",
     "#testing/chat/*": "./modules/core/chat/__tests__/testing/*.ts",
+    "#headless/api-failure/*": "./headless/generic/api-failure/*.ts",
     "#headless/chat/*": "./headless/core/chat/*.ts",
     "#headless/identity/*": "./headless/generic/identity/*.ts",
     "#api-client/*": "./kernel/api-client/*.ts",
@@ -21,6 +22,7 @@
   "exports": {
     "./chat": "./modules/core/chat/index.ts",
     "./chat/testing": "./modules/core/chat/__tests__/testing/index.ts",
+    "./headless/api-failure": "./headless/generic/api-failure/index.ts",
     "./headless/chat": "./headless/core/chat/index.ts",
     "./headless/identity": "./headless/generic/identity/index.ts",
     "./api-client": "./kernel/api-client/index.ts",

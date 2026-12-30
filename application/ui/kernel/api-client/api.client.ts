@@ -1,19 +1,25 @@
-import { Context, type Data, Effect, Layer, Match, Option, Stream } from 'effect'
+import { Context, type Data, Effect, Layer, Stream } from 'effect'
 import type { HttpClient } from 'effect/http'
 import { HttpApiClient } from 'effect/http-api'
 
 import { Api } from '@app-template/api/rest'
 
-import { type ApiClientEvent, ApiClientEvents } from '#api-client/api-client-events.service'
+import { ApiClientEvent, ApiClientEvents } from '#api-client/api-client-events.service'
 
 type EventOf<Tag extends ApiClientEvent['_tag']> = Data.TaggedEnum.Value<ApiClientEvent, Tag>
 
-const handle = <Event, A>(handler: ((event: Event) => A) | undefined, event: Event) =>
-  Option.map(Option.fromUndefinedOr(handler), (given) => given(event))
+const listenTo = <Tag extends ApiClientEvent['_tag'], A>(
+  tag: Tag,
+  handler: (event: EventOf<Tag>) => A,
+): Stream.Stream<A, never, ApiClientEvents> =>
+  Stream.unwrap(Effect.map(ApiClientEvents, ({ subscribe }) => subscribe)).pipe(
+    Stream.filter(ApiClientEvent.$is(tag)),
+    Stream.map(handler),
+  )
 
 /**
  * The api's client, which leaves open the `HttpClient` each interface sends through. An interface
- * hears by `on` what became of its calls, whichever part of it made them.
+ * hears by `onRequest`, `onSucceed` and `onFail` of its calls, whichever part of it made them.
  */
 export class ApiClient extends Context.Service<ApiClient, HttpApiClient.ForApi<typeof Api>>()(
   '@app-template/application/ui/kernel/api-client/ApiClient',
@@ -35,28 +41,15 @@ export class ApiClient extends Context.Service<ApiClient, HttpApiClient.ForApi<t
       }),
     ).pipe(Layer.provideMerge(ApiClientEvents.layer))
 
-  /** What `handlers` make of the events they name, in order; an event none of them names is skipped. */
-  static readonly on = <
-    Lost = never,
-    Refused = never,
-    Succeeded = never,
-    Unknown = never,
-  >(handlers: {
-    readonly RequestLost?: (event: EventOf<'RequestLost'>) => Lost
-    readonly RequestRefused?: (event: EventOf<'RequestRefused'>) => Refused
-    readonly RequestSucceeded?: (event: EventOf<'RequestSucceeded'>) => Succeeded
-    readonly UserUnknown?: (event: EventOf<'UserUnknown'>) => Unknown
-  }): Stream.Stream<Lost | Refused | Succeeded | Unknown, never, ApiClientEvents> =>
-    Stream.unwrap(Effect.map(ApiClientEvents, ({ subscribe }) => subscribe)).pipe(
-      Stream.map(
-        Match.valueTags({
-          RequestLost: (event) => handle(handlers.RequestLost, event),
-          RequestRefused: (event) => handle(handlers.RequestRefused, event),
-          RequestSucceeded: (event) => handle(handlers.RequestSucceeded, event),
-          UserUnknown: (event) => handle(handlers.UserUnknown, event),
-        }),
-      ),
-      Stream.filter(Option.isSome),
-      Stream.map(({ value }) => value),
-    )
+  /** What `handler` makes of each request as it is sent. */
+  static readonly onRequest = <A>(handler: (event: EventOf<'RequestSent'>) => A) =>
+    listenTo('RequestSent', handler)
+
+  /** What `handler` makes of each request the api answered with no error. */
+  static readonly onSucceed = <A>(handler: (event: EventOf<'RequestSucceeded'>) => A) =>
+    listenTo('RequestSucceeded', handler)
+
+  /** What `handler` makes of each request the api answered with an error, or did not answer. */
+  static readonly onFail = <A>(handler: (event: EventOf<'RequestFailed'>) => A) =>
+    listenTo('RequestFailed', handler)
 }

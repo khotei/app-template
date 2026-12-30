@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Fiber, Schema, Stream } from 'effect'
+import { Effect, Fiber, Option, Schema, Stream } from 'effect'
 import { HttpClientError } from 'effect/http'
 
 import { RequestInvalidError } from '@app-template/api/rest'
@@ -76,20 +76,29 @@ describe('ApiClient', () => {
   )
 })
 
-describe('ApiClient.on', () => {
-  it.effect('gives what a handler makes of its event, and skips an event with none', () =>
+describe('ApiClient.onRequest, ApiClient.onSucceed and ApiClient.onFail', () => {
+  const sent = ApiClientEvent.RequestSent(request)
+  const succeeded = ApiClientEvent.RequestSucceeded(request)
+  const failed = ApiClientEvent.RequestFailed({ ...request, status: Option.some(503) })
+
+  it.effect.each([
+    { expected: sent, listen: ApiClient.onRequest, name: 'a request sent' },
+    { expected: succeeded, listen: ApiClient.onSucceed, name: 'a request that succeeded' },
+    { expected: failed, listen: ApiClient.onFail, name: 'a request that failed' },
+  ])('gives what the handler makes of $name, and of no other', ({ expected, listen }) =>
     Effect.gen(function* () {
       const events = yield* ApiClientEvents
-      const heard = yield* ApiClient.on({
-        RequestLost: ({ url }) => `lost ${url}`,
-        UserUnknown: () => undefined,
-      }).pipe(Stream.take(2), Stream.runCollect, Effect.forkChild({ startImmediately: true }))
+      const heard = yield* listen((event: ApiClientEvent) => [event]).pipe(
+        Stream.take(2),
+        Stream.runCollect,
+        Effect.forkChild({ startImmediately: true }),
+      )
 
-      yield* events.publish(ApiClientEvent.RequestLost(request))
-      yield* events.publish(ApiClientEvent.RequestSucceeded(request))
-      yield* events.publish(ApiClientEvent.UserUnknown(request))
+      yield* Effect.forEach([sent, failed, succeeded, sent, failed, succeeded], events.publish, {
+        concurrency: 1,
+      })
 
-      assert.deepStrictEqual(yield* Fiber.join(heard), [`lost ${request.url}`, undefined])
+      assert.deepStrictEqual(yield* Fiber.join(heard), [[expected], [expected]])
     }).pipe(Effect.provide(ApiClientEvents.layer)),
   )
 })

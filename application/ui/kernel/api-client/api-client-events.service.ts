@@ -3,8 +3,8 @@ import {
   Data,
   Effect,
   Layer,
-  Match,
   Number as Num,
+  Option,
   PubSub,
   Stream,
   type Types,
@@ -14,29 +14,19 @@ import { HttpClient } from 'effect/http'
 type Request = { readonly method: string; readonly url: string }
 
 /**
- * What became of one request to the api: it was answered; refused with a 4xx; refused as the api
- * does not know the user, a 401; or lost, as the api was not reached or broke on it with a 5xx.
+ * What became of one request to the api: it was sent; it succeeded; or it failed, with the status of
+ * the api's answer, or none where the api was not reached.
  */
 export type ApiClientEvent = Data.TaggedEnum<{
-  RequestLost: Request
-  RequestRefused: Types.Simplify<Request & { readonly status: number }>
+  RequestFailed: Types.Simplify<Request & { readonly status: Option.Option<number> }>
+  RequestSent: Request
   RequestSucceeded: Request
-  UserUnknown: Request
 }>
 export const ApiClientEvent = Data.taggedEnum<ApiClientEvent>()
 
-const toEvent = (request: Request, status: number | undefined): ApiClientEvent =>
-  Match.value(status).pipe(
-    Match.when(undefined, () => ApiClientEvent.RequestLost(request)),
-    Match.when(Num.isGreaterThanOrEqualTo(500), () => ApiClientEvent.RequestLost(request)),
-    Match.when(401, () => ApiClientEvent.UserUnknown(request)),
-    Match.when(Num.isGreaterThanOrEqualTo(400), (refused) =>
-      ApiClientEvent.RequestRefused({ ...request, status: refused }),
-    ),
-    Match.orElse(() => ApiClientEvent.RequestSucceeded(request)),
-  )
+const isFailure = Num.isGreaterThanOrEqualTo(400)
 
-/** The events of the api's client, in order: it publishes them, and `ApiClient.on` gives them. */
+/** The events of the api's client, in order: it publishes them, and `ApiClient` gives them. */
 export class ApiClientEvents extends Context.Service<
   ApiClientEvents,
   {
@@ -58,16 +48,29 @@ export class ApiClientEvents extends Context.Service<
     }),
   )
 
-  /** Has a client publish to `events` what became of each request. */
+  /** Has a client publish to `events` each request it sends and what became of it. */
   static readonly publishTo =
     (events: ApiClientEvents['Service']) =>
     (client: HttpClient.HttpClient): HttpClient.HttpClient =>
-      client.pipe(
-        HttpClient.tap(({ request: { method, url }, status }) =>
-          events.publish(toEvent({ method, url }, status)),
-        ),
-        HttpClient.tapError(({ request: { method, url }, response }) =>
-          events.publish(toEvent({ method, url }, response?.status)),
+      HttpClient.transform(client, (answer, { method, url }) =>
+        events.publish(ApiClientEvent.RequestSent({ method, url })).pipe(
+          Effect.andThen(answer),
+          Effect.tap(({ status }) =>
+            events.publish(
+              isFailure(status)
+                ? ApiClientEvent.RequestFailed({ method, status: Option.some(status), url })
+                : ApiClientEvent.RequestSucceeded({ method, url }),
+            ),
+          ),
+          Effect.tapError(({ response }) =>
+            events.publish(
+              ApiClientEvent.RequestFailed({
+                method,
+                status: Option.fromUndefinedOr(response?.status),
+                url,
+              }),
+            ),
+          ),
         ),
       )
 }
