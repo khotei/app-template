@@ -9,7 +9,7 @@ import {
   CreateChat,
 } from '@app-template/ui/headless/chat'
 
-import { AskField, AskNotice, SendButton } from '#chat/ask-form.view'
+import { AskField, AskNotice, SendButton } from '#chat/elements/ask-form/ask-form.view'
 
 /** The field a user asks in, with its Send, and what became of the last ask. */
 export const AskFormNoDeps = Html.component(AskFormLogic).make({

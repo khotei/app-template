@@ -2,5 +2,5 @@ export { RecogniseIdentity } from '#headless/identity/commands/recognise-identit
 export {
   IdentityRecognitionLogic,
   IdentityRecognitionState,
-} from '#headless/identity/logic/identity-recognition.logic'
-export { IdentityText } from '#headless/identity/logic/identity-text'
+} from '#headless/identity/elements/identity-recognition/identity-recognition.logic'
+export { IdentityText } from '#headless/identity/elements/identity-recognition/identity-text'

@@ -26,11 +26,13 @@
   in a slot, until the api knows the user. A notice hears by itself what it tells of
   (`ApiFailure`). The component over the pages leaves open what its features call, for the root in
   `app/bootstrap/` to close.
-- A feature `features/<name>/` is what changes together and could be removed alone, a flat folder
-  told apart by suffix, reached by its `index.ts` as `#<name>`. No feature imports another: a state
-  two need is in `application/ui/headless`, a look two need goes to `web-kit`, and the page draws
-  them side by side. A new feature adds its line to the web's zones in the `[lint]` of
-  `bunfig.toml`, and its two to the `imports` of `package.json`.
+- A feature `features/<name>/` is what changes together and could be removed alone, reached by its
+  `index.ts` as `#<name>`. At its top stand that index and the `.component` that draws the whole
+  feature; each part it draws has a folder `elements/<element>/`, its `.component` and `.view`
+  together, named as the folder of its logic in `elements/` of `application/ui/headless`. No feature
+  imports another: a state two need is in `application/ui/headless`, a look two need goes to
+  `web-kit`, and the page draws them side by side. A new feature adds its line to the web's zones in
+  the `[lint]` of `bunfig.toml`, and its two to the `imports` of `package.json`.
 - A feature's `.component` stands over a logic, a query or a Command of `application/ui/headless`,
   adds what the browser alone does (focus, scroll), and is provided its layers with
   `{ server: false }`, so the browser alone asks the api, at the address a browser reaches it at. A

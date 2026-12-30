@@ -11,9 +11,9 @@ import {
 } from '@app-template/ui/headless/chat'
 import { PageFrame } from '@app-template/ui/web-kit'
 
-import { AskForm } from '#chat/ask-form.component'
-import { AskFormBroken } from '#chat/ask-form.view'
-import { Messages } from '#chat/messages.view'
+import { AskForm } from '#chat/elements/ask-form/ask-form.component'
+import { AskFormBroken } from '#chat/elements/ask-form/ask-form.view'
+import { Messages } from '#chat/elements/messages/messages.view'
 
 /**
  * An open chat: its messages, what stands under them in the state it is in, and the form that asks

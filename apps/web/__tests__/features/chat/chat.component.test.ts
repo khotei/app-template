@@ -16,8 +16,8 @@ import {
 } from '@app-template/ui/chat/testing'
 import { CopyIconButton } from '@app-template/ui/web-kit'
 
-import { AskForm } from '#chat/ask-form.component'
 import { ChatNoDeps } from '#chat/chat.component'
+import { AskForm } from '#chat/elements/ask-form/ask-form.component'
 
 /** Markdown with a directive and a tag that a reply has no form for. */
 const markdownText = '**Lisbon**\n\n::Note\n\n<b>Porto</b>'
