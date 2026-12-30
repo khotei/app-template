@@ -519,7 +519,7 @@ describe('ReplyToMessageUseCase', () => {
             {
               chat: new Chat({
                 ...renamed,
-                compacted: Option.some({ headMessageId: short.id, summary: 'A summary.' }),
+                compacted: Option.some({ headMessageId: short.id, text: 'A summary.' }),
               }),
             },
           ])
@@ -598,7 +598,7 @@ describe('ReplyToMessageUseCase', () => {
         const repositories = replyRepositories({
           asked: new Chat({
             ...chat,
-            compacted: Option.some({ headMessageId: long.id, summary: 'Before.' }),
+            compacted: Option.some({ headMessageId: long.id, text: 'Before.' }),
           }),
           history: [long, longReply, short],
         })
@@ -610,7 +610,7 @@ describe('ReplyToMessageUseCase', () => {
           assert.deepStrictEqual(yield* assistant.summaryPrompts, [
             ChatPromptBuilder.buildSummaryPrompt(
               ChatMessagePromptBuilder.buildPrompt({
-                compacted: Option.some({ headMessageId: long.id, summary: 'Before.' }),
+                compacted: Option.some({ headMessageId: long.id, text: 'Before.' }),
                 messages: [long, longReply],
               }),
             ),
@@ -675,7 +675,7 @@ describe('ReplyToMessageUseCase', () => {
         // stored.
         const compactedChat = new Chat({
           ...chat,
-          compacted: Option.some({ headMessageId: answered.id, summary: 'A summary.' }),
+          compacted: Option.some({ headMessageId: answered.id, text: 'A summary.' }),
         })
         const chatsRead = Ref.makeUnsafe(0)
         const messageWheres = Ref.makeUnsafe<ReadonlyArray<MessagesWhere>>([])

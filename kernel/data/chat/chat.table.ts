@@ -11,7 +11,7 @@ import { users } from '#kernel/data/user/user.table'
  */
 export interface ChatCompacted {
   readonly headMessageId: string
-  readonly summary: string
+  readonly text: string
 }
 
 export const chats = snakeCase.table(

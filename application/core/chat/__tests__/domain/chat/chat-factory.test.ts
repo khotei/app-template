@@ -12,7 +12,7 @@ import { chat, completedRun, messageId, owner } from '#testing/chat/chat.test-fi
  */
 const used = new Chat({
   ...chat,
-  compacted: Option.some({ headMessageId: messageId, summary: 'Asked for a weekend.' }),
+  compacted: Option.some({ headMessageId: messageId, text: 'Asked for a weekend.' }),
   createdAt: DateTime.makeUnsafe(-2000),
   run: Option.some(completedRun),
   title: Option.some(ChatTitle.make('Lisbon')),
@@ -45,7 +45,7 @@ describe('ChatFactory.buildChat', () => {
     Effect.gen(function* () {
       const compacted = Option.some({
         headMessageId: completedRun.assistantMessageId,
-        summary: 'Settled on Porto.',
+        text: 'Settled on Porto.',
       })
 
       const kept = yield* ChatFactory.buildChat({ ...used, compacted })

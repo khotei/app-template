@@ -188,7 +188,7 @@ describe('ChatCompactionBuilder.buildCompaction', () => {
 
   it('hands on the context it was given, for its summary to be carried over', () => {
     const messages = sized(even, 900)
-    const compacted = Option.some({ headMessageId: messageId, summary: 'A summary.' })
+    const compacted = Option.some({ headMessageId: messageId, text: 'A summary.' })
 
     assert.deepStrictEqual(
       ChatCompactionBuilder.buildCompaction(messages, {

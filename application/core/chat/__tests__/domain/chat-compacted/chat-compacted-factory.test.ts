@@ -12,7 +12,7 @@ describe('ChatCompactedFactory.buildChatCompacted', () => {
       ChatCompactedFactory.buildChatCompacted([ofWhat, andNow], 'They spoke of a photo.'),
       {
         headMessageId: ofWhat.id,
-        summary: 'They spoke of a photo.',
+        text: 'They spoke of a photo.',
       },
     )
   })

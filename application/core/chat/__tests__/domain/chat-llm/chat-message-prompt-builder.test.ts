@@ -61,7 +61,7 @@ describe('ChatMessagePromptBuilder.buildPrompt', () => {
   })
 
   it("opens a compacted chat's messages with the summary its context holds", () => {
-    const compacted = { headMessageId: ofWhat.id, summary: 'They spoke of a photo.' }
+    const compacted = { headMessageId: ofWhat.id, text: 'They spoke of a photo.' }
 
     assert.deepStrictEqual(
       ChatMessagePromptBuilder.buildPrompt({

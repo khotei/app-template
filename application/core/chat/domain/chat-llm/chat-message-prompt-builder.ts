@@ -53,10 +53,10 @@ export class ChatMessagePromptBuilder {
 
     return Option.match(compacted, {
       onNone: () => sent,
-      onSome: ({ summary }) =>
+      onSome: ({ text }) =>
         Arr.prepend(sent, {
           author: 'user',
-          text: `${ChatMessagePromptBuilder.summaryLead}\n\n${summary}`,
+          text: `${ChatMessagePromptBuilder.summaryLead}\n\n${text}`,
         }),
     })
   }

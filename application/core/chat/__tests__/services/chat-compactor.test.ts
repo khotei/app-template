@@ -24,7 +24,7 @@ const lastKept = userMessageAt(3, 'x'.repeat(100))
  * A compaction that keeps the last message and summarises the two before it, after the old summary.
  */
 const compaction: ChatCompaction = {
-  compacted: Option.some({ headMessageId: asked.id, summary: 'A summary.' }),
+  compacted: Option.some({ headMessageId: asked.id, text: 'A summary.' }),
   remain: [lastKept],
   toSummarise: [asked, assistantMessageAt(2, 'x'.repeat(100))],
 }
@@ -60,7 +60,7 @@ describe('ChatCompactor', () => {
           ])
           assert.deepStrictEqual(compacted, {
             headMessageId: lastKept.id,
-            summary: 'A newer summary.',
+            text: 'A newer summary.',
           })
         }).pipe(
           Effect.provide(layerChatTest({}, { assistant: assistant.layer, meter: meter.layer })),

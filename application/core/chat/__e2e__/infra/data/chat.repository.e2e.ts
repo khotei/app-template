@@ -306,7 +306,7 @@ describe('ChatRepository', () => {
           const read = yield* chats.getOne(keyOf(stored))
           const compacted = new Chat({
             ...read,
-            compacted: Option.some({ headMessageId: asked.id, summary: 'They spoke of a photo.' }),
+            compacted: Option.some({ headMessageId: asked.id, text: 'They spoke of a photo.' }),
             title: Option.some(trip),
           })
 

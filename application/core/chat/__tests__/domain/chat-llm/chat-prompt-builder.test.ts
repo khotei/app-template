@@ -27,7 +27,7 @@ describe('ChatPromptBuilder.buildReplyPrompt', () => {
     const { instructions, messages } = partsOf(
       ChatPromptBuilder.buildReplyPrompt(
         ChatMessagePromptBuilder.buildPrompt({
-          compacted: Option.some({ headMessageId: ofWhat.id, summary: 'A summary.' }),
+          compacted: Option.some({ headMessageId: ofWhat.id, text: 'A summary.' }),
           messages: [
             ofWhat,
             assistantMessageAt(4, 'A cat.'),
@@ -69,7 +69,7 @@ describe('ChatPromptBuilder.buildSummaryPrompt', () => {
     const { instructions, messages } = partsOf(
       ChatPromptBuilder.buildSummaryPrompt(
         ChatMessagePromptBuilder.buildPrompt({
-          compacted: Option.some({ headMessageId: ofWhat.id, summary: 'A summary.' }),
+          compacted: Option.some({ headMessageId: ofWhat.id, text: 'A summary.' }),
           messages: [
             ofWhat,
             assistantMessageAt(4, 'A cat.'),

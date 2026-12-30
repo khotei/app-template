@@ -14,7 +14,7 @@ import { layerChatTest } from '#testing/chat/chat.test-layer'
 
 const where = { id: chatId, userId: owner }
 
-const compacted = Option.some({ headMessageId: firstMessage.id, summary: 'A summary.' })
+const compacted = Option.some({ headMessageId: firstMessage.id, text: 'A summary.' })
 
 /** The repositories a read meets, each read's where kept: the chat `found`, or none. */
 function contextRepositories(found: Option.Option<Chat>) {

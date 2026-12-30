@@ -79,7 +79,7 @@ reply read, not read again, the user's question last among them:
   like their characters; the rest, opened by the summary the context held, are what
   `ChatCompactor` asks the model to summarise, billed to the user, and the summary comes back with
   the first message kept, unwritten, for the reply to store on the chat (`chats.compacted`:
-  `summary`, `headMessageId`). A chat the user deletes, or a Run they cancel, while the
+  `text`, `headMessageId`). A chat the user deletes, or a Run they cancel, while the
   assistant replies or summarises ends the call in flight ([database.md › Stuck
   Runs](database.md#stuck-runs)), and stores neither the compaction nor the reply.
 

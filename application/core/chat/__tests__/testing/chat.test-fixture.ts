@@ -162,8 +162,8 @@ export const answeredBy = (message: UserMessage, usage: RunUsage = runUsage) =>
     run: new CompletedRun({ ...completedRun, usage, userMessageId: message.id }),
   })
 
-/** A fixture: the message that opens a compacted chat's context, holding `summary`. */
-export const summaryMessage = (summary: string) => ({
+/** A fixture: the message that opens a compacted chat's context, holding the summary `text`. */
+export const summaryMessage = (text: string) => ({
   author: 'user' as const,
-  text: `Earlier messages of this conversation are not shown to you. A summary of them:\n\n${summary}`,
+  text: `Earlier messages of this conversation are not shown to you. A summary of them:\n\n${text}`,
 })
