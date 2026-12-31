@@ -26,18 +26,7 @@ const markdownMessages = [
   { ...sureMessage, text: markdownText },
 ]
 
-/** The chat, with a word in each slot, which its page fills. */
-const openChat = HtmlScene.make(
-  ChatNoDeps,
-  { chatId },
-  {
-    slots: (h) => ({
-      loading: h.p.children('slot loading'),
-      notFound: h.p.children('slot not found'),
-      unavailable: h.p.children('slot unavailable'),
-    }),
-  },
-)
+const openChat = HtmlScene.make(ChatNoDeps, { chatId })
 
 const alert = HtmlLocator.role('alert')
 /** The innermost elements that hold a text. */
@@ -45,16 +34,16 @@ const anyText = Locator.text(/./)
 const caution = Locator.text('The assistant can be wrong. Check what matters.')
 const article = HtmlLocator.role('article', { name: 'Reply' })
 const message = HtmlLocator.role('listitem')
+const loading = HtmlLocator.role('status', { name: 'Loading…' })
 const news = HtmlLocator.role('status')
-const slot = Locator.text(/^slot/)
 const thinking = Locator.text('Thinking')
 
 describe('Chat', () => {
-  it.effect('opens with its loading slot, over the form', () =>
+  it.effect('says that it loads, over the form', () =>
     Effect.gen(function* () {
       const scene = yield* openChat
 
-      scene.keepPending('messages').expect(slot).toHaveText('slot loading')
+      scene.keepPending('messages').expect(loading).toHaveCount(1)
 
       assert.lengthOf(Scene.children(scene.view, AskForm), 1)
     }),
@@ -66,7 +55,9 @@ describe('Chat', () => {
 
       scene
         .loaded('messages', awaitedMessages)
-        .expect(slot)
+        .expect(loading)
+        .toBeAbsent()
+        .expect(alert)
         .toBeAbsent()
         .expect(message)
         .toHaveText(firstQuestion)
@@ -161,15 +152,22 @@ describe('Chat', () => {
     Effect.gen(function* () {
       const scene = yield* openChat
 
-      scene.loadFailed('messages', unreachedError).expect(slot).toHaveText('slot unavailable')
+      scene
+        .loadFailed('messages', unreachedError)
+        .expect(alert)
+        .toHaveText('The messages could not be read. Checking again.')
 
       assert.lengthOf(Scene.children(scene.view, AskForm), 1)
     }),
   )
 
   it.effect.each([
-    { error: unreachedError, name: 'that could not be read', said: 'slot unavailable' },
-    { error: chatNotFoundError, name: 'gone', said: 'slot not found' },
+    {
+      error: unreachedError,
+      name: 'that could not be read',
+      said: 'The messages could not be read. Checking again.',
+    },
+    { error: chatNotFoundError, name: 'gone', said: 'Chat not found.' },
   ])('keeps the messages and the form of a chat $name, and says so', ({ error, said }) =>
     Effect.gen(function* () {
       const scene = yield* openChat
@@ -179,21 +177,23 @@ describe('Chat', () => {
         .loadFailed('messages', error)
         .expect(message)
         .toHaveCount(2)
-        .expect(slot)
+        .expect(alert)
         .toHaveText(said)
 
       assert.lengthOf(Scene.children(scene.view, AskForm), 1)
     }),
   )
 
-  it.effect('never found is its slot alone, without a form or a box for one', () =>
+  it.effect('never found says so and links to a new one, without a form or a box for one', () =>
     Effect.gen(function* () {
       const scene = yield* openChat
 
       scene
         .loadFailed('messages', chatNotFoundError)
-        .expect(slot)
-        .toHaveText('slot not found')
+        .expect(alert)
+        .toHaveText('Chat not found.')
+        .expect(HtmlLocator.role('link', { name: 'Start a new chat' }))
+        .toHaveAttribute('href', '/')
         .expect(Locator.tag('div').pipe(Locator.and(Locator.text(/^$/))))
         .toBeAbsent()
         .expect(caution)

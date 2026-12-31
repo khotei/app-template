@@ -11,11 +11,12 @@ import {
   ChatText,
   ListMessages,
 } from '@app-template/ui/chat'
-import { MessageList, PageFrame } from '@app-template/ui/web-kit'
+import { InlineAlert, MessageList, PageFrame, Spinner } from '@app-template/ui/web-kit'
 
 import { AskForm, AskFormBroken, AssistantNote } from '#chat'
 import { ChatMessage } from '#features/chat/elements/chat-message/chat-message.view'
 import { ChatNewsLine } from '#features/chat/elements/chat-news/chat-news.view'
+import { PagesRoute } from '#pages/pages.route'
 
 const ChatComponentMessage = UiSchema.TaggedEnum({ ChangedMessages: {} })
 
@@ -31,8 +32,7 @@ const readAgain = (chatId: ChatId, wait: number) =>
 
 /**
  * An open chat: its messages, what stands under them in the state it is in, and the form that asks
- * on, which a chat that was never there has none of. A slot gives what stands in the messages'
- * place, or under them, while there is no more to read.
+ * on, which a chat that was never there has none of.
  */
 export const ChatNoDeps = Html.component({
   message: ChatComponentMessage,
@@ -47,7 +47,6 @@ export const ChatNoDeps = Html.component({
     },
   },
   restore: false,
-  slots: ['loading', 'notFound', 'unavailable'],
 }).make({
   init: () => ({ news: 'none' }),
   // The wait starts as a read ends, so none falls due while one is under way.
@@ -69,7 +68,7 @@ export const ChatNoDeps = Html.component({
   },
   view: (h, { news }) => {
     const presentation = ChatPresentationPolicy.build(h.queries.messages)
-    const Slot = h.div.class(
+    const Notice = h.div.class(
       'self-center',
       Arr.isReadonlyArrayEmpty(presentation.messages) && 'my-auto',
     )
@@ -82,11 +81,18 @@ export const ChatNoDeps = Html.component({
             .class('gap-6')
             .children(Arr.map(presentation.messages, (message) => ChatMessage(h, message))),
           ChatPresentation.match(presentation, {
-            Loading: () => Slot.children(h.slots.loading),
-            NotFound: () => Slot.children(h.slots.notFound),
+            Loading: () => Notice.children(Spinner(h, ChatText.loading)),
+            NotFound: () =>
+              Notice.class('flex flex-col items-center gap-2').children(
+                InlineAlert(h, ChatText.notFound),
+                h.a
+                  .attr('href', PagesRoute.Home.href())
+                  .class('underline')
+                  .children('Start a new chat'),
+              ),
             Ready: () => false as const,
             Replying: () => h.p.class('text-muted-foreground').children(ChatText.thinking),
-            Unavailable: () => Slot.children(h.slots.unavailable),
+            Unavailable: () => Notice.children(InlineAlert(h, ChatText.unavailable)),
             UserUnknown: () => false as const,
           }),
         ),
