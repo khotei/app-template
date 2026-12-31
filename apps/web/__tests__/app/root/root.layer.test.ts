@@ -4,7 +4,7 @@ import { FetchHttpClient } from 'effect/http'
 
 import { ApiClient } from '@app-template/ui/api-client'
 
-import { RootLayer } from '#app/bootstrap/root.layer'
+import { RootLayer } from '#app/root/root.layer'
 
 describe('RootLayer', () => {
   it.effect("calls the api at the address the stack hands the web, with the user's cookie", () =>

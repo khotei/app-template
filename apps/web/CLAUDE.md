@@ -13,21 +13,23 @@
 - `app/` starts the web:
   - `bootstrap/`, the web's two entries, each a call of `bootstrap/web` of `application/ui/kernel`
     with the web's root and routes: `browser.ts`, linked by `index.html`, and `server.ts`, which
-    renders the page; and beside them the root, the one composition both draw: the pages over the
-    layer that makes the web the host of `application/ui/modules` and `application/ui/headless`,
-    which closes their ports over what the browser has (the api's address, `fetch`), as a process's
-    `layerProcess` does. It reads that address by `UiEnv.config` from the settings `bootstrap/web`
-    gives it, so an entry provides neither. The server builds it too as it renders, so nothing in it
-    calls the api or acts for a user at its start: a component drawn in the browser does. What
-    became of the web's calls of the api a component hears by `ApiFailure` of
+    renders the page.
+  - `root/`, the one composition both entries draw, in its `.component`: the open route, and from the
+    outside in what stands around its page, which are the notices, the pages' layout and the feature
+    `identity`, which holds the page back until the api knows the user. The root is provided its
+    `.layer`, which makes the web the host of `application/ui/modules` and
+    `application/ui/headless`: it closes their ports over what the browser has (the api's address,
+    `fetch`), as a process's `layerProcess` does. It reads that address by `UiEnv.config` from the
+    settings `bootstrap/web` gives it, so an entry provides neither. The server builds it too as it
+    renders, so nothing in it calls the api or acts for a user at its start: a component drawn in the
+    browser does. What became of the web's calls of the api a component hears by `ApiFailure` of
     `application/ui/headless`, over the kernel's client, which no client of the web's own wraps.
-- `pages/` holds the route union, a folder for each route with its `.page`, which draws
-  features, the component over them, which draws the open route's page and what stands over every
-  page (the notices), and the frame around the page: the document's `main` and the side panel beside
-  it, a drawer on a phone, whose elements are a `.view`. The frame is drawn before the user is
-  known, by the server too, so nothing in it but its slot calls the api for one: that slot holds the
-  feature `identity`, which holds the open page back until the api knows the user. The component
-  over the pages leaves open what its features call, for the root in `app/bootstrap/` to close.
+- `pages/` holds the route union, a folder for each route with its `.page`, which draws features,
+  and `layout/`, the one frame every page stands in: the document's `main` and the side panel beside
+  it, a drawer on a phone, whose elements are a `.view`. A page says what it asks of the layout in a
+  constant beside it (`<page>Layout`), so the layout names no page: a new one is its route, its
+  folder and its case in the root. The layout is drawn before the user is known, by the server too,
+  so nothing in it but its slot calls the api for one.
 - A module `modules/<type>/<module>/` is what the web knows of one subject (`chat`) wherever it is
   drawn, reached by its `index.ts` as `#<module>`. It takes the type and the name of the module of
   `application/ui/headless` it draws, and composes that one, its models and `web-kit`; `api-failure`

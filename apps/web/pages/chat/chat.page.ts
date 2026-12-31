@@ -7,6 +7,9 @@ import { CenteredPage, InlineAlert, Spinner } from '@app-template/ui/web-kit'
 import { Chat } from '#features/chat'
 import { PagesRoute } from '#pages/pages.route'
 
+/** Beside the open panel, on a lit ground. */
+export const chatLayout = { light: 'ground', sidePanel: 'open' } as const
+
 /** `/chats/:chatId`: an open chat, or an alert in its place once a bug breaks it. */
 export const ChatPage = <M>(h: Html.H<M>, { chatId }: { readonly chatId: ChatId }) =>
   Chat(h, {

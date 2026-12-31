@@ -1,10 +1,17 @@
+import { fileURLToPath } from 'node:url'
+
+import { BunFileSystem } from '@effect/platform-bun'
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, ConfigProvider, Effect, Layer, Option, Schema } from 'effect'
+import { Array as Arr, ConfigProvider, Effect, FileSystem, Layer, Option, Schema } from 'effect'
+import { HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http'
 import { TestClock } from 'effect/testing'
 import { Router } from 'effect/ui'
+import { HtmlServer } from 'effect/ui/html'
+import { layerHttp } from 'effect/ui/html/HtmlServerHttp'
 import { HtmlLocator, HtmlPlay } from 'effect/ui/html/testing'
 import { Locator, TestHost } from 'effect/ui/testing'
 
+import { ChatId } from '@app-template/domain/chat'
 import { ApiClientEvent, ApiClientEvents, IdentityUnknownError } from '@app-template/ui/api-client'
 import {
   answerDown,
@@ -27,23 +34,28 @@ import {
   secondQuestion,
 } from '@app-template/ui/chat/testing'
 
-import { Root } from '#app/bootstrap/root.component'
-import { RootLayer } from '#app/bootstrap/root.layer'
-import { Pages } from '#pages/pages.component'
+import { Root, RootNoDeps } from '#app/root/root.component'
+import { RootLayer } from '#app/root/root.layer'
 import { PagesRoute } from '#pages/pages.route'
 
+const documentPath = fileURLToPath(new URL('../../../index.html', import.meta.url))
+
 const chat = PagesRoute.Chat.href({ params: { chatId } })
+const anotherChat = PagesRoute.Chat.href({
+  params: { chatId: ChatId.make('01980000-0000-7000-8000-0000000000ff') },
+})
 const home = PagesRoute.Home.href()
 const ask = `POST ${messagesPath}`
 const reads = `GET ${messagesPath}`
 
+/** The api's address, in the page's settings. */
+const WebConfigTest = ConfigProvider.layer(ConfigProvider.fromUnknown({ VITE_API_URL: apiUrl }))
+
 /** A browser that opens `url`, its `fetch` the script's, the api's address in the page's settings. */
 const layerBrowserTest = (url: string, fetch: ReturnType<typeof scriptApi>['fetch']) =>
-  Layer.mergeAll(
-    ConfigProvider.layer(ConfigProvider.fromUnknown({ VITE_API_URL: apiUrl })),
-    Router.memory({ routes: PagesRoute, url }),
-    fetch,
-  ).pipe(Layer.provideMerge(TestHost.layer()))
+  Layer.mergeAll(WebConfigTest, Router.memory({ routes: PagesRoute, url }), fetch).pipe(
+    Layer.provideMerge(TestHost.layer()),
+  )
 
 const identity = { userId: '01980000-0000-7000-8000-000000000001' }
 const answerRegistered = answerJson(identity, 201)
@@ -90,10 +102,24 @@ const drawerButton = HtmlLocator.role('button', { name: 'Open the chat list' }).
   Locator.inside(HtmlLocator.role('main')),
 )
 
+/** `routes`' handler: one app for every request it answers. */
+const serveRoutes = <E>(routes: Layer.Layer<never, E, HttpRouter.HttpRouter>) =>
+  Effect.map(
+    HttpRouter.toHttpEffect(routes),
+    (app) => (request: Request) =>
+      app.pipe(
+        Effect.provideService(
+          HttpServerRequest.HttpServerRequest,
+          HttpServerRequest.fromWeb(request),
+        ),
+        Effect.map((response) => HttpServerResponse.toWeb(response)),
+      ),
+  )
+
 const list = { method: 'GET', url: `${apiUrl}${messagesPath}` }
 const lost = ApiClientEvent.RequestFailed({ ...list, status: Option.none() })
 
-describe('Pages', () => {
+describe('Root', () => {
   describe('recognition', () => {
     it.effect(
       'draws a spinner, and calls nothing more, while the api is asked for the user',
@@ -259,6 +285,20 @@ describe('Pages', () => {
       }).pipe(Effect.provide(layerBrowserTest(home, fetch)))
     })
 
+    it.effect('of a phone closes as one chat gives way to another', () => {
+      const { fetch } = scriptApi(knownUser(answerReplied))
+      return Effect.gen(function* () {
+        const router = yield* Router.Router
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+        yield* play.click(drawerButton)
+        yield* play.expect(drawer).toHaveCount(1)
+
+        yield* router.navigate(anotherChat)
+
+        yield* play.expect(drawer).toBeAbsent()
+      }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
+    })
+
     it.effect('of a phone closes as Back changes the page under it', () => {
       const { fetch } = scriptApi(knownUser(answerReplied))
       return Effect.gen(function* () {
@@ -294,7 +334,7 @@ describe('Pages', () => {
       const { fetch } = scriptApi(knownUser())
       return Effect.gen(function* () {
         const events = yield* ApiClientEvents
-        const play = yield* HtmlPlay.make(Pages, Router.props(PagesRoute))
+        const play = yield* HtmlPlay.make(RootNoDeps, Router.props(PagesRoute))
         yield* events.publish(lost)
         yield* play.expect(notice).toHaveCount(1)
         yield* TestClock.adjust('3 seconds')
@@ -313,7 +353,7 @@ describe('Pages', () => {
       const { fetch } = scriptApi(knownUser())
       return Effect.gen(function* () {
         const events = yield* ApiClientEvents
-        const play = yield* HtmlPlay.make(Pages, Router.props(PagesRoute))
+        const play = yield* HtmlPlay.make(RootNoDeps, Router.props(PagesRoute))
 
         yield* Effect.forEach(
           [Option.none(), Option.some(500), Option.some(503), Option.none(), Option.some(503)],
@@ -338,7 +378,7 @@ describe('Pages', () => {
       const { fetch } = scriptApi(knownUser())
       return Effect.gen(function* () {
         const events = yield* ApiClientEvents
-        const play = yield* HtmlPlay.make(Pages, Router.props(PagesRoute))
+        const play = yield* HtmlPlay.make(RootNoDeps, Router.props(PagesRoute))
         yield* events.publish(lost)
         yield* events.publish({ ...lost, url: `${apiUrl}/usage` })
         yield* play.expect(notice).toHaveCount(1)
@@ -358,7 +398,7 @@ describe('Pages', () => {
       const unknown = { ...lost, status: Option.some(401) }
       return Effect.gen(function* () {
         const events = yield* ApiClientEvents
-        const play = yield* HtmlPlay.make(Pages, Router.props(PagesRoute))
+        const play = yield* HtmlPlay.make(RootNoDeps, Router.props(PagesRoute))
         yield* play.expect(field).toHaveCount(1)
 
         yield* Effect.forEach([unknown, unknown, unknown], events.publish, { concurrency: 1 })
@@ -605,5 +645,82 @@ describe('Pages', () => {
         yield* play.expect(Locator.text('Your message may have been sent.')).toHaveCount(1)
       }).pipe(Effect.provide(layerBrowserTest(home, fetch)))
     })
+  })
+
+  describe('on the server', () => {
+    it.effect("fills the page into the web's document, under the ids the browser looks up", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem
+        const template = yield* fs.readFileString(documentPath)
+        const answer = yield* serveRoutes(
+          layerHttp(Root, {
+            document: (rendered) => HtmlServer.document(template, rendered),
+            routes: PagesRoute,
+          }),
+        )
+
+        const response = yield* answer(new Request('http://web.test/'))
+        const html = yield* Effect.promise(() => response.text())
+
+        assert.strictEqual(response.status, 200)
+        assert.match(
+          html,
+          new RegExp(
+            `<div id="root"[^>]*>.*<nav[^>]* aria-label="Chats".*<main.*role="status" aria-label="Loading…".*</main>`,
+          ),
+        )
+        assert.deepStrictEqual(html.match(/(?<=<title[^>]*>).*?(?=<\/title>)/g), ['App Template'])
+        // No query settled on the server: the page's calls are left to the browser.
+        assert.match(
+          html,
+          new RegExp(
+            `<script type="application/json" id="state">\\{.*"~query":\\{\\}.*\\}</script></body>`,
+          ),
+        )
+      }).pipe(Effect.provide([BunFileSystem.layer, WebConfigTest])),
+    )
+
+    it.effect('renders the page without a call of the api', () => {
+      const { calls, fetch } = scriptApi({})
+      return Effect.gen(function* () {
+        const answer = yield* serveRoutes(
+          layerHttp(Root, { document: (rendered) => rendered.html, routes: PagesRoute }),
+        )
+
+        const response = yield* answer(new Request('http://web.test/'))
+
+        const html = yield* Effect.promise(() => response.text())
+        assert.deepStrictEqual(yield* calls, [])
+        assert.include(html, 'aria-label="Loading…"')
+        assert.notInclude(html, 'role="alert"')
+      }).pipe(Effect.provide([WebConfigTest, fetch]))
+    })
+
+    it.effect("opens a chat's address with a spinner beside the open panel", () =>
+      Effect.gen(function* () {
+        const answer = yield* serveRoutes(
+          layerHttp(Root, { document: (rendered) => rendered.html, routes: PagesRoute }),
+        )
+
+        const response = yield* answer(new Request(`http://web.test/chats/${chatId}`))
+
+        const html = yield* Effect.promise(() => response.text())
+        assert.strictEqual(response.status, 200)
+        assert.include(html, 'aria-label="Loading…"')
+        assert.match(html, /<nav[^>]* aria-label="Chats".*<button[^>]* aria-expanded="true"/)
+      }).pipe(Effect.provide(WebConfigTest)),
+    )
+
+    it.effect('answers 404 at the address of a chat whose id is none', () =>
+      Effect.gen(function* () {
+        const answer = yield* serveRoutes(
+          layerHttp(Root, { document: (rendered) => rendered.html, routes: PagesRoute }),
+        )
+
+        const response = yield* answer(new Request('http://web.test/chats/abc'))
+
+        assert.strictEqual(response.status, 404)
+      }).pipe(Effect.provide(WebConfigTest)),
+    )
   })
 })

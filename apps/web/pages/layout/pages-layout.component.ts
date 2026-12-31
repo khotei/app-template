@@ -4,79 +4,81 @@ import { Html } from 'effect/ui/html'
 
 import { SideDrawer } from '@app-template/ui/web-kit'
 
-import { PagesRoute } from '#pages/pages.route'
 import {
   SidePanel,
   SidePanelDrawer,
   SidePanelDrawerButton,
   sidePanelName,
-} from '#pages/side-panel.view'
+} from '#pages/layout/side-panel.view'
 
-const AppShellMessage = UiSchema.TaggedEnum({
-  ChangedRoute: {},
+const PagesLayoutMessage = UiSchema.TaggedEnum({
+  ChangedPage: {},
   ClickedSidePanelToggle: {},
   RequestedCloseDrawer: {},
   RequestedOpenDrawer: {},
 })
 
-const AppShellModel = Schema.Struct({
+const PagesLayoutModel = Schema.Struct({
   drawerOpen: Schema.Boolean,
   /** What the user last made of the side panel, on whichever page; the page says until then. */
   sidePanelOpen: Schema.Option(Schema.Boolean),
 })
 
-const groundLooks = { Chat: 'lit-ground', Home: '' } as const
-const mainLooks = { Chat: '', Home: 'lit' } as const
-const sidePanelOpens = { Chat: true, Home: false } as const
+/** Where the light falls and the side panel it starts with, as the page asks, at the page's `path`. */
+const PagesLayoutProps = Schema.Struct({
+  light: Schema.Literals(['ground', 'main']),
+  path: Schema.String,
+  sidePanel: Schema.Literals(['open', 'rail']),
+})
 
 const isSidePanelOpen = (
-  { sidePanelOpen }: typeof AppShellModel.Type,
-  route: typeof PagesRoute.Type,
-) => Option.getOrElse(sidePanelOpen, () => sidePanelOpens[route._tag])
+  { sidePanelOpen }: typeof PagesLayoutModel.Type,
+  { sidePanel }: typeof PagesLayoutProps.Type,
+) => Option.getOrElse(sidePanelOpen, () => sidePanel === 'open')
 
 /**
  * What every page stands in: the ground, the side panel, a drawer on a phone, and `main`, whose
  * `page` slot scrolls by itself. It stands before the api knows the user, so nothing in it calls the
  * api but what the slot holds back.
  */
-export const AppShell = Html.component({
-  message: AppShellMessage,
-  model: AppShellModel,
-  name: 'AppShell',
-  props: Schema.Struct({ route: PagesRoute }),
+export const PagesLayout = Html.component({
+  message: PagesLayoutMessage,
+  model: PagesLayoutModel,
+  name: 'PagesLayout',
+  props: PagesLayoutProps,
   slots: ['page'],
 }).make({
   init: () => ({ drawerOpen: false, sidePanelOpen: Option.none() }),
-  onPropsChange: () => AppShellMessage.ChangedRoute(),
+  onPropsChange: () => PagesLayoutMessage.ChangedPage(),
   update: {
-    ChangedRoute: ($) => $.evolve({ drawerOpen: false }),
+    ChangedPage: ($) => $.evolve({ drawerOpen: false }),
     ClickedSidePanelToggle: ($) =>
-      $.evolve({ sidePanelOpen: Option.some(!isSidePanelOpen($.model, $.props.route)) }),
+      $.evolve({ sidePanelOpen: Option.some(!isSidePanelOpen($.model, $.props)) }),
     RequestedCloseDrawer: ($) => $.evolve({ drawerOpen: false }),
     RequestedOpenDrawer: ($) => $.evolve({ drawerOpen: true }),
   },
   view: (h, model) => {
-    const { route } = h.props
+    const { light } = h.props
 
     return SideDrawer(h, {
       // On the home page itself New chat changes no route, and the drawer would stay over it.
       content: (drawer) => [
-        SidePanelDrawer(h, drawer, { onNewChat: AppShellMessage.RequestedCloseDrawer() }),
+        SidePanelDrawer(h, drawer, { onNewChat: PagesLayoutMessage.RequestedCloseDrawer() }),
       ],
       label: sidePanelName,
-      onClose: AppShellMessage.RequestedCloseDrawer(),
-      onOpen: AppShellMessage.RequestedOpenDrawer(),
+      onClose: PagesLayoutMessage.RequestedCloseDrawer(),
+      onOpen: PagesLayoutMessage.RequestedOpenDrawer(),
       open: model.drawerOpen,
       view: (drawer) =>
-        h.div.class('flex h-dvh gap-2 p-2', groundLooks[route._tag]).children(
+        h.div.class('flex h-dvh gap-2 p-2', light === 'ground' && 'lit-ground').children(
           SidePanel(h, drawer, {
-            onToggle: AppShellMessage.ClickedSidePanelToggle(),
-            open: isSidePanelOpen(model, route),
+            onToggle: PagesLayoutMessage.ClickedSidePanelToggle(),
+            open: isSidePanelOpen(model, h.props),
           }),
           h.main
             .class(
               'flex min-h-0 min-w-0 grow flex-col overflow-hidden rounded-xl border border-border bg-panel shadow-edge',
-              mainLooks[route._tag],
+              light === 'main' && 'lit',
             )
             .children(
               h.header

@@ -467,7 +467,7 @@ text) and a chat a user works in: tickets [`chat-list`](#45-chat-list) to
   `Skeleton`, `StateNotice`. The next page has its own states: loading, failed with a button to try
   again, the end. What must stay fresh (a chat with no title yet or with a reply under way) is read
   by `GET /chats/:chatId`, apart from the pages, as `paged-list-is-not-polled` asks. One scenario of
-  the panel's calls for the tests of `Pages`, so a later request does not break every case. The icon
+  the panel's calls for the tests of `Root`, so a later request does not break every case. The icon
   "more" of a row, made here or by [`chat-actions`](#47-chat-actions), whichever draws it first.
 - **Where it is drawn.** `SidePanel` and `SidePanelDrawer`, the panel beside the page and in a phone's
   drawer, each draw it with a `key` of its own: a slot placed in both fails, so on a phone two
@@ -489,9 +489,9 @@ text) and a chat a user works in: tickets [`chat-list`](#45-chat-list) to
 - **Goal.** The open chat's title stands over its messages and names the browser's tab.
 - **Scope.** `ChatTitle` in the header's place, on a `Card` with a padding, a radius and a shadow of
   its own; the title by `GET /chats/:chatId`, as an old chat may be on no loaded page of the list.
-  The tab of the home page has its name, and `Pages` ends any page's title with the app's; a chat's
+  The tab of the home page has its name, and `Root` ends any page's title with the app's; a chat's
   page sets none yet.
-- **Where it is drawn.** The header is the frame's (`AppShell`), outside the slot of `IdentityGate`,
+- **Where it is drawn.** The header is the frame's (`PagesLayout`), outside the slot of `IdentityGate`,
   and stands under 768 px alone today: the title makes it stand at every width, and reads the one
   recognition that [`chat-list`](#45-chat-list) shares.
 
@@ -853,9 +853,9 @@ Limits:
 ### From `app-shell`
 
 - (2026-12-29) In a window as low as 320×256 (a desktop at 400 % zoom) the phone's header leaves one
-  line of a chat in sight, though all of it can be scrolled to (`app-shell.component.ts`, `header`).
+  line of a chat in sight, though all of it can be scrolled to (`pages-layout.component.ts`, `header`).
 - (2026-12-29) New chat pressed in the drawer on `/` itself gives the focus to the drawer's button,
-  not to the field, as from a chat (`app-shell.component.ts`, `onNewChat`).
+  not to the field, as from a chat (`pages-layout.component.ts`, `onNewChat`).
 
 ### From `home-look`
 
@@ -865,7 +865,7 @@ Limits:
 - (2026-12-30) At 390 px the words on a text that is too long take two lines, and a picked
   suggestion that takes two moves the field 26 px (`ask-form.view.ts`).
 - (2026-12-30) In a short chat the notice at the top right covers the question
-  (`pages.component.ts`, the place of `Toasts`).
+  (`root.component.ts`, the place of `Toasts`).
 
 ### From the design held to the kit
 
@@ -882,7 +882,7 @@ Limits:
 ### From the rules of open pieces
 
 - (2026-12-30) Three rules of `.claude/rules/ui/` ask otherwise of a sound piece, found as the shell
-  was held to them: `page-fills-a-shared-frame` on a frame drawn before its page (`AppShell`, over
+  was held to them: `page-fills-a-shared-frame` on a frame drawn before its page (`PagesLayout`, over
   the gate), `narrow-screen-comes-first` on a drawer that stands for a panel on a phone (two markups
   of one panel), `piece-leaves-its-place-to-its-caller` on a popup fixed to the screen's edge
   (`SideDrawer`). Way out: a detail in the Applicability of each, on the owner's word.
