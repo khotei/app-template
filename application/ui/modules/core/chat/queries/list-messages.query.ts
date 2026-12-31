@@ -4,7 +4,7 @@ import { AsyncResult } from 'effect/reactivity'
 import { Query, UiHttpApi } from 'effect/ui'
 
 import { Api } from '@app-template/api/rest'
-import { ChatId } from '@app-template/domain/chat'
+import { ChatId, RunPolicy } from '@app-template/domain/chat'
 
 import { ApiClient } from '#api-client'
 
@@ -12,18 +12,22 @@ const { error, success } = UiHttpApi.schemas({ api: Api, endpoint: 'listMessages
 type MessagePage = typeof success.Type
 
 /**
- * `newest` with the held messages from its cursor on. Where that is the newest held one, `newest`
- * alone: a question's reply may have come since, and what an ask added has a gap under it where
- * others came unread.
+ * `newest` with the held messages from its cursor on. `newest` alone where that would keep one whose
+ * Run was active, as no read would end it, and where the cursor names none under a held reply: a
+ * reply comes only from a read, while under each question an ask added others may have come unread.
  */
 const extend = (held: MessagePage, newest: MessagePage): MessagePage =>
   newest.nextCursor.pipe(
     Option.flatMap((cursor) => Arr.findFirstIndex(held.items, ({ id }) => id === cursor)),
-    Option.filter((index) => index > 0),
+    Option.filter((index) =>
+      Arr.some(Arr.take(held.items, index), ({ author }) => author === 'assistant'),
+    ),
+    Option.map((index) => Arr.drop(held.items, index)),
+    Option.filter((kept) => !Arr.some(kept, ({ run }) => RunPolicy.isActive(run))),
     Option.match({
       onNone: () => newest,
-      onSome: (index) => ({
-        items: Arr.appendAll(newest.items, Arr.drop(held.items, index)),
+      onSome: (kept) => ({
+        items: Arr.appendAll(newest.items, kept),
         nextCursor: held.nextCursor,
       }),
     }),

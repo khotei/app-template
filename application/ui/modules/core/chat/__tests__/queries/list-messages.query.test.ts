@@ -25,13 +25,19 @@ const answerAskedAgain = answerJson(
   apiMessagePage([apiSecondMessage, apiSureMessage], firstMessage.id),
 )
 
-/** The reply to `secondMessage`. */
+const reads = `GET ${messagesPath}`
+
 const { id: thirdId } = assistantMessageAt(2, 'Porto too.')
+const { id: fourthId } = assistantMessageAt(3, 'Porto too.')
+const apiThirdQuestion = { ...apiSecondMessage, id: thirdId }
+const apiSecondFailed = { ...apiSecondMessage, run: apiFirstMessageAt('failed').run }
 
 const first = { id: firstMessage.id, status: 'completed' }
 const sure = { id: sureMessage.id, status: 'completed' }
 const second = { id: secondMessage.id, status: 'queued' }
 const third = { id: thirdId, status: 'completed' }
+const thirdAsked = { id: thirdId, status: 'queued' }
+const fourth = { id: fourthId, status: 'completed' }
 
 describe('ListMessages', () => {
   it.effect.each([
@@ -54,9 +60,8 @@ describe('ListMessages', () => {
       newest: answerAskedAgain,
     },
     {
-      // Its cursor names the held question, yet kept as held that would wait for its reply for ever.
       expected: { items: [second, sure], nextCursor: Option.some(firstMessage.id) },
-      held: [answerJson(apiMessagePage([apiFirstMessageAt('started')]))],
+      held: [answerJson(apiMessagePage([apiFirstMessageAt('completed')]))],
       name: 'starts anew where the page ends at the newest message it held',
       newest: answerAskedAgain,
     },
@@ -69,8 +74,35 @@ describe('ListMessages', () => {
         apiMessagePage([{ ...apiSureMessage, id: thirdId }, apiSecondMessage], sureMessage.id),
       ),
     },
+    {
+      // As after two asks over an old read: others came unread between `secondMessage` and it.
+      expected: { items: [fourth, thirdAsked], nextCursor: Option.some(secondMessage.id) },
+      held: [
+        answerJson(
+          apiMessagePage([
+            apiThirdQuestion,
+            apiSecondFailed,
+            apiSureMessage,
+            apiFirstMessageAt('completed'),
+          ]),
+        ),
+      ],
+      name: 'starts anew over a gap under an older question no reply stands over',
+      newest: answerJson(
+        apiMessagePage([{ ...apiSureMessage, id: fourthId }, apiThirdQuestion], secondMessage.id),
+      ),
+    },
+    {
+      // Kept as held, the question under the page would wait for its reply for ever.
+      expected: { items: [third, sure], nextCursor: Option.some(firstMessage.id) },
+      held: [answerJson(apiMessagePage([apiSureMessage, apiFirstMessageAt('queued')]))],
+      name: 'starts anew where it would keep a Run that was active',
+      newest: answerJson(
+        apiMessagePage([{ ...apiSureMessage, id: thirdId }, apiSureMessage], firstMessage.id),
+      ),
+    },
   ])('$name', ({ expected, held, newest }) => {
-    const { layer } = scriptApi({ [`GET ${messagesPath}`]: [...held, newest] })
+    const { layer } = scriptApi({ [reads]: [...held, newest] })
     return Effect.gen(function* () {
       yield* Effect.forEach(held, () => Effect.exit(ListMessages.get({ chatId })), {
         concurrency: 1,
