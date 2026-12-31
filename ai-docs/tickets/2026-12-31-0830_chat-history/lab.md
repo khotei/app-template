@@ -659,8 +659,8 @@ reads two ways here, and each later review raises it again.
 - `[N:ai]` The draft was read by the Rules and Design passes before the owner; each finding is in it. The
   Design pass showed by runs that a join on the newest page's last message can close over a gap; the join on
   the api's cursor, above the newest held message, replaced it.
-- `[N:ai]` The code starts before the owner's answer on `Decisions:` 1 and 2, on a branch not pushed; the
-  rule's edit waits for that answer.
+- `[N:ai]` The code came before the owner's answer on `Decisions:` 1 and 2; the answer took both, and Q1's
+  edit of the rule is L2.5.
 - `[N:ai]` Reviewed to L2.3: Intent, Rules and Hunt. Hunt showed by a run that the form can open with no read
   after an ask: the api answers with an ended Run where the queue refused it, nothing waits for it, and a
   second ask then lets a later read close over what came unread. L2.4 reads the chat at once there, its case
@@ -963,6 +963,10 @@ Notes for the `implementer`:
   merged forward here. As PR 291 builds it, `AskMessage` goes on writing the question the api took into
   `ListMessages`, so it shows at once. Fit's rows on `ChatRepository`, `ListMessages`, `ListOlderMessages`
   and `AskMessage` hold no longer as written: L2's Shape redraws them.
+- `[D]` 2026-12-31: L2's plan is taken with both departures (the owner's pick on a card, 11:49 UTC):
+  `ListMessages` is written by hand, and `api-call-derived-from-its-endpoint` gains that case (L2.5);
+  `ListOlderMessages` is never read again, `staleTime: 'Infinity'`, against
+  `stale-time-counts-every-writer`, so an old question shows a Run that ended since as active until a reload.
 - `[N:ai]` 2026-12-31, agreed with the lab `chat-list`: `LoadMore` is made here. Both labs also change
   `AskMessage`'s `invalidates`, the shared chat fixtures, the ui's `chat.repository.ts` and `findNextRead`,
   whose waits move there to `domain/chat/chat-read-policy.ts`; the second to merge keeps both sides.
@@ -978,9 +982,6 @@ Notes for the `implementer`:
 - An older page that finds the chat gone does not make the chat read again — `OlderMessages` — open
 - A page of a chat with many newer messages of other chats above it may walk `messages_pkey` backward (a
   run on Postgres 16, 40,000 rows), as `chat-pages` left open for `chats` — `message.table.ts` — open
-- Two differences from strict rules wait for the owner's answer: `ListMessages` from
-  `api-call-derived-from-its-endpoint`, `ListOlderMessages` from `stale-time-counts-every-writer` — L2's
-  `Decisions:` 1 and 2 — open
 - The focus falls to `body` where it is on Try again as the chat's own read says it is gone (seen) —
   `OlderMessages` — open
 - `listChats` takes its cursor as optional, `listMessages` as required — `user-chat-controller.ts` — open

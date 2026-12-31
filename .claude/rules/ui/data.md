@@ -35,8 +35,11 @@ paths:
   `Query.Service` or a `Command.Service` written by hand stands where no one endpoint's answer is
   its own. Its `error` is that of `UiHttpApi.schemas` for each endpoint it calls, each call run
   under `HttpApiClientError.wrap`, but in the last of these cases:
-  - an answer the interface must reshape (a field of its own in each record, two answers joined):
-    its `success` is the interface's model and it calls a repository;
+  - an answer the interface must reshape (a field of its own in each record, the answers of two
+    endpoints joined): its `success` is the interface's model and it calls a repository;
+  - a query that joins what it last held to what the endpoint now answers, in one call or several
+    (the newest lines of an order, joined to those read before): its `success` is the endpoint's and
+    it calls the client;
   - a `Command` whose success a query shows before its next read, that value built from what the
     query last held (a line the api took, joined after the order's lines), as the `writes` of a
     `CommandService` is given the answer and the args alone: its `success` is the query's;
