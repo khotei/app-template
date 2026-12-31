@@ -1,0 +1,47 @@
+{
+  "name": "@app-template/ui",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#chat/testing": "./modules/core/chat/__tests__/testing/index.ts",
+    "#api-client": "./kernel/api-client/index.ts",
+    "#api-client/testing": "./kernel/api-client/__tests__/testing/index.ts",
+    "#chat/*": "./modules/core/chat/*.ts",
+    "#testing/chat/*": "./modules/core/chat/__tests__/testing/*.ts",
+    "#api-failure/*": "./modules/generic/api-failure/*.ts",
+    "#identity/*": "./modules/generic/identity/*.ts",
+    "#api-client/*": "./kernel/api-client/*.ts",
+    "#bootstrap/*": "./kernel/bootstrap/*.ts",
+    "#testing/api-client/*": "./kernel/api-client/__tests__/testing/*.ts",
+    "#config/*": "./packages/config/*.ts",
+    "#web-kit/*": "./packages/web-kit/*.ts"
+  },
+  "exports": {
+    "./chat": "./modules/core/chat/index.ts",
+    "./chat/testing": "./modules/core/chat/__tests__/testing/index.ts",
+    "./api-failure": "./modules/generic/api-failure/index.ts",
+    "./identity": "./modules/generic/identity/index.ts",
+    "./api-client": "./kernel/api-client/index.ts",
+    "./api-client/testing": "./kernel/api-client/__tests__/testing/index.ts",
+    "./bootstrap/browser": "./kernel/bootstrap/web/web-browser.layer.ts",
+    "./bootstrap/server": "./kernel/bootstrap/web/web-server.layer.ts",
+    "./bootstrap/vite": "./kernel/bootstrap/web/web-plugin.util.ts",
+    "./config": "./packages/config/index.ts",
+    "./web-kit": "./packages/web-kit/index.ts",
+    "./web-kit/styles.css": "./packages/web-kit/styles.css"
+  },
+  "dependencies": {
+    "@app-template/api": "workspace:*",
+    "@app-template/domain": "workspace:*",
+    "@app-template/packages": "workspace:*",
+    "@fontsource-variable/geist": "catalog:web",
+    "@fontsource-variable/geist-mono": "catalog:web",
+    "@tailwindcss/vite": "catalog:web",
+    "effect": "catalog:effect",
+    "vite": "catalog:tools"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:effect"
+  }
+}

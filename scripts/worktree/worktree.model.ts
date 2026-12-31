@@ -1,7 +1,7 @@
 import { Data, Option, Schema, Struct } from 'effect'
 import { CliError } from 'effect/cli'
 
-import { AlchemyStage, AppEnv } from '@app-template/kernel/config'
+import { AlchemyStage, AppEnv } from '@app-template/core/config'
 
 /** A stage's name as Alchemy's CLI takes it: its own pattern, which it does not export. */
 export const StageName = Schema.String.check(Schema.isPattern(/^[a-z0-9]+([-_a-z0-9]+)*$/i))

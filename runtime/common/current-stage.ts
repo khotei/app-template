@@ -2,7 +2,7 @@ import { Effect } from 'effect'
 
 import { Stage } from 'alchemy/Stage'
 
-import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
+import { AlchemyStage, type StageKind } from '@app-template/core/config'
 
 /** The stage the stack runs, as what differs by its kind reads it. */
 export class CurrentStage {

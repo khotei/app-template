@@ -1,6 +1,7 @@
 ---
 paths:
-  - "apps/ui/**/*.ts"
+  - "application/ui/**/*.ts"
+  - "apps/web/**/*.ts"
 ---
 
 # Effect UI: a Command's reach, its repeat, its result, and trying again
@@ -34,10 +35,11 @@ paths:
   - a read of which only the last answer counts (a file picked again): `mode: 'switch'`;
   - a write, each run in order: `mode: 'queue'`, with `group` naming the args that part one record's
     runs from another's; never `'switch'`, whose cut run may have reached the server.
-- **Applicability:** effect/ui in Effect 4. Runs that do not touch each other (two uploads) keep the
-  default, `'concurrent'`. A disabled button is what the user sees, not the guard. That the server
-  refuses a repeat is outside this rule. A result that can arrive after the user moved to another
-  record carries that record's id, and `update` drops one that is no longer shown.
+- **Applicability:** effect/ui in Effect 4. Runs that do not touch each other (two uploads), and
+  runs that each write the same value (one text copied twice), keep the default, `'concurrent'`. A
+  disabled button is what the user sees, not the guard. That the server refuses a repeat is outside
+  this rule. A result that can arrive after the user moved to another record carries that record's
+  id, and `update` drops one that is no longer shown.
 - **Purpose:** runs are concurrent by default and no mode ignores a new one, so a double press sends
   an order twice and two quick renames may land in the wrong order.
 - **Tier:** strict.

@@ -1,25 +1,30 @@
 ---
 paths:
-  - "apps/ui/**/*.ts"
+  - "application/ui/**/*.ts"
+  - "apps/web/**/*.ts"
 ---
 
 # Effect UI: logic without a renderer, layers, keys, pieces, URLs
 
 ### shared-logic-names-no-renderer
-- **Subject:** a component's logic that two interfaces draw, or that is kept apart from its view.
-- **Requirement:** it is `Component.define(…).logic(…)` in a module that imports `effect/ui` and
-  no renderer (`effect/ui/html`, a terminal's or a phone's package); each renderer finishes it with
-  its own `view` (`Html.component(OrderFormLogic).make({ view })`). The logic declares every prop,
-  query and event, those only one renderer's parent listens to included.
+- **Subject:** whether a component's logic stands apart from its view, and how it is then written.
+- **Requirement:** it stands apart only where two components draw it, in one interface or in two; a
+  component that alone draws its logic is whole: its `init`, `update`, `subscriptions` and `view` in
+  one file, the pure functions and views it calls keeping files of their own. Apart, it is
+  `Component.define(…).logic(…)` in a module that imports `effect/ui` and no renderer
+  (`effect/ui/html`, a terminal's or a phone's package); each component that draws it finishes it
+  with its own `view` (`Html.component(OrderFormLogic).make({ view })`). The logic declares every
+  prop, query and event, those only one renderer's parent listens to included.
 - **Applicability:** effect/ui in Effect 4. A renderer may add messages and Model fields of its own
   (a focus, an animation), never a rule of what the user may do: a guard is in the logic, not in a
   button drawn disabled. The logic leaves to the renderer:
   - focus, scroll, a selection, parsed Markdown, the names of keys;
   - navigation: the logic emits an event. It relies on no unmount when the user leaves a screen, as
     a terminal's or a phone's stack keeps the covered one running.
-- **Purpose:** a renderer cannot add an event or a query later, and one import of a renderer puts
-  its elements in every other interface's build.
-- **Tier:** strict.
+- **Purpose:** a logic one component draws makes its reader open two files for one thing. A renderer
+  cannot add an event or a query later, and one import of a renderer puts its elements in every
+  other interface's build.
+- **Tier:** strict: no renderer, every prop, query and event declared; form: when it stands apart.
 
 ### component-provides-its-own-layers
 - **Subject:** where the `Layer`s of an effect/ui component's queries and Commands are provided.
@@ -64,9 +69,10 @@ paths:
 - **Requirement:** it is the id of the record drawn, never its place in the list. A page is keyed by
   its route's path without the search (`printPath`).
 - **Applicability:** effect/ui in Effect 4. The one child of its component in a view needs no key;
-  two branches that draw one component for two records do. A
-  key is changed on purpose to start a child over. A logic several renderers draw relies on no
-  renderer's key: it follows the record's id by `onPropsChange`.
+  two branches that draw one component for two records do. A part with no id of its own, of a text
+  that does not change once drawn (a code block of an article), takes the record's id with its
+  place in it. A key is changed on purpose to start a child over. A logic several renderers draw
+  relies on no renderer's key: it follows the record's id by `onPropsChange`.
 - **Purpose:** a child keeps its Model by its key: keyed by place, a removed row hands its draft to
   the row below; a page keyed with its search starts over at each letter typed there.
 - **Tier:** strict.
@@ -77,19 +83,23 @@ paths:
   1. it reads one component's queries, props or running work and no other draws it: a fragment of
      that component (`<Name>Def.fragment((h, …) => …)`);
   2. it keeps no state and runs nothing: a view function, a constant named as a component is
-     (`PriceTag(h)`), `h` its first argument, that takes the messages it sends and returns the
-     builder its caller goes on with;
+     (`PriceTag(h)`), `h` its first argument, typed by no more than the messages it sends
+     (`<M>(h: Html.H<M | Picked>)`), that returns the builder its caller goes on with;
   3. it keeps state of its own and draws itself: a component. Where two places draw its elements in
      two orders or nestings, one for each over one logic, the elements being view functions both
      call, never a prop that names the place (`place: 'basket'`); an element one place leaves out is
      a condition;
-  4. its caller fills or draws its parts: a component with `slots`, then a headless one by `parts`.
+  4. its caller fills a hole with what the component cannot know: a component with `slots`, whose
+     content neither reads its state nor sends its messages; where it must, a headless one by
+     `parts`.
 - **Applicability:** effect/ui in Effect 4. A page is such a piece too. A view's length alone makes
-  fragments, never a component. A component made over a shared logic
+  fragments, never a component. A component that has a query draws its result: none only fetches for
+  another that only draws. A component made over a shared logic
   (`Html.component(OrderFormLogic)`) has neither fragments nor `parts`: its piece is a function
   inside its view, or the second form.
 - **Purpose:** each step down costs its caller more: a key, an event's handler, a closure drawn
-  again at every render of the caller; and state cut in two must be handed back and forth.
+  again at every render of the caller; and state cut in two must be handed back and forth. A slot
+  for what the component knows leaves its reader two files for one state.
 - **Tier:** form.
 
 ### url-printed-by-its-route

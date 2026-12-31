@@ -1,8 +1,11 @@
 ---
 paths:
-  - "application/**/*.ts"
+  - "api/**/*.ts"
+  - "domain/**/*.ts"
   - "apps/**/*.ts"
-  - "kernel/**/*.ts"
+  - "application/ui/**/*.ts"
+  - "application/core/**/*.ts"
+  - "e2e/**/*.ts"
   - "packages/**/*.ts"
   - "runtime/**/*.ts"
   - "scripts/**/*.ts"
@@ -13,8 +16,10 @@ paths:
 ### domain-lives-in-modules
 - **Subject:** a business rule, a status move, a model (the declared fields of one kind of domain
   record), the values a rule reads and its formula, and any shared part beside the modules that
-  could take one of them. A module is one business capability's folder, whose mission fits a
-  sentence, reached only through its entries.
+  could take one of them. A module is one business capability, whose mission fits a sentence, in
+  one folder or, where the project's instructions set its parts in layers of the whole code (its
+  models and rules, its flows, a user interface's share of it), in one of the same name in each;
+  every one is reached only through its entries.
 - **Requirement:** it lives in the module whose domain it is, even when every module needs it.
   A shared part keeps only what holds no business rule and no model: tools such as what storage
   enforces, its own technical errors, settings, codecs and the builders of ids (a module's own id,
@@ -38,7 +43,9 @@ paths:
 - **Applicability:** every such edge, but for one kind of error a user interface gets from the
   project's own api: a failure any call of that api can end in (not reached, a refused request, an
   answer of another shape). An adapter implements a port, or a service, over a client; inside it
-  the client's types are free. A repository is such an edge over its storage. An answer only the
+  the client's types are free. A type of the library the domain itself is written in, where it names
+  no client, crosses the edge as it is: one provider's request type → the prompt type that library
+  declares for every provider. A repository is such an edge over its storage. An answer only the
   edge reads (a carrier's label with its price) is declared by no model of the domain: the edge's
   own schema, built from the domain's field schemas, decodes it.
   Whether the edge has an interface of its own in front of it is not decided here.

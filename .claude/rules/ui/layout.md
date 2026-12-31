@@ -1,8 +1,10 @@
 ---
 paths:
-  - "apps/ui/web/**/*.ts"
-  - "apps/ui/web/**/*.css"
-  - "apps/ui/web/index.html"
+  - "apps/web/**/*.ts"
+  - "apps/web/**/*.css"
+  - "application/ui/packages/web-kit/**/*.ts"
+  - "application/ui/packages/web-kit/**/*.css"
+  - "apps/web/index.html"
 ---
 
 # Tailwind in Effect UI: the page's frame, its scroll, space, bare elements

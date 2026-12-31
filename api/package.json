@@ -1,0 +1,18 @@
+{
+  "name": "@app-template/api",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#rest/*": "./rest/*.ts",
+    "#testing/rest/*": "./rest/__tests__/testing/*.ts"
+  },
+  "exports": {
+    "./rest": "./rest/index.ts",
+    "./rest/testing": "./rest/__tests__/testing/index.ts"
+  },
+  "dependencies": {
+    "@app-template/domain": "workspace:*",
+    "effect": "catalog:effect"
+  }
+}
