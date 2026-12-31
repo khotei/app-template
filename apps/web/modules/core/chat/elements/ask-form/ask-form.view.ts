@@ -26,7 +26,7 @@ export const AskFormRoot = <M>(
     onRepeat,
   }: {
     readonly onAsk: NoInfer<M>
-    /** Enter held down, which asked by its first press: with no message the browser breaks the line. */
+    /** Enter held down: with no message the browser would break the line or press Send again. */
     readonly onRepeat: NoInfer<M>
   },
 ) =>
@@ -72,14 +72,14 @@ export const AskField = <M>(
   h: Html.H<M>,
   {
     draft,
-    invalid = false,
+    invalid,
     onInput,
-    readOnly = false,
+    readOnly,
   }: {
     readonly draft: string
-    readonly invalid?: boolean
+    readonly invalid: boolean
     readonly onInput: (draft: string) => NoInfer<M>
-    readonly readOnly?: boolean
+    readonly readOnly: boolean
   },
 ) =>
   h.textarea

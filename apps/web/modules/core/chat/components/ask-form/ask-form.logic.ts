@@ -102,6 +102,16 @@ const settle = ({ draft }: typeof AskFormModel.Type, text: string) => ({
   draft: draft === text ? '' : draft,
 })
 
+/** What the form shows of its Model. */
+type AskFormShown = {
+  readonly canSend: boolean
+  readonly draft: string
+  /** Of a draft that is over what a message may be. */
+  readonly length: string | undefined
+  readonly notice: string
+  readonly readOnly: boolean
+}
+
 export class AskFormPolicy {
   /**
    * None unless the chat takes an ask, no ask is out, the user is known and `MessageString` takes the
@@ -134,7 +144,7 @@ export class AskFormPolicy {
   static readonly buildShown = (
     model: typeof AskFormModel.Type,
     props: typeof AskFormProps.Type,
-  ) => {
+  ): AskFormShown => {
     const { delivery, draft } = model
     const isOver = MessageLength.isOver(draft)
 
@@ -152,7 +162,16 @@ export class AskFormPolicy {
             Refused: ({ error }) => AskText.buildRefusal(error),
             UserUnknown: () => AskText.notSent,
           }),
-      readOnly: Option.isNone(props.chatId) && AskDelivery.is('Asking')(delivery),
+      readOnly:
+        Option.isNone(props.chatId) &&
+        AskDelivery.match(delivery, {
+          Asking: () => true,
+          Idle: () => false,
+          Invalid: () => false,
+          Lost: () => false,
+          Refused: () => false,
+          UserUnknown: () => false,
+        }),
     }
   }
 

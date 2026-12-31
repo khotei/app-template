@@ -136,6 +136,10 @@ describe('AskForm', () => {
         .type(field, text)
         .expect(send)
         .toHaveAttribute('aria-disabled', false)
+        .expect(field)
+        .toHaveAttribute('aria-invalid', false)
+        .expect(notice)
+        .toHaveText('')
     }),
   )
 
@@ -185,8 +189,13 @@ describe('AskForm', () => {
         .type(field, text)
         .submit(field)
         .keepPending(AskMessage)
+        .expect(notice)
+        .toHaveText('')
         .expect(field)
         .toHaveAttribute('readonly', false)
+        .type(field, 'a'.repeat(20_001))
+        .expect(notice)
+        .toHaveText('Shorten the message to send it.')
         .resolve(AskMessage, [firstMessage])
     }),
   )

@@ -40,20 +40,22 @@
   alone, as in a module. No feature imports another: a piece two need is a module's, or `web-kit`'s
   where it says nothing of a module, and the page draws them side by side.
 - A module and a feature keep their parts in two folders, each only where it has one:
-  - `elements/<element>/`, a `.view`: a part with a look of its own, over `web-kit`, that names its
-    subject (a message, a guest) and is drawn wholly from the values and the messages it is given.
-    It takes no Model of a component and imports no component, logic, query or Command.
-  - `components/<component>/`, a `.component` with its `.logic`: a part that reads, sends or keeps
-    state. It turns that into the values its elements take. It has no element for its own sake, as
-    its `view` already draws alone.
+  - `elements/<element>/`, a `.view`: a part with a look of its own that names its subject (a
+    message, a guest), over `web-kit` and, in a feature, a module's elements too. It is drawn wholly
+    from the values and the messages it is given: it takes no Model of a component and imports no
+    component, no logic and no query or Command of `application/ui/modules`. A Command over its own
+    tags (the focus of its field, a scroll to its notice) stands beside it.
+  - `components/<component>/`, a `.component`, with a `.logic` where two draw it: a part that reads,
+    sends or keeps state. It turns that into the values its elements take. It has no element for its
+    own sake, as its `view` already draws alone.
 - A new module adds its two lines to the `imports` of `package.json`, a new feature one, and each
   its own to the web's zones in the `[lint]` of `bunfig.toml`.
 - A `.component` of a module or a feature stands over the queries and Commands of
   `application/ui/modules` and is provided its layers with `{ server: false }`, so the browser alone
   asks the api, at the address a browser reaches it at. An element that shows a component is handed
-  it. A `.logic` here is a component's logic that `shared-logic-names-no-renderer`
-  sets apart, and draws nothing; the rules of what a screen shows are `application/ui/modules`'s. A
-  notice hears by itself what it tells of (`ApiFailure`).
+  it. A `.logic` here is a component's logic that `shared-logic-names-no-renderer` sets apart, and
+  draws nothing; the rules of what a screen shows are `application/ui/modules`'s. A notice hears by
+  itself what it tells of (`ApiFailure`).
 - At the web's root are `index.html`, as effect/ui's Vite plugin reads it at Vite's root, which
   Alchemy sets to this folder, and `styles.css` it links, Tailwind over the tokens and the pieces of
   `web-kit` of `application/ui/packages`. Of a class the lint reads the strings in `.class(…)` and

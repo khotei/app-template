@@ -38,6 +38,18 @@ describe('NewChatForm', () => {
     }),
   )
 
+  it.effect('asks no more while Enter is held', () =>
+    Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(NewChatFormNoDeps, inNone)
+
+      scene
+        .type(field, text)
+        .keydown(field, 'Enter', { repeat: true })
+        .expectDefaultPrevented()
+        .expectNone()
+    }),
+  )
+
   it.effect('brings what it says of an ask that failed into sight', () =>
     Effect.gen(function* () {
       const scene = yield* HtmlScene.make(NewChatFormNoDeps, inNone)

@@ -17,11 +17,13 @@ export const MessageList = <M>(h: Html.H<M>) =>
 /** One message of a list, with all its caller puts under it: a note, a button, an error. */
 export const MessageItem = <M>(h: Html.H<M>) => h.li.class('flex flex-col')
 
-/** What the user asked, on its card, as it was typed, its line breaks kept. */
+/** A text as it was typed, its line breaks kept. */
+const MessageText = <M>(h: Html.H<M>, text: string) =>
+  h.p.class('wrap-anywhere whitespace-pre-wrap').children(text)
+
+/** What the user asked, on its card. */
 export const Question = <M>(h: Html.H<M>, text: string) =>
-  Card(h)
-    .class('rounded-lg px-4 py-3')
-    .children(h.p.class('wrap-anywhere whitespace-pre-wrap').children(text))
+  Card(h).class('rounded-lg px-4 py-3').children(MessageText(h, text))
 
 /** A reply, drawn from its Markdown, which its button copies as the language model wrote it. */
 export const Reply = <M>(h: Html.H<M>, id: UiMessage['id'], text: string) =>
