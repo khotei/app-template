@@ -44,7 +44,7 @@ A ticket's branches, their merges and where its rounds stay:
 | 39 | [`active-runs-hardening`](#39-active-runs-hardening) | `feat` | — | planned |
 | 40 | [`strict-checks`](#40-strict-checks) | `chore` | — | planned: researched and sized, part built by `chat-domain-unions` |
 | 41 | [`browser-tests`](#41-browser-tests) | `test` | `chat-window` L1 | planned |
-| 45 | [`chat-list`](#45-chat-list) | `feat` | — | planned |
+| 45 | [`chat-list`](#45-chat-list) | `feat` | — | [in progress](tickets/2026-12-31-0840_chat-list/lab.md) |
 | 46 | [`chat-title`](#46-chat-title) | `feat` | 45, 48 | planned |
 | 47 | [`chat-actions`](#47-chat-actions) | `feat` | 45 | planned |
 | 48 | [`chat-history`](#48-chat-history) | `feat` | — | planned |
