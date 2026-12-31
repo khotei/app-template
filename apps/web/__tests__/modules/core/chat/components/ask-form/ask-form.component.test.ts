@@ -5,14 +5,14 @@ import { HtmlCommand } from 'effect/ui/html'
 import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing'
 import { Locator } from 'effect/ui/testing'
 
+import { chatId, firstMessage } from '@app-template/domain/chat/testing'
 import { IdentityUnknownError } from '@app-template/ui/api-client'
 import { invalidError, unreachedError } from '@app-template/ui/api-client/testing'
 import { AskMessage, CreateChat } from '@app-template/ui/chat'
 import {
-  chatId,
   chatNotFoundError,
-  firstMessage,
   firstQuestion,
+  messagePage,
   runActiveError,
   runLimitError,
   usageBudgetError,
@@ -48,7 +48,7 @@ describe('AskForm', () => {
         .keydown(field, 'Enter')
         .expectDefaultPrevented()
         .expectExact(AskMessage.make({ chatId, text }))
-        .resolve(AskMessage, [firstMessage])
+        .resolve(AskMessage, messagePage([firstMessage]))
     }),
   )
 
@@ -196,7 +196,7 @@ describe('AskForm', () => {
         .type(field, 'a'.repeat(20_001))
         .expect(notice)
         .toHaveText('Shorten the message to send it.')
-        .resolve(AskMessage, [firstMessage])
+        .resolve(AskMessage, messagePage([firstMessage]))
     }),
   )
 })

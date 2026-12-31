@@ -448,10 +448,11 @@ text) and a chat a user works in: tickets [`chat-list`](#45-chat-list) to
   /chats/:chatId/runs`). A
   reply shown as it is written, by an SSE tail. A user's chats rendered by the web's server, which
   needs their cookie sent on to the api and a render `budget`; until then the browser alone asks for
-  a chat. An HTML comment of a reply outside its code, which the library's lenient parser drops, and
-  with one never closed all that follows it
-  (`repos/effect/packages/effect/src/ui/html/internal/markdown.ts:838`); the reply's Copy still holds
-  it.
+  a chat. What the library's lenient parser drops of a reply without a word
+  (`repos/effect/packages/effect/src/ui/html/internal/markdown.ts`): an HTML comment outside its
+  code, and with one never closed all that follows it; and since 4.2.3 a link definition
+  (`[1]: https://…`) no text refers to, so that a reply of those alone is drawn empty. The reply's
+  Copy still holds both.
 
 ### 45. `chat-list`
 

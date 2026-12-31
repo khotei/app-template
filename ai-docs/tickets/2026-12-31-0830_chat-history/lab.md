@@ -367,6 +367,10 @@ every page by `fetch` and prints `30 30 10 70 true`, the sizes, the distinct ids
 - `[N:ai]` The bound of 3.6 MB for 30 messages holds for questions; a reply is held by the model's
   `max_tokens`, not by a length, so it is an estimate for a page with replies.
 
+- `[N:ai]` L1.8 merges `main` forward, and with it `ChatRepository` is gone: the Shape's last row and its
+  tests hold no longer. `ListMessages` asks with an empty `query` and holds the api's page, `AskMessage` puts
+  the question on top of that page, and `ChatPresentationPolicy.build` turns the items round. Each has its
+  case in the module's tests.
 - `[N:ai]` The code of L1 starts on the coordinator's word (2026-12-31, 09:18 UTC), before the owner's own
   answer on this Shape: a choice easy to change, on a branch. `make reset` stays the owner's.
 - `[N:ai]` The Shape was read by the Rules and Design passes; each finding is in it. With `earliestById`
@@ -383,11 +387,11 @@ every page by `fetch` and prints `30 30 10 70 true`, the sizes, the distinct ids
   the values it draws, never a component's Model. On `main` by PR 287, b4a9535e, merged forward here on the
   owner's "update related branches which in work right now, so they know about this patterns" (09:11 UTC).
 - `[D]` 2026-12-31: the ui's module `chat` goes onto `UiHttpApi` of Effect 4.2.3, with no
-  `ChatRepository`; `AskMessage` writes nothing into `ListMessages`, the chat is read again (the owner's
-  "yes" to the coordinator's proposal in the project's chat, 09:22 UTC, and "send improvements for other
-  chates working on list-messages and list-chats"). Another thread builds it in two PRs to `main`; L2 is
-  shaped on it, and Fit's rows on `ChatRepository`, `ListMessages`, `ListOlderMessages` and `AskMessage`
-  hold no longer as written.
+  `ChatRepository` (the owner's "yes" to the coordinator's proposal in the project's chat, 09:22 UTC, and "send improvements for other
+  chates working on list-messages and list-chats"). On `main` by PR 288 (8c9f2ac0) and PR 291 (67664513),
+  merged forward here. As PR 291 builds it, `AskMessage` goes on writing the question the api took into
+  `ListMessages`, so it shows at once. Fit's rows on `ChatRepository`, `ListMessages`, `ListOlderMessages`
+  and `AskMessage` hold no longer as written: L2's Shape redraws them.
 - `[N:ai]` 2026-12-31, agreed with the lab `chat-list`: `LoadMore` is made here. Both labs also change
   `AskMessage`'s `invalidates`, the shared chat fixtures, the ui's `chat.repository.ts` and `findNextRead`,
   whose waits move there to `domain/chat/chat-read-policy.ts`; the second to merge keeps both sides.
