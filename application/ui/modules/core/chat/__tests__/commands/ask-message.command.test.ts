@@ -69,6 +69,7 @@ describe('AskMessage', () => {
       )
     }).pipe(Effect.provide(layerAskMessageTest(layer)))
   })
+
   it.effect.each([
     { answer: answerAsked, name: 'the api took' },
     { answer: unreached, name: 'whose answer was lost, which it may have taken' },
@@ -85,6 +86,28 @@ describe('AskMessage', () => {
       yield* TestHost.settle
 
       assert.deepStrictEqual(yield* calls, ['GET /chats', `POST ${messagesPath}`, 'GET /chats'])
+    }).pipe(Effect.provide(layerChatsScreenTest(layer)))
+  })
+
+  it.effect('has the row of its chat tell of the reply to come, where the list is not read', () => {
+    const chatCall = `GET /chats/${chatId}`
+    const { layer } = scriptApi({
+      'GET /chats': [
+        answerJson({ items: [apiTitledChatAt('started')], nextCursor: null }),
+        unreached,
+      ],
+      [chatCall]: [answerJson(apiTitledChatAt('completed')), answerJson(apiTitledChatAt('queued'))],
+      [`POST ${messagesPath}`]: [answerAsked],
+    })
+    return Effect.gen(function* () {
+      const screen = yield* TestHost.mount(ChatsScreen, {})
+      yield* TestHost.settle
+      const ended = screen.text()
+
+      screen.send(ChatsScreenMessage.ClickedAsk())
+      yield* TestHost.settle
+
+      assert.deepStrictEqual({ asked: screen.text(), ended }, { asked: 'replying', ended: 'none' })
     }).pipe(Effect.provide(layerChatsScreenTest(layer)))
   })
 })

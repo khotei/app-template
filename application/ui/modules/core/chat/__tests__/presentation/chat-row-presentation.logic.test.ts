@@ -59,9 +59,9 @@ describe('ChatRowPresentationPolicy.build', () => {
     },
     {
       chat: untitledChat,
-      name: 'its own read after the user was unknown',
+      name: 'its own read with no mark, once the user is unknown',
       own: failAfterRead(new IdentityUnknownError()),
-      row: replying,
+      row: none,
     },
     {
       chat: untitledChat,

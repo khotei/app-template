@@ -30,6 +30,7 @@ describe('CreateChat', () => {
       assert.deepStrictEqual(yield* bodies, [{ message: { text: firstQuestion } }])
     }).pipe(Effect.provide(CreateChatTest))
   })
+
   it.effect('has the list of chats read again after the chat is made', () => {
     const { calls, layer } = scriptApi({
       'GET /chats': [answerPage, answerPage],

@@ -28,7 +28,8 @@ const buildRead = ({ run, title }: UiChat): ChatRowPresentation => ({
 export class ChatRowPresentationPolicy {
   /**
    * What the row of `chat`, as the list holds it, shows: what `own`, the chat's own read, answered,
-   * else the list's word, with no mark once the chat is not found.
+   * else the list's word, with no mark once the chat is not found or the user unknown: it is then
+   * read no more, and a mark would tell of a reply for ever.
    *
    * `own` is the read that follows this very read of the list, never one kept from an earlier one:
    * nothing here tells an older answer from a later one.
@@ -38,14 +39,15 @@ export class ChatRowPresentationPolicy {
     own: AsyncResult.AsyncResult<UiChat, typeof GetChat.error.Type>,
   ): ChatRowPresentation => {
     const latest = AsyncResult.getOrElse(own, () => chat)
+    const unmarked: ChatRowPresentation = { reply: 'none', title: latest.title }
 
     return AsyncResult.matchWithError(own, {
       onDefect: () => buildRead(latest),
       onError: (error) =>
         Match.valueTags(error, {
-          ChatNotFoundError: (): ChatRowPresentation => ({ reply: 'none', title: latest.title }),
+          ChatNotFoundError: () => unmarked,
           HttpApiClientError: () => buildRead(latest),
-          IdentityUnknownError: () => buildRead(latest),
+          IdentityUnknownError: () => unmarked,
           RequestInvalidError: () => buildRead(latest),
         }),
       onInitial: () => buildRead(latest),
