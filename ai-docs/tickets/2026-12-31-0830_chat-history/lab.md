@@ -217,7 +217,7 @@ Two sizes: nothing between them is worth a row. Recommended: minimal.
 | L4 | The wait by the Run · visible in Chrome's network tab: one small read every 2 s, then one page | right | build | todo |
 | L5 | A gap filled down to the held page · visible in Chrome: 40 messages from another tab, and one who scrolled up keeps their place | hard | build | todo |
 
-Resume: L1, its Shape waits for the owner. Reread `.claude/skills/lab/SKILL.md`, `step.md`, `branches.md`.
+Resume: L1, `run`, the tree its `implementer`'s until it reports. Reread `.claude/skills/lab/SKILL.md`, `step.md`, `branches.md`.
 
 ## L1 — `GET /chats/:chatId/messages` by pages
 
@@ -359,6 +359,8 @@ every page by `fetch` and prints `30 30 10 70 true`, the sizes, the distinct ids
 
 ### Notes
 
+- `[N:ai]` The code of L1 starts on the coordinator's word (2026-12-31, 09:18 UTC), before the owner's own
+  answer on this Shape: a choice easy to change, on a branch. `make reset` stays the owner's.
 - `[N:ai]` The Shape was read by the Rules and Design passes; each finding is in it. With `earliestById`
   ordered by time every drafted test stayed green (run), so the order of the context has its own read
   now; a `limit` with no order compiled (run), so the kernel's type holds both.
