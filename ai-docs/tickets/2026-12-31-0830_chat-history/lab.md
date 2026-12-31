@@ -209,18 +209,37 @@ Two sizes: nothing between them is worth a row. Recommended: minimal.
 
 ## Map
 
-Drawn from the size the owner picks.
+| Step | Goal, and how to see it | Pass | Kind | Status |
+|---|---|---|---|---|
+| L1 | `GET /chats/:chatId/messages` by pages · visible: a seeded chat of 70 reads `30 30 10` in Chrome. On the lab's branch alone the web shows the newest 30 until L3 | minimal | build | in progress |
+| L2 | The module of `application/ui`, no screen · visible: its unit tests; in Chrome a chat of 30 grows past 30 as one asks | minimal | build | todo |
+| L3 | The web plugs it in · visible in Chrome: scroll up a long chat, a failed page and its button, a short first page | minimal | build | todo |
+| L4 | The wait by the Run · visible in Chrome's network tab: one small read every 2 s, then one page | right | build | todo |
+| L5 | A gap filled down to the held page · visible in Chrome: 40 messages from another tab, and one who scrolled up keeps their place | hard | build | todo |
 
-Resume: `init`, waiting for the owner's one answer. Reread `.claude/skills/lab/SKILL.md`, `init.md`,
-`step.md`, `branches.md`.
+Resume: L1, its Shape being drafted. Reread `.claude/skills/lab/SKILL.md`, `step.md`, `branches.md`.
+
+## L1 — `GET /chats/:chatId/messages` by pages
+
+### Notes
 
 ## Knowledge
 
+- `[D]` 2026-12-31: the full size, L1 to L5, and the branches `feat/chat-history*` are pushed, their PRs
+  drafts (the owner's pick on a card, 09:06 UTC). So the wait reads the Run from L4 on.
+- `[D]` 2026-12-31, in another thread, as that thread tells it: a web's module and feature hold
+  `elements/`, which only draw, and `components/`, which read, send and keep state. So `OlderMessages`
+  stands in `features/chat/components/older-messages/`, and `MessageList` comes from `#chat`. That PR goes
+  to `main`; L3 starts after it is merged forward.
+- `[N:ai]` 2026-12-31, agreed with the lab `chat-list`: `LoadMore` is made here. Both labs also change
+  `AskMessage`'s `invalidates`, the shared chat fixtures, the ui's `chat.repository.ts` and `findNextRead`,
+  whose waits move there to `domain/chat/chat-read-policy.ts`; the second to merge keeps both sides.
+
 ## Later
 
-- The wait by the Run — L4 of full — open
-- One who scrolled up loses their place when 30 or more messages came while the tab slept — L5 of full —
-  open
+- The wait by the Run — L4 — in the Map
+- One who scrolled up loses their place when 30 or more messages came while the tab slept — L5 — in
+  the Map
 - An active Run hidden behind a later one, its question held past the newest page, keeps the chat
   `Replying` and its form closed until a reload (reasoned, not run) — `extend` — open
 - An older page that finds the chat gone does not make the chat read again — `OlderMessages` — open
