@@ -31,24 +31,30 @@
 - A module `modules/<type>/<module>/` is what the web knows of one subject (`chat`) wherever it is
   drawn, reached by its `index.ts` as `#<module>`. It takes the type and the name of the module of
   `application/ui/modules` it draws, and composes that one, its models and `web-kit`; `api-failure`
-  alone takes of effect/ui's kit the provider it sends its notices to. Each of its parts has a
-  folder `elements/<element>/`, its `.component`, `.view` and `.logic` together. It knows no route,
-  page or feature: it leaves out the place, the gaps around it and a text one page alone says, and
-  exports the parts of a ready piece beside it (`AskForm` and its `AskFormBox`).
+  alone takes of effect/ui's kit the provider it sends its notices to. It knows no route, page or
+  feature: it leaves out the place, the gaps around it and a text one page alone says, and exports
+  the parts of a ready piece beside it (`AskForm` and its `AskFormBox`).
 - A feature `features/<name>/` is a use of modules for one place, what changes together and could be
   removed alone, reached by its `index.ts` as `#features/<name>`: what stands where, in which state,
   and what this place adds (`Suggestions` under the form of a new chat). At its top stands that index
-  alone, as in a module: its component and each part it adds have a folder `elements/<element>/`. No
-  feature imports another: a piece two need is a module's, or `web-kit`'s where it says nothing of a
-  module, and the page draws them side by side.
+  alone, as in a module. No feature imports another: a piece two need is a module's, or `web-kit`'s
+  where it says nothing of a module, and the page draws them side by side.
+- A module and a feature keep their parts in two folders, each only where it has one:
+  - `elements/<element>/`, a `.view`: a part with a look of its own that names its subject (a
+    message, a guest), over `web-kit` and, in a feature, a module's elements too. It imports no
+    component, no logic and no query or Command of `application/ui/modules`. A Command over its own
+    tags (the focus of its field, a scroll to its notice) stands beside it.
+  - `components/<component>/`, a `.component`, with a `.logic` where two draw it: a part that reads,
+    sends or keeps state. It turns that into the values its elements take. It has no element for its
+    own sake, as its `view` already draws alone.
 - A new module adds its two lines to the `imports` of `package.json`, a new feature one, and each
   its own to the web's zones in the `[lint]` of `bunfig.toml`.
 - A `.component` of a module or a feature stands over the queries and Commands of
   `application/ui/modules` and is provided its layers with `{ server: false }`, so the browser alone
-  asks the api, at the address a browser reaches it at. A `.view` is given all it shows, a component
-  beside it among it. A `.logic` here is a component's logic that `shared-logic-names-no-renderer`
-  sets apart, and draws nothing; the rules of what a screen shows are `application/ui/modules`'s. A
-  notice hears by itself what it tells of (`ApiFailure`).
+  asks the api, at the address a browser reaches it at. An element that shows a component is handed
+  it. A `.logic` here is a component's logic that `shared-logic-names-no-renderer` sets apart, and
+  draws nothing; the rules of what a screen shows are `application/ui/modules`'s. A notice hears by
+  itself what it tells of (`ApiFailure`).
 - At the web's root are `index.html`, as effect/ui's Vite plugin reads it at Vite's root, which
   Alchemy sets to this folder, and `styles.css` it links, Tailwind over the tokens and the pieces of
   `web-kit` of `application/ui/packages`. Of a class the lint reads the strings in `.class(…)` and

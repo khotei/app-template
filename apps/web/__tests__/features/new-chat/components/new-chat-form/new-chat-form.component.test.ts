@@ -8,7 +8,7 @@ import { CreateChat } from '@app-template/ui/chat'
 import { firstQuestion } from '@app-template/ui/chat/testing'
 
 import { focusAskField, showAskNotice } from '#chat'
-import { NewChatFormNoDeps } from '#features/new-chat/elements/new-chat-form/new-chat-form.component'
+import { NewChatFormNoDeps } from '#features/new-chat/components/new-chat-form/new-chat-form.component'
 
 const field = HtmlLocator.role('textbox', { name: 'Message' })
 const suggestion = HtmlLocator.role('button', { name: 'Draft an email' })
@@ -35,6 +35,18 @@ describe('NewChatForm', () => {
       const scene = yield* HtmlScene.make(NewChatFormNoDeps, inNone)
 
       scene.expect(suggestion).toHaveCount(1).type(field, text).expect(suggestion).toBeAbsent()
+    }),
+  )
+
+  it.effect('asks no more while Enter is held', () =>
+    Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(NewChatFormNoDeps, inNone)
+
+      scene
+        .type(field, text)
+        .keydown(field, 'Enter', { repeat: true })
+        .expectDefaultPrevented()
+        .expectNone()
     }),
   )
 
