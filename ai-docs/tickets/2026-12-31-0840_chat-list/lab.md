@@ -115,11 +115,11 @@ workers, the tables or `runtime/`. The two cuts draw no unit apart.
 
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
-| L1 | The module knows the user's chats: pages, one chat kept fresh, what a list and a row show · `bun --bun vitest run --project unit application/ui/modules/core/chat` | minimal | build | todo |
+| L1 | The module knows the user's chats: pages, one chat kept fresh, what a list and a row show · `bun --bun vitest run --project unit application/ui/modules/core/chat` | minimal | build | in progress |
 | L2 | One recognition for the gate and what stands beside it, no other behaviour changed · `Root`'s tests, one `POST /identity` | minimal | build | todo |
 | L3 | The list in the panel and in the drawer · `Root`'s tests, and Chrome: scroll, ask, reply, fail, a phone's width | minimal | build | todo |
 
-Resume: `init`, stage 3 done, waits for the owner's answer; then `run L1`. Reread
+Resume: `init`, L1 is built (`run L1`) and L2's Shape drafted, on the recommended answers. Reread
 `.claude/skills/lab/SKILL.md`, then `init.md`, `step.md`, `review.md`.
 
 ## L1 — The module knows the user's chats
@@ -245,6 +245,9 @@ Whichever merges second keeps both entries.
 
 ### Notes
 
+- `[D:ai]` 2026-12-31: Q1, Q2 and Q3 go by the recommendation, and the size is medium, until the owner
+  answers: the project's coordinator (a Claude session) asked not to wait, as each is easy to undo. The
+  edits of a rule and of a `CLAUDE.md` are commits of their own, so that each reverts alone.
 - `[N:ai]` The plan's Rules and Design passes ran on 2026-12-31; each finding is applied above. Shown by a
   run: the first draft's row kept the older of its two reads.
 
