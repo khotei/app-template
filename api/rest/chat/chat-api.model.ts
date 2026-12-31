@@ -7,6 +7,7 @@ import {
   ChatTitle,
   CompletedRun,
   maxMessageLength,
+  MessageId,
   Run,
   UserMessage,
 } from '@app-template/domain/chat'
@@ -52,3 +53,9 @@ const ApiAssistantMessage = AssistantMessage.json
 export const ApiMessage = Schema.toTaggedUnion('author')(
   Schema.Union([ApiUserMessage, ApiAssistantMessage]).annotate({ identifier: 'ApiMessage' }),
 )
+
+/** A page of a chat's messages, and the `cursor` that asks for the next one, null after the last. */
+export const ApiMessagePage = Schema.Struct({
+  items: Schema.Array(ApiMessage),
+  nextCursor: Schema.OptionFromNullOr(MessageId),
+}).annotate({ identifier: 'ApiMessagePage' })

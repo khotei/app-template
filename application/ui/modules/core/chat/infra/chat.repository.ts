@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Schema } from 'effect'
+import { Array as Arr, Context, Effect, Layer, Schema } from 'effect'
 
 import {
   askLimitErrors,
@@ -52,7 +52,7 @@ export class ChatRepository extends Context.Service<
       readonly chatId: ChatId
       readonly text: MessageString
     }) => Effect.Effect<UiUserMessage, AskMessageError>
-    /** The chat's messages, oldest first. */
+    /** The chat's newest messages, a page of them at most, oldest first. */
     readonly listMessages: (where: {
       readonly chatId: ChatId
     }) => Effect.Effect<ReadonlyArray<UiMessage>, ListMessagesError>
@@ -71,8 +71,8 @@ export class ChatRepository extends Context.Service<
         Effect.map(({ id }) => id),
       ),
       listMessages: Effect.fn('ChatRepository.listMessages')(
-        ({ chatId }) => chats.listMessages({ params: { chatId } }),
-        Effect.flatMap(ApiCodec.decodeMany(UiMessage)),
+        ({ chatId }) => chats.listMessages({ params: { chatId }, query: {} }),
+        Effect.flatMap(({ items }) => ApiCodec.decodeMany(UiMessage)(Arr.reverse(items))),
       ),
     }
   }),

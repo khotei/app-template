@@ -199,6 +199,36 @@ describe('MessageRepository', () => {
       }).pipe(Effect.provide(RepositoriesTest)),
     )
 
+    it.effect(
+      "reads at most the limit back from an id, its message included, from another chat's id the chat's own messages alone",
+      () =>
+        Effect.gen(function* () {
+          const messages = yield* MessageRepository
+          yield* seed
+          const oldest = yield* askFailed(chatId, 'One')
+          const older = yield* askFailed(chatId, 'Two')
+          const foreign = yield* askFailed(otherChatId, 'Elsewhere')
+          const newer = yield* askFailed(chatId, 'Three')
+          yield* askFailed(chatId, 'Four')
+          const page = { limit: 2, orderBy: EntityOrder.latestById }
+
+          const fromOwn = yield* messages.select({ chatId, id: { to: newer.id }, userId }, page)
+          const fromForeign = yield* messages.select(
+            { chatId, id: { to: foreign.id }, userId },
+            page,
+          )
+
+          assertSchemaEquals(Schema.Array(Message), fromOwn, [
+            new UserMessage(newer),
+            new UserMessage(older),
+          ])
+          assertSchemaEquals(Schema.Array(Message), fromForeign, [
+            new UserMessage(older),
+            new UserMessage(oldest),
+          ])
+        }).pipe(Effect.provide(RepositoriesTest)),
+    )
+
     it.effect("bounded by two ids reads the chat's messages from the first to the second", () =>
       Effect.gen(function* () {
         const messages = yield* MessageRepository

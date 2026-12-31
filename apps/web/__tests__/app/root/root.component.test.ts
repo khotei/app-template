@@ -25,6 +25,7 @@ import { ChatNotFoundError } from '@app-template/ui/chat'
 import {
   apiChat,
   apiFirstMessageAt,
+  apiMessagePage,
   apiSecondMessage,
   apiSureMessage,
   chatId,
@@ -62,8 +63,8 @@ const answerUnknown = answerJson(
   Schema.encodeSync(IdentityUnknownError)(new IdentityUnknownError()),
   401,
 )
-const answerStarted = answerJson([apiFirstMessageAt('started')])
-const answerReplied = answerJson([apiFirstMessageAt('completed'), apiSureMessage])
+const answerStarted = answerJson(apiMessagePage([apiFirstMessageAt('started')]))
+const answerReplied = answerJson(apiMessagePage([apiSureMessage, apiFirstMessageAt('completed')]))
 
 /** The answers of an api that knows the user, the chat's messages read as `messages`. */
 const knownUser = (...messages: ReadonlyArray<ApiAnswer>) => ({
@@ -551,7 +552,9 @@ describe('Root', () => {
       const { calls, fetch } = scriptApi({
         ...knownUser(
           answerReplied,
-          answerJson([apiFirstMessageAt('completed'), apiSureMessage, apiSecondMessage]),
+          answerJson(
+            apiMessagePage([apiSecondMessage, apiSureMessage, apiFirstMessageAt('completed')]),
+          ),
         ),
         [ask]: [answerDown],
       })

@@ -29,6 +29,18 @@ import { EntityOrder } from '#data'
 /** The most chats a page holds: more than a tall screen shows, so a full page can be scrolled. */
 const chatsPageSize = 50
 
+/**
+ * The most messages a page holds: fewer than of chats, as 50 messages of the greatest length may
+ * pass the 6 MB a Lambda answers at most.
+ */
+const messagesPageSize = 30
+
+/** The page of `size` that `found`, read one past it, holds, and the id the next page starts at. */
+const cutPage = <A extends { readonly id: string }>(found: ReadonlyArray<A>, size: number) => {
+  const [items, rest] = Arr.splitAt(found, size)
+  return { items, nextCursor: Option.map(Arr.head(rest), ({ id }): A['id'] => id) }
+}
+
 /** A new chat's owner, and the title they gave it, if any. */
 export type UserChatFields = Types.Simplify<Pick<Chat, 'title' | 'userId'>>
 
@@ -76,13 +88,21 @@ export class UserChatController extends Context.Service<
     /** Removes the user's chat with its messages and Runs. */
     readonly deleteChat: (where: UserChatWhere) => Effect.Effect<void, ChatNotFoundError>
     /**
-     * The messages of the user's chat, the oldest first; the chat is read first, so another
-     * user's chat fails with `ChatNotFoundError` where the messages' read alone would answer an
-     * empty list.
+     * A page of the messages of the user's chat, the newest first, from `cursor` on, that message
+     * included, else from the newest; `nextCursor` starts the next page, none after the last. The
+     * chat is read first, so another user's chat fails with `ChatNotFoundError` where the messages'
+     * read alone would answer an empty page.
      */
     readonly listMessages: (
       where: UserChatWhere,
-    ) => Effect.Effect<ReadonlyArray<Message>, ChatNotFoundError>
+      cursor: Message['id'] | undefined,
+    ) => Effect.Effect<
+      {
+        readonly items: ReadonlyArray<Message>
+        readonly nextCursor: Option.Option<Message['id']>
+      },
+      ChatNotFoundError
+    >
     readonly getMessage: (where: UserMessageWhere) => Effect.Effect<Message, MessageNotFoundError>
     readonly getRun: (where: UserRunWhere) => Effect.Effect<Run, RunNotFoundError>
     /** The user's ask in their chat; a chat missing or another user's fails before any limit. */
@@ -125,8 +145,7 @@ export class UserChatController extends Context.Service<
         { userId, ...UndefinedOr.map(cursor, (to) => ({ id: { to } })) },
         { limit: chatsPageSize + 1, orderBy: EntityOrder.latestById },
       )
-      const [items, rest] = Arr.splitAt(found, chatsPageSize)
-      return { items, nextCursor: Option.map(Arr.head(rest), ({ id }) => id) }
+      return cutPage(found, chatsPageSize)
     })
 
     const getChat = Effect.fn('UserChatController.getChat')(function* ({
@@ -154,15 +173,16 @@ export class UserChatController extends Context.Service<
       yield* chats.delete(chat)
     })
 
-    const listMessages = Effect.fn('UserChatController.listMessages')(function* ({
-      id,
-      userId,
-    }: UserChatWhere) {
+    const listMessages = Effect.fn('UserChatController.listMessages')(function* (
+      { id, userId }: UserChatWhere,
+      cursor: Message['id'] | undefined,
+    ) {
       const chat = yield* chats.getOne({ id, userId })
-      return yield* messages.select(
-        { chatId: chat.id, userId },
-        { orderBy: EntityOrder.earliestById },
+      const found = yield* messages.select(
+        { chatId: chat.id, userId, ...UndefinedOr.map(cursor, (to) => ({ id: { to } })) },
+        { limit: messagesPageSize + 1, orderBy: EntityOrder.latestById },
       )
+      return cutPage(found, messagesPageSize)
     })
 
     const getMessage = Effect.fn('UserChatController.getMessage')(function* ({

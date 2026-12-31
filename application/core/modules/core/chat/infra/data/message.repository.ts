@@ -65,8 +65,8 @@ export class MessageRepository extends Context.Service<
     /** The message `where` names, with its Run. */
     readonly getOne: (where: MessageWhere) => Effect.Effect<Message, MessageNotFoundError>
     /**
-     * The messages where `where` holds, in the order `options` names; with none, in no stated
-     * order.
+     * The messages where `where` holds, at most `limit` of them, in the order `options` names; with
+     * none, in no stated order.
      */
     readonly select: (
       where: MessagesWhere,
@@ -79,7 +79,7 @@ export class MessageRepository extends Context.Service<
 
     const read = (
       where: MessageWhere | MessagesWhere,
-      options?: Types.Simplify<Partial<SelectOptionsOf<'messages'>> & { readonly limit?: number }>,
+      options?: Partial<SelectOptionsOf<'messages'>>,
     ) =>
       db.query.messages.findMany({ ...options, where: Where.encode(where), with: withRuns }).pipe(
         Effect.map((rows) => Arr.map(rows, (row) => toRow(row))),

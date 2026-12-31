@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, DateTime, Effect, Option, String as Str, Struct } from 'effect'
 import { Spy } from 'effect/testing'
 
-import { Chat, ChatId, ChatNotFoundError } from '@app-template/domain/chat'
+import { Chat, ChatId, ChatNotFoundError, MessageId, UserMessage } from '@app-template/domain/chat'
 import {
   chat,
   firstMessage,
@@ -27,13 +27,20 @@ import {
 } from '#testing/chat/chat-repository.test-fake'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 
-/** The id of the chat at `index` of a listing. */
+/** The id at `index` of a listing. */
 const listedId = (index: number) =>
   ChatId.make(`0192d4e0-7b3a-7c00-8000-${Str.padStart(12, '0')(String(index))}`)
 
 /** The first `count` chats of a listing. */
 const listedChats = (count: number) =>
   Arr.makeBy(count, (index) => new Chat({ ...chat, id: listedId(index) }))
+
+/** The first `count` messages of a listing. */
+const listedMessages = (count: number) =>
+  Arr.makeBy(
+    count,
+    (index) => new UserMessage({ ...firstMessage, id: MessageId.make(listedId(index)) }),
+  )
 
 type ChatCall = (
   userChats: UserChatController['Service'],
@@ -54,7 +61,7 @@ const strangerCalls: ReadonlyArray<{
     name: 'deleteChat',
   },
   {
-    call: (userChats, userId) => userChats.listMessages({ id: chat.id, userId }),
+    call: (userChats, userId) => userChats.listMessages({ id: chat.id, userId }, undefined),
     name: 'listMessages',
   },
 ]
@@ -176,9 +183,16 @@ describe('UserChatController', () => {
   })
 
   describe('listMessages', () => {
-    it.effect(
-      "reads the user's chat for its owner, then the chat's messages by id, the oldest first",
-      () => {
+    it.effect.each([
+      { cursor: undefined, from: {}, name: 'from the newest, given no cursor' },
+      {
+        cursor: firstMessage.id,
+        from: { id: { to: firstMessage.id } },
+        name: 'from the cursor it is given',
+      },
+    ])(
+      "reads the user's chat for its owner, then its messages $name, the newest first, one past the page",
+      ({ cursor, from }) => {
         const reads = Spy.effect(
           (
             _read:
@@ -192,13 +206,13 @@ describe('UserChatController', () => {
         return Effect.gen(function* () {
           const userChats = yield* UserChatController
 
-          yield* userChats.listMessages({ id: chat.id, userId: owner })
+          yield* userChats.listMessages({ id: chat.id, userId: owner }, cursor)
 
           assert.deepStrictEqual(yield* ranWith(reads), [
             { id: chat.id, userId: owner },
             {
-              options: { orderBy: EntityOrder.earliestById },
-              where: { chatId: chat.id, userId: owner },
+              options: { limit: 31, orderBy: EntityOrder.latestById },
+              where: { chatId: chat.id, userId: owner, ...from },
             },
           ])
         }).pipe(
@@ -212,6 +226,32 @@ describe('UserChatController', () => {
           ),
         )
       },
+    )
+
+    it.effect.each([
+      { found: 30, name: 'a full page', nextCursor: Option.none() },
+      {
+        found: 31,
+        name: 'one message past a page',
+        nextCursor: Option.some(MessageId.make(listedId(30))),
+      },
+    ])(
+      'of $name found answers at most a page, and as the next cursor the message past it, if any',
+      ({ found, nextCursor }) =>
+        Effect.gen(function* () {
+          const userChats = yield* UserChatController
+
+          const page = yield* userChats.listMessages({ id: chat.id, userId: owner }, undefined)
+
+          assert.deepStrictEqual(page, { items: listedMessages(30), nextCursor })
+        }).pipe(
+          Effect.provide(
+            layerChatTest({
+              chats: { getOne: () => Effect.succeed(chat) },
+              messages: { select: () => Effect.succeed(listedMessages(found)) },
+            }),
+          ),
+        ),
     )
   })
 

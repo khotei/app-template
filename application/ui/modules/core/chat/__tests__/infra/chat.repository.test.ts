@@ -7,6 +7,7 @@ import { ChatRepository } from '#chat/infra/chat.repository'
 import {
   apiChat,
   apiFirstMessageAt,
+  apiMessagePage,
   apiSureMessage,
   messagesPath,
 } from '#testing/chat/chat-api.test-fixture'
@@ -63,20 +64,24 @@ describe('ChatRepository', () => {
   })
 
   describe('listMessages', () => {
-    it.effect("answers the messages in the api's order, of the fields a screen shows", () =>
-      Effect.gen(function* () {
-        const chats = yield* ChatRepository
+    it.effect(
+      "answers the messages of the api's newest page, the oldest first, of the fields a screen shows",
+      () =>
+        Effect.gen(function* () {
+          const chats = yield* ChatRepository
 
-        const messages = yield* chats.listMessages({ chatId })
+          const messages = yield* chats.listMessages({ chatId })
 
-        assert.deepStrictEqual(messages, repliedMessages)
-      }).pipe(
-        Effect.provide(
-          layerChatRepositoryTest({
-            [`GET ${messagesPath}`]: [answerJson([apiFirstMessageAt('completed'), apiSureMessage])],
-          }),
+          assert.deepStrictEqual(messages, repliedMessages)
+        }).pipe(
+          Effect.provide(
+            layerChatRepositoryTest({
+              [`GET ${messagesPath}`]: [
+                answerJson(apiMessagePage([apiSureMessage, apiFirstMessageAt('completed')])),
+              ],
+            }),
+          ),
         ),
-      ),
     )
 
     it.effect("passes a failure of the api's client on as it is", () =>

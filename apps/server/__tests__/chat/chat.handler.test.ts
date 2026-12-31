@@ -393,31 +393,65 @@ describe('chats', () => {
     ),
   )
 
-  it.effect(
-    "GET /chats/:chatId/messages lists the user's chat's messages, a failed Run by its status alone",
-    () => {
-      const listMessages = Spy.effect((_where: unknown) =>
-        Effect.succeed([new UserMessage({ ...firstMessage, run: failedRun })]),
+  it.effect.each([
+    {
+      cursor: undefined,
+      name: 'with no cursor',
+      nextCursor: Option.none(),
+      path: `/chats/${chat.id}/messages`,
+      served: null,
+    },
+    {
+      cursor: sureMessage.id,
+      name: 'with a cursor',
+      nextCursor: Option.some(firstMessage.id),
+      path: `/chats/${chat.id}/messages?cursor=${sureMessage.id}`,
+      served: firstMessage.id,
+    },
+  ])(
+    "GET /chats/:chatId/messages $name is 200 with a page of the user's chat's messages, no Run's failure among them, and the next one's cursor",
+    ({ cursor, nextCursor, path, served }) => {
+      const listMessages = Spy.effect((_asked: unknown) =>
+        Effect.succeed({
+          items: [new UserMessage({ ...firstMessage, run: failedRun })],
+          nextCursor,
+        }),
       )
       return Effect.gen(function* () {
-        const api = yield* ApiClient
         const http = yield* HttpClient.HttpClient
 
-        const listed = yield* api.chats
-          .listMessages({ params: { chatId: chat.id } })
-          .pipe(Effect.head)
-        const wire = yield* http
-          .get(`/chats/${chat.id}/messages`)
-          .pipe(Effect.flatMap((response) => response.json))
+        const response = yield* http.get(path)
 
-        assert.deepInclude(listed, { author: 'user', id: firstMessage.id })
-        assert.deepInclude(listed.run, { id: failedRun.id, status: 'failed' })
-        assert.notNestedProperty(wire, '[0].run.failure')
-        assert.deepStrictEqual((yield* ranWith(listMessages))[0], { id: chat.id, userId: owner })
+        assert.strictEqual(response.status, 200)
+        assert.deepStrictEqual(yield* response.json, {
+          items: [
+            {
+              author: 'user',
+              chatId: chat.id,
+              createdAt: servedAt,
+              id: firstMessage.id,
+              run: {
+                chatId: chat.id,
+                createdAt: servedAt,
+                id: failedRun.id,
+                status: 'failed',
+                updatedAt: servedAt,
+                userId: owner,
+                userMessageId: firstMessage.id,
+              },
+              text: firstMessage.text,
+              userId: owner,
+            },
+          ],
+          nextCursor: served,
+        })
+        assert.deepStrictEqual(yield* ranWith(listMessages), [
+          { cursor, where: { id: chat.id, userId: owner } },
+        ])
       }).pipe(
         Effect.provide(
           asOwner({
-            userChats: { listMessages },
+            userChats: { listMessages: (where, cursor) => listMessages({ cursor, where }) },
           }),
         ),
       )
@@ -515,20 +549,20 @@ describe('chats', () => {
     },
   )
 
-  it.effect(
-    'GET /chats with a cursor of no shape is 400 RequestInvalidError naming it, before a service is asked',
-    () =>
+  it.effect.each(['/chats', `/chats/${chat.id}/messages`])(
+    'GET %s with a cursor of no shape is 400 RequestInvalidError naming it, before a service is asked',
+    (path) =>
       Effect.gen(function* () {
         const http = yield* HttpClient.HttpClient
 
-        const response = yield* http.get('/chats?cursor=abc')
+        const response = yield* http.get(`${path}?cursor=abc`)
 
         const error = yield* response.json.pipe(
           Effect.flatMap((json) => Schema.decodeUnknownEffect(RequestInvalidError)(json)),
         )
         assert.strictEqual(response.status, 400)
         assert.deepStrictEqual(
-          Arr.map(error.issues, ({ path }) => path),
+          Arr.map(error.issues, (issue) => issue.path),
           [['cursor']],
         )
       }).pipe(Effect.provide(asOwner())),
