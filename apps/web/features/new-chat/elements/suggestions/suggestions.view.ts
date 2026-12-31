@@ -1,12 +1,7 @@
 import { Array as Arr } from 'effect'
-import type { Component } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
 import { Button, Icon } from '@app-template/ui/web-kit'
-
-import { type AskFormLogic, AskFormMessage, AskFormPolicy } from '#chat'
-
-type PickedSuggestion = Extract<typeof AskFormMessage.Type, { readonly _tag: 'PickedSuggestion' }>
 
 const suggestions = [
   { icon: 'lightbulb', label: 'Explain a concept', text: 'Explain what a Layer is in Effect' },
@@ -19,24 +14,24 @@ const suggestions = [
 ] as const
 
 /**
- * What may be asked first; under a draft they keep their place unseen, so that hiding them moves
+ * What may be asked first; not `shown`, they keep their place unseen, so that hiding them moves
  * nothing. The second press of a double click then lands on the box around them, which leaves the
  * focus in the field.
  */
 export const Suggestions = <M>(
-  h: Html.H<M | PickedSuggestion>,
-  model: Component.Model<typeof AskFormLogic>,
+  h: Html.H<M>,
+  { onPick, shown }: { readonly onPick: (text: string) => NoInfer<M>; readonly shown: boolean },
 ) =>
   h.div
     .on('mousedown', () => undefined, { preventDefault: 'always' })
     .children(
       h.div
-        .attr('inert', AskFormPolicy.isOpenToSuggestion(model) ? undefined : '')
+        .attr('inert', shown ? undefined : '')
         .class('flex flex-wrap justify-center gap-2 inert:invisible')
         .children(
           ...Arr.map(suggestions, ({ icon, label, text }) =>
             Button(h, {
-              onPress: AskFormMessage.PickedSuggestion({ text }),
+              onPress: onPick(text),
               tone: 'outlined',
             }).children(Icon(h, icon, { stroke: 'thin' }), label),
           ),

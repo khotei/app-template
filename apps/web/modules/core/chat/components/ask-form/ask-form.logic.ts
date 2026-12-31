@@ -2,7 +2,14 @@ import { Match, Option, Schema, String as Str } from 'effect'
 import { Command, Component, UiSchema } from 'effect/ui'
 
 import { ChatId } from '@app-template/domain/chat'
-import { AskMessage, AskRefusedError, CreateChat, MessageString } from '@app-template/ui/chat'
+import {
+  AskMessage,
+  AskRefusedError,
+  AskText,
+  CreateChat,
+  MessageLength,
+  MessageString,
+} from '@app-template/ui/chat'
 
 /**
  * Where the last ask of the draft stands. Of the client's errors it holds the refusals alone: one
@@ -119,6 +126,35 @@ export class AskFormPolicy {
   /** Whether a suggested text may fill the draft: none takes the place of the user's own words. */
   static readonly isOpenToSuggestion = ({ draft }: typeof AskFormModel.Type): boolean =>
     Str.isEmpty(draft)
+
+  /**
+   * What the form shows. A first question makes a chat whose page takes this one's place, so what
+   * would be typed on meanwhile stays behind: the field only reads until then.
+   */
+  static readonly buildShown = (
+    model: typeof AskFormModel.Type,
+    props: typeof AskFormProps.Type,
+  ) => {
+    const { delivery, draft } = model
+    const isOver = MessageLength.isOver(draft)
+
+    return {
+      canSend: Option.isSome(AskFormPolicy.buildAsk(model, props)),
+      draft,
+      length: isOver ? AskText.buildLength(draft) : undefined,
+      notice: isOver
+        ? 'Shorten the message to send it.'
+        : AskDelivery.match(delivery, {
+            Asking: () => '',
+            Idle: () => '',
+            Invalid: () => AskText.notSent,
+            Lost: () => AskText.lost,
+            Refused: ({ error }) => AskText.buildRefusal(error),
+            UserUnknown: () => AskText.notSent,
+          }),
+      readOnly: Option.isNone(props.chatId) && AskDelivery.is('Asking')(delivery),
+    }
+  }
 
   /** What Back brings of a form: its draft, and that an ask left in the middle ended unheard. */
   static readonly buildRestored = ({

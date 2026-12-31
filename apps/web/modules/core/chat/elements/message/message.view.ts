@@ -4,16 +4,24 @@ import { ChatText, type UiMessage } from '@app-template/ui/chat'
 import {
   Card,
   CopyIconButton,
-  MessageText,
   Overline,
   Prose,
   Reveal,
   RevealOwner,
 } from '@app-template/ui/web-kit'
 
-/** What the user asked, on its card. */
+/** Messages one under another. Its caller draws each and sets the space between them. */
+export const MessageList = <M>(h: Html.H<M>) =>
+  h.ol.attr('role', 'list').class('flex flex-col empty:hidden')
+
+/** One message of a list, with all its caller puts under it: a note, a button, an error. */
+export const MessageItem = <M>(h: Html.H<M>) => h.li.class('flex flex-col')
+
+/** What the user asked, on its card, as it was typed, its line breaks kept. */
 export const Question = <M>(h: Html.H<M>, text: string) =>
-  Card(h).class('rounded-lg px-4 py-3').children(MessageText(h, text))
+  Card(h)
+    .class('rounded-lg px-4 py-3')
+    .children(h.p.class('wrap-anywhere whitespace-pre-wrap').children(text))
 
 /** A reply, drawn from its Markdown, which its button copies as the language model wrote it. */
 export const Reply = <M>(h: Html.H<M>, id: UiMessage['id'], text: string) =>

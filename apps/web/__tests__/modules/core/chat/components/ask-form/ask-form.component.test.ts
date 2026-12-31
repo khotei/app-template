@@ -19,7 +19,7 @@ import {
   usageLimitError,
 } from '@app-template/ui/chat/testing'
 
-import { AskFormNoDeps } from '#chat/elements/ask-form/ask-form.component'
+import { AskFormNoDeps } from '#chat/components/ask-form/ask-form.component'
 import { askNoticeRef } from '#chat/elements/ask-form/ask-form.view'
 
 const field = HtmlLocator.role('textbox', { name: 'Message' })
