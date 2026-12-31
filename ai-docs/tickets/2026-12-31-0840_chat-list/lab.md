@@ -115,11 +115,12 @@ workers, the tables or `runtime/`. The two cuts draw no unit apart.
 
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
-| L1 | The module knows the user's chats: pages, one chat kept fresh, what a list and a row show · `bun --bun vitest run --project unit application/ui/modules/core/chat` | minimal | build | todo |
+| L1 | The module knows the user's chats: pages, one chat kept fresh, what a list and a row show · `bun --bun vitest run --project unit application/ui/modules/core/chat` | minimal | build | in progress |
 | L2 | One recognition for the gate and what stands beside it, no other behaviour changed · `Root`'s tests, one `POST /identity` | minimal | build | todo |
 | L3 | The list in the panel and in the drawer · `Root`'s tests, and Chrome: scroll, ask, reply, fail, a phone's width | minimal | build | todo |
 
-Resume: `init`, stage 3 done, waits for the owner's answer; then `run L1`. Reread
+Resume: `init`, L1 is built, its review's fixes under way; then `run L2`, whose Shape is reviewed; on the recommended
+answers. Reread
 `.claude/skills/lab/SKILL.md`, then `init.md`, `step.md`, `review.md`.
 
 ## L1 — The module knows the user's chats
@@ -137,7 +138,7 @@ Examples (seams under `C/__tests__/`):
   minutes not. `domain/chat/chat-read-policy.test.ts`
 - Given a screen with the list and a chat, When an ask is taken, or its answer lost, Then both are
   read again. `commands/ask-message.command.test.ts`
-- Given the same screen, When a chat is created, Then the list is read again, and each chat read by itself.
+- Given the same screen, When a chat is created, Then the list is read again.
   `commands/create-chat.command.test.ts`
 - Given chats read and a next page that failed, When shown, Then the chats stay and `older` is
   `failed`; where the user is unknown, `UserUnknown`. `presentation/chat-list-presentation.logic.test.ts`
@@ -184,10 +185,10 @@ replying" and "Reply failed" (`C/presentation/chat-text.ts:3,9`).
 | `ChatRepository.get`, `.list` | the two calls, stamped `readAt` | no read |
 | `ListChats` | pages, the newest first | no older chats |
 | `GetChat` | one chat, read again while awaited | a dot or a missing title never changes |
-| `CreateChat.invalidates` | names `GetChat`, `ListChats` | a new chat is not listed |
-| `AskMessage.invalidates` | adds `GetChat`, `ListChats` | an ask in an old chat shows no dot |
+| `CreateChat.invalidates` | names `ListChats` | a new chat is not listed |
+| `AskMessage.invalidates` | adds `ListChats` | an ask in an old chat shows no dot |
 | `ChatListPresentation`, its policy | the list's states | each interface decides them again |
-| `ChatRowPresentationPolicy` | the later of the page and the chat's own read | a stale page wins |
+| `ChatRowPresentationPolicy` | the chat's own read over the page it follows | a stale page wins |
 | `ChatListText` | the words | words in a view |
 
 ```ts
@@ -200,17 +201,17 @@ maxTitleWait = Duration.minutes(5)
 ChatPolicy.isTitleAwaited: (chat: Pick<Chat, 'createdAt' | 'title'>, now: DateTime.Utc) => boolean
 // domain/chat/chat-read-policy.ts: an active newest Run, or a title still to come
 ChatReadPolicy.isChangeAwaited: (chat: Omit<UiChat, 'id'>) => boolean
-ChatReadPolicy.changeWait, .failedReadWait    // 2 s and 10 s, read by `findNextRead` too
+changeWait, failedReadWait: two exported constants    // 2 s and 10 s, read by `findNextRead` too
 // infra/chat.repository.ts
 get: (where: { id: ChatId }) => Effect<UiChat, GetChatError>    // ApiError | ChatNotFound | IdentityUnknown
 list: (where: { cursor?: ChatId }) => Effect<UiChatPage, ListChatsError>  // ApiError | IdentityUnknown
 // queries
 ListChats: Query.InfiniteService, staleTime '1 minute'
-GetChat: Query.Service, args { chatId }, staleTime 0, refetchInterval 2 s while awaited, 10 s after a
+GetChat: Query.Service, args { chatId, after: DateTimeUtc }, staleTime 0, refetchInterval 2 s while awaited, 10 s after a
   failed read, undefined once ended, on ChatNotFoundError and on IdentityUnknownError
 // commands
-CreateChat.invalidates: () => [GetChat, ListChats]
-AskMessage.invalidates: ({ chatId }) => [ListMessages.entry({ chatId }), GetChat, ListChats]
+CreateChat.invalidates: () => [ListChats]
+AskMessage.invalidates: ({ chatId }) => [ListMessages.entry({ chatId }), ListChats]
 // presentation
 OlderChats = Schema.Literals(['available', 'failed', 'loading', 'none'])
 ChatListPresentation = Empty | Loading | Ready { chats, older } | Unavailable { chats } | UserUnknown { chats }
@@ -245,8 +246,109 @@ Whichever merges second keeps both entries.
 
 ### Notes
 
+- `[D:ai]` 2026-12-31: Q1, Q2 and Q3 go by the recommendation, and the size is medium, until the owner
+  answers: the project's coordinator (a Claude session) asked not to wait, as each is easy to undo. The
+  edits of a rule and of a `CLAUDE.md` are commits of their own, so that each reverts alone.
 - `[N:ai]` The plan's Rules and Design passes ran on 2026-12-31; each finding is applied above. Shown by a
   run: the first draft's row kept the older of its two reads.
+- `[N:ai]` L1.2 to L1.6 built. `ChatPolicy.maxTitleWait` is a static, not an exported constant.
+- `[N:ai]` Redrawn after the build's Hunt: a chat's own read is keyed by the read of the page it follows
+  (`after`, the page's `readAt`), in place of a join by the later `readAt` and of both Commands naming
+  `GetChat`. Shown by the Hunt's probe: when a list's older "started" lands after the own "completed",
+  the dot stayed lit 30 minutes later, as the ended poll was never started again. Keyed so, each read
+  of the page that still awaits something starts an own read that begins after it, so the own read is
+  the later one by construction. Cost: one `GET /chats/:id` per awaited chat at each read of its page.
+- `[N:ai]` Declined, its end: the two `onDefect` arms without a case, as a fetcher's defect is never in a
+  result (`query-result-drawn-in-every-outcome`), and the arm is there for the type alone.
+- `[N:ai]` Design and Outside did not run on the build: its departures are the place of one constant and
+  one exported type. `review all` at the close runs them.
+- `[N:ai]` Reviewed to L1.6
+
+## L2 — One recognition for the gate and what stands beside it
+
+Examples:
+- Given a recognised user, When the query is read again, Then no second `POST /identity`.
+  `application/ui/modules/generic/identity/__tests__/queries/recognise-identity.query.test.ts`
+- Given a failed `POST` and someone still reading, When the tab is hidden and shown, or the network
+  drops and is back, Then nothing is asked. Same file.
+- Given the gate and a neighbour that waits for the user, When the first `POST` fails and "Try again" is
+  pressed, Then both are drawn, after `POST, POST, GET`. `identity-gate.component.test.ts`
+- Given a failed answer being asked again, When drawn, Then the spinner stands, not the alert.
+  `identity-recognition.component.test.ts`
+- Given a recognition broken by a bug, When "Try again" is pressed, Then the page is drawn, by one more
+  `POST`. `apps/web/__tests__/app/root/root.component.test.ts`
+- Given a page left and opened again from history, When drawn, Then the spinner stands and the user is
+  asked for anew. Same file.
+
+### Shape
+
+The draft that compiles and passes: `/mnt/project-files/chat-list/L2-draft.patch`, 12 files.
+
+**Already there:** the match of each error to its slot, the texts, "Try again", the notice of a later 401
+(`ApiFailure`). The library gives a query with `server: false` for "reads with side effects"
+(`repos/effect/packages/effect/src/ui/Query.ts:444`).
+
+**Decisions:**
+1. The recognition becomes a query (L1's Decision 2). It follows the strict
+   clause of `interface-work-by-its-lifetime` (data a view shows is a query) at the cost of the form one
+   (one act is a Command). Cost: one
+   query writes. Two lines of `application/ui/modules/CLAUDE.md` say so, a commit of their own.
+2. `staleTime: '5 minutes'`, the cache's idle time, not `'Infinity'`, so `stale-time-counts-every-writer`
+   stands as it is: a reader that joins never asks again, and with no reader left either value asks anew
+   after 5 minutes (run by the plan's Rules pass, 49 cases).
+3. `IdentityRecognition` and `IdentityGate` stay two: a defect fails the component that holds the query,
+   so a parent draws its words and button (run).
+4. The four slots stay, by the owner's `[D]` of 2026-12-28 in `web-identity`; departs from a form clause
+   of `interface-piece-is-the-plainest-that-holds-it`.
+5. No first of its kind, no data model, no case of a kind never deferred.
+
+| Unit | Neighbour | Does | Lost without it |
+|---|---|---|---|
+| `RecogniseIdentity`, `queries/recognise-identity.query.ts`, in place of the Command | `C/queries/list-messages.query.ts:11` | `POST`, then `GET /identity`, once for all readers | two readers send two `POST`s |
+| its `server: false` | the library's doc, `Query.ts:444` | no call as the server renders, whoever provides it | a guest registered per render |
+| its `refetchOn…: false`, twice | none | no repeat by itself | a shown tab repeats a failed `POST` |
+| `IdentityRecognition` | itself | reads the query, draws a slot | – |
+| its `waiting` arm | none | the spinner during another try | the old alert stays |
+| `IdentityGate`, `AskAgain` | itself; `web-kit/elements/copy-button/copy-button.logic.ts:29` | one press: a new key and an `invalidate` | see below |
+| `answerBroken`, test support | `answerDown`, same file | a defect a case can script | no case of a retry after a defect |
+
+```ts
+class RecogniseIdentity extends Query.Service<RecogniseIdentity>()('…/queries/RecogniseIdentity', {
+  error: Schema.Union([ApiError, IdentityUnknownError]), success: Schema.Void,
+  server: false, staleTime: '5 minutes', refetchOnVisibility: false, refetchOnConnectivity: false })
+// IdentityRecognition: message Schema.Never, model {}, restore: false, slots as today
+queries: { recognition: { args: () => ({}), query: RecogniseIdentity } }
+// IdentityGate: slots, texts and Model as today
+const AskAgain = Command.make('AskAgain', {}, () => RecogniseIdentity.invalidate())
+ClickedTryAgain: ($) => $.evolve({ attempt: Num.increment }).run(AskAgain.make().pipe(Command.asNoop))
+```
+
+"Try again" is one act for both failures (run): a new key alone asks nothing after a typed failure with
+two readers; an `invalidate` alone asks nothing after a defect; both send one `POST` in every case.
+
+**For L3, nothing built:** the list reads `RecogniseIdentity` in its `queries` with
+`restore: false` (without it Back restores the old success and the page is drawn before the new `POST`
+answers: run), and its own query's args
+are `AsyncResult.isSuccess(queries.recognition) ? {} : undefined`.
+
+**States:** loading or another try: the spinner. Error: "The app could not load…" with "Try again", or
+blocked cookies with no button. Defect: the first, by the gate's `fallback`. Ideal: the page. No empty
+or partial state.
+
+**Rejected:** the Command under a provider that shares its state: a defect takes the panel with the page.
+
+**Assumed:**
+- `[N:ai] Assumed:` `AskAgain` stands beside the gate, not as a `Command.Service` of the module.
+- `[N:ai] Assumed:` The cases of the tab and the network are at the query, not at `Root`.
+
+**Visible check:** `bun --bun vitest run --project unit application/ui/modules/generic/identity
+apps/web/__tests__/app apps/web/__tests__/features/identity apps/web/__tests__/modules/generic/identity`;
+then Chrome: one `POST /identity` at the opening, the alert with the api stopped, none more on a tab
+switch, the page on "Try again" with the api back.
+
+### Notes
+
+- `[N:ai]` The plan's Rules and Design passes ran on 2026-12-31; each finding is applied above.
 
 ## Knowledge
 
@@ -258,7 +360,14 @@ Whichever merges second keeps both entries.
 - For the open chat under reply `ListMessages` and `GetChat` both poll — `GetChat` — open
 - This host's clock off by minutes hides or prolongs the wait for a title — `ChatReadPolicy` — open
 - The design's drawing for an empty list — L3 — open
-- Two reads of a chat in flight at once can end in the other order — `UiChat.readAt` — open
+- A failed refetch of the list is not repeated by itself and keeps no page of it: `Unavailable` offers a
+  retry — L3's Shape, an example of its own — open
+- A title that waited in the queue can come after the 5 minutes, unseen until the list is read again —
+  `ChatPolicy.maxTitleWait` — open
 - The rows' own reads as one `queryMany` of the list, in place of a query a row — L3's Shape — open
 - The kit's `NavigationLinks` in place of a plain list, which brings arrow keys — L3's Shape — open
 - `chat-history` builds a `LoadMore` of `web-kit` too; the first on `main` keeps its piece — L3 — open
+- A defect of the recognition breaks each reader, and "Try again" in the gate heals the gate alone —
+  `IdentityGate` — L3's Shape — open
+- The one minute a Lambda ends before its visibility is a literal twice —
+  `runtime/templates/lambda-worker.template.ts:64`, `chat.queues.test.ts:9` — open

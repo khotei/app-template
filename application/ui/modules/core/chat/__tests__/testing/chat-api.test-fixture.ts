@@ -1,4 +1,4 @@
-import { DateTime } from 'effect'
+import { DateTime, Option } from 'effect'
 
 import {
   ChatNotFoundError,
@@ -10,7 +10,7 @@ import {
 import type { RunStatus } from '@app-template/domain/chat'
 import { chatId, firstMessage, queuedRun, sureMessage } from '@app-template/domain/chat/testing'
 
-import { secondMessage } from '#testing/chat/chat.test-fixture'
+import { olderChat, secondMessage, titledChat } from '#testing/chat/chat.test-fixture'
 
 const { userId } = firstMessage
 const createdAt = DateTime.formatIso(firstMessage.createdAt)
@@ -47,6 +47,21 @@ export const apiChat = {
   title: null,
   updatedAt: createdAt,
   userId,
+}
+
+/** A fixture: `titledChatAt(status)` as the api answers it. */
+export const apiTitledChatAt = (status: RunStatus) => ({
+  ...apiChat,
+  run: apiRunAt(status),
+  title: Option.getOrThrow(titledChat.title),
+})
+
+/** A fixture: `olderChat` as the api answers it. */
+export const apiOlderChat = {
+  ...apiTitledChatAt('completed'),
+  createdAt: DateTime.formatIso(olderChat.createdAt),
+  id: olderChat.id,
+  title: Option.getOrThrow(olderChat.title),
 }
 
 /** A fixture: `firstMessage` as the api answers it once its Run is `status`. */

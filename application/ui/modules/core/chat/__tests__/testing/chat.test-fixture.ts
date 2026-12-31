@@ -1,4 +1,6 @@
-import { type RunStatus, UserMessage } from '@app-template/domain/chat'
+import { DateTime, Option } from 'effect'
+
+import { Chat, ChatId, ChatTitle, type RunStatus, UserMessage } from '@app-template/domain/chat'
 import {
   cancelledRun,
   completedRun,
@@ -42,3 +44,24 @@ export const secondQuestion = MessageString.make('And in Porto?')
 
 /** A fixture: a second question asked after `sureMessage`, its reply still to come. */
 export const secondMessage = userMessageAt(1, secondQuestion)
+
+/** A fixture: `chat` as read once it is titled and its newest Run is `status`. */
+export const titledChatAt = (status: RunStatus) =>
+  new Chat({
+    ...withNewest(runs[status]),
+    title: Option.some(ChatTitle.make('Weekend in Lisbon')),
+  })
+
+/** A fixture: `chat` replied and titled. */
+export const titledChat = titledChatAt('completed')
+
+/** A fixture: `titledChat` with no title. */
+export const untitledChat = withNewest(completedRun)
+
+/** A fixture: a chat created before `titledChat`. */
+export const olderChat = new Chat({
+  ...titledChat,
+  createdAt: DateTime.subtract(titledChat.createdAt, { days: 1 }),
+  id: ChatId.make('0192d4e0-7b3a-7c00-8000-000000000019'),
+  title: Option.some(ChatTitle.make('A queue on SQS or in Postgres')),
+})

@@ -8,6 +8,8 @@ import { ChatId } from '@app-template/domain/chat'
 
 import { ApiClient } from '#api-client'
 import { MessageString } from '#chat/domain/message/message.util'
+import { GetChat } from '#chat/queries/get-chat.query'
+import { ListChats } from '#chat/queries/list-chats.query'
 import { ListMessages } from '#chat/queries/list-messages.query'
 
 /** A question not taken in a chat there is. */
@@ -24,7 +26,9 @@ export class AskMessage extends Command.Service<AskMessage>()(
   {
     args: { chatId: ChatId, text: MessageString },
     error: UiHttpApi.schemas({ api: Api, endpoint: 'askMessage', group: 'chats' }).error,
-    invalidates: ({ chatId }) => [ListMessages.entry({ chatId })],
+    // `GetChat` whole, as its entries go by the time of a list, which an ask does not know: where the
+    // list is not read again, the chat's own read alone tells of the Run the ask queued.
+    invalidates: ({ chatId }) => [ListMessages.entry({ chatId }), ListChats, GetChat],
     success: ListMessages.success,
     writes: (messages, { chatId }) => [ListMessages.set({ chatId }, messages)],
   },
