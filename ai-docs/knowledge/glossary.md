@@ -108,8 +108,8 @@ told apart. How the parts work together is on the other pages, first of all
 - **Entry**: an `index.ts` through which other code imports a part. Some parts have a second one,
   such as a module's `/queues`. The file a process starts from is its *main*.
 - **UI application**: `application/ui/modules/`, what any interface does with the api: its models,
-  its calls, the queries and commands of a screen, the rules of what it shows and their texts. It
-  draws nothing. An *interface* is an app people use, today `apps/web` alone; it adds the
+  the queries and commands of a screen, which call the api, the rules of what it shows and their
+  texts. It draws nothing. An *interface* is an app people use, today `apps/web` alone; it adds the
   components, with their state.
 - **API contract**: the description of the HTTP api in `api/rest`: paths, inputs, outputs and
   errors. The server implements it, and the interfaces' client is built from it.

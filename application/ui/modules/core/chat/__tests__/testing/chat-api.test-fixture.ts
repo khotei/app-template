@@ -1,19 +1,19 @@
 import { DateTime } from 'effect'
 
-import type { RunStatus } from '@app-template/domain/chat'
-
 import {
   ChatNotFoundError,
   LlmUsageGlobalBudgetReachedError,
   LlmUsageLimitReachedError,
   RunActiveError,
   RunLimitReachedError,
-} from '#chat/infra/chat.repository'
-import { chatId, firstMessage, secondMessage, sureMessage } from '#testing/chat/chat.test-fixture'
+} from '@app-template/api/rest'
+import type { RunStatus } from '@app-template/domain/chat'
+import { chatId, firstMessage, queuedRun, sureMessage } from '@app-template/domain/chat/testing'
 
-const at = '2026-12-28T10:00:00.000Z'
-const userId = '0192d4e0-7b3a-7c00-8000-000000000010'
-const runId = '0192d4e0-7b3a-7c00-8000-000000000031'
+import { secondMessage } from '#testing/chat/chat.test-fixture'
+
+const { userId } = firstMessage
+const createdAt = DateTime.formatIso(firstMessage.createdAt)
 
 /** The fields a Run of a status fills. */
 const runEndings = {
@@ -27,10 +27,10 @@ const runEndings = {
 const apiRunAt = (status: RunStatus) => ({
   assistantMessageId: null,
   chatId,
-  createdAt: at,
-  id: runId,
+  createdAt,
+  id: queuedRun.id,
   status,
-  updatedAt: at,
+  updatedAt: createdAt,
   userId,
   userMessageId: firstMessage.id,
   ...runEndings[status],
@@ -41,11 +41,11 @@ export const messagesPath = `/chats/${chatId}/messages`
 
 /** A fixture: the chat `firstMessage` opens, as the api answers its creation. */
 export const apiChat = {
-  createdAt: at,
+  createdAt,
   id: chatId,
   run: apiRunAt('queued'),
   title: null,
-  updatedAt: at,
+  updatedAt: createdAt,
   userId,
 }
 
@@ -53,7 +53,7 @@ export const apiChat = {
 export const apiFirstMessageAt = (status: RunStatus) => ({
   author: 'user',
   chatId,
-  createdAt: at,
+  createdAt,
   id: firstMessage.id,
   run: apiRunAt(status),
   text: firstMessage.text,
@@ -64,7 +64,7 @@ export const apiFirstMessageAt = (status: RunStatus) => ({
 export const apiSureMessage = {
   author: 'assistant',
   chatId,
-  createdAt: at,
+  createdAt,
   id: sureMessage.id,
   run: apiRunAt('completed'),
   text: sureMessage.text,
@@ -74,6 +74,7 @@ export const apiSureMessage = {
 /** A fixture: `secondMessage` as the api answers it. */
 export const apiSecondMessage = {
   ...apiFirstMessageAt('queued'),
+  createdAt: DateTime.formatIso(secondMessage.createdAt),
   id: secondMessage.id,
   run: { ...apiRunAt('queued'), userMessageId: secondMessage.id },
   text: secondMessage.text,
@@ -91,9 +92,7 @@ export const usageLimitError = new LlmUsageLimitReachedError({ renewsAt })
 export const usageBudgetError = new LlmUsageGlobalBudgetReachedError({ renewsAt })
 
 /** A fixture: an ask refused as the user has as many active Runs as their limit. */
-export const runLimitError = new RunLimitReachedError({
-  userId: RunLimitReachedError.fields.userId.make(userId),
-})
+export const runLimitError = new RunLimitReachedError({ userId })
 
 /** A fixture: an ask refused as the chat's newest Run is active. */
-export const runActiveError = new RunActiveError({ id: RunActiveError.fields.id.make(runId) })
+export const runActiveError = new RunActiveError({ id: queuedRun.id })
