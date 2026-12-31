@@ -41,8 +41,7 @@
   where it says nothing of a module, and the page draws them side by side.
 - A module and a feature keep their parts in two folders, each only where it has one:
   - `elements/<element>/`, a `.view`: a part with a look of its own that names its subject (a
-    message, a guest), over `web-kit` and, in a feature, a module's elements too. It is drawn wholly
-    from the values and the messages it is given: it takes no Model of a component and imports no
+    message, a guest), over `web-kit` and, in a feature, a module's elements too. It imports no
     component, no logic and no query or Command of `application/ui/modules`. A Command over its own
     tags (the focus of its field, a scroll to its notice) stands beside it.
   - `components/<component>/`, a `.component`, with a `.logic` where two draw it: a part that reads,
