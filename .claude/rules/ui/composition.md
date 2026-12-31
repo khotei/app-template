@@ -7,19 +7,22 @@ paths:
 # Effect UI: logic without a renderer, layers, keys, pieces, URLs
 
 ### shared-logic-names-no-renderer
-- **Subject:** a component's logic that two interfaces draw, or that is kept apart from its view.
-- **Requirement:** it is `Component.define(…).logic(…)` in a module that imports `effect/ui` and
-  no renderer (`effect/ui/html`, a terminal's or a phone's package); each renderer finishes it with
-  its own `view` (`Html.component(OrderFormLogic).make({ view })`). The logic declares every prop,
-  query and event, those only one renderer's parent listens to included.
+- **Subject:** whether a component's logic stands apart from its view, and how it is then written.
+- **Requirement:** it stands apart only where two components draw it, in one interface or in two; a
+  component that alone draws its logic is whole, in one file. Apart, it is
+  `Component.define(…).logic(…)` in a module that imports `effect/ui` and no renderer
+  (`effect/ui/html`, a terminal's or a phone's package); each component that draws it finishes it
+  with its own `view` (`Html.component(OrderFormLogic).make({ view })`). The logic declares every
+  prop, query and event, those only one renderer's parent listens to included.
 - **Applicability:** effect/ui in Effect 4. A renderer may add messages and Model fields of its own
   (a focus, an animation), never a rule of what the user may do: a guard is in the logic, not in a
   button drawn disabled. The logic leaves to the renderer:
   - focus, scroll, a selection, parsed Markdown, the names of keys;
   - navigation: the logic emits an event. It relies on no unmount when the user leaves a screen, as
     a terminal's or a phone's stack keeps the covered one running.
-- **Purpose:** a renderer cannot add an event or a query later, and one import of a renderer puts
-  its elements in every other interface's build.
+- **Purpose:** a logic one component draws makes its reader open two files for one thing. A renderer
+  cannot add an event or a query later, and one import of a renderer puts its elements in every
+  other interface's build.
 - **Tier:** strict.
 
 ### component-provides-its-own-layers
