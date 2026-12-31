@@ -21,8 +21,8 @@ import {
   apiMessagePage,
   apiSecondMessage,
   apiSureMessage,
-  messagesPath,
-  runPath,
+  messagesRead,
+  runRead,
   secondMessage,
 } from '#chat/testing'
 
@@ -35,9 +35,6 @@ const answerRunGone = answerJson(
   Schema.encodeSync(RunNotFoundError)(new RunNotFoundError({ id: queuedRun.id })),
   404,
 )
-
-const reads = `GET ${messagesPath}`
-const runRead = `GET ${runPath}`
 
 const { id: thirdId } = assistantMessageAt(2, 'Porto too.')
 
@@ -93,7 +90,7 @@ describe('ListMessages', () => {
       ],
     },
   ])('$name', ({ expected, held, newest }) => {
-    const { layer } = scriptApi({ [reads]: [...held, ...newest] })
+    const { layer } = scriptApi({ [messagesRead]: [...held, ...newest] })
     return Effect.gen(function* () {
       yield* Effect.forEach(held, () => Effect.exit(ListMessages.get({ chatId })), {
         concurrency: 1,
@@ -115,28 +112,28 @@ describe('ListMessages', () => {
 
   it.effect.each([
     {
-      calls: [reads, reads],
+      calls: [messagesRead, messagesRead],
       count: 2,
       held: 'queued',
       name: 'the messages for a queued Run',
       run: [],
     },
     {
-      calls: [reads, runRead],
+      calls: [messagesRead, runRead],
       count: 1,
       held: 'started',
       name: 'a started Run alone while it is active',
       run: [answerRun('started')],
     },
     {
-      calls: [reads, runRead, reads],
+      calls: [messagesRead, runRead, messagesRead],
       count: 2,
       held: 'started',
       name: 'the messages once a started Run has ended',
       run: [answerRun('cancelled')],
     },
     {
-      calls: [reads, runRead, reads],
+      calls: [messagesRead, runRead, messagesRead],
       count: 2,
       held: 'started',
       name: 'the messages where a started Run is gone',
@@ -144,7 +141,7 @@ describe('ListMessages', () => {
     },
   ] as const)('reads $name', ({ calls, count, held, run }) => {
     const api = scriptApi({
-      [reads]: [answerJson(apiMessagePage([apiFirstMessageAt(held)])), answerReplied],
+      [messagesRead]: [answerJson(apiMessagePage([apiFirstMessageAt(held)])), answerReplied],
       [runRead]: run,
     })
     return Effect.gen(function* () {
@@ -234,7 +231,9 @@ describe('ListMessages', () => {
         readFrom(new URL(request.url).searchParams.get('cursor'))
         return answerJson(page)(request)
       }
-    const { layer } = scriptApi({ [reads]: [answerJson(held), ...Arr.map(pages, answerPage)] })
+    const { layer } = scriptApi({
+      [messagesRead]: [answerJson(held), ...Arr.map(pages, answerPage)],
+    })
     return Effect.gen(function* () {
       yield* ListMessages.get({ chatId })
 
@@ -257,7 +256,7 @@ describe('ListMessages', () => {
 
   it.effect('keeps what it held where a page under the newest one fails', () => {
     const { layer } = scriptApi({
-      [reads]: [answerJson(pageDown(70, 41)), answerJson(pageDown(110, 81)), answerDown],
+      [messagesRead]: [answerJson(pageDown(70, 41)), answerJson(pageDown(110, 81)), answerDown],
     })
     return Effect.gen(function* () {
       const held = yield* ListMessages.get({ chatId })

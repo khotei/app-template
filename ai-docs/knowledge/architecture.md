@@ -46,8 +46,9 @@ and sets its cookie. Then:
    `ChatAssistant` sends it to Anthropic. `UserLlmUsageMeter` records what the call cost the user.
 7. **The worker stores the reply.** One transaction writes the assistant's message and moves the Run
    to `completed`. If the model call fails, the Run becomes `failed` and keeps the cause.
-8. **The web shows it.** While a Run is active, the web's `Chat` reads the messages again two seconds
-   after each read. The reply arrives whole, not word by word.
+8. **The web shows it.** While a Run is active, the web's `Chat` has `ListMessages` read again two
+   seconds after each read. It asks for the messages while the Run is `queued`, for the Run alone while
+   it is `started`, and for the messages once it has ended. The reply arrives whole, not word by word.
 
 The queue is there because a reply may take minutes, longer than an HTTP call should stay open. If a
 process dies between the commit and the send, the event is lost and the Run stays `queued`
