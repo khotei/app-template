@@ -2,8 +2,8 @@ import { Array as Arr, Option, Schema } from 'effect'
 
 import type { RunStatus } from '@app-template/domain/chat'
 
-import { ChatScreen } from '#chat/chat-screen.logic'
 import { UiMessage } from '#chat/domain/message/message.model'
+import { ChatPresentation } from '#chat/presentation/chat-presentation.logic'
 
 /** What came to a chat while it was open, which an interface tells a user who does not look. */
 export const ChatNews = Schema.Literals(['none', 'replying', 'replied', 'replyFailed'])
@@ -36,9 +36,9 @@ const buildLastNews = (messages: ReadonlyArray<UiMessage>): ChatNews =>
   })
 
 export class ChatNewsPolicy {
-  /** `news` once the chat shows `screen`: a reply that was there as it opened is none. */
-  static readonly build = (news: ChatNews, screen: ChatScreen): ChatNews =>
-    ChatScreen.match(screen, {
+  /** `news` once the chat shows `presentation`: a reply that was there as it opened is none. */
+  static readonly build = (news: ChatNews, presentation: ChatPresentation): ChatNews =>
+    ChatPresentation.match(presentation, {
       Loading: () => news,
       NotFound: () => news,
       Ready: ({ messages }) => (isReplyAwaited[news] ? buildLastNews(messages) : news),

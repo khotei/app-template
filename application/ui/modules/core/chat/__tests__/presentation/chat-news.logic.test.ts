@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest'
 
-import { ChatNewsPolicy } from '#chat/chat-news.logic'
-import { ChatScreen } from '#chat/chat-screen.logic'
+import { ChatNewsPolicy } from '#chat/presentation/chat-news.logic'
+import { ChatPresentation } from '#chat/presentation/chat-presentation.logic'
 import { awaitedMessages, firstMessageAt, repliedMessages, secondMessage } from '#chat/testing'
 
 const awaited = { messages: awaitedMessages }
@@ -16,45 +16,45 @@ describe('ChatNewsPolicy.build', () => {
       name: 'a question the api took',
       news: 'none',
       next: 'replying',
-      screen: ChatScreen.Replying(awaited),
+      presentation: ChatPresentation.Replying(awaited),
     },
     {
       name: 'a question after an earlier reply was told',
       news: 'replied',
       next: 'replying',
-      screen: ChatScreen.Replying(askedAgain),
+      presentation: ChatPresentation.Replying(askedAgain),
     },
     {
       name: 'a reply that came',
       news: 'replying',
       next: 'replied',
-      screen: ChatScreen.Ready(replied),
+      presentation: ChatPresentation.Ready(replied),
     },
     {
       name: 'a reply that failed',
       news: 'replying',
       next: 'replyFailed',
-      screen: ChatScreen.Ready(failed),
+      presentation: ChatPresentation.Ready(failed),
     },
     {
       name: 'a reply that was cancelled',
       news: 'replying',
       next: 'none',
-      screen: ChatScreen.Ready(cancelled),
+      presentation: ChatPresentation.Ready(cancelled),
     },
     {
       name: 'a reply there as the chat opened',
       news: 'none',
       next: 'none',
-      screen: ChatScreen.Ready(replied),
+      presentation: ChatPresentation.Ready(replied),
     },
     {
       name: 'a read that failed while a reply is awaited',
       news: 'replying',
       next: 'replying',
-      screen: ChatScreen.Unavailable(awaited),
+      presentation: ChatPresentation.Unavailable(awaited),
     },
-  ] as const)('tells $next for $name', ({ news, next, screen }) => {
-    assert.strictEqual(ChatNewsPolicy.build(news, screen), next)
+  ] as const)('tells $next for $name', ({ news, next, presentation }) => {
+    assert.strictEqual(ChatNewsPolicy.build(news, presentation), next)
   })
 })

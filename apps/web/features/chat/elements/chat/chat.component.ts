@@ -6,8 +6,8 @@ import { ChatId } from '@app-template/domain/chat'
 import {
   ChatNews,
   ChatNewsPolicy,
-  ChatScreen,
-  ChatScreenPolicy,
+  ChatPresentation,
+  ChatPresentationPolicy,
   ChatText,
   ListMessages,
 } from '@app-template/ui/chat'
@@ -54,19 +54,25 @@ export const ChatNoDeps = Html.component({
   subscriptions: ({ props, queries }) =>
     queries.messages.waiting
       ? []
-      : Option.match(ChatScreenPolicy.findNextRead(ChatScreenPolicy.build(queries.messages)), {
-          onNone: () => [],
-          onSome: (wait) => [readAgain(props.chatId, Duration.toMillis(wait))],
-        }),
+      : Option.match(
+          ChatPresentationPolicy.findNextRead(ChatPresentationPolicy.build(queries.messages)),
+          {
+            onNone: () => [],
+            onSome: (wait) => [readAgain(props.chatId, Duration.toMillis(wait))],
+          },
+        ),
   update: {
     ChangedMessages: ($) =>
       $.set({
-        news: ChatNewsPolicy.build($.model.news, ChatScreenPolicy.build($.queries.messages)),
+        news: ChatNewsPolicy.build($.model.news, ChatPresentationPolicy.build($.queries.messages)),
       }),
   },
   view: (h, { news }) => {
-    const screen = ChatScreenPolicy.build(h.queries.messages)
-    const Slot = h.div.class('self-center', Arr.isReadonlyArrayEmpty(screen.messages) && 'my-auto')
+    const presentation = ChatPresentationPolicy.build(h.queries.messages)
+    const Slot = h.div.class(
+      'self-center',
+      Arr.isReadonlyArrayEmpty(presentation.messages) && 'my-auto',
+    )
 
     return PageFrame(h, {
       content: [
@@ -74,8 +80,8 @@ export const ChatNoDeps = Html.component({
           ChatNewsLine(h, news),
           MessageList(h)
             .class('gap-6')
-            .children(Arr.map(screen.messages, (message) => ChatMessage(h, message))),
-          ChatScreen.match(screen, {
+            .children(Arr.map(presentation.messages, (message) => ChatMessage(h, message))),
+          ChatPresentation.match(presentation, {
             Loading: () => Slot.children(h.slots.loading),
             NotFound: () => Slot.children(h.slots.notFound),
             Ready: () => false as const,
@@ -85,14 +91,14 @@ export const ChatNoDeps = Html.component({
           }),
         ),
       ],
-      foot: ChatScreenPolicy.hasForm(screen)
+      foot: ChatPresentationPolicy.hasForm(presentation)
         ? [
             h.div.class('flex flex-col gap-2').children(
               AskForm(h, {
                 fallback: () => AskFormBroken(h),
                 props: {
                   chatId: Option.some(h.props.chatId),
-                  takesAsk: ChatScreenPolicy.isOpenToAsk(screen),
+                  takesAsk: ChatPresentationPolicy.isOpenToAsk(presentation),
                 },
               }),
               // Over the shadow of the form's box, which would dim the words.

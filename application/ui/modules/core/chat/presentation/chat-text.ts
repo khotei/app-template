@@ -1,4 +1,4 @@
-import type { ChatNews } from '#chat/chat-news.logic'
+import type { ChatNews } from '#chat/presentation/chat-news.logic'
 
 const replyFailed = 'Reply failed'
 

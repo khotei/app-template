@@ -10,13 +10,14 @@ is the backend's: it closes the ports and starts up.
   name; `api-failure`, which has none, is generic. It holds, each folder only where it has files:
   `domain/`, the models and their checks; `infra/`, the repository, which reads the module's model
   from the api's answer through `ApiCodec` of `application/ui/kernel/api-client`; `queries/` and
-  `commands/`, the reads and the acts over effect/ui. At its top stand its `index.ts`, its texts in
-  files named `<subject>-text.ts` and, in a `.logic`, the rules every interface follows on a screen:
-  what it shows, what the user may do now, what a failed call means to them. `services/` comes with
-  the first flow two Commands share.
-- Order inside a module: `domain/` ← `infra/` ← `services/` ← `queries/` ← `commands/`; the first
-  three import no file of a module's top, another module's `index.ts` among them, as it loads
-  `effect/ui`.
+  `commands/`, the reads and the acts over effect/ui; `presentation/`, what the module tells its
+  user in any interface, a bot's too: the texts, in files named `<subject>-text.ts`, and in a
+  `.logic` the rules of what is shown, what the user may do now and what a failed call means to
+  them. At its top stands its `index.ts` alone. `services/` comes with the first flow two Commands
+  share.
+- Order inside a module: `domain/` ← `infra/` ← `services/` ← `queries/` ← `commands/`, none of
+  which imports `presentation/`; it imports `domain/` and, for the errors a call ends in, `infra/`.
+  The first three import no other module's `index.ts` either, as it loads `effect/ui`.
 - Of these `queries/`, `commands/` and a `.logic` alone import `effect/ui`, and none of its
   subfolders (a renderer, its kit, its test drivers), their tests aside: what an interface with no
   screen (a bot) calls, the models, the repositories and the texts, needs none of it.

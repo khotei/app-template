@@ -37,10 +37,10 @@
   exports the parts of a ready piece beside it (`AskForm` and its `AskFormBox`).
 - A feature `features/<name>/` is a use of modules for one place, what changes together and could be
   removed alone, reached by its `index.ts` as `#features/<name>`: what stands where, in which state,
-  and what this place adds (`Suggestions` under the form of a new chat). At its top stand that index
-  and its `.component`; a part it adds has a folder `elements/<element>/`. No feature imports
-  another: a piece two need is a module's, or `web-kit`'s where it says nothing of a module, and the
-  page draws them side by side.
+  and what this place adds (`Suggestions` under the form of a new chat). At its top stands that index
+  alone, as in a module: its component and each part it adds have a folder `elements/<element>/`. No
+  feature imports another: a piece two need is a module's, or `web-kit`'s where it says nothing of a
+  module, and the page draws them side by side.
 - A new module adds its two lines to the `imports` of `package.json`, a new feature one, and each
   its own to the web's zones in the `[lint]` of `bunfig.toml`.
 - A `.component` of a module or a feature stands over the queries and Commands of

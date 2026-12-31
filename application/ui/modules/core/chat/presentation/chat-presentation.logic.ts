@@ -11,7 +11,7 @@ import type { ListMessagesError } from '#chat/infra/chat.repository'
 const read = { messages: Schema.Array(UiMessage) }
 
 /** What an open chat shows, whatever interface shows it. */
-export const ChatScreen = UiSchema.TaggedEnum({
+export const ChatPresentation = UiSchema.TaggedEnum({
   Loading: read,
   NotFound: read,
   Ready: read,
@@ -20,36 +20,38 @@ export const ChatScreen = UiSchema.TaggedEnum({
   Unavailable: read,
   UserUnknown: read,
 })
-export type ChatScreen = typeof ChatScreen.Type
+export type ChatPresentation = typeof ChatPresentation.Type
 
-export class ChatScreenPolicy {
-  /** The screen of the chat's last read; a failed one keeps the messages read before it. */
+export class ChatPresentationPolicy {
+  /** What the chat's last read shows; a failed one keeps the messages read before it. */
   static readonly build = (
     result: AsyncResult.AsyncResult<ReadonlyArray<UiMessage>, ListMessagesError>,
-  ): ChatScreen => {
+  ): ChatPresentation => {
     const messages = AsyncResult.getOrElse(result, () => [])
 
     return AsyncResult.matchWithError(result, {
-      onDefect: () => ChatScreen.Unavailable({ messages }),
+      onDefect: () => ChatPresentation.Unavailable({ messages }),
       onError: (error) =>
         Match.valueTags(error, {
-          ChatNotFoundError: () => ChatScreen.NotFound({ messages }),
-          HttpClientError: () => ChatScreen.Unavailable({ messages }),
-          IdentityUnknownError: () => ChatScreen.UserUnknown({ messages }),
-          RequestInvalidError: () => ChatScreen.Unavailable({ messages }),
-          SchemaError: () => ChatScreen.Unavailable({ messages }),
+          ChatNotFoundError: () => ChatPresentation.NotFound({ messages }),
+          HttpClientError: () => ChatPresentation.Unavailable({ messages }),
+          IdentityUnknownError: () => ChatPresentation.UserUnknown({ messages }),
+          RequestInvalidError: () => ChatPresentation.Unavailable({ messages }),
+          SchemaError: () => ChatPresentation.Unavailable({ messages }),
         }),
-      onInitial: () => ChatScreen.Loading({ messages }),
+      onInitial: () => ChatPresentation.Loading({ messages }),
       onSuccess: () =>
         Arr.some(messages, ({ run }) => RunPolicy.isActive(run))
-          ? ChatScreen.Replying({ messages })
-          : ChatScreen.Ready({ messages }),
+          ? ChatPresentation.Replying({ messages })
+          : ChatPresentation.Ready({ messages }),
     })
   }
 
   /** How long until the chat is read again; none where no later read can tell more. */
-  static readonly findNextRead = (screen: ChatScreen): Option.Option<Duration.Duration> =>
-    ChatScreen.match(screen, {
+  static readonly findNextRead = (
+    presentation: ChatPresentation,
+  ): Option.Option<Duration.Duration> =>
+    ChatPresentation.match(presentation, {
       Loading: () => Option.none(),
       NotFound: () => Option.none(),
       Ready: () => Option.none(),
@@ -60,8 +62,8 @@ export class ChatScreenPolicy {
     })
 
   /** Whether the chat takes a question now. */
-  static readonly isOpenToAsk = (screen: ChatScreen): boolean =>
-    ChatScreen.match(screen, {
+  static readonly isOpenToAsk = (presentation: ChatPresentation): boolean =>
+    ChatPresentation.match(presentation, {
       Loading: () => false,
       NotFound: () => false,
       Ready: () => true,
@@ -71,8 +73,8 @@ export class ChatScreenPolicy {
     })
 
   /** Whether a question can be typed: not in a chat that was never there. */
-  static readonly hasForm = (screen: ChatScreen): boolean =>
-    ChatScreen.match(screen, {
+  static readonly hasForm = (presentation: ChatPresentation): boolean =>
+    ChatPresentation.match(presentation, {
       Loading: () => true,
       NotFound: ({ messages }) => Arr.isReadonlyArrayNonEmpty(messages),
       Ready: () => true,

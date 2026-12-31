@@ -8,7 +8,7 @@ import { CreateChat } from '@app-template/ui/chat'
 import { firstQuestion } from '@app-template/ui/chat/testing'
 
 import { focusAskField, showAskNotice } from '#chat'
-import { NewChatFormNoDeps } from '#features/new-chat/new-chat-form.component'
+import { NewChatFormNoDeps } from '#features/new-chat/elements/new-chat-form/new-chat-form.component'
 
 const field = HtmlLocator.role('textbox', { name: 'Message' })
 const suggestion = HtmlLocator.role('button', { name: 'Draft an email' })

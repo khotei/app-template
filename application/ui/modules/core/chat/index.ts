@@ -1,7 +1,10 @@
-export { AskText } from '#chat/ask-text'
-export { ChatNews, ChatNewsPolicy } from '#chat/chat-news.logic'
-export { ChatScreen, ChatScreenPolicy } from '#chat/chat-screen.logic'
-export { ChatText } from '#chat/chat-text'
+export { AskText } from '#chat/presentation/ask-text'
+export { ChatNews, ChatNewsPolicy } from '#chat/presentation/chat-news.logic'
+export {
+  ChatPresentation,
+  ChatPresentationPolicy,
+} from '#chat/presentation/chat-presentation.logic'
+export { ChatText } from '#chat/presentation/chat-text'
 export { AskMessage } from '#chat/commands/ask-message.command'
 export { CreateChat } from '#chat/commands/create-chat.command'
 export { UiMessage } from '#chat/domain/message/message.model'

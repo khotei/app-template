@@ -138,7 +138,7 @@ caller: `UserChatController` does plain reads and edits itself, and passes the r
 | Queue handler | `application/core/queues/chat/` | `ReplyToMessageHandler` |
 | HTTP contract, its handler | `api/rest/chat/`, `apps/server/chat/` | `ChatHttp`, `ChatHandler` |
 | Interface's api calls | `application/ui/modules/core/chat/infra/` | `ChatRepository` |
-| Its queries, commands, texts, screen rules | `application/ui/modules/core/chat/` | `AskMessage`, `ChatScreenPolicy` |
+| Its queries, commands, texts, screen rules | `application/ui/modules/core/chat/` | `AskMessage`, `ChatPresentationPolicy` |
 | The web's pieces | `apps/web/modules/core/chat/` | `AskForm`, `Reply` |
 | What a page draws | `apps/web/features/chat/`, `new-chat/` | `Chat`, `NewChatForm` |
 | Cloud resource | `runtime/resources/`, its kind in `runtime/templates/` | `Database` |
