@@ -1,6 +1,6 @@
 import type { Html } from 'effect/ui/html'
 
-import { Orb } from '@app-template/ui/web-kit'
+import { Orb } from '#chat'
 
 /** What the web says of itself to who has no chat open. */
 export const Greeting = <M>(h: Html.H<M>) =>

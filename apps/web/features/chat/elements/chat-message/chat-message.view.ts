@@ -2,9 +2,8 @@ import type { Html } from 'effect/ui/html'
 
 import type { RunStatus } from '@app-template/domain/chat'
 import { UiMessage } from '@app-template/ui/chat'
-import { MessageItem } from '@app-template/ui/web-kit'
 
-import { Question, Reply, ReplyFailed } from '#chat'
+import { MessageItem, Question, Reply, ReplyFailed } from '#chat'
 
 const isReplyFailed = {
   cancelled: false,
