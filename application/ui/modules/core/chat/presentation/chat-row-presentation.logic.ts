@@ -4,7 +4,7 @@ import { AsyncResult } from 'effect/reactivity'
 import type { RunStatus } from '@app-template/domain/chat'
 
 import type { UiChat } from '#chat/domain/chat/chat.model'
-import type { GetChatError } from '#chat/infra/chat.repository'
+import type { GetChat } from '#chat/queries/get-chat.query'
 
 /** What a chat's row in the list tells of its newest reply. */
 export const ChatRowReply = Schema.Literals(['failed', 'none', 'replying'])
@@ -35,7 +35,7 @@ export class ChatRowPresentationPolicy {
    */
   static readonly build = (
     chat: UiChat,
-    own: AsyncResult.AsyncResult<UiChat, GetChatError>,
+    own: AsyncResult.AsyncResult<UiChat, typeof GetChat.error.Type>,
   ): ChatRowPresentation => {
     const latest = AsyncResult.getOrElse(own, () => chat)
 
@@ -44,10 +44,9 @@ export class ChatRowPresentationPolicy {
       onError: (error) =>
         Match.valueTags(error, {
           ChatNotFoundError: (): ChatRowPresentation => ({ reply: 'none', title: latest.title }),
-          HttpClientError: () => buildRead(latest),
+          HttpApiClientError: () => buildRead(latest),
           IdentityUnknownError: () => buildRead(latest),
           RequestInvalidError: () => buildRead(latest),
-          SchemaError: () => buildRead(latest),
         }),
       onInitial: () => buildRead(latest),
       onSuccess: () => buildRead(latest),

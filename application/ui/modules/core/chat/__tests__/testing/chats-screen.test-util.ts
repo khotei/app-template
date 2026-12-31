@@ -3,15 +3,18 @@ import { AsyncResult } from 'effect/reactivity'
 import { Command, Component, UiSchema } from 'effect/ui'
 import { TestHost } from 'effect/ui/testing'
 
+import { chatId } from '@app-template/domain/chat/testing'
+
+import type { scriptApi } from '#api-client/testing'
 import { AskMessage } from '#chat/commands/ask-message.command'
 import { CreateChat } from '#chat/commands/create-chat.command'
 import { ChatReadPolicy } from '#chat/domain/chat/chat-read-policy'
 import type { UiChat } from '#chat/domain/chat/chat.model'
-import { ChatRepository } from '#chat/infra/chat.repository'
+import { ChatListPresentationPolicy } from '#chat/presentation/chat-list-presentation.logic'
 import { ChatRowPresentationPolicy } from '#chat/presentation/chat-row-presentation.logic'
 import { GetChat } from '#chat/queries/get-chat.query'
 import { ListChats } from '#chat/queries/list-chats.query'
-import { chatId, firstQuestion, secondQuestion } from '#testing/chat/chat.test-fixture'
+import { firstQuestion, secondQuestion } from '#testing/chat/chat.test-fixture'
 
 /** A helper: the user's acts in `ChatsScreen`. */
 export const ChatsScreenMessage = UiSchema.TaggedEnum({
@@ -37,9 +40,12 @@ export const ChatsScreen = Component.define({
     chats: { args: () => ({}), query: ListChats },
     own: {
       args: ({ queries }) =>
-        getNewest(queries.chats).pipe(
-          Option.filter((chat) => ChatReadPolicy.isChangeAwaited(chat)),
-          Option.map(({ id, readAt }) => ({ after: readAt, chatId: id })),
+        Option.all({
+          after: ChatListPresentationPolicy.findReadAt(queries.chats),
+          chat: getNewest(queries.chats),
+        }).pipe(
+          Option.filter(({ after, chat }) => ChatReadPolicy.isChangeAwaited(chat, after)),
+          Option.map(({ after, chat }) => ({ after, chatId: chat.id })),
           Option.getOrUndefined,
         ),
       dropPrevious: true,
@@ -63,11 +69,9 @@ export const ChatsScreen = Component.define({
     ),
 })
 
-/** A helper: what `ChatsScreen` asks and reads by, over an api that is `chats`. */
-export const layerChatsScreenTest = (chats: Partial<ChatRepository['Service']>) =>
-  Layer.mergeAll(
-    AskMessage.layerNoDeps,
-    CreateChat.layerNoDeps,
-    GetChat.layerNoDeps,
-    ListChats.layerNoDeps,
-  ).pipe(Layer.provide(Layer.mock(ChatRepository, chats)), Layer.provideMerge(TestHost.layer()))
+/** A helper: what `ChatsScreen` asks and reads by, over the client `api`. */
+export const layerChatsScreenTest = (api: ReturnType<typeof scriptApi>['layer']) =>
+  Layer.mergeAll(AskMessage.layer, CreateChat.layer, GetChat.layer, ListChats.layer).pipe(
+    Layer.provide(api),
+    Layer.provideMerge(TestHost.layer()),
+  )

@@ -1,14 +1,19 @@
-import { Array as Arr, Effect, Layer, Schema } from 'effect'
+import { Array as Arr, Effect, Schema } from 'effect'
+import { HttpApiClientError } from 'effect/http-api'
 import { AsyncResult } from 'effect/reactivity'
-import { Command } from 'effect/ui'
+import { Command, UiHttpApi } from 'effect/ui'
 
+import { Api, askLimitErrors, ChatNotFoundError, RunActiveError } from '@app-template/api/rest'
 import { ChatId } from '@app-template/domain/chat'
 
-import { UiMessage } from '#chat/domain/message/message.model'
+import { ApiClient } from '#api-client'
 import { MessageString } from '#chat/domain/message/message.util'
-import { AskMessageError, ChatRepository } from '#chat/infra/chat.repository'
 import { ListChats } from '#chat/queries/list-chats.query'
 import { ListMessages } from '#chat/queries/list-messages.query'
+
+/** A question not taken in a chat there is. */
+export const AskRefusedError = Schema.Union([...askLimitErrors, ChatNotFoundError, RunActiveError])
+export type AskRefusedError = typeof AskRefusedError.Type
 
 /**
  * Asks in a chat and answers its messages with the question the api took after them, which the chat
@@ -19,19 +24,21 @@ export class AskMessage extends Command.Service<AskMessage>()(
   '@app-template/application/ui/modules/core/chat/commands/AskMessage',
   {
     args: { chatId: ChatId, text: MessageString },
-    error: AskMessageError,
+    error: UiHttpApi.schemas({ api: Api, endpoint: 'askMessage', group: 'chats' }).error,
     invalidates: ({ chatId }) => [ListMessages.entry({ chatId }), ListChats],
-    success: Schema.Array(UiMessage),
+    success: ListMessages.success,
     writes: (messages, { chatId }) => [ListMessages.set({ chatId }, messages)],
   },
 ) {
-  static readonly layerNoDeps = AskMessage.toLayer(
+  static readonly layer = AskMessage.toLayer(
     Effect.gen(function* () {
-      const { askMessage } = yield* ChatRepository
+      const { chats } = yield* ApiClient
 
-      return Effect.fnUntraced(function* (ask) {
-        const question = yield* askMessage(ask)
-        const read = yield* ListMessages.peek({ chatId: ask.chatId })
+      return Effect.fnUntraced(function* ({ chatId, text }) {
+        const question = yield* chats
+          .askMessage({ params: { chatId }, payload: { text } })
+          .pipe(HttpApiClientError.wrap)
+        const read = yield* ListMessages.peek({ chatId })
 
         // A read that ended while the ask was out may hold the question already.
         return Arr.unionWith(
@@ -42,5 +49,4 @@ export class AskMessage extends Command.Service<AskMessage>()(
       })
     }),
   )
-  static readonly layer = AskMessage.layerNoDeps.pipe(Layer.provide(ChatRepository.layer))
 }

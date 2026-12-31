@@ -1,37 +1,40 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Effect, Layer } from 'effect'
-import { Spy } from 'effect/testing'
 import { Query, Renderer } from 'effect/ui'
 import { TestHost } from 'effect/ui/testing'
 
+import { answerJson, scriptApi } from '#api-client/testing'
 import { CreateChat } from '#chat/commands/create-chat.command'
-import { ChatRepository } from '#chat/infra/chat.repository'
-import { chatId, firstQuestion, titledChatPage } from '#chat/testing'
+import { apiChat, apiTitledChatAt, firstQuestion } from '#chat/testing'
 import {
   ChatsScreen,
   ChatsScreenMessage,
   layerChatsScreenTest,
 } from '#testing/chat/chats-screen.test-util'
 
-const CreateChatTest = CreateChat.layerNoDeps.pipe(
-  Layer.provide(Layer.mock(ChatRepository, { create: () => Effect.succeed(chatId) })),
-  Layer.merge(Query.layer()),
-  Layer.merge(Layer.mock(Renderer.Refs, {})),
-)
+const answerPage = answerJson({ items: [apiTitledChatAt('completed')], nextCursor: null })
 
 describe('CreateChat', () => {
-  it.effect('answers the id of the chat the question made', () =>
-    Effect.gen(function* () {
+  it.effect('makes a chat of its first question', () => {
+    const { bodies, layer } = scriptApi({ 'POST /chats': [answerJson(apiChat, 201)] })
+    const CreateChatTest = CreateChat.layer.pipe(
+      Layer.provide(layer),
+      Layer.merge(Query.layer()),
+      Layer.merge(Layer.mock(Renderer.Refs, {})),
+    )
+    return Effect.gen(function* () {
       const create = yield* CreateChat
 
-      const made = yield* create({ text: firstQuestion })
+      yield* create({ text: firstQuestion })
 
-      assert.strictEqual(made, chatId)
-    }).pipe(Effect.provide(CreateChatTest)),
-  )
-
+      assert.deepStrictEqual(yield* bodies, [{ message: { text: firstQuestion } }])
+    }).pipe(Effect.provide(CreateChatTest))
+  })
   it.effect('has the list of chats read again after the chat is made', () => {
-    const list = Spy.effect((_page: unknown) => Effect.succeed(titledChatPage))
+    const { calls, layer } = scriptApi({
+      'GET /chats': [answerPage, answerPage],
+      'POST /chats': [answerJson(apiChat, 201)],
+    })
     return Effect.gen(function* () {
       const screen = yield* TestHost.mount(ChatsScreen, {})
       yield* TestHost.settle
@@ -39,7 +42,7 @@ describe('CreateChat', () => {
       screen.send(ChatsScreenMessage.ClickedCreate())
       yield* TestHost.settle
 
-      assert.lengthOf(Spy.runs(list), 2)
-    }).pipe(Effect.provide(layerChatsScreenTest({ create: () => Effect.succeed(chatId), list })))
+      assert.deepStrictEqual(yield* calls, ['GET /chats', 'POST /chats', 'GET /chats'])
+    }).pipe(Effect.provide(layerChatsScreenTest(layer)))
   })
 })

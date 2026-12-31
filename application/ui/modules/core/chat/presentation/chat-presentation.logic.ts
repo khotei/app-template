@@ -6,7 +6,7 @@ import { RunPolicy } from '@app-template/domain/chat'
 
 import { changeWait, failedReadWait } from '#chat/domain/chat/chat-read-policy'
 import { UiMessage } from '#chat/domain/message/message.model'
-import type { ListMessagesError } from '#chat/infra/chat.repository'
+import type { ListMessages } from '#chat/queries/list-messages.query'
 
 /** Empty only while no read has succeeded: a chat is made with its first message. */
 const read = { messages: Schema.Array(UiMessage) }
@@ -26,7 +26,7 @@ export type ChatPresentation = typeof ChatPresentation.Type
 export class ChatPresentationPolicy {
   /** What the chat's last read shows; a failed one keeps the messages read before it. */
   static readonly build = (
-    result: AsyncResult.AsyncResult<ReadonlyArray<UiMessage>, ListMessagesError>,
+    result: AsyncResult.AsyncResult<ReadonlyArray<UiMessage>, typeof ListMessages.error.Type>,
   ): ChatPresentation => {
     const messages = AsyncResult.getOrElse(result, () => [])
 
@@ -35,10 +35,9 @@ export class ChatPresentationPolicy {
       onError: (error) =>
         Match.valueTags(error, {
           ChatNotFoundError: () => ChatPresentation.NotFound({ messages }),
-          HttpClientError: () => ChatPresentation.Unavailable({ messages }),
+          HttpApiClientError: () => ChatPresentation.Unavailable({ messages }),
           IdentityUnknownError: () => ChatPresentation.UserUnknown({ messages }),
           RequestInvalidError: () => ChatPresentation.Unavailable({ messages }),
-          SchemaError: () => ChatPresentation.Unavailable({ messages }),
         }),
       onInitial: () => ChatPresentation.Loading({ messages }),
       onSuccess: () =>

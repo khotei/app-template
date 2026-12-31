@@ -40,15 +40,16 @@ paths:
   service over a client that has no port, and every caller that could see past it.
 - **Requirement:** they are the domain's types and errors, not the client's; the client's answer
   is decoded into the domain's values at the edge, and an answer that lacks a field fails there.
-- **Applicability:** every such edge, but for one kind of error a user interface gets from the
-  project's own api: a failure any call of that api can end in (not reached, a refused request, an
-  answer of another shape). An adapter implements a port, or a service, over a client; inside it
-  the client's types are free. A type of the library the domain itself is written in, where it names
-  no client, crosses the edge as it is: one provider's request type → the prompt type that library
-  declares for every provider. A repository is such an edge over its storage. An answer only the
-  edge reads (a carrier's label with its price) is declared by no model of the domain: the edge's
-  own schema, built from the domain's field schemas, decodes it.
-  Whether the edge has an interface of its own in front of it is not decided here.
+- **Applicability:** every such edge, but for what a user interface gets from the project's own api:
+  an answer in the shape of its contract, which is built from the domain's models, and a failure any
+  call of that api can end in (not reached, a refused request, an answer of another shape). An
+  adapter implements a port, or a service, over a client; inside it the client's types are free. A
+  type of the library the domain itself is written in, where it names no client, crosses the edge as
+  it is: one provider's request type → the prompt type that library declares for every provider. A
+  repository is such an edge over its storage. An answer only the edge reads (a carrier's label with
+  its price) is declared by no model of the domain: the edge's own schema, built from the domain's
+  field schemas, decodes it. Whether the edge has an interface of its own in front of it is not
+  decided here.
 - **Purpose:** the domain names no client, so another implementation fits the same edge, and a
   changed upstream answer fails at the edge, not deep in a flow.
 - **Tier:** strict

@@ -114,11 +114,8 @@ code reaches it only through its entry files, mainly `index.ts`.
 
 ![The folders of chat. In the backend, ChatHandler calls a controller and ReplyToMessageHandler a use
 case; use cases call services and repositories, which use the tables. In the interface, the web's
-component uses the module's queries and commands, these its repository, which calls the api. Both
-sides end in domain/core/chat](../images/module.png)
-
-The two `ChatRepository` classes are different ones: the backend's reads the database, the
-interface's calls the api.
+component uses the module's queries and commands, which call the api by its HTTP contract. Both sides
+end in domain/core/chat](../images/module.png)
 
 Inside `application/core/modules/core/chat/`, each folder may use the ones before it. `infra/` talks
 to the outside: the database (`data/`), the events (`queues/`), the language model (`adapters/`) and
@@ -137,8 +134,7 @@ caller: `UserChatController` does plain reads and edits itself, and passes the r
 | Use case | `application/core/modules/core/chat/use-cases/` | `AskMessageUseCase` |
 | Queue handler | `application/core/queues/chat/` | `ReplyToMessageHandler` |
 | HTTP contract, its handler | `api/rest/chat/`, `apps/server/chat/` | `ChatHttp`, `ChatHandler` |
-| Interface's api calls | `application/ui/modules/core/chat/infra/` | `ChatRepository` |
-| Its queries, commands, texts, screen rules | `application/ui/modules/core/chat/` | `AskMessage`, `ChatPresentationPolicy` |
+| Interface's queries, commands, texts, screen rules | `application/ui/modules/core/chat/` | `AskMessage`, `ChatPresentationPolicy` |
 | The web's pieces | `apps/web/modules/core/chat/` | `AskForm`, `Reply` |
 | What a page draws | `apps/web/features/chat/`, `new-chat/` | `Chat`, `NewChatForm` |
 | Cloud resource | `runtime/resources/`, its kind in `runtime/templates/` | `Database` |
@@ -202,7 +198,7 @@ A stored model is a class of the domain with a table behind it. Follow the files
    `ApiRoutesLayer` in `apps/server/server.layer.ts`, and a new controller's `layer` joins
    `ApiServicesLayer` there. Put a group that needs a known user in the first `.add(…)`: the
    identity check covers only the groups added before it.
-8. Show it: first the api call, its query or command, its texts and the rules of what the screen
+8. Show it: first its query or command over the endpoint, its texts and the rules of what the screen
    shows, with their tests, in `application/ui/modules/`; then the web's piece in
    `apps/web/modules/`, drawn by a feature in `apps/web/features/`. Then run `make check`.
 
