@@ -1153,7 +1153,8 @@ The phone's width was played before the last revision of the loop, the desktop's
 2. **A page that fails midway fails the whole read:** what was held stays, "Checking again." says so, and 10 s
    later it starts again from the newest. The other way, to show what had come, takes the messages in sight
    from the screen. Cost: the newest messages, a reply among them, wait those 10 s with the form
-   closed.
+   closed, and for as long as that page fails, without an end if it always does (seen by the Hunt), until a
+   reload.
 3. **It also stops once it has read down to the oldest message held.** Without this a read of just 30 new
    messages asks for a third page it does not need (seen), and a chat of which only an ask is held for pages
    nobody scrolled to.
@@ -1200,17 +1201,17 @@ const isCovered = (held: MessagePage, read: MessagePage): boolean
 /** How many pages one read asks for at most, down to the messages held. */
 static readonly maxPages = 5
 
-const readPage = (chatId: ChatId, cursor: Option.Option<MessageId>) => // chats.listMessages
+const readPage = (chatId: ChatId, query: { readonly cursor?: MessageId }) => // chats.listMessages
 
 /** The newest messages, read page by page down to the held ones, at most `maxPages`. */
 const readDown = Effect.fnUntraced(function* (chatId: ChatId, held: MessagePage) {
-  let read = yield* readPage(chatId, Option.none())
+  let read = yield* readPage(chatId, {})
   for (const _ of Arr.range(2, ListMessages.maxPages)) {
     const joined = join(held, read)
     if (Option.isSome(joined)) return joined.value
     if (Option.isNone(read.nextCursor) || isCovered(held, read)) return read
 
-    const { items, nextCursor } = yield* readPage(chatId, read.nextCursor)
+    const { items, nextCursor } = yield* readPage(chatId, { cursor: read.nextCursor.value })
     read = { items: Arr.appendAll(read.items, items), nextCursor }
   }
   return Option.getOrElse(join(held, read), () => read)
@@ -1254,6 +1255,9 @@ message once.
 
 - `[N:ai]` The plan's Rules and Design passes ran with L4's. The code comes before the owner's answer, on a
   branch not pushed.
+- `[N:ai]` L5.4 (REVIEW): no gap, double or lost write was found. The query's invariant has a property now,
+  `readPage` takes the endpoint's own query in place of an `Option`, and the failed read's case reads once
+  more. L5.3 met a conflict in the cases of `ListMessages`, the calls' new names alone.
 
 ## Knowledge
 
@@ -1281,6 +1285,11 @@ message once.
 ## Later
 
 - One who scrolled up loses their place when 150 or more messages came at once — `maxPages` — open
+- Where 30 or more messages were missed and a page under the newest one always fails, the chat never shows
+  its newest messages until a reload; to show them alone after a second failure costs the reader their
+  place — `readDown` — open
+- The cache drops the refetch of a tab shown while a read is under way, so a question another tab asked
+  meanwhile stands unseen until the next read; older than L5, whose reads take longer — `ListMessages` — open
 - A chat whose held messages hold no reply is read down past them at each read, up to 5 pages, and its older
   part starts anew each time; a cut at the oldest held message would end both — `readDown` — open
 - With `chat-list` merged, an open chat that waits is read twice every 2 s, by the panel's `GetChat` and here

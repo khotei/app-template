@@ -254,9 +254,55 @@ describe('ListMessages', () => {
     )
   })
 
-  it.effect('keeps what it held where a page under the newest one fails', () => {
+  it.effect.prop(
+    'reads down with no gap, whatever was missed under and over the questions it held',
+    {
+      asked: Schema.Int.check(Schema.isBetween({ maximum: 3, minimum: 0 })),
+      later: Schema.Int.check(Schema.isBetween({ maximum: 60, minimum: 0 })),
+      missed: Schema.Int.check(Schema.isBetween({ maximum: 160, minimum: 0 })),
+    },
+    ({ asked, later, missed }) => {
+      const lastAsked = 70 + missed + asked
+      const top = lastAsked + later
+      const questions = Arr.map(Arr.take(idsDown(lastAsked, 1), asked), (id) => ({
+        ...questionAt(1),
+        id,
+      }))
+      const held = apiMessagePage([...questions, ...messagesDown(70, 41)], idAt(40))
+      const pages = Arr.map(Arr.take(Arr.chunksOf(messagesDown(top, 1), 30), 5), (page) => {
+        const { id } = Arr.lastNonEmpty(page)
+        const next = Arr.findFirst(idsDown(top, 1), (other) => other < id)
+        return answerJson(apiMessagePage(page, Option.getOrNull(next)))
+      })
+      const { layer } = scriptApi({ [messagesRead]: [answerJson(held), ...pages] })
+      return Effect.gen(function* () {
+        yield* ListMessages.get({ chatId })
+
+        const { items, nextCursor } = yield* ListMessages.get({ chatId })
+
+        const ids = Arr.map(items, ({ id }) => id)
+        const rest = Option.match(nextCursor, {
+          onNone: () => [],
+          onSome: (cursor) => Arr.dropWhile(idsDown(top, 1), (id) => id !== cursor),
+        })
+        assert.deepStrictEqual([...ids, ...rest], idsDown(top, 1))
+      }).pipe(
+        Effect.provide(
+          ListMessages.layer.pipe(Layer.provide(layer), Layer.provideMerge(TestQuery.layer())),
+        ),
+      )
+    },
+  )
+
+  it.effect('keeps what it held where a page under the newest one fails, then starts anew', () => {
     const { layer } = scriptApi({
-      [messagesRead]: [answerJson(pageDown(70, 41)), answerJson(pageDown(110, 81)), answerDown],
+      [messagesRead]: [
+        answerJson(pageDown(70, 41)),
+        answerJson(pageDown(110, 81)),
+        answerDown,
+        answerJson(pageDown(110, 81)),
+        answerJson(pageDown(80, 51)),
+      ],
     })
     return Effect.gen(function* () {
       const held = yield* ListMessages.get({ chatId })
@@ -264,8 +310,13 @@ describe('ListMessages', () => {
       const failed = yield* Effect.exit(ListMessages.get({ chatId }))
 
       assert.isTrue(Exit.isFailure(failed))
-      const read = yield* ListMessages.peek({ chatId })
-      assert.deepStrictEqual(AsyncResult.value(read), Option.some(held))
+      const kept = yield* ListMessages.peek({ chatId })
+      assert.deepStrictEqual(AsyncResult.value(kept), Option.some(held))
+      const { items } = yield* ListMessages.get({ chatId })
+      assert.deepStrictEqual(
+        Arr.map(items, ({ id }) => id),
+        idsDown(110, 41),
+      )
     }).pipe(
       Effect.provide(
         ListMessages.layer.pipe(Layer.provide(layer), Layer.provideMerge(TestQuery.layer())),

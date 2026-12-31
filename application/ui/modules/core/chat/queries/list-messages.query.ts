@@ -53,21 +53,18 @@ export class ListMessages extends Query.Service<ListMessages>()(
     Effect.gen(function* () {
       const { chats } = yield* ApiClient
 
-      const readPage = (chatId: ChatId, cursor: Option.Option<MessageId>) =>
-        chats.listMessages({
-          params: { chatId },
-          query: Option.match(cursor, { onNone: () => ({}), onSome: (from) => ({ cursor: from }) }),
-        })
+      const readPage = (chatId: ChatId, query: { readonly cursor?: MessageId }) =>
+        chats.listMessages({ params: { chatId }, query })
 
       /** The newest messages, read page by page down to the held ones, at most `maxPages`. */
       const readDown = Effect.fnUntraced(function* (chatId: ChatId, held: MessagePage) {
-        let read = yield* readPage(chatId, Option.none())
+        let read = yield* readPage(chatId, {})
         for (const _ of Arr.range(2, ListMessages.maxPages)) {
           const joined = join(held, read)
           if (Option.isSome(joined)) return joined.value
           if (Option.isNone(read.nextCursor) || isCovered(held, read)) return read
 
-          const { items, nextCursor } = yield* readPage(chatId, read.nextCursor)
+          const { items, nextCursor } = yield* readPage(chatId, { cursor: read.nextCursor.value })
           read = { items: Arr.appendAll(read.items, items), nextCursor }
         }
         return Option.getOrElse(join(held, read), () => read)
@@ -99,7 +96,7 @@ export class ListMessages extends Query.Service<ListMessages>()(
         ListMessages.peek({ chatId }).pipe(
           Effect.flatMap((result) =>
             Option.match(AsyncResult.value(result), {
-              onNone: () => readPage(chatId, Option.none()),
+              onNone: () => readPage(chatId, {}),
               onSome: (held) => readAgain(chatId, held),
             }),
           ),
