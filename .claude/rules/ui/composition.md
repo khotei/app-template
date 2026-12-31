@@ -9,7 +9,8 @@ paths:
 ### shared-logic-names-no-renderer
 - **Subject:** whether a component's logic stands apart from its view, and how it is then written.
 - **Requirement:** it stands apart only where two components draw it, in one interface or in two; a
-  component that alone draws its logic is whole, in one file. Apart, it is
+  component that alone draws its logic is whole: its `init`, `update`, `subscriptions` and `view` in
+  one file, the pure functions and views it calls keeping files of their own. Apart, it is
   `Component.define(…).logic(…)` in a module that imports `effect/ui` and no renderer
   (`effect/ui/html`, a terminal's or a phone's package); each component that draws it finishes it
   with its own `view` (`Html.component(OrderFormLogic).make({ view })`). The logic declares every
@@ -23,7 +24,7 @@ paths:
 - **Purpose:** a logic one component draws makes its reader open two files for one thing. A renderer
   cannot add an event or a query later, and one import of a renderer puts its elements in every
   other interface's build.
-- **Tier:** strict.
+- **Tier:** strict: no renderer, every prop, query and event declared; form: when it stands apart.
 
 ### component-provides-its-own-layers
 - **Subject:** where the `Layer`s of an effect/ui component's queries and Commands are provided.

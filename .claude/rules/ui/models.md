@@ -19,7 +19,9 @@ paths:
      the screen alone needs added to it. The api's answer is read as a row is: the repository turns
      it into this model through the model's own schema, not field by field, a field the screen
      adds given beside the answer's before that (`decode({ ...order, isPicked: false })`);
-  4. its own, for what none of these states: a screen's state, a draft, what a user is told.
+  4. one written new, for what none of these states (a screen's state, a draft, what a user is
+     told): in the module the interfaces share where another interface would repeat it, else beside
+     the view that draws it.
 
   No function is declared that only calls a rule of the first two, on a value or on each item of a
   list (`OrderListPolicy.hasOpen(orders)` →
