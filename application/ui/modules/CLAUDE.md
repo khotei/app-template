@@ -27,12 +27,14 @@ is the backend's: it closes the ports and starts up.
   is not declared: a repository's file exports the errors its calls end in, as the client raises
   them, a union for each method.
 - A query or a Command that calls a repository takes as its `error` the union that repository's file
-  gives for the method. An answer no model stands for is a struct in its query's file; a Command
+  gives for the method. An answer no model stands for is a struct in its query's file; a query
   that keeps no value of the api's answer (the user recognised as a page opens) calls the kernel's
   client as it is.
 - A Command does a use case's work and is named for its act alone (`AskMessage`, no `UseCase`). It
   alone calls a service or a repository's write, a query a repository's read; an interface's
-  component raises Commands and reads queries.
+  component raises Commands and reads queries. The recognition of the user alone writes as a query,
+  as all that needs a user waits for the one answer; it is never asked again by itself while
+  something reads it.
 - A text says what happened, in words any interface can say. What its user does next ("Reload the
   page.") is the interface's.
 - The ports an interface closes, as `environment-comes-from-the-host` asks, are `HttpClient`, the
