@@ -2,8 +2,7 @@ import { Match, Option, Schema, String as Str } from 'effect'
 import { Command, Component, UiSchema } from 'effect/ui'
 
 import { ChatId } from '@app-template/domain/chat'
-import { AskRefusedError, MessageString } from '@app-template/ui/chat'
-import { AskMessage, CreateChat } from '@app-template/ui/headless/chat'
+import { AskMessage, AskRefusedError, CreateChat, MessageString } from '@app-template/ui/chat'
 
 /**
  * Where the last ask of the draft stands. Of the client's errors it holds the refusals alone: one

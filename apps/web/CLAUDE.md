@@ -4,25 +4,24 @@
 - The `memo` of the web's build in `runtime` lists the folders the page is built from: one it does
   not list leaves the old web on a deploy.
 - Outer to inner: `app/` → `pages/` → `features/` → `modules/`. The business rules are in `domain/`,
-  their models and the checks of a draft in `application/ui/modules`, their queries, Commands and
-  texts in `application/ui/headless`, the look in `web-kit` of `application/ui/packages`. A module
-  of the web puts these together, a feature composes modules for one use, a page composes features,
-  and takes a module's piece itself where no feature adds to it. One import goes up: a link anywhere
-  is printed by the route union in `pages/`, so that file imports nothing of the web and is the one
-  file of `pages/` a feature imports.
+  their models, the checks of a draft, their queries, Commands and texts in
+  `application/ui/modules`, the look in `web-kit` of `application/ui/packages`. A module of the web
+  puts these together, a feature composes modules for one use, a page composes features, and takes a
+  module's piece itself where no feature adds to it. One import goes up: a link anywhere is printed
+  by the route union in `pages/`, so that file imports nothing of the web and is the one file of
+  `pages/` a feature imports.
 - `app/` starts the web:
   - `bootstrap/`, the web's two entries, each a call of `bootstrap/web` of `application/ui/kernel`
     with the web's root and routes: `browser.ts`, linked by `index.html`, and `server.ts`, which
     renders the page.
   - `root/`, the one composition both entries draw: what stands around every page is in its
     `.component`. The root is provided its `.layer`, which makes the web the host of
-    `application/ui/modules` and `application/ui/headless`: it closes their ports over what the
-    browser has (the api's address, `fetch`), as a process's `layerProcess` does. It reads that
-    address by `UiEnv.config` from the settings `bootstrap/web` gives it, so an entry provides
-    neither. The server builds it too as it renders, so nothing in it calls the api or acts for a
-    user at its start: a component drawn in the browser does. What became of the web's calls of the
-    api a component hears by `ApiFailure` of `application/ui/headless`, over the kernel's client,
-    which no client of the web's own wraps.
+    `application/ui/modules`: it closes their ports over what the browser has (the api's address,
+    `fetch`), as a process's `layerProcess` does. It reads that address by `UiEnv.config` from the
+    settings `bootstrap/web` gives it, so an entry provides neither. The server builds it too as it
+    renders, so nothing in it calls the api or acts for a user at its start: a component drawn in
+    the browser does. What became of the web's calls of the api a component hears by `ApiFailure` of
+    `application/ui/modules`, over the kernel's client, which no client of the web's own wraps.
 - `pages/` holds the route union, a folder for each route with its `.page`, which draws features,
   and `layout/`, the one frame every page stands in: the document's `main` and the side panel beside
   it, a drawer on a phone, whose elements are a `.view`. A page says what it asks of the layout in a
@@ -31,7 +30,7 @@
   server too, so nothing in it but its slot calls the api for one.
 - A module `modules/<type>/<module>/` is what the web knows of one subject (`chat`) wherever it is
   drawn, reached by its `index.ts` as `#<module>`. It takes the type and the name of the module of
-  `application/ui/headless` it draws, and composes that one, its models and `web-kit`; `api-failure`
+  `application/ui/modules` it draws, and composes that one, its models and `web-kit`; `api-failure`
   alone takes of effect/ui's kit the provider it sends its notices to. Each of its parts has a
   folder `elements/<element>/`, its `.component`, `.view`, `.logic` and `-text` together. It knows
   no route, page or feature: it leaves out the place, the gaps around it and a text one page alone
@@ -45,7 +44,7 @@
 - A new module adds its two lines to the `imports` of `package.json`, a new feature one, and each
   its own to the web's zones in the `[lint]` of `bunfig.toml`.
 - A `.component` of a module or a feature stands over the queries and Commands of
-  `application/ui/headless` and is provided its layers with `{ server: false }`, so the browser
+  `application/ui/modules` and is provided its layers with `{ server: false }`, so the browser
   alone asks the api, at the address a browser reaches it at. A `.view` is given all it shows, a
   component beside it among it. A `.logic` draws nothing: a component's logic that
   `shared-logic-names-no-renderer` sets apart, or the pure rules of what a screen shows. A notice

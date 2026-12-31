@@ -2,7 +2,7 @@ import { Number as Num, Schema } from 'effect'
 import { UiSchema } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 
-import { IdentityText } from '@app-template/ui/headless/identity'
+import { IdentityText } from '@app-template/ui/identity'
 import { Button, CenteredPage, Icon, InlineAlert, Spinner } from '@app-template/ui/web-kit'
 
 import { IdentityRecognition } from '#identity'

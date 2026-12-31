@@ -4,8 +4,10 @@ import { Command } from 'effect/ui'
 
 import { ChatId } from '@app-template/domain/chat'
 
-import { AskMessageError, ChatRepository, MessageString, UiMessage } from '#chat'
-import { ListMessages } from '#headless/chat/queries/list-messages.query'
+import { UiMessage } from '#chat/domain/message/message.model'
+import { MessageString } from '#chat/domain/message/message.util'
+import { AskMessageError, ChatRepository } from '#chat/infra/chat.repository'
+import { ListMessages } from '#chat/queries/list-messages.query'
 
 /**
  * Asks in a chat and answers its messages with the question the api took after them, which the chat
@@ -13,7 +15,7 @@ import { ListMessages } from '#headless/chat/queries/list-messages.query'
  * answer was lost may have been taken.
  */
 export class AskMessage extends Command.Service<AskMessage>()(
-  '@app-template/application/ui/headless/core/chat/commands/AskMessage',
+  '@app-template/application/ui/modules/core/chat/commands/AskMessage',
   {
     args: { chatId: ChatId, text: MessageString },
     error: AskMessageError,

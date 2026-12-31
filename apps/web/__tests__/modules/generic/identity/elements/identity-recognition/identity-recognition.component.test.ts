@@ -5,7 +5,7 @@ import { Locator } from 'effect/ui/testing'
 
 import { IdentityUnknownError } from '@app-template/ui/api-client'
 import { unreachedError } from '@app-template/ui/api-client/testing'
-import { RecogniseIdentity } from '@app-template/ui/headless/identity'
+import { RecogniseIdentity } from '@app-template/ui/identity'
 
 import { IdentityRecognitionNoDeps } from '#identity/elements/identity-recognition/identity-recognition.component'
 

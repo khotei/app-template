@@ -4,8 +4,8 @@ import { HtmlCommand } from 'effect/ui/html'
 import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing'
 
 import { unreachedError } from '@app-template/ui/api-client/testing'
+import { CreateChat } from '@app-template/ui/chat'
 import { firstQuestion } from '@app-template/ui/chat/testing'
-import { CreateChat } from '@app-template/ui/headless/chat'
 
 import { focusAskField, showAskNotice } from '#chat'
 import { NewChatFormNoDeps } from '#features/new-chat/new-chat-form.component'

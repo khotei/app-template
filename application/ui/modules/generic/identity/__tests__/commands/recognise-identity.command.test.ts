@@ -4,7 +4,7 @@ import { Query, Renderer } from 'effect/ui'
 
 import { IdentityUnknownError } from '#api-client'
 import { answerDown, answerJson, scriptApi } from '#api-client/testing'
-import { RecogniseIdentity } from '#headless/identity/commands/recognise-identity.command'
+import { RecogniseIdentity } from '#identity/commands/recognise-identity.command'
 
 const identity = { userId: '01980000-0000-7000-8000-000000000001' }
 const registered = answerJson(identity, 201)

@@ -2,7 +2,7 @@ import { Layer } from 'effect'
 import { Component } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 
-import { AskMessage, CreateChat } from '@app-template/ui/headless/chat'
+import { AskMessage, CreateChat } from '@app-template/ui/chat'
 
 import { AskFormLogic } from '#chat/elements/ask-form/ask-form.logic'
 import {

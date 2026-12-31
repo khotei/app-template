@@ -1,7 +1,6 @@
 import { type Html, MarkdownParser } from 'effect/ui/html'
 
-import type { UiMessage } from '@app-template/ui/chat'
-import { ChatText } from '@app-template/ui/headless/chat'
+import { ChatText, type UiMessage } from '@app-template/ui/chat'
 import {
   Card,
   CopyIconButton,

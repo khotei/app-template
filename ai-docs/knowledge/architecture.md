@@ -27,7 +27,7 @@ Before the first page shows, the web calls `POST /identity`, which registers the
 and sets its cookie. Then:
 
 1. **The web sends the question.** The form, `AskForm` in `apps/web/modules/core/chat/`, runs the
-   `AskMessage` command of `application/ui/headless/core/chat/`, which sends the request through
+   `AskMessage` command of `application/ui/modules/core/chat/`, which sends the request through
    `ApiClient`. A first question, asked at `/`, runs `CreateChat` instead: it also stores the chat,
    sends an event that gets it a title, and opens the new chat. From there the two go the same way.
 2. **The server finds out who asks.** A user is an anonymous browser with a secret in a cookie.
@@ -46,7 +46,7 @@ and sets its cookie. Then:
    `ChatAssistant` sends it to Anthropic. `UserLlmUsageMeter` records what the call cost the user.
 7. **The worker stores the reply.** One transaction writes the assistant's message and moves the Run
    to `completed`. If the model call fails, the Run becomes `failed` and keeps the cause.
-8. **The web shows it.** While a Run is active, `ChatLogic` reads the messages again two seconds
+8. **The web shows it.** While a Run is active, the web's `Chat` reads the messages again two seconds
    after each read. The reply arrives whole, not word by word.
 
 The queue is there because a reply may take minutes, longer than an HTTP call should stay open. If a
@@ -59,7 +59,7 @@ process dies between the commit and the send, the event is lost and the Run stay
   so the backend and the browser both load it.
 - `application/core/` is the backend: `modules/` the use cases, `kernel/` the tables, settings and
   language model client, `queues/` the queues with their handlers, `packages/` generic clients.
-- `application/ui/` is what any interface shares: `modules/` reads the api, `headless/` holds queries,
+- `application/ui/` is what any interface shares: `modules/` reads the api and holds the queries,
   commands and texts, `kernel/` the api's client, `packages/` the settings and the visual kit.
 - `api/` is the HTTP contract. The server implements it and the web's client is built from it.
 - `apps/` holds the three processes, which only connect the parts and start.
@@ -112,9 +112,9 @@ A module is one capability of the app, with a folder of the same name in each la
 code reaches it only through its entry files, mainly `index.ts`.
 
 ![The folders of chat. In the backend, ChatHandler calls a controller and ReplyToMessageHandler a use
-case; use cases call services and repositories, which use the tables. In the interface, the views
-use headless, which uses the ui module, which calls the api. Both sides end in
-domain/core/chat](../images/module.png)
+case; use cases call services and repositories, which use the tables. In the interface, the web's
+component uses the module's queries and commands, these its repository, which calls the api. Both
+sides end in domain/core/chat](../images/module.png)
 
 The two `ChatRepository` classes are different ones: the backend's reads the database, the
 interface's calls the api.
@@ -137,7 +137,7 @@ caller: `UserChatController` does plain reads and edits itself, and passes the r
 | Queue handler | `application/core/queues/chat/` | `ReplyToMessageHandler` |
 | HTTP contract, its handler | `api/rest/chat/`, `apps/server/chat/` | `ChatHttp`, `ChatHandler` |
 | Interface's api calls | `application/ui/modules/core/chat/infra/` | `ChatRepository` |
-| Queries, commands, texts | `application/ui/headless/core/chat/` | `ListMessages`, `AskMessage` |
+| Its queries, commands, texts | `application/ui/modules/core/chat/` | `ListMessages`, `AskMessage` |
 | The web's pieces | `apps/web/modules/core/chat/` | `AskForm`, `Reply` |
 | What a page shows | `apps/web/features/chat/`, `new-chat/` | `Chat`, `NewChatForm` |
 | Cloud resource | `runtime/resources/`, its kind in `runtime/templates/` | `Database` |
@@ -201,9 +201,8 @@ A stored model is a class of the domain with a table behind it. Follow the files
    `ApiRoutesLayer` in `apps/server/server.layer.ts`, and a new controller's `layer` joins
    `ApiServicesLayer` there. Put a group that needs a known user in the first `.add(…)`: the
    identity check covers only the groups added before it.
-8. Show it: the api call in `application/ui/modules/`, the query or command in
-   `application/ui/headless/`, the web's piece in `apps/web/modules/`, drawn by a feature in
-   `apps/web/features/`. Then run `make check`.
+8. Show it: the api call and its query or command in `application/ui/modules/`, the web's piece in
+   `apps/web/modules/`, drawn by a feature in `apps/web/features/`. Then run `make check`.
 
 ## Add a module
 

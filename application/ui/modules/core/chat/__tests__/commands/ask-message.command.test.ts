@@ -3,10 +3,11 @@ import { Effect, Layer } from 'effect'
 import { Renderer } from 'effect/ui'
 import { TestQuery } from 'effect/ui/testing'
 
-import { ChatRepository, type UiMessage } from '#chat'
+import { AskMessage } from '#chat/commands/ask-message.command'
+import type { UiMessage } from '#chat/domain/message/message.model'
+import { ChatRepository } from '#chat/infra/chat.repository'
+import { ListMessages } from '#chat/queries/list-messages.query'
 import { chatId, repliedMessages, secondMessage, secondQuestion } from '#chat/testing'
-import { AskMessage } from '#headless/chat/commands/ask-message.command'
-import { ListMessages } from '#headless/chat/queries/list-messages.query'
 
 /** The Command over an api that takes `secondMessage`, and whose reads answer `messages`. */
 const layerAskMessageTest = (messages: ReadonlyArray<UiMessage>) =>

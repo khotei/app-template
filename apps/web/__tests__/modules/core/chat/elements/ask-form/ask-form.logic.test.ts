@@ -4,8 +4,8 @@ import { Story } from 'effect/ui/testing'
 
 import { IdentityUnknownError } from '@app-template/ui/api-client'
 import { invalidError, otherShapeError, unreachedError } from '@app-template/ui/api-client/testing'
+import { AskMessage, CreateChat } from '@app-template/ui/chat'
 import { chatId, firstMessage, firstQuestion, runLimitError } from '@app-template/ui/chat/testing'
-import { AskMessage, CreateChat } from '@app-template/ui/headless/chat'
 
 import {
   AskDelivery,

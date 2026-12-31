@@ -1,7 +1,7 @@
 import type { Html } from 'effect/ui/html'
 
 import type { ChatId } from '@app-template/domain/chat'
-import { ChatText } from '@app-template/ui/headless/chat'
+import { ChatText } from '@app-template/ui/chat'
 import { CenteredPage, InlineAlert, Spinner } from '@app-template/ui/web-kit'
 
 import { Chat } from '#features/chat'

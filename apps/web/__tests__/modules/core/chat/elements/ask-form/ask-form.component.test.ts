@@ -7,6 +7,7 @@ import { Locator } from 'effect/ui/testing'
 
 import { IdentityUnknownError } from '@app-template/ui/api-client'
 import { invalidError, unreachedError } from '@app-template/ui/api-client/testing'
+import { AskMessage, CreateChat } from '@app-template/ui/chat'
 import {
   chatId,
   chatNotFoundError,
@@ -17,7 +18,6 @@ import {
   usageBudgetError,
   usageLimitError,
 } from '@app-template/ui/chat/testing'
-import { AskMessage, CreateChat } from '@app-template/ui/headless/chat'
 
 import { AskFormNoDeps } from '#chat/elements/ask-form/ask-form.component'
 import { askNoticeRef } from '#chat/elements/ask-form/ask-form.view'

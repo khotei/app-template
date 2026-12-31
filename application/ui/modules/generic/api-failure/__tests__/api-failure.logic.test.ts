@@ -2,11 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
 import { Effect, Fiber, Option, Stream } from 'effect'
 
 import { ApiClientEvent, ApiClientEvents } from '#api-client'
-import {
-  ApiFailure,
-  ApiFailureEvent,
-  ApiFailurePolicy,
-} from '#headless/api-failure/logic/api-failure.logic'
+import { ApiFailure, ApiFailureEvent, ApiFailurePolicy } from '#api-failure/api-failure.logic'
 
 describe('ApiFailurePolicy', () => {
   describe('isLost', () => {

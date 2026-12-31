@@ -3,11 +3,12 @@ import { Query } from 'effect/ui'
 
 import { ChatId } from '@app-template/domain/chat'
 
-import { ChatRepository, ListMessagesError, UiMessage } from '#chat'
+import { UiMessage } from '#chat/domain/message/message.model'
+import { ChatRepository, ListMessagesError } from '#chat/infra/chat.repository'
 
 /** A chat's messages, oldest first. */
 export class ListMessages extends Query.Service<ListMessages>()(
-  '@app-template/application/ui/headless/core/chat/queries/ListMessages',
+  '@app-template/application/ui/modules/core/chat/queries/ListMessages',
   {
     args: { chatId: ChatId },
     error: ListMessagesError,

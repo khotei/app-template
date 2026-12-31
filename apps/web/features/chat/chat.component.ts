@@ -3,7 +3,7 @@ import { Component, Subscription, UiSchema } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 
 import { ChatId } from '@app-template/domain/chat'
-import { ChatText, ListMessages } from '@app-template/ui/headless/chat'
+import { ChatText, ListMessages } from '@app-template/ui/chat'
 import { MessageList, PageFrame } from '@app-template/ui/web-kit'
 
 import { AskForm, AskFormBroken, AssistantNote } from '#chat'

@@ -3,8 +3,8 @@ import { UiSchema, View } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 import { ToastProvider } from 'effect/ui/kit'
 
-import { ApiFailure, ApiFailureEvent } from '@app-template/ui/headless/api-failure'
-import { IdentityText } from '@app-template/ui/headless/identity'
+import { ApiFailure, ApiFailureEvent } from '@app-template/ui/api-failure'
+import { IdentityText } from '@app-template/ui/identity'
 
 const ApiFailureNotifierMessage = UiSchema.TaggedEnum({ FailedRequest: { event: ApiFailureEvent } })
 

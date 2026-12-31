@@ -1,8 +1,8 @@
-import { Schema } from 'effect'
+import { Match, Schema } from 'effect'
 import { Command, Component, UiSchema } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 
-import { RecogniseIdentity } from '@app-template/ui/headless/identity'
+import { RecogniseIdentity } from '@app-template/ui/identity'
 
 /** Whether the api knows the user: any call that needs one is made once it `Succeeded`. */
 const IdentityRecognitionState = UiSchema.TaggedEnum({
@@ -46,7 +46,12 @@ export const IdentityRecognitionNoDeps = Html.component({
   view: (h, { state }) =>
     IdentityRecognitionState.match(state, {
       Failed: ({ error }) =>
-        error._tag === 'IdentityUnknownError' ? h.slots.userUnknown : h.slots.apiFailed,
+        Match.valueTags(error, {
+          HttpClientError: () => h.slots.apiFailed,
+          IdentityUnknownError: () => h.slots.userUnknown,
+          RequestInvalidError: () => h.slots.apiFailed,
+          SchemaError: () => h.slots.apiFailed,
+        }),
       Loading: () => h.slots.loading,
       Succeeded: () => h.slots.succeeded,
     }),

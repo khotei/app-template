@@ -29,10 +29,7 @@ const buildSiteProps = ({ resolve }: Path.Path) =>
 const buildWebMemo = ({ resolve }: Path.Path) => ({
   include: [
     '**/*',
-    resolve(
-      import.meta.dir,
-      '../../application/ui/{modules,headless}/{core,supporting,generic}/**',
-    ),
+    resolve(import.meta.dir, '../../application/ui/modules/{core,supporting,generic}/**'),
     resolve(import.meta.dir, '../../application/ui/kernel/{api-client,bootstrap/web}/**'),
     resolve(import.meta.dir, '../../application/ui/packages/{config,web-kit}/**'),
     resolve(import.meta.dir, '../../api/rest/**'),
