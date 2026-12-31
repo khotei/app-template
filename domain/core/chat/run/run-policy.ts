@@ -12,8 +12,10 @@ export class RunPolicy {
   /** A Run no worker has taken yet, the one a reply starts. */
   static readonly isQueued = Run.isAnyOf(['queued'])
 
-  /** A Run a worker answers, the one a reply completes. */
-  static readonly isStarted = Run.isAnyOf(['started'])
+  /** A Run a worker answers, the one a reply completes, told by its status alone as well. */
+  static readonly isStarted = <R extends Pick<Run, 'status'>>(
+    run: R,
+  ): run is Extract<R, { readonly status: 'started' }> => run.status === 'started'
 
   /**
    * A started Run is still answered; any other is refused, `RunFinishedError`, as a started Run is

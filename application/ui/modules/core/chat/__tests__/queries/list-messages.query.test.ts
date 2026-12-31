@@ -1,22 +1,26 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Effect, Layer, Option } from 'effect'
+import { Array as Arr, Effect, Layer, Option, Schema } from 'effect'
 import { TestQuery } from 'effect/ui/testing'
 
+import { RunNotFoundError } from '@app-template/domain/chat'
 import {
   assistantMessageAt,
   chatId,
   firstMessage,
+  queuedRun,
   sureMessage,
 } from '@app-template/domain/chat/testing'
 
 import { answerDown, answerJson, scriptApi } from '#api-client/testing'
 import { ListMessages } from '#chat/queries/list-messages.query'
 import {
+  answerRun,
   apiFirstMessageAt,
   apiMessagePage,
   apiSecondMessage,
   apiSureMessage,
   messagesPath,
+  runPath,
   secondMessage,
 } from '#chat/testing'
 
@@ -25,7 +29,13 @@ const answerAskedAgain = answerJson(
   apiMessagePage([apiSecondMessage, apiSureMessage], firstMessage.id),
 )
 
+const answerRunGone = answerJson(
+  Schema.encodeSync(RunNotFoundError)(new RunNotFoundError({ id: queuedRun.id })),
+  404,
+)
+
 const reads = `GET ${messagesPath}`
+const runRead = `GET ${runPath}`
 
 const { id: thirdId } = assistantMessageAt(2, 'Porto too.')
 const { id: fourthId } = assistantMessageAt(3, 'Porto too.')
@@ -43,7 +53,7 @@ describe('ListMessages', () => {
   it.effect.each([
     {
       expected: { items: [sure, first], nextCursor: Option.none() },
-      held: [answerJson(apiMessagePage([apiFirstMessageAt('started')]))],
+      held: [answerJson(apiMessagePage([apiFirstMessageAt('queued')]))],
       name: 'reads again the messages it held',
       newest: answerReplied,
     },
@@ -117,6 +127,54 @@ describe('ListMessages', () => {
     }).pipe(
       Effect.provide(
         ListMessages.layer.pipe(Layer.provide(layer), Layer.provideMerge(TestQuery.layer())),
+      ),
+    )
+  })
+
+  it.effect.each([
+    {
+      calls: [reads, reads],
+      count: 2,
+      held: 'queued',
+      name: 'the messages for a queued Run',
+      run: [],
+    },
+    {
+      calls: [reads, runRead],
+      count: 1,
+      held: 'started',
+      name: 'a started Run alone while it is active',
+      run: [answerRun('started')],
+    },
+    {
+      calls: [reads, runRead, reads],
+      count: 2,
+      held: 'started',
+      name: 'the messages once a started Run has ended',
+      run: [answerRun('cancelled')],
+    },
+    {
+      calls: [reads, runRead, reads],
+      count: 2,
+      held: 'started',
+      name: 'the messages where a started Run is gone',
+      run: [answerRunGone],
+    },
+  ] as const)('reads $name', ({ calls, count, held, run }) => {
+    const api = scriptApi({
+      [reads]: [answerJson(apiMessagePage([apiFirstMessageAt(held)])), answerReplied],
+      [runRead]: run,
+    })
+    return Effect.gen(function* () {
+      yield* ListMessages.get({ chatId })
+
+      const { items } = yield* ListMessages.get({ chatId })
+
+      assert.deepStrictEqual(yield* api.calls, [...calls])
+      assert.lengthOf(items, count)
+    }).pipe(
+      Effect.provide(
+        ListMessages.layer.pipe(Layer.provide(api.layer), Layer.provideMerge(TestQuery.layer())),
       ),
     )
   })

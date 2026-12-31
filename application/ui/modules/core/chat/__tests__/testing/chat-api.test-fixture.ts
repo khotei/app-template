@@ -10,6 +10,7 @@ import {
 import type { RunStatus } from '@app-template/domain/chat'
 import { chatId, firstMessage, queuedRun, sureMessage } from '@app-template/domain/chat/testing'
 
+import { answerJson } from '#api-client/testing'
 import { secondMessage } from '#testing/chat/chat.test-fixture'
 
 const { userId } = firstMessage
@@ -38,6 +39,12 @@ const apiRunAt = (status: RunStatus) => ({
 
 /** A fixture: the path of the chat's messages. */
 export const messagesPath = `/chats/${chatId}/messages`
+
+/** A fixture: the path of the Run of `firstMessage`. */
+export const runPath = `/chats/${chatId}/runs/${queuedRun.id}`
+
+/** A stub of the api's answer of that Run, once it is `status`. */
+export const answerRun = (status: RunStatus) => answerJson(apiRunAt(status))
 
 /** A fixture: the chat `firstMessage` opens, as the api answers its creation. */
 export const apiChat = {
