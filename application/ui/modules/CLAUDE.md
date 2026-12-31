@@ -17,18 +17,16 @@ is the backend's: it closes the ports and starts up.
   its `index.ts` alone. `services/` comes with the first flow two Commands share.
 - Order inside a module: `domain/` ← `infra/` ← `services/` ← `queries/` ← `commands/`, none of
   which imports `presentation/`; it imports `domain/` and, for the errors a call ends in, `infra/`
-  and the type of a query. The first three import no other module's `index.ts` either, as it loads
-  `effect/ui`.
+  and, in a `.logic` alone, the type of a query. The first three import no other module's `index.ts`
+  either, as it loads `effect/ui`.
 - Of these `queries/`, `commands/` and a `.logic` alone import `effect/ui`, and none of its
   subfolders (a renderer, its kit, its test drivers), their tests aside: what an interface with no
   screen (a bot) takes, the models and the texts, needs none of it.
 - What a module takes from `@app-template/domain` is never exported again. A model derived from the
   domain's, as `interface-writes-only-what-none-defines` asks, is `Ui<Model>`, of its json variant,
-  beside the contract's `Api<Model>`, which satisfies it. An error is not declared: a query and a
-  Command carry theirs (`<Query>.error`), and a part of them an interface keeps (the refusals of an
-  ask) is a union in the Command's file.
-- A Command of several calls (the user recognised as a page opens) is a `Command.Service` over the
-  kernel's client, its `error` the kernel's `ApiError` with the endpoints' own.
+  beside the contract's `Api<Model>`. The errors of a query or a Command are read from it
+  (`<Query>.error`); a part of them an interface keeps (the refusals of an ask) is a union in the
+  Command's file.
 - A Command does a use case's work and is named for its act alone (`AskMessage`, no `UseCase`). It
   alone calls a service or an endpoint that writes, a query one that reads; an interface's component
   raises Commands and reads queries.

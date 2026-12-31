@@ -25,19 +25,6 @@ export const answerJson =
   async () =>
     Response.json(body, { status })
 
-/** A recorder of the one call `answer` answers: `sent` is its body. */
-export const recordBody = (answer: ApiAnswer) => {
-  const { promise, resolve } = Promise.withResolvers<unknown>()
-
-  return {
-    answer: async (request: Request) => {
-      resolve(await request.json())
-      return answer(request)
-    },
-    sent: Effect.promise(() => promise),
-  }
-}
-
 /** A stub of a 503, which the contract of no call declares. */
 export const answerDown: ApiAnswer = async () => new Response('down', { status: 503 })
 
@@ -77,6 +64,14 @@ export const scriptApi = (answers: Readonly<Record<string, ReadonlyArray<ApiAnsw
   )
 
   return {
+    /** The bodies of the calls so far, in order, each call having sent one as JSON. */
+    bodies: Effect.suspend(() =>
+      Effect.forEach(
+        Spy.args(send),
+        ([, request]) => Effect.promise(() => request.clone().json()),
+        { concurrency: 1 },
+      ),
+    ),
     /** The calls so far, in order. */
     calls: Effect.sync(() => Arr.map(Spy.args(send), ([call]) => call)),
     fetch,

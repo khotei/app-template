@@ -13,9 +13,6 @@ import {
 
 import { MessageString } from '#chat/domain/message/message.util'
 
-/** The domain's fixtures the interfaces' tests share: a first message, its reply, their chat's id. */
-export { chatId, firstMessage, sureMessage } from '@app-template/domain/chat/testing'
-
 const runs = {
   cancelled: cancelledRun,
   completed: completedRun,

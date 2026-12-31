@@ -3,6 +3,7 @@ import { Cause, Duration, Option } from 'effect'
 import { AsyncResult } from 'effect/reactivity'
 
 import type { RunStatus } from '@app-template/domain/chat'
+import { sureMessage } from '@app-template/domain/chat/testing'
 
 import { IdentityUnknownError } from '#api-client'
 import { invalidError, unreachedError } from '#api-client/testing'
@@ -11,13 +12,7 @@ import {
   ChatPresentationPolicy,
 } from '#chat/presentation/chat-presentation.logic'
 import type { ListMessages } from '#chat/queries/list-messages.query'
-import {
-  awaitedMessages,
-  chatNotFoundError,
-  firstMessageAt,
-  repliedMessages,
-  sureMessage,
-} from '#chat/testing'
+import { awaitedMessages, chatNotFoundError, firstMessageAt, repliedMessages } from '#chat/testing'
 
 const none = { messages: [] }
 const awaited = { messages: awaitedMessages }

@@ -34,9 +34,9 @@ export class AskMessage extends Command.Service<AskMessage>()(
       const { chats } = yield* ApiClient
 
       return Effect.fnUntraced(function* ({ chatId, text }) {
-        const question = yield* HttpApiClientError.wrap(
-          chats.askMessage({ params: { chatId }, payload: { text } }),
-        )
+        const question = yield* chats
+          .askMessage({ params: { chatId }, payload: { text } })
+          .pipe(HttpApiClientError.wrap)
         const read = yield* ListMessages.peek({ chatId })
 
         // A read that ended while the ask was out may hold the question already.

@@ -5,12 +5,13 @@ import { HtmlScene } from 'effect/ui/html/testing'
 import { Locator } from 'effect/ui/testing'
 
 import { IdentityUnknownError } from '@app-template/ui/api-client'
+import { apiUrl } from '@app-template/ui/api-client/testing'
 import { RecogniseIdentity } from '@app-template/ui/identity'
 
 import { IdentityRecognitionNoDeps } from '#identity/components/identity-recognition/identity-recognition.component'
 
-const unreachedError = new HttpClientError.HttpClientError({
-  reason: new HttpClientError.TransportError({ request: HttpClientRequest.get('http://api.test') }),
+const clientError = new HttpClientError.HttpClientError({
+  reason: new HttpClientError.TransportError({ request: HttpClientRequest.get(apiUrl) }),
 })
 
 /** The recognition, with a word in each slot, which who draws it fills. */
@@ -44,7 +45,7 @@ describe('IdentityRecognition', () => {
   )
 
   it.effect.each([
-    { error: unreachedError, name: 'an api that failed', said: 'slot api failed' },
+    { error: clientError, name: 'an api that failed', said: 'slot api failed' },
     {
       error: new IdentityUnknownError(),
       name: 'a browser that keeps no cookie',

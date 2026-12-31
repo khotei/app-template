@@ -25,26 +25,25 @@ paths:
 
 ### api-call-derived-from-its-endpoint
 - **Subject:** a query or a `Command` over the project's own api: its class, `success` and `error`.
-- **Requirement:** one that makes one call is a `UiHttpApi.QueryService` or
-  `UiHttpApi.CommandService` over the contract's endpoint and the api's client, its `args` in the
-  interface's terms, which `request` turns into the call. Its `success` is the api's answer whole
-  and its `error` what the library derives, the endpoint's own errors and `HttpApiClientError`,
-  neither copied nor narrowed; a view, or a rule of what is shown, takes the interface's own model,
-  which the answer satisfies by its structure.
-- **Applicability:** effect/ui in Effect 4, from 4.2.1, where the api's contract is an `HttpApi`. A
+- **Requirement:** one whose answer is one endpoint's is made from that endpoint of the contract,
+  over the api's client: a `UiHttpApi.QueryService`, for a list read page by page a
+  `UiHttpApi.InfiniteService`, for an act a `UiHttpApi.CommandService`. Its `args` are in the
+  interface's terms, which `request` turns into the call, a page's cursor with them. Its `success`
+  is the api's answer whole, of a list each page, and its `error` what the library derives, the
+  endpoint's own errors and `HttpApiClientError`, neither copied nor narrowed.
+- **Applicability:** effect/ui in Effect 4, from 4.2.3, where the api's contract is an `HttpApi`. A
   `Query.Service` or a `Command.Service` written by hand stands where no one endpoint's answer is
-  its own:
+  its own. Its `error` is that of `UiHttpApi.schemas` for each endpoint it calls, each call run
+  under `HttpApiClientError.wrap`, but in the last of these cases:
   - an answer the interface must reshape (a field of its own in each record, two answers joined):
-    its `success` is the interface's model and it calls a repository, which reads that model from
-    the answer;
-  - work of several calls (a sign-in, then a read of who signed in): it calls the client as it is;
+    its `success` is the interface's model and it calls a repository;
   - a `Command` whose success a query shows before its next read, that value built from what the
     query last held (a line the api took, joined after the order's lines), as the `writes` of a
-    `CommandService` is given the answer and the args alone: its `success` is the query's, and it
-    calls the client under `HttpApiClientError.wrap`, its `error` that of `UiHttpApi.schemas`.
+    `CommandService` is given the answer and the args alone: its `success` is the query's;
+  - an act of several calls (a sign-in, then a read of who signed in): it calls the client as it is,
+    its `error` the errors that client raises, as it raises them.
 
-  The `error` of the first two is the errors of the api's client as the client raises them. The
-  interface declares an error only for a failure the api does not name.
+  The interface declares an error only for a failure the api does not name.
 - **Purpose:** the contract alone says what a call answers and fails with, and no unit repeats it. A
   changed answer stops compiling where it is handed to the interface's model, and an error a new
   endpoint declares where a text or a flow has no case for it.

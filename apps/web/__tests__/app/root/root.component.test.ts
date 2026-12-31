@@ -12,6 +12,7 @@ import { HtmlLocator, HtmlPlay } from 'effect/ui/html/testing'
 import { Locator, TestHost } from 'effect/ui/testing'
 
 import { ChatId, ChatNotFoundError } from '@app-template/domain/chat'
+import { chatId } from '@app-template/domain/chat/testing'
 import { ApiClientEvent, ApiClientEvents, IdentityUnknownError } from '@app-template/ui/api-client'
 import {
   answerDown,
@@ -26,7 +27,6 @@ import {
   apiFirstMessageAt,
   apiSecondMessage,
   apiSureMessage,
-  chatId,
   chatNotFoundError,
   firstQuestion,
   messagesPath,
