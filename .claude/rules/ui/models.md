@@ -38,14 +38,17 @@ paths:
 ### feature-starts-in-its-module
 - **Subject:** what a feature of an interface does beside drawing: a read, an act, a text, a rule
   of what a screen shows or lets the user do.
-- **Requirement:** what a second interface would repeat word for word is built first, with its
-  tests, in the module the project's instructions name for what the interfaces share, whose entry
-  gives each query, Command, rule and text apart; the interface then adds its components alone
-  (when to read an order again, a table beside a web's view →
-  `OrderScreenPolicy.findNextRead(screen)` in the module, called by the web's component).
+- **Requirement:** what any other interface that draws the feature (a web, a terminal) would repeat
+  word for word stands, with its tests, in the module the project's instructions name for what the
+  interfaces share, whose entry gives apart each query, Command, rule and text one takes. The
+  interface adds its components, their state and what its place alone says (when to read an order
+  again, a table beside a web's view → `OrderScreenPolicy.findNextRead(screen)` in the module,
+  called by the web's component).
 - **Applicability:** effect/ui in Effect 4. The module takes what this feature needs, nothing for
-  one to come. A component stays in its interface with its Model, its messages and the rules over
-  that Model (a draft, a focus) while one interface draws it.
-- **Purpose:** the module's tests run with no view, so a feature's rules are proven before a screen
-  exists, and a second interface writes its views alone.
-- **Tier:** strict; form: the order it is built in.
+  one to come. These stay in the interface:
+  - a component with its Model, its messages, its subscriptions and the rules over that Model (a
+    draft, a focus), while one interface draws it; once a second does, its logic alone moves;
+  - a text of what the user does next there (`'Reload the page.'`).
+- **Purpose:** the module is built first, and its tests prove a feature's rules before a screen
+  exists; a second interface then writes its components alone.
+- **Tier:** strict.

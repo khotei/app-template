@@ -1,3 +1,14 @@
+import type { ChatNews } from '#chat/chat-news.logic'
+
+const replyFailed = 'Reply failed'
+
+const news = {
+  none: '',
+  replied: 'Reply received',
+  replyFailed,
+  replying: 'The assistant is replying',
+} as const satisfies Record<ChatNews, string>
+
 /** What a user reads of a chat, one still to be made too, beside its messages. */
 export class ChatText {
   static readonly loading = 'Loading…'
@@ -13,12 +24,11 @@ export class ChatText {
   static readonly thinking = 'Thinking'
 
   /** What stands where the reply would. */
-  static readonly replyFailed = 'Reply failed'
+  static readonly replyFailed = replyFailed
 
   /** What stands under the form a user asks with. */
   static readonly fallible = 'The assistant can be wrong.'
 
-  /** What a user who does not look at the chat is told of a reply. */
-  static readonly replying = 'The assistant is replying'
-  static readonly replied = 'Reply received'
+  /** What a user who does not look at the chat is told of what came to it. */
+  static readonly buildNews = (came: ChatNews): string => news[came]
 }

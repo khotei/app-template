@@ -3,7 +3,7 @@ import { UiSchema, View } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 import { ToastProvider } from 'effect/ui/kit'
 
-import { ApiFailure, ApiFailureEvent } from '@app-template/ui/api-failure'
+import { ApiFailure, ApiFailureEvent, ApiFailureText } from '@app-template/ui/api-failure'
 import { IdentityText } from '@app-template/ui/identity'
 
 const ApiFailureNotifierMessage = UiSchema.TaggedEnum({ FailedRequest: { event: ApiFailureEvent } })
@@ -12,7 +12,7 @@ const apiFailures = ApiFailure.on((event) => ApiFailureNotifierMessage.FailedReq
 
 /** The notice of each kind of failure: its `id` keeps it one, however many requests fail so. */
 const toToast = ApiFailureEvent.match({
-  LostApi: () => ({ id: 'api-lost', timeout: 5000, title: 'The server is not answering' }),
+  LostApi: () => ({ id: 'api-lost', timeout: 5000, title: ApiFailureText.lost }),
   LostIdentity: () => ({
     id: 'user-unknown',
     timeout: 0,

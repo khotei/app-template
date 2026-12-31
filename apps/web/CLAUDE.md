@@ -4,12 +4,12 @@
 - The `memo` of the web's build in `runtime` lists the folders the page is built from: one it does
   not list leaves the old web on a deploy.
 - Outer to inner: `app/` → `pages/` → `features/` → `modules/`. The business rules are in `domain/`,
-  their models, the checks of a draft, their queries, Commands and texts in
-  `application/ui/modules`, the look in `web-kit` of `application/ui/packages`. A module of the web
-  puts these together, a feature composes modules for one use, a page composes features, and takes a
-  module's piece itself where no feature adds to it. One import goes up: a link anywhere is printed
-  by the route union in `pages/`, so that file imports nothing of the web and is the one file of
-  `pages/` a feature imports.
+  their models, the checks of a draft, their queries, Commands, texts and the rules of what a screen
+  shows in `application/ui/modules`, the look in `web-kit` of `application/ui/packages`. A module of
+  the web puts these together, a feature composes modules for one use, a page composes features, and
+  takes a module's piece itself where no feature adds to it. One import goes up: a link anywhere is
+  printed by the route union in `pages/`, so that file imports nothing of the web and is the one
+  file of `pages/` a feature imports.
 - `app/` starts the web:
   - `bootstrap/`, the web's two entries, each a call of `bootstrap/web` of `application/ui/kernel`
     with the web's root and routes: `browser.ts`, linked by `index.html`, and `server.ts`, which

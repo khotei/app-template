@@ -1,10 +1,10 @@
 # application/ui/modules
 
 What any interface does with the api, the web today and a terminal or a bot later: its models, its
-repositories, the reads and the acts on a screen and their texts, over `application/ui/kernel`, in
-the forms of the backend's `application/core/modules/`. It draws nothing: an interface adds the
-components, with their state. An interface is its host, as a process is the backend's: it closes the
-ports and starts up.
+repositories, the reads and the acts on a screen, the rules of what it shows, and their texts, over
+`application/ui/kernel`, in the forms of the backend's `application/core/modules/`. It draws
+nothing: an interface adds the components, with their state. An interface is its host, as a process
+is the backend's: it closes the ports and starts up.
 
 - A module `application/ui/modules/<type>/<module>/` takes the type of the backend module of its
   name; `api-failure`, which has none, is generic. It holds, each folder only where it has files:
@@ -15,7 +15,8 @@ ports and starts up.
   what it shows, what the user may do now, what a failed call means to them. `services/` comes with
   the first flow two Commands share.
 - Order inside a module: `domain/` ← `infra/` ← `services/` ← `queries/` ← `commands/`; the first
-  three import no file of the module's top.
+  three import no file of a module's top, another module's `index.ts` among them, as it loads
+  `effect/ui`.
 - Of these `queries/`, `commands/` and a `.logic` alone import `effect/ui`, and none of its
   subfolders (a renderer, its kit, its test drivers), their tests aside: what an interface with no
   screen (a bot) calls, the models, the repositories and the texts, needs none of it.

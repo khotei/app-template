@@ -60,7 +60,8 @@ process dies between the commit and the send, the event is lost and the Run stay
 - `application/core/` is the backend: `modules/` the use cases, `kernel/` the tables, settings and
   language model client, `queues/` the queues with their handlers, `packages/` generic clients.
 - `application/ui/` is what any interface shares: `modules/` reads the api and holds the queries,
-  commands and texts, `kernel/` the api's client, `packages/` the settings and the visual kit.
+  commands, texts and the rules of what a screen shows, `kernel/` the api's client, `packages/` the
+  settings and the visual kit.
 - `api/` is the HTTP contract. The server implements it and the web's client is built from it.
 - `apps/` holds the three processes, which only connect the parts and start.
 - `runtime/` declares the database, the queues and the processes with Alchemy, which creates them on
@@ -137,9 +138,9 @@ caller: `UserChatController` does plain reads and edits itself, and passes the r
 | Queue handler | `application/core/queues/chat/` | `ReplyToMessageHandler` |
 | HTTP contract, its handler | `api/rest/chat/`, `apps/server/chat/` | `ChatHttp`, `ChatHandler` |
 | Interface's api calls | `application/ui/modules/core/chat/infra/` | `ChatRepository` |
-| Its queries, commands, texts | `application/ui/modules/core/chat/` | `ListMessages`, `AskMessage` |
+| Its queries, commands, texts, screen rules | `application/ui/modules/core/chat/` | `AskMessage`, `ChatScreenPolicy` |
 | The web's pieces | `apps/web/modules/core/chat/` | `AskForm`, `Reply` |
-| What a page shows | `apps/web/features/chat/`, `new-chat/` | `Chat`, `NewChatForm` |
+| What a page draws | `apps/web/features/chat/`, `new-chat/` | `Chat`, `NewChatForm` |
 | Cloud resource | `runtime/resources/`, its kind in `runtime/templates/` | `Database` |
 
 Unit tests are in `__tests__/`, those on a real database in `__e2e__/`: [testing.md](testing.md).
@@ -201,7 +202,8 @@ A stored model is a class of the domain with a table behind it. Follow the files
    `ApiRoutesLayer` in `apps/server/server.layer.ts`, and a new controller's `layer` joins
    `ApiServicesLayer` there. Put a group that needs a known user in the first `.add(…)`: the
    identity check covers only the groups added before it.
-8. Show it: the api call and its query or command in `application/ui/modules/`, the web's piece in
+8. Show it: first the api call, its query or command, its texts and the rules of what the screen
+   shows, with their tests, in `application/ui/modules/`; then the web's piece in
    `apps/web/modules/`, drawn by a feature in `apps/web/features/`. Then run `make check`.
 
 ## Add a module
