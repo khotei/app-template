@@ -89,13 +89,17 @@ paths:
      two orders or nestings, one for each over one logic, the elements being view functions both
      call, never a prop that names the place (`place: 'basket'`); an element one place leaves out is
      a condition;
-  4. its caller fills or draws its parts: a component with `slots`, then a headless one by `parts`.
+  4. its caller fills a hole with what the component cannot know: a component with `slots`, whose
+     content neither reads its state nor sends its messages; where it must, a headless one by
+     `parts`.
 - **Applicability:** effect/ui in Effect 4. A page is such a piece too. A view's length alone makes
-  fragments, never a component. A component made over a shared logic
+  fragments, never a component. A component that has a query draws its result: none only fetches for
+  another that only draws. A component made over a shared logic
   (`Html.component(OrderFormLogic)`) has neither fragments nor `parts`: its piece is a function
   inside its view, or the second form.
 - **Purpose:** each step down costs its caller more: a key, an event's handler, a closure drawn
-  again at every render of the caller; and state cut in two must be handed back and forth.
+  again at every render of the caller; and state cut in two must be handed back and forth. A slot
+  for what the component knows leaves its reader two files for one state.
 - **Tier:** form.
 
 ### url-printed-by-its-route
