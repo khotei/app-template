@@ -34,6 +34,10 @@ paths:
 - **Requirement:** it has no `refetchInterval`. What must stay fresh (the newest records, a reply
   under way) is a query of its own, joined to the pages where the view reads both.
 - **Applicability:** effect/ui in Effect 4. A list short enough to read whole is one plain query.
+  - The newest records, where this user's own Commands alone add them, may be kept fresh by the
+    `invalidates` of those Commands in place of a query of their own: each act then reads the held
+    pages again once. A record that others add too (another user, the server's own work), or one
+    that is polled, stays a query of its own.
 - **Purpose:** each refetch reads every page held again, one after another from the first: a poll
   of a list scrolled thirty pages back sends thirty requests a tick.
 - **Tier:** strict.
