@@ -3,14 +3,15 @@ import { Component, UiSchema } from 'effect/ui'
 import { Html, HtmlCommand } from 'effect/ui/html'
 
 import { MessageLength } from '@app-template/ui/chat'
+import { FieldBox, FieldWell, Icon, IconButton, InlineAlert } from '@app-template/ui/web-kit'
+
 import {
   AskDelivery,
   type AskFormLogic,
   AskFormMessage,
   AskFormPolicy,
-  AskText,
-} from '@app-template/ui/headless/chat'
-import { FieldBox, FieldWell, Icon, IconButton, InlineAlert } from '@app-template/ui/web-kit'
+} from '#chat/elements/ask-form/ask-form.logic'
+import { AskText } from '#chat/elements/ask-form/ask-text'
 
 /** Those of the form's messages named `Tag`, which a piece of it sends. */
 type Sent<Tag extends (typeof AskFormMessage.Type)['_tag']> = Extract<

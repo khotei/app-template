@@ -59,8 +59,8 @@ process dies between the commit and the send, the event is lost and the Run stay
   so the backend and the browser both load it.
 - `application/core/` is the backend: `modules/` the use cases, `kernel/` the tables, settings and
   language model client, `queues/` the queues with their handlers, `packages/` generic clients.
-- `application/ui/` is what any interface shares: `modules/` reads the api, `headless/` holds screen
-  state with no drawing, `kernel/` the api's client, `packages/` the settings and the visual kit.
+- `application/ui/` is what any interface shares: `modules/` reads the api, `headless/` holds queries,
+  commands and texts, `kernel/` the api's client, `packages/` the settings and the visual kit.
 - `api/` is the HTTP contract. The server implements it and the web's client is built from it.
 - `apps/` holds the three processes, which only connect the parts and start.
 - `runtime/` declares the database, the queues and the processes with Alchemy, which creates them on
@@ -137,7 +137,7 @@ caller: `UserChatController` does plain reads and edits itself, and passes the r
 | Queue handler | `application/core/queues/chat/` | `ReplyToMessageHandler` |
 | HTTP contract, its handler | `api/rest/chat/`, `apps/server/chat/` | `ChatHttp`, `ChatHandler` |
 | Interface's api calls | `application/ui/modules/core/chat/infra/` | `ChatRepository` |
-| Screen state, commands, texts | `application/ui/headless/core/chat/` | `ChatLogic`, `AskMessage` |
+| Queries, commands, texts | `application/ui/headless/core/chat/` | `ListMessages`, `AskMessage` |
 | The web's pieces | `apps/web/modules/core/chat/` | `AskForm`, `Reply` |
 | What a page shows | `apps/web/features/chat/`, `new-chat/` | `Chat`, `NewChatForm` |
 | Cloud resource | `runtime/resources/`, its kind in `runtime/templates/` | `Database` |

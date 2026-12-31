@@ -4,12 +4,12 @@
 - The `memo` of the web's build in `runtime` lists the folders the page is built from: one it does
   not list leaves the old web on a deploy.
 - Outer to inner: `app/` → `pages/` → `features/` → `modules/`. The business rules are in `domain/`,
-  their models and the checks of a draft in `application/ui/modules`, their queries, Commands,
-  screens' states and texts in `application/ui/headless`, the look in `web-kit` of
-  `application/ui/packages`. A module of the web puts these together, a feature composes modules for
-  one use, a page composes features, and takes a module's piece itself where no feature adds to it.
-  One import goes up: a link anywhere is printed by the route union in `pages/`, so that file
-  imports nothing of the web and is the one file of `pages/` a feature imports.
+  their models and the checks of a draft in `application/ui/modules`, their queries, Commands and
+  texts in `application/ui/headless`, the look in `web-kit` of `application/ui/packages`. A module
+  of the web puts these together, a feature composes modules for one use, a page composes features,
+  and takes a module's piece itself where no feature adds to it. One import goes up: a link anywhere
+  is printed by the route union in `pages/`, so that file imports nothing of the web and is the one
+  file of `pages/` a feature imports.
 - `app/` starts the web:
   - `bootstrap/`, the web's two entries, each a call of `bootstrap/web` of `application/ui/kernel`
     with the web's root and routes: `browser.ts`, linked by `index.html`, and `server.ts`, which
@@ -33,24 +33,23 @@
   drawn, reached by its `index.ts` as `#<module>`. It takes the type and the name of the module of
   `application/ui/headless` it draws, and composes that one, its models and `web-kit`; `api-failure`
   alone takes of effect/ui's kit the provider it sends its notices to. Each of its parts has a
-  folder `elements/<element>/`, its `.component` and `.view` together, named as the folder of its
-  logic in `application/ui/headless` where it has one. It knows no route, page or feature: it leaves
-  out the place, the gaps around it and a text one page alone says, and exports the parts of a ready
-  piece beside it (`AskForm` and its `AskFormBox`).
+  folder `elements/<element>/`, its `.component`, `.view`, `.logic` and `-text` together. It knows
+  no route, page or feature: it leaves out the place, the gaps around it and a text one page alone
+  says, and exports the parts of a ready piece beside it (`AskForm` and its `AskFormBox`).
 - A feature `features/<name>/` is a use of modules for one place, what changes together and could be
   removed alone, reached by its `index.ts` as `#features/<name>`: what stands where, in which state,
-  and what this place adds (`Suggestions` under the form of a new chat). At its top stand that index
-  and its `.component`; a part it adds has a folder `elements/<element>/`. No feature imports
-  another: a state two need is in `application/ui/headless`, a piece two need is a module's, or
+  and what this place adds (`Suggestions` under the form of a new chat). At its top stand that
+  index, its `.component` and the `.logic` its parts share; a part it adds has a folder
+  `elements/<element>/`. No feature imports another: a state or a piece two need is a module's, or
   `web-kit`'s where it says nothing of a module, and the page draws them side by side.
-- A new module adds its two lines to the `imports` of `package.json`, a new feature one, and each its
-  own to the web's zones in the `[lint]` of `bunfig.toml`.
-- A `.component` of a module or a feature stands over a logic, a query or a Command of
-  `application/ui/headless`, adds what the browser alone does (focus, scroll), and is provided its
-  layers with `{ server: false }`, so the browser alone asks the api, at the address a browser
-  reaches it at. A `.view` is given all it shows, a component beside it among it. A state with no
-  view stays in `application/ui/headless`, so the web has no `.logic`. A notice hears by itself what
-  it tells of (`ApiFailure`).
+- A new module adds its two lines to the `imports` of `package.json`, a new feature one, and each
+  its own to the web's zones in the `[lint]` of `bunfig.toml`.
+- A `.component` of a module or a feature stands over the queries and Commands of
+  `application/ui/headless` and is provided its layers with `{ server: false }`, so the browser
+  alone asks the api, at the address a browser reaches it at. A `.view` is given all it shows, a
+  component beside it among it. A `.logic` draws nothing: a component's logic that
+  `shared-logic-names-no-renderer` sets apart, or the pure rules of what a screen shows. A notice
+  hears by itself what it tells of (`ApiFailure`).
 - At the web's root are `index.html`, as effect/ui's Vite plugin reads it at Vite's root, which
   Alchemy sets to this folder, and `styles.css` it links, Tailwind over the tokens and the pieces of
   `web-kit` of `application/ui/packages`. Of a class the lint reads the strings in `.class(…)` and

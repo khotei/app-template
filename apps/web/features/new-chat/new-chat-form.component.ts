@@ -2,9 +2,16 @@ import { Layer } from 'effect'
 import { Component } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 
-import { AskFormLogic, AskMessage, CreateChat } from '@app-template/ui/headless/chat'
+import { AskMessage, CreateChat } from '@app-template/ui/headless/chat'
 
-import { AskFormBox, AskFormKeyMessage, AskFormRoot, focusAskField, showAskNotice } from '#chat'
+import {
+  AskFormBox,
+  AskFormKeyMessage,
+  AskFormLogic,
+  AskFormRoot,
+  focusAskField,
+  showAskNotice,
+} from '#chat'
 import { Suggestions } from '#features/new-chat/elements/suggestions/suggestions.view'
 
 /** The form a first question makes its chat by, and under it what may be asked first. */

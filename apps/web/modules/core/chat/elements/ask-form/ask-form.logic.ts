@@ -2,10 +2,8 @@ import { Match, Option, Schema, String as Str } from 'effect'
 import { Command, Component, UiSchema } from 'effect/ui'
 
 import { ChatId } from '@app-template/domain/chat'
-
-import { AskRefusedError, MessageString } from '#chat'
-import { AskMessage } from '#headless/chat/commands/ask-message.command'
-import { CreateChat } from '#headless/chat/commands/create-chat.command'
+import { AskRefusedError, MessageString } from '@app-template/ui/chat'
+import { AskMessage, CreateChat } from '@app-template/ui/headless/chat'
 
 /**
  * Where the last ask of the draft stands. Of the client's errors it holds the refusals alone: one
@@ -140,7 +138,7 @@ export class AskFormPolicy {
   })
 }
 
-/** The form a user asks with, in a new chat or in one there is, without its view. */
+/** The form a user asks with, without its view: `AskForm` and the form of a new chat each draw it. */
 export const AskFormLogic = Component.define({
   events: AskFormEvent,
   message: AskFormMessage,

@@ -1,6 +1,8 @@
 import type { Html } from 'effect/ui/html'
 
-import { type ChatNews, ChatText } from '@app-template/ui/headless/chat'
+import { ChatText } from '@app-template/ui/headless/chat'
+
+import type { ChatNews } from '#features/chat/elements/chat-news/chat-news.logic'
 
 const newsTexts = {
   none: '',

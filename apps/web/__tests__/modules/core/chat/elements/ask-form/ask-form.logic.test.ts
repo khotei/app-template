@@ -2,17 +2,17 @@ import { assert, describe, it } from '@effect/vitest'
 import { Effect, Option } from 'effect'
 import { Story } from 'effect/ui/testing'
 
-import { IdentityUnknownError } from '#api-client'
-import { invalidError, otherShapeError, unreachedError } from '#api-client/testing'
-import { chatId, firstMessage, firstQuestion, runLimitError } from '#chat/testing'
-import { AskMessage } from '#headless/chat/commands/ask-message.command'
-import { CreateChat } from '#headless/chat/commands/create-chat.command'
+import { IdentityUnknownError } from '@app-template/ui/api-client'
+import { invalidError, otherShapeError, unreachedError } from '@app-template/ui/api-client/testing'
+import { chatId, firstMessage, firstQuestion, runLimitError } from '@app-template/ui/chat/testing'
+import { AskMessage, CreateChat } from '@app-template/ui/headless/chat'
+
 import {
   AskDelivery,
   AskFormLogic,
   AskFormMessage,
   AskFormPolicy,
-} from '#headless/chat/elements/ask-form/ask-form.logic'
+} from '#chat/elements/ask-form/ask-form.logic'
 
 const text = firstQuestion
 const longer = `${text} in May`

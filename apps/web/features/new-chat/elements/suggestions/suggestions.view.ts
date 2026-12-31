@@ -2,8 +2,9 @@ import { Array as Arr } from 'effect'
 import type { Component } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
-import { type AskFormLogic, AskFormMessage, AskFormPolicy } from '@app-template/ui/headless/chat'
 import { Button, Icon } from '@app-template/ui/web-kit'
+
+import { type AskFormLogic, AskFormMessage, AskFormPolicy } from '#chat'
 
 type PickedSuggestion = Extract<typeof AskFormMessage.Type, { readonly _tag: 'PickedSuggestion' }>
 

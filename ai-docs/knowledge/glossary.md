@@ -110,7 +110,7 @@ told apart. How the parts work together is on the other pages, first of all
 - **UI application**: `application/ui/modules/`, what any interface knows of the api: its models and
   its calls. An *interface* is an app people use, today `apps/web` alone.
 - **Headless layer**: `application/ui/headless/`, what an interface does on a screen without drawing
-  it: queries, commands, a screen's state and its texts. A web adds the views.
+  it: queries, commands and texts. A web adds the components, with their state.
 - **API contract**: the description of the HTTP api in `api/rest`: paths, inputs, outputs and
   errors. The server implements it, and the interfaces' client is built from it.
 - **Layer**: in code font, Effect's `Layer`, the value that builds a service from the services it
