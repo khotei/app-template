@@ -14,6 +14,7 @@ import {
 import { InlineAlert, PageFrame, Spinner } from '@app-template/ui/web-kit'
 
 import { AskForm, AskFormBroken, AssistantNote, MessageList } from '#chat'
+import { OlderMessages } from '#features/chat/components/older-messages/older-messages.component'
 import { ChatMessage } from '#features/chat/elements/chat-message/chat-message.view'
 import { ChatNewsLine } from '#features/chat/elements/chat-news/chat-news.view'
 import { PagesRoute } from '#pages/pages.route'
@@ -77,7 +78,21 @@ export const ChatNoDeps = Html.component({
       content: [
         h.div.class('flex grow flex-col gap-6 pt-3 pb-6 md:pt-6').children(
           ChatNewsLine(h, news),
-          MessageList(h)
+          Option.match(presentation.nextCursor, {
+            onNone: () => false as const,
+            onSome: (from) =>
+              OlderMessages(h, {
+                fallback: () =>
+                  Notice.children(InlineAlert(h, `${ChatText.olderUnavailable} Reload the page.`)),
+                key: from,
+                props: {
+                  chatId: h.props.chatId,
+                  from,
+                  takesRead: ChatPresentationPolicy.isOpenToRead(presentation),
+                },
+              }),
+          }),
+          MessageList(h, { label: 'Newest messages' })
             .class('gap-6')
             .children(Arr.map(presentation.messages, (message) => ChatMessage(h, message))),
           ChatPresentation.match(presentation, {

@@ -15,7 +15,7 @@ The rows that show what a change touches; after an upgrade, every row:
 | the assistant, its prompts or `application/core/kernel/llm` | S3–S5, F1, F3, E6 |
 | the usage, a price or a limit | S3, S9, S10, R3–R5, R12, F3, F4, F10, E6 |
 | the api's contract or its handlers | S1–S8, S10–S13, S16, R1–R11, E1, E3–E5, E7, E8 |
-| the web | S11, S13–S15, S17, R14, R15, F8 |
+| the web | S11, S13–S15, S17, S18, R14, R15, F8 |
 | a line of the logs | F1, F3–F6, F10 |
 | a queue, its handler or its poll | S3–S5, F1–F5, F10, M1–M3 |
 | the stack, a template or the settings | S1, S3, S11, R12, M1–M3, M5 |
@@ -121,6 +121,7 @@ log's level is the code's: under `make app-start` the terminal shows every line 
 | S15 | A chat in the browser | the web's address, the network tab open: type "Plan a weekend in Lisbon" and press Enter; once the reply is there ask "And in Porto?"; reload the page | the address becomes `/chats/<id>`; the question at the right, "Thinking" under it, then the reply, with one `GET …/messages` about every 2 s until it is there and none after; the second question stands at once and the field is empty, the cursor still in it; after the reload the same four messages, and `POST /identity` before anything of the chat | 2 | holds, 2026-12-29 |
 | S16 | A Cancel | on processes started by hand with no worker: `create a 'Hi'`; `req a POST "/chats/<id>/runs/<run>/cancel"` twice; then an `ask`; at the end `req a DELETE "/chats/<id>"`, as its events wait in the queues and the next start with a worker would answer them, billed | 200 with the Run `cancelled`, then 409 `RunFinishedError`; the ask is 202 | 0 | holds, 2026-12-29 |
 | S17 | The side panel | in a window 1440 px wide, S15's chat: press the button at the panel's top, hover the icon under it, press that icon, then Back; reload the page. In one 390 px wide, that chat: press the button at the top, then Escape; open it again and press beside it; again, and swipe it left; again, and press New chat | open beside the chat, "App Template", New chat and "Guest" in it; narrowed by its button to a rail of icons, "New chat" in a tip; still a rail on `/` and back in the chat; open after the reload. On the phone a drawer from the left over a darkened page; each of the four closes it, the first three with the focus back on the button, New chat on `/` with the cursor in the field | 0 | holds, 2026-12-29 |
+| S18 | A long chat scrolled up | a chat of 70 messages of the browser's user, put into the stage's database, open in a window 1440 px wide, the network tab beside it: scroll up slowly, then at once to the very top; reload, go to New chat and Back, scroll to the very top; reload, set the network to Offline, scroll to the very top, set it back, then press Try again by the keyboard; the same in a window 390 px wide | `GET …/messages` once as the chat opens and once with a `cursor` as each top comes near, 30, 30 and 10 messages, none after; the text in sight stays where it was as each page comes; after Back the older messages are read on to the first one; offline "Older messages could not be read." and Try again in sight over the messages, not asked for again by itself once back online; after the press the page, and PageUp scrolls on | 0 | not run yet |
 
 ### Refusals
 

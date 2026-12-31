@@ -85,6 +85,17 @@ export class ChatPresentationPolicy {
       UserUnknown: () => false,
     })
 
+  /** Whether older messages can be asked for: not once the chat is gone or its user unknown. */
+  static readonly isOpenToRead = (presentation: ChatPresentation): boolean =>
+    ChatPresentation.match(presentation, {
+      Loading: () => true,
+      NotFound: () => false,
+      Ready: () => true,
+      Replying: () => true,
+      Unavailable: () => true,
+      UserUnknown: () => false,
+    })
+
   /** Whether a question can be typed: not in a chat that was never there. */
   static readonly hasForm = (presentation: ChatPresentation): boolean =>
     ChatPresentation.match(presentation, {

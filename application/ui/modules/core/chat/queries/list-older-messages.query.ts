@@ -23,6 +23,9 @@ export class ListOlderMessages extends UiHttpApi.InfiniteService<ListOlderMessag
     items: ({ items }) => items,
     key: ({ id }) => id,
     next: ({ nextCursor }) => nextCursor,
+    // A first page that failed is stale whatever the time: only a reader's own try asks for it again.
+    refetchOnConnectivity: false,
+    refetchOnVisibility: false,
     request: ({ chatId, from }, cursor) => ({
       params: { chatId },
       query: { cursor: Option.getOrElse(cursor, () => from) },

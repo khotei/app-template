@@ -11,8 +11,8 @@ import {
 } from '@app-template/ui/web-kit'
 
 /** Messages one under another. Its caller draws each and sets the space between them. */
-export const MessageList = <M>(h: Html.H<M>) =>
-  h.ol.attr('role', 'list').class('flex flex-col empty:hidden')
+export const MessageList = <M>(h: Html.H<M>, { label }: { readonly label: string }) =>
+  h.ol.attrs({ 'aria-label': label, role: 'list' }).class('flex flex-col empty:hidden')
 
 /** One message of a list, with all its caller puts under it: a note, a button, an error. */
 export const MessageItem = <M>(h: Html.H<M>) => h.li.class('flex flex-col')

@@ -130,6 +130,19 @@ describe('ChatPresentationPolicy.isOpenToAsk', () => {
   })
 })
 
+describe('ChatPresentationPolicy.isOpenToRead', () => {
+  it.each([
+    { expected: true, presentation: ChatPresentation.Loading(none) },
+    { expected: false, presentation: ChatPresentation.NotFound(long) },
+    { expected: true, presentation: ChatPresentation.Ready(long) },
+    { expected: true, presentation: ChatPresentation.Replying(long) },
+    { expected: true, presentation: ChatPresentation.Unavailable(long) },
+    { expected: false, presentation: ChatPresentation.UserUnknown(long) },
+  ])('$expected while the chat is $presentation._tag', ({ expected, presentation }) => {
+    assert.strictEqual(ChatPresentationPolicy.isOpenToRead(presentation), expected)
+  })
+})
+
 describe('ChatPresentationPolicy.hasForm', () => {
   it.each([
     { expected: true, name: 'a chat loading', presentation: ChatPresentation.Loading(none) },
