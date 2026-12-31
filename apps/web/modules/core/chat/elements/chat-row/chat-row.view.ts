@@ -21,8 +21,8 @@ export const ChatRow = <M>(
 ) => {
   const label = Option.some(ChatListText.buildReply(reply))
 
-  return RowLink(h, href)
-    .attrs({ 'aria-current': current ? 'page' : undefined, title })
+  return RowLink(h, { current, href })
+    .attr('title', title)
     .class('text-muted-foreground')
     .children(
       Match.value(reply).pipe(

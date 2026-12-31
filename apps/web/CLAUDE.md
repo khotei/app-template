@@ -24,12 +24,13 @@
     `application/ui/modules`, over the kernel's client, which no client of the web's own wraps.
 - `pages/` holds the route union, a folder for each route with its `.page`, which draws features,
   and `layout/`, the one frame every page stands in: the document's `main` and the side panel beside
-  it, a drawer on a phone, whose elements are a `.view`. A page says what it asks of the layout in a
-  constant beside it (`<page>Layout`), so the layout holds no case for a page: a new one is its
-  route, its folder and its case in the root. The layout is drawn before the user is known, by the
-  server too, so the gate it draws around its slot holds the page back and says why. What stands
-  beside the gate and calls the api waits for the user by itself, says nothing of a user not
-  recognised, and is drawn under a new `key` as the gate asks again.
+  it, a drawer on a phone, whose elements are a `.view`. The layout draws the features that stand on
+  every page (the gate, the list of chats). A page says what it asks of the layout in a constant
+  beside it (`<page>Layout`), so the layout holds no case for a page: a new one is its route, its
+  folder and its case in the root. The layout is drawn before the user is known, by the server too,
+  so the gate it draws around its slot holds the page back and says why. What stands beside the gate
+  and calls the api waits for the user by itself, says nothing of a user not recognised, and is
+  drawn under a new `key` as the gate asks again.
 - A module `modules/<type>/<module>/` is what the web knows of one subject (`chat`) wherever it is
   drawn, reached by its `index.ts` as `#<module>`. It takes the type and the name of the module of
   `application/ui/modules` it draws, and composes that one, its models and `web-kit`; `api-failure`
@@ -38,9 +39,9 @@
   the parts of a ready piece beside it (`AskForm` and its `AskFormBox`).
 - A feature `features/<name>/` is a use of modules for one place, what changes together and could be
   removed alone, reached by its `index.ts` as `#features/<name>`: what stands where, in which state,
-  and what this place adds (`Suggestions` under the form of a new chat). At its top stands that index
-  alone, as in a module. No feature imports another: a piece two need is a module's, or `web-kit`'s
-  where it says nothing of a module, and the page draws them side by side.
+  and what this place adds (`Suggestions` under the form of a new chat). At its top stands that
+  index alone, as in a module. No feature imports another: a piece two need is a module's, or
+  `web-kit`'s where it says nothing of a module, and the page or the layout draws them side by side.
 - A module and a feature keep their parts in two folders, each only where it has one:
   - `elements/<element>/`, a `.view`: a part with a look of its own that names its subject (a
     message, a guest), over `web-kit` and, in a feature, a module's elements too. It imports no

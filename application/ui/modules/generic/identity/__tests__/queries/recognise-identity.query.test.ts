@@ -7,10 +7,8 @@ import { TestQuery } from 'effect/ui/testing'
 import { IdentityUnknownError } from '#api-client'
 import { answerDown, answerJson, scriptApi } from '#api-client/testing'
 import { RecogniseIdentity } from '#identity/queries/recognise-identity.query'
+import { answerRegistered, knownIdentityAnswers } from '#identity/testing'
 
-const identity = { userId: '01980000-0000-7000-8000-000000000001' }
-const registered = answerJson(identity, 201)
-const known = answerJson(identity)
 const identityUnknown = Schema.encodeSync(IdentityUnknownError)(new IdentityUnknownError())
 const unknown = answerJson(identityUnknown, 401)
 
@@ -34,7 +32,7 @@ const Reader = Component.define({
 
 describe('RecogniseIdentity', () => {
   it.effect('has the api recognise the user, then reads them by their cookie', () => {
-    const api = scriptApi({ 'GET /identity': [known], 'POST /identity': [registered] })
+    const api = scriptApi(knownIdentityAnswers)
     return Effect.gen(function* () {
       yield* RecogniseIdentity.get({})
 
@@ -45,7 +43,7 @@ describe('RecogniseIdentity', () => {
   it.effect(
     'has the api recognise the user once, though another reads it an hour later too',
     () => {
-      const api = scriptApi({ 'GET /identity': [known], 'POST /identity': [registered] })
+      const api = scriptApi(knownIdentityAnswers)
       return Effect.gen(function* () {
         yield* watchRecognition
         yield* RecogniseIdentity.get({})
@@ -60,7 +58,7 @@ describe('RecogniseIdentity', () => {
   )
 
   it.effect('fails as the user unknown where the browser kept no cookie', () => {
-    const api = scriptApi({ 'GET /identity': [unknown], 'POST /identity': [registered] })
+    const api = scriptApi({ 'GET /identity': [unknown], 'POST /identity': [answerRegistered] })
     return Effect.gen(function* () {
       const error = yield* Effect.flip(RecogniseIdentity.get({}))
 
@@ -97,7 +95,7 @@ describe('RecogniseIdentity', () => {
   })
 
   it.effect('asks nothing as a server renders its reader, whoever provides it', () => {
-    const api = scriptApi({ 'GET /identity': [known], 'POST /identity': [registered] })
+    const api = scriptApi(knownIdentityAnswers)
     const layer = RecogniseIdentity.layer.pipe(Layer.provide(api.layer))
     return Effect.gen(function* () {
       yield* Renderer.prerender(Component.provide(Reader, layer), {})

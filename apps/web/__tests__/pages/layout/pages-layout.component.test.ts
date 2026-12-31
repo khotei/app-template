@@ -42,7 +42,7 @@ describe('PagesLayout', () => {
   it.effect.each([
     { lists: [], name: 'no list of chats in a rail', on: 'rail' as const },
     {
-      lists: [{ key: 'panel 1', props: { path: '/' } }],
+      lists: [{ path: '/' }],
       name: 'the list in an open panel',
       on: 'open' as const,
     },
@@ -51,7 +51,7 @@ describe('PagesLayout', () => {
       const scene = yield* openLayout(on)
 
       assert.deepStrictEqual(
-        Arr.map(Scene.children(scene.view, ChatList), ({ key, props }) => ({ key, props })),
+        Arr.map(Scene.children(scene.view, ChatList), ({ props }) => props),
         lists,
       )
     }),

@@ -33,8 +33,12 @@ const Brand = <M>(h: Html.H<M>, { narrow }: { readonly narrow: boolean }) =>
     .class('flex items-center gap-3 text-label font-semibold')
     .children(BrandMark(h), h.span.class(narrow && 'sr-only').children(appName))
 
+/** An act more than a place: it is not marked on the home page either. */
 const NewChatRow = <M>(h: Html.H<M>) =>
-  RowLink(h, PagesRoute.Home.href()).children(Icon(h, 'squarePen', { stroke: 'thin' }), newChatName)
+  RowLink(h, { current: false, href: PagesRoute.Home.href() }).children(
+    Icon(h, 'squarePen', { stroke: 'thin' }),
+    newChatName,
+  )
 
 /** The user's chats, in the one box of the panel that scrolls, whose sides leave room for a row's mark. */
 const Chats = <M, C extends View.Content<M, unknown>>(h: Html.H<M>, chats: C) =>

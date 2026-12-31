@@ -197,8 +197,7 @@ export const ChatListNoDeps = ChatListDef.make({
   view: (h) =>
     h.div
       .ref(listRef)
-      .attr('tabindex', '-1')
-      .class('flex flex-col gap-2')
+      .attrs({ 'aria-label': ChatListText.label, role: 'group', tabindex: '-1' })
       .children(
         ...IdentityPresentation.match(IdentityPresentationPolicy.build(h.queries.recognition), {
           ApiFailed: () => [],

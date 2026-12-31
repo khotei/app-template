@@ -37,11 +37,13 @@ import {
   apiFirstMessageAt,
   apiSecondMessage,
   apiSureMessage,
+  apiTitledChatAt,
   chatNotFoundError,
   firstQuestion,
   messagesPath,
   secondQuestion,
 } from '@app-template/ui/chat/testing'
+import { answerRegistered, knownIdentityAnswers } from '@app-template/ui/identity/testing'
 
 import { Root, RootNoDeps } from '#app/root/root.component'
 import { RootLayer } from '#app/root/root.layer'
@@ -65,8 +67,6 @@ const layerBrowserTest = (url: string, fetch: ReturnType<typeof scriptApi>['fetc
     Layer.provideMerge(TestHost.layer()),
   )
 
-const identity = { userId: '01980000-0000-7000-8000-000000000001' }
-const answerRegistered = answerJson(identity, 201)
 const answerUnknown = answerJson(
   Schema.encodeSync(IdentityUnknownError)(new IdentityUnknownError()),
   401,
@@ -76,17 +76,9 @@ const answerReplied = answerJson([apiFirstMessageAt('completed'), apiSureMessage
 
 /** The answers of an api that knows the user, the chat's messages read as `messages`. */
 const knownUser = (...messages: ReadonlyArray<ApiAnswer>) => ({
-  'GET /identity': [answerJson(identity)],
-  'POST /identity': [answerRegistered],
+  ...knownIdentityAnswers,
   [reads]: messages,
 })
-
-/** `apiChat` once it is titled and its reply is there. */
-const apiLisbonChat = {
-  ...apiChat,
-  run: apiFirstMessageAt('completed').run,
-  title: 'Weekend in Lisbon',
-}
 
 /** What the side panel asks for beside every page, however often: a user with no chats. */
 const panelAnswers = {
@@ -379,7 +371,7 @@ describe('Root', () => {
     it.effect('of a phone closes by the row of the chat that is open', () => {
       const { fetch } = scriptPage({
         ...knownUser(answerReplied),
-        'GET /chats': [answerJson({ items: [apiLisbonChat], nextCursor: null })],
+        'GET /chats': [answerJson({ items: [apiTitledChatAt('completed')], nextCursor: null })],
       })
       return Effect.gen(function* () {
         const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
@@ -485,7 +477,7 @@ describe('Root', () => {
       const { fetch } = scriptApi({
         ...knownUser(answerStarted, answerReplied),
         'GET /chats': [answerJson({ items: [apiChat], nextCursor: null })],
-        [`GET /chats/${chatId}`]: [answerJson(apiChat), answerJson(apiLisbonChat)],
+        [`GET /chats/${chatId}`]: [answerJson(apiChat), answerJson(apiTitledChatAt('completed'))],
         'POST /chats': [answerJson(apiChat, 201)],
       })
       return Effect.gen(function* () {
@@ -494,7 +486,7 @@ describe('Root', () => {
 
         yield* play.click(send)
         yield* play
-          .expect(HtmlLocator.role('link', { name: /^The assistant is replying/ }))
+          .expect(HtmlLocator.role('link', { name: /^The assistant is replying\s*Untitled chat$/ }))
           .toHaveAttribute('aria-current', 'page')
         yield* TestClock.adjust('2 seconds')
 

@@ -18,12 +18,13 @@ import {
 } from '@app-template/ui/api-client/testing'
 import { ListChats } from '@app-template/ui/chat'
 import {
-  apiChat,
+  apiOlderChat,
   apiTitledChatAt,
   olderChat,
   titledChat,
   titledChatAt,
 } from '@app-template/ui/chat/testing'
+import { knownIdentityAnswers } from '@app-template/ui/identity/testing'
 
 import {
   ChatList,
@@ -60,24 +61,15 @@ const said = region.pipe(Locator.and(Locator.text(/./)))
 
 /** The list over an api that knows the user, and gives `pages` in their order. */
 const playList = (pages: NonNullable<Parameters<typeof scriptApi>[0][string]>) => {
-  const { userId } = apiChat
-  const { layer } = scriptApi({
-    'GET /chats': pages,
-    'GET /identity': [answerJson({ userId })],
-    'POST /identity': [answerJson({ userId }, 201)],
-  })
+  const { layer } = scriptApi({ ...knownIdentityAnswers, 'GET /chats': pages })
   return HtmlPlay.make(Component.provide(ChatList, layer), { path: chat })
 }
 
-const apiAt = (id: string, title: string) => ({
-  ...apiChat,
-  id,
-  run: { ...apiChat.run, assistantMessageId: apiChat.run.userMessageId, status: 'completed' },
-  title,
-})
-const apiPortoChat = apiAt('0192d4e0-7b3a-7c00-8000-000000000021', 'A day in Porto')
-const apiLisbonChat = apiAt(chatId, 'Weekend in Lisbon')
-const apiQueueChat = apiAt(olderChat.id, 'A queue on SQS or in Postgres')
+const apiPortoChat = {
+  ...apiTitledChatAt('completed'),
+  id: '0192d4e0-7b3a-7c00-8000-000000000021',
+  title: 'A day in Porto',
+}
 
 const Refresh = Command.make('Refresh', {}, () => ListChats.invalidate())
 const ListAndRefreshMessage = UiSchema.TaggedEnum({ ClickedRefresh: {} })
@@ -167,6 +159,8 @@ describe('ChatList', () => {
         .toHaveText('Weekend in Lisbon')
         .expect(currentLink)
         .toHaveAttribute('href', chat)
+        .expect(currentLink)
+        .toHaveAttribute('title', 'Weekend in Lisbon')
     }),
   )
 
@@ -197,13 +191,11 @@ describe('ChatList', () => {
   )
 
   it.effect('marks a chat again once a later read of the list says a reply is to come', () => {
-    const { userId } = apiChat
     const answerPage = answerJson({ items: [apiTitledChatAt('started')], nextCursor: null })
     const { layer } = scriptApi({
+      ...knownIdentityAnswers,
       'GET /chats': [answerPage, answerPage],
       [`GET /chats/${chatId}`]: [answerJson(apiTitledChatAt('completed')), unanswered],
-      'GET /identity': [answerJson({ userId })],
-      'POST /identity': [answerJson({ userId }, 201)],
     })
     return Effect.gen(function* () {
       const play = yield* HtmlPlay.make(Component.provide(ListAndRefresh, layer), {})
@@ -266,6 +258,8 @@ describe('ChatList', () => {
       scene
         .loaded('chats', [bothChatsPage])
         .loadFailed('chats', unreachedError)
+        .expect(region)
+        .toHaveCount(2)
         .expect(said)
         .toHaveText('Your chats could not be read.')
         .expect(Locator.text(/Your chats could not be read\..*Weekend in Lisbon/))
@@ -280,6 +274,8 @@ describe('ChatList', () => {
         .toBeAbsent()
         .expect(loading)
         .toHaveCount(1)
+        .expect(region)
+        .toHaveCount(2)
         .expect(row)
         .toHaveCount(2)
     }),
@@ -304,9 +300,12 @@ describe('ChatList', () => {
   it.effect('has the focus on the last chat read as the older ones are asked for again', () =>
     Effect.gen(function* () {
       const play = yield* playList([
-        answerJson({ items: [apiPortoChat, apiLisbonChat], nextCursor: olderChat.id }),
+        answerJson({
+          items: [apiPortoChat, apiTitledChatAt('completed')],
+          nextCursor: olderChat.id,
+        }),
         answerDown,
-        answerJson({ items: [apiQueueChat], nextCursor: null }),
+        answerJson({ items: [apiOlderChat], nextCursor: null }),
       ])
       yield* play.mounted(HtmlMount.OnScreen, true)
       yield* play.focus(tryAgain)
@@ -323,14 +322,14 @@ describe('ChatList', () => {
     Effect.gen(function* () {
       const play = yield* playList([
         answerDown,
-        answerJson({ items: [apiLisbonChat], nextCursor: null }),
+        answerJson({ items: [apiTitledChatAt('completed')], nextCursor: null }),
       ])
       yield* play.focus(tryAgain)
 
       yield* play.click(tryAgain)
 
       yield* play.expect(row).toHaveCount(1)
-      yield* play.expect(Locator.attr('tabindex', '-1')).toBeFocused()
+      yield* play.expect(HtmlLocator.role('group', { name: 'Your chats' })).toBeFocused()
     }).pipe(Effect.provide(TestHost.layer())),
   )
 

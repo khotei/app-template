@@ -5,12 +5,11 @@ import { Html } from 'effect/ui/html'
 import { HtmlLocator, HtmlPlay } from 'effect/ui/html/testing'
 import { Locator, TestHost } from 'effect/ui/testing'
 
-import { answerDown, answerJson, scriptApi } from '@app-template/ui/api-client/testing'
+import { answerDown, scriptApi } from '@app-template/ui/api-client/testing'
+import { answerRegistered, knownIdentityAnswers } from '@app-template/ui/identity/testing'
 
 import { IdentityGate } from '#features/identity'
 import { IdentityRecognition } from '#identity'
-
-const identity = { userId: '01980000-0000-7000-8000-000000000001' }
 
 /** The gate, and beside it what waits for the user too, as a side panel's list does. */
 const GateAndNeighbour = Html.component({
@@ -30,8 +29,8 @@ const GateAndNeighbour = Html.component({
 describe('IdentityGate', () => {
   it.effect('shares one recognition with what stands beside it, by another try too', () => {
     const { calls, layer } = scriptApi({
-      'GET /identity': [answerJson(identity)],
-      'POST /identity': [answerDown, answerJson(identity, 201)],
+      ...knownIdentityAnswers,
+      'POST /identity': [answerDown, answerRegistered],
     })
     return Effect.gen(function* () {
       const play = yield* HtmlPlay.make(Component.provide(GateAndNeighbour, layer), {})
