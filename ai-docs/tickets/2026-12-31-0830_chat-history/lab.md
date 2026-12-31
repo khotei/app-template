@@ -213,12 +213,13 @@ Two sizes: nothing between them is worth a row. Recommended: minimal.
 |---|---|---|---|---|
 | L1 | `GET /chats/:chatId/messages` by pages · visible: a seeded chat of 70 reads `30 30 10` in Chrome. On the lab's branch alone the web shows the newest 30 until L3 | minimal | build | in progress |
 | L2 | The module of `application/ui`, no screen · visible: its unit tests; in Chrome a chat of 30 grows past 30 as one asks | minimal | build | in progress |
-| L3 | The web plugs it in · visible in Chrome: scroll up a long chat, a failed page and its button, a short first page | minimal | build | todo |
+| L3 | The web plugs it in · visible in Chrome: scroll up a long chat, a failed page and its button, a short first page | minimal | build | in progress |
 | L4 | The wait by the Run · visible in Chrome's network tab: one small read every 2 s, then one page | right | build | todo |
 | L5 | A gap filled down to the held page · visible in Chrome: 40 messages from another tab, and one who scrolled up keeps their place | hard | build | todo |
 
-Resume: L2, built and reviewed; its check in Chrome and its push wait. L1 is built, reviewed and merged with `main` (L1.8); its e2e on that merge, its push and
-its PR wait for the owner's word. Reread `.claude/skills/lab/SKILL.md`, `step.md`, `branches.md`, `review.md`.
+Resume: L3, its code. L1 and L2 are built and reviewed; their e2e on the new `main`, their check in Chrome,
+their push and PRs wait for the owner's word. Reread `.claude/skills/lab/SKILL.md`, `step.md`, `branches.md`,
+`review.md`.
 
 ## L1 — `GET /chats/:chatId/messages` by pages
 
@@ -668,6 +669,280 @@ reads two ways here, and each later review raises it again.
   refused again, so it says so with no button.
 - `[N:ai]` The cost of a finite `staleTime` in L2.3's message holds only once that time has passed.
 - `[N:ai]` The check in Chrome waits for the push, as it runs on the owner's Mac.
+
+## L3 — the web loads older messages on scroll
+
+### Shape
+
+Drawn from a trial of the whole step in a copy of the tree, played on the real page in Chromium over a
+scripted api (70 messages, 30 a page; 1280 × 800 and 390 × 844). `make typecheck` and `make lint` were green
+and `make test-unit` passed 886, 24 of them new. Of `make docs` the Markdown lint ran, not the links. `make
+migration-check` and the e2e were not run.
+
+`Already there:`
+- `ListOlderMessages`, `OlderMessagesPresentation` and its policy, `ChatText.olderUnavailable`, `nextCursor`
+  of `ChatPresentation` (L2), and `ChatMessage` with its Copy and its Markdown, which the older list draws as
+  it is.
+- `LoadMore` and `LoadStatus` of the lab `chat-list` (`origin/feat/chat-list-L3`, 49b9f247).
+- `PageFrame` with `opensAt: 'end'`, which needs no change.
+
+`Decisions:`
+
+1. **The text moves where the older part ends in a refusal, against the Intent's "stays in place".** Only for
+   a reader at the very top: 14 px up for `NotFound` and `Invalid`, 84 px for `UserUnknown`, and 70 px as the
+   chat's own read then says it is gone. Taken, as nothing can come there any more: the other way is 84 px
+   left empty for good. A page that comes or fails, and a retry, move it by 0 px.
+2. **Two form rules bent.**
+   - `parent-spaces-its-children`, and `LoadStatus`' "Its caller leaves no gap beside it": `Chat`'s `gap-6`
+     counts the edge at `end` too, so a long chat read to its start has 24 px more above its first message.
+     The one class that takes it away is a negative margin on a child, which the same rule refuses;
+     `empty:absolute` takes a box between `absolute` and the flow, at which Chrome drops the anchoring
+     (Context).
+   - `change-unasked-is-announced`: a page that comes is not announced (`Later`).
+3. **The side `bottom` of `LoadMore` has no reader on this branch** (`minimal-inside-each-unit` calls that
+   dead code). It waits for `chat-list`'s call, which names no side (`Later`). Cost: one row of a table.
+4. **No unit case can see `unanchored` or the room the edge keeps**: no driver lays out a page. The proof is
+   the visible check and the new row S18 of `ai-docs/regression.md`, `not run yet`.
+5. First of its kind on this branch: `OlderMessages`, `LoadMore`, `LoadStatus`. Their neighbours stand on
+   `origin/feat/chat-list-L3`.
+6. **`LoadMore` gains one option, `side: 'bottom' | 'top'`, `'bottom'` by default**: where its strip hangs,
+   and at the top the room of all it can say while more may come. Without that room, one at the very top as a
+   page failed saw 16 px of the button and none of the words (seen).
+7. **`ReachedOlder` both sets `reached` and calls `$.loadMore`.** The plainer `reached ? loadMore : evolve`
+   stops on a return to a chat whose older pages are cached: `idle` follows `idle`, the strip stays, and
+   `OnScreen` repeats no value. Run: 60 messages on return and none asked for at the very top, where the draft
+   reads on to 70. Cost: such a return reads one page more. `query-asks-by-its-args` holds: `args` start the
+   first read and `loadMore` joins it, one request.
+8. **`ListOlderMessages` is not asked again as the tab is shown or back online.** A first page that failed is
+   stale whatever `staleTime` says (`Query.ts:5798`), so it was asked for again unseen, and the focus on Try
+   again fell to `body` (seen; now neither). A later page never was. Cost: back online, the reader presses Try
+   again.
+9. No data-model row, no case of a kind never deferred.
+10. `Assumed:` lines: two `open`, five `decided`, below. No question.
+
+**What the runs showed**
+
+| Case, at both widths | Shift of the first visible message |
+|---|---|
+| a page comes, its reader 224 to 320 px below the top | 0 px |
+| the same, at the very top, the first page and a later one | 0 px |
+| a page fails, Try again is pressed, the page comes, all at the very top | 0 px |
+| an ask while scrolled up in the older part, its question, then its reply | 0 px |
+| the older part ends in `NotFound` or `Invalid`, its reader at the very top | 14 px up |
+| the same in `UserUnknown`: the room goes | 84 px up |
+| an older page says 404, then the chat's own read does, its reader at the very top | 70 px up |
+| control: `unanchored` inside `LoadMore`, not on the box around it (desktop, first page, then the second) | 6543 px, 2097 px |
+| control: the browser may hold the scroll by the edge (desktop, first page) | 6543 px |
+| control: the root of `OlderMessages` has a box (desktop, first page, then the second) | 6543 px, 2097 px |
+| control: `focus` with no `preventScroll`, the oldest message longer than the window (phone) | 120 px |
+
+- A first page of 2 messages, 70 in the chat: the page goes on by itself, `GET, 68, 66` on the desktop (6
+  drawn) and `GET, 68` on the phone (4), until the window is full. With 3 in the chat it reads the last one
+  and stops.
+- 70 messages: 30, 60, 70 drawn, three reads, none after the last. A failed page is asked for once, never
+  again by itself. Its `role="status"` is one node from before the text until after the retry.
+- While a reply is awaited the newest page was read 3 times in 6.5 s and `OlderMessages` was drawn 0 times.
+- The chat gone at a poll: 61 messages stay, no older page is asked for, "Chat not found." stands once.
+- An older page says 404, then the chat's own read: "Chat not found." stands once, in the chat's own place.
+- A return by Back with 60 messages read: 30 are drawn, then all 70 at the top, by one request for the last
+  page. With pages of 2 short messages: 12 before, 14 on return with nothing scrolled, 20 at the top.
+- The tab hidden and shown, or offline and online, over a failed page, the first or a later one: no older page
+  is asked for and the focus stays on Try again.
+- Copy of an older reply gives its Markdown as written, and its markup equals a newest reply's.
+- The `fallback` never showed as the page opened. `ChatNewsLine` stays the first child, out of the flow:
+  nothing moved by it in any run.
+- To Chromium's accessibility tree: `group: Older messages`, `list: Older messages` of 30, `list: Newest
+  messages` of 30.
+
+**Rows** (`K/` is `application/ui/packages/web-kit/`, `C/` `application/ui/modules/core/chat/`, `W/`
+`apps/web/features/chat/`; "theirs" is `origin/feat/chat-list-L3`)
+
+| Unit | Change | Neighbour | Lost without it |
+|---|---|---|---|
+| `LoadStatus`, `K/elements/load-status/load-status.view.ts` | theirs, byte for byte | first of its kind on this branch, searched: `LoadStatus\|OnScreen` | no failure said |
+| `LoadMore`, `K/elements/load-more/load-more.view.ts` | theirs, with `side` | the same | nothing asks for a page |
+| `unanchored`, `K/styles.css` | new `@utility`: `overflow-anchor: none`, which the lint refuses in brackets | `lit-ground`, `styles.css` | 6543 px |
+| `K/index.ts` | exports both, in the lines theirs has | itself | |
+| `C/index.ts` | exports `ListOlderMessages`, `OlderMessagesPresentation`, its policy | itself, `:3,12` | |
+| `ListOlderMessages` | `refetchOnConnectivity: false`, `refetchOnVisibility: false` | itself, `list-older-messages.query.ts:14` | the focus falls to `body`, a request nobody asked for |
+| `ChatPresentationPolicy.isOpenToRead` | new static: false in `NotFound` and `UserUnknown` | `isOpenToAsk`, `chat-presentation.logic.ts:78` | a chat that is gone goes on being asked |
+| `MessageList`, `apps/web/modules/core/chat/elements/message/message.view.ts` | takes its `label`, which it writes itself | itself, `:14` | a list with no name |
+| `OlderMessages`, `OlderMessagesNoDeps`, `W/components/older-messages/older-messages.component.ts` | new | `ChatList` of theirs, `chat-list.component.ts` | the step |
+| `Chat` | draws it above its list while there is a cursor | itself, `chat.component.ts:80` | the step |
+| S18, `ai-docs/regression.md` | new row, and its id in the row "the web" | S17, `:123` | no proof kept of what no unit case sees |
+
+```ts
+// load-more.view.ts: what differs from theirs, with `side = 'bottom'` in its options
+const sideLooks = {
+  bottom: { room: '', strip: 'bottom-0' },
+  top: { room: 'flex min-h-21 flex-col justify-center', strip: 'top-0' },
+} as const
+h.div.class('relative', state !== 'end' && look.room) // the strip takes `look.strip`
+
+// message.view.ts
+MessageList = <M>(h: Html.H<M>, { label }: { readonly label: string }) =>
+  h.ol.attrs({ 'aria-label': label, role: 'list' }).class('flex flex-col empty:hidden')
+
+// chat-presentation.logic.ts
+/** Whether older messages can be asked for: not once the chat is gone or its user unknown. */
+static readonly isOpenToRead: (presentation: ChatPresentation) => boolean
+
+// older-messages.component.ts
+const focusEdge = HtmlCommand.focus(edgeRef, () => Component.noop, { preventScroll: true })
+const focusOldest = HtmlCommand.focus(oldestRef, () => Component.noop, { preventScroll: true })
+
+OlderMessagesNoDeps = Html.component({
+  message: OlderMessagesMessage, // ClickedReadOlder, ReachedOlder
+  model: Schema.Struct({ reached: Schema.Boolean }),
+  props: Schema.Struct({ chatId: ChatId, from: MessageId, takesRead: Schema.Boolean }),
+  queries: {
+    older: {
+      args: ({ model, props: { chatId, from } }) => (model.reached ? { chatId, from } : undefined),
+      query: ListOlderMessages,
+    },
+  },
+  restore: false,
+}).make({
+  update: {
+    ClickedReadOlder: ($) => {
+      const { messages } = OlderMessagesPresentationPolicy.build($.queries.older)
+
+      return $.loadMore('older').run(Arr.isReadonlyArrayEmpty(messages) ? focusEdge : focusOldest)
+    },
+    ReachedOlder: ($) => $.evolve({ reached: true }).loadMore('older'),
+  },
+  …
+})
+// its edge
+h.div
+  .ref(edgeRef)
+  .attrs({ 'aria-label': 'Older messages', role: 'group', tabindex: '-1' })
+  .class('unanchored')
+  .children(LoadMore(h, { …, side: 'top', state: takesRead ? state : 'end' }))
+
+// chat.component.ts, between `ChatNewsLine` and `MessageList(h, { label: 'Newest messages' })`
+Option.match(presentation.nextCursor, {
+  onNone: () => false as const,
+  onSome: (from) =>
+    OlderMessages(h, {
+      fallback: () => Notice.children(InlineAlert(h, `${ChatText.olderUnavailable} Reload the page.`)),
+      key: from,
+      props: {
+        chatId: h.props.chatId,
+        from,
+        takesRead: ChatPresentationPolicy.isOpenToRead(presentation),
+      },
+    }),
+}),
+```
+
+What `OlderMessages` draws over its list, its root `contents`:
+
+| Case | Drawn |
+|---|---|
+| `Available`, `Loading`, `Failed`, `Ended` | `LoadMore` at `idle`, `loading`, `failed`, `end` |
+| `Invalid` | `end`, and an alert "Older messages could not be read.", no button |
+| `NotFound` | `end`, and an alert "Chat not found." |
+| `UserUnknown` | `end` alone: the notice of `ApiFailureNotifier` says it |
+| any, with `takesRead` false | `end`, and no alert, as the chat says it; the messages stay |
+
+Library constructs, at `repos/effect/packages/effect/src/ui/`:
+- `$.loadMore`: `Component.ts:896`, "after this `update`'s Model". On a list that holds nothing it reads the
+  first page alone (`Query.ts:5240`), so one line serves the first page and the next.
+- `HtmlMount.OnScreen`: `html/HtmlMount.ts:148`. `HtmlCommand.focus` and `preventScroll`:
+  `html/HtmlCommand.ts:249`, `html/Html.ts:236`.
+- `HostRefetchOptions`: `Query.ts:134`; `InfiniteOptions` extends it, `:1021`.
+
+Notes for the `implementer`:
+- `tabindex="-1"` stands on every older message, not on the oldest alone: the focus must stay on a message
+  once another is the oldest, and an element that loses its `tabindex` loses the focus (run in Chromium).
+- `min-h-21` is a failure on a phone: 8 + 16 + 8 + 44 + 8 px.
+- `unanchored` stands on the box around `LoadMore`: inside it, that box itself is what the browser holds the
+  scroll by.
+- `oldestRef` is exported for the case that compares the focus Command by its value.
+
+**Where it meets `chat-list`**
+- `load-status.view.ts` is the same file. `load-more.view.ts` is theirs plus 15 lines, 3 changed: at an
+  add/add conflict this copy is kept whole, and their call compiles as it stands, as `side` has a default. Not
+  run merged.
+- `web-kit/index.ts`: the same two lines. `styles.css`: one utility apart from theirs. `message.view.ts`:
+  another part of the file than theirs. `C/index.ts`: both sides kept.
+
+**Tests**
+- `__tests__/features/chat/components/older-messages/older-messages.component.test.ts`, new, 12 cases.
+- `__tests__/features/chat/components/chat/chat.component.test.ts`, 4 new: none over a chat with no cursor;
+  its key and `takesRead`, once true and once false; the `fallback`.
+- `C/__tests__/queries/list-older-messages.query.test.ts`, 2 rows: shown again, back online.
+- `C/__tests__/presentation/chat-presentation.logic.test.ts`, 6 rows of `isOpenToRead`.
+- Thirteen wrong forms each turned at least one red: the plainer `ReachedOlder`; the first page alone; the
+  first page asked for with the chat; no `preventScroll`; the focus always on the edge, always on the oldest;
+  the edge, and the alert, though the chat is gone; each refetch option left out; `takesRead` always true; the
+  key of the chat; `isOpenToRead` true for a user unknown.
+- No unit case sees a scroll, the room, the strip put up anew after a page, or the region as one node: the
+  visible check does.
+
+`Examples:`
+- *Older messages load as one scrolls up.* Given a chat with a cursor, when its reader is not near the oldest
+  message, then nothing is asked for; once they come near, then a page is read, and the next as they come near
+  again, the oldest shown first · `OlderMessages`, Scene.
+- *A failed page says so and can be asked for again.* Given one page read, when the next one fails, then
+  "Older messages could not be read." stands over the messages with Try again; when it is pressed, then the
+  page is read and the focus is on the message it came over · `OlderMessages`, Scene and Play.
+- *A chat that is gone keeps what was read.* Given older messages on the screen, when the chat's next read
+  says `NotFound`, then they stay and no more is offered · `Chat` and `OlderMessages`, Scenes.
+
+**Assumed**
+- `[N:ai] Assumed:` `open` where the focus goes as Try again leaves: (1) the oldest message shown, or the edge
+  while no older page is held; (2) the edge always, one ref in place of two and no `tabindex` on the messages;
+  (3) as 1, and for the first page the first message of `Chat`'s own list, by an event to it. Pick 1. After it
+  PageUp scrolls on, and Shift+Tab goes to Copy of the message just above. With no target the focus fell to
+  `body` and PageUp did nothing. Cost of 1: after a retried *first* page a Tab goes to the oldest message
+  loaded, 6415 px up; 2 would have that after every page (read, not run).
+- `[N:ai] Assumed:` `open` how two lists read: named "Older messages" and "Newest messages", or one list. Pick
+  two: one `ol` would hold the edge, its status and its button among its items. Cost: a short chat's one list
+  is called "Newest messages" too.
+- `[N:ai]` Five `decided`:
+  - `NotFound` of an older page says "Chat not found." where the page would come
+    (`query-result-drawn-in-every-outcome`). The form stays open until the chat's own next read (`Later`).
+  - The strip is theirs, 320 px, so a page is asked for 224 to 320 px before the top, not Fit's 650.
+  - Model `reached` in place of Fit's `asked: 'never' | 'reached' | 'retried'`: the button leaves, so none is
+    off.
+  - The button says "Try again", as `chat-list`'s does.
+  - Whether the chat can be read on is the module's rule, a prop to `OlderMessages`.
+
+**What later steps change of it**
+- L4: nothing in `OlderMessages` or `LoadMore`; only when `Chat` reads its newest page again.
+- L5: nothing in its code; `from` then stays the same over a gap, so the older pages are no longer dropped by
+  a new key after 30 or more missed messages.
+
+**Visible check**
+- `bun --bun vitest run --project unit apps/web/__tests__/features/chat application/ui/modules/core/chat`.
+- In Chrome, on the stage of L1's check with the chat of `seed-chat.sql` open, the network tab beside it:
+  scroll up, slowly and then to the very top. Two reads with a `cursor`; the text in sight does not move as
+  they come; `document.querySelectorAll('main ol[aria-label] > li').length` prints 30, 60, 70. Reload, set the
+  network to Offline, scroll up: the text and Try again are in sight; back online, press it.
+- Screenshots of the trial: loading, a loaded middle, a failure, at both widths.
+
+**Commits**
+1. **Draw what stands at a list's edge**: `LoadStatus`, `LoadMore`, `unanchored`. Read `LoadStatus`, then
+   `LoadMore`.
+2. **Load older messages on scroll**: `isOpenToRead`, the options of `ListOlderMessages`, the module's
+   `index.ts`, `MessageList`, `OlderMessages`, `Chat`, the tests, S18. Read `OlderMessages`, then `Chat`, then
+   the tests.
+
+**For `Later`**
+- A page that comes is not announced to a screen reader, here nor in the list of chats
+  (`change-unasked-is-announced`, form); shared with `chat-list`, as the region is their piece — `LoadStatus`
+  — open
+- The side `bottom` of `LoadMore` has no reader until `chat-list`'s call is on the same branch — `LoadMore` —
+  open
+- After a retried first page, Tab goes to the oldest message loaded, not to the one just above —
+  `OlderMessages` — open
+
+### Notes
+
+- `[N:ai]` The draft was read by the Rules and Design passes before the owner; each finding is in it.
+- `[N:ai]` The code starts before the owner's answer on this Shape, on a branch not pushed.
 
 ## Knowledge
 
