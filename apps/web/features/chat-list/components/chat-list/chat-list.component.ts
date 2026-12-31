@@ -1,4 +1,4 @@
-import { Array as Arr, Layer, Match, Option, Result, Schema } from 'effect'
+import { Array as Arr, Layer, Option, Result, Schema } from 'effect'
 import { AsyncResult } from 'effect/reactivity'
 import { Command, Component, UiSchema } from 'effect/ui'
 import { Html, HtmlCommand } from 'effect/ui/html'
@@ -14,7 +14,11 @@ import {
   type OlderChats,
   type UiChat,
 } from '@app-template/ui/chat'
-import { RecogniseIdentity } from '@app-template/ui/identity'
+import {
+  IdentityPresentation,
+  IdentityPresentationPolicy,
+  RecogniseIdentity,
+} from '@app-template/ui/identity'
 import { LoadMore, LoadStatus, Skeleton } from '@app-template/ui/web-kit'
 
 import { ChatRow } from '#chat'
@@ -57,7 +61,13 @@ const ChatListDef = Html.component({
   }),
   queries: {
     chats: {
-      args: ({ queries }) => (AsyncResult.isSuccess(queries.recognition) ? {} : undefined),
+      args: ({ queries }) =>
+        IdentityPresentation.match(IdentityPresentationPolicy.build(queries.recognition), {
+          ApiFailed: () => undefined,
+          Known: () => ({}),
+          Loading: () => undefined,
+          UserUnknown: () => undefined,
+        }),
       query: ListChats,
     },
     own: {
@@ -190,19 +200,11 @@ export const ChatListNoDeps = ChatListDef.make({
       .attr('tabindex', '-1')
       .class('flex flex-col gap-2')
       .children(
-        ...AsyncResult.matchWithError(h.queries.recognition, {
-          onDefect: () => [],
-          onError: (error, { waiting }) =>
-            waiting
-              ? Shown(h, ChatListPresentation.Loading())
-              : Match.valueTags(error, {
-                  HttpClientError: () => [],
-                  IdentityUnknownError: () => [],
-                  RequestInvalidError: () => [],
-                  SchemaError: () => [],
-                }),
-          onInitial: () => Shown(h, ChatListPresentation.Loading()),
-          onSuccess: () => Shown(h, ChatListPresentationPolicy.build(h.queries.chats)),
+        ...IdentityPresentation.match(IdentityPresentationPolicy.build(h.queries.recognition), {
+          ApiFailed: () => [],
+          Known: () => Shown(h, ChatListPresentationPolicy.build(h.queries.chats)),
+          Loading: () => Shown(h, ChatListPresentation.Loading()),
+          UserUnknown: () => [],
         }),
       ),
 })

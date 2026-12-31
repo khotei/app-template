@@ -1,9 +1,12 @@
-import { Match, Schema } from 'effect'
-import { AsyncResult } from 'effect/reactivity'
+import { Schema } from 'effect'
 import { Component } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 
-import { RecogniseIdentity } from '@app-template/ui/identity'
+import {
+  IdentityPresentation,
+  IdentityPresentationPolicy,
+  RecogniseIdentity,
+} from '@app-template/ui/identity'
 
 /**
  * Has the api know the user, and draws the slot of the state that is in: the page in `succeeded`
@@ -22,19 +25,11 @@ export const IdentityRecognitionNoDeps = Html.component({
   init: () => ({}),
   update: {},
   view: (h) =>
-    AsyncResult.matchWithError(h.queries.recognition, {
-      onDefect: () => h.slots.apiFailed,
-      onError: (error, { waiting }) =>
-        waiting
-          ? h.slots.loading
-          : Match.valueTags(error, {
-              HttpClientError: () => h.slots.apiFailed,
-              IdentityUnknownError: () => h.slots.userUnknown,
-              RequestInvalidError: () => h.slots.apiFailed,
-              SchemaError: () => h.slots.apiFailed,
-            }),
-      onInitial: () => h.slots.loading,
-      onSuccess: () => h.slots.succeeded,
+    IdentityPresentation.match(IdentityPresentationPolicy.build(h.queries.recognition), {
+      ApiFailed: () => h.slots.apiFailed,
+      Known: () => h.slots.succeeded,
+      Loading: () => h.slots.loading,
+      UserUnknown: () => h.slots.userUnknown,
     }),
 })
 

@@ -11,7 +11,7 @@ import { IdentityUnknownError } from '@app-template/ui/api-client'
 import {
   answerDown,
   answerJson,
-  invalidError,
+  clientError,
   scriptApi,
   unanswered,
   unreachedError,
@@ -118,7 +118,7 @@ describe('ChatList', () => {
       const scene = yield* openList
 
       scene
-        .loadFailed('recognition', invalidError)
+        .loadFailed('recognition', clientError)
         .expect(Locator.text(/./))
         .toBeAbsent()
         .expect(HtmlLocator.role('status'))
@@ -130,10 +130,7 @@ describe('ChatList', () => {
     Effect.gen(function* () {
       const scene = yield* openList
 
-      scene
-        .loadFailed('recognition', invalidError, { waiting: true })
-        .expect(loading)
-        .toHaveCount(1)
+      scene.loadFailed('recognition', clientError, { waiting: true }).expect(loading).toHaveCount(1)
     }),
   )
 

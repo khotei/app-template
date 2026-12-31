@@ -1,5 +1,5 @@
 import { Array as Arr, Effect, Layer, Record } from 'effect'
-import { FetchHttpClient } from 'effect/http'
+import { FetchHttpClient, HttpClientError, HttpClientRequest } from 'effect/http'
 import { HttpApiClientError } from 'effect/http-api'
 import { Spy } from 'effect/testing'
 
@@ -9,6 +9,11 @@ import { ApiClient } from '#api-client/api.client'
 
 /** A fixture: the address of the stand-in api, which a host's settings name. */
 export const apiUrl = 'http://api.test'
+
+/** A fixture: the failure of a call made on the client itself, which no answer came back to. */
+export const clientError = new HttpClientError.HttpClientError({
+  reason: new HttpClientError.TransportError({ request: HttpClientRequest.get(apiUrl) }),
+})
 
 /** A fixture: the failure of a query or a Command no answer came back to. */
 export const unreachedError = new HttpApiClientError.HttpApiClientError({ kind: 'TransportError' })
