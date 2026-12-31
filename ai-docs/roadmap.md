@@ -35,7 +35,7 @@ A ticket's branches, their merges and where its rounds stay:
 | # | Ticket | Type | Depends on | Status |
 |---|---|---|---|---|
 | 9 | [`aws-deployment`](#9-aws-deployment) | `feat` | — | planned |
-| 12 | [`template-handoff`](#12-template-handoff) | `chore` | 9, 45 to 53 | planned |
+| 12 | [`template-handoff`](#12-template-handoff) | `chore` | 9, 46 to 53 | planned |
 | 16 | [`shared-files`](#16-shared-files) | `feat` | — | paused: attachments removed, to be rethought |
 | 18 | [`assistant-files`](#18-assistant-files) | `feat` | — | paused: attachments removed, to be rethought |
 | 33 | [`security-hardening`](#33-security-hardening) | `fix` | — | planned |
@@ -44,9 +44,8 @@ A ticket's branches, their merges and where its rounds stay:
 | 39 | [`active-runs-hardening`](#39-active-runs-hardening) | `feat` | — | planned |
 | 40 | [`strict-checks`](#40-strict-checks) | `chore` | — | planned: researched and sized, part built by `chat-domain-unions` |
 | 41 | [`browser-tests`](#41-browser-tests) | `test` | — | planned |
-| 45 | [`chat-list`](#45-chat-list) | `feat` | — | [in progress](tickets/2026-12-31-0840_chat-list/lab.md) |
-| 46 | [`chat-title`](#46-chat-title) | `feat` | 45, 48 | planned |
-| 47 | [`chat-actions`](#47-chat-actions) | `feat` | 45 | planned |
+| 46 | [`chat-title`](#46-chat-title) | `feat` | 48 | planned |
+| 47 | [`chat-actions`](#47-chat-actions) | `feat` | — | planned |
 | 48 | [`chat-history`](#48-chat-history) | `feat` | — | planned |
 | 50 | [`chat-waiting`](#50-chat-waiting) | `feat` | 48 | planned |
 | 52 | [`usage-limit`](#52-usage-limit) | `feat` | 48 | planned |
@@ -404,10 +403,10 @@ A ticket's branches, their merges and where its rounds stay:
   - What answers for the language model, as every ask of the running app is billed: the stub of the
     load stand ([From `chat-domain-unions`](#from-chat-domain-unions)) would serve both.
 
-### 45 to 53: the chat
+### 46 to 53: the chat
 
 What stands between the first step of the lab `chat-window` (its L1: ask, and see the reply in plain
-text) and a chat a user works in: tickets [`chat-list`](#45-chat-list) to
+text) and a chat a user works in: tickets [`chat-title`](#46-chat-title) to
 [`sign-in-page`](#53-sign-in-page). This section holds what they share.
 
 - **Goal.** The owner, 2026-12-29: "step by step reach ready working chat", each step a pull request
@@ -419,9 +418,8 @@ text) and a chat a user works in: tickets [`chat-list`](#45-chat-list) to
 
   ```mermaid
   graph LR
-    CL["chat-list"] --> CA["chat-actions"]
+    CA["chat-actions"]
     CH["chat-history"] --> CT["chat-title"]
-    CL --> CT
     CH --> CW["chat-waiting"]
     CH --> UL["usage-limit"]
     SI["sign-in-page"]
@@ -454,31 +452,6 @@ text) and a chat a user works in: tickets [`chat-list`](#45-chat-list) to
   (`[1]: https://…`) no text refers to, so that a reply of those alone is drawn empty. The reply's
   Copy still holds both.
 
-### 45. `chat-list`
-
-- **Goal.** The panel lists the user's chats: the open one marked, a reply under way or failed
-  shown, an empty list and a loading one drawn, and older chats loaded as the user scrolls down.
-- **Scope.** `ChatRow` and `ChatList` over a `Query.InfiniteService`; `LoadMore`, `StatusDot`,
-  `Skeleton`, `StateNotice`. The next page has its own states: loading, failed with a button to try
-  again, the end. What must stay fresh (a chat with no title yet or with a reply under way) is read
-  by `GET /chats/:chatId`, apart from the pages, as `paged-list-is-not-polled` asks. One scenario of
-  the panel's calls for the tests of `Root`, so a later request does not break every case. The icon
-  "more" of a row, made here or by [`chat-actions`](#47-chat-actions), whichever draws it first.
-- **Where it is drawn.** `SidePanel` and `SidePanelDrawer`, the panel beside the page and in a phone's
-  drawer, each draw it with a `key` of its own: a slot placed in both fails, so on a phone two
-  instances live while the drawer is open. Both stand outside the slot of `IdentityGate`, which holds
-  back what calls the api for a user, so the list needs the recognised user there: by one recognition
-  that the gate and the list read, never a second gate, which would send `POST /identity` twice. The
-  line on `pages/` of `apps/web/CLAUDE.md`, by which what calls for a user is drawn inside that
-  slot, changes with it.
-- **Inherits from `chat-pages` (2026-12-29).** `GET /chats` answers `{ items, nextCursor }`, 50 chats
-  at most, the newest created first. `HtmlMount.OnScreen` takes no `root`, so inside a list with a
-  scroll of its own its `rootMargin` loads nothing early (run in Chromium): a mark some rows before
-  the end does.
-- **Open questions for its Shape.** A title comes later from a worker, and never when its generation
-  fails: the words in its place, and how long it is asked for. How a defect of the shared recognition
-  is said, as a hosted provider that dies takes the root with it.
-
 ### 46. `chat-title`
 
 - **Goal.** The open chat's title stands over its messages and names the browser's tab.
@@ -488,7 +461,10 @@ text) and a chat a user works in: tickets [`chat-list`](#45-chat-list) to
   page sets none yet.
 - **Where it is drawn.** The header is the frame's (`PagesLayout`), outside the slot of `IdentityGate`,
   and stands under 768 px alone today: the title makes it stand at every width, and reads the one
-  recognition that [`chat-list`](#45-chat-list) shares.
+  recognition the list of chats reads, drawn under the layout's `attempt` as that list is.
+- **Open question for its Shape.** `GetChat` is keyed by when the list was read (`after`), a time
+  the title has not where the chat is on no loaded page or the list failed; a constant in its
+  place polls an awaited chat twice. An `after` that may be absent would serve both.
 
 ### 47. `chat-actions`
 
@@ -499,6 +475,10 @@ text) and a chat a user works in: tickets [`chat-list`](#45-chat-list) to
   of the open chat leads to the home page.
 - **Inherits.** The api lets a chat be deleted while its reply is written: the model's call then ends
   within about 2 s (`watchUntilEnded` in `ReplyToMessageUseCase`), and what came of it is billed.
+- **Inherits from `chat-list` (2026-12-31).** A rename has `ListChats` and `GetChat` read again,
+  whole: a row still awaited takes its title from its own read. A chat deleted in another tab
+  keeps its row until the list is read again. The icon "more" of a row is made here; `ChatRow` is
+  the link alone, so the button stands beside it.
 
 ### 48. `chat-history`
 
@@ -517,8 +497,10 @@ text) and a chat a user works in: tickets [`chat-list`](#45-chat-list) to
   - The wait for a reply reads the Run (`GET /chats/:chatId/runs/:runId`), then the one reply
     (`GET /chats/:chatId/messages/:messageId`), apart from the pages.
   - The edge of the list is watched by `HtmlMount.OnScreen`, which never says one value twice: a
-    page shorter than the screen leaves the edge in sight with no second signal, so the load goes on
-    from the state kept, with a test for it.
+    page shorter than the screen leaves the edge in sight with no second signal, so the load goes
+    on from the state kept, with a test for it. The kit's `LoadMore`, made by `chat-list`, does so
+    for a list that grows downward: its strip stands at the bottom, so this ticket gives it a
+    side.
 - **Checked first in its lab.** That the text stays in place under `PageFrame`'s `flex-col-reverse`
   as a page is added on top, in Chrome, Safari and Firefox: read, not run.
 - **Out of scope.** `VirtualList`, which brings a scroll of its own and would replace `PageFrame`'s;
@@ -538,10 +520,10 @@ text) and a chat a user works in: tickets [`chat-list`](#45-chat-list) to
 
 - **Goal.** The user sees how much of the limit is left, and once it is spent, when it renews, the
   text they typed kept.
-- **Scope.** `LimitCard` in both compositions of the panel, as the list is
-  ([`chat-list`](#45-chat-list)), over `GET /usage`, read again after a reply, as the worker writes
-  the spend; `LimitReached` over the ask's form, handed by the page through a slot. Today a refused
-  ask says that the limit is reached under the field, in the form's one live region.
+- **Scope.** `LimitCard` in both compositions of the panel, as the list of chats is, over
+  `GET /usage`, read again after a reply, as the worker writes the spend; `LimitReached` over the ask's
+  form, handed by the page through a slot. Today a refused ask says that the limit is reached under
+  the field, in the form's one live region.
 - **Open question for its Shape.** What the panel shows with the limit off
   (`USER_SPEND_LIMIT_ENABLED`, off by default), when `limitUsd` is `null`. Proposed: no card.
 
@@ -852,6 +834,47 @@ Limits:
   line of a chat in sight, though all of it can be scrolled to (`pages-layout.component.ts`, `header`).
 - (2026-12-29) New chat pressed in the drawer on `/` itself gives the focus to the drawer's button,
   not to the field, as from a chat (`pages-layout.component.ts`, `onNewChat`).
+
+### From `chat-list`
+
+- (2026-12-31) A draft typed in a chat, or a question sent and not yet answered, is lost once the
+  user goes to another chat and comes back by its row: the ask form is kept by the history's entry
+  alone (`restore`, `apps/web/modules/core/chat/components/ask-form/ask-form.logic.ts`), so Back
+  brings it and a link does not. Of a question the api never took nothing is said. The list makes
+  that way one click. Way out: what the form keeps held by chat, above the page's `key`.
+- (2026-12-31) An ask in a chat the list last read as ended, whose read of the list then fails, has
+  no dot for that reply: `findOwnReads` follows the chats that read held as awaited alone. Way out:
+  the asked chat followed whatever the list says.
+- (2026-12-31) A page left while its `POST /chats` or its ask is out has the list read at once,
+  maybe before the api stores the write, and nothing reads it again until the next ask, create or a
+  tab shown again. That the api stores it after the browser is gone was not run. Way out: one more
+  read a moment later.
+- (2026-12-31) A reply that lands while the user is in another chat is said as "Reply received" on
+  their return within 5 minutes, though it was there first (`chat-news.logic.ts`). Way out: no news
+  from a result still being read as the chat opens.
+- (2026-12-31) A chat's own read that is refused as invalid or does not decode is said nowhere: its
+  row keeps the list's word (`ChatRowPresentationPolicy`). Way out: a mark on the row, or a detail
+  in the rule `query-result-drawn-in-every-outcome`, on the owner's word.
+- (2026-12-31) The rule `parent-spaces-its-children` has an empty live region leave the flow, and
+  the kit's `LoadStatus` keeps its own there at no height, as Chrome loses the row under the pointer
+  where a box enters the flow of a list that scrolls. Way out: a detail in the rule, on the owner's
+  word.
+- (2026-12-31) A chat whose Run is stuck active is read every 2 s without end, as no field tells
+  such a Run; [`active-runs-hardening`](#39-active-runs-hardening) may.
+- (2026-12-31) The wait for a title goes by the browser's clock and ends 5 minutes after the chat's
+  creation (`ChatPolicy.isTitleAwaited`): a clock off by minutes ends it early or prolongs it, and a
+  title later than that shows once the list is read again. Way out: the api says that no title will
+  come.
+- (2026-12-31) Where the recognition failed, a phone's drawer shows "Chats" over nothing and covers
+  the words that say why; and a failure of the whole list stands over its rows, out of sight of a
+  user who scrolled down, who has the web's notice alone (`chat-list.component.ts`).
+- (2026-12-31) The empty list is two lines of words where the design has a drawing, and the list has
+  no arrow keys, which the kit's `NavigationLinks` of `effect/ui` would bring.
+- (2026-12-31) The one minute by which a Lambda ends before its message is visible again is a
+  literal twice, in `runtime/templates/lambda-worker.template.ts` and in `chat.queues.test.ts`,
+  whose case holds the wait for a title to the queue's deliveries.
+- (2026-12-31) `RecogniseIdentity` alone still takes the kernel's `ApiError`, where the other
+  queries read their errors from the endpoint.
 
 ### From `home-look`
 
