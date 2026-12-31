@@ -25,4 +25,6 @@ export {
   RunActiveError,
   RunLimitReachedError,
 } from '#chat/infra/chat.repository'
+export { GetChat } from '#chat/queries/get-chat.query'
+export { ListChats } from '#chat/queries/list-chats.query'
 export { ListMessages } from '#chat/queries/list-messages.query'

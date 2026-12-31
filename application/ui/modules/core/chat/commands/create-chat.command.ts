@@ -5,6 +5,8 @@ import { ChatId } from '@app-template/domain/chat'
 
 import { MessageString } from '#chat/domain/message/message.util'
 import { ChatRepository, CreateChatError } from '#chat/infra/chat.repository'
+import { GetChat } from '#chat/queries/get-chat.query'
+import { ListChats } from '#chat/queries/list-chats.query'
 
 /** Makes a chat of its first question and answers the chat's id. */
 export class CreateChat extends Command.Service<CreateChat>()(
@@ -12,6 +14,7 @@ export class CreateChat extends Command.Service<CreateChat>()(
   {
     args: { text: MessageString },
     error: CreateChatError,
+    invalidates: () => [GetChat, ListChats],
     success: ChatId,
   },
 ) {
