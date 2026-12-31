@@ -7,6 +7,8 @@ export {
 export { ChatText } from '#chat/presentation/chat-text'
 export { AskMessage } from '#chat/commands/ask-message.command'
 export { CreateChat } from '#chat/commands/create-chat.command'
+export { ChatReadPolicy } from '#chat/domain/chat/chat-read-policy'
+export { UiChat } from '#chat/domain/chat/chat.model'
 export { UiMessage } from '#chat/domain/message/message.model'
 export { MessageLength, MessageString } from '#chat/domain/message/message.util'
 export {
@@ -15,6 +17,8 @@ export {
   ChatNotFoundError,
   ChatRepository,
   CreateChatError,
+  GetChatError,
+  ListChatsError,
   ListMessagesError,
   LlmUsageGlobalBudgetReachedError,
   LlmUsageLimitReachedError,

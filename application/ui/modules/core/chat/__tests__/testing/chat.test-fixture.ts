@@ -1,5 +1,8 @@
-import { ChatId, MessageId, type RunStatus } from '@app-template/domain/chat'
+import { DateTime, Option } from 'effect'
 
+import { ChatId, ChatTitle, MessageId, type RunStatus } from '@app-template/domain/chat'
+
+import { UiChat, UiChatPage } from '#chat/domain/chat/chat.model'
 import { UiAssistantMessage, UiUserMessage } from '#chat/domain/message/message.model'
 import { MessageString } from '#chat/domain/message/message.util'
 
@@ -42,3 +45,38 @@ export const secondMessage = UiUserMessage.make({
   run: { status: 'queued' },
   text: secondQuestion,
 })
+
+/** A fixture: the instant the chat `chatId` was created at. */
+export const chatCreatedAt = DateTime.makeUnsafe('2026-12-28T10:00:00.000Z')
+
+/** A fixture: the chat `firstMessage` opened, read as it was created, replied and titled. */
+export const titledChat = UiChat.make({
+  createdAt: chatCreatedAt,
+  id: chatId,
+  readAt: chatCreatedAt,
+  run: Option.some({ status: 'completed' }),
+  title: Option.some(ChatTitle.make('Weekend in Lisbon')),
+})
+
+/** A fixture: `titledChat` as read once its newest Run is `status`. */
+export const titledChatAt = (status: RunStatus) =>
+  UiChat.make({ ...titledChat, run: Option.some({ status }) })
+
+/** A fixture: `titledChat` with no title. */
+export const untitledChat = UiChat.make({ ...titledChat, title: Option.none() })
+
+/** A fixture: a chat created before `titledChat`. */
+export const olderChat = UiChat.make({
+  ...titledChat,
+  id: ChatId.make('0192d4e0-7b3a-7c00-8000-000000000019'),
+  title: Option.some(ChatTitle.make('A queue on SQS or in Postgres')),
+})
+
+/** A fixture: the newest page of the user's chats, `olderChatPage` after it. */
+export const titledChatPage = UiChatPage.make({
+  items: [titledChat],
+  nextCursor: Option.some(olderChat.id),
+})
+
+/** A fixture: the last page of the user's chats. */
+export const olderChatPage = UiChatPage.make({ items: [olderChat], nextCursor: Option.none() })

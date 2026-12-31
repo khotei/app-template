@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Schema } from 'effect'
+import { Array as Arr, Context, DateTime, Effect, Layer, Schema } from 'effect'
 
 import {
   askLimitErrors,
@@ -11,6 +11,7 @@ import {
 import type { ChatId } from '@app-template/domain/chat'
 
 import { ApiClient, ApiCodec, ApiError, IdentityUnknownError } from '#api-client'
+import { UiChat, UiChatPage } from '#chat/domain/chat/chat.model'
 import { UiMessage, UiUserMessage } from '#chat/domain/message/message.model'
 import type { MessageString } from '#chat/domain/message/message.util'
 
@@ -36,6 +37,12 @@ type CreateChatError = typeof CreateChatError.Type
 export const AskMessageError = Schema.Union([ApiError, AskRefusedError, IdentityUnknownError])
 type AskMessageError = typeof AskMessageError.Type
 
+export const GetChatError = Schema.Union([ApiError, ChatNotFoundError, IdentityUnknownError])
+export type GetChatError = typeof GetChatError.Type
+
+export const ListChatsError = Schema.Union([ApiError, IdentityUnknownError])
+export type ListChatsError = typeof ListChatsError.Type
+
 export const ListMessagesError = Schema.Union([ApiError, ChatNotFoundError, IdentityUnknownError])
 export type ListMessagesError = typeof ListMessagesError.Type
 
@@ -52,6 +59,11 @@ export class ChatRepository extends Context.Service<
       readonly chatId: ChatId
       readonly text: MessageString
     }) => Effect.Effect<UiUserMessage, AskMessageError>
+    readonly get: (where: { readonly id: ChatId }) => Effect.Effect<UiChat, GetChatError>
+    /** The page that starts at `cursor`, the first where there is none. */
+    readonly list: (where: {
+      readonly cursor?: ChatId
+    }) => Effect.Effect<UiChatPage, ListChatsError>
     /** The chat's messages, oldest first. */
     readonly listMessages: (where: {
       readonly chatId: ChatId
@@ -60,6 +72,8 @@ export class ChatRepository extends Context.Service<
 >()('@app-template/application/ui/modules/core/chat/infra/ChatRepository', {
   make: Effect.gen(function* () {
     const { chats } = yield* ApiClient
+    const decodeChat = ApiCodec.decodeOne(UiChat)
+    const decodeChatPage = ApiCodec.decodeOne(UiChatPage)
 
     return {
       askMessage: Effect.fn('ChatRepository.askMessage')(
@@ -70,6 +84,21 @@ export class ChatRepository extends Context.Service<
         ({ text }) => chats.create({ payload: { message: { text } } }),
         Effect.map(({ id }) => id),
       ),
+      get: Effect.fn('ChatRepository.get')(function* ({ id }) {
+        const chat = yield* chats.get({ params: { chatId: id } })
+        const readAt = yield* DateTime.now
+
+        return yield* decodeChat({ ...chat, readAt })
+      }),
+      list: Effect.fn('ChatRepository.list')(function* (where) {
+        const { items, nextCursor } = yield* chats.list({ query: where })
+        const readAt = yield* DateTime.now
+
+        return yield* decodeChatPage({
+          items: Arr.map(items, (chat) => ({ ...chat, readAt })),
+          nextCursor,
+        })
+      }),
       listMessages: Effect.fn('ChatRepository.listMessages')(
         ({ chatId }) => chats.listMessages({ params: { chatId } }),
         Effect.flatMap(ApiCodec.decodeMany(UiMessage)),

@@ -1,6 +1,8 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Layer } from 'effect'
+import { DateTime, Effect, Layer, Option } from 'effect'
 import { HttpClientError } from 'effect/http'
+
+import type { RunStatus } from '@app-template/domain/chat'
 
 import { answerDown, answerJson, type ApiAnswer, scriptApi } from '#api-client/testing'
 import { ChatRepository } from '#chat/infra/chat.repository'
@@ -15,6 +17,7 @@ import {
   firstMessage,
   firstQuestion,
   repliedMessages,
+  untitledChat,
 } from '#testing/chat/chat.test-fixture'
 
 /** A recorder of the one call `answer` answers: `sent` is its body. */
@@ -29,6 +32,24 @@ const recordBody = (answer: ApiAnswer) => {
     sent: Effect.promise(() => promise),
   }
 }
+
+/** A recorder of the one call `answer` answers: `sent` is its URL's search. */
+const recordSearch = (answer: ApiAnswer) => {
+  const { promise, resolve } = Promise.withResolvers<string>()
+
+  return {
+    answer: (request: Request) => {
+      resolve(new URL(request.url).search)
+      return answer(request)
+    },
+    sent: Effect.promise(() => promise),
+  }
+}
+
+/** When a case reads a chat, by its clock. */
+const readAt = DateTime.makeUnsafe(0)
+
+const untitledChatAt = (status: RunStatus) => ({ ...untitledChat, run: Option.some({ status }) })
 
 const layerChatRepositoryTest = (answers: Parameters<typeof scriptApi>[0]) =>
   ChatRepository.layer.pipe(Layer.provide(scriptApi(answers).layer))
@@ -59,6 +80,46 @@ describe('ChatRepository', () => {
         assert.deepStrictEqual(asked, firstMessage)
         assert.deepStrictEqual(yield* sent, { text: firstQuestion })
       }).pipe(Effect.provide(layerChatRepositoryTest({ [`POST ${messagesPath}`]: [answer] })))
+    })
+  })
+
+  describe('get', () => {
+    it.effect('answers the chat, of the fields a screen shows, and when it was read', () =>
+      Effect.gen(function* () {
+        const chats = yield* ChatRepository
+
+        const chat = yield* chats.get({ id: chatId })
+
+        assert.deepStrictEqual(chat, { ...untitledChatAt('queued'), readAt })
+      }).pipe(
+        Effect.provide(
+          layerChatRepositoryTest({ [`GET /chats/${chatId}`]: [answerJson(apiChat)] }),
+        ),
+      ),
+    )
+  })
+
+  describe('list', () => {
+    it.effect.each([
+      { name: 'the first page', search: '', where: {} },
+      {
+        name: 'the page at a cursor',
+        search: `?cursor=${chatId}`,
+        where: { cursor: chatId },
+      },
+    ])('answers $name, each chat with when it was read', ({ search, where }) => {
+      const { answer, sent } = recordSearch(answerJson({ items: [apiChat], nextCursor: chatId }))
+      return Effect.gen(function* () {
+        const chats = yield* ChatRepository
+
+        const page = yield* chats.list(where)
+
+        assert.deepStrictEqual(page, {
+          items: [{ ...untitledChatAt('queued'), readAt }],
+          nextCursor: Option.some(chatId),
+        })
+        assert.strictEqual(yield* sent, search)
+      }).pipe(Effect.provide(layerChatRepositoryTest({ 'GET /chats': [answer] })))
     })
   })
 
