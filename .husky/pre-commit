@@ -1,3 +1,0 @@
-bun lint --staged
-bun fmt --staged --check
-make typecheck

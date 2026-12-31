@@ -1,293 +1,96 @@
-# App Template
+# Effect
 
-A working enterprise project to start new ones from, and the AI-assisted process that builds
-it.
+Effect is a comprehensive ecosystem for building reliable, production-grade software in TypeScript. It combines a rich standard library, a powerful runtime, and a growing collection of application frameworks, all built around a single, composable programming model.
 
-The template is a chat clone: a user asks in a chat, the assistant replies. The chat is only
-the worked example; what a new project inherits is around it:
+From everyday data transformations to distributed systems, Effect gives you the tools to tackle complexity at every scale.
 
-- 🏛️ **An architecture that holds.** A Bun, TypeScript and Effect modular monolith: three
-  processes (`api`, `workers`, `web`) over one domain, the code cut in three rings, and the build,
-  not a reviewer, refusing an import that points the wrong way.
-- 🧱 **A stack wired end to end.** Postgres through Drizzle and events in SQS, declared with
-  Alchemy and emulated locally by floci, a language model behind a service of the module that
-  uses it. The data layer's `FileRepository` over S3 is tested on a bucket of each test's own,
-  but no app wires it, and the stack declares no bucket.
-- 🤖 **A development process run with AI agents.** Every change of substance runs through one
-  skill, `/lab`: you set the intent and the shape, agents find the facts, write test first and
-  review in a fresh context, and every round is a green commit you read alone. The reasoning is
-  committed next to its code, so a project started from here inherits the why with the what.
+Start with a single function or build your entire application with Effect.
 
-It is not a framework, and nothing here is generated: every layer is plain code meant to be read,
-copied and changed.
-
-## ✨ What the example does
-
-A user, an anonymous browser, gets a secret in a cookie, creates chats, asks in them, and the assistant
-answers. A user's message starts a Run, the work of answering it, which the client polls, reads
-back with the chat's messages after a reload, and retries as a new Run once it failed. The worker
-also titles a new chat. The language model is Anthropic's. The browser UI still shows only the
-health panel.
-
-<img src=".misc/readme/how-it-works.svg"
-  alt="One message: the api stores it with its queued Run in one transaction and sends its events
-  after the commit; the worker moves the Run to started, then to completed with the
-  assistant's message, or to failed; a retry is a new Run"
-  width="830">
-
-A failed Run keeps the full text of what ended it in its row, and no response carries it.
-
-How the transaction and the events work:
-[database.md › The sends](docs/knowledge/database.md#the-sends),
-[aws.md › Queues](docs/knowledge/aws.md#queues).
-
-## 🚀 Quick start
-
-Requires Bun at the version in `package.json › packageManager`, GNU Make and Docker running.
-The development process also needs
-[Claude Code](https://code.claude.com/docs/en); the template does not.
+[Documentation](https://effect.website) · [API reference](https://effect.website/docs/v4/api/effect) · [Discord](https://discord.gg/effect-ts) · [Issues](https://github.com/Effect-TS/effect/issues)
 
 ```sh
-make setup   # bun install, git hooks, the Claude Code plugin, .env from .env.example
-make app-start  # the stack into floci (Postgres migrated, the queues), the api and
-                # the worker as processes, the web on the host; prints `apps.web.url`
+npm install effect
 ```
 
-`.env` needs your `ANTHROPIC_API_KEY`; `.env.example` leaves the key empty.
-The language models are named in `apps/workers/workers.layer.ts`, and the tokens a
-chat's context may hold in `application/core/chat/domain/chat-context/chat-context-policy.ts`.
+## Explore the ecosystem
 
-<img src=".misc/readme/infrastructure.svg"
-  alt="The local stand under make app-start: apps/web, apps/api and apps/workers as processes on
-  the host, the browser reaching the api through the web's /api and a debugger attached to the
-  api's and the worker's inspectors; floci with the SQS queues and the RDS database; the
-  Anthropic API, reached by the worker alone; MODE=stack makes the api and the worker Lambdas in
-  floci"
-  width="830">
+| Area                | What’s in Effect                                                        |
+| ------------------- | ----------------------------------------------------------------------- |
+| Applications        | HTTP APIs, command-line tools, AI, reactive state, and user interfaces  |
+| Distributed systems | RPC, clustering, durable workflows, and event logs                      |
+| Data and I/O        | SQL, HTTP clients, sockets, file systems, and child processes           |
+| Runtime             | Concurrency, cancellation, resource management, scheduling, and streams |
+| Foundations         | Data structures, schemas, pattern matching, typed errors, and services  |
 
-`make app-start` deploys the tree's stage of the Alchemy stack into floci, writes the addresses
-of what it declared to `.alchemy/app.env`, and runs the apps in one of three modes
-([tooling.md › Run and debug](docs/knowledge/tooling.md#run-and-debug)):
+## Packages
 
-| Mode | Run | The api and the worker | The web |
-|---|---|---|---|
-| dev, the default | `make app-start` | processes the stack starts under `bun --watch`, a save restarts one in about 0.4 s | Vite, started by the stack |
-| local | `make app-start MODE=local`, then `make api-dev`, `make workers-dev`, `make web-dev` | processes you start, each in its own terminal, inspector on | Vite, started by you |
-| stack | `make app-start MODE=stack` | Lambdas in floci, as a deploy runs them; a save swaps the code in about 4 s | Vite, `/api` to the api's Function URL |
+<details>
+<summary>Browse all packages and API references</summary>
 
-In `dev` and `local` the api and the worker run under Bun's inspector, on the ports past the web's:
-each prints `ws://localhost:3002/api` or `ws://localhost:3003/workers` (the main tree's), the address
-an editor's debugger attaches to, which holds across a save. A `make` target is a thin line over a
-raw command, which you can run yourself, with any Bun flag:
+| Package                                                               | Description                                              | API Reference                                                      |
+| --------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------ |
+| [`effect`](packages/effect)                                           | The core package                                         | [docs](https://effect.website/docs/v4/api/effect)                  |
+| [`@effect/platform-browser`](packages/platform/browser)               | Platform services for the browser                        | [docs](https://effect.website/docs/v4/api/platform-browser)        |
+| [`@effect/platform-bun`](packages/platform/bun)                       | Platform services for [Bun](https://bun.sh)              | [docs](https://effect.website/docs/v4/api/platform-bun)            |
+| [`@effect/platform-deno`](packages/platform/deno)                     | Platform services for [Deno](https://deno.com)           | [docs](https://effect.website/docs/v4/api/platform-deno)           |
+| [`@effect/platform-node`](packages/platform/node)                     | Platform services for [Node.js](https://nodejs.org)      | [docs](https://effect.website/docs/v4/api/platform-node)           |
+| [`@effect/platform-node-shared`](packages/platform/node-shared)       | Shared services for Node.js-compatible runtimes          | [docs](https://effect.website/docs/v4/api/platform-node-shared)    |
+| [`@effect/sql-clickhouse`](packages/sql/clickhouse)                   | SQL client for [ClickHouse](https://clickhouse.com)      | [docs](https://effect.website/docs/v4/api/sql-clickhouse)          |
+| [`@effect/sql-d1`](packages/sql/d1)                                   | SQL client for Cloudflare D1                             | [docs](https://effect.website/docs/v4/api/sql-d1)                  |
+| [`@effect/sql-libsql`](packages/sql/libsql)                           | SQL client for libSQL                                    | [docs](https://effect.website/docs/v4/api/sql-libsql)              |
+| [`@effect/sql-mssql`](packages/sql/mssql)                             | SQL client for Microsoft SQL Server                      | [docs](https://effect.website/docs/v4/api/sql-mssql)               |
+| [`@effect/sql-mysql2`](packages/sql/mysql2)                           | SQL client for MySQL                                     | [docs](https://effect.website/docs/v4/api/sql-mysql2)              |
+| [`@effect/sql-pg`](packages/sql/pg)                                   | SQL client for PostgreSQL                                | [docs](https://effect.website/docs/v4/api/sql-pg)                  |
+| [`@effect/sql-pglite`](packages/sql/pglite)                           | SQL client for [PGlite](https://pglite.dev)              | [docs](https://effect.website/docs/v4/api/sql-pglite)              |
+| [`@effect/sql-sqlite-bun`](packages/sql/sqlite-bun)                   | SQL client for SQLite via `bun:sqlite`                   | [docs](https://effect.website/docs/v4/api/sql-sqlite-bun)          |
+| [`@effect/sql-sqlite-do`](packages/sql/sqlite-do)                     | SQL client for Cloudflare Durable Objects SQLite         | [docs](https://effect.website/docs/v4/api/sql-sqlite-do)           |
+| [`@effect/sql-sqlite-node`](packages/sql/sqlite-node)                 | SQL client for SQLite via `node:sqlite`                  | [docs](https://effect.website/docs/v4/api/sql-sqlite-node)         |
+| [`@effect/sql-sqlite-react-native`](packages/sql/sqlite-react-native) | SQL client for SQLite in React Native                    | [docs](https://effect.website/docs/v4/api/sql-sqlite-react-native) |
+| [`@effect/sql-sqlite-wasm`](packages/sql/sqlite-wasm)                 | SQL client for SQLite compiled to WebAssembly            | [docs](https://effect.website/docs/v4/api/sql-sqlite-wasm)         |
+| [`@effect/ai-amazon-bedrock`](packages/ai/amazon-bedrock)             | Amazon Bedrock provider for the Effect AI modules        | [docs](https://effect.website/docs/v4/api/ai-amazon-bedrock)       |
+| [`@effect/ai-anthropic`](packages/ai/anthropic)                       | Anthropic provider for the Effect AI modules             | [docs](https://effect.website/docs/v4/api/ai-anthropic)            |
+| [`@effect/ai-openai`](packages/ai/openai)                             | OpenAI provider for the Effect AI modules                | [docs](https://effect.website/docs/v4/api/ai-openai)               |
+| [`@effect/ai-cloudflare`](packages/ai/cloudflare)                     | Cloudflare decision provider for the Effect AI modules   | [docs](https://effect.website/docs/v4/api/ai-cloudflare)           |
+| [`@effect/ai-typesafe`](packages/ai/typesafe)                         | TypeSafe decision provider for the Effect AI modules     | [docs](https://effect.website/docs/v4/api/ai-typesafe)             |
+| [`@effect/ai-openai-compat`](packages/ai/openai-compat)               | OpenAI-compatible API provider for the Effect AI modules | [docs](https://effect.website/docs/v4/api/ai-openai-compat)        |
+| [`@effect/ai-openrouter`](packages/ai/openrouter)                     | OpenRouter provider for the Effect AI modules            | [docs](https://effect.website/docs/v4/api/ai-openrouter)           |
+| [`@effect/chat-slack`](packages/chat/slack)                           | Slack adapter for `effect/chat`                          | [docs](https://effect.website/docs/v4/api/chat-slack)              |
+| [`@effect/chat-whatsapp`](packages/chat/whatsapp)                     | WhatsApp Cloud API adapter for `effect/chat`             | [docs](https://effect.website/docs/v4/api/chat-whatsapp)           |
+| [`@effect/chat-discord`](packages/chat/discord)                       | Discord adapter for `effect/chat`                        | [docs](https://effect.website/docs/v4/api/chat-discord)            |
+| [`@effect/chat-telegram`](packages/chat/telegram)                     | Telegram Bot API adapter for `effect/chat`               | [docs](https://effect.website/docs/v4/api/chat-telegram)           |
+| [`@effect/chat-teams`](packages/chat/teams)                           | Microsoft Teams adapter for `effect/chat`                | [docs](https://effect.website/docs/v4/api/chat-teams)              |
+| [`@effect/atom-react`](packages/atom/react)                           | React bindings for Effect Atom                           | [docs](https://effect.website/docs/v4/api/atom-react)              |
+| [`@effect/atom-solid`](packages/atom/solid)                           | SolidJS bindings for Effect Atom                         | [docs](https://effect.website/docs/v4/api/atom-solid)              |
+| [`@effect/atom-vue`](packages/atom/vue)                               | Vue bindings for Effect Atom                             | [docs](https://effect.website/docs/v4/api/atom-vue)                |
+| [`@effect/ui-devtools`](packages/ui/devtools)                         | Inspector, overlay and MCP server for `effect/ui` apps   | [docs](https://effect.website/docs/v4/api/ui-devtools)             |
+| [`@effect/ui-native`](packages/ui/native)                             | React Native host for `effect/ui` (experimental)         | [docs](https://effect.website/docs/v4/api/ui-native)               |
+| [`@effect/ui-opentui`](packages/ui/opentui)                           | OpenTUI terminal host for `effect/ui` (experimental)     | [docs](https://effect.website/docs/v4/api/ui-opentui)              |
+| [`@effect/opentelemetry`](packages/opentelemetry)                     | [OpenTelemetry](https://opentelemetry.io) integration    | [docs](https://effect.website/docs/v4/api/opentelemetry)           |
+| [`@effect/vitest`](packages/vitest)                                   | Helpers for testing with [Vitest](https://vitest.dev)    | [docs](https://effect.website/docs/v4/api/vitest)                  |
+| [`@effect/docgen`](packages/tools/docgen)                             | Documentation generator for Effect projects              | [docs](https://effect.website/docs/v4/api/docgen)                  |
+| [`@effect/doctest`](packages/tools/doctest)                           | Runs JSDoc examples as Vitest tests                      | [docs](https://effect.website/docs/v4/api/doctest)                 |
+| [`@effect/openapi-generator`](packages/tools/openapi-generator)       | Generate Effect code from OpenAPI specifications         | [docs](https://effect.website/docs/v4/api/openapi-generator)       |
+| [`@effect/graphql-generator`](packages/tools/graphql-generator)       | Generate Effect code from GraphQL documents              | [docs](https://effect.website/docs/v4/api/graphql-generator)       |
+| [`@effect/dprint`](packages/tools/dprint)                             | dprint plugin that stacks chains and groups imports      | [docs](packages/tools/dprint#readme)                               |
 
-```sh
-make api-dev
-# = cd apps/api && INSPECT_PORT=3002 bun run dev
-# = bun --env-file=../../.env --env-file=../../.alchemy/app.env --inspect=localhost:3002/api --watch api.main.ts
-```
+</details>
 
-Your `.env` holds what only you know (`ANTHROPIC_API_KEY`), and the tree's stage and ports, which
-`make setup` writes. `.alchemy/app.env` holds what the stack made: floci's address, the database's
-URL with its password, the queue's URL, the ports; it is mode 0600 and gitignored, and `make reset`
-removes it. A variable your shell exports wins over both files under `make api-dev`: when an app
-reaches the wrong place, start there ([tooling.md ›
-Environment](docs/knowledge/tooling.md#environment)).
+## Long-term support
 
-Each git worktree gets its own stage, ports and files with `make worktree NAME=<name>`, and two run
-`make app-start` and `make test-e2e` side by side on the one floci container ([tooling.md ›
-Worktrees](docs/knowledge/tooling.md#worktrees)). The ports below are the main tree's; a worktree's
-are past its `PORT_BASE`.
+Effect 4.x is a long-term support (LTS) release with at least three years of bug and security fixes. After the next major release, we provide bug fixes for one year and security fixes for two years.
 
-| Process | URL | Try |
-|---|---|---|
-| `apps/api` | <http://localhost:3000>, the `apps.api.url` that `make app-start` prints; or <http://localhost:3001/api> | `/health` |
-| `apps/web` | <http://localhost:3001>, the `apps.web.url` that `make app-start` prints | the health panel, whose page calls the api under `/api` through the web |
-| `apps/workers` | none, a process that reads the chat's events' queue | its reply shows in the chat's messages |
+Stable APIs reserve breaking changes for major releases. APIs marked unstable may change in minor releases, and experimental APIs may change in patch releases.
 
-A whole chat from the shell, with the cookie kept in a jar:
+## Community and support
 
-```sh
-curl -s -c jar -X POST localhost:3001/api/identity
-curl -s -b jar -X POST localhost:3001/api/chats
-curl -s -b jar -X POST localhost:3001/api/chats/<chatId>/messages \
-  -H 'content-type: application/json' -d '{"text":"Hello"}'
-# repeat while the Run is queued or started: once completed, its assistantMessageId names the reply
-curl -s -b jar localhost:3001/api/chats/<chatId>/runs/<runId>
-curl -s -b jar localhost:3001/api/chats/<chatId>/messages/<assistantMessageId>
-# the reload: the chat's messages, each with its Run
-curl -s -b jar localhost:3001/api/chats/<chatId>/messages
-```
+- Ask questions on [Discord](https://discord.gg/effect-ts) or [report an issue](https://github.com/Effect-TS/effect/issues).
+- Find [community events](https://effect.website/community-hub) and [jobs](https://effect.website/effect-jobs), or follow Effect on [X](https://x.com/EffectTS_), [Bluesky](https://bsky.app/profile/effect-ts), and [LinkedIn](https://www.linkedin.com/company/effect-ts).
+- [Email the maintainers](mailto:contact@effectful.co) to share feedback or discuss production support. Our [adoption partners](https://effect.website/adoption-partners) offer implementation, consulting, training, and commercial support.
 
-Ctrl-C stops the watch and keeps the stage; `make reset` destroys it whole. When `make app-start`
-fails: [aws.md › When the stand fails](docs/knowledge/aws.md#when-the-stand-fails).
+<!-- Use a static Shields badge because pkg.pr.new's dynamic badge times out while counting this repository's releases. -->
 
-## 🗺️ The repository as a system
+[![pkg.pr.new](https://img.shields.io/badge/pkg.pr.new-Effect--TS%2Feffect-black)](https://pkg.pr.new/~/Effect-TS/effect)
 
-The repository holds three things: the template's code, the knowledge about it, and the toolkit that
-changes it.
+## License
 
-| Folder | What it holds |
-|---|---|
-| `apps/` | the three processes, thin entry points that assemble the layers; the app's contracts, `rest-api` (HTTP) and `queues`; `apps/e2e` tests them assembled |
-| `application/` | the behaviour: the modules `chat`, `user`, `identity` and `usage`, each with the services its entry exports and its tables' repositories, and above them, once a flow orders two modules' writes, its use case in `application/use-cases/<module>/`, a folder the first one creates |
-| `kernel/` | the settings and the language model's client (`config`, `llm`) and `kernel/data`: every table and migration, and the bucket's repository |
-| `packages/` | generic tools that know no app: database, S3 and queue clients, the codecs and the id schema (`schema`), UI, test helpers |
-| `runtime/` | the Alchemy stacks (`app.stack.ts`, `app.e2e.stack.ts`); in `apps/`, each app as the stack declares it: the api's and the worker's Lambdas with their inits, the web's site; in `templates/`, the kinds of resource, which know no app (`AuroraDatabase`); in `resources/`, their instances, this app's resources named for their role: the database (each queue by `SQSQueue` for each queue of the app's list); in `common/`, the templates' base class, the processes' commands and env file, and the project's name |
-| `docs/knowledge/` | how the system works today, for a person to read: architecture, data, AWS, AI, telemetry, tooling, testing, regression, process, glossary, roadmap |
-| `docs/tickets/` | one folder per open ticket: its `lab.md` (intent, steps, shapes, decisions); a finished ticket's folder is removed and stays in `git log` |
-| `.claude/` | the agent toolkit: the project's `CLAUDE.md`, skills, agents, hooks, rules and settings |
-| `repos/` | the vendored libraries' sources at the pinned versions, to read rather than guess |
-| `CLAUDE.md` in a folder | the rules of that layer, written for the agent and short enough for you |
-
-## 🏛️ Architecture at a glance
-
-The code is cut in three rings, and every dependency points inward:
-
-<img src=".misc/readme/architecture.svg"
-  alt="Three nested rings: the boundary (apps, the kernel's clients, a module's queues and adapters)
-  around the behaviour (use cases, a module's services, domain and contract) around the data
-  (kernel/data); beside them the four guards, three of bun lint and the isolated linker with
-  tsc -b, that refuse some wrong imports, and review, which refuses the rest"
-  width="830">
-
-`kernel/data` is the one source of truth over the database and the bucket. The isolated linker,
-`tsc -b` and `bun lint` refuse some wrong imports before a review, and review refuses the rest.
-The rules a change most often breaks:
-
-- no rule outside the modules
-  ([domain-lives-in-modules](.claude/rules/principles/modules.md#domain-lives-in-modules));
-- no lock but a write guard ([database.md › Guards](docs/knowledge/database.md#guards));
-- no event sent before the commit of what it reads
-  ([database.md › The sends](docs/knowledge/database.md#the-sends));
-- no service in the browser
-  ([architecture.md › Boundary guards](docs/knowledge/architecture.md#boundary-guards)).
-
-From a model's rules up to a handler, each kind of code is built on the ones before it:
-
-<img src=".misc/readme/module-design.svg"
-  alt="The cut of chat: handler, a controller or use case, the services they call over its
-  repositories, and the models' rules and factories; beside it, where a change goes:
-  edit, wrap, compose or a role-named service"
-  width="830">
-
-Rules and moves are plain functions, one repository reads and writes one kind of record, a use case
-runs one command, and a purpose a unit was not made for is a new unit that wraps or composes it,
-never an edit of it:
-[unit-keeps-one-purpose](.claude/rules/principles/units.md#unit-keeps-one-purpose),
-[one-repository-per-record](.claude/rules/principles/records.md#one-repository-per-record),
-[command-runs-in-its-use-case](.claude/rules/principles/records.md#command-runs-in-its-use-case).
-
-One name crosses the rings: a model's files read from the data outward, table and
-repository, then model and service, then the api's HTTP group and handler. Every file of `chat`:
-[architecture.md › Where things live](docs/knowledge/architecture.md#where-things-live). Why each
-boundary holds: the Purpose of each rule in `.claude/rules/`; why a past choice was made: the
-`Decision:` paragraph of the commit that made it.
-
-The patterns behind this code, each shown without itself first, then in our code, with its
-trade-offs, the alternatives and when to revisit it, are taught in the book
-[«Паттерны на нашем коде»](https://claude.ai/artifact/8hnheFjAiaRXLRR41foSVj): in Russian, a
-catalogue of 103 patterns and 27 chapters with diagrams and exercises, describing the code at
-`b0b1782daf`.
-
-## 🤖 How work gets done
-
-You work in this repository with Claude Code. Every change of substance goes through `/lab`,
-sized once: a **micro** change (one session, no new decision) is a branch built from a plan of
-five lines and reviewed once; a **macro** one gets a `lab.md` in its ticket folder, with your
-intent, its steps and the shape of each, built with you in the session or handed to an
-`implementer` once the shape is settled. A typo, a version bump or a doc fix needs neither.
-
-What keeps the agents honest:
-
-- 🧪 **Red, then green.** Each behaviour starts as a failing test; an `implementer` cannot
-  finish red, since a hook runs `make check` when it stops.
-- 🔍 **Every round is a commit you read alone,** your own edits a round of their own, and each
-  step is reviewed once by read-only `reviewer` agents in a fresh context: against the intent,
-  for silent failures and against the rules.
-- 👀 **Done is visible:** a command you can repeat, and the whole feature played before the PR.
-- 📜 **The reasoning stays.** The lab's file and the commit messages keep each decision and its
-  rejected alternatives; `main` holds one squash commit per change.
-
-<img src=".misc/readme/principles.svg"
-  alt="Five principles, each with what it means here and the document that holds it: composition
-  over folding; rules held by review over the build's few guards; one source of truth for data;
-  minimal, then right, then hard; the reasoning committed beside the code"
-  width="830">
-
-The code and the process follow the same five principles, each held in the document named beside
-it. Why the process is cut so: [lab.md](docs/knowledge/lab.md).
-
-## 🛠️ Daily development
-
-| To | Run | More |
-|---|---|---|
-| run every gate before a commit | `make check` (Docker running) | [tooling.md › Commands](docs/knowledge/tooling.md#commands) |
-| run the app, or debug its code | `make app-start`, the api's and the worker's inspectors on; `make app-start MODE=local`, then `make api-dev`, `make workers-dev`, `make web-dev` | [tooling.md › Run and debug](docs/knowledge/tooling.md#run-and-debug) |
-| run the unit suites only, in seconds | `make test-unit` | [tooling.md › Tests](docs/knowledge/tooling.md#tests) |
-| run one test file or one test | `vitest` on the file, with `-t` | [tooling.md › Commands](docs/knowledge/tooling.md#commands) |
-| fix formatting and import order | `make fmt` | [tooling.md › Troubleshooting](docs/knowledge/tooling.md#troubleshooting) |
-| change a table | edit its `.table.ts`, regenerate the one `init` migration, rebuild the local database | [database.md › Migrations](docs/knowledge/database.md#migrations) |
-| start over with an empty database | `make reset && make app-start` | [tooling.md › Environment](docs/knowledge/tooling.md#environment) |
-| work on two branches at once | a worktree with its own stage | [tooling.md › Worktrees](docs/knowledge/tooling.md#worktrees) |
-| learn why a check failed | the symptom table | [tooling.md › Troubleshooting](docs/knowledge/tooling.md#troubleshooting) |
-| learn why a commit or a push was rejected | the hooks; never `--no-verify` | [tooling.md › Git hooks and CI](docs/knowledge/tooling.md#git-hooks-and-ci) |
-| write a test | the kinds, where each goes, and time in `it.effect`; which seam and which double | [tooling.md › Tests](docs/knowledge/tooling.md#tests), [testing.md](docs/knowledge/testing.md) |
-
-<img src=".misc/readme/rules-and-style.svg"
-  alt="The folders of .claude/rules by layer and library, what a name and its body say, the
-  two forms of a file name, and wire errors as Schema.TaggedError against inner ones as
-  Data.TaggedError"
-  width="830">
-
-A change is reviewed against the rules in `.claude/rules/`; the ones you meet first are what a
-name and its body say, the file names and the two kinds of error.
-
-## 🧩 Extending it
-
-Each addition has a checklist, written from the data outward and test first:
-
-- an entity and its model: [architecture.md › Add a new entity](docs/knowledge/architecture.md#add-a-new-entity);
-- a module: [architecture.md › Add a module](docs/knowledge/architecture.md#add-a-module);
-- a database's, bucket's or queue's client:
-  [architecture.md › Add a database, bucket or queue client](docs/knowledge/architecture.md#add-a-database-bucket-or-queue-client);
-- an AWS resource, local and deployed alike:
-  [aws.md › Adding a resource](docs/knowledge/aws.md#adding-a-resource);
-- a dependency or a workspace: [tooling.md › Dependencies](docs/knowledge/tooling.md#dependencies).
-
-<img src=".misc/readme/patterns.svg"
-  alt="Six shapes from chat: a guarded move through RunRepository.update, a move typed by its source
-  and target, the writes in one transaction with the sends after it, errors handled once at a
-  flow's end, a method uninterruptible but for its answer, and Layer.mock of the repositories in
-  unit suites"
-  width="830">
-
-New code repeats these six shapes from `chat`, each shortened from its file.
-
-## 🌱 Starting a new project
-
-On GitHub, *Use this template* starts a new project from `main`. The checklist of what to rename,
-delete and keep afterwards is planned as the roadmap's
-[`template-handoff`](docs/knowledge/roadmap.md#12-template-handoff). What is built next, and in
-which order: [roadmap.md](docs/knowledge/roadmap.md).
-
-## 📚 Where to read next
-
-| Question | Document |
-|---|---|
-| How do I run, debug, test, add a dependency or a workspace? Why did a check fail? | [docs/knowledge/tooling.md](docs/knowledge/tooling.md) |
-| Which ring and layer does my code belong to, and what may it import? | [docs/knowledge/architecture.md](docs/knowledge/architecture.md) |
-| How are records stored, guarded, migrated and tested? | [docs/knowledge/database.md](docs/knowledge/database.md) |
-| How are S3 and SQS reached, locally and on AWS? | [docs/knowledge/aws.md](docs/knowledge/aws.md) |
-| How does the assistant ask the language model for a reply or a title? | [docs/knowledge/ai.md](docs/knowledge/ai.md) |
-| How do I follow one message through the api and the worker? | [docs/knowledge/observability.md](docs/knowledge/observability.md) |
-| Which kind of test does a behaviour need, which double does a case take, and what is not worth testing? | [docs/knowledge/testing.md](docs/knowledge/testing.md) |
-| What do I try by hand before a merge or after an upgrade, and what is known to differ? | [docs/knowledge/regression.md](docs/knowledge/regression.md) |
-| What do the domain words mean? | [docs/knowledge/glossary.md](docs/knowledge/glossary.md) |
-| How does a change get built, and why that way? | [docs/knowledge/lab.md](docs/knowledge/lab.md) |
-| What is built next, and in which order? | [docs/knowledge/roadmap.md](docs/knowledge/roadmap.md) |
-| What are the rules for one layer? | the `CLAUDE.md` in its folder, and `.claude/rules/` |
-| How are commits and pull requests written? | [.claude/rules/workflow/commits.md](.claude/rules/workflow/commits.md), [.claude/rules/workflow/pull-requests.md](.claude/rules/workflow/pull-requests.md), the commit lines of [.claude/CLAUDE.md](.claude/CLAUDE.md) |
-| Why is it built this way? | the Purpose of each rule in `.claude/rules/`; a choice's trade-off in the `Decision:` paragraph of its commit, and its history in the ticket that made it, whose folder stays in `git log` once the ticket is done |
-
-How a merged ticket's steps and reasoning stay findable in the history:
-[lab.md › Roadmap and history](docs/knowledge/lab.md#roadmap-and-history).
+[MIT](LICENSE)

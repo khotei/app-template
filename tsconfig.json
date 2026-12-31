@@ -1,21 +1,10 @@
 {
-  "extends": "./tsconfig.base.json",
-  "compilerOptions": {
-    "rootDir": ".",
-    "outDir": "./node_modules/.cache/tsc/root"
-  },
-  "include": ["*"],
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "include": [],
   "references": [
-    { "path": "./application" },
-    { "path": "./kernel" },
-    { "path": "./packages" },
-    { "path": "./apps/rest-api" },
-    { "path": "./apps/queues" },
-    { "path": "./apps/api" },
-    { "path": "./apps/workers" },
-    { "path": "./apps/web" },
-    { "path": "./apps/e2e" },
-    { "path": "./runtime" },
-    { "path": "./scripts" }
+    { "path": "tsconfig.packages.json" },
+    { "path": "tsconfig.tests.json" },
+    { "path": "tsconfig.tests-ui.json" },
+    { "path": "tsconfig.examples.json" }
   ]
 }

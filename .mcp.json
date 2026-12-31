@@ -1,5 +1,0 @@
-{
-  "mcpServers": {
-    "postgres": { "command": "${CLAUDE_PROJECT_DIR:-.}/.misc/claude/postgres-mcp.sh" }
-  }
-}
