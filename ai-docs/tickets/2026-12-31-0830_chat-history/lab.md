@@ -217,7 +217,8 @@ Two sizes: nothing between them is worth a row. Recommended: minimal.
 | L4 | The wait by the Run · visible in Chrome's network tab: one small read every 2 s, then one page | right | build | todo |
 | L5 | A gap filled down to the held page · visible in Chrome: 40 messages from another tab, and one who scrolled up keeps their place | hard | build | todo |
 
-Resume: L1, `run`, the tree its `implementer`'s until it reports. Reread `.claude/skills/lab/SKILL.md`, `step.md`, `branches.md`.
+Resume: L1, built and reviewed; its e2e and visible check run on the owner's Mac, in the worktree
+`.claude/worktrees/chat-history-L1`. L2 waits for the PR that moves the ui's module `chat` onto `UiHttpApi`. Reread `.claude/skills/lab/SKILL.md`, `step.md`, `branches.md`.
 
 ## L1 — `GET /chats/:chatId/messages` by pages
 
@@ -359,6 +360,13 @@ every page by `fetch` and prints `30 30 10 70 true`, the sizes, the distinct ids
 
 ### Notes
 
+- `[N:ai]` Reviewed to L1.5: Intent, Rules and Hunt, no bug found. Hunt ran, in a copy, the repositories'
+  e2e cases and `e2e/system/api/chat.e2e.ts` on Postgres 18.4 with a stub of SQS: green, but for the S3
+  cases, which had no S3. Chats of 1 to 70 messages walked by `nextCursor` gave each message once. L1.6
+  settles the rest.
+- `[N:ai]` The bound of 3.6 MB for 30 messages holds for questions; a reply is held by the model's
+  `max_tokens`, not by a length, so it is an estimate for a page with replies.
+
 - `[N:ai]` The code of L1 starts on the coordinator's word (2026-12-31, 09:18 UTC), before the owner's own
   answer on this Shape: a choice easy to change, on a branch. `make reset` stays the owner's.
 - `[N:ai]` The Shape was read by the Rules and Design passes; each finding is in it. With `earliestById`
@@ -374,6 +382,12 @@ every page by `fetch` and prints `30 30 10 70 true`, the sizes, the distinct ids
   stands in `features/chat/components/older-messages/`, and `MessageList` comes from `#chat`; a view takes
   the values it draws, never a component's Model. On `main` by PR 287, b4a9535e, merged forward here on the
   owner's "update related branches which in work right now, so they know about this patterns" (09:11 UTC).
+- `[D]` 2026-12-31: the ui's module `chat` goes onto `UiHttpApi` of Effect 4.2.3, with no
+  `ChatRepository`; `AskMessage` writes nothing into `ListMessages`, the chat is read again (the owner's
+  "yes" to the coordinator's proposal in the project's chat, 09:22 UTC, and "send improvements for other
+  chates working on list-messages and list-chats"). Another thread builds it in two PRs to `main`; L2 is
+  shaped on it, and Fit's rows on `ChatRepository`, `ListMessages`, `ListOlderMessages` and `AskMessage`
+  hold no longer as written.
 - `[N:ai]` 2026-12-31, agreed with the lab `chat-list`: `LoadMore` is made here. Both labs also change
   `AskMessage`'s `invalidates`, the shared chat fixtures, the ui's `chat.repository.ts` and `findNextRead`,
   whose waits move there to `domain/chat/chat-read-policy.ts`; the second to merge keeps both sides.
