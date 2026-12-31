@@ -217,7 +217,7 @@ Two sizes: nothing between them is worth a row. Recommended: minimal.
 | L4 | The wait by the Run · visible in Chrome's network tab: one small read every 2 s, then one page | right | build | todo |
 | L5 | A gap filled down to the held page · visible in Chrome: 40 messages from another tab, and one who scrolled up keeps their place | hard | build | todo |
 
-Resume: L2, its code. L1 is built, reviewed and merged with `main` (L1.8); its e2e on that merge, its push and
+Resume: L2, built and reviewed; its check in Chrome and its push wait. L1 is built, reviewed and merged with `main` (L1.8); its e2e on that merge, its push and
 its PR wait for the owner's word. Reread `.claude/skills/lab/SKILL.md`, `step.md`, `branches.md`, `review.md`.
 
 ## L1 — `GET /chats/:chatId/messages` by pages
@@ -450,8 +450,8 @@ The held messages go on from the api's own `nextCursor`, and only where that is 
 - The gap: `AskMessage` puts its question over what was last read, and others may have come unread. In a
   probe with 79 held over `70..41`, 71 to 78 missed, then 29 more, the draft shows `108..79` with the cursor
   78, where the first draft's join on the last message gave `108..79 | 70..41` (the Design pass's run).
-- A gap under the second held one would take two asks with no good read between them. The form closes that
-  path: it opens only while the chat is `Ready`, and after an ask that takes a read that succeeded.
+- A gap under the second held one takes two asks with no good read between them. While a Run is active the
+  form is closed until a read succeeds; an ask answered with an ended Run has the chat read at once (L2.4).
 
 **What later steps change of it**
 - L4: only when `ListMessages` is read again (`findNextRead`'s `Replying` wait). The query and its join stay.
@@ -471,9 +471,9 @@ The held messages go on from the api's own `nextCursor`, and only where that is 
 | `ChatText.olderUnavailable` | new text | `ChatText.unavailable`, `chat-text.ts:18` | a failed page says nothing |
 | `messagePage`, `C/__tests__/testing/chat.test-fixture.ts:43` | takes an optional cursor | `apiMessagePage`, `chat-api.test-fixture.ts:84` | no case of a page with older ones |
 
-`AskMessage`, `CreateChat`, `ChatNewsPolicy`, `findNextRead` and all of `apps/web` stay as written. So does
-`C/index.ts`: `ListOlderMessages`, `OlderMessagesPresentation` and its policy join it in L3, with their first
-reader.
+`CreateChat`, `ChatNewsPolicy`, `findNextRead` and all of `apps/web` stay as written; `AskMessage` gains one line
+(L2.4). `C/index.ts` stays too: `ListOlderMessages`, `OlderMessagesPresentation` and its policy join it in L3,
+with their first reader.
 
 ```ts
 // list-messages.query.ts
@@ -633,7 +633,7 @@ Not last, as the last item alone is exempt from `UiHttpApi.schemas` and the wrap
 reads two ways here, and each later review raises it again.
 
 **Where it meets `chat-list`**
-- `ask-message.command.ts` and `findNextRead` are untouched, so both of its changes fit.
+- `ask-message.command.ts` changes in its body alone and `findNextRead` not at all, so both of its changes fit.
 - Both labs add lines to the shared fixtures, and in L3 to `index.ts`. The second to merge keeps both.
 
 **Visible check**
@@ -660,6 +660,14 @@ reads two ways here, and each later review raises it again.
   the api's cursor, above the newest held message, replaced it.
 - `[N:ai]` The code starts before the owner's answer on `Decisions:` 1 and 2, on a branch not pushed; the
   rule's edit waits for that answer.
+- `[N:ai]` Reviewed to L2.3: Intent, Rules and Hunt. Hunt showed by a run that the form can open with no read
+  after an ask: the api answers with an ended Run where the queue refused it, nothing waits for it, and a
+  second ask then lets a later read close over what came unread. L2.4 reads the chat at once there, its case
+  red before; an ask whose Run is active sends no more calls than before.
+- `[N:ai]` `Invalid` bends the Intent's "a page that failed … can be asked for again": a refused request would be
+  refused again, so it says so with no button.
+- `[N:ai]` The cost of a finite `staleTime` in L2.3's message holds only once that time has passed.
+- `[N:ai]` The check in Chrome waits for the push, as it runs on the owner's Mac.
 
 ## Knowledge
 
@@ -686,8 +694,12 @@ reads two ways here, and each later review raises it again.
 - One who scrolled up loses their place when 30 or more messages came while the tab slept — L5 — in
   the Map
 - An active Run hidden behind a later one, its question held past the newest page, keeps the chat
-  `Replying` and its form closed until a reload (reasoned, not run) — `extend` — open
+  `Replying` and its form closed until a reload (the join was run, the closed form was read) — `extend`; until L2
+  it left the newest page with 30 new messages. L4 is to wait by the newest question's Run alone — open
 - An older page that finds the chat gone does not make the chat read again — `OlderMessages` — open
 - A page of a chat with many newer messages of other chats above it may walk `messages_pkey` backward (a
   run on Postgres 16, 40,000 rows), as `chat-pages` left open for `chats` — `message.table.ts` — open
+- Two differences from strict rules wait for the owner's answer: `ListMessages` from
+  `api-call-derived-from-its-endpoint`, `ListOlderMessages` from `stale-time-counts-every-writer` — L2's
+  `Decisions:` 1 and 2 — open
 - `listChats` takes its cursor as optional, `listMessages` as required — `user-chat-controller.ts` — open

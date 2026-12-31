@@ -569,6 +569,27 @@ describe('Root', () => {
       }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
     })
 
+    it.effect('is read at once after an ask whose Run has ended, as no wait would read it', () => {
+      const askedAgain = { ...apiSecondMessage, run: apiFirstMessageAt('failed').run }
+      const { calls, fetch } = scriptApi({
+        ...knownUser(
+          answerJson(apiMessagePage([apiFirstMessageAt('completed')])),
+          answerJson(apiMessagePage([askedAgain, apiSureMessage, apiFirstMessageAt('completed')])),
+        ),
+        [ask]: [answerJson(askedAgain, 202)],
+      })
+      return Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+        yield* play.type(field, secondQuestion)
+
+        yield* play.click(send)
+
+        yield* play.expect(reply).toHaveCount(1)
+        yield* play.expect(message).toHaveCount(3)
+        assert.deepStrictEqual(Arr.drop(yield* calls, 2), [reads, ask, reads])
+      }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
+    })
+
     it.effect('draws a spinner over its form while its messages are read', () => {
       const { fetch } = scriptApi(knownUser(unanswered))
       return Effect.gen(function* () {

@@ -31,7 +31,8 @@ const extend = (held: MessagePage, newest: MessagePage): MessagePage =>
 
 /**
  * The newest messages of a chat, the newest first, and the cursor of those before them. A read adds
- * to the ones read before it, so none leaves the screen as new ones come, unless more came than one page holds.
+ * to the ones read before it, so none leaves the screen as new ones come, unless a whole page of new
+ * ones came at once.
  */
 export class ListMessages extends Query.Service<ListMessages>()(
   '@app-template/application/ui/modules/core/chat/queries/ListMessages',
