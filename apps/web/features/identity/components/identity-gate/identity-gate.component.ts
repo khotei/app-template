@@ -1,13 +1,15 @@
 import { Number as Num, Schema } from 'effect'
-import { UiSchema } from 'effect/ui'
+import { Command, UiSchema } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 
-import { IdentityText } from '@app-template/ui/identity'
+import { IdentityText, RecogniseIdentity } from '@app-template/ui/identity'
 import { Button, CenteredPage, Icon, InlineAlert, Spinner } from '@app-template/ui/web-kit'
 
 import { IdentityRecognition } from '#identity'
 
 const IdentityGateMessage = UiSchema.TaggedEnum({ ClickedTryAgain: {} })
+
+const AskAgain = Command.make('AskAgain', {}, () => RecogniseIdentity.invalidate())
 
 /**
  * Holds the `page` slot back until the api knows the user, and says meanwhile what the page waits
@@ -20,7 +22,11 @@ export const IdentityGate = Html.component({
   slots: ['page'],
 }).make({
   init: () => ({ attempt: 1 }),
-  update: { ClickedTryAgain: ($) => $.evolve({ attempt: Num.increment }) },
+  update: {
+    // The new key draws again what a defect broke, and asks for nothing while another reads the query.
+    ClickedTryAgain: ($) =>
+      $.evolve({ attempt: Num.increment }).run(AskAgain.make().pipe(Command.asNoop)),
+  },
   view: (h, { attempt }) => {
     const Loading = CenteredPage(h).children(Spinner(h, IdentityText.loading))
     const ApiFailed = CenteredPage(h)

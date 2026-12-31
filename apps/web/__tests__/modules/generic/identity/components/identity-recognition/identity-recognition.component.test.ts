@@ -6,7 +6,6 @@ import { Locator } from 'effect/ui/testing'
 
 import { IdentityUnknownError } from '@app-template/ui/api-client'
 import { apiUrl } from '@app-template/ui/api-client/testing'
-import { RecogniseIdentity } from '@app-template/ui/identity'
 
 import { IdentityRecognitionNoDeps } from '#identity/components/identity-recognition/identity-recognition.component'
 
@@ -38,10 +37,23 @@ describe('IdentityRecognition', () => {
       scene
         .expect(slot)
         .toHaveText('slot loading')
-        .resolve(RecogniseIdentity, undefined)
+        .loaded('recognition', undefined)
         .expect(slot)
         .toHaveText('slot succeeded')
     }),
+  )
+
+  it.effect(
+    'holds the page back again, and says no more that the api failed, while it is asked',
+    () =>
+      Effect.gen(function* () {
+        const scene = yield* openRecognition
+
+        scene
+          .loadFailed('recognition', clientError, { waiting: true })
+          .expect(slot)
+          .toHaveText('slot loading')
+      }),
   )
 
   it.effect.each([
@@ -55,7 +67,7 @@ describe('IdentityRecognition', () => {
     Effect.gen(function* () {
       const scene = yield* openRecognition
 
-      scene.fail(RecogniseIdentity, error).expect(slot).toHaveText(said)
+      scene.loadFailed('recognition', error).expect(slot).toHaveText(said)
     }),
   )
 })
