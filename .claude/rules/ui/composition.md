@@ -84,7 +84,9 @@ paths:
      that component (`<Name>Def.fragment((h, …) => …)`);
   2. it keeps no state and runs nothing: a view function, a constant named as a component is
      (`PriceTag(h)`), `h` its first argument, typed by no more than the messages it sends
-     (`<M>(h: Html.H<M | Picked>)`), that returns the builder its caller goes on with;
+     (`<M>(h: Html.H<M | Picked>)`), that returns the builder its caller goes on with. It takes the
+     values it draws, never a component's Model (`OrderBox(h, model)` →
+     `OrderBox(h, { canSend, draft, onInput })`);
   3. it keeps state of its own and draws itself: a component. Where two places draw its elements in
      two orders or nestings, one for each over one logic, the elements being view functions both
      call, never a prop that names the place (`place: 'basket'`); an element one place leaves out is

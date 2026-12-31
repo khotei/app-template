@@ -54,10 +54,10 @@ same time: `home-look` makes `Icon`'s new shapes and its thin stroke, which this
 
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
-| L1 | The side panel: open, a rail, a phone's drawer, New chat, the guest's card · `make app-start MODE=local`: open `/`, press the panel's button, ask, then narrow the window under 768 px | minimal | build | in progress |
+| L1 | The side panel: open, a rail, a phone's drawer, New chat, the guest's card · `make app-start MODE=local`: open `/`, press the panel's button, ask, then narrow the window under 768 px | minimal | build | done |
 
-Resume: L1 is merged into the chat window's branch (PR 268), which reaches `main` by PR 257 on the
-owner's word; the lab's close waits for that word too. Reread `.claude/skills/lab/SKILL.md`, then
+Resume: L1 is merged into the chat window's branch (PR 268), which goes into `main` on the owner's
+word of 2026-12-31; the lab's close is open. Reread `.claude/skills/lab/SKILL.md`, then
 `step.md`, `review.md` and `branches.md`.
 
 ## L1 — The app has its side panel

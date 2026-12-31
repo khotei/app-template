@@ -43,7 +43,7 @@ A ticket's branches, their merges and where its rounds stay:
 | 37 | [`dev-as-deploy`](#37-dev-as-deploy) | `feat` | upstream fixes | planned: waits on upstream |
 | 39 | [`active-runs-hardening`](#39-active-runs-hardening) | `feat` | — | planned |
 | 40 | [`strict-checks`](#40-strict-checks) | `chore` | — | planned: researched and sized, part built by `chat-domain-unions` |
-| 41 | [`browser-tests`](#41-browser-tests) | `test` | `chat-window` L1 | planned |
+| 41 | [`browser-tests`](#41-browser-tests) | `test` | — | planned |
 | 45 | [`chat-list`](#45-chat-list) | `feat` | — | [in progress](tickets/2026-12-31-0840_chat-list/lab.md) |
 | 46 | [`chat-title`](#46-chat-title) | `feat` | 45, 48 | planned |
 | 47 | [`chat-actions`](#47-chat-actions) | `feat` | 45 | planned |
@@ -413,25 +413,19 @@ text) and a chat a user works in: tickets [`chat-list`](#45-chat-list) to
 - **Goal.** The owner, 2026-12-29: "step by step reach ready working chat", each step a pull request
   of its own, split so that several developers could work at once. Check of each on the web: its
   page in a browser under `make app-start`, and its server HTML in a unit test.
-- **Their base is `feat/chat-window`** (the owner, 2026-12-29: "Lets chat-window will base for
-  now"). Read from it: a ticket's pull request merges into it, the ready chat reaches `main` as one,
-  and the lab's L2, the look, is these tickets.
-  [`security-hardening`](#33-security-hardening) goes into `main`, and the base takes it from
-  there.
+- **Their base is `main`** (the owner, 2026-12-31: "merge everything into main"), which took
+  `feat/chat-window` whole. The lab's L2, the look, is these tickets.
 - **Order.**
 
   ```mermaid
   graph LR
-    L1["chat-window L1"] --> CL["chat-list"] --> CA["chat-actions"]
-    L1 --> CH["chat-history"] --> CT["chat-title"]
+    CL["chat-list"] --> CA["chat-actions"]
+    CH["chat-history"] --> CT["chat-title"]
     CL --> CT
     CH --> CW["chat-waiting"]
-    L1 --> UL["usage-limit"]
-    CH --> UL
-    L1 --> SI["sign-in-page"]
+    CH --> UL["usage-limit"]
+    SI["sign-in-page"]
   ```
-
-  `chat-window` L1 is met once its pull request is merged into the base.
 
 - **The components are built in levels**, each free to use any level below it, as the owner asked on
   2026-12-29 with Chakra UI as the example: a view, its parts, a case of a UI, a case of the chat, a
@@ -533,10 +527,11 @@ text) and a chat a user works in: tickets [`chat-list`](#45-chat-list) to
 
 - **Goal.** Each state of an open chat looks as designed: "Thinking" with its seconds, a placeholder
   while the messages load, the way back to the end, a chat not found, a server that does not answer.
-- **Scope.** `Orb` at work, 28 px; the kit has it at rest alone, 56 px. `Thinking`, the states of
-  `Chat`. The notice of a lost api covers the first question in a window 1100 px wide (seen in L1's
-  run). A link with a text that looks as a button does, beside `IconLink`, the kit's link of an
-  icon. A server that does not answer is a `status` with a spinner in the design, an alert today.
+- **Scope.** `Orb` at work, 28 px; the web's `#chat` has it at rest alone, 56 px. `Thinking`, the
+  states of `Chat`. The notice of a lost api covers the first question in a window 1100 px wide
+  (seen in L1's run). A link with a text that looks as a button does, beside `IconLink`, the kit's
+  link of an icon. A server that does not answer is a `status` with a spinner in the design, an
+  alert today.
 
 ### 52. `usage-limit`
 
