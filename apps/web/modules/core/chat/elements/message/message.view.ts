@@ -1,3 +1,4 @@
+import { Option } from 'effect'
 import { type Html, MarkdownParser } from 'effect/ui/html'
 
 import { ChatText, type UiMessage } from '@app-template/ui/chat'
@@ -8,6 +9,7 @@ import {
   Prose,
   Reveal,
   RevealOwner,
+  StatusDot,
 } from '@app-template/ui/web-kit'
 
 /** Messages one under another. Its caller draws each and sets the space between them. */
@@ -48,11 +50,6 @@ export const ReplyFailed = <M>(h: Html.H<M>) =>
     .children(
       Overline(h, { tone: 'danger' })
         .class('flex items-center gap-2')
-        .children(
-          h.span
-            .attr('aria-hidden', 'true')
-            .class('size-1.5 shrink-0 rounded-full bg-danger shadow-danger-glow'),
-          ChatText.replyFailed,
-        ),
+        .children(StatusDot(h, { label: Option.none(), tone: 'danger' }), ChatText.replyFailed),
       h.p.class('text-label text-muted-foreground').children('Ask again.'),
     )

@@ -7,7 +7,6 @@ import { CenteredPage, InlineAlert, Toasts } from '@app-template/ui/web-kit'
 
 import { ApiFailureNotifier } from '#api-failure'
 import { RootLayer } from '#app/root/root.layer'
-import { IdentityGate } from '#features/identity'
 import { chatLayout, ChatPage } from '#pages/chat/chat.page'
 import { homeLayout, HomePage } from '#pages/home/home.page'
 import { PagesLayout } from '#pages/layout/pages-layout.component'
@@ -17,8 +16,8 @@ import { PagesRoute } from '#pages/pages.route'
 const RootMessage = UiSchema.TaggedEnum({ ChangedRoute: { route: PagesRoute } })
 
 /**
- * The web, from the outside in: the notices, the layout, the gate that holds the page back until the
- * api knows the user, and the page of the open route.
+ * The web, from the outside in: the notices, the layout, which holds the page back until the api
+ * knows the user, and the page of the open route.
  */
 export const RootNoDeps = Html.component({
   message: RootMessage,
@@ -52,7 +51,7 @@ export const RootNoDeps = Html.component({
           PagesLayout(h, {
             props: { ...layout, path: PagesRoute.printPath(route) },
             slots: {
-              page: IdentityGate(h, { slots: { page: [Page, ApiFailureNotifier(h, {})] } }),
+              page: [Page, ApiFailureNotifier(h, {})],
             },
           }),
           // On a phone under the layout's header, whose button they would cover.

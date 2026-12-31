@@ -12,6 +12,9 @@ const replies = {
 
 /** What a user reads of the list of their chats. */
 export class ChatListText {
+  /** What a screen reader calls the list. */
+  static readonly label = 'Your chats'
+
   static readonly loading = 'Loading your chats…'
 
   static readonly empty = 'No chats yet'

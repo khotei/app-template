@@ -1,17 +1,12 @@
 import { describe, it } from '@effect/vitest'
 import { Effect } from 'effect'
-import { HttpClientError, HttpClientRequest } from 'effect/http'
 import { HtmlScene } from 'effect/ui/html/testing'
 import { Locator } from 'effect/ui/testing'
 
 import { IdentityUnknownError } from '@app-template/ui/api-client'
-import { apiUrl } from '@app-template/ui/api-client/testing'
+import { clientError } from '@app-template/ui/api-client/testing'
 
 import { IdentityRecognitionNoDeps } from '#identity/components/identity-recognition/identity-recognition.component'
-
-const clientError = new HttpClientError.HttpClientError({
-  reason: new HttpClientError.TransportError({ request: HttpClientRequest.get(apiUrl) }),
-})
 
 /** The recognition, with a word in each slot, which who draws it fills. */
 const openRecognition = HtmlScene.make(
