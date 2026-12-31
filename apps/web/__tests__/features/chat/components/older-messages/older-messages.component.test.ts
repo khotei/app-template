@@ -50,6 +50,8 @@ const loading = HtmlLocator.role('status', { name: 'Loading…' })
 const region = HtmlLocator.role('status').pipe(Locator.and(Locator.not(Locator.attr('aria-label'))))
 const said = region.pipe(Locator.and(Locator.text(/./)))
 const alert = HtmlLocator.role('alert')
+/** What asks for a page as it comes on the screen. */
+const strip = Locator.tag('div').pipe(Locator.and(Locator.attr('aria-hidden', 'true')))
 const tryAgain = HtmlLocator.role('button', { name: 'Try again' })
 
 const show = HtmlLocator.role('button', { name: 'Show' })
@@ -76,11 +78,6 @@ const openOlder = HtmlScene.make(OlderMessagesNoDeps, props)
 /** The older messages once the first page of them is read. */
 const openReadOlder = Effect.map(openOlder, (scene) =>
   scene.mounted(HtmlMount.OnScreen, true).loaded('older', [surePage]),
-)
-
-/** The older messages once the page after the first was not read. */
-const openFailedOlder = Effect.map(openReadOlder, (scene) =>
-  scene.mounted(HtmlMount.OnScreen, true).loadMoreFailed('older', unreachedError),
 )
 
 /** The older messages over an api that gives `pages` in their order, their reader at the edge. */
@@ -139,7 +136,8 @@ describe('OlderMessages', () => {
 
   it.effect('are asked for again by another try, with no scroll to what takes the focus', () =>
     Effect.gen(function* () {
-      const scene = yield* openFailedOlder
+      const opened = yield* openReadOlder
+      const scene = opened.mounted(HtmlMount.OnScreen, true).loadMoreFailed('older', unreachedError)
 
       scene
         .click(tryAgain)
@@ -187,6 +185,22 @@ describe('OlderMessages', () => {
         .toBeAbsent()
         .expect(message)
         .toHaveCount(1)
+    }),
+  )
+
+  it.effect('stay, and no more are asked for, once the chat can be read no more', () =>
+    Effect.gen(function* () {
+      const scene = yield* openReadOlder
+
+      scene
+        .mounted(HtmlMount.OnScreen, false)
+        .expect(strip)
+        .toHaveCount(1)
+        .props({ ...props, takesRead: false })
+        .expect(message)
+        .toHaveCount(1)
+        .expect(strip)
+        .toBeAbsent()
     }),
   )
 

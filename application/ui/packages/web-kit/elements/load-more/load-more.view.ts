@@ -4,7 +4,7 @@ import { type Html, HtmlMount } from 'effect/ui/html'
 
 import { LoadStatus } from '#web-kit/elements/load-status/load-status.view'
 
-/*
+/**
  * At the top it has its room before it says a thing: what grows there grows out of the sight of who is
  * at the top already. The room is a failure's on a phone: its text, its button and the space around.
  */
@@ -12,6 +12,9 @@ const sideLooks = {
   bottom: { room: '', strip: 'bottom-0' },
   top: { room: 'flex min-h-21 flex-col justify-center', strip: 'top-0' },
 } as const
+
+/** Whether more may come, for which the room is kept. */
+const keepsRoom = { end: false, failed: true, idle: true, loading: true } as const
 
 /**
  * What stands at the end of a list read page by page, in a box that scrolls: at `idle` it sends
@@ -37,7 +40,7 @@ export const LoadMore = <M>(
   const look = sideLooks[side]
   const Quiet = LoadStatus(h, { onRetry, state: 'quiet', texts })
 
-  return h.div.class('relative', state !== 'end' && look.room).children(
+  return h.div.class('relative', keepsRoom[state] && look.room).children(
     ...Match.value(state).pipe(
       Match.when('end', () => [Quiet]),
       Match.when('idle', () => [

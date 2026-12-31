@@ -217,7 +217,7 @@ Two sizes: nothing between them is worth a row. Recommended: minimal.
 | L4 | The wait by the Run · visible in Chrome's network tab: one small read every 2 s, then one page | right | build | todo |
 | L5 | A gap filled down to the held page · visible in Chrome: 40 messages from another tab, and one who scrolled up keeps their place | hard | build | todo |
 
-Resume: L3, its code. L1 and L2 are built and reviewed; their e2e on the new `main`, their check in Chrome,
+Resume: L4, its Shape. L1 to L3 are built and reviewed; their e2e on the new `main`, their check in Chrome,
 their push and PRs wait for the owner's word. Reread `.claude/skills/lab/SKILL.md`, `step.md`, `branches.md`,
 `review.md`.
 
@@ -943,6 +943,10 @@ Notes for the `implementer`:
 
 - `[N:ai]` The draft was read by the Rules and Design passes before the owner; each finding is in it.
 - `[N:ai]` The code starts before the owner's answer on this Shape, on a branch not pushed.
+- `[N:ai]` Reviewed to L3.3: Intent, Rules and Hunt. Hunt played some twenty cases on the real page in Chromium
+  over a scripted api (chats of 30, 31, 60 and 61, a switch with a page in flight, 45 missed, a phone's
+  keyboard, late growth): none lost or doubled a message, or moved the text. L3.4 adds the cases the passes
+  found missing, `LoadMore`'s own test, and a short first page to S18.
 
 ## Knowledge
 
@@ -977,4 +981,6 @@ Notes for the `implementer`:
 - Two differences from strict rules wait for the owner's answer: `ListMessages` from
   `api-call-derived-from-its-endpoint`, `ListOlderMessages` from `stale-time-counts-every-writer` — L2's
   `Decisions:` 1 and 2 — open
+- The focus falls to `body` where it is on Try again as the chat's own read says it is gone (seen) —
+  `OlderMessages` — open
 - `listChats` takes its cursor as optional, `listMessages` as required — `user-chat-controller.ts` — open

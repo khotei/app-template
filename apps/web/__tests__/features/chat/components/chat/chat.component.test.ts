@@ -228,11 +228,14 @@ describe('Chat', () => {
     }),
   )
 
-  it.effect('draws no older messages over a chat that has none', () =>
+  it.effect('draws its newest messages alone where it has no older ones', () =>
     Effect.gen(function* () {
       const scene = yield* openChat
 
-      scene.loaded('messages', messagePage(repliedMessages))
+      scene
+        .loaded('messages', messagePage(repliedMessages))
+        .expect(HtmlLocator.role('list', { name: 'Newest messages' }))
+        .toHaveCount(1)
 
       assert.lengthOf(Scene.children(scene.view, OlderMessages), 0)
     }),
