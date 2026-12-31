@@ -116,11 +116,11 @@ workers, the tables or `runtime/`. The two cuts draw no unit apart.
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
 | L1 | The module knows the user's chats: pages, one chat kept fresh, what a list and a row show · `bun --bun vitest run --project unit application/ui/modules/core/chat` | minimal | build | in progress |
-| L2 | One recognition for the gate and what stands beside it, no other behaviour changed · `Root`'s tests, one `POST /identity` | minimal | build | todo |
-| L3 | The list in the panel and in the drawer · `Root`'s tests, and Chrome: scroll, ask, reply, fail, a phone's width | minimal | build | todo |
+| L2 | One recognition for the gate and what stands beside it, no other behaviour changed · `Root`'s tests, one `POST /identity` | minimal | build | in progress |
+| L3 | The list in the panel and in the drawer · `Root`'s tests, and Chrome: scroll, ask, reply, fail, a phone's width | minimal | build | in progress |
 
-Resume: `init`, L1 and L2 are built and reviewed, L3's Shape is under review. L1's rework waits for the move onto
-`UiHttpApi`; then `run L3`. Reread
+Resume: `init`, L1 and L2 are built and reviewed, L3's Shape is settled on
+the recommended answers and `run L3` is under way. L1's rework waits for the move onto `UiHttpApi`. Reread
 `.claude/skills/lab/SKILL.md`, then `init.md`, `step.md`, `review.md`.
 
 ## L1 — The module knows the user's chats
@@ -366,17 +366,22 @@ switch, the page on "Try again" with the api back.
 Examples (`W/` is `apps/web/__tests__/`; `list` is
 `W/features/chat-list/components/chat-list/chat-list.component.test.ts`, `root` is
 `W/app/root/root.component.test.ts`):
-- Given a user not known yet, When the list is drawn, Then it loads and asks for no chats; Given one not
-  recognised, Then it says nothing. `list`
+- Given a user not known yet, or asked for by another try, When the list is drawn, Then it loads and asks
+  for no chats; Given one not recognised, Then it says nothing. `list`, and no early `GET /chats` in `root`
+- Given a recognition broken by a bug, When the gate's "Try again" is pressed, Then the page and the list
+  are drawn, by one more `POST`. `root`
 - Given no chats, Then "No chats yet"; given two, Then two links, the open one with
   `aria-current="page"`. `list`
 - Given a chat whose reply is to come, When its own read says it came, Then the dot goes; When a later
-  read of the list says another is to come, Then it is back. `list`
+  read of the list says another is to come, Then it is back; Given a failed one, Then "Reply failed". `list`
 - Given older chats, When the strip is on screen, and not before, Then the next page is read. `list`
-- Given a page that failed, When "Try again" is pressed, Then it is read and the last row has the
-  focus. `list`
-- Given a failed refetch, Then the rows stay under "Your chats could not be read."; When pressed, Then the
-  list is read anew. `list`
+- Given the first page still loading, Then both regions that say a failure stand, with no text. `list`
+- Given a page that failed, Then it is said under the last row; When "Try again" is pressed, Then it is
+  read and the last row read before it has the focus. `list`
+- Given a failed refetch, Then "Your chats could not be read." stands over the rows, which stay; When
+  pressed, Then the list is read anew and its box has the focus. `list`
+- Given rows read, When the api knows the user no more, Then the rows stay and the list says nothing. `list`
+- Given a list broken by a bug, Then "The chat list broke. Reload the page." beside the page. `root`
 - Given a rail, Then no list; an open panel, Then one. `W/pages/layout/pages-layout.component.test.ts`
 - Given a phone's drawer, When the open chat's own row is pressed, Then it closes. `root`
 - Given the panel and the drawer, Then one `POST /identity` and one `GET /chats`. `root`
@@ -385,44 +390,62 @@ Examples (`W/` is `apps/web/__tests__/`; `list` is
 
 ### Shape
 
-The draft that compiles and passes: `/mnt/project-files/chat-list/L3-draft.patch`, 20 files over L2.3;
-290 unit tests of `apps/web` and `application/ui`, and Chromium over a stand-in api
+The draft that compiles and passes: `/mnt/project-files/chat-list/L3-draft.patch`, 23 files over L2.3;
+298 unit tests of `apps/web` and `application/ui`, and Chromium over a stand-in api
 (`/mnt/project-files/chat-list/shots/`).
 
 **Already there:** every state, rule and word of the list (L1); the recognition as a query (L2);
 `RowLink`, `Overline`, `Spinner`, `Button`; the drawer's close on a changed `path`.
 
 **Decisions:**
-1. The line of `apps/web/CLAUDE.md` that nothing in the layout but its slot calls the api changes, a commit
-   of its own.
+1. The layout draws the gate around its slot, in place of the root, and the list beside it. The gate emits
+   `AskedAgain`, the layout counts it in `attempt` and keys the list by it (`try-again-fits-what-failed`): one
+   event, one field. Rejected: through the root, which adds a prop of the layout; a typed error in place of the
+   defect, which hides a bug. The line of `apps/web/CLAUDE.md` that nothing in the layout but its slot calls the
+   api changes in the layout's commit.
 2. A feature, not a module's component: its rows are links the route union prints, and a module imports
    nothing of `pages/`. `ChatRow` takes a ready `href`, so it is the module's element.
 3. One `queryMany` of the list, not a row component: the row stays an element of plain values, and the
    list maps. Its types refuse `dropPrevious`, whose effect holds without it, as a new `after` is a new key
-   (a case shows it). Cost: each own answer draws the whole list again.
-4. Where the recognition failed the list says nothing: the gate says it, and its "Try again" brings both
-   back (run: two `POST`s in all).
-5. First of its kind: `LoadMore`, `Skeleton`, `ChatList` over an `InfiniteService`. No data model; no case
+   (a case shows it). Cost: each own answer draws the whole list again; and a phone reads the list and follows
+   its active chats though its drawer was never opened, as the panel is hidden by CSS alone (run: one
+   `GET /chats`, then the active chat each 2 s).
+4. Where the recognition failed the list draws nothing, by an arm of its own: the gate says it, and its
+   "Try again" brings both back (run: two `POST`s in all).
+5. A failure is said where its user is: of the whole list over the rows, of older chats under the last. Both
+   regions are drawn in every state but Decision 4's, each one node (run: the same nodes from the load to
+   the rows, and from the rows through a failure and its retry).
+6. First of its kind: `LoadMore`, `Skeleton`, `ChatList` over an `InfiniteService`. No data model; no case
    of a kind never deferred.
 
 | Unit | Neighbour | Does | Lost without it |
 |---|---|---|---|
 | `web-kit` `StatusDot` | `apps/web/modules/core/chat/elements/message/message.view.ts:54`, which now calls it | a state as a named dot | the look twice |
 | `web-kit` `Skeleton` | first of its kind, searched: `skeleton\|shimmer` | a line to come | a bare panel while loading |
-| `web-kit` `LoadMore` | first of its kind, searched: `OnScreen\|loadMore` | strip, spinner, failure and its button | no older chats |
+| `web-kit` `LoadStatus` | `Spinner`, which it draws | how a read goes: spinner, or failure and its button | the same three parts over the rows and under them |
+| `web-kit` `LoadMore` | first of its kind, searched: `OnScreen\|loadMore` | the strip, over a `LoadStatus` | no older chats |
 | `RowLink`, a current look | itself | the bar, by `aria-[current=page]:` | the open chat unmarked |
 | `SideDrawer`, one type | itself | takes a child with requirements | does not compile |
 | tokens `shadow-accent-glow`, `animate-breathe` | `shadow-danger-glow`, `animate-spin` | the dot's glow and pulse | a still dot |
 | `ChatRow`, `modules/core/chat/elements/chat-row/` | `message.view.ts:46` | one chat as a link | no rows |
-| `ChatList`, `features/chat-list/components/chat-list/` | `features/chat/components/chat/chat.component.ts:37` | the queries, the states, the focus | no list |
+| `ChatList`, `features/chat-list/components/chat-list/` | first of its kind, searched: `InfiniteService`; its form `features/chat/components/chat/chat.component.ts:37` | the queries, the states, the focus | no list |
+| its fragments `Rows`, `Shown` | first of their kind, searched: `\.fragment(` | the rows; a state between its two regions | one view of five states |
 | `ReadChatsAgain`, same file | `identity-gate.component.ts:12` | reads the list anew | a failed list stays failed |
-| `Chats`, private to `pages/layout/side-panel.view.ts` | `NewChatRow`, same file | the heading and the one box that scrolls | New chat scrolls away |
+| `IdentityGate`, the event `AskedAgain` | itself | tells the layout of another try | the list stays broken beside the page |
+| `PagesLayout`, `attempt` and the gate | itself; the gate's own `attempt` | draws the gate, and the list by a new key | the same |
+| `Chats`, private to `pages/layout/side-panel.view.ts` | `NewChatRow`, same file | the heading and the one box that scrolls, over the list it is handed | New chat scrolls away |
+| the zone of `features/chat-list` in `bunfig.toml`, the line of `apps/web/package.json` | those of `features/chat` | refuses an import of another feature; `#features/chat-list` | a feature may import the gate |
 | `scriptPage`, in `root` | `knownUser`, same file | answers the panel, leaves its calls out of `calls` | each new request of the panel edits 7 to 22 cases |
+
+The zone's probe (run): a `.component.ts` in `features/chat-list` with
+`import { IdentityGate } from '#features/identity'` is refused by `bun lint`, `import/no-restricted-paths`,
+"a feature imports no other feature"; without the zone it passes.
 
 ```ts
 // web-kit
-StatusDot(h, { label: string | undefined, tone: 'accent' | 'danger' })
+StatusDot(h, { label: Option<string>, tone: 'accent' | 'danger' })
 Skeleton(h)                                        // its caller gives the width
+LoadStatus(h, { onRetry: M, state: 'failed' | 'loading' | 'quiet', texts })
 LoadMore(h, { onReach: M, onRetry: M, state: 'end' | 'failed' | 'idle' | 'loading',
   texts: { failed: string, loading: string, retry: string } })
 // modules/core/chat
@@ -431,30 +454,40 @@ ChatRow(h, { current: boolean, href: string, reply: ChatRowReply, title: string 
 ChatListEvent = UiSchema.TaggedEnum({ PickedChat: {} })
 ChatListMessage = ClickedChat | ClickedReadAgain | ClickedReadOlder | ReachedOlder
 ReadChatsAgain = Command.make('ReadChatsAgain', {}, () => ListChats.invalidate())
-ChatListNoDeps: props { path: string }, model {}, restore: false, queries: {
+ChatListDef: props { path: string }, model {}, restore: false, queries: {
   chats: { query: ListChats, args: recognised ? {} : undefined },
   own: { queryMany: GetChat, args: each chat isChangeAwaited, { after, chatId } },
   recognition: { query: RecogniseIdentity, args: () => ({}) } }
+Rows = ChatListDef.fragment((h, chats) => …)       // repos/effect/packages/effect/src/ui/Component.ts:3000
+Shown = ChatListDef.fragment((h, presentation) => [LoadStatus, the state, LoadMore])
+view: AsyncResult.matchWithError(recognition, …)   // a failure: nothing; another try: Loading
+// features/identity
+IdentityGateEvent = UiSchema.TaggedEnum({ AskedAgain: {} })
 // pages/layout
-SidePanel(h, drawer, { onToggle, open, path })
-SidePanelDrawer(h, drawer, { onPick, path })       // onPick closes it: New chat and any row
+PagesLayoutModel = { attempt: Int, drawerOpen, sidePanelOpen }
+ChatList(h, { key: `${'drawer' | 'panel'} ${attempt}`, fallback, onEmit: PickedChat closes the drawer })
+SidePanel(h, drawer, { chats: C, onToggle, open })              // C extends View.Content<M, unknown>
+SidePanelDrawer(h, drawer, { chats: C, onNewChat })
 ```
 
 **Five states:** loading, five skeleton rows under one status, "Loading your chats…", which the server's
-HTML holds too; empty, two lines of words; error, `Unavailable` with the rows kept and "Try again" under
-them, `UserUnknown` with the rows kept and the web's notice, a defect as "The chat list broke. Reload the
-page."; partial, a strip over the last 320 px drawn only at `idle`, a spinner, or the failure with its
-button; ideal, nothing under the rows.
+HTML holds too; empty, two lines of words; error, `Unavailable` over the rows it keeps, with "Try again",
+`UserUnknown` with the rows kept and the web's notice, a defect as "The chat list broke. Reload the page.";
+partial, a strip over the last 320 px drawn only at `idle`, a spinner, or the failure with its button, under
+the last row; ideal, nothing under the rows.
 
 **The focus** when a button goes as its work starts: after an older page to the last chat read, after the
-whole list to its box (both run in Chromium).
+whole list to its box (a case each, and both run in Chromium).
 
-**Where it meets `chat-history`:** the names `state`, `texts`, `onReach`, `onRetry`; no `page`, as the strip
-is drawn anew after each page; no `retrying`, `lost` or side; `end` is its own.
+**Where it meets `chat-history`:** the names `state`, `texts`, `onReach`, `onRetry` and the four states of
+`LoadMore`; no `page`, as the strip is drawn anew after each page; no `retrying`, `lost` or side; `end` is its
+own. `LoadStatus` serves it too.
 
 **Assumed:**
-- `[N:ai] Assumed:` After a defect of the recognition the list says "Reload the page." until a reload,
-  while the gate's "Try again" brings the page back. Or the layout keys the list anew.
+- `[N:ai] Assumed:` A list broken by a bug of its own says "Reload the page." and has no button.
+- `[N:ai] Assumed:` After a defect of the recognition a drawer opened before the gate's "Try again" asks for
+  the user by itself, as a defect is kept in no cache: one more `POST /identity` (run, on a phone).
+- `[N:ai] Assumed:` A failure of the whole list is not said to a user scrolled down, but by the web's notice.
 - `[N:ai] Assumed:` The whole title of a cut row is the link's `title`, not a `Tooltip` a row.
 - `[N:ai] Assumed:` The heading "Chats" stands over the list, outside the box that scrolls.
 - `[N:ai] Assumed:` The open chat's row far down is not scrolled to.
@@ -462,13 +495,18 @@ is drawn anew after each page; no `retrying`, `lost` or side; `end` is its own.
 - `[N:ai] Assumed:` One pulse, 1.6 s, for the dot and the skeleton; the design has two.
 - `[N:ai] Assumed:` The empty list is words alone, without the design's stack of sheets.
 
-**Commits:** the kit's pieces; `root`'s `scriptPage`, no behaviour changed; the row, the list, the layout and
-all cases; the `CLAUDE.md` line.
+**Commits:** the kit's pieces; `root`'s `scriptPage`, no behaviour changed; the row, the list, its zone, the
+gate's event, the layout with its `CLAUDE.md` line, and all cases.
 
 **Visible check:** `bun --bun vitest run --project unit apps/web`; then Chrome under `make app-start`: scroll
 past 50 chats, ask, see the dot go and the title come, stop the api and press "Try again", a phone's width.
 
 ### Notes
+
+- `[N:ai]` The plan's Rules and Design passes ran on 2026-12-31 over the first draft; each finding is applied
+  above. Declined: a name of `OlderChats` as `LoadMore` has it, as the module's words follow no piece of the
+  kit; the current row's bar kept inside its link, a choice of look.
+- `[N:ai]` With L1's rework `Unavailable` gains `retrying`, in place of the view's own look at the read.
 
 ## Knowledge
 
@@ -480,15 +518,12 @@ past 50 chats, ask, see the dot go and the title come, stop the api and press "T
 - For the open chat under reply `ListMessages` and `GetChat` both poll — `GetChat` — open
 - This host's clock off by minutes hides or prolongs the wait for a title — `ChatReadPolicy` — open
 - The design's drawing for an empty list — L3 — open
-- A failed refetch of the list is not repeated by itself and keeps no page of it: `Unavailable` offers a
-  retry — L3's Shape, an example of its own — open
 - A title that waited in the queue can come after the 5 minutes, unseen until the list is read again —
   `ChatPolicy.maxTitleWait` — open
-- The rows' own reads as one `queryMany` of the list, in place of a query a row — L3's Shape — open
 - The kit's `NavigationLinks` in place of a plain list, which brings arrow keys — L3's Shape — open
 - `chat-history` builds a `LoadMore` of `web-kit` too; the first on `main` keeps its piece — L3 — open
-- A defect of the recognition breaks each reader, and "Try again" in the gate heals the gate alone —
-  `IdentityGate` — L3's Shape — open
 - The one minute a Lambda ends before its visibility is a literal twice —
   `runtime/templates/lambda-worker.template.ts:64`, `chat.queues.test.ts:9` — open
 - A Ctrl or Cmd click on a row of the drawer closes it too, as New chat does — `side-panel.view.ts` — open
+- A failed first read said while the tab is hidden is read by itself, its button goes and the focus falls to the
+  body — `ChatList` — open
