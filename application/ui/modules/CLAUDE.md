@@ -7,16 +7,18 @@ components, with their state. An interface is its host, as a process is the back
 ports and starts up.
 
 - A module `application/ui/modules/<type>/<module>/` takes the type of the backend module of its
-  name; `identity` and `api-failure`, which have none, are generic. It holds, each folder only where
-  it has files: `domain/`, the models and their checks; `infra/`, the repository, which reads the
-  module's model from the api's answer through `ApiCodec` of `application/ui/kernel/api-client`;
-  `queries/` and `commands/`, the reads and the acts over effect/ui. At its top stand its
-  `index.ts`, its texts in `<module>-text.ts` and, in a `.logic`, a rule of what a failed call means
-  to the user (`ApiFailure`). `services/` comes with the first flow two Commands share.
-- Order inside a module: `domain/` ← `infra/` ← `services/` ← `queries/` ← `commands/`.
-- Of these `queries/`, `commands/` and `ApiFailure` alone import `effect/ui`, and none of its
-  subfolders (a renderer, its kit, its test drivers), their tests aside: an interface with no screen
-  (a bot) takes the models, the repositories and the texts.
+  name; `api-failure`, which has none, is generic. It holds, each folder only where it has files:
+  `domain/`, the models and their checks; `infra/`, the repository, which reads the module's model
+  from the api's answer through `ApiCodec` of `application/ui/kernel/api-client`; `queries/` and
+  `commands/`, the reads and the acts over effect/ui. At its top stand its `index.ts`, its texts in
+  `<module>-text.ts` and, in a `.logic`, a rule every interface follows over effect/ui (what a
+  failed call means to the user, `ApiFailure`). `services/` comes with the first flow two Commands
+  share.
+- Order inside a module: `domain/` ← `infra/` ← `services/` ← `queries/` ← `commands/`; the first
+  three import no file of the module's top.
+- Of these `queries/`, `commands/` and a `.logic` alone import `effect/ui`, and none of its
+  subfolders (a renderer, its kit, its test drivers), their tests aside: what an interface with no
+  screen (a bot) calls, the models, the repositories and the texts, needs none of it.
 - What a module takes from `@app-template/domain` is never exported again. A model derived from the
   domain's, as `interface-writes-only-what-none-defines` asks, is `Ui<Model>`, of its json variant,
   beside the contract's `Api<Model>`. The api is read as a database is, by `infra/` alone. An error
