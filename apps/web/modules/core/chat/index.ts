@@ -1,10 +1,13 @@
-export { AskForm } from '#chat/elements/ask-form/ask-form.component'
-export { AskFormLogic, AskFormMessage, AskFormPolicy } from '#chat/elements/ask-form/ask-form.logic'
+export { AskForm, AskFormKeyMessage } from '#chat/components/ask-form/ask-form.component'
+export {
+  AskFormLogic,
+  AskFormMessage,
+  AskFormPolicy,
+} from '#chat/components/ask-form/ask-form.logic'
 export {
   AskField,
   AskFormBox,
   AskFormBroken,
-  AskFormKeyMessage,
   AskFormRoot,
   AskNotice,
   focusAskField,
@@ -12,4 +15,11 @@ export {
   showAskNotice,
 } from '#chat/elements/ask-form/ask-form.view'
 export { AssistantNote } from '#chat/elements/assistant-note/assistant-note.view'
-export { Question, Reply, ReplyFailed } from '#chat/elements/chat-message/chat-message.view'
+export {
+  MessageItem,
+  MessageList,
+  Question,
+  Reply,
+  ReplyFailed,
+} from '#chat/elements/message/message.view'
+export { Orb } from '#chat/elements/orb/orb.view'

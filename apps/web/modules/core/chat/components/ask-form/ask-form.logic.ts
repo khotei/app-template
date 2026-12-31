@@ -2,7 +2,14 @@ import { Match, Option, Schema, String as Str } from 'effect'
 import { Command, Component, UiSchema } from 'effect/ui'
 
 import { ChatId } from '@app-template/domain/chat'
-import { AskMessage, AskRefusedError, CreateChat, MessageString } from '@app-template/ui/chat'
+import {
+  AskMessage,
+  AskRefusedError,
+  AskText,
+  CreateChat,
+  MessageLength,
+  MessageString,
+} from '@app-template/ui/chat'
 
 /**
  * Where the last ask of the draft stands. Of the client's errors it holds the refusals alone: one
@@ -95,6 +102,16 @@ const settle = ({ draft }: typeof AskFormModel.Type, text: string) => ({
   draft: draft === text ? '' : draft,
 })
 
+/** What the form shows of its Model. */
+type AskFormShown = {
+  readonly canSend: boolean
+  readonly draft: string
+  /** Of a draft that is over what a message may be. */
+  readonly length: string | undefined
+  readonly notice: string
+  readonly readOnly: boolean
+}
+
 export class AskFormPolicy {
   /**
    * None unless the chat takes an ask, no ask is out, the user is known and `MessageString` takes the
@@ -119,6 +136,44 @@ export class AskFormPolicy {
   /** Whether a suggested text may fill the draft: none takes the place of the user's own words. */
   static readonly isOpenToSuggestion = ({ draft }: typeof AskFormModel.Type): boolean =>
     Str.isEmpty(draft)
+
+  /**
+   * What the form shows. A first question makes a chat whose page takes this one's place, so what
+   * would be typed on meanwhile stays behind: the field only reads until then.
+   */
+  static readonly buildShown = (
+    model: typeof AskFormModel.Type,
+    props: typeof AskFormProps.Type,
+  ): AskFormShown => {
+    const { delivery, draft } = model
+    const isOver = MessageLength.isOver(draft)
+
+    return {
+      canSend: Option.isSome(AskFormPolicy.buildAsk(model, props)),
+      draft,
+      length: isOver ? AskText.buildLength(draft) : undefined,
+      notice: isOver
+        ? 'Shorten the message to send it.'
+        : AskDelivery.match(delivery, {
+            Asking: () => '',
+            Idle: () => '',
+            Invalid: () => AskText.notSent,
+            Lost: () => AskText.lost,
+            Refused: ({ error }) => AskText.buildRefusal(error),
+            UserUnknown: () => AskText.notSent,
+          }),
+      readOnly:
+        Option.isNone(props.chatId) &&
+        AskDelivery.match(delivery, {
+          Asking: () => true,
+          Idle: () => false,
+          Invalid: () => false,
+          Lost: () => false,
+          Refused: () => false,
+          UserUnknown: () => false,
+        }),
+    }
+  }
 
   /** What Back brings of a form: its draft, and that an ask left in the middle ended unheard. */
   static readonly buildRestored = ({

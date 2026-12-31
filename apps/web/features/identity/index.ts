@@ -1,1 +1,1 @@
-export { IdentityGate } from '#features/identity/elements/identity-gate/identity-gate.component'
+export { IdentityGate } from '#features/identity/components/identity-gate/identity-gate.component'
