@@ -1048,7 +1048,7 @@ be worth a second query in `Chat`.
 ```ts
 static readonly isStarted = <R extends Pick<Run, 'status'>>(
   run: R,
-): run is Extract<R, { readonly status: 'started' }> => run.status === 'started'
+): run is Pick<StartedRun, 'status'> & R => run.status === 'started'
 
 // in extend, after the index
 Option.filter((index) =>
@@ -1095,7 +1095,7 @@ const readAgain = Effect.fnUntraced(function* (chatId: ChatId, held: MessagePage
 
 `Examples:`
 - Given an ask whose Run a worker took, when 2 s, 4 s and 6 s pass, then the api sees the page, the Run, the
-  Run, and "Thinking" stands (Chromium; root's Play).
+  Run, and "Thinking" stands (Chromium; root's Play from the started Run on).
 - Given the Run cancelled in another tab, when the next read falls due, then the api sees the Run and the page
   in one read, "Thinking" goes and the form opens (Chromium).
 - Given the api lost while the Run is awaited, then the messages stay, the notice comes, and 10 s later the
@@ -1124,6 +1124,9 @@ reply, none after.
   started Run.
 - `[N:ai]` The code comes before the owner's answer on this Shape, on a branch not pushed. The words in bold
   of `Decisions:` 6 wait for that answer, on a card.
+- `[N:ai]` L4.4 (REVIEW): the Hunt found no loss in 2400 random runs with retries and writes landing
+  mid-read. `isStarted` narrows as `isActive` does, the two calls stand once in the shared fixtures, and
+  `architecture.md` tells the new wait.
 
 ## Knowledge
 

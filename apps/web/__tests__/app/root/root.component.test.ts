@@ -32,7 +32,8 @@ import {
   chatNotFoundError,
   firstQuestion,
   messagesPath,
-  runPath,
+  messagesRead,
+  runRead,
   secondQuestion,
 } from '@app-template/ui/chat/testing'
 
@@ -47,8 +48,6 @@ const anotherChatId = ChatId.make('01980000-0000-7000-8000-0000000000ff')
 const anotherChat = PagesRoute.Chat.href({ params: { chatId: anotherChatId } })
 const home = PagesRoute.Home.href()
 const ask = `POST ${messagesPath}`
-const reads = `GET ${messagesPath}`
-const runRead = `GET ${runPath}`
 
 /** The api's address, in the page's settings. */
 const WebConfigTest = ConfigProvider.layer(ConfigProvider.fromUnknown({ VITE_API_URL: apiUrl }))
@@ -72,7 +71,7 @@ const answerReplied = answerJson(apiMessagePage([apiSureMessage, apiFirstMessage
 const knownUser = (...messages: ReadonlyArray<ApiAnswer>) => ({
   'GET /identity': [answerJson(identity)],
   'POST /identity': [answerRegistered],
-  [reads]: messages,
+  [messagesRead]: messages,
 })
 
 const alert = HtmlLocator.role('alert')
@@ -469,9 +468,9 @@ describe('Root', () => {
           'POST /identity',
           'GET /identity',
           'POST /chats',
-          reads,
+          messagesRead,
           runRead,
-          reads,
+          messagesRead,
         ])
       }).pipe(Effect.provide(layerBrowserTest(home, fetch)))
     })
@@ -499,7 +498,11 @@ describe('Root', () => {
 
         assert.deepStrictEqual(
           { early, last: yield* chatCalls, second },
-          { early: [reads], last: [reads, runRead, runRead, reads], second: [reads, runRead] },
+          {
+            early: [messagesRead],
+            last: [messagesRead, runRead, runRead, messagesRead],
+            second: [messagesRead, runRead],
+          },
         )
       }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
     })
@@ -521,7 +524,12 @@ describe('Root', () => {
 
         yield* play.expect(reply).toHaveCount(1)
         yield* play.expect(alert).toBeAbsent()
-        assert.deepStrictEqual(Arr.drop(yield* calls, 2), [reads, runRead, runRead, reads])
+        assert.deepStrictEqual(Arr.drop(yield* calls, 2), [
+          messagesRead,
+          runRead,
+          runRead,
+          messagesRead,
+        ])
       }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
     })
 
@@ -538,7 +546,7 @@ describe('Root', () => {
         yield* TestClock.adjust('10 minutes')
 
         yield* play.expect(Locator.text('Thinking')).toHaveCount(1)
-        assert.deepStrictEqual(Arr.drop(yield* calls, 2), [reads, runRead])
+        assert.deepStrictEqual(Arr.drop(yield* calls, 2), [messagesRead, runRead])
       }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
     })
 
@@ -557,7 +565,7 @@ describe('Root', () => {
 
         yield* play.expect(send).toHaveAttribute('aria-disabled', false)
         yield* play.expect(field).toHaveValue(secondQuestion)
-        assert.deepStrictEqual(Arr.drop(yield* calls, 2), [reads, runRead, reads])
+        assert.deepStrictEqual(Arr.drop(yield* calls, 2), [messagesRead, runRead, messagesRead])
       }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
     })
 
@@ -578,7 +586,7 @@ describe('Root', () => {
         yield* play.expect(alert).toHaveText('The messages could not be read. Checking again.')
         yield* play.expect(message).toHaveCount(3)
         yield* play.expect(field).toHaveValue('')
-        assert.deepStrictEqual(Arr.drop(yield* calls, 2), [reads, ask, reads])
+        assert.deepStrictEqual(Arr.drop(yield* calls, 2), [messagesRead, ask, messagesRead])
       }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
     })
 
@@ -600,7 +608,7 @@ describe('Root', () => {
 
         yield* play.expect(message).toHaveCount(3)
         yield* play.expect(Locator.text('Your message may have been sent.')).toHaveCount(1)
-        assert.deepStrictEqual(Arr.drop(yield* calls, 2), [reads, ask, reads])
+        assert.deepStrictEqual(Arr.drop(yield* calls, 2), [messagesRead, ask, messagesRead])
       }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
     })
 
@@ -621,7 +629,7 @@ describe('Root', () => {
 
         yield* play.expect(reply).toHaveCount(1)
         yield* play.expect(message).toHaveCount(3)
-        assert.deepStrictEqual(Arr.drop(yield* calls, 2), [reads, ask, reads])
+        assert.deepStrictEqual(Arr.drop(yield* calls, 2), [messagesRead, ask, messagesRead])
       }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
     })
 
@@ -653,7 +661,7 @@ describe('Root', () => {
 
         yield* play.expect(alert).toBeAbsent()
         yield* play.expect(field).toHaveCount(1)
-        assert.deepStrictEqual(yield* calls, ['POST /identity', 'GET /identity', reads])
+        assert.deepStrictEqual(yield* calls, ['POST /identity', 'GET /identity', messagesRead])
       }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
     })
 
@@ -677,7 +685,7 @@ describe('Root', () => {
         yield* play.expect(field).toHaveValue('And then?')
         yield* play.expect(send).toHaveAttribute('aria-disabled', 'true')
         yield* play.expect(reply).toHaveCount(1)
-        assert.deepStrictEqual(Arr.drop(yield* calls, 2), [reads, ask, reads])
+        assert.deepStrictEqual(Arr.drop(yield* calls, 2), [messagesRead, ask, messagesRead])
       }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
     })
 

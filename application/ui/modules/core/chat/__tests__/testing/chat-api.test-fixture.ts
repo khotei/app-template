@@ -40,8 +40,11 @@ const apiRunAt = (status: RunStatus) => ({
 /** A fixture: the path of the chat's messages. */
 export const messagesPath = `/chats/${chatId}/messages`
 
-/** A fixture: the path of the Run of `firstMessage`. */
-export const runPath = `/chats/${chatId}/runs/${queuedRun.id}`
+/** A fixture: the call that reads the chat's messages. */
+export const messagesRead = `GET ${messagesPath}`
+
+/** A fixture: the call that reads the Run of `firstMessage`. */
+export const runRead = `GET /chats/${chatId}/runs/${queuedRun.id}`
 
 /** A stub of the api's answer of that Run, once it is `status`. */
 export const answerRun = (status: RunStatus) => answerJson(apiRunAt(status))
