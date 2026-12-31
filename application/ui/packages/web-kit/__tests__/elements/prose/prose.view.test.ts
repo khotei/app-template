@@ -34,6 +34,11 @@ describe('Prose', () => {
   it.effect.each([
     { markdown: `![Lisbon](${imageUrl})`, name: 'its description', said: 'Lisbon' },
     { markdown: `![](${imageUrl})`, name: 'its address where it has none', said: imageUrl },
+    {
+      markdown: `![Lisbon][photo]\n\n[photo]: ${imageUrl}`,
+      name: 'its description where its address stands apart',
+      said: 'Lisbon',
+    },
   ])('loads no image, and says $name', ({ markdown, said }) =>
     Effect.gen(function* () {
       const scene = yield* openProse(markdown)

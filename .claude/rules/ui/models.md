@@ -15,10 +15,11 @@ paths:
      an interface holds is narrowed in the domain, not copied;
   2. one the interfaces already share;
   3. for a model the domain has, one derived from the domain's, of the fields a screen reads, each
-     under the domain's name and in its place (`paymentStatus` → `order.payment.status`), with what
-     the screen alone needs added to it. The api's answer is read as a row is: the repository turns
-     it into this model through the model's own schema, not field by field, a field the screen
-     adds given beside the answer's before that (`decode({ ...order, isPicked: false })`);
+     under the domain's name and in its place (`paymentStatus` → `order.payment.status`), so the
+     api's answer is that model as it comes and is never copied into it field by field. Where the
+     model adds a field the screen alone needs, a repository reads it from the answer through the
+     model's own schema, that field given beside the answer's (`decode({ ...order, isPicked: false
+     })`);
   4. one written new, for what none of these states (a screen's state, a draft, what a user is
      told): in the module the interfaces share where another interface would repeat it, else beside
      the view that draws it.

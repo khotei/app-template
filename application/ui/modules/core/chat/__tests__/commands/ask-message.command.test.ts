@@ -1,39 +1,65 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Layer } from 'effect'
+import { Array as Arr, Effect, Layer } from 'effect'
 import { Renderer } from 'effect/ui'
 import { TestQuery } from 'effect/ui/testing'
 
-import { AskMessage } from '#chat/commands/ask-message.command'
-import type { UiMessage } from '#chat/domain/message/message.model'
-import { ChatRepository } from '#chat/infra/chat.repository'
-import { ListMessages } from '#chat/queries/list-messages.query'
-import { chatId, repliedMessages, secondMessage, secondQuestion } from '#chat/testing'
+import { chatId, firstMessage, sureMessage } from '@app-template/domain/chat/testing'
 
-/** The Command over an api that takes `secondMessage`, and whose reads answer `messages`. */
-const layerAskMessageTest = (messages: ReadonlyArray<UiMessage>) =>
-  Layer.merge(AskMessage.layerNoDeps, ListMessages.layerNoDeps).pipe(
-    Layer.provide(
-      Layer.mock(ChatRepository, {
-        askMessage: () => Effect.succeed(secondMessage),
-        listMessages: () => Effect.succeed(messages),
-      }),
-    ),
+import { answerJson, scriptApi } from '#api-client/testing'
+import { AskMessage } from '#chat/commands/ask-message.command'
+import { ListMessages } from '#chat/queries/list-messages.query'
+import {
+  apiFirstMessageAt,
+  apiSecondMessage,
+  apiSureMessage,
+  messagesPath,
+  secondMessage,
+  secondQuestion,
+} from '#chat/testing'
+
+const apiRepliedMessages = [apiFirstMessageAt('completed'), apiSureMessage]
+const answerAsked = answerJson(apiSecondMessage, 202)
+
+const layerAskMessageTest = (api: ReturnType<typeof scriptApi>['layer']) =>
+  Layer.merge(AskMessage.layer, ListMessages.layer).pipe(
+    Layer.provide(api),
     Layer.provideMerge(TestQuery.layer()),
     Layer.merge(Layer.mock(Renderer.Refs, {})),
   )
 
 describe('AskMessage', () => {
+  it.effect('sends the question to its chat', () => {
+    const { bodies, layer } = scriptApi({ [`POST ${messagesPath}`]: [answerAsked] })
+    return Effect.gen(function* () {
+      const ask = yield* AskMessage
+
+      yield* ask({ chatId, text: secondQuestion })
+
+      assert.deepStrictEqual(yield* bodies, [{ text: secondQuestion }])
+    }).pipe(Effect.provide(layerAskMessageTest(layer)))
+  })
+
   it.effect.each([
-    { messages: repliedMessages, name: 'after the messages last read' },
-    { messages: [...repliedMessages, secondMessage], name: 'once, where a read already holds it' },
-  ])('answers the question the api took $name', ({ messages }) =>
-    Effect.gen(function* () {
+    { messages: apiRepliedMessages, name: 'after the messages last read' },
+    {
+      messages: [...apiRepliedMessages, apiSecondMessage],
+      name: 'once, where a read already holds it',
+    },
+  ])('answers the question the api took $name', ({ messages }) => {
+    const { layer } = scriptApi({
+      [`GET ${messagesPath}`]: [answerJson(messages)],
+      [`POST ${messagesPath}`]: [answerAsked],
+    })
+    return Effect.gen(function* () {
       const ask = yield* AskMessage
       yield* ListMessages.get({ chatId })
 
       const asked = yield* ask({ chatId, text: secondQuestion })
 
-      assert.deepStrictEqual(asked, [...repliedMessages, secondMessage])
-    }).pipe(Effect.provide(layerAskMessageTest(messages))),
-  )
+      assert.deepStrictEqual(
+        Arr.map(asked, ({ id }) => id),
+        [firstMessage.id, sureMessage.id, secondMessage.id],
+      )
+    }).pipe(Effect.provide(layerAskMessageTest(layer)))
+  })
 })

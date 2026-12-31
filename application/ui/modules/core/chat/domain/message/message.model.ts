@@ -2,16 +2,15 @@ import { Schema, Struct } from 'effect'
 
 import { AssistantMessage, CompletedRun, RunStatus, UserMessage } from '@app-template/domain/chat'
 
-export const UiUserMessage = UserMessage.json.mapFields(({ author, id, text }) => ({
+const UiUserMessage = UserMessage.json.mapFields(({ author, id, text }) => ({
   author,
   id,
   /** Its newest Run. */
   run: Schema.Struct({ status: RunStatus }),
   text,
 }))
-export type UiUserMessage = typeof UiUserMessage.Type
 
-export const UiAssistantMessage = AssistantMessage.json.mapFields(({ author, id, text }) => ({
+const UiAssistantMessage = AssistantMessage.json.mapFields(({ author, id, text }) => ({
   author,
   id,
   run: CompletedRun.json.mapFields(Struct.pick(['status'])),

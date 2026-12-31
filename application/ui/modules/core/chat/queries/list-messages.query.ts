@@ -1,27 +1,20 @@
-import { Effect, Layer, Schema } from 'effect'
-import { Query } from 'effect/ui'
+import { UiHttpApi } from 'effect/ui'
 
+import { Api } from '@app-template/api/rest'
 import { ChatId } from '@app-template/domain/chat'
 
-import { UiMessage } from '#chat/domain/message/message.model'
-import { ChatRepository, ListMessagesError } from '#chat/infra/chat.repository'
+import { ApiClient } from '#api-client'
 
 /** A chat's messages, oldest first. */
-export class ListMessages extends Query.Service<ListMessages>()(
+export class ListMessages extends UiHttpApi.QueryService<ListMessages>()(
   '@app-template/application/ui/modules/core/chat/queries/ListMessages',
   {
+    api: Api,
     args: { chatId: ChatId },
-    error: ListMessagesError,
+    client: ApiClient,
+    endpoint: 'listMessages',
+    group: 'chats',
+    request: ({ chatId }) => ({ params: { chatId } }),
     staleTime: 0,
-    success: Schema.Array(UiMessage),
   },
-) {
-  static readonly layerNoDeps = ListMessages.toLayer(
-    Effect.gen(function* () {
-      const { listMessages } = yield* ChatRepository
-
-      return listMessages
-    }),
-  )
-  static readonly layer = ListMessages.layerNoDeps.pipe(Layer.provide(ChatRepository.layer))
-}
+) {}
