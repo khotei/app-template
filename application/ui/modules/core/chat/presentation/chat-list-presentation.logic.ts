@@ -1,13 +1,15 @@
-import { Array as Arr, Match, Option, Schema } from 'effect'
+import { Array as Arr, DateTime, Match, Option, Schema } from 'effect'
 import { AsyncResult } from 'effect/reactivity'
 import { type Query, UiSchema } from 'effect/ui'
 
 import { UiChat } from '#chat/domain/chat/chat.model'
-import type { ListChatsError } from '#chat/infra/chat.repository'
+import type { ListChats } from '#chat/queries/list-chats.query'
 
 /** What stands past the last chat read: older ones to read, being read or not read, or nothing. */
 export const OlderChats = Schema.Literals(['available', 'failed', 'loading', 'none'])
 export type OlderChats = typeof OlderChats.Type
+
+type ListChatsError = typeof ListChats.error.Type
 
 const read = { chats: Schema.Array(UiChat) }
 
@@ -17,7 +19,11 @@ export const ChatListPresentation = UiSchema.TaggedEnum({
   Loading: {},
   Ready: { ...read, older: OlderChats },
   /** The last read of the list failed; it is read again once the tab is shown or online again. */
-  Unavailable: read,
+  Unavailable: {
+    ...read,
+    /** Whether that read is under way: nothing is left to press meanwhile. */
+    retrying: Schema.Boolean,
+  },
   UserUnknown: read,
 })
 export type ChatListPresentation = typeof ChatListPresentation.Type
@@ -30,10 +36,9 @@ export type ReadChats = {
 
 const isUserUnknown = (error: ListChatsError): boolean =>
   Match.valueTags(error, {
-    HttpClientError: () => false,
+    HttpApiClientError: () => false,
     IdentityUnknownError: () => true,
     RequestInvalidError: () => false,
-    SchemaError: () => false,
   })
 
 const buildReady = ({ items: chats, more }: ReadChats): ChatListPresentation =>
@@ -48,6 +53,20 @@ const buildReady = ({ items: chats, more }: ReadChats): ChatListPresentation =>
   })
 
 export class ChatListPresentationPolicy {
+  /**
+   * When the chats that `result` holds were read, a failed read keeping those before it: the time
+   * they were last read from the first page on, which a page of older ones does not move.
+   */
+  static readonly findReadAt = (
+    result: AsyncResult.AsyncResult<ReadChats, ListChatsError>,
+  ): Option.Option<DateTime.Utc> =>
+    Option.map(
+      AsyncResult.isFailure(result)
+        ? result.previousSuccess
+        : Option.liftPredicate(result, AsyncResult.isSuccess),
+      ({ timestamp }) => DateTime.makeUnsafe(timestamp),
+    )
+
   /** What the last read of the list shows; a failed one keeps the chats read before it. */
   static readonly build = (
     result: AsyncResult.AsyncResult<ReadChats, ListChatsError>,
@@ -58,11 +77,11 @@ export class ChatListPresentationPolicy {
     })
 
     return AsyncResult.matchWithError(result, {
-      onDefect: () => ChatListPresentation.Unavailable({ chats }),
-      onError: (error) =>
+      onDefect: (_, { waiting }) => ChatListPresentation.Unavailable({ chats, retrying: waiting }),
+      onError: (error, { waiting }) =>
         isUserUnknown(error)
           ? ChatListPresentation.UserUnknown({ chats })
-          : ChatListPresentation.Unavailable({ chats }),
+          : ChatListPresentation.Unavailable({ chats, retrying: waiting }),
       onInitial: () => ChatListPresentation.Loading(),
       onSuccess: ({ value }) =>
         Arr.isReadonlyArrayEmpty(value.items) ? ChatListPresentation.Empty() : buildReady(value),

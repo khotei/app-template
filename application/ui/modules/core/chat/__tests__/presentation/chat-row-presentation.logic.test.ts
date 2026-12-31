@@ -5,19 +5,19 @@ import { AsyncResult } from 'effect/reactivity'
 import type { RunStatus } from '@app-template/domain/chat'
 
 import { IdentityUnknownError } from '#api-client'
-import { invalidError, otherShapeError, unreachedError } from '#api-client/testing'
-import type { GetChatError } from '#chat/infra/chat.repository'
+import { invalidError, unreachedError } from '#api-client/testing'
 import {
   ChatRowPresentationPolicy,
   type ChatRowReply,
 } from '#chat/presentation/chat-row-presentation.logic'
+import type { GetChat } from '#chat/queries/get-chat.query'
 import { chatNotFoundError, titledChat, titledChatAt, untitledChat } from '#chat/testing'
 
 /** The chat as its own read answers it: titled, its reply under way. */
 const ownChat = titledChatAt('started')
 
 /** A read that failed after one that answered `ownChat`. */
-const failAfterRead = (error: GetChatError) =>
+const failAfterRead = (error: typeof GetChat.error.Type) =>
   AsyncResult.failure(Cause.fail(error), {
     previousSuccess: Option.some(AsyncResult.success(ownChat)),
   })
@@ -59,15 +59,9 @@ describe('ChatRowPresentationPolicy.build', () => {
     },
     {
       chat: untitledChat,
-      name: 'its own read after an answer of another shape',
-      own: failAfterRead(otherShapeError),
-      row: replying,
-    },
-    {
-      chat: untitledChat,
-      name: 'its own read after the user was unknown',
+      name: 'its own read with no mark, once the user is unknown',
       own: failAfterRead(new IdentityUnknownError()),
-      row: replying,
+      row: none,
     },
     {
       chat: untitledChat,

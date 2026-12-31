@@ -5,13 +5,12 @@ import { HtmlCommand } from 'effect/ui/html'
 import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing'
 import { Locator } from 'effect/ui/testing'
 
+import { chatId, firstMessage } from '@app-template/domain/chat/testing'
 import { IdentityUnknownError } from '@app-template/ui/api-client'
 import { invalidError, unreachedError } from '@app-template/ui/api-client/testing'
 import { AskMessage, CreateChat } from '@app-template/ui/chat'
 import {
-  chatId,
   chatNotFoundError,
-  firstMessage,
   firstQuestion,
   runActiveError,
   runLimitError,

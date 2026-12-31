@@ -1,4 +1,4 @@
-import { Duration, Option } from 'effect'
+import { type DateTime, Duration, Option } from 'effect'
 
 import { ChatPolicy, RunPolicy } from '@app-template/domain/chat'
 
@@ -15,8 +15,8 @@ export const failedReadWait = Duration.seconds(10)
 
 /** Whether a chat is read again by itself. */
 export class ChatReadPolicy {
-  /** Whether the chat, as it was read, has its reply or its title still to come. */
-  static readonly isChangeAwaited = (chat: Omit<UiChat, 'id'>): boolean =>
+  /** Whether the chat, as it was read at `now`, has its reply or its title still to come. */
+  static readonly isChangeAwaited = (chat: Omit<UiChat, 'id'>, now: DateTime.Utc): boolean =>
     Option.exists(chat.run, (run) => RunPolicy.isActive(run)) ||
-    ChatPolicy.isTitleAwaited(chat, chat.readAt)
+    ChatPolicy.isTitleAwaited(chat, now)
 }

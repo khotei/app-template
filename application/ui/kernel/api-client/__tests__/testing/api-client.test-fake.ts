@@ -1,5 +1,6 @@
-import { Array as Arr, Effect, Layer, Record, Schema, SchemaIssue } from 'effect'
-import { FetchHttpClient, HttpClientError, HttpClientRequest } from 'effect/http'
+import { Array as Arr, Effect, Layer, Record } from 'effect'
+import { FetchHttpClient } from 'effect/http'
+import { HttpApiClientError } from 'effect/http-api'
 import { Spy } from 'effect/testing'
 
 import { RequestInvalidError } from '@app-template/api/rest'
@@ -9,16 +10,11 @@ import { ApiClient } from '#api-client/api.client'
 /** A fixture: the address of the stand-in api, which a host's settings name. */
 export const apiUrl = 'http://api.test'
 
-/** A fixture: the client's own failure of a call no answer came back to. */
-export const unreachedError = new HttpClientError.HttpClientError({
-  reason: new HttpClientError.TransportError({ request: HttpClientRequest.get(apiUrl) }),
-})
+/** A fixture: the failure of a query or a Command no answer came back to. */
+export const unreachedError = new HttpApiClientError.HttpApiClientError({ kind: 'TransportError' })
 
 /** A fixture: the api's refusal of the call itself as invalid. */
 export const invalidError = new RequestInvalidError({ issues: [] })
-
-/** A fixture: the client's own failure of an answer of another shape than the contract's. */
-export const otherShapeError = new Schema.SchemaError(new SchemaIssue.MissingKey(undefined))
 
 /** What the api answers one call, its `request` at hand for a case that reads what was sent. */
 export type ApiAnswer = (request: Request) => Promise<Response>
@@ -72,6 +68,14 @@ export const scriptApi = (answers: Readonly<Record<string, ReadonlyArray<ApiAnsw
   )
 
   return {
+    /** The bodies of the calls so far, in order, each call having sent one as JSON. */
+    bodies: Effect.suspend(() =>
+      Effect.forEach(
+        Spy.args(send),
+        ([, request]) => Effect.promise(() => request.clone().json()),
+        { concurrency: 1 },
+      ),
+    ),
     /** The calls so far, in order. */
     calls: Effect.sync(() => Arr.map(Spy.args(send), ([call]) => call)),
     fetch,

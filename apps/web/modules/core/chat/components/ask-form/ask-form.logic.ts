@@ -12,8 +12,8 @@ import {
 } from '@app-template/ui/chat'
 
 /**
- * Where the last ask of the draft stands. Of the client's errors it holds the refusals alone: one
- * that lost the answer has no JSON form, so the browser's history could not save it.
+ * Where the last ask of the draft stands. Of an ask's errors it holds the refusals alone, which
+ * have a text each.
  */
 export const AskDelivery = UiSchema.TaggedEnum({
   Asking: {},
@@ -53,14 +53,13 @@ const toFailedAsk = (error: typeof AskMessage.error.Type) => {
   return AskFormMessage.FailedAsk({
     delivery: Match.valueTags(error, {
       ChatNotFoundError: (refusal) => refused(refusal),
-      HttpClientError: () => AskDelivery.Lost(),
+      HttpApiClientError: () => AskDelivery.Lost(),
       IdentityUnknownError: () => AskDelivery.UserUnknown(),
       LlmUsageGlobalBudgetReachedError: (refusal) => refused(refusal),
       LlmUsageLimitReachedError: (refusal) => refused(refusal),
       RequestInvalidError: () => AskDelivery.Invalid(),
       RunActiveError: (refusal) => refused(refusal),
       RunLimitReachedError: (refusal) => refused(refusal),
-      SchemaError: () => AskDelivery.Lost(),
     }),
   })
 }
@@ -71,7 +70,7 @@ const ask = (chatId: Option.Option<ChatId>, text: MessageString) =>
       CreateChat.make({ text }).pipe(
         Command.match({
           onFailure: (error) => toFailedAsk(error),
-          onSuccess: (id) => AskFormMessage.SucceededCreateChat({ chatId: id, text }),
+          onSuccess: ({ id }) => AskFormMessage.SucceededCreateChat({ chatId: id, text }),
         }),
       ),
     onSome: (id) =>

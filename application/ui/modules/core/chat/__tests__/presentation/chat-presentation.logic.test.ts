@@ -3,28 +3,23 @@ import { Cause, Duration, Option } from 'effect'
 import { AsyncResult } from 'effect/reactivity'
 
 import type { RunStatus } from '@app-template/domain/chat'
+import { sureMessage } from '@app-template/domain/chat/testing'
 
 import { IdentityUnknownError } from '#api-client'
-import { invalidError, otherShapeError, unreachedError } from '#api-client/testing'
-import type { ListMessagesError } from '#chat/infra/chat.repository'
+import { invalidError, unreachedError } from '#api-client/testing'
 import {
   ChatPresentation,
   ChatPresentationPolicy,
 } from '#chat/presentation/chat-presentation.logic'
-import {
-  awaitedMessages,
-  chatNotFoundError,
-  firstMessageAt,
-  repliedMessages,
-  sureMessage,
-} from '#chat/testing'
+import type { ListMessages } from '#chat/queries/list-messages.query'
+import { awaitedMessages, chatNotFoundError, firstMessageAt, repliedMessages } from '#chat/testing'
 
 const none = { messages: [] }
 const awaited = { messages: awaitedMessages }
 const replied = { messages: repliedMessages }
 
 /** A read that failed after one that answered `replied`. */
-const failAfterRead = (error: ListMessagesError) =>
+const failAfterRead = (error: typeof ListMessages.error.Type) =>
   AsyncResult.failure(Cause.fail(error), {
     previousSuccess: Option.some(AsyncResult.success(replied.messages)),
   })
@@ -60,11 +55,6 @@ describe('ChatPresentationPolicy.build', () => {
       name: 'a refused request after a read',
       presentation: ChatPresentation.Unavailable(replied),
       result: failAfterRead(invalidError),
-    },
-    {
-      name: 'another shape after a read',
-      presentation: ChatPresentation.Unavailable(replied),
-      result: failAfterRead(otherShapeError),
     },
     {
       name: 'a chat not found after a read',
