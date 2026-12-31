@@ -3,12 +3,14 @@ import { AsyncResult } from 'effect/reactivity'
 import { UiSchema } from 'effect/ui'
 
 import { RunPolicy } from '@app-template/domain/chat'
-import { type ListMessagesError, UiMessage } from '@app-template/ui/chat'
+
+import { UiMessage } from '#chat/domain/message/message.model'
+import type { ListMessagesError } from '#chat/infra/chat.repository'
 
 /** Empty only while no read has succeeded: a chat is made with its first message. */
 const read = { messages: Schema.Array(UiMessage) }
 
-/** What an open chat shows. */
+/** What an open chat shows, whatever interface shows it. */
 export const ChatScreen = UiSchema.TaggedEnum({
   Loading: read,
   NotFound: read,

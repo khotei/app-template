@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest'
 
-import { AskText } from '#chat/elements/ask-form/ask-text'
+import { AskText } from '#chat/ask-text'
 
 describe('AskText.buildLength', () => {
   it('says how long a text is of how long it may be, both as the api counts them', () => {

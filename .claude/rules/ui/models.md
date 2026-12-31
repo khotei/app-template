@@ -4,7 +4,7 @@ paths:
   - "apps/web/**/*.ts"
 ---
 
-# Effect UI: what an interface takes from the domain, and what it writes itself
+# Effect UI: what an interface takes from the domain and its module, and what it writes itself
 
 ### interface-writes-only-what-none-defines
 - **Subject:** a model, a rule about a record (a policy, a status list, a check of a value) or an id
@@ -34,3 +34,18 @@ paths:
   edit, and one shape everywhere lets one policy judge the stored record, the api's answer and what
   a screen shows.
 - **Tier:** strict; form: the fields' names and places in the third.
+
+### feature-starts-in-its-module
+- **Subject:** what a feature of an interface does beside drawing: a read, an act, a text, a rule
+  of what a screen shows or lets the user do.
+- **Requirement:** what a second interface would repeat word for word is built first, with its
+  tests, in the module the project's instructions name for what the interfaces share, whose entry
+  gives each query, Command, rule and text apart; the interface then adds its components alone
+  (when to read an order again, a table beside a web's view →
+  `OrderScreenPolicy.findNextRead(screen)` in the module, called by the web's component).
+- **Applicability:** effect/ui in Effect 4. The module takes what this feature needs, nothing for
+  one to come. A component stays in its interface with its Model, its messages and the rules over
+  that Model (a draft, a focus) while one interface draws it.
+- **Purpose:** the module's tests run with no view, so a feature's rules are proven before a screen
+  exists, and a second interface writes its views alone.
+- **Tier:** strict; form: the order it is built in.

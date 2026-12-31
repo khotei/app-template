@@ -1,3 +1,6 @@
+export { AskText } from '#chat/ask-text'
+export { ChatNews, ChatNewsPolicy } from '#chat/chat-news.logic'
+export { ChatScreen, ChatScreenPolicy } from '#chat/chat-screen.logic'
 export { ChatText } from '#chat/chat-text'
 export { AskMessage } from '#chat/commands/ask-message.command'
 export { CreateChat } from '#chat/commands/create-chat.command'

@@ -3,13 +3,18 @@ import { Component, Subscription, UiSchema } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 
 import { ChatId } from '@app-template/domain/chat'
-import { ChatText, ListMessages } from '@app-template/ui/chat'
+import {
+  ChatNews,
+  ChatNewsPolicy,
+  ChatScreen,
+  ChatScreenPolicy,
+  ChatText,
+  ListMessages,
+} from '@app-template/ui/chat'
 import { MessageList, PageFrame } from '@app-template/ui/web-kit'
 
 import { AskForm, AskFormBroken, AssistantNote } from '#chat'
-import { ChatScreen, ChatScreenPolicy } from '#features/chat/chat-screen.logic'
 import { ChatMessage } from '#features/chat/elements/chat-message/chat-message.view'
-import { ChatNews, ChatNewsPolicy } from '#features/chat/elements/chat-news/chat-news.logic'
 import { ChatNewsLine } from '#features/chat/elements/chat-news/chat-news.view'
 
 const ChatComponentMessage = UiSchema.TaggedEnum({ ChangedMessages: {} })

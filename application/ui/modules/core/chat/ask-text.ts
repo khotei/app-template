@@ -1,5 +1,6 @@
 import { maxMessageLength } from '@app-template/domain/chat'
-import { MessageLength } from '@app-template/ui/chat'
+
+import { MessageLength } from '#chat/domain/message/message.util'
 
 /** By the api's error, its `_tag`. */
 const refusals = {

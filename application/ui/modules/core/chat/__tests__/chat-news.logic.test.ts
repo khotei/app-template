@@ -1,14 +1,8 @@
 import { assert, describe, it } from '@effect/vitest'
 
-import {
-  awaitedMessages,
-  firstMessageAt,
-  repliedMessages,
-  secondMessage,
-} from '@app-template/ui/chat/testing'
-
-import { ChatScreen } from '#features/chat/chat-screen.logic'
-import { ChatNewsPolicy } from '#features/chat/elements/chat-news/chat-news.logic'
+import { ChatNewsPolicy } from '#chat/chat-news.logic'
+import { ChatScreen } from '#chat/chat-screen.logic'
+import { awaitedMessages, firstMessageAt, repliedMessages, secondMessage } from '#chat/testing'
 
 const awaited = { messages: awaitedMessages }
 const cancelled = { messages: [firstMessageAt('cancelled')] }

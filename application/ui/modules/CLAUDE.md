@@ -11,9 +11,9 @@ ports and starts up.
   `domain/`, the models and their checks; `infra/`, the repository, which reads the module's model
   from the api's answer through `ApiCodec` of `application/ui/kernel/api-client`; `queries/` and
   `commands/`, the reads and the acts over effect/ui. At its top stand its `index.ts`, its texts in
-  `<module>-text.ts` and, in a `.logic`, a rule every interface follows over effect/ui (what a
-  failed call means to the user, `ApiFailure`). `services/` comes with the first flow two Commands
-  share.
+  files named `<subject>-text.ts` and, in a `.logic`, the rules every interface follows on a screen:
+  what it shows, what the user may do now, what a failed call means to them. `services/` comes with
+  the first flow two Commands share.
 - Order inside a module: `domain/` ← `infra/` ← `services/` ← `queries/` ← `commands/`; the first
   three import no file of the module's top.
 - Of these `queries/`, `commands/` and a `.logic` alone import `effect/ui`, and none of its

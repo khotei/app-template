@@ -32,23 +32,23 @@
   drawn, reached by its `index.ts` as `#<module>`. It takes the type and the name of the module of
   `application/ui/modules` it draws, and composes that one, its models and `web-kit`; `api-failure`
   alone takes of effect/ui's kit the provider it sends its notices to. Each of its parts has a
-  folder `elements/<element>/`, its `.component`, `.view`, `.logic` and `-text` together. It knows
-  no route, page or feature: it leaves out the place, the gaps around it and a text one page alone
-  says, and exports the parts of a ready piece beside it (`AskForm` and its `AskFormBox`).
+  folder `elements/<element>/`, its `.component`, `.view` and `.logic` together. It knows no route,
+  page or feature: it leaves out the place, the gaps around it and a text one page alone says, and
+  exports the parts of a ready piece beside it (`AskForm` and its `AskFormBox`).
 - A feature `features/<name>/` is a use of modules for one place, what changes together and could be
   removed alone, reached by its `index.ts` as `#features/<name>`: what stands where, in which state,
-  and what this place adds (`Suggestions` under the form of a new chat). At its top stand that
-  index, its `.component` and the `.logic` its parts share; a part it adds has a folder
-  `elements/<element>/`. No feature imports another: a state or a piece two need is a module's, or
-  `web-kit`'s where it says nothing of a module, and the page draws them side by side.
+  and what this place adds (`Suggestions` under the form of a new chat). At its top stand that index
+  and its `.component`; a part it adds has a folder `elements/<element>/`. No feature imports
+  another: a piece two need is a module's, or `web-kit`'s where it says nothing of a module, and the
+  page draws them side by side.
 - A new module adds its two lines to the `imports` of `package.json`, a new feature one, and each
   its own to the web's zones in the `[lint]` of `bunfig.toml`.
 - A `.component` of a module or a feature stands over the queries and Commands of
-  `application/ui/modules` and is provided its layers with `{ server: false }`, so the browser
-  alone asks the api, at the address a browser reaches it at. A `.view` is given all it shows, a
-  component beside it among it. A `.logic` draws nothing: a component's logic that
-  `shared-logic-names-no-renderer` sets apart, or the pure rules of what a screen shows. A notice
-  hears by itself what it tells of (`ApiFailure`).
+  `application/ui/modules` and is provided its layers with `{ server: false }`, so the browser alone
+  asks the api, at the address a browser reaches it at. A `.view` is given all it shows, a component
+  beside it among it. A `.logic` here is a component's logic that `shared-logic-names-no-renderer`
+  sets apart, and draws nothing; the rules of what a screen shows are `application/ui/modules`'s. A
+  notice hears by itself what it tells of (`ApiFailure`).
 - At the web's root are `index.html`, as effect/ui's Vite plugin reads it at Vite's root, which
   Alchemy sets to this folder, and `styles.css` it links, Tailwind over the tokens and the pieces of
   `web-kit` of `application/ui/packages`. Of a class the lint reads the strings in `.class(…)` and
