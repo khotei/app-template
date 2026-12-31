@@ -29,10 +29,7 @@ import { EntityOrder } from '#data'
 /** The most chats a page holds: more than a tall screen shows, so a full page can be scrolled. */
 const chatsPageSize = 50
 
-/**
- * The most messages a page holds: fewer than of chats, as 50 messages of the greatest length may
- * pass the 6 MB a Lambda answers at most.
- */
+/** The most messages a page holds: 50 long ones may pass the 6 MB a Lambda answers at most. */
 const messagesPageSize = 30
 
 /** The page of `size` that `found`, read one past it, holds, and the id the next page starts at. */

@@ -33,7 +33,7 @@ export type ChatsWhere = Types.Simplify<
 >
 
 /** The order of a read of many, and the most chats it answers. */
-export type ChatsSelectOptions = Partial<SelectOptionsOf<'chats'>>
+export type ChatsSelectOptions = Types.Simplify<Partial<SelectOptionsOf<'chats'>>>
 
 /** What a chat's row must still hold for an update to write it, beside the chat's own id and user. */
 export type ChatUpdateWhere = Types.Simplify<Pick<Chat, 'title'>>
