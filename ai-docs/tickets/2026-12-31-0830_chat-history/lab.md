@@ -215,9 +215,9 @@ Two sizes: nothing between them is worth a row. Recommended: minimal.
 | L2 | The module of `application/ui`, no screen · visible: its unit tests; in Chrome a chat of 30 grows past 30 as one asks | minimal | build | in progress |
 | L3 | The web plugs it in · visible in Chrome: scroll up a long chat, a failed page and its button, a short first page | minimal | build | in progress |
 | L4 | The wait by the Run · visible in Chrome's network tab: one small read every 2 s, then one page | right | build | in progress |
-| L5 | A gap filled down to the held page · visible in Chrome: 40 messages from another tab, and one who scrolled up keeps their place | hard | build | todo |
+| L5 | A gap filled down to the held page · visible in Chrome: 40 messages from another tab, and one who scrolled up keeps their place | hard | build | in progress |
 
-Resume: L4, its code. L1 to L3 are built and reviewed; their e2e on the new `main`, their check in Chrome,
+Resume: the review of L4 and L5. L1 to L3 are built and reviewed; their e2e on the new `main`, their check in Chrome,
 their push and PRs wait for the owner's word. Reread `.claude/skills/lab/SKILL.md`, `step.md`, `branches.md`,
 `review.md`.
 
@@ -1125,6 +1125,133 @@ reply, none after.
 - `[N:ai]` The code comes before the owner's answer on this Shape, on a branch not pushed. The words in bold
   of `Decisions:` 6 wait for that answer, on a card.
 
+## L5 — A gap filled down to the held page
+
+### Shape
+
+Drawn from a trial over L4's, played on the real page in Chromium over a
+scripted api (30 a page; 1280 × 800 and 390 × 844). `make typecheck`, `make lint` and `make migration-check`
+were green, `make test-unit` passed 904, 4 more than with L4. Of `make docs` the Markdown lint ran, not the
+links. The e2e was not run.
+The phone's width was played before the last revision of the loop, the desktop's after it.
+
+`Already there:`
+- `listMessages` takes a `cursor`, that message included: a page starts where the last one ended, so pages
+  put together hold no gap.
+- L4's `readAgain`, of which the wait does not change; `extend`, which becomes `join`. The web changes by no
+  line.
+
+`Decisions:`
+
+1. **A read goes on, page by page, until it joins the messages held, and at most 5 pages in all.** 5 pages
+   take in up to 149 messages missed at once, some 200 kB, one after another. Past them what was read stands
+   alone: 150 messages with no gap, and the older part reads on from there. So nothing is lost and no gap is
+   hidden; one who scrolled up loses their place, as today past 29.
+2. **A page that fails midway fails the whole read:** what was held stays, "Checking again." says so, and 10 s
+   later it starts again from the newest. The other way, to show what had come, takes the messages in sight
+   from the screen. Cost: the newest messages, a reply among them, wait those 10 s with the form
+   closed.
+3. **It also stops once it has read down to the oldest message held.** Without this a read of just 30 new
+   messages asks for a third page it does not need (seen), and a chat of which only an ask is held for pages
+   nobody scrolled to.
+4. **Both guards of L4's join stay**, a held reply above the cursor and no active Run in what is kept; where
+   the page stood alone the read now goes on. Cost: a chat that holds no reply at all (thirty failed or
+   cancelled questions in a row) never joins, and is read down to its oldest held message each time, some way
+   past it: 60 held at the next read, 150 held and 5 reads each from the fourth new message on, one who
+   scrolled up losing their place (run). `Later`.
+5. The gap under a question just asked still stands unseen until the page 2 s later, as today, and now while
+   the pages under it are read. The question itself shows at once.
+6. No rule is bent beyond L4's `Decisions:` 6. No data-model row, no case of a kind never deferred. First of
+   its kind: `readDown`, a loop that pages, searched: `while (`, `Stream.paginate`, `Effect.whileLoop` in
+   `application apps packages domain`.
+7. `Assumed:` lines: one `open`, two `decided`. No question.
+
+**What the runs showed**, one scrolled up to the middle of `11..70`, the tab hidden and shown again:
+
+| Case | L4 alone | With L5 |
+|---|---|---|
+| 29 came | 1 read, `11..99`, shift 0 px | the same |
+| 40 came, both widths | `51..110`, the text in sight gone | newest and 80: `11..110`, shift 0 px |
+| 200 came, both widths | `211..270`, gone | newest, 240, 210, 180, 150: `121..270`, gone |
+| 200 came, then up to the top | `91..270` after four scrolls | `1..270`, one list with no gap, after four |
+| 40 came, the second page fails | `81..110`, gone | `11..70` stays, 10 s later `11..110`, shift 0 px |
+| 40 came unread, then an ask | `52..111`, gone | the question at once, then newest and 81: `11..111`, 0 px |
+
+- An ask whose Run had failed over 40 missed, and a second one before its read ended: `41..112`, whole.
+- A chat never read makes one read (L2's and root's cases, their scripts unchanged).
+
+| Unit | Where | Neighbour |
+|---|---|---|
+| `ListMessages.maxPages` | `application/ui/modules/core/chat/queries/list-messages.query.ts` | `openingLength`, `domain/core/chat/message/message.util.ts:17` |
+| `isCovered` | the same file | `extend`, there |
+| `join`, was `extend`: none where the page does not join | the same file | itself |
+| `readPage`, was `readNewest`; `readDown` | the same file, in the layer | `readAgain`, there |
+| S19 | `ai-docs/regression.md` | S18 |
+
+```ts
+/** `read` with the held messages from its cursor on; none under L4's two guards. */
+const join = (held: MessagePage, read: MessagePage): Option.Option<MessagePage>
+/** Whether `read` reaches down to the oldest message held. */
+const isCovered = (held: MessagePage, read: MessagePage): boolean
+
+/** How many pages one read asks for at most, down to the messages held. */
+static readonly maxPages = 5
+
+const readPage = (chatId: ChatId, cursor: Option.Option<MessageId>) => // chats.listMessages
+
+/** The newest messages, read page by page down to the held ones, at most `maxPages`. */
+const readDown = Effect.fnUntraced(function* (chatId: ChatId, held: MessagePage) {
+  let read = yield* readPage(chatId, Option.none())
+  for (const _ of Arr.range(2, ListMessages.maxPages)) {
+    const joined = join(held, read)
+    if (Option.isSome(joined)) return joined.value
+    if (Option.isNone(read.nextCursor) || isCovered(held, read)) return read
+
+    const { items, nextCursor } = yield* readPage(chatId, read.nextCursor)
+    read = { items: Arr.appendAll(read.items, items), nextCursor }
+  }
+  return Option.getOrElse(join(held, read), () => read)
+})
+// readAgain ends in: return isAwaited ? held : yield* readDown(chatId, held)
+```
+
+**Tests**, all in `list-messages.query.test.ts`, each row its pages as the api would answer them, the cursors
+asked for kept by a spy and asserted:
+- `70..41` held, the odd ones questions, the even ones replies: 99, 100, 110, 219 and 220 messages take 1, 2,
+  2, 5 and 5 reads, whole to 41 up to 219, `220..71` at 220.
+- Two asks over `70..41`, 71 to 78 missed: `109..41` whole.
+- L2's and L4's four "starts anew" rows go: three into the rows above, that of the active Run reads on.
+- A page that fails under the newest one: the read fails and the held page stands.
+- Eight mutants (`maxPages` 4 and 6, `isCovered` off, the reply's guard as `index > 0` and off, the active Run
+  kept, the pages not added up, the cursor dropped) each turned a case red.
+- The random model of L4, no part of the change: no gap, no message twice, no cursor wrong in 1500 runs at 3
+  a page and 1500 at 30, each with asks that end at once and without, nor in 1000 each with the asks whose
+  reads are lost; with `index > 0` those left a gap in 186 and 59 of 1000.
+
+`Examples:`
+- Given `41..70` read and 40 more from another tab, when the tab is shown, then the api sees the newest page
+  and the one from 80, and `41..110` stands (Chromium; the row of 110).
+- Given the same and the second page lost, then `41..70` stays with "Checking again.", and 10 s later
+  `41..110` stands (Chromium).
+- Given `41..70` read and 150 more, then five pages are read and `71..220` stands, older ones above on scroll
+  (the row of 220; 200 in Chromium).
+
+- `[N:ai] Assumed:` 5 pages a read — open
+- `[N:ai] Assumed:` a page that fails midway fails the read, by `failures-handled-once-in-a-tail` and
+  `query-result-drawn-in-every-outcome` — decided
+- `[N:ai] Assumed:` the pages are asked for one after another, as each names the next — decided
+
+**Visible check:** S19 of `ai-docs/regression.md`: S18's chat in two tabs, one scrolled up to its middle, 40
+messages put into the database, that tab shown again: two `GET …/messages`, the text in sight stays, every
+message once.
+
+**Commit:** `:sparkles: feat(chat-history): L5.2 Fill a gap down to the held page`: the query, its cases, S19.
+
+### Notes
+
+- `[N:ai]` The plan's Rules and Design passes ran with L4's. The code comes before the owner's answer, on a
+  branch not pushed.
+
 ## Knowledge
 
 - `[D]` 2026-12-31: the full size, L1 to L5, and the branches `feat/chat-history*` are pushed, their PRs
@@ -1150,9 +1277,9 @@ reply, none after.
 
 ## Later
 
-- The wait by the Run — L4 — in the Map
-- One who scrolled up loses their place when 30 or more messages came while the tab slept — L5 — in
-  the Map
+- One who scrolled up loses their place when 150 or more messages came at once — `maxPages` — open
+- A chat whose held messages hold no reply is read down past them at each read, up to 5 pages, and its older
+  part starts anew each time; a cut at the oldest held message would end both — `readDown` — open
 - With `chat-list` merged, an open chat that waits is read twice every 2 s, by the panel's `GetChat` and here
   by its Run — `ListMessages`, `GetChat` — open
 - The wider case of `api-call-derived-from-its-endpoint`, a second endpoint that only decides whether to ask,
