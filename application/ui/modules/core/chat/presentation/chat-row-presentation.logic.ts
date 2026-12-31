@@ -27,10 +27,10 @@ const buildRead = ({ run, title }: UiChat): ChatRowPresentation => ({
 
 export class ChatRowPresentationPolicy {
   /**
-   * What the row of `chat`, as its page holds it, shows: what `own`, the chat's own read, answered,
-   * else the page's word, with no mark once the chat is not found.
+   * What the row of `chat`, as the list holds it, shows: what `own`, the chat's own read, answered,
+   * else the list's word, with no mark once the chat is not found.
    *
-   * `own` is the read that follows this very read of the page, never one kept from an earlier page:
+   * `own` is the read that follows this very read of the list, never one kept from an earlier one:
    * nothing here tells an older answer from a later one.
    */
   static readonly build = (

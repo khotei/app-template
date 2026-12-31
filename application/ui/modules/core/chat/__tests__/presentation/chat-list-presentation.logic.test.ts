@@ -63,17 +63,22 @@ describe('ChatListPresentationPolicy.build', () => {
     },
     {
       name: 'a first read that failed',
-      presentation: ChatListPresentation.Unavailable({ chats: [] }),
+      presentation: ChatListPresentation.Unavailable({ chats: [], retrying: false }),
       result: AsyncResult.fail(unreachedError),
     },
     {
       name: 'an api not reached after a read',
-      presentation: ChatListPresentation.Unavailable({ chats }),
+      presentation: ChatListPresentation.Unavailable({ chats, retrying: false }),
       result: failAfterRead(unreachedError),
     },
     {
+      name: 'a failed list being read again',
+      presentation: ChatListPresentation.Unavailable({ chats, retrying: true }),
+      result: AsyncResult.waiting(failAfterRead(unreachedError)),
+    },
+    {
       name: 'a refused request after a read',
-      presentation: ChatListPresentation.Unavailable({ chats }),
+      presentation: ChatListPresentation.Unavailable({ chats, retrying: false }),
       result: failAfterRead(invalidError),
     },
     {

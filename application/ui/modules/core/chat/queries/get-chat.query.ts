@@ -15,8 +15,10 @@ export class GetChat extends UiHttpApi.QueryService<GetChat>()(
     api: Api,
     args: {
       /**
-       * When the list this read follows was read. Each read of the list thus has the chat asked
-       * anew, so that its answer is the later one, and one that ended starts again.
+       * When the list this read follows was read, `ChatListPresentationPolicy.findReadAt`. Each
+       * read of the list from its first page on thus has the chat asked anew, so that its answer is
+       * the later one, and one that ended starts again. A page of older chats changes no `after`:
+       * the reads of the chats before it go on.
        */
       after: Schema.DateTimeUtc,
       chatId: ChatId,

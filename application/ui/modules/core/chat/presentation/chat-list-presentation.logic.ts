@@ -19,7 +19,11 @@ export const ChatListPresentation = UiSchema.TaggedEnum({
   Loading: {},
   Ready: { ...read, older: OlderChats },
   /** The last read of the list failed; it is read again once the tab is shown or online again. */
-  Unavailable: read,
+  Unavailable: {
+    ...read,
+    /** Whether that read is under way: nothing is left to press meanwhile. */
+    retrying: Schema.Boolean,
+  },
   UserUnknown: read,
 })
 export type ChatListPresentation = typeof ChatListPresentation.Type
@@ -73,11 +77,11 @@ export class ChatListPresentationPolicy {
     })
 
     return AsyncResult.matchWithError(result, {
-      onDefect: () => ChatListPresentation.Unavailable({ chats }),
-      onError: (error) =>
+      onDefect: (_, { waiting }) => ChatListPresentation.Unavailable({ chats, retrying: waiting }),
+      onError: (error, { waiting }) =>
         isUserUnknown(error)
           ? ChatListPresentation.UserUnknown({ chats })
-          : ChatListPresentation.Unavailable({ chats }),
+          : ChatListPresentation.Unavailable({ chats, retrying: waiting }),
       onInitial: () => ChatListPresentation.Loading(),
       onSuccess: ({ value }) =>
         Arr.isReadonlyArrayEmpty(value.items) ? ChatListPresentation.Empty() : buildReady(value),

@@ -1,9 +1,11 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Effect, Layer, Option, Stream } from 'effect'
+import { Array as Arr, DateTime, Effect, Layer, Option, Stream } from 'effect'
+import { AsyncResult } from 'effect/reactivity'
 import { TestClock } from 'effect/testing'
 import { TestQuery } from 'effect/ui/testing'
 
 import { answerJson, type ApiAnswer, scriptApi } from '#api-client/testing'
+import { ChatListPresentationPolicy } from '#chat/presentation/chat-list-presentation.logic'
 import { ListChats } from '#chat/queries/list-chats.query'
 import { apiOlderChat, apiTitledChatAt, olderChat, titledChat } from '#chat/testing'
 
@@ -37,6 +39,36 @@ describe('ListChats', () => {
         [titledChat.id, olderChat.id],
       )
       assert.deepStrictEqual(searches, ['', `?cursor=${olderChat.id}`])
+    }).pipe(Effect.provide(layerListChatsTest(layer)))
+  })
+
+  it.effect('keeps when it was read as a page of older chats lands, until it is read anew', () => {
+    const newest = answerJson(newestPage)
+    const oldest = answerJson(oldestPage)
+    const { layer } = scriptApi({ 'GET /chats': [newest, oldest, newest, oldest] })
+    const readAt = Effect.map(ListChats.peek({}), (read) =>
+      Option.map(
+        ChatListPresentationPolicy.findReadAt(
+          AsyncResult.map(read, (pages) => ({
+            items: ListChats.items(pages),
+            more: { _tag: 'End' as const },
+          })),
+        ),
+        DateTime.toEpochMillis,
+      ),
+    )
+    return Effect.gen(function* () {
+      yield* ListChats.get({})
+      yield* TestClock.adjust('1 second')
+      yield* ListChats.loadMore({})
+      const appended = yield* readAt
+      yield* ListChats.invalidate()
+      yield* ListChats.get({})
+
+      assert.deepStrictEqual(
+        { anew: yield* readAt, appended },
+        { anew: Option.some(1000), appended: Option.some(0) },
+      )
     }).pipe(Effect.provide(layerListChatsTest(layer)))
   })
 
