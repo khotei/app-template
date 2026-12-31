@@ -20,7 +20,7 @@ CREATE TABLE "messages" (
 	"author" "message_author" NOT NULL,
 	"text" text NOT NULL,
 	"created_at" timestamp with time zone NOT NULL,
-	CONSTRAINT "messages_id_chat_id_unique" UNIQUE("id","chat_id"),
+	CONSTRAINT "messages_chat_id_id_unique" UNIQUE("chat_id","id"),
 	CONSTRAINT "messages_text_check" CHECK (btrim("text") <> '')
 );
 --> statement-breakpoint
@@ -90,7 +90,6 @@ CREATE TABLE "users" (
 	"created_at" timestamp with time zone NOT NULL
 );
 --> statement-breakpoint
-CREATE INDEX "messages_chat_id_created_at_index" ON "messages" ("chat_id","created_at");--> statement-breakpoint
 CREATE UNIQUE INDEX "runs_chat_id_active_index" ON "runs" ("chat_id") WHERE "status" in ('queued', 'started');--> statement-breakpoint
 CREATE INDEX "runs_chat_id_created_at_id_index" ON "runs" ("chat_id","created_at","id");--> statement-breakpoint
 CREATE INDEX "runs_user_message_id_created_at_index" ON "runs" ("user_message_id","created_at");--> statement-breakpoint

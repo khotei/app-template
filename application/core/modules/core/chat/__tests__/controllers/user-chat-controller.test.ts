@@ -177,7 +177,7 @@ describe('UserChatController', () => {
 
   describe('listMessages', () => {
     it.effect(
-      "reads the user's chat for its owner, then the chat's messages in creation order",
+      "reads the user's chat for its owner, then the chat's messages by id, the oldest first",
       () => {
         const reads = Spy.effect(
           (
@@ -197,7 +197,7 @@ describe('UserChatController', () => {
           assert.deepStrictEqual(yield* ranWith(reads), [
             { id: chat.id, userId: owner },
             {
-              options: { orderBy: EntityOrder.earliest },
+              options: { orderBy: EntityOrder.earliestById },
               where: { chatId: chat.id, userId: owner },
             },
           ])

@@ -1,15 +1,6 @@
 import { sql } from 'drizzle-orm'
 import { createSelectSchema } from 'drizzle-orm/effect-schema'
-import {
-  check,
-  foreignKey,
-  index,
-  pgEnum,
-  snakeCase,
-  text,
-  unique,
-  uuid,
-} from 'drizzle-orm/pg-core'
+import { check, foreignKey, pgEnum, snakeCase, text, unique, uuid } from 'drizzle-orm/pg-core'
 
 import { chats } from '#data/chat/chat.table'
 import { DbColumn } from '#db'
@@ -37,9 +28,9 @@ export const messages = snakeCase.table(
       columns: [table.chatId, table.userId],
       foreignColumns: [chats.id, chats.userId],
     }).onDelete('cascade'),
-    index('messages_chat_id_created_at_index').on(table.chatId, table.createdAt),
-    // The target of `runs_user_message_id_chat_id_fk` and `runs_assistant_message_id_chat_id_fk`.
-    unique('messages_id_chat_id_unique').on(table.id, table.chatId),
+    // The target of `runs_user_message_id_chat_id_fk` and `runs_assistant_message_id_chat_id_fk`,
+    // and, the chat first, an index for a read of its messages by id.
+    unique('messages_chat_id_id_unique').on(table.chatId, table.id),
   ],
 )
 

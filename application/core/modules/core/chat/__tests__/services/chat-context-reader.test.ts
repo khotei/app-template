@@ -55,7 +55,7 @@ describe('ChatContextReader', () => {
         read: { chatId, id: { from: firstMessage.id }, userId: owner },
       },
     ])(
-      "reads the chat under its user, then the chat's messages in creation order, and answers them with its context, built into nothing: $name",
+      "reads the chat under its user, then the chat's messages by id, the oldest first, and answers them with its context, built into nothing: $name",
       ({ asked, read }) => {
         const repositories = contextRepositories(Option.some(asked))
         return Effect.gen(function* () {
@@ -66,7 +66,7 @@ describe('ChatContextReader', () => {
           assert.deepStrictEqual(current, { compacted: asked.compacted, messages: [firstMessage] })
           assert.deepStrictEqual(yield* repositories.chatReads, [{ id: chatId, userId: owner }])
           assert.deepStrictEqual(yield* repositories.messageReads, [
-            { options: { orderBy: EntityOrder.earliest }, where: read },
+            { options: { orderBy: EntityOrder.earliestById }, where: read },
           ])
         }).pipe(Effect.provide(layerChatTest(repositories.mocks)))
       },

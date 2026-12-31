@@ -76,7 +76,7 @@ export class UserChatController extends Context.Service<
     /** Removes the user's chat with its messages and Runs. */
     readonly deleteChat: (where: UserChatWhere) => Effect.Effect<void, ChatNotFoundError>
     /**
-     * The messages of the user's chat, in creation order; the chat is read first, so another
+     * The messages of the user's chat, the oldest first; the chat is read first, so another
      * user's chat fails with `ChatNotFoundError` where the messages' read alone would answer an
      * empty list.
      */
@@ -159,7 +159,10 @@ export class UserChatController extends Context.Service<
       userId,
     }: UserChatWhere) {
       const chat = yield* chats.getOne({ id, userId })
-      return yield* messages.select({ chatId: chat.id, userId }, { orderBy: EntityOrder.earliest })
+      return yield* messages.select(
+        { chatId: chat.id, userId },
+        { orderBy: EntityOrder.earliestById },
+      )
     })
 
     const getMessage = Effect.fn('UserChatController.getMessage')(function* ({
