@@ -11,9 +11,9 @@ import {
   ChatText,
   ListMessages,
 } from '@app-template/ui/chat'
-import { InlineAlert, MessageList, PageFrame, Spinner } from '@app-template/ui/web-kit'
+import { InlineAlert, PageFrame, Spinner } from '@app-template/ui/web-kit'
 
-import { AskForm, AskFormBroken, AssistantNote } from '#chat'
+import { AskForm, AskFormBroken, AssistantNote, MessageList } from '#chat'
 import { ChatMessage } from '#features/chat/elements/chat-message/chat-message.view'
 import { ChatNewsLine } from '#features/chat/elements/chat-news/chat-news.view'
 import { PagesRoute } from '#pages/pages.route'

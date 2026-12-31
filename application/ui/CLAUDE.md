@@ -39,7 +39,8 @@ whose `references` refuse an import of an outer one; an interface is an app over
   unknown and the refused request, and no error of one module: that module's repository in
   `application/ui/modules` takes it from the contract.
 - `packages/` (`@app-template/ui/<package>`) holds `/config` and `/web-kit`. `/web-kit` is the look
-  of every web: the pieces any feature draws, which know none, one with state too, each in its
+  of every web: the pieces any feature draws, which name no subject of one (a message is an element
+  of the web's module), one that keeps state of its own look too (a tip that is open), each in its
   folder `elements/<element>/`, and `styles.css`, the tokens, the base styles and the fonts. A part
   of effect/ui's kit gets its look there. Only a web imports it. Its `styles.css`, an entry of its
   own, names `elements/` by `@source`, as Tailwind reads only the web's folder: without it the

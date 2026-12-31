@@ -528,10 +528,11 @@ text) and a chat a user works in: tickets [`chat-list`](#45-chat-list) to
 
 - **Goal.** Each state of an open chat looks as designed: "Thinking" with its seconds, a placeholder
   while the messages load, the way back to the end, a chat not found, a server that does not answer.
-- **Scope.** `Orb` at work, 28 px; the kit has it at rest alone, 56 px. `Thinking`, the states of
-  `Chat`. The notice of a lost api covers the first question in a window 1100 px wide (seen in L1's
-  run). A link with a text that looks as a button does, beside `IconLink`, the kit's link of an
-  icon. A server that does not answer is a `status` with a spinner in the design, an alert today.
+- **Scope.** `Orb` at work, 28 px; the web's `#chat` has it at rest alone, 56 px. `Thinking`, the
+  states of `Chat`. The notice of a lost api covers the first question in a window 1100 px wide
+  (seen in L1's run). A link with a text that looks as a button does, beside `IconLink`, the kit's
+  link of an icon. A server that does not answer is a `status` with a spinner in the design, an
+  alert today.
 
 ### 52. `usage-limit`
 
