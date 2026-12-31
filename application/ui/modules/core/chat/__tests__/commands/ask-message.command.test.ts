@@ -1,20 +1,21 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Layer } from 'effect'
-import { Spy } from 'effect/testing'
+import { Array as Arr, Effect, Layer } from 'effect'
 import { Renderer } from 'effect/ui'
 import { TestHost, TestQuery } from 'effect/ui/testing'
 
-import { unreachedError } from '#api-client/testing'
+import { chatId, firstMessage, sureMessage } from '@app-template/domain/chat/testing'
+
+import { answerJson, scriptApi, unreached } from '#api-client/testing'
 import { AskMessage } from '#chat/commands/ask-message.command'
-import type { UiMessage } from '#chat/domain/message/message.model'
-import { ChatRepository } from '#chat/infra/chat.repository'
 import { ListMessages } from '#chat/queries/list-messages.query'
 import {
-  chatId,
-  repliedMessages,
+  apiFirstMessageAt,
+  apiSecondMessage,
+  apiSureMessage,
+  apiTitledChatAt,
+  messagesPath,
   secondMessage,
   secondQuestion,
-  titledChatPage,
 } from '#chat/testing'
 import {
   ChatsScreen,
@@ -22,39 +23,61 @@ import {
   layerChatsScreenTest,
 } from '#testing/chat/chats-screen.test-util'
 
-/** The Command over an api that takes `secondMessage`, and whose reads answer `messages`. */
-const layerAskMessageTest = (messages: ReadonlyArray<UiMessage>) =>
-  Layer.merge(AskMessage.layerNoDeps, ListMessages.layerNoDeps).pipe(
-    Layer.provide(
-      Layer.mock(ChatRepository, {
-        askMessage: () => Effect.succeed(secondMessage),
-        listMessages: () => Effect.succeed(messages),
-      }),
-    ),
+const apiRepliedMessages = [apiFirstMessageAt('completed'), apiSureMessage]
+const answerAsked = answerJson(apiSecondMessage, 202)
+const answerPage = answerJson({ items: [apiTitledChatAt('completed')], nextCursor: null })
+
+const layerAskMessageTest = (api: ReturnType<typeof scriptApi>['layer']) =>
+  Layer.merge(AskMessage.layer, ListMessages.layer).pipe(
+    Layer.provide(api),
     Layer.provideMerge(TestQuery.layer()),
     Layer.merge(Layer.mock(Renderer.Refs, {})),
   )
 
 describe('AskMessage', () => {
+  it.effect('sends the question to its chat', () => {
+    const { bodies, layer } = scriptApi({ [`POST ${messagesPath}`]: [answerAsked] })
+    return Effect.gen(function* () {
+      const ask = yield* AskMessage
+
+      yield* ask({ chatId, text: secondQuestion })
+
+      assert.deepStrictEqual(yield* bodies, [{ text: secondQuestion }])
+    }).pipe(Effect.provide(layerAskMessageTest(layer)))
+  })
+
   it.effect.each([
-    { messages: repliedMessages, name: 'after the messages last read' },
-    { messages: [...repliedMessages, secondMessage], name: 'once, where a read already holds it' },
-  ])('answers the question the api took $name', ({ messages }) =>
-    Effect.gen(function* () {
+    { messages: apiRepliedMessages, name: 'after the messages last read' },
+    {
+      messages: [...apiRepliedMessages, apiSecondMessage],
+      name: 'once, where a read already holds it',
+    },
+  ])('answers the question the api took $name', ({ messages }) => {
+    const { layer } = scriptApi({
+      [`GET ${messagesPath}`]: [answerJson(messages)],
+      [`POST ${messagesPath}`]: [answerAsked],
+    })
+    return Effect.gen(function* () {
       const ask = yield* AskMessage
       yield* ListMessages.get({ chatId })
 
       const asked = yield* ask({ chatId, text: secondQuestion })
 
-      assert.deepStrictEqual(asked, [...repliedMessages, secondMessage])
-    }).pipe(Effect.provide(layerAskMessageTest(messages))),
-  )
+      assert.deepStrictEqual(
+        Arr.map(asked, ({ id }) => id),
+        [firstMessage.id, sureMessage.id, secondMessage.id],
+      )
+    }).pipe(Effect.provide(layerAskMessageTest(layer)))
+  })
 
   it.effect.each([
-    { asked: Effect.succeed(secondMessage), name: 'the api took' },
-    { asked: Effect.fail(unreachedError), name: 'whose answer was lost, which it may have taken' },
-  ])('has the list of chats read again after an ask $name', ({ asked }) => {
-    const list = Spy.effect((_page: unknown) => Effect.succeed(titledChatPage))
+    { answer: answerAsked, name: 'the api took' },
+    { answer: unreached, name: 'whose answer was lost, which it may have taken' },
+  ])('has the list of chats read again after an ask $name', ({ answer }) => {
+    const { calls, layer } = scriptApi({
+      'GET /chats': [answerPage, answerPage],
+      [`POST ${messagesPath}`]: [answer],
+    })
     return Effect.gen(function* () {
       const screen = yield* TestHost.mount(ChatsScreen, {})
       yield* TestHost.settle
@@ -62,7 +85,29 @@ describe('AskMessage', () => {
       screen.send(ChatsScreenMessage.ClickedAsk())
       yield* TestHost.settle
 
-      assert.lengthOf(Spy.runs(list), 2)
-    }).pipe(Effect.provide(layerChatsScreenTest({ askMessage: () => asked, list })))
+      assert.deepStrictEqual(yield* calls, ['GET /chats', `POST ${messagesPath}`, 'GET /chats'])
+    }).pipe(Effect.provide(layerChatsScreenTest(layer)))
+  })
+
+  it.effect('has the row of its chat tell of the reply to come, where the list is not read', () => {
+    const chatCall = `GET /chats/${chatId}`
+    const { layer } = scriptApi({
+      'GET /chats': [
+        answerJson({ items: [apiTitledChatAt('started')], nextCursor: null }),
+        unreached,
+      ],
+      [chatCall]: [answerJson(apiTitledChatAt('completed')), answerJson(apiTitledChatAt('queued'))],
+      [`POST ${messagesPath}`]: [answerAsked],
+    })
+    return Effect.gen(function* () {
+      const screen = yield* TestHost.mount(ChatsScreen, {})
+      yield* TestHost.settle
+      const ended = screen.text()
+
+      screen.send(ChatsScreenMessage.ClickedAsk())
+      yield* TestHost.settle
+
+      assert.deepStrictEqual({ asked: screen.text(), ended }, { asked: 'replying', ended: 'none' })
+    }).pipe(Effect.provide(layerChatsScreenTest(layer)))
   })
 })

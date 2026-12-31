@@ -3,16 +3,15 @@ import { Array as Arr, Cause, Effect } from 'effect'
 import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing'
 import { Locator, Scene } from 'effect/ui/testing'
 
+import { chatId, sureMessage } from '@app-template/domain/chat/testing'
 import { IdentityUnknownError } from '@app-template/ui/api-client'
 import { unreachedError } from '@app-template/ui/api-client/testing'
 import {
   awaitedMessages,
-  chatId,
   chatNotFoundError,
   firstMessageAt,
   firstQuestion,
   repliedMessages,
-  sureMessage,
 } from '@app-template/ui/chat/testing'
 import { CopyIconButton } from '@app-template/ui/web-kit'
 

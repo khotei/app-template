@@ -1,25 +1,28 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, DateTime, Effect, Result } from 'effect'
-import { Component } from 'effect/ui'
-import { HtmlCommand, HtmlMount } from 'effect/ui/html'
+import { Array as Arr, DateTime, Effect, Option, Result, Schema } from 'effect'
+import { TestClock } from 'effect/testing'
+import { Command, Component, UiSchema } from 'effect/ui'
+import { Html, HtmlCommand, HtmlMount } from 'effect/ui/html'
 import { HtmlLocator, HtmlPlay, HtmlScene } from 'effect/ui/html/testing'
 import { Locator, TestHost } from 'effect/ui/testing'
 
+import { chatId } from '@app-template/domain/chat/testing'
 import { IdentityUnknownError } from '@app-template/ui/api-client'
 import {
   answerDown,
   answerJson,
+  invalidError,
   scriptApi,
+  unanswered,
   unreachedError,
 } from '@app-template/ui/api-client/testing'
+import { ListChats } from '@app-template/ui/chat'
 import {
   apiChat,
-  chatId,
+  apiTitledChatAt,
   olderChat,
-  olderChatPage,
   titledChat,
   titledChatAt,
-  titledChatPage,
 } from '@app-template/ui/chat/testing'
 
 import {
@@ -32,7 +35,12 @@ import { PagesRoute } from '#pages/pages.route'
 
 const chat = PagesRoute.Chat.href({ params: { chatId } })
 const startedChat = titledChatAt('started')
-const bothChatsPage = { ...olderChatPage, items: [titledChat, olderChat] }
+const newestPage = { items: [titledChat], nextCursor: Option.some(olderChat.id) }
+const oldestPage = { items: [olderChat], nextCursor: Option.none() }
+const bothChatsPage = { ...oldestPage, items: [titledChat, olderChat] }
+
+/** What a chat's own read follows: a Scene reads each list at the epoch. */
+const after = DateTime.makeUnsafe(0)
 
 const openList = HtmlScene.make(ChatListNoDeps, { path: chat })
 
@@ -71,6 +79,24 @@ const apiPortoChat = apiAt('0192d4e0-7b3a-7c00-8000-000000000021', 'A day in Por
 const apiLisbonChat = apiAt(chatId, 'Weekend in Lisbon')
 const apiQueueChat = apiAt(olderChat.id, 'A queue on SQS or in Postgres')
 
+const Refresh = Command.make('Refresh', {}, () => ListChats.invalidate())
+const ListAndRefreshMessage = UiSchema.TaggedEnum({ ClickedRefresh: {} })
+
+/** The list, and beside it what has it read again, as a new question does. */
+const ListAndRefresh = Html.component({
+  message: ListAndRefreshMessage,
+  model: Schema.Struct({}),
+  name: 'ListAndRefresh',
+}).make({
+  init: () => ({}),
+  update: { ClickedRefresh: ($) => $.run(Refresh.make().pipe(Command.asNoop)) },
+  view: (h) =>
+    h.div.children(
+      ChatList(h, { props: { path: chat } }),
+      h.button.on('click', ListAndRefreshMessage.ClickedRefresh()).children('Refresh'),
+    ),
+})
+
 describe('ChatList', () => {
   it.effect('loads, the chats not asked for, until the api knows the user', () =>
     Effect.gen(function* () {
@@ -92,7 +118,7 @@ describe('ChatList', () => {
       const scene = yield* openList
 
       scene
-        .loadFailed('recognition', unreachedError)
+        .loadFailed('recognition', invalidError)
         .expect(Locator.text(/./))
         .toBeAbsent()
         .expect(HtmlLocator.role('status'))
@@ -105,7 +131,7 @@ describe('ChatList', () => {
       const scene = yield* openList
 
       scene
-        .loadFailed('recognition', unreachedError, { waiting: true })
+        .loadFailed('recognition', invalidError, { waiting: true })
         .expect(loading)
         .toHaveCount(1)
     }),
@@ -124,7 +150,7 @@ describe('ChatList', () => {
       const scene = yield* openKnownList
 
       scene
-        .loaded('chats', [{ ...olderChatPage, items: [] }])
+        .loaded('chats', [{ ...oldestPage, items: [] }])
         .expect(Locator.text('No chats yet'))
         .toHaveCount(1)
         .expect(loading)
@@ -152,11 +178,11 @@ describe('ChatList', () => {
       const scene = yield* openKnownList
 
       scene
-        .loaded('chats', [{ ...olderChatPage, items: [startedChat, olderChat] }])
+        .loaded('chats', [{ ...oldestPage, items: [startedChat, olderChat] }])
         .keepPending('own')
         .expect(mark)
         .toHaveAttribute('aria-label', 'The assistant is replying')
-        .loaded('own', { after: startedChat.readAt, chatId }, titledChat)
+        .loaded('own', { after, chatId }, titledChat)
         .expect(mark)
         .toBeAbsent()
     }),
@@ -167,40 +193,46 @@ describe('ChatList', () => {
       const scene = yield* openKnownList
 
       scene
-        .loaded('chats', [{ ...olderChatPage, items: [titledChatAt('failed'), olderChat] }])
+        .loaded('chats', [{ ...oldestPage, items: [titledChatAt('failed'), olderChat] }])
         .expect(mark)
         .toHaveAttribute('aria-label', 'Reply failed')
     }),
   )
 
-  it.effect('marks a chat again once a later read of the list says a reply is to come', () =>
-    Effect.gen(function* () {
-      const scene = yield* openKnownList
-      const laterChat = { ...startedChat, readAt: DateTime.add(startedChat.readAt, { minutes: 1 }) }
+  it.effect('marks a chat again once a later read of the list says a reply is to come', () => {
+    const { userId } = apiChat
+    const answerPage = answerJson({ items: [apiTitledChatAt('started')], nextCursor: null })
+    const { layer } = scriptApi({
+      'GET /chats': [answerPage, answerPage],
+      [`GET /chats/${chatId}`]: [answerJson(apiTitledChatAt('completed')), unanswered],
+      'GET /identity': [answerJson({ userId })],
+      'POST /identity': [answerJson({ userId }, 201)],
+    })
+    return Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(Component.provide(ListAndRefresh, layer), {})
+      yield* play.expect(row).toHaveCount(1)
+      yield* play.expect(mark).toBeAbsent()
+      yield* TestClock.adjust('1 second')
 
-      scene
-        .loaded('chats', [{ ...olderChatPage, items: [startedChat] }])
-        .loaded('own', { after: startedChat.readAt, chatId }, titledChat)
-        .loaded('chats', [{ ...olderChatPage, items: [laterChat] }])
-        .keepPending('own')
-        .expect(mark)
-        .toHaveAttribute('aria-label', 'The assistant is replying')
-    }),
-  )
+      yield* play.click(HtmlLocator.role('button', { name: 'Refresh' }))
+
+      yield* play.expect(mark).toHaveAttribute('aria-label', 'The assistant is replying')
+    }).pipe(Effect.provide(TestHost.layer()))
+  })
 
   it.effect('reads older chats once the end comes near, and not before', () =>
     Effect.gen(function* () {
       const scene = yield* openKnownList
 
       scene
-        .loaded('chats', [titledChatPage])
+        .loaded('chats', [newestPage])
         .mounted(HtmlMount.OnScreen, false)
         .expect(loading)
         .toBeAbsent()
         .mounted(HtmlMount.OnScreen, true)
         .expect(loading)
         .toHaveCount(1)
-        .loadedMore('chats', olderChatPage)
+        .loadedMore('chats', oldestPage)
         .expect(loading)
         .toBeAbsent()
         .expect(row)
@@ -213,7 +245,7 @@ describe('ChatList', () => {
       const scene = yield* openKnownList
 
       scene
-        .loaded('chats', [titledChatPage])
+        .loaded('chats', [newestPage])
         .mounted(HtmlMount.OnScreen, true)
         .loadMoreFailed('chats', unreachedError)
         .expect(said)
@@ -222,7 +254,7 @@ describe('ChatList', () => {
         .toHaveCount(1)
         .click(tryAgain)
         .resolve(HtmlCommand.Focus, { found: true })
-        .loadedMore('chats', olderChatPage)
+        .loadedMore('chats', oldestPage)
         .expect(tryAgain)
         .toBeAbsent()
         .expect(row)

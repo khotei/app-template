@@ -2,10 +2,11 @@ import { assert, describe, it } from '@effect/vitest'
 import { Effect, Option } from 'effect'
 import { Story } from 'effect/ui/testing'
 
+import { chatId, firstMessage } from '@app-template/domain/chat/testing'
 import { IdentityUnknownError } from '@app-template/ui/api-client'
-import { invalidError, otherShapeError, unreachedError } from '@app-template/ui/api-client/testing'
+import { invalidError, unreachedError } from '@app-template/ui/api-client/testing'
 import { AskMessage, CreateChat } from '@app-template/ui/chat'
-import { chatId, firstMessage, firstQuestion, runLimitError } from '@app-template/ui/chat/testing'
+import { firstChat, firstQuestion, runLimitError } from '@app-template/ui/chat/testing'
 
 import {
   AskDelivery,
@@ -34,7 +35,7 @@ describe('AskFormLogic', () => {
           .send(type(text))
           .send(request)
           .expectExact(CreateChat.make({ text }))
-          .resolve(CreateChat, chatId)
+          .resolve(CreateChat, firstChat)
           .emitted({ _tag: 'CreatedChat', chatId })
 
         assert.deepStrictEqual(story.model, { delivery: AskDelivery.Idle(), draft: '' })
@@ -106,7 +107,6 @@ describe('AskFormLogic', () => {
         name: 'of a user unknown',
       },
       { delivery: AskDelivery.Lost(), error: unreachedError, name: 'whose answer was lost' },
-      { delivery: AskDelivery.Lost(), error: otherShapeError, name: 'answered in another shape' },
     ])('keeps the draft of an ask $name', ({ delivery, error }) =>
       Effect.gen(function* () {
         const story = yield* Story.make(AskFormLogic, inChat)

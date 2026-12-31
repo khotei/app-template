@@ -46,9 +46,6 @@ const olderStates = {
 
 const texts = { loading: ChatListText.loading, retry: 'Try again' } as const
 
-/** The chat's own read, which follows the read of the page that holds it. */
-const toOwnRead = ({ id, readAt }: UiChat) => ({ after: readAt, chatId: id })
-
 const ChatListDef = Html.component({
   events: ChatListEvent,
   message: ChatListMessage,
@@ -65,15 +62,21 @@ const ChatListDef = Html.component({
     },
     own: {
       args: ({ queries }) =>
-        Option.match(AsyncResult.value(queries.chats), {
-          onNone: () => [],
-          onSome: ({ items }) =>
-            Arr.filterMap(items, (chat) =>
-              ChatReadPolicy.isChangeAwaited(chat)
-                ? Result.succeed(toOwnRead(chat))
-                : Result.failVoid,
-            ),
-        }),
+        Option.match(
+          Option.all({
+            after: ChatListPresentationPolicy.findReadAt(queries.chats),
+            chats: AsyncResult.value(queries.chats),
+          }),
+          {
+            onNone: () => [],
+            onSome: ({ after, chats }) =>
+              Arr.filterMap(chats.items, (chat) =>
+                ChatReadPolicy.isChangeAwaited(chat, after)
+                  ? Result.succeed({ after, chatId: chat.id })
+                  : Result.failVoid,
+              ),
+          },
+        ),
       queryMany: GetChat,
     },
     recognition: { args: () => ({}), query: RecogniseIdentity },
@@ -89,10 +92,13 @@ const Rows = ChatListDef.fragment((h, chats: ReadonlyArray<UiChat>) =>
       Arr.map(chats, (chat, index) => {
         const { reply, title } = ChatRowPresentationPolicy.build(
           chat,
-          Option.match(h.queries.own.get(toOwnRead(chat)), {
-            onNone: () => AsyncResult.initial(),
-            onSome: ({ result }) => result,
-          }),
+          ChatListPresentationPolicy.findReadAt(h.queries.chats).pipe(
+            Option.flatMap((after) => h.queries.own.get({ after, chatId: chat.id })),
+            Option.match({
+              onNone: () => AsyncResult.initial(),
+              onSome: ({ result }) => result,
+            }),
+          ),
         )
         const href = PagesRoute.Chat.href({ params: { chatId: chat.id } })
         const Row = ChatRow(h, {
@@ -151,8 +157,8 @@ const Shown = ChatListDef.fragment((h, presentation: ChatListPresentation) => {
       Older('end'),
     ],
     Ready: ({ chats, older }) => [Whole('quiet'), Rows(h, chats), Older(olderStates[older])],
-    Unavailable: ({ chats }) => [
-      Whole(h.queries.chats.waiting ? 'loading' : 'failed'),
+    Unavailable: ({ chats, retrying }) => [
+      Whole(retrying ? 'loading' : 'failed'),
       Rows(h, chats),
       Older('end'),
     ],

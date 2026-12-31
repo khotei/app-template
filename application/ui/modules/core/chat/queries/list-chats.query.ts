@@ -1,31 +1,26 @@
-import { Effect, Layer, Option } from 'effect'
-import { Query } from 'effect/ui'
+import { Option } from 'effect'
+import { UiHttpApi } from 'effect/ui'
 
+import { Api } from '@app-template/api/rest'
 import { ChatId } from '@app-template/domain/chat'
 
-import { UiChatPage } from '#chat/domain/chat/chat.model'
-import { ChatRepository, ListChatsError } from '#chat/infra/chat.repository'
+import { ApiClient } from '#api-client'
 
 /** The user's chats by pages, the newest created first. */
-export class ListChats extends Query.InfiniteService<ListChats>()(
+export class ListChats extends UiHttpApi.InfiniteService<ListChats>()(
   '@app-template/application/ui/modules/core/chat/queries/ListChats',
   {
+    api: Api,
+    client: ApiClient,
     cursor: ChatId,
-    error: ListChatsError,
+    endpoint: 'list',
+    group: 'chats',
     items: ({ items }) => items,
     key: ({ id }) => id,
     next: ({ nextCursor }) => nextCursor,
-    page: UiChatPage,
+    request: (_, cursor) => ({
+      query: Option.match(cursor, { onNone: () => ({}), onSome: (cursor) => ({ cursor }) }),
+    }),
     staleTime: '1 minute',
   },
-) {
-  static readonly layerNoDeps = ListChats.toLayer(
-    Effect.gen(function* () {
-      const { list } = yield* ChatRepository
-
-      return (_, cursor) =>
-        list(Option.match(cursor, { onNone: () => ({}), onSome: (cursor) => ({ cursor }) }))
-    }),
-  )
-  static readonly layer = ListChats.layerNoDeps.pipe(Layer.provide(ChatRepository.layer))
-}
+) {}
