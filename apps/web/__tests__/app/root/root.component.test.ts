@@ -2,7 +2,16 @@ import { fileURLToPath } from 'node:url'
 
 import { BunFileSystem } from '@effect/platform-bun'
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, ConfigProvider, Effect, FileSystem, Layer, Option, Schema } from 'effect'
+import {
+  Array as Arr,
+  ConfigProvider,
+  Effect,
+  FileSystem,
+  Layer,
+  Option,
+  Order,
+  Schema,
+} from 'effect'
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http'
 import { TestClock } from 'effect/testing'
 import { Router } from 'effect/ui'
@@ -73,6 +82,13 @@ const knownUser = (...messages: ReadonlyArray<ApiAnswer>) => ({
   [reads]: messages,
 })
 
+/** `apiChat` once it is titled and its reply is there. */
+const apiLisbonChat = {
+  ...apiChat,
+  run: apiFirstMessageAt('completed').run,
+  title: 'Weekend in Lisbon',
+}
+
 /** What the side panel asks for beside every page, however often: a user with no chats. */
 const panelAnswers = {
   'GET /chats': Arr.replicate(answerJson({ items: [], nextCursor: null }), 9),
@@ -90,7 +106,8 @@ const scriptPage = (answers: Parameters<typeof scriptApi>[0]) => {
   }
 }
 
-const alert = HtmlLocator.role('alert')
+const main = HtmlLocator.role('main')
+const alert = HtmlLocator.role('alert').pipe(Locator.inside(main))
 const field = HtmlLocator.role('textbox', { name: 'Message' })
 const message = HtmlLocator.role('listitem')
 const reply = HtmlLocator.role('article', { name: 'Reply' })
@@ -108,6 +125,9 @@ const notice = anyNotice.pipe(Locator.and(Locator.not(Locator.attr('data-ending-
 const panelButton = HtmlLocator.role('button', { name: /^(Open|Close) the chat list$/ }).pipe(
   Locator.inside(HtmlLocator.role('navigation', { name: 'Chats' })),
 )
+const lisbonRow = HtmlLocator.role('link', { name: 'Weekend in Lisbon' })
+const noChats = Locator.text('No chats yet')
+const listBroken = Locator.text('The chat list broke. Reload the page.')
 const newChat = HtmlLocator.role('link', { name: 'New chat' })
 const tip = Locator.text('New chat').pipe(Locator.and(Locator.attr('data-open')))
 
@@ -116,7 +136,7 @@ const drawer = HtmlLocator.role('dialog', { name: 'Chats' }).pipe(
   Locator.and(Locator.not(Locator.attr('data-ending-style'))),
 )
 const drawerButton = HtmlLocator.role('button', { name: 'Open the chat list' }).pipe(
-  Locator.inside(HtmlLocator.role('main')),
+  Locator.inside(main),
 )
 
 const list = { method: 'GET', url: `${apiUrl}${messagesPath}` }
@@ -141,7 +161,7 @@ describe('Root', () => {
     it.effect(
       'draws a spinner, and calls nothing more, while the api is asked for the user',
       () => {
-        const { calls, fetch } = scriptApi({ 'POST /identity': [unanswered] })
+        const { calls, fetch } = scriptApi({ ...panelAnswers, 'POST /identity': [unanswered] })
         return Effect.gen(function* () {
           const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
 
@@ -156,6 +176,7 @@ describe('Root', () => {
       'says in place of the page, and in no notice, that the browser kept no cookie',
       () => {
         const { calls, fetch } = scriptApi({
+          ...panelAnswers,
           'GET /identity': [answerUnknown],
           'POST /identity': [answerRegistered],
         })
@@ -204,6 +225,7 @@ describe('Root', () => {
 
     it.effect('is asked for anew by a page opened again, which its history brings back', () => {
       const { calls, fetch } = scriptApi({
+        ...panelAnswers,
         ...knownUser(answerReplied),
         'POST /identity': [answerRegistered, unanswered],
       })
@@ -223,10 +245,12 @@ describe('Root', () => {
 
         yield* play.expect(HtmlLocator.role('status', { name: 'Loading…' })).toHaveCount(1)
         yield* play.expect(field).toBeAbsent()
-        assert.deepStrictEqual(yield* calls, [
-          'POST /identity',
-          'GET /identity',
+        // The page and the panel read at once, in no order of concern here.
+        assert.deepStrictEqual(Arr.sort(yield* calls, Order.String), [
+          'GET /chats',
           reads,
+          'GET /identity',
+          'POST /identity',
           'POST /identity',
         ])
       }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
@@ -353,6 +377,22 @@ describe('Root', () => {
       }).pipe(Effect.provide(layerBrowserTest(home, fetch)))
     })
 
+    it.effect('of a phone closes by the row of the chat that is open', () => {
+      const { fetch } = scriptPage({
+        ...knownUser(answerReplied),
+        'GET /chats': [answerJson({ items: [apiLisbonChat], nextCursor: null })],
+      })
+      return Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+        yield* play.click(drawerButton)
+
+        yield* play.click(lisbonRow.pipe(Locator.inside(drawer)))
+
+        yield* play.expect(drawer).toBeAbsent()
+        yield* play.expect(reply).toHaveCount(1)
+      }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
+    })
+
     it.effect('of a phone closes as one chat gives way to another', () => {
       const { fetch } = scriptPage({
         ...knownUser(answerReplied),
@@ -384,6 +424,82 @@ describe('Root', () => {
         yield* router.back
 
         yield* play.expect(drawer).toBeAbsent()
+      }).pipe(Effect.provide(layerBrowserTest(home, fetch)))
+    })
+  })
+
+  describe('the list of chats', () => {
+    it.effect('is drawn by another try after the recognition itself broke', () => {
+      const { calls, fetch } = scriptApi({
+        ...panelAnswers,
+        ...knownUser(answerReplied),
+        'POST /identity': [answerBroken('a bug'), answerRegistered],
+      })
+      return Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+        yield* play.expect(listBroken).toHaveCount(1)
+
+        yield* play.click(HtmlLocator.role('button', { name: 'Try again' }))
+
+        yield* play.expect(noChats).toHaveCount(1)
+        yield* play.expect(listBroken).toBeAbsent()
+        assert.deepStrictEqual(Arr.sort(yield* calls, Order.String), [
+          'GET /chats',
+          reads,
+          'GET /identity',
+          'POST /identity',
+          'POST /identity',
+        ])
+      }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
+    })
+
+    it.effect('is one read for the panel and the drawer, after one recognition for all', () => {
+      const { calls, fetch } = scriptApi({ ...panelAnswers, ...knownUser(answerReplied) })
+      return Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+        yield* play.expect(noChats).toHaveCount(1)
+
+        yield* play.click(drawerButton)
+
+        yield* play.expect(noChats).toHaveCount(2)
+        assert.deepStrictEqual(Arr.sort(yield* calls, Order.String), [
+          'GET /chats',
+          reads,
+          'GET /identity',
+          'POST /identity',
+        ])
+      }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
+    })
+
+    it.effect('broken by a bug says so in its place, beside the page', () => {
+      // No answer scripted for the list is a defect, in place of a bug of the list.
+      const { fetch } = scriptApi(knownUser(answerReplied))
+      return Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+
+        yield* play.expect(listBroken).toHaveCount(1)
+        yield* play.expect(reply).toHaveCount(1)
+      }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
+    })
+
+    it.effect('holds a chat as a question makes it, marked until its reply is there', () => {
+      const { fetch } = scriptApi({
+        ...knownUser(answerStarted, answerReplied),
+        'GET /chats': [answerJson({ items: [apiChat], nextCursor: null })],
+        [`GET /chats/${chatId}`]: [answerJson(apiChat), answerJson(apiLisbonChat)],
+        'POST /chats': [answerJson(apiChat, 201)],
+      })
+      return Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+        yield* play.type(field, firstQuestion)
+
+        yield* play.click(send)
+        yield* play
+          .expect(HtmlLocator.role('link', { name: /^The assistant is replying/ }))
+          .toHaveAttribute('aria-current', 'page')
+        yield* TestClock.adjust('2 seconds')
+
+        yield* play.expect(lisbonRow).toHaveAttribute('aria-current', 'page')
       }).pipe(Effect.provide(layerBrowserTest(home, fetch)))
     })
   })
@@ -753,14 +869,17 @@ describe('Root', () => {
       }).pipe(Effect.provide([BunFileSystem.layer, WebConfigTest])),
     )
 
-    it.effect('renders the page without a call of the api', () => {
+    it.effect.each([
+      { address: home, name: 'the home page' },
+      { address: chat, name: 'a chat beside the open panel' },
+    ])('renders $name without a call of the api', ({ address }) => {
       const { calls, fetch } = scriptApi({})
       return Effect.gen(function* () {
         const answer = yield* serveRoutes(
           layerHttp(Root, { document: (rendered) => rendered.html, routes: PagesRoute }),
         )
 
-        const response = yield* answer(new Request('http://web.test/'))
+        const response = yield* answer(new Request(`http://web.test${address}`))
 
         const html = yield* Effect.promise(() => response.text())
         assert.deepStrictEqual(yield* calls, [])

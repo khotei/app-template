@@ -9,6 +9,9 @@ import { IdentityRecognition } from '#identity'
 
 const IdentityGateMessage = UiSchema.TaggedEnum({ ClickedTryAgain: {} })
 
+/** The user had the api asked again: what else read the recognition and broke needs a new `key`. */
+const IdentityGateEvent = UiSchema.TaggedEnum({ AskedAgain: {} })
+
 const AskAgain = Command.make('AskAgain', {}, () => RecogniseIdentity.invalidate())
 
 /**
@@ -16,6 +19,7 @@ const AskAgain = Command.make('AskAgain', {}, () => RecogniseIdentity.invalidate
  * for. An api that failed can be asked again; a browser that blocks its cookies the user alone mends.
  */
 export const IdentityGate = Html.component({
+  events: IdentityGateEvent,
   message: IdentityGateMessage,
   model: Schema.Struct({ attempt: Schema.Int }),
   name: 'IdentityGate',
@@ -25,7 +29,9 @@ export const IdentityGate = Html.component({
   update: {
     // The new key draws again what a defect broke, and asks for nothing while another reads the query.
     ClickedTryAgain: ($) =>
-      $.evolve({ attempt: Num.increment }).run(AskAgain.make().pipe(Command.asNoop)),
+      $.evolve({ attempt: Num.increment })
+        .run(AskAgain.make().pipe(Command.asNoop))
+        .emit(IdentityGateEvent.AskedAgain()),
   },
   view: (h, { attempt }) => {
     const Loading = CenteredPage(h).children(Spinner(h, IdentityText.loading))

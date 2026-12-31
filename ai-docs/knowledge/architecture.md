@@ -140,7 +140,7 @@ caller: `UserChatController` does plain reads and edits itself, and passes the r
 | Interface's api calls | `application/ui/modules/core/chat/infra/` | `ChatRepository` |
 | Its queries, commands, texts, screen rules | `application/ui/modules/core/chat/` | `AskMessage`, `ChatPresentationPolicy` |
 | The web's pieces | `apps/web/modules/core/chat/` | `AskForm`, `Reply` |
-| What a page draws | `apps/web/features/chat/`, `new-chat/` | `Chat`, `NewChatForm` |
+| What a page or the layout draws | `apps/web/features/chat/`, `chat-list/` | `Chat`, `ChatList` |
 | Cloud resource | `runtime/resources/`, its kind in `runtime/templates/` | `Database` |
 
 Unit tests are in `__tests__/`, those on a real database in `__e2e__/`: [testing.md](testing.md).

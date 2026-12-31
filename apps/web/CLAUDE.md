@@ -27,7 +27,9 @@
   it, a drawer on a phone, whose elements are a `.view`. A page says what it asks of the layout in a
   constant beside it (`<page>Layout`), so the layout holds no case for a page: a new one is its
   route, its folder and its case in the root. The layout is drawn before the user is known, by the
-  server too, so nothing in it but its slot calls the api for one.
+  server too, so the gate it draws around its slot holds the page back and says why. What stands
+  beside the gate and calls the api waits for the user by itself, says nothing of a user not
+  recognised, and is drawn under a new `key` as the gate asks again.
 - A module `modules/<type>/<module>/` is what the web knows of one subject (`chat`) wherever it is
   drawn, reached by its `index.ts` as `#<module>`. It takes the type and the name of the module of
   `application/ui/modules` it draws, and composes that one, its models and `web-kit`; `api-failure`
