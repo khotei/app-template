@@ -3,7 +3,7 @@ import { Cause, Duration, Option } from 'effect'
 import { AsyncResult } from 'effect/reactivity'
 
 import type { RunStatus } from '@app-template/domain/chat'
-import { sureMessage } from '@app-template/domain/chat/testing'
+import { messageId, sureMessage } from '@app-template/domain/chat/testing'
 
 import { IdentityUnknownError } from '#api-client'
 import { invalidError, unreachedError } from '#api-client/testing'
@@ -20,9 +20,12 @@ import {
   repliedMessages,
 } from '#chat/testing'
 
-const none = { messages: [] }
-const awaited = { messages: awaitedMessages }
-const replied = { messages: repliedMessages }
+const nextCursor = Option.none()
+const none = { messages: [], nextCursor }
+const awaited = { messages: awaitedMessages, nextCursor }
+const replied = { messages: repliedMessages, nextCursor }
+/** The newest page of a chat with older messages. */
+const long = { messages: repliedMessages, nextCursor: Option.some(messageId) }
 
 /** A read that failed after one that answered `replied`. */
 const failAfterRead = (error: typeof ListMessages.error.Type) =>
@@ -46,6 +49,11 @@ describe('ChatPresentationPolicy.build', () => {
       name: 'a reply',
       presentation: ChatPresentation.Ready(replied),
       result: AsyncResult.success(messagePage(replied.messages)),
+    },
+    {
+      name: 'a reply, older messages before it',
+      presentation: ChatPresentation.Ready(long),
+      result: AsyncResult.success(messagePage(long.messages, long.nextCursor)),
     },
     {
       name: 'a first read that failed',

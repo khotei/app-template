@@ -1,14 +1,16 @@
 import { assert, describe, it } from '@effect/vitest'
+import { Option } from 'effect'
 
 import { ChatNewsPolicy } from '#chat/presentation/chat-news.logic'
 import { ChatPresentation } from '#chat/presentation/chat-presentation.logic'
 import { awaitedMessages, firstMessageAt, repliedMessages, secondMessage } from '#chat/testing'
 
-const awaited = { messages: awaitedMessages }
-const cancelled = { messages: [firstMessageAt('cancelled')] }
-const failed = { messages: [firstMessageAt('failed')] }
-const replied = { messages: repliedMessages }
-const askedAgain = { messages: [...repliedMessages, secondMessage] }
+const nextCursor = Option.none()
+const awaited = { messages: awaitedMessages, nextCursor }
+const cancelled = { messages: [firstMessageAt('cancelled')], nextCursor }
+const failed = { messages: [firstMessageAt('failed')], nextCursor }
+const replied = { messages: repliedMessages, nextCursor }
+const askedAgain = { messages: [...repliedMessages, secondMessage], nextCursor }
 
 describe('ChatNewsPolicy.build', () => {
   it.each([
