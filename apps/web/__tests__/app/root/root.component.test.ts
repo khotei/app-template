@@ -41,9 +41,8 @@ import { PagesRoute } from '#pages/pages.route'
 const documentPath = fileURLToPath(new URL('../../../index.html', import.meta.url))
 
 const chat = PagesRoute.Chat.href({ params: { chatId } })
-const anotherChat = PagesRoute.Chat.href({
-  params: { chatId: ChatId.make('01980000-0000-7000-8000-0000000000ff') },
-})
+const anotherChatId = ChatId.make('01980000-0000-7000-8000-0000000000ff')
+const anotherChat = PagesRoute.Chat.href({ params: { chatId: anotherChatId } })
 const home = PagesRoute.Home.href()
 const ask = `POST ${messagesPath}`
 const reads = `GET ${messagesPath}`
@@ -102,6 +101,9 @@ const drawerButton = HtmlLocator.role('button', { name: 'Open the chat list' }).
   Locator.inside(HtmlLocator.role('main')),
 )
 
+const list = { method: 'GET', url: `${apiUrl}${messagesPath}` }
+const lost = ApiClientEvent.RequestFailed({ ...list, status: Option.none() })
+
 /** `routes`' handler: one app for every request it answers. */
 const serveRoutes = <E>(routes: Layer.Layer<never, E, HttpRouter.HttpRouter>) =>
   Effect.map(
@@ -115,9 +117,6 @@ const serveRoutes = <E>(routes: Layer.Layer<never, E, HttpRouter.HttpRouter>) =>
         Effect.map((response) => HttpServerResponse.toWeb(response)),
       ),
   )
-
-const list = { method: 'GET', url: `${apiUrl}${messagesPath}` }
-const lost = ApiClientEvent.RequestFailed({ ...list, status: Option.none() })
 
 describe('Root', () => {
   describe('recognition', () => {
@@ -286,7 +285,10 @@ describe('Root', () => {
     })
 
     it.effect('of a phone closes as one chat gives way to another', () => {
-      const { fetch } = scriptApi(knownUser(answerReplied))
+      const { fetch } = scriptApi({
+        ...knownUser(answerReplied),
+        [`GET /chats/${anotherChatId}/messages`]: [answerReplied],
+      })
       return Effect.gen(function* () {
         const router = yield* Router.Router
         const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
@@ -296,6 +298,8 @@ describe('Root', () => {
         yield* router.navigate(anotherChat)
 
         yield* play.expect(drawer).toBeAbsent()
+        yield* play.expect(reply).toHaveCount(1)
+        yield* play.expect(alert).toBeAbsent()
       }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
     })
 

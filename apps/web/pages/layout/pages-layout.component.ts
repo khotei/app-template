@@ -24,17 +24,21 @@ const PagesLayoutModel = Schema.Struct({
   sidePanelOpen: Schema.Option(Schema.Boolean),
 })
 
-/** Where the light falls and the side panel it starts with, as the page asks, at the page's `path`. */
 const PagesLayoutProps = Schema.Struct({
   light: Schema.Literals(['ground', 'main']),
+  /** Never read: its change alone tells one page from the next, and closes the drawer. */
   path: Schema.String,
   sidePanel: Schema.Literals(['open', 'rail']),
 })
 
+const groundLooks = { ground: 'lit-ground', main: '' } as const
+const mainLooks = { ground: '', main: 'lit' } as const
+const sidePanelOpens = { open: true, rail: false } as const
+
 const isSidePanelOpen = (
   { sidePanelOpen }: typeof PagesLayoutModel.Type,
   { sidePanel }: typeof PagesLayoutProps.Type,
-) => Option.getOrElse(sidePanelOpen, () => sidePanel === 'open')
+) => Option.getOrElse(sidePanelOpen, () => sidePanelOpens[sidePanel])
 
 /**
  * What every page stands in: the ground, the side panel, a drawer on a phone, and `main`, whose
@@ -70,7 +74,7 @@ export const PagesLayout = Html.component({
       onOpen: PagesLayoutMessage.RequestedOpenDrawer(),
       open: model.drawerOpen,
       view: (drawer) =>
-        h.div.class('flex h-dvh gap-2 p-2', light === 'ground' && 'lit-ground').children(
+        h.div.class('flex h-dvh gap-2 p-2', groundLooks[light]).children(
           SidePanel(h, drawer, {
             onToggle: PagesLayoutMessage.ClickedSidePanelToggle(),
             open: isSidePanelOpen(model, h.props),
@@ -78,7 +82,7 @@ export const PagesLayout = Html.component({
           h.main
             .class(
               'flex min-h-0 min-w-0 grow flex-col overflow-hidden rounded-xl border border-border bg-panel shadow-edge',
-              light === 'main' && 'lit',
+              mainLooks[light],
             )
             .children(
               h.header

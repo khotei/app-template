@@ -13,7 +13,6 @@ const HomePageMessage = UiSchema.TaggedEnum({ CreatedChatNewChatForm: { chatId: 
 
 const PagesNavigation = Router.navigable(PagesRoute)
 
-/** Lit itself, beside a rail. */
 export const homeLayout = { light: 'main', sidePanel: 'rail' } as const
 
 /** `/`: the form that asks in a new chat, which then opens at its own address. */
