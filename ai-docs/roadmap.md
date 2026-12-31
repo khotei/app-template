@@ -47,7 +47,7 @@ A ticket's branches, their merges and where its rounds stay:
 | 45 | [`chat-list`](#45-chat-list) | `feat` | — | planned |
 | 46 | [`chat-title`](#46-chat-title) | `feat` | 45, 48 | planned |
 | 47 | [`chat-actions`](#47-chat-actions) | `feat` | 45 | planned |
-| 48 | [`chat-history`](#48-chat-history) | `feat` | — | planned |
+| 48 | [`chat-history`](#48-chat-history) | `feat` | — | [in its lab](tickets/2026-12-31-0830_chat-history/lab.md) |
 | 50 | [`chat-waiting`](#50-chat-waiting) | `feat` | 48 | planned |
 | 52 | [`usage-limit`](#52-usage-limit) | `feat` | 48 | planned |
 | 53 | [`sign-in-page`](#53-sign-in-page) | `feat` | — | planned |
