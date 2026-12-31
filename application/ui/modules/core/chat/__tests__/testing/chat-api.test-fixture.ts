@@ -1,14 +1,14 @@
 import { DateTime } from 'effect'
 
-import type { RunStatus } from '@app-template/domain/chat'
-
 import {
   ChatNotFoundError,
   LlmUsageGlobalBudgetReachedError,
   LlmUsageLimitReachedError,
   RunActiveError,
   RunLimitReachedError,
-} from '#chat/infra/chat.repository'
+} from '@app-template/api/rest'
+import type { RunStatus } from '@app-template/domain/chat'
+
 import { chatId, firstMessage, secondMessage, sureMessage } from '#testing/chat/chat.test-fixture'
 
 const at = '2026-12-28T10:00:00.000Z'

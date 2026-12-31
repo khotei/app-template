@@ -18,11 +18,12 @@ whose `references` refuse an import of an outer one; an interface is an app over
 - `kernel/` (`@app-template/ui/<part>`) holds the tools configured for the interfaces. Of the
   workspaces it imports `@app-template/api/…` alone, and outside `bootstrap/web` no `effect/ui`,
   its tests aside, as an interface with no screen takes it too.
-- Its part `api-client` holds the api's client; the union of the errors every call of it can end in,
-  as the client raises them; `ApiCodec`, by which a repository reads its model from an answer; and
-  the client's events: a request was sent (`ApiClient.onRequest`), succeeded (`onSucceed`) or failed
-  with its status (`onFail`). What a failure means to a user is the module `api-failure`'s. One
-  `ApiClient` is one user: an interface that serves several builds one for each.
+- Its part `api-client` holds the api's client; the union of the errors every call made on it can
+  end in, as it raises them, where an `error` derived from an endpoint has `HttpApiClientError` for
+  all but the refused request; and the client's events: a request was sent (`ApiClient.onRequest`),
+  succeeded (`onSucceed`) or failed with its status (`onFail`). What a failure means to a user is
+  the module `api-failure`'s. One `ApiClient` is one user: an interface that serves several builds
+  one for each.
 - Its folder `bootstrap/` holds a part for each kind of host an interface starts on, `bootstrap/web`
   today, which a specifier leaves out
   (`@app-template/ui/bootstrap/browser`). That one starts a web, any interface a browser
@@ -36,8 +37,8 @@ whose `references` refuse an import of an outer one; an interface is an app over
 - The kernel's `tsconfig.json` has the DOM's types for `bootstrap/web`, that of `packages/` for
   `/web-kit`, so `tsc` passes them in `api-client` and `/config` too: review keeps them out of both.
 - `/api-client` exports the errors of the contract that a call of any module can end in, the user
-  unknown and the refused request, and no error of one module: that module's repository in
-  `application/ui/modules` takes it from the contract.
+  unknown and the refused request, and no error of one module: that module's files in
+  `application/ui/modules` take it from the contract.
 - `packages/` (`@app-template/ui/<package>`) holds `/config` and `/web-kit`. `/web-kit` is the look
   of every web: the pieces any feature draws, which name no subject of one (a message is an element
   of the web's module), one that keeps state of its own look too (a tip that is open), each in its

@@ -23,20 +23,31 @@ paths:
   with what they served, and a Command started in their place runs on.
 - **Tier:** strict: data a view shows is a query; form: the other three.
 
-### query-answers-the-interfaces-model
-- **Subject:** the `success` and `error` of a query, and what its fetcher calls.
-- **Requirement:** it is a `Query.Service` whose `success` is the interface's own model or a
-  model computed from it, whose `error` is the errors of the api's client as the client raises
-  them, an endpoint's own and those any call can end in, and whose `toLayer` calls the repository
-  that answers that model, or a service over that repository.
-- **Applicability:** effect/ui in Effect 4, where the project's instructions give the interface
-  models of its own. An answer no model stands for (a health check) has no repository: its fetcher
-  is the client's call as it is. An error passes the edge as it came, as a copy of it would hold the
-  same name and less of what the api said; the interface declares an error for a failure the api
-  does not name. `UiHttpApi.QueryService` does not fit: its `success` is always the api's.
-- **Purpose:** the cache, an optimistic patch and every view then hold the interface's model, and a
-  changed answer stops compiling in the repository alone, not in each view; an error a new endpoint
-  declares stops compiling where a text or a flow has no case for it.
+### api-call-derived-from-its-endpoint
+- **Subject:** a query or a `Command` over the project's own api: its class, `success` and `error`.
+- **Requirement:** one that makes one call is a `UiHttpApi.QueryService` or
+  `UiHttpApi.CommandService` over the contract's endpoint and the api's client, its `args` in the
+  interface's terms, which `request` turns into the call. Its `success` is the api's answer whole
+  and its `error` what the library derives, the endpoint's own errors and `HttpApiClientError`,
+  neither copied nor narrowed; a view, or a rule of what is shown, takes the interface's own model,
+  which the answer satisfies by its structure.
+- **Applicability:** effect/ui in Effect 4, from 4.2.1, where the api's contract is an `HttpApi`. A
+  `Query.Service` or a `Command.Service` written by hand stands where no one endpoint's answer is
+  its own:
+  - an answer the interface must reshape (a field of its own in each record, two answers joined):
+    its `success` is the interface's model and it calls a repository, which reads that model from
+    the answer;
+  - work of several calls (a sign-in, then a read of who signed in): it calls the client as it is;
+  - a `Command` whose success a query shows before its next read, that value built from what the
+    query last held (a line the api took, joined after the order's lines), as the `writes` of a
+    `CommandService` is given the answer and the args alone: its `success` is the query's, and it
+    calls the client under `HttpApiClientError.wrap`, its `error` that of `UiHttpApi.schemas`.
+
+  The `error` of the first two is the errors of the api's client as the client raises them. The
+  interface declares an error only for a failure the api does not name.
+- **Purpose:** the contract alone says what a call answers and fails with, and no unit repeats it. A
+  changed answer stops compiling where it is handed to the interface's model, and an error a new
+  endpoint declares where a text or a flow has no case for it.
 - **Tier:** strict.
 
 ### query-asks-by-its-args
