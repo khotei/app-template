@@ -40,11 +40,12 @@ plan, by runs over a scratch copy of the web:
 
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
-| L1 | Ask, see the reply, ask on, in plain text, with every error and state; the "API status" panel goes · `make app-start`: ask on `/`, get the reply, ask again, reload | minimal | build | in progress |
+| L1 | Ask, see the reply, ask on, in plain text, with every error and state; the "API status" panel goes · `make app-start`: ask on `/`, get the reply, ask again, reload | minimal | build | done |
 | L2 | The design's look, split by the owner's roadmap into the tickets `kit-base`, `reply-markdown`, `chat-waiting`, `home-look`, `chat-history` and `chat-title` of `docs/knowledge/roadmap.md` on `main`, a PR each into `feat/chat-window` | minimal | build | moved to those tickets |
 
-Resume: L1, built and reviewed, waiting for the owner to read it. Reread `.claude/skills/lab/SKILL.md`, then
-`step.md` and `branches.md`.
+Resume: L1 goes into `main` on the owner's word of 2026-12-31, "merge everything into main", before
+the lab's close: its `review all` and the fate of each `Later` item are open. Reread
+`.claude/skills/lab/SKILL.md`, then `step.md` and `branches.md`.
 
 ## L1 — Ask and see the reply
 
