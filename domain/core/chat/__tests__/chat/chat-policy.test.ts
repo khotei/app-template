@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Option } from 'effect'
+import { DateTime, Effect, Option } from 'effect'
 
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
@@ -47,5 +47,22 @@ describe('ChatPolicy.isUntitled', () => {
 
   it('reads a chat with a title as not untitled', () => {
     assert.isFalse(ChatPolicy.isUntitled(new Chat({ ...chat, title: Option.some(lisbonWeekend) })))
+  })
+})
+
+describe('ChatPolicy.isTitleAwaited', () => {
+  it.each([
+    { age: { millis: 299_999 }, expected: true, name: 'just under 5 minutes' },
+    { age: { minutes: 5 }, expected: false, name: '5 minutes' },
+  ])('$expected of an untitled chat $name after its creation', ({ age, expected }) => {
+    const now = DateTime.add(chat.createdAt, age)
+
+    assert.strictEqual(ChatPolicy.isTitleAwaited(chat, now), expected)
+  })
+
+  it('false of a chat just created with a title', () => {
+    const titled = new Chat({ ...chat, title: Option.some(lisbonWeekend) })
+
+    assert.isFalse(ChatPolicy.isTitleAwaited(titled, chat.createdAt))
   })
 })
