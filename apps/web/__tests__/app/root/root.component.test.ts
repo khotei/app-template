@@ -14,6 +14,7 @@ import { Locator, TestHost } from 'effect/ui/testing'
 import { ChatId } from '@app-template/domain/chat'
 import { ApiClientEvent, ApiClientEvents, IdentityUnknownError } from '@app-template/ui/api-client'
 import {
+  answerBroken,
   answerDown,
   answerJson,
   type ApiAnswer,
@@ -181,6 +182,57 @@ describe('Root', () => {
 
         yield* play.expect(reply).toHaveCount(1)
         yield* play.expect(alert).toBeAbsent()
+      }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
+    })
+
+    it.effect('is asked for anew by a page opened again, which its history brings back', () => {
+      const { calls, fetch } = scriptApi({
+        ...knownUser(answerReplied),
+        'POST /identity': [answerRegistered, unanswered],
+      })
+      return Effect.gen(function* () {
+        const router = yield* Router.Router
+        yield* Effect.scoped(
+          Effect.gen(function* () {
+            const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+            yield* play.expect(reply).toHaveCount(1)
+            yield* router.navigate(home)
+            yield* play.expect(field).toHaveCount(1)
+          }),
+        )
+        yield* router.back
+
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+
+        yield* play.expect(HtmlLocator.role('status', { name: 'Loading…' })).toHaveCount(1)
+        yield* play.expect(field).toBeAbsent()
+        assert.deepStrictEqual(yield* calls, [
+          'POST /identity',
+          'GET /identity',
+          reads,
+          'POST /identity',
+        ])
+      }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
+    })
+
+    it.effect('draws the page by another try after the recognition itself broke', () => {
+      const { calls, fetch } = scriptApi({
+        ...knownUser(answerReplied),
+        'POST /identity': [answerBroken('a bug'), answerRegistered],
+      })
+      return Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+        yield* play.expect(alert).toHaveText('The app could not load. Try again in a minute.')
+
+        yield* play.click(HtmlLocator.role('button', { name: 'Try again' }))
+
+        yield* play.expect(reply).toHaveCount(1)
+        assert.deepStrictEqual(yield* calls, [
+          'POST /identity',
+          'POST /identity',
+          'GET /identity',
+          reads,
+        ])
       }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
     })
 

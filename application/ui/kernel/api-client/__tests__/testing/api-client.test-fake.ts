@@ -38,12 +38,13 @@ export const unreached: ApiAnswer = () => Promise.reject(new TypeError('Failed t
 /** A stub of an api that has not answered yet. */
 export const unanswered: ApiAnswer = () => Promise.withResolvers<Response>().promise
 
-/** The answer to a call no case scripts: a rejected `fetch` would read as an api not reached. */
-const answerUnscripted = async (call: string): Promise<Response> =>
-  Object.defineProperty(new Response(), 'status', {
-    get: () =>
-      Effect.runSync(Effect.die(new Error(`${call}: one call more than the case scripts`))),
-  })
+/** A stub of an answer that breaks the client itself, a defect that says `why`. */
+export const answerBroken =
+  (why: string): ApiAnswer =>
+  async () =>
+    Object.defineProperty(new Response(), 'status', {
+      get: () => Effect.runSync(Effect.die(new Error(why))),
+    })
 
 /**
  * A scripted sequence standing in for the api at the browser's `fetch`: a call, `GET /chats`, takes
@@ -51,9 +52,12 @@ const answerUnscripted = async (call: string): Promise<Response> =>
  */
 export const scriptApi = (answers: Readonly<Record<string, ReadonlyArray<ApiAnswer>>>) => {
   const rest = Record.map(answers, (given) => [...given])
-  const send = Spy.make(
-    (call: string, request: Request) => rest[call]?.shift()?.(request) ?? answerUnscripted(call),
-  )
+  const send = Spy.make((call: string, request: Request) => {
+    // A rejected `fetch` would read as an api not reached.
+    const answer =
+      rest[call]?.shift() ?? answerBroken(`${call}: one call more than the case scripts`)
+    return answer(request)
+  })
 
   const fetch = Layer.succeed(
     FetchHttpClient.Fetch,
