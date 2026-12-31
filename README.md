@@ -82,7 +82,7 @@ apps/               the three processes, which only connect the parts and start
   server/  workers/  web/
 application/
   core/             the backend: use cases, tables, queues, the language model's client
-  ui/               what any interface shares: calls to the api, the state of a screen
+  ui/               what any interface shares: calls to the api, the queries, commands and texts of a screen
 api/                the HTTP contract between the web and the server
 domain/             models, errors and business rules, with no input or output
 packages/           generic tools that know nothing of this app

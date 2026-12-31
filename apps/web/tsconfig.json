@@ -9,7 +9,6 @@
   "references": [
     { "path": "../../domain" },
     { "path": "../../application/ui/modules" },
-    { "path": "../../application/ui/headless" },
     { "path": "../../application/ui/kernel" },
     { "path": "../../application/ui/packages" }
   ]

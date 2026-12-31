@@ -500,6 +500,11 @@ Reading order in each: model, its callers, their tests.
   more": the messages are read again as the tab is shown or back online, so a question asked in
   another tab shows. A hidden tab and an offline one go on reading while a reply is to come or the
   last read failed.
+- `[D]` 2026-12-30 `apps/web/modules`: "Where we will hold DDD logic for specific to web logic, and
+  feature will compose it for specific page/feature. […] web/modules should act same as we have on
+  core and ui but specifically for web." and "modules is compositions of application/ui
+  application/*". A module holds the web's pieces of one subject, a feature their use in one place
+  (L1.57).
 
 The states of the chat, as the owner agreed to them:
 

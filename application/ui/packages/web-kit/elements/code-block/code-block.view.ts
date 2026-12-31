@@ -20,7 +20,7 @@ export const CodeBlock = <M>(
     .class('overflow-hidden rounded-sm border border-border bg-well shadow-well')
     .children(
       h.div
-        .class('flex items-center justify-between gap-2 border-b border-border p-1 pl-4')
+        .class('flex items-center justify-between gap-2 border-b border-border p-0.5 pl-4')
         .children(
           Overline(h, { tone: 'quiet' }).children(language),
           Reveal(h).children(CopyButton(h, { key, props: { label: 'Copy', text: code } })),

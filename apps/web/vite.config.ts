@@ -6,7 +6,7 @@ import { webPlugin } from '@app-template/ui/bootstrap/vite'
 import { UiEnv } from '@app-template/ui/config'
 
 /*
- * The api's address, which the page's client reads (`app/bootstrap/root.layer.ts`) and Vite bakes into
+ * The api's address, which the page's client reads (`app/root/root.layer.ts`) and Vite bakes into
  * its code: read here so that a start or a build without it fails, with how to get it, and not the
  * page in the browser. Bun passes a missing `--env-file` over without a word.
  */

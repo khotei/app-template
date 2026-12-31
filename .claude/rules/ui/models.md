@@ -4,7 +4,7 @@ paths:
   - "apps/web/**/*.ts"
 ---
 
-# Effect UI: what an interface takes from the domain, and what it writes itself
+# Effect UI: what an interface takes from the domain and its module, and what it writes itself
 
 ### interface-writes-only-what-none-defines
 - **Subject:** a model, a rule about a record (a policy, a status list, a check of a value) or an id
@@ -19,7 +19,9 @@ paths:
      the screen alone needs added to it. The api's answer is read as a row is: the repository turns
      it into this model through the model's own schema, not field by field, a field the screen
      adds given beside the answer's before that (`decode({ ...order, isPicked: false })`);
-  4. its own, for what none of these states: a screen's state, a draft, what a user is told.
+  4. one written new, for what none of these states (a screen's state, a draft, what a user is
+     told): in the module the interfaces share where another interface would repeat it, else beside
+     the view that draws it.
 
   No function is declared that only calls a rule of the first two, on a value or on each item of a
   list (`OrderListPolicy.hasOpen(orders)` →
@@ -34,3 +36,21 @@ paths:
   edit, and one shape everywhere lets one policy judge the stored record, the api's answer and what
   a screen shows.
 - **Tier:** strict; form: the fields' names and places in the third.
+
+### feature-starts-in-its-module
+- **Subject:** what a feature of an interface does beside drawing: a read, an act, a text, a rule
+  of what a screen shows or lets the user do.
+- **Requirement:** what any other interface that draws the feature (a web, a terminal) would repeat
+  word for word stands, with its tests, in the module the project's instructions name for what the
+  interfaces share, whose entry gives apart each query, Command, rule and text one takes. The
+  interface adds its components, their state and what its place alone says (when to read an order
+  again, a table beside a web's view → `OrderScreenPolicy.findNextRead(screen)` in the module,
+  called by the web's component).
+- **Applicability:** effect/ui in Effect 4. The module takes what this feature needs, nothing for
+  one to come. These stay in the interface:
+  - a component with its Model, its messages, its subscriptions and the rules over that Model (a
+    draft, a focus), while one interface draws it; once a second does, its logic alone moves;
+  - a text of what the user does next there (`'Reload the page.'`).
+- **Purpose:** the module is built first, and its tests prove a feature's rules before a screen
+  exists; a second interface then writes its components alone.
+- **Tier:** strict.

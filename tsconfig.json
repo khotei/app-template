@@ -18,7 +18,6 @@
     { "path": "./application/ui/packages" },
     { "path": "./application/ui/kernel" },
     { "path": "./application/ui/modules" },
-    { "path": "./application/ui/headless" },
     { "path": "./apps/web" },
     { "path": "./e2e/system" },
     { "path": "./runtime" },

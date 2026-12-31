@@ -4,25 +4,24 @@ What the interfaces share, one workspace, `@app-template/ui`, each folder a proj
 whose `references` refuse an import of an outer one; an interface is an app over it, today
 `apps/web`.
 
-- Outer to inner: an interface → `headless/` → `modules/` → `kernel/`, over the root's `api/`
-  and `domain/`; `packages/` stands beside them, for an interface and the stack. A folder imports
-  only what is inward of it, as its lines say, and nothing of `application/core/`.
+- Outer to inner: an interface → `modules/` → `kernel/`, over the root's `api/` and `domain/`;
+  `packages/` stands beside them, for an interface and the stack. A folder imports only what is
+  inward of it, as its lines say, and nothing of `application/core/`.
 - Here a part takes another's entry by the path it has outside, `#chat` for `@app-template/ui/chat`,
   a line of its own in the `imports` of `package.json` once one takes it, as `#<path>/*` opens every
   file: only a zone in the `[lint]` of `bunfig.toml` refuses one behind an entry. The one manifest
   links every library to every folder here: a zone too holds which may import one.
-- A module of `modules/` is `@app-template/ui/<module>`, of `headless/`
-  `@app-template/ui/headless/<module>`, each built by its lines in `package.json`: the `exports`
-  entries, the alias, and an `imports` line for an entry another part takes.
+- A module of `modules/` is `@app-template/ui/<module>`, built by its lines in `package.json`: the
+  `exports` entries, the alias, and an `imports` line for an entry another part takes.
 - A specifier names neither `modules/`, `kernel/` nor `packages/`, so what stands in them shares one
-  set of names: no module is an `api-client`, `bootstrap`, `config`, `web-kit` or `headless`.
+  set of names: no module is an `api-client`, `bootstrap`, `config` or `web-kit`.
 - `kernel/` (`@app-template/ui/<part>`) holds the tools configured for the interfaces. Of the
   workspaces it imports `@app-template/api/…` alone, and outside `bootstrap/web` no `effect/ui`,
   its tests aside, as an interface with no screen takes it too.
 - Its part `api-client` holds the api's client; the union of the errors every call of it can end in,
   as the client raises them; `ApiCodec`, by which a repository reads its model from an answer; and
   the client's events: a request was sent (`ApiClient.onRequest`), succeeded (`onSucceed`) or failed
-  with its status (`onFail`). What a failure means to a user is `headless/`'s `ApiFailure`. One
+  with its status (`onFail`). What a failure means to a user is the module `api-failure`'s. One
   `ApiClient` is one user: an interface that serves several builds one for each.
 - Its folder `bootstrap/` holds a part for each kind of host an interface starts on, `bootstrap/web`
   today, which a specifier leaves out

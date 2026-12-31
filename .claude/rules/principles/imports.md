@@ -33,7 +33,7 @@ paths:
     and services together (`/<module>/domain`, `/<module>/logic` → `/<module>`).
   - Where the project's instructions set a module's models and rules apart from its flows, the
     models' entry also exports the rule groups the module's own flows call and those a user
-    interface judges an input by; no other code calls one.
+    interface judges an input or a screen by; no other code calls one.
   - A type a published method takes is published too: by the method's entry when the method's
     file declares it, by the models' entry when it is a model's.
   - An entry whose folder publishes every file whole (test support, a shared part's tables or
