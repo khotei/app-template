@@ -4,7 +4,7 @@ import * as Lambda from '@alchemy.run/aws/Lambda'
 import type { QueueEventSource } from '@alchemy.run/aws/SQS/QueueEventSource'
 import type { PlatformServices } from 'alchemy/Platform'
 
-import type { QueueClass } from '@app-template/packages/aws/queue'
+import type { QueueClass } from '@app-template/core/aws/queue'
 
 import { SQSQueue } from '#runtime/templates/sqs-queue.template'
 
@@ -12,7 +12,7 @@ import { SQSQueue } from '#runtime/templates/sqs-queue.template'
 export const workerQueueKey = 'WORKER_QUEUE'
 
 /**
- * A queue with its handler, as an app's `QueueHandlers` (`@app-template/packages/aws/queue`) gives
+ * A queue with its handler, as an app's `QueueHandlers` (`@app-template/core/aws/queue`) gives
  * each by `map` and one by `fromConfig`: its run on the event source of the queue `declare`
  * declares, over `leaves`, requiring no more than a Lambda's init provides and the event source.
  */

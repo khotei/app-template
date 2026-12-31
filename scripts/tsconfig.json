@@ -5,5 +5,10 @@
     "outDir": "../node_modules/.cache/tsc/scripts"
   },
   "include": ["**/*.ts"],
-  "references": [{ "path": "../application" }, { "path": "../kernel" }, { "path": "../packages" }]
+  "references": [
+    { "path": "../domain" },
+    { "path": "../application/core/modules" },
+    { "path": "../application/core/kernel" },
+    { "path": "../packages" }
+  ]
 }

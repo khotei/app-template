@@ -2,11 +2,13 @@
   "name": "app-template",
   "private": true,
   "workspaces": [
-    "application",
-    "kernel",
+    "domain",
+    "api",
     "packages",
+    "application/core",
     "apps/*",
-    "apps/ui/*",
+    "application/ui",
+    "e2e/*",
     "runtime",
     "scripts"
   ],

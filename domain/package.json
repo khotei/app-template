@@ -1,0 +1,34 @@
+{
+  "name": "@app-template/domain",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#chat/*": "./core/chat/*.ts",
+    "#identity/*": "./generic/identity/*.ts",
+    "#user/*": "./generic/user/*.ts",
+    "#usage/*": "./supporting/usage/*.ts",
+    "#user": "./generic/user/index.ts",
+    "#usage": "./supporting/usage/index.ts",
+    "#testing/chat/*": "./core/chat/__tests__/testing/*.ts",
+    "#testing/usage/*": "./supporting/usage/__tests__/testing/*.ts",
+    "#testing/user/*": "./generic/user/__tests__/testing/*.ts"
+  },
+  "exports": {
+    "./chat": "./core/chat/index.ts",
+    "./identity": "./generic/identity/index.ts",
+    "./user": "./generic/user/index.ts",
+    "./usage": "./supporting/usage/index.ts",
+    "./chat/testing": "./core/chat/__tests__/testing/index.ts",
+    "./usage/testing": "./supporting/usage/__tests__/testing/index.ts",
+    "./user/testing": "./generic/user/__tests__/testing/index.ts"
+  },
+  "dependencies": {
+    "@app-template/packages": "workspace:*",
+    "effect": "catalog:effect",
+    "type-fest": "catalog:runtime"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:effect"
+  }
+}

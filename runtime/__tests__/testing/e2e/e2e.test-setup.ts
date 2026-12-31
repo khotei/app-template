@@ -7,12 +7,12 @@ import * as AWS from '@alchemy.run/aws'
 import { DEFAULT_LOCAL_ENDPOINT } from '@alchemy.run/aws/AuthProvider'
 import * as Core from '@alchemy.run/test/Core'
 
-import { AlchemyStage } from '@app-template/kernel/config'
-import { migrationsFolder } from '@app-template/kernel/data/migrations'
 // The clients' module, whose `ProvidedContext` declares the `awsEndpoint` this setup provides.
-import type {} from '@app-template/packages/aws/testing/e2e'
-import { DbMigration } from '@app-template/packages/db'
-import { templateDatabase } from '@app-template/packages/db/testing/e2e'
+import type {} from '@app-template/core/aws/testing/e2e'
+import { AlchemyStage } from '@app-template/core/config'
+import { migrationsFolder } from '@app-template/core/data/migrations'
+import { DbMigration } from '@app-template/core/db'
+import { templateDatabase } from '@app-template/core/db/testing/e2e'
 
 import E2eStack from '#runtime/app.e2e.stack'
 import { Database } from '#runtime/resources/database.resource'

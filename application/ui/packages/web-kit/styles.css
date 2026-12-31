@@ -1,0 +1,194 @@
+@import '@fontsource-variable/geist/wght.css';
+@import '@fontsource-variable/geist-mono/wght.css';
+@source './elements';
+
+@theme {
+  --color-*: initial;
+  --color-background: #08080a;
+  --color-panel: #111113;
+  --color-card: #1a1a1d;
+  --color-card-hover: #242428;
+  --color-well: #0c0c0e;
+  --color-glass: #1c1c20;
+  --color-border: #29292d;
+  --color-border-strong: #808087;
+  --color-foreground: #f4f4f5;
+  --color-muted-foreground: #a9a9b2;
+  --color-subtle-foreground: #96969f;
+  --color-primary: #fafafa;
+  --color-on-primary: #08080a;
+  --color-accent: #a78bfa;
+  --color-danger: #fa8484;
+  --color-veil: rgb(0 0 0 / 0.6);
+
+  --font-*: initial;
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+
+  --text-*: initial;
+  --text-headline: 1.75rem;
+  --text-headline--line-height: 2.25rem;
+  --text-headline--letter-spacing: -0.02em;
+  --text-headline--font-weight: 500;
+  --text-title: 1.25rem;
+  --text-title--line-height: 1.75rem;
+  --text-title--letter-spacing: -0.01em;
+  --text-title--font-weight: 600;
+  --text-lead: 1rem;
+  --text-lead--line-height: 1.625rem;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.5rem;
+  --text-label: 0.875rem;
+  --text-label--line-height: 1.25rem;
+  --text-label--font-weight: 500;
+  --text-code: 0.8125rem;
+  --text-code--line-height: 1.25rem;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-overline: 0.6875rem;
+  --text-overline--line-height: 1rem;
+  --text-overline--letter-spacing: 0.08em;
+  --text-overline--font-weight: 500;
+
+  --radius-*: initial;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.875rem;
+  --radius-lg: 1.25rem;
+  --radius-xl: 1.625rem;
+  --radius-2xl: 2rem;
+
+  --drop-shadow-*: initial;
+  --inset-shadow-*: initial;
+  --text-shadow-*: initial;
+  --shadow-*: initial;
+  --shadow-edge: inset 0 1px 0 rgb(255 255 255 / 0.07);
+  --shadow-rim:
+    inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 0 0 1px rgb(255 255 255 / 0.06),
+    0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-raised:
+    inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 0 0 1px rgb(255 255 255 / 0.06),
+    0 2px 4px rgb(0 0 0 / 0.4), 0 24px 48px -12px rgb(0 0 0 / 0.6);
+  --shadow-well: inset 0 1px 2px rgb(0 0 0 / 0.6);
+  --shadow-primary: 0 1px 2px rgb(0 0 0 / 0.5), 0 0 28px rgb(255 255 255 / 0.14);
+  --shadow-primary-hover: 0 1px 2px rgb(0 0 0 / 0.5), 0 0 28px rgb(255 255 255 / 0.3);
+  --shadow-danger-glow: 0 0 8px rgb(250 132 132 / 0.6);
+
+  --container-reading: 45rem;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+  --animate-*: initial;
+  --animate-spin: spin 0.8s linear infinite;
+  --animate-metal-turn: metal-turn 8s linear infinite;
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes metal-turn {
+    to {
+      --metal-angle: 580deg;
+    }
+  }
+}
+
+/*
+ * A typed property, as the browser moves no other between two keyframes. It inherits, so that the
+ * box around a field turns the rim of the button inside it.
+ */
+@property --metal-angle {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 220deg;
+}
+
+/* How much of a `glass` is its own colour, typed so as not to inherit: glass on glass keeps its own. */
+@property --glass-fill {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 76%;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+
+/** The light at the corner of the ground, around a flat `main`. */
+@utility lit-ground {
+  background-image: radial-gradient(70% 70% at 0% 0%, rgb(255 255 255 / 0.24), transparent 70%);
+}
+
+/** The light at the top of `main`. */
+@utility lit {
+  background-image:
+    radial-gradient(55% 60% at 50% 0%, rgb(255 255 255 / 0.07), transparent 70%),
+    radial-gradient(14% 70% at 50% 0%, rgb(255 255 255 / 0.05), transparent 72%);
+}
+
+/** A ball of glass at rest, lit from above and from under it. */
+@utility orb {
+  background:
+    radial-gradient(
+      circle at 32% 28%,
+      rgb(255 255 255 / 0.85) 5%,
+      rgb(255 255 255 / 0.16) 24%,
+      transparent 60%
+    ),
+    radial-gradient(circle at 62% 78%, rgb(255 255 255 / 0.3), transparent 62%), var(--color-card);
+}
+
+/** The fill of the primary act and, on its transparent border, a rim of liquid metal. */
+@utility metal {
+  background:
+    linear-gradient(var(--color-primary), var(--color-primary)) padding-box,
+    conic-gradient(
+        from var(--metal-angle),
+        var(--color-primary),
+        #c7d2fe,
+        var(--color-primary),
+        var(--color-primary),
+        #fde2c4,
+        var(--color-primary)
+      )
+      border-box;
+}
+
+/** A surface that shows what is under it, blurred; solid where that cannot be drawn or is refused. */
+@utility glass {
+  background-color: var(--color-glass);
+
+  @supports (backdrop-filter: blur(1px)) {
+    background-color: color-mix(in srgb, var(--color-glass) var(--glass-fill), transparent);
+    backdrop-filter: blur(24px) saturate(1.5);
+  }
+
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+    background-color: var(--color-glass);
+    backdrop-filter: none;
+  }
+
+  @media (prefers-contrast: more), (forced-colors: active) {
+    border: 1px solid var(--color-border-strong);
+  }
+}
+
+/** Beside `glass`: the fill of one that rests on the ground, with no text under it. */
+@utility glass-resting {
+  --glass-fill: 62%;
+}

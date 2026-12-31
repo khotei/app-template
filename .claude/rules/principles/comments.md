@@ -1,8 +1,11 @@
 ---
 paths:
-  - "application/**/*.ts"
+  - "api/**/*.ts"
+  - "domain/**/*.ts"
   - "apps/**/*.ts"
-  - "kernel/**/*.ts"
+  - "application/ui/**/*.ts"
+  - "application/core/**/*.ts"
+  - "e2e/**/*.ts"
   - "packages/**/*.ts"
   - "runtime/**/*.ts"
   - "scripts/**/*.ts"
@@ -11,7 +14,6 @@ paths:
   - "/tsconfig.base.json"
   - ".misc/**/*.mjs"
   - "/bunfig.toml"
-  - ".misc/**/*.py"
   - ".misc/**/*.sh"
   - ".husky/**"
   - ".claude/hooks/**"

@@ -1,7 +1,7 @@
 import { Effect } from 'effect'
 import { Command, Flag } from 'effect/cli'
 
-import { AlchemyStage } from '@app-template/kernel/config'
+import { AlchemyStage } from '@app-template/core/config'
 
 import { yes } from '#scripts/scripts-confirm'
 import { stage } from '#scripts/stage/stage'
