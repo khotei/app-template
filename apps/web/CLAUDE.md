@@ -14,13 +14,14 @@
   - `bootstrap/`, the web's two entries, each a call of `bootstrap/web` of `application/ui/kernel`
     with the web's root and routes: `browser.ts`, linked by `index.html`, and `server.ts`, which
     renders the page.
-  - `root/`, the one composition both entries draw: what stands around every page is in its
-    `.component`. The root is provided its `.layer`, which makes the web the host of
-    `application/ui/modules`: it closes their ports over what the browser has (the api's address,
-    `fetch`), as a process's `layerProcess` does. It reads that address by `UiEnv.config` from the
-    settings `bootstrap/web` gives it, so an entry provides neither. The server builds it too as it
-    renders, so nothing in it calls the api or acts for a user at its start: a component drawn in
-    the browser does. What became of the web's calls of the api a component hears by `ApiFailure` of
+  - `root/`, the one composition both entries draw: its `.component` holds what stands around every
+    page and is no feature (the notices), as the layout draws the features of every page. The root
+    is provided its `.layer`, which makes the web the host of `application/ui/modules`: it closes
+    their ports over what the browser has (the api's address, `fetch`), as a process's
+    `layerProcess` does. It reads that address by `UiEnv.config` from the settings `bootstrap/web`
+    gives it, so an entry provides neither. The server builds it too as it renders, so nothing in it
+    calls the api or acts for a user at its start: a component drawn in the browser does. What
+    became of the web's calls of the api a component hears by `ApiFailure` of
     `application/ui/modules`, over the kernel's client, which no client of the web's own wraps.
 - `pages/` holds the route union, a folder for each route with its `.page`, which draws features,
   and `layout/`, the one frame every page stands in: the document's `main` and the side panel beside
