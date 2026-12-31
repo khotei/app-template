@@ -9,6 +9,7 @@ import { answerJson, scriptApi, unreached } from '#api-client/testing'
 import { AskMessage } from '#chat/commands/ask-message.command'
 import { ListMessages } from '#chat/queries/list-messages.query'
 import {
+  answerPageAt,
   apiFirstMessageAt,
   apiSecondMessage,
   apiSureMessage,
@@ -25,7 +26,7 @@ import {
 
 const apiRepliedMessages = [apiFirstMessageAt('completed'), apiSureMessage]
 const answerAsked = answerJson(apiSecondMessage, 202)
-const answerPage = answerJson({ items: [apiTitledChatAt('completed')], nextCursor: null })
+const answerPage = answerPageAt('completed')
 
 const layerAskMessageTest = (api: ReturnType<typeof scriptApi>['layer']) =>
   Layer.merge(AskMessage.layer, ListMessages.layer).pipe(

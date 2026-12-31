@@ -9,7 +9,7 @@ import {
   ChatListPresentationPolicy,
 } from '#chat/presentation/chat-list-presentation.logic'
 import type { ListChats } from '#chat/queries/list-chats.query'
-import { titledChat } from '#chat/testing'
+import { olderChat, titledChat, titledChatAt } from '#chat/testing'
 
 const chats = [titledChat]
 const none = { items: [], more: { _tag: 'End' } } as const
@@ -91,26 +91,30 @@ describe('ChatListPresentationPolicy.build', () => {
   })
 })
 
-describe('ChatListPresentationPolicy.findReadAt', () => {
-  const readAt = DateTime.makeUnsafe('2026-12-28T10:00:00.000Z')
-  const read = AsyncResult.success(first, { timestamp: DateTime.toEpochMillis(readAt) })
+describe('ChatListPresentationPolicy.findOwnReads', () => {
+  const after = DateTime.makeUnsafe('2026-12-28T10:00:00.000Z')
+  const readStarted = AsyncResult.success(
+    { items: [titledChatAt('started'), olderChat], more: { _tag: 'End' } } as const,
+    { timestamp: DateTime.toEpochMillis(after) },
+  )
+  const ownRead = { after, chatId: titledChat.id }
 
   it.each([
-    { found: Option.none(), name: 'none of a list not read yet', result: AsyncResult.initial() },
-    { found: Option.some(readAt), name: 'the time of its read', result: read },
+    { name: 'none of a list not read yet', reads: [], result: AsyncResult.initial() },
     {
-      found: Option.some(readAt),
-      name: 'the time of the read before a failed one',
-      result: AsyncResult.failure(Cause.fail(unreachedError), {
-        previousSuccess: Option.some(read),
-      }),
-    },
-    {
-      found: Option.none(),
       name: 'none of a first read that failed',
+      reads: [],
       result: AsyncResult.fail(unreachedError),
     },
-  ])('finds $name', ({ found, result }) => {
-    assert.deepStrictEqual(ChatListPresentationPolicy.findReadAt(result), found)
+    { name: 'the chat a reply is to come in alone', reads: [ownRead], result: readStarted },
+    {
+      name: 'that chat by the read before a failed one',
+      reads: [ownRead],
+      result: AsyncResult.failure(Cause.fail(unreachedError), {
+        previousSuccess: Option.some(readStarted),
+      }),
+    },
+  ])('finds $name', ({ reads, result }) => {
+    assert.deepStrictEqual(ChatListPresentationPolicy.findOwnReads(result), reads)
   })
 })

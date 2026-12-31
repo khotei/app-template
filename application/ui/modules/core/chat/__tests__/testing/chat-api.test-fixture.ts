@@ -10,6 +10,7 @@ import {
 import type { RunStatus } from '@app-template/domain/chat'
 import { chatId, firstMessage, queuedRun, sureMessage } from '@app-template/domain/chat/testing'
 
+import { answerJson } from '#api-client/testing'
 import { olderChat, secondMessage, titledChat } from '#testing/chat/chat.test-fixture'
 
 const { userId } = firstMessage
@@ -55,6 +56,10 @@ export const apiTitledChatAt = (status: RunStatus) => ({
   run: apiRunAt(status),
   title: Option.getOrThrow(titledChat.title),
 })
+
+/** A fixture: the api's answer of a list that holds `titledChatAt(status)` alone. */
+export const answerPageAt = (status: RunStatus) =>
+  answerJson({ items: [apiTitledChatAt(status)], nextCursor: null })
 
 /** A fixture: `olderChat` as the api answers it. */
 export const apiOlderChat = {

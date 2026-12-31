@@ -26,8 +26,10 @@ export class AskMessage extends Command.Service<AskMessage>()(
   {
     args: { chatId: ChatId, text: MessageString },
     error: UiHttpApi.schemas({ api: Api, endpoint: 'askMessage', group: 'chats' }).error,
-    // `GetChat` whole, as its entries go by the time of a list, which an ask does not know: where the
-    // list is not read again, the chat's own read alone tells of the Run the ask queued.
+    // `GetChat` whole, as its entries go by the time of a list, which an ask does not know. It is read
+    // of a chat the list last read as awaited alone, whose own read then tells of the Run the ask
+    // queued even where the list's fails. A chat it read as ended has no own read, and shows that Run
+    // only once the list is read again.
     invalidates: ({ chatId }) => [ListMessages.entry({ chatId }), ListChats, GetChat],
     success: ListMessages.success,
     writes: (messages, { chatId }) => [ListMessages.set({ chatId }, messages)],

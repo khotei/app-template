@@ -8,7 +8,6 @@ import { chatId } from '@app-template/domain/chat/testing'
 import type { scriptApi } from '#api-client/testing'
 import { AskMessage } from '#chat/commands/ask-message.command'
 import { CreateChat } from '#chat/commands/create-chat.command'
-import { ChatReadPolicy } from '#chat/domain/chat/chat-read-policy'
 import type { UiChat } from '#chat/domain/chat/chat.model'
 import { ChatListPresentationPolicy } from '#chat/presentation/chat-list-presentation.logic'
 import { ChatRowPresentationPolicy } from '#chat/presentation/chat-row-presentation.logic'
@@ -39,17 +38,8 @@ export const ChatsScreen = Component.define({
   queries: {
     chats: { args: () => ({}), query: ListChats },
     own: {
-      args: ({ queries }) =>
-        Option.all({
-          after: ChatListPresentationPolicy.findReadAt(queries.chats),
-          chat: getNewest(queries.chats),
-        }).pipe(
-          Option.filter(({ after, chat }) => ChatReadPolicy.isChangeAwaited(chat, after)),
-          Option.map(({ after, chat }) => ({ after, chatId: chat.id })),
-          Option.getOrUndefined,
-        ),
-      dropPrevious: true,
-      query: GetChat,
+      args: ({ queries }) => ChatListPresentationPolicy.findOwnReads(queries.chats),
+      queryMany: GetChat,
     },
   },
 }).make({
@@ -64,7 +54,14 @@ export const ChatsScreen = Component.define({
     h.el('p').children(
       Option.match(getNewest(h.queries.chats), {
         onNone: () => '',
-        onSome: (chat) => ChatRowPresentationPolicy.build(chat, h.queries.own).reply,
+        onSome: (chat) =>
+          ChatRowPresentationPolicy.build(
+            chat,
+            Option.match(
+              Arr.findFirst(h.queries.own, ({ args }) => args.chatId === chat.id),
+              { onNone: () => AsyncResult.initial(), onSome: ({ result }) => result },
+            ),
+          ).reply,
       }),
     ),
 })

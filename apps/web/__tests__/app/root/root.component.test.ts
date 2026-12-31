@@ -33,6 +33,7 @@ import {
   unanswered,
 } from '@app-template/ui/api-client/testing'
 import {
+  answerPageAt,
   apiChat,
   apiFirstMessageAt,
   apiSecondMessage,
@@ -73,6 +74,7 @@ const answerUnknown = answerJson(
 )
 const answerStarted = answerJson([apiFirstMessageAt('started')])
 const answerReplied = answerJson([apiFirstMessageAt('completed'), apiSureMessage])
+const answerNoChats = answerJson({ items: [], nextCursor: null })
 
 /** The answers of an api that knows the user, the chat's messages read as `messages`. */
 const knownUser = (...messages: ReadonlyArray<ApiAnswer>) => ({
@@ -82,7 +84,7 @@ const knownUser = (...messages: ReadonlyArray<ApiAnswer>) => ({
 
 /** What the side panel asks for beside every page, however often: a user with no chats. */
 const panelAnswers = {
-  'GET /chats': Arr.replicate(answerJson({ items: [], nextCursor: null }), 9),
+  'GET /chats': Arr.replicate(answerNoChats, 9),
 }
 
 /**
@@ -268,6 +270,23 @@ describe('Root', () => {
       }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
     })
 
+    it.effect('is asked for once more by another try, where the page alone waits for it', () => {
+      // The panel of the home page is a rail, which draws no list.
+      const { calls, fetch } = scriptApi({
+        ...knownIdentityAnswers,
+        'POST /identity': [answerBroken('a bug'), answerRegistered],
+      })
+      return Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+        yield* play.expect(alert).toHaveText('The app could not load. Try again in a minute.')
+
+        yield* play.click(HtmlLocator.role('button', { name: 'Try again' }))
+
+        yield* play.expect(field).toHaveCount(1)
+        assert.deepStrictEqual(yield* calls, ['POST /identity', 'POST /identity', 'GET /identity'])
+      }).pipe(Effect.provide(layerBrowserTest(home, fetch)))
+    })
+
     it.effect('says in an alert that the recognition itself broke', () =>
       Effect.gen(function* () {
         const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
@@ -371,7 +390,7 @@ describe('Root', () => {
     it.effect('of a phone closes by the row of the chat that is open', () => {
       const { fetch } = scriptPage({
         ...knownUser(answerReplied),
-        'GET /chats': [answerJson({ items: [apiTitledChatAt('completed')], nextCursor: null })],
+        'GET /chats': [answerPageAt('completed')],
       })
       return Effect.gen(function* () {
         const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
@@ -776,13 +795,15 @@ describe('Root', () => {
     })
 
     it.effect('of a user the api lost keeps the draft, says so for good and calls no more', () => {
-      const { calls, fetch } = scriptPage({
+      const { calls, fetch } = scriptApi({
         ...knownUser(answerReplied, answerUnknown),
+        'GET /chats': [answerNoChats, answerUnknown],
         [ask]: [answerUnknown],
       })
       return Effect.gen(function* () {
         const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
         yield* play.type(field, 'And then?')
+        const opened = Arr.length(yield* calls)
 
         yield* play.click(send)
         yield* TestClock.adjust('10 minutes')
@@ -795,7 +816,12 @@ describe('Root', () => {
         yield* play.expect(field).toHaveValue('And then?')
         yield* play.expect(send).toHaveAttribute('aria-disabled', 'true')
         yield* play.expect(reply).toHaveCount(1)
-        assert.deepStrictEqual(Arr.drop(yield* calls, 2), [reads, ask, reads])
+        // After the ask's 401 the list is read once and the messages once, in no order of concern here.
+        assert.deepStrictEqual(Arr.sort(Arr.drop(yield* calls, opened), Order.String), [
+          'GET /chats',
+          reads,
+          ask,
+        ])
       }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
     })
 

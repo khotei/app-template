@@ -5,14 +5,14 @@ import { TestHost } from 'effect/ui/testing'
 
 import { answerJson, scriptApi } from '#api-client/testing'
 import { CreateChat } from '#chat/commands/create-chat.command'
-import { apiChat, apiTitledChatAt, firstQuestion } from '#chat/testing'
+import { answerPageAt, apiChat, firstQuestion } from '#chat/testing'
 import {
   ChatsScreen,
   ChatsScreenMessage,
   layerChatsScreenTest,
 } from '#testing/chat/chats-screen.test-util'
 
-const answerPage = answerJson({ items: [apiTitledChatAt('completed')], nextCursor: null })
+const answerPage = answerPageAt('completed')
 
 describe('CreateChat', () => {
   it.effect('makes a chat of its first question', () => {

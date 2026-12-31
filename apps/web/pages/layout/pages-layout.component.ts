@@ -23,7 +23,7 @@ const PagesLayoutMessage = UiSchema.TaggedEnum({
 })
 
 const PagesLayoutModel = Schema.Struct({
-  /** Counts the gate's asks for the user: a list the recognition broke is back by a new key alone. */
+  /** Counts the gate's asks for the user: what the recognition broke is back by a new key alone. */
   attempt: Schema.Int,
   drawerOpen: Schema.Boolean,
   /** What the user last made of the side panel, on whichever page; the page says until then. */
@@ -108,6 +108,7 @@ export const PagesLayout = Html.component({
                 .class('flex shrink-0 p-3 md:hidden')
                 .children(SidePanelDrawerButton(h, drawer)),
               IdentityGate(h, {
+                key: String(model.attempt),
                 onEmit: { AskedAgain: () => PagesLayoutMessage.AskedAgainIdentityGate() },
                 slots: { page: h.slots.page },
               }),

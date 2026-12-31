@@ -13,7 +13,7 @@ const identityUnknown = Schema.encodeSync(IdentityUnknownError)(new IdentityUnkn
 const unknown = answerJson(identityUnknown, 401)
 
 /** The query over `api`. */
-const layerRecogniseIdentity = (api: ReturnType<typeof scriptApi>) =>
+const layerRecogniseIdentityTest = (api: ReturnType<typeof scriptApi>) =>
   RecogniseIdentity.layer.pipe(Layer.provide(api.layer), Layer.provideMerge(TestQuery.layer()))
 
 /** A reader of the query, for the case's life. */
@@ -37,7 +37,7 @@ describe('RecogniseIdentity', () => {
       yield* RecogniseIdentity.get({})
 
       assert.deepStrictEqual(yield* api.calls, ['POST /identity', 'GET /identity'])
-    }).pipe(Effect.provide(layerRecogniseIdentity(api)))
+    }).pipe(Effect.provide(layerRecogniseIdentityTest(api)))
   })
 
   it.effect(
@@ -53,7 +53,7 @@ describe('RecogniseIdentity', () => {
         yield* TestClock.adjust(0)
 
         assert.deepStrictEqual(yield* api.calls, ['POST /identity', 'GET /identity'])
-      }).pipe(Effect.provide(layerRecogniseIdentity(api)))
+      }).pipe(Effect.provide(layerRecogniseIdentityTest(api)))
     },
   )
 
@@ -66,7 +66,7 @@ describe('RecogniseIdentity', () => {
         yield* Schema.encodeEffect(RecogniseIdentity.error)(error),
         identityUnknown,
       )
-    }).pipe(Effect.provide(layerRecogniseIdentity(api)))
+    }).pipe(Effect.provide(layerRecogniseIdentityTest(api)))
   })
 
   it.effect('reads no user the api failed to recognise', () => {
@@ -75,7 +75,7 @@ describe('RecogniseIdentity', () => {
       yield* Effect.flip(RecogniseIdentity.get({}))
 
       assert.deepStrictEqual(yield* api.calls, ['POST /identity'])
-    }).pipe(Effect.provide(layerRecogniseIdentity(api)))
+    }).pipe(Effect.provide(layerRecogniseIdentityTest(api)))
   })
 
   it.effect.each([
@@ -91,7 +91,7 @@ describe('RecogniseIdentity', () => {
       yield* set(true)
 
       assert.lengthOf(yield* TestQuery.fetches, 1)
-    }).pipe(Effect.provide(layerRecogniseIdentity(api)))
+    }).pipe(Effect.provide(layerRecogniseIdentityTest(api)))
   })
 
   it.effect('asks nothing as a server renders its reader, whoever provides it', () => {

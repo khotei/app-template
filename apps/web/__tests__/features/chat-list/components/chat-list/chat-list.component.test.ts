@@ -18,6 +18,7 @@ import {
 } from '@app-template/ui/api-client/testing'
 import { ListChats } from '@app-template/ui/chat'
 import {
+  answerPageAt,
   apiOlderChat,
   apiTitledChatAt,
   olderChat,
@@ -39,6 +40,11 @@ const startedChat = titledChatAt('started')
 const newestPage = { items: [titledChat], nextCursor: Option.some(olderChat.id) }
 const oldestPage = { items: [olderChat], nextCursor: Option.none() }
 const bothChatsPage = { ...oldestPage, items: [titledChat, olderChat] }
+const apiPortoChat = {
+  ...apiTitledChatAt('completed'),
+  id: '0192d4e0-7b3a-7c00-8000-000000000021',
+  title: 'A day in Porto',
+}
 
 /** What a chat's own read follows: a Scene reads each list at the epoch. */
 const after = DateTime.makeUnsafe(0)
@@ -63,12 +69,6 @@ const said = region.pipe(Locator.and(Locator.text(/./)))
 const playList = (pages: NonNullable<Parameters<typeof scriptApi>[0][string]>) => {
   const { layer } = scriptApi({ ...knownIdentityAnswers, 'GET /chats': pages })
   return HtmlPlay.make(Component.provide(ChatList, layer), { path: chat })
-}
-
-const apiPortoChat = {
-  ...apiTitledChatAt('completed'),
-  id: '0192d4e0-7b3a-7c00-8000-000000000021',
-  title: 'A day in Porto',
 }
 
 const Refresh = Command.make('Refresh', {}, () => ListChats.invalidate())
@@ -191,7 +191,7 @@ describe('ChatList', () => {
   )
 
   it.effect('marks a chat again once a later read of the list says a reply is to come', () => {
-    const answerPage = answerJson({ items: [apiTitledChatAt('started')], nextCursor: null })
+    const answerPage = answerPageAt('started')
     const { layer } = scriptApi({
       ...knownIdentityAnswers,
       'GET /chats': [answerPage, answerPage],
@@ -320,10 +320,7 @@ describe('ChatList', () => {
 
   it.effect('has the focus on itself as the whole of it is asked for again', () =>
     Effect.gen(function* () {
-      const play = yield* playList([
-        answerDown,
-        answerJson({ items: [apiTitledChatAt('completed')], nextCursor: null }),
-      ])
+      const play = yield* playList([answerDown, answerPageAt('completed')])
       yield* play.focus(tryAgain)
 
       yield* play.click(tryAgain)

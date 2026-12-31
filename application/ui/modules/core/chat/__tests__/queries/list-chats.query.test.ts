@@ -4,12 +4,14 @@ import { AsyncResult } from 'effect/reactivity'
 import { TestClock } from 'effect/testing'
 import { TestQuery } from 'effect/ui/testing'
 
+import { chatId } from '@app-template/domain/chat/testing'
+
 import { answerJson, type ApiAnswer, scriptApi } from '#api-client/testing'
 import { ChatListPresentationPolicy } from '#chat/presentation/chat-list-presentation.logic'
 import { ListChats } from '#chat/queries/list-chats.query'
 import { apiOlderChat, apiTitledChatAt, olderChat, titledChat } from '#chat/testing'
 
-const newestPage = { items: [apiTitledChatAt('completed')], nextCursor: olderChat.id }
+const newestPage = { items: [apiTitledChatAt('started')], nextCursor: olderChat.id }
 const oldestPage = { items: [apiOlderChat], nextCursor: null }
 
 const layerListChatsTest = (api: ReturnType<typeof scriptApi>['layer']) =>
@@ -18,6 +20,19 @@ const layerListChatsTest = (api: ReturnType<typeof scriptApi>['layer']) =>
 const OldestPageTest = ListChats.toLayer(
   Effect.succeed(() => Effect.succeed({ items: [olderChat], nextCursor: Option.none() })),
 ).pipe(Layer.provideMerge(TestQuery.layer()))
+
+/** What each chat of the list kept is read by, where it is read by itself. */
+const peekOwnReads = Effect.map(ListChats.peek({}), (read) =>
+  Arr.map(
+    ChatListPresentationPolicy.findOwnReads(
+      AsyncResult.map(read, (pages) => ({
+        items: ListChats.items(pages),
+        more: { _tag: 'End' as const },
+      })),
+    ),
+    ({ after, chatId }) => ({ after: DateTime.toEpochMillis(after), chatId }),
+  ),
+)
 
 describe('ListChats', () => {
   it.effect('reads the page after the last by its cursor, until one names none', () => {
@@ -42,33 +57,30 @@ describe('ListChats', () => {
     }).pipe(Effect.provide(layerListChatsTest(layer)))
   })
 
-  it.effect('keeps when it was read as a page of older chats lands, until it is read anew', () => {
-    const newest = answerJson(newestPage)
-    const oldest = answerJson(oldestPage)
-    const { layer } = scriptApi({ 'GET /chats': [newest, oldest, newest, oldest] })
-    const readAt = Effect.map(ListChats.peek({}), (read) =>
-      Option.map(
-        ChatListPresentationPolicy.findReadAt(
-          AsyncResult.map(read, (pages) => ({
-            items: ListChats.items(pages),
-            more: { _tag: 'End' as const },
-          })),
-        ),
-        DateTime.toEpochMillis,
-      ),
-    )
+  it.effect('has a chat read by itself go on as a page of older chats lands', () => {
+    const { layer } = scriptApi({ 'GET /chats': [answerJson(newestPage), answerJson(oldestPage)] })
+    return Effect.gen(function* () {
+      yield* ListChats.get({})
+      const first = yield* peekOwnReads
+      yield* TestClock.adjust('1 second')
+
+      yield* ListChats.loadMore({})
+
+      assert.deepStrictEqual(first, [{ after: 0, chatId }])
+      assert.deepStrictEqual(yield* peekOwnReads, first)
+    }).pipe(Effect.provide(layerListChatsTest(layer)))
+  })
+
+  it.effect('has a chat read by itself start anew once the list is read anew', () => {
+    const { layer } = scriptApi({ 'GET /chats': [answerJson(newestPage), answerJson(newestPage)] })
     return Effect.gen(function* () {
       yield* ListChats.get({})
       yield* TestClock.adjust('1 second')
-      yield* ListChats.loadMore({})
-      const appended = yield* readAt
+
       yield* ListChats.invalidate()
       yield* ListChats.get({})
 
-      assert.deepStrictEqual(
-        { anew: yield* readAt, appended },
-        { anew: Option.some(1000), appended: Option.some(0) },
-      )
+      assert.deepStrictEqual(yield* peekOwnReads, [{ after: 1000, chatId }])
     }).pipe(Effect.provide(layerListChatsTest(layer)))
   })
 

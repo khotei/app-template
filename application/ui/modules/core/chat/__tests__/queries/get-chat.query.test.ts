@@ -10,6 +10,7 @@ import { IdentityUnknownError } from '#api-client'
 import { answerJson, invalidError, scriptApi, unreachedError } from '#api-client/testing'
 import { GetChat } from '#chat/queries/get-chat.query'
 import {
+  answerPageAt,
   apiChat,
   apiTitledChatAt,
   chatNotFoundError,
@@ -25,10 +26,6 @@ import {
 const chatCall = `GET /chats/${chatId}`
 
 const answerChatAt = (status: RunStatus) => answerJson(apiTitledChatAt(status))
-
-/** A page that holds that chat alone. */
-const answerPageAt = (status: RunStatus) =>
-  answerJson({ items: [apiTitledChatAt(status)], nextCursor: null })
 
 type ChatRead = typeof GetChat.success.Type
 
@@ -97,10 +94,7 @@ describe('GetChat', () => {
         'POST /chats': [answerJson(apiChat, 201)],
         [chatCall]: [answerChatAt('started'), answerChatAt('completed'), answerChatAt('completed')],
       })
-      const countReads = Effect.map(
-        calls,
-        Arr.countBy((call) => call === chatCall),
-      )
+      const countReads = Effect.map(calls, (sent) => Arr.countBy(sent, (call) => call === chatCall))
       return Effect.gen(function* () {
         const screen = yield* TestHost.mount(ChatsScreen, {})
         yield* TestHost.settle

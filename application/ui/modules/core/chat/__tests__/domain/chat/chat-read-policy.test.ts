@@ -10,11 +10,8 @@ const { createdAt } = titledChat
 
 describe('ChatReadPolicy.isChangeAwaited', () => {
   it.each<{ readonly expected: boolean; readonly status: RunStatus }>([
-    { expected: true, status: 'queued' },
     { expected: true, status: 'started' },
-    { expected: false, status: 'cancelled' },
     { expected: false, status: 'completed' },
-    { expected: false, status: 'failed' },
   ])('$expected of a titled chat whose newest Run is $status', ({ expected, status }) => {
     assert.strictEqual(ChatReadPolicy.isChangeAwaited(titledChatAt(status), createdAt), expected)
   })

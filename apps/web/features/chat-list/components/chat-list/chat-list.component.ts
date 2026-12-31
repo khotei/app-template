@@ -1,4 +1,4 @@
-import { Array as Arr, Layer, Option, Result, Schema } from 'effect'
+import { Array as Arr, Layer, Option, Schema } from 'effect'
 import { AsyncResult } from 'effect/reactivity'
 import { Command, Component, UiSchema } from 'effect/ui'
 import { Html, HtmlCommand } from 'effect/ui/html'
@@ -7,7 +7,6 @@ import {
   ChatListPresentation,
   ChatListPresentationPolicy,
   ChatListText,
-  ChatReadPolicy,
   ChatRowPresentationPolicy,
   GetChat,
   ListChats,
@@ -19,7 +18,7 @@ import {
   IdentityPresentationPolicy,
   RecogniseIdentity,
 } from '@app-template/ui/identity'
-import { LoadMore, LoadStatus, Skeleton } from '@app-template/ui/web-kit'
+import { LoadMore, LoadStatus, Skeleton, SkeletonRow } from '@app-template/ui/web-kit'
 
 import { ChatRow } from '#chat'
 import { PagesRoute } from '#pages/pages.route'
@@ -71,22 +70,7 @@ const ChatListDef = Html.component({
       query: ListChats,
     },
     own: {
-      args: ({ queries }) =>
-        Option.match(
-          Option.all({
-            after: ChatListPresentationPolicy.findReadAt(queries.chats),
-            chats: AsyncResult.value(queries.chats),
-          }),
-          {
-            onNone: () => [],
-            onSome: ({ after, chats }) =>
-              Arr.filterMap(chats.items, (chat) =>
-                ChatReadPolicy.isChangeAwaited(chat, after)
-                  ? Result.succeed({ after, chatId: chat.id })
-                  : Result.failVoid,
-              ),
-          },
-        ),
+      args: ({ queries }) => ChatListPresentationPolicy.findOwnReads(queries.chats),
       queryMany: GetChat,
     },
     recognition: { args: () => ({}), query: RecogniseIdentity },
@@ -102,12 +86,9 @@ const Rows = ChatListDef.fragment((h, chats: ReadonlyArray<UiChat>) =>
       Arr.map(chats, (chat, index) => {
         const { reply, title } = ChatRowPresentationPolicy.build(
           chat,
-          ChatListPresentationPolicy.findReadAt(h.queries.chats).pipe(
-            Option.flatMap((after) => h.queries.own.get({ after, chatId: chat.id })),
-            Option.match({
-              onNone: () => AsyncResult.initial(),
-              onSome: ({ result }) => result,
-            }),
+          Option.match(
+            Arr.findFirst(h.queries.own, ({ args }) => args.chatId === chat.id),
+            { onNone: () => AsyncResult.initial(), onSome: ({ result }) => result },
           ),
         )
         const href = PagesRoute.Chat.href({ params: { chatId: chat.id } })
@@ -160,9 +141,7 @@ const Shown = ChatListDef.fragment((h, presentation: ChatListPresentation) => {
         .attrs({ 'aria-label': ChatListText.loading, role: 'status' })
         .class('flex flex-col gap-0.5')
         .children(
-          Arr.map(skeletonLooks, (look) =>
-            h.div.class('flex h-11 items-center px-3 md:h-10').children(Skeleton(h).class(look)),
-          ),
+          Arr.map(skeletonLooks, (look) => SkeletonRow(h).children(Skeleton(h).class(look))),
         ),
       Older('end'),
     ],
