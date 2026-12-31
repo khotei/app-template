@@ -1,4 +1,4 @@
-import { DateTime, Match, Option, Schema } from 'effect'
+import { Match, Option, Schema } from 'effect'
 import { AsyncResult } from 'effect/reactivity'
 
 import type { RunStatus } from '@app-template/domain/chat'
@@ -27,17 +27,17 @@ const buildRead = ({ run, title }: UiChat): ChatRowPresentation => ({
 
 export class ChatRowPresentationPolicy {
   /**
-   * What the row of `chat`, as its page holds it, shows beside `own`, the chat's own read: the later
-   * of the two, with no mark once the chat is not found.
+   * What the row of `chat`, as its page holds it, shows: what `own`, the chat's own read, answered,
+   * else the page's word, with no mark once the chat is not found.
+   *
+   * `own` is the read that follows this very read of the page, never one kept from an earlier page:
+   * nothing here tells an older answer from a later one.
    */
   static readonly build = (
     chat: UiChat,
     own: AsyncResult.AsyncResult<UiChat, GetChatError>,
   ): ChatRowPresentation => {
-    const latest = AsyncResult.value(own).pipe(
-      Option.filter(({ readAt }) => DateTime.isGreaterThanOrEqualTo(readAt, chat.readAt)),
-      Option.getOrElse(() => chat),
-    )
+    const latest = AsyncResult.getOrElse(own, () => chat)
 
     return AsyncResult.matchWithError(own, {
       onDefect: () => buildRead(latest),

@@ -68,6 +68,7 @@ export const untitledChat = UiChat.make({ ...titledChat, title: Option.none() })
 /** A fixture: a chat created before `titledChat`. */
 export const olderChat = UiChat.make({
   ...titledChat,
+  createdAt: DateTime.subtract(chatCreatedAt, { days: 1 }),
   id: ChatId.make('0192d4e0-7b3a-7c00-8000-000000000019'),
   title: Option.some(ChatTitle.make('A queue on SQS or in Postgres')),
 })

@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Cause, DateTime, Option } from 'effect'
+import { Cause, Option } from 'effect'
 import { AsyncResult } from 'effect/reactivity'
 
 import type { RunStatus } from '@app-template/domain/chat'
@@ -11,24 +11,15 @@ import {
   ChatRowPresentationPolicy,
   type ChatRowReply,
 } from '#chat/presentation/chat-row-presentation.logic'
-import {
-  chatCreatedAt,
-  chatNotFoundError,
-  titledChat,
-  titledChatAt,
-  untitledChat,
-} from '#chat/testing'
+import { chatNotFoundError, titledChat, titledChatAt, untitledChat } from '#chat/testing'
 
-/** `titledChat`, its reply under way, read a second after `titledChat` was. */
-const laterChat = {
-  ...titledChatAt('started'),
-  readAt: DateTime.add(chatCreatedAt, { seconds: 1 }),
-}
+/** The chat as its own read answers it: titled, its reply under way. */
+const ownChat = titledChatAt('started')
 
-/** A read that failed after one that answered `laterChat`. */
+/** A read that failed after one that answered `ownChat`. */
 const failAfterRead = (error: GetChatError) =>
   AsyncResult.failure(Cause.fail(error), {
-    previousSuccess: Option.some(AsyncResult.success(laterChat)),
+    previousSuccess: Option.some(AsyncResult.success(ownChat)),
   })
 
 const none = { reply: 'none', title: titledChat.title } as const
@@ -50,27 +41,15 @@ describe('ChatRowPresentationPolicy.build', () => {
   it.each([
     {
       chat: untitledChat,
-      name: 'its own read, later than its page',
-      own: AsyncResult.success(laterChat),
-      row: replying,
-    },
-    {
-      chat: laterChat,
-      name: 'its page, read later than its own read',
-      own: AsyncResult.success(titledChat),
+      name: 'its own read, over its page',
+      own: AsyncResult.success(ownChat),
       row: replying,
     },
     {
       chat: untitledChat,
-      name: 'its own read, later than its page, after the api was not reached',
+      name: 'its own read after the api was not reached',
       own: failAfterRead(unreachedError),
       row: replying,
-    },
-    {
-      chat: { ...titledChat, readAt: DateTime.add(laterChat.readAt, { seconds: 1 }) },
-      name: 'its page, read later than its own read, after the api was not reached',
-      own: failAfterRead(unreachedError),
-      row: none,
     },
     {
       chat: untitledChat,
@@ -97,7 +76,7 @@ describe('ChatRowPresentationPolicy.build', () => {
       row: none,
     },
     {
-      chat: laterChat,
+      chat: ownChat,
       name: 'its page with no mark, where its first own read did not find it',
       own: AsyncResult.fail(chatNotFoundError),
       row: none,

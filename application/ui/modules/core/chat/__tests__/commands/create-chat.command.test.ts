@@ -6,7 +6,7 @@ import { TestHost } from 'effect/ui/testing'
 
 import { CreateChat } from '#chat/commands/create-chat.command'
 import { ChatRepository } from '#chat/infra/chat.repository'
-import { chatId, firstQuestion, olderChat, titledChatPage } from '#chat/testing'
+import { chatId, firstQuestion, titledChatPage } from '#chat/testing'
 import {
   ChatsScreen,
   ChatsScreenMessage,
@@ -30,25 +30,16 @@ describe('CreateChat', () => {
     }).pipe(Effect.provide(CreateChatTest)),
   )
 
-  it.effect(
-    'has the list of chats, and each chat read by itself, read again after the chat is made',
-    () => {
-      const get = Spy.effect((_chat: unknown) => Effect.succeed(olderChat))
-      const list = Spy.effect((_page: unknown) => Effect.succeed(titledChatPage))
-      return Effect.gen(function* () {
-        const screen = yield* TestHost.mount(ChatsScreen, {})
-        yield* TestHost.settle
+  it.effect('has the list of chats read again after the chat is made', () => {
+    const list = Spy.effect((_page: unknown) => Effect.succeed(titledChatPage))
+    return Effect.gen(function* () {
+      const screen = yield* TestHost.mount(ChatsScreen, {})
+      yield* TestHost.settle
 
-        screen.send(ChatsScreenMessage.ClickedCreate())
-        yield* TestHost.settle
+      screen.send(ChatsScreenMessage.ClickedCreate())
+      yield* TestHost.settle
 
-        assert.deepStrictEqual(
-          { chat: Spy.runs(get).length, list: Spy.runs(list).length },
-          { chat: 2, list: 2 },
-        )
-      }).pipe(
-        Effect.provide(layerChatsScreenTest({ create: () => Effect.succeed(chatId), get, list })),
-      )
-    },
-  )
+      assert.lengthOf(Spy.runs(list), 2)
+    }).pipe(Effect.provide(layerChatsScreenTest({ create: () => Effect.succeed(chatId), list })))
+  })
 })

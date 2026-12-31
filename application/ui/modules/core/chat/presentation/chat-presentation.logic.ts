@@ -4,7 +4,7 @@ import { UiSchema } from 'effect/ui'
 
 import { RunPolicy } from '@app-template/domain/chat'
 
-import { ChatReadPolicy } from '#chat/domain/chat/chat-read-policy'
+import { changeWait, failedReadWait } from '#chat/domain/chat/chat-read-policy'
 import { UiMessage } from '#chat/domain/message/message.model'
 import type { ListMessagesError } from '#chat/infra/chat.repository'
 
@@ -56,8 +56,8 @@ export class ChatPresentationPolicy {
       Loading: () => Option.none(),
       NotFound: () => Option.none(),
       Ready: () => Option.none(),
-      Replying: () => Option.some(ChatReadPolicy.changeWait),
-      Unavailable: () => Option.some(ChatReadPolicy.failedReadWait),
+      Replying: () => Option.some(changeWait),
+      Unavailable: () => Option.some(failedReadWait),
       UserUnknown: () => Option.none(),
     })
 

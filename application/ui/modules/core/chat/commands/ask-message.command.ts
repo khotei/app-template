@@ -7,7 +7,6 @@ import { ChatId } from '@app-template/domain/chat'
 import { UiMessage } from '#chat/domain/message/message.model'
 import { MessageString } from '#chat/domain/message/message.util'
 import { AskMessageError, ChatRepository } from '#chat/infra/chat.repository'
-import { GetChat } from '#chat/queries/get-chat.query'
 import { ListChats } from '#chat/queries/list-chats.query'
 import { ListMessages } from '#chat/queries/list-messages.query'
 
@@ -21,7 +20,7 @@ export class AskMessage extends Command.Service<AskMessage>()(
   {
     args: { chatId: ChatId, text: MessageString },
     error: AskMessageError,
-    invalidates: ({ chatId }) => [ListMessages.entry({ chatId }), GetChat, ListChats],
+    invalidates: ({ chatId }) => [ListMessages.entry({ chatId }), ListChats],
     success: Schema.Array(UiMessage),
     writes: (messages, { chatId }) => [ListMessages.set({ chatId }, messages)],
   },

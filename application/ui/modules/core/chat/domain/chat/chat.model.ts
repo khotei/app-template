@@ -7,8 +7,8 @@ export const UiChat = Chat.json.mapFields(({ createdAt, id, title }) => ({
   createdAt,
   id,
   /**
-   * By this host's clock: it tells the chat's age then, by which a title may still come, and which
-   * of two reads of the chat is the later.
+   * By this host's clock: it tells the chat's age then, by which a title may still come, and names
+   * the read of a page that the chat's own read follows.
    */
   readAt: Schema.DateTimeUtc,
   /** Its newest Run. */
