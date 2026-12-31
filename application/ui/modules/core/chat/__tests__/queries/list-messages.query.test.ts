@@ -1,8 +1,10 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Effect, Layer, Option, Schema } from 'effect'
+import { Array as Arr, Effect, Exit, Layer, Option, Schema } from 'effect'
+import { AsyncResult } from 'effect/reactivity'
+import { Spy } from 'effect/testing'
 import { TestQuery } from 'effect/ui/testing'
 
-import { RunNotFoundError } from '@app-template/domain/chat'
+import { MessageId, RunNotFoundError } from '@app-template/domain/chat'
 import {
   assistantMessageAt,
   chatId,
@@ -11,7 +13,7 @@ import {
   sureMessage,
 } from '@app-template/domain/chat/testing'
 
-import { answerDown, answerJson, scriptApi } from '#api-client/testing'
+import { answerDown, answerJson, type ApiAnswer, scriptApi } from '#api-client/testing'
 import { ListMessages } from '#chat/queries/list-messages.query'
 import {
   answerRun,
@@ -38,81 +40,60 @@ const reads = `GET ${messagesPath}`
 const runRead = `GET ${runPath}`
 
 const { id: thirdId } = assistantMessageAt(2, 'Porto too.')
-const { id: fourthId } = assistantMessageAt(3, 'Porto too.')
-const apiThirdQuestion = { ...apiSecondMessage, id: thirdId }
-const apiSecondFailed = { ...apiSecondMessage, run: apiFirstMessageAt('failed').run }
 
 const first = { id: firstMessage.id, status: 'completed' }
 const sure = { id: sureMessage.id, status: 'completed' }
 const second = { id: secondMessage.id, status: 'queued' }
 const third = { id: thirdId, status: 'completed' }
-const thirdAsked = { id: thirdId, status: 'queued' }
-const fourth = { id: fourthId, status: 'completed' }
+
+const idAt = (n: number) => MessageId.make(`0192d4e0-7b3a-7c00-8000-${String(n).padStart(12, '0')}`)
+const idsDown = (top: number, last: number) => Arr.reverse(Arr.map(Arr.range(last, top), idAt))
+const questionAt = (n: number) => ({ ...apiFirstMessageAt('completed'), id: idAt(n) })
+
+/** Messages of a long chat, the odd ones asked and the even ones replies. */
+const messagesDown = (top: number, last: number) =>
+  Arr.reverse(
+    Arr.map(Arr.range(last, top), (n) =>
+      n % 2 === 0 ? { ...apiSureMessage, id: idAt(n) } : questionAt(n),
+    ),
+  )
+const pageDown = (top: number, last: number) =>
+  apiMessagePage(messagesDown(top, last), idAt(last - 1))
 
 describe('ListMessages', () => {
   it.effect.each([
     {
-      expected: { items: [sure, first], nextCursor: Option.none() },
+      expected: [sure, first],
       held: [answerJson(apiMessagePage([apiFirstMessageAt('queued')]))],
       name: 'reads again the messages it held',
-      newest: answerReplied,
+      newest: [answerReplied],
     },
     {
-      expected: { items: [second, sure, first], nextCursor: Option.none() },
+      expected: [second, sure, first],
       held: [answerReplied],
       name: 'keeps a message that new ones moved out of the page',
-      newest: answerAskedAgain,
+      newest: [answerAskedAgain],
     },
     {
-      expected: { items: [second, sure, first], nextCursor: Option.none() },
+      expected: [second, sure, first],
       held: [answerReplied, answerDown],
       name: 'keeps it after a read that failed',
-      newest: answerAskedAgain,
-    },
-    {
-      expected: { items: [second, sure], nextCursor: Option.some(firstMessage.id) },
-      held: [answerJson(apiMessagePage([apiFirstMessageAt('completed')]))],
-      name: 'starts anew where the page ends at the newest message it held',
-      newest: answerAskedAgain,
-    },
-    {
-      // As after an ask over an old read: `sureMessage` came unread between the two held.
-      expected: { items: [third, second], nextCursor: Option.some(sureMessage.id) },
-      held: [answerJson(apiMessagePage([apiSecondMessage, apiFirstMessageAt('completed')]))],
-      name: 'starts anew over a gap under the newest message it held',
-      newest: answerJson(
-        apiMessagePage([{ ...apiSureMessage, id: thirdId }, apiSecondMessage], sureMessage.id),
-      ),
-    },
-    {
-      // As after two asks over an old read: others came unread between `secondMessage` and it.
-      expected: { items: [fourth, thirdAsked], nextCursor: Option.some(secondMessage.id) },
-      held: [
-        answerJson(
-          apiMessagePage([
-            apiThirdQuestion,
-            apiSecondFailed,
-            apiSureMessage,
-            apiFirstMessageAt('completed'),
-          ]),
-        ),
-      ],
-      name: 'starts anew over a gap under an older question no reply stands over',
-      newest: answerJson(
-        apiMessagePage([{ ...apiSureMessage, id: fourthId }, apiThirdQuestion], secondMessage.id),
-      ),
+      newest: [answerAskedAgain],
     },
     {
       // Kept as held, the question under the page would wait for its reply for ever.
-      expected: { items: [third, sure], nextCursor: Option.some(firstMessage.id) },
+      expected: [third, sure, first],
       held: [answerJson(apiMessagePage([apiSureMessage, apiFirstMessageAt('queued')]))],
-      name: 'starts anew where it would keep a Run that was active',
-      newest: answerJson(
-        apiMessagePage([{ ...apiSureMessage, id: thirdId }, apiSureMessage], firstMessage.id),
-      ),
+      name: 'reads on to a message whose Run was active',
+      newest: [
+        answerJson(
+          apiMessagePage([{ ...apiSureMessage, id: thirdId }, apiSureMessage], firstMessage.id),
+        ),
+        answerJson(apiMessagePage([apiFirstMessageAt('completed')])),
+      ],
     },
   ])('$name', ({ expected, held, newest }) => {
-    const { layer } = scriptApi({ [reads]: [...held, newest] })
+    const { layer } = scriptApi({ [reads]: [...held, ...newest] })
     return Effect.gen(function* () {
       yield* Effect.forEach(held, () => Effect.exit(ListMessages.get({ chatId })), {
         concurrency: 1,
@@ -121,9 +102,10 @@ describe('ListMessages', () => {
       const { items, nextCursor } = yield* ListMessages.get({ chatId })
 
       assert.deepStrictEqual(
-        { items: Arr.map(items, ({ id, run }) => ({ id, status: run.status })), nextCursor },
+        Arr.map(items, ({ id, run }) => ({ id, status: run.status })),
         expected,
       )
+      assert.isTrue(Option.isNone(nextCursor))
     }).pipe(
       Effect.provide(
         ListMessages.layer.pipe(Layer.provide(layer), Layer.provideMerge(TestQuery.layer())),
@@ -175,6 +157,119 @@ describe('ListMessages', () => {
     }).pipe(
       Effect.provide(
         ListMessages.layer.pipe(Layer.provide(api.layer), Layer.provideMerge(TestQuery.layer())),
+      ),
+    )
+  })
+
+  it.effect.each([
+    {
+      cursors: [null],
+      held: pageDown(70, 41),
+      last: 41,
+      name: 'one page where it ends under a held reply',
+      pages: [pageDown(99, 70)],
+      top: 99,
+    },
+    {
+      cursors: [null, idAt(70)],
+      held: pageDown(70, 41),
+      last: 41,
+      name: 'no page more once it reached the oldest message held',
+      pages: [pageDown(100, 71), pageDown(70, 41)],
+      top: 100,
+    },
+    {
+      cursors: [null, idAt(80)],
+      held: pageDown(70, 41),
+      last: 41,
+      name: 'on through the messages missed',
+      pages: [pageDown(110, 81), pageDown(80, 51)],
+      top: 110,
+    },
+    {
+      // As after two asks over an old read: 71 to 78 came unread under the first of them.
+      cursors: [null, idAt(79)],
+      held: apiMessagePage([questionAt(80), questionAt(79), ...messagesDown(70, 41)], idAt(40)),
+      last: 41,
+      name: 'on under a held question no reply stands over',
+      pages: [
+        apiMessagePage([...messagesDown(109, 81), questionAt(80)], idAt(79)),
+        pageDown(79, 50),
+      ],
+      top: 109,
+    },
+    {
+      cursors: [null, idAt(189), idAt(159), idAt(129), idAt(99)],
+      held: pageDown(70, 41),
+      last: 41,
+      name: 'five pages down to the held messages',
+      pages: [
+        pageDown(219, 190),
+        pageDown(189, 160),
+        pageDown(159, 130),
+        pageDown(129, 100),
+        pageDown(99, 70),
+      ],
+      top: 219,
+    },
+    {
+      cursors: [null, idAt(190), idAt(160), idAt(130), idAt(100)],
+      held: pageDown(70, 41),
+      last: 71,
+      name: 'five pages and no more, which then stand alone',
+      pages: [
+        pageDown(220, 191),
+        pageDown(190, 161),
+        pageDown(160, 131),
+        pageDown(130, 101),
+        pageDown(100, 71),
+      ],
+      top: 220,
+    },
+  ])('reads $name', ({ cursors, held, last, pages, top }) => {
+    const readFrom = Spy.make((_cursor: string | null) => {})
+    const answerPage =
+      (page: ReturnType<typeof apiMessagePage>): ApiAnswer =>
+      (request) => {
+        readFrom(new URL(request.url).searchParams.get('cursor'))
+        return answerJson(page)(request)
+      }
+    const { layer } = scriptApi({ [reads]: [answerJson(held), ...Arr.map(pages, answerPage)] })
+    return Effect.gen(function* () {
+      yield* ListMessages.get({ chatId })
+
+      const { items, nextCursor } = yield* ListMessages.get({ chatId })
+
+      assert.deepStrictEqual(
+        { ids: Arr.map(items, ({ id }) => id), nextCursor },
+        { ids: idsDown(top, last), nextCursor: Option.some(idAt(last - 1)) },
+      )
+      assert.deepStrictEqual(
+        Arr.map(Spy.args(readFrom), ([cursor]) => cursor),
+        cursors,
+      )
+    }).pipe(
+      Effect.provide(
+        ListMessages.layer.pipe(Layer.provide(layer), Layer.provideMerge(TestQuery.layer())),
+      ),
+    )
+  })
+
+  it.effect('keeps what it held where a page under the newest one fails', () => {
+    const { layer } = scriptApi({
+      [reads]: [answerJson(pageDown(70, 41)), answerJson(pageDown(110, 81)), answerDown],
+    })
+    return Effect.gen(function* () {
+      const held = yield* ListMessages.get({ chatId })
+
+      const failed = yield* Effect.exit(ListMessages.get({ chatId }))
+
+      assert.isTrue(Exit.isFailure(failed))
+      const read = yield* ListMessages.peek({ chatId })
+      assert.deepStrictEqual(AsyncResult.value(read), Option.some(held))
+    }).pipe(
+      Effect.provide(
+        ListMessages.layer.pipe(Layer.provide(layer), Layer.provideMerge(TestQuery.layer())),
       ),
     )
   })
