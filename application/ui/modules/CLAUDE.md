@@ -29,7 +29,8 @@ is the backend's: it closes the ports and starts up.
   Command's file.
 - A Command does a use case's work and is named for its act alone (`AskMessage`, no `UseCase`). It
   alone calls a service or an endpoint that writes, a query one that reads; an interface's component
-  raises Commands and reads queries.
+  raises Commands and reads queries. The recognition of the user alone writes as a query, as all
+  that needs a user waits for the one answer.
 - A text says what happened, in words any interface can say. What its user does next ("Reload the
   page.") is the interface's.
 - The ports an interface closes, as `environment-comes-from-the-host` asks, are `HttpClient`, the

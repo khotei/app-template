@@ -2,7 +2,16 @@ import { fileURLToPath } from 'node:url'
 
 import { BunFileSystem } from '@effect/platform-bun'
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, ConfigProvider, Effect, FileSystem, Layer, Option, Schema } from 'effect'
+import {
+  Array as Arr,
+  ConfigProvider,
+  Effect,
+  FileSystem,
+  Layer,
+  Option,
+  Order,
+  Schema,
+} from 'effect'
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http'
 import { TestClock } from 'effect/testing'
 import { Router } from 'effect/ui'
@@ -15,6 +24,7 @@ import { ChatId, ChatNotFoundError } from '@app-template/domain/chat'
 import { chatId } from '@app-template/domain/chat/testing'
 import { ApiClientEvent, ApiClientEvents, IdentityUnknownError } from '@app-template/ui/api-client'
 import {
+  answerBroken,
   answerDown,
   answerJson,
   type ApiAnswer,
@@ -23,15 +33,18 @@ import {
   unanswered,
 } from '@app-template/ui/api-client/testing'
 import {
+  answerPageAt,
   apiChat,
   apiFirstMessageAt,
   apiSecondMessage,
   apiSureMessage,
+  apiTitledChatAt,
   chatNotFoundError,
   firstQuestion,
   messagesPath,
   secondQuestion,
 } from '@app-template/ui/chat/testing'
+import { answerRegistered, knownIdentityAnswers } from '@app-template/ui/identity/testing'
 
 import { Root, RootNoDeps } from '#app/root/root.component'
 import { RootLayer } from '#app/root/root.layer'
@@ -55,23 +68,39 @@ const layerBrowserTest = (url: string, fetch: ReturnType<typeof scriptApi>['fetc
     Layer.provideMerge(TestHost.layer()),
   )
 
-const identity = { userId: '01980000-0000-7000-8000-000000000001' }
-const answerRegistered = answerJson(identity, 201)
 const answerUnknown = answerJson(
   Schema.encodeSync(IdentityUnknownError)(new IdentityUnknownError()),
   401,
 )
 const answerStarted = answerJson([apiFirstMessageAt('started')])
 const answerReplied = answerJson([apiFirstMessageAt('completed'), apiSureMessage])
+const answerNoChats = answerJson({ items: [], nextCursor: null })
 
 /** The answers of an api that knows the user, the chat's messages read as `messages`. */
 const knownUser = (...messages: ReadonlyArray<ApiAnswer>) => ({
-  'GET /identity': [answerJson(identity)],
-  'POST /identity': [answerRegistered],
+  ...knownIdentityAnswers,
   [reads]: messages,
 })
 
-const alert = HtmlLocator.role('alert')
+/** What the side panel asks for beside every page, however often: a user with no chats. */
+const panelAnswers = {
+  'GET /chats': Arr.replicate(answerNoChats, 9),
+}
+
+/**
+ * An api that gives `answers`, and the side panel its own, so that no request of the panel is of
+ * concern to a case about a page: `calls` leaves the panel's out.
+ */
+const scriptPage = (answers: Parameters<typeof scriptApi>[0]) => {
+  const { calls, fetch } = scriptApi({ ...panelAnswers, ...answers })
+  return {
+    calls: Effect.map(calls, (sent) => Arr.filter(sent, (call) => !(call in panelAnswers))),
+    fetch,
+  }
+}
+
+const main = HtmlLocator.role('main')
+const alert = HtmlLocator.role('alert').pipe(Locator.inside(main))
 const field = HtmlLocator.role('textbox', { name: 'Message' })
 const message = HtmlLocator.role('listitem')
 const reply = HtmlLocator.role('article', { name: 'Reply' })
@@ -89,6 +118,9 @@ const notice = anyNotice.pipe(Locator.and(Locator.not(Locator.attr('data-ending-
 const panelButton = HtmlLocator.role('button', { name: /^(Open|Close) the chat list$/ }).pipe(
   Locator.inside(HtmlLocator.role('navigation', { name: 'Chats' })),
 )
+const lisbonRow = HtmlLocator.role('link', { name: 'Weekend in Lisbon' })
+const noChats = Locator.text('No chats yet')
+const listBroken = Locator.text('The chat list broke. Reload the page.')
 const newChat = HtmlLocator.role('link', { name: 'New chat' })
 const tip = Locator.text('New chat').pipe(Locator.and(Locator.attr('data-open')))
 
@@ -97,7 +129,7 @@ const drawer = HtmlLocator.role('dialog', { name: 'Chats' }).pipe(
   Locator.and(Locator.not(Locator.attr('data-ending-style'))),
 )
 const drawerButton = HtmlLocator.role('button', { name: 'Open the chat list' }).pipe(
-  Locator.inside(HtmlLocator.role('main')),
+  Locator.inside(main),
 )
 
 const list = { method: 'GET', url: `${apiUrl}${messagesPath}` }
@@ -122,7 +154,7 @@ describe('Root', () => {
     it.effect(
       'draws a spinner, and calls nothing more, while the api is asked for the user',
       () => {
-        const { calls, fetch } = scriptApi({ 'POST /identity': [unanswered] })
+        const { calls, fetch } = scriptApi({ ...panelAnswers, 'POST /identity': [unanswered] })
         return Effect.gen(function* () {
           const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
 
@@ -137,6 +169,7 @@ describe('Root', () => {
       'says in place of the page, and in no notice, that the browser kept no cookie',
       () => {
         const { calls, fetch } = scriptApi({
+          ...panelAnswers,
           'GET /identity': [answerUnknown],
           'POST /identity': [answerRegistered],
         })
@@ -157,7 +190,7 @@ describe('Root', () => {
     )
 
     it.effect('says in place of the page, and in no notice, that the api is lost', () => {
-      const { fetch } = scriptApi({ 'POST /identity': [answerDown] })
+      const { fetch } = scriptPage({ 'POST /identity': [answerDown] })
       return Effect.gen(function* () {
         const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
 
@@ -168,7 +201,7 @@ describe('Root', () => {
     })
 
     it.effect('draws the page once a user not recognised is, by another try', () => {
-      const { fetch } = scriptApi({
+      const { fetch } = scriptPage({
         ...knownUser(answerReplied),
         'POST /identity': [answerJson({}, 400), answerRegistered],
       })
@@ -183,6 +216,77 @@ describe('Root', () => {
       }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
     })
 
+    it.effect('is asked for anew by a page opened again, which its history brings back', () => {
+      const { calls, fetch } = scriptApi({
+        ...panelAnswers,
+        ...knownUser(answerReplied),
+        'POST /identity': [answerRegistered, unanswered],
+      })
+      return Effect.gen(function* () {
+        const router = yield* Router.Router
+        yield* Effect.scoped(
+          Effect.gen(function* () {
+            const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+            yield* play.expect(reply).toHaveCount(1)
+            yield* router.navigate(home)
+            yield* play.expect(field).toHaveCount(1)
+          }),
+        )
+        yield* router.back
+
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+
+        yield* play.expect(HtmlLocator.role('status', { name: 'Loading…' })).toHaveCount(1)
+        yield* play.expect(field).toBeAbsent()
+        // The page and the panel read at once, in no order of concern here.
+        assert.deepStrictEqual(Arr.sort(yield* calls, Order.String), [
+          'GET /chats',
+          reads,
+          'GET /identity',
+          'POST /identity',
+          'POST /identity',
+        ])
+      }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
+    })
+
+    it.effect('draws the page by another try after the recognition itself broke', () => {
+      const { calls, fetch } = scriptPage({
+        ...knownUser(answerReplied),
+        'POST /identity': [answerBroken('a bug'), answerRegistered],
+      })
+      return Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+        yield* play.expect(alert).toHaveText('The app could not load. Try again in a minute.')
+
+        yield* play.click(HtmlLocator.role('button', { name: 'Try again' }))
+
+        yield* play.expect(reply).toHaveCount(1)
+        assert.deepStrictEqual(yield* calls, [
+          'POST /identity',
+          'POST /identity',
+          'GET /identity',
+          reads,
+        ])
+      }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
+    })
+
+    it.effect('is asked for once more by another try, where the page alone waits for it', () => {
+      // The panel of the home page is a rail, which draws no list.
+      const { calls, fetch } = scriptApi({
+        ...knownIdentityAnswers,
+        'POST /identity': [answerBroken('a bug'), answerRegistered],
+      })
+      return Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+        yield* play.expect(alert).toHaveText('The app could not load. Try again in a minute.')
+
+        yield* play.click(HtmlLocator.role('button', { name: 'Try again' }))
+
+        yield* play.expect(field).toHaveCount(1)
+        assert.deepStrictEqual(yield* calls, ['POST /identity', 'POST /identity', 'GET /identity'])
+      }).pipe(Effect.provide(layerBrowserTest(home, fetch)))
+    })
+
     it.effect('says in an alert that the recognition itself broke', () =>
       Effect.gen(function* () {
         const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
@@ -191,14 +295,14 @@ describe('Root', () => {
         yield* play.expect(HtmlLocator.role('button', { name: 'Try again' })).toHaveCount(1)
       }).pipe(
         // A call no answer is scripted for is a defect, in place of a bug of the recognition.
-        Effect.provide(layerBrowserTest(chat, scriptApi({}).fetch)),
+        Effect.provide(layerBrowserTest(chat, scriptPage({}).fetch)),
       ),
     )
   })
 
   describe('the side panel', () => {
     it.effect('names New chat in a tip while it is a rail, and in none while it is open', () => {
-      const { fetch } = scriptApi(knownUser(answerReplied))
+      const { fetch } = scriptPage(knownUser(answerReplied))
       return Effect.gen(function* () {
         const router = yield* Router.Router
         const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
@@ -213,7 +317,7 @@ describe('Root', () => {
     })
 
     it.effect('shows no tip left from before it was open, once it is narrowed', () => {
-      const { fetch } = scriptApi(knownUser(answerReplied))
+      const { fetch } = scriptPage(knownUser(answerReplied))
       return Effect.gen(function* () {
         const router = yield* Router.Router
         const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
@@ -229,7 +333,7 @@ describe('Root', () => {
     })
 
     it.effect('stays a rail in a chat for a user who narrowed it on the home page', () => {
-      const { fetch } = scriptApi(knownUser(answerReplied))
+      const { fetch } = scriptPage(knownUser(answerReplied))
       return Effect.gen(function* () {
         const router = yield* Router.Router
         const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
@@ -244,7 +348,7 @@ describe('Root', () => {
     })
 
     it.effect('opens over the page on a phone', () => {
-      const { fetch } = scriptApi(knownUser())
+      const { fetch } = scriptPage(knownUser())
       return Effect.gen(function* () {
         const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
         yield* play.expect(drawer).toBeAbsent()
@@ -256,7 +360,7 @@ describe('Root', () => {
     })
 
     it.effect('of a phone closes by its own button', () => {
-      const { fetch } = scriptApi(knownUser())
+      const { fetch } = scriptPage(knownUser())
       return Effect.gen(function* () {
         const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
         yield* play.click(drawerButton)
@@ -270,7 +374,7 @@ describe('Root', () => {
     })
 
     it.effect('of a phone closes by New chat on the home page, the draft kept', () => {
-      const { fetch } = scriptApi(knownUser())
+      const { fetch } = scriptPage(knownUser())
       return Effect.gen(function* () {
         const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
         yield* play.type(field, firstQuestion)
@@ -283,8 +387,24 @@ describe('Root', () => {
       }).pipe(Effect.provide(layerBrowserTest(home, fetch)))
     })
 
+    it.effect('of a phone closes by the row of the chat that is open', () => {
+      const { fetch } = scriptPage({
+        ...knownUser(answerReplied),
+        'GET /chats': [answerPageAt('completed')],
+      })
+      return Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+        yield* play.click(drawerButton)
+
+        yield* play.click(lisbonRow.pipe(Locator.inside(drawer)))
+
+        yield* play.expect(drawer).toBeAbsent()
+        yield* play.expect(reply).toHaveCount(1)
+      }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
+    })
+
     it.effect('of a phone closes as one chat gives way to another', () => {
-      const { fetch } = scriptApi({
+      const { fetch } = scriptPage({
         ...knownUser(answerReplied),
         [`GET /chats/${anotherChatId}/messages`]: [answerReplied],
       })
@@ -303,7 +423,7 @@ describe('Root', () => {
     })
 
     it.effect('of a phone closes as Back changes the page under it', () => {
-      const { fetch } = scriptApi(knownUser(answerReplied))
+      const { fetch } = scriptPage(knownUser(answerReplied))
       return Effect.gen(function* () {
         const router = yield* Router.Router
         const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
@@ -318,9 +438,85 @@ describe('Root', () => {
     })
   })
 
+  describe('the list of chats', () => {
+    it.effect('is drawn by another try after the recognition itself broke', () => {
+      const { calls, fetch } = scriptApi({
+        ...panelAnswers,
+        ...knownUser(answerReplied),
+        'POST /identity': [answerBroken('a bug'), answerRegistered],
+      })
+      return Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+        yield* play.expect(listBroken).toHaveCount(1)
+
+        yield* play.click(HtmlLocator.role('button', { name: 'Try again' }))
+
+        yield* play.expect(noChats).toHaveCount(1)
+        yield* play.expect(listBroken).toBeAbsent()
+        assert.deepStrictEqual(Arr.sort(yield* calls, Order.String), [
+          'GET /chats',
+          reads,
+          'GET /identity',
+          'POST /identity',
+          'POST /identity',
+        ])
+      }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
+    })
+
+    it.effect('is one read for the panel and the drawer, after one recognition for all', () => {
+      const { calls, fetch } = scriptApi({ ...panelAnswers, ...knownUser(answerReplied) })
+      return Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+        yield* play.expect(noChats).toHaveCount(1)
+
+        yield* play.click(drawerButton)
+
+        yield* play.expect(noChats).toHaveCount(2)
+        assert.deepStrictEqual(Arr.sort(yield* calls, Order.String), [
+          'GET /chats',
+          reads,
+          'GET /identity',
+          'POST /identity',
+        ])
+      }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
+    })
+
+    it.effect('broken by a bug says so in its place, beside the page', () => {
+      // No answer scripted for the list is a defect, in place of a bug of the list.
+      const { fetch } = scriptApi(knownUser(answerReplied))
+      return Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+
+        yield* play.expect(listBroken).toHaveCount(1)
+        yield* play.expect(reply).toHaveCount(1)
+      }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
+    })
+
+    it.effect('holds a chat as a question makes it, marked until its reply is there', () => {
+      const { fetch } = scriptApi({
+        ...knownUser(answerStarted, answerReplied),
+        'GET /chats': [answerJson({ items: [apiChat], nextCursor: null })],
+        [`GET /chats/${chatId}`]: [answerJson(apiChat), answerJson(apiTitledChatAt('completed'))],
+        'POST /chats': [answerJson(apiChat, 201)],
+      })
+      return Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+        yield* play.type(field, firstQuestion)
+
+        yield* play.click(send)
+        yield* play
+          .expect(HtmlLocator.role('link', { name: /^The assistant is replying\s*Untitled chat$/ }))
+          .toHaveAttribute('aria-current', 'page')
+        yield* TestClock.adjust('2 seconds')
+
+        yield* play.expect(lisbonRow).toHaveAttribute('aria-current', 'page')
+      }).pipe(Effect.provide(layerBrowserTest(home, fetch)))
+    })
+  })
+
   describe('the notice of a lost api', () => {
     it.effect('goes by itself after 5 s, and is back at the next loss', () => {
-      const { fetch } = scriptApi(knownUser(answerDown, answerDown))
+      const { fetch } = scriptPage(knownUser(answerDown, answerDown))
       return Effect.gen(function* () {
         const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
 
@@ -334,7 +530,7 @@ describe('Root', () => {
     })
 
     it.effect('stands 5 s from the last loss', () => {
-      const { fetch } = scriptApi(knownUser())
+      const { fetch } = scriptPage(knownUser())
       return Effect.gen(function* () {
         const events = yield* ApiClientEvents
         const play = yield* HtmlPlay.make(RootNoDeps, Router.props(PagesRoute))
@@ -353,7 +549,7 @@ describe('Root', () => {
     })
 
     it.effect('is one through a loss at every second, and goes 5 s after the last', () => {
-      const { fetch } = scriptApi(knownUser())
+      const { fetch } = scriptPage(knownUser())
       return Effect.gen(function* () {
         const events = yield* ApiClientEvents
         const play = yield* HtmlPlay.make(RootNoDeps, Router.props(PagesRoute))
@@ -378,7 +574,7 @@ describe('Root', () => {
     })
 
     it.effect('is one for two losses, and is back at the next one once it is closed', () => {
-      const { fetch } = scriptApi(knownUser())
+      const { fetch } = scriptPage(knownUser())
       return Effect.gen(function* () {
         const events = yield* ApiClientEvents
         const play = yield* HtmlPlay.make(RootNoDeps, Router.props(PagesRoute))
@@ -397,7 +593,7 @@ describe('Root', () => {
 
   describe('the notice of a user the api knows no more', () => {
     it.effect('is one for several refused calls, and stands beside the one of a lost api', () => {
-      const { fetch } = scriptApi(knownUser())
+      const { fetch } = scriptPage(knownUser())
       const unknown = { ...lost, status: Option.some(401) }
       return Effect.gen(function* () {
         const events = yield* ApiClientEvents
@@ -416,7 +612,7 @@ describe('Root', () => {
   })
 
   it.effect('greets on the home page, and says there that the assistant can be wrong', () => {
-    const { fetch } = scriptApi(knownUser())
+    const { fetch } = scriptPage(knownUser())
     return Effect.gen(function* () {
       const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
 
@@ -430,7 +626,7 @@ describe('Root', () => {
   })
 
   it.effect("names the home page in the browser's tab, and a chat by the app alone", () => {
-    const { fetch } = scriptApi(knownUser(answerReplied))
+    const { fetch } = scriptPage(knownUser(answerReplied))
     return Effect.gen(function* () {
       const router = yield* Router.Router
       const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
@@ -446,7 +642,7 @@ describe('Root', () => {
 
   describe('a chat', () => {
     it.effect('opens at its own address as a question makes it, and its reply comes', () => {
-      const { calls, fetch } = scriptApi({
+      const { calls, fetch } = scriptPage({
         ...knownUser(answerStarted, answerReplied),
         'POST /chats': [answerJson(apiChat, 201)],
       })
@@ -471,7 +667,7 @@ describe('Root', () => {
     })
 
     it.effect('is read every 2 s while its reply is to come, and no more once it is there', () => {
-      const { calls, fetch } = scriptApi(knownUser(answerStarted, answerStarted, answerReplied))
+      const { calls, fetch } = scriptPage(knownUser(answerStarted, answerStarted, answerReplied))
       return Effect.gen(function* () {
         const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
         const countReads = Effect.map(calls, (sent) => Arr.countBy(sent, (call) => call === reads))
@@ -496,7 +692,7 @@ describe('Root', () => {
     })
 
     it.effect('is not read again while a read is under way', () => {
-      const { calls, fetch } = scriptApi(knownUser(answerStarted, unanswered))
+      const { calls, fetch } = scriptPage(knownUser(answerStarted, unanswered))
       return Effect.gen(function* () {
         const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
         yield* play.expect(Locator.text('Thinking')).toHaveCount(1)
@@ -510,7 +706,7 @@ describe('Root', () => {
     })
 
     it.effect('takes a draft, and no ask, while its reply is to come', () => {
-      const { calls, fetch } = scriptApi(knownUser(answerStarted, answerReplied))
+      const { calls, fetch } = scriptPage(knownUser(answerStarted, answerReplied))
       return Effect.gen(function* () {
         const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
         yield* play.type(field, secondQuestion)
@@ -526,7 +722,7 @@ describe('Root', () => {
     })
 
     it.effect('keeps on the page a question the api took, while the read after it fails', () => {
-      const { calls, fetch } = scriptApi({
+      const { calls, fetch } = scriptPage({
         ...knownUser(answerReplied, answerDown),
         [ask]: [answerJson(apiSecondMessage, 202)],
       })
@@ -547,7 +743,7 @@ describe('Root', () => {
     })
 
     it.effect('is read at once after an ask whose answer was lost, which it may hold', () => {
-      const { calls, fetch } = scriptApi({
+      const { calls, fetch } = scriptPage({
         ...knownUser(
           answerReplied,
           answerJson([apiFirstMessageAt('completed'), apiSureMessage, apiSecondMessage]),
@@ -567,7 +763,7 @@ describe('Root', () => {
     })
 
     it.effect('draws a spinner over its form while its messages are read', () => {
-      const { fetch } = scriptApi(knownUser(unanswered))
+      const { fetch } = scriptPage(knownUser(unanswered))
       return Effect.gen(function* () {
         const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
 
@@ -578,7 +774,7 @@ describe('Root', () => {
     })
 
     it.effect('that is not found leads to a new one, the user recognised once', () => {
-      const { calls, fetch } = scriptApi(
+      const { calls, fetch } = scriptPage(
         knownUser(answerJson(Schema.encodeSync(ChatNotFoundError)(chatNotFoundError), 404)),
       )
       return Effect.gen(function* () {
@@ -601,11 +797,13 @@ describe('Root', () => {
     it.effect('of a user the api lost keeps the draft, says so for good and calls no more', () => {
       const { calls, fetch } = scriptApi({
         ...knownUser(answerReplied, answerUnknown),
+        'GET /chats': [answerNoChats, answerUnknown],
         [ask]: [answerUnknown],
       })
       return Effect.gen(function* () {
         const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
         yield* play.type(field, 'And then?')
+        const opened = Arr.length(yield* calls)
 
         yield* play.click(send)
         yield* TestClock.adjust('10 minutes')
@@ -618,13 +816,18 @@ describe('Root', () => {
         yield* play.expect(field).toHaveValue('And then?')
         yield* play.expect(send).toHaveAttribute('aria-disabled', 'true')
         yield* play.expect(reply).toHaveCount(1)
-        assert.deepStrictEqual(Arr.drop(yield* calls, 2), [reads, ask, reads])
+        // After the ask's 401 the list is read once and the messages once, in no order of concern here.
+        assert.deepStrictEqual(Arr.sort(Arr.drop(yield* calls, opened), Order.String), [
+          'GET /chats',
+          reads,
+          ask,
+        ])
       }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
     })
 
     it.effect('broken by a bug says so in its place', () => {
       // No answer scripted for the read is a defect, in place of a bug of the chat.
-      const { fetch } = scriptApi(knownUser())
+      const { fetch } = scriptPage(knownUser())
       return Effect.gen(function* () {
         const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
 
@@ -633,7 +836,7 @@ describe('Root', () => {
     })
 
     it.effect('left in the middle of an ask gives the draft back by Back', () => {
-      const { fetch } = scriptApi({ ...knownUser(answerReplied), 'POST /chats': [unanswered] })
+      const { fetch } = scriptPage({ ...knownUser(answerReplied), 'POST /chats': [unanswered] })
       return Effect.gen(function* () {
         const router = yield* Router.Router
         const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
@@ -683,14 +886,17 @@ describe('Root', () => {
       }).pipe(Effect.provide([BunFileSystem.layer, WebConfigTest])),
     )
 
-    it.effect('renders the page without a call of the api', () => {
+    it.effect.each([
+      { address: home, name: 'the home page' },
+      { address: chat, name: 'a chat beside the open panel' },
+    ])('renders $name without a call of the api', ({ address }) => {
       const { calls, fetch } = scriptApi({})
       return Effect.gen(function* () {
         const answer = yield* serveRoutes(
           layerHttp(Root, { document: (rendered) => rendered.html, routes: PagesRoute }),
         )
 
-        const response = yield* answer(new Request('http://web.test/'))
+        const response = yield* answer(new Request(`http://web.test${address}`))
 
         const html = yield* Effect.promise(() => response.text())
         assert.deepStrictEqual(yield* calls, [])

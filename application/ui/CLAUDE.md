@@ -19,10 +19,10 @@ whose `references` refuse an import of an outer one; an interface is an app over
   workspaces it imports `@app-template/api/…` alone, and outside `bootstrap/web` no `effect/ui`,
   its tests aside, as an interface with no screen takes it too.
 - Its part `api-client` holds the api's client; `ApiError`, the union of the errors any call made on
-  it can end in, for a Command of several calls (the user recognised as a page opens); and the
-  client's events: a request was sent (`ApiClient.onRequest`), succeeded (`onSucceed`) or failed
-  with its status (`onFail`). What a failure means to a user is the module `api-failure`'s. One
-  `ApiClient` is one user: an interface that serves several builds one for each.
+  it can end in, for a query or a Command of several calls (the user recognised as a page opens);
+  and the client's events: a request was sent (`ApiClient.onRequest`), succeeded (`onSucceed`) or
+  failed with its status (`onFail`). What a failure means to a user is the module `api-failure`'s.
+  One `ApiClient` is one user: an interface that serves several builds one for each.
 - Its folder `bootstrap/` holds a part for each kind of host an interface starts on, `bootstrap/web`
   today, which a specifier leaves out
   (`@app-template/ui/bootstrap/browser`). That one starts a web, any interface a browser

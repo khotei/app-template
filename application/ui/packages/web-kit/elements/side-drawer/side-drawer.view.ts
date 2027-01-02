@@ -9,7 +9,7 @@ export type SideDrawerParts = Component.Headless.Parts<typeof Drawer>
  * the name a screen reader says. `view` draws the page around it, with the parts that open it, and
  * `content` what it holds, drawn while it is open. Its owner holds `open`.
  */
-export const SideDrawer = <M, C extends View.Children<M>, V extends View.Content<M>>(
+export const SideDrawer = <M, C extends View.Children<M>, V extends View.Content<M, unknown>>(
   h: Html.H<M>,
   {
     content,

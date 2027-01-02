@@ -15,7 +15,7 @@ The rows that show what a change touches; after an upgrade, every row:
 | the assistant, its prompts or `application/core/kernel/llm` | S3–S5, F1, F3, E6 |
 | the usage, a price or a limit | S3, S9, S10, R3–R5, R12, F3, F4, F10, E6 |
 | the api's contract or its handlers | S1–S8, S10–S13, S16, R1–R11, E1, E3–E5, E7, E8 |
-| the web | S11, S13–S15, S17, R14, R15, F8 |
+| the web | S11, S13–S15, S17, S18, R14, R15, F8 |
 | a line of the logs | F1, F3–F6, F10 |
 | a queue, its handler or its poll | S3–S5, F1–F5, F10, M1–M3 |
 | the stack, a template or the settings | S1, S3, S11, R12, M1–M3, M5 |
@@ -45,7 +45,7 @@ it; as a Lambda, the api answers at the `apps.api.url` the start prints.
   stage of every tree ([runtime/CLAUDE.md](../runtime/CLAUDE.md)).
 
 **Cost.** Every create, ask and retry reaches a billed provider, and a create with no title sends a
-second, small request. The table's *Asks* column counts them: 21 for every row that can be run.
+second, small request. The table's *Asks* column counts them: 22 for every row that can be run.
 A reply interrupted once its answer began is charged to its user by what came of it, before that at
 about $0.16 (E6).
 
@@ -118,9 +118,10 @@ log's level is the code's: under `make app-start` the terminal shows every line 
 | S12 | A cookie nobody knows, at the recognition | `curl -s -w '\n[%{http_code}]\n' -c "$RUN/d.jar" -X POST "$API/identity" -H 'cookie: user_secret=made-up'`, then `req d GET /identity` | 201 with a new `userId` and a fresh cookie, not 401; then 200 with that `userId` | 0 | holds, 2026-12-27 |
 | S13 | The page knows its user | in a browser with no cookie of `localhost`, the network tab open: the web's address, then a reload | one `POST /identity` 201, then one `GET /identity` 200; a cookie `user_secret`, `HttpOnly`; after the reload both again, with the same `userId` | 0 | holds, 2026-12-28 |
 | S14 | A browser that keeps no cookie | in a browser set to block the cookies of `localhost`: the web's address | "Your browser blocks cookies. Allow them for this site, then reload the page." in place of the page, beside the side panel, no "Try again" and no call after `GET /identity`; the page, once they are allowed and it is reloaded | 0 | holds, 2026-12-28 |
-| S15 | A chat in the browser | the web's address, the network tab open: type "Plan a weekend in Lisbon" and press Enter; once the reply is there ask "And in Porto?"; reload the page | the address becomes `/chats/<id>`; the question at the right, "Thinking" under it, then the reply, with one `GET …/messages` about every 2 s until it is there and none after; the second question stands at once and the field is empty, the cursor still in it; after the reload the same four messages, and `POST /identity` before anything of the chat | 2 | holds, 2026-12-29 |
+| S15 | A chat in the browser | the web's address, the network tab open: type "Plan a weekend in Lisbon" and press Enter; once the reply is there ask "And in Porto?"; reload the page | the address becomes `/chats/<id>`; the question at the right, "Thinking" under it, then the reply, with one `GET …/messages` about every 2 s until it is there and none after; the panel opens beside the chat, by one `GET /chats`, the chat first in its list as "Untitled chat" with a dot, and one `GET /chats/<id>` about every 2 s until the dot is gone and its title there, and none after; one more `GET /chats` at the second question, and the dot again until its reply; the second question stands at once and the field is empty, the cursor still in it; after the reload the same four messages, and `POST /identity` before anything of the chat or the list | 2 | holds, 2026-12-29; the list's part not run yet |
 | S16 | A Cancel | on processes started by hand with no worker: `create a 'Hi'`; `req a POST "/chats/<id>/runs/<run>/cancel"` twice; then an `ask`; at the end `req a DELETE "/chats/<id>"`, as its events wait in the queues and the next start with a worker would answer them, billed | 200 with the Run `cancelled`, then 409 `RunFinishedError`; the ask is 202 | 0 | holds, 2026-12-29 |
-| S17 | The side panel | in a window 1440 px wide, S15's chat: press the button at the panel's top, hover the icon under it, press that icon, then Back; reload the page. In one 390 px wide, that chat: press the button at the top, then Escape; open it again and press beside it; again, and swipe it left; again, and press New chat | open beside the chat, "App Template", New chat and "Guest" in it; narrowed by its button to a rail of icons, "New chat" in a tip; still a rail on `/` and back in the chat; open after the reload. On the phone a drawer from the left over a darkened page; each of the four closes it, the first three with the focus back on the button, New chat on `/` with the cursor in the field | 0 | holds, 2026-12-29 |
+| S17 | The side panel | in a window 1440 px wide, S15's chat: press the button at the panel's top, hover the icon under it, press that icon, then Back; reload the page. In one 390 px wide, that chat: press the button at the top, then Escape; open it again and press beside it; again, and swipe it left; again, and press New chat | open beside the chat, "App Template", New chat, the list of chats with this chat's row the current one, and "Guest" in it; narrowed by its button to a rail of icons with no list, "New chat" in a tip; still a rail on `/` and back in the chat; open after the reload, the list there again. On the phone a drawer from the left over a darkened page, the list in it; each of the four closes it, the first three with the focus back on the button, New chat on `/` with the cursor in the field | 0 | holds, 2026-12-29; the list's part not run yet |
+| S18 | The list of chats | on processes started by hand, their terminals beside the browser, as a tab shown again reads the list by itself: [the older chats](#the-older-chats). In a window 1440 px wide, the network tab open, a chat of the list: scroll the list to its end; press New chat and ask "Plan a day in Porto"; once the reply is there reload the page, Ctrl-C in the terminal of `make server-dev`, scroll the list to its end, `make server-dev` again, press "Try again"; Ctrl-C there again, ask, `make server-dev` again, press the "Try again" of the list. In one 390 px wide: open the drawer and press the row of another chat; open it again and press the row of the chat that is open | 50 rows, then the older ones, by one `GET /chats?cursor=<id>` as the end comes near, and no call at the end; the new chat first, "Untitled chat" with a dot, then the dot gone and its title there, with no reload; "Older chats could not be read." under the last row, then the older ones; "Your chats could not be read." over the rows, which stay, then the rows alone; on the phone the chat pressed is open and the drawer closed, by the row of the open one too | 1 | not run yet |
 
 ### Refusals
 
@@ -142,8 +143,8 @@ start, never in `.env` ([the starts](#the-starts)).
 | R10 | An unknown id, and an id of no shape | a chat, a message and a Run read by a random UUID; an ask, a retry, a rename and a delete on a chat of a random UUID; `req a GET /chats/abc`, `req a GET '/chats?cursor=abc'` | 404 with the tag of what is missing, `ChatNotFoundError` for the four writes; 400 `RequestInvalidError`, its issue's `message` `Expected a UUID` and its `path` the parameter's name (`chatId`, `cursor`) | 0 | holds, 2026-12-27; the cursor's 400 2026-12-29 |
 | R11 | An ask and a second retry while a retry's Run is active | right after F2's retry, in its chat: the same retry again, and an `ask` | 409 `RunNotRetryableError` for the retry, 409 `RunActiveError` for the ask | 0 | holds, 2026-12-27, on processes started by hand |
 | R12 | A limit switched on wrongly | `USER_SPEND_LIMIT_ENABLED=true make app-start` with `USER_SPEND_LIMIT_USD` neither in the shell nor in `.env`; then `USER_SPEND_LIMIT_ENABLED=maybe make app-start`; each to a log of its own | the api fails at its start with a `ConfigError` | 0 | not run yet: only read in the code |
-| R14 | The cookie deleted while a chat is open | S15's chat: delete `user_secret` of `localhost` in the browser's storage tab, then ask | a notice that stays, "The app no longer recognises you, and your chats are out of reach. Reload the page."; "Your message was not sent." under the field, the text still in it, Send off, the messages still shown; no call after the ask and one read, both 401; after a reload "Chat not found.", as the browser is a new user | 0 | holds, 2026-12-29 |
-| R15 | An address of no chat | in the browser `/chats/<a random UUID>`, then the link it shows; `/chats/abc` | "Chat not found." with "Start a new chat" and no field, one read alone; the link opens `/` with the cursor in the field; for `abc` a 404 of the web's server | 0 | holds, 2026-12-29 |
+| R14 | The cookie deleted while a chat is open | S15's chat: delete `user_secret` of `localhost` in the browser's storage tab, then ask | a notice that stays, "The app no longer recognises you, and your chats are out of reach. Reload the page."; "Your message was not sent." under the field, the text still in it, Send off, the messages still shown; no call after the ask, one read of the messages and one of the list, each 401, and nothing said of it in the list; after a reload "Chat not found.", as the browser is a new user | 0 | holds, 2026-12-29; the list's part not run yet |
+| R15 | An address of no chat | in the browser `/chats/<a random UUID>`, then the link it shows; `/chats/abc` | "Chat not found." with "Start a new chat" and no field, one read alone of its messages, beside the list's; the link opens `/` with the cursor in the field; for `abc` a 404 of the web's server | 0 | holds, 2026-12-29; the list's part not run yet |
 
 ### Failures and logs
 
@@ -156,7 +157,7 @@ start, never in `.env` ([the starts](#the-starts)).
 | F5 | A delete during a reply | `create a` with the text of F3's ask, then `req a DELETE "/chats/<id>"` while it is `started` | 204, then 404 on every read; about 2 s later one `reply skipped` (Info) with `RunNotFoundError` and no `queue message failed`; `title skipped` (Info) where the title's work had not yet read the message | 1 | not run yet since a reply ends with its Run; [a delete right at its start](#known-deviations) still logs the Error |
 | F6 | What the logs hold | [the counts](#the-logs), after the last row | 0 cookies, 0 texts of messages, 0 made-up keys; every 500 one this regression provoked | 0 | holds, 2026-12-27, the texts not counted in the last lines of the last log |
 | F7 | A queue that refuses | the emulator would have to refuse a send, a receive, a hide or a delete | `message not queued` (Error) and the Run `failed`, or for the title's event also `chat initialization skipped` (Info), the chat untitled; `queue receive failed`, `message not hidden`, `message not deleted`, `queue batch not settled` (Warning) | 0 | not run: one emulator serves every tree of the machine, so it is never broken by hand; the send's half is a system test's |
-| F8 | The api stopped while a chat is open, and back | on processes started by hand, S15's chat open: Ctrl-C in the terminal of `make server-dev`; ask; `make server-dev` again | "The server is not answering" in a notice that goes after 5 s and is back at each failed read, one about every 10 s; "The messages could not be read. Checking again." under the messages, and "Your message may have been sent." under the field, the text still in it, Send off; within about 10 s of the api's return the messages alone and Send on, with no reload | 0 | holds, 2026-12-29 |
+| F8 | The api stopped while a chat is open, and back | on processes started by hand, S15's chat open: Ctrl-C in the terminal of `make server-dev`; ask; `make server-dev` again | "The server is not answering" in a notice that goes after 5 s and is back at each failed read, one about every 10 s; "The messages could not be read. Checking again." under the messages, and "Your message may have been sent." under the field, the text still in it, Send off; within about 10 s of the api's return the messages alone and Send on, with no reload; over the list what S18 says of it, until its "Try again" | 0 | holds, 2026-12-29; the list's part not run yet |
 | F10 | A Cancel during a reply | the ask of F3, and the Cancel while it is `started`; an `ask` at once | 200, and the ask 202 and answered; about 2 s after the Cancel one `reply skipped` (Info) with `RunFinishedError` and no `queue message failed`, no reply of it in the messages; one more call in `GET /usage` for it, at far less than $0.16 | 2 | holds, 2026-12-29, on processes started by hand: `reply skipped` after 0.9 s, the cut request $0.006 |
 
 ### Edge cases
@@ -221,6 +222,32 @@ make app-start 2>&1 | tee -i "$RUN/start-6.log"
 # F4's restart, plain
 make app-start 2>&1 | tee -i "$RUN/start-7.log"
 ```
+
+### The older chats
+
+More chats than a page's 50, unbilled: each has a title, and its Run is cancelled while no worker
+runs. On processes started by hand, `make workers-dev` not yet run, in the console of the web's page:
+
+```js
+const api = `http://localhost:${location.port - 1}`
+const post = async (path, body) => {
+  const answer = await fetch(api + path, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'content-type': 'application/json' },
+    body,
+  })
+  return answer.json()
+}
+for (let n = 1; n <= 51; n++) {
+  const body = JSON.stringify({ title: `Chat ${n}`, message: { text: 'Hi' } })
+  const { id, run } = await post('/chats', body)
+  await post(`/chats/${id}/runs/${run.id}/cancel`)
+}
+```
+
+Run `make workers-dev` only once the last `POST …/cancel` in the network tab is 200: it then logs one
+`reply skipped` (Info) for each, with `RunFinishedError`, and asks the provider nothing.
 
 ### Wrong bodies
 
