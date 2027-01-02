@@ -1,7 +1,17 @@
 import { SQSService } from '@effect-aws/client-sqs'
 
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Cause, Config, ConfigProvider, Effect, Layer, Order, Struct } from 'effect'
+import {
+  Array as Arr,
+  Cause,
+  Config,
+  ConfigProvider,
+  Effect,
+  Exit,
+  Layer,
+  Order,
+  Struct,
+} from 'effect'
 import { Spy } from 'effect/testing'
 
 import { issuePathsOf, ranWith, recordLogs } from '@app-template/packages/testing'
@@ -97,6 +107,30 @@ describe('MessageQueue.Class', () => {
         }).pipe(Effect.provide(logger))
       },
     )
+
+    it.effect("logs a send that dies as one that fails, under the message's ids", () => {
+      const { logs, layer: logger } = recordLogs('queue', 'chatId', 'messageId')
+      const sqs = Layer.mock(SQSService, { sendMessage: () => Effect.die('the client is gone') })
+      return Effect.gen(function* () {
+        const pings = yield* PingedQueue
+
+        const exit = yield* pings.send(pinged).pipe(Effect.exit)
+
+        assert.isTrue(Exit.hasDies(exit))
+        assert.deepStrictEqual(logs, [
+          {
+            annotations: { chatId: 'c1', messageId: 'm1', queue: 'pinged' },
+            level: 'Error',
+            message: 'message not queued',
+          },
+        ])
+      }).pipe(
+        Effect.provide([
+          Queues.make(PongedQueue, PingedQueue).layerSendFromUrls(urls).pipe(Layer.provide(sqs)),
+          logger,
+        ]),
+      )
+    })
   })
 })
 

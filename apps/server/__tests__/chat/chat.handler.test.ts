@@ -707,9 +707,9 @@ describe('chats', () => {
       wire: { _tag: 'RunNotFoundError', id: queuedRun.id },
     },
     {
-      error: new RunFinishedError({ id: queuedRun.id }),
+      error: new RunFinishedError({ id: queuedRun.id, status: 'completed' }),
       status: 409,
-      wire: { _tag: 'RunFinishedError', id: queuedRun.id },
+      wire: { _tag: 'RunFinishedError', id: queuedRun.id, status: 'completed' },
     },
   ])('a Cancel refused with $wire._tag is $status', ({ error, status, wire }) =>
     Effect.gen(function* () {

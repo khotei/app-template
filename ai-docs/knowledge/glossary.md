@@ -150,7 +150,7 @@ told apart. How the parts work together is on the other pages, first of all
 - **Controller**: the class with one kind of user's reads and simple writes, `UserChatController`.
   It passes a command on to its use case. It is not a web framework's controller; that is a handler.
 - **Service role**: the last word of a service's name, which says what kind of work it does:
-  `Limiter`, `Meter`, `Reader`, `Mover` and a few more. The list is in
+  `Limiter`, `Meter`, `Reader`, `Flow`, `Mover` and a few more. The list is in
   [application/core/modules/CLAUDE.md](../../application/core/modules/CLAUDE.md).
 - **Handler**: the code that receives one HTTP request or one queue message, calls the code below it
   and turns the outcome into a response or a log line. AWS's `handler` setting is another thing.

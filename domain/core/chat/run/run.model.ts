@@ -41,17 +41,6 @@ export class RunStartedError extends Data.TaggedError('RunStartedError')<{ reado
   }
 }
 
-/** A Run that has ended is neither answered nor cancelled. */
-export class RunFinishedError extends Schema.TaggedError<RunFinishedError>()(
-  'RunFinishedError',
-  { id: RunId },
-  { httpApiStatus: 409 },
-) {
-  override get message() {
-    return `Run ${this.id} has already ended`
-  }
-}
-
 /** An ask refused: the chat's newest Run, `id`, is queued or started. */
 export class RunActiveError extends Schema.TaggedError<RunActiveError>()(
   'RunActiveError',
@@ -139,6 +128,17 @@ export type Run = typeof Run.Type
 
 export const RunStatus = Schema.Literals(Run.discriminants)
 export type RunStatus = typeof RunStatus.Type
+
+/** A Run that has ended, as its `status` says, is neither answered nor cancelled. */
+export class RunFinishedError extends Schema.TaggedError<RunFinishedError>()(
+  'RunFinishedError',
+  { id: RunId, status: RunStatus },
+  { httpApiStatus: 409 },
+) {
+  override get message() {
+    return `Run ${this.id} is already ${this.status}`
+  }
+}
 
 /** A Run still in flight: `queued` until a worker starts it, `started` while it works. */
 export const ActiveRun = Model.Union(activeRuns).pipe(SchemaUnion.toTagged('status'))

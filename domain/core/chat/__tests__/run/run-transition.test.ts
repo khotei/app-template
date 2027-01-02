@@ -58,7 +58,11 @@ describe('RunTransition.completeRun', () => {
     Effect.gen(function* () {
       const error = yield* RunTransition.completeRun(run, sure).pipe(Effect.flip)
 
-      assertSchemaEquals(RunFinishedError, error, new RunFinishedError({ id: run.id }))
+      assertSchemaEquals(
+        RunFinishedError,
+        error,
+        new RunFinishedError({ id: run.id, status: run.status }),
+      )
     }),
   )
 })
@@ -82,7 +86,11 @@ describe('RunTransition.cancelRun', () => {
     Effect.gen(function* () {
       const error = yield* RunTransition.cancelRun(run).pipe(Effect.flip)
 
-      assertSchemaEquals(RunFinishedError, error, new RunFinishedError({ id: run.id }))
+      assertSchemaEquals(
+        RunFinishedError,
+        error,
+        new RunFinishedError({ id: run.id, status: run.status }),
+      )
     }),
   )
 })

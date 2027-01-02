@@ -1,4 +1,4 @@
-import { Cause, Context, Effect, Layer, Struct, type Types } from 'effect'
+import { Context, Effect, Layer, Struct, type Types } from 'effect'
 
 import {
   type AskLimitError,
@@ -13,8 +13,8 @@ import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
 import { MessageRetried } from '#chat/infra/queues/chat.events'
 import { MessageRetriedQueue } from '#chat/infra/queues/chat.queues'
+import { ReplyRunFlow } from '#chat/services/reply-run-flow'
 import { RunLimiter } from '#chat/services/run-limiter'
-import { RunMover } from '#chat/services/run-mover'
 
 /** The chat whose failed newest Run the user retries, by its id, of the user `userId` names. */
 export type RetryMessageWhere = Types.Simplify<Pick<Chat, 'id' | 'userId'>>
@@ -26,7 +26,7 @@ export class RetryMessageUseCase extends Context.Service<
     /**
      * Retries the failed newest Run of the chat `where` names: reads the chat, checks it, then the
      * limits on an ask, then stores a new queued Run of its user message, then sends the retry's
-     * event, its refusal failing the new Run as the ask's does.
+     * event; one not sent fails the new Run, as the ask's does.
      */
     readonly retry: (
       where: RetryMessageWhere,
@@ -37,7 +37,7 @@ export class RetryMessageUseCase extends Context.Service<
     const chats = yield* ChatRepository
     const runs = yield* RunRepository
     const limiter = yield* RunLimiter
-    const mover = yield* RunMover
+    const flow = yield* ReplyRunFlow
     const retriedMessages = yield* MessageRetriedQueue
 
     /** Uninterruptible whole, as the ask. */
@@ -52,11 +52,7 @@ export class RetryMessageUseCase extends Context.Service<
         messageId: queued.userMessageId,
         runId: queued.id,
       })
-      // Unheard, the Run would stay queued.
-      return yield* retriedMessages.send(event).pipe(
-        Effect.as(queued),
-        Effect.catchTag('QueueError', (error) => mover.fail(queued, Cause.fail(error))),
-      )
+      return yield* retriedMessages.send(event).pipe(flow.withSend(queued))
     }, Effect.uninterruptible)
 
     return { retry }
@@ -64,6 +60,11 @@ export class RetryMessageUseCase extends Context.Service<
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)
   static readonly layer = this.layerNoDeps.pipe(
-    Layer.provide([RunLimiter.layer, RunMover.layer, ChatRepository.layer, RunRepository.layer]),
+    Layer.provide([
+      RunLimiter.layer,
+      ReplyRunFlow.layer,
+      ChatRepository.layer,
+      RunRepository.layer,
+    ]),
   )
 }

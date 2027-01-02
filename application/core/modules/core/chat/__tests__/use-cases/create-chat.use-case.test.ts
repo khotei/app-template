@@ -11,7 +11,13 @@ import {
   owner,
   queuedRun,
 } from '@app-template/domain/chat/testing'
-import { isUuidV7, ranWith, recordLogs } from '@app-template/packages/testing'
+import {
+  holdCall,
+  interruptWhileHeld,
+  isUuidV7,
+  ranWith,
+  recordLogs,
+} from '@app-template/packages/testing'
 
 import { layerMessageQueueTest, recordMessages } from '#aws/queue/testing'
 import { ChatInitialized, UserMessageCreated } from '#chat/infra/queues/chat.events'
@@ -30,7 +36,7 @@ import {
   recordRunWrites,
 } from '#testing/chat/chat-repository.test-fake'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
-import { holdCall, idsOf, interruptWhileHeld } from '#testing/chat/chat.test-util'
+import { idsOf } from '#testing/chat/chat.test-util'
 import { UserLlmUsageLimiter } from '#usage'
 
 const create = Effect.fnUntraced(function* (title: Option.Option<ChatTitle> = Option.none()) {

@@ -9,6 +9,7 @@ import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
 import { ChatContextTokensLimit } from '#chat/infra/settings/chat-context-tokens-limit'
+import { ReplyRunFlow } from '#chat/services/reply-run-flow'
 import { ReplyToMessageUseCase } from '#chat/use-cases/reply-to-message.use-case'
 import { DatabaseClient, llmUsages, messages as messageTable } from '#data'
 import { DatabaseClientTest } from '#data/testing/e2e'
@@ -27,6 +28,7 @@ const ReplyToMessageTest = ReplyToMessageUseCase.layer.pipe(
     ),
     Layer.succeed(ChatContextTokensLimit, 150),
   ]),
+  Layer.provideMerge(ReplyRunFlow.layer),
   Layer.provideMerge(
     Layer.mergeAll(ChatRepository.layer, MessageRepository.layer, RunRepository.layer),
   ),
@@ -34,8 +36,10 @@ const ReplyToMessageTest = ReplyToMessageUseCase.layer.pipe(
 )
 
 const reply = Effect.gen(function* () {
+  const flow = yield* ReplyRunFlow
   const replies = yield* ReplyToMessageUseCase
-  return yield* replies.reply({ chatId, id: queuedRun.id, userId: owner })
+  const where = { chatId, id: queuedRun.id, userId: owner }
+  return yield* flow.withHandle(where, (run) => replies.reply(run))
 })
 
 describe('ReplyToMessageUseCase', () => {

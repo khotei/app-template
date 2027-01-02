@@ -1,15 +1,15 @@
 # application/core/kernel
 
 This app's configuration of its tools (the settings two roots read, the language model's client,
-the policy of its call and its errors) and its data in `data/`. A client or tool any app could use
-is in `application/core/packages/`, or in `packages/` where an interface takes it too, and the
-kernel configures it; a package takes what is this app's as a parameter (a bucket's name reaches
-`S3Bucket` as one). A queue's name is not the kernel's: it is part of its queue's class
-(`MessageQueue.Class`).
+the policy of its call and its errors), its data in `data/`, and in `runs/` the one place that says
+when a Run's status moves, for every kind of Run. A client or tool any app could use is in
+`application/core/packages/`, or in `packages/` where an interface takes it too, and the kernel
+configures it; a package takes what is this app's as a parameter (a bucket's name reaches `S3Bucket`
+as one). A queue's name is not the kernel's: it is part of its queue's class (`MessageQueue.Class`).
 
 - Parts in order: `/config` and `/data` at the bottom, `/data` importing no part; `/llm` above them
-  through `/config`'s entry. `data/`'s unit and integration tests take of the kernel only
-  `/config`.
+  through `/config`'s entry; `/runs` beside it, importing no part: a module hands it the store of its
+  kind of Run. `data/`'s unit and integration tests take of the kernel only `/config`.
 - A host's layer of a kernel client (a Lambda's `RDS.Connect`) is a static on the client's class.
 - A function that fixes this app's numbers or names this app's error over a library's API (a retry
   policy, an error mapping) is in the kernel part of that library; it is a package's once its

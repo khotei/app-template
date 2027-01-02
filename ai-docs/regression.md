@@ -150,15 +150,15 @@ start, never in `.env` ([the starts](#the-starts)).
 
 | Id | Scenario | How | Must be seen | Asks | Status |
 |---|---|---|---|---|---|
-| F1 | A failed Run | [a start](#the-starts) with a made-up key, then `create a 'Hi'` | 201, then the Run `failed`, its `status` the only word of it on the wire, no text of the provider; one `reply failed` and one `title skipped`, both Warning | 1 | holds, 2026-12-27 |
+| F1 | A failed Run | [a start](#the-starts) with a made-up key, then `create a 'Hi'` | 201, then the Run `failed`, its `status` the only word of it on the wire, no text of the provider; one `run failed` and one `title skipped`, both Warning | 1 | holds, 2026-12-27 |
 | F2 | Its retry | the next plain start, `req a POST "/chats/<id>/runs"` | 202 with a new Run, which completes; the first stays `failed`; the chat stays untitled, as a retry asks for no title | 1 | holds, 2026-12-27, on processes started by hand |
-| F3 | Ctrl-C during a reply | `ask a "$CHAT" 'Write a story of 3,000 words.'`; Ctrl-C in the first terminal while it is `started`; start again; retry | the Run `failed`, not stuck; within about 30 s of the start one `reply skipped` (Info); the retry completes; `reply interrupted` (Warning) at the stop | 2 | known deviation, 2026-12-26: [no `reply interrupted`](#known-deviations); 2026-12-27, on processes started by hand, the line was logged |
-| F4 | A worker killed during a reply | the same ask, then [the kill](#the-kill); read the chat, ask, retry; start again; retry | before the restart 409 `RunActiveError` for the ask and 409 `RunNotRetryableError` for the retry; after it one `reply failed` (Warning) with `RunStartedError`, the Run `failed`; the retry completes; a usage for the killed request | 2 | known deviation, 2026-12-27, on processes started by hand: [until the restart nothing reports it, and its usage is lost](#known-deviations) |
-| F5 | A delete during a reply | `create a` with the text of F3's ask, then `req a DELETE "/chats/<id>"` while it is `started` | 204, then 404 on every read; about 2 s later one `reply skipped` (Info) with `RunNotFoundError` and no `queue message failed`; `title skipped` (Info) where the title's work had not yet read the message | 1 | not run yet since a reply ends with its Run; [a delete right at its start](#known-deviations) still logs the Error |
+| F3 | Ctrl-C during a reply | `ask a "$CHAT" 'Write a story of 3,000 words.'`; Ctrl-C in the first terminal while it is `started`; start again; retry | the Run `failed`, not stuck; within about 30 s of the start one `run skipped` (Info); the retry completes; `run interrupted` (Warning) at the stop | 2 | known deviation, 2026-12-26: [no `run interrupted`](#known-deviations); 2026-12-27, on processes started by hand, the line was logged |
+| F4 | A worker killed during a reply | the same ask, then [the kill](#the-kill); read the chat, ask, retry; start again; retry | before the restart 409 `RunActiveError` for the ask and 409 `RunNotRetryableError` for the retry; after it one `run failed` (Warning) with `RunStartedError`, the Run `failed`; the retry completes; a usage for the killed request | 2 | known deviation, 2026-12-27, on processes started by hand: [until the restart nothing reports it, and its usage is lost](#known-deviations) |
+| F5 | A delete during a reply | `create a` with the text of F3's ask, then `req a DELETE "/chats/<id>"` while it is `started` | 204, then 404 on every read; about 2 s later one `run skipped` (Info) and no `queue message failed`; `title skipped` (Info) where the title's work had not yet read the message | 1 | not run yet since a reply ends with its Run; [a delete right at its start](#known-deviations) still logs the Error |
 | F6 | What the logs hold | [the counts](#the-logs), after the last row | 0 cookies, 0 texts of messages, 0 made-up keys; every 500 one this regression provoked | 0 | holds, 2026-12-27, the texts not counted in the last lines of the last log |
 | F7 | A queue that refuses | the emulator would have to refuse a send, a receive, a hide or a delete | `message not queued` (Error) and the Run `failed`, or for the title's event also `chat initialization skipped` (Info), the chat untitled; `queue receive failed`, `message not hidden`, `message not deleted`, `queue batch not settled` (Warning) | 0 | not run: one emulator serves every tree of the machine, so it is never broken by hand; the send's half is a system test's |
 | F8 | The api stopped while a chat is open, and back | on processes started by hand, S15's chat open: Ctrl-C in the terminal of `make server-dev`; ask; `make server-dev` again | "The server is not answering" in a notice that goes after 5 s and is back at each failed read, one about every 10 s; "The messages could not be read. Checking again." under the messages, and "Your message may have been sent." under the field, the text still in it, Send off; within about 10 s of the api's return the messages alone and Send on, with no reload; over the list what S18 says of it, until its "Try again" | 0 | holds, 2026-12-29; the list's part not run yet |
-| F10 | A Cancel during a reply | the ask of F3, and the Cancel while it is `started`; an `ask` at once | 200, and the ask 202 and answered; about 2 s after the Cancel one `reply skipped` (Info) with `RunFinishedError` and no `queue message failed`, no reply of it in the messages; one more call in `GET /usage` for it, at far less than $0.16 | 2 | holds, 2026-12-29, on processes started by hand: `reply skipped` after 0.9 s, the cut request $0.006 |
+| F10 | A Cancel during a reply | the ask of F3, and the Cancel while it is `started`; an `ask` at once | 200, and the ask 202 and answered; about 2 s after the Cancel one `run skipped` (Info) and no `queue message failed`, no reply of it in the messages; one more call in `GET /usage` for it, at far less than $0.16 | 2 | holds, 2026-12-29, on processes started by hand: the line, then named `reply skipped`, after 0.9 s, the cut request $0.006 |
 
 ### Edge cases
 
@@ -247,7 +247,7 @@ for (let n = 1; n <= 51; n++) {
 ```
 
 Run `make workers-dev` only once the last `POST …/cancel` in the network tab is 200: it then logs one
-`reply skipped` (Info) for each, with `RunFinishedError`, and asks the provider nothing.
+`run skipped` (Info) for each, with `RunFinishedError`, and asks the provider nothing.
 
 ### Wrong bodies
 
@@ -313,8 +313,8 @@ logged 'My parrot is called'
 logged ''  # put in a phrase of F3's or F4's reply: they answer the same ask as F5's
 logged 'made-up-key'
 logged 'queue message failed'      # none, but for F5's known deviation
-logged 'reply skipped'             # F3's, F5's and F10's
-logged 'reply failed'              # F1's and F4's
+logged 'run skipped'               # F3's, F5's and F10's
+logged 'run failed'                # F1's and F4's
 logged '"http.status": 500'        # one per known E1 or E2
 logged 'usage priced by defaults'  # S3's, until S9 has stored prices
 logged 'runs_chat_id_active_index' # E1's: a 500 logs its cause in place of `Sent HTTP response`
@@ -332,8 +332,8 @@ What a regression run sees and does not report as new:
   nothing is stored.
 - **E4, half an emoji pair is taken.** The ask's answer repeats it, and a later read shows `U+FFFD`
   in its place. Left: only a broken client sends it.
-- **F3, `reply interrupted` never reaches the terminal** at Ctrl-C, though the Run is failed
-  correctly, and the reply's handler logs it on an interrupt. Open:
+- **F3, `run interrupted` never reaches the terminal** at Ctrl-C, though the Run is failed
+  correctly, and the Run's flow logs it on an interrupt. Open:
   [roadmap.md](roadmap.md#from-chat-domain-unions).
 - **F4, a dead worker goes unnoticed under `make app-start`.** Nothing restarts it and no line says
   so; its Run stays `started`, and the chat refuses every ask and retry with 409 until the app is
@@ -356,7 +356,7 @@ No row reaches these:
   build by asking.
 - **A provider's timeout or overload:** it cannot be provoked without a stub (L3).
 - **An answer cut or empty:** one the language model refuses, ends at 16,000 tokens or leaves blank
-  gives `reply failed` (Warning), the Run `failed` and a usage all the same; no ask provokes it for
+  gives `run failed` (Warning), the Run `failed` and a usage all the same; no ask provokes it for
   sure.
 - **A queue message that does not decode** (`queue message does not decode`, Error): the app sends
   only what it can read.

@@ -42,14 +42,17 @@ the use cases over them.
   recognises a caller by a credential (`authenticate`, the verb of a credential's first use);
   `Calculator`, it derives a number, a sum or a window from records, writing nothing (`get<Value>`);
   `Reader`, it reads stored records as they are and hands them on, deriving nothing (`read`);
-  `Mover`, it moves a stored record from one status to the next, each write under the status left
-  (`start`, `complete`, `cancel`, `fail`); `Compactor`, it asks the language model for the
-  summary of a compaction and returns the context that leaves (`compact`). No role: a setting, a
-  package's or kernel part's `.client`, a script's `<topic>.service.ts`.
+  `Flow`, it takes the Runs of one kind through their statuses around the caller's send or work,
+  over the store it hands `RunFlow.make` (`#runs`) (`withSend`, `withHandle`); `Mover`, it moves a
+  stored record from one status to the next, each write under the status left (`start`, `complete`,
+  `cancel`, `fail`); `Compactor`, it asks the language model for the summary of a compaction and
+  returns the context that leaves (`compact`). No role: a setting, a package's or kernel part's
+  `.client`, a script's `<topic>.service.ts`.
 - The one aggregate is chat's `Chat` with `Message` and `Run`, each command's writes ordered by its
-  use case, a status moved through its `Mover`, and a plain act in its controller; usage appends each
-  usage alone and refreshes its prices in one transaction. User's `User`, its credential a row of
-  the same kind of record, is written by the module's one use case.
+  use case, those that complete a Run by its `Flow`, a status moved through its `Mover`, and a plain
+  act in its controller; usage appends each usage alone and refreshes its prices in one
+  transaction. User's `User`, its credential a row of the same kind of record, is written by the
+  module's one use case.
 - A per-stage setting sits in `infra/settings/`; its layer `layerFromConfig`, left open by every
   service layer and provided by the process's composition root; `ConfigToggle.build`
   (`packages/config`) reads one behind a toggle.
@@ -73,7 +76,8 @@ the use cases over them.
   `visibilityTimeout` also sets its Lambda's timeout, a minute below it, so it is the longest the
   handler may run plus that minute.
 - Split at the queue: the api's use case stores a command and sends its events; the worker's use
-  case does each event's work.
+  case does each event's work, and where the event names a Run, writes nothing: the handler hands
+  its work to the Run's `Flow`, which stores what it returns.
 - A queue's `send` logs its refusal before it fails, so a caller that settles the refusal (fails
   its record) logs nothing of its own.
 

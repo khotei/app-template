@@ -40,12 +40,15 @@ and sets its cookie. Then:
    sends `UserMessageCreated` to its queue. The event holds ids only, because its fields are logged
    and a user's text must not be. The server answers `202` with the stored message.
 5. **A worker takes the event.** `application/core/queues/app.queues.ts` pairs each queue with its
-   handler. Here `ReplyToMessageHandler` calls `ReplyToMessageUseCase`, which moves the Run to
-   `started`. An event delivered again after its Run has ended is skipped.
-6. **The worker asks the language model.** It builds the prompt from the stored messages, and
-   `ChatAssistant` sends it to Anthropic. `UserLlmUsageMeter` records what the call cost the user.
-7. **The worker stores the reply.** One transaction writes the assistant's message and moves the Run
-   to `completed`. If the model call fails, the Run becomes `failed` and keeps the cause.
+   handler. Here `ReplyToMessageHandler` hands `ReplyRunFlow` the work, which is
+   `ReplyToMessageUseCase`. The flow moves the Run to `started`, then starts the work. An event
+   delivered again after its Run has ended is skipped.
+6. **The worker asks the language model.** The use case builds the prompt from the stored messages,
+   and `ChatAssistant` sends it to Anthropic. `UserLlmUsageMeter` records what the call cost the
+   user.
+7. **The worker stores the reply.** In one transaction the flow writes the assistant's message and
+   moves the Run to `completed`. If the model call fails, the Run becomes `failed` and keeps the
+   cause.
 8. **The web shows it.** While a Run is active, the web's `Chat` reads the messages again two seconds
    after each read. The reply arrives whole, not word by word.
 
@@ -132,6 +135,8 @@ caller: `UserChatController` does plain reads and edits itself, and passes the r
 | Repository | `application/core/modules/core/chat/infra/data/` | `RunRepository` |
 | Events and queues | `application/core/modules/core/chat/infra/queues/` | `UserMessageCreated` |
 | Use case | `application/core/modules/core/chat/use-cases/` | `AskMessageUseCase` |
+| When a Run's status moves, for any kind of Run | `application/core/kernel/runs/` | `RunFlow` |
+| How a move is stored | `application/core/modules/core/chat/services/` | `ReplyRunFlow`, `RunMover` |
 | Queue handler | `application/core/queues/chat/` | `ReplyToMessageHandler` |
 | HTTP contract, its handler | `api/rest/chat/`, `apps/server/chat/` | `ChatHttp`, `ChatHandler` |
 | Interface's queries, commands, texts, screen rules | `application/ui/modules/core/chat/` | `AskMessage`, `ChatPresentationPolicy` |

@@ -474,7 +474,7 @@ text) and a chat a user works in: tickets [`chat-title`](#46-chat-title) to
   `AlertDialog`, `ConfirmDialog`, `TextField`; `RenameChatDialog` and `DeleteChatDialog`. The delete
   of the open chat leads to the home page.
 - **Inherits.** The api lets a chat be deleted while its reply is written: the model's call then ends
-  within about 2 s (`watchUntilEnded` in `ReplyToMessageUseCase`), and what came of it is billed.
+  within about 2 s (`waitWhileStarted` in the kernel's `RunFlow`), and what came of it is billed.
 - **Inherits from `chat-list` (2026-12-31).** A rename has `ListChats` and `GetChat` read again,
   whole: a row still awaited takes its title from its own read. A chat deleted in another tab
   keeps its row until the list is read again. The icon "more" of a row is made here; `ChatRow` is
@@ -663,10 +663,10 @@ item moves it into its own `Later` and deletes it here.
   examined: the delivery that finds the Run `started` and fails it also records the request's worst
   case, as one interrupted before its answer began leaves.
 
-- (2026-12-26) `reply interrupted` never reached the terminal at Ctrl-C under `make app-start`
-  (seen by hand, [regression.md](regression.md#known-deviations), F3; the Run is failed correctly
-  after the next start), though the reply's handler logs it at Warning on an interrupt
-  (`application/core/queues/chat/reply-to-message.handler.ts:34-37`). Why the line is lost was not
+- (2026-12-26) `run interrupted`, then named `reply interrupted`, never reached the terminal at
+  Ctrl-C under `make app-start` (seen by hand, [regression.md](regression.md#known-deviations), F3;
+  the Run is failed correctly after the next start), though the Run's flow logs it at Warning on an
+  interrupt (`withHandle`, `application/core/kernel/runs/run-flow.ts`). Why the line is lost was not
   examined.
 
 - (2026-12-26) A load stand: a run that sends many asks from many users against a stub of the language
