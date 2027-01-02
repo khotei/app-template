@@ -10,6 +10,7 @@
     "#chat/*": "./modules/core/chat/*.ts",
     "#features/*": "./features/*.ts",
     "#features/chat": "./features/chat/index.ts",
+    "#features/chat-list": "./features/chat-list/index.ts",
     "#features/identity": "./features/identity/index.ts",
     "#features/new-chat": "./features/new-chat/index.ts",
     "#identity": "./modules/generic/identity/index.ts",

@@ -5,8 +5,8 @@ import { Button } from '#web-kit/elements/button/button.view'
 import { Icon } from '#web-kit/elements/icon/icon.view'
 import { Spinner } from '#web-kit/elements/spinner/spinner.view'
 
-// The room around what is said: a region that says nothing has no height.
-const stateLooks = { failed: 'py-2', loading: 'py-2', quiet: '' } as const
+// The room in and around what is said: a region that says nothing has no height, nor a gap beside it.
+const stateLooks = { failed: 'gap-2 py-2', loading: 'py-2', quiet: '' } as const
 
 /**
  * How a read goes, beside what it reads: a spinner, or that it failed, with the button that reads
@@ -28,7 +28,7 @@ export const LoadStatus = <M>(
   },
 ) => {
   // The first child in every state, so that it stays one node.
-  const Said = h.p.attr('role', 'status').class('text-caption text-muted-foreground not-empty:mb-2')
+  const Said = h.p.attr('role', 'status').class('text-caption text-muted-foreground')
 
   return h.div.class('flex flex-col items-center', stateLooks[state]).children(
     ...Match.value(state).pipe(

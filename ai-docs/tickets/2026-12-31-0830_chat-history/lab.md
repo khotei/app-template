@@ -702,7 +702,7 @@ migration-check` and the e2e were not run.
 3. **The side `bottom` of `LoadMore` has no reader on this branch** (`minimal-inside-each-unit` calls that
    dead code). It waits for `chat-list`'s call, which names no side (`Later`). Cost: one row of a table.
 4. **No unit case can see `unanchored` or the room the edge keeps**: no driver lays out a page. The proof is
-   the visible check and the new row S18 of `ai-docs/regression.md`, `not run yet`.
+   the visible check and the new row S19 of `ai-docs/regression.md`, `not run yet`.
 5. First of its kind on this branch: `OlderMessages`, `LoadMore`, `LoadStatus`. Their neighbours stand on
    `origin/feat/chat-list-L3`.
 6. **`LoadMore` gains one option, `side: 'bottom' | 'top'`, `'bottom'` by default**: where its strip hangs,
@@ -769,7 +769,7 @@ migration-check` and the e2e were not run.
 | `MessageList`, `apps/web/modules/core/chat/elements/message/message.view.ts` | takes its `label`, which it writes itself | itself, `:14` | a list with no name |
 | `OlderMessages`, `OlderMessagesNoDeps`, `W/components/older-messages/older-messages.component.ts` | new | `ChatList` of theirs, `chat-list.component.ts` | the step |
 | `Chat` | draws it above its list while there is a cursor | itself, `chat.component.ts:80` | the step |
-| S18, `ai-docs/regression.md` | new row, and its id in the row "the web" | S17, `:123` | no proof kept of what no unit case sees |
+| S19, `ai-docs/regression.md` | new row, and its id in the row "the web" | S17, `:123` | no proof kept of what no unit case sees |
 
 ```ts
 // load-more.view.ts: what differs from theirs, with `side = 'bottom'` in its options
@@ -927,7 +927,7 @@ Notes for the `implementer`:
 1. **Draw what stands at a list's edge**: `LoadStatus`, `LoadMore`, `unanchored`. Read `LoadStatus`, then
    `LoadMore`.
 2. **Load older messages on scroll**: `isOpenToRead`, the options of `ListOlderMessages`, the module's
-   `index.ts`, `MessageList`, `OlderMessages`, `Chat`, the tests, S18. Read `OlderMessages`, then `Chat`, then
+   `index.ts`, `MessageList`, `OlderMessages`, `Chat`, the tests, S19. Read `OlderMessages`, then `Chat`, then
    the tests.
 
 **For `Later`**
@@ -946,7 +946,7 @@ Notes for the `implementer`:
 - `[N:ai]` Reviewed to L3.3: Intent, Rules and Hunt. Hunt played some twenty cases on the real page in Chromium
   over a scripted api (chats of 30, 31, 60 and 61, a switch with a page in flight, 45 missed, a phone's
   keyboard, late growth): none lost or doubled a message, or moved the text. L3.4 adds the cases the passes
-  found missing, `LoadMore`'s own test, and a short first page to S18.
+  found missing, `LoadMore`'s own test, and a short first page to S19.
 
 ## L4 — The wait by the Run
 
@@ -1122,8 +1122,9 @@ reply, none after.
 - `[N:ai]` The plan's Rules and Design passes ran; their findings stand in the Shape. The two worth keeping:
   `extend` could close over a gap for good after two asks over lost reads, and the domain already named the
   started Run.
-- `[N:ai]` The code comes before the owner's answer on this Shape, on a branch not pushed. The words in bold
-  of `Decisions:` 6 wait for that answer, on a card.
+- `[N:ai]` The code came before the owner's answer on this Shape, on a branch not pushed.
+- `[D]` 2027-01-02: the plans of L4 and L5 are taken (the owner's pick on a card, 07:48 UTC), and the rule
+  gains the words in bold of `Decisions:` 6 (L4.6).
 - `[N:ai]` L4.4 (REVIEW): the Hunt found no loss in 2400 random runs with retries and writes landing
   mid-read. `isStarted` narrows as `isActive` does, the two calls stand once in the shared fixtures, and
   `architecture.md` tells the new wait.
@@ -1190,7 +1191,7 @@ The phone's width was played before the last revision of the loop, the desktop's
 | `isCovered` | the same file | `extend`, there |
 | `join`, was `extend`: none where the page does not join | the same file | itself |
 | `readPage`, was `readNewest`; `readDown` | the same file, in the layer | `readAgain`, there |
-| S19 | `ai-docs/regression.md` | S18 |
+| S20 | `ai-docs/regression.md` | S19 |
 
 ```ts
 /** `read` with the held messages from its cursor on; none under L4's two guards. */
@@ -1245,11 +1246,11 @@ asked for kept by a spy and asserted:
   `query-result-drawn-in-every-outcome` — decided
 - `[N:ai] Assumed:` the pages are asked for one after another, as each names the next — decided
 
-**Visible check:** S19 of `ai-docs/regression.md`: S18's chat in two tabs, one scrolled up to its middle, 40
+**Visible check:** S20 of `ai-docs/regression.md`: S19's chat in two tabs, one scrolled up to its middle, 40
 messages put into the database, that tab shown again: two `GET …/messages`, the text in sight stays, every
 message once.
 
-**Commit:** `:sparkles: feat(chat-history): L5.2 Fill a gap down to the held page`: the query, its cases, S19.
+**Commit:** `:sparkles: feat(chat-history): L5.2 Fill a gap down to the held page`: the query, its cases, S20.
 
 ### Notes
 
@@ -1294,8 +1295,6 @@ message once.
   part starts anew each time; a cut at the oldest held message would end both — `readDown` — open
 - With `chat-list` merged, an open chat that waits is read twice every 2 s, by the panel's `GetChat` and here
   by its Run — `ListMessages`, `GetChat` — open
-- The wider case of `api-call-derived-from-its-endpoint`, a second endpoint that only decides whether to ask,
-  waits for the owner's answer — L4's `Decisions:` 6 — open
 - An older page that finds the chat gone does not make the chat read again — `OlderMessages` — open
 - A page of a chat with many newer messages of other chats above it may walk `messages_pkey` backward (a
   run on Postgres 16, 40,000 rows), as `chat-pages` left open for `chats` — `message.table.ts` — open
