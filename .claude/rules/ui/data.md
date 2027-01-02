@@ -38,8 +38,9 @@ paths:
   - an answer the interface must reshape (a field of its own in each record, the answers of two
     endpoints joined): its `success` is the interface's model and it calls a repository;
   - a query that joins what it last held to what the endpoint now answers, in one call or several
-    (the newest lines of an order, joined to those read before): its `success` is the endpoint's and
-    it calls the client;
+    (the newest lines of an order, joined to those read before), a call of another endpoint that only
+    decides whether to ask included, an error it settles itself left out of its `error`: its `success`
+    is the endpoint's and it calls the client;
   - a `Command` whose success a query shows before its next read, that value built from what the
     query last held (a line the api took, joined after the order's lines), as the `writes` of a
     `CommandService` is given the answer and the args alone: its `success` is the query's;

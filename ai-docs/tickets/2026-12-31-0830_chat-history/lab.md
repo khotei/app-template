@@ -1122,8 +1122,9 @@ reply, none after.
 - `[N:ai]` The plan's Rules and Design passes ran; their findings stand in the Shape. The two worth keeping:
   `extend` could close over a gap for good after two asks over lost reads, and the domain already named the
   started Run.
-- `[N:ai]` The code comes before the owner's answer on this Shape, on a branch not pushed. The words in bold
-  of `Decisions:` 6 wait for that answer, on a card.
+- `[N:ai]` The code came before the owner's answer on this Shape, on a branch not pushed.
+- `[D]` 2027-01-02: the plans of L4 and L5 are taken (the owner's pick on a card, 07:48 UTC), and the rule
+  gains the words in bold of `Decisions:` 6 (L4.6).
 - `[N:ai]` L4.4 (REVIEW): the Hunt found no loss in 2400 random runs with retries and writes landing
   mid-read. `isStarted` narrows as `isActive` does, the two calls stand once in the shared fixtures, and
   `architecture.md` tells the new wait.
@@ -1158,8 +1159,6 @@ reply, none after.
   the Map
 - With `chat-list` merged, an open chat that waits is read twice every 2 s, by the panel's `GetChat` and here
   by its Run — `ListMessages`, `GetChat` — open
-- The wider case of `api-call-derived-from-its-endpoint`, a second endpoint that only decides whether to ask,
-  waits for the owner's answer — L4's `Decisions:` 6 — open
 - An older page that finds the chat gone does not make the chat read again — `OlderMessages` — open
 - A page of a chat with many newer messages of other chats above it may walk `messages_pkey` backward (a
   run on Postgres 16, 40,000 rows), as `chat-pages` left open for `chats` — `message.table.ts` — open
