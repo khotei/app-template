@@ -97,7 +97,7 @@ before you write one.
 - Compare errors with `assertSchemaEquals`. `deepStrictEqual` passes two errors with different
   fields, and `Equal.equals` fails at random on equal ones under Bun.
 - The tests of one file run at the same time. Do not share state between them.
-- To interrupt code at a chosen point, use `holdCall` and `interruptWhileHeld` of the chat module.
+- To interrupt code at a chosen point, use `holdCall` and `interruptWhileHeld` of `packages/testing`.
 - A test that fails now and then has found a race. Look for it; do not repeat the test until it
   passes.
 - See a test fail once. For a bug, write the failing test first, then the fix.

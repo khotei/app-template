@@ -64,7 +64,8 @@ export class RunMover extends Context.Service<
         yield* fail(run, Cause.fail(error))
         return yield* error
       }
-      if (!RunPolicy.isQueued(run)) return yield* new RunFinishedError({ id: run.id })
+      if (!RunPolicy.isQueued(run))
+        return yield* new RunFinishedError({ id: run.id, status: run.status })
 
       return yield* runs.update(RunFactory.moveToStarted(run), { status: [run.status] })
     })

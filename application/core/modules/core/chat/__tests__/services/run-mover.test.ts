@@ -90,7 +90,11 @@ describe('RunMover', () => {
 
         const error = yield* mover.start(run).pipe(Effect.flip)
 
-        assertSchemaEquals(RunFinishedError, error, new RunFinishedError({ id: run.id }))
+        assertSchemaEquals(
+          RunFinishedError,
+          error,
+          new RunFinishedError({ id: run.id, status: run.status }),
+        )
         assert.deepStrictEqual(yield* updates, [])
       }).pipe(Effect.provide(layer))
     })
@@ -140,7 +144,11 @@ describe('RunMover', () => {
 
         const error = yield* mover.cancel(where).pipe(Effect.flip)
 
-        assertSchemaEquals(RunFinishedError, error, new RunFinishedError({ id: completedRun.id }))
+        assertSchemaEquals(
+          RunFinishedError,
+          error,
+          new RunFinishedError({ id: completedRun.id, status: completedRun.status }),
+        )
         assert.deepStrictEqual(yield* updates, [])
       }).pipe(Effect.provide(layer))
     })

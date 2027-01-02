@@ -18,7 +18,13 @@ import {
   queuedRun,
   withNewest,
 } from '@app-template/domain/chat/testing'
-import { assertSchemaEquals, isUuidV7, ranWith } from '@app-template/packages/testing'
+import {
+  assertSchemaEquals,
+  holdCall,
+  interruptWhileHeld,
+  isUuidV7,
+  ranWith,
+} from '@app-template/packages/testing'
 
 import { recordMessages } from '#aws/queue/testing'
 import type { RunUpdateWhere, RunWhere } from '#chat/infra/data/run.repository'
@@ -37,7 +43,7 @@ import {
   stubChatRead,
 } from '#testing/chat/chat-repository.test-fake'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
-import { holdCall, idsOf, interruptWhileHeld } from '#testing/chat/chat.test-util'
+import { idsOf } from '#testing/chat/chat.test-util'
 import { UserLlmUsageLimiter } from '#usage'
 
 /** The chat a retry is for: its newest Run failed. */

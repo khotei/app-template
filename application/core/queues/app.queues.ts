@@ -1,7 +1,7 @@
 import { Context, Layer } from 'effect'
 
 import { type ByQueue, Queues } from '#aws/queue'
-import { ReplyToMessageUseCase, TitleChatUseCase } from '#chat'
+import { ReplyRunFlow, ReplyToMessageUseCase, TitleChatUseCase } from '#chat'
 import { ChatInitializedQueue, MessageRetriedQueue, UserMessageCreatedQueue } from '#chat/queues'
 import { AppEnv } from '#config'
 import { ChatInitializedHandler } from '#queues/chat/chat-initialized.handler'
@@ -24,7 +24,7 @@ export const AppQueues = Queues.make(
   .handle(UserMessageCreatedQueue, (event) => ReplyToMessageHandler.handle(event))
   .handle(MessageRetriedQueue, (event) => ReplyToMessageHandler.handle(event))
   .handle(ChatInitializedQueue, (event) => ChatInitializedHandler.handle(event))
-  .provide(Layer.mergeAll(ReplyToMessageUseCase.layer, TitleChatUseCase.layer))
+  .provide(Layer.mergeAll(ReplyRunFlow.layer, ReplyToMessageUseCase.layer, TitleChatUseCase.layer))
 
 /** The URL of each queue of `AppQueues` in a process, by its name. */
 export class AppQueueUrls extends Context.Service<

@@ -16,15 +16,19 @@ call the model; the api never does.
 ## What is sent, and when
 
 A user asks in a chat, and a worker picks the question up ([aws.md › Queues](aws.md#queues)).
-`ReplyToMessageUseCase` then works in this order:
+`ReplyRunFlow` moves the Run, the record of the work of answering this question, and
+`ReplyToMessageUseCase` does that work, in this order:
 
-1. It marks the Run, the record of the work of answering this question, as `started`.
-2. It reads the chat's stored messages and builds the prompt: fixed instructions first, then every
-   message in order. The model keeps nothing between requests, so each one carries the conversation.
-3. It asks for the reply and waits for the whole answer. Meanwhile it checks the Run every two
-   seconds, and closes the request if the user has cancelled.
-4. It compacts the chat if it has grown too long, as the next section tells.
-5. In one short transaction it stores the reply and marks the Run `completed`.
+1. The flow marks the Run as `started` and hands it to the use case.
+2. The use case reads the chat's stored messages and builds the prompt: fixed instructions first,
+   then every message in order. The model keeps nothing between requests, so each one carries the
+   conversation.
+3. It asks for the reply and waits for the whole answer. Meanwhile the flow checks the Run every
+   two seconds, and closes the request if the user has cancelled.
+4. It makes the chat's compaction if that has grown too long, as the next section tells, and returns
+   both.
+5. In one short transaction the flow stores the reply and the compaction, and marks the Run
+   `completed`. An error marks it `failed`.
 
 A question that never got a reply stays in the conversation, followed by a short label such as
 `[The user stopped this request before it was answered]`. Without it the model would see two

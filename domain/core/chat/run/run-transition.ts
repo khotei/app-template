@@ -37,11 +37,11 @@ export class RunTransition {
   ): Effect.Effect<CompletedRun, RunFinishedError> =>
     RunPolicy.isStarted(run)
       ? Effect.succeed(RunFactory.moveToCompleted(run, reply))
-      : Effect.fail(new RunFinishedError({ id: run.id }))
+      : Effect.fail(new RunFinishedError({ id: run.id, status: run.status }))
 
   /** The active `run` cancelled; one that has ended is refused, `RunFinishedError`. */
   static readonly cancelRun = (run: Run): Effect.Effect<CancelledRun, RunFinishedError> =>
     RunPolicy.isActive(run)
       ? Effect.succeed(RunFactory.moveToCancelled(run))
-      : Effect.fail(new RunFinishedError({ id: run.id }))
+      : Effect.fail(new RunFinishedError({ id: run.id, status: run.status }))
 }

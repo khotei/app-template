@@ -11,7 +11,13 @@ import {
   owner,
   queuedRun,
 } from '@app-template/domain/chat/testing'
-import { isUuidV7, ranWith, recordLogs } from '@app-template/packages/testing'
+import {
+  holdCall,
+  interruptWhileHeld,
+  isUuidV7,
+  ranWith,
+  recordLogs,
+} from '@app-template/packages/testing'
 
 import { layerMessageQueueTest, recordMessages } from '#aws/queue/testing'
 import { ChatInitialized, UserMessageCreated } from '#chat/infra/queues/chat.events'
@@ -30,7 +36,7 @@ import {
   recordRunWrites,
 } from '#testing/chat/chat-repository.test-fake'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
-import { holdCall, idsOf, interruptWhileHeld } from '#testing/chat/chat.test-util'
+import { idsOf } from '#testing/chat/chat.test-util'
 import { UserLlmUsageLimiter } from '#usage'
 
 const create = Effect.fnUntraced(function* (title: Option.Option<ChatTitle> = Option.none()) {
@@ -229,6 +235,33 @@ describe('CreateChatUseCase', () => {
               runs: { ...recordRunWrites().mock, getOne: () => Effect.succeed(queuedRun) },
             },
             { ...limitsPassing, queue: layerRefusingQueueTest() },
+          ),
+          logger,
+        ]),
+      )
+    })
+
+    it.effect('whose every send dies returns the chat with its Run failed', () => {
+      const { logs, layer: logger } = recordLogs()
+      const queue = layerMessageQueueTest(chatQueues, () => Effect.die('the client is gone'))
+      return Effect.gen(function* () {
+        const created = yield* create()
+
+        const run = yield* Effect.fromOption(created.run)
+        assert.instanceOf(run, FailedRun)
+        assert.include(run.failure.cause, 'the client is gone')
+        assert.deepStrictEqual(logs, [
+          { annotations: {}, level: 'Info', message: 'chat initialization skipped' },
+        ])
+      }).pipe(
+        Effect.provide([
+          layerChatTest(
+            {
+              chats: Struct.pick(recordChatWrites().mock, ['insert']),
+              messages: recordMessageWrites().mock,
+              runs: { ...recordRunWrites().mock, getOne: () => Effect.succeed(queuedRun) },
+            },
+            { ...limitsPassing, queue },
           ),
           logger,
         ]),

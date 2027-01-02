@@ -32,8 +32,8 @@ line for a reply that went well. These are the ones to look for:
 |---|---|
 | `message not queued` | SQS refused the event: the Run is `failed`, or a new chat stays untitled |
 | `queue message does not decode` | the event is unreadable; the Run stays active until a Cancel |
-| `reply failed` | the language model failed, or an earlier worker died |
-| `reply skipped` | the Run had ended, or its chat is gone |
+| `run failed` | the language model failed, or an earlier worker died |
+| `run skipped` | the Run has ended, or its chat is gone |
 | `queue message failed` | the handler crashed; the queue delivers the event again |
 | `usage priced by defaults` | harmless: no price is stored yet; `make llm-prices` stores them |
 

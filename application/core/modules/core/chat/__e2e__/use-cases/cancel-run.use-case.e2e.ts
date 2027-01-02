@@ -2,9 +2,8 @@ import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Deferred, Effect, Exit, Fiber, Layer, Option, Stream, Struct } from 'effect'
 import { TestClock } from 'effect/testing'
 
-import { RunFinishedError } from '@app-template/domain/chat'
 import { chat, chatId, firstMessage, owner, queuedRun } from '@app-template/domain/chat/testing'
-import { assertSchemaEquals } from '@app-template/packages/testing'
+import { holdCall } from '@app-template/packages/testing'
 
 import { recordMessages } from '#aws/queue/testing'
 import { ChatAssistant } from '#chat/infra/adapters/chat-assistant.llm'
@@ -13,8 +12,7 @@ import { MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
 import { ChatContextTokensLimit } from '#chat/infra/settings/chat-context-tokens-limit'
 import { UserRunLimit } from '#chat/infra/settings/user-run-limit'
-import { ChatCompactor } from '#chat/services/chat-compactor'
-import { ChatContextReader } from '#chat/services/chat-context-reader'
+import { ReplyRunFlow } from '#chat/services/reply-run-flow'
 import { RunMover } from '#chat/services/run-mover'
 import { AskMessageUseCase } from '#chat/use-cases/ask-message.use-case'
 import { CancelRunUseCase } from '#chat/use-cases/cancel-run.use-case'
@@ -29,18 +27,17 @@ import {
   layerAnthropicTest,
 } from '#llm/testing'
 import { chatQueues } from '#testing/chat/chat-queue.test-fake'
-import { holdCall } from '#testing/chat/chat.test-util'
-import { storeAsked } from '#testing/chat/e2e/chat.test-util'
-import { LlmUsageGlobalBudget, UserLlmUsageLimit, UserLlmUsageMeter } from '#usage'
+import { handleAsked, storeAsked } from '#testing/chat/e2e/chat.test-util'
+import { LlmUsageGlobalBudget, UserLlmUsageLimit } from '#usage'
 
 const where = { chatId, id: queuedRun.id, userId: owner }
 
 /** The model's whole answer. */
 const sure = Effect.sync(() => buildAnthropicAnswer('Sure.'))
 
-/** The reply over the real units, `hold` run after each read, its mover's too, of a Run started. */
-const layerHeldReplyTest = (hold: Effect.Effect<void>) =>
-  ReplyToMessageUseCase.layerNoDeps.pipe(
+/** The flow of a reply's Run over the real units, `hold` run after each read of a Run started. */
+const layerHeldFlowTest = (hold: Effect.Effect<void>) =>
+  ReplyRunFlow.layerNoDeps.pipe(
     // Fresh, or it is the Cancel's own mover, memoised over the reads that hold nothing.
     Layer.provide(Layer.fresh(RunMover.layerNoDeps)),
     Layer.updateService(RunRepository, (runs) => ({
@@ -51,24 +48,19 @@ const layerHeldReplyTest = (hold: Effect.Effect<void>) =>
           .pipe(Effect.tap((run) => (run.status === 'started' ? hold : Effect.void))),
     })),
     Layer.provide([
-      ChatContextReader.layer,
-      ChatCompactor.layer,
       ChatRepository.layer,
       MessageRepository.layer,
       RunRepository.layer,
       DbTransaction.layer,
-      UserLlmUsageMeter.layer,
     ]),
   )
 
 /**
- * The Cancel, the ask and `replies` over Postgres, no limit bounding the user, `answer` the model.
+ * The Cancel, the ask, the reply and `flow` over Postgres, no limit bounding the user, `answer` the
+ * model.
  */
-const layerCancelRunTest = (
-  answer: Effect.Effect<Response>,
-  replies = ReplyToMessageUseCase.layer,
-) =>
-  Layer.mergeAll(CancelRunUseCase.layer, AskMessageUseCase.layer, replies).pipe(
+const layerCancelRunTest = (answer: Effect.Effect<Response>, flow = ReplyRunFlow.layer) =>
+  Layer.mergeAll(CancelRunUseCase.layer, AskMessageUseCase.layer, ReplyToMessageUseCase.layer).pipe(
     Layer.provide([
       recordMessages(chatQueues).layer,
       ChatAssistant.layer({ replyModel: 'claude-sonnet-5-5', titleModel: 'claude-haiku-5-5' }).pipe(
@@ -79,6 +71,7 @@ const layerCancelRunTest = (
       Layer.succeed(LlmUsageGlobalBudget, Option.none()),
       Layer.succeed(UserRunLimit, Option.none()),
     ]),
+    Layer.provideMerge(flow),
     Layer.provideMerge(
       Layer.mergeAll(ChatRepository.layer, MessageRepository.layer, RunRepository.layer),
     ),
@@ -102,23 +95,21 @@ describe('CancelRunUseCase', () => {
         const answer = Effect.sync(() => buildAnthropicStream([start, ...texts], held))
         return Effect.gen(function* () {
           const asks = yield* AskMessageUseCase
-          const replies = yield* ReplyToMessageUseCase
           const db = yield* DatabaseClient
           yield* storeAsked
-          const worker = yield* Effect.forkChild(Effect.flip(replies.reply(where)))
+          const worker = yield* Effect.forkChild(handleAsked)
           yield* Deferred.await(begun)
 
           yield* cancel
           const next = yield* asks.ask({ id: chat.id, userId: owner }, 'And in Porto?')
           yield* TestClock.adjust('2 seconds')
-          const late = yield* Fiber.join(worker)
+          yield* Fiber.join(worker)
 
           const kept = {
             messages: yield* db.select().from(messageTable),
             runs: yield* db.select().from(runTable),
             usages: yield* db.select().from(llmUsages),
           }
-          assertSchemaEquals(RunFinishedError, late, new RunFinishedError({ id: queuedRun.id }))
           assert.sameMembers(
             Arr.map(kept.messages, ({ id }) => id),
             [firstMessage.id, next.id],
@@ -148,11 +139,10 @@ describe('CancelRunUseCase', () => {
       ({ answer }) => {
         const held = holdCall()
         return Effect.gen(function* () {
-          const replies = yield* ReplyToMessageUseCase
           const db = yield* DatabaseClient
           yield* storeAsked
 
-          const worker = yield* Effect.forkChild(Effect.exit(replies.reply(where)))
+          const worker = yield* Effect.forkChild(Effect.exit(handleAsked))
           yield* held.reached
           yield* cancel
           yield* held.release
@@ -171,7 +161,7 @@ describe('CancelRunUseCase', () => {
             [firstMessage.id],
           )
           assert.isTrue(Exit.hasDies(late))
-        }).pipe(Effect.provide(layerCancelRunTest(answer, layerHeldReplyTest(held.hold))))
+        }).pipe(Effect.provide(layerCancelRunTest(answer, layerHeldFlowTest(held.hold))))
       },
     )
 

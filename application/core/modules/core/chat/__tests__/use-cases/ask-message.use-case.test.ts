@@ -20,7 +20,13 @@ import {
   startedRun,
   withNewest,
 } from '@app-template/domain/chat/testing'
-import { assertSchemaEquals, isUuidV7, ranWith } from '@app-template/packages/testing'
+import {
+  assertSchemaEquals,
+  holdCall,
+  interruptWhileHeld,
+  isUuidV7,
+  ranWith,
+} from '@app-template/packages/testing'
 
 import { layerMessageQueueTest, recordMessages } from '#aws/queue/testing'
 import { UserMessageCreated } from '#chat/infra/queues/chat.events'
@@ -40,7 +46,7 @@ import {
   stubChatRead,
 } from '#testing/chat/chat-repository.test-fake'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
-import { holdCall, idsOf, interruptWhileHeld, runMoves } from '#testing/chat/chat.test-util'
+import { idsOf, runMoves } from '#testing/chat/chat.test-util'
 import { UserLlmUsageLimiter } from '#usage'
 
 /** A chat an ask has reached before. */

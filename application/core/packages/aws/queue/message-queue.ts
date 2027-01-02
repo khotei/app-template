@@ -31,8 +31,8 @@ export type QueueMessageSchema = Schema.Codec<object, unknown>
 /** A queue's service, which its class is the key of: the send of its message. */
 export interface QueueSend<A> {
   /**
-   * Sends `message`, encoded by its schema, to the queue; a send that fails is logged under the
-   * queue's name and the message's fields, and fails with its `QueueError`.
+   * Sends `message`, encoded by its schema, to the queue; a send that fails or dies is logged under
+   * the queue's name and the message's fields, and a refused one fails with its `QueueError`.
    */
   readonly send: (message: A) => Effect.Effect<void, QueueError>
 }
@@ -161,7 +161,7 @@ export class MessageQueue {
       send: Effect.fn('MessageQueue.send')(
         (message: MessageOf<K>) => encode(message),
         Effect.flatMap((body) => sendBody(body)),
-        Effect.tapError((error) => Effect.logError('message not queued', Cause.fail(error))),
+        Effect.tapCause((cause) => Effect.logError('message not queued', cause)),
         (sent, message) => Effect.annotateLogs(sent, { queue: queue.queueName, ...message }),
       ),
     }

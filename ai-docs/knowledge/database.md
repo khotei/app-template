@@ -68,21 +68,21 @@ does this, in order:
 4. After the commit it sends the event `UserMessageCreated`, which holds only ids.
 5. It answers `202` with the message and its Run.
 
-A worker receives the event and
-[`ReplyToMessageUseCase`][reply] continues. It moves the Run to `started` and calls the language
-model. Then, in one transaction, it stores the reply, moves the Run to `completed`, and updates the
-chat if its context was summarised.
+A worker receives the event and [`ReplyRunFlow`][flow] continues. It moves the Run to `started` and
+has `ReplyToMessageUseCase` call the language model. Then, in one transaction, it stores the reply,
+moves the Run to `completed`, and updates the chat if its context was summarised.
 
-[reply]: ../../application/core/modules/core/chat/use-cases/reply-to-message.use-case.ts
+[flow]: ../../application/core/modules/core/chat/services/reply-run-flow.ts
 
 ## Transactions
 
 Rows that make sense only together are written in one transaction: a message with its Run, a reply
 with the Run it completes, a new user with their credential. If any write fails, none is kept.
 
-The use case opens the transaction by passing `transaction.run`, from `DbTransaction`, over the
-function that holds its writes. A repository neither opens one nor takes one as a parameter. Effect
-carries the open connection with the running code, so every query made inside joins it.
+The code that orders the writes, a use case or a Run's flow, opens the transaction by passing
+`transaction.run`, from `DbTransaction`, over the function that holds them. A repository neither
+opens one nor takes one as a parameter. Effect carries the open connection with the running code, so
+every query made inside joins it.
 
 No call to the outside happens inside a transaction. A reply can take minutes, and it would hold a
 database connection for all of them.
@@ -94,9 +94,11 @@ completed. The user can cancel it while queued or started. It fails when the eve
 or on an error, and a retry of a failed Run makes a new one](../images/run-states.png)
 
 `queued` and `started` are the active statuses. The other three are final: no move leaves them.
-[`RunMover`](../../application/core/modules/core/chat/services/run-mover.ts) makes every move after
-the insert. The table itself refuses a `failed` Run with no failure, or a `completed` one with no
-reply.
+[`RunFlow`](../../application/core/kernel/runs/run-flow.ts) decides when a Run starts, completes and
+fails, the same for every kind of Run.
+[`RunMover`](../../application/core/modules/core/chat/services/run-mover.ts) writes every move of a
+chat's Runs after the insert, the user's Cancel too. The table itself refuses a `failed` Run
+with no failure, or a `completed` one with no reply.
 
 ## Guards
 
@@ -147,7 +149,7 @@ The event is sent after the commit, never inside the transaction. A worker is fa
 earlier could arrive before the rows exist, or announce rows that were rolled back. The api finishes
 the ask even if the browser disconnects, so a closed tab cannot stop it between the two steps.
 
-The queue may refuse the event. The use case then moves the Run to `failed` at once, and the user
+The queue may refuse the event. The Run's flow then moves the Run to `failed` at once, and the user
 sees a failed message they can retry. A lost title event is only logged, and the chat stays
 untitled.
 

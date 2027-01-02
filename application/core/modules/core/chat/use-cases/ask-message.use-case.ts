@@ -1,4 +1,4 @@
-import { Cause, Context, Effect, Layer, Struct, type Types } from 'effect'
+import { Context, Effect, Layer, Struct, type Types } from 'effect'
 
 import {
   type AskLimitError,
@@ -17,8 +17,8 @@ import { MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
 import { UserMessageCreated } from '#chat/infra/queues/chat.events'
 import { UserMessageCreatedQueue } from '#chat/infra/queues/chat.queues'
+import { ReplyRunFlow } from '#chat/services/reply-run-flow'
 import { RunLimiter } from '#chat/services/run-limiter'
-import { RunMover } from '#chat/services/run-mover'
 import { DbTransaction } from '#db'
 
 /** The chat the user asks in, by its id, of the user `userId` names. */
@@ -31,8 +31,8 @@ export class AskMessageUseCase extends Context.Service<
     /**
      * Asks the chat `where` names for a reply to `text`: reads the chat, checks it, then the limits
      * on an ask, then stores the message with its queued Run in one transaction, then sends the
-     * message's event; returns the message with the Run sent or, where SQS refused the event, failed
-     * with the refusal's full text, or as stored if it ended meanwhile.
+     * message's event; returns the message with the Run sent or, where the event was not sent, failed
+     * with the full text of why, or as stored if it ended meanwhile.
      */
     readonly ask: (
       where: AskMessageWhere,
@@ -45,7 +45,7 @@ export class AskMessageUseCase extends Context.Service<
     const messages = yield* MessageRepository
     const runs = yield* RunRepository
     const limiter = yield* RunLimiter
-    const mover = yield* RunMover
+    const flow = yield* ReplyRunFlow
     const transaction = yield* DbTransaction
     const userMessages = yield* UserMessageCreatedQueue
 
@@ -76,11 +76,7 @@ export class AskMessageUseCase extends Context.Service<
         messageId: message.id,
         runId: message.run.id,
       })
-      // Unheard, the Run would stay queued.
-      const sent = yield* userMessages.send(event).pipe(
-        Effect.as(message.run),
-        Effect.catchTag('QueueError', (error) => mover.fail(message.run, Cause.fail(error))),
-      )
+      const sent = yield* userMessages.send(event).pipe(flow.withSend(message.run))
       return yield* MessageFactory.buildUserMessage(sent, message)
     }, Effect.uninterruptible)
 
@@ -91,7 +87,7 @@ export class AskMessageUseCase extends Context.Service<
   static readonly layer = this.layerNoDeps.pipe(
     Layer.provide([
       RunLimiter.layer,
-      RunMover.layer,
+      ReplyRunFlow.layer,
       ChatRepository.layer,
       MessageRepository.layer,
       RunRepository.layer,

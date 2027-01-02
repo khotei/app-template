@@ -52,7 +52,11 @@ describe('CancelRunUseCase', () => {
       Effect.gen(function* () {
         const error = yield* cancel.pipe(Effect.flip)
 
-        assertSchemaEquals(RunFinishedError, error, new RunFinishedError({ id: completedRun.id }))
+        assertSchemaEquals(
+          RunFinishedError,
+          error,
+          new RunFinishedError({ id: completedRun.id, status: completedRun.status }),
+        )
       }).pipe(
         Effect.provide(layerChatTest({ runs: { getOne: () => Effect.succeed(completedRun) } })),
       ),
