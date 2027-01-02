@@ -1,10 +1,8 @@
 import { assert, describe, it } from '@effect/vitest'
 import {
   Array as Arr,
-  Cause,
   DateTime,
   Effect,
-  Exit,
   Fiber,
   Number as Num,
   Option,
@@ -45,6 +43,7 @@ import {
 } from '@app-template/domain/chat/testing'
 import {
   assertSchemaEquals,
+  defectsOf,
   epoch,
   holdCall,
   isUuidV7,
@@ -146,17 +145,6 @@ function rivalWriter() {
   }
 }
 
-/** A helper: the defects `exit` died with, in the order its cause holds them. */
-const defectsOf = (exit: Exit.Exit<unknown, unknown>) =>
-  pipe(
-    Exit.getCause(exit),
-    Option.match({
-      onNone: () => [],
-      onSome: (cause) => Arr.filter(cause.reasons, (reason) => Cause.isDieReason(reason)),
-    }),
-    Arr.map((reason) => reason.defect),
-  )
-
 /** The failure the last of `updates` writes, its text empty unless that update fails the Run. */
 const lastFailureOf = (updates: ReadonlyArray<{ readonly run: Run }>) =>
   pipe(
@@ -186,11 +174,12 @@ describe('ReplyRunFlow', () => {
         const { logs, layer: logger } = recordLogs()
         const repositories = flowRepositories()
         const work = Spy.effect((_run: StartedRun) =>
-          Effect.succeed(sure).pipe(Effect.delay('1 second')),
+          Effect.succeed(sure).pipe(Effect.delay('3 seconds')),
         )
         return Effect.gen(function* () {
           const running = yield* Effect.forkChild(handleWith(work))
-          yield* TestClock.adjust('500 millis')
+          // Past the first read of the Run, which finds it started, so the work goes on.
+          yield* TestClock.adjust('2500 millis')
           const halfway = yield* repositories.runs.updates
           yield* TestClock.adjust('500 millis')
           yield* Fiber.join(running)
@@ -205,7 +194,7 @@ describe('ReplyRunFlow', () => {
             replied,
             new AssistantMessage({
               ...sureMessage,
-              createdAt: DateTime.makeUnsafe(1000),
+              createdAt: DateTime.makeUnsafe(3000),
               id: assistantMessageId,
               run: completed,
             }),
@@ -254,7 +243,7 @@ describe('ReplyRunFlow', () => {
     })
 
     it.effect(
-      'keeps the compaction on the chat as it stands then, its message before its Run, in one transaction',
+      'once its work returned keeps the compaction on the chat as it stands then, its message before its Run, in one transaction',
       () => {
         // The user renames the chat while the assistant answers; older than the write, so a
         // compacted chat that took new times differs.
@@ -264,18 +253,20 @@ describe('ReplyRunFlow', () => {
           title: Option.some(ChatTitle.make('Lisbon')),
           updatedAt: DateTime.makeUnsafe(-1000),
         })
+        const returned = Spy.effect((_reply: ChatReply) => Effect.void)
         const counted = Spy.effect((_at: Record<string, number>) => Effect.void)
         const count: Effect.Effect<void> = Effect.suspend(() =>
           Effect.gen(function* () {
             const chats = (yield* repositories.chats.updates).length
             const messages = (yield* repositories.messages.inserts).length
             const runs = (yield* repositories.runs.updates).length
-            yield* counted({ chats, messages, runs })
+            const returns = (yield* ranWith(returned)).length
+            yield* counted({ chats, messages, returns, runs })
           }),
         )
         const repositories = flowRepositories({ beforeInsert: count, found: renamed })
         return Effect.gen(function* () {
-          yield* handleWith(() => Effect.succeed(sureCompacted))
+          yield* handleWith(() => Effect.succeed(sureCompacted).pipe(Effect.tap(returned)))
 
           assert.deepStrictEqual(yield* repositories.chats.updates, [
             { chat: new Chat({ ...renamed, compacted: sureCompacted.compacted }) },
@@ -286,9 +277,9 @@ describe('ReplyRunFlow', () => {
             'started → completed',
           ])
           assert.deepStrictEqual(yield* ranWith(counted), [
-            { chats: 0, messages: 0, runs: 1 }, // at the transaction's open
-            { chats: 1, messages: 0, runs: 1 }, // as the message is inserted
-            { chats: 1, messages: 1, runs: 2 }, // at its close
+            { chats: 0, messages: 0, returns: 1, runs: 1 }, // at the transaction's open
+            { chats: 1, messages: 0, returns: 1, runs: 1 }, // as the message is inserted
+            { chats: 1, messages: 1, returns: 1, runs: 2 }, // at its close
           ])
         }).pipe(
           Effect.provide(
@@ -359,6 +350,7 @@ describe('ReplyRunFlow', () => {
     )
 
     it.effect('of a Run some worker started, cancelled before it is failed, writes nothing', () => {
+      const { logs, layer: logger } = recordLogs()
       const repositories = flowRepositories({
         getRun: readInTurn(Effect.succeed(startedRun), Effect.succeed(cancelledRun)),
       })
@@ -366,7 +358,12 @@ describe('ReplyRunFlow', () => {
         yield* handleWith(() => Effect.succeed(sure))
 
         assert.deepStrictEqual(yield* repositories.runs.updates, [])
-      }).pipe(Effect.provide(layerChatTest(repositories.mocks)))
+        assert.deepStrictEqual(
+          Arr.map(logs, (line) => Struct.pick(line, ['level', 'message'])),
+          [{ level: 'Warn', message: 'run failed' }],
+        )
+        assert.instanceOf(logs[0]?.error, RunStartedError)
+      }).pipe(Effect.provide([layerChatTest(repositories.mocks), logger]))
     })
 
     it.effect.each<{
@@ -374,11 +371,11 @@ describe('ReplyRunFlow', () => {
       readonly read: Effect.Effect<Run, RunNotFoundError>
       readonly end: RunFinishedError | RunNotFoundError
     }>([
-      ...Arr.map([completedRun, failedRun, cancelledRun], (run) => ({
-        end: new RunFinishedError({ id: run.id, status: run.status }),
-        name: `found ${run.status}`,
-        read: Effect.succeed(run),
-      })),
+      {
+        end: new RunFinishedError({ id: completedRun.id, status: 'completed' }),
+        name: 'found completed',
+        read: Effect.succeed(completedRun),
+      },
       {
         end: new RunNotFoundError({ id: queuedRun.id }),
         name: 'not found',

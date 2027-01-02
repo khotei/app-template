@@ -27,7 +27,7 @@ import {
   layerAnthropicTest,
 } from '#llm/testing'
 import { chatQueues } from '#testing/chat/chat-queue.test-fake'
-import { storeAsked } from '#testing/chat/e2e/chat.test-util'
+import { handleAsked, storeAsked } from '#testing/chat/e2e/chat.test-util'
 import { LlmUsageGlobalBudget, UserLlmUsageLimit } from '#usage'
 
 const where = { chatId, id: queuedRun.id, userId: owner }
@@ -56,7 +56,8 @@ const layerHeldFlowTest = (hold: Effect.Effect<void>) =>
   )
 
 /**
- * The Cancel, the ask and `replies` over Postgres, no limit bounding the user, `answer` the model.
+ * The Cancel, the ask, the reply and `flow` over Postgres, no limit bounding the user, `answer` the
+ * model.
  */
 const layerCancelRunTest = (answer: Effect.Effect<Response>, flow = ReplyRunFlow.layer) =>
   Layer.mergeAll(CancelRunUseCase.layer, AskMessageUseCase.layer, ReplyToMessageUseCase.layer).pipe(
@@ -77,12 +78,6 @@ const layerCancelRunTest = (answer: Effect.Effect<Response>, flow = ReplyRunFlow
     Layer.provideMerge(DatabaseClientTest),
   )
 
-const reply = Effect.gen(function* () {
-  const flow = yield* ReplyRunFlow
-  const replies = yield* ReplyToMessageUseCase
-  yield* flow.withHandle(where, (run) => replies.reply(run))
-})
-
 const cancel = Effect.gen(function* () {
   const cancels = yield* CancelRunUseCase
   return yield* cancels.cancel(where)
@@ -102,7 +97,7 @@ describe('CancelRunUseCase', () => {
           const asks = yield* AskMessageUseCase
           const db = yield* DatabaseClient
           yield* storeAsked
-          const worker = yield* Effect.forkChild(reply)
+          const worker = yield* Effect.forkChild(handleAsked)
           yield* Deferred.await(begun)
 
           yield* cancel
@@ -147,7 +142,7 @@ describe('CancelRunUseCase', () => {
           const db = yield* DatabaseClient
           yield* storeAsked
 
-          const worker = yield* Effect.forkChild(Effect.exit(reply))
+          const worker = yield* Effect.forkChild(Effect.exit(handleAsked))
           yield* held.reached
           yield* cancel
           yield* held.release

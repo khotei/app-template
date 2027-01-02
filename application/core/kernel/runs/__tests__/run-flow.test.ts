@@ -1,8 +1,14 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Cause, Data, Effect, Exit, Fiber, Option, pipe, Struct } from 'effect'
+import { Array as Arr, Cause, Data, Effect, Exit, Fiber, Struct } from 'effect'
 import { Spy, TestClock } from 'effect/testing'
 
-import { holdCall, interruptWhileHeld, ranWith, recordLogs } from '@app-template/packages/testing'
+import {
+  defectsOf,
+  holdCall,
+  interruptWhileHeld,
+  ranWith,
+  recordLogs,
+} from '@app-template/packages/testing'
 
 import { RunFlow, type RunStore } from '#runs/run-flow'
 
@@ -86,17 +92,6 @@ function recordStore({
   }
 }
 
-/** A helper: the defects `exit` died with, in the order its cause holds them. */
-const defectsOf = (exit: Exit.Exit<unknown, unknown>) =>
-  pipe(
-    Exit.getCause(exit),
-    Option.match({
-      onNone: () => [],
-      onSome: (cause) => Arr.filter(cause.reasons, (reason) => Cause.isDieReason(reason)),
-    }),
-    Arr.map((reason) => reason.defect),
-  )
-
 describe('RunFlow.make', () => {
   describe('withHandle', () => {
     it.effect(
@@ -104,9 +99,14 @@ describe('RunFlow.make', () => {
       () => {
         const { logs, layer: logger } = recordLogs()
         const { completions, failures, flow, starts } = recordStore()
-        const work = Spy.effect((_run: unknown) => Effect.succeed('the answer'))
+        // Past the first read of the Run, which finds it started, so the work goes on.
+        const work = Spy.effect((_run: unknown) =>
+          Effect.succeed('the answer').pipe(Effect.delay('3 seconds')),
+        )
         return Effect.gen(function* () {
-          yield* flow.withHandle(id, work)
+          const running = yield* Effect.forkChild(flow.withHandle(id, work))
+          yield* TestClock.adjust('3 seconds')
+          yield* Fiber.join(running)
 
           assert.deepStrictEqual(yield* starts, [id])
           assert.deepStrictEqual(yield* ranWith(work), [started])
@@ -215,18 +215,61 @@ describe('RunFlow.make', () => {
       })
     })
 
-    it.effect('interrupted while the Run completes completes it, failing nothing', () => {
+    it.effect(
+      'interrupted while the Run completes completes it, failing nothing, logged once',
+      () => {
+        const held = holdCall()
+        const { logs, layer: logger } = recordLogs()
+        const { completions, failures, flow } = recordStore({ complete: held.hold })
+        return Effect.gen(function* () {
+          yield* interruptWhileHeld(
+            held,
+            flow.withHandle(id, () => Effect.succeed('the answer')),
+          )
+
+          assert.deepStrictEqual(yield* completions, [{ result: 'the answer', run: started }])
+          assert.deepStrictEqual(yield* failures, [])
+          assert.deepStrictEqual(logs, [
+            { annotations: {}, level: 'Warn', message: 'run interrupted' },
+          ])
+        }).pipe(Effect.provide(logger))
+      },
+    )
+
+    it.effect('interrupted while a completion that dies runs fails the Run, logged once', () => {
       const held = holdCall()
-      const { completions, failures, flow } = recordStore({ complete: held.hold })
+      const { logs, layer: logger } = recordLogs()
+      const { failures, flow } = recordStore({
+        complete: held.hold.pipe(Effect.andThen(Effect.die(databaseDown))),
+      })
       return Effect.gen(function* () {
         yield* interruptWhileHeld(
           held,
           flow.withHandle(id, () => Effect.succeed('the answer')),
         )
 
-        assert.deepStrictEqual(yield* completions, [{ result: 'the answer', run: started }])
-        assert.deepStrictEqual(yield* failures, [])
-      })
+        assert.deepStrictEqual(yield* failures, [{ reason: databaseDown, run: started }])
+        assert.deepStrictEqual(logs, [
+          { annotations: {}, level: 'Warn', message: 'run interrupted' },
+        ])
+      }).pipe(Effect.provide(logger))
+    })
+
+    it.effect('interrupted while the Run its work died in is failed is logged once', () => {
+      const held = holdCall()
+      const { logs, layer: logger } = recordLogs()
+      const { failures, flow } = recordStore({ fail: held.hold.pipe(Effect.as(failed)) })
+      return Effect.gen(function* () {
+        yield* interruptWhileHeld(
+          held,
+          flow.withHandle(id, () => Effect.die(exploded)),
+        )
+
+        assert.deepStrictEqual(yield* failures, [{ reason: exploded, run: started }])
+        assert.deepStrictEqual(logs, [
+          { annotations: {}, level: 'Warn', message: 'run interrupted' },
+        ])
+      }).pipe(Effect.provide(logger))
     })
 
     it.effect(
@@ -250,7 +293,7 @@ describe('RunFlow.make', () => {
       },
     )
 
-    it.effect('logs the defect of work that dies as its ended Run ends it', () => {
+    it.effect('logs that its work died as its ended Run ended it', () => {
       const { logs, layer: logger } = recordLogs()
       const { flow } = recordStore({ isStarted: Effect.succeed(false) })
       return Effect.gen(function* () {
@@ -324,8 +367,11 @@ describe('RunFlow.make', () => {
         return Effect.gen(function* () {
           const exit = yield* flow.withHandle(id, () => work).pipe(Effect.exit)
 
+          const [first, second, ...others] = defectsOf(exit)
+          assert.strictEqual(first, reason)
+          assert.strictEqual(second, databaseDown)
+          assert.deepStrictEqual(others, [])
           // No typed failure is left to end the handling by, so the queue keeps the message.
-          assert.deepStrictEqual(defectsOf(exit), [reason, databaseDown])
           assert.isFalse(Exit.hasFails(exit))
           assert.deepStrictEqual(logs, [])
         }).pipe(Effect.provide(logger))

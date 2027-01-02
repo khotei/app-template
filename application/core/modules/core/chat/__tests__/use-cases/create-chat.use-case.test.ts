@@ -241,6 +241,33 @@ describe('CreateChatUseCase', () => {
       )
     })
 
+    it.effect('whose every send dies returns the chat with its Run failed', () => {
+      const { logs, layer: logger } = recordLogs()
+      const queue = layerMessageQueueTest(chatQueues, () => Effect.die('the client is gone'))
+      return Effect.gen(function* () {
+        const created = yield* create()
+
+        const run = yield* Effect.fromOption(created.run)
+        assert.instanceOf(run, FailedRun)
+        assert.include(run.failure.cause, 'the client is gone')
+        assert.deepStrictEqual(logs, [
+          { annotations: {}, level: 'Info', message: 'chat initialization skipped' },
+        ])
+      }).pipe(
+        Effect.provide([
+          layerChatTest(
+            {
+              chats: Struct.pick(recordChatWrites().mock, ['insert']),
+              messages: recordMessageWrites().mock,
+              runs: { ...recordRunWrites().mock, getOne: () => Effect.succeed(queuedRun) },
+            },
+            { ...limitsPassing, queue },
+          ),
+          logger,
+        ]),
+      )
+    })
+
     it.effect('interrupted while its Run is stored still sends both its events', () => {
       const held = holdCall()
       const events = recordMessages(chatQueues)

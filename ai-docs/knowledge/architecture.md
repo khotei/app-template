@@ -135,7 +135,7 @@ caller: `UserChatController` does plain reads and edits itself, and passes the r
 | Repository | `application/core/modules/core/chat/infra/data/` | `RunRepository` |
 | Events and queues | `application/core/modules/core/chat/infra/queues/` | `UserMessageCreated` |
 | Use case | `application/core/modules/core/chat/use-cases/` | `AskMessageUseCase` |
-| When a Run's status moves, for any kind of Run | `application/core/kernel/runs/` | `RunFlow` |
+| What starts, completes and fails a Run of any kind | `application/core/kernel/runs/` | `RunFlow` |
 | How a move is stored | `application/core/modules/core/chat/services/` | `ReplyRunFlow`, `RunMover` |
 | Queue handler | `application/core/queues/chat/` | `ReplyToMessageHandler` |
 | HTTP contract, its handler | `api/rest/chat/`, `apps/server/chat/` | `ChatHttp`, `ChatHandler` |

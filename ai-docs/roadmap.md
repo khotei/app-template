@@ -906,6 +906,15 @@ Limits:
   of one panel), `piece-leaves-its-place-to-its-caller` on a popup fixed to the screen's edge
   (`SideDrawer`). Way out: a detail in the Applicability of each, on the owner's word.
 
+### From `run-flow`
+
+- (2027-01-02) `RunFinishedError.status` takes `queued` and `started` by type, which no Run that has
+  ended holds (`domain/core/chat/run/run.model.ts`).
+- (2027-01-02) A send reported failed though SQS took the message, its Run already started by a
+  worker, makes the ask, the create or the retry die: `RunMover.fail` reads the Run started and
+  writes it under the `queued` it was given, which matches no row
+  (`application/core/modules/core/chat/services/run-mover.ts`). Older than `run-flow`.
+
 ## Ideas to weigh
 
 Options raised outside a ticket, **not decided**: the plan above stands until a ticket's feature

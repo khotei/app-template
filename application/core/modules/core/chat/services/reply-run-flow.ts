@@ -82,9 +82,9 @@ export class ReplyRunFlow extends Context.Service<
         yield* messages.insert(message)
         yield* mover.complete(completed)
       },
-      transaction.run,
       // A Run's chat is there while the Run is, so a chat not found is a defect.
       Effect.catchTag('ChatNotFoundError', (error) => Effect.die(error)),
+      transaction.run,
     )
 
     return RunFlow.make<RunWhere, QueuedRun, StartedRun, ChatReply, Run, ReplyRunRefusal>({

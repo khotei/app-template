@@ -1,5 +1,6 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Cause, Effect, Exit, Option, pipe, Ref, Schema } from 'effect'
+import { Effect, Option, Schema } from 'effect'
+import { Spy } from 'effect/testing'
 
 import {
   Chat,
@@ -20,7 +21,7 @@ import {
   userMessageAt,
 } from '@app-template/domain/chat/testing'
 import { LlmUsagePurpose } from '@app-template/domain/usage'
-import { assertSchemaEquals } from '@app-template/packages/testing'
+import { assertSchemaEquals, defectsOf, ranWith } from '@app-template/packages/testing'
 
 import type { ChatAssistantAnswer } from '#chat/infra/adapters/chat-assistant.llm'
 import type { MessagesWhere } from '#chat/infra/data/message.repository'
@@ -64,17 +65,6 @@ function replyRepositories({
     mocks: { chats: chats.mock, messages: { select: () => Effect.succeed(history) } },
   }
 }
-
-/** A helper: the defects `exit` died with, in the order its cause holds them. */
-const defectsOf = (exit: Exit.Exit<unknown, unknown>) =>
-  pipe(
-    Exit.getCause(exit),
-    Option.match({
-      onNone: () => [],
-      onSome: (cause) => Arr.filter(cause.reasons, (reason) => Cause.isDieReason(reason)),
-    }),
-    Arr.map((reason) => reason.defect),
-  )
 
 const reply = Effect.gen(function* () {
   const replies = yield* ReplyToMessageUseCase
@@ -238,16 +228,12 @@ describe('ReplyToMessageUseCase', () => {
         const assistant = recordChatAssistant({ reply: Effect.succeed(sure) })
         const answered = answeredBy(short)
         const compacted = Option.some({ headMessageId: answered.id, text: 'A summary.' })
-        const messageWheres = Ref.makeUnsafe<ReadonlyArray<MessagesWhere>>([])
+        const select = Spy.effect((_where: MessagesWhere) => Effect.succeed([answered]))
         const { mocks } = replyRepositories({ asked: new Chat({ ...chat, compacted }) })
-        const messages = {
-          select: (where: MessagesWhere) =>
-            Ref.update(messageWheres, (all) => Arr.append(all, where)).pipe(Effect.as([answered])),
-        }
         return Effect.gen(function* () {
           yield* reply
 
-          assert.deepStrictEqual(yield* Ref.get(messageWheres), [
+          assert.deepStrictEqual(yield* ranWith(select), [
             { chatId, id: { from: answered.id }, userId: owner },
           ])
           assert.deepStrictEqual(yield* assistant.replyPrompts, [
@@ -258,7 +244,7 @@ describe('ReplyToMessageUseCase', () => {
         }).pipe(
           Effect.provide(
             layerChatTest(
-              { ...mocks, messages },
+              { ...mocks, messages: { select } },
               { assistant: assistant.layer, meter: recordBilledOwners().layer },
             ),
           ),

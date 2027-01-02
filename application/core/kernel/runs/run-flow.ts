@@ -5,7 +5,10 @@ import { Cause, Effect, Option } from 'effect'
  * over a table of its own or a shared one. `Where` names a Run, `Result` is what its work returns.
  */
 export interface RunStore<Where, Queued, Started, Result, Run, E> {
-  /** The Run `where` names, started; one that cannot be is refused. */
+  /**
+   * The Run `where` names, started. One found started, as its worker died, is failed first, then
+   * refused; one that has ended is refused, unwritten.
+   */
   readonly start: (where: Where) => Effect.Effect<Started, E>
   /** Whether the Run is still started; one that is gone is not. */
   readonly isStarted: (run: Started) => Effect.Effect<boolean>
@@ -24,7 +27,9 @@ export interface RunStore<Where, Queued, Started, Result, Run, E> {
 export interface RunFlowShape<Where, Queued, Started, Result, Run> {
   /**
    * The queued `run` once `send` has announced it; where the send fails or dies, the Run failed
-   * with the full text of why, or as stored if it has ended meanwhile.
+   * with the full text of why, or as stored if it has ended meanwhile. The caller holds the Run's
+   * insert and this send uninterruptible as one: an interrupt between or within them leaves the Run
+   * queued.
    */
   readonly withSend: (
     run: Queued,
@@ -42,7 +47,7 @@ export interface RunFlowShape<Where, Queued, Started, Result, Run> {
   ) => Effect.Effect<void, never, R>
 }
 
-/** When a Run's status moves, for every kind of Run; how a move is stored is its `RunStore`'s. */
+/** Starts, completes and fails a Run of any kind; how each is stored is its `RunStore`'s. */
 export class RunFlow {
   static readonly make = <Where, Queued, Started, Result, Run, E>(
     store: RunStore<Where, Queued, Started, Result, Run, E>,
@@ -99,12 +104,14 @@ export class RunFlow {
             ? Effect.logInfo('run skipped', Cause.fail(error))
             : Effect.logWarning('run failed', Cause.fail(error)),
         ),
-        // An interrupt skips every catch and tap, the queue consumer's log too; this still runs.
+        Effect.uninterruptible,
+        // An interrupt skips every catch and tap, the queue consumer's log too; this still runs. It
+        // stands outside, where an interrupt that waited for a write shows once that is done, so
+        // the Run may have ended either way.
         Effect.onErrorIf(
           (cause) => Cause.hasInterrupts(cause),
           (cause) => Effect.logWarning('run interrupted', cause),
         ),
-        Effect.uninterruptible,
       ),
       // Unheard, the Run would stay queued.
       withSend: (run) => (send) =>

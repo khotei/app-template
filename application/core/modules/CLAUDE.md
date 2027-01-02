@@ -76,8 +76,8 @@ the use cases over them.
   `visibilityTimeout` also sets its Lambda's timeout, a minute below it, so it is the longest the
   handler may run plus that minute.
 - Split at the queue: the api's use case stores a command and sends its events; the worker's use
-  case does each event's work, and where the event names a Run, writes nothing: the handler hands
-  its work to the Run's `Flow`, which stores what it returns.
+  case does each event's work, and where the event names a Run, writes no record of its
+  module: the handler hands its work to the Run's `Flow`, which stores what it returns.
 - A queue's `send` logs its refusal before it fails, so a caller that settles the refusal (fails
   its record) logs nothing of its own.
 
@@ -96,4 +96,6 @@ the use cases over them.
   `packages/testing` holds `ranWith` (what each run of a one-argument spy was handed),
   `recordInserts` (a repository's `insert`, keeping each record it is handed), `assertSchemaEquals`
   (a `Schema` error or a stored row encoded through its schema and compared by
-  `assert.deepStrictEqual`), `epoch` (the `TestClock`'s 0), `isUuidV7` and `recordLogs`.
+  `assert.deepStrictEqual`), `epoch` (the `TestClock`'s 0), `isUuidV7`, `recordLogs`,
+  `holdCall` (a call held until the case releases it) and `interruptWhileHeld` (a flow interrupted
+  while such a call is held).

@@ -30,7 +30,7 @@ export class CreateChatUseCase extends Context.Service<
     /**
      * Creates the user's chat with its first message, `text`: checks the limits on an ask, then
      * stores the chat, the message and its queued Run in one transaction, then sends the message's
-     * event and, for a chat given no title, its initialization, whose refusal the create ignores;
+     * event and, for a chat given no title, its initialization, whose failure the create ignores;
      * returns the chat with the Run sent or, where the message's event was not sent, failed with the
      * full text of why, or as stored if it ended meanwhile.
      */
@@ -70,10 +70,10 @@ export class CreateChatUseCase extends Context.Service<
       const sent = yield* userMessages.send(event).pipe(flow.withSend(message.run))
       const created = yield* ChatFactory.buildChat({ ...chat, run: Option.some(sent) })
       if (ChatPolicy.isUntitled(created)) {
-        // A refusal ends nothing here: the create goes on, the chat untitled.
+        // A send that fails or dies ends nothing here: the create goes on, the chat untitled.
         yield* initializations
           .send(new ChatInitialized(ids))
-          .pipe(Effect.ignore({ log: 'Info', message: 'chat initialization skipped' }))
+          .pipe(Effect.ignoreCause({ log: 'Info', message: 'chat initialization skipped' }))
       }
       return created
     }, Effect.uninterruptible)

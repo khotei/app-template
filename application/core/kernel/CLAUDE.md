@@ -1,8 +1,8 @@
 # application/core/kernel
 
 This app's configuration of its tools (the settings two roots read, the language model's client,
-the policy of its call and its errors), its data in `data/`, and in `runs/` the one place that says
-when a Run's status moves, for every kind of Run. A client or tool any app could use is in
+the policy of its call and its errors), its data in `data/`, and in `runs/` the flow that
+starts, completes and fails a Run, for every kind of Run. A client or tool any app could use is in
 `application/core/packages/`, or in `packages/` where an interface takes it too, and the kernel
 configures it; a package takes what is this app's as a parameter (a bucket's name reaches `S3Bucket`
 as one). A queue's name is not the kernel's: it is part of its queue's class (`MessageQueue.Class`).
