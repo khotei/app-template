@@ -702,7 +702,7 @@ migration-check` and the e2e were not run.
 3. **The side `bottom` of `LoadMore` has no reader on this branch** (`minimal-inside-each-unit` calls that
    dead code). It waits for `chat-list`'s call, which names no side (`Later`). Cost: one row of a table.
 4. **No unit case can see `unanchored` or the room the edge keeps**: no driver lays out a page. The proof is
-   the visible check and the new row S18 of `ai-docs/regression.md`, `not run yet`.
+   the visible check and the new row S19 of `ai-docs/regression.md`, `not run yet`.
 5. First of its kind on this branch: `OlderMessages`, `LoadMore`, `LoadStatus`. Their neighbours stand on
    `origin/feat/chat-list-L3`.
 6. **`LoadMore` gains one option, `side: 'bottom' | 'top'`, `'bottom'` by default**: where its strip hangs,
@@ -769,7 +769,7 @@ migration-check` and the e2e were not run.
 | `MessageList`, `apps/web/modules/core/chat/elements/message/message.view.ts` | takes its `label`, which it writes itself | itself, `:14` | a list with no name |
 | `OlderMessages`, `OlderMessagesNoDeps`, `W/components/older-messages/older-messages.component.ts` | new | `ChatList` of theirs, `chat-list.component.ts` | the step |
 | `Chat` | draws it above its list while there is a cursor | itself, `chat.component.ts:80` | the step |
-| S18, `ai-docs/regression.md` | new row, and its id in the row "the web" | S17, `:123` | no proof kept of what no unit case sees |
+| S19, `ai-docs/regression.md` | new row, and its id in the row "the web" | S17, `:123` | no proof kept of what no unit case sees |
 
 ```ts
 // load-more.view.ts: what differs from theirs, with `side = 'bottom'` in its options
@@ -927,7 +927,7 @@ Notes for the `implementer`:
 1. **Draw what stands at a list's edge**: `LoadStatus`, `LoadMore`, `unanchored`. Read `LoadStatus`, then
    `LoadMore`.
 2. **Load older messages on scroll**: `isOpenToRead`, the options of `ListOlderMessages`, the module's
-   `index.ts`, `MessageList`, `OlderMessages`, `Chat`, the tests, S18. Read `OlderMessages`, then `Chat`, then
+   `index.ts`, `MessageList`, `OlderMessages`, `Chat`, the tests, S19. Read `OlderMessages`, then `Chat`, then
    the tests.
 
 **For `Later`**
@@ -946,7 +946,7 @@ Notes for the `implementer`:
 - `[N:ai]` Reviewed to L3.3: Intent, Rules and Hunt. Hunt played some twenty cases on the real page in Chromium
   over a scripted api (chats of 30, 31, 60 and 61, a switch with a page in flight, 45 missed, a phone's
   keyboard, late growth): none lost or doubled a message, or moved the text. L3.4 adds the cases the passes
-  found missing, `LoadMore`'s own test, and a short first page to S18.
+  found missing, `LoadMore`'s own test, and a short first page to S19.
 
 ## Knowledge
 

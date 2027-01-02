@@ -1,8 +1,9 @@
-import { describe, it } from '@effect/vitest'
-import { Effect } from 'effect'
+import { assert, describe, it } from '@effect/vitest'
+import { Array as Arr, Effect } from 'effect'
 import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing'
-import { Locator } from 'effect/ui/testing'
+import { Locator, Scene } from 'effect/ui/testing'
 
+import { ChatList } from '#features/chat-list'
 import { PagesLayout } from '#pages/layout/pages-layout.component'
 
 const openLayout = (sidePanel: 'open' | 'rail') =>
@@ -35,6 +36,24 @@ describe('PagesLayout', () => {
       const scene = yield* openLayout(on)
 
       scene.click(press).click(back).expect(press).toHaveCount(1)
+    }),
+  )
+
+  it.effect.each([
+    { lists: [], name: 'no list of chats in a rail', on: 'rail' as const },
+    {
+      lists: [{ path: '/' }],
+      name: 'the list in an open panel',
+      on: 'open' as const,
+    },
+  ])('has $name', ({ lists, on }) =>
+    Effect.gen(function* () {
+      const scene = yield* openLayout(on)
+
+      assert.deepStrictEqual(
+        Arr.map(Scene.children(scene.view, ChatList), ({ props }) => props),
+        lists,
+      )
     }),
   )
 
