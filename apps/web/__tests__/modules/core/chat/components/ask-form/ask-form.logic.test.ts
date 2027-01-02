@@ -2,6 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
 import { Effect, Option } from 'effect'
 import { Story } from 'effect/ui/testing'
 
+import type { ChatId } from '@app-template/domain/chat'
 import { chatId, firstMessage } from '@app-template/domain/chat/testing'
 import { IdentityUnknownError } from '@app-template/ui/api-client'
 import { invalidError, unreachedError } from '@app-template/ui/api-client/testing'
@@ -13,7 +14,10 @@ import {
   AskFormLogic,
   AskFormMessage,
   AskFormPolicy,
+  AskFormsMessage,
+  AskFormsProvider,
 } from '#chat/components/ask-form/ask-form.logic'
+import { holdForm } from '#testing/ask-form.test-util'
 
 const text = firstQuestion
 const longer = `${text} in May`
@@ -22,6 +26,12 @@ const inNone = { chatId: Option.none(), takesAsk: true }
 
 const request = AskFormMessage.RequestedAsk()
 const type = (draft: string) => AskFormMessage.UpdatedDraft({ text: draft })
+
+/** What the form of a chat tells `AskFormsProvider` it became. */
+const changed = (
+  form: Parameters<typeof AskFormPolicy.buildRestored>[0],
+  { chatId }: { readonly chatId: Option.Option<ChatId> } = inChat,
+) => AskFormsMessage.ChangedForm({ chatId, form })
 
 const refused = AskDelivery.Refused({ error: runLimitError })
 
@@ -33,12 +43,13 @@ describe('AskFormLogic', () => {
 
         story
           .send(type(text))
+          .pipe(holdForm)
           .send(request)
           .expectExact(CreateChat.make({ text }))
+          .pipe(holdForm)
           .resolve(CreateChat, firstChat)
+          .sent(AskFormsProvider, changed({ delivery: AskDelivery.Idle(), draft: '' }, inNone))
           .emitted({ _tag: 'CreatedChat', chatId })
-
-        assert.deepStrictEqual(story.model, { delivery: AskDelivery.Idle(), draft: '' })
       }),
     )
 
@@ -48,9 +59,12 @@ describe('AskFormLogic', () => {
 
         story
           .send(type(text))
+          .pipe(holdForm)
           .send(request)
           .expectExact(AskMessage.make({ chatId, text }))
+          .pipe(holdForm)
           .resolve(AskMessage, [firstMessage])
+          .pipe(holdForm)
       }),
     )
 
@@ -58,9 +72,13 @@ describe('AskFormLogic', () => {
       Effect.gen(function* () {
         const story = yield* Story.make(AskFormLogic, inChat)
 
-        story.send(type(text)).send(request).resolve(AskMessage, [firstMessage])
-
-        assert.deepStrictEqual(story.model, { delivery: AskDelivery.Idle(), draft: '' })
+        story
+          .send(type(text))
+          .pipe(holdForm)
+          .send(request)
+          .pipe(holdForm)
+          .resolve(AskMessage, [firstMessage])
+          .sent(AskFormsProvider, changed({ delivery: AskDelivery.Idle(), draft: '' }))
       }),
     )
 
@@ -70,12 +88,16 @@ describe('AskFormLogic', () => {
 
         story
           .send(type(text))
+          .pipe(holdForm)
           .send(request)
+          .pipe(holdForm)
           .keepPending(AskMessage)
           .send(type(longer))
+          .pipe(holdForm)
           .send(request)
           .expectExact(AskMessage.make({ chatId, text }))
           .resolve(AskMessage, [firstMessage])
+          .pipe(holdForm)
       }),
     )
 
@@ -85,12 +107,14 @@ describe('AskFormLogic', () => {
 
         story
           .send(type(text))
+          .pipe(holdForm)
           .send(request)
+          .pipe(holdForm)
           .keepPending(AskMessage)
           .send(type(longer))
+          .pipe(holdForm)
           .resolve(AskMessage, [firstMessage])
-
-        assert.deepStrictEqual(story.model, { delivery: AskDelivery.Idle(), draft: longer })
+          .sent(AskFormsProvider, changed({ delivery: AskDelivery.Idle(), draft: longer }))
       }),
     )
 
@@ -111,25 +135,36 @@ describe('AskFormLogic', () => {
       Effect.gen(function* () {
         const story = yield* Story.make(AskFormLogic, inChat)
 
-        story.send(type(text)).send(request).fail(AskMessage, error)
-
-        assert.deepStrictEqual(story.model, { delivery, draft: text })
+        story
+          .send(type(text))
+          .pipe(holdForm)
+          .send(request)
+          .pipe(holdForm)
+          .fail(AskMessage, error)
+          .sent(AskFormsProvider, changed({ delivery, draft: text }))
       }),
     )
   })
 
   describe('PickedSuggestion', () => {
-    it.effect.each([
-      { draft: '', name: 'fills an empty draft', wanted: longer },
-      { draft: text, name: "leaves the user's own words", wanted: text },
-    ])('$name', ({ draft, wanted }) =>
+    it.effect('fills an empty draft', () =>
       Effect.gen(function* () {
         const story = yield* Story.make(AskFormLogic, inNone)
-        story.send(type(draft))
+
+        story
+          .send(AskFormMessage.PickedSuggestion({ text: longer }))
+          .sent(AskFormsProvider, changed({ delivery: AskDelivery.Idle(), draft: longer }, inNone))
+      }),
+    )
+
+    it.effect("leaves the user's own words", () =>
+      Effect.gen(function* () {
+        const story = yield* Story.make(AskFormLogic, inNone)
+        story.send(type(text)).pipe(holdForm)
 
         story.send(AskFormMessage.PickedSuggestion({ text: longer }))
 
-        assert.deepStrictEqual(story.model, { delivery: AskDelivery.Idle(), draft: wanted })
+        assert.isEmpty(story.current.sent)
       }),
     )
   })
@@ -151,11 +186,15 @@ describe('AskFormLogic', () => {
     ])('leaves $delivery._tag after $name', ({ delivery, error }) =>
       Effect.gen(function* () {
         const story = yield* Story.make(AskFormLogic, inChat)
-        story.send(type(text)).send(request).fail(AskMessage, error)
+        story
+          .send(type(text))
+          .pipe(holdForm)
+          .send(request)
+          .pipe(holdForm)
+          .fail(AskMessage, error)
+          .pipe(holdForm)
 
-        story.send(type(longer))
-
-        assert.deepStrictEqual(story.model, { delivery, draft: longer })
+        story.send(type(longer)).sent(AskFormsProvider, changed({ delivery, draft: longer }))
       }),
     )
   })

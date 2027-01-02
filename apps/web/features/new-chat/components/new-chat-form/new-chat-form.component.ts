@@ -23,22 +23,25 @@ export const NewChatFormNoDeps = Html.component(AskFormLogic, { message: AskForm
     PickedSuggestion: ($) => $.run(focusAskField),
     RepeatedEnter: ($) => $.model,
   },
-  view: (h, model) =>
-    AskFormRoot(h, {
+  view: (h) => {
+    const form = AskFormPolicy.getForm(h.reads.forms, h.props.chatId)
+
+    return AskFormRoot(h, {
       onAsk: AskFormMessage.RequestedAsk(),
       onRepeat: AskFormKeyMessage.RepeatedEnter(),
     })
       .class('flex flex-col gap-4')
       .children(
         AskFormBox(h, {
-          ...AskFormPolicy.buildShown(model, h.props),
+          ...AskFormPolicy.buildShown(form, h.props),
           onInput: (text) => AskFormMessage.UpdatedDraft({ text }),
         }),
         Suggestions(h, {
           onPick: (text) => AskFormMessage.PickedSuggestion({ text }),
-          shown: AskFormPolicy.isOpenToSuggestion(model),
+          shown: AskFormPolicy.isOpenToSuggestion(form),
         }),
-      ),
+      )
+  },
 })
 
 export const NewChatForm = Component.provide(

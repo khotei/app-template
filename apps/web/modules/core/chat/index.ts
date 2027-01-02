@@ -3,6 +3,7 @@ export {
   AskFormLogic,
   AskFormMessage,
   AskFormPolicy,
+  AskFormsProvider,
 } from '#chat/components/ask-form/ask-form.logic'
 export {
   AskField,

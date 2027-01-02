@@ -20,13 +20,13 @@ export const AskFormNoDeps = Html.component(AskFormLogic, { message: AskFormKeyM
     FailedAsk: ($) => $.run(showAskNotice),
     RepeatedEnter: ($) => $.model,
   },
-  view: (h, model) =>
+  view: (h) =>
     AskFormRoot(h, {
       onAsk: AskFormMessage.RequestedAsk(),
       onRepeat: AskFormKeyMessage.RepeatedEnter(),
     }).children(
       AskFormBox(h, {
-        ...AskFormPolicy.buildShown(model, h.props),
+        ...AskFormPolicy.buildShown(AskFormPolicy.getForm(h.reads.forms, h.props.chatId), h.props),
         onInput: (text) => AskFormMessage.UpdatedDraft({ text }),
       }),
     ),
