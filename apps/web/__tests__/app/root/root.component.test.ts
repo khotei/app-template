@@ -34,6 +34,7 @@ import {
 } from '@app-template/ui/api-client/testing'
 import {
   answerPageAt,
+  answerRun,
   apiChat,
   apiFirstMessageAt,
   apiMessagePage,
@@ -43,6 +44,8 @@ import {
   chatNotFoundError,
   firstQuestion,
   messagesPath,
+  messagesRead,
+  runRead,
   secondQuestion,
 } from '@app-template/ui/chat/testing'
 import { answerRegistered, knownIdentityAnswers } from '@app-template/ui/identity/testing'
@@ -58,7 +61,6 @@ const anotherChatId = ChatId.make('01980000-0000-7000-8000-0000000000ff')
 const anotherChat = PagesRoute.Chat.href({ params: { chatId: anotherChatId } })
 const home = PagesRoute.Home.href()
 const ask = `POST ${messagesPath}`
-const reads = `GET ${messagesPath}`
 
 /** The api's address, in the page's settings. */
 const WebConfigTest = ConfigProvider.layer(ConfigProvider.fromUnknown({ VITE_API_URL: apiUrl }))
@@ -80,7 +82,7 @@ const answerNoChats = answerJson({ items: [], nextCursor: null })
 /** The answers of an api that knows the user, the chat's messages read as `messages`. */
 const knownUser = (...messages: ReadonlyArray<ApiAnswer>) => ({
   ...knownIdentityAnswers,
-  [reads]: messages,
+  [messagesRead]: messages,
 })
 
 /** What the side panel asks for beside every page, however often: a user with no chats. */
@@ -242,7 +244,7 @@ describe('Root', () => {
         // The page and the panel read at once, in no order of concern here.
         assert.deepStrictEqual(Arr.sort(yield* calls, Order.String), [
           'GET /chats',
-          reads,
+          messagesRead,
           'GET /identity',
           'POST /identity',
           'POST /identity',
@@ -266,7 +268,7 @@ describe('Root', () => {
           'POST /identity',
           'POST /identity',
           'GET /identity',
-          reads,
+          messagesRead,
         ])
       }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
     })
@@ -456,7 +458,7 @@ describe('Root', () => {
         yield* play.expect(listBroken).toBeAbsent()
         assert.deepStrictEqual(Arr.sort(yield* calls, Order.String), [
           'GET /chats',
-          reads,
+          messagesRead,
           'GET /identity',
           'POST /identity',
           'POST /identity',
@@ -475,7 +477,7 @@ describe('Root', () => {
         yield* play.expect(noChats).toHaveCount(2)
         assert.deepStrictEqual(Arr.sort(yield* calls, Order.String), [
           'GET /chats',
-          reads,
+          messagesRead,
           'GET /identity',
           'POST /identity',
         ])
@@ -646,6 +648,7 @@ describe('Root', () => {
       const { calls, fetch } = scriptPage({
         ...knownUser(answerStarted, answerReplied),
         'POST /chats': [answerJson(apiChat, 201)],
+        [runRead]: [answerRun('completed')],
       })
       return Effect.gen(function* () {
         const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
@@ -661,39 +664,76 @@ describe('Root', () => {
           'POST /identity',
           'GET /identity',
           'POST /chats',
-          reads,
-          reads,
+          messagesRead,
+          runRead,
+          messagesRead,
         ])
       }).pipe(Effect.provide(layerBrowserTest(home, fetch)))
     })
 
-    it.effect('is read every 2 s while its reply is to come, and no more once it is there', () => {
-      const { calls, fetch } = scriptPage(knownUser(answerStarted, answerStarted, answerReplied))
+    it.effect('has its Run read every 2 s, then its messages once, and no more', () => {
+      const { calls, fetch } = scriptPage({
+        ...knownUser(answerStarted, answerReplied),
+        [runRead]: [answerRun('started'), answerRun('completed')],
+      })
       return Effect.gen(function* () {
         const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
-        const countReads = Effect.map(calls, (sent) => Arr.countBy(sent, (call) => call === reads))
+        const chatCalls = Effect.map(calls, Arr.drop(2))
         yield* play.expect(Locator.text('Thinking')).toHaveCount(1)
 
         yield* TestClock.adjust(1999)
         yield* TestHost.settle
-        const early = yield* countReads
+        const early = yield* chatCalls
         yield* TestClock.adjust(1)
         yield* TestHost.settle
-        const second = yield* countReads
+        const second = yield* chatCalls
         yield* TestClock.adjust('2 seconds')
         yield* play.expect(reply).toHaveCount(1)
         yield* TestClock.adjust('10 minutes')
         yield* TestHost.settle
 
         assert.deepStrictEqual(
-          { early, last: yield* countReads, second },
-          { early: 1, last: 3, second: 2 },
+          { early, last: yield* chatCalls, second },
+          {
+            early: [messagesRead],
+            last: [messagesRead, runRead, runRead, messagesRead],
+            second: [messagesRead, runRead],
+          },
         )
       }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
     })
 
+    it.effect('has its Run read again 10 s after a read of it failed', () => {
+      const { calls, fetch } = scriptPage({
+        ...knownUser(answerStarted, answerReplied),
+        [runRead]: [answerDown, answerRun('completed')],
+      })
+      return Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+        yield* play.expect(Locator.text('Thinking')).toHaveCount(1)
+        yield* TestClock.adjust('2 seconds')
+        yield* play.expect(notice).toHaveCount(1)
+        yield* play.expect(message).toHaveCount(1)
+        yield* play.expect(alert).toHaveText('The messages could not be read. Checking again.')
+
+        yield* TestClock.adjust('10 seconds')
+
+        yield* play.expect(reply).toHaveCount(1)
+        yield* play.expect(alert).toBeAbsent()
+        assert.deepStrictEqual(Arr.drop(yield* calls, 2), [
+          messagesRead,
+          runRead,
+          runRead,
+          messagesRead,
+        ])
+      }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
+    })
+
     it.effect('is not read again while a read is under way', () => {
-      const { calls, fetch } = scriptPage(knownUser(answerStarted, unanswered))
+      const { calls, fetch } = scriptPage({
+        ...knownUser(answerStarted),
+        [runRead]: [unanswered],
+      })
       return Effect.gen(function* () {
         const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
         yield* play.expect(Locator.text('Thinking')).toHaveCount(1)
@@ -702,12 +742,15 @@ describe('Root', () => {
         yield* TestClock.adjust('10 minutes')
 
         yield* play.expect(Locator.text('Thinking')).toHaveCount(1)
-        assert.deepStrictEqual(Arr.drop(yield* calls, 2), [reads, reads])
+        assert.deepStrictEqual(Arr.drop(yield* calls, 2), [messagesRead, runRead])
       }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
     })
 
     it.effect('takes a draft, and no ask, while its reply is to come', () => {
-      const { calls, fetch } = scriptPage(knownUser(answerStarted, answerReplied))
+      const { calls, fetch } = scriptPage({
+        ...knownUser(answerStarted, answerReplied),
+        [runRead]: [answerRun('completed')],
+      })
       return Effect.gen(function* () {
         const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
         yield* play.type(field, secondQuestion)
@@ -718,7 +761,7 @@ describe('Root', () => {
 
         yield* play.expect(send).toHaveAttribute('aria-disabled', false)
         yield* play.expect(field).toHaveValue(secondQuestion)
-        assert.deepStrictEqual(Arr.drop(yield* calls, 2), [reads, reads])
+        assert.deepStrictEqual(Arr.drop(yield* calls, 2), [messagesRead, runRead, messagesRead])
       }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
     })
 
@@ -739,7 +782,7 @@ describe('Root', () => {
         yield* play.expect(alert).toHaveText('The messages could not be read. Checking again.')
         yield* play.expect(message).toHaveCount(3)
         yield* play.expect(field).toHaveValue('')
-        assert.deepStrictEqual(Arr.drop(yield* calls, 2), [reads, ask, reads])
+        assert.deepStrictEqual(Arr.drop(yield* calls, 2), [messagesRead, ask, messagesRead])
       }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
     })
 
@@ -761,7 +804,7 @@ describe('Root', () => {
 
         yield* play.expect(message).toHaveCount(3)
         yield* play.expect(Locator.text('Your message may have been sent.')).toHaveCount(1)
-        assert.deepStrictEqual(Arr.drop(yield* calls, 2), [reads, ask, reads])
+        assert.deepStrictEqual(Arr.drop(yield* calls, 2), [messagesRead, ask, messagesRead])
       }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
     })
 
@@ -782,7 +825,7 @@ describe('Root', () => {
 
         yield* play.expect(reply).toHaveCount(1)
         yield* play.expect(message).toHaveCount(3)
-        assert.deepStrictEqual(Arr.drop(yield* calls, 2), [reads, ask, reads])
+        assert.deepStrictEqual(Arr.drop(yield* calls, 2), [messagesRead, ask, messagesRead])
       }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
     })
 
@@ -814,7 +857,7 @@ describe('Root', () => {
 
         yield* play.expect(alert).toBeAbsent()
         yield* play.expect(field).toHaveCount(1)
-        assert.deepStrictEqual(yield* calls, ['POST /identity', 'GET /identity', reads])
+        assert.deepStrictEqual(yield* calls, ['POST /identity', 'GET /identity', messagesRead])
       }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
     })
 
@@ -843,7 +886,7 @@ describe('Root', () => {
         // After the ask's 401 the list is read once and the messages once, in no order of concern here.
         assert.deepStrictEqual(Arr.sort(Arr.drop(yield* calls, opened), Order.String), [
           'GET /chats',
-          reads,
+          messagesRead,
           ask,
         ])
       }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))

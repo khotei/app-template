@@ -16,6 +16,7 @@ import {
   apiSureMessage,
   apiTitledChatAt,
   messagesPath,
+  messagesRead,
   secondMessage,
   secondQuestion,
 } from '#chat/testing'
@@ -56,7 +57,7 @@ describe('AskMessage', () => {
     },
   ])('answers the question the api took $name', ({ messages }) => {
     const { layer } = scriptApi({
-      [`GET ${messagesPath}`]: [answerJson(apiMessagePage(messages))],
+      [messagesRead]: [answerJson(apiMessagePage(messages))],
       [`POST ${messagesPath}`]: [answerAsked],
     })
     return Effect.gen(function* () {

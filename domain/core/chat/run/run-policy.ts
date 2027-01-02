@@ -1,6 +1,12 @@
 import { Array as Arr, Effect } from 'effect'
 
-import { type ActiveRun, activeRunStatuses, Run, RunFinishedError } from '#chat/run/run.model'
+import {
+  type ActiveRun,
+  activeRunStatuses,
+  Run,
+  RunFinishedError,
+  type StartedRun,
+} from '#chat/run/run.model'
 
 /** Which Runs a reply may take up and complete, their user may cancel and a retry may follow. */
 export class RunPolicy {
@@ -12,8 +18,10 @@ export class RunPolicy {
   /** A Run no worker has taken yet, the one a reply starts. */
   static readonly isQueued = Run.isAnyOf(['queued'])
 
-  /** A Run a worker answers, the one a reply completes. */
-  static readonly isStarted = Run.isAnyOf(['started'])
+  /** A Run a worker answers, the one a reply completes, told by its status alone as well. */
+  static readonly isStarted = <R extends Pick<Run, 'status'>>(
+    run: R,
+  ): run is Pick<StartedRun, 'status'> & R => run.status === 'started'
 
   /**
    * A started Run is still answered; any other is refused, `RunFinishedError`, as a started Run is

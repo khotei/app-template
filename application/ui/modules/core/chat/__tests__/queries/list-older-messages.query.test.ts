@@ -7,7 +7,7 @@ import { chatId, firstMessage, sureMessage } from '@app-template/domain/chat/tes
 
 import { answerDown, answerJson, type ApiAnswer, scriptApi } from '#api-client/testing'
 import { ListOlderMessages } from '#chat/queries/list-older-messages.query'
-import { apiFirstMessageAt, apiMessagePage, apiSureMessage, messagesPath } from '#chat/testing'
+import { apiFirstMessageAt, apiMessagePage, apiSureMessage, messagesRead } from '#chat/testing'
 
 describe('ListOlderMessages', () => {
   it.effect(
@@ -21,7 +21,7 @@ describe('ListOlderMessages', () => {
           return answerJson(page)(request)
         }
       const { layer } = scriptApi({
-        [`GET ${messagesPath}`]: [
+        [messagesRead]: [
           answerPage(apiMessagePage([apiSureMessage], firstMessage.id)),
           answerPage(apiMessagePage([apiFirstMessageAt('completed')])),
         ],
@@ -50,7 +50,7 @@ describe('ListOlderMessages', () => {
     { name: 'the page is shown again', set: TestQuery.setVisible },
     { name: 'the browser is back online', set: TestQuery.setOnline },
   ])('leaves a first page that failed to another try as $name', ({ set }) => {
-    const { layer } = scriptApi({ [`GET ${messagesPath}`]: [answerDown, answerDown] })
+    const { layer } = scriptApi({ [messagesRead]: [answerDown, answerDown] })
     return Effect.gen(function* () {
       const newest = { chatId, from: sureMessage.id }
       yield* Effect.forkScoped(Stream.runDrain(ListOlderMessages.changes(newest)))

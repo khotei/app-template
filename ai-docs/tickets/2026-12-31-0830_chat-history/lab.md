@@ -214,10 +214,10 @@ Two sizes: nothing between them is worth a row. Recommended: minimal.
 | L1 | `GET /chats/:chatId/messages` by pages · visible: a seeded chat of 70 reads `30 30 10` in Chrome. On the lab's branch alone the web shows the newest 30 until L3 | minimal | build | in progress |
 | L2 | The module of `application/ui`, no screen · visible: its unit tests; in Chrome a chat of 30 grows past 30 as one asks | minimal | build | in progress |
 | L3 | The web plugs it in · visible in Chrome: scroll up a long chat, a failed page and its button, a short first page | minimal | build | in progress |
-| L4 | The wait by the Run · visible in Chrome's network tab: one small read every 2 s, then one page | right | build | todo |
+| L4 | The wait by the Run · visible in Chrome's network tab: one small read every 2 s, then one page | right | build | in progress |
 | L5 | A gap filled down to the held page · visible in Chrome: 40 messages from another tab, and one who scrolled up keeps their place | hard | build | todo |
 
-Resume: L4, its Shape. L1 to L3 are built and reviewed; their e2e on the new `main`, their check in Chrome,
+Resume: L4, its code. L1 to L3 are built and reviewed; their e2e on the new `main`, their check in Chrome,
 their push and PRs wait for the owner's word. Reread `.claude/skills/lab/SKILL.md`, `step.md`, `branches.md`,
 `review.md`.
 
@@ -948,6 +948,187 @@ Notes for the `implementer`:
   keyboard, late growth): none lost or doubled a message, or moved the text. L3.4 adds the cases the passes
   found missing, `LoadMore`'s own test, and a short first page to S19.
 
+## L4 — The wait by the Run
+
+### Shape
+
+Drawn from a trial of the whole step in a copy of the tree, played on the
+real page in Chromium over a scripted api (70 messages, 30 a page). `make typecheck`, `make lint` and `make
+migration-check` were green, `make test-unit` passed 900, 7 of them new. Of `make docs` the Markdown lint
+ran, not the links. The e2e was not run.
+
+`Already there:`
+- `getRun`, `GET /chats/:chatId/runs/:runId` (`api/rest/chat/chat.http.ts:92`): the Run, or
+  `RunNotFoundError`. The api needs no change.
+- The whole Run, its `id` too, in the value of `ListMessages`: only `UiMessage` drops it.
+- `Chat`'s `ReadAgain` with its 2 s and 10 s, `ChatPresentation`, the notice of a lost api: none changes.
+
+**What it buys**, measured first:
+
+| One read | Statements | On Postgres 16, 14,200 messages, decoded | Body |
+|---|---|---|---|
+| the newest page of 30 | 2 | 1.0 ms | 38.9 kB (22.4 kB with the shorter replies of the Chromium api) |
+| the Run | 1 | 0.13 ms | 0.3 kB |
+| the chat (`GET /chats/:chatId`) | 1 | 0.14 ms | 0.5 kB |
+
+Beside the read of the user's identity, the same for each. The api's app compresses nothing. By this a reply
+of 30 s costs some 49 kB in place of 336 kB, by the shorter pages; one that comes within 4 s saves nothing and
+costs one small read more. Nobody sees a difference on the screen. So it is worth its 40 lines, and would not
+be worth a second query in `Chat`.
+
+`Decisions:`
+
+1. **`ListMessages` waits, not `Chat`: while the page it holds has a started Run, its read asks for that Run
+   alone, and in the same read for the page once the Run has ended.** The web changes by no line, so the 2 s,
+   the 10 s after a failure, the notice, a switch of chat and a leave stay what they are. The other way read,
+   not built: a `GetRun` query beside it in `Chat`, whose failure, 404 and 401 `ChatPresentation` would have
+   to join with the page's, and which must then tell `ListMessages` to read. Cost: a read of `ListMessages`
+   may answer the page it held.
+2. **A queued Run is still waited for by the page, so the network tab shows one page 2 s after an ask, then
+   the small reads, then one page.** This departs from the Map's "one small read every 2 s, then one page" and
+   from Knowledge's "So the wait reads the Run from L4 on". An ask puts its question, always queued, over
+   messages that may have come unread; with the small read from the start that gap would stand unseen until
+   the reply. The page that says `started` has closed it. It also keeps L2.4 true: a second ask that meets its
+   read has the page read again. Cost: one page an ask, and a page every 2 s while no worker takes the Run, as
+   today.
+3. **It waits for the Run the page holds, not for the newest question's alone, against L3's `Later`.** The api
+   refuses an ask with `RunActiveError` by the chat's newest Run alone (`chat-policy.ts`), but the database
+   holds one active Run a chat (`run.table.ts:87`): with a hidden active Run an open form would take an ask
+   that ends as a bare 500 (the second insert was refused, `runs_chat_id_active_index`; the 500 is read in
+   `RunRepository.insert`, which dies). So the form stays closed for as long as any Run held is active.
+4. **`extend`, as L2 built it, had two faults, both mended here.**
+   - It could close over a gap for good (shown): 70 to 41 held, 71 to 78 missed, an ask whose Run ended at
+     once, a second ask before its read ended, the reads lost, 29 more: `109..79 | 70..41`. A gap can lie
+     under each question an ask added. So a page joins only under a held reply, as a reply comes only from a
+     read.
+   - It kept a question with an active Run past the newest page, which no read would ever correct: the `Later`
+     line of a hidden active Run, closed by this. Such a page now stands alone.
+   - Cost, until L5: in both cases one who scrolled up loses their place, and so does one in a chat whose held
+     messages hold no reply (thirty failed or cancelled questions in a row).
+   - A retry takes the chat's newest question alone, so no question under a held reply changes its Run.
+5. **The chat's own read cannot serve both labs.** `GetChat` of `chat-list` is keyed by the time of the list's
+   read, which `Chat` does not know, and `GET /chats/:chatId` names the newest Run, not a hidden one. Its
+   `changeWait` and `failedReadWait` replace the two waits of `findNextRead` at the merge. Cost: with the
+   panel open, two small reads every 2 s of an open chat (`Later`).
+6. **`api-call-derived-from-its-endpoint` is bent further than L2's `Decisions:` 1**, which asked for one
+   endpoint called several times: `getRun` is a second one. It pulls apart from
+   `error-channel-holds-what-callers-settle`: the first asks for the errors of each endpoint called in
+   `error`, the second for only those a caller can meet, and `RunNotFoundError` is settled inside. Taken: the
+   second. Cost: a new error of `getRun` is not told by `error`, though it stops the layer compiling. The
+   text of L2's Q1 grows by the words in bold:
+
+   > a query that joins what it last held to what the endpoint now answers, in one call or several, **a call
+   > of another endpoint that only decides whether to ask included, an error it settles itself left out of its
+   > `error`** (the newest lines of an order, joined to those read before): its `success` is the endpoint's
+   > and it calls the client;
+7. First of its kind: none. No data-model row, no case of a kind never deferred.
+8. `Assumed:` lines: two `open`, four `decided`. No new question; L2's Q1 is asked with the text above.
+
+**What the runs showed**, in Chromium, an ask in a chat of 70, the seconds from the ask:
+
+| Case | Calls |
+|---|---|
+| the Run ends 9 s after the ask: completed, failed, or cancelled elsewhere | page 2, Run 4, 6, 8, 10, page 10, none after |
+| the chat deleted during the wait | page 2, Run 4, 6, page 6 (404), "Chat not found.", none after |
+| the user unknown (401) | page 2, Run 4, 6, none after |
+| the api lost at the Run's read, then back | Run 6 fails: the notice and "Checking again."; Run 16, page 16 |
+| the page fails as the Run ends | page 6 fails; Run 16, page 16: the reply |
+| no worker takes the Run | page 2, 4, 6 |
+| New chat pressed at 5 s, Back at 11 s | none in between, Run 11 |
+| 8 messages missed, an ask whose Run had failed, a second ask before its read ended | page, page: `41..80` whole |
+
+| Unit | Where | Neighbour |
+|---|---|---|
+| `RunPolicy.isStarted`, told by the status alone, so an interface asks it too | `domain/core/chat/run/run-policy.ts` | `isActive`, `:8` |
+| `extend`: joins under a held reply, keeps no active Run | `application/ui/modules/core/chat/queries/list-messages.query.ts` | itself, `:19` |
+| `readIsAwaited`, `readAgain`: the wait, then the read | the same file, in the layer | itself, `:45`; the check of the Run: `commands/ask-message.command.ts:41` |
+| `runPath`, `answerRun` | `application/ui/modules/core/chat/__tests__/testing/chat-api.test-fixture.ts` | `messagesPath`, there |
+| S15's reads | `ai-docs/regression.md` | itself |
+
+```ts
+static readonly isStarted = <R extends Pick<Run, 'status'>>(
+  run: R,
+): run is Pick<StartedRun, 'status'> & R => run.status === 'started'
+
+// in extend, after the index
+Option.filter((index) =>
+  Arr.some(Arr.take(held.items, index), ({ author }) => author === 'assistant'),
+),
+Option.map((index) => Arr.drop(held.items, index)),
+Option.filter((kept) => !Arr.some(kept, ({ run }) => RunPolicy.isActive(run))),
+
+/**
+ * Whether the Run the page holds as started is still active, asked of the api. False for a
+ * queued one: an ask may have just added it, over messages that came unread.
+ */
+const readIsAwaited = (chatId: ChatId, held: MessagePage) => // Effect<boolean, …>, false where it is gone
+
+const readAgain = Effect.fnUntraced(function* (chatId: ChatId, held: MessagePage) {
+  const isAwaited = yield* readIsAwaited(chatId, held)
+  if (isAwaited) return held
+
+  const newest = yield* readNewest(chatId)
+  return extend(held, newest)
+})
+```
+
+`peek` is read at the start of the fetch: a write that lands during it runs the fetch again
+(`repos/effect/packages/effect/src/ui/Query.ts:7031`).
+
+**Tests**
+- `list-messages.query.test.ts`, new: a queued Run reads the page; a started one alone while active; the page
+  once it has ended, and where it is gone; the page stands alone over a gap under an older question, and where
+  it would keep an active Run. Two rows of L2 change what they hold: "reads again the messages it held" holds
+  a queued question, as a started one would now have its Run asked for; "starts anew where the page ends at
+  the newest message it held" holds a completed one, the active one having its own row.
+- `root.component.test.ts`: "is read every 2 s while its reply is to come…" becomes "has its Run read every 2
+  s, then its messages once, and no more" (none at 1999 ms, none in 10 minutes). New: "has its Run read again
+  10 s after a read of it failed", with the notice. "opens at its own address as a question makes it…", "is
+  not read again while a read is under way" and "takes a draft, and no ask, while its reply is to come" take
+  the Run's call into their scripts.
+- `RunPolicy.isStarted` keeps its five cases of `run-policy.test.ts`.
+- Six mutants (`isStarted` widened to active, an active Run kept, a gone Run taken as active, the held page
+  never answered, `index > 0` as L2 had it, `index >= 0`) each turned a case red.
+- A random model of the chat, its asks, its lost reads and its Runs, no part of the change: with two or three
+  asks whose reads are lost, L2's guard left a gap in 55 of 1000 runs at 3 a page and in 55 of 1000 at 30, the
+  new one in none.
+
+`Examples:`
+- Given an ask whose Run a worker took, when 2 s, 4 s and 6 s pass, then the api sees the page, the Run, the
+  Run, and "Thinking" stands (Chromium; root's Play from the started Run on).
+- Given the Run cancelled in another tab, when the next read falls due, then the api sees the Run and the page
+  in one read, "Thinking" goes and the form opens (Chromium).
+- Given the api lost while the Run is awaited, then the messages stay, the notice comes, and 10 s later the
+  Run is asked for again (root's Play).
+
+- `[N:ai] Assumed:` `ListMessages` waits, not a second query in `Chat` — open
+- `[N:ai] Assumed:` a page 2 s after each ask, for the gap an ask may stand over — open
+- `[N:ai] Assumed:` any held Run that is active keeps the form closed, a hidden one too — decided
+- `[N:ai] Assumed:` a page joins only under a held reply, and keeps no active Run — decided
+- `[N:ai] Assumed:` a Run that is gone has the page read, whose own 404 then says the chat is — decided
+- `[N:ai] Assumed:` the waits stay in `findNextRead` until the merge with `chat-list` moves them — decided
+
+**Visible check:** `make app-start`, a chat open with the network tab, filter `chats/`: ask for a long answer.
+One `GET …/messages` 2 s later, one `GET …/runs/<id>` of 0.3 kB every 2 s, one `GET …/messages` with the
+reply, none after.
+
+**Commits**
+1. `:bug: fix(chat-history): L4.2 Join a page only under a held reply`: `extend`'s two guards, their rows.
+2. `:sparkles: feat(chat-history): L4.3 Wait for a reply by its Run`: `isStarted`, the fetch, its
+   cases, root's, S15.
+
+### Notes
+
+- `[N:ai]` The plan's Rules and Design passes ran; their findings stand in the Shape. The two worth keeping:
+  `extend` could close over a gap for good after two asks over lost reads, and the domain already named the
+  started Run.
+- `[N:ai]` The code came before the owner's answer on this Shape, on a branch not pushed.
+- `[D]` 2027-01-02: the plans of L4 and L5 are taken (the owner's pick on a card, 07:48 UTC), and the rule
+  gains the words in bold of `Decisions:` 6 (L4.6).
+- `[N:ai]` L4.4 (REVIEW): the Hunt found no loss in 2400 random runs with retries and writes landing
+  mid-read. `isStarted` narrows as `isActive` does, the two calls stand once in the shared fixtures, and
+  `architecture.md` tells the new wait.
+
 ## Knowledge
 
 - `[D]` 2026-12-31: the full size, L1 to L5, and the branches `feat/chat-history*` are pushed, their PRs
@@ -976,9 +1157,8 @@ Notes for the `implementer`:
 - The wait by the Run — L4 — in the Map
 - One who scrolled up loses their place when 30 or more messages came while the tab slept — L5 — in
   the Map
-- An active Run hidden behind a later one, its question held past the newest page, keeps the chat
-  `Replying` and its form closed until a reload (the join was run, the closed form was read) — `extend`; until L2
-  it left the newest page with 30 new messages. L4 is to wait by the newest question's Run alone — open
+- With `chat-list` merged, an open chat that waits is read twice every 2 s, by the panel's `GetChat` and here
+  by its Run — `ListMessages`, `GetChat` — open
 - An older page that finds the chat gone does not make the chat read again — `OlderMessages` — open
 - A page of a chat with many newer messages of other chats above it may walk `messages_pkey` backward (a
   run on Postgres 16, 40,000 rows), as `chat-pages` left open for `chats` — `message.table.ts` — open
