@@ -1,8 +1,14 @@
-import { Match } from 'effect'
 import { Component, Mount } from 'effect/ui'
 import { type Html, HtmlMount } from 'effect/ui/html'
 
 import { LoadStatus } from '#web-kit/elements/load-status/load-status.view'
+
+const statusStates = {
+  end: 'quiet',
+  failed: 'failed',
+  idle: 'quiet',
+  loading: 'loading',
+} as const
 
 /**
  * At the top it has its room before it says a thing: what grows there grows out of the sight of who is
@@ -33,34 +39,28 @@ export const LoadMore = <M>(
     readonly onReach: NoInfer<M>
     readonly onRetry: NoInfer<M>
     readonly side?: keyof typeof sideLooks
-    readonly state: 'end' | 'failed' | 'idle' | 'loading'
+    readonly state: keyof typeof statusStates
     readonly texts: { readonly failed: string; readonly loading: string; readonly retry: string }
   },
 ) => {
   const look = sideLooks[side]
-  const Quiet = LoadStatus(h, { onRetry, state: 'quiet', texts })
+  const Status = LoadStatus(h, { onRetry, state: statusStates[state], texts })
 
   return h.div.class('relative', keepsRoom[state] && look.room).children(
-    ...Match.value(state).pipe(
-      Match.when('end', () => [Quiet]),
-      Match.when('idle', () => [
-        Quiet,
-        /*
-         * WORKAROUND(no issue): `OnScreen` takes no scrolling box as its `root`, and its margin
-         * reaches out of the window alone, so the strip itself reaches over the last items. It can
-         * go for a `rootMargin` once `OnScreen` takes that box.
-         */
-        h.div
-          .attr('aria-hidden', 'true')
-          .class('pointer-events-none absolute left-0 h-80 w-px', look.strip)
-          .onMount(
-            HtmlMount.OnScreen({}).pipe(
-              Mount.map((onScreen) => (onScreen ? onReach : Component.noop)),
-            ),
+    Status,
+    /*
+     * WORKAROUND(no issue): `OnScreen` takes no scrolling box as its `root`, and its margin
+     * reaches out of the window alone, so the strip itself reaches over the last items. It can
+     * go for a `rootMargin` once `OnScreen` takes that box.
+     */
+    state === 'idle' &&
+      h.div
+        .attr('aria-hidden', 'true')
+        .class('pointer-events-none absolute left-0 h-80 w-px', look.strip)
+        .onMount(
+          HtmlMount.OnScreen({}).pipe(
+            Mount.map((onScreen) => (onScreen ? onReach : Component.noop)),
           ),
-      ]),
-      Match.whenOr('failed', 'loading', (state) => [LoadStatus(h, { onRetry, state, texts })]),
-      Match.exhaustive,
-    ),
+        ),
   )
 }

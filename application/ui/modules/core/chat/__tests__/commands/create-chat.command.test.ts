@@ -1,10 +1,18 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Effect, Layer } from 'effect'
 import { Query, Renderer } from 'effect/ui'
+import { TestHost } from 'effect/ui/testing'
 
 import { answerJson, scriptApi } from '#api-client/testing'
 import { CreateChat } from '#chat/commands/create-chat.command'
-import { apiChat, firstQuestion } from '#chat/testing'
+import { answerPageAt, apiChat, firstQuestion } from '#chat/testing'
+import {
+  ChatsScreen,
+  ChatsScreenMessage,
+  layerChatsScreenTest,
+} from '#testing/chat/chats-screen.test-util'
+
+const answerPage = answerPageAt('completed')
 
 describe('CreateChat', () => {
   it.effect('makes a chat of its first question', () => {
@@ -21,5 +29,21 @@ describe('CreateChat', () => {
 
       assert.deepStrictEqual(yield* bodies, [{ message: { text: firstQuestion } }])
     }).pipe(Effect.provide(CreateChatTest))
+  })
+
+  it.effect('has the list of chats read again after the chat is made', () => {
+    const { calls, layer } = scriptApi({
+      'GET /chats': [answerPage, answerPage],
+      'POST /chats': [answerJson(apiChat, 201)],
+    })
+    return Effect.gen(function* () {
+      const screen = yield* TestHost.mount(ChatsScreen, {})
+      yield* TestHost.settle
+
+      screen.send(ChatsScreenMessage.ClickedCreate())
+      yield* TestHost.settle
+
+      assert.deepStrictEqual(yield* calls, ['GET /chats', 'POST /chats', 'GET /chats'])
+    }).pipe(Effect.provide(layerChatsScreenTest(layer)))
   })
 })
