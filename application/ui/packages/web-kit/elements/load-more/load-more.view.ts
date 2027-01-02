@@ -11,27 +11,42 @@ const statusStates = {
 } as const
 
 /**
+ * At the top it has its room before it says a thing: what grows there grows out of the sight of who is
+ * at the top already. The room is a failure's on a phone: its text, its button and the space around.
+ */
+const sideLooks = {
+  bottom: { room: '', strip: 'bottom-0' },
+  top: { room: 'flex min-h-21 flex-col justify-center', strip: 'top-0' },
+} as const
+
+/** Whether more may come, for which the room is kept. */
+const keepsRoom = { end: false, failed: true, idle: true, loading: true } as const
+
+/**
  * What stands at the end of a list read page by page, in a box that scrolls: at `idle` it sends
  * `onReach` once that end comes near, and at `end` nothing is left to read. It is drawn before the
- * list is read too, at `end`, as its `LoadStatus` is.
+ * list is read too, at `end`, as its `LoadStatus` is. Its `side` is the one of the list it stands at.
  */
 export const LoadMore = <M>(
   h: Html.H<M>,
   {
     onReach,
     onRetry,
+    side = 'bottom',
     state,
     texts,
   }: {
     readonly onReach: NoInfer<M>
     readonly onRetry: NoInfer<M>
+    readonly side?: keyof typeof sideLooks
     readonly state: keyof typeof statusStates
     readonly texts: { readonly failed: string; readonly loading: string; readonly retry: string }
   },
 ) => {
+  const look = sideLooks[side]
   const Status = LoadStatus(h, { onRetry, state: statusStates[state], texts })
 
-  return h.div.class('relative').children(
+  return h.div.class('relative', keepsRoom[state] && look.room).children(
     Status,
     /*
      * WORKAROUND(no issue): `OnScreen` takes no scrolling box as its `root`, and its margin
@@ -41,7 +56,7 @@ export const LoadMore = <M>(
     state === 'idle' &&
       h.div
         .attr('aria-hidden', 'true')
-        .class('pointer-events-none absolute bottom-0 left-0 h-80 w-px')
+        .class('pointer-events-none absolute left-0 h-80 w-px', look.strip)
         .onMount(
           HtmlMount.OnScreen({}).pipe(
             Mount.map((onScreen) => (onScreen ? onReach : Component.noop)),

@@ -137,6 +137,11 @@
   }
 }
 
+/** A box the browser never holds the scroll by, as what stands around it grows. */
+@utility unanchored {
+  overflow-anchor: none;
+}
+
 /** The light at the corner of the ground, around a flat `main`. */
 @utility lit-ground {
   background-image: radial-gradient(70% 70% at 0% 0%, rgb(255 255 255 / 0.24), transparent 70%);

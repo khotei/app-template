@@ -1,9 +1,9 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Cause, Effect } from 'effect'
+import { Array as Arr, Cause, Effect, Option } from 'effect'
 import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing'
 import { Locator, Scene } from 'effect/ui/testing'
 
-import { chatId, sureMessage } from '@app-template/domain/chat/testing'
+import { chatId, messageId, sureMessage } from '@app-template/domain/chat/testing'
 import { IdentityUnknownError } from '@app-template/ui/api-client'
 import { unreachedError } from '@app-template/ui/api-client/testing'
 import {
@@ -18,6 +18,7 @@ import { CopyIconButton } from '@app-template/ui/web-kit'
 
 import { AskForm } from '#chat'
 import { ChatNoDeps } from '#features/chat/components/chat/chat.component'
+import { OlderMessages } from '#features/chat/components/older-messages/older-messages.component'
 
 /** Markdown with a directive and a tag that a reply has no form for. */
 const markdownText = '**Lisbon**\n\n::Note\n\n<b>Porto</b>'
@@ -25,6 +26,9 @@ const markdownMessages = [
   { ...firstMessageAt('completed'), text: markdownText },
   { ...sureMessage, text: markdownText },
 ]
+
+/** The newest page of a chat with older messages, `messageId` the first of them. */
+const newestPage = messagePage(repliedMessages, Option.some(messageId))
 
 const openChat = HtmlScene.make(ChatNoDeps, { chatId })
 
@@ -221,6 +225,49 @@ describe('Chat', () => {
         .toHaveCount(1)
 
       assert.lengthOf(Scene.children(scene.view, AskForm), 1)
+    }),
+  )
+
+  it.effect('draws its newest messages alone where it has no older ones', () =>
+    Effect.gen(function* () {
+      const scene = yield* openChat
+
+      scene
+        .loaded('messages', messagePage(repliedMessages))
+        .expect(HtmlLocator.role('list', { name: 'Newest messages' }))
+        .toHaveCount(1)
+
+      assert.lengthOf(Scene.children(scene.view, OlderMessages), 0)
+    }),
+  )
+
+  it.effect.each([
+    { error: unreachedError, name: 'that could not be read', takesRead: true },
+    { error: chatNotFoundError, name: 'gone', takesRead: false },
+  ])('keeps the older messages of a chat $name, read on: $takesRead', ({ error, takesRead }) =>
+    Effect.gen(function* () {
+      const scene = yield* openChat
+
+      scene.loaded('messages', newestPage).loadFailed('messages', error)
+
+      assert.deepStrictEqual(
+        Arr.map(Scene.children(scene.view, OlderMessages), ({ key, props }) => ({ key, props })),
+        [{ key: messageId, props: { chatId, from: messageId, takesRead } }],
+      )
+    }),
+  )
+
+  it.effect('says over its messages that a bug broke the older ones', () =>
+    Effect.gen(function* () {
+      const scene = yield* openChat
+
+      scene
+        .loaded('messages', newestPage)
+        .childFailure(OlderMessages, messageId, Cause.die('a bug'))
+        .expect(alert)
+        .toHaveText('Older messages could not be read. Reload the page.')
+        .expect(message)
+        .toHaveCount(2)
     }),
   )
 
